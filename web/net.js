@@ -40,16 +40,18 @@ export function createNet() {
   net.pair = () => api('POST', 'pair').then(j => j.code);
   net.claim = code => api('POST', 'pair/claim', { code }).then(keep);
   net.forget = () => { net.leave(); net.token = null; net.me = null; people.clear(); store.set('token', null); store.set('me', null); store.set('picture', null); };
-  net.erase = () => api('DELETE', 'me').then(() => net.forget());
-  net.face = async p => { const r = await fetch(`${SERVER}api/face/${p.id}/${p.look.face}`); if (!r.ok) throw new Refusal('That face is not there.', r.status); return new Uint8Array(await r.arrayBuffer()); };
+  net.erase = () => api('DELETE', 'me').catch(e => { if (e.status !== 401) throw e; /* it is gone already */ }).then(() => net.forget());
+  net.face = async p => { let r; try { r = await fetch(`${SERVER}api/face/${p.id}/${p.look.face}`); if (r.ok) return new Uint8Array(await r.arrayBuffer()); } catch { throw new Refusal('The server cannot be reached.', 0); } throw new Refusal('That face is not there.', r.status); };
 
-  // ---- the clock of the server: the answer that travelled the shortest is the most exact
-  let offset = 0, best = 1e9; const local = () => (performance.timeOrigin + performance.now()) / 1000;
+  // ---- the clock of the server: the answer that travelled the shortest is the most exact. An answer is wrong by half of its way at most: one that contradicts what we believed by more shows that our own clock has jumped
+  let offset = 0, best = 1e9; const local = () => (performance.timeOrigin + performance.now()) / 1000, ahead = () => Date.now() / 1000 - local(); let was = ahead();
   net.now = () => local() + offset;
-  const clock = (now, trip) => { best *= 1.1; if (trip <= best) { best = trip; offset = now + trip / 2 - local(); engine?._on_clock(net.now()); } };
+  const clock = (now, trip) => { const o = now + trip / 2 - local(); best *= 1.1; if (trip <= best || Math.abs(o - offset) > (trip + best) / 2 + .5) { best = trip; offset = o; engine?._on_clock(net.now()); } };
+  // performance.now() stands still in many browsers while the computer sleeps; the clock on the wall does not. After a sleep the line may be dead too, without anybody having said so
+  const awake = () => { const d = ahead() - was; was += d; if (Math.abs(d) < 2) return; offset += d; best = 1e9; engine?._on_clock(net.now()); poke(); };
 
   // ---- the engine
-  let engine = null, decode = null; const given = new Map(), broken = new Set(); let fetching = 0;
+  let engine = null, decode = null; const given = new Map(), broken = new Set(); let fetching = 0, rest = -Infinity;
   const bare = id => { given.delete(id); engine?._on_face(id, 0, 0); };
   const words = (f, id, look) => engine.ccall(f, null, ['number', 'string'], [id, JSON.stringify(look)]);
   const put = p => {      // one other person into the world, with all that is known
@@ -64,25 +66,26 @@ export function createNet() {
   const far = p => { const s = net.here; return s ? Math.hypot(p.x - s.x, p.y - s.y) : 0; };
   net.near = null;      // set by the page: ids that have a name tag at the moment, with their distances (Map), so that wanderers count where they are now and not where they were left
   async function faces() {      // the nearest first and one after the other: each is a picture to be unpacked
-    if (!engine || !decode || fetching) return; const seen = net.near?.() || new Map(); if (given.size >= net.keep) for (const id of [...given.keys()]) { if (!seen.has(id)) bare(id); if (given.size < net.keep * .8) break; }
+    if (!engine || !decode || fetching || performance.now() < rest) return; const seen = net.near?.() || new Map(); if (given.size >= net.keep) for (const id of [...given.keys()]) { if (!seen.has(id)) bare(id); if (given.size < net.keep * .8) break; }
     let who = null, d0 = given.size < net.keep * .6 ? 140 : given.size < net.keep ? 60 : 0;
     for (const p of people.values()) { const f = p.look?.face; if (!f || given.get(p.id) === f || broken.has(f)) continue; const d = seen.get(p.id) ?? (p.online ? far(p) : Infinity); if (d < d0) d0 = d, who = p; }
     if (!who) return; fetching = 1; const f = who.look.face;
-    try { const got = await decode(await net.face(who)); if (people.get(who.id)?.look.face === f) { net.giveFace(who.id, got); given.set(who.id, f); } } catch (e) { if (e.status !== 0) broken.add(f); } finally { fetching = 0; }
+    try { const got = await decode(await net.face(who)); if (people.get(who.id)?.look.face === f) { net.giveFace(who.id, got); given.set(who.id, f); } } catch (e) { if (e.status === undefined || e.status === 404) broken.add(f); else rest = performance.now() + 5000; } finally { fetching = 0; }
   }
   net.attach = (eng, decodeFace) => {      // from here on the world shows who is here; may be called before or after the connection stands
     engine = eng; decode = decodeFace; engine._on_clock(net.now()); for (const p of people.values()) put(p);
-    setInterval(() => engine._on_clock(net.now()), 5000); setInterval(faces, 150); setInterval(move, 100);
+    setInterval(() => { awake(); engine._on_clock(net.now()); }, 5000); setInterval(faces, 150); setInterval(move, 100);
   };
 
   // ---- the WebSocket
   let full = ''; Object.defineProperty(net, 'full', { get: () => full });      // the server's words while there is no room
-  let ws = null, want = false, tries = 0, again = 0, heardAt = 0;
+  let ws = null, want = false, tries = 0, again = 0, heardAt = 0, asked = 0, others = 0, byHand = true; const seat = Math.random().toString(36).slice(2, 12);      // seat: this window; byHand: the player has just asked to come in, it is not the page that connects again
+  net.on('people', () => { others = 0; for (const p of people.values()) if (p.online) others++; });
   const gone = id => { people.delete(id); given.delete(id); engine?._on_gone(id); };
   const learn = p => { if (p.id === net.me?.id) return mine({ ...net.me, ...p }); const old = people.get(p.id); if (old && old.look?.face !== p.look?.face) bare(p.id); people.set(p.id, p); put(p); };
   const on = {
     hi(m) {
-      clock(m.now, .1); mine(m.you); tries = 0; full = ''; const now = new Set(m.people.map(p => p.id)); for (const id of [...people.keys()]) if (!now.has(id)) gone(id);
+      clock(m.now, local() - asked); byHand = false; mine(m.you); tries = 0; full = ''; const now = new Set(m.people.map(p => p.id)); for (const id of [...people.keys()]) if (!now.has(id)) gone(id);
       for (const p of m.people) if (p.id !== m.you.id) learn(p); people.delete(m.you.id); sent = null; setState('on'); tell('people'); ping(); setTimeout(ping, 1500);
     },
     in(m) { learn(m.p); tell('people'); }, out(m) { learn(m.p); tell('people'); },
@@ -102,26 +105,28 @@ export function createNet() {
   function open() {
     clearTimeout(again); if (!want || !net.token || ws) return; setState('trying'); let s; try { s = ws = new WebSocket(SERVER.replace(/^http/, 'ws') + 'api/ws'); } catch { return later(); } s.binaryType = 'arraybuffer';
     const slow = setTimeout(() => s.close(), 9000);
-    s.onopen = () => s.send(JSON.stringify({ t: 'hello', token: net.token }));
+    s.onopen = () => { asked = local(); s.send(JSON.stringify({ t: 'hello', token: net.token, seat, again: !byHand })); };
     s.onmessage = e => { if (s !== ws) return; heardAt = performance.now(); if (typeof e.data === 'string') { clearTimeout(slow); let m; try { m = JSON.parse(e.data); } catch { return; } on[m.t]?.(m); } else { const d = new DataView(e.data); if (d.byteLength >= 12 && d.getUint8(0) === 2) moved(d); } };
     s.onclose = () => { clearTimeout(slow); if (s !== ws) return; ws = null; if (want) { setState('trying'); later(); } };
   }
   const later = () => { clearTimeout(again); again = setTimeout(open, Math.min(30000, 700 * 2 ** tries++) * (.7 + Math.random() * .6)); };      // not everybody at the same moment after the server was away
   const soon = () => { if (want && !ws) { tries = 0; open(); } };
-  net.enter = () => { want = true; tries = 0; soon(); };
+  net.enter = () => { want = byHand = true; tries = 0; soon(); };
   net.leave = () => { want = false; clearTimeout(again); const s = ws; ws = null; s?.close(1000); setState('off'); };
-  addEventListener('online', soon); addEventListener('pagehide', () => { ws?.close(1000); }); addEventListener('pageshow', e => { if (e.persisted) soon(); }); document.addEventListener('visibilitychange', () => { if (!document.hidden) soon(); });
+  addEventListener('online', soon); addEventListener('pagehide', () => { ws?.close(1000); }); addEventListener('pageshow', e => { if (e.persisted) soon(); }); document.addEventListener('visibilitychange', () => { if (!document.hidden) { awake(); soon(); poke(); } });
   const ping = () => { if (ws?.readyState === 1) ws.send(JSON.stringify({ t: 'ping', c: local() })); };
-  setInterval(() => { if (ws?.readyState === 1 && performance.now() - heardAt > 65000) { const s = ws; ws = null; s.close(); setState('trying'); later(); } else ping(); }, 20000);
+  const lose = () => { const s = ws; ws = null; s.close(); setState('trying'); later(); };
+  const poke = () => { const s = ws, t = performance.now(); if (s?.readyState !== 1) return; ping(); setTimeout(() => { if (s === ws && heardAt < t) lose(); }, 6000); };      // is anybody there?
+  setInterval(() => { if (ws?.readyState === 1 && performance.now() - heardAt > 65000) lose(); else ping(); }, 20000);
 
-  // ---- my own movement: at most ten a second and only what is new
+  // ---- my own movement: only what is new, at most ten a second, and less in a crowd: all together no more than the server can take (docs/ONLINE.md)
   let sent = null, sentAt = 0; const out = new DataView(new ArrayBuffer(20)), wrap = a => ((Math.round(a * TURN) % 65536) + 65536) % 65536;
   function move() {
     const p = engine._on_state() >>> 2; if (!p) return; const h = engine.HEAPF32, x = h[p + 5], y = h[p + 6], z = h[p + 7]; net.here = { x, y, z, heading: h[p + 3], view: h[p + 4], camera: h[p + 8], seat: h[p + 9] };
     if (ws?.readyState !== 1 || net.state !== 'on') return;
     const now = [h[p] & 31, Math.max(-127, Math.min(127, Math.round(h[p + 1] / DEG90 * 127))), Math.max(0, Math.min(255, Math.round(h[p + 2] * 20))), wrap(h[p + 3]), wrap(h[p + 4]), x, y, z];
     if (!now.every(Number.isFinite) || sent && now.every((v, i) => i < 5 ? Math.abs(v - sent[i]) <= (i === 1 ? 1 : i > 2 ? 90 : 0) : Math.abs(v - sent[i]) < .01)) return;
-    if (sent && performance.now() - sentAt < 5000 && ![...people.values()].some(p => p.online)) return;      // nobody is looking: the server only needs to know where I was
+    if (sent && performance.now() - sentAt < (others ? Math.max(95, (others + 1) * 5 / 3) : 5000)) return;      // nobody is looking: the server only needs to know where I was
     out.setUint8(0, 1); out.setUint8(1, now[0]); out.setInt8(2, now[1]); out.setUint8(3, now[2]); out.setUint16(4, now[3], true); out.setUint16(6, now[4], true); out.setFloat32(8, x, true); out.setFloat32(12, y, true); out.setFloat32(16, z, true);
     ws.send(out.buffer); sent = now; sentAt = performance.now();
   }

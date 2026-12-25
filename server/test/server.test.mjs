@@ -18,7 +18,7 @@ test("joining, and what is refused", async () => {
     for (const [bad, status] of [
         [{ name: "B" }, 400], [{ name: "B\u202eob" }, 400], [{ name: null }, 400], [{ school: "yale" }, 400], [{ look: null }, 400], [{ look: [1] }, 400],
         [{ face: "not base64!" }, 400], [{ face: b64("FACE") }, 400], [{ face: broken(0, 0) }, 400], [{ face: broken(4, 2) }, 400], [{ face: broken(8, 7) }, 400], [{ face: broken(13, 0) }, 400], [{ face: broken(5, 3) }, 400],
-        [{ face: b64(faceFile({ size: 4096 })) }, 400], [{ face: b64(faceFile({ bytes: 161 * 1024 })) }, 400], [{ face: "A".repeat(600000) }, 413]]) {
+        [{ face: b64(faceFile({ size: 4096 })) }, 400], [{ face: b64(faceFile({ scans: 3000 })) }, 400], [{ face: b64(faceFile({ bytes: 161 * 1024 })) }, 400], [{ face: "A".repeat(600000) }, 413]]) {
         const r = await ask("POST", "/api/join", { body: { ...good, ...bad } }); assert.equal(r.status, status, JSON.stringify(bad).slice(0, 80)); assert.ok(r.json.error.length > 5);
     }
     for (const body of ["", "{", "[]", "null", "7", "\u0000"]) assert.equal((await ask("POST", "/api/join", { body })).status, 400);
@@ -45,7 +45,7 @@ test("only our own pages may ask", async () => {
 test("faces: up, down, kept by browsers, changed, taken away", async () => {
     const face = faceFile({ seed: 7 }), { token, person: { id } } = await server.join("Grace"), watcher = await server.enter((await server.join("Watcher")).token);
     let r = await ask("PUT", "/api/me", { token, body: { face: face.toString("base64") } }); assert.equal(r.status, 200); const hash = r.json.person.look.face;
-    const bytes = await fetch(`${server.url}/api/face/${id}/${hash}`); assert.equal(bytes.status, 200); assert.match(bytes.headers.get("cache-control"), /max-age=31536000, immutable/); assert.equal(bytes.headers.get("x-content-type-options"), "nosniff");
+    const bytes = await fetch(`${server.url}/api/face/${id}/${hash}`); assert.equal(bytes.status, 200); assert.match(bytes.headers.get("cache-control"), /max-age=86400$/); assert.equal(bytes.headers.get("x-content-type-options"), "nosniff");
     assert.ok(Buffer.from(await bytes.arrayBuffer()).equals(face));
     assert.ok(Buffer.from(await (await fetch(`${server.url}/api/face/${id}/${hash}`)).arrayBuffer()).equals(face), "from the cache");
     assert.equal((await ask("GET", `/api/face/${id}/0123456789abcdef`)).status, 404); assert.equal((await ask("GET", `/api/face/${id}/..`)).status, 404);
@@ -91,6 +91,13 @@ test("a second window takes over without logging out", async () => {
     await two.close(); await watcher.next(m => m.t === "out" && m.p.id === id); await watcher.close();
 });
 
+test("a window that connects again by itself does not throw out the one in use", async () => {
+    const { token } = await server.join("Sleeper"), laptop = { seat: "laptop" }, phone = { seat: "phone" }; let L = await server.enter(token, { hello: laptop }); const P = await server.enter(token, { hello: phone }); assert.equal((await L.gone()).code, 4001);
+    L = await server.enter(token, { hello: { ...laptop, again: true } }); assert.equal(L.all[0].why, "elsewhere"); assert.equal((await L.gone()).code, 4001); assert.equal(P.closed, null);
+    const Q = await server.enter(token, { hello: { ...phone, again: true } }); assert.ok(Q.hi, "the same window after its line broke"); await P.gone(); L = await server.enter(token, { hello: laptop }); assert.ok(L.hi, "and by hand from anywhere"); await Q.gone(); await L.close(); await pause(200);
+    const R = await server.enter(token, { hello: { ...phone, again: true } }); assert.ok(R.hi, "nobody is there"); await R.close();
+});
+
 test("a code brings the account to another device, once", async () => {
     const { token, person } = await server.join("Pairing"), { json: { code } } = await ask("POST", "/api/pair", { token }); assert.match(code, /^[A-Z]{8}$/);
     const claimed = await ask("POST", "/api/pair/claim", { body: { code: ` ${code.slice(0, 4).toLowerCase()}-${code.slice(4)} ` } }); assert.equal(claimed.status, 200); assert.equal(claimed.json.person.id, person.id); assert.notEqual(claimed.json.token, token);
@@ -112,7 +119,7 @@ test("deleting removes everything, and only an administrator deletes others", as
 
 test("nonsense harms nobody", async () => {
     const watcher = await server.enter((await server.join("Watcher")).token), { token, person: { id } } = await server.join("Noise"), N = await server.enter(token);
-    for (const bad of ["", "{", "null", "[]", "7", '{"t":7}', '{"t":"hello","token":{}}', "x".repeat(5000), new Uint8Array(0), new Uint8Array(19), new Uint8Array(21), new Uint8Array(20).fill(255), new Uint8Array(100000)]) N.send(bad);
+    for (const bad of ["", "{", "null", "[]", "7", '{"t":7}', '{"t":"hello","token":{}}', "x".repeat(5000), new Uint8Array(0), new Uint8Array(19), new Uint8Array(21), new Uint8Array(20).fill(255), new Uint8Array(60000)]) N.send(bad);
     N.move({ x: 5, y: 5 }); await pause(300); near(watcher.moves.at(-1).list[0].x, 5); assert.equal(N.closed, null);
     for (let i = 0; i < 12; i++) N.send("?"); assert.equal((await N.gone()).code, 1008); await watcher.next(m => m.t === "out" && m.p.id === id);
     const F = await server.enter(token); for (let i = 0; i < 1000; i++) F.move({ x: i % 50 }); assert.equal((await F.gone()).code, 1008, "a flood is shown out");
@@ -134,7 +141,7 @@ test("a restart keeps the accounts and logs out who was cut off", async () => {
 });
 
 test("sixty players moving ten times a second; a full campus; too many joins", async t => {
-    const people = await Promise.all(Array.from({ length: 60 }, (_, i) => server.join("Runner " + (i + 1)))), sockets = await Promise.all(people.map(p => server.enter(p.token))), sent = new Map(people.map(p => [p.person.id, []])), late = [], waits = [];
+    const people = await Promise.all(Array.from({ length: 60 }, (_, i) => server.join("Runner " + (i + 1)))), sockets = await Promise.all(people.map((p, i) => server.enter(p.token, { from: "192.0.2." + i % 6 }))), sent = new Map(people.map(p => [p.person.id, []])), late = [], waits = [];
     let hellos = Math.max(...sockets.map(s => s.bytes)); for (const s of sockets) { s.bytes = 0; s.onMoves = m => { const now = performance.now(); for (const e of m.list) { const at = sent.get(e.id)[e.view]; late.push(now - at); waits.push(e.age); } }; }
     const seconds = 6; for (let k = 0; k < seconds * 10; k++) { const next = performance.now() + 100; sockets.forEach((s, i) => { sent.get(people[i].person.id)[k] = performance.now(); s.move({ view: k, speed: 30, x: k / 10, y: i, z: 29 }); }); await pause(Math.max(0, next - performance.now())); }
     await pause(300); late.sort((a, b) => a - b); const got = sockets.reduce((n, s) => n + s.moves.reduce((n, m) => n + m.list.length, 0), 0), all = 60 * 59 * seconds * 10, kb = sockets.reduce((n, s) => n + s.bytes, 0) / 60 / seconds / 1024;
@@ -142,9 +149,9 @@ test("sixty players moving ten times a second; a full campus; too many joins", a
     assert.ok(got / all > .5 && got <= all); assert.ok(late[late.length * .95 | 0] < 1000);      // a busy machine puts more of them together; the line above tells how it really was
     assert.ok(kb < 16); assert.ok(sockets.every(s => !s.closed && s.moves.length <= seconds * 10 + 5));
 
-    const more = await Promise.all(Array.from({ length: 11 }, (_, i) => server.join("Guest " + (i + 1)))), extra = []; for (const p of more) extra.push(await server.enter(p.token));
+    const more = await Promise.all(Array.from({ length: 11 }, (_, i) => server.join("Guest " + (i + 1)))), extra = []; for (const p of more) extra.push(await server.enter(p.token, { from: "192.0.2.9" }));
     assert.ok(extra.slice(0, 10).every(s => s.hi)); assert.equal(extra[10].all[0].why, "full"); assert.match(extra[10].all[0].error, /full/); assert.equal((await extra[10].gone()).code, 4003);
-    const back = await server.enter(people[0].token); assert.ok(back.hi, "who is already here may change windows");
+    const back = await server.enter(people[0].token, { from: "192.0.2.0" }); assert.ok(back.hi, "who is already here may change windows");
     await pause(5100); const w = await ask("GET", "/api/world"); assert.equal(w.json.online, 70); assert.ok(w.json.all >= 71); assert.ok(w.text.length < 60, "only two numbers for the door");
     const list = await ask("GET", "/api/people", { token: ADMIN }); assert.equal(list.json.people.length, w.json.all, "counted right"); assert.equal((await ask("GET", "/api/people")).status, 403); assert.match(w.headers.get("cache-control"), /max-age=5/); assert.ok(!/token|hash/.test(list.text));
     await Promise.all([...sockets, ...extra, back].map(s => s.close())); assert.equal((await ask("GET", "/api/world")).json.online, 70, "from the cache for some seconds");

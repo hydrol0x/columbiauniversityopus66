@@ -13,9 +13,10 @@ const rude = new RegExpMatcher({ ...englishDataset.build(), ...englishRecommende
 const ANYWHERE = ["fuck", "nigger", "nigga", "cunt", "faggot", "bitch", "pussy", "whore", "vagina", "blowjob", "deepthroat", "gangbang", "masturbat"];      // refused inside of longer words too
 const REAL = new Set(["dick", "hooker", "dyke", "semen", "abo", "bich", "fuk", "phuc"]);      // people are really called that
 const ALONE = new Set(["hitler", "nazi", "kkk"]);
+const SMALL = new Map([..."ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘʀꜱᴛᴜᴠᴡʏᴢ"].map((c, i) => [c, "abcdefghijklmnoprstuvwyz"[i]]));      // small capitals: letters to the eye, but to nobody's list of words
 // Most words of the list are parts of ordinary names (Harshit, Cummings, Fukuda, Pornthip), so a match counts only when it is a whole word.
 function isRude(name) {
-    const plain = name.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replace(/(?<=(?<!\p{L})\p{L})[ .'-]+(?=\p{L}(?!\p{L}))/gu, "");      // f.u.c.k is one word
+    const plain = name.normalize("NFKD").replace(/\p{M}/gu, "").replace(/[\u1d00-\u1d22\u0262-\u029f\ua730\ua731]/g, c => SMALL.get(c) || c).toLowerCase().replace(/(?<=(?<!\p{L})\p{L})[ .'-]+(?=\p{L}(?!\p{L}))/gu, "");      // f.u.c.k is one word
     const read = plain.replace(/[0134]/g, d => ({ 0: "o", 1: "i", 3: "e", 4: "a" })[d]), letter = c => c !== undefined && /[\p{L}\p{N}]/u.test(c);
     if (ANYWHERE.some(w => read.includes(w)) || plain.split(/[^\p{L}\p{N}]+/u).some(w => ALONE.has(w))) return true;
     return rude.getAllMatches(plain).some(m => {
@@ -24,14 +25,20 @@ function isRude(name) {
     });
 }
 
+// The scripts that people write their names in today. Of the others (cuneiform, hieroglyphs) some letters are as wide as a whole line.
+const SCRIPT = "Latin Greek Cyrillic Armenian Hebrew Arabic Syriac Thaana Devanagari Bengali Gurmukhi Gujarati Oriya Tamil Telugu Kannada Malayalam Sinhala Thai Lao Tibetan Myanmar Georgian Hangul Ethiopic Cherokee Canadian_Aboriginal Khmer Mongolian Hiragana Katakana Bopomofo Han Yi Tifinagh Nko Adlam Osage Javanese Balinese Meetei_Mayek Ol_Chiki Chakma".split(" ").map(s => `\\p{Script_Extensions=${s}}`).join("");
+const FOREIGN = new RegExp(`(?![${SCRIPT}])\\p{L}`, "u"), ALIKE = ["Latin", "Greek", "Cyrillic", "Armenian", "Cherokee", "Canadian_Aboriginal", "Tifinagh"].map(s => new RegExp(`\\p{Script=${s}}`, "u"));      // these have letters that look like each other's
+
 export function checkName(name) {
     if (typeof name !== "string" || name.length > 200) refuse("Please tell us your name.");
-    name = name.normalize("NFC").replace(/[\u2019\u02bc]/g, "'").replace(/[\u2010\u2011]/g, "-").replace(/[ \t\u00a0]+/g, " ").trim();
+    // Letters in fancy dress (mathematical, full width, raised) become plain ones; only those, because the same would take Thai vowels apart.
+    name = name.replace(/[\u1d2c-\u1d6a\u2070-\u209f\u2100-\u214f\ufb00-\ufdff\ufe70-\ufefc\uff00-\uffef\u{1d400}-\u{1d7ff}]/gu, c => c.normalize("NFKC")).normalize("NFC").replace(/[\u2019\u02bc]/g, "'").replace(/[\u2010\u2011]/g, "-").replace(/[ \t\u00a0]+/g, " ").trim();
     const n = [...name].length;
     if (n < 2 || n > 24) refuse("A name has 2 to 24 characters.");
     // Letters of any script and the marks on them. Some "letters" are blank (the Hangul fillers) and a pile of marks climbs over the neighbours.
-    if (!/^[\p{L}\p{M}\p{Nd} .'-]+$/u.test(name) || /[\p{Default_Ignorable_Code_Point}\u2800]/u.test(name) || /\p{M}{4}|^\p{M}/u.test(name)) refuse("A name can have letters, digits, spaces, dots, apostrophes and hyphens.");
+    if (!/^[\p{L}\p{M}\p{Nd} .'-]+$/u.test(name) || FOREIGN.test(name) || /[\p{Default_Ignorable_Code_Point}\p{Me}\u2800]/u.test(name) || /\p{M}{4}|^\p{M}/u.test(name)) refuse("A name can have letters, digits, spaces, dots, apostrophes and hyphens.");
     if (!/\p{L}/u.test(name)) refuse("A name needs at least one letter.");
+    if (name.split(/[ .'-]+/).some(w => ALIKE.filter(a => a.test(w)).length > 1)) refuse("Please write each word of your name in one alphabet.");
     if (isRude(name)) refuse("Please choose another name.");
     return name;
 }
@@ -61,11 +68,12 @@ export function checkLook(look) {
 // ---- faces ----
 
 export const FACE_MOST = 160 * 1024;
-const SHAPE = 48 * 48 * 3, HEAD = 12, FACE_WORDS = "That picture could not be used. Please try another one.";
+const SCAN = Buffer.from([0xff, 0xda]), SHAPE = 48 * 48 * 3, HEAD = 12, FACE_WORDS = "That picture could not be used. Please try another one.";
 
-// Width and height from the frame header of a JPEG. Everybody's browser unpacks this picture, so one that claims to be enormous must not get in.
+// Width and height from the frame header of a JPEG. Everybody's browser unpacks this picture, so one that claims to be enormous must not get in, nor one that is drawn over thousands of times (an honest one has 1 to 12 scans).
 function jpegSize(b) {
     if (b.length < 20 || b[0] !== 0xff || b[1] !== 0xd8 || b[2] !== 0xff) return null;
+    for (let i = 0, n = 0; (i = b.indexOf(SCAN, i)) >= 0; i += 2) if (++n > 24) return null;
     for (let i = 2; i + 9 < b.length;) {
         if (b[i] !== 0xff) return null;
         const m = b[i + 1];

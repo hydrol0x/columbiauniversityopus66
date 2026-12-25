@@ -12,6 +12,7 @@ id = "PUT-THE-NAMESPACE-HERE"
 [vars]
 ORIGINS = "https://anish.bio,https://www.anish.bio,http://localhost:*"
 PAGE = "https://anish.bio/columbia/"
+KEEP_DAYS = "365"
 
 [[durable_objects.bindings]]
 name = "CAMPUS"
