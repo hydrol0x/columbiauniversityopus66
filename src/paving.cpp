@@ -60,6 +60,15 @@ void straighten(const std::vector<uint8_t>& cls, std::vector<uint8_t>& zone, int
             if (border() < was) changed += int(old.size()); else for (auto& q : old) zone[q.first] = q.second; }
         if (!changed) break;
     }
+    // A step of less than two metres in such a line comes from the cells, not from a mason: the shorter arm moves into line with the other, if that leaves less border
+    auto up = [&](int x, int y) { return y >= 0 && y < H && cut(x - 1, y, x, y); }; auto right = [&](int x, int y) { return x >= 0 && x < W && cut(x, y - 1, x, y); };
+    auto edge = [&](bool k, int u, int v) { return k ? right(u, v) : up(v, u); };      // u along the line, v across it; k: the line lies
+    for (int pass = 0, changed = 1; pass < 6 && changed; pass++) { changed = 0; for (int k = 0; k < 2; k++) for (int v = 0; v <= (k ? H : W); v++) for (int u = 0; u < (k ? W : H); u++) { if (!edge(k, u, v) || edge(k, u - 1, v)) continue; int e = u; while (edge(k, e, v)) e++; const int n = e - u;
+        if (n < 8) for (int end = 0; end < 2; end++) for (int way = -1; way <= 1; way += 2) {      // the step runs from u to e at v; the arm leaves one of its ends, up or down
+            const int at0 = end ? e : u; int len = 0; while (len < 400 && edge(!k, way > 0 ? v + len : v - len - 1, at0)) len++; if (!len) continue; const int va = way > 0 ? v : v - len, vb = va + len, x0 = k ? u : va, x1 = k ? e : vb, y0 = k ? va : u, y1 = k ? vb : e;
+            auto border = [&] { int c = 0; for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++) c += int(up(x, y)) + int(right(x, y)); return c; }; const int was = border(); std::vector<std::pair<size_t, uint8_t>> old; bool free = true;
+            for (int y = y0; y < y1; y++) for (int x = x0; x < x1; x++) { const int z = at(x, y); free &= z > 0 && z < 3; old.push_back({size_t(y) * W + x, uint8_t(z)}); if (z == 1 || z == 2) zone[size_t(y) * W + x] = uint8_t(3 - z); }
+            if (free && border() < was) { changed++; break; } for (auto& q : old) zone[q.first] = q.second; } } }
 }
 }
 namespace {
