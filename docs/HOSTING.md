@@ -5,7 +5,7 @@ Two places, because each is good at one thing:
 | | where | what lies there |
 |---|---|---|
 | the page | `columbia/` in the repository of the GitHub Pages site, https://anish.bio/columbia/ | `index.html` and one folder for each version: scripts, styles, the engine; about 2 MB |
-| server and big files | one Cloudflare Worker, https://campus.morningside.workers.dev/ | accounts and positions (`server/`), and beside the program, as static assets, the cooked world, the bodies for the portraits and what finds a face in a photo; about 1.4 GB in 3,000 files for laptops and desktops (tiers 1 and 2) |
+| server and big files | one Cloudflare Worker, https://campus.morningside.workers.dev/ | accounts and positions (`server/`), and beside the program, as static assets, the cooked world, the bodies for the portraits and what finds a face in a photo; about 1.7 GB in 5,300 files for all three kinds of device (tiers 1 and 2) |
 
 A player loads the page from the first and everything else from the second. Any page may read the big files; only the pages named in `ORIGINS` (`server/wrangler.toml`) may ask for people.
 
@@ -114,7 +114,7 @@ Nothing to begin with. What is free, as of December 2026:
 
 The paid plan of Cloudflare (Workers Paid, 5 dollars a month) has no such end of the day: a million requests a month are in it, and a thousand hours of walking over that cost about 12 cents. It is worth it as soon as more than a dozen people are there every evening. Nothing has to be changed for it but the plan.
 
-A visitor downloads, before they are in, about 70 MB on a telephone, 157 MB on an ordinary computer and 166 MB on a strong one, afterwards about 170 MB while they walk already, and up to 410 MB more if they walk everywhere. Cloudflare does not charge for that. The player's mobile contract may.
+A visitor downloads, before they are in, about 93 MB on a telephone, 128 MB on an ordinary computer and 135 MB on a strong one, afterwards 87 to 142 MB while they walk already, and up to 520 MB more if they walk everywhere. Cloudflare does not charge for that. The player's mobile contract may.
 
 ## A domain of its own
 
