@@ -127,8 +127,8 @@ bool Distant::covers(int c, float nearest, int tier) {
     return PIXEL[q.first] / (2 * std::tan(36 * PI / 180) / LINES[tier]) * .92f <= nearest; }
 bool Distant::has(uint32_t, uint32_t) { return false; }      // parts are drawn as copies of their models at every distance: melted in they would need several times the memory
 bool Distant::ready(Renderer& r, const Camera& c) {
-    if (!D.later.empty() && here(D.later)) { const std::string f = D.later; load(r, f); } if (!on()) return D.later.empty(); look(r, c);
-    for (size_t k = 0; k < D.sq.size(); k++) if (const auto& s = D.of[k]; !s.none && s.bare && s.d < ROUND && s.step < 0 && D.wait[0][k] < 1e17) return false; return true; }
+    if (!D.later.empty() && here(D.later)) { const std::string f = D.later; load(r, f); } if (!on()) return D.later.empty(); look(r, c); r.occ.look(c.p);
+    for (size_t k = 0; k < D.sq.size(); k++) if (const auto& s = D.of[k]; !s.none && s.bare && s.step < 0 && D.wait[0][k] < 1e17 && (s.d < ROUND || !r.occ.hidden(D.sq[k].lo, D.sq[k].hi))) return false; return true; }
 void Distant::stand(Renderer& r, const vec4 pl[6], const Camera& c) {
     if (!on()) return; for (size_t k = 0; k < D.sq.size(); k++) { const auto& s = D.of[k]; if (!s.none && s.bare && s.step >= 0 && seen(pl, D.sq[k].lo, D.sq[k].hi)) join(D.sq[k], s, s.step, pl, -1, nullptr, false); } if (D.runs.n.empty()) return;
     programs(r); glDisable(GL_CULL_FACE); glUseProgram(D.wall.id); r.surface(D.wall, c); glBindVertexArray(D.vao); if (!D.sides) glVertexAttrib4f(5, 0, 0, 0, 0); r.drawRuns(D.runs); glBindVertexArray(0); }
