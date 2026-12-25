@@ -569,3 +569,20 @@ route barnardhall_down2  -197.5 -14.6 52.10  -201.2 -14.6 48.30  270:5.6 180:3.7
 route barnardhall_down1  -197.5 -14.6 48.30  -201.2 -14.6 42.70  270:6.6 180:3.7 90:6.6
 route barnardhall_parlor  -198.0 -14.4 52.10  -190.0 -13.2 52.10  0:3.7 18:4.1 0:.6
 route barnardhall_james  -198.0 -14.4 57.60  -198.4 9.0 57.60  0:3.6 90:23.4 180:4.0
+# Milbank Hall: in from the porch, up the stair and back, to the gallery and the Ella Weed Room, through the foyer to the stage of the playhouse, up into the greenhouse and through its houses (src/in_milbank.cpp)
+route milbank_in  -194.5 177.4 42.10  -194.5 186.0 42.10  90:8.6
+route milbank_out  -194.5 186.0 42.10  -194.5 177.4 42.10  270:8.6
+route milbank_up1  -194.5 188.6 42.10  -192.3 191.2 46.30  90:2.7 180:2.0 90:6.0 0:4.2 270:6.0
+route milbank_up2  -192.3 191.2 46.30  -192.3 191.2 50.50  180:4.2 90:6.0 0:4.2 270:6.0
+route milbank_up3  -192.3 191.2 50.50  -192.3 191.2 54.55  180:4.2 90:6.0 0:4.2 270:6.0
+route milbank_down3  -192.3 191.2 54.55  -196.5 191.2 50.50  90:6.0 180:4.2 270:6.0
+route milbank_down2  -192.3 191.2 50.50  -196.5 191.2 46.30  90:6.0 180:4.2 270:6.0
+route milbank_down1  -192.3 191.2 46.30  -196.5 191.2 42.10  90:6.0 180:4.2 270:6.0
+route milbank_gallery  -194.5 191.2 46.30  -194.5 183.4 46.30  270:7.8
+route milbank_ella  -194.5 188.6 46.30  -209.4 183.5 46.30  180:7.1 270:5.1 180:7.8
+route milbank_corridor  -210.0 188.6 42.10  -167.0 188.6 42.10  0:43.0
+route milbank_playhouse  -171.0 188.6 42.10  -166.9 164.6 41.95  270:11.9 0:4.1 270:12.1
+route milbank_glass_up  -194.5 188.6 54.55  -196.85 187.4 59.60  180:4.3 270:7.6 0:1.95 90:6.4
+route milbank_glass_down  -196.85 187.4 59.60  -194.5 188.6 54.55  270:6.4 180:1.95 90:7.6 0:4.3
+route milbank_desert  -196.9 187.45 59.60  -205.0 187.45 59.60  180:8.1
+route milbank_cool  -196.0 187.45 59.60  -185.4 185.0 59.60  0:10.6 270:2.4
