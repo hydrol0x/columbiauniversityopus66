@@ -117,6 +117,8 @@ Reg reg("hall", "Some Hall", build);                                       // th
 
 An opening that meets no wall is reported by name of place. Give every window that the facade has; one left out only stays dark from inside. From outside a room is seen only through doors that stand open, and through *clear* glass: windows whose last argument `glass` is .80 or more and doors with .60 or more. Say so where `b_NAME.cpp` has transparent panes with a modelled room behind them (that room vanishes when the interior is there), not where a dark plane hangs behind the sash.
 
+**A room behind clear glass** that is modelled for the campus already (a lit set, as Lerner's hall) must not get a hull there: a hull takes away what stands in it, for everybody outside too. `belongs()` and `LIGHTONLY` in `src/in_lerner.cpp` show the way: the room has a hull only where nothing of the set stands, openings from the room to itself tell that one is in it, and windows give light without cutting. What carries light of its own (`ex[2]` 0) is left out for an eye within (`gbuffer.vert`) and for the walker's mesh (`player.cpp`). Compare pictures from outside with and without `NOINSIDE=1`. A pair of doors whose panes are `hallPane`s wants an `entrance` for each leaf.
+
 ### Surfaces
 
 A `Look` is a material, a tint and two numbers whose meaning stands beside each material in `src/inside_mats.h`; `namespace look` has the common ones (`look::OAK`, `ISTRIAN`, `CARRARA`, `TERRAZZO`, `GILT`, `CEILING` ...). `look::OAK.tint({120, 80, 50})` is the same in another colour, `.args(4, 14)` with other numbers. Tints are roots of the albedo: `rgb(.6, .55, .5)` makes one from measured values. White paint is about 236, no wall is 255.

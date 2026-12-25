@@ -1,7 +1,21 @@
 # Alfred Lerner Hall (BIN 1082166) - Bernard Tschumi with Gruzen Samton, 1996-99; glass and ramps Hugh Dutton with Arup
 Marks: [D] documented, [C] engine (src/b_lerner.cpp, lerner_hall.inl, lerner_east.inl, lerner_west.inl), [E] estimate, [G] guess.
 The glass hall is modelled already as a set seen from outside: ramps, stairs, landings, lamps, all at true size. It needs floors to walk on and the rooms behind.
-Read so far: search results' text only, no page or photograph opened. URLs marked nowhere as checked: a few may have moved.
+Built: src/in_lerner.cpp with in_lerner_hall.inl and in_lerner_rooms.inl. Section 0 is what photographs settled [P]; where a guess below differs, section 0 holds.
+
+## 0 Seen in photographs [P]
+Looked at: Flickr 3164935574, 34067766043, 2250778801, 10578804165, 10578837916, 2133008896, 5383437978, 430103460, 2041903676, 3164114695, 2314427320, 8191250128 (hall); 3403123426, 2514559627, 4285185061 and WikiCU RooneArledgeAud.jpg (auditorium); bwog 2016/09 "cafe easts new hot younger brother" (Cafe 212), 2014/01 "ferris staircase" (Ferris Booth Commons), 2014/09 "effects of razor scootering" (floor of the ramps).
+- Ramps and landings: black rubber with pale flecks, grooves across every 30 cm. The lowest ramp is broad and holds tables of the clubs; the ramps above stand back behind it, and in the space between them steel stairs climb from ramp to ramp with a landing half way: treads and landings of dark perforated steel with a bright nosing.
+- Edge beams of smooth concrete with a kerb. Rails: posts of two flat bars, six rods, a round rail of stainless steel; on the upper ramps the posts lean in. Banners of student clubs hang on the beams, blue signs of the floors at the west end.
+- Between lowest ramp and glass: a slot down to the lowest floor (pale wood), then the black walk along the glass, which falls to Broadway. The stair to the first glass deck stands in the slot and starts at the lobby.
+- Decks at the glass: clouded pale glass with joints aslant, bright from below by day. Rods hang from the roof along their inner edge.
+- Round columns in red-brown sleeves, stuck with notices. Back wall: letter boxes in a pale grid, over them panels of metal with pairs of round nozzles; on the lowest ramp tall glazing; at the top a wall of glass. White ceiling with square skylights.
+- Seats of perforated steel on the landings, tables at the west end, walls there of pale plywood.
+- Roone Arledge Auditorium: stage at one end behind pale drapes, black legs, grid ceiling in black with lamps in pairs, truss with spots. Left of the house (looking to the stage) a band of glass in steel frames through which the hall is seen, under it leaves of pale wood with doorways to the light wood floor outside, over it panels. Right: a wall of pale blocks with ROONE ARLEDGE AUDITORIUM in dark letters, over it, hung forward, large panels of orange wood; two stout white columns. Balcony opposite the stage with a pale sill. Floor of pale strips, loose black chairs.
+- Cafe 212: dark ceiling with rows of light, a big blue screen by the way in, dark floor.
+- Ferris Booth Commons: the drum of glass is open through both floors, with rails of steel rods round the opening and lamps on rods.
+Consequence for the place of the auditorium: the glass band looks into the ramps, so it is the north wall, and the stage is in the EAST (x -80.4..-72.4), the balcony in the west; long side east to west, x -108.4..-72.4, y -234..-208.9, floor 38.0. Its doors lead to the lowest floor.
+Still guessed: heights inside the auditorium, everything about the lobby but its doors, furniture of lounge, cafe and commons, south half of the commons.
 
 ## 1 Floors: two blocks half a storey apart, joined by ramps
 | | East block (campus) x -69.75..-54.42 | West block (Broadway) x -118.1..-99.3 |

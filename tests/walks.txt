@@ -40,7 +40,7 @@ lerner_handrail      -85 -193.5 270 6 0 1.4
 furnald_steps        -96.6 -190.4 135 14 0 13.7
 furnald_gate         -108 -191.2 180 9 0 16
 furnald_broadway     -120.6 -189 90 34 0 63
-lerner_door          -48 -198.5 180 6 0 8.3
+lerner_door          -48 -198.3 180 12 0 22.7     # the doors open: through the lobby on to the foot of the ramp
 butler_west_bed      -48 -225 0 6 0
 pulitzer_ramp        -71 -139.7 180 6 0 11.2
 pulitzer_steps       -86.4 -143.4 90 6 0 4.9
@@ -250,3 +250,17 @@ route mudd_terrace  49.5 197 46.3  49.8 193.9 46.335  270:3.1
 # Pupin: over the plaza, through the porch and the lobby, down to the fourth floor and in at the back of hall 301, down its aisle; and from the lobby up the stair to the great dome (src/in_pupin.cpp)
 route pupin_hall  -61.9 172.5 46.9  -81.6 184 40.0  90:5 180:.96 90:13.95 180:5.8 270:2.5 0:1.28 270:4.7 180:2.57 90:4.7 0:1.29 90:2.55 180:7.2 90:6.25 180:5.7 270:13.7
 route pupin_dome  -68.68 191.4 46.92  -64.6 189 83.0  270:2.4 180:1.29 270:4.9 0:2.57 90:4.9 180:2.57 270:4.9 0:2.57 90:4.9 180:2.57 270:4.9 0:2.57 90:4.9 180:2.57 270:4.9 0:2.57 90:4.9 180:2.57 270:4.9 0:2.57 90:4.9 180:2.57 270:4.9 0:2.57 90:4.9 180:2.57 270:4.9 0:2.57 90:4.9 180:2.57 270:4.9 0:2.57 90:4.9 180:2.57 270:4.9 0:2.57 90:4.9 180:2.57 270:4.9 0:2.57 90:4.9 0:2.8
+# Lerner: in from the campus and along the glass to Broadway, up every ramp and stair, the decks, commons, auditorium, balcony, cafe, out
+route lerner_in  -60.4 -193.2 40.1  -96.5 -198.4 38.4  270:5.2 180:36
+route lerner_ramp  -68.6 -204.9 40.17  -100.8 -204.9 42.22  180:32.2
+route lerner_ramp_down  -100.8 -204.9 42.22  -66 -204.9 40.17  0:34.8
+route lerner_stair1  -74.2 -203.65 40.5  -99.6 -206.9 45.75  180:12.6 270:3.25 180:13.8
+route lerner_stair2  -74.4 -206.6 44.2  -99.3 -206.9 49.35  180:1.3 90:2.95 180:11.3 270:3.25 180:13.6
+route lerner_deck  -68.5 -200.35 40.17  -64.8 -198 43.95  180:10 90:2.35 0:13.7
+route lerner_ferris  -66.6 -200 43.95  -60 -206.3 43.95  270:6.3 0:6.6
+route lerner_ferris_up  -62.48 -197.0 43.95  -62.48 -207 47.62  270:10
+route lerner_arledge  -101 -203.8 38  -97.2 -212 38  0:3.8 270:8.2
+route lerner_balcony  -100.45 -206 42.22  -107.2 -213.1 44.6  270:7.1 180:6.75
+route lerner_cafe  -62.1 -199.5 40.17  -59.2 -217 40.17  270:3.4 0:2.9 270:15.2
+route lerner_out  -66 -198.6 40.17  -60.4 -192.0 40.1  0:5.6 90:6.6
+route lerner_stair3  -74.4 -206.6 47.85  -99.3 -206.9 53.0  180:1.3 90:2.95 180:11.3 270:3.25 180:13.6
