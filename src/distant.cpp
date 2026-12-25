@@ -118,7 +118,9 @@ void Distant::look(Renderer& r, const Camera& c) {
 }
 float Distant::upTo(int c) { if (!on() || size_t(c) >= D.cell.size()) return 1e9f; const int k = D.cell[size_t(c)]; return k < 0 || !D.of[size_t(k)].far ? 1e9f : D.of[size_t(k)].bare ? 0 : D.from[D.sq[size_t(k)].first]; }
 bool Distant::takes(int c) { const float R = upTo(c); return R < 1e8f && D.of[size_t(D.cell[size_t(c)])].d >= R; }
-bool Distant::covers(int c) { return D.there && size_t(c) < D.cell.size() && D.cell[size_t(c)] >= 0; }
+bool Distant::covers(int c, float nearest, int tier) {
+    static const float LINES[3] = {840, 1080, 1440}; if (!D.there || size_t(c) >= D.cell.size() || D.cell[size_t(c)] < 0) return false; const auto& q = D.sq[size_t(D.cell[size_t(c)])];      // the finest step there is has to do from the nearest place on: in the picture of this tier, 72 degrees high
+    return PIXEL[q.first] / (2 * std::tan(36 * PI / 180) / LINES[tier]) * .92f <= nearest; }
 bool Distant::has(uint32_t, uint32_t) { return false; }      // parts are drawn as copies of their models at every distance: melted in they would need several times the memory
 bool Distant::ready(Renderer& r, const Camera& c) {
     if (!D.later.empty() && here(D.later)) { const std::string f = D.later; load(r, f); } if (!on()) return D.later.empty(); look(r, c);
