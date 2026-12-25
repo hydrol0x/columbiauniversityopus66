@@ -23,6 +23,9 @@ float hands(vec2 p, float h, float seed, float px) {
 vec2 paneSize(vec2 e) { return e * 10.2 + step(vec2(.998), e) * 1e3; }      // as src/panes.cpp writes it; panes longer than ten metres have no far end
 // p: place on the pane from its lower left corner, S: its size (0: not known), rim: how much of its edge the frame covers, sill: height of its lower edge above the ground, old: 1 for a front that is seldom cleaned
 float grime(vec2 p, vec2 S, float rim, float sill, float seed, float old, float px) {
+#if TIER < 1
+    return 0.;      // clean panes: their dirt is seen from a few metres only
+#endif
 #ifdef NOGRIME
     return 0.;
 #endif
@@ -40,7 +43,11 @@ float scratches(vec2 p, float seed, float px) {
     if (px > .004) return .02; float o = .03 * vnoise(vec2(p.x * 90. + p.y * 40., p.y * 9. - p.x * 14.) + seed); for (int l = 0; l < 3; l++) { float G = l == 0 ? .11 : l == 1 ? .19 : .43; vec2 c = p / G + float(l) * 3.7, i = floor(c), r = hash22(i + seed), f = (c - i - .5) * G; float a = r.x * 6.283 + (vnoise(p * 6.) - .5) * .8, u = f.x * cos(a) + f.y * sin(a), v = f.y * cos(a) - f.x * sin(a) + (r.y - .5) * G * .3; o += lineAt(abs(v), .0004 + .0005 * r.y, px) * smoothstep(G * .48, G * .2, abs(u)) * step(.35, r.y) * .34; } return min(o, .5);
 }
 // How far old drawn glass is from flat: slopes along its two sides. It was pulled up out of the melt, so its waves are long one way and short the other; float glass hardly has any.
-vec2 waves(vec2 p, float seed, float old, float px) { vec2 q = fract(seed * 7.31) > .5 ? p : p.yx; q += seed; float a = (vnoise(vec2(q.x * 9., q.y * 1.3)) - .5) * .0085 * sat(1.5 - px * 18.) + (vnoise(vec2(q.x * 27., q.y * 3.1)) - .5) * .0032 * sat(1.5 - px * 54.), b = (vnoise(vec2(q.x * 3., q.y * 2.2) + 9.) - .5) * .0040; vec2 s = vec2(a, b) * old; return fract(seed * 7.31) > .5 ? s : s.yx; }
+vec2 waves(vec2 p, float seed, float old, float px) {
+#if TIER < 1
+    return vec2(0.);
+#endif
+    vec2 q = fract(seed * 7.31) > .5 ? p : p.yx; q += seed; float a = (vnoise(vec2(q.x * 9., q.y * 1.3)) - .5) * .0085 * sat(1.5 - px * 18.) + (vnoise(vec2(q.x * 27., q.y * 3.1)) - .5) * .0032 * sat(1.5 - px * 54.), b = (vnoise(vec2(q.x * 3., q.y * 2.2) + 9.) - .5) * .0040; vec2 s = vec2(a, b) * old; return fract(seed * 7.31) > .5 ? s : s.yx; }
 #ifndef RAIN
 #define RAIN 0.
 #endif
