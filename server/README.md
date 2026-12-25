@@ -51,6 +51,8 @@ Name, school, look, face (made from the photograph on the player's device; the p
 | messages of one connection | 15 a second, what is over is dropped |
 | logged out for silence | after 75 s, noticed at the next half minute |
 
+Measured with `wrangler dev` on a busy machine with four cores: 60 people moving 10 times a second see each other after about 80 ms (99 % within 120 to 200) and receive 14 KB a second each; 200 people moving 3 times a second, 100 to 160 ms (99 % within 200 to 370), also 14 KB. Nearly all of the work is the runtime taking in a message, about half a millisecond whatever is done with it. That is why a crowd sends less often: at 5 times a second from each of 200 the same machine fell behind. The first message with 1,500 characters in it has 565 KB.
+
 ## What it costs
 
 The free plan ends each kind of use for the day (until midnight UTC) once its allowance is gone; the page then cannot reach the server, and players walk alone.
