@@ -111,6 +111,7 @@ body.over #photo{display:none}body.over #door{background:rgba(8,16,24,.45)}body.
 #hud>*{pointer-events:auto}
 #pill{position:absolute;top:calc(14px + var(--top));right:calc(14px + var(--right));display:flex;align-items:center;gap:8px;min-height:40px;padding:0 12px;border-color:transparent;background:rgba(12,24,34,.72);font-size:17px}
 #pill svg{width:22px;height:22px;color:var(--blue)}#pill b{font-weight:500;font-variant-numeric:tabular-nums}
+#dayopen{display:none;position:absolute;top:calc(14px + var(--top));right:calc(104px + var(--right));min-height:46px;width:46px;padding:0;border-color:transparent;background:rgba(12,24,34,.72);place-items:center}#dayopen svg{width:24px;height:24px;color:var(--blue)}body.thumbs #dayopen:not([hidden]){display:grid}
 kbd{font:400 13px/1 var(--sans);letter-spacing:.03em;padding:4px 6px;border:1px solid var(--line);border-radius:2px;color:var(--dim)}
 #note{position:absolute;left:50%;top:calc(14px + var(--top));transform:translateX(-50%);width:max-content;max-width:min(560px,calc(100% - 200px));padding:8px 14px;background:rgba(12,24,34,.78);border-radius:2px;font-size:16px;line-height:1.35;text-wrap:balance}
 #note button{min-height:0;padding:0;border:0;background:none;color:var(--blue);text-decoration:underline;text-underline-offset:3px}
@@ -131,6 +132,19 @@ details{border-top:1px solid rgba(185,217,235,.14)}summary{padding:12px 0;cursor
 .grave{color:var(--bad);border-color:rgba(255,180,162,.4)}.grave:hover{border-color:var(--bad);background:rgba(255,180,162,.12)}
 #people.glance{pointer-events:none}#people.glance footer,#people.glance #closepeople{display:none}#people.glance .scroll{padding-bottom:18px}
 
+/* day, weather and settings: at the foot, so that the sky over it shows what one does */
+#day{position:absolute;inset:auto 0 0;max-height:min(56%,480px);display:flex;flex-direction:column;background:rgba(12,24,34,.88);outline:0;padding-bottom:var(--bottom)}
+#day header{position:relative;padding:14px 60px 6px 20px}#day h2{font-size:22px}#daysay{color:var(--dim);font-size:15px}
+#closeday{position:absolute;right:8px;top:8px;margin:0;min-height:44px;width:44px;padding:0}#closeday svg{width:22px;height:22px;vertical-align:middle}
+#daytabs{display:flex;border-bottom:1px solid var(--line);padding:0 14px;overflow-x:auto;scrollbar-width:none}
+#daytabs button{min-height:42px;padding:0 10px;border:0;border-bottom:3px solid transparent;border-radius:0;background:none;color:var(--dim);font-size:16px;white-space:nowrap}#daytabs button[aria-selected=true]{color:var(--ink);border-color:var(--blue)}
+#day .scroll{overflow:auto;overscroll-behavior:contain;padding:4px 20px 14px;touch-action:pan-y}
+.dayrow{display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 14px;min-height:46px;padding:6px 0;border-top:1px solid rgba(185,217,235,.14)}.dayrow:first-child{border-top:0}
+.dayrow label{margin:0;font-size:16px;color:var(--ink)}.dayrow output{color:var(--blue);font-size:16px;font-variant-numeric:tabular-nums}.dayrow.note{display:block;color:var(--dim);font-size:14px}
+.dayrow input[type=range]{grid-column:1/-1;width:100%;height:34px;margin:0;accent-color:var(--blue);touch-action:pan-y}
+.dayrow select{width:auto;max-width:56vw;height:40px;font-size:16px;padding:0 34px 0 10px}
+.dayrow input[type=checkbox]{appearance:none;-webkit-appearance:none;width:50px;height:28px;margin:0;border-radius:14px;border:1px solid var(--line);background:var(--field);position:relative;cursor:pointer}.dayrow input[type=checkbox]::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:var(--dim);transition:transform .15s}.dayrow input[type=checkbox]:checked{background:var(--blue)}.dayrow input[type=checkbox]:checked::after{transform:translateX(22px);background:#0a1823}
+
 dialog{border:0;border-radius:2px;padding:28px;width:min(440px,calc(100% - 28px));background:#12222e;color:var(--ink)}
 dialog::backdrop{background:rgba(6,14,20,.66)}
 dialog form{display:flex;flex-direction:column;gap:16px}dialog h2{font-size:26px}
@@ -145,7 +159,7 @@ dialog output{display:block;font:500 38px/1.2 var(--sans);letter-spacing:.16em;c
 #pads{position:absolute;right:calc(18px + var(--right));bottom:calc(22px + var(--bottom));display:grid;grid-template-columns:58px 72px;gap:12px;align-items:end;justify-items:end;pointer-events:none!important}
 #pads button{pointer-events:auto;touch-action:none;width:58px;height:58px;padding:0;border-radius:50%;border:2px solid rgba(255,255,255,.5);background:rgba(12,24,34,.45);display:grid;place-items:center;-webkit-user-select:none;user-select:none}
 #pads svg{width:27px;height:27px}#pads button.held,#pads button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#0a1823}
-#pads [data-pad=camera]{grid-column:2;width:52px;height:52px}#pads [data-pad=jump]{width:72px;height:72px}#pads [data-pad=jump] svg{width:34px;height:34px}
+#pads [data-pad=sit]{grid-column:1;grid-row:1;width:52px;height:52px}#pads [data-pad=camera]{grid-column:2;grid-row:1;width:52px;height:52px}#pads [data-pad=jump]{width:72px;height:72px}#pads [data-pad=jump] svg{width:34px;height:34px}
 body.thumbs #pill{min-height:46px;padding:0 14px}body.thumbs kbd{display:none}
 body.quiet #pads,body.quiet #stick{visibility:hidden}
 
@@ -177,7 +191,8 @@ body.quiet #pads,body.quiet #stick{visibility:hidden}
   #fetching{margin-top:0}#credit{display:none}
   #back{margin-top:0;max-width:520px;gap:14px 20px}#back canvas{width:96px;height:128px}#back .row{margin-top:0}
   #loading{padding-bottom:calc(20px + var(--bottom));gap:8px}#loading h2{font-size:26px}#keys{font-size:15px;gap:2px 22px;margin-top:4px}
-  #pads{grid-template-columns:58px 58px 72px}#pads [data-pad=camera]{grid-column:1;width:58px;height:58px}
+  #pads{grid-template-columns:58px 58px 72px}#pads [data-pad=camera]{grid-column:1;grid-row:2;width:58px;height:58px}#pads [data-pad=sit]{grid-column:3;grid-row:1;width:58px;height:58px}#pads [data-pad=run],#pads [data-pad=jump]{grid-row:2}
+  #day{inset:0 0 0 auto;z-index:2;background:rgba(12,24,34,.95);width:min(400px,60%);max-height:none;padding-right:var(--right);padding-top:var(--top)}.dayrow select{max-width:200px}
   #people header{padding:12px 20px 8px}#people .scroll{padding:0 20px}#people footer{padding:10px 20px 12px}#people footer button{flex:1 1 auto;min-height:40px}
 }
 @media (prefers-reduced-motion:reduce){body.loading #photo{left:0;animation:none}*{transition:none!important}}

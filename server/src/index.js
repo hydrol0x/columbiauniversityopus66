@@ -1,9 +1,11 @@
 // In front of the campus object: who may ask, what can be answered from a cache, and errors that a browser is allowed to read.
+// The big files (the cooked world) lie beside this program as static assets (wrangler.toml): Cloudflare hands those out by itself, free of charge and without starting it. What is asked for here and is no /api/ is either
+// in the key-value store WORLD, if there is one (docs/HOSTING.md: for an account that cannot take the assets), or it does not exist.
 import { FACE_MOST } from "./check.js";
 import { household } from "./campus.js";
 export { Campus } from "./campus.js";
 
-const A_DAY = "public, max-age=86400", WORLD_KEEPS = 5000, FACE_KEEPS = 60000, FACES = 300;      // ms, ms, how many
+const FOREVER = "public, max-age=31536000, immutable", A_DAY = "public, max-age=86400", KEEPS = 5000, FACE_KEEPS = 60000, FACES = 300;      // ms, ms, how many
 let world = null;      // {at, text}: the last answer of /api/world; every running copy of the worker has its own
 const faces = new Map();      // path -> {at, bytes}: a lecture hall that comes in together asks for the same faces, and the object should hear of it once. At most 300 of 160 KB
 // So many questions may one address have for the object: 1500 at once, then 25 a second. Only roughly, every copy of the worker counts for itself; but one machine that asks without end does not reach what everybody shares.
@@ -17,6 +19,16 @@ function tooOften(ip) {
 function mayAsk(origin, list, own) {
     return origin === own || (list || "").split(",").some(o => (o = o.trim()) && (o.endsWith(":*") ? origin === o.slice(0, -2) || origin.startsWith(o.slice(0, -1)) && /^\d{1,5}$/.test(origin.slice(o.length - 1)) : origin === o));
 }
+const TYPES = { js: "text/javascript; charset=utf-8", mjs: "text/javascript; charset=utf-8", json: "application/json", wasm: "application/wasm", webp: "image/webp" };
+// The same as the assets get from their _headers: every name says what is in the file, so any page may keep it for good. ?from= and ?size= ask for a stretch of a larger file (tools/publish.py --kv puts many small ones into one).
+async function big(url, request, env) {
+    const name = decodeURIComponent(url.pathname.slice(1)); if (!env.WORLD || !/^(w|p|world|vision|bodies)-[\w.\/-]+$/.test(name) || (request.method !== "GET" && request.method !== "HEAD")) return null;
+    const from = url.searchParams.get("from"), size = url.searchParams.get("size"), cut = /^\d{1,9}$/.test(from ?? "") && /^\d{1,9}$/.test(size ?? "");
+    let body = await env.WORLD.get(name, { type: cut ? "arrayBuffer" : "stream", cacheTtl: 86400 }); if (!body) return null;
+    if (cut) { if (+from + +size > body.byteLength) return error(416, "That is not all there."); body = body.slice(+from, +from + +size); }
+    const headers = { "Content-Type": TYPES[name.split(".").pop()] || "application/octet-stream", "Cache-Control": FOREVER, "Access-Control-Allow-Origin": "*", "Cross-Origin-Resource-Policy": "cross-origin", "X-Content-Type-Options": "nosniff" };
+    return new Response(request.method === "HEAD" ? null : body, { headers });
+}
 const error = (status, words) => Response.json({ error: words }, { status, headers: { "Cache-Control": "no-store" } });
 
 async function answer(request, env, ctx, path) {
@@ -27,7 +39,7 @@ async function answer(request, env, ctx, path) {
     };
     if (+request.headers.get("Content-Length") > FACE_MOST * 1.5 + 8192) return error(413, "That is too large.");
     if (path === "/api/world" && request.method === "GET") {
-        if (!world || Date.now() - world.at > WORLD_KEEPS) { const r = await campus(); if (!r.ok) return r; world = { text: await r.text(), at: Date.now() }; }
+        if (!world || Date.now() - world.at > KEEPS) { const r = await campus(); if (!r.ok) return r; world = { text: await r.text(), at: Date.now() }; }
         return new Response(world.text, { headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=5" } });
     }
     if (path.startsWith("/api/face/") && request.method === "GET") {
@@ -51,7 +63,11 @@ async function answer(request, env, ctx, path) {
 export default {
     async fetch(request, env, ctx) {
         const url = new URL(request.url), path = /\/api\/.*$/.exec(url.pathname)?.[0], origin = request.headers.get("Origin");      // anish.bio/columbia/api/... works as well as .../api/...
-        if (!path) return error(404, "There is nothing here.");
+        if (!path) {
+            if (url.pathname === "/" && env.PAGE) return Response.redirect(env.PAGE, 302);
+            let r = null; try { r = await big(url, request, env); } catch (e) { console.error(e); r = error(503, "The campus cannot be reached at the moment. Please try again later."); }
+            r ||= error(404, "There is nothing here."); if (!r.headers.has("Access-Control-Allow-Origin")) r.headers.set("Access-Control-Allow-Origin", "*"); return r;      // the page has to be able to read that a file is gone: it is from another version then
+        }
         if (origin && !mayAsk(origin, env.ORIGINS, url.origin)) return error(403, "This page may not use the campus server.");
         let r;
         if (request.method === "OPTIONS") r = new Response(null, { status: 204, headers: { "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE", "Access-Control-Allow-Headers": "Authorization, Content-Type", "Access-Control-Max-Age": "86400" } });

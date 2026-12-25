@@ -1,9 +1,10 @@
 // A player from a photograph of their face. All of it happens on their own device: the photograph is only ever read here, what leaves is the finished picture for the head (docs/ONLINE.md, "A face").
 // How: MediaPipe finds 478 points of the face; tools/person/landmarks.py has found the same points on the heads of the engine, so the photograph can be laid onto a head like a cloth. Then the light it was taken in is
 // taken out again, what cannot be seen comes from the other half or from the body's own skin, and the difference between the two sets of points, in space, becomes the map that shapes the head.
-import { WINDOW, SIZE as N, SHAPE, FACE, toLinear, toCode, toHex, json, body as bodyFile, image, dressed, still, portrait, decodeFace, letGo } from './portrait.js';
-export { portrait, decodeFace, still, letGo };
-const here = p => new URL(p, import.meta.url).href, clamp = (x, a, b) => x < a ? a : x > b ? b : x, step = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, bright = (r, g, b) => .3 * r + .59 * g + .11 * b;
+import { WINDOW, SIZE as N, SHAPE, FACE, toLinear, toCode, toHex, json, body as bodyFile, image, dressed, still, portrait, decodeFace, letGo as letPortraitsGo } from './portrait.js';
+import { file as here } from './config.js';
+export { portrait, decodeFace, still };
+const clamp = (x, a, b) => x < a ? a : x > b ? b : x, step = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, bright = (r, g, b) => .3 * r + .59 * g + .11 * b;
 const LIN = Float32Array.from({ length: 256 }, (_, k) => toLinear(k / 255)), canvasOf = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h }), painter = c => c.getContext('2d', { willReadFrequently: true });
 export class PhotoError extends Error { constructor(code, words) { super(words); this.name = 'PhotoError'; this.code = code; } }
 const OVAL = [10, 338, 297, 332, 284, 251, 389, 356, 454, 323, 361, 288, 397, 365, 379, 378, 400, 377, 152, 148, 176, 149, 150, 136, 172, 58, 132, 93, 234, 127, 162, 21, 54, 103, 67, 109], LIPS = [61, 146, 91, 181, 84, 17, 314, 405, 321, 375, 291, 409, 270, 269, 267, 0, 37, 39, 40, 185], MOUTH = [78, 95, 88, 178, 87, 14, 317, 402, 318, 324, 308, 415, 310, 311, 312, 13, 82, 81, 80, 191],
@@ -12,10 +13,12 @@ const OVAL = [10, 338, 297, 332, 284, 251, 389, 356, 454, 323, 361, 288, 397, 36
 // ---- what looks at the photograph
 let finder = null, tired = 0;      // it is let go of a minute after the last photograph: some hundred megabytes
 const sight = () => finder ||= (async () => {
-  const V = await import('./vision/vision_bundle.mjs'), files = { wasmLoaderPath: here('vision/vision_wasm_internal.js'), wasmBinaryPath: here('vision/vision_wasm_internal.wasm') };
+  const V = await import(here('vision/vision_bundle.mjs')), files = { wasmLoaderPath: here('vision/vision_wasm_internal.js'), wasmBinaryPath: here('vision/vision_wasm_internal.wasm') };
   const face = await V.FaceLandmarker.createFromOptions(files, { baseOptions: { modelAssetPath: here('vision/face_landmarker.task'), delegate: 'CPU' }, runningMode: 'IMAGE', numFaces: 3, minFaceDetectionConfidence: .4, minFacePresenceConfidence: .4, outputFaceBlendshapes: true });
   const hair = await V.ImageSegmenter.createFromOptions(files, { baseOptions: { modelAssetPath: here('vision/hair_segmenter.tflite'), delegate: 'CPU' }, runningMode: 'IMAGE', outputConfidenceMasks: true, outputCategoryMask: false }).catch(e => { console.warn('hair:', e); return null; }); return { face, hair };
 })().catch(e => { finder = null; throw e; });
+const blink = () => { clearTimeout(tired); finder?.then(s => { s.face.close(); s.hair?.close(); }, () => {}); finder = null; };
+export function letGo() { blink(); letPortraitsGo(); }      // the walk begins: all of this memory is for the campus now
 async function open(file) {      // upright, whatever the telephone wrote beside it
   try { return await createImageBitmap(file, { imageOrientation: 'from-image' }); } catch { /* older browsers: through an <img> */ }
   const u = URL.createObjectURL(file); try { const i = new Image(); i.src = u; await i.decode(); return i; } catch { throw new PhotoError('unreadable', 'This picture could not be opened. Please choose a JPEG or PNG file.'); } finally { setTimeout(() => URL.revokeObjectURL(u), 1e4); }
@@ -172,7 +175,7 @@ const LIKE = { man: [0, 5, 6], woman: [1, 2, 3], nonbinary: [0, 1, 2, 5, 6] }, A
 const wait = () => new Promise(r => setTimeout(r));
 /** file: what the player chose. body: whose build and clothes to begin with (a body of web/characters.json). among: the bodies to choose from, if not those like it. onProgress(0..1, words). -> {look, face: bytes of the file, preview: a canvas}. Throws a PhotoError with words for the player. */
 export async function makeAvatar(file, { body = 0, among = null, onProgress = () => {} } = {}) {
-  clearTimeout(tired); tired = setTimeout(() => { finder?.then(s => { s.face.close(); s.hair?.close(); }); finder = null; }, 9e4); onProgress(.03, 'Opening the photo'); const [from, S, chars] = await Promise.all([open(file), (async () => { const s = await sight(); return s; })(), json('characters.json').catch(() => [])]); onProgress(.35, 'Looking for your face'); await wait();
+  clearTimeout(tired); tired = setTimeout(blink, 9e4); onProgress(.03, 'Opening the photo'); const [from, S, chars] = await Promise.all([open(file), (async () => { const s = await sight(); return s; })(), json('characters.json').catch(() => [])]); onProgress(.35, 'Looking for your face'); await wait();
   const f = locate(S.face, from), side = f.h * 2.4, X = f.x - side / 2, Y = f.y - side / 2, size = 1088, photo = crop(from, X, Y, side, size), r = S.face.detect(photo); if (!r.faceLandmarks.length) throw new PhotoError('none', 'Your face could not be made out in this photo. Please choose one that shows it clearly from the front.');
   let p = r.faceLandmarks[0]; for (const q of r.faceLandmarks) if (Math.hypot((q[1].x - .5), q[1].y - .5) < Math.hypot(p[1].x - .5, p[1].y - .5)) p = q; const L = new Float64Array(478 * 3), R = new Float64Array(478 * 3), moods = {}; for (let i = 0; i < 478; i++) { L[i * 3] = p[i].x * size; L[i * 3 + 1] = p[i].y * size; L[i * 3 + 2] = p[i].z * size; R[i * 3] = L[i * 3] / 4000; R[i * 3 + 1] = -L[i * 3 + 1] / 4000; R[i * 3 + 2] = -L[i * 3 + 2] / 4000; } for (const c of r.faceBlendshapes?.[r.faceLandmarks.indexOf(p)]?.categories || []) moods[c.categoryName] = c.score;
   onProgress(.5, 'Finding hair and light'); await wait(); let mask = null; if (S.hair) { const g = S.hair.segment(photo), m = g.confidenceMasks?.at(-1); if (m) { const a = m.getAsFloat32Array(), s = 272; mask = new Float32Array(s * s); mask.s = s; for (let y = 0; y < s; y++) for (let x = 0; x < s; x++) mask[y * s + x] = a[(y * m.height / s | 0) * m.width + (x * m.width / s | 0)]; } g.close?.(); }

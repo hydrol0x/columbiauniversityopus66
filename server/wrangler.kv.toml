@@ -1,0 +1,23 @@
+# The same server for an account or a machine that cannot upload static assets: the big files lie in a key-value store instead (docs/HOSTING.md). wrangler deploy -c wrangler.kv.toml
+name = "campus"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = true
+
+[[kv_namespaces]]
+binding = "WORLD"
+id = "PUT-THE-NAMESPACE-HERE"
+
+[vars]
+ORIGINS = "https://anish.bio,https://www.anish.bio,http://localhost:*"
+PAGE = "https://anish.bio/columbia/"
+KEEP_DAYS = "365"
+
+[[durable_objects.bindings]]
+name = "CAMPUS"
+class_name = "Campus"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Campus"]

@@ -41,6 +41,9 @@ void begin(const Game& g);
 bool on();                                               // the page has a server: the world does not stop for a menu
 bool keys();                                             // false: they belong to the page
 bool touched();                                          // fingers steer: the canvas is not to catch the mouse
+bool thumbs();                                           // there is no keyboard: no words about keys on the picture, and the page has a button for sitting down
+bool use();                                              // that button was pressed; tells it once
+void seat(bool here);                                    // there is something to sit on right here, for that button
 void input(Intent& in, Camera& aim, bool flip);
 void frame(double here, float dt, bool still = false);   // after the walker, their body and the camera have moved and their body is in Renderer::people
 // for tests (online_test.cpp): others who are played by a script. They need the walls (Player::build), which a list with the word "act" has

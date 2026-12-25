@@ -129,8 +129,8 @@ void Player::tick(const Intent& in, vec3 want, float along) {
     if (ground) { const float len = treads > 1 ? tread * (vn > 1.3f ? 2 : 1) : (.36f + .26f * vn) * (1 - .3f * now.duck), covered = std::min(.5f, length(vec3{p.x - x0, p.y - y0, 0})); s.stride += (2 * len - s.stride) * std::min(1.f, covered * 6);
         if (vn > .05f) { const float ease = clampf(fix, -covered * .3f, covered * .3f); fix -= ease; const float q = now.phase + covered / s.stride + ease; const int f = q >= 1 ? 0 : now.phase < .5f && q >= .5f ? 1 : -1; if (f >= 0) footfall(f, v * (1 / vn), vn); now.phase = q - std::floor(q); } }
     { const float to2 = ground ? smoothstep(.2f, 1.2f, vn) * (.010f + .0035f * std::min(vn, 6.f)) : 0; now.amp += clampf(to2 - now.amp, -H * .12f, H * .12f); }
-    // where the hips point: with the eyes; seen from outside, where one goes, and at rest only when the eyes have turned far
-    if (!set.third) { const float d = turned(in.yaw - tilt); tilt = cam < .25f || std::fabs(d) < 12 * H ? in.yaw : turned(tilt + clampf(d, -12 * H, 12 * H)); /* while the camera still comes in from behind, the body turns under it */ turning = false; } else if (vn > .25f) { const float d = turned(std::atan2(v.y, v.x) - tilt); tilt = turned(tilt + clampf(d, -8 * H, 8 * H)); turning = false; } else { const float d = turned(in.yaw - tilt); if (std::fabs(d) > 50 * PI / 180) turning = true; if (std::fabs(d) < .05f) turning = false; if (turning) tilt = turned(tilt + clampf(d, -4 * H, 4 * H)); }
+    // where the hips point: with the eyes; seen from outside, where one goes, and at rest they stay as they are: the camera goes round and sees the face
+    if (!set.third) { const float d = turned(in.yaw - tilt); tilt = cam < .25f || std::fabs(d) < 12 * H ? in.yaw : turned(tilt + clampf(d, -12 * H, 12 * H)); /* while the camera still comes in from behind, the body turns under it */ } else if (vn > .25f) { const float d = turned(std::atan2(v.y, v.x) - tilt); tilt = turned(tilt + clampf(d, -8 * H, 8 * H)); }
 }
 bool Player::climb(vec3 dir, float least) {
     vec3 to; const float most = std::min(1.4f, from + LEDGE + .05f - now.p.z); const vec3 q = slide(now.p, dir * .2f) - now.p; const bool shut = ground && dot(q, dir) < .1f; hump = 0;      // shut: something bars the way
@@ -151,7 +151,7 @@ void Player::footfall(int f, vec3 dir, float sp) {
 // ---- one frame ------------------------------------------------------------------------------------------------------------------------
 void Player::teleport(float x, float y, float yawDeg, float at) {
     sat.on = false; s.sit = 0;
-    const float z = at > -1e8f ? at : w->groundZ(x, y), yaw = yawDeg * PI / 180; now = {}; now.p = {x, y, z}; last = now; v = {0, 0, 0}; vz = left = air = tried = brisk = buffer = liftV = dipV = aim = rise = run = 0; treads = 0; from = z; stepped = now.p; fix = stood = 0; ground = true; leapt = dash = any = turning = false; tilt = yaw;
+    const float z = at > -1e8f ? at : w->groundZ(x, y), yaw = yawDeg * PI / 180; now = {}; now.p = {x, y, z}; last = now; v = {0, 0, 0}; vz = left = air = tried = brisk = buffer = liftV = dipV = aim = rise = run = 0; treads = 0; from = z; stepped = now.p; fix = stood = 0; ground = true; leapt = dash = any = tilt = yaw;
     s.feet = now.p; s.vel = {0, 0, 0}; s.heading = s.view = yaw; s.pitch = s.speed = s.slope = s.jumpIn = s.air = 0; s.ground = z; s.stand = Walker::GROUND; s.phase = s.climb = 0; eyeAt = {x, y, z + EYE * tall};
 }
 void Player::fly(bool on) { sat.on = false; s.sit = 0; s.flying = on; s.climb = vz = 0; v = {0, 0, 0}; now.lift = liftV = now.dip = dipV = now.amp = 0; from = now.p.z; last = now; if (!on) { ground = false; air = 1; from = -1e9f; } }
@@ -195,6 +195,7 @@ void Player::zoom(float n) {
     if (!set.third) { pull = n < 0 ? pull - n : 0; if (pull < .5f) return; pull = 0; set.third = true; set.far = 1.3f; return; } if (n < 0) pull = 0;
     set.far = std::min(set.far * std::pow(.86f, n), 7.f); if (set.far < 1.1f) { set.third = false; set.far = back; pull = 0; } else if (set.far > 1.8f) back = set.far;
 }
+void Player::nearer() { if (!set.third) behind(true); else if (set.far > 2.4f) set.far = 1.7f; else behind(false); pull = 0; }
 void Player::behind(bool on) { if (on && !set.third) set.far = back; set.third = on; pull = 0; }
 // Every place that can be walked to from (x, y): "x y level" of the cells of a grid of 60 cm, one a line, into a text file. Climbing and jumping do not count.
 int reachMap(Player& me, float x, float y, vec2 lo, vec2 hi, const char* file) {

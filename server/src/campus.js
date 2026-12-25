@@ -22,6 +22,8 @@ CREATE TABLE IF NOT EXISTS tokens(hash TEXT PRIMARY KEY, person INTEGER NOT NULL
 CREATE INDEX IF NOT EXISTS tokens_person ON tokens(person);
 CREATE TABLE IF NOT EXISTS codes(hash TEXT PRIMARY KEY, person INTEGER NOT NULL, until REAL NOT NULL) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS gates(k TEXT PRIMARY KEY, room REAL NOT NULL, at REAL NOT NULL) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS counts(k TEXT PRIMARY KEY, n INTEGER NOT NULL) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS joins(once TEXT PRIMARY KEY, person INTEGER NOT NULL, at REAL NOT NULL) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS salts(day INTEGER PRIMARY KEY, salt TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS checks(id INTEGER PRIMARY KEY AUTOINCREMENT, day INTEGER NOT NULL, data TEXT NOT NULL);`;
 
@@ -51,13 +53,18 @@ export class Campus extends DurableObject {
         this.people = new Map();       // id -> person as in docs/ONLINE.md; all who are online, the others once somebody asks
         this.complete = false;         // whether the others are in there
         this.moved = new Set(); this.timer = null; this.sent = 0; this.quicks = new Map();
-        this.sql.exec(SCHEMA);
+        this.sql.exec(SCHEMA); this.all = this.sql.exec("SELECT n FROM counts WHERE k = 'people'").toArray()[0]?.n ?? this.count();      // counted once in the life of the database: reading rows is what the free plan is strict about
         for (const ws of ctx.getWebSockets()) { const s = this.follow(ws, ws.deserializeAttachment()); if (s.id) this.here.set(s.id, s); }
         // Whoever is written down as online but has no socket was cut off when the object stopped: they are logged out now.
         for (const p of this.load("WHERE online = 1")) { const s = this.here.get(p.id); if (!s) this.leave(p.id); else if (s.place) [p.x, p.y, p.z, p.h] = s.place; }
     }
 
     // ---- people ----
+
+    count(more) {      // how many characters there are, those who are not here included
+        this.all = more ? this.all + more : this.sql.exec("SELECT count(*) AS n FROM people").one().n;
+        this.sql.exec("INSERT OR REPLACE INTO counts(k, n) VALUES('people', ?)", this.all); return this.all;
+    }
 
     load(where, ...args) {
         return this.sql.exec(`SELECT id, name, school, look, online, x, y, z, h, since FROM people ${where}`, ...args).toArray().map(r => {
@@ -89,8 +96,8 @@ export class Campus extends DurableObject {
     }
     remove(id) {
         this.ctx.storage.transactionSync(() => {
-            for (const t of ["tokens", "codes", "faces"]) this.sql.exec(`DELETE FROM ${t} WHERE person = ?`, id);
-            this.sql.exec("DELETE FROM people WHERE id = ?", id); this.sql.exec("DELETE FROM gates WHERE k IN (?, ?)", "me:" + id, "pair:" + id);
+            for (const t of ["tokens", "codes", "faces", "joins"]) this.sql.exec(`DELETE FROM ${t} WHERE person = ?`, id);
+            if (this.sql.exec("DELETE FROM people WHERE id = ? RETURNING id", id).toArray().length) this.count(-1); this.sql.exec("DELETE FROM gates WHERE k IN (?, ?)", "me:" + id, "pair:" + id);
         });
         const s = this.here.get(id); this.here.delete(id); this.people.delete(id); this.moved.delete(id);
         if (s) this.end(s, 4005, { t: "bye", why: "deleted" });
@@ -146,7 +153,8 @@ export class Campus extends DurableObject {
             case "POST /api/pair/claim": return this.claim(request);
             case "POST /api/check": return this.result(request);
             case "GET /api/checks": this.admin(request); return json(200, { checks: this.sql.exec("SELECT id, day, data FROM checks ORDER BY id DESC").toArray().map(r => ({ id: r.id, day: new Date(r.day * 86400000).toISOString().slice(0, 10), ...JSON.parse(r.data) })) });
-            case "GET /api/world": { const people = this.everybody(); return json(200, { online: this.here.size, people }); }
+            case "GET /api/world": return json(200, { online: this.here.size, all: this.all });      // for the door: a few bytes, and no row is read
+            case "GET /api/people": this.admin(request); return json(200, { online: this.here.size, people: this.everybody() });
         }
         if (request.method === "GET" && (m = /^\/api\/face\/(\d{1,12})\/([0-9a-f]{16})$/.exec(path))) {
             const [row] = this.sql.exec("SELECT data FROM faces WHERE person = ? AND hash = ?", +m[1], m[2]).toArray();
@@ -170,15 +178,18 @@ export class Campus extends DurableObject {
     async join(request) {
         const from = this.from(request), b = await readJson(request);
         const name = checkName(b.name), school = checkSchool(b.school), look = checkLook(b.look), face = b.face == null ? null : checkFace(b.face, look.body);
+        // The page asks again when an answer got lost on the way: the same `once` is the same character.
+        const once = typeof b.once === "string" && /^[0-9a-f]{16,64}$/.test(b.once) ? sha(b.once) : null, [had] = once ? this.sql.exec("SELECT person FROM joins WHERE once = ?", once).toArray() : [];
+        if (had && this.person(had.person)) return json(201, { token: this.newToken(had.person), person: this.person(had.person) });
         this.gate("join:" + from, 150, 15, "Many people have just joined from where you are. Please try again in a minute.");      // a lecture hall shares one address
         this.gate("joins:" + from, 600, this.day / 400, "Very many people have joined from where you are today. Please try again tomorrow.");
         if (this.sql.databaseSize > this.room) this.forget(); if (this.sql.databaseSize > this.room) throw new Refusal(503, "The campus has no room for new people at the moment.");
         if (face) look.face = face.hash;
         const { id, token } = this.ctx.storage.transactionSync(() => {
             const { id } = this.sql.exec("INSERT INTO people(name, school, look, since) VALUES(?, ?, ?, ?) RETURNING id", name, school, JSON.stringify(look), seconds()).one();
-            if (face) this.keepFace(id, face);
+            if (face) this.keepFace(id, face); if (once) this.sql.exec("INSERT INTO joins(once, person, at) VALUES(?, ?, ?)", once, id, seconds());
             return { id, token: this.newToken(id) };
-        });
+        }); this.count(1);
         return json(201, { token, person: this.person(id) });
     }
     async change(request) {
@@ -311,7 +322,7 @@ export class Campus extends DurableObject {
             if (s.dirty) { s.dirty = false; this.note(s); this.sql.exec("UPDATE people SET x = ?, y = ?, z = ?, h = ? WHERE id = ?", ...s.place, s.id); }
         }
         for (const [k, q] of this.quicks) if (q.full < now / 1000) this.quicks.delete(k);
-        this.sql.exec("DELETE FROM codes WHERE until < ?", now / 1000); this.salt(); if (now / 1000 - (this.forgot || 0) > this.day / 24) this.forget();
+        this.sql.exec("DELETE FROM codes WHERE until < ?", now / 1000); this.sql.exec("DELETE FROM joins WHERE at < ?", now / 1000 - 3600); this.salt(); if (now / 1000 - (this.forgot || 0) > this.day / 24) this.forget();
         await this.ctx.storage.setAlarm(now + (this.sockets.size ? this.beat : 43200) * 1000);      // twice a day when nobody is here, for what is to be forgotten
     }
 }

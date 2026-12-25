@@ -1,9 +1,9 @@
-// Thumbs: a stick wherever the left one lands, the view follows the right one, two fingers bring the camera nearer or farther, and three buttons.
+// Thumbs: a stick wherever the left one lands, the view follows the right one, two fingers bring the camera nearer or farther, and buttons: camera, run, jump, and sitting down where there is something to sit on.
 const $ = i => document.getElementById(i);
 
 export function createTouch(net) {
-  const layer = $('touch'), stick = $('stick'), knob = stick.firstElementChild, run = document.querySelector('[data-pad=run]'), R = 52; let engine = null, on = false;
-  let walk = null, ahead = 0, aside = 0, rim = false, turn = 0, tilt = 0, jump = 0, leap = 0, sprint = false, busy = false, spread = 0; const look = new Map();
+  const layer = $('touch'), stick = $('stick'), knob = stick.firstElementChild, run = document.querySelector('[data-pad=run]'), sit = document.querySelector('[data-pad=sit]'), R = 52; let engine = null, on = false;
+  let walk = null, ahead = 0, aside = 0, rim = false, turn = 0, tilt = 0, jump = 0, leap = 0, down = 0, bench = 0, sprint = false, busy = false, spread = 0; const look = new Map();
   const place = (x, y) => stick.style.transform = `translate3d(${x}px,${y}px,0)`, knobTo = (x, y) => knob.style.transform = `translate3d(${x}px,${y}px,0)`;
   const css = n => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(n)) || 0;
   function rest() { walk = null; ahead = aside = 0; rim = false; stick.classList.remove('held'); knobTo(0, 0); place(96 + css('--left'), innerHeight - 104 - css('--bottom')); }
@@ -27,14 +27,14 @@ export function createTouch(net) {
   for (const t of ['touchstart', 'touchmove', 'gesturestart', 'dblclick', 'contextmenu']) layer.addEventListener(t, e => e.preventDefault(), { passive: false });
 
   for (const b of document.querySelectorAll('[data-pad]')) {
-    const what = b.dataset.pad, press = e => { e.preventDefault(); if (what === 'jump') { jump = leap = 4; b.classList.add('held'); try { b.setPointerCapture(e.pointerId); } catch { /* already lifted */ } } else if (what === 'run') { sprint = !sprint; run.setAttribute('aria-pressed', sprint); } else if (engine) { if (net.here?.camera > 0) engine._on_zoom(30); else { engine._on_zoom(-1); engine._on_zoom(-6); } } };
+    const what = b.dataset.pad, press = e => { e.preventDefault(); if (what === 'jump') { jump = leap = 4; b.classList.add('held'); try { b.setPointerCapture(e.pointerId); } catch { /* already lifted */ } } else if (what === 'run') { sprint = !sprint; run.setAttribute('aria-pressed', sprint); } else if (what === 'sit') down = 16; else engine?._on_camera(); };
     b.addEventListener('pointerdown', press); b.addEventListener('click', e => { if (!e.detail && what !== 'jump') press(e); }); for (const t of ['pointerup', 'pointercancel']) b.addEventListener(t, () => { if (what === 'jump') jump = 0; b.classList.remove('held'); }); b.addEventListener('contextmenu', e => e.preventDefault());
   }
   function frame() {
-    if (!on || !engine) return; const buttons = (sprint && walk ? 2 : rim ? 1 : 0) | jump | leap /* a tap may be over before the next picture */, now = !!(walk || turn || tilt || buttons);
-    if (now || busy) engine._on_input(ahead, aside, turn, tilt, buttons); busy = now; turn = tilt = leap = 0; requestAnimationFrame(frame);
+    if (!on || !engine) return; const seat = net.here?.seat || 0; if (seat !== bench) { bench = seat; sit.hidden = !seat; sit.setAttribute('aria-pressed', seat === 2); sit.setAttribute('aria-label', seat === 2 ? 'Get up' : 'Sit down'); } const buttons = (sprint && walk ? 2 : rim ? 1 : 0) | jump | leap | down /* a tap may be over before the next picture */, now = !!(walk || turn || tilt || buttons);
+    if (now || busy) engine._on_input(ahead, aside, turn, tilt, buttons); busy = now; turn = tilt = leap = down = 0; requestAnimationFrame(frame);
   }
-  function use(yes) { if (on === yes) return; on = yes; layer.hidden = !yes; $('pads').hidden = !yes; document.body.classList.toggle('thumbs', yes); if (yes) { rest(); requestAnimationFrame(frame); } else { letGo(); engine?._on_input(0, 0, 0, 0, 0); } }
+  function use(yes) { if (on === yes) return; on = yes; engine?._on_thumbs(yes ? 1 : 0); layer.hidden = !yes; $('pads').hidden = !yes; document.body.classList.toggle('thumbs', yes); if (yes) { rest(); requestAnimationFrame(frame); } else { letGo(); engine?._on_input(0, 0, 0, 0, 0); } }
   addEventListener('resize', () => { if (on && !walk) rest(); }); addEventListener('blur', letGo);
   addEventListener('pointerdown', e => { if (engine && !on && e.pointerType === 'touch') use(true); }, true);
   return { start(eng) { engine = eng; if (matchMedia('(pointer:coarse)').matches) use(true); }, letGo, get on() { return on; } };
