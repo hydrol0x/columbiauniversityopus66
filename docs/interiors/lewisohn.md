@@ -6,6 +6,7 @@ Arnold W. Brunner 1904-05, School of Mines; School of General Studies since 1963
 **Built** (src/in_lewisohn.cpp). [P] marks what a photograph settled.
 - Main stair at the Broadway side [P]: flickr 2750489046 shows through the tall arched window a railing at its foot and the underside of a flight rising past it. The heights agree: landing 49.80 (window 50.91..52.44 above, 47.22..49.38 below it) and landing 55.35 (arched window from 55.37), halfway between floors 46.90, 52.70 and 58.00. All sills of the front stand .5 over the figures in the source of the outside.
 - Everything else inside is composed: no picture of the rooms could be reached (the pages of the school, the registrar and the architects refuse programs). Lounge: name, floor, use and movable furniture documented; its place at the north end, maple and steel guessed. Seminar room 308A: guessed.
+- Second round: banners of the School, vitrines, portraits of nobody, a reading table on the fourth floor, the lounge with carpet planks, low seats on maple legs, tables in use, shelves, a lit screen with notices, tiles over the counter. All of it composed; words on boards and screen are invented and name no living person.
 
 ## 1. Floors (campus door = floor 3, D wikicu "3rd, campus, floor")
 | floor | level | windows |
