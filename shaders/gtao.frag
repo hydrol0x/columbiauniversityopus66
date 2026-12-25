@@ -19,7 +19,7 @@ void main() {
                 int k = int(clamp(log2(far * uRes.y) - 3.5, 0., 3.)), st = 2 << k; ivec2 q = min(ivec2(uv * uRes.xy) / st, textureSize(uThin, k) - 1); uv = (vec2(q * st + st / 2) + .5) * uRes.zw;      // the farther away, the smaller the copy: neighbours read near each other, which is what a graphics card likes
                 vec3 Q = vp(uv, texelFetch(uThin, q, k).r), S = Q - P; float l = length(S); float w = sat(1.4 - 1.4 * l / R); float c = mix(-1., dot(S / l, V), w); if (c <= ch) continue; ch = c;
                 float h = n + clamp(sd * acos(clamp(ch, -1., 1.)) - n, -PI * .5, PI * .5), a = cn + 2. * h * sn - cos(2. * h - n);
-                if (uBounce > 0.) { vec4 pv = uPrevVP * vec4(uCam.xyz + Q * V3, 1.); vec2 pu = pv.xy / pv.w * .5 + .5; float face = dot(V3 * octDec(textureLod(uG1, uv, 0.).xy), -S / l); if (all(greaterThan(pu, vec2(0))) && all(lessThan(pu, vec2(1)))) bnc += pl * .25 * max(al - a, 0.) * smoothstep(-.05, .15, face) * min(textureLod(uPrev, pu, 1.).rgb, vec3(12.)); }
+                if (uBounce > 0.) { vec4 pv = uPrevVP * vec4(uCam.xyz + Q * V3, 1.); vec2 pu = pv.xy / pv.w * .5 + .5; float face = dot(V3 * octDec(textureLod(uG1, uv, 0.).xy), -S / l); if (all(greaterThan(pu, vec2(0))) && all(lessThan(pu, vec2(1)))) bnc += pl * .25 * max(al - a, 0.) * smoothstep(-.05, .15, face) * min(textureLod(uPrev, pu, 1.).rgb, vec3(12. * max(1., uIn0.w))); }
                 float th = .5 * (hp + h); vec3 w3 = V * cos(th) + T * sin(th); lost += pl * .25 * max(al - a, 0.) * (Ls * sat(gi.a0 + dot(sA, w3)) * smoothstep(-.25, .15, dot(up3, w3)) /* no sky from below */ + Lb * max(0., 1. + dot(bA, w3)));
                 al = a; hp = h;
             }

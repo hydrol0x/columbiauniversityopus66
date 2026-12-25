@@ -23,6 +23,6 @@ void main() {
         float rnd = ign(gl_FragCoord.xy + 5.588 * mod(FRAME, 64.)), len = 30.; vec4 a = uVP * vec4(vP + N * .02, 1.), d = uVP * vec4(R, 0.); if (a.w + d.w * len < .3) len = (.3 - a.w) / d.w; float t = 0., tp = 0.; bool hit = false;
         for (int i = 0; i < 28; i++) { tp = t; float u = (float(i) + rnd) / 28.; t = len * u * u; vec4 q = a + d * t; vec3 s = q.xyz / q.w * .5 + .5; if (any(lessThan(s.xy, vec2(0))) || any(greaterThan(s.xy, vec2(1)))) break; float dz = linZ(s.z) - linZ(textureLod(uDepth, s.xy, 0.).r); if (dz > 0. && dz < max(.20, (t - tp) * 1.4)) { hit = true; break; } }
         if (hit) { for (int i = 0; i < 5; i++) { float m = (t + tp) * .5; vec4 q = a + d * m; vec3 s = q.xyz / q.w * .5 + .5; if (linZ(s.z) > linZ(textureLod(uDepth, s.xy, 0.).r)) t = m; else tp = m; }
-            vec4 q = a + d * t; vec2 uv = q.xy / q.w * .5 + .5; float dh = textureLod(uDepth, uv, 0.).r; if (dh < 1.) { vec4 pv = uPrevVP * vec4(worldPos(uv, dh), 1.); vec2 e = min(uv, 1. - uv); c = mix(c, min(textureLod(uPrev, pv.xy / pv.w * .5 + .5, 0.).rgb, vec3(60.)), smoothstep(0., .06, min(e.x, e.y))); } } }
+            vec4 q = a + d * t; vec2 uv = q.xy / q.w * .5 + .5; float dh = textureLod(uDepth, uv, 0.).r; if (dh < 1.) { vec4 pv = uPrevVP * vec4(worldPos(uv, dh), 1.); vec2 e = min(uv, 1. - uv); c = mix(c, min(textureLod(uPrev, pv.xy / pv.w * .5 + .5, 0.).rgb, vec3(60. * max(1., uIn0.w))), smoothstep(0., .06, min(e.x, e.y))); } } }
     o = vec4(c * R2 * (1. - dirt) * mix(vec3(1.), tint, .4) + vE * dirt * .55, 1.);
 }

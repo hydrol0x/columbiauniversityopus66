@@ -27,6 +27,8 @@ void settle(vec3 eye);                     // waits until everything near is the
 bool heard(vec3 ear, vec3& door, float& open);      // is the ear inside, and where and how far open is the door by which sound comes in
 void hold(float doors);                    // stills: how far the doors stand open, -1 by who is near
 // ---- the renderer's side
+float lit();                                             // 1: the eye is in a room, 0: it is not (gliding over)
+float held(float h);                                     // from which brightness on light is held back while frames are put together (taa.frag): higher in a room, where lamps make white paper far brighter than anything outside at night
 float key();                                             // stops by which the meter of the camera is raised in the room where the eye is: a white room is not to come out as grey as a dark one
 void begin(Renderer& r, const Camera& c, vec4 pl[6]);     // what can be seen; from within, the world outside is narrowed to what doors and windows show
 void cast(Renderer& r, const mat4& m, int map);           // into a shadow map
