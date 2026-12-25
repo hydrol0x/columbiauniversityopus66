@@ -99,7 +99,8 @@ static void ask(size_t k) {
 static void progress(size_t k, bool wait) {
     auto& s = *gSites[k]; if (s.st != Site::READING) return;
 #ifdef __EMSCRIPTEN__
-    const double t0 = nowSeconds(); bool more = true; while (more && (wait || (nowSeconds() - t0 < .003 && (!gGpu || s.un.parts() <= s.upPart)))) more = s.un.step(); if (more) return;      // one room after the other goes to the graphics card and is let go of here if (s.un.bad) s.told = -1; else { s.pk = std::move(s.un.p); s.un = Unpack(); solidOf(s.pk, s.col); s.told = 1; }
+    const double t0 = nowSeconds(); bool more = true; while (more && (wait || (nowSeconds() - t0 < .003 && (!gGpu || s.un.parts() <= s.upPart)))) more = s.un.step(); if (more) return;      /* one room after the other goes to the graphics card and is let go of here */
+    if (s.un.bad) s.told = -1; else { s.pk = std::move(s.un.p); s.un = Unpack(); solidOf(s.pk, s.col); s.told = 1; }
 #else
     if (!wait && !s.told) return; s.hand.join();
 #endif
