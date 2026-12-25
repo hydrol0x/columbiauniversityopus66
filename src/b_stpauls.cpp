@@ -2,6 +2,7 @@
 // drum with a low tiled dome, and an apse towards Amsterdam Avenue. Plan and roof corners come from the city's survey; levels, openings and
 // the frieze pattern were measured on the walk-through (seconds 324, 820, 854 to 864, 892 to 900, 936, 968, 970, 1136 to 1156) with
 // cameras adjusted to all of them together. Carved parts are models from tools/blender/b_stpauls.py (sp_*).
+#include "doorkit.h"
 #include "stpauls.h"
 void apseCourtProtos(World& w); void apseCourt(World& w);      // area_apsecourt.cpp
 namespace chapel {
@@ -183,7 +184,7 @@ void transept(World& w, vec2 a, vec2 c, float gz) {
 }
 // ---- hooded door beside a transept, on its quarter-round steps --------------------------------------------------------------------------
 void sideDoor(World& w, vec2 a, vec2 c, float xd, bool atStart, float gz) {
-    { Wall W(w, a, c); W.quad(xd - .58f, xd + .58f, ZP, 49.18f, {30, 22, 22}, M_WOOD, .24f); W.box(xd - .02f, xd + .02f, ZP, 49.18f, -.21f, DK, M_WOOD, .24f); for (int s = -1; s <= 1; s += 2) for (float z : {47.1f, 47.95f, 48.55f}) W.box(xd + s * .29f - .2f, xd + s * .29f + .2f, z, z + .45f, -.22f, {42, 31, 30}, M_WOOD, .24f);
+    { Wall W(w, a, c); W.quad(xd - .58f, xd + .58f, ZP, 49.18f, {30, 22, 22}, M_WOOD, .30f); { dk::Spec d; d.name = "sp_side"; d.w = 1.06f; d.h = 49.18f - ZP - .05f; d.frame = .05f; d.fy = .05f; d.fd = .06f; d.stile = .078f; d.mat = M_WOOD; d.tint = {58, 30, 24}; d.trim = {52, 28, 23}; d.ware = dk::LEVER; d.hz = 1.0f; const float q = (d.h - .20f - .10f) / 4; for (int r = 0; r < 4; r++) d.rows.push_back({.20f + q * r, .20f + q * (r + 1) - .062f, dk::RAISED}); const float yaw = std::atan2(c.y - a.y, c.x - a.x); dk::put(w, d, {a.x + xd * std::cos(yaw) - .235f * std::sin(yaw), a.y + xd * std::sin(yaw) + .235f * std::cos(yaw), ZP}, yaw); }      // two narrow leaves of dark mahogany, a column of raised panels in each (feb21 868)
       W.box(xd - .92f, xd + .92f, 49.16f, 49.56f, .05f, ST); W.box(xd - .78f, xd + .78f, 49.56f, 49.84f, .08f, ST); W.disc(xd, 49.84f, .74f, -.05f, {232, 222, 214}, L, 20, 0, PI); W.put("sp_hood", xd, 0, 49.84f, {238, 224, 212}); }
     // fan of steps centred on the angle of the transept: treads of .255 with a worn round nosing (feb21 984, 1006: 2.58, 2.83 and 3.09 m from the angle)
     vec2 q = atStart ? a : c; float yaw = std::atan2(c.y - a.y, c.x - a.x), a0 = atStart ? yaw - PI / 2 : yaw - PI, a1 = a0 + PI / 2; int n = std::max(3, int((ZP - gz) / .172f + .5f)); float h = (ZP - gz) / n; MeshBuilder& b = w.st; b.frame({0, 0, 0});

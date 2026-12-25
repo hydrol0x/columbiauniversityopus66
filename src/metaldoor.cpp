@@ -2,7 +2,8 @@
 namespace md {
 using dk::Kit; using dk::Pt; using dk::ARRIS;
 void paint(MeshBuilder& m, size_t v0, Tint t) { for (size_t k = v0; k < m.v.size(); k++) { Vtx& v = m.v[k]; v.mat = M_PAINT; v.c[0] = t.r; v.c[1] = t.g; v.c[2] = t.b; v.ex[2] = 255; v.ex[3] = 232; } }
-void clearPane(World& w, vec3 p, float yaw, float x0, float x1, float z0, float z1, float y, Tint t) { MeshBuilder& g = w.gl; g.frame(p, yaw); g.tint = t; g.quad({x0, y, z0}, {x1, y, z0}, {x1, y, z1}, {x0, y, z1}, M_GLASS); g.tint = {}; g.frame({0, 0, 0}); }
+void clearPane(World& w, vec3 p, float yaw, float x0, float x1, float z0, float z1, float y, Tint t, bool solid) { MeshBuilder& g = w.gl; g.frame(p, yaw); g.tint = t; g.quad({x0, y, z0}, {x1, y, z0}, {x1, y, z1}, {x0, y, z1}, M_GLASS); g.tint = {}; g.frame({0, 0, 0});
+    if (!solid) return; const float c = std::cos(yaw), n = std::sin(yaw); auto at = [&](float x) { return vec3{p.x + x * c - y * n, p.y + x * n + y * c, p.z + z0}; }; const vec3 A = at(x0), B = at(x1), U{0, 0, std::min(3.f, z1 - z0)}; for (vec3 q : {A, B, B + U, A, B + U, A + U}) w.colTri.push_back(q); }
 // glazing bead, gasket and the same again behind the pane
 static void glazed(Kit& k, float a, float c, float z0, float z1, int nx, int nz, float T) {
     const Tint q = k.t, G{17, 17, 18}; const float yg = T * .5f;
@@ -17,10 +18,20 @@ static void louvred(Kit& k, float a, float c, float z0, float z1) {      // fold
     const int n = std::max(2, int((z1 - z0) / .034f + .5f)); const float P = (z1 - z0) / n; for (int i = 0; i < n; i++) k.level(a, c, z0 + P * i, k.l ? std::vector<Pt>{{.006f, -.001f}, {P * .95f, .020f, 120}} : std::vector<Pt>{{.004f, .004f, 150}, {.004f, -.003f, 255, ARRIS}, {.007f, -.003f}, {P * .92f, .018f, 90}, {P, .018f, 60}});
     if (!k.l) { k.m.tint = {150, 150, 148}; for (float x : {a - .009f, c + .009f}) for (float z : {z0 + .02f, (z0 + z1) / 2, z1 - .02f}) screw(k.m, x, -.005f, z, .0032f, {150, 150, 148}, 0, .0014f); }
 }
+void light(MeshBuilder& m, int l, const Light& q, Tint t) {
+    Kit k{m, l, M_PAINT, t}; const size_t v0 = m.v.size(); const float T = q.thick, a = q.x0 + q.stile, b = q.x1 - q.stile, e = l ? 0 : .0015f;
+    if (l < 2) { k.upright(q.x0, q.z0, q.z1, {{0, T, 150}, {0, e, 255, ARRIS}, {e, 0}, {q.stile, 0}}); k.upright(q.x1, q.z0, q.z1, {{-q.stile, 0}, {-e, 0, 255, ARRIS}, {0, e, 150}, {0, T}}); } else { k.face(q.x0, a, q.z0, q.z1, 0, dk::UP); k.face(b, q.x1, q.z0, q.z1, 0, dk::UP); }
+    std::vector<vec2> r{{q.z0, q.z0 + q.sill}}; for (float z : q.rails) r.push_back({z - q.bar / 2, z + q.bar / 2}); r.push_back({q.z1 - q.head, q.z1}); for (vec2 z : r) k.face(a, b, z.x, z.y, 0, dk::LIE);
+    if (l == 0) { const Tint d{uint8_t(t.r * .60f), uint8_t(t.g * .60f), uint8_t(t.b * .58f)}; k.t = d; for (vec2 z : r) for (float x : {a, b}) k.face(x - .0005f, x + .0005f, z.x, z.y, -.0003f, dk::UP, 150); k.t = t; }
+    for (size_t i = 0; i + 1 < r.size(); i++) { glazed(k, a, b, r[i].y, r[i + 1].x, 1, 1, std::min(T, .05f)); if (l == 0) { m.tint = t; const float y = T; for (vec2 z : {r[i], r[i + 1]}) m.quad({b, y, z.x}, {a, y, z.x}, {a, y, z.y}, {b, y, z.y}, M_PAINT); } }
+    for (size_t i = v0; i < m.v.size(); i++) { Vtx& v = m.v[i]; v.p.y += q.y; if (v.mat == M_PAINT && v.ex[3] >= 240 && v.ex[3] <= 242) v.ex[3] = uint8_t(v.ex[3] - 8); } m.tint = {};
+}
+void glassOf(World& w, const Spec& s, vec3 p, float yaw, const std::vector<Light>& L) { for (const Light& q : L) { std::vector<float> z{q.z0 + q.sill}; for (float r : q.rails) { z.push_back(r - q.bar / 2); z.push_back(r + q.bar / 2); } z.push_back(q.z1 - q.head); for (size_t i = 0; i + 1 < z.size(); i += 2) clearPane(w, p, yaw, q.x0 + q.stile + .010f, q.x1 - q.stile - .010f, z[i] + .010f, z[i + 1] - .010f, q.y + std::min(q.thick, .05f) * .5f + .001f, s.glass, s.solid); } }
+void track(MeshBuilder& m, int l, float x0, float x1, float y0, float y1) { if (l > 1) return; m.tint = {146, 146, 142}; m.box({x0, y0, 0}, {x1, y1, .006f}, M_ALU, 16); m.tint = {30, 30, 30}; const float c = (y0 + y1) / 2; m.quad({x0, c - .007f, .0064f}, {x1, c - .007f, .0064f}, {x1, c + .007f, .0064f}, {x0, c + .007f, .0064f}, M_RUBBER); m.tint = {}; }
 void header(MeshBuilder& m, int l, float x0, float x1, float z0, float z1, float y0, float y1, Tint t, float eye) {
     Kit k{m, l, M_PAINT, t}; const size_t v0 = m.v.size(); const float r = .006f; std::vector<Pt> p; const float zc = mixf(z0, z1, .36f);
     if (l) p = {{0, y1}, {0, y0}, {z1 - z0, y0}, {z1 - z0, y1}}; else p = {{0, y1, 170}, {0, y0 + r, 235}, {r * .3f, y0 + r * .3f, 255, ARRIS}, {r, y0}, {zc - z0 - .0035f, y0, 255}, {zc - z0 - .003f, y0 + .004f, 60}, {zc - z0 + .003f, y0 + .004f, 60}, {zc - z0 + .0035f, y0, 255}, {z1 - z0 - r, y0}, {z1 - z0 - r * .3f, y0 + r * .3f, 255, ARRIS}, {z1 - z0, y0 + r}, {z1 - z0, y1}};
-    k.level(x0, x1, z0, p); if (l < 2) for (float x : {x0, x1}) { const float s = x == x0 ? -1.f : 1.f; m.tint = t; const vec3 A{x, y1, z0}, B{x, y0, z0}, C{x, y0, z1}, D{x, y1, z1}; if (s < 0) m.quad(A, B, C, D, M_PAINT); else m.quad(B, A, D, C, M_PAINT); } (void)v0;
+    k.level(x0, x1, z0, p); if (l < 2) for (float x : {x0, x1}) { const float s = x == x0 ? -1.f : 1.f; m.tint = t; const vec3 A{x, y1, z0}, B{x, y0, z0}, C{x, y0, z1}, D{x, y1, z1}; if (s < 0) m.quad(A, B, C, D, M_PAINT); else m.quad(B, A, D, C, M_PAINT); } for (size_t i = v0; i < m.v.size(); i++) { Vtx& v = m.v[i]; v.ex[3] = v.ex[3] == 242 ? 234 : 233; }
     if (l < 2) {      // the eye: a rounded black case, a red-brown lens, a lamp no larger than a pin
         m.tint = {20, 20, 22}; rbox(m, {eye - .125f, y0 - .042f, z0 + .020f}, {eye + .125f, y0 + .002f, z0 + .078f}, .012f, M_PAINT, l, 8); if (!l) { m.tint = {48, 14, 16}; rbox(m, {eye - .062f, y0 - .0455f, z0 + .028f}, {eye + .062f, y0 - .040f, z0 + .056f}, .004f, M_PAINT, 0, 8); m.tint = {210, 60, 44}; m.cyl({eye + .095f, y0 - .0418f, z0 + .046f}, {eye + .095f, y0 - .0434f, z0 + .046f}, .0025f, .0025f, 8, M_PAINT); }
     }
@@ -54,7 +65,7 @@ void build(MeshBuilder& m, const Spec& s, int l) {
         if (l < 2 && !s.slide) { if (s.ware == PULL) { dw::pull(m, xh, s.hz - .125f, s.hz + .125f, 0, l, .0110f, .056f); if (l == 0) dw::lock(m, xh, s.hz + .21f, 0); } else if (s.ware == LONG) { dw::pull(m, xh, s.hz - .23f, s.hz + .26f, 0, l, .0135f, .064f); if (l == 0) dw::lock(m, xh, s.hz - .34f, 0); }
             else if (s.ware == LEVER) { if (q == s.leaves - 1) dk::lever(m, xh, s.hz - .06f, sd, l); } else if (s.ware == PLATE) { dw::push(m, xh, std::min(.036f, P * .4f), s.hz - .20f, s.hz + .20f, 0, l); dw::pull(m, xh, s.hz - .11f, s.hz + .11f, -.003f, l, .0095f, .050f); if (l == 0) dw::lock(m, xh, s.hz + .27f, 0); } else if (s.ware == KNOB && q == s.leaves - 1 && l == 0) { m.tint = dw::tone(.6f); m.cyl({xh, 0, s.hz}, {xh, -.010f, s.hz}, .032f, .030f, 18, M_BRONZE); m.cyl({xh, -.01f, s.hz}, {xh, -.035f, s.hz}, .013f, .015f, 14, M_BRONZE); m.sphere({xh, -.052f, s.hz}, {.027f, .021f, .027f}, 14, M_BRONZE); dw::lock(m, xh, s.hz + .14f, 0); }
             if (s.kick > 0) dw::kick(m, x0 + .022f, x1 - .022f, zf + .012f, zf + .012f + s.kick, 0, l, -sd); if (l == 0) for (int i = 0; i < s.hinges; i++) dw::hinge(m, s.leaves == 2 ? (q ? x1 : x0) : (s.hand > 0 ? x1 : x0), i == 0 ? .26f : i == s.hinges - 1 ? H - .20f : mixf(.26f, H - .20f, float(i) / (s.hinges - 1)), -.0015f, .115f); }
-        else if (l == 0 && s.slide) dw::lock(m, xh, zf + .10f, 0);
+        else if (l == 0 && s.slide && s.ware != NONE) dw::lock(m, xh, zf + .10f, 0);
         for (size_t i = w0; i < m.v.size(); i++) if (s.black && dw::worn(m.v[i])) { Vtx& v = m.v[i]; const float b2 = 1 - v.c[2] / 120.f; v.mat = M_PAINT; v.ex[3] = 232; v.c[0] = v.c[1] = uint8_t(22 + 10 * b2); v.c[2] = uint8_t(23 + 10 * b2); } if (!s.black) dk::steelOf(m, w0);
         if (l == 0) { m.tint = {20, 20, 21}; m.box({x0 + .004f, T * .35f, s.saddle ? .0110f : .001f}, {x1 - .004f, T * .62f, zf + .003f}, M_RUBBER, 16 | 32); if (!flush || s.closer) { if (!flush) inside(m, s, x0, x1, sd, T); } }      // the sweep on the saddle
     }
@@ -71,7 +82,7 @@ int proto(World& w, const Spec& s, const std::function<void(MeshBuilder&, int)>&
 }
 void put(World& w, const Spec& s, vec3 p, float yaw, const std::function<void(MeshBuilder&, int)>& more) {
     const int id = proto(w, s, more); const float c = std::cos(yaw), n = std::sin(yaw), o = s.off(), yg = s.thick * .5f + .001f; w.put(id, {p.x - o * c, p.y - o * n, p.z}, yaw);
-    auto pane = [&](dk::Fill k, float x0, float x1, float z0, float z1) { if (k == dk::HOLE) { clearPane(w, p, yaw, x0 + .010f, x1 - .010f, z0 + .010f, z1 - .010f, yg, s.glass); return; } if (k != dk::PANE && k != dk::DIMPANE) return; const float x = (x0 + x1) / 2; hallPane(w, {p.x + x * c - yg * n, p.y + x * n + yg * c, p.z + (z0 + z1) / 2}, yaw, (x1 - x0) / 2, (z1 - z0) / 2, s.seed); };
+    auto pane = [&](dk::Fill k, float x0, float x1, float z0, float z1) { if (k == dk::HOLE) { if (!s.bare) clearPane(w, p, yaw, x0 + .010f, x1 - .010f, z0 + .010f, z1 - .010f, yg, s.glass, s.solid); return; } if (k != dk::PANE && k != dk::DIMPANE) return; if (s.bare) return; const float x = (x0 + x1) / 2; hallPane(w, {p.x + x * c - yg * n, p.y + x * n + yg * c, p.z + (z0 + z1) / 2}, yaw, (x1 - x0) / 2, (z1 - z0) / 2, s.seed); };
     for (int q = 0; q < s.leaves; q++) { const float W = s.w / s.leaves, x0 = -s.w / 2 + W * q; for (const dk::Row& r : s.rows) pane(r.k, x0 + s.stile + .002f, x0 + W - s.stile - .002f, r.z0, r.z1); }
     if (s.light > 0) { const float dx = s.w / s.lights; for (int i = 0; i < s.lights; i++) pane(s.lk, -s.w / 2 + dx * i + (i ? .02f : 0), -s.w / 2 + dx * (i + 1) - (i + 1 < s.lights ? .02f : 0), s.h + s.bar, s.h + s.bar + s.light); }
 }

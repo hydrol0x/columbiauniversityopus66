@@ -9,14 +9,19 @@ enum Ware { NONE, PULL /* a short pull on the stile */, LONG /* an upright bar *
 struct Spec {
     std::string name; float w = 1.8f, h = 2.2f; int leaves = 2, hand = 1 /* a single leaf: +1 its hinges are at +x */; std::vector<dk::Row> rows /* clear openings over the floor: HOLE clear glass, PANE a hall behind it (rooms.cpp), SUNK a sheet of metal; none: a flush leaf of folded steel */;
     float stile = .09f, thick = .044f, frame = .05f /* how broad, 0: none */, fy = .02f, fd = .10f, light = 0 /* a fixed light over the head */, bar = .06f; int lights = 1; dk::Fill lk = dk::HOLE; Tint tint{178, 180, 180}, trim{0, 0, 0}, glass{222, 226, 226};
-    Ware ware = PULL; bool black = false /* handles */, saddle = true, panic = true, closer = true, slide = false /* runs aside, no hinges */, drip = false /* a rain strip over the head */, louvre = false /* a grille in the foot of a flush leaf */; float kick = 0, hz = 1.06f, seed = .31f; int hinges = 3;
-    float off() const { return leaves == 2 ? 0 : hand * w / 2; }
+    Ware ware = PULL; bool black = false /* handles */, saddle = true, panic = true, closer = true, slide = false /* runs aside, no hinges */, drip = false /* a rain strip over the head */, louvre = false /* a grille in the foot of a flush leaf */; float kick = 0, hz = 1.06f, seed = .31f, part = .5f /* where a pair meets */; int hinges = 3; bool bare = false /* the builder hangs his own glass */, solid = false /* one can not walk through the glass */;
+    float off() const { return leaves == 2 ? (.5f - part) * w : hand * w / 2; }
 };
 void build(MeshBuilder& m, const Spec& s, int l);
 int proto(World& w, const Spec& s, const std::function<void(MeshBuilder&, int)>& more = {});
 void put(World& w, const Spec& s, vec3 p, float yaw, const std::function<void(MeshBuilder&, int)>& more = {});      // p: the floor in the middle of the opening, on the face of the leaves
+// a fixed light beside or over doors, or the front of a glass porch: members with beads and gaskets; to be built with the doors (more), the glass of it by glassOf
+struct Light { float x0, x1, z0, z1; std::vector<float> rails /* middles of cross bars, over the floor */; float y = 0 /* its face, against the leaves */, stile = .05f, sill = .10f, head = .05f, bar = .05f, thick = .10f; };
+void light(MeshBuilder& m, int l, const Light& q, Tint t);
+void glassOf(World& w, const Spec& s, vec3 p, float yaw, const std::vector<Light>& q);
+void track(MeshBuilder& m, int l, float x0, float x1, float y0, float y1);      // the rail in the floor under sliding doors
 void paint(MeshBuilder& m, size_t v0, Tint t);      // boxes built from v0 on take the look of these doors: members that stand, that lie
 // the case over sliding doors with its motor: a cover that is clipped on, end caps, the eye that sees people come
 void header(MeshBuilder& m, int l, float x0, float x1, float z0, float z1, float y0, float y1, Tint t, float eye);
-void clearPane(World& w, vec3 p, float yaw, float x0, float x1, float z0, float z1, float y, Tint t);
+void clearPane(World& w, vec3 p, float yaw, float x0, float x1, float z0, float z1, float y, Tint t, bool solid = false);
 }  // namespace md
