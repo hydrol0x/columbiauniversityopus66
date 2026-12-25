@@ -2,6 +2,11 @@
 Marks: D documented; M measured in engine; F read off the owner's film by the outside modellers; E estimated; G guess. No page or picture opened.
 McKim, Mead & White 1924 (first School of Business). School of the Arts, Music Department, Miller Theatre. Box x -118.0..-55.33, y -88.58..-71.45; inside x -117.3..-56.0, y -87.9..-72.1 (E). (Not Grace Dodge Hall, BIN 1083643, which is Teachers College.)
 
+**Built** (src/in_dodge.cpp). [P] marks what photographs settled.
+- Lobby on the terrace [P] (bwog, October 2018): coffee counter behind an opening in the west wall with a frame of tan marble, black board over it, black counter with a white top, red machine; mosaic floor with dark bands; big shallow round lamps; square pillars.
+- Miller Theatre: no usable photograph of the hall could be reached. Seats, two lobbies, balcony, proscenium are documented; proportions, colours and the ceiling are composed for the space there is (entry lobby 40.22, orchestra lobby 36.80, stage 36.72). The murals of the lobby are not copied: framed photographs of our own hang there.
+- Neiman Gallery: place and white walls documented, size guessed, prints our own.
+
 ## 1. Floors (counted from Broadway; the terrace door is on floor 3: D, library directions)
 | floor | level | windows |
 |---|---|---|

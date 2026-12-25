@@ -1,0 +1,7 @@
+# Dodge Hall's interior in its place on the campus
+o1_terrace overcast -86.7 -60 48.0 270 2 60
+o2_door_west overcast -91.385 -68.6 48.4 270 0 70
+o3_lobby_out at:0925-1230:clear -87.8 -83.6 48.5 78 0 74
+o4_gallery at:0925-1000:clear -76.4 -79.8 48.5 28 -2 76
+o5_broadway at:0925-1700:fair -121.6 -79.95 41.8 0 2 66
+o6_theatre_night at:1222-1900:clear -106.4 -80.05 41.9 0 -14 74
