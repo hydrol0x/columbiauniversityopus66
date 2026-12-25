@@ -45,6 +45,14 @@ Storey 3.5 [C], clear height about 3.0-3.2 [E]. Floors 2-4 lie under the plaza o
 - Little Dome (white glass fibre): centre (-57.3, 185.45), r 1.98 [C], 11-inch Celestron [D], one crawls in [D]. "Transit Room" is the store between [D].
 ### G. Not mapped: labs, offices, floors 1, 6, 7, 10, 12, 13.
 
+## 2a. What photographs settled, and what stands in src/in_pupin.cpp
+[P] = seen in a photograph; none is kept in the repository.
+- **301** [P]: white hall without windows; one long board, about 11 m, over a wainscot of oak; in front of it boards that slide up in tall oak frames; oak demonstration bench; tablet chairs on iron standards; steps of bare grey concrete. Built so, 40.0 up to the rear door on floor 4. The end of the building it lies in is still inferred.
+- **Observatory** [P]: dome of light blue boards on ribs, a navy band at its foot, blue painted brick below, a fork-mounted reflector on a bent steel pier, wheels and ropes for the shutter. Built with the shutter open.
+- **Stair** [P]: stone treads, iron bars, wooden rail; lift doors cream, in three leaves. One stair is built for the whole height, 40.0 to 83.0, with a landing at every storey; only 3, 4, 5 and the roof open off it. Its place beside the lifts and the last flight under the lift house are inferred.
+- **Porch and lobby** (floor 5): the porch after the shell; the lobby's plaque is a plain bronze plate with our own words.
+- Seen but not built: the sloped meeting room on 14 (globe lamps, long table). Not built: 329, 428, the Theory Center, the 120th Street door.
+
 ## 3. Ways in
 - Plaza: two pairs of glass doors at (-63.88, 176.05) and (-61.92, 176.05), sill 46.92 -> porch -> inner doors (-62.86, 178.65) -> lobby (floor 5). doors.txt: -64.0 183.0.
 - 120th Street: bronze door under a carved stone frame at (-62.85, 199.0), sill 36.1 -> floor 2 [C].

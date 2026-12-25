@@ -1,0 +1,19 @@
+# Pupin from within (src/in_pupin.cpp). Floors: 46.92 porch and lobby (floor 5), 43.35 floor 4, hall 301 from 40.0 to 43.35, 83.0 observatory
+p1_porch overcast -62.9 176.8 48.6 90 2 76
+l1_lobby overcast -62.9 184.0 48.6 90 2 76
+l2_corridor overcast -60.0 191.5 48.6 180 2 70
+l3_lifts overcast -61.2 188.2 48.6 100 2 72
+s1_stair overcast -68.0 189.2 48.6 235 -12 80
+s2_well overcast -68.7 188.6 80.3 268 -62 76
+s3_landing overcast -67.6 184.2 59.9 130 6 80
+f1_fourth overcast -66.0 191.5 45.0 180 1 70
+h1_photo overcast -78.6 196.6 46.0 232 -20 66
+h2_rear overcast -80.4 198.0 45.0 250 -12 78
+h3_front overcast -82.6 184.1 41.6 262 14 80
+h4_from_bench overcast -84.6 181.5 41.6 70 8 82
+h5_seats overcast -83.6 189.3 42.4 200 -22 60
+h6_bench overcast -80.2 184.0 41.5 214 -16 60
+o1_photo_scope overcast -63.2 184.6 84.65 78 14 70
+o2_photo_wheel overcast -62.6 186.8 84.7 148 30 78
+o3_door overcast -65.9 188.9 84.6 -28 8 82
+o4_dome overcast -64.4 188.6 84.6 330 58 86

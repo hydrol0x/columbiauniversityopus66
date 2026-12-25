@@ -4,7 +4,7 @@
 #include "inside_kit.h"
 namespace modern {
 using namespace inside;
-inline const Look DYEDP = look::PLASTIC.tint({255, 255, 255}).dyed(), DYEDC = look::CLOTH.tint({255, 255, 255}).dyed(), TUBEG = look::STEEL.tint({150, 152, 156}), BLACKP = look::PLASTIC.tint({26, 27, 29}), LAMI = look::PAINTW.tint({238, 238, 234}).args(62, 0), RUBB{fin(F_RUBBER), {34, 34, 36}}, BLOCKW{fin(F_BLOCK), {232, 232, 228}, 60, 0};
+inline const Look SCRN{fin(F_SCREEN), {255, 255, 255}, 40}, DYEDP = look::PLASTIC.tint({255, 255, 255}).dyed(), DYEDC = look::CLOTH.tint({255, 255, 255}).dyed(), TUBEG = look::STEEL.tint({150, 152, 156}), BLACKP = look::PLASTIC.tint({26, 27, 29}), LAMI = look::PAINTW.tint({238, 238, 234}).args(62, 0), RUBB{fin(F_RUBBER), {34, 34, 36}}, BLOCKW{fin(F_BLOCK), {232, 232, 228}, 60, 0};
 inline std::string nm(const char* f, std::initializer_list<int> a) { std::string s = f; for (int q : a) s += "_" + std::to_string(q); return s; }
 inline int cm(float x) { return int(std::lround(x * 100)); }
 // a box with rounded edges and corners

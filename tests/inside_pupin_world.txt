@@ -1,0 +1,6 @@
+# Pupin's interior in its place on the campus
+w1_plaza overcast -62.9 170.0 48.5 90 2 62
+w2_door overcast -62.9 174.0 48.5 90 0 70
+w3_out overcast -62.9 179.6 48.6 270 0 76
+w4_stair_window overcast -68.0 184.6 59.8 230 2 80
+w5_dome overcast -65.0 188.9 84.6 -30 14 84

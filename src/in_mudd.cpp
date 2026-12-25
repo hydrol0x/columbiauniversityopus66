@@ -20,7 +20,7 @@ const float GX0 = 50.9f, GX1 = 71.2f, GY0 = 187.6f, GY1 = 198.50f;       // loun
 const float PX0 = 58.3f, PX1 = 63.76f, PY0 = 191.9f, PY1 = 197.95f;      // the street hall sunk into it
 // ---- surfaces
 const Look FLOOR = look::TERRAZZO.tint({164, 157, 141}).args(135, 0), WHITE = look::WHITE.tint({234, 233, 228}), GREY = look::PAINTW.tint({92, 96, 101}).args(35, 0), MESH{fin(F_PERF), {176, 177, 175}, 26, 9}, OAKL = look::MAPLE.tint({204, 160, 106}), ALU = look::STEEL.tint({150, 152, 154}), DARKF = look::IRON.tint({52, 48, 45}), PATT = look::CLOTH.tint({104, 108, 92});
-const Look SCRN{fin(F_SCREEN), {255, 255, 255}, 40}; const Tint LIME{124, 170, 46}, ORANGE{222, 112, 34}, SKY{104, 164, 200}, NAVY{34, 42, 62}, SUN{226, 180, 44};
+const Tint LIME{124, 170, 46}, ORANGE{222, 112, 34}, SKY{104, 164, 200}, NAVY{34, 42, 62}, SUN{226, 180, 44};
 vec2 at(float a, float r) { return {DC.x + r * std::cos(a * RAD), DC.y + r * std::sin(a * RAD)}; }
 Tint chairTint(Rng& g) { const float f = g.f(); return f < .32f ? LIME : f < .58f ? ORANGE : f < .78f ? SKY : f < .92f ? NAVY : SUN; }
 // ---- the folded ceiling: triangles of perforated sheet between points of different height
