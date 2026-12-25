@@ -33,9 +33,9 @@ void main() {
     if (flesh && vS > .5) alb = mix(alb, vH * vec3(.52, .46, .39) + alb * .18, .85 * smoothstep(.276, .226, vUV.x));      // what is seen of the scalp in a parting lies between roots
     if (vF.z > .5) {
         float slot = vF.z - 1.; vec2 q;
-        if (flesh) { float k = faceHere(vUV.xy, q); if (k > 0.) alb = mix(alb, textureGrad(uFace, vec3(q, slot), ux / FACE_AT.z, uy / FACE_AT.z).rgb, k); }
-        else if (kind == 3) { float r = min(distance(vUV.xy, vec2(.3535, .1484)), distance(vUV.xy, vec2(.1465, .3535))), l = dot(c.rgb, vec3(.3, .59, .11)); alb = mix(alb, textureLod(uFace, vec3(.02, .02, slot), 0.).rgb * min(l * 25., 2.5), smoothstep(.0600, .0545, r) * smoothstep(.0165, .0205, r)); }      // the iris in the colour that the corner of the picture holds
-        else if (kind == 2 && vK.x == 3. && vUV.y < .5) discard;      // the brows are in the picture
+        if (flesh) { float k = faceHere(vUV.xy, q); if (k > 0.) { vec4 p = textureGrad(uFace, vec3(q, slot), ux / FACE_AT.z, uy / FACE_AT.z); alb = mix(alb, p.rgb, k * p.a); } }      // alpha 0: a head that only smiles (faces.cpp)
+        else if (kind == 3) { float r = min(distance(vUV.xy, vec2(.3535, .1484)), distance(vUV.xy, vec2(.1465, .3535))), l = dot(c.rgb, vec3(.3, .59, .11)); vec4 i = textureLod(uFace, vec3(.02, .02, slot), 0.); alb = mix(alb, i.rgb * min(l * 25., 2.5), i.a * smoothstep(.0600, .0545, r) * smoothstep(.0165, .0205, r)); }      // the iris in the colour that the corner of the picture holds
+        else if (kind == 2 && vK.x == 3. && vUV.y < .5 && textureLod(uFace, vec3(.02, .02, slot), 0.).a > .5) discard;      // the brows are in the picture
     }
     if (flesh) {      // (web/portrait.js draws the same on the page.) Blood shows through where the skin is thin: cheeks, nose, ears, lips, and in soft patches everywhere; the less the darker the skin is. And a camera's curve takes colour out of whatever is light, which a telephone gives back to faces
         float l = dot(alb, vec3(.3, .59, .11)), n = vnoise(vR.yz * 62. + vR.x * 41.) * .6 + vnoise(vR.zy * 150. + vR.x * 90.) * .4, red = .30 * (n - .5); if (vS > .5) { vec2 u = vUV.xy; u.y = abs(u.y - .498); vec2 a = (u - vec2(.60, .092)) / vec2(.060, .050), b = (u - vec2(.585, 0.)) / vec2(.030, .030), d = (u - vec2(.477, .32)) / vec2(.07, .05), e = (u - vec2(.710, 0.)) / vec2(.036, .038); float lip = exp(-pow(dot(e, e), 2.)); red += .30 * exp(-dot(a, a)) + .26 * exp(-dot(b, b)) + .42 * exp(-dot(d, d)) + .60 * lip; alb *= mix(vec3(1.), vec3(.93, .79, .80), lip); }
