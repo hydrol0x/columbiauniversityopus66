@@ -14,7 +14,7 @@ const float Z_P = 46.56f, Z_D = 46.91f, Z_B = 47.50f, Z_I0 = 51.30f, Z_I1 = 51.6
 const float Z_T0 = 63.24f, Z_T1 = 63.77f, Z_AT = 66.08f, Z_SO = 66.36f, Z_CO = 66.80f, Z_G = 67.55f, Z_RIDGE = 72.15f;      // attic sill band, top of the upper order, soffit, top of the stone, gutter, ridge
 const float H2 = 57.58f, H3 = 62.52f, H4 = 65.70f, F3 = 62.88f;           // window heads of the second, third and attic floors; top of the stone frames on the third
 const float OUT = .12f, PIER = .10f, DADO = .16f, PLIN = .26f;            // how far pilasters, channelled piers, dado and base stand in front of the brick
-const Tint LT{214, 209, 203}, LP{223, 218, 212}, LD{238, 233, 226}, LB{176, 169, 154}, LE{164, 156, 147}, SO{136, 129, 124}, SW{176, 172, 164}, BK{210, 195, 191}, BJ{222, 196, 171}, GN{214, 178, 166}, CU{227, 239, 229};      // trim, pilasters, dado, base, middle cornice, sooty eaves, sashes, brick, brick of the flat arches, granite of the steps, sheet copper
+const Tint LT{214, 209, 199}, LP{223, 218, 208}, LD{238, 233, 221}, LB{176, 169, 151}, LE{164, 156, 144}, SO{136, 129, 124}, SW{176, 172, 164}, BK{210, 195, 191}, BJ{222, 196, 171}, GN{214, 178, 166}, CU{227, 239, 229};      // trim, pilasters, dado, base, middle cornice, sooty eaves, sashes, brick, brick of the flat arches, granite of the steps, sheet copper
 const float Z_LAND = 46.24f, Z_SILL = 46.27f;                           // landing and sill of the west door
 struct Op { float x, hw, z0, z1; bool arch; float rv; bool stone = false; };      // stone: the reveal is lined with limestone whatever the wall is made of
 // ---- mesh helpers ----------------------------------------------------------------------------------------------------

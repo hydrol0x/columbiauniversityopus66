@@ -185,9 +185,9 @@ void transept(World& w, vec2 a, vec2 c, float gz) {
 void sideDoor(World& w, vec2 a, vec2 c, float xd, bool atStart, float gz) {
     { Wall W(w, a, c); W.quad(xd - .58f, xd + .58f, ZP, 49.18f, {30, 22, 22}, M_WOOD, .24f); W.box(xd - .02f, xd + .02f, ZP, 49.18f, -.21f, DK, M_WOOD, .24f); for (int s = -1; s <= 1; s += 2) for (float z : {47.1f, 47.95f, 48.55f}) W.box(xd + s * .29f - .2f, xd + s * .29f + .2f, z, z + .45f, -.22f, {42, 31, 30}, M_WOOD, .24f);
       W.box(xd - .92f, xd + .92f, 49.16f, 49.56f, .05f, ST); W.box(xd - .78f, xd + .78f, 49.56f, 49.84f, .08f, ST); W.disc(xd, 49.84f, .74f, -.05f, {232, 222, 214}, L, 20, 0, PI); W.put("sp_hood", xd, 0, 49.84f, {238, 224, 212}); }
-    // fan of steps centred on the angle of the transept
+    // fan of steps centred on the angle of the transept: treads of .255 with a worn round nosing (feb21 984, 1006: 2.58, 2.83 and 3.09 m from the angle)
     vec2 q = atStart ? a : c; float yaw = std::atan2(c.y - a.y, c.x - a.x), a0 = atStart ? yaw - PI / 2 : yaw - PI, a1 = a0 + PI / 2; int n = std::max(3, int((ZP - gz) / .172f + .5f)); float h = (ZP - gz) / n; MeshBuilder& b = w.st; b.frame({0, 0, 0});
-    for (int k = 0; k < n; k++) { float r = 1.60f + .37f * k, z = ZP - k * h; b.tint = {226, 209, 191}; b.lathe({{r - .02f, gz - .3f - z}, {r - .02f, -.05f}, {r + .02f, -.045f}, {r + .02f, 0}, {std::max(0.f, r - .5f), 0}}, 14, {q.x, q.y, z}, L, a0, a1, false); if (!k) b.lathe({{1.3f, 0}, {0, 0}}, 14, {q.x, q.y, z}, L, a0, a1, false); } b.tint = {};
+    for (int k = 0; k < n; k++) { float r = 1.80f + .255f * k, z = ZP - k * h; b.tint = {226, 209, 191}; b.lathe({{r - .015f, gz - .3f - z}, {r - .015f, -.075f}, {r + .008f, -.066f}, {r + .019f, -.048f}, {r + .019f, -.027f}, {r + .008f, -.008f}, {r - .012f, 0}, {std::max(0.f, r - .45f), 0}}, 18, {q.x, q.y, z}, L, a0, a1, false); if (!k) b.lathe({{1.3f, 0}, {0, 0}}, 14, {q.x, q.y, z}, L, a0, a1, false); } b.tint = {};
 }
 // ---- apse ------------------------------------------------------------------------------------------------------------------------------
 // Everything on the round wall is laid out flat (x = arc length from the axis) and then bent.

@@ -90,7 +90,7 @@ void bc::cafeTable(World& w, float x, float y, float z, float yaw) {
         for (int l = 0; l < 2; l++) { MeshBuilder b; b.cyl({0, 0, .70f}, {0, 0, .72f}, .46f, .46f, l ? 8 : 22, M_IRON); for (int k = 0; k < 4; k++) { const float q = PI / 4 + PI / 2 * k; rod(b, {.36f * std::cos(q), .36f * std::sin(q), 0}, {.30f * std::cos(q), .30f * std::sin(q), .70f}, .014f, l ? 3 : 6); } t.lod[l].v = b.v; t.lod[l].i = b.i;
             MeshBuilder d; for (float e : {-.2f, .2f}) { rod(d, {e, -.2f, 0}, {e, -.2f, .64f}, .012f, l ? 3 : 6); rod(d, {e, .22f, 0}, {e, .24f, .84f}, .012f, l ? 3 : 6); if (!l) rod(d, {e, -.2f, .64f}, {e, .23f, .64f}, .012f, 6); } d.box({-.21f, -.21f, .43f}, {.21f, .22f, .445f}, M_IRON); if (l) d.box({-.2f, .22f, .5f}, {.2f, .235f, .83f}, M_IRON, 16); else { rod(d, {-.2f, .24f, .84f}, {.2f, .24f, .84f}, .012f, 6); for (int k = 0; k < 7; k++) rod(d, {-.15f + .05f * k, .22f, .44f}, {-.15f + .05f * k, .24f, .84f}, .005f, 4); } c.lod[l].v = d.v; c.lod[l].i = d.i; }
         w.addProto(std::move(t)); w.addProto(std::move(c)); }
-    w.put("bc_table", {x, y, z}, yaw); for (int k = 0; k < 4; k++) { const float q = yaw + PI / 2 * k + .2f * h01(uint32_t(x * 10), uint32_t(k)), r = .72f + .12f * h01(uint32_t(y * 10), uint32_t(k)); w.put("bc_chair", {x + r * std::cos(q), y + r * std::sin(q), z}, q - PI / 2); }
+    w.put("bc_table", {x, y, z}, yaw); for (int k = 0; k < 4; k++) { const float q = yaw + PI / 2 * k + .2f * h01(uint32_t(x * 10), uint32_t(k)), r = .90f + .22f * h01(uint32_t(y * 10), uint32_t(k)); w.put("bc_chair", {x + r * std::cos(q), y + r * std::sin(q), z}, q - PI / 2); }
 }
 static Own reg({1082348}, build);
 static Own regT({}, terrace, 2);

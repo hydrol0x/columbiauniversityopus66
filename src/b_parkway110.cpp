@@ -87,6 +87,11 @@ void closeRocks(World& w) {
     // Along the retaining wall on Morningside Drive the last row of points of the bed lies on the wall's own line at the height of the pavement: as rock it came out through the foot of the wall. It ends behind the wall, without ledges.
     auto drive = [](vec3 p) { return p.x > 355.5f && p.y < -474 && p.y > -512; }; std::map<std::array<int, 3>, bool> foot; auto place = [](vec3 p) { return std::array<int, 3>{int(std::lround(p.x * 100)), int(std::lround(p.y * 100)), int(std::lround(p.z * 25))}; };
     for (auto& r : rocks) { const float top = std::max({r.p[0].z, r.p[1].z, r.p[2].z}); for (auto& p : r.p) if (drive(p) && top - p.z > .5f) foot[place(p)] = true; }
+    // Where the ground beside the rock is not rock it stays where it was: a strip closes the step between the old rim and the new one.
+    { struct Rim { vec3 a, b; int n = 0; }; std::map<std::pair<std::array<int, 3>, std::array<int, 3>>, Rim> rim;
+      for (auto& r : rocks) for (int k = 0; k < 3; k++) { vec3 p = r.p[k], q = r.p[(k + 1) % 3]; auto P = place(p), Q = place(q); if (Q < P) { std::swap(P, Q); std::swap(p, q); } Rim& e = rim[{P, Q}]; e.a = p; e.b = q; e.n++; }
+      auto back = [&](vec3 p) { if (foot.count(place(p))) p.x -= .5f; return p; }; w.st.frame({0, 0, 0});
+      for (auto& [k, e] : rim) if (e.n == 1 && (foot.count(k.first) || foot.count(k.second))) { const vec3 a = back(e.a), b = back(e.b); for (std::array<vec3, 3> t : {std::array<vec3, 3>{e.a, e.b, b}, std::array<vec3, 3>{e.a, b, a}}) { vec3 n = cross(t[1] - t[0], t[2] - t[0]); if (dot(n, n) < 1e-7f) continue; if (n.z < 0) { std::swap(t[1], t[2]); n = -n; } n = normalize(n); rockFace(w, t, {n, n, n}, {0.f, 0.f, 0.f}); } } }
     std::vector<char> flat(rocks.size() * 3, 0); for (size_t i = 0; i < flat.size(); i++) { vec3& p = rocks[i / 3].p[i % 3]; flat[i] = drive(p); if (foot.count(place(p))) p.x -= .5f; }
     std::map<std::array<int, 3>, vec3> N; std::map<std::array<int, 3>, bool> S; auto key = [](vec3 p) { return std::array<int, 3>{int(std::lround(p.x * 100)), int(std::lround(p.y * 100)), int(std::lround(p.z * 25))}; }; for (auto& p : soft) S[key(p)] = true;
     for (auto& r : rocks) { vec3 n = cross(r.p[1] - r.p[0], r.p[2] - r.p[0]); if (n.z < 0) { std::swap(r.p[1], r.p[2]); n = -n; } for (auto& p : r.p) N[key(p)] += n; }

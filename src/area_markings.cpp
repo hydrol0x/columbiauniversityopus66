@@ -2,6 +2,7 @@
 // Where: the leaf-off aerial of 2025 (crossings fitted bar by bar, markings_cross.inc; lines to about 15 cm). How: the walking tour of December 2021, laid flat on the street
 // (seconds 10, 16, 1040, 1042, 2184): bars 31 cm wide every 84 to 91 cm, stop bars 60 cm, lines 10 to 17 cm; paint gone in flakes where wheels run, fresh by the kerbs.
 // Places the footage does not show (covers off Broadway and Amsterdam Avenue, how worn each crossing is) are drawn by lot. shaders/marks.glsl draws the result.
+#include "kept.h"
 #include "markings.h"
 #include "roads.h"
 namespace {
@@ -322,6 +323,7 @@ void addCover(float x, float y, float r, int pattern, float collar, float tone) 
 void addStripe(vec2 a, vec2 b, float half, float wear, float tone) { put({(a + b) * .5f, normalize(b - a), half, length(b - a) / 2, BOX, 0, {}, {wear, 0, tone, 0}, 1}); }
 void addCrack(vec2 a, vec2 b, float stray, float width, bool tar) { put({(a + b) * .5f, normalize(b - a), std::max(stray, .05f), length(b - a) / 2, CRACK, 0, {width, tar ? 1.f : 0.f, 0, 0}, {}, 0}); }
 void addDrain(float x, float y, float hx, float hy) { put({{x, y}, {0, 1}, hx, hy, DRAIN, 0, {.075f, 0, 0, 0}, {}, 4}); }
+void keepsMarkings(kept::File& f) { f(marks, extra, runs, made); }
 void zebras(World& w, const std::function<void(vec2, vec2, float, float)>& f) { make(w); for (auto& r : runs) f(r.o, r.a, r.hu, r.hv); }
 void angledBays(const std::function<void(vec2, vec2)>& f) { for (auto& l : LOTS) for (float x = l.x0; x < l.x1 - 2; x += 2.9f) if (l.bay(x) && l.bay(x + 2.9f)) f({x + 1.45f, l.y0}, normalize(vec2{LEAN, 1})); }
 void zebraGround(World& w) {
@@ -330,10 +332,10 @@ void zebraGround(World& w) {
 }
 // The table the shader reads: squares of 2 m with the numbers of up to eight marks that reach into them, then the marks, then bars and strokes
 void markTable(World& w, MarkTable& t) {
-    make(w); std::stable_sort(marks.begin(), marks.end(), [](const Mark& a, const Mark& b) { return a.layer < b.layer; }); t.x0 = -564; t.y0 = -940; t.gw = 520; t.gh = 960; t.w = t.gw; int n = int(marks.size()), texels = n * 4 + int(extra.size()); t.h = t.gh + (texels + t.w - 1) / t.w; t.px.assign(size_t(t.w) * t.h * 4, 0); std::vector<uint8_t> used(size_t(t.gw) * t.gh, 0); int full = 0; auto* id = reinterpret_cast<uint16_t*>(t.px.data());
+    make(w); std::vector<Mark> M = marks; /* a copy: a start with the kept world does not come here */ std::stable_sort(M.begin(), M.end(), [](const Mark& a, const Mark& b) { return a.layer < b.layer; }); t.x0 = -564; t.y0 = -940; t.gw = 520; t.gh = 960; t.w = t.gw; int n = int(M.size()), texels = n * 4 + int(extra.size()); t.h = t.gh + (texels + t.w - 1) / t.w; t.px.assign(size_t(t.w) * t.h * 4, 0); std::vector<uint8_t> used(size_t(t.gw) * t.gh, 0); int full = 0; auto* id = reinterpret_cast<uint16_t*>(t.px.data());
     auto put4 = [&](int at, vec4 v) { memcpy(&t.px[(size_t(t.gh) * t.w + size_t(at)) * 4], &v, 16); }; const float grow = .8f;
     for (int k = 0; k < n; k++) {
-        Mark m = marks[size_t(k)]; if (m.kind == ZEBRA) m.a.z += n * 4; if (m.kind == SIGN) m.a.x += n * 4; put4(k * 4, {m.o.x, m.o.y, m.d.x, m.d.y}); put4(k * 4 + 1, {m.hu, m.hv, float(m.kind), m.seed}); put4(k * 4 + 2, m.a); put4(k * 4 + 3, m.b);
+        Mark m = M[size_t(k)]; if (m.kind == ZEBRA) m.a.z += n * 4; if (m.kind == SIGN) m.a.x += n * 4; put4(k * 4, {m.o.x, m.o.y, m.d.x, m.d.y}); put4(k * 4 + 1, {m.hu, m.hv, float(m.kind), m.seed}); put4(k * 4 + 2, m.a); put4(k * 4 + 3, m.b);
         float hv = m.hv + (m.kind == BOX && m.a.x == 0 ? std::fabs(m.a.w) * m.hu : 0), hu = m.hu, ex = std::fabs(m.d.y) * hu + std::fabs(m.d.x) * hv + grow, ey = std::fabs(m.d.x) * hu + std::fabs(m.d.y) * hv + grow;
         if (m.kind == COVER) { bool room = true; for (int j = std::max(0, int((m.o.y - ey - t.y0) / 2)); j <= std::min(t.gh - 1, int((m.o.y + ey - t.y0) / 2)); j++) for (int i = std::max(0, int((m.o.x - ex - t.x0) / 2)); i <= std::min(t.gw - 1, int((m.o.x + ex - t.x0) / 2)); i++) room &= used[size_t(j) * t.gw + i] < 8; if (!room) continue; }      // whole or not at all
         for (int j = std::max(0, int((m.o.y - ey - t.y0) / 2)); j <= std::min(t.gh - 1, int((m.o.y + ey - t.y0) / 2)); j++) for (int i = std::max(0, int((m.o.x - ex - t.x0) / 2)); i <= std::min(t.gw - 1, int((m.o.x + ex - t.x0) / 2)); i++) {

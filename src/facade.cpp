@@ -1,6 +1,7 @@
 // Facade kit (windows, doors, stone surrounds) and the grammar that assembles walls from it.
 // Kit vertices are "anchor * half-size + offset", so one mesh fits every opening without stretching its frame.
 #include "world.h"
+#include "doorware.h"
 #include <unordered_map>
 namespace {
 struct Kit : MeshBuilder {
@@ -76,11 +77,27 @@ void trims(World& w) {
     mk("tr_panel", [&](Kit& k, int) { k.surround({{0, -.02f}, {0, .05f}, {.10f, .05f}, {.10f, 0}}, S, false, true); });
     mk("tr_balc", [&](Kit& k, int l) { k.bx({-1, -.35f}, {1, .35f}, {-1, -.18f}, {-1, 0}, -.42f, .05f, S); k.bx({-1, -.35f}, {1, .35f}, {-1, .62f}, {-1, .76f}, -.42f, -.22f, S); for (int s = -1; s <= 1; s += 2) k.bx({float(s), s > 0 ? .12f : -.35f}, {float(s), s > 0 ? .35f : -.12f}, {-1, 0}, {-1, .62f}, -.40f, -.10f, S, false); for (int q = 0; q < 9; q++) { float a = -.88f + q * .22f; k.bx({a, -.05f}, {a, .05f}, {-1, 0}, {-1, .62f}, -.37f, -.27f, S, false); } (void)l; });
 }
+// The plain double door of the kit, for any opening: two framed leaves with a panel under a pane, a light over them. The heads of the leaves lie 2.1 m over the sill of a common door and rise a little in a tall one.
+// ex[3] says what a face is, as in doorkit.h, so that shaders/doors.glsl gives it the same paint and varnish.
 void doors(World& w) {
-    for (int t = 0; t < 2; t++) { Def d; for (int l = 0; l < 2; l++) { Kit& k = d.k[l]; k.useInst = 0; Mat W = t ? M_BRONZE : M_WOOD; k.tint = t ? Tint{190, 180, 165} : Tint{190, 170, 150}; P L{-1, 0}, R{1, 0}, B{-1, 0}, T{1, 0}; k.bx({-1, 0}, {-1, .09f}, B, T, -.06f, .08f, W, false); k.bx({1, -.09f}, {1, 0}, B, T, -.06f, .08f, W, false); k.bx(L, R, {1, -.10f}, {1, 0}, -.06f, .08f, W); k.bx(L, R, {.36f, -.07f}, {.36f, .07f}, -.07f, .06f, W); k.bx({0, -.05f}, {0, .05f}, B, {.36f, 0}, -.05f, .05f, W, false);
-        for (int s = -1; s <= 1; s += 2) { P a = s < 0 ? P{-1, .09f} : P{0, .05f}, b = s < 0 ? P{0, -.05f} : P{1, -.09f}; k.bx(a, {a.a, a.o + .11f}, B, {.36f, -.07f}, -.03f, .04f, W, false); k.bx({b.a, b.o - .11f}, b, B, {.36f, -.07f}, -.03f, .04f, W, false); k.bx(a, b, B, {-1, .26f}, -.03f, .04f, W); k.bx(a, b, {-.45f, -.08f}, {-.45f, .08f}, -.03f, .04f, W); k.bx(a, b, {.36f, -.2f}, {.36f, -.07f}, -.03f, .04f, W); k.bx({a.a, a.o + .16f}, {b.a, b.o - .16f}, {-1, .32f}, {-.45f, -.14f}, -.015f, .03f, W); k.tint = {255, 220, 150}; k.bx({0, s * .10f - .015f}, {0, s * .10f + .015f}, {-.3f, -.1f}, {-.3f, .3f}, -.09f, -.05f, M_BRONZE); k.tint = t ? Tint{190, 180, 165} : Tint{190, 170, 150}; }
-        k.face(L, R, {-1, .26f}, T, .03f, M_GLASS); if (!l) for (int q = 1; q < 4; q++) k.bx({-1 + q * .5f, -.02f}, {-1 + q * .5f, .02f}, {.36f, .07f}, T, -.02f, .03f, W, false); k.bx({-1, -.0f}, {1, .0f}, {-1, -.02f}, {-1, .03f}, -.1f, .1f, M_GRANITE); }
-        add(w, t ? "door_bronze" : "door_wood", d, 2, 30, 350, 1e9f, false, true); }
+    struct R { float o, y; uint8_t ao = 255, part = 0; };
+    for (int t = 0; t < 2; t++) { Def d; for (int l = 0; l < 3; l++) { Kit& k = d.k[l]; k.useInst = 0; const Mat W = t ? M_BRONZE : M_WOOD; const Tint K = t ? Tint{190, 180, 165} : Tint{190, 170, 150}; k.tint = K; const P L{-1, 0}, X{1, 0}, B{-1, 0}, T{1, 0}, H{-.464f, 1.44f}; auto up = [](P p, float o) { return P{p.a, p.o + o}; };
+        auto mark = [&](size_t v0, int part, int ao = 255) { if (!t) for (size_t q = v0; q < k.v.size(); q++) k.v[q].ex[3] = uint8_t(part), k.v[q].ex[2] = uint8_t(ao); };
+        auto face = [&](P x0, P x1, P z0, P z1, float y, int part, int ao = 255) { const size_t v0 = k.v.size(); k.face(x0, x1, z0, z1, y, W); mark(v0, part, ao); };
+        auto bar = [&](P x0, P x1, P z0, P z1, float y0, float y1, int part) { const size_t v0 = k.v.size(); k.bx(x0, x1, z0, z1, y0, y1, W); mark(v0, part); };
+        auto rim = [&](P x0, P x1, P z0, P z1, const std::vector<R>& p) { for (size_t q = 0; q + 1 < p.size(); q++) { const R a = p[q], b = p[q + 1]; const vec2 n = normalize(vec2{b.y - a.y, -(b.o - a.o)}); for (int s = 0; s < 4; s++) { const size_t v0 = k.v.size(); const bool side = s > 1; const float g = s % 2 ? -1.f : 1.f; const vec3 N = side ? vec3{n.x * g, n.y, 0} : vec3{0, n.y, n.x * g}; uint32_t id[4]; const R* e[4] = {&a, &a, &b, &b}; for (int c = 0; c < 4; c++) { const float o = e[c]->o; const bool far = c == 1 || c == 2; const P x = side ? up(s == 2 ? x0 : x1, s == 2 ? o : -o) : far ? up(x1, -o) : up(x0, o), z = side ? far ? up(z1, -o) : up(z0, o) : up(s == 0 ? z0 : z1, s == 0 ? o : -o); id[c] = k.kv({x.o, e[c]->y, z.o}, x.a, z.a, 0, N, W); } k.i.insert(k.i.end(), {id[0], id[1], id[2], id[0], id[2], id[3]}); mark(v0, a.part ? a.part : side ? 240 : 241, a.ao); } } };
+        const float yf = -.06f, yl = -.03f; const P x0{-1, .075f}, x1{1, -.075f};
+        bar(L, x0, B, T, yf, .08f, 240); bar(x1, X, B, T, yf, .08f, 240); bar(x0, x1, up(T, -.085f), T, yf, .08f, 241); bar(x0, x1, up(H, 0), up(H, .10f), yf - .012f, .06f, 241); if (l < 2) bar(up(x0, -.01f), up(x1, .01f), up(H, .078f), up(H, .10f), yf - .034f, .0f, 241);
+        const std::vector<R> glaze = l == 0 ? std::vector<R>{{0, 0, 255, 242}, {.0012f, .0012f}, {.0015f, .0042f, 210}, {.0078f, .0062f}, {.0102f, .0100f}, {.0118f, .0205f, 150}} : std::vector<R>{{0, 0, 225}, {.011f, .0205f}}, raised = l == 0 ? std::vector<R>{{0, 0, 255, 242}, {.0012f, .0012f}, {.0015f, .0042f, 200}, {.0090f, .0062f}, {.0135f, .0145f, 130}, {.0200f, .0150f, 150}, {.0206f, .0118f}, {.0640f, .0062f, 230, 242}, {.0660f, .0030f}} : std::vector<R>{{0, 0, 190}, {.014f, .0145f, 190}, {.020f, .0125f}, {.066f, .003f}};
+        auto at = [&](std::vector<R> p, float y) { for (R& q : p) q.y += y; return p; };
+        for (int s = 0; s < 2; s++) { const P a = s ? P{0, .0015f} : x0, b = s ? x1 : P{0, -.0015f}, c = up(a, .115f), e = up(b, -.115f), f0{-1, .016f}, h1 = up(H, 0), p0{-1, .26f}, p1{-1, .84f}, g0{-1, 1.02f}, g1 = up(H, -.13f); face(a, c, f0, h1, yl, 240); face(e, b, f0, h1, yl, 240); face(c, e, f0, p0, yl, 241); face(c, e, p1, g0, yl, 241); face(c, e, g1, h1, yl, 241);
+            if (l == 2) { face(c, e, p0, p1, yl, 240, 230); continue; } rim(c, e, p0, p1, at(raised, yl)); face(up(c, .066f), up(e, -.066f), up(p0, .066f), up(p1, -.066f), yl + .003f, 240); rim(c, e, g0, g1, at(glaze, yl));
+            const size_t v0 = k.v.size(); const float g = s ? 1.f : -1.f, x = g * .060f; dw::push(k, x, .034f, .92f, 1.34f, yl, l); dw::pull(k, x, .985f, 1.275f, yl - .003f, l, .0105f, .060f); if (!l) dw::lock(k, x, 1.40f, yl); for (size_t q = v0; q < k.v.size(); q++) { k.v[q].u = 0; k.v[q].v = -1; if (dw::worn(k.v[q])) k.v[q].c[2] = uint8_t(k.v[q].c[2] * .5f); }
+            if (!l) { const size_t v1 = k.v.size(); for (float z : {.26f, 1.05f, 1.84f}) dw::hinge(k, -g * .075f, z, yl - .0015f); for (size_t q = v1; q < k.v.size(); q++) { k.v[q].u = g; k.v[q].v = -1; } } k.tint = K; }
+        if (l < 2) { bar({0, -.008f}, {0, .021f}, {-1, .02f}, up(H, -.004f), yl - .009f, yl, 240); k.tint = {9, 9, 9}; k.face({0, -.0115f}, {0, -.0075f}, {-1, .016f}, H, yl - .0004f, M_DARK); k.face(x0, x1, B, {-1, .03f}, yl + .012f, M_DARK); k.tint = K; }
+        if (!l) rim(x0, x1, up(H, .10f), up(T, -.085f), at(glaze, yf + .02f)); if (l < 2) for (int q = 1; q < 4; q++) bar({-1 + q * .5f, -.016f}, {-1 + q * .5f, .016f}, up(H, .10f), up(T, -.085f), yl - .004f, -.004f, 240);
+        k.tint = {}; k.face(L, X, {-1, 1.0f}, T, -.0075f, M_GLASS); k.bx(L, X, {-1, -.02f}, {-1, .014f}, -.1f, .1f, M_GRANITE); }
+        add(w, t ? "door_bronze" : "door_wood", d, 3, 11, 38, 350, false, true); }
 }
 }  // namespace
 void buildKit(World& w) {

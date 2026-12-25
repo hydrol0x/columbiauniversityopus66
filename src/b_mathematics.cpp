@@ -42,7 +42,7 @@ static void build(World& w) {
     s.rooms[h96::S] = {{0, 3.30f, .1272f, 0}, {0, 8.575f, .1309f, 1}, {1, 3.30f, .5349f, 4}, {1, 5.90f, .5349f, 4}, {1, 8.575f, .6425f, 3}, {1, 11.25f, .3462f, 0}, {1, 13.85f, .5349f, 3}};
     for (float x : {21.045f, 22.77f, 24.495f}) s.rooms[h96::E].push_back({3, x, .5349f, 0}); carvings(w);
     walls(w, s); base(w, s); belts(w, s); cornice(w, s); roof(w, s, 72.00f);
-    Face e = side(s, h96::E); vec3 g = fp(e, e.len / 2, -2.6f, 0); { h96::Spec y = s; y.stone = {uint8_t(s.stone.r * .985f), uint8_t(s.stone.g * .955f), uint8_t(s.stone.b * .845f)}; porchDoric(w, y, h96::E, w.groundZ(g.x, g.y)); } w.put("txt_maths", fp(e, e.len / 2, -.735f, s.zf + 2.09f), e.yaw);      // the name over the door (owner's film, 1442)
+    Face e = side(s, h96::E); vec3 g = fp(e, e.len / 2, -2.6f, 0); { h96::Spec y = s; y.stone = {uint8_t(s.stone.r * .985f), uint8_t(s.stone.g * .985f), uint8_t(s.stone.b * .940f)}; porchDoric(w, y, h96::E, w.groundZ(g.x, g.y)); } w.put("txt_maths", fp(e, e.len / 2, -.735f, s.zf + 2.09f), e.yaw);      // the name over the door (owner's film, 1442)
     porchLamps(w, s, h96::E, w.groundZ(g.x, g.y), 2.30f, 2.30f, true);
     // Broadway side: two air conditioners in the narrow windows, small round lamps over the base windows and the green exit light by the service door
     { Face e0 = side(s, h96::E); w.put("ac_window", fp(e0, 27.74f, s.rec + .10f, s.zf + s.sill[0] + .03f), e0.yaw); }      // north of the porch, under a green blind

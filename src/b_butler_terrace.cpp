@@ -69,7 +69,7 @@ void things(World& w) {
         m.tint = {146, 152, 142}; m.lathe({{.34f, 0}, {.34f, .08f}, {.16f, .16f}, {.13f, .30f}, {.24f, .40f}, {.42f, .55f}, {.50f, .78f}, {.46f, .95f}, {.58f, 1.02f}, {.58f, 1.08f}, {.40f, 1.09f}, {0, 1.02f}}, 20, {x, y, z + 3.5f}, L); m.tint = {}; const float a = x < 46 ? XE + .1f : x + .6f, b = x < 46 ? x - .6f : 54.0f; boxW(w, {a, y - .22f, z}, {b, y + .22f, z + 1.35f}, L, TW, 16); boxW(w, {a, y - .30f, z + 1.35f}, {b, y + .30f, z + 1.5f}, L, TW); }
     m.tint = {58, 58, 62}; for (int s = -1; s <= 1; s += 2) for (float y : {-204.24f, -207.50f}) {      // handrails on the kerbs of the brick ramps
         const float a = s < 0 ? -25.2f : 24.4f, e = s < 0 ? -43.2f : 42.8f; std::vector<vec3> p; for (int k = 0; k <= 9; k++) { float x = mixf(a, e, k / 9.f), z = w.groundZ(x, y > -205 ? y - .35f : y + .35f); if (z < 39.5f || z > 41.5f) z = 40.2f; p.push_back({x, y, z}); }
-        rk::Rail r = butlerRail(); std::vector<float> at; for (int k = 0; k <= 12; k++) at.push_back(std::fabs(e - a) * k / 12.f); rk::rail(w, p, r, at); }
+        rk::Rail r = butlerRail(); r.tTop = {74, 74, 78}; /* dark bronze, not bare metal (sept 280, 294) */ std::vector<float> at; for (int k = 0; k <= 12; k++) at.push_back(std::fabs(e - a) * k / 12.f); rk::rail(w, p, r, at); }
     m.tint = {};
 }
 }  // namespace

@@ -3,6 +3,7 @@
 // (826 to 882 s). The south and east sides of Faculty House and the lower part of Wien's east side are not shown anywhere: they are guesses in the manner of the other sides.
 #include "campus.h"
 #include "wienkit.h"
+#include "doorkit.h"
 using namespace wn;
 namespace {
 struct RowW { float z0, z1; int kind; float foot, crown; };      // kind 0: flat arch with a keystone and a sill, 1: in a round-headed recess, 2: on a string course between brick panels
@@ -60,7 +61,7 @@ void arcade(World& w, const Face& f, const std::vector<vec2>& strips, const std:
     W.soldiers(0, f.len, W.course(ZA0 - .24f)); std::vector<float> cut{0}; for (auto& s : strips) { cut.push_back(s.x); cut.push_back(s.y); } cut.push_back(f.len); for (size_t k = 0; k + 1 < cut.size(); k += 2) if (cut[k + 1] - cut[k] > 1.5f && !arch.empty()) { W.soldiers(cut[k], cut[k + 1], W.course(47.92f)); }
     W.build(); for (auto& s : strips) strip(b, s.x <= 0 ? -.045f : s.x, s.y >= f.len ? f.len + .045f : s.y, zf, ZA0, .51f, mas::vary(STN, cell(f, s.x, 9), .03f)); if (ft) foot(b, 0, f.len, zg, zf, .06f, LI, {198, 194, 184}, .45f);
     for (auto& a : arch) archBay(w, f, a.x, a.z0, a.k & 1, a.k & 8, a.k & 8 ? "wn_fandoor" : "wn_fan"), frame(w, f);
-    for (auto& d : doors) { b.tint = {40, 41, 44}; b.box({d.x - d.hw, .10f, d.z0}, {d.x + d.hw, .14f, d.z1}, M_PAINT, 0); b.tint = {30, 31, 33}; for (int s = -1; s <= 1; s += 2) b.box({d.x + s * d.hw - .05f, .07f, d.z0}, {d.x + s * d.hw + .05f, .15f, d.z1}, M_PAINT); b.box({d.x - d.hw, .07f, d.z1 - .07f}, {d.x + d.hw, .15f, d.z1}, M_PAINT); b.tint = {170, 172, 174}; b.box({d.x - d.hw + .10f, .06f, d.z0 + .98f}, {d.x - d.hw + .16f, .10f, d.z0 + 1.18f}, M_ALU); b.box({d.x - d.hw + .06f, .035f, d.z0 + 1.06f}, {d.x - d.hw + .22f, .055f, d.z0 + 1.09f}, M_ALU);
+    for (auto& d : doors) { dk::Spec q; q.name = "wn_flush" + std::to_string(int(d.hw * 200 + .5f)) + "_" + std::to_string(int((d.z1 - d.z0) * 100 + .5f)); q.leaves = 1; q.w = 2 * d.hw - .10f; q.h = d.z1 - d.z0 - .055f; q.frame = .05f; q.fy = .03f; q.tint = {40, 41, 42}; q.ware = dk::LEVER; q.steel = true; q.kick = .25f; dk::put(w, q, fp(f, d.x, .10f, d.z0), f.yaw);
         b.tint = {70, 72, 76}; b.box({d.x - .09f, -.16f, d.z1 + .50f}, {d.x + .09f, .0f, d.z1 + .78f}, M_PAINT); }
     done(w);
 }

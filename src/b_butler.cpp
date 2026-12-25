@@ -5,7 +5,7 @@
 #include <array>
 void butlerTerrace(World&);      // b_butler_terrace.cpp
 namespace {
-const Mat L = M_LIMESTONE, K = M_BRICK_BUFF; const Tint T{244, 236, 223}, TL{255, 248, 235}, TA{222, 214, 205}, BK{191, 166, 176}, SASHB{38, 38, 40}, CU{237, 251, 229};
+const Mat L = M_LIMESTONE, K = M_BRICK_BUFF; const Tint T{239, 236, 224}, TL{249, 248, 236}, TA{217, 214, 206}, BK{191, 166, 176}, SASHB{38, 38, 40}, CU{237, 251, 229};
 // Heights: read in the drone frames and raised by .20 m, which is where the sills stand above the terrace in the close views at 1760 and 1764 s.
 const float XC = -.37f, X0 = -30.2f, X1 = 29.5f, YF = -210.0f, YW = -210.9f, XW = -40.7f, XE = 39.5f, YS = -260.8f, YU = -218.2f, YUB = -254.f;   // centre line, front block, wings, upper block
 const float ZG = 39.0f, ZT = 41.18f, ZL = 47.55f, ZB = 48.48f, ZC = 59.68f, ZR = 60.60f, ZK = 61.62f, ZE = 62.65f, ZA = 67.07f;     // footing, terrace, ledge, colonnade floor, architrave, frieze, cornice, top of cornice, attic top

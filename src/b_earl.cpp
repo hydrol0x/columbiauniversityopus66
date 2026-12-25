@@ -4,6 +4,7 @@
 // Congress views of 1903 (south-east) and 1907 (Broadway) and checked on stills of the December 2021 film. Corners, bays, windows and the
 // fire stair were measured again from photographs and drone frames whose cameras were solved together (2026).
 #include "campus.h"
+#include "doorkit.h"
 #include "masonry.h"
 #include <array>
 Tint stoneTint(vec3 albedo);      // stonework.cpp
@@ -298,8 +299,9 @@ void porch(Kit& k) {
     { const Tint BL{44, 44, 48}, BR{216, 184, 116}; const float y0 = .16f, hw = DH, zt = 51.72f, z2 = zd; auto d = [&](float x0, float x1, float ya, float yb, float z0, float z1, Tint t, Mat m = M_PAINT) { bx({x0, ya, z0}, {x1, yb, z1}, m, t); };
       for (float s : {-1.f, 1.f}) d(s > 0 ? hw - .07f : -hw, s > 0 ? hw : -hw + .07f, y0 - .05f, .3f, Z_FL, z2, BL); d(-hw, hw, y0 - .05f, .3f, zt, zt + .16f, BL); d(-hw, hw, y0 - .07f, .3f, zt + .16f, zt + .20f, BL); d(-hw, hw, y0 - .05f, .3f, z2 - .12f, z2, BL);
       k.in(f); b.quad({-hw, y0 + .05f, zt + .1f}, {hw, y0 + .05f, zt + .1f}, {hw, y0 + .05f, z2}, {-hw, y0 + .05f, z2}, M_CARGLASS); d(-hw + .09f, hw - .09f, y0 + .035f, y0 + .045f, zt + .26f, zt + .92f, {190, 220, 216});
-      for (float s : {-1.f, 1.f}) { float a = s > 0 ? .006f : -hw + .07f, c = s > 0 ? hw - .07f : -.006f; d(a, a + .10f, y0, y0 + .05f, Z_FL + .02f, zt, BL); d(c - .10f, c, y0, y0 + .05f, Z_FL + .02f, zt, BL); d(a, c, y0, y0 + .05f, Z_FL + .02f, Z_FL + .27f, BL); d(a, c, y0, y0 + .05f, zt - .11f, zt, BL); d(a + .02f, c - .02f, y0 - .055f, y0 - .03f, Z_FL + .98f, Z_FL + 1.025f, BR, M_PAINT); for (float x : {a + .06f, c - .06f}) d(x - .015f, x + .015f, y0 - .035f, y0 + .01f, Z_FL + .97f, Z_FL + 1.035f, BR, M_PAINT); float x = s * .055f; d(x - .025f, x + .025f, y0 - .012f, y0 + .01f, Z_FL + .82f, Z_FL + 1.42f, BR, M_PAINT); }
-      k.in(f); b.quad({-hw + .05f, y0 + .03f, Z_FL}, {hw - .05f, y0 + .03f, Z_FL}, {hw - .05f, y0 + .03f, zt + .02f}, {-hw + .05f, y0 + .03f, zt + .02f}, M_CARGLASS); b.tint = {}; }
+      dk::Spec q; q.name = "earl_leaves"; q.w = 2 * (hw - .07f); q.h = zt - Z_FL; q.frame = 0; q.stile = .115f; q.tint = {40, 39, 40}; q.ware = dk::RAIL; q.hz = 1.06f; q.rows = {{.27f, q.h - .13f}};      // a pane from foot to head in each leaf, a brass bar across it, a tall plate on the left and a short one on the right (feb21 392)
+      dk::put(w, q, fp(f, 0, y0, Z_FL), f.yaw, [](MeshBuilder& m, int l) { if (l > 1) return; dw::push(m, -.066f, .036f, .84f, 1.52f, 0, l); dw::push(m, .066f, .036f, .84f, 1.22f, 0, l); if (!l) dw::lock(m, .066f, 1.30f, 0); });
+      w.put("note_blue0", fp(f, -.47f, y0 + .0195f, Z_FL + 1.60f), f.yaw, 0, 0, {}, .95f); w.put("notice_paper", fp(f, -.47f, y0 + .0195f, Z_FL + 1.27f), f.yaw, 0, 0, {}, .9f); w.put("note_blue0", fp(f, .455f, y0 + .0195f, Z_FL + 1.63f), f.yaw, 0, 0, {}, .86f); b.tint = {}; }
     light(w, fp(f, 0, -.9f, 57.8f), WARM, 260, 8);
     // --- platform and steps between cheek walls that come down in three blocks
     const Tint CH{204, 196, 180}; const float Yo = 5.35f, Yi = 4.0f, cy = -.06f, xw = E - .1f; const float zg = std::min(ground(w, XC + 29.6f, YC), 46.6f), run = .463f; const int n = 22; const float rise = (Z_FL - zg) / n, xt = 19.50f;      // twenty-two risers: counted in the February film, spacing from the lidar

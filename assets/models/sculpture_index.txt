@@ -268,3 +268,4 @@ rs_col4
 rs_seat1
 rs_seat2
 rs_seat4
+amringe_bust

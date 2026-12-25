@@ -1,4 +1,4 @@
-// Shared by the files of Uris Hall: b_uris.cpp (front, wings, tower), b_uris_north.cpp (set-back storey, reading room), b_uris_terrace.cpp, b_uris_curl.cpp.
+// Shared by the files of Uris Hall: b_uris.cpp (wings, tower), b_uris_front.cpp, b_uris_north.cpp (set-back storey, reading room), b_uris_terrace.cpp, b_uris_curl.cpp.
 #pragma once
 #include "campus.h"
 #include <functional>
@@ -57,11 +57,16 @@ inline void ashlar(MeshBuilder& m, float x0, float x1, float z0, float z1, const
 inline void stone(Wall& f, float x0, float x1, float z0, float z1, const Laying& L, const std::vector<Hole>& h = {}, uint32_t seed = 1, float y = 0, float zTop = 1e9f) { f.on(); ashlar(f.m, x0, x1, z0, z1, L, h, seed, y, zTop); f.off(); }
 // random ashlar of 1964: slabs of 1.55 to 1.62 m, single or halved, between bands of .35 m; a storey of the tower is one set
 inline Laying random64(Tint t, float z0 = 60.75f) { Laying L; L.c = {{1.62f, .88f}, {.36f, 1.35f}, {1.17f, 1.0f}, {.35f, 1.5f}}; L.z0 = z0; L.t = t; L.bed = mul(t, 1.10f); L.random = true; L.vary = .032f; return L; }
+// slabs at given joints: X and Z are the lines of the joints; a hole takes its part out of the slabs it cuts, and a slab that ends at a hole keeps no joint there
+struct Slabs { Tint t, joint; float gap = .005f, vary = .03f; std::function<float(float, float)> tone; };      // tone: 0 as the others, down to -1 grey and dark, up to 1 warm
+void slabs(Wall& f, const std::vector<float>& X, const std::vector<float>& Z, const Slabs& S, const std::vector<Hole>& H, uint32_t seed, float y = 0, float zTop = 1e9f);
+void rise(Wall& f, float x, float y, float z, float hw, float len, float k, Tint t, int seed);      // soot that climbs a wall from a wet ledge at z
+float glassSeed(Rng& g, int want);      // seed of a window that shows: 0 a dark bare room, 1 a lit one, 2 a roller shade right down, 3 one part of the way down, 4 and 5 the same before a lit room
 // coping in lengths with open joints. Runs along x of the wall frame; y0 its outer edge
 inline void coping(Wall& f, float x0, float x1, float y0, float y1, float z0, float z1, float len, Mat mt, Tint t, uint32_t seed, float vary = .10f, Tint joint = {0, 0, 0}) { const int n = std::max(1, int((x1 - x0) / len + .5f)); for (int k = 0; k < n; k++) { const float a = mix(x0, x1, float(k) / n), b = mix(x0, x1, float(k + 1) / n); f.box(a + (k ? .005f : 0), b - (k + 1 < n ? .005f : 0), y0, y1, z0, z1, mt, mul(t, 1 + vary * (2 * h01(seed, uint32_t(k)) - 1)), 0); } f.box(x0 + .01f, x1 - .01f, y0 + .012f, y1 - .012f, z0 + .01f, z1 - .012f, mt, joint.r ? joint : mul(t, .45f), 3); }
 // fine upright corrugation: half round ribs, one face each with bent normals
 inline void ribs(Wall& f, float x0, float x1, float z0, float z1, float y, float pitch, Mat mt, Tint t) { f.on(t); const int n = std::max(1, int((x1 - x0) / pitch + .5f)); for (int k = 0; k < n; k++) { const float a = mix(x0, x1, float(k) / n), b = mix(x0, x1, float(k + 1) / n), s = .80f, c = .60f; uint32_t q[4] = {f.m.vert({a, y, z0}, {-s, -c, 0}, 0, z0, mt), f.m.vert({b, y, z0}, {s, -c, 0}, .1f, z0, mt), f.m.vert({b, y, z1}, {s, -c, 0}, .1f, z1, mt), f.m.vert({a, y, z1}, {-s, -c, 0}, 0, z1, mt)}; for (int i : {0, 1, 2, 0, 2, 3}) f.m.i.push_back(q[i]); } f.off(); }
 // plain capitals drawn with strokes, for cut inscriptions: z baseline, h height, pitch from letter to letter, sw width of the stroke
 void inscription(Wall& f, const char* s, float x0, float y, float z, float h, float wide, float pitch, float sw, Mat mt, Tint t);
-void north(World& w); void terrace(World& w); void curl(World& w);
+void front(World& w, Rng& g); void north(World& w); void terrace(World& w); void curl(World& w);
 }
