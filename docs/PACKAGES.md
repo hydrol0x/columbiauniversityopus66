@@ -36,11 +36,12 @@ git merge origin/main
 | Colours of single buildings against photographs | cathedral stone and Philosophy Hall too light, East Campus should be grey brick, concrete walks by Earl Hall and Buell too pale, white roof edge at 122nd Street, corner of the hospital by (148, -352) | the `src/b_*.cpp` or `src/area_*.cpp` of the building, never the shared shaders | none | |
 | Last holes in the world | the places that `--holes` still lists (31 looks to the sky); each fixed where it arises, with a picture before and after | the file of the building or street at that place | none | |
 | Insides of buildings | rooms one can walk into, as true to the real ones as the outsides; see "Insides" below | `src/inside*`, `src/in_*`, `shaders/inside.*`, `assets/inside/` | on the second person's machine | second person (Low Library first) |
-| Trees and plants, more lifelike | leaves still look a little stylised, above all close by and in the crowns; beds, hedges, tubs; see "Trees and plants" below | `src/trees.cpp`, `src/tree*`, `src/shrub*`, `src/area_garden*`, `shaders/leaf*.glsl`, `tools/cook_*leaves.py`, `tools/cook_shrub*.py`, `tools/cook_twigs.py` | none | |
+| Trees and plants, more lifelike | leaves still look a little stylised, above all close by and in the crowns; beds, hedges, tubs; see "Trees and plants" below | `src/trees.cpp`, `src/tree*`, `src/shrub*`, `src/area_beds.cpp`, `src/area_hedges.cpp`, `src/area_shrubs.cpp`, `src/flora_beds.cpp`, `src/season_beds.cpp`, `src/canopy.*`, `shaders/leaf*.glsl`, `tools/cook_*leaves.py`, `tools/cook_shrub*.py`, `tools/cook_twigs.py` | none | |
 | Birds and squirrels, more lifelike | plumage, fur, movement, behaviour; see "Birds and squirrels" below | `src/bird*`, `src/squirrels.cpp`, `src/soar.cpp`, `shaders/bird.*`, `shaders/soar.*`, `tools/birds` | none | |
 | Glitches: find and mend | no end to it: walk about, look for what is broken, mend it; see "Glitches" below. Several can do this at once, each in a part of the map named in the line | the file in which the fault arises | none | |
+| Realism pass: find what gives it away | walk the whole map and write down everything by which one sees that it is not a photograph; finding and listing, not mending; see "Realism pass" below. Several can do this at once, each in a part of the map named in the line | `docs/REALISM.md` (new), pictures in `docs/realism/` | none | |
 
-## More about four of them
+## More about five of them
 
 **Insides**
 
@@ -72,6 +73,16 @@ git merge origin/main
 - What to look for: see-through or missing faces, things that float or sink, stretched or mirrored textures, seams between two kinds of paving, trees off the centre of their pit, light coming through walls, shadows that jump, things that pop up, sound that does not fit the ground.
 - Mend it where it arises, not by covering it up, and look for the same fault elsewhere before moving on.
 - Each fault gets a line in BACKLOG.md with the place (x, y), what was wrong and what mended it; struck through when mended. Faults that belong to files in work (list below) are written down, not mended.
+
+**Realism pass**
+
+- The question at every place: what tells me that this is not a photograph? Strange, blurred, stretched or repeating textures; bad or too simple modelling; parts that float, do not touch or run into each other; edges too sharp, surfaces too clean, too flat or too much alike; wrong size; wrong colour or shine; light and shade that do not fit; things too regular or too evenly spread; stiff movement; anything that just looks unnatural.
+- The whole map, not only the campus: campus paths and courts, every building from all sides (foot, middle, roof), Broadway, Amsterdam Avenue, Morningside Drive, Riverside Drive, 110th to 125th Street, both parks. Each place from 1 to 2 m, from about 10 m and from far off; by sun, under a grey sky, at dusk, at night and in rain; at least one look in each season.
+- `./build/morningside --shots LIST DIR` takes pictures from a list of places (a line: name, light, x y z, yaw, pitch, field of view), so that the round can be made in one go and made again later. Compare with photographs of the same place where there are any, and look twice: first at the whole, then at the parts.
+- Each find is one line in `docs/REALISM.md`: number, place (x, y, z, yaw, pitch), light, what is wrong, what it should look like (with a link to the source if there is one), how much it gives the picture away (3 at once, 2 at a second look, 1 only close by), the file it probably comes from, and a small picture (JPEG, at most 1280 wide, under 200 KB; no photographs by others in the repository).
+- The same fault in many places is one line with all its places: one cause, one mending. Look first whether BACKLOG.md has it already.
+- Put the worst first. What is large enough becomes a package of its own in the table above, the rest is taken from the list like the lines in BACKLOG.md and struck through when mended. People and cars are being made anew: for them only write down what is not named above.
+- After a round of mending take the same pictures again and strike through what is gone.
 
 ## Who is working on what
 
