@@ -1,6 +1,7 @@
 // See online.h.
 #include "online.h"
 #include "look.h"
+#include "panel.h"
 #include <algorithm>
 #include <cmath>
 #ifdef __EMSCRIPTEN__
@@ -204,7 +205,7 @@ EMSCRIPTEN_KEEPALIVE void on_keys(int yes) {
 }
 EMSCRIPTEN_KEEPALIVE void on_crowd(int most, int close) { gOthers.most = std::max(0, std::min(110, most)); gOthers.close = std::max(0, std::min(24, close)); }
 EMSCRIPTEN_KEEPALIVE const float* on_state() {
-    static float s[10] = {0}; if (!begun) return s; const Walker& w = G.me->s; s[0] = float((w.flying ? Others::FALLING : w.stand == Walker::GROUND ? Others::GROUND : w.stand == Walker::RISING ? Others::RISING : Others::FALLING) | (w.crouch > .5f ? Others::DUCK : 0) | (w.first ? Others::FIRST : 0) | (w.sit > .5f ? Others::SITS : 0)); s[1] = w.pitch; s[2] = w.flying ? 0 : length(vec2{w.vel.x, w.vel.y}); s[3] = turned(w.heading); s[4] = turned(w.view); s[5] = w.feet.x; s[6] = w.feet.y; s[7] = w.sit > .5f ? w.seat.z : w.ground != 0 ? w.ground : w.feet.z; s[8] = w.camera; s[9] = w.sit > .5f ? 2.f : canSit ? 1.f : 0.f; return s;
+    static float s[11] = {0}; if (!begun) return s; const Walker& w = G.me->s; s[0] = float((w.flying ? Others::FALLING : w.stand == Walker::GROUND ? Others::GROUND : w.stand == Walker::RISING ? Others::RISING : Others::FALLING) | (w.crouch > .5f ? Others::DUCK : 0) | (w.first ? Others::FIRST : 0) | (w.sit > .5f ? Others::SITS : 0)); s[1] = w.pitch; s[2] = w.flying ? 0 : length(vec2{w.vel.x, w.vel.y}); s[3] = turned(w.heading); s[4] = turned(w.view); s[5] = w.feet.x; s[6] = w.feet.y; s[7] = w.sit > .5f ? w.seat.z : w.ground != 0 ? w.ground : w.feet.z; s[8] = w.camera; s[9] = w.sit > .5f ? 2.f : canSit ? 1.f : 0.f; s[10] = panel::open() ? 1.f : 0.f; return s;
 }
 EMSCRIPTEN_KEEPALIVE const float* on_tags() {      // asked for once a frame of the page; the names go by the picture that was drawn last
     if (!begun) return told.data(); static double was = 0; const double t = nowSeconds(); const float dt = float(std::min(.1, std::max(0., t - was))); was = t; int w = 0, h = 0; G.size(w, h); if (w < 1 || h < 1) return told.data(); const auto& P = G.r->people; told = gOthers.tags(*G.shown, float(w) / float(h), float(h), dt, mineAt == 0 && !P.empty() && !G.me->s.flying ? &P[0] : nullptr, G.me->s.camera); return told.data();
