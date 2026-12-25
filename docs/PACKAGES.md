@@ -38,4 +38,10 @@ git merge origin/main
 
 Being worked on now, please leave alone: people (`src/person*`, `src/people*`, `src/wardrobe.cpp`, `tools/person`), cars (`src/vehicles*`), start-up time, daylight, sky and HDR (`src/daylight.cpp`, `src/sky.cpp`, `src/hdr*`, `src/render.cpp`).
 
+Files that the browser version, playing together and the insides of buildings change (not on main yet; main is merged into them before they come, so nothing done here is lost):
+
+- **Playing together and faces from a photograph:** `src/online*`, `src/stroll*`, `src/look*`, `src/faces.cpp` (new); `src/person.cpp`, `src/person.h`, `src/player.*`, `src/main.cpp`, `shaders/person.*`, and, new in `tools/person`, `bodies.py`, `landmarks.py` and `web_bodies.py`. The faces are fitted to the heads as they are on main today.
+- **Browser version and weaker devices:** `src/cook*`, `src/quality.*` (new), `web/`, `server/`, `tools/web_*`; `src/render.*`, `src/lists.cpp`, `src/hold.*`, `src/occlude.cpp`, `src/matclass.*`, `src/skyline.cpp`, `src/person.cpp`, `src/daylight.cpp`, `src/bounce.cpp`, `src/canopy.h`, `shaders/gbuffer.*`, `shaders/light.frag`, `shaders/lamps.glsl`, `shaders/gtao.frag`, and a few lines in many other files, so that each says what the browser needs of it.
+- **Insides of buildings:** `src/inside*`, `src/in_*`, `shaders/inside.*`, `assets/inside/` (new); `src/render.*`, `src/player.cpp`, `src/occlude.cpp`, `src/blockers.cpp`, `src/bvh.*`, `src/city.cpp`, `src/sound_world.cpp`, `shaders/light.frag`. Low Library comes first and stands on the heights of today.
+
 Before pushing to main: `python3 tools/check_shaders.py`, a build, `./build/morningside --walk`, `./build/morningside --holes quick`, and pictures before and after of the same view. Files in `assets/light` are baked: only one person at a time should change them.
