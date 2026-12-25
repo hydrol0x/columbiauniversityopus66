@@ -7,8 +7,8 @@ let choosing = null, dead = false;
 // ?tier= and the choice in the settings go before everything else, then what ran well the last time, then the trial. Nothing goes over what has failed here.
 export function choose() {
   return choosing ||= (async () => {
-    const T = await import('./tier.js'), fell = await tries.fallen(), guess = T.guessTier() || { tier: matchMedia('(pointer:coarse)').matches ? 0 : 1, most: 0, renderer: 'unknown' }, hand = ask.get('tier') || kept(); let want = null;
-    if (hand !== null && hand !== '') want = { tier: Math.max(0, Math.min(2, hand | 0)), share: 1 }; else if (!(want = tries.good(guess.renderer))) { plan.speed = guess.soft ? null : await T.trial(); want = T.decide(guess, plan.speed, { width: innerWidth, height: innerHeight, ratio: devicePixelRatio || 1 }); }
+    const T = await import('./tier.js'), fell = await tries.fallen(), guess = T.guessTier() || { tier: matchMedia('(pointer:coarse)').matches ? 0 : 1, most: 0, renderer: 'unknown' }, hand = ask.get('tier') || kept(); let want = null; if (ask.has('check') && !guess.soft) plan.speed = await T.trial();      // the test tells it in any case
+    if (hand !== null && hand !== '') want = { tier: Math.max(0, Math.min(2, hand | 0)), share: 1 }; else if (!(want = tries.good(guess.renderer))) { plan.speed ||= guess.soft ? null : await T.trial(); want = T.decide(guess, plan.speed, { width: innerWidth, height: innerHeight, ratio: devicePixelRatio || 1 }); }
     const low = tries.low(); Object.assign(plan, tries.capped(want), { gpu: guess.renderer, hand: !!hand });
     if (fell || low?.told === false) { tries.told(); plan.words = low?.deaths > 2 ? 'The campus has stopped on this device several times. Closing other tabs and apps can help; a computer will do in any case.' : 'The campus was a bit much for this device last time, so it now comes with a little less detail.'; }
     return plan;
@@ -18,10 +18,10 @@ export function choose() {
 // -> the engine's module. Once the graphics card has held some of the world a second start needs the page anew: `spent` says so.
 export const spent = () => dead;
 export async function start({ canvas, go, onProgress, onLost }) {
-  const [{ boot }] = await Promise.all([import('./loader.js'), choose()]); let far = ''; tries.begin({ tier: plan.tier, share: plan.share }); tries.running(plan); const t0 = performance.now(); let entered = t0; go?.then(() => { entered = performance.now(); });
+  const [{ boot }] = await Promise.all([import('./loader.js'), choose()]); let far = ''; tries.begin({ tier: plan.tier, share: plan.share }); tries.running(plan); const t0 = performance.now();
   try {
     const engine = await boot({ canvas, tier: plan.tier, share: plan.share, go, onProgress, onStage(name) { tries.stage(far = name); }, onLost() { const away = document.hidden; dead = true; tries.lost(); onLost?.(away ? 'The graphics card has let go of the campus while the page was away.' : 'The campus was too much for the graphics of this device. It comes back with a little less detail.'); } });
-    tries.stage('walk'); engine.loadSeconds = (performance.now() - t0) / 1000; engine.waitSeconds = (performance.now() - entered) / 1000; watch(engine); return engine;
+    tries.stage('walk'); engine.loadSeconds = (performance.now() - t0) / 1000; watch(engine); return engine;
   } catch (e) { if (far && far !== 'download') dead = true; if (/graphics memory/.test(e.message)) { tries.down(plan); e = Error('The campus did not fit into the memory of this device. Please try again: it then comes with a little less detail.'); } tries.end(); throw e; }
 }
 
