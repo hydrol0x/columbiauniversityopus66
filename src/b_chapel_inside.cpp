@@ -6,6 +6,7 @@
 #include <array>
 #include <atomic>
 #include <cstring>
+#include <filesystem>
 #include <unordered_map>
 #include "bvh.h"
 #include "campus.h"
@@ -106,6 +107,7 @@ void gallery(const Arm& a, float d, float y0, float y1, float z0, float z1, floa
     const vec3 lo = on(a, d - .07f, y0, z1 - .10f), hi = on(a, d + .20f, y1, z1); crate(lo, hi, W, {66, 44, 34}); crate(on(a, d + .13f, y0, z0), on(a, d + .16f, y1, z1 - .1f), W, WDK, 16 | 32); crate(on(a, d - .02f, y0, z0 - .17f), on(a, d + .12f, y1, z0 + .02f), W, WDK); (void)back;
 }
 void build(World& w) {
+    if (std::error_code ec; !getenv("NOINSIDE") && std::filesystem::exists(assetPath("assets/inside/chapel.plan"), ec)) { MeshBuilder d; leaves(d); for (auto& q : d.v) { q.p = q.p + vec3{CX - 16.10f, CY + DY, 0}; w.st.v.push_back(q); } const uint32_t o = uint32_t(w.st.v.size() - d.v.size()); for (uint32_t k : d.i) w.st.i.push_back(o + k); return; }      // in_chapel.cpp has the chapel to be walked now: only the leaves of its door are hung here, for inside.cpp to swing
     MeshBuilder b; mb = &b; go = &room; built = true; const vec2 O{0, 0};
     const Arm E{{1, 0}, {0, 1}, A, 9.65f}, WS{{-1, 0}, {0, 1}, A, 9.15f}, N{{0, 1}, {1, 0}, A, 9.40f}, S{{0, -1}, {1, 0}, A, 9.40f};
     for (auto& a : {E, WS, N, S}) greatArch(a);
