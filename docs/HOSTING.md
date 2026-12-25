@@ -92,6 +92,8 @@ tools/publish.sh --server http://localhost:8791/ --out /tmp/try
 NODE_PATH=$(npm root -g) node web/test/live.mjs /tmp/try /tmp/pictures --port 8790
 ```
 
+`web/test/two.mjs /tmp/try /tmp/pictures` plays it with two visitors, from the door to the deleted character.
+
 ## What packs what
 
 Cloudflare packs `.js`, `.json` and `.wasm` by itself for browsers that understand it (seen on a Worker of this account: zstd or gzip, a wasm of 1.9 MB travels as 0.76 MB) and leaves `.bin` and pictures alone. Those are packed already by `tools/web_bundle.py`: the blocks of the world with deflate, pictures as WebP. The engine lies at GitHub, of which that is not known, so it is packed by us and unpacked by `web/loader.js`. Nothing is packed twice, and no file is there in two forms.
