@@ -131,6 +131,22 @@ Every lamp of `inside_things.cpp` is drawn and lit at once; the numbers are lume
 
 A thing whose name has `lamp` in it, or begins like the lamps of the kit (`globe`, `chandelier`, `sconce`, `standard`, `troffer`, `downlight`), throws no shade, or it would stand in its own light. What is `ghost` throws no shade (panes), what is `soft` stops nobody (mouldings, lamps, things on tables). Mouldings of the kit are soft by themselves.
 
+### How bright a room comes out
+
+The camera takes every picture to the same middle tone. That suits a hall of dark marble, but it makes a white room grey: until 25 December 2026 every room of ours had a mean of 100 to 106 (of 255) by day, whatever it was made of, while telephones give white rooms 117 to 147. So the meter now knows how light the surfaces of a room are (`paleOf` in `src/inside.cpp`, from the tints in the pack, by area): from a mean reflectance of .40 upward it opens by .9 stops for each doubling, at most .9, by day only, for by night the pictures were bright enough. Low's Rotunda (.33) and Vestibule (.40) are where they were. Nothing has to be baked again for this. A second, smaller cause lay in the bake: light was followed for four turns, and white rooms need about ten (a closed white box came out at two thirds of what it should be). Rooms with furniture gain about 5 in a hundred with their next `--insidelight`.
+
+Measured with cards of .80 and .18 (value of the white and the grey one, and the mean of the picture):
+
+| Room | before | now |
+|---|---|---|
+| Mudd, Commons | 215, 115, mean 101 | 221, 120, mean 117 |
+| Mudd, lobby | 191, 85, mean 100 | 199, 91, mean 116 |
+| Lerner, Ferris Booth | 146, 49, mean 102 | 170, 65, mean 122 |
+| Low, Rotunda | 178, 83, mean 106 | 177, 83, mean 106 |
+| Low, Vestibule | 234, 130, mean 104 | 236, 131, mean 104 |
+
+If a white room still looks grey, it is the room: Mudd's white card was white all along, but its ceiling and floor were tinted darker than the photograph shows, and its lamps gave 20 to 30 in a hundred too little. To measure: `CARDS="x,y,z,degrees;..." ` before `--inside NAME` (with a pack older than the source) hangs the two cards 40 by 60 cm at a place; `PALE=0` shows the old meter, `TURNS=4` the old light, `LUXSTATS=1` prints for each room the lumens, the lux on floor, walls and ceiling and the mean reflectance. A modern room wants 200 to 400 lux on its floor and a third of that on its ceiling.
+
 ### Things
 
 Whatever stands about more than once is a *thing*: `int id = k.thing("my_stool", {8, 25, 1e9f}, [&](int lod) { ... });` models it round its foot, front towards -y, once for each distance (up to 8 m, 25 m, beyond), with `k.block(lo, hi)` for what one bumps into; `k.put(id, place, yaw, scale, tint)` sets it down. A look `.dyed()` takes the tint of the copy. `k.model("alma_mater")` makes a thing of a model in `assets/models`; its third argument may change or drop corners (`bust()` in `in_low.cpp` makes a bust of a statue). Copies are cheap, their models are not: 5,000 corners for something seen from half a metre, 500 from 10 m on.
