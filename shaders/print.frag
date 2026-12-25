@@ -41,7 +41,7 @@ void main() {
             if (k == CAST) { float side = exp(-sd * sd * .55), halo = smoothstep(-4.5, -.5, sd) * (1. - cov) * g; N = normalize(N - (vT * d.x + vB * d.y) * side * 1.5 * g); vec3 rub = c * (.80 + .35 * vnoise(w2 * 90.) * near); c = mix(rub * .42, rub, smoothstep(-.6, .9, sd)); c *= 1. + .30 * exp(-(sd - 1.6) * (sd - 1.6) * .7) * g; a *= max(cov, max(side * g * .8, .45 * halo)); rough = mix(.60, gloss, cov); }
             else { float in1 = clamp(sd / 3.2, 0., 1.); N = normalize(N + (vT * d.x + vB * d.y) * cov * (1. - .8 * in1) * .95 * g); c *= mix(1., .62, in1); a *= cov; }
         }
-    } else if (k == ART) { vec3 uv = vec3(mix(vR.xy, vR.zw, vS), seed); vec3 t = texture(uArt, uv).rgb; c = mix(vec3(dot(sqrt(t), vec3(.33))), sqrt(t), .86) * .88; }
+    } else if (k == ART) { vec3 uv = vec3(mix(vR.xy, vR.zw, vS), seed); vec3 t = texture(uArt, uv).rgb; c = mix(vec3(dot(sqrt(t), vec3(.33))), sqrt(t), .86) * .88 * c; }
     else if (k == BILL) {      // a sheet that hangs in a case: long shallow waves, the inks a little faded, in the shadow of the frame along its edges
         vec3 t = texture(uArt, vec3(mix(vR.xy, vR.zw, vS), seed)).rgb; t = mix(vec3(dot(t, vec3(.25, .65, .10))), t, .90) * .78 + vec3(.0105, .0100, .0092); float s = fract(vP.y * .137) * 40.; vec2 e = vec2(.012, 0.), u = q * vec2(6.5, 1.1) + s, v = q * vec2(1.3, 3.1) + s + 9.;
         float hx = vnoise(u + e.xy * 6.5) - vnoise(u - e.xy * 6.5) + .8 * (vnoise(v + e.xy) - vnoise(v - e.xy)), hy = vnoise(v + e.yx * 3.) - vnoise(v - e.yx * 3.); N = normalize(N - vT * hx * .42 - vB * hy * .42);
