@@ -16,8 +16,8 @@
     X(CARPET, 1.f, 0) /* a0: 0 plain loop pile, 1 tiles of 50 cm, 2 small figure */ \
     X(RUG, 1.f, 0) /* knotted; texture coordinates from the middle, a0 and a1: half width and half length in dm */ \
     X(CLOTH, 1.f, 0) X(LEATHER, 1.f, 0) \
-    X(BRONZE, 1.f, 1) X(GILT, 1.f, 1) X(STEEL, 1.f, 1) X(CHROME, 1.f, 1) \
-    X(IRON, 1.f, 0) /* painted metal */ X(PAINT, 1.f, 0) /* eggshell paint on wood or metal; a0: gloss 0 .. 100 (0: 45) */ X(PLASTIC, 1.f, 0) X(RUBBER, 1.f, 0) \
+    X(BRONZE, 1.f, 1) X(GILT, 1.f, 1) X(STEEL, 1.f, 1) /* a0: perforated, a hole every so many mm (0: plain) */ X(CHROME, 1.f, 1) \
+    X(IRON, 1.f, 0) /* painted metal */ X(PAINT, 1.f, 0) /* eggshell paint on wood or metal; a0: gloss 0 .. 100 (0: 45) */ X(PLASTIC, 1.f, 0) X(RUBBER, 1.f, 0) /* a0: sheet with pale flecks, so many in a hundred (0: plain rubber); a1: grooves across the first texture coordinate every so many cm */ \
     X(GLOW, 0.f, 0) /* gives light of its own; a0: brightness in hundreds of candela a square metre (a globe of 800 lm: 50) */ \
     X(SHADE, 1.f, 0) /* lamp shade, lit from within; a0 as GLOW */ \
     X(PAPER, .75f, 0) /* printed sheet; a0: which; texture coordinates in metres from its lower left corner, a1: width in cm */ \
