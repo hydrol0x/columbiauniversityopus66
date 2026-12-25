@@ -276,9 +276,14 @@ void Renderer::drawPeople(Prog& p, const std::function<int(const PersonDraw&)>& 
     static std::vector<std::vector<int>> of; of.resize(S.cast.size()); for (auto& o : of) o.clear(); for (int k = 0; k < f.n; k++) if (lod[k] >= 0) of[size_t(std::min<int>(people[size_t(k)].build, int(S.cast.size()) - 1))].push_back(k);
     for (auto& q : S.part) if (!of[size_t(q.build)].empty()) for (int r = 0; r < q.ranges; r++) { Job j{&q, r, uint32_t(rows.size()), 0}; for (int k : of[size_t(q.build)]) if (std::min(lod[k], q.ranges - 1) == r && (!q.build || q.loose() || (q.whole ? r > 0 && (q.whole == 3 || (q.hair == people[size_t(k)].hair && q.whole == 1 + (people[size_t(k)].capOn > 0))) : lod[k] == 0)) && wears(q, people[size_t(k)]) && (head || !people[size_t(k)].noHead || !q.head)) { rows.push_back(float(k)); j.n++; } if (j.n) jobs.push_back(j); }
     glBindVertexArray(f.vao); glBindBuffer(GL_ARRAY_BUFFER, f.row); glBufferData(GL_ARRAY_BUFFER, GLsizeiptr(rows.size() * 4), rows.data(), GL_STREAM_DRAW); bind(0, GL_TEXTURE_2D_ARRAY, f.alb, p, "uAlb"); bind(1, GL_TEXTURE_2D_ARRAY, f.nrm, p, "uNrm"); bind(2, GL_TEXTURE_2D, f.bones, p, "uBones"); glDisable(GL_CULL_FACE);
-    static GLuint q = 0; auto& C = gPeopleCost; double t0 = 0; if (C.on) { if (!q) glGenQueries(1, &q); glFinish(); if (head) t0 = nowSeconds(); else glBeginQuery(GL_TIME_ELAPSED, q); }      // the shadows run within another clock of this kind, and two do not go together: the wall's clock there
+    auto& C = gPeopleCost;
+#ifndef __EMSCRIPTEN__      // WebGL has no such clock
+    static GLuint q = 0; double t0 = 0; if (C.on) { if (!q) glGenQueries(1, &q); glFinish(); if (head) t0 = nowSeconds(); else glBeginQuery(GL_TIME_ELAPSED, q); }      // the shadows run within another clock of this kind, and two do not go together: the wall's clock there
+#endif
     for (auto& j : jobs) { if (C.on) { C.draws += !head; (head ? C.casts : C.tris) += int(j.p->r[j.r].count / 3 * j.n); } glVertexAttribPointer(6, 1, GL_FLOAT, 0, 4, (void*)(size_t(j.first) * 4)); const auto& r = j.p->r[j.r]; glDrawElementsInstanced(GL_TRIANGLES, GLsizei(r.count), GL_UNSIGNED_INT, (void*)(size_t(r.first) * 4), GLsizei(j.n)); gMeter.draws++; gMeter.tris += int(r.count / 3 * j.n); stats[1]++; stats[2] += int(r.count / 3 * j.n); }
+#ifndef __EMSCRIPTEN__
     if (C.on && head) { glFinish(); C.shade += (nowSeconds() - t0) * 1e3; } else if (C.on) { glEndQuery(GL_TIME_ELAPSED); GLuint64 ns = 0; glGetQueryObjectui64v(q, GL_QUERY_RESULT, &ns); C.see += double(ns) * 1e-6; }
+#endif
     glEnable(GL_CULL_FACE); glBindVertexArray(0);
 }
 void Renderer::seePeople(const Camera& cam, const vec4 pl[6]) {

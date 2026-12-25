@@ -1,5 +1,6 @@
 // Math, RNG, noise, JSON, file and threading helpers shared by the whole engine.
 #pragma once
+#include <cstdlib>
 #include <algorithm>
 #include <atomic>
 #include <cmath>

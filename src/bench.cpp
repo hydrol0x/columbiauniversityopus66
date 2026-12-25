@@ -4,6 +4,7 @@ Meter gMeter;
 #ifdef __EMSCRIPTEN__
 void Meter::mark(const char*) {}
 void Meter::drain(bool) {}
+double cpuSeconds() { return nowSeconds(); }
 #else
 #include "bench.h"
 #include "load.h"
