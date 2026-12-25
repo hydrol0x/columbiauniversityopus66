@@ -17,3 +17,7 @@ o1_photo_scope overcast -63.2 184.6 84.65 78 14 70
 o2_photo_wheel overcast -62.6 186.8 84.7 148 30 78
 o3_door overcast -65.9 188.9 84.6 -28 8 82
 o4_dome overcast -64.4 188.6 84.6 330 58 86
+n_p1_porch_sun at:0621-1500:clear -62.9 176.8 48.6 90 2 76
+n_p1_porch_night at:1222-1900:clear -62.9 176.8 48.6 90 2 76
+n_o4_dome_sun at:0621-1500:clear -64.4 188.6 84.6 330 58 86
+n_o4_dome_night at:1222-1900:clear -64.4 188.6 84.6 330 58 86

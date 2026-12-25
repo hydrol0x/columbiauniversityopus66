@@ -17,3 +17,7 @@ b8_step_close overcast 185.6 10.4 38.7 -80 -34 60
 a1_back overcast 206.6 3.4 44.75 -4 -8 78
 a2_stage overcast 224.0 5.0 42.75 196 6 80
 a3_wall overcast 211.0 5.2 44.4 75 4 60
+n1_gallery_sun at:0621-1500:clear 188.0 20.0 44.75 270 -2 80
+n2_court_night at:1222-1900:clear 179.6 11.0 44.75 -40 0 74
+n3_lobby_night at:1222-1900:clear 196.0 42.0 42.6 200 24 60
+n4_well_night at:1222-1900:clear 194.6 13.6 38.85 222 -6 68
