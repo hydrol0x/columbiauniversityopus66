@@ -12,12 +12,12 @@ def pic(n):
     if n not in pics: pics.append(n)
     return pics.index(n)
 CLOTH = [('boxy', 'top_summer', 'plain'), ('straight', 'legs', 'denim'), ('wide', 'legswide', 'denim'), ('crew', 'top_autumn', 'knit'), ('topb_autumn', 'topb_autumn', 'knit'), ('bag_summer', 'bag_summer', 'shell'), ('bag_autumn', 'bag_autumn', 'shell'), ('bag_winter', 'bag_winter', 'shell'), ('cap', 'cap', 'knit'), ('down', 'top_winter', 'shell'), ('shoes', 'shoes', 'leather')]
-HEAD = dict(ada=1.05, mei=1.035, ruth=1.03, ines=1.04, kofi=1.065, jun=1., walt=1.04); IN = dict(kofi=.011, jun=.005, walt=.004)      # a head is 1/7.3 to 1/7.6 of the body and shoulders .26 (women) to .28 (men) of its height: how much larger the head is made, and how far each arm goes in
+HEAD = dict(ada=1.05, mei=1.035, ruth=1.03, ines=1.04, kofi=1.065, jun=1., walt=1.04); IN = dict(ada=.008, mei=.007, ruth=.008, ines=.006, kofi=.017, jun=.012, walt=.011); DROP = .015      # a head is 1/7.3 to 1/7.6 of the body and shoulders .26 (women) to .28 (men) of its height: how much larger the head is made, how far each arm goes in and how much the shoulders fall from the neck
 def shape(d, parts, k, m):
     """the head larger about its joint, arms and shoulders nearer to the middle, everything that is worn on them with it"""
     J, o = d['joints'].copy(), d['joints'][ID['head']]; h = [i for i, b in enumerate(BONES) if b == 'head' or b[:3] == 'eye' or b == 'hair']; a = [i for i, b in enumerate(BONES) if b[:-2] in ('upperarm', 'upperarm_twist', 'lowerarm', 'lowerarm_twist', 'hand') or b[:5] in ('thumb', 'index', 'finge')]; c = [ID['clavicle_l'], ID['clavicle_r']]
-    for l in {id(l): l for p in parts for l in p[3]}.values(): w = l.w; l.v = l.v + (w[:, h].sum(1) * (k - 1))[:, None] * (l.v - o); l.v[:, 1] -= m * (w[:, a].sum(1) + .6 * w[:, c].sum(1)) * np.tanh(l.v[:, 1] / .03)
-    J[h] += (k - 1) * (J[h] - o); J[a, 1] -= m * np.sign(J[a, 1]); return J
+    for l in {id(l): l for p in parts for l in p[3]}.values(): w = l.w; l.v = l.v + (w[:, h].sum(1) * (k - 1))[:, None] * (l.v - o); l.v[:, 1] -= m * (w[:, a].sum(1) + .6 * w[:, c].sum(1)) * np.tanh(l.v[:, 1] / .03); l.v[:, 2] -= DROP * (w[:, a].sum(1) + .5 * w[:, c].sum(1))
+    J[h] += (k - 1) * (J[h] - o); J[a, 1] -= m * np.sign(J[a, 1]); J[a, 2] -= DROP; return J
 def save(im, stem): im.convert('RGB').save(stem + '_c.jpg', quality=86, subsampling=0); im.split()[3].save(stem + '_h.jpg', quality=88)
 for n in who:
     d = pose.bound('%s/%s.npz' % (base, n)); F = '%s/%s/' % (fine, n); parts = []
