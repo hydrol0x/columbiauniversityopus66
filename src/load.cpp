@@ -4,6 +4,7 @@
 //   - Long work that needs neither (building, sorting, unpacking) goes to threads of its own, while the first thread draws the picture and listens to the window (away).
 //   - OpenGL work is cut into pieces, with a pump() between them. One piece, a large program that the driver has never seen, can still take a second at the very first start.
 #include "load.h"
+#include "warm.h"
 #include "gl.h"
 #include "core.h"
 #include "meter.h"
@@ -95,7 +96,7 @@ void screen(GLFWwindow* w, Pen pen) {
     glGenVertexArrays(1, &gVao); glBindVertexArray(gVao); glGenBuffers(1, &gVbo); glBindBuffer(GL_ARRAY_BUFFER, gVbo); glEnableVertexAttribArray(0); glVertexAttribPointer(0, 4, GL_FLOAT, 0, 32, (void*)0); glEnableVertexAttribArray(1); glVertexAttribPointer(1, 4, GL_FLOAT, 0, 32, (void*)16); glBindVertexArray(0);
     gPic = picture("assets/ui/loading.jpg", 4, &gAspect); gFont = picture("assets/ui/font.png", 1, nullptr); show(); glfwShowWindow(w); show(); fprintf(stderr, "loading picture after %.2f s\n", nowSeconds() - kBorn);
 }
-void pump() { if (!gWin || gGone || std::this_thread::get_id() != gFirst || nowSeconds() - gLast < .06) return; show(); }
+void pump() { if (gWarmTold && std::this_thread::get_id() == kFirst) gWarmTold(-1, 0); if (!gWin || gGone || std::this_thread::get_id() != gFirst || nowSeconds() - gLast < .06) return; show(); }
 // A thread with a stack as large as the first one's, and larger: macOS gives others half a megabyte, too little for some of the builders.
 struct Thread { std::function<void()> f; std::atomic<bool> over{false};
 #ifndef _WIN32
