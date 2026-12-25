@@ -13,7 +13,7 @@
     X(TILE, 1.f, 0) /* glazed or ground; a0: edge in cm, a1: 0 square, 1 chequered, 2 running bond 2 : 1, 3 hexagons */ \
     X(MOSAIC, 1.f, 0) /* small cubes of marble */ \
     X(LINO, 1.f, 0) /* waxed vinyl; a0: tiles in cm, 0 sheet; a1: 1 old tiles, no two alike, dirt in the joints and heel marks */ \
-    X(CARPET, 1.f, 0) /* a0: 0 plain loop pile, 1 tiles of 50 cm, 2 small figure, 3 leaves in two tones */ \
+    X(CARPET, 1.f, 0) /* a0: 0 plain loop pile, 1 tiles of 50 cm, 2 small figure, 3 leaves in two tones; 4 short ripples in rows, tone in tone; 5 planks of 25 cm by 1 m in four tones of the tint */ \
     X(RUG, 1.f, 0) /* knotted; texture coordinates from the middle, a0 and a1: half width and half length in dm */ \
     X(CLOTH, 1.f, 0) X(LEATHER, 1.f, 0) \
     X(BRONZE, 1.f, 1) X(GILT, 1.f, 1) X(STEEL, 1.f, 1) /* a0: perforated, a hole every so many mm (0: plain) */ X(CHROME, 1.f, 1) \
