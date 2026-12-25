@@ -119,7 +119,7 @@ def shape(s,X,N,q):
             u=P[-1]-P[0] if 0 else np.array([0,np.ptp(P[:,1])*c['lean'],np.ptp(P[:,2])]); u/=np.linalg.norm(u); w=lambda Q:np.stack([Q[...,0],Q[...,1:]@u[1:]],-1); H=w(P); H=np.r_[H,H[::-1]*[-1,1]]; m=(z>P[:,2].min()-.12)&(y>P[:,1].min()-.15)&(y<P[:,1].max()+.15)&(nz>.15); e=w(X[m]); l=Line(H,True,c['corner'])
         t,_=l(e); d[m]+=c['lip']*np.exp(-np.maximum(t,0)/.035)*st(.5+t/.012)-c['depth']*st(-t/c['edge'])
     for k in ('archF','archR'):
-        A=s.L[k][:,1:]; l=Line(A); m=(nx>.2)&(np.abs(y-A[:,0].mean())<.65)&(z<1.); t,p=l(np.stack([y[m],z[m]],-1)); t=np.abs(t); d[m]+=face['side'][m]*q['lip']*np.exp(-(t/.040)**2)
+        A=s.L[k][:,1:]; l=Line(A); m=(nx>.2)&(np.abs(y-A[:,0].mean())<.65)&(z<1.); t,p=l(np.stack([y[m],z[m]],-1)); t=np.abs(t); d[m]+=face['side'][m]*q['lip']*np.exp(-(t/.030)**2)
     return X+N*d[...,None]
 class Car:
     """one car from tools/blender/car_shapes.json: metres, x to the left, y to the rear, z up, origin on the road in the middle of the wheelbase"""
@@ -130,7 +130,9 @@ class Car:
         s.full=(X.reshape(-1,3),N.reshape(-1,3),tri(nu,nv)); C=s.full[0]; g=C[:,2]-s.zb(C[:,1])
         for k in ('archF','archR'):
             a=s.L[k][:,1:]; m=(C[:,2]<a[:,1].max()+.04)&(C[:,0]>.5)&(C[:,1]>a[:,0].min()-.06)&(C[:,1]<a[:,0].max()+.06); g[m]=np.minimum(g[m],signed(np.r_[a,[[a[-1,0],-1],[a[0,0],-1]]],C[m][:,1:]))
-        s.body=clip(*s.full,g); s.edge=segs(s.full[0],s.full[2],g); s.wheels=[wheel3(s.spokes,s.R,y) for y in (-s.hub,s.hub)]
+        s.body=clip(*s.full,g); s.edge=segs(s.full[0],s.full[2],g); s.wheels=[]; e=s.edge.reshape(-1,3); s.tyre=[]
+        for y in (-s.hub,s.hub):      # the tyre stands about 1 cm inside the lip at the top of the opening
+            m=(np.abs(e[:,1]-y)<.22)&(e[:,2]>s.R+.1); x=float(e[m,0].min())-.010; s.tyre.append(x); s.wheels.append(wheel3(s.spokes,s.R,y,x,x-.215))
 def signed(p,q):
     """distance of points q from the closed outline p, below 0 inside"""
     a,b=p,np.roll(p,-1,0); o=np.empty(len(q))
