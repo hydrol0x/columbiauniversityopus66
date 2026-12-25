@@ -262,7 +262,9 @@ void build(World& w) { stair(w); westWalls(w); eastWalls(w); portal(w); doors(w)
 Own reg({}, build);
 }  // namespace
 // called by loadWorld: the paving of the passage and its old stairs give way to the ones above, step by step, so that whoever asks for the height of the ground gets the real tread
+void kitchenGround(World& w);      // area_beds.cpp
 void dodgeGymGround(World& w) {
+    kitchenGround(w);
     // the ramp to the north plaza: grey concrete, cooler than the walks of the yards
     { auto& c = w.ground["concrete"]; std::vector<SurfTri> keep; keep.reserve(c.size()); auto& q = w.ground["rampslab"]; for (auto& t : c) { const vec3 p = (t.a + t.b + t.c) * (1 / 3.f); if (p.x > -49.6f && p.x < -43.3f && p.y > 97.9f && p.y < 125.4f && p.z > 45.5f) q.push_back(t); else keep.push_back(t); } c.swap(keep); }
     for (auto& kv : w.ground) { auto& v = kv.second; v.erase(std::remove_if(v.begin(), v.end(), [](const SurfTri& t) { const float x = (t.a.x + t.b.x + t.c.x) / 3, y = (t.a.y + t.b.y + t.c.y) / 3, z = std::max({t.a.z, t.b.z, t.c.z}); return x > -54.77f && x < -48.9f && y > 99.1f && y < 122.4f && z < 45.5f && z > 42; }), v.end()); }
