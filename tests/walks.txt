@@ -316,7 +316,7 @@ route earl_first  -77.15 2.4 49.29  -95.0 .4 45.76  90:3.15 0:4.05 270:5.15 180:
 route earl_first_up  -95.0 .4 45.76  -77.15 2.4 49.29  0:21.9 90:5.15 180:4.05 270:3.15
 route earl_schiff  -78.9 1.6 49.29  -80.45 3.7 49.29  127:2.6
 route earl_dodge  -80.0 .4 49.29  -96.6 .4 49.29  180:16.6
-route earl_corner  -76.4 2.1 54.36  -73.2 2.1 54.36  0:3.2
+route earl_corner  -76.4 2.3 54.36  -73.2 2.3 54.36  0:3.2
 route earl_broadway  -95.0 .4 45.76  -100.4 .4 45.6  180:5.4
 # Uris: up the plaza stair through the doors to the lifts; by the black wall into the library, over its floor and up the stair on to the gallery, round the ring and back; from the hall up the stair to the second floor; along the passage to the sub shop and to the end of the cafe (src/in_uris.cpp)
 route uris_in  .3 62 46.4  .1 91.0 47.77  90:29 180:.2
