@@ -7,7 +7,7 @@
 #include "weather.h"
 Tint stoneTint(vec3 albedo); void paleStone(MeshBuilder& b, size_t v0, float top); void plainStep(MeshBuilder& b, size_t v0);      // stonework.cpp
 namespace {
-using namespace low; using low::L; const Tint TW{230, 227, 223}, TG{232, 222, 214}, TC{188, 195, 211}, TD{172, 170, 168}, CARVE{138, 133, 128}, GROUND{92, 88, 86}, SOF{112, 114, 124}, DOME{185, 185, 185};       // TC: the cheek walls
+using namespace low; using low::L; const Tint TW{230, 227, 218}, TG{232, 222, 209}, TC{186, 193, 215}, TD{172, 170, 164}, CARVE{138, 133, 128}, GROUND{92, 88, 86}, SOF{112, 114, 124}, DOME{185, 185, 185};       // TC: the cheek walls
 // walls: arms 16.75 half wide, south pier front, north wall, wings to 29.35; the re-entrant corners are cut at 45 degrees
 const float XA = 16.75f, YS = -29.45f, YN = 29.55f, YW = 16.75f, XE = 29.35f, DG = 21.05f, XC = -.15f, YC = -30.8f, YF = YC - .52f, YB = -27.5f, XP = 14.48f, XI = 13.3f, ZG = 45.2f, ZF = 50.35f, ZA = 61.12f;
 const float ZQ = 63.42f, ZR = 67.42f;            // foot of the low attic storey, roof

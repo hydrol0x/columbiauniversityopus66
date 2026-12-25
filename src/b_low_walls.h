@@ -4,7 +4,7 @@
 #include "campus.h"
 namespace low {
 const Mat L = M_LIMESTONE, G = M_GRANITE, GS = M_STEP;        // GS: the pale granite of the basement and the cheek walls
-const Tint T{232, 232, 234}, TB{236, 246, 252};
+const Tint T{232, 232, 227}, TB{231, 243, 255};
 const float ZS0 = 49.92f, ZS1 = 50.30f, ZW = 51.02f;            // string course: foot and top; where the shafts of the pilasters begin
 inline Tint mul(Tint t, float f, float warm = 0) { auto c = [](float v) { return uint8_t(clampf(v, 0, 255)); }; return {c(t.r * f), c(t.g * f * (1 - .4f * warm)), c(t.b * f * (1 - warm))}; }
 inline Tint inkOf(Tint t, float f) { return mul(t, std::sqrt(f)); }                  // the same stone with f times the light coming back
