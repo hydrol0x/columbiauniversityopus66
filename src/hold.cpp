@@ -28,7 +28,6 @@ float Mind::next(float now, float top, float want_, float g, float w) {
 void choose(int k) { want = k; mind = {}; if (!k) askW = -1; }
 int chosen() { return want; }
 float top(const Renderer& r) { return want && cur > 0 ? most : r.scale; }
-static float first = 1; void begin(float share) { first = clampf(share, .3f, 1); }
 static float mean(const float* v, int n) { float a = 0; for (int k = 0; k < n; k++) a += v[k]; return a / float(n); }
 bool Auto::next(float c, float g, float w) {
     if (w > 400) { n = 0; return false; }      // the page was hidden, or something else held everything up
@@ -45,25 +44,27 @@ bool Auto::next(float c, float g, float w) {
     if (late * 20 > FRAMES) return false; if (tried && since > 8) tried = 0, wait = 5; if (since < 1.5) return false; took = 0;
     const bool room = G >= 0 && G < want * .74f && C < want * .7f; if (since < (room ? 1.5f : wait)) return false;
     if (work > 0 && (pix * 2 <= work * most || !pix)) { work--; return turn(2); } if (pix > 0) { pix--; return turn(1); }
-    if (goal < 60 && since > std::max(25.f, wait)) { goal = 60; return turn(3); } return false;
+    if (goal < top && since > std::max(25.f, wait)) { goal = top; return turn(3); } return false;
 }
 #ifdef __EMSCRIPTEN__
 #include <emscripten.h>
 #include "quality.h"
 static Auto pilot; static GLuint q[4]; static int put = 0, got = 0; static bool open = false, begun = false; static float last = -1; static double drawn = 0; static const GLenum ELAPSED = 0x88BF;
 bool rest(double now) { if (!want || pilot.goal > 30) return false; if (now - drawn < .0305) return true; drawn = now; return false; }
+static void lower(Renderer& r) { const float s = pilot.pix ? std::max(.2f, std::round(most * std::exp(-.067f * float(pilot.pix)) * 100) / 100) : most; if (std::fabs(s - cur) > .004f) { r.rescale(s); cur = r.scale; } }
 void before(Renderer& r) {
     if (!begun) { begun = true; want = 3; if (gCan.timer) glGenQueries(4, q); }
     if (!want) { if (askW < 0) { if (cur > 0 && r.scale == cur && cur < most) r.rescale(most); ease(r, 0); askW = 0; cur = 0; } return; }
-    if (cur <= 0 || r.W != askW || r.H != askH || std::fabs(r.scale - cur) > .001f) { most = cur = r.scale; askW = r.W; askH = r.H; const Auto was = pilot; pilot = {}; pilot.goal = std::min(was.goal, want < 3 ? 30 : 60); pilot.work = was.work; const float least = std::min(most, gQ.least * most / std::max(.01f, gQ.scale)); pilot.most = std::max(0, int(std::ceil(std::log(most / least) / .067f)));
-        if (first < 1) { pilot.pix = std::min(pilot.most, int(std::lround(-std::log(first) / .067f))); first = 1; if (pilot.pix) { r.rescale(std::max(least, most * std::exp(-.067f * float(pilot.pix)))); cur = r.scale; } } }
+    if (pilot.top != (want < 3 ? 30 : 60)) pilot.top = pilot.goal = want < 3 ? 30 : 60;
+    if (cur <= 0 || r.W != askW || r.H != askH || std::fabs(r.scale - cur) > .001f) {      // a new size, by the player or because the telephone was turned: what was learnt about this device still holds
+        most = cur = r.scale; askW = r.W; askH = r.H; const float least = std::min(most, gQ.least * most / std::max(.01f, gQ.scale)); pilot.most = std::max(0, int(std::ceil(std::log(most / least) / .067f))); pilot.pix = std::min(pilot.pix, pilot.most); pilot.n = pilot.took = pilot.tried = 0; pilot.since = 0; ease(r, pilot.work); lower(r); }
     if (gCan.timer && put - got < 4) { glBeginQuery(ELAPSED, q[put % 4]); open = true; }
 }
 void after(Renderer& r, double interval, double worked) {
     if (open) { glEndQuery(ELAPSED); put++; open = false; } if (!want) return;
     while (got < put) { GLuint ok = 0; glGetQueryObjectuiv(q[got % 4], GL_QUERY_RESULT_AVAILABLE, &ok); if (!ok) break; GLuint v = 0; glGetQueryObjectuiv(q[got % 4], GL_QUERY_RESULT, &v); got++; if (EM_ASM_INT({ return GLctx.getParameter(0x8FBB) ? 1 : 0; })) last = -1; else last = v ? float(v * 1e-6) : -1.f; }
     if (r.paused) { pilot.n = 0; return; } if (!pilot.next(float(worked * 1000), last, float(interval * 1000))) return; ease(r, pilot.work);
-    const float s = pilot.pix ? std::max(.2f, std::round(most * std::exp(-.067f * float(pilot.pix)) * 100) / 100) : most; if (std::fabs(s - cur) > .004f) { r.rescale(s); cur = r.scale; }
+    lower(r);
 }
 #else
 static GLuint q[4]; static int put = 0, got = 0; static bool open = false; static float last = -1; static int bits = -1;
@@ -81,8 +82,10 @@ void after(Renderer& r, double interval, double) {
 }
 #endif
 #ifdef __EMSCRIPTEN__
+void begin(float share) { pilot.pix = int(std::lround(-std::log(clampf(share, .3f, 1)) / .067f)); }      // before() takes it from there with the first picture
 Look look(const Renderer& r) { return {want && most > 0 ? r.scale / most : 1, pilot.work, want ? pilot.goal : 60}; }
 #else
+void begin(float) {}
 Look look(const Renderer& r) { return {want && most > 0 ? r.scale / most : 1, 0, want ? int(RATE[want]) : 60}; }
 #endif
 std::string status(const Renderer& r) { if (!want) return ""; char b[160];
