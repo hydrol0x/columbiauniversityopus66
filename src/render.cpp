@@ -473,7 +473,7 @@ void Renderer::shadows() {
         auto& t = casts[k]; const float* m = t.lamp < 0 ? F.shadow[t.map].m : t.part.m; const bool other = !k || casts[k - 1].layer != t.layer; if (other) glBindFramebuffer(GL_FRAMEBUFFER, shadowFbo[t.layer]); if (t.lamp < 0 && !t.moves) glViewport(t.vx, t.vy, N, N); else glViewport(t.x, t.y, t.w, t.h); if (!t.moves || other) { if (t.moves) glScissor(0, 0, N, N); else glScissor(t.x, t.y, t.w, t.h); glClear(GL_DEPTH_BUFFER_BIT); } /* a layer of what moves is emptied as a whole: then a chip with tiles need not read in what was there */ glScissor(t.x, t.y, t.w, t.h);
         if (!t.list.runs.n.empty()) { glUseProgram(pShS.id); glUniformMatrix4fv(pShS.u("uLVP"), 1, 0, m); glDisable(GL_CULL_FACE); glBindVertexArray(vaoSS && sw(SW_SLIM) ? vaoSS : vaoS); drawRuns(t.list.runs); }
         drawInst(t.list, pShI, [&](Prog& p) { glUniformMatrix4fv(p.u("uLVP"), 1, 0, m); if (&p == &pShI[2]) bind(0, GL_TEXTURE_2D_ARRAY, texLeaf, p, "uLeaf"); });
-        if (t.squares) { vec4 q[6]; frustum(t.part, q); Distant::cast(*this, m, q, keptDue ? t.map - 3 : -1); } if (t.ready && (!t.moves || !t.people)) continue; casting = t.moves ? &t : nullptr;      // what moves has a layer of its own (kept.cpp)
+        if (t.squares) { vec4 q[6]; frustum(t.part, q); Distant::cast(*this, m, q, t.lamp < 0 && keptDue ? t.map - 3 : -1); } if (t.ready && (!t.moves || !t.people)) continue; casting = t.moves ? &t : nullptr;      // what moves has a layer of its own (kept.cpp)
         castPeople(F.shadow[t.map], t.map); if (gQ.animals) birdsCast(*this, F.shadow[t.map], t.map), dogsCast(*this, F.shadow[t.map], t.map); casting = nullptr;
     }
     glDisable(GL_SCISSOR_TEST); glDisable(GL_POLYGON_OFFSET_FILL); glEnable(GL_CULL_FACE);

@@ -31,6 +31,8 @@ void Renderer::placeLamps(const Camera& cam) {
     static const bool tell = getenv("LAMPSTAT") != nullptr; if (tell && !all) { static int frames = 0, sum = 0, quiet = 0; sum += made; quiet += !made; if (++frames % 120 == 0) { fprintf(stderr, "lamp pictures: %d lamps drawn in 120 frames, nothing in %d of them\n", sum, quiet); sum = quiet = 0; } }
     for (size_t k = 0; k < L.size(); k++) if (S.set[k] >= 0 && S.born[k] < 1) { S.born[k] = std::min(1.f, S.born[k] + .04f); S.sent = false; }
 }
+void Renderer::lampsAnew(vec3 lo, vec3 hi) {      // other walls stand there now: the lamps whose light reaches them are drawn again, by turns
+    auto& S = shade; for (size_t s = 0; s < S.owner.size() && s < S.stale.size(); s++) if (S.owner[s] >= 0) { const Light& l = world->lights[size_t(S.owner[s])]; if (boxDist(l.p, lo, hi) < reachOf(l) + 1) S.stale[s] = 1; } }
 void Renderer::sendLamps() {      // third column of the table of lamps: where its pictures lie, how far they have faded in, which way it shines, how wide it is
     if (shade.sent || !texLights || !world || world->lights.empty()) return; shade.sent = true; const auto& L = world->lights; std::vector<float> t(L.size() * 4);
     for (size_t k = 0; k < L.size(); k++) { const int s = k < shade.set.size() ? shade.set[k] : -1; t[k * 4] = s < 0 ? 0.f : float(s < BIG ? s * 6 : (1 + (s - BIG) / 42) * 1024 + (s - BIG) % 42 * 6); t[k * 4 + 1] = s < 0 ? 0.f : shade.born[k]; t[k * 4 + 2] = float(lampKind(L[k])) + L[k].tone * .4f; t[k * 4 + 3] = reachOf(L[k]); }
