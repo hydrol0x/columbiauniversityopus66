@@ -81,7 +81,33 @@ void almaBreccia(vec3 L, vec2 q, vec3 n, float px, int code, vec2 v, float hw, o
     float run = vnoise(vec2(q.x * 27., h * 2.)); if (n.z < .7) { float w1 = smoothstep(.52, .78, vnoise(vec2(q.x * 19. + 3., h * 1.5)) * .6 + vnoise(vec2(q.x * 57., h * 4.)) * .4); a = mix(a, a * .72 + vec3(.040, .048, .044), .55 * w1 * smoothstep(.0, .10, h)); a *= .90 + .24 * n2; a *= 1. - .32 * exp(-(H - h) * 30.) * (.4 + run); a = mix(a, vec3(.155, .165, .145), .42 * exp(-h * 38.) * smoothstep(.25, .7, n2) + .30 * smoothstep(.09, .0, .9076 - abs(L.x)) * smoothstep(.12, .0, h) * n2); } else a = mix(a, vec3(.10, .115, .10), .45);
     alb = a; rough = .44 + .22 * n3 + (code > 1 ? .06 : 0.); float e = n.z > .7 ? 9. : min(H - h, abs(n.y) > .5 ? .9076 - abs(L.x) : 9.); alb *= 1. + .25 * smoothstep(.005, .001, e);
 }
+// The round pedestal of the bust of Van Amringe (code 9): polished serpentine marble, black with clouds of deep green, combed through by fine pale fibres, and cut by a few long white
+// veins. All of it is a function of the place in the block, not of the surface, so it runs on over the mouldings and closes round the back (tour 1470 to 1486). Code 10: the flags in the gravel.
+float fibre(vec3 p, vec3 e, vec3 g, float f, float s) { float v = vnoise(vec2(dot(p, e) * f + s, dot(p, g) * f * .17 + s * 1.7)); return 1. - abs(2. * v - 1.); }
+float crack(float d, float w, float s, float px) {       // a vein that wanders, swells, thins to a hair and is gone for a while; s runs along it
+    float k = vnoise(vec2(s * 9., w * 900.)), k2 = vnoise(vec2(s * 47., w * 500. + 3.)), k3 = vnoise(vec2(s * 170., w * 300. + 8.)), hw = w * (.12 + 2.1 * k * k + .7 * k2 * k), y = d + .020 * (vnoise(vec2(s * 7., w * 700.)) - .5) + .007 * (k2 - .5) + .0026 * (k3 - .5);
+    return clamp((hw - abs(y)) / max(px, hw * .5) + .5, 0., 1.) * min(1., 2. * hw / px) * smoothstep(.24, .46, k * .7 + k2 * .3) * (.55 + .45 * k3);
+}
+void amringeMarble(vec3 L, float px, int code, out vec3 alb, out float rough) {
+    float near = clamp(1.6 - px * 420., 0., 1.); vec3 p = L; if (code == 10) p = L * .55 + vec3(3.1, 1.7, 0.);
+    vec3 w = vec3(vnoise(p.xy * 6. + p.z * 5.), vnoise(p.yz * 6. + p.x * 5. + 9.), vnoise(p.zx * 5. - p.y * 6. + 21.)) - .5; vec3 q = p + .11 * w; w = vec3(vnoise(q.xy * 23. + q.z * 19.), vnoise(q.yz * 23. + q.x * 17. + 5.), vnoise(q.zx * 21. + q.y * 23.)) - .5; q += .022 * w;
+    float c1 = vnoise(vec2(dot(q, vec3(4.1, 1.7, 3.3)), dot(q, vec3(-1.9, 4.3, 2.2)) + 4.)), c2 = vnoise(vec2(dot(q, vec3(11., -5., 8.)), dot(q, vec3(4., 12., -7.)) + 2.)), cl = smoothstep(.30, .72, c1 * .68 + c2 * .32 + .10 * smoothstep(1.35, .6, L.z));
+    vec3 e = normalize(vec3(.42, .30, .86)), g = normalize(vec3(-.62, .78, .03)), e2 = normalize(vec3(-.55, .35, .76)), g2 = normalize(vec3(.30, .93, -.21));
+    float f1 = fibre(q + .006 * w, e, g, 128., 3.), f2 = fibre(q + .3 - .005 * w, e2, g2, 215., 11.), f3 = fibre(q, e, g2, 420., 7.), t1 = vnoise(vec2(dot(q, g) * 26., dot(q, e) * 31. + 5.)), t2 = vnoise(vec2(dot(q, g2) * 63. + 9., dot(q, e2) * 70.)), t3 = vnoise(vec2(dot(q, g) * 240., dot(q, e) * 260.));
+    float wisp = f1 * f1 * f1 * smoothstep(.30, .75, t1) * .42 + f2 * f2 * f2 * smoothstep(.35, .80, t2) * .40 + (f3 * f3 * .34 + t3 * .16) * near * (.3 + .7 * t2); wisp *= mix(.06, 1., cl) * (.45 + .75 * c2);
+    vec3 a = mix(vec3(.0045, .0055, .0060), vec3(.014, .028, .027), cl * (.35 + .9 * c2)); a = mix(a, vec3(.090, .142, .126), clamp(wisp * .72, 0., .8));
+    float pale = smoothstep(.62, .92, vnoise(vec2(dot(q, vec3(8., 3., 2.6)), dot(q, vec3(-3., 8., 2.4)) + 31.)) * .62 + t2 * .38); a = mix(a, vec3(.180, .230, .200), pale * .42 * (.45 + .55 * f2 * t1));
+    if (code == 9) {
+        float s = atan(L.y, L.x) * .2 + L.z * .5, n = 0.; vec3 r = L + .010 * w;
+        n = max(n, crack((r.z - 1.880 + .57 * r.x - .34 * (r.y - .2)) * .87, .0017, s, px)); n = max(n, crack((r.z - 1.852 + .42 * r.x - .22 * (r.y - .2)) * .91, .0010, s + 3., px) * smoothstep(.10, .02, -r.x * .3 + .02)); n = max(n, .8 * crack((r.x - .020 - .16 * (r.z - 2.05)) * .97, .0030, s * 2. + 31., px) * step(0., r.y) * smoothstep(1.97, 2.03, L.z));
+        n = max(n, crack((r.y * .80 + r.z * .52 - .66) * 1.05, .0011, s + 8., px) * smoothstep(.42, .58, c2 + .15)); n = max(n, crack((r.x * .90 - r.z * .36 + .72 + .14 * r.y), .0012, s + 12., px) * smoothstep(.35, .55, c1)); n = max(n, crack((r.y * .92 + r.x * .5 + .17 + .10 * (r.z - 1.5)) * .95, .0021, s + 17., px) * smoothstep(.38, .56, c2)); n = max(n, crack((r.z - .98 - .8 * r.x + .55 * r.y) * .75, .0009, s + 23., px) * smoothstep(.40, .6, c1 * .6 + c2 * .4));
+        a = mix(a, vec3(.36, .395, .345) * (.70 + .5 * f2), n * .80); rough = .16 + .06 * n + .05 * cl;
+        float hz = L.z - .45; a = mix(a, vec3(.10, .10, .09), .5 * exp(-hz * 90.));
+    } else { float d = vnoise(L.xy * 9.), h = hash12(floor(L.xy * .8 + 40.)); a = mix(vec3(.105, .124, .112), vec3(.165, .182, .162), d) * (.72 + .5 * c2); a = mix(a, vec3(.150, .125, .092), .45 * smoothstep(.5, .8, vnoise(L.xy * 5.3 + 9.))); a = mix(a, vec3(.25, .285, .26), clamp(wisp * .45, 0., .5)); a *= .88 + .24 * vnoise(L.xy * 130.); a = mix(a, vec3(.42, .44, .41), .85 * crack(L.x * .6 + L.y * .8 + .10 - .05 * w.x, .0050, L.x, px) * smoothstep(.45, .6, d)); rough = .62 + .15 * d; }
+    alb = a;
+}
 void almaStone(vec3 L, vec3 n, float px, int code, vec2 v, float hw, inout vec3 alb, inout vec3 N, inout float rough, inout float ao) {
+    if (code >= 9) { amringeMarble(L, px, code, alb, rough); return; }
     vec3 a = abs(n); vec2 q = a.z > .7 ? L.xy : a.y > a.x ? vec2(n.y < 0. ? L.x : 5. - L.x, L.z) : vec2(n.x > 0. ? L.y + 9. : 14. - L.y, L.z);
     if (L.z > PED.y + .0004 || code > 1) almaBreccia(L, q - (a.z > .7 ? vec2(0.) : vec2(0., PED.y)), n, px, code, v, hw, alb, N, rough, ao); else almaGranite(L, q, n, px, L.z < PED.x + .0004 && (n.z > .7 || L.z < PED.x), alb, N, rough, ao);
 }
