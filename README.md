@@ -169,6 +169,14 @@ In lists for `--shots`: `dog BREED COAT x y yaw POSE [seconds]` puts one there, 
 - `src/trees.cpp`: procedural trees by species with bare winter and leafed summer crowns.
 - `tools/blender/`: scripts that model the sculpture, column capitals, lettering, street furniture and vehicles in Blender and export them to `assets/models`.
 
+## In the browser
+
+A browser does not build the world: that takes a minute and gigabytes. `./build/morningside --cook DIR 012` builds it once and writes down what is left when all is done (`src/cook.cpp`): meshes, copies, the maps the shaders read, what one bumps into, the ways of the cars. `DIR0` is for telephones, `DIR1` for ordinary computers, `DIR2` for strong ones. `./build/morningside --cooked DIR1` starts from it in a window, to see just what a browser would show; `DIR3`, tier 3, is the world as it is, and the other tiers can be cooked again from it without building anew (`--cooked DIR3 --cook DIR 012`).
+
+What a tier leaves out goes by what can be seen from the ground. Surfaces that no place where one can stand looks at stay at home, a detail is as fine as a pixel is from the nearest such place, loose pieces smaller than that go, and a thing that nobody comes near to is there only in its coarser versions. The numbers stand in `kLean`.
+
+`tools/web_build.sh` compiles the engine (without anything that builds), cooks and packs everything into `build-web/site`: static files of at most 8 MB, named by their content, every path relative. `web/loader.js` brings them and starts the engine step by step; `docs/ONLINE.md` has the rest.
+
 ## Checks
 
 ```bash

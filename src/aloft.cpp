@@ -170,6 +170,6 @@ void aloftSee(Renderer& R, const Camera& cam, const vec4 pl[6]) {
     glEnable(GL_CULL_FACE); glBindVertexArray(0);
 }
 void aloftArk(Ark& a, const World& w, const Bvh& col) {
-    a(A.crown, A.tree, F.sort, F.plant); if (a.out) return;
+    uint32_t n = uint32_t(A.crown.size()); a(n); if (!a.out) A.crown.resize(n); for (auto& c : A.crown) a.rounded(c, a.tier > 2 ? 0 : 64); a.rounded(A.tree, a.tier > 2 ? 0 : 256, 7); a(F.sort, F.plant); if (a.out) return;
     A.w = &w; A.col = &col; for (size_t k = 0; k < A.tree.size(); k++) A.at[A.key(A.tree[k].p.x, A.tree[k].p.y)].push_back(int(k)); for (size_t k = 0; k < F.plant.size(); k++) F.at[F.key(F.plant[k].i.p.x, F.plant[k].i.p.y)].push_back(int(k));
 }
