@@ -1,6 +1,14 @@
 # Broadway Residence Hall (Robert A. M. Stern, 2000; refreshed 2023), 556 W 114th St / 2900 Broadway, BIN 1057018
 Tags: [D] documented, [M] lidar shell (buildings.bin) and doors.txt, [E] estimate. Residence: lobby and lounges only.
 
+BUILT: src/in_broadway_residence.cpp (stair: src/in_towerstair.h). What pictures settled [P]; it goes before everything below:
+- Lobby (WikiCU, ~2003, Broadway1.jpg): one long room under a shallow vault with thin raised ribs, walls of honey-coloured oak in panels between flat pilasters, base and floor of dark slate, bowls of opal glass on short stems along the crown, half bowls on the walls, a tympanum of oak at the end over the desk; on one side five steps of slate with iron rails up to a raised room; armchairs in blue check round a low round table, small trees in baskets. The strip between Hogan Hall and its neighbour (7.3 x 29.4 m) has just this form.
+- Raised room (Broadway8.jpg): cream walls, slate floor, niches in oak casings with dark benches, round tables, pale green metal chairs, bowls close under the ceiling, a thin oak moulding.
+- Lounges (Broadway4, 6, 7.jpg): dark blue walls over a wainscot of oak, thin oak moulding under the ceiling, blue carpet, high windows in deep oak casings; downstairs bowls on brass stems in two rows and raised bands on the ceiling, a dark door with an oval pane; upstairs flat bowls, wine-red and grey armchairs.
+- Street door (Bwog 2020, broadwayhall.jpg): arch of grey stone with a keystone between panelled pilasters, rusticated piers on a granite foot, white doors with two by four panes each, a fan with a ring and five lights, two iron lanterns.
+- The shell has house windows there and no door: the interior brings the portal with it and takes the windows away while it is loaded.
+- Guessed: that the raised room reaches into Hogan's ground floor, lifts and passage, place of the blue lounge (the low part in the court; its windows are bright shades), the stair (13 storeys, doors between shut). State of 2003, not of the refresh of 2023.
+
 ## 1 Floors
 Pavement on 114th St 37.8 [M]; floor 1 ~37.9; floor 2 ~42.6 [E, ground storey 4.9 in blocks_west.inl]; storeys ~2.9 [E]; floor 14 at 77.4 (its terrace roof), roof 81.0..81.5 [M].
 Shape: main body x -118.5..-80.6, y -340..-310. Hogan Hall stands in front of it on 114th St (x -118.4..-88.5, y -310..-279.3); the hall reaches 114th St only through a strip 8 m wide, x -88.4..-80.6, y -310..-279.5 [M].

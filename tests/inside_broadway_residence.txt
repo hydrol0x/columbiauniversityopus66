@@ -1,0 +1,12 @@
+# Broadway Residence Hall from within (src/in_broadway_residence.cpp): name light x y z yaw pitch fov; lobby 37.98, sky lounge 77.4
+a1_photo overcast -84.9 -309.2 39.6 78 2 74
+a2_enter overcast -84.5 -281.4 39.6 268 4 80
+a3_steps overcast -82.2 -301.6 39.6 152 0 78
+a4_vault overcast -84.6 -300.0 39.4 80 44 76
+b1_side overcast -89.3 -296.4 40.4 195 -2 82
+c1_lifts overcast -83.0 -316.4 39.6 172 0 80
+d1_blue overcast -92.4 -318.6 39.6 197 2 80
+d2_blue overcast -105.4 -319.2 39.6 -28 -2 80
+e1_sky overcast -106.2 -313.4 79.0 236 -4 80
+f1_front overcast -84.4 -273.4 39.6 269 6 70
+f2_door overcast -84.4 -276.6 39.6 269 2 74
