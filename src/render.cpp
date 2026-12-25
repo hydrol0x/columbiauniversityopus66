@@ -20,6 +20,7 @@
 #include "seasons.h"
 #include "switches.h"
 #include "weld.h"
+#include "warm.h"
 #include <chrono>
 #include <filesystem>
 #include "skyline.h"
@@ -229,9 +230,10 @@ Renderer::Prog& Renderer::stillProg(int c, int band) {
 }
 void Renderer::dropTrials() { trial.clear(); for (auto& t : trials) for (auto& p : t.second) if (p.id) glDeleteProgram(p.id); trials.clear(); }
 // Every program that some place needs is made at the start, so that nobody waits for one while walking. Drivers finish a program only when it is first used: so each draws one triangle that no pixel can pass.
+void (*gWarmTold)(int, int) = nullptr;
 std::vector<int> Renderer::stillWanted() const { std::vector<int> v; bool has[NCLASS] = {}; for (auto& p : parts) has[split ? p.cls : NCLASS - 1] = true; for (int c = 0; c < NCLASS; c++) for (int k = 0; k < NBAND; k++) if (split && k == NBAND - 1 ? c == NCLASS - 1 : has[c] && classAs(c, k) == c) if (!pStill[c][k].id) v.push_back(c * NBAND + k); return v; }
 void Renderer::warmStill(const Camera& cam) {
-    const double t0 = nowSeconds(); int n = 0; glDepthFunc(GL_NEVER); glBindVertexArray(vaoS); for (int id : stillWanted()) { const int c = id / NBAND; if (late && c < NCLASS - 1) continue; Prog& p = stillProg(c, id % NBAND); glUseProgram(p.id); surface(p, cam); glDrawElements(GL_TRIANGLES, 3, GL_UNSIGNED_INT, nullptr); n++; load::pump(); } glDepthFunc(GL_LEQUAL); glFinish(); fprintf(stderr, "%d programs for the still world %.1fs\n", n, nowSeconds() - t0);
+    const double t0 = nowSeconds(); int n = 0; glDepthFunc(GL_NEVER); glBindVertexArray(vaoS); const std::vector<int> want = stillWanted(); for (int id : want) { const int c = id / NBAND; if (late && c < NCLASS - 1) continue; Prog& p = stillProg(c, id % NBAND); glUseProgram(p.id); surface(p, cam); glDrawElements(GL_TRIANGLES, 3, GL_UNSIGNED_INT, nullptr); n++; if (gWarmTold) { glFinish(); gWarmTold(n, int(want.size())); } load::pump(); } glDepthFunc(GL_LEQUAL); glFinish(); fprintf(stderr, "%d programs for the still world %.1fs\n", n, nowSeconds() - t0);
     if (late) { warmLater(); glUseProgram(0); }
 }
 // Draws pieces of the still world, given nearest cell first. Up to 90 m class by class, so that programs change seldom; what can throw pixels away comes last: by then most of what hides it is there. Farther off surfaces a few

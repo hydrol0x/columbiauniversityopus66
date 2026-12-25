@@ -9,12 +9,14 @@ Everything is placed from survey data: building shells and heights, street edges
 You need CMake 3.16 or newer, a C++17 compiler and a GPU with OpenGL 4.1. GLFW is used if installed and downloaded otherwise.
 
 ```bash
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build -j
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build -j 8
 ```
 
 ```bash
 ./build/morningside
 ```
+
+Keep the number behind `-j` (the number of cores is a good choice): without it `make` starts all 270 files at once, which takes about 40 GB of memory and makes the build many times slower. "100%" then only means that the last file has been started.
 
 Add `--fullscreen` or `--size 2560 1440` as needed.
 
