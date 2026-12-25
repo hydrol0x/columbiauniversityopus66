@@ -1,6 +1,11 @@
 # Wien Hall, formerly Johnson Hall (McKim, Mead & White, 1925), 411 W 116th St, survey BIN 1083610 (with Faculty House)
 Tags: [D] documented, [M] measured in src/b_wien.cpp, [E] estimate. Residence: porch hall and ground-floor lounge only.
 
+BUILT: src/in_wien.cpp. What pictures settled [P]; it goes before everything below, which put the lounge north of the porch:
+- Plan of Columbia Housing (WikiCU, Wien_2001.jpg, second floor): SOUTH of the porch a hall open through two storeys, x 233.1..247.5, y -78.0..-63.5, with a gallery along its west side, 3.5 m deep, on two columns at y -68.1 and -73.4; a wide opening in its north wall (x 237..242) from a small lounge above the entrance hall. (A second hall with four columns, x 233..253, y -54.6..-39, lies north of the porch: not built, nothing shows it as it is now.)
+- Photograph from the gallery (Bwog 2019, wien8.jpg): white walls with flat bands of pale yellow as panels, arches and pilasters over a white dado; the opening in the north wall with balusters over a double door of dark oak in a heavy case; in the east wall a tall round-headed window of dark wood (fan with two rings, two sashes between side lights) and the mantel: dark oak on two scrolled brackets, grey stone, iron guard; pilaster with a double candle bracket between the two. Dark oak floor in herringbone, white beams with pipes beside them, balusters white under a red-brown rail, floor of the gallery maple. Lamp: chains to a rosy bowl in brass, bunches of candles on arms, drops of glass. Black grand piano before the window.
+- Guessed: south and west walls, everything in the entrance hall (only its place is in the plan), the stair (the plan has a small one in that corner), furniture. The east windows are niches with bright shades: the shell has small sashes there.
+
 ## 1 Floors
 Ground storey floor ~44.3 (porch threshold 43.83, north door 44.42), ledge 50.55: 5.9 m tall with two rows of windows, 45.0..46.7 and 48.0..49.66 [M]. First residential floor ~51 [M]. Lounge may take the whole height, clear ~5.5 [E].
 

@@ -395,6 +395,15 @@ route wallach_in  97.6 -216.34 40.06  113.3 -219.6 40.06  0:10.6 270:3.26 0:5.1
 route wallach_lift  97.6 -216.34 40.06  104.3 -209.4 40.06  0:6.7 90:6.94
 
 # Carman: in by the glass front, round the well, down the stair of open treads and into the lounge
-route carman_in  -53.3 -250.65 40.0  -68.0 -246.0 40.08  180:4.4 90:4.65 180:10.3
+route carman_in  -53.3 -250.16 39.76  -68.0 -246.0 40.08  180:4.4 90:4.16 180:10.3
 route carman_down  -61.45 -247.6 40.08  -72.0 -253.6 36.5  270:6.6 180:1.6 90:4.1 180:2.3 270:3.5 180:6.65
 route carman_up  -66.0 -250.1 36.5  -61.45 -247.6 40.08  0:2.97 270:4.1 0:1.6 90:6.6
+
+# Wien: in by the porch, up three steps, through the dark doors into the great lounge; up the stair to the small lounge and out on the gallery, and back
+route wien_in  230.6 -58.8 43.75  239.45 -68.0 44.3  0:6.6 270:1.9 0:2.25 270:7.3
+route wien_up  237.2 -60.9 44.3  235.9 -70.2 47.35  0:4.65 90:4.3 180:6.6 180:0.5 270:7.6 0:1.15 270:6
+route wien_down  235.9 -70.2 47.35  237.2 -60.9 44.3  90:6 180:1.15 90:7.6 0:7.1 270:4.3 180:4.65
+
+# East Campus: in from the plaza, round the desk to the landing, up the stair to the lounge; out again by the court
+route east_campus_in  247.0 -18.85 49.55  264.0 -17.68 53.05  0:2.6 90:3.35 0:17.25 270:3.5 0:4.1 90:1.32 180:6.95
+route east_campus_court  262.8 -15.5 49.55  258.1 -11.5 49.55  180:4.7 90:4.0
