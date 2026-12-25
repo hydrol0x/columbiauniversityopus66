@@ -14,8 +14,9 @@ struct Mind { float gpu[8] = {}, wall[8] = {}; int n = 0; double since = 0; floa
 // In a browser: on by itself, with a goal of 60, and mostly without a clock in the graphics card. Only the time from picture to picture and the time the page itself works are known then, and the first is always a whole number of beats
 // of the screen. So a step up is a try: if pictures come late after it, it is taken back, and the next try waits twice as long. Fewer pixels help only where the card is what is slow: if the page is, or if fewer pixels changed
 // nothing, other work is left out instead (ease in quality.h). What cannot hold 60 with all that shows an even 30, and gets its pixels back.
+// What holds its goal with time to spare gets more than its tier has: pixels first, up to those of the screen, then the reach of the next tier. pix and work go below nought for that, one try at a time.
 struct Auto {
-    enum { FRAMES = 20 }; float wall[FRAMES] = {}, cpu[FRAMES] = {}, gpu[FRAMES] = {}; int n = 0; double since = 0; int pix = 0, work = 0, most = 6 /* steps down with the pixels, each an eighth fewer */, goal = 60, top = 60, tried = 0; float wait = 5, before = 0; int took = 0;
+    enum { FRAMES = 20 }; float wall[FRAMES] = {}, cpu[FRAMES] = {}, gpu[FRAMES] = {}; int n = 0; double since = 0; int pix = 0, work = 0, most = 6 /* steps down with the pixels, each an eighth fewer */, morePix = 0, moreWork = 0 /* and up from what the tier has */, goal = 60, top = 60, tried = 0; float wait = 5, before = 0; int took = 0;
     bool next(float cpuMs, float gpuMs /* < 0: unknown */, float wallMs);      // true: pix, work or goal has changed
 };
 bool rest(double now);                                       // 30 pictures a second are wanted and the last one is too young
