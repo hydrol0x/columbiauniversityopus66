@@ -1,6 +1,6 @@
 # What stands farther off
 
-Two ways of drawing the distance with less work and the same picture. Both are made once from the cooked world as it is (`--cook DIR 3`), by the native program and without a window, and lie beside the blocks of every tier. Without them everything is drawn as before; `set distant 0` and `set plants 0` in a list of `--shots` put them out, to compare.
+Two ways of drawing the distance with less work and the same picture. Both are made once from the cooked world as it is (`--cook DIR 3`), by the native program and without a window, and lie beside the blocks of every tier. Without them everything is drawn as before; `set distant 0` and `set plants 0` in a list of `--shots` put them out, to compare; `distant` only in a world that has light versions of its own, the uncut one or one cooked without `far.blk`.
 
 ```
 build/morningside --far DIR3 OUT          far.blk, squarefar000.blk, squarefine000.blk ...      (src/distant.cpp, src/lookalike.cpp)
