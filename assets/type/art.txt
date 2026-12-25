@@ -1,2 +1,6 @@
 campus 0 2 2 2038 1958
 campus_gate 0 408 2 1663 1958
+bill_water 1 2 2 1022 1022
+bill_flow 1 1026 2 2046 1022
+bill_robot 1 2 1026 1022 2046
+bill_steps 1 1026 1026 2046 2046

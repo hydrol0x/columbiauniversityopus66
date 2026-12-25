@@ -2,6 +2,7 @@
 #pragma once
 #include "bvh.h"
 #include "world.h"
+#include <functional>
 struct Camera;
 struct Walker {
     vec3 feet, vel;                      // where the soles are, in metres; how fast they go, metres a second (vel.z in the air)
@@ -26,6 +27,7 @@ struct Walker {
     bool first = true, flying = false;   // first person: the eye is in the head; flying: nobody to be seen or heard
     float eye = 1.63f;                   // height of the eye over the soles, as it is in this frame
     float ground = 0;                    // height of the ground without its steps, for hips and camera; feet.z is the true floor
+    float sit = 0; vec3 seat;            // more than 0: sits down (sit.cpp), 1 when down; seat: the top of what one sits on, under the hips
     float camera = 0;                    // metres from the camera to the head, 0 in first person: hide the body when it is under about .5
 };
 // What the player wants, from keys, a gamepad or a script. ahead and aside: -1..1, together no more than 1; fast: Shift, twice in quick succession to sprint; duck: held down to crouch.
@@ -40,6 +42,7 @@ struct WalkSet {
     float mouse = 1, fov = 62;           // turning speed of mouse and stick; degrees from the foot to the top of the picture, 45 to 80 (main.cpp gives it to the camera)
     bool flipY = false;
 };
+struct Perch { vec3 p /* top of the seat, under the hips */, front /* the ground before it */; float yaw = 0; };
 struct Player {
     World* w = nullptr; Bvh col; Walker s; WalkSet set; vec3 eyeAt;      // col: what one bumps into; the id of a triangle is its Mat, 255 for unseen ones
     void build(World& w);                                    // collision, from the finished world
@@ -49,10 +52,12 @@ struct Player {
     void look(Camera& c, float dt);                          // puts the camera where the eye is
     void zoom(float clicks);                                 // the wheel: away from the head, or back into it
     bool cuts(const Camera& c) const;                        // would the near edge of its picture stand in a wall?
+    bool perch(float yaw, Perch& best, const std::function<bool(vec3)>& taken = {}) const; void sitDown(const Perch& p); void getUp(); bool sitting(const Intent& in, float dt, float& turn); bool seated() const { return sat.on; }      // sit.cpp
     float asked = 0;                                         // metres the walker would have covered with nothing in the way (tests)
     // the walker's own ground probe and pushing out of walls, also for the robot
     float floorAt(vec3 p, float up, float down) const; float ceilingOver(vec3 p) const; bool shellAt(vec3 p) const; vec3 slide(vec3 p, vec3 d, bool low = false) const; bool freeAt(vec3 p) const; bool openAt(vec3 p) const; bool edgeAhead(vec3 p, vec3 dir, float most, vec3& to) const; bool fenceAhead(vec3 p, vec3 dir, vec3& to) const;
 private:
+    struct { bool on = false, rise = false; float t = 0, yaw = 0, gone = 0; Perch p; vec3 from; } sat;
     struct Pose { vec3 p; float lift = 0 /* smooth ground less true ground */, dip = 0 /* knees */, duck = 0, phase = 0, amp = 0 /* how much the head moves */, steep = 0 /* going up steps, 0..1 */; } now, last;
     vec3 v, good, mark /* since when one gets nowhere */, edge0, edge1; float climbFor = 1, hump = 0, stay = 0 /* height the camera behind goes by */; float vz = 0, from = 0, tried = 0, left = 0, clock = 0, fastAt = -9, brisk = 0, buffer = 0, air = 0, sinceTurn = 9, liftV = 0, dipV = 0, aim = 0 /* where lift goes */, rise = 0 /* slope ahead */, tread = 0, tilt = 0, run = 0, cam = 0; int side = 1, treads = 0; float fix = 0; vec3 stepped /* the last footfall */; void footfall(int f, vec3 dir, float sp);
     bool ground = true, any = false, jumpHeld = false, fastHeld = false, dash = false, leapt = false, turning = false; void tick(const Intent& in, vec3 want, float along); bool step(vec3 d); bool climb(vec3 dir, float least); void unwedge(float gone, bool trying); void ahead(vec3 dir, float reach); vec3 eye(const Pose& q) const; float sight(vec3 a, vec3 d, float far) const, clear(vec3 a, vec3 d, float far, float r) const; float shoulder = 0, stood = 0 /* seconds at rest */, yawWas = 0, pitchWas = 0, yawV = 0, pitchV = 0; friend int cameraTest(Player& p); friend int bodyTest(Player& p, std::string only);
@@ -61,3 +66,4 @@ int reachMap(Player& me, float x, float y, vec2 lo, vec2 hi, const char* file); 
 float floorUnder(vec3 p, float up, float down);      // the floor below p, looked for from so much above it to so much below it; -1e9: none. One ray against the collision mesh.
 int moveTest(World& w);                             // speeds, jumps, stairs, walls and frame rates on a test floor of its own (movetest.cpp); how many failed
 int cameraTest(Player& p);                         // follows the walker over the real campus: does the camera behind the shoulder ever look through a wall?
+int sitTest(const World& w, Player& me);      // sit.cpp
