@@ -26,3 +26,9 @@ act ownfp overcast 0 -90 90 W@0-3,LOOK-60@0-1.2 1.6 1 1 0 0 1.6 70
 online off
 online spawn 14
 s1 overcast 0 -115 2.6 90 -4 62
+online off
+online act 21 0 -119.0 270 b {"v":1,"body":2,"hair":0,"hairC":"3a2820","skin":"c9a084","height":0.94,"outfit":1,"style":3,"top":"5e7996","legs":"242528","low":5}
+online act 22 -0.75 -119.3 240 b {"v":1,"body":5,"hair":0,"hairC":"1c1818","skin":"6a4632","height":1.04,"outfit":1,"wear":["bag"],"style":1,"top":"28303f","legs":"3b495d"}
+online act 23 1.8 -118.6 270 - {"v":1,"body":0,"hairC":"2a2422","skin":"b98a6c","outfit":1,"wear":["hood"],"top":"3f604c","legs":"45608a"}
+online wait 3
+d1 overcast 0.6 -115.6 1.6 262 -8 52
