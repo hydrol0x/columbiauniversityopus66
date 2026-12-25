@@ -70,4 +70,13 @@ C functions exported to the page (src/online.cpp); strings are UTF-8:
     const float* on_state()                                 state, pitch, speed, heading, view, x, y, z, camera distance (0: first person)
     const float* on_tags()                                  n, then n times: id, x, y (0..1 of the canvas, above the head), pixels a metre has there, opacity (0 behind walls), distance, 1 if logged out
 
-web_start and the quality tiers are described in web/app.js.
+    void web_tier(int k)            0 a telephone, 1 an ordinary computer or tablet, 2 a strong graphics card (src/quality.h). Call it before web_start; later it changes everything at once, which takes as long as compiling did
+    const char* web_status()        one line for a corner of the screen: tier, pixels, pictures a second, what has been left out to keep up
+
+web_start(W, H, tex, city, scale, range, shadow) takes scale, range and shadow from the tier. What the engine calls in the page, all of it optional (keys of the object given to createEngine):
+
+    shaders(share)                  the programs are being compiled, 0 to 1. The first picture comes after 1: keep the loading screen until then
+    lost()                          the browser has taken the graphics card away (a telephone that ran out of memory, a driver that was reset). Nothing can be brought back: offer to load the page again
+    without: ["EXT_..."]            for trying: extensions of WebGL that the engine is to do without
+
+web/tier.js guesses the tier from the name of the graphics card. The engine sizes the canvas by itself (its place on the page times devicePixelRatio, at most what the tier allows), draws fewer pixels when pictures come late and more again when there is time (src/hold.cpp).

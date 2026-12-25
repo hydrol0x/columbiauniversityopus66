@@ -40,6 +40,12 @@ for f, s in code.items():
         if m[1] in takes and m[1] not in macros and m[1] != 'main' and m.start() not in heads[f]:
             n = given(s, m.end() - 1)
             if n not in takes[m[1]]: print('%s:%d: %s takes %s arguments, not %d' % (os.path.basename(f), s.count('\n', 0, m.start()) + 1, m[1], ' or '.join(map(str, sorted(takes[m[1]]))), n)); bad = 1
+nothing = {m[1] for s in code.values() for m in re.finditer(r'\bvoid\s+(\w+)\s*\(', s)}
+for f, s in code.items():
+    for i, l in enumerate(s.split('\n'), 1):
+        for q in re.split(r'[;{}]', l):
+            t = inner(q.strip())
+            if re.match(r'(?:%s)\s*,' % '|'.join(sorted(nothing)), t) or re.search(r',\s*(?:%s)$' % '|'.join(sorted(nothing)), t) and not re.search(r'\b(?:void|const)\b', t) and '#' not in l: print('%s:%d: two calls joined by a comma, one of them without a result, which WebGL refuses: %s' % (os.path.basename(f), i, q.strip()[:120])); bad = 1
 PAIR = {')': '(', ']': '[', '}': '{'}
 for f, s in code.items():
     if not re.search(r'^\s*#\s*(?:else|elif)', s, re.M):      # with two versions of a line in one file the count may rightly differ
@@ -98,7 +104,7 @@ if cpp:
         for d in sorted(defs):
             for tier in range(3):
                 T = []
-                for f in (vs, fs): T.append(subprocess.run(cpp + ['-E', '-P', '-undef', '-w', '-x', 'c', '-'], input='#define WEB 1\n#define TIER %d\n#define SMN 2048.\n' % tier + d + plain(full(f)), capture_output=True, text=True).stdout)
+                for f in (vs, fs): T.append(subprocess.run(cpp + ['-E', '-P', '-undef', '-w', '-x', 'c', '-'], input='#define WEB 1\n#define TIER %d\n#define SMN 2048.\n' % tier + ('#define NOISEMAP\n' if tier < 2 and f in ('gbuffer.frag', 'sprig.frag') else '') + ('#define INSTMAP\n#define MULTI\n' if f == 'gbuffer.vert' and 'INST' in d and 'SPRIG' not in d else '') + d + plain(full(f)), capture_output=True, text=True).stdout)
                 v, p = T; uv, up = used(v, lists(v, 'uniform')), used(p, lists(p, 'uniform')); block = re.search(r'uniform Frame \{([^}]*)\}', v); n = {}
                 n['textures'] = len({u[1] for u in uv + up if 'sampler' in u[0]}); n['vectors from corners to pixels'] = sum(SIZE.get(x[0], 1) * x[2] for x in used(p, lists(p, 'in'))); n['values of a corner'] = sum(SIZE.get(x[0], 1) * x[2] for x in lists(v, 'in'))
                 n['vectors of numbers for the pixels'] = sum(SIZE.get(x[0], 1) * x[2] for x in up if 'sampler' not in x[0]); n['vectors of numbers for the corners'] = sum(SIZE.get(x[0], 1) * x[2] for x in uv if 'sampler' not in x[0]); n['targets'] = len(lists(p, 'out'))
