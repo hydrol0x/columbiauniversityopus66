@@ -1,0 +1,244 @@
+#!/usr/bin/env python3
+"""Heads out of Google's GNM Head 4.0 (Apache 2.0, https://github.com/google/GNM; notice in docs/licences/GNM.txt): shape, the three ranges, skin weights, expressions. The model itself (54 MB) stays outside the repository.
+usage: gnm.py gnm_head.npz BODY.npz assets/person/face/face.bin      BODY.npz: what base.py makes of the walker's body
+Every face has the same corners, pictures' places, bones and names of expressions: which corners stay in a range is chosen once, by what it costs in a dozen different faces and expressions at a time (Garland and Heckbert 1997, summed over the shapes), and a corner that stays keeps its place in the model, so any identity can be put on it.
+What was changed against the model: only the skin that can be seen, the front shell of the eyes, teeth, gums and tongue are kept; the neck runs into the neck of our body under the collar; the pictures' places are stretched so that the face has more of them; lashes and brows are added; some fifty expressions with ARKit's names are put together out of its 383."""
+import heapq, os, struct, sys, numpy as np
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from skeleton import *
+SOLE = .022; SCALE = 1.03; EYE_G = np.array([0, .30314, .09893]); EYE_E = np.array([.0804, 0, 1.6441])      # middle between the eyes, in the model and in our body
+KIND = dict(skin=0, eye=1, lash=2, brow=3, teeth=4, mouth=5)
+def smooth(a, b, x): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
+def cyc(p): return np.stack([p[..., 2], p[..., 0], p[..., 1]], -1)      # the model looks along +z with y up
+def to_engine(p): return cyc((p - EYE_G) * SCALE) + EYE_E
+class Gnm:
+    def __init__(s, path):
+        z = np.load(path); s.V = z['template_vertex_positions'].astype(float); s.T = z['triangles'].astype(int); s.U = z['triangle_uvs'].astype(float); s.G = dict(zip([str(x) for x in z['vertex_group_names']], z['vertex_groups'])); s.W = z['skinning_weights'].astype(float); s.J = z['template_joint_positions'].astype(float)
+        s.B = z['vertex_identity_basis']; s.bn = [str(x) for x in z['identity_names']]; s.E = z['expression_basis']; s.en = [str(x) for x in z['expression_names']]; s.mirror = z['mirror_indices'].astype(int)
+    def on(s, g, all_=True): m = s.G[g] > .5; return m[s.T].all(1) if all_ else m
+def warp(U):
+    """places in the picture: the face gets more of it, neck and back of the head less. The same for all"""
+    u = np.interp(U[..., 0], [0, .15, .35, .65, .85, 1], [0, .10, .27, .73, .90, 1]); v = np.interp(U[..., 1], [0, .30, .42, .70, .78, 1], [0, .13, .27, .79, .87, 1]); return np.stack([u, v], -1)
+def vnormals(V, T, n=None):
+    f = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]); N = np.zeros_like(V); [np.add.at(N, T[:, k], f) for k in range(3)]; return N / np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-15)
+# ---- fewer triangles ----------------------------------------------------------------
+def reduce_mesh(shapes, T, UI, UV, weight, goal, mirror=None, border=True):
+    """shapes: K x N x 3 places of the same corners; T: triangles, UI: number of the picture place of each of their corners (into UV); weight: per corner. Half-edge collapses: a corner goes, another stays where it is"""
+    K, N = shapes.shape[:2]; X = np.concatenate([shapes, np.ones((K, N, 1))], 2); T = T.copy(); UI = UI.copy(); alive = np.ones(len(T), bool); Q = np.zeros((N, K, 4, 4))
+    a, b, c = (shapes[:, T[:, k]] for k in range(3)); n = np.cross(b - a, c - a); l = np.linalg.norm(n, axis=2, keepdims=True); n = n / np.maximum(l, 1e-15); P = np.concatenate([n, -(n * a).sum(2, keepdims=True)], 2); q = np.einsum('kti,ktj->tkij', P, P) * (l[:, :, 0].T[:, :, None, None] * .5)
+    for k in range(3): np.add.at(Q, T[:, k], q)
+    of = [set() for _ in range(N)]
+    for t, r in enumerate(T):
+        for v in r: of[v].add(t)
+    edge = {}
+    for t, r in enumerate(T):
+        for k in range(3): i, j = r[k], r[(k + 1) % 3]; edge.setdefault((min(i, j), max(i, j)), []).append((t, k))
+    nuv = [set() for _ in range(N)]
+    for t in range(len(T)):
+        for k in range(3): nuv[T[t, k]].add(UI[t, k])
+    # an open edge or a seam of the picture: a wall upright on it keeps it in place, and its corners go along it only
+    hard = [set() for _ in range(N)]
+    for (i, j), ts in edge.items():
+        seam = len(ts) == 2 and len({UI[t][list(T[t]).index(i)] for t, _ in ts}) + len({UI[t][list(T[t]).index(j)] for t, _ in ts}) > 2
+        if len(ts) == 1 or seam:
+            hard[i].add(j); hard[j].add(i); d = shapes[:, j] - shapes[:, i]; m = n[:, ts[0][0]]; w = np.cross(d, m); w /= np.maximum(np.linalg.norm(w, axis=1, keepdims=True), 1e-15); p = np.concatenate([w, -(w * shapes[:, i]).sum(1, keepdims=True)], 1); q = np.einsum('ki,kj->kij', p, p) * ((d ** 2).sum(1)[:, None, None] * 3); Q[i] += q; Q[j] += q
+    Q *= weight[:, None, None, None]; ver = np.zeros(N, int); gone = np.zeros(N, bool); heap = []
+    def around(i): s = set(); [s.update(T[t]) for t in of[i]]; s.discard(i); return s
+    def cost(i, j): x = X[:, j]; e = np.einsum('ki,kij,kj->', x, Q[i], x) / K; return e + 1e-9 * ((shapes[0, i] - shapes[0, j]) ** 2).sum() * weight[i]
+    def push(i):
+        for j in around(i):
+            for a, b in ((i, j), (j, i)):
+                if not hard[a] or b in hard[a]: heapq.heappush(heap, (cost(a, b), a, b, ver[a], ver[b]))
+    for (i, j) in edge:
+        for a, b in ((i, j), (j, i)):
+            if not hard[a] or b in hard[a]: heap.append((cost(a, b), a, b, 0, 0))
+    heapq.heapify(heap); left = len(T)
+    def can(i, j):
+        if gone[i] or gone[j] or (hard[i] and (j not in hard[i] or len(hard[i]) != 2)): return False
+        both = of[i] & of[j]
+        if not both or len(around(i) & around(j)) != len(both): return False
+        for t in of[i] - both:
+            r = T[t]; k = list(r).index(i); p = shapes[:, r[(k + 1) % 3]]; q = shapes[:, r[(k + 2) % 3]]; a = np.cross(p - shapes[:, i], q - shapes[:, i]); b = np.cross(p - shapes[:, j], q - shapes[:, j]); la, lb = np.linalg.norm(a, axis=1), np.linalg.norm(b, axis=1); d = ((a * b).sum(1) / np.maximum(la * lb, 1e-20))
+            if (d < .35).any() or (lb < 1e-9).any(): return False
+            e = max(((q[0] - p[0]) ** 2).sum(), ((p[0] - shapes[0, j]) ** 2).sum(), ((q[0] - shapes[0, j]) ** 2).sum())
+            if lb[0] < .10 * e: return False      # no needles
+        return True
+    def do(i, j):
+        nonlocal left
+        both = of[i] & of[j]; to = {}
+        for t in both: r = list(T[t]); to[UI[t][r.index(i)]] = UI[t][r.index(j)]
+        for t in both:
+            alive[t] = False; left -= 1
+            for v in T[t]: of[v].discard(t)
+        for t in list(of[i]):
+            k = list(T[t]).index(i); T[t, k] = j; UI[t, k] = to.get(UI[t, k], next(iter(to.values()))); of[j].add(t)
+        of[i] = set(); gone[i] = True; Q[j] += Q[i]
+        if hard[i]:
+            o = [x for x in hard[i] if x != j]
+            for x in hard[i]: hard[x].discard(i)
+            for x in o: hard[x].add(j); hard[j].add(x)
+        ver[j] += 1; push(j)
+    while left > goal and heap:
+        c, i, j, vi, vj = heapq.heappop(heap)
+        if gone[i] or gone[j] or vi != ver[i] or vj != ver[j] or not can(i, j): continue
+        do(i, j)
+        if mirror is not None:
+            a, b = mirror[i], mirror[j]
+            if a != i and a >= 0 and b >= 0 and not gone[a] and not gone[b] and b in around(a) and can(a, b): do(a, b)
+    return T[alive], UI[alive]
+# ---- expressions ----------------------------------------------------------------------
+def fit(g, want, lam, names):
+    """weights of the directions whose names begin so, for which some corners go where they are wanted and the rest does what goes with it in people (each direction has the spread 1 there). want: (corners, way, weight)"""
+    use = [k for k, s in enumerate(g.en) if any(s.startswith(n) for n in names)]; A, y = [], []
+    for idx, d, w in want: idx = np.asarray(idx); A.append((g.E[use][:, idx] * w).reshape(len(use), -1).T); y.append((np.broadcast_to(d, (len(idx), 3)) * w).ravel())
+    A = np.concatenate(A) * 1000; y = np.concatenate(y) * 1000; c = np.linalg.solve(A.T @ A + lam * np.eye(len(use)), A.T @ y); return np.tensordot(c, g.E[use], 1), np.abs(c).max()
+def margins(g, side):
+    """edge of the lids: corners of the outer skin beside the lining of the socket. -> upper, lower, each from the nose outwards"""
+    inn = g.G['eye_sockets'] > .5; out = (g.G['skin_exterior'] > .5) & ~inn; m = np.zeros(len(g.V), bool); sk = g.on('skin'); t = g.T[sk]
+    for k in range(3):
+        for j in range(3): m[t[:, k][inn[t[:, j]]]] = True
+    m &= ~inn & (g.V[:, 0] * side > 0) & (g.V[:, 1] > .28) & (np.abs(g.V[:, 0]) < .06); i = np.nonzero(m)[0]; x = g.V[i, 0] * side; a, b = i[np.argmin(x)], i[np.argmax(x)]; t = (x - g.V[a, 0] * side) / ((g.V[b, 0] - g.V[a, 0]) * side); line = g.V[a, 1] + t * (g.V[b, 1] - g.V[a, 1]); up = i[g.V[i, 1] > line + 1e-5]; lo = i[g.V[i, 1] < line - 1e-5]; o = lambda q: q[np.argsort(g.V[q, 0] * side)]; return o(up), o(lo), a, b
+def ball(g, side): e = g.V[g.on('left_eye' if side > 0 else 'right_eye', False) & g.on('eye_exteriors', False)]; back = e[e[:, 2] < .105]; A = np.c_[2 * back, np.ones(len(back))]; s = np.linalg.lstsq(A, (back ** 2).sum(1), rcond=None)[0]; return s[:3], np.sqrt(s[3] + (s[:3] ** 2).sum())
+def clear(g, V, side, gap=.00025):
+    """lids slide over the eye, not through it: over the cornea too"""
+    from scipy.spatial import cKDTree
+    m = g.on('left_eye' if side > 0 else 'right_eye', False) & g.on('eye_exteriors', False); idx = np.nonzero(m)[0]; c, R = ball(g, side); n = vnormals(g.V, g.T)[idx]; n *= np.sign(((g.V[idx] - c) * n).sum(1, keepdims=True)); near = np.nonzero((g.G['skin'] > .5) & (np.linalg.norm(V - c, axis=1) < R + .004) & (V[:, 2] > c[2]))[0]; V = V.copy()
+    _, j = cKDTree(g.V[idx]).query(V[near], k=4); d = ((V[near][:, None] - g.V[idx][j]) * n[j]).sum(2).mean(1); up = np.maximum(gap - d, 0); r = V[near] - c; r /= np.linalg.norm(r, axis=1, keepdims=True); V[near] += r * up[:, None]; return V
+def expressions(g):
+    out = {}; V = g.V; sk = np.nonzero(g.G['skin_exterior'] > .5)[0]; quiet = lambda m, w: (np.nonzero(m)[0], 0, w)
+    for side, L in ((1, 'Left'), (-1, 'Right')):
+        up, lo, a, b = margins(g, side); x = V[up, 0] * side; to = np.stack([V[up, 0], np.interp(x, np.r_[V[a, 0] * side, V[lo, 0] * side, V[b, 0] * side], np.r_[V[a, 1], V[lo, 1], V[b, 1]]) - .0002, np.interp(x, np.r_[V[a, 0] * side, V[lo, 0] * side, V[b, 0] * side], np.r_[V[a, 2], V[lo, 2], V[b, 2]]) + .0004], 1)
+        d, m = fit(g, [(up, to - V[up], 1.), (lo, [0, .0006, 0], .5), ([a, b], 0, .5)], 1.5, ['left_eye' if side > 0 else 'right_eye']); W = clear(g, V + d, side); out['eyeBlink' + L] = W - V; print('blink', L, 'largest weight %.1f' % m, 'gap left mm', np.round(np.abs((V + d)[up, 1] - to[:, 1]).max() * 1000, 2))
+    low = V[:, 1] < .285; x = V[:, 0]; lip = (g.G['upper_lip'] > .5) | (g.G['lower_lip'] > .5); li = np.nonzero(lip)[0]; ends = [li[np.argmax(x[li])], li[np.argmin(x[li])]]
+    # the smile: corners out, up and back; cheeks and the folds beside the nose follow as they do in people
+    w = [(np.array([ends[0]]), [.0085, .0075, -.0050], 3.), (np.array([ends[1]]), [-.0085, .0075, -.0050], 3.), quiet((g.G['lower_teeth_and_gums'] > .5), .08), quiet((g.G['nose_region'] > .5) & (np.abs(x) < .008), .15)]
+    d, m = fit(g, w, 3., ['lower_face']); print('smile largest weight %.1f' % m, 'corner mm', np.round(d[ends] * 1000, 1).tolist())
+    for side, L in ((1, 'Left'), (-1, 'Right')): out['mouthSmile' + L] = d * smooth(-.011, .011, x * side)[:, None]
+    # the jaw turns about its joints before the ears
+    P = np.array([0, .262, .028]); an = np.radians(11.5); r = V - P; turned = np.stack([r[:, 0], r[:, 1] * np.cos(an) - r[:, 2] * np.sin(an), r[:, 1] * np.sin(an) + r[:, 2] * np.cos(an)], 1) - r + [0, -.0005, .002]
+    teeth = np.nonzero(g.G['lower_teeth_and_gums'] > .5)[0][::6]; chin = np.nonzero(g.G['chin_region'] > .5)[0]; d, m = fit(g, [(teeth, turned[teeth], .3), (chin, turned[chin], .5), quiet(g.G['upper_teeth_and_gums'] > .5, .1), quiet((g.G['nose_region'] > .5), .15), (ends, turned[ends] * .42 + [0, 0, -.001], 1.2)], 2., ['lower_face']); print('jaw largest weight %.1f' % m, 'chin mm', np.round(d[chin].mean(0) * 1000, 1), 'teeth', np.round(d[teeth].mean(0) * 1000, 1)); ton = g.G['tongue'] > .5; d[ton] = d[teeth].mean(0) * 0 + turned[ton] * .85; out['jawOpen'] = d
+    return out
+# ---- on to our body ---------------------------------------------------------------------
+class Body:
+    def __init__(s, path):
+        from scipy.spatial import cKDTree
+        z = np.load(path); v = z['v'] + [0, 0, SOLE]; body = [i for i, n in enumerate(z['groups']) if str(n) == 'body']; f = z['f'][np.isin(z['g'], body)][:, :, 0]; f = f[(v[f][:, :, 2] > 1.25).all(1) & (v[f][:, :, 2] < 1.66).all(1) & (np.abs(v[f][:, :, 1]) < .24).all(1)]; H, W = reduce([str(b) for b in z['bones']], z['head'], z['w'], z['v'], z['eye'])
+        a = np.stack(np.meshgrid(np.linspace(0, 1, 9), np.linspace(0, 1, 9)), -1).reshape(-1, 2); q = np.stack([(1 - a[:, 0]) * (1 - a[:, 1]), a[:, 0] * (1 - a[:, 1]), a[:, 0] * a[:, 1], (1 - a[:, 0]) * a[:, 1]], 1); s.p = np.einsum('kj,fji->fki', q, v[f]).reshape(-1, 3); s.w = np.einsum('kj,fji->fki', q, W[f]).reshape(-1, W.shape[1]); s.tree = cKDTree(s.p); s.H = H + [0, 0, SOLE]
+    def near(s, p): d, i = s.tree.query(p, k=6); w = 1 / (d + 1e-4); w /= w.sum(1, keepdims=True); return (s.p[i] * w[:, :, None]).sum(1), (s.w[i] * w[:, :, None]).sum(1), d[:, 0]
+def spread(g, x, keep, turns):
+    """a field over the skin made even, where keep is 0 it stays as it is"""
+    from scipy.sparse import coo_matrix
+    t = g.T; e = np.concatenate([t[:, [0, 1]], t[:, [1, 2]], t[:, [2, 0]]]); e = np.concatenate([e, e[:, ::-1]]); A = coo_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), shape=(len(g.V),) * 2).tocsr(); A.data[:] = 1; d = np.maximum(np.asarray(A.sum(1)).ravel(), 1)
+    for _ in range(turns): x = x + ((A @ x) / d[:, None] - x) * keep[:, None] * .6
+    return x
+def join(g, V, body):
+    """the neck runs into that of the body where the collar begins; bones: the head as the model has it, below as in the body"""
+    P = to_engine(V); sk = (g.G['skin'] > .5) & ~(g.G['mouth_sock'] > .5) & ~(g.G['eye_sockets'] > .5); low = P[:, 2] + .30 * (P[:, 0] + .02)      # the collar stands higher at the nape than at the throat
+    k = np.where(sk, 1 - smooth(1.465, 1.515, low), 0); to, w, dist = body.near(P); D = (to - P) * k[:, None]; D = spread(g, D, np.where(sk & (k > 0) & (k < 1), 1., 0), 30); n = vnormals(P + D, g.T); P = P + D - n * (.004 * np.where(sk, 1 - smooth(1.445, 1.49, low), 0))[:, None]
+    wh = g.W[1] + g.W[2] + g.W[3]; w = w.copy(); w[:, ID['head']] = 0; w = np.maximum(w, 0); w[w.sum(1) < 1e-4, ID['neck_01']] = 1; w /= w.sum(1, keepdims=True); w = spread(g, w, np.where(sk, 1., 0), 12); k2 = 1 - smooth(1.50, 1.56, P[:, 2]); neck = np.zeros_like(w); neck[:, ID['neck_01']] = 1; w = w * k2[:, None] + neck * (1 - k2)[:, None]; W = w * (1 - wh)[:, None]; W[:, ID['head']] += wh; inside = ~(g.G['skin'] > .5); W[inside] = 0; W[inside, ID['head']] = 1
+    for s, n_ in ((1, 'l'), (-1, 'r')): m = g.on('left_eye' if s > 0 else 'right_eye', False); W[m] = 0; W[m, ID['eye_' + n_]] = 1
+    return P, W, k
+def openness(P, N, tris, V, dirs=256, size=320):
+    """how much of the sky each place sees past the rest of the head, weighed by the cosine: depth pictures of a dense cloud of points from many sides"""
+    r = np.random.default_rng(3); a = np.linalg.norm(np.cross(V[tris[:, 1]] - V[tris[:, 0]], V[tris[:, 2]] - V[tris[:, 0]]), axis=1); t = tris[r.choice(len(tris), 500000, p=a / a.sum())]; b = r.random((len(t), 2)); f = b.sum(1) > 1; b[f] = 1 - b[f]; C = V[t[:, 0]] + (V[t[:, 1]] - V[t[:, 0]]) * b[:, :1] + (V[t[:, 2]] - V[t[:, 0]]) * b[:, 1:]; C = np.concatenate([C, V[np.unique(tris)]]); s = np.zeros(len(P)); all_ = np.zeros(len(P)); mid = (C.min(0) + C.max(0)) / 2; R = np.linalg.norm(C - mid, axis=1).max() * 1.01
+    for k in range(dirs):
+        z = 1 - 2 * (k + .5) / dirs; ph = k * 2.399963; d = np.array([np.sqrt(1 - z * z) * np.cos(ph), np.sqrt(1 - z * z) * np.sin(ph), z]); c = N @ d; m = c > 0
+        if not m.any(): continue
+        u = np.cross(d, [0, 0, 1.] if abs(d[2]) < .9 else [1., 0, 0]); u /= np.linalg.norm(u); v = np.cross(d, u); F = np.stack([u, v, d]); q = (C - mid) @ F.T; ij = ((q[:, :2] / R * .5 + .5) * (size - 1) + .5).astype(int); D = np.full(size * size, -9.); np.maximum.at(D, ij[:, 1] * size + ij[:, 0], q[:, 2]); p = (P[m] - mid) @ F.T; ij = ((p[:, :2] / R * .5 + .5) * (size - 1) + .5).astype(int).clip(0, size - 1); see = smooth(.0045, .0015, D[ij[:, 1] * size + ij[:, 0]] - p[:, 2]); s[m] += see * c[m]; all_[m] += c[m]
+    return s / np.maximum(all_, 1e-9)
+def thickness(P, N, tris, V, far=.04):
+    """way through the flesh against the normal, metres"""
+    out = np.full(len(P), far); a, b, c = V[tris[:, 0]], V[tris[:, 1]], V[tris[:, 2]]; e1, e2 = b - a, c - a; mid = (a + b + c) / 3
+    from scipy.spatial import cKDTree
+    tree = cKDTree(mid)
+    for i, (p, n) in enumerate(zip(P, N)):
+        k = np.array(tree.query_ball_point(p - n * far / 2, far / 2 + .004)); 
+        if not len(k): continue
+        d = -n; h = np.cross(d, e2[k]); q = (e1[k] * h).sum(1); ok = np.abs(q) > 1e-14; f = 1 / np.where(ok, q, 1); s = p - a[k]; u = f * (s * h).sum(1); w = np.cross(s, e1[k]); v = f * (w @ d); t = f * (e2[k] * w).sum(1); m = ok & (u >= 0) & (v >= 0) & (u + v <= 1) & (t > .0004)
+        if m.any(): out[i] = min(far, t[m].min())
+    return out
+# ---- lashes and brows: narrow cards with a few hairs each -----------------------------------
+def frames(a, b, c):
+    """x along a-b, y towards c"""
+    x = b - a; x /= np.linalg.norm(x, axis=-1, keepdims=True); y = c - a; y -= (y * x).sum(-1, keepdims=True) * x; y /= np.maximum(np.linalg.norm(y, axis=-1, keepdims=True), 1e-9); return np.stack([x, y, np.cross(x, y)], -2)
+def lashes(g, shapes, rng):
+    """on every shape the same cards, rooted in the edge of the lids and turned with them. -> places K x n x 3, uv, triangles, normals"""
+    P, UV, T, base = [[] for _ in shapes], [], [], 0
+    for side in (1, -1):
+        up, lo, a, b = margins(g, side); c, R = ball(g, side)
+        for line, n, top in ((up, 26, True), (lo, 18, False)):
+            line = np.r_[a, line, b]; L = g.V[line]; d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(L, axis=0), axis=1))]; d /= d[-1]; at = np.linspace(.10 if top else .22, .97, n) + rng.uniform(-.006, .006, n); i = np.clip(np.searchsorted(d, at) - 1, 0, len(line) - 2); f = (at - d[i]) / (d[i + 1] - d[i])
+            root0 = L[i] * (1 - f)[:, None] + L[i + 1] * f[:, None]
+            out = root0 - c; out /= np.linalg.norm(out, axis=1, keepdims=True); x = np.linspace(-1, 1, n) * side; ln = (.0088 if top else .0050) * np.interp(at, [0, .3, .75, 1], [.62, .85, 1.05, .75]) * rng.uniform(.88, 1.1, n); wd = (.0030 if top else .0026) * rng.uniform(.9, 1.1, n)
+            tilt = np.interp(at, [0, .5, 1], [-.45, .05, .80]) * side; dirn = out * np.array([1, .35, 1]) + np.stack([tilt * .75, np.full(n, -.12 if top else -.50), np.zeros(n)], 1); dirn /= np.linalg.norm(dirn, axis=1, keepdims=True); curl = np.array([0, 1. if top else -.55, 0]); rows = np.array([0, .34, .68, 1.]); across = L[np.clip(i + 1, 0, len(line) - 1)] - L[i]; across /= np.linalg.norm(across, axis=1, keepdims=True); loc = []
+            for r in rows: p = dirn * (ln * r)[:, None] + curl * (ln * (.58 if top else .22) * r * r)[:, None] - np.array([0, .0004 if top else -.0002, 0]) * (r == 0) - out * .0003 * (r == 0); w = wd * (1 - .10 * r) / 2; loc += [p - across * w[:, None], p + across * w[:, None]]
+            loc = np.stack(loc, 1)      # n x 8 x 3
+            high = lambda r: np.arctan2(r[:, 1] - c[1], np.linalg.norm((r - c)[:, [0, 2]], axis=1))
+            for k, V in enumerate(shapes):      # a lid that goes down turns its lashes down, by more than its own way round the eye
+                r = V[line[i]] * (1 - f)[:, None] + V[line[i + 1]] * f[:, None]; an = (high(r) - high(root0)) * (2.6 if top else 1.); q = loc.copy(); co, si = np.cos(an)[:, None], np.sin(an)[:, None]; q[..., 1], q[..., 2] = loc[..., 1] * co + loc[..., 2] * si, loc[..., 2] * co - loc[..., 1] * si; P[k].append((r[:, None] + q).reshape(-1, 3))
+            v0 = rng.integers(0, 4, n) if top else 4 + rng.integers(0, 4, n)
+            for q in range(n):
+                fl = rng.random() < .5; u0, u1 = (v0[q] + (.02 if fl else .98)) / 8, (v0[q] + (.98 if fl else .02)) / 8; UV += [(u, .5 + .49 * r) for r in rows for u in (u0, u1)]; T += [(base + 2 * r + x, base + 2 * r + y, base + 2 * r + z) for r in range(3) for x, y, z in ((0, 1, 3), (0, 3, 2))]; base += 8
+    return [np.concatenate(p) for p in P], np.array(UV), np.array(T)
+BROW = dict(x=[.0105, .016, .026, .036, .0455, .0525], y=[.3185, .3205, .3225, .3240, .3215, .3165], w=[.0036, .0046, .0046, .0038, .0026, .0010])      # its middle line and half width in the model, by the way from the nose (skin.py of the head paints the same)
+def onskin(g, V, xy, side):
+    """places on the front of the face over (x, y): triangle and shares"""
+    t = g.T[g.on('skin_exterior') & (g.V[g.T][:, :, 1] > .305).all(1) & (g.V[g.T][:, :, 1] < .335).all(1) & (g.V[g.T][:, :, 2] > .07).all(1)]; a, b, c = (g.V[t[:, k]][:, :2] for k in range(3)); D = (b[:, 0] - a[:, 0]) * (c[:, 1] - a[:, 1]) - (c[:, 0] - a[:, 0]) * (b[:, 1] - a[:, 1]); tri, sh = [], []
+    for p in xy: w1 = ((p[0] - a[:, 0]) * (c[:, 1] - a[:, 1]) - (c[:, 0] - a[:, 0]) * (p[1] - a[:, 1])) / D; w2 = ((b[:, 0] - a[:, 0]) * (p[1] - a[:, 1]) - (p[0] - a[:, 0]) * (b[:, 1] - a[:, 1])) / D; s = np.minimum(np.minimum(w1, w2), 1 - w1 - w2); k = np.argmax(s); tri.append(t[k]); sh.append((1 - w1[k] - w2[k], w1[k], w2[k]))
+    return np.array(tri), np.array(sh)
+def browdir(t, h):
+    """way of the hairs in the plane of the face, t from the nose (0) to the temple (1), h from the lower edge (-1) to the upper (1)"""
+    a = np.interp(t, [0, .12, .35, .7, 1], [1.45, 1.05, .52, .18, -.30]) - .38 * h * np.interp(t, [0, .3, 1], [.2, 1, 1]); return np.cos(a), np.sin(a)
+def brows(g, shapes, rng, n=64):
+    P, UV, T, base = [[] for _ in shapes], [], [], 0
+    for side in (1, -1):
+        t = (np.arange(n) + rng.random(n)) / n * .97; h = rng.uniform(-.95, .75, n); X = np.interp(t, np.linspace(0, 1, 6), BROW['x']); Y = np.interp(X, BROW['x'], BROW['y']) + h * np.interp(X, BROW['x'], BROW['w']); dx, dy = browdir(t, h); ln = np.interp(t, [0, .2, .7, 1], [.0060, .0078, .0074, .0050]) * rng.uniform(.8, 1.15, n); tri, sh = onskin(g, g.V, np.stack([X * side, Y], 1), side); N0 = vnormals(g.V, g.T); no = np.einsum('ni,nij->nj', sh, N0[tri]); no /= np.linalg.norm(no, axis=1, keepdims=True); d = np.stack([dx * side, dy, np.zeros(n)], 1); d -= (d * no).sum(1, keepdims=True) * no; d /= np.linalg.norm(d, axis=1, keepdims=True); ac = np.cross(no, d); loc = []
+        for r, lift in ((0, -.0002), (.5, .0009), (1., .0007)): w = .0011 * (1 - .15 * r); loc += [d * (ln * r)[:, None] + no * lift - ac * w, d * (ln * r)[:, None] + no * lift + ac * w]
+        loc = np.stack(loc, 1); F0 = frames(g.V[tri[:, 0]], g.V[tri[:, 1]], g.V[tri[:, 2]]); body = np.einsum('nij,nkj->nki', F0, loc)
+        for k, V in enumerate(shapes): F = frames(V[tri[:, 0]], V[tri[:, 1]], V[tri[:, 2]]); P[k].append((np.einsum('ni,nij->nj', sh, V[tri])[:, None] + np.einsum('nij,nki->nkj', F, body)).reshape(-1, 3))
+        v = rng.integers(0, 8, n)
+        for q in range(n): UV += [((v[q] + u) / 8, .49 * r + .005) for r in (0, .5, 1) for u in (.03, .97)]; T += [(base + 2 * r + x, base + 2 * r + y, base + 2 * r + z) for r in range(2) for x, y, z in ((0, 1, 3), (0, 3, 2))]; base += 6
+    return [np.concatenate(p) for p in P], np.array(UV), np.array(T)
+# ---- the file -------------------------------------------------------------------------------
+def packn(n, w=0): q = np.round(np.clip(n, -1, 1) * 511).astype(int) & 1023; return (q[:, 0] | q[:, 1] << 10 | q[:, 2] << 20 | (np.asarray(w).astype(int) & 3) << 30).astype('<u4')
+def tangents(P, N, T, UI, UV):
+    """along the picture's u, on every corner of the picture"""
+    e1, e2 = P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]; d1, d2 = UV[UI[:, 1]] - UV[UI[:, 0]], UV[UI[:, 2]] - UV[UI[:, 0]]; r = d1[:, 0] * d2[:, 1] - d1[:, 1] * d2[:, 0]; t = (e1 * d2[:, 1:] - e2 * d1[:, 1:]) * np.sign(r)[:, None]; A = np.zeros((len(UV), 3)); [np.add.at(A, UI[:, k], t) for k in range(3)]; return A
+def build(model, bodyfile, out, cut=True):
+    import zlib
+    g = Gnm(model); body = Body(bodyfile); X = expressions(g); names = list(X); shapes = [g.V] + [g.V + X[n] for n in names]; eng, W, k = join(g, g.V, body); E = [eng] + [eng + cyc(X[n]) * SCALE * (1 - k)[:, None] for n in names]
+    # what is kept: skin down to under the collar, the first bit of lining behind lips and lids, the front of the eyes, teeth, gums, tongue
+    c = {s: ball(g, s)[0] for s in (1, -1)}; ce = g.V[g.T].mean(1); mid = eng[g.T].mean(1); low = mid[:, 2] + .30 * (mid[:, 0] + .02) - .55 * np.maximum(np.abs(mid[:, 1]) - .062, 0);      # the shoulders are the shirt's
+    eyeT = g.on('eye_exteriors'); front = eyeT & (ce[:, 2] > .1015); skinT = g.on('skin') & (low > 1.452); sock = g.on('eye_sockets'); lid = np.concatenate(margins(g, 1)[:2] + margins(g, -1)[:2]); from scipy.spatial import cKDTree; dl, _ = cKDTree(g.V[lid]).query(ce); skinT &= ~sock | (dl < .0035); mouthT = g.on('teeth') | g.on('gums') | g.on('tongue')
+    U = warp(g.U); r = np.random.default_rng(7); n = np.array([s.startswith('head') for s in g.bn]); many = [g.V] + [g.V + np.tensordot(r.normal(size=len(n)) * np.where(n, .9, .5), g.B, 1) for _ in range(5)] + [g.V + X['eyeBlinkLeft'] + X['eyeBlinkRight'] + X['mouthSmileLeft'] + X['mouthSmileRight'], g.V + X['jawOpen']]
+    parts = [('skin', skinT, [11600, 3950, 800]), ('eye', front, [760, 260, 60]), ('mouth', mouthT, [1500, 260, 0])]; w = np.ones(len(g.V)); D = lambda grp, a: w.__setitem__(slice(None), np.where(g.G[grp] > .5, np.maximum(w, a), w)); D('left_orbital_region', 14); D('right_orbital_region', 14); D('eye_sockets', 6); D('nose_region', 7); D('upper_lip_region', 6); D('lower_lip_region', 5); D('upper_lip', 14); D('lower_lip', 14); D('mouth_sock', 1); D('ears', 5); D('chin_region', 2.5); D('left_infraorbital_region', 3); D('right_infraorbital_region', 3); D('forehead_region', 2); w[lid] = 60; w[(g.V[:, 1] > .30) & (g.V[:, 2] < .06)] = .8; w[eng[:, 2] < 1.50] = .35; w[g.V[:, 1] < .10] = .2; w = np.where((g.G['skin'] > .5) & (g.G['mouth_sock'] < .5), spread(g, w[:, None], np.ones(len(w)), 2)[:, 0], w)
+    uvs, ui = np.unique(np.round(U.reshape(-1, 2), 6), axis=0, return_inverse=True); ui = ui.reshape(-1, 3); lods = [[], [], []]
+    for name, m, goals in parts:
+        t, u = g.T[m], ui[m]; used = np.unique(t); to = np.full(len(g.V), -1); to[used] = np.arange(len(used)); t = to[t]; mir = to[g.mirror[used]]; sh = np.stack([s[used] for s in many])
+        for l, goal in enumerate(goals):
+            if not goal: continue
+            t, u = reduce_mesh(sh, t, u, uvs, w[used], goal, mir); lods[l].append((name, used[t], u)); print(name, 'range', l, len(t), 'triangles', flush=True)
+    # light and flesh at every corner of the whole model
+    keep = skinT | front; N = [vnormals(p, g.T) for p in E]; vis = np.unique(g.T[keep | mouthT]); solid = g.T[(g.on('skin') & ~sock & ~g.on('mouth_sock')) | front]; op = np.ones(len(g.V)); op[vis] = openness(eng[vis], N[0][vis], solid, eng); th = np.full(len(g.V), .04); skv = np.unique(g.T[g.on('skin_exterior')]); th[skv] = thickness(eng[skv], N[0][skv], g.T[g.on('skin_exterior')], eng); th = spread(g, th[:, None], (g.G['skin'] > .5) * 1., 2)[:, 0]
+    rng = np.random.default_rng(11); cards = []
+    for fn, kind in ((lashes, 'lash'), (brows, 'brow')): P, uv, t = fn(g, shapes, rng); cards.append((kind, [to_engine(p) for p in P], uv, t))
+    raw = [struct.pack('<4sI', b'FACE', 1)]; pivot = [to_engine(g.J[2]), to_engine(g.J[3])]; raw += [struct.pack('<6f', *pivot[0], *pivot[1]), struct.pack('<I', len(names))] + [struct.pack('<B', len(n)) + n.encode() for n in names]; VT = np.dtype([('p', '<3f4'), ('n', '<u4'), ('t', '<u4'), ('uv', '<2u2'), ('b', '4u1'), ('w', '4u1'), ('x', '4u1')])
+    for l, ps in enumerate(lods):
+        VS, I, DP, DN, count = [], [], [], [], 0; solidn = 0
+        for name, t, u in ps:
+            key, inv = np.unique(np.stack([t.ravel(), u.ravel()], 1), axis=0, return_inverse=True); inv = inv.ravel(); v, uu = key[:, 0], key[:, 1]; d = np.zeros(len(key), VT); d['p'] = eng[v]; tu = u; Tn = np.zeros((len(uvs), 3))
+            m = {'skin': skinT, 'eye': front, 'mouth': mouthT}[name]; A = tangents(eng, N[0], g.T[m], ui[m], uvs)[uu]; A -= (A * N[0][v]).sum(1, keepdims=True) * N[0][v]; A /= np.maximum(np.linalg.norm(A, axis=1, keepdims=True), 1e-12); d['n'] = packn(N[0][v]); d['t'] = packn(A); d['uv'] = np.round(np.clip(uvs[uu], 0, 1) * 65535); d['b'], d['w'] = four(W[v]); kind = np.full(len(v), KIND['skin'] if name == 'skin' else KIND['eye'])
+            if name == 'mouth': kind = np.where(g.G['teeth'][v] > .5, KIND['teeth'], KIND['mouth'])
+            if name == 'skin': kind = np.where(g.G['mouth_sock'][v] > .5, KIND['mouth'], kind)
+            d['x'][:, 0] = kind; d['x'][:, 1] = np.round(np.clip(op[v], 0, 1) * 255); d['x'][:, 2] = np.round(np.clip(th[v] / .025, 0, 1) * 255); d['x'][:, 3] = np.where(g.V[v, 0] > 0, 0, 1); VS.append(d); I.append(inv.reshape(-1, 3) + count); count += len(d); DP.append(np.stack([e[v] - eng[v] for e in E[1:]])); DN.append(np.stack([q[v] - N[0][v] for q in N[1:]]))
+        solidn = sum(len(i) for i in I)
+        if l < 2:
+            for kind, P, uv, t in cards:
+                if l == 1:      # farther off a third of them, wider
+                    per = 8 if kind == 'lash' else 6; q = np.arange(len(P[0]) // per); q = q[q % 2 == 0]; idx = (q[:, None] * per + np.arange(per)).ravel(); to = np.full(len(P[0]), -1); to[idx] = np.arange(len(idx)); t = to[t[(to[t] >= 0).all(1)]]; P = [p[idx] for p in P]; uv = uv[idx]
+                    if kind == 'lash': s = per // 2; a = P[0].reshape(-1, per, 3); mid = (a[:, 0::2] + a[:, 1::2]) / 2; P = [((p.reshape(-1, s, 2, 3) - p.reshape(-1, s, 2, 3).mean(2, keepdims=True)) * 1.7 + p.reshape(-1, s, 2, 3).mean(2, keepdims=True)).reshape(-1, 3) for p in P]
+                d = np.zeros(len(P[0]), VT); d['p'] = P[0]; c0 = to_engine(np.array([0, .30, .02])); nn = [vnormals(p, t) for p in P]; f = [np.sign((q * (p - c0)).sum(1, keepdims=True)) for q, p in zip(nn, P)]; o = P[0] - c0; o /= np.linalg.norm(o, axis=1, keepdims=True); d['n'] = packn(o); d['t'] = packn(np.tile([0, 1., 0], (len(o), 1))); d['uv'] = np.round(np.clip(uv, 0, 1) * 65535); d['b'][:, 0] = ID['head']; d['w'][:, 0] = 255; d['x'][:, 0] = KIND[kind]; d['x'][:, 1] = 235; d['x'][:, 2] = 255; d['x'][:, 3] = np.where(P[0][:, 1] > 0, 0, 1); VS.append(d); I.append(t + count); count += len(d); DP.append(np.stack([p - P[0] for p in P[1:]])); DN.append(np.zeros((len(names), len(o), 3)))
+        d = np.concatenate(VS); t = np.concatenate(I); raw += [struct.pack('<IIII', len(d), t.size, solidn * 3, len(names) if l < 2 else 0), d.tobytes(), t.astype('<u4').tobytes()]; print('range %d: %d triangles, %d of them cards, %d corners' % (l, len(t), len(t) - solidn, len(d)))
+        if l < 2: dp, dn = np.concatenate(DP, 1), np.concatenate(DN, 1); q = np.zeros((len(names), len(d), 2, 4), '<i2'); q[:, :, 0, :3] = np.round(dp * 5e5).clip(-32767, 32767); q[:, :, 1, :3] = np.round(dn * 16383).clip(-32767, 32767); raw.append(q.tobytes()); print('largest way of a shape mm', np.round(np.linalg.norm(dp, axis=2).max(1) * 1000, 1))
+    raw = b''.join(raw); a = np.frombuffer(raw + bytes(-len(raw) % 36), np.uint8).reshape(-1, 36); q = a.copy(); q[1:] -= a[:-1]; open(out + '.new', 'wb').write(struct.pack('<II', a.size, 36) + zlib.compress(q.T.tobytes(), 9)); os.replace(out + '.new', out); print(out, os.path.getsize(out) // 1024, 'KB')
+if __name__ == '__main__': build(*sys.argv[1:4])
