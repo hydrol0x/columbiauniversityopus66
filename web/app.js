@@ -72,12 +72,13 @@ const menu = await loadSchools().then(() => createMenu(net, {
   onCancel() { if (stage === 'edit') enter(); else door('back'); },
 }));
 $('reenter').onclick = () => enter(); $('backedit').onclick = () => door('edit');
-$('notme').onclick = () => ask({ head: 'Somebody else?', words: `${(net.me || store.json('me')).name} stays on campus as a character. To be ${(net.me || store.json('me')).name} again on this device you will need a code from a device that still knows them.`, yes: 'Forget on this device', async run() { net.forget(); myFace = null; worn = ''; door('new'); } });
+const called = () => `\u2068${(net.me || store.json('me'))?.name || 'Your character'}\u2069`;      // kept apart from the words around it, whichever way it is written
+$('notme').onclick = () => ask({ head: 'Somebody else?', words: `${called()} stays on campus as a character. To be ${called()} again, or to delete them later, you will need a code from a device that still knows them.`, yes: 'Forget on this device', async run() { net.forget(); myFace = null; worn = ''; door('new'); } });
 $('have').onclick = () => ask({ head: 'Your character', words: 'On the device where you made it, open the list of people and choose “Use on another device”. Type the code here.', yes: 'Continue', field: true, async run(code) { await net.claim(code.replace(/[^a-z0-9]/gi, '').toUpperCase()); myFace = null; door('back'); } });
 $('edit').onclick = () => { people(false); door('edit', true); };
 $('logout').onclick = () => { people(false); waiting = null; net.leave(); door(net.token ? 'back' : 'new'); crowd(); };
 $('pair').onclick = () => ask({ head: 'Use on another device', words: 'Open this page there, choose “I already have a character” and type this code. It works once, within ten minutes.', yes: 'Done', only: true, code: () => net.pair() });
-$('erase').onclick = () => ask({ head: 'Delete your character?', words: `${net.me?.name || 'Your character'} disappears from campus, with the face and everything stored about it. This cannot be undone.`, yes: 'Delete', grave: true, async run() { if (net.token) await net.erase(); waiting = null; myFace = null; worn = ''; people(false); door('new'); crowd(); } });
+$('erase').onclick = $('backerase').onclick = () => ask({ head: 'Delete your character?', words: `${called()} disappears from campus, with the face and everything stored about it. This cannot be undone.`, yes: 'Delete', grave: true, async run() { if (net.token) await net.erase(); waiting = null; myFace = null; worn = ''; people(false); door('new'); crowd(); } });
 
 // ---- a question. run: what "yes" does; its words are shown when it fails
 function ask({ head, words, yes, only, grave, field, code, run }) {
