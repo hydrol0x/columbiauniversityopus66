@@ -31,7 +31,7 @@ void dress(PersonDraw& d, uint32_t id, float T, bool wet) {
     // what kind of a top it is: other pictures of the same cut (tools/person/wear.py)
     if (d.outfit == PP_SUMMER) { const float k = h(111); d.style = k < .84f ? TEE_PLAIN : k < .92f ? TEE_PRINT : TEE_STRIPES; }
     if (d.outfit == PP_AUTUMN) { const float k = h(111); d.style = k < .30f ? TOP_CREW : k < .40f ? TOP_LETTERS : k < .68f ? TOP_HOODIE : k < .84f ? TOP_DENIM : k < .93f ? TOP_CHECK : TOP_ZIP; if (d.style == TOP_DENIM) { static const Dye BLUE[] = {{30, 0x465d7b}, {30, 0x5e7996}, {20, 0x36475f}, {20, 0x292a2f}}; d.top = pick(BLUE, h(112)); } if (d.style == TOP_CHECK) { static const Dye RED[] = {{30, 0x8a4a48}, {30, 0x5c6c84}, {25, 0x6a6c6e}, {15, 0x55694f}}; d.top = pick(RED, h(112)); } }
-    if (d.outfit == PP_SUMMER && own > 18) { const float k = h(116); d.vest = k < (woman ? .34f : .04f); if (d.vest) d.style = TEE_PLAIN; }      // no sleeves
+    if (d.outfit == PP_SUMMER && own > 18) { const float k = h(116); d.vest = k < (woman ? .28f : .03f); if (d.vest) d.style = TEE_PLAIN; }      // no sleeves
     d.hood = d.outfit == PP_AUTUMN && d.style == TOP_HOODIE;
     if (own < 15 && h(98) < (wet ? .12f : own < 7 ? .20f : .08f)) { static const Dye WOOL[] = {{38, 0x28292c}, {20, 0x94805f}, {16, 0x4c4e53}, {12, 0x2b3448}, {8, 0x665647}, {6, 0x7e7b76}}; d.outfit = PP_AUTUMN; d.style = TOP_CREW; d.hood = false; d.coat = true; d.top = pick(WOOL, h(99)); }      // a plain coat of wool to the knee
     if (own > 8 && own < 21 && !wet && !d.coat && h(103) < .27f) {      // a jacket worn open over a shirt

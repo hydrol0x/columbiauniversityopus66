@@ -26,7 +26,7 @@ for n in who:
     whole = lods; raw = lambda f, uv=(1, 0, 0): more.fall(d, more.bare(whole(f, uv))) if f == 'wide' else more.bare(whole(f, uv)) if f in ('boxy', 'crew', 'wide', 'down') else whole(f, uv); HEM = dict(boxy=-.060, crew=-.050, down=-.050); SHEET = dict(down=1, boxy=3, crew=6, wide=2)      # how many pictures of each cut there are (wear.py), one after the other
     def lods(f, uv=(1, 0, 0)):
         if f == 'straight': return more.slim(d, raw('wide'))
-        if f in HEM: r = more.calm(d, more.shorter(d, raw(f, uv), raw('wide'), HEM[f]), f == 'boxy', f != 'down'); return more.banded(d, r, raw('wide')) if f == 'crew' else more.hang(d, r) if f == 'boxy' else r
+        if f in HEM: r = more.calm(d, more.shorter(d, raw(f, uv), raw('wide'), HEM[f]), f == 'boxy', f != 'down'); return more.banded(d, r, raw('wide')) if f == 'crew' else more.hang(d, r, raw('wide')) if f == 'boxy' else r
         ls = raw(f, uv)
         if f == 'topb_autumn': return more.hood(d, ls, lods('crew'))
         if f[:4] == 'bag_':      # as on the player: straps clear of the cloth, the bands from their lower ends laid anew on it
@@ -40,7 +40,7 @@ for n in who:
     parts += [(q, pic('cast/things'), k, l) for q, k, l in things.things(d)]
     q = lods('hands_summer', (.5, 0, 0))[0]; a, b = d['joints'][ID['lowerarm_l']], d['joints'][ID['hand_l']]; q = q.uv[np.argmin(np.linalg.norm(q.v - (a * .65 + b * .35) - [0, .05, 0], axis=1))]      # bare legs take the colour of the forearm
     parts += [(m, dict(things=pic('cast/things'), legs=sheet('wide'), rest=r)[w], k, l) for m, k, w, l in more.more(d, lods('wide'), q)]
-    parts += [('topvest', sheet('boxy'), 'plain', more.sleeveless(d, lods('boxy'))), ('handsvest', r, 'flesh', more.shouldered(d, lods('hands_summer', (.5, 0, 0)), lods('boxy')))]      # for warm days: no sleeves and the whole arm
+    vest = more.sleeveless(d, lods('boxy')); parts += [('topvest', sheet('boxy'), 'plain', vest), ('handsvest', r, 'flesh', more.shouldered(d, lods('hands_summer', (.5, 0, 0)), lods('boxy'), vest))]      # for warm days: no sleeves and the whole arm
     parts += [('sling_' + s_, pic('cast/things'), 'shell', more.sling(d, lods(q))) for q, s_ in (('boxy', 'summer'), ('crew', 'autumn'), ('down', 'winter'))]
     c = more.coat(d, lods('crew'), lods('bag_autumn')); parts += [('coatup', sheet('crew'), 'knit', c[0]), ('coat', pic('cast/things'), 'knit', c[1])]; parts.append(('jacket', sheet('crew'), 'knit', more.jacket(d, lods('crew'), lods('bag_autumn'), lods('boxy')))); parts += [('scarf_' + s_, pic('cast/things'), 'knit', more.scarf(d, lods(q), c[0][0] if s_ == 'autumn' else lods(q)[0])) for q, s_ in (('crew', 'autumn'), ('down', 'winter'))]
     parts += [('collarfold', sheet('crew'), 'knit', more.collar(d, lods('crew'), True, .16)), ('collarup', sheet('crew'), 'knit', more.collar(d, lods('crew'), False, .05)), ('jcollarfold', sheet('crew'), 'knit', more.collar(d, lods('crew'), True, .62)), ('jcollarup', sheet('crew'), 'knit', more.collar(d, lods('crew'), False, .62)), ('collarwinter', sheet('down'), 'shell', more.collar(d, lods('down'), False, .05))]
@@ -54,8 +54,10 @@ for n in who:
             for i, l in enumerate(ls): l.w = pack.sleeves(l.v, l.w, d['joints']); i < 2 and pack.evencuff(l, d['joints'])
         if name == 'hands_summer': [pack.bared(l, d['joints']) for l in ls]
         if name == 'hands':      # the chest under the collar is left out: in somebody who leans forward it came through the shirt
-            nx = d['joints'][ID['neck_01']]; tops = [np.load(F + q + '.npz')['v0'] for q in ('boxy', 'crew', 'down') if os.path.exists(F + q + '.npz')]; front = min(t[(np.abs(t[:, 1]) < .03) & (t[:, 0] > nx[0]), 2].max() for t in tops); side = min(t[(np.abs(t[:, 1]) > .05) & (np.abs(t[:, 1]) < .11), 2].max() for t in tops)
-            for l in ls: k = np.clip(np.abs(l.v[:, 1]) / .09, 0, 1); low = (l.v[:, 2] < front * (1 - k) + side * k - .040) & (np.abs(l.v[:, 1]) < .24) & (l.v[:, 2] > 1.2); l.tri = l.tri[~low[l.tri].all(1)]
+            nx = d['joints'][ID['neck_01']]; tops = [np.load(F + q + '.npz')['v0'] for q in ('boxy', 'crew', 'down') if os.path.exists(F + q + '.npz')]; front = min(t[(np.abs(t[:, 1]) < .03) & (t[:, 0] > nx[0]), 2].max() for t in tops); back = min(t[(np.abs(t[:, 1]) < .03) & (t[:, 0] < nx[0]), 2].max() for t in tops); side = min(t[(np.abs(t[:, 1]) > .05) & (np.abs(t[:, 1]) < .11), 2].max() for t in tops)
+            for i, l in enumerate(ls):
+                k = np.clip(np.abs(l.v[:, 1]) / .09, 0, 1); at = np.where(l.v[:, 0] < nx[0] - .015, back, front) * (1 - k) + side * k; under = np.clip((at - .006 - l.v[:, 2]) / .015, 0, 1) * (np.abs(l.v[:, 1]) < .24) * (l.v[:, 2] > 1.2); l.v = l.v - pack.normals(l.v, l.tri) * (under * (.003, .012, .016)[i])[:, None]      # and what is left lies deeper, more so where triangles are large
+                low = (l.v[:, 2] < front * (1 - k) + side * k - .040) & (np.abs(l.v[:, 1]) < .24) & (l.v[:, 2] > 1.2); low |= (l.v[:, 0] < nx[0] - .015) & (l.v[:, 2] < back * (1 - k) + side * k - .032) & (np.abs(l.v[:, 1]) < .12) & (l.v[:, 2] > 1.2); l.tri = l.tri[~low[l.tri].all(1)]
     print('==', n); pack.write(out + '/cast/tmp.bin', shape(d, parts, HEAD.get(n, 1), IN.get(n, 0)), parts); blobs.append(open(out + '/cast/tmp.bin', 'rb').read()); os.remove(out + '/cast/tmp.bin')
 things.picture(out + '/cast/things')
 for q, k in ((q, k) for q in SHEET for k in range(SHEET[q])): f = '%s/%s%d_' % (sys.argv[2] + '/../pf', q, k); save(Image.open(f + 'c.png').convert('RGBA'), '%s/cast/%s%d' % (out, q, k)); Image.open(f + 'n.png').convert('RGB').save('%s/cast/%s%d_n.jpg' % (out, q, k), quality=88, subsampling=0)
