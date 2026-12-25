@@ -108,6 +108,20 @@ void poll(GLFWwindow* w, float dt, int fbw, int fbh, bool free) {
     if ((now == GLFW_KEY_UP || now == GLFW_KEY_DOWN) && (first || again)) for (int k = 0; k < n; k++) { s.row = (s.row + (now == GLFW_KEY_DOWN ? 1 : n - 1)) % n; if (rows[s.row].kind != NOTE && rows[s.row].kind != HINT) break; }
     Row& r = rows[s.row]; const int d = now == GLFW_KEY_LEFT ? -1 : now == GLFW_KEY_RIGHT || now == GLFW_KEY_ENTER ? 1 : 0; if (d && (first || (r.kind == SLIDER && s.hold > .3f) || (r.kind == CHOICE && again))) nudge(r, d, first || r.kind != SLIDER ? 1 : dt * 14 * std::min(4.f, 1 + s.hold));
 }
+// ---- for a page with controls of its own
+std::string rows() {
+    const auto quoted = [](const std::string& t) { std::string o = "\""; for (unsigned char c : t) { if (c == '"' || c == '\\') o += '\\'; o += c < 32 ? ' ' : char(c); } return o + '"'; };
+    const auto num = [](float v) { char b[32]; snprintf(b, sizeof b, "%.6g", std::isfinite(v) ? v : 0.f); return std::string(b); }; static const char* KIND[] = {"toggle", "slider", "choice", "button", "note", "hint"};
+    auto& s = S(); std::string o = "{\"big\":" + quoted(s.big ? s.big() : "") + ",\"small\":" + quoted(s.small ? s.small() : "") + ",\"pages\":["; bool page = false;
+    for (auto& t : s.tabs) { std::string r; for (auto& q : t.rows) { if (q.kind == HINT) continue; const float v = q.get(); r += (r.empty() ? "{" : ",{") + ("\"kind\":" + quoted(KIND[q.kind])) + ",\"name\":" + quoted(q.name) + ",\"at\":" + num(v) + ",\"look\":" + num(q.look);
+            if (q.kind == SLIDER) r += ",\"lo\":" + num(q.lo) + ",\"hi\":" + num(q.hi) + ",\"step\":" + num(q.step) + ",\"say\":" + quoted(q.show ? q.show(v) : number(v)); if (q.kind == NOTE) r += ",\"say\":" + quoted(q.say ? q.say() : "");
+            if (q.kind == CHOICE) { r += ",\"options\":["; for (size_t k = 0; k < q.opt.size(); k++) r += (k ? "," : "") + quoted(q.opt[k]); r += "]"; } r += "}"; }
+        if (r.empty()) continue; o += (page ? ",{" : "{") + ("\"name\":" + quoted(t.name)) + ",\"title\":" + quoted(pageName(t.name)) + ",\"rows\":[" + r + "]}"; page = true; }
+    return o + "]}";
+}
+bool press(const std::string& page, const std::string& name, float v) {
+    if (!std::isfinite(v)) return false; for (auto& t : S().tabs) if (t.name == page) for (auto& r : t.rows) if (r.name == name && r.kind != NOTE && r.kind != HINT) { r.set(r.kind == SLIDER ? std::max(r.lo, std::min(r.hi, v)) : r.kind == CHOICE ? std::max(0.f, std::min(float(r.opt.size()) - 1, v)) : v); return true; } return false;
+}
 // ---- drawing --------------------------------------------------------------------------
 namespace {
 struct Pen {

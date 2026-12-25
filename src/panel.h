@@ -28,6 +28,8 @@ bool open(); void show(bool on); void pause(bool on, const char* page = nullptr)
 void poll(GLFWwindow* w, float dt, int fbw, int fbh, bool free);      // reads mouse, keys and gamepad; free: the mouse is not looking round
 bool takes(int key);                                                  // this key belongs to the panel now
 bool over();                                                          // the mouse is on it
+// for a page that has its own controls: all rows as JSON, {big, small, pages: [{name, title, rows: [{kind, name, at, lo, hi, step, say, options, look}]}]} without the keys, and one of them set
+std::string rows(); bool press(const std::string& page, const std::string& name, float v);
 using Text = float (*)(std::vector<float>& o, float x, float y, float px, const std::string& s, const float rgba[4], bool measure);
 void draw(std::vector<float>& v, int w, int h, Text text);
 }
