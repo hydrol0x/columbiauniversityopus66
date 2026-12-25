@@ -84,24 +84,25 @@ void railing(World& w, const std::vector<vec2>& p, float z, float H) {          
         m.tint = {60, 57, 56}; m.box({0, -.022f, .15f}, {L, .022f, .20f}, M_SASH, 3); const int n = std::max(1, int(L / 1.95f + .5f)); for (int i = 0; i < n; i++) m.box({L * i / n - .022f, -.022f, 0}, {L * i / n + .022f, .022f, H - .028f}, M_SASH, 48); } m.frame({0, 0, 0}); m.tint = {};
 }
 void court(World& w) {
-    auto& m = w.st; Rng g(4310);
+    auto& m = w.st; Rng g(4310); const Tint SOOT{186, 186, 194};      // the rim and its piers are far dirtier than the building: (38,38,37) in the shade where ours stood at (63,61,51) (866, 870)
     struct Q { vec2 a, b; std::vector<float> pier; }; const Q S[4] = {{{X0, Y1}, {X1, Y1}, {186.5f, 192.7f}}, {{X1, Y1}, {X1, Y0}, {4.8f}}, {{X1, Y0}, {X0, Y0}, {192.7f, 186.5f}}, {{X0, Y0}, {X0, Y1}, {4.8f}}};      // north, east, south, west: seen from inside, left to right
     for (int s = 0; s < 4; s++) {
         const bool ns = !(s & 1); const float sg = s == 0 || s == 3 ? 1.f : -1.f; const vec2 a = S[s].a; Side f(w, a, S[s].b); const float L = f.L; auto X = [&](float c) { return sg * (c - (ns ? a.x : a.y)); };
         std::vector<float> e{0}; for (float c : S[s].pier) e.push_back(X(c)); e.push_back(L);
-        for (size_t k = 0; k + 1 < e.size(); k++) { const Tint t = mas::vary(CON, uint32_t(s * 10 + int(k)), .05f); f.face(e[k], e[k + 1], SOF, LIP, 0, t, LIP + .15f); if (k) f.vj(e[k], SOF, LIP, 0); }
+        for (size_t k = 0; k + 1 < e.size(); k++) { const Tint t = mas::vary(SOOT, uint32_t(s * 10 + int(k)), .07f); f.face(e[k], e[k + 1], SOF, LIP, 0, t, LIP + .15f); if (k) f.vj(e[k], SOF, LIP, 0); }
         f.top(0, L, 0, .12f, LIP, CON); m.tint = CON; m.quad({0, .12f, LIP - .12f}, {L, .12f, LIP - .12f}, {L, .12f, LIP}, {0, .12f, LIP}, M_PRECAST);      // the lip; its back is hidden by the ivy
         f.under(-GD, L + GD, 0, GD + .1f, SOF, mas::vary(CON, uint32_t(s + 90), .04f));
         // panes between the piers: three to a bay, a pale panel at their head, a sill of concrete at the foot
-        const float zs = CF + .10f, zh = 46.52f, y = GD; std::vector<float> p{-GD}; for (float c : S[s].pier) p.push_back(X(c)); p.push_back(L + GD);
+        const float zs = CF + .10f, zh = 46.16f, y = GD; std::vector<float> p{-GD}; for (float c : S[s].pier) p.push_back(X(c)); p.push_back(L + GD);
         for (size_t k = 0; k + 1 < p.size(); k++) {
-            const float x0 = p[k] + (k ? .31f : 0), x1 = p[k + 1] - (k + 2 < p.size() ? .31f : 0); f.face(x0, x1, CF - .02f, zs, y - .02f, LOW); f.top(x0, x1, y - .02f, y + .14f, zs, LOW); f.face(x0, x1, zh, SOF, y + .06f, {196, 208, 214}, 0, M_PAINT);
+            const float x0 = p[k] + (k ? .31f : 0), x1 = p[k + 1] - (k + 2 < p.size() ? .31f : 0); f.face(x0, x1, CF - .02f, zs, y - .02f, LOW); f.top(x0, x1, y - .02f, y + .14f, zs, LOW); f.face(x0, x1, zh, SOF, y + .06f, {168, 182, 184}, 0, M_PAINT);
             std::vector<float> c; const bool door = s == 0 && k == 1; if (door) c = {x0, 188.63f - X0, 190.37f - X0, x1}; else { const int n = std::max(1, int((x1 - x0) / 1.95f + .5f)); for (int i = 0; i <= n; i++) c.push_back(mixf(x0, x1, float(i) / n)); }
+            m.tint = {40, 38, 37}; for (float q : c) m.box({q - .035f, y - .01f, zh - .03f}, {q + .035f, y + .06f, SOF}, M_SASH, 48); m.box({x0, y, zh - .035f}, {x1, y + .06f, zh + .035f}, M_SASH, 3);      // the panels at the head are .8 m high and divided like the panes (870)
             for (size_t i = 0; i + 1 < c.size(); i++) { const bool d = door && i == 1; const float u = (c[i] + c[i + 1]) / 2, z0 = d ? CF + .02f : zs; const vec3 q = m.xf({u, y, (z0 + zh) / 2}); const char* n = d ? "si_door" : "si_tall"; w.put(n, q, m.yaw, (c[i + 1] - c[i]) / 2, (zh - z0) / 2, BZ, 1, quietSeed(g)); }
         }
-        for (float c : S[s].pier) { const float x = X(c); m.tint = mas::vary(CON, uint32_t(int(c * 7) + s), .05f); size_t v0 = m.v.size(); m.box({x - .31f, .04f, CF - .02f}, {x + .31f, GD + .1f, SOF}, M_PRECAST, 8 | 48); mas::rain(m, v0, SOF + 1.5f); }
+        for (float c : S[s].pier) { const float x = X(c); m.tint = mas::vary(SOOT, uint32_t(int(c * 7) + s), .05f); size_t v0 = m.v.size(); m.box({x - .31f, .04f, CF - .02f}, {x + .31f, GD + .1f, SOF}, M_PRECAST, 8 | 48); mas::rain(m, v0, SOF + 1.5f); }
     }
-    for (float x : {X0 - .30f, X1 + .30f}) for (float y : {Y0 - .30f, Y1 + .30f}) { m.frame({0, 0, 0}); m.tint = CON; m.box({x - .3f, y - .3f, CF - .02f}, {x + .3f, y + .3f, SOF}, M_PRECAST, 48); }
+    for (float x : {X0 - .30f, X1 + .30f}) for (float y : {Y0 - .30f, Y1 + .30f}) { m.frame({0, 0, 0}); m.tint = SOOT; m.box({x - .3f, y - .3f, CF - .02f}, {x + .3f, y + .3f, SOF}, M_PRECAST, 48); }
     // garden: beds along the west and east sides, a round one in the middle within a step, eight stone seats turned towards it
     const Tint SE{216, 208, 202}; for (vec2 q : {vec2{181.4f, 182.9f}, vec2{196.4f, 197.9f}}) { m.frame({0, 0, 0}); m.tint = CON; const float a = Y0 + .5f, b = Y1 - .6f, t = .12f, z = 43.85f; m.box({q.x, a, CF - .02f}, {q.x + t, b, z}, M_PRECAST, 16); m.box({q.y - t, a, CF - .02f}, {q.y, b, z}, M_PRECAST, 16); m.box({q.x + t, a, CF - .02f}, {q.y - t, a + t, z}, M_PRECAST, 19); m.box({q.x + t, b - t, CF - .02f}, {q.y - t, b, z}, M_PRECAST, 19); }
     const vec3 C{189.9f, 4.7f, CF}; m.tint = SE; m.lathe({{2.62f, -.02f}, {2.62f, .33f}, {2.59f, .36f}, {2.02f, .36f}, {2.02f, .96f}, {1.98f, 1.0f}, {1.80f, 1.0f}, {1.80f, .85f}}, 48, C, M_PRECAST);
