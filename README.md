@@ -4,6 +4,8 @@ A walkable recreation of Columbia University's Morningside Heights campus and th
 
 Everything is placed from survey data: building shells and heights, street edges, trees, hydrants, bus stops and shop names come from public datasets. The campus buildings are then rebuilt in detail over those shells from photographs and a 2021 walking-tour video.
 
+Work that is free to take, for people and their agents: [docs/PACKAGES.md](docs/PACKAGES.md); smaller things: [docs/BACKLOG.md](docs/BACKLOG.md).
+
 ## Build and run
 
 You need CMake 3.16 or newer, a C++17 compiler and a GPU with OpenGL 4.1. GLFW is used if installed and downloaded otherwise.
