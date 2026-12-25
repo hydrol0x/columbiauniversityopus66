@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """web/portraits/<id>.jpg from what --shots tests/portraits.txt DIR has drawn: <id>.png with the character and <id>_bg.png without. The background goes out of focus, as behind a portrait lens at f/2.8; 960 x 1200, saved so that
-the start page loads quickly.  usage: portraits.py DIR [KB for each, 150]"""
+the start page loads quickly.  usage: portraits.py DIR [KB for each, 120]"""
 import io, os, sys, numpy as np
 from PIL import Image
-DIR = sys.argv[1]; MOST = float(sys.argv[2]) if len(sys.argv) > 2 else 150; OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'web', 'portraits')
+DIR = sys.argv[1]; MOST = float(sys.argv[2]) if len(sys.argv) > 2 else 120; OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'web', 'portraits')
 def load(f): p = f + '.png' if os.path.exists(f + '.png') else f + '.jpg'; c = np.asarray(Image.open(p).convert('RGB'), np.float32) / 255; return np.where(c < .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4)
 def spread(a, k): k = np.pad(k, [(0, a.shape[0] + 2 * PAD - k.shape[0]), (0, a.shape[1] + 2 * PAD - k.shape[1])]); r = PAD; b = np.pad(a, [(r, r), (r, r)], mode='edge'); f = np.fft.irfft2(np.fft.rfft2(b) * np.fft.rfft2(k), b.shape); s = R; return f[r + s:r + s + a.shape[0], r + s:r + s + a.shape[1]]
 def grown(seen, free, starts):      # everything in `free` that hangs together with one of the starts

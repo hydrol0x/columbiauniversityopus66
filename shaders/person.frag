@@ -18,6 +18,11 @@ float folds(vec3 p, float bend, float own) {
 // what hangs free: long folds that begin at the hips and widen towards the hem
 float hung(vec3 p, float own) { return crease(vec2(atan(p.y, p.x + .02) * 5. + p.z * .8 + own * 9., p.z * 1.6 + own * 5.)) * smoothstep(1.02, .62, p.z) * .8; }
 #define WARM(l) (1.08 + smoothstep(.06, .30, l) * mix(mix(.20, .08, SUNNY), -.10, uHour.w * smoothstep(0., .01, LAMPS)))      // how much more colour skin gets than it has: a telephone balances the blue of a grey day for faces, our camera is set by the stone; by lamplight there is nothing to give back
+#if TIER < 1
+#define PATCHES(p) vnoise(p.yz * 62. + p.x * 41.)      // what the shade under the jaw costs a telephone is saved here
+#else
+#define PATCHES(p) (vnoise(p.yz * 62. + p.x * 41.) * .6 + vnoise(p.zy * 150. + p.x * 90.) * .4)
+#endif
 layout(location = 0) out vec4 o0; layout(location = 1) out vec4 o1; layout(location = 2) out vec4 o2;
 // a player's own face (faces.cpp) over the picture of the head: a window in its middle, gone before its rim
 float faceHere(vec2 uv, out vec2 q) { q = (uv - FACE_AT.xy) / FACE_AT.z; vec2 m = abs(q * 2. - 1.); m *= m; return smoothstep(.98, .84, sqrt(sqrt(m.x * m.x + m.y * m.y))); }
@@ -38,12 +43,12 @@ void main() {
         else if (kind == 2 && vK.x == 3. && vUV.y < .5 && textureLod(uFace, vec3(.02, .02, slot), 0.).a > .5) discard;      // the brows are in the picture
     }
     if (flesh) {      // (web/portrait.js draws the same on the page.) Blood shows through where the skin is thin: cheeks, nose, ears, lips, and in soft patches everywhere; the less the darker the skin is. And a camera's curve takes colour out of whatever is light, which a telephone gives back to faces
-        float l = dot(alb, vec3(.3, .59, .11)), n = vnoise(vR.yz * 62. + vR.x * 41.) * .6 + vnoise(vR.zy * 150. + vR.x * 90.) * .4, red = .20 * (n - .5); if (vS > .5) { vec2 u = vUV.xy; u.y = abs(u.y - .498); vec2 a = (u - vec2(.595, .100)) / vec2(.085, .066), b = (u - vec2(.585, 0.)) / vec2(.030, .030), d = (u - vec2(.477, .32)) / vec2(.07, .05), e = (u - vec2(.710, 0.)) / vec2(.036, .038); float lip = exp(-pow(dot(e, e), 2.)); red += .10 + .24 * exp(-dot(a, a)) + .22 * exp(-dot(b, b)) + .42 * exp(-dot(d, d)) + .60 * lip; alb *= mix(vec3(1.), vec3(.93, .79, .80), lip); }
+        float l = dot(alb, vec3(.3, .59, .11)), n = PATCHES(vR.xyz), red = .20 * (n - .5); if (vS > .5) { vec2 u = vUV.xy; u.y = abs(u.y - .498); vec2 a = (u - vec2(.595, .100)) / vec2(.085, .066), b = (u - vec2(.585, 0.)) / vec2(.030, .030), d = (u - vec2(.477, .32)) / vec2(.07, .05), e = (u - vec2(.710, 0.)) / vec2(.036, .038); float lip = exp(-pow(dot(e, e), 2.)); red += .10 + .24 * exp(-dot(a, a)) + .22 * exp(-dot(b, b)) + .42 * exp(-dot(d, d)) + .60 * lip; alb *= mix(vec3(1.), vec3(.93, .79, .80), lip); }
         float m = smoothstep(.015, .20, l) * .75 + .25; alb *= exp(-red * m * vec3(-.02, .17, .13));
         float g = alb.g / max(alb.r, 1e-4), v = alb.b / max(alb.g, 1e-4), is = smoothstep(1.02, .90, v) * smoothstep(1.05, .95, g); if (g > .60) alb.g *= mix(1., (.60 + (g - .60) * .35) / g, is); if (v > .70) alb.b *= mix(1., (.70 + (v - .70) * .35) / v, is);      // no skin is greenish, as the pictures of the heads are between the brows and on shaven jaws, and none is mauve, as a photograph taken under a blue sky makes it
         l = dot(alb, vec3(.3, .59, .11)); alb = max(l + (alb - l) * WARM(l), alb * .3); }
     if (flesh || kind == 1) {      // the jaw stands before the sky over the throat: how far a place lies under it, and how deep (openness in the mesh counts near things only, the depth buffer sees a head from in front). web/portrait.js has the same
-        float in_ = max(1. - length(vec2((vR.x - .012) / .092, vR.y / .064)), 0.) * .078, dn = max(1.550 - vR.z, 0.) + .008; dent = mix(1., dn / sqrt(dn * dn + in_ * in_), .72 * smoothstep(1.556, 1.542, vR.z) * smoothstep(1.30, 1.42, vR.z)) * pow(vUV.z, .7); }
+        dent = pow(vUV.z, .7); if (vR.z > 1.30 && vR.z < 1.556) { float in_ = max(1. - length(vec2((vR.x - .012) / .092, vR.y / .064)), 0.) * .078, dn = max(1.550 - vR.z, 0.) + .008; dent *= mix(1., dn / sqrt(dn * dn + in_ * in_), .72 * smoothstep(1.556, 1.542, vR.z) * smoothstep(1.30, 1.42, vR.z)); } }
     if (kind == 1) {      // skin: blotches of some millimetres, redder and paler, small unevenness that breaks the sheen; where hair grows out of it (told by the roughness, skin.py) it has the colour of the hair
         float n = vnoise(vR.yz * 210. + vR.x * 160.), m = vnoise(vR.zy * 75. + vR.x * 60. + vF.x * 9.), own = smoothstep(.70, .97, t.r); alb *= vec3(1. + .12 * (m - .5)) - vec3(.02, .13, .12) * max(n - .35, 0.) - vec3(0., .08, .07) * m; rough = mix(rough + .16 * (n - .5), .75, own); alb = mix(alb, vH * (.10 + .22 * vnoise(vUV.xy * 900.)), own * .93); }
     if ((kind == 4 || kind > 9) && vF.y > 0.) {      // cloth is grey in its picture; what is yellowish there is print, stitches or metal and has a colour of its own (tools/person/wear.py)
