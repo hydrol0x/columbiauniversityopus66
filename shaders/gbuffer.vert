@@ -166,7 +166,11 @@ void main() {
   #ifndef INST
     vEd = edgeOf(aEd);
   #endif
-    vP = p; vN = n; vUV = uv; vC = vec4(col.rgb, cov); vMat = mat; vE = aE; if (lens >= 0.) vE.x = lens; float pl = place(p, n, mat); gl_Position = seat(p + n * (dot(n, uCam.xyz - p) < 0. ? -4e-5 : 4e-5) * pl, pl);      // a place is .04 mm thick as well: within 5 m of the eye two steps of depth are less than what the map's coordinates are rounded by; stains lie .8 mm before their walls
+    vP = p; vN = n; vUV = uv; vC = vec4(col.rgb, cov); vMat = mat; vE = aE; if (lens >= 0.) vE.x = lens; float pl = place(p, n, mat);
+  #ifdef FARV
+    { vec3 e = p - uCam.xyz; float l = length(e); p += e / l * min(.0002 * l, .05); }      // a little farther from the eye, but at the same place in the picture: what is fixed to the walls stays before them although a far wall may stand a hair farther out (src/distant.cpp)
+  #endif
+    gl_Position = seat(p + n * (dot(n, uCam.xyz - p) < 0. ? -4e-5 : 4e-5) * pl, pl);      // a place is .04 mm thick as well: within 5 m of the eye two steps of depth are less than what the map's coordinates are rounded by; stains lie .8 mm before their walls
   #ifdef INST
     vL = L; vI = I; vIC = IC;
   #ifdef SPRIG
