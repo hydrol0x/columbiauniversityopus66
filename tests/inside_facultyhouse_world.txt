@@ -1,0 +1,7 @@
+# Faculty House's interior in its place on the campus
+w1_door overcast 268.55 -26.0 44.1 270 2 60
+w2_lounge_sun at:0925-0930:clear 275.6 -29.8 44.1 306 0 78
+w3_dining_sun at:0925-0930:clear 272.6 -49.0 57.35 62 0 74
+w4_dining_night at:1222-1900:clear 270.0 -40.2 57.35 122 10 80
+w5_out overcast 277.8 -42.1 57.3 2 -2 60
+w6_ballroom at:0620-0900:clear 268.4 -46.0 53.3 28 -2 78
