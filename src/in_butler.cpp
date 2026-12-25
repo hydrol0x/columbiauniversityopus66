@@ -239,7 +239,7 @@ void mural(Kit& k, vec3 c, float w, float h) {
 }
 void ground(Kit& k, int ves, int lob, const int* st, int wc, int lg, int cr, int hall) {
     // ---- ways between
-    k.in(ves); k.entrance({XC, YF}, PI, 2.54f, F2, 45.92f, 2, 2.10f, .42f, -2, 1.70f, .5f); k.opening({XC, LY0 + .15f}, 0, 2.3f, F2, F2 + 3.35f, lob, ves, false, WARMP);
+    k.in(ves); k.entrance({XC, YF}, PI, 2.54f, F2, 45.92f, 2, 2.24f, .42f, -2, 1.86f, .5f); k.opening({XC, LY0 + .15f}, 0, 2.3f, F2, F2 + 3.35f, lob, ves, false, WARMP);
     for (int s = -1; s <= 1; s += 2) { k.in(lob); k.opening({XC + s * (LX + .2f), (CYN + CYS) / 2}, s * PI / 2, 3.0f, F2, IMP + 1.5f, lob, s < 0 ? wc : st[2], true, PLASC); k.opening({XC + s * (LX + .15f), MY + 1.25f}, s * PI / 2, 2.2f, ZL1, ZL1 + 3.6f, lob, st[s > 0], false, WARMP); }
     k.opening({-8.3f, CYN + .15f}, 0, 1.7f, F2, F2 + 2.7f, wc, lg, false, WARMP); k.opening({(WX0 + WX1) / 2, SY1 + .2f}, 0, 1.7f, F2, F2 + 2.7f, cr, wc, false, WARMP);
     // sills of stone in every doorway
