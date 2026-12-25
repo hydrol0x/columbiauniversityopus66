@@ -3,7 +3,7 @@
 Two ways of drawing the distance with less work and the same picture. Both are made once from the cooked world as it is (`--cook DIR 3`), by the native program and without a window, and lie beside the blocks of every tier. Without them everything is drawn as before; `set distant 0` and `set plants 0` in a list of `--shots` put them out, to compare.
 
 ```
-build/morningside --far DIR3 OUT          far.blk and squarefar000.blk ...      (src/distant.cpp, src/lookalike.cpp)
+build/morningside --far DIR3 OUT          far.blk, squarefar000.blk, squarefine000.blk ...      (src/distant.cpp, src/lookalike.cpp)
 build/morningside --plants DIR3 OUT       plants.blk                            (src/plants.cpp)
 ```
 
@@ -17,7 +17,7 @@ A wall may stand up to half a pixel farther out than it should. So that signs an
 
 Parts of buildings (windows, cornices, lamps) stay copies of their models at every distance: melted into the squares they would need several times the memory and lose the rooms behind their panes.
 
-`far.blk` holds the boxes and the coarsest step of all squares. What the finer steps need besides lies in a file for each square, which the page brings when somebody gets near (`web_bundle.py` treats names that begin with `square` so). On the card is only the step that is needed, unpacked a millisecond or two a frame. Where the cook has left a square out, or its full version has not come yet, the far one stands there at any distance.
+`far.blk` holds only boxes. Each square has two files, one with the coarsest step (`squarefar000.blk`) and one with what the finer steps need besides (`squarefine000.blk`); the page brings them when a square is needed (`web_bundle.py` treats names that begin with `square` so), and until then the full world stands there. On the card is only the step that is needed, unpacked a millisecond or two a frame. Where the cook has left a square out, or its full version has not come yet, the far one stands there at any distance.
 
 Trying things out: `FARONLY=x,y` makes only the square at this place, `FARKEEP=FOLDER` keeps finished squares there and takes them up again, `FARNOW=1` writes what is there so far, `FARJOBS` says how many squares are made at a time (two need about 2 GB), `FARTELL=1` tells of every round, `TOL` sets the 9 %.
 
