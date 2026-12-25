@@ -110,7 +110,10 @@ export async function boot({canvas, tier, share = 1, go = null, onProgress = () 
   await all; walking = true; log.push(['in the world', performance.now() - t0]); Module.startLog = log; Module.tier = tier; Module.downloaded = total; Module.fetched = brought; onProgress('Welcome', 1);
   // what stands farther from the gate follows while one is walking already, then the recordings: nobody has to wait for them
   Module.whole = (async () => {
-    for (;;) { if (bad) throw bad; if (files.fault) throw files.fault; if (lost) return; const s = Module._web_more(); if (s >= 1000) break; if (s < -1) throw Error('a part of the world arrived damaged (code ' + s + ')'); if (s < 0) await Promise.race([files.news(), wait(500)]); else await wait(30); }
+    for (let was = performance.now(), quick = 8; ;) {      // some milliseconds of work between two pictures; where pictures take long there is time for more
+      if (bad) throw bad; if (files.fault) throw files.fault; if (lost) return; let s; const t = performance.now(); do { s = Module._web_more(); if (s < -1) throw Error('a part of the world arrived damaged (code ' + s + ')'); } while (s >= 0 && s < 1000 && performance.now() - t < quick);
+      if (s >= 1000) break; if (s < 0) await Promise.race([files.news(), wait(500)]); else await wait(16); const now = performance.now(); quick = Math.max(8, Math.min(60, (now - was) * .2)); was = now;
+    }
     Module.startLog.push(['everything there', performance.now() - t0]);
   })().catch(e => { console.warn('The far parts are missing:', e.message); if (e.gone) onNews(GONE, 'old'); });
   Module.sound = Module.whole.then(() => bring('sound', () => {}, 3, patient)).then(() => files.until('assets/sound*')).then(() => Module._web_sound()).catch(e => console.warn('no sound:', e.message));

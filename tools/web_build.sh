@@ -1,6 +1,7 @@
 #!/bin/sh
 # Builds the browser version into build-web/site: the engine without anything that builds the world, the world cooked for every tier by the finished native build in build/, and the page.
-# Needs emscripten (3.1.60 or newer), Python with Pillow. TIERS=01 cooks only these; SKIPCOOK=1 takes the blocks that are there. Cooking takes some five minutes and 7 GB; without a graphics card start it with "xvfb-run -a".
+# Needs emscripten (3.1.60 or newer), Python with Pillow and NumPy. Building the world and writing it down as it is (build-web/cooked3) takes a minute or two and 8 GB, each tier made from that three minutes and 4 GB; without a
+# graphics card start it with "xvfb-run -a". TIERS="0 1" cooks only these; KEEP3=1 takes the build-web/cooked3 that is there; SKIPCOOK=1 takes all blocks that are there.
 set -e
 cd "$(dirname "$0")/.."; mkdir -p build-web/o build-web/site
 python3 tools/check_shaders.py
@@ -14,7 +15,10 @@ for f in $LIST; do o=build-web/o/$(basename "$f" .cpp).o; if [ ! -f "$o" ] || [ 
 O=$(for f in $LIST; do echo build-web/o/$(basename "$f" .cpp).o; done)
 em++ -O3 -msimd128 $O -o build-web/engine.js -Wl,--gc-sections -Wl,--wrap=stbi_load_from_memory -s USE_GLFW=3 -s MIN_WEBGL_VERSION=2 -s MAX_WEBGL_VERSION=2 -s ALLOW_MEMORY_GROWTH=1 -s MAXIMUM_MEMORY=2GB -s INITIAL_MEMORY=64MB -s MEMORY_GROWTH_GEOMETRIC_STEP=0.05 -s STACK_SIZE=1MB \
   -s EXPORTED_FUNCTIONS=_malloc,_free -s EXPORTED_RUNTIME_METHODS=ccall,UTF8ToString,HEAPU8,HEAPF32 -s INVOKE_RUN=0 -s MODULARIZE=1 -s EXPORT_ES6=1 -s EXPORT_NAME=createEngine -s ENVIRONMENT=web -s INCOMING_MODULE_JS_API=canvas,wasmBinary,print,printErr,locateFile,onAbort -Wl,--error-limit=0 ${LINK:-}
-if [ -z "$SKIPCOOK" ]; then NOPICS=1 build/morningside --cook build-web/cooked "${TIERS:-012}"; fi
+if [ -z "$SKIPCOOK" ]; then
+  export NOPICS=1; [ -n "$KEEP3" ] && [ -f build-web/cooked3/world.blk ] || build/morningside --cook build-web/cooked 3
+  for t in ${TIERS:-0 1 2}; do build/morningside --tex 128 --cooked build-web/cooked3 --cook build-web/cooked "$t"; done      # one program after the other: none needs more than one tier takes
+fi
 python3 tools/web_bundle.py
 tools/fetch_vision.sh web/vision; [ web/bodies/7.bin -nt assets/person/cast.bin ] && [ web/bodies/7.bin -nt tools/person/web_bodies.py ] || python3 tools/person/web_bodies.py web/bodies      # what avatar.js finds a face with, and the bodies for its portraits: both belong to web/ and are copied with it
 (cd web && tar cf - --exclude=./dev --exclude=./test .) | tar xf - -C build-web/site      # the page
