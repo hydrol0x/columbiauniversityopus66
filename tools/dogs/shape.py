@@ -45,7 +45,7 @@ class Dog:
             b = B[c.bone + "L"] if c.side else B[c.bone]; r = B[c.bone + "R"] if c.side else b; W[np.arange(len(p)), np.where(sg > 0, b, r)] = np.maximum(W[np.arange(len(p)), np.where(sg > 0, b, r)], E[:, k])
         W[W < .02] = 0; o = np.argsort(-W, 1)[:, :4]; w = np.take_along_axis(W, o, 1); w /= w.sum(1, keepdims=True)
         F = np.exp(-np.maximum(L - m, 0) / (.012 * size)); F /= F.sum(1, keepdims=True); fur = F @ np.array([c.fur for c in P]); mix = F @ np.array([c.mix for c in P]); fl = np.array([c.flow if c.flow is not None else unit(c.b - c.a) if c.b is not None else V(-1, 0, -.35) for c in P]); f = F @ fl; f[:, 1] *= sg; f = f - n * (f * n).sum(-1, keepdims=True); f = unit(f)
-        kind = np.array([c.kind for c in P])[L.argmin(1)]; c = dict(p=p, n=n, b=o, w=w, flow=f, fur=fur * (kind == 0), mix=mix, kind=kind, bones=W / W.sum(1, keepdims=True)); c["fur"], c["mix"], c["bare"] = s.dress(s, c); c["fur"] = c["fur"] * (kind == 0); return c
+        kind = np.array([c.kind for c in P])[L.argmin(1)]; c = dict(p=p, n=n, b=o, w=w, flow=f, fur=fur * (kind == 0), mix=mix, kind=kind, bones=W / W.sum(1, keepdims=True), ridge=np.zeros(len(p)), size=size); c["fur"], c["mix"], c["bare"] = s.dress(s, c); c["fur"] = c["fur"] * (kind == 0); return c
 def smin(a, b, k):
     if k <= 0: return np.minimum(a, b)
     h = np.maximum(k - np.abs(a - b), 0) / k; return np.minimum(a, b) - h * h * k * .25

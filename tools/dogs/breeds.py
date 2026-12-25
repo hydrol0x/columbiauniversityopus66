@@ -1,7 +1,7 @@
 """Four dogs. Heights at the withers and proportions after the breed standards (Labrador 55 to 62 cm, German shepherd 55 to 65 cm and a tenth longer than high, Cairn terrier 24 to 33 cm; mixes of poodle and retriever 40 to 55 cm)."""
 import numpy as np
 from shape import Part, Dog, V, B, noise, smooth
-def make(name, H=.57, body=1., chest=1., wide=1., leg=1., neck=1., nup=0., head=1., muz=1., muzw=1., skull=1., stop=1., ear="hang", tail="otter", slope=0., bone=1., furs=None, step=.005, lumps=None, beard=0., brow=0., tuck=1.):
+def make(name, H=.57, body=1., chest=1., wide=1., leg=1., neck=1., nup=0., head=1., muz=1., muzw=1., skull=1., stop=1., ear="hang", tail="otter", slope=0., bone=1., furs=None, step=.005, lumps=None, beard=0., brow=0., tuck=1., fit=0.):
     """all lengths are of a dog of .57 m, then made as large as H. furs: length of the hair in metres (of that dog): body, back, neck, breast, belly, legs, breeches, head, face, ear, tail"""
     f = dict(body=.011, back=.011, neck=.014, breast=.016, belly=.013, legs=.007, breech=.016, head=.006, face=.003, ear=.006, tail=.012, feet=.004); f.update(furs or {}); P = []; add = lambda *a, **k: P.append(Part(*a, **k))
     C, L, D = (1, 0, 0), (0, 1, 0), (0, 0, 1)      # coat, light parts, dark parts
@@ -16,6 +16,11 @@ def make(name, H=.57, body=1., chest=1., wide=1., leg=1., neck=1., nup=0., head=
     add("LOIN", (-.09 + hx * .5, 0, z(-.09 + hx * .5, .452)), r=(.165 + S * .5, .082 * w, .100 * (.5 + .5 * c)), rot=(5 * tuck, 0, 0), k=.05, fur=f["body"], flow=(-1, 0, -.22), mix=C)
     add("LOIN", (.02 + hx * .3, 0, z(0, .513)), (-.20 + hx, 0, z(-.20 + hx, .508)), .045, .050, k=.05, fur=f["back"], flow=(-1, 0, -.04), mix=D)
     add("PEL", (-.245 + hx, 0, z(-.245 + hx, .462)), r=(.090, .080 * w, .092), rot=(-14, 0, 0), k=.05, fur=f["body"], flow=(-1, 0, -.45), mix=C)
+    if fit:      # under a short coat one sees what lies below: blade and upper arm, the hollow behind them, breast bone, the big muscles of the thigh
+        m = lambda bn, a, b, ra, rb, fl, flow, mix=C, k=.018: add(bn, a, b, ra, rb, k=k, side=bn not in ("CHE", "LOIN"), flat=fl, fur=f["body"], flow=flow, mix=mix)
+        m("SCA", (.085, .056 * w, z(.08, .515)), (.180, .073 * w, z(.18, .425)), .026, .034, .62, (-.6, 0, -1)); m("HUM", (.075, .066 * w, z(.08, .425)), (.112, .083 * w, z(.11, .335)), .042, .026, .60, (-.6, 0, -1)); m("HUM", (.195, .066 * w, z(.2, .405)), (.135, .086 * w, z(.13, .325)), .030, .024, .66, (-.5, 0, -1))
+        add("CHE", (.262, 0, z(.25, .405)), r=(.026, .030, .040), k=.03, fur=f["breast"], flow=(-.2, 0, -1), mix=L); m("CHE", (.235, .030, z(.23, .37)), (.170, .040, z(.17, .315)), .032, .026, .9, (-.3, 0, -1), L, .02)
+        m("FEM", (-.195 + hx, .056 * w, z(-.2 + hx, .455)), (-.150 + hx, .078 * w, z(-.15 + hx, .335)), .042, .030, .55, (-.35, 0, -1)); m("FEM", (-.285 + hx, .052 * w, z(-.28 + hx, .440)), (-.250 + hx, .074 * w, z(-.25 + hx, .290)), .046, .030, .58, (-.6, 0, -1)); m("LOIN", (-.120 + hx, .062 * w, z(-.12 + hx, .400)), (-.135 + hx, .070 * w, z(-.13 + hx, .325)), .020, .012, .5, (-.8, 0, -.6))
     # neck and head; nup: the neck is carried steeper
     n0, n1 = V(.175, 0, z(.17, .478)), None; a = np.radians(50 + nup); ln = .195 * neck; n1 = n0 + V(np.cos(a), 0, np.sin(a)) * ln; nm = (n0 + n1) / 2; r0, r1 = .086 * (.4 + .6 * neck ** -.3) * w ** .5, .060 * (skull * .5 + .5)
     add("NECK1", tuple(n0), tuple(nm), r0, (r0 + r1) / 2, k=.05, flat=.88, fur=f["neck"], flow=(-.5, 0, -1), mix=C); add("NECK2", tuple(nm), tuple(n1), (r0 + r1) / 2, r1, k=.03, flat=.90, fur=f["neck"], flow=(-.6, 0, -1), mix=C)
@@ -23,7 +28,7 @@ def make(name, H=.57, body=1., chest=1., wide=1., leg=1., neck=1., nup=0., head=
     o = n1 + V(.038, 0, .030); h = head; q = lambda x, y, zz: tuple(o + V(x, y, zz) * h); s_, mz = skull, muz      # the head round the middle of the skull
     add("HEAD", q(0, 0, 0), r=np.array((.066, .057 * s_, .052 * (.6 + .4 * s_))) * h, k=.022 * h, fur=f["head"], flow=(-1, 0, .1), mix=C)
     add("HEAD", q(-.045, 0, -.008), r=np.array((.040, .042 * s_, .045)) * h, k=.03 * h, fur=f["head"], flow=(-1, 0, -.4), mix=C)
-    add("HEAD", q(.008, .034 * s_, -.026), r=np.array((.046, .026, .034)) * h, k=.02 * h, side=False, fur=f["head"], flow=(-1, 0, -.4), mix=(.6, .4, 0))      # cheeks
+    add("HEAD", q(.008, .034 * s_, -.026), r=np.array((.046, .026, .034)) * h, k=.02 * h, side=False, fur=f["head"], flow=(-1, 0, -.4), mix=(.8, .2, 0))      # cheeks
     add("HEAD", q(.040, .021 * s_, .024), r=np.array((.022, .020, .017 * stop)) * h, k=.016 * h, fur=f["head"] + brow, flow=(.4, .3, .8) if brow else (-1, 0, .3), mix=C)      # brows
     m0, m1 = .046, .046 + .098 * mz
     add("HEAD", q(m0, .010, -.022), q(m1, .009, -.027), .031 * h * muzw, .0245 * h * muzw, k=.016 * h, fur=f["face"] + beard * .5, flow=(-1, .2, -.35), mix=(.25, .35, .40))      # upper jaw, two sides of one bridge
@@ -35,7 +40,7 @@ def make(name, H=.57, body=1., chest=1., wide=1., leg=1., neck=1., nup=0., head=
     J = dict(size=H / .57, nose=nose, eye=eye, eyer=.0112 * h, NECK1=n0, NECK2=nm, HEAD=n1 + V(.01, 0, .01), JAW=V(*q(-.005, 0, -.040)), mouth=V(*q(m1 + .006, 0, -.052)), corner=V(*q(.040, 0, -.050)), hscale=h)
     e0 = V(*q(-.012, .046 * s_, .030)); J["EARL"] = e0
     if ear == "hang":
-        add("EAR", q(-.010, .052 * s_, .022), r=np.array((.026, .008, .020)) * h, rot=(0, 28, 0), k=.010 * h, side=True, fur=f["ear"], flow=(.1, .1, -1), mix=(.8, 0, .2)); add("EAR", q(.000, .0665 * s_, -.014), r=np.array((.031, .0068, .042)) * h, rot=(-14, 10, 0), k=.010 * h, side=True, fur=f["ear"], flow=(.1, 0, -1), mix=(.8, 0, .2))
+        add("EAR", q(-.010, .052 * s_, .022), r=np.array((.026, .008, .020)) * h, rot=(0, 28, 0), k=.010 * h, side=True, fur=f["ear"], flow=(.1, .1, -1), mix=(.8, 0, .2)); add("EAR", q(-.002, .0660 * s_, -.020), r=np.array((.033, .0062, .049)) * h, rot=(-16, 9, 0), k=.010 * h, side=True, fur=f["ear"], flow=(.1, 0, -1), mix=(.8, 0, .2))
     elif ear == "long":
         add("EAR", q(-.012, .052 * s_, .018), r=np.array((.026, .010, .022)) * h, rot=(0, 24, 0), k=.012 * h, side=True, fur=f["ear"], flow=(.1, .1, -1), mix=(.8, 0, .2)); add("EAR", q(-.006, .066 * s_, -.030), r=np.array((.032, .012, .058)) * h, rot=(-4, 5, 0), k=.012 * h, side=True, fur=f["ear"], flow=(.1, 0, -1), mix=(.8, 0, .2))
     elif ear == "fold":
@@ -83,16 +88,32 @@ def dressed(name):
         face = onhead * smooth(.055, .115, hd[0] + n * .008); rim = 1 - smooth(1.05, 1.42, e / D.j["eyer"] + n * .15); ear = c["bones"][:, B["EARL"]] + c["bones"][:, B["EARR"]]; W = c["bones"]; tail = W[:, B["T1"]:B["T5"] + 1].sum(1); end = W[:, B["T4"]] + W[:, B["T5"]]; leg = sum(W[:, B[q + s]] for q in ("RAD", "MC", "PAW", "TIB", "MT", "TOE") for s in "LR")
         light, dark = np.zeros(len(p)), np.zeros(len(p))
         if name == "shepherd":
-            side = smooth(.36, .47, z + n * .07 + .05 * smooth(.10, .22, x)); dark = side * smooth(.235, .15, x + n * .06) * (1 - leg) * (1 - onhead) * (1 - .9 * smooth(-.30, -.36, x) * (1 - tail)); dark = np.maximum(dark, tail * (.45 + .4 * smooth(.0, -.5, c["n"][:, 2] * -1)) + .5 * end); dark = np.maximum(dark, .88 * smooth(.035, .080, onhead * hd[0] + n * .012 - .010 * smooth(.02, .06, hd[2] - .04))); dark = np.maximum(dark, .8 * ear * smooth(-.2, .5, -c["n"][:, 0])); dark = np.maximum(dark, .35 * smooth(.02, .05, hd[2] - .045) * onhead); light = np.clip(leg * .9 + smooth(.40, .30, z) * (1 - leg) * .7 + .4 * onhead * smooth(.02, -.03, hd[2]), 0, 1)
+            side = smooth(.325, .515, z + n * .05 + .06 * smooth(.02, .22, x)); dark = side * smooth(.275, .085, x + n * .05) * (1 - leg) * (1 - onhead) * (1 - .85 * smooth(-.24, -.40, x) * (1 - tail)); dark = np.maximum(dark, .45 * smooth(.45, .56, z - .9 * np.maximum(x - .12, 0)) * smooth(.36, .20, x) * (1 - onhead)); dark = np.maximum(dark, tail * (.45 + .4 * smooth(.0, -.5, c["n"][:, 2] * -1)) + .5 * end); dark = np.maximum(dark, smooth(.030, .125, onhead * hd[0] + n * .012 - .010 * smooth(.02, .06, hd[2] - .04))); dark = np.maximum(dark, .8 * ear * smooth(-.2, .5, -c["n"][:, 0])); dark = np.maximum(dark, .35 * smooth(.02, .05, hd[2] - .045) * onhead); light = np.clip(leg * .9 + smooth(.40, .30, z) * (1 - leg) * .7 + .4 * onhead * smooth(.02, -.03, hd[2]), 0, 1)
         elif name == "labrador": light = np.clip(.55 * smooth(.36, .24, z) + .30 * leg + .4 * smooth(-.27, -.33, x) * (1 - tail) + .5 * (1 - np.abs(c["n"][:, 2])) * tail + .30 * face, 0, 1) * (1 - ear); dark = np.clip(.75 * ear + .45 * smooth(.50, .56, z + n * .02) * (1 - onhead), 0, 1)
         elif name == "terrier": dark = np.clip(ear * .9 + .75 * face * smooth(.10, .13, hd[0]) + .5 * smooth(.42, .54, z + n * .05) * (1 - onhead) + .5 * end, 0, 1); light = np.clip(.8 * smooth(.32, .22, z) + .5 * onhead * smooth(.05, .02, np.abs(hd[0] - .04)), 0, 1)
         else: light = np.clip(.6 * smooth(.30, .15, z) + .6 * face + .5 * end, 0, 1); dark = np.clip(.8 * ear + .35 * smooth(.48, .55, z) * (1 - onhead), 0, 1)
-        dark = np.maximum(dark, .85 * onhead * smooth(.004, .0015, np.abs(hd[2] + .0275 + .10 * np.maximum(0, .085 - hd[0]))) * smooth(.060, .075, hd[0]) * smooth(.17, .15, hd[0])); dark = np.maximum(dark, rim); light = light * (1 - dark); return hair, np.stack([1 - light - dark, light, dark], -1).clip(0, 1), rim * (1 - (c["kind"] > 0))
+        dark = np.maximum(dark, .85 * onhead * smooth(.004, .0015, np.abs(hd[2] + .0275 + .10 * np.maximum(0, .085 - hd[0]))) * smooth(.060, .075, hd[0]) * smooth(.17, .15, hd[0])); dark = np.maximum(dark, rim); light = light * (1 - dark); seams(name, c, x, y, z, onhead, leg); return hair, np.stack([1 - light - dark, light, dark], -1).clip(0, 1), rim * (1 - (c["kind"] > 0))
+    return f
+SEAMS = (((.150, .560), (.262, .400), 1., .7), ((.052, .515), (.066, .335), -.7, .5), ((-.300, .470), (-.262, .285), 1., .8), ((-.150, .455), (-.118, .345), -.6, .5), ((.215, .345), (.150, .300), .8, .4))      # neck, behind the shoulder, back of the thigh, flank, breast: from, to; hairs meet (+) or part (-); how much
+def seams(name, c, x, y, z, onhead, leg):
+    """where the coat turns: hairs run against each other in a crest, or part, and one sees between them"""
+    c["ridge"] = np.zeros(len(x))
+    if name not in ("labrador", "shepherd"): return
+    for a, b, way, much in SEAMS:
+        a, b = np.array(a), np.array(b); d = b - a; l = np.hypot(*d); d = d / l; m = np.array([-d[1], d[0]]); t = ((x - a[0]) * d[0] + (z - a[1]) * d[1]) / l; w = .010 * noise(c["p"] / c["size"], 26, 3); s = (x - a[0]) * m[0] + (z - a[1]) * m[1] + w; on = smooth(-.08, .12, t) * smooth(1.08, .88, t) * smooth(.018, .040, y) * (1 - onhead) * (1 - leg) * much
+        turn = -way * np.sign(s) * np.exp(-np.abs(s) / .026) * on * smooth(0, .004, np.abs(s)); c["flow"][:, 0] += m[0] * turn * 1.3; c["flow"][:, 2] += m[1] * turn * 1.3; c["ridge"] = np.maximum(c["ridge"], np.exp(-(s / .009) ** 2) * on)
+    f = c["flow"]; f -= c["n"] * (f * c["n"]).sum(-1, keepdims=True); c["flow"] = unit_n(f)
+unit_n = lambda v: v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-9)
+def skinfold(K, neck, throat):
+    """loose skin: soft folds across the throat and down the side of the neck, dimples behind the elbow; and a coat never lies as even as paint"""
+    def f(p, q):
+        x, y, z = np.moveaxis(q / K, -1, 0); on = smooth(.12, .20, x) * smooth(.40, .46, z) * smooth(.36, .30, x); u = (x * .77 - z * .64); fold = np.sin((u + .010 * noise(q / K, 16, 5)) * 6.283 / .034) * .5 + .5; front = smooth(-.24, -.10, u)
+        e = np.exp(-(((x - .085) / .03) ** 2 + ((z - .32) / .035) ** 2)); return K * ((neck + throat * front) * on * fold ** 1.6 + .0016 * (noise(q / K, 20, 6) + .6 * noise(q / K, 41, 7)) * smooth(.12, .22, z) * smooth(.40, .30, x) + .0022 * e * np.sin((x + z) * 6.283 / .022))
     return f
 unit_ = lambda v: v / np.linalg.norm(v)
 def curls(a, f, far=.0): return lambda p, q: a * (noise(q, f) * .7 + noise(q, f * 2.1, 1) * .35) * smooth(.03, .09, q[..., 2]) * (1 - .65 * smooth(.14, .20, q[..., 0]))
 BREEDS = dict(
-    labrador=lambda: make("labrador", .575, bone=1.20, chest=1.12, wide=1.13, head=1.10, muz=.90, muzw=1.14, skull=1.08, leg=.93, neck=.92, tuck=.7),
-    shepherd=lambda: make("shepherd", .62, body=1.12, chest=.98, wide=.90, neck=1.05, nup=4, head=1.02, muz=1.04, muzw=.96, skull=.96, stop=1.05, ear="up", tail="sabre", slope=.07, bone=.95, furs=dict(body=.020, back=.022, neck=.036, breast=.034, belly=.026, legs=.008, breech=.040, head=.007, face=.003, ear=.006, tail=.042)),
+    labrador=lambda: make("labrador", .575, bone=1.20, chest=1.12, wide=1.13, head=1.10, muz=.90, muzw=1.14, skull=1.08, leg=.93, neck=.92, tuck=.7, fit=1., lumps=skinfold(1.01, .0016, .0034)),
+    shepherd=lambda: make("shepherd", .62, body=1.12, chest=.98, wide=.90, neck=1.05, nup=4, head=1.02, muz=1.04, muzw=.96, skull=.96, stop=1.05, ear="up", tail="sabre", slope=.07, bone=.95, fit=1., lumps=skinfold(1.09, .0010, .0010), furs=dict(body=.020, back=.022, neck=.036, breast=.034, belly=.026, legs=.008, breech=.040, head=.007, face=.003, ear=.006, tail=.042)),
     terrier=lambda: make("terrier", .30, body=1.20, chest=1.05, wide=1.20, leg=.72, neck=.92, nup=10, head=1.38, muz=.72, muzw=1.05, skull=1.05, stop=1.1, ear="prick", tail="stump", bone=1.35, tuck=.3, beard=.030, brow=.022, furs=dict(body=.052, back=.045, neck=.055, breast=.060, belly=.070, legs=.042, breech=.060, head=.034, face=.014, ear=.012, tail=.050, feet=.022), step=.0058, lumps=curls(.003, 60)),
     doodle=lambda: make("doodle", .47, body=1.02, chest=.98, wide=1.0, leg=1.06, neck=1.0, nup=14, head=1.10, muz=.84, muzw=1.12, skull=1.08, stop=1.2, ear="long", tail="plume", bone=1.25, beard=.022, brow=.014, furs=dict(body=.044, back=.042, neck=.048, breast=.050, belly=.050, legs=.040, breech=.046, head=.040, face=.018, ear=.050, tail=.075, feet=.022), step=.0055, lumps=curls(.0055, 48)))

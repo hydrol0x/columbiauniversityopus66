@@ -10,7 +10,7 @@ vec3 hex(uint32_t c) { auto f = [](uint32_t v) { return std::pow(float(v & 255) 
 struct Coat { const char* name; int breed; float often; uint32_t c[3] /* most, light parts, dark parts */; float gloss; };
 const Coat COATS[] = {
     {"yellow", DOG_LABRADOR, 5, {0xb39262, 0xc2a57a, 0x977447}, .35f}, {"black", DOG_LABRADOR, 4, {0x1b1a1b, 0x1d1c1d, 0x181718}, .55f}, {"chocolate", DOG_LABRADOR, 2, {0x453026, 0x4e372c, 0x3a271f}, .60f}, {"fox", DOG_LABRADOR, 1.5f, {0xa8713e, 0xbd8a55, 0x935e30}, .40f},
-    {"tan", DOG_SHEPHERD, 4, {0x8f6236, 0xad8558, 0x15110f}, .30f}, {"sable", DOG_SHEPHERD, 1.5f, {0x7a6248, 0xa08a6b, 0x211b17}, .25f}, {"dark", DOG_SHEPHERD, 1, {0x4d3520, 0x7d5a38, 0x100e0d}, .35f},
+    {"tan", DOG_SHEPHERD, 4, {0x84572f, 0x9c7850, 0x15110f}, .35f}, {"sable", DOG_SHEPHERD, 1.5f, {0x7a6248, 0xa08a6b, 0x211b17}, .25f}, {"dark", DOG_SHEPHERD, 1, {0x4d3520, 0x7d5a38, 0x100e0d}, .35f},
     {"wheaten", DOG_TERRIER, 3, {0xa88a60, 0xc4b08a, 0x5a4634}, .1f}, {"brindle", DOG_TERRIER, 2, {0x5f5850, 0x8e8578, 0x272320}, .1f}, {"white", DOG_TERRIER, 4, {0xc6bfb1, 0xcac4b7, 0xb8ae9c}, .1f},
     {"apricot", DOG_DOODLE, 4, {0xa96f38, 0xbd8a52, 0x91591f}, .1f}, {"cream", DOG_DOODLE, 3, {0xc4aa82, 0xcfb893, 0xab8d62}, .1f}, {"black", DOG_DOODLE, 2, {0x1d1b1a, 0x242120, 0x171514}, .2f}, {"brown", DOG_DOODLE, 1.5f, {0x49352a, 0x584338, 0x3b2a21}, .15f}};
 constexpr int COATN = int(sizeof COATS / sizeof *COATS);
