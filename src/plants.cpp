@@ -1,4 +1,4 @@
-// See plants.h. The file holds, for each model that is made of leaf cards, up to three lighter versions, for eyes to which a pixel is 10, 20 and 40 centimetres wide there. They consist of the same cards with the same numbers, so
+// See plants.h. The file holds, for each model that is made of leaf cards, up to three lighter versions, for eyes to which a pixel is 5, 12 and 30 centimetres wide there. They consist of the same cards with the same numbers, so
 // that the shaders do with them what they do near by: every leaf turns, falls and is snowed on as ever. A folded card becomes a flat one, the dark body inside is thinned, and of cards smaller than some pixels a part stands for all,
 // taken evenly from all over the crown and larger by what the others covered.
 #include "plants.h"
@@ -18,7 +18,7 @@
 void vtxLayout(); bool instMap();
 struct Plants::All {
     struct Model { std::string name; uint32_t first[3] = {0, 0, 0}, count[3] = {0, 0, 0}; int32_t from = 0 /* the first step that saves anything */; void ark(Ark& a) { a.one(name); a.raw(first, 12); a.raw(count, 12); a.one(from); } }; bool there = false; std::vector<int> of /* prototype: its model, or -1 */; std::vector<uint32_t> mine /* the prototypes that have one */; std::vector<Model> model; std::vector<Renderer::PG> pg; GLuint vao = 0, vb = 0, ib = 0, dyn = 0; Renderer::List list; float from[3] = {1e9f, 1e9f, 1e9f}, bias = 1; std::string later; };
-static Plants::All L; static const float PIXEL[3] = {.10f, .20f, .40f}; static const uint32_t MARK = 0x544E4C50, VERSION = 1;
+static Plants::All L; static const float PIXEL[3] = {.05f, .12f, .30f}; static const uint32_t MARK = 0x544E4C50, VERSION = 1;
 static bool here([[maybe_unused]] const std::string& f) {      // in a browser the page brings a file when it is first asked for (web/loader.js)
 #ifdef __EMSCRIPTEN__
     return EM_ASM_INT({ return Module.has(UTF8ToString($0)) ? 1 : 0; }, f.c_str());
