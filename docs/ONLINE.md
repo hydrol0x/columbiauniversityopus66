@@ -89,7 +89,7 @@ The page does not call it itself but `start` in web/start.js, which finds out th
 
 Exported besides those above: `web_start(int w, int h, int tier)` and `int web_step()` (only for loader.js), `web_pose(float x, float y, float yawDeg)` puts the walker somewhere, `web_light(int)`, `web_sound()`.
 
-What a tier means is in src/quality.h. The engine sizes the canvas by itself (its place on the page times devicePixelRatio, at most what the tier allows), holds 60 pictures a second with fewer pixels, then with less detail, at last with an even 30 (src/hold.cpp), and stops drawing in a hidden page. Two more functions, for a menu:
+What a tier means is in src/quality.h. The engine sizes the canvas by itself (its place on the page times devicePixelRatio, at most what the tier allows), holds 60 pictures a second with fewer pixels, then with less detail, at last with an even 30, and goes above its tier (full pixels, then the reach of the next tier) where there is time to spare (src/hold.cpp); it stops drawing in a hidden page. Two more functions, for a menu:
 
     void web_tier(int k)            another tier while one walks: programs and shadow maps are made anew, which takes some seconds; the world stays the one that was brought
     const char* web_status()        one line for a corner of the screen: tier, pixels, pictures a second, what has been left out to keep up
