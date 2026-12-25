@@ -108,10 +108,10 @@ The owner likes how the boards of the deck by the Northwest Corner Building are 
 58. Railings: a bar bent by a centimetre, a handrail that waves by 2 to 3 mm between its posts, dents in sheet metal (bins, doors of cabinets, car park gates). Partly DONE on 25 December: handrails wave by up to 3 mm, one bar in 30 is bent, spears of the gates not all parallel. Open: dents in sheet metal.
 59. Blinds, shades and curtains: hung crooked by a degree or two, pulled to different heights, a slat turned or broken, cords. Partly DONE on 25 December: one roller shade in three hangs crooked by up to 1.3 degrees. Open: slats, cords, curtains.
 60. Windows: sashes that do not close wholly, panes out of plane by a hair so that the reflection jumps from pane to pane (old halls most), putty of uneven width. Panes out of plane: DONE 25 Dec (`bedded()` in shaders/grime.glsl); sashes and putty open.
-61. Brick walls: courses that wave by 2 to 4 mm, single bricks set in or out by 1 to 3 mm, patches of repair in another mortar. Coping stones with joints that have opened.
+61. Brick walls: courses that wave by 2 to 4 mm, single bricks set in or out by 1 to 3 mm, patches of repair in another mortar. Coping stones with joints that have opened. Mostly DONE on 25 December (`shaders/facade.glsl`, `shaders/knocks.glsl`): courses wave by 3 to 4 mm, bricks lie back or lean, joints filled anew in patches, cracked and flaked bricks. Open: coping joints.
 62. Roof edges and gutters: copper sheets that buckle between the seams, a gutter that sags by a centimetre, slates that have slipped.
 63. Hedges, lawns: worn corners, a trodden short cut, an edge that wanders, a dip where water stands.
-64. Asphalt: ruts and waves by bus stops, sunken patches over trenches, a manhole that sits 1 to 2 cm lower than the street.
+64. Asphalt: ruts and waves by bus stops, sunken patches over trenches, a manhole that sits 1 to 2 cm lower than the street. Partly DONE on 25 December (`wear()` in shaders/gbuffer.frag): ruts, long waves and sunken trenches in the light and in reflections; the heights themselves are flat.
 65. Loose things never quite in line: chairs not parallel to the table, bins turned a few degrees, a lid ajar, a banner with a curled corner.
 
 ## Law School bridge and International Affairs: what is still open (25 December 2026, branch revson-sipa)
@@ -129,6 +129,6 @@ The owner likes how the boards of the deck by the Northwest Corner Building are 
 - Reid's street floor follows the drone film (drone1 106, 174). The film from the street (tour 16, 18) stands about half a metre too high there because of its camera, so do not take heights from it.
 
 ## Small old holes seen on 25 December 2026 (from `--holes quick`; each line can be put into a `--shots` list)
-- `h1 overcast 334.48 -123.47 1.66 -53 -23 60`: Morningside Park, grey nothing between the boulders and the steps, 0.8 x 0.5 m.
+- DONE `h1 overcast 334.48 -123.47 1.66 -53 -23 60`: Morningside Park, grey nothing between the boulders and the steps, 0.8 x 0.5 m.
 - `h2 overcast -467.39 -455.89 1.66 57 -48 60`: Riverside, a gap where a wall's end meets the wall beside it, 0.1 m.
-- `h3 overcast -220.30 309.70 1.66 77 -15 60`: yard with stone houses, a strip between the paving and the wall, 0.2 x 0.6 m.
+- DONE `h3 overcast -220.30 309.70 1.66 77 -15 60`: yard with stone houses, a strip between the paving and the wall, 0.2 x 0.6 m.

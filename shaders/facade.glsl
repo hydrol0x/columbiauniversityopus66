@@ -18,6 +18,8 @@ float jointSky(vec2 q, float h, float layer, float lod, vec4 bw, float deep, flo
     for (int k = -1; k < 2; k += 2) { float s = max(relief(q + vec2(float(k) * .0025 * inv, 0.), layer, lod, bw) - h, (relief(q + vec2(float(k) * .006 * inv, 0.), layer, lod, bw) - h) * .417) * deep / .0025; side += .5 / sqrt(1. + max(s, 0.) * max(s, 0.)); }
     float cu = u / sqrt(1. + u * u), cd = d / sqrt(1. + d * d); return ((atan(1., u) * .5 + cu * sqrt(1. - cu * cu) * .5 + .6667 * (1. - cu * cu * cu)) / 1.4521 * .8 + (atan(1., d) + cd * sqrt(1. - cd * cd)) / 1.5708 * .2) * side;
 }
+// How far the courses of a brick wall lie off the level here, in metres: long waves of three millimetres, short ones of one. Taken from the place in the world, so that they run on round the corners.
+float courseWave(vec3 p) { vec2 q = p.xy + p.z * vec2(.13, -.09); return .0072 * (vnoise(q * .43 + 5.) - .5) + .0026 * (vnoise(q * 2.1 + 41.) - .5); }
 // Brickwork (kBond in world.cpp): every brick of a wall takes its face from some other brick of the sheet that sits the same way in the bond.
 vec2 brickPick(vec2 st, vec2 gx, vec2 gy, vec2 bond, out float tone, out vec2 id) {
     tone = 0.; id = vec2(0.); if (bond.x <= 0.) return vec2(0.); float kd = floor(bond.y * .01), C = bond.y - kd * 100., r = floor(st.y * C), x = st.x * bond.x - .5 * mod(r, 2.), c = floor(x), f = x - c, part = kd < 1.5 ? step(.6667, f) : kd > 2.5 && mod(r, 6.) > 4.5 ? step(.5, f) : 0.;
@@ -33,6 +35,9 @@ void brickWear(vec2 q, vec2 id, float tone, float gloss, float amt, float dist, 
     float z = vnoise(id * vec2(.05, .13) + 3.) * .6 + vnoise(id * vec2(.17, .41) + 11.) * .4, face = 1. - smoothstep(.82, .92, gloss), k = smoothstep(.56, .80, z + tone * .45) * amt * face; alb = mix(alb, vec3(dot(alb, vec3(.35, .5, .15))) * vec3(1.0, .74, .80), k * .40); alb *= 1. + tone * .18 - (z - .48) * .24 * amt;
     float nf = smoothstep(90., 55., dist); if (nf > 0.) {
         const vec2 cs = vec2(34., 19.); vec2 rc = floor(id / cs), h = hash22(rc + 57.), g = hash22(rc + 91.); if (h.x < .07) { vec2 d = abs(id + .5 - (rc + mix(vec2(.3), vec2(.7), g)) * cs) - vec2(3. + 6. * g.y, 1.5 + 3. * h.y); if (max(d.x, d.y) < 0.) alb *= mix(vec3(1.), h.y < .6 ? mix(vec3(1.), vec3(1.20, 1.10, 1.02), face) : vec3(.86, .87, .89), nf); }
+        {   // joints raked out and filled anew, brick by brick up to a ragged edge: harder, paler and greyer than the old mortar, or sandier; the bricks between them were brushed clean
+            const vec2 rs = vec2(46., 34.); vec2 pc = floor(id / rs), a = hash22(pc + 23.), b = hash22(pc + 151.); if (a.x < .17) { vec2 e = (id + .5 - (pc + .32 + .36 * b) * rs) / mix(vec2(5., 4.), vec2(14., 10.), a.y); float in_ = step(length(e) + .7 * (vnoise(id * vec2(.23, .37) + 7.) - .5) + .22 * (hash12(id + 61.) - .5), 1.) * nf;
+                float l = dot(alb, vec3(.35, .5, .15)); alb = mix(alb, b.y < .65 ? vec3(.315, .305, .285) * (.86 + .28 * vnoise(q * 37.)) : vec3(.27, .215, .155) * (.86 + .28 * vnoise(q * 37.)), in_ * (1. - face) * .62); alb *= mix(1., 1.07, in_ * face); } }
         float w = smoothstep(.45, .85, vnoise(q * vec2(7., 4.) + 5.) * .45 + vnoise(q * vec2(23., 13.)) * .35 + vnoise(q * vec2(71., 47.)) * .2) * smoothstep(.62, .92, vnoise(q * vec2(.33, .55) + 17.)); alb = mix(alb, vec3(.40, .375, .36), w * mix(.20, .10, face) * nf);
     }
 }

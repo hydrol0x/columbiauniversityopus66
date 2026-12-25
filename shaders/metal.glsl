@@ -134,7 +134,7 @@ void metalwork(int mat, vec3 gN, vec3 T, vec3 B, float dist, vec3 tint, vec3 bas
         rough = (IS(SASHM) ? .50 : .46) + .26 * (q.rgh - .5) + .14 * sat(dirt); nk = .06;
     } else if (IS(ALUM)) { alb = base * tint; float d = q.run * steep * .35 + ramp(.45, .1, q.mot) * .25; alb *= 1. - .30 * d; rough = mr.x + .10 * (q.rgh - .5) + .16 * d + .05 * (q.mot - .5); metal = 1.; nk = .07;
         float br = ramp(.50, .36, tint.b / max(tint.r, 1e-3));      // brass out of doors: brown where nobody touches it, rubbed bright along the top of the rail where every hand slides
-        if (br > 0.) { float hand = sat(up * 1.7 - .25), tar = br * ramp(.72, .30, q.mot + .30 * (big - .5) - .12 * q.run * steep) * (1. - .80 * hand); alb = mix(alb, alb * vec3(.46, .38, .30), tar); rough = mix(rough + .16 * tar, .20 + .16 * (q.rgh - .5) + .10 * ramp(.5, .2, q.mot), br * hand * .75); } }
+        if (br > 0.) { float hand = sat(up * 1.7 - .25), tar = br * (.45 + .55 * ramp(.72, .30, q.mot + .30 * (big - .5) - .12 * q.run * steep)) * (1. - .85 * hand); alb = mix(alb, alb * vec3(.42, .36, .29), tar); rough = mix(rough + .16 * tar, .20 + .16 * (q.rgh - .5) + .10 * ramp(.5, .2, q.mot), br * hand * .75); } }
     else if (IS(CHROME)) { alb = base * tint; rough = mr.x + .10 * ramp(.6, .2, q.mot) + .05 * q.run; metal = 1.; nk = .06; }
     else { alb = mix(vec3(.022), vec3(.085, .079, .070), .10 + .45 * q.mot * q.mot + .2 * sat(up)) * mix(1., tl, .5); rough = .82 + .2 * (q.rgh - .5); nk = .5; }      // tyres and cable: grey with road dust
 #ifdef INST
