@@ -5,7 +5,7 @@ Two places, because each is good at one thing:
 | | where | what lies there |
 |---|---|---|
 | the page | `columbia/` in the repository of the GitHub Pages site, https://anish.bio/columbia/ | `index.html` and one folder for each version: scripts, styles, the engine; about 2 MB |
-| server and big files | one Cloudflare Worker, https://campus.morningside.workers.dev/ | accounts and positions (`server/`), and beside the program, as static assets, the cooked world, the bodies for the portraits and what finds a face in a photo; about 1.7 GB in 5,300 files for all three kinds of device (tiers 1 and 2) |
+| server and big files | one Cloudflare Worker, https://campus.morningside.workers.dev/ | accounts and positions (`server/`), and beside the program, as static assets, the cooked world, the bodies for the portraits and what finds a face in a photo; about 1.7 GB in 5,300 files for all three kinds of device |
 
 A player loads the page from the first and everything else from the second. Any page may read the big files; only the pages named in `ORIGINS` (`server/wrangler.toml`) may ask for people.
 
