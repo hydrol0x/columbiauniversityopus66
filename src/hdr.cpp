@@ -15,13 +15,13 @@ static bool linearWay() { static const bool l = getenv("HDRLINEAR") != nullptr; 
 
 // ---- the curve ----------------------------------------------------------------------
 // Where the camera's curve is left (post.frag). Its upper end presses all bright things together under paper white, because an ordinary screen ends there. With room above, they need not be pressed: from the knee on, light
-// grows as steeply as the curve arrives (no edge shows), then steeper, then flattens towards the brightest that the screen has. Under an open sky and at night (lift 1) the knee lies at .6 of paper white, just under
+// grows as steeply as the curve arrives (no edge shows), then steeper, then flattens towards the brightest that the screen has. Under an open sky and at night (lift 1) the knee lies at half of paper white, just under
 // stone in the sun, and everything darker than that stays exactly as it is. By day under a closed deck (lift 0) the curve is kept up to paper white itself and left gently: a whole white sky must not blind.
 HdrKnee hdrKnee(float slope, float half, float shoulder, float peak, float lift) {
-    static const float want = getenv("HDRKNEE") ? float(atof(getenv("HDRKNEE"))) : .6f;
+    static const float want = getenv("HDRKNEE") ? float(atof(getenv("HDRKNEE"))) : .5f, more = getenv("HDRLIFT") ? float(atof(getenv("HDRLIFT"))) : 3.f;
     auto v = [&](float c) { const float y = std::pow(c / .18f, slope); return y * (1 + shoulder * y * y * y) / (y + half); }; auto light = [&](float c) { return std::pow((std::min(v(c), 1.f) + .055f) / 1.055f, 2.4f); };
     const float to = mixf(1, want, lift); float lo = .18f, hi = 2.6f; if (light(hi) >= to) for (int k = 0; k < 40; k++) { const float m = (lo + hi) / 2; (light(m) < to ? lo : hi) = m; } else lo = hi;
-    HdrKnee K; K.at = lo; K.light = light(lo); const float a = lo * .995f; K.steep = std::min((K.light - light(a)) / (lo - a) * lo / K.light, mixf(.42f, 9, lift)); K.peak = std::max(peak, K.light * 1.02f); K.lift = lift; return K;
+    HdrKnee K; K.at = lo; K.light = light(lo); const float a = lo * .995f; K.steep = std::min((K.light - light(a)) / (lo - a) * lo / K.light, mixf(.42f, 9, lift)); K.peak = std::max(peak, K.light * 1.02f); K.lift = lift * more; return K;
 }
 
 // ---- the switch ---------------------------------------------------------------------
