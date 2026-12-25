@@ -2,6 +2,10 @@
 Tags: [D] documented, [M] measured in src/b_eastcampus.cpp (heyman()), [E] estimate. Text from search results only.
 buildings.txt gives the name to the whole East Campus tower; the Center itself is the low block x 246.2..267.5, y 36.2..51.7.
 
+BUILT: src/in_heyman_center.cpp. No photograph of the rooms could be had: WikiCU has none, the other pages cannot be reached from here. Built from words and the shell only:
+- Common Room x 248.45..256.55, y 36.6..48.2, floor 52.35 (two of the south windows; it reaches back under the higher part so that a table AND rows of chairs find room); hallway and entrance hall x 256.9..262.6 with the third window and the door under the hood; passage along y 44.65..46.35 to the west door; stair along the east wall.
+- Free-edged walnut table, bench and spindle chairs are our own pieces in the manner of Nakashima, not copies of recorded ones. Shelves, screen, squares of blond wood, green pipe rails: guesses in the manner of the architects.
+
 ## 1 Floors
 1 at 49.55, 2 at ~52.35, 3 at ~55.1, roof 58.2; window rows start at 50.55, 53.30, 56.05 (pitch 2.75) [M]. So clear height only ~2.45 [E].
 
