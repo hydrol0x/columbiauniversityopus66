@@ -275,7 +275,7 @@ std::vector<vec2> urisBedLine(float in = 0) {      // middle of the wall round t
 }
 void urisLawn(World& w) {
     auto& m = w.st;
-    rk::hoops(w, {{-12.9f, 43.25f}, {12.9f, 43.25f}}, .48f, .235f, 0); rk::hoops(w, {{-12.9f, 59.72f}, {12.6f, 59.72f}}, .48f, .235f, 0); rk::hoops(w, {{27.95f, 43.52f}, {37.95f, 43.52f}}, .48f, .235f, 0); rk::hoops(w, {{-38.45f, 43.52f}, {-28.4f, 43.52f}}, .48f, .235f, 0);      // interlaced hoops just inside the kerb, a leg every .235 m, .48 high (384; the northern side kid 1274, tour 380), and along the lawns of the two planes (396)
+    rk::hoops(w, {{-12.9f, 43.25f}, {12.9f, 43.25f}}, .48f, .235f, 0); rk::hoops(w, {{-12.9f, 59.72f}, {12.6f, 59.72f}}, .48f, .235f, 0); rk::hoops(w, {{27.95f, 43.52f}, {37.95f, 43.52f}}, .48f, .235f, 0); rk::hoops(w, {{-38.45f, 43.52f}, {-28.4f, 43.52f}}, .48f, .235f, 0); rk::hoops(w, {{26.95f, 59.76f}, {37.85f, 59.76f}}, .48f, .235f, 0) /* its northern kerb (sept 1204, 1210) */;      // interlaced hoops just inside the kerb, a leg every .235 m, .48 high (384; the northern side kid 1274, tour 380), and along the lawns of the two planes (396)
     const Tint BL{198, 204, 208}, BC{184, 192, 196}; for (int s = 0; s < 2; s++) { std::vector<vec2> p = urisBedLine(); if (s) { for (auto& q : p) q.x = -q.x; std::reverse(p.begin(), p.end()); }      // the line of tools/campus_layout.py
         copedWall(w, p, .32f, 46.0f, {46.98f}, M_BLUESTONE, BL, M_BLUESTONE, BC, .07f, .03f, true);
         // upright joints of the facing slabs and of the coping, every metre and a half (372)

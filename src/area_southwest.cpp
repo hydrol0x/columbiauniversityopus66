@@ -158,6 +158,11 @@ void creepers(World& w) {      // after the trees, whose file makes the tufts
     { Rng r(11); for (float x = -91.85f; x < -80.9f; x += .37f) for (float y = -188.45f; y < -185.0f; y += .37f) { const vec2 q{x + r.range(-.12f, .12f), y + r.range(-.12f, .12f)}; ivyMat(w, {q.x, q.y, w.groundZ(q.x, q.y) - .02f}, r.range(1.0f, 1.3f), uint64_t(r.i(1 << 20)), .86f); }      // one flat dark carpet of ivy behind its hoops (176 to 180)
       for (float x = -77.45f; x < -74.f; x += .37f) for (float y = -188.4f; y < -185.7f; y += .37f) ivyMat(w, {x + r.range(-.1f, .1f), y + r.range(-.1f, .1f), 40.09f}, r.range(1.0f, 1.2f), uint64_t(r.i(1 << 20)), .78f); 
       for (int k = 0; k < 4; k++) { w.put("fu_hoop", {-77.72f, -188.27f + .702f * k, 40.10f}, PI / 2, 0, 0, {}); w.put("fu_hoop", {-77.30f + .702f * k, -185.60f, 40.10f}, 0, 0, 0, {}); } } ivy(w, {{-77.7f, -188.7f}, {-77.7f, -185.6f}, {-73.8f, -185.6f}, {-73.8f, -188.7f}}, 9.f, 40.11f, 5);
+    // from spring to autumn the same leaves are fresh and green (176, 180: L 35, a -15, b 10 in the shade); in winter they stay blue-grey
+    for (const char* n : {"ivy_mat0", "ivy_mat1"}) if (const int k = w.proto(n); k >= 0) {
+        const std::string cold = std::string(n) + "_cold", warm = std::string(n) + "_warm"; auto in = [](const Inst& i) { return i.p.x > -92.3f && i.p.x < -73.6f && i.p.y > -188.8f && i.p.y < -184.8f; }; std::vector<Inst> mine; for (auto& i : w.inst[size_t(k)]) if (in(i)) mine.push_back(i);
+        if (w.proto(cold) < 0) { Proto q = w.protos[size_t(k)]; q.name = cold; w.addProto(std::move(q)); } if (w.proto(warm) < 0) { Proto q = w.protos[size_t(k)]; q.name = warm; for (auto& l : q.lod) for (auto& v : l.v) { v.c[0] = uint8_t(std::min(255.f, v.c[0] * .84f)); v.c[1] = uint8_t(std::min(255.f, v.c[1] * 1.24f)); v.c[2] = uint8_t(v.c[2] * .68f); } w.addProto(std::move(q)); }
+        auto& I = w.inst[size_t(k)]; I.erase(std::remove_if(I.begin(), I.end(), in), I.end()); for (const auto& to : {cold, warm}) { auto& J = w.inst[size_t(w.proto(to))]; J.insert(J.end(), mine.begin(), mine.end()); if (to == warm) for (auto i : mine) { i.p = i.p + vec3{.17f, .19f, -.022f}; i.yaw += 2.1f; i.scale *= .92f; J.push_back(i); } } }      // twice as thick in the warm half, no dark earth between
 }
 }  // namespace
 static Own reg({}, build, 1), late({}, creepers, 2);
