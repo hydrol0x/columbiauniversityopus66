@@ -479,11 +479,17 @@ void newestFilm(World& w) {
     holes(38.72f, 36.78f, .26f); holes(42.68f, 36.98f, .25f); lid(42.95f, 37.55f, .165f, {118, 116, 112}, {60, 58, 56}, .84f);
     // the bridge: spots of tar and old mortar that have run into the brick (1002 to 1010)
     if (!b.ink) b.ink = &w.ink; auto stain = [&](float x, float y, float w1, float w2, float turn, Tint t, float a, float soft, float grain, float gloss = .8f) { Coat c; c.k = K_STAIN; c.t = t; c.a = a; c.r = soft; c.w = grain; c.gloss = gloss; c.wear = 0; c.far = 45; c.seed = int(std::fabs(x * 13 + y * 7)) % 250; Spot q; q.o = {x, y, G(x, y) + .004f}; q.r = {std::cos(turn), std::sin(turn), 0}; q.u = {-std::sin(turn), std::cos(turn), 0}; q.n = {0, 0, 1}; coat(b, q, w1, w2, c); };
-    const Tint TAR{36, 39, 36}, DAMP{34, 30, 28}, BLOOM{214, 208, 200};
+    const Tint TAR{36, 39, 36}, DAMP{34, 30, 28}, BLOOM{214, 208, 200}, LIME{176, 172, 162};
     stain(126.33f, -17.03f, .62f, .42f, .5f, TAR, .72f, .25f, .25f); stain(126.84f, -16.56f, .80f, .52f, .3f, TAR, .72f, .25f, .25f); stain(127.43f, -14.53f, .34f, .26f, 0, TAR, .6f, .4f, .3f); stain(125.65f, -15.32f, .36f, .24f, 1, TAR, .6f, .4f, .3f); stain(125.1f, -14.6f, .22f, .20f, 2, DAMP, .5f, .5f, 0);
     // Revson Plaza: sooty spots under the trees (820, 884), white salt that has bloomed out of the brick where water stands (730)
     stain(146.28f, -18.06f, .62f, .46f, .2f, DAMP, .7f, .35f, .2f); stain(145.63f, -19.23f, .74f, .50f, 1.1f, DAMP, .7f, .35f, .2f); stain(147.0f, -18.9f, .34f, .28f, 0, DAMP, .6f, .4f, .2f); stain(195.06f, 15.54f, .60f, .42f, .4f, DAMP, .6f, .4f, .2f); stain(196.14f, 15.38f, .40f, .30f, 0, DAMP, .5f, .5f, .2f);
     stain(127.35f, -67.80f, 2.3f, 1.7f, -.75f, BLOOM, .62f, .9f, .65f, .85f); stain(126.65f, -68.05f, 1.3f, 1.0f, .2f, BLOOM, .55f, .9f, .7f, .85f); stain(128.4f, -67.1f, 1.7f, 1.1f, -.9f, BLOOM, .5f, .9f, .8f, .85f); stain(127.0f, -66.9f, 1.1f, .7f, .4f, BLOOM, .42f, .9f, .9f, .85f); stain(127.9f, -64.5f, .7f, .4f, .6f, BLOOM, .45f, .9f, .9f, .85f);
+    // the same bloom either side of the white band at the foot of the long bed (764), before the steps of International Affairs with a line of it along their foot (866, 870, 874, 886), by the long lawn (962)
+    for (auto& q : {std::array<float, 6>{142.5f, -60.15f, 1.9f, .75f, .15f, .60f}, {143.5f, -59.85f, 1.2f, .55f, .1f, .5f}, {141.4f, -60.5f, 1.1f, .4f, .2f, .42f}, {143.2f, -62.35f, 1.5f, .65f, .25f, .58f}, {142.2f, -62.7f, 1.0f, .5f, .1f, .4f},
+                    {191.2f, 16.2f, 2.2f, 1.2f, .1f, .58f}, {193.2f, 16.45f, 1.8f, .8f, 0, .60f}, {189.3f, 15.9f, 2.0f, 1.0f, -.1f, .50f}, {190.4f, 14.9f, 1.5f, .8f, .3f, .42f}, {195.2f, 16.5f, 1.6f, .7f, 0, .45f}, {198.3f, 17.7f, 1.5f, .6f, .1f, .50f}, {187.5f, 16.7f, 1.4f, .6f, 0, .45f},
+                    {190.6f, -8.65f, 1.5f, .45f, 0, .40f}, {190.2f, -6.9f, .8f, .5f, .3f, .42f}}) stain(q[0], q[1], q[2], q[3], q[4], LIME, q[5] * .8f, 1.f, .42f, .85f);
+    for (float x = 183.4f; x < 197.8f; x += 1.45f) stain(x, 16.98f, 1.7f, .26f, 0, LIME, .42f, 1.f, .4f, .85f);
+    stain(189.6f, 15.3f, .9f, .4f, .2f, DAMP, .45f, .5f, .2f); stain(191.7f, 15.5f, .6f, .35f, 0, DAMP, .45f, .5f, .2f); stain(197.6f, 18.3f, .6f, .3f, 0, DAMP, .5f, .4f, .2f);
     // Low Library's steps: two stands with empty frames (618, 622, 1780); a truck with cartons by the chapel's gate (1072)
     if (const int o = w.proto("cl_truck"); o >= 0) w.put(o, {60.44f, -11.95f, G(60.44f, -11.95f)}, -1.62f);
     if (const int o = w.proto("cl_stand"); o >= 0) for (vec3 q : {vec3{1.60f, -42.72f, .12f}, vec3{13.35f, -43.95f, -.35f}}) w.put(o, {q.x, q.y, G(q.x, q.y)}, q.z);
