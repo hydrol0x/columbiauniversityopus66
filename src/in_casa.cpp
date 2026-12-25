@@ -6,7 +6,7 @@
 using namespace inside;
 namespace {
 // ---- levels
-const float F1 = 41.77f /* the pavement before the door; the sill of b_casa.cpp lies under it */, F2 = 46.46f, F3 = 53.10f, TOP = 57.70f, CEIL = 52.35f /* lower edge of the ropes in the Teatro */, STAGE = F2 + .95f;
+const float F1 = 41.80f /* the pavement before the door; the sill of b_casa.cpp lies under it */, F2 = 46.46f, F3 = 53.10f, TOP = 57.70f, CEIL = 52.35f /* lower edge of the ropes in the Teatro */, STAGE = F2 + .95f;
 // ---- plan
 const float XO = 149.15f, XE = 161.30f, YO = -10.40f;                                                    // outer faces west, east, south
 const float TX0 = 149.65f, TX1 = 160.93f, TY0 = -4.60f, TY1 = 10.64f, CX = (TX0 + TX1) / 2, CY = (TY0 + TY1) / 2, SY = 14.50f;      // Teatro, back of its stage
