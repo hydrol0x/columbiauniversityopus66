@@ -41,8 +41,9 @@ git merge origin/main
 | Glitches: find and mend | no end to it: walk about, look for what is broken, mend it; see "Glitches" below. Several can do this at once, each in a part of the map named in the line | the file in which the fault arises | none | |
 | Realism pass: find what gives it away | walk the whole map and write down everything by which one sees that it is not a photograph; finding and listing, not mending; see "Realism pass" below. Several can do this at once, each in a part of the map named in the line | `docs/REALISM.md` (new), pictures in `docs/realism/` | none | |
 | Law School bridge, SIPA and what lies round it | the owner finds many things there subtly wrong, the tables first of all; everything to be checked piece by piece against photographs of the real place; see "Law School bridge and SIPA" below | `src/area_revson*.cpp`, `src/area_tables.cpp` (the part for Revson Plaza), `src/b_law.cpp`, `src/b_sipa.cpp`, `src/b_wien*.cpp`, `src/b_casa.cpp`, `src/b_eastcampus.cpp` | none | |
+| Interactivity | decide which things on the map one can use and how, then build it; see "Interactivity" below. Sitting on benches is already being made and belongs to the other side | `src/interact*` (new), a few lines in `src/player.*`, `src/main.cpp`, `src/panel.cpp`, `src/sound_world.cpp`, and the file that builds the thing itself | none | |
 
-## More about six of them
+## More about some of them
 
 **Insides**
 
@@ -92,6 +93,16 @@ git merge origin/main
 - Then the rest in the same way: paving and its joints, railings and their posts, planters, beds and trees, walls and copings, lamps, bins, signs, the sculptures and their bases, doors and glass at the foot of the Law School, SIPA's columns, entrance and windows, the underside of the deck.
 - The dates of the sources differ (films of 2021 to 2026, laser heights of 2017). Where they disagree the newest holds; tents, fences and building works are left out.
 - For every correction a picture before and after from the same place, and a line in BACKLOG.md for what remains open.
+
+**Interactivity**
+
+- First the list, then the code. Go through the campus and the streets and write into `docs/INTERACT.md` what a person there would touch or use, with one line each: the thing, how many there are, what happens, what is seen and heard, how it ends, and how much work it is. Sort by how often one passes it and how much life it adds; build from the top.
+- To start from (add, drop and reorder as you see fit): doors that open and swing shut again, revolving doors, garden gates; water fountains; vending and coffee carts where one buys something and holds it; bins that take what one holds; picking up a leaf, a frisbee, a ball, a newspaper or a book and putting it down or throwing it; the crossing buttons and the emergency telephones (a click and a light, no more); bicycles and Citi Bikes to ride; the sundial, plaques and notice boards read close by; bells; feeding squirrels and pigeons, birds that fly up; chess and tables to sit at; umbrella up in the rain; kicking through fallen leaves; dipping a hand into the fountain; a wave or a word to somebody who then looks up; a telephone to take pictures with.
+- Sitting on benches is being made already (key, look about, stand up). Use what it brings: one place that finds the nearest thing one can use, one key for all of them, one short line on the screen that says what the key would do. The key must also work on the pad (`src/pad.cpp`) and by touch, and be listed in the help and in README.md.
+- True to life before clever: weight, delay, a hand that reaches for the thing in the view from outside, sounds that fit the material, no glowing outlines, no floating signs. The hint can be switched off in the settings. Nothing that looks like a game's points, tasks or rewards.
+- Playing together: what one person opens or carries the others must see. Keep the state of each thing small (a number of the thing and of its state) and speak with whoever makes `src/online*` before fixing how it is stored.
+- New things that move are not part of the still world: they must follow `src/kept.h`, throw a shadow, stand in the way or let one pass (`src/blockers.cpp`), and cost nothing while nobody is near.
+- Each one comes with a small test: a line in the `--walk` script or a picture list that shows it before, during and after.
 
 ## Who is working on what
 
