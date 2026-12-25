@@ -38,6 +38,7 @@ void windows();                                         // clear panes of window
 void end(Renderer& r);
 // ---- tools (inside_bake.cpp, not in the browser)
 int bakeOne(const std::string& name, const std::string& dir);      // --insidelight NAME: traces the light and writes plan and pack
+int sizes();      // --insidelight sizes: how large every pack is, whole and as a telephone reads it
 bool prepare(World& w, const std::string& name);      // --inside NAME VIEWS DIR: the interior alone on a bare plain, without the campus; traced roughly unless its pack is newer than its source (RAYS=fine: as for the pack)
 // ---- the pack
 struct GVtx { int16_t p[3]; uint8_t mat, a0; int16_t n[2], uv[2]; uint8_t c[3], a1; uint16_t dayL; uint8_t dayC[2]; uint16_t lampL; uint8_t lampC[2]; uint8_t sun[SUNP]; uint8_t ao, a2; }; static_assert(sizeof(GVtx) == 36, "interior vertex");
@@ -54,7 +55,8 @@ int divide(Part& p, const std::function<bool(uint32_t, uint32_t)>& want);      /
 struct Made { uint32_t v = 0, i = 0; int rounds = 0; std::vector<uint8_t> bits; std::vector<uint32_t> base; };      // how a part was divided: corners and indices before, rounds, the answers, the undivided triangles
 std::vector<uint8_t> writePack(const Pack& p, const std::vector<Made>& how); bool readPack(const std::vector<uint8_t>& d, Pack& p); void asKept(GVtx& g);      // rounds the light to the steps of the file
 void firstUse(std::vector<GVtx>& v, std::vector<uint32_t>& i);      // corners in the order in which the triangles name them, as the file wants them
-struct Unpack { std::vector<uint8_t> d; Pack p; bool step(); /* a few milliseconds of work; false when done */ bool bad = false; size_t parts() const { return stage > 3 && stage < 20 ? p.part.size() : stage ? size_t(k) : 0; } /* so many are whole */ private: size_t at = 0; int stage = 0, k = 0, r = 0; size_t bit = 0, next = 0; Made how; std::vector<uint8_t> tmp, late; bool take(void* to, size_t n); bool stream(std::vector<uint8_t>& o); };
+constexpr int TELEPHONE = 4; extern int gLighter;      // for telephones: how many of the last rounds in which surfaces were divided for their light are left out when a pack is read (0: none, TELEPHONE: all four that follow the light; the even cells stay), and above 0 the closest version of things as well where a plainer one is there
+struct Unpack { std::vector<uint8_t> d; int less = gLighter; Pack p; bool step(); /* a few milliseconds of work; false when done */ bool bad = false; size_t parts() const { return stage > 3 && stage < 20 ? p.part.size() : stage ? size_t(k) : 0; } /* so many are whole */ private: size_t at = 0; int stage = 0, k = 0, r = 0; size_t bit = 0, next = 0; Made how; std::vector<uint8_t> tmp, late; bool take(void* to, size_t n); bool stream(std::vector<uint8_t>& o); };
 // Light is kept as brightness on a logarithmic scale and two shares of colour.
 inline uint16_t lightCode(vec3 c, uint8_t q[2]) { const float s = c.x + c.y + c.z; if (s < 1e-5f) { q[0] = q[1] = 85; return 0; } q[0] = uint8_t(clampf(c.x / s * 255 + .5f, 0, 255)); q[1] = uint8_t(clampf(c.z / s * 255 + .5f, 0, 255)); return uint16_t(clampf((std::log2(s) + 17) * 64 + .5f, 1, 2047)); }
 inline vec3 lightOf(uint16_t l, const uint8_t q[2]) { if (!l) return {0, 0, 0}; const float s = std::exp2(l / 64.f - 17), r = q[0] / 255.f, b = q[1] / 255.f; return {s * r, s * std::max(0.f, 1 - r - b), s * b}; }

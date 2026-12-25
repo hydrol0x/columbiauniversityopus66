@@ -163,6 +163,11 @@ struct Bake {
     }
 };
 }
+int sizes() {
+    std::vector<std::string> f; std::error_code ec; for (auto& e : std::filesystem::directory_iterator(assetPath("assets/inside"), ec)) if (e.path().extension() == ".pak") f.push_back(e.path().string()); std::sort(f.begin(), f.end()); printf("%-22s %8s   %18s   %18s\n", "", "file MB", "corners, card MB", "for a telephone"); double sum[3] = {};
+    for (auto& q : f) { std::vector<uint8_t> d; if (!readFile(q, d)) continue; size_t n[2] = {}; double mb[2] = {}; const int was = gLighter; for (int k = 0; k < 2; k++) { gLighter = k ? TELEPHONE : 0; Pack p; if (!readPack(d, p)) { printf("%s cannot be read\n", q.c_str()); break; } size_t i = 0; for (auto& a : p.part) n[k] += a.v.size(), i += a.i.size(); size_t v = n[k]; for (auto& t : p.thing) v += t.v.size(), i += t.i.size(); mb[k] = (double(v) * sizeof(GVtx) + double(i) * 4 + double(p.mirror.size()) * envSize() * 4) * 1e-6; } gLighter = was; sum[0] += double(d.size()) * 1e-6; sum[1] += mb[0]; sum[2] += mb[1]; printf("%-22s %8.2f   %9zu %8.1f   %9zu %8.1f%s\n", std::filesystem::path(q).stem().string().c_str(), double(d.size()) * 1e-6, n[0], mb[0], n[1], mb[1], mb[0] > 20 || n[0] > 300000 ? "   large" : ""); }
+    printf("%-22s %8.1f   %18.1f   %18.1f\n", "all", sum[0], sum[1], sum[2]); return 0;
+}
 int bakeOne(const std::string& name, const std::string& dir) {
     if (name == "all") { int bad = 0; for (auto& q : registry()) bad += bakeOne(q.name, dir); return bad; }
     Bake b; b.quick = getenv("QUICK") != nullptr; if (!b.make(name)) return 1; b.run(); std::error_code ec; std::filesystem::create_directories(dir, ec); const auto d = writePack(b.pack, b.how); const std::string f = dir + "/" + name; FILE* o = fopen((f + ".pak.new").c_str(), "wb"); if (!o || fwrite(d.data(), 1, d.size(), o) != d.size()) { if (o) fclose(o); return 1; } fclose(o); rename((f + ".pak.new").c_str(), (f + ".pak").c_str()); const std::string t = writePlan(b.k.plan); o = fopen((f + ".plan").c_str(), "w"); if (!o) return 1; fputs(t.c_str(), o); fclose(o);
