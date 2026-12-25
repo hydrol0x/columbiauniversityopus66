@@ -190,7 +190,7 @@ void MeshBuilder::railing(const std::vector<vec3>& p, float h, Mat m, float post
 }
 void ribbon(MeshBuilder& b, const std::vector<vec3>& p, float w, Mat m) { for (size_t k = 0; k + 1 < p.size(); k++) { vec3 s = normalize(cross(p[k + 1] - p[k], {0, 0, 1})) * (w / 2); b.quad(p[k] - s, p[k] + s, p[k + 1] + s, p[k + 1] - s, m); } }
 vec3 instXf(const Inst& i, const Vtx& v) {
-    float ax = v.u, ay = v.v, cy = (v.ex[0] - 128) / 127.f; vec3 p{v.p.x * i.scale + ax * i.hw, v.p.y * i.scale, v.p.z * i.scale + ay * i.hh + cy * i.hw}; float c = std::cos(i.yaw), s = std::sin(i.yaw); return {i.p.x + p.x * c - p.y * s, i.p.y + p.x * s + p.y * c, i.p.z + p.z};
+    const bool lies = i.hw > 50; /* on a slope, see gbuffer.vert */ const float hw = lies ? 0 : i.hw, hh = lies ? 0 : i.hh; float ax = v.u, ay = v.v, cy = (v.ex[0] - 128) / 127.f; vec3 p{v.p.x * i.scale + ax * hw, v.p.y * i.scale, v.p.z * i.scale + ay * hh + cy * hw}; if (lies) p.z += p.x * (i.hw - 100) + p.y * i.hh; float c = std::cos(i.yaw), s = std::sin(i.yaw); return {i.p.x + p.x * c - p.y * s, i.p.y + p.x * s + p.y * c, i.p.z + p.z};
 }
 vec3 instN(const Inst& i, const Vtx& v) { vec3 n = unpackN(v.n); float c = std::cos(i.yaw), s = std::sin(i.yaw); return {n.x * c - n.y * s, n.x * s + n.y * c, n.z}; }
 void World::put(int id, vec3 p, float yaw, float hw, float hh, Tint t, float scale, float seed, int e0, int e1) {

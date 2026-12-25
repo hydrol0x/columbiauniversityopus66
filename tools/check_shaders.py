@@ -79,6 +79,12 @@ for f in src:
         for n in own[g]: at.setdefault(n, []).append(os.path.basename(g))
     for n, q in at.items():
         if len(q) > 1: print('%s: the global %s stands in %s' % (os.path.basename(f), n, ' and '.join(q))); bad = 1
+# two calls that return nothing joined by a comma: a graphics card takes it, a browser does not
+none = {m[1] for s in src.values() for m in re.finditer(r'\bvoid\s+(\w+)\s*\(', s)}
+for f, s in src.items():
+    for n, l in enumerate(s.split('\n'), 1):
+        for m in re.finditer(r'\),\s*(\w+)\(', l):
+            if m[1] in none: print('%s:%d: %s() returns nothing and stands after a comma' % (os.path.basename(f), n, m[1])); bad = 1
 # What a telephone may do in one program (the least that WebGL 2 promises, and many have no more): counted for every program that the engine builds, for each kind of device (TIER, src/quality.h)
 import shutil, subprocess
 LEAST = {'textures': 16, 'vectors from corners to pixels': 15, 'vectors of numbers for the pixels': 224, 'vectors of numbers for the corners': 256, 'values of a corner': 16, 'targets': 4, 'bytes in a block': 16384}
