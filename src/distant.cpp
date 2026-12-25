@@ -1,5 +1,6 @@
-// See distant.h. The file holds each square in up to three steps, for eyes to which a pixel is 4.5, 11 and 30 centimetres wide there. Its steps share their corners: those of the coarsest come first. The packed squares stay in memory
-// (a tenth of what they unpack to); on the graphics card is of each only the step that is needed, and of those near by the middle one, for the shadow maps.
+// See distant.h. Each square is there in up to three steps, for eyes to which a pixel is 4.5, 11 and 30 centimetres wide there. The steps share their corners: those of the coarsest come first. far.blk holds the coarsest step of all
+// squares and stays in memory packed; what the finer ones need besides lies in a file for each square (squarefar000.blk), which is brought when somebody gets near enough. On the graphics card is of each square only the step that is
+// needed, and of those near by the middle one, for the shadow maps.
 #include "distant.h"
 #include "cook.h"
 #include "lists.h"
@@ -13,8 +14,11 @@
 #include <cstring>
 #include <map>
 #include <unordered_map>
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#endif
 namespace {
-struct Square { int32_t i = 0, j = 0, wide = 64, first = 0 /* the finest step there is: of the wide squares, beyond the campus and its neighbours, only the coarsest */; vec3 lo, hi; uint32_t nv[3] = {0, 0, 0} /* corners that the steps up to this one need */, ni[3] = {0, 0, 0}, piece[3] = {0, 0, 0}, pieces[3] = {0, 0, 0}; uint32_t at[4] = {0, 0, 0, 0} /* where the parts for the steps 2, 1, 0 begin in the packed data, and their end */; };
+struct Square { int32_t i = 0, j = 0, wide = 64, first = 0 /* the finest step there is: of the wide squares, beyond the campus and its neighbours, only the coarsest */; vec3 lo, hi; uint32_t nv[3] = {0, 0, 0} /* corners that the steps up to this one need */, ni[3] = {0, 0, 0}, piece[3] = {0, 0, 0}, pieces[3] = {0, 0, 0}; uint32_t at[4] = {0, 0, 0, 0} /* where its coarsest step begins in the packed data and where it ends; where in the file of its own the parts for the steps 1 and 0 end */; };
 struct Piece { uint32_t first, count; vec3 lo, hi; };
 struct Corner { uint16_t x, y, z, t; uint32_t n; float u, v; uint8_t c[4], e[4]; }; static_assert(sizeof(Corner) == 28, "as laid out in the vertex array");
 const uint32_t MARK = 0x53524146, VERSION = 1; const int STEPS = 3; const float PIXEL[STEPS] = {.045f, .11f, .30f};      // metres
@@ -22,7 +26,7 @@ const uint32_t MARK = 0x53524146, VERSION = 1; const int STEPS = 3; const float 
 struct Raw { int32_t x, y, z; uint32_t n; int32_t u, v; uint8_t c[4], e[4]; }; const float XY = 256, Z = 512, UV = 256;
 Corner toCard(const Raw& r) {
     Corner c; const int32_t tx = std::clamp((r.x >> 16) + 32, 0, 63), ty = std::clamp((r.y >> 16) + 16, 0, 63), tz = std::clamp((r.z >> 16) + 4, 0, 15); c.x = uint16_t(r.x & 65535); c.y = uint16_t(r.y & 65535); c.z = uint16_t(r.z & 65535); c.t = uint16_t(tx | ty << 6 | tz << 12); c.n = r.n; c.u = float(r.u) / UV; c.v = float(r.v) / UV; memcpy(c.c, r.c, 4); memcpy(c.e, r.e, 4); return c; }
-struct Spot { int8_t step = -1 /* on the card; -1: none */, want = -1; bool far = false, none = false, bare = false; float d = 0; uint32_t v0 = 0, i0[3] = {0, 0, 0}, nv = 0, ni = 0; };
+struct Spot { int8_t step = -1 /* on the card; -1: none */, want = -1; bool far = false, none = false, bare = false, bad = false; float d = 0; uint32_t v0 = 0, i0[3] = {0, 0, 0}, nv = 0, ni = 0; };
 struct Gaps {      // what is free of a buffer, by where it begins
     std::map<uint32_t, uint32_t> free; uint32_t all = 0;
     void more(uint32_t n) { give(all, n); all += n; }
@@ -30,7 +34,7 @@ struct Gaps {      // what is free of a buffer, by where it begins
     bool take(uint32_t n, uint32_t& at) { auto best = free.end(); for (auto f = free.begin(); f != free.end(); ++f) if (f->second >= n && (best == free.end() || f->second < best->second)) best = f; if (best == free.end()) return false; at = best->first; const uint32_t rest = best->second - n; free.erase(best); if (rest) free.emplace(at + n, rest); return true; } };
 }
 struct Distant::All {
-    bool there = false, sides = false; std::vector<Square> sq; std::vector<Piece> pc; std::vector<uint8_t> data; std::vector<Spot> of; std::vector<int> cell /* of Renderer::cells: its square, or -1 */; Gaps fv, fi; GLuint vao = 0, vb = 0, eb = 0, ib = 0; Renderer::Prog shade; Renderer::Runs runs; vec3 was{1e9f, 0, 0}; size_t bytes = 0; float from[STEPS] = {};
+    bool there = false, sides = false; std::vector<Square> sq; std::vector<Piece> pc; std::vector<uint8_t> data /* the whole file; the squares begin at base */; size_t base = 0; std::string dir, later /* the file that the page has still to bring */; std::vector<double> wait; std::vector<Spot> of; std::vector<int> cell /* of Renderer::cells: its square, or -1 */; Gaps fv, fi; GLuint vao = 0, vb = 0, eb = 0, ib = 0; Renderer::Prog shade; Renderer::Runs runs; vec3 was{1e9f, 0, 0}; size_t bytes = 0; float from[STEPS] = {};
 };
 namespace {
 Distant::All D;
@@ -46,23 +50,35 @@ void grow(uint32_t nv, uint32_t ni) {
     if (ni) { GLuint q = 0; glGenBuffers(1, &q); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, q); glBufferData(GL_ELEMENT_ARRAY_BUFFER, GLsizeiptr(D.fi.all + ni) * 4, nullptr, GL_STATIC_DRAW); if (D.fi.all) {      /* WebGL copies indices only between two buffers of indices, so the old one is read from its own place */ glBindBuffer(GL_COPY_READ_BUFFER, D.ib); glCopyBufferSubData(GL_COPY_READ_BUFFER, GL_ELEMENT_ARRAY_BUFFER, 0, 0, GLsizeiptr(D.fi.all) * 4); glBindBuffer(GL_COPY_READ_BUFFER, 0); } glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0); if (D.ib) glDeleteBuffers(1, &D.ib); D.ib = q; D.fi.more(ni); }
     layout(); D.bytes = size_t(D.fv.all) * (D.sides ? 36 : 28) + size_t(D.fi.all) * 4; }
 void drop(Spot& s) { if (s.step < 0) return; D.fv.give(s.v0, s.nv); D.fi.give(s.i0[2], s.ni); s.step = -1; }
-bool unpack(const Square& q, int step, std::vector<Corner>& v, std::vector<uint64_t>& e, std::vector<uint32_t>& i, uint32_t (&i0)[3]) {
-    v.clear(); e.clear(); i.clear(); static std::vector<Raw> r; static std::vector<uint64_t> es; for (int s = STEPS - 1; s >= step; s--) { Ark a; a.out = false; const int part = STEPS - 1 - s; a.d.assign(D.data.begin() + q.at[part], D.data.begin() + q.at[part + 1]); const uint32_t n0 = s == STEPS - 1 ? 0 : q.nv[s + 1], n = q.nv[s] - n0; r.resize(n); es.resize(n); if (n) a.row(r.data(), n, sizeof(Raw)), a.row(es.data(), n, 8); for (auto& x : r) v.push_back(toCard(x)); if (D.sides) e.insert(e.end(), es.begin(), es.end()); i0[s] = uint32_t(i.size()); i.resize(i.size() + q.ni[s]); if (q.ni[s]) a.index(&i[i0[s]], q.ni[s]); if (!a.good) return false; } return true; }
-bool bring(int k, int step) {
-    const Square& q = D.sq[size_t(k)]; Spot& s = D.of[size_t(k)]; static std::vector<Corner> v; static std::vector<uint64_t> e; static std::vector<uint32_t> i; uint32_t i0[3] = {0, 0, 0}; if (!unpack(q, step, v, e, i, i0)) return false; drop(s); if (i.empty()) { s.step = int8_t(step); s.nv = s.ni = 0; return true; } const uint32_t nv = uint32_t(v.size()), ni = uint32_t(i.size()); uint32_t v0 = 0, at = 0;
+// Is a file there? In a browser the page brings it when it is first asked for (web/loader.js)
+bool here([[maybe_unused]] const std::string& f) {
+#ifdef __EMSCRIPTEN__
+    return EM_ASM_INT({ return Module.has(UTF8ToString($0)) ? 1 : 0; }, f.c_str());
+#else
+    return true;
+#endif
+}
+std::string fineName(int k) { char b[24]; snprintf(b, sizeof b, "squarefar%03d.blk", k); return D.dir + b; }
+bool unpack(const Square& q, int k, int step, std::vector<Corner>& v, std::vector<uint64_t>& e, std::vector<uint32_t>& i, uint32_t (&i0)[3]) {
+    v.clear(); e.clear(); i.clear(); static std::vector<Raw> r; static std::vector<uint64_t> es; std::vector<uint8_t> fine; if (step < STEPS - 1 && (!readFile(fineName(k), fine) || fine.size() < q.at[3])) return false;
+    for (int s = STEPS - 1; s >= step; s--) { Ark a; a.out = false; if (s == STEPS - 1) a.d.assign(D.data.begin() + std::ptrdiff_t(D.base + q.at[0]), D.data.begin() + std::ptrdiff_t(D.base + q.at[1])); else a.d.assign(fine.begin() + std::ptrdiff_t(s ? 0 : q.at[2]), fine.begin() + std::ptrdiff_t(s ? q.at[2] : q.at[3]));
+        const uint32_t n0 = s == STEPS - 1 ? 0 : q.nv[s + 1], n = q.nv[s] - n0; r.resize(n); es.resize(n); if (n) a.row(r.data(), n, sizeof(Raw)), a.row(es.data(), n, 8); for (auto& x : r) v.push_back(toCard(x)); if (D.sides) e.insert(e.end(), es.begin(), es.end()); i0[s] = uint32_t(i.size()); i.resize(i.size() + q.ni[s]); if (q.ni[s]) a.index(&i[i0[s]], q.ni[s]); if (!a.good) return false; } return true; }
+enum { BROUGHT, LATER, FULL }; int bring(int k, int step) {
+    if (step < STEPS - 1 && !here(fineName(k))) return LATER;      // the page brings it
+    const Square& q = D.sq[size_t(k)]; Spot& s = D.of[size_t(k)]; static std::vector<Corner> v; static std::vector<uint64_t> e; static std::vector<uint32_t> i; uint32_t i0[3] = {0, 0, 0}; if (!unpack(q, k, step, v, e, i, i0)) { if (!s.bad) fprintf(stderr, "far square %d is missing or damaged\n", k); s.bad = true; return LATER; } drop(s); if (i.empty()) { s.step = int8_t(step); s.nv = s.ni = 0; return BROUGHT; } const uint32_t nv = uint32_t(v.size()), ni = uint32_t(i.size()); uint32_t v0 = 0, at = 0;
     for (int tries = 0;; tries++) {
-        const bool a = D.fv.take(nv, v0), b = D.fi.take(ni, at); if (a && b) break; if (a) D.fv.give(v0, nv); if (b) D.fi.give(at, ni); if (tries > 400) return false;
+        const bool a = D.fv.take(nv, v0), b = D.fi.take(ni, at); if (a && b) break; if (a) D.fv.give(v0, nv); if (b) D.fi.give(at, ni); if (tries > 400) return FULL;
         // no room: first the squares that hold more than they need, then more room up to the limit, then the farthest go down to their coarsest step
         int who = -1; float most = 0; const bool full = D.bytes > size_t(kTake[tierNow()].room) << 20; for (size_t j = 0; j < D.of.size(); j++) { auto& o = D.of[j]; if (int(j) == k || o.step < 0 || o.step >= (full ? STEPS - 1 : o.want)) continue; if (o.d > most) most = o.d, who = int(j); } if (who >= 0) { drop(D.of[size_t(who)]); bring(who, full ? STEPS - 1 : D.of[size_t(who)].want); continue; }
         grow(a ? 0 : std::max(nv, D.fv.all / 4 + 65536), b ? 0 : std::max(ni, D.fi.all / 4 + 262144)); }
     for (uint32_t& x : i) x += v0; glBindVertexArray(0); glBindBuffer(GL_ARRAY_BUFFER, D.vb); glBufferSubData(GL_ARRAY_BUFFER, GLintptr(v0) * 28, GLsizeiptr(nv) * 28, v.data()); if (D.sides) { glBindBuffer(GL_ARRAY_BUFFER, D.eb); glBufferSubData(GL_ARRAY_BUFFER, GLintptr(v0) * 8, GLsizeiptr(nv) * 8, e.data()); } glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, D.ib); glBufferSubData(GL_ELEMENT_ARRAY_BUFFER, GLintptr(at) * 4, GLsizeiptr(ni) * 4, i.data()); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
-    s.step = int8_t(step); s.v0 = v0; s.nv = nv; s.ni = ni; for (int j = step; j < STEPS; j++) s.i0[j] = at + i0[j]; return true; }
+    s.step = int8_t(step); s.v0 = v0; s.nv = nv; s.ni = ni; for (int j = step; j < STEPS; j++) s.i0[j] = at + i0[j]; return BROUGHT; }
 void join(const Square& q, const Spot& s, int step, const vec4 pl[6], int skip, const Occluder* occ, bool ask) {      // the pieces of a square that count, those next to each other as one; a gap of up to two pieces costs less than another call
     uint32_t from = 0, to = 0, gap = 0; auto end = [&] { if (to > from) D.runs.add(Piece{s.i0[step] + from, to - from, {}, {}}); from = to = 0; };
     for (uint32_t k = q.piece[step]; k < q.piece[step] + q.pieces[step]; k++) { const Piece& p = D.pc[k]; const bool on = seen(pl, p.lo, p.hi, skip) && !(occ && occ->hidden(p.lo, p.hi)) && !(ask && !Sight::box(p.lo, p.hi)); if (on) { if (to > from && gap <= 2 && p.first >= to) to = p.first + p.count; else end(), from = p.first, to = p.first + p.count; gap = 0; } else gap++; } end(); }
 }
 bool Distant::load(Renderer& r, const std::string& file) {
-    D.there = false; Ark a; a.out = false; if (!readFile(file, a.d)) return false; uint32_t mark = 0, version = 0; a(mark, version); if (mark != MARK || version != VERSION) { fprintf(stderr, "%s: not a file of far squares of this version\n", file.c_str()); return false; } a(D.sq, D.pc); uint32_t n = 0; a.raw(&n, 4); if (!a.good || a.at + n != a.d.size()) { fprintf(stderr, "%s is damaged\n", file.c_str()); D.sq.clear(); return false; } D.data.assign(a.d.begin() + std::ptrdiff_t(a.at), a.d.end()); std::vector<uint8_t>().swap(a.d);
+    D.there = false; D.later.clear(); if (r.web && !here(file)) { D.later = file; return false; }      /* nobody waits for it at the start: look() asks again */ D.dir = file.substr(0, file.rfind('/') + 1); Ark a; a.out = false; if (!readFile(file, a.d)) return false; uint32_t mark = 0, version = 0; a(mark, version); if (mark != MARK || version != VERSION) { fprintf(stderr, "%s: not a file of far squares of this version\n", file.c_str()); return false; } a(D.sq, D.pc); uint32_t n = 0; a.raw(&n, 4); if (!a.good || a.at + n != a.d.size()) { fprintf(stderr, "%s is damaged\n", file.c_str()); D.sq.clear(); return false; } D.data.swap(a.d); D.base = a.at;
     D.of.assign(D.sq.size(), {}); D.cell.assign(r.cells.size(), -1); std::map<std::array<int, 3>, int> of; for (size_t k = 0; k < D.sq.size(); k++) of[{D.sq[k].i, D.sq[k].j, D.sq[k].wide}] = int(k);
     for (size_t c = 0; c < r.cells.size(); c++) {      // the cell whose triangles have their middle in this square: most of its runs say which
         const auto& C = r.cells[c]; std::map<int, double> say; for (int h = C.first; h < C.last; h++) { const auto& q = r.chunks[size_t(h)]; const vec3 m = (q.lo + q.hi) * .5f; for (int wide : {64, 320}) if (auto f = of.find({int(std::floor(m.x / float(wide))), int(std::floor(m.y / float(wide))), wide}); f != of.end()) { const Square& s = D.sq[size_t(f->second)]; if (C.lo.x < s.lo.x - 1 || C.lo.y < s.lo.y - 1 || C.hi.x > s.hi.x + 1 || C.hi.y > s.hi.y + 1) continue; say[f->second] += double(q.count) / (1 + double(length(s.lo - C.lo) + length(s.hi - C.hi))); } }
@@ -73,13 +89,14 @@ bool Distant::load(Renderer& r, const std::string& file) {
 }
 bool Distant::on() { return D.there && sw(SW_DISTANT); }
 void Distant::look(Renderer& r, const Camera& c) {
+    if (!D.later.empty() && r.frameNo % 30 == 0) { const std::string f = D.later; load(r, f); }
     if (!on() || r.idPass) { for (auto& s : D.of) s.far = false; return; }
     const float wide = 2 * std::tan(c.fov * PI / 360) / float(std::max(1, r.hh)), least = kTake[tierNow()].least; for (int s = 0; s < STEPS; s++) D.from[s] = std::max(least, PIXEL[s] / wide);      // how wide a pixel is a metre away: from there on each step looks like the full world
     const bool leap = length(c.p - D.was) > 40 || r.accum >= 0 || r.still; D.was = c.p; static std::vector<std::pair<float, int>> want; want.clear();
     for (size_t c1 = 0; c1 < D.cell.size() && c1 < r.cells.size(); c1++) if (const int k = D.cell[c1]; k >= 0) D.of[size_t(k)].bare = r.cells[c1].first == r.cells[c1].last;      // its full version has not come yet (nearby.cpp), and there is no other: then this one stands there however near it is
     for (size_t k = 0; k < D.sq.size(); k++) { auto& s = D.of[k]; const auto& q = D.sq[k]; if (s.none) continue; s.d = boxDist(c.p, q.lo, q.hi); s.far = s.bare || s.d >= D.from[q.first] - (s.far ? 4 : 0); int w = q.first; while (w < STEPS - 1 && s.d >= D.from[w + 1]) w++; s.want = int8_t(s.far ? w : std::max(1, q.first)); int early = q.first; while (early < STEPS - 1 && s.d - 26 >= D.from[early + 1]) early++;      // a little before it is needed
         const int need = s.bare || s.d >= D.from[0] - 26 ? early : std::max(1, q.first); if (s.step < 0 || s.step > need) want.push_back({s.step > s.want || s.step < 0 ? s.d - 1e4f : s.d, int(k)}); }
-    std::sort(want.begin(), want.end()); const double t0 = nowSeconds(); for (auto& w : want) { auto& s = D.of[size_t(w.second)]; const int first = D.sq[size_t(w.second)].first; int need = first; while (need < STEPS - 1 && s.d - 26 >= D.from[need + 1]) need++; if (!s.bare && s.d < D.from[0] - 26) need = std::max(1, first); if (!bring(w.second, need)) break; if (!leap && nowSeconds() - t0 > .002) break; }
+    std::sort(want.begin(), want.end()); const double t0 = nowSeconds(), now = t0; D.wait.resize(D.sq.size(), 0); for (auto& w : want) { auto& s = D.of[size_t(w.second)]; const int first = D.sq[size_t(w.second)].first; int need = first; while (need < STEPS - 1 && s.d - 26 >= D.from[need + 1]) need++; if (!s.bare && s.d < D.from[0] - 26) need = std::max(1, first); if (s.bad || (need < STEPS - 1 && s.step == STEPS - 1 && D.wait[size_t(w.second)] > now)) continue; const int how = bring(w.second, need); if (how == FULL) break; if (how == LATER) { D.wait[size_t(w.second)] = now + .25; /* asked again in a while; until then the coarse one stands there */ if (s.step < 0) bring(w.second, STEPS - 1); } if (!leap && nowSeconds() - t0 > .002) break; }
 }
 bool Distant::takes(int c) { if (!on() || size_t(c) >= D.cell.size()) return false; const int k = D.cell[size_t(c)]; return k >= 0 && D.of[size_t(k)].far && D.of[size_t(k)].step >= 0; }
 bool Distant::has(uint32_t, uint32_t) { return false; }      // parts are drawn as copies of their models at every distance: melted in they would need several times the memory
@@ -108,7 +125,7 @@ bool readFull(const std::string& dir, World& w, Player& me, Renderer& r, const c
 bool Distant::read(const std::string& dir, World& w, Player& me, Renderer& r, const char* kind, Full& f, std::vector<Ink>* ink, const std::function<bool(size_t, int)>& want) {
     glLoad(nothing); Cook c{w, me, r}; auto read = [&](const std::string& name, Ark& a) { a.out = false; if (readFile(dir + "/" + name + ".blk", a.d)) return true; fprintf(stderr, "%s/%s.blk is missing\n", dir.c_str(), name.c_str()); return false; }; auto well = [&](const std::string& name, const Ark& a) { if (!a.good) fprintf(stderr, "%s/%s.blk is damaged\n", dir.c_str(), name.c_str()); return a.good; };
     { Ark a; if (!read("world", a)) return false; const bool again = !r.pg.empty(); World w2; Renderer* r2 = again ? new Renderer : &r; Cook c2{again ? w2 : w, me, *r2}; c2.block(a, 0); c.big = c2.big; c.slice = c2.slice; c.tier = c2.tier; if (!well("world", a)) return false; }
-    if (ink) { Ark a; if (!read("maps", a)) return false; c.block(a, 3); if (!well("maps", a)) return false; auto& b = gKept[r.print.vbo]; ink->resize(b.size() / sizeof(Ink)); memcpy(ink->data(), b.data(), ink->size() * sizeof(Ink)); gKept.clear(); }
+    if (ink) { Ark a; if (!read(c.name(Cook::LETTERS), a)) return false; c.block(a, Cook::LETTERS); if (!well("letters", a)) return false; auto& b = gKept[r.print.vbo]; ink->resize(b.size() / sizeof(Ink)); memcpy(ink->data(), b.data(), ink->size() * sizeof(Ink)); gKept.clear(); }
     std::vector<uint32_t> to; for (int turn = 0; turn < 2; turn++) {      // the indices first: they say which corners are wanted, and only those are kept
         for (int k = Cook::OWN; k < c.blocks(); k++) { const std::string name = c.name(k); const auto& s = c.slice[size_t(k - Cook::OWN)]; const auto& b = c.big[size_t(s.big)]; if (name.rfind(kind, 0)) continue; const char what = name[6]; if ((what == 'i') != !turn) continue; Ark a; if (!read(name, a)) return false;
             if (what == 'i') f.i.resize(b.n), a.index(&f.i[s.from], s.n); else if (what == 'e') f.e.resize(b.n), a.row(&f.e[s.from], s.n, 8); else if (!want) f.v.resize(b.n), a.corners(&f.v[s.from], s.n, 0, 0, false); else { std::vector<Vtx> t(s.n); a.corners(t.data(), s.n, 0, 0, false); for (size_t j = 0; j < s.n; j++) if (to[s.from + j] != ~0u) f.v[to[s.from + j]] = t[j]; } if (!well(name, a)) return false; }
@@ -146,8 +163,10 @@ int Distant::make(int argc, char** argv) {
         if (keep) { Ark k; k.one(M.q); k(M.pc, M.d); uint64_t was = M.was, seen1 = M.seen; k(was, seen1); k.raw(M.off, 12); if (FILE* f = fopen(mine.c_str(), "wb")) { fwrite(k.d.data(), 1, k.d.size(), f); fclose(f); } }
         fprintf(stderr, "far: %d of %zu, square %d %d of %d m: %zu k triangles, %zu k to be seen, %.1f %.1f %.1f k (%.3f %.3f %.3f %% of the pixels differ), %.0f kB, %.0fs\n", ++done, todo.size(), M.q.i, M.q.j, M.q.wide, M.was / 1000, M.seen / 1000, M.q.ni[0] / 3e3, M.q.ni[1] / 3e3, M.q.ni[2] / 3e3, M.off[0] * 100, M.off[1] * 100, M.off[2] * 100, double(M.d.size()) * 1e-3, nowSeconds() - t0); } };
     { std::vector<std::thread> t; const int jobs = getenv("FARJOBS") ? atoi(getenv("FARJOBS")) : 2; for (int k = 0; k < jobs; k++) t.emplace_back(job); for (auto& x : t) x.join(); }
-    Ark a; uint32_t mark = MARK, version = VERSION; std::vector<Square> sq; std::vector<Piece> pc; std::vector<uint8_t> d; size_t sum[5] = {}; for (auto& M : made) { if (!M.q.nv[0]) continue; for (int s = 0; s < STEPS; s++) M.q.piece[s] += uint32_t(pc.size()), sum[s] += M.q.ni[s] / 3; sum[3] += M.was; sum[4] += M.seen; for (uint32_t& x : M.q.at) x += uint32_t(d.size()); pc.insert(pc.end(), M.pc.begin(), M.pc.end()); d.insert(d.end(), M.d.begin(), M.d.end()); sq.push_back(M.q); }
-    a(mark, version, sq, pc); const size_t head = a.d.size(); uint32_t n = uint32_t(d.size()); a.raw(&n, 4); a.raw(d.data(), d.size()); const std::string to = std::string(argv[3]) + "/far.blk"; FILE* f = fopen(to.c_str(), "wb"); if (!f || fwrite(a.d.data(), 1, a.d.size(), f) != a.d.size() || fclose(f)) { fprintf(stderr, "%s could not be written\n", to.c_str()); return 1; }
+    Ark a; uint32_t mark = MARK, version = VERSION; std::vector<Square> sq; std::vector<Piece> pc; std::vector<uint8_t> d; size_t sum[5] = {}, files = 0; double fine = 0; const std::string out = std::string(argv[3]) + "/"; auto write = [&](const std::string& name, const void* p, size_t n) { FILE* f = fopen((out + name).c_str(), "wb"); if (f && fwrite(p, 1, n, f) == n && !fclose(f)) return true; fprintf(stderr, "%s%s could not be written\n", out.c_str(), name.c_str()); return false; }; D.dir.clear();
+    for (auto& M : made) { if (!M.q.nv[STEPS - 1]) continue; for (int s = 0; s < STEPS; s++) M.q.piece[s] += uint32_t(pc.size()), sum[s] += M.q.ni[s] / 3; sum[3] += M.was; sum[4] += M.seen; pc.insert(pc.end(), M.pc.begin(), M.pc.end()); if (!M.q.first) { if (!write(fineName(int(sq.size())), &M.d[M.q.at[1]], M.q.at[3] - M.q.at[1])) return 1; files++; fine += double(M.q.at[3] - M.q.at[1]); }
+        const uint32_t end1 = M.q.at[1], end2 = M.q.at[2], end3 = M.q.at[3]; M.q.at[0] = uint32_t(d.size()); d.insert(d.end(), M.d.begin(), M.d.begin() + end1); M.q.at[1] = uint32_t(d.size()); M.q.at[2] = end2 - end1; M.q.at[3] = end3 - end1; sq.push_back(M.q); }
+    a(mark, version, sq, pc); const size_t head = a.d.size(); uint32_t n = uint32_t(d.size()); a.raw(&n, 4); a.raw(d.data(), d.size()); if (!write("far.blk", a.d.data(), a.d.size())) return 1; fprintf(stderr, "far: %.1f MB in %zu files that come when somebody gets near\n", fine * 1e-6, files);
     fprintf(stderr, "far: %zu squares, %.2f M triangles, %.2f to be seen; steps %.2f %.2f %.2f M; %zu pieces; %.1f MB, of it %.1f for boxes; %.0fs\n", sq.size(), sum[3] * 1e-6, sum[4] * 1e-6, sum[0] * 1e-6, sum[1] * 1e-6, sum[2] * 1e-6, pc.size(), double(a.d.size()) * 1e-6, double(head) * 1e-6, nowSeconds() - t0); return 0;
 }
 #endif

@@ -12,12 +12,22 @@
 #include <cmath>
 #include <cstring>
 #include <unordered_map>
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#endif
 void vtxLayout(); bool instMap();
 struct Plants::All {
-    struct Model { std::string name; uint32_t first[3] = {0, 0, 0}, count[3] = {0, 0, 0}; int32_t from = 0 /* the first step that saves anything */; void ark(Ark& a) { a.one(name); a.raw(first, 12); a.raw(count, 12); a.one(from); } }; bool there = false; std::vector<int> of /* prototype: its model, or -1 */; std::vector<uint32_t> mine /* the prototypes that have one */; std::vector<Model> model; std::vector<Renderer::PG> pg; GLuint vao = 0, vb = 0, ib = 0, dyn = 0; Renderer::List list; float from[3] = {1e9f, 1e9f, 1e9f}, bias = 1; };
+    struct Model { std::string name; uint32_t first[3] = {0, 0, 0}, count[3] = {0, 0, 0}; int32_t from = 0 /* the first step that saves anything */; void ark(Ark& a) { a.one(name); a.raw(first, 12); a.raw(count, 12); a.one(from); } }; bool there = false; std::vector<int> of /* prototype: its model, or -1 */; std::vector<uint32_t> mine /* the prototypes that have one */; std::vector<Model> model; std::vector<Renderer::PG> pg; GLuint vao = 0, vb = 0, ib = 0, dyn = 0; Renderer::List list; float from[3] = {1e9f, 1e9f, 1e9f}, bias = 1; std::string later; };
 static Plants::All L; static const float PIXEL[3] = {.10f, .20f, .40f}; static const uint32_t MARK = 0x544E4C50, VERSION = 1;
+static bool here([[maybe_unused]] const std::string& f) {      // in a browser the page brings a file when it is first asked for (web/loader.js)
+#ifdef __EMSCRIPTEN__
+    return EM_ASM_INT({ return Module.has(UTF8ToString($0)) ? 1 : 0; }, f.c_str());
+#else
+    return true;
+#endif
+}
 bool Plants::load(Renderer& r, const std::string& file) {
-    L.there = false; Ark a; a.out = false; if (!readFile(file, a.d)) return false; uint32_t mark = 0, version = 0, nv = 0; a(mark, version); if (mark != MARK || version != VERSION) { fprintf(stderr, "%s: not a file of lighter plants of this version\n", file.c_str()); return false; }
+    L.there = false; L.later.clear(); if (r.web && !here(file)) { L.later = file; return false; }      /* nobody waits for it at the start: look() asks again */ Ark a; a.out = false; if (!readFile(file, a.d)) return false; uint32_t mark = 0, version = 0, nv = 0; a(mark, version); if (mark != MARK || version != VERSION) { fprintf(stderr, "%s: not a file of lighter plants of this version\n", file.c_str()); return false; }
     a(L.model, nv); std::vector<Vtx> v(nv); std::vector<uint32_t> i; if (nv) a.corners(v.data(), nv, 1024, 4096, true); a.triangles(i); if (!a.good) { fprintf(stderr, "%s is damaged\n", file.c_str()); return false; }
     L.of.assign(r.pg.size(), -1); L.mine.clear(); L.pg.assign(r.pg.size(), {}); size_t met = 0; for (size_t k = 0; k < L.model.size(); k++) if (auto it = r.world->protoId.find(L.model[k].name); it != r.world->protoId.end() && size_t(it->second) < r.pg.size()) { const size_t q = size_t(it->second); L.of[q] = int(k); L.mine.push_back(uint32_t(q)); for (int l = 0; l < 3; l++) L.pg[q].first[l] = L.model[k].first[l], L.pg[q].count[l] = L.model[k].count[l]; met++; }
     if (!L.vao) glGenVertexArrays(1, &L.vao), glGenBuffers(1, &L.vb), glGenBuffers(1, &L.ib); glBindVertexArray(L.vao); glBindBuffer(GL_ARRAY_BUFFER, L.vb); glBufferData(GL_ARRAY_BUFFER, GLsizeiptr(v.size() * 32), v.data(), GL_STATIC_DRAW); vtxLayout(); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, L.ib); glBufferData(GL_ELEMENT_ARRAY_BUFFER, GLsizeiptr(i.size() * 4), i.data(), GL_STATIC_DRAW);
@@ -25,6 +35,7 @@ bool Plants::load(Renderer& r, const std::string& file) {
 }
 bool Plants::on() { return L.there && sw(SW_PLANTS); }
 void Plants::look(Renderer& r, const Camera& c) {      // how wide a pixel is a metre away: from there on each version looks like the model
+    if (!L.later.empty() && r.frameNo % 30 == 7) { const std::string f = L.later; load(r, f); }
     L.bias = c.fov / 62; const float wide = 2 * std::tan(c.fov * PI / 360) / float(std::max(1, r.hh)); for (int s = 0; s < 3; s++) L.from[s] = on() && !r.idPass ? std::max(40.f, PIXEL[s] / wide) : 1e9f;
 }
 float Plants::from(uint32_t k) { return on() && k < L.of.size() && L.of[k] >= 0 ? L.from[L.model[size_t(L.of[k])].from] * L.bias : 1e9f; }
