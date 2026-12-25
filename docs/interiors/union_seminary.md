@@ -2,6 +2,14 @@
 Allen & Collens 1908-10, Brown Memorial Tower finished in the 1920s, James Tower 1928. Outside: src/b_union.cpp. The west range north of the quadrangle is now Claremont Hall (b_claremonthall.cpp, 2023).
 Legend: [D] documented (source in part 5; read as search-result text, the pages themselves could not be opened). [C] taken from the outside model in /home/user/wt/inside/src (film, lidar, survey). [E] estimated from [C] and [D]. [G] guess, to be checked against the photographs. Boxes are clear inside faces, metres, engine axes (+x to Amsterdam Avenue, +y uptown, z NAVD88).
 
+**Built** (src/in_union.cpp): stair hall in the Brown Memorial Tower, reading room of the Burke Library, corridor and cloister, hall on Claremont Avenue, James Memorial Chapel. [P] marks what visitors' photographs of 2009 to 2018 settled (flickr).
+- [P] Stair hall: fan vault whose ribs spread from clustered piers and meet in bosses; the stair winds up between piers and wall behind a parapet of pierced quatrefoils. Guessed: eight sides, four piers, two flights of 22 steps, the star in the floor.
+- [P] Library: open roof of dark timber with red brown boards on arched braces, cream plaster, large windows of four lights towards Broadway, cases below them all round, a gallery with balusters before three arches at the north end, drums of light with quatrefoils, oak tables with white lamps, blue grey carpet, a glass partition between oak posts. The room is 11.4 m wide here: the low storeys of the model towards the court stay outside it.
+- [P] Cloister: cream brick, tile vaults on stone ribs and corbels, three lancets with lead set cornerwise in each bay, red tile, lanterns.
+- [P] Hall with a vault of herringbone tile between stone ribs, clustered piers, a floor of inlaid marble, a mantelpiece with ogee, niches and pinnacles, iron rings of candles. Where it stands is not told; it is put behind the door on Claremont Avenue, under the stair to the chapel [G].
+- [P] Chapel: tall clustered piers with pointed arches, aisles, coloured windows in small pieces, dark timber roof, a balcony at the south end, the organ in a dark case over a platform with a bowed front and a wall of upright boards. Of the "angel" ceiling only the trusses are built. Glass, statues and tablets are of our own.
+- Not built: Hudson Refectory (no picture), Social Hall, stacks.
+
 ## 1. Levels
 Quadrangle 35.00 [C]. Tower door sill 35.8 [C]. South range: floors 35.6, 39.8, 43.7, 47.7 [E from C]. Library range: 34.9, 39.0, 43.1 (reading room), eaves 51.7, ridge 57.2 [C]. Chapel: undercroft 35.6, chapel floor 40.4 (string course 40.3, window sills 41.6), wall head 49.0, ridge 56.5 [C/E].
 

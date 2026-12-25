@@ -102,7 +102,9 @@ void open(World& w) {
 // ---- who is where ------------------------------------------------------------------------------------------------------------------------------------------------------
 bool within(vec3 p, Box* all) { for (auto& q : gPlans) if (roomAt(q, p) != OUT) { if (all) *all = q.all; return true; } return false; }
 static bool here(size_t k) { auto& s = *gSites[k]; return s.st == Site::HERE && (!gGpu || s.gpu); }
-int hollow(vec3 p) { for (size_t k = 0; k < gPlans.size(); k++) if (roomAt(gPlans[k], p) != OUT) return here(k) ? 1 : -1; return 0; }
+int hollow(vec3 p) { for (size_t k = 0; k < gPlans.size(); k++) if (roomAt(gPlans[k], p) != OUT) return here(k) ? 1 : -1;
+    for (size_t k = 0; k < gPlans.size(); k++) for (auto& G : gPlans[k].gate) if (G.kind == 'd' && G.a == OUT && G.leaves) { if (std::fabs(G.at.x - p.x) > 4 || std::fabs(G.at.y - p.y) > 4) continue; const vec3 l = G.from(p); if (std::fabs(l.x) < G.w / 2 + .35f && l.y > -1.5f && l.y < G.d1 + .3f && l.z > -1.f && l.z < G.h) return here(k) ? 1 : -1; }      // the porch before a door: however high its arch, it is no empty shell
+    return 0; }
 const Bvh* solid() { return gSolid; }
 void hold(float d) { gHold = d; }
 bool heard(vec3 ear, vec3& at, float& open) { for (size_t k = 0; k < gPlans.size(); k++) if (roomAt(gPlans[k], ear) != OUT) { float best = 1e9f; for (size_t g = 0; g < gPlans[k].gate.size(); g++) { auto& G = gPlans[k].gate[g]; if (G.kind != 'd') continue; const vec3 m = G.to(0, 0, G.h * .4f); const float d = length(m - ear) * (1.2f - gSites[k]->door[g]); if (d < best) best = d, at = m, open = gSites[k]->door[g]; } return true; } return false; }

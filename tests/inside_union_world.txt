@@ -1,0 +1,12 @@
+# Union Theological Seminary with the whole campus round it (--shots)
+w1_broadway overcast -150.0 244.0 38.6 200 10 66
+w2_door overcast -160.6 238.4 36.6 180 4 70
+w3_library_am at:0925-1000:clear -172.0 246.2 44.75 84 8 80
+w4_hall_pm at:0925-1530:clear -218.75 262.0 37.3 -90 8 74
+w5_chapel_am at:0925-1000:clear -216.0 269.6 42.1 90 12 82
+w6_chapel_night at:1222-1900:clear -216.0 269.6 42.1 90 12 82
+w7_stairhall overcast -169.2 238.4 37.45 180 12 84
+w8_vault overcast -171.4 242.4 44.7 -100 34 84
+w9_cloister at:0925-1000:clear -211.6 246.0 37.4 80 2 72
+w10_library_night at:1222-1900:clear -171.4 285.6 44.75 -94 8 80
+w11_claremont overcast -232.0 254.5 37.0 0 6 60
