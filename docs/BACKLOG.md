@@ -72,7 +72,7 @@ Things to be worked on, most visible first within each part. "Film 900" is the s
 50. The plants in black steel tubs along Kent and Philosophy: purple smoke tree above, ivy hanging over the rim (film 700).
 
 ## Low Library and all that rests on it stands too high (r4-math, 24 December; 2017 lidar, all last returns, x -12 to 12)
-51. The foot is right, each flight rises too much, and the faults add up. Changing it moves Low's base, parapets, ramps and the plaza's furniture, and needs a new cook and a new light bake.
+51. The foot is right, each flight rises too much, and the faults add up. Changing it moves Low's base, parapets, ramps and the plaza's furniture, and needs a new cook and a new light bake. Measured along the axis (survey good to 3 cm there): foot of the steps right to 3 cm, Low Plaza 12 to 16 cm too high, the terrace before the portico 16 to 21, the walks west of Low 23 to 32 (x -42 to -36) and east of it 27 to 35 (x 36 to 52), north of Low 4 to 19 too low; the lawns from x -46 westward are right to 3 cm. One riser of the first flight is about 1.5 cm too tall, which nobody sees; in life the walk sinks a hand's breadth towards Low's west side, ours rises.
 
 | place | lidar | ours | too high |
 |---|---|---|---|
