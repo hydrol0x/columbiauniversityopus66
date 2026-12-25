@@ -40,10 +40,10 @@ def pictures(name, g, N):
             f = nx > .3; k = f * line(y, 0, .0016) * (z > .85) * (z < .985); H -= .0014 * k; c *= 1 - .25 * k; m += denim * .8 * f * line(y, .036 - .036 * np.clip((.885 - z) / .035, 0, 1) ** 2, .0011) * (z > .85) * (z < .985); b = np.hypot(y, z - .995) < .0085; m = np.where(b & f, denim * 1., m); H += .0016 * (b & f); done(c, H, m, .84)
         return out
     if name == 'down':
-        c, H, m = base(); e = g['quilt']; seam_ = line(e, 0, .0022); gather = noise(N, 34, 5) * np.exp(-(e / .013) ** 2); tuck = np.sin((y + .3 * x) * 2 * np.pi / .021 + 2.2 * n1) * (.6 + .4 * noise(N, 14, 8)); H += .0011 * gather + .0013 * tuck * np.exp(-(e / .015) ** 2) - .0022 * seam_ + .0005 * n2; c *= 1 - .42 * seam_ - .24 * np.exp(-(e / .009) ** 2); H -= .0008 * line(seam, 0, .003)
+        c, H, m = base(); e = g['quilt']; seam_ = line(e, 0, .0022); gather = noise(N, 34, 5) * np.exp(-(e / .013) ** 2); tuck = np.sin((y + .3 * x) * 2 * np.pi / .021 + 2.2 * n1) * (.6 + .4 * noise(N, 14, 8)); H += .0009 * gather + .0011 * tuck * np.exp(-(e / .013) ** 2) - .0022 * seam_ + .0005 * n2; c *= 1 - .42 * seam_ - .24 * np.exp(-(e / .009) ** 2); H -= .0008 * line(seam, 0, .003)
         t = (nx > .2) * (ay < .0046); fl = front * (ay < .016); H += .0016 * fl - .0014 * t * (np.sin(z * 2 * np.pi / .0036) > 0); c *= 1 - .55 * t; c *= 1 - .25 * front * line(ay, .0165, .0018)
         for r in (hem, cuff): k = r < .024; H += .0008 * k * (1 + .5 * np.sin(along * 2 * np.pi / .007)); c *= 1 - .18 * line(r, .0245, .0024)
-        done(c, H, m, np.clip(.46 + .22 * np.exp(-(e / .010) ** 2) + .04 * n2, .38, .75)); return out
+        done(c, H, m, np.clip(.53 + .17 * np.exp(-(e / .010) ** 2) + .04 * n2, .38, .75)); return out
     if name == 'boxy':
         for kind in ('plain', 'print', 'stripes'):
             c, H, m = base(); H += .0010 * (top < .022)
@@ -65,7 +65,7 @@ def pictures(name, g, N):
             if kind == 'crew': v = front * step(.0, .004, .046 - np.hypot(0, 0) - (top - .026) - ay * 1.4) * 0; H += v
             if kind == 'letters': m = np.maximum(m, front * (1 - arm) * words('COLUMBIA', y, z - 1.312, .290, .054, arc=.016))
             if kind == 'hoodie': b = z - .885; pk = np.maximum((ay - np.where(b < .09, .150, .150 - (b - .09) * .80)), np.maximum(b - .175, -b)); f = nx > .1; H += .0024 * f * step(.001, -.004, pk) - .0014 * f * line(pk, -.012, .0016); c *= 1 - .22 * f * line(pk, .001, .0024); c *= 1 - .08 * f * line(pk, -.012, .0014)
-            fleck = noise(N, 260, 21) + .7 * noise(N, 120, 22); c *= 1 + .055 * fleck - .10 * (fleck > 1.9) - .03 * np.clip(n1, 0, 2); w_ = (1 - arm) * back; q_ = noise(N, 9, 23); H += .0026 * w_ * (np.exp(-((z - 1.24 + .2 * y) / .06) ** 2) * np.sin((z + .12 * np.sin(y * 10 + 1.) - .18 * y) * 2 * np.pi / .10 + .9 * q_) + np.exp(-((z - 1.0 - .15 * y) / .05) ** 2) * np.sin((z + .07 * np.sin(y * 13 + 2.) + .2 * y) * 2 * np.pi / .08 + .9 * q_))
+            fleck = noise(N, 260, 21) + .7 * noise(N, 120, 22); c *= 1 + .024 * fleck - .07 * (fleck > 2.1) - .03 * np.clip(n1, 0, 2); w_ = (1 - arm) * back; q_ = noise(N, 9, 23); H += .0026 * w_ * (np.exp(-((z - 1.24 + .2 * y) / .06) ** 2) * np.sin((z + .12 * np.sin(y * 10 + 1.) - .18 * y) * 2 * np.pi / .10 + .9 * q_) + np.exp(-((z - 1.0 - .15 * y) / .05) ** 2) * np.sin((z + .07 * np.sin(y * 13 + 2.) + .2 * y) * 2 * np.pi / .08 + .9 * q_))
         else:      # sewn of firm cloth: a waistband, cuffs with a button, a front that closes with buttons or a zip
             for r, w in ((hem, .044 if kind != 'check' else .012), (cuff, .052)): k = r < w; H += .0013 * k - .0011 * line(r, w, .0026); c *= 1 - .16 * line(r, w, .0020)
             flap = front * (ay < (.019 if kind != 'zip' else .012)); H += .0014 * flap; c *= 1 - .22 * front * line(ay, .020 if kind != 'zip' else .013, .0020)

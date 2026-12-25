@@ -270,12 +270,63 @@ def hung(a, folds, e):
 def pleated(v, c0, folds, z0, end):
     """less light reaches the bottom of such folds"""
     e = np.clip((z0 - v[:, 2]) / (z0 - end), 0, 1); f = hung(np.arctan2(v[:, 1], v[:, 0] - c0[0]), folds, e); return 255 * (1 - .42 * e ** .6 * np.clip(.35 - f, 0, 1.35) / 1.35)
+def unfold(d, l):
+    """a crumple of the body of a shirt that lies over itself is drawn flat"""
+    k, c = pack.places(l.v); T = k[l.tri]; T = T[(T[:, 0] != T[:, 1]) & (T[:, 1] != T[:, 2]) & (T[:, 0] != T[:, 2])]; n = len(c); P = np.zeros((n, 3)); P[k] = l.v; A = np.zeros(n); A[k] = np.asarray(l.w)[:, ARMS].sum(1); e = np.r_[T[:, :2], T[:, 1:], T[:, [2, 0]]]; u, m = np.unique(np.sort(e, 1), axis=0, return_counts=True); rim = np.zeros(n, bool); rim[u[m == 1].ravel()] = True; e = np.r_[u, u[:, ::-1]]; o = np.array([d['joints'][ID['pelvis']][0], 0.]); z1 = d['joints'][ID['spine_03']][2]
+    for _ in range(5):
+        N = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]); a = np.linalg.norm(N, axis=1); q = P[T].mean(1); q = q[:, :2] - o; bad = ((N[:, :2] * q).sum(1) < .06 * a * np.hypot(q[:, 0], q[:, 1])) & (a > 1e-10) & (P[T][:, :, 2].max(1) < z1) & (A[T].max(1) < .1)
+        if not bad.any(): break
+        w = np.zeros(n); w[T[bad].ravel()] = 1
+        for _ in range(4): x = w.copy(); np.maximum.at(x, e[:, 0], w[e[:, 1]] * .85); w = x
+        w[rim | (A > .15)] = 0
+        for _ in range(25): M, C = np.zeros_like(P), np.zeros(n); np.add.at(M, e[:, 0], P[e[:, 1]]); np.add.at(C, e[:, 0], 1); P += (M / np.maximum(C, 1)[:, None] - P) * (.6 * w)[:, None]
+    q = pack.Lod(P[k], l.uv, l.tri, l.w); q.shade = l.shade; return q
+def hang(d, lods, much=.8):
+    """a thin shirt falls straight from the chest and the shoulder blades: no bulges across it over the belly"""
+    from scipy.ndimage import gaussian_filter
+    J = d['joints']; c = np.array([J[ID['pelvis']][0] - .005, 0.]); top = J[ID['spine_03']][2] - .02; h_ = .015; m_ = 48; G = None; r = []
+    for l in lods:
+        l = unfold(d, l); v = l.v.copy(); arm = np.asarray(l.w)[:, ARMS].sum(1)
+        if G is None:
+            z0 = v[:, 2].min(); n = int((top + .12 - z0) / h_); P = dense(l, False)[0]; A = np.hypot(P[:, 0] - c[0], P[:, 1]); ok = P[:, 2] < top + .12; own = np.asarray(l.w)[cKDTree(l.v).query(P[ok])[1]][:, ARMS].sum(1) < .15; P = P[ok][own]; q = P[:, :2] - c; a = ((np.arctan2(q[:, 1], q[:, 0]) / (2 * np.pi) + .5) * m_).astype(int) % m_; b = np.clip(((P[:, 2] - z0) / h_).astype(int), 0, n - 1); H, C = np.zeros((m_, n)), np.zeros((m_, n)); np.add.at(H, (a, b), np.hypot(q[:, 0], q[:, 1])); np.add.at(C, (a, b), 1); G = gaussian_filter(H, (1.6, 1.6), mode=['wrap', 'nearest']) / np.maximum(gaussian_filter(C, (1.6, 1.6), mode=['wrap', 'nearest']), 1e-6); F = G.copy(); at = int((top - z0) / h_)
+            for j in range(min(at, n - 1) - 1, -1, -1): F[:, j] = np.maximum(F[:, j], F[:, j + 1] - .0022)
+            F = gaussian_filter(F, (1.5, 2.5), mode=['wrap', 'nearest'])
+        q = v[:, :2] - c; R = np.hypot(q[:, 0], q[:, 1]); f = (np.arctan2(q[:, 1], q[:, 0]) / (2 * np.pi) + .5) * m_ - .5; f0 = np.floor(f).astype(int); g = f - f0; h = np.clip((v[:, 2] - z0) / h_ - .5, 0, n - 1.01); h0 = h.astype(int); k = h - h0; look = lambda X: (X[f0 % m_, h0] * (1 - g) + X[(f0 + 1) % m_, h0] * g) * (1 - k) + (X[f0 % m_, h0 + 1] * (1 - g) + X[(f0 + 1) % m_, h0 + 1] * g) * k
+        w = much * ease((top - v[:, 2]) / .10) * (1 - ease(arm * 5)); v[:, :2] = c + q * (1 + (look(F) + .45 * (R - look(G)) - R) * w / np.maximum(R, 1e-6))[:, None]; q = pack.Lod(pack.together(*pack.places(l.v), v), l.uv, l.tri, l.w); q.shade = l.shade; r.append(q)
+    return r
 def banded(d, lods, trousers):
     """a ribbed band draws the hem of a sweatshirt in, and the cloth hangs a little over it"""
     J = d['joints']; r = []; low = None
     for l in lods:
-        v = l.v.copy(); w = np.asarray(l.w); body = 1 - ease(w[:, ARMS].sum(1) * 2.5); low = np.percentile(v[body > .6, 2], .5) if low is None else low; u = v[:, 2] - low; c = np.array([J[ID['pelvis']][0] - .005, 0.]); k = ease((.052 - u) / .014); over = np.exp(-((u - .085) / .034) ** 2) * (u > .02)
+        l = unfold(d, l); v = l.v.copy(); w = np.asarray(l.w); body = 1 - ease(w[:, ARMS].sum(1) * 2.5); low = np.percentile(v[body > .6, 2], .5) if low is None else low; u = v[:, 2] - low; c = np.array([J[ID['pelvis']][0] - .005, 0.]); k = ease((.052 - u) / .014); over = np.exp(-((u - .085) / .034) ** 2) * (u > .02)
         f = 1 - .070 * k * body + .040 * over * body * (.75 + .25 * np.sin(np.arctan2(v[:, 1], v[:, 0] - c[0]) * 3 + 1)); v[:, :2] = c + (v[:, :2] - c) * f[:, None]; v[:, 2] -= .020 * np.exp(-((u - .070) / .028) ** 2) * body * (u > .03); v = clear(v, trousers[0], .006, body * (u < .16)); q = pack.Lod(pack.together(*pack.places(l.v), v), l.uv, l.tri, l.w); q.shade = l.shade; r.append(q)
+    return r
+def sleeveless(d, lods):
+    """a T-shirt cut off at the armhole, its edge lying on the skin; triangles are cut where the line crosses them"""
+    J = d['joints']; S, N, tree = skinned(d); r = []
+    for l in lods:
+        v, w, uv = l.v, np.asarray(l.w, float), l.uv; F = w[:, ARMS].sum(1) - .62
+        for s, g in (('_l', 1), ('_r', -1)):
+            a, b = J[ID['upperarm' + s]], J[ID['lowerarm' + s]]; u = (b - a) / np.linalg.norm(b - a); y = v[:, 1] * g; F = np.maximum(F, 6 * np.minimum((v - a) @ u + .012, y - .93 * a[1] * g - .10 * np.maximum(a[2] + .01 - v[:, 2], 0)))
+        F[v[:, 2] < J[ID['lowerarm_l']][2] - .10] = -1; X = [np.c_[v, uv, w, F]]; n = len(v); T = []; new = {}
+        def cut(i, j):
+            if (i, j) not in new: t = F[i] / (F[i] - F[j]); new[i, j] = n + len(new); X.append((X[0][i] * (1 - t) + X[0][j] * t)[None])
+            return new[i, j]
+        for t in l.tri:
+            k = [q for q in range(3) if F[t[q]] <= 0]
+            if len(k) == 3: T.append(t)
+            elif len(k) == 1: i = k[0]; a, b, c = t[i], t[(i + 1) % 3], t[(i + 2) % 3]; T.append([a, cut(a, b), cut(a, c)])
+            elif len(k) == 2: i = 3 - sum(k); a, b, c = t[i], t[(i + 1) % 3], t[(i + 2) % 3]; p, q = cut(b, a), cut(c, a); T += [[p, b, c], [p, c, q]]
+        X = np.concatenate(X); T = np.array(T); use, T = np.unique(T, return_inverse=True); X = X[use]; T = T.reshape(-1, 3); v, f = X[:, :3].copy(), X[:, -1]; w = X[:, 5:-1]; w = w / w.sum(1, keepdims=True)
+        near = ease((f + .45) / .40) * ease((v[:, 2] - J[ID['upperarm_l']][2] + .17) / .05); g, i = tree.query(v); h = ((v - S[i]) * N[i]).sum(1); v -= N[i] * ((h - .0045) * near * (g < .06))[:, None]; q = pack.Lod(pack.together(*pack.places(X[:, :3]), v), X[:, 3:5], T, w); r.append(q)
+    return r
+def shouldered(d, arms, top):
+    """the bare arm with the skin round the armpit, which a sleeve would hide"""
+    J = d['joints']; f = d['f'][d['g'] == list(d['groups']).index('body')][..., 0]; T = np.concatenate([f[:, :3], f[f[:, 3] >= 0][:, [0, 2, 3]]]); P = d['vp']; N = pack.normals(P, T); c = P[T].mean(1); a, b = J[ID['upperarm_l']], J[ID['lowerarm_l']]; L = np.linalg.norm(b - a); y = np.abs(c[:, 1]); T = T[(y > .72 * a[1]) & (y < 1.2 * a[1]) & (c[:, 2] < a[2] + .04) & (c[:, 2] > a[2] - .36 * L)]; use, T = np.unique(T, return_inverse=True); T = T.reshape(-1, 3); v = P[use] - N[use] * .0015; r = []
+    w = np.asarray(top[0].w)[cKDTree(top[0].v).query(v)[1]]
+    for i, l in enumerate(arms):
+        if i < 2: o = v[T].reshape(-1, 3); at = cKDTree(l.v).query(v[T].mean(1))[1]; q = pack.Lod(np.concatenate([l.v, v]), np.concatenate([l.uv, l.uv[cKDTree(l.v).query(v)[1]] * 0 + l.uv[np.bincount(at).argmax()]]), np.concatenate([l.tri, T + len(l.v)]), np.concatenate([np.asarray(l.w), w])); q.shade = None if l.shade is None else np.concatenate([np.asarray(l.shade), np.full(len(v), np.median(l.shade))]); l = q
+        r.append(l)
     return r
 def across(d, l, w):
     """the normals of a top, those of its sleeves square to the arm: a cuff moved out along them keeps an even edge"""

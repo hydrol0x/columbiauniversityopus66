@@ -39,7 +39,7 @@ def paint(name, g, h):
 CUT = dict(down='puffer', boxy='tee', crew='hoodie', wide='jeans')      # the wider ones of the crowd are finished like these
 for name in A[3:]:
     cut_ = CUT.get(name, name)
-    v, rest, w, f = load(name); v, rest = calm(v, f, dict(crew=16, boxy=10, down=60).get(name) or dict(tee=7, jeans=22, hoodie=6, puffer=4)[cut_]), calm(rest, f, 0, 40); o = new(rest, f); m = o.data; nf = np.zeros(len(m.polygons) * 3); m.polygons.foreach_get('normal', nf); nf = nf.reshape(-1, 3); cf = np.zeros_like(nf).ravel(); m.polygons.foreach_get('center', cf); cf = cf.reshape(-1, 3); b = bmesh.new(); b.from_mesh(m); b.edges.ensure_lookup_table(); adj = np.array([[q.index for q in e.link_faces] for e in b.edges if len(e.link_faces) == 2]); b.free()
+    v, rest, w, f = load(name); v, rest = calm(v, f, dict(crew=16, boxy=22, down=60).get(name) or dict(tee=7, jeans=22, hoodie=6, puffer=4)[cut_]), calm(rest, f, 0, 40); o = new(rest, f); m = o.data; nf = np.zeros(len(m.polygons) * 3); m.polygons.foreach_get('normal', nf); nf = nf.reshape(-1, 3); cf = np.zeros_like(nf).ravel(); m.polygons.foreach_get('center', cf); cf = cf.reshape(-1, 3); b = bmesh.new(); b.from_mesh(m); b.edges.ensure_lookup_table(); adj = np.array([[q.index for q in e.link_faces] for e in b.edges if len(e.link_faces) == 2]); b.free()
     side = nf[:, 0] > 0
     if cut_ == 'jeans': side = majority((cf[:, 0] > R['thigh_l'][0] - .005 - .05 * np.clip((.9 - cf[:, 2]), 0, .2)).astype(int), adj, 30) + 2 * (cf[:, 1] > 0)
     else:

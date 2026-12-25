@@ -26,7 +26,7 @@ for n in who:
     whole = lods; raw = lambda f, uv=(1, 0, 0): more.fall(d, more.bare(whole(f, uv))) if f == 'wide' else more.bare(whole(f, uv)) if f in ('boxy', 'crew', 'wide', 'down') else whole(f, uv); HEM = dict(boxy=-.060, crew=-.050, down=-.050); SHEET = dict(down=1, boxy=3, crew=6, wide=2)      # how many pictures of each cut there are (wear.py), one after the other
     def lods(f, uv=(1, 0, 0)):
         if f == 'straight': return more.slim(d, raw('wide'))
-        if f in HEM: r = more.calm(d, more.shorter(d, raw(f, uv), raw('wide'), HEM[f]), f == 'boxy', f != 'down'); return more.banded(d, r, raw('wide')) if f == 'crew' else r
+        if f in HEM: r = more.calm(d, more.shorter(d, raw(f, uv), raw('wide'), HEM[f]), f == 'boxy', f != 'down'); return more.banded(d, r, raw('wide')) if f == 'crew' else more.hang(d, r) if f == 'boxy' else r
         ls = raw(f, uv)
         if f == 'topb_autumn': return more.hood(d, ls, lods('crew'))
         if f[:4] == 'bag_':      # as on the player: straps clear of the cloth, the bands from their lower ends laid anew on it
@@ -40,15 +40,16 @@ for n in who:
     parts += [(q, pic('cast/things'), k, l) for q, k, l in things.things(d)]
     q = lods('hands_summer', (.5, 0, 0))[0]; a, b = d['joints'][ID['lowerarm_l']], d['joints'][ID['hand_l']]; q = q.uv[np.argmin(np.linalg.norm(q.v - (a * .65 + b * .35) - [0, .05, 0], axis=1))]      # bare legs take the colour of the forearm
     parts += [(m, dict(things=pic('cast/things'), legs=sheet('wide'), rest=r)[w], k, l) for m, k, w, l in more.more(d, lods('wide'), q)]
+    parts += [('topvest', sheet('boxy'), 'plain', more.sleeveless(d, lods('boxy'))), ('handsvest', r, 'flesh', more.shouldered(d, lods('hands_summer', (.5, 0, 0)), lods('boxy')))]      # for warm days: no sleeves and the whole arm
     parts += [('sling_' + s_, pic('cast/things'), 'shell', more.sling(d, lods(q))) for q, s_ in (('boxy', 'summer'), ('crew', 'autumn'), ('down', 'winter'))]
     c = more.coat(d, lods('crew'), lods('bag_autumn')); parts += [('coatup', sheet('crew'), 'knit', c[0]), ('coat', pic('cast/things'), 'knit', c[1])]; parts.append(('jacket', sheet('crew'), 'knit', more.jacket(d, lods('crew'), lods('bag_autumn'), lods('boxy')))); parts += [('scarf_' + s_, pic('cast/things'), 'knit', more.scarf(d, lods(q), c[0][0] if s_ == 'autumn' else lods(q)[0])) for q, s_ in (('crew', 'autumn'), ('down', 'winter'))]
     parts += [('collarfold', sheet('crew'), 'knit', more.collar(d, lods('crew'), True, .16)), ('collarup', sheet('crew'), 'knit', more.collar(d, lods('crew'), False, .05)), ('jcollarfold', sheet('crew'), 'knit', more.collar(d, lods('crew'), True, .62)), ('jcollarup', sheet('crew'), 'knit', more.collar(d, lods('crew'), False, .62)), ('collarwinter', sheet('down'), 'shell', more.collar(d, lods('down'), False, .05))]
     save(Image.open(F + 'head_c.png').convert('RGBA'), '%s/cast/%s_head' % (out, n)); Image.open(F + 'head_n.png').convert('RGB').save('%s/cast/%s_head_n.jpg' % (out, n), quality=86, subsampling=0); N = Image.open(F + 'hands_c.png').width; half = lambda f, m: Image.open(F + f).convert(m).resize((N // 2, N // 2), Image.BOX)
     c = Image.new('RGBA', (N, N), (128, 128, 128, 255)); c.paste(half('hands_c.png', 'RGBA'), (0, 0)); [c.paste(half('hair%d_c.png' % k, 'RGBA'), (N // 2, k * N // 2)) for k in (0, 1) if os.path.exists(F + 'hair%d_c.png' % k)]; [c.paste((0, 0, 0, 0), (N // 2, k * N // 2, N // 2 + N // 8, k * N // 2 + N // 64)) for k in (0, 1)]; save(c, '%s/cast/%s_rest' % (out, n)); c = Image.new('RGB', (N, N), (128, 128, 128)); c.paste(half('hands_n.png', 'RGB'), (0, 0)); [c.paste(half('hair%d_n.png' % k, 'RGB'), (N // 2, k * N // 2)) for k in (0, 1) if os.path.exists(F + 'hair%d_n.png' % k)]; c.save('%s/cast/%s_rest_n.jpg' % (out, n), quality=86, subsampling=0)
     for name, _, _, ls in parts:      # hems, now that nothing is changed any more
-        if name in ('top_summer', 'top_autumn', 'top_winter', 'coatup', 'jacket', 'legs', 'legswide', 'legsshort', 'legsfit'): ls[:] = [more.hem(l) if i < 2 else l for i, l in enumerate(ls)]
+        if name in ('top_summer', 'topvest', 'top_autumn', 'top_winter', 'coatup', 'jacket', 'legs', 'legswide', 'legsshort', 'legsfit'): ls[:] = [more.hem(l) if i < 2 else l for i, l in enumerate(ls)]
     for name, _, _, ls in parts:      # a short sleeve and the arm in it move as one, as on the player (their upper arms differ from the player's by 9 mm at most)
-        if name in ('hands_summer', 'top_summer'): [setattr(l, 'w', pack.shortsleeve(l.v, l.w, d['joints'])) for l in ls]
+        if name in ('hands_summer', 'handsvest', 'top_summer'): [setattr(l, 'w', pack.shortsleeve(l.v, l.w, d['joints'])) for l in ls]
         if name in ('top_autumn', 'top_winter', 'jacket', 'coatup'):      # as on the player: cuffs that do not tear, their edge even
             for i, l in enumerate(ls): l.w = pack.sleeves(l.v, l.w, d['joints']); i < 2 and pack.evencuff(l, d['joints'])
         if name == 'hands_summer': [pack.bared(l, d['joints']) for l in ls]
