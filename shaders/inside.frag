@@ -133,7 +133,7 @@ void main() {
     else if (kind == F_STONE) col = stone(vP, uv, a0 * .01, a1 > 0. ? a1 * .1 : a0 * .022, base, rough);
     else if (kind == F_MARBLE) { col = marble(vP, uv, int(a0 + .5), a1 > 250. ? 0. : a1 * .1, base, rough); if (a1 > 250.) rough = .58; }
     else if (kind == F_GRANITE) { col = base * scan(L_GRAN, uv, .8, GRANM, .05); rough = .16; if (a1 > 0.) { vec2 q = uv / (a1 * .1); col *= .92 + .16 * hash12(floor(q)); col *= 1. - .6 * max(line(q.x, .02 / a1, gPx / (a1 * .1)), line(q.y, .02 / a1, gPx / (a1 * .1))); } }
-    else if (kind == F_WOOD) col = wood(uv, base, a0 > 0. ? a0 * .01 : .55, rough);
+    else if (kind == F_WOOD) { col = wood(uv, base, a0 > 0. ? a0 * .01 : .55, rough); if (a1 > .5 && a1 < 1.5) col = mix(base, col, .30); }
     else if (kind == F_PARQUET) col = parquet(uv, base, int(a0 + .5), a1 > 0. ? a1 * .001 : .057, rough);
     else if (kind == F_TERRAZZO) col = terrazzo(uv, base, a1 * .1, a0, rough, metal);
     else if (kind == F_TILE) col = tile(uv, base, max(a0, 1.) * .01, int(a1 + .5), rough);

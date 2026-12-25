@@ -7,7 +7,7 @@
     X(STONE, 1.f, 0) /* limestone; a0: height of a course in cm (0: one piece), a1: length of a stone in dm */ \
     X(MARBLE, 1.f, 0) /* polished; a0: 0 white with grey veins, 1 green (Connemara), 2 red, 3 black, 4 cream (Istrian, Botticino), 5 grey, 6 rust breccia, 7 dark green granite with few veins, 8 green and brown in swirling beds; a1: slabs of so many dm, 0 one piece, 254 carved and not polished */ \
     X(GRANITE, 1.f, 0) /* polished; a1: slabs of so many dm */ \
-    X(WOOD, 1.f, 0) /* oak under varnish, grain along the length; a0: gloss 0 .. 100 (0: 55) */ \
+    X(WOOD, 1.f, 0) /* oak under varnish, grain along the length; a0: gloss 0 .. 100 (0: 55), a1: 1 veneer of a calm wood (maple, birch) */ \
     X(PARQUET, 1.f, 0) /* a0: 0 strips, 1 herringbone, 2 blocks of five; a1: width of a strip in mm (0: 57) */ \
     X(TERRAZZO, 1.f, 0) /* a1: brass strips every so many dm (0: none); a0: 0 fine and even, else coarse chips of strong contrast, their size in percent */ \
     X(TILE, 1.f, 0) /* glazed or ground; a0: edge in cm, a1: 0 square, 1 chequered, 2 running bond 2 : 1, 3 hexagons */ \
