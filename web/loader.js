@@ -67,6 +67,7 @@ export async function boot({canvas, tier, share = 1, go = null, onProgress = () 
   let entered = !go, touched = 0; if (go) { const busy = () => { touched = performance.now(); }, on = ['keydown', 'input', 'pointerdown', 'pointermove', 'wheel', 'touchmove']; for (const e of on) addEventListener(e, busy, {capture: true, passive: true}); go.then(() => { entered = true; for (const e of on) removeEventListener(e, busy, {capture: true}); files.ring(); }); }
   const ask = canvas.getContext; canvas.getContext = (kind, how) => ask.call(canvas, kind, {...how, powerPreference: 'high-performance'});      // a computer with two graphics cards gives the lesser one otherwise
   for (const s of [...sets, 'more' + tier, 'sound']) for (const f of index.sets[s].files) files.coming.add(f[0]); files.start(); const all = (async () => { for (const s of sets) await bring(s, tick); files.ring(); })().catch(e => { failed = e; files.ring(); });
+  let bad = null; all.then(() => failed || bring('more' + tier, () => {}, 3)).catch(e => { bad = e; files.ring(); });      // what stands farther from the gate, already while the player is still choosing his name
   const wasm = await part(index.engine.wasm, index.engine.size, tick), {default: create} = await import(new URL(index.engine.js, here).href);
   // squares and things in full, each in a file of its own, are brought when the engine asks for them (nearby.cpp); true: it can be read
   const near = index.sets['near' + tier], pieces = new Map(near.files.map(f => [f[0], f])), under = new Set();
@@ -77,8 +78,8 @@ export async function boot({canvas, tier, share = 1, go = null, onProgress = () 
   let light = null; const Module = await create({canvas, wasmBinary: wasm, print: t => console.log(t), printErr: t => console.warn(t), has: n => pieces.has(n) ? piece(n) : files.has(n), file: n => files.file(n), taken: n => files.taken(n),
     // the light of another hour is brought when it is first asked for: true means that the engine has to wait (web_light)
     needLight: k => { const n = k ? index.later[tier][0] : sets[0]; if (have.has(n)) return false; light ||= (async () => { try { await bring(n, () => {}); await files.until('assets/light/*'); Module._web_light(k); } catch (e) { console.warn(e); } light = null; })(); return true; }});
-  log.push(['engine', performance.now() - t0]); const box = canvas.getBoundingClientRect(), bad = Module._web_start(Math.max(16, Math.round(box.width || innerWidth)), Math.max(16, Math.round(box.height || innerHeight)), tier);
-  if (!bad && share < 1) Module._web_share?.(share); if (bad) throw Error(bad === -3 ? 'This graphics card cannot draw to high-range pictures, which the world needs.' : 'The graphics driver refused the world (code ' + bad + ').');
+  log.push(['engine', performance.now() - t0]); const box = canvas.getBoundingClientRect(), refused = Module._web_start(Math.max(16, Math.round(box.width || innerWidth)), Math.max(16, Math.round(box.height || innerHeight)), tier);
+  if (!refused && share < 1) Module._web_share?.(share); if (refused) throw Error(refused === -3 ? 'This graphics card cannot draw to high-range pictures, which the world needs.' : 'The graphics driver refused the world (code ' + refused + ').');
   for (let last = -1, was = '', came = ''; ;) {
     if (failed) throw failed; if (files.fault) throw files.fault; if (lost) throw Error(lost);
     if (!entered) {      // in front of the door: not while something is typed, and nothing that would be drawn
@@ -92,7 +93,6 @@ export async function boot({canvas, tier, share = 1, go = null, onProgress = () 
   await all; log.push(['in the world', performance.now() - t0]); Module.startLog = log; Module.tier = tier; Module.downloaded = total; Module.fetched = brought; onProgress('Welcome', 1);
   // what stands farther from the gate follows while one is walking already, then the recordings: nobody has to wait for them
   Module.whole = (async () => {
-    const more = 'more' + tier, come = bring(more, () => {}, 3); let bad = null; come.catch(e => { bad = e; files.ring(); });
     for (;;) { if (bad) throw bad; if (files.fault) throw files.fault; if (lost) return; const s = Module._web_more(); if (s >= 1000) break; if (s < -1) throw Error('a part of the world arrived damaged (code ' + s + ')'); if (s < 0) await Promise.race([files.news(), wait(500)]); else await wait(30); }
     Module.startLog.push(['everything there', performance.now() - t0]);
   })().catch(e => console.warn('The far parts are missing:', e.message));
