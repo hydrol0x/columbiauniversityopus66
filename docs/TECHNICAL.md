@@ -218,6 +218,7 @@ They need the video's frames and `video_match.py` the EfficientLoFTR weights, ne
 - The walker's gaits: CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu; free for all uses, created with funding from NSF EIA-0196217), in the BVH conversion of Bruce Hahne, made to loop, cleaned and fitted by `tools/person/motion.py`.
 - Birds: outlines and sizes were read off photographs (looked at only; nothing of them is in the assets) and off the figures in the Wikipedia articles of the eight species. Shapes and pictures are made by `tools/birds`. The squirrel likewise (`tools/birds/squirrel.py`): sizes and gait from the article "Eastern gray squirrel", outline read off a photograph that was only looked at.
 - Dogs: own work (`tools/dogs`), no photographs. Heights and proportions after the breed standards, order of the feet after what is commonly known of the walk and trot of dogs, length of the stride after Alexander's rule for running animals.
+- The bust of John Howard Van Amringe: modelled here (`tools/blender/b_amringe.py`) after our own film pictures, which were looked at only. The skull under it starts from the mean head of Google's GNM Head 4.0, Apache License 2.0 (`docs/licences/Apache-2.0.txt`), changed by hand; the original file is not part of this repository.
 - Lettering: Cinzel and Oswald, SIL Open Font License (`tools/fonts`).
 - Reference only, never copied into assets: the supplied walking-tour video, Library of Congress photographs, and Wikimedia Commons photographs.
 

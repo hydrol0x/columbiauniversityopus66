@@ -56,9 +56,9 @@ bool gHome = false;      // the window belongs to a flat or a student's room: no
 float afterDark(float day, float night) { return mix(ROOMS * day, LAMPS * night, sat(LAMPS / max(ROOMS, 1e-4) * 3000.)); }      // the change is complete once ROOMS is below .72 of the common gain (.34 at night, daylight.cpp): with more, halls and shops keep part of their day
 // A room for a pane that has none of its own (roomOf). o, d, S as in roomPicture. kind 0: an office or a room of a flat, chosen by the seed; rooms that go on along the wall: 1 library, 2 studio, 3 lobby, 4 seminar room, 6 reading room of the great library
 // Whoever wants a room only writes down which; roomAsked() then draws it. The code of roomPicture (rooms.glsl) is long and drivers copy it to every place that calls it: with five calls it was a fifth of the program.
-vec3 askO, askS, askTint, askLamp; float askPic, askDay; bool asked = false;
+vec3 askO, askS, askTint, askLamp; float askPic, askDay; bool asked = false, askHall = false;
 void askRoom(vec3 o, vec3 S, float pic, vec3 tint, vec3 lamp, float day) { askO = o; askS = S; askPic = pic; askTint = tint; askLamp = lamp; askDay = day; asked = true; }
-vec3 roomAsked(vec3 d, float dist) { return asked ? roomPicture(askO, d, askS, askPic, askTint, askLamp, askDay, dist) : vec3(0.); }
+vec3 roomAsked(vec3 d, float dist) { if (!asked) return vec3(0.); vec3 c = roomPicture(askO, d, askS, askPic, askTint, askLamp, askDay, dist); if (askHall) { c.b = max(c.b, .66 * min(c.r, c.g)); c = vec3(c.r, min(c.g, .64 * c.r + .36 * c.b), c.b) * .86; } return c; }      // entrance halls are painted cream or a warm grey, never lime (films of Mathematics, Earl, Avery)
 void roomBehind(vec3 o, vec3 S, float seed, int kind, vec3 lamp) {
     float r = hash11(seed * 3.7), pic, day = 1.; if (kind == 0) { day = .5 + hash11(seed * 12.3); pic = gHome ? P_LIVING + floor(r * 7.) : S.x > 5. ? floor(r * 4.) : P_CELL + floor(r * 2.); pic += step(.5, hash11(seed * 5.9)) * .5; }
     else { pic = kind == 1 ? P_STACKS : kind == 2 ? P_STUDIO : kind == 3 ? (abs(seed - 6.) < .01 ? P_GOLD : P_STONE) : kind == 4 ? P_SEMINAR : P_GREAT; float w = texelFetch(uMat, ivec2(int(pic), ROOMPICS), 0).w, i = floor(o.x / w); o.x -= i * w; S.x = w; pic += mod(i, 2.) * .5; }      // every other bay is mirrored: their walls and bookcases meet
@@ -111,7 +111,7 @@ void shadeGlass(int mat, vec3 N0, vec3 V, float dist, out vec3 alb, out float ro
     else
 #endif
 #ifdef INST
-    if (room && own > 0.) askRoom(ro, rS, rp, rt, lamp, rd); else
+    if (room && own > 0.) { askRoom(ro, rS, rp, rt, lamp, rd); askHall = hall; } else
 #endif
     if (room) roomBehind(o, S, rs, kind, lamp);
 #ifdef INST
@@ -127,7 +127,7 @@ void shadeGlass(int mat, vec3 N0, vec3 V, float dist, out vec3 alb, out float ro
 #ifdef INST
     if (dim || shop || hall) b = .8;      // and bare
 #endif
-    if (vP.y > 60. && vP.y < 130. && abs(vP.x) < 47.) blindP = .05;      // Uris Hall: bare dark glass (September film, 1246)
+    if (vP.y > 60. && vP.y < 130. && abs(vP.x) < (vP.y > 118. ? 47. : 33.5)) blindP = .05;      // Uris Hall: bare dark glass (September film, 1246); its long wings have shades (tour 470, 728)
     if (b < blindP) {                                                     // a blind hangs a hand behind the glass: slats, or a roller shade with a bar in its hem; seldom quite level
         vec2 lp0 = lp, ps0 = ps; float cover = b < blindP * .25 ? 1. : .48 + 2.5 * pow(abs(hash11(seed * 6.31) - .5), 3.) * sign(hash11(seed * 6.31) - .5), r7 = hash11(seed * 3.3), r8 = hash11(seed * 8.3); if (b < blindP * .25 && r8 < .75) cover = (r7 < .5 ? .985 : .94) - .16 * hash11(seed * 6.31);      // seldom pulled quite down to the sill
         if (ps.x > 1.75 && ps.y > 2.6) { cover = clamp(cover - (hash12(vec2(seed, step(.5, lp.x))) - .35) * .5, .12, 1.); lp.x = fract(lp.x * 2.); ps.x *= .5; }      // a broad window has two shades, each hung as somebody left it
@@ -165,7 +165,7 @@ void shadeGlass(int mat, vec3 N0, vec3 V, float dist, out vec3 alb, out float ro
     }
     if (big) pass = vec3(.80, .79, .73);
     if (coat == 62) pass = vec3(.56, .64, .64);
-    if (coat == 16 || coat == 19) pass = vec3(.56, .82, .76);
+    if (coat == 16 || coat == 19) pass = vec3(.64, .78, .73);
     if (coat == 24 || coat == 26) pass = coat == 26 ? vec3(.06, .085, .085) : vec3(.42, .62, .68); if (coat == 27) pass = vec3(.12, .17, .175);
 #endif
     if (IS(CURTAIN)) pass = vec3(.40, .70, .82); if (IS(LITROOM)) pass = kind == 3 ? vec3(.36, .47, .44) : vec3(.84, .80, .72);      // thick panes are green
@@ -181,11 +181,11 @@ void shadeGlass(int mat, vec3 N0, vec3 V, float dist, out vec3 alb, out float ro
     if (UPTO(70.) && coat != 21) {
         vec2 S = ps, p = lp * ps, rim = vec2(.055); float id = seed; bool out_ = p.y > ps.y || p.x < 0. || p.x > ps.x; if (abs(vC.b * 255. - 77.) < .5) { vec2 n = max(floor(vC.rg * 255. + .5), 1.), s = ps / n; if (n.y == 2.) s.x = ps.x; vec2 c = step(vec2(.34), s), k = floor(p / s); if (c.x > 0.) { p.x -= k.x * s.x; S.x = s.x; id += k.x * 7.3; rim.x = .03; } if (c.y > 0.) { p.y -= k.y * s.y; S.y = s.y; id += k.y * 3.7; rim.y = .03; } }
         vec2 gu = (vP.xy + N0.xy * .7 - uGzR.xy) * uGzR.zw; float low = 9., px = dist * 1.1 / PIXH / max(dot(V, N0), .15); if (UPTO(14.) && min(gu.x, gu.y) > 0. && max(gu.x, gu.y) < 1.) low = vP.z - p.y - textureLod(uGz, gu, 0.).r;
-        bool plain = coat > 11 && coat < 28 && coat != 15 && coat != 18 && coat != 23 && coat != 25 || big; if (out_) S = vec2(0.); gGrubby = vec2(smoothstep(68., 46., dist), seed); gDirt = grime(p, S, rim.x, low, id, plain ? .55 : 1., px); gDirt = 1. - pow(1. - gDirt, 1. / max(dot(V, N0), .3)); if (UPTO(30.)) gWave = waves(p, hash11(seed * 3.7), plain ? .12 : hash11(seed * 5.7) < .35 ? .25 : 1., px);
+        bool plain = coat > 11 && coat < 28 && coat != 15 && coat != 18 && coat != 23 && coat != 25 || big; if (out_) S = vec2(0.); gGrubby = vec2(smoothstep(68., 46., dist) * (hall ? .12 : 1.), seed); gDirt = grime(p, S, rim.x, low, id, plain ? .55 : 1., px); gDirt = 1. - pow(1. - gDirt, 1. / max(dot(V, N0), .3)); if (UPTO(30.)) gWave = waves(p * .5, hash11(seed * 3.7), plain || low < 1.7 ? .05 : hash11(seed * 5.7) < .35 ? .10 : .28, px * .5);      /* half as many waves and a third of their height: at more than some .1 to the metre a pane shows a tree across the walk several times over, in rings; doors and shop fronts have float glass */
         if (RAIN > 0. && UPTO(25.)) { vec3 w = rainOn(p, S.y > 0. ? S.y - rim.y - p.y : 1., id, RAIN, TIME, px); gWave += w.xy; emit *= 1. - .55 * w.z; gDirt *= (1. - .7 * sat(RAIN)) * (1. - w.z); }
     }
 #else
-    if (UPTO(70.)) { bool flat_ = vE.w > .005; vec2 p = flat_ ? vUV : m, S = flat_ ? paneSize(vE.xy) : vec2(0.); float px = dist * 1.1 / PIXH / max(dot(V, N0), .15); gGrubby.x = smoothstep(68., 46., dist); gDirt = grime(p, S, .012, flat_ ? vE.z * 10.2 : 9., flat_ ? floor(vP.z - vUV.y + .213) + dot(floor(vP.xy - T.xy * vUV.x + .5), vec2(3.1, 7.7)) : seed, .55, px); gDirt = 1. - pow(1. - gDirt, 1. / max(dot(V, N0), .3)); if (UPTO(30.)) gWave = waves(p, .3, .12, px); if (RAIN > 0. && UPTO(25.)) { vec3 w = rainOn(p, S.y > 0. ? S.y - p.y : 1., seed, RAIN, TIME, px); gWave += w.xy; emit *= 1. - .55 * w.z; gDirt *= (1. - .7 * sat(RAIN)) * (1. - w.z); } }
+    if (UPTO(70.)) { bool flat_ = vE.w > .005; vec2 p = flat_ ? vUV : m, S = flat_ ? paneSize(vE.xy) : vec2(0.); float px = dist * 1.1 / PIXH / max(dot(V, N0), .15); gGrubby.x = smoothstep(68., 46., dist); gDirt = grime(p, S, .012, flat_ ? vE.z * 10.2 : 9., flat_ ? floor(vP.z - vUV.y + .213) + dot(floor(vP.xy - T.xy * vUV.x + .5), vec2(3.1, 7.7)) : seed, .55, px); gDirt = 1. - pow(1. - gDirt, 1. / max(dot(V, N0), .3)); if (UPTO(30.)) gWave = waves(p * .5, .3, .05, px * .5); if (RAIN > 0. && UPTO(25.)) { vec3 w = rainOn(p, S.y > 0. ? S.y - p.y : 1., seed, RAIN, TIME, px); gWave += w.xy; emit *= 1. - .55 * w.z; gDirt *= (1. - .7 * sat(RAIN)) * (1. - w.z); } }
 #endif
     emit *= 1. - gDirt; alb *= 1. - gDirt;      // the light that the dirt itself throws back: light.frag
 }

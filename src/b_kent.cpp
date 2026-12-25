@@ -6,6 +6,7 @@
 // Every bay is a brick panel between piers of laid courses; the panels are edged with strips of headers standing out by turns. The stones of the flat arches next to a pier hook into its courses.
 // South: 3 + 1 + 5 + 1 + 3 bays, the five behind six engaged Ionic columns. North: 3 + 1 bays either side of a free portico of four columns. Ends: 3 bays, the middle one a Venetian window.
 #include "campus.h"
+#include "doorkit.h"
 #include "hall1896.h"
 #include "masonry.h"
 #include "railkit.h"
@@ -459,7 +460,7 @@ void northFront(Fc& F) {
 }
 void streetDoor(Fc& F, float x, float W, float g, float zt, float y, int seed, bool wide) {       // dark door leaves with a transom in a deep square opening of the base
     const float hw = W / 2, yd = y + .42f, zd = std::min(g + 2.35f, zt - .35f); F.box({x - hw, y - .05f, g - .6f}, {x + hw, yd + .2f, g + .04f}, M_GRANITE, GRB, NOB | 16); F.box({x - hw, yd - .02f, zd}, {x + hw, yd + .1f, zd + .12f}, M_PAINT, {44, 32, 30}); for (int s = -1; s <= 1; s += 2) F.box({x + s * (hw - .08f), yd - .02f, g}, {x + s * hw, yd + .1f, zt}, M_PAINT, {44, 32, 30}); F.put("kt_pane", x, yd + .05f, (zd + zt) / 2 + .06f, W - .16f, zt - zd - .12f, {}, bare(seed + 9, wide ? 1 : -1));
-    int n = wide ? 2 : 1; float lw = (W - .16f) / n; for (int k = 0; k < n; k++) { float a = x - hw + .08f + lw * k, c = a + lw; F.box({a + .005f, yd, g + .05f}, {c - .005f, yd + .06f, zd}, M_WOOD, {58, 30, 28}); F.put("kt_pane", (a + c) / 2, yd - .006f, g + 1.60f, lw - .28f, 1.05f, {}, bare(seed + k, wide ? 1 : -1)); F.box({a + .08f, yd - .015f, g + .08f}, {c - .08f, yd, g + .30f}, M_BRONZE, dw::tone(.45f)); }
+    dk::Spec d; d.leaves = wide ? 2 : 1; d.name = wide ? "kt_street2" : "kt_street1"; d.w = W - .16f; d.h = 2.30f; d.frame = 0; d.stile = .13f; d.mat = M_WOOD; d.tint = {62, 40, 32}; d.kick = .22f; d.rows = {{.32f, .92f, dk::RAISED}, {1.07f, 2.13f}}; dk::put(F.w, d, fp(F.f, x, yd, g + .04f), F.f.yaw); F.box({x - hw, yd - .015f, g + 2.33f}, {x + hw, yd + .08f, std::max(zd, g + 2.34f)}, M_WOOD, {50, 34, 28}); (void)seed;
 }
 void southBase(Fc& F) {                                                  // College Walk level: barred windows, two doors, poster cases by the west corner
     const float y = -PED, xs[13] = {-28.1f, -22.55f, -17.13f, -12.62f, -2 * SP, -SP, 0, SP, 2 * SP, 12.62f, 17.13f, 22.55f, 28.1f}; World& w = F.w; std::vector<Opening> o; auto gz = [&](float x) { return w.groundZ(X0 + x, Y0 - PED - .5f); };

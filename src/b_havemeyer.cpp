@@ -5,6 +5,7 @@
 //   copper cresting 67.85 | ridge 72.8 | chimneys 75.8. Broadway stands 7 m lower on a stone basement. Roof: b_havemeyer_roof.cpp; Havemeyer Extension: b_havemeyer_wing.cpp; Chandler: b_chandler.cpp.
 // South front: pavilion of 3 bays, pair of windows, pedimented centre behind a Tuscan porch, pair, pavilion. Ends: 3 + 1 + 3 bays, the one in stone.
 #include "campus.h"
+#include "doorkit.h"
 #include "hall1896.h"
 #include "copper.h"
 namespace hvw { void build(World& w); }
@@ -198,7 +199,8 @@ Tint mas_dim(Tint t, float k) { return {uint8_t(std::min(255.f, t.r * k)), uint8
 void crust(MeshBuilder& b, float x0, float x1, float y, float zt, float hm, float step, float part, Tint dark, Tint pale, int seed) {
     auto vn = [&](float x, int k) { float f = std::floor(x), t = x - f; t = t * t * (3 - 2 * t); return mixf(hashf(int(f) + 900, seed * 7 + k), hashf(int(f) + 901, seed * 7 + k), t); };
     auto hi = [&](float x) { float n = vn(x * .55f, 1) * .7f + vn(x * 2.1f, 2) * .3f, a = clampf((n - 1 + part) / .22f, 0, 1); return a * hm * (.25f + .45f * vn(x * 3.7f, 3) + .5f * vn(x * 13.f, 4) * vn(x * 5.f, 5)); };
-    int n = std::max(1, int((x1 - x0) / step)); for (int k = 0; k < n; k++) { float a = x0 + (x1 - x0) * k / n, c = x0 + (x1 - x0) * (k + 1) / n, ha = k ? hi(a) : 0, hc = k + 1 < n ? hi(c) : 0; if (ha + hc < .006f) continue; float q = vn(a * 1.3f, 6); b.tint = {uint8_t(mixf(dark.r, pale.r, q)), uint8_t(mixf(dark.g, pale.g, q)), uint8_t(mixf(dark.b, pale.b, q))}; b.quad({a, y, zt - ha}, {c, y, zt - hc}, {c, y, zt}, {a, y, zt}, L); }
+    int n = std::max(1, int((x1 - x0) / step)); for (int k = 0; k < n; k++) { float a = x0 + (x1 - x0) * k / n, c = x0 + (x1 - x0) * (k + 1) / n, ha = k ? hi(a) : 0, hc = k + 1 < n ? hi(c) : 0; if (ha + hc < .006f) continue; float q = vn(a * 1.3f, 6); b.tint = {uint8_t(mixf(dark.r, pale.r, q)), uint8_t(mixf(dark.g, pale.g, q)), uint8_t(mixf(dark.b, pale.b, q))}; const Tint D = b.tint, S = sp.stone; auto mid = [&](float t) { return Tint{uint8_t(mixf(D.r, S.r, t)), uint8_t(mixf(D.g, S.g, t)), uint8_t(mixf(D.b, S.b, t))}; };
+        const float at[5] = {0, .22f, .48f, .78f, 1.f}, k5[5] = {.10f, .30f, .62f, .90f, 1.f}; for (int r = 0; r < 4; r++) { const size_t v0 = b.v.size(); b.quad({a, y, zt - ha * at[r + 1]}, {c, y, zt - hc * at[r + 1]}, {c, y, zt - hc * at[r]}, {a, y, zt - ha * at[r]}, L); for (size_t v = v0; v < b.v.size(); v++) { const Tint t = mid(k5[v - v0 < 2 ? r + 1 : r]); b.v[v].c[0] = t.r; b.v[v].c[1] = t.g; b.v[v].c[2] = t.b; } } }      // it thins out into the clean stone, no edge
 }
 void bands(World& w) {
     MeshBuilder& b = w.st; b.frame({0, 0, ZF}); b.tint = sp.stone; const float lo = WTOP, hi = ATT; auto O = outlineH(true); std::vector<vec2> NS{{-74.1f, YN}, {-97.0f, YN}}; const std::vector<Prof> belt{{0, lo - .02f}, {.03f, lo - .01f}, {.045f, lo + .05f}, {.09f, lo + .10f}, {.11f, lo + .17f}, {.12f, lo + .30f}, {.03f, lo + .345f}, {.02f, lo + .35f}, {.02f, hi - .30f}, {.04f, hi - .28f}, {.07f, hi - .20f}, {.16f, hi - .16f}, {.19f, hi - .05f}, {.16f, hi - .015f}, {-.02f, hi + .01f}};
@@ -230,10 +232,10 @@ void westDoor(World& w) {
     MeshBuilder& b = w.st; b.frame({SDX, Y0, 0}); const float z = 46.93f, H = 49.42f; const Tint F{44, 38, 34};
     b.tint = sp.stone; for (int e = -1; e <= 1; e += 2) b.box({e < 0 ? -SDW - .17f : SDW, -.46f, z - .6f}, {e < 0 ? -SDW : SDW + .17f, .30f, ZF + .03f}, L, 8 | 16);
     b.tint = {150, 146, 140}; b.box({-SDW, -.46f, z - .3f}, {SDW, .30f, z}, L, 8 | 16);
-    b.tint = F; b.box({-1.03f, .13f, H}, {1.03f, .24f, H + .10f}, M_PAINT, 8); for (float e : {-1.f, 1.f}) { const float c = e * .44f; b.box({c - .435f, .16f, z + .015f}, {c - .315f, .21f, H}, M_PAINT, 8); b.box({c + .315f, .16f, z + .015f}, {c + .435f, .21f, H}, M_PAINT, 8); b.box({c - .315f, .16f, z + .015f}, {c + .315f, .21f, z + .34f}, M_PAINT, 8); b.box({c - .315f, .16f, H - .13f}, {c + .315f, .21f, H}, M_PAINT, 8); b.box({c - .315f, .165f, z + .98f}, {c + .315f, .205f, z + 1.10f}, M_PAINT, 8);
-        b.tint = {24, 28, 30}; b.quad({c - .315f, .19f, z + .34f}, {c + .315f, .19f, z + .34f}, {c + .315f, .19f, H - .13f}, {c - .315f, .19f, H - .13f}, M_CARGLASS); b.tint = {196, 160, 96}; b.cyl({e * .075f, .10f, z + .92f}, {e * .075f, .10f, z + 1.28f}, .011f, .011f, 8, M_ALU); b.tint = F; }
+    b.tint = F; b.box({-1.03f, .13f, H}, {1.03f, .24f, H + .10f}, M_PAINT, 8);
+    { dk::Spec d; d.name = "hv_westdoor"; d.w = 1.74f; d.h = H - z; d.frame = .06f; d.stile = .12f; d.tint = {44, 40, 37}; d.ware = dk::LONG; d.hz = 1.10f; d.rows = {{.34f, .98f}, {1.10f, H - z - .13f}}; const float y = Y0 + .165f; dk::put(w, d, {SDX, y, z}, 0); w.put("note_blue0", {SDX + .44f, y + .0195f, z + 1.52f}, 0); }
     for (int e = -1; e <= 1; e += 2) b.box({e < 0 ? -1.03f : SDW, .13f, z + .5f}, {e < 0 ? -SDW : 1.03f, .24f, H}, M_PAINT, 8);
-    b.tint = {52, 92, 170}; b.quad({.34f, .155f, z + 1.42f}, {.54f, .155f, z + 1.42f}, {.54f, .155f, z + 1.62f}, {.34f, .155f, z + 1.62f}, M_PAINT); b.tint = sp.stone; b.frame({0, 0, ZF});
+    b.tint = sp.stone; b.frame({0, 0, ZF});
 }
 // the wall at the Broadway end of the terrace between this hall and Mathematics: plain and low at both ends, in the middle it swings up a foot and opens in seven balusters between two flat piers (1375, feb21 442 to 446)
 void terraceWall(MeshBuilder& b, float ys) {
