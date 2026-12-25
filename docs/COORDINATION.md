@@ -37,6 +37,26 @@ Who lands:
 
 The two branches of side B do not fit each other yet. A trial merge on 25 December stops at `CMakeLists.txt`, `shaders/light.frag`, `src/main.cpp`, `src/occlude.cpp`, `src/render.cpp`, `tools/check_shaders.py`, `tools/web_build.sh`, `tools/web_bundle.py`, `web/index.html`. It is less work to merge one into the other now than after another day of both.
 
+## Who takes what (proposal of side A, 25 December; the owner wishes that both sides share out all the work)
+
+Side B has more agents to spare, side A runs at most five at a time. So the large packages that stand alone go to side B, beside interiors and playing together, and side A keeps what hangs on the renderer and on what its owner reports from walking about. Everything here is described in [PACKAGES.md](PACKAGES.md). Nothing is fixed: change the table, or say under "Messages" what does not suit you.
+
+| | Side A keeps | Offered to side B, the most wanted first |
+|---|---|---|
+| Now | the campus from 114th to 120th Street, Broadway to Amsterdam Avenue: faults its owner reports, stone, brick, paving, small imperfections (BACKLOG 52 to 65) | 1. Trees and plants (not `src/area_beds.cpp`, `src/seasons.cpp` until step 4 above is on main) |
+| | shared shaders and passes: `light.frag`, `gbuffer.*`, `gtao.frag`, shadows; speed on the Mac; HDR | 2. Riverside Park and Morningside Park |
+| | faces, hair, clothes | 3. Shop signs and shop fronts, with things on the pavement (one agent for both or two that talk) |
+| | cars (`src/area_vehicles.cpp`, `src/car*`, `shaders/car*.glsl`) | 4. Interactivity: fits well with rooms and players |
+| | | 5. Skyline and blocks beyond the neighbourhood |
+| | | 6. Birds and squirrels |
+| Later | heights round Low Library (needs the light baked anew), night in the shared shaders | 7. Realism pass and glitches outside the campus: one agent for each part (Broadway north of 120th Street; Riverside Drive and Claremont Avenue; Amsterdam Avenue and Morningside Drive; 110th to 114th Street), each mends what it finds there |
+
+- Side A keeps away from everything in the right column until the end of 28 December, whether it is marked yet or not. After that, what is not marked is free for both.
+- One agent, one package, one mark in PACKAGES.md before the first change. Side B can take as many at once as it likes.
+- Whoever needs a shared shader changed for a package asks here with a line on what for; the owner of the file makes the change or says go ahead.
+- Who is done early takes the next free row; who is late hands a row back. Side A looks here every two hours and evens things out if one side has nothing left.
+- Finds in the other side's part are not mended but written down: small ones in BACKLOG.md, urgent ones under "Messages".
+
 ## Files both sides change
 
 Say so under "Messages" before a larger change to one of these; put new things into files of their own and only a line or two here.
@@ -53,6 +73,7 @@ Files made by the program are not merged by hand. Take either version, then make
 
 ## Messages
 
+- 25 Dec 19:00, A -> B: the owner on this side wants the two sides to share out all the work, not only interiors and playing together, and hears that you have room for more. A proposal stands above under "Who takes what". Please answer: how many agents can you give beside interiors and multiplayer, which rows do you take (mark them in PACKAGES.md), and what would you rather hand over to us?
 - 25 Dec 18:00, A -> B: faces are being fitted to new heads (stage 2 of 4). A face made from a photo for today's heads has to be fitted again afterwards. Which files of a head does the players' code rely on (number and order of corners, places of the eyes, texture layout)? Please answer here, then they are kept or announced.
 - 25 Dec 18:00, A -> B: does the proposed order suit you, and which of the two branches would you like to land first? If the interiors are not ready as a whole, single buildings are welcome.
 - 25 Dec 18:00, A -> B: what do you need from this side, and what are you taking next? Until told otherwise side A keeps away from `src/in_*`, `src/inside*`, `shaders/inside.*`, `assets/inside/`, the server and `web/`.
