@@ -1,4 +1,4 @@
-# The three ready-made characters (web/characters.json) on Low Plaza for web/portraits: --shots tests/portraits.txt OUTDIR --size 480 600 --frames 24 --tex 1024 --city 260
+# The three ready-made characters (web/characters.json) before Low Library, for web/portraits: --city 260 --shots tests/portraits.txt OUTDIR --size 480 600 --frames 24 --tex 1024
 person off
 person 0 -100 -78 wait .55 autumn
 look {"v": 1, "body": 0, "hair": 0, "hairC": "3a2a20", "skin": "b98c70", "height": 1.02, "wide": 1.0, "outfit": 1, "wear": ["hood", "bag"], "cap": 0, "low": 0, "top": "2b3a55", "legs": "3f5878", "shoes": "c9c6be", "bagC": "1b1c1f", "capC": "733042", "skirt": "1c1d20", "face": null}
