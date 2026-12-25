@@ -23,10 +23,10 @@ float hum(float x) { return .5f * std::sin(x * 1.31f + .4f) + .3f * std::sin(x *
 const float EDGE = .085f;      // from the wall to the border rope
 vec3 netAt(float s, float t) {      // s: metres along the yard from its south end, t: 0 west to 1 east. It hangs from its rim, a little in between two bolts, and has given way where things have lain in it
     const float L = YN - YS - 2 * EDGE, y = YS + EDGE + s, x = XW + EDGE + (XE - XW - 2 * EDGE) * t, u = 4 * t * (1 - t), end = 1 - std::exp(-std::min(s, L - s) * 1.5f), b = std::fabs(std::sin(PI * (y - Y0) / PITCH)), rim = std::pow(std::fabs(2 * t - 1), 6.f);
-    return {x + (t < .5f ? 1.f : -1.f) * .020f * b * rim, y, ZN - .030f - .012f * b * rim - end * u * (.235f + .045f * hum(y)) - .02f * end * u * std::sin(y * 4.1f + t * 5)};
+    return {x + (t < .5f ? 1.f : -1.f) * .020f * b * rim, y, ZN - .030f - .012f * b * rim - end * u * (.235f + .045f * hum(y)) - .010f * end * u * std::sin(y * 2.9f + t * 5)};
 }
 void net(World& w) {
-    const float L = YN - YS - 2 * EDGE; const int NS = NB * 2, NT = 10; auto& g = w.gl; g.frame({0, 0, 0}); g.tint = {40, 40, 42};
+    const float L = YN - YS - 2 * EDGE; const int NS = NB * 4, NT = 12; auto& g = w.gl; g.frame({0, 0, 0}); g.tint = {40, 40, 42};
     std::vector<uint32_t> id; for (int i = 0; i <= NS; i++) for (int j = 0; j <= NT; j++) { const float s = L * i / NS, t = float(j) / NT, e = .02f; const vec3 a = netAt(std::min(s + e, L), t) - netAt(std::max(s - e, 0.f), t), b = netAt(s, std::min(t + e, 1.f)) - netAt(s, std::max(t - e, 0.f)); id.push_back(g.vert(netAt(s, t), normalize(cross(b, a)), t * (XE - XW - 2 * EDGE) * 1.02f, s, M_GLASS)); auto& v = g.v.back(); v.ex[0] = v.ex[1] = v.ex[2] = 0; v.ex[3] = 5; }
     for (int i = 0; i < NS; i++) for (int j = 0; j < NT; j++) { const uint32_t a = id[size_t(i * (NT + 1) + j)], b = a + 1, c = b + uint32_t(NT) + 1, d = c - 1; for (uint32_t q : {a, b, c, a, c, d}) g.i.push_back(q); } g.tint = {};
     auto& m = w.st; m.frame({0, 0, 0}); const size_t v0 = m.v.size();
