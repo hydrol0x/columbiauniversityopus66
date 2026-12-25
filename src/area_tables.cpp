@@ -29,7 +29,7 @@ void build(World& w) {
         {151.0f, -16.4f, 20}, {160.3f, -16.1f, 90}, {165.9f, -16.1f, 60}, {188.1f, -19.9f, 10}, {195.5f, -20.0f, 50},      // the last two behind the raised lawn: drone 282
         {204.1f, -33.9f, 75}, {204.1f, -40.1f, 20}, {204.3f, -46.5f, 55}, {204.3f, -54.9f, 95}, {195.2f, -34.4f, 40},      // before the east side of the Law School: drone 270
         {218.6f, 10, 60}, {218.6f, 3.6f, 100}, {218.6f, -2.6f, 10}, {218.6f, -10, 50},      // terrace of the International Affairs building: from the aerial; a tent hides the place in the films
-        {83.3f, -157.0f, 0}, {82.9f, -161.6f, 69}, {83.1f, -167.6f, 0}, {83.4f, -174.2f, 52}, {88.4f, -158.2f, 104}, {88.3f, -166.2f, 35}, {88.3f, -172.0f, 87}, {87.8f, -177.6f, 20},      // before Hartley: 1392, 1400
+        {83.3f, -157.0f, 0}, {82.9f, -161.6f, 69}, {83.1f, -167.6f, 0}, {88.4f, -158.2f, 104}, {88.3f, -166.2f, 35}, {88.3f, -172.0f, 87}, {87.8f, -177.6f, 20},      // before Hartley: 1392, 1400
         {88.1f, -211.0f, 18}, {88.1f, -215.6f, 70}, {88.2f, -220.8f, 105}, {82.8f, -213.3f, 1}, {82.9f, -216.4f, 53}, {84.45f, -221.2f, 40},                                                   // before Wallach and John Jay: 1520 to 1538
         {-52.0f, -202.5f, 20}, {-51.75f, -208.3f, 80}, {-51.45f, -214.2f, 40}, {-51.4f, -220.2f, 0}, {-51.5f, -226.0f, 60},                         // before Lerner Hall, in a row (210 to 220)
         {-58.7f, -139.0f, 30}, {-63.4f, -138.85f, 70}, {-68.1f, -138.65f, 10}}) put(w, "tb_strap3", q.x, q.y, q.deg);      // 1880: under the south wall of Pulitzer Hall

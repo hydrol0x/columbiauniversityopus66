@@ -82,7 +82,8 @@ static const Correct kCorrect[] = {
     {{-20.5f, 52.4f}, {-20.5f, 52.4f}, 9, "Dogwood|h4.6"},      // sept 1232: a low bronze-green one; the crimson plum of the older films is gone
     {{9e3f, 46.4f}, {-33.4f, 20.1f}, 8, "Dogwood|h5.2"}, {{9e3f, 46.4f}, {-33.4f, 8.5f}, 5, "Dogwood|h3.7"}, {{9e3f, 46.4f}, {-33.4f, -11.f}, 5, "Dogwood|h3.3"},                                                                             // sept 1486: three before the west wall
     {{48.7f, 18.6f}, {48.7f, 18.6f}, 6, "Dogwood|h5.2"},       // a low one beside the hornbeam in lidar and film (1084, 1130), none of 13 m; foot crossed from 1064 and 1070
-    {{53.6f, -196.5f}, {54.8f, -195.6f}, 18, "Lawn Maple|h11 =Red Maple"}, {{58.5f, -211.f}, {53.5f, -211.4f}, 10, "Dogwood|h5.1"}, {{-73.f, -151.4f}, {-71.4f, -150.9f}, 9, "Yoshino Cherry|h4.7"}};      // sept 294 to 300; 112 to 148
+    {{53.6f, -196.5f}, {54.8f, -195.6f}, 18, "Lawn Maple|h11 =Red Maple"}, {{58.5f, -211.f}, {53.5f, -211.4f}, 10, "Dogwood|h5.1"}, {{-73.f, -151.4f}, {-71.4f, -150.9f}, 9, "Yoshino Cherry|h4.7"},      // sept 294 to 300; 112 to 148
+    {{-87.4f, 12.f}, {-86.4f, 12.f}, 7, "Columnar Pear|h6.6 =Chanticleer Pear"}, {{-90.9f, 12.f}, {-90.6f, 12.f}, 7, "Columnar Pear|h6.6 =Chanticleer Pear"}, {{-93.2f, 12.f}, {-93.8f, 12.f}, 6, "Columnar Pear|h5.5 =Chanticleer Pear"}, {{-94.9f, 12.f}, {-95.2f, 12.f}, 6, "Columnar Pear|h5.2 =Chanticleer Pear"}};      // feet and tops crossed from sept 1456 and 1460
 void correctTrees(std::vector<Tree>& T) {
     // A correction is done already when the register took it over; when nothing stands at either place it has gone quiet, and that is said aloud.
     auto near = [&](vec2 q) { for (auto& t : T) if (std::fabs(t.p.x - q.x) < .3f && std::fabs(t.p.y - q.y) < .3f) return true; return false; };
