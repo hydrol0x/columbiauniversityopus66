@@ -1,0 +1,5 @@
+# Carman Hall with the whole campus: name light x y z yaw pitch fov
+doors open
+c1_out overcast -50.0 -249.0 41.6 185 0 70
+c2_door sun -53.0 -250.6 41.7 180 0 70
+c3_in sun -61.0 -246.6 41.7 -28 0 74
