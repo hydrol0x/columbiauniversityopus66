@@ -83,6 +83,16 @@ def things(d):
         for s_ in (1, -1): c = np.array([ear[0], s_ * (ear[1] - .026), ear[2]]); m.lathe(c, (0, s_, 0), [(.034, 0), (.038, .008), (.036, .017)], 'foam', n, 1).lathe(c, (0, s_, 0), [(.036, .017), (.036, .026), (.030, .034), (0, .036)], 'black', n, 1)
         ms.append(m)
     give('muffs', ms, lambda v: v, 'head'); bicycle(give); suitcase(give); towel(give); return r
+def glasses(d):
+    """a plain frame of thin acetate: two rounded rims before the eyes, a bridge, temples to the ears. Nothing in it: what glass mirrors is less than a frame hides"""
+    J = d['joints']; e, h = J[ID['eye_l']], J[ID['head']]; V = d['vp']; m = (np.abs(V[:, 1]) < .012) & (np.abs(V[:, 2] - e[2] + .004) < .008) & (d['W'][:, ID['head']] > .5); nose = V[m, 0].max(); x0 = max(e[0] + .0235, nose + .0015) if nose < e[0] + .03 else e[0] + .026; out = []
+    for n, k in ((20, 5), (12, 4), (8, 3)):
+        g = Mesh()
+        for s in (1, -1):
+            c = np.array([x0, s * abs(e[1]) * 1.03, e[2] - .003]); a = np.arange(n) * 2 * np.pi / n; q = np.sign(np.cos(a)) * np.abs(np.cos(a)) ** .75 * .0245; z = np.sign(np.sin(a)) * np.abs(np.sin(a)) ** .75 * .0195; line = np.stack([-np.abs(s * q + c[1]) ** 2 * 1.4 + .0013, q, z], 1) + c; b = np.arange(k) * 2 * np.pi / k; o = np.stack([0 * a, np.cos(a), np.sin(a)], 1); v = line[:, None] + (.0014 * np.cos(b))[None, :, None] * o[:, None] + (.0018 * np.sin(b))[None, :, None] * np.array([1., 0, 0]); g.add(v.reshape(-1, 3), [w for i in range(n) for j in range(k) for w in ((i * k + j, (i + 1) % n * k + j, (i + 1) % n * k + (j + 1) % k), (i * k + j, (i + 1) % n * k + (j + 1) % k, i * k + (j + 1) % k))], 'black')
+            side = np.array([x0 - .0085, s * (abs(e[1]) * 1.03 + .0245), e[2] + .006]); w = V[(np.abs(V[:, 0] - (e[0] - .06)) < .02) & (np.abs(V[:, 2] - e[2] - .004) < .012) & (V[:, 1] * s > .03) & (d['W'][:, ID['head']] > .5)][:, 1]; ear = np.array([e[0] - .078, s * (np.abs(w).max() + .001), e[2] + .004]); tube(g, side, ear, .0017, .0014, 'black', k); tube(g, ear, ear + [-.018, -s * .002, -.020], .0014, .0012, 'black', k)
+        y = abs(e[1]) * 1.03 - .0245; tube(g, (x0 + .001, y, e[2] + .002), (x0 + .001, -y, e[2] + .002), .0016, .0016, 'black', k); v, u, t = g.out(); w = np.zeros((len(v), len(BONES)), np.float32); w[:, ID['head']] = 1; out.append(pack.Lod(v, u, t, w))
+    return out
 def picture(stem):
     C = dict(cloth=(.80, .80, .80, .75), metal=(.32, .32, .34, .35), black=(.030, .030, .033, .55), glass=(.012, .013, .016, .10), white=(.78, .77, .74, .55), sleeve=(.36, .24, .14, .80), steel=(.42, .42, .43, .30), foam=(.022, .021, .021, .85)); c = np.zeros((128, 256, 3)); n = np.full((128, 256, 3), .5)
     for m, k in SW.items(): s = np.s_[k // 4 * 64:k // 4 * 64 + 64, k % 4 * 64:k % 4 * 64 + 64]; c[s] = np.array(C[m][:3]) ** (1 / 2.2); n[s][..., 2] = C[m][3]

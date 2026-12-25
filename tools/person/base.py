@@ -31,26 +31,35 @@ def player():
               V[:] += wg * wm * wf * target('macrodetails/universal-%s-young-%s-%s' % (g, m, f)); V[:] += wg * wm * wf * .55 * target('macrodetails/proportions/%s-young-%s-%s-idealproportions' % (g, m, f))
   for n, w in (('head/head-oval', .35), ('head/head-scale-horiz-decr', .15), ('nose/nose-hump-incr', .22), ('nose/nose-point-width-decr', .15), ('nose/nose-scale-vert-incr', .10), ('chin/chin-width-incr', .15), ('chin/chin-prominent-incr', .12), ('mouth/mouth-scale-horiz-incr', .12), ('mouth/mouth-angles-up', .20), ('eyebrows/eyebrows-trans-down', .18), ('neck/neck-scale-horiz-decr', .12), ('forehead/forehead-scale-vert-incr', .12)): V[:] += w * target(n)
   for n, w in (('cheek/%s-cheek-bones-incr', .22), ('cheek/%s-cheek-volume-decr', .18), ('eyes/%s-eye-scale-decr', .10), ('ears/%s-ear-wing-decr', .25)): both(n, w)
-def other(c):
+def shaped(c):
     """somebody else of the cast: female, age (0 young, 1 old), weight and muscle (-1..1, 0 average), race: shares, face: {target: share}; a target with %s is meant for both sides"""
-    F_, A_, W_, M_ = c['female'], c['age'], c['weight'], c['muscle']; ws = [('averageweight', 1 - abs(W_)), ('maxweight' if W_ > 0 else 'minweight', abs(W_))]; ms = [('averagemuscle', 1 - abs(M_)), ('maxmuscle' if M_ > 0 else 'minmuscle', abs(M_))]
+    U = V.copy(); F_, A_, W_, M_ = c['female'], c['age'], c['weight'], c['muscle']; ws = [('averageweight', 1 - abs(W_)), ('maxweight' if W_ > 0 else 'minweight', abs(W_))]; ms = [('averagemuscle', 1 - abs(M_)), ('maxmuscle' if M_ > 0 else 'minmuscle', abs(M_))]
     for g, wg in (('female', F_), ('male', 1 - F_)):
         for a, wa in (('young', 1 - A_), ('old', A_)):
             if wg * wa <= 0: continue
-            for r_, wr in c['race'].items(): V[:] += wg * wa * wr * target('macrodetails/%s-%s-%s' % (r_, g, a))
+            for r_, wr in c['race'].items(): U += wg * wa * wr * target('macrodetails/%s-%s-%s' % (r_, g, a))
             for m, wm in ms:
                 for f, wf in ws:
-                    if wm * wf > 0: V[:] += wg * wa * wm * wf * target('macrodetails/universal-%s-%s-%s-%s' % (g, a, m, f)); V[:] += wg * wa * wm * wf * c.get('ideal', .3) * target('macrodetails/proportions/%s-%s-%s-%s-idealproportions' % (g, a, m, f))
-    for n, w in list(c['face'].items()) + [('eyebrows/eyebrows-angle-up', .35), ('mouth/mouth-angles-up', .30), ('eyes/%s-eye-height2-decr', .40)]:      # and a face at rest: outer ends of the brows lower, corners of the mouth level, lids 1.6 mm closer
-        if '%s' in n: both(n, w)
-        else: V[:] += w * target(n)
+                    if wm * wf > 0: U += wg * wa * wm * wf * target('macrodetails/universal-%s-%s-%s-%s' % (g, a, m, f)); U += wg * wa * wm * wf * c.get('ideal', .3) * target('macrodetails/proportions/%s-%s-%s-%s-idealproportions' % (g, a, m, f))
+    for n, w in list(c['face'].items()) + list(c.get('rest', REST).items()):
+        for q in ('lr' if '%s' in n else 'l'): U += w * target(n % q if '%s' in n else n)
+    return U
+REST = {'mouth/mouth-angles-up': 1.05, 'eyebrows/eyebrows-angle-up': .15, 'eyebrows/eyebrows-trans-up': .25, 'eyes/%s-eye-height2-decr': .10, 'cheek/%s-cheek-trans-up': .15}      # a friendly face at rest: corners of the mouth a little up, brows level and relaxed, eyes open
+TOP = None      # how tall the body was with its own head: the scale does not change with another
+def other(c):
+    """"head": what is different above the neck, where clothes and body know nothing of it: another age, build and race of the face on the same shoulders"""
+    B = shaped(c)
+    if 'head' in c:
+        H = shaped({**c, **c['head']}); nk = sorted({i for g, f in F if g.startswith('joint-neck') for i, _ in f}); o, h = B[nk].mean(0), H[nk].mean(0); H = H + o - h; hd = sorted({i for g, f in F if g.startswith('joint-head') and not g.startswith('joint-head-2') for i, _ in f}); print('neck', o, 'head', B[hd].mean(0) - o, H[hd].mean(0) - o)
+        global TOP; TOP = B[sorted({i for g, f in F if g == 'body' for i, _ in f}), 1].max(); t = np.clip((B[:, 1] - o[1] + .05) / .55, 0, 1); far = np.clip((np.abs(B[:, 0]) - 1.0) / .5, 0, 1); t = (t * t * (3 - 2 * t) * (1 - far))[:, None]; B = B + (H - B) * t
+    V[:] = B
 if len(sys.argv) > 4: other(json.load(open(sys.argv[3]))[sys.argv[4]])
 else: player()
 ring = {}
 for g, f in F:
     if g.startswith('joint-'): ring.setdefault(g, set()).update(i for i, _ in f)
 def joint(n): return V[sorted(ring[n])].mean(0)
-body = sorted({i for g, f in F if g == 'body' for i, _ in f}); lo = V[body, 1].min(); H = (V[body, 1].max() - lo) * .1; k = .1 * 1.735 / H      # 1.75 with the soles of the shoes, less a little for the hair
+body = sorted({i for g, f in F if g == 'body' for i, _ in f}); lo = V[body, 1].min(); H = ((V[body, 1].max() if TOP is None else TOP) - lo) * .1; k = .1 * 1.735 / H      # 1.75 with the soles of the shoes, less a little for the hair
 cyc = lambda p: np.stack([p[..., 2], p[..., 0], p[..., 1]], -1)      # MakeHuman looks along +z with y up
 rig = json.load(open(D + '/src/mpfb/data/rigs/standard/rig.game_engine.json')); rig = rig.get('bones', rig); W = json.load(open(D + '/src/mpfb/data/rigs/standard/weights.game_engine.json'))['weights']
 names = [n for n in rig if n != 'Root']; order = []
@@ -71,5 +80,6 @@ groups = sorted({g for g, _ in F if not g.startswith('joint-')}); fv = np.full((
 for q, (g, f) in enumerate(F):
     if g in groups: fv[q, :len(f)] = f; fg[q] = groups.index(g)
 on = fg >= 0; eye = np.array([X(joint('joint-%s-eye' % n)) - [dx, 0, 0] for n in 'lr'])
-np.savez_compressed(OUT, v=Vm, raw=V, vt=VT, f=fv[on], g=fg[on], groups=groups, bones=order, parent=[order.index(rig[n]['parent']) if rig[n]['parent'] in order else -1 for n in order], head=head, tail=tail, w=w, eye=eye, k=k, org=org, dx=dx)
+far = lambda t, side=1: int(np.argmax(np.where((V[:, 0] * side >= -1e-6) & np.isin(np.arange(len(V)), body), np.linalg.norm(target(t), axis=1), 0))); marks = np.array([far('mouth/mouth-angles-up'), far('nose/nose-point-up'), far('chin/chin-prominent-incr'), far('eyebrows/eyebrows-trans-up')])      # points of the face that assemble_cast.py measures: corner of the mouth, tip of the nose, chin, brow
+np.savez_compressed(OUT, marks=marks, v=Vm, raw=V, vt=VT, f=fv[on], g=fg[on], groups=groups, bones=order, parent=[order.index(rig[n]['parent']) if rig[n]['parent'] in order else -1 for n in order], head=head, tail=tail, w=w, eye=eye, k=k, org=org, dx=dx)
 print('scale %.4f' % k, 'eyes', eye, '\n'.join('%-12s %s' % (n, np.round(h, 3)) for n, h in zip(order, head)))
