@@ -13,6 +13,12 @@ vec3 wp(const Face& F, float x, float y, float z) { if (!NOW) return fp(F, x, y,
 float gzAt(const World& w, const Face& F, float x, float y) { vec3 q = wp(F, x, y, 0); return w.groundZ(q.x, q.y); }
 struct Mark { size_t v, i, l; std::vector<size_t> n; };
 Mark mark(const World& w) { Mark m{w.st.v.size(), w.st.i.size(), w.lights.size(), {}}; for (auto& q : w.inst) m.n.push_back(q.size()); return m; }
+// Near the pavement hardly a window of a house is bare: most have a blind, a third curtains. The glass shader (shaders/facade.glsl) reads that from the seed of the window, so a seed is looked for that says what is wanted
+float hashPane(float p) { auto fr = [](float x) { return x - std::floor(x); }; p = fr(p * .1031f); p *= p + 33.33f; p *= p + p; return fr(p); }
+void dress(World& w, const Mark& k, int id, float top) {
+    for (size_t j = 0; j < w.inst.size(); j++) { const size_t a = j < k.n.size() ? k.n[j] : 0; if (w.inst[j].size() <= a) continue; const std::string& nm = w.protos[j].name; if (nm.rfind("win_", 0) && nm != "bk_tri" && nm.rfind("bk_open", 0)) continue;
+        for (size_t q = a; q < w.inst[j].size(); q++) { auto& t = w.inst[j][q]; if (t.p.z > top || t.hw * 2.6f > 4.6f) continue; const uint32_t h = hash2(id * 131 + int(t.p.z * 3), int(t.p.x * 5) + int(t.p.y * 7) * 977); const int want = h % 100 < 52 ? 0 : h % 100 < 90 ? 1 : 2; Rng g(uint64_t(h) + 3); for (int n = 0; n < 60; n++) { const float s = n ? g.f() : t.seed, b = hashPane((s * 911 + 1) * 2.17f); if (b < .54f ? want == 0 : b > .91f ? want == 1 : want == 2) { t.seed = s; break; } } } }
+}
 void bend(World& w, const Mark& k, const Face& F, const Bend& b) {      // everything built on the flat front F since the mark goes round the line
     auto& M = w.st; const float cs = std::cos(F.yaw), sn = std::sin(F.yaw); auto loc = [&](vec3 p) { float x = p.x - F.o.x, y = p.y - F.o.y; return vec2{x * cs + y * sn, -x * sn + y * cs}; };
     std::vector<uint32_t> out, in(M.i.begin() + long(k.i), M.i.end()); M.i.resize(k.i); std::vector<float> U(M.v.size() - k.v); for (size_t q = k.v; q < M.v.size(); q++) U[q - k.v] = loc(M.v[q].p).x; std::map<std::tuple<uint32_t, uint32_t, int>, uint32_t> made;
