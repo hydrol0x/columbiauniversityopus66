@@ -47,6 +47,7 @@ void paintedBrick(vec2 q, vec2 id, vec3 mean, vec3 paint, float j, float px, boo
 // The schist sheet (rubble in tools/cook_walls.py) is four strips that close on all sides: every row of a wall is shifted by its own amount and strings them together in another order.
 vec2 rubblePick(vec2 st) { float r = floor(st.y * 4.); vec2 h = hash22(vec2(r, 7.)); float b = mod(floor(h.y * 4.) + floor(st.x + h.x) * (fract(h.y * 37.) < .5 ? 1. : 3.), 4.); return vec2(h.x, (b - r) * .25); }
 vec3 lampTint(float s) { return s < .55 ? vec3(1., .79, .48) : s < .85 ? vec3(1., .89, .66) : vec3(.90, .96, .92); }
+vec3 homeLamp(float s) { return s < .60 ? mix(vec3(1., .60, .27), vec3(1., .70, .40), s / .60) : s < .88 ? mix(vec3(1., .78, .52), vec3(1., .88, .70), (s - .60) / .28) : vec3(.90, .97, 1.); }      // bulbs of 2700 K before an eye used to some 4000 K, warm white, a few cold ones
 vec3 dayTint() { return mix(vec3(.60, .87, 1.22), vec3(.95, 1., 1.05), smoothstep(1.1, 1.6, INTERIOR)); }      // little daylight left: blue hour
 // how much of a stripe |x| < w a pixel of width e sees
 float cov(float x, float w, float e) { return clamp((w - abs(x)) / e + .5, 0., 1.) * min(1., 2. * w / e); }
@@ -94,10 +95,10 @@ void shadeGlass(int mat, vec3 N0, vec3 V, float dist, out vec3 alb, out float ro
     float glare = ROOMS, lit = step(1. - lf * mix(.5, 1., smoothstep(.42, .6, lf)), hash11(seed * 1.93)) * (.5 + .8 * hash11(seed * 4.7)) * glare * (lf == .92 ? 2.4 : 1.); if (IS(LITROOM)) lit = kind == 0 ? (.8 + 1.0 * hash11(seed * 4.7)) * glare : kind == 1 ? (abs(N0.x) > .7 ? .10 : .38) * glare : .8 * glare;
     float rs = IS(LITROOM) && kind > 0 ? 3. + float(kind) : seed;
 #ifdef INST
-    float own = vI.w > 254.5 && !common_ ? floor(vI.w / 256.) : 0.; gHome = home && !big; if (gHome) lit *= step(.45, hash11(seed * 5.1));
+    float own = vI.w > 254.5 && !common_ ? floor(vI.w / 256.) : 0.; gHome = home && !big; if (gHome) { float h = hash11(seed * 7.3); lit *= step(.45, hash11(seed * 5.1)) * (.22 + 1.05 * h * h); }      // a lamp at the bed or on a desk in most rooms, the ceiling light in some
     if (common_) { rs = floor(vI.w / 65536.) + float(kind) * 7. + floor(vP.z / 40.); lit = afterDark(.95, 500.); }
 #endif
-    if (IS(CURTAIN)) lit *= .35; vec3 lamp = (kind == 4 ? vec3(1.05, .98, .66) : kind == 2 ? vec3(1.75, 1.36, .82) : kind == 1 ? vec3(1., .85, .52) : kind == 3 ? vec3(1.15, .80, .46) : gHome ? mix(vec3(1., .78, .54), vec3(1., .92, .80), hash11(rs * 13.7)) : lampTint(hash11(rs * 13.7))) * lit; bool room = true;
+    if (IS(CURTAIN)) lit *= .35; vec3 lamp = (kind == 4 ? vec3(1.05, .98, .66) : kind == 2 ? vec3(1.75, 1.36, .82) : kind == 1 ? vec3(1., .85, .52) : kind == 3 ? vec3(1.15, .80, .46) : gHome ? homeLamp(hash11(rs * 13.7)) : lampTint(hash11(rs * 13.7))) * lit; bool room = true;
 #ifdef INST
     vec3 ro, rS, rt, rl; float rp, rd; if (own > 0.) { if (roomOf(own, N0, vP, ro, rS, rp, rt, rl, rd)) lamp = rl * (rd > 2. ? afterDark(mix(1.3, .2, SUNNY), 1663.) * eyeKeeps() / min(1., 2.7 * eyeKeeps()) : ROOMS); else own = 0.; } bool hall = own > 0. && rd > 2.; if (hall) { rd = (rd - 4.) * .42; big = false; } float coatE = hall ? 0. : vE.w;      // hall: behind a door
 #endif

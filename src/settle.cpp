@@ -10,7 +10,7 @@
 #include <unordered_map>
 // what clips.cpp looks at: things one could push aside
 bool furniture(const std::string& n) {
-    static const char* const part[] = {"bench", "trash", "_bin", "bin_", "_can", "basket", "table", "chair", "_seat", "newsbox", "mailbox", "planter", "_tub"}; static const char* const no[] = {"tablet", "basketball", "cabin", "canopy", "canes", "candel", "sit_", "planter_tree", "litter", "chapel"};
+    static const char* const part[] = {"bench", "trash", "_bin", "bin_", "_can", "basket", "table", "chair", "_seat", "newsbox", "mailbox", "planter", "_tub", "_toter", "np_bin"}; static const char* const no[] = {"tablet", "basketball", "cabin", "canopy", "canes", "candel", "sit_", "planter_tree", "litter", "chapel"};
     for (const char* q : no) if (n.find(q) != std::string::npos) return false; for (const char* q : part) if (n.find(q) != std::string::npos) return true; return n == "exedra_bench";
 }
 // what --clips-mend found (assets/world/moves.txt): the name of a thing and where it stood, then how far it goes, or "gone"

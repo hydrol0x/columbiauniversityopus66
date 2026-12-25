@@ -65,6 +65,7 @@ struct Building {
     struct Surf { char t; std::vector<vec3> p; uint8_t tone[3] = {0, 0, 0}; /* flat roofs: square root of the measured albedo, 0 not known */ }; std::vector<Surf> surf;    // world coordinates
     vec3 lo, hi; bool hero = false;
 };
+uint8_t leanOf(vec2 p, float yaw, float most, vec2* L); void leanLast(MeshBuilder& b, size_t v0, size_t i0, float z, vec2 L);      // lean.cpp: posts that do not stand quite upright
 void roofSkin(MeshBuilder& m, const Building::Surf& s, Tint old);      // city.cpp
 struct Tree;
 void correctTrees(std::vector<Tree>& t);      // trees.cpp: where the films show a tree elsewhere than the registers
