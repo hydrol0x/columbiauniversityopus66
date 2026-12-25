@@ -51,7 +51,7 @@ struct Lerner {
     }
     void iquad(vec3 a, vec3 b, vec3 c, vec3 d, Mat mt, Tint t, int zone, float amb = .03f, float day = .35f, float cell = 1.6f) {
         size_t v0 = m.v.size(); m.tint = t; int nu = std::max(1, int(length(b - a) / cell + .5f)), nv = std::max(1, int(length(d - a) / cell + .5f)); auto P = [&](int i, int j) { float u = float(i) / nu, q = float(j) / nv; return mix(mix(a, b, u), mix(d, c, u), q); };
-        for (int j = 0; j < nv; j++) for (int i = 0; i < nu; i++) m.quad(P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1), mt); m.tint = {}; lightFrom(v0, zone, amb, day);
+        for (int j = 0; j < nv; j++) for (int i = 0; i < nu; i++) m.quad(P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1), mt); m.tint = {}; lightFrom(v0, zone, amb, day); roomSkin(m, v0);
     }
     void ibox(vec3 lo, vec3 hi, Mat mt, Tint t, int zone, int skip = 0, float amb = .03f, float day = .35f) { size_t v0 = m.v.size(); m.tint = t; m.box(lo, hi, mt, skip); m.tint = {}; lightFrom(v0, zone, amb, day); }
     void itube(const std::vector<vec3>& p, float r, int seg, Tint t, int zone, float day = .8f) { size_t v0 = m.v.size(); m.tint = t; m.tube(p, r, seg, M_SASH); m.tint = {}; lightFrom(v0, zone, .02f, day); }

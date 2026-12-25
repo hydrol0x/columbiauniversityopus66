@@ -10,8 +10,14 @@ const vec3 WARM{1.f, .72f, .42f};
 void tubSlat(World& w);
 const float ZL = 46.1f, ZC = 46.85f, ZW = 47.30f, ZB = 46.55f, YC = 40.3f;      // walk, raised court, tops of the planters and of the low beds, axis of symmetry
 void furniture(World& w) {
-    { MeshBuilder m; m.tint = BLACK; m.box({-.42f, -.42f, 0}, {.42f, .42f, .08f}, M_IRON); m.box({-.40f, -.40f, .08f}, {.40f, .40f, .74f}, M_IRON); m.box({-.44f, -.44f, .74f}, {.44f, .44f, .82f}, M_IRON, 32); m.tint = {90, 72, 58}; m.quad({-.42f, -.42f, .78f}, {.42f, -.42f, .78f}, {.42f, .42f, .78f}, {-.42f, .42f, .78f}, M_LITTER); m.tint = BLACK; for (int s = 0; s < 4; s++) { m.frame({0, 0, 0}, s * PI / 2); m.box({-.34f, -.425f, .14f}, {.34f, -.40f, .68f}, M_IRON, 8); } m.frame({0, 0, 0});
-      Proto p; p.name = "box_planter"; p.collide = true; p.radius = .8f; p.dist[0] = 200; p.lod[0].v = m.v; p.lod[0].i = m.i; w.addProto(std::move(p)); }
+    // the steel tubs of the upper campus: a dark liner behind flat uprights that bend outwards at the top, two rails, a flat rim, four stub feet, bark heaped in the middle (tour 704, 730)
+    { Proto p; p.name = "box_planter"; p.collide = true; p.radius = .8f; p.nlod = 2; p.dist[0] = 22; p.dist[1] = 200;
+      for (int l = 0; l < 2; l++) { MeshBuilder m; m.tint = {17, 17, 18}; m.box({-.385f, -.385f, .07f}, {.385f, .385f, .72f}, M_IRON, l ? 48 : 0); m.tint = {90, 72, 58}; for (int s = 0; s < 4; s++) { m.frame({0, 0, 0}, s * PI / 2); m.quad({-.385f, -.385f, .735f}, {.385f, -.385f, .735f}, {.12f, -.12f, .785f}, {-.12f, -.12f, .785f}, M_LITTER); } m.quad({-.12f, -.12f, .785f}, {.12f, -.12f, .785f}, {.12f, .12f, .785f}, {-.12f, .12f, .785f}, M_LITTER);
+        for (int s = 0; s < 4; s++) { m.frame({0, 0, 0}, s * PI / 2); m.tint = BLACK; m.box({-.435f, -.435f, .81f}, {.435f, -.395f, .82f}, M_IRON); m.box({-.40f, -.402f, .09f}, {.40f, -.394f, .125f}, M_IRON); m.box({-.40f, -.402f, .665f}, {.40f, -.394f, .70f}, M_IRON); m.box({-.418f, -.418f, 0}, {-.378f, -.378f, .74f}, M_IRON, 48);
+          if (l) { m.quad({-.40f, -.404f, .70f}, {.40f, -.404f, .70f}, {.43f, -.432f, .81f}, {-.43f, -.432f, .81f}, M_IRON); continue; }
+          for (int k = 0; k < 17; k++) { const float x = -.36f + .045f * k; const Tint T = k % 5 == 2 ? Tint{31, 32, 33} : k % 3 ? BLACK : Tint{22, 23, 24}; m.tint = T; m.box({x - .0135f, -.408f, .075f}, {x + .0135f, -.402f, .70f}, M_IRON, 8 | 32); const float o = x * 1.045f; m.quad({x - .0135f, -.408f, .70f}, {x + .0135f, -.408f, .70f}, {o + .0135f, -.434f, .812f}, {o - .0135f, -.434f, .812f}, M_IRON); m.quad({x + .0135f, -.402f, .70f}, {x - .0135f, -.402f, .70f}, {o - .0135f, -.428f, .812f}, {o + .0135f, -.428f, .812f}, M_IRON); } }
+        m.frame({0, 0, 0}); p.lod[l].v = m.v; p.lod[l].i = m.i; }
+      w.addProto(std::move(p)); }
     { MeshBuilder m; m.tint = {255, 255, 255}; m.lathe({{.24f, 0}, {.29f, .82f}, {.31f, .84f}, {.31f, .88f}, {.22f, .95f}, {0, .97f}}, 18, {0, 0, 0}, M_PAINT); m.tint = {30, 30, 30}; m.box({-.16f, -.315f, .72f}, {.16f, -.20f, .80f}, M_IRON); for (auto& v : m.v) v.ex[1] = 255; Proto p; p.name = "cart_bin"; p.collide = true; p.radius = .7f; p.dist[0] = 160; p.lod[0].v = m.v; p.lod[0].i = m.i; w.addProto(std::move(p)); }
     tubSlat(w);
 }

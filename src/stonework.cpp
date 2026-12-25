@@ -131,6 +131,10 @@ static void slabRows(MeshBuilder& b, float x0, float y0, float x1, const std::ve
     for (float dp : depths) { row(x1 - x0, k++, B, g, e); if (!cuts.empty()) { e = {0}; for (float q : cuts) if (q - x0 > .4f && q < x1 - .4f) e.push_back(q - x0); e.push_back(x1 - x0); B.kind = 10; } for (size_t j = 0; j + 1 < e.size(); j++) { if (!cuts.empty()) B.stain = e[j + 1] - e[j] > 1.2f ? stain : 2;  const bool pale = std::fabs(x0 + (e[j] + e[j + 1]) / 2 - rail) < 1.9f; b.tint = pale ? greyTone(g) : toneOf(kind, g); if (tone.x > 0) b.tint = stoneTint(tone * g.range(.95f, 1.05f)); if (rail < 1e8f) { b.tint = {uint8_t(b.tint.r * .93f), uint8_t(b.tint.g * .945f), uint8_t(b.tint.b * .95f)}; } float a = x0 + e[j] + (j ? .0025f : 0), c = x0 + e[j + 1] - (j + 2 < e.size() ? .0025f : 0); size_t v = b.v.size(); block(b, a, c, y + .0025f, 0, .1f, dp - .005f, 0, B, kind == 1 && !pale ? M_STEPPINK : M_STEP, g, true, true); for (; v < b.v.size(); v++) b.v[v].p.z += zAt(b.v[v].p.x, b.v[v].p.y); } y += dp; }
     b.tint = t0;
 }
+// one free-standing block of a step in the builder's present frame: x along it, y up the flight from the nosing at 0, tread at z (mas::stepRow)
+void laidBlock(MeshBuilder& b, float L, float run, float z, float rise, vec3 alb, int seed, Mat m, bool first, bool last) {
+    Bond B{0, 0, 5, 0, 0, 0, 0, .009f, .007f, .004f, .0015f, 5, 0}; Rng g(uint64_t(seed) * 7919 + 3); b.tint = stoneTint(alb); const size_t v0 = b.v.size(); block(b, 0, L, 0, z, rise, run, 0, B, m, g, true, false, true); b.tint = {};
+    for (size_t v = v0; v < b.v.size(); v++) { float& u = b.v[v].u; const float s = u - 8 * std::floor(u / 8) - 1; if (first && s < .03f) u += .03f - s; if (last && s > L - .03f) u -= s - L + .03f; } }      // a free end shows stone, no joint
 // What lies between the flights: Low's landing and the border of its terrace, the pale strip at the foot of the pink steps;
 // and the block behind Alma Mater, whose sloping cheeks close the steps off on both sides (seconds 232, 240 and 266).
 Tint stoneTint(vec3 albedo) { return {enc(albedo.x), enc(albedo.y), enc(albedo.z)}; }      // the tint that gives M_STEP and M_GRANITE_PALE this colour
@@ -147,9 +151,9 @@ static void sideKerb(MeshBuilder& b, float xa, float xc, float y0, float y1, flo
 void stepSlabs(World& w) {
     MeshBuilder& b = w.st; const float XA = -20.8f, XB = 20.2f; auto level = [](float z) { return [z](float, float) { return z; }; };
     // the middle landing: slabs of 1.73 and .62 m in turn right through its depth, a brown stain in the middle of every wide one (owner's film, 1740 to 1760)
-    std::vector<float> cut; for (int k = -9; k <= 9; k++) for (float e : {-.865f, .865f}) cut.push_back(-.47f + 2.35f * k + e); slabRows(b, XA, -56.495f, XB, {2.15f}, 0, 7, 2.06f, 3.0f, level(45.093f), 1e9f, cut, {.150f, .141f, .136f});
+    std::vector<float> cut; for (int k = -9; k <= 9; k++) for (float e : {-.865f, .865f}) cut.push_back(-.47f + 2.35f * k + e); slabRows(b, XA, -56.495f, XB, {2.15f}, 0, 7, 2.06f, 3.0f, level(45.093f), 1e9f, cut, {.212f, .202f, .190f});
     // the head of the flight: one row of coarse grey granite from the top riser to the brick, pale cement in its joints (owner's film, 1750)
-    cut.clear(); for (int k = -7; k <= 7; k++) cut.push_back(-.47f + 2.9f * k); slabRows(b, XA, -50.264f, XB, {1.814f}, 0, 14, 2.9f, 2.9f, level(46.364f), 1e9f, cut, {.165f, .163f, .163f});
+    cut.clear(); for (int k = -7; k <= 7; k++) cut.push_back(-.47f + 2.9f * k); slabRows(b, XA, -50.264f, XB, {1.814f}, 0, 14, 2.9f, 2.9f, level(46.364f), 1e9f, cut, {.142f, .140f, .140f});
     for (auto& s : w.stairR) {
         if (s.d == 'N' && std::fabs(s.r[1] + 123.4f) < .1f && s.r[2] - s.r[0] > 40) { auto z = [&](float x, float y) { return w.groundZ(x, std::max(y, s.r[3] + .40f)) + .012f; }; slabRows(b, s.r[0], s.r[3] + .002f, s.r[2], {1.0f}, 8, 6, 2.6f, 2.2f, z); for (int e = 0; e < 2; e++) { const float xo = e ? s.r[2] : s.r[0] - 2.4f; slabRows(b, xo, -120.50f, xo + 2.4f, {s.r[3] + 120.50f + 1.002f}, 8, 6, 1.4f, 1.0f, z); } }      // the band goes on before the piers (seconds 122 and 158)
         if (s.d == 'N' && std::fabs(s.r[1] + 123.4f) < .1f && s.r[2] - s.r[0] > 40) for (int e = 0; e < 2; e++) sideKerb(b, e ? s.r[2] - .04f : s.r[0] - .28f, e ? s.r[2] + .28f : s.r[0] + .04f, s.r[1], s.r[3], s.r[3] - .05f, s.a[e], s.b[e], stoneTint({.30f, .245f, .205f}));
