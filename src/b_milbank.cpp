@@ -66,7 +66,7 @@ void build(World& w) {
         {{-208, 150.6f}, {-208, 163.4f}, 0, {{3.0f, 'n'}, {6.4f, 'w'}, {9.8f, 'n'}}, true, true}, {{-208, 163.4f}, {-211.3f, 163.4f}, 0, {}, false, false}, {{-211.3f, 163.4f}, {-211.3f, 179.3f}, 0, row(15.9f, 5, 1.9f), false, false}, {{-211.3f, 179.3f}, {-176.3f, 179.3f}, 0, row(35, 11, 2.f), false, false}, {{-176.3f, 179.3f}, {-176.3f, 163.5f}, 0, row(15.8f, 5, 1.9f), false, false}, {{-176.3f, 163.5f}, {-179.7f, 163.5f}, 0, {}, false, false}, {{-179.7f, 163.5f}, {-179.7f, 150.5f}, 0, {{3.0f, 'n'}, {6.5f, 'w'}, {10.0f, 'n'}}, true, true}};
     Path P; for (auto& s : S) { wallOf(w, s, g); P.p.push_back(s.a); }
     band(w, P, WT - .12f, .30f, .11f, ST, STN); band(w, P, Z4 - 1.02f, .56f, .17f, ST, STN); cornice(w, P, ZC, 1.65f, .85f, ST, mul(STN, .92f), CO_DENTIL | CO_MOD | CO_COPPER); roofs(w, P, g); porch(w, g);
-    Wall ban(w, -163.5f, 199.0f, 0); ban.box(.35f, 1.35f, -.03f, .03f, 46.5f, 52.2f, M_FABRIC, {30, 44, 78}); ban.box(-.05f, 1.45f, -.03f, .03f, 52.2f, 52.27f, M_IRON); ban.box(-.05f, 1.45f, -.03f, .03f, 46.43f, 46.5f, M_IRON);
+    // the cloths at the corners: area_shopprint.cpp
 }
 }
 static Own reg({1059816}, build);

@@ -94,8 +94,20 @@ void collegeCloth(MeshBuilder& b, int l) {
         t.face = T_ROMAN; t.cap = .26f; t.fit = 0; t.ink = {96, 98, 104}; o.r = {-e, 0, 0}; o.u = {0, 0, 1}; o.o = {m, e * .0055f, 3.62f}; type(b, o, "B", t); }
     b.tint = {}; b.ink = ink;
 }
+// the cloth over the middle door of Barnard Hall (oct23 2400 and 2404): blue between two white fields, a letter in a ring, the name; hung by its bar from two lines a little before the wall. The college's own mark is not drawn
+void doorCloth(MeshBuilder& b, int l) {
+    std::vector<Ink>* ink = b.ink; b.ink = nullptr; const float W = 1.07f, H = 3.0f; auto P = [&](float z0, float z1, Tint t) { b.tint = t; const int n = l > 1 ? 1 : 4, m = l > 1 ? 1 : std::max(1, int((z1 - z0) / .35f)); for (int k = 0; k < m; k++) for (int j = 0; j < n; j++) { const float a = mixf(z0, z1, float(k) / m), c = mixf(z0, z1, float(k + 1) / m), x = mixf(-W, W, float(j) / n), q = mixf(-W, W, float(j + 1) / n); b.quad({x, -.003f, a}, {q, -.003f, a}, {q, -.003f, c}, {x, -.003f, c}, M_FABRIC); b.quad({q, .003f, a}, {x, .003f, a}, {x, .003f, c}, {q, .003f, c}, M_FABRIC); } };
+    P(.02f, .92f, {214, 214, 212}); P(.92f, 2.46f, {52, 76, 116}); P(2.46f, H - .02f, {214, 214, 212});
+    b.tint = {150, 152, 152}; for (float z : {0.f, H}) b.cyl({-W - .05f, 0, z}, {W + .05f, 0, z}, .014f, .014f, l ? 4 : 6, M_ALU); if (l < 2) { b.tint = {176, 172, 162}; for (float e : {-1.f, 1.f}) { b.cyl({e * (W + .03f), 0, H}, {e * 1.22f, .68f, H + 2.05f}, .005f, .005f, 3, M_FABRIC); b.cyl({e * (W + .03f), 0, 0}, {e * 1.30f, .62f, -.35f}, .004f, .004f, 3, M_FABRIC); } }
+    if (l < 2) { const Tint C{218, 220, 222}; Type t; t.m = M_FABRIC; t.lod = l; t.cut = INK; t.face = T_ROMAN; t.ink = C; t.cap = .25f; Spot o; o.o = {0, -.0055f, 1.81f}; type(b, o, "B", t); t.cap = .175f; t.fit = 1.56f; o.o = {0, -.0055f, 1.12f}; type(b, o, "BARNARD", t);
+        b.tint = C; const int n = l ? 20 : 40; for (int k = 0; k < n; k++) { const float a = 2 * PI * k / n, c = 2 * PI * (k + 1) / n; auto at = [&](float r, float u) { return vec3{r * std::sin(u), -.0055f, 1.935f + r * std::cos(u)}; }; b.quad(at(.330f, a), at(.330f, c), at(.345f, c), at(.345f, a), M_FABRIC); } }
+    b.tint = {}; b.ink = ink;
+}
 static void wallCloths(World& w) {
-    signProto(w, "bw_clothbar", {30, 90, 500}, collegeCloth); w.put("bw_clothbar", {-164.98f, -88.52f, 43.85f}, PI / 2);
+    signProto(w, "bw_clothbar", {30, 90, 500}, collegeCloth);
+    signProto(w, "bn_doorcloth", {30, 90, 500}, doorCloth); w.put("bn_doorcloth", {-185.28f, .60f, 46.12f}, PI / 2);
+    w.put("bw_clothbar", {-163.50f, 199.02f, 47.9f}, PI); w.put("bw_clothbar", {-224.06f, 199.0f, 42.35f}, 0);      // Milbank Hall, at Broadway and at Claremont Avenue (oct23 2788 to 2804)
+    w.put("bw_clothbar", {-164.98f, -88.52f, 43.85f}, PI / 2);
     signProto(w, "bw_cloth", {30, 90, 500}, [](MeshBuilder& b, int l) { wallCloth(b, l, false); }); signProto(w, "bw_clothred", {30, 90, 500}, [](MeshBuilder& b, int l) { wallCloth(b, l, true); });
     for (float y : {-281.2f, -289.0f}) w.put("bw_cloth", {-118.92f, y, w.groundZ(-121, y) + 5.0f}, 0); w.put("bw_clothred", {-119.12f, -318.6f, w.groundZ(-121, -318.6f) + 3.1f}, 0);
 }
