@@ -43,6 +43,7 @@ Tower inside the glass: x 162.9..190.4, y -79.2..-25.6. Wing: x 148.7..197.65, y
 - **Library** as rebuilt in 2025, from descriptions only (long tables, blue chairs, oak on walls and ceiling, windows on two storeys, stair to the upper floor). All pages with pictures of it were out of reach. The bay over the north front is not entered.
 - **Plaza lobby, classroom 104** (five curved rows, entered at the back at street level, falling to 42.15): inferred.
 - Not built: floor 2, Case Lounge, the cafe's own room (its counter stands in the plaza lobby).
+- Second look, 25 December 2026: lighter oak on walls and rafts of the reading room, brighter ceilings; two more groups of seats, banners and the notice board of the plaza storey are invented, so are the things on the tables.
 
 ## 3 Ways in
 - 116th Street: two pairs of glass doors in a grey metal portal, x 170.7..175.5, y -88.8, z ~42.9, under the lens canopy [M]; doors.txt (175.2, -89.6). Leads into A.

@@ -52,6 +52,7 @@ Caution: buildings.txt runs to x 247.6 because the survey counts East Campus's l
 - **Altschul Auditorium**: no photograph could be opened. The perforated panels follow the description (few holes at the stage, many at the back); place, slope and colours are inferred.
 - The planted bed of the shell stays where some sources put a glass bubble.
 - Not built: Kellogg Center (15), the cafe on 6, Harriman Institute (12).
+- **Second look, 25 December 2026**: panels of Altschul in calm maple, lighter ceilings, seats and banners in the lobby, tables in use, rugs and long tables with lamps in the library. The furniture is invented, only its kind follows the photographs.
 
 ## 3 Ways in
 - 118th Street, main entrance [D]: doors.txt (179.3, 51.3). **b_sipa.cpp shows only grey steel doors there, x 178.6..181.0, z 41.02..43.3 (side in no film).** A public glazed entrance has to be opened; pavement z ~40.8. Suggest 6 m of glass centred on x 179.8 [E].

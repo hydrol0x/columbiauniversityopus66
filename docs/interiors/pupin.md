@@ -52,6 +52,7 @@ Storey 3.5 [C], clear height about 3.0-3.2 [E]. Floors 2-4 lie under the plaza o
 - **Stair** [P]: stone treads, iron bars, wooden rail; lift doors cream, in three leaves. One stair is built for the whole height, 40.0 to 83.0, with a landing at every storey; only 3, 4, 5 and the roof open off it. Its place beside the lifts and the last flight under the lift house are inferred.
 - **Porch and lobby** (floor 5): the porch after the shell; the lobby's plaque is a plain bronze plate with our own words.
 - Seen but not built: the sloped meeting room on 14 (globe lamps, long table). Not built: 329, 428, the Theory Center, the 120th Street door.
+- **Second look, 25 December 2026** [P]: the seats of 301 are old tablet chairs of dark reddish varnished wood: square flat backs and seats, a paddle that is broad towards the board and narrows into the back, black feet of cast iron; a coloured chart of the particles hangs over the west end of the long board, a cable down beside the first sliding board, a white pipe rail before the first row. In the dome the boards are a middle blue, the brick a darker glossy one; the mount of the reflector has round bearings, black coiled leads; an old stool with turned legs stands on the deck. All built so. What lies on seats, the board of names in the porch and the sheets in the corridors are invented.
 
 ## 3. Ways in
 - Plaza: two pairs of glass doors at (-63.88, 176.05) and (-61.92, 176.05), sill 46.92 -> porch -> inner doors (-62.86, 178.65) -> lobby (floor 5). doors.txt: -64.0 183.0.

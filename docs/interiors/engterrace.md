@@ -30,6 +30,7 @@ Clear height 2.9-3.1 [E].
 - **Corridor 42** [P]: white painted block, cream tiles, black foot, one line of lamps, a map of the floor on the wall (ours is drawn anew). Its west end stops at a shut door on the way to Mudd.
 - **252** (22 computers) and **253** (28 tablet chairs, blackboard): counts documented, the rest inferred.
 - Not built: 251, floors B, 1 and 3, the passage to Schermerhorn.
+- Second look, 25 December 2026: brighter ceilings, nothing else changed.
 
 ## 3. Ways in
 - From Mudd floors 1-3 along the corridor [D]; from the yard: steps to the door at (98.4, 145.5), 38.72 [C]; Schermerhorn floor 3 [D].

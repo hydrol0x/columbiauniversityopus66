@@ -31,6 +31,7 @@ Plan [C]: court (open to the sky, paved, z 46.25) x 82.2..98.4, y 156.6..172.4; 
 - **Corridor of floor 5** [P]: lavender walls, carpet planks, grey door marked A. **Galleries** [P for the west one]: carpet planks, windows on the court.
 - **Auditorium 451** in the bow: inferred, no photograph.
 - Shut: the doors to Mudd and to the offices. The way in is from the court or the terrace.
+- Second look, 25 December 2026: calm veneer behind the boards of the bow-shaped lecture room, brighter ceilings.
 
 ## 3. Ways in
 - From Mudd's lobby on floor 4, right-hand (south) side: glass doors [D], open 8-19 h; about (79.8, 173.4), 46.30 [G].

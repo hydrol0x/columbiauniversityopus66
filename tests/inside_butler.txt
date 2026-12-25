@@ -24,3 +24,4 @@ g2_bar overcast -14.0 -215.6 42.8 14 0 70
 m1_west overcast 11.2 -253.2 42.85 180 6 70
 m2_window overcast -21.4 -253.2 42.8 180 10 52
 m3_side overcast -8.0 -249.4 42.8 236 6 78
+g2b_bar overcast -12.4 -213.2 42.75 6 -12 66

@@ -1,0 +1,21 @@
+# Milbank Hall from within (src/in_milbank.cpp): name light x y z yaw pitch fov (0 east, 90 north). Floors 42.10, 46.30, 50.50, 54.55, greenhouse 59.60
+h1_enter overcast -194.5 180.9 43.7 90 8 82
+h2_hall overcast -198.4 183.2 43.7 350 14 88
+h3_gallery overcast -194.5 186.2 47.9 270 4 78
+h4_leads overcast -194.9 183.3 48.2 272 6 60
+h5_scrolls overcast -196.6 184.4 47.6 310 -14 66
+k1_corridor overcast -200.0 188.6 43.7 0 0 74
+s1_foot overcast -194.5 190.6 43.7 80 16 88
+s2_up overcast -192.2 198.0 50.0 235 6 86
+e1_ella overcast -200.2 186.2 48.0 196 0 78
+e2_fire overcast -208.6 184.2 47.7 180 2 74
+e3_back overcast -209.8 180.6 47.9 32 0 80
+f1_foyer overcast -166.4 186.2 43.7 235 2 82
+t1_house overcast -167.0 176.6 43.6 248 -4 84
+t2_stage overcast -170.6 169.6 43.0 270 4 80
+t3_back overcast -170.6 161.0 43.6 90 8 84
+g1_stair overcast -198.8 186.4 56.2 280 14 88
+g2_tropics overcast -196.2 187.6 61.2 320 0 84
+g3_desert overcast -201.9 187.4 61.2 215 -10 80
+g4_cool overcast -185.4 186.4 61.2 270 -4 78
+g5_near overcast -205.0 189.2 60.9 150 -24 62

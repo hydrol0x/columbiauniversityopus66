@@ -22,6 +22,7 @@ No photograph of the inside could be opened: everything but the uses is inferred
 - **Lobby** x 149.1..162.4, y -174.9..-157.9, floor 40.67: desk, three lifts, coffee counter (vendor documented), stone floor, cherry panels, ceiling with a lit cove. Only the middle pane of the avenue front opens.
 - **Corridor** and **Room 103**: four curved tiers (the documented model classroom, three screens), entered at the front from the corridor.
 - Not built: the lounge behind the great window, other classrooms, lower level.
+- Second look, 25 December 2026: even light behind the edge of the sunk ceiling; two banners and what people left in the lobby are invented.
 
 ## 3 Way in
 Amsterdam Avenue doors at (148.4, -166.35), 3.4 m wide, z ~40.65, under a thin canopy [M].
