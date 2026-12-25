@@ -141,6 +141,7 @@ void pieceArk(Ark& a, int shelf, std::vector<Vtx>& v, std::vector<uint64_t>& e, 
     uint32_t nv = uint32_t(v.size()), ne = uint32_t(e.size()); a(nv, ne); if (!a.out) v.assign(nv, {}), e.assign(ne, 0); a.corners(v.data(), nv, shelf ? 4096 : 2048, 4096, a.tier == 2); if (ne) a.row(e.data(), ne, 8); a.triangles(i);
 }
 void Cook::near(const std::string& dir) { r.nearby.dir = dir; }
+bool Cook::thing(int k) const { if (k < OWN) return false; const int q = big[size_t(slice[size_t(k - OWN)].big)].what; return q == THING_V || q == THING_I; }
 bool Cook::late(int k) const { if (k < OWN) return k == CHAPEL || k >= WALKFAR; const Slice& s = slice[size_t(k - OWN)]; return s.from >= big[size_t(s.big)].need; }
 std::vector<int> Cook::lates() const { std::vector<std::pair<double, int>> q; for (int k = 0; k < blocks(); k++) if (late(k)) q.push_back({k < OWN ? k == WALKFAR ? -3 : k == GRASS ? -2 : k >= COPIES ? -1.5 : k == HORIZON ? -1 : k == LETTERS ? .1 : k == BIRDS ? .2 : .3 : double(slice[size_t(k - OWN)].from) / double(big[size_t(slice[size_t(k - OWN)].big)].n), k}); std::stable_sort(q.begin(), q.end(), [](auto& a, auto& b) { return a.first < b.first; }); std::vector<int> o; for (auto& x : q) o.push_back(x.second); return o; }
 int Cook::blocks() const { return big.empty() ? 1 : OWN + int(slice.size()); }
@@ -182,8 +183,10 @@ void Cook::block(Ark& a, int k) {
     if (a.out || !a.good) return;
     if (id.size() < big.size()) id.resize(big.size(), 0); glBindVertexArray(0); glBindBuffer(GL_ARRAY_BUFFER, 0); const GLenum to = isIndex(b.what) ? GL_ELEMENT_ARRAY_BUFFER : GL_ARRAY_BUFFER; if (!s.from) { glGenBuffers(1, &id[size_t(s.big)]); glBindBuffer(to, id[size_t(s.big)]); const auto& N = R.nearby; const uint64_t more = b.what == STILL_V || b.what == STILL_E ? N.square.vRoom : b.what == STILL_I ? N.square.iRoom : b.what == THING_V ? N.pack.vRoom : b.what == THING_I ? N.pack.iRoom : 0; glBufferData(to, GLsizeiptr((b.n + more) * uint64_t(b.size)), nullptr, GL_STATIC_DRAW); }
     glBindBuffer(to, id[size_t(s.big)]); glBufferSubData(to, GLintptr(s.from * b.size), GLsizeiptr(n * z), q); if (const int h = b.what == STILL_V ? 0 : b.what == STILL_I ? 1 : b.what == THING_V ? 2 : b.what == THING_I ? 3 : -1; h >= 0) R.nearby.have[h] = s.from + s.n;
-    int must = 0; for (int j = OWN; j < blocks(); j++) must += !late(j); if (late(k)) { if (brought == must) R.arrive(k % 8 == 0); return; } if (++brought < must) return;
-    // all there that one needs at the gate: the vertex arrays that look into them
+    int must = 0; for (int j = OWN; j < blocks(); j++) must += !late(j); if (late(k)) { if (brought == must) R.arrive(k % 8 == 0); return; } if (++brought == must) arrays();
+}
+void Cook::arrays() {
+    Renderer& R = r; id.resize(big.size(), 0);    // all there that one needs at the gate: the vertex arrays that look into them
     GLuint of[KINDS] = {}; for (size_t j = 0; j < big.size(); j++) of[big[j].what] = id[j]; R.vboS = of[STILL_V]; R.iboS = of[STILL_I]; R.vboE = of[STILL_E]; R.vboP = of[THING_V]; R.iboP = of[THING_I]; glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
     glGenVertexArrays(1, &R.vaoS); glBindVertexArray(R.vaoS); glBindBuffer(GL_ARRAY_BUFFER, R.vboS); vtxLayout(); if (of[STILL_E]) { glBindBuffer(GL_ARRAY_BUFFER, of[STILL_E]); glEnableVertexAttribArray(5); glVertexAttribPointer(5, 4, GL_UNSIGNED_SHORT, 1, 8, (void*)0); } else glVertexAttrib4f(5, 0, 0, 0, 0); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, R.iboS);
     glGenVertexArrays(1, &R.vaoP); glBindVertexArray(R.vaoP); glBindBuffer(GL_ARRAY_BUFFER, R.vboP); vtxLayout(); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, R.iboP); glGenBuffers(1, &R.dyn); for (GLuint j = 5; j < 9; j++) { glEnableVertexAttribArray(j); glVertexAttribDivisor(j, 1); }
@@ -206,9 +209,10 @@ int Cook::rest(int k, std::string* needs, const char** words) {
     return n;
 }
 // ---- on disk -----------------------------------------------------------------------------------------------------------------------------------------
-bool cookRead(World& w, Player& me, Renderer& r, const std::string& dir) { cookedDir() = dir + "/";
-        Cook c{w, me, r}; r.split = false; c.near(dir + "/"); for (int k = 0; k < c.blocks(); k++) { Ark a; a.out = false; if (!readFile(dir + "/" + c.name(k) + ".blk", a.d)) { fprintf(stderr, "%s/%s.blk is missing\n", dir.c_str(), c.name(k).c_str()); return false; } c.block(a, k); if (!a.good) { fprintf(stderr, "%s/%s.blk is damaged\n", dir.c_str(), c.name(k).c_str()); return false; } }
-    me.start(w); for (int k = 0, n = c.rest(-1); k < n; k++) c.rest(k); return glWell("reading the cooked world");
+bool cookRead(World& w, Player& me, Renderer& r, const std::string& dir, bool toCook) { cookedDir() = dir + "/";
+    Cook c{w, me, r}; r.split = false; c.near(dir + "/"); for (int k = 0; k < c.blocks(); k++) { if (toCook && c.thing(k)) continue; Ark a; a.out = false; if (!readFile(dir + "/" + c.name(k) + ".blk", a.d)) { fprintf(stderr, "%s/%s.blk is missing\n", dir.c_str(), c.name(k).c_str()); return false; } c.block(a, k); if (!a.good) { fprintf(stderr, "%s/%s.blk is damaged\n", dir.c_str(), c.name(k).c_str()); return false; } }
+    me.start(w); if (toCook) { c.arrays(); return glWell("reading the cooked world"); }      // only to cook from: nothing will be drawn, and the meshes of the things stay in their files until each is wanted
+    for (int k = 0, n = c.rest(-1); k < n; k++) c.rest(k); return glWell("reading the cooked world");
 }
 #ifndef __EMSCRIPTEN__
 #include <filesystem>
@@ -226,6 +230,7 @@ static int writeOne(World& w, Player& me, Renderer& r, const std::string& dir, i
 // tiers: digits, one folder for each ("DIR0", "DIR1"); 3 is the world as it is, to cook the others from without building it again (--cooked DIR3 --cook DIR 012)
 int cookWrite(World& w, Player& me, Renderer& r, const std::string& dir, const std::string& tiers) { return Cook{w, me, r}.several(dir, tiers); }
 int Cook::several(const std::string& dir, const std::string& tiers) {
+    if (!r.vboP && tiers.find('3') != std::string::npos) { fprintf(stderr, "tier 3 is written from the world itself, not from another cook\n"); return 1; }
     for (char t : tiers) { if (t < '0' || t > '3') continue; const auto chunks = r.chunks; const auto cells = r.cells; const auto parts = r.parts; const auto pg = r.pg; const auto inst = w.inst; const std::string to = dir + t; if (writeOne(w, me, r, to, t - '0', t == tiers.back())) return 1; if (t == tiers.back()) break; r.chunks = chunks; r.cells = cells; r.parts = parts; r.pg = pg; w.inst = inst; giveBack(); }
     return 0;
 }
@@ -251,6 +256,17 @@ struct Stands {
     float near(vec3 p) const { const int i = std::clamp(int((p.x - X0) / S), 0, W - 1), j = std::clamp(int((p.y - Y0) / S), 0, H - 1), f = from[size_t(j) * W + size_t(i)]; if (f < 0) return 0; float d = away(p, f); for (int r = 0; r <= NEAR; r++) { const float side = std::max(0, r - 2) * S; if (side * side >= d) break; for (int b = std::max(0, j - r); b <= std::min(H - 1, j + r); b++) for (int a = std::max(0, i - r); a <= std::min(W - 1, i + r); a += std::abs(b - j) == r ? 1 : std::max(1, 2 * r)) if (const int k = b * W + a; !z[size_t(k)].empty()) d = std::min(d, away(p, k)); } return std::max(0.f, std::sqrt(d) - (d > 256 ? 3.f : 0.f)); }
 };
 std::unique_ptr<Stands> gStands;
+// The meshes of the things while a tier is made: in the buffers of the card, or in the files of the uncut world (tier 3), from which each is read when its turn comes
+struct Things {
+    std::unique_ptr<Seen> v, i; std::string dir; uint64_t n[2] = {};
+    Things(GLuint vb, GLuint ib, const std::string& dir) : dir(dir) { if (vb && ib) { v = std::make_unique<Seen>(GL_ARRAY_BUFFER, vb, bytesOf(vb)); i = std::make_unique<Seen>(GL_COPY_WRITE_BUFFER, ib, bytesOf(ib)); } else if (Ark a; readFile(dir + "world.blk", a.d)) { a.out = false; uint32_t mark = 0, version = 0; int tier = 0; std::vector<Cook::Big> big; a(mark, version, tier, big); for (auto& b : big) if (b.what == THING_V || b.what == THING_I) n[b.what == THING_I] = b.n; } }
+    bool good() const { return v ? v->p && i->p : n[0] && n[1]; }
+    template <class T> std::vector<T> part(int which, uint64_t from, uint64_t many) const {      // slices of four megabytes: Cook::cut()
+        std::vector<T> o(many); const uint64_t step = (uint64_t(4) << 20) / sizeof(T) / 48 * 48; for (uint64_t k = from / step; k * step < from + many; k++) { char b[32]; snprintf(b, sizeof b, "%s%03d.blk", kBig[which ? THING_I : THING_V], int(k)); Ark a; a.out = false; if (!readFile(dir + b, a.d)) { fprintf(stderr, "%s%s is missing\n", dir.c_str(), b); return {}; }
+            std::vector<T> t(std::min(step, n[which] - k * step)); if constexpr (sizeof(T) == 4) a.index((uint32_t*)t.data(), t.size()); else a.corners((Vtx*)t.data(), t.size(), 0, 0, false); if (!a.good) return {}; for (uint64_t j = std::max(from, k * step); j < std::min(from + many, k * step + t.size()); j++) o[j - from] = t[j - k * step]; }
+        return o; }
+    Shape get(uint32_t first, uint32_t count) const { Shape s; if (v) s.i.assign((const uint32_t*)i->p + first, (const uint32_t*)i->p + first + count); else s.i = part<uint32_t>(1, first, count); if (s.i.empty()) return s; const auto [lo, hi] = std::minmax_element(s.i.begin(), s.i.end()); const uint32_t a = *lo, b = *hi; if (v) s.v.assign((const Vtx*)v->p + a, (const Vtx*)v->p + b + 1); else s.v = part<Vtx>(0, a, uint64_t(b) - a + 1); if (s.v.empty()) return {}; for (uint32_t& x : s.i) x -= a; return s; }
+};
 // a mesh as it will be written: a third of the room while others are worked on
 struct Packed { std::vector<uint8_t> d; uint32_t nv = 0, ni = 0; Packed() = default; Packed(Shape& s, int tier) { nv = uint32_t(s.v.size()); ni = uint32_t(s.i.size()); Ark a; a.tier = tier; pieceArk(a, 1, s.v, s.e, s.i); d.swap(a.d); s = {}; } Shape open(int tier) { Shape s; if (d.empty()) return s; Ark a; a.out = false; a.tier = tier; a.d.swap(d); pieceArk(a, 1, s.v, s.e, s.i); *this = {}; return s; } };
 // Corners that look the same become one, triangles that say little are left out. at: where the corners stand; w: what a unit of each value besides the place is worth in metres
@@ -337,7 +353,7 @@ void Cook::readable(std::vector<Ink>& ink, std::vector<Renderer::PrintGroup>& g)
     std::vector<Ink> o; std::vector<Renderer::PrintGroup> p; for (auto q : g) { const uint32_t f = uint32_t(o.size()); float far = 0; for (uint32_t k = q.first; k < q.first + q.count && k < ink.size(); k++) if (gStands->near(ink[k].o) < ink[k].far) o.push_back(ink[k]), far = std::max(far, ink[k].far); if (o.size() == f) continue; q.first = f; q.count = uint32_t(o.size()) - f; q.far = far; p.push_back(q); } fprintf(stderr, "cooked: %zu letters of %zu\n", o.size(), ink.size()); ink.swap(o); g.swap(p);
 }
 void Cook::prepare() {
-    Renderer& R = r; R.nearby = {}; size_t ni = 0; for (auto& c : R.chunks) ni += c.count; R.parts.assign(1, {0, uint32_t(ni), uint8_t(NCLASS - 1)}); for (auto& c : R.chunks) c.part = c.parts = 0; auto own = [&](int what, int size) { if (!gData[what].empty()) big.push_back({what, size, gData[what].size() / size_t(size), 0, gNeed[what]}); }; std::fill(gNeed, gNeed + KINDS, ~0ull);
+    Renderer& R = r; const std::string from = R.nearby.dir; R.nearby = {}; R.nearby.dir = from; size_t ni = 0; for (auto& c : R.chunks) ni += c.count; R.parts.assign(1, {0, uint32_t(ni), uint8_t(NCLASS - 1)}); for (auto& c : R.chunks) c.part = c.parts = 0; auto own = [&](int what, int size) { if (!gData[what].empty()) big.push_back({what, size, gData[what].size() / size_t(size), 0, gNeed[what]}); }; std::fill(gNeed, gNeed + KINDS, ~0ull);
     auto whole = [&](int what, GLuint b, int size, size_t most = ~size_t(0)) { const size_t n = std::min(most, bytesOf(b)); if (n) big.push_back({what, size, n / size_t(size), b}); };
     if (R.nGlass) { whole(GLASS_V, behind(R.vaoG, 0), 32); whole(GLASS_I, behind(R.vaoG, ~0u), 4); } if (R.nStain) { whole(STAIN_V, behind(R.vaoSt, 0), 32); whole(STAIN_I, behind(R.vaoSt, ~0u), 4); }
     if (tier > 2) { whole(STILL_V, R.vboS, 32); whole(STILL_E, behind(R.vaoS, 5), 8); whole(STILL_I, R.iboS, 4, ni * 4); whole(THING_V, R.vboP, 32); whole(THING_I, R.iboP, 4); return; }      // everything as it is: to cook the tiers from, without building again
@@ -381,10 +397,9 @@ void Cook::prepare() {
         if (tier < 2) { const bool plant = R.kindP[k] == 1 || R.kindP[k] == 2 || strewn; const float a = tier ? 1024 : plant ? 256 : 1024, b = tier ? 1024 : plant ? 64 : 1024, s = plant ? 256 : 1024; for (auto& q : I) { for (float* z : {&q.p.x, &q.p.y, &q.p.z}) *z = std::round(*z * a) / a; for (float* z : {&q.yaw, &q.hw, &q.hh, &q.scale}) *z = std::round(*z * b) / b; q.seed = std::round(q.seed * s) / s; } }      // how a leaf is turned nobody knows to the degree
         R.group(k); } fprintf(stderr, "cooked: %zu copies of %zu\n", now, was); }
     {   // the things, each version for itself
-        const double t1 = nowSeconds(); const Seen v(GL_ARRAY_BUFFER, R.vboP, bytesOf(R.vboP)), i(GL_COPY_WRITE_BUFFER, R.iboP, bytesOf(R.iboP)); const Vtx* V = (const Vtx*)v.p; const uint32_t* I = (const uint32_t*)i.p; if (!V || !I) return; std::vector<Packed> out(R.pg.size() * 3); std::vector<size_t> was(out.size(), 0);
+        const double t1 = nowSeconds(); const Things source(R.vboP, R.iboP, from); if (!source.good()) { fprintf(stderr, "cook: the things cannot be read\n"); gPieces = -1e18; return; } std::vector<Packed> out(R.pg.size() * 3); std::vector<size_t> was(out.size(), 0);
         parallelFor(int(R.pg.size() * 3), [&](int j) {
-            const size_t k = size_t(j) / 3; const int l = j % 3; auto& G = R.pg[k]; const Proto& P = w.protos[k]; const auto& In = w.inst[k]; if (!G.count[l]) return; was[size_t(j)] = G.count[l] / 3; if (In.empty() && P.name.compare(0, 11, "fall_leaves")) return; const uint32_t* x = I + G.first[l]; uint32_t lo = ~0u, hi = 0; for (uint32_t q = 0; q < G.count[l]; q++) lo = std::min(lo, x[q]), hi = std::max(hi, x[q]);
-            Shape s; s.v.assign(V + lo, V + hi + 1); for (uint32_t q = 0; q < G.count[l]; q++) s.i.push_back(x[q] - lo); const float grid = 4096; for (auto& q : s.v) for (float* z : {&q.p.x, &q.p.y, &q.p.z, &q.u, &q.v}) *z = std::round(*z * grid) / grid; weld(s); double hw = 0, hh = 0, sc = 0; for (auto& a : In) hw += std::fabs(a.hw), hh += std::fabs(a.hh), sc = std::max(sc, double(a.scale)); if (!In.empty()) hw /= double(In.size()), hh /= double(In.size()); if (sc <= 0) sc = 1;
+            const size_t k = size_t(j) / 3; const int l = j % 3; auto& G = R.pg[k]; const Proto& P = w.protos[k]; const auto& In = w.inst[k]; if (!G.count[l]) return; was[size_t(j)] = G.count[l] / 3; if (In.empty() && P.name.compare(0, 11, "fall_leaves")) return; Shape s = source.get(G.first[l], G.count[l]); if (s.i.empty()) { gPieces = -1e18; return; } const float grid = 4096; for (auto& q : s.v) for (float* z : {&q.p.x, &q.p.y, &q.p.z, &q.u, &q.v}) *z = std::round(*z * grid) / grid; weld(s); double hw = 0, hh = 0, sc = 0; for (auto& a : In) hw += std::fabs(a.hw), hh += std::fabs(a.hh), sc = std::max(sc, double(a.scale)); if (!In.empty()) hw /= double(In.size()), hh /= double(In.size()); if (sc <= 0) sc = 1;
             const int kind = R.kindP[k]; if (kind != 2 && P.name.rfind("wire_", 0) != 0 && s.i.size() > 72) {      // cards of leaves say all with four corners each
                 std::vector<vec3> at(s.v.size()); for (size_t q = 0; q < at.size(); q++) { const Vtx& a = s.v[q]; at[q] = a.p; if (kind == 0) at[q] += vec3{float(a.u * hw), 0, float(a.v * hh + (a.ex[0] - 128) / 127. * hw)}; }
                 const float start = l ? P.dist[l - 1] * L.range * L.begin : 0, size = std::max(.01f, length(vec3{G.R, float(hw), float(hh)})), wide = kind == 1 ? 0 : std::hypot(std::max(std::fabs(G.lo.x), std::fabs(G.hi.x)), std::max(std::fabs(G.lo.y), std::fabs(G.hi.y))) + float(hw);
