@@ -5,14 +5,14 @@
 #include "render.h"
 struct Player; struct Ark;
 struct Cook {
-    World& w; Player& me; Renderer& r; int tier = 2;
+    World& w; Player& me; Renderer& r; int tier = 2; bool last = false;      /* writing: no other tier follows, so what has been used can go */
     enum { WORLD, WALK, LIFE, MAPS, CHAPEL, PEOPLE, WALKFAR, GRASS, LETTERS, HORIZON, BIRDS, COPIES, OWN = COPIES + 4 };      // blocks with a content of their own; the others are slices of meshes
     int blocks() const;                          // how many there are; 1 until the first has been read, which knows
     std::string name(int k) const;
     bool late(int k) const; std::vector<int> lates() const;      // those that nobody has to wait for at the gate, in the order in which they are wanted
     void block(Ark& a, int k);                   // writes or reads one of them, in their order
     int rest(int k, std::string* needs = nullptr, const char** words = nullptr);      // and what each device does for itself: programs, pictures, people
-    int several(const std::string& dir, const std::string& tiers); double pieces(const std::string& dir); void near(const std::string& dir); void prepare(); void readable(std::vector<Ink>& ink, std::vector<Renderer::PrintGroup>& g);                              // before writing: makes the meshes as light as the tier wants them
+    int several(const std::string& dir, const std::string& tiers); void near(const std::string& dir); void prepare(); void readable(std::vector<Ink>& ink, std::vector<Renderer::PrintGroup>& g);                              // before writing: makes the meshes as light as the tier wants them
     // meshes that go to the graphics card piece by piece
     struct Big { int what = 0, size = 0; uint64_t n = 0; unsigned from = 0; /* while writing: the buffer of the card that holds it, if it is written as it is */; uint64_t need = ~0ull; /* so much of it before one enters */ }; std::vector<Big> big; struct Slice { int big; uint64_t from, n; }; std::vector<Slice> slice; void cut(); std::vector<unsigned> id; int brought = 0;
 };
