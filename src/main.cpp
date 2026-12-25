@@ -39,6 +39,7 @@
 #endif
 #define GLFW_INCLUDE_NONE
 #include <GLFW/glfw3.h>
+extern float gFilmed;      // render.cpp
 int crowdTest(const std::string& out, World& w);      // people_test.cpp
 const int kReady = W_COUNT;      // weathers that can be chosen
 int shimmer(Renderer& R, const World& world, const std::string& list, const std::string& dir, int W, int H); void shimmerKeep(const World& w);
@@ -103,7 +104,7 @@ static void settings(App& a) {
 #ifndef __EMSCRIPTEN__      // the browser has no passers-by yet
     panel::choice("Graphics", "People", {"Off", "Few", "As filmed"}, [] { return gPeople.level(); }, [](int k) { gPeople.set(k); }, "", 3);
 #endif
-    panel::toggle("Graphics", "Reflections", [&a] { return a.r.ssrOn; }, [&a](bool on) { a.r.ssrOn = on; }, "R"); panel::toggle("Graphics", "Winter covers on hedges", [&a] { return a.r.showDay(); }, [&a](bool on) { a.r.dayOn = on; }, "T"); panel::toggle("Graphics", "Help at the left", [&a] { return a.help; }, [&a](bool on) { a.help = on; }, "H");
+    panel::toggle("Graphics", "Look of the phone films", [&a] { return gFilmed > .5f; }, [&a](bool on) { gFilmed = float(on); }); panel::toggle("Graphics", "Reflections", [&a] { return a.r.ssrOn; }, [&a](bool on) { a.r.ssrOn = on; }, "R"); panel::toggle("Graphics", "Winter covers on hedges", [&a] { return a.r.showDay(); }, [&a](bool on) { a.r.dayOn = on; }, "T"); panel::toggle("Graphics", "Help at the left", [&a] { return a.help; }, [&a](bool on) { a.help = on; }, "H");
     panel::slider("Graphics", "Detail distance", [&a] { return a.r.instRange; }, [&a](float v) { a.r.instRange = v; }, .6f, 2, .1f, panel::percent); panel::slider("Graphics", "Field of view", [&a] { return a.me.set.fov; }, [&a](float v) { a.me.set.fov = v; }, 45, 80, 1, [](float v) { return panel::number(std::round(v)) + " degrees"; });
 #ifndef __EMSCRIPTEN__
     panel::toggle("Graphics", "Full screen", [&a] { return glfwGetWindowMonitor(a.win) != nullptr; }, [&a](bool on) { static int r[4] = {80, 80, 1280, 800}; if (on == (glfwGetWindowMonitor(a.win) != nullptr)) return; if (on) { glfwGetWindowPos(a.win, r, r + 1); glfwGetWindowSize(a.win, r + 2, r + 3); GLFWmonitor* m = glfwGetPrimaryMonitor(); const GLFWvidmode* v = m ? glfwGetVideoMode(m) : nullptr; if (v) glfwSetWindowMonitor(a.win, m, 0, 0, v->width, v->height, v->refreshRate); } else glfwSetWindowMonitor(a.win, nullptr, r[0], r[1], r[2], r[3], 0); glfwSwapInterval(a.vsync); });
@@ -209,7 +210,7 @@ static int shots(App& a, const std::string& list, const std::string& dir, int W,
     while (std::getline(in, l)) {
         if (char nm[32]; true) { int on = 0; if (sscanf(l.c_str(), "set %31s %d", nm, &on) == 2) { if (!setSwitch(nm, on)) fprintf(stderr, "no switch %s\n", nm); steady = true; continue; } }
         if (l == "reload") { a.r.reload(); continue; }
-        if (l == "reload") { a.r.reload(); continue; } if (l.rfind("split ", 0) == 0) { a.r.split = l[6] == '1'; continue; }
+        if (l == "reload") { a.r.reload(); continue; } if (l.rfind("filmed ", 0) == 0) { gFilmed = float(atof(l.c_str() + 7)); continue; } if (l.rfind("split ", 0) == 0) { a.r.split = l[6] == '1'; continue; }
         if (birdLine(l, a.w) || dogLine(l, a.w) || personLine(l, a.r.people, a.w) || (l.rfind("act ", 0) == 0 && act(a, l, dir, W, H))) continue;
         if (l.rfind("cost ", 0) == 0 && l.rfind("cost of ", 0) != 0) {      // "cost FAR": what drawing the bodies placed before costs the card, seen from FAR metres in front (0: the first one's own look down at itself)
             const float far = float(atof(l.c_str() + 5)); const bool crowd = l == "cost all" && gPeople.level();      // "cost all": the crowd as the last picture showed it
