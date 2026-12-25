@@ -114,7 +114,7 @@ Nothing to begin with. What is free, as of December 2026:
 
 The paid plan of Cloudflare (Workers Paid, 5 dollars a month) has no such end of the day: a million requests a month are in it, and a thousand hours of walking over that cost about 12 cents. It is worth it as soon as more than a dozen people are there every evening. Nothing has to be changed for it but the plan.
 
-A visitor downloads, before they are in, about 70 MB on a telephone, 108 MB on an ordinary computer and 129 MB on a strong one, afterwards about 210 MB while they walk already, and up to 410 MB more if they walk everywhere. Cloudflare does not charge for that. The player's mobile contract may.
+A visitor downloads, before they are in, about 70 MB on a telephone, 157 MB on an ordinary computer and 166 MB on a strong one, afterwards about 170 MB while they walk already, and up to 410 MB more if they walk everywhere. Cloudflare does not charge for that. The player's mobile contract may.
 
 ## A domain of its own
 
