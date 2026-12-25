@@ -31,7 +31,7 @@ struct Body { uint32_t name = 0; float r = -1, lo = 0, hi = 0, u = 0, v = 0, c =
 uint32_t nameOf(const std::string& s) { uint32_t h = 2166136261u; for (char c : s) h = (h ^ uint8_t(c)) * 16777619u; return h; }
 void bodyBox(const Body& b, int kind, const Inst& i, vec3& lo, vec3& hi) {      // of a copy, as gbuffer.vert stretches, leans and sways it
     float r = b.r * i.scale, z0 = b.lo * i.scale, z1 = b.hi * i.scale; if (kind == 0) { const float w = std::fabs(i.hw), h = std::fabs(i.hh) * b.v + w * b.c; r += w * b.u; z0 -= h; z1 += h; r += .2f; z0 -= .2f; z1 += .2f; }
-    else { const bool leans = i.hw > 1.5f; const float h = std::fabs(i.hh); z0 = std::min(z0, 0.f) * (1 + h) - (kind == 1 ? 1.5f : .5f); z1 = z1 * (1 + h) + .5f; r = leans ? r + std::fabs(i.hw - 2) * z1 : r * (1 + std::fabs(i.hw)); r += kind == 2 ? 1.f : .4f; }
+    else { const bool leans = i.hw > 1.5f; const float h = std::fabs(i.hh); z0 = std::min(z0, 0.f) * (1 + h) - (kind == 1 ? 1.5f : .5f); z1 = z1 * (1 + h) + .5f; r = leans ? r + std::fabs(i.hw - 2) * z1 : r * (1 + std::fabs(i.hw)); r += .5f; }
     lo = {i.p.x - r, i.p.y - r, i.p.z + z0}; hi = {i.p.x + r, i.p.y + r, i.p.z + z1}; }
 inline int placeOf(int i, int j, int k) { return (k * NY + j) * NX + i; }
 bool touches(const uint64_t* b, vec3 lo, vec3 hi) {      // does the box reach into a place that is marked? What lies outside of all places counts as marked
@@ -67,9 +67,11 @@ void Sight::grouped(uint32_t k) {
     for (size_t j = 0; j < G.size(); j++) { const auto& g = G[j]; auto& o = B[j]; o = {g.lo, g.hi}; if (T.body[k].r >= 0) { vec3 a{1e9f, 1e9f, 1e9f}, b{-1e9f, -1e9f, -1e9f}, lo, hi; for (uint32_t i = g.first; i < g.first + g.count; i++) bodyBox(T.body[k], T.r->kindP[k], T.r->world->inst[k][i], lo, hi), a = vmin(a, lo), b = vmax(b, hi); o = {vmax(a, g.lo), vmin(b, g.hi)}; } if (j % 16 == 0) Q.push_back(o); else Q.back() = {vmin(Q.back().lo, o.lo), vmax(Q.back().hi, o.hi)}; }
 }
 // The columns of the horizon as the squares that the answer holds want them; as they were where nothing is known
+// ... and those round it, for an eye half a step farther on
+template <class F> static void round9(const Occluder& o, uint32_t k, F&& fn) { if (k >= o.h.size()) { fn(k); return; } const int i = int(k % 960), j = int(k / 960), n = int(o.h.size() / 960); for (int y = std::max(0, j - 1); y <= std::min(n - 1, j + 1); y++) for (int x = std::max(0, i - 1); x <= std::min(959, i + 1); x++) fn(uint32_t(y * 960 + x)); }
 static void mended() {
     static const Set none{}; const Set& of = T.ok ? T.a[T.now].of : none; if (of.holds(T.mine) && T.mine.holds(of)) return; T.mine = of;
-    auto& O = T.r->occ; for (size_t k = 0; k < T.which.size(); k++) *column(O, T.which[k]) = T.other[k]; T.which.clear(); T.other.clear(); O.on = false; auto each = [&](auto&& fn) { for (int q = 0; q < of.n; q++) { const Lower& L = blockAt(of.c[q])->low; const uint16_t m = uint16_t(1 << inBlock(of.c[q])); for (size_t k = 0; k < L.at.size(); k++) if (L.who[k] & m) if (float* h = column(O, L.at[k])) fn(h, L.at[k], float(L.to[k]) * .25f); } };
+    auto& O = T.r->occ; for (size_t k = 0; k < T.which.size(); k++) *column(O, T.which[k]) = T.other[k]; T.which.clear(); T.other.clear(); O.on = false; auto each = [&](auto&& fn) { for (int q = 0; q < of.n; q++) { const Lower& L = blockAt(of.c[q])->low; const uint16_t m = uint16_t(1 << inBlock(of.c[q])); for (size_t k = 0; k < L.at.size(); k++) if (L.who[k] & m) round9(O, L.at[k], [&](uint32_t k1) { if (float* h = column(O, k1)) fn(h, k1, float(L.to[k]) * .25f); }); } };
     each([&](float*, uint32_t k, float) { T.which.push_back(k); }); std::sort(T.which.begin(), T.which.end()); T.which.erase(std::unique(T.which.begin(), T.which.end()), T.which.end()); for (uint32_t k : T.which) T.other.push_back(*column(O, k)); each([](float* h, uint32_t, float to) { *h = std::min(*h, to); });
 }
 bool Sight::load(Renderer& r, const std::string& file) {
@@ -210,13 +212,18 @@ bool Sighter::firmly(uint32_t k) const {
     for (const char* q : {"in_" /* doors that open, what closes a shell until its rooms are here */, "wire_", "yule_", "spring_", "twig", "turf_leaf", "fu_redleaf", "fu_tanleaf", "wind_", "hedge_", "shrub_", "flora_", "litter_", "leaf", "dry_", "fall_", "pale_hydr"}) if (begins(n, q)) return false;
     return !(n.size() > 5 && (n.compare(n.size() - 5, 5, "_warm") == 0 || n.compare(n.size() - 5, 5, "_cold") == 0));
 }
+// A spray of leaves turns towards the eye round its middle (turnSpray in season.glsl): where that is, and how far its corners may come from it
+static void spray(const Vtx& x, vec3& m, float& wide) {
+    const int a = int(x.u), b = int(x.v); const float ox = float((a >> 2) & 2047) / 2047 * 2 - 1, oy = float((b >> 2) & 2047) / 2047 * 2 - 1; vec3 d{ox, oy, 1 - std::fabs(ox) - std::fabs(oy)}; const float t = std::max(-d.z, 0.f); d.x += d.x >= 0 ? -t : t; d.y += d.y >= 0 ? -t : t; d = normalize(d);
+    const vec3 u = normalize(cross(d, std::fabs(d.z) < .9f ? vec3{0, 0, 1} : vec3{1, 0, 0})), w = cross(d, u); const float r = float(a >> 13) / 512 * 2 * PI, L = float((b >> 13) & 1023) / 1023 * 4; const vec3 s = u * std::cos(r) + w * std::sin(r); m = x.p - (s * (float(a & 1) - .5f) + d * (.5f - float(b & 1))) * L; wide = .71f * L;
+}
 // How far each model reaches, from the meshes of all its versions, slice by slice
 bool Sighter::reaches(const std::string& dir, Cook& c, std::vector<Body>& o) {
     const Renderer& r = c.r; const World& w1 = c.w; const size_t np = w1.protos.size(); struct Span { uint32_t from, to, k, lo, hi; }; std::vector<Span> span; o.assign(np, {}); for (size_t k = 0; k < np; k++) { o[k].name = nameOf(w1.protos[k].name); if (w1.inst[k].empty() || r.kindP[k] == 3) continue; for (int l = 0; l < w1.protos[k].nlod; l++) if (r.pg[k].count[l]) span.push_back({r.pg[k].first[l], r.pg[k].first[l] + r.pg[k].count[l], uint32_t(k), ~0u, 0}), o[k].r = 0, o[k].lo = 1e9f, o[k].hi = -1e9f; }
     for (int what : {4, 3}) for (int j = Cook::OWN; j < c.blocks(); j++) {      // the triangles of the things first: which corners belong to whom; then the corners
         const auto& s = c.slice[size_t(j - Cook::OWN)]; if (c.big[size_t(s.big)].what != what) continue; Ark a; a.out = false; if (!readFile(dir + "/" + c.name(j) + ".blk", a.d)) return false; const size_t n = size_t(s.n), f = size_t(s.from); std::vector<uint32_t> i; std::vector<Vtx> v; if (what == 4) i.resize(n), a.index(i.data(), n); else v.resize(n), a.corners(v.data(), n, 0, 0, false); if (!a.good) return false;
         for (auto& q : span) { if (what == 4) { for (size_t e = std::max(f, size_t(q.from)); e < std::min(f + n, size_t(q.to)); e++) q.lo = std::min(q.lo, i[e - f]), q.hi = std::max(q.hi, i[e - f]); continue; }
-            Body& b = o[q.k]; const bool kit = r.kindP[q.k] == 0; for (size_t e = std::max(f, size_t(q.lo)); e < std::min(f + n, size_t(q.hi) + 1) && b.r >= 0; e++) { const Vtx& x = v[e - f]; if (kit && x.mat == M_FABRIC) { b.r = -1; break; } b.r = std::max(b.r, std::sqrt(x.p.x * x.p.x + x.p.y * x.p.y)); b.lo = std::min(b.lo, x.p.z); b.hi = std::max(b.hi, x.p.z); if (kit) b.u = std::max(b.u, std::fabs(x.u)), b.v = std::max(b.v, std::fabs(x.v)), b.c = std::max(b.c, std::fabs(float(x.ex[0]) - 128) / 127.f); } } }
+            Body& b = o[q.k]; const bool kit = r.kindP[q.k] == 0; for (size_t e = std::max(f, size_t(q.lo)); e < std::min(f + n, size_t(q.hi) + 1) && b.r >= 0; e++) { const Vtx& x = v[e - f]; if (kit && x.mat == M_FABRIC) { b.r = -1; break; } vec3 m = x.p; float wide = 0; if (r.kindP[q.k] == 2 && x.v > 8e6f) spray(x, m, wide); b.r = std::max(b.r, std::sqrt(m.x * m.x + m.y * m.y) + wide); b.lo = std::min(b.lo, m.z - wide); b.hi = std::max(b.hi, m.z + wide); if (kit) b.u = std::max(b.u, std::fabs(x.u)), b.v = std::max(b.v, std::fabs(x.v)), b.c = std::max(b.c, std::fabs(float(x.ex[0]) - 128) / 127.f); } } }
     for (auto& b : o) if (b.r >= 0 && b.hi < b.lo) b.r = -1; return true;
 }
 bool Sighter::read(const std::string& dir) {
@@ -269,7 +276,7 @@ void Sighter::see(Round& o, vec3 eye, const Lows* known) const {
     lay(false); o.surfaces();
     for (auto& t : thing) { if (boxDist(eye, t.lo, t.hi) > t.far || o.all(t.lo, t.hi) || o.hidden(t.lo, t.hi)) continue; if (t.k == ~0u) { o.unhidden(t.lo, t.hi); continue; } for (uint32_t j = t.first; j < t.first + t.n; j++) if (const Copy& c = copy[t.k][j]; !o.all(c.lo, c.hi) && boxDist(eye, c.lo, c.hi) < t.far && !o.hidden(c.lo, c.hi)) parts(t, j, [&](vec3 lo, vec3 hi) { if (!o.all(lo, hi) && !o.hidden(lo, hi)) o.unhidden(lo, hi); }); }      // whatever its box is not covered whole counts as seen: wind, seasons and coarser versions change it
     // where the horizon hides what shows, now with all parts there: what only a missing window would show it may go on hiding
-    lay(true); const float a = eye.x * 13.7f + eye.y * 7.3f; o.newly = 0; o.low.clear(); o.occ.on = false; o.occ.h = o.was->h; o.occ.land = o.was->land; if (known) for (auto& q : *known) *column(o.occ, q.first) = q.second; o.occ.look(eye + vec3{.2f * std::cos(a), .2f * std::sin(a), 0}); o.horizon();      // small devices keep the horizon for a third of a metre (occlude.cpp)
+    lay(true); const float a = eye.x * 13.7f + eye.y * 7.3f; o.newly = 0; o.low.clear(); o.occ.on = false; o.occ.h = o.was->h; o.occ.land = o.was->land; if (known) for (auto& q : *known) round9(o.occ, q.first, [&](uint32_t k) { float& h = *column(o.occ, k); h = std::min(h, q.second); }); o.occ.look(eye + vec3{.2f * std::cos(a), .2f * std::sin(a), 0}); o.horizon();      // small devices keep the horizon for a third of a metre (occlude.cpp)
 }
 // The squares where one can stand within the rectangle, from Low Plaza outwards; each batch of them is written down before the next, so that the work can be broken off and go on later.
 int Sighter::bake(const std::string& dir, int threads, vec2 lo, vec2 hi, double minutes) {
