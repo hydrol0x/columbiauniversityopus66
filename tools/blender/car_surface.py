@@ -95,9 +95,11 @@ class Line:
         else: q=p; bc='natural'
         d=np.r_[0,np.cumsum(np.sqrt(np.linalg.norm(np.diff(q,axis=0),axis=1)) if not closed else np.linalg.norm(np.diff(q,axis=0),axis=1))]; s.c=CubicSpline(d,q,bc_type=bc); s.t=np.linspace(0,d[-1],3000); s.q=s.c(s.t); s.l=np.r_[0,np.cumsum(np.linalg.norm(np.diff(s.q,axis=0),axis=1))]; s.k=cKDTree(s.q); s.closed=closed; a=s.q; s.o=np.sign((a[:-1,0]*a[1:,1]-a[1:,0]*a[:-1,1]).sum()) if closed else 1.
     def __call__(s,X):
-        i=s.k.query(X)[1]; t=s.t[i]
-        for _ in range(3): r=s.c(t)-X; a,b=s.c(t,1),s.c(t,2); f=(r*a).sum(-1); g=(a*a).sum(-1)+(r*b).sum(-1); t=np.clip(t-np.where(g>1e-9,f/np.maximum(g,1e-9),0),s.t[max(0,0)],s.t[-1])
-        r=X-s.c(t); a=s.c(t,1); d=(a[:,0]*r[:,1]-a[:,1]*r[:,0])/np.maximum(np.linalg.norm(a,axis=1),1e-9); far=np.linalg.norm(r,axis=1); d=np.where(d<0,-1.,1.)*far; return -d*s.o if s.closed else d,np.interp(t,s.t,s.l)/s.l[-1]
+        i=s.k.query(X)[1]; t=s.t[i]; w=s.t[1]-s.t[0]; lo,hi=np.maximum(t-w,s.t[0]),np.minimum(t+w,s.t[-1])
+        for _ in range(3): r=s.c(t)-X; a,b=s.c(t,1),s.c(t,2); f=(r*a).sum(-1); g=(a*a).sum(-1)+(r*b).sum(-1); t=np.clip(t-np.where(g>1e-9,f/np.maximum(g,1e-9),0),lo,hi)
+        r=X-s.c(t); a=s.c(t,1); d=(a[:,0]*r[:,1]-a[:,1]*r[:,0])/np.maximum(np.linalg.norm(a,axis=1),1e-9); far=np.linalg.norm(r,axis=1); e=np.abs(d)<.97*far; d=np.where(d<0,-1.,1.)*far*(-s.o if s.closed else 1.)
+        if s.closed and e.any(): v=X[e]; w=np.where(signed(s.q[:-1:12],v)<0,-1.,1.); d[e]=far[e]*w      # beside a sharp corner the side is counted, not read off the tangent
+        return d,np.interp(t,s.t,s.l)/s.l[-1]
 def shape(s,X,N,q):
     """creases, wheel lips and the slight step of the glass, all as smooth heights on the surface. Lines are drawn in one of four views:
     side (y,z), top (x,y), front and rear (way round from the middle, z), so that a bumper line can run round the corner,
@@ -106,7 +108,7 @@ def shape(s,X,N,q):
     ax=np.sqrt(x*x+1e-6); face=dict(side=st((nx-.30)/.35),top=st((nz-.30)/.35),front=st((-y-.9)/.3)*st((.96-nz)/.2),rear=st((y-1.)/.3)*st((.96-nz)/.2),run=st((.80-ax)/.12))
     view=dict(side=(y,z),top=(ax,y),front=(ax+y-y0,z),rear=(ax+y1-y,z),run=(ax,np.repeat(s.u[:,None],x.shape[1],1)))
     for c in q.get('creases',[]):
-        a,b=view[c['view']]; f=face[c['view']]; m=(f>0); l=Line(c['line']); t,p=l(np.stack([a[m],b[m]],-1)); t=t*c.get('sign',1); g,h=c['fade']; e=np.ones_like(p)
+        a,b=view[c['view']]; f=face[c['view']]; m=(f>0); L=np.asarray(c['line'],float); mid=c['view'] in ('front','rear') and L[0,0]<1e-3; l=Line(np.r_[L[:0:-1]*[-1,1],L] if mid else L); t,p=l(np.stack([a[m],b[m]],-1)); p=np.abs(2*p-1) if mid else p; t=t*c.get('sign',1); g,h=c['fade']; e=np.ones_like(p)
         if g>0: e=e*st(p/g)
         if h>0: e=e*st((1-p)/h)
         d[m]+=f[m]*e*(ridge(t,c['height'],c['up'],c['down'],c['round'])-c.get('sink',0)*c['height']*st((.30-np.abs(t))/.25))
