@@ -124,8 +124,11 @@ void Distant::draw(Renderer& r, const vec4 pl[6], const Camera& c) {
     glDisable(GL_CULL_FACE); glUseProgram(p.id); r.surface(p, c); glBindVertexArray(D.vao); if (!D.sides) glVertexAttrib4f(5, 0, 0, 0, 0); for (auto n : D.runs.n) r.stats[0] += n / 3; r.drawRuns(D.runs); glEnable(GL_CULL_FACE); glBindVertexArray(0);
 }
 void Distant::cast(Renderer& r, const float* lvp, const vec4 pl[6], int step) {
-    if (!on()) return; for (size_t k = 0; k < D.sq.size(); k++) { const auto& s = D.of[k]; const auto& q = D.sq[k]; if (s.step >= 0 && seen(pl, q.lo, q.hi, 4)) join(q, s, std::max(int(s.step), std::clamp(step, 0, STEPS - 1)), pl, 4, nullptr, false); } if (D.runs.n.empty()) return;
-    programs(r); glUseProgram(D.shade.id); glUniformMatrix4fv(D.shade.u("uLVP"), 1, 0, lvp); glDisable(GL_CULL_FACE); glBindVertexArray(D.vao); r.drawRuns(D.runs); glBindVertexArray(0);
+    if (!on()) return; for (size_t k = 0; k < D.sq.size(); k++) { const auto& s = D.of[k]; const auto& q = D.sq[k]; if (!s.none && s.step >= 0 && seen(pl, q.lo, q.hi, 4)) join(q, s, std::max(int(s.step), std::clamp(step, 0, STEPS - 1)), pl, 4, nullptr, false); }
+    if (!D.runs.n.empty()) { programs(r); glUseProgram(D.shade.id); glUniformMatrix4fv(D.shade.u("uLVP"), 1, 0, lvp); glDisable(GL_CULL_FACE); glBindVertexArray(D.vao); r.drawRuns(D.runs); }
+    for (size_t c = 0; c < r.cells.size() && c < D.cell.size(); c++) { const auto& C = r.cells[c]; if (const int k = D.cell[c]; (k >= 0 && D.of[size_t(k)].step >= 0) || !seen(pl, C.lo, C.hi, 4)) continue; for (int h = C.first; h < C.last; h++) if (const auto& q = r.chunks[size_t(h)]; seen(pl, q.lo, q.hi, 4)) D.runs.add(q); }      // squares that are not on the card, because nobody sees them from here, throw their shadows all the same: by the full world
+    if (!D.runs.n.empty()) { glUseProgram(r.pShS.id); glUniformMatrix4fv(r.pShS.u("uLVP"), 1, 0, lvp); glDisable(GL_CULL_FACE); glBindVertexArray(r.vaoSS && sw(SW_SLIM) ? r.vaoSS : r.vaoS); r.drawRuns(D.runs); }
+    glBindVertexArray(0);
 }
 #ifndef __EMSCRIPTEN__
 #include "cooked.h"
