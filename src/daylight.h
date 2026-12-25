@@ -10,7 +10,7 @@ int starsAt(const Moment& m, vec4 out[48]); vec3 moonAt(const Moment& m, float& 
 struct Daylight {
     Moment m; bool on = false; struct Air { float v[34] = {0}; } wx, wxTo;      // the state of the air now and where it is going
     void set(Renderer& R, const Moment& to, bool snap); void step(Renderer& R, float dt); void picture(Renderer& R, struct SkyMap& s) /* the whole sky read back, for the tracer in bake.cpp */; GLuint tex() const { return fine ? tHi : tLo; }
-    vec3 shade{1, 1, 1}; float phone = 0, down = 0, night = 0, closed = 0, mist = 0 /* on the river */;      // what a telephone takes from the blue of the shade; 1: its camera, 0: that of the film of the walk
+    vec3 shade{1, 1, 1}; float phone = 0, grey = 0 /* a closed deck by day */, greyLens = 0, down = 0, night = 0, closed = 0, mist = 0 /* on the river */;      // what a telephone takes from the blue of the shade; 1: its camera, 0: that of the film of the walk
     float visible = 1, rooms = 1;                                                // share of the sunlight that finds its way through the clouds
     float dim() const { return std::log2(gain); } vec4 moon() const /* where it stands, how bright (nightsky.cpp) */; vec3 skyP[4], lobeAt{0, 0, 1} /* brightness of the sky by height: a + b z + c z z; the bright part round the sun: what a surface facing it gets, / pi, and from where */; float lobeSun = 0; vec3 disc{0, 0, 0}, bounce{1, 1, 1};
 private:
