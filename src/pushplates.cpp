@@ -7,7 +7,7 @@
 const PushPlate kPushPlates[] = {
     {"push_butler", "butler_north", 0, {-1.92f, -209.70f, 41.18f}, PI, 3, -1, true}, {"push_johnjay", "johnjay_west", 0, {83.79f, -232.71f, 0}, PI, 0, -1, true}, {"push_furnald", "furnald_east", 1, {-98.62f, -167.25f, 40.05f}, PI / 2, 0, -1, true},
     {"push_hamilton_w", "hamilton_west", 2, {86.95f, -139.30f, 41.13f}, 0, 1, 0, false}, {"push_hamilton_e", "hamilton_middle", 2, {92.50f, -138.95f, 41.13f}, 0, 1, 0, false}, {"push_pulitzer_e", "pulitzer_middle", 1, {-79.895f, -139.10f, 41.27f}, 0, 1, 0, true}, {"push_pulitzer_w", "pulitzer_west", 3, {-84.015f, -139.81f, 41.18f}, 0, 3, 0, false},
-    {"push_hamilton_n", "hamilton_north", 4, {53.60f, -121.52f, 42.675f}, PI, 0, -1, true},
+    {"push_hamilton_n", "hamilton_north", 4, {53.60f, -122.90f, 42.675f}, PI, 0, -1, true},
     {"push_cepsr", "cepsr_plaza", 5, {1.6465f, 161.24f, 48.355f}, -PI / 2, 0, -1, false}};
 const int kPushPlateCount = int(sizeof kPushPlates / sizeof *kPushPlates);
 namespace {
@@ -15,7 +15,7 @@ Type txt(float cap, Tint t, int f = T_GILLB) { Type y; y.face = f; y.cap = cap; 
 // a plate on the face at y = 0, its middle at x, z; it stands .012 off, with a dark gap behind it, so that it gives when it is pressed
 void plate(MeshBuilder& b, int l, float x, float z, bool steel, int seed) {
     const float h = steel ? .062f : .0575f, y = -.014f; if (l > 1) { b.tint = steel ? Tint{150, 152, 152} : Tint{38, 92, 172}; b.quad({x - h, y, z - h}, {x + h, y, z - h}, {x + h, y, z + h}, {x - h, y, z + h}, M_PAINT); b.tint = {}; return; }
-    b.tint = {20, 21, 23}; b.box({x - h + .008f, -.010f, z - h + .008f}, {x + h - .008f, .002f, z + h - .008f}, M_PAINT, 8); b.tint = steel ? Tint{176, 178, 178} : Tint{168, 170, 172}; rplate(b, x - h, x + h, z - h, z + h, y, -.0105f, .004f, steel ? M_PAINT : M_ALU, l); b.tint = {}; if (!l) for (float s : {-1.f, 1.f}) screw(b, x + s * (h - .010f), y - .0006f, z + (steel ? h - .010f : 0), .0030f, {150, 152, 154}, 0, .0012f);
+    b.tint = {20, 21, 23}; b.box({x - h + .008f, -.010f, z - h + .008f}, {x + h - .008f, .002f, z + h - .008f}, M_PAINT, 8); b.tint = steel ? Tint{176, 178, 178} : Tint{168, 170, 172}; rplate(b, x - h, x + h, z - h, z + h, y, -.0105f, .004f, M_PAINT, l); b.tint = {}; if (!l) for (float s : {-1.f, 1.f}) screw(b, x + s * (h - .010f), y - .0006f, z + (steel ? h - .010f : 0), .0030f, {150, 152, 154}, 0, .0012f);
     if (!b.ink) { if (l == 1 && !steel) { b.tint = {38, 92, 172}; const float q = h - .005f; b.quad({x - q, y - .0008f, z - q}, {x + q, y - .0008f, z - q}, {x + q, y - .0008f, z + q}, {x - q, y - .0008f, z + q}, M_PAINT); b.tint = {}; } return; }
     const int w0 = gInkWear; const float g0 = gInkGloss; gInkWear = 150; gInkGloss = .35f; const Tint BL{30, 90, 176}, W{220, 226, 232}; Coat c; c.seed = seed; c.wear = 170; c.far = 26;
     if (steel) { c.k = K_STEEL; c.t = {172, 174, 174}; c.gloss = .34f; c.r = .004f; coat(b, x - h, x + h, z - h, z + h, y - .0002f, c); mark(b, ahead(x, y - .0004f, z + .010f), S_WHEELCHAIR, .060f, {30, 70, 140}, 0, .4f); Type t = txt(.0068f, {44, 60, 96}); t.cut = INCISED; type(b, ahead(x, y - .0004f, z - .038f), "PRESS TO OPEN", t); }
