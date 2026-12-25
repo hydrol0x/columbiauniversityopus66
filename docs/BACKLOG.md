@@ -112,7 +112,7 @@ The owner likes how the boards of the deck by the Northwest Corner Building are 
 62. Roof edges and gutters: copper sheets that buckle between the seams, a gutter that sags by a centimetre, slates that have slipped. Partly DONE on 25 December: sheets buckle (shaders/metal.glsl), a few slates of Buell Hall slipped, broken or replaced (`src/b_buell.cpp`). Slates that are drawn and not built: chipped, slipped, patched, stained since the same day (`slateWear()` in shaders/facade.glsl). Open: gutters.
 63. Hedges, lawns: worn corners, a trodden short cut, an edge that wanders, a dip where water stands.
 64. Asphalt: ruts and waves by bus stops, sunken patches over trenches, a manhole that sits 1 to 2 cm lower than the street. Partly DONE on 25 December (`wear()` in shaders/gbuffer.frag): ruts, long waves and sunken trenches in the light and in reflections; the heights themselves are flat.
-65. Loose things never quite in line: chairs not parallel to the table, bins turned a few degrees, a lid ajar, a banner with a curled corner.
+65. Loose things never quite in line: chairs not parallel to the table, bins turned a few degrees, a lid ajar, a banner with a curled corner. Bins, tubs and chairs turned by 4 to 16 degrees at most, some bins leaning: DONE on 25 December (`src/lean.cpp`). Open: lids, banners.
 
 ## Law School bridge and International Affairs: what is still open (25 December 2026, branch revson-sipa)
 - The leaves of the trees in the long bed are smaller than the real ones (large, pointed, hanging) and too dark with the sun on them (sept 744, 764).

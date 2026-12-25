@@ -36,5 +36,9 @@ void leanThings(World& w) {
         for (Inst& i : w.inst[k]) { const Post* b = nullptr; float m = 9; for (int x = -1; x < 2; x++) for (int y = -1; y < 2; y++) if (auto it = at.find(cell(i.p.x, i.p.y, x, y)); it != at.end()) for (auto& q : it->second) { const float d = length(q.p - vec2{i.p.x, i.p.y}); if (d < q.reach && d < m && i.p.z > q.z - .1f && i.p.z < q.z + 4) { m = d; b = &q; } }
             if (b) { i.p.x += b->L.x * (i.p.z - b->z); i.p.y += b->L.y * (i.p.z - b->z); stuck++; } }
     }
-    fprintf(stderr, "out of plumb: %d posts, boxes and bins, with %d things stuck to them\n", n, stuck);
+    // What is not bolted down never stands square to the wall or the table for long: turned by a few degrees where it stands, most of them little, some of them clearly.
+    struct Loose { const char* name; float turn /* degrees at most */, lean; }; static const Loose Q[] = {{"trash_campus", 7, .9f}, {"trash_nyc", 7, 1.2f}, {"cart_bin", 5, 0}, {"rv_bin", 6, .8f}, {"cl_toter", 6, 0}, {"tub_slat", 4, 0}, {"rv_tub", 4, 0}, {"sw_tub", 4, 0}, {"pz_tub", 4, 0}, {"dg_tub", 4, 0}, {"bc_chair", 16, 0}, {"tb_chair", 10, 0}, {"fu_chair", 8, 0}, {"cone_sign", 9, 0}}; int turned = 0;
+    for (size_t k = 0; k < w.protos.size(); k++) for (auto& q : Q) if (w.protos[k].name.rfind(q.name, 0) == 0) for (Inst& i : w.inst[k]) {
+        const int x = int(std::lround(i.p.x * 20)), y = int(std::lround(i.p.y * 20)); const float h = 2 * hashf(x * 3 + 7, y) - 1; i.yaw += h * (.35f + .65f * h * h) * q.turn * PI / 180; if (q.lean > 0 && !i.ex[3] && i.hw < 50) i.ex[3] = leanOf({i.p.x, i.p.y}, i.yaw, q.lean, nullptr); turned++; }
+    fprintf(stderr, "out of plumb: %d posts, boxes and bins, with %d things stuck to them; %d loose things turned a little\n", n, stuck, turned);
 }
