@@ -1,0 +1,7 @@
+# Butler Library from within (src/in_butler.cpp): name light x y z yaw pitch fov, z as surveyed (floors: 41.18 lobby, 47.90 above the stairs)
+r1_door overcast -0.37 -222.2 49.55 90 6 88
+r2_east overcast -24.5 -217.6 49.55 0 6 74
+r3_ceiling overcast -4 -217.6 49.5 40 58 70
+r4_floor overcast 3.2 -218.0 49.5 -50 -34 64
+r5_case overcast 6 -214.6 49.4 70 2 40
+r6_table overcast 1.5 -217.3 49.35 28 -14 58
