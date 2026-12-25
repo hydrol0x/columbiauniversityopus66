@@ -13,6 +13,7 @@ EXE = sys.argv[1] if len(sys.argv) > 1 else './build/morningside'
 CUT = ('buildAll(', 'loadWorld(', 'walkTest(', 'bake(', 'robotTest(', 'truthInit(', 'navBake(', 'stage(', 'cameraTest(', 'moveTest(', 'soundListen(', 'personTest(', 'crowdTest(', 'peopleTest(', 'checkTreeBeds(', 'findGaps(', 'findHoles(', 'staticsBefore(', 'staticsAfter(')
 # read later, and right all the same: name in the program, and why
 FINE = {
+    'assignRooms(World&)::Q': 'a table that never changes',
     'gFrom': 'who made what, for --zfight, which never starts with a kept world',
     'main::app': 'the World itself is in it, and the kept world is read into it',
     'gRoot': 'where the assets lie, found anew', '__libc_single_threaded@GLIBC_2.32': 'of the system', 'Json::operator[](char const*) const::nul': 'always empty',

@@ -39,7 +39,7 @@ struct MeshBuilder : Mesh {
     vec3 xn(vec3 n) const { return {n.x * cs - n.y * sn, n.x * sn + n.y * cs, n.z}; }
     uint32_t vert(vec3 p, vec3 n, float u, float v, Mat m);                 // already-local input, transformed here
     void tri(vec3 a, vec3 b, vec3 c, Mat m);
-    void quad(vec3 a, vec3 b, vec3 c, vec3 d, Mat m);                       // counter-clockwise seen from the front
+    void bars(vec3 a, vec3 b, vec3 c, vec3 d, float period, float share, bool slats = false) /* for the still world: a row of equal bars from a-b to d-c as one face, drawn by the shader (gbuffer.frag, "bars"), which cannot glitter however far away */; void quad(vec3 a, vec3 b, vec3 c, vec3 d, Mat m);                       // counter-clockwise seen from the front
     void box(vec3 lo, vec3 hi, Mat m, int skip = 0);                        // skip bits: 1 -x 2 +x 4 -y 8 +y 16 -z 32 +z
     void lathe(const std::vector<vec2>& prof, int seg, vec3 at, Mat m, float a0 = 0, float a1 = 2 * PI, bool smooth = true);
     void cyl(vec3 a, vec3 b, float r0, float r1, int seg, Mat m, bool caps = true);
@@ -59,7 +59,7 @@ void ribbon(MeshBuilder& b, const std::vector<vec3>& p, float w, Mat m);
 struct Inst { vec3 p; float yaw; float hw, hh, scale, seed; uint8_t c[4]; uint8_t ex[4]; };     // 40 bytes
 static_assert(sizeof(Inst) == 40, "instance layout");
 struct Proto { std::string name; std::vector<Ink> ink; Mesh lod[3]; float dist[3] = {60, 160, 1e9f}; float radius = 2, body = 0 /* models that hand over to each other with the distance (trees.cpp) measure it from this radius, each copy for itself */; bool tree = false, foliage = false, shadow = true, collide = false, day = false /* only on the day of the walking tour */, eve = false /* only at dusk */, fair = false /* not on that day */, veil = false /* its shader leaves pixels out: render.cpp, kindOf */, leafy = false /* only while the trees are in leaf */; int nlod = 1, vehicle = 0 /* kind: shaders/car.glsl */, farAs = -1 /* its farthest version is drawn as that of this thing, together with it */, shadeAs = -1 /* the same in the outermost shadow map */, shadowLod = 0 /* finest level that casts shadows */, wideLod = 0 /* the same for the maps beyond the nearest; 9: casts only in the nearest */; };
-struct Light { vec3 p; float radius; vec3 color; float lumens; float from = 0; int kind = 0 /* 1 all round, 2 downward only, 3 upward only, 4 a strip of light on the ground, 5 as 1 but only by the free clock; 0: by its strength */; };      // from: the strength of the evening at which this lamp is switched on
+struct Light { vec3 p; float radius; vec3 color; float lumens; float from = 0; int kind = 0 /* 1 all round, 2 downward only, 3 upward only, 4 a strip of light on the ground, 5 as 1 but only by the free clock; 0: by its strength */; float tone = 0 /* 0: as its colour says; up to 1: from orange-white to neutral, by the free clock only (lamptone.h) */; };      // from: the strength of the evening at which this lamp is switched on
 struct Building {
     int bin, year, levels; float z0, z1; vec2 c; std::string name, mat, style, type;
     struct Surf { char t; std::vector<vec3> p; uint8_t tone[3] = {0, 0, 0}; /* flat roofs: square root of the measured albedo, 0 not known */ }; std::vector<Surf> surf;    // world coordinates
@@ -120,10 +120,10 @@ void runOwn(World& w, int order);            // buildings and areas that live in
 void muddGround(World& w);                   // the terrace strip between Mudd and Amsterdam Avenue (b_mudd.cpp)
 void cepsrGround(World& w);                  // the edges of the two street terraces of the Schapiro Center (b_cepsr.cpp)
 void apseCourtGround(World& w);              // the sunken court east of St Paul's Chapel (area_apsecourt.cpp)
-void sakuraGround(World& w);                 // Sakura Park: the terrace as it is, not the slope of the coarse terrain (area_sakura.cpp)
+void northGaps(World& w); void sakuraGround(World& w);                 // Sakura Park: the terrace as it is, not the slope of the coarse terrain (area_sakura.cpp)
 void grantGround(World& w);                  // terrace, steps and plaza of Grant's Tomb (b_grant.cpp)
 void closeGround(World& w);                  // the close of the cathedral (b_close.cpp)
-bool northBox(float x, float y); bool southBox(float x, float y); bool southBed(const World& w, vec2 p); void southPlants(World& w); void northGround(World& w);      // area_north.cpp
+bool northBox(float x, float y); void parkwayGround(World& w); bool closeRock(const SurfTri& t, bool take); void closeRocks(World& w); /* b_parkway110.cpp */ bool southBox(float x, float y); bool southBed(const World& w, vec2 p); void southPlants(World& w); void northGround(World& w);      // area_north.cpp
 void gardenGround(World& w);                 // lawns of Morningside Gardens (b_gardens.cpp)
 void seminaryGround(World& w);               // court of the Jewish Theological Seminary (b_jts.cpp)
 bool underLine(float x, float y); void viaductGround(World& w);      // area_viaduct.cpp

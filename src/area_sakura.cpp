@@ -169,7 +169,7 @@ void walls(World& w) {
     { const float z0 = gz({-294, 395.3f}); flight(w, false, -296.6f, -291.35f, 395.4f, z0, 396.9f, 39.29f, 5, 3, false); }
     flight(w, false, -258.1f, -254.9f, 520.6f, 35.60f, 515.7f, 37.74f, 13, 4, true); flight(w, false, -258.1f, -254.9f, 527.0f, 33.58f, 522.5f, 35.60f, 13, 5, true); flight(w, false, -253.1f, -249.85f, 515.4f, 29.55f, 520.4f, 31.53f, 13, 6, true); flight(w, false, -253.1f, -249.85f, 521.9f, 31.53f, 527.0f, 33.58f, 13, 7, true);
     // the narrow stairs between the park and International House, down to its lower floors
-    flight(w, true, 531.2f, 532.68f, -263.5f, 34.27f, -269.2f, 37.80f, 22, 8, true); flight(w, true, 531.2f, 532.68f, -249.3f, 28.25f, -260.5f, 34.27f, 37, 9, true); w.st.tint = grey(9, .30f); w.st.quad({-263.5f, 531.2f, 34.27f}, {-260.5f, 531.2f, 34.27f}, {-260.5f, 532.68f, 34.27f}, {-263.5f, 532.68f, 34.27f}, G); w.st.quad({-249.3f, 531.2f, 28.25f}, {-248.5f, 531.2f, 28.10f}, {-248.5f, 532.68f, 28.05f}, {-249.3f, 532.68f, 28.25f}, G); w.st.tint = {};
+    flight(w, true, 531.2f, 532.68f, -263.5f, 34.27f, -269.2f, 37.80f, 22, 8, true); flight(w, true, 531.2f, 532.68f, -249.3f, 28.52f, -260.5f, 34.27f, 37, 9, true); w.st.tint = grey(9, .30f); w.st.quad({-263.5f, 531.2f, 34.27f}, {-260.5f, 531.2f, 34.27f}, {-260.5f, 532.68f, 34.27f}, {-263.5f, 532.68f, 34.27f}, G); w.st.quad({-249.3f, 531.2f, 28.52f}, {-248.5f, 531.2f, 28.47f}, {-248.5f, 532.68f, 28.47f}, {-249.3f, 532.68f, 28.52f}, G); w.st.tint = {};
 }
 void ivies(World& w) {
     for (int k = 0; k <= 10; k++) { const float y0 = k ? BUT[k - 1] + .66f : 414.9f, y1 = k < 10 ? BUT[k] - .66f : 498.1f; if (y1 - y0 < 1.2f) continue; const uint64_t s = uint64_t(k) * 13 + 7; const float lush = .35f + .6f * hashf(k * 5 + 1, 77);

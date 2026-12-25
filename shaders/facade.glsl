@@ -53,7 +53,7 @@ float cov(float x, float w, float e) { return clamp((w - abs(x)) / e + .5, 0., 1
 bool gHome = false;      // the window belongs to a flat or a student's room: no tubes and no ceiling grid, one small warm lamp
 #include "rooms.glsl"
 // Lamps of rooms that everybody sees into: by day a share of the level of all rooms, after dark they follow the street's lamps, so that behind wide glass more is seen than a white glow
-float afterDark(float day, float night) { return mix(ROOMS * day, LAMPS * night, sat(LAMPS / max(ROOMS, 1e-4) * 3000.)); }
+float afterDark(float day, float night) { return mix(ROOMS * day, LAMPS * night, sat(LAMPS / max(ROOMS, 1e-4) * 3000.)); }      // the change is complete once ROOMS is below .72 of the common gain (.34 at night, daylight.cpp): with more, halls and shops keep part of their day
 // A room for a pane that has none of its own (roomOf). o, d, S as in roomPicture. kind 0: an office or a room of a flat, chosen by the seed; rooms that go on along the wall: 1 library, 2 studio, 3 lobby, 4 seminar room, 6 reading room of the great library
 vec3 roomBehind(vec3 o, vec3 d, vec3 S, float seed, int kind, vec3 lamp, float dist) {
     float r = hash11(seed * 3.7), pic, day = 1.; if (kind == 0) { day = .5 + hash11(seed * 12.3); pic = gHome ? P_LIVING + floor(r * 7.) : S.x > 5. ? floor(r * 4.) : P_CELL + floor(r * 2.); pic += step(.5, hash11(seed * 5.9)) * .5; }
@@ -91,11 +91,11 @@ void shadeGlass(int mat, vec3 N0, vec3 V, float dist, out vec3 alb, out float ro
     float rs = IS(LITROOM) && kind > 0 ? 3. + float(kind) : seed;
 #ifdef INST
     float own = vI.w > 254.5 && !common_ ? floor(vI.w / 256.) : 0.; gHome = home && !big; if (gHome) lit *= step(.45, hash11(seed * 5.1));
-    if (common_) { rs = floor(vI.w / 65536.) + float(kind) * 7. + floor(vP.z / 40.); lit = afterDark(.95, 220.); }
+    if (common_) { rs = floor(vI.w / 65536.) + float(kind) * 7. + floor(vP.z / 40.); lit = afterDark(.95, 500.); }
 #endif
     if (IS(CURTAIN)) lit *= .35; vec3 lamp = (kind == 4 ? vec3(1.05, .98, .66) : kind == 2 ? vec3(1.75, 1.36, .82) : kind == 1 ? vec3(1., .85, .52) : kind == 3 ? vec3(1.15, .80, .46) : gHome ? mix(vec3(1., .78, .54), vec3(1., .92, .80), hash11(rs * 13.7)) : lampTint(hash11(rs * 13.7))) * lit; bool room = true;
 #ifdef INST
-    vec3 ro, rS, rt, rl; float rp, rd; if (own > 0.) { if (roomOf(own, N0, vP, ro, rS, rp, rt, rl, rd)) lamp = rl * (rd > 2. ? afterDark(1., 550.) : ROOMS); else own = 0.; } bool hall = own > 0. && rd > 2.; if (hall) { rd -= 4.; big = false; } float coatE = hall ? 0. : vE.w;      // hall: behind a door
+    vec3 ro, rS, rt, rl; float rp, rd; if (own > 0.) { if (roomOf(own, N0, vP, ro, rS, rp, rt, rl, rd)) lamp = rl * (rd > 2. ? afterDark(mix(1.3, .2, SUNNY), 1663.) * eyeKeeps() / min(1., 2.7 * eyeKeeps()) : ROOMS); else own = 0.; } bool hall = own > 0. && rd > 2.; if (hall) { rd = (rd - 4.) * .42; big = false; } float coatE = hall ? 0. : vE.w;      // hall: behind a door
 #endif
 #ifdef INST
     int coat = int(coatE * 255. + .5); bool dim = coat == 16 || coat == 17 || coat == 18 || coat == 24 || coat == 25 || coat == 26 || (coatE > .2 && coatE < .3 && coat != 62), night = own > 0. && uHour.w > .5 && LAMPS > 0.; if (night) dim = false; if (dim) lamp = vec3(0); if (coat == 62 && !night) lamp *= .30;      /* dark as the films show them by day; after dark their lamps burn like any other */
@@ -103,7 +103,7 @@ void shadeGlass(int mat, vec3 N0, vec3 V, float dist, out vec3 alb, out float ro
 #endif
     vec3 c = vec3(0);
 #ifdef INST
-    bool shop = common_ && kind == 5; if (shop) { vec4 q = floor(vIC * 255. + .5); int what = int(mod(q.b, 16.)); S = vec3((q.r + q.g) * .08, q.a * .1, 3.5); o = vec3(vL.x + q.r * .08, 0., vL.z + mod(floor(vI.w / 256.), 256.) * .05); c = shopRoom(o, d, S, vI.z, what, (what == 2 || what == 13 ? vec3(1., .86, .68) : mix(vec3(1., .97, .92), vec3(1., .91, .78), hash11(vI.z * 7.7))) * floor(q.b / 16.) * afterDark(.15, 30.), dist); }      // the instance colour says how far the side walls are, what is sold and how bright the lamps burn
+    bool shop = common_ && kind == 5; if (shop) { vec4 q = floor(vIC * 255. + .5); int what = int(mod(q.b, 16.)); S = vec3((q.r + q.g) * .08, q.a * .1, 3.5); o = vec3(vL.x + q.r * .08, 0., vL.z + mod(floor(vI.w / 256.), 256.) * .05); c = shopRoom(o, d, S, vI.z, what, (what == 2 || what == 13 ? vec3(1., .86, .68) : mix(vec3(1., .97, .92), vec3(1., .91, .78), hash11(vI.z * 7.7))) * floor(q.b / 16.) * afterDark(.15, 166.), dist); }      // the instance colour says how far the side walls are, what is sold and how bright the lamps burn
     else
 #endif
 #ifdef INST
@@ -130,15 +130,15 @@ void shadeGlass(int mat, vec3 N0, vec3 V, float dist, out vec3 alb, out float ro
             float day = r7 < .5 ? .32 : .20; vec3 bl = bc * sh * (sky * day + lamp * .030); c = mix(mix(c, min(c, bl * 1.6), in_), bl, in_ * (1. - open)); in_ *= 1. - open;      /* no lamp glares between the slats */ byDay = bc * sh * sky * (day * in_); }
         lp = lp0; ps = ps0;
     } else if (b > .9 && kind == 0 && !IS(LITROOM)) {                   // curtains, drawn to the sides
-        float x = (abs(lp.x - .5) - .5) * -ps.x, w = ps.x * (.12 + .16 * hash11(seed * 4.1 + step(.5, lp.x))) * (1. - .25 * sin(lp.y * 2.6)), in_ = sat((w - x) / px + .5); float u = x / max(w, .05) * 9. + sin(lp.y * 5. + seed) * .35, near = sat(1.4 - px * 14.); c = mix(c, mix(vec3(.50, .43, .35), vec3(.34, .30, .30), hash11(seed * 8.3)) * mix(.75, .52 + .5 * pow(.5 + .5 * sin(u * 3.1), .7), near) * (sky * .10 + lamp * .024), in_);
+        float x = (abs(lp.x - .5) - .5) * -ps.x, w = ps.x * (.12 + .16 * hash11(seed * 4.1 + step(.5, lp.x))) * (1. - .25 * sin(lp.y * 2.6)), in_ = sat((w - x) / px + .5); if (hash11(seed * 3.9) < .5) { float g = sin(lp.x * ps.x * 34. + 1.7 * sin(lp.x * ps.x * 9. + seed) + .6 * sin(lp.y * 2.3)), n = sat(1.5 - px * 24.); c = mix(c, vec3(.60, .59, .55) * (.80 + .20 * g * n) * (sky * .13 + lamp * .022), (.70 + .10 * g * n) * smoothstep(.0, .02, lp.y)); }      /* half of them with a net behind the glass */ float u = x / max(w, .05) * 9. + sin(lp.y * 5. + seed) * .35, near = sat(1.4 - px * 14.); c = mix(c, mix(vec3(.50, .43, .35), vec3(.34, .30, .30), hash11(seed * 8.3)) * mix(.75, .52 + .5 * pow(.5 + .5 * sin(u * 3.1), .7), near) * (sky * .10 + lamp * .024), in_);
     }
     if (IS(LITROOM) && kind == 3 && vP.y < -67.9 && vP.z > 50.) c = vec3(.74, .73, .60) * (lamp * (LAMPS > 0. ? .032 : .085) * (.30 + .45 * vnoise(vec2(m.x * .5, vP.z * .9)) + .22 * lp.y + 1.3 * exp(-(vP.y + 72.6) * (vP.y + 72.6) * 1.1 - (vP.z - 52.6) * (vP.z - 52.6) * 5.)) + sky * .08);      // Law School, right of the entrance: a bare wall close behind the glass with a lamp above it (1052)
     vec3 pass = vec3(.86);
 #ifdef INST
     if (coatE > .108 && coatE < .2) { float r9 = hash11(seed * 9.7); byDay = c = mix(vec3(.37, .50, .60), r9 < .5 ? vec3(.52, .48, .39) : vec3(.48), .35 + .5 * r9) * (.85 + .3 * hash11(seed * 5.9)) * INTERIOR * .30; }      // sash with its shade drawn
-    if (coat == 12) byDay = c = vC.rgb * vC.rgb * INTERIOR * .40; if (coat == 13) pass *= vec3(.42, .80, .74); if (coat == 20) pass *= vec3(.66, .86, .78);
+    bool cloth = coat == 12 && min(vC.r, min(vC.g, vC.b)) > .99; if (coat == 12) { vec3 sh = cloth ? vIC.rgb : vC.rgb; byDay = c = sh * sh * INTERIOR * (cloth ? .13 : .40); }      // white: the shades of McKim's halls, whose colour comes with each window; an opaque cloth a hand behind the pane sees little of the sky (September film, 1360 to 1448) if (coat == 13) pass *= vec3(.42, .80, .74); if (coat == 20) pass *= vec3(.66, .86, .78);
     if (coat == 14 || coat == 27 || coat == 15 || coat == 22 || coat == 23) c = vIC.rgb * vIC.rgb * INTERIOR * (coat == 15 && hash11(seed * 5.3) < .6 ? .62 + .20 * sin(vP.z * 157.) * smoothstep(40., 8., dist) : .75);
-    if (night && (coat == 12 || coat == 23 || coatE > .108 && coatE < .2)) c += c / max(INTERIOR * .30, 1e-4) * lamp * .026;      // a drawn shade before a lit room
+    if (night && (coat == 12 || coat == 23 || coatE > .108 && coatE < .2)) c += c / max(INTERIOR * (cloth ? .10 : .30), 1e-4) * lamp * .026;      // a drawn shade before a lit room
     if (coat == 22 && vP.x < -170. && vP.y < 160.) {      // roller shades of Barnard's buildings: cloth a hand behind the glass, narrower than its light, with a bar in the hem
         vec2 q = lp * ps + d.xz / d.y * .06; float e = min(q.x, ps.x - q.x), in_ = sat((e - .014) / px + .5) * sat(q.y / px + .5), near = sat(1.6 - px * 500.); c *= .90 + .16 * vnoise(vec2(q.x * 3.1 + seed, q.y * .35)) - .10 * smoothstep(.25, 0., ps.y - q.y); c *= 1. + near * (.10 * (vnoise(q * vec2(900., 240.)) + vnoise(q * vec2(240., 900.)) - 1.));
         c *= 1. - .30 * cov(q.y - .034, .003, px) - .14 * sat((.034 - q.y) / px + .5); c = mix(sky * vec3(.020, .024, .024), c, in_);
