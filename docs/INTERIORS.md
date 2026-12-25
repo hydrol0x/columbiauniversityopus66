@@ -165,7 +165,7 @@ If a white room still looks grey, it is the room: Mudd's white card was white al
 
 ### Telephones
 
-A telephone reads the same pack and stops earlier: the four rounds in which surfaces were divided to follow their light are left out (`inside::gLighter`, `TELEPHONE`), and of things with more than 1000 triangles the closest version. At 844 by 390 the difference is about 1 of 255 on average; chairs and mouldings right before the eye are plainer. The browser does so when the graphics card has no S3TC textures, as nearly every telephone. `LIGHTER=4` before `--inside NAME` shows it, `./build/morningside --insidelight sizes` prints for every building the file, the corners and the megabytes on the card, whole and for a telephone. It presumes packs baked with even cells (25 December 2026 or later): older ones show their streaks again.
+A telephone reads the same pack and stops earlier: the four rounds in which surfaces were divided to follow their light are left out (`inside::gLighter`, `TELEPHONE`), and of things with more than 1000 triangles that stand there four times or more the closest version. At 844 by 390 the difference is about 1 of 255 on average; chairs and mouldings right before the eye are plainer. The browser does so when the graphics card has no S3TC textures, as nearly every telephone. `LIGHTER=4` before `--inside NAME` shows it, `./build/morningside --insidelight sizes` prints for every building the file, the corners and the megabytes on the card, whole and for a telephone. It presumes packs baked with even cells (25 December 2026 or later): older ones show their streaks again.
 
 ### Things
 
