@@ -1,6 +1,6 @@
 Heads of people: assets/person/face
 GNM Head 4.0 (Generative aNthropometric Model), Copyright Google LLC, licensed under the Apache License, Version 2.0 (below). https://github.com/google/GNM
-The files in assets/person/face are derived from it by tools/person/gnm.py and were changed: only the visible skin, the front of the eyes, teeth, gums and tongue are kept; fewer triangles, in three ranges; scaled, its neck fitted to our own body and bound to our bones; the places in the picture stretched; lashes and brows added; its 383 directions of expression put together into expressions with ARKit's names. Pictures of skin and eyes are our own. The model itself is not part of this repository.
+The files in assets/person/face are derived from it by tools/person/gnm.py and were changed: only the visible skin, the front of the eyes, teeth, gums and tongue are kept; fewer triangles, in three ranges; scaled, its neck fitted to our own body and bound to our bones; the places in the picture stretched; lashes and brows added; its 383 directions of expression put together into expressions with ARKit's names. The pictures of the skin come from other works, see MakeHuman-skins.txt and InfiniteHeadScan.txt; those of the eyes are our own. The model itself is not part of this repository.
 
 
                                  Apache License
