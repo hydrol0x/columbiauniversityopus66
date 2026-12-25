@@ -19,7 +19,7 @@ git merge origin/main
 | Skyline and blocks beyond the neighbourhood | distant blocks look plain, roofs, rear walls, the far side of the river | `src/skyline.cpp`, `src/city*`, `src/blocks_*.inl`, `shaders/skyline.frag`, `shaders/river.glsl` | `dfa45bc5` | |
 | Riverside Park and Morningside Park | paths, walls and stairs, rock, planting by season, monuments | `src/area_riverside.cpp`, `src/area_morningside*.cpp`, `src/area_cherrywalk.cpp`, `shaders/schist.glsl` | `24deef24` | |
 | Shop signs and shop fronts | real layout of the signs, awnings, print in the windows, lettering | `src/shops.cpp`, `src/area_shopprint.cpp`, `src/area_cloth.cpp` | `4611f560` | |
-| Things on the pavement | bins, bags, news boxes, bicycles, food carts (still toy-like), scooters | `src/area_clutter.cpp`, `src/area_vendors.cpp`, `src/vendors.h` | `1e65c7f9` | |
+| Things on the pavement | bins, bags, news boxes, bicycles, food carts (still toy-like), scooters | `src/area_clutter.cpp`, `src/area_vendors.cpp` | `1e65c7f9` | |
 | Night | white windows, light of shops and street lamps, wet streets | `shaders/lamps.glsl`, small parts of `shaders/light.frag` (say so first: others work there) | `b63c7a39` | |
 | Heights round Low Library | steps and plaza 0.15 to 0.46 m too high, see [BACKLOG.md](BACKLOG.md) no. 51; needs the light baked anew | `src/b_low*.cpp`, terrain | none | |
 | Uris, Lerner, Dodge | long fronts and entrance of Uris, Lerner's glass front, Dodge's north front (BACKLOG no. 18, 30) | `src/b_uris*.cpp`, `src/b_lerner*.cpp`, `src/b_dodge*.cpp` | Dodge: `b618a55e` | |
