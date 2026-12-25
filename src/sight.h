@@ -4,14 +4,19 @@
 #include "core.h"
 #include <cstdint>
 #include <string>
-struct Renderer;
+struct Renderer; struct Inst;
 struct Sight {
     static bool load(Renderer& r, const std::string& file);      // false: there is none, and everything is as if nothing were known
     static void look(vec3 eye);                                  // once a frame, before all lists; works only when another square is entered
     static bool known();                                         // something is known of the place where the eye is, and the switch "seen" is on
     static bool still(uint32_t piece);                           // Renderer::chunks; true also where nothing is known
     static bool group(uint32_t proto, uint32_t range);           // Renderer::pg[proto].r[range]
+    static const uint32_t* groups(uint32_t proto, size_t& n);    // all groups of a model that are seen, in their order; null: not known, each is to be asked with its box
     static bool box(vec3 lo, vec3 hi);                           // anything else: far squares, pictures of plants, people, letters
+    static void tight(uint32_t proto, uint32_t range, vec3& lo, vec3& hi);      // the box of a group, and of one copy, as narrow as they really are; left as it is where that is not known
+    static void tight(uint32_t proto, const Inst& i, vec3& lo, vec3& hi);
     static uint32_t turn();                                      // another number each time that the answers change
+private:
+    template <class Answer> static bool work(Answer& a, size_t portion);
 };
-int seeBake(int argc, char** argv);                              // --see DIR [tier]: writes DIR/seen.blk
+int seeBake(int argc, char** argv);                              // --see DIR [threads x0,y0,x1,y1 minutes]: writes DIR/seen.blk, or goes on with it; --see DIR test N: looks from N chance places whether anything is missing

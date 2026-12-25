@@ -1,12 +1,274 @@
+// What can be seen from where one stands (sight.h). The file tells for every square of 16 m in which places, cubes of 8 m, an eye there sees anything. When another square comes near, all pieces and groups are asked once whether they
+// reach into such a place; the lists of the frames that follow walk only over those that do. The horizon (occlude.cpp) and the angle of view go on as before: this only takes out what they cannot know.
+// --see DIR works it out from a cooked world (ALSO=DIR3: and looks for the things of a fuller one too): eyes every 8 m and at three heights, and then more of them wherever chance eyes still find something new. At the foot of this file.
 #include "sight.h"
+#include "chapel_inside.h"
+#include "cook.h"
+#include "lists.h"
+#include "render.h"
 #include "switches.h"
-bool Sight::load(Renderer&, const std::string&) { return false; }
-void Sight::look(vec3) {}
-bool Sight::known() { return false; }
-bool Sight::still(uint32_t) { return true; }
-bool Sight::group(uint32_t, uint32_t) { return true; }
-bool Sight::box(vec3, vec3) { return true; }
-uint32_t Sight::turn() { return 0; }
+#include <algorithm>
+#if __has_include("inside.h")
+#include "inside.h"
+static bool indoors(vec3 p) { return chapel::within(p) || inside::within(p); }
+#else
+static bool indoors(vec3 p) { return chapel::within(p); }
+#endif
+bool roomAt(vec3 feet);
+namespace {
+// places
+constexpr float S = 8, X0 = -1104, Y0 = -1104, Z0 = -24; constexpr int NX = 276, NY = 304, NZ = 32, WX = (NX + 63) / 64, WORDS = WX * NY * NZ;
+// squares of ground, and blocks of four by four of them, which share most of what they see
+constexpr float C = 16, CX0 = -704, CY0 = -832; constexpr int CX = 88, CY = 120, BX = CX / 4, BY = CY / 4;
+struct Block { int32_t x = 0, y = 0; float lo[16], hi[16] /* between which heights an eye was tried; hi below lo: the square is not known */; std::vector<uint32_t> at; std::vector<uint16_t> who; Block() { for (int k = 0; k < 16; k++) lo[k] = 1, hi[k] = 0; } };
+// How far a model really reaches from its foot, as modelled: sideways, down and up, and how much of a copy's stretching goes along with it. The renderer knows but one number, which makes of a street lamp a cube of twenty metres and of a tree
+// one of forty. r below zero: cloth, vehicles and whatever else moves in a way of its own keep the old box.
+struct Body { uint32_t name = 0; float r = -1, lo = 0, hi = 0, u = 0, v = 0, c = 0; };
+uint32_t nameOf(const std::string& s) { uint32_t h = 2166136261u; for (char c : s) h = (h ^ uint8_t(c)) * 16777619u; return h; }
+void bodyBox(const Body& b, int kind, const Inst& i, vec3& lo, vec3& hi) {      // of a copy, as gbuffer.vert stretches, leans and sways it
+    float r = b.r * i.scale, z0 = b.lo * i.scale, z1 = b.hi * i.scale; if (kind == 0) { const float w = std::fabs(i.hw), h = std::fabs(i.hh) * b.v + w * b.c; r += w * b.u; z0 -= h; z1 += h; r += .2f; z0 -= .2f; z1 += .2f; }
+    else { const bool leans = i.hw > 1.5f; const float h = std::fabs(i.hh); z0 = std::min(z0, 0.f) * (1 + h) - (kind == 1 ? 1.5f : .5f); z1 = z1 * (1 + h) + .5f; r = leans ? r + std::fabs(i.hw - 2) * z1 : r * (1 + std::fabs(i.hw)); r += kind == 2 ? 1.f : .4f; }
+    lo = {i.p.x - r, i.p.y - r, i.p.z + z0}; hi = {i.p.x + r, i.p.y + r, i.p.z + z1}; }
+int placeOf(int i, int j, int k) { return (k * NY + j) * NX + i; }
+bool touches(const uint64_t* b, vec3 lo, vec3 hi) {      // does the box reach into a place that is marked? What lies outside of all places counts as marked
+    const float e = .02f; const int a0 = int(std::floor((lo.x - e - X0) * (1 / S))), a1 = int(std::floor((hi.x + e - X0) * (1 / S))), b0 = int(std::floor((lo.y - e - Y0) * (1 / S))), b1 = int(std::floor((hi.y + e - Y0) * (1 / S))), c0 = int(std::floor((lo.z - e - Z0) * (1 / S))), c1 = int(std::floor((hi.z + e - Z0) * (1 / S)));
+    if (a0 < 0 || b0 < 0 || c0 < 0 || a1 >= NX || b1 >= NY || c1 >= NZ) return true;
+    for (int c = c0; c <= c1; c++) for (int r = b0; r <= b1; r++) { const uint64_t* q = b + (c * NY + r) * WX; for (int w = a0 >> 6; w <= a1 >> 6; w++) { uint64_t m = ~0ull; if (w == a0 >> 6) m &= ~0ull << (a0 & 63); if (w == a1 >> 6) m &= ~0ull >> (63 - (a1 & 63)); if (q[w] & m) return true; } } return false;
+}
+void mark(uint64_t* b, uint32_t p) { const uint32_t i = p % NX, r = p / NX; b[r * WX + (i >> 6)] |= 1ull << (i & 63); }
+void blockArk(Ark& a, std::vector<Block>& B, std::vector<Body>& M) {
+    uint32_t sign = 0x4E454553, version = 1, n = uint32_t(B.size()); float c = C, s = S, x = X0, y = Y0, z = Z0; int32_t nx = NX, ny = NY, nz = NZ; a(sign, version, c, s, x, y, z, nx, ny, nz, n); if (sign != 0x4E454553 || version != 1 || c != C || s != S || x != X0 || y != Y0 || z != Z0 || nx != NX || ny != NY || nz != NZ || n > BX * BY) { a.good = false; return; }
+    a(M); if (!a.out) B.assign(n, {}); for (auto& b : B) { a(b.x, b.y, b.lo, b.hi); std::vector<uint32_t> d = b.at; if (a.out) for (size_t k = d.size(); k-- > 1;) d[k] -= d[k - 1]; a(d, b.who); if (a.out) continue; for (size_t k = 1; k < d.size(); k++) d[k] += d[k - 1]; if (d.size() != b.who.size() || (!d.empty() && d.back() >= uint32_t(NX * NY * NZ)) || b.x < 0 || b.y < 0 || b.x >= BX || b.y >= BY) { a.good = false; return; } b.at.swap(d); }
+}
+struct Set { int n = 0, c[4]; bool has(int x) const { for (int k = 0; k < n; k++) if (c[k] == x) return true; return false; } bool holds(const Set& o) const { for (int k = 0; k < o.n; k++) if (!has(o.c[k])) return false; return true; } };
+struct Box { vec3 lo, hi; };
+struct Answer { Set of; std::vector<uint64_t> place; std::vector<uint8_t> piece, group; std::vector<uint32_t> list, first; };      // for all these squares together. list: the groups of each model that are seen, first: where those of a model begin
+struct {
+    Renderer* r = nullptr; std::vector<Block> block; std::vector<int> at; Answer a[2]; int now = 0; bool ok = false; uint32_t turn = 0;
+    std::vector<Body> body /* of each model */; std::vector<Box> box /* of each group */, row /* of sixteen that follow each other in a model */; std::vector<uint32_t> rows; std::vector<uint32_t> base, sent; std::vector<uint8_t> loose;      // first number of the groups of each model, and how many there were; loose: they are laid anew with the day, or drive
+    int stage = -1; size_t next = 0;      // how far the other answer is
+} T;
+const Block* blockAt(int c) { const int k = T.at[size_t(c / CX / 4) * BX + size_t(c % CX / 4)]; return k < 0 ? nullptr : &T.block[size_t(k)]; }
+int inBlock(int c) { return (c / CX & 3) * 4 + (c % CX & 3); }
+bool known(int c) { const Block* b = blockAt(c); return b && b->hi[inBlock(c)] > b->lo[inBlock(c)]; }
+int squareOf(float x, float y) { const int i = int(std::floor((x - CX0) / C)), j = int(std::floor((y - CY0) / C)); return i < 0 || j < 0 || i >= CX || j >= CY ? -1 : j * CX + i; }
+}
+bool Sight::load(Renderer& r, const std::string& file) {
+    T.block.clear(); T.ok = false; T.a[0] = T.a[1] = {}; T.stage = -1; Ark a; a.out = false; if (!readFile(file, a.d)) return false; std::vector<Block> B; std::vector<Body> M; blockArk(a, B, M); if (!a.good) { fprintf(stderr, "%s is damaged\n", file.c_str()); return false; }
+    T.block.swap(B); T.at.assign(size_t(BX * BY), -1); size_t n = 0, p = 0; for (size_t k = 0; k < T.block.size(); k++) { auto& b = T.block[k]; T.at[size_t(b.y * BX + b.x)] = int(k); for (int q = 0; q < 16; q++) n += b.hi[q] > b.lo[q]; p += b.at.size(); }
+    T.r = &r; T.base.assign(1, 0); T.sent.clear(); T.loose.clear(); for (size_t k = 0; k < r.pg.size(); k++) { T.sent.push_back(uint32_t(r.pg[k].r.size())); T.base.push_back(T.base.back() + T.sent.back()); T.loose.push_back(r.world->protos[k].vehicle || !r.world->protos[k].name.compare(0, 11, "fall_leaves")); }
+    T.body.assign(r.pg.size(), {}); T.box.resize(T.base.back()); parallelFor(int(r.pg.size()), [&](int q) { const size_t k = size_t(q); const uint32_t h = nameOf(r.world->protos[k].name); const auto it = std::lower_bound(M.begin(), M.end(), h, [](const Body& b, uint32_t x) { return b.name < x; }); if (it != M.end() && it->name == h) T.body[k] = *it;
+        for (size_t j = 0; j < T.sent[k]; j++) { const auto& g = r.pg[k].r[j]; auto& o = T.box[T.base[k] + j]; o = {g.lo, g.hi}; if (T.body[k].r < 0) continue; vec3 a{1e9f, 1e9f, 1e9f}, b{-1e9f, -1e9f, -1e9f}, lo, hi; for (uint32_t i = g.first; i < g.first + g.count; i++) bodyBox(T.body[k], r.kindP[k], r.world->inst[k][i], lo, hi), a = vmin(a, lo), b = vmax(b, hi); o = {vmax(a, g.lo), vmin(b, g.hi)}; } }, 16);
+    T.rows.assign(1, 0); T.row.clear(); for (size_t k = 0; k < T.sent.size(); k++) { for (uint32_t j = 0; j < T.sent[k]; j++) { const Box& b = T.box[T.base[k] + j]; if (j % 16 == 0) T.row.push_back(b); else T.row.back() = {vmin(T.row.back().lo, b.lo), vmax(T.row.back().hi, b.hi)}; } T.rows.push_back(uint32_t(T.row.size())); }
+    fprintf(stderr, "sight: %zu squares of %.0f m are known, %zu places, %.1f MB\n", n, C, p, double(a.d.size()) * 1e-6); return true;
+}
+// One portion of the work on the answer for other squares; true: it is finished
+template <class Answer> bool Sight::work(Answer& A, size_t portion) {
+    auto& R = *T.r; const size_t np = R.chunks.size();
+    if (T.stage == 0) {
+        A.place.assign(WORDS, 0); for (int q = 0; q < A.of.n; q++) { const Block& b = *blockAt(A.of.c[q]); const uint16_t m = uint16_t(1 << inBlock(A.of.c[q])); for (size_t k = 0; k < b.at.size(); k++) if (b.who[k] & m) mark(A.place.data(), b.at[k]); }
+        A.piece.resize(np); A.group.assign(T.base.back(), 1); A.list.clear(); A.first.assign(T.base.size(), 0); T.stage = 1; T.next = 0; return false; }
+    if (T.stage == 1) { const size_t e = std::min(np, T.next + portion); for (; T.next < e; T.next++) A.piece[T.next] = touches(A.place.data(), R.chunks[T.next].lo, R.chunks[T.next].hi); if (T.next == np) T.stage = 2, T.next = 0; return false; }
+    for (size_t left = portion; T.next < T.sent.size(); T.next++) { const size_t k = T.next; if (left == 0) return false; A.first[k] = uint32_t(A.list.size()); if (T.loose[k] || R.pg[k].r.size() != T.sent[k]) continue; const auto& G = R.pg[k].r; uint8_t* o = &A.group[T.base[k]]; const Box* B = T.box.data() + T.base[k]; for (size_t q = 0; q < G.size(); q += 16) { const size_t e = std::min(q + 16, G.size()); if (const Box& m = T.row[T.rows[k] + q / 16]; e > q + 1 && !touches(A.place.data(), m.lo, m.hi)) { std::fill(o + q, o + e, uint8_t(0)); continue; } for (size_t j = q; j < e; j++) if ((o[j] = touches(A.place.data(), B[j].lo, B[j].hi))) A.list.push_back(uint32_t(j)); } left -= std::min(left, G.size() + 1); }
+    A.first.back() = uint32_t(A.list.size()); T.stage = -1; return true;
+}
+void Sight::look(vec3 eye) {
+    T.ok = false; if (T.block.empty() || !sw(SW_SEEN)) return; const int c = squareOf(eye.x, eye.y); if (c < 0 || !::known(c) || indoors(eye)) return; { const Block& b = *blockAt(c); const int q = inBlock(c); if (eye.z < b.lo[q] || eye.z > b.hi[q]) return; }
+    auto near = [&](float d) { Set w; w.c[w.n++] = c; for (float x : {-d, d}) for (float y : {-d, d}) { const int o = squareOf(eye.x + x, eye.y + y); if (o >= 0 && !w.has(o) && ::known(o)) w.c[w.n++] = o; } return w; };      // those next to it a few steps before they are entered, so that there is time
+    const Set w = near(5); Answer& A = T.a[T.now]; if (A.of.holds(w) && near(7.5f).holds(A.of)) { T.ok = true; T.stage = -1; return; } Answer& B = T.a[1 - T.now]; if (T.stage < 0 || !B.of.holds(w) || !w.holds(B.of)) B.of = w, T.stage = 0;
+    const bool all = !A.of.has(c); bool done = work(B, 16000); while (all && !done) done = work(B, ~size_t(0) >> 1); if (done) T.now = 1 - T.now, T.turn++; T.ok = true;
+}
+bool Sight::known() { return T.ok; }
+bool Sight::still(uint32_t k) { const auto& v = T.a[T.now].piece; return !T.ok || k >= v.size() || v[k]; }
+bool Sight::group(uint32_t p, uint32_t q) { return !T.ok || p >= T.sent.size() || T.loose[p] || q >= T.sent[p] || T.r->pg[p].r.size() != T.sent[p] || T.a[T.now].group[T.base[p] + q]; }
+const uint32_t* Sight::groups(uint32_t p, size_t& n) { if (!T.ok || p >= T.sent.size() || T.loose[p] || T.r->pg[p].r.size() != T.sent[p]) return nullptr; const auto& A = T.a[T.now]; n = A.first[p + 1] - A.first[p]; static const uint32_t none = 0; return n ? &A.list[A.first[p]] : &none; }
+bool Sight::box(vec3 lo, vec3 hi) { return !T.ok || touches(T.a[T.now].place.data(), lo, hi); }
+void Sight::tight(uint32_t p, const Inst& i, vec3& lo, vec3& hi) { if (T.ok && T.body[p].r >= 0) { vec3 a, b; bodyBox(T.body[p], T.r->kindP[p], i, a, b); lo = vmax(lo, a); hi = vmin(hi, b); } }
+void Sight::tight(uint32_t p, uint32_t q, vec3& lo, vec3& hi) { if (T.ok && !T.loose[p]) lo = T.box[T.base[p] + q].lo, hi = T.box[T.base[p] + q].hi; }
+uint32_t Sight::turn() { return T.turn; }
 #ifndef __EMSCRIPTEN__
-int seeBake(int, char**) { return 1; }
+// ---- worked out beforehand ---------------------------------------------------------------------------------------------------------------------------
+#include "bvh.h"
+#include "cooked.h"
+#include "player.h"
+#include "meter.h"
+#include <array>
+#include <ctime>
+#include <mutex>
+#include <set>
+#include <thread>
+#include <unordered_set>
+struct Sighter {      // sees what the renderer keeps to itself
+    World& w; Player& me; Renderer& R;
+    static constexpr int N = 768, T8 = N / 8, FACES = 6; static constexpr float NEAR = .1f;
+    // what hides: the still world and firm parts, corners only
+    std::vector<vec3> sv; std::vector<uint32_t> si; struct Corner { vec3 p; float u, v, c; }; std::vector<Corner> tv; std::vector<uint32_t> ti; struct Form { uint32_t i0 = 0, n = 0, v0 = 0, nv = 0; }; std::vector<Form> form /* three for each model */, piece;
+    std::vector<uint8_t> firm, held /* whose mesh is kept: firm ones, and large ones, which are asked place by place */; struct Copy { vec3 lo, hi; }; std::vector<Body> body; std::map<std::pair<uint32_t, uint32_t>, std::vector<Copy>> split /* large copies, place by place */; std::vector<std::vector<Copy>> copy /* of each model, in the order of the renderer's */; struct Thing { vec3 lo, hi; float far; uint32_t k /* model, or none */, first, n; }; std::vector<Thing> thing;
+    struct Eye { vec3 p; };
+    // Six pictures of 90 degrees round an eye. z: how near the nearest wall is, 1 / distance along the view; far: of each eight by eight pixels the farthest; old: far is to be worked out again
+    struct Round {
+        std::vector<float> z, far; std::vector<uint8_t> old; vec3 e; std::vector<uint64_t> bits = std::vector<uint64_t>(WORDS, 0); std::vector<uint32_t> hit; std::vector<float> x, y, d, X, Y, V; std::vector<std::pair<float, uint32_t>> order; std::vector<uint32_t> id /* the test: which item each pixel shows */; uint32_t now = 0; long tris = 0;
+        Round() : z(size_t(FACES) * N * N), far(size_t(FACES) * T8 * T8), old(far.size()) {}
+        void begin(vec3 eye) { e = eye; std::fill(id.begin(), id.end(), ~0u); std::fill(z.begin(), z.end(), 0.f); std::fill(far.begin(), far.end(), 0.f); std::fill(old.begin(), old.end(), uint8_t(0)); for (uint32_t p : hit) bits[p / NX * WX + (p % NX >> 6)] = 0; hit.clear(); }
+        static vec3 turn(int f, vec3 p) { switch (f) { case 0: return {-p.y, p.z, p.x}; case 1: return {p.x, p.z, p.y}; case 2: return {p.y, p.z, -p.x}; case 3: return {-p.x, p.z, -p.y}; case 4: return {p.x, p.y, p.z}; default: return {p.x, -p.y, -p.z}; } }      // to the right, up, away
+        static vec3 back(int f, float a, float b) { switch (f) { case 0: return {1, -a, b}; case 1: return {a, 1, b}; case 2: return {-1, a, b}; case 3: return {-a, -1, b}; case 4: return {a, b, 1}; default: return {a, -b, -1}; } }
+        // the box as the side sees it: right, up, away
+        static void turned(int f, vec3 lo, vec3 hi, vec3& a, vec3& b) { const vec3 p = turn(f, lo), q = turn(f, hi); a = vmin(p, q); b = vmax(p, q); }
+        static bool in(vec3 a, vec3 b) { return b.z > NEAR && a.x < b.z && -b.x < b.z && a.y < b.z && -b.y < b.z; }
+        bool behind(int f, vec3 a, vec3 b) {      // everything it can cover on this side is covered already by what is nearer than its nearest point
+            if (a.z < NEAR) return false; const float n = 1 / a.z, m = 1 / b.z, x0 = std::min(a.x * n, a.x * m), x1 = std::max(b.x * n, b.x * m), y0 = std::min(a.y * n, a.y * m), y1 = std::max(b.y * n, b.y * m); auto at = [](float v) { return int(std::floor(((v * .5f + .5f) * N) / 8)); }; const float px = 2.f / N;
+            const int i0 = std::max(0, at(x0 - px)), i1 = std::min(T8 - 1, at(x1 + px)), j0 = std::max(0, at(y0 - px)), j1 = std::min(T8 - 1, at(y1 + px)); for (int j = j0; j <= j1; j++) for (int i = i0; i <= i1; i++) if (farthest(f, i, j) < n) return false; return true;
+        }
+        float farthest(int f, int i, int j) { const size_t q = (size_t(f) * T8 + size_t(j)) * T8 + size_t(i); if (old[q]) { old[q] = 0; float m = 1e9f; const float* s = &z[(size_t(f) * N + size_t(j) * 8) * N + size_t(i) * 8]; for (int y1 = 0; y1 < 8; y1++, s += N) for (int x1 = 0; x1 < 8; x1++) m = std::min(m, s[x1]); far[q] = m; } return far[q]; }
+        bool hidden(vec3 lo, vec3 hi) { for (int f = 0; f < FACES; f++) { vec3 a, b; turned(f, lo - e, hi - e, a, b); if (in(a, b) && !behind(f, a, b)) return false; } return true; }
+        void face(int f, const float* px, const float* py, const float* v, float* zf) {      // one triangle, in pixels
+            const float lo = std::min({py[0], py[1], py[2]}), hi = std::max({py[0], py[1], py[2]}), xl = std::min({px[0], px[1], px[2]}), xh = std::max({px[0], px[1], px[2]}); if (hi < 0 || lo >= N || xh < 0 || xl >= N) return;
+            const int j0 = std::max(0, int(std::ceil(lo - .5f))), j1 = std::min(N - 1, int(std::floor(hi - .5f))), c0 = std::max(0, int(std::ceil(xl - .5f))), c1 = std::min(N - 1, int(std::floor(xh - .5f))); if (j0 > j1 || c0 > c1) return;
+            const float ax = px[1] - px[0], ay = py[1] - py[0], bx = px[2] - px[0], by = py[2] - py[0], det = ax * by - bx * ay; if (std::fabs(det) < 1e-6f) return; const float va = v[1] - v[0], vb = v[2] - v[0], gx = (va * by - vb * ay) / det, gy = (vb * ax - va * bx) / det, low = std::min({v[0], v[1], v[2]}), top = std::max({v[0], v[1], v[2]});
+            float s[3]; for (int k = 0; k < 3; k++) { const int m = (k + 1) % 3; s[k] = py[m] != py[k] ? (px[m] - px[k]) / (py[m] - py[k]) : 0; }
+            for (int j = j0; j <= j1; j++) { const float yy = float(j) + .5f; float l = 1e9f, r = -1e9f; for (int k = 0; k < 3; k++) { const int m = (k + 1) % 3; if ((py[k] > yy) == (py[m] > yy)) continue; const float q = px[k] + s[k] * (yy - py[k]); l = std::min(l, q); r = std::max(r, q); } const int i0 = std::max(c0, int(std::ceil(l - .5f))), i1 = std::min(c1, int(std::floor(r - .5f))); if (i0 > i1) continue;
+                float* q = zf + size_t(j) * N; if (!id.empty()) { uint32_t* w = &id[(size_t(f) * N + size_t(j)) * N]; const float c2 = v[0] + gy * (yy - py[0]) + gx * (.5f - px[0]); for (int i = i0; i <= i1; i++) if (std::min(top, std::max(low, c2 + gx * float(i))) > q[i]) w[i] = now; } const float cc = v[0] + gy * (yy - py[0]) + gx * (.5f - px[0]); for (int i = i0; i <= i1; i++) { float t = cc + gx * float(i); t = t < low ? low : t > top ? top : t; q[i] = q[i] < t ? t : q[i]; } uint8_t* o = &old[(size_t(f) * T8 + size_t(j >> 3)) * T8]; for (int i = i0 >> 3; i <= i1 >> 3; i++) o[i] = 1; }
+        }
+        // corners (x, y, d) lie relative to the eye already
+        void draw(const uint32_t* I, size_t n, uint32_t v0, size_t nv, vec3 lo, vec3 hi) {
+            for (int f = 0; f < FACES; f++) { vec3 a, b; turned(f, lo, hi, a, b); if (!in(a, b) || behind(f, a, b)) continue; X.resize(nv); Y.resize(nv); V.resize(nv); const float* A = f == 0 || f == 2 ? y.data() : x.data(); const float* B = f < 4 ? d.data() : y.data(); const float* D = f == 0 || f == 2 ? x.data() : f == 1 || f == 3 ? y.data() : d.data(); const float sa = f == 0 || f == 3 ? -1.f : 1.f, sb = f == 5 ? -1.f : 1.f, sd = f == 2 || f == 3 || f == 5 ? -1.f : 1.f;
+                for (size_t k = 0; k < nv; k++) { const float dd = D[k] * sd, m = 1 / (dd > NEAR ? dd : NEAR); V[k] = dd > NEAR ? m : -1.f; X[k] = (A[k] * sa * m * .5f + .5f) * N; Y[k] = (B[k] * sb * m * .5f + .5f) * N; }
+                float* zf = &z[size_t(f) * N * N]; for (size_t t = 0; t + 2 < n; t += 3) { const uint32_t i[3] = {I[t] - v0, I[t + 1] - v0, I[t + 2] - v0}; const float v[3] = {V[i[0]], V[i[1]], V[i[2]]}; const int out = (v[0] < 0) + (v[1] < 0) + (v[2] < 0); if (out == 3) continue;
+                    if (!out) { const float px[3] = {X[i[0]], X[i[1]], X[i[2]]}, py[3] = {Y[i[0]], Y[i[1]], Y[i[2]]}; face(f, px, py, v, zf); continue; }
+                    vec3 p[4]; int m = 0; for (int k = 0; k < 3; k++) { const vec3 q = turn(f, {x[i[k]], y[i[k]], d[i[k]]}), o = turn(f, {x[i[(k + 1) % 3]], y[i[(k + 1) % 3]], d[i[(k + 1) % 3]]}); const bool iq = q.z > NEAR, io = o.z > NEAR; if (iq) p[m++] = q; if (iq != io) { const float s = (NEAR - q.z) / (o.z - q.z); p[m++] = {q.x + (o.x - q.x) * s, q.y + (o.y - q.y) * s, NEAR}; } }
+                    for (int k = 2; k < m; k++) { float px[3], py[3], w[3]; const vec3 q[3] = {p[0], p[k - 1], p[k]}; for (int g = 0; g < 3; g++) w[g] = 1 / q[g].z, px[g] = (q[g].x * w[g] * .5f + .5f) * N, py[g] = (q[g].y * w[g] * .5f + .5f) * N; face(f, px, py, w, zf); } } tris += long(n / 3); }
+        }
+        void put(int i, int j, int k) { if (i < 0 || j < 0 || k < 0 || i >= NX || j >= NY || k >= NZ) return; uint64_t& q = bits[(size_t(k) * NY + size_t(j)) * WX + size_t(i >> 6)]; const uint64_t m = 1ull << (i & 63); if (!(q & m)) q |= m, hit.push_back(uint32_t(placeOf(i, j, k))); }
+        void mark(vec3 lo, vec3 hi) { const float s = 1 / S; const int a1 = int(std::floor((hi.x - X0) * s)), b1 = int(std::floor((hi.y - Y0) * s)), c1 = int(std::floor((hi.z - Z0) * s)); for (int k = int(std::floor((lo.z - Z0) * s)); k <= c1; k++) for (int j = int(std::floor((lo.y - Y0) * s)); j <= b1; j++) for (int i = int(std::floor((lo.x - X0) * s)); i <= a1; i++) put(i, j, k); }
+        bool all(vec3 lo, vec3 hi) const {      // are all places of the box marked?
+            const float s = 1 / S; const int a0 = std::max(0, int(std::floor((lo.x - X0) * s))), a1 = std::min(NX - 1, int(std::floor((hi.x - X0) * s))), b0 = std::max(0, int(std::floor((lo.y - Y0) * s))), b1 = std::min(NY - 1, int(std::floor((hi.y - Y0) * s))), c0 = std::max(0, int(std::floor((lo.z - Z0) * s))), c1 = std::min(NZ - 1, int(std::floor((hi.z - Z0) * s))); for (int c = c0; c <= c1; c++) for (int j = b0; j <= b1; j++) for (int i = a0; i <= a1; i++) if (!(bits[(size_t(c) * NY + size_t(j)) * WX + size_t(i >> 6)] >> (i & 63) & 1)) return false; return true; }
+        size_t fresh(const uint64_t* know) const {      // pixels of places that are not known yet
+            size_t n = 0; for (int f = 0; f < FACES; f++) { const float* q = &z[size_t(f) * N * N]; for (int j = 0; j < N; j += 2) for (int i = 0; i < N; i += 2) { const float v = q[size_t(j) * N + size_t(i)]; if (v <= 0) continue; const vec3 p = e + back(f, (float(i) + .5f) * (2.f / N) - 1, (float(j) + .5f) * (2.f / N) - 1) * (1 / v); n += 4 * !touches(know, p, p); } } return n; }
+        void unhidden(vec3 lo, vec3 hi) {      // of a box that shows: those of its places that may do so themselves
+            const float s = 1 / S; const int a0 = int(std::floor((lo.x - X0) * s)), b0 = int(std::floor((lo.y - Y0) * s)), c0 = int(std::floor((lo.z - Z0) * s)), a1 = int(std::floor((hi.x - X0) * s)), b1 = int(std::floor((hi.y - Y0) * s)), c1 = int(std::floor((hi.z - Z0) * s)); if (a0 == a1 && b0 == b1 && c0 == c1) { put(a0, b0, c0); return; }
+            for (int k = c0; k <= c1; k++) for (int j = b0; j <= b1; j++) for (int i = a0; i <= a1; i++) { const vec3 p{X0 + float(i) * S, Y0 + float(j) * S, Z0 + float(k) * S}; if (!all(p + vec3{1, 1, 1}, p + vec3{2, 2, 2}) && !hidden(vmax(lo, p), vmin(hi, p + vec3{S, S, S}))) put(i, j, k); } }
+        void surfaces() {      // the places of all pixels, each as wide as it is there and a hand more
+            for (int f = 0; f < FACES; f++) { vec3 was{1e9f, 0, 0}, to{-1e9f, 0, 0}; const float* q = &z[size_t(f) * N * N]; for (int j = 0; j < N; j++) for (int i = 0; i < N; i++, q++) { if (*q <= 0) continue; const float d1 = 1 / *q, m = .1f + d1 * (2.f / N); const vec3 p = e + back(f, (float(i) + .5f) * (2.f / N) - 1, (float(j) + .5f) * (2.f / N) - 1) * d1;
+                if (p.x - m >= was.x && p.y - m >= was.y && p.z - m >= was.z && p.x + m < to.x && p.y + m < to.y && p.z + m < to.z) continue; mark(p - vec3{m, m, m}, p + vec3{m, m, m}); was = {X0 + std::floor((p.x - X0) / S) * S, Y0 + std::floor((p.y - Y0) / S) * S, Z0 + std::floor((p.z - Z0) / S) * S}; to = was + vec3{S, S, S}; } }
+        }
+    };
+    bool read(const std::string& dir); bool also(const std::string& dir); bool firmly(uint32_t k) const; void gather(); void see(Round& o, vec3 eye) const; int bake(const std::string& dir, int threads, vec2 lo, vec2 hi, double minutes); int test(const std::string& dir, int n);
+    // floors on which one can stand, every two metres: the upper one, and the street under the deck
+    static constexpr float FX = -704, FY = -832; static constexpr int FW = int(CX * C / 2), FH = int(CY * C / 2); std::vector<std::array<float, 2>> floors; void stand(); bool standAt(float x, float y, float* z) const { const int i = int((x - FX) / 2), j = int((y - FY) / 2); if (i < 0 || j < 0 || i >= FW || j >= FH) return false; const auto& f = floors[size_t(j) * FW + size_t(i)]; z[0] = f[0]; z[1] = f[1]; return f[0] > -1e8f || f[1] > -1e8f; }
+    bool free(vec3 e) const { if (roomAt({e.x, e.y, e.z - 1.6f}) || indoors(e)) return false; Bvh::Hit h; return !me.col.trace(e, {.01f, .02f, 1}, 60, h) || !h.back; }      // not within a wall
+};
+static bool begins(const std::string& n, const char* s) { return n.rfind(s, 0) == 0; }
+// Parts that stand all year, day and night, and leave no pixel out: only behind them something is hidden for sure
+bool Sighter::firmly(uint32_t k) const {
+    const Proto& P = w.protos[k]; const std::string& n = P.name; if (R.kindP[k] != 0 || P.day || P.eve || P.fair || P.veil || P.leafy || P.vehicle || P.tree || P.foliage) return false;
+    for (const char* q : {"in_" /* doors that open, what closes a shell until its rooms are here */, "wire_", "yule_", "spring_", "twig", "turf_leaf", "fu_redleaf", "fu_tanleaf", "wind_", "hedge_", "shrub_", "flora_", "litter_", "leaf", "dry_", "fall_", "pale_hydr"}) if (begins(n, q)) return false;
+    return !(n.size() > 5 && (n.compare(n.size() - 5, 5, "_warm") == 0 || n.compare(n.size() - 5, 5, "_cold") == 0));
+}
+bool Sighter::read(const std::string& dir) {
+    glLoad([](const char*) -> void* { return (void*)+[]() -> long { return 0; }; }); Cook c{w, me, R}; for (int b : {0, 1, 3}) { Ark a; a.out = false; const std::string f = dir + "/" + c.name(b) + ".blk"; if (!readFile(f, a.d)) { fprintf(stderr, "%s is missing\n", f.c_str()); return false; } c.block(a, b); if (!a.good) { fprintf(stderr, "%s is damaged\n", f.c_str()); return false; } }
+    // of the meshes only what is needed: corners and triangles of the still world, and of the firm parts
+    enum { STILL_V = 0, STILL_I = 2, THING_V = 3, THING_I = 4 }; const size_t np = w.protos.size(); firm.resize(np); held.resize(np); for (size_t k = 0; k < np; k++) firm[k] = firmly(uint32_t(k)) && !w.inst[k].empty(), held[k] = firm[k] || (R.kindP[k] == 0 && R.pg[k].R > 14 && !w.inst[k].empty()); std::vector<uint32_t> old; std::vector<std::array<uint32_t, 3>> span; std::vector<uint8_t> need; std::vector<uint32_t> at;
+    for (int what : {STILL_I, STILL_V, THING_I, THING_V}) {
+        if (what == THING_V) {      // how far each model reaches, from all its versions
+            body.assign(np, {}); for (size_t k = 0; k < np; k++) { body[k].name = nameOf(w.protos[k].name); if (w.inst[k].empty() || R.kindP[k] == 3) continue; for (int l = 0; l < w.protos[k].nlod; l++) if (const uint32_t n = R.pg[k].count[l]) { uint32_t lo = ~0u, hi = 0; for (uint32_t q = R.pg[k].first[l]; q < R.pg[k].first[l] + n; q++) lo = std::min(lo, old[q]), hi = std::max(hi, old[q]); span.push_back({lo, hi, uint32_t(k)}); body[k].r = 0; body[k].lo = 1e9f; body[k].hi = -1e9f; } } std::sort(span.begin(), span.end()); }
+        if (what == THING_V) {      // only the corners that the firm parts ask for, one behind the other
+            form.assign(np * 3, {}); uint32_t top = 0; for (uint32_t x : old) top = std::max(top, x + 1); need.assign(top, 0); for (size_t k = 0; k < np; k++) if (held[k]) for (int l = 0; l < w.protos[k].nlod; l++) for (uint32_t q = R.pg[k].first[l]; q < R.pg[k].first[l] + R.pg[k].count[l]; q++) need[old[q]] = 1;
+            at.assign(size_t(top) + 1, 0); for (uint32_t q = 0; q < top; q++) at[q + 1] = at[q] + need[q]; tv.resize(at[top]);
+            for (size_t k = 0; k < np; k++) if (held[k]) for (int l = 0; l < w.protos[k].nlod; l++) { Form& f = form[k * 3 + size_t(l)]; f.i0 = uint32_t(ti.size()); f.n = R.pg[k].count[l]; uint32_t lo = ~0u, hi = 0; for (uint32_t q = 0; q < f.n; q++) { const uint32_t x = at[old[R.pg[k].first[l] + q]]; ti.push_back(x); lo = std::min(lo, x); hi = std::max(hi, x); } if (f.n) f.v0 = lo, f.nv = hi - lo + 1; }
+            std::vector<uint32_t>().swap(old); }
+        for (int j = Cook::OWN; j < c.blocks(); j++) { const auto& s = c.slice[size_t(j - Cook::OWN)]; const auto& b = c.big[size_t(s.big)]; if (b.what != what) continue; const std::string f = dir + "/" + c.name(j) + ".blk"; Ark a; a.out = false; if (!readFile(f, a.d)) { fprintf(stderr, "%s is missing\n", f.c_str()); return false; } const size_t n = size_t(s.n);
+            if (what == STILL_I || what == THING_I) { auto& I = what == STILL_I ? si : old; I.resize(size_t(b.n)); a.index(&I[s.from], n); } else { std::vector<Vtx> t(n); a.corners(t.data(), n, 0, 0, false); if (what == STILL_V) { sv.resize(size_t(b.n)); for (size_t k = 0; k < n; k++) sv[s.from + k] = t[k].p; } else { for (auto& q : span) { if (q[0] >= s.from + n || q[1] < s.from || body[q[2]].r < 0) continue; Body& b = body[q[2]]; const bool kit = R.kindP[q[2]] == 0; for (size_t j = std::max<size_t>(q[0], s.from); j <= std::min<size_t>(q[1], s.from + n - 1); j++) { const Vtx& v = t[j - s.from]; if (kit && v.mat == M_FABRIC) { b.r = -1; break; } b.r = std::max(b.r, std::sqrt(v.p.x * v.p.x + v.p.y * v.p.y)); b.lo = std::min(b.lo, v.p.z); b.hi = std::max(b.hi, v.p.z); if (kit) b.u = std::max(b.u, std::fabs(v.u)), b.v = std::max(b.v, std::fabs(v.v)), b.c = std::max(b.c, std::fabs(float(v.ex[0]) - 128) / 127.f); } }
+                for (size_t k = 0; k < n; k++) if (s.from + k < need.size() && need[s.from + k]) tv[at[s.from + k]] = {t[k].p, t[k].u, t[k].v, (float(t[k].ex[0]) - 128) / 127.f}; } } if (!a.good) { fprintf(stderr, "%s is damaged\n", f.c_str()); return false; } }
+        if (what == STILL_I) { size_t top = 0; for (auto& h : R.chunks) top = std::max(top, size_t(h.first) + h.count); si.resize(std::min(si.size(), top)); si.shrink_to_fit(); } }
+    piece.resize(R.chunks.size()); for (size_t k = 0; k < piece.size(); k++) { auto& h = R.chunks[k]; uint32_t lo = ~0u, hi = 0; for (uint32_t q = h.first; q < h.first + h.count; q++) lo = std::min(lo, si[q]), hi = std::max(hi, si[q]); piece[k] = {h.first, h.count, lo, h.count ? hi - lo + 1 : 0}; }
+    gather(); stand(); size_t nc = 0; for (auto& q : copy) nc += q.size(); size_t nf = 0; for (uint8_t f : firm) nf += f; fprintf(stderr, "sight: %zu pieces of %zu triangles, %zu firm parts of %zu models, %zu groups with %zu copies\n", piece.size(), si.size() / 3, nf, np, thing.size(), nc); return true;
+}
+void Sighter::gather() {
+    copy.resize(w.protos.size()); for (size_t k = 0; k < w.protos.size(); k++) { const Proto& P = w.protos[k]; auto& O = copy[k]; const bool moves = !P.name.compare(0, 11, "fall_leaves"); if (moves || !P.nlod || !R.pg[k].count[P.nlod - 1]) continue; for (auto& i : w.inst[k]) { const float q = R.reach(k, i); Copy c{i.p - vec3{q, q, q}, i.p + vec3{q, q, q}}; if (body[k].r >= 0) { vec3 a, b; bodyBox(body[k], R.kindP[k], i, a, b); c = {vmax(a, c.lo), vmin(b, c.hi)}; } O.push_back(c); } for (auto& r : R.pg[k].r) if (!(P.vehicle && w.inst[k][r.first].ex[0] & 16)) thing.push_back({r.lo, r.hi, std::min(1e9f, P.dist[P.nlod - 1] * 2 + P.body * 2), uint32_t(k), r.first, r.count}); }
+    for (auto& t : thing) if (held[t.k]) for (uint32_t j = t.first; j < t.first + t.n; j++) { const Copy& c = copy[t.k][j]; const vec3 e = c.hi - c.lo; const Form& f = form[t.k * 3]; if (e.x * e.z < 400 || !f.n) continue; std::map<uint32_t, Copy> m; Vtx v{}; for (uint32_t q = f.i0; q + 2 < f.i0 + f.n; q += 3) { vec3 a{1e9f, 1e9f, 1e9f}, b{-1e9f, -1e9f, -1e9f}; for (uint32_t s = 0; s < 3; s++) { const Corner& o = tv[ti[q + s]]; v.p = o.p; v.u = o.u; v.v = o.v; v.ex[0] = uint8_t(o.c * 127 + 128.5f); const vec3 p = instXf(w.inst[t.k][j], v); a = vmin(a, p); b = vmax(b, p); }
+            a = a - vec3{.1f, .1f, .1f}; b = b + vec3{.1f, .1f, .1f}; auto at = [](float x, float x0) { return int(std::floor((x - x0) / S)); }; for (int z = std::max(0, at(a.z, Z0)); z <= std::min(NZ - 1, at(b.z, Z0)); z++) for (int y = std::max(0, at(a.y, Y0)); y <= std::min(NY - 1, at(b.y, Y0)); y++) for (int x = std::max(0, at(a.x, X0)); x <= std::min(NX - 1, at(b.x, X0)); x++) { const vec3 g{X0 + float(x) * S, Y0 + float(y) * S, Z0 + float(z) * S}; const vec3 l = vmax(a, g), h = vmin(b, g + vec3{S, S, S}); auto r = m.emplace(uint32_t(placeOf(x, y, z)), Copy{l, h}); if (!r.second) r.first->second = {vmin(r.first->second.lo, l), vmax(r.first->second.hi, h)}; } }
+        auto& o = split[{t.k, j}]; for (auto& q : m) o.push_back(q.second); }
+    auto box = [&](vec3 lo, vec3 hi, float far) { thing.push_back({lo, hi, far, ~0u, 0, 0}); }; for (auto& b : R.turf.block) box(b.lo, b.hi, 120); for (auto& b : R.cover.block) box(b.lo, b.hi, 1e9f); for (auto& g : R.print.g) box(g.lo, g.hi, g.far * 2);
+}
+// Copies that a lighter world leaves out and a fuller one has: they are looked for as well, so that one file serves both
+bool Sighter::also(const std::string& dir) {
+    World& o = *new World; Player& nobody = *new Player; Renderer& q = *new Renderer; Cook c{o, nobody, q}; { Ark a; a.out = false; if (!readFile(dir + "/world.blk", a.d)) return false; c.block(a, 0); if (!a.good) return false; }
+    auto key = [](uint32_t n, vec3 p) { return (uint64_t(uint32_t(std::lround(p.x * 4))) * 73856093u ^ uint64_t(uint32_t(std::lround(p.y * 4))) * 19349663u ^ uint64_t(uint32_t(std::lround(p.z * 4))) * 83492791u) * 31 + n; }; std::unordered_set<uint64_t> own; for (size_t k = 0; k < w.protos.size(); k++) for (auto& i : w.inst[k]) own.insert(key(nameOf(w.protos[k].name), i.p));
+    const uint32_t np = uint32_t(w.protos.size()); copy.resize(np + 1); firm.resize(np + 1); held.resize(np + 1); auto& O = copy[np]; for (size_t k = 0; k < o.protos.size(); k++) { const Proto& P = o.protos[k]; if (P.vehicle || !P.nlod || !q.pg[k].count[P.nlod - 1] || !P.name.compare(0, 11, "fall_leaves")) continue; const uint32_t n = nameOf(P.name); const auto it = w.protoId.find(P.name);
+        for (auto& r : q.pg[k].r) { Thing t{{1e9f, 1e9f, 1e9f}, {-1e9f, -1e9f, -1e9f}, std::min(1e9f, P.dist[P.nlod - 1] * 2 + P.body * 2), np, uint32_t(O.size()), 0}; for (uint32_t j = r.first; j < r.first + r.count; j++) { const Inst& i = o.inst[k][j]; const float R1 = q.reach(k, i); if (R1 < .5f || own.count(key(n, i.p))) continue; Copy e{i.p - vec3{R1, R1, R1}, i.p + vec3{R1, R1, R1}}; if (it != w.protoId.end() && body[size_t(it->second)].r >= 0) { vec3 a, b; bodyBox(body[size_t(it->second)], q.kindP[k], i, a, b); e = {vmax(a, e.lo), vmin(b, e.hi)}; } O.push_back(e); t.n++; t.lo = vmin(t.lo, e.lo); t.hi = vmax(t.hi, e.hi); } if (t.n) thing.push_back(t); } }
+    fprintf(stderr, "sight: %zu copies more in %s\n", O.size(), dir.c_str()); return true;
+}
+void Sighter::stand() {
+    floors.assign(size_t(FW) * FH, {-1e9f, -1e9f}); parallelFor(FH, [&](int j) { for (int i = 0; i < FW; i++) { const float x = FX + (float(i) + .5f) * 2, y = FY + (float(j) + .5f) * 2; if (std::fabs(x) > 640 || y < -760 || y > 1004) continue; const float g = w.groundZ(x, y), s = w.streetZ(x, y); auto& f = floors[size_t(j) * FW + size_t(i)]; int n = 0;
+        for (float a : {std::max(g, s), s < g - 3 ? s : -1e9f}) { const int k = n++; if (a < -1e8f) continue; Bvh::Hit h; float at = a; if (me.col.trace({x, y, a + 2.2f}, {0, 0, -1}, 5, h)) at = a + 2.2f - h.t; if (roomAt({x, y, at}) || me.col.occluded({x, y, at + .4f}, {0, 0, 1}, 1.1f)) continue; f[size_t(k)] = at; } } });
+}
+#ifdef DBGS
+static double gT[5]; static double ck() { timespec t; clock_gettime(CLOCK_THREAD_CPUTIME_ID, &t); return double(t.tv_sec) + double(t.tv_nsec) * 1e-9; }
+#define TK(k) gT[k] += ck() - tk, tk = ck()
+#else
+#define TK(k)
+#endif
+void Sighter::see(Round& o, vec3 eye) const {
+#ifdef DBGS
+    double tk = ck();
+#endif
+    o.begin(eye); o.order.clear(); for (size_t k = 0; k < piece.size(); k++) if (piece[k].n) o.order.push_back({boxDist(eye, R.chunks[k].lo, R.chunks[k].hi), uint32_t(k)});
+    for (size_t k = 0; k < thing.size(); k++) { auto& t = thing[k]; if (t.k == ~0u || !firm[t.k]) continue; const Proto& P = w.protos[t.k]; const float d = boxDist(eye, t.lo, t.hi); if (d < P.dist[P.nlod - 1] * .3f) o.order.push_back({d, uint32_t(piece.size() + k)}); } std::sort(o.order.begin(), o.order.end());      // .3: so far a telephone draws it at least
+    TK(0); auto put = [&](size_t n) { o.x.resize(n); o.y.resize(n); o.d.resize(n); };
+    for (auto& q : o.order) {
+        o.now = q.second; if (q.second < piece.size()) { const auto& h = R.chunks[q.second]; if (o.hidden(h.lo, h.hi)) continue; const Form& f = piece[q.second]; put(f.nv); const vec3* v = &sv[f.v0]; for (uint32_t k = 0; k < f.nv; k++) o.x[k] = v[k].x - eye.x, o.y[k] = v[k].y - eye.y, o.d[k] = v[k].z - eye.z; o.draw(&si[f.i0], f.n, f.v0, f.nv, h.lo - eye, h.hi - eye); continue; }
+        const Thing& t = thing[q.second - piece.size()]; if (o.hidden(t.lo, t.hi)) continue; const Proto& P = w.protos[t.k]; for (uint32_t j = t.first; j < t.first + t.n; j++) { const Copy& c = copy[t.k][j]; const float d = boxDist(eye, c.lo, c.hi); if (d > P.dist[P.nlod - 1] * .3f || o.hidden(c.lo, c.hi)) continue; int l = 0; while (l < P.nlod - 1 && d > P.dist[l] * .6f) l++; const Form& f = form[t.k * 3 + size_t(l)]; if (!f.n) continue;
+            const Inst& i = w.inst[t.k][j]; const float cs = std::cos(i.yaw), sn = std::sin(i.yaw); const vec3 g = i.p - eye; put(f.nv); const Corner* v = &tv[f.v0]; for (uint32_t k = 0; k < f.nv; k++) { const float a = v[k].p.x * i.scale + v[k].u * i.hw, b = v[k].p.y * i.scale; o.x[k] = g.x + a * cs - b * sn; o.y[k] = g.y + a * sn + b * cs; o.d[k] = g.z + v[k].p.z * i.scale + v[k].v * i.hh + v[k].c * i.hw; } o.draw(&ti[f.i0], f.n, f.v0, f.nv, c.lo - eye, c.hi - eye); } }
+    TK(1); o.surfaces(); TK(2);
+#ifdef DBGS
+    static std::map<std::string, size_t> by; size_t was = 0; std::string nm = "surfaces"; auto tell = [&] { by[nm] += o.hit.size() - was; was = o.hit.size(); };
+#endif
+    for (auto& t : thing) {
+#ifdef DBGS
+        tell(); nm = t.k == ~0u ? "boxes" : w.protos[t.k].name;
+#endif
+        if (boxDist(eye, t.lo, t.hi) > t.far || o.all(t.lo, t.hi) || o.hidden(t.lo, t.hi)) continue; if (t.k == ~0u) { o.unhidden(t.lo, t.hi); continue; } for (uint32_t j = t.first; j < t.first + t.n; j++) { const Copy& c = copy[t.k][j]; if (o.all(c.lo, c.hi) || boxDist(eye, c.lo, c.hi) > t.far || o.hidden(c.lo, c.hi)) continue; if (held[t.k]) if (const auto it = split.find({t.k, j}); it != split.end()) { for (auto& p : it->second) if (!o.all(p.lo, p.hi) && !o.hidden(p.lo, p.hi)) o.unhidden(p.lo, p.hi); continue; } o.unhidden(c.lo, c.hi); } }
+#ifdef DBGS
+    tell(); TK(3); static int nth = 0; if (++nth == 31) { fprintf(stderr, "sort %.3f lay %.3f (%.2f M) places %.3f things %.3f\n", gT[0] / 31, gT[1] / 31, double(o.tris) / 31e6, gT[2] / 31, gT[3] / 31); std::vector<std::pair<size_t, std::string>> v; for (auto& q : by) v.push_back({q.second, q.first}); std::sort(v.rbegin(), v.rend()); for (size_t k = 0; k < 40 && k < v.size(); k++) fprintf(stderr, "%zu %s\n", v[k].first / 31, v[k].second.c_str()); }
+#endif
+         // whatever its box is not covered whole counts as seen: wind, seasons and coarser versions change it
+}
+// The squares where one can stand within the rectangle, those of the campus first; each batch of them is written down before the next, so that the work can be broken off and go on later.
+int Sighter::bake(const std::string& dir, int threads, vec2 lo, vec2 hi, double minutes) {
+    struct Job { int c; float lo = 1e9f, hi = -1e9f; std::vector<uint64_t> bits; std::mutex m; Job(int c) : c(c) {} Job(Job&& o) : c(o.c), lo(o.lo), hi(o.hi) {} }; std::vector<Block> B; std::vector<Body> M; const std::string file = dir + "/seen.blk"; { Ark a; a.out = false; if (readFile(file, a.d)) blockArk(a, B, M); if (!a.good) B.clear(); } std::map<int, Block> all; for (auto& b : B) all[b.y * BX + b.x] = std::move(b);
+    std::vector<Body> body1 = body; std::sort(body1.begin(), body1.end(), [](const Body& a, const Body& b) { return a.name < b.name; }); const double t0 = nowSeconds(), c0 = double(std::clock()) / CLOCKS_PER_SEC; std::vector<std::pair<int, int>> todo; size_t had = 0; for (int c = 0; c < CX * CY; c++) { const float x = CX0 + float(c % CX) * C, y = CY0 + float(c / CX) * C; if (x + C <= lo.x || x >= hi.x || y + C <= lo.y || y >= hi.y) continue; bool any = false; for (float dx = 1; dx < C; dx += 2) for (float dy = 1; dy < C; dy += 2) { float z[2]; any |= standAt(x + dx, y + dy, z); } if (!any) continue; const auto it = all.find(c / CX / 4 * BX + c % CX / 4); if (it != all.end() && it->second.hi[inBlock(c)] > it->second.lo[inBlock(c)]) { had++; continue; } const bool campus = x > -200 && x < 215 && y > -340 && y < 340; todo.push_back({(campus ? 0 : 1 << 24) + c / CX / 4 * BX + c % CX / 4, c}); }
+    std::sort(todo.begin(), todo.end()); fprintf(stderr, "sight: %zu squares to look from, %zu are known already\n", todo.size(), had); std::vector<std::unique_ptr<Round>> eyes; for (int k = 0; k < threads; k++) eyes.push_back(std::make_unique<Round>());
+    auto shared = [&](int n, const std::function<void(int, Round&)>& fn) { std::atomic<int> next{0}; std::vector<std::thread> t; for (int k = 0; k < threads; k++) t.emplace_back([&, k] { for (int i; (i = next++) < n;) fn(i, *eyes[size_t(k)]); }); for (auto& q : t) q.join(); }; size_t looked = 0, done = 0;
+    for (size_t from = 0; from < todo.size() && nowSeconds() - t0 < minutes * 60;) {
+        std::vector<Job> job; while (from < todo.size() && (job.size() < 48 || todo[from].first == todo[from - 1].first)) job.emplace_back(todo[from++].second);
+        std::map<std::pair<int, int>, std::vector<int>> post;      // the places at the corners, each for up to four squares
+        for (size_t k = 0; k < job.size(); k++) { auto& J = job[k]; J.bits.assign(WORDS, 0); const float x = CX0 + float(J.c % CX) * C, y = CY0 + float(J.c / CX) * C; for (float dx = -7; dx < C + 8; dx += 2) for (float dy = -7; dy < C + 8; dy += 2) { float z[2]; if (!standAt(x + dx, y + dy, z)) continue; const bool own = dx > 0 && dx < C && dy > 0 && dy < C; for (float q : z) if (q > -1e8f) { if (own) J.lo = std::min(J.lo, q); J.hi = std::max(J.hi, q); } }
+            J.lo -= 1; J.hi += 8.2f; Round& r = *eyes[0]; r.begin({0, 0, 0}); r.mark({x - 8, y - 8, J.lo - 2}, {x + C + 8, y + C + 8, J.hi + 4}); for (uint32_t p : r.hit) ::mark(J.bits.data(), p); for (int i = 0; i < 3; i++) for (int j = 0; j < 3; j++) post[{J.c % CX * 2 + i, J.c / CX * 2 + j}].push_back(int(k)); }
+        struct At { vec3 p; const std::vector<int>* of; }; std::vector<At> at; for (auto& q : post) { const float x = CX0 + float(q.first.first) * 8, y = CY0 + float(q.first.second) * 8; float top = -1e9f; for (int k : q.second) top = std::max(top, job[size_t(k)].hi); float f[2] = {-1e9f, -1e9f}; for (float dx : {-1.f, 1.f}) for (float dy : {-1.f, 1.f}) { float z[2]; if (standAt(x + dx, y + dy, z)) for (int k = 0; k < 2; k++) f[k] = std::max(f[k], z[k]); }
+            if (f[0] < -1e8f && f[1] < -1e8f) { float z[2]; for (int d = 0; d < 48; d++) { const float a = float(d) * .7854f, r = 2 + float(d / 8) * 1.f; if (standAt(x + r * std::cos(a), y + r * std::sin(a), z)) { at.push_back({{x + r * std::cos(a), y + r * std::sin(a), std::max(z[0], z[1]) + 1.6f}, &q.second}); break; } } continue; }      // in a wall or a bed: beside it
+            for (int k = 0; k < 2; k++) if (f[k] > -1e8f) for (float h = 1.6f; f[k] + h < top + .1f; h += h < 2 ? 2.6f : 4.f) at.push_back({{x, y, f[k] + h}, &q.second}); }
+        shared(int(at.size()), [&](int i, Round& r) { if (!free(at[size_t(i)].p)) return; see(r, at[size_t(i)].p); for (int k : *at[size_t(i)].of) { auto& J = job[size_t(k)]; if (r.e.z > J.hi + .2f) continue; std::lock_guard<std::mutex> g(J.m); for (uint32_t p : r.hit) ::mark(J.bits.data(), p); } }); looked += at.size(); std::atomic<size_t> more{0}, holes{0};
+        shared(int(job.size()), [&](int i, Round& r) { auto& J = job[size_t(i)]; const float x = CX0 + float(J.c % CX) * C, y = CY0 + float(J.c / CX) * C; Rng g(uint64_t(J.c) * 2654435761u + 5); for (int quiet = 0, n = 0, t = 0; quiet < 4 && n < 40 && t < 400; t++) {      // chance eyes until four in a row find nothing worth speaking of: two of three as high as a head, the third as a camera behind it
+                const float ex = x + g.f() * C, ey = y + g.f() * C; float z[2]; if (!standAt(ex, ey, z)) continue; const float f = z[1] > -1e8f && (z[0] < -1e8f || g.f() < .5f) ? z[1] : z[0]; const vec3 e{ex, ey, f + (n % 3 < 2 ? g.range(1.1f, 2.f) : g.range(2.f, 8.2f))}; if (!free(e)) continue; n++; see(r, e); const size_t px = r.fresh(J.bits.data()); for (uint32_t p : r.hit) ::mark(J.bits.data(), p); more++; if (px > 24) quiet = 0, holes++; else quiet++; } });
+        for (auto& J : job) { auto& b = all[J.c / CX / 4 * BX + J.c % CX / 4]; b.x = J.c % CX / 4; b.y = J.c / CX / 4; const int q = inBlock(J.c); b.lo[q] = J.lo; b.hi[q] = J.hi; std::map<uint32_t, uint16_t> m; for (size_t k = 0; k < b.at.size(); k++) m[b.at[k]] = b.who[k]; for (uint32_t p = 0; p < uint32_t(NX * NY * NZ); p++) { const uint32_t i = p % NX; if (J.bits[p / NX * WX + (i >> 6)] >> (i & 63) & 1) m[p] |= uint16_t(1 << q); } b.at.clear(); b.who.clear(); for (auto& e : m) b.at.push_back(e.first), b.who.push_back(e.second); }
+        looked += more; done += job.size(); std::vector<Block> O; for (auto& q : all) O.push_back(q.second); Ark a; blockArk(a, O, body1); FILE* f = fopen((file + ".new").c_str(), "wb"); if (!f || fwrite(a.d.data(), 1, a.d.size(), f) != a.d.size() || fclose(f) || rename((file + ".new").c_str(), file.c_str())) { fprintf(stderr, "%s could not be written\n", file.c_str()); return 1; }
+        size_t n = 0; for (auto& J : job) for (uint64_t q : J.bits) n += size_t(__builtin_popcountll(q)); fprintf(stderr, "sight: %zu of %zu squares, %zu eyes, %.2f s of a processor for one, %zu of %zu chance eyes found something, %zu places a square, %.2f MB, %.1f minutes\n", done, todo.size(), looked, (double(std::clock()) / CLOCKS_PER_SEC - c0) / double(looked), holes.load(), more.load(), n / job.size(), double(a.d.size()) * 1e-6, (nowSeconds() - t0) / 60); }
+    return 0;
+}
+// Looks from n chance places of the known squares and compares what each pixel shows with what the file says of it
+int Sighter::test(const std::string& dir, int n) {
+    if (!Sight::load(R, dir + "/seen.blk")) return 1; std::vector<int> S1; for (int c = 0; c < CX * CY; c++) if (::known(c)) S1.push_back(c); if (S1.empty()) return 1; Round r; r.id.assign(r.z.size(), ~0u); Rng g(77); size_t all = 0, miss = 0, worst = 0, bad = 0; double t[2] = {}, looks = 0; std::map<std::pair<uint32_t, uint32_t>, std::pair<size_t, int>> lost;
+    for (int k = 0, tries = 0; k < n && tries < n * 50; tries++) { const int c = S1[size_t(g.f() * float(S1.size())) % S1.size()]; const float x = CX0 + (float(c % CX) + g.f()) * C, y = CY0 + (float(c / CX) + g.f()) * C; float z[2]; if (!standAt(x, y, z)) continue; const vec3 e{x, y, std::max(z[0], z[1]) + (k % 3 < 2 ? 1.65f : g.range(2.f, 7.f))}; if (!free(e)) continue; const double t1 = cpuSeconds(); Sight::look(e); looks += cpuSeconds() - t1; if (!Sight::known()) continue; k++; see(r, e); size_t m = 0, px = 0;
+        for (uint32_t i : r.id) if (i != ~0u) { px++; const bool on = i < piece.size() ? Sight::still(i) : Sight::group(thing[i - piece.size()].k, uint32_t(std::upper_bound(R.pg[thing[i - piece.size()].k].r.begin(), R.pg[thing[i - piece.size()].k].r.end(), thing[i - piece.size()].first, [](uint32_t a, const Renderer::Range& b) { return a < b.first; }) - R.pg[thing[i - piece.size()].k].r.begin()) - 1); if (!on) { m++; auto& q = lost[{uint32_t(c), i}]; q.first++; q.second = k; } }
+        all += px; miss += m; worst = std::max(worst, m); bad += m > 0; if (m > 20) printf("  eye %.1f %.1f %.1f: %zu pixels of %zu\n", e.x, e.y, e.z, m, px);
+        for (size_t q = 0; q < piece.size(); q++) t[0] += piece[q].n / 3, t[1] += Sight::still(uint32_t(q)) ? piece[q].n / 3 : 0; }
+    printf("%d eyes: %.6f %% of the pixels belong to something that is left out, worst %.6f %%, %zu eyes with any; still world left in %.1f %%; %.2f ms to enter a square\n", n, 100. * double(miss) / double(all), 600. * double(worst) / double(r.id.size()), bad, 100 * t[1] / t[0], looks / n * 1000);
+    std::vector<std::pair<size_t, std::pair<uint32_t, uint32_t>>> v; for (auto& q : lost) v.push_back({q.second.first, q.first}); std::sort(v.rbegin(), v.rend()); for (size_t k = 0; k < v.size() && k < 30; k++) { const uint32_t i = v[k].second.second; vec3 lo, hi; std::string s = "still"; if (i < piece.size()) lo = R.chunks[i].lo, hi = R.chunks[i].hi; else { auto& q = thing[i - piece.size()]; lo = q.lo; hi = q.hi; s = w.protos[q.k].name; } printf("  %6zu px from square %.0f %.0f: %s  %.1f..%.1f  %.1f..%.1f  %.1f..%.1f\n", v[k].first, CX0 + float(v[k].second.first % CX) * C, CY0 + float(v[k].second.first / CX) * C, s.c_str(), lo.x, hi.x, lo.y, hi.y, lo.z, hi.z); }
+    return 0;
+}
+int seeBake(int argc, char** argv) {
+    const std::string dir = argv[2]; World& w = *new World; Player& me = *new Player; Renderer& r = *new Renderer; Sighter s{w, me, r}; if (!s.read(dir)) return 1; if (argc > 4 && !strcmp(argv[3], "test")) return s.test(dir, atoi(argv[4]));
+    if (const char* f = getenv("ALSO")) if (!s.also(f)) { fprintf(stderr, "nothing to be read in %s\n", f); return 1; }
+    vec2 lo{-330, -420}, hi{330, 420}; if (argc > 4) sscanf(argv[4], "%f,%f,%f,%f", &lo.x, &lo.y, &hi.x, &hi.y); return s.bake(dir, argc > 3 ? std::max(1, atoi(argv[3])) : 2, lo, hi, argc > 5 ? atof(argv[5]) : 1e9);
+}
 #endif
