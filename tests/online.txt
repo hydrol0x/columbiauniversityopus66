@@ -23,3 +23,6 @@ online off
 online own {"v":1,"body":2,"hair":1,"hairC":"3a2820","skin":"d8a888","height":0.92,"outfit":0,"low":1,"wear":["sling"],"top":"a81c2c","legs":"45608a","shoes":"222224"}
 act own overcast 0 -90 90 W@0-3 1 1 1 150 3 1.6 50
 act ownfp overcast 0 -90 90 W@0-3,LOOK-60@0-1.2 1.6 1 1 0 0 1.6 70
+online off
+online spawn 14
+s1 overcast 0 -115 2.6 90 -4 62
