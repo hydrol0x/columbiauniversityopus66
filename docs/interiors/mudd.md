@@ -1,6 +1,6 @@
 # Seeley W. Mudd Building (BIN 1084474) - interior map
 Voorhees, Walker, Smith & Smith 1958-61; 500 W 120th St. Campus level = floor 4 (documented). Lobby, Carleton Commons and Data Science Institute rebuilt by Payette, opened 1 May 2015, LEED Gold (documented).
-[D] documented, [C] from src/b_muddhall.cpp, [E] estimated, [G] guess.
+[P] seen in a photograph, [D] documented, [C] from src/b_muddhall.cpp, [E] estimated, [G] guess. Built in src/in_mudd.cpp: Commons with drum, quiet room and vestibule, lobby, Chef Don's, stairway X from floor 1 to 5, hall and lounge on 120th Street.
 
 ## 1. Floors
 Slab: outer faces x 37.05..112.28, y 173.42..195.38 [C]; inside about x 37.5..111.8, y 173.9..194.9. Podium under the terrace: x 30.2..118.55, y 173.4..199.05 [C]. Drum: centre (42.41, 170.72), r 6.10 [C].
@@ -41,6 +41,18 @@ Storey 3.675 [C]; clear 2.75 in corridors, 3.1 in rooms [E]. Floor 4 up to 50.05
 - 120th Street: (61.03, 198.25), about 34.0 [C].
 - Skybridge from Schapiro: (37.05, 188.2), 67.94.
 - To Computer Science from the lobby: south wall, through glass doors [D], about (79.8, 173.4) or by the passage x 108.3..112.4 [C passage].
+
+## 3a. What photographs settled (Bwog, January 2023, May 2025, May 2026; an office plan of the 200 level of April 1964 in the last)
+- The drum is no room of its own: it opens in its whole breadth into the Commons, one folded ceiling runs over both [P]. Vestibule: a box of glass that stands in the Commons beside it, EXIT signs, white folded wall towards the drum [P].
+- Ceiling: triangles of grey perforated sheet between points about 2.7 and 3.3 m up, in panels with a thin blank edge; ducts, joists and lit places show through the holes; slim lamps 1.2 x .1 lying this way and that; two straight tracks with three dark grooves across the room (folding walls) [P].
+- Pillars: white plaster, cased in dark grey sheet up to about 2.4 m [P]. Wall towards the lobby: dark grey panels some 1.25 m wide with shadow gaps [P]. Other walls white.
+- Floor: pale terrazzo of coarse, contrasting chips, wide fields between thin joints, brass strips under the tracks, floor boxes [P]. Also in the lobby and at the counter [P].
+- Tables: white laminate, rounded corners, two silver columns on cross feet; stacking shells in lime, orange, sky blue, navy, some yellow; a high version at a counter [P]. Booths at the windows of the drum: dark blue seats on boxes of pale wood, backs in a grey-green pattern, between two backs a wedge of wood rising to a ridge [P]. Low settees of dark blue cloth on tapered legs, low tables of pale wood [P].
+- South-west wall: white board in a folded white frame over a counter with sockets [P]. Quiet room behind glass at the north end, tables of steel [P, D].
+- Chef Don's: counter of beige slabs with a pale quartz top on a black foot, panes on steel posts, four white glass bells, four screens in red and pale blue, small black tiles, steel, deck ovens at the right, a glass-fronted cooler at the end [P].
+- Stairway X: glossy white painted blocks, treads of dark terrazzo with black nosing, oak rails, the wall at the turn in a strong colour (orange, yellow) with the school's emblem in blue [P]; here a floor number stands for the emblem. Its place, that of the three old lifts and of the corridor: read off the plan of 1964 (stair x 54.5..62.3 at the south wall, lifts at x 66.7..69 facing west) [P].
+- Upper floors: painted blocks, waxed vinyl tiles, black foot, hung ceiling with troffers, plum-coloured lift doors, high black tables with bentwood stools [P]. Not built; the same finishes are used for floor 1.
+- Not seen in any photograph: the lounge and hall on 120th Street [E], the lobby's south side, where the fourth lift is [G].
 
 ## 4. Photographs to fetch
 - https://www.payette.com/projects/columbia-university-dsi-renovation/ , https://www.payette.com/project/columbiaseas/ , https://www.payette.com/news/columbia-mudd-hall-renovation-earns-leed-gold/ - Commons, lobby, perforated ceiling, DSI: the main source. (c) Payette/photographer.

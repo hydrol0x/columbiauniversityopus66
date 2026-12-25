@@ -1,0 +1,13 @@
+# Mudd's interior in its place on the campus: the doors from outside, and the plaza, the terrace and 120th Street through the glass
+o1_door overcast 49.6 162.4 47.95 90 2 62
+o2_plaza_glass overcast 32.5 184.8 47.95 0 2 62
+o3_east overcast 54.0 179.9 47.95 193 -2 72
+o4_to_plaza overcast 44.0 184.7 47.95 178 0 62
+o5_drum_out overcast 42.6 172.2 47.95 238 0 76
+o6_sun at:0925-1530:clear 52.4 184.3 47.95 200 -2 76
+o7_night at:1222-1900:clear 53.2 189.4 47.95 216 2 74
+o8_vestibule overcast 49.6 171.6 47.95 268 0 72
+o9_north overcast 49.5 186.6 47.95 88 0 66
+q1_street overcast 61.0 203.5 35.6 270 6 62
+q2_street_in overcast 62.0 189.6 36.95 100 -2 72
+q3_street_out overcast 61.0 196.0 35.65 90 2 70
