@@ -16,6 +16,8 @@ void driveLevel(World& w) {
     auto street = [&](float x, float y, float& k) { k = 0; if (!(x > L.x0 && y > L.y0 && x < X1 && y < Y1)) return 0.f; const float u = (x - L.x0) / L.st, v = (y - L.y0) / L.st; const int i = std::min(int(u), L.w - 2), j = std::min(int(v), L.h - 2); float a = 0, z = 0;
         for (int q = 0; q < 4; q++) { const size_t n = size_t(j + q / 2) * L.w + i + q % 2; const float g = (q % 2 ? u - i : 1 - u + i) * (q / 2 ? v - j : 1 - v + j); k += g * L.k[n] / 255.f; if (L.k[n]) a += g, z += g * L.z[n] * .01f; } if (a < 1e-5f) k = 0; return k > 0 ? z / a : 0.f; };
     auto up = [&](float x, float y) { float k; const float z = street(x, y, k); return k > 0 ? (z - old.at(x, y)) * k : 0.f; };
+    // What the Close and the look-outs brought along was measured with the right tile and is true already: only what lies on the old terrain moves.
+    auto lift = [&](const vec3& p) { const float s = clampf((std::fabs(p.z - old.at(p.x, p.y)) - .18f) / .18f, 0, 1); return up(p.x, p.y) * (1 - s * s * (3 - 2 * s)); };
     // Long sides are split where the new surface between their ends is not a straight line. Each side is judged by its own ends alone, so neighbours split alike and stay joined.
     auto bent = [&](const vec3& a, const vec3& b, bool whole) { const vec2 d{b.x - a.x, b.y - a.y}; if (dot(d, d) < 2.f) return false; auto f = [&](float x, float y) { return whole ? old.at(x, y) + up(x, y) : up(x, y); }; const float e = f(a.x, a.y), g = f(b.x, b.y); for (float t : {.25f, .5f, .75f}) if (std::fabs(f(a.x + d.x * t, a.y + d.y * t) - mixf(e, g, t)) > (whole ? .005f : .012f)) return true; return false; };
     auto out = [&](const vec3& p) { return p.x < L.x0 || p.x > X1 || p.y < L.y0 || p.y > Y1; };
@@ -30,14 +32,14 @@ void driveLevel(World& w) {
             if (out(s.a) && out(s.b) && out(s.c)) { o.push_back(s); continue; }
             n0++; todo.assign(1, {s, 0});
             while (!todo.empty()) { SurfTri t = todo.back().first; const int deep = todo.back().second; todo.pop_back(); const vec3 v[3] = {t.a, t.b, t.c}; bool b[3]; int n = 0, e = 0; for (int k = 0; k < 3; k++) { b[k] = deep < 7 && bent(v[k], v[(k + 1) % 3], whole); n += b[k]; }
-                if (!n) { for (vec3* p : {&t.a, &t.b, &t.c}) if (walk) pave(*p); else p->z += up(p->x, p->y); o.push_back(t); n1++; continue; }
+                if (!n) { for (vec3* p : {&t.a, &t.b, &t.c}) if (walk) pave(*p); else p->z += whole ? up(p->x, p->y) : lift(*p); o.push_back(t); n1++; continue; }
                 // all bent sides are halved at once: halving one after the other left ever thinner slivers
                 while (n == 3 ? false : n == 1 ? !b[e] : b[e]) e++;      // one: the bent side, two: the straight one
                 const vec3 A = v[e], B = v[(e + 1) % 3], C = v[(e + 2) % 3], ab = (A + B) * .5f, bc = (B + C) * .5f, ca = (C + A) * .5f; auto put = [&](vec3 x, vec3 y, vec3 z) { todo.push_back({{x, y, z}, deep + 1}); };
                 if (n == 1) { put(A, ab, C); put(ab, B, C); } else if (n == 2) { put(A, B, bc); put(A, bc, ca); put(ca, bc, C); } else { put(A, ab, ca); put(ab, B, bc); put(ca, bc, C); put(ab, bc, ca); } } }
         kv.second.swap(o); }
     { std::vector<vec3> o; o.reserve(w.curbFaces.size()); for (size_t k = 0; k + 3 < w.curbFaces.size(); k += 4) { std::vector<std::array<vec3, 4>> q{{w.curbFaces[k], w.curbFaces[k + 1], w.curbFaces[k + 2], w.curbFaces[k + 3]}}; while (!q.empty()) { auto f = q.back(); q.pop_back(); if (bent(f[0], f[1], true)) { const vec3 m = (f[0] + f[1]) * .5f, n = (f[2] + f[3]) * .5f; q.push_back({f[0], m, n, f[3]}); q.push_back({m, f[1], f[2], n}); continue; } for (vec3& p : f) { p.z += up(p.x, p.y); o.push_back(p); } } } w.curbFaces.swap(o); }
-    for (auto& t : w.trees) if (t.p.z != 0) t.p.z += up(t.p.x, t.p.y);
+    for (auto& t : w.trees) if (t.p.z != 0) t.p.z += lift(t.p);
     morningsideShift(w, street);
     for (auto* g : {&w.terrain.nearG, &w.terrain.parkM}) for (int j = 0; j < g->h; j++) for (int i = 0; i < g->w; i++) { float k; const float z = street(g->x0 + i * g->st, g->y0 + j * g->st, k); if (k > 0) { float& q = g->z[size_t(j) * g->w + i]; q = mixf(q, z, k); } }
     printf("Morningside Drive: %zu triangles of the ground brought to the lidar, %zu after splitting\n", n0, n1);
