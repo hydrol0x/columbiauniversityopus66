@@ -2,6 +2,12 @@
 Marks: D documented; M measured in engine or survey; F read off the owner's film by the outside modellers (comments in src/b_pulitzer.cpp); E estimated; G guess. No page or picture opened.
 McKim, Mead & White 1912-13; 9 storeys with cellar and mezzanines, 104,560 sq ft (D). Box x -117.75..-55.05, y -137.07..-121.02; inside x -117.1..-55.7, y -136.4..-121.7 (E). Main door faces SOUTH, to the lawn by Furnald (D "Pulitzer's entrance faces south").
 
+**Built** (src/in_pulitzer.cpp). [P] marks what plans, sections and photographs on archdaily.com settled; where a line below disagrees, this paragraph holds.
+- Jamail Lecture Hall [P]: third floor (46.78), at the EAST end of the building, not the west. Windows with low sills and small balconies to the north; acoustic ceiling of 8 rows of 12 panels, folded; seats in curved rows on a level floor, a low stage at the east wall.
+- World Room: at the west end of the same floor (by elimination: guessed). Its window is a drawing of our own of a Liberty with two globes, not a copy.
+- Glass cafe and student center on the first floor [P]: pale stone wall, long bench, perforated white ceiling.
+- Lobby: size and stair from the plan [P]; vaults, colours and the words on the wall are composed.
+
 ## 1. Floors
 | floor | level | what is known |
 |---|---|---|
