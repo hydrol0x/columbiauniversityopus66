@@ -76,8 +76,8 @@ export function readMoves(b) {
     return { time: v.getFloat64(4, true), list };
 }
 // A face file whose picture has the headers of a JPEG of that size and noise for contents.
-export function faceFile({ body = 2, size = 512, bytes = 40000, seed = 1 } = {}) {
+export function faceFile({ body = 2, size = 512, bytes = 40000, seed = 1, scans = 1 } = {}) {
     const jpeg = Buffer.alloc(bytes, seed), shape = Buffer.alloc(48 * 48 * 3, 3), head = Buffer.alloc(12);
-    Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 4, 0, 0, 0xff, 0xc0, 0, 17, 8, size >> 8, size & 255, size >> 8, size & 255, 3, 1, 0x22, 0, 2, 0x11, 1, 3, 0x11, 1, 0xff, 0xda]).copy(jpeg); jpeg[bytes - 2] = 0xff; jpeg[bytes - 1] = 0xd9;
+    Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 4, 0, 0, 0xff, 0xc0, 0, 17, 8, size >> 8, size & 255, size >> 8, size & 255, 3, 1, 0x22, 0, 2, 0x11, 1, 3, 0x11, 1, 0xff, 0xda]).copy(jpeg); for (let i = 1; i < scans; i++) jpeg.writeUInt16BE(0xffda, 100 + 10 * i); jpeg[bytes - 2] = 0xff; jpeg[bytes - 1] = 0xd9;
     head.write("FACE"); head[4] = 1; head[5] = body; head.writeUInt32LE(bytes, 8); return Buffer.concat([head, jpeg, shape]);
 }

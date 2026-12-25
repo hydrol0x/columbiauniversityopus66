@@ -18,7 +18,7 @@ test("joining, and what is refused", async () => {
     for (const [bad, status] of [
         [{ name: "B" }, 400], [{ name: "B\u202eob" }, 400], [{ name: null }, 400], [{ school: "yale" }, 400], [{ look: null }, 400], [{ look: [1] }, 400],
         [{ face: "not base64!" }, 400], [{ face: b64("FACE") }, 400], [{ face: broken(0, 0) }, 400], [{ face: broken(4, 2) }, 400], [{ face: broken(8, 7) }, 400], [{ face: broken(13, 0) }, 400], [{ face: broken(5, 3) }, 400],
-        [{ face: b64(faceFile({ size: 4096 })) }, 400], [{ face: b64(faceFile({ bytes: 161 * 1024 })) }, 400], [{ face: "A".repeat(600000) }, 413]]) {
+        [{ face: b64(faceFile({ size: 4096 })) }, 400], [{ face: b64(faceFile({ scans: 3000 })) }, 400], [{ face: b64(faceFile({ bytes: 161 * 1024 })) }, 400], [{ face: "A".repeat(600000) }, 413]]) {
         const r = await ask("POST", "/api/join", { body: { ...good, ...bad } }); assert.equal(r.status, status, JSON.stringify(bad).slice(0, 80)); assert.ok(r.json.error.length > 5);
     }
     for (const body of ["", "{", "[]", "null", "7", "\u0000"]) assert.equal((await ask("POST", "/api/join", { body })).status, 400);
