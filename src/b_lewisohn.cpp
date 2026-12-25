@@ -12,7 +12,7 @@ const float XW = -117.6f, XE = -100.f, YS = -61.4f, YN = -16.92f, YA = -50.55f, 
 const float LEN = YN - YS, MID = LEN / 2, PAV = YN - YB;                                                   // front length, its centre, pavilion width
 const float PX = -118.1f, PN = -14.35f, PS = -62.0f;                                                       // base on Broadway, north and south edges
 const float ZLED = 46.15f, ZSILL = 47.23f, ZBELT = 61.97f, ZATT = 63.20f, ZSOF = 66.13f, ZCOR = 66.60f;
-const Tint ST{195, 188, 173}, STD{179, 172, 157}, BASE{185, 178, 162}, BRK{191, 169, 172}, SASH{205, 205, 200}, BLIND{124, 122, 112}, COP{215, 230, 219};
+const Tint ST{199, 188, 173}, STD{183, 172, 157}, BASE{189, 178, 162}, BRK{191, 169, 172}, SASH{205, 205, 200}, BLIND{124, 122, 112}, COP{215, 230, 219};
 const Mat L = M_PALESTONE;                                             // colours measured in the films from the air
 // ---- parts that stretch with their opening: vertex = anchor * half-size + offset ---------------------------------------
 struct A { float a, o; };

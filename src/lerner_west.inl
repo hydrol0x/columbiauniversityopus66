@@ -43,7 +43,7 @@ void blockStrip(float x0, float x1, const std::vector<vec2>& panels, float yw, b
 static float smooth01(float t) { t = clampf(t, 0, 1); return t * t * (3 - 2 * t); }
 
 // ---- the block on Broadway ------------------------------------------------------------------------------------------------------------------
-const Tint PST{176, 170, 163}, PGR{198, 183, 173}, LFD{182, 176, 169};
+const Tint PST{182, 176, 163}, PGR{198, 183, 173}, LFD{182, 176, 169};
 // brick storeys of one face between z0 and z1 (local x a..b): windows, stone sills, a course on end at each band height, upright movement joints
 void brickField(float a, float b, float z0, float z1, const std::vector<Rc>& win, const std::vector<float>& band, const std::vector<float>& cj, const std::vector<vec2>& strips, const std::vector<Rc>& out = {}) {
     mas::Wall W(m, M_BRICK_PRESSED, BRK, a, b, z0, z1); W.cornerL = W.cornerR = false; for (vec2 s : strips) W.panel(s.x, s.y, z0, z1, .02f); for (float z : band) { const float c = W.course(z); W.soldiers(a, b, c); W.stretchers(a, b, c + W.courses(3), 1, -.012f); W.stretchers(a, b, c - W.courses(1), 1, -.012f); } for (auto& o : win) W.open((o.x0 + o.x1) / 2, (o.x1 - o.x0) / 2, o.z0, o.z1, .20f); for (float x : cj) W.leave(x - .009f, x + .009f, z0, z1); for (auto& o : out) W.leave(o.x0, o.x1, o.z0, o.z1); W.build();

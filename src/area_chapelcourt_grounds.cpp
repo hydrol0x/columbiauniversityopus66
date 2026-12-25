@@ -4,14 +4,15 @@
 #include "court_kit.h"
 #include "railkit.h"
 #include "masonry.h"
+void steelTub(MeshBuilder& m, float hx, float hy, float rim, float bark, int l);      // area_uppercampus.cpp
 namespace {
 const Tint STONE{226, 218, 200}, BLACK{26, 27, 28}, WALLT{170, 129, 135}, CLAY{222, 224, 232};
 const vec3 WARM{1.f, .72f, .42f};
 void tubSlat(World& w);
 const float ZL = 46.1f, ZC = 46.85f, ZW = 47.30f, ZB = 46.55f, YC = 40.3f;      // walk, raised court, tops of the planters and of the low beds, axis of symmetry
 void furniture(World& w) {
-    { MeshBuilder m; m.tint = BLACK; m.box({-.42f, -.42f, 0}, {.42f, .42f, .08f}, M_IRON); m.box({-.40f, -.40f, .08f}, {.40f, .40f, .74f}, M_IRON); m.box({-.44f, -.44f, .74f}, {.44f, .44f, .82f}, M_IRON, 32); m.tint = {90, 72, 58}; m.quad({-.42f, -.42f, .78f}, {.42f, -.42f, .78f}, {.42f, .42f, .78f}, {-.42f, .42f, .78f}, M_LITTER); m.tint = BLACK; for (int s = 0; s < 4; s++) { m.frame({0, 0, 0}, s * PI / 2); m.box({-.34f, -.425f, .14f}, {.34f, -.40f, .68f}, M_IRON, 8); } m.frame({0, 0, 0});
-      Proto p; p.name = "box_planter"; p.collide = true; p.radius = .8f; p.dist[0] = 200; p.lod[0].v = m.v; p.lod[0].i = m.i; w.addProto(std::move(p)); }
+    { Proto p; p.name = "box_planter"; p.collide = true; p.radius = .8f; p.nlod = 3; p.dist[0] = 14; p.dist[1] = 40; p.dist[2] = 200; for (int l = 0; l < 3; l++) { MeshBuilder m; steelTub(m, .44f, .44f, .82f, .77f, l); p.lod[l].v = m.v; p.lod[l].i = m.i; }
+      w.addProto(std::move(p)); }
     { MeshBuilder m; m.tint = {255, 255, 255}; m.lathe({{.24f, 0}, {.29f, .82f}, {.31f, .84f}, {.31f, .88f}, {.22f, .95f}, {0, .97f}}, 18, {0, 0, 0}, M_PAINT); m.tint = {30, 30, 30}; m.box({-.16f, -.315f, .72f}, {.16f, -.20f, .80f}, M_IRON); for (auto& v : m.v) v.ex[1] = 255; Proto p; p.name = "cart_bin"; p.collide = true; p.radius = .7f; p.dist[0] = 160; p.lod[0].v = m.v; p.lod[0].i = m.i; w.addProto(std::move(p)); }
     tubSlat(w);
 }
@@ -74,7 +75,7 @@ void court(World& w) {
     for (float y : {38.35f, 40.3f, 42.25f}) stairRail(w, {91.75f, y, ZC}, {93.6f, y, w.groundZ(93.6f, y)});
     auto G = [&](float x, float y) { return w.groundZ(x, y); };
     skylight(w, 99.7f, 96.53f, 37.72f, 43.80f, ZL - .1f, 49.67f, false); railFence(w, {96.40f, 37.6f}, {96.40f, 43.94f}, G(96.f, 40.7f)); railFence(w, {96.42f, 43.94f}, {99.6f, 43.94f}, G(96.f, 43.9f)); railFence(w, {99.6f, 37.6f}, {96.42f, 37.6f}, G(96.f, 37.6f)); railFence(w, {99.55f, 32.5f}, {99.55f, 37.4f}, G(96.f, 35.f)); railFence(w, {99.55f, 44.1f}, {99.55f, 47.9f}, G(96.f, 46.f));
-    for (int k = 0; k < 3; k++) w.put("trash_campus", {98.0f + k * .82f, 43.75f, G(98.f, 43.75f)}, PI); /* tables: area_tables.cpp */ /* tables: area_tables.cpp */
+    /* three bins stood here inside the glass roof beside Fayerweather */ /* tables: area_tables.cpp */ /* tables: area_tables.cpp */
     // south edge: chained posts on the pale kerb, brick steps down to the chapel, iron arch on the axis
     const float Y0 = 19.62f, zk = w.groundZ(80, Y0); auto toGate = [&](float xb, float xp) { chain(w, {xb, Y0 - .05f, zk + .50f}, {xp, Y0, zk + .575f}, .20f); }; posts(w, {{72.9f, Y0}, {74.2f, Y0}}); posts(w, {{78.9f, Y0}, {80.85f, Y0}, {82.6f, Y0}}); toGate(84.58f, 82.6f); posts(w, {{89.95f, Y0}, {92.0f, Y0}, {94.0f, Y0}}); toGate(88.02f, 89.95f); posts(w, {{97.9f, Y0}, {99.6f, Y0}}); ironArch(w, 86.3f, 19.9f, 1); for (float x : {74.35f, 78.7f, 93.85f, 97.5f}) stairRail(w, {x, 19.0f, ZL}, {x, 17.4f, 45.45f});      // where they stand at 860 to 868
     for (int r = 0; r < 2; r++) for (int k = 0; k < 262; k++) { const float x = 72.72f + k * .104f, y = 18.725f + r * .207f, z0 = w.groundZ(x, 18.9f) + .006f; w.st.frame({0, 0, 0}); w.st.tint = mas::vary({126, 108, 110}, uint32_t(k * 37 + r * 911), .16f); mas::brickFace(w.st, {x + .096f, y, z0}, {x + .096f, y + .199f, z0}, {x, y + .199f, z0}, {x, y, z0}, false, k * 7 + r * 1300, M_BRICK_CHAPEL); } w.st.tint = {};      // two rows of brown bricks along the head of the steps
@@ -160,7 +161,7 @@ void lawnCourt(World& w) {
     // chained posts along the lawn's north and east edges
     std::vector<vec2> p; for (int k = -7; k <= 13; k++) p.push_back({71.0f + k * 1.5f, -16.82f}); p.push_back({92.0f, -16.86f}); p.push_back({92.98f, -17.56f}); p.push_back({93.75f, -18.8f}); posts(w, p, true);      // 914, 916, 924, 936
     { MeshBuilder& m = w.st; m.frame({0, 0, 0});      // the balustrade with its seat and pier: b_stpauls.cpp
-      for (float x : {93.05f, 93.80f}) w.put("trash_campus", {x, -13.30f, G(x, -13.6f)}, x);      // two bins behind the pier (936 to 940)
+      for (float x : {92.15f, 91.48f}) w.put("trash_campus", {x, -13.66f, G(x, -13.8f)}, x);      // two bins between the pier and the round steps (938, 940)
       m.tint = BLACK;      // the campus map and the blue sign beside the steps: area_lettering.cpp
       rk::hoops(w, {{94.62f, -35.7f}, {94.62f, -19.0f}}, .42f, .157f, 0); m.tint = {}; }      // hoops along the lawn
     for (int k = 0; k < 51; k++) g.f();      // the bed along Buell is in b_buell.cpp; these draws keep the plants below where they were

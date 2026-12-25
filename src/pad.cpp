@@ -4,7 +4,7 @@
 bool readPad(Pad& p) {
     if (emscripten_sample_gamepad_data() != EMSCRIPTEN_RESULT_SUCCESS) return false; const int n = emscripten_get_num_gamepads();
     for (int i = 0; i < n; i++) { EmscriptenGamepadEvent g; if (emscripten_get_gamepad_status(i, &g) != EMSCRIPTEN_RESULT_SUCCESS || !g.connected || g.numAxes < 4 || g.numButtons < 11) continue;
-        p = {float(g.axis[0]), float(g.axis[1]), float(g.axis[2]), float(g.axis[3]), bool(g.digitalButton[0]), bool(g.digitalButton[1]), bool(g.digitalButton[3]), g.digitalButton[5] || g.analogButton[7] > .3, bool(g.digitalButton[10])}; return true; }
+        p = {float(g.axis[0]), float(g.axis[1]), float(g.axis[2]), float(g.axis[3]), bool(g.digitalButton[0]), bool(g.digitalButton[1]), bool(g.digitalButton[2]), bool(g.digitalButton[3]), g.digitalButton[5] || g.analogButton[7] > .3, bool(g.digitalButton[10])}; return true; }
     return false;
 }
 #else
@@ -12,7 +12,7 @@ bool readPad(Pad& p) {
 #include <GLFW/glfw3.h>
 bool readPad(Pad& p) {
     for (int i = GLFW_JOYSTICK_1; i <= GLFW_JOYSTICK_4; i++) { GLFWgamepadstate g; if (!glfwJoystickIsGamepad(i) || !glfwGetGamepadState(i, &g)) continue; auto& x = g.axes; auto& b = g.buttons;
-        p = {x[GLFW_GAMEPAD_AXIS_LEFT_X], x[GLFW_GAMEPAD_AXIS_LEFT_Y], x[GLFW_GAMEPAD_AXIS_RIGHT_X], x[GLFW_GAMEPAD_AXIS_RIGHT_Y], b[GLFW_GAMEPAD_BUTTON_A] != 0, b[GLFW_GAMEPAD_BUTTON_B] != 0, b[GLFW_GAMEPAD_BUTTON_Y] != 0, b[GLFW_GAMEPAD_BUTTON_RIGHT_BUMPER] || x[GLFW_GAMEPAD_AXIS_RIGHT_TRIGGER] > -.4f, b[GLFW_GAMEPAD_BUTTON_LEFT_THUMB] != 0}; return true; }
+        p = {x[GLFW_GAMEPAD_AXIS_LEFT_X], x[GLFW_GAMEPAD_AXIS_LEFT_Y], x[GLFW_GAMEPAD_AXIS_RIGHT_X], x[GLFW_GAMEPAD_AXIS_RIGHT_Y], b[GLFW_GAMEPAD_BUTTON_A] != 0, b[GLFW_GAMEPAD_BUTTON_B] != 0, b[GLFW_GAMEPAD_BUTTON_X] != 0, b[GLFW_GAMEPAD_BUTTON_Y] != 0, b[GLFW_GAMEPAD_BUTTON_RIGHT_BUMPER] || x[GLFW_GAMEPAD_AXIS_RIGHT_TRIGGER] > -.4f, b[GLFW_GAMEPAD_BUTTON_LEFT_THUMB] != 0}; return true; }
     return false;
 }
 #endif

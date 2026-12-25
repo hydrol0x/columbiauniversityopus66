@@ -1,5 +1,5 @@
 """Sews the clothes: each begins as a loose shell round the spread body, is cut at neck, hem and cuffs, and hangs by itself (Blender's cloth) while the arms come down. The folds are those of the cloth.
-usage: blender -b -P garments.py -- base.npz OUTDIR name...      names: tee jeans hoodie puffer; needs base.npz of base.py"""
+usage: blender -b -P garments.py -- base.npz OUTDIR name...      names: tee jeans hoodie puffer, wider ones for the crowd: boxy crew straight wide; needs base.npz of base.py"""
 import bpy, bmesh, sys, os, time, numpy as np
 from mathutils import Vector, Matrix, Quaternion
 from mathutils.bvhtree import BVHTree
@@ -85,25 +85,27 @@ J = {b: H0[ID[b]] for b in BONES}; sh = J['upperarm_l']; el = J['lowerarm_l']; h
 M1 = np.array([1, -1, 1.]); body = (B0, F)
 def build(name):
     z = B0[:, 2]; nk = J['neck_01']
-    if name in ('tee', 'hoodie', 'puffer'):
+    if name in ('tee', 'hoodie', 'puffer', 'boxy', 'crew'):
         T = B0[torso & (z > .86) & (z < nk[2] - .05)]; parts = [body, hull(T)]
-        ease, vox, soft = dict(tee=(.016, .0085, 8), hoodie=(.027, .0095, 12), puffer=(.032, .010, 14))[name]
+        ease, vox, soft = dict(tee=(.016, .0085, 8), hoodie=(.027, .0095, 12), puffer=(.032, .010, 14), boxy=(.026, .0095, 12), crew=(.034, .0100, 14))[name]
         for s in (1, M1):      # sleeves are wider than the arm all the way
-            a, b, c = sh * s, el * s, ha * s; r = dict(tee=(.062, .058, .054, .05), hoodie=(.060, .055, .046, .034), puffer=(.064, .060, .052, .040))[name]; parts.append(rings([a + (b - a) * .12, (a + b) / 2, b, b + (c - b) * .98], r))
-        o = shell(parts, vox, ease, soft, name); hem = dict(tee=.835, hoodie=.835, puffer=.80)[name]; cut(o, (0, 0, hem), (.03, 0, -1))
-        cut(o, nk + np.array([0, 0, dict(tee=.016, hoodie=.02, puffer=.055)[name]]), (.42 if name == 'tee' else .25, 0, 1), lambda c: np.abs(c[:, 1]) < .13)
-        for s in (1, M1): a, b, c = sh * s, el * s, ha * s; p, n = (a + (b - a) * .72, b - a) if name == 'tee' else (b + (c - b) * .97, c - b); cut(o, p, n, lambda q: (q[:, 1] * -1 if s is M1 else q[:, 1]) > .2)
-        if name != 'tee':      # sleeves longer than the arm: they creep up when the arms come down
+            a, b, c = sh * s, el * s, ha * s; r = dict(tee=(.062, .058, .054, .05), hoodie=(.060, .055, .046, .034), puffer=(.064, .060, .052, .040), boxy=(.066, .070, .072, .070), crew=(.064, .064, .060, .046))[name]; parts.append(rings([a + (b - a) * .12, (a + b) / 2, b, b + (c - b) * .98], r))
+        o = shell(parts, vox, ease, soft, name); hem = dict(tee=.835, hoodie=.835, puffer=.80, boxy=.795, crew=.790)[name]; cut(o, (0, 0, hem), (.03, 0, -1))
+        cut(o, nk + np.array([0, 0, dict(tee=.016, hoodie=.02, puffer=.055, boxy=.022, crew=.024)[name]]), (.42 if name in ('tee', 'boxy') else .30 if name == 'crew' else .25, 0, 1), lambda c: np.abs(c[:, 1]) < .13)
+        for s in (1, M1): a, b, c = sh * s, el * s, ha * s; p, n = (a + (b - a) * (.72 if name == 'tee' else .86), b - a) if name in ('tee', 'boxy') else (b + (c - b) * .97, c - b); cut(o, p, n, lambda q: (q[:, 1] * -1 if s is M1 else q[:, 1]) > .2)
+        if name not in ('tee', 'boxy'):      # sleeves longer than the arm: they creep up when the arms come down
             q = pts(o.data)
             for s in (1, M1): b, c = el * s, ha * s; d = (c - b) / np.linalg.norm(c - b); t = np.clip((q - b) @ d / np.linalg.norm(c - b) - .1, 0, 1) * ((q[:, 1] * s[1] if s is M1 else q[:, 1]) > .2); q = q + d * (t * .085)[:, None]
             o.data.vertices.foreach_set('co', q.ravel()); o.data.update()
     else:
         L = B0[torso & (z < 1.03) & (z > .80)]; up = z > J['foot_l'][2] + .07; parts = [(B0, [f for f in F if all(up[i] for i in f)])]; hip = hull(L); parts.append(hip)
-        for s in (1, M1): a, b, c = J['thigh_l'] * s, J['calf_l'] * s, J['foot_l'] * s; parts.append(rings([a + (b - a) * .35, a + (b - a) * .7, b, b + (c - b) * .45, c + [0, 0, .045], c + [.01, 0, -.09]], [.080, .073, .064, .060, .057, .057]))
-        o = shell(parts, .0085, .010, 6, name); cut(o, (0, 0, 1.02), (-.12, 0, 1)); cut(o, (0, 0, J['foot_l'][2] - .022), (0, 0, -1))
+        for s in (1, M1): a, b, c = J['thigh_l'] * s, J['calf_l'] * s, J['foot_l'] * s; parts.append(rings([a + (b - a) * .35, a + (b - a) * .7, b, b + (c - b) * .45, c + [0, 0, .045], c + [.01, 0, -.09]], dict(jeans=[.080, .073, .064, .060, .057, .057], straight=[.088, .083, .076, .072, .071, .071], wide=[.095, .096, .096, .099, .104, .106])[name]))
+        o = shell(parts, .0085, .010, 6, name); cut(o, (0, 0, 1.02), (-.12, 0, 1)); cut(o, (0, 0, J['foot_l'][2] - dict(jeans=.022, straight=.040, wide=.055)[name]), (0, 0, -1))
     largest(o); p = pts(o.data); tree = BVHTree.FromPolygons(B0.tolist(), TRI); w = relax(weights(p, tree, TRI, W), neighbours(o.data), 25); o_w[name] = w; print(name, len(p), 'points'); return o, w
 TRI = [t for f in F for t in ([f[0], f[k], f[k + 1]] for k in range(1, len(f) - 1))]
-SPEC = dict(tee=dict(mass=.12, stiff=12, press=6, bend=.8, shear=4), jeans=dict(mass=.40, stiff=40, press=30, bend=45, shear=20, pin=lambda p: np.clip((p[:, 2] - .985) / .015, 0, 1), friction=30), hoodie=dict(mass=.3, stiff=15, press=8, bend=1.6, shear=5, gap=.007), puffer=dict(mass=.25, stiff=25, press=15, bend=5, shear=8, gap=.012))
+SPEC = dict(tee=dict(mass=.12, stiff=12, press=6, bend=.8, shear=4), jeans=dict(mass=.40, stiff=40, press=30, bend=45, shear=20, pin=lambda p: np.clip((p[:, 2] - .985) / .015, 0, 1), friction=30), hoodie=dict(mass=.3, stiff=15, press=8, bend=1.6, shear=5, gap=.007), puffer=dict(mass=.25, stiff=25, press=15, bend=5, shear=8, gap=.012),
+    boxy=dict(mass=.16, stiff=14, press=7, bend=1.4, shear=4), crew=dict(mass=.3, stiff=15, press=8, bend=3.5, shear=5, gap=.007),      # wider ones for the crowd
+    straight=dict(mass=.35, stiff=30, press=18, bend=8, shear=10, pin=lambda p: np.clip((p[:, 2] - .985) / .015, 0, 1), friction=30), wide=dict(mass=.32, stiff=25, press=14, bend=5, shear=8, pin=lambda p: np.clip((p[:, 2] - .985) / .015, 0, 1), friction=30))
 os.makedirs(OUT, exist_ok=True)      # (an empty folder does not travel to another machine)
 for n in A[2:]:
     o, w = build(n); rest = pts(o.data); f = [list(q.vertices) for q in o.data.polygons]; v = hang(o, SPEC[n]); np.savez_compressed('%s/%s.npz' % (OUT, n), v=v, rest=rest, w=w, f=np.array([(q + [-1])[:4] for q in f])); bpy.data.objects.remove(o)

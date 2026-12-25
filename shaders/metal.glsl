@@ -88,10 +88,13 @@ void metalwork(int mat, vec3 gN, vec3 T, vec3 B, float dist, vec3 tint, vec3 bas
 #endif
         }      // strong blue marks a patina painted on the model (Alma Mater, the Scholar's Lion), its own blue is kept there 3.5 times as strong
         if (metal > .5) alb = mix(alb, vec3(.34, .235, .140), worn * .6); nk = .40;                   // brass coming through on the ridges
-        if (pol > 0.) { vec3 br = vec3(.282, .181, .091) * tint; float tar = ramp(.62, .30, q.mot + .15 * q.rgh) * .55 + .5 * q.run * steep; if (tint.g > .90) tar *= .20, br = vec3(.70, .49, .27) * tint;      /* a door polished every morning: clean brass, not browned */ if (pol > .5) { alb = br * (1.12 - .55 * tar); metal = 1.; rough = .27 + .22 * tar + .14 * (q.rgh - .5); } else alb = mix(alb, br * .5, pol); nk = .10; }
+        if (pol > 0.) { vec3 br = vec3(.282, .181, .091) * tint; float tar = ramp(.62, .30, q.mot + .15 * q.rgh) * .55 + .5 * q.run * steep; if (tint.g > .90) tar *= .35, br = vec3(.52, .385, .31) * tint * (.74 + .52 * smoothstep(.25, .75, big));      /* a door polished now and then: brass with a light brown film (sept 1640: half as bright as new brass) */ if (pol > .5) { alb = br * (1.12 - .55 * tar); metal = 1.; rough = .27 + .22 * tar + .14 * (q.rgh - .5); } else alb = mix(alb, br * .5, pol); nk = .10; }
         if (tint.g > .985 * tint.r && tint.b < .6 * tint.r) {      // door furniture (src/doorware.h): blue alone says how much hands and shoes have rubbed it, from its brown coat to bright brass
-            float x = tint.b / tint.r, w = sat(1. - sqrt(x / (.7 + .3 * sqrt(x * 1.25))) * 2.125), b = smoothstep(.12, .95, w + .30 * (q.mot - .5) + .14 * (big - .5) - .15 * hol);
-            alb = mix(vec3(.058, .042, .029) * (.7 + .6 * q.mot), vec3(.47, .365, .185) * (.92 + .16 * q.mot), b); metal = 1.; rough = mix(.50, .25, b) + .14 * (q.rgh - .5); nk = mix(.35, .08, b); }
+            float x = tint.b / tint.r, w = sat(1. - sqrt(x / (.7 + .3 * sqrt(x * 1.25))) * 2.125), b = smoothstep(.12, .95, w + .10 * (q.mot - .5) + .26 * (big - .5) + .16 * (vnoise(vec2(dot(p, T), dot(p, B)) * 9. + 4.) - .5) - .15 * hol);
+            alb = mix(vec3(.058, .042, .029) * (.85 + .3 * q.mot), vec3(.42, .340, .208) * (.93 + .14 * q.mot), b); metal = 1.; rough = mix(.52, .33, b) + .05 * (q.rgh - .5); nk = mix(.07, .03, b);
+            // rolled sheet, wiped to and fro for years: fine lines along it, and the short bright scratches of shoes and trolleys
+            float near = 1. - smoothstep(1.5, 6., dist), hair = near > 0. ? vnoise(vec2(dot(p, T) * 14., dot(p, B) * 900.)) - .5 : 0., scr = near > 0. ? smoothstep(.80, .90, vnoise(vec2(dot(p, T) * 22. + dot(p, B) * 9., dot(p, B) * 310. - dot(p, T) * 40.))) : 0.;
+            alb *= 1. + near * (.10 * hair + .35 * scr * b); rough += near * (.07 * hair - .05 * scr); }
     } else if (IS(VERDI) || IS(COPPERM) || IS(COPPERD)) {
         bool sheet = !IS(VERDI); float g = q.mot, wash = 1.; float brown = 0., tone = 0.; vec2 st = vec2(0);
 #ifndef INST
@@ -123,7 +126,7 @@ void metalwork(int mat, vec3 gN, vec3 T, vec3 B, float dist, vec3 tint, vec3 bas
         float chalk = (1. - .5 * kept) * (1. - rust) * (post ? .25 + .75 * smoothstep(.5, 1.3, p.z) : 0.) * (.65 + .5 * big) * (1. - .5 * sat(up)); alb = mix(alb, vec3(.0185, .0164, .0150) * min(tint, vec3(1.2)), .6 * chalk); rough = mix(rough, .78, sat(1.1 * chalk));      // old paint goes dull and brown where nobody leans on it; foot and ledges are rubbed bright (autumn film 164, 1462)
         if (UPTO(5.)) { vec3 sag = vec3(0.); float r0 = rough, w = post ? 1. : .45; vec3 a0 = alb; ironUsed(p, n, p.z, kept, dist, alb, rough, sag); alb = mix(a0, alb, w); rough = mix(r0, rough, w); dn = (dn * nk + sag * w) / nk;      /* gates and fences carry their own chips and rust runs already */ }
     } else if (IS(SASHM) || IS(PAINTM)) {                                                      // window frames, doors, panels: aged paint, washed by rain, dirt where it settles
-        alb = base * tint; float lightp = ramp(.02, .25, tl), dirt = q.run * steep * (.06 + .30 * big) + ramp(.55, .10, q.mot) * .16 + .30 * hol;
+        alb = base * tint; float lightp = ramp(.02, .25, tl), dirt = q.run * steep * (.06 + .30 * big) + ramp(.55, .10, q.mot) * .16 + .30 * hol; if (IS(PAINTM)) { float k = ramp(.040, .018, tl); alb = mix(alb, tl * .72 * vec3(1.03, 1., .955), .6 * k); ao *= 1. - .48 * k; }      /* black paint is black, not slate: the blue in it came from tints picked off photographs of shaded doors */
 #ifdef INST
         if (vI.y > .05) dirt += .30 * ramp(.10, .0, abs(vL.z) > vI.y - .12 && vL.z < 0. ? vL.z + vI.y : 1.) + .22 * ramp(.05, .0, vI.x - abs(vL.x));      // it gathers on the bottom rail and against the reveal
 #endif
