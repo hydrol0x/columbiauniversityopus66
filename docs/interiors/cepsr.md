@@ -31,6 +31,14 @@ Clear height of the campus level 4.7 (lobby ceiling 52.0 [C]).
 ### F. Skybridges on floor 9 [D]
 - West to Pupin 11: x -35.02..-25.55; east to Mudd 10: x 26.40..37.05; both y 186.9..189.6, z 67.94..72.02; glass, white steel tubes, pale blue shades, dark carpet; exist with interior [C]. The most fun way through the three buildings.
 
+## 2a. What stands in src/in_cepsr.cpp, and on what it rests
+No photograph of the inside could be opened. The lobby's stone, desk, pillars and lamps are those the shell took from films; the seats, the lobby of its own and the booth of Davis Auditorium are written facts; the rest is inferred.
+- **Lobby, Davis lobby, main corridor**: levels and glass after the shell; the vestibules on both sides are walked through, from the plaza to the terrace over 120th Street.
+- **Davis Auditorium**: 183 fixed seats in nine curved rows (18 in front, 21 at the back), floor from 47.29 down to 45.90, stage 46.20. Shape, cherry and cloth on the walls, white reflectors: inferred.
+- **One stair** from the hall on 120th Street (35.6) to floor 9 (67.94), dog-leg, west of the corridor. Its place is a guess; it opens on 1, 4 and 9, the other doors stay shut.
+- **Floor 9 and the bridges** to Pupin and Mudd: glass, tubes and pale blue panels after the shell. The doors at both far ends stay shut: the packs of two buildings are not joined.
+- Not built: classrooms 414 to 418, floors 2, 3, 6 to 8, 10.
+
 ## 3. Ways in
 - Plaza: doors at (.35, 163.6) between single doors at x -1.2 and 1.9, sill 47.29 (paving 47.25) [C].
 - Terrace north: mirror, (.35, 191.6), 47.29 [C]. 120th Street: pair at (-.65/1.35, 193.85), 35.7 [C]. doors.txt: -0.2 194.9.
