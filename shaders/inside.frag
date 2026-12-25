@@ -1,7 +1,7 @@
 // Surfaces of the interiors (src/inside_mats.h names them). Each sends out what the traced light (vE) makes of its colour, and what it mirrors of its room (uEnv, seen from the middle of the room); light.frag adds the sun that comes in by the
 // windows, what the picture itself shows as reflection, and the shade near things throw. Scans: layers of the campus's own arrays, brought to a mean of one, so that the tint is the colour.
 in vec3 vP, vN, vE; in vec2 vUV; flat in vec4 vM; in vec3 vC; in vec4 vX; layout(location = 0) out vec4 o0; layout(location = 1) out vec4 o1; layout(location = 2) out vec4 o2;
-uniform highp sampler2DArray uAlb, uNrm; uniform highp sampler2DArray uEnv; uniform vec4 uEnvLo, uEnvHi, uEnvAt /* w: layer */; uniform vec4 uGlow /* x: strength of the lamps, y: daylight */; uniform highp vec3 uDay;
+uniform highp sampler2DArray uAlb, uNrm; uniform highp sampler2DArray uEnv; uniform vec4 uEnvLo, uEnvHi, uEnvAt /* w: layer */; uniform vec4 uGlow /* x: strength of the lamps, y: daylight, z: how much of it all is shown (less by night to an eye outside) */; uniform highp vec3 uDay;
 #define L_WOOD 24.
 #define L_LIME 4.
 #define L_PAINT 20.
@@ -257,7 +257,7 @@ void main() {
     { vec3 W = vec3(.2126, .7152, .0722); float here = dot(vE, W), there = max(dot(envAt(Ng, 4.), W), 1e-6); env *= mix(1., clamp(here / there, .05, 1.6), .35 + .5 * rough); }      // in a dark corner less is mirrored than from the middle of the room
     vec4 r = rough * vec4(-1., -.0275, -.572, .022) + vec4(1., .0425, 1.04, -.04); float a004 = min(r.x * r.x, exp2(-9.28 * nv)) * r.x + r.y; vec2 ab = vec2(-1.04, 1.04) * a004 + r.zw; vec3 spec = (f0 * ab.x + ab.y) * mix(1., .45, smoothstep(.55, .9, rough) * (1. - metal)) * so, mir = env * spec;
     vec3 light = emit + col * E * (1. - metal) * vX.w, all = light + mir; float l1 = dot(mir, vec3(.3, .6, .1)), l2 = dot(all, vec3(.3, .6, .1));
-    o0 = vec4(sqrt(sat3(col)), 0.); o1 = vec4(octEnc(N), rough, metal > .5 ? .3334 : 0.); o2 = vec4(all, 16. + clamp(l1 / max(l2, 1e-6), 0., 1.) * step(dot(emit, emit), 0.));      // light.frag: 16 and more says that this is a room, and which share of its light is mirrored
+    o0 = vec4(sqrt(sat3(col)), 0.); o1 = vec4(octEnc(N), rough, metal > .5 ? .3334 : 0.); o2 = vec4(all * uGlow.z, 16. + clamp(l1 / max(l2, 1e-6), 0., 1.) * step(dot(emit, emit), 0.));      // light.frag: 16 and more says that this is a room, and which share of its light is mirrored
 #ifdef MATID
     o0 = vec4(vM.x / 255., N * .5 + .5); o2 = vec4(0.);
 #endif

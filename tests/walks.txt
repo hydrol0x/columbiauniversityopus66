@@ -67,6 +67,7 @@ hartley_gateway      95 -191.12 0 14 0
 uris_front_steps     6 61 90 8 0
 pupin_plaza_ramp     -46 95 90 22 0
 pupin_porch_doors    -63.1 166 90 10 0 18.7      # the door opens; into the hall
+pupin_porch_doors    -63.1 166 90 10 0 18.7      # the doors open
 schapiro_west_steps  -31 153 0 10 0
 schapiro_east_steps  24 153 0 9 0
 schapiro_street_stair 29.2 182 90 11 0
