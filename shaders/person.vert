@@ -14,7 +14,7 @@ vec3 face(vec3 p, vec4 a, vec4 b, vec4 s, vec4 t, vec4 m) {
     q.y *= 1. + up * (.050 * s.x + .11 * s.y * hump(p.z - a.w + .010, .036) * smoothstep(a.x - .12, a.x - .06, p.x)); q.z -= .0075 * s.z * up * sat((a.y - p.z) / (a.y - b.w));
     d = hump(p.y, .021) * hump(p.z - b.z - .008, .022) * smoothstep(b.y - .045, b.y - .012, p.x); q.x += .0045 * s.w * d; q.y *= 1. + .20 * s.w * d; q.z -= .0040 * t.w * hump(p.y, .018) * hump(p.z - b.z, .013) * smoothstep(b.y - .040, b.y - .015, p.x);
     q.z += .0032 * t.x * hump(p.z - a.y - .022, .012) * front; d = hump(p.y, a.z) * hump(p.z - a.w, .012) * smoothstep(b.x - .020, b.x, p.x); q.x += .0022 * t.y * d; q.z += (p.z - a.w) * .24 * t.y * d; q.y += g * .0055 * t.z * hump(y - .042, .022) * hump(p.z - b.z + .014, .030) * front;
-    d = hump(y - a.z, .014) * hump(p.z - a.w, .015) * front; q += m.x * d * vec3(-.0022, g * .0046, .0062); d = hump(y - .037, .017) * hump(p.z - b.z - .002, .017) * front; q += m.x * d * vec3(.0026, g * .001, .0028); q.z += m.x * .0011 * hump(p.z - a.y + .011, .005) * front;
+    d = hump(y - a.z, .014) * hump(p.z - a.w, .015) * front * (1. + g * (.28 * fract(s.x * 7.3 + .5) - .14)) /* nobody smiles evenly */; q += m.x * d * vec3(-.0022, g * .0046, .0062); d = hump(y - .037, .017) * hump(p.z - b.z - .002, .017) * front; q += m.x * d * vec3(.0026, g * .001, .0028); q.z += m.x * .0011 * hump(p.z - a.y + .011, .005) * front;
     return q;
 }
 void main() {
