@@ -22,25 +22,28 @@ Compared with the film of early autumn from about 40 of its places and looked ov
 13. ~~(48, 135, 1.66, 90, 0), (44, 118, 1.66, 60, -20) and wherever `box_planter` stands: planters are plain black boxes. Tour 704, 730: flat steel uprights before a dark liner, bent outwards under a flat rim, on stub feet. 2. `src/area_chapelcourt_grounds.cpp`~~ 25 Dec
 14. ~~(48, 90, 1.66, 120, 5), `overcast`: the open stair east of Uris yellow, its lowest step hanging over a black gap. Tour 724, 730: grey-tan concrete, the lowest steps solid on the paving. 2. `src/area_uppercampus.cpp`~~ 25 Dec
 15. ~~(-56, 10.8, 47.69, -91.8, -1.5), `at:0925-1504:clear` and all stone benches in the sun: pure white. Film 1492: 245, 232, 231, a little pink. 2. `src/area_benches.cpp`~~ 25 Dec
+16. ~~(-83.1, 66.1, 47.83, 101.3, 4.1) and (-72, 71, 1.66, 60, 10): Havemeyer's walls pale red with thin joints and single dark bricks like polka dots; its stone too yellow. Film 1364: dark crimson bricks, most of the short ones purple to black, broad pale mortar. 3. `shaders/gbuffer.frag` (Havemeyer's bond), `src/b_havemeyer.cpp`~~ 25 Dec
+17. ~~(-63.7, 15, 47.5, -7.7, -2.5), `at:0925-1504:clear`, and all bark beds of the campus: grey-white chips like gravel. Film 1484: red-brown, 216, 172, 138 in the sun. 2. `src/world.cpp`~~ 25 Dec
+18. ~~(-84.9, 35.9, 46.94, 165.4, 0), `at:0925-1503:clear`: the porch of Mathematics olive yellow with white balusters, and washed gravel under the bins. Film 1434: cream stone, balusters as grey as the rest, plain grey slabs. 2. `src/b_mathematics.cpp`, `src/hall1896.h`, `src/world.cpp`~~ 25 Dec
+19. ~~(73, -63.8, 47.64, -9.9, -4.5) and wherever `trash_campus` stands: bins matt, with brown threads of rust. Film 688, 1448: a smooth black coat that shows the sky on the slats. 2. `src/area_clutter.cpp`~~ 25 Dec
 
 ### Open
-1. (57.7, -1, 47.62, 156.1, 1), `at:0925-1458:clear`, and every lawn in full sun: the grass too dark and too even. Film 1088 reads 133, 158, 72, ours 105, 119, 55 (medians of the same patch). 2. `shaders/gbuffer.frag` (lawn), one place for the whole map, so to be tried on many views
+1. (57.7, -1, 47.62, 156.1, 1), `at:0925-1458:clear`: the lawn darker than in film 1088 (the brighter parts read 150, 170, 85 there and 112, 129, 59 here); so at 382 and 1448, while at 1434 and 1540 ours is the lighter one. In grey light the lawns show a strong cloud pattern of light and dark green (98, -52, 1.66, 200, -10). 2. `shaders/gbuffer.frag` (lawn), one place for the whole map, so to be tried on many views
 2. (-48, -150, 1.66, 300, 0), `overcast`; (-69.8, 14.8, 47.21, -6.5, -2.2) and (-81.8, -14.7, 47.14, 174.7, -4.3), sun of the film: where hedges and ground cover meet a kerb the edge is a row of small teeth. Film 1478, 1484, 1540: a dense dark foot, single shoots over the stone. 2. `src/area_hedges.cpp`, `src/cover.cpp`
 3. (48, 90, 1.66, 120, 5), `overcast`: a soft black patch on the lowest tread of the stair east of Uris. It is in the baked light (the stair stands on ground that was baked dark), no material reaches it. 2. needs a new bake
 4. (80, 118, 1.66, 0, 0), `overcast`, the yard behind Schermerhorn and Fairchild, seen over the parapet: a large blotched floor without drains, kerbs or wear, two rows of plain blocked windows, soft black corners. No photograph of it at hand. 2. `src/area_apsecourt.cpp`, `src/b_fairchild.cpp`
 5. (-61.9, -190.5, 41.65, -62.9, 2.8), sun: the black box beside Lerner's doors is a plain chest with brown streaks. Film 200: sheet steel with a grille of small holes, a slot and a hose to a tap in the wall; the base stone behind it is mottled and patched. 2. `src/area_clutter.cpp`, `src/lerner_east.inl`
-6. (-83.1, 66.1, 47.83, 101.3, 4.1), sun: single dark bricks scattered evenly over Havemeyer's red walls look like polka dots; at Mathematics (-84.9, 35.9, 46.94, 165.4, 0) they do not. Film 1364: one tone from a distance. 2. `src/b_havemeyer.cpp`
-7. (-4, -50.1, 47.97, -53.6, -1.6), sun: the base of Alma Mater has other mouldings than in film 1758. 2. `src/b_low*.cpp`; belongs to BACKLOG no. 51 (heights round Low)
-8. (-73.1, -191.1, 41.36, -7.5, -10), sun: the planter before Lerner stands without its small tree. Film 188. 2. `src/area_southwest.cpp`
-9. (-76.3, -142, 42.1, 176.1, -4.9), sun: the granite cheeks beside Pulitzer's steps one even tone; a fine striped edge where the treads end against them. Film 126: mottled, with runs below the coping. 2. `src/b_pulitzer.cpp`
-10. (-88, -66.5, 1.66, -100, -4): behind Dodge's revolving door a bare grey wall and two outlines; people, chairs and lamps in film 1628. 2. `src/area_dodgenorth.cpp`
-11. (-84.9, 35.9, 46.94, 165.4, 0), sun: the cornice of the porch of Mathematics is clean. Film 1434 to 1442: black under the edge, grey runs over the frieze. 1. `src/hall1896.h` (`porchDoric`)
-12. (73, -63.8, 47.64, -9.9, -4.5), sun: hatches in the brick are plain grey plates. Film 688: some are gratings, some have a raised pattern and a frame. 1. `src/area_plates.cpp`
-13. (49.1, -140.6, 42.04, 171.1, -3.5), sun: the brass handrails are one flat mustard. Film 458: bright on top where hands go, brown below. 1. `shaders/metal.glsl`
-14. (25, -104, 1.66, 60, 0), `overcast`: posts and chains round the lawns of College Walk are flat black without an edge of light. Film 560: a thin sheen along the posts. 1. `shaders/metal.glsl`
-15. (30, 60, 1.66, 200, 0), sun: the pale terrace beside Low's north side is one sheet of concrete, its joints hardly to be seen. 1. `src/area_uppercampus.cpp`
-16. (64, -205, 1.66, 230, 0), `overcast`: the bed between Butler and John Jay is grey-brown like dry leaves in winter; the plants there stay green. 1. `src/cover.cpp`
-17. Shaded brick and stone under a clear sky turn a little purple, above all the walks (61.1, -225.6, 40.94, -3.3, -4.3), sun; film 330 stays red-brown. 1. to be measured on many views before anything is changed
+6. (-4, -50.1, 47.97, -53.6, -1.6), sun: the base of Alma Mater has other mouldings than in film 1758. 2. `src/b_low*.cpp`; belongs to BACKLOG no. 51 (heights round Low)
+7. (-73.1, -191.1, 41.36, -7.5, -10), sun: the planter before Lerner stands without its small tree. Film 188. 2. `src/area_southwest.cpp`
+8. (-76.3, -142, 42.1, 176.1, -4.9), sun: the granite cheeks beside Pulitzer's steps one even tone; a fine striped edge where the treads end against them. Film 126: mottled, with runs below the coping. 2. `src/b_pulitzer.cpp`
+9. (-88, -66.5, 1.66, -100, -4): behind Dodge's revolving door a bare grey wall and two outlines; people, chairs and lamps in film 1628. 2. `src/area_dodgenorth.cpp`
+10. (-84.9, 35.9, 46.94, 165.4, 0), sun: the cornice of the porch of Mathematics is clean. Film 1434 to 1442: black under the edge, grey runs over the frieze. 1. `src/hall1896.h` (`porchDoric`)
+11. (73, -63.8, 47.64, -9.9, -4.5), sun: hatches in the brick are plain grey plates. Film 688: some are gratings, some have a raised pattern and a frame. 1. `src/area_plates.cpp`
+12. (49.1, -140.6, 42.04, 171.1, -3.5), sun: the brass handrails are one flat mustard. Film 458: bright on top where hands go, brown below. 1. `shaders/metal.glsl`
+13. (25, -104, 1.66, 60, 0), `overcast`: posts and chains round the lawns of College Walk are flat black without an edge of light. Film 560: a thin sheen along the posts. 1. `shaders/metal.glsl`
+14. (30, 60, 1.66, 200, 0), sun: the pale terrace beside Low's north side is one sheet of concrete, its joints hardly to be seen. 1. `src/area_uppercampus.cpp`
+15. (64, -205, 1.66, 230, 0), `overcast`: the bed between Butler and John Jay is grey-brown like dry leaves in winter; the plants there stay green. 1. `src/cover.cpp`
+16. Shaded brick and stone under a clear sky turn a little purple, above all the walks (61.1, -225.6, 40.94, -3.3, -4.3), sun; film 330 stays red-brown. 1. to be measured on many views before anything is changed
 
 ### Looked at and found right, or not to be reached
 - (84, 92): "courtyard with black ground and burnt walls" lies inside the shell of Schermerhorn Hall; nobody can stand there or see it.
@@ -48,4 +51,4 @@ Compared with the film of early autumn from about 40 of its places and looked ov
 - (44, -260): close to the plain flank of the wall at 114th Street; plain in reality too as far as the films show, it only looks empty from half a metre away.
 - (95, -62, 1.66, 90, 0): the "tan slab" is the top of a gate pier 40 cm from the eye.
 - Low Plaza's panels, the walk by Earl Hall and the court of John Jay: within the spread of the films (560, 330, 1540).
-- (141, -46): dark blotches on the brick, east of Amsterdam Avenue: BACKLOG "general paving pass"; in the views of 25 December only shadows of leaves are left.
+- (141, -46): dark blotches on the brick, east of Amsterdam Avenue: already in BACKLOG ("general paving pass"); in one view of 25 December (137.5, -46, 1.66, 0, -20, sun) only shadows of leaves were to be seen.
