@@ -1,7 +1,8 @@
 // Leaves near the eye: within some eight metres every spray of a crown, further off a flat card (trees.cpp), stands there leaf by leaf (sprigs.cpp).
 #pragma once
 #include "world.h"
-struct SprigCards { struct Cell { vec3 lo, hi; uint32_t first, n; }; std::vector<Cell> cells; std::vector<Vtx> card; };      // the first corner of every card of one tree, sorted into cells of two metres
+struct Ark;
+struct SprigCards { struct Cell { vec3 lo, hi; uint32_t first, n; }; std::vector<Cell> cells; std::vector<Vtx> card; void ark(Ark& a); };      // the first corner of every card of one tree, sorted into cells of two metres
 void sprigCards(int proto, const Mesh& m);      // called by makeTree for the nearest crown
 const SprigCards* sprigsOf(int proto);
 constexpr float kSprigFar = 7.f, kSprigFine = 2.2f;      // the same numbers stand in season.glsl

@@ -20,6 +20,9 @@ struct Finder {      // triangles by square of two metres
     int at(float x, float y, float& z) const { auto it = cell.find(key(int(std::floor(x / 2)), int(std::floor(y / 2)))); if (it == cell.end()) return -1; int best = -1; for (uint32_t k : it->second) { float u, v; auto& s = t[k]; if (!in(s, x, y, u, v)) continue; float q = s.a.z + (s.b.z - s.a.z) * u + (s.c.z - s.a.z) * v; if (best < 0 || q > z) { best = int(k); z = q; } } return best; }
 };
 }
+void Renderer::grassLayout() {
+    glEnableVertexAttribArray(0); glVertexAttribPointer(0, 4, GL_UNSIGNED_SHORT, 1, 12, (void*)0); glEnableVertexAttribArray(1); glVertexAttribPointer(1, 4, GL_UNSIGNED_BYTE, 1, 12, (void*)8); for (int k = 2; k < 6; k++) { glEnableVertexAttribArray(k); glVertexAttribDivisor(k, 1); } glBindVertexArray(0);
+}
 void Renderer::loadGrass(World& w) {
     double t0 = nowSeconds(); auto& V = w.st.v; auto& I = w.st.i; struct BV { uint16_t a[4]; uint8_t b[4]; }; std::vector<BV> bv; std::vector<uint32_t> bi; std::vector<uint8_t> map; const char* off = getenv("GRASS"); turf.on = !(off && *off == '0'); const float MX1 = MX0 + MW * MS, MY1 = MY0 + MH * MS;
     kept::part("grass", [&] {
@@ -65,13 +68,13 @@ void Renderer::loadGrass(World& w) {
     fprintf(stderr, "grass: %.0f m2 of lawn, %zu triangles, %zu m of edge, %zu patches in %zu blocks, %zu covered cells, %zu squares looked at closely, %zu patches without a root, %.2fs\n", area, lawn.size(), E.size() / 4, turf.patch.size(), turf.block.size(), cov, tk.size(), bare, nowSeconds() - t0);
     }, turf.patch, turf.block, turf.first, turf.count, bv, bi, map);
     if (!turf.vao) { glGenVertexArrays(1, &turf.vao); glGenBuffers(1, &turf.vbo); glGenBuffers(1, &turf.ibo); glGenBuffers(1, &turf.dyn); glGenTextures(1, &turf.map); } glBindVertexArray(turf.vao); glBindBuffer(GL_ARRAY_BUFFER, turf.vbo); stillBuffer(GL_ARRAY_BUFFER, bv.size() * sizeof(BV), bv.data()); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, turf.ibo); stillBuffer(GL_ELEMENT_ARRAY_BUFFER, bi.size() * 4, bi.data());
-    glEnableVertexAttribArray(0); glVertexAttribPointer(0, 4, GL_UNSIGNED_SHORT, 1, 12, (void*)0); glEnableVertexAttribArray(1); glVertexAttribPointer(1, 4, GL_UNSIGNED_BYTE, 1, 12, (void*)8); for (int k = 2; k < 6; k++) { glEnableVertexAttribArray(k); glVertexAttribDivisor(k, 1); } glBindVertexArray(0);
+    grassLayout();
     turf.r = {MX0, MY0, 1 / (MW * MS), 1 / (MH * MS)}; glBindTexture(GL_TEXTURE_2D, turf.map); glPixelStorei(GL_UNPACK_ALIGNMENT, 1); glTexImage2D(GL_TEXTURE_2D, 0, GL_RG8, MW, MH, 0, GL_RG, GL_UNSIGNED_BYTE, map.data()); glPixelStorei(GL_UNPACK_ALIGNMENT, 4); for (GLenum p : {GL_TEXTURE_MIN_FILTER, GL_TEXTURE_MAG_FILTER}) glTexParameteri(GL_TEXTURE_2D, p, GL_LINEAR); for (GLenum p : {GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T}) glTexParameteri(GL_TEXTURE_2D, p, GL_CLAMP_TO_EDGE);
     if (!turf.p.id) turf.p = build("grass.vert", "grass.frag");
 }
-void Renderer::grassUniforms(Prog& p, const Camera& c, int unit, bool tip) { bind(unit, GL_TEXTURE_2D, turf.map, p, "uLawn"); glUniform4f(p.u("uLawnR"), turf.r.x, turf.r.y, turf.r.z, turf.r.w); glUniform4f(p.u("uGrass"), c.fov / 62.f * lodPx / instRange, turf.on ? 1.f : 0.f, FAR, tip ? 1.f : 0.f); bind(8, GL_TEXTURE_2D, texLitter, p, "uLitter"); glUniform4f(p.u("uLitterR"), litterR.x, litterR.y, litterR.z, litterR.w); }
+void Renderer::grassUniforms(Prog& p, const Camera& c, int unit, bool tip) { bind(unit, GL_TEXTURE_2D, turf.map, p, "uLawn"); glUniform4f(p.u("uLawnR"), turf.r.x, turf.r.y, turf.r.z, turf.r.w); glUniform4f(p.u("uGrass"), c.fov / 62.f * lodPx / instRange * gQ.grass, turf.on ? 1.f : 0.f, FAR, tip ? 1.f : 0.f); bind(8, GL_TEXTURE_2D, texLitter, p, "uLitter"); glUniform4f(p.u("uLitterR"), litterR.x, litterR.y, litterR.z, litterR.w); }
 void Renderer::drawGrass(const vec4 pl[6], const Camera& c) {
-    if (!turf.on || turf.patch.empty()) return; if (idPass && !turf.pm.id) turf.pm = build("grass.vert", "grass.frag", "#define MATID\n"); const float k = c.fov / 62.f * lodPx / instRange, reach = FAR / k; static std::vector<TurfPatch> by[6]; for (auto& b : by) b.clear();
+    if (!turf.on || turf.patch.empty()) return; if (idPass && !turf.pm.id) turf.pm = build("grass.vert", "grass.frag", "#define MATID\n"); const float k = c.fov / 62.f * lodPx / instRange * gQ.grass, reach = FAR / k; static std::vector<TurfPatch> by[6]; for (auto& b : by) b.clear();
     float pn[6]; for (int i = 0; i < 6; i++) pn[i] = 1 / std::max(1e-6f, length(vec3{pl[i].x, pl[i].y, pl[i].z})); auto out = [&](vec3 p, float r) { for (int i = 0; i < 6; i++) if ((pl[i].x * p.x + pl[i].y * p.y + pl[i].z * p.z + pl[i].w) * pn[i] < -r) return true; return false; };
     for (auto& b : turf.block) { vec3 d{std::max(0.f, std::max(b.lo.x - c.p.x, c.p.x - b.hi.x)), std::max(0.f, std::max(b.lo.y - c.p.y, c.p.y - b.hi.y)), std::max(0.f, std::max(b.lo.z - c.p.z, c.p.z - b.hi.z))}; if (dot(d, d) > reach * reach || out((b.lo + b.hi) * .5f, length(b.hi - b.lo) * .5f) || (occOn && occ.hidden(b.lo, b.hi)) || front.hidden(b.lo, b.hi)) continue;
         for (uint32_t q = b.first; q < b.first + b.count; q++) { auto& p = turf.patch[q]; vec3 m{p.x, p.y, p.z}; float e = std::max(0.f, length(m - c.p) - .40f) * k; if (e >= FAR || out(m, .42f)) continue; int l = 5; while (l && e < START[l]) l--; by[l].push_back(p); } }

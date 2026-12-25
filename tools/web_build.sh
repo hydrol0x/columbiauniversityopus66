@@ -1,15 +1,20 @@
 #!/bin/sh
-# Builds the browser version into build-web/site. Needs emscripten (3.1 or newer), Python with Pillow, and a finished native build in build/.
+# Builds the browser version into build-web/site: the engine without anything that builds the world, the world cooked for every tier by the finished native build in build/, and the page.
+# Needs emscripten (3.1.60 or newer), Python with Pillow. TIERS=01 cooks only these; SKIPCOOK=1 takes the blocks that are there. Cooking takes some five minutes and 7 GB; without a graphics card start it with "xvfb-run -a".
 set -e
-cd "$(dirname "$0")/.."; mkdir -p build-web/site
+cd "$(dirname "$0")/.."; mkdir -p build-web/o build-web/site
 python3 tools/check_shaders.py
-for f in $(ls src/*.cpp | grep -vE 'src/(in_.*|inside_(kit|things|bake))\.cpp'); do o=build-web/$(basename "$f" .cpp).o; if [ ! -f "$o" ] || [ "$f" -nt "$o" ] || [ -n "$(find src -name '*.h' -newer "$o" | head -1)" ]; then echo "$f"; fi; done |
-  xargs -r -P "$(nproc)" -I{} sh -c 'em++ -std=c++17 -O2 -ffast-math -msimd128 -c -Isrc -Ithird_party -DASSET_ROOT="\"/\"" {} -o build-web/$(basename {} .cpp).o'
-# The linker would fold all that builds the world into one huge function; a browser then needs gigabytes for minutes to optimise it.
-em++ -O2 build-web/*.o -o build-web/site/engine.js -s BINARYEN_EXTRA_PASSES=--one-caller-inline-max-function-size=2000 -s USE_GLFW=3 -s MIN_WEBGL_VERSION=2 -s MAX_WEBGL_VERSION=2 -s ALLOW_MEMORY_GROWTH=1 -s MAXIMUM_MEMORY=4GB -s INITIAL_MEMORY=512MB -s FORCE_FILESYSTEM=1 \
-  -s EXPORTED_FUNCTIONS=_web_start,_web_light,_web_pose,_on_inside,_malloc,_free -s EXPORTED_RUNTIME_METHODS=FS,ccall,HEAPU8 -s INVOKE_RUN=0 -s MODULARIZE=1 -s EXPORT_NAME=createEngine -s ENVIRONMENT=web
-# Above 2 GB this emscripten hands buffer addresses to WebGL as negative numbers.
-sed -i -E 's/(HEAPU8,usage,)data,size\)/\1data>>>0,size>>>0)/; s/(bufferSubData\(target,offset,HEAPU8,)data,size\)/\1data>>>0,size>>>0)/; s/(border,HEAPU8,)data,imageSize\)/\1data>>>0,imageSize)/g' build-web/site/engine.js
-grep -q 'HEAPU8,usage,data>>>0' build-web/site/engine.js
+# what makes buildings, their rooms, trees and streets stays at home; of the files that are named so, these also take part in the walk
+KEEP="area_traffic area_vehicles area_riverside area_riders area_shades b_chapel_inside"
+LIST=$(for f in src/*.cpp third_party/meshoptimizer/*codec.cpp; do n=$(basename "$f" .cpp); case "$n" in b_*|area_*) case " $KEEP " in *" $n "*) echo "$f";; esac;; flora_lawns|masonry_test|surface_test|in_*|inside_kit|inside_things|inside_bake) ;; *) echo "$f";; esac; done)
+CXX="em++"; command -v ccache > /dev/null && CXX="ccache em++"
+FLAGS="-std=c++17 -O3 -ffast-math -msimd128 -Isrc -Ithird_party"
+for f in $LIST; do o=build-web/o/$(basename "$f" .cpp).o; if [ ! -f "$o" ] || [ "$f" -nt "$o" ] || [ -n "$(find src third_party -name '*.h' -newer "$o" | head -1)" ]; then echo "$f"; fi; done |
+  xargs -r -P "${JOBS:-$(nproc)}" -I{} sh -c "$CXX $FLAGS -c {} -o build-web/o/\$(basename {} .cpp).o"
+O=$(for f in $LIST; do echo build-web/o/$(basename "$f" .cpp).o; done)
+em++ -O3 -msimd128 $O -o build-web/engine.js -Wl,--gc-sections -Wl,--wrap=stbi_load_from_memory -s USE_GLFW=3 -s MIN_WEBGL_VERSION=2 -s MAX_WEBGL_VERSION=2 -s ALLOW_MEMORY_GROWTH=1 -s MAXIMUM_MEMORY=2GB -s INITIAL_MEMORY=64MB -s MEMORY_GROWTH_GEOMETRIC_STEP=0.05 -s STACK_SIZE=1MB \
+  -s EXPORTED_FUNCTIONS=_malloc,_free -s EXPORTED_RUNTIME_METHODS=ccall,UTF8ToString,HEAPU8,HEAPF32 -s INVOKE_RUN=0 -s MODULARIZE=1 -s EXPORT_ES6=1 -s EXPORT_NAME=createEngine -s ENVIRONMENT=web -s INCOMING_MODULE_JS_API=canvas,wasmBinary,print,printErr,locateFile,onAbort -Wl,--error-limit=0 ${LINK:-}
+if [ -z "$SKIPCOOK" ]; then NOPICS=1 build/morningside --cook build-web/cooked "${TIERS:-012}"; fi
 python3 tools/web_bundle.py
-cp web/index.html build-web/site/index.html
+tools/fetch_vision.sh web/vision; [ web/bodies/7.bin -nt assets/person/cast.bin ] && [ web/bodies/7.bin -nt tools/person/web_bodies.py ] || python3 tools/person/web_bodies.py web/bodies      # what avatar.js finds a face with, and the bodies for its portraits: both belong to web/ and are copied with it
+(cd web && tar cf - --exclude=./dev --exclude=./test .) | tar xf - -C build-web/site      # the page

@@ -4,6 +4,7 @@
 #include "load.h"
 #include <algorithm>
 #include "matclass.h"
+#include "person.h"
 #include "render.h"
 #include "warm.h"
 #ifndef __EMSCRIPTEN__
@@ -38,8 +39,8 @@ bool warmMade(const char* vs, const char* fs, const std::string& def, Renderer::
 // distance; those for single materials and for what is far away follow while one walks (warmLater). What is missing from this list is made where it is asked for, as ever, but then the picture of the start stands still meanwhile.
 void Renderer::warmFirst() {
     programs(true); programsOn = true; list = &job->ask; pStill[NCLASS - 1][0] = compileStill(NCLASS - 1, 0); programs(false);
-    static const char* const more[][3] = {{"grass.vert", "grass.frag", ""}, {"cover.vert", "cover.frag", ""}, {"print.vert", "print.frag", ""}, {"person.vert", "person.frag", ""}, {"person.vert", "person.frag", "#define SHADOW\n"}, {"bird.vert", "bird.frag", ""}, {"bird.vert", "bird.frag", "#define SHADOW\n"}, {"aloft.vert", "aloft.frag", ""}, {"skyline.vert", "skyline.frag", "#define SURFACE\n"}, {"skyline.vert", "skytree.frag", "#define SURFACE\n#define TREES\n"}, {"fs.vert", "air.frag", ""}, {"fs.vert", "clouds.frag", ""}};
-    for (auto& m : more) build(m[0], m[1], m[2]); list = nullptr; glFinish(); load::busyBeside(true); job->busy = int(job->win.size()); const double t0 = nowSeconds();
+    static const char* const more[][3] = {{"grass.vert", "grass.frag", ""}, {"cover.vert", "cover.frag", ""}, {"print.vert", "print.frag", ""}, {"bird.vert", "bird.frag", ""}, {"bird.vert", "bird.frag", "#define SHADOW\n"}, {"aloft.vert", "aloft.frag", ""}, {"skyline.vert", "skyline.frag", "#define SURFACE\n"}, {"skyline.vert", "skytree.frag", "#define SURFACE\n#define TREES\n"}, {"fs.vert", "air.frag", ""}, {"fs.vert", "clouds.frag", ""}};
+    for (auto& m : more) build(m[0], m[1], m[2]); for (const char* d : {"", "#define SHADOW\n"}) build("person.vert", "person.frag", faceWindow() + d); list = nullptr; glFinish(); load::busyBeside(true); job->busy = int(job->win.size()); const double t0 = nowSeconds();
     for (GLFWwindow* w : job->win) job->first.emplace_back([this, w, t0] {
         glfwMakeContextCurrent(w); GLuint va[3], b[3], t[4], fb[3]; Blank blank; blank.make(); glGenVertexArrays(3, va); glGenBuffers(3, b); glGenTextures(4, t); glGenFramebuffers(3, fb); const std::vector<uint8_t> none(65536, 0); glBindBuffer(GL_UNIFORM_BUFFER, b[0]); glBufferData(GL_UNIFORM_BUFFER, 65536, none.data(), GL_STATIC_DRAW); glBindBufferBase(GL_UNIFORM_BUFFER, 0, b[0]);
         for (int k = 0; k < 2; k++) { glBindVertexArray(va[k]); glBindBuffer(GL_ARRAY_BUFFER, b[1]); glBufferData(GL_ARRAY_BUFFER, 4096, none.data(), GL_STATIC_DRAW); vtxLayout(); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, b[2]); glBufferData(GL_ELEMENT_ARRAY_BUFFER, 64, none.data(), GL_STATIC_DRAW); if (!k) { glEnableVertexAttribArray(5); glVertexAttribPointer(5, 4, GL_UNSIGNED_SHORT, 1, 8, (void*)0); } else for (GLuint a = 5; a < 9; a++) { glEnableVertexAttribArray(a); glVertexAttribDivisor(a, 1); glVertexAttribPointer(a, 4, a < 7 ? GL_FLOAT : GL_UNSIGNED_BYTE, a > 6, 40, (void*)size_t(a == 5 ? 0 : a == 6 ? 16 : a == 7 ? 32 : 36)); } }
@@ -74,6 +75,13 @@ void Renderer::warmTake() {      // once a frame
 }
 void warmEnd() { if (!job) return; job->stop = true; for (auto& t : job->first) t.join(); for (auto& t : job->th) t.join(); for (auto* w : job->win) glfwDestroyWindow(w); delete job; job = nullptr; }
 #else
+// In a browser there is one context, but the driver works beside the page: two programs at a time are handed to it and taken when it says that they are done.
+bool stillMaking(unsigned id);      // render.cpp
+struct Warmer { std::vector<int> want; std::vector<std::pair<int, Renderer::Prog>> making; }; static Warmer job;
 bool warmMade(const char*, const char*, const std::string&, Renderer::Prog&) { return false; }
-void warmBegin(Renderer&, GLFWwindow*) {} void warmEnd() {} void warmWait() {} void Renderer::warmFirst() {} void Renderer::warmLater() {} void Renderer::warmTake() {}
+void warmBegin(Renderer&, GLFWwindow*) {} void warmEnd() {} void warmWait() {} void Renderer::warmFirst() {} void Renderer::warmLater() { job.want = stillWanted(); job.making.clear(); }
+void Renderer::warmTake() {
+    compiled(); for (size_t k = 0; k < job.making.size(); k++) if (!stillMaking(job.making[k].second.id)) { pStill[job.making[k].first / NBAND][job.making[k].first % NBAND] = job.making[k].second; job.making.erase(job.making.begin() + long(k)); break; }
+    while (job.making.size() < 2 && !job.want.empty()) { const int id = job.want.back(); job.want.pop_back(); job.making.push_back({id, compileStill(id / NBAND, id % NBAND)}); } if (job.making.empty()) late = false, fprintf(stderr, "programs for classes of materials in use\n");
+}
 #endif

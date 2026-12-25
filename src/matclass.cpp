@@ -43,7 +43,8 @@ static const std::vector<int>& kindList(int kind) {
     }; return L[kind];
 }
 std::string classDefs(int c, bool known) { if (c == NCLASS - 1 && known) return kindDefs(4); /* the last class: whatever the still world is made of */ return defsOf(classes()[size_t(c)]); }
-std::string kindDefs(int kind) { Class C{"", {}, true, true}; for (int m : kindList(kind)) C.mats.set(size_t(m)); return C.mats.none() ? std::string() : defsOf(C); }
+// plain: tiers 0 and 1, whose programs have to be short and who never see a corner cut round or a border creep on what is placed
+std::string kindDefs(int kind, bool plain) { Class C{"", {}, !plain, !plain}; for (int m : kindList(kind)) C.mats.set(size_t(m)); return C.mats.none() ? std::string() : defsOf(C); }
 std::string kindLacks(const World& w, const std::vector<uint8_t>& kind, int k) {      // names of what a kind is made of and its program does not know
     Set s, know; for (int m : kindList(k)) know.set(size_t(m)); static const char* names[] = {
 #include "material_names.inc"

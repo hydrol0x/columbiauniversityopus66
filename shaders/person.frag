@@ -2,7 +2,7 @@ in vec3 vUV; flat in vec2 vK; uniform highp sampler2DArray uAlb;      // vUV.z: 
 #ifdef SHADOW
 void main() { if (vK.y == 2. && texture(uAlb, vec3(vUV.xy, vK.x)).a < .4) discard; }
 #else
-in vec3 vP; in vec3 vN; in vec4 vNow; in vec4 vWas; flat in vec4 vT; in vec4 vR; flat in vec2 vF; flat in vec3 vH; flat in float vS; uniform highp sampler2DArray uNrm;
+in vec3 vP; in vec3 vN; in vec4 vNow; in vec4 vWas; flat in vec4 vT; in vec4 vR; flat in vec3 vF; flat in vec3 vH; flat in float vS; uniform highp sampler2DArray uNrm, uFace;
 // folds of cloth, metres of height, by the place on the body as it was made: rings that slant round elbows, wrists, knees and ankles, long ones from the armpits down, tucks over the waist. Deeper where a joint is bent
 float crease(vec2 q) { float n = 2. * vnoise(q) - 1.; n = 1.1 * (sqrt(n * n + .035) - .187); return n * (2. - n); }      // round backs with narrower valleys between them, none of them sharp: lines look drawn
 float wave(vec2 q) { float n = 2. * vnoise(q) - 1.; return 1.25 * (sqrt(n * n + .09) - .3); }      // the same without an edge in the valley: thick soft cloth on the chest has no creases that look drawn on it
@@ -18,6 +18,8 @@ float folds(vec3 p, float bend, float own) {
 // what hangs free: long folds that begin at the hips and widen towards the hem
 float hung(vec3 p, float own) { return crease(vec2(atan(p.y, p.x + .02) * 5. + p.z * .8 + own * 9., p.z * 1.6 + own * 5.)) * smoothstep(1.02, .62, p.z) * .8; }
 layout(location = 0) out vec4 o0; layout(location = 1) out vec4 o1; layout(location = 2) out vec4 o2;
+// a player's own face (faces.cpp) over the picture of the head: a window in its middle, gone before its rim
+float faceHere(vec2 uv, out vec2 q) { q = (uv - FACE_AT.xy) / FACE_AT.z; vec2 m = abs(q * 2. - 1.); m *= m; return smoothstep(.98, .84, sqrt(sqrt(m.x * m.x + m.y * m.y))); }
 void main() {
     int kind = int(vK.y + .5); bool sewn = kind > 3 && kind < 7 || kind > 9, flesh = kind == 9 /* skin whose alpha tells how thick the place is */; vec3 at = vec3(vUV.xy, vK.x); vec4 c = texture(uAlb, at), t = texture(uNrm, at); float wild = 1.; if (kind == 2 && vK.x == 3. && vUV.y < .5) { c.rgb = vec3(.20 + .20 * vnoise(vUV.xy * 700.)); c.a *= .86; }      // brows have the colour of the hair, their picture is black
     if (kind == 2) {      // hair ends in single strands: it thins out where it is seen from the side, and no two locks are equally bright
@@ -26,6 +28,12 @@ void main() {
     vec3 N = normalize(vN); if (!gl_FrontFacing && kind != 2) N = -N; /* a lock seen from behind still lies on the head with the same side out: turned round it was black among lit ones */ vec3 px = dFdx(vP), py = dFdy(vP); vec2 ux = dFdx(vUV.xy), uy = dFdy(vUV.xy); vec3 a = cross(py, N), b = cross(N, px), T = a * ux.x + b * uy.x, B = -(a * ux.y + b * uy.y); float s = inversesqrt(max(max(dot(T, T), dot(B, B)), 1e-20)) * step(3e-6, max(max(abs(ux.x), abs(ux.y)), max(abs(uy.x), abs(uy.y))));      // a piece in one plain colour has no direction of its own: rounding would make stripes of it
     vec2 q = vec2(t.a, t.g) * 2. - 1.; if (abs(q.x) < .006) q.x = 0.; if (abs(q.y) < .006) q.y = 0.; if (kind == 1) q *= 1.4; if (flesh) q *= .52; N = normalize(N * sqrt(max(.05, 1. - dot(q, q))) + (T * q.x + B * q.y) * s); float rough = kind == 2 ? .30 + .70 * t.r : kind == 1 ? min(1., t.r + .02) : flesh ? min(1., t.r + .07) : t.r; vec3 alb = c.rgb * vT.rgb * wild; float dent = 1.;
     if (flesh) { float own = smoothstep(.70, .97, t.r); if (own > 0.) alb = mix(alb, vH * (.16 + .30 * vnoise(vUV.xy * 900.)), own * .93), rough = mix(rough, .75, own); }
+    if (vF.z > .5) {
+        float slot = vF.z - 1.; vec2 q;
+        if (flesh) { float k = faceHere(vUV.xy, q); if (k > 0.) alb = mix(alb, textureGrad(uFace, vec3(q, slot), ux / FACE_AT.z, uy / FACE_AT.z).rgb, k); }
+        else if (kind == 3) { float r = min(distance(vUV.xy, vec2(.3535, .1484)), distance(vUV.xy, vec2(.1465, .3535))), l = dot(c.rgb, vec3(.3, .59, .11)); alb = mix(alb, textureLod(uFace, vec3(.02, .02, slot), 0.).rgb * min(l * 97., 3.) * vT.rgb, smoothstep(.0600, .0545, r) * smoothstep(.0165, .0205, r)); }      // the iris in the colour that the corner of the picture holds
+        else if (kind == 2 && vK.x == 3. && vUV.y < .5) discard;      // the brows are in the picture
+    }
     if (kind == 1) {      // skin: blotches of some millimetres, redder and paler, small unevenness that breaks the sheen; where hair grows out of it (told by the roughness, skin.py) it has the colour of the hair
         float n = vnoise(vR.yz * 210. + vR.x * 160.), m = vnoise(vR.zy * 75. + vR.x * 60. + vF.x * 9.), own = smoothstep(.70, .97, t.r); alb *= vec3(1. + .12 * (m - .5)) - vec3(.02, .13, .12) * max(n - .35, 0.) - vec3(0., .08, .07) * m; rough = mix(rough + .16 * (n - .5), .75, own); alb = mix(alb, vH * (.10 + .22 * vnoise(vUV.xy * 900.)), own * .93); }
     if ((kind == 4 || kind > 9) && vF.y > 0.) {      // cloth is grey in its picture; what is yellowish there is print, stitches or metal and has a colour of its own (tools/person/wear.py)

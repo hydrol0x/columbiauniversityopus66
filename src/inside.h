@@ -3,7 +3,7 @@
 #pragma once
 #include "bvh.h"
 #include "world.h"
-struct Renderer; struct Camera;
+struct Renderer; struct Camera; struct Ark;
 namespace inside {
 constexpr int OUT = -1, SUNP = 6;      // the number of the outside among the rooms; places of the sun whose bounce is baked
 struct Box { vec3 lo, hi; bool has(vec3 p, float g = 0) const { return p.x > lo.x - g && p.y > lo.y - g && p.z > lo.z - g && p.x < hi.x + g && p.y < hi.y + g && p.z < hi.z + g; } };
@@ -19,6 +19,7 @@ int roomAt(const Plan& p, vec3 q, bool* sill = nullptr);      // the room of a p
 
 // ---- the world's side (inside.cpp)
 void open(World& w);                       // last step of buildAll, also to be called for a world that was kept after it: reads the plans, cuts the shells at the doors and what stands in the rooms, lets the leaves of the doors swing
+void ark(Ark& a, World& w);               // for a world that is cooked (cook.h): the plans, and what was found out about doors and windows from meshes that are not there any more afterwards; takes the place of open()
 bool within(vec3 p, Box* all = nullptr);   // inside a building that can be entered; all: a box round its interior
 int hollow(vec3 p);                        // 0 no interior here, 1 one that stands, -1 one whose pack is not here yet: nobody may walk in
 void follow(vec3 feet, float dt);          // once a frame for the walker: fetches and gives back packs, opens doors

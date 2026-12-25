@@ -1,6 +1,10 @@
 layout(location = 0) in vec3 aP; layout(location = 1) in vec4 aN; layout(location = 2) in vec2 aUV; layout(location = 3) in vec4 aC; layout(location = 4) in vec4 aE;
 // KIND: 0 kit part, 1 tree, 2 foliage cards, 3 vehicle; one program for each, so that none carries the others' code or values
-#ifdef INST
+#ifdef INSTMAP
+// In a browser every call costs, and WebGL cannot begin with the nth copy: so the copies lie in a picture, three texels each (Renderer::send), and one call draws all things of a kind. uFirst: the first copy, or with MULTI where in the picture the first copies of all its draws are listed
+uniform usampler2D uInst; uniform int uFirst; vec4 iP, iS, iC, iE; const int WIDE = 2046;
+void copyOf(int i) { ivec2 at = ivec2(i % (WIDE / 3) * 3, i / (WIDE / 3)); iP = uintBitsToFloat(texelFetch(uInst, at, 0)); iS = uintBitsToFloat(texelFetch(uInst, at + ivec2(1, 0), 0)); uvec4 c = texelFetch(uInst, at + ivec2(2, 0), 0); iC = vec4(uvec4(c.x, c.x >> 8, c.x >> 16, c.x >> 24) & 255u) / 255.; iE = vec4(uvec4(c.y, c.y >> 8, c.y >> 16, c.y >> 24) & 255u) / 255.; }
+#elif defined(INST)
 layout(location = 5) in vec4 iP; layout(location = 6) in vec4 iS; layout(location = 7) in vec4 iC; layout(location = 8) in vec4 iE;
 #endif
 #ifdef SPRIG
@@ -62,6 +66,13 @@ float stirred(vec3 p, vec3 a, float v) {
 // what lies in the opening of a window behind which the true room stands (inside.cpp): its dark pane, and what was behind it
 bool trueRoom(vec3 p, bool pane) { int n = int(uWinLo.w + .5); if (n == 0 || any(lessThan(p, uWinLo.xyz)) || any(greaterThan(p, uWinHi.xyz))) return false; for (int k = 0; k < 64; k += 2) { if (k >= n) break; vec3 d = p - uWin[k].xyz; vec4 e = uWin[k + 1]; float l = length(e.xy); e.xy /= l; float y = d.y * e.x - d.x * e.y; float m = pane ? l - 1. : -.004 /* the reveals stay */; if (abs(d.x * e.x + d.y * e.y) < uWin[k].w + m && y < e.w + .01 && y > (pane ? -.16 : .019) && d.z > -m && d.z < e.z + m) return true; } return false; }
 void main() {
+#ifdef INSTMAP
+  #ifdef MULTI
+    int nth = uFirst + gl_DrawID; copyOf(int(texelFetch(uInst, ivec2(nth % WIDE, nth / WIDE), 0).x) + gl_InstanceID);
+  #else
+    copyOf(uFirst + gl_InstanceID);
+  #endif
+#endif
     int mat = int(aC.a * 255. + .5); vec3 p = aP, n = aN.xyz; vec2 uv = aUV; vec4 col = vec4(aC.rgb, 1.); vec3 L = aP; vec4 I = vec4(0); vec4 IC = vec4(1); vec3 ln = n; vec2 yw = vec2(1, 0); float keep = 1., lens = -1.; bool gone = false;
 #ifdef SPRIG
     mat = int(cC.a * 255. + .5); p = cP; uv = cUV; col = vec4(cC.rgb, 1.);

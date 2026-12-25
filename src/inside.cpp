@@ -1,5 +1,6 @@
 // Interiors in the running program (inside.h): doors cut into the shells, packs fetched and given back, what can be seen through doors and windows, drawing, light of the hour, walls to bump into.
 #include "inside.h"
+#include "cook.h"
 #include <atomic>
 #include <filesystem>
 #include <mutex>
@@ -115,6 +116,13 @@ void open(World& w) {
     findPanes(w);
 }
 // ---- who is where ------------------------------------------------------------------------------------------------------------------------------------------------------
+void ark(Ark& a, World& w) {
+    std::vector<std::string> name, text; std::vector<uint32_t> door, win; std::vector<float> wide; if (a.out) { for (auto& p : gPlans) name.push_back(p.name), text.push_back(writePlan(p)); for (auto& q : gGlass) door.insert(door.end(), {uint32_t(q.k), uint32_t(q.g), uint32_t(q.at), q.i[0], q.i[1], q.i[2]}); for (auto& q : gWin) win.insert(win.end(), {uint32_t(q.k), uint32_t(q.g), q.first, q.n}), wide.push_back(q.wide); }
+    a(name, text, door, win, wide, gWinV); if (a.out || !a.good) return;
+    gPlans.clear(); gSites.clear(); gGlass.clear(); gWin.clear(); for (size_t k = 0; k < name.size() && k < text.size(); k++) { Plan p; p.name = name[k]; if (!readPlan(text[k], p)) { a.good = false; return; } p.plug = w.proto("in_" + p.name + "_plug"); p.dark = w.proto("in_" + p.name + "_dark"); for (size_t g = 0; g < p.gate.size(); g++) for (int s = 0; s < 2; s++) if (const int id = w.proto("in_" + p.name + "_leaf" + std::to_string(g) + char('a' + s)); id >= 0) p.leaf.push_back({int(g), id}); gPlans.push_back(p); gSites.push_back(std::make_unique<Site>()); gSites.back()->door.assign(p.gate.size(), 0); }
+    for (size_t k = 0; k + 5 < door.size(); k += 6) if (door[k] < gPlans.size() && door[k + 1] < gPlans[door[k]].gate.size()) gGlass.push_back({door[k], door[k + 1], door[k + 2], {door[k + 3], door[k + 4], door[k + 5]}, false});
+    for (size_t k = 0; k * 4 + 3 < win.size() && k < wide.size(); k++) if (const uint32_t* q = &win[k * 4]; q[0] < gPlans.size() && q[1] < gPlans[q[0]].gate.size() && size_t(q[2]) + q[3] <= gWinV.size()) gWin.push_back({q[0], q[1], q[2], q[3], false, wide[k]});
+}
 bool within(vec3 p, Box* all) { for (auto& q : gPlans) if (roomAt(q, p) != OUT) { if (all) *all = q.all; return true; } return false; }
 static bool here(size_t k) { auto& s = *gSites[k]; return s.st == Site::HERE && (!gGpu || s.gpu); }
 int hollow(vec3 p) { for (size_t k = 0; k < gPlans.size(); k++) if (roomAt(gPlans[k], p) != OUT) return here(k) ? 1 : -1;

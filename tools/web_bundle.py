@@ -1,59 +1,109 @@
-"""Packs the runtime assets for the browser: 1K textures, packed world data, one download for the overcast light and one for every other hour."""
-import hashlib, io, json, os, subprocess, sys
+"""Packs what the browser reads into build-web/site: the cooked world of every tier (morningside --cook), pictures at the size a tier shows, light, people, sounds. world.json names it all.
+
+A set is a list of files in parts of at most 8 MB, named by their content: hosts limit the size of a file, a part that has not changed is not downloaded twice, and a new version can be uploaded beside the running one, world.json last."""
+import concurrent.futures, hashlib, io, json, os, struct, zlib
+import numpy as np
 from PIL import Image
-R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); O = os.path.join(R, 'build-web', 'site'); T = os.path.join(R, 'build-web', 'tmp'); os.makedirs(T, exist_ok=True); os.makedirs(O, exist_ok=True)
-SIZE, PART = 1024, 24 << 20
-HEAD = b'MORNINGSIDE PACK'  # A part must not begin with a picture's first bytes: hosts sniff them and refuse the file.
-core = []
-for n, st in (('terrain', 4), ('buildings', 12), ('ground', 36), ('riverpark', 12), ('riverside_z', 4)):
-    dst = f'{T}/{n}.pak'; src = f'{R}/assets/world/{n}.bin'
-    if not os.path.exists(dst) or os.path.getmtime(dst) < os.path.getmtime(src): subprocess.run([f'{R}/build/morningside', '--pack', src, dst, str(st)], check=True)
-    core.append((f'assets/world/{n}.pak', open(dst, 'rb').read()))
-for n in ('features', 'riverside'): core.append((f'assets/world/{n}.json', open(f'{R}/assets/world/{n}.json', 'rb').read()))
-for n in ('caps.txt', 'moves.txt', 'close_ground.bin', 'close_z.bin', 'paving.bin', 'north_ground.bin', 'south_ground.bin', 'south_far.bin', 'skyline.pak', 'skyland.pak', 'skyroad.pak', 'chapel_light.pak'): core.append((f'assets/world/{n}', open(f'{R}/assets/world/{n}', 'rb').read()))
-core.append(('assets/world/rooftone.bin', open(f'{R}/assets/world/rooftone.bin', 'rb').read()))      # how pale each flat roof is
-core.append(('assets/world/floors.txt', open(f'{R}/assets/world/floors.txt', 'rb').read()))      # the ground on the plots that no house covers
-core.append(('assets/world/walls.txt', open(f'{R}/assets/world/walls.txt', 'rb').read()))      # back walls that a few houses left out (city.cpp)
-core.append(('assets/world/drive_level.bin', open(f'{R}/assets/world/drive_level.bin', 'rb').read()))      # true heights of Morningside Drive (area_drivelevel.cpp)
-for d in ('shaders', 'assets/ui', 'assets/models', 'assets/type', 'assets/person', 'assets/birds', 'assets/dogs'):
-    for f in sorted(os.path.relpath(os.path.join(a, q), f'{R}/{d}') for a, _, b in os.walk(f'{R}/{d}') for q in b):
-        if not f.endswith('.txt'): core.append((f'{d}/{f}', open(f'{R}/{d}/{f}', 'rb').read()))
-for f in sorted(os.listdir(f'{R}/assets/sound')):
-    if not f.endswith('.md'): core.append((f'assets/sound/{f}', open(f'{R}/assets/sound/{f}', 'rb').read()))
-for f in sorted(os.listdir(f'{R}/assets/textures')):
-    p = f'{R}/assets/textures/{f}'
-    if os.path.isdir(p): continue
-    if f.endswith('.jpg'):
-        im = Image.open(p)
-        if im.size[0] > SIZE: im = im.resize((SIZE, SIZE), Image.BOX)
-        b = io.BytesIO(); im.save(b, 'JPEG', quality=80 if '_n.' in f else 78, subsampling=2); core.append((f'assets/textures/{f}', b.getvalue()))
-    else: core.append((f'assets/textures/{f}', open(p, 'rb').read()))
-for f in sorted(os.listdir(f'{R}/assets/textures/rooms')):      # pictures of rooms: half the size, and the distances untouched by any smoothing across their edges
-    p = f'{R}/assets/textures/rooms/{f}'
-    if f.endswith('.txt'): core.append((f'assets/textures/rooms/{f}', open(p, 'rb').read())); continue
-    im = Image.open(p); im = im.resize((im.size[0] // 2, im.size[1] // 2), Image.BOX if f.endswith('.jpg') else Image.NEAREST) if im.size[1] > 256 else im; b = io.BytesIO(); im.save(b, 'JPEG' if f.endswith('.jpg') else 'PNG', quality=80); core.append((f'assets/textures/rooms/{f}', b.getvalue()))
-index = {'core': {'files': [], 'parts': []}, 'lights': [], 'inside': {}}
-os.makedirs(f'{O}/inside', exist_ok=True)
-for f in sorted(os.listdir(f'{R}/assets/inside')):      # interiors: their plans go with the world, their packs are fetched when somebody comes near (Module.needInside)
-    d = open(f'{R}/assets/inside/{f}', 'rb').read(); n, e = os.path.splitext(f)
-    if e == '.plan': core.append((f'assets/inside/{f}', d))
-    elif e == '.pak': q = f'inside/{n}-{hashlib.sha1(d).hexdigest()[:6]}.pak'; open(f'{O}/{q}', 'wb').write(d); index['inside'][n] = q
-for f in os.listdir(f'{O}/inside'):
-    if f'inside/{f}' not in index['inside'].values(): os.remove(f'{O}/inside/{f}')
-def write(name, items):
-    parts, files, cur = [], [], bytearray(HEAD)
+R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); W = os.path.join(R, 'build-web'); O = os.path.join(W, 'site'); T = os.path.join(W, 'tmp'); os.makedirs(T, exist_ok=True); os.makedirs(O, exist_ok=True)
+PART = 8 << 20; HEAD = b'MORNINGSIDE PACK'  # A part must not begin with a picture's first bytes: hosts sniff them and refuse the file.
+PLAIN, DEFLATED, PICTURE, _, WITHALPHA = range(5)  # what loader-worker.js does with a file
+ONCE, AGAIN, OPEN = range(3)  # the engine reads it once; it may ask again; the same, and it stays unpacked
+def cached(key, make):  # results of slow work, kept under a hash of what went in
+    p = os.path.join(T, hashlib.sha1(repr(key).encode()).hexdigest())
+    if not os.path.exists(p):
+        d = make()
+        with open(p + '.part', 'wb') as f: f.write(d)
+        os.replace(p + '.part', p)
+    return open(p, 'rb').read()
+def stamp(p): s = os.stat(p); return (os.path.relpath(p, R), s.st_size, int(s.st_mtime))
+def deflate(p, what=AGAIN):
+    raw = open(p, 'rb').read(); d = cached(('deflate', hashlib.sha1(raw).hexdigest()), lambda: zlib.compress(raw, 9)); return [(DEFLATED, d, None, what) if len(d) < len(raw) * .97 else (PLAIN, raw, None, what)][0]
+def webp(im, q): b = io.BytesIO(); im.save(b, 'WEBP', quality=q, method=6); return b.getvalue()
+def picture(p, most, q):  # at most so many pixels wide; clear parts travel in a second picture
+    def small():
+        im = Image.open(p); w, h = im.size; k = max(1, w // most); return im.convert('RGBA' if im.mode == 'RGBA' else 'RGB').resize((w // k, h // k), Image.BOX) if k > 1 else im.convert('RGBA' if im.mode == 'RGBA' else 'RGB')
+    a = cached(('colour', stamp(p), most, q), lambda: webp(small().convert('RGB'), q)); im = Image.open(p)
+    if im.mode != 'RGBA' or im.getextrema()[3][0] == 255: return PICTURE, a, None, ONCE
+    return WITHALPHA, a, cached(('alpha', stamp(p), most, q), lambda: webp(small().getchannel('A').convert('RGB'), 88)), ONCE
+def exact(p, most):  # numbers in a picture (distances): nothing may be smoothed or lost
+    def make():
+        im = Image.open(p).convert('RGB'); k = max(1, im.size[0] // most); im = im.resize((im.size[0] // k, im.size[1] // k), Image.NEAREST); b = io.BytesIO(); im.save(b, 'WEBP', lossless=True, quality=100, method=6); return b.getvalue()
+    return PICTURE, cached(('exact', stamp(p), most), make), None, ONCE
+def under(d, skip=()): return [os.path.relpath(os.path.join(a, f), R) for a, _, b in sorted(os.walk(os.path.join(R, d))) for f in sorted(b) if not f.endswith(skip)]
+def base(low):
+    for f in under('shaders') + ['assets/ui/font.json', 'assets/world/sprigs.bin', 'assets/textures/rooms/rooms.txt']: yield f, lambda f=f: deflate(f'{R}/{f}', OPEN if f.startswith('shaders') or f.startswith('assets/ui') else ONCE)
+    for f in ('assets/light/open.pak', 'assets/world/nav.bin', 'assets/world/doors.txt'): yield f, lambda f=f: quarter(f'{R}/{f}') if low and f.endswith('open.pak') else deflate(f'{R}/{f}', OPEN)
+    yield 'assets/ui/font.png', lambda: exact(f'{R}/assets/ui/font.png', 4096)
+def pictures(size):
+    d = 'assets/textures'
+    for f in sorted(os.listdir(f'{R}/{d}')):
+        if f.endswith('.jpg'): yield f'{d}/{f}', lambda f=f: picture(f'{R}/{d}/{f}', size, 72 if f.endswith('_n.jpg') else 74 if f.endswith('_c.jpg') else 60)
+        elif f.endswith('.png'): yield f'{d}/{f}', lambda f=f: picture(f'{R}/{d}/{f}', min(size, 1024), 74)
+    for f in sorted(os.listdir(f'{R}/{d}/rooms')):
+        half = min(512, size); p = f'{R}/{d}/rooms/{f}'
+        if f.endswith('.txt'): continue
+        yield f'{d}/rooms/{f}', lambda f=f, p=p: (exact(p, half if Image.open(p).size[0] > 512 else half // 2) if f.endswith('.png') else picture(p, half if Image.open(p).size[0] > 512 else half // 2, 72))
+    for f in under('assets/person'):
+        if f.endswith(('.jpg', '.png')): yield f, lambda f=f: picture(f'{R}/{f}', min(1024, size), 74)
+def halved(p):  # the light of the campus with probes every four metres instead of two (render.cpp: saveVolume): for telephones, a quarter of the size
+    def make():
+        d = open(p, 'rb').read(); n, st = struct.unpack('<II', d[:8]); raw = np.cumsum(np.frombuffer(zlib.decompress(d[8:]), np.uint8).reshape(st, n // st), axis=1, dtype=np.uint8).T.reshape(-1); nx, ny, nz = struct.unpack('<iii', raw[:12].tobytes()); head = bytearray(raw[:48].tobytes()); cell = struct.unpack_from('<3f', head, 24)
+        v = raw[48:].reshape(nz, ny, nx, st).astype(np.uint16); v = np.pad(v, ((0, 0), (0, ny & 1), (0, nx & 1), (0, 0)), 'edge'); v = (v[:, ::2, ::2] + v[:, 1::2, ::2] + v[:, ::2, 1::2] + v[:, 1::2, 1::2] + 2) // 4; struct.pack_into('<iii', head, 0, v.shape[2], v.shape[1], nz); struct.pack_into('<3f', head, 24, cell[0] * 2, cell[1] * 2, cell[2])
+        o = np.concatenate([np.frombuffer(bytes(head), np.uint8), v.astype(np.uint8).reshape(-1)]).reshape(-1, st).T; return struct.pack('<II', o.size, st) + zlib.compress(np.diff(o, axis=1, prepend=np.uint8(0)).astype(np.uint8).tobytes(), 9)
+    return PLAIN, cached(('halved', stamp(p)), make), None, OPEN
+def light(names, half=False):
+    for n in names: yield f'assets/light/{n}.pak', lambda n=n: halved(f'{R}/assets/light/{n}.pak') if half and n.startswith('gi0') else deflate(f'{R}/assets/light/{n}.pak', OPEN)
+def quarter(p):  # how open the sky is over the ground, 32 cm instead of 16
+    def make():
+        d = open(p, 'rb').read(); n, st = struct.unpack('<II', d[:8]); raw = np.cumsum(np.frombuffer(zlib.decompress(d[8:]), np.uint8).reshape(st, n // st), axis=1, dtype=np.uint8).T.reshape(-1); w, h = struct.unpack('<ii', raw[:8].tobytes()); v = raw[24:24 + w * h].reshape(h, w).astype(np.uint16); v = np.pad(v, ((0, h & 1), (0, w & 1)), 'edge'); v = ((v[::2, ::2] + v[1::2, ::2] + v[::2, 1::2] + v[1::2, 1::2] + 2) // 4).astype(np.uint8)
+        o = np.concatenate([np.frombuffer(struct.pack('<ii', v.shape[1], v.shape[0]) + raw[8:24].tobytes(), np.uint8), v.reshape(-1)]); return struct.pack('<II', o.size, 1) + zlib.compress(np.diff(o, prepend=np.uint8(0)).astype(np.uint8).tobytes(), 9)
+    return PLAIN, cached(('quarter', stamp(p)), make), None, OPEN
+def cooked(tier):  # names of the blocks: those one waits for, those that follow, pieces that come when somebody gets near
+    d = os.path.join(W, f'cooked{tier}'); late = open(f'{d}/late.txt').read().split(); order = {'world.blk': 0, 'walk.blk': 1, 'life.blk': 2, 'maps.blk': 3, 'people.blk': 4}; all = sorted((f for f in os.listdir(d) if f.endswith('.blk')), key=lambda f: (order.get(f, 9), f)); near = [f for f in all if f.startswith(('square', 'pack'))]
+    return [f for f in all if f[:-4] not in late and f not in near], [f'{n}.blk' for n in late], near
+def blocks(tier, names):
+    for f in names: yield f'cooked/{f}', lambda f=f: deflate(f'{W}/cooked{tier}/{f}', ONCE)
+def later(size):  # letters, birds and dogs
+    for f in ('assets/birds/birds.bin', 'assets/dogs/dogs.bin'): yield f, lambda f=f: deflate(f'{R}/{f}', ONCE)
+    for f in sorted(os.listdir(f'{R}/assets/birds')):
+        if f.endswith(('.jpg', '.png')): yield f'assets/birds/{f}', lambda f=f: picture(f'{R}/assets/birds/{f}', 4096 if f == 'wings.png' else 512, 74)
+    for f in ('print.bin', 'art.txt'): yield f'assets/type/{f}', lambda f=f: deflate(f'{R}/assets/type/{f}', ONCE)
+    for f in ['print.png'] + sorted(f for f in os.listdir(f'{R}/assets/type') if f.startswith('art') and f.endswith('.png')): yield f'assets/type/{f}', lambda f=f: exact(f'{R}/assets/type/{f}', 4096)
+def sounds():
+    for d in ('assets/sound', 'assets/sound_varied'):
+        for f in sorted(os.listdir(f'{R}/{d}')) if os.path.isdir(f'{R}/{d}') else []:
+            if not f.endswith('.md'): yield f'{d}/{f}', lambda f=f, d=d: deflate(f'{R}/{d}/{f}', OPEN)
+def write(items, alone=False):  # alone: a part for each file
+    names, makes = zip(*items); parts, files, cur = [], [], bytearray(HEAD)
+    with concurrent.futures.ThreadPoolExecutor(int(os.environ.get('JOBS', os.cpu_count() or 4))) as pool: made = list(pool.map(lambda f: f(), makes))
     def flush():
-        if len(cur) > len(HEAD): fn = f'{name}{len(parts)}-{hashlib.sha1(cur).hexdigest()[:6]}.bin'; open(f'{O}/{fn}', 'wb').write(cur); parts.append([fn, len(cur)]); cur[:] = HEAD
-    for path, data in items:
-        if len(cur) + len(data) > PART: flush()
-        files.append([path, len(parts), len(cur), len(data)]); cur.extend(data)
+        if len(cur) > len(HEAD): n = f'w-{hashlib.sha1(cur).hexdigest()[:12]}.bin'; open(f'{O}/{n}', 'wb').write(cur); parts.append([n, len(cur)]); cur[:] = HEAD
+    for path, (kind, a, b, keep) in zip(names, made):
+        if alone or len(cur) + len(a) + len(b or b'') > PART: flush()
+        e = [path, len(parts), len(cur), len(a), kind, 0, keep]; cur.extend(a)
+        if b: e.append([len(cur), len(b)]); cur.extend(b)
+        files.append(e)
     flush(); return {'files': files, 'parts': parts}
-for k in (0, 1): core.append((f'assets/light/gi{k}_open.pak', open(f'{R}/assets/light/gi{k}_open.pak', 'rb').read()))      # shared by every light
-core.append(('assets/light/open.pak', open(f'{R}/assets/light/open.pak', 'rb').read()))      # how open the sky is over the ground
-index['core'] = write('core', core)
-for p, names in (('overcast', ('sky_overcast', 'gi0_overcast', 'gi1_overcast')), ('day', ('gi1_sky', 'gi1_lamps', 'sun1', 'gi0_sky', 'gi0_lamps', 'sun0'))):      # the overcast looks; every other hour and weather
-    index['lights'].append(write('light-' + p, [(f'assets/light/{n}.pak', open(f'{R}/assets/light/{n}.pak', 'rb').read()) for n in names]))
-json.dump(index, open(f'{O}/index.json', 'w')); keep = {p[0] for q in [index['core']] + index['lights'] for p in q['parts']}      # named by content: a new version can be uploaded beside the running one, its index last
+OVERCAST, ANYHOUR = ['sky_overcast', 'gi0_open', 'gi1_open', 'gi0_overcast', 'gi1_overcast'], ['gi1_sky', 'gi1_lamps', 'sun1', 'gi0_sky', 'gi0_lamps', 'sun0']
+sets = {'sound': write(sounds())}; tiers = [k for k in range(3) if os.path.exists(os.path.join(W, f'cooked{k}', 'late.txt'))]; index = {'v': 1, 'tiers': {}, 'later': {}}
+for k in tiers:
+    size = 512 if k == 0 else 1024; name = f'pictures{size}'; low = 'half' if k == 0 else 'full'
+    if name not in sets: sets[f'base-{low}'] = write(base(k == 0)); sets[name] = write(pictures(size)); sets[f'overcast-{low}'] = write(light(OVERCAST, k == 0)); sets[f'anyhour-{low}'] = write(light(ANYHOUR, k == 0))
+    now, late, near = cooked(k); sets[f'tier{k}'] = write(blocks(k, now)); sets[f'more{k}'] = write(list(blocks(k, late)) + list(later(size))); sets[f'near{k}'] = write(blocks(k, near), True); index['tiers'][k] = [f'tier{k}', f'base-{low}', name, f'overcast-{low}']; index['later'][k] = [f'anyhour-{low}']
+# interiors: their plans are in the cooked world, their packs are fetched when somebody comes near (Module.needInside)
+os.makedirs(f'{O}/inside', exist_ok=True); index['inside'] = {}
+for f in sorted(os.listdir(f'{R}/assets/inside')):
+    if f.endswith('.pak'): d = open(f'{R}/assets/inside/{f}', 'rb').read(); q = f'inside/{f[:-4]}-{hashlib.sha1(d).hexdigest()[:12]}.pak'; index['inside'][f[:-4]] = [q, len(d)]; open(f'{O}/{q}', 'wb').write(d)
+for f in os.listdir(f'{O}/inside'):
+    if f'inside/{f}' not in {q[0] for q in index['inside'].values()}: os.remove(f'{O}/inside/{f}')
+index['sets'] = sets; engine = {}
+for ext in ('js', 'wasm'):
+    d = open(f'{W}/engine.{ext}', 'rb').read(); n = f'engine-{hashlib.sha1(d).hexdigest()[:12]}.{ext}'; open(f'{O}/{n}', 'wb').write(d); engine[ext] = n
+    if ext == 'wasm': engine['size'] = len(d); packed = len(zlib.compress(d, 9))
+index['engine'] = engine; json.dump(index, open(f'{O}/world.json', 'w'), separators=(',', ':'))
+keep = {p[0] for s in sets.values() for p in s['parts']} | {engine['js'], engine['wasm']}  # named by content: a new version can be uploaded beside the running one, its index last
 for f in os.listdir(O):
-    if f.endswith('.bin') and f not in keep: os.remove(f'{O}/{f}')
-print('core %.1f MB, overcast light %.1f MB, any hour %.1f MB' % tuple(sum(p[1] for p in q['parts']) / 1e6 for q in [index['core']] + index['lights']))
+    if (f.startswith(('w-', 'engine-')) and f not in keep) or f in ('index.json', 'engine.js', 'engine.wasm') or f.startswith(('core', 'light-')): os.remove(f'{O}/{f}')
+mb = lambda s: sum(p[1] for p in sets[s]['parts']) / 1e6
+print(', '.join(f'{s} {mb(s):.1f}' for s in sets), f'MB; engine {engine["size"] / 1e6:.1f} MB ({packed / 1e6:.1f} packed)')
+for k in tiers: print(f'tier {k}: {sum(mb(s) for s in index["tiers"][k]) + packed / 1e6:.1f} MB before one enters, {mb(f"more{k}"):.1f} MB after it, {mb(f"near{k}"):.1f} MB in {len(sets[f"near{k}"]["files"])} pieces for those who walk everywhere')

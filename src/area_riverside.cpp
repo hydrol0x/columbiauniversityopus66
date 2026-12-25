@@ -396,4 +396,6 @@ static void build(World& w) {
     arcade(w); size_t n2 = w.st.i.size(); rails(w); fences(w); furniture(w); shelter(w); monuments(w); skateThings(w); courts(w); playgrounds(w); railway(w); riprap(w); traffic(w); size_t n3 = w.st.i.size();
     fprintf(stderr, "riverside: ground %zuk, walls and stairs %zuk, furniture %zuk triangles, %.1fs\n", (n1 - n0) / 3000, (n2 - n1) / 3000, (n3 - n2) / 3000, nowSeconds() - t0);
 }
+#ifndef __EMSCRIPTEN__      // a browser builds nothing (cook.cpp)
 static Own reg({1057389}, build);
+#endif

@@ -1,3 +1,5 @@
+#include "cook.h"
+#include "blocks4.h"
 #include "rooms.h"
 #include "kept.h"
 #include "render.h"
@@ -129,7 +131,7 @@ void Renderer::loadRooms(std::vector<float>& m, int& rows) {
     static const float P[8][3] = {{1, 1, 1}, {1, .97f, .88f}, {.94f, .98f, 1}, {.93f, 1, .93f}, {1, .91f, .84f}, {.86f, .88f, .90f}, {1.04f, 1.03f, 1}, {.95f, .86f, .72f}};
     for (int k = 0; k < n; k++) { const Room& r = gRooms[size_t(k)]; const float* p = P[r.paint & 7]; const float v[12] = {r.x0, r.w, r.z0, r.h, float(r.pic) + (r.flip ? .5f : 0), r.depth, std::cos(r.dir), std::sin(r.dir), p[0], p[1], p[2], .6f + .8f * u01(size_t(k), 9) + (r.hall ? 4 : 0)}; memcpy(T((k % PER) * 3, M_COUNT + 1 + k / PER), v, sizeof v); }
     // the pictures: pairs of layers, the room by its own lamps with the distances, and by daylight with the marks
-    const int w0 = web ? 512 : 1024, h0 = w0 / 2, levels = web ? 7 : 8; std::vector<size_t> at{0}; for (int l = 0; l < levels; l++) at.push_back(at[size_t(l)] + size_t(w0 >> l) * size_t(h0 >> l) * (bc ? 1 : 4)); const GLenum fmt = bc ? 0x8C4F : 0x8C43; std::vector<std::vector<uint8_t>> out(LAYERS * 2); const double t0 = nowSeconds();
+    const int w0 = web ? 512 : 1024, h0 = w0 / 2, levels = web ? 7 : 8; std::vector<size_t> at{0}; for (int l = 0; l < levels; l++) at.push_back(at[size_t(l)] + size_t(w0 >> l) * size_t(h0 >> l) * (bc ? 1 : 4)); const GLenum fmt = bc ? packedForm(true, true) : 0x8C43; std::vector<std::vector<uint8_t>> out(LAYERS * 2); const double t0 = nowSeconds();
     parallelFor(LAYERS, [&](int L) {
         std::vector<uint8_t> im[2]; for (auto& i : im) i.assign(size_t(w0) * h0 * 4, 90);
         for (int k = 0; k < PICS; k++) if (layerOf(k) == L) {
@@ -139,7 +141,7 @@ void Renderer::loadRooms(std::vector<float>& m, int& rows) {
             else fprintf(stderr, "picture of a room missing: %s\n", f.c_str()); for (auto* p : px) if (p) stbi_image_free(p);
         }
         for (int i = 0; i < 2; i++) { auto& o = out[size_t(L * 2 + i)]; o.resize(at[size_t(levels)]); int w = w0, h = h0; for (int l = 0; l < levels; l++) {
-            uint8_t* d = &o[at[size_t(l)]]; if (!bc) memcpy(d, im[i].data(), size_t(w) * h * 4); else { uint8_t blk[64]; for (int y = 0; y < h; y += 4) for (int x = 0; x < w; x += 4) { for (int b = 0; b < 4; b++) memcpy(&blk[b * 16], &im[i][(size_t(y + b) * w + x) * 4], 16); stb_compress_dxt_block(d, blk, 1, STB_DXT_NORMAL); d += 16; } }
+            uint8_t* d = &o[at[size_t(l)]]; if (!bc) memcpy(d, im[i].data(), size_t(w) * h * 4); else { uint8_t blk[64]; for (int y = 0; y < h; y += 4) for (int x = 0; x < w; x += 4) { for (int b = 0; b < 4; b++) memcpy(&blk[b * 16], &im[i][(size_t(y + b) * w + x) * 4], 16); packBlock(d, blk, true, STB_DXT_NORMAL); d += 16; } }
             if (l + 1 < levels) { std::vector<uint8_t> s(size_t(w / 2) * (h / 2) * 4); for (int y = 0; y < h / 2; y++) for (int x = 0; x < w / 2; x++) for (int c = 0; c < 4; c++) { const uint8_t* p = &im[i][(size_t(y * 2) * w + x * 2) * 4 + size_t(c)]; s[(size_t(y) * (w / 2) + x) * 4 + size_t(c)] = uint8_t((p[0] + p[4] + p[w * 4] + p[w * 4 + 4] + 2) / 4); } im[i].swap(s); w /= 2; h /= 2; } } }
     });
     glGenTextures(1, &texRooms); glBindTexture(GL_TEXTURE_2D_ARRAY, texRooms); for (int l = 0; l < levels; l++) { const int w = w0 >> l, h = h0 >> l; const size_t sz = at[size_t(l) + 1] - at[size_t(l)]; std::vector<uint8_t> a; for (auto& o : out) a.insert(a.end(), o.begin() + long(at[size_t(l)]), o.begin() + long(at[size_t(l)] + sz)); if (bc) glCompressedTexImage3D(GL_TEXTURE_2D_ARRAY, l, fmt, w, h, LAYERS * 2, 0, GLsizei(a.size()), a.data()); else glTexImage3D(GL_TEXTURE_2D_ARRAY, l, GLint(fmt), w, h, LAYERS * 2, 0, GL_RGBA, GL_UNSIGNED_BYTE, a.data()); }
@@ -155,10 +157,11 @@ void Renderer::stepRooms(bool dated, float hour, float lit) {
 // How bright the picture was (lum.frag, log2) is laid into a free cell of the table that the shader of the rooms reads (eyeKeeps in rooms.glsl). After dark the eye opens before a wall that no lamp reaches, and a lit window in it would burn white: there the rooms are seen dimmer, as they are when one stands before them.
 // The number never leaves the graphics card: reading it back made every frame wait, even three frames late.
 void Renderer::eyeOnRooms(GLuint f) {
-    static GLuint to = 0; if (!texMat || !roomRow) return; if (!to) { glGenFramebuffers(1, &to); glBindFramebuffer(GL_FRAMEBUFFER, to); glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, texMat, 0); }
+    static GLuint to = 0; if (!texMat || !roomRow || !gCan.float32) return; if (!to) { glGenFramebuffers(1, &to); glBindFramebuffer(GL_FRAMEBUFFER, to); glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, texMat, 0); }
     glBindFramebuffer(GL_READ_FRAMEBUFFER, f); glBindFramebuffer(GL_DRAW_FRAMEBUFFER, to); glBlitFramebuffer(0, 0, 1, 1, 1000, M_COUNT, 1001, M_COUNT + 1, GL_COLOR_BUFFER_BIT, GL_NEAREST);
 }
 void hallPane(World& w, vec3 p, float yaw, float hw, float hh, float seed) {
     if (w.proto("hall_doorpane") < 0) { Proto q; q.name = "hall_doorpane"; q.nlod = 1; q.dist[0] = 1e9f; q.radius = 1.6f; q.shadow = false; MeshBuilder b; b.quad({-1, 0, -1}, {1, 0, -1}, {1, 0, 1}, {-1, 0, 1}, M_GLASS); for (auto& v : b.v) { v.u = v.p.x; v.v = v.p.z; v.p = {0, 0, 0}; } q.lod[0].v = b.v; q.lod[0].i = b.i; w.addProto(std::move(q)); }
     w.put("hall_doorpane", p, yaw, hw, hh, {}, 1, seed);
 }
+void roomsArk(Ark& a) { a(gRooms); }

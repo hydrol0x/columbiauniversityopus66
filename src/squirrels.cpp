@@ -1,5 +1,6 @@
 // What the squirrels do: each has a tree of its own by a lawn. It hops about there, noses in the grass, sits up with a nut, goes up its tree and out on a limb, and when somebody comes near it runs to a trunk and up on the far side.
 // It moves along paths that are found first, step by step on whatever is really there: grass, the flare of the roots, bark, a limb. See birds.h; the body is in birdbody.cpp, made by tools/birds/squirrel.py.
+#include "cook.h"
 #include "birds.h"
 #include "bvh.h"
 #include "people.h"
@@ -162,3 +163,4 @@ void squirrelShow(const char* pose, float t, SquirrelPose& p, vec3& ahead, vec3&
     static const char* A[] = {"go", "stand", "forage", "sit", "alert", "cling", "rest"}; if (!strcmp(pose, "model")) return; Act a = LOOK; for (int k = 0; k < 7; k++) if (!strcmp(pose, A[k])) a = Act(k); (void)ahead; (void)up; p = Woods::still(a, a == SIT, false);
     if (a == GO) { Squirrel b; b.act = GO; b.at.n = {0, 0, 1}; b.at.d = {1, 0, 0}; const float hop = t < 1 ? .32f : .66f; for (int k = 0; k <= 60; k++) b.way.push_back({{k * .066f, 0, 0}, {0, 0, 1}, k * .066f}); b.stride = hop; b.s = hop * (2 + t - std::floor(t)); b.at = Woods::along(b.way, b.s); b.plum = 0; static Woods q; static Bvh none; q.col = &none; vec3 x, y; q.hold(b, 1 / 60.f, x, y); p = q.show; }
 }
+void squirrelsArk(Ark& a, const World& w, const Bvh& col) { std::vector<int> kinds; for (auto& q : W.wood) kinds.push_back(q.first); a(kinds, W.tree, W.homes); for (int k : kinds) walkArk(a, W.wood[k], a.tier > 2 ? 0 : 2048.f); if (!a.out) W.w = &w, W.col = &col; }

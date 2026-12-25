@@ -20,12 +20,28 @@ Stone layStone(int mat, vec2 q, float ch, float phase, vec2 ed) {
 }
 // A plain round shaft within reach was dressed with a drag from top to bottom: fine upright lines, 2 to 5 mm apart, broken off after a hand or two (north porch of Low, autumn film 1124). Known by its bend: radius 20 cm to 1 m; flat walls and flutes are left alone
 void draggedShaft(vec3 gN, float dist, inout vec3 alb, inout vec3 N) {
-    if (dist > 4.5 || abs(gN.z) > .25) return; float px = length(fwidth(vP.xy)) * .7 + 1e-5, bend = length(fwidth(gN.xy)) / (length(fwidth(vP.xy)) + 1e-5), k = smoothstep(.8, 1.2, bend) * smoothstep(6., 4., bend) * sat(1.6 - px * 420.) * smoothstep(4.5, 3., dist); if (k <= 0.) return;
+#if TIER < 1
+    return;
+#endif
+   if (dist > 4.5 || abs(gN.z) > .25) return; float px = length(fwidth(vP.xy)) * .7 + 1e-5, bend = length(fwidth(gN.xy)) / (length(fwidth(vP.xy)) + 1e-5), k = smoothstep(.8, 1.2, bend) * smoothstep(6., 4., bend) * sat(1.6 - px * 420.) * smoothstep(4.5, 3., dist); if (k <= 0.) return;
     float a = atan(gN.y, gN.x) * 118., z = vP.z * 2.7, b = vnoise(vec2(a, z)), c = vnoise(vec2(a * 2.3 + 9., z * 1.9)), d = vnoise(vec2(a + .3, z)), e = vnoise(vec2(a * 2.3 + 9.69, z * 1.9)), h = b * .6 + c * .4;
     alb *= 1. + k * (.17 * (h - .5) - .10 * smoothstep(.36, .18, h)); N = normalize(N + vec3(-gN.y, gN.x, 0.) * k * .55 * ((b - d) * .6 + (c - e) * .4));
 }
 // large marks: each stone its own faint clouds, rain, soot, splash; then the joints. mean: colour of the stone, foot: height above the ground (99: unknown)
 void paleFace(int mat, bool ashlar, bool ledge, Stone s, vec2 q, vec3 gN, vec3 T, vec3 B, vec3 mean, float foot, inout vec3 alb, inout vec3 N, inout float rough, inout float ao) {
+#if TIER < 1
+    // a telephone: the scan evened out, runs under the ledges, splash at the foot, the joints. The rest is finer than its picture shows
+    bool wall = abs(gN.z) < .5, clean = vE.w > 0. && vE.w < .02; float a = texture(uAlb, vec3(q * .043, 23.)).g + texture(uAlb, vec3(q * .0117 + .37, 23.)).g; alb *= clamp(1. + (a / .53 - 1.) * .15, .9, 1.1); if (vE.z < .002 && IS(MARBLEM)) return;
+    if (wall) {
+        float r1 = vnoise(vec2(q.x * 1.7, q.y * .06)), r2 = vnoise(vec2(q.x * 5.3, q.y * .13 + 7.)), runs = r1 * .6 + r2 * .4; if (clean) alb = mix(alb, mean, .35); alb *= mix((.925 + .07 * runs) * .985, 1., clean ? .6 : 0.);
+#ifndef INST
+        float dl = vE.x * 255. / 127. * 8.; if (dl < 7.9) alb *= 1. - vec3(.40, .395, .385) * (.55 + .5 * r1) * max(exp(-dl * 1.1) * .7, smoothstep(.34, .98, r2 * .85 + .08 + .25 * exp(-dl * .5)) * 1.15 * exp(-dl * .42));
+        if (foot < 3.) alb *= mix(vec3(1.), vec3(.80, .805, .765), smoothstep(1., .05, foot + (runs - .5) * .7) * step(-1.5, foot) * .75);
+#endif
+    } else if (ledge && abs(gN.z) > .5) alb *= gN.z > 0. ? mix(vec3(.80, .80, .77), vec3(.62, .62, .57), sat(a * 1.9 - .5)) : vec3(.90, .89, .87);
+    if (!ashlar) return; float k = clean ? .55 : 1.; vec2 jw = vec2(mix(.0018, .0038, s.open)), w = (vec2(fwidth(q.x), fwidth(q.y)) + 1e-4) * 1.4, d = abs(s.jd), cov = max(min(jw, d + .5 * w) - max(-jw, d - .5 * w), 0.) / w; float j = max(cov.x, cov.y);
+    alb *= mix(vec3(1.), (1. + (s.h.x - .5) * .09) * mix(vec3(1.013, 1.008, .977), vec3(.983, 1.008, 1.026), s.h.y), clean ? .6 : 1.) * (1. - k * .69 * mix(d.y < jw.y + w.y ? .42 : .24, 1., s.open) * j) * (1. - k * .07 * exp(-min(d.x, d.y) * 60.)); ao *= 1. - .3 * j; rough = min(1., rough + .1 * j);
+#else
     bool wall = abs(gN.z) < .5, clean = vE.w > 0. && vE.w < .02; vec2 qc = ashlar ? q * 1.6 + s.bo * 23. : q; float a = texture(uAlb, vec3(qc * .043, 23.)).g + texture(uAlb, vec3(q * .0117 + .37, 23.)).g;
     alb *= clamp(1. + (a / .53 - 1.) * .15, .9, 1.1) * (1. + .045 * (vnoise(qc * vec2(2.6, 3.4)) - .5) + .022 * (vnoise(qc * vec2(6.5, 11.) + 3.) - .5));
     if (IS(MARBLEM)) { vec2 g = qc + vec2(.3, .13) * vec2(vnoise(qc * 1.9), vnoise(qc * 1.9 + 7.)); g = vec2(g.x * .97 + g.y * .26, g.y * .97 - g.x * .26); float c = smoothstep(.38, .72, vnoise(qc * vec2(1.3, 2.3) + 9.)), v = smoothstep(.60, .92, vnoise(g * vec2(1.4, 21.)) * .7 + vnoise(g * vec2(4.7, 57.) + 3.) * .3), v2 = smoothstep(.62, .9, vnoise(g * vec2(7., 19.) + 11.) * .65 + vnoise(g * vec2(23., 41.)) * .35);
@@ -58,6 +74,7 @@ void paleFace(int mat, bool ashlar, bool ledge, Stone s, vec2 q, vec3 gN, vec3 T
     alb *= mix(vec3(1.), (1. + (s.h.x - .5) * mix(.085, .10, open)) * mix(vec3(1.013, 1.008, .977), vec3(.983, 1.008, 1.026), s.h.y) * (odd > .95 ? .92 : odd < .04 ? 1.06 : 1.), clean ? .6 : 1.);
     alb *= (1. - k * js * j) * (1. - .17 * chip * (1. - j)) * (1. - k * mix(.05, .11, open) * exp(-min(d.x, d.y) * 60.) * min(1., .02 / px) * (.3 + 1.4 * vnoise(q * 2.7))); ao *= 1. - .3 * j * near; rough = min(1., rough + .1 * j);
     vec2 nd = sign(s.jd) * smoothstep(jw + .0035, jw + .0004, d) * step(jw * .7, d) * clamp(.0035 / fw, 0., 1.); N = normalize(N + (T * nd.x + B * nd.y) * .45 * k + (T * (s.h.x - .5) + B * (s.h.y - .5)) * .014 * k);
+#endif
 }
 // Cast walls (concrete that knows its height below a coping; tour 492): marks of the 10 cm boards, black crust in patches under the edge, thin tears, spots of lichen.
 void castWall(vec2 q, float dl, vec3 mean, inout vec3 alb) {

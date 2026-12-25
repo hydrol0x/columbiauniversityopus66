@@ -1,0 +1,41 @@
+// The finished world as data. The native program builds it once and writes down what is left when all the building is done (--cook DIR TIER); a browser reads that instead of building (cook.cpp, web/loader.js).
+// One description serves both ways: every part of the engine that keeps something of the finished world has a function that names it to an Ark, which writes it down or puts it back.
+#pragma once
+#include "gl.h"
+#include "bvh.h"
+#include "world.h"
+#include <cmath>
+#include <cstring>
+#include <map>
+#include <string>
+#include <type_traits>
+#include <unordered_map>
+#include <vector>
+struct Ark {
+    bool out = true, good = true; int tier = 2; std::vector<uint8_t> d; size_t at = 0;      // out: writes; d: the block that is being written or read
+    void raw(void* p, size_t n);                                                   // so many bytes as they are
+    void row(void* p, size_t n, size_t size);                                      // n values of `size` bytes in a row, packed (meshoptimizer's codec)
+    template <class T> void one(T& x) { if constexpr (std::is_trivially_copyable_v<T>) raw(&x, sizeof x); else x.ark(*this); }      // what is no plain value says itself what of it is kept
+    void one(std::string& s) { uint32_t n = uint32_t(s.size()); raw(&n, 4); if (!out) s.assign(have(n) ? n : 0, 0); if (!s.empty()) raw(&s[0], s.size()); }
+    template <class A, class B> void one(std::pair<A, B>& p) { one(p.first); one(p.second); }
+    template <class T> void one(std::vector<T>& v) {
+        uint32_t n = uint32_t(v.size()); raw(&n, 4); if constexpr (std::is_trivially_copyable_v<T>) { if (!out) std::vector<T>(n).swap(v); if (n) row(v.data(), n, sizeof(T)); } else { if (!out) { v.clear(); v.resize(have(n) ? n : 0); } for (auto& x : v) one(x); } }
+    template <class K, class V> void one(std::map<K, V>& m) { table(m); } template <class K, class V> void one(std::unordered_map<K, V>& m) { table(m); }
+    template <class T, class... R> void operator()(T& a, R&... r) { one(a); (one(r), ...); }
+    // the same, but the numbers that start each thing (so many floats of it) only as fine as `steps` to one: what nobody sees need not travel. steps 0: as they are
+    template <class T> void rounded(std::vector<T>& v, float steps, size_t floats = sizeof(T) / 4) { std::vector<T> w; if (out && steps > 0) { w = v; for (auto& x : w) for (size_t k = 0; k < floats; k++) { float f; memcpy(&f, (char*)&x + k * 4, 4); f = std::round(f * steps) / steps; memcpy((char*)&x + k * 4, &f, 4); } one(w); } else one(v); }
+    void triangles(std::vector<uint32_t>& i);                                      // three numbers of corners for each
+    void index(uint32_t* p, size_t n);
+    void corners(Vtx* v, size_t n, float steps, float uvSteps, bool fine); void copies(std::vector<Inst>& v);
+    void buffer(GLenum target, GLuint& id, size_t size, const void* data = nullptr, size_t many = 0);                           // a buffer that is filled once, of elements of `size` bytes; target: GL_ARRAY_BUFFER or GL_ELEMENT_ARRAY_BUFFER, bound to it afterwards
+    void texture(GLenum target, GLuint& id);                                       // a texture that is made once from the world, with all its levels and how it is looked up
+private:
+    bool have(size_t n) { if (at + n > d.size()) good = false; return good; }      // at least a byte for each is still to come
+    template <class M> void table(M& m) { uint32_t n = uint32_t(m.size()); raw(&n, 4); if (out) for (auto& q : m) { auto k = q.first; one(k); one(q.second); } else { m.clear(); for (uint32_t i = 0; i < n && good; i++) { typename M::key_type k{}; one(k); one(m[k]); } } }
+};
+size_t bytesOf(GLuint buffer); void bytesFrom(GLuint buffer, void* to, size_t n);      // what lies in a buffer of the card (cook.cpp, native only)
+struct Player; struct Renderer;
+// what each part keeps
+void trafficArk(Ark& a); void soundArk(Ark& a, World& w, const Bvh& walls); void birdsArk(Ark& a, const World& w, const Bvh& col); void aloftArk(Ark& a, const World& w, const Bvh& col); void soarArk(Ark& a, const World& w, const Bvh& col); void squirrelsArk(Ark& a, const World& w, const Bvh& col);
+void stringsArk(Ark& a); void fountainsArk(Ark& a); void sprigArk(Ark& a); void roomsArk(Ark& a); void indoorsArk(Ark& a); void skylineArk(Ark& a); void personArk(Ark& a); void walkArk(Ark& a, Bvh& b, float steps);
+namespace chapel { void ark(Ark& a); }

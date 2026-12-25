@@ -1,5 +1,6 @@
 // What sounds where on Morningside Heights, and when: avenues, trains, bells, beasts, weather, water, the walker's own feet; and how it reaches the ear: distance, air, walls, head, courts.
 // All strengths are sound pressure levels as a meter would show them, dB(A). 86 of them make a full sine; the ear gets used to noise, so a loud street is turned down a little and a quiet night up.
+#include "cook.h"
 #include "kept.h"
 #include "fountains.h"
 #include "sound.h"
@@ -38,7 +39,7 @@ Air airNow(const Moment& m, double t) {      // the wind and what falls are thos
     const float u = float(std::fmod(t, 7200.)), gu = .5f * std::sin(u * .31f + 1.7f * std::sin(u * .113f)) + .32f * std::sin(u * .83f + 2 * std::sin(u * .21f)) + .18f * std::sin(u * 2.1f + std::sin(u * .57f)); q.wind = std::max(0.f, q.mean * (1 + mixf(.3f, .6f, smoothstep(2, 8.5f, q.mean)) * gu)); return q;
 }
 
-struct Way { std::string name; std::vector<vec2> p; float spl; int kind; };      // kind 2 avenue with buses, 1 street, 3 the parkway. spl: 10 m from its middle, by day
+struct Way { std::string name; std::vector<vec2> p; float spl; int kind; void ark(Ark& a) { a(name, p, spl, kind); } };      // kind 2 avenue with buses, 1 street, 3 the parkway. spl: 10 m from its middle, by day
 enum Kind { FOUNTAIN, POOL, PLANT, VENT, LEAVES, CICADA, KATYDID, CRICKET, INSECTS, SPARROWS, STARLINGS, COO, MURMUR, WATER, AWNING, GUTTER, COOLER, KINDS };
 struct Site { vec3 p; uint8_t kind; float spl, size; float seed; };      // size: nearer than this it grows no louder
 struct Near { const Way* w; vec2 c, d; float e, z; };
@@ -408,3 +409,7 @@ int soundListen(World& w, const std::string& script, const std::string& wav) {
     FILE* f = fopen(wav.c_str(), "wb"); if (!f) return 1; const uint32_t bytes = uint32_t(pcm.size() * 2), h1 = 36 + bytes, sixteen = 16, rate = Mixer::FS, bps = rate * 4; const uint16_t h2[] = {1, 2}, h3[] = {4, 16}; fwrite("RIFF", 1, 4, f); fwrite(&h1, 4, 1, f); fwrite("WAVEfmt ", 1, 8, f); fwrite(&sixteen, 4, 1, f); fwrite(h2, 2, 2, f); fwrite(&rate, 4, 1, f); fwrite(&bps, 4, 1, f); fwrite(h3, 2, 2, f); fwrite("data", 1, 4, f); fwrite(&bytes, 4, 1, f); fwrite(pcm.data(), 2, pcm.size(), f); fclose(f);
     char o[300]; snprintf(o, sizeof o, "mixing %.2f %% of one core, giving orders %.3f ms a frame (worst %.2f), at most %d voices\n", 100 * tm / (nf / 60.), 1000 * tf / nf, 1000 * worst, most); rep += o; printf("%s", rep.c_str()); if (FILE* g = fopen((wav + ".txt").c_str(), "w")) { fprintf(g, "%s\n%s", rep.c_str(), S.log.c_str()); fclose(g); } return 0;
 }
+void soundArk(Ark& a, World& w, const Bvh& walls) { if (a.out && S.ways.empty()) { S.walls = &walls; S.w = &w; S.collect(w); } a(S.ways, S.sites, S.trees, S.poles, S.doors, S.shafts); if (!a.out) { S.walls = &walls; S.w = &w; } }
+#ifdef __EMSCRIPTEN__
+void soundReady() { if (S.started) return; menu(); S.started = true; if (mixer().bank.open()) { S.open = true; deviceOpen(); } }      // the recordings are there (web/loader.js brings them after the start)
+#endif

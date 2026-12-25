@@ -6,6 +6,8 @@
 #include <array>
 #include <cstring>
 #include <unordered_map>
+#include "cook.h"
+#include "meshoptimizer/meshoptimizer.h"
 #include "render.h"
 #include "lists.h"
 #include "meter.h"
@@ -223,4 +225,25 @@ void Skyline::draw(Renderer& r, const vec4 pl[6], const Camera& c) {
     runs.clear(); for (auto& q : roads) if (seen(pl, q.lo, q.hi) && !(r.occOn && r.occ.hidden(q.lo, q.hi))) { runs.add(Renderer::Range{q.first, q.n, q.lo, q.hi}); nt += q.n; } if (nt) { glEnable(GL_POLYGON_OFFSET_FILL); glPolygonOffset(-2, -2); r.drawRuns(runs); glPolygonOffset(0, 0); glDisable(GL_POLYGON_OFFSET_FILL); r.stats[0] += int(nt / 3); nt = 0; } glDepthFunc(GL_LEQUAL);
     if (vaoT) { runs.clear(); for (auto& q : trees) if (seen(pl, q.lo, q.hi) && !(r.occOn && r.occ.hidden(q.lo, q.hi))) { runs.add(Renderer::Range{q.first, q.n, q.lo, q.hi}); nt += q.n; } if (nt) { static Renderer::Prog tree[2]; Renderer::Prog& p = tree[r.idPass]; if (!p.id) p = r.build("skyline.vert", "skytree.frag", r.idPass ? "#define SURFACE\n#define TREES\n#define MATID\n" : "#define SURFACE\n#define TREES\n"); glUseProgram(p.id); glBindVertexArray(vaoT); glDisable(GL_CULL_FACE); r.drawRuns(runs); glEnable(GL_CULL_FACE); r.stats[0] += int(nt / 3); } }
     static const bool say = getenv("SKYSTATS"); if (say) fprintf(stderr, "skyline: %zu tris, %zu cells, %zu trees\n", n / 3, nc, nt / 6);
+}
+void skylineArk(Ark& a) {
+    if (!a.out) { state = 1; glGenVertexArrays(1, &vao); glGenVertexArrays(1, &vaoT); }
+#ifndef __EMSCRIPTEN__
+    const auto keep = cells, keepR = roads;
+#endif
+    for (int k = 0; k < 2; k++) {
+        GLuint b[2] = {}; const void *pv = nullptr, *pi = nullptr; size_t nv = 0, ni = 0; glBindVertexArray(k ? vaoT : vao);
+#ifndef __EMSCRIPTEN__
+        std::vector<FV> v; std::vector<uint32_t> i;      // corners that are alike once; telephones do without what only somebody high in the air sees
+        if (a.out) { GLint q = 0; glGetVertexAttribiv(0, GL_VERTEX_ATTRIB_ARRAY_BUFFER_BINDING, &q); b[0] = GLuint(q); glGetIntegerv(GL_ELEMENT_ARRAY_BUFFER_BINDING, &q); b[1] = GLuint(q); v.resize(bytesOf(b[0]) / sizeof(FV)); i.resize(bytesOf(b[1]) / 4); bytesFrom(b[0], v.data(), v.size() * sizeof(FV)); bytesFrom(b[1], i.data(), i.size() * 4);
+            if (!k && a.tier < 2) { std::vector<uint32_t> o; for (auto* l : {&cells, &roads}) for (auto& c : *l) { const uint32_t f = c.first; if (a.tier == 0) c.mid = c.back = 0; const uint32_t n = c.n + c.low + c.mid + c.back; c.first = uint32_t(o.size()); o.insert(o.end(), i.begin() + f, i.begin() + f + n); } i.swap(o); }
+            if (a.tier < 3 && !i.empty()) { for (auto& q : v) { q.p.x = std::round(q.p.x * 64) / 64; q.p.y = std::round(q.p.y * 64) / 64; q.p.z = std::round(q.p.z * 64) / 64; } std::vector<uint32_t> m(v.size()); size_t n = meshopt_generateVertexRemap(m.data(), i.data(), i.size(), v.data(), v.size(), sizeof(FV)); std::vector<FV> w(n); meshopt_remapVertexBuffer(w.data(), v.data(), v.size(), sizeof(FV), m.data()); meshopt_remapIndexBuffer(i.data(), i.data(), i.size(), m.data()); v.resize(n); n = meshopt_optimizeVertexFetch(v.data(), i.data(), i.size(), w.data(), n, sizeof(FV)); v.resize(n); }
+            pv = v.data(); pi = i.data(); nv = v.size(); ni = i.size(); glBindVertexArray(k ? vaoT : vao); }
+#endif
+        a.buffer(GL_ARRAY_BUFFER, b[0], sizeof(FV), pv, nv); a.buffer(GL_ELEMENT_ARRAY_BUFFER, b[1], 4, pi, ni); if (!a.out) layout();
+    }
+    a(cells, roads, trees); a.texture(GL_TEXTURE_2D, tex);
+#ifndef __EMSCRIPTEN__
+    if (a.out) cells = keep, roads = keepR;
+#endif
 }

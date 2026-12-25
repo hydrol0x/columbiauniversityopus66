@@ -7,7 +7,7 @@ vec2 brickId(vec2 st, vec2 bond) { float kd = floor(bond.y * .01), r = floor(st.
 // How a brick was set: back from the line of the wall (0 to 1), and leaning a little about both axes (-.5 to .5)
 vec3 brickSet(vec2 id) { return vec3(hash12(id + 43.1), hash22(id + 19.7) - .5); }
 // Relief of brickwork, all as shares of the depth of the joint or in radians
-const float BK_DEPTH = 1., BK_BACK = .30, BK_TILT = .035, BK_SKY = 1.;
+const float BK_DEPTH = 1., BK_BACK = .30, BK_TILT = .035, BK_SKY = TIER < 2 ? 0. : 1.;
 // Height of the sheet at q; single bricks lie back from the line of the wall. bw: the bond, and how far this pixel's face was moved on the sheet
 float relief(vec2 q, float layer, float lod, vec4 bw) { float h = textureLod(uAlb, vec3(q, layer), lod).a; return bw.x > 0. && BK_BACK > 0. ? h * (1. - BK_BACK * brickSet(brickId(q - bw.zw, bw.xy)).x) : h; }
 // How much of an overcast sky a point in a joint still sees. The brick above hides the high sky, which is the brightest: mortar is dark along its upper edge and light along the lower one.

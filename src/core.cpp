@@ -67,6 +67,15 @@ Json Json::parse(const std::string& s) { JP q{s.data(), s.data() + s.size()}; re
 #define ASSET_ROOT "."
 #endif
 static std::string gRoot;
+#ifdef __EMSCRIPTEN__
+// The page holds the files (web/loader.js) and hands each over when it is asked for: what is read only once does not lie in memory twice.
+#include <emscripten.h>
+EM_JS(int, pageSize, (const char* name), { const d = Module.file(UTF8ToString(name)); return d ? d.length : -1; });
+EM_JS(void, pageTake, (const char* name, uint8_t* to), { const n = UTF8ToString(name); HEAPU8.set(Module.file(n), to >>> 0); Module.taken(n); });
+void setAssetRoot(const std::string&) {}
+std::string assetPath(const std::string& r) { return r; }
+bool readFile(const std::string& path, std::vector<uint8_t>& out) { const int n = pageSize(path.c_str()); if (n < 0) return false; out.resize(size_t(n)); if (n) pageTake(path.c_str(), out.data()); return true; }
+#else
 void setAssetRoot(const std::string& r) { gRoot = r; }
 std::string assetPath(const std::string& r) {      // working directory first (installed package), then the source tree
     if (gRoot.empty()) { FILE* f = fopen("assets/world/terrain.bin", "rb"); gRoot = f ? "." : ASSET_ROOT; if (f) fclose(f); }
@@ -76,6 +85,7 @@ bool readFile(const std::string& path, std::vector<uint8_t>& out) {
     FILE* f = fopen(path.c_str(), "rb"); if (!f) return false;
     fseek(f, 0, SEEK_END); const long n = ftell(f); if (n < 0 || n == 0x7fffffffffffffffL) { fclose(f); return false; } /* a folder */ fseek(f, 0, SEEK_SET); out.resize(size_t(n)); size_t r = n ? fread(out.data(), 1, n, f) : 0; fclose(f); return r == size_t(n);
 }
+#endif
 std::string readText(const std::string& p) { std::vector<uint8_t> d; if (!readFile(p, d)) { fprintf(stderr, "cannot read %s\n", p.c_str()); return ""; } return std::string(d.begin(), d.end()); }
 // The helpers are started once and sleep between calls: starting a thread for every core in every frame took longer than the work it was for.
 #ifndef __EMSCRIPTEN__

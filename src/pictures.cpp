@@ -44,7 +44,7 @@ void Renderer::pictures() {      // called once a frame, when the values of the 
         mk(S.col, GL_RGBA8, GL_RGBA, GL_UNSIGNED_BYTE, AW, AH, true); mk(S.dist, GL_R16F, GL_RED, GL_HALF_FLOAT, AW, AH, false); S.prog = build("fs.vert", "picture.frag"); S.fb = fbo({{S.col, AW, AH}, {S.dist, AW, AH}}); ownedF.pop_back(); S.next = 0; S.season = {-9, -9, -9, -9};
     }
     const vec4 y = F.year; if (std::fabs(y.y - S.season.y) + std::fabs(y.z - S.season.z) + std::fabs(y.w - S.season.w) > .12f) { S.season = y; S.next = S.ready ? SOLID : 0; } if (S.next >= total) return;
-    const bool first = (!S.ready && !gently) || accum >= 0; if (first) glFinish(); static double t0 = 0; if (!t0) t0 = nowSeconds(); const FrameData keep = F; const float lod = lodPx; int drawn = 0; GLuint T[4], fb = 0; int size = 0;
+    const bool first = (!S.ready && !gently && !web) || accum >= 0; if (first) glFinish(); static double t0 = 0; if (!t0) t0 = nowSeconds(); const FrameData keep = F; const float lod = lodPx; int drawn = 0; GLuint T[4], fb = 0; int size = 0;
     glEnable(GL_DEPTH_TEST); glDepthFunc(GL_LEQUAL); glDepthMask(GL_TRUE); glDisable(GL_BLEND);
     for (; S.next < total && (first || drawn == 0); S.next++) {
         const bool wood = S.next >= SOLID; const Spot& s = kSpots[S.next % SOLID / (TW * TH)]; const int q = S.next % (TW * TH), sw = wood ? s.tw : s.w, sx = wood ? s.tx : s.x, sy = wood ? s.ty : s.y; if (!sw) continue; drawn++; const int want = sw / 2;
@@ -68,4 +68,4 @@ void Renderer::mirrorMaps(Prog& p, int u) {      // the map and the pictures, fo
     if (!pic.ready) return;
     vec4 c[N], r[N], t[N]; for (int k = 0; k < N; k++) { const Spot& s = kSpots[k]; c[k] = {s.c.x, s.c.y, s.c.z, s.yaw}; t[k] = {float(s.tx) / AW, float(s.ty) / AH, float(s.tw) / AW, (s.near ? -1.f : 1.f) * float(std::max(s.tw / 2, 1)) / AH}; r[k] = {float(s.x) / AW, float(s.y) / AH, float(s.w) / AW, float(s.w / 2) / AH}; } glUniform4fv(p.u("uPicC"), N, &c[0].x); glUniform4fv(p.u("uPicR"), N, &r[0].x); glUniform4fv(p.u("uPicT"), N, &t[0].x);
 }
-void Renderer::reload() { for (Prog* p : {&pGlass, &pMirror}) { glDeleteProgram(p->id); } pGlass = build("gbuffer.vert", "glass.frag", "#define KIND 0\n"); pMirror = build("fs.vert", "mirror.frag"); }
+void Renderer::reload() { for (Prog* p : {&pGlass, &pMirror}) p->loc.clear(); build("gbuffer.vert", "glass.frag", "#define KIND 0\n", pGlass.id); build("fs.vert", "mirror.frag", "", pMirror.id); }

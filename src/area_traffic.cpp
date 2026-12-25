@@ -2,6 +2,7 @@
 // keep their distance, wait at the lights, let people cross, and start again at the beginning when they have gone out of the model at the end.
 // TRAFFICTEST=seconds drives that long at the start and prints what went wrong; TRAFFIC=seconds lets that much time pass before the first picture (default 0: always the same first moment).
 #include "campus.h"
+#include "cook.h"
 #include "kept.h"
 #include "markings.h"
 #include "traffic.h"
@@ -10,7 +11,7 @@
 #include <unordered_map>
 bool (*peopleNear)(vec2 p, float r) = nullptr;
 namespace {
-struct Way { std::vector<vec2> p, d; std::vector<float> z, sx, sy /* height, slope across and along */, v /* highest speed */, bend; struct Stop { float s; int light; int ns /* yes or no; nothing between the members, the kept world would hold what happened to stand there */; float mid; vec2 c; }; std::vector<Stop> stop; struct Turn { float a, b; int side; }; std::vector<Turn> turn; std::vector<float> bus; bool buses = false, broad = false, bike = false; float len() const { return float(p.size() - 1); } };
+struct Way { std::vector<vec2> p, d; std::vector<float> z, sx, sy /* height, slope across and along */, v /* highest speed */, bend; struct Stop { float s; int light; int ns /* yes or no; nothing between the members, the kept world would hold what happened to stand there */; float mid; vec2 c; }; std::vector<Stop> stop; struct Turn { float a, b; int side; }; std::vector<Turn> turn; std::vector<float> bus; bool buses = false, broad = false, bike = false; float len() const { return float(p.size() - 1); } void ark(Ark& a) { a(p, d, z, sx, sy, v, bend, stop, turn, bus, buses, broad, bike); } };
 struct Car { int way, kind; float s, v = 0, a = 0, phase = 0, moved = 0, wait = 0, dwell = 0; int at = -1 /* last bus stop served */; uint32_t proto = 0, idx = 0; bool has = false, gone = false, brake = false, spare = false; int pass = -1, by = -1 /* who stands in the way */; float passT = 0, want = 0, due = 0; int doors = 0; Tint tint; bool held = false /* by a red light; fills the fourth byte, so that nothing lies between the members (kept.h) */; vec2 p{0, 0}, d{0, 0}, f{0, 0} /* front bumper */; float steer = 0; };
 std::vector<Way> ways; std::vector<Car> cars; std::vector<Moving> shown; std::vector<vec2> lights; std::vector<float> shift; struct Zebra { vec2 o, a; float hu, hv; int light; }; std::vector<Zebra> zebra; struct Lamp { uint32_t proto, idx; int light, axis /* 1: its vehicle heads are for north and south */, ped; uint8_t was = 0, wasP = 0; }; std::vector<Lamp> lamps; double T = 0; bool found = false;
 const float CYCLE = 90, G1 = 44, Y1 = 47.5f, R1 = 50.5f, G2 = 83.5f, Y2 = 87;      // green, amber and red for the avenues, then for the side streets
@@ -187,3 +188,4 @@ void trafficBuild(World& w) {      // after the parked rows
     if (const char* f = getenv("WAYDUMP")) if (FILE* o = fopen(f, "w")) { for (size_t k = 0; k < ways.size(); k++) { fprintf(o, "way"); for (size_t i = 0; i < ways[k].p.size(); i += 2) fprintf(o, " %.1f,%.1f", ways[k].p[i].x, ways[k].p[i].y); fprintf(o, "\nstop"); for (auto& q : ways[k].stop) { vec2 p = ways[k].p[size_t(q.s)]; fprintf(o, " %.1f,%.1f,%d", p.x, p.y, q.light); } fprintf(o, "\nbus"); for (float b : ways[k].bus) fprintf(o, " %.1f,%.1f", ways[k].p[size_t(b)].x, ways[k].p[size_t(b)].y); fprintf(o, "\n"); } for (auto& t : parkedAt) fprintf(o, "parked %.2f %.2f %.3f %.3f %.2f\n", t.p.x, t.p.y, t.d.x, t.d.y, t.hl); for (size_t i = 0; i < lights.size(); i++) fprintf(o, "light %zu %.1f %.1f\n", i, lights[i].x, lights[i].y); for (auto& z : zebra) fprintf(o, "zebra %.1f %.1f %.3f %.3f %.1f %.1f %d\n", z.o.x, z.o.y, z.a.x, z.a.y, z.hu, z.hv, z.light); for (auto& e : E) fprintf(o, "edge %.1f %.1f %.1f %.1f %s\n", N[size_t(e.a)].p.x, N[size_t(e.a)].p.y, N[size_t(e.b)].p.x, N[size_t(e.b)].p.y, e.r->name.c_str()); fclose(o); }
     fprintf(stderr, "traffic: %zu vehicles on %zu ways, %zu lights, %.2f s\n", cars.size(), ways.size(), lights.size(), nowSeconds() - t0);
 }
+void trafficArk(Ark& a) { a(ways, cars, lights, shift, zebra, joins, T); }      // which copies and lamps are theirs is looked up again at the first step

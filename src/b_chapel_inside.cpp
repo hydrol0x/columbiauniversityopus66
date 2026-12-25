@@ -8,6 +8,7 @@
 #include <cstring>
 #include <filesystem>
 #include <unordered_map>
+#include "cook.h"
 #include "bvh.h"
 #include "campus.h"
 #include "chapel_inside.h"
@@ -25,7 +26,7 @@ enum Kind { BRICK = 1, TILE, STONE, MARBLE, WOOD, FLOOR, METAL, GLOW, STAINED, C
 struct CV { vec3 p; int8_t n[4]; uint8_t c[4]; float u, v; uint16_t day[4], lamp[4]; };      // c.a: Kind; day.a: light from the open door
 static_assert(sizeof(CV) == 44, "chapel vertex");
 struct CI { float p[3], yaw; uint16_t day[4], lamp[4]; }; static_assert(sizeof(CI) == 32, "chair");
-struct Geo { std::vector<CV> v; std::vector<uint32_t> i; } room, chair, chairFar, leafOpen, leafShut;
+struct Geo { std::vector<CV> v; std::vector<uint32_t> i; void ark(Ark& a) { a(v, i); } } room, chair, chairFar, leafOpen, leafShut;
 std::vector<CI> seats; struct Lamp { vec3 p; float lm; float up = -1; /* 1 upward only, 0 all round */ }; std::vector<Lamp> lamps; const float LUX = 400;      // the largest value kept, lm/m2 / pi
 bool built = false; GLuint vao[3] = {0, 0, 0}, vaoFar = 0; GLsizei n0 = 0, nChair = 0, nFar = 0, nOpen = 0, nShut = 0, atShut = 0; bool open = true; vec3 LO, HI;
 void fields(kept::File& f, Geo& g) { f(g.v, g.i); }
@@ -245,7 +246,9 @@ void build(World& w) {
     else for (size_t k = 0; k < room.v.size() + seats.size(); k++) { uint16_t* d = k < room.v.size() ? room.v[k].day : seats[k - room.v.size()].day; uint16_t* l = k < room.v.size() ? room.v[k].lamp : seats[k - room.v.size()].lamp; for (int e = 0; e < 3; e++) d[e] = 9000, l[e] = 6000; d[3] = 2000; }
     fprintf(stderr, "chapel inside: %zu triangles, %zu corners%s, %zu chairs of %zu, %zu lamps\n", room.i.size() / 3, room.v.size(), lit ? "" : " WITHOUT their light (--chapellight)", seats.size(), chair.i.size() / 3, lamps.size());
 }
+#ifndef __EMSCRIPTEN__      // a browser builds nothing (cook.cpp)
 static Own reg({}, build);
+#endif
 }
 
 // ---- the light ------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -322,4 +325,5 @@ void draw(Renderer& r, const vec4 pl[6], const Camera& c) {
     glDisable(GL_CULL_FACE); if (in || open) { use(0); glBindVertexArray(vao[0]); glDrawElements(GL_TRIANGLES, n0, GL_UNSIGNED_INT, nullptr); gMeter.draws++; gMeter.tris += n0 / 3; r.stats[0] += n0 / 3; if (in || far < 45) { use(1); const bool fine = in || far < 9; glBindVertexArray(fine ? vao[1] : vaoFar); const GLsizei n = fine ? nChair : nFar; glDrawElementsInstanced(GL_TRIANGLES, n, GL_UNSIGNED_INT, nullptr, GLsizei(seats.size())); gMeter.draws++; gMeter.tris += long(n / 3) * long(seats.size()); r.stats[0] += int(n / 3 * GLsizei(seats.size())); } }
     use(2); glBindVertexArray(vao[2]); glDrawElements(GL_TRIANGLES, open ? nOpen : nShut, GL_UNSIGNED_INT, (void*)(open ? size_t(0) : size_t(atShut) * 4)); gMeter.draws++; gMeter.tris += (open ? nOpen : nShut) / 3; glEnable(GL_CULL_FACE); glBindVertexArray(0);
 }
+void ark(Ark& a) { a(room, chair, chairFar, leafOpen, leafShut, seats, built, LO, HI); }
 }

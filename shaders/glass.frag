@@ -84,7 +84,9 @@ void paneOf() {
     if (vP.y > 175.9 && vP.y < 180.7 && vP.x > -67.6 && vP.x < -51.9 && vP.z < 50.) dirt *= .15, col *= dot(N.xy, vP.xy - vec2(-60., 178.)) < 0. ? .03 : hit ? .40 : .22;      // Pupin's porch, smoked panes: from within they give back the dark room, from outside the shaded fronts that stand close on all sides (kid 950, 1060)
     if (teal > 0.) { float k = .16 * dot(skyE(vec3(0, 0, 1)), vec3(.3, .6, .1)), l = dot(col, vec3(.3, .6, .1)); col = mix(col, (col * min(1., (hit ? 1.35 : .44) * k / max(l, 1e-4)) + k * (.30 + .16 * vnoise(vP.xz * .9 + vP.y))) * vec3(.93, 1.08, 1.03), teal); }      // grey-green panes (Uris reading room): far, bright things stand muted in them, dark ones under a grey bloom
     float rh = max(length(R.xy), 1e-3), tr = 0.;      // the trees of the lawn in front stand in it branch by branch
+#if TIER > 0
     for (int i = 0; i < 8; i++) { if (i >= uTrees || gLeafy) break; vec2 d = uTree[i].xy - vP.xy, e = R.xy / rh; float t = dot(d, e); if (t < .5) continue; float h = uTree[i].w; vec2 q = vec2(d.x * e.y - d.y * e.x, vP.z + R.z * t / rh - uTree[i].z) / h; float px = (dist + t) * .0014 / h; tr = max(tr, max(bareTree(q, float(i) * 7.3, px), bareTree(vec2(q.x * -1.35, q.y * 1.12), float(i) * 7.3 + 31., px))); }
+#endif
     if (coat) col = mix(vec3(dot(col, vec3(.2126, .7152, .0722))), col, .58);      // the hall's front gives a grey picture back (sept 176)
     col = mix(col, skyE(vec3(0, 0, 1)) * .035, tr * .85) * mix(coat ? (vC.g - vC.b < .008 ? vec3(.70, .96, .98) : vec3(.68, .99, .94)) : vec3(1), vec3(1), pow(1. - nv, 5.));
     if (coat) col += skyE(vec3(0, 0, 1)) * vec3(.62, .98, 1.) * (.0030 + .0135 * pow(1. - nv, 1.5)) / F;      // dust and the second face: no part of the front is black

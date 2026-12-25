@@ -27,13 +27,13 @@ void Player::sitDown(const Perch& p) { if (sat.on || s.flying) return; sat.on = 
 void Player::getUp() { if (sat.on && !sat.rise) { sat.rise = true; sat.from = sat.p.front; } }
 // one frame of it, instead of update(); false when one stands again
 bool Player::sitting(const Intent& in, float dt, float& turn) {
-    turn = 0; s.view = in.yaw; s.pitch = in.pitch; s.first = !set.third; s.jumped = s.landed = false; s.foot = -1; s.step = 0;
+    turn = 0; s.view = in.yaw; s.pitch = in.pitch; s.first = !set.third && cam < .5f; s.jumped = s.landed = false; s.foot = -1; s.step = 0;
     if (!sat.rise && sat.t >= .6f && (std::fabs(in.ahead) + std::fabs(in.aside) > .3f || in.jump)) getUp();
     const float was = sat.t; sat.t = clampf(sat.t + (sat.rise ? -dt / RISES : dt / TAKES), 0, 1); const float u = smoothstep(.34f, 1, sat.t), go = smoothstep(0, .42f, sat.t);      // first to the edge of the seat and round, then down
     if (!sat.rise) { const float all = wrapped(sat.p.yaw - sat.yaw), g = smoothstep(0, .62f, sat.t), g0 = smoothstep(0, .62f, was); turn = all * (g - g0); }
     const vec3 a = mix(sat.from, sat.p.front, go); const float x = mixf(a.x, sat.p.p.x, u), y = mixf(a.y, sat.p.p.y, u), dive = std::sin(PI * u) * .13f;      // the chest goes forward on the way down and up
-    const float cy = std::cos(sat.p.yaw), sy = std::sin(sat.p.yaw), eyes = mixf(a.z + STAND, sat.p.p.z + EYES, u); now.p = {x + cy * (.09f * u + dive), y + sy * (.09f * u + dive), eyes - STAND}; now.lift = now.dip = now.duck = now.amp = now.steep = 0; last = now; eyeAt = eye(now);
-    s.feet = {x, y, mixf(a.z, sat.p.front.z, u)}; s.ground = eyes - STAND; s.eye = eyes - s.feet.z; s.vel = {0, 0, 0}; s.speed = s.walk = s.jog = s.sprint = s.crouch = s.air = s.climb = s.slope = 0; s.stand = Walker::GROUND; s.sit = std::max(u, 1e-3f); s.seat = sat.p.p; s.heading = sat.rise ? sat.p.yaw : sat.yaw + wrapped(sat.p.yaw - sat.yaw) * smoothstep(0, .62f, sat.t); left = 0;
+    const float cy = std::cos(sat.p.yaw), sy = std::sin(sat.p.yaw), eyes = mixf(a.z + STAND * tall, sat.p.p.z + EYES * tall, u); now.p = {x + cy * (.09f * u + dive), y + sy * (.09f * u + dive), eyes - STAND * tall}; now.lift = now.dip = now.duck = now.amp = now.steep = 0; last = now; eyeAt = eye(now);
+    s.feet = {x, y, mixf(a.z, sat.p.front.z, u)}; s.ground = eyes - STAND * tall; s.eye = eyes - s.feet.z; s.vel = {0, 0, 0}; s.speed = s.walk = s.jog = s.sprint = s.crouch = s.air = s.climb = s.slope = 0; s.stand = Walker::GROUND; s.sit = std::max(u, 1e-3f); s.seat = sat.p.p; s.heading = sat.rise ? sat.p.yaw : sat.yaw + wrapped(sat.p.yaw - sat.yaw) * smoothstep(0, .62f, sat.t); left = 0;
     if (sat.rise && sat.t <= 0) { const float w = s.view, p = s.pitch, t = sat.p.yaw; const vec3 f = sat.p.front; sat.on = false; teleport(f.x, f.y, w * 180 / PI, f.z); s.pitch = p; tilt = t; s.sit = 0; return false; }
     return true;
 }

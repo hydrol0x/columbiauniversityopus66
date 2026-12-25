@@ -1,3 +1,4 @@
+// TIER: the kind of device (src/quality.h), 0 a telephone, 1 an ordinary computer, 2 a strong one; SMN: texels along each side of a shadow map.
 layout(std140) uniform Frame {
     mat4 uVP, uInvVP, uPrevVP, uCurVP, uView, uProj;
     mat4 uShadow[4];
@@ -42,7 +43,11 @@ layout(std140) uniform Frame {
 #ifndef DMIN
 #define DMIN 0
 #endif
+#if TIER < 1
+#define UPTO(d) (dist < d)      // a telephone draws near and far with one program, the one of the farthest band (stillProg in render.cpp): there DMIN only says that there is no relief
+#else
 #define UPTO(d) (float(DMIN) < d && dist < d)
+#endif
 #define IS(X) (HAS(X) && mat == (X))      // for the material of the surface itself; what lies beyond a border is asked for with ==
 #define ISM(X) (HAS(X) && m == (X))
 #define TIME uCam.w
@@ -71,6 +76,9 @@ float ign(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(.06711056, .0058
 // hash12 of the four corners at once: they share their sums, which is half the arithmetic
 #ifdef NO_NOISE
 float vnoise(vec2 p) { return .5; }      // NO_...: parts left out by the speed test (bench.cpp), never otherwise
+#elif defined(NOISEMAP)
+uniform sampler2D uNoise;      // the same noise read from a sheet of 256 x 256 chance numbers: one look instead of thirty sums, and the surface shader asks for it a hundred times
+float vnoise(vec2 p) { vec2 i = floor(p), f = p - i; return textureLod(uNoise, (i + f * f * (3. - 2. * f) + .5) * (1. / 256.), 0.).r; }
 #else
 float vnoise(vec2 p) { vec2 i = floor(p), f = p - i; f = f * f * (3. - 2. * f); vec2 a = fract(vec2(i.x, i.x + 1.) * .1031), b = fract(vec2(i.y, i.y + 1.) * .1031); vec4 A = a.xyxy, B = b.xxyy, D = A * (A + 2. * B + 66.66) + B * 33.33; A += D; vec4 h = fract((A + B + D) * A); vec2 g = mix(h.xy, h.zw, f.y); return mix(g.x, g.y, f.x); }
 #endif

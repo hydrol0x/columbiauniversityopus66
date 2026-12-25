@@ -91,13 +91,13 @@ bool loadWorld(World& w) {
     barnardGround(w); lernerGround(w); revsonGround(w); apseCourtGround(w); muddGround(w); cepsrGround(w); wienGround(w); closeGround(w); unionGround(w); dodgeGymGround(w); northGround(w); driveGround(w); viaductGround(w); gardenGround(w); seminaryGround(w); benchGround(w); driveLevel(w); w.buildGroundIndex(); northGaps(w); w.buildGroundIndex(); return true;
 }
 static const float GX0 = -760, GY0 = -1320, GS = 6; static const int GW = 260, GH = 420;
-void World::buildGroundIndex() {
-    gIdx.assign(size_t(GW) * GH, {}); gAll.clear();
-    for (auto& kv : ground) { if (kv.first == "paint" || kv.first == "crosswalk") continue; for (auto& t : kv.second) {
-        int id = int(gAll.size()); gAll.push_back(t); float x0 = std::min({t.a.x, t.b.x, t.c.x}), x1 = std::max({t.a.x, t.b.x, t.c.x}), y0 = std::min({t.a.y, t.b.y, t.c.y}), y1 = std::max({t.a.y, t.b.y, t.c.y});
+void indexGround(World& w) {      // which triangles of the ground touch each square of 6 m
+    auto& gIdx = w.gIdx; gIdx.assign(size_t(GW) * GH, {}); for (size_t k = 0; k < w.gAll.size(); k++) {
+        const int id = int(k); const auto& t = w.gAll[k]; float x0 = std::min({t.a.x, t.b.x, t.c.x}), x1 = std::max({t.a.x, t.b.x, t.c.x}), y0 = std::min({t.a.y, t.b.y, t.c.y}), y1 = std::max({t.a.y, t.b.y, t.c.y});
         for (int j = std::max(0, int((y0 - GY0) / GS)); j <= std::min(GH - 1, int((y1 - GY0) / GS)); j++) for (int i = std::max(0, int((x0 - GX0) / GS)); i <= std::min(GW - 1, int((x1 - GX0) / GS)); i++) gIdx[size_t(j) * GW + i].push_back(id);
-    } }
+    }
 }
+void World::buildGroundIndex() { gAll.clear(); for (auto& kv : ground) if (kv.first != "paint" && kv.first != "crosswalk") gAll.insert(gAll.end(), kv.second.begin(), kv.second.end()); indexGround(*this); }
 bool groundAt(const World& w, float x, float y, float& best) {      // the laid ground alone: false where there is none
     int i = int((x - GX0) / GS), j = int((y - GY0) / GS); best = -1e9f; if (i < 0 || j < 0 || i >= GW || j >= GH) return false;
     for (int id : w.gIdx[size_t(j) * GW + i]) {

@@ -1,5 +1,6 @@
 // What the birds do: who is about at which hour, in which season and weather, where each kind feeds and perches, how it walks, hops, startles and flies. See birds.h; the body is in birdbody.cpp.
 // All of them live in groups that belong to a square of the map. A square near the eye has its groups, always the same ones for the same day; squares left behind are forgotten.
+#include "cook.h"
 #include "birds.h"
 #include "aloft.h"
 #include "bvh.h"
@@ -58,6 +59,7 @@ struct Life {
     struct Ground { bool ok = false; float z = 0; int mat = 0; };
     Ground under(float x, float y, float z, float up, float down) const { Bvh::Hit h; Ground r; if (!col->trace({x, y, z + up}, {0, 0, -1}, up + down, h) || std::fabs(h.n.z) < .82f) return r; r.ok = true; r.z = z + up - h.t; r.mat = int(h.id); return r; }
     Ground open(float x, float y) const { const float z = w->groundZ(x, y); Ground r = under(x, y, z, 2.2f, 1.5f); if (!r.ok || r.z > z + .30f || road(r.mat) || col->occluded({x, y, r.z + .1f}, {0, 0, 1}, 60)) r.ok = false; return r; }
+    void index() { for (size_t i = 0; i < perch.size(); i++) perchAt[key(perch[i].p.x, perch[i].p.y, 20)].push_back(int(i)); for (size_t i = 0; i < stuff.size(); i++) stuffAt[key(stuff[i].x, stuff[i].y, SQ)].push_back(int(i)); ready = true; }
     void build(const World& W, const Bvh& c) {
         w = &W; col = &c; Rng q(11); auto in = [](vec3 p) { return std::fabs(p.x) < 635 && std::fabs(p.y) < 755; };
         for (size_t k = 0; k < W.protos.size(); k++) {
@@ -75,7 +77,7 @@ struct Life {
             }
             for (auto& i : W.inst[k]) { if (!in(i.p)) continue; stuff.push_back({i.p.x, i.p.y, i.p.z, tree ? 1.f : 2.f}); const float cs = std::cos(i.yaw), sn = std::sin(i.yaw); for (auto& s : spots) { const vec3 o = s.p * i.scale; perch.push_back({{i.p.x + o.x * cs - o.y * sn, i.p.y + o.x * sn + o.y * cs, i.p.z + o.z}, s.yaw + i.yaw, uint8_t(tree ? 1 : 2)}); } }
         }
-        for (size_t i = 0; i < perch.size(); i++) perchAt[key(perch[i].p.x, perch[i].p.y, 20)].push_back(int(i)); for (size_t i = 0; i < stuff.size(); i++) stuffAt[key(stuff[i].x, stuff[i].y, SQ)].push_back(int(i)); ready = true;
+        index();
         if (getenv("BIRDLIST")) { size_t n[4] = {0, 0, 0, 0}; for (auto& s : stuff) n[int(s.w)]++; fprintf(stderr, "birds: %zu places to sit, %zu trees, %zu shrubs, %zu seats\n", perch.size(), n[1], n[2], n[3]); for (size_t k = 0; k < W.protos.size(); k++) if ((W.protos[k].foliage || W.protos[k].tree) && W.inst[k].size() > 20) fprintf(stderr, " %s:%zu", W.protos[k].name.c_str(), W.inst[k].size()); fprintf(stderr, "\n"); }
     }
     vec2 corner(int k) const { return {(k % 1024 - 512) * SQ, (k / 1024 - 512) * SQ}; }
@@ -312,3 +314,4 @@ void birdsLine(const std::string& l, const Moment& m, vec3 eye) {
     if (sscanf(l.c_str(), "birds wait %f", &x) == 1) { for (float t = 0; t < x - 1e-4f; t += 1 / 60.f) birdsFilm(1 / 60.f); return; }
     if (l == "birds list") { printf("birds: none flew nearer to the eye than %.2f m\n", L.nearest); L.nearest = 1e9f; std::map<int, std::array<int, 3>> n; for (auto& b : L.bird) n[b.kind][size_t(b.state)]++; for (auto& q : n) printf("birds kind %d: %d on the ground, %d perched, %d in the air\n", q.first, q.second[0], q.second[1], q.second[2]); for (auto& b : L.bird) if (length(b.p - gEye) < 60) printf("  %d %d state %d act %d at %.2f %.2f %.2f yaw %.0f\n", b.id, b.kind, int(b.state), int(b.act), b.p.x, b.p.y, b.p.z, b.yaw * 180 / PI); squirrelsList(gEye); fflush(stdout); soarList(gWhen); return; }
 }
+void birdsArk(Ark& a, const World& w, const Bvh& col) { a.rounded(L.perch, a.tier > 2 ? 0 : 64, 4); a(L.tables); a.rounded(L.stuff, a.tier > 2 ? 0 : 64); if (!a.out) { L.w = &w; L.col = &col; L.index(); } aloftArk(a, w, col); soarArk(a, w, col); squirrelsArk(a, w, col); }

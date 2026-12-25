@@ -76,6 +76,9 @@ std::vector<uint8_t> above(int kind, int N) {
     std::vector<uint8_t> o(z.size() * 4); for (size_t k = 0; k < z.size(); k++) { o[k * 4] = uint8_t(clampf(c[k].x, 0, 1) * 255); o[k * 4 + 1] = uint8_t(clampf(c[k].y, 0, 1) * 255); o[k * 4 + 2] = uint8_t(clampf(c[k].z * .5f + .5f, 0, 1) * 255); o[k * 4 + 3] = uint8_t(clampf(c[k].w * .5f + .5f, 0, 1) * 255); } return o;
 }
 }
+void Renderer::coverLayout() {
+    glEnableVertexAttribArray(0); glVertexAttribPointer(0, 4, GL_UNSIGNED_SHORT, 1, 24, (void*)0); glEnableVertexAttribArray(1); glVertexAttribPointer(1, 4, GL_SHORT, 1, 24, (void*)8); glEnableVertexAttribArray(2); glVertexAttribPointer(2, 4, GL_BYTE, 1, 24, (void*)16); glEnableVertexAttribArray(3); glVertexAttribPointer(3, 4, GL_UNSIGNED_BYTE, 1, 24, (void*)20); for (int k = 4; k < 8; k++) { glEnableVertexAttribArray(k); glVertexAttribDivisor(k, 1); } glBindVertexArray(0);
+}
 void Renderer::loadCover(World& w) {
     double t0 = nowSeconds(); auto& C = cover; std::vector<CV> v; std::vector<uint32_t> ix;
     kept::part("cover", [&] {
@@ -106,12 +109,12 @@ void Renderer::loadCover(World& w) {
     fprintf(stderr, "ground cover: %zu patches in %zu blocks, %zu m of edge, %zu vertices, %.2fs\n", C.patch.size(), C.block.size(), E.size() / 4, v.size(), nowSeconds() - t0);
     }, v, ix, C.first, C.count, C.patch, C.block);
     if (!C.vao) { glGenVertexArrays(1, &C.vao); glGenBuffers(1, &C.vbo); glGenBuffers(1, &C.ibo); glGenBuffers(1, &C.dyn); glGenTextures(1, &C.tex); } glBindVertexArray(C.vao); glBindBuffer(GL_ARRAY_BUFFER, C.vbo); stillBuffer(GL_ARRAY_BUFFER, v.size() * sizeof(CV), v.data()); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, C.ibo); stillBuffer(GL_ELEMENT_ARRAY_BUFFER, ix.size() * 4, ix.data());
-    glEnableVertexAttribArray(0); glVertexAttribPointer(0, 4, GL_UNSIGNED_SHORT, 1, 24, (void*)0); glEnableVertexAttribArray(1); glVertexAttribPointer(1, 4, GL_SHORT, 1, 24, (void*)8); glEnableVertexAttribArray(2); glVertexAttribPointer(2, 4, GL_BYTE, 1, 24, (void*)16); glEnableVertexAttribArray(3); glVertexAttribPointer(3, 4, GL_UNSIGNED_BYTE, 1, 24, (void*)20); for (int k = 4; k < 8; k++) { glEnableVertexAttribArray(k); glVertexAttribDivisor(k, 1); } glBindVertexArray(0);
+    coverLayout();
     const int N = 512; glBindTexture(GL_TEXTURE_2D_ARRAY, C.tex); glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_RGBA8, N, N, CV_KINDS, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr); std::vector<std::vector<uint8_t>> top; kept::part("cover seen from above", [&] { top.resize(CV_KINDS); parallelFor(CV_KINDS, [&](int k) { top[size_t(k)] = above(k, N); }, 1); }, top); for (int k = 0; k < CV_KINDS; k++) { auto& px = top[size_t(k)]; glTexSubImage3D(GL_TEXTURE_2D_ARRAY, 0, 0, 0, k, N, N, 1, GL_RGBA, GL_UNSIGNED_BYTE, px.data()); } glGenerateMipmap(GL_TEXTURE_2D_ARRAY); glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR); glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAG_FILTER, GL_LINEAR); glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_WRAP_S, GL_REPEAT); glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_WRAP_T, GL_REPEAT);
     if (!C.p.id) C.p = build("cover.vert", "cover.frag");
 }
 void Renderer::drawCover(const vec4 pl[6], const Camera& c) {
-    auto& C = cover; if (C.patch.empty()) return; if (idPass && !C.pm.id) C.pm = build("cover.vert", "cover.frag", "#define MATID\n"); const float k = c.fov / 62.f * lodPx / instRange; static std::vector<CoverPatch> by[CV_KINDS][LODS]; for (auto& a : by) for (auto& b : a) b.clear();
+    auto& C = cover; if (C.patch.empty()) return; if (idPass && !C.pm.id) C.pm = build("cover.vert", "cover.frag", "#define MATID\n"); const float k = c.fov / 62.f * lodPx / instRange * gQ.cover; static std::vector<CoverPatch> by[CV_KINDS][LODS]; for (auto& a : by) for (auto& b : a) b.clear();
     float pn[6]; for (int i = 0; i < 6; i++) pn[i] = 1 / std::max(1e-6f, length(vec3{pl[i].x, pl[i].y, pl[i].z})); auto out = [&](vec3 p, float r) { for (int i = 0; i < 6; i++) if ((pl[i].x * p.x + pl[i].y * p.y + pl[i].z * p.z + pl[i].w) * pn[i] < -r) return true; return false; };
     for (auto& b : C.block) { if (out((b.lo + b.hi) * .5f, length(b.hi - b.lo) * .5f) || (occOn && occ.hidden(b.lo, b.hi)) || front.hidden(b.lo, b.hi)) continue;
         for (uint32_t q = b.first; q < b.first + b.count; q++) { auto& p = C.patch[q]; vec3 m{p.x, p.y, p.z + .1f}; float e = std::max(0.f, length(m - c.p) - .40f) * k; if (out(m, .50f)) continue; int l = LODS - 1; while (l && e < START[l]) l--; by[p.kind][l].push_back(p); } }
