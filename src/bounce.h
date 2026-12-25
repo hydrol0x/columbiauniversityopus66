@@ -18,8 +18,9 @@ struct Bounce {
     void aim(Renderer& R, const Moment& m, vec3 sun, vec3 sky, vec3 lamps);      // wanted from now on: sunlight square to the beam (klux), light of the sky on open ground / pi, LAMPS
     void step(Renderer& R, int slices);            // work through a part of the volumes; the finished pair replaces the one in use
     void renew() { again = true; }                  // something else that goes into the sum has changed (canopy.cpp)
+    void arrived(Renderer& R);                     // browser: some more of the light has come (web/loader.js: hourNeeds)
     bool on = false, busy = false;
 private:
-    struct Part { std::vector<uint8_t> raw; std::vector<uint32_t> cell; int n[3] = {0, 0, 0}; size_t at = 0; } part[2]; int found = -1, place[4] = {-1, -1, -1, -1}, front = 0, at = 0, dim[2][3]; bool again = false, first = true;
+    struct Part { std::vector<uint8_t> raw; std::vector<uint32_t> cell; int n[3] = {0, 0, 0}; size_t at = 0; } part[2]; int lampsAre = 0 /* 1 at half the resolution, 2 whole */; float lampFit[2][2] = {{1, 1}, {1, 1}}; void lampsIn(Renderer& R); int found = -1, place[4] = {-1, -1, -1, -1}, front = 0, at = 0, dim[2][3]; bool again = false, first = true;
     GLuint sunB[2][4] = {}, sunD[2][4] = {}, still[2][2][2] = {} /* sky, lamps */, out[2][2][2] = {} /* pair, grid, light and lean */, fbo = 0, plain = 0 /* no leaves */; float share[4] = {0, 0, 0, 0}, wShare[4]; vec3 cSun, cSky, cLamps, wSun, wSky, wLamps; Moment mom; void begin(Renderer& R); void put(int slot, int place);
 };

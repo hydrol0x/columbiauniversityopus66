@@ -21,8 +21,8 @@ def folder(d, files):  # the same for a whole folder: its name is made of all th
 # ---- the big files
 world = json.loads(read(f'{BUILT}/world.json')); tiers = [t for t in world['tiers'] if t in a.tiers]
 if not tiers: sys.exit(f'build-web/site has no world for tier {a.tiers}')
-world['tiers'] = {t: world['tiers'][t] for t in tiers}; world['later'] = {t: world['later'][t] for t in tiers}; far = [k for t in tiers for k in (f'more{t}', f'near{t}')]
-used = {s for t in tiers for s in world['tiers'][t] + world['later'][t]} | set(far) | {s for s in ('sound', 'inside') if s in world['sets']}; world['sets'] = {k: v for k, v in world['sets'].items() if k in used}
+world['tiers'] = {t: world['tiers'][t] for t in tiers}; world['later'] = {t: world['later'][t] for t in tiers}; world['hour'] = {t: world['hour'][t] for t in tiers}; far = [k for t in tiers for k in (f'more{t}', f'near{t}')]
+used = {s for t in tiers for s in world['tiers'][t] + world['later'][t] + [world['hour'][t]['suns']] + world['hour'][t]['lamps']} | set(far) | {s for s in ('sound', 'inside') if s in world['sets']}; world['sets'] = {k: v for k, v in world['sets'].items() if k in used}
 if a.kv:  # small files put together, neighbours beside each other: [name, bytes, where it begins]
     for s in world['sets'].values():
         run, size = [], 0

@@ -42,6 +42,21 @@ async function part(p, tick, at) {
 }
 async function unpacked(b) { return new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer()); }
 
+// What the light of an hour is put together from (src/bounce.h: sunShares, sunCourse in src/moment.h): the sun's bounce from the places round where it stands, of 7 over the day in 3 seasons, each with its share, and the lamps when they burn. day: 1 is 1 January; hour as clocks in New York show it
+const TURN = [-.92, -.62, -.31, 0, .31, .62, .92], RAD = Math.PI / 180, LAT = 40.8078 * RAD;
+export function hourNeeds(day, hour) {
+  const ut = hour + (day >= 67 && day < 305 ? 4 : 5), n = day - 1 + ut / 24, g = (357.05 + .9856 * n) * RAD, L = (279.89 + .985647 * n) * RAD, lam = L + (1.915 * Math.sin(g) + .02 * Math.sin(2 * g)) * RAD, eps = 23.436 * RAD, dec = Math.asin(Math.sin(eps) * Math.sin(lam)), ra = Math.atan2(Math.cos(eps) * Math.sin(lam), Math.cos(lam)), near = a => a - 2 * Math.PI * Math.round(a / (2 * Math.PI));
+  const ha = near((ut - 12) / 12 * Math.PI + near(L - ra) - 73.9626 * RAD), up = Math.asin(Math.sin(LAT) * Math.sin(dec) + Math.cos(LAT) * Math.cos(dec) * Math.cos(ha)) / RAD, last = Math.acos(Math.max(-1, Math.min(1, -Math.tan(LAT) * Math.tan(dec)))), d = Math.max(0, Math.min(1.9999, dec / (23.4 * RAD) + 1)), t = ha / last;
+  let j = 0; while (j < 5 && t > TURN[j + 1]) j++; const i = d | 0, a = d - i, b = Math.max(0, Math.min(1, (t - TURN[j]) / (TURN[j + 1] - TURN[j]))), suns = [];
+  for (let k = 0; k < 4; k++) { const w = (k >> 1 ? a : 1 - a) * (k & 1 ? b : 1 - b); if (w > .0005) suns.push([(i + (k >> 1)) * 7 + j + (k & 1), w]); }
+  const way = [...Array(21).keys()].map(k => [Math.abs((k / 7 | 0) - d) * 3 + Math.abs(k % 7 - j - b), k]).sort((x, y) => x[0] - y[0]).map(x => x[1]);      // all of them, the nearest hours of this season first
+  return {suns: suns.sort((x, y) => y[1] - x[1]), sun: up > -10, lamps: up < 3.5, way};      // below that nothing of the sun is left in the sky; lamps go on a little after sunset, earlier under cloud
+}
+function newYork(sec) {      // day of the year and hour there
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', {timeZone: 'America/New_York', hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric'}).formatToParts(new Date(sec * 1000)).map(q => [q.type, +q.value]));
+  return [Math.min(365, Math.round((Date.UTC(p.year, p.month - 1, p.day) - Date.UTC(p.year, 0, 1)) / 864e5) + 1), p.hour + p.minute / 60];
+}
+
 // Files by name. They lie here as they came; when the engine will want one it is unpacked by a worker, and let go of once it has been read.
 class Files {
   constructor() { this.raw = new Map(); this.open = new Map(); this.asked = new Set(); this.jobs = new Map(); this.ids = 0; this.workers = []; this.turn = 0; this.fault = null; this.bells = []; this.coming = new Set(); }
@@ -71,14 +86,18 @@ export async function boot({canvas, tier, share = 1, go = null, onProgress = () 
   let index = null; for (let n = 1; !index; n++) { const r = await fetch(big(WORLD), {cache: WORLD === 'world.json' ? 'no-cache' : 'default'}).catch(() => null); if (r?.ok) index = await r.json().catch(() => null); if (!index && n === TRIES - 2) throw Error(r?.status === 404 ? GONE : 'The campus could not be fetched. Please check the connection and try again.'); if (!index) await wait(400 * 2 ** (n - 1)); }
   const files = new Files(), have = new Set(), t0 = performance.now(), log = [];
   tier = Math.max(0, Math.min(2, tier | 0)); if (!index.tiers[tier]) { const all = Object.keys(index.tiers).map(Number); tier = Math.max(...all.filter(t => t < tier)); if (tier < 0) tier = Math.min(...all); }
-  const sets = index.tiers[tier], total = index.engine.size + sets.flatMap(s => index.sets[s].parts).reduce((a, p) => a + p[1], 0);
+  // the light by the clock: before one enters only what the present hour cannot do without (five sixths of the sun's bounce, the lamps in coarse cells); the rest follows while one walks
+  const at = +new URLSearchParams(location.search).get('at') || 0, hours = index.hour?.[tier], now = hourNeeds(...newYork(at || Date.now() / 1000)), first = []; if (hours && now.sun) { let sum = 0; for (const [k, w] of now.suns) if (sum < .83) { first.push(k); sum += w; } }      // ?at=SECONDS since 1970: the shared hour stands still there, for tests and pictures; ?pace=60 lets it run from there, a minute in every second
+  const sets = [...index.tiers[tier], ...hours && now.lamps ? hours.lamps.slice(0, 1) : []], sunPart = k => index.sets[hours.suns].parts[index.sets[hours.suns].files[k][1]], total = index.engine.size + [...sets.flatMap(s => index.sets[s].parts), ...first.map(sunPart)].reduce((a, p) => a + p[1], 0);
   let got = 0, step = 0, words = 'Downloading', failed = null, lost = null; const show = () => onProgress(words, Math.min(.999, .62 * got / total + .38 * step / 1000)), tick = n => { got += n; show(); };
   const drop = e => { e.preventDefault(); lost = 'The graphics card has let go of the campus. Please load the page again; it then comes with a little less detail.'; files.ring(); onLost(lost); }; canvas.addEventListener('webglcontextlost', drop);
   const patient = async (p, count) => { for (;;) try { return await part(p, count); } catch (e) { if (e.gone) throw e; await wait(8000); } };      // what comes while one is walking has time: a tunnel or a lift must not leave a hole in the campus for good
   const bring = async (name, count, lanes = AT_ONCE, get = part) => { const s = index.sets[name], bin = s.files.reduce((a, f) => { (a[f[1]] ||= []).push(f); return a; }, []); let next = 0; const one = async () => { while (next < s.parts.length && !failed) { const k = next++, b = await get(s.parts[k], count); for (const f of bin[k] || []) files.add(f, b); files.ring(); } }; await Promise.all(Array.from({length: lanes}, one)); have.add(name); };
+  const brings = new Map(), once = (name, f) => { if (have.has(name)) return Promise.resolve(); let p = brings.get(name); if (!p) { p = f().then(() => { have.add(name); brings.delete(name); }, e => { brings.delete(name); throw e; }); brings.set(name, p); } return p; };
+  const sun = (k, count, get = part) => once('sun' + k, async () => { const b = await get(sunPart(k), count); files.add(index.sets[hours.suns].files[k], b); files.ring(); }), lamps = (n, count, get = part) => once(n, () => bring(n, count, 2, get));
   let entered = !go, walking = false, touched = 0; if (go) { const busy = () => { touched = performance.now(); }, on = ['keydown', 'input', 'pointerdown', 'pointermove', 'wheel', 'touchmove']; for (const e of on) addEventListener(e, busy, {capture: true, passive: true}); go.then(() => { entered = true; for (const e of on) removeEventListener(e, busy, {capture: true}); files.ring(); }); }
   const ask = canvas.getContext; canvas.getContext = (kind, how) => ask.call(canvas, kind, {...how, powerPreference: 'high-performance'});      // a computer with two graphics cards gives the lesser one otherwise
-  for (const s of [...sets, 'more' + tier, 'sound']) for (const f of index.sets[s].files) files.coming.add(f[0]); files.start(); const all = (async () => { for (const s of sets) await bring(s, tick); files.ring(); })().catch(e => { failed = e; files.ring(); });
+  for (const s of [...sets, 'more' + tier, 'sound']) for (const f of index.sets[s].files) files.coming.add(f[0]); for (const k of first) files.coming.add(index.sets[hours.suns].files[k][0]); files.start(); const all = (async () => { for (const s of sets) await bring(s, tick); await Promise.all(first.map(k => sun(k, tick))); files.ring(); })().catch(e => { failed = e; files.ring(); });
   let bad = null; all.then(() => failed || bring('more' + tier, () => {}, 3, patient)).catch(e => { bad = e; files.ring(); });      // what stands farther from the gate, already while the player is still choosing his name
   const beside = n => new URL(n, here).href, [packed, {default: create}] = await Promise.all([part([index.engine.wasm, index.engine.size], tick, beside), import(beside(index.engine.js))]).catch(e => { throw /import|module/i.test(e.message) ? Error('The download was interrupted. Please check the connection and try again.') : e; }), wasm = index.engine.packed ? await unpacked(packed) : packed;
   // squares and things in full, each in a file of its own, are brought when the engine asks for them (nearby.cpp); true: it can be read
@@ -92,10 +111,17 @@ export async function boot({canvas, tier, share = 1, go = null, onProgress = () 
     let b = null; const f = rooms.get(n); if (f) try { b = (await part(index.sets.inside.parts[f[1]], () => {})).subarray(f[2], f[2] + f[3]); } catch (e) { if (e.gone) onNews(GONE, 'old'); console.warn(e.message); }
     const p = b ? Module._malloc(b.length) >>> 0 : 0; if (p) Module.HEAPU8.set(b, p); Module.ccall('on_inside', null, ['string', 'number', 'number'], [n, p, p ? b.length : 0]); if (p) Module._free(p);
   };
-  const at = +new URLSearchParams(location.search).get('at') || 0;      // seconds since 1970: the shared hour stands still there, for tests and pictures
-  let light = null; const Module = await create({at, needInside, canvas, wasmBinary: wasm, print: t => console.log(t), printErr: t => console.warn(t), has: n => pieces.has(n) ? piece(n) : files.has(n), file: n => files.file(n), taken: n => files.taken(n),
-    // the light of another hour is brought when it is first asked for: true means that the engine has to wait (web_light)
-    needLight: k => { const n = index.light ? index.light[tier][k] : k ? index.later[tier][0] : sets[0]; if (have.has(n)) return false; light ||= (async () => { const mb = index.sets[n].parts.reduce((a, p) => a + p[1], 0); let got = 0; const say = m => { got += m; onNews(`The light of that hour is on its way, ${Math.round(got / 1e6)} of ${Math.round(mb / 1e6)} MB`, 'light'); }; try { say(0); await bring(n, say); await files.until('assets/light/*'); Module._web_light(k); onNews(''); } catch (e) { console.warn(e); onNews(e.gone ? GONE : 'The light of that hour could not be fetched.', e.gone && 'old'); } light = null; })(); return true; }});
+  let light = null, want = null, loud = false; const Module = await create({at, pace: +new URLSearchParams(location.search).get('pace') || 0, needInside, canvas, wasmBinary: wasm, print: t => console.log(t), printErr: t => console.warn(t), has: n => pieces.has(n) ? piece(n) : files.has(n), file: n => files.file(n), taken: n => files.taken(n),
+    light: n => files.open.has(n) ? 2 : files.raw.has(n) ? files.prepare(n) ? 2 : 1 : 0,
+    // the light of the grey looks, and that of another hour, is brought when it is first asked for: true means that the engine has to wait (web_light). quiet: the hour went on by itself, nobody is waiting
+    needLight: () => { const n = index.later[tier][0]; return !have.has(n) && later([n], [], false); },
+    needHour: (day, hour, quiet) => { if (!hours) return false; const q = hourNeeds(day, hour), s = q.sun ? q.suns.map(x => x[0]).filter(k => !have.has('sun' + k)) : [], l = q.lamps && !hours.lamps.some(n => have.has(n)) ? hours.lamps.slice(0, 1) : []; if (!s.length && !l.length || quiet && !walking) return false; return later(l, s, quiet); }});
+  function later(names, suns, quiet) {
+    want = [names, suns]; if (!quiet) loud = true; if (light) return true; light = (async () => {      // whoever turns the clock on while something is on its way gets the last of what was asked for
+      try { while (want) { const [names, suns] = want; want = null; const parts = [...names.flatMap(n => index.sets[n].parts), ...suns.map(sunPart)], mb = parts.reduce((a, p) => a + p[1], 0); let got = 0; const say = m => { got += m; if (loud) onNews(`The light of that hour is on its way, ${Math.round(got / 1e6)} of ${Math.max(1, Math.round(mb / 1e6))} MB`, 'light'); };
+        say(0); await Promise.all([...names.map(n => lamps(n, say)), ...suns.map(k => sun(k, say))]); if (want) continue; await files.until([...names.flatMap(n => index.sets[n].files.map(f => f[0])), ...suns.map(k => index.sets[hours.suns].files[k][0])].join()); } Module._web_light(); if (loud) onNews(''); }
+      catch (e) { console.warn(e); if (loud) onNews(e.gone ? GONE : 'The light of that hour could not be fetched.', e.gone && 'old'); } light = null; want = null; loud = false; })(); return true;
+  }
   log.push(['engine', performance.now() - t0]); const box = canvas.getBoundingClientRect(), refused = Module._web_start(Math.max(16, Math.round(box.width || innerWidth)), Math.max(16, Math.round(box.height || innerHeight)), tier);
   if (!refused && share < 1) Module._web_share?.(share); if (refused) throw Error(refused === -3 ? OLD : 'The graphics of this browser did not start (code ' + refused + '). Please close other tabs and load the page again, or try another browser.');
   for (let last = -1, was = '', came = ''; ;) {
@@ -109,12 +135,15 @@ export async function boot({canvas, tier, share = 1, go = null, onProgress = () 
     if (s === last && ms < 1.5) await Promise.race([files.news(), wait(60)]); else await breath(); last = s;
   }
   await all; walking = true; log.push(['in the world', performance.now() - t0]); Module.startLog = log; Module.tier = tier; Module.downloaded = total; Module.fetched = brought; onProgress('Welcome', 1);
+  // the rest of the light of this hour at once; that of the others when everything else is there
+  const lit = hours ? (async () => { for (const [k] of now.sun ? now.suns : []) if (!first.includes(k)) { await sun(k, () => {}, patient); Module._web_hours(); } if (now.lamps) for (const n of hours.lamps) { await lamps(n, () => {}, patient); await files.until(index.sets[n].files.map(f => f[0]).join()); Module._web_hours(); } })().catch(e => console.warn('light of this hour:', e.message)) : null;
   // what stands farther from the gate follows while one is walking already, then the recordings: nobody has to wait for them
   Module.whole = (async () => {
     for (;;) { if (bad) throw bad; if (files.fault) throw files.fault; if (lost) return; const s = Module._web_more(); if (s >= 1000) break; if (s < -1) throw Error('a part of the world arrived damaged (code ' + s + ')'); if (s < 0) await Promise.race([files.news(), wait(500)]); else await wait(30); }
     Module.startLog.push(['everything there', performance.now() - t0]);
   })().catch(e => { console.warn('The far parts are missing:', e.message); if (e.gone) onNews(GONE, 'old'); });
   Module.sound = Module.whole.then(() => bring('sound', () => {}, 3, patient)).then(() => files.until('assets/sound*')).then(() => Module._web_sound()).catch(e => console.warn('no sound:', e.message));
+  if (hours) Module.light24 = Promise.all([lit, Module.sound]).then(async () => { for (const k of now.way) { await sun(k, () => {}, patient); if (k === now.way[6]) for (const n of hours.lamps) { await lamps(n, () => {}, patient); await files.until(index.sets[n].files.map(f => f[0]).join()); Module._web_hours(); } } Module._web_hours(); }).catch(e => console.warn('light of other hours:', e.message));
   if (await cache()) { const keep = new Set([beside(index.engine.wasm), ...Object.values(index.sets).flatMap(s => s.parts.flatMap(p => lies(p).map(f => f[0])))]); store.keys().then(k => { for (const q of k) if (!keep.has(q.url)) store.delete(q); }).catch(() => {}); }
   return Module;
 }

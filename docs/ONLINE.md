@@ -161,4 +161,13 @@ Whoever enters sees the true date and hour of New York, worked out from the serv
 
 Any change by hand (slider, keys `[ ]`, `V`, `1` to `6`, "Changes by itself") gives the player a day of their own; the row "Same as everybody" on the page "Weather" says which it is and leads back. "Fly" and "Everything faster" and their keys are not there in a browser.
 
-`?at=SECONDS` (since 1970) lets the shared hour stand still, for tests and pictures: without a graphics card every new hour takes minutes of drawing. The light of any hour (28 MB at tier 0, 40 above) is therefore among what is brought before one enters; the light of the grey looks as filmed (6 to 14 MB) comes when somebody chooses one.
+`?at=SECONDS` (since 1970) lets the shared hour stand still, for tests and pictures: without a graphics card every new hour takes minutes of drawing. With `&pace=60` it runs from there, a minute in every second.
+
+**Light by the clock.** The bounce of the sun is kept from 21 places on its courses over the year, 0.8 MB each, and an hour needs the two to four round where the sun stands. So before one enters the page fetches the sky's part, those of the sun that make up five sixths of the present hour, and the lamps if they burn (at tiers 1 and 2 first in cells of four metres). The rest of this hour follows at once, that of all others when everything else is there, the nearest first (`hourNeeds` in web/loader.js, `Bounce::arrived`). The engine asks the page before it changes the hour (`needHour`); where something is missing the old light stands until `web_light` says that it has come. The light of the grey looks as filmed (5 to 12 MB) is fetched when somebody chooses one.
+
+| before one enters, MB | by day | by night | at dusk, at most |
+|---|---|---|---|
+| tier 0 | 71.5 to 73.3 | 73.8 | 77.5 |
+| tier 1 | 169.9 to 171.8 | 172.2 | 175.9 |
+
+`tools/web_bundle.py` packs what is waited for once more and tighter, without loss; with `pip install zopfli` one or two percent tighter still (the numbers above), which takes some minutes the first time.

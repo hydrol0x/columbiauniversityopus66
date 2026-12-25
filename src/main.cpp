@@ -84,7 +84,7 @@ static bool pressed(App& a, int k) { int s = down(a, k); bool e = s && !a.keyPre
 static void choosePreset(App& a, int k) {
     a.shared = false;
 #ifdef __EMSCRIPTEN__
-    a.want = k; if (EM_ASM_INT({ return Module.needLight($0) ? 1 : 0; }, kPresets[k].moment ? 1 : 0)) return;      // the page downloads the light of the overcast looks (0) or of the free clock (1) and calls web_light when it is here
+    a.want = k; if (Moment m; kPresets[k].moment && parseMoment(kPresets[k].moment, m)) { if (EM_ASM_INT({ return Module.needHour($0, $1, 0) ? 1 : 0; }, m.day, m.hour)) return; } else if (EM_ASM_INT({ return Module.needLight() ? 1 : 0; })) return;      // the page downloads the light of the grey looks, or of that hour, and calls web_light when it is here
 #endif
     a.r.dayForced = gDay; a.r.setPreset(k); a.lookNo = k;
 }
@@ -93,14 +93,14 @@ static Moment startMoment(App& a) { return a.r.day.on ? a.r.day.m : Moment{361, 
 Moment momentShown() { return A ? startMoment(*A) : Moment{}; }
 static bool giveMoment(App& a, const Moment& m) {
 #ifdef __EMSCRIPTEN__
-    if (EM_ASM_INT({ return Module.needLight($0) ? 1 : 0; }, 1)) { a.want = -1; a.wantAt = m; return false; }
+    a.want = -1; a.wantAt = m; if (EM_ASM_INT({ return Module.needHour($0, $1, $2) ? 1 : 0; }, m.day, m.hour, int(a.shared))) return false;      // the page brings the light of that hour; the old one stands until it is here, and then the page calls web_light
 #endif
     a.r.setMoment(m); a.lookNo = -1; return true;
 }
 static void setMoment(App& a, const Moment& m) { a.shared = false; if (giveMoment(a, m)) a.clock = panel::open() ? 0 : 3.5f; }
 #ifdef __EMSCRIPTEN__
 // The hour that all share goes on by itself: every three minutes, and every minute while the sun is low, for then light and colours change with it; the renderer blends from one to the next.
-static double campusClock() { static const double at = EM_ASM_DOUBLE({ return Module.at || 0; }); return at > 0 ? at /* ?at=SECONDS: one hour for ever, for tests and pictures */ : gOthers.clocked() && gOthers.now > 1e9 ? gOthers.now : double(std::time(nullptr)); }
+static double campusClock() { static const double at = EM_ASM_DOUBLE({ return Module.at || 0; }); static const double pace = EM_ASM_DOUBLE({ return Module.pace || 0; }), from = nowSeconds(); return at > 0 ? at + pace * (nowSeconds() - from) /* ?at=SECONDS: one hour for ever, for tests and pictures; ?pace=60: from there on a minute in every second */ : gOthers.clocked() && gOthers.now > 1e9 ? gOthers.now : double(std::time(nullptr)); }
 static void share(App& a, bool on) { if (on == a.shared) return; a.shared = on; if (!on) return; letWeatherRun(false); askWind(-1); giveMoment(a, campusMoment(campusClock())); }
 static void campusTime(App& a, float dt) {
     static float left = 0; if (!a.shared || (left -= dt) > 0) return; left = 1; const Moment m = campusMoment(campusClock()), is = startMoment(a); const float low = std::fabs(std::asin(sunAt(m).z)) * 180 / PI, off = std::fabs((m.day - is.day) * 24 + m.hour - is.hour); if (!a.r.day.on || m.weather != is.weather || off > (low < 9 ? 1 : 3) / 60.f) giveMoment(a, m);
@@ -402,7 +402,8 @@ EMSCRIPTEN_KEEPALIVE int web_more() {
 EMSCRIPTEN_KEEPALIVE const char* web_panel() { static std::string s; s = panel::rows(); return s.c_str(); }
 EMSCRIPTEN_KEEPALIVE void web_panel_set(const char* page, const char* name, float v) { if (*page) panel::press(page, name, v); else panel::save(); }
 EMSCRIPTEN_KEEPALIVE void web_sound() { soundReady(); }      // the recordings have come
-EMSCRIPTEN_KEEPALIVE void web_light(int) { if (A) { if (A->want >= 0) choosePreset(*A, A->want); else setMoment(*A, A->wantAt); } }
+EMSCRIPTEN_KEEPALIVE void web_light() { if (A) { if (A->want >= 0) choosePreset(*A, A->want); else giveMoment(*A, A->wantAt); } }      // the light that was asked for is here
+EMSCRIPTEN_KEEPALIVE void web_hours() { if (A) A->r.bounce.arrived(A->r); }      // so is some that the present hour can do with
 EMSCRIPTEN_KEEPALIVE void web_pose(float x, float y, float yawDeg) { if (A) teleport(*A, x, y, yawDeg); }
 }
 #else

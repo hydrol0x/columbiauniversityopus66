@@ -78,8 +78,11 @@ bool saveVolume(const std::string& stem, const std::string& light, const Volume&
 }
 bool loadVolume(const std::string& stem, const std::string& light, Volume& v) {
     std::vector<uint8_t> a, b; if (!packRead(stem + "_open.pak", a) || !packRead(stem + "_" + light + ".pak", b) || a.size() < 48 || b.size() < 48 || memcmp(&a[0], &b[0], 36)) return false; int h[3]; memcpy(h, &a[0], 12); v.nx = h[0]; v.ny = h[1]; v.nz = h[2]; memcpy(&v.org, &a[12], 12); memcpy(&v.cell, &a[24], 12);
-    const size_t n = size_t(v.nx) * v.ny * v.nz; if (a.size() != 48 + n * 4 || b.size() != 48 + n * 6) return false; v.S.assign(a.begin() + 48, a.end()); v.D.resize(n * 4); v.B.resize(n); float lum[256]; for (int k = 0; k < 256; k++) lum[k] = k ? std::exp2(k / 16.f - 12) : 0;
-    for (size_t i = 0; i < n; i++) { const uint8_t* q = &b[48 + i * 6]; for (int k = 0; k < 3; k++) v.D[i * 4 + k] = q[k]; const float s = lum[q[3]], r = q[4] / 255.f, g = q[5] / 255.f; v.B[i] = rgb9e5({s * r, s * std::max(0.f, 1 - r - g), s * g}); } return true;
+    const size_t n = size_t(v.nx) * v.ny * v.nz; if (a.size() != 48 + n * 4 || b.size() != 48 + n * 6) return false; v.S.assign(a.begin() + 48, a.end()); lightOf(&b[48], n, v); return true;
+}
+void lightOf(const uint8_t* b, size_t n, Volume& v) {
+    v.D.resize(n * 4); v.B.resize(n); float lum[256]; for (int k = 0; k < 256; k++) lum[k] = k ? std::exp2(k / 16.f - 12) : 0;
+    for (size_t i = 0; i < n; i++) { const uint8_t* q = &b[i * 6]; for (int k = 0; k < 3; k++) v.D[i * 4 + k] = q[k]; const float s = lum[q[3]], r = q[4] / 255.f, g = q[5] / 255.f; v.B[i] = rgb9e5({s * r, s * std::max(0.f, 1 - r - g), s * g}); }
 }
 // ---- setup -----------------------------------------------------------------------
 void markPanes(World& w);      // panes.cpp
@@ -260,7 +263,7 @@ void Renderer::loadVolumes() {
     for (int k = 0; k < 2; k++) {
         for (int j = 0; j < 3; j++) if (vol[k * 3 + j]) { glDeleteTextures(1, &vol[k * 3 + j]); vol[k * 3 + j] = 0; }
         Volume v; volOn[k] = false; const std::string volOf = assetPath("assets/light/gi" + std::to_string(k)), volLight = look.base ? look.base : day.on ? free : look.id; load::away([&] { volOn[k] = !getenv("NOBAKE") && loadVolume(volOf, volLight, v); }); if (volOn[k] && look.base) for (auto& q : v.B) q = rgb9e5(unrgb9e5(q) * tintNow()); if (!volOn[k]) { if (!getenv("NOBAKE")) fprintf(stderr, "assets/light/gi%d_%s.pak is missing or unreadable: everything under a roof will be as bright as the open air. \"git checkout assets/light\" brings it back, \"morningside --bake gi\" makes it anew.\n", k, look.base ? look.base : day.on ? free : look.id); v.nx = v.ny = v.nz = 1; v.org = {0, 0, -9e5f}; v.cell = {1, 1, 1}; v.S = {128, 128, 128, 210}; v.D = {128, 128, 110, 0}; v.B = {rgb9e5({.2f, .2f, .2f})}; }
-        canopy.keep(k, v); volOrg[k] = v.org; volInv[k] = {1 / (v.cell.x * v.nx), 1 / (v.cell.y * v.ny), 1 / (v.cell.z * v.nz)}; vol[k * 3] = tex3D(GL_RGBA8, GL_RGBA, GL_UNSIGNED_BYTE, v, v.S.data()); vol[k * 3 + 1] = tex3D(GL_RGB9_E5, GL_RGB, GL_UNSIGNED_INT_5_9_9_9_REV, v, v.B.data()); vol[k * 3 + 2] = tex3D(GL_RGBA8, GL_RGBA, GL_UNSIGNED_BYTE, v, v.D.data());
+        canopy.keep(k, v); volN[k][0] = v.nx; volN[k][1] = v.ny; volN[k][2] = v.nz; volOrg[k] = v.org; volInv[k] = {1 / (v.cell.x * v.nx), 1 / (v.cell.y * v.ny), 1 / (v.cell.z * v.nz)}; vol[k * 3] = tex3D(GL_RGBA8, GL_RGBA, GL_UNSIGNED_BYTE, v, v.S.data()); vol[k * 3 + 1] = tex3D(GL_RGB9_E5, GL_RGB, GL_UNSIGNED_INT_5_9_9_9_REV, v, v.B.data()); vol[k * 3 + 2] = tex3D(GL_RGBA8, GL_RGBA, GL_UNSIGNED_BYTE, v, v.D.data());
     }
     if (day.on && bounce.have() && volOn[0] && volOn[1]) bounce.enter(*this);
     if (dayShown >= 0) canopy.show(*this, dayShown);
