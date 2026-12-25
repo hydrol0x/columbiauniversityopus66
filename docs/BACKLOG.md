@@ -91,7 +91,7 @@ Things to be worked on, most visible first within each part. "Film 900" is the s
 - People: heads from a measured head model, in stages that the owner approves one by one; in work. Clothes after photographs: done on 25 December; left over: hoods are a round roll instead of two flat layers, wool coat too much like a belted dress, weak folds at the elbow, straps press no groove, armholes ragged close up, no polo collar, tucked shirt, open shirt, suit. Movement and groups: done on 25 December; left over: too many people for the budget on plaza and steps, pairs on neighbouring rows sit too close, feet at the sundial sink 4 cm, nobody with a laptop.
 - Cars: paint, glass, lamps, wheels, wear. In work.
 - Start: the built world is kept on disk, fewer programs before the first picture. Done on 25 December; still to be measured on a Mac.
-- Uris: bay windows of the reading room done (frames in steps, dust, panes out of line). Still to do: the same for the long fronts and the entrance; the houses mirrored in the panes have windows like cut paper.
+- Uris: bay windows of the reading room done (frames in steps, dust, panes out of line). South front, entrance and the long east and west fronts done on 25 December (joints, depths, green windows, doors, stains after the films). Still to do: the terrace door on the west, the tower; the houses mirrored in the panes have windows like cut paper.
 - Overcast from the menu (free clock): clouds with form as in the film of October 2023, second 1488, instead of an even grey.
 - Flat and oversimplified things all over the map: rule and list in [PACKAGES.md](PACKAGES.md), "Flat and oversimplified things".
 - Look of the film's camera (brighter, softer) as a choice in the graphics menu; the ordinary look stays as it is.
