@@ -12,10 +12,11 @@ int personOf(uint32_t id) { static const int n = personBuilds(); if (n < 2) retu
 static vec2 frame(uint32_t id) { static const float TALL[10] = {1, .945f, .925f, .94f, .915f, 1.02f, .975f, 1, 1.03f, 1}; const int b = std::min(personOf(id), 9); Rng r(id * 131 + 7); const float h = clampf(TALL[b] * (1 + .042f * r.gauss()), .84f, 1.15f); return {h, clampf((b > 0 && b < 5 ? .955f : .985f) * (1 + .035f * r.gauss()), .88f, 1.08f)}; }
 float personStep(uint32_t id) { const vec2 f = frame(id); return f.x * f.y; }
 // a face of their own on one of the few heads: widths and lengths that differ from person to person, a look that is friendly rather than stern, beards, glasses
-void inCompany(PersonDraw& d, uint32_t id) { d.smile = std::max(d.smile, .28f + .62f * hashf(int(id), 213)); }
+static const float WARP = 0;      // how far person.vert bends the faces by numbers of their own: off, it bent them out of all proportion
+void inCompany(PersonDraw& d, uint32_t id) { d.smile = std::max(d.smile, WARP * (.28f + .62f * hashf(int(id), 213))); }
 void personFace(PersonDraw& d, uint32_t id) {
-    const int b = d.build, i = int(id); const bool woman = b < 5; const auto n = [&](int k) { return clampf((hashf(i, k) + hashf(i, k + 50) + hashf(i, k + 100) - 1.5f) * 1.7f, -1.5f, 1.5f); }; for (int k = 0; k < 8; k++) d.face[k] = n(200 + k);
-    d.smile = hashf(i, 210) < .45f ? .20f + .32f * hashf(i, 211) : -.1f + .25f * hashf(i, 211); d.blush = .25f + .75f * hashf(i, 212); if (b == 1 || b == 5) d.blush *= .5f;
+    const int b = d.build, i = int(id); const bool woman = b < 5; const auto n = [&](int k) { return clampf((hashf(i, k) + hashf(i, k + 50) + hashf(i, k + 100) - 1.5f) * 1.7f, -1.5f, 1.5f); }; for (int k = 0; k < 8; k++) d.face[k] = WARP * n(200 + k);
+    d.smile = WARP * (hashf(i, 210) < .45f ? .20f + .32f * hashf(i, 211) : -.1f + .25f * hashf(i, 211)); d.blush = .25f + .75f * hashf(i, 212); if (b == 1 || b == 5) d.blush *= .5f;
     static const float LIGHT[10] = {0, 0, 0, .62f, .12f, 0, 0, .55f, .55f, .06f}; if (b < 10 && hashf(i, 213) < LIGHT[b]) d.iris = .35f + .65f * hashf(i, 214);
     const float q = hashf(i, 215); if (!woman) { static const float GROWN[10] = {0, 0, 0, 0, 0, .55f, .25f, .45f, .50f, .72f}; if (b < 10 && q < GROWN[b]) d.beard = q < GROWN[b] * .55f ? .25f + .30f * hashf(i, 216) : .65f + .35f * hashf(i, 216); }
     d.glasses = hashf(i, 217) < (b == 7 ? .5f : .24f);

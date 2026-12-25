@@ -51,7 +51,7 @@ def other(c):
     B = shaped(c)
     if 'head' in c:
         H = shaped({**c, **c['head']}); nk = sorted({i for g, f in F if g.startswith('joint-neck') for i, _ in f}); o, h = B[nk].mean(0), H[nk].mean(0); H = H + o - h; hd = sorted({i for g, f in F if g.startswith('joint-head') and not g.startswith('joint-head-2') for i, _ in f}); print('neck', o, 'head', B[hd].mean(0) - o, H[hd].mean(0) - o)
-        global TOP; TOP = B[sorted({i for g, f in F if g == 'body' for i, _ in f}), 1].max(); t = np.clip((B[:, 1] - o[1] + .05) / .55, 0, 1); far = np.clip((np.abs(B[:, 0]) - 1.0) / .5, 0, 1); t = (t * t * (3 - 2 * t) * (1 - far))[:, None]; B = B + (H - B) * t
+        global TOP; TOP = B[sorted({i for g, f in F if g == 'body' for i, _ in f}), 1].max(); t = np.clip((B[:, 1] - o[1] + .05) / .55, 0, 1); far = np.clip((np.abs(B[:, 0]) - 1.0) / .5, 0, 1); t = (t * t * (3 - 2 * t) * (1 - far))[:, None]; B = B + (H - B) * t; m = c['head'].get('sit', [0, 0]); t = np.clip((B[:, 1] - o[1] + .15) / 1.05, 0, 1); B[:, 1:] += ((t * t * (3 - 2 * t) * (1 - far))[:, None]) * [m[1], m[0]]      # sit: how far the head sits farther ahead and up over the shoulders, decimetres
     V[:] = B
 if len(sys.argv) > 4: other(json.load(open(sys.argv[3]))[sys.argv[4]])
 else: player()
@@ -71,6 +71,8 @@ def add(n):
 for n in names: add(n)
 def end(e): s = e.get('strategy'); return joint(e['cube_name']) if s == 'CUBE' else V[e['vertex_index']] if s == 'VERTEX' else V[e['vertex_indices']].mean(0) if s == 'MEAN' else np.array(e['default_position'])[[0, 2, 1]] * [10, 10, -10]
 head = np.array([end(rig[n]['head']) for n in order]); tail = np.array([end(rig[n]['tail']) for n in order]); org = np.array([0, lo, 0.]); X = lambda p: cyc((p - org) * k)
+if len(sys.argv) > 4 and 'sculpt' in json.load(open(sys.argv[3]))[sys.argv[4]].get('head', {}):
+    import sculpt; U = X(V); near = lambda q: U[q[0]][2] > 1.35; tri = np.array([(q[0], q[j], q[j + 1]) for g, f in F if g == 'body' for q in [[i for i, _ in f]] if near(q) for j in range(1, len(q) - 1)]); sculpt.face(U, tri, body, [sorted({i for g, f in F if g == 'helper-%s-eye' % n for i, _ in f}) for n in 'lr'], json.load(open(sys.argv[3]))[sys.argv[4]]['head']['sculpt']); V[:] = np.stack([U[:, 1], U[:, 2], U[:, 0]], -1) / k + org
 Vm, head, tail = X(V), X(head), X(tail); w = np.zeros((19158, len(order)), np.float32)
 for n, l in W.items():
     if n in order:

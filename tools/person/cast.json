@@ -71,18 +71,55 @@
    "chin/chin-width-incr": 0.12
   },
   "head": {
-   "age": 0.06,
-   "weight": 0.02,
+   "age": 0,
+   "weight": -0.12,
+   "muscle": 0,
+   "ideal": 0.7,
    "race": {
-    "caucasian": 1.0
+    "caucasian": 0.8,
+    "asian": 0.1,
+    "african": 0.1
    },
-   "ideal": 0.35,
+   "rest": {
+    "mouth/mouth-angles-up": 0.15,
+    "eyebrows/eyebrows-trans-up": 0.1
+   },
    "face": {
-    "head/head-oval": 0.25,
-    "nose/nose-point-up": 0.25,
-    "nose/nose-scale-horiz-decr": 0.12,
-    "chin/chin-width-decr": 0.1,
-    "mouth/mouth-scale-horiz-incr": 0.1
+    "eyes/%s-eye-scale-incr": 0.35,
+    "eyes/%s-eye-trans-out": 0.235,
+    "eyes/%s-eye-trans-up": 0.35,
+    "eyes/%s-eye-push1-out": 0.35,
+    "eyes/%s-eye-push2-out": 0.35,
+    "nose/nose-scale-horiz-incr": 0.15,
+    "nose/nose-trans-up": 0.063,
+    "nose/nose-scale-depth-decr": 0.15,
+    "mouth/mouth-scale-horiz-incr": 0.15,
+    "mouth/mouth-trans-up": 0.15,
+    "chin/chin-height-incr": 0.15,
+    "chin/chin-bones-decr": 0.15,
+    "head/head-scale-horiz-incr": 0.102,
+    "head/head-scale-depth-decr": 0.038,
+    "forehead/forehead-scale-vert-incr": 0.078,
+    "ears/%s-ear-trans-up": 0.5,
+    "ears/%s-ear-wing-decr": 0.6,
+    "nose/nose-point-width-incr": 0.2,
+    "mouth/mouth-cupidsbow-incr": 0.15
+   },
+   "sit": [
+    -0.25,
+    -0.12
+   ],
+   "sculpt": {
+    "jaw": 0.12,
+    "wings": 0.07,
+    "tip": 0.06,
+    "smooth": 2,
+    "bow": 0.6,
+    "shut": 2.1,
+    "lids": [
+     -0.0056,
+     0.0044
+    ]
    }
   }
  },
@@ -204,7 +241,7 @@
   },
   "ideal": 0.35,
   "height": 1.03,
-  "skin": "young_caucasian_male",
+  "skin": "toigo_light_skin_male_freckles",
   "tone": "0.480,0.300,0.222",
   "hair": "side messy curtain",
   "face": {
@@ -212,6 +249,58 @@
    "nose/nose-hump-incr": 0.2,
    "nose/nose-scale-vert-incr": 0.1,
    "chin/chin-width-incr": 0.12
+  },
+  "head": {
+   "age": 0,
+   "weight": -0.1,
+   "muscle": 0.05,
+   "ideal": 0.7,
+   "race": {
+    "caucasian": 0.8,
+    "asian": 0.1,
+    "african": 0.1
+   },
+   "rest": {
+    "mouth/mouth-angles-up": 0.15,
+    "eyebrows/eyebrows-trans-up": 0.1
+   },
+   "face": {
+    "eyes/%s-eye-scale-incr": 0.35,
+    "eyes/%s-eye-trans-out": 0.066,
+    "eyes/%s-eye-trans-down": 0.261,
+    "eyes/%s-eye-push1-out": 0.35,
+    "eyes/%s-eye-push2-out": 0.35,
+    "nose/nose-scale-horiz-incr": 0.15,
+    "nose/nose-scale-vert-incr": 0.059,
+    "nose/nose-trans-up": 0.15,
+    "nose/nose-scale-depth-decr": 0.15,
+    "mouth/mouth-scale-horiz-incr": 0.104,
+    "chin/chin-height-incr": 0.15,
+    "chin/chin-bones-decr": 0.15,
+    "head/head-scale-horiz-incr": 0.15,
+    "head/head-scale-depth-decr": 0.14,
+    "head/head-scale-vert-decr": 0.09,
+    "head/head-back-scale-depth-decr": 0.15,
+    "forehead/forehead-scale-vert-incr": 0.087,
+    "ears/%s-ear-trans-up": 0.2,
+    "ears/%s-ear-wing-decr": 0.6
+   },
+   "sit": [
+    -0.1,
+    0
+   ],
+   "sculpt": {
+    "jaw": 0.05,
+    "wings": 0.12,
+    "tip": 0.05,
+    "smooth": 4,
+    "bow": 0.5,
+    "shut": 2.0,
+    "lids": [
+     -0.0056,
+     0.004
+    ]
+   }
   }
  },
  "dev": {

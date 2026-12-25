@@ -25,11 +25,11 @@ void main() {
     p.z = min(p.z, texelFetch(uBones, ivec2(265, row), 0).x);      // through its own eyes a person sees no collar: it is folded away under the camera
 #endif
     vec4 fa = texelFetch(uBones, ivec2(275, row), 0), fb = texelFetch(uBones, ivec2(276, row), 0), fm = texelFetch(uBones, ivec2(279, row), 0); vec3 nrm = aN.xyz;
-    if (fa.y > 0. && aP.z > fb.w - .05 && abs(aP.y) < .2) { vec4 fs = texelFetch(uBones, ivec2(277, row), 0), ft = texelFetch(uBones, ivec2(278, row), 0); p.xyz = face(aP, fa, fb, fs, ft, fm);
+    if (fa.y > 0. && aP.z > fb.w - .05 && abs(aP.y) < .2) { vec4 fs = texelFetch(uBones, ivec2(277, row), 0), ft = texelFetch(uBones, ivec2(278, row), 0); if (dot(fs, fs) + dot(ft, ft) + fm.x * fm.x > 1e-6) { p.xyz = face(aP, fa, fb, fs, ft, fm);
 #ifndef SHADOW
         if (aX.y != 2. && aX.y != 3.) { vec3 u = normalize(cross(nrm, vec3(.31, .22, .92))), v = cross(nrm, u); u = face(aP + u * .002, fa, fb, fs, ft, fm) - p.xyz; v = face(aP + v * .002, fa, fb, fs, ft, fm) - p.xyz; nrm = normalize(cross(u, v)); }
 #endif
-    }
+    } }
     vec3 w = at + vec3(dot(A, p), dot(B, p), dot(C, p)); vK = aX.xy; vUV = vec3(aUV, aX.z / 255.);
 #ifdef SHADOW
     gl_Position = uLVP * vec4(w, 1.);
