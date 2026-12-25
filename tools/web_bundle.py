@@ -21,8 +21,11 @@ def deflate(p, what=AGAIN):
 def webp(im, q): b = io.BytesIO(); im.save(b, 'WEBP', quality=q, method=6); return b.getvalue()
 def picture(p, most, q):  # at most so many pixels wide; clear parts travel in a second picture
     def small():
-        im = Image.open(p); w, h = im.size; k = max(1, w // most); return im.convert('RGBA' if im.mode == 'RGBA' else 'RGB').resize((w // k, h // k), Image.BOX) if k > 1 else im.convert('RGBA' if im.mode == 'RGBA' else 'RGB')
-    a = cached(('colour', stamp(p), most, q), lambda: webp(small().convert('RGB'), q)); im = Image.open(p)
+        im = Image.open(p); w, h = im.size; k = max(1, w // most); im = im.convert('RGBA' if im.mode == 'RGBA' else 'RGB')
+        if k == 1: return im
+        if im.mode == 'RGB': return im.resize((w // k, h // k), Image.BOX)
+        o = im.convert('RGB').resize((w // k, h // k), Image.BOX); o.putalpha(im.getchannel('A').resize((w // k, h // k), Image.BOX)); return o  # colour and cover apart: together Pillow makes clear parts black, and that ran into the rim of every leaf
+    a = cached(('colour2', stamp(p), most, q), lambda: webp(small().convert('RGB'), q)); im = Image.open(p)
     if im.mode != 'RGBA' or im.getextrema()[3][0] == 255: return PICTURE, a, None, ONCE
     return WITHALPHA, a, cached(('alpha', stamp(p), most, q), lambda: webp(small().getchannel('A').convert('RGB'), 88)), ONCE
 def exact(p, most):  # numbers in a picture (distances): nothing may be smoothed or lost
