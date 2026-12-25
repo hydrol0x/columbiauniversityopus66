@@ -114,7 +114,6 @@ uint32_t Sight::turn() { return T.turn; }
 #include <set>
 #include <sstream>
 #include <thread>
-#include <unordered_set>
 #if __has_include("nearby.h")
 #include "nearby.h"
 void pieceArk(Ark& a, int shelf, std::vector<Vtx>& v, std::vector<uint64_t>& e, std::vector<uint32_t>& i);      // cook.cpp
@@ -188,7 +187,7 @@ struct Sighter {      // sees what the renderer keeps to itself
                 if (p.x - m >= was.x && p.y - m >= was.y && p.z - m >= was.z && p.x + m < to.x && p.y + m < to.y && p.z + m < to.z) continue; mark(p - vec3{m, m, m}, p + vec3{m, m, m}); was = {X0 + std::floor((p.x - X0) / S) * S, Y0 + std::floor((p.y - Y0) / S) * S, Z0 + std::floor((p.z - Z0) / S) * S}; to = was + vec3{S, S, S}; } }
         }
     };
-    bool read(const std::string& dir); bool also(const std::string& dir); bool reaches(const std::string& dir, Cook& c, std::vector<Body>& o); bool firmly(uint32_t k) const; void gather(); void see(Round& o, vec3 eye) const; int bake(const std::string& dir, int threads, vec2 lo, vec2 hi, double minutes); int test(const std::string& dir, int n);
+    bool read(const std::string& dir); bool reaches(const std::string& dir, Cook& c, std::vector<Body>& o); bool firmly(uint32_t k) const; void gather(); void see(Round& o, vec3 eye) const; int bake(const std::string& dir, int threads, vec2 lo, vec2 hi, double minutes); int test(const std::string& dir, int n);
     // floors on which one can stand, every two metres: the upper one, and the street under the deck
     static constexpr float FX = -704, FY = -832; static constexpr int FW = int(CX * C / 2), FH = int(CY * C / 2); std::vector<std::array<float, 2>> floors; void stand(); bool standAt(float x, float y, float* z) const { const int i = int((x - FX) / 2), j = int((y - FY) / 2); if (i < 0 || j < 0 || i >= FW || j >= FH) return false; const auto& f = floors[size_t(j) * FW + size_t(i)]; z[0] = f[0]; z[1] = f[1]; return f[0] > -1e8f || f[1] > -1e8f; }
     bool free(vec3 e) const { if (roomAt({e.x, e.y, e.z - 1.6f}) || indoors(e)) return false; Bvh::Hit h; if (me.col.trace(e, {.01f, .02f, 1}, 60, h) && h.back) return false; int back = 0; for (int k = 0; k < 8; k++) { const float a = (float(k) + .3f) * PI / 4; if (h = {}; !me.col.trace(e, {std::cos(a), std::sin(a), .02f}, 60, h)) continue; if (h.t < .22f) return false; back += h.back; } return back < 3; }      // not within a wall or close against it, nor in the shell of a building
@@ -240,16 +239,6 @@ void Sighter::gather() {
         auto& o = split[{t.k, j}]; for (auto& q : m) o.push_back(q.second); }
     nth.assign(1, uint32_t(piece.size())); for (auto& q : copy) nth.push_back(nth.back() + uint32_t(q.size()));
     auto box = [&](vec3 lo, vec3 hi, float far) { thing.push_back({lo, hi, far, ~0u, 0, 0}); }; for (auto& b : R.turf.block) box(b.lo, b.hi, 120); for (auto& b : R.cover.block) box(b.lo, b.hi, 1e9f); for (auto& g : R.print.g) box(g.lo, g.hi, g.far * 2);
-}
-// Copies that a lighter world leaves out and a fuller one has: they are looked for as well, so that one file serves both
-bool Sighter::also(const std::string& dir) {
-    World& o = *new World; Player& nobody = *new Player; Renderer& q = *new Renderer; Cook c{o, nobody, q}; for (int b = 0; b < Cook::OWN; b++) { const std::string n = c.name(b); if (n != "world" && n.compare(0, 6, "copies")) continue; Ark a; a.out = false; if (!readFile(dir + "/" + n + ".blk", a.d)) return false; c.block(a, b); if (!a.good) return false; }
-    std::vector<Body> more; if (!reaches(dir, c, more)) return false; for (auto& b : more) { const auto it = std::find_if(body.begin(), body.end(), [&](const Body& x) { return x.name == b.name; }); if (it == body.end()) continue; if (b.r < 0) it->r = -1; else if (it->r < 0) { if (R.kindP[size_t(it - body.begin())] != 3) *it = b; } else *it = {b.name, std::max(it->r, b.r), std::min(it->lo, b.lo), std::max(it->hi, b.hi), std::max(it->u, b.u), std::max(it->v, b.v), std::max(it->c, b.c)}; }      // the finest version may reach a little farther
-    copy.clear(); thing.clear(); split.clear(); gather();
-    auto key = [](uint32_t n, vec3 p) { return (uint64_t(uint32_t(std::lround(p.x * 4))) * 73856093u ^ uint64_t(uint32_t(std::lround(p.y * 4))) * 19349663u ^ uint64_t(uint32_t(std::lround(p.z * 4))) * 83492791u) * 31 + n; }; std::unordered_set<uint64_t> own; for (size_t k = 0; k < w.protos.size(); k++) for (auto& i : w.inst[k]) own.insert(key(nameOf(w.protos[k].name), i.p));
-    const uint32_t np = uint32_t(w.protos.size()); copy.resize(np + 1); firm.resize(np + 1); held.resize(np + 1); auto& O = copy[np]; for (size_t k = 0; k < o.protos.size(); k++) { const Proto& P = o.protos[k]; if (P.vehicle || !P.nlod || !q.pg[k].count[P.nlod - 1] || !P.name.compare(0, 11, "fall_leaves")) continue; const uint32_t n = nameOf(P.name); const auto it = w.protoId.find(P.name);
-        for (auto& r : q.pg[k].r) { Thing t{{1e9f, 1e9f, 1e9f}, {-1e9f, -1e9f, -1e9f}, std::min(1e9f, P.dist[P.nlod - 1] * 2.2f + P.body * 2), np, uint32_t(O.size()), 0}; for (uint32_t j = r.first; j < r.first + r.count; j++) { const Inst& i = o.inst[k][j]; const float R1 = q.reach(k, i); if (R1 < .5f || own.count(key(n, i.p))) continue; Copy e{i.p - vec3{R1, R1, R1}, i.p + vec3{R1, R1, R1}}; if (it != w.protoId.end() && body[size_t(it->second)].r >= 0) { vec3 a, b; bodyBox(body[size_t(it->second)], q.kindP[k], i, a, b); e = {vmax(a, e.lo), vmin(b, e.hi)}; } O.push_back(e); t.n++; t.lo = vmin(t.lo, e.lo); t.hi = vmax(t.hi, e.hi); } if (t.n) thing.push_back(t); } }
-    fprintf(stderr, "sight: %zu copies more in %s\n", O.size(), dir.c_str()); return true;
 }
 void Sighter::stand() {
     floors.assign(size_t(FW) * FH, {-1e9f, -1e9f}); parallelFor(FH, [&](int j) { for (int i = 0; i < FW; i++) { const float x = FX + (float(i) + .5f) * 2, y = FY + (float(j) + .5f) * 2; if (std::fabs(x) > 640 || y < -760 || y > 1004) continue; const float g = w.groundZ(x, y), s = w.streetZ(x, y); auto& f = floors[size_t(j) * FW + size_t(i)]; int n = 0;
@@ -335,7 +324,6 @@ int seeWalk(Renderer& r, Player& me, const std::string& out) {
 }
 int seeBake(int argc, char** argv) {
     const std::string dir = argv[2]; World& w = *new World; Player& me = *new Player; Renderer& r = *new Renderer; Sighter s{w, me, r}; if (!s.read(dir)) return 1; if (argc > 4 && !strcmp(argv[3], "test")) return s.test(dir, atoi(argv[4]));
-    if (const char* f = getenv("ALSO")) if (!s.also(f)) { fprintf(stderr, "nothing to be read in %s\n", f); return 1; }
     vec2 lo{-330, -420}, hi{330, 420}; if (argc > 4) sscanf(argv[4], "%f,%f,%f,%f", &lo.x, &lo.y, &hi.x, &hi.y); return s.bake(dir, argc > 3 ? std::max(1, atoi(argv[3])) : 2, lo, hi, argc > 5 ? atof(argv[5]) : 1e9);
 }
 #endif
