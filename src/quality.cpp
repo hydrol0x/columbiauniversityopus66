@@ -8,7 +8,7 @@
 //                      name        scale least  drawn shown ratio  shadow  near tile  ao    ssr    pics   split  early bloom detail lines grass cover blades sprigs people animals aniso sky
 // detail and lines of a telephone: finer versions of things reach as far as they were made for in the picture that is shown. With .62 for both they were given up at a third of that, and urns lost their fluting, gates their scrolls, windows their bars, fallen leaves their shape; what a device cannot hold hold.cpp takes back
 static const Quality T[3] = {
-    {"telephone",       .62f, .42f, .52f, 1.25f, 1.75f, 1024, 2, 2, true, false, false, true,  0, 4, 1.f,  .9f,  1.5f, 2.6f, .4f, false, 1.6f, 1, 2, 2048},
+    {"telephone",       .62f, .42f, .52f, 1.25f, 1.75f, 1024, 2, 2, true, false, false, true,  0, 4, 1.f,  .9f,  1.1f, 2.6f, .25f, false, 1.6f, 1, 2, 2048},
     {"standard",        .70f, .45f, 1.15f, 2.4f, 2.f,   1536, 1, 1, true, true,  false, true,  0, 5, .9f,  .85f, 1.6f, 1.5f, 1.f, true,  1.2f, 2, 4, 2048},
     {"high",            1.f,  .5f,  2.72f, 8.3f, 2.f,   2048, 1, 1, true, true,  true,  true,  1, 6, 1.f,  1.f,  1.f,  1.f,  1.f, true,  1.f,  2, 8, 4096}};
 Quality gQ = T[2]; GlCan gCan; static int tier = 2, eased = 0;
