@@ -19,7 +19,7 @@ int roomAt(const Plan& p, vec3 q, bool* sill = nullptr);      // the room of a p
 
 // ---- the world's side (inside.cpp)
 void open(World& w);                       // last step of buildAll, also to be called for a world that was kept after it: reads the plans, cuts the shells at the doors and what stands in the rooms, lets the leaves of the doors swing
-bool within(vec3 p);                       // inside a building that can be entered
+bool within(vec3 p, Box* all = nullptr);   // inside a building that can be entered; all: a box round its interior
 int hollow(vec3 p);                        // 0 no interior here, 1 one that stands, -1 one whose pack is not here yet: nobody may walk in
 void follow(vec3 feet, float dt);          // once a frame for the walker: fetches and gives back packs, opens doors
 const Bvh* solid();                        // walls and furniture of the building one is near, or none: Bvh::also of the walker's mesh

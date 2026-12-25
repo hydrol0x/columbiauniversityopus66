@@ -1,5 +1,6 @@
 // Leaves out what stands behind buildings. A 1 m map of solid building columns is made from the finished walls and roofs when the world loads; every frame the
 // horizon those columns draw around the eye is traced outwards, and a box whose top stays under that horizon in every direction it covers cannot be seen.
+#include "inside.h"
 #include "render.h"
 #include <cstring>
 float roofAt(vec2 q, int skip);
@@ -35,7 +36,8 @@ void Occluder::build(const World& w) {
 }
 void Occluder::look(vec3 e) {
     if (h.empty() || (e.x == eye.x && e.y == eye.y && e.z == eye.z && on)) return; eye = e; int i = int(e.x - OX), j = int(e.y - OY); on = !(i >= 0 && j >= 0 && i < GW && j < GH && h[size_t(j) * GW + i] > e.z);
-    parallelFor(AZ, [&](int a) { float t = (a + .5f) * 2 * PI / AZ, cx = std::cos(t), cy = std::sin(t), m = -1e9f; float* r = &hz[size_t(a) * RINGS]; for (int k = 0; k < RINGS; k++) { float d = ringAt(k); int i = int(std::floor(e.x + cx * d - OX)), j = int(std::floor(e.y + cy * d - OY)); if (i >= 0 && j >= 0 && i < GW && j < GH) { float z = h[size_t(j) * GW + i]; if (d > 60) z = std::max(z, land[size_t(j / 3) * size_t(GW / 3) + size_t(i / 3)]); m = std::max(m, (z - e.z) / d); } r[k] = m; } }, 90);
+    inside::Box own; const bool in = inside::within(e, &own); if (in) { on = true; own.lo = own.lo - vec3{3, 3, 0}; own.hi = own.hi + vec3{3, 3, 0}; }      // the walls round the eye have doors and windows
+    parallelFor(AZ, [&](int a) { float t = (a + .5f) * 2 * PI / AZ, cx = std::cos(t), cy = std::sin(t), m = -1e9f; float* r = &hz[size_t(a) * RINGS]; for (int k = 0; k < RINGS; k++) { float d = ringAt(k); int i = int(std::floor(e.x + cx * d - OX)), j = int(std::floor(e.y + cy * d - OY)); if (in && e.x + cx * d > own.lo.x && e.x + cx * d < own.hi.x && e.y + cy * d > own.lo.y && e.y + cy * d < own.hi.y) { r[k] = m; continue; } if (i >= 0 && j >= 0 && i < GW && j < GH) { float z = h[size_t(j) * GW + i]; if (d > 60) z = std::max(z, land[size_t(j / 3) * size_t(GW / 3) + size_t(i / 3)]); m = std::max(m, (z - e.z) / d); } r[k] = m; } }, 90);
 }
 bool Occluder::hidden(vec3 lo, vec3 hi) const {
     if (!on) return false; float dx = std::max({0.f, lo.x - eye.x, eye.x - hi.x}), dy = std::max({0.f, lo.y - eye.y, eye.y - hi.y}), dn = std::sqrt(dx * dx + dy * dy); if (dn < 6) return false;

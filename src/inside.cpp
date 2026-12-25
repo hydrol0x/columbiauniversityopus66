@@ -79,7 +79,7 @@ void open(World& w) {
     fprintf(stderr, "interiors: %zu plans, %zu pieces of the shells taken out, %zu door leaves, %.2fs\n", gPlans.size(), gone, leaves, nowSeconds() - t0);
 }
 // ---- who is where ------------------------------------------------------------------------------------------------------------------------------------------------------
-bool within(vec3 p) { for (auto& q : gPlans) if (roomAt(q, p) != OUT) return true; return false; }
+bool within(vec3 p, Box* all) { for (auto& q : gPlans) if (roomAt(q, p) != OUT) { if (all) *all = q.all; return true; } return false; }
 static bool here(size_t k) { auto& s = *gSites[k]; return s.st == Site::HERE && (!gGpu || s.gpu); }
 int hollow(vec3 p) { for (size_t k = 0; k < gPlans.size(); k++) if (roomAt(gPlans[k], p) != OUT) return here(k) ? 1 : -1; return 0; }
 const Bvh* solid() { return gSolid; }

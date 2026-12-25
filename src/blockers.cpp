@@ -2,6 +2,7 @@
 // behind them never goes to the graphics card. occlude.cpp knows only solid buildings and asks for whole cells; this knows terraces, stairs, balustrades and the building right before the eye, and is
 // asked for every piece. It can only err on the safe side: faces are taken at their farthest depth within a pixel, and a box counts as hidden only if the pixels round it are covered too.
 #include "meter.h"
+#include "inside.h"
 #include "render.h"
 #include <cstring>
 #include "switches.h"
@@ -34,7 +35,7 @@ void Blockers::draw(const std::vector<Job>& jobs) {
 }
 void Blockers::look(const mat4& m, vec3 e, float aspect, float fov, float far) {
     const bool tell = getenv("BLOCKTIME"); const double t0 = nowSeconds(), c0 = tell ? cpuSeconds() : 0; count[0] = count[1] = 0;
-    on = false; if (!sw(SW_BLOCKERS) || face.empty()) return; vp = m; eye = e; bias = far; H = std::max(B, int(W / aspect) / B * B); size2 = std::pow(2 * std::tan(fov * PI / 360) / H, 2.f); px.assign(size_t(W) * H, 0.f); who.assign(size_t(W) * H, ~0u); block.assign(size_t(W / B) * (H / B), 0.f);
+    on = false; if (!sw(SW_BLOCKERS) || face.empty() || inside::within(e)) return; vp = m; eye = e; bias = far; H = std::max(B, int(W / aspect) / B * B); size2 = std::pow(2 * std::tan(fov * PI / 360) / H, 2.f); px.assign(size_t(W) * H, 0.f); who.assign(size_t(W) * H, ~0u); block.assign(size_t(W / B) * (H / B), 0.f);
     std::vector<std::pair<float, int>> near; for (size_t k = 0; k < cell.size(); k++) { auto& c = cell[k]; const vec3 d{std::max(0.f, std::max(c.lo.x - e.x, e.x - c.hi.x)), std::max(0.f, std::max(c.lo.y - e.y, e.y - c.hi.y)), std::max(0.f, std::max(c.lo.z - e.z, e.z - c.hi.z))}; const float q = length(d); if (q < 900 && ahead(c.lo, c.hi)) near.push_back({q, int(k)}); }
     // Leaving faces out only hides less, never too much. So a frame draws those that have covered something of late, and of all the others those of every eighth cell by turns; what covers something there joins them. After a jump everything is looked through at once.
     std::sort(near.begin(), near.end()); const double t1 = nowSeconds(); on = true; turn++; last.resize(face.size(), 0); in.resize(face.size(), 0); const vec3 ahead_{vp.at(3, 0), vp.at(3, 1), vp.at(3, 2)}; const bool fresh = useful.empty() || length(e - eyeWas) > 3 || dot(ahead_, aheadWas) < .94f; eyeWas = e; aheadWas = ahead_; std::vector<Job> now;
