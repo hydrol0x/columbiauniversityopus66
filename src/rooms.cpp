@@ -1,4 +1,5 @@
 #include "rooms.h"
+#include "kept.h"
 #include "render.h"
 #include "stb_image.h"
 #include "stb_dxt.h"
@@ -6,6 +7,10 @@
 #include <cstring>
 #include <unordered_map>
 std::vector<Room> gRooms;
+void keepsRooms(kept::File& f) {      // handed on by itself, before the world: the renderer wants the rooms together with the materials
+    if (f.writing) for (auto& r : gRooms) { auto [x0, w, z0, h, depth, dir, pic, flip, use, paint, storey, seed, glass, at, out, hall, always, film] = r; memset(static_cast<void*>(&r), 0, sizeof r); r.x0 = x0; r.w = w; r.z0 = z0; r.h = h; r.depth = depth; r.dir = dir; r.pic = pic; r.flip = flip; r.use = use; r.paint = paint; r.storey = storey; r.seed = seed; r.glass = glass; r.at = at; r.out = out; r.hall = hall; r.always = always; r.film = film; }      // nothing between the members
+    f(gRooms);
+}
 namespace {
 // Pictures of rooms in the order of the texture; a small one takes half a layer. tools/cook_rooms.py writes their measures into assets/textures/rooms/rooms.txt
 const char* const kPic[] = {"office2", "prof", "classroom", "seminar", "lab", "studio", "openoffice", "stacks", "reading", "corridor", "lounge", "stonelobby", "vestibule", "goldlobby", "cafe", "greathall", "marblehall", "libraryhall", "oakhall", "whitelobby",
@@ -37,11 +42,12 @@ float roomBusy(RoomUse u, float h) {
         {{0, 1}, {24, 1}, {24, 1}, {24, 1}, {24, 1}, {24, 1}, {24, 1}, {24, 1}, {24, 1}}};
     h = std::fmod(h + 24, 24.f); auto& t = T[u]; for (int k = 1; k < 9; k++) if (h <= t[k][0]) return t[k][0] > t[k - 1][0] ? mixf(t[k - 1][1], t[k][1], (h - t[k - 1][0]) / (t[k][0] - t[k - 1][0])) : t[k][1]; return t[8][1];
 }
+static vec3 homeLamp(float s) { return s < .52f ? mix(vec3{1, .60f, .27f}, vec3{1, .72f, .42f}, s / .52f) : s < .82f ? mix(vec3{1, .78f, .52f}, vec3{1, .88f, .70f}, (s - .52f) / .30f) : vec3{.90f, .97f, 1}; }      // bulbs of 2700 K, warm white, a few cold tubes or screens; as in shaders/facade.glsl
 vec3 roomLamp(const Room& r, size_t id, bool dated, float hour, float lit) {
     const float e = r.seed * 911 + 1; const bool home = r.use == R_HOME || r.use == R_DORM; float on, lum = 1;
     if (!dated && r.film) { const float t = smoothstep(.42f, .6f, lit); on = hash11(e * 1.93f) >= 1 - lit * mixf(.5f, 1, t) && (!home || hash11(e * 5.1f) >= .45f) ? 1.f : 0.f; lum = .5f + .8f * hash11(e * 4.7f); }      // as the films had it: buildings were given seeds for that
-    else { const float busy = roomBusy(r.use, hour + (u01(id, 2) - .5f)), own = u01(id, 1), all = u01(size_t(r.storey), 11); on = r.always || (r.storey ? (all < busy ? own < .86f : own < .10f) : own < busy) ? 1.f : 0.f; const float v = u01(id, 3); lum = home ? .30f + 1.1f * v * v * v : r.use == R_STAIR ? .55f + .3f * v : r.use == R_LOBBY ? .72f + .2f * v : .34f + .42f * v * v; if (r.use == R_OFFICE && u01(id, 4) < .18f) lum *= .28f; }      // a desk lamp only
-    if (on < .5f) return {0, 0, 0}; const float c = u01(id, 5); vec3 t = home ? mix(vec3{1, .78f, .54f}, vec3{1, .92f, .80f}, r.use == R_DORM ? std::sqrt(c) : c * c) : c < .35f ? vec3{1, .92f, .82f} : c < .85f ? vec3{1, .97f, .92f} : vec3{.93f, .99f, 1.06f}; if (r.use == R_LOBBY) t = {.97f, .98f, 1}; return t * lum;      // 2700 K at home, 3500 to 4000 K at work, as an eye used to about 4300 K sees them
+    else { const float busy = roomBusy(r.use, hour + (u01(id, 2) - .5f)), own = u01(id, 1), all = u01(size_t(r.storey), 11); on = r.always || (r.storey ? (all < busy ? own < .86f : own < .10f) : own < busy) ? 1.f : 0.f; const float v = u01(id, 3); lum = home ? .13f + 1.2f * v * v * v : r.use == R_STAIR ? .55f + .3f * v : r.use == R_LOBBY ? .72f + .2f * v : .34f + .42f * v * v; if (r.use == R_OFFICE && u01(id, 4) < .18f) lum *= .28f; }      // a desk lamp only
+    if (on < .5f) return {0, 0, 0}; const float c = u01(id, 5); vec3 t = home ? homeLamp(r.use == R_DORM ? c : c * .9f) : c < .35f ? vec3{1, .92f, .82f} : c < .85f ? vec3{1, .97f, .92f} : vec3{.93f, .99f, 1.06f}; if (r.use == R_LOBBY) t = {.97f, .98f, 1}; return t * lum;      // 2700 K at home, 3500 to 4000 K at work, as an eye used to about 4300 K sees them
 }
 void assignRooms(World& w) {
     readPics(); const double t0 = nowSeconds(); gRooms.assign(1, Room());

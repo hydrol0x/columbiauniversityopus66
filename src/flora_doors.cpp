@@ -56,6 +56,6 @@ void floraDoors(World& w) {
     at("dogwood", {{65.3f, -10.7f, 1.45f, 1.12f}, {64.6f, -9.9f, 1.55f, 1.05f}}); at("laceleaf", {{62.7f, -10.9f, 1.70f, 1.45f}});
     drift("liriope_pale", 60.9f, -12.2f, 63.6f, -11.5f, .27f); drift("liriope_pale", 60.9f, -11.5f, 61.6f, -10.0f, .27f); drift("pachysandra", 63.6f, -12.4f, 73.9f, -9.9f, .31f);
     // Revson Plaza, the raised bed beside the bridge: full of white roses to .8 m above the coping, lilyturf hanging over its edge (786, 992 to 998)
-    for (int j = 0; j < 3; j++) for (int k = 0; k < 5; k++) flora(w, "rose", 145.85f + .92f * k + (j & 1 ? .3f : 0) + g.range(-.12f, .12f), -15.45f + .72f * j + g.range(-.10f, .10f), g.range(.72f, 1.05f), g.range(.50f, .62f), {}, 48.82f);
+    for (int j = 0; j < 3; j++) for (int k = 0; k < 5; k++) flora(w, "rose", 145.95f + .86f * k + (j & 1 ? .3f : 0) + g.range(-.12f, .12f), -15.42f + .32f * j + g.range(-.08f, .08f), g.range(.85f, 1.18f), g.range(.44f, .54f), {255, 246, 196}, 48.82f);
     for (float x = 145.45f; x < 150.0f; x += .27f) flora(w, "liriope", x, -15.78f + .06f * hashf(int(x * 31), 5), .26f, .20f, {226, 240, 190}, 48.86f); for (float y = -15.8f; y < -13.8f; y += .27f) flora(w, "liriope", 145.50f + .05f * hashf(int(y * 31), 7), y, .26f, .20f, {226, 240, 190}, 48.86f);
 }

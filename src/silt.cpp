@@ -5,10 +5,12 @@
 //   a  damp: little open sky, the north side of walls, under trees
 #include <algorithm>
 #include <cmath>
+#include "kept.h"
 #include "render.h"
 namespace { const float X0 = -300, Y0 = -440, S = .5f; const int GW = 1280, GH = 1680; const size_t N = size_t(GW) * GH; }
 void Renderer::loadSilt(World& w) {
-    double t0 = nowSeconds(); auto& V = w.st.v; auto& I = w.st.i; std::vector<float> z(N, -1e9f); std::vector<uint8_t> m(N, 255);
+    double t0 = nowSeconds(); auto& V = w.st.v; auto& I = w.st.i; std::vector<float> z, lev; std::vector<uint8_t> m, kerb, px;
+    kept::part("silt", [&] { z.assign(N, -1e9f); m.assign(N, 255);
     auto cellOf = [](float x, float y) { int i = int(std::floor((x - X0) / S)), j = int(std::floor((y - Y0) / S)); return i < 0 || j < 0 || i >= GW || j >= GH ? -1 : j * GW + i; };
     for (size_t k = 0; k + 2 < I.size(); k += 3) {      // the highest ground at the middle of every square
         const Vtx &va = V[I[k]], &vb = V[I[k + 1]], &vc = V[I[k + 2]]; if (!groundMat(va.mat)) continue; const vec3 a = va.p, b = vb.p, c = vc.p; const float x0 = std::min({a.x, b.x, c.x}), x1 = std::max({a.x, b.x, c.x}), y0 = std::min({a.y, b.y, c.y}), y1 = std::max({a.y, b.y, c.y}); if (x1 < X0 || y1 < Y0 || x0 > X0 + GW * S || y0 > Y0 + GH * S) continue;
@@ -17,10 +19,10 @@ void Renderer::loadSilt(World& w) {
         for (int j = j0; j <= j1; j++) for (int i = i0; i <= i1; i++) { const float x = X0 + (i + .5f) * S, y = Y0 + (j + .5f) * S, d = n.z, u = ((b.x - a.x) * (y - a.y) - (b.y - a.y) * (x - a.x)) / d, v = ((c.x - b.x) * (y - b.y) - (c.y - b.y) * (x - b.x)) / d, o = 1 - u - v; if (u < -1e-4f || v < -1e-4f || o < -1e-4f) continue; const float h = v * a.z + o * b.z + u * c.z; const size_t e = size_t(j) * GW + i; if (h > z[e]) { z[e] = h; m[e] = va.mat; } }
     }
     // kerbs are thinner than a square: they are put in from the list of borders, so that water and soil stay on their own side
-    std::vector<uint8_t> hard(N), kerb(N); for (auto& e : w.edges) if (e.kind == 1 && e.dz > .04f) { const vec2 ab = e.b - e.a; const float L = length(ab); if (L < .02f) continue; const vec2 r{ab.y / L, -ab.x / L}; const int n = int(L / .25f) + 1; for (int k = 0; k <= n; k++) { const float t = float(k) / n; const vec2 p = e.a + ab * t + r * .25f; const int c = cellOf(p.x, p.y); if (c < 0) continue; z[size_t(c)] = std::max(z[size_t(c)], mixf(e.za, e.zb, t) + std::min(e.dz, .5f)); kerb[size_t(c)] = 1; } }
+    std::vector<uint8_t> hard(N); kerb.assign(N, 0); for (auto& e : w.edges) if (e.kind == 1 && e.dz > .04f) { const vec2 ab = e.b - e.a; const float L = length(ab); if (L < .02f) continue; const vec2 r{ab.y / L, -ab.x / L}; const int n = int(L / .25f) + 1; for (int k = 0; k <= n; k++) { const float t = float(k) / n; const vec2 p = e.a + ab * t + r * .25f; const int c = cellOf(p.x, p.y); if (c < 0) continue; z[size_t(c)] = std::max(z[size_t(c)], mixf(e.za, e.zb, t) + std::min(e.dz, .5f)); kerb[size_t(c)] = 1; } }
     for (size_t k = 0; k < N; k++) { if (m[k] == M_KERB) kerb[k] = 1; hard[k] = m[k] != 255 && !softMat(m[k]) && !kerb[k]; }
     // where rain runs: the ground is filled from its outlets upwards (streets, the edge of the map, a drain at the lowest place of a closed court); each square drains into the one it was reached from
-    const float zmin = 5, res = 400; const int NB = 32000; std::vector<int> head(NB, -1), tail(NB, -1), nxt(N, -1), par(N, -1); std::vector<float> lev(N); std::vector<uint8_t> seen(N); std::vector<uint32_t> order; order.reserve(N);
+    const float zmin = 5, res = 400; const int NB = 32000; std::vector<int> head(NB, -1), tail(NB, -1), nxt(N, -1), par(N, -1); lev.assign(N, 0); std::vector<uint8_t> seen(N); std::vector<uint32_t> order; order.reserve(N);
     auto bucket = [&](float h) { return int(clampf((h - zmin) * res, 0, NB - 1)); }; auto push = [&](int c, int b) { nxt[size_t(c)] = -1; if (tail[size_t(b)] < 0) head[size_t(b)] = c; else nxt[size_t(tail[size_t(b)])] = c; tail[size_t(b)] = c; };
     auto flood = [&](int b0) { for (int b = b0; b < NB; b++) while (head[size_t(b)] >= 0) { const int c = head[size_t(b)]; head[size_t(b)] = nxt[size_t(c)]; if (head[size_t(b)] < 0) tail[size_t(b)] = -1; order.push_back(uint32_t(c)); const int ci = c % GW, cj = c / GW; static const int DI[8] = {1, 0, -1, 0, 1, -1, -1, 1}, DJ[8] = {0, 1, 0, -1, 1, 1, -1, -1};
         for (int q = 0; q < 8; q++) { const int i = ci + DI[q], j = cj + DJ[q]; if (i < 0 || j < 0 || i >= GW || j >= GH) continue; const size_t e = size_t(j) * GW + i; if (seen[e] || (m[e] == 255 && !kerb[e])) continue; seen[e] = 1; par[e] = c; const float rough = float(hash2(i, j) & 255) * 1.2e-5f; lev[e] = std::max(lev[size_t(c)], z[e] + rough); push(int(e), std::max(b, bucket(lev[e]))); } } };
@@ -51,8 +53,10 @@ void Renderer::loadSilt(World& w) {
         const float north = fw[k] > .02f ? clampf(fy[k] / fw[k], 0, 1) * std::exp(-fd[k] / 1.1f) : 0, damp = .75f * (1 - smoothstep(.25f, .72f, open)) + .45f * north + .22f * std::sqrt(crown[k]) + .18f * earth;
         F[k * 4] = std::min(1.f, silt); F[k * 4 + 1] = std::min(1.f, earth); F[k * 4 + 2] = use[k] > .35f ? .72f + .28f * use[k] : .7f * walk; F[k * 4 + 3] = std::min(1.f, damp);
     } });
-    std::vector<uint8_t> px(N * 4); parallelFor(GH, [&](int j) { for (int i = 0; i < GW; i++) { const size_t k = size_t(j) * GW + i; for (int c = 0; c < 4; c++) { float a = 0, b = 0; for (int q = -1; q < 2; q++) for (int p = -1; p < 2; p++) { const int x = i + p, y = j + q; if (x < 0 || y < 0 || x >= GW || y >= GH) continue; const size_t e = size_t(y) * GW + x; if (m[e] == 255 && !kerb[e]) continue; const float g = (p ? 1.f : 2.f) * (q ? 1.f : 2.f); a += F[e * 4 + size_t(c)] * g; b += g; } px[k * 4 + size_t(c)] = uint8_t(b > 0 ? a / b * 255 + .5f : 0); } } });
+    px.assign(N * 4, 0); parallelFor(GH, [&](int j) { for (int i = 0; i < GW; i++) { const size_t k = size_t(j) * GW + i; for (int c = 0; c < 4; c++) { float a = 0, b = 0; for (int q = -1; q < 2; q++) for (int p = -1; p < 2; p++) { const int x = i + p, y = j + q; if (x < 0 || y < 0 || x >= GW || y >= GH) continue; const size_t e = size_t(y) * GW + x; if (m[e] == 255 && !kerb[e]) continue; const float g = (p ? 1.f : 2.f) * (q ? 1.f : 2.f); a += F[e * 4 + size_t(c)] * g; b += g; } px[k * 4 + size_t(c)] = uint8_t(b > 0 ? a / b * 255 + .5f : 0); } } });
+    fprintf(stderr, "silt map: %zu squares of ground, %.2fs\n", order.size(), nowSeconds() - t0);
+    }, z, lev, m, kerb, px);
     slR = {X0, Y0, 1 / (GW * S), 1 / (GH * S)}; glGenTextures(1, &texSilt); glBindTexture(GL_TEXTURE_2D, texSilt); glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, GW, GH, 0, GL_RGBA, GL_UNSIGNED_BYTE, px.data()); for (GLenum p : {GL_TEXTURE_MIN_FILTER, GL_TEXTURE_MAG_FILTER}) glTexParameteri(GL_TEXTURE_2D, p, GL_LINEAR); for (GLenum p : {GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T}) glTexParameteri(GL_TEXTURE_2D, p, GL_CLAMP_TO_EDGE);
     if (const char* f = getenv("SILTDUMP")) if (FILE* o = fopen(f, "wb")) { fprintf(o, "P6\n%d %d\n255\n", GW * 2, GH * 2); for (int j = GH * 2; j--;) for (int i = 0; i < GW * 2; i++) { const size_t k = (size_t(j % GH) * GW + size_t(i % GW)) * 4 + size_t((j < GH ? 2 : 0) + i / GW); fputc(px[k], o); fputc(px[k], o); fputc(m[(k) / 4] == 255 ? 90 : px[k], o); } fclose(o); }
-    loadGround(m, kerb, lev, z, GW, GH); openData.clear(); openData.shrink_to_fit(); fprintf(stderr, "silt map: %zu squares of ground, %.2fs\n", order.size(), nowSeconds() - t0);
+    loadGround(m, kerb, lev, z, GW, GH); openData.clear(); openData.shrink_to_fit();
 }

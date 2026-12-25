@@ -6,7 +6,8 @@ struct Bvh {
     struct Tri { vec3 a, e1, e2; uint32_t id; };
     struct Hit { float t = 1e30f; uint32_t id = 0; vec3 n; bool back = false; };
     std::vector<Node> nodes; std::vector<Tri> tris; const Bvh* also = nullptr;      // a second mesh that counts as part of this one: the interior one is in (inside.cpp)
-    void build(std::vector<vec3> v, const std::vector<uint32_t>& ids, uint32_t leaf = 3);  // three vertices per triangle; so many of them share a box
+    void build(const std::vector<vec3>& v, const std::vector<uint32_t>& ids, uint32_t leaf = 3, std::vector<uint32_t>* order = nullptr);  // three vertices per triangle; so many of them share a box. order: which triangle of v stands where
+    void fill(const std::vector<vec3>& v, const std::vector<uint32_t>& ids, const std::vector<uint32_t>& order);      // triangles and boxes, when only the tree itself stands (first and count of the nodes) and the order: the end of build(), and all that a kept one needs (player.cpp)
     bool trace(vec3 o, vec3 d, float tmax, Hit& h) const;                      // closest hit
     bool occluded(vec3 o, vec3 d, float tmax) const; bool alone(vec3 o, vec3 d, float tmax, Hit& h) const;      // closest hit without `also`
     template <class F> void query(vec3 lo, vec3 hi, F fn) const {

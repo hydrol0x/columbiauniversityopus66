@@ -4,6 +4,7 @@
 // Lines on plan from the leaf-off aerial; heights and courses from seconds 198 to 206 and 1252 to 1276 of the walk in 4K, colours by day from February 2021.
 #include "campus.h"
 #include "lettering.h"
+#include "masonry.h"
 #include "plazaworks.h"
 #include "railkit.h"
 #include "weather.h"
@@ -53,6 +54,7 @@ void coping(MeshBuilder& b, vec2 a, vec2 c, float T, float z, float wide = 0) { 
     b.sweep({a, c}, false, {{o - .02f, -.170f}, {o, -.155f}, {o, -.035f}, {o - .02f, -.012f}, {.0f, .004f}, {-T, .004f}, {-i + .008f, -.006f}, {-i, -.014f}}, z, G);
     b.tint = mul(CT, .84f, {1.03f, .98f, .95f}); b.sweep({a, c}, false, {{-i, -.014f}, {-i, -.046f}, {-i + .012f, -.054f}, {-T - .076f, -.060f}, {-T - .070f, -.080f}, {-T - .062f, -.086f}, {-T - .062f, -.168f}}, z, G); b.tint = CT;      // to the terrace a thin nosing over a plain face (sept 1712)
 }
+std::vector<Prof> capProf(float T, float wide) { const float o = .125f + wide, i = T + .110f + wide; return {{-.01f, -.245f}, {.03f, -.225f}, {.045f, -.185f}, {o - .02f, -.170f}, {o, -.155f}, {o, -.035f}, {o - .02f, -.012f}, {.0f, .004f}, {-T, .004f}, {-i + .008f, -.006f}, {-i, -.014f}, {-i, -.046f}, {-i + .012f, -.054f}, {-T - .076f, -.060f}, {-T - .070f, -.080f}, {-T - .062f, -.086f}, {-T - .062f, -.168f}}; }      // its outline from the wall round to the terrace
 void endCap(MeshBuilder& b, vec2 a, vec2 d, float T, float z, float wide, bool start) { vec2 n{-d.y, d.x}; const float o = .125f + wide, i = T + .110f + wide, f0 = T + .062f; auto P = [&](float q, float h) { vec2 p = a - n * q; return vec3{p.x, p.y, z + h}; }; std::vector<vec3> f{P(o, -.17f), P(o, -.01f), P(-i, -.01f), P(-i, -.048f), P(-f0, -.085f), P(-f0, -.17f)}; if (!start) std::reverse(f.begin(), f.end()); b.tint = CT; b.poly(f, G); }
 }   // namespace
 // window of the cellar in the wall below Kent (second 260): an iron grille in the face of the wall, a dim lit room behind steel sashes
@@ -85,7 +87,7 @@ void plazaWall(World& w, vec2 a, vec2 b, float zf, float e0, float e1, std::vect
         for (size_t k = 0; k + 1 < J.size(); k++) { m.tint = mul(WT, .84f + .10f * h1(int(k), seed + 61)); const size_t v0 = m.v.size(); const float p = J[k] + .003f, q = J[k + 1] - .003f, z = 46.365f; m.quad({q, y1, 45.75f}, {p, y1, 45.75f}, {p, y1, z - .022f}, {q, y1, z - .022f}, G); m.quad({q, y1, z - .022f}, {p, y1, z - .022f}, {p, y1 - .008f, z - .006f}, {q, y1 - .008f, z - .006f}, G); m.quad({q, y1 - .008f, z - .006f}, {p, y1 - .008f, z - .006f}, {p, y1 - .026f, z}, {q, y1 - .026f, z}, G); m.quad({q, y1 - .026f, z}, {p, y1 - .026f, z}, {p, y0, z + .004f}, {q, y0, z + .004f}, G); for (size_t i = v0; i < m.v.size(); i++) m.v[i].ex[1] = 255; m.tint = mul(WT, .4f); m.quad({q + .006f, y1 - .012f, 45.75f}, {q, y1 - .012f, 45.75f}, {q, y1 - .012f, z - .01f}, {q + .006f, y1 - .012f, z - .01f}, G); }
         m.tint = mul(WT, .9f); m.quad({X0, y1, 45.75f}, {X0, y0, 45.75f}, {X0, y0, 46.365f}, {X0, y1, 46.365f}, G); m.quad({X1, y0, 45.75f}, {X1, y1, 45.75f}, {X1, y1, 46.365f}, {X1, y0, 46.365f}, G); const vec3 A = m.xf({X0, y0, 45.9f}), B = m.xf({X1, y1, 46.365f}); colBox(w, {std::min(A.x, B.x), std::min(A.y, B.y), A.z}, {std::max(A.x, B.x), std::max(A.y, B.y), B.z}); }                                                  // kerb at the back
     for (float e : {X0, X1}) { size_t v0 = m.v.size(); m.tint = WT; if (e == X0) m.quad({e, T - .03f, zf}, {e, 0, zf}, {e, 0, 47.33f}, {e, T - .03f, 47.33f}, G); else m.quad({e, 0, zf}, {e, T - .03f, zf}, {e, T - .03f, 47.33f}, {e, 0, 47.33f}, G); for (size_t i = v0; i < m.v.size(); i++) { m.v[i].ex[3] = 90; m.v[i].ex[1] = uint8_t(std::fmod(PLAZA_TOP / .9f, 1.f) * 255); } }
-    vec2 q0 = a - d * e0, q1 = b + d * e1; coping(m, q0, q1, T, PLAZA_TOP + PLAZA_UP); F(); m.tint = mul(CT, .34f); for (float q = maj; q < X1 - .3f && maj >= 0; q += 3.03f) if (q > X0 + .3f) { m.box({q - .006f, -.1265f, PLAZA_TOP - .165f}, {q + .006f, .3f, PLAZA_TOP + .0055f}, G, 8 | 16); m.box({q - .006f, -.05f, PLAZA_TOP - .24f}, {q + .006f, .1f, PLAZA_TOP - .165f}, G, 16 | 32); } m.frame({0, 0, 0}); endCap(m, q0, d, T, PLAZA_TOP + PLAZA_UP, 0, true); endCap(m, q1, d, T, PLAZA_TOP + PLAZA_UP, 0, false); m.tint = {};
+    vec2 q0 = a - d * e0, q1 = b + d * e1; coping(m, q0, q1, T, PLAZA_TOP + PLAZA_UP); m.frame({0, 0, 0}); m.tint = mul(CT, .34f); for (float q = maj; q < X1 - .3f && maj >= 0; q += 3.03f) if (q > X0 + .3f) mas::seam(m, a + d * q, d, capProf(T, 0), PLAZA_TOP + PLAZA_UP, .0045f, G); m.frame({0, 0, 0}); endCap(m, q0, d, T, PLAZA_TOP + PLAZA_UP, 0, true); endCap(m, q1, d, T, PLAZA_TOP + PLAZA_UP, 0, false); m.tint = {};
     vec2 A = q0, B = q1, A2 = q0 + n * T, B2 = q1 + n * T; const float z0 = 40, z1 = PLAZA_TOP + PLAZA_UP; auto wallQ = [&](vec2 p, vec2 q) { colQuad(w, {p.x, p.y, z0}, {q.x, q.y, z0}, {q.x, q.y, z1}, {p.x, p.y, z1}); }; wallQ(A, B); wallQ(B, B2); wallQ(B2, A2); wallQ(A2, A);
 }
 namespace {

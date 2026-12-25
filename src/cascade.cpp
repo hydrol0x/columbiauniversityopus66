@@ -1,6 +1,8 @@
 #include "cascade.h"
+#include "kept.h"
 namespace { struct Strike { vec3 p, out; float fall, wide; }; std::vector<Strike> all; }
 void addStrike(vec3 at, vec3 out, float fall, float wide) { for (auto& s : all) if (length(s.p - at) < .45f) { if (fall > s.fall) s = {at, out, fall, wide}; return; } all.push_back({at, out, fall, wide}); }
+void keepsCascade(kept::File& f) { f(all); }
 void cascadeDrops(vec3 eye, float time, float pixel, float open, const std::function<void(vec3, float, vec3, float)>& put) {
     const float G = 9.81f; if (all.empty()) return; const float far = length(all[0].p - eye); if (far > 60) return; const float few = clampf(1.25f - far / 60, .2f, 1);
     for (size_t k = 0; k < all.size(); k++) {

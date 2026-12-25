@@ -318,14 +318,6 @@ route earl_schiff  -78.9 1.6 49.29  -80.45 3.7 49.29  127:2.6
 route earl_dodge  -80.0 .4 49.29  -96.6 .4 49.29  180:16.6
 route earl_corner  -76.4 2.3 54.36  -73.2 2.3 54.36  0:3.2
 route earl_broadway  -95.0 .4 45.76  -100.4 .4 45.6  180:5.4
-# Uris: up the plaza stair through the doors to the lifts; by the black wall into the library, over its floor and up the stair on to the gallery, round the ring and back; from the hall up the stair to the second floor; along the passage to the sub shop and to the end of the cafe (src/in_uris.cpp)
-route uris_in  .3 62 46.4  .1 91.0 47.77  90:29 180:.2
-route uris_library  -6.8 91.5 47.77  -9.4 114.0 47.77  90:15 135:3.7 90:11.6
-route uris_stair  19.75 114.6 47.77  19.2 123.6 51.35  90:9.0
-route uris_ring  20.11 124.06 51.35  -19.67 125.84 51.35  87.6:1.79 92.7:1.79 97.8:1.79 103.0:1.79 108.1:1.79 113.2:1.79 118.4:1.79 123.5:1.79 128.6:1.79 133.8:1.79 138.9:1.79 144.1:1.79 149.2:1.79 154.3:1.79 159.5:1.79 164.6:1.79 169.7:1.79 174.9:1.79 180.0:1.79 185.1:1.79 190.3:1.79 195.4:1.79 200.5:1.79 205.7:1.79 210.8:1.79 215.9:1.79 221.1:1.79 226.2:1.79 231.3:1.79 236.5:1.79 241.6:1.79 246.8:1.79 251.9:1.79 257.0:1.79 262.2:1.79 267.3:1.79
-route uris_floor2  8.2 84.0 47.77  13.4 84.0 51.55  0:2.6 90:5.2 0:2.6 270:5.4
-route uris_cafe  7.6 79.3 47.77  29.6 100.5 47.77  0:21.9 90:21.2
-route uris_out  .7 74 47.77  .7 64.0 46.5  270:10
 # Kent: through both doors into the Starr Library, over the balconies and the stair of the lobby (src/in_kent.cpp)
 route kent_in  86.27 -68.9 46.75  86.27 -78.9 46.98  270:10
 route kent_out  86.27 -78.9 46.98  86.27 -68.9 46.75  90:10
@@ -518,3 +510,5 @@ route dodgegym_blue  -57.3 137 36.25  -10 123.7 36.25  270:10.95 0:30 270:2.35 0
 route dodgegym_track  -50.5 137.7 43.2  -20.9 137.7 43.2  0:29.6
 route dodgegym_fitness  -21.3 133 43.2  -21.3 109.6 39.72  270:23.4
 route dodgegym_fitness_up  -21.3 109.6 39.72  -21.3 133 43.2  90:23.4
+morningside_drive_west 359 -473 102.7 60 0 102
+morningside_drive_park 381 -473 102.7 60 0 112.9

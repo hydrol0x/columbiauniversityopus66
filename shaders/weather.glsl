@@ -106,7 +106,7 @@ void weather(int mat, bool brick, bool pale, vec3 gN, float dist, float hz, floa
 // trodden gum; curved scuffs of cart wheels. Swings about the mean. unit: two random numbers of the brick, near: 1 where single bricks can be told apart
 void trodden(vec2 p, vec2 unit, float near, float px, float dist, inout vec3 alb) {
     float w = smoothstep(150., 70., dist); if (w <= 0.) return;
-    float b = drift1(p * 1.7 + 9.), k = smoothstep(-.8, 1.1, drift1(p * .6 + 3.) * .6 + b * .6 + (dist < 60. ? drift1(p * 5.3 + 21.) * .45 : 0.)) - .44; alb *= 1. + w * k * vec3(-.14, .005, .03);
+    float b = drift1(p * 1.7 + 9.), k = smoothstep(-.8, 1.1, drift1(p * .6 + 3.) * .6 + b * .6 + (UPTO(60.) ? drift1(p * 5.3 + 21.) * .45 : 0.)) - .44; alb *= 1. + w * k * vec3(-.14, .005, .03);
     if (near > 0.) { float odd = step(1. - .11 * smoothstep(.2, 1.7, b), fract(unit.x * 5.7 + unit.y * 2.3)) * near, L = dot(alb, vec3(.30, .58, .12)); alb = mix(alb, L * mix(vec3(1.16, 1., .82), vec3(1.14, .95, .98), unit.y), .34 * odd); alb *= 1. + near * ((unit.y - .5) * vec3(.05, -.02, -.02) + (unit.x - .5) * .05); }
 #if DMIN < 45
     if (px < .02) alb *= 1. - .34 * spots(p + 4.1, .78, .008, .019, .5, px);

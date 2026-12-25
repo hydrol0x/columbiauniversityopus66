@@ -37,6 +37,11 @@ layout(std140) uniform Frame {
 #define CCUT 1
 #define CSWAP 1
 #endif
+// DMIN: nothing this program draws is nearer than that (renderer: still world in bands from 45 and 90 m). What is only done close by is then struck out while compiling.
+#ifndef DMIN
+#define DMIN 0
+#endif
+#define UPTO(d) (float(DMIN) < d && dist < d)
 #define IS(X) (HAS(X) && mat == (X))      // for the material of the surface itself; what lies beyond a border is asked for with ==
 #define ISM(X) (HAS(X) && m == (X))
 #define TIME uCam.w

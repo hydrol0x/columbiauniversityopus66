@@ -29,8 +29,11 @@ vec3 skyMean(GI g, vec3 n) {
     if (uSkyP[0].w > .5) return skyBand(mz);
     vec3 b = vec3(h / max(l, 1e-3) * sqrt(max(0., 1. - bz * bz)) * min(1., l * 3.), bz); return skyE(b) / (.5 + .5 * bz);      // shorter than 1 where no side is favoured: straight down there would be no sky to divide by
 }
+// The side of a clear sky away from the sun is darker, the other brighter: this much for each unit that the visible sky, as a surface facing n counts it, leans to the sun
+vec3 skySide(GI g, vec3 n) { vec2 h = uSkyP[4].xy / max(length(uSkyP[4].xy), 1e-3); return vec3(uSkyP[1].w, uSkyP[2].w, uSkyP[3].w) * dot(h, .667 * g.a0 * n.xy + .5 * g.a1.xy); }
+vec3 skyBroad(GI g, vec3 n) { vec3 e = skyMean(g, n) * sat(g.a0 + .667 * dot(g.a1, n)); return uSkyP[4].w > 0. ? max(e + skySide(g, n), e * .15) : e; }
 vec3 giE(GI g, vec3 n, float seen) {           // irradiance / pi arriving at a surface facing n; seen: how much of the sky round the sun is not hidden
-    return skyMean(g, n) * sat(g.a0 + .667 * dot(g.a1, n)) + (uSkyP[0].w > .5 ? skyLobe(n, seen) : vec3(0)) + max(vec3(0), g.b0 * max(.12, 1. + .667 * dot(g.d, n)));
+    return skyBroad(g, n) + (uSkyP[0].w > .5 ? skyLobe(n, seen) : vec3(0)) + max(vec3(0), g.b0 * max(.12, 1. + .667 * dot(g.d, n)));
 }
 vec3 giE(GI g, vec3 n) { return giE(g, n, lobeSeen(g)); }
 vec3 skyL(vec3 d, float lod) { return textureLod(uSky, skyUV(d), lod > 0. ? lod + uSkySH[3].w : 0.).rgb; }      // the sky as it is seen; lod counts from a panorama 2048 wide
