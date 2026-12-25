@@ -59,7 +59,7 @@ vec3 Others::wander(const Stroll::Who& w, float* yaw) {
     Stroll::Leg l; stroll.plan(w, stroll.leg(w, now), l); const Stroll::At a = stroll.at(l, now); if (yaw) *yaw = a.yaw; return a.p;
 }
 void Others::walkOn(Guest& g, bool may, int& budget, float dt) {
-    Stroll::Leg& l = g.leg; if (l.no < 0 || now >= l.end || now < l.begin - 1) { const int no = stroll.leg(g.who, now); if (g.next.no == no) { l = std::move(g.next); g.next = {}; } else if (may && budget > 0) { budget--; stroll.plan(g.who, no, l); g.next = {}; } else { l.no = -1; return; } }
+    Stroll::Leg& l = g.leg; if (l.no < 0 || now >= l.end || now < l.begin - 1) { if (g.next.no < 0 && !(may && budget > 0)) { if (l.no >= 0) g.walk = stroll.at(l, now); return; } const int no = stroll.leg(g.who, now); if (g.next.no == no) l = std::move(g.next); else budget--, stroll.plan(g.who, no, l); g.next = {}; }
     if (may && budget > 0 && g.next.no < 0 && now > l.end - 25) { budget--; stroll.plan(g.who, l.no + 1, g.next); }
     if (g.d2 > 70 * 70 && g.d2 < 1e17f && (turn + g.id) % 8) { const float s = g.walk.v * dt; g.walk.p.x += std::cos(g.walk.yaw) * s; g.walk.p.y += std::sin(g.walk.yaw) * s; g.walk.p.z += g.walk.slope * s; if (g.walk.rest >= 0) g.walk.rest += dt; g.walk.left -= dt; } else g.walk = stroll.at(l, now);      // far away they go straight on between two looks at the clock
 }
@@ -175,7 +175,7 @@ using namespace online;
 EMSCRIPTEN_KEEPALIVE void on_clock(double unixNow) { gOthers.clock(unixNow, nowSeconds()); }
 EMSCRIPTEN_KEEPALIVE void on_me(const char* look) { if (look) { meLook = look; wearMine(); } }
 EMSCRIPTEN_KEEPALIVE void on_spawn(float x, float y, float yawDeg) { start = {true, !(std::fabs(x) < 700 && std::fabs(y) < 1010) || (std::fabs(x) < 4 && std::fabs(y + 98) < 5), x, y, std::isfinite(yawDeg) ? yawDeg : 90.f}; if (start.spread) start.yaw = 90; arrive(); }
-EMSCRIPTEN_KEEPALIVE void on_wake(int id, double since, float x, float y, float z, float heading) { if (id <= 0 || !fine({x, y, z}) || !begun) return on_spawn(x, y, heading * 180 / PI); float yaw = heading; const vec3 p = gOthers.wander({id, since, {x, y, z}, heading}, &yaw); start = {true, false, p.x, p.y, yaw * 180 / PI}; arrive(); }
+EMSCRIPTEN_KEEPALIVE void on_wake(int id, double since, float x, float y, float z, float heading) { if (id <= 0 || !fine({x, y, z}) || !begun || !gOthers.clocked()) return on_spawn(x, y, heading * 180 / PI); float yaw = heading; const vec3 p = gOthers.wander({id, since, {x, y, z}, heading}, &yaw); start = {true, false, p.x, p.y, yaw * 180 / PI}; arrive(); }
 EMSCRIPTEN_KEEPALIVE void on_person(int id, const char* look) { PersonDraw d; personLoad(); if (look && lookDraw(look, d)) gOthers.look(id, d); else if (id > 0 && !gOthers.all[id].dressed) { lookDraw("{}", d); gOthers.look(id, d); } }
 EMSCRIPTEN_KEEPALIVE void on_move(int id, double t, int state, float pitch, float speed, float heading, float view, float x, float y, float z) { Others::Sample s; s.t = t; s.p = {x, y, z}; s.heading = heading; s.view = view; s.pitch = pitch; s.speed = speed; s.state = uint8_t(state); gOthers.move(id, s, nowSeconds()); }
 EMSCRIPTEN_KEEPALIVE void on_away(int id, double since, float x, float y, float z, float heading) { gOthers.away(id, since, {x, y, z}, heading); }

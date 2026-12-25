@@ -28,7 +28,7 @@ struct Others {
     const std::vector<float>& tags(const Camera& c, float aspect, float high /* of the picture, in pixels */, float dt, const PersonDraw* mine, float behind /* metres from the camera to the player's head */);      // see on_tags in docs/ONLINE.md
     vec3 spawn(const Player& me, float x, float y, bool spread) const;      // a free place there, or anywhere on that part of College Walk
     vec3 wander(const Stroll::Who& w, float* yaw);        // where a logged-out character is now
-    bool any() const { return timed || !all.empty(); }
+    bool any() const { return timed || !all.empty(); } bool clocked() const { return timed; }
     static Now between(const Guest& g, double t); Now shownNow(const Guest& g) const { return between(g, now - late); }
 private:
     bool timed = false; double off_ = 0, aim_ = 0; float lateTo = .16f, jitter = .03f; int turn = 0; std::string navFile; std::unique_ptr<Nav> nav; std::vector<Figure> figs; std::vector<int> owner; std::vector<std::pair<float, Guest*>> order; std::vector<float> out; std::vector<int> drawnAs; struct Slot { int id = -1; }; std::vector<Slot> slots;

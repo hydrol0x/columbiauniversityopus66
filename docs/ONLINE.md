@@ -62,7 +62,7 @@ C functions exported to the page (src/online.cpp); strings are UTF-8:
     on_clock(double unixNow)
     on_me(const char* look)                                 my own look
     on_spawn(float x, float y, float yawDeg)                a free place there. (0, -98), where new characters begin, or no number at all: anywhere on College Walk before Low Library, facing it
-    on_wake(int id, double since, float x, float y, float z, float heading)      instead of on_spawn for somebody who comes back: takes over their character where it has wandered to (the arguments of on_away with one's own id)
+    on_wake(int id, double since, float x, float y, float z, float heading)      instead of on_spawn for somebody who comes back: takes over their character where it has wandered to (the arguments of on_away with one's own id). After on_clock
     on_person(int id, const char* look)                     add or change
     on_move(int id, double t, int state, float pitch, float speed, float heading, float view, float x, float y, float z)
     on_away(int id, double since, float x, float y, float z, float heading)      logged out: walks on by itself
