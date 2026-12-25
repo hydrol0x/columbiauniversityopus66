@@ -148,6 +148,7 @@ void main() {
     else if (kind == F_PANE) { col = vec3(.012, .014, .014); rough = .05; } else if (kind == F_SCREEN) { col = vec3(.01); rough = .12; if (a0 > 0.) emit = mix(vec3(.10, .16, .30), vec3(.5, .55, .6), step(.4, vnoise(floor(uv * vec2(60., 90.))))) * .25 * uGlow.x; } else if (kind == F_DARK) { col = vec3(.006); rough = 1.; }
     else if (kind == F_LEAF) { col = base * (.7 + .6 * vnoise(vUV * 40.)); rough = .45; }
     else if (kind == F_SKYDOME) { col = base * (.94 + .12 * fbm(uv * .5)) * (.985 + .03 * vnoise(uv * 40.)); rough = .92; }
+    else if (kind == F_STAINED) { float f = sat(1.4 - gPx * 70.), s = fbm(uv * vec2(13., 4.5) + 2.2 * vnoise(uv * 3.1)), w = vnoise(uv * vec2(64., 38.)); col = base * (.62 + .76 * s) * (1. + .16 * (w - .5) * f); col *= 1. - .35 * smoothstep(.80, .95, vnoise(uv * 210.)) * sat(1.3 - gPx * 190.); emit = col * E; col = vec3(.02); gBump += (vec2(vnoise(uv * 31.), vnoise(uv * 31. + 5.)) - .5) * .16 * f; rough = .13; }      // streaks, seeds and an uneven face; E is what falls on it from outside
     else if (kind == F_ZODIAC) { float r2, d = zodiac(uv, int(a0 + .5)), w = gPx * 1.2, m = 1. - smoothstep(.030 - w, .030 + w, d), rim = 1. - smoothstep(.016, .016 + w, abs(length(uv) - .60)); m = max(m, rim); vec3 mb = marble(vP, uv, 0, 0., vec3(.62, .60, .55), r2); col = mix(mb, vec3(.42, .26, .11) * (.75 + .5 * vnoise(uv * 30.)), m); rough = mix(r2, .30, m); metal = step(.5, m); }
     else if (kind == F_ORNAMENT) col = painted(uv, base, int(a0 + .5), max(a1, 5.) * .01, rough);
 #endif
