@@ -1,9 +1,9 @@
 // "Test this device" (?check=1): the campus is loaded as for a walk, then the camera goes a fixed way past its heavy places (src/check.cpp), and the page says how that went. Nothing is sent unless the player presses "Send result"; what would be sent can be read there.
-import { SERVER, LOCAL } from './config.js';
+import { SERVER, LOCAL, file } from './config.js';
 import { NAMES } from './tier.js';
 import { numbers, plan, spent, start } from './start.js';
 const PLACES = ['way', 'avery', 'low', 'lawn', 'broadway'], canvas = document.getElementById('canvas'), el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
-document.head.append(Object.assign(el('link'), { rel: 'stylesheet', href: 'check.css' })); document.title = 'Morningside: test this device'; document.body.className = 'testing'; document.getElementById('door').hidden = true;
+document.head.append(Object.assign(el('link'), { rel: 'stylesheet', href: file('check.css') })); document.title = 'Morningside: test this device'; document.body.className = 'testing'; document.getElementById('door').hidden = true;
 const box = el('main', null, 'check'), head = el('h1', 'Test this device'), words = el('p'), bar = el('div', null, 'bar'), fill = el('i'), more = el('div', null, 'more'), row = el('div', null, 'row'), small = el('p', null, 'small'); bar.append(fill); words.setAttribute('role', 'status'); box.append(head, words, bar, more, row, small); document.body.append(box);
 const strip = el('div', null, 'strip'), sName = el('b'), sTime = el('span'); strip.append(sName, sTime); strip.hidden = true; document.body.append(strip);
 const button = (text, act, cls) => { const b = el('button', text, cls); b.type = 'button'; b.onclick = () => act(b); return b; }, link = () => { const a = el('a', 'Go to campus'); a.href = location.pathname; return a; }, progress = f => { fill.style.transform = `scaleX(${Math.max(0, Math.min(1, f || 0))})`; };

@@ -1,6 +1,6 @@
 # The server of Morningside online
 
-One Cloudflare Worker (`src/index.js`: who may ask, caches) in front of one Durable Object (`src/campus.js`: accounts, faces, who is where) with a SQLite database. `src/check.js` checks everything that players send. What it says and understands is in `docs/ONLINE.md`; the schools are in `web/schools.json`.
+One Cloudflare Worker (`src/index.js`: who may ask, caches) in front of one Durable Object (`src/campus.js`: accounts, faces, who is where) with a SQLite database. `src/check.js` checks everything that players send. The big files of the world lie beside it as static assets, which Cloudflare hands out without starting it. What it says and understands is in `docs/ONLINE.md`; the schools are in `web/schools.json`.
 
 ## Run it here
 
@@ -8,7 +8,7 @@ One Cloudflare Worker (`src/index.js`: who may ask, caches) in front of one Dura
 cd server && npm install && npm run dev
 ```
 
-It then answers at `http://localhost:8787` to pages from `http://localhost:<any port>` (not `127.0.0.1`), and keeps its database in `server/.wrangler`: delete that directory to start afresh. To try the administrator's key locally put `ADMIN_KEY=something` into `server/.dev.vars`.
+It then answers at `http://localhost:8787` to pages from `http://localhost:<any port>` (not `127.0.0.1`), and keeps its database in `server/.wrangler`: delete that directory to start afresh. To try the administrator's key locally put `ADMIN_KEY=anything-of-16-characters-or-more` into `server/.dev.vars`.
 
 ```bash
 npm test
@@ -21,43 +21,58 @@ starts real servers with databases of their own on free ports and plays players 
 ```bash
 npx wrangler login
 npx wrangler deploy
-npx wrangler secret put ADMIN_KEY
+openssl rand -hex 24 | tee /dev/stderr | npx wrangler secret put ADMIN_KEY
 ```
 
-`deploy` prints the address, `https://morningside.<account>.workers.dev`. The page has to know it, and pages on another domain than those in `ORIGINS` (`wrangler.toml`) are refused: add the new one there when the site moves. If the domain itself is at Cloudflare, `routes = [{ pattern = "anish.bio/columbia/api/*", zone_name = "anish.bio" }]` in `wrangler.toml` puts the server on the same address as the page.
+Before that `tools/publish.sh` must have made the big files, which are uploaded with it; `docs/HOSTING.md` has the whole way, also for a machine from which that does not work.
+
+The last line makes a key, shows it once (keep it in a password manager) and stores it. A key of fewer than 16 characters is not accepted.
+
+`deploy` prints the address, `https://campus.<account>.workers.dev`. The page has to know it (`tools/publish.sh --server`), and pages on another domain than those in `ORIGINS` (`wrangler.toml`) are refused: add the new one there when the site moves. If the domain itself is at Cloudflare, `routes = [{ pattern = "anish.bio/columbia/api/*", zone_name = "anish.bio" }]` in `wrangler.toml` puts the server on the same address as the page.
 
 A new version of the server cuts everybody's connection once; the page connects again. Without `ADMIN_KEY` nobody can delete others.
 
 ## Delete a person
 
 ```bash
-curl -X DELETE -H "Authorization: Bearer $ADMIN_KEY" https://morningside.<account>.workers.dev/api/person/17
+curl -X DELETE -H "Authorization: Bearer $ADMIN_KEY" https://campus.<account>.workers.dev/api/person/17
 ```
 
-The number is `id` in `/api/world`. This removes their name, school, look, face, place and all their logins, and they vanish from the world at once; it is the same as what a player does to themselves with `DELETE /api/me`. Copies of a face can stay for up to an hour in Cloudflare's cache and longer in browsers that have seen it, and Cloudflare keeps 30 days of history of the database for restoring it.
+The number is `id` in the list of people:
+
+```bash
+curl -s -H "Authorization: Bearer $ADMIN_KEY" https://campus.<account>.workers.dev/api/people | jq -c '.people[] | [.id, .name, .school, .look.face]'
+```
+
+Faces are not looked at by anybody before they are shown, so this is the remedy when somebody uses a picture that is not theirs. This removes their name, school, look, face, place and all their logins, and they vanish from the world at once; it is the same as what a player does to themselves with `DELETE /api/me`. The face is taken out of Cloudflare's cache too; in other cities a copy can stay there for five minutes. Browsers that have seen it can keep it for a day, but the page no longer asks for it. Cloudflare keeps 30 days of history of the database for restoring it.
 
 ## How it runs on the players' devices
 
 ```bash
-curl -H "Authorization: Bearer $ADMIN_KEY" https://morningside.<account>.workers.dev/api/checks
+curl -H "Authorization: Bearer $ADMIN_KEY" https://campus.<account>.workers.dev/api/checks
 ```
 
 gives what "Test this device" has sent, the newest first: graphics card, screen, browser, detail, how long the pictures took at four places, loading time. `docs/ONLINE.md` says what each value is.
 
 ## What is kept
 
-Name, school, look, face (made from the photograph on the player's device; the photograph is never sent), last place and when they came or left. Of a login only its SHA-256. Of a test of a device what is listed in `docs/ONLINE.md` and the day, the newest 5,000, nothing about who sent it. No addresses: the limit on how often somebody may join uses a hash of the address that is another one every day and is deleted after a day.
+Name, school, look, face (made from the photograph on the player's device; the photograph is never sent), last place and when they came or left. Of a login only its SHA-256. Of a test of a device what is listed in `docs/ONLINE.md` and the day, the newest 5,000, nothing about who sent it. No addresses: the limits on how often somebody may join or connect use a hash of the address that is another one every day and is deleted after a day.
+
+Nothing is kept for ever. A character whose player has not been here for a year (`KEEP_DAYS` in `wrangler.toml`; the page tells people the same) is deleted with their face, an account that never came to the campus after two days. When the disk is 95 % full those who left longest ago go first, but nobody who was here in the last 30 days.
 
 ## Limits
 
 | | |
 |---|---|
-| online at once | 200 |
-| new accounts from one address | 150 at once, then 4 a minute (a whole lecture hall shares one address) |
-| changes of one account | 30 at once, then 3 a minute |
+| online at once | 200; when three quarters of the places are taken, addresses that have a quarter of all get no more |
+| connections from one address | 600 at once, then three a second; 150 that have not said who they are, each for some ten seconds |
+| the same account coming in | 20 times at once, then every 3 s |
+| new accounts from one address | 150 at once, then 4 a minute (a whole lecture hall shares one address); 600 at once and 400 a day |
+| anything that reaches the object, from one address | 1500 at once, then 25 a second |
+| changes of one account | 30 at once, then 3 a minute; from one address 300 at once, then one a second |
 | codes for another device | one valid at a time, ten minutes; 60 guesses from one address, then 2 a minute |
 | results of "Test this device" from one address | 20 at once, then one a minute; 2 KB each |
-| messages of one connection | 15 a second, what is over is dropped |
+| messages of one connection | 15 a second, in a crowd half as much again as the page sends (5 with 200 online); what is over is dropped, after 100 of those the connection ends; one of more than 64 KB ends it |
 | logged out for silence | after 75 s, noticed at the next half minute |
 
 Measured with `wrangler dev` on a busy machine with four cores: 60 people moving 10 times a second see each other after about 80 ms (99 % within 120 to 200) and receive 14 KB a second each; 200 people moving 3 times a second, 100 to 160 ms (99 % within 200 to 370), also 14 KB. Nearly all of the work is the runtime taking in a message, about half a millisecond whatever is done with it. That is why a crowd sends less often: at 5 times a second from each of 200 the same machine fell behind. The first message with 1,500 characters in it has 565 KB.

@@ -7,13 +7,13 @@ registerHooks({ load(url, context, next) { return next(url, url.endsWith(".json"
 const { checkName, checkLook, checkSchool } = await import("../src/check.js");
 
 test("names that people have", () => {
-    for (const n of ["Ada", "  Ada   Lovelace ", "José", "Zoë", "O'Brien", "O\u2019Brien", "Anne-Marie", "J. R. Smith", "李明", "محمد", "Дмитрий", "अनिरुद्ध", "ชลธิชา", "김민준", "Nguyễn Văn Phúc", "Harshit", "Akshit Dikshit", "Shital", "Cummings", "Fukuda", "Pornthip", "Hancock", "Cassandra", "Dick Cheney", "Semen Petrov", "Van Dyke", "Hooker", "Titus", "Nigel", "Analise", "Bich Ngoc", "Fagan", "Slutsky", "Ada 2", "Ada 455", "Player 717", "Essex", "Raper"])
+    for (const n of ["Ada", "  Ada   Lovelace ", "José", "Zoë", "O'Brien", "O\u2019Brien", "Anne-Marie", "J. R. Smith", "李明", "محمد", "Дмитрий", "अनिरुद्ध", "ชลธิชา", "김민준", "Nguyễn Văn Phúc", "Harshit", "Akshit Dikshit", "Shital", "Cummings", "Fukuda", "Pornthip", "Hancock", "Cassandra", "Dick Cheney", "Semen Petrov", "Van Dyke", "Hooker", "Titus", "Nigel", "Analise", "Bich Ngoc", "Fagan", "Slutsky", "Ada 2", "Ada 455", "Player 717", "Essex", "Raper", "Дмитрий Smith", "李 Ming", "Ɖela Ɛdzi", "Əli", "Μαρία", "Միհրան", "ኃይሌ", "ᏣᎳᎩ", "さくら", "サクラ子", "박 John", "فاطمة", "רחל", "Ngọc", "Đặng", "K\u0259mal"])
         assert.equal(typeof checkName(n), "string", n);
-    assert.equal(checkName("  Ada   Lovelace "), "Ada Lovelace"); assert.equal(checkName("O\u2019Brien"), "O'Brien");
+    assert.equal(checkName("  Ada   Lovelace "), "Ada Lovelace"); assert.equal(checkName("O\u2019Brien"), "O'Brien"); assert.equal(checkName("\u{1d4d0}\u{1d4ed}\u{1d4ea} \uff2c"), "Ada L", "letters in fancy dress become plain ones"); assert.equal(checkName("อำนาจ"), "อำนาจ");
 });
 test("names that are refused", () => {
     const f = "fu" + "ck";
-    for (const n of ["", "A", " A ", "x".repeat(25), "12", "...", "A\u202eda", "A\u200bda", "Ad\u0000a", "A\nda", "<b>Ada</b>", "Ada😀", "\u3164\u3164\u3164", "a\u0301\u0301\u0301\u0301\u0301b", 7, null, {}, undefined, f, "x" + f + "x", f.toUpperCase() + " you", [...f].join("."), [...f].join(" "), "xX f4gg" + "0t", "Hitler"])
+    for (const n of ["", "A", " A ", "x".repeat(25), "12", "...", "A\u202eda", "A\u200bda", "Ad\u0000a", "A\nda", "<b>Ada</b>", "Ada😀", "\u3164\u3164\u3164", "a\u0301\u0301\u0301\u0301\u0301b", 7, null, {}, undefined, f, "x" + f + "x", f.toUpperCase() + " you", [...f].join("."), [...f].join(" "), "xX f4gg" + "0t", "Hitler", "\u{12031}".repeat(6), "\u{13000}\u{13001}", "A\u20ddda", "\u0410da", "A\u0501a", "S\u03c3phie", "\u15b4\u144c\u1455K", [...f].map(c => ({ f: "\ua730", u: "\u1d1c", c: "\u1d04", k: "\u1d0b" })[c]).join("")])
         assert.throws(() => checkName(n), { status: 400 }, JSON.stringify(n));
 });
 test("looks are made whole", () => {

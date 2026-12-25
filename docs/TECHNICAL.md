@@ -62,7 +62,7 @@ runs the same without the step that draws the depth of nearby buildings first. T
 | E | Sit down on the bench or chair in front of you; again, or walk off, to get up (pad: X) |
 | X, or hold left Ctrl | Crouch (Ctrl not in a browser, where Ctrl and W close the page) |
 | Z | A gear faster, to cross the map: W jogs, Shift sprints, Shift twice does 12 m/s |
-| C, mouse wheel | Look over the walker's shoulder, as at the start, or through their eyes; the wheel moves the camera in, through to the eyes, and away again |
+| C, mouse wheel | The wheel moves the camera from behind the shoulder nearer, through to the walker's eyes, and away again; C does the same in steps: far, near, first person. Who stands stays as they are while the camera goes round them |
 | O | Clothes of the walker: by season, summer, autumn, winter |
 | B, K | The walker's body on and off, their backpack on and off |
 | Gamepad | Left stick walks, right stick looks, A jumps, B crouches, right trigger jogs, left stick pressed sprints, Y changes the camera |
@@ -195,7 +195,7 @@ A browser does not build the world: that takes a minute and gigabytes. `./build/
 
 What a tier leaves out nobody can see there: a surface, the edge of a colour or a picture on it may lie elsewhere by half a pixel of that tier, seen from the nearest place where one can stand, and something thin never loses its thickness. The numbers stand in `kLean`. The rest is spared by bringing things when they are wanted (`src/nearby.cpp`): what stands round the gate first, the rest while one is walking already, squares of 64 m and the finer versions of heavy things only when somebody gets near; for the meantime there is a light version, right to a pixel from there.
 
-`tools/web_build.sh` compiles the engine (without anything that builds), cooks and packs everything into `build-web/site`: static files of at most 8 MB, named by their content, every path relative. `web/loader.js` brings them and starts the engine step by step; `docs/ONLINE.md` has the rest.
+`tools/web_build.sh` compiles the engine (without anything that builds), cooks and packs everything into `build-web/site`: static files of at most 8 MB, named by their content, every path relative. `web/loader.js` brings them and starts the engine step by step; `docs/ONLINE.md` has the rest. `tools/publish.sh` divides that into the page and the big files, which go to two hosts (`docs/HOSTING.md`).
 
 ## Checks
 

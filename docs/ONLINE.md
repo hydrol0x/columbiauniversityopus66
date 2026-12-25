@@ -6,6 +6,7 @@ How the browser version, its accounts and its multiplayer fit together. This fil
     src/online.cpp   the engine's side: other players, characters whose player has logged out (src/stroll.cpp), name tags, input from the page
     server/     one Cloudflare Worker with one SQLite Durable Object: accounts, faces, positions
     tools/web_build.sh   builds the site into build-web/site (static files; every path relative, so it can live under /columbia/)
+    tools/publish.sh     makes the two folders of it that go online: the page, and the big files that lie beside the server (docs/HOSTING.md)
 
 ## Who is who
 
@@ -13,7 +14,7 @@ A *person* as the server sends it (JSON):
 
     {"id": 17, "name": "Ada", "school": "seas", "look": {...}, "online": true, "x":0,"y":-98,"z":29.1,"h":1.57, "since": 1766620000.0}
 
-`id`: positive integer, never used again. `school`: an id from `web/schools.json` ([{"id","name","short"}]). `x y z h`: last known place (metres, radians, 0 looks along +X, anticlockwise). `since`: unix seconds at which they came or went. Who has never been in the world is at the start, `0 -98 29.1`, facing Low Library.
+`id`: positive integer, never used again. `school`: an id from `web/schools.json` ([{"id","name","short"}]). `x y z h`: last known place (metres, radians, 0 looks along +X, anticlockwise). `since`: unix seconds at which they came or went. Who has an account but never came is forgotten after two days, who has not been here for a year (KEEP_DAYS in server/wrangler.toml) as well, with everything that is stored about them; everybody who is here is told with "gone". Who has never been in the world is at the start, `0 -98 29.1`, facing Low Library.
 
 A *look* (JSON, at most 2 KB, unknown keys are dropped by the server):
 
@@ -23,33 +24,37 @@ A *look* (JSON, at most 2 KB, unknown keys are dropped by the server):
 
 Colours are sRGB hex without #. `style`, `over` and `denim` may be missing: `style` is TopStyle of the top (in summer plain, print, stripes; in autumn sweatshirt, letters, hood, denim, check, zip; missing: plain, or the hood when `wear` has it), `over` the same for the open jacket, `denim` whether the trousers are jeans (missing: when they are blue); body 0 knows none of them. `body`, `hair`, `outfit`, `low`, `cap` and the wear flags mean what PersonDraw in src/person.h says (`build`, `hair`, `outfit`, `low`, `capOn`, ...); what does not go together is sorted out by lookDraw() in src/look.cpp. Body 0, the player's, has one head of hair (0) or a shaved head (1) and no `low`, coat, jacket, scarf, tote, sling or muffs. `skin` is the wanted colour in the middle of the face. `height` is 0.8 to 1.2 (1 is 1.75 m), `wide` 0.8 to 1.3. The server moves numbers that are out of range into it, puts the usual value where something is missing or senseless, and fills in `face` itself: what a client writes there is ignored. A face belongs to one `body`; whoever changes to another body without a new face loses it. The three ready-made characters are in `web/characters.json`: [{"id":"man","name":"Man","look":{...}},{"id":"woman",...},{"id":"nonbinary","name":"Non-binary",...}], portraits in `web/portraits/<id>.jpg`.
 
-A *face* is made from the photograph on the player's own device; the photograph itself never leaves it. File: `"FACE"`, u8 version 1, u8 body it was made for, u16 0, u32 length of the picture (little endian), a JPEG of 512 x 512 over a window of that body's head picture (its corner at u .29, v .18, its side .64 of the whole: FACE_U, FACE_V, FACE_S in src/person.h, so that all of its points are spent on the face), then 48 x 48 x 3 signed bytes: how far each place of the head is moved (x ahead, y left, z up; 127 = 3 cm), over the same window, 0 where nothing changes. The colours are those of the skin itself, without light; the first 24 x 24 points, which no head shows, hold the colour of the iris. About 40 to 100 KB, at most 160.
+A *face* is made from the photograph on the player's own device; the photograph itself never leaves it. File: `"FACE"`, u8 version 1, u8 body it was made for, u16 0, u32 length of the picture (little endian), a JPEG of 512 x 512 over a window of that body's head picture (its corner at u .29, v .18, its side .64 of the whole: FACE_U, FACE_V, FACE_S in src/person.h, so that all of its points are spent on the face), then 48 x 48 x 3 signed bytes: how far each place of the head is moved (x ahead, y left, z up; 127 = 3 cm), over the same window, 0 where nothing changes. The colours are those of the skin itself, without light; the first 24 x 24 points, which no head shows, hold the colour of the iris. About 40 to 100 KB, at most 160, and at most 24 scans.
 
 web/avatar.js: `makeAvatar(file, {body, onProgress(0..1, words)}) -> {look, face: Uint8Array, preview: canvas}` (it may choose another body of the same kind than `body`; throws an Error with words for the player), `portrait(canvas, look, face|null, {body: true for the whole figure}) -> {stop(), set(look, face)}`, `still(look, face, {width, height, yaw, body}) -> canvas`, `decodeFace(bytes) -> Promise of {body, rgba, shape}` for on_face. For an own picture without the 17 MB that look at photographs, web/portrait.js alone has the last three. Beside them: web/faces.json (tools/person/landmarks.py), web/bodies/ (tools/person/web_bodies.py) and web/vision/ (tools/fetch_vision.sh); the last two are made by tools/web_build.sh and not kept in git. In JSON it is sent as plain base64 of the whole file.
 
 ## HTTP (JSON unless said otherwise; errors are {"error": "words for the player"})
 
-    POST   /api/join            {name, school, look, face?: base64}  -> 201 {token, person}
+    POST   /api/join            {name, school, look, face?: base64, once?: 16 to 64 hex digits}  -> 201 {token, person}      asked again within an hour with the same `once` (the answer got lost): the same person, no second one
     GET    /api/me              Bearer token -> {person}      401 when there is no such account
     PUT    /api/me              any of {name, school, look, face|null} -> {person}
     DELETE /api/me              {gone: id}; removes the character and everything stored about it
     POST   /api/pair            Bearer -> {code}    8 letters, once, ten minutes: the same account on another device
     POST   /api/pair/claim      {code} -> {token, person}
-    GET    /api/face/<id>/<face>   bytes, immutable
-    GET    /api/world           {online: how many, people: [person...]}    up to 5 s old; the same people as in "hi"
+    GET    /api/face/<id>/<face>   bytes; a browser may keep them for a day. After a deletion or a change the old one is a 404 at once (within five minutes if it was asked for in another place of Cloudflare)
+    GET    /api/world           {online: how many are here, all: how many characters there are}    up to 5 s old. Names, places and faces only go to those who have a character themselves ("hi")
+    GET    /api/people          Bearer ADMIN_KEY -> {online, people: [person...]}, the same as in "hi"
     DELETE /api/person/<id>     Bearer ADMIN_KEY
     POST   /api/check           how it ran on a device (see below) -> 201 {ok: true}
     GET    /api/checks          Bearer ADMIN_KEY -> {checks: [...]}, the newest first, at most 5000
     GET    /api/ws              WebSocket
 
-Status: 400 something in it is wrong, 401 no such account, 403 a page or key that may not, 404, 413 too large, 429 too often (Retry-After: seconds), 503 full or not reachable. Anything may stand before `/api/`, so the server can also live at anish.bio/columbia/api/.
+Every other GET of the server is one of the big files (docs/HOSTING.md): any page may read it, browsers keep it for good, and 404 means that it belonged to a version that is gone. A refusal without `error` in it does not come from this server but from what stands before it (Cloudflare, when the free requests of a day are used up): the page takes it as "cannot be reached" and lets the player in alone.
+
+Status: 400 something in it is wrong, 401 no such account, 403 a page or key that may not, 404, 413 too large, 429 too often (Retry-After: seconds), 503 full or not reachable. One address gets 429 for more than 1500 questions at once and 25 a second after that. Anything may stand before `/api/`, so the server can also live at anish.bio/columbia/api/.
 
 ## WebSocket
 
-Client: first message `{"t":"hello","token":...}`. Server: `{"t":"hi","you":person,"now":unix,"people":[person...]}` or `{"t":"no","why":"account"|"full","error":"words for the player"}` and closes ("account": the token is not valid any more, show the menu). `people`: everybody else who is online and the 1500 others who left last.
+Client: first message `{"t":"hello","token":...,"seat":"any 16 characters that are this window's","again":true when the page connects again by itself}`. `again` from another `seat` than the one that is in the world now gets "elsewhere": a laptop that wakes up does not throw out the telephone. Server: `{"t":"hi","you":person,"now":unix,"people":[person...]}` or `{"t":"no","why":"account"|"full","error":"words for the player"}` and closes ("account": the token is not valid any more, show the menu). `people`: everybody else who is online and the 1500 others who left last.
 Then server: `{"t":"in","p":person}` somebody came online (or is new), `{"t":"out","p":person}` logged out, `{"t":"look","p":person}` changed, `{"t":"gone","id":n}` deleted, `{"t":"pong","c":number sent,"now":unix}`, `{"t":"bye","why":"elsewhere"}` the same account came in from another window; `why` is "deleted" when the account was removed and "silent", "flood" or "nonsense" when the server gave up on the client. Only after "elsewhere", "deleted" and "account" should the page not connect again by itself.
+A socket that has not said hello within ten seconds is closed, whatever else it sends; so is one that sends a message of more than 64 KB. One address may have 150 such sockets waiting and opens 600 at once, then three a second (429); one account may say hello 20 times, then every 3 s ("flood"). The last quarter of the places is not given to addresses that already have a quarter of all.
 Client: `{"t":"ping","c":number}` every 20 s; who sends nothing for 75 s is logged out (a browser lets a hidden tab send only once a minute).
-Movement is binary, little endian. Client, at most 10 a second and only while something changes: u8 1, u8 state, i8 pitch (127 = 90 degrees), u8 speed (1/20 m/s), u16 heading, u16 view (65536 = full turn), f32 x, y, z (20 bytes). Places outside |x| < 700, |y| < 900, -20 < z < 300 are ignored. How often depends on how many are online, oneself included: one every max(100, 5/3 x online) ms, so that all together send at most 600 a second (one object at Cloudflare is good for about 1000); and with nobody else online one every 5 s, which is enough to know where somebody was and saves most of the free allowance.
+Movement is binary, little endian. Client, at most 10 a second and only while something changes: u8 1, u8 state, i8 pitch (127 = 90 degrees), u8 speed (1/20 m/s), u16 heading, u16 view (65536 = full turn), f32 x, y, z (20 bytes). Places outside |x| < 700, |y| < 900, -20 < z < 300 are ignored. How often depends on how many are online, oneself included: one every max(100, 5/3 x online) ms (web/net.js counts), so that all together send at most 600 a second (one object at Cloudflare is good for about 1000); and with nobody else online one every 5 s, which is enough to know where somebody was and saves most of the free allowance.
 Server, at most 10 a second (5 with 200 online), only who moved and never oneself: u8 2, u8 0, u16 n, f64 unix time, then n times: u32 id, u8 state, i8 pitch, u16 heading, u16 view, u8 speed, u8 age, f32 x, y, z (24 bytes each). `age`: how many ms before the time of the message this place reached the server; time - age / 1000 is the steadier clock to interpolate with.
 state: bits 0-1 ground, rising, falling; bit 2 crouched; bit 3 first person; bit 4 sits on a bench or wall, z is then the top of the seat.
 
@@ -84,24 +89,33 @@ C functions exported to the page (src/online.cpp); strings are UTF-8:
     on_away(int id, double since, float x, float y, float z, float heading)      logged out: walks on by itself
     on_gone(int id)
     on_face(int id /* 0: mine */, const uint8_t* rgba /* 512*512*4 */, const int8_t* shape /* 48*48*3 */)
-    on_input(float ahead, float aside, float turn, float tilt, int buttons)      touch: -1..1, held until the next call; radians since the last call, turn anticlockwise (to the left), tilt upwards; bits: 1 jog 2 sprint 4 jump 8 crouch (held)
+    on_input(float ahead, float aside, float turn, float tilt, int buttons)      touch: -1..1, held until the next call; radians since the last call, turn anticlockwise (to the left), tilt upwards; bits: 1 jog 2 sprint 4 jump 8 crouch (held), 16 sit down or get up (once each time it comes)
     on_zoom(float clicks); on_keys(int on)                  clicks of a wheel or parts of one, positive nearer, through to first person; 0: the page has the keyboard (menu, player list, typing)
+    on_camera()                                             the key C: far, near, first person, and out again
+    on_thumbs(int yes)                                      the player has no keyboard: no words about keys on the picture
     on_crowd(int most, int close)                           how many of the others are drawn at most (100), and how many of them with the full gait (8): less for weak devices
-    const float* on_state()                                 state, pitch, speed, heading, view, x, y, z (of the ground, smooth over steps), camera distance (0: first person)
+    const float* on_state()                                 state, pitch, speed, heading, view, x, y, z (of the ground, smooth over steps), camera distance (0: first person), 1 when there is something to sit on right here, 2 while sitting
     const float* on_tags()                                  n, then n times: id, x, y (0..1 of the canvas, above the head), CSS pixels a metre has there, opacity (0 behind walls), distance, 1 if logged out. The player's own, while they see themselves from outside, has id 0. Everybody within 60 m is told, those behind the camera with opacity 0
 
 on_keys(0) also lets go of the mouse pointer (without opening the engine's own menu, although the browser reports the pointer as free) and forgets keys that are down; on_keys(1) takes it again if it was held before.
 
-`web/avatar.js` makes the faces: `await makeAvatar(file, {body, onProgress(text, fraction)}) -> {look, face, preview}`, throws an Error with words for the player; `await portrait(canvas, look, face | null) -> {stop()}`; `await decodeFace(bytes) -> {rgba, shape}`.
+`web/avatar.js` makes the faces (above, "A face"); its `letGo()` gives back at once the hundreds of megabytes that took, and the page calls it when the walk begins.
 
-`web/config.js` says where the server is. `node web/dev/serve.mjs --mock` shows the page without the engine, with a server in memory; `web/test/ui.mjs` tries all of it.
+Seen from outside the camera goes round a character who stands, who turns only to where they walk; a head follows the view as far as heads do, and looks ahead again when the camera has gone round to the front.
+
+On a telephone the page shows the engine's menu itself (web/day.js):
+
+    const char* web_panel()                                 the rows of the menu as JSON (panel::rows in src/panel.h)
+    web_panel_set(const char* page, const char* name, float value)      one of them set; with "" and "" what was changed is kept for the next visit
+
+`web/config.js` says where the server and the big files are and what this version of them is called; `tools/publish.sh` fills it in, empty means beside the page. Whatever belongs to the page is asked for through its `file(name)`, whatever is big through `big(name)`, never relative to the address in the browser: a published page lies in a folder `v/HASH/` below its `index.html`. `node web/dev/serve.mjs --mock` shows the page without the engine, with a server in memory; `web/test/ui.mjs` tries all of it, `web/test/line.mjs` bad lines, computers that have slept and a crowd.
 
 ## Starting the engine in the page
 
     import {boot} from './loader.js'
-    const Module = await boot({canvas, tier, share, go, onProgress(text, fraction), onStage(name), onLost(text)})
+    const Module = await boot({canvas, tier, share, go, onProgress(text, fraction), onStage(name), onLost(text), onNews(text, kind)})
 
-The page does not call it itself but `start` in web/start.js, which finds out the tier first and keeps an eye on it (see "Every device"). `tier`: 0 telephones, 1 ordinary computers, 2 strong ones; `share`: of the lines the engine would draw at most, to begin with. `go`: a promise that comes true when the player enters: downloading begins at once, the world is put together while nobody types or points, and the first picture waits for it; the text "Everything is here" says that it only waits for that. `boot` brings the engine and the cooked world (world.json names the files, all of them by their content), starts it step by step and resolves when the first picture can be seen; until then `onProgress` is called with a line for the player and 0..1. What it throws has a `message` for the player: no WebGL 2, no float pictures, not enough graphics memory, an interrupted download. `onLost`: the graphics card has dropped the world later on. What stands more than some hundred metres from the gate follows while one is walking already (`Module.whole` is its promise), then the sounds (`Module.sound`); the light of other hours when it is first asked for. `Module.HEAPU8`, `Module.HEAPF32`, `Module.ccall`, `Module.UTF8ToString`, `Module._malloc` and `Module._free` are there; take HEAPU8 and HEAPF32 anew after every call into the engine, the memory can have moved.
+The page does not call it itself but `start` in web/start.js, which finds out the tier first and keeps an eye on it (see "Every device"). `tier`: 0 telephones, 1 ordinary computers, 2 strong ones; `share`: of the lines the engine would draw at most, to begin with. `go`: a promise that comes true when the player enters: downloading begins at once, the world is put together while nobody types or points, and the first picture waits for it; the text "Everything is here" says that it only waits for that. `boot` brings the engine and the cooked world (world.json names the files, all of them by their content), starts it step by step and resolves when the first picture can be seen; until then `onProgress` is called with a line for the player and 0..1. What it throws has a `message` for the player: no WebGL 2, no float pictures, not enough graphics memory, an interrupted download. `onLost`: the graphics card has dropped the world later on. `onNews`: a line while one walks: with the kind 'light' that the light of another hour is on its way ('' when it is there), with 'old' that the files of this version are gone and the page has to be loaded again. What stands more than some hundred metres from the gate follows while one is walking already (`Module.whole` is its promise), then the sounds (`Module.sound`); the light of other hours when it is first asked for. `Module.HEAPU8`, `Module.HEAPF32`, `Module.ccall`, `Module.UTF8ToString`, `Module._malloc` and `Module._free` are there; take HEAPU8 and HEAPF32 anew after every call into the engine, the memory can have moved.
 
 Exported besides those above: `web_start(int w, int h, int tier)` and `int web_step()`, `int web_more()` (only for loader.js), `web_pose(float x, float y, float yawDeg)` puts the walker somewhere, `web_light(int)`, `web_sound()`.
 

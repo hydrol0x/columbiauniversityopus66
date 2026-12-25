@@ -6,27 +6,34 @@ import { createHash, randomBytes, randomInt, timingSafeEqual } from "node:crypto
 import { Refusal, RESULT_MOST, checkFace, checkLook, checkName, checkResult, checkSchool, readMove, withoutMove, writeMoves } from "./check.js";
 
 const OTHERS = 1500;                  // how many of those who are not here a newcomer is told of
-const WAITING = 100;                  // sockets that have not said who they are
-const BODY_MOST = 300 * 1024, TEXT_MOST = 2048;
+const WAITING = 500, WAITING_EACH = 150;     // sockets that have not said who they are, and how many of them from one address
+const BODY_MOST = 300 * 1024, TEXT_MOST = 2048, ANY_MOST = 65536;
 const START = [0, -98, 29.1, 1.5708];      // College Walk, looking at Low Library: where somebody is who never set foot on the campus
 const ROOM = 4.5e9;                   // bytes; the free plan has 5 GB in all
+const DAY = 86400, STRANGERS = 2, A_WHILE = 30;      // days: after how many an account is forgotten that never came to the campus, and how long everybody is kept even when there is no room left
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS people(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, school TEXT NOT NULL, look TEXT NOT NULL, online INTEGER NOT NULL DEFAULT 0, x REAL, y REAL, z REAL, h REAL, since REAL NOT NULL);
 CREATE INDEX IF NOT EXISTS people_online ON people(id) WHERE online = 1;
 CREATE INDEX IF NOT EXISTS people_since ON people(since);
+CREATE INDEX IF NOT EXISTS people_never ON people(since) WHERE x IS NULL;
 CREATE TABLE IF NOT EXISTS faces(person INTEGER PRIMARY KEY, hash TEXT NOT NULL, data BLOB NOT NULL);
 CREATE TABLE IF NOT EXISTS tokens(hash TEXT PRIMARY KEY, person INTEGER NOT NULL, made REAL NOT NULL) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS tokens_person ON tokens(person);
 CREATE TABLE IF NOT EXISTS codes(hash TEXT PRIMARY KEY, person INTEGER NOT NULL, until REAL NOT NULL) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS gates(k TEXT PRIMARY KEY, room REAL NOT NULL, at REAL NOT NULL) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS counts(k TEXT PRIMARY KEY, n INTEGER NOT NULL) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS joins(once TEXT PRIMARY KEY, person INTEGER NOT NULL, at REAL NOT NULL) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS salts(day INTEGER PRIMARY KEY, salt TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS checks(id INTEGER PRIMARY KEY AUTOINCREMENT, day INTEGER NOT NULL, data TEXT NOT NULL);`;
 
 const sha = text => createHash("sha256").update(text).digest("hex");
 export const same = (a, b) => timingSafeEqual(createHash("sha256").update(a).digest(), createHash("sha256").update(b).digest());
 const json = (status, body, headers) => Response.json(body, { status, headers: { "Cache-Control": "no-store", ...headers } });
+const oldFace = (id, face) => face ? { "X-Old-Face": `/api/face/${id}/${face}` } : undefined;      // for src/index.js, which takes it out of the caches
 const round = v => Math.round(v * 1000) / 1000, seconds = () => Date.now() / 1000;
+// The part of an address that says whose it is: one household has a whole /64 of the newer kind.
+export function household(ip) { if (!ip.includes(":")) return ip; const [a, b] = ip.split("::"), head = a.split(":"); if (b !== undefined) while (head.length < 4) head.push("0"); return head.slice(0, 4).join(":"); }
 const bearer = request => /^Bearer (\S{1,200})$/.exec(request.headers.get("Authorization") || "")?.[1] || "";
 
 async function readJson(request, most = BODY_MOST) {
@@ -39,13 +46,14 @@ async function readJson(request, most = BODY_MOST) {
 export class Campus extends DurableObject {
     constructor(ctx, env) {
         super(ctx, env); this.sql = ctx.storage.sql;
-        this.most = +env.MOST_ONLINE || 200; this.beat = +env.BEAT || 30; this.silence = +env.SILENCE || 75; this.results = +env.RESULTS || 5000;      // seconds, and how many results of "Test this device" are kept, the newest; only the tests set these. 75: a page in a hidden tab gets to send its ping only once a minute
+        this.most = +env.MOST_ONLINE || 200; this.beat = +env.BEAT || 30; this.silence = +env.SILENCE || 75; this.results = +env.RESULTS || 5000;      // seconds, and how many results of "Test this device" are kept, the newest; only the tests set these and the next two. 75: a page in a hidden tab gets to send its ping only once a minute
+        this.room = +env.ROOM || ROOM; this.day = +env.DAY || DAY; this.keep = +env.KEEP_DAYS || 365;      // KEEP_DAYS (wrangler.toml): who has not been here for so long is forgotten
         this.sockets = new Map();      // socket -> {ws, id: 0 until it said hello, heard, ...}
         this.here = new Map();         // id -> the same, of those who are online
         this.people = new Map();       // id -> person as in docs/ONLINE.md; all who are online, the others once somebody asks
         this.complete = false;         // whether the others are in there
-        this.moved = new Set(); this.timer = null; this.sent = 0;
-        this.sql.exec(SCHEMA);
+        this.moved = new Set(); this.timer = null; this.sent = 0; this.quicks = new Map();
+        this.sql.exec(SCHEMA); this.all = this.sql.exec("SELECT n FROM counts WHERE k = 'people'").toArray()[0]?.n ?? this.count();      // counted once in the life of the database: reading rows is what the free plan is strict about
         for (const ws of ctx.getWebSockets()) { const s = this.follow(ws, ws.deserializeAttachment()); if (s.id) this.here.set(s.id, s); }
         // Whoever is written down as online but has no socket was cut off when the object stopped: they are logged out now.
         for (const p of this.load("WHERE online = 1")) { const s = this.here.get(p.id); if (!s) this.leave(p.id); else if (s.place) [p.x, p.y, p.z, p.h] = s.place; }
@@ -53,10 +61,15 @@ export class Campus extends DurableObject {
 
     // ---- people ----
 
+    count(more) {      // how many characters there are, those who are not here included
+        this.all = more ? this.all + more : this.sql.exec("SELECT count(*) AS n FROM people").one().n;
+        this.sql.exec("INSERT OR REPLACE INTO counts(k, n) VALUES('people', ?)", this.all); return this.all;
+    }
+
     load(where, ...args) {
         return this.sql.exec(`SELECT id, name, school, look, online, x, y, z, h, since FROM people ${where}`, ...args).toArray().map(r => {
             const had = this.people.get(r.id); if (had) return had;
-            const p = { ...r, look: JSON.parse(r.look), online: !!r.online }; this.people.set(p.id, p); return p;
+            const p = { ...r, look: JSON.parse(r.look), online: !!r.online }; if (r.x === null) [p.x, p.y, p.z, p.h] = START; this.people.set(p.id, p); return p;      // no place: has never been here
         });
     }
     person(id) { return this.people.get(id) || this.load("WHERE id = ?", id)[0]; }
@@ -83,12 +96,18 @@ export class Campus extends DurableObject {
     }
     remove(id) {
         this.ctx.storage.transactionSync(() => {
-            for (const t of ["tokens", "codes", "faces"]) this.sql.exec(`DELETE FROM ${t} WHERE person = ?`, id);
-            this.sql.exec("DELETE FROM people WHERE id = ?", id); this.sql.exec("DELETE FROM gates WHERE k IN (?, ?)", "me:" + id, "pair:" + id);
+            for (const t of ["tokens", "codes", "faces", "joins"]) this.sql.exec(`DELETE FROM ${t} WHERE person = ?`, id);
+            if (this.sql.exec("DELETE FROM people WHERE id = ? RETURNING id", id).toArray().length) this.count(-1); this.sql.exec("DELETE FROM gates WHERE k IN (?, ?)", "me:" + id, "pair:" + id);
         });
         const s = this.here.get(id); this.here.delete(id); this.people.delete(id); this.moved.delete(id);
         if (s) this.end(s, 4005, { t: "bye", why: "deleted" });
         this.tell({ t: "gone", id });
+    }
+
+    // Once an hour. The disk is not for ever, and nobody should find their face on a campus that they left years ago. When nearly everything is full those who left longest ago make room.
+    forget(now = seconds()) {
+        const some = (which, days) => this.sql.exec(`SELECT id FROM people WHERE ${which} AND online = 0 AND since < ? ORDER BY since LIMIT 200`, now - days * this.day).toArray().map(r => r.id);
+        this.forgot = now; for (const id of new Set([...some("x IS NULL", STRANGERS), ...some("true", this.keep), ...(this.sql.databaseSize > this.room * .95 ? some("true", A_WHILE) : [])])) this.remove(id);
     }
 
     // ---- how often ----
@@ -99,13 +118,18 @@ export class Campus extends DurableObject {
         if (room < 1) throw new Refusal(429, words, { "Retry-After": String(Math.ceil((1 - room) * each)) });
         this.sql.exec("INSERT OR REPLACE INTO gates(k, room, at) VALUES(?, ?, ?)", k, room - 1, now);
     }
+    // The same for what happens so often that writing it down would cost more than it saves: in memory only, and gone after a sleep, but nobody sleeps while somebody keeps knocking. True when it was too often.
+    quick(k, most, each) {
+        const now = seconds(), g = this.quicks.get(k), room = Math.min(most, g ? g.room + (now - g.at) / each : most); if (room < 1) return true;
+        this.quicks.set(k, { room: room - 1, at: now, full: now + (most - room + 1) * each }); return false;
+    }
     // Addresses are never written down, only a hash that is another one every day.
     from(request) {
-        let ip = request.headers.get("X-From") || "local"; const day = Math.floor(seconds() / 86400);
-        if (ip.includes(":")) { const [a, b] = ip.split("::"), head = a.split(":"); if (b !== undefined) while (head.length < 4) head.push("0"); ip = head.slice(0, 4).join(":"); }      // one household has a whole /64
-        let [row] = this.sql.exec("SELECT salt FROM salts WHERE day = ?", day).toArray();
-        if (!row) { row = { salt: randomBytes(16).toString("hex") }; this.sql.exec("DELETE FROM salts"); this.sql.exec("INSERT INTO salts(day, salt) VALUES(?, ?)", day, row.salt); }
-        return sha(row.salt + ip).slice(0, 24);
+        return sha(this.salt() + household(request.headers.get("X-From") || "local")).slice(0, 24);
+    }
+    salt() {      // of today. With yesterday's go all the gates: nobody could find their own again
+        const day = Math.floor(seconds() / DAY), [row] = this.sql.exec("SELECT salt FROM salts WHERE day = ?", day).toArray(); if (row) return row.salt;
+        const salt = randomBytes(16).toString("hex"); this.sql.exec("DELETE FROM gates"); this.sql.exec("DELETE FROM salts"); this.sql.exec("INSERT INTO salts(day, salt) VALUES(?, ?)", day, salt); return salt;
     }
 
     // ---- HTTP ----
@@ -120,16 +144,17 @@ export class Campus extends DurableObject {
     async answer(request, path) {
         const what = request.method + " " + path; let m;
         switch (what) {
-            case "GET /api/ws": return this.accept();
+            case "GET /api/ws": return this.accept(request);
             case "POST /api/join": return this.join(request);
             case "GET /api/me": return json(200, { person: this.me(request) });
             case "PUT /api/me": return this.change(request);
-            case "DELETE /api/me": { const p = this.me(request); this.remove(p.id); return json(200, { gone: p.id }); }
+            case "DELETE /api/me": return this.delete(this.me(request));
             case "POST /api/pair": return this.pair(request);
             case "POST /api/pair/claim": return this.claim(request);
             case "POST /api/check": return this.result(request);
             case "GET /api/checks": this.admin(request); return json(200, { checks: this.sql.exec("SELECT id, day, data FROM checks ORDER BY id DESC").toArray().map(r => ({ id: r.id, day: new Date(r.day * 86400000).toISOString().slice(0, 10), ...JSON.parse(r.data) })) });
-            case "GET /api/world": { const people = this.everybody(); return json(200, { online: this.here.size, people }); }
+            case "GET /api/world": return json(200, { online: this.here.size, all: this.all });      // for the door: a few bytes, and no row is read
+            case "GET /api/people": this.admin(request); return json(200, { online: this.here.size, people: this.everybody() });
         }
         if (request.method === "GET" && (m = /^\/api\/face\/(\d{1,12})\/([0-9a-f]{16})$/.exec(path))) {
             const [row] = this.sql.exec("SELECT data FROM faces WHERE person = ? AND hash = ?", +m[1], m[2]).toArray();
@@ -137,12 +162,12 @@ export class Campus extends DurableObject {
             return new Response(row.data, { headers: { "Content-Type": "application/octet-stream" } });
         }
         if (request.method === "DELETE" && (m = /^\/api\/person\/(\d{1,12})$/.exec(path))) {
-            this.admin(request); if (!this.person(+m[1])) throw new Refusal(404, "There is nobody with this number.");
-            this.remove(+m[1]); return json(200, { gone: +m[1] });
+            this.admin(request); const p = this.person(+m[1]); if (!p) throw new Refusal(404, "There is nobody with this number."); return this.delete(p);
         }
         throw new Refusal(404, "There is nothing here.");
     }
-    admin(request) { if (!this.env.ADMIN_KEY || !same(bearer(request), this.env.ADMIN_KEY)) throw new Refusal(403, "That is not allowed."); }
+    delete({ id, look }) { this.remove(id); return json(200, { gone: id }, oldFace(id, look.face)); }
+    admin(request) { const key = this.env.ADMIN_KEY || ""; if (key.length < 16 || !same(bearer(request), key)) throw new Refusal(403, "That is not allowed."); }
     // How it ran on somebody's device: only what checkResult lets through, and the day. Nothing says who sent it.
     async result(request) {
         const from = this.from(request), data = JSON.stringify(checkResult(await readJson(request, RESULT_MOST)));
@@ -153,33 +178,37 @@ export class Campus extends DurableObject {
     async join(request) {
         const from = this.from(request), b = await readJson(request);
         const name = checkName(b.name), school = checkSchool(b.school), look = checkLook(b.look), face = b.face == null ? null : checkFace(b.face, look.body);
+        // The page asks again when an answer got lost on the way: the same `once` is the same character.
+        const once = typeof b.once === "string" && /^[0-9a-f]{16,64}$/.test(b.once) ? sha(b.once) : null, [had] = once ? this.sql.exec("SELECT person FROM joins WHERE once = ?", once).toArray() : [];
+        if (had && this.person(had.person)) return json(201, { token: this.newToken(had.person), person: this.person(had.person) });
         this.gate("join:" + from, 150, 15, "Many people have just joined from where you are. Please try again in a minute.");      // a lecture hall shares one address
-        if (this.sql.databaseSize > ROOM) throw new Refusal(503, "The campus has no room for new people at the moment.");
+        this.gate("joins:" + from, 600, this.day / 400, "Very many people have joined from where you are today. Please try again tomorrow.");
+        if (this.sql.databaseSize > this.room) this.forget(); if (this.sql.databaseSize > this.room) throw new Refusal(503, "The campus has no room for new people at the moment.");
         if (face) look.face = face.hash;
-        const [x, y, z, h] = START, now = seconds();
         const { id, token } = this.ctx.storage.transactionSync(() => {
-            const { id } = this.sql.exec("INSERT INTO people(name, school, look, x, y, z, h, since) VALUES(?, ?, ?, ?, ?, ?, ?, ?) RETURNING id", name, school, JSON.stringify(look), x, y, z, h, now).one();
-            if (face) this.keepFace(id, face);
+            const { id } = this.sql.exec("INSERT INTO people(name, school, look, since) VALUES(?, ?, ?, ?) RETURNING id", name, school, JSON.stringify(look), seconds()).one();
+            if (face) this.keepFace(id, face); if (once) this.sql.exec("INSERT INTO joins(once, person, at) VALUES(?, ?, ?)", once, id, seconds());
             return { id, token: this.newToken(id) };
-        });
+        }); this.count(1);
         return json(201, { token, person: this.person(id) });
     }
     async change(request) {
-        const { id } = this.me(request), b = await readJson(request), p = this.person(id);      // again: they may have been deleted while the rest was on its way
+        const { id } = this.me(request); if (this.quick("change:" + this.from(request), 300, 1)) throw new Refusal(429, "Many changes have just come from where you are. Please wait a moment.", { "Retry-After": "5" });      // everybody is told of each
+        const b = await readJson(request), p = this.person(id);      // again: they may have been deleted while the rest was on its way
         if (!p) throw new Refusal(401, "We do not know this account any more. Please make a new one.");
         const name = "name" in b ? checkName(b.name) : p.name, school = "school" in b ? checkSchool(b.school) : p.school, look = "look" in b ? checkLook(b.look) : { ...p.look };
         const face = b.face == null ? null : checkFace(b.face, look.body);
         this.gate("me:" + id, 30, 20, "That was a lot of changes. Please wait a moment.");
-        if (face && this.sql.databaseSize > ROOM) throw new Refusal(503, "The campus has no room for new pictures at the moment.");
+        if (face && this.sql.databaseSize > this.room) throw new Refusal(503, "The campus has no room for new pictures at the moment.");
         // A face fits one body only: with another body and no new face the old one goes.
         const keep = !("face" in b) && look.body === p.look.body;
-        look.face = face ? face.hash : keep ? p.look.face : null;
+        const old = p.look.face; look.face = face ? face.hash : keep ? old : null;
         this.ctx.storage.transactionSync(() => {
             if (!keep) this.keepFace(id, face);
             this.sql.exec("UPDATE people SET name = ?, school = ?, look = ? WHERE id = ?", name, school, JSON.stringify(look), id);
         });
         Object.assign(p, { name, school, look }); this.tell({ t: "look", p }, id);
-        return json(200, { person: p });
+        return json(200, { person: p }, old !== look.face ? oldFace(id, old) : undefined);
     }
     pair(request) {
         const { id } = this.me(request); this.gate("pair:" + id, 10, 60, "Please wait a minute before you ask for another code.");
@@ -199,26 +228,29 @@ export class Campus extends DurableObject {
     // ---- sockets ----
 
     follow(ws, attached) {
-        const s = { ws, id: 0, heard: Date.now(), place: null, dirty: false, ...attached, room: 40, filled: Date.now(), over: 0, bad: 0, move: null, at: 0 };
+        const s = { ws, id: 0, from: "", seat: "", heard: Date.now(), place: null, dirty: false, ...attached, room: 40, filled: Date.now(), over: 0, bad: 0, move: null, at: 0 };
         this.sockets.set(ws, s); return s;
     }
-    note(s) { try { s.ws.serializeAttachment({ id: s.id, heard: s.heard, place: s.place, dirty: s.dirty }); } catch { } }
+    note(s) { try { s.ws.serializeAttachment({ id: s.id, from: s.from, seat: s.seat, heard: s.heard, place: s.place, dirty: s.dirty }); } catch { } }
     say(s, message) { try { s.ws.send(typeof message === "string" || message instanceof Uint8Array ? message : JSON.stringify(message)); } catch { } }      // a dead one is noticed by its close or its silence
     tell(message, except) { message = JSON.stringify(message); for (const [id, s] of this.here) if (id !== except) this.say(s, message); }
     // Forgets the socket first, so that its closing is not taken for somebody logging out.
     end(s, code, message) { if (message) this.say(s, message); s.id = 0; this.note(s); this.sockets.delete(s.ws); try { s.ws.close(code, message?.why); } catch { } }
     async wake(after) { const at = Date.now() + after * 1000, set = await this.ctx.storage.getAlarm(); if (set === null || set > at) await this.ctx.storage.setAlarm(at); }
 
-    async accept() {
-        if (this.sockets.size - this.here.size >= WAITING || this.sockets.size >= this.most + WAITING) throw new Refusal(503, "The campus is very busy. Please try again in a moment.");
-        const { 0: theirs, 1: ours } = new WebSocketPair(); this.ctx.acceptWebSocket(ours); this.note(this.follow(ours));
+    async accept(request) {
+        const from = this.from(request); if (this.quick("ws:" + from, 600, .33)) throw new Refusal(429, "Too many connections have just come from where you are. Please try again in a minute.", { "Retry-After": "10" });
+        const waiting = [...this.sockets.values()].filter(s => !s.id);
+        if (waiting.length >= WAITING || waiting.filter(s => s.from === from).length >= WAITING_EACH) throw new Refusal(503, "The campus is very busy. Please try again in a moment.");
+        const { 0: theirs, 1: ours } = new WebSocketPair(); this.ctx.acceptWebSocket(ours); this.note(this.follow(ours, { from }));
         await this.wake(Math.min(10, this.beat)); return new Response(null, { status: 101, webSocket: theirs });
     }
     async webSocketMessage(ws, data) {
         const s = this.sockets.get(ws), now = Date.now(); if (!s) return;
-        // Fifteen messages a second are more than the page ever sends. What is over is dropped, and who goes on with it is shown out.
-        s.room = Math.min(40, s.room + (now - s.filled) * .015); s.filled = now;
-        if (s.room < 1) { if (++s.over > 300) this.shut(s, 1008, "flood"); return; }
+        if ((typeof data === "string" ? data.length : data.byteLength) > ANY_MOST) return this.shut(s, 1009, "nonsense");
+        // Half as much again as the page sends at most, which is less in a crowd (docs/ONLINE.md): 15 a second, 5 with 200 online. What is over is dropped, and who goes on with it is shown out.
+        s.room = Math.min(40, s.room + (now - s.filled) * Math.min(15, 900 / this.here.size + 1) / 1000); s.filled = now;
+        if (s.room < 1) { if (++s.over > 100) this.shut(s, 1008, "flood"); return; }
         s.room--; if (s.room > 30) s.over = 0;
         if (typeof data !== "string") {
             const m = s.id && data.byteLength === 20 ? readMove(data) : null;
@@ -226,9 +258,10 @@ export class Campus extends DurableObject {
             return;
         }
         let m; if (data.length <= TEXT_MOST) try { m = JSON.parse(data); } catch { }
-        if (m?.t === "hello" && !s.id) await this.hello(s, m.token);
+        if (m?.t === "hello" && !s.id) await this.hello(s, m);
         else if (m?.t === "ping") {
-            s.heard = now; this.note(s); this.say(s, { t: "pong", c: Number.isFinite(m.c) ? m.c : 0, now: now / 1000 });
+            if (s.id) { s.heard = now; this.note(s); }      // who has not said who they are does not stay by it
+            this.say(s, { t: "pong", c: Number.isFinite(m.c) ? m.c : 0, now: now / 1000 });
         } else this.bad(s);
     }
     bad(s) { if (++s.bad > 20) this.shut(s, 1008, "nonsense"); }
@@ -237,10 +270,15 @@ export class Campus extends DurableObject {
     webSocketError(ws) { this.closed(ws); }
     closed(ws) { const s = this.sockets.get(ws); this.sockets.delete(ws); if (s?.id && this.here.get(s.id) === s) this.leave(s.id, s); }
 
-    async hello(s, token) {
+    async hello(s, { token, seat, again }) {
         const p = this.whose(token), old = p && this.here.get(p.id);
         if (!p) return this.end(s, 4003, { t: "no", why: "account", error: "We do not know this account any more. Please make a new one." });
-        if (!old && this.here.size >= this.most) return this.end(s, 4003, { t: "no", why: "full", error: `The campus is full: ${this.most} people are here right now. Please try again in a few minutes.` });
+        if (this.quick("hello:" + p.id, 20, 3)) return this.end(s, 4004, { t: "bye", why: "flood" });      // each time costs a list of everybody
+        // The last quarter of the places is not for those who come from an address that has a quarter of them already: one machine alone cannot fill the campus.
+        const crowd = this.here.size >= this.most * .75 && [...this.here.values()].filter(o => o.from === s.from).length >= this.most / 4;
+        if (!old && (this.here.size >= this.most || crowd)) return this.end(s, 4003, { t: "no", why: "full", error: `The campus is full: ${this.here.size} people are here right now. Please try again in a few minutes.` });
+        s.seat = typeof seat === "string" ? seat.slice(0, 16) : "";      // which window it is. One that connects again by itself, after a sleep perhaps, does not throw out the one that its player uses now
+        if (old && again === true && s.seat && old.seat && old.seat !== s.seat) return this.end(s, 4001, { t: "bye", why: "elsewhere" });
         if (old) { s.place = old.place; s.dirty = old.dirty; this.moved.delete(p.id); this.end(old, 4001, { t: "bye", why: "elsewhere" }); }      // another window: they never left
         s.id = p.id; s.heard = Date.now(); this.here.set(p.id, s); this.note(s);
         if (!old) { p.online = true; p.since = seconds(); this.sql.exec("UPDATE people SET online = 1, since = ? WHERE id = ?", p.since, p.id); }
@@ -283,7 +321,8 @@ export class Campus extends DurableObject {
             if (now - s.heard > this.silence * 1000) { this.shut(s, 4004, "silent"); continue; }
             if (s.dirty) { s.dirty = false; this.note(s); this.sql.exec("UPDATE people SET x = ?, y = ?, z = ?, h = ? WHERE id = ?", ...s.place, s.id); }
         }
-        this.sql.exec("DELETE FROM codes WHERE until < ?", now / 1000); this.sql.exec("DELETE FROM gates WHERE at < ?", now / 1000 - 86400);
-        if (this.sockets.size) await this.ctx.storage.setAlarm(now + this.beat * 1000);
+        for (const [k, q] of this.quicks) if (q.full < now / 1000) this.quicks.delete(k);
+        this.sql.exec("DELETE FROM codes WHERE until < ?", now / 1000); this.sql.exec("DELETE FROM joins WHERE at < ?", now / 1000 - 3600); this.salt(); if (now / 1000 - (this.forgot || 0) > this.day / 24) this.forget();
+        await this.ctx.storage.setAlarm(now + (this.sockets.size ? this.beat : 43200) * 1000);      // twice a day when nobody is here, for what is to be forgotten
     }
 }

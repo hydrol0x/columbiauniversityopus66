@@ -1,6 +1,7 @@
 """Packs what the browser reads into build-web/site: the cooked world of every tier (morningside --cook), pictures at the size a tier shows, light, people, sounds. world.json names it all.
 
-A set is a list of files in parts of at most 8 MB, named by their content: hosts limit the size of a file, a part that has not changed is not downloaded twice, and a new version can be uploaded beside the running one, world.json last."""
+A set is a list of files in parts of at most 8 MB, named by their content: hosts limit the size of a file, a part that has not changed is not downloaded twice, and a new version can be uploaded beside the running one, world.json last.
+A file of the world that is larger than that is a part of its own, cut into several files: [name, bytes, [[file, bytes], ...]]. tools/publish.sh makes of build-web/site what goes to the hosts."""
 import concurrent.futures, hashlib, io, json, os, struct, zlib
 import numpy as np
 from PIL import Image
@@ -31,6 +32,7 @@ def exact(p, most):  # numbers in a picture (distances): nothing may be smoothed
     return PICTURE, cached(('exact', stamp(p), most), make), None, ONCE
 def under(d, skip=()): return [os.path.relpath(os.path.join(a, f), R) for a, _, b in sorted(os.walk(os.path.join(R, d))) for f in sorted(b) if not f.endswith(skip)]
 def base(low):
+    yield from inside('.plan')
     for f in under('shaders') + ['assets/ui/font.json', 'assets/world/sprigs.bin', 'assets/textures/rooms/rooms.txt']: yield f, lambda f=f: deflate(f'{R}/{f}', OPEN if f.startswith('shaders') or f.startswith('assets/ui') else ONCE)
     for f in ('assets/light/open.pak', 'assets/world/nav.bin', 'assets/world/doors.txt'): yield f, lambda f=f: quarter(f'{R}/{f}') if low and f.endswith('open.pak') else deflate(f'{R}/{f}', OPEN)
     yield 'assets/ui/font.png', lambda: exact(f'{R}/assets/ui/font.png', 4096)
@@ -73,11 +75,19 @@ def sounds():
     for d in ('assets/sound', 'assets/sound_varied'):
         for f in sorted(os.listdir(f'{R}/{d}')) if os.path.isdir(f'{R}/{d}') else []:
             if not f.endswith('.md'): yield f'{d}/{f}', lambda f=f, d=d: deflate(f'{R}/{d}/{f}', OPEN)
+def inside(what):  # houses one can enter (docs/INTERIORS.md): the plans come with the world, a pack when somebody is near its house
+    d = 'assets/inside'
+    for f in sorted(os.listdir(f'{R}/{d}')) if os.path.isdir(f'{R}/{d}') else []:
+        if f.endswith(what): yield f'{d}/{f}', lambda f=f: deflate(f'{R}/{d}/{f}', OPEN) if what == '.plan' else (PLAIN, open(f'{R}/{d}/{f}', 'rb').read(), None, ONCE)
 def write(items, alone=False):  # alone: a part for each file
-    names, makes = zip(*items); parts, files, cur = [], [], bytearray(HEAD)
+    items = list(items); names, makes = zip(*items) if items else ((), ()); parts, files, cur = [], [], bytearray(HEAD)
     with concurrent.futures.ThreadPoolExecutor(int(os.environ.get('JOBS', os.cpu_count() or 4))) as pool: made = list(pool.map(lambda f: f(), makes))
     def flush():
-        if len(cur) > len(HEAD): n = f'w-{hashlib.sha1(cur).hexdigest()[:12]}.bin'; open(f'{O}/{n}', 'wb').write(cur); parts.append([n, len(cur)]); cur[:] = HEAD
+        if len(cur) == len(HEAD): return
+        def put(d): n = f'w-{hashlib.sha1(d).hexdigest()[:12]}.bin'; open(f'{O}/{n}', 'wb').write(d); return n
+        if len(cur) <= PART * 5 // 4: parts.append([put(cur), len(cur)])
+        else: size = -(-len(cur) // -(-len(cur) // PART)); cut = [cur[at:at + size] for at in range(0, len(cur), size)]; parts.append(['w-' + hashlib.sha1(cur).hexdigest()[:12], len(cur), [[put(c), len(c)] for c in cut]])
+        cur[:] = HEAD
     for path, (kind, a, b, keep) in zip(names, made):
         if alone or len(cur) + len(a) + len(b or b'') > PART: flush()
         e = [path, len(parts), len(cur), len(a), kind, 0, keep]; cur.extend(a)
@@ -85,25 +95,21 @@ def write(items, alone=False):  # alone: a part for each file
         files.append(e)
     flush(); return {'files': files, 'parts': parts}
 OVERCAST, ANYHOUR = ['sky_overcast', 'gi0_open', 'gi1_open', 'gi0_overcast', 'gi1_overcast'], ['gi1_sky', 'gi1_lamps', 'sun1', 'gi0_sky', 'gi0_lamps', 'sun0']
-sets = {'sound': write(sounds())}; tiers = [k for k in range(3) if os.path.exists(os.path.join(W, f'cooked{k}', 'late.txt'))]; index = {'v': 1, 'tiers': {}, 'later': {}}
+sets = {'sound': write(sounds()), 'inside': write(inside('.pak'), True)}; tiers = [k for k in range(3) if os.path.exists(os.path.join(W, f'cooked{k}', 'late.txt'))]; index = {'v': 1, 'tiers': {}, 'later': {}}
 for k in tiers:
     size = 512 if k == 0 else 1024; name = f'pictures{size}'; low = 'half' if k == 0 else 'full'
     if name not in sets: sets[f'base-{low}'] = write(base(k == 0)); sets[name] = write(pictures(size)); sets[f'overcast-{low}'] = write(light(OVERCAST, k == 0)); sets[f'anyhour-{low}'] = write(light(ANYHOUR, k == 0))
     now, late, near = cooked(k); sets[f'tier{k}'] = write(blocks(k, now)); sets[f'more{k}'] = write(list(blocks(k, late)) + list(later(size))); sets[f'near{k}'] = write(blocks(k, near), True); index['tiers'][k] = [f'tier{k}', f'base-{low}', name, f'overcast-{low}']; index['later'][k] = [f'anyhour-{low}']
-# interiors: their plans are in the cooked world, their packs are fetched when somebody comes near (Module.needInside)
-os.makedirs(f'{O}/inside', exist_ok=True); index['inside'] = {}
-for f in sorted(os.listdir(f'{R}/assets/inside')):
-    if f.endswith('.pak'): d = open(f'{R}/assets/inside/{f}', 'rb').read(); q = f'inside/{f[:-4]}-{hashlib.sha1(d).hexdigest()[:12]}.pak'; index['inside'][f[:-4]] = [q, len(d)]; open(f'{O}/{q}', 'wb').write(d)
-for f in os.listdir(f'{O}/inside'):
-    if f'inside/{f}' not in {q[0] for q in index['inside'].values()}: os.remove(f'{O}/inside/{f}')
-index['sets'] = sets; engine = {}
-for ext in ('js', 'wasm'):
-    d = open(f'{W}/engine.{ext}', 'rb').read(); n = f'engine-{hashlib.sha1(d).hexdigest()[:12]}.{ext}'; open(f'{O}/{n}', 'wb').write(d); engine[ext] = n
-    if ext == 'wasm': engine['size'] = len(d); packed = len(zlib.compress(d, 9))
+# interiors: their plans are in the cooked world, their packs are brought when somebody comes near (needInside in web/loader.js)
+def pack(f): return lambda: (PLAIN, open(f'{R}/assets/inside/{f}', 'rb').read(), None, ONCE)
+sets['inside'] = write([(f'inside/{f[:-4]}', pack(f)) for f in sorted(os.listdir(f'{R}/assets/inside')) if f.endswith('.pak')], True)
+index['sets'] = sets
+def lay(d, ext): n = f'engine-{hashlib.sha1(d).hexdigest()[:12]}.{ext}'; open(f'{O}/{n}', 'wb').write(d); return n
+wasm = zlib.compress(open(f'{W}/engine.wasm', 'rb').read(), 9); engine = {'js': lay(open(f'{W}/engine.js', 'rb').read(), 'js'), 'wasm': lay(wasm, 'bin'), 'size': len(wasm), 'packed': 1}; packed = len(wasm)  # packed here, for not every host does it
 index['engine'] = engine; json.dump(index, open(f'{O}/world.json', 'w'), separators=(',', ':'))
-keep = {p[0] for s in sets.values() for p in s['parts']} | {engine['js'], engine['wasm']}  # named by content: a new version can be uploaded beside the running one, its index last
+keep = {f for s in sets.values() for p in s['parts'] for f in ([q[0] for q in p[2]] if len(p) > 2 else [p[0]])} | {engine['js'], engine['wasm']}  # named by content: a new version can be uploaded beside the running one, its index last
 for f in os.listdir(O):
     if (f.startswith(('w-', 'engine-')) and f not in keep) or f in ('index.json', 'engine.js', 'engine.wasm') or f.startswith(('core', 'light-')): os.remove(f'{O}/{f}')
 mb = lambda s: sum(p[1] for p in sets[s]['parts']) / 1e6
-print(', '.join(f'{s} {mb(s):.1f}' for s in sets), f'MB; engine {engine["size"] / 1e6:.1f} MB ({packed / 1e6:.1f} packed)')
+print(', '.join(f'{s} {mb(s):.1f}' for s in sets), f'MB; engine {packed / 1e6:.1f} MB')
 for k in tiers: print(f'tier {k}: {sum(mb(s) for s in index["tiers"][k]) + packed / 1e6:.1f} MB before one enters, {mb(f"more{k}"):.1f} MB after it, {mb(f"near{k}"):.1f} MB in {len(sets[f"near{k}"]["files"])} pieces for those who walk everywhere')
