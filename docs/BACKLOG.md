@@ -53,6 +53,8 @@ Things to be worked on, most visible first within each part. "Film 900" is the s
     A red-tailed hawk over campus and gulls over the Hudson: done (r4-birds). The hawk's shadow: done. Open: their voices, a hawk that sits (on a cornice, on the cross of St. Paul's) or eats.
     Dogs on a lead beside those who walk in the parks: done (r4-birds). Open: their bark and the jingle of the collar, two dogs that meet, a dog run, breeds with other shapes (bulldog, dachshund, greyhound), an open mouth with a tongue.
 
+- People, seen by side B on 25 December 2026 (side A mends them with the new faces and clothes): the player's own trousers are white and blotched; small holes at the neckline of the pullover; scarves and hoods angular; the mouths of the bodies droop; one woman's lips do not quite close.
+
 ## Places to go into
 38. St Paul's Chapel: the inside is in the film (film 1115).
 39. Low Library's rotunda, the entrance halls of Butler, Lerner and Hamilton. Seen through their doors (Lerner through its glass front) since 24 December; not yet to walk into.
