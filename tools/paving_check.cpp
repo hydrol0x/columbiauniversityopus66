@@ -1,6 +1,7 @@
 // Paving check: builds the strips of border from the dumped ground, draws them from above, lists stubs, slivers and gaps along the kerbs over the whole campus. No graphics needed.
 //   PAVEDUMP=pave.bin ./build/morningside ...;  g++ -std=gnu++17 -O2 -Isrc -Ithird_party tools/paving_check.cpp -o pc;  ./pc pave.bin faults;  ./pc pave.bin pic OUT.ppm x0 y0 x1 y1 pixels_per_metre
 #include "paving.cpp"
+#include "paving.cpp"
 #include <cstring>
 float World::groundZ(float, float) const { return 0; }
 void MeshBuilder::quad(vec3, vec3, vec3, vec3, Mat) {}
