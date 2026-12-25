@@ -15,7 +15,7 @@ bool lookDraw(const std::string& json, PersonDraw& d) {
     if (json.empty() || json.size() > 8192) return false; const Json j = Json::parse(json); if (j.t != Json::Obj) return false;
     // the colour of the skin in the middle of the face in each body's own head picture (median of cheeks and forehead, linear): what the wanted colour is divided by
     static const vec3 FACE[8] = {{.611f, .352f, .231f}, {.156f, .087f, .055f}, {.440f, .264f, .192f}, {.429f, .262f, .191f}, {.107f, .060f, .038f}, {.105f, .056f, .036f}, {.366f, .220f, .153f}, {.381f, .231f, .165f}};
-    int b = whole(j["body"], 0, 7, 0); if (const int n = personBuilds(); n && b >= n) b = 0; d.build = uint8_t(b); d.hair = uint8_t(b ? whole(j["hair"], 0, 1, 0) : 0);      // the player's body has one head of hair, the others two
+    int b = whole(j["body"], 0, 7, 0); if (const int n = personBuilds(); n && b >= n) b = 0; d.build = uint8_t(b); d.hair = uint8_t(whole(j["hair"], 0, 1, 0));      // two heads of hair each; the player's body has one, and 1 is a shaved head
     d.height = within(j["height"], .84f, 1.15f, 1); d.wide = within(j["wide"], .88f, 1.12f, 1); d.outfit = uint8_t(whole(j["outfit"], 0, 2, PP_AUTUMN)); d.low = uint8_t(b ? whole(j["low"], 0, 4, 0) : 0); d.capOn = uint8_t(whole(j["cap"], 0, b ? 2 : 1, 0)); d.folds = b ? 1.f : 0.f;
     const Json& w = j["wear"]; const auto has = [&](const char* n) { if (w.t == Json::Arr) for (auto& q : w.a) if (q.s == n) return true; return false; };
     d.hood = has("hood"); d.bag = has("bag"); d.coat = b && has("coat"); d.jacket = b && !d.coat && has("jacket"); d.scarf = b && has("scarf"); d.tote = b && has("tote"); d.sling = b && !d.bag && has("sling"); d.muffs = b && !d.capOn && has("muffs"); d.thing = d.beside = 0;
