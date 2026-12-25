@@ -79,13 +79,12 @@ bool instMap() {
 #endif
 }
 static const uint32_t WIDE = 2046, IN_ROW = WIDE / 3;      // the same numbers stand in gbuffer.vert
-static struct InstMap { GLuint tex[3] = {0, 0, 0}; uint32_t high[3] = {0, 0, 0}; int turn = 0; } gInst[2]; static std::vector<uint32_t> gTexels; static std::vector<std::pair<const void*, uint32_t>> gTable;      // where in the picture the draws of each list are listed
-static uint32_t tableOf(const void* l) { for (auto& t : gTable) if (t.first == l) return t.second; return 0; }
+static struct InstMap { GLuint tex[3] = {0, 0, 0}; uint32_t high[3] = {0, 0, 0}; int turn = 0; } gInst[2]; static std::vector<uint32_t> gTexels;
 void Renderer::send(List** l, size_t n, GLuint& to) {      // the copies of all lists, one behind the other
     if (instMap()) {
         uint32_t at = 0, nd = 0; for (size_t k = 0; k < n; k++) { for (auto& d : l[k]->draws) d.first += at; at += l[k]->n; nd += uint32_t(l[k]->draws.size()); } if (!at) return; InstMap& M = gInst[&to == &dynPic]; M.turn = (M.turn + 1) % 3; const uint32_t rows = (at + IN_ROW - 1) / IN_ROW, all = rows + (nd + WIDE - 1) / WIDE; gTexels.resize(size_t(all) * WIDE * 4);
         for (size_t k = 0; k < n; k++) { auto& L = *l[k]; L.buf = M.tex[M.turn]; if (L.draws.empty()) continue; uint32_t i = L.draws[0].first; for (auto& p : L.pick) { const Inst* s = &world->inst[p.proto][p.first]; for (uint32_t q = 0; q < p.n; q++, i++) memcpy(&gTexels[(size_t(i / IN_ROW) * WIDE + i % IN_ROW * 3) * 4], s + q, sizeof(Inst)); } }
-        gTable.clear(); uint32_t t = rows * WIDE; for (size_t k = 0; k < n; k++) { gTable.push_back({l[k], t}); for (auto& d : l[k]->draws) gTexels[size_t(t++) * 4] = d.first; }
+        uint32_t t = rows * WIDE; for (size_t k = 0; k < n; k++) { l[k]->table = t; for (auto& d : l[k]->draws) gTexels[size_t(t++) * 4] = d.first; }
         GLuint& tex = M.tex[M.turn]; uint32_t& high = M.high[M.turn]; glActiveTexture(GL_TEXTURE0 + 11); if (!tex) { glGenTextures(1, &tex); glBindTexture(GL_TEXTURE_2D, tex); for (GLenum p : {GL_TEXTURE_MIN_FILTER, GL_TEXTURE_MAG_FILTER}) glTexParameteri(GL_TEXTURE_2D, p, GL_NEAREST); } else glBindTexture(GL_TEXTURE_2D, tex);
         if (all > high) { high = all + all / 4 + 8; glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA32UI, WIDE, GLsizei(high), 0, GL_RGBA_INTEGER, GL_UNSIGNED_INT, nullptr); } glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, WIDE, GLsizei(all), GL_RGBA_INTEGER, GL_UNSIGNED_INT, gTexels.data()); for (size_t k = 0; k < n; k++) l[k]->buf = tex; return;
     }
@@ -125,7 +124,7 @@ void Renderer::drawInst(List& list, Prog* kinds, const std::function<void(Prog&)
     static bool dbg = getenv("DRAWSTATS"); static const bool all = dbg && !strcmp(getenv("DRAWSTATS"), "all"); if (dbg) { std::vector<std::pair<size_t, std::string>> q; for (auto& d : draws) q.push_back({size_t(pg[d.proto].count[d.lod] / 3) * d.count, world->protos[d.proto].name + " lod " + std::to_string(d.lod) + "/" + std::to_string(world->protos[d.proto].nlod) + " x " + std::to_string(d.count)}); std::sort(q.rbegin(), q.rend()); if (all) fprintf(stderr, "list: %s\n", kinds == pShI ? "shadow" : "view"); for (size_t k = 0; k < q.size() && (all || k < 14); k++) fprintf(stderr, "%9zu %s\n", q[k].first, q[k].second.c_str()); dbg = all; }      // DRAWSTATS=all: every list of every picture
     if (instMap() && !draws.empty()) {
         static bool shut = false; if (!shut) { shut = true; for (GLuint v : {vaoP, vaoQ}) if (v) { glBindVertexArray(v); for (GLuint k = 5; k < 9; k++) glDisableVertexAttribArray(k); } }      // the copies come from the picture
-        glBindVertexArray(kinds == pShI && vaoQ && sw(SW_SLIM) ? vaoQ : vaoP); const uint32_t table = tableOf(&list); static std::vector<GLsizei> cnt, many; static std::vector<const void*> from; GLint uf = -1;
+        glBindVertexArray(kinds == pShI && vaoQ && sw(SW_SLIM) ? vaoQ : vaoP); const uint32_t table = list.table; static std::vector<GLsizei> cnt, many; static std::vector<const void*> from; GLint uf = -1;
         for (size_t a = 0, b; a < draws.size(); a = b) {
             const int kind = sortOf(kinds, size_t(draws[a].proto)); Prog& p = kinds[kind]; if (kind != now) { now = kind; glUseProgram(p.id); ready(p); bind(11, GL_TEXTURE_2D, list.buf, p, "uInst"); uf = p.u("uFirst"); if (kind == 2) { auto& t = leafTable(); glUniform4fv(p.u("uLeafT"), int(t.size()), &t[0].x); glUniform4uiv(p.u("uSpray"), 14, kSprayQuads[0]); } }
             const bool tree = world->protos[size_t(draws[a].proto)].tree; tree ? glEnable(GL_CULL_FACE) : glDisable(GL_CULL_FACE); cnt.clear(); many.clear(); from.clear();
