@@ -310,22 +310,28 @@ extern "C" {
 static Cook* gCook = nullptr; static const char* gWords = "Reading the maps";
 EMSCRIPTEN_KEEPALIVE int web_start(int W, int H, int tier) {
     static App app; A = &app; App& a = app; setAssetRoot(""); if (!glfwInit()) return -1; glfwWindowHint(GLFW_CLIENT_API, GLFW_OPENGL_ES_API); glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3); glfwWindowHint(GLFW_ALPHA_BITS, 0); glfwWindowHint(GLFW_DEPTH_BITS, 0); a.win = glfwCreateWindow(W, H, "Morningside", nullptr, nullptr); if (!a.win) return -2; glfwMakeContextCurrent(a.win);
-    auto ctx = emscripten_webgl_get_current_context(); a.r.web = true; if (!webCan()) return -3; tier = gCan.float32 ? std::max(0, std::min(2, tier)) : 0; quality(a.r, tier); if (int pw = 0, ph = 0; webSize(0, pw, ph)) glfwSetWindowSize(a.win, pw, ph);      // how much of everything goes by the tier: quality.h
+    auto ctx = emscripten_webgl_get_current_context(); a.r.web = true; a.me.whole = false; a.r.webTier = std::max(0, std::min(2, tier)); if (!webCan()) return -3; tier = gCan.float32 ? std::max(0, std::min(2, tier)) : 0; quality(a.r, tier); if (int pw = 0, ph = 0; webSize(0, pw, ph)) glfwSetWindowSize(a.win, pw, ph);      // how much of everything goes by the tier: quality.h
     a.r.bc = emscripten_webgl_enable_extension(ctx, "WEBGL_compressed_texture_s3tc") && emscripten_webgl_enable_extension(ctx, "WEBGL_compressed_texture_s3tc_srgb"); if (!a.r.bc && emscripten_webgl_enable_extension(ctx, "WEBGL_compressed_texture_etc")) a.r.bc = gEtc = true; a.r.texSize = tier ? 1024 : 512; static Cook cook{a.w, a.me, a.r}; cook.tier = tier; gCook = &cook; return 0;
 }
 EMSCRIPTEN_KEEPALIVE void web_tier(int k) { if (A && A->win && !gCook) quality(A->r, gCan.float32 ? std::max(0, std::min(2, k)) : 0); }      // another tier while one walks: programs and shadow maps are made anew, which takes some seconds; the world itself stays the one that was brought
 EMSCRIPTEN_KEEPALIVE const char* web_status() { static std::string s; if (!A || !A->win) return ""; char b[300]; const Renderer& r = A->r; snprintf(b, sizeof b, "%s; %d x %d shown, %.0f pictures a second, %d draws; %s", tierOf(tierNow()).name, r.W, r.H, A->fps, r.stats[1], hold::status(r).c_str()); s = b; return s.c_str(); }
 EMSCRIPTEN_KEEPALIVE const char* web_words() { return gWords; }
 // One step of the start: a block of the world if the next one has come, else something that this device does for itself and for which all is there. The share that is done, in thousandths; where neither is ready the same number again.
+static bool webHere(const std::string& f) { return f.empty() || EM_ASM_INT({ return Module.has(UTF8ToString($0)) ? 1 : 0; }, f.c_str()); }
+static bool webBlock(Cook& c, int k) { const std::string f = "cooked/" + c.name(k) + ".blk"; Ark b; b.out = false; if (!readFile(f, b.d)) return false; c.block(b, k); if (!b.good) fprintf(stderr, "%s is damaged\n", f.c_str()); return b.good; }
 EMSCRIPTEN_KEEPALIVE int web_step() {
-    if (!gCook) return -4; App& a = *A; Cook& c = *gCook; static int blk = 0, own = 0; const int nb = c.blocks(), nr = blk ? c.rest(-1) : 1; auto share = [&] { return (blk ? 600 * blk / nb : 0) + 390 * own / nr; };
-    auto here = [](const std::string& f) { return f.empty() || EM_ASM_INT({ return Module.has(UTF8ToString($0)) ? 1 : 0; }, f.c_str()); };
-    if (blk < nb) { if (blk + 1 < nb) here("cooked/" + c.name(blk + 1) + ".blk"); if (const std::string f = "cooked/" + c.name(blk) + ".blk"; here(f)) { Ark b; b.out = false; if (!readFile(f, b.d)) return -5; c.block(b, blk); if (!b.good) { fprintf(stderr, "%s is damaged\n", f.c_str()); return -5; } gWords = blk < Cook::OWN ? "Laying the ground" : "Carrying in the buildings"; blk++; return share(); } }
-    if (own < nr && blk >= Cook::OWN) { std::string needs; const char* words = gWords; c.rest(own, &needs, &words); if (here(needs)) { if (blk == nb) gWords = words; c.rest(own); own++; return share(); } }
-    if (blk < nb || own < nr || !here("assets/light/*")) return share();
+    if (!gCook) return -4; App& a = *A; Cook& c = *gCook; static int blk = 0, own = 0, done = 0; static std::vector<int> want{0}; const int nb = int(want.size()), nr = blk ? c.rest(-1) : 1; auto share = [&] { return (blk ? 600 * blk / nb : 0) + 390 * own / nr; };
+    if (blk < nb) { if (blk + 1 < nb) webHere("cooked/" + c.name(want[size_t(blk) + 1]) + ".blk"); if (webHere("cooked/" + c.name(want[size_t(blk)]) + ".blk")) { if (!webBlock(c, want[size_t(blk)])) return -5; gWords = want[size_t(blk)] < Cook::OWN ? "Laying the ground" : "Carrying in the buildings"; if (!blk++) for (int k = 1; k < c.blocks(); k++) if (!c.late(k)) want.push_back(k); done = blk; return share(); } }
+    if (own < nr && done >= 5) { std::string needs; const char* words = gWords; c.rest(own, &needs, &words); if (webHere(needs)) { if (blk == nb) gWords = words; c.rest(own); own++; return share(); } }
+    if (blk < nb || own < nr || !webHere("assets/light/*")) return share();
     static int last = 0; if (!last) { const float k = a.r.compiled(); if (k < 1) { gWords = "Preparing the light"; return 990 + int(7 * k); } if (!glWell("the start")) return -6; a.me.start(a.w); enter(a, 0, 0); gWords = "Opening the gate"; last = 1; return 998; }      // the browser compiles beside the page
-    if (last == 1) { last = 2; tick(); return 999; } if (last == 2) { last = 3; webDone(); return 999; }      // the first picture is where drivers do the rest of their work: it is drawn behind the loading screen
-    emscripten_set_main_loop(tick, 0, 0); gCook = nullptr; return 1000;
+    static int waited = 0; if (last == 1) { if (!a.r.stepNearby(a.cam.p) && ++waited < 400) return 998;      /* what stands round the player first of all */ last = 2; tick(); return 999; } if (last == 2) { last = 3; webDone(); return 999; }      // the first picture is where drivers do the rest of their work: it is drawn behind the loading screen
+    emscripten_set_main_loop(tick, 0, 0); return 1000;
+}
+// Afterwards, while one is walking already: what stands farther from the gate, block by block. 1000: all is there; -1: the next one has not come; below that it is damaged.
+EMSCRIPTEN_KEEPALIVE int web_more() {
+    if (!gCook) return 1000; App& a = *A; Cook& c = *gCook; static const std::vector<int> want = c.lates(); static size_t at = 0; if (at == want.size()) { a.r.arrive(true); gCook = nullptr; return 1000; } const int k = want[at];
+    if (!webHere("cooked/" + c.name(k) + ".blk") || (k == Cook::LETTERS && !webHere("assets/type/*")) || (k == Cook::BIRDS && !webHere("assets/birds/*,assets/dogs/*"))) return -1; if (!webBlock(c, k)) return -5; if (k == Cook::WALKFAR) a.me.whole = true; at++; return int(999 * at / want.size());
 }
 EMSCRIPTEN_KEEPALIVE void web_sound() { soundReady(); }      // the recordings have come
 EMSCRIPTEN_KEEPALIVE void web_light(int) { if (A) { if (A->want >= 0) choosePreset(*A, A->want); else setMoment(*A, A->wantAt); } }
