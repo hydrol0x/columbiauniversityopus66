@@ -1,0 +1,123 @@
+// The page's own small picture of a player: the same meshes and pictures as in the engine (web/bodies, made by tools/person/web_bodies.py), one WebGL2 context for all of them, copied into whichever canvas asks.
+const here = p => new URL(p, import.meta.url).href;
+export const WINDOW = [.29, .18, .64], SIZE = 512, SHAPE = 48;      // FACE_U, FACE_V, FACE_S in src/person.h: the part of a head's picture that a face fills
+export const FACE = [[.611, .352, .231], [.156, .087, .055], [.440, .264, .192], [.429, .262, .191], [.107, .060, .038], [.105, .056, .036], [.366, .220, .153], [.381, .231, .165]];      // the skin in the middle of each head's picture, as in src/look.cpp
+export const toLinear = s => s < .04045 ? s / 12.92 : ((s + .055) / 1.055) ** 2.4, toCode = l => l <= 0 ? 0 : l >= 1 ? 1 : l < .0031308 ? l * 12.92 : 1.055 * l ** (1 / 2.4) - .055;
+export const fromHex = h => [0, 2, 4].map(k => toLinear(parseInt(h.slice(k, k + 2), 16) / 255)), toHex = c => c.map(v => Math.round(toCode(v) * 255).toString(16).padStart(2, '0')).join('');
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+
+// ---- files
+const kept = new Map(), once = (key, make) => { if (!kept.has(key)) kept.set(key, make().catch(e => { kept.delete(key); throw e; })); return kept.get(key); };
+async function get(p) { const r = await fetch(here(p)); if (!r.ok) throw new Error(`${p}: ${r.status}`); return r; }
+export const json = p => once(p, async () => (await get(p)).json());
+export const body = n => once('body' + n, async () => {
+  const b = await (await get(`bodies/${n}.bin`)).arrayBuffer(), l = new DataView(b).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, l))); let o = 4 + l;
+  for (const p of head.parts) { p.corners = new Uint8Array(b, o + p.at, p.v * 16); p.index = new Uint16Array(b, o + p.at + p.v * 16, p.i); } return head;
+});
+export const image = p => once(p, async () => { const f = await (await get(p)).blob(); return createImageBitmap(f, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); });
+
+// ---- who wears what: wears() in src/person.cpp and lookDraw() in src/look.cpp
+export function dressed(look) {
+  const b = Math.min(7, Math.max(0, look.body | 0)), w = new Set(look.wear || []), d = { body: b, hair: look.hair ? 1 : 0, height: clamp(look.height || 1, .84, 1.15), wide: clamp(look.wide || 1, .88, 1.12), outfit: look.outfit ?? 1, low: b ? look.low | 0 : 0, cap: Math.min(look.cap | 0, b ? 2 : 1) };
+  d.hood = w.has('hood'); d.bag = w.has('bag'); d.coat = !!b && w.has('coat'); d.jacket = !!b && !d.coat && w.has('jacket'); d.scarf = !!b && w.has('scarf'); d.tote = !!b && w.has('tote'); d.sling = !!b && !d.bag && w.has('sling'); d.muffs = !!b && !d.cap && w.has('muffs');
+  if (d.coat) d.outfit = 1; if (d.jacket) d.outfit = 0, d.low = 0; if (d.coat || d.jacket || d.scarf) d.hood = false; if (d.outfit === 0) d.scarf = false; if (d.cap && b === 1) d.hair = 0;
+  const c = (k, other) => /^[0-9a-f]{6}$/i.test(look[k] || '') ? fromHex(look[k]) : other, cloth = v => { const l = v[0] * .3 + v[1] * .59 + v[2] * .11, k = l > .6 ? .6 / l : 1; return v.map(q => Math.max(.004, q * k)); };
+  const skin = c('skin', null), plain = b ? [.78, .745, .725] : [.8, .8, .8], legs = cloth(c('legs', [.06, .10, .22]));
+  d.tint = [skin ? skin.map((v, k) => clamp(v / FACE[b][k], .08, 9)) : plain, c('hairC', [.039, .028, .021]).map(v => v * 1.15), cloth(c('top', [.42, .40, .37])), d.low < 2 ? [legs[0] / .088, legs[1] / .106, legs[2] / .150] : legs, cloth(c('shoes', [.5, .49, .46])), cloth(c('bagC', [.02, .02, .025])), cloth(c('capC', [.17, .03, .05])), [1, 1, 1], cloth(c('skirt', [.015, .015, .018]))];
+  return d;
+}
+function wears(n, d, capped) {
+  const season = n.includes('_summer') ? 0 : n.includes('_autumn') ? 1 : n.includes('_winter') ? 2 : -1, is = w => n.startsWith(w), low = { legs: 1, legsshort: 2, bare: 6, tights: 24, skirt: 12, skirtlong: 16, shoes: 31 }[n];
+  if (n === 'top_autumn' && d.coat) return false; if (season >= 0 && season !== (d.jacket && (is('bag') || is('sling')) ? 1 : d.outfit)) return false; if (low && !(low >> d.low & 1)) return false;
+  if (is('hair')) { if (+n[4] !== d.hair) return false; return n.endsWith('cap') ? !!d.cap : n.endsWith('top') ? !d.cap : !d.cap || !capped; }
+  return n === 'muffs' ? d.muffs : n === 'peak' ? d.cap === 2 : n === 'cap' ? d.cap === 1 : n === 'tote' ? d.tote : n === 'jacket' ? d.jacket : is('bag') ? d.bag : is('topb') ? d.hood : is('sling') ? d.sling : is('coat') ? d.coat : is('scarf') ? d.scarf : true;
+}
+
+// ---- drawing
+const VERT = `#version 300 es
+layout(location = 0) in vec3 aP; layout(location = 1) in vec4 aN; layout(location = 2) in vec2 aUV; uniform mat4 uM; uniform vec3 uSize; uniform vec2 uTurn; out vec3 vP, vN; out vec2 vUV; out float vOpen;
+vec3 turn(vec3 v) { return vec3(v.x * uTurn.x - v.y * uTurn.y, v.x * uTurn.y + v.y * uTurn.x, v.z); }
+void main() { vP = turn(aP * uSize); vN = turn(aN.xyz / uSize); vUV = aUV; vOpen = aN.w < 0. ? aN.w + 256. / 127. : aN.w; vOpen *= 127. / 255.; gl_Position = uM * vec4(vP, 1.); }`;
+const FRAG = `#version 300 es
+precision highp float; in vec3 vP, vN; in vec2 vUV; in float vOpen; uniform sampler2D uC, uN, uFace; uniform vec3 uTint, uHair, uEye; uniform vec4 uAt; uniform int uKind; out vec4 o;      // uAt: the window of a face in the picture, w 1 when there is one
+float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
+vec3 light(vec3 N, vec3 V, vec3 L, vec3 c, vec3 alb, float rough, float f0, vec3 wrap) {
+  float nl = dot(N, L); vec3 dif = max((nl + wrap) / (1. + wrap), 0.), H = normalize(L + V); float a = rough * rough, a2 = a * a, nh = max(dot(N, H), 0.), nv = max(dot(N, V), .05), l = max(nl, 0.), d = nh * nh * (a2 - 1.) + 1., k = (a + 1.) * (a + 1.) / 8.;
+  float s = a2 / (3.1416 * d * d) * .25 / ((nv * (1. - k) + k) * (l * (1. - k) + k)) * (f0 + (1. - f0) * pow(1. - max(dot(H, V), 0.), 5.)); return c * (alb * dif / 3.1416 + min(s, 6.) * l); }
+void main() {
+  vec4 c = texture(uC, vUV), t = texture(uN, vUV); bool hair = uKind == 2, skin = uKind == 9 || uKind == 1; vec3 N = normalize(vN), V = normalize(uEye - vP), alb = c.rgb * uTint; if (!gl_FrontFacing && !hair) N = -N;
+  if (hair) { bool brow = uTint.g < -.5; if (brow) alb = uHair * (.20 + .20 * noise(vUV * 700.)); else { float st = noise(vec2(vUV.x * 900., vUV.y * 26.)); alb *= (.62 + .55 * st) * (.72 + .5 * noise(vec2(vUV.x * 90. + 3., vUV.y * 9.))); alb *= pow(max(c.g, .02) * 6.2, -.40 * smoothstep(.12, .45, uTint.g)); } float e = brow ? 1. : smoothstep(-.02, .30, abs(dot(N, V)) + .06); if (c.a * e < .38) discard; }
+  float rough = t.b, own = skin ? smoothstep(.70, .97, t.b) : 0.; alb = mix(alb, uHair * (.16 + .30 * noise(vUV * 900.)), own * .93);
+  vec3 px = dFdx(vP), py = dFdy(vP); vec2 ux = dFdx(vUV), uy = dFdy(vUV); vec3 a = cross(py, N), b = cross(N, px), T = a * ux.x + b * uy.x, B = -(a * ux.y + b * uy.y); float s = inversesqrt(max(max(dot(T, T), dot(B, B)), 1e-20)), bump = skin ? .52 : 1.; 
+  if (uAt.w > .5) {
+    if (skin) { vec2 q = (vUV - uAt.xy) / uAt.z, m = abs(q * 2. - 1.); m *= m; float k = smoothstep(.98, .84, sqrt(sqrt(dot(m, m)))); alb = mix(alb, textureGrad(uFace, q, ux / uAt.z, uy / uAt.z).rgb, k); }
+    else if (uKind == 3) { float r = min(distance(vUV, vec2(.3535, .1484)), distance(vUV, vec2(.1465, .3535))), l = dot(c.rgb, vec3(.3, .59, .11)); alb = mix(alb, textureLod(uFace, vec2(.02), 0.).rgb * min(l * 97., 3.), smoothstep(.0600, .0545, r) * smoothstep(.0165, .0205, r)); }
+  }
+  vec2 q = (t.rg * 2. - 1.) * bump; N = normalize(N * sqrt(max(.05, 1. - dot(q, q))) + (T * q.x + B * q.y) * s); if (skin) rough = min(1., rough + .07); if (hair) rough = .35 + .6 * t.b; if (uKind == 3) rough = .12;
+  float open = mix(1., vOpen, .85), f0 = uKind == 3 ? .03 : .035; vec3 wrap = skin ? vec3(.34, .17, .11) : vec3(.05);
+  vec3 up = mix(vec3(.30, .27, .25), vec3(.62, .70, .84), N.z * .5 + .5) * open * .95, col = alb * up; float fr = pow(1. - max(dot(N, V), 0.), 5.); col += up * (f0 + .5 * fr * (1. - rough)) * (hair ? .35 : .6);
+  col += light(N, V, normalize(vec3(.62, .60, .52)), vec3(3.5, 3.25, 2.9), alb, rough, f0, wrap) * open; col += light(N, V, normalize(vec3(.70, -.72, .16)), vec3(.85, .95, 1.15), alb, rough, f0, wrap) * open; col += light(N, V, normalize(vec3(-.75, -.42, .50)), vec3(2.0, 2.1, 2.3), alb, rough, f0, vec3(0.)) * open;
+  col *= 1.05; col = col * (1. + col * .10) / (1. + col * .52); o = vec4(mix(1.055 * pow(max(col, 0.), vec3(1. / 2.4)) - .055, col * 12.92, vec3(lessThan(col, vec3(.0031308)))), 1.); }`;
+let G = null;
+function stage() {
+  if (G && !G.gl.isContextLost()) return G; const canvas = document.createElement('canvas'), gl = canvas.getContext('webgl2', { alpha: true, antialias: true, premultipliedAlpha: true, powerPreference: 'low-power' }); if (!gl) throw new Error('This browser cannot draw in three dimensions (WebGL 2).');
+  const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, FRAG]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); if (!gl.getShaderParameter(h, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(h)); gl.attachShader(p, h); } gl.linkProgram(p); gl.useProgram(p);
+  const u = {}; for (const n of ['uM', 'uSize', 'uTurn', 'uC', 'uN', 'uFace', 'uTint', 'uHair', 'uEye', 'uAt', 'uKind']) u[n] = gl.getUniformLocation(p, n); gl.uniform1i(u.uC, 0); gl.uniform1i(u.uN, 1); gl.uniform1i(u.uFace, 2); return G = { canvas, gl, u, tex: new Map() };
+}
+function texture(from, srgb) {
+  const { gl } = G, t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE); const f = srgb ? gl.SRGB8_ALPHA8 : gl.RGBA8;
+  if (from.data) gl.texImage2D(gl.TEXTURE_2D, 0, f, from.width, from.height, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(from.data.buffer, from.data.byteOffset, from.data.length)); else gl.texImage2D(gl.TEXTURE_2D, 0, f, gl.RGBA, gl.UNSIGNED_BYTE, from);
+  gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); const an = gl.getExtension('EXT_texture_filter_anisotropic'); if (an) gl.texParameterf(gl.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, 4); return t;
+}
+const shared = async (name, srgb) => { const im = await image(`bodies/${name}.webp`); stage(); if (!G.tex.has(name)) G.tex.set(name, texture(im, srgb)); return G.tex.get(name); };
+
+// the corners of a head, moved by the map of a face, with new normals
+export function moved(part, shape) {
+  const out = new Uint8Array(part.corners), v = new Int16Array(out.buffer), uv = new Uint16Array(out.buffer), nb = new Int8Array(out.buffer), n = part.v; if (!shape) return out; const at = (x, y, c) => shape[(clamp(y, 0, SHAPE - 1) * SHAPE + clamp(x, 0, SHAPE - 1)) * 3 + c];
+  const normals = () => { const s = new Map(), id = new Int32Array(n), N = []; for (let i = 0; i < n; i++) { const k = Math.round(part.p0[i * 3] / 1) + ',' + Math.round(part.p0[i * 3 + 1]) + ',' + Math.round(part.p0[i * 3 + 2]); if (!s.has(k)) { s.set(k, s.size); N.push(0, 0, 0); } id[i] = s.get(k); }
+    for (let t = 0; t < part.i; t += 3) { const [a, b, c] = [0, 1, 2].map(k => part.index[t + k]), e = k => v[b * 8 + k] - v[a * 8 + k], f = k => v[c * 8 + k] - v[a * 8 + k], x = e(1) * f(2) - e(2) * f(1), y = e(2) * f(0) - e(0) * f(2), z = e(0) * f(1) - e(1) * f(0); for (const q of [a, b, c]) { N[id[q] * 3] += x; N[id[q] * 3 + 1] += y; N[id[q] * 3 + 2] += z; } }
+    return i => { const k = id[i] * 3, l = Math.hypot(N[k], N[k + 1], N[k + 2]) || 1; return [N[k] / l, N[k + 1] / l, N[k + 2] / l]; }; };
+  part.p0 ||= Float32Array.from({ length: n * 3 }, (_, i) => v[(i / 3 | 0) * 8 + i % 3]); const before = part.n0 ||= normals();
+  for (let i = 0; i < n; i++) { const x = (uv[i * 8 + 6] / 65535 - WINDOW[0]) / WINDOW[2] * SHAPE - .5, y = (uv[i * 8 + 7] / 65535 - WINDOW[1]) / WINDOW[2] * SHAPE - .5, i0 = Math.floor(x), j0 = Math.floor(y), a = x - i0, b = y - j0; if (x < -.5 || y < -.5 || x > SHAPE - .5 || y > SHAPE - .5) continue;
+    for (let c = 0; c < 3; c++) v[i * 8 + c] += Math.round((at(i0, j0, c) * (1 - a) * (1 - b) + at(i0 + 1, j0, c) * a * (1 - b) + at(i0, j0 + 1, c) * (1 - a) * b + at(i0 + 1, j0 + 1, c) * a * b) * 300 / 127); }
+  const after = normals(); for (let i = 0; i < n; i++) { const p = before(i), q = after(i), o = i * 16 + 8, w = [0, 1, 2].map(c => nb[o + c] / 127 + q[c] - p[c]), l = Math.hypot(...w) || 1; for (let c = 0; c < 3; c++) nb[o + c] = Math.round(w[c] / l * 127); } return out;
+}
+async function prepare(look, face) {      // everything on the card that this picture needs; face: {rgba, shape} or null
+  const d = dressed(look), b = await body(d.body); stage(); const capped = b.parts.some(p => p.name === `hair${d.hair}cap`), parts = b.parts.filter(p => wears(p.name, d, capped)), own = [];
+  const jobs = await Promise.all(parts.map(async p => ({ p, c: await shared(p.pic + '_c', true), n: await shared(p.pic + '_n', false) }))), { gl } = stage();
+  for (const j of jobs) { const { p } = j; j.vao = gl.createVertexArray(); gl.bindVertexArray(j.vao); const v = gl.createBuffer(), i = gl.createBuffer(); own.push(v, i); gl.bindBuffer(gl.ARRAY_BUFFER, v); gl.bufferData(gl.ARRAY_BUFFER, p.name === 'head' && face ? moved(p, face.shape) : p.corners, gl.STATIC_DRAW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, i); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, p.index, gl.STATIC_DRAW);
+    for (const [k, n, t, nm, o] of [[0, 3, gl.SHORT, false, 0], [1, 4, gl.BYTE, true, 8], [2, 2, gl.UNSIGNED_SHORT, true, 12]]) { gl.enableVertexAttribArray(k); gl.vertexAttribPointer(k, n, t, nm, 16, o); } } gl.bindVertexArray(null);
+  const f = face ? texture({ data: face.rgba, width: SIZE, height: SIZE }, true) : null, eyes = b.eyes[0]; return { d, jobs, f, eyes, free() { for (const o of own) gl.deleteBuffer(o); for (const j of jobs) gl.deleteVertexArray(j.vao); if (f) gl.deleteTexture(f); } };
+}
+function paint(s, w, h, yaw, tilt, whole) {      // yaw: how far the person is turned, radians
+  const { gl, u, canvas } = stage(); if (canvas.width < w || canvas.height < h) { canvas.width = Math.max(canvas.width, w); canvas.height = Math.max(canvas.height, h); } gl.viewport(0, canvas.height - h, w, h); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, canvas.height - h, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST);
+  const { d } = s, H = d.height, tall = whole ? 1.98 * H : .46 * H, mid = whole ? .90 * H : (s.eyes[2] - .075) * H, near = whole ? 4.4 : 1.35, a = w / h, half = Math.max(tall / 2, (whole ? .42 : .20) * H / a), f = near / half, eye = [near * Math.cos(tilt), 0, mid + near * Math.sin(tilt)], c = Math.cos(tilt), n = Math.sin(tilt), z0 = near - 1, z1 = near + 1.2;
+  // the camera stands on +x and looks back at the person: right of the picture is +y
+  const R = [[0, 1, 0], [-n, 0, c], [c, 0, n]], V = R.map(r => [...r, -(r[0] * eye[0] + r[1] * eye[1] + r[2] * eye[2])]), P = [V[0].map(v => v * f / a), V[1].map(v => v * f), V[2].map((v, k) => v * (z1 + z0) / (z0 - z1) + (k === 3 ? 2 * z1 * z0 / (z0 - z1) : 0)), V[2].map(v => -v)], M = new Float32Array(16); for (let r = 0; r < 4; r++) for (let k = 0; k < 4; k++) M[k * 4 + r] = P[r][k];
+  gl.uniformMatrix4fv(u.uM, false, M); gl.uniform3f(u.uSize, d.wide * H * 1e-4, d.wide * H * 1e-4, H * 1e-4); gl.uniform2f(u.uTurn, Math.cos(yaw), Math.sin(yaw)); gl.uniform3f(u.uEye, ...eye); gl.uniform3f(u.uHair, ...d.tint[1]);
+  gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, s.f); for (const j of s.jobs) { const { p } = j, brow = p.name.startsWith('brows'); if (brow && s.f && p.name === 'brows') continue; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, j.c); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, j.n); gl.uniform3f(u.uTint, ...(brow ? [-1, -1, -1] : p.tint === 7 && p.kind === 3 ? [.62, .58, .55] : d.tint[p.tint] || [1, 1, 1]));
+    gl.uniform1i(u.uKind, p.kind); gl.uniform4f(u.uAt, ...WINDOW, s.f && (p.name === 'head' || p.kind === 3) ? 1 : 0); gl.bindVertexArray(j.vao); gl.drawElements(gl.TRIANGLES, p.i, gl.UNSIGNED_SHORT, 0); } gl.bindVertexArray(null); gl.disable(gl.SCISSOR_TEST); return canvas;
+}
+const faceOf = async face => !face ? null : face.rgba ? face : decodeFace(face);
+// Draws the player into the canvas until stop() is called; turns slowly, or towards the pointer. face: bytes of docs/ONLINE.md, or what decodeFace() gives, or null. how.body: from head to foot, else head and shoulders
+export async function portrait(canvas, look, face = null, how = {}) {
+  let s = await prepare(look, await faceOf(face)), on = true, yaw = .35, tilt = 0, to = null, t0 = performance.now(), last = 0; const g = canvas.getContext('2d'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const point = e => { const r = canvas.getBoundingClientRect(); to = [clamp((e.clientX - r.left - r.width / 2) / r.width, -1.2, 1.2), clamp((e.clientY - r.top - r.height / 2) / r.height, -1, 1), performance.now()]; }; addEventListener('pointermove', point, { passive: true });
+  const step = now => {
+    if (!on) return; requestAnimationFrame(step); if (now - last < 30 || !canvas.isConnected && last) return; const dt = Math.min(.1, (now - last) / 1000); last = now; const k = Math.min(2, devicePixelRatio || 1), w = canvas.clientWidth ? Math.round(canvas.clientWidth * k) : canvas.width, h = canvas.clientHeight ? Math.round(canvas.clientHeight * k) : canvas.height; if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+    const idle = !to || now - to[2] > 4000, y = idle ? calm ? .3 : .55 * Math.sin((now - t0) / 2600 + .7) : to[0] * .85, x = idle ? .02 : to[1] * .22; yaw += (y - yaw) * Math.min(1, dt * 4); tilt += (x - tilt) * Math.min(1, dt * 4);
+    try { const c = paint(s, w, h, yaw, tilt, how.body); g.clearRect(0, 0, w, h); g.drawImage(c, 0, 0, w, h, 0, 0, w, h); } catch (e) { on = false; console.warn(e); }
+  }; requestAnimationFrame(step);
+  return { stop() { if (on) { on = false; s.free(); } removeEventListener('pointermove', point); }, async set(look, face) { const n = await prepare(look, await faceOf(face)); if (!on) return n.free(); s.free(); s = n; } };
+}
+// one still picture, as a canvas
+export async function still(look, face = null, { width = 480, height = 600, yaw = .3, tilt = 0, body = false } = {}) {
+  const s = await prepare(look, await faceOf(face)), c = document.createElement('canvas'); c.width = width; c.height = height; const from = paint(s, width, height, yaw, tilt, body); c.getContext('2d').drawImage(from, 0, 0, width, height, 0, 0, width, height); s.free(); return c;
+}
+// the file of a face (docs/ONLINE.md) -> {body, rgba: 512 x 512 x 4, shape: 48 x 48 x 3}, as the engine takes them
+export async function decodeFace(bytes) {
+  const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes), v = new DataView(b.buffer, b.byteOffset, b.byteLength), n = b.length > 12 && String.fromCharCode(...b.subarray(0, 4)) === 'FACE' && b[4] === 1 ? v.getUint32(8, true) : 0; if (!n || b.length < 12 + n + SHAPE * SHAPE * 3) throw new Error('not a face');
+  const im = await createImageBitmap(new Blob([b.subarray(12, 12 + n)], { type: 'image/jpeg' }), { colorSpaceConversion: 'none' }), c = document.createElement('canvas'); c.width = c.height = SIZE; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, SIZE, SIZE); im.close?.();
+  const d = g.getImageData(0, 0, SIZE, SIZE).data; return { body: b[5], rgba: new Uint8Array(d.buffer, d.byteOffset, d.length), shape: new Int8Array(b.slice(12 + n, 12 + n + SHAPE * SHAPE * 3).buffer) };
+}
