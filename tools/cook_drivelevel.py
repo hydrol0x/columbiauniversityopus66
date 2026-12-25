@@ -47,7 +47,7 @@ wt = np.ones(len(L))
 for it in range(8): z = splu((A.T @ diags(wt) @ A + Q + 1e-7 * eye(W * H)).tocsc()).solve(A.T @ (wt * t) + 1e-7 * T.ravel()); e = A @ z - t; wt = 1 / (1 + (e / .06) ** 2)
 Z = z.reshape(H, W); e0 = terr(L[:, 0], L[:, 1]) - t; print(f"{len(L)} square metres of lidar on the streets: mean size of the error {np.abs(e0).mean():.3f} m before, {np.abs(e).mean():.3f} after; over 25 cm {100 * np.mean(np.abs(e0) > .25):.1f} % before, {100 * np.mean(np.abs(e) > .25):.1f} % after")
 gx, gy = np.meshgrid(X0 + ST * np.arange(W), Y0 + ST * np.arange(H)); d = distance_transform_edt(~on) * FS; d = map_coordinates(d, [(gy - Y0) / FS, (gx - X0) / FS], order=1, mode="nearest")
-plot = (gx < np.interp(gy, [-580, -473, -262], [387.5, 356.5, 309])) & (gy > -470); reach = np.where(plot, 7.5, 1.5)
+plot = (gx < np.interp(gy, [-580, -473, -262], [387.5, 356.5, 309])) & (gy > -392); reach = np.where(plot, 7.5, 1.5)
 K = np.clip(1 - (d - 1.1) / reach, 0, 1)      # the ring of grid points just outside still carries the street's own edge
 ramp = lambda s, lo, hi: np.clip((s - lo) / (hi - lo), 0, 1)
 K *= ramp(gx, X0 + 1.5, X0 + 12) * ramp(-gx, -(X0 + ST * (W - 2)), -(X0 + ST * (W - 2) - 20)) * ramp(gy, Y0 + 1.5, Y0 + 13) * ramp(-gy, -(Y0 + ST * (H - 2)), -(Y0 + ST * (H - 2) - 14))
