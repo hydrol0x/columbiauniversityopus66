@@ -112,8 +112,8 @@ export function createNet() {
   const later = () => { clearTimeout(again); again = setTimeout(open, Math.min(30000, 700 * 2 ** tries++) * (.7 + Math.random() * .6)); };      // not everybody at the same moment after the server was away
   const soon = () => { if (want && !ws) { tries = 0; open(); } };
   net.enter = () => { want = byHand = true; tries = 0; soon(); };
-  net.leave = () => { want = false; clearTimeout(again); const s = ws; ws = null; s?.close(1000); setState('off'); };
-  addEventListener('online', soon); addEventListener('pagehide', () => { ws?.close(1000); }); addEventListener('pageshow', e => { if (e.persisted) soon(); }); document.addEventListener('visibilitychange', () => { if (!document.hidden) { awake(); soon(); poke(); } });
+  net.leave = () => { want = false; clearTimeout(again); if (engine) move(true); const s = ws; ws = null; s?.close(1000); setState('off'); };
+  addEventListener('online', soon); addEventListener('pagehide', () => { if (engine) move(true); ws?.close(1000); }); addEventListener('pageshow', e => { if (e.persisted) soon(); }); document.addEventListener('visibilitychange', () => { if (!document.hidden) { awake(); soon(); poke(); } });
   const ping = () => { if (ws?.readyState === 1) ws.send(JSON.stringify({ t: 'ping', c: local() })); };
   const lose = () => { const s = ws; ws = null; s.close(); setState('trying'); later(); };
   const poke = () => { const s = ws, t = performance.now(); if (s?.readyState !== 1) return; ping(); setTimeout(() => { if (s === ws && heardAt < t) lose(); }, 6000); };      // is anybody there?
@@ -121,12 +121,12 @@ export function createNet() {
 
   // ---- my own movement: only what is new, at most ten a second, and less in a crowd: all together no more than the server can take (docs/ONLINE.md)
   let sent = null, sentAt = 0; const out = new DataView(new ArrayBuffer(20)), wrap = a => ((Math.round(a * TURN) % 65536) + 65536) % 65536;
-  function move() {
+  function move(last) {      // last: I am leaving, and my character walks on from here
     const p = engine._on_state() >>> 2; if (!p) return; const h = engine.HEAPF32, x = h[p + 5], y = h[p + 6], z = h[p + 7]; net.here = { x, y, z, heading: h[p + 3], view: h[p + 4], camera: h[p + 8], seat: h[p + 9] };
     if (ws?.readyState !== 1 || net.state !== 'on') return;
     const now = [h[p] & 31, Math.max(-127, Math.min(127, Math.round(h[p + 1] / DEG90 * 127))), Math.max(0, Math.min(255, Math.round(h[p + 2] * 20))), wrap(h[p + 3]), wrap(h[p + 4]), x, y, z];
     if (!now.every(Number.isFinite) || sent && now.every((v, i) => i < 5 ? Math.abs(v - sent[i]) <= (i === 1 ? 1 : i > 2 ? 90 : 0) : Math.abs(v - sent[i]) < .01)) return;
-    if (sent && performance.now() - sentAt < (others ? Math.max(95, (others + 1) * 5 / 3) : 5000)) return;      // nobody is looking: the server only needs to know where I was
+    if (!last && sent && performance.now() - sentAt < (others ? Math.max(95, (others + 1) * 5 / 3) : 5000)) return;      // nobody is looking: the server only needs to know where I was
     out.setUint8(0, 1); out.setUint8(1, now[0]); out.setInt8(2, now[1]); out.setUint8(3, now[2]); out.setUint16(4, now[3], true); out.setUint16(6, now[4], true); out.setFloat32(8, x, true); out.setFloat32(12, y, true); out.setFloat32(16, z, true);
     ws.send(out.buffer); sent = now; sentAt = performance.now();
   }

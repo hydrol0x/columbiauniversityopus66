@@ -172,7 +172,7 @@ static void drawHud(App& a, int w, int h, float dt) {
 #endif
     }
     static float say = 0; say = clampf(say + (a.seat && a.help && !online::thumbs() && !panel::paused() ? dt : -dt) * 5, 0, 1); if (say > 0) { const std::string t = "E   sit down"; T(w * .5f - text(v, 0, 0, 17 * k, t, c, true) * .5f, h * .74f, 17 * k, t, .85f * say); }
-    if (a.clock > 0 && a.r.day.on) {      // the bar at the foot: the hours of the day, light and dark as the sun has it, and where we are in the year
+    if (a.clock > 0 && a.r.day.on && !online::thumbs()) {      // the bar at the foot: the hours of the day, light and dark as the sun has it, and where we are in the year
         const float al = std::min(1.f, a.clock), X0 = w * .5f - 300 * k, X1 = w * .5f + 300 * k, Y = h - 46 * k; const Moment& m = a.r.day.m; auto R = [&](float x0, float y0, float x1, float y1, vec4 q) { for (vec2 p : {vec2{x0, y0}, vec2{x1, y0}, vec2{x1, y1}, vec2{x0, y0}, vec2{x1, y1}, vec2{x0, y1}}) v.insert(v.end(), {p.x, p.y, -1, -1, q.x, q.y, q.z, q.w * al}); };
         R(X0 - 16 * k, Y - 38 * k, X1 + 16 * k, Y + 34 * k, {.03f, .05f, .07f, .55f}); for (int i = 0; i < 96; i++) { Moment q = m; q.hour = (i + .5f) / 4; const float s = std::asin(sunAt(q).z) * 180 / PI, d = smoothstep(-8, 8, s), g = std::exp(-s * s / 20); R(mixf(X0, X1, i / 96.f), Y, mixf(X0, X1, (i + 1) / 96.f), Y + 8 * k, {mixf(.10f, .52f, d) + .45f * g, mixf(.14f, .74f, d), mixf(.26f, .95f, d) - .35f * g, 1}); }
         const float x = mixf(X0, X1, m.hour / 24); R(x - 2 * k, Y - 5 * k, x + 2 * k, Y + 13 * k, {1, 1, 1, 1}); R(X0, Y + 20 * k, X1, Y + 23 * k, {1, 1, 1, .25f}); const float z = mixf(X0, X1, (m.day - 1) / 364); R(z - 2 * k, Y + 16 * k, z + 2 * k, Y + 27 * k, {1, 1, 1, .9f}); T(X0, Y - 26 * k, 18 * k, momentName(m), al);
@@ -186,7 +186,7 @@ static void tick() {
 #endif
     float dt = float(std::min(.1, t - a.last)); a.last = t; a.fps = mixf(a.fps, dt > 0 ? 1 / dt : 60, .05f); glfwPollEvents();
 #ifdef __EMSCRIPTEN__
-    { int pw = 0, ph = 0, ow, oh; glfwGetWindowSize(a.win, &ow, &oh); if (webSize(t, pw, ph) && (pw != ow || ph != oh)) glfwSetWindowSize(a.win, pw, ph); static int off = 0; EmscriptenPointerlockChangeEvent pl{}; emscripten_get_pointerlock_status(&pl); off = a.grabbed && !pl.isActive ? off + 1 : 0; if (off > 20) { a.grabbed = false; off = 0; glfwSetInputMode(a.win, GLFW_CURSOR, GLFW_CURSOR_NORMAL); if (!panel::open()) panel::pause(true); } }      // the browser takes Esc for itself
+    { int pw = 0, ph = 0, ow, oh; glfwGetWindowSize(a.win, &ow, &oh); if (webSize(t, pw, ph) && (pw != ow || ph != oh)) glfwSetWindowSize(a.win, pw, ph); static int off = 0; static bool had = false; EmscriptenPointerlockChangeEvent pl{}; emscripten_get_pointerlock_status(&pl); had = a.grabbed && (had || pl.isActive); off = a.grabbed && !pl.isActive ? off + 1 : 0; if (off > 20) { a.grabbed = false; off = 0; glfwSetInputMode(a.win, GLFW_CURSOR, GLFW_CURSOR_NORMAL); if (had && !panel::open()) panel::pause(true); } }      // the browser takes Esc for itself; and it may refuse the mouse, for a second after Esc for example: then the next click gets it, and no menu opens
 #endif
     int w, h; glfwGetFramebufferSize(a.win, &w, &h); if (w < 8 || h < 8) return; if (w != a.r.W || h != a.r.H) a.r.resize(w, h, a.r.ask);
     { const bool was = panel::open(); static bool back = false; panel::poll(a.win, dt, w, h, !a.grabbed); if (panel::open() && !was) { back = a.grabbed; if (back) lookRound(a, false); } if (!panel::open() && was && back && !glfwWindowShouldClose(a.win)) lookRound(a, true); }
@@ -343,7 +343,7 @@ static void enter(App& a, int preset, float scale) { a.r.dayForced = gDay; dropP
 #else
         glfwGetWindowSize(A->win, &w, &h);
 #endif
-    }, [] { if (A->grabbed) lookRound(*A, false); }}); }
+    }, [](bool take) { const bool held = A->grabbed; if (held != take) lookRound(*A, take); return held; }}); }
 #ifdef __EMSCRIPTEN__
 void soundReady();      // sound_world.cpp
 extern "C" {
