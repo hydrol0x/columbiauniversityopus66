@@ -2,6 +2,14 @@
 Tags: [D] documented, [M] lidar shell (assets/world/buildings.bin; no b_ file, drawn as a common block), [E] estimate. Residence: lobby and lounges only.
 Not the Schapiro Center (CEPSR) on 120th St.
 
+BUILT: src/in_schapiro_hall.cpp (stair: src/in_towerstair.h). What pictures settled [P]; it goes before everything below:
+- Lobby (Bwog, March 2026, Screenshot-2026-03-30-144607.png): a higher part towards the street under white bulkheads with fine black joints, square white piers with a grey foot under its edge, a lower hung ceiling behind with square lights, floor of warm grey tiles 60 x 30, a white parapet with a black slatted rail, a round window and a black grid of panes in the wall beyond, flat round lamps.
+- Lounge (same page, ...144734.png): windows on one side only, long lamps on wires under a raised part of the ceiling, thick round white columns, a ring of light, round lamps on jointed panels between the windows, carpet of blue-grey planks with olive ones, blond boards at the far end, doors of blond wood, lime-green armchairs on castors, white tables of rounded shapes, white chairs.
+- Front (WikiCU, Schapiro.jpg, 175 pixels): green steel with large panes, a band with MORRIS A. SCHAPIRO HALL, 605 and 615 in gilt over the doors, a sloping row of panes on top.
+- Sky lounge (WikiCU, ~2003): white walls, large windows in a black grid of squares, dark carpet, sofas and a few tables.
+- The shell has no door, no windows in its low front and none at the back: the interior brings its own front and cuts its own windows. Floor of the 17th storey 77.2 (sills of the shell's windows there .8 above it).
+- Guessed: where the lounge lies (the tall room at the back), passage, lifts, place and form of the stair; the stair goes up 16 storeys, its doors between stay shut.
+
 ## 1 Floors
 17 storeys [D]. Pavement at the middle of the south front 33.1, falling west (31.8) and rising east (34.4) [M]. Floor 1 ~33.5 [E]; storeys of ~2.72 above ~36.9 [E]; floor 17 at ~77.8, roof 80.9 [M].
 Shape: tower x -248..-206.2, y -173.6..-163.7, two nine-storey wings to 115th St; **between the wings a one-storey front x -235.8..-222.6, y -179.5..-173.6, roof 38.1, and behind the tower a one-storey room x -239.6..-222.6, y -163.9..-150.3, roof 40.1** [M].
