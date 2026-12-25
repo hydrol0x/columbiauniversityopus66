@@ -137,6 +137,10 @@ It is drawn after the lit rooms (`InsideArt::glass`, `shaders/clear.frag`), once
 
 Every lamp of `inside_things.cpp` is drawn and lit at once; the numbers are lumens (a bulb of 60 W: 800; a globe in a hall: 2000 to 4000; a troffer: 3200). `k.light(p, lm, way)` is light without a lamp, for coves and spots. `lampsByDay` says how much of it burns on a bright day. The sun and the sky need nothing: they are traced through the windows, for every hour.
 
+Light is kept at the corners of the triangles. So that it does not run along long thin ones in streaks and fans, the bake first cuts every plane of one finish into even cells (`evenly` in `src/inside_bake.cpp`; half a metre, up to one metre in the grandest halls; strips narrower than 30 cm stay whole). You need not cut anything yourself: draw large faces large. `CELL=.4` asks for other cells, `CELL=-1` for none. A pack has at most about 450,000 corners of fixed things after the light.
+
+Thin dotted lines of sun along beams and cornices, also on the whole campus: the ceiling is one sheet, and the sun finds its edge. Lay a solid slab (`k.slab`, 10 to 20 cm) above it that reaches past the walls.
+
 **Skylights**: `k.skylight(middle, w, d, through)` lets the sky and the sun in by a level opening. It is light only: leave the hole in the ceiling, draw the shaft and the glass (`F_GLOW` with `a1` = 1) as well. Without it the glass shines and the shaft under it stays black.
 
 A thing whose name has `lamp` in it, or begins like the lamps of the kit (`globe`, `chandelier`, `sconce`, `standard`, `troffer`, `downlight`), throws no shade, or it would stand in its own light. What is `ghost` throws no shade (panes), what is `soft` stops nobody (mouldings, lamps, things on tables). Mouldings of the kit are soft by themselves.
