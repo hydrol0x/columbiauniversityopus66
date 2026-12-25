@@ -91,8 +91,8 @@ void bakeSky(int k, int W, int H, const char* to) {
     SkyMap G; for (auto& g : kGround) if (id == g.id) for (int i = 0; i < 9; i++) G.sh[i] = g.sh[i]; const vec3 want = G.sh[0] + G.sh[2] + G.sh[6] * 2;      // light on level ground
     if (id == "overcast") {
        
-        // the afternoon light of 27 December 2021 as filmed: a broken deck with a wide gap to the south, a thin veil above it
-        Deck D; D.lit = {4.6f, 4.8f, 4.85f}; D.dark = {.95f, 1.21f, 1.92f}; D.rough = .55f; D.soft = .62f; D.mott = .24f; D.bias = [](float x, float y) { auto G = [&](float cx, float cy, float rx, float ry) { x -= cx; y -= cy; float r = std::exp(-(x * x / (rx * rx) + y * y / (ry * ry))); x += cx; y += cy; return r; }; return .55f - 1.15f * G(-1500, -6300, 7600, 4200) + .42f * G(7000, -600, 6500, 4600) - .28f * G(-5200, 3800, 3200, 1500); };
+        // the afternoon light of 27 December 2021 as filmed, but closed: that afternoon had a wide blue gap to the south, which on the key called Overcast looked like a mistake. Thinner cloud marks the place now
+        Deck D; D.lit = {4.6f, 4.8f, 4.85f}; D.dark = {.95f, 1.21f, 1.92f}; D.rough = .55f; D.soft = .62f; D.mott = .24f; D.bias = [](float x, float y) { auto G = [&](float cx, float cy, float rx, float ry) { x -= cx; y -= cy; float r = std::exp(-(x * x / (rx * rx) + y * y / (ry * ry))); x += cx; y += cy; return r; }; return .80f - .22f * G(-1500, -6300, 7600, 4200) + .16f * G(7000, -600, 6500, 4600) - .12f * G(-5200, 3800, 3200, 1500); };
         Veil A; A.alt = 4600; A.sx = 11000; A.sy = 5200; A.dir = .75f; A.amount = .70f; A.cut = .16f; A.fib = .30f; A.gam = 1.3f; A.gain = .46f; A.seed = 60;
         parallelFor(H, [&](int y) { for (int x = 0; x < W; x++) {
             if (skip((x + .5f) / W, (y + .5f) / H)) { out[size_t(y) * W + x] = {2.5f, 2.9f, 3.6f}; continue; } vec3 d = dirAt((x + .5f) / W, (y + .5f) / H); float el = d.z, fs = std::pow(std::max(0.f, dot(d, normalize(vec3{sun.x, sun.y, .25f}))), 3.f);

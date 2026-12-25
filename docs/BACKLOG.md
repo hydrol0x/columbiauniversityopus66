@@ -1,6 +1,6 @@
 # What could still make it look more real
 
-Things to be worked on, most visible first within each part. "Film 900" is the second in the walk of early autumn ("sept"). Whoever takes one writes a name behind it; what is on main is struck out of the list. People, tents, scaffolding, sheds, barriers and cones in the films are not modelled.
+Things to be worked on, most visible first within each part. "Film 900" is the second in the walk of early autumn ("sept"). **Before starting on one, mark it: write `IN PROGRESS: name, date, branch` behind the line and push that alone to main; what is marked is not touched by anybody else.** When it is on main, strike the line through and write DONE; whoever stops without finishing takes the mark away. The full rules stand at the top of [PACKAGES.md](PACKAGES.md). People, tents, scaffolding, sheds, barriers and cones in the films are not modelled.
 
 ## The ground
 1. Brick joints filled with pale sand on sunny walks, dark and damp in shade and beside beds; the joints catch grazing light (film 620, 660, 1360).
@@ -86,3 +86,29 @@ Things to be worked on, most visible first within each part. "Film 900" is the s
 
    Rise of the flights, lidar / ours: long steps 1.27 / 1.41 m, lower flight 1.43 / 1.59, upper flight 1.38 / 1.43, portico 3.65 / 3.83. The treads show in the survey: 0.14 m apart in the three lower ones (9, 10 and 10 steps), 0.15 m before the portico (24 steps). Ours are laid out for 0.152 m.
    The ground round Low, ours above the lidar: west (x -44 to -36, y -60 to 50) 0.24 to 0.35 m, east (x 36 to 50) 0.21 to 0.36, north (y 36 to 48) 0.10 to 0.33, south (plaza, y -82 to -62) 0.13 to 0.29. From x -46 outwards to the west it is right within 0.05, so the walk there climbs 0.25 m in 4 m that is level in life.
+
+## Asked for on 24 and 25 December
+- People: heads from a measured head model, in stages that the owner approves one by one; in work. Clothes after photographs: done on 25 December; left over: hoods are a round roll instead of two flat layers, wool coat too much like a belted dress, weak folds at the elbow, straps press no groove, armholes ragged close up, no polo collar, tucked shirt, open shirt, suit. Movement and groups: done on 25 December; left over: too many people for the budget on plaza and steps, pairs on neighbouring rows sit too close, feet at the sundial sink 4 cm, nobody with a laptop.
+- Cars: paint, glass, lamps, wheels, wear. In work.
+- Start: the built world is kept on disk, fewer programs before the first picture. Done on 25 December; still to be measured on a Mac.
+- Uris: bay windows of the reading room done (frames in steps, dust, panes out of line). Still to do: the same for the long fronts and the entrance; the houses mirrored in the panes have windows like cut paper.
+- Overcast from the menu (free clock): clouds with form as in the film of October 2023, second 1488, instead of an even grey.
+- Look of the film's camera (brighter, softer) as a choice in the graphics menu; the ordinary look stays as it is.
+
+## Small faults of shape that make a thing real (asked for on 25 December)
+The owner likes how the boards of the deck by the Northwest Corner Building are not perfect and warp a little. More of that kind, the ones that show most first. Rule for all: seen at a second look and not at the first, no two alike, the same after every start, and nothing that one could trip over or that changes how one walks. Amounts are what is found in reality; stay in their lower half.
+
+52. Paving slabs that have settled: single slabs 2 to 6 mm lower or higher than the next, tilted by up to half a degree, so that the light and puddles break at the joints; most by trees, gratings and kerbs.
+53. Brick paving with soft hollows and humps of 5 to 15 mm over 1 to 3 m, tracks where carts run, roots that lift it round the trees; single bricks that stand 2 mm proud.
+54. Stone steps worn hollow in the middle, 5 to 15 mm at Low, Earl Hall and the old halls, with a rounded front edge where most people walk and a sharp one at the sides.
+55. Kerbs: stones of different length, each a few millimetres out of line and level, knocked corners at crossings and drives.
+56. Posts out of plumb: chain posts of the lawns, sign posts, bollards, parking meters, bike racks, by half a degree to three degrees; chains that hang to different depths, a link hooked on short here and there.
+57. Benches: slats bowed by 2 to 5 mm and one a little lower than its neighbour, a missing or new, lighter slat now and then.
+58. Railings: a bar bent by a centimetre, a handrail that waves by 2 to 3 mm between its posts, dents in sheet metal (bins, doors of cabinets, car park gates).
+59. Blinds, shades and curtains: hung crooked by a degree or two, pulled to different heights, a slat turned or broken, cords.
+60. Windows: sashes that do not close wholly, panes out of plane by a hair so that the reflection jumps from pane to pane (old halls most), putty of uneven width.
+61. Brick walls: courses that wave by 2 to 4 mm, single bricks set in or out by 1 to 3 mm, patches of repair in another mortar. Coping stones with joints that have opened.
+62. Roof edges and gutters: copper sheets that buckle between the seams, a gutter that sags by a centimetre, slates that have slipped.
+63. Hedges, lawns: worn corners, a trodden short cut, an edge that wanders, a dip where water stands.
+64. Asphalt: ruts and waves by bus stops, sunken patches over trenches, a manhole that sits 1 to 2 cm lower than the street.
+65. Loose things never quite in line: chairs not parallel to the table, bins turned a few degrees, a lid ajar, a banner with a curled corner.

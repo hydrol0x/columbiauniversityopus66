@@ -1,5 +1,6 @@
 // Surrounding Manhattan: every surveyed building near campus, dressed by age, use and material.
 #include "cook.h"
+#include "kept.h"
 #include "world.h"
 #include <cstring>
 #include "skyline.h"
@@ -13,6 +14,8 @@ void footprints(World& w) {
     for (size_t k = 0; k < w.bld.size(); k++) { auto& b = w.bld[k]; for (auto& s : b.surf) if (s.t == 'R') { Foot f; f.b = int(k); f.z1 = -1e9f; f.lo = {1e9f, 1e9f}; f.hi = {-1e9f, -1e9f}; for (auto& p : s.p) { f.p.push_back({p.x, p.y}); f.z1 = std::max(f.z1, p.z); f.lo = {std::min(f.lo.x, p.x), std::min(f.lo.y, p.y)}; f.hi = {std::max(f.hi.x, p.x), std::max(f.hi.y, p.y)}; } int id = int(gFoot.size());
         for (int j = std::max(0, int((f.lo.y - FY) / FC)); j <= std::min(FH - 1, int((f.hi.y - FY) / FC)); j++) for (int i = std::max(0, int((f.lo.x - FX) / FC)); i <= std::min(FW - 1, int((f.hi.x - FX) / FC)); i++) gCell[j * FW + i].push_back(id); gFoot.push_back(std::move(f)); } }
 }
+static void fields(kept::File& f, Foot& t) { auto& [p, z1, b, lo, hi] = t; f(p, z1, b, lo, hi); }
+void keepsRoofs(kept::File& f) { f(gFoot, gCell); }
 float roofAt(vec2 q, int skip) { int i = int((q.x - FX) / FC), j = int((q.y - FY) / FC); float z = -1e9f; if (i < 0 || j < 0 || i >= FW || j >= FH) return z; for (int id : gCell[j * FW + i]) { auto& f = gFoot[id]; if (f.b == skip || q.x < f.lo.x || q.x > f.hi.x || q.y < f.lo.y || q.y > f.hi.y) continue; if (inPoly(f.p, q)) z = std::max(z, f.z1); } return z; }
 // Rooms have no walls to bump into behind their doors and glass. What lies more than 1.5 m under a surveyed roof is indoors (its roof in decimetres, per half metre). The height of the ceiling tells an empty shell from a porch: shellAt(), main.cpp.
 static std::vector<int16_t> gRoom; static const float RC = .5f, RX = -600, RY = -700; static const int RW = 2400, RH = 2800;
@@ -47,6 +50,7 @@ void roofSkin(MeshBuilder& m, const Building::Surf& s, Tint old) {
     m.tint = {t[0], t[1], t[2]}; m.poly(s.p, M_CITYROOF); m.tint = {};
 }
 #include "city_fronts.inl"
+bool groundAt(const World& w, float x, float y, float& z);      // world.cpp
 void buildCity(World& w) {
     auto& m = w.st; m.frame({0, 0, 0});
     for (size_t k = 0; k < w.bld.size(); k++) {
@@ -55,7 +59,8 @@ void buildCity(World& w) {
             if (s.t == 'R') { bool flat = true; vec3 n{0, 0, 0}; for (size_t i = 0; i < s.p.size(); i++) n += cross(s.p[i], s.p[(i + 1) % s.p.size()]); n = normalize(n); flat = n.z > .97f; if (flat) roofSkin(m, s, roofCoat(b.bin, s.p[0].z)); else { m.tint = {170, 165, 165}; m.poly(s.p, M_SLATE); } continue; }
             if (s.t != 'W' || s.p.size() < 3) continue; vec3 n{0, 0, 0}; for (size_t i = 0; i < s.p.size(); i++) n += cross(s.p[i], s.p[(i + 1) % s.p.size()]); n = normalize(n); if (std::fabs(n.z) > .3f) { m.tint = st.t; m.poly(s.p, M_CONCRETE); continue; }
             vec2 t = normalize(vec2{-n.y, n.x}); float u0 = 1e9f, u1 = -1e9f, zt = -1e9f, zb = 1e9f; for (auto& p : s.p) { float u = p.x * t.x + p.y * t.y; u0 = std::min(u0, u); u1 = std::max(u1, u); zt = std::max(zt, p.z); zb = std::min(zb, p.z); } float L = u1 - u0; int nb = std::max(1, int(L / st.bay)); vec2 mid{(s.p[0].x + s.p[1].x) / 2, (s.p[0].y + s.p[1].y) / 2}; { vec3 c{0, 0, 0}; for (auto& p : s.p) c += p; mid = {c.x / s.p.size(), c.y / s.p.size()}; }
-            bool party = L < 1.6f || roofAt({mid.x + n.x * .8f, mid.y + n.y * .8f}, int(k)) > zb + 3; size_t i0 = m.v.size(); m.tint = st.t; m.poly(s.p, M_CITYWALL); for (size_t i = i0; i < m.v.size(); i++) { auto& v = m.v[i]; v.u = (v.p.x * t.x + v.p.y * t.y - u0) / L * nb; v.v = (v.p.z - b.z0) / st.floor; v.ex[0] = uint8_t(clampf(L / nb * 40, 1, 255)); v.ex[1] = uint8_t(clampf(st.floor * 40, 1, 255)); v.ex[3] = uint8_t(st.kind | (st.shops ? 8 : 0) | (party ? 16 : 0)); }
+            bool party = L < 1.6f || roofAt({mid.x + n.x * .8f, mid.y + n.y * .8f}, int(k)) > zb + 3; size_t i0 = m.v.size(); m.tint = st.t; m.poly(s.p, M_CITYWALL); float low = zb; if (zb < b.z0 + .3f && L > .3f) { const float c = mid.x * n.x + mid.y * n.y + .15f; for (int q = 0, e = int(L) + 2; q <= e; q++) { const float u = mixf(u0, u1, float(q) / e), x = t.x * u + n.x * c, y = t.y * u + n.y * c; float z; if (groundAt(w, x, y, z)) low = std::min(low, z - .15f); } low = low > zb - .4f ? zb : std::max(low, zb - 3); /* smaller gaps are closed by the floors */ }      // where the ground falls below the foot in the city's model the wall goes down with it
+            for (size_t i = i0; i < m.v.size(); i++) { auto& v = m.v[i]; if (low < zb && v.p.z < zb + .02f) v.p.z = low; v.u = (v.p.x * t.x + v.p.y * t.y - u0) / L * nb; v.v = (v.p.z - b.z0) / st.floor; v.ex[0] = uint8_t(clampf(L / nb * 40, 1, 255)); v.ex[1] = uint8_t(clampf(st.floor * 40, 1, 255)); v.ex[3] = uint8_t(st.kind | (st.shops ? 8 : 0) | (party ? 16 : 0)); }
             if (!party && Skyline::ready()) cityFront(w, b, st, t * u0 + vec2{n.x, n.y} * (mid.x * n.x + mid.y * n.y), t, {n.x, n.y}, L, zb, zt, hash2(b.bin, 78));
         }
     }

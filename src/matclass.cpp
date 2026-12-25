@@ -35,14 +35,22 @@ static std::string defsOf(const Class& C) {
     std::string s; for (int k = 0; k < 4; k++) s += "#define CM" + std::to_string(k) + " " + std::to_string(w[k]) + "u\n"; auto put = [&](const char* k, int v) { s += std::string("#define ") + k + " " + std::to_string(v) + "\n"; };
     put("CFA", any); put("CFN", every); put("CBOND", nb == n ? 2 : nb ? 1 : 0); put("CDEEP", deep); put("CCUT", C.cut); put("CSWAP", C.swap); return s;
 }
-std::string classDefs(int c) { return defsOf(classes()[size_t(c)]); }
-// The same for placed things, by their kind (gbuffer.vert): what trees and vehicles are made of, and what kit parts never are (grounds, the walls of far blocks). Only for tiers 0 and 1, whose programs have to be short: a material
-// that is missing here keeps its picture and its colour and loses only what is worked out for it alone. MATKINDS=1 prints what the models of the world hold (render.cpp).
-std::string kindDefs(int kind) {
-    if (kind == 1) return defsOf({"trees", of({M_BARK_PLANE, M_BARK_ROUGH, M_BARK_SMOOTH, M_BARK_SHAG, M_BARK_SCALE, M_PAINT, M_CONCRETE, M_IRON, M_LAMPGLOW, M_LEAF, M_FABRIC, M_STONEWALL, M_ROCK, M_WOOD}), false, false});
-    if (kind == 3) return defsOf({"vehicles", of({M_ALU, M_SASH, M_CARPAINT, M_CARGLASS, M_RUBBER, M_CHROME, M_FABRIC, M_SIGN, M_TAIL, M_HEAD, M_DARK, M_FWATER, M_GLASS, M_PAINT, M_PLASTIC, M_LAMPGLOW}), false, false});
-    if (kind == 0) return defsOf({"kit parts", ~of({M_HERRINGBONE, M_HEX, M_HEXPALE, M_ASPHALT, M_SIDEWALK, M_LAWN, M_GRAVEL, M_CITYWALL, M_CITYROOF, M_ROOFPALE, M_ROADPAINT, M_PAVER, M_WATER, M_DECKBRICK, M_SETT, M_TANPAVER, M_BANK, M_LEAFBED, M_SLAB, M_ASPHBLOCK, M_AGGREGATE, M_PLAZABRICK, M_CURTAINWALL, M_LITROOM, M_ECBRICK, M_BRICK_WING, M_QUARRY}), false, false});
-    return "";
+// Placed things have a program for each kind (KIND in gbuffer.vert), and each kind is made of some of the materials only. Which ones is written down here, because the programs are compiled while the world is still being built; when it
+// stands, kindLacks() looks whether the list still holds. A program that knows them all takes the driver several times as long to make, and nobody walks before these are made.
+static const std::vector<int>& kindList(int kind) {
+    static const std::vector<int> L[5] = {
+#include "kind_materials.inc"
+    }; return L[kind];
+}
+std::string classDefs(int c, bool known) { if (c == NCLASS - 1 && known) return kindDefs(4); /* the last class: whatever the still world is made of */ return defsOf(classes()[size_t(c)]); }
+// plain: tiers 0 and 1, whose programs have to be short and who never see a corner cut round or a border creep on what is placed
+std::string kindDefs(int kind, bool plain) { Class C{"", {}, !plain, !plain}; for (int m : kindList(kind)) C.mats.set(size_t(m)); return C.mats.none() ? std::string() : defsOf(C); }
+std::string kindLacks(const World& w, const std::vector<uint8_t>& kind, int k) {      // names of what a kind is made of and its program does not know
+    Set s, know; for (int m : kindList(k)) know.set(size_t(m)); static const char* names[] = {
+#include "material_names.inc"
+    }; for (size_t p = 0; p < w.protos.size() && p < kind.size(); p++) if (kind[p] == k) for (int l = 0; l < std::min(3, int(w.protos[p].nlod)); l++) for (auto& v : w.protos[p].lod[l].v) s.set(size_t(v.mat)); if (k == 4) for (uint32_t i : w.st.i) s.set(size_t(w.st.v[i].mat)); if (k == 1 && s[M_BARK_PLANE]) s.set(M_BARK_SCALE);      // the plane's bark is shed (gbuffer.frag)
+    if (getenv("KINDLIST")) { std::string o = "    {"; for (int m = 0; m < M_COUNT; m++) if (s[size_t(m)]) o += std::string(o.size() > 5 ? ", M_" : "M_") + names[m]; fprintf(stderr, "%s},      // %d\n", o.c_str(), k); }
+    std::string o; if (know.any()) for (int m = 0; m < M_COUNT; m++) if (s[size_t(m)] && !know[size_t(m)]) o += std::string(o.empty() ? "M_" : ", M_") + names[m]; return o;
 }
 std::vector<uint8_t> cornerBits(const std::vector<uint64_t>& ed) {
     std::vector<uint8_t> b(ed.size()); parallelFor(int((ed.size() + 65535) / 65536), [&](int q) { for (size_t i = size_t(q) * 65536; i < std::min(ed.size(), size_t(q + 1) * 65536); i++) for (int k = 0; k < 4; k++) { const int c = int(ed[i] >> (16 * k) & 65535); b[i] |= uint8_t(c >= 32768 ? 16 << k : c && c < 15980 ? 1 << k : 0); } }); return b;      // 15980: .25 m and a little, see edgeOf in gbuffer.vert

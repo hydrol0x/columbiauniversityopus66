@@ -1,4 +1,5 @@
 #include "cook.h"
+#include "kept.h"
 #include "sprigs.h"
 #include "load.h"
 #include "render.h"
@@ -15,6 +16,8 @@ void sprigCards(int proto, const Mesh& m) {
     std::map<std::tuple<int, int, int>, std::vector<uint32_t>> at; for (uint32_t k = 0; k + 3 < m.v.size(); k += 4) { const vec3 c = (m.v[k].p + m.v[k + 2].p) * .5f; at[{int(std::floor(c.x / 2)), int(std::floor(c.y / 2)), int(std::floor(c.z / 2))}].push_back(k); }
     SprigCards& S = gCards[proto]; for (auto& [key, list] : at) { SprigCards::Cell c; c.first = uint32_t(S.card.size()); c.n = uint32_t(list.size()); c.lo = {1e9f, 1e9f, 1e9f}; c.hi = {-1e9f, -1e9f, -1e9f}; for (uint32_t k : list) { const vec3 q = (m.v[k].p + m.v[k + 2].p) * .5f; c.lo = {std::min(c.lo.x, q.x), std::min(c.lo.y, q.y), std::min(c.lo.z, q.z)}; c.hi = {std::max(c.hi.x, q.x), std::max(c.hi.y, q.y), std::max(c.hi.z, q.z)}; S.card.push_back(m.v[k]); } S.cells.push_back(c); }
 }
+static void fields(kept::File& f, SprigCards& s) { auto& [cells, card] = s; f(cells, card); }
+void keepsSprigs(kept::File& f) { f(gCards); }
 const SprigCards* sprigsOf(int proto) { auto it = gCards.find(proto); return it == gCards.end() ? nullptr : &it->second; }
 // The leaves of assets/world/sprigs.bin (tools/cook_tree_leaves.py) as triangles: within an arm's reach folded along the rib and curled, beyond that one square each. Lengths count in sizes of the spray.
 bool sprigMeshes(std::vector<Vtx>& V, std::vector<uint32_t>& I, uint32_t first[kSprigs][2], uint32_t count[kSprigs][2]) {

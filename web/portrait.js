@@ -18,19 +18,31 @@ export const image = p => once(p, async () => { const f = await (await get(p)).b
 
 // ---- who wears what: wears() in src/person.cpp and lookDraw() in src/look.cpp
 export function dressed(look) {
-  const b = Math.min(7, Math.max(0, look.body | 0)), w = new Set(look.wear || []), d = { body: b, hair: look.hair ? 1 : 0, height: clamp(look.height || 1, .84, 1.15), wide: clamp(look.wide || 1, .88, 1.12), outfit: look.outfit ?? 1, low: b ? look.low | 0 : 0, cap: Math.min(look.cap | 0, b ? 2 : 1) };
+  const b = Math.min(7, Math.max(0, look.body | 0)), w = new Set(look.wear || []), d = { body: b, hair: look.hair ? 1 : 0, height: clamp(look.height || 1, .84, 1.15), wide: clamp(look.wide || 1, .88, 1.12), outfit: look.outfit ?? 1, low: b ? clamp(look.low | 0, 0, 6) : 0, cap: Math.min(look.cap | 0, b ? 2 : 1) };
   d.hood = w.has('hood'); d.bag = w.has('bag'); d.coat = !!b && w.has('coat'); d.jacket = !!b && !d.coat && w.has('jacket'); d.scarf = !!b && w.has('scarf'); d.tote = !!b && w.has('tote'); d.sling = !!b && !d.bag && w.has('sling'); d.muffs = !!b && !d.cap && w.has('muffs');
-  if (d.coat) d.outfit = 1; if (d.jacket) d.outfit = 0, d.low = 0; if (d.coat || d.jacket || d.scarf) d.hood = false; if (d.outfit === 0) d.scarf = false; if (d.cap && b === 1) d.hair = 0;
+  if (d.coat) d.outfit = 1; if (d.jacket) { d.outfit = 0; if (d.low < 5) d.low = 0; } if (d.coat || d.jacket || d.scarf) d.hood = false; if (d.outfit === 0) d.scarf = false; if (d.cap && b === 1) d.hair = 0;
+  const pick = (k, lo, hi, usual) => Number.isInteger(look[k]) && look[k] >= lo && look[k] <= hi ? look[k] : usual; d.style = 0; d.over = pick('over', 3, 5, 5); d.vest = false;
+  if (b) { const warm = d.outfit === 0, cool = d.outfit === 1; if (cool && typeof look.style === 'number') d.hood = false; d.style = d.outfit === 2 || d.coat || d.jacket ? 0 : warm ? pick('style', 0, 2, 0) : pick('style', 0, 5, d.hood ? 2 : 0); d.hood = cool && d.style === 2 && !d.scarf && !d.coat; d.vest = warm && !d.jacket && w.has('vest'); if (d.vest) d.style = 0; }
   const c = (k, other) => /^[0-9a-f]{6}$/i.test(look[k] || '') ? fromHex(look[k]) : other, cloth = v => { const l = v[0] * .3 + v[1] * .59 + v[2] * .11, k = l > .6 ? .6 / l : 1; return v.map(q => Math.max(.004, q * k)); };
   const skin = c('skin', null), plain = b ? [.78, .745, .725] : [.8, .8, .8], legs = cloth(c('legs', [.06, .10, .22]));
-  d.tint = [skin ? skin.map((v, k) => clamp(v / FACE[b][k], .08, 9)) : plain, c('hairC', [.039, .028, .021]).map(v => v * 1.15), cloth(c('top', [.42, .40, .37])), d.low < 2 ? [legs[0] / .088, legs[1] / .106, legs[2] / .150] : legs, cloth(c('shoes', [.5, .49, .46])), cloth(c('bagC', [.02, .02, .025])), cloth(c('capC', [.17, .03, .05])), [1, 1, 1], cloth(c('skirt', [.015, .015, .018]))];
+  d.denim = !!b && (d.low === 0 || d.low === 5) && !!pick('denim', 0, 1, legs[2] > legs[0] * 1.6 && legs[2] > .02 ? 1 : 0);
+  d.tint = [skin ? skin.map((v, k) => clamp(v / FACE[b][k], .08, 9)) : plain, c('hairC', [.039, .028, .021]).map(v => v * 1.15), cloth(c('top', [.42, .40, .37])), !b ? [legs[0] / .088, legs[1] / .106, legs[2] / .150] : d.denim ? legs.map(v => v * 1.29) : legs, cloth(c('shoes', [.5, .49, .46])), cloth(c('bagC', [.02, .02, .025])), cloth(c('capC', [.17, .03, .05])), [1, 1, 1], cloth(c('skirt', [.015, .015, .018]))];
   return d;
 }
 function wears(n, d, capped) {
-  const season = n.includes('_summer') ? 0 : n.includes('_autumn') ? 1 : n.includes('_winter') ? 2 : -1, is = w => n.startsWith(w), low = { legs: 1, legsshort: 2, bare: 6, tights: 24, skirt: 12, skirtlong: 16, shoes: 31 }[n];
-  if (n === 'top_autumn' && d.coat) return false; if (season >= 0 && season !== (d.jacket && (is('bag') || is('sling')) ? 1 : d.outfit)) return false; if (low && !(low >> d.low & 1)) return false;
+  const season = n.includes('_summer') ? 0 : n.includes('_autumn') ? 1 : n.includes('_winter') ? 2 : -1, is = w => n.startsWith(w), low = { legs: 1, legsshort: 2, legswide: 32, legsfit: 64, bare: 6, tights: 24, skirt: 12, skirtlong: 16, shoes: 127 }[n], longHair = d.body === 2 && !d.hair;
+  if (n === 'top_autumn' && d.coat || (n === 'top_summer' || n === 'hands_summer') && d.vest) return false; if (season >= 0 && season !== (d.jacket && (is('bag') || is('sling')) ? 1 : d.outfit)) return false; if (low && !(low >> d.low & 1)) return false;
   if (is('hair')) { if (+n[4] !== d.hair) return false; return n.endsWith('cap') ? !!d.cap : n.endsWith('top') ? !d.cap : !d.cap || !capped; }
+  if (n === 'topvest' || n === 'handsvest') return d.outfit === 0 && !d.jacket && d.vest;
+  if (n === 'collarwinter') return d.outfit === 2 && !d.scarf; if (is('jcollar')) return d.jacket && !d.scarf && (d.over === 5 ? n === 'jcollarup' : n === 'jcollarfold' && !longHair);
+  if (is('collar')) return d.outfit === 1 && !d.jacket && !d.scarf && (n === 'collarup' ? !d.coat && d.style === 5 : !longHair && (d.coat || d.style === 3 || d.style === 4));
   return n === 'muffs' ? d.muffs : n === 'peak' ? d.cap === 2 : n === 'cap' ? d.cap === 1 : n === 'tote' ? d.tote : n === 'jacket' ? d.jacket : is('bag') ? d.bag : is('topb') ? d.hood : is('sling') ? d.sling : is('coat') ? d.coat : is('scarf') ? d.scarf : true;
+}
+
+// which picture of its cut a piece of the cast's clothes has, and what is sewn or printed on it: 1 stitches and metal, 2 letters (person.vert, loadPeople() in src/person.cpp)
+function cut(p, d) {
+  const n = p.name, is = w => n.startsWith(w); if (!d.body || is('topb') || n === 'top_winter' || !/[a-z]0$/.test(p.pic)) return [p.pic, 0]; const of = k => p.pic.slice(0, -1) + k;
+  if (is('jacket') || is('jcollar')) return [of(d.over), 1]; if (is('legs')) return [of(d.denim ? 0 : 1), 1]; if (is('top') || n === 'coatup' || is('collar') && n !== 'collarwinter') { const s = d.outfit === 2 || d.coat ? 0 : d.outfit === 0 ? Math.min(d.style, 2) : d.style; return [of(s), s === 3 ? 1 : 2]; } return [p.pic, 0];
 }
 
 // ---- drawing
@@ -39,7 +51,7 @@ layout(location = 0) in vec3 aP; layout(location = 1) in vec4 aN; layout(locatio
 vec3 turn(vec3 v) { return vec3(v.x * uTurn.x - v.y * uTurn.y, v.x * uTurn.y + v.y * uTurn.x, v.z); }
 void main() { vP = turn(aP * uSize); vN = turn(aN.xyz / uSize); vUV = aUV; vOpen = aN.w < 0. ? aN.w + 256. / 127. : aN.w; vOpen *= 127. / 255.; gl_Position = uM * vec4(vP, 1.); }`;
 const FRAG = `#version 300 es
-precision highp float; in vec3 vP, vN; in vec2 vUV; in float vOpen; uniform sampler2D uC, uN, uFace; uniform vec3 uTint, uHair, uEye; uniform vec4 uAt; uniform int uKind; out vec4 o;      // uAt: the window of a face in the picture, w 1 when there is one
+precision highp float; in vec3 vP, vN; in vec2 vUV; in float vOpen; uniform sampler2D uC, uN, uFace; uniform vec3 uTint, uHair, uEye; uniform vec4 uAt; uniform int uKind, uSewn; out vec4 o;      // uAt: the window of a face in the picture, w 1 when there is one
 float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
 vec3 light(vec3 N, vec3 V, vec3 L, vec3 c, vec3 alb, float rough, float f0, vec3 wrap) {
@@ -48,6 +60,7 @@ vec3 light(vec3 N, vec3 V, vec3 L, vec3 c, vec3 alb, float rough, float f0, vec3
 void main() {
   vec4 c = texture(uC, vUV), t = texture(uN, vUV); bool hair = uKind == 2, skin = uKind == 9 || uKind == 1; vec3 N = normalize(vN), V = normalize(uEye - vP), alb = c.rgb * uTint; if (!gl_FrontFacing && !hair) N = -N;
   if (hair) { bool brow = uTint.g < -.5; if (brow) alb = uHair * (.20 + .20 * noise(vUV * 700.)); else { float st = noise(vec2(vUV.x * 900., vUV.y * 26.)); alb *= (.62 + .55 * st) * (.72 + .5 * noise(vec2(vUV.x * 90. + 3., vUV.y * 9.))); alb *= pow(max(c.g, .02) * 6.2, -.40 * smoothstep(.12, .45, uTint.g)); } float e = brow ? 1. : smoothstep(-.02, .30, abs(dot(N, V)) + .06); if (c.a * e < .38) discard; }
+  if (uSewn > 0) { float m = clamp((c.r - c.b) * 1.47, 0., 1.), pale = dot(uTint, vec3(.3, .59, .11)); alb = mix(c.rrr * uTint, uSewn == 1 ? vec3(.36, .25, .14) * (.35 + .65 * smoothstep(.0, .2, pale)) : pale > .16 ? vec3(.035, .045, .09) : vec3(.44, .43, .40), m); }      // print, stitches, buttons: as in person.frag
   float rough = t.b, own = skin ? smoothstep(.70, .97, t.b) : 0.; alb = mix(alb, uHair * (.16 + .30 * noise(vUV * 900.)), own * .93);
   vec3 px = dFdx(vP), py = dFdy(vP); vec2 ux = dFdx(vUV), uy = dFdy(vUV); vec3 a = cross(py, N), b = cross(N, px), T = a * ux.x + b * uy.x, B = -(a * ux.y + b * uy.y); float s = inversesqrt(max(max(dot(T, T), dot(B, B)), 1e-20)), bump = skin ? .52 : 1.; 
   if (uAt.w > .5) {
@@ -65,7 +78,7 @@ export function letGo() { clearTimeout(rest); if (!users && G) { G.gl.getExtensi
 function stage() {
   if (G && !G.gl.isContextLost()) return G; const canvas = document.createElement('canvas'), gl = canvas.getContext('webgl2', { alpha: true, antialias: true, premultipliedAlpha: true, powerPreference: 'low-power' }); if (!gl) throw new Error('This browser cannot draw in three dimensions (WebGL 2).');
   const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, FRAG]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); if (!gl.getShaderParameter(h, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(h)); gl.attachShader(p, h); } gl.linkProgram(p); gl.useProgram(p);
-  const u = {}; for (const n of ['uM', 'uSize', 'uTurn', 'uC', 'uN', 'uFace', 'uTint', 'uHair', 'uEye', 'uAt', 'uKind']) u[n] = gl.getUniformLocation(p, n); gl.uniform1i(u.uC, 0); gl.uniform1i(u.uN, 1); gl.uniform1i(u.uFace, 2); return G = { canvas, gl, u, tex: new Map() };
+  const u = {}; for (const n of ['uM', 'uSize', 'uTurn', 'uC', 'uN', 'uFace', 'uTint', 'uHair', 'uEye', 'uAt', 'uKind', 'uSewn']) u[n] = gl.getUniformLocation(p, n); gl.uniform1i(u.uC, 0); gl.uniform1i(u.uN, 1); gl.uniform1i(u.uFace, 2); return G = { canvas, gl, u, tex: new Map() };
 }
 function texture(from, srgb) {
   const { gl } = G, t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE); const f = srgb ? gl.SRGB8_ALPHA8 : gl.RGBA8;
@@ -87,7 +100,7 @@ export function moved(part, shape) {
 }
 async function prepare(look, face) {      // everything on the card that this picture needs; face: {rgba, shape} or null
   const d = dressed(look), b = await body(d.body); stage(); const capped = b.parts.some(p => p.name === `hair${d.hair}cap`), parts = b.parts.filter(p => wears(p.name, d, capped)), own = [];
-  const jobs = await Promise.all(parts.map(async p => ({ p, c: await shared(p.pic + '_c', true), n: await shared(p.pic + '_n', false) }))), { gl } = stage();
+  const jobs = await Promise.all(parts.map(async p => { const [pic, sewn] = cut(p, d); return { p, sewn, c: await shared(pic + '_c', true), n: await shared(pic + '_n', false) }; })), { gl } = stage();
   for (const j of jobs) { const { p } = j; j.vao = gl.createVertexArray(); gl.bindVertexArray(j.vao); const v = gl.createBuffer(), i = gl.createBuffer(); own.push(v, i); gl.bindBuffer(gl.ARRAY_BUFFER, v); gl.bufferData(gl.ARRAY_BUFFER, p.name === 'head' && face ? moved(p, face.shape) : p.corners, gl.STATIC_DRAW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, i); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, p.index, gl.STATIC_DRAW);
     for (const [k, n, t, nm, o] of [[0, 3, gl.SHORT, false, 0], [1, 4, gl.BYTE, true, 8], [2, 2, gl.UNSIGNED_SHORT, true, 12]]) { gl.enableVertexAttribArray(k); gl.vertexAttribPointer(k, n, t, nm, 16, o); } } gl.bindVertexArray(null);
   const f = face ? texture({ data: face.rgba, width: SIZE, height: SIZE }, true) : null, eyes = b.eyes[0]; return { d, jobs, f, eyes, free() { for (const o of own) gl.deleteBuffer(o); for (const j of jobs) gl.deleteVertexArray(j.vao); if (f) gl.deleteTexture(f); } };
@@ -99,7 +112,7 @@ function paint(s, w, h, yaw, tilt, whole) {      // yaw: how far the person is t
   const R = [[0, 1, 0], [-n, 0, c], [c, 0, n]], V = R.map(r => [...r, -(r[0] * eye[0] + r[1] * eye[1] + r[2] * eye[2])]), P = [V[0].map(v => v * f / a), V[1].map(v => v * f), V[2].map((v, k) => v * (z1 + z0) / (z0 - z1) + (k === 3 ? 2 * z1 * z0 / (z0 - z1) : 0)), V[2].map(v => -v)], M = new Float32Array(16); for (let r = 0; r < 4; r++) for (let k = 0; k < 4; k++) M[k * 4 + r] = P[r][k];
   gl.uniformMatrix4fv(u.uM, false, M); gl.uniform3f(u.uSize, d.wide * H * 1e-4, d.wide * H * 1e-4, H * 1e-4); gl.uniform2f(u.uTurn, Math.cos(yaw), Math.sin(yaw)); gl.uniform3f(u.uEye, ...eye); gl.uniform3f(u.uHair, ...d.tint[1]);
   gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, s.f); for (const j of s.jobs) { const { p } = j, brow = p.name.startsWith('brows'); if (brow && s.f && p.name === 'brows') continue; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, j.c); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, j.n); gl.uniform3f(u.uTint, ...(brow ? [-1, -1, -1] : p.tint === 7 && p.kind === 3 ? [.62, .58, .55] : d.tint[p.tint] || [1, 1, 1]));
-    gl.uniform1i(u.uKind, p.kind); gl.uniform4f(u.uAt, ...WINDOW, s.f && (p.name === 'head' || p.kind === 3) ? 1 : 0); gl.bindVertexArray(j.vao); gl.drawElements(gl.TRIANGLES, p.i, gl.UNSIGNED_SHORT, 0); } gl.bindVertexArray(null); gl.disable(gl.SCISSOR_TEST); return canvas;
+    gl.uniform1i(u.uKind, p.kind); gl.uniform1i(u.uSewn, j.sewn); gl.uniform4f(u.uAt, ...WINDOW, s.f && (p.name === 'head' || p.kind === 3) ? 1 : 0); gl.bindVertexArray(j.vao); gl.drawElements(gl.TRIANGLES, p.i, gl.UNSIGNED_SHORT, 0); } gl.bindVertexArray(null); gl.disable(gl.SCISSOR_TEST); return canvas;
 }
 const faceOf = async face => !face ? null : face.rgba ? face : decodeFace(face);
 // Draws the player into the canvas until stop() is called; turns slowly, or towards the pointer. face: bytes of docs/ONLINE.md, or what decodeFace() gives, or null. how.body: from head to foot, else head and shoulders

@@ -1,44 +1,77 @@
 // The first start on a machine: compiling the programs for all classes of materials (matclass.cpp) can take a minute. So walking begins with the one program that knows every material, and a second context, which shares textures,
 // buffers and programs with the window, compiles the others beside it. Drivers finish a program only when it first draws, so each draws one triangle there that no pixel can pass, into a small picture of the same formats. Each is
-// put to use when it is ready, a few frames apart. Both ways draw the same picture. At later starts the programs come from the driver's cache or ours (progFile in render.cpp), and all this is over in a moment.
+// put to use when it is ready, a few frames apart. The programs that every picture needs are made the same way while the world is being built (warmFirst); meanwhile this thread draws only the picture of the start, and sends nothing before warmWait(). Both ways draw the same picture. At later starts the programs come from the driver's cache or ours (progFile in render.cpp), and all this is over in a moment.
+#include "load.h"
+#include <algorithm>
 #include "matclass.h"
+#include "person.h"
 #include "render.h"
 #include "warm.h"
 #ifndef __EMSCRIPTEN__
 #define GLFW_INCLUDE_NONE
 #include <GLFW/glfw3.h>
 #include <atomic>
+#include <map>
 #include <mutex>
+#include <thread>
 struct Attr { GLint on, size, type, norm, stride, buf; void* at; };
-struct Warmer { GLFWwindow* win = nullptr; std::thread th; std::mutex m; std::vector<std::pair<int, Renderer::Prog>> done; std::atomic<bool> stop{false}, over{false}; std::vector<int> want; Attr attr[8]; GLuint index = 0; int left = 0, wait = 0; double t0 = 0; };
-static Warmer* job = nullptr;
+struct Ask { std::string vs, fs, def; }; struct Warmer { std::vector<GLFWwindow*> win; std::vector<std::thread> first, th; std::mutex m; std::vector<Ask> ask; std::map<std::string, Renderer::Prog> made; std::atomic<int> next{0}, ready{0}, at{0}, busy{0}; std::vector<std::pair<int, Renderer::Prog>> done; std::atomic<bool> stop{false}; std::vector<int> want; Attr attr[8]; GLuint index = 0; int left = 0, wait = 0; double t0 = 0; };
+static Warmer* job = nullptr; static std::vector<Ask>* list = nullptr; void vtxLayout(); void progDrawn(GLuint id, double s); void progTable(const char* when);      // render.cpp
+static void spread(GLuint id) { GLint n = 0; glGetProgramiv(id, GL_ACTIVE_UNIFORMS, &n); int unit = 0; for (GLint k = 0; k < n; k++) { char nm[96]; GLsizei l = 0; GLint size = 0; GLenum type = 0; glGetActiveUniform(id, GLuint(k), sizeof nm, &l, &size, &type, nm); const bool plain = (type >= GL_FLOAT_VEC2 && type <= GL_FLOAT_MAT4) || type == GL_FLOAT || type == GL_INT || type == GL_UNSIGNED_INT || (type >= 0x8DC6 && type <= 0x8DC8); if (plain) continue; const GLint at = glGetUniformLocation(id, nm); if (at >= 0) glUniform1i(at, unit++); } }      // two kinds of texture may not share a unit
+// WARMERS=3: three contexts side by side make the programs, each on a thread of its own. One is the rule: whether a driver really works on several at once, and stands it, has only been seen on Linux.
 void warmBegin(Renderer& r, GLFWwindow* win) {
-    if (!r.split || getenv("NOLATER")) return; glfwWindowHint(GLFW_VISIBLE, 0); GLFWwindow* w = glfwCreateWindow(16, 16, "", nullptr, win); glfwWindowHint(GLFW_VISIBLE, 1); if (!w) return;      // then all are compiled before the first picture, as in the speed test
-    job = new Warmer; job->win = w; r.late = true;
+    if (!r.split || getenv("NOLATER")) return; const char* e = getenv("WARMERS"); const int n = std::clamp(e ? atoi(e) : 1, 1, 6); std::vector<GLFWwindow*> all; glfwWindowHint(GLFW_VISIBLE, 0); for (int k = 0; k < n; k++) if (GLFWwindow* w = glfwCreateWindow(16, 16, "", nullptr, win)) all.push_back(w); glfwWindowHint(GLFW_VISIBLE, 1); if (all.empty()) return;      // then all are compiled before the first picture, as in the speed test
+    job = new Warmer; job->win = all; r.late = true; r.warmFirst();
+}
+// build() asks here first. While the list is being made: put on it, nothing is compiled. Later: is it there already?
+bool warmMade(const char* vs, const char* fs, const std::string& def, Renderer::Prog& p) {
+    if (list) { list->push_back({vs, fs, def}); return true; } if (!job) return false; std::lock_guard<std::mutex> l(job->m); auto i = job->made.find(std::string(vs) + " " + fs + " " + def); if (i == job->made.end()) return false; p = i->second; job->made.erase(i); return true;
+}
+// What the first picture needs. There is no world yet: a triangle at the origin, laid out like the still world's or a placed model's, stands in for it. For the still world this is one program, the one that knows every material and every
+// distance; those for single materials and for what is far away follow while one walks (warmLater). What is missing from this list is made where it is asked for, as ever, but then the picture of the start stands still meanwhile.
+void Renderer::warmFirst() {
+    programs(true); programsOn = true; list = &job->ask; pStill[NCLASS - 1][0] = compileStill(NCLASS - 1, 0); programs(false);
+    static const char* const more[][3] = {{"grass.vert", "grass.frag", ""}, {"cover.vert", "cover.frag", ""}, {"print.vert", "print.frag", ""}, {"bird.vert", "bird.frag", ""}, {"bird.vert", "bird.frag", "#define SHADOW\n"}, {"aloft.vert", "aloft.frag", ""}, {"skyline.vert", "skyline.frag", "#define SURFACE\n"}, {"skyline.vert", "skytree.frag", "#define SURFACE\n#define TREES\n"}, {"fs.vert", "air.frag", ""}, {"fs.vert", "clouds.frag", ""}};
+    for (auto& m : more) build(m[0], m[1], m[2]); for (const char* d : {"", "#define SHADOW\n"}) build("person.vert", "person.frag", faceWindow() + d); list = nullptr; glFinish(); load::busyBeside(true); job->busy = int(job->win.size()); const double t0 = nowSeconds();
+    for (GLFWwindow* w : job->win) job->first.emplace_back([this, w, t0] {
+        glfwMakeContextCurrent(w); GLuint va[2], b[3], t[4], fb[3]; glGenVertexArrays(2, va); glGenBuffers(3, b); glGenTextures(4, t); glGenFramebuffers(3, fb); const std::vector<uint8_t> none(65536, 0); glBindBuffer(GL_UNIFORM_BUFFER, b[0]); glBufferData(GL_UNIFORM_BUFFER, 65536, none.data(), GL_STATIC_DRAW); glBindBufferBase(GL_UNIFORM_BUFFER, 0, b[0]);
+        for (int k = 0; k < 2; k++) { glBindVertexArray(va[k]); glBindBuffer(GL_ARRAY_BUFFER, b[1]); glBufferData(GL_ARRAY_BUFFER, 4096, none.data(), GL_STATIC_DRAW); vtxLayout(); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, b[2]); glBufferData(GL_ELEMENT_ARRAY_BUFFER, 64, none.data(), GL_STATIC_DRAW); if (!k) { glEnableVertexAttribArray(5); glVertexAttribPointer(5, 4, GL_UNSIGNED_SHORT, 1, 8, (void*)0); } else for (GLuint a = 5; a < 9; a++) { glEnableVertexAttribArray(a); glVertexAttribDivisor(a, 1); glVertexAttribPointer(a, 4, a < 7 ? GL_FLOAT : GL_UNSIGNED_BYTE, a > 6, 40, (void*)size_t(a == 5 ? 0 : a == 6 ? 16 : a == 7 ? 32 : 36)); } }
+        const GLenum in[4] = {GL_RGBA8, GL_RGB10_A2, GL_RGBA16F, GL_DEPTH_COMPONENT32F}, f[4] = {GL_RGBA, GL_RGBA, GL_RGBA, GL_DEPTH_COMPONENT}, ty[4] = {GL_UNSIGNED_BYTE, GL_UNSIGNED_INT_2_10_10_10_REV, GL_HALF_FLOAT, GL_FLOAT}, out[3] = {GL_COLOR_ATTACHMENT0, GL_COLOR_ATTACHMENT0 + 1, GL_COLOR_ATTACHMENT0 + 2}, off = GL_NONE;
+        glBindFramebuffer(GL_FRAMEBUFFER, fb[0]); for (int k = 0; k < 4; k++) { glBindTexture(GL_TEXTURE_2D, t[k]); glTexImage2D(GL_TEXTURE_2D, 0, GLint(in[k]), 16, 16, 0, f[k], ty[k], nullptr); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST); glFramebufferTexture2D(GL_FRAMEBUFFER, k < 3 ? out[k] : GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, t[k], 0); } glDrawBuffers(3, out);
+        glBindFramebuffer(GL_FRAMEBUFFER, fb[1]); glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, t[3], 0); glDrawBuffers(1, &off); glBindFramebuffer(GL_FRAMEBUFFER, fb[2]); glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, t[2], 0); glDrawBuffers(1, out); glViewport(0, 0, 16, 16); glEnable(GL_DEPTH_TEST); glDepthFunc(GL_NEVER); glDisable(GL_CULL_FACE); glBindTexture(GL_TEXTURE_2D, 0);
+        for (int k; !job->stop && (k = job->next++) < int(job->ask.size());) {
+            const Ask& a = job->ask[size_t(k)]; Prog p = make(a.vs.c_str(), a.fs.c_str(), a.def); const double was = nowSeconds(); const bool shadow = a.def.find("SHADOW") != std::string::npos, placed = a.def.find("INST") != std::string::npos, whole = a.vs == "fs.vert"; glBindFramebuffer(GL_FRAMEBUFFER, fb[whole ? 2 : shadow]); glBindVertexArray(va[placed]); glUseProgram(p.id); spread(p.id);
+            if (placed) glDrawElementsInstanced(GL_TRIANGLES, 3, GL_UNSIGNED_INT, nullptr, 1); else glDrawElements(GL_TRIANGLES, 3, GL_UNSIGNED_INT, nullptr); while (glGetError()) {} glFinish(); progDrawn(p.id, nowSeconds() - was); p.loc.clear(); { std::lock_guard<std::mutex> l(job->m); job->made[a.vs + " " + a.fs + " " + a.def] = p; } job->ready++; }
+        glUseProgram(0); glBindFramebuffer(GL_FRAMEBUFFER, 0); glDeleteFramebuffers(3, fb); glDeleteTextures(4, t); glBindVertexArray(0); glDeleteVertexArrays(2, va); glDeleteBuffers(3, b); glFinish(); glfwMakeContextCurrent(nullptr); if (!--job->busy) { load::busyBeside(false); fprintf(stderr, "%d programs for the first picture: made and drawn with in %.2fs, beside the start\n", int(job->ready), nowSeconds() - t0); } });
+}
+void warmWait() {
+    if (!job || job->first.empty()) return; static char words[80]; snprintf(words, sizeof words, "Preparing the light"); load::Step now(words);
+    load::away([] { while (job->busy) { snprintf(words, sizeof words, "Preparing the light, program %d of %d", std::min(int(job->ready) + 1, int(job->ask.size())), int(job->ask.size())); std::this_thread::sleep_for(std::chrono::milliseconds(40)); } for (auto& t : job->first) t.join(); }); job->first.clear();
 }
 void Renderer::warmLater() {      // called once the general programs stand: the rest goes to the other thread
-    if (!job) return; job->want = stillWanted(); job->left = int(job->want.size()); job->t0 = nowSeconds(); glBindVertexArray(vaoS); GLint b = 0; glGetIntegerv(GL_ELEMENT_ARRAY_BUFFER_BINDING, &b); job->index = GLuint(b);
+    if (!job) return; warmWait(); job->want = stillWanted(); std::stable_sort(job->want.begin(), job->want.end(), [](int a, int b) { auto turn = [](int id) { return id % NBAND == 0 ? 0 : id == NCLASS * NBAND - 1 ? 1 : 2; }; return turn(a) < turn(b); });      /* near by first, then what draws all that is far, then the middle distance */ job->left = int(job->want.size()); job->t0 = nowSeconds(); glBindVertexArray(vaoS); GLint b = 0; glGetIntegerv(GL_ELEMENT_ARRAY_BUFFER_BINDING, &b); job->index = GLuint(b);
     for (GLuint k = 0; k < 8; k++) { Attr& a = job->attr[k]; glGetVertexAttribiv(k, GL_VERTEX_ATTRIB_ARRAY_ENABLED, &a.on); glGetVertexAttribiv(k, GL_VERTEX_ATTRIB_ARRAY_SIZE, &a.size); glGetVertexAttribiv(k, GL_VERTEX_ATTRIB_ARRAY_TYPE, &a.type); glGetVertexAttribiv(k, GL_VERTEX_ATTRIB_ARRAY_NORMALIZED, &a.norm); glGetVertexAttribiv(k, GL_VERTEX_ATTRIB_ARRAY_STRIDE, &a.stride); glGetVertexAttribiv(k, GL_VERTEX_ATTRIB_ARRAY_BUFFER_BINDING, &a.buf); glGetVertexAttribPointerv(k, GL_VERTEX_ATTRIB_ARRAY_POINTER, &a.at); }
-    glFinish(); const GLuint frame = ubo; job->th = std::thread([this, frame] {
-        glfwMakeContextCurrent(job->win); GLuint va = 0, fb = 0, t[4]; glGenVertexArrays(1, &va); glBindVertexArray(va); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, job->index); for (GLuint k = 0; k < 8; k++) { const Attr& a = job->attr[k]; if (!a.on) continue; glBindBuffer(GL_ARRAY_BUFFER, GLuint(a.buf)); glEnableVertexAttribArray(k); glVertexAttribPointer(k, a.size, GLenum(a.type), GLboolean(a.norm), a.stride, a.at); }
+    glFinish(); const GLuint frame = ubo; job->busy = int(job->win.size()); for (GLFWwindow* w : job->win) job->th.emplace_back([this, frame, w] {
+        glfwMakeContextCurrent(w); GLuint va = 0, fb = 0, t[4]; glGenVertexArrays(1, &va); glBindVertexArray(va); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, job->index); for (GLuint k = 0; k < 8; k++) { const Attr& a = job->attr[k]; if (!a.on) continue; glBindBuffer(GL_ARRAY_BUFFER, GLuint(a.buf)); glEnableVertexAttribArray(k); glVertexAttribPointer(k, a.size, GLenum(a.type), GLboolean(a.norm), a.stride, a.at); }
         const GLenum in[4] = {GL_RGBA8, GL_RGB10_A2, GL_RGBA16F, GL_DEPTH_COMPONENT32F}, f[4] = {GL_RGBA, GL_RGBA, GL_RGBA, GL_DEPTH_COMPONENT}, ty[4] = {GL_UNSIGNED_BYTE, GL_UNSIGNED_INT_2_10_10_10_REV, GL_HALF_FLOAT, GL_FLOAT}, out[3] = {GL_COLOR_ATTACHMENT0, GL_COLOR_ATTACHMENT0 + 1, GL_COLOR_ATTACHMENT0 + 2};
         glGenFramebuffers(1, &fb); glBindFramebuffer(GL_FRAMEBUFFER, fb); glGenTextures(4, t); for (int k = 0; k < 4; k++) { glBindTexture(GL_TEXTURE_2D, t[k]); glTexImage2D(GL_TEXTURE_2D, 0, GLint(in[k]), 16, 16, 0, f[k], ty[k], nullptr); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST); glFramebufferTexture2D(GL_FRAMEBUFFER, k < 3 ? out[k] : GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, t[k], 0); } glDrawBuffers(3, out); glViewport(0, 0, 16, 16);
         glEnable(GL_DEPTH_TEST); glDepthFunc(GL_NEVER); glDisable(GL_CULL_FACE); glBindBufferBase(GL_UNIFORM_BUFFER, 0, frame);
-        for (int id : job->want) { if (job->stop) break; Prog p = compileStill(id / NBAND, id % NBAND); glUseProgram(p.id);
-            GLint n = 0; glGetProgramiv(p.id, GL_ACTIVE_UNIFORMS, &n); int unit = 0; for (GLint k = 0; k < n; k++) { char nm[96]; GLsizei l = 0; GLint size = 0; GLenum type = 0; glGetActiveUniform(p.id, GLuint(k), sizeof nm, &l, &size, &type, nm); const bool plain = (type >= GL_FLOAT_VEC2 && type <= GL_FLOAT_MAT4) || type == GL_FLOAT || type == GL_INT || type == GL_UNSIGNED_INT || (type >= 0x8DC6 && type <= 0x8DC8); if (plain) continue; const GLint at = glGetUniformLocation(p.id, nm); if (at >= 0) glUniform1i(at, unit++); }      // two kinds of texture may not share a unit
-            glDrawElements(GL_TRIANGLES, 3, GL_UNSIGNED_INT, nullptr); glWell("programs"); glFinish(); p.loc.clear(); std::lock_guard<std::mutex> l(job->m); job->done.push_back({id, p}); }
-        glUseProgram(0); glBindFramebuffer(GL_FRAMEBUFFER, 0); glDeleteFramebuffers(1, &fb); glDeleteTextures(4, t); glDeleteVertexArrays(1, &va); glFinish(); glfwMakeContextCurrent(nullptr); job->over = true; });
+        for (int k; !job->stop && (k = job->at++) < int(job->want.size());) { const int id = job->want[size_t(k)]; Prog p = compileStill(id / NBAND, id % NBAND); const double was = nowSeconds(); glUseProgram(p.id);
+            spread(p.id);
+            glDrawElements(GL_TRIANGLES, 3, GL_UNSIGNED_INT, nullptr); glWell("programs"); glFinish(); progDrawn(p.id, nowSeconds() - was); p.loc.clear(); std::lock_guard<std::mutex> l(job->m); job->done.push_back({id, p}); }
+        glUseProgram(0); glBindFramebuffer(GL_FRAMEBUFFER, 0); glDeleteFramebuffers(1, &fb); glDeleteTextures(4, t); glDeleteVertexArrays(1, &va); glFinish(); glfwMakeContextCurrent(nullptr); job->busy--; });
 }
 void Renderer::warmTake() {      // once a frame
-    if (!job || !job->th.joinable() || --job->wait > 0) return; std::pair<int, Prog> got{-1, {}}; { std::lock_guard<std::mutex> l(job->m); if (!job->done.empty()) { got = job->done.front(); job->done.erase(job->done.begin()); } }
-    if (got.first >= 0) { pStill[got.first / NBAND][got.first % NBAND] = got.second; job->wait = 6; if (!--job->left) { late = false; fprintf(stderr, "all %zu programs for classes of materials in use after %.1fs\n", job->want.size(), nowSeconds() - job->t0); } } else if (job->over) warmEnd();
+    if (!job || job->th.empty() || --job->wait > 0) return; std::pair<int, Prog> got{-1, {}}; { std::lock_guard<std::mutex> l(job->m); if (!job->done.empty()) { got = job->done.front(); job->done.erase(job->done.begin()); } }
+    if (got.first >= 0) { pStill[got.first / NBAND][got.first % NBAND] = got.second; job->wait = 6; if (!--job->left) { late = false; fprintf(stderr, "all %zu programs for classes of materials in use after %.1fs\n", job->want.size(), nowSeconds() - job->t0); progTable("after the last class of materials"); } } else if (!job->busy && !job->left) warmEnd();
 }
-void warmEnd() { if (!job) return; job->stop = true; if (job->th.joinable()) job->th.join(); glfwDestroyWindow(job->win); delete job; job = nullptr; }
+void warmEnd() { if (!job) return; job->stop = true; for (auto& t : job->first) t.join(); for (auto& t : job->th) t.join(); for (auto* w : job->win) glfwDestroyWindow(w); delete job; job = nullptr; }
 #else
 // In a browser there is one context, but the driver works beside the page: two programs at a time are handed to it and taken when it says that they are done.
 bool stillMaking(unsigned id);      // render.cpp
 struct Warmer { std::vector<int> want; std::vector<std::pair<int, Renderer::Prog>> making; }; static Warmer job;
-void warmBegin(Renderer&, GLFWwindow*) {} void warmEnd() {} void Renderer::warmLater() { job.want = stillWanted(); job.making.clear(); }
+bool warmMade(const char*, const char*, const std::string&, Renderer::Prog&) { return false; }
+void warmBegin(Renderer&, GLFWwindow*) {} void warmEnd() {} void warmWait() {} void Renderer::warmFirst() {} void Renderer::warmLater() { job.want = stillWanted(); job.making.clear(); }
 void Renderer::warmTake() {
     compiled(); for (size_t k = 0; k < job.making.size(); k++) if (!stillMaking(job.making[k].second.id)) { pStill[job.making[k].first / NBAND][job.making[k].first % NBAND] = job.making[k].second; job.making.erase(job.making.begin() + long(k)); break; }
     while (job.making.size() < 2 && !job.want.empty()) { const int id = job.want.back(); job.want.pop_back(); job.making.push_back({id, compileStill(id / NBAND, id % NBAND)}); } if (job.making.empty()) late = false, fprintf(stderr, "programs for classes of materials in use\n");

@@ -41,8 +41,8 @@ export function checkSchool(id) { if (!schoolIds.has(id)) refuse("Please choose 
 
 // ---- looks ----
 
-const WEAR = ["hood", "bag", "coat", "jacket", "scarf", "tote", "sling", "muffs"];
-const NUMBERS = { body: [0, 7, 0], hair: [0, 1, 0], outfit: [0, 2, 0], cap: [0, 2, 0], low: [0, 4, 0] }, SIZES = { height: [.8, 1.2, 1], wide: [.8, 1.3, 1] };      // least, most, when missing
+const WEAR = ["hood", "bag", "coat", "jacket", "scarf", "tote", "sling", "muffs", "vest"];
+const NUMBERS = { body: [0, 7, 0], hair: [0, 1, 0], outfit: [0, 2, 0], cap: [0, 2, 0], low: [0, 6, 0] }, MAYBE = { style: [0, 5], over: [3, 5], denim: [0, 1] } /* left out where missing: the engine then chooses */, SIZES = { height: [.8, 1.2, 1], wide: [.8, 1.3, 1] };      // least, most, when missing
 const COLOURS = { hairC: "2a2422", skin: "c08a6a", top: "1a1b1e", legs: "45608a", shoes: "c9c6be", bagC: "1b1c1f", capC: "733042", skirt: "1c1d20" };
 // Always gives a whole look: a number out of range is moved into it, what makes no sense becomes the usual value, other keys are dropped.
 // "face" is not taken from here: only the server says which face somebody has.
@@ -50,6 +50,7 @@ export function checkLook(look) {
     if (look === null || typeof look !== "object" || Array.isArray(look)) refuse("The character is missing.");
     const out = { v: 1 }, num = (v, [lo, hi, usual]) => typeof v === "number" && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : usual;
     for (const k in NUMBERS) out[k] = Math.round(num(look[k], NUMBERS[k]));
+    for (const k in MAYBE) if (typeof look[k] === "number" && Number.isFinite(look[k])) out[k] = Math.round(num(look[k], [...MAYBE[k], 0]));
     for (const k in SIZES) out[k] = Math.round(num(look[k], SIZES[k]) * 1000) / 1000;
     for (const k in COLOURS) out[k] = typeof look[k] === "string" && /^[0-9a-f]{6}$/i.test(look[k]) ? look[k].toLowerCase() : COLOURS[k];
     out.wear = Array.isArray(look.wear) ? WEAR.filter(w => look.wear.includes(w)) : [];

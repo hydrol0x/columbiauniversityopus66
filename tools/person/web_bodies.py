@@ -29,7 +29,7 @@ for b, (J, up, P, pics) in enumerate(E):
         pic = pics[p['layer']].replace('/', '_'); used.add(pics[p['layer']]); parts.append(dict(name=name, pic=pic, kind=int(p['kind']), tint=int(d['x'][0, 3]), v=len(d), i=int(t.size), at=len(blob))); blob += c.tobytes() + i
     head = json.dumps(dict(body=b, parts=parts, eyes=np.round(T[[-6, -5]], 4).tolist()), separators=(',', ':')).encode(); head += b' ' * (-len(head) % 4); open('%s/%d.bin' % (OUT, b), 'wb').write(struct.pack('<I', len(head)) + head + blob); print(b, NAMES[b], len(parts), 'parts', (len(blob) + len(head)) // 1024, 'KB')
     if b == 0 and len(sys.argv) > 2: print(T[HEAD], J[HEAD])
-total = 0
+total = 0; used |= {f'cast/{f[:-6]}' for q in used if q in ('cast/boxy0', 'cast/crew0', 'cast/wide0') for f in os.listdir(ROOT + '/cast') if f.startswith(q[5:-1]) and f.endswith('_c.jpg')}      # one cut, several pictures of it (wear.py): cut() in web/portrait.js picks one
 for q in sorted(used):
     f = OUT + '/' + q.replace('/', '_'); size = 512; c = Image.fromarray((picture(q) * 255).astype(np.uint8)); a = Image.fromarray((picture(q, 'h') * 255).astype(np.uint8)); n = Image.fromarray((picture(q, 'n') * 255).astype(np.uint8)); c.putalpha(a.resize(c.size)); c.resize((size, size), Image.BOX).save(f + '_c.webp', quality=82, alpha_quality=80, exact=True); n.resize((size, size), Image.BOX).save(f + '_n.webp', quality=80); total += os.path.getsize(f + '_c.webp') + os.path.getsize(f + '_n.webp')
 print(len(used), 'pictures twice', total // 1024, 'KB')

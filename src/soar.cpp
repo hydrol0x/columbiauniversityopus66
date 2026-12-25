@@ -27,11 +27,11 @@ struct Sky {
         b.flap += ((b.beats ? 1.f : 0.f) - b.flap) * std::min(1.f, dt * 5); b.beat += dt * TAU * rate; b.w[2] = b.w[0]; b.w[3] = b.w[1]; b.w[0] = arm + b.flap * up * std::sin(b.beat); b.w[1] = hand + b.flap * upHand * std::sin(b.beat - .8f);
         const Quat q = about({0, 0, 1}, b.yaw) * about({0, 1, 0}, -std::atan(b.climb) - .04f) * about({1, 0, 0}, -b.bank); b.q0 = b.q; b.q = q; if (!b.shown) { b.q0 = b.q; b.p0 = b.p; b.w[2] = b.w[0]; b.w[3] = b.w[1]; b.shown = true; }
     }
-    // ---- the hawk. The day has pieces of ten minutes; in two of five one comes gliding in, goes round over one of its places for some minutes and is off again
+    // ---- the hawk. The day has pieces of ten minutes; in one of five one comes gliding in, goes round over one of its places for some minutes and is off again
     vec3 circling(float t) const { const float a = from + sense * t * 10.5f / ring, far = 430; const float i = 1 - smoothstep(0, 60, t), o = smoothstep(250, 320, t); return hub + vec3{std::cos(in) * i * far + std::cos(out) * o * far + std::cos(a) * ring, std::sin(in) * i * far + std::sin(out) * o * far + std::sin(a) * ring, 9 * std::sin(t * .021f + from) + 14 * o}; }
     static bool dry() { const WeatherNow& a = weatherNow(); return a.rain + a.snow < .1f && a.mean < 14; }
     bool visit(const Moment& m, int64_t s) {      // whether one comes in this piece of the day, and where to
-        static const vec2 AT[] = {{10, -140}, {345, -170}, {215, -390}, {-425, -120}, {60, 95}}; Rng r(mixed(uint64_t(s) * 7919 + uint64_t(int(m.day)) * 104729 + 5)); r.f(); const bool yes = r.f() < .4f && s >= 52 && s < 101; const vec2 c = AT[r.i(5)]; ring = r.range(20, 28); sense = r.f() < .5f ? 1.f : -1.f; in = r.f() * TAU; out = in + r.range(1.5f, 4.5f); from = r.f() * TAU; hub = {c.x, c.y, w->groundZ(c.x, c.y) + r.range(36, 60)}; return yes; }
+        static const vec2 AT[] = {{10, -140}, {345, -170}, {215, -390}, {-425, -120}, {60, 95}}; Rng r(mixed(uint64_t(s) * 7919 + uint64_t(int(m.day)) * 104729 + 5)); r.f(); const bool yes = r.f() < .2f && s >= 52 && s < 101; const vec2 c = AT[r.i(5)]; ring = r.range(20, 28); sense = r.f() < .5f ? 1.f : -1.f; in = r.f() * TAU; out = in + r.range(1.5f, 4.5f); from = r.f() * TAU; hub = {c.x, c.y, w->groundZ(c.x, c.y) + r.range(36, 60)}; return yes; }
     void hawks(const Moment& m, vec3 eye, float dt) {
         const float t = start + clock; const int64_t s = int64_t(t / 600); 
         if (s != slot) { slot = s; hawk = visit(m, s) && dry();

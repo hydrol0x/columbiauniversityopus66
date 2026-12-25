@@ -4,6 +4,7 @@
 // Every drop is a body of its own here: thrown, pulled down, held back by the air and carried by the wind (WeatherNow). The waves are the wave equation on a grid of 15 mm; what falls in pushes it down where it strikes.
 #include "cook.h"
 #include "fountains.h"
+#include "kept.h"
 #include "cascade.h"
 #include "lists.h"
 #include "meter.h"
@@ -96,6 +97,7 @@ std::vector<Fountain>& all() { static std::vector<Fountain> v; return v; }
 struct { GLuint vao = 0, vbo = 0, vaoS = 0; std::vector<Shot> s; std::vector<int> near, seen; } D;
 }  // namespace
 void addFountain(vec3 foot, float power) { Fountain f; f.foot = foot; f.power = power; all().push_back(std::move(f)); }
+void keepsFountains(kept::File& f) { std::vector<vec4> at; for (auto& q : all()) at.push_back({q.foot.x, q.foot.y, q.foot.z, q.power}); f(at); if (f.writing) return; all().clear(); for (auto& q : at) addFountain({q.x, q.y, q.z}, q.w); }      // all that the building says of them; the water makes itself
 bool fountainsRun(float day) { return yearAt(day).y > .5f; }
 void Waters::step(Renderer& R, const Camera& cam, const vec4 pl[6], float dt) {
     D.near.clear(); D.seen.clear(); D.s.clear(); static const bool off = getenv("NOFOUNTAIN");
