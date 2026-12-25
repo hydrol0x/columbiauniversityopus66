@@ -3,6 +3,7 @@
 #include <map>
 #include <set>
 #include "cook.h"
+#include "meshoptimizer/meshoptimizer.h"
 #include "load.h"
 #include "person.h"
 #include "render.h"
@@ -299,7 +300,16 @@ void Renderer::castPeople(const mat4& m, int map) {      // into the part of a s
 void personArk(Ark& a) {
     const auto keep = S; if (a.out) {
         S = decltype(S)(); personRead(); std::vector<Corner> v; std::vector<uint32_t> i; if (a.tier == 0) for (auto& p : S.part) if (p.ranges > 1) p.r[0] = p.r[1];
-        std::map<uint32_t, Piece::R> done; for (auto& p : S.part) for (int r = 0; r < p.ranges; r++) { const uint32_t was = p.r[r].first; if (auto f = done.find(was); f != done.end()) { p.r[r] = f->second; continue; } Piece::R n{uint32_t(i.size()), p.r[r].count, 0}; std::vector<uint32_t> id(S.v.size() - p.r[r].base, ~0u); for (uint32_t k = 0; k < p.r[r].count; k++) { uint32_t& m = id[S.i[was + k] - p.r[r].base]; if (m == ~0u) { m = uint32_t(v.size()); Corner c = S.v[S.i[was + k]]; for (float& f : c.p) f = std::round(f * 8192) / 8192; v.push_back(c); } i.push_back(m); } n.base = 0; done[was] = n; p.r[r] = n; }
+        std::map<uint32_t, Piece::R> done; for (auto& p : S.part) for (int r = 0; r < p.ranges; r++) { const uint32_t was = p.r[r].first; if (auto f = done.find(was); f != done.end()) { p.r[r] = f->second; continue; } Piece::R n{uint32_t(i.size()), p.r[r].count, 0}; std::vector<uint32_t> id(S.v.size() - p.r[r].base, ~0u); for (uint32_t k = 0; k < p.r[r].count; k++) { uint32_t& m = id[S.i[was + k] - p.r[r].base]; if (m == ~0u) { m = uint32_t(v.size()); Corner c = S.v[S.i[was + k]]; for (float& f : c.p) f = std::round(f * 8192) / 8192; v.push_back(c); } i.push_back(m); } n.base = 0;
+#ifndef __EMSCRIPTEN__
+            if (a.tier == 1 && r == 0 && n.count > 3000) {      // the finest mesh to a millimetre
+                std::vector<float> at(v.size() * 5); for (size_t k = 0; k < v.size(); k++) { const vec3 q = unpackN(v[k].n); const float o[5] = {q.x, q.y, q.z, v[k].uv[0] / 65535.f, v[k].uv[1] / 65535.f}; memcpy(&at[k * 5], o, 20); } const float W[5] = {.002f, .002f, .002f, .05f, .05f}; std::vector<uint32_t> t(n.count);
+                n.count = uint32_t(meshopt_simplifyWithAttributes(t.data(), &i[n.first], n.count, v[0].p, v.size(), sizeof(Corner), at.data(), 20, W, 5, nullptr, 0, .0011f, meshopt_SimplifySparse | meshopt_SimplifyErrorAbsolute, nullptr)); i.resize(n.first); i.insert(i.end(), t.begin(), t.begin() + n.count); }
+#endif
+            done[was] = n; p.r[r] = n; }
+#ifndef __EMSCRIPTEN__
+        if (a.tier == 1) { std::vector<Corner> o(v.size()); o.resize(meshopt_optimizeVertexFetch(o.data(), i.data(), i.size(), v.data(), v.size(), sizeof(Corner))); v.swap(o); }
+#endif
         S.v.swap(v); S.i.swap(i); }
     a(S.cast, S.pics, S.rest, S.parent, S.clip, S.gait, S.part, S.v, S.ok, capped); a.triangles(S.i); if (a.out) S = keep;
 }

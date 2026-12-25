@@ -2,7 +2,8 @@
 #pragma once
 #include <string>
 #include <vector>
-struct World; struct Player; struct Renderer; struct Ark;
+#include "render.h"
+struct Player; struct Ark;
 struct Cook {
     World& w; Player& me; Renderer& r; int tier = 2;
     enum { OWN = 6 };                            // blocks with a content of their own; the others are slices of meshes
@@ -10,7 +11,7 @@ struct Cook {
     std::string name(int k) const;
     void block(Ark& a, int k);                   // writes or reads one of them, in their order
     int rest(int k, std::string* needs = nullptr, const char** words = nullptr);      // and what each device does for itself: programs, pictures, people
-    int several(const std::string& dir, const std::string& tiers); void prepare();                              // before writing: makes the meshes as light as the tier wants them
+    int several(const std::string& dir, const std::string& tiers); void prepare(); void readable(std::vector<Ink>& ink, std::vector<Renderer::PrintGroup>& g);                              // before writing: makes the meshes as light as the tier wants them
     // meshes that go to the graphics card piece by piece
     struct Big { int what = 0, size = 0; uint64_t n = 0; unsigned from = 0; /* while writing: the buffer of the card that holds it, if it is written as it is */ }; std::vector<Big> big; struct Slice { int big; uint64_t from, n; }; std::vector<Slice> slice; void cut(); std::vector<unsigned> id;
 };

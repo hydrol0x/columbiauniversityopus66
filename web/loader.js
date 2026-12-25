@@ -37,11 +37,11 @@ async function part(name, size, tick) {
 
 // Files by name. They lie here as they came; when the engine will want one it is unpacked by a worker, and let go of once it has been read.
 class Files {
-  constructor() { this.raw = new Map(); this.open = new Map(); this.asked = new Set(); this.jobs = new Map(); this.ids = 0; this.workers = []; this.turn = 0; this.fault = null; this.bell = null; }
+  constructor() { this.raw = new Map(); this.open = new Map(); this.asked = new Set(); this.jobs = new Map(); this.ids = 0; this.workers = []; this.turn = 0; this.fault = null; this.bells = []; }
   start() { const n = Math.max(1, Math.min(3, (navigator.hardwareConcurrency || 2) - 1)); for (let k = 0; k < n; k++) { const w = new Worker(new URL('loader-worker.js', here)); w.onmessage = e => this.done(e.data); w.onerror = e => this.stop(e.message || 'the helper could not be started'); this.workers.push(w); } }
   stop(text) { this.fault = Error('The world could not be unpacked: ' + text); this.ring(); }
-  ring() { const b = this.bell; this.bell = null; if (b) b(); }
-  news() { return new Promise(r => { this.bell = r; }); }      // until something has come in or been unpacked
+  ring() { const b = this.bells; this.bells = []; for (const r of b) r(); }
+  news() { return new Promise(r => this.bells.push(r)); }      // until something has come in or been unpacked
   add([path, , at, size, kind, , keep, second], bytes) { this.raw.set(path, {kind, keep, bytes: bytes.subarray(at, at + size), more: second ? bytes.subarray(second[0], second[0] + second[1]) : null}); this.names = null; }
   done({id, out, error}) { const path = this.jobs.get(id); this.jobs.delete(id); this.asked.delete(path); if (error) return this.stop(path + ': ' + error); this.open.set(path, out); this.ring(); }
   prepare(path) {      // true: it can be read
@@ -49,6 +49,7 @@ class Files {
     const bytes = f.bytes.slice(), more = f.more && f.more.slice(); this.workers[this.turn++ % this.workers.length].postMessage({id, kind: f.kind, bytes, more}, more ? [bytes.buffer, more.buffer] : [bytes.buffer]); return false;
   }
   has(list) { let all = true; for (const n of list.split(',')) { if (n.endsWith('*')) { const p = n.slice(0, -1); this.names ||= [...this.raw.keys()]; for (const q of this.names) if (q.startsWith(p)) all = this.prepare(q) && all; } else if (!n.startsWith('gen:') && (this.raw.has(n) || !this.whole)) all = this.prepare(n) && all; } return all; }      // of what is not in the bundle nobody waits once everything has come
+  async until(list) { while (!this.has(list)) { if (this.fault) throw this.fault; await this.news(); } }
   file(n) { const o = this.open.get(n); if (o) return o; const f = this.raw.get(n); return f && !f.kind ? f.bytes : null; }
   taken(n) { const f = this.raw.get(n); if (f && !f.keep) { this.raw.delete(n); this.open.delete(n); } else if (f && f.keep === 1) this.open.delete(n); }
 }
@@ -66,7 +67,7 @@ export async function boot({canvas, tier = suggestTier(), onProgress = () => {},
   const wasm = await part(index.engine.wasm, index.engine.size, tick), {default: create} = await import(new URL(index.engine.js, here).href);
   let light = null; const Module = await create({canvas, wasmBinary: wasm, print: t => console.log(t), printErr: t => console.warn(t), has: n => files.has(n), file: n => files.file(n), taken: n => files.taken(n),
     // the light of another hour is brought when it is first asked for: true means that the engine has to wait (web_light)
-    needLight: k => { const n = k ? index.later[tier][0] : sets[0]; if (have.has(n)) return false; light ||= (async () => { try { await bring(n, () => {}); while (!files.has('assets/light/*')) { if (files.fault) throw files.fault; await files.news(); } Module._web_light(k); } catch (e) { console.warn(e); } light = null; })(); return true; }});
+    needLight: k => { const n = k ? index.later[tier][0] : sets[0]; if (have.has(n)) return false; light ||= (async () => { try { await bring(n, () => {}); await files.until('assets/light/*'); Module._web_light(k); } catch (e) { console.warn(e); } light = null; })(); return true; }});
   log.push(['engine', performance.now() - t0]); const box = canvas.getBoundingClientRect(), bad = Module._web_start(Math.max(16, Math.round(box.width || innerWidth)), Math.max(16, Math.round(box.height || innerHeight)), tier);
   if (bad) throw Error(bad === -3 ? 'This graphics card cannot draw to high-range pictures, which the world needs.' : 'The graphics driver refused the world (code ' + bad + ').');
   for (let last = -1, was = ''; ;) {
@@ -77,7 +78,7 @@ export async function boot({canvas, tier = suggestTier(), onProgress = () => {},
   }
   await all; log.push(['in the world', performance.now() - t0]); Module.startLog = log; Module.tier = tier; Module.downloaded = total; onProgress('Welcome', 1);
   // the recordings come after the start: nobody has to wait for them
-  Module.sound = bring('sound', () => {}).then(() => { files.has('assets/sound/*'); Module._web_sound(); }).catch(e => console.warn('no sound:', e.message));
+  Module.sound = bring('sound', () => {}).then(() => files.until('assets/sound*')).then(() => Module._web_sound()).catch(e => console.warn('no sound:', e.message));
   if (await cache()) { const keep = new Set([index.engine.wasm, ...Object.values(index.sets).flatMap(s => s.parts.map(p => p[0]))].map(n => new URL(n, here).href)); store.keys().then(k => { for (const q of k) if (!keep.has(q.url)) store.delete(q); }).catch(() => {}); }
   return Module;
 }
