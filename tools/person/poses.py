@@ -24,10 +24,10 @@ def loose(G, s, out=0, ahead=0, bend=9, slope=3, back=12, turn_=0):
     G[:, ID['clavicle' + s]] = S3 @ axis(X, -slope * sg) @ axis(Z, -back * .3 * sg); G[:, ID['upperarm' + s]] = H @ axis(X, (out - 3.5) * sg) @ axis(Y, 5 - ahead); G[:, ID['lowerarm' + s]] = G[:, ID['upperarm' + s]] @ axis(X, -2 * sg) @ axis(Y, -bend); G[:, ID['hand' + s]] = G[:, ID['lowerarm' + s]] @ axis(Y, 2) @ axis(Z, turn_ * sg)
 def stance(name, src, side=1, shift=.036, tilt=5., feet=None, slouch=1., twist=6., nod=0., curl=.8, live=.7, arms=None, pick=None, headroll=2.5, knee=5.):
     """side: the leg that stands (1 left, -1 right)"""
-    G0, p0 = world(src); n = len(G0); H = M.rig.H; G = G0.copy(); pel = (p0 - p0.mean(0)) * [.8, .8, 0]; mean = [ortho(G0[:, ID[b]].mean(0)) for b in TRUNK]
+    G0, p0 = world(src); n = len(G0); H = M.rig.H; G = G0.copy(); pel = (p0 - p0.mean(0)) * [.6, .3, 0]; mean = [ortho(G0[:, ID[b]].mean(0)) for b in TRUNK]
     pit = np.array([-3, -9, -7, 0, 10, 2]) * slouch + np.array([0, 0, 0, 0, .45, .55]) * nod; roll = np.array([1, .45, -.25, -.75, -.35, 0]) * tilt * side + np.array([0, 0, 0, 0, .4, 1]) * headroll * side; yaw = np.array([-1, -.4, .2, .5, .3, 0]) * twist * side      # hips, small of the back, chest, neck, head
     for b, m, p, r, y in zip(TRUNK, mean, pit, roll, yaw): i = ID[b]; G[:, i] = axis(Z, y) @ axis(X, r) @ axis(Y, p) @ ortho(np.eye(3) + live * (m.T @ G0[:, i] - np.eye(3)))
-    pel += [.022 * slouch, side * shift, 0]; feet = feet or (((.01, .060, 9), (.09, -.145, -27)) if side > 0 else ((.09, .145, 27), (.01, -.060, -9))); l1, l2 = lens(); A = {}
+    pel += [.022 * slouch, side * min(shift, .054), 0]; feet = feet or (((.01, .060, 9), (.09, -.145, -27)) if side > 0 else ((.09, .145, 27), (.01, -.060, -9))); l1, l2 = lens(); A = {}
     for s, (x, y, a) in zip(('_l', '_r'), feet): G[:, ID['foot' + s]] = G[:, ID['ball' + s]] = axis(Z, a); A[s] = np.array([x - .050, y, H[ID['foot_l'], 2]]) * np.ones((n, 3))
     far = np.sqrt(l1 * l1 + l2 * l2 + 2 * l1 * l2 * np.cos(np.radians(knee))); r = []
     for s in A: th = np.einsum('kij,j->ki', G[:, 0], H[ID['thigh' + s]] - H[0]) + pel; q = A[s] - th; full = far if (s == '_l') == (side > 0) else (l1 + l2) * .998; r.append(A[s][:, 2] + np.sqrt(full ** 2 - q[:, 0] ** 2 - q[:, 1] ** 2) - th[:, 2])
