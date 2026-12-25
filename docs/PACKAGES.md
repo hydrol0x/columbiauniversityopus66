@@ -44,6 +44,8 @@ git merge origin/main
 | Realism pass: find what gives it away | walk the whole map and write down everything by which one sees that it is not a photograph; finding and listing, not mending; see "Realism pass" below. Several can do this at once, each in a part of the map named in the line | `docs/REALISM.md` (new), pictures in `docs/realism/` | none | |
 | Law School bridge, SIPA and what lies round it | the owner finds many things there subtly wrong, the tables first of all; everything to be checked piece by piece against photographs of the real place; see "Law School bridge and SIPA" below | `src/area_revson*.cpp`, `src/area_tables.cpp` (the part for Revson Plaza), `src/b_law.cpp`, `src/b_sipa.cpp`, `src/b_wien*.cpp`, `src/b_casa.cpp`, `src/b_eastcampus.cpp` | none | |
 | Interactivity | decide which things on the map one can use and how, then build it; see "Interactivity" below. Sitting on benches is already being made and belongs to the other side | `src/interact*` (new), a few lines in `src/player.*`, `src/main.cpp`, `src/panel.cpp`, `src/sound_world.cpp`, and the file that builds the thing itself | none | |
+| Air conditioners | window units, cases of split units and the machines on roofs made anew: shape, sheet metal, grilles, grime and the marks they leave on the wall; see "Air conditioners" below | `src/aircon.cpp` (new) for the models; today's are `ac_window` and `ac_unit_roof` (search for the names), `src/area_clutter.cpp` (split units), `src/area_dodgenorth.cpp` (`dg_ac`) | none | |
+| Flyers and notices | paper on doors, boards, poles and in windows made anew: sheets that curl, tape and staples, sharp print, wear and torn remains; see "Flyers and notices" below | `src/flyers.cpp` (new) for the sheets; today's are spread over the buildings (`notice`, `poster`, `leaflets` in `src/b_*.cpp`, `src/gate.cpp`, `src/borders.cpp`, `src/shops.cpp`), print through `shaders/print.*` | none | |
 
 ## More about some of them
 
@@ -105,6 +107,22 @@ git merge origin/main
 - Playing together: what one person opens or carries the others must see. Keep the state of each thing small (a number of the thing and of its state) and speak with whoever makes `src/online*` before fixing how it is stored.
 - New things that move are not part of the still world: they must follow `src/kept.h`, throw a shadow, stand in the way or let one pass (`src/blockers.cpp`), and cost nothing while nobody is near.
 - Each one comes with a small test: a line in the `--walk` script or a picture list that shows it before, during and after.
+
+**Air conditioners**
+
+- What there is in reality: window units of three or four makes and ages (small and large, white gone yellow, beige, grey), sticking out 20 to 40 cm and tipped slightly outwards, on brackets or a board, with the side panels that unfold like an accordion, foam or a sheet of plastic in the gap; sleeve units through the wall under a window with only a grille outside; cases of split units on brackets or roofs with their pipes in a white cover; on roofs the large machines on steel beams, with fans under a wire guard, ducts and railings.
+- Shape close by: pressed louvres with depth, thin fins of aluminium behind the grille (some bent), seams of the sheet, screws, folded edges, the drain and its drip, cable and pipes. Few triangles far away: from the street most are small, and there are hundreds.
+- Surface: painted steel with a slight orange peel, chalked and faded on top, rust from the edges, screws and the foot, soot in the louvres, dust on the fins, droppings on top, a few stickers without real marks. No two next to each other the same: age, tilt, colour and dirt from the place of the window.
+- What they leave behind: streaks of rust and lime below them on brick and stone, a darker damp spot on the sill or the pavement in summer; in winter some wrapped in a cover or taken in.
+- Where: compare the fronts on Broadway, Amsterdam Avenue and the side streets, John Jay and the other halls with photographs; how many windows have one and in which sash. No real marks or names of makers.
+
+**Flyers and notices**
+
+- Where paper hangs in reality: doors and their glass from inside and outside, notice boards in lobbies and on the paths, lamp posts and the poles of traffic lights, bus shelters, building hoardings, shop windows. Dense layers on boards, one or two on a door, hardly any on listed stone.
+- The sheet: letter and tabloid size, thin, with real curl: corners that lift, a wave between two strips of tape, bubbles where rain got under it; light shines through a little; a shadow under the lifted edge. Tape (clear, blue, masking), staples, drawing pins, a plastic sleeve; tear-off strips at the foot with some missing.
+- Print sharp enough to read at arm's length: invented events, rooms to let, tutoring, lost cats, office hours, notices such as "please use other door", in believable layouts and colours of paper. No real names, numbers, addresses, logos or people; no picture taken from a photograph.
+- Wear: faded reds, yellowed edges, creases, runs of ink after rain, scribbles, torn remains with only corners and tape left, staples from years on wooden posts, marks of old glue on metal.
+- One place in the code that hangs up a group of them, given a surface, how dense and how old, so that every door and board can use it; each sheet different, and the same after every start. They are part of the still world and must follow `src/kept.h`; far away they cost almost nothing.
 
 ## Who is working on what
 
