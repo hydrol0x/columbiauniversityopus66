@@ -122,7 +122,7 @@ def calm(d, lods, short, loose=True):
 def fall(d, lods, much=.62):
     """trouser legs fall from the knee in a few soft folds and end open on the shoe, not gathered"""
     from scipy.ndimage import gaussian_filter
-    J = d['joints']; r = []; Sb, Nb, skin = skinned(d); knee = J[ID['calf_l']][2]; zs = np.arange(.0, knee + .16, .015); m_ = 32; grid = {}
+    J = d['joints']; r = []; Sb, Nb, skin = skinned(d); knee = J[ID['calf_l']][2]; zs = np.arange(.0, knee + .16, .015); m_ = 32; grid, foot = {}, {}
     for l in lods:
         v = l.v.copy()
         for s in (1, -1):
@@ -132,7 +132,9 @@ def fall(d, lods, much=.62):
                 for j in range(lo): G[:, j] = np.maximum(G[:, j], G[:, lo] * (1 + .10 * (lo - j) / lo))
                 grid[s] = G
             G = grid[s]; f = (an / (2 * np.pi) + .5) * m_ - .5; f0 = np.floor(f).astype(int); g = f - f0; h = np.clip(v[i, 2] / .015 - .5, 0, len(zs) - 1.01); h0 = h.astype(int); k = h - h0; at = lambda x, y: G[x % m_, y]; T = (at(f0, h0) * (1 - g) + at(f0 + 1, h0) * g) * (1 - k) + (at(f0, h0 + 1) * (1 - g) + at(f0 + 1, h0 + 1) * g) * k
-            w = ease((knee + .11 - v[i, 2]) / .12) * np.maximum(much, ease((.13 - v[i, 2]) / .05) * .92); v[i, :2] = ax(v[i, 2]) + rel * ((R + (T - R) * w) / np.maximum(R, 1e-6))[:, None]
+            w = ease((knee + .11 - v[i, 2]) / .12) * np.maximum(much, ease((.13 - v[i, 2]) / .05) * .92); R1 = R + (T - R) * w; z = v[i, 2]; ph = an + (.6 if s > 0 else 2.2); stack = ease((.27 - z) / .08) * ease((z - .035) / .03); wave = np.sin((z + .012 * np.sin(ph) + .006 * np.sin(2 * ph + 1)) * 2 * np.pi / (.060 + .10 * z)); R1 = R1 + stack * (.0085 * wave * (.7 + .3 * np.sin(2 * ph)) + .004); v[i, :2] = ax(z) + rel * (R1 / np.maximum(R, 1e-6))[:, None]
+            if s not in foot: foot[s] = z.min()
+            v[i, 2] = z - (foot[s] - .014 - .034 * ease((np.cos(an) + .15) / 1.1)) * ease((.42 - z) / .36)      # long enough to lie on the shoe in front and nearly on the ground behind, pushed together in a few folds above it
         k, c = pack.places(l.v); v = pack.together(k, c, v); P = np.zeros((len(c), 3)); P[k] = v; T = k[l.tri]; e = np.r_[T[:, :2], T[:, 1:], T[:, [2, 0]]]; hz = J[ID['thigh_l']][2]; m = ease((.085 - np.abs(P[:, 1])) / .04) * ease((P[:, 2] - hz + .23) / .06) * ease((P[:, 2].max() - .035 - P[:, 2]) / .05) * ease((P[:, 0] - J[ID['pelvis']][0] + .06) / .05)      # no deep crease at the fly and between the legs
         for _ in range(30 if len(l.v) > 2500 else 8): M, C = np.zeros_like(P), np.zeros(len(P)); [(np.add.at(M, e[:, i], P[e[:, 1 - i]]), np.add.at(C, e[:, i], 1)) for i in (0, 1)]; P += (M / np.maximum(C, 1)[:, None] - P) * (.6 * m * (C > 0))[:, None]
         g, i = skin.query(P); h = ((P - Sb[i]) * Nb[i]).sum(1); P += Nb[i] * (np.where(g < .05, np.clip(.007 - h, 0, .03), 0) * ease(m * 3))[:, None]
@@ -178,7 +180,8 @@ def straps(d, bag, top):
             if np.asarray(l.w)[g == i][:, ID['bag']].min() > .75 and q[:, 0].max() < J[ID['spine_03']][0]: continue
             old |= g == i
             if q[:, 2].max() < sz - .18: tails[np.sign(q[:, 1].mean())] = q[q[:, 0] < q[:, 0].min() + .02].mean(0)
-        tail = tails if len(tails) == 2 else tail; body = l.v[~old & (np.asarray(l.w)[:, ID['bag']] > .75)]; tri = l.tri[~old[l.tri].any(1)]; big = tri[np.argmax(np.linalg.norm(np.cross(l.v[tri[:, 1]] - l.v[tri[:, 0]], l.v[tri[:, 2]] - l.v[tri[:, 0]]), axis=1))]; u0 = l.uv[big].mean(0); V, U, F, W_, S = [l.v], [l.uv], [tri], [np.asarray(l.w)], [np.full(len(l.v), 255.) if l.shade is None else l.shade]; at = len(l.v)
+        l.v = l.v - np.array([0, 0, .038]); hang = np.asarray(l.w)[:, ID['bag']] > .75; zt, zb = l.v[hang, 2].max(), l.v[hang, 2].min(); e = np.clip((zt - l.v[:, 2]) / (zt - zb), 0, 1); mx = l.v[hang, 0].max(); l.v[:, 0] = np.where(hang, mx + (l.v[:, 0] - mx) * (.94 + .20 * np.sin(np.clip(e * 1.25, 0, 1) * np.pi * .72)), l.v[:, 0]); l.v[:, 2] -= hang * .012 * e      # it hangs low, its load sunk to the bottom
+        tails = {s_: q_ - [0, 0, .044] for s_, q_ in tails.items()}; tail = tails if len(tails) == 2 else tail; body = l.v[~old & (np.asarray(l.w)[:, ID['bag']] > .75)]; tri = l.tri[~old[l.tri].any(1)]; big = tri[np.argmax(np.linalg.norm(np.cross(l.v[tri[:, 1]] - l.v[tri[:, 0]], l.v[tri[:, 2]] - l.v[tri[:, 0]]), axis=1))]; u0 = l.uv[big].mean(0); V, U, F, W_, S = [l.v], [l.uv], [tri], [np.asarray(l.w)], [np.full(len(l.v), 255.) if l.shade is None else l.shade]; at = len(l.v)
         for s in (1, -1):
             end = tail[s] if tail else np.array([body[:, 0].max() - .06, s * .108, sz - .34]); rays = []
             for t in np.linspace(0, 1, 26): a = np.pi * (.93 - .93 * t); rays.append((np.array([-.012, s * (.074 + .022 * t), sz - .08]), np.array([np.cos(a), 0, np.sin(a)])))
@@ -204,6 +207,12 @@ def straps(d, bag, top):
             if len(prof) > 4 or n == 20:      # the buckle that holds the band, and a loop higher up
                 for x_, half, tall, high in ((.43, .021, .013, .0075), (.31, .027, .0045, .0135)):
                     i = int(np.argmin(np.abs(x - x_))); o = P[i] + Q[i] * .001; X, Y, Z = B[i] * half, T_[i] * tall, Q[i] * high; box = np.array([o + X * a + Y * b + Z * c * (.75 if abs(a) > .9 else 1) for c in (0, 1) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]); fb = np.array([(4, 5, 6), (4, 6, 7), (0, 1, 5), (0, 5, 4), (1, 2, 6), (1, 6, 5), (2, 3, 7), (2, 7, 6), (3, 0, 4), (3, 4, 7)]); nb = np.cross(box[fb[0][1]] - box[fb[0][0]], box[fb[0][2]] - box[fb[0][0]]); fb = fb if nb @ Q[i] > 0 else fb[:, ::-1]; corner = box[fb].reshape(-1, 3); V.append(corner); U.append(np.tile(u0, (30, 1))); F.append(np.arange(30).reshape(-1, 3) + at); W_.append(np.repeat(w[i][None], 30, 0)); S.append(np.full(30, 95.)); at += 30
+                    if x_ == .43 and n > 30:      # the loose end of the band below it
+                        h_ = 6; e_ = np.arange(h_)[:, None] / (h_ - 1); m0 = P[i] + Q[i] * .010 + e_ * [[.004, s * .016, -.115]] + Q[i] * .010 * np.sin(e_ * 5); v = np.concatenate([m0 - B[i] * .0085, m0 + B[i] * .0085]); t_ = np.array([q_ for j in range(h_ - 1) for q_ in ((j, j + 1, h_ + j + 1), (j, h_ + j + 1, h_ + j))]); t_ = np.concatenate([t_, t_[:, ::-1] + 2 * h_]); V.append(np.concatenate([v, v - Q[i] * .0008])); U.append(np.tile(u0, (4 * h_, 1))); F.append(t_ + at); W_.append(np.repeat(w[i][None], 4 * h_, 0)); S.append(np.full(4 * h_, 190.)); at += 4 * h_
+        if n > 10:      # a bottle in the pocket at the side, and the net that holds it
+            yb = np.percentile(np.abs(body[body[:, 2] < body[:, 2].min() + .2][:, 1]), 97); o = np.array([np.median(body[:, 0]), yb + .020, body[:, 2].min() + .035]); g_ = 14 if n > 30 else 7
+            for zs_, rs_, sh in (((0, .004, .165, .185, .190, .222, .224), (.02, .031, .031, .016, .017, .017, .004), 150.), ((-.012, -.004, .095, .100), (.022, .038, .040, .034), 215.)):
+                a = np.arange(g_) * 2 * np.pi / g_; v = np.concatenate([np.stack([o[0] + r_ * np.cos(a), o[1] + r_ * np.sin(a) - (.010 if sh > 200 else 0), np.full(g_, o[2] + z_)], 1) for z_, r_ in zip(zs_, rs_)]); f = np.array([w_ for i in range(len(zs_) - 1) for j in range(g_) for w_ in ((i * g_ + j, i * g_ + (j + 1) % g_, i * g_ + g_ + (j + 1) % g_), (i * g_ + j, i * g_ + g_ + (j + 1) % g_, i * g_ + g_ + j))]); w_b = np.zeros((len(v), len(BONES))); w_b[:, ID['bag']] = 1; V.append(v); U.append(np.tile(u0, (len(v), 1))); F.append(f + at); W_.append(w_b); S.append(np.full(len(v), sh)); at += len(v)
         q = pack.Lod(np.concatenate(V), np.concatenate(U), np.concatenate(F), np.concatenate(W_)); q.shade = np.concatenate(S); out.append(q)
     return out
 def collar(d, top, fold, gap):
@@ -261,6 +270,13 @@ def hung(a, folds, e):
 def pleated(v, c0, folds, z0, end):
     """less light reaches the bottom of such folds"""
     e = np.clip((z0 - v[:, 2]) / (z0 - end), 0, 1); f = hung(np.arctan2(v[:, 1], v[:, 0] - c0[0]), folds, e); return 255 * (1 - .42 * e ** .6 * np.clip(.35 - f, 0, 1.35) / 1.35)
+def banded(d, lods, trousers):
+    """a ribbed band draws the hem of a sweatshirt in, and the cloth hangs a little over it"""
+    J = d['joints']; r = []; low = None
+    for l in lods:
+        v = l.v.copy(); w = np.asarray(l.w); body = 1 - ease(w[:, ARMS].sum(1) * 2.5); low = np.percentile(v[body > .6, 2], .5) if low is None else low; u = v[:, 2] - low; c = np.array([J[ID['pelvis']][0] - .005, 0.]); k = ease((.052 - u) / .014); over = np.exp(-((u - .085) / .034) ** 2) * (u > .02)
+        f = 1 - .070 * k * body + .040 * over * body * (.75 + .25 * np.sin(np.arctan2(v[:, 1], v[:, 0] - c[0]) * 3 + 1)); v[:, :2] = c + (v[:, :2] - c) * f[:, None]; v[:, 2] -= .020 * np.exp(-((u - .070) / .028) ** 2) * body * (u > .03); v = clear(v, trousers[0], .006, body * (u < .16)); q = pack.Lod(pack.together(*pack.places(l.v), v), l.uv, l.tri, l.w); q.shade = l.shade; r.append(q)
+    return r
 def across(d, l, w):
     """the normals of a top, those of its sleeves square to the arm: a cuff moved out along them keeps an even edge"""
     J = d['joints']; n = pack.normals(l.v, l.tri)

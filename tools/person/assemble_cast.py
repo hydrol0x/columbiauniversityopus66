@@ -26,7 +26,7 @@ for n in who:
     whole = lods; raw = lambda f, uv=(1, 0, 0): more.fall(d, more.bare(whole(f, uv))) if f == 'wide' else more.bare(whole(f, uv)) if f in ('boxy', 'crew', 'wide', 'down') else whole(f, uv); HEM = dict(boxy=-.060, crew=-.050, down=-.050); SHEET = dict(down=1, boxy=3, crew=6, wide=2)      # how many pictures of each cut there are (wear.py), one after the other
     def lods(f, uv=(1, 0, 0)):
         if f == 'straight': return more.slim(d, raw('wide'))
-        if f in HEM: return more.calm(d, more.shorter(d, raw(f, uv), raw('wide'), HEM[f]), f == 'boxy', f != 'down')
+        if f in HEM: r = more.calm(d, more.shorter(d, raw(f, uv), raw('wide'), HEM[f]), f == 'boxy', f != 'down'); return more.banded(d, r, raw('wide')) if f == 'crew' else r
         ls = raw(f, uv)
         if f == 'topb_autumn': return more.hood(d, ls, lods('crew'))
         if f[:4] == 'bag_':      # as on the player: straps clear of the cloth, the bands from their lower ends laid anew on it
