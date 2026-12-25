@@ -1,6 +1,12 @@
 # Fayerweather Hall (BIN 1084459) - src/b_fayerweather.cpp
 McKim, Mead & White, 1894-96, physics until Pupin, history department since the 1930s. [D] documented, [E] engine code, [G] guess. URLs from search results, not opened.
 
+## 0. What was looked at, and what is built (src/in_fayerweather.cpp)
+Looked at: plan of the 1970s on wikicu (page of Schermerhorn; level under the entrance) [P]: two halls across the building, each with a stair against the avenue, large rooms in the pavilions. It agrees with what is built. No photograph of the inside could be opened: registrar.columbia.edu refuses programs, columbia.edu, cuit.columbia.edu and mcid.mcah.columbia.edu are closed from here.
+- Two halls with their stairs up to the next floor, the corridor between, room 310 with 96 seats with tablets [D number, G order].
+- Glazed tiles, coved ceilings with dentils, lights over the doors, linoleum [D]; colours, the chequered floor of the halls, iron and slate of the stairs, lamps, framed maps [G].
+- Not built: 313, 301M, the floors above the first landing (closed doors).
+
 ## 1. Extents, floors, doors
 - Walls x 100.09 (middle) / 100.65 .. 117.78 / 118.20, y 17.17..63.46; inner box x 101.1..117.3, y 17.7..63.0. The middle part y 27.76..53.02 stands forward; the end pavilions are 10.6 long (y 17.2..27.8 and 53.0..63.5) [E].
 - Heights count from ZF = 47.22. Window sills / heights: ground 47.46 / 3.65, second 53.49 / 3.31, third 59.00 / 3.06, attic 64.03 / 2.24 [E].

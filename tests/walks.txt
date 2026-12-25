@@ -45,7 +45,7 @@ butler_west_bed      -48 -225 0 6 0
 pulitzer_ramp        -71 -139.7 180 6 0 11.2
 pulitzer_steps       -86.4 -143.4 90 6 0 11.3
 court_and_gate 86.3 62 270 26 0
-philosophy_steps     92 -38.55 0 12 0 8.9
+philosophy_steps     92 -38.55 0 12 0 18.5
 kent_ramp            106.5 -67.8 180 9 0
 kent_steps           84.6 -62.5 -90 5 0
 low_east_walk 40.5 -30 90 40 0
@@ -86,7 +86,7 @@ butler_door_ramp     45.2 -215.4 270 9.3 0      # up the steel ramp to the landi
 butler_side_walk     47.4 -232 90 24 0         # past that ramp and the garden gates
 avery_steps          44 40.3 0 14 0 26.4
 avery_ramp           51.97 33.6 90 8 0 8.0
-buell_ramp           57.9 -14 270 12 0 9.4
+buell_ramp           57.9 -14 270 12 0 15.8
 sw_ramp_up           -48.6 -140 90 14 0 26.4
 sw_ramp_down         -48.6 -118 270 14 0 26.4
 sw_steps_up          -45.2 -134 90 10 0 18.8
@@ -100,14 +100,14 @@ gate114_steps        47.6 -263.2 90 10 0
 alley_pavilion       102.5 -141.8 0 8 0
 court_terrace        85.0 -150.2 270 14 0
 cross_walk_east      70 -191.1 0 9 0
-fayerweather_door    96.5 50.5 0 5 0 3.6
+fayerweather_door    96.5 50.5 0 5 0 9.4
 fayerweather_front   99.3 62.5 -90 12 0 14.7
 # St Paul's Chapel: down the north flight to the round walk, round the apse and up the south flight; the porch steps; in from the street
 apse_north_steps     100.5 9.0 0 5 0
 apse_south_steps     109.0 -9.0 180 7 0
 apse_gate            121 -.05 180 8 0
 stpauls_porch        55 -.3 0 12 0
-schermerhorn_steps   86.8 69 90 6 0 6.4
+schermerhorn_steps   86.8 69 90 6 0 11.3
 schermerhorn_ramp    97.2 73.87 180 8 0 14.9
 schermerhorn_yard    53.8 118 270 30 0 23.0
 mudd_street_terrace  40 197 0 40 0 75.8
@@ -352,3 +352,40 @@ route uris_ring  20.11 124.06 51.35  -19.67 125.84 51.35  87.6:1.79 92.7:1.79 97
 route uris_floor2  8.2 84.0 47.77  13.4 84.0 51.55  0:2.6 90:5.2 0:2.6 270:5.4
 route uris_cafe  7.6 79.3 47.77  29.6 100.5 47.77  0:21.9 90:21.2
 route uris_out  .7 74 47.77  .7 64.0 46.5  270:10
+# Philosophy: lobby, stair to the mezzanine and back, passage to the lounge (src/in_philosophy.cpp)
+route philosophy_in  97.6 -39.7 46.3  104.6 -39.7 46.27  0:7
+route philosophy_out  104.6 -39.7 46.27  97.6 -39.7 46.3  180:7
+route philosophy_stair  103 -39.7 46.27  108.6 -37.3 50.33  0:12.8 90:2.4 180:7.2
+route philosophy_stair_down  108.6 -37.3 50.33  105.8 -39.7 46.27  0:7.2 270:2.4 180:10
+route philosophy_stair_south  103 -39.7 46.27  108.6 -42.1 50.33  0:12.8 270:2.4 180:7.2
+route philosophy_lounge  103.4 -38.5 46.27  103.4 -28.6 46.27  90:9.9
+route philosophy_lounge_back  103.4 -28.6 46.27  103.4 -38.5 46.27  270:9.9
+# Buell: both doors, both galleries, the stair to the salon and back (src/in_buell.cpp)
+route buell_in  58.07 -20.8 46.7  58.07 -27.4 46.74  270:6.6
+route buell_out  58.07 -27.4 46.74  58.07 -20.8 46.4  90:6.6
+route buell_east  58.8 -27.4 46.74  63.6 -27.4 46.74  0:4.8
+route buell_ross  59.35 -27.4 46.74  59.35 -32.6 46.74  270:5.2
+route buell_south_door  58.1 -46 46.4  58.1 -41 46.74  90:5
+route buell_south_out  58.1 -41 46.74  58.1 -46 46.4  270:5
+route buell_stair  55.33 -25.3 46.74  63.4 -27.4 51.05  270:4.3 0:1.18 90:5 0:3 270:2.8 0:3.9
+route buell_stair_down  63.4 -27.4 51.05  55.33 -25.3 46.74  180:3.9 90:2.8 180:3 270:5 180:1.18 90:4.3
+route buell_dining  64.1 -36 51.05  64.1 -38.4 51.05  270:2.4
+# Schermerhorn: lobby, up one flight and down the other, lecture hall 501 to its highest row (src/in_schermerhorn.cpp)
+route schermerhorn_in  86.78 72.6 46.78  86.78 83.4 46.78  90:10.8
+route schermerhorn_out  86.78 83.4 46.78  86.78 72.6 46.78  270:10.8
+route schermerhorn_stair  93.0 77 46.78  86.78 81.7 49.48  90:1.74 180:6.22 90:2.96
+route schermerhorn_stair_down  86.78 81.7 49.48  80.56 77 46.78  270:2.96 180:6.22 270:1.74
+route schermerhorn_501  83.45 83 46.78  83.45 88.6 46.95  90:5.6
+route schermerhorn_501_back  83.45 88.6 46.95  83.45 83 46.78  270:5.6
+route schermerhorn_501_row  87.9 100.4 46.78  91.0 105.4 49.4  58:5.9
+route schermerhorn_501_down  91.0 105.4 49.4  87.9 100.4 47.1  238:5.9
+# Fayerweather: both doors, both stairs, the corridor between and room 310 (src/in_fayerweather.cpp)
+route fayerweather_in  97.4 50.5 46.3  103.4 50.5 46.36  0:6
+route fayerweather_out  103.4 50.5 46.36  97.4 50.5 46.3  180:6
+route fayerweather_south_in  97.4 30.29 46.3  103.4 30.29 46.36  0:6
+route fayerweather_stair  104 51.9 46.36  107.2 49.05 52.6  0:12.2 270:2.85 180:9
+route fayerweather_stair_down  107.2 49.05 52.6  104 51.9 46.36  0:9 90:2.85 180:12.2
+route fayerweather_stair_south  104 28.9 46.36  107.2 31.7 52.6  0:12.2 90:2.8 180:9
+route fayerweather_corridor  109.15 49.6 46.36  109.15 30.3 46.36  270:19.3
+route fayerweather_310  103.6 50.5 46.36  103.6 56 46.36  90:5.5
+route fayerweather_310_back  103.6 56 46.36  103.6 50.5 46.36  270:5.5
