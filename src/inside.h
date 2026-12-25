@@ -18,7 +18,7 @@ const std::vector<Plan>& plans();
 int roomAt(const Plan& p, vec3 q, bool* sill = nullptr);      // the room of a point, OUT if it is in none; sill: in the thickness of a wall, between a door's two sides
 
 // ---- the world's side (inside.cpp)
-void open(World& w);                       // last step of buildAll: reads the plans, cuts the shells at the doors and what stands in the rooms, lets the leaves of the doors swing
+void open(World& w);                       // last step of buildAll, also to be called for a world that was kept after it: reads the plans, cuts the shells at the doors and what stands in the rooms, lets the leaves of the doors swing
 bool within(vec3 p);                       // inside a building that can be entered
 int hollow(vec3 p);                        // 0 no interior here, 1 one that stands, -1 one whose pack is not here yet: nobody may walk in
 void follow(vec3 feet, float dt);          // once a frame for the walker: fetches and gives back packs, opens doors

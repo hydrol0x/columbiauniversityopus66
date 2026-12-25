@@ -96,7 +96,7 @@ Coordinates of texture come with the kit: metres along a wall and up it, metres 
 
 Every lamp of `inside_things.cpp` is drawn and lit at once; the numbers are lumens (a bulb of 60 W: 800; a globe in a hall: 2000 to 4000; a troffer: 3200). `k.light(p, lm, way)` is light without a lamp, for coves and spots. `lampsByDay` says how much of it burns on a bright day. The sun and the sky need nothing: they are traced through the windows, for every hour.
 
-What is `ghost` throws no shade (panes), what is `soft` stops nobody (mouldings, lamps, things on tables). Mouldings of the kit are soft by themselves.
+A thing whose name has `lamp` in it throws no shade, or it would stand in its own light. What is `ghost` throws no shade (panes), what is `soft` stops nobody (mouldings, lamps, things on tables). Mouldings of the kit are soft by themselves.
 
 ### Things
 

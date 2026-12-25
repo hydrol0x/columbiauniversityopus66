@@ -1,7 +1,7 @@
 // Low Memorial Library (McKim, Mead & White, 1897) from within: the vestibule with Pallas Athena among the signs of the zodiac, the ambulatory, the Rotunda up to its dome, the gallery over the columns and a stair to it.
 // After the published descriptions (Landmarks Preservation Commission LP-1118 of 1981 and the nomination of 1987 as quoted by others, WikiCU, Columbia College Today): the Rotunda is an octagon 73 ft across, its plaster dome 105.5 ft above the
 // floor and painted the blue of the sky; sixteen columns of green Connemara marble, 29 ft high with base and capital, bases of black Belgian marble, gilt bronze capitals of the Ionic order; four great lunettes; statues of Euripides, Demosthenes,
-// Sophocles and Augustus Caesar on the gallery; a floor of red, rust, grey and beige marble in octagons; Istrian marble in halls and steps; twelve signs of the zodiac in bronze round the bust of Athena; Zeus and Apollo beside the door.
+// Sophocles and Augustus Caesar on the gallery; a floor of red, rust, grey and beige marble in octagons; Istrian marble in halls and steps; Law, Philosophy, Medicine and Theology on the four piers, under gilt wreaths; twelve signs of the zodiac in bronze round the bust of Athena; Zeus and Apollo beside the door.
 // Walls, windows and the door stand where src/b_low.cpp has them. What no text tells is kept in the constants below, to be set right after photographs.
 #include "inside_kit.h"
 using namespace inside;
@@ -27,7 +27,7 @@ const float XC = -.15f, YB = -27.5f, DW = 2.86f, DH = 6.53f;      // the great d
 const float VX0 = XC - 4.6f, VX1 = XC + 4.6f, VY0 = -26.9f, VY1 = -17.0f, VH = 10.65f;      // vestibule
 const float SX0 = 8.0f, SX1 = 16.2f, SY0 = -26.9f, SY1 = -17.0f, SW = 1.7f;                // stair hall in the south-east corner, breadth of the stair
 // ---- stone and metal
-const Look WALL = look::ISTRIAN.tint({222, 214, 198}), TRIM = look::ISTRIAN.tint({230, 224, 210}), GREEN = look::CONNEMARA.tint({72, 92, 76}), BLACKM = look::NERO, GILT = look::GILT, CEIL = look::CEILING.tint({226, 220, 206}), PLAST = look::WHITE.tint({224, 217, 202}), BLUE{fin(F_SKYDOME), {112, 142, 176}}, BRZ = look::BRONZE;
+const Look WALL = look::ISTRIAN.tint({222, 214, 198}), TRIM = look::ISTRIAN.tint({230, 224, 210}), GREEN = look::CONNEMARA.tint({72, 92, 76}), BLACKM = look::NERO, GILT = look::GILT, CEIL = look::CEILING.tint({226, 220, 206}), PLAST = look::WHITE.tint({224, 217, 202}), BLUE{fin(F_SKYDOME), {112, 142, 176}}, BRZ = look::BRONZE.tint({122, 100, 70});
 const Look FRED = look::ROUGE.args(2, 0), FRUST = look::RUST.args(6, 0).tint({172, 122, 92}), FGREY = look::BARDIGLIO.tint({138, 136, 132}), FBEIGE = look::BOTTICINO.tint({196, 180, 152});
 vec2 turn(vec2 p, int q) { for (int k = 0; k < q; k++) p = {-p.y, p.x}; return p; }      // by quarters, anticlockwise
 std::vector<vec2> octagon(float r, float c) { return {{-c, -r}, {c, -r}, {r, -c}, {r, c}, {c, r}, {-c, r}, {-r, c}, {-r, -c}}; }
@@ -99,7 +99,8 @@ void rotunda(Kit& k, int rot) {
         // impost: the moulding from which arches and pendentives rise
         k.moulding({T(B0, -AH), T(R0, -AH), T(R0, -C1), T(C1, -R0), T(AH, -R0), T(AH, -B0)}, ZS - .62f, prof::cornice(.62f, .40f), TRIM, false); k.moulding({T(OUTW, -AH), T(B0, -AH)}, ZS - .62f, prof::cornice(.62f, .40f), TRIM, false); k.moulding({T(AH, -B0), T(AH, -OUTW)}, ZS - .62f, prof::cornice(.62f, .40f), TRIM, false);
         k.moulding({T(R0, -AH), T(R0, -C1), T(C1, -R0), T(AH, -R0)}, AF + COLH, prof::architrave(.52f), TRIM, false); k.moulding({T(R0, -AH), T(R0, -C1), T(C1, -R0), T(AH, -R0)}, AF + COLH + 1.01f, prof::cornice(.735f, .60f), TRIM, false);
-        // a sunk panel over the door of the pier, its letters gilt
+        // a panel over the door of the pier, and on it one of the four points of knowledge under its gilt wreath
+        { static const char* W[4] = {"LAW", "PHILOSOPHY", "MEDICINE", "THEOLOGY"}; const vec2 n = normalize(mid * -1.f); k.soft(true); k.letters({mid.x + n.x * .003f, mid.y + n.y * .003f, 64.15f}, dy, W[q], .36f, look::GILT); k.soft(false); }
         { const vec2 u = normalize(T(R0, -C1) - T(C1, -R0)), n{-u.y, u.x}; const vec2 a2 = mid - u * 1.75f + n * .012f, b2 = mid + u * 1.75f + n * .012f; (void)a2; (void)b2; k.panelled(mid + u * 1.8f + n * .02f, mid - u * 1.8f + n * .02f, 62.1f, 66.6f, 1, 1, WALL, .06f, .34f); }
         // pendentive: a piece of the ball between two arches
         k.skin(44, 14, [&](float u, float t) { const float a = u * PI / 2, m = std::max(std::sin(a), std::cos(a)), r = std::min(RB, R0 / m), lo = ZS + std::sqrt(std::max(0.f, RB * RB - r * r)), z = mixf(lo, ZR, t), q2 = std::sqrt(std::max(0.f, RB * RB - (z - ZS) * (z - ZS))); return V(q2 * std::cos(a), -q2 * std::sin(a), z); }, [&](float u, float t) { return vec2{u * 20, t * 8}; }, PLAST, {0, 0, ZS});

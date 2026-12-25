@@ -60,6 +60,8 @@ Buildings one can enter (docs/INTERIORS.md) have a plan and a pack each. The pla
     Module.needInside(name)                                 the engine asks (a function the page gives to createEngine)
     on_inside(const char* name, const uint8_t* data, int size)      the page hands it over, size 0 if it could not be had; the engine copies it, unpacks some milliseconds a frame and sends it to the graphics card 512 KB a frame
 
+The shells are cut for the doors by `inside::open(world)`, the last step of `buildAll`. A world that is cooked beforehand has to be cooked after that step, with the models named `in_...`, and `inside::open` has to be called once more when it has been loaded: it then only reads the plans and finds the pieces by their names.
+
 Until it is there the doors stay shut and nobody can walk in. One building is kept at a time: about 25 MB on the graphics card and 5 MB beside it.
 
 ## The page and the engine
