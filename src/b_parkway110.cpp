@@ -83,7 +83,12 @@ bool closeRock(const SurfTri& t, bool take) {      // asked for the beds and law
 }
 void closeRocks(World& w) {
     if (owned(1082706)) garden(w);
+    // Beside the low wall towards the Drive the bed ends level with the top of the wall. Without this its rim ran down to the pavement in front, and rock came out through the foot of the wall.
+    // Along the retaining wall on Morningside Drive the last row of points of the bed lies on the wall's own line at the height of the pavement: as rock it came out through the foot of the wall. It ends behind the wall, without ledges.
+    auto drive = [](vec3 p) { return p.x > 355.5f && p.y < -474 && p.y > -512; }; std::map<std::array<int, 3>, bool> foot; auto place = [](vec3 p) { return std::array<int, 3>{int(std::lround(p.x * 100)), int(std::lround(p.y * 100)), int(std::lround(p.z * 25))}; };
+    for (auto& r : rocks) { const float top = std::max({r.p[0].z, r.p[1].z, r.p[2].z}); for (auto& p : r.p) if (drive(p) && top - p.z > .5f) foot[place(p)] = true; }
+    std::vector<char> flat(rocks.size() * 3, 0); for (size_t i = 0; i < flat.size(); i++) { vec3& p = rocks[i / 3].p[i % 3]; flat[i] = drive(p); if (foot.count(place(p))) p.x -= .5f; }
     std::map<std::array<int, 3>, vec3> N; std::map<std::array<int, 3>, bool> S; auto key = [](vec3 p) { return std::array<int, 3>{int(std::lround(p.x * 100)), int(std::lround(p.y * 100)), int(std::lround(p.z * 25))}; }; for (auto& p : soft) S[key(p)] = true;
     for (auto& r : rocks) { vec3 n = cross(r.p[1] - r.p[0], r.p[2] - r.p[0]); if (n.z < 0) { std::swap(r.p[1], r.p[2]); n = -n; } for (auto& p : r.p) N[key(p)] += n; }
-    w.st.frame({0, 0, 0}); for (auto& r : rocks) { std::array<vec3, 3> n; std::array<float, 3> f; for (size_t k = 0; k < 3; k++) { n[k] = normalize(N[key(r.p[k])]); f[k] = S.count(key(r.p[k])) ? .15f : 1.f; } rockFace(w, r.p, n, f); } w.st.tint = {}; fprintf(stderr, "close: %zu steep pieces of ground as rock\n", rocks.size()); rocks.clear(); soft.clear();
+    w.st.frame({0, 0, 0}); for (size_t i = 0; i < rocks.size(); i++) { auto& r = rocks[i]; std::array<vec3, 3> n; std::array<float, 3> f; for (size_t k = 0; k < 3; k++) { n[k] = normalize(N[key(r.p[k])]); f[k] = flat[i * 3 + k] ? .05f : S.count(key(r.p[k])) ? .15f : 1.f; } rockFace(w, r.p, n, f); } w.st.tint = {}; fprintf(stderr, "close: %zu steep pieces of ground as rock\n", rocks.size()); rocks.clear(); soft.clear();
 }
