@@ -8,7 +8,7 @@
 #include "campus.h"
 namespace {
 const float HP = PI / 2; const Mat ST = M_JURA, BK = M_BRICK_RED;
-const Tint PALE{247, 254, 255}, SHADE{222, 224, 220}, BRICK{246, 230, 206}, WHITE{214, 218, 217}, TEAL{58, 74, 72}, MULL{226, 228, 226}, LEDGE{202, 204, 200}, ROSE{190, 182, 178}, JFINE{96, 93, 87}, JMAIN{80, 76, 70}, STEEL{118, 109, 100}, STEELD{88, 82, 75};
+const Tint PALE{249, 252, 243}, SHADE{222, 224, 220}, BRICK{246, 230, 206}, WHITE{214, 218, 217}, TEAL{58, 74, 72}, MULL{226, 228, 226}, LEDGE{202, 204, 200}, ROSE{190, 182, 178}, JFINE{96, 93, 87}, JMAIN{80, 76, 70}, STEEL{118, 109, 100}, STEELD{88, 82, 75};
 const vec3 INDOOR{1.f, .86f, .66f};
 const float TE = 28.01f, TW = -27.31f;                              // the roll at the edge of the street terrace: its axis on the east and the west
 const float SC = .35f, SP = 3.573f, SH = 20.03f, SYS = 160.51f, SYN = 194.65f, S0 = 55.587f, FL = 4.6465f, SG = 47.25f, BEAM = 53.11f, BTOP = 53.85f, SZL = 79.65f, SZE = 86.25f, EX = 17.67f, EW = .868f;      // centre, bay, half width, walls, first sill, storey, paving, beam, loggia floor, cornice; windows of the corners
@@ -33,7 +33,7 @@ struct Wall {
     void slab(float x0, float x1, float y0, float y1, float z0, float z1, int skip = 0, Tint t = PALE) { size_t v0 = m.v.size(); box(x0, x1, y0, y1, z0, z1, ST, t, skip); clean(v0); }
     void win(const char* n, float xc, float y, float z0, float z1, float hw, Tint sash, float seed) { w.put(n, at(xc, y, (z0 + z1) / 2), yaw, hw, (z1 - z0) / 2, sash, 1, seed); }
     void shade(float xc, float y, float z0, float z1, float hw, Tint t, float seed) { win("cp_shade", xc, y, z0, z1, hw, t, seed); }
-    void pane(float x0, float x1, float z0, float z1, float y, Tint t = {226, 236, 232}) { MeshBuilder& g = w.gl; g.frame({o.x, o.y, 0}, yaw); g.tint = t; g.quad({x0, y, z0}, {x1, y, z0}, {x1, y, z1}, {x0, y, z1}, M_GLASS); g.tint = {}; g.frame({0, 0, 0}); }
+    void pane(float x0, float x1, float z0, float z1, float y, Tint t = {224, 234, 234}) { MeshBuilder& g = w.gl; g.frame({o.x, o.y, 0}, yaw); g.tint = t; g.quad({x0, y, z0}, {x1, y, z0}, {x1, y, z1}, {x0, y, z1}, M_GLASS); g.tint = {}; g.frame({0, 0, 0}); }
     // Precast panels with cut joints. Level and upright joints divide the wall; every panel stands free of the groove round it, with its own sides
     // going back into the wall and its own grey; the floor of the groove is dark sealant. Openings are cut out with their reveals.
     // `ends`: 1, 2: the left, right end is an outside corner, where the grooves of two walls meet

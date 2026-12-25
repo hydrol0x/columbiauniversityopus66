@@ -569,7 +569,7 @@ stair((-89.2, -60.92, -83.85, -59.32), "S", "upper", "dterr", "granite"); STAIRS
 stair((72.7, 17.45, 100, 18.72), "N", 45.45, 46.0, "brick")
 stair((76.4, 43.0, 78.88, 44.5), "S", "avery", 46.85, "brick"); stair((76.4, 36.1, 78.88, 37.6), "N", "avery", 46.85, "brick"); stair((91.9, 37.6, 93.45, 43.0), "W", "avery", 46.85, "brick")
 stair((72.7, 46.4, 76.1, 47.0), "S", "avery", 46.50, "brick"); stair((72.7, 33.6, 76.1, 34.2), "N", "avery", 46.50, "brick")      # up to Avery's doors (800, 870)
-stair((-24.3, 65.0, 24.7, 68.9), "N", "upper", "uris", "pinkgranite"); STAIRS[-1]["tint"] = [206, 190, 188]
+stair((-24.3, 65.0, 24.7, 68.9), "N", "upper", "uris", "pinkgranite"); STAIRS[-1]["tint"] = [203, 178, 163]
 stair((-53.15, 99.2, -49.12, 101.6), "S", 44.82, 46.24, "concrete"); stair((-53.15, 103.4, -49.12, 105.9), "S", 43.25, 44.82, "concrete")      # to the fitness centre: two flights and a landing
 for a, b, z in ((28.0, 30.25, 46.28), (-29.05, -27.3, 46.72)): stair((a, 185, b, 187.7), "S", "nside", z, "concrete"); stair((a, 189.75, b, 193.4), "S", "sunk", "nside", "concrete")
 for a, b, p, q in ((8.5, 14.9, 35.77, "nmid"), (17.0, 23.3, "nmid", "sunk")):
