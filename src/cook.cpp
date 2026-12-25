@@ -10,6 +10,9 @@
 #include "matclass.h"
 #include "cooked.h"
 #include "seasons.h"
+#include "sight.h"
+#include "distant.h"
+#include "plants.h"
 #include "flora.h"
 #include "meshoptimizer/meshoptimizer.h"
 #include <algorithm>
@@ -166,18 +169,22 @@ void Cook::block(Ark& a, int k) {
 // ---- on this device ----------------------------------------------------------------------------------------------------------------------------------
 // What the blocks do not hold: programs, pictures, people and animals. Step by step, so that a browser gets a breath between two; k = -1: how many steps there are. With `needs` nothing is done but to say which files
 // the step reads ("a,b,folder/*") and in what words the player is told of it.
+std::string& cookedDir() { static std::string d = "cooked/"; return d; }
 int Cook::rest(int k, std::string* needs, const char** words) {
     Renderer& R = r; int n = 0; auto step = [&](const char* w1, const char* files) { if (n++ != k) return false; if (!needs) return true; *needs = files; if (words) *words = w1; return false; };
     if (step("Preparing the light", "assets/ui/*,shaders/*")) { glGenBuffers(1, &R.ubo); glGenVertexArrays(1, &R.vaoE); R.late = R.web && R.split; /* the programs for classes of materials come later (warm.cpp) */ R.mapsAndLetters(); }
     for (int j = 0, m = R.programs(-1); j < m; j++) if (step("Preparing the light", "")) R.programs(j);
     for (int j = 0; j < NBAND && (!R.split || R.web); j++) if (step("Preparing the light", "")) R.stillProg(NCLASS - 1, j);
     if (step("Preparing the light", "")) { R.turf.p = R.build("grass.vert", "grass.frag"); R.cover.p = R.build("cover.vert", "cover.frag"); } if (step("Setting the signs", "assets/type/*")) R.printPictures();
+    if (step("Opening the view", "cooked/seen*")) Sight::load(R, cookedDir() + "seen.blk");      // a star: what a tier does not have is not waited for
+    if (step("Opening the view", "cooked/far*")) Distant::load(R, cookedDir() + "far.blk");
+    if (step("Opening the view", "cooked/plants*")) Plants::load(R, cookedDir() + "plants.blk");
     if (step("Waking the people", "assets/person/*")) R.loadPeople(); if (step("Waking the birds", "assets/birds/*,assets/dogs/*")) { birdsLoad(R); dogsLoad(R); } if (step("Waking the birds", "")) aloftLoad(R); if (step("Hanging the leaves", "assets/world/sprigs.bin")) R.loadSprigs(); if (step("Laying the paving", "assets/light/open.pak")) { R.loadOpenMap(); std::vector<uint8_t>().swap(R.openData); }
     for (int j = 0, m = R.materials(-1); j < m; j++) if (n++ == k) { if (words) *words = "Weathering brick and stone"; R.materials(j, needs); }
     return n;
 }
 // ---- on disk -----------------------------------------------------------------------------------------------------------------------------------------
-bool cookRead(World& w, Player& me, Renderer& r, const std::string& dir) {
+bool cookRead(World& w, Player& me, Renderer& r, const std::string& dir) { cookedDir() = dir + "/";
     Cook c{w, me, r}; r.split = false; for (int k = 0; k < c.blocks(); k++) { Ark a; a.out = false; if (!readFile(dir + "/" + c.name(k) + ".blk", a.d)) { fprintf(stderr, "%s/%s.blk is missing\n", dir.c_str(), c.name(k).c_str()); return false; } c.block(a, k); if (!a.good) { fprintf(stderr, "%s/%s.blk is damaged\n", dir.c_str(), c.name(k).c_str()); return false; } }
     me.start(w); for (int k = 0, n = c.rest(-1); k < n; k++) c.rest(k); return glWell("reading the cooked world");
 }
