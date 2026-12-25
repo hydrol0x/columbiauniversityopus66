@@ -24,6 +24,9 @@ Clear height 2.7 in halls [E].
 - One enclosed stair in the tower beside the lifts [G]: painted steel, terrazzo or rubber treads, brick-red rail. The glass slot between the two halves of the building (y about 126, x 50.7..51.6 [C]) lights the corridors: a view to the plaza at every floor's end.
 ### E. Not mapped: laboratories, animal and plant rooms, offices, floors 7-12.
 
+## 2a. What stands in src/in_fairchild.cpp
+No photograph of the inside could be opened. Taken from the shell, which has it from films: both levels, all glass, both pairs of doors, the slatted ceiling and lamps of the upper lobby. Inferred: red tile indoors, cedar panels, show cases, lifts at y 129, and the stair (x 62.9..65.8, y 120.6..126.75) that joins the two halls. The bridge is walked over; classrooms and laboratories are not built.
+
 ## 3. Ways in
 - Ground: pair of doors at (61.1, 120.15), 46.22 [C]. From campus under the overhang and through the passage x 47..63, y 117..120.
 - Floor 5: from the bridge, doors at (47.5, 122.2), 49.92 [C].

@@ -1,0 +1,11 @@
+# Fairchild Center from within (src/in_fairchild.cpp): 46.24 hall under the tower, 49.92 upper lobby
+h1_enter overcast 61.1 121.0 47.85 90 2 80
+h2_case overcast 62.2 124.2 47.8 215 -4 74
+s1_up overcast 63.4 126.2 47.85 -50 12 84
+s2_down overcast 63.6 121.4 49.7 60 -4 84
+u1_door overcast 48.2 122.2 51.5 0 0 80
+u2_bridge overcast 57.0 122.0 51.5 180 0 80
+u3_lifts overcast 58.4 121.4 51.5 68 0 80
+u4_close overcast 53.2 121.6 51.4 150 -14 66
+u5_night at:1222-1900:clear 48.2 122.2 51.5 0 0 80
+u6_sun at:0621-1300:clear 57.0 122.0 51.5 180 0 80
