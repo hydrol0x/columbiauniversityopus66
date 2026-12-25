@@ -13,14 +13,16 @@ static const Quality T[3] = {
 Quality gQ = T[2]; GlCan gCan; static int tier = 2, eased = 0;
 int tierNow() { return tier; } const Quality& tierOf(int k) { return T[std::clamp(k, 0, 2)]; }
 static void things(Renderer& r) {      // what may change from one frame to the next
-    static const float D[4] = {1, 1, .8f, .62f}, G[4] = {1, 1.25f, 1.7f, 2.4f}; const Quality& q = T[tier]; gQ = q; gQ.nearEvery = std::min(3, q.nearEvery + (eased > 0)); gQ.tileEvery = q.tileEvery << std::min(eased, 2); gQ.detail = q.detail * D[eased]; gQ.grass = q.grass * G[eased]; gQ.cover = q.cover * G[eased]; gQ.ssr = q.ssr && eased < 2; gQ.sprigs = q.sprigs && eased < 3; gQ.people = q.people * (eased > 1 ? 1.4f : 1.f); gQ.animals = eased > 2 ? 0 : q.animals;
+    static const float D[4] = {1, 1, .8f, .62f}, G[4] = {1, 1.25f, 1.7f, 2.4f}; const int e = std::max(0, eased); const Quality &q = T[tier], &up = T[std::min(tier + 1, 2)]; const float k = float(std::max(0, -eased)) / 3; auto to = [&](float a, float b) { return a + (b - a) * k; }; gQ = q;
+    gQ.nearEvery = std::min(3, (k > 0 ? up : q).nearEvery + (e > 0)); gQ.tileEvery = (k > 0 ? up : q).tileEvery << std::min(e, 2); gQ.detail = to(q.detail, up.detail) * D[e]; gQ.lines = to(q.lines, up.lines); gQ.grass = to(q.grass, up.grass) * G[e]; gQ.cover = to(q.cover, up.cover) * G[e]; gQ.people = to(q.people, up.people) * (e > 1 ? 1.4f : 1.f);
+    gQ.ssr = q.ssr && e < 2; gQ.sprigs = q.sprigs && e < 3; gQ.animals = e > 2 ? 0 : q.animals;
     if (tier < 2) setSwitch("runs", 1);      // a third fewer triangles of the still world, for a tenth of a millisecond of asking
     r.early = q.early; aloftShow(gQ.animals > 1);
 }
 void quality(Renderer& r, int k) {
     k = std::clamp(k, 0, 2); const bool other = k != tier; tier = k; eased = 0; things(r); r.shadowSize = gQ.shadow; r.split = gQ.split && r.canSplit(); if (other) r.remake();
 }
-void ease(Renderer& r, int step) { step = std::clamp(step, 0, 3); if (step != eased) { eased = step; things(r); } }
+void ease(Renderer& r, int step) { step = std::clamp(step, -3, 3); if (step != eased) { eased = step; things(r); } }
 float shownScale(int w, int h, float ratio) { return std::clamp(std::sqrt(gQ.shown * 1e6f / std::max(1.f, float(w) * float(h))), .5f, std::max(.5f, std::min(ratio, gQ.ratio))); }
 #ifdef __EMSCRIPTEN__
 #include <emscripten.h>
