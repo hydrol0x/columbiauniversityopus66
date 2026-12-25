@@ -57,8 +57,8 @@ int squareOf(float x, float y) { const int i = int(std::floor((x - CX0) / C)), j
 }
 // The columns that make the horizon stand a metre within the walls (occlude.cpp), which is not enough for bays, reveals and steps beside which one walks: another metre. Only with what follows here, so that everything is as it was without it
 void Sight::thinner(Occluder& o) {
-    const int W = 960, H = int(o.h.size()) / W; if (H < 3) return; std::vector<float> a(o.h.size()), b(o.h.size()); for (int j = 0; j < H; j++) for (int i = 0; i < W; i++) { const float* q = &o.h[size_t(j) * W + size_t(i)]; a[size_t(j) * W + size_t(i)] = std::min({q[0], i ? q[-1] : q[0], i + 1 < W ? q[1] : q[0]}); }
-    for (int j = 0; j < H; j++) for (int i = 0; i < W; i++) { const size_t k = size_t(j) * W + size_t(i); b[k] = std::min({a[k], j ? a[k - W] : a[k], j + 1 < H ? a[k + W] : a[k]}); } o.h.swap(b); o.on = false; }
+    const size_t W = 960 /* squares of a metre in a row, as there */, H = o.h.size() / W; std::vector<float> above(W, 1e9f); for (size_t j = 0; j < H; j++) { float* q = &o.h[j * W]; float was = q[0]; for (size_t i = 0; i < W; i++) { const float now = q[i]; q[i] = std::min({was, now, i + 1 < W ? q[i + 1] : now}); was = now; } }
+    for (size_t j = 0; j < H; j++) for (size_t i = 0; i < W; i++) { float& q = o.h[j * W + i]; const float now = q; q = std::min({above[i], now, j + 1 < H ? o.h[(j + 1) * W + i] : now}); above[i] = now; } o.on = false; }
 // The copies of a model have been sorted into groups anew: at the start, and when more of them have come (cook.cpp)
 void Sight::grouped(uint32_t k) {
     if (!T.r || k >= T.loose.size() || T.loose[k]) return; const auto& G = T.r->pg[k].r; auto &B = T.box[k], &Q = T.row[k]; B.resize(G.size()); Q.clear(); T.sent[k] = uint32_t(G.size()); T.moved = true;
@@ -85,7 +85,7 @@ void Sight::look(vec3 eye) {
     T.ok = false; if (T.block.empty() || !sw(SW_SEEN)) return; const int c = squareOf(eye.x, eye.y); if (c < 0 || !::known(c) || indoors(eye)) return; { const Block& b = *blockAt(c); const int q = inBlock(c); if (eye.z < b.lo[q] || eye.z > b.hi[q]) return; }
     if (T.moved) { T.moved = false; T.a[0].of = T.a[1].of = {}; T.stage = -1; T.base.assign(1, 0); for (uint32_t n : T.sent) T.base.push_back(T.base.back() + n); }
     auto near = [&](float d) { Set w; w.c[w.n++] = c; for (float x : {-d, d}) for (float y : {-d, d}) { const int o = squareOf(eye.x + x, eye.y + y); if (o >= 0 && !w.has(o) && ::known(o)) w.c[w.n++] = o; } return w; };      // those next to it a few steps before they are entered, so that there is time
-    static const float DD = getenv("DD") ? float(atof(getenv("DD"))) : 5; const Set w = near(DD); Answer& A = T.a[T.now]; if (A.of.holds(w) && near(DD + 2.5f).holds(A.of)) { T.ok = true; T.stage = -1; return; } Answer& B = T.a[1 - T.now]; if (T.stage < 0 || !B.of.holds(w) || !w.holds(B.of)) B.of = w, T.stage = 0;
+    const Set w = near(5); Answer& A = T.a[T.now]; if (A.of.holds(w) && near(7.5f).holds(A.of)) { T.ok = true; T.stage = -1; return; } Answer& B = T.a[1 - T.now]; if (T.stage < 0 || !B.of.holds(w) || !w.holds(B.of)) B.of = w, T.stage = 0;
     const bool all = !A.of.has(c); bool done = work(B, 16000); while (all && !done) done = work(B, ~size_t(0) >> 1); if (done) T.now = 1 - T.now, T.turn++; T.ok = true;
 }
 bool Sight::known() { return T.ok; }
@@ -126,7 +126,6 @@ struct Sighter {      // sees what the renderer keeps to itself
     // what hides: the still world and firm parts, corners only
     std::vector<vec3> sv; std::vector<uint32_t> si; struct Corner { vec3 p; float u, v, c; }; std::vector<Corner> tv; std::vector<uint32_t> ti; struct Form { uint32_t i0 = 0, n = 0, v0 = 0, nv = 0; }; std::vector<Form> form /* three for each model */, piece; std::vector<uint8_t> which /* of each piece: 1 it stands for a square from afar, 2 near by, 0 always (nearby.h) */;
     std::vector<uint8_t> firm, held /* whose mesh is kept: firm ones, and large ones, which are asked place by place */; struct Copy { vec3 lo, hi; }; std::vector<Body> body; std::map<std::pair<uint32_t, uint32_t>, std::vector<Copy>> split /* large copies, place by place */; std::vector<std::vector<Copy>> copy /* of each model, in the order of the renderer's */; std::vector<uint32_t> nth /* first number of the copies of a model; the pieces come before them */; struct Thing { vec3 lo, hi; float far; uint32_t k /* model, or none */, first, n; }; std::vector<Thing> thing;
-    struct Eye { vec3 p; };
     // Six pictures of 90 degrees round an eye. z: how near the nearest wall is, 1 / distance along the view; far: of each eight by eight pixels the farthest; old: far is to be worked out again
     struct Round {
         std::vector<float> z, far; std::vector<uint8_t> old; vec3 e; std::vector<uint64_t> bits = std::vector<uint64_t>(WORDS, 0); std::vector<uint32_t> hit; std::vector<float> x, y, d, X, Y, V; std::vector<int> IX, IY; std::vector<std::pair<float, uint32_t>> order; std::vector<uint32_t> id /* the test: which item each pixel shows */; uint32_t now = 0; Occluder occ; std::vector<uint64_t> badb = std::vector<uint64_t>(WORDS, 0); std::vector<uint32_t> wrong; long tris = 0;
