@@ -83,6 +83,13 @@ test("a second window takes over without logging out", async () => {
     await two.close(); await watcher.next(m => m.t === "out" && m.p.id === id); await watcher.close();
 });
 
+test("a window that connects again by itself does not throw out the one in use", async () => {
+    const { token } = await server.join("Sleeper"), laptop = { seat: "laptop" }, phone = { seat: "phone" }; let L = await server.enter(token, { hello: laptop }); const P = await server.enter(token, { hello: phone }); assert.equal((await L.gone()).code, 4001);
+    L = await server.enter(token, { hello: { ...laptop, again: true } }); assert.equal(L.all[0].why, "elsewhere"); assert.equal((await L.gone()).code, 4001); assert.equal(P.closed, null);
+    const Q = await server.enter(token, { hello: { ...phone, again: true } }); assert.ok(Q.hi, "the same window after its line broke"); await P.gone(); L = await server.enter(token, { hello: laptop }); assert.ok(L.hi, "and by hand from anywhere"); await Q.gone(); await L.close(); await pause(200);
+    const R = await server.enter(token, { hello: { ...phone, again: true } }); assert.ok(R.hi, "nobody is there"); await R.close();
+});
+
 test("a code brings the account to another device, once", async () => {
     const { token, person } = await server.join("Pairing"), { json: { code } } = await ask("POST", "/api/pair", { token }); assert.match(code, /^[A-Z]{8}$/);
     const claimed = await ask("POST", "/api/pair/claim", { body: { code: ` ${code.slice(0, 4).toLowerCase()}-${code.slice(4)} ` } }); assert.equal(claimed.status, 200); assert.equal(claimed.json.person.id, person.id); assert.notEqual(claimed.json.token, token);

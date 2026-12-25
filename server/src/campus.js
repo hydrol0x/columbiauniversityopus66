@@ -216,10 +216,10 @@ export class Campus extends DurableObject {
     // ---- sockets ----
 
     follow(ws, attached) {
-        const s = { ws, id: 0, from: "", heard: Date.now(), place: null, dirty: false, ...attached, room: 40, filled: Date.now(), over: 0, bad: 0, move: null, at: 0 };
+        const s = { ws, id: 0, from: "", seat: "", heard: Date.now(), place: null, dirty: false, ...attached, room: 40, filled: Date.now(), over: 0, bad: 0, move: null, at: 0 };
         this.sockets.set(ws, s); return s;
     }
-    note(s) { try { s.ws.serializeAttachment({ id: s.id, from: s.from, heard: s.heard, place: s.place, dirty: s.dirty }); } catch { } }
+    note(s) { try { s.ws.serializeAttachment({ id: s.id, from: s.from, seat: s.seat, heard: s.heard, place: s.place, dirty: s.dirty }); } catch { } }
     say(s, message) { try { s.ws.send(typeof message === "string" || message instanceof Uint8Array ? message : JSON.stringify(message)); } catch { } }      // a dead one is noticed by its close or its silence
     tell(message, except) { message = JSON.stringify(message); for (const [id, s] of this.here) if (id !== except) this.say(s, message); }
     // Forgets the socket first, so that its closing is not taken for somebody logging out.
@@ -246,7 +246,7 @@ export class Campus extends DurableObject {
             return;
         }
         let m; if (data.length <= TEXT_MOST) try { m = JSON.parse(data); } catch { }
-        if (m?.t === "hello" && !s.id) await this.hello(s, m.token);
+        if (m?.t === "hello" && !s.id) await this.hello(s, m);
         else if (m?.t === "ping") {
             if (s.id) { s.heard = now; this.note(s); }      // who has not said who they are does not stay by it
             this.say(s, { t: "pong", c: Number.isFinite(m.c) ? m.c : 0, now: now / 1000 });
@@ -258,13 +258,15 @@ export class Campus extends DurableObject {
     webSocketError(ws) { this.closed(ws); }
     closed(ws) { const s = this.sockets.get(ws); this.sockets.delete(ws); if (s?.id && this.here.get(s.id) === s) this.leave(s.id, s); }
 
-    async hello(s, token) {
+    async hello(s, { token, seat, again }) {
         const p = this.whose(token), old = p && this.here.get(p.id);
         if (!p) return this.end(s, 4003, { t: "no", why: "account", error: "We do not know this account any more. Please make a new one." });
         if (this.quick("hello:" + p.id, 20, 3)) return this.end(s, 4004, { t: "bye", why: "flood" });      // each time costs a list of everybody
         // The last quarter of the places is not for those who come from an address that has a quarter of them already: one machine alone cannot fill the campus.
         const crowd = this.here.size >= this.most * .75 && [...this.here.values()].filter(o => o.from === s.from).length >= this.most / 4;
         if (!old && (this.here.size >= this.most || crowd)) return this.end(s, 4003, { t: "no", why: "full", error: `The campus is full: ${this.here.size} people are here right now. Please try again in a few minutes.` });
+        s.seat = typeof seat === "string" ? seat.slice(0, 16) : "";      // which window it is. One that connects again by itself, after a sleep perhaps, does not throw out the one that its player uses now
+        if (old && again === true && s.seat && old.seat && old.seat !== s.seat) return this.end(s, 4001, { t: "bye", why: "elsewhere" });
         if (old) { s.place = old.place; s.dirty = old.dirty; this.moved.delete(p.id); this.end(old, 4001, { t: "bye", why: "elsewhere" }); }      // another window: they never left
         s.id = p.id; s.heard = Date.now(); this.here.set(p.id, s); this.note(s);
         if (!old) { p.online = true; p.since = seconds(); this.sql.exec("UPDATE people SET online = 1, since = ? WHERE id = ?", p.since, p.id); }

@@ -22,7 +22,7 @@ test("who asks without end is stopped before the object hears of it", async () =
     assert.ok(codes[404] >= 1500 && codes[404] < 1900 && codes[429] > 100, JSON.stringify(codes)); assert.equal(await ask(THERE), 404, "nobody else is");
 });
 test("an account cannot come and go without end, and a huge message ends the talk at once", async () => {
-    const p = await server.join("Restless"), other = await server.enter((await server.join("Other")).token); let n = 0, last; for (; n < 60; n++) { last = await server.enter(p.token, { ping: false }).catch(() => null); if (!last) break; last.ws.close(); }
+    const p = await server.join("Restless"), other = await server.enter((await server.join("Other")).token); let n = 0, last; for (; n < 60; n++) { last = await server.enter(p.token, { ping: false }); last.ws.close(); if (!last.hi) break; } assert.equal(last.all[0].why, "flood");
     assert.ok(n >= 19 && n <= 24, n + " times"); assert.ok(other.all.filter(m => m.t === "in").length <= n);
     const H = await server.enter((await server.join("Huge")).token); H.send(new Uint8Array(2 << 20)); assert.equal((await H.gone()).code, 1009); await other.close();
 });

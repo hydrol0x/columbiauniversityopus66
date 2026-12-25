@@ -39,7 +39,7 @@ export class Server {
         const r = await this.ask("POST", "/api/join", { body: { name, school: "seas", look: { v: 1, body: 2 }, ...more } });
         if (r.status !== 201) throw new Error("join: " + r.status + " " + r.text); return r.json;
     }
-    async enter(token, options) { const c = new Client(this, options); await c.open(); c.send({ t: "hello", token }); await c.next(m => m.t === "hi" || m.t === "no"); return c; }
+    async enter(token, { hello, ...options } = {}) { const c = new Client(this, options); await c.open(); c.send({ t: "hello", token, ...hello }); await c.next(m => m.t === "hi" || m.t === "no" || m.t === "bye"); return c; }
 }
 
 export class Client {
