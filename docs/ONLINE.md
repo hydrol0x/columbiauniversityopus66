@@ -70,6 +70,12 @@ C functions exported to the page (src/online.cpp); strings are UTF-8:
     const float* on_state()                                 state, pitch, speed, heading, view, x, y, z, camera distance (0: first person)
     const float* on_tags()                                  n, then n times: id, x, y (0..1 of the canvas, above the head), pixels a metre has there, opacity (0 behind walls), distance, 1 if logged out
 
+on_keys(0) also lets go of the mouse pointer (without opening the engine's own menu, although the browser reports the pointer as free) and forgets keys that are down; on_keys(1) takes it again if it was held before.
+
+`web/avatar.js` makes the faces: `await makeAvatar(file, {body, onProgress(text, fraction)}) -> {look, face, preview}`, throws an Error with words for the player; `await portrait(canvas, look, face | null) -> {stop()}`; `await decodeFace(bytes) -> {rgba, shape}`.
+
+`web/config.js` says where the server is. `node web/dev/serve.mjs --mock` shows the page without the engine, with a server in memory; `web/test/ui.mjs` tries all of it.
+
 ## Starting the engine in the page
 
     import {boot, suggestTier} from './loader.js'
