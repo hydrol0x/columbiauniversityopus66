@@ -34,7 +34,7 @@ function door(mode, over) { stage = over ? 'edit' : 'door'; body.toggle('at-door
 async function enter() {
   if (!engine) {
     stage = 'loading'; body.add('loading'); $('loading').hidden = false; $('fetching').textContent = ''; $('loadsay').textContent = last[0]; $('loadbar').classList.add('busy'); fetchWorld(); letIn();
-    try { engine = await world; } catch (e) { door(menu.mode); menu.mode === 'back' ? menu.say(e.message) : menu.warn(e.message); return; }
+    try { engine = await world; } catch (e) { door(net.token && net.me && !waiting ? 'back' : menu.mode) /* whoever has just been registered is not registered again by the next try */; menu.mode === 'back' ? menu.say(e.message) : menu.warn(e.message); return; }
     crowdFor(engine.tier ?? plan.tier); const decode = async b => (await faces()).decodeFace(b); hud.start(engine); day.start(engine); touch.start(engine); if (new URLSearchParams(location.search).get('fps')) import('./fps.js').then(m => m.show(engine)); dress(); spawn(); net.attach(engine, decode); letFaces()?.then(m => m.letGo?.(), () => {});
   } else { if (away && net.token) await Promise.race([net.whoAmI().catch(() => {}), wait(2500)]); dress(); if (away || waiting || !net.here) spawn(); }
   away = false;
