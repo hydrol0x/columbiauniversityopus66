@@ -10,6 +10,7 @@ layout(std140) uniform Frame {
     vec4 uFall, uWind;      // fall.cpp: rain and snowfall in mm of water an hour, lying snow 0..1 and its depth in m; velocity of the wind in m/s, how far it bends things (1: a light breeze), seconds it has blown (runs faster in a storm)
     vec4 uSkyP[5];      // the sky of any hour as light (daylight.cpp): brightness by height a + b z + c z z (w: in use), the bright part round the sun (light on a surface facing it), its direction and how far shadows tell where it is hidden
     vec4 uIn0, uIn1;      // the building the eye is in (inside.cpp), its corners; w of the first: over 0 if it is in one, 1 by day and at night the strength of its lamps in the units of the picture, by which limits against sparks have to grow. Its panes are left out, so that one sees out through them
+    vec4 uRoom[6];      // the largest of its rooms in sight, two corners each; w of the first: how many. No bough of a street tree reaches into them
 };
 // A picture may be drawn with fewer pixels than it is shown with; taa.frag then puts it together from the pixels of many frames (render.cpp, resize). Surfaces are given the detail of the picture that is shown:
 #define PIXH uJit.z      // its height in pixels
