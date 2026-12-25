@@ -27,7 +27,7 @@ void symbol(MeshBuilder& b, const Spot& o, int l, float worn) {      // the read
 }
 void returns(World& w) {
     for (int kent = 0; kent < 2; kent++) signProto(w, kent ? "kent_return" : "butler_return", {12, 40, 400}, [kent](MeshBuilder& b, int l) {      // Kent's is older and white, with plain blue letters instead of the reader (kid 2068, 2070)
-        const Tint C = kent ? Tint{220, 220, 212} : Tint{212, 204, 188}, D{150, 144, 132}; const float W = .52f, ZB = l > 1 ? 0 : .040f; const int n = l == 0 ? 6 : l == 1 ? 3 : 1; std::vector<vec2> back; for (int k = 0; k <= n; k++) { const float a = PI / 2 * k / n; back.push_back({.40f + .10f * std::sin(a), 1.24f + .10f * std::cos(a)}); }      // y, z
+        const Tint C = kent ? Tint{178, 180, 176} : Tint{212, 204, 188}, D{150, 144, 132}; const float W = .52f, ZB = l > 1 ? 0 : .040f; const int n = l == 0 ? 6 : l == 1 ? 3 : 1; std::vector<vec2> back; for (int k = 0; k <= n; k++) { const float a = PI / 2 * k / n; back.push_back({.40f + .10f * std::sin(a), 1.24f + .10f * std::cos(a)}); }      // y, z
         b.tint = C; for (float s : {-1.f, 1.f}) {      // sides: body, then the hood with the tray's cheek
             const float x = s * W; auto F = [&](std::vector<vec2> p) { std::vector<vec3> v; for (auto& q : p) v.push_back({x, q.x, q.y}); if (s < 0) std::reverse(v.begin(), v.end()); b.poly(v, M_PAINT); };
             F({{-.50f, ZB}, {.50f, ZB}, {.50f, 1.050f}, {-.50f, 1.050f}}); std::vector<vec2> h{{-.50f, 1.050f}, {.50f, 1.050f}}; h.insert(h.end(), back.rbegin(), back.rend()); h.push_back({-.78f, 1.34f}); h.push_back({-.655f, 1.165f}); h.push_back({-.700f, 1.150f}); F(h); }
