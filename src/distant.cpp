@@ -34,7 +34,7 @@ struct Gaps {      // what is free of a buffer, by where it begins
     bool take(uint32_t n, uint32_t& at) { auto best = free.end(); for (auto f = free.begin(); f != free.end(); ++f) if (f->second >= n && (best == free.end() || f->second < best->second)) best = f; if (best == free.end()) return false; at = best->first; const uint32_t rest = best->second - n; free.erase(best); if (rest) free.emplace(at + n, rest); return true; } };
 }
 struct Distant::All {
-    bool there = false, sides = false; std::vector<Square> sq; std::vector<Piece> pc; std::string dir, later /* the file that the page has still to bring */; std::vector<double> wait[2] /* for each square: until when its two files are not asked for again */; std::vector<Spot> of; std::vector<int> cell /* of Renderer::cells: its square, or -1 */; Gaps fv, fi; GLuint vao = 0, vb = 0, eb = 0, ib = 0; Renderer::Prog wall, shade; Renderer::Runs runs; vec3 was{1e9f, 0, 0}; size_t bytes = 0; float from[STEPS] = {}; bool only = false /* a world cooked with them has nothing else for the distance: then the switch puts nothing out */; bool open = true /* not all that was wanted at the start is there yet */;
+    bool there = false, sides = false; std::vector<Square> sq; std::vector<Piece> pc; std::string dir, later /* the file that the page has still to bring */; std::vector<double> wait[2] /* for each square: until when its two files are not asked for again */; std::vector<Spot> of; std::vector<int> cell /* of Renderer::cells: its square, or -1 */; Gaps fv, fi; GLuint vao = 0, vb = 0, eb = 0, ib = 0; Renderer::Prog wall, shade; Renderer::Runs runs; vec3 was{1e9f, 0, 0}; size_t bytes = 0; float from[STEPS] = {}; bool busy = false /* the last look() has worked on a square */; bool only = false /* a world cooked with them has nothing else for the distance: then the switch puts nothing out */; bool open = true /* not all that was wanted at the start is there yet */;
 };
 namespace {
 Distant::All D;
@@ -112,7 +112,7 @@ void Distant::look(Renderer& r, const Camera& c) {
     struct Say { ~Say() { for (auto& s : D.of) s.far = !s.none && s.out && s.step >= 0 && (s.step <= s.want || s.bare); } } say;      // at the end, when it is known what is there
     std::sort(want.begin(), want.end()); if (want.empty() && D.open) D.open = false, r.pic.next = 0;      /* what glass fronts mirror was drawn while squares were still missing */
     auto came = [&](int k, int had) { const auto& q = D.sq[size_t(k)]; const auto& o = D.of[size_t(k)]; const bool first = had < 0; if (!o.bare || (!first && o.step >= had)) return; if (first) r.spoil(q.lo, q.hi), r.falls.ok = false; r.lampsAnew(q.lo, q.hi); };      // the maps of sun, rain and lamps were drawn without it, and nothing else stood there; a lamp stands close to its wall and wants it where the finer step has it
-    auto turn = [&] { const int k = gLoad1.k, had = D.of[size_t(k)].step, how = go(gLoad1); if (how == DONE) came(k, had); else if (how == FULL) D.wait[0][size_t(k)] = now + 5; }; if (!leap && gLoad1.k >= 0) { turn(); return; } gLoad1.k = -1;
+    auto turn = [&] { D.busy = true; const int k = gLoad1.k, had = D.of[size_t(k)].step, how = go(gLoad1); if (how == DONE) came(k, had); else if (how == FULL) D.wait[0][size_t(k)] = now + 5; }; if (!leap && gLoad1.k >= 0) { turn(); return; } gLoad1.k = -1;
     for (auto& w : want) {
         const size_t k = size_t(w.second); auto& s = D.of[k]; int need = s.need; if (need < STEPS - 1 && D.wait[1][k] > now) { if (s.step >= 0) continue; need = STEPS - 1; } if (D.wait[0][k] > now) continue;      // on its way: until it has come the coarse one stands there, or the full world
         if (!leap) { if (begin(gLoad1, w.second, need) == GOING) { turn(); return; } continue; } const int had = s.step; int how = whole(w.second, need); if (how == LATER && need < STEPS - 1 && s.step < 0 && D.wait[0][k] <= now) how = whole(w.second, STEPS - 1); if (how == DONE) came(w.second, had); if (how == FULL) return; }
@@ -127,7 +127,8 @@ bool Distant::covers(int c, float nearest, int tier) {
     return PIXEL[q.first] / (2 * std::tan(36 * PI / 180) / LINES[tier]) * .92f <= nearest; }
 bool Distant::has(uint32_t, uint32_t) { return false; }      // parts are drawn as copies of their models at every distance: melted in they would need several times the memory
 bool Distant::ready(Renderer& r, const Camera& c) {
-    if (!D.later.empty() && here(D.later)) { const std::string f = D.later; load(r, f); } if (!on()) return D.later.empty(); look(r, c); r.occ.look(c.p);
+    if (!D.later.empty() && here(D.later)) { const std::string f = D.later; load(r, f); } if (!on()) return D.later.empty();
+    const double t = nowSeconds(); do D.busy = false, look(r, c); while (D.busy && nowSeconds() - t < .01); r.occ.look(c.p);      // as much as fits into one step: after a short one the page waits for news (web/loader.js), and one turn is short
     for (size_t k = 0; k < D.sq.size(); k++) if (const auto& s = D.of[k]; !s.none && s.bare && s.step < 0 && D.wait[0][k] < 1e17 && (s.d < ROUND || !r.occ.hidden(D.sq[k].lo, D.sq[k].hi))) return false; return true; }
 void Distant::stand(Renderer& r, const vec4 pl[6], const Camera& c) {
     if (!on()) return; for (size_t k = 0; k < D.sq.size(); k++) { const auto& s = D.of[k]; if (!s.none && s.bare && s.step >= 0 && seen(pl, D.sq[k].lo, D.sq[k].hi)) join(D.sq[k], s, s.step, pl, -1, nullptr, false); } if (D.runs.n.empty()) return;
