@@ -1,10 +1,12 @@
 // Which program draws a triangle of the still world: see matclass.cpp.
 #pragma once
 #include "world.h"
+#include <bitset>
 #include <string>
 enum { NCLASS = 12, NBAND = 3 };      // bands: nearer than 45 m, nearer than 90 m, farther
 int classAs(int c, int band);      // the class whose program draws c there: where two do the same work they share one
-std::string kindDefs(int kind);      // the same for placed things
+std::string kindDefs(int kind);      // the same for placed things: 0 to 3 their kind (gbuffer.vert), 4 to 6 kit parts of one sort
+int stuffOf(const std::bitset<128>& mats);      // which sort: 1 to 3, 0 if they mix them
 std::string classDefs(int c);      // what frame.glsl is told
 const char* className(int c);
 int stillOrder(int k);      // the k-th class to be drawn

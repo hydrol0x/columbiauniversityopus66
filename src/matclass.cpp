@@ -36,14 +36,20 @@ static std::string defsOf(const Class& C) {
     put("CFA", any); put("CFN", every); put("CBOND", nb == n ? 2 : nb ? 1 : 0); put("CDEEP", deep); put("CCUT", C.cut); put("CSWAP", C.swap); return s;
 }
 std::string classDefs(int c) { return defsOf(classes()[size_t(c)]); }
+// Of the kit parts most are of one sort: 1 stone, 2 metal, paint, wood and cloth, 3 those and panes; 0 holds what mixes them. Nine tenths of the triangles of them that stand about are of the first three sorts.
+static const std::vector<Set>& stuffs() {
+    static const std::vector<Set> S = [] { const Set metal = of({M_IRON, M_BRONZE, M_VERDIGRIS, M_COPPER, M_COPPERDARK, M_ALU, M_SASH, M_CHROME, M_PAINT, M_WOOD, M_RUBBER, M_PLASTIC, M_FABRIC, M_BURLAP, M_SIGN, M_DARK, M_GLOBE, M_LAMPGLOW, M_TAIL, M_HEAD, M_CARPAINT});
+        return std::vector<Set>{Set().set(), of({M_LIMESTONE, M_TERRACOTTA, M_PALESTONE, M_ASHLAR, M_MARBLE, M_JURA, M_GRANITE, M_PINKGRANITE, M_GRANITE_PALE, M_CONCRETE, M_PRECAST, M_SCHIST, M_STONEWALL, M_BLUESTONE, M_STEP, M_STEPPINK, M_KERB, M_CATHSTONE, M_ALMASTONE, M_ROCK}), metal, metal | of({M_GLASS, M_CARGLASS, M_FROST})}; }(); return S; }
 // The same for placed things, by their kind (gbuffer.vert): what trees and vehicles are made of, and what kit parts never are (grounds, the walls of far blocks). Only for tiers 0 and 1, whose programs have to be short: a material
 // that is missing here keeps its picture and its colour and loses only what is worked out for it alone. MATKINDS=1 prints what the models of the world hold (render.cpp).
 std::string kindDefs(int kind) {
     if (kind == 1) return defsOf({"trees", of({M_BARK_PLANE, M_BARK_ROUGH, M_BARK_SMOOTH, M_BARK_SHAG, M_BARK_SCALE, M_PAINT, M_CONCRETE, M_IRON, M_LAMPGLOW, M_LEAF, M_FABRIC, M_STONEWALL, M_ROCK, M_WOOD}), false, false});
     if (kind == 3) return defsOf({"vehicles", of({M_ALU, M_SASH, M_CARPAINT, M_CARGLASS, M_RUBBER, M_CHROME, M_FABRIC, M_SIGN, M_TAIL, M_HEAD, M_DARK, M_FWATER, M_GLASS, M_PAINT, M_PLASTIC, M_LAMPGLOW}), false, false});
     if (kind == 0) return defsOf({"kit parts", ~of({M_HERRINGBONE, M_HEX, M_HEXPALE, M_ASPHALT, M_SIDEWALK, M_LAWN, M_GRAVEL, M_CITYWALL, M_CITYROOF, M_ROOFPALE, M_ROADPAINT, M_PAVER, M_WATER, M_DECKBRICK, M_SETT, M_TANPAVER, M_BANK, M_LEAFBED, M_SLAB, M_ASPHBLOCK, M_AGGREGATE, M_PLAZABRICK, M_CURTAINWALL, M_LITROOM, M_ECBRICK, M_BRICK_WING, M_QUARRY}), false, false});
+    if (kind >= 4) return defsOf({"kit parts of one sort", stuffs()[size_t(kind - 3)], false, false});
     return "";
 }
+int stuffOf(const std::bitset<128>& mats) { for (int k : {1, 2, 3}) if ((mats & ~stuffs()[size_t(k)]).none()) return k; return 0; }
 std::vector<uint8_t> cornerBits(const std::vector<uint64_t>& ed) {
     std::vector<uint8_t> b(ed.size()); parallelFor(int((ed.size() + 65535) / 65536), [&](int q) { for (size_t i = size_t(q) * 65536; i < std::min(ed.size(), size_t(q + 1) * 65536); i++) for (int k = 0; k < 4; k++) { const int c = int(ed[i] >> (16 * k) & 65535); b[i] |= uint8_t(c >= 32768 ? 16 << k : c && c < 15980 ? 1 << k : 0); } }); return b;      // 15980: .25 m and a little, see edgeOf in gbuffer.vert
 }
