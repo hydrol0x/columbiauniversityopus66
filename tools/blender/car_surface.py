@@ -5,7 +5,9 @@ shape() adds the drawn creases and the lips of the wheel openings as smooth func
 The numbers are in car_shapes.json (metres)."""
 import json, os
 import numpy as np, scipy.sparse as sp
-from scipy.interpolate import BSpline
+from scipy.interpolate import BSpline, CubicSpline
+from scipy.ndimage import gaussian_filter1d
+from scipy.spatial import cKDTree
 from scipy.sparse.linalg import splu
 D=5
 def grad(f,X,e=1e-4): g=np.stack([f(X+d)-f(X-d) for d in np.eye(3)*e],-1)/(2*e); return g
@@ -37,7 +39,6 @@ def fit(net,v0,f,cu,cv,lam=1e-6,it=14,keep=3e-3,edge=1.,verbose=1,n=(190,84)):
     if (len(S.tv)-D-1)%2: free[:N][np.arange(0,N,nv)]=False
     E=sp.block_diag([sum((w*(K(k,c).T@K(k,c)) for k,w in (((3,0),1),((0,3),1),((2,1),3),((1,2),3))),sp.csr_matrix((N,N))) for c in range(3)],format='csr')
     # start: smooth interpolation of the hand net
-    from scipy.interpolate import CubicSpline
     g=CubicSpline(U0,Q)(u); vv=np.r_[-V0[:0:-1],V0]; g=np.concatenate([g[:,:0:-1]*[-1,1,1],g],1); X=CubicSpline(vv,g,axis=1)(v)
     A0=sp.block_diag(M,format='csr'); fr=np.where(free)[0]
     # the open edge stays where the net has it: its height, and at the ends the way out from the middle
@@ -82,27 +83,48 @@ def wheel3(spokes,R,y0,x1=.845,x0=.62):
     best=np.minimum(best,np.maximum(r-R*.17,0) if 1 else 0); best=np.minimum(best,(r1-.016)-r); st=lambda v:np.clip(v,0,1)**2*(3-2*np.clip(v,0,1)); rec=st(best/.006)*.075; face=x1-.030+.018*st((r/r1-.25)/.75)-.012*st(1-r/(.12*R))*0+.010*st((r-r1+.016)/.012)
     X=np.stack([face-rec,y0+r*C,R+r*S],-1); N=gnorm(X); N*=np.where((N[...,:1])<0,-1,1); return ty,(X,N,tri(170,721)),rec
 st=lambda v:(lambda q:q*q*q*(q*(6*q-15)+10))(np.clip(v,0,1))
-def ridge(t,a,up,dn,w): r=np.sqrt(t*t+w*w)-w; return a*np.exp(-r/np.where(t>0,up,dn)) if 0 else a*(np.exp(-r/up)*st(.5+t/(4*w))+np.exp(-r/dn)*(1-st(.5+t/(4*w))))
-def shape(s,X,N):
-    x,y,z=X[...,0],X[...,1],X[...,2]; L=s.L; d=np.zeros_like(x); side=st((np.abs(N[...,0])-.35)/.4)
-    c=L['cr']; p=np.polyfit(c[:,1],c[:,2],4); a,b=c[:,1].min(),c[:,1].max(); yy=np.clip(y,a,b); zc=np.polyval(p,yy)+np.polyval(np.polyder(p),yy)*(y-yy); f=st((y-a+.10)/.55)*st((b+.10-y)/.45); d+=side*f*(ridge(z-zc,.014,.07,.17,.008)-.005)           # shoulder line
-    c=L['cr2']; p=np.polyfit(c[:,1],c[:,2],3); a,b=c[:,1].min(),c[:,1].max(); yy=np.clip(y,a,b); zc=np.polyval(p,yy)+np.polyval(np.polyder(p),yy)*(y-yy); f=st((y-a)/.35)*st((b+.05-y)/.35); d+=side*f*(ridge(z-zc,.009,.13,.06,.009))               # lower line above the sill
-    c=L['bcr']; p=np.polyfit(c[:,1],c[:,0],2); a,b=c[:,1].min(),c[:,1].max(); yy=np.clip(y,a,b); xc=np.polyval(p,yy)+np.polyval(np.polyder(p),yy)*(y-yy); f=st((y-a+.18)/.35)*st((b+.10-y)/.30)*st((N[...,2]-.35)/.4); t=np.sqrt(x*x+.0004)-xc; d+=f*(ridge(t,.007,.09,.16,.010)-.002)   # bonnet
-    for k,yh in (('archF',-s.hub),('archR',s.hub)):
-        A=L[k][:,1:]; q=cKD(A); e=q(np.c_[y.ravel(),z.ravel()]).reshape(y.shape); 
-        d+=side*.009*np.exp(-(np.maximum(e,0)/.045)**2)
+def ridge(t,h,up,dn,r):
+    """a crease seen in section: height h at t=0, falling off over up (t>0) and dn (t<0), rounded over about r"""
+    q=np.sqrt(t*t+r*r)-r; k=st(.5+t/(4*r)); f=lambda L:np.exp(-q/L)*st((4-q/L)/1.5); return h*(f(up)*k+f(dn)*(1-k))
+class Line:
+    """smooth plane curve: signed distance (left of the way positive) and place along it from 0 to 1"""
+    def __init__(s,p,closed=False,round=0.):
+        p=np.asarray(p,float)
+        if closed:
+            q=np.r_[p,p[:1]]; d=np.r_[0,np.cumsum(np.linalg.norm(np.diff(q,axis=0),axis=1))]; n=1200; t=np.arange(n)/n*d[-1]; q=np.stack([np.interp(t,d,q[:,i]) for i in (0,1)],1); q=gaussian_filter1d(q,round/(d[-1]/n),axis=0,mode='wrap'); q=np.r_[q,q[:1]]; bc='periodic'
+        else: q=p; bc='natural'
+        d=np.r_[0,np.cumsum(np.sqrt(np.linalg.norm(np.diff(q,axis=0),axis=1)) if not closed else np.linalg.norm(np.diff(q,axis=0),axis=1))]; s.c=CubicSpline(d,q,bc_type=bc); s.t=np.linspace(0,d[-1],3000); s.q=s.c(s.t); s.l=np.r_[0,np.cumsum(np.linalg.norm(np.diff(s.q,axis=0),axis=1))]; s.k=cKDTree(s.q); s.closed=closed; a=s.q; s.o=np.sign((a[:-1,0]*a[1:,1]-a[1:,0]*a[:-1,1]).sum()) if closed else 1.
+    def __call__(s,X):
+        i=s.k.query(X)[1]; t=s.t[i]
+        for _ in range(3): r=s.c(t)-X; a,b=s.c(t,1),s.c(t,2); f=(r*a).sum(-1); g=(a*a).sum(-1)+(r*b).sum(-1); t=np.clip(t-np.where(g>1e-9,f/np.maximum(g,1e-9),0),s.t[max(0,0)],s.t[-1])
+        r=X-s.c(t); a=s.c(t,1); d=(a[:,0]*r[:,1]-a[:,1]*r[:,0])/np.maximum(np.linalg.norm(a,axis=1),1e-9); far=np.linalg.norm(r,axis=1); d=np.where(d<0,-1.,1.)*far; return -d*s.o if s.closed else d,np.interp(t,s.t,s.l)/s.l[-1]
+def shape(s,X,N,q):
+    """creases, wheel lips and the slight step of the glass, all as smooth heights on the surface. Lines are drawn in one of four views:
+    side (y,z), top (x,y), front and rear (way round from the middle, z), so that a bumper line can run round the corner,
+    run (x, way along the middle from the nose), so that a bonnet line can run on down the front"""
+    x,y,z=X[...,0],X[...,1],X[...,2]; d=np.zeros_like(x); nx,ny,nz=(np.abs(N[...,0]),N[...,1],N[...,2]); y0,y1=y.min(),y.max()
+    ax=np.sqrt(x*x+1e-6); face=dict(side=st((nx-.30)/.35),top=st((nz-.30)/.35),front=st((-y-.9)/.3)*st((.96-nz)/.2),rear=st((y-1.)/.3)*st((.96-nz)/.2),run=st((.80-ax)/.12))
+    view=dict(side=(y,z),top=(ax,y),front=(ax+y-y0,z),rear=(ax+y1-y,z),run=(ax,np.repeat(s.u[:,None],x.shape[1],1)))
+    for c in q.get('creases',[]):
+        a,b=view[c['view']]; f=face[c['view']]; m=(f>0); l=Line(c['line']); t,p=l(np.stack([a[m],b[m]],-1)); t=t*c.get('sign',1); g,h=c['fade']; e=np.ones_like(p)
+        if g>0: e=e*st(p/g)
+        if h>0: e=e*st((1-p)/h)
+        d[m]+=f[m]*e*(ridge(t,c['height'],c['up'],c['down'],c['round'])-c.get('sink',0)*c['height']*st((.30-np.abs(t))/.25))
+    for c in q.get('glass',[]):
+        P=np.array(c['loop'])
+        if c['view']=='side': m=(nx>.2)&(z>P[:,2].min()-.12); e=np.stack([y[m],z[m]],-1); l=Line(P[:,1:],True,c['corner'])
+        else:
+            u=P[-1]-P[0] if 0 else np.array([0,np.ptp(P[:,1])*c['lean'],np.ptp(P[:,2])]); u/=np.linalg.norm(u); w=lambda Q:np.stack([Q[...,0],Q[...,1:]@u[1:]],-1); H=w(P); H=np.r_[H,H[::-1]*[-1,1]]; m=(z>P[:,2].min()-.12)&(y>P[:,1].min()-.15)&(y<P[:,1].max()+.15)&(nz>.15); e=w(X[m]); l=Line(H,True,c['corner'])
+        t,_=l(e); d[m]+=c['lip']*np.exp(-np.maximum(t,0)/.035)*st(.5+t/.012)-c['depth']*st(-t/c['edge'])
+    for k in ('archF','archR'):
+        A=s.L[k][:,1:]; l=Line(A); m=(nx>.2)&(np.abs(y-A[:,0].mean())<.65)&(z<1.); t,p=l(np.stack([y[m],z[m]],-1)); t=np.abs(t); d[m]+=face['side'][m]*q['lip']*np.exp(-(t/.040)**2)
     return X+N*d[...,None]
-def cKD(A):
-    """distance outside a wheel opening, from its circle fitted to the arch: smooth everywhere"""
-    M=np.c_[2*A,np.ones(len(A))]; q=np.linalg.lstsq(M,(A**2).sum(1),rcond=None)[0]; c=q[:2]; r=np.sqrt(q[2]+c@c); th=np.arctan2(A[:,1]-c[1],A[:,0]-c[0]); rr=np.linalg.norm(A-c,axis=1); o=np.argsort(th); P=np.polyfit(th[o],rr[o],4); lo,hi=th.min(),th.max()
-    def f(X): t=np.arctan2(X[:,1]-c[1],X[:,0]-c[0]); t=np.where(t<-np.pi/2,t+2*np.pi,t); return np.linalg.norm(X-c,axis=1)-np.polyval(P,np.clip(t,lo,hi))
-    return f
 class Car:
     """one car from tools/blender/car_shapes.json: metres, x to the left, y to the rear, z up, origin on the road in the middle of the wheelbase"""
     def __init__(s,name,nu=760,nv=380,creases=True):
         q=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'car_shapes.json')))[name]; A=np.array; s.name=name; s.hub,s.R,s.spokes=q['hub'],q['wheel_radius'],q['spokes']; s.L={k:A(v) for k,v in q['lines'].items()}; lo=A(q['lower_edge']); s.zb=lambda y:np.interp(y,lo[:,0],lo[:,1])
-        s.S=Surf(A(q['U']),A(q['V']),A(q['P'])); u=np.linspace(0,s.S.U[-1],nu); v=np.linspace(0,s.S.V[-1],nv); X=s.S.grid(u,v); N=s.S.nrm(u,v); N=-N if N[nu//2,0,2]<0 else N
-        if creases: X=shape(s,X,N); N2=gnorm(X); N=N2*np.sign((N2*N).sum(-1,keepdims=True))
+        s.S=Surf(A(q['U']),A(q['V']),A(q['P'])); u=np.linspace(0,s.S.U[-1],nu); v=np.linspace(0,s.S.V[-1],nv); s.u=u; X=s.S.grid(u,v); N=s.S.nrm(u,v); N=-N if N[nu//2,0,2]<0 else N
+        if creases: X=shape(s,X,N,q); N2=gnorm(X); N=N2*np.sign((N2*N).sum(-1,keepdims=True))
         s.full=(X.reshape(-1,3),N.reshape(-1,3),tri(nu,nv)); C=s.full[0]; g=C[:,2]-s.zb(C[:,1])
         for k in ('archF','archR'):
             a=s.L[k][:,1:]; m=(C[:,2]<a[:,1].max()+.04)&(C[:,0]>.5)&(C[:,1]>a[:,0].min()-.06)&(C[:,1]<a[:,0].max()+.06); g[m]=np.minimum(g[m],signed(np.r_[a,[[a[-1,0],-1],[a[0,0],-1]]],C[m][:,1:]))
