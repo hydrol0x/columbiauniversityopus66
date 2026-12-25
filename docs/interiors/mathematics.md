@@ -6,6 +6,7 @@ McKim, Mead & White 1896 as Engineering Hall. Box x -117.36..-100.20, y 17.81..6
 - Library 303 [P]: "up the steps to the left" of the campus door. A wide end across the building with two rows of computers on brown tables, blue office chairs, a partition with frosted panes, a green board in an oak frame beside the door to the stacks; from there an arm northwards along Broadway: dark tables for four at the windows with BLUE oak chairs on runners (the "purple rocking chairs"), carrels of dark wood with four small square holes along the inner wall, a white fire door at its end. Cream walls, piers between the windows, lay-in ceiling with bare tubes across the room, grey carpet tiles.
 - Stacks [P]: the south end, under an upper deck of pale steel beams; reading places of beige laminate at the windows, white sheds with warm lamps, perforated posts. Which way the ranges run is guessed.
 - Floor 3 at 47.00, sill of the door 45.60 (M). Entrance, steps, stair and room 312: guessed after doors and windows and the documented 116 seats. 207 and the Cantor Lounge (oak floor, white counter, long table, blackboard [P], bwog 2023/01) are not built.
+- Second round: the yellow series darker and fewer, no two backs faded alike, bound in fine cloth; tables in use; a lit drinks machine on the second floor.
 
 ## 1. Floors (counted from Broadway; campus door = floor 3 level by half a flight)
 | floor | level | windows sill..head | rooms |

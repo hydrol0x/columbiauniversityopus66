@@ -9,6 +9,7 @@ McKim, Mead & White 1901-02, built for the students' YMCA; today religious life 
 - Third floor [P]: vestibule with marble mosaic, room 303 with a corner mantel in the north-east corner, oak double doors to the auditorium.
 - Auditorium [P]: eight-sided, 15.85 x 15.54 m, flat wood floor, no stage any more. Four wide sides under segmental arches with consoles and laurel, four narrow ones with a niche and a grille; plaster DOME with ten quatrefoils and an open lantern with a balustrade; proscenium of bundled rods to the west with the seal over it and a yellow curtain; four hanging bowls. Heights over the floor measured in photograph 9 with the known width of the room (lens unknown, so +-10 %): cornice 7.2, crown of the arches 10.2, opening of the lantern 13.0 m.
 - Guessed: furniture of the Dodge Room, doors along the halls, prints.
+- Second round: tables in use, prints and a poster at the foot of the stair and in the hall.
 
 ## 1. Floors
 | floor | level | windows |

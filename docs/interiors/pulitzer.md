@@ -7,6 +7,7 @@ McKim, Mead & White 1912-13; 9 storeys with cellar and mezzanines, 104,560 sq ft
 - World Room: at the west end of the same floor (by elimination: guessed). Its window is a drawing of our own of a Liberty with two globes, not a copy.
 - Glass cafe and student center on the first floor [P]: pale stone wall, long bench, perforated white ceiling.
 - Lobby: size and stair from the plan [P]; vaults, colours and the words on the wall are composed.
+- Second round: front pages of papers that never were (words and pictures our own) instead of printed sheets, screens with words, the hub furnished, tables in use; the chairs of the lecture hall are one shell in two greys that meet in a chevron.
 
 ## 1. Floors
 | floor | level | what is known |

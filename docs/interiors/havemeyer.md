@@ -6,6 +6,7 @@ McKim, Mead & White 1896-98; 8 storeys, 1897 (D, Columbia operations page). Engi
 - 309 [P]: the speaker stands on the SOUTH side. Half width 9.7 m; blackboard 12.1 m long of ten sliding slates; the table is in two parts; ten rows on the floor and a horseshoe gallery of four rows over them, the parapet on a radius of 7.05 m; seven windows with blinds; the flat of the ceiling is D-shaped. The camera of the main picture was solved from the slates and the parapet, and the program counts 330 seats as documented.
 - Axis of the corridor y 86.3, floor 47.00; display cases of the chemistry museum along it [P].
 - Pictures used: flickr 2985179587, 2985179757, 2985179651, 2986035104, 6232639794, 49603968743, and the round through old lecture halls on bwog. Column capitals, colours of the entrance hall and the stair to Chandler: guessed after the sister halls.
+- Second round: posters of research along the corridor to 402, sprinklers and switches; light worked out again.
 
 ## 1. Floors
 Rooms are numbered from the Broadway side, so the campus door is on floor 3 (rooms 3xx).

@@ -15,7 +15,7 @@
     X(LINO, 1.f, 0) /* waxed vinyl; a0: tiles in cm, 0 sheet; a1: 1 old tiles, no two alike, dirt in the joints and heel marks */ \
     X(CARPET, 1.f, 0) /* a0: 0 plain loop pile, 1 tiles of 50 cm, 2 small figure, 3 leaves in two tones; 4 short ripples in rows, tone in tone; 5 planks of 25 cm by 1 m in four tones of the tint, 6 a net of laths with roses, its fields a1 cm wide, the tint its dark ground */ \
     X(RUG, 1.f, 0) /* knotted; texture coordinates from the middle, a0 and a1: half width and half length in dm */ \
-    X(CLOTH, 1.f, 0) X(LEATHER, 1.f, 0) \
+    X(CLOTH, 1.f, 0) /* woven; a0: 1 fine, as books are bound in */ X(LEATHER, 1.f, 0) \
     X(BRONZE, 1.f, 1) X(GILT, 1.f, 1) X(STEEL, 1.f, 1) /* a0: perforated, a hole every so many mm (0: plain) */ X(CHROME, 1.f, 1) \
     X(IRON, 1.f, 0) /* painted metal */ X(PAINT, 1.f, 0) /* eggshell paint on wood or metal; a0: gloss 0 .. 100 (0: 45) */ X(PLASTIC, 1.f, 0) X(RUBBER, 1.f, 0) /* a0: sheet with pale flecks, so many in a hundred (0: plain rubber); a1: grooves across the first texture coordinate every so many cm */ \
     X(GLOW, 0.f, 0) /* gives light of its own; a0: brightness in hundreds of candela a square metre (a globe of 800 lm: 50); a1: 1 a skylight: shines with the day and is dark at night, a0: share of the sky's light it lets through, in tenths */ \
