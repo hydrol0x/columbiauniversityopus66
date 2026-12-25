@@ -44,4 +44,10 @@ Files that the browser version, playing together and the insides of buildings ch
 - **Browser version and weaker devices:** `src/cook*`, `src/quality.*` (new), `web/`, `server/`, `tools/web_*`; `src/render.*`, `src/lists.cpp`, `src/hold.*`, `src/occlude.cpp`, `src/matclass.*`, `src/skyline.cpp`, `src/person.cpp`, `src/daylight.cpp`, `src/bounce.cpp`, `src/canopy.h`, `shaders/gbuffer.*`, `shaders/light.frag`, `shaders/lamps.glsl`, `shaders/gtao.frag`, and a few lines in many other files, so that each says what the browser needs of it.
 - **Insides of buildings:** `src/inside*`, `src/in_*`, `shaders/inside.*`, `assets/inside/` (new); `src/render.*`, `src/player.cpp`, `src/occlude.cpp`, `src/blockers.cpp`, `src/bvh.*`, `src/city.cpp`, `src/sound_world.cpp`, `shaders/light.frag`. Low Library comes first and stands on the heights of today.
 
+What is coming from this side and touches the files above:
+
+- **New heads:** all heads are being made anew on another base (Google's GNM Head, one topology for every face, expressions with ARKit names), at first one neutral head on the branch `faces-gnm`. Faces fitted to the heads of today will have to be fitted again; best keep the fitting apart from the mesh, so that only the landmarks have to be named anew. `shaders/person.frag`, `src/person.*` and `shaders/light.frag` (scattering of light in the skin) change with it.
+- **Clothes and cars:** `src/wardrobe.cpp`, `tools/person/garments.py` and what belongs to it, `shaders/person.frag` (cloth), `shaders/car*.glsl`, `src/vehicles*`.
+- **Start:** the built world is kept on disk since 25 December. New code that builds something at the start must follow what `src/kept.h` says; `python3 tools/check_kept.py` and `./build/morningside --keep-check` test it.
+
 Before pushing to main: `python3 tools/check_shaders.py`, a build, `./build/morningside --walk`, `./build/morningside --holes quick`, and pictures before and after of the same view. Files in `assets/light` are baked: only one person at a time should change them.
