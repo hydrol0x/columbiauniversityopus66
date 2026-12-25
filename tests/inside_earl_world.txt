@@ -1,0 +1,9 @@
+# Earl Hall with the whole campus round it (--shots)
+q1_porch overcast -60.5 0.4 51.2 180 0 60
+q2_door overcast -66.2 0.4 50.95 180 0 72
+q3_hall_out at:0925-1000:clear -76.6 1.2 50.95 -4 0 70
+q4_mantel_windows at:0925-1530:clear -73.4 1.6 50.95 268 0 66
+q5_auditorium at:0925-1530:clear -80.6 -2.0 56.0 160 10 76
+q6_window at:0925-1100:clear -86.0 5.4 56.0 85 -4 66
+q7_broadway overcast -103.4 0.4 47.4 0 0 66
+q8_dodge_room at:0925-1700:clear -95.2 4.9 50.95 215 0 72

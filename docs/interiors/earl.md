@@ -2,6 +2,14 @@
 Marks: D documented; M measured in engine (heights here already true, i.e. after up() in b_earl.cpp); E estimated; G guess. No page or picture opened.
 McKim, Mead & White 1901-02, built for the students' YMCA; today religious life and student events. Greek cross about (XC -86.5, YC .40): east arm x -78.4..-68.98, west arm x -99.23..-94.5, both y -5.82..6.62; middle block x -94.55..-78.45, y -8.2..9.0 with cut corners. No lift, only wheelchair lifts (D).
 
+**Built** (src/in_earl.cpp). [P] marks what the National Register form of 2018 (npgallery asset 3c084a1c, nine photographs of the interior and four pages of description) settled; where a line below disagrees, this paragraph holds.
+- Levels 45.76, 49.29, 54.36. Stair on the NORTH wall of the reception hall, black cast iron with marble treads [P]: 3 steps north, 17 west, 7 south up to the third floor; 5 north, 9 east, 5 south down to the first. With equal steps of .186 and .188 m both runs fit the levels exactly. Railing of thin bars between two bands of running scrolls, newels with balls.
+- Reception hall (second floor, the whole east arm) [P]: cream plaster, frieze with raised discs, grey-brown carpet, oak mantel with marble between the two south windows, brass chandelier with candles, yellow-green chairs. A segmental arch leads west into a hall whose first two doors stand at a slant.
+- Schiff Room [P]: NORTH side of that hall, right behind the arch, its east end curved round an oak mantel with brick; a beam on pilasters divides it in two. Dodge Room: the west arm on the SECOND floor (room 205), four bronze bracket lamps.
+- Third floor [P]: vestibule with marble mosaic, room 303 with a corner mantel in the north-east corner, oak double doors to the auditorium.
+- Auditorium [P]: eight-sided, 15.85 x 15.54 m, flat wood floor, no stage any more. Four wide sides under segmental arches with consoles and laurel, four narrow ones with a niche and a grille; plaster DOME with ten quatrefoils and an open lantern with a balustrade; proscenium of bundled rods to the west with the seal over it and a yellow curtain; four hanging bowls. Heights over the floor measured in photograph 9 with the known width of the room (lens unknown, so +-10 %): cornice 7.2, crown of the arches 10.2, opening of the lantern 13.0 m.
+- Guessed: furniture of the Dodge Room, doors along the halls, prints.
+
 ## 1. Floors
 | floor | level | windows |
 |---|---|---|
