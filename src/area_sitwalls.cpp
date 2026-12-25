@@ -64,8 +64,7 @@ void build(World& w) {
     sitWall(w, {{-38.4f, -207.37f}, {-43.0f, -207.37f}}, .30f, [&](vec2 q) { return std::max(40.545f, w.groundZ(q.x, -207.0f) + .13f); }, [&](vec2 q) { return w.groundZ(q.x, -207.0f); });
     sitWall(w, {{-43.0f, -207.37f}, {-45.34f, -207.37f}, {-45.34f, -209.8f}, {-45.67f, -209.8f}, {-45.67f, -256.f}}, .48f, bed, g, {2.75f, 4.93f, 11.5f, 18.1f, 24.7f, 31.3f, 37.9f, 44.5f});
     soil(w, -45.22f, -40.72f, -256.f, -207.80f, [&](vec2 q) { return bed(q) - .06f; });
-    rk::hoops(w, {{-89.5f, -181.42f}, {-83.27f, -181.42f}, {-81.78f, -179.93f}, {-81.78f, -155.27f}, {-83.17f, -153.78f}, {-89.5f, -153.78f}}, .40f, .20f);      // round the lawn before Furnald (sept 158 to 172)
-    rk::hoops(w, {{37.3f, 59.62f}, {28.6f, 59.62f}}, .40f, .20f);      // and the one beside the steps of Uris (sept 1204 to 1210)
+    rk::hoops(w, {{-91.14f, -179.55f}, {-89.33f, -181.42f}, {-83.27f, -181.42f}, {-81.78f, -179.93f}, {-81.78f, -155.27f}, {-83.17f, -153.78f}, {-89.53f, -153.78f}, {-91.14f, -155.47f}, {-91.14f, -179.55f}}, .40f, .20f);      // round the lawn before Furnald, 20 cm inside its kerb (sept 158 to 172)
     rk::hoops(w, {{-44.72f, -207.95f}, {-44.72f, -227.5f}}, .40f, .20f, .44f);
 }
 }  // namespace

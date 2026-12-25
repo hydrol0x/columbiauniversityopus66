@@ -163,7 +163,7 @@ void lawnCourt(World& w) {
     { MeshBuilder& m = w.st; m.frame({0, 0, 0});      // the balustrade with its seat and pier: b_stpauls.cpp
       for (float x : {92.15f, 91.48f}) w.put("trash_campus", {x, -13.66f, G(x, -13.8f)}, x);      // two bins between the pier and the round steps (938, 940)
       m.tint = BLACK;      // the campus map and the blue sign beside the steps: area_lettering.cpp
-      rk::hoops(w, {{94.62f, -35.7f}, {94.62f, -19.0f}}, .42f, .157f, 0); m.tint = {}; }      // hoops along the lawn
+      rk::hoops(w, {{94.38f, -35.7f}, {94.38f, -20.7f}}, .42f, .157f, 0); m.tint = {}; }      // hoops along the lawn, inside its kerb (94.55) and only as far as it runs straight; round the corner go the chained posts
     for (int k = 0; k < 51; k++) g.f();      // the bed along Buell is in b_buell.cpp; these draws keep the plants below where they were
     // shrubs and benches below Philosophy, by the steps to the bridge; two small yews and a bare shrub at the lawn's corner (936)
     { MeshBuilder& m = w.st; m.frame({0, 0, 0}); m.tint = {150, 132, 118}; std::vector<vec2> q; for (int k = 0; k <= 14; k++) { const float a = .03f + (PI / 2 - .06f) * k / 14; q.push_back({94.6f - 3.15f * std::cos(a), std::min(-16.75f, -16.6f - 4.75f * std::sin(a))}); } for (vec2 e : {vec2{94.45f, -20.6f}, vec2{93.87f, -18.78f}, vec2{93.04f, -17.47f}, vec2{92.03f, -16.75f}}) q.push_back(e);
