@@ -29,9 +29,9 @@ bool line(const std::string& l, Player& me, Figure& body) {
     return true;
 }
 void pass(const Camera& c, const Walker* me, float dt, std::vector<PersonDraw>& to) { if (!real) return; onward(dt); gOthers.step(here, dt, me, c); gOthers.draw(c, dt, to); }
-void stage(const Camera& c, std::vector<PersonDraw>& to, int W, int H, const char* name) {
-    if (!real || gOthers.all.empty()) return; std::vector<PersonDraw> q; double t = 0; for (int k = 0; k < 45; k++) { q.clear(); const double t0 = nowSeconds(); pass(c, nullptr, 1 / 30.f, q); if (k > 5) t += nowSeconds() - t0; const auto& v = gOthers.tags(c, float(W) / float(H), float(H), 1 / 30.f, nullptr, 0); if (k == 44) for (int i = 0; i < int(v[0]); i++) { const float* o = &v[size_t(1 + i * 7)]; if (o[4] > 0) fprintf(stderr, "tag %s %d %.4f %.4f %.1f %.2f %.1f %d\n", name, int(o[0]), o[1], o[2], o[3], o[4], o[5], int(o[6])); } }
-    fprintf(stderr, "%s: %zu others, %zu drawn, %.3f ms a frame\n", name, gOthers.all.size(), q.size(), t / 39 * 1e3); to.insert(to.end(), q.begin(), q.end());
+void stage(Renderer& r, const Camera& c, int W, int H, const char* name) {
+    if (!real || gOthers.all.empty()) return; std::vector<PersonDraw> q; double t = 0; for (int k = 0; k < 45; k++) { q.clear(); const double t0 = nowSeconds(); pass(c, nullptr, 1 / 30.f, q); if (k > 5) t += nowSeconds() - t0; gOthers.faces(r, q, -1); const auto& v = gOthers.tags(c, float(W) / float(H), float(H), 1 / 30.f, nullptr, 0); if (k == 44) for (int i = 0; i < int(v[0]); i++) { const float* o = &v[size_t(1 + i * 7)]; if (o[4] > 0) fprintf(stderr, "tag %s %d %.4f %.4f %.1f %.2f %.1f %d\n", name, int(o[0]), o[1], o[2], o[3], o[4], o[5], int(o[6])); } }
+    fprintf(stderr, "%s: %zu others, %zu drawn, %.3f ms a frame\n", name, gOthers.all.size(), q.size(), t / 39 * 1e3); r.people.insert(r.people.end(), q.begin(), q.end());
 }
 }
 // ---- without the world ------------------------------------------------------------------------------------------------------

@@ -32,7 +32,7 @@ extern PeopleCost gPeopleCost;
 // The player's own body: reads the Walker once a frame and keeps what it needs from frame to frame.
 struct Figure {
     bool show = true, bagOn = true; int outfit = -1 /* PersonPart; -1: what the day of the year asks for */; float day = 0;      // for the settings panel; day 0..364
-    PersonDraw d; void step(const Walker& w, float dt); void wear(const PersonDraw& look); /* somebody of the cast with these clothes, this height and girth instead of the player as he was; place and pose in it do not matter */ bool wears() const { return dressed; } void forget() { any = false; } /* the next step belongs to somebody else, or elsewhere */ bool seen(const Walker&) const { return show && !hidden; }
+    PersonDraw d; void step(const Walker& w, float dt); void wear(const PersonDraw& look); /* somebody of the cast with these clothes, this height and girth instead of the player as he was; place and pose in it do not matter */ bool wears() const { return dressed; } void forget() { any = false; } /* the next step belongs to somebody else, or elsewhere */ void begin(float seconds) { any = false; time = seconds; } /* the same, somewhere in the clip of standing: several people do not look about them in step */ bool seen(const Walker&) const { return show && !hidden; }
     float knee(int leg) const;      // its bend in degrees
     vec3 sole(int foot, bool ball, bool before = false) const;      // where the shoe touches the ground: tests measure with it how far feet slide
 private:

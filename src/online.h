@@ -46,6 +46,6 @@ void frame(double here, float dt, bool still = false);   // after the walker, th
 // for tests (online_test.cpp): others who are played by a script. They need the walls (Player::build), which a list with the word "act" has
 bool line(const std::string& l, Player& me, Figure& body);             // "online ..." in lists of --shots and scripts of --film
 void pass(const Camera& c, const Walker* me, float dt, std::vector<PersonDraw>& to);      // their time goes on by dt; those who are to be seen into `to`
-void stage(const Camera& c, std::vector<PersonDraw>& to, int W, int H, const char* name);      // the same for a single picture, after a second and a half of walking; prints the name tags in it
+void stage(Renderer& r, const Camera& c, int W, int H, const char* name);      // the same for a single picture, after a second and a half of walking; prints the name tags in it
 }
 int onlineTest();                                // ONLINETEST=1 (online_test.cpp): needs no world; how many failed
