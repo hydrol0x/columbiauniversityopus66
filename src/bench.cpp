@@ -11,7 +11,9 @@ void Meter::drain(bool) {}
 #define GLFW_INCLUDE_NONE
 #include <GLFW/glfw3.h>
 #include <algorithm>
+#include <cctype>
 #include <cstdarg>
+#include <cstdlib>
 #include <ctime>
 #include <deque>
 #include <sstream>
@@ -61,6 +63,15 @@ static std::string machine() {
 #endif
     return s + ", " + std::to_string(std::thread::hardware_concurrency()) + " threads";
 }
+// Is the computer itself as fast as the last time? A Mac on battery, saving power, hot, or busy with something else runs at half its speed, and the whole test with it. A sum that never changes, how busy everything is, and what macOS says about power.
+static float yardstick() { const double t = nowSeconds(); uint64_t x = 88172645463325252ull; for (int k = 0; k < 60000000; k++) { x ^= x << 13; x ^= x >> 7; x ^= x << 17; } volatile uint64_t keep = x; (void)keep; return float((nowSeconds() - t) * 1000); }
+static std::string busy() {
+    std::string s; double l[3]; char b[256]; if (getloadavg(l, 3) == 3) { snprintf(b, sizeof b, "%.1f programs at work on average in the last minute, %.1f in the last five", l[0], l[1]); s = b; }
+#ifdef __APPLE__
+    if (FILE* f = popen("/usr/bin/pmset -g batt 2>/dev/null | head -1; /usr/bin/pmset -g 2>/dev/null | grep -i powermode; /usr/bin/pmset -g therm 2>/dev/null | grep -i limit", "r")) { while (fgets(b, sizeof b, f)) { std::string q; for (const char* c = b; *c && *c != '\n'; c++) if (!isspace((unsigned char)*c) || (!q.empty() && q.back() != ' ')) q += isspace((unsigned char)*c) ? ' ' : *c; if (!q.empty()) s += (s.empty() ? "" : " | ") + q; } pclose(f); }
+#endif
+    return s;
+}
 static struct { const char *n, *light; float x, y, z, yaw, pitch, fov; } kPlaces[] = {
     {"Low Plaza", "overcast", -.5f, -98, 1.7f, 90, 0, 62}, {"College Walk", "overcast", -100, -104.7f, 1.7f, 0, 2, 62}, {"Butler", "golden", -14, -128, 1.7f, -72, 5, 62}, {"lawn close", "summer", -14, -140, 1.7f, 60, -28, 62},
     {"St Paul's", "clear", 47, -4, 1.7f, 8, 12, 74}, {"Broadway", "golden", -158, -140, 1.7f, 82, 5, 62}, {"gate, dusk", "dusk", -146, -98, 1.7f, -28, 6, 72}, {"from above", "golden", 40, -420, 150, 96, -14, 62},
@@ -80,6 +91,7 @@ int bench(Renderer& r, World& w, GLFWwindow* win) {
     glfwSwapInterval(0); gMeter.on = true; int fw = 0, fh = 0, ww = 0, wh = 0; glfwPollEvents(); glfwGetFramebufferSize(win, &fw, &fh); glfwGetWindowSize(win, &ww, &wh); if (fw != r.W || fh != r.H) r.resize(fw, fh, r.ask); const float S = r.scale, S2 = S < 1 ? 1.f : S * .70711f; double begun = nowSeconds(); gWarmTold = toldBench;
     auto str = [](GLenum e) { auto* s = (const char*)glGetString(e); return s ? s : "?"; };
     say("Morningside speed test, %s\n%s\n%s | %s\nwindow %d x %d, picture %d x %d, render scale %.2f = %.2f million pixels, textures %d, GPU timer %d bits\n", __DATE__, machine().c_str(), str(GL_RENDERER), str(GL_VERSION), ww, wh, fw, fh, S, r.rw * r.rh * 1e-6, r.texSize, gMeter.bits());
+    const float yard = std::min(yardstick(), yardstick()); say("the computer: a fixed sum takes %.0f ms (compare it with the last test: more means a slower machine, not a slower program) | %s\n", yard, busy().c_str());
     double by = 1e30;      // when the present part of the test has to be through: after that a stretch is cut to three frames, so that a slow computer gets rougher numbers and not a longer test
     bool look = false; std::string faults; int looked = 0; bool stop = false; auto play = [&](int place, Meter::Run* to, int warm, int n, double most) {      // the camera walks and turns a little, the same way every time
         auto& P = kPlaces[place]; double start = 0, last = 0; const float z = P.z < 10 ? w.groundZ(P.x, P.y) + P.z : P.z; for (int k = -warm; k < n && !stop; k++) {
@@ -143,6 +155,7 @@ int bench(Renderer& r, World& w, GLFWwindow* win) {
     say("\nSTATIC WITH ONE PART OF ITS SHADER LEFT OUT (surface: all of it)\n%-13s%9s", "ms", "nothing"); for (auto& k : kParts) say("%9s", k.n); say("\n"); for (int v = 0; v < NV; v++) if (!again[size_t(v)].pass.empty()) { say("%-13s", kPlaces[kViews[v]].n); num(still(again[size_t(v)])); for (int k = 0; k < NPART; k++) num(still(parts[size_t(v * NPART + k)])); say("\n"); }
     say("\nPICTURES THAT ARE BLACK OR HOLD NUMBERS THAT ARE NONE, looked for at %d places: %s\n%s", looked, faults.empty() ? "none" : "", faults.c_str());
     { std::istringstream in(load::startTable()); say("\n"); for (std::string l; std::getline(in, l);) say("%s\n", l.c_str()); }
+    say("\nthe fixed sum again, after the test: %.0f ms (%.0f before) | %s\n", std::min(yardstick(), yardstick()), yard, busy().c_str());
     { long most = 0; const long now = heldMB(&most); say("\nSTART (made anew, nothing beside it) AND MEMORY: seconds since the program began, seconds for this step, MB held after it\n"); double last = 0; for (auto& m : gMarks) { say("%7.1f%7.1f%8ld  %s\n", m.at, m.at - last, m.now, m.what.c_str()); last = m.at; } say("now %ld MB, the most ever %ld MB; the test keeps the extra data of slim and blockers ready, which a walk does not\n", now, most); }
     say("\n%s after %.0f s (%s)\n", stop ? "stopped" : "done", nowSeconds() - begun, clock.c_str()); gMeter.on = false; if (FILE* f = fopen("bench.txt", "wb")) { fwrite(gOut.data(), 1, gOut.size(), f); fclose(f); std::error_code ec; const std::string at = std::filesystem::absolute("bench.txt", ec).string(); printf("\nPLEASE PASTE THIS FILE, ALL OF IT:  %s\n", ec ? "bench.txt, in this folder" : at.c_str()); } glfwTerminate(); return 0;
 }

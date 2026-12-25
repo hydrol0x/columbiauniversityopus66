@@ -1,7 +1,7 @@
 // The plaza over the gymnasium, between Havemeyer, Uris, Schapiro and Pupin: planting beds behind broad granite kerbs, the lift house, the ramp and the sunken way
 // to the fitness centre, garden walls, furniture. Levels and outlines from the city's 2017 lidar and the leaf-off aerial, faces and colours from the walking tour
 // (seconds 464 to 540). Paving, soil and stairs are authored in tools/campus_layout.py.
-#include "campus.h"
+#include "bend.h"
 #include "print.h"
 #include "railkit.h"
 namespace {
@@ -196,10 +196,10 @@ void terraceSlabs(World& w) {
     for (int c = 0; c < 132; c++) for (int r = 0; r < 5; r++) { const float x = 30.66f + S * (c + 11), y = N - S * (r + 1); slab(x, y, std::min(x + S, 118.f), y + S, r == 0 || r == 4 || c % 6 > 3, 5000 + c * 7 + r); }
     quadW(w, {30.86f, 195.62f, w.groundZ(31, 195.8f) + .011f}, {31.22f, 195.62f, w.groundZ(31, 195.8f) + .011f}, {31.22f, 195.98f, w.groundZ(31, 195.8f) + .011f}, {30.86f, 195.98f, w.groundZ(31, 195.8f) + .011f}, M_PAINT, {70, 66, 64});
 }
-// roof covering between the brick wall along Schapiro's walk and the balustrade of the reading room: wet, blue-grey, level with the coping (548, 552, 564)
+// roof covering between the brick wall along Schapiro's walk and the balustrade of the reading room: grey, level with the coping (550, kid 1136)
 void ledge(World& w) {
-    const vec2 RC{.27f, 125.8f}; const vec2 F[] = {{23.2f, 141.6f}, {21.8f, 143.4f}, {19.2f, 146.2f}, {17, 148.1f}, {14.6f, 149.8f}, {11.9f, 151.4f}, {8.6f, 152.6f}, {5.5f, 153.25f}, {4.0f, 153.4f}, {.3f, 153.5f}, {-3.4f, 153.4f}, {-5, 153.25f}, {-8, 152.7f}, {-11.5f, 151.6f}, {-14.5f, 150.3f}, {-17.4f, 148.1f}, {-19.9f, 145.0f}, {-23.0f, 140.4f}}; const int n = int(sizeof F / sizeof *F);
-    for (int k = 0; k + 1 < n; k++) for (int e = 0; e < 3; e++) { const vec2 a = mix(F[k], F[k + 1], e / 3.f), b = mix(F[k], F[k + 1], (e + 1) / 3.f); auto in = [&](vec2 p) { return RC + normalize(p - RC) * 26.7f; }; auto ou = [&](vec2 p) { return p - normalize(p - RC) * .12f; }; const vec2 q[4] = {in(a), ou(a), ou(b), in(b)}; const uint8_t g = uint8_t(150 + (k * 37 + e * 17) % 22); quadW(w, {q[0].x, q[0].y, 47.79f}, {q[1].x, q[1].y, 47.77f}, {q[2].x, q[2].y, 47.77f}, {q[3].x, q[3].y, 47.79f}, M_CONCRETE, {uint8_t(g + 12), uint8_t(g + 32), uint8_t(g + 44)}); }
+    const vec2 RC{.27f, 125.8f}; const std::vector<vec2> F = smoothLine({{23.2f, 141.6f}, {21.8f, 143.4f}, {19.2f, 146.2f}, {17, 148.1f}, {14.6f, 149.8f}, {11.9f, 151.4f}, {8.6f, 152.6f}, {5.5f, 153.25f}, {4.0f, 153.4f}, {.3f, 153.5f}, {-3.4f, 153.4f}, {-5, 153.25f}, {-8, 152.7f}, {-11.5f, 151.6f}, {-14.5f, 150.3f}, {-17.4f, 148.1f}, {-19.9f, 145.0f}, {-23.0f, 140.4f}}, 4);
+    for (size_t k = 0; k + 1 < F.size(); k++) { auto in = [&](vec2 p) { return RC + normalize(p - RC) * 26.7f; }; auto ou = [&](vec2 p) { return p - normalize(p - RC) * .10f; }; const vec2 a = F[k], b = F[k + 1], q[4] = {in(a), ou(a), ou(b), in(b)}; const uint8_t g = uint8_t(158 + (k / 4 * 37) % 13); quadW(w, {q[0].x, q[0].y, 47.79f}, {q[1].x, q[1].y, 47.77f}, {q[2].x, q[2].y, 47.77f}, {q[3].x, q[3].y, 47.79f}, M_CONCRETE, {g, uint8_t(g + 4), uint8_t(g + 7)}); }      // one tone for four pieces: sheets some two metres long
 }
 // white sealant along the edges of some of the concrete, saw cuts and square drains (582, 584, 650, 676)
 void seams(World& w) {
