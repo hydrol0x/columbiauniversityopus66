@@ -7,6 +7,8 @@ workers_dev = true
 # Pages that may talk to this server, separated by commas; * stands for any port.
 [vars]
 ORIGINS = "https://anish.bio,https://www.anish.bio,http://localhost:*"
+# Characters whose player has not been here for so many days are deleted with their face. The page says a year: change both.
+KEEP_DAYS = "365"
 
 # Optional secret: npx wrangler secret put ADMIN_KEY
 

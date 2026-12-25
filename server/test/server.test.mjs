@@ -37,7 +37,7 @@ test("only our own pages may ask", async () => {
 test("faces: up, down, kept by browsers, changed, taken away", async () => {
     const face = faceFile({ seed: 7 }), { token, person: { id } } = await server.join("Grace"), watcher = await server.enter((await server.join("Watcher")).token);
     let r = await ask("PUT", "/api/me", { token, body: { face: face.toString("base64") } }); assert.equal(r.status, 200); const hash = r.json.person.look.face;
-    const bytes = await fetch(`${server.url}/api/face/${id}/${hash}`); assert.equal(bytes.status, 200); assert.match(bytes.headers.get("cache-control"), /max-age=31536000, immutable/); assert.equal(bytes.headers.get("x-content-type-options"), "nosniff");
+    const bytes = await fetch(`${server.url}/api/face/${id}/${hash}`); assert.equal(bytes.status, 200); assert.match(bytes.headers.get("cache-control"), /max-age=86400$/); assert.equal(bytes.headers.get("x-content-type-options"), "nosniff");
     assert.ok(Buffer.from(await bytes.arrayBuffer()).equals(face));
     assert.ok(Buffer.from(await (await fetch(`${server.url}/api/face/${id}/${hash}`)).arrayBuffer()).equals(face), "from the cache");
     assert.equal((await ask("GET", `/api/face/${id}/0123456789abcdef`)).status, 404); assert.equal((await ask("GET", `/api/face/${id}/..`)).status, 404);

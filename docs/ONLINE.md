@@ -13,7 +13,7 @@ A *person* as the server sends it (JSON):
 
     {"id": 17, "name": "Ada", "school": "seas", "look": {...}, "online": true, "x":0,"y":-98,"z":29.1,"h":1.57, "since": 1766620000.0}
 
-`id`: positive integer, never used again. `school`: an id from `web/schools.json` ([{"id","name","short"}]). `x y z h`: last known place (metres, radians, 0 looks along +X, anticlockwise). `since`: unix seconds at which they came or went. Who has never been in the world is at the start, `0 -98 29.1`, facing Low Library.
+`id`: positive integer, never used again. `school`: an id from `web/schools.json` ([{"id","name","short"}]). `x y z h`: last known place (metres, radians, 0 looks along +X, anticlockwise). `since`: unix seconds at which they came or went. Who has an account but never came is forgotten after two days, who has not been here for a year (KEEP_DAYS in server/wrangler.toml) as well, with everything that is stored about them; everybody who is here is told with "gone". Who has never been in the world is at the start, `0 -98 29.1`, facing Low Library.
 
 A *look* (JSON, at most 2 KB, unknown keys are dropped by the server):
 
@@ -35,14 +35,14 @@ web/avatar.js: `makeAvatar(file, {body, onProgress(0..1, words)}) -> {look, face
     DELETE /api/me              {gone: id}; removes the character and everything stored about it
     POST   /api/pair            Bearer -> {code}    8 letters, once, ten minutes: the same account on another device
     POST   /api/pair/claim      {code} -> {token, person}
-    GET    /api/face/<id>/<face>   bytes, immutable
+    GET    /api/face/<id>/<face>   bytes; a browser may keep them for a day. After a deletion or a change the old one is a 404 at once (within five minutes if it was asked for in another place of Cloudflare)
     GET    /api/world           {online: how many, people: [person...]}    up to 5 s old; the same people as in "hi"
     DELETE /api/person/<id>     Bearer ADMIN_KEY
     POST   /api/check           how it ran on a device (see below) -> 201 {ok: true}
     GET    /api/checks          Bearer ADMIN_KEY -> {checks: [...]}, the newest first, at most 5000
     GET    /api/ws              WebSocket
 
-Status: 400 something in it is wrong, 401 no such account, 403 a page or key that may not, 404, 413 too large, 429 too often (Retry-After: seconds), 503 full or not reachable. Anything may stand before `/api/`, so the server can also live at anish.bio/columbia/api/.
+Status: 400 something in it is wrong, 401 no such account, 403 a page or key that may not, 404, 413 too large, 429 too often (Retry-After: seconds), 503 full or not reachable. One address gets 429 for more than 1500 questions at once and 25 a second after that. Anything may stand before `/api/`, so the server can also live at anish.bio/columbia/api/.
 
 ## WebSocket
 

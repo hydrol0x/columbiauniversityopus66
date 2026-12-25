@@ -16,6 +16,11 @@ test("one address alone cannot fill the campus", async () => {
     assert.equal(A.filter(a => a.hi).length, 30); assert.equal(A.at(-1).all[0].why, "full"); assert.ok(A[0].hi && (await server.enter(people[0].token, { from: HERE })).hi, "who is here may change windows");
     const more = []; for (const p of people.slice(30)) more.push(await server.enter(p.token, { from: THERE })); assert.equal(more.filter(a => a.hi).length, 10); await Promise.all([...A, ...more].map(c => c.close()));
 });
+test("who asks without end is stopped before the object hears of it", async () => {
+    const codes = {}, ask = async from => { const { status } = await server.ask("GET", "/api/face/1/" + "0".repeat(16), { headers: { "CF-Connecting-IP": from } }); codes[status] = (codes[status] || 0) + 1; return status; };
+    for (let k = 0; k < 40; k++) await Promise.all(Array.from({ length: 50 }, (_, i) => ask(`2001:db8:7:9::${k}:${i}`)));      // one household of the newer kind of address
+    assert.ok(codes[404] >= 1500 && codes[404] < 1900 && codes[429] > 100, JSON.stringify(codes)); assert.equal(await ask(THERE), 404, "nobody else is");
+});
 test("an account cannot come and go without end, and a huge message ends the talk at once", async () => {
     const p = await server.join("Restless"), other = await server.enter((await server.join("Other")).token); let n = 0, last; for (; n < 60; n++) { last = await server.enter(p.token, { ping: false }).catch(() => null); if (!last) break; last.ws.close(); }
     assert.ok(n >= 19 && n <= 24, n + " times"); assert.ok(other.all.filter(m => m.t === "in").length <= n);

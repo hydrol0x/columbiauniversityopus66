@@ -8,7 +8,7 @@ One Cloudflare Worker (`src/index.js`: who may ask, caches) in front of one Dura
 cd server && npm install && npm run dev
 ```
 
-It then answers at `http://localhost:8787` to pages from `http://localhost:<any port>` (not `127.0.0.1`), and keeps its database in `server/.wrangler`: delete that directory to start afresh. To try the administrator's key locally put `ADMIN_KEY=something` into `server/.dev.vars`.
+It then answers at `http://localhost:8787` to pages from `http://localhost:<any port>` (not `127.0.0.1`), and keeps its database in `server/.wrangler`: delete that directory to start afresh. To try the administrator's key locally put `ADMIN_KEY=anything-of-16-characters-or-more` into `server/.dev.vars`.
 
 ```bash
 npm test
@@ -21,8 +21,10 @@ starts real servers with databases of their own on free ports and plays players 
 ```bash
 npx wrangler login
 npx wrangler deploy
-npx wrangler secret put ADMIN_KEY
+openssl rand -hex 24 | tee /dev/stderr | npx wrangler secret put ADMIN_KEY
 ```
+
+The last line makes a key, shows it once (keep it in a password manager) and stores it. A key of fewer than 16 characters is not accepted.
 
 `deploy` prints the address, `https://morningside.<account>.workers.dev`. The page has to know it, and pages on another domain than those in `ORIGINS` (`wrangler.toml`) are refused: add the new one there when the site moves. If the domain itself is at Cloudflare, `routes = [{ pattern = "anish.bio/columbia/api/*", zone_name = "anish.bio" }]` in `wrangler.toml` puts the server on the same address as the page.
 
@@ -34,7 +36,7 @@ A new version of the server cuts everybody's connection once; the page connects 
 curl -X DELETE -H "Authorization: Bearer $ADMIN_KEY" https://morningside.<account>.workers.dev/api/person/17
 ```
 
-The number is `id` in `/api/world`. This removes their name, school, look, face, place and all their logins, and they vanish from the world at once; it is the same as what a player does to themselves with `DELETE /api/me`. Copies of a face can stay for up to an hour in Cloudflare's cache and longer in browsers that have seen it, and Cloudflare keeps 30 days of history of the database for restoring it.
+The number is `id` in `/api/world`. This removes their name, school, look, face, place and all their logins, and they vanish from the world at once; it is the same as what a player does to themselves with `DELETE /api/me`. The face is taken out of Cloudflare's cache too; in other cities a copy can stay there for five minutes. Browsers that have seen it can keep it for a day, but the page no longer asks for it. Cloudflare keeps 30 days of history of the database for restoring it.
 
 ## How it runs on the players' devices
 
@@ -46,7 +48,9 @@ gives what "Test this device" has sent, the newest first: graphics card, screen,
 
 ## What is kept
 
-Name, school, look, face (made from the photograph on the player's device; the photograph is never sent), last place and when they came or left. Of a login only its SHA-256. Of a test of a device what is listed in `docs/ONLINE.md` and the day, the newest 5,000, nothing about who sent it. No addresses: the limit on how often somebody may join uses a hash of the address that is another one every day and is deleted after a day.
+Name, school, look, face (made from the photograph on the player's device; the photograph is never sent), last place and when they came or left. Of a login only its SHA-256. Of a test of a device what is listed in `docs/ONLINE.md` and the day, the newest 5,000, nothing about who sent it. No addresses: the limits on how often somebody may join or connect use a hash of the address that is another one every day and is deleted after a day.
+
+Nothing is kept for ever. A character whose player has not been here for a year (`KEEP_DAYS` in `wrangler.toml`; the page tells people the same) is deleted with their face, an account that never came to the campus after two days. When the disk is 95 % full those who left longest ago go first, but nobody who was here in the last 30 days.
 
 ## Limits
 
@@ -55,7 +59,8 @@ Name, school, look, face (made from the photograph on the player's device; the p
 | online at once | 200; when three quarters of the places are taken, addresses that have a quarter of all get no more |
 | connections from one address | 300 at once, then one a second; 50 that have not said who they are, each for ten seconds at most |
 | the same account coming in | 20 times at once, then every 3 s |
-| new accounts from one address | 150 at once, then 4 a minute (a whole lecture hall shares one address) |
+| new accounts from one address | 150 at once, then 4 a minute (a whole lecture hall shares one address); 600 at once and 400 a day |
+| anything that reaches the object, from one address | 1500 at once, then 25 a second |
 | changes of one account | 30 at once, then 3 a minute |
 | codes for another device | one valid at a time, ten minutes; 60 guesses from one address, then 2 a minute |
 | results of "Test this device" from one address | 20 at once, then one a minute; 2 KB each |
