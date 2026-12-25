@@ -26,7 +26,7 @@ hamilton_steps       90.4 -155 90 20 0 26.5      # the door opens; through the l
 hamilton_statue      86 -155 90 14 0 8.7
 hamilton_ramp        47.8 -144 90 12 0 22.6
 hamilton_window      79.33 -117 270 5 0 3.6
-john_jay_doors       86 -226 270 8 0 7.2
+john_jay_doors       86 -226 270 12 0 15.1      # the door opens; through the lobby to its back wall
 john_jay_street_door 86.1 -264.2 90 8 0 2.8
 john_jay_dining      59 -232.6 270 8 0 4.6
 math_porch           -90 40.58 180 12 0 9.6
