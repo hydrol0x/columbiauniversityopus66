@@ -22,7 +22,7 @@ export async function start({ canvas, go, onProgress, onLost }) {
   try {
     const engine = await boot({ canvas, tier: plan.tier, share: plan.share, go, onProgress, onStage(name) { tries.stage(far = name); }, onLost() { const away = document.hidden; dead = true; tries.lost(); onLost?.(away ? 'The graphics card has let go of the campus while the page was away.' : 'The campus was too much for the graphics of this device. It comes back with a little less detail.'); } });
     tries.stage('walk'); engine.loadSeconds = (performance.now() - t0) / 1000; engine.waitSeconds = (performance.now() - entered) / 1000; watch(engine); return engine;
-  } catch (e) { if (far && far !== 'download') dead = true; if (/graphics memory/.test(e.message)) tries.down(plan); tries.end(); throw e; }
+  } catch (e) { if (far && far !== 'download') dead = true; if (/graphics memory/.test(e.message)) { tries.down(plan); e = Error('The campus did not fit into the memory of this device. Please try again: it then comes with a little less detail.'); } tries.end(); throw e; }
 }
 
 // What the engine says of itself (docs/ONLINE.md); null from an engine without it

@@ -21,10 +21,10 @@ void trafficStep(World& w, float dt, vec3 eye, bool walker);
 namespace check {
 // Slow where much is to be seen, quickly from one place to the next. Yaw and pitch in degrees; place: 0 on the way.
 struct Key { float t, x, y, yaw, pitch; int place; };
-static const Key K[] = {{0, 31, 14, 62, 6, 1}, {7.5f, 33, 32, -14, 6, 1}, {10, 40, 0, -80, -2, 0}, {12.6f, 24, -76, -170, -2, 0}, {14, 10, -88, -226, 2, 2}, {21.5f, -7, -80, -272, 6, 2}, {24.6f, -10, -106, -400, 0, 0}, {25.5f, -12, -114, -424, 0, 3}, {32, -15, -134, -440, 2, 3}, {35, -52, -106, -536, -1, 0}, {38, -140, -101, -546, 0, 4}, {45, -156, -118, -618, 4, 4}};
+static const Key K[] = {{0, 31, 14, 62, 6, 1}, {6.5f, 32.4f, 28.5f, -12, 6, 1}, {8.8f, 40, 0, -80, -2, 0}, {11.2f, 24, -76, -170, -2, 0}, {12.5f, 10, -88, -226, 2, 2}, {19.5f, -7, -80, -272, 6, 2}, {22.2f, -10, -106, -400, 0, 0}, {23, -12, -114, -424, 0, 3}, {29, -15, -134, -440, 2, 3}, {31.7f, -52, -105, -536, -1, 0}, {34.5f, -138, -104.7f, -546, 0, 4}, {41.5f, -156, -118, -618, 4, 4}};
 static const char* const NAME[] = {"the whole way", "Avery Hall", "Low Plaza", "South Lawn", "Broadway"}; static const int NK = int(sizeof K / sizeof *K), PLACES = 4, EACH = 12; static const float LONG = K[NK - 1].t, STEP = .25f, OVER = 2.2f /* the camera over the ground, as it is behind a walker */;
 static int placeAt(float t) { int k = 0; while (k + 2 < NK && K[k + 1].t <= t) k++; return K[k].place == K[k + 1].place ? K[k].place : 0; }
-static int nearest(float t) { static const float MID[PLACES - 1] = {11, 23.5f, 35}; int k = 0; while (k < PLACES - 1 && t > MID[k]) k++; return k; }      // whose dozen is there: they change while the camera is between two places
+static int nearest(float t) { static const float MID[PLACES - 1] = {9.6f, 21.3f, 32}; int k = 0; while (k < PLACES - 1 && t > MID[k]) k++; return k; }      // whose dozen is there: they change while the camera is between two places
 // Smooth, and never beyond the keys (Fritsch and Carlson): a camera that swings out stands in a wall
 static float along(float t, float Key::* v) {
     int k = 0; while (k + 2 < NK && K[k + 1].t <= t) k++; auto slope = [&](int i) { return (K[i + 1].*v - K[i].*v) / (K[i + 1].t - K[i].t); }; auto tan = [&](int i) { if (!i || i == NK - 1) return 0.f; const float a = slope(i - 1), b = slope(i); return a * b <= 0 ? 0 : 2 * a * b / (a + b); };
@@ -68,7 +68,7 @@ void note(const Renderer& r, double worked) {
 }
 static float share(std::vector<float>& v, float k) { if (v.empty()) return 0; const size_t n = std::min(v.size() - 1, size_t(k * float(v.size()))); std::nth_element(v.begin(), v.begin() + long(n), v.end()); return v[n]; }
 int run(Player& me, Renderer& r, World& w, const std::string& dir, float each) {
-    struct Sum { double tris = 0, draws = 0, ms = 0; long mostT = 0, mostD = 0; double mostMs = 0; int n = 0; } sum[PLACES + 1]; back = {0, -98, 90}; begin(me); r.forget(); r.accum = -1; int hits = 0, still = 0; const float dt = 1 / 30.f; FILE* o = fopen((dir + "/check.csv").c_str(), "wb"); if (o) fprintf(o, "seconds,x,y,z,yaw,place,triangles,draws,ms\n");
+    struct Sum { double tris = 0, draws = 0, ms = 0; long mostT = 0, mostD = 0; double mostMs = 0; int n = 0; } sum[PLACES + 1]; back = {0, -98, 90}; if (!r.frameNo) r.setPreset(0); begin(me); r.forget(); r.accum = -1; int hits = 0, still = 0; const float dt = 1 / 30.f; FILE* o = fopen((dir + "/check.csv").c_str(), "wb"); if (o) fprintf(o, "seconds,x,y,z,yaw,place,triangles,draws,ms\n");
     for (float t = 0; t < LONG; t += each) {
         const int p = placeAt(t); Camera c; for (int f = 0; f < 5; f++) {      // four in a row, for some shadows are only drawn in every second one; the fifth is timed
             now = std::min(LONG, t + float(f) * dt); c = camera(now, 62); if (f == 0 && t > 0) r.forget(); trafficStep(w, dt, c.p, false); dozen(me, r, dt); gMeter.tris = gMeter.draws = 0; gMeter.cull = 0; gMeter.on = f == 4; r.frame(c, dt, 0); gMeter.on = false; if (!f) continue;
