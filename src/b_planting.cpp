@@ -2,7 +2,7 @@
 #include "campus.h"
 int coverKind(float x, float y);      // cover.cpp
 float mulchR(const Tree& t) { Rng g(uint64_t(std::fabs(t.p.x * 91 + t.p.y * 37)) + 5); if (t.dbh > .5f && std::fabs(std::fabs(t.p.x) - 32.5f) < 6 && std::fabs(t.p.y - 52) < 9) return g.range(2.0f, 2.2f); /* the planes on the lawns before Uris (420) */ return g.range(.72f, 1.02f) * (t.dbh > .7f ? 1.2f : 1) * (std::fabs(t.p.x + 86.9f) < 1 && std::fabs(t.p.y + 158.4f) < 1 ? 1.75f : 1); }      // radius of the ring of bark round a trunk
-void deadLeaves(Mesh& M, Rng& g, int n, float s0, float s1, float tilt, float lift, bool coarse);
+void deadLeaves(Mesh& M, Rng& g, int n, float s0, float s1, float tilt, float lift, bool coarse); void fallenLeaf(Mesh& m, uint64_t seed, int kind, float R, int n, vec3 col, float curl, bool both, vec3 at, float turn);
 static std::vector<vec3> rims;      // bare earth: centre and radius
 struct Bed { vec2 c; float R, up; Tint t; Mat m; }; static std::vector<Bed> beds;      // the rings, for what gathers at the foot of the trunks
 static void build(World& w) {
@@ -38,15 +38,10 @@ static void feet(World& w) {
 }
 // n dead plane leaves on a square metre: five-lobed, curled up at the rim: straw, buff, grey-brown and dark brown, a few reddish (the bed before Buell Hall, second 292). s0 to s1: length from the stalk to the tip of the middle lobe
 void deadLeaves(Mesh& M, Rng& g, int n, float s0, float s1, float tilt, float lift, bool coarse) {
-    const float A[10] = {-108, -80, -52, -27, 0, 27, 52, 80, 108, 180}, R[10] = {.60f, .54f, .86f, .70f, 1, .70f, .86f, .54f, .60f, .34f}; const int pal[8][3] = {{159, 130, 109}, {146, 117, 97}, {120, 99, 89}, {138, 107, 89}, {116, 83, 69}, {89, 70, 62}, {154, 131, 103}, {132, 99, 89}}, S = coarse ? 2 : 1, N = 10 / S;
-    for (int k = 0; k < n; k++) {
-        vec3 o{g.range(-.5f, .5f), g.range(-.5f, .5f), g.f() * lift}; float a = g.f() * 6.283f, s = g.range(s0, s1), cu = g.range(-.3f, 1.3f), cv = g.range(.2f, 1.7f), tu = g.range(-tilt, tilt), tv = g.range(-tilt, tilt), tone = g.range(.80f, 1.12f), w = 1 - .28f * cv, ca = std::cos(a), sa = std::sin(a); const int* c = pal[g.i(8)]; uint32_t b = uint32_t(M.v.size());
-        for (int i = 0; i <= N; i++) {
-            int j = i ? (i - 1) * S : 0; float q = i ? A[j] * PI / 180 : 0, r = i ? R[j] * (coarse ? .92f : 1) * g.range(.70f, 1.14f) : 0, u = r * std::cos(q), v = r * std::sin(q), t = tone * (i ? 1.06f : .80f) * (i % 2 || coarse ? 1 : .9f); vec2 d{cu * u + tu, cv * v + tv}; Vtx x{};
-            x.p = {o.x + s * (u * ca - v * w * sa), o.y + s * (u * sa + v * w * ca), std::max(.003f, o.z + s * (.5f * cu * u * u + .5f * cv * v * v + tu * u + tv * v))}; x.n = packN(normalize(vec3{-d.x * ca + d.y * sa, -d.x * sa - d.y * ca, 1})); for (int e = 0; e < 3; e++) x.c[e] = uint8_t(std::min(255.f, c[e] * t)); x.mat = M_LEAF; x.ex[0] = 128; x.ex[2] = i ? 245 : 190; x.ex[3] = 255; M.v.push_back(x);
-        }
-        for (uint32_t i = 1; i <= uint32_t(N); i++) for (uint32_t j : {0u, i, i % N + 1}) M.i.push_back(b + j);
-    }
+    const int pal[8][3] = {{159, 130, 109}, {146, 117, 97}, {120, 99, 89}, {138, 107, 89}, {116, 83, 69}, {89, 70, 62}, {154, 131, 103}, {132, 99, 89}};
+    for (int k = 0; k < n; k++) {      // a curled sheet each, its outline, stalk and ribs cut in the shader; far off two flat triangles, near by it is curled and seen from below too
+        const vec3 o{g.range(-.5f, .5f), g.range(-.5f, .5f), g.f() * lift}; const int* c = pal[g.i(8)]; const float tone = g.range(.86f, 1.16f), s = g.range(s0, s1) * .62f, a = g.f() * 6.283f, curl = g.range(.25f, .75f) + tilt * .3f; const size_t b = M.v.size(); const float tu = g.range(-tilt, tilt) * .45f, tv = g.range(-tilt, tilt) * .45f;
+        fallenLeaf(M, g.next(), 0, s, coarse ? 1 : 3, vec3{float(c[0]), float(c[1]), float(c[2])} * tone, coarse ? .1f : curl, !coarse, o, a); for (size_t i = b; i < M.v.size(); i++) { vec3& p = M.v[i].p; p.z = std::max(.003f, p.z + (p.x - o.x) * tu + (p.y - o.y) * tv); } }
 }
 // Common ivy as it grows in the troughs and tubs (tour at 1080, 1134 and 1890 s): leaves of five lobes four to seven centimetres long, folded along the middle, lying in layers at the end of their stalks. a: base of the blade, d: towards the tip, n: its upper side
 static void ivyLeaf(Mesh& M, Rng& g, vec3 a, vec3 d, vec3 n, float s, int lod, float deep, bool pale = false) {      // pale: leaves of the oak-leaved hydrangea in December, of much the same outline
@@ -79,10 +74,10 @@ void ivyTub(World& w, vec3 p, float yaw, float hx, float hy, float hang, float d
 }
 // the beds of the old planes lie deep in their own leaves, thinner towards the bare earth round the trunk
 static void blown(World& w) {
-    Proto P; P.name = "leaf_drift"; P.tree = true; P.shadow = false; P.nlod = 2; P.dist[0] = 7; P.dist[1] = 20; P.radius = .75f; { Rng g(31); deadLeaves(P.lod[0], g, 16, .045f, .092f, .55f, .022f, false); } { Rng g(31); deadLeaves(P.lod[1], g, 11, .06f, .10f, .45f, .022f, true); } w.addProto(std::move(P));
+    Proto P; P.name = "leaf_drift"; P.tree = true; P.shadow = false; P.nlod = 2; P.dist[0] = 4.5f; P.dist[1] = 20; P.radius = .75f; { Rng g(31); deadLeaves(P.lod[0], g, 16, .045f, .092f, .55f, .022f, false); } { Rng g(31); deadLeaves(P.lod[1], g, 11, .06f, .10f, .45f, .022f, true); } w.addProto(std::move(P));
     Rng g(411); double carry = 0; auto it = w.ground.find("leafbed"); if (it != w.ground.end()) for (auto& t : it->second) {
         if (closeRock(t, false)) continue; carry += length(cross(t.b - t.a, t.c - t.a)) * .5f * 10.f; int n = int(carry); carry -= n;
-        for (int k = 0; k < n; k++) { float u = g.f(), v = g.f(); if (u + v > 1) { u = 1 - u; v = 1 - v; } vec3 p = t.a + (t.b - t.a) * u + (t.c - t.a) * v; bool bare = false; for (auto& q : rims) bare |= length(vec2{p.x - q.x, p.y - q.y}) < q.z * 1.02f + .28f * g.f(); if (!bare) w.put("leaf_drift", {p.x, p.y, w.groundZ(p.x, p.y) + .004f}, g.f() * 6.28318f, 0, 0, {222, 204, 209} /* the film's beds are browner and redder than single leaves */, g.range(.9f, 1.1f)); }
+        for (int k = 0; k < n; k++) { float u = g.f(), v = g.f(); if (u + v > 1) { u = 1 - u; v = 1 - v; } vec3 p = t.a + (t.b - t.a) * u + (t.c - t.a) * v; bool bare = false; for (auto& q : rims) bare |= length(vec2{p.x - q.x, p.y - q.y}) < q.z * 1.02f + .28f * g.f(); if (!bare) w.put("leaf_drift", {p.x, p.y, w.groundZ(p.x, p.y) + .004f}, g.f() * 6.28318f, 0, 0, {226, 208, 196} /* the film's beds are browner and redder than single leaves */, g.range(.9f, 1.1f)); }
     }
     rims.clear(); fprintf(stderr, "planting: %d drifts of leaves\n", int(w.inst[size_t(w.proto("leaf_drift"))].size()));
 }

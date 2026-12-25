@@ -276,6 +276,18 @@ float swept(vec2 p, float d, float h) {
     return .03;
 #endif
 }
+#ifdef INST
+// a dead leaf on its curled sheet: cut to its outline, brown from the edge inwards, the ribs pale with a line of shade beside them, the blade puckered between them
+void fallenSheet(vec2 uv, float h, vec3 tint, float dist, inout vec3 alb, inout vec3 N, inout float rough) {
+    int kind = int(uv.x / 8. + .5) - 1; vec2 e = vec2(uv.x - 8. * float(kind + 1), uv.y); float w = max(fwidth(e.x) + fwidth(e.y), .002); vec3 l = dryLeaf(e, kind, h); if (l.x > w * (ign(gl_FragCoord.xy + 5.588 * mod(FRAME, 64.)) - .5) * .7) discard;
+    float fine = smoothstep(.10, .03, w), spots = vnoise(e * 8. + h * 90.), old = hash11(h * 53. + 2.); alb = tint * (.80 + .36 * vnoise(e * 2.6 + h * 40.)); alb = mix(alb, alb * vec3(.56, .46, .42), smoothstep(-.24, -.01, l.x) * (.25 + .6 * old)); alb = mix(alb, alb * vec3(.50, .42, .40), smoothstep(.70, .86, spots) * .75 * fine);
+    alb *= 1. + fine * (.34 * l.y - .10 * (1. - l.y)); if (l.z > .5) alb = mix(alb, vec3(.17, .105, .050), .55); if (!gl_FrontFacing) alb = mix(alb, vec3(dot(alb, vec3(.4, .5, .1))) * vec3(1.08, 1., .90), .30) * 1.10; rough = .74;
+#ifndef GL_ES
+    if (dist < 7.)
+#endif
+    { float g = .0011 * (l.y + .7 * vnoise(e * 6. + h * 31.)) * fine; vec3 a = dFdx(vP), b = dFdy(vP), r1 = cross(b, N), r2 = cross(N, a); float k = dot(a, r1); vec3 G = sign(k) * (dFdx(g) * r1 + dFdy(g) * r2); N = normalize(abs(k) * N - G * .8); }
+}
+#endif
 void main() {
 #ifdef NO_SURFACE
     o0 = vec4(.4, .4, .4, vE.z); o1 = vec4(octEnc(normalize(vN)), .8, 0.); o2 = vec4(0., 0., 0., 1.); return;
@@ -417,7 +429,11 @@ void main() {
         else if (IS(HEADLT)) emit = vec3(1., .95, .85) * LAMPS * 40.; else if (IS(TAILLT)) emit = vec3(1., .05, .03) * LAMPS * 14.;
         else if (IS(SIGNM) && vE.w > .92 && vE.w < .96) { bool on = vE.x > .5; emit = on ? alb * (dot(uFogCol.rgb, vec3(.33)) * 2.4 + .02 + LAMPS * 260.) : vec3(0.); if (uHour.w > .5) { if (on) emit += (alb * 1.4 + .16) * LAMPS * 420.; else alb = alb * .055 + .006; } }      // lens of a traffic light: white-hot in the middle of its colour at dusk, a dead one next to black (25 Sep 2026)
         else if (IS(SIGNM)) { emit = alb * (vE.y > .9 ? vec3(.92, .97, 1.) : vE.y > .4 ? vec3(.17, .125, .075) : vec3(1., .82, .56)) * (LAMPS * 52. + .002); }      // vE.y: screen, poster (subwayPanel)
-        else if (IS(CARPAINT) || IS(CARGLASS)) { cls = 1.; if (IS(CARPAINT) && !ONCAR) roadDust(gN, dist, alb, rough); } else if (IS(LEAFM) && vE.x > .504) cls = 0.; else if (IS(LEAFM)) { cls = 2. / 3.; if (tint.g > tint.r * .6 && tint.b < tint.r * 1.05) { float h = dot(tint, vec3(4.)); alb = mix(alb, vec3(.150, .124, .046) * clamp(h, .5, 1.5), .86 * (1. - SEASON)); } }
+        else if (IS(CARPAINT) || IS(CARGLASS)) { cls = 1.; if (IS(CARPAINT) && !ONCAR) roadDust(gN, dist, alb, rough); }
+#ifdef INST
+        else if (IS(LEAFM) && vUV.x > 6.) { cls = 0.; fallenSheet(vUV, fract(vI.z * 7.31), tint, dist, alb, N, rough); }
+#endif
+        else if (IS(LEAFM) && vE.x > .504) cls = 0.; else if (IS(LEAFM)) { cls = 2. / 3.; if (tint.g > tint.r * .6 && tint.b < tint.r * 1.05) { float h = dot(tint, vec3(4.)); alb = mix(alb, vec3(.150, .124, .046) * clamp(h, .5, 1.5), .86 * (1. - SEASON)); } }
         else if (IS(FWATER)) { fountainWater(vL, int(vE.x * 255. + .5) / 16, uv, dist / (uProj[1][1] * PIXH * .5), alb, N, rough); }
         else if (IS(WATERM)) { cls = 1.; vec2 q = vP.xy * .35 + TIME * .05, q2 = vP.xy * .061 - TIME * .02; float fd = 1. / (1. + dist * .004); vec2 g = vec2(vnoise(q) - vnoise(q + vec2(.1, 0)), vnoise(q) - vnoise(q + vec2(0, .1))) * fd + .6 * vec2(vnoise(q2) - vnoise(q2 + vec2(.1, 0)), vnoise(q2) - vnoise(q2 + vec2(0, .1))); N = normalize(vec3(g, .9)); rough = mix(.10, .34, 1. - fd);
             if (vE.y < .5) hudson(vP.xy, V, dist, dist / (uProj[1][1] * PIXH * .5) / sqrt(max(sat(V.z), .004)), alb, N, rough);
@@ -483,7 +499,7 @@ void main() {
         }
 #endif
         if (bond) { float fine = fract(m2.w * .01) * 100. * max(length(gx), length(gy)); fine = 1. + 5. * smoothstep(.45, 1.4, fine); gx *= fine; gy *= fine; }      // bricks smaller than a pixel: each takes its own place of the sheet, so only the average may show, or far walls sparkle
-        float sl = bond ? seamLod(bid, gx, gy) : -1.; vec4 c, nt; if (brk) brickTex(vec3(st, m0.w), gx, gy, c, nt); else { c = sl < 0. ? textureGrad(uAlb, vec3(st, m0.w), gx, gy) : textureLod(uAlb, vec3(st, m0.w), sl); nt = sl < 0. ? nrmG(vec3(st, m0.w), gx, gy) : nrmL(vec3(st, m0.w), sl); }
+        float sl = bond ? seamLod(bid, gx, gy) : -1.; vec4 c, nt; if (brk) { brickTex(vec3(st, m0.w), gx, gy, c, nt); if (gap < .10) { float px = max(length(gx), length(gy)) * PT * .7 + 1e-4, j = sat((.0036 - gap) / px + .5) * min(1., .0072 / px); c = mix(c, vec4(textureLod(uAlb, vec3(st, m0.w), 9.).rgb * .09, .10), j); nt.xy = mix(nt.xy, vec2(.5), j); } /* where two bonds meet the bricks are cut: a joint like all the others, with the same sand or dirt in it */ } else { c = sl < 0. ? textureGrad(uAlb, vec3(st, m0.w), gx, gy) : textureLod(uAlb, vec3(st, m0.w), sl); nt = sl < 0. ? nrmG(vec3(st, m0.w), gx, gy) : nrmL(vec3(st, m0.w), sl); }
         if (bond && vE.w > 0. && vE.w < .02) sky = mix(1., sky, .25);      // paint fills the joints
         if (bond) ao *= BK_SKY > 0. ? mix(1. - .34 * sat(.83 - c.a), sky, skyN) : .84 + .16 * smoothstep(.2, .8, c.a);      // too far for the relief: the same shade from the height alone
         float mort = bond ? sat((.80 - c.a) * 2.8) : 0.;      // the share of mortar in this pixel: runs with the height, so it stays true in the coarser levels of the sheet
@@ -510,11 +526,11 @@ void main() {
             N = normalize(N + vec3(vnoise(vP.xy * 1.2 + 11.) - .5, vnoise(vP.xy * 1.2 + 53.) - .5, 0.) * .026 + (gN.z > .9 ? vec3(brickTilt(pr) * pk, 0.) : vec3(0.)));      // the bed has settled in long shallow waves; they show in the sheen
             if (IS(TANPAVER)) alb *= 1. + pk * (.20 * (pr.x - .5) - .20 * smoothstep(.90, .98, fract(pr.x * 7.31 + pr.y * 3.7)) - .34 * streak(pr) + (pr.y - .5) * vec3(.16, .03, -.12)); if (IS(TANPAVER)) alb = mix(alb, dot(alb, vec3(.3, .6, .1)) * vec3(.66, .78, .90), .70 * pk * step(.993, fract(pr.x * 3.17 + pr.y * 8.9)));      /* slate-blue units put in for lost ones (autumn film, 950) */ if (IS(TANPAVER)) clinker(PM * vP.xy, pr, length(fwidth(vP.xy)) * .7, pk, alb);                            // buff, pinkish and grey units mixed
             if (IS(DECKBRICK) && vP.y > 172.6 && vP.y < 184.5 && vP.x < -36.2 && vP.x > -89. && vE.y > .006 && vE.y < .010) {      // before Pupin's porch: mended over and over, orange, red and grey bricks in patches, most of the grey before the doors (kid 950 to 958)
-                float door = exp(-abs(vP.x + 63.) * .30), gr = smoothstep(.50, .56, vnoise(vP.xy * .9 + 5.) * .55 + .45 * mix(.5, pr.x, pk) + .17 * door), rd = smoothstep(.60, .64, vnoise(vP.xy * 1.7 + 60.) * .66 + .34 * mix(.5, pr.y, pk));
-                alb *= vec3(1.08, .66, .46) * mix(mix(vec3(1.), vec3(.60, 1.34, 1.90), gr), vec3(.84, .50, .52), rd);
+                vec2 q = vP.xy + gMid, k = vec2(q.x + .31 * floor(q.y / .413), q.y) / vec2(.62, .413), u = vec2(fract(pr.x * 7.3 + pr.y * 3.1), fract(pr.y * 9.7 + pr.x * 1.7));      // every brick has one colour: asked at its middle. The red ones were let in by the handful, a few courses at a time
+                float door = exp(-abs(q.x + 63.) * .30), sg = clamp(.10 + .40 * door + .9 * (vnoise(q * .9 + 5.) - .5), .02, .72), sr = hash12(floor(k) + 71.) < .06 + .12 * door ? .88 : .035, gr = mix(sg, step(u.x, sg) * (.55 + .45 * u.y), pk), rd = mix(sr, step(u.y, sr), pk);
+                alb *= vec3(1.08, .66, .46) * mix(mix(vec3(1.), vec3(.60, 1.34, 1.90), gr), vec3(.88, .56, .60), rd) * mix(1., .88 + .24 * fract(u.x * 5.1 + u.y), pk);
                 if (vP.x > -63.15 && vP.x < -61.95 && vP.y < 174.1) alb = vec3(.235, .062, .040) * (.86 + .28 * vnoise(vP.xy * 7.)); }      // a plain red plate let in by the button post
             if (IS(DECKBRICK) && vP.x > 110. && UPTO(60.)) { float rs = resin(vP.xy) * smoothstep(60., 45., dist); alb = mix(alb, dot(alb, vec3(.3, .6, .1)) * vec3(.42, .45, .46), .92 * rs); rough = mix(rough, .72, rs); N = normalize(mix(N, gN, .7 * rs)); }      // lost bricks filled with resin (1010)
-            float j = sat((.0042 - gap) / px + .5) * min(1., .0084 / px); alb *= 1. - .82 * j; ao *= 1. - .4 * j; rough = mix(rough, .95, j);
         }
 #ifdef INST
         if (wood) bark(mat, st, m0, gx, gy, c, tint, T, B, gN, dist, alb, N, rough, ao);

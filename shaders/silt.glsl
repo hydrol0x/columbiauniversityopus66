@@ -52,8 +52,8 @@ void siltOn(int mat, vec2 p, float px, float jt, bool laid, vec3 face, Foot f, i
     // salt from December to March, most in February: at the foot of walls and steps, in the joints of brick (feb21 759), as grains on it (419) and as a pale bloom in the middle of the hexagons (613)
     float day = uYear.x * 365., frost = (day > 200. ? .55 * smoothstep(338., 350., day) : (.55 + .45 * smoothstep(5., 30., day)) * (1. - smoothstep(68., 84., day))) * (1. - WET);
     if (frost > 0. && mid > 0.) {
-        float at = smoothstep(.40, .0, f.d) * step(.03, f.h) + smoothstep(.55, .95, s.r) * .5, z = smoothstep(.50, .72, a * .5 + b * .3 + c * .2), seam = (pour || stone) && f.h > .03 ? exp(-max(f.d - .006, 0.) * 70.) * smoothstep(.40, .62, sn(p * 1.1 + 5.) * .7 + c * .3) : 0.; vec3 SALT = vec3(.52, .52, .50);
-        alb = mix(alb, SALT, .55 * frost * mid * seam); alb = mix(alb, SALT, frost * mid * z * (at + .45) * (.62 * jt * (IS(HEXP) || IS(HEXPL) ? .1 : 1.) + .13 * smoothstep(.45, .8, d)));
+        float at = smoothstep(.40, .0, f.d) * step(.03, f.h) + smoothstep(.55, .95, s.r) * .5, z = smoothstep(laid ? .53 : .50, laid ? .80 : .72, a * .5 + b * .3 + c * .2), seam = (pour || stone) && f.h > .03 ? exp(-max(f.d - .006, 0.) * 70.) * smoothstep(.40, .62, sn(p * 1.1 + 5.) * .7 + c * .3) : 0.; vec3 SALT = vec3(.52, .52, .50);
+        alb = mix(alb, SALT, .55 * frost * mid * seam); alb = mix(alb, SALT, frost * mid * z * (at + .45) * (.62 * jt * (IS(HEXP) || IS(HEXPL) ? .1 : 1.) + (laid ? .040 * smoothstep(.30, .90, c * .5 + d * .3 + g * .2) : .10 * smoothstep(.30, .95, d * .8 + g * .2))));      // on the face of a brick a breath of white without an edge, on stone faint clouds
         if (px < .012) alb = mix(alb, SALT * 1.2, .8 * frost * spots(p + 3.9, .11, .0012, .0034, .9 * z * min(at + .6, 1.) * (road ? .3 : 1.), px));
         if (IS(HEXP) || IS(HEXPL)) alb = mix(alb, SALT * .75, .16 * frost * mid * (1. - jt) * smoothstep(.40, .70, a * .5 + b * .3 + d * .2));
     }

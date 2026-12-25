@@ -197,7 +197,7 @@ void Renderer::loadOpenMap() {
 }
 // how the brick walks are laid (paving.cpp)
 void Renderer::loadPaving(World& w) {
-    double t0 = nowSeconds(); PaveMap m; kept::part("paving", [&] { pavingMap(w, m); slabCells(m); }, m.x0, m.y0, m.s, m.W, m.H, m.t); edR = {m.x0, m.y0, 1 / m.s, 0}; glGenTextures(1, &texEdge); glBindTexture(GL_TEXTURE_2D, texEdge); glPixelStorei(GL_UNPACK_ALIGNMENT, 1); glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA16UI, m.W, m.H, 0, GL_RGBA_INTEGER, GL_UNSIGNED_SHORT, m.t.data()); glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
+    double t0 = nowSeconds(); PaveMap m; kept::part("paving", [&] { pavingMap(w, m); slabCells(m); pavingStrips(m); }, m.x0, m.y0, m.s, m.W, m.H, m.t, m.rows); edR = {m.x0, m.y0, 1 / m.s, float(m.rows)}; glGenTextures(1, &texEdge); glBindTexture(GL_TEXTURE_2D, texEdge); glPixelStorei(GL_UNPACK_ALIGNMENT, 1); glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA16UI, m.W, m.H, 0, GL_RGBA_INTEGER, GL_UNSIGNED_SHORT, m.t.data()); glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
     for (GLenum p : {GL_TEXTURE_MIN_FILTER, GL_TEXTURE_MAG_FILTER}) glTexParameteri(GL_TEXTURE_2D, p, GL_NEAREST); for (GLenum p : {GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T}) glTexParameteri(GL_TEXTURE_2D, p, GL_CLAMP_TO_EDGE); fprintf(stderr, "paving %.2fs\n", nowSeconds() - t0);
 }
 void Renderer::loadMarks(World& w) {
