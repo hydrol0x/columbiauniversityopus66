@@ -1,6 +1,6 @@
 # What could still make it look more real
 
-Things to be worked on, most visible first within each part. "Film 900" is the second in the walk of early autumn ("sept"). Whoever takes one writes a name behind it; what is on main is struck out of the list. People, tents, scaffolding, sheds, barriers and cones in the films are not modelled.
+Things to be worked on, most visible first within each part. "Film 900" is the second in the walk of early autumn ("sept"). **Before starting on one, mark it: write `IN PROGRESS: name, date, branch` behind the line and push that alone to main; what is marked is not touched by anybody else.** When it is on main, strike the line through and write DONE; whoever stops without finishing takes the mark away. The full rules stand at the top of [PACKAGES.md](PACKAGES.md). People, tents, scaffolding, sheds, barriers and cones in the films are not modelled.
 
 ## The ground
 1. Brick joints filled with pale sand on sunny walks, dark and damp in shade and beside beds; the joints catch grazing light (film 620, 660, 1360).

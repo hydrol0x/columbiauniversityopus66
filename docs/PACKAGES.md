@@ -3,10 +3,12 @@
 How this list works, for people and for their agents:
 
 1. `git pull` first, and read this list again before starting anything.
-2. Take a package: write your name under "Taken by", commit and push that line alone at once. If the push is refused, somebody was quicker: pull and look again.
-3. Only one name to a package, and only the files of that package. If others are needed, say so in the line.
-4. When it is on main and checked, cross it off: ~~strike the name of the package through~~ and write "done", the date and the commit under "Taken by". What is left over goes in as a new line.
-5. New things are added at the end of the table. Small ones stand in [BACKLOG.md](BACKLOG.md), under the same rules.
+2. **Before the first change, mark it as in progress.** Write `IN PROGRESS: name, date, branch` under "Taken by", for example `IN PROGRESS: Sam, 25 Dec, skyline`, then commit and push that line alone to main at once. An agent writes the name of the person it works for. If the push is refused, somebody was quicker: pull and look again.
+3. What is marked as in progress is not touched by anybody else. One name to a package, and only the files of that package; if others are needed, say so in the line.
+4. Larger work: bring the date up to date once a day and add in a few words how far it is. A mark whose date is more than three days old may be taken over, after asking the one who set it.
+5. When it is on main and checked, cross it off: ~~strike the name of the package through~~ and replace the mark with `DONE`, the date and the commit. What is left over goes in as a new line.
+6. Whoever stops without finishing takes the mark away again and writes where the unfinished work lies (branch or commit).
+7. New things are added at the end of the table. Small ones stand in [BACKLOG.md](BACKLOG.md) and are marked, crossed off and handed back in the same way, behind the line.
 
 The browser version and playing together are being done by the second person already and are not listed.
 
