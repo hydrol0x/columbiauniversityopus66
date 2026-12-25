@@ -83,16 +83,17 @@ Brick pave(vec2 p, int kind) {
     ivec2 c = ivec2(floor((p - uEdgeR.xy) * uEdgeR.z)); uvec4 e = uvec4(32u, 0u, 0u, 0u); if (all(greaterThanEqual(c, ivec2(0))) && all(lessThan(c, EDGEN))) e = texelFetch(uEdge, c, 0); int zone = int(e.x >> 4u & 7u), n = int(e.x & 15u), k0 = int(e.y | e.z << 16u); float gap = 9.;
     if (n > 0) {
         // the strips of border that touch this cell (Strips in src/paving.cpp), each with its own two ends. A border along a kerb runs through and bands end at it; where two bands meet the one running uptown goes through
-        const float WIDE[8] = float[8](0., .0590, .2065, .3245, .2655, .2655, .1770, .10325); vec2 f = p - (vec2(c) + .5) / uEdgeR.z - uEdgeR.xy, D = vec2(1., 0.); float best = 9e3, near = 9., side = 0., O = 0., cut = 9.; int prof = 0, ph = 0;
+        const float WIDE[8] = float[8](0., .0590, .2065, .3245, .2655, .2655, .1770, .10325); vec2 f = p - (vec2(c) + .5) / uEdgeR.z - uEdgeR.xy, D = vec2(1., 0.); float best = 9e3, near = 9., side = 0., O = 0., cut = 9., under = 9.; int prof = 0, ph = 0;
         for (int i = 0; i < n; i++) {
             int q = k0 + 2 * i; ivec2 at = ivec2(q % EDGEN.x, int(uEdgeR.w) + q / EDGEN.x); uvec4 a = texelFetch(uEdge, at, 0), b = texelFetch(uEdge, at + ivec2(1, 0), 0); float an = float(a.x) * 9.58737992e-5; vec2 d = vec2(cos(an), sin(an)); if (min(abs(d.x), abs(d.y)) < 2e-5) d = floor(d + .5);
             float o = dot(f, vec2(-d.y, d.x)) + float(a.y) * .0001 - 3.2768, s = dot(f, d), s0 = (float(b.x) - 32768.) * .000125, s1 = (float(b.y) - 32768.) * .000125, e0 = (s - (float(a.z) * .0001 - 3.2768 + s0 * o)) / sqrt(1. + s0 * s0), e1 = (float(a.w) * .0001 - 3.2768 + s1 * o - s) / sqrt(1. + s1 * s1), in1 = min(e0, e1); int w = int(b.z), pr = w >> 5 & 7, rank = w >> 13; bool on = (int(b.w) >> (e0 < e1 ? 0 : 1) & 1) == 1;
             if ((w >> 9 & 1) == 1) { float r = length(vec2(max(-in1, 0.), o)); if (r < near - 1e-3 || r < near + 1e-3 && abs(o) > abs(side)) { near = r; side = o; if (r < .75) zone = o >= 0. ? 2 : w >> 10 & 7; } }      // the bond changes along a band
-            if (kind > 0 || pr == 0) { if (in1 > 0.) gap = min(gap, abs(o)); continue; }
+            if (kind > 0 || pr == 0) { if (in1 > 0.) under = min(under, abs(o)); continue; }
             float B = WIDE[pr], low = rank > 0 ? 0. : (w >> 8 & 1) == 1 ? -.30 : -.03;
             if (in1 > 0. && o > low && o < B) { float key = float(rank) * 10. + (o < 0. ? 5. - o : o); if (key < best) { if (rank == 0 && best < 5.) gap = min(gap, (best - key) * .7); best = key; prof = pr; ph = w & 31; D = d; O = o; cut = on ? 9. : in1; } else if (rank == 0 && key < 5.) gap = min(gap, (key - best) * .7); }
-            else { float far = max(o - B, low - o); if (far > -in1 || !on) gap = min(gap, max(far, -in1)); }      // how far off its edge
+            else { float far = max(o - B, low - o); if (far > -in1 || !on) { if (rank > 0) under = min(under, max(far, -in1)); else gap = min(gap, max(far, -in1)); } }      // how far off its edge
         }
+        if (best > 9.) gap = min(gap, under);      // a band ends at the border: its lines do not run on through it
         if (prof > 0) {      // 1 one along, 2 one across, 3 a course set across between two along; 4, 5 one across and one along, that on the field or on the kerb; 6 three along; 7 one along of bricks laid flat. On a curve the bricks are counted along it
             gBorder = true; Brick b; float B = WIDE[prof], u = dot(p, D) + (ph > 0 ? float(ph - 1) * .0142414 : 0.), l = prof == 3 || prof == 5 ? O - PW : prof == 2 || prof == 4 ? O : -1.; bool across = l >= 0. && l < PL;
             if (across) { float k = floor(u / PW); b = single(vec2(l - .5 * PL, (k + .5) * PW - u), vec2(-D.y, D.x), vec2(k, 60.), 1.); } else b = running(u, l >= PL ? l - PL + PW : O, D, 3., prof == 7 ? FW : PW);

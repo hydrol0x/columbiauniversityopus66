@@ -80,11 +80,10 @@ void benchGround(World& w) {
     for (auto& kv : w.feat.o) { auto& A = kv.second.a; auto at = [](const Json& q, float x, float y) { return std::fabs(q[0].f() - x) < .03f && std::fabs(q[1].f() - y) < .03f; };
         if (kv.first == "walls") for (size_t k = 0; k < A.size();) { const Json& p = A[k]["p"]; if (at(p[0], 54.86f, -61.1f) || at(p[0], 86.78f, -59.45f)) A.erase(A.begin() + long(k)); else k++; }
         if (kv.first == "edging") { for (size_t k = 0; k < A.size();) { const Json& p = A[k]["p"]; if (A[k]["k"].s == "strip" && (at(p, 69.4f, -43.29f) || at(p, 86.7f, -44.5f) || at(p, 94.62f, -43.801f))) A.erase(A.begin() + long(k)); else k++; }
-            for (const char* q : {"[[85.43,-58.85],[85.43,-45.02],[54.75,-45.02],[54.75,-61.1]],\"h\":0.19", "[[98.4,-45.0],[86.70,-45.0],[86.70,-58.85]],\"h\":0.17", "[[84.35,-59.45],[84.35,-58.80]],\"h\":0.12", "[[87.75,-58.80],[87.75,-59.45]],\"h\":0.12"}) A.push_back(Json::parse(std::string("{\"k\":\"kerb\",\"w\":0.15,\"r\":0.40,\"closed\":false,\"t\":[200,193,180],\"p\":") + q + "}")); } }
+            for (const char* q : {"[[85.43,-58.85],[85.43,-45.02],[54.75,-45.02],[54.75,-61.1]],\"h\":0.19", "[[98.4,-45.0],[86.70,-45.0],[86.70,-58.85]],\"h\":0.17", "[[84.35,-59.45],[84.35,-58.80]],\"h\":0.12", "[[87.75,-58.80],[87.75,-59.45]],\"h\":0.12"}) A.push_back(Json::parse(std::string("{\"k\":\"kerb\",\"w\":0.15,\"r\":0.40,\"closed\":false,\"t\":[236,232,222],\"p\":") + q + "}")); } }
     // what lies between two lines of x and of y goes over to another kind of ground
     auto turn = [&](const char* from, const char* to, float x0, float x1, float y0, float y1) { std::vector<SurfTri> in = std::move(w.ground[from]), out; const float N[4][3] = {{-1, 0, -x0}, {1, 0, x1}, {0, -1, -y0}, {0, 1, y1}}; for (auto& e : N) { const vec2 n{e[0], e[1]}; un::cutTris(in, n, e[2]); std::vector<SurfTri> keep; for (auto& t : in) { const vec3 m = (t.a + t.b + t.c) * (1 / 3.f); (n.x * m.x + n.y * m.y > e[2] ? out : keep).push_back(t); } in.swap(keep); } auto& C = w.ground[to]; C.insert(C.end(), in.begin(), in.end()); w.ground[from].swap(out); };
     turn("lawn", "concrete", 84.35f, 85.44f, -59.46f, -58.85f); turn("lawn", "concrete", 86.69f, 87.75f, -59.46f, -58.85f);
-    for (float y : {-6.2f, 4.3f}) { turn("leafbed", "brick", 38.20f, 38.34f, y, y + 1.9f); turn("leafbed", "brick", -38.64f, -38.50f, y, y + 1.9f); }      // the bed of leaves beside the curved seats reached a hand's breadth out under the kerb: the brick runs up to the stone
     auto cut = [&](const std::vector<vec2>& p, float up) {      // convex, counter-clockwise
         std::vector<SurfTri> in = std::move(soil), out; soil.clear();
         for (size_t i = 0; i < p.size(); i++) { const vec2 a = p[i], d = normalize(p[(i + 1) % p.size()] - a), n{d.y, -d.x}; const float c = dot(n, a); un::cutTris(in, n, c); std::vector<SurfTri> keep; for (auto& t : in) { const vec3 m = (t.a + t.b + t.c) * (1 / 3.f); (n.x * m.x + n.y * m.y > c ? out : keep).push_back(t); } in.swap(keep); }
@@ -93,4 +92,5 @@ void benchGround(World& w) {
     cut(half(GZX, GZY, 1, 2.735f), .012f); cut({{-38.6f, GZY - 2.98f}, {GZX, GZY - 2.98f}, {GZX, GZY + 2.98f}, {-38.6f, GZY + 2.98f}}, .012f);
     cut(half(38.1f, 0, -1, 3.275f), .012f); cut({{37.83f, -3.864f}, {38.57f, -3.864f}, {38.57f, 3.864f}, {37.83f, 3.864f}}, .012f);
     B.insert(B.end(), soil.begin(), soil.end());
+    for (float y : {-6.2f, 4.3f}) { turn("leafbed", "brick", 38.20f, 38.34f, y, y + 1.9f); turn("leafbed", "brick", -38.64f, -38.50f, y, y + 1.9f); }      // the bed of leaves beside the curved seats reached a hand's breadth out under the kerb: the brick runs up to the stone
 }

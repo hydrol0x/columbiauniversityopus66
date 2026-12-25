@@ -118,7 +118,10 @@ struct Work {
         Tint mo{150, 144, 134}; for (float j : J) if (j > .01f && j < S - .01f) piece(j - .0045f, j + .0045f, .004f, M_CONCRETE, mo, {j, 0}, false);
         for (auto& q : sides) { float L = length(q.second - q.first); if (L < .05f) continue; vec2 d = (q.second - q.first) * (1 / L); remember({q.first, d, L, W}, true); }
         // round the corners the ground outside the arc belongs to the paving, not to the bed; and the border runs on past them
-        for (size_t i = 0; i < n; i++) { if (!closed && (i == 0 || i == n - 1)) continue; vec2 q = P[i], u = normalize(q - P[(i + n - 1) % n]), v = normalize(P[(i + 1) % n] - q); if (cross2(u, v) < .9f) continue; swaps.push_back({Rect{q - u * R, u, R, R}, cls(q - vec2{-u.y, u.x} * .06f + u * .06f)}); remember({q - u * R, u, R, R}, true); }
+        for (size_t i = 0; i < n; i++) { if (!closed && (i == 0 || i == n - 1)) continue; vec2 q = P[i], u = normalize(q - P[(i + n - 1) % n]), v = normalize(P[(i + 1) % n] - q); if (cross2(u, v) < .9f) continue;
+            const std::string c0 = cls(q - vec2{-u.y, u.x} * .06f + u * .06f), c1 = cls(q - vec2{-u.y, u.x} * .06f - u * (R + .1f)), c2 = cls(q - vec2{-v.y, v.x} * .06f + v * (R + .1f)), to = !c1.empty() && c1 == c2 ? c1 : !c0.empty() ? c0 : !c1.empty() ? c1 : c2; if (to.empty()) continue;      // what lies along both sides; where nothing was found the corner became a hole
+            const float a = W - .005f; std::vector<Rect> R2; if (a > .30f * R && a < R) R2 = {Rect{q - u * a, u, a, R}, Rect{q - u * R, u, R - a, a}}; else R2 = {Rect{q - u * R, u, R, R}};      // two strips that end under the stone: the whole square left a patch of paving in the bed behind it
+            for (auto& r : R2) { swaps.push_back({r, to}); remember(r, true); } }
         mKerb += S;
     }
     std::vector<std::pair<Rect, std::string>> swaps;
