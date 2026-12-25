@@ -479,7 +479,7 @@ void Renderer::frame(const Camera& cam, float dt, GLuint outFbo) {
         Prog& p = pMirror; glUseProgram(p.id); int u = 0; bind(u++, GL_TEXTURE_2D, depth.id, p, "uDepth"); bind(u++, GL_TEXTURE_2D, g0.id, p, "uG0"); bind(u++, GL_TEXTURE_2D, g1.id, p, "uG1"); bind(u++, GL_TEXTURE_2D, ssr.id, p, "uSSR"); mirrorMaps(p, u); u += 5; const char* vn[6] = {"uS0", "uB0", "uD0", "uS1", "uB1", "uD1"}; for (int k = 0; k < 6; k++) bind(u++, GL_TEXTURE_3D, vol[k], p, vn[k]); bind(u++, GL_TEXTURE_2D, day.on ? day.tex() : texSky, p, "uSky"); glEnable(GL_BLEND); glBlendFunc(GL_ONE, GL_ONE); pass(p, fLit, rw, rh); glDisable(GL_BLEND);
     }
     tick("mirror");
-    drawStrings(pl, cam);
+    drawStrings(pl, cam); inside::glass(*this);
     if (nGlass && !(skip & SKIP_GLASS)) {   // clear glass: darken what is behind it, then add what it reflects
         Prog& p = pGlass; glUseProgram(p.id); glBindFramebuffer(GL_FRAMEBUFFER, fGlass); glViewport(0, 0, rw, rh); const char* vn[6] = {"uS0", "uB0", "uD0", "uS1", "uB1", "uD1"}; for (int k = 0; k < 6; k++) bind(k, GL_TEXTURE_3D, vol[k], p, vn[k]); bind(6, GL_TEXTURE_2D, day.on ? day.tex() : texSky, p, "uSky"); mirrorMaps(p, 7); int nt = int(std::min<size_t>(8, world->mirrorTree.size())); glUniform1i(p.u("uTrees"), nt); if (nt) glUniform4fv(p.u("uTree"), nt, &world->mirrorTree[0].x);
         glEnable(GL_DEPTH_TEST); glDepthMask(GL_FALSE); glEnable(GL_BLEND); glBindVertexArray(vaoG); for (int k = 0; k < 2; k++) { glUniform1i(p.u("uPass"), k); k ? glBlendFunc(GL_ONE, GL_ONE) : glBlendFunc(GL_ZERO, GL_SRC_COLOR); glDrawElements(GL_TRIANGLES, nGlass, GL_UNSIGNED_INT, nullptr); } glDisable(GL_BLEND); glDepthMask(GL_TRUE); glDisable(GL_DEPTH_TEST);

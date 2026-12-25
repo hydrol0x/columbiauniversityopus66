@@ -31,7 +31,8 @@
     X(STAINED, .3f, 0) /* leaded glass, lit from behind; a0: 1 matt, for lamps close behind it, 0 clear and uneven, 10 a whole light of coloured glass in lead (roundels on blue and ruby between borders), 11 splinters of white, cobalt and ruby, 12 grisaille, these three with a1 the breadth of the light in dm and u counted from its middle; a1: how many tenths of the light that falls on it come through (0: all of it), more than 10 for a pane that stands deep in its wall: its corners' normals look outwards, where the light comes from; in a thing with `lamp` in its name, or it shuts out the daylight; texture coordinates in metres */ \
     X(PERF, .72f, 0) /* sheet metal full of holes in staggered rows, a lit void with ducts and joists behind it; a0: pitch of the holes in mm (0: 25), a1: blank edge round panels of so many dm across u (0: none), twice that along v */ \
     X(BLOCK, 1.f, 0) /* wall of concrete blocks 40 x 20 cm under gloss paint, joints raked and painted over; a0: gloss 0 .. 100 (0: 55), a1: 1 painted bricks 21 x 6.8 cm instead */ \
-    X(TRAVERTINE, 1.f, 0) /* sawn across its beds, not filled: veins and rows of small holes run up the wall; a0: 1 they run along it, 2 polished and filled (floors, tops); a1: breadth of the slabs in dm (0: one piece) */
+    X(TRAVERTINE, 1.f, 0) /* sawn across its beds, not filled: veins and rows of small holes run up the wall; a0: 1 they run along it, 2 polished and filled (floors, tops); a1: breadth of the slabs in dm (0: one piece) */ \
+    X(CLEAR, .05f, 0) /* clear glass one sees through, drawn over the lit picture (shaders/clear.frag): the tint is what a sheet lets through; a0: dirt and finger marks 0 .. 100. Only for what is fixed in a room, not in a thing */
 enum Finish : uint8_t { F_BEFORE = 159,
 #define X(n, k, m) F_##n,
     FINISHES(X)

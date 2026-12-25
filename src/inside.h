@@ -31,6 +31,7 @@ float key();                                             // stops by which the m
 void begin(Renderer& r, const Camera& c, vec4 pl[6]);     // what can be seen; from within, the world outside is narrowed to what doors and windows show
 void cast(Renderer& r, const mat4& m, int map);           // into a shadow map
 void draw(Renderer& r, const Camera& c);
+void glass(Renderer& r);                                  // clear panes, over the lit picture
 void end(Renderer& r);
 // ---- tools (inside_bake.cpp, not in the browser)
 int bakeOne(const std::string& name, const std::string& dir);      // --insidelight NAME: traces the light and writes plan and pack

@@ -125,6 +125,12 @@ A `Look` is a material, a tint and two numbers whose meaning stands beside each 
 
 Coordinates of texture come with the kit: metres along a wall and up it, metres on floors. Boards take their grain from the longer side of a quad.
 
+### Clear glass
+
+`look::CLEAR` is glass one sees through. `k.glass` puts it between its shoes by itself; anywhere else draw one quad for each sheet in the plane of the glass, within `ghost(true)`, texture coordinates in metres from its foot (hands leave their marks between .6 and 1.6 m), not in a thing, for only the fixed parts of a room are drawn so. The tint is what a sheet lets through (its square root, as everywhere), `a0` its dirt in a hundred (25; a pane that is cleaned every day 10, a workshop 60).
+
+It is drawn after the lit rooms (`InsideArt::glass`, `shaders/clear.frag`), once to darken what is behind, once to add what it mirrors: the last picture where the ray meets something in it, else the room's own picture. The order does not matter and nothing is sorted. It costs nothing while no such pane is in sight, throws no shade and takes no light away in the bake. `look::PANE` stays what it was: dark glass with nothing behind it.
+
 ### Light
 
 Every lamp of `inside_things.cpp` is drawn and lit at once; the numbers are lumens (a bulb of 60 W: 800; a globe in a hall: 2000 to 4000; a troffer: 3200). `k.light(p, lm, way)` is light without a lamp, for coves and spots. `lampsByDay` says how much of it burns on a bright day. The sun and the sky need nothing: they are traced through the windows, for every hour.
