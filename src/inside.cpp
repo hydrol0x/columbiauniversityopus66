@@ -27,7 +27,7 @@ struct Seen { float x0 = 1, y0 = 1, x1 = -1, y1 = -1; bool any() const { return 
 const Seen ALL{-1, -1, 1, 1};
 struct Show { int site; std::vector<Seen> room; }; std::vector<Show> gShow; int gCur = -1, gCurRoom = OUT;      // what this picture shows; the building the eye is in
 bool swapped = false; struct DoorPane { size_t k, g, at; uint32_t i[3]; bool away; }; std::vector<DoorPane> gGlass;
-float dist(const Plan& p, vec3 q) { return boxDist(q, p.all.lo, p.all.hi); }
+float dist(const Plan& p, vec3 q) { float d = boxDist(q, p.all.lo, p.all.hi) + 4 /* a hall behind clear glass may have no hull where one stands */; if (d > 150) return d; for (auto& r : p.room) for (auto& b : r.hull) d = std::min(d, boxDist(q, b.lo, b.hi)); return d; }      // to the rooms, not to the box round all of them: what lies under a plaza is not nearest to everybody on it
 }
 const std::vector<Plan>& plans() { return gPlans; }
 // ---- the shells ----------------------------------------------------------------------------------------------------------------------------------------------------
