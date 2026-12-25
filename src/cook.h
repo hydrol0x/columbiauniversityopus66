@@ -4,6 +4,8 @@
 #include "gl.h"
 #include "bvh.h"
 #include "world.h"
+#include <cmath>
+#include <cstring>
 #include <map>
 #include <string>
 #include <type_traits>
@@ -20,6 +22,8 @@ struct Ark {
         uint32_t n = uint32_t(v.size()); raw(&n, 4); if constexpr (std::is_trivially_copyable_v<T>) { if (!out) std::vector<T>(n).swap(v); if (n) row(v.data(), n, sizeof(T)); } else { if (!out) { v.clear(); v.resize(have(n) ? n : 0); } for (auto& x : v) one(x); } }
     template <class K, class V> void one(std::map<K, V>& m) { table(m); } template <class K, class V> void one(std::unordered_map<K, V>& m) { table(m); }
     template <class T, class... R> void operator()(T& a, R&... r) { one(a); (one(r), ...); }
+    // the same, but the numbers that start each thing (so many floats of it) only as fine as `steps` to one: what nobody sees need not travel. steps 0: as they are
+    template <class T> void rounded(std::vector<T>& v, float steps, size_t floats = sizeof(T) / 4) { std::vector<T> w; if (out && steps > 0) { w = v; for (auto& x : w) for (size_t k = 0; k < floats; k++) { float f; memcpy(&f, (char*)&x + k * 4, 4); f = std::round(f * steps) / steps; memcpy((char*)&x + k * 4, &f, 4); } one(w); } else one(v); }
     void triangles(std::vector<uint32_t>& i);                                      // three numbers of corners for each
     void index(uint32_t* p, size_t n);
     void corners(Vtx* v, size_t n, float steps, float uvSteps, bool fine); void copies(std::vector<Inst>& v);
