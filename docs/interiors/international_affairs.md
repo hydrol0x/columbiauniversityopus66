@@ -45,6 +45,14 @@ Caution: buildings.txt runs to x 247.6 because the survey counts East Campus's l
 ### F. Harriman Institute, floor 12 (Marble Fairbanks 2004, 4,000 sq ft)
 - Reception, gallery, open lounge for screenings [D]. Floor number from the institute's address, not from a hit: verify. Lowest priority.
 
+## 2a What photographs settled, and what stands in src/in_sipa.cpp
+[P] = seen in a photograph; none is kept in the repository.
+- **Lobby** [P]: flags hang in one close row in front of travertine; posts and walls clad in travertine with the veins upright; pale terrazzo. Built from the street door (41.02) up the wide steps to the galleries round the court (43.12). The rest of the furnishing is inferred.
+- **Lehman Library** [P]: the coiled stair stands in a round well with a border of travertine, fins of walnut round it and a skylight above. Built with both floors (37.2 and 33.2); the stair is walked down and up. Stacks, desks and the way in are placed by the documents, not by a plan.
+- **Altschul Auditorium**: no photograph could be opened. The perforated panels follow the description (few holes at the stage, many at the back); place, slope and colours are inferred.
+- The planted bed of the shell stays where some sources put a glass bubble.
+- Not built: Kellogg Center (15), the cafe on 6, Harriman Institute (12).
+
 ## 3 Ways in
 - 118th Street, main entrance [D]: doors.txt (179.3, 51.3). **b_sipa.cpp shows only grey steel doors there, x 178.6..181.0, z 41.02..43.3 (side in no film).** A public glazed entrance has to be opened; pavement z ~40.8. Suggest 6 m of glass centred on x 179.8 [E].
 - Plaza, floor 6: glazed double doors x 187.40..189.28 and 189.52..191.40, y 25.9, z 49.60, up eight steps from 48.4 [M]. Inside: hall, lifts or shaft stairs down to 4.

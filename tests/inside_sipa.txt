@@ -1,0 +1,19 @@
+# International Affairs Building from within (src/in_sipa.cpp). Floors: 41.02 lobby on 118th Street, 43.12 galleries round the court, 37.2 and 33.2 Lehman Library, 43.12 to 40.9 auditorium
+l1_photo_flags overcast 196.0 42.0 42.6 200 24 50
+l2_enter overcast 179.8 49.6 42.65 250 6 78
+l3_steps overcast 189.5 38.5 42.65 270 6 74
+l4_long overcast 166.5 38.0 42.65 0 5 74
+g1_gallery overcast 188.0 20.0 44.75 270 -2 80
+g2_court overcast 179.6 11.0 44.75 -40 0 74
+g3_east overcast 204.2 14.0 44.75 262 0 74
+b1_photo_well overcast 194.6 13.6 38.85 222 -6 68
+b2_photo_stair overcast 183.6 12.4 39.3 -46 -24 78
+b3_enter overcast 189.9 29.0 38.85 270 0 72
+b4_fins overcast 184.0 -6.4 38.85 215 0 66
+b5_lower overcast 194.8 12.2 34.85 232 8 80
+b6_skylight overcast 186.0 -1.6 38.85 58 34 80
+b7_foyer overcast 192.0 36.6 38.85 235 4 78
+b8_step_close overcast 185.6 10.4 38.7 -80 -34 60
+a1_back overcast 206.6 3.4 44.75 -4 -8 78
+a2_stage overcast 224.0 5.0 42.75 196 6 80
+a3_wall overcast 211.0 5.2 44.4 75 4 60

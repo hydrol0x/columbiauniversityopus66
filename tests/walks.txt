@@ -274,3 +274,8 @@ route johnjay_stair_down  96.0 -240.3 39.80  98.0 -249.6 36.665  0:2.0 270:9.3
 # into Furnald Hall by its door, through the porch, round the hearth and into the north-west passage; out again (src/in_furnald.cpp)
 route furnald_in  -97.6 -165.4 40.05  -111.6 -158.2 40.06  180:8.7 90:2.0 180:5.3 90:5.3
 route furnald_out  -106.5 -165.4 40.06  -97.4 -165.4 40.05  0:9.1
+# International Affairs: in from 118th Street, up the wide steps and out into the court; down to the library and round the coiled stair to its lower floor, and back; down an aisle of the auditorium (src/in_sipa.cpp)
+route sipa_court  179.3 53.5 40.9  189.5 10.4 43.1  270:19.5 0:5 270:15 0:5.2 270:8.6
+route sipa_library  182.7 47 41.02  194.6 2 33.2  270:12.60 0:7.20 270:19.20 180:3.00 271:6.30 217:0.98 244:1.22 258:1.16 272:1.10 287:1.04 301:0.99 315:0.93 330:0.88 345:0.82 360:0.76 15:0.71 30:0.65 46:0.60 348:3.72
+route sipa_back  194.6 2 33.2  182.7 47 41.02  168:3.72 226:0.60 210:0.65 195:0.71 180:0.76 165:0.82 150:0.88 135:0.93 121:0.99 107:1.04 92:1.10 78:1.16 64:1.22 37:0.98 91:6.30 0:3.00 90:19.20 180:7.20 90:12.60
+route sipa_hall  202.4 10.6 43.12  221 5.7 40.9  270:8.85 0:4.8 90:3.95 0:14
