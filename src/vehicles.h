@@ -3,7 +3,7 @@
 #include "roads.h"
 enum { LIGHTS = 1, BRAKE = 2, DUSK = 4 /* only in the evening */, NOON = 8 /* only by day */, MOVES = 16 /* driven by area_traffic.cpp */, LEFT = 32, RIGHT = 64 /* turn signals, while they are lit */ };      // switches of one vehicle, read by the shaders (Inst::ex[0])
 // ex[1], ex[2]: metres driven since the last picture x 65535; ex[3]: turn of the wheels, 256 for a full one; c[3]: steering, 128 straight on, 127 steps for .6 rad to either side
-enum { SEDAN, SUV, HATCH, CAB, VAN, SHUTTLE, BUS, SUVL, TRUCK, FOOD, KITCHEN, SEDANB /* ten years old and more */, SUVB, MINIVAN, PICKUP, REFUSE, VANLOW /* the older kind with a low roof */, COACH, KINDS };
+enum { SEDAN, SUV, HATCH, CAB, VAN, SHUTTLE, BUS, SUVL, TRUCK, FOOD, KITCHEN, SEDANB /* ten years old and more */, SUVB, MINIVAN, PICKUP, REFUSE, VANLOW /* the older kind with a low roof */, COACH, SCHOOL, EBIKE /* with somebody on it: area_riders.cpp */, KINDS };
 struct Kind { const char* n; float hl, hw, wf, wr, R; };      // model, half length and width, places of the axles, radius of the wheels
 extern const Kind KIND_OF[KINDS]; int kindThere(int k);          // k, or what stands in for it when there is no such model
 struct Spot { vec2 p, d; float hl; }; extern std::vector<Spot> parkedAt;

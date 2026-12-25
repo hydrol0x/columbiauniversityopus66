@@ -37,15 +37,15 @@ def moped(col=(178, 24, 26)):
         b.cbox((0, .92, .98), (.38, .36, .30), BK, .05 if q == 0 else 0); b.box((-.10, .70, .84), (.10, 1.0, .86), PLA); b.cbox((0, .97, .66), (.16, .04, .07), "TAIL", .01 if q == 0 else 0); b.cbox((0, 1.00, .52), (.18, .008, .13), ("SIGN", (236, 236, 231)))
         b.rod((.13, .30, .24), (.13, .86, .33), .042, n, STL)
     b.rod((.03, .10, .26), (.20, .02, .012), .011, 5, STL); return b
-def ebike():
-    """what the delivery riders use: thick frame with the battery behind the seat tube, fat tyres, mitts on the bars, an insulated box"""
+def ebike(ride=False):
+    """what the delivery riders use: thick frame with the battery behind the seat tube, fat tyres, mitts on the bars, an insulated box; ride: upright, stand folded away, cranks level (person.cpp, personRide)"""
     b = B(48); q = L.Q; F = ("SASH", (28, 30, 33)); r = .30; f, k = -.56, .54; n = (8, 6, 4)[q]
-    with b.at(ry=6):
+    with b.at(ry=0 if ride else 6):
         for y in (f, k): tyre(b, y, r, .075, r - .062, 20, BK)
         head0, head1 = (0, -.40, .82), (0, -.44, .62); bb = (0, .10, .29); seat = (0, .26, .74)
         b.rod(head1, bb, .034, n, F); b.rod((0, -.405, .78), (0, .20, .60), .022, n, F); b.rod(bb, seat, .021, n, F); b.rod(head0, head1, .027, n, F)
         for s in (-1, 1): b.rod((s * .045, k, r), (s * .03, .11, .30), .012, 5, F); b.rod((s * .045, k, r), (s * .02, .22, .62), .009, 5, F); b.rod((s * .055, -.45, .60), (s * .055, f, r), .017, 6, F); b.box((s * .055 - .02, -.475, .58), (s * .055 + .02, -.425, .61), F)
-        b.cbox((0, .33, .50), (.075, .11, .34), BK, .015 if q == 0 else 0); b.rod(seat, (0, .29, .86), .015, 6, STL)
+        b.cbox((0, .228, .575), (.075, .075, .26), BK, .015 if q == 0 else 0); b.rod(seat, (0, .29, .86), .015, 6, STL)
         v = [(0, .10, .885), (.045, .14, .895), (.11, .36, .90), (.07, .44, .90), (-.07, .44, .90), (-.11, .36, .90), (-.045, .14, .895)]; b.add(v + [(x * .8, y, z - .06) for x, y, z in v], [tuple(range(7))] + [(i, 7 + i, 7 + (i + 1) % 7, (i + 1) % 7) for i in range(7)], SEAT)
         b.rod(head0, (0, -.375, .96), .016, 6, BK); b.tube([(-.33, -.24, 1.02), (-.18, -.37, 1.0), (.18, -.37, 1.0), (.33, -.24, 1.02)], .012, 6, BK)
         for s in (-1, 1): b.tube([(s * .19, -.40, 1.0), (s * .28, -.34, 1.0), (s * .36, -.20, 1.01), (s * .38, -.12, 1.0)], [.05, .075, .07, .045], (8, 6, 4)[q], BK)      # mitts
@@ -55,10 +55,12 @@ def ebike():
         for s in (-1, 1): b.rod((s * .06, .80, .67), (s * .05, k, r), .006, 4, BK)
         b.cbox((0, .66, .91), (.44, .44, .44), ("FABRIC", (196, 62, 30)), .03 if q == 0 else 0); b.cbox((0, .66, 1.13), (.45, .45, .03), BK, .01 if q == 0 else 0); b.cbox((0, .885, .95), (.36, .006, .05), ("SIGN", (200, 204, 206)))
         with b.at(.06, .10, .29, ry=90): b.lathe([(.085, -.006), (.085, .006), (0, .006)], (16, 8, 6)[q], STL, exact=True, tol=0)
-        if q < 2: b.rod((.075, .10, .29), (.085, .22, .17), .009, 5, STL); b.cbox((.13, .225, .165), (.09, .07, .02), BK); b.rod((-.075, .10, .29), (-.085, -.02, .41), .009, 5, STL); b.cbox((-.13, -.025, .415), (.09, .07, .02), BK)
+        for s, u, w in ((1, -.177, 0), (-1, .177, 0)) if ride else ((1, .122, -.125), (-1, -.122, .125)):
+            if q < 2: b.rod((s * .075, .10, .29), (s * .085, .10 + u, .29 + w), .009, 5, STL); b.cbox((s * .13, .10 + u, .29 + w), (.09, .07, .02), BK)
         b.cbox((0, -.47, .90), (.06, .05, .05), BK); b.cbox((0, -.498, .90), (.045, .006, .038), ("SASH", (210, 212, 214))); b.cbox((0, .93, .64), (.06, .02, .035), ("SIGN", (170, 20, 18)))
-    b.rod((.05, .20, .28), (.20, .30, .012), .010, 5, BK); return b
+    if not ride: b.rod((.05, .20, .28), (.20, .30, .012), .010, 5, BK)
+    return b
 def lin(a, b, n): return [a + (b - a) * i / n for i in range(n + 1)]
 VS = [dict(d=(-.75, -1, .28), lens=60, r=2.6, res=(800, 480), sky=1)]; TD = dict(dist=(9, 26, 95), ao=1.2, views=VS)
-T = dict(moped=dict(TD, fn=moped), moped_b=dict(TD, fn=lambda: moped((36, 58, 92))), ebike=dict(TD, fn=ebike))
+T = dict(moped=dict(TD, fn=moped), moped_b=dict(TD, fn=lambda: moped((36, 58, 92))), ebike=dict(TD, fn=ebike), ebike_ride=dict(TD, fn=lambda: ebike(True)))
 if __name__ == "__main__": run(T)
