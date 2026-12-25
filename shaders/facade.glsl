@@ -55,21 +55,25 @@ bool gHome = false;      // the window belongs to a flat or a student's room: no
 // Lamps of rooms that everybody sees into: by day a share of the level of all rooms, after dark they follow the street's lamps, so that behind wide glass more is seen than a white glow
 float afterDark(float day, float night) { return mix(ROOMS * day, LAMPS * night, sat(LAMPS / max(ROOMS, 1e-4) * 3000.)); }      // the change is complete once ROOMS is below .72 of the common gain (.34 at night, daylight.cpp): with more, halls and shops keep part of their day
 // A room for a pane that has none of its own (roomOf). o, d, S as in roomPicture. kind 0: an office or a room of a flat, chosen by the seed; rooms that go on along the wall: 1 library, 2 studio, 3 lobby, 4 seminar room, 6 reading room of the great library
-vec3 roomBehind(vec3 o, vec3 d, vec3 S, float seed, int kind, vec3 lamp, float dist) {
+// Whoever wants a room only writes down which; roomAsked() then draws it. The code of roomPicture (rooms.glsl) is long and drivers copy it to every place that calls it: with five calls it was a fifth of the program.
+vec3 askO, askS, askTint, askLamp; float askPic, askDay; bool asked = false;
+void askRoom(vec3 o, vec3 S, float pic, vec3 tint, vec3 lamp, float day) { askO = o; askS = S; askPic = pic; askTint = tint; askLamp = lamp; askDay = day; asked = true; }
+vec3 roomAsked(vec3 d, float dist) { return asked ? roomPicture(askO, d, askS, askPic, askTint, askLamp, askDay, dist) : vec3(0.); }
+void roomBehind(vec3 o, vec3 S, float seed, int kind, vec3 lamp) {
     float r = hash11(seed * 3.7), pic, day = 1.; if (kind == 0) { day = .5 + hash11(seed * 12.3); pic = gHome ? P_LIVING + floor(r * 7.) : S.x > 5. ? floor(r * 4.) : P_CELL + floor(r * 2.); pic += step(.5, hash11(seed * 5.9)) * .5; }
     else { pic = kind == 1 ? P_STACKS : kind == 2 ? P_STUDIO : kind == 3 ? (abs(seed - 6.) < .01 ? P_GOLD : P_STONE) : kind == 4 ? P_SEMINAR : P_GREAT; float w = texelFetch(uMat, ivec2(int(pic), ROOMPICS), 0).w, i = floor(o.x / w); o.x -= i * w; S.x = w; pic += mod(i, 2.) * .5; }      // every other bay is mirrored: their walls and bookcases meet
     if (kind != 0) lamp = mix(vec3(dot(lamp, vec3(.25, .6, .15))), lamp, .3);      // the pictures have the colour of their lamps already
-    return roomPicture(o, d, S, pic, vec3(1.), lamp, day, dist);
+    askRoom(o, S, pic, vec3(1.), lamp, day);
 }
 #ifdef INST
 // Shops (src/shops.cpp). what: 0 goods on shelves, 1 food, 2 tables and a bar, 3 empty, 4 a counter under a board of prices, 5 clothes, 6 bank, 7 books, 8 bottles, 9 pharmacy, 10 hardware, 11 flowers. o, d, S as in roomBehind
-vec3 shopRoom(vec3 o, vec3 d, vec3 S, float seed, int what, vec3 lamp, float dist) {      // pictures by trade; a very wide shop is two behind one front
+void shopRoom(vec3 o, vec3 S, float seed, int what, vec3 lamp) {      // pictures by trade; a very wide shop is two behind one front
     float r = hash11(seed * 5.3), n = max(1., floor(S.x / 9.5 + .5)), i = clamp(floor(o.x / S.x * n), 0., n - 1.), pic; S.x /= n; o.x -= i * S.x; if (i > 0.) r = fract(r + .37);
     if (what == 4) pic = r < .75 ? P_QUICK : P_CAFE; else if (what == 2) pic = r < .7 ? P_BISTRO : P_DINER; else pic = what > 11 ? (what == 12 ? P_CAFE : what == 13 ? P_DINER : what == 14 ? P_QUICK : P_SALON) : what == 1 || what == 11 ? P_GROCERY : what == 3 ? P_VESTIBULE : what == 5 ? P_BOUTIQUE : what == 6 ? P_BANK : what == 7 ? P_BOOKS : what == 8 ? P_WINE : what == 0 && r < .35 ? P_GROCERY : P_DRUGS;
-    return roomPicture(o, d, S, pic + .5 * step(.5, hash11(seed * 9.1)), mix(vec3(1.), vec3(1.12, 1., .84), hash11(seed * 3.9)), lamp, 1., dist);
+    askRoom(o, S, pic + .5 * step(.5, hash11(seed * 9.1)), mix(vec3(1.), vec3(1.12, 1., .84), hash11(seed * 3.9)), lamp, 1.);
 }
 #endif
-vec3 interiorRoom(vec2 p, vec2 size, vec3 d, float seed, float lit, float dist) { return roomBehind(vec3(p.x, 0., p.y), d, vec3(size.x, 4. + 2. * hash11(seed * 7.13 + 1.), size.y), seed, 0, (gHome ? mix(vec3(1., .80, .56), vec3(1., .93, .80), hash11(seed * 13.7)) : lampTint(hash11(seed * 13.7))) * lit, dist); }
+vec3 interiorRoom(vec2 p, vec2 size, vec3 d, float seed, float lit, float dist) { roomBehind(vec3(p.x, 0., p.y), vec3(size.x, 4. + 2. * hash11(seed * 7.13 + 1.), size.y), seed, 0, (gHome ? mix(vec3(1., .80, .56), vec3(1., .93, .80), hash11(seed * 13.7)) : lampTint(hash11(seed * 13.7))) * lit); return roomAsked(d, dist); }
 // What a pane shows of the room behind it. The seed of a window decides (buildings look for seeds that give what the film shows, so these hashes must stay):
 // 2.17: below .55 a blind (a quarter of them all the way down, the others over 6.31), above .9 curtains, between them bare; 1.93: lamps on; 4.7: how bright; 13.7: colour of the lamps; 9.1, 5.9: walls
 #include "grime.glsl"
@@ -103,13 +107,22 @@ void shadeGlass(int mat, vec3 N0, vec3 V, float dist, out vec3 alb, out float ro
 #endif
     vec3 c = vec3(0);
 #ifdef INST
-    bool shop = common_ && kind == 5; if (shop) { vec4 q = floor(vIC * 255. + .5); int what = int(mod(q.b, 16.)); S = vec3((q.r + q.g) * .08, q.a * .1, 3.5); o = vec3(vL.x + q.r * .08, 0., vL.z + mod(floor(vI.w / 256.), 256.) * .05); c = shopRoom(o, d, S, vI.z, what, (what == 2 || what == 13 ? vec3(1., .86, .68) : mix(vec3(1., .97, .92), vec3(1., .91, .78), hash11(vI.z * 7.7))) * floor(q.b / 16.) * afterDark(.15, 166.), dist); }      // the instance colour says how far the side walls are, what is sold and how bright the lamps burn
+    bool shop = common_ && kind == 5; if (shop) { vec4 q = floor(vIC * 255. + .5); int what = int(mod(q.b, 16.)); S = vec3((q.r + q.g) * .08, q.a * .1, 3.5); o = vec3(vL.x + q.r * .08, 0., vL.z + mod(floor(vI.w / 256.), 256.) * .05); shopRoom(o, S, vI.z, what, (what == 2 || what == 13 ? vec3(1., .86, .68) : mix(vec3(1., .97, .92), vec3(1., .91, .78), hash11(vI.z * 7.7))) * floor(q.b / 16.) * afterDark(.15, 166.)); }      // the instance colour says how far the side walls are, what is sold and how bright the lamps burn
     else
 #endif
 #ifdef INST
-    if (room && own > 0.) c = roomPicture(ro, d, rS, rp, rt, lamp, rd, dist); else
+    if (room && own > 0.) askRoom(ro, rS, rp, rt, lamp, rd); else
 #endif
-    if (room) c = roomBehind(o, d, S, rs, kind, lamp, dist);
+    if (room) roomBehind(o, S, rs, kind, lamp);
+#ifdef INST
+    int great = coatE > .7 ? 0 : coatE > .5 ? 1 : 2; if (coatE > .3) {      // 0: reading room, 1: dim panelled lobby, 2: the same, brightly lit
+        float dl = sat((.0134 - SWITCH) * 2500.); vec3 hl = great == 1 ? vec3(.12, .10, .09) : great == 2 ? vec3(1.9, 1.5, .9) : mix(vec3(1.5, 1.1, .8), vec3(.9), dl); hl *= ROOMS;
+        if (great == 0) roomBehind(vec3(m.x + 300., 0., vL.z + vI.y + .9), vec3(600., 11., max(2. * vI.y, 3.5) + 1.9), seed, 6, hl); else askRoom(vec3(vL.x + 4.8, 0., vL.z + vI.y + .9), vec3(9.6, 7., 5.2), great == 1 ? P_LOUNGE : P_STONE, vec3(1.), hl, 1.); }
+#endif
+    c = roomAsked(d, dist);
+#ifdef INST
+    vec3 greatRoom = c;
+#endif
     float b = hash11(seed * 2.17), px = dist * 1.1 / PIXH; vec3 sky = INTERIOR * dayTint(), byDay = vec3(0);
 #ifdef INST
     if (dim || shop || hall) b = .8;      // and bare
@@ -144,8 +157,7 @@ void shadeGlass(int mat, vec3 N0, vec3 V, float dist, out vec3 alb, out float ro
         c *= 1. - .30 * cov(q.y - .034, .003, px) - .14 * sat((.034 - q.y) / px + .5); c = mix(sky * vec3(.020, .024, .024), c, in_);
     }
     if (coat == 21) c = vIC.rgb * vIC.rgb * (sky * .05 + (vIC.g > vIC.b + .008 ? 0. : dot(lamp, vec3(.3, .5, .2)) * .011) * vec3(1.10, .98, .74));      // by day the light that falls through the glass shows it (light.frag); after dark a lit room glows through a shade, not through the enamelled band under the floor
-    if (coatE > .3) { byDay = vec3(0); int k = coatE > .7 ? 0 : coatE > .5 ? 1 : 2; float dl = sat((.0134 - SWITCH) * 2500.); vec3 hl = k == 1 ? vec3(.12, .10, .09) : k == 2 ? vec3(1.9, 1.5, .9) : mix(vec3(1.5, 1.1, .8), vec3(.9), dl); hl *= ROOMS;      // 0: reading room, 1: dim panelled lobby, 2: the same, brightly lit
-        c = k == 0 ? roomBehind(vec3(m.x + 300., 0., vL.z + vI.y + .9), d, vec3(600., 11., max(2. * vI.y, 3.5) + 1.9), seed, 6, hl, dist) : roomPicture(vec3(vL.x + 4.8, 0., vL.z + vI.y + .9), d, vec3(9.6, 7., 5.2), k == 1 ? P_LOUNGE : P_STONE, vec3(1.), hl, 1., dist); if (k == 0) c *= mix(.70, 1., sat(LAMPS * 40.)); }      // by day the great rooms lie dark behind their panes (sept 36, 1858)
+    if (coatE > .3) { byDay = vec3(0); c = greatRoom; if (great == 0) c *= mix(.70, 1., sat(LAMPS * 40.)); }      // by day the great rooms lie dark behind their panes (sept 36, 1858)
     if (coat == 64 && night && vP.z > 60.) {      // the ring under St Paul's dome: amber glass with blue and lavender pieces round a medallion, and little light behind it (photograph of 29 September, 18:52; the pattern is invented)
         vec2 q = vL.xz / vI.xy, g = vL.xz / vec2(.145, .19); g.x += .5 * mod(floor(g.y), 2.); vec2 id = floor(g) + seed, f = abs(fract(g) - .5); float near = clamp(1.6 - px * 14., 0., 1.), h = hash12(id), h2 = hash12(id * 1.7 + 9.), r = length(vec2(q.x, (q.y - .2) * vI.y / vI.x)), edge = max(abs(q.x), abs(q.y));
         vec3 a = h < .62 ? mix(vec3(1., .56, .19), vec3(1., .74, .36), h2) : h < .86 ? vec3(.46, .52, .92) : vec3(.62, .20, .09); a = mix(vec3(.84, .54, .32), a, .35 + .65 * near); a = mix(a, vec3(1., .66, .27), .8 * step(.76, edge)); a = mix(a, vec3(.40, .47, .86), .8 * smoothstep(.56, .48, r)); a = mix(a, vec3(1., .60, .22), .8 * smoothstep(.24, .16, r));
@@ -166,14 +178,14 @@ void shadeGlass(int mat, vec3 N0, vec3 V, float dist, out vec3 alb, out float ro
     if (coat == 62) alb = vec3(.100, .145, .180);      // Pupin
     if (coat == 13) alb = vec3(.070, .116, .113); if (coat == 26 || coat == 27) { alb = coat == 26 ? vec3(.017, .027, .018) : vec3(.019, .030, .021); ao = 1.; } if (coat == 20) alb = vec3(.078, .118, .112); if (coat > 22 && coat < 26) { alb = coat == 24 ? vec3(.100, .210, .230) : vec3(.066, .096, .100); ao = 1.; } if (coat > 13 && coat < 20 || coat == 22) { alb = coat == 15 || coat == 18 ? vec3(.040, .043, .044) : vec3(.030, .055, .066); if (coat == 22 || coat == 16 || coat == 19) alb = vec3(.044, .082, .080); if (coat != 15 && coat != 18) ao = 1.; } if (coat == 21) { alb = vIC.rgb * vIC.rgb; rough = .6; ao = 1.; }       // 15, 18: clear old panes (Low Library)
     if (coat == 14 && vP.y < -205. && vP.y > -215. && abs(vP.x) < 3.) alb = vec3(.020, .026, .028);      // over Butler's door, dark behind its scales (sept 262)
-    if (dist < 70. && coat != 21) {
+    if (UPTO(70.) && coat != 21) {
         vec2 S = ps, p = lp * ps, rim = vec2(.055); float id = seed; bool out_ = p.y > ps.y || p.x < 0. || p.x > ps.x; if (abs(vC.b * 255. - 77.) < .5) { vec2 n = max(floor(vC.rg * 255. + .5), 1.), s = ps / n; if (n.y == 2.) s.x = ps.x; vec2 c = step(vec2(.34), s), k = floor(p / s); if (c.x > 0.) { p.x -= k.x * s.x; S.x = s.x; id += k.x * 7.3; rim.x = .03; } if (c.y > 0.) { p.y -= k.y * s.y; S.y = s.y; id += k.y * 3.7; rim.y = .03; } }
-        vec2 gu = (vP.xy + N0.xy * .7 - uGzR.xy) * uGzR.zw; float low = 9., px = dist * 1.1 / PIXH / max(dot(V, N0), .15); if (dist < 14. && min(gu.x, gu.y) > 0. && max(gu.x, gu.y) < 1.) low = vP.z - p.y - textureLod(uGz, gu, 0.).r;
-        bool plain = coat > 11 && coat < 28 && coat != 15 && coat != 18 && coat != 23 && coat != 25 || big; if (out_) S = vec2(0.); gDirt = grime(p, S, rim.x, low, id, plain ? .55 : 1., px); gDirt = 1. - pow(1. - gDirt, 1. / max(dot(V, N0), .3)); if (dist < 30.) gWave = waves(p, hash11(seed * 3.7), plain ? .12 : hash11(seed * 5.7) < .35 ? .25 : 1., px);
-        if (RAIN > 0. && dist < 25.) { vec3 w = rainOn(p, S.y > 0. ? S.y - rim.y - p.y : 1., id, RAIN, TIME, px); gWave += w.xy; emit *= 1. - .55 * w.z; gDirt *= (1. - .7 * sat(RAIN)) * (1. - w.z); }
+        vec2 gu = (vP.xy + N0.xy * .7 - uGzR.xy) * uGzR.zw; float low = 9., px = dist * 1.1 / PIXH / max(dot(V, N0), .15); if (UPTO(14.) && min(gu.x, gu.y) > 0. && max(gu.x, gu.y) < 1.) low = vP.z - p.y - textureLod(uGz, gu, 0.).r;
+        bool plain = coat > 11 && coat < 28 && coat != 15 && coat != 18 && coat != 23 && coat != 25 || big; if (out_) S = vec2(0.); gDirt = grime(p, S, rim.x, low, id, plain ? .55 : 1., px); gDirt = 1. - pow(1. - gDirt, 1. / max(dot(V, N0), .3)); if (UPTO(30.)) gWave = waves(p, hash11(seed * 3.7), plain ? .12 : hash11(seed * 5.7) < .35 ? .25 : 1., px);
+        if (RAIN > 0. && UPTO(25.)) { vec3 w = rainOn(p, S.y > 0. ? S.y - rim.y - p.y : 1., id, RAIN, TIME, px); gWave += w.xy; emit *= 1. - .55 * w.z; gDirt *= (1. - .7 * sat(RAIN)) * (1. - w.z); }
     }
 #else
-    if (dist < 70.) { bool flat_ = vE.w > .005; vec2 p = flat_ ? vUV : m, S = flat_ ? paneSize(vE.xy) : vec2(0.); float px = dist * 1.1 / PIXH / max(dot(V, N0), .15); gDirt = grime(p, S, .012, flat_ ? vE.z * 10.2 : 9., flat_ ? floor(vP.z - vUV.y + .213) + dot(floor(vP.xy - T.xy * vUV.x + .5), vec2(3.1, 7.7)) : seed, .55, px); gDirt = 1. - pow(1. - gDirt, 1. / max(dot(V, N0), .3)); if (dist < 30.) gWave = waves(p, .3, .12, px); if (RAIN > 0. && dist < 25.) { vec3 w = rainOn(p, S.y > 0. ? S.y - p.y : 1., seed, RAIN, TIME, px); gWave += w.xy; emit *= 1. - .55 * w.z; gDirt *= (1. - .7 * sat(RAIN)) * (1. - w.z); } }
+    if (UPTO(70.)) { bool flat_ = vE.w > .005; vec2 p = flat_ ? vUV : m, S = flat_ ? paneSize(vE.xy) : vec2(0.); float px = dist * 1.1 / PIXH / max(dot(V, N0), .15); gDirt = grime(p, S, .012, flat_ ? vE.z * 10.2 : 9., flat_ ? floor(vP.z - vUV.y + .213) + dot(floor(vP.xy - T.xy * vUV.x + .5), vec2(3.1, 7.7)) : seed, .55, px); gDirt = 1. - pow(1. - gDirt, 1. / max(dot(V, N0), .3)); if (UPTO(30.)) gWave = waves(p, .3, .12, px); if (RAIN > 0. && UPTO(25.)) { vec3 w = rainOn(p, S.y > 0. ? S.y - p.y : 1., seed, RAIN, TIME, px); gWave += w.xy; emit *= 1. - .55 * w.z; gDirt *= (1. - .7 * sat(RAIN)) * (1. - w.z); } }
 #endif
     emit *= 1. - gDirt; alb *= 1. - gDirt;      // the light that the dirt itself throws back: light.frag
 }

@@ -11,6 +11,7 @@
 #include <mutex>
 #include <thread>
 static const double kBorn = nowSeconds(); static const std::thread::id kFirst = std::this_thread::get_id();      // before main()
+void progTable(const char* when);      // render.cpp
 namespace load {
 double began() { return kBorn; }
 bool table = false;
@@ -34,7 +35,7 @@ std::string startTable() {
     for (auto& n : gNotes) { const bool on = n.t1 <= 0; const double t = std::max(1e-6, (on ? now : n.t1) - n.t0); if (t < .005) continue; const std::string w = std::string(size_t(n.depth) * 2, ' ') + n.words + (n.thread ? " *" : "") + (on ? " ..." : ""); if (on) snprintf(b, sizeof b, "%-44.44s %7.2f %7.2f\n", w.c_str(), n.t0 - kBorn, t); else snprintf(b, sizeof b, "%-44.44s %7.2f %7.2f %8.2f %8.2f %8.1f\n", w.c_str(), n.t0 - kBorn, t, n.own, n.all, n.all / t); o += b; }
     snprintf(b, sizeof b, "itself: work of the step's own thread; all: of the whole program meanwhile, beside it too;\nthreads: how many worked on average, of %d; *: ran beside the first thread.\n", processors()); o += b; if (gFirstPicture > 0) { snprintf(b, sizeof b, "First picture after %.2f s, %.1f s of processor time.\n", gFirstPicture - kBorn, gWorked); o += b; } if (!gGaps.empty()) { o += "The window waited longer than a third of a second for an answer:\n"; for (auto& q : gGaps) { snprintf(b, sizeof b, "  at %.2f for %.2f s (%.2f s of work) in: %s\n", q.at - kBorn, q.wall, q.own, q.words.c_str()); o += b; } } return o;
 }
-static void say(double to) { gFirstPicture = to; gWorked = wholeSeconds(); fprintf(stderr, "first picture %.1f s after the start\n", to - kBorn); if (table) { printf("\n%s\n", startTable().c_str()); fflush(stdout); } }
+static void say(double to) { gFirstPicture = to; gWorked = wholeSeconds(); fprintf(stderr, "first picture %.1f s after the start\n", to - kBorn); if (table) { printf("\n%s\n", startTable().c_str()); fflush(stdout); progTable("at the first picture"); } }
 }
 #ifdef __EMSCRIPTEN__
 namespace load { void screen(GLFWwindow*, Pen) {} void pump() {} void away(const std::function<void()>& f) { f(); } void sideBySide(const std::vector<std::function<void()>>& f) { for (auto& g : f) g(); } void beside(const std::function<void()>& f, const std::function<void()>& g) { f(); g(); } void busyBeside(bool) {} bool driverLocks() { return false; } void done() {} void over(int, int, float, unsigned) {} }
@@ -49,6 +50,7 @@ namespace load { void screen(GLFWwindow*, Pen) {} void pump() {} void away(const
 #endif
 #include "stb_image.h"
 std::string cacheDir();      // render.cpp
+void progTable(const char* when);      // render.cpp
 namespace load {
 static GLboolean (*isOn)(GLenum) = nullptr; static void (*getBits)(GLenum, GLboolean*) = nullptr;      // gl.h has no other use for them
 static GLFWwindow* gWin = nullptr; static Pen gPen = nullptr; static std::thread::id gFirst; static double gLast = 0, gHeard = 0, gLastOwn = 0; static float gShown = 0, gFade = 1; static GLuint gProg = 0, gVao = 0, gVbo = 0, gPic = 0, gFont = 0; static float gAspect = 1.6f; static bool gGone = false;
