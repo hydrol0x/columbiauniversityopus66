@@ -26,7 +26,8 @@
     X(ACOUSTIC, 1.f, 0) /* hung ceiling; a0: edge of a tile in cm (0: 61) */ \
     X(TILEVAULT, 1.f, 0) /* Guastavino's tiles in herringbone */ X(CONCRETE, 1.f, 0) X(BRICK, 1.f, 0) \
     X(PANE, .05f, 0) /* dark glass */ X(SCREEN, .1f, 0) /* a0: 0 off */ X(DARK, .01f, 0) X(LEAF, 1.f, 0) \
-    X(SKYDOME, 1.f, 0) /* matt blue plaster of a dome */ X(ZODIAC, 1.f, 0) /* bronze let into marble: texture coordinates in metres, a0: sign 0 .. 11 */
+    X(SKYDOME, 1.f, 0) /* matt blue plaster of a dome */ X(ZODIAC, 1.f, 0) /* bronze let into marble: texture coordinates in metres, a0: sign 0 .. 11 */ \
+    X(STAINED, .3f, 0) /* leaded glass, lit from behind: its corners' normals look outwards, where the light comes from; in a thing with `lamp` in its name, or it shuts out the daylight; texture coordinates in metres */
 enum Finish : uint8_t { F_BEFORE = 159,
 #define X(n, k, m) F_##n,
     FINISHES(X)
