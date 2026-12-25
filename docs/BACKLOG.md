@@ -66,7 +66,7 @@ Things to be worked on, most visible first within each part. "Film 900" is the s
 43. The six-sided pavers south of the sundial: neutral grey in the film, pinkish in ours (film 20).
 44. The long steps of College Walk are more grey than ours, which read too yellow (film 60, 1880).
 45. Cracks in the asphalt glare white against a low sun (Amsterdam from the bridge; marks.glsl, kind 6).
-46. The asphalt of Amsterdam Avenue is darker and more neutral than ours, the double line more orange (film 740).
+46. The asphalt of Amsterdam Avenue is darker and more neutral than ours, the double line more orange (film 740). Colour DONE on 25 December: neutral grey, set against concrete, brick and kerb of the walking tour. Open: the double line.
 47. The green lamps at Lewisohn's door have a plain globe without the forked finial, a greyer post and a greener foot than the common model (film 1564). DONE r4-lights: three kinds of green lamp (tools/blender/b_posts.py).
 48. Maples of two or three thin stems, bronze-green with single yellow leaves, before Lewisohn (film 1564); a model of that habit is missing.
 49. The lawn north of Lewisohn's door: the elm's foot spreads to twice the trunk's width, one root with a mossy crest, a ragged ring of bare earth (film 1548).
@@ -101,8 +101,8 @@ The owner likes how the boards of the deck by the Northwest Corner Building are 
 
 52. Paving slabs that have settled: single slabs 2 to 6 mm lower or higher than the next, tilted by up to half a degree, so that the light and puddles break at the joints; most by trees, gratings and kerbs. Partly there: each slab has its own slight tilt in the light; heights still open.
 53. Brick paving with soft hollows and humps of 5 to 15 mm over 1 to 3 m, tracks where carts run, roots that lift it round the trees; single bricks that stand 2 mm proud. Partly there: long shallow waves in the light; heights still open.
-54. Stone steps worn hollow in the middle, 5 to 15 mm at Low, Earl Hall and the old halls, with a rounded front edge where most people walk and a sharp one at the sides.
-55. Kerbs: stones of different length, each a few millimetres out of line and level, knocked corners at crossings and drives.
+54. Stone steps worn hollow in the middle, 5 to 15 mm at Low, Earl Hall and the old halls, with a rounded front edge where most people walk and a sharp one at the sides. Already there: `src/stonework.cpp` lays every block with worn arrises, chips and its own height.
+55. Kerbs: stones of different length, each a few millimetres out of line and level, knocked corners at crossings and drives. DONE on 25 December (`src/kerbstones.cpp`): 11,000 stones along the streets, tan instead of white, rounded, corners knocked off, broken joints.
 56. Posts out of plumb: chain posts of the lawns, sign posts, bollards, parking meters, bike racks, by half a degree to three degrees; chains that hang to different depths, a link hooked on short here and there. DONE on 25 December (`src/lean.cpp`): 1657 posts, meters, hydrants, racks, boxes and bins, with the plates and stickers on them. Open: lamps, traffic lights and lawn chains that hang differently.
 57. Benches: slats bowed by 2 to 5 mm and one a little lower than its neighbour, a missing or new, lighter slat now and then.
 58. Railings: a bar bent by a centimetre, a handrail that waves by 2 to 3 mm between its posts, dents in sheet metal (bins, doors of cabinets, car park gates).
