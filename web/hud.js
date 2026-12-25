@@ -4,7 +4,7 @@ import { list as schools } from './schools.js';
 const $ = i => document.getElementById(i), el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };      // names come from strangers: they only ever become text
 
 export function createHud(net) {
-  const box = $('tags'), pool = [], live = new Map(); let engine = null, W = 0, H = 0, dpr = 1;
+  const box = $('tags'), pool = [], live = new Map(); let engine = null, W = 0, H = 0, dpr = 1, cost = 0;
   const size = () => { const r = $('canvas').getBoundingClientRect(); W = r.width; H = r.height; dpr = devicePixelRatio || 1; }; addEventListener('resize', size); size();
 
   // ---- name tags
@@ -34,7 +34,7 @@ export function createHud(net) {
     }
     for (const [id, t] of live) if (!t.on) { t.root.style.opacity = t.show = 0; live.delete(id); pool.push(t); }
   }
-  const frame = () => { if (engine) { try { tags(); } catch (e) { console.error(e); engine = null; return; } requestAnimationFrame(frame); } };
+  const frame = () => { if (engine) { const t = performance.now(); try { tags(); cost += (performance.now() - t - cost) * .1; } catch (e) { console.error(e); engine = null; return; } requestAnimationFrame(frame); } };
 
   // ---- the list
   const list = $('people'), here = $('here'), away = $('away'); let open = false, stale = true, drawn = 0;
@@ -60,7 +60,7 @@ export function createHud(net) {
 
   return {
     start(eng) { engine = eng; size(); pill(); requestAnimationFrame(frame); },
-    note, size,
+    note, size, get cost() { return cost; },
     get open() { return open; },
     show(on, taken) { open = on; list.hidden = !on; list.classList.toggle('glance', on && !taken); if (on) { draw(); list.scrollTop = 0; } },
   };

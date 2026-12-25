@@ -74,26 +74,27 @@ export function createNet() {
   };
 
   // ---- the WebSocket
+  let full = ''; Object.defineProperty(net, 'full', { get: () => full });      // the server's words while there is no room
   let ws = null, want = false, tries = 0, again = 0, heardAt = 0;
   const gone = id => { people.delete(id); given.delete(id); engine?._on_gone(id); };
   const learn = p => { if (p.id === net.me?.id) return mine({ ...net.me, ...p }); const old = people.get(p.id); if (old && old.look?.face !== p.look?.face) given.delete(p.id); people.set(p.id, p); put(p); };
   const on = {
     hi(m) {
-      clock(m.now, .1); mine(m.you); tries = 0; const now = new Set(m.people.map(p => p.id)); for (const id of [...people.keys()]) if (!now.has(id)) gone(id);
+      clock(m.now, .1); mine(m.you); tries = 0; full = ''; const now = new Set(m.people.map(p => p.id)); for (const id of [...people.keys()]) if (!now.has(id)) gone(id);
       for (const p of m.people) if (p.id !== m.you.id) learn(p); people.delete(m.you.id); sent = null; setState('on'); tell('people'); ping(); setTimeout(ping, 1500);
     },
     in(m) { learn(m.p); tell('people'); }, out(m) { learn(m.p); tell('people'); },
     look(m) { const p = m.p; if (p.id === net.me?.id) return void mine({ ...net.me, ...p }); const old = people.get(p.id); if (old?.look?.face !== p.look?.face) given.delete(p.id); people.set(p.id, { ...old, ...p }); if (engine) words('on_person', p.id, p.look); tell('people'); },
     gone(m) { gone(m.id); tell('people'); },
     pong(m) { clock(m.now, Math.max(.001, local() - m.c)); },
-    bye(m) { want = false; setState(m.why === 'elsewhere' ? 'elsewhere' : 'off'); },
-    no(m) { want = false; setState('refused'); tell('refused', m.why); },
+    bye(m) { if (m.why === 'elsewhere' || m.why === 'deleted') { want = false; setState(m.why === 'deleted' ? 'refused' : m.why); } },      // for any other reason the page connects again by itself
+    no(m) { if (m.why === 'full') { full = m.error || 'The campus is full at the moment.'; tries = 5; } else { want = false; setState('refused'); } },
   };
   function moved(d) {      // where the others are now
     const n = d.getUint16(2, true), t = d.getFloat64(4, true);
     for (let i = 0, o = 12; i < n && o + 24 <= d.byteLength; i++, o += 24) {
       const id = d.getUint32(o, true), p = people.get(id); if (!p) continue; p.x = d.getFloat32(o + 12, true); p.y = d.getFloat32(o + 16, true); p.z = d.getFloat32(o + 20, true); p.h = d.getUint16(o + 6, true) / TURN;
-      engine?._on_move(id, t, d.getUint8(o + 4), d.getInt8(o + 5) / 127 * DEG90, d.getUint8(o + 10) / 20, p.h, d.getUint16(o + 8, true) / TURN, p.x, p.y, p.z);
+      engine?._on_move(id, t - d.getUint8(o + 11) / 1000, d.getUint8(o + 4), d.getInt8(o + 5) / 127 * DEG90, d.getUint8(o + 10) / 20, p.h, d.getUint16(o + 8, true) / TURN, p.x, p.y, p.z);
     }
   }
   function open() {
@@ -112,14 +113,15 @@ export function createNet() {
   setInterval(() => { if (ws?.readyState === 1 && performance.now() - heardAt > 65000) { const s = ws; ws = null; s.close(); setState('trying'); later(); } else ping(); }, 20000);
 
   // ---- my own movement: at most ten a second and only what is new
-  let sent = null; const out = new DataView(new ArrayBuffer(20)), wrap = a => ((Math.round(a * TURN) % 65536) + 65536) % 65536;
+  let sent = null, sentAt = 0; const out = new DataView(new ArrayBuffer(20)), wrap = a => ((Math.round(a * TURN) % 65536) + 65536) % 65536;
   function move() {
     const p = engine._on_state() >>> 2; if (!p) return; const h = engine.HEAPF32, x = h[p + 5], y = h[p + 6], z = h[p + 7]; net.here = { x, y, z, heading: h[p + 3], view: h[p + 4], camera: h[p + 8] };
     if (ws?.readyState !== 1 || net.state !== 'on') return;
     const now = [h[p] & 15, Math.max(-127, Math.min(127, Math.round(h[p + 1] / DEG90 * 127))), Math.max(0, Math.min(255, Math.round(h[p + 2] * 20))), wrap(h[p + 3]), wrap(h[p + 4]), x, y, z];
     if (!now.every(Number.isFinite) || sent && now.every((v, i) => i < 5 ? Math.abs(v - sent[i]) <= (i === 1 ? 1 : i > 2 ? 90 : 0) : Math.abs(v - sent[i]) < .01)) return;
+    if (sent && performance.now() - sentAt < 5000 && ![...people.values()].some(p => p.online)) return;      // nobody is looking: the server only needs to know where I was
     out.setUint8(0, 1); out.setUint8(1, now[0]); out.setInt8(2, now[1]); out.setUint8(3, now[2]); out.setUint16(4, now[3], true); out.setUint16(6, now[4], true); out.setFloat32(8, x, true); out.setFloat32(12, y, true); out.setFloat32(16, z, true);
-    ws.send(out.buffer); sent = now;
+    ws.send(out.buffer); sent = now; sentAt = performance.now();
   }
   return net;
 }

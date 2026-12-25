@@ -12,4 +12,4 @@ em++ -O2 build-web/*.o -o build-web/site/engine.js -s BINARYEN_EXTRA_PASSES=--on
 sed -i -E 's/(HEAPU8,usage,)data,size\)/\1data>>>0,size>>>0)/; s/(bufferSubData\(target,offset,HEAPU8,)data,size\)/\1data>>>0,size>>>0)/; s/(border,HEAPU8,)data,imageSize\)/\1data>>>0,imageSize)/g' build-web/site/engine.js
 grep -q 'HEAPU8,usage,data>>>0' build-web/site/engine.js
 python3 tools/web_bundle.py
-cp web/index.html build-web/site/index.html
+(cd web && tar cf - --exclude=./dev --exclude=./test .) | tar xf - -C build-web/site      # the page

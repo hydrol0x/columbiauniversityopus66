@@ -51,7 +51,7 @@ export async function createMenu(net, { onEnter, onSave, onCancel }) {
   school.addEventListener('change', () => { school.classList.toggle('none', !school.value); if (school.value) err('schoolerr', '', school); }); name.addEventListener('input', () => { if ($('nameerr').textContent && clean(name.value)) err('nameerr', '', name); }); $('consent').addEventListener('change', () => err('whoerr', ''));
   function check() {
     const n = clean(name.value); let first = null; const bad = (id, words, field) => { err(id, words, field); if (words) first ||= field; };
-    bad('nameerr', !n ? 'Please enter your name.' : [...n].length > 24 ? 'Please keep it to 24 characters.' : '', name); bad('schoolerr', school.value ? '' : 'Please choose your school. Guests choose “Visiting”.', school);
+    bad('nameerr', !n ? 'Please enter your name.' : [...n].length < 2 || [...n].length > 24 ? 'A name has 2 to 24 characters.' : '', name); bad('schoolerr', school.value ? '' : 'Please choose your school. Guests choose “Visiting”.', school);
     const w = who(); let words = '', at = form.elements.who[0]; if (!w) words = 'Please choose a character.'; else if (w === 'own' && !own.look) words = 'Choose a photo first, or pick one of the three characters.', at = $('pick'); else if (w === 'own' && own.file && !$('consent').checked) words = 'Please confirm that you may use this photo.', at = $('consent');
     err('whoerr', words); if (words) first ||= at; first?.focus(); first?.scrollIntoView({ block: 'nearest' }); return first ? null : { name: n, school: school.value };
   }

@@ -42,8 +42,8 @@ async function enter() {
   } else { dress(); if (waiting || !net.here) spawn(); }
   stage = 'campus'; body.remove('at-door', 'loading', 'over', 'quiet'); $('door').hidden = true; $('hud').hidden = false; keys(); canvas.focus(); if (net.token) net.enter(); else register(); if (!COARSE) look();
 }
-const spawn = () => { const p = net.me; if (p && [p.x, p.y].every(Number.isFinite)) engine._on_spawn(p.x, p.y, (p.h || 0) * 180 / Math.PI); };
-let lookHint = false; function look() { lookHint = true; notes(); addEventListener('mousedown', () => { lookHint = false; notes(); }, { once: true }); }
+const spawn = () => { const p = net.me, c = Math.random; if (p && [p.x, p.y].every(Number.isFinite)) engine._on_spawn(p.x + (fresh ? c() * 9 - 4.5 : 0), p.y + (fresh ? c() * 3 - 1.5 : 0), (p.h || 0) * 180 / Math.PI); fresh = false; };      // everybody new is put on the same spot: not into each other
+let fresh = false, lookHint = false; function look() { lookHint = true; notes(); addEventListener('mousedown', () => { lookHint = false; notes(); }, { once: true }); }
 
 // ---- what I look like
 let worn = '', wornFace = null, myFace = null;      // myFace: the bytes, when the character was made on this device
@@ -57,13 +57,13 @@ async function dress() {
 async function register() {      // a new character whose server did not answer: tried again until it does
   for (let k = 0; waiting && stage !== 'door'; k++) {
     try { await net.join(waiting); waiting = null; dress(); net.enter(); return; } catch (e) { if (e.status) { hud.note(e.message, 'Change', () => { door('new', true); menu.warn(e.message); }); return; } notes(); }
-    await wait(Math.min(30000, 3000 * 1.6 ** k));
+    await wait(Math.min(30000, 2500 * 1.5 ** k));
   }
 }
 const menu = await loadSchools().then(() => createMenu(net, {
   async onEnter(what) {
     myFace = what.face || null; wornFace = null;
-    try { await net.join(what); waiting = null; } catch (e) { if (e.status) throw e; waiting = what; }
+    try { await net.join(what); waiting = null; fresh = true; } catch (e) { if (e.status) throw e; waiting = what; }
     await enter();
   },
   async onSave(what) {
@@ -91,7 +91,8 @@ function ask({ head, words, yes, only, grave, field, code, run }) {
 let tryingSince = 0;
 function notes() {
   if (stage === 'door' || stage === 'loading') return; const s = net.state;
-  if (s === 'elsewhere') return hud.note('You went to campus in another window.', 'Come back here', () => net.enter()); if (s === 'refused') return hud.note('Your character is no longer there.', 'Make a new one', () => { net.forget(); door('new', true); });
+  if (s === 'elsewhere') return hud.note('You went to campus in another window.', 'Come back here', () => net.enter()); if (s === 'refused') return hud.note('This character is no longer there.', 'Make a new one', () => { net.forget(); door('new', true); });
+  if (net.full && s !== 'on') return hud.note(net.full + ' You can walk on alone; we keep trying.');
   if (waiting || s === 'trying' && Date.now() - tryingSince > 2500) return hud.note('The others cannot be reached at the moment. You can walk on; we keep trying.'); hud.note(lookHint ? 'Click to look around' : '');
 }
 net.on('state', s => { if (s === 'trying') { tryingSince ||= Date.now(); setTimeout(notes, 2600); } else tryingSince = 0; notes(); }); net.on('me', () => { if (stage === 'campus') dress(); });
@@ -114,8 +115,8 @@ for (const l of ['canvas', 'touch']) $(l).addEventListener('pointerdown', () => 
 for (const t of ['gesturestart', 'gesturechange']) document.addEventListener(t, e => e.preventDefault(), { passive: false });      // Safari zooms the page with two fingers otherwise
 
 // ---- how many are there
-async function crowd() { if (stage !== 'door' || document.hidden) return; try { const w = await net.world(); $('crowd').textContent = w.online > 1 ? `${w.online.toLocaleString('en-US')} people are there now.` : w.online === 1 ? 'One person is there now.' : w.people ? `${w.people.toLocaleString('en-US')} characters live there.` : ''; } catch { $('crowd').textContent = ''; } }
-setInterval(crowd, 20000); document.addEventListener('visibilitychange', crowd);
+async function crowd() { if (stage !== 'door' || document.hidden) return; try { const w = await net.world(), all = Array.isArray(w.people) ? w.people.length : w.people; $('crowd').textContent = w.online > 1 ? `${w.online.toLocaleString('en-US')} people are there now.` : w.online === 1 ? 'One person is there now.' : all ? `${all.toLocaleString('en-US')} characters live there.` : ''; } catch { $('crowd').textContent = ''; } }
+setInterval(crowd, 60000); document.addEventListener('visibilitychange', crowd);
 
 helpKeys(); door(net.token && store.json('me') ? 'back' : 'new'); crowd();
 if (net.token) net.whoAmI().then(() => { if (stage === 'door' && menu.mode !== 'edit') door('back'); }, e => { if (e.status === 401 || e.status === 404) { const was = store.json('me'); net.forget(); if (stage === 'door') { store.set('me', was && JSON.stringify({ ...was, look: { ...was.look, face: null } })); door('new'); store.set('me', null); menu.warn('That character is no longer there. You can make a new one.'); } } });
