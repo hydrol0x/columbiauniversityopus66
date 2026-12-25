@@ -23,8 +23,16 @@ test("joining, and what is refused", async () => {
     }
     for (const body of ["", "{", "[]", "null", "7", "\u0000"]) assert.equal((await ask("POST", "/api/join", { body })).status, 400);
     assert.equal((await ask("GET", "/api/me")).status, 401); assert.equal((await ask("GET", "/api/me", { token: "x".repeat(43) })).status, 401); assert.equal((await ask("GET", "/api/me", { token: "' OR 1=1" })).status, 401);
-    assert.equal((await ask("GET", "/api/nothing")).status, 404); assert.equal((await ask("GET", "/")).status, 404); assert.equal((await ask("PATCH", "/api/me", { token })).status, 404);
+    assert.equal((await ask("GET", "/api/nothing")).status, 404); { const r = await fetch(server.url + "/", { redirect: "manual" }); assert.equal(r.status, 302); assert.equal(r.headers.get("location"), "https://anish.bio/columbia/"); } assert.equal((await ask("PATCH", "/api/me", { token })).status, 404);
     assert.equal((await ask("GET", "/columbia/api/me", { token })).status, 200);
+});
+
+test("an answer that got lost does not make a second character", async () => {
+    const body = { name: "Twice", school: "gs", look: { v: 1, body: 1 }, once: "00112233445566778899aabb" }, all = (await ask("GET", "/api/people", { token: ADMIN })).json.people.length;
+    const a = await ask("POST", "/api/join", { body }), b = await ask("POST", "/api/join", { body }); assert.equal(a.status, 201); assert.equal(b.status, 201); assert.equal(a.json.person.id, b.json.person.id); assert.notEqual(a.json.token, b.json.token);
+    for (const r of [a, b]) assert.equal((await ask("GET", "/api/me", { token: r.json.token })).status, 200); assert.equal((await ask("GET", "/api/people", { token: ADMIN })).json.people.length, all + 1);
+    assert.equal((await ask("DELETE", "/api/me", { token: a.json.token })).status, 200); const c = await ask("POST", "/api/join", { body }); assert.notEqual(c.json.person.id, a.json.person.id, "who deleted themselves is new"); await ask("DELETE", "/api/me", { token: c.json.token });
+    assert.equal((await ask("POST", "/api/join", { body: { ...body, once: 7 } })).status, 201, "without it, or with nonsense, as before");
 });
 
 test("only our own pages may ask", async () => {
@@ -137,7 +145,8 @@ test("sixty players moving ten times a second; a full campus; too many joins", a
     const more = await Promise.all(Array.from({ length: 11 }, (_, i) => server.join("Guest " + (i + 1)))), extra = []; for (const p of more) extra.push(await server.enter(p.token));
     assert.ok(extra.slice(0, 10).every(s => s.hi)); assert.equal(extra[10].all[0].why, "full"); assert.match(extra[10].all[0].error, /full/); assert.equal((await extra[10].gone()).code, 4003);
     const back = await server.enter(people[0].token); assert.ok(back.hi, "who is already here may change windows");
-    await pause(5100); const w = await ask("GET", "/api/world"); assert.equal(w.json.online, 70); assert.ok(w.json.people.length >= 71); assert.match(w.headers.get("cache-control"), /max-age=5/); assert.ok(!/token|hash/.test(w.text));
+    await pause(5100); const w = await ask("GET", "/api/world"); assert.equal(w.json.online, 70); assert.ok(w.json.all >= 71); assert.ok(w.text.length < 60, "only two numbers for the door");
+    const list = await ask("GET", "/api/people", { token: ADMIN }); assert.equal(list.json.people.length, w.json.all, "counted right"); assert.equal((await ask("GET", "/api/people")).status, 403); assert.match(w.headers.get("cache-control"), /max-age=5/); assert.ok(!/token|hash/.test(list.text));
     await Promise.all([...sockets, ...extra, back].map(s => s.close())); assert.equal((await ask("GET", "/api/world")).json.online, 70, "from the cache for some seconds");
     let last; for (let i = 0; i < 160 && last?.status !== 429; i++) last = await ask("POST", "/api/join", { body: { name: "Many", school: "gs", look: {} } }); assert.equal(last.status, 429); assert.ok(+last.headers.get("retry-after") >= 1); assert.ok(last.json.error);
 });

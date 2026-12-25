@@ -1,12 +1,20 @@
-name = "morningside"
+name = "campus"
 main = "src/index.js"
 compatibility_date = "2026-12-01"
 compatibility_flags = ["nodejs_compat"]
 workers_dev = true
 
-# Pages that may talk to this server, separated by commas; * stands for any port.
+# The big files: tools/publish.sh puts them there. Without that folder nothing is deployed, so that the world cannot be lost by mistake.
+[assets]
+directory = "../build-web/publish/data"
+html_handling = "none"
+not_found_handling = "none"
+
 [vars]
+# Pages that may talk to this server, separated by commas; * stands for any port.
 ORIGINS = "https://anish.bio,https://www.anish.bio,http://localhost:*"
+# Who opens the address of the server by hand is sent there.
+PAGE = "https://anish.bio/columbia/"
 
 # Optional secret: npx wrangler secret put ADMIN_KEY
 
