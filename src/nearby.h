@@ -5,7 +5,7 @@
 #include <utility>
 #include <vector>
 struct Near {
-    static constexpr float MORE = 26, GATE[2] = {-.5f, -98};                     // so many metres before a piece is needed it is asked for; where everybody comes in
+    static constexpr float MORE[2] = {26, 10}, GATE[2] = {-.5f, -98};                     // so many metres before a square or a pack of things is needed it is asked for; where everybody comes in
     // a file of its own: a square of 64 m, or some things that stand together. a: its cell; or its things from a to b. fine0, fine1: the runs of the square in full
     struct Piece { uint32_t nv = 0, ni = 0, v0 = 0, i0 = 0; int a = 0, b = 0, fine0 = 0, fine1 = 0; int in = 0; };
     struct Shelf { std::vector<Piece> of; uint32_t vRoom = 0, iRoom = 0, vAt = 0, iAt = 0; } square, pack;      // and the room for them behind everything else in the buffers

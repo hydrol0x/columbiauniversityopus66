@@ -43,7 +43,7 @@ bool Renderer::stepNearby(vec3 eye, int most) {
     for (int s = 0; s < 2; s++) {
         auto& S = s ? N.pack : N.square; const auto& D = N.away[s]; static std::vector<std::pair<float, int>> want; want.clear();
         auto light = [&](Near::Piece& q) { q.in = 0; if (!s) { N.fullCell[size_t(q.a)] = 0; lightCell(N, cells, size_t(q.a)); } else for (int t = q.a; t < q.b; t++) { const auto& T = N.thing[size_t(t)]; N.full[size_t(T.k) * 2 + size_t(T.l)] = {}; showThing(N, pg, size_t(T.k)); } };
-        for (size_t k = 0; k < S.of.size(); k++) { auto& q = S.of[k]; if (!q.in && D[k] < Near::MORE && q.ni) want.push_back({D[k], int(k)}); else if (q.in && D[k] > 3 * Near::MORE) light(q); } std::sort(want.begin(), want.end());
+        for (size_t k = 0; k < S.of.size(); k++) { auto& q = S.of[k]; if (!q.in && D[k] < Near::MORE[s] && q.ni) want.push_back({D[k], int(k)}); else if (q.in && D[k] > 3 * Near::MORE[s]) light(q); } std::sort(want.begin(), want.end());
         for (auto& w1 : want) {
             auto& q = S.of[size_t(w1.second)]; const std::string f = (N.dir.empty() ? std::string("cooked/") : N.dir) + N.name(s, size_t(w1.second)); const bool must = w1.first < -12;
 #ifdef __EMSCRIPTEN__
