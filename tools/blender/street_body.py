@@ -12,7 +12,7 @@ def curve(pts, sm=.03, ext=1.5):
     """C2-ish curve through (x, y) knots: monotone cubic, then gaussian smoothed and tabulated"""
     p = sorted(pts); X = np.array([q[0] for q in p], float); Y = np.array([q[1] for q in p], float); h = np.diff(X); d = np.diff(Y) / h; m = np.empty(len(X)); m[0], m[-1] = d[0], d[-1]
     for i in range(1, len(X) - 1): m[i] = 0 if d[i - 1] * d[i] <= 0 else (h[i] + h[i - 1]) * 3 / ((2 * h[i] + h[i - 1]) / d[i - 1] + (h[i] + 2 * h[i - 1]) / d[i])
-    dx = .002; t = np.arange(X[0] - ext, X[-1] + ext, dx); i = np.clip(np.searchsorted(X, t) - 1, 0, len(h) - 1); u = (t - X[i]) / h[i]; y = Y[i] * (1 + 2 * u) * (1 - u) ** 2 + m[i] * h[i] * u * (1 - u) ** 2 + Y[i + 1] * u * u * (3 - 2 * u) + m[i + 1] * h[i] * u * u * (u - 1)
+    dx = .001; t = np.arange(X[0] - ext, X[-1] + ext, dx); i = np.clip(np.searchsorted(X, t) - 1, 0, len(h) - 1); u = (t - X[i]) / h[i]; y = Y[i] * (1 + 2 * u) * (1 - u) ** 2 + m[i] * h[i] * u * (1 - u) ** 2 + Y[i + 1] * u * u * (3 - 2 * u) + m[i + 1] * h[i] * u * u * (u - 1)
     y = np.where(t < X[0], Y[0] + m[0] * (t - X[0]), np.where(t > X[-1], Y[-1] + m[-1] * (t - X[-1]), y))
     if sm > 0: k = int(3 * sm / dx); w = np.exp(-.5 * (np.arange(-k, k + 1) * dx / sm) ** 2); w /= w.sum(); y = np.convolve(np.pad(y, k, "reflect", reflect_type="odd"), w, "valid")
     return lambda q: np.interp(q, t, y)
@@ -25,6 +25,7 @@ def sdpoly(px, py, poly, r=0.):
 
 SEAM = ("SASH", (11, 10, 9))        # inside of a shut line: this tint tells shaders/car.glsl to let it pale when it is narrower than a pixel
 class Shell:
+    hn = .012      # how far apart the field is felt for its normal
     def __init__(s, field):
         s.f = field; s.V = np.zeros((0, 3)); s.F = np.zeros((0, 3), int); s.lab = np.zeros(0, int); s.names = ["body"]; s.lock = np.zeros(0, bool)
     # ---- geometry helpers
@@ -102,8 +103,9 @@ class Shell:
         for g in gs: m &= g(c) < 0
         s.lab[m] = s.lid(name)
     def _split(s, mid, M):
-        NF, NL, NM = [], [], []
-        for (a, b, c), l, m in zip(s.F.tolist(), s.lab.tolist(), M.tolist()):
+        if not mid: return M
+        key = lambda a, b: np.minimum(a, b).astype(np.int64) << 32 | np.maximum(a, b); F = s.F; hit = np.isin(np.stack([key(F[:, 0], F[:, 1]), key(F[:, 1], F[:, 2]), key(F[:, 2], F[:, 0])], 1), np.array([x << 32 | y for x, y in mid], np.int64)).any(1); keep = ~hit; NF, NL, NM = [], [], []      # only the triangles that lose an edge are taken in hand
+        for (a, b, c), l, m in zip(F[hit].tolist(), s.lab[hit].tolist(), M[hit].tolist()):
             k = [mid.get((min(p, q), max(p, q))) for p, q in ((a, b), (b, c), (c, a))]; n = sum(x is not None for x in k)
             if n == 0: T = [(a, b, c)]
             elif n == 1:
@@ -112,7 +114,7 @@ class Shell:
                 i = [x is None for x in k].index(True); p, q, r = ((a, b, c), (b, c, a), (c, a, b))[i]; x, y = k[(i + 1) % 3], k[(i + 2) % 3]; T = [(x, r, y)] + ([(p, q, x), (p, x, y)] if np.linalg.norm(s.V[p] - s.V[x]) < np.linalg.norm(s.V[q] - s.V[y]) else [(p, q, y), (q, x, y)])
             else: x, y, z = k; T = [(a, x, z), (x, b, y), (y, c, z), (x, y, z)]
             NF += T; NL += [l] * len(T); NM += [m] * len(T)
-        s.F = np.array(NF); s.lab = np.array(NL); return np.array(NM)
+        s.F = np.concatenate([F[keep], np.array(NF, int).reshape(-1, 3)]); s.lab = np.concatenate([s.lab[keep], np.array(NL, int)]); return np.concatenate([M[keep], np.array(NM, bool)])
     def refine(s, maxlen, where=None, labels=("body",), it=3):
         for _ in range(it):
             M = s.mask(where, labels); F = s.F[M]
@@ -126,9 +128,9 @@ class Shell:
         for n in names:
             if n in s.names: s.lab[s.lab == s.lid(n)] = s.lid(into)
         return s
-    def simplify(s, tol=.0022, ang=2.6, seam=.0015, longest=.9, passes=4):
+    def simplify(s, tol=.0022, ang=2.6, seam=.0015, longest=.9, passes=4, thin=None, slim=None):
         """drop vertices that neither shape nor shading needs: free ones into any neighbour, seam ones along their seam; errors accumulate so nothing drifts"""
-        V = [Vector(p) for p in s.V]; N = [Vector(n) for n in s.normal(s.V, .012)]; T = [list(t) for t in s.F.tolist()]; lab = s.lab.tolist(); vt = [set() for _ in V]; ea = [0.] * len(V); ed = [0.] * len(V); ca = math.radians(ang); face = 3 * math.cos(min(1.2, ca * 1.6 + .38)); thin = .012 if ang < 5 else .006; slim = .05 if ang < 5 else .02
+        V = [Vector(p) for p in s.V]; N = [Vector(n) for n in s.normal(s.V, s.hn)]; T = [list(t) for t in s.F.tolist()]; lab = s.lab.tolist(); vt = [set() for _ in V]; ea = [0.] * len(V); ed = [0.] * len(V); ca = math.radians(ang); face = 3 * math.cos(min(1.2, ca * 1.6 + .38)); thin = thin or (.012 if ang < 5 else .006); slim = slim or (.05 if ang < 5 else .02); crumb = 4e-6 if ang < 5 else 1e-4      # a splinter that lies wrong way round must not hold its neighbours
         for i, t in enumerate(T):
             for v in t: vt[v].add(i)
         for _ in range(passes):
@@ -155,7 +157,7 @@ class Shell:
                         q = [V[w] if x == v else V[x] for x in t]; n = (q[1] - q[0]).cross(q[2] - q[0]); l = max((q[1] - q[0]).length, (q[2] - q[1]).length, (q[0] - q[2]).length); A = n.length
                         if A < 1e-7 or l > longest or A / l < thin or A / (l * l) < slim: ok = False; break
                         n /= A; old = (V[t[1]] - V[t[0]]).cross(V[t[2]] - V[t[0]]); k = [w if x == v else x for x in t]
-                        if n.dot(N[k[0]] + N[k[1]] + N[k[2]]) < face or old.dot(n) <= 0: ok = False; break
+                        if n.dot(N[k[0]] + N[k[1]] + N[k[2]]) < face or (old.dot(n) <= 0 and old.length > crumb): ok = False; break
                         new.append((q, n, k)); worst = max(worst, l)
                     if not ok: continue
                     if feat: cost = (V[w] - V[v]).length + worst * .3; er = (ed[v] + d, ea[v] + g)
@@ -191,7 +193,7 @@ class Shell:
             for i in ids: grp[i] = grp[ids[0]] if ids else i
         if not grooves:
             hs = [s.lid(h) for h in holes if h in s.names]; grp = [i if i in hs else 0 for i in range(len(s.names))]
-        hid = {s.lid(h) for h in holes if h in s.names}; F, lab, V = s.F, s.lab, s.V; N = s.normal(V, .012); E = {}; NT = [N] * len(F)
+        hid = {s.lid(h) for h in holes if h in s.names}; F, lab, V = s.F, s.lab, s.V; N = s.normal(V, s.hn); E = {}; NT = [N] * len(F)
         if creased: NN, pick = creased(V, V[F].mean(1)); NT = [NN[k] for k in pick]      # either side of a crease shades with its own surface
         for i, (a, b, c) in enumerate(F.tolist()):
             for p, q, r in ((a, b, c), (b, c, a), (c, a, b)): E[(p, q)] = (i, r)
