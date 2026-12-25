@@ -1,0 +1,8 @@
+# Lewisohn Hall with the whole campus round it (--shots)
+k1_porch overcast -91.5 -39.2 47.2 180 5 60
+k2_door overcast -96.8 -39.16 47.15 180 0 74
+k3_out at:0925-1000:clear -108.8 -39.2 48.55 0 -6 66
+k4_stair at:0925-1700:clear -107.0 -41.6 54.35 165 14 74
+k5_lounge at:0925-1000:clear -109.4 -27.8 48.6 50 0 74
+k6_seminar at:0925-1000:clear -106.2 -53.0 48.5 -64 0 72
+k7_broadway_night at:1222-1900:clear -131.0 -39.2 43.0 0 28 66

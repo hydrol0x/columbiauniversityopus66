@@ -1,0 +1,23 @@
+# Lewisohn Hall from within (src/in_lewisohn.cpp): name light x y z yaw pitch fov. Floors: 45.52 campus door, 46.90, 52.70, 58.00
+h1_entering overcast -101.5 -39.5 47.15 178 6 74
+h2_stair overcast -105.9 -41.9 48.55 160 8 72
+h3_landing overcast -116.2 -42.4 51.45 28 -6 74
+h4_arch overcast -108.2 -36.2 54.35 200 16 74
+h5_fourth overcast -109.6 -42.4 54.35 22 -2 74
+h6_down overcast -109.8 -39.2 54.4 182 -28 70
+h7_rail_close overcast -110.9 -37.2 48.9 205 -8 52
+h8_sun at:0925-1700:clear -107.0 -42.2 54.35 160 14 74
+h9_night at:1222-1900:clear -105.8 -36.0 48.6 196 6 74
+h10_out overcast -108.8 -39.2 48.55 0 -6 66
+h11_fifth overcast -108.0 -42.2 59.65 150 -10 74
+l1_lounge overcast -109.4 -28.2 48.6 52 0 74
+l2_back overcast -102.0 -18.6 48.6 218 0 74
+l3_counter overcast -110.5 -23.6 48.6 236 -4 66
+l4_window at:0925-1000:clear -104.6 -22.6 48.6 40 0 64
+l5_close overcast -107.0 -21.4 48.1 -150 -22 54
+l6_night at:1222-1900:clear -116.2 -18.4 48.6 -36 0 74
+l7_ceiling overcast -109.0 -23.6 48.6 80 38 74
+n1_corridor overcast -108.4 -34.0 48.5 90 0 70
+s1_corridor overcast -108.5 -44.4 48.5 270 0 66
+r1_seminar overcast -106.3 -52.8 48.5 -66 -4 74
+r2_seminar overcast -101.6 -60.0 48.5 124 0 74

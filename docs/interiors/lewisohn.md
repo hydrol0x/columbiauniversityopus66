@@ -3,6 +3,10 @@ Marks: D documented; M measured in engine; E estimated; G guess. No page or pict
 Arnold W. Brunner 1904-05, School of Mines; School of General Studies since 1963; public rooms, lounges and classrooms remade by Weiss/Manfredi about 2000 (D). Box x -117.6..-100.0, y -61.4..-16.92; middle set back .25 between y -50.55 and -27.75. Inside x -116.9..-100.7, y -60.7..-17.6 (E).
 (A web page claiming an 1,800-seat auditorium in Lewisohn is wrong; ignore.)
 
+**Built** (src/in_lewisohn.cpp). [P] marks what a photograph settled.
+- Main stair at the Broadway side [P]: flickr 2750489046 shows through the tall arched window a railing at its foot and the underside of a flight rising past it. The heights agree: landing 49.80 (window 50.91..52.44 above, 47.22..49.38 below it) and landing 55.35 (arched window from 55.37), halfway between floors 46.90, 52.70 and 58.00. All sills of the front stand .5 over the figures in the source of the outside.
+- Everything else inside is composed: no picture of the rooms could be reached (the pages of the school, the registrar and the architects refuse programs). Lounge: name, floor, use and movable furniture documented; its place at the north end, maple and steel guessed. Seminar room 308A: guessed.
+
 ## 1. Floors (campus door = floor 3, D wikicu "3rd, campus, floor")
 | floor | level | windows |
 |---|---|---|
