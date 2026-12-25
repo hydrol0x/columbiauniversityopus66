@@ -113,3 +113,12 @@ The owner likes how the boards of the deck by the Northwest Corner Building are 
 63. Hedges, lawns: worn corners, a trodden short cut, an edge that wanders, a dip where water stands.
 64. Asphalt: ruts and waves by bus stops, sunken patches over trenches, a manhole that sits 1 to 2 cm lower than the street.
 65. Loose things never quite in line: chairs not parallel to the table, bins turned a few degrees, a lid ajar, a banner with a curled corner.
+
+## Law School bridge and International Affairs: what is still open (25 December 2026, branch revson-sipa)
+- The leaves of the trees in the long bed are smaller than the real ones (large, pointed, hanging) and too dark with the sun on them (sept 744, 764).
+- The tree in the court of Wien Hall (sept 920) and the round one behind the parapet at the south (sept 904, 914) are too yellow and too thin; the film shows them dark green and closed.
+- Dark blotches with a sharp edge on the red brick near (141.4, -46.1) and (141.4, -44.7): the general paving pass makes them, the film (776) has none there.
+- Roses by Casa Italiana: leaves about twice too large and too dark (sept 994, 998). The shrubs on the steps of International Affairs should hang over their wall in thin sprays (874, 882).
+- Steps of International Affairs: the film shows long cracked joints along the treads (882), ours has brown runs on the risers.
+- Three Way Piece: scored and cut surface, brown inside of the arch (sept 796).
+- Not looked at closely: underside of the deck over Amsterdam Avenue, 118th Street below, court of Wien Hall, the lane by Casa Italiana behind its scaffold.
