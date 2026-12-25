@@ -142,7 +142,7 @@ function lay(photo, L, mask, G) {
 function beardOf(F, tone, oval, trust, G) {
   const { pts } = G, t = bright(...tone), lips = inside(pts, LIPS, 1.04), under = Math.max(pts[98 * 2], pts[327 * 2]) + 3, eye = Math.max(...EYES.flat().map(i => pts[i * 2])), v = new Float32Array(N * N), w = new Float32Array(N * N), sum = [0, 0, 0, 0], all = [1e-6, 1e-6, 1e-6, 1e-6], c = [[], [], []];
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const k = y * N + x; if (oval[k] < .5 || trust[k] < .30 || lips[k] > .1 || G.hole[k]) continue; const l = bright(F[k * 3], F[k * 3 + 1], F[k * 3 + 2]) / t, side = y < N / 2 ? 0 : 1; if (x > under) { v[k] = step(.66, .40, l); w[k] = 1; sum[side] += v[k]; all[side]++; if (l < .45) for (let q = 0; q < 3; q++) c[q].push(F[k * 3 + q] / tone[q]); } else if (x > eye + 22 && Math.abs(y - N / 2) > 42) { sum[2 + side] += step(.66, .40, l); all[2 + side]++; } }
-  const part = sum.map((s, i) => s / all[i]); if (Math.min(part[0], part[1]) < .10 || Math.max(part[2], part[3]) > .5 * Math.min(part[0], part[1]) + .1) return null;
+  const part = sum.map((s, i) => s / all[i]); if (Math.min(part[0], part[1]) < .16 || Math.max(part[2], part[3]) > .5 * Math.min(part[0], part[1]) + .1) return null;
   for (let y = 0; y < N / 2; y++) for (let x = 0; x < N; x++) { const k = y * N + x, m = (N - 1 - y) * N + x, a = Math.max(v[k] * w[k], .8 * v[m] * w[m]), b = Math.max(v[m] * w[m], .8 * v[k] * w[k]), o = Math.max(w[k], w[m]); v[k] = a; v[m] = b; w[k] = w[m] = o; }
   fill(v, w, 1); blur(v, 4); const round = oval.slice(); blur(round, 14); for (let k = 0; k < N * N; k++) v[k] *= step(.12, .42, round[k]) * step(under - 26, under + 4, k % N) * (1 - step(.2, .7, lips[k])); return { v, colour: c.map(a => clamp(middle(a, .4), .03, .6)) };
 }

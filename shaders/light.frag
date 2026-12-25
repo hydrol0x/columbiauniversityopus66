@@ -168,7 +168,7 @@ void main() {
 #ifdef DBGAMB
     o = vec4(amb, 1.); return;
 #endif
-    if (who > 0) ssr.a = 0.; /* skin is no mirror: the picture's own reflection drew white curls on faces */ if (who == 6) env *= 1.5 * smoothstep(.12, .34, R.z) * smoothstep(.72, .50, R.z); /* lid and brow stand before the upper sky: what an eye mirrors is a window of it over the horizon */ env = mix(env * so, ssr.rgb, ssr.a); 
+    if (who > 0) ssr.a = 0.; /* skin is no mirror: the picture's own reflection drew white curls on faces */ if (who == 6) env *= .60 * smoothstep(.12, .34, R.z) * smoothstep(.72, .50, R.z); /* lid and brow stand before the upper sky: what an eye mirrors is a window of it over the horizon, two hundredths as bright: with more, brown eyes were grey at three metres under a dull sky */ env = mix(env * so, ssr.rgb, ssr.a); 
 #ifndef NOSPEC
     if (!pane) col += env * spec * (crown ? mix(.50, .32, gold) : cls == 2 ? .22 - .15 * uHour.w : who == 2 ? .7 : who == 1 ? .42 : 1.);      // panes: mirror.frag
 #endif
