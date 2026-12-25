@@ -16,6 +16,7 @@ struct Sight {
     static bool box(vec3 lo, vec3 hi);                           // anything else: far squares, pictures of plants, people, letters
     static void tight(uint32_t proto, uint32_t range, vec3& lo, vec3& hi);      // the box of a group, and of one copy, as narrow as they really are; left as it is where that is not known
     static void tight(uint32_t proto, const Inst& i, vec3& lo, vec3& hi);
+    static float reach();                                        // finer versions of things reach so many times farther than they would without: what is saved is spent there
     static uint32_t turn();                                      // another number each time that the answers change
 private:
     template <class Answer> static bool work(Answer& a, size_t portion);
