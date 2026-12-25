@@ -1,0 +1,123 @@
+// The page: the door first, the world behind it. menu.js is the door, net.js the way to the others, hud.js what lies over the picture, touch.js the thumbs, loader.js brings the engine.
+import { LOCAL, SERVER } from './config.js';
+import { loadSchools } from './schools.js';
+import { createNet, store } from './net.js';
+import { createMenu, faces } from './menu.js';
+import { createHud } from './hud.js';
+import { createTouch } from './touch.js';
+
+const $ = i => document.getElementById(i), body = document.body.classList, COARSE = matchMedia('(pointer:coarse)').matches, canvas = $('canvas');
+const wait = ms => new Promise(r => setTimeout(r, ms));
+
+// How much a device can be asked to draw: 0 a telephone, 1 a weak computer, 2 most, 3 a strong one. The engine then finds its own resolution. ?tier= for trying.
+function pickTier() {
+  const ask = new URLSearchParams(location.search).get('tier') ?? store.get('tier'); if (ask >= 0 && ask !== null && ask !== '') return Math.min(3, +ask | 0); let card = '';
+  try { const gl = document.createElement('canvas').getContext('webgl2'); card = String(gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info')?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER)); gl.getExtension('WEBGL_lose_context')?.loseContext(); } catch { /* the loader says it in words */ }
+  const memory = navigator.deviceMemory || 8; if (COARSE && Math.min(screen.width, screen.height) < 900 || memory <= 3) return 0;
+  if (COARSE || memory <= 4 || /SwiftShader|llvmpipe|Mali|Adreno|Intel.*(HD|UHD)|PowerVR/i.test(card)) return 1; return /RTX|RX [67-9]\d{3}|Apple M\d+ (Pro|Max|Ultra)/.test(card) ? 3 : 2;
+}
+
+const net = createNet(), hud = createHud(net), touch = createTouch(net);
+let stage = 'door', engine = null, world = null, letIn, last = ['', 0], waiting = null;      // waiting: who could not be registered yet because the server did not answer
+
+// ---- the campus is fetched while the form is being filled in
+function fetchWorld() {
+  if (world) return; const go = new Promise(r => letIn = r);
+  const say = (text, f) => { last = [text, f]; $('fetching').textContent = stage !== 'door' ? '' : f >= .9 ? 'The campus is ready.' : text ? `The campus is on its way: ${text}` : ''; $('loadsay').textContent = text; $('loadbar').firstElementChild.style.transform = `scaleX(${Math.max(0, Math.min(1, f || 0))})`; };
+  world = import('./loader.js').then(m => m.boot({ canvas, tier: pickTier(), onProgress: say, go })); world.catch(e => { console.error(e); world = null; $('fetching').textContent = stage === 'door' ? e.message : ''; });
+}
+
+function helpKeys() {
+  const rows = COARSE ? [['Left thumb', 'walk'], ['Right thumb', 'look around'], ['Two fingers', 'camera nearer, up to first person']] : [['W A S D', 'walk'], ['Mouse', 'look around'], ['Shift', 'run'], ['Space', 'jump'], ['Wheel', 'camera nearer, up to first person'], ['Tab', 'who is here'], ['Esc', 'settings']];
+  $('keys').replaceChildren(...rows.map(([k, v]) => { const d = document.createElement('div'), a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = k; b.textContent = v; d.append(a, b); return d; }));
+}
+
+// ---- stages
+function door(mode, over) { stage = over ? 'edit' : 'door'; body.toggle('at-door', !over); body.toggle('over', !!over); body.remove('loading'); body.add('quiet'); $('door').hidden = false; $('loading').hidden = true; $('panel').hidden = false; keys(); menu.show(mode, net.me || waiting || store.json('me')); $('panel').scrollTop = 0; if (over) $('name').focus(); }
+async function enter() {
+  if (!engine) {
+    stage = 'loading'; body.add('loading'); $('loading').hidden = false; $('fetching').textContent = ''; $('loadsay').textContent = last[0]; $('loadbar').classList.add('busy'); fetchWorld(); letIn();
+    try { engine = await world; } catch (e) { door(menu.mode); menu.mode === 'back' ? menu.say(e.message) : menu.warn(e.message); return; }
+    canvas.addEventListener('webglcontextlost', () => hud.note('The graphics of this device gave up.', 'Load again', () => location.reload())); const decode = async b => (await faces()).decodeFace(b); hud.start(engine); touch.start(engine); dress(); spawn(); net.attach(engine, decode);
+  } else { dress(); if (waiting || !net.here) spawn(); }
+  stage = 'campus'; body.remove('at-door', 'loading', 'over', 'quiet'); $('door').hidden = true; $('hud').hidden = false; keys(); canvas.focus(); if (net.token) net.enter(); else register(); if (!COARSE) look();
+}
+const spawn = () => { const p = net.me; if (p && [p.x, p.y].every(Number.isFinite)) engine._on_spawn(p.x, p.y, (p.h || 0) * 180 / Math.PI); };
+let lookHint = false; function look() { lookHint = true; notes(); addEventListener('mousedown', () => { lookHint = false; notes(); }, { once: true }); }
+
+// ---- what I look like
+let worn = '', wornFace = null, myFace = null;      // myFace: the bytes, when the character was made on this device
+async function dress() {
+  const look = (net.me || waiting)?.look; if (!engine || !look) return; const j = JSON.stringify(look); if (j !== worn) { worn = j; engine.ccall('on_me', null, ['string'], [j]); }
+  const key = myFace || look.face; if (!key || key === wornFace) return; wornFace = key;
+  try { const bytes = myFace || await net.face(net.me), got = await (await faces()).decodeFace(bytes); if (wornFace === key) net.giveFace(0, got); } catch (e) { console.warn(e); if (wornFace === key) wornFace = null; }
+}
+
+// ---- accounts
+async function register() {      // a new character whose server did not answer: tried again until it does
+  for (let k = 0; waiting && stage !== 'door'; k++) {
+    try { await net.join(waiting); waiting = null; dress(); net.enter(); return; } catch (e) { if (e.status) { hud.note(e.message, 'Change', () => { door('new', true); menu.warn(e.message); }); return; } notes(); }
+    await wait(Math.min(30000, 3000 * 1.6 ** k));
+  }
+}
+const menu = await loadSchools().then(() => createMenu(net, {
+  async onEnter(what) {
+    myFace = what.face || null; wornFace = null;
+    try { await net.join(what); waiting = null; } catch (e) { if (e.status) throw e; waiting = what; }
+    await enter();
+  },
+  async onSave(what) {
+    if (waiting) { waiting = { ...waiting, ...what }; myFace = what.face || null; } else { await net.change(what); if ('face' in what) { myFace = what.face; wornFace = null; } }
+    store.set('me', JSON.stringify(waiting ? { name: waiting.name, school: waiting.school, look: waiting.look } : net.me)); if (engine && stage === 'edit') { await dress(); await enter(); } else door('back');
+  },
+  onCancel() { if (stage === 'edit') enter(); else door('back'); },
+}));
+$('reenter').onclick = () => enter(); $('backedit').onclick = () => door('edit');
+$('notme').onclick = () => ask({ head: 'Somebody else?', words: `${(net.me || store.json('me')).name} stays on campus as a character. To be ${(net.me || store.json('me')).name} again on this device you will need a code from a device that still knows them.`, yes: 'Forget on this device', async run() { net.forget(); myFace = null; worn = ''; door('new'); } });
+$('have').onclick = () => ask({ head: 'Your character', words: 'On the device where you made it, open the list of people and choose “Use on another device”. Type the code here.', yes: 'Continue', field: true, async run(code) { await net.claim(code.replace(/[^a-z0-9]/gi, '').toUpperCase()); myFace = null; door('back'); } });
+$('edit').onclick = () => { people(false); door('edit', true); };
+$('logout').onclick = () => { people(false); waiting = null; net.leave(); door(net.token ? 'back' : 'new'); crowd(); };
+$('pair').onclick = () => ask({ head: 'Use on another device', words: 'Open this page there, choose “I already have a character” and type this code. It works once, within ten minutes.', yes: 'Done', only: true, code: () => net.pair() });
+$('erase').onclick = () => ask({ head: 'Delete your character?', words: `${net.me?.name || 'Your character'} disappears from campus, with the face and everything stored about it. This cannot be undone.`, yes: 'Delete', grave: true, async run() { if (net.token) await net.erase(); waiting = null; myFace = null; worn = ''; people(false); door('new'); crowd(); } });
+
+// ---- a question. run: what "yes" does; its words are shown when it fails
+function ask({ head, words, yes, only, grave, field, code, run }) {
+  const d = $('ask1'), y = $('askyes'), err = w => $('askerr').textContent = w || ''; $('askhead').textContent = head; $('askwords').textContent = words; y.textContent = yes; y.classList.toggle('grave', !!grave); y.disabled = false; $('askno').hidden = !!only; $('askno').textContent = 'Cancel'; $('askfield').hidden = !field; $('askinput').value = ''; $('askcode').hidden = true; err('');
+  d.querySelector('form').onsubmit = async e => { if (e.submitter === $('askno') || !run) return; e.preventDefault(); if (field && !$('askinput').value.trim()) return err('Please type the code.'); y.disabled = true; err(''); try { await run($('askinput').value); d.close(); } catch (x) { err(x.message); } y.disabled = false; };
+  d.showModal(); if (grave) $('askno').focus(); if (code) code().then(c => { $('askcode').hidden = false; $('askcode').textContent = c.replace(/^(.{4})(.{4})$/, '$1 $2'); }, e => err(e.message)); keys(); d.onclose = keys;
+}
+
+// ---- what the line at the top says
+let tryingSince = 0;
+function notes() {
+  if (stage === 'door' || stage === 'loading') return; const s = net.state;
+  if (s === 'elsewhere') return hud.note('You went to campus in another window.', 'Come back here', () => net.enter()); if (s === 'refused') return hud.note('Your character is no longer there.', 'Make a new one', () => { net.forget(); door('new', true); });
+  if (waiting || s === 'trying' && Date.now() - tryingSince > 2500) return hud.note('The others cannot be reached at the moment. You can walk on; we keep trying.'); hud.note(lookHint ? 'Click to look around' : '');
+}
+net.on('state', s => { if (s === 'trying') { tryingSince ||= Date.now(); setTimeout(notes, 2600); } else tryingSince = 0; notes(); }); net.on('me', () => { if (stage === 'campus') dress(); });
+
+// ---- the keyboard. This listener is older than the engine's and hears everything first
+function keys() { const mine = stage !== 'campus' || (hud.open && !glance) || $('ask1').open; engine?._on_keys(mine ? 0 : 1); if (mine) { if (document.pointerLockElement) document.exitPointerLock(); touch.letGo(); } body.toggle('quiet', mine); }
+let glance = false, down = 0;
+function people(on, held) { if (on === hud.open && !!held === glance) return; glance = !!held; hud.show(on, !held); keys(); if (on && !held) $('people').focus(); if (!on && stage === 'campus') canvas.focus(); }
+addEventListener('keydown', e => {
+  if (stage !== 'campus' || $('ask1').open) { if (e.key === 'Escape' && stage === 'edit' && !$('ask1').open) menuCancel(); if (stage !== 'loading') e.stopImmediatePropagation(); return; }
+  if (e.key === 'Tab' && !e.altKey && !e.ctrlKey && !e.metaKey) { e.preventDefault(); e.stopImmediatePropagation(); if (e.repeat) return; if (hud.open) { down = 0; people(false); } else { down = performance.now(); people(true, true); } return; }      // a tap opens the list, another closes it; held down it is only a glance, and one walks on meanwhile
+  if (!hud.open || glance) return; e.stopImmediatePropagation();
+  if (e.key === 'Escape') { e.preventDefault(); people(false); } else if (/^Arrow(Up|Down)$/.test(e.key)) { const all = [...$('people').querySelectorAll('button,summary')].filter(b => b.offsetParent), i = all.indexOf(document.activeElement); e.preventDefault(); all[(i + (e.key === 'ArrowDown' ? 1 : i < 0 ? 0 : -1) + all.length) % all.length].focus(); }
+}, true);
+addEventListener('keyup', e => { if (e.key !== 'Tab' || !down) return; const long = performance.now() - down > 350; down = 0; if (glance) people(!long, false); }, true);
+addEventListener('blur', () => { if (glance) people(false); down = 0; });
+const menuCancel = () => $('cancel').click();
+$('pill').onclick = () => people(!hud.open); $('closepeople').onclick = () => people(false);
+for (const l of ['canvas', 'touch']) $(l).addEventListener('pointerdown', () => { if (hud.open && !glance) people(false); }, true);
+for (const t of ['gesturestart', 'gesturechange']) document.addEventListener(t, e => e.preventDefault(), { passive: false });      // Safari zooms the page with two fingers otherwise
+
+// ---- how many are there
+async function crowd() { if (stage !== 'door' || document.hidden) return; try { const w = await net.world(); $('crowd').textContent = w.online > 1 ? `${w.online.toLocaleString('en-US')} people are there now.` : w.online === 1 ? 'One person is there now.' : w.people ? `${w.people.toLocaleString('en-US')} characters live there.` : ''; } catch { $('crowd').textContent = ''; } }
+setInterval(crowd, 20000); document.addEventListener('visibilitychange', crowd);
+
+helpKeys(); door(net.token && store.json('me') ? 'back' : 'new'); crowd();
+if (net.token) net.whoAmI().then(() => { if (stage === 'door' && menu.mode !== 'edit') door('back'); }, e => { if (e.status === 401 || e.status === 404) { const was = store.json('me'); net.forget(); if (stage === 'door') { store.set('me', was && JSON.stringify({ ...was, look: { ...was.look, face: null } })); door('new'); store.set('me', null); menu.warn('That character is no longer there. You can make a new one.'); } } });
+if (navigator.connection?.saveData) addEventListener('focusin', fetchWorld, { once: true }); else requestAnimationFrame(() => setTimeout(fetchWorld, 60));
+if (LOCAL) Object.assign(window, { morningside: { net, hud, SERVER, get engine() { return engine; }, get stage() { return stage; } } });      // for the tests
