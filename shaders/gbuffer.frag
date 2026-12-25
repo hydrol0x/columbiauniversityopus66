@@ -87,6 +87,9 @@ in vec4 vEd; vec4 gEd;
 #include "detail.glsl"
 #ifdef INST
 #include "doors.glsl"
+#if KIND == 0
+#include "aircon.glsl"
+#endif
 #endif
 // wear and dirt of the flat ground, kept faint: multiplies the albedo, a.w scales the roughness
 // a line w metres wide, d metres from its middle
@@ -357,6 +360,9 @@ void main() {
     }
 #ifdef INST
     else if (vE.w > .003 && vE.w < .005 && IS(IRONM)) { tableCoat(tint, dist, gN, alb, N, rough); metal = 0.; }
+#if KIND == 0
+    else if (IS(PAINTM) && airPart()) airSkin(V, gN, dist, N, alb, rough, metal, ao);
+#endif
 #endif
    else if (isMetal(mat) && !ONCAR) { metalwork(mat, gN, T, B, dist, tint, m0.rgb, vec2(abs(m1.y), m1.z), N, ao, alb, rough, metal), closeMetal(mat, alb, N, rough);
 #ifdef INST
