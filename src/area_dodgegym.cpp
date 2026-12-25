@@ -1,6 +1,7 @@
 // The way down to the Dodge Physical Fitness Center beside Havemeyer's brick wing: granite stair in two flights, passage between walls cast against boards, the white portal
 // with its cut name, the glazed door front and the lobby as far as its desk. Everything between x -54.8 and -48.7, y 98.4 to 134.
 // Measured in the walk of 1 July 2021 (kid 810 to 866: cameras solved again for this place, points met to 1 to 3 cm) and checked against 27 December 2021 (tour 474 to 492).
+#include "metaldoor.h"
 #include "campus.h"
 #include "railkit.h"
 #include "lettering.h"
@@ -199,9 +200,8 @@ void pane(World& w, vec3 a, vec3 b, float z0, float z1, bool under = true) { w.g
 void colQuad(World& w, vec2 a, vec2 b, float z0, float z1) { const vec3 p{a.x, a.y, z0}, q{b.x, b.y, z0}, r{b.x, b.y, z1}, s{a.x, a.y, z1}; for (vec3 v : {p, q, r, p, r, s}) w.colTri.push_back(v); }
 // a black door leaf, drawn from its hinge along +x; wide rails, glass above and below the middle rail
 void leaf(World& w, vec2 hinge, float yaw, float W) {
-    auto& m = w.st; const float H = 2.40f, s = .115f, t = .022f; m.frame({hinge.x, hinge.y, ZF}, yaw); m.tint = BLK; m.box({0, -t, .01f}, {s, t, H}, M_SASH, 16); m.box({W - s, -t, .01f}, {W, t, H}, M_SASH, 16); for (vec2 z : {vec2{.01f, .26f}, vec2{.86f, .98f}, vec2{H - .13f, H}}) m.box({s, -t, z.x}, {W - s, t, z.y}, M_SASH, 1 | 2 | (z.x < .1f ? 16 : 0));
-    m.tint = {168, 160, 140}; for (float y : {-1.f, 1.f}) { m.box({W - .085f, y > 0 ? t : -t - .010f, .90f}, {W - .030f, y > 0 ? t + .010f : -t, 1.14f}, M_CHROME, 0); m.cyl({W - .058f, y * t, 1.09f}, {W - .058f, y * (t + .018f), 1.09f}, .014f, .014f, 8, M_CHROME); m.tube({{W - .058f, y * (t + .008f), .985f}, {W - .058f, y * (t + .050f), .985f}, {W - .19f, y * (t + .055f), .985f}}, .0095f, 7, M_CHROME); }      // lever on a plate, cylinder over it
-    m.tint = {150, 150, 146}; m.box({s, -t - .003f, .03f}, {W - s, -t, .24f}, M_CHROME, 8); m.tint = BLK; m.box({.03f, t, H - .075f}, {.34f, t + .06f, H - .015f}, M_SASH, 0); m.tint = {}; const auto P = [&](float x, float z) { return m.xf({x, 0, z}); }; for (vec2 z : {vec2{.26f, .86f}, vec2{.98f, H - .13f}}) pane(w, P(s, 0), P(W - s, 0), ZF + z.x, ZF + z.y); colQuad(w, {P(0, 0).x, P(0, 0).y}, {P(W, 0).x, P(W, 0).y}, ZF, ZF + H); m.frame({0, 0, 0});
+    md::Spec d; d.name = "dg_leaf"; d.leaves = 1; d.hand = -1; d.w = W; d.h = 2.40f; d.frame = 0; d.stile = .115f; d.tint = {27, 28, 29}; d.glass = {214, 217, 220}; d.ware = md::LEVER; d.kick = .21f; d.hz = 1.05f; d.twin = true; d.saddle = false; d.rows = {{.26f, .86f, dk::HOLE}, {.98f, 2.27f, dk::HOLE}}; const vec2 u{std::cos(yaw), std::sin(yaw)}; const float T = d.thick / 2;
+    md::put(w, d, {hinge.x + u.x * W / 2 + u.y * T, hinge.y + u.y * W / 2 - u.x * T, ZF}, yaw); colQuad(w, hinge, hinge + u * W, ZF, ZF + d.h);
 }
 void doors(World& w) {
     auto& m = w.st; const float y0 = YD - .055f, y1 = YD + .055f, a = -51.99f, b = -50.11f, zt = 45.62f, zh = ZS - .11f; auto bar = [&](float x0, float x1, float z0, float z1, int skip = 0) { boxW(w, {x0, y0, z0}, {x1, y1, z1}, M_SASH, FRAME, skip); };
