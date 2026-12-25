@@ -16,6 +16,7 @@ struct Quality {
     int bloom;               // widths of glare, 3 to 6
     float detail, lines;     // how far finer versions of things reach; for how many lines of the picture they are chosen, as a share of its height
     float grass, cover;      // blades and leaves thin out this many times sooner
+    float blades;            // and this share of the way on which they thin out has blades at all: a few wide ones look like splinters, the surface alone does not
     bool sprigs;             // leaf by leaf near the eye
     float people;            // coarser bodies this many times nearer
     int animals;             // 0 none, 1 birds, squirrels and dogs, 2 and falling leaves and insects
