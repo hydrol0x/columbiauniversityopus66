@@ -110,6 +110,8 @@ def shape(s,X,N,q):
         if g>0: e=e*st(p/g)
         if h>0: e=e*st((1-p)/h)
         d[m]+=f[m]*e*(ridge(t,c['height'],c['up'],c['down'],c['round'])-c.get('sink',0)*c['height']*st((.30-np.abs(t))/.25))
+    for c in q.get('hollows',[]):      # soft hollows where the mouth, grille and slots will sit; half loops are mirrored at the middle
+        a,b=view[c['view']]; f=face[c['view']]; P=np.array(c['loop']); P=np.r_[P,P[::-1]*[-1,1]] if c['half'] else P; m=(f>0)&(np.abs(b-P[:,1].mean())<.4)&(a<P[:,0].max()+.2); t,_=Line(P,True,c['corner'])(np.stack([a[m],b[m]],-1)); d[m]+=f[m]*(c['lip']*np.exp(-np.maximum(t,0)/.03)*st(.5+t/.02)-c['depth']*st(-t/c['edge']))
     for c in q.get('glass',[]):
         P=np.array(c['loop'])
         if c['view']=='side': m=(nx>.2)&(z>P[:,2].min()-.12); e=np.stack([y[m],z[m]],-1); l=Line(P[:,1:],True,c['corner'])
