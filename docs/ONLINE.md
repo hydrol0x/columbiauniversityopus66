@@ -72,7 +72,7 @@ C functions exported to the page (src/online.cpp); strings are UTF-8:
 
 on_keys(0) also lets go of the mouse pointer (without opening the engine's own menu, although the browser reports the pointer as free) and forgets keys that are down; on_keys(1) takes it again if it was held before.
 
-`web/loader.js` brings the engine: `boot({canvas, tier, onProgress(text, fraction), go}) -> the module`. It downloads at once; what holds the page up (building the world) waits for the promise `go`, which comes true when the player enters. The module needs `ccall`, `HEAPU8` and `HEAPF32` among its exported methods, the functions above, `_malloc` and `_free`. `tier`: 0 a telephone, 1 a weak computer, 2 most computers, 3 a strong one (`pickTier` in web/app.js).
+`web/loader.js` brings the engine: `boot({canvas, tier, onProgress(text, fraction), go}) -> the module`. It downloads at once; what holds the page up (building the world) waits for the promise `go`, which comes true when the player enters. The module needs `ccall`, `HEAPU8` and `HEAPF32` among its exported methods, the functions above, `_malloc` and `_free`. `tier`: 0 a telephone, 1 an ordinary laptop or a tablet, 2 a computer with a graphics card of its own (`pickTier` in web/app.js).
 
 `web/avatar.js` makes the faces: `await makeAvatar(file, {body, onProgress(text, fraction)}) -> {look, face, preview}`, throws an Error with words for the player; `await portrait(canvas, look, face | null) -> function that stops it`; `await decodeFace(bytes) -> {rgba, shape}`.
 

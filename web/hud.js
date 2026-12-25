@@ -29,7 +29,7 @@ export function createHud(net) {
       const slack = t.show > .1 ? .16 : .04; let free = 1; for (const q of put) { const ox = (w + q.w) / 2 - Math.abs(x - q.x), oy = Math.min(y, q.y) - Math.max(y - tall, q.y - q.tall); if (ox > slack * Math.min(w, q.w) && oy > slack * Math.min(tall, q.tall)) { free = 0; break; } }
       if (free) put.push({ x, y, w, tall });
       const a = free * h[k + 4] * Math.min(1, Math.max(0, (ppm - 5) / 7)), show = Math.round(a * 20) / 20;
-      t.root.style.transform = `translate3d(${Math.round(x * dpr) / dpr}px,${Math.round(y * dpr) / dpr}px,0) translate(-50%,-100%) scale(${s.toFixed(3)})`;
+      const at = `translate3d(${Math.round(x * dpr) / dpr}px,${Math.round(y * dpr) / dpr}px,0) translate(-50%,-100%) scale(${s.toFixed(2)})`; if (at !== t.at) t.root.style.transform = t.at = at;
       if (show !== t.show) t.root.style.opacity = t.show = show; const z = 1000 - put.length; if (z !== t.z) t.root.style.zIndex = t.z = z;
     }
     for (const [id, t] of live) if (!t.on) { t.root.style.opacity = t.show = 0; live.delete(id); pool.push(t); }

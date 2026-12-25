@@ -26,7 +26,7 @@ export async function createMenu(net, { onEnter, onSave, onCancel }) {
   const still = () => { turnNo++; stopBust?.(); stopBust = null; };
   function thumb(from) { const c = $('ownthumb'), g = c.getContext('2d'), k = Math.max(c.width / from.width, c.height / from.height); g.clearRect(0, 0, c.width, c.height); g.drawImage(from, (c.width - from.width * k) / 2, (c.height - from.height * k) / 2, from.width * k, from.height * k); c.hidden = false; $('ownicon').style.display = 'none'; }
   function studio() {
-    const on = who() === 'own'; $('studio').hidden = !on; $('studio').classList.toggle('empty', !own.look && !own.busy); $('ask').hidden = !!(own.look || own.busy);
+    const on = who() === 'own'; $('studio').hidden = !on; $('panel').classList.toggle('photo', on); $('studio').classList.toggle('empty', !own.look && !own.busy); $('ask').hidden = !!(own.look || own.busy);
     $('bodies').hidden = !own.file; $('consentrow').hidden = !own.file; $('pick').textContent = own.look || own.busy ? 'Another photo' : 'Choose a photo'; $('shoot').hidden = !PHONE || !!(own.look || own.busy);
     if (on) for (const r of form.elements.body.length ? form.elements.body : []) r.checked = r.value === own.base;
   }

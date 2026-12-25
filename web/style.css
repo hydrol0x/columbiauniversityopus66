@@ -149,18 +149,21 @@ body.quiet #pads,body.quiet #stick{visibility:hidden}
 
 /* ---- narrow and low windows */
 @media (max-width:760px){
-  #panel{width:100%;padding:calc(13vh + var(--top)) calc(22px + var(--right)) calc(16px + var(--bottom)) calc(22px + var(--left));gap:18px;background:linear-gradient(180deg,rgba(12,24,34,0),rgba(12,24,34,.72) 13vh,rgba(12,24,34,.96) 27vh,var(--deep) 34vh)}
+  #panel{--pad:22px;width:100%;padding:calc(13vh + var(--top)) calc(var(--pad) + var(--right)) calc(16px + var(--bottom)) calc(var(--pad) + var(--left));gap:18px;background:linear-gradient(180deg,rgba(12,24,34,0),rgba(12,24,34,.72) 13vh,rgba(12,24,34,.96) 27vh,var(--deep) 34vh)}
   #photo{bottom:auto;height:52vh;background-position:50% 40%}#photo::after{background:linear-gradient(180deg,rgba(12,24,34,.15) 50%,var(--deep))}
   body.loading #photo{height:auto;bottom:0}
   #mast{margin-top:auto}#fetching{margin-top:0}
   h1{font-size:40px}#lead{margin-top:8px}#form{gap:14px}#crowd:not(:empty){display:inline}
-  .enter{position:sticky;bottom:calc(-16px - var(--bottom));z-index:2;margin:0 -22px;padding:8px 22px 12px;background:linear-gradient(180deg,rgba(12,24,34,0),var(--deep) 14px)}#have{margin-top:-16px}
+  .enter{position:sticky;bottom:calc(-16px - var(--bottom));z-index:2;margin:0 calc(-1*var(--pad));padding:8px var(--pad) 12px;background:linear-gradient(180deg,rgba(12,24,34,0),var(--deep) 14px)}#have{margin-top:-16px}
   #credit{position:static;display:none}body.loading #credit{display:none}
   #loading{padding:0 calc(22px + var(--right)) calc(40px + var(--bottom)) calc(22px + var(--left))}#loading h2{font-size:30px}#keys{gap:4px 22px;font-size:16px}
   #note{left:calc(14px + var(--left));transform:none;max-width:calc(100% - 128px);text-wrap:wrap}
   #people header{padding:18px 18px 10px}#people .scroll{padding:0 18px}#people footer{padding:14px 18px 18px}#people footer button{flex:1 1 40%}
+  #panel.photo{padding-top:calc(5vh + var(--top))}#panel.photo .side{gap:10px}#panel.photo .side .small{font-size:14px;line-height:1.35}
+  #count{flex-basis:100%}
 }
-@media (max-width:360px){#panel{padding-left:16px;padding-right:16px}h1{font-size:34px}.tile .cap{font-size:14px}#tiles{gap:7px}#studio{grid-template-columns:120px 1fr;gap:12px}}
+@media (max-width:760px) and (max-height:640px){#panel{padding-top:calc(5vh + var(--top));gap:12px}#form{gap:10px}input[type=text],select{height:46px}label,legend{margin-bottom:4px}button.go{min-height:50px}}
+@media (max-width:360px){#panel{--pad:16px}h1{font-size:34px}.tile .cap{font-size:14px}#tiles{gap:7px}#studio{grid-template-columns:120px 1fr;gap:12px}}
 /* a phone lying on its side: the form in two columns */
 @media (max-height:520px) and (min-width:560px){
   #panel{width:min(820px,100%);padding:calc(16px + var(--top)) 28px calc(12px + var(--bottom)) calc(24px + var(--left));gap:12px;background:linear-gradient(90deg,var(--deep) 82%,rgba(12,24,34,.86))}

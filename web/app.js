@@ -9,12 +9,12 @@ import { createTouch } from './touch.js';
 const $ = i => document.getElementById(i), body = document.body.classList, COARSE = matchMedia('(pointer:coarse)').matches, canvas = $('canvas');
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
-// How much a device can be asked to draw: 0 a telephone, 1 a weak computer, 2 most, 3 a strong one. The engine then finds its own resolution. ?tier= for trying.
+// How much a device can be asked to draw (quality.h): 0 a telephone, 1 an ordinary laptop or a tablet, 2 a computer with a graphics card of its own. The engine then finds its own resolution. ?tier= for trying.
 function pickTier() {
-  const ask = new URLSearchParams(location.search).get('tier') ?? store.get('tier'); if (ask >= 0 && ask !== null && ask !== '') return Math.min(3, +ask | 0); let card = '';
+  const ask = new URLSearchParams(location.search).get('tier') ?? store.get('tier'); if (ask >= 0 && ask !== null && ask !== '') return Math.min(2, +ask | 0); let card = '';
   try { const gl = document.createElement('canvas').getContext('webgl2'); card = String(gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info')?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER)); gl.getExtension('WEBGL_lose_context')?.loseContext(); } catch { /* the loader says it in words */ }
   const memory = navigator.deviceMemory || 8; if (COARSE && Math.min(screen.width, screen.height) < 900 || memory <= 3) return 0;
-  if (COARSE || memory <= 4 || /SwiftShader|llvmpipe|Mali|Adreno|Intel.*(HD|UHD)|PowerVR/i.test(card)) return 1; return /RTX|RX [67-9]\d{3}|Apple M\d+ (Pro|Max|Ultra)/.test(card) ? 3 : 2;
+  return !COARSE && memory > 4 && /NVIDIA|GeForce|RTX|GTX|Quadro|Radeon (RX|Pro)|Arc|Apple M\d/i.test(card) ? 2 : 1;
 }
 
 const net = createNet(), hud = createHud(net), touch = createTouch(net);
@@ -23,12 +23,13 @@ let stage = 'door', engine = null, world = null, letIn, last = ['', 0], waiting 
 // ---- the campus is fetched while the form is being filled in
 function fetchWorld() {
   if (world) return; const go = new Promise(r => letIn = r);
-  const say = (text, f) => { last = [text, f]; $('fetching').textContent = stage !== 'door' ? '' : f >= .9 ? 'The campus is ready.' : text ? `The campus is on its way: ${text}` : ''; $('loadsay').textContent = text; $('loadbar').firstElementChild.style.transform = `scaleX(${Math.max(0, Math.min(1, f || 0))})`; };
-  world = import('./loader.js').then(m => m.boot({ canvas, tier: pickTier(), onProgress: say, go })); world.catch(e => { console.error(e); world = null; $('fetching').textContent = stage === 'door' ? e.message : ''; });
+  const say = (text, f) => { last = [text, f]; $('fetching').textContent = stage !== 'door' && stage !== 'edit' ? '' : f >= .9 ? 'The campus is ready.' : text ? `The campus is on its way: ${text}` : ''; $('loadsay').textContent = text; $('loadbar').firstElementChild.style.transform = `scaleX(${Math.max(0, Math.min(1, f || 0))})`; };
+  world = import('./loader.js').then(m => m.boot({ canvas, tier: pickTier(), onProgress: say, go })); world.catch(e => { console.warn(e); world = null; $('fetching').textContent = stage === 'door' ? e.message : ''; });
 }
+const possible = async () => { if (!world) { fetchWorld(); await Promise.race([world, wait(1200)]); } };      // a device that cannot draw it says so at once: nobody is registered in vain
 
 function helpKeys() {
-  const rows = COARSE ? [['Left thumb', 'walk'], ['Right thumb', 'look around'], ['Two fingers', 'camera nearer, up to first person']] : [['W A S D', 'walk'], ['Mouse', 'look around'], ['Shift', 'run'], ['Space', 'jump'], ['Wheel', 'camera nearer, up to first person'], ['Tab', 'who is here'], ['Esc', 'settings']];
+  const rows = COARSE ? [['Left thumb', 'walk'], ['Right thumb', 'look around'], ['Two fingers', 'camera nearer, up to first person']] : [['W A S D', 'walk'], ['Mouse', 'look around'], ['Shift', 'run'], ['Space', 'jump'], ['Wheel or C', 'camera, up to first person'], ['Tab', 'who is here'], ['Esc', 'settings']];
   $('keys').replaceChildren(...rows.map(([k, v]) => { const d = document.createElement('div'), a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = k; b.textContent = v; d.append(a, b); return d; }));
 }
 
@@ -42,8 +43,11 @@ async function enter() {
   } else { dress(); if (waiting || !net.here) spawn(); }
   stage = 'campus'; body.remove('at-door', 'loading', 'over', 'quiet'); $('door').hidden = true; $('hud').hidden = false; keys(); canvas.focus(); if (net.token) net.enter(); else register(); if (!COARSE) look();
 }
-const spawn = () => { const p = net.me, c = Math.random; if (p && [p.x, p.y].every(Number.isFinite)) engine._on_spawn(p.x + (fresh ? c() * 9 - 4.5 : 0), p.y + (fresh ? c() * 3 - 1.5 : 0), (p.h || 0) * 180 / Math.PI); fresh = false; };      // everybody new is put on the same spot: not into each other
-let fresh = false, lookHint = false; function look() { lookHint = true; notes(); addEventListener('mousedown', () => { lookHint = false; notes(); }, { once: true }); }
+function spawn() {      // where the character has walked to by itself since it was left; somebody new at the start
+  const p = net.me; if (!p || ![p.x, p.y].every(Number.isFinite)) return; engine._on_clock(net.now());
+  if (!fresh && p.since && engine._on_wake) engine._on_wake(p.id, p.since, p.x, p.y, p.z, p.h || 0); else engine._on_spawn(p.x, p.y, (p.h || 0) * 180 / Math.PI); fresh = false;
+}
+let fresh = false, lookHint = false; function look() { if (lookHint || document.pointerLockElement) return; lookHint = true; notes(); addEventListener('mousedown', () => { lookHint = false; notes(); }, { once: true }); }      // the browser gives the mouse away only on a click
 
 // ---- what I look like
 let worn = '', wornFace = null, myFace = null;      // myFace: the bytes, when the character was made on this device
@@ -62,7 +66,7 @@ async function register() {      // a new character whose server did not answer:
 }
 const menu = await loadSchools().then(() => createMenu(net, {
   async onEnter(what) {
-    myFace = what.face || null; wornFace = null;
+    await possible(); myFace = what.face || null; wornFace = null;
     try { await net.join(what); waiting = null; fresh = true; } catch (e) { if (e.status) throw e; waiting = what; }
     await enter();
   },
@@ -100,7 +104,7 @@ net.on('state', s => { if (s === 'trying') { tryingSince ||= Date.now(); setTime
 // ---- the keyboard. This listener is older than the engine's and hears everything first
 function keys() { const mine = stage !== 'campus' || (hud.open && !glance) || $('ask1').open; engine?._on_keys(mine ? 0 : 1); if (mine) { if (document.pointerLockElement) document.exitPointerLock(); touch.letGo(); } body.toggle('quiet', mine); }
 let glance = false, down = 0;
-function people(on, held) { if (on === hud.open && !!held === glance) return; glance = !!held; hud.show(on, !held); keys(); if (on && !held) $('people').focus(); if (!on && stage === 'campus') canvas.focus(); }
+function people(on, held) { if (on === hud.open && !!held === glance) return; glance = !!held; hud.show(on, !held); keys(); if (on && !held) $('people').focus(); if (!on && stage === 'campus') { canvas.focus(); if (!held && !touch.on && !COARSE) look(); } }
 addEventListener('keydown', e => {
   if (stage !== 'campus' || $('ask1').open) { if (e.key === 'Escape' && stage === 'edit' && !$('ask1').open) menuCancel(); if (stage !== 'loading') e.stopImmediatePropagation(); return; }
   if (e.key === 'Tab' && !e.altKey && !e.ctrlKey && !e.metaKey) { e.preventDefault(); e.stopImmediatePropagation(); if (e.repeat) return; if (hud.open) { down = 0; people(false); } else { down = performance.now(); people(true, true); } return; }      // a tap opens the list, another closes it; held down it is only a glance, and one walks on meanwhile
