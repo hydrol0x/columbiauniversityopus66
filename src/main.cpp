@@ -210,8 +210,8 @@ static int shots(App& a, const std::string& list, const std::string& dir, int W,
     std::istringstream file(list == "-" ? "" : readText(list)); std::istream& in = list == "-" ? std::cin : file; std::string l; bool steady = false; int clip = 0;
     while (std::getline(in, l)) {
         if (char nm[32]; true) { int on = 0; if (sscanf(l.c_str(), "set %31s %d", nm, &on) == 2) { if (!setSwitch(nm, on)) fprintf(stderr, "no switch %s\n", nm); steady = true; continue; } }
-        if (l == "reload") { a.r.reload(); continue; }
-        if (l == "reload") { a.r.reload(); continue; } if (l.rfind("split ", 0) == 0) { a.r.split = l[6] == '1'; continue; }
+        if (l == "reload") { a.r.reload(); continue; } if (int k = 0; sscanf(l.c_str(), "tier %d", &k) == 1) { quality(a.r, k); a.r.resize(W, H, k < 2 ? 0.f : 1.f); continue; }      // what follows as another kind of device draws it
+        if (l.rfind("split ", 0) == 0) { a.r.split = l[6] == '1'; continue; }
         if (birdLine(l, a.w) || dogLine(l, a.w) || personLine(l, a.r.people, a.w) || (l.rfind("act ", 0) == 0 && act(a, l, dir, W, H))) continue;
         if (l.rfind("cost ", 0) == 0 && l.rfind("cost of ", 0) != 0) {      // "cost FAR": what drawing the bodies placed before costs the card, seen from FAR metres in front (0: the first one's own look down at itself)
             const float far = float(atof(l.c_str() + 5)); const bool crowd = l == "cost all" && gPeople.level();      // "cost all": the crowd as the last picture showed it
@@ -337,9 +337,9 @@ int main(int argc, char** argv) { crashReports(); setvbuf(stdout, nullptr, _IOLB
     if (!shotList.empty()) { const std::string l = "\n" + readText(shotList); folks |= l.find("\npeople f") != std::string::npos; }      // "people few" or "people filmed" in the list
     if (!shimmerList.empty()) shimmerKeep(a.w); if ((shotList.empty() && shimmerList.empty() && !speed && zfight.empty()) || (!shotList.empty() && (readText(shotList).find("act ") != std::string::npos || readText(shotList).find("birds on") != std::string::npos)) || folks) { load::away([&] { load::Step now("Making walls solid"); a.me.build(a.w); }); rss("collision"); if (!silent && shotList.empty()) { load::Step now("Listening to the street"); soundStart(a.w, a.me.col); } if (folks) gPeople.build(a.w, a.me.col); else if (shotList.empty()) gPeople.prepare(a.w, a.me.col); birdsBuild(a.w, a.me.col); }      // needs the meshes, which init() gives away
     a.r.init(a.w); if (!zfight.empty()) { a.r.resize(W, H, scale > 0 ? scale : 1); return zfightPictures(a.r, a.w); }
-    if (!shotList.empty()) { dropPlans(a.w); rss("ready"); a.r.resize(W, H, scale > 0 ? scale : 1); return glWell("the start") ? shots(a, shotList, shotDir, W, H, frames) : 3;      /* 3: not enough graphics memory, or a wholly black picture */ }
+    if (!shotList.empty()) { dropPlans(a.w); rss("ready"); a.r.resize(W, H, scale > 0 ? scale : tierNow() < 2 ? 0.f : 1.f); return glWell("the start") ? shots(a, shotList, shotDir, W, H, frames) : 3;      /* 3: not enough graphics memory, or a wholly black picture */ }
     if (!shimmerList.empty()) { dropPlans(a.w); a.r.resize(W, H, scale > 0 ? scale : 1); return shimmer(a.r, a.w, shimmerList, shotDir, W, H); }
-    if (!filmList.empty()) { dropPlans(a.w); a.r.resize(W, H, scale > 0 ? scale : 1); const int c = film(a, filmList, shotDir, W, H); soundStop(); return c; }
+    if (!filmList.empty()) { dropPlans(a.w); a.r.resize(W, H, scale > 0 ? scale : tierNow() < 2 ? 0.f : 1.f); const int c = film(a, filmList, shotDir, W, H); soundStop(); return c; }
     if (speed) { dropPlans(a.w); int fw, fh; glfwGetFramebufferSize(a.win, &fw, &fh); a.r.resize(fw, fh, scale); a.r.setPreset(0); return bench(a.r, a.w, a.win); }
     { load::Step now("Opening the gate"); warmBegin(a.r, a.win); enter(a, preset, scale); load::pump(); tick(); } load::done(); a.last = glfwGetTime(); glfwSwapInterval(a.vsync); while (!glfwWindowShouldClose(a.win)) tick(); panel::save();
     warmEnd(); soundStop(); glfwTerminate(); return 0;

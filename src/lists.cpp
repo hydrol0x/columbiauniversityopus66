@@ -89,7 +89,7 @@ void Renderer::movers() {
 }
 void Renderer::standing(std::vector<Pick>& a) const { a.erase(std::remove_if(a.begin(), a.end(), [&](const Pick& p) { return world->protos[p.proto].vehicle && (world->inst[p.proto][p.first].ex[0] & 16); }), a.end()); }      // without the cars under way, for maps that are kept: their shadow, or the dry road below them, would stay behind
 void Renderer::makeLists(const Camera& cam, const vec4 pl[6]) {
-    movers();
+    movers(); for (size_t k = 0; k < pg.size(); k++) if (auto& G = pg[k]; G.rows.empty() && G.r.size() > 24 && !world->protos[k].vehicle) for (size_t j = 0; j < G.r.size(); j++) { auto& r = G.r[j]; if (j % 16 == 0) G.rows.push_back({0, r.lo, r.hi}); auto& q = G.rows.back(); q.end = uint32_t(j) + 1; q.lo = vmin(q.lo, r.lo); q.hi = vmax(q.hi, r.hi); }
     [[maybe_unused]] const double t1 = nowSeconds(); const double t0 = gMeter.on ? nowSeconds() : 0, c0 = gMeter.on ? cpuSeconds() : 0; if (occOn) occ.look(cam.p); front.look(F.curVP, cam.p, float(rw) / rh, cam.fov, cam.fov / 62.f * lodPx / (instRange * gQ.detail)); const bool things = !(gMeter.skip & SKIP_INST);
     parallelFor(5, [&](int c) {      // the picture, and what the square of each map holds
         if (c == 4) { seenList.pick.clear(); seenList.draws.clear(); seenList.n = 0; if (things) { choose(seenList.pick, pl, cam.p, cam.fov / 62.f, false, 1e9f, 0, {}); arrange(seenList, seenList.pick, nullptr, &cam.p); } return; }
@@ -103,6 +103,7 @@ void Renderer::makeLists(const Camera& cam, const vec4 pl[6]) {
     if (gMeter.count) { for (auto* l : all) { size_t n = 0, cars = 0, m = 0; for (auto& d : l->draws) { const size_t q = size_t(pg[d.proto].count[d.lod] / 3) * d.count; n += q; if (world->protos[size_t(d.proto)].vehicle) cars += q, m++; } fprintf(stderr, "%s %zu k in %zu draws (vehicles %zu k in %zu)  ", l == &seenList ? "view" : "shadow", n / 1000, l->draws.size(), cars / 1000, m); } fprintf(stderr, "| %.2f ms\n", (nowSeconds() - t1) * 1000);
         std::vector<std::pair<size_t, std::string>> q; for (auto& d : seenList.draws) q.push_back({size_t(pg[d.proto].count[d.lod] / 3) * d.count, world->protos[d.proto].name + " " + std::to_string(d.lod) + "/" + std::to_string(world->protos[d.proto].nlod) + " x " + std::to_string(d.count)}); std::sort(q.rbegin(), q.rend()); for (size_t k = 0; k < q.size() && k < 24; k++) fprintf(stderr, "%9zu %s\n", q[k].first, q[k].second.c_str()); }
     send(all.data(), all.size(), dyn);
+    if (static const bool tell = getenv("LISTTIME"); tell) { static double sum = 0; static int n = 0; sum += nowSeconds() - t1; if (++n % 8 == 0) { size_t d = 0; for (auto* l : all) d += l->draws.size(); fprintf(stderr, "lists: %.2f ms a frame, %zu passes, %zu draws, %zu picks for the picture\n", sum / 8 * 1000, all.size(), d, seenList.pick.size()); sum = 0; } }      // what choosing costs the processor
     if (gMeter.on) gMeter.cull += nowSeconds() - t0, gMeter.cullCpu += cpuSeconds() - c0;
 }
 void Renderer::drawInst(List& list, Prog* kinds, const std::function<void(Prog&)>& ready) {      // kinds: a program for each kind of thing

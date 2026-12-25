@@ -22,6 +22,9 @@ Add `--fullscreen` or `--size 2560 1440` as needed.
 
 Up to about 1920 by 1200 every pixel is drawn. On larger pictures, such as a Retina display, about 2.7 million pixels are drawn in each frame, every time at slightly different places, and `shaders/taa.frag` puts the picture together at full size from the last frames. `--scale 1` draws every pixel, `--scale 0.6` fewer; + and - change it while walking, and the line at the top left (H) shows it. The first seconds are spent compressing textures.
 
+### Kinds of device
+`src/quality.cpp` holds three tiers: 0 for telephones and weak laptops, 1 for ordinary computers and tablets, 2 for a strong graphics card (the only one natively, and the picture that all measurements and tests refer to). A tier sets how many pixels are drawn and shown, size and rate of the shadow maps, how far finer models, grass and ground cover reach, and which passes run; the shaders are compiled with `TIER` and leave out relief, cut corners and most looks into maps on the small ones. `morningside --tier 0` shows any of them on any computer, a line `tier 0` in a list of `--shots` switches between pictures, `--city -1` builds the ground without buildings for quick trials. In a browser `src/hold.cpp` holds 60 pictures a second by itself: first with fewer pixels, then with less detail, at last with an even 30; `morningside --holdtest` tries it against made-up devices. `tools/check_shaders.py -v` counts for every program and tier what WebGL 2 promises to telephones (16 textures, 15 values handed from corners to pixels and so on) and fails when one asks for more.
+
 ### Speed test
 
 ```bash

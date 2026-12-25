@@ -136,7 +136,7 @@ void Daylight::picture(Renderer& R, SkyMap& s) { s = R.sky; for (vec3& q : s.sh)
 static bool fetchBack(GLuint b, std::vector<float>& px) {
     glBindBuffer(GL_PIXEL_PACK_BUFFER, b); const size_t n = px.size() * 4;
 #ifdef __EMSCRIPTEN__
-    EM_ASM({ GLctx.getBufferSubData(GLctx.PIXEL_PACK_BUFFER, 0, HEAPU8.subarray($0, $0 + $1)); }, px.data(), int(n)); glBindBuffer(GL_PIXEL_PACK_BUFFER, 0); return true;
+    EM_ASM({ GLctx.getBufferSubData(GLctx.PIXEL_PACK_BUFFER, 0, HEAPU8.subarray($0 >>> 0, ($0 >>> 0) + $1)); }, px.data(), int(n)); glBindBuffer(GL_PIXEL_PACK_BUFFER, 0); return true;
 #else
     void* q = glMapBufferRange(GL_PIXEL_PACK_BUFFER, 0, GLsizeiptr(n), GL_MAP_READ_BIT); if (q) { memcpy(px.data(), q, n); glUnmapBuffer(GL_PIXEL_PACK_BUFFER); } glBindBuffer(GL_PIXEL_PACK_BUFFER, 0); return q != nullptr;
 #endif
