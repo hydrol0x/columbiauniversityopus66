@@ -214,7 +214,7 @@ Nobody arrives in a room: who left in one comes back before its nearest door (`i
 
 **Joining the interiors with claude/multiplayer-web.** `git merge`, then `python3 tools/merge_fine.py`: it joins statement by statement and leaves about a dozen places out of eighty. Theirs is the truth for tiers, cooking, page and server, the interiors' for rooms:
 
-- `CMakeLists.txt`: their list of sources with ours of what a browser does without. `tools/web_build.sh`: theirs, with `in_*`, `inside_kit`, `inside_things`, `inside_bake` among the files that stay at home. `tools/web_bundle.py`: theirs, with the set `inside`. `web/index.html`: theirs. `tools/check_shaders.py`: theirs. `web/loader.js`: theirs, with `needInside`.
+- `CMakeLists.txt`: their list of sources with ours of what a browser does without. `tools/web_build.sh`: theirs, with `in_*`, `inside_kit`, `inside_things`, `inside_bake` among the files that stay at home. `tools/web_bundle.py`: theirs, with the set `inside`. `web/index.html`: theirs. `tools/check_shaders.py`: theirs. `web/loader.js`: theirs whole; it knows `needInside`.
 - `src/main.cpp`: their start in the browser, with `inside::gLighter` by tier; their `--cooked`, with our `--inside` before it; `inside::open` only where the world is built or comes from the store of last time.
 - `src/occlude.cpp`: their way over sixteen directions at once, with the box round the eye's building left out of the horizon. `src/render.cpp`: `Sight::look`, `Distant::look`, `Plants::look`, then `inside::begin`, which narrows the view to the doors and windows.
 - `src/inside.cpp`: ours (online-rooms) whole; of what is new in claude/interiors only the changed statements. It has more than theirs: `ark`, `doorstep`, `afford`, `Toll`, the times of unpacking.
