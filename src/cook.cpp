@@ -123,7 +123,7 @@ void Cook::block(Ark& a, int k) {
 // the step reads ("a,b,folder/*") and in what words the player is told of it.
 int Cook::rest(int k, std::string* needs, const char** words) {
     Renderer& R = r; int n = 0; auto step = [&](const char* w1, const char* files) { if (n++ != k) return false; if (!needs) return true; *needs = files; if (words) *words = w1; return false; };
-    if (step("Preparing the light", "assets/ui/*,shaders/*")) { glGenBuffers(1, &R.ubo); glGenVertexArrays(1, &R.vaoE); R.mapsAndLetters(); }
+    if (step("Preparing the light", "assets/ui/*,shaders/*")) { glGenBuffers(1, &R.ubo); glGenVertexArrays(1, &R.vaoE); R.late = R.web && R.split; /* the programs for classes of materials come later (warm.cpp) */ R.mapsAndLetters(); }
     for (int j = 0, m = R.programs(-1); j < m; j++) if (step("Preparing the light", "")) R.programs(j);
     for (int j = 0; j < NBAND && (!R.split || R.web); j++) if (step("Preparing the light", "")) R.stillProg(NCLASS - 1, j);
     if (step("Preparing the light", "")) { R.turf.p = R.build("grass.vert", "grass.frag"); R.cover.p = R.build("cover.vert", "cover.frag"); } if (step("Setting the signs", "assets/type/*")) R.printPictures();
