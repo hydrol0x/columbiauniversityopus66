@@ -30,7 +30,7 @@
     X(ORNAMENT, 1.f, 0) /* painted by hand on plaster, wood or canvas, the tint is its ground; a0: pattern (0 only the brush, 1 guilloche, 2 key, 3 scrolls, 4 palmettes, 5 lozenges, 6 a square field with a rosette, 7 lines) + 16 x colours (0 gold, 1 cream and red, 2 gold and blue, 3 green and gold, 4 white); a1: breadth in cm; texture coordinates in metres, v from edge to edge */ \
     X(STAINED, .3f, 0) /* leaded glass, lit from behind; a0: 1 matt, for lamps close behind it, 0 clear and uneven: its corners' normals look outwards, where the light comes from; in a thing with `lamp` in its name, or it shuts out the daylight; texture coordinates in metres */ \
     X(PERF, .72f, 0) /* sheet metal full of holes in staggered rows, a lit void with ducts and joists behind it; a0: pitch of the holes in mm (0: 25), a1: blank edge round panels of so many dm across u (0: none), twice that along v */ \
-    X(BLOCK, 1.f, 0) /* wall of concrete blocks 40 x 20 cm under gloss paint, joints raked and painted over; a0: gloss 0 .. 100 (0: 55) */
+    X(BLOCK, 1.f, 0) /* wall of concrete blocks 40 x 20 cm under gloss paint, joints raked and painted over; a0: gloss 0 .. 100 (0: 55), a1: 1 painted bricks 21 x 6.8 cm instead */
 enum Finish : uint8_t { F_BEFORE = 159,
 #define X(n, k, m) F_##n,
     FINISHES(X)
