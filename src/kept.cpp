@@ -48,6 +48,13 @@ void Renderer::spoil(vec3 lo, vec3 hi) {      // something else stands there now
     const bool everywhere = lo.x < -1e8f; for (int c = 0; c < MAPS; c++) { auto& K = kept[c]; const float step = 2 * SIDE[c] / G; vec2 a{-1e9f, -1e9f}, b{1e9f, 1e9f}; if (!everywhere) { a = {1e9f, 1e9f}; b = {-1e9f, -1e9f}; for (int k = 0; k < 8; k++) { const vec4 q = K.v * vec4{k & 1 ? hi.x : lo.x, k & 2 ? hi.y : lo.y, k & 4 ? hi.z : lo.z, 1}; a = {std::min(a.x, q.x), std::min(a.y, q.y)}; b = {std::max(b.x, q.x), std::max(b.y, q.y)}; } }
         for (auto& t : K.tile) if (t.ok && float(t.i + 1) * step > a.x && float(t.i) * step < b.x && float(t.j + 1) * step > a.y && float(t.j) * step < b.y) t.spoilt = true; }
 }
+// Placed things by squares of 64 m, those that are seen from farthest first; without vehicles, which move
+void Renderer::keptIndex() {
+    auto& X = keptAt; X.made = grouped; X.square.clear(); X.of.clear(); struct At { uint64_t key; Placed o; }; std::vector<At> v; const auto& P = world->protos;
+    for (size_t k = 0; k < pg.size(); k++) if (P[k].shadow && !P[k].vehicle) for (size_t j = 0; j < pg[k].r.size(); j++) if (auto& r = pg[k].r[j]; r.count) { const vec3 c = (r.lo + r.hi) * .5f; v.push_back({uint64_t(int(std::floor(c.x / 64)) + 4000) << 20 | uint64_t(int(std::floor(c.y / 64)) + 4000), {P[k].dist[P[k].nlod - 1], uint32_t(k), uint32_t(j)}}); }
+    std::sort(v.begin(), v.end(), [](const At& a, const At& b) { return a.key != b.key ? a.key < b.key : a.o.reach != b.o.reach ? a.o.reach > b.o.reach : a.o.proto != b.o.proto ? a.o.proto < b.o.proto : a.o.range < b.o.range; });
+    for (size_t k = 0; k < v.size(); k++) { const Range& r = pg[v[k].o.proto].r[v[k].o.range]; if (!k || v[k].key != v[k - 1].key) X.square.push_back({r.lo, r.hi, uint32_t(k), 0}); auto& s = X.square.back(); s.n++; s.lo = vmin(s.lo, r.lo); s.hi = vmax(s.hi, r.hi); X.of.push_back(v[k].o); }
+}
 // What throws a shadow into a part of map c (pl: its planes; more: further ones). what: 0 all that stands, without the crowns that lie apart; 1 cars under way; 2 those crowns; 3 both
 void Renderer::casters(std::vector<Pick>& out, int c, const vec4 pl[6], const std::vector<vec4>& more, int what) const {
     const bool apart = c < WORK[tierNow()].crowns, melted = !what && c > 2 && Distant::on(); const float by = instRange * gQ.detail, d = FROM[c], tx = 2 * SIDE[c] / shadowSize, fit = c || tierNow() < 1 ? tx * FINE : 0; static thread_local std::vector<int8_t> of; of.assign(pg.size(), -2);
@@ -58,13 +65,13 @@ void Renderer::casters(std::vector<Pick>& out, int c, const vec4 pl[6], const st
         if (r.on < 2 || g.count[l] / 3 * r.on < 900 || (more.empty() && within(pl, r.lo, r.hi))) { out.push_back({uint32_t(k), l, &r, r.first, r.on, mesh}); return; }
         for (uint32_t j = r.first; j < r.first + r.on; j++) { const Inst& i = world->inst[k][j]; const float R = reach(k, i); const vec3 e{R, R, R}; if (!seen(pl, i.p - e, i.p + e) || !over(more, i.p - e, i.p + e)) continue; if (!out.empty() && out.back().r == &r && out.back().first + out.back().n == j) out.back().n++; else out.push_back({uint32_t(k), l, &r, j, 1, mesh}); } };
     if (what < 2 || what > 2) for (size_t k = 0; k < pg.size(); k++) if (world->protos[k].vehicle && !pg[k].r.empty() && seen(pl, pg[k].lo, pg[k].hi)) for (uint32_t j = 0; j < pg[k].r.size(); j++) if (((world->inst[k][pg[k].r[j].first].ex[0] & 16) != 0) == (what > 0)) ask({0, uint32_t(k), j});      // those that drive move, the parked ones stand
-    if (what == 1 || (what && !apart)) return; for (auto& s : squares) if (seen(pl, s.lo, s.hi) && over(more, s.lo, s.hi)) for (uint32_t k = s.first; k < s.first + s.n && d <= placed[k].reach * by; k++) ask(placed[k]);
+    if (what == 1 || (what && !apart)) return; for (auto& s : keptAt.square) if (seen(pl, s.lo, s.hi) && over(more, s.lo, s.hi)) for (uint32_t k = s.first; k < s.first + s.n && d <= keptAt.of[k].reach * by; k++) ask(keptAt.of[k]);
 }
 bool Renderer::needless(const vec4& q, float r) const {      // casting: the layer that is being drawn; q: a place in its square, r: how far something there reaches beside that. Its shadow lies at the same place, as the square is seen along the light
     if (!casting) return false; const auto& t = *casting; const float x = std::fabs(q.x - t.eye.x), y = std::fabs(q.y - t.eye.y); if (x > t.eye.z + r || y > t.eye.z + r || (x + r < t.eye.w && y + r < t.eye.w)) return true; for (auto& l : keptFan[t.map]) if (l.x * q.x + l.y * q.y + l.z < -r) return true; return false; }
 // What the maps get in this frame. Runs while the lists are made, before anything is drawn.
 void Renderer::keptLists(const Camera& cam) {
-    const Work& W = WORK[tierNow()]; const int N = shadowSize, S = N / G; const bool things = !(gMeter.skip & SKIP_INST), still = !(gMeter.skip & SKIP_STATIC); const float slower = float(tierOf(tierNow()).tileEvery) / float(std::max(1, gQ.tileEvery)); const double now = clock; nCast = 0;
+    if (keptAt.made != grouped || keptAt.square.empty()) keptIndex(); const Work& W = WORK[tierNow()]; const int N = shadowSize, S = N / G; const bool things = !(gMeter.skip & SKIP_INST), still = !(gMeter.skip & SKIP_STATIC); const float slower = float(tierOf(tierNow()).tileEvery) / float(std::max(1, gQ.tileEvery)); const double now = clock; nCast = 0;
     auto next = [&]() -> Cast& { if (casts.size() == nCast) casts.emplace_back(); auto& t = casts[nCast]; t.lamp = -1; t.ready = true; t.moves = t.squares = false; t.people = true; t.list.pick.clear(); t.list.runs.clear(); return t; };
     auto weigh = [&](const Cast& t) { double n = 0; for (auto& d : t.list.draws) n += double(pg[size_t(d.proto)].count[d.lod] / 3) * d.count; for (GLsizei c : t.list.runs.n) n += c / 3; return n; };
     // What moves, where it is seen: nearer than the map before begins to be read alone, farther than this one is, or beside the view its shadow is not wanted. The first map may be drawn in every other frame only, as it always was on a
