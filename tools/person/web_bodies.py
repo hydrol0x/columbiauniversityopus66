@@ -6,7 +6,7 @@ import json, os, struct, sys, numpy as np
 from bodies import *
 from PIL import Image
 OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, '..', '..', 'web', 'bodies'); os.makedirs(OUT, exist_ok=True)
-LEAVE = ('phone', 'cup', 'umbrella', 'bike', 'case', 'towel', 'helmet'); FINE = ('head', 'eyes', 'brows', 'hair0', 'hair1', 'hair0top', 'hair1top', 'top_summer', 'jacket')
+LEAVE = ('phone', 'cup', 'umbrella', 'bike', 'case', 'towel', 'helmet'); FINE = ('head', 'eyes', 'brows', 'hair0', 'hair1', 'hair0top', 'hair1top', 'top_summer', 'jacket', 'legs', 'legswide')
 def clip(name):      # its first moment: hips, 44 turns against the parent (x y z w)
     b = open(ROOT + '/clips.bin', 'rb').read(); n, bones = struct.unpack_from('<HH', b, 4); o = 8
     for _ in range(n):
@@ -22,9 +22,12 @@ for b, (J, up, P, pics) in enumerate(E):
         else: R[k] = R[up[k]] @ q; T[k] = T[up[k]] + R[up[k]] @ (J[k] - J[up[k]])
         if k == HEAD: R[k] = np.eye(3)      # the head upright, looking ahead: the map of a face is made for the pose in which it was modelled
     A = T - np.einsum('kij,kj->ki', R, J); blob = b''; parts = []
+    if 'jacket' in P: P = {**P, 'top_under': P['top_summer']}      # the shirt under an open jacket lies closer, its sleeves are drawn in to the shoulder: as person.vert does it
     for name, p in P.items():
         if name.startswith(LEAVE): continue
-        d, t = p['r'][0 if name in FINE else min(1, len(p['r']) - 1)]; w = d['w'] / d['w'].sum(1, keepdims=True); v = d['p'].astype(float); n = normals(d); M = np.einsum('nk,nkij->nij', w, R[d['b']]); at = np.einsum('nij,nj->ni', M, v) + np.einsum('nk,nkj->nj', w, A[d['b']]); n = np.einsum('nij,nj->ni', M, n); n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9)
+        d, t = p['r'][0 if name in FINE else min(1, len(p['r']) - 1)]; w = d['w'] / d['w'].sum(1, keepdims=True); v = d['p'].astype(float); n = normals(d);
+        if name == 'top_under': k = np.clip(((((d['b'] > 6) & (d['b'] < 12)) | ((d['b'] > 18) & (d['b'] < 24))) * w).sum(1) * 4 - 1.4, 0, 1); k = (k * k * (3 - 2 * k))[:, None]; v = (v - n * .006) * (1 - k) + np.stack([np.full(len(v), -.03), np.sign(v[:, 1]) * .175, np.full(len(v), 1.36)], 1) * k
+        M = np.einsum('nk,nkij->nij', w, R[d['b']]); at = np.einsum('nij,nj->ni', M, v) + np.einsum('nk,nkj->nj', w, A[d['b']]); n = np.einsum('nij,nj->ni', M, n); n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9)
         c = np.zeros(len(d), np.dtype([('p', '<4i2'), ('n', '4i1'), ('uv', '<2u2')])); c['p'][:, :3] = np.round(at * 1e4); c['n'][:, :3] = np.round(n * 127); c['n'][:, 3] = d['x'][:, 2].astype(np.uint8).view(np.int8); c['uv'] = d['uv']; i = t.astype('<u2').tobytes(); i += bytes(-len(i) % 4); assert len(d) < 65536
         pic = pics[p['layer']].replace('/', '_'); used.add(pics[p['layer']]); parts.append(dict(name=name, pic=pic, kind=int(p['kind']), tint=int(d['x'][0, 3]), v=len(d), i=int(t.size), at=len(blob))); blob += c.tobytes() + i
     head = json.dumps(dict(body=b, parts=parts, eyes=np.round(T[[-6, -5]], 4).tolist()), separators=(',', ':')).encode(); head += b' ' * (-len(head) % 4); open('%s/%d.bin' % (OUT, b), 'wb').write(struct.pack('<I', len(head)) + head + blob); print(b, NAMES[b], len(parts), 'parts', (len(blob) + len(head)) // 1024, 'KB')

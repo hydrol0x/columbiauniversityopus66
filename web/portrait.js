@@ -31,6 +31,7 @@ export function dressed(look) {
 }
 function wears(n, d, capped) {
   const season = n.includes('_summer') ? 0 : n.includes('_autumn') ? 1 : n.includes('_winter') ? 2 : -1, is = w => n.startsWith(w), low = { legs: 1, legsshort: 2, legswide: 32, legsfit: 64, bare: 6, tights: 24, skirt: 12, skirtlong: 16, shoes: 127 }[n], longHair = d.body === 2 && !d.hair;
+  if (n === 'top_under') return d.jacket; if (n === 'top_summer' && d.jacket) return false;      // the same shirt, made to lie under a jacket (web_bodies.py)
   if (n === 'top_autumn' && d.coat || (n === 'top_summer' || n === 'hands_summer') && d.vest) return false; if (season >= 0 && season !== (d.jacket && (is('bag') || is('sling')) ? 1 : d.outfit)) return false; if (low && !(low >> d.low & 1)) return false;
   if (is('hair')) { if (+n[4] !== d.hair) return false; return n.endsWith('cap') ? !!d.cap : n.endsWith('top') ? !d.cap : !d.cap || !capped; }
   if (n === 'topvest' || n === 'handsvest') return d.outfit === 0 && !d.jacket && d.vest;
