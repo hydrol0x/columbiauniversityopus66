@@ -113,8 +113,9 @@ Reg reg("hall", "Some Hall", build);                                       // th
 | `opening(at, yaw, w, z0, z1, a, b, arch)` | From room a to room b, `at` in the middle of the wall between them. |
 | `door(at, yaw, w, z0, h, DoorLook)` | A door that stays shut, `at` on the face of the wall. |
 | `niche(...)` | Sunk into a wall. |
+| `glass(a, b, z0, z1, sheet, metal, band)` | A partition of clear glass inside a room: shoe, head, green edges, dots or lines at the height of the eye; walkers stop at it. Rooms parted only by glass are one room (they are seen together). |
 
-An opening that meets no wall is reported by name of place. Give every window that the facade has; one left out only stays dark from inside.
+An opening that meets no wall is reported by name of place. Give every window that the facade has; one left out only stays dark from inside. From outside a room is seen only through doors that stand open, and through *clear* glass: windows whose last argument `glass` is .80 or more and doors with .60 or more. Say so where `b_NAME.cpp` has transparent panes with a modelled room behind them (that room vanishes when the interior is there), not where a dark plane hangs behind the sash.
 
 ### Surfaces
 
