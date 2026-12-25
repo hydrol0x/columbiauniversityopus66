@@ -34,12 +34,12 @@ vec3 cabin(vec3 o, vec3 d, int k, float seed) {
         carBox(o, iv, vec3(0., B.x - .40, A.z - .07), vec3(.11, .02, .032), vec3(.02), t, hit);              // mirror
     }
     vec3 c; float up = smoothstep(.10, .62, d.z);
-    const float IN = .34;      /* a cabin gets about a tenth of the daylight: in the film seats are hardly made out */ if (t < te) { p = o + d * t; c = hit * (.45 + .75 * smoothstep(A.y, A.w + .1, p.z)) * (BUSES(k) ? 1. : IN); if (k == 7) c *= 1.5; }
+    const float IN = .22;      /* a cabin gets about a tenth of the daylight: in the film seats are hardly made out */ if (t < te) { p = o + d * t; c = hit * (.45 + .75 * smoothstep(A.y, A.w + .1, p.z)) * (BUSES(k) ? 1. : IN); if (k == 7) c *= 1.5; }
     else {
         bool open = false; if (te == e.z) c = d.z > 0. ? vec3(.34, .335, .32) * (BUSES(k) ? .7 : .7 * IN) : trim * .5 * IN;
         else if (te == e.x) { float bp = B.z + .16; open = p.z > A.w && p.z < A.z - .09 && (k > 17 ? true : k == 7 ? abs(fract((p.y + .36) / 1.54) - .5) < .47 : abs(p.y - bp) > .05 && p.y < B.y - .12 && !(HOLD(k) ? p.y > CB[k].y - .17 : false)); c = trim * (.5 + .4 * step(A.w - .22, p.z)) * (BUSES(k) ? 1. : IN); }
         else open = !(BUSES(k) && d.y > 0.) && p.z > A.w + (d.y < 0. ? -.02 : .06) && p.z < A.z - .06 && abs(p.x) < A.x - .12 && (d.y < 0. || !HOLD(k));
-        if (open) c = mix(vec3(.028), vec3(.62), up * up) * mix(vec3(1), vec3(.93, .97, 1.), up) * (p.y > C.z ? C.w : 1.); else if (!(te == e.z)) c *= .8;
+        if (open) c = mix(vec3(.022), vec3(.42), up * up) * mix(vec3(1), vec3(.93, .97, 1.), up) * (p.y > C.z ? C.w : 1.); else if (!(te == e.z)) c *= .8;
     }
     vec3 L = sky * .75; if (k == 7) L += vec3(.86, .95, 1.) * LAMPS * 46. * (t < te || te != e.z ? 1. : 2.) * step(0., float(k)); return c * L;
 }
@@ -96,8 +96,8 @@ bool shadeCar(int mat, int k, vec3 V, float dist, inout vec3 N, inout vec3 alb, 
     if (IS(CARPAINT)) {
         float lum = dot(alb, vec3(.33)); bool flake = !WORKS(k) && (lum < .30 ? lum > .035 || hash11(seed * 37.1) > .45 : lum < .50); vec3 deep = alb * alb / max(max(alb.r, max(alb.g, alb.b)), 1e-3); if (!WORKS(k)) alb = mix(alb, deep, .45);      // through the lacquer light meets the colour twice
         { float F = .04 + .96 * pow(1. - nv, 5.); alb *= (1. - F) * 1.04; }      // what the lacquer mirrors never reaches the colour below it
-        alb *= (flake ? .92 : .84) + (flake ? .08 : .16) * smoothstep(-.35, .55, n.z);      // flanks face the cars, walls and road across the way more than the sky, which the lights here know only roughly
-        if (n.z < .6) alb *= mix(flake ? .90 : .80, 1., smoothstep(.10, .92, p.z / CA[k].w));      // low on the doors there is only dark road to look at
+        alb *= (flake ? .92 : .70) + (flake ? .08 : .30) * smoothstep(-.35, .75, n.z);      // flanks face the cars, walls and road across the way more than the sky, which the lights here know only roughly
+        if (n.z < .6) alb *= mix(flake ? .90 : .74, 1., smoothstep(.10, .92, p.z / CA[k].w));      // low on the doors there is only dark road to look at
         if (flake) { float px = dist * 1.4 / PIXH, w = smoothstep(.0011, .0004, px); if (w > 0.) { vec2 o = floor((abs(n.x) > .6 ? p.yz : abs(n.y) > .6 ? p.xz : p.xy) * 1100.); alb *= 1. + w * .55 * (hash12(o + seed * 91.) - .5); } }      // the flakes themselves, from a step away
         { float px = dist * 1.4 / PIXH; vec2 q = abs(n.x) > .6 ? vec2(p.y * 1.5, p.z * 4.2) : p.xy * vec2(2.4, 1.7); q += seed * 37.; N += (vec3(vnoise(q), vnoise(q.yx + 5.3), vnoise(q * 1.3 + 9.)) - .5) * .012 + (vec3(vnoise(q * 3.7), vnoise(q.yx * 3.9 + 2.), .5) - .5) * .005; if (px < .0016) { vec2 o = (abs(n.x) > .6 ? p.yz : p.xy) * 210.; N += (vec3(vnoise(o), vnoise(o.yx + 7.), .5) - .5) * .006 * smoothstep(.0016, .0006, px); } N = normalize(N); }      // pressed steel is never quite flat, and lacquer dries with a peel: what it mirrors swims
          float rn = runs(p, n, k, seed, dist * 1.4 / PIXH); alb = mix(alb, film, f * .62); alb = mix(alb, vec3(.075, .068, .058), rn * .30); float sc = 0.; if (hash11(seed * 57.7) < (WORKS(k) ? .8 : .38) && p.z < CA[k].w * .72 && p.z > .34) { vec2 cr = vec2(abs(p.y) - (CF[k].y - .28), abs(p.x) - (CF[k].z - .30)); if (min(cr.x, cr.y) > 0. && hash11(floor(seed * 90.) + step(0., p.x) + 2. * step(0., p.y)) < .55) sc = smoothstep(.76, .88, vnoise(vec2((p.x + p.y) * 9. + seed * 71., p.z * 85.)) * .75 + vnoise(vec2((p.x - p.y) * 23., p.z * 90. + seed * 13.)) * .3) * smoothstep(0., .1, min(cr.x, cr.y)); }

@@ -638,7 +638,7 @@ def tables(root):
         g = lambda t, f: hand.get(t, {}).get(i) or ((1.,) * dict(A=4, B=4, C=4, D=4, E=4, R=2, F=3, N=4).get(t, 1) if k is None else f()); tall = k and k["hatch"]; big = k is not None and k["L2"] > 2.6; top = max(z for _, z in k["green"]) if k else 0
         T["A"].append(g("A", lambda: (k["W2"] - .185, .48 if big else .45 if top > 1.6 else .3, top - .105, at(k["beltline"], 0.))))
         T["B"].append(g("B", lambda: (-(k["cowl"] - .47), min(-k["bootf"], 2.5) + .06 if tall else 1.0 if k is PICKUP else 1.62, .06 - (k["cowl"] - 1.05) * .75, .94)))
-        T["C"].append(g("C", lambda: (3. if big and k is not PICKUP else 2., top - .40, *((.24, .30) if tall and k is not HATCH else (9., 1.)))))
+        T["C"].append(g("C", lambda: (3. if big and k is not PICKUP else 2., top - .40, *((.24, .17) if tall and k is not HATCH else (9., 1.)))))
         T["D"].append(g("D", lambda: (-k["wf"], -k["wr"], .60 if top < 1.6 else .72 if not big else .8, k["R"])))
         T["E"].append(g("E", lambda: (*k["eyes"][0], *k["eyes"][1]))); T["R"].append(g("R", lambda: (k["eyer"], .43 if i in (5, 6, 9, 11) else k["heads"] - k["wf"] + .055)))
         T["F"].append(g("F", lambda: (-k["L2"] + .03, k["L2"] - .04, k["W2"] - .015))); n = hand["N"].get(i, (0., 0.)); T["N"].append(n if len(n) == 4 else (1.,) * 4 if k is None else (k["pfz"], k["prz"], *n)); x = hand["X"].get(i) or (k["track"] / 2 if k else .8); T["X"].append((x,))
