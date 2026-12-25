@@ -1,6 +1,7 @@
 // Broadway from W 114th to W 122nd Street: lamp-posts, signals, name signs, stops, boxes, baskets, the planted median and the scars in the asphalt.
 // Kerbs, crosswalks and stop bars come from the survey and the aerial (tools/broadway.py); furniture by the gate and up to Barnard stands where it was triangulated
 // in the walking tour (0 to 16 s and 2180 to 2344 s). The generic street code in props.cpp and trees.cpp leaves this stretch alone: see onBroadway().
+#include "vendors.h"
 #include "campus.h"
 #include "markings.h"
 #include "roads.h"
@@ -31,15 +32,15 @@ static void names(const char* side, float x, float y, float dx, float dy, float 
 static void banner(float x, float y, float dx) {          // blue campus banner on two arms
     auto& m = W->st; float z = gz(x, y); m.frame({x, y, z}); m.tint = {150, 155, 158}; for (float h : {4.35f, 6.42f}) m.cyl({0, 0, h}, {dx * .82f, 0, h}, .014f, .014f, 5, M_SASH); m.tint = {}; m.frame({0, 0, 0}); put("bw_banner", x, y, dx < 0 ? PI : 0);
 }
-static void drumProto(World& w) {           // galvanised basket of perforated sheet, as at the south-east corner (10, 2184 s)
-    Proto p; p.name = "bw_drum"; p.nlod = 2; p.dist[0] = 30; p.dist[1] = 260; p.radius = .8f; p.collide = true; for (int l = 0; l < 2; l++) { MeshBuilder m; m.tint = {176, 182, 186}; m.lathe({{.27f, .04f}, {.285f, .06f}, {.30f, .93f}, {.325f, .95f}, {.325f, .99f}, {.29f, .99f}, {.275f, .55f}}, l ? 10 : 24, {0, 0, 0}, M_SASH); m.tint = {40, 42, 44}; m.lathe({{.28f, .56f}, {0, .60f}}, 10, {0, 0, 0}, M_SASH); m.tint = {128, 134, 138}; if (!l) for (int k = 0; k < 24; k++) { float a = k * PI / 12, c = std::cos(a), s = std::sin(a); m.cyl({.292f * c, .292f * s, .07f}, {.307f * c, .307f * s, .92f}, .010f, .010f, 4, M_SASH, false); } p.lod[l] = m; } w.addProto(std::move(p));
+static void drumProto(World& w) {           // three steel bins with doors beside the gate (oct23 2308 to 2326): area_vendors.cpp
+    for (int k = 0; k < 3; k++) { Proto p; p.name = "bw_drum" + std::to_string(k); p.nlod = 3; p.dist[0] = 9; p.dist[1] = 32; p.dist[2] = 260; p.radius = .8f; p.collide = true; for (int l = 0; l < 3; l++) { MeshBuilder m; std::vector<Ink> none; m.ink = l ? &none : &p.ink; streetDrum(m, l, k); p.lod[l] = m; } w.addProto(std::move(p)); }
 }
 static float oneWay(World& w, const char* side) {      // which way the traffic of a side street runs: 1 towards Amsterdam Avenue, -1 towards the river, 0 both
     static const std::vector<Rd> R = roads(w); if (!side) return 0; const std::string s = side + 6; float d = 0; for (auto& r : R) { std::string n; for (char c : r.name) n += std::isalnum((unsigned char)c) ? char(std::tolower(c)) : '_'; if (n == s) for (size_t k = 0; k + 1 < r.p.size(); k++) if (std::min(r.p[k].x, r.p[k + 1].x) < -130 && std::max(r.p[k].x, r.p[k + 1].x) > -152) { if (!r.oneway) return 0; d = r.p[k + 1].x > r.p[k].x ? 1.f : -1.f; } } return d;
 }
 static void corners(World& w) {
     for (auto& j : J) {
-        const char* far_ = j.go ? "sig_green" : "sig_red"; const char* across = j.go ? "sig_red" : "sig_green"; bool gate = j.s0 == -118.3f; const char* bin = gate ? "bw_drum" : "trash_nyc"; float ys = j.s0 + .9f, yn = j.n1 + 1.3f, xe = kerbE(ys) + .85f, xe2 = kerbE(yn) + .85f, xw = kerbW(ys) - .85f, xw2 = kerbW(yn) - .85f;
+        const char* far_ = j.go ? "sig_green" : "sig_red"; const char* across = j.go ? "sig_red" : "sig_green"; bool gate = j.s0 == -118.3f; const char* bin = "trash_nyc"; float ys = j.s0 + .9f, yn = j.n1 + 1.3f, xe = kerbE(ys) + .85f, xe2 = kerbE(yn) + .85f, xw = kerbW(ys) - .85f, xw2 = kerbW(yn) - .85f;
         // north-east: the tall mast over the northbound lanes, with the lights that face the traffic coming from the south
         lamp(CORNER_LAMP, xe2, yn, TOW); put(far_, xe2, yn, TOS); put("sig_ped", xe2, yn, TOW); put("sig_ped", xe2, yn, TOS); names(j.side, xe2, yn, -1, 1, 4.25f);
         // south-east: post with the long curved arm (measured at 10 s by the gate)
@@ -52,7 +53,7 @@ static void corners(World& w) {
         for (int k = 0; k < 2; k++) { float y = k ? j.n0 + 1.55f : j.s1 - 1.0f, x = (kerbE(y) + kerbW(y)) / 2 - (k ? .15f : -.15f), d = k ? 1.f : -1.f, r = 0; if (gate && !k) { x = -142.8f; y = -112.75f; r = -.17f; } put("nyc_signal", x, y, (k ? TOE : TOW) + r, {}, 0, fit("nyc_signal", SIGNAL)); put(across, x, y, k ? TOW : TOE, {}, -.70f); put("sig_ped", x, y, k ? TOW : TOE, {}, -.55f); if (j.side) put(("arm" + std::string(j.side)).c_str(), x + d * 2.9f * std::cos(r), y + d * 2.9f * std::sin(r), r, {}, 5.63f);
             auto& m = w.st; m.frame({x, y, gz(x, y)}); float q = k ? -.115f : .115f; for (int f = 0; f < 2; f++) { float a = f ? q * 1.1f : q, r = f ? .27f : .30f; m.tint = f ? Tint{238, 240, 240} : Tint{60, 62, 64}; m.box({-r, std::min(a, a + q * .1f), 3.42f - r * 1.2f}, {r, std::max(a, a + q * .1f), 3.42f + r * 1.2f}, M_SASH); } m.tint = {}; m.frame({0, 0, 0}); }
         // wire baskets
-        if (!gate) put(bin, kerbE(ys) + .42f, ys - .3f, TOW); else for (int k = 0; k < 3; k++) { const float y = -114.35f - .72f * k, x = kerbE(y) + .52f + .03f * (k == 1); put(bin, x, y, .5f * k); if (k == 1) continue; MeshBuilder& b = w.st; b.frame({0, 0, 0}); b.tint = k ? Tint{44, 84, 140} : Tint{52, 128, 84}; const float z = w.streetZ(x, y); b.lathe({{.333f, .985f}, {.338f, 1.0f}, {.325f, 1.02f}, {.18f, 1.05f}, {.10f, 1.052f}, {.095f, 1.0f}}, 20, {x, y, z}, M_PLASTIC); b.tint = {}; }      /* three in a row beside the gate, lids for bottles and paper on two of them (oct23 2308 to 2320) */ put("trash_nyc", gate ? -124.76f : kerbE(yn) + .8f, gate ? -96.1f : j.n0 - .7f, TOW); put("trash_nyc", kerbW(yn) - .7f, j.n0 - .8f, TOE); put("trash_nyc", kerbW(ys) - .7f, j.s1 + .8f, TOE);
+        if (!gate) put(bin, kerbE(ys) + .42f, ys - .3f, TOW); else for (int k = 0; k < 3; k++) { const float y = -111.32f - .68f * k, x = kerbE(y) + .52f + .03f * (k == 1); put(("bw_drum" + std::to_string(k)).c_str(), x, y, -PI / 2 + .12f * (k - 1)); }      /* three in a row beside the gate: paper, litter, bottles */ if (gate) put("trash_nyc", kerbE(-103.2f) + .60f, -103.2f, TOW); put("trash_nyc", gate ? -124.76f : kerbE(yn) + .8f, gate ? -96.1f : j.n0 - .7f, TOW); put("trash_nyc", kerbW(yn) - .7f, j.n0 - .8f, TOE); put("trash_nyc", kerbW(ys) - .7f, j.s1 + .8f, TOE);
     }
     // the crossing between the gates of Barnard and Earl Hall
     { float e = -124.45f, wx = -157.0f; put("nyc_signal", e, 2.9f, TOW); put("bladecaps_broadway", e, 3.47f, PI / 2, {}, 4.46f); put("bladecaps_117", e - .52f, 2.9f, 0, {}, 4.16f); put("street_pole", -142.55f, .49f, 0, {}, 0, 1.2f); put("sig_red", -142.55f, .49f, TON, {}, -2.2f); put("sig_ped", -142.55f, .49f, TOW, {}, -.85f); put("newsbox", wx - .75f, -2.6f, TOW, {240, 180, 40}); lamp(CORNER_LAMP, wx, -1.2f, TOE); put("sig_red", wx, -1.2f, TON); put("sig_ped", wx, -1.2f, TOE); put("bladecaps_broadway", wx, -.55f, PI / 2, {}, 4.3f); put("trash_nyc", -124.15f, -1.7f, TOW); put("trash_nyc", wx - .1f, 5.0f, TOE); }

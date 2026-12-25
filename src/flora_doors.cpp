@@ -19,8 +19,48 @@ void barrelProto(World& w) {      // flat bars standing round a pail, flared out
 }
 void ballTub(World& w, vec3 p, float r, float h) { barrelProto(w); const float u = hashf(int(p.x * 31), int(p.y * 47)); w.put("fl_barrel_warm", p, u * 6, 0, 0, {}, 1, u); warmShrub(w, "box", u < .5f ? 0 : 1, u < .5f ? .45f : .75f, u < .5f ? .70f : 1.f, {p.x, p.y, p.z + .47f}, r, h, u * 9, {214, 232, 176}); }
 void cold(World& w, vec2 q, float r, std::initializer_list<const char*> L) { for (auto* n : L) { const int k = w.proto(n); if (k < 0) continue; bool any = false; for (auto& i : w.inst[size_t(k)]) any |= length(vec2{i.p.x - q.x, i.p.y - q.y}) < r; if (any) onlyIn(w, n, false, q.x, q.y, r); } }
+// the black boxes before the gate on Broadway from spring to autumn: a small rounded cone of yew in each, white flowers and frilled green at its foot, cream-leaved ivy hanging down the front in bundles at both ends (oct23 2306 to 2326)
+struct Trail {
+    MeshBuilder& b; Rng& g; int l;
+    void leaf(vec3 p, vec3 n, float s, Tint mid, Tint rim, bool drawn) {      // heart-shaped: rim pale, middle green
+        vec3 d = normalize(vec3{g.gauss() * .45f, 0, -1}); if (!drawn) return; d = normalize(d - n * dot(d, n)); const vec3 u = cross(n, d); b.tint = rim; const size_t v0 = b.v.size();
+        if (l) { b.quad(p - d * (s * .5f), p - u * (s * .5f), p + d * (s * .55f), p + u * (s * .5f), M_PAINT); for (size_t i = v0; i < b.v.size(); i++) if (length(b.v[i].p - (p - d * (s * .5f))) < .001f) { b.v[i].c[0] = mid.r; b.v[i].c[1] = mid.g; b.v[i].c[2] = mid.b; } return; }
+        const vec3 c = p - d * (s * .22f) + n * (s * .10f), q[6] = {p + d * (s * .60f), p + u * (s * .46f) + d * (s * .02f), p + u * (s * .34f) - d * (s * .42f), p - d * (s * .30f) + n * (s * .05f), p - u * (s * .34f) - d * (s * .42f), p - u * (s * .46f) + d * (s * .02f)};
+        for (int k = 0; k < 6; k++) b.tri(c, q[k], q[(k + 1) % 6], M_PAINT); for (size_t i = v0; i < b.v.size(); i++) if (length(b.v[i].p - c) < .0005f) { b.v[i].c[0] = mid.r; b.v[i].c[1] = mid.g; b.v[i].c[2] = mid.b; }
+    }
+    vec3 facing(vec3 out) { return normalize(out + vec3{g.gauss() * .35f, g.gauss() * .35f, .40f + g.gauss() * .3f}); }
+    void vine(vec3 p, vec3 out, float len) {
+        const vec3 side = cross({0, 0, 1}, out); const float step = .040f; const int n = std::max(3, int(len / step)); std::vector<vec3> t{p - out * .10f - vec3{0, 0, .04f}, p}; vec3 q = p + out * g.range(.02f, .07f); const float pale = g.f();
+        for (int i = 0; i < n; i++) { t.push_back(q); const float u = float(i) / n; const int c = g.i(30); auto dim = [](Tint t, float k) { return Tint{uint8_t(std::min(255.f, t.r * k)), uint8_t(std::min(255.f, t.g * k)), uint8_t(std::min(255.f, t.b * k))}; }; const Tint rim = pale < .30f ? Tint{uint8_t(84 + c), uint8_t(96 + c), uint8_t(56 + c / 2)} : dim(Tint{uint8_t(158 + c - 8 * u), uint8_t(154 + c - 8 * u), uint8_t(118 + c - 40 * u)}, g.range(.74f, 1.06f)), mid{uint8_t(100 + c), uint8_t(106 + c), uint8_t(72 + c)}; const float s = g.range(.052f, .078f) * (1 - .25f * u);
+            for (int e = 0; e < 2; e++) { const vec3 at = q + side * ((e ? .5f : -.5f) * s + g.gauss() * .012f) + out * g.range(.004f, .030f); const vec3 nn = facing(out); leaf(at, nn, s * (l == 0 ? 1.f : l == 1 ? 1.45f : 2.3f), mid, rim, l == 0 || (l == 1 && (i + e) % 2 == 0) || (l == 2 && i % 3 == 0 && !e)); }
+            q += side * (g.gauss() * .012f) + out * (g.gauss() * .005f - .002f) + vec3{0, 0, -step}; }
+        if (!l) { b.tint = {120, 116, 82}; std::vector<vec3> few; for (size_t i = 0; i < t.size(); i += 2) few.push_back(t[i]); if (few.size() > 1) b.tube(few, .0022f, 3, M_PAINT); }
+    }
+    void flower(vec3 p, vec3 n, float r) {
+        vec3 u = normalize(cross(n, {.3f, .1f, 1})), v = cross(n, u); const int k0 = 232 + g.i(16); b.tint = {uint8_t(k0), uint8_t(k0), uint8_t(k0 - 8)}; if (l) { r *= l == 1 ? 1.1f : 1.7f; b.quad(p - u * r, p - v * r, p + u * r, p + v * r, M_PAINT); return; }
+        for (int k = 0; k < 5; k++) { const float a = 1.2566f * k; const vec3 e = u * std::cos(a) + v * std::sin(a), f = cross(n, e); b.quad(p, p + e * (r * .62f) - f * (r * .50f), p + e * r + n * (r * .12f), p + e * (r * .62f) + f * (r * .50f), M_PAINT); } b.tint = {214, 196, 84}; b.quad(p + n * .003f - u * (r * .16f), p + n * .003f - v * (r * .16f), p + n * .003f + u * (r * .16f), p + n * .003f + v * (r * .16f), M_PAINT);
+    }
+};
+void trailProto(World& w, const char* name, float hx, uint64_t seed) {
+    if (w.proto(name) >= 0) return; Proto P; P.name = name; P.nlod = 3; P.dist[0] = 13; P.dist[1] = 42; P.dist[2] = 170; P.radius = 1.0f; P.collide = false; const float hy = .40f;
+    for (int l = 0; l < 3; l++) { MeshBuilder b; Rng g(seed); Trail T{b, g, l};      // the same throws in every version, so that nothing jumps
+        for (float s : {-1.f, 1.f}) { for (int k = 0; k < 10; k++) T.vine({s * (hx - .13f) + g.gauss() * .095f, -hy - .02f, .015f}, {0, -1, 0}, g.range(.26f, .66f)); for (int k = 0; k < 5; k++) T.vine({s * (hx + .02f), -hy + .10f + .14f * k + g.gauss() * .03f, .015f}, {s, 0, 0}, g.range(.12f, .42f)); }
+        for (int k = 0; k < 3; k++) T.vine({g.range(-.22f, .22f), -hy - .02f, .015f}, {0, -1, 0}, g.range(.07f, .16f));
+        for (int k = 0; k < 420; k++) { const float x = g.range(-hx, hx), y = g.range(-hy, hy), e = std::fabs(x) / hx, h = .07f + .17f * e; const vec3 p{x * 1.03f, y * 1.03f, g.range(.01f, h)}, n = T.facing(normalize(vec3{x * 1.6f, y * 1.8f, .35f})); const float sz = g.range(.045f, .075f); const int c = g.i(44); const Tint t{uint8_t(62 + c), uint8_t(78 + c), uint8_t(40 + c / 2)}; T.leaf(p, n, sz * (l == 0 ? 1.f : l == 1 ? 1.7f : 2.8f), t, t, l == 0 || k % (l == 1 ? 3 : 9) == 0); }
+        for (int k = 0; k < 104; k++) { const float s = k & 1 ? 1.f : -1.f, x = s * std::min(hx + .05f, hx - .16f + std::fabs(g.gauss()) * .11f * (g.f() < .5f ? -1.4f : 1.f)), y = g.range(-hy - .05f, hy - .1f), z = .08f + g.f() * .21f; const vec3 n = normalize(vec3{g.gauss() * .5f + s * .2f, -.8f + g.gauss() * .4f, .75f}); const float r = g.range(.020f, .029f); if (!l && k % 3 == 0) { b.tint = {92, 124, 60}; b.tube({{x * .96f, y * .96f, .0f}, {x, y, z - .004f}}, .0018f, 3, M_PAINT); } if (l < 2 || k % 3 == 0) T.flower({x, y, z}, n, r); }
+        b.tint = {}; P.lod[l].v = b.v; P.lod[l].i = b.i; if (getenv("SHRUBSTATS")) fprintf(stderr, "%s %d: %zu triangles\n", name, l, b.i.size() / 3); }
+    w.addProto(std::move(P));
+}
+void gateBoxes(World& w) {
+    trailProto(w, "fl_gatetrail0_warm", .56f, 71); trailProto(w, "fl_gatetrail1_warm", .42f, 72); int k = 0;
+    auto box = [&](float x, float y, bool narrow) {
+        const float z = w.groundZ(x, y) + .92f; for (int i = 0; i < 4; i++) cold(w, {x, y}, .30f, {("shrub_yew_" + std::to_string(i)).c_str()}); cold(w, {x, y}, .30f, {narrow ? "gate_core1" : "gate_core0"}); cold(w, {x - .43f, y}, .25f, {"gate_ivy"});
+        const float u = hashf(int(y * 113), 7); w.put(narrow ? "fl_gatetrail1_warm" : "fl_gatetrail0_warm", {x, y, z}, -PI / 2, 0, 0, {}, 1, u); warmShrub(w, "yewcone", 0, 1, 3.1f, {x, y, z - .03f}, .325f + .02f * u, .80f + .06f * u, 2.1f * float(k++), {236, 250, 196}, 0); };
+    for (int i = 0; i < 3; i++) box(-117.83f, -109.44f - 1.31f * i, false); const float Y[4] = {-94.92f, -93.98f, -90.62f, -89.66f}; for (int i = 0; i < 4; i++) box(-117.62f - .10f * (i & 1), Y[i], true);      // as in gate.cpp
+}
 }
 void floraDoors(World& w) {
+    gateBoxes(w);
     // Journalism: one at either side of the middle door, one farther along the wall
     for (vec2 q : {vec2{-93.39f, -139.23f}, vec2{-89.50f, -139.25f}, vec2{-84.1f, -139.15f}}) cold(w, q, .75f, {"pz_pot", "pz_tub", "shrub_box_0", "shrub_box_1"});
     ballTub(w, {-88.86f, -139.42f, 41.18f}, .39f, .92f); ballTub(w, {-92.46f, -139.55f, 41.18f}, .37f, .84f); ballTub(w, {-84.50f, -139.30f, 41.20f}, .39f, .84f);      // placed from two seconds of the owner's film each (128 to 132)
