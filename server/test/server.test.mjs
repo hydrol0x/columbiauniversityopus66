@@ -104,7 +104,7 @@ test("deleting removes everything, and only an administrator deletes others", as
 
 test("nonsense harms nobody", async () => {
     const watcher = await server.enter((await server.join("Watcher")).token), { token, person: { id } } = await server.join("Noise"), N = await server.enter(token);
-    for (const bad of ["", "{", "null", "[]", "7", '{"t":7}', '{"t":"hello","token":{}}', "x".repeat(5000), new Uint8Array(0), new Uint8Array(19), new Uint8Array(21), new Uint8Array(20).fill(255), new Uint8Array(100000)]) N.send(bad);
+    for (const bad of ["", "{", "null", "[]", "7", '{"t":7}', '{"t":"hello","token":{}}', "x".repeat(5000), new Uint8Array(0), new Uint8Array(19), new Uint8Array(21), new Uint8Array(20).fill(255), new Uint8Array(60000)]) N.send(bad);
     N.move({ x: 5, y: 5 }); await pause(300); near(watcher.moves.at(-1).list[0].x, 5); assert.equal(N.closed, null);
     for (let i = 0; i < 12; i++) N.send("?"); assert.equal((await N.gone()).code, 1008); await watcher.next(m => m.t === "out" && m.p.id === id);
     const F = await server.enter(token); for (let i = 0; i < 1000; i++) F.move({ x: i % 50 }); assert.equal((await F.gone()).code, 1008, "a flood is shown out");
@@ -126,7 +126,7 @@ test("a restart keeps the accounts and logs out who was cut off", async () => {
 });
 
 test("sixty players moving ten times a second; a full campus; too many joins", async t => {
-    const people = await Promise.all(Array.from({ length: 60 }, (_, i) => server.join("Runner " + (i + 1)))), sockets = await Promise.all(people.map(p => server.enter(p.token))), sent = new Map(people.map(p => [p.person.id, []])), late = [], waits = [];
+    const people = await Promise.all(Array.from({ length: 60 }, (_, i) => server.join("Runner " + (i + 1)))), sockets = await Promise.all(people.map((p, i) => server.enter(p.token, { from: "192.0.2." + i % 6 }))), sent = new Map(people.map(p => [p.person.id, []])), late = [], waits = [];
     let hellos = Math.max(...sockets.map(s => s.bytes)); for (const s of sockets) { s.bytes = 0; s.onMoves = m => { const now = performance.now(); for (const e of m.list) { const at = sent.get(e.id)[e.view]; late.push(now - at); waits.push(e.age); } }; }
     const seconds = 6; for (let k = 0; k < seconds * 10; k++) { const next = performance.now() + 100; sockets.forEach((s, i) => { sent.get(people[i].person.id)[k] = performance.now(); s.move({ view: k, speed: 30, x: k / 10, y: i, z: 29 }); }); await pause(Math.max(0, next - performance.now())); }
     await pause(300); late.sort((a, b) => a - b); const got = sockets.reduce((n, s) => n + s.moves.reduce((n, m) => n + m.list.length, 0), 0), all = 60 * 59 * seconds * 10, kb = sockets.reduce((n, s) => n + s.bytes, 0) / 60 / seconds / 1024;
@@ -134,9 +134,9 @@ test("sixty players moving ten times a second; a full campus; too many joins", a
     assert.ok(got / all > .5 && got <= all); assert.ok(late[late.length * .95 | 0] < 1000);      // a busy machine puts more of them together; the line above tells how it really was
     assert.ok(kb < 16); assert.ok(sockets.every(s => !s.closed && s.moves.length <= seconds * 10 + 5));
 
-    const more = await Promise.all(Array.from({ length: 11 }, (_, i) => server.join("Guest " + (i + 1)))), extra = []; for (const p of more) extra.push(await server.enter(p.token));
+    const more = await Promise.all(Array.from({ length: 11 }, (_, i) => server.join("Guest " + (i + 1)))), extra = []; for (const p of more) extra.push(await server.enter(p.token, { from: "192.0.2.9" }));
     assert.ok(extra.slice(0, 10).every(s => s.hi)); assert.equal(extra[10].all[0].why, "full"); assert.match(extra[10].all[0].error, /full/); assert.equal((await extra[10].gone()).code, 4003);
-    const back = await server.enter(people[0].token); assert.ok(back.hi, "who is already here may change windows");
+    const back = await server.enter(people[0].token, { from: "192.0.2.0" }); assert.ok(back.hi, "who is already here may change windows");
     await pause(5100); const w = await ask("GET", "/api/world"); assert.equal(w.json.online, 70); assert.ok(w.json.people.length >= 71); assert.match(w.headers.get("cache-control"), /max-age=5/); assert.ok(!/token|hash/.test(w.text));
     await Promise.all([...sockets, ...extra, back].map(s => s.close())); assert.equal((await ask("GET", "/api/world")).json.online, 70, "from the cache for some seconds");
     let last; for (let i = 0; i < 160 && last?.status !== 429; i++) last = await ask("POST", "/api/join", { body: { name: "Many", school: "gs", look: {} } }); assert.equal(last.status, 429); assert.ok(+last.headers.get("retry-after") >= 1); assert.ok(last.json.error);

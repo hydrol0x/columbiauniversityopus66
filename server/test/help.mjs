@@ -43,7 +43,7 @@ export class Server {
 }
 
 export class Client {
-    constructor(server, { origin = ORIGIN, ping = true } = {}) { this.ws = new WebSocket(server.url.replace("http", "ws") + "/api/ws", { origin, perMessageDeflate: false }); this.ping = ping; this.all = []; this.moves = []; this.waits = []; this.bytes = 0; this.closed = null; }
+    constructor(server, { origin = ORIGIN, ping = true, from } = {}) { this.ws = new WebSocket(server.url.replace("http", "ws") + "/api/ws", { origin, perMessageDeflate: false, headers: from ? { "CF-Connecting-IP": from } : {} }); /* from: as if from another address */ this.ping = ping; this.all = []; this.moves = []; this.waits = []; this.bytes = 0; this.closed = null; }
     open() {
         this.ws.on("message", (data, binary) => {
             this.bytes += data.length;

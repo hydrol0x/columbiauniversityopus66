@@ -52,12 +52,14 @@ Name, school, look, face (made from the photograph on the player's device; the p
 
 | | |
 |---|---|
-| online at once | 200 |
+| online at once | 200; when three quarters of the places are taken, addresses that have a quarter of all get no more |
+| connections from one address | 300 at once, then one a second; 50 that have not said who they are, each for ten seconds at most |
+| the same account coming in | 20 times at once, then every 3 s |
 | new accounts from one address | 150 at once, then 4 a minute (a whole lecture hall shares one address) |
 | changes of one account | 30 at once, then 3 a minute |
 | codes for another device | one valid at a time, ten minutes; 60 guesses from one address, then 2 a minute |
 | results of "Test this device" from one address | 20 at once, then one a minute; 2 KB each |
-| messages of one connection | 15 a second, what is over is dropped |
+| messages of one connection | 15 a second, what is over is dropped; one of more than 64 KB ends it |
 | logged out for silence | after 75 s, noticed at the next half minute |
 
 Measured with `wrangler dev` on a busy machine with four cores: 60 people moving 10 times a second see each other after about 80 ms (99 % within 120 to 200) and receive 14 KB a second each; 200 people moving 3 times a second, 100 to 160 ms (99 % within 200 to 370), also 14 KB. Nearly all of the work is the runtime taking in a message, about half a millisecond whatever is done with it. That is why a crowd sends less often: at 5 times a second from each of 200 the same machine fell behind. The first message with 1,500 characters in it has 565 KB.

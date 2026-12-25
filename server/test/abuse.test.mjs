@@ -1,0 +1,23 @@
+// What somebody can do who means harm: one machine against everybody else.
+import test, { before, after } from "node:test";
+import assert from "node:assert/strict";
+import { Client, Server, pause } from "./help.mjs";
+
+const server = new Server({ BEAT: 2, MOST_ONLINE: 40 }), HERE = "198.51.100.7", THERE = "203.0.113.9"; before(() => server.start()); after(async () => { await server.stop(); server.clean(); });
+
+test("sockets that never say who they are keep nobody out, whatever they send", async () => {
+    const S = []; let refused = 0; for (let i = 0; i < 80; i++) { const c = new Client(server, { from: HERE }); try { await c.open(); S.push(c); } catch (e) { assert.match(e.message, /503/); refused++; } }
+    assert.equal(S.length, 50, "one address has only so many of them"); assert.equal(refused, 30);
+    const p = await server.join("Real"), P = await server.enter(p.token, { from: THERE }); assert.ok(P.hi, "others get in meanwhile"); await P.close();
+    await pause(12500); assert.equal(S.filter(c => !c.closed).length, 0, "their pings do not keep them"); const Q = await server.enter(p.token, { from: HERE }); assert.ok(Q.hi); await Q.close();
+});
+test("one address alone cannot fill the campus", async () => {
+    const people = await Promise.all(Array.from({ length: 42 }, (_, i) => server.join("Extra " + (i + 1)))), A = []; for (const p of people) A.push(await server.enter(p.token, { from: HERE }));
+    assert.equal(A.filter(a => a.hi).length, 30); assert.equal(A.at(-1).all[0].why, "full"); assert.ok(A[0].hi && (await server.enter(people[0].token, { from: HERE })).hi, "who is here may change windows");
+    const more = []; for (const p of people.slice(30)) more.push(await server.enter(p.token, { from: THERE })); assert.equal(more.filter(a => a.hi).length, 10); await Promise.all([...A, ...more].map(c => c.close()));
+});
+test("an account cannot come and go without end, and a huge message ends the talk at once", async () => {
+    const p = await server.join("Restless"), other = await server.enter((await server.join("Other")).token); let n = 0, last; for (; n < 60; n++) { last = await server.enter(p.token, { ping: false }).catch(() => null); if (!last) break; last.ws.close(); }
+    assert.ok(n >= 19 && n <= 24, n + " times"); assert.ok(other.all.filter(m => m.t === "in").length <= n);
+    const H = await server.enter((await server.join("Huge")).token); H.send(new Uint8Array(2 << 20)); assert.equal((await H.gone()).code, 1009); await other.close();
+});
