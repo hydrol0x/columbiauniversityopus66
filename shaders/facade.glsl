@@ -29,6 +29,12 @@ vec2 brickPick(vec2 st, vec2 gx, vec2 gy, vec2 bond, out float tone, out vec2 id
 // Two bricks inside one quad of pixels come from far parts of the sheet. llvmpipe measures anisotropy from that jump, whatever gradients it is handed, and returns the mean
 // of the sheet: dark dashes down the middle of the joints. Such quads read one plain level, both here and on real hardware. -1: no seam.
 float seamLod(vec2 id, vec2 gx, vec2 gy) { return fwidth(id.x) + fwidth(id.y) > 0. ? max(0., .25 * log2(max(dot(gx, gx) * dot(gy, gy), 1e-24)) + log2(float(textureSize(uAlb, 0).x))) : -1.; }
+// Slates of a roof (bid, bond: as brickPick laid them): a few were put in anew and are still dark and clean, some have gone pale or rusty, and here and there one has lost its tail or a corner, so that the one below shows, in shade
+void slateWear(vec2 st, vec2 bond, vec2 id, float px, inout vec3 alb, inout float rough) {
+    float C = bond.y - floor(bond.y * .01) * 100.; vec2 f = vec2(fract(st.x * bond.x - .5 * mod(id.y, 2.)), fract(st.y * C)), h = hash22(id + 311.), g = hash22(id + 47.); float near = clamp(1.6 - px * 14., 0., 1.);
+    float l = dot(alb, vec3(.3, .59, .11)); if (h.x < .030) alb = mix(alb, l * vec3(.62, .68, .80), .85); else if (h.x < .055) alb = mix(alb, l * vec3(1.30, 1.27, 1.20), .8); else if (h.x < .072) alb = mix(alb, l * vec3(1.22, .98, .78), .6);
+    if (h.y < .012) { float e = .16 + .34 * g.x + (g.y - .5) * .9 * (f.x - .5) + .05 * (vnoise(vec2(f.x * 7., id.x)) - .5); if (g.y > .55) e = 1.24 * (f.x - .45 - .3 * g.x) * (g.x > .5 ? 1. : -1.); float d = e - f.y, a = smoothstep(-.5 * px, .5 * px, d - .01); alb *= mix(1., mix(.62, .30, smoothstep(.22, 0., d)), a * near); rough = mix(rough, .85, a * near); }
+}
 // What no sheet can hold: bricks of one firing lie in loose clusters, darker and greyer or lighter; here and there a mended patch in newer brick; faint white
 // blooms where lime comes out of the joints and spreads over the brick below. q: metres on the wall, id: the brick, gloss: roughness of the sheet (mortar is the roughest), amt: how mixed the firing is
 void brickWear(vec2 q, vec2 id, float tone, float gloss, float amt, float dist, inout vec3 alb) {
