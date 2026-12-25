@@ -6,7 +6,7 @@ import { createHash, randomBytes, randomInt, timingSafeEqual } from "node:crypto
 import { Refusal, RESULT_MOST, checkFace, checkLook, checkName, checkResult, checkSchool, readMove, withoutMove, writeMoves } from "./check.js";
 
 const OTHERS = 1500;                  // how many of those who are not here a newcomer is told of
-const WAITING = 300, WAITING_EACH = 50;      // sockets that have not said who they are, and how many of them from one address
+const WAITING = 500, WAITING_EACH = 150;     // sockets that have not said who they are, and how many of them from one address
 const BODY_MOST = 300 * 1024, TEXT_MOST = 2048, ANY_MOST = 65536;
 const START = [0, -98, 29.1, 1.5708];      // College Walk, looking at Low Library: where somebody is who never set foot on the campus
 const ROOM = 4.5e9;                   // bytes; the free plan has 5 GB in all
@@ -239,7 +239,7 @@ export class Campus extends DurableObject {
     async wake(after) { const at = Date.now() + after * 1000, set = await this.ctx.storage.getAlarm(); if (set === null || set > at) await this.ctx.storage.setAlarm(at); }
 
     async accept(request) {
-        const from = this.from(request); if (this.quick("ws:" + from, 300, 1)) throw new Refusal(429, "Too many connections have just come from where you are. Please try again in a minute.", { "Retry-After": "10" });
+        const from = this.from(request); if (this.quick("ws:" + from, 600, .33)) throw new Refusal(429, "Too many connections have just come from where you are. Please try again in a minute.", { "Retry-After": "10" });
         const waiting = [...this.sockets.values()].filter(s => !s.id);
         if (waiting.length >= WAITING || waiting.filter(s => s.from === from).length >= WAITING_EACH) throw new Refusal(503, "The campus is very busy. Please try again in a moment.");
         const { 0: theirs, 1: ours } = new WebSocketPair(); this.ctx.acceptWebSocket(ours); this.note(this.follow(ours, { from }));

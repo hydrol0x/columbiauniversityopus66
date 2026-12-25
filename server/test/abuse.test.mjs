@@ -6,8 +6,8 @@ import { Client, Server, pause } from "./help.mjs";
 const server = new Server({ BEAT: 2, MOST_ONLINE: 40 }), HERE = "198.51.100.7", THERE = "203.0.113.9"; before(() => server.start()); after(async () => { await server.stop(); server.clean(); });
 
 test("sockets that never say who they are keep nobody out, whatever they send", async () => {
-    const S = []; let refused = 0; for (let i = 0; i < 80; i++) { const c = new Client(server, { from: HERE }); try { await c.open(); S.push(c); } catch (e) { assert.match(e.message, /503/); refused++; } }
-    assert.equal(S.length, 50, "one address has only so many of them"); assert.equal(refused, 30);
+    const S = []; let refused = 0; for (let i = 0; i < 180; i++) { const c = new Client(server, { from: HERE }); try { await c.open(); S.push(c); } catch (e) { assert.match(e.message, /503/); refused++; } }
+    assert.equal(S.length, 150, "one address has only so many of them"); assert.equal(refused, 30);
     const p = await server.join("Real"), P = await server.enter(p.token, { from: THERE }); assert.ok(P.hi, "others get in meanwhile"); await P.close();
     await pause(12500); assert.equal(S.filter(c => !c.closed).length, 0, "their pings do not keep them"); const Q = await server.enter(p.token, { from: HERE }); assert.ok(Q.hi); await Q.close();
 });

@@ -63,7 +63,7 @@ Nothing is kept for ever. A character whose player has not been here for a year 
 | | |
 |---|---|
 | online at once | 200; when three quarters of the places are taken, addresses that have a quarter of all get no more |
-| connections from one address | 300 at once, then one a second; 50 that have not said who they are, each for ten seconds at most |
+| connections from one address | 600 at once, then three a second; 150 that have not said who they are, each for some ten seconds |
 | the same account coming in | 20 times at once, then every 3 s |
 | new accounts from one address | 150 at once, then 4 a minute (a whole lecture hall shares one address); 600 at once and 400 a day |
 | anything that reaches the object, from one address | 1500 at once, then 25 a second |
