@@ -2,6 +2,8 @@
 Marks: D documented; M measured in engine; E estimated; G guess. No page or picture opened.
 McKim, Mead & White 1925-28, nine-storey chemistry research building joined to Havemeyer (D). Box x -117.8..-97.95, y 102.55..133.95; inside x -117.1..-98.6, y 106..133.2 (E). Laboratories and offices are left out: only the public teaching floor counts.
 
+**Built** as part of Havemeyer (src/in_havemeyer.cpp): stair, corridor and lecture room 402. No photograph of 402 could be reached, so the room stands on the text below alone; its finishes are guessed.
+
 ## 1. Floors
 Same numbers as Havemeyer (floor 3 = campus level there).
 | floor | level E | windows M |

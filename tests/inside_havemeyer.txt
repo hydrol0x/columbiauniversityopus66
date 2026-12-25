@@ -1,0 +1,27 @@
+# Havemeyer Hall from within (src/in_havemeyer.cpp): name light x y z yaw pitch fov. Floors: 47.00 the campus floor, 309 from 47.00 to 50.49
+h1_back_to_board overcast -86.675 106.6 52.53 -90 -28.6 59.2
+h2_wing_board overcast -77.5 96.3 52.53 188 -23 59.9
+h3_wing_far overcast -77.5 96.3 52.5 158 -18 60
+h4_table_up overcast -80.4 90.9 48.9 118 9 60
+h5_seat_close overcast -82.0 95.3 48.0 118 -12 62
+h6_ceiling overcast -88 96.5 49.2 70 58 80
+h7_door overcast -84 100 50.0 236 -6 60
+e1_entering overcast -86.255 78.3 48.7 90 0 74
+e2_hall_back overcast -83.2 87.4 48.7 236 4 74
+e3_tablet overcast -91.9 80.3 48.8 158 2 50
+c1_corridor_east overcast -92.5 86.3 48.7 0 -2 70
+c2_corridor_west overcast -80 86.5 48.7 180 -2 70
+c3_floor overcast -89.5 85.5 48.6 -30 -48 60
+c4_case overcast -67.6 86.9 48.6 235 -4 60
+c5_door309 overcast -80.0 86.0 48.7 62 2 70
+t1_stair overcast -103 87.2 48.7 90 14 74
+t2_stair_down overcast -103 101.5 53.6 270 -22 74
+k1_corridor overcast -103.1 104.2 53.6 90 0 70
+k2_402_back overcast -105.6 119.6 54.4 122 -8 76
+k3_402_front overcast -106.2 131.9 53.6 222 -4 78
+k4_402_table overcast -110.4 125.6 54.0 150 -30 60
+h8_rail_end overcast -80.6 97.6 50.6 246 -14 60
+h9_parapet overcast -92.2 97.4 49.4 200 -10 60
+h10_gallery overcast -80.4 105.4 51.6 215 -8 66
+h11_stair_wing overcast -92.6 92.6 48.7 118 6 66
+h12_board_close overcast -84.4 90.9 48.9 -98 8 62
