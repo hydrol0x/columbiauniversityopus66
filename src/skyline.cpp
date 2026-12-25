@@ -229,7 +229,7 @@ void Skyline::draw(Renderer& r, const vec4 pl[6], const Camera& c) {
 void skylineArk(Ark& a) {
     if (!a.out) { state = 1; glGenVertexArrays(1, &vao); glGenVertexArrays(1, &vaoT); }
 #ifndef __EMSCRIPTEN__
-    const auto keep = cells;
+    const auto keep = cells, keepR = roads;
 #endif
     for (int k = 0; k < 2; k++) {
         GLuint b[2] = {}; const void *pv = nullptr, *pi = nullptr; size_t nv = 0, ni = 0; glBindVertexArray(k ? vaoT : vao);
@@ -244,6 +244,6 @@ void skylineArk(Ark& a) {
     }
     a(cells, roads, trees); a.texture(GL_TEXTURE_2D, tex);
 #ifndef __EMSCRIPTEN__
-    if (a.out) cells = keep;
+    if (a.out) cells = keep, roads = keepR;
 #endif
 }

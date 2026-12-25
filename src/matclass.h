@@ -4,6 +4,7 @@
 #include <string>
 enum { NCLASS = 12, NBAND = 3 };      // bands: nearer than 45 m, nearer than 90 m, farther
 int classAs(int c, int band);      // the class whose program draws c there: where two do the same work they share one
+std::string kindDefs(int kind);      // the same for placed things
 std::string classDefs(int c);      // what frame.glsl is told
 const char* className(int c);
 int stillOrder(int k);      // the k-th class to be drawn

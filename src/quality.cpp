@@ -2,20 +2,19 @@
 #include "aloft.h"
 #include "birds.h"
 #include "render.h"
+#include "switches.h"
 #include <algorithm>
 #include <cmath>
-#include <cstdio>
-#include <cstdlib>
 //                      name        scale least  drawn shown ratio  shadow  near tile  ao    ssr    pics   split  early bloom detail lines grass cover sprigs people animals aniso sky
 static const Quality T[3] = {
-    {"telephone",       .62f, .42f, .52f, 1.25f, 1.75f, 1024, 2, 2, true, false, false, false, 0, 4, .75f, .72f, 3.f,  2.6f, false, 1.6f, 1, 2, 2048},
+    {"telephone",       .62f, .42f, .52f, 1.25f, 1.75f, 1024, 2, 2, true, false, false, false, 0, 4, .62f, .62f, 3.f,  2.6f, false, 1.6f, 1, 2, 2048},
     {"standard",        .70f, .45f, 1.15f, 2.4f, 2.f,   1536, 1, 1, true, true,  false, false, 0, 5, .9f,  .85f, 1.6f, 1.5f, true,  1.2f, 2, 4, 2048},
     {"high",            1.f,  .5f,  2.72f, 8.3f, 2.f,   2048, 1, 1, true, true,  true,  true,  1, 6, 1.f,  1.f,  1.f,  1.f,  true,  1.f,  2, 8, 4096}};
 Quality gQ = T[2]; GlCan gCan; static int tier = 2, eased = 0;
 int tierNow() { return tier; } const Quality& tierOf(int k) { return T[std::clamp(k, 0, 2)]; }
 static void things(Renderer& r) {      // what may change from one frame to the next
     static const float D[4] = {1, 1, .8f, .62f}, G[4] = {1, 1.25f, 1.7f, 2.4f}; const Quality& q = T[tier]; gQ = q; gQ.nearEvery = std::min(3, q.nearEvery + (eased > 0)); gQ.tileEvery = q.tileEvery << std::min(eased, 2); gQ.detail = q.detail * D[eased]; gQ.grass = q.grass * G[eased]; gQ.cover = q.cover * G[eased]; gQ.ssr = q.ssr && eased < 2; gQ.sprigs = q.sprigs && eased < 3; gQ.people = q.people * (eased > 1 ? 1.4f : 1.f); gQ.animals = eased > 2 ? 0 : q.animals;
-    if (const char* e = getenv("QTRY"); e && tier < 2) sscanf(e, "%f,%f", &gQ.detail, &gQ.lines); /*TRY*/
+    if (tier < 2) setSwitch("runs", 1);      // a third fewer triangles of the still world, for a tenth of a millisecond of asking
     r.early = q.early; aloftShow(gQ.animals > 1);
 }
 void quality(Renderer& r, int k) {

@@ -34,7 +34,8 @@ void Occluder::build(const World& w) {
     hz.assign(size_t(AZ) * RINGS, -1e9f); fprintf(stderr, "occluder: %.0f ha of solid building\n", n / 1e4);
 }
 void Occluder::look(vec3 e) {
-    if (h.empty() || (e.x == eye.x && e.y == eye.y && e.z == eye.z && on)) return; eye = e; int i = int(e.x - OX), j = int(e.y - OY); on = !(i >= 0 && j >= 0 && i < GW && j < GH && h[size_t(j) * GW + i] > e.z);
+    const float still = tierNow() < 2 ? .3f : 0.f;      // on small devices the horizon of a place a step away does: the columns are taken half a metre lower than they are, and this is the dearest thing a walking eye asks for
+    if (h.empty() || (on && std::fabs(e.x - eye.x) <= still && std::fabs(e.y - eye.y) <= still && std::fabs(e.z - eye.z) <= still * .3f)) return; eye = e; int i = int(e.x - OX), j = int(e.y - OY); on = !(i >= 0 && j >= 0 && i < GW && j < GH && h[size_t(j) * GW + i] > e.z);
     parallelFor(AZ, [&](int a) { float t = (a + .5f) * 2 * PI / AZ, cx = std::cos(t), cy = std::sin(t), m = -1e9f; float* r = &hz[size_t(a) * RINGS]; for (int k = 0; k < RINGS; k++) { float d = ringAt(k); int i = int(std::floor(e.x + cx * d - OX)), j = int(std::floor(e.y + cy * d - OY)); if (i >= 0 && j >= 0 && i < GW && j < GH) { float z = h[size_t(j) * GW + i]; if (d > 60) z = std::max(z, land[size_t(j / 3) * size_t(GW / 3) + size_t(i / 3)]); m = std::max(m, (z - e.z) / d); } r[k] = m; } }, 90);
 }
 bool Occluder::hidden(vec3 lo, vec3 hi) const {

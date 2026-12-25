@@ -1,6 +1,6 @@
 #!/bin/sh
 # Builds the browser version into build-web/site: the engine without anything that builds the world, the world cooked for every tier by the finished native build in build/, and the page.
-# Needs emscripten (3.1.60 or newer), Python with Pillow. TIERS="0 1" cooks only these; SKIPCOOK=1 takes the blocks that are there. Cooking takes some two minutes and 6 GB a tier; without a graphics card start it with "xvfb-run -a".
+# Needs emscripten (3.1.60 or newer), Python with Pillow. TIERS=01 cooks only these; SKIPCOOK=1 takes the blocks that are there. Cooking takes some five minutes and 7 GB; without a graphics card start it with "xvfb-run -a".
 set -e
 cd "$(dirname "$0")/.."; mkdir -p build-web/o build-web/site
 python3 tools/check_shaders.py
@@ -14,6 +14,6 @@ for f in $LIST; do o=build-web/o/$(basename "$f" .cpp).o; if [ ! -f "$o" ] || [ 
 O=$(for f in $LIST; do echo build-web/o/$(basename "$f" .cpp).o; done)
 em++ -O3 -msimd128 $O -o build-web/engine.js -Wl,--gc-sections -Wl,--wrap=stbi_load_from_memory -s USE_GLFW=3 -s MIN_WEBGL_VERSION=2 -s MAX_WEBGL_VERSION=2 -s ALLOW_MEMORY_GROWTH=1 -s MAXIMUM_MEMORY=2GB -s INITIAL_MEMORY=64MB -s MEMORY_GROWTH_GEOMETRIC_STEP=0.05 -s STACK_SIZE=1MB \
   -s EXPORTED_FUNCTIONS=_malloc,_free -s EXPORTED_RUNTIME_METHODS=ccall,UTF8ToString,HEAPU8,HEAPF32 -s INVOKE_RUN=0 -s MODULARIZE=1 -s EXPORT_ES6=1 -s EXPORT_NAME=createEngine -s ENVIRONMENT=web -Wl,--error-limit=0 ${LINK:-}
-if [ -z "$SKIPCOOK" ]; then for t in ${TIERS:-0 1 2}; do NOPICS=1 build/morningside --cook "build-web/cooked$t" "$t"; done; fi
+if [ -z "$SKIPCOOK" ]; then NOPICS=1 build/morningside --cook build-web/cooked "${TIERS:-012}"; fi
 python3 tools/web_bundle.py
 (cd web && tar cf - --exclude=./dev --exclude=./test .) | tar xf - -C build-web/site      # the page

@@ -22,6 +22,7 @@ struct Ark {
     template <class T, class... R> void operator()(T& a, R&... r) { one(a); (one(r), ...); }
     void triangles(std::vector<uint32_t>& i);                                      // three numbers of corners for each
     void index(uint32_t* p, size_t n);
+    void corners(Vtx* v, size_t n, float steps, float uvSteps, bool fine); void copies(std::vector<Inst>& v);
     void buffer(GLenum target, GLuint& id, size_t size, const void* data = nullptr, size_t many = 0);                           // a buffer that is filled once, of elements of `size` bytes; target: GL_ARRAY_BUFFER or GL_ELEMENT_ARRAY_BUFFER, bound to it afterwards
     void texture(GLenum target, GLuint& id);                                       // a texture that is made once from the world, with all its levels and how it is looked up
 private:
@@ -32,5 +33,5 @@ size_t bytesOf(GLuint buffer); void bytesFrom(GLuint buffer, void* to, size_t n)
 struct Player; struct Renderer;
 // what each part keeps
 void trafficArk(Ark& a); void soundArk(Ark& a, World& w, const Bvh& walls); void birdsArk(Ark& a, const World& w, const Bvh& col); void aloftArk(Ark& a, const World& w, const Bvh& col); void soarArk(Ark& a, const World& w, const Bvh& col); void squirrelsArk(Ark& a, const World& w, const Bvh& col);
-void stringsArk(Ark& a); void fountainsArk(Ark& a); void sprigArk(Ark& a); void roomsArk(Ark& a); void indoorsArk(Ark& a); void skylineArk(Ark& a); void personArk(Ark& a);
+void stringsArk(Ark& a); void fountainsArk(Ark& a); void sprigArk(Ark& a); void roomsArk(Ark& a); void indoorsArk(Ark& a); void skylineArk(Ark& a); void personArk(Ark& a); void walkArk(Ark& a, Bvh& b, float steps);
 namespace chapel { void ark(Ark& a); }
