@@ -135,6 +135,9 @@ void main() {
     vUV = uv; vMat = mat; vCa = mat < 3 || mat == 10 || (mat > 26 && mat < 33) ? keep : aE.w;
   #endif
     gl_Position = uLVP * vec4(p, 1.);
+  #ifndef INST
+    if ((uIn0.w > 0. || uIn1.w > 1.5) && aE.z < .002 && mat != CITYWALL && all(greaterThan(p, uIn0.xyz)) && all(lessThan(p, uIn1.xyz))) gl_Position = vec4(2., 2., 2., 1.);      // nor does a lit set shade the true rooms while they are shown
+  #endif
   #if defined(INST) && KIND == 3
     if (uCar > 0 && mat == RUBBERM && ln.z > .9 && L.z < .06) gl_Position = vec4(2., 2., 2., 1.);      // the dark patch painted on the road under a car (car.glsl) is no thing that could throw a shadow: it made a box of it
   #endif
@@ -169,7 +172,7 @@ void main() {
 #ifndef SHADOW
     bool within = uIn0.w > 0. && all(greaterThan(p, uIn0.xyz)) && all(lessThan(p, uIn1.xyz)); if (within && (mat == GLASS || mat == CURTAIN || mat == LITROOM)) gl_Position = vec4(2., 2., 2., 1.);
   #ifndef INST
-    if (within && aE.z < .002 && mat != CITYWALL) gl_Position = vec4(2., 2., 2., 1.);      // what stands lit behind glass for those outside (it carries its own light, see gbuffer.frag): within, the interior stands in its place
+    bool shown = uIn1.w > 1.5 && all(greaterThan(p, uIn0.xyz)) && all(lessThan(p, uIn1.xyz)); if ((within || shown) && aE.z < .002 && mat != CITYWALL) gl_Position = vec4(2., 2., 2., 1.);      // what stands lit behind glass for those outside (it carries its own light, see gbuffer.frag): within, the interior stands in its place
   #endif
 #endif
 #ifdef INST
