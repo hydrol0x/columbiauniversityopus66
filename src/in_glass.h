@@ -30,6 +30,8 @@ struct Window {
         if (leadW > 0) round(s, leadW, y);
     }
     void line(const Shape& p, float w, int layer) { for (size_t e = 0; e + 1 < p.size(); e++) strip(p[e], p[e + 1], w, -.004f * layer - .002f, false); }      // painted on, or a wire
-    void flat(const Shape& s0, int layer, vec3 c, float leadW = 0) { lay(s0, layer, Cells{{9, 9}, 0, 0}, [c](vec2) { return c; }, leadW, 0); }
+    void flat(const Shape& s0, int layer, vec3 c, float leadW = 0) {      // one piece of one colour, however small; its outline has to be about convex
+        Shape s; for (auto& p : s0) if (s.empty() || length(p - s.back()) > .0004f) s.push_back(p); while (s.size() > 3 && length(s.back() - s[0]) < .0004f) s.pop_back(); if (s.size() < 3) return; if (areaOf(s) < 0) std::reverse(s.begin(), s.end()); const float y = -.004f * layer; vec2 mid{0, 0}; for (auto& p : s) mid = mid + p * (1.f / s.size()); Rng g(uint64_t(seed++) * 77 + 5); const float ang = g.range(0, 6.28f), v = 1 + g.range(-.06f, .06f); const vec2 way{std::cos(ang), std::sin(ang)}; const Mat m = k.use(pane); const uint32_t o = uint32_t(k.v.size());
+        auto put = [&](vec2 p) { k.tint = of(c * (v * (1 + .9f * dot(p - mid, way)))); k.vert({p.x, y, p.y}, {0, 1, 0}, p.x, p.y, m); }; put(mid); for (auto& p : s) put(p); const uint32_t n = uint32_t(s.size()); for (uint32_t e = 0; e < n; e++) k.i.insert(k.i.end(), {o, o + 1 + e, o + 1 + (e + 1) % n}); if (leadW > 0) round(s, leadW, y); }
 };
 }
