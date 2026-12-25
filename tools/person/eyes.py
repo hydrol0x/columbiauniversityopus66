@@ -6,7 +6,7 @@ import numpy as np
 from PIL import Image
 from bodies import *
 N = 1024; H = N // 2; MID = np.array([[.1465, .3535], [.3535, .1484]]); RING = .0495; IRIS = .030; g = np.random.default_rng(3)
-J, up, P, pics = everybody()[0]; d, t = P['eyes']['r'][0]; p = d['p'].astype(float); n = normals(d); uv = d['uv'] / 65535.
+J, up, P, pics = everybody()[0]; d, t = P['eyes']['r'][0]; p = d['p'].astype(float); n = normals(d); uv = gaze(0, d) / 65535.
 hd, ht = P['head']['r'][0]; hp = hd['p'].astype(float)
 def smooth(a, b, x): k = np.clip((x - a) / (b - a), 0, 1); return k * k * (3 - 2 * k)
 def blur(a, r):
@@ -45,6 +45,5 @@ for e, m in enumerate(MID):
     big = blur(np.asarray(Image.fromarray(see.astype(np.float32)).resize((H, H), Image.BICUBIC)), 3); print('   open: middle', big[int(m[1] * N), int(m[0] * N)].round(2), 'above', big[int((m[1] - .045) * N), int(m[0] * N)].round(2), 'below', big[int((m[1] + .045) * N), int(m[0] * N)].round(2)); alpha[own] = big[own]
 nrm = blur(nrm, 1.5)
 C, A_, R_ = (np.asarray(Image.open('%s/03_eyes_%s.jpg' % (ROOT, k)).convert(m)).copy() for k, m in (('c', 'RGB'), ('h', 'L'), ('n', 'RGB')))
-Image.fromarray(np.vstack([np.uint8(srgb(col) * 255 + .5), np.uint8(np.repeat(alpha[..., None] * 255, 3, 2)), np.uint8(np.dstack([nrm * .5 + .5, np.zeros((H, H))]) * 255)])).save('/tmp/claude-0/s/108352178195/scratchpad/people/eyes_try.png')
 C[:H, :H] = np.uint8(srgb(col) * 255 + .5); A_[:H, :H] = np.uint8(np.clip(alpha, 0, 1) * 255 + .5); R_[:H, :H, :2] = np.uint8(np.clip(nrm * .5 + .5, 0, 1) * 255 + .5); R_[:H, :H, 2] = int(.10 * 255)
 Image.fromarray(C).save(ROOT + '/03_eyes_c.jpg', quality=93, subsampling=0); Image.fromarray(A_).save(ROOT + '/03_eyes_h.jpg', quality=92); Image.fromarray(R_).save(ROOT + '/03_eyes_n.jpg', quality=93, subsampling=0)
