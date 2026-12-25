@@ -132,3 +132,16 @@ The owner likes how the boards of the deck by the Northwest Corner Building are 
 - DONE `h1 overcast 334.48 -123.47 1.66 -53 -23 60`: Morningside Park, grey nothing between the boulders and the steps, 0.8 x 0.5 m.
 - `h2 overcast -467.39 -455.89 1.66 57 -48 60`: Riverside, a gap where a wall's end meets the wall beside it, 0.1 m.
 - DONE `h3 overcast -220.30 309.70 1.66 77 -15 60`: yard with stone houses, a strip between the paving and the wall, 0.2 x 0.6 m.
+
+## Faults the owner photographed on 25 December 2026
+IN PROGRESS: Claude (main session), 25 December, branches panes60, ground-dec25, plaza-dec25.
+- Stone: dark outline round slabs, wall caps and mouldings; light line at Fairchild's corner. Fixed in panes60, to be looked at.
+- Shade on the ground: blotches on the strip round the reading room of Uris, black smudge in the mulch by Pupin's door, a dark streak before Pupin's porch, bright lines at the feet of planters and walls.
+- Ramp to the plaza north of Uris: brown triangles in the paving; the ends of both parapets.
+- Computer Center (west side of Uris): door, frame and lamp are plain boxes.
+- Brick borders that break at the corners of beds; purple slabs with concrete notches; the low granite wall by the lawn steps with joints that do not meet.
+- Marble Goetze bench: gap under the end, crude scroll. Iron hoop fence that stands in the walk. Fallen leaves as polygons.
+- Notice on Northwest Corner Building's glass still a grey board. Trailing leaves of the black planters are squares.
+- Butler's terrace: post of the emergency box without a foot, plain book returns, pale smear on the bricks.
+- Things that stand in odd places: tables over steps, lamps beside the middle of their piers, benches askew, over the whole map (`--clips OUT.txt` lists those that touch, lines "over" those that reach across a step).
+- LATER, wanted by the owner: the bed at the round north end of Uris Hall is bare earth and in reality a planted garden (tour 530, 532: small green plants in rows, stakes, low brick wall with a pale cap).
