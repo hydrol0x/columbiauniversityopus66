@@ -141,7 +141,10 @@ struct Sighter {      // sees what the renderer keeps to itself
             const int i0 = std::max(0, at(x0 - px)), i1 = std::min(T8 - 1, at(x1 + px)), j0 = std::max(0, at(y0 - px)), j1 = std::min(T8 - 1, at(y1 + px)); for (int j = j0; j <= j1; j++) for (int i = i0; i <= i1; i++) if (farthest(f, i, j) < n) return false; return true;
         }
         float farthest(int f, int i, int j) { const size_t q = (size_t(f) * T8 + size_t(j)) * T8 + size_t(i); if (old[q]) { old[q] = 0; float m = 1e9f; const float* s = &z[(size_t(f) * N + size_t(j) * 8) * N + size_t(i) * 8]; for (int y1 = 0; y1 < 8; y1++, s += N) for (int x1 = 0; x1 < 8; x1++) m = std::min(m, s[x1]); far[q] = m; } return far[q]; }
-        bool hidden(vec3 lo, vec3 hi) { for (int f = 0; f < FACES; f++) { vec3 a, b; turned(f, lo - e, hi - e, a, b); if (in(a, b) && !behind(f, a, b)) return false; } return true; }
+        bool hidden(vec3 lo, vec3 hi) {
+            const vec3 l = lo - e, h = hi - e; const float x = std::max(std::max(l.x, -h.x), 0.f), y = std::max(std::max(l.y, -h.y), 0.f), z1 = std::max(std::max(l.z, -h.z), 0.f);      // how far off it begins along each axis: a side sees nothing of a box that ends nearer along its own
+            const float off[FACES] = {h.x, h.y, -l.x, -l.y, h.z, -l.z}, need[FACES] = {std::max(y, z1), std::max(x, z1), std::max(y, z1), std::max(x, z1), std::max(x, y), std::max(x, y)};
+            for (int f = 0; f < FACES; f++) if (off[f] > NEAR && off[f] > need[f]) { vec3 a, b; turned(f, l, h, a, b); if (!behind(f, a, b)) return false; } return true; }
         void face(int f, const float* px, const float* py, const float* v, float* zf) {      // one triangle, in pixels
             const float lo = std::min({py[0], py[1], py[2]}), hi = std::max({py[0], py[1], py[2]}), xl = std::min({px[0], px[1], px[2]}), xh = std::max({px[0], px[1], px[2]}); if (hi < 0 || lo >= N || xh < 0 || xl >= N) return;
             const int j0 = std::max(0, int(std::ceil(lo - .5f))), j1 = std::min(N - 1, int(std::floor(hi - .5f))), c0 = std::max(0, int(std::ceil(xl - .5f))), c1 = std::min(N - 1, int(std::floor(xh - .5f))); if (j0 > j1 || c0 > c1) return;
@@ -247,7 +250,7 @@ void Sighter::stand() {
         for (float a : {std::max(g, s), s < g - 3 ? s : -1e9f}) { const int k = n++; if (a < -1e8f) continue; Bvh::Hit h; float at = a; if (me.col.trace({x, y, a + 2.2f}, {0, 0, -1}, 5, h)) at = a + 2.2f - h.t; if (roomAt({x, y, at}) || me.col.occluded({x, y, at + .4f}, {0, 0, 1}, 1.1f)) continue; f[size_t(k)] = at; } } });
 }
 void Sighter::see(Round& o, vec3 eye) const {
-    o.begin(eye); o.order.clear(); for (size_t k = 0; k < piece.size(); k++) if (piece[k].n) { if (which[k]) { const auto& c = R.cells[size_t(R.chunks[k].cell)]; if ((boxDist(eye, c.lo, c.hi) > 100) != (which[k] == 1)) continue; } o.order.push_back({boxDist(eye, R.chunks[k].lo, R.chunks[k].hi), uint32_t(k)}); }
+    o.begin(eye); o.order.clear(); for (size_t k = 0; k < piece.size(); k++) if (piece[k].n) { if (which[k]) { const auto& c = R.cells[size_t(R.chunks[k].cell)]; if ((boxDist(eye, c.lo, c.hi) > 45) != (which[k] == 1)) continue; } o.order.push_back({boxDist(eye, R.chunks[k].lo, R.chunks[k].hi), uint32_t(k)}); }
     for (size_t k = 0; k < thing.size(); k++) { auto& t = thing[k]; if (t.k == ~0u || !firm[t.k]) continue; const Proto& P = w.protos[t.k]; const float d = boxDist(eye, t.lo, t.hi); if (d < P.dist[P.nlod - 1]) o.order.push_back({d, uint32_t(piece.size() + k)}); } std::sort(o.order.begin(), o.order.end());
     auto put = [&](size_t n) { o.x.resize(n); o.y.resize(n); o.d.resize(n); }; const float SURE = .4f;      // as far as this part of its distance a thing is drawn by every device: a window that is not there any more shows what lies behind it
     auto lay = [&](bool late) {
