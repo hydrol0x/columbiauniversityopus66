@@ -40,8 +40,9 @@ git merge origin/main
 | Birds and squirrels, more lifelike | plumage, fur, movement, behaviour; see "Birds and squirrels" below | `src/bird*`, `src/squirrels.cpp`, `src/soar.cpp`, `shaders/bird.*`, `shaders/soar.*`, `tools/birds` | none | |
 | Glitches: find and mend | no end to it: walk about, look for what is broken, mend it; see "Glitches" below. Several can do this at once, each in a part of the map named in the line | the file in which the fault arises | none | |
 | Realism pass: find what gives it away | walk the whole map and write down everything by which one sees that it is not a photograph; finding and listing, not mending; see "Realism pass" below. Several can do this at once, each in a part of the map named in the line | `docs/REALISM.md` (new), pictures in `docs/realism/` | none | |
+| Law School bridge, SIPA and what lies round it | the owner finds many things there subtly wrong, the tables first of all; everything to be checked piece by piece against photographs of the real place; see "Law School bridge and SIPA" below | `src/area_revson*.cpp`, `src/area_tables.cpp` (the part for Revson Plaza), `src/b_law.cpp`, `src/b_sipa.cpp`, `src/b_wien*.cpp`, `src/b_casa.cpp`, `src/b_eastcampus.cpp` | none | |
 
-## More about five of them
+## More about six of them
 
 **Insides**
 
@@ -83,6 +84,14 @@ git merge origin/main
 - The same fault in many places is one line with all its places: one cause, one mending. Look first whether BACKLOG.md has it already.
 - Put the worst first. What is large enough becomes a package of its own in the table above, the rest is taken from the list like the lines in BACKLOG.md and struck through when mended. People and cars are being made anew: for them only write down what is not named above.
 - After a round of mending take the same pictures again and strike through what is gone.
+
+**Law School bridge and SIPA**
+
+- Where: Revson Plaza, the deck over Amsterdam Avenue between Philosophy Hall and the Law School (about x 108 to 210, y -80 to 0), the sunken court and the raised lawn before SIPA, the lane by Casa Italiana, the strip of setts towards Wien Hall, the foot of East Campus, and 118th Street below.
+- Tables and seats first: kind, height, thickness of the boards, legs and frames, how benches are joined to them, colour and wear, how many stand where and how they are turned. Measure in photographs against something of known size (a door, a step, a person), and write the size and its source into the file.
+- Then the rest in the same way: paving and its joints, railings and their posts, planters, beds and trees, walls and copings, lamps, bins, signs, the sculptures and their bases, doors and glass at the foot of the Law School, SIPA's columns, entrance and windows, the underside of the deck.
+- The dates of the sources differ (films of 2021 to 2026, laser heights of 2017). Where they disagree the newest holds; tents, fences and building works are left out.
+- For every correction a picture before and after from the same place, and a line in BACKLOG.md for what remains open.
 
 ## Who is working on what
 
