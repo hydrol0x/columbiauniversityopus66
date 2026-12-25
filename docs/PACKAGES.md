@@ -1,6 +1,16 @@
 # Large packages that are free to take
 
-Each one stands by itself. Whoever starts one writes that here and pushes it, so that two people do not work in the same files. The unfinished work named below is on GitHub, inside the branch `claude/vigilant-cori-keo2c1`; it has not been tested or looked through. To start from it (here the skyline):
+How this list works, for people and for their agents:
+
+1. `git pull` first, and read this list again before starting anything.
+2. Take a package: write your name under "Taken by", commit and push that line alone at once. If the push is refused, somebody was quicker: pull and look again.
+3. Only one name to a package, and only the files of that package. If others are needed, say so in the line.
+4. When it is on main and checked, cross it off: ~~strike the name of the package through~~ and write "done", the date and the commit under "Taken by". What is left over goes in as a new line.
+5. New things are added at the end of the table. Small ones stand in [BACKLOG.md](BACKLOG.md), under the same rules.
+
+The browser version, playing together and the insides of buildings are being done by the second person already and are not listed.
+
+The unfinished work named below is on GitHub, inside the branch `claude/vigilant-cori-keo2c1`; it has not been tested or looked through. To start from it (here the skyline):
 
 ```bash
 git fetch origin claude/vigilant-cori-keo2c1
