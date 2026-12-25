@@ -11,7 +11,7 @@ struct Kind { const char* name; float bloom0, bloom1, bloom2, bloom3, leaf0, lea
 static const vec3 LIME{.56f, .61f, .28f}, FRESH{.51f, .59f, .28f}, OLIVE{.60f, .60f, .27f};
 static const Kind kKinds[] = {      // gbuffer.frag knows by the number of the row which kinds have thick leaves: put new ones at the end
     {"none", 0, 0, 0, 0, 0, 1, 900, 901, 900, 901, FRESH, OLIVE, OLIVE, OLIVE, {1, 1, 1}, 0, 1, 0, 1},
-    {"plane", 0, 0, 0, 0, 110, 136, 215, 318, 292, 330, LIME, {.53f, .52f, .32f}, {.62f, .51f, .29f}, {.55f, .42f, .27f}, {1, 1, 1}, 0, 0, 0, .7f},      // olive-gold and thin by 25 September (film: 1590, 1696, 1486)
+    {"plane", 0, 0, 0, 0, 110, 136, 215, 318, 292, 330, LIME, {.60f, .55f, .22f}, {.68f, .53f, .22f}, {.58f, .42f, .24f}, {1, 1, 1}, 0, 0, 0, .7f},      // olive-gold and thin by 25 September (film: 1590, 1696, 1486)
     {"late plane", 0, 0, 0, 0, 102, 132, 220, 346, 314, 366, LIME, {.62f, .60f, .27f}, {.70f, .57f, .27f}, {.60f, .46f, .28f}, {1, 1, 1}, 0, 0, 0, .9f},      // the old plane between Lewisohn, Mathematics and Earl still hangs full of green and yellow on 4 December
     {"elm", 0, 0, 0, 0, 100, 126, 254, 309, 301, 326, LIME, {.67f, .65f, .22f}, {.90f, .73f, .18f}, {.84f, .65f, .18f}, {1, 1, 1}, 0, 1, 0, .9f},
     {"zelkova", 0, 0, 0, 0, 99, 126, 280, 305, 302, 326, LIME, {.72f, .60f, .25f}, {.76f, .46f, .20f}, {.62f, .33f, .20f}, {1, 1, 1}, 0, 1, 0, .9f},

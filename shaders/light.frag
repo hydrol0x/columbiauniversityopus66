@@ -91,6 +91,8 @@ vec3 lowSky(vec3 d, float south) { float g = smoothstep(.45, 1., -normalize(d.xy
 #define FRESH_DULL .55
 #define FRESH_RED .68
 #define TIRED_AIRY .85
+#define AIRY_BETWEEN 1.0
+#define AIRY_GOLD 0.0
 #define FRESH_EDGE .60
 #define TIRED_DEEP .30
 #define TIRED_EDGE 1.35
@@ -133,7 +135,7 @@ void main() {
     if (crown) col.b *= mix(1., LEAF_BLUE, smoothstep(1.05, .80, alb.r / max(alb.g, .001)) * (1. - .6 * LATE));
     if (uSunCol.w > 0. && crown) {      // a leaf gives back a third of its light on the far side, yellower
         float nl = dot(N, uSunDir.xyz); vec2 s = crownSun(P, rnd); s.x *= mix(1., mix(LEAF_FAR, .64, LATE), smoothstep(12., 60., dist));      /* the shade leaves throw on their neighbours is finer than the farther shadow maps */ s *= mix(1., mix(LEAF_BACK, 1., smoothstep(-.35, .45, nl)), smoothstep(12., 60., dist));      /* and what comes through the whole crown to its far side is little (July film: 138, 2148) */ vec3 H = normalize(V + uSunDir.xyz); float nh = sat(dot(N, H)), a2 = max(a * a, .01), D = nh * nh * (a2 - 1.) + 1.; D = a2 / (PI * D * D); float g1s = sat(-dot(V, uSunDir.xyz)); g1s = LEAF_SUN * (1. + 1.1 * g1s * g1s * g1s) * mix(1., TIRED_SUN, tired);      // against the sun a leaf glows a little more
-        vec3 lit = vec3(s.x) + s.y * T * (LEAF_BETWEEN * mix(1., TIRED_BETWEEN, tired));      // in the shade of other leaves only what those let through
+        float airy = LATE * sat(g2.a * 2. - 4.); T *= mix(vec3(1.), vec3(1.10, 1.02, .45), AIRY_GOLD * airy); vec3 lit = vec3(s.x) + s.y * T * (LEAF_BETWEEN * mix(1., TIRED_BETWEEN, tired) * mix(1., AIRY_BETWEEN, airy));      /* elms and near planes of late September: the sun comes yellow-green through leaf behind leaf (352, 364, 368) */      // in the shade of other leaves only what those let through
         float wide = tired * smoothstep(12., 45., dist), dull = max(wide, tired * smoothstep(.95, .75, alb.r / max(alb.g, .001))), haze = (1. - LATE) * smoothstep(25., 55., dist) * smoothstep(.80, .55, alb.b / max(alb.g, .001)) /* no blossom */; /* far crowns in July are a tenth of the scale darker in the sun than single leaves would make them: 138, 190, 2148 */ const vec3 LW = vec3(.2126, .7152, .0722); vec3 as = mix(alb, vec3(dot(alb, LW)), TIRED_GREY * dull + .12 * haze) * mix(1., TIRED_LIT, dull) * mix(1., FAR_LIT, haze), ts = mix(T, vec3(dot(T, LW)), TIRED_GREY * wide + .12 * haze) * mix(mix(mix(FRESH_DEEP, FRESH_EDGE, smoothstep(.45, .90, g0.a)), 1., LATE) /* golden autumn leaves glow as before */, mix(TIRED_DEEP, TIRED_EDGE, smoothstep(.45, .90, g0.a)), tired) * mix(1., TIRED_LIT, wide) * mix(1., FAR_LIT, haze);      // the more leaves lie between a leaf and the sun, the less it glows: a crown lights up along its edges and stays dark inside
         col += uSunCol.rgb * mix(1., ao, .5) * (lit / PI * (as * sat(nl) + ts * sat(-nl) * g1s) + s.x * D * .25 * (.04 + .96 * pow(1. - sat(dot(V, H)), 5.)) * sat(nl));
     } else if (uSunCol.w > 0. && who > 0 && who < 4) {      // and it reaches round the edge between light and shade, where only red is left; hair lets some of it through as well
