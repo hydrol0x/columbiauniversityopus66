@@ -1,0 +1,6 @@
+# Engineering Terrace in its place on the campus
+w1_yard overcast 93.0 144.6 40.2 0 2 70
+w2_window overcast 104.0 140.6 40.4 185 4 74
+w3_classroom overcast 95.0 153.6 40.3 262 4 80
+w4_yard_door overcast 100.6 145.5 40.3 180 0 74
+w5_sun at:0621-1700:clear 109.0 146.0 40.3 190 -4 80

@@ -23,6 +23,14 @@ Clear height 2.9-3.1 [E].
 ### D. Corridors: 2.4 wide, 2.7 high; white painted block, grey vinyl tile, pipes overhead on trays, coloured door frames, one long run E-W at y about 166..168.4 from Mudd to the lift, and a branch south to Schermerhorn on floor 3 [E].
 ### E. The court on top (z 46.25) and the terrace walks belong to compsci.md.
 
+## 2a. What the plan and photographs settled, and what stands in src/in_engterrace.cpp
+[P] = photograph, [L] = the building's plan of the 200 level, April 1969, shown in Bwog's tour of 2026; neither is kept in the repository.
+- [L] Classrooms 251, 252, 253 lie side by side along the yard, with its windows; corridor 42 runs east to west behind them, a second one north to south to Mudd; 254 is the room in the south arm, 259 (Stanley Thompson laboratory) east of it. General ceiling height 12 ft 1 in. This replaces the guesses in section 2: the Makerspace is **not** at x 78..98, but in the south arm.
+- **Makerspace 254**: x 98.75..117, y 135.25..154.55 (about the documented 3,000 sq ft with its shops). Tables of wood and stools in many colours are documented; shops behind glass, machines, printers and the lettering are inferred. The door to the yard (98.4, 145.5) is its own.
+- **Corridor 42** [P]: white painted block, cream tiles, black foot, one line of lamps, a map of the floor on the wall (ours is drawn anew). Its west end stops at a shut door on the way to Mudd.
+- **252** (22 computers) and **253** (28 tablet chairs, blackboard): counts documented, the rest inferred.
+- Not built: 251, floors B, 1 and 3, the passage to Schermerhorn.
+
 ## 3. Ways in
 - From Mudd floors 1-3 along the corridor [D]; from the yard: steps to the door at (98.4, 145.5), 38.72 [C]; Schermerhorn floor 3 [D].
 
