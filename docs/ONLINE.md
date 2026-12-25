@@ -51,7 +51,7 @@ Closing the socket is logging out: the character then walks on by itself.
 
 ## Logged out
 
-Where such a character is follows from its id, the place and time it was left at and the clock alone, so that every browser shows the same without the server sending anything: time is cut into slots of ten minutes; for each slot hash(id, slot) names an anchor on the campus paths (nav.bin); it walks from anchor to anchor and spends the rest of the slot standing, sitting or looking at its telephone.
+Where such a character is follows from its id, the place and time it was left at and the clock alone, so that every browser shows the same without the server sending anything: time is cut into slots of ten minutes, which begin at another moment for everybody (hash(id)); every slot belongs to another place of the campus (Low Plaza, College Walk, South Lawn, Butler, Uris, Avery, Revson Plaza ...) and has four legs, of 4, 2, 2 and 2 minutes. For each leg hash(id, leg) names a stop on the paths there (nav.bin); it walks from stop to stop at 1.2 to 1.5 m/s and spends the rest of the leg standing, looking about, or with its telephone. The first leg starts from where the player left. `src/stroll.cpp` is the function; `morningside --onlinetest` checks it.
 
 ## The page and the engine
 
@@ -59,15 +59,17 @@ C functions exported to the page (src/online.cpp); strings are UTF-8:
 
     on_clock(double unixNow)
     on_me(const char* look)                                 my own look
-    on_spawn(float x, float y, float yawDeg)
+    on_spawn(float x, float y, float yawDeg)                a free place there. (0, -98), where new characters begin, or no number at all: anywhere on College Walk before Low Library, facing it
+    on_wake(int id, double since, float x, float y, float z, float heading)      instead of on_spawn for somebody who comes back: takes over their character where it has wandered to (the arguments of on_away with one's own id)
     on_person(int id, const char* look)                     add or change
     on_move(int id, double t, int state, float pitch, float speed, float heading, float view, float x, float y, float z)
     on_away(int id, double since, float x, float y, float z, float heading)      logged out: walks on by itself
     on_gone(int id)
     on_face(int id /* 0: mine */, const uint8_t* rgba /* 512*512*4 */, const int8_t* shape /* 48*48*3 */)
-    on_input(float ahead, float aside, float turn, float tilt, int buttons)      touch: -1..1, radians since the last call, bits: 1 jog 2 sprint 4 jump 8 crouch (held)
-    on_zoom(float clicks); on_keys(int on)                  0: the page has the keyboard (menu, player list, typing)
-    const float* on_state()                                 state, pitch, speed, heading, view, x, y, z, camera distance (0: first person)
-    const float* on_tags()                                  n, then n times: id, x, y (0..1 of the canvas, above the head), pixels a metre has there, opacity (0 behind walls), distance, 1 if logged out
+    on_input(float ahead, float aside, float turn, float tilt, int buttons)      touch: -1..1, held until the next call; radians since the last call, turn anticlockwise (to the left), tilt upwards; bits: 1 jog 2 sprint 4 jump 8 crouch (held)
+    on_zoom(float clicks); on_keys(int on)                  clicks of a wheel or parts of one, positive nearer, through to first person; 0: the page has the keyboard (menu, player list, typing)
+    on_crowd(int most, int close)                           how many of the others are drawn at most (100), and how many of them with the full gait (8): less for weak devices
+    const float* on_state()                                 state, pitch, speed, heading, view, x, y, z (of the ground, smooth over steps), camera distance (0: first person)
+    const float* on_tags()                                  n, then n times: id, x, y (0..1 of the canvas, above the head), CSS pixels a metre has there, opacity (0 behind walls), distance, 1 if logged out. The player's own, while they see themselves from outside, has id 0. Everybody within 60 m is told, those behind the camera with opacity 0
 
 web_start and the quality tiers are described in web/app.js.

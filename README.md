@@ -48,11 +48,11 @@ runs the same without the step that draws the depth of nearby buildings first. T
 | Space | Jump; with W before an edge of up to 1.3 m, climb onto it, or over a fence or a wall of that height |
 | X, or hold left Ctrl | Crouch (Ctrl not in a browser, where Ctrl and W close the page) |
 | Z | A gear faster, to cross the map: W jogs, Shift sprints, Shift twice does 12 m/s |
-| C, mouse wheel | Look over the walker's shoulder or through their eyes; the wheel moves the camera away and back in |
+| C, mouse wheel | Look over the walker's shoulder, as at the start, or through their eyes; the wheel moves the camera in, through to the eyes, and away again |
 | O | Clothes of the walker: by season, summer, autumn, winter |
 | B, K | The walker's body on and off, their backpack on and off |
 | Gamepad | Left stick walks, right stick looks, A jumps, B crouches, right trigger jogs, left stick pressed sprints, Y changes the camera |
-| Tab | Jump between places: College Walk, Low steps, Alma Mater, Butler, the chapel, Broadway and so on |
+| G | Jump between places: College Walk, Low steps, Alma Mater, Butler, the chapel, Broadway and so on |
 | 1 to 6 | Overcast December, golden hour in November, clear midday in September, dusk with lamps lit, June afternoon, blue hour after the overcast |
 | F, then E and Q | Fly, up and down |
 | T | Put on or take off the winter covers: film and burlap round the hedges and shrubs (off at the start) |
