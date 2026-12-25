@@ -10,10 +10,11 @@ export function createHud(net) {
   // ---- name tags
   const MOST = 48;
   function make() { const root = el('div', 'tag'), name = el('b'), line = el('span', 'chips'), school = el('i', 'school'), npc = el('i', 'npc', 'NPC'); line.append(school, npc); root.append(name, line); box.append(root); return { root, name, school, npc, w: 0, text: '', chip: '', away: null, show: -1, lift: 0, on: 0, id: 0 }; }
+  const pen = document.createElement('canvas').getContext('2d'), family = getComputedStyle(document.body).fontFamily, wide = (text, size, gap) => { pen.font = `500 ${size}px ${family}`; return pen.measureText(text).width + [...text].length * size * gap; };
   function write(t, p, away) {
     const chip = schools.short(p.school); if (t.text === p.name && t.chip === chip && t.away === away) return;
     t.text = p.name; t.chip = chip; t.away = away; t.name.textContent = p.name; t.school.textContent = chip; t.school.hidden = !chip; t.npc.hidden = !away; t.root.classList.toggle('away', away);
-    t.w = Math.max(p.name.length * 9.8, (chip.length + (away ? 5 : 0)) * 8 + 18);      // about as wide as it will be: asking the browser would make it lay out the page again
+    t.w = Math.max(Math.min(300, wide(p.name, 21, .015)) + 12, (chip ? wide(chip, 13, .05) + 14 : 0) + (away ? wide('NPC', 13, .05) + 17 : 0));      // as in style.css: asking for the size of the thing itself would make the browser lay out the page again
   }
   const near = new Map(); net.near = () => near;
   function tags() {
@@ -27,7 +28,7 @@ export function createHud(net) {
       write(t, p, h[k + 6] > .5); t.on = 1;
       const ppm = h[k + 3], s = Math.min(1, Math.max(.6, .5 + .056 * Math.sqrt(ppm))), x = h[k + 1] * W, w = t.w * s, tall = 42 * s; let y = h[k + 2] * H - 4 * s, up = 0;
       // whoever stands behind me has their name over mine: neither may be missing, and theirs may not be right over my head
-      if (own(k)) mine = { x, y, w, tall }; else if (mine && (w + mine.w) / 2 - Math.abs(x - mine.x) > 0 && y > mine.y - mine.tall - 3 && y - tall < mine.y) up = y - (mine.y - mine.tall - 3);
+      if (own(k)) mine = { x, y, w, tall }; else if (mine && (w + mine.w) / 2 - Math.abs(x - mine.x) > 2 && y > mine.y - mine.tall - 3 && y - tall < mine.y) up = y - (mine.y - mine.tall - 3);
       t.lift = t.show > .1 && Math.abs(up - t.lift) > .6 ? t.lift + (up - t.lift) * .3 : up; y -= t.lift;
       // in a crowd the nearer name stays and the one behind it steps back; it needs clearly more room to come again than to go, so that it does not flicker
       const slack = t.show > .1 ? .16 : .04; let free = 1; for (const q of put) { if (q === mine && up) continue; const ox = (w + q.w) / 2 - Math.abs(x - q.x), oy = Math.min(y, q.y) - Math.max(y - tall, q.y - q.tall); if (ox > slack * Math.min(w, q.w) && oy > slack * Math.min(tall, q.tall)) { free = 0; break; } }
@@ -64,7 +65,7 @@ export function createHud(net) {
 
   return {
     start(eng) { engine = eng; size(); pill(); requestAnimationFrame(frame); },
-    note, size, get cost() { return cost; },
+    note, size, get cost() { return cost; }, widths: () => [...live.values()].map(t => t.w),
     get open() { return open; },
     show(on, taken) { open = on; list.hidden = !on; list.classList.toggle('glance', on && !taken); if (on) { draw(); list.scrollTop = 0; } },
   };
