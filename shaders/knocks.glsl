@@ -9,11 +9,11 @@ void knocks(vec3 p, vec3 gN, vec3 T, vec3 B, float px, float dist, bool brick, v
             float x = q.x + .010 * (vnoise(vec2(q.y * 60., bid.x)) - .5) + (h.y - .5) * .6 * fract(q.y * 13.), u = fract(x / .105 + h.y) - .5, w = .0011, k = clamp((w - abs(u) * .105) / px + .5, 0., 1.) * min(1., 2. * w / px) * (1. - joint) * fade; alb *= 1. - .70 * k; ao *= 1. - .3 * k; }
         return;
     }
-    if (px < .014) {      // cracks: mostly upright on walls, any way on the ground; they wander, thin out towards both ends and now and then fork
-        const float G = 2.3; vec2 c = floor(q / G), h = hash22(c + face), h2 = hash22(c * 1.7 + face + 9.); if (h.x < .17) {
-            float a = level ? h2.x * 6.28 : (h2.x - .5) * 1.5, L = .22 + .95 * h.y * h.y; vec2 o = (c + .5 + .35 * (h2 - .5)) * G, d = vec2(sin(a), cos(a)), r = q - o, s = vec2(dot(r, vec2(d.y, -d.x)), dot(r, d)); float y = s.y, t = 1. - abs(y) / L;
-            if (t > 0. && abs(s.x) < .16) {
-                #define WAY(y, k) (.055 * (vnoise(vec2((y) * 5. + k, 1.)) - .5) + .020 * (vnoise(vec2((y) * 19. + k, 3.)) - .5) + .007 * (vnoise(vec2((y) * 71. + k, 5.)) - .5))
+    for (int k9 = 0; k9 < (level ? 2 : 1); k9++) if (px < .014) {      // second round, on paving only: a few long ones that run on from slab to slab (sept 266: some five metres of it before Butler's door). Cracks: mostly upright on walls, any way on the ground; they wander, thin out towards both ends and now and then fork
+        float lng = float(k9), G = mix(2.3, 7.5, lng); vec2 c = floor(q / G), h = hash22(c + face + 37. * lng), h2 = hash22(c * 1.7 + face + 9.); if (h.x < .17) {
+            float a = level ? h2.x * 6.28 : (h2.x - .5) * 1.5, L = mix(.22 + .95 * h.y * h.y, 1.2 + 1.9 * h.y, lng); vec2 o = (c + .5 + .35 * (h2 - .5)) * G, d = vec2(sin(a), cos(a)), r = q - o, s = vec2(dot(r, vec2(d.y, -d.x)), dot(r, d)); float y = s.y, t = 1. - abs(y) / L;
+            if (t > 0. && abs(s.x) < .16 + .30 * lng) {
+                #define WAY(y, k) (lng * .62 * (vnoise(vec2((y) * .9 + k, 7.)) - .5) + .055 * (vnoise(vec2((y) * 5. + k, 1.)) - .5) + .020 * (vnoise(vec2((y) * 19. + k, 3.)) - .5) + .007 * (vnoise(vec2((y) * 71. + k, 5.)) - .5))
                 float hw = (.0007 + .0019 * h2.y * h2.y) * smoothstep(0., .5, t), x = s.x - WAY(y, h.y * 60.), m = abs(x), w = hw; if (h.x < .07) { float y2 = y - L * (h2.y - .6), x2 = x - y2 * .45 - WAY(y, h.y * 90. + 7.) * smoothstep(0., .1, y2); if (y2 > 0. && y2 < L * .45 && abs(x2) < m) { m = abs(x2); w = hw * .6 * smoothstep(L * .45, L * .2, y2); } }
                 float k = clamp((w - m) / px + .5, 0., 1.) * min(1., 2. * w / px) * fade, lip = smoothstep(.005, .001, m) * (1. - k) * smoothstep(0., .4, t) * clamp(.0025 / px, 0., 1.) * fade * step(.0001, w); alb *= 1. - .72 * k - .13 * lip; ao *= 1. - .35 * k; alb *= 1. - .10 * smoothstep(.030, .0, m) * smoothstep(0., .5, t) * fade * step(.0001, w);      // damp and dirt keep a hand's breadth of stone beside it darker
             }
