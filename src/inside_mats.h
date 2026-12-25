@@ -8,7 +8,7 @@
     X(MARBLE, 1.f, 0) /* polished; a0: 0 white with grey veins, 1 green (Connemara), 2 red, 3 black, 4 cream (Istrian, Botticino), 5 grey, 6 rust breccia, 7 dark green granite with few veins, 8 green and brown in swirling beds, 9 pale green with long slanting streaks (by the texture coordinates); a1: slabs of so many dm, 0 one piece, 254 carved and not polished */ \
     X(GRANITE, 1.f, 0) /* polished; a1: slabs of so many dm */ \
     X(WOOD, 1.f, 0) /* oak under varnish, grain along the length; a0: gloss 0 .. 100 (0: 55), a1: 1 veneer of a calm wood (maple, birch) */ \
-    X(PARQUET, 1.f, 0) /* a0: 0 strips, 1 herringbone, 2 blocks of five; a1: width of a strip in mm (0: 57) */ \
+    X(PARQUET, 1.f, 0) /* a0: 0 strips, 1 herringbone, 2 blocks of five, 3 strips of clear maple under gloss as in a gymnasium; a1: width of a strip in mm (0: 57) */ \
     X(TERRAZZO, 1.f, 0) /* a1: brass strips every so many dm (0: none); a0: 0 fine and even, else coarse chips of strong contrast, their size in percent up to 200; over 200: a quiet ground strewn with single chips, a0 - 200 in a hundred */ \
     X(TILE, 1.f, 0) /* glazed or ground; a0: edge in cm, a1: 0 square, 1 chequered, 2 running bond 2 : 1, 3 hexagons */ \
     X(MOSAIC, 1.f, 0) /* small cubes of marble */ \
@@ -32,7 +32,9 @@
     X(PERF, .72f, 0) /* sheet metal full of holes in staggered rows, a lit void with ducts and joists behind it; a0: pitch of the holes in mm (0: 25), a1: blank edge round panels of so many dm across u (0: none), twice that along v */ \
     X(BLOCK, 1.f, 0) /* wall of concrete blocks 40 x 20 cm under gloss paint, joints raked and painted over; a0: gloss 0 .. 100 (0: 55), a1: 1 painted bricks 21 x 6.8 cm instead */ \
     X(TRAVERTINE, 1.f, 0) /* sawn across its beds, not filled: veins and rows of small holes run up the wall; a0: 1 they run along it, 2 polished and filled (floors, tops); a1: breadth of the slabs in dm (0: one piece) */ \
-    X(CLEAR, .05f, 0) /* clear glass one sees through, drawn over the lit picture (shaders/clear.frag): the tint is what a sheet lets through; a0: dirt and finger marks 0 .. 100. Only for what is fixed in a room, not in a thing */
+    X(CLEAR, .05f, 0) /* clear glass one sees through, drawn over the lit picture (shaders/clear.frag): the tint is what a sheet lets through; a0: dirt and finger marks 0 .. 100. Only for what is fixed in a room, not in a thing */ \
+    X(RIBBED, .80f, 0) /* rough concrete in upright ribs, as split fluted blocks or columns cast against battens; a0: pitch of the ribs in mm (0: 51), a1: height of a course in cm (0: 20, 255: cast in one piece) */ \
+    X(WATER, .45f, 0) /* water of a swimming pool with its lined basin seen through it: texture coordinates in metres from the corner of the basin, lanes along v; a0, a1: breadth and length of the basin in dm; deep where v is 0 */
 enum Finish : uint8_t { F_BEFORE = 159,
 #define X(n, k, m) F_##n,
     FINISHES(X)
