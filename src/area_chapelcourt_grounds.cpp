@@ -156,6 +156,26 @@ void lowSide(World& w) {
       for (int k = 0; k < 9; k++) P(k % 4 == 3 ? "haze" : "canes", 16.2f + (k % 5) * .52f + g.range(-.1f, .1f), -39.3f + (k / 5) * 1.25f + g.range(-.15f, .15f), g.range(.62f, .8f), g.range(1.3f, 1.6f), {168, 138, 134}); for (int k = 0; k < 5; k++) P(k == 3 ? "rhodo" : "yew", 19.2f + (k % 3) * 1.15f, -38.9f + (k / 3) * 1.3f, .85f, g.range(1.2f, 1.42f));
       for (int k = 0; k < 6; k++) P(k & 1 ? "canes" : "open", 21.9f + (k % 3) * .55f, -40.6f + (k / 3) * .9f, .48f, g.range(.8f, 1.05f), {214, 174, 153}); for (int k = 0; k < 9; k++) P("cover", g.range(16.6f, 20.5f), g.range(-40.3f, -39.6f), .55f, .16f, {200, 200, 190}); }
 }
+// The wall over Amsterdam Avenue between Fayerweather and Schermerhorn, which was missing: a taller middle with nine stout balusters between two dies, lower solid wings
+// to either building, all on one stepped foot (tour 798 and 808; heights and joints from the solved camera: ground 46.16, foot 46.55, middle 47.65, wings 47.43)
+static void amsterdamWall(World& w) {
+    MeshBuilder& m = w.st; const Mat L = M_LIMESTONE; const Tint T{206, 190, 168}, D{190, 174, 152}; const float XF = 117.35f, XB = 117.76f, Z0 = 46.02f, F = 46.55f, YA = 63.70f, YB = 73.80f, A = 66.08f, B = 71.19f, C = 66.90f, E = 70.41f;
+    auto ring = [&](float x0, float y0, float x1, float y1) { return std::vector<vec2>{{x0, y0}, {x1, y0}, {x1, y1}, {x0, y1}}; }; auto lid = [&](float x0, float y0, float x1, float y1, float z, Tint t) { m.tint = t; const float s = 1.28f; const int n = std::max(1, int((y1 - y0) / s + .5f)); for (int k = 0; k < n; k++) { const float a = mixf(y0, y1, float(k) / n), b = mixf(y0, y1, float(k + 1) / n); m.tint = mas::vary(t, uint32_t(k * 77 + int(z * 50)), .06f); m.quad({x0, a, z}, {x1, a, z}, {x1, b - .004f, z}, {x0, b - .004f, z}, L); m.tint = {74, 68, 60}; if (k + 1 < n) m.quad({x0, b - .004f, z - .001f}, {x1, b - .004f, z - .001f}, {x1, b, z - .001f}, {x0, b, z - .001f}, L); } };
+    m.frame({0, 0, 0}); m.tint = D;
+    mas::stones(m, ring(XF, YA, XB, YB), true, {{.10f, Z0}, {.10f, 46.27f}, {.085f, 46.285f}, {.085f, 46.44f}, {.06f, 46.47f}, {.05f, 46.50f}, {.05f, 46.54f}, {.035f, F}}, L, 1.32f, .45f, 811);      // two courses and a roll
+    lid(XF - .035f, YA, XB + .035f, YB, F, D);
+    // wings: a plain face, a coping with a drip
+    for (int s = 0; s < 2; s++) { const float a = s ? B - .02f : YA, b = s ? YB : A + .02f; m.tint = T; mas::stones(m, ring(XF + .05f, a, XB - .05f, b), true, {{0, F}, {0, 47.31f}, {.02f, 47.325f}, {.055f, 47.33f}, {.055f, 47.40f}, {.045f, 47.42f}, {.02f, 47.43f}}, L, 1.25f, .5f, 812 + s); lid(XF + .03f, a, XB - .03f, b, 47.43f, T); }
+    // middle: two dies, the balusters on their own low plinth between them, one coping over all
+    for (int s = 0; s < 2; s++) { m.tint = T; mas::stones(m, ring(XF, s ? E : A, XB, s ? B : C), true, {{0, F}, {0, 47.49f}}, L, 1.4f, .4f, 814 + s); }
+    m.tint = T; mas::stones(m, ring(XF + .03f, C, XB - .03f, E), true, {{0, F}, {0, F + .055f}, {-.01f, F + .065f}}, L, 1.2f, .3f, 816); lid(XF + .04f, C, XB - .04f, E, F + .065f, T);
+    mas::stones(m, ring(XF, A, XB, B), true, {{-.36f, 47.489f}, {.0f, 47.489f}, {.012f, 47.495f}, {.03f, 47.52f}, {.065f, 47.535f}, {.07f, 47.545f}, {.07f, 47.605f}, {.055f, 47.625f}, {.03f, 47.65f}}, L, 1.30f, .55f, 817); lid(XF - .03f, A, XB + .03f, B, 47.65f, T);
+    { const float zb = F + .065f, H = 47.489f - zb, xm = (XF + XB) / 2; const int n = 9; for (int k = 0; k < n; k++) { const float y = mixf(C, E, k / (n - 1.f)); m.tint = mas::vary(T, uint32_t(k * 131 + 5), .08f); auto q = [&](float r, float z) { return vec2{r, z * H}; };
+          m.box({xm - .115f, y - .115f, zb}, {xm + .115f, y + .115f, zb + .075f * H}, L, 16); m.box({xm - .115f, y - .115f, zb + .91f * H}, {xm + .115f, y + .115f, zb + H}, L, 32);
+          m.lathe({q(.100f, .075f), q(.104f, .10f), q(.094f, .125f), q(.072f, .145f), q(.074f, .175f), q(.105f, .255f), q(.122f, .335f), q(.121f, .40f), q(.102f, .50f), q(.078f, .60f), q(.063f, .70f), q(.058f, .775f), q(.066f, .79f), q(.080f, .805f), q(.080f, .825f), q(.066f, .84f), q(.066f, .865f), q(.094f, .89f), q(.100f, .91f)}, 14, {xm, y, zb}, L); } }
+    m.tint = {};
+    for (vec4 b : {vec4{XF - .1f, YA, XB + .1f, YB}}) { const float z0 = 45.9f, z1 = 47.6f; const vec2 P[4] = {{b.x, b.y}, {b.z, b.y}, {b.z, b.w}, {b.x, b.w}}; for (int k = 0; k < 4; k++) { const vec2 p = P[k], q = P[(k + 1) % 4]; for (vec3 v : {vec3{p.x, p.y, z0}, vec3{q.x, q.y, z0}, vec3{q.x, q.y, z1}, vec3{p.x, p.y, z0}, vec3{q.x, q.y, z1}, vec3{p.x, p.y, z1}}) w.colTri.push_back(v); } }
+}
 void lawnCourt(World& w) {
     Rng g(31); auto G = [&](float x, float y) { return w.groundZ(x, y); };
     // chained posts along the lawn's north and east edges
@@ -177,6 +197,7 @@ void lawnCourt(World& w) {
     lilyturf(w, {{96.05f, -22.0f}, {97.5f, -22.0f}, {97.5f, -25.0f}, {96.05f, -25.0f}}, .27f, {205, 225, 205}); lilyturf(w, {{96.05f, -28.2f}, {97.5f, -28.2f}, {97.5f, -31.3f}, {96.05f, -31.3f}}, .27f, {235, 246, 214}); lilyturf(w, {{96.05f, -34.45f}, {97.5f, -34.45f}, {97.5f, -35.4f}, {96.05f, -35.4f}}, .27f, {235, 246, 214});
     for (int k = 0; k < 9; k++) { g.gauss(); g.f(); g.f(); } { Rng h(938); for (int r = 0; r < 2; r++) for (float y = -18.35f - r * .45f; y > -35.3f; y -= h.range(.80f, 1.0f)) plant(w, "yew", (r ? 99.15f : 98.25f) + h.gauss() * .06f, y, h.range(.52f, .64f), h.range(.52f, .72f), {186, 204, 190}, G(98.4f, y)); }
     { Rng h(1748); for (float y = -45.55f; y > -59.8f; y -= h.range(.93f, 1.02f)) plant(w, "yew", 98.95f + h.gauss() * .05f, y, h.range(.36f, .46f), h.range(.52f, .66f), {176, 200, 184}, G(98.9f, y)); }      // round yews before the southern half of Philosophy (kid 1740, 1748; tour 1218)
+    amsterdamWall(w);
     // Kent terrace: tables and planters along both sides, balustrades between stone piers at the lawn's corners, bins, ramp to the portico
     const float zk = 45.95f; for (int k = 0; k < 4; k++) g.f(); /* along the hedge: table, tub, table, tub (1230, 1236) */ for (int k = 0; k < 3; k++) { const float x = 58.3f + k * 5.4f, u = x + 2.7f; w.put("box_planter", {u, -62.45f, G(u, -62.45f)}); tubPlant(w, u, -62.45f, G(u, -62.45f), .42f, .74f, float(k)); } for (float x : {60.3f, 65.8f, 71.2f, 75.6f}) { w.put("box_planter", {x + 1.5f, -70.9f, G(x + 1.5f, -70.9f)}); tubPlant(w, x + 1.5f, -70.9f, G(x + 1.5f, -70.9f), .42f, .74f, x); }
     // balustrade and piers stand where the 2017 lidar has them; the piers of 1214 and 1230: spreading base, shaft with a sunk panel on every side, moulded cap, flat block
