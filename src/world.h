@@ -39,7 +39,7 @@ struct MeshBuilder : Mesh {
     vec3 xn(vec3 n) const { return {n.x * cs - n.y * sn, n.x * sn + n.y * cs, n.z}; }
     uint32_t vert(vec3 p, vec3 n, float u, float v, Mat m);                 // already-local input, transformed here
     void tri(vec3 a, vec3 b, vec3 c, Mat m);
-    void quad(vec3 a, vec3 b, vec3 c, vec3 d, Mat m);                       // counter-clockwise seen from the front
+    void bars(vec3 a, vec3 b, vec3 c, vec3 d, float period, float share, bool slats = false) /* for the still world: a row of equal bars from a-b to d-c as one face, drawn by the shader (gbuffer.frag, "bars"), which cannot glitter however far away */; void quad(vec3 a, vec3 b, vec3 c, vec3 d, Mat m);                       // counter-clockwise seen from the front
     void box(vec3 lo, vec3 hi, Mat m, int skip = 0);                        // skip bits: 1 -x 2 +x 4 -y 8 +y 16 -z 32 +z
     void lathe(const std::vector<vec2>& prof, int seg, vec3 at, Mat m, float a0 = 0, float a1 = 2 * PI, bool smooth = true);
     void cyl(vec3 a, vec3 b, float r0, float r1, int seg, Mat m, bool caps = true);

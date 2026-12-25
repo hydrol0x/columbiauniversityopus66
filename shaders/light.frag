@@ -29,8 +29,8 @@ vec2 crownSun(vec3 P, float rnd) {
     return vec2(1., 0.);
 }
 float contact(vec3 P, vec3 L, float z, float rnd) {
-    float len = min(.5, .02 * z + .08); vec4 a = uVP * vec4(P, 1.), b = uVP * vec4(P + L * len, 1.); vec3 p0 = a.xyz / a.w * .5 + .5, p1 = b.xyz / b.w * .5 + .5; float o = 1.;
-    for (int i = 1; i <= 10; i++) { float t = (float(i) - 1. + rnd) / 10.; vec3 p = mix(p0, p1, t); if (any(lessThan(p.xy, vec2(0))) || any(greaterThan(p.xy, vec2(1)))) break; float d = textureLod(uDepth, p.xy, 0.).r; float zs = linZ(d), zr = linZ(p.z); float dz = zr - zs; if (dz > .004 * z + .004 && dz < .35) { o = smoothstep(.6, 1., t); break; } }
+    float len = min(.5, .02 * z + .08); vec4 a = uVP * vec4(P, 1.), b = uVP * vec4(P + L * len, 1.); vec3 p0 = a.xyz / a.w * .5 + .5, p1 = b.xyz / b.w * .5 + .5; float o = 1., deep = .05 + .004 * z + .15 * abs(linZ(p1.z) - linZ(p0.z));      // how far behind a surface the ray may be and still count as inside the thing: one step and a little. More, and the leg of a bench threw a shade as broad as a hand on the ground far behind it
+    for (int i = 1; i <= 10; i++) { float t = (float(i) - 1. + rnd) / 10.; vec3 p = mix(p0, p1, t); if (any(lessThan(p.xy, vec2(0))) || any(greaterThan(p.xy, vec2(1)))) break; float d = textureLod(uDepth, p.xy, 0.).r; float zs = linZ(d), zr = linZ(p.z); float dz = zr - zs; if (dz > .004 * z + .004 && dz < deep) { o = smoothstep(.6, 1., t); break; } }
     return o;
 }
 // light of the strings wound into a row of trees along College Walk, taken as one long lamp from x0 to x1 at the height z0 to z1
@@ -128,7 +128,14 @@ void main() {
               // bare shoots (gbuffer.frag) are round and stand every way: they have no flat angle to gleam at; rough porous stone and brick: no gleam from above, more at flat angles than the smooth-surface approximation has it (red paving in the walk and in the drone film, seen from 1 to 60 degrees; less than half of what they gave at first: the owner's film has brick and hexagons dark against a bright sky)
     vec3 R = reflect(-V, N); R = normalize(mix(R, N, rough * rough * .5)); float vis = sat((g.a0 + dot(g.a1, R)) * 1.7 - .35); bool river = cls == 3 && P.z < 2. && (P.x < -530. || dist > 700.); if (river) vis = 1.; /* the Hudson: the light grid ends at its bank */ vec3 amb = max(vec3(0), g.b0 * max(.15, 1. + dot(g.d, R))); vec3 env = mix(amb, skyShed(skyL(vec3(R.xy, max(abs(R.z), .14 * uHour.w)), mix(1. + rough * 6.5, log2(1. + 400. * a), cls == 1 ? smoothstep(.2, .34, rough) : 0.))), vis * smoothstep(-.12, .06, R.z - .16 * uHour.w));      // rough metal gathers some 20 degrees of sky: a single gap in the cloud must not show in it
     if (river) env = skyPane(skyL(normalize(vec3(R.xy, max(R.z, .02))), 1. + rough * 6.5));      // water shows the sky in the sky's own colour
-    float so = sat(pow(nv + ao, exp2(-16. * rough - 1.)) - 1. + ao); vec4 ssr = texture(uSSR, vUV); env = mix(env * so, ssr.rgb, ssr.a); 
+    float so = sat(pow(nv + ao, exp2(-16. * rough - 1.)) - 1. + ao); vec4 ssr = texture(uSSR, vUV);
+#ifdef NOSSR
+    ssr = vec4(0.);
+#endif
+#ifdef DBGAMB
+    o = vec4(amb, 1.); return;
+#endif
+    env = mix(env * so, ssr.rgb, ssr.a); 
 #ifndef NOSPEC
     if (!pane) col += env * spec * (crown ? mix(.50, .32, gold) : cls == 2 ? .22 - .15 * uHour.w : who == 2 ? .4 : who == 1 ? .6 : 1.);      // panes: mirror.frag
 #endif
@@ -140,6 +147,8 @@ void main() {
         col += uSunCol.rgb * mix(1., ao, .5) * (lit / PI * (as * sat(nl) + ts * sat(-nl) * g1s) + s.x * D * .25 * (.04 + .96 * pow(1. - sat(dot(V, H)), 5.)) * sat(nl));
     } else if (uSunCol.w > 0. && who > 0 && who < 4) {      // and it reaches round the edge between light and shade, where only red is left; hair lets some of it through as well
         float nl = dot(N, uSunDir.xyz); vec3 w = who == 1 ? vec3(.15, .095, .070) : vec3(.18, .13, .10); if (nl > -w.r) { float s = sunShadow(P + (N + uSunDir.xyz) * (nl < .3 ? .012 : 0.), N, dist, rnd) * g2.a; if (s > 0. && dist < 60.) s *= contact(P + N * .012 + uSunDir.xyz * .01, uSunDir.xyz, dist, rnd); if (s > 0.) { vec3 f = max((nl + w) / ((1. + w) * (1. + w)), vec3(0.)); col += uSunCol.rgb * s * mix(1., ao, .25) * (alb / PI * f + (nl > 0. ? brdf(N, V, uSunDir.xyz, vec3(0.), who == 1 ? vec3(.028) : who == 3 ? vec3(.014) : vec3(.020, .015, .011), a, 0., false, vec3(0.)) * (who == 2 ? vec3(.50, .37, .28) : vec3(1.)) : vec3(0.))); } }
+    } else if (cls == 0 && abs(g2.a - .35) < .01 && uSunCol.w > 0.) {      // bare twigs: round shoots that point every way, so the sun reaches them by its angle to the eye, not to the card they are painted on: .62 with the sun behind the eye, a fifth across, nothing against it. Card and own shade together left a tenth. Twice that, because the pictures of the twigs are painted half as light as dry bark in the sun is: on 11 April the crowns are six tenths as bright as the sky behind them
+        float s = sunShadow(P, dot(N, uSunDir.xyz) < 0. ? -N : N, dist, rnd); col += uSunCol.rgb * alb * (2. * s * (.02 + .60 * pow(.5 + .5 * dot(V, uSunDir.xyz), 1.6)) / PI);
     } else if (uSunCol.w > 0.) { float nl = dot(N, uSunDir.xyz); if (nl > 0. || cls == 2) { vec3 Ns = cls == 2 && nl < 0. ? -N : N; float s = g2.a > 0. ? sunShadow(P, Ns, dist, rnd) * g2.a : 0.; if (s > 0. && dist < 60. && !water && !(cls == 0 && rough < .115)) /* not on water: falling drops would cast blades */ s *= mix(contact(P + Ns * .01, uSunDir.xyz, dist, rnd), 1., cls == 2 && N.z > .8 ? smoothstep(1.5, 7., dist * 720. * uRes.w) : 0.); if (s > 0.) gSun = 1., col += ((cls == 0 && abs(g2.a - .965) < .002 ? alb * nl * mix(.42, .88, nl) / PI /* embossed boards shade themselves, most under a low sun */ : brdf(N, V, uSunDir.xyz, alb, f0, max(max(a, .004), glint), metal, cls == 2, T)) + DUST * dirt * nl / PI) * uSunCol.rgb * s * (cls == 0 ? mix(1., aob.r, .25) * mix(1., g0.a, JOINT * smoothstep(.4, .8, abs(N.z))) : mix(1., ao, .25)), gSun = 0.; if (water) col += alb * uSunCol.rgb * (s * (uSunDir.z - nl) / PI);      /* its colour is that of the level stone under it, only the mirror goes up and down */
         } }      // in paving the joints and pits (g0.a) lie half in the shade of their own edges; on walls gbuffer.frag has shaded the mortar already
     if (uGrid.w > 0. && !pane && abs(P.y + 104.7) < 26. && abs(P.x) < 140.) col += alb * vec3(1., .82, .54) * (uGrid.w * LAMPS * mix(ao, 1., .2) / PI * smoothstep(26., 17., abs(P.y + 104.7)) * strings(P, N) * mix(1., .5, sat(length(N.xy) * 1.4 - .4) * float(cls != 2)));      // the crowns stand between most of the lamps and the walls (photograph of 4 December: stone 115 to 130 of 255)
@@ -156,7 +165,8 @@ void main() {
     col += g2.rgb + DUST * dirt * E * aob.r;
     // aerial perspective: exponential height fog lit by the horizon sky and the sun's forward glow
     float h0 = uCam.z - uFog.z, h1 = P.z - uFog.z; float k = uFog.y; float dh = (h1 - h0) * k; float od = uFog.x * dist * exp(-max(h0, -20.) * k) * (abs(dh) > 1e-3 ? (1. - exp(-dh)) / dh : 1.); if (uFog.w > 0. && P.x < -537.) { float t0 = sat((uCam.x + 537.) / (uCam.x - P.x)), za = max(0., mix(uCam.z, P.z, t0)) / 13., dz = max(0., P.z) / 13. - za; od += uFog.w * (.2 + 1.6 * vnoise(P.xy * vec2(.006, .0017) + TIME * .004)) * dist * (1. - t0) * exp(-za) * (abs(dz) > 1e-3 ? (1. - exp(-dz)) / dz : 1.); }      // cool clear mornings: mist on the river, a dozen metres deep
-    if (g0.a < .002) od = uFog.w < 0. ? 0. : max(0., od - .02); /* a dim room: the few metres of day outside its door lay violet on its far walls */ float f = 1. - exp(-od); vec3 D = -V; float mu = sat(dot(D, uSunDir.xyz)); vec3 fc = mix(skyL(normalize(vec3(D.xy, max(D.z, .02 - .02 * f) + .06 * (1. - f))), 6. - 4. * f), skyL(normalize(vec3(D.xy * .35, .8)), 6.), .45 * (1. - f)) * skyHeld(D) * lowSky(vec3(D.xy, 0.), .25); if (uHour.w > .5) fc *= mix(sat(g.a0 * 2.2), 1., smoothstep(15., 150., dist)); if (uHour.w > .5 && uSunCol.w > 0.) fc *= 1. - .5 * (smoothstep(.05, .25, uSunDir.z) * (1. - smoothstep(.0003, .0008, uFog.x)) * (1. - smoothstep(150., 900., dist)));      // near by, the air glows only as far as the sky reaches it: a covered passage stood in blue mist
+    if (g0.a < .002) od = uFog.w < 0. ? 0. : max(0., od - .02); /* a dim room: the few metres of day outside its door lay violet on its far walls */ float f = 1. - exp(-od); vec3 D = -V; float mu = sat(dot(D, uSunDir.xyz)); vec3 fc = mix(skyL(normalize(vec3(D.xy, max(D.z, .02 - .02 * f) + .06 * (1. - f))), 6. - 4. * f), skyL(normalize(vec3(D.xy * .35, .8)), 6.), .45 * (1. - f)) * skyHeld(D) * lowSky(vec3(D.xy, 0.), .25); if (uHour.w > .5) fc *= mix(sat(g.a0 * 2.2), 1., smoothstep(15., 150., dist)); if (uHour.w > .5 && uSunCol.w > 0.) fc *= mix(vec3(1.), vec3(.60, .38, .26), smoothstep(.05, .25, uSunDir.z) * (1. - smoothstep(.0003, .0008, uFog.x)) * (1. - smoothstep(250., 900., dist)));      // a short stretch of clear air is thin dust and not blue: halls in shade at 90 to 300 m stood at b* -8, in the film of September at -2
+         // near by, the air glows only as far as the sky reaches it: a covered passage stood in blue mist
 #ifndef NOSPEC
     col = mix(col, fc, f);
 #endif

@@ -1,7 +1,7 @@
 // What a pane at P mirrors of the campus: the ray R is followed through the 1 m map of mirror.cpp (roof heights, wall colours, bare crowns). hit: it meets a building; sky: what stands behind everything
 uniform sampler2D uHgt, uWall, uRoof; uniform vec4 uMap;
 // The pictures of src/pictures.cpp: what stands round the great glass fronts, drawn once from a point before each. uPicC: that point and where it looks, uPicR: its part of the sheet, uPicT: the part that holds the trees by themselves (z 0: none; w below 0: something large stands close before this front)
-uniform sampler2D uPic, uPicD; uniform int uPicN; uniform vec4 uPicC[10], uPicR[10], uPicT[10];
+uniform sampler2D uPic, uPicD; uniform int uPicN; uniform vec4 uPicC[11], uPicR[11], uPicT[11];
 vec3 gJ = vec3(0);      // three random numbers of this pixel and frame, -.5 to .5: the grain of map and pictures is spread by them and settles into soft edges (taa.frag)
 bool gLeafy, gSeen, gPlain = false;      // trees come from a picture; a picture was used; keep to the map alone
 // The lamps on posts nearest to the eye (Renderer::mirrorMaps): the middle of the globe, and how much larger than life size the model stands
@@ -25,7 +25,7 @@ float schapiro(float u, float z, float px) {
 // Where the direction d lies on the sheet; false: beyond the edge of the picture
 bool picAt(int k, vec4 r, vec3 d, out vec2 uv) { float y = uPicC[k].w; vec2 f = vec2(cos(y), sin(y)); vec2 q = vec2(atan(f.x * d.y - f.y * d.x, dot(f, d.xy)) / PI + .5, (asin(clamp(d.z / length(d), -1., 1.)) + .4363323) / 1.5707963); uv = r.xy + q * r.zw; return min(q.x, q.y - .05 * gJ.z) > .026 && max(q.x, q.y) < .999; }      // its lower border is spread, for the map goes on from there
 // The picture taken nearest to the pane at P that faces the same way; not one taken from behind the pane's own building (the north front of Dodge lies 45 m before the point of Journalism)
-int picOf(vec3 P, vec3 N) { int b = -1; float m = 46.; for (int k = 0; k < 10; k++) { if (k >= uPicN) break; float y = uPicC[k].w; vec3 d = P - uPicC[k].xyz; float r = length(vec3(d.xy, d.z * 1.3)); vec2 f = vec2(cos(y), sin(y)); if (r < m && dot(N.xy, f) > .55 && dot(d.xy, f) < 9.) { m = r; b = k; } } return b; }
+int picOf(vec3 P, vec3 N) { int b = -1; float m = 46.; for (int k = 0; k < 11; k++) { if (k >= uPicN) break; float y = uPicC[k].w; vec3 d = P - uPicC[k].xyz; float r = length(vec3(d.xy, d.z * 1.3)); vec2 f = vec2(cos(y), sin(y)); if (r < m && dot(N.xy, f) > .55 && dot(d.xy, f) < 9.) { m = r; b = k; } } return b; }
 // Colour and slope of what the picture shows at uv. pane: a window
 vec3 picCol(vec2 uv, float lod, out vec3 n, out bool pane) {
     vec2 z = vec2(textureSize(uPic, 0)), q = uv * z - .5, i = floor(q), f = q - i; float w = 0.; n = vec3(0); for (int k = 0; k < 4; k++) { vec2 o = vec2(k & 1, k >> 1), g = mix(1. - f, f, o); float c = floor(texelFetch(uPic, clamp(ivec2(i + o), ivec2(0), ivec2(z) - 1), 0).a * 255. + .5) - 1.; if (c < 0.) w += g.x * g.y; else n += g.x * g.y * octDec(vec2(floor(c / 17.), mod(c, 17.)) / vec2(14., 16.)); }
@@ -86,7 +86,7 @@ vec3 mirrorTrace(vec3 P, vec3 N, vec3 R, float dist, out bool hit, out vec3 sky,
         if (!got) for (int i = 0; i < 6; i++) { float m = .5 * (t + tp); if (P.z + s * m < roofZ(q + e * m)) t = m; else tp = m; }
         vec2 h = q + e * t, sg = sign(e) * 1.2; z = P.z + s * t; float zx = roofZ(h - vec2(sg.x, 0.)), zy = roofZ(h - vec2(0., sg.y)), zt = max(roofZ(h + e * .8), max(roofZ(h + vec2(sg.x, 0.)), roofZ(h + vec2(0., sg.y)))); bool wall = min(zx, zy) < zt - 1.5 && z < zt - .3; vec3 n = !wall ? vec3(0, 0, 1) : zx < zy ? vec3(-sign(e.x), 0, 0) : vec3(0, -sign(e.y), 0);
         if (!got && wall) { float w = dot(e, n.xy), c = abs(w) > .08 ? dot(h - P.xy, n.xy) / w : -1.; if (c > .5) { h = P.xy + e * c; z = P.z + s * c; } }      // windows and joints keep their sharp place
-        if (!got && !gPlain) for (int k = 0; k < 10 && !got; k++) { if (k >= uPicN) break; vec3 d = vec3(h, z) - uPicC[k].xyz; if (picAt(k, uPicR[k], d, pu)) { float r = length(d); got = abs(textureLod(uPicD, pu, 0.).r - r) < (1.1 + .012 * r) * (1. + 1.2 * gJ.z); if (got) own = k; } }      // any other picture that shows this very spot
+        if (!got && !gPlain) for (int k = 0; k < 11 && !got; k++) { if (k >= uPicN) break; vec3 d = vec3(h, z) - uPicC[k].xyz; if (picAt(k, uPicR[k], d, pu)) { float r = length(d); got = abs(textureLod(uPicD, pu, 0.).r - r) < (1.1 + .012 * r) * (1. + 1.2 * gJ.z); if (got) own = k; } }      // any other picture that shows this very spot
         vec2 uv = (h - n.xy - uMap.xy) * uMap.zw; float px = (dist + t / rh) * 1.4 / PIXH; bool pane = false; vec3 al = wall ? textureLod(uWall, uv, 0.).rgb : textureLod(uRoof, uv, 0.).rgb; al *= al; if (got) al = picCol(pu, log2(max(1., px * uPicR[own].z * float(textureSize(uPic, 0).x) / (PI * length(vec3(h, z) - uPicC[own].xyz)))), n, pane); if (pane) { n = -vec3(abs(e.x) > abs(e.y) ? vec2(sign(e.x), 0.) : vec2(0., sign(e.y)), 0.); al = vec3(.02); } if (lost) { al = textureLod(uPic, pu, 4.5).rgb; al *= al * .45; n = normalize(vec3(-e, .3)); pane = false; } GI g = giFetch(vec3(h, z) + n * 1.6);      // what the picture cannot know is only a blur of what stands next to it
         vec3 E = giE(g, n);
         vec3 glow = vec3(0); if (wall && !got && n.y < -.5 && abs(h.y - 160.5) < 1.6 && abs(h.x - .35) < 20.1) al *= schapiro(h.x - .35, z, px);
@@ -101,7 +101,9 @@ vec3 mirrorTrace(vec3 P, vec3 N, vec3 R, float dist, out bool hit, out vec3 sky,
     }
     if (tau > 0. && !gLeafy) {      // the haze of a bare crown breaks up into boughs and twigs
         float c = 1. - exp(-tau * mix(1., 5., SEASON)), az = atan(e.y, e.x) * tb, el = s * tb; vec2 b = vec2(az, el * .8); vec2 wv = vec2(vnoise(b * .55), vnoise(b * .55 + 17.)) * 2.2; float px = (dist + tb) * 1.4 / PIXH, r1 = abs(vnoise(b * .62 + wv) - .5), r2 = abs(vnoise(b * 1.9 + wv * 1.6 + 5.) - .5), r3 = abs(vnoise(b * 5.1 + wv * 2.3 + 9.) - .5); float br = max(max(smoothstep(.055, .02, r1), .9 * smoothstep(.09, .04, r2)), .75 * smoothstep(.13, .05, r3)); br = mix(br, .62, sat(px * 4.)); br = mix(br, 1., SEASON * .7);
-        col = mix(col, mix(vec3(.085, .075, .07), mix(vec3(.05, .09, .02), vec3(.16, .09, .025), sat(uYear.z)), SEASON) * giE(giFetch(P + N * 2.), vec3(0, 0, 1)), sat(c * 1.55 * br));
+        vec3 X = P + R * (tb / rh), E = giE(giFetch(X), normalize(vec3(-e * .7, .7))); float fine = sat(px * 9.), spot = mix(smoothstep(.34, .70, vnoise(b * 2.4 + wv) * .40 + vnoise(b * 6.3 + 3.) * .32 + mix(vnoise(b * 19. + wv * 3.), .5, fine) * .28), .40, sat(px * 3.));      // what the sun does not reach in a crown and what it does stand in clear spots beside each other
+        if (sunny(X, vec3(0))) E += uSunCol.rgb * mix(.35, .30 + .55 * sat(.5 - .5 * dot(e, uSunDir.xy)), SEASON) * spot * mix(1., .75, SEASON) / PI;      // in full leaf the crowns opposite are the brightest thing a shaded front mirrors (September film, 1440 to 1448)
+        col = mix(col, mix(vec3(.085, .075, .07), mix(vec3(.07, .11, .025), vec3(.16, .09, .025), sat(uYear.z)), SEASON) * E, sat(c * 1.55 * br));
     }
     if (cover > 3.) col = mix(col, vec3(.16, .15, .14) * giE(giFetch(P + N * 1.2), N), cover > 50. ? 1. : .72 * smoothstep(3., 6., cover));      // ceiling and columns take most of the sky from the panes under a portico
     if (P.x > -64. && P.x < -46. && P.y > -202. && P.y < -195. && P.z < 45.5) col *= .42;      // Lerner's doors under their lintel give back less than half as much (sept 198)
