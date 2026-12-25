@@ -14,6 +14,7 @@ for n in ('caps.txt', 'close_ground.bin', 'close_z.bin', 'paving.bin', 'north_gr
 core.append(('assets/world/rooftone.bin', open(f'{R}/assets/world/rooftone.bin', 'rb').read()))      # how pale each flat roof is
 core.append(('assets/world/floors.txt', open(f'{R}/assets/world/floors.txt', 'rb').read()))      # the ground on the plots that no house covers
 core.append(('assets/world/walls.txt', open(f'{R}/assets/world/walls.txt', 'rb').read()))      # back walls that a few houses left out (city.cpp)
+core.append(('assets/world/drive_level.bin', open(f'{R}/assets/world/drive_level.bin', 'rb').read()))      # true heights of Morningside Drive (area_drivelevel.cpp)
 for d in ('shaders', 'assets/ui', 'assets/models', 'assets/type', 'assets/person', 'assets/birds', 'assets/dogs'):
     for f in sorted(os.listdir(f'{R}/{d}')):
         if not f.endswith('.txt'): core.append((f'{d}/{f}', open(f'{R}/{d}/{f}', 'rb').read()))
