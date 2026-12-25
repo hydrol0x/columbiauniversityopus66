@@ -96,5 +96,6 @@ void benchGround(World& w) {
     cut(half(GZX, GZY, 1, 2.735f), .012f); cut({{-38.6f, GZY - 2.98f}, {GZX, GZY - 2.98f}, {GZX, GZY + 2.98f}, {-38.6f, GZY + 2.98f}}, .012f);
     cut(half(38.1f, 0, -1, 3.275f), .012f); cut({{37.83f, -3.864f}, {38.57f, -3.864f}, {38.57f, 3.864f}, {37.83f, 3.864f}}, .012f);
     B.insert(B.end(), soil.begin(), soil.end());
-    for (float y : {-6.2f, 3.87f}) { turn("leafbed", "brick", 38.20f, 38.34f, y, y + 2.33f); turn("leafbed", "brick", -38.64f, -38.50f, y, y + 2.33f); }      // the bed of leaves beside the curved seats reached a hand's breadth out under the kerb: the brick runs up to the stone
+    for (float y : {-6.2f, 3.87f}) turn("leafbed", "brick", 38.20f, 38.34f, y, y + 2.33f);
+    turn("leafbed", "brick", -38.64f, -38.50f, -6.2f, -2.78f);      // the bed of leaves beside the curved seats reached a hand's breadth out under the kerb: the brick runs up to the stone
 }

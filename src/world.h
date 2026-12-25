@@ -90,7 +90,7 @@ struct World {
     std::vector<vec4> mirrorTree;                    // bare trees that stand in the clear glass opposite: foot, height
     std::vector<Proto> protos; std::vector<std::vector<Inst>> inst;
     std::vector<Light> lights; std::vector<Building> bld; std::vector<Tree> trees; Terrain terrain; Json feat;
-    struct Corner { vec2 o, d; float L, w; }; std::vector<Corner> corners;      // bits of ground outside a rounded kerb that went over to the paving (area_edging.cpp): no border of bricks follows their outline
+    std::vector<vec2> corners;      // middles of the bits of bed outside a rounded kerb that went over to the paving (area_edging.cpp): no border of bricks follows their outline
     std::map<std::string, std::vector<SurfTri>> ground; std::vector<vec3> curbFaces; std::vector<GroundEdge> edges;
     std::map<std::string, int> protoId; std::vector<vec3> colTri;            // extra collision triangles
     int proto(const std::string& n) const { auto it = protoId.find(n); return it == protoId.end() ? -1 : it->second; }
