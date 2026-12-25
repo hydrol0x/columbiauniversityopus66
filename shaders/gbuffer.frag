@@ -576,7 +576,8 @@ void main() {
             paleFace(mat, ashlar, flags == 1, stn, ashlar ? vec2(dot(vP.xy, T.xy), vP.z) : abs(gN.z) > .72 ? vP.xy : uv, gN, T, B, vec3(.41, .337, .25) * m0.rgb * tint, hz, alb, N, rough, ao);
         } else if (FLAG(1)) {                      // large-scale weathering
             bool wall = abs(gN.z) < .5, brick = bond || IS(STACKB) || IS(QUARRY) || IS(ECBRICK); vec2 q = abs(gN.z) > .72 ? vP.xy : uv; float a = texture(uAlb, vec3(q * .043, 23.)).g + texture(uAlb, vec3(q * .0117 + .37, 23.)).g; alb *= clamp(1. + (a / .53 - 1.) * (IS(ECBRICK) ? .20 : .45), .82, 1.15);
-            if (bond) { bool glazed = tone < -3.; if (glazed) tone = 0.; brickWear(q, bid, tone, nt.b, IS(HALLB) || IS(CHAPELB) ? 1. : .5, dist, alb); if (glazed) { float j = smoothstep(.64, .48, c.a); alb = mix(vec3(.009, .020, .025) * (.7 + .8 * dot(c.rgb, vec3(2.6, 4., 1.))), alb, j); rough = mix(.38, rough, j); } }
+            if (IS(SLATEM)) { if (dist < 90.) slateWear(st, m2.zw, bid, max(length(gx), length(gy)) * (m2.w - floor(m2.w * .01) * 100.), alb, rough); alb *= 1. + tone * .10; }
+            else if (bond) { bool glazed = tone < -3.; if (glazed) tone = 0.; brickWear(q, bid, tone, nt.b, IS(HALLB) || IS(CHAPELB) ? 1. : .5, dist, alb); if (glazed) { float j = smoothstep(.64, .48, c.a); alb = mix(vec3(.009, .020, .025) * (.7 + .8 * dot(c.rgb, vec3(2.6, 4., 1.))), alb, j); rough = mix(.38, rough, j); } }
             if (IS(WINGB)) {                             // Havemeyer extension: an even dark brick; from 47.55 up every second header of every second course is glazed bottle green; lime runs down from the sills of its ground floor
                 float face = 1. - smoothstep(.82, .92, nt.b), c = floor(bid.x * .5); bool hall = vP.y < 99.5;
                 if (hall) {                                  // the old hall: red stretchers, headers from purple to nearly black, sorted by nobody
