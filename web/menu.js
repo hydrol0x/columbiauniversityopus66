@@ -12,7 +12,7 @@ export async function createMenu(net, { onEnter, onSave, onCancel }) {
   // what the photo has become: file, base (whose body), look, face (bytes, or null while it is the one that the server already has), busy: the promise that makes it
   let own = {}, turnNo = 0, stopBust = null;
 
-  for (const s of schools.all) school.add(new Option(s.name, s.id));
+  for (const s of schools.all) school.add(new Option(s.name.includes(s.short) ? s.name : `${s.short}, ${s.name}`, s.id));
   for (const c of characters) {
     const l = document.createElement('label'); l.className = 'tile'; const i = Object.assign(document.createElement('input'), { type: 'radio', name: 'who', value: c.id }), p = document.createElement('span'), m = Object.assign(new Image(), { src: `portraits/${c.id}.jpg`, alt: '', draggable: false }), t = document.createElement('span');
     p.className = 'pic'; t.className = 'cap'; t.textContent = c.name; p.append(m); l.append(i, p, t); $('tiles').append(l);
@@ -55,7 +55,7 @@ export async function createMenu(net, { onEnter, onSave, onCancel }) {
     const w = who(); let words = '', at = form.elements.who[0]; if (!w) words = 'Please choose a character.'; else if (w === 'own' && !own.look) words = 'Choose a photo first, or pick one of the three characters.', at = $('pick'); else if (w === 'own' && own.file && !$('consent').checked) words = 'Please confirm that you may use this photo.', at = $('consent');
     err('whoerr', words); if (words) first ||= at; first?.focus(); first?.scrollIntoView({ block: 'nearest' }); return first ? null : { name: n, school: school.value };
   }
-  const small = () => { try { const c = document.createElement('canvas'); c.width = 132; c.height = 176; c.getContext('2d').drawImage($('ownthumb'), 0, 0, 132, 176); return c.toDataURL('image/jpeg', .82); } catch { return null; } };
+  const small = () => { try { const c = document.createElement('canvas'); c.width = 132; c.height = 176; const g = c.getContext('2d'); g.fillStyle = '#23394a'; g.fillRect(0, 0, 132, 176); g.drawImage($('ownthumb'), 0, 0, 132, 176); return c.toDataURL('image/jpeg', .82); } catch { return null; } };
   function busy(on, words) { const b = $('enter'); b.disabled = on; b.textContent = words || (mode === 'new' ? 'Enter campus' : 'Save'); }
   form.addEventListener('submit', async e => {
     e.preventDefault(); err('formerr', ''); if (who() === 'own' && own.busy) { busy(true, 'Making your character'); await own.busy; busy(false); } const base = check(); if (!base) return;
@@ -74,7 +74,7 @@ export async function createMenu(net, { onEnter, onSave, onCancel }) {
   function show(m, p) {
     mode = m; still(); $('form').hidden = m === 'back'; $('back').hidden = m !== 'back'; $('cancel').hidden = m === 'new'; $('have').hidden = m !== 'new'; $('mast').hidden = false; busy(false); err('backsay', '');
     if (m === 'back') {
-      $('backname').textContent = p.name; $('backschool').textContent = schools.name(p.school); const c = $('backface'), g = c.getContext('2d'), i = new Image(), pic = p.look?.face ? store.get('picture') : null; g.clearRect(0, 0, c.width, c.height); i.onload = () => { const k = Math.max(c.width / i.width, c.height / i.height); g.drawImage(i, (c.width - i.width * k) / 2, (c.height - i.height * k) / 2, i.width * k, i.height * k); };
+      $('backname').textContent = p.name; $('backschool').textContent = schools.short(p.school); const c = $('backface'), g = c.getContext('2d'), i = new Image(), pic = p.look?.face ? store.get('picture') : null; g.clearRect(0, 0, c.width, c.height); i.onload = () => { const k = Math.max(c.width / i.width, c.height / i.height); g.drawImage(i, (c.width - i.width * k) / 2, (c.height - i.height * k) / 2, i.width * k, i.height * k); };
       if (pic || !p.look?.face) i.src = pic || `portraits/${readyOf(p.look) || characters[0].id}.jpg`; else net.face(p).then(b => bust(c, p.look, b)).catch(() => {});
     } else fill(p);
   }
