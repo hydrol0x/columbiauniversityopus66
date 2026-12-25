@@ -2,7 +2,7 @@
 void main() {}
 #else
 in vec3 vP; in vec3 vN; in vec4 vT; in vec2 vUV; in vec4 vX; in vec4 vNow; in vec4 vWas; in vec3 vE; in vec3 vV; flat in mat3 vQ;
-uniform highp sampler2DArray uSkinC, uSkinN, uFine; uniform int uTone; uniform vec3 uHair, uBrow, uIris[2]; uniform float uPupil;      // uTone: 0 light skin, 1 dark, 9 plain grey; uFine: eye, hairs (tools/person/gnm_skin.py); uIris: colour at the rim and round the pupil; uPupil: its radius, mm
+uniform highp sampler2DArray uSkinC, uSkinN, uFine; uniform int uTone; uniform vec3 uHair, uBrow, uIris[2]; uniform float uPupil;      // uTone: 0 light skin, 1 olive, 2 brown, 3 dark, 9 plain grey; uFine: eye, hairs (tools/person/gnm_skin.py); uIris: colour at the rim and round the pupil; uPupil: its radius, mm
 layout(location = 0) out vec4 o0; layout(location = 1) out vec4 o1; layout(location = 2) out vec4 o2;
 void put(vec3 alb, float ao, vec3 N, float rough, float who) { o0 = vec4(sqrt(clamp(alb, vec3(0.), vec3(1.))), ao); o1 = vec4(octEnc(N), rough, 0.); o2 = moved(vNow, vWas, 1.); o2.b = who; }
 // The ball of the eye, millimetres, x ahead: white of radius 15 (the model's), the clear front a ball of 7.8 set into it, the iris a disc behind that. The look into it is bent at the front (n = 1.336)
@@ -12,9 +12,9 @@ void eye() {
     float t = clamp((s - uPupil) / (LIMB - uPupil), 0., 1.); vec4 f = texture(uFine, vec3(e * (1.6 + t * (LIMB - 1.6)) / 28. + .5, 0.)); float fib = f.a, ring = f.g, veins = texture(uFine, vec3(p.yz / 28. + .5, 0.)).b;
     vec3 iris = mix(uIris[0], uIris[1], ring) * (fib * fib * 1.05 + .05); iris *= 1. + .8 * clamp(dot(e, -L.yz), 0., 1.) * t * clamp(L.x + .3, 0., 1.);      // light bent in from one side gathers on the other
     iris *= smoothstep(uPupil - .12, uPupil + .22, s); iris += vec3(.0025);
-    vec3 white = mix(vec3(.47, .43, .395), vec3(.42, .27, .225), smoothstep(7.5, 13.5, abs(p.y)) * .55); white = mix(white, vec3(.47, .16, .12), veins * mix(.25, .55, smoothstep(7., 12., abs(p.y)))); { float m = vX.w < .5 ? -p.y : p.y; white = mix(white, vec3(.36, .135, .11) * (.8 + .4 * fib), smoothstep(7.6, 9.4, m + .5 * veins)); } /* the red flesh in the corner by the nose */ white = mix(white, vec3(.32, .32, .34), smoothstep(8., 6., r) * .45);
-    vec3 a = mix(iris, white, smoothstep(5.05, 6.55, r + .25 * (fib - .5)));      // the dark edge of the iris is soft: the white grows clear over a millimetre and more
-    float lid = vX.y; lid = mix(.10, .95, smoothstep(.10, .85, lid)); put(a, lid, normalize(vQ * n), mix(.115, .07, clear_), 106.);
+    vec3 white = mix(vec3(.40, .362, .325), vec3(.36, .215, .175), smoothstep(6., 12.5, abs(p.y)) * .7) * mix(1., .86, texture(uFine, vec3(p.yz / 60. + .5, 0.)).b); white = mix(white, vec3(.47, .16, .12), min(1., veins * 1.5) * mix(.30, .75, smoothstep(6., 11.5, abs(p.y)))); { float m = vX.w < .5 ? -p.y : p.y; white = mix(white, vec3(.36, .135, .11) * (.8 + .4 * fib), smoothstep(7.6, 9.4, m + .5 * veins)); } /* the red flesh in the corner by the nose */ white = mix(white, vec3(.27, .255, .25), smoothstep(8.2, 5.8, r) * .55);
+    vec3 a = mix(iris, white, smoothstep(4.75, 6.75, r + .35 * (fib - .5)));      // the dark edge of the iris is soft: the white grows clear over a millimetre and more
+    float lid = vX.y; lid = mix(.10, .95, smoothstep(.10, .85, lid)); float over = smoothstep(5.2, .5, p.z) * mix(1., .6, smoothstep(6.5, 11., abs(p.y))) * mix(1., .8, smoothstep(-3.5, -6., p.z)); a *= mix(.42, 1., over); lid *= mix(.45, 1., over); /* the upper lid and its lashes shade the ball below them, softly, the corners too */ put(a, lid, normalize(vQ * n), mix(.115, .07, clear_), 106.);
 }
 void main() {
     int kind = int(vX.x + .5); vec3 N = normalize(vN);
@@ -22,7 +22,7 @@ void main() {
     if (kind == 1) { eye(); return; }
     if (kind == 2 || kind == 3) {
         vec4 h = texture(uFine, vec3(vUV, 1.)); float cut = .20 + .55 * ign(gl_FragCoord.xy + 5.588238 * mod(FRAME, 64.)); if (h.g < cut) discard;
-        if (!gl_FrontFacing) N = N; put(kind == 2 ? uHair * .6 : uBrow * (.55 + .9 * h.b), vX.y, N, .55, 102.); return; }
+        if (!gl_FrontFacing) N = N; put(kind == 2 ? uHair * .6 : uBrow * (.30 + 1.6 * h.b), vX.y, N, .55, 102.); return; }
     if (kind == 4) { put(vec3(.60, .52, .40), vX.y, N, .22, 105.); return; }
     if (kind == 5) { put(vec3(.34, .105, .085), vX.y, N, .24, 105.); return; }
     vec4 c = texture(uSkinC, vec3(vUV, float(uTone))), m = texture(uSkinN, vec3(vUV, 0.)); vec3 T = normalize(vT.xyz - N * dot(vT.xyz, N)), B = cross(N, T); vec2 g = vec2(m.a, m.g) * 2. - 1.; float rough = m.r;

@@ -22,6 +22,6 @@ void main() {
 #else
     vec4 o = vec4(p, 1.); bone(b, 132, a, c, d); if (eye) { a.w = dot(texelFetch(uBones, ivec2(HEAD + 132, uRow), 0), vec4(pv, 1.)); c.w = dot(texelFetch(uBones, ivec2(HEAD + 133, uRow), 0), vec4(pv, 1.)); d.w = dot(texelFetch(uBones, ivec2(HEAD + 134, uRow), 0), vec4(pv, 1.)); }
     mat3 R = transpose(mat3(A.xyz, B.xyz, C.xyz)); vN = R * n; vT = vec4(R * aT.xyz, 0.); vUV = aUV; vX = vec4(aX.x, aX.yzw / 255.); if (aX.x > 3.5) vX.y = mix(.04, .75, smoothstep(.048, .092, aP.x)); /* the farther back in the mouth the darker, however wide it stands open */ vP = w; vE = e; vV = transpose(R * G) * (uCam.xyz - w); vQ = R * G;
-    vNow = uCurVP * vec4(w, 1.); vWas = uPrevVP * vec4(at + put(a, c, d, o), 1.); if (aX.x < .5) { vec3 v = w - uCam.xyz; w += v / length(v) * (.02 * smoothstep(1.535, 1.495, aP.z + .30 * max(aP.x + .02, 0.) + .1 * min(aP.x + .02, 0.))); } gl_Position = seat(w, 0.);      // under a collar cloth lies in front, whatever the two shapes do there
+    vNow = uCurVP * vec4(w, 1.); vWas = uPrevVP * vec4(at + put(a, c, d, o), 1.); if (aX.x < .5) { vec3 v = w - uCam.xyz; w += v / length(v) * (.012 * smoothstep(1.525, 1.490, aP.z + .30 * max(aP.x + .02, 0.) + .1 * min(aP.x + .02, 0.))); } gl_Position = seat(w, 0.);      // under a collar cloth lies in front, whatever the two shapes do there
 #endif
 }

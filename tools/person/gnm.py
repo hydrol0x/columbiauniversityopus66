@@ -220,10 +220,10 @@ def onskin(g, V, xy, side):
 def browdir(t, h):
     """way of the hairs in the plane of the face, t from the nose (0) to the temple (1), h from the lower edge (-1) to the upper (1)"""
     a = np.interp(t, [0, .12, .35, .7, 1], [1.45, 1.05, .52, .18, -.30]) - .38 * h * np.interp(t, [0, .3, 1], [.2, 1, 1]); return np.cos(a), np.sin(a)
-def brows(g, shapes, rng, n=64):
+def brows(g, shapes, rng, n=44):
     P, UV, T, base = [[] for _ in shapes], [], [], 0
     for side in (1, -1):
-        t = .97 * ((np.arange(n) + rng.random(n)) / n) ** .8 * .88 + .1; h = rng.uniform(-.95, .75, n); X = np.interp(t, np.linspace(0, 1, 6), BROW['x']); Y = np.interp(X, BROW['x'], BROW['y']) + h * np.interp(X, BROW['x'], BROW['w']); dx, dy = browdir(t, h); ln = np.interp(t, [0, .2, .7, 1], [.0060, .0078, .0074, .0050]) * rng.uniform(.8, 1.15, n); tri, sh = onskin(g, g.V, np.stack([X * side, Y], 1), side); N0 = vnormals(g.V, g.T); no = np.einsum('ni,nij->nj', sh, N0[tri]); no /= np.linalg.norm(no, axis=1, keepdims=True); d = np.stack([dx * side, dy, np.zeros(n)], 1); d -= (d * no).sum(1, keepdims=True) * no; d /= np.linalg.norm(d, axis=1, keepdims=True); ac = np.cross(no, d); loc = []
+        t = .22 + .72 * (np.arange(n) + rng.random(n)) / n; h = rng.uniform(-.95, .75, n); X = np.interp(t, np.linspace(0, 1, 6), BROW['x']); Y = np.interp(X, BROW['x'], BROW['y']) + h * np.interp(X, BROW['x'], BROW['w']); dx, dy = browdir(t, h); ln = np.interp(t, [0, .2, .7, 1], [.0060, .0078, .0074, .0050]) * rng.uniform(.8, 1.15, n); tri, sh = onskin(g, g.V, np.stack([X * side, Y], 1), side); N0 = vnormals(g.V, g.T); no = np.einsum('ni,nij->nj', sh, N0[tri]); no /= np.linalg.norm(no, axis=1, keepdims=True); d = np.stack([dx * side, dy, np.zeros(n)], 1); d -= (d * no).sum(1, keepdims=True) * no; d /= np.linalg.norm(d, axis=1, keepdims=True); ac = np.cross(no, d); loc = []
         for r, lift in ((0, -.0002), (.5, .0009), (1., .0007)): w = .0011 * (1 - .15 * r); loc += [d * (ln * r)[:, None] + no * lift - ac * w, d * (ln * r)[:, None] + no * lift + ac * w]
         loc = np.stack(loc, 1); F0 = frames(g.V[tri[:, 0]], g.V[tri[:, 1]], g.V[tri[:, 2]]); body = np.einsum('nij,nkj->nki', F0, loc)
         for k, V in enumerate(shapes): F = frames(V[tri[:, 0]], V[tri[:, 1]], V[tri[:, 2]]); P[k].append((np.einsum('ni,nij->nj', sh, V[tri])[:, None] + np.einsum('nij,nki->nkj', F, body)).reshape(-1, 3))

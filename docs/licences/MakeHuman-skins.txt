@@ -1,3 +1,3 @@
 Broad colour of people's skin: assets/person/face/skin_*_c.jpg
-Derived by tools/person/gnm_skin.py from skins drawn for the MakeHuman body (young_caucasian_male, young_african_male), released as CC0 in September 2020 by Data Collection AB, Joel Palmius and Jonas Hauquier: https://creativecommons.org/publicdomain/zero/1.0/ http://www.makehumancommunity.org
+Derived by tools/person/gnm_skin.py from skins drawn for the MakeHuman body (young_caucasian_male, young_asian_male, young_african_female, young_african_male), released as CC0 in September 2020 by Data Collection AB, Joel Palmius and Jonas Hauquier: https://creativecommons.org/publicdomain/zero/1.0/ http://www.makehumancommunity.org
 Changed: laid on to another head, the light in them divided out, set to a measured brightness. No credit is asked for; this is given gladly.
