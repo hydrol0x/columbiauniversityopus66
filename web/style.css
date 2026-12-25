@@ -114,7 +114,7 @@ body.over #photo{display:none}body.over #door{background:rgba(8,16,24,.45)}body.
 kbd{font:400 13px/1 var(--sans);letter-spacing:.03em;padding:4px 6px;border:1px solid var(--line);border-radius:2px;color:var(--dim)}
 #note{position:absolute;left:50%;top:calc(14px + var(--top));transform:translateX(-50%);width:max-content;max-width:min(560px,calc(100% - 200px));padding:8px 14px;background:rgba(12,24,34,.78);border-radius:2px;font-size:16px;line-height:1.35;text-wrap:balance}
 #note button{min-height:0;padding:0;border:0;background:none;color:var(--blue);text-decoration:underline;text-underline-offset:3px}
-#people{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:min(560px,calc(100% - 24px - var(--left) - var(--right)));max-height:min(720px,calc(100% - 24px - var(--top) - var(--bottom)));display:flex;flex-direction:column;background:rgba(12,24,34,.94);border-radius:2px;outline:0}
+#people{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:min(600px,calc(100% - 24px - var(--left) - var(--right)));max-height:min(720px,calc(100% - 24px - var(--top) - var(--bottom)));display:flex;flex-direction:column;background:rgba(12,24,34,.94);border-radius:2px;outline:0}
 #people header{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 16px;padding:22px 26px 14px;position:relative}
 #people h2{font-size:28px}#count{color:var(--blue);font-weight:400}
 #closepeople{position:absolute;right:16px;top:12px;margin:0;min-height:44px;width:44px;padding:0}#closepeople svg{width:22px;height:22px;vertical-align:middle}
@@ -126,7 +126,7 @@ kbd{font:400 13px/1 var(--sans);letter-spacing:.03em;padding:4px 6px;border:1px 
 #away li b,#away li span{color:var(--dim)}
 details{border-top:1px solid rgba(185,217,235,.14)}summary{padding:12px 0;cursor:pointer;color:var(--blue);font-weight:400}
 #people footer{display:flex;flex-wrap:wrap;gap:8px;padding:16px 26px 22px;border-top:1px solid var(--line)}
-#people footer button{min-height:42px;padding:0 13px;font-size:16px}
+#people footer button{min-height:42px;padding:0 12px;font-size:16px;flex:0 1 auto}
 .grave{color:var(--bad);border-color:rgba(255,180,162,.4)}.grave:hover{border-color:var(--bad);background:rgba(255,180,162,.12)}
 #people.glance{pointer-events:none}#people.glance footer,#people.glance #closepeople{display:none}#people.glance .scroll{padding-bottom:18px}
 
@@ -164,7 +164,7 @@ body.quiet #pads,body.quiet #stick{visibility:hidden}
   #panel.photo{padding-top:calc(5vh + var(--top))}#panel.photo .side{gap:10px}#panel.photo .side .small{font-size:14px;line-height:1.35}
   #count{flex-basis:100%}
 }
-@media (max-width:760px) and (max-height:640px){#panel{padding-top:calc(5vh + var(--top));gap:12px}#form{gap:10px}input[type=text],select{height:46px}label,legend{margin-bottom:4px}button.go{min-height:50px}}
+@media (max-width:760px) and (max-height:640px){#panel{background:linear-gradient(180deg,rgba(12,24,34,.45),rgba(12,24,34,.92) 26vh)}#lead{display:none}#panel{padding-top:calc(5vh + var(--top));gap:12px}#form{gap:10px}input[type=text],select{height:46px}label,legend{margin-bottom:4px}button.go{min-height:50px}}
 @media (max-width:360px){#panel{--pad:16px}h1{font-size:34px}.tile .cap{font-size:14px}#tiles{gap:7px}#studio{grid-template-columns:120px 1fr;gap:12px}}
 /* a phone lying on its side: the form in two columns */
 @media (max-height:520px) and (min-width:560px){

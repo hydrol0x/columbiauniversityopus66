@@ -19,9 +19,10 @@ export function createHud(net) {
   function tags() {
     const o = engine._on_tags() >>> 2, h = engine.HEAPF32, n = o ? Math.min(400, h[o] | 0) : 0, seen = []; near.clear();
     for (let i = 0, k = o + 1; i < n; i++, k += 7) { const id = h[k] | 0; near.set(id, h[k + 5]); if (h[k + 4] > .02 && h[k + 1] > -.2 && h[k + 1] < 1.2 && h[k + 2] > -.2 && h[k + 2] < 1.1) seen.push(k); }
-    seen.sort((a, b) => h[a + 5] - h[b + 5]); const put = []; for (const t of live.values()) t.on = 0;
+    const own = k => !h[k] || h[k] === net.me?.id; seen.sort((a, b) => own(a) - own(b) || h[a + 5] - h[b + 5]);      // the nearest first; my own name gives way to everybody's
+    const put = []; for (const t of live.values()) t.on = 0;
     for (const k of seen) {
-      if (put.length >= MOST) break; const id = h[k] | 0, p = id === 0 || id === net.me?.id ? net.me : net.people.get(id); if (!p?.name) continue;
+      if (put.length >= MOST && !own(k)) continue; const id = h[k] | 0, p = id === 0 || id === net.me?.id ? net.me : net.people.get(id); if (!p?.name) continue;
       let t = live.get(id); if (!t) { t = pool.pop() || make(); t.id = id; t.show = -1; live.set(id, t); }
       write(t, p, h[k + 6] > .5); t.on = 1;
       const ppm = h[k + 3], s = Math.min(1, Math.max(.6, .5 + .056 * Math.sqrt(ppm))), x = h[k + 1] * W, y = h[k + 2] * H - 4 * s, w = t.w * s, tall = 42 * s;
