@@ -351,8 +351,8 @@ bool Renderer::init(World& w) {
 void vtxLayout() { glEnableVertexAttribArray(0); glVertexAttribPointer(0, 3, GL_FLOAT, 0, 32, (void*)0); glEnableVertexAttribArray(1); glVertexAttribPointer(1, 4, GL_INT_2_10_10_10_REV, 1, 32, (void*)12); glEnableVertexAttribArray(2); glVertexAttribPointer(2, 2, GL_FLOAT, 0, 32, (void*)16); glEnableVertexAttribArray(3); glVertexAttribPointer(3, 4, GL_UNSIGNED_BYTE, 1, 32, (void*)24); glEnableVertexAttribArray(4); glVertexAttribPointer(4, 4, GL_UNSIGNED_BYTE, 1, 32, (void*)28); }
 // how far a copy reaches from its foot, stretched as gbuffer.vert does it
 float Renderer::reach(size_t k, const Inst& i) const {
-    const PG& G = pg[k]; const float R = G.R * i.scale, w = std::fabs((kindP[k] == 1 || kindP[k] == 2) && i.hw > 1.5f ? i.hw - 2 : i.hw), h = std::fabs(i.hh);      // a leaning tree, see gbuffer.vert
-    switch (kindP[k] & 3) { case 0: return R + w * (G.A + 1) + h * G.A; case 3: return R * (1 + w + h); case 1: return R * (1 + std::max(w, h)) + .1f; default: return R * (1 + std::max(w, h)) + .4f; }      // plants: the wind, and sprays that turn towards the eye
+    const PG& G = pg[k]; const float R = G.R * i.scale, w = std::fabs((kindOf(k) == 1 || kindOf(k) == 2) && i.hw > 1.5f ? i.hw - 2 : i.hw), h = std::fabs(i.hh);      // a leaning tree, see gbuffer.vert
+    switch (kindOf(k)) { case 0: return R + w * (G.A + 1) + h * G.A; case 3: return R * (1 + w + h); case 1: return R * (1 + std::max(w, h)) + .1f; default: return R * (1 + std::max(w, h)) + .4f; }      // plants: the wind, and sprays that turn towards the eye
 }
 // the copies of one model, sorted into squares of 16 m (32 m for buildings), which are drawn or left out as one
 void Renderer::group(size_t k) {
@@ -382,9 +382,9 @@ void Renderer::sendModels(World& w) {
     // worked out for some models at a time, all processors at once, then sent in their order
     struct Sent { std::vector<uint32_t> pi, qi, pn, qn /* the same in the order of neighbours */; size_t v = 0, i = 0, left[2] = {0, 0}; bool on = false; }; std::vector<Sent> out(w.protos.size() * 3); for (size_t k = 0; k < w.protos.size(); k++) for (int l = 0; l < 3; l++) { auto& M = w.protos[k].lod[l]; Sent& o = out[k * 3 + size_t(l)]; o.v = npv; o.i = npi; o.on = need[k] && l < w.protos[k].nlod && !M.i.empty(); if (o.on) npv += M.v.size(), npi += M.i.size(); }
     auto prepare = [&](size_t k) {
-        auto& P = w.protos[k]; pg[k].R = P.radius; if (need[k]) for (int l = 0; l < P.nlod; l++) for (auto& v : P.lod[l].v) { pg[k].R = std::max(pg[k].R, length(v.p)); if (!kindP[k]) pg[k].A = std::max(pg[k].A, std::max(std::fabs(v.u), std::fabs(v.v))); }
+        auto& P = w.protos[k]; pg[k].R = P.radius; if (need[k]) for (int l = 0; l < P.nlod; l++) for (auto& v : P.lod[l].v) { pg[k].R = std::max(pg[k].R, length(v.p)); if (!kindOf(k)) pg[k].A = std::max(pg[k].A, std::max(std::fabs(v.u), std::fabs(v.v))); }
         for (int l = 0; l < 3; l++) { auto& M = P.lod[l]; Sent& o = out[k * 3 + size_t(l)]; pg[k].first[l] = uint32_t(o.i); pg[k].count[l] = o.on ? uint32_t(M.i.size()) : 0; if (!o.on) continue; o.pi.reserve(M.i.size()); if (!weldOn) { for (uint32_t i : M.i) o.pi.push_back(uint32_t(o.v) + i); continue; }
-            const bool tree = kindP[k] == 1; auto key = [&, tree](const Vtx& v) { Vtx q = v; if (!tree) memset(&q.n, 0, sizeof q.n); q.c[0] = q.c[1] = q.c[2] = 0; return q; };      // what gbuffer.vert reads for a shadow
+            const bool tree = kindOf(k) == 1; auto key = [&, tree](const Vtx& v) { Vtx q = v; if (!tree) memset(&q.n, 0, sizeof q.n); q.c[0] = q.c[1] = q.c[2] = 0; return q; };      // what gbuffer.vert reads for a shadow
             const auto a = alike(M.v.size(), [&](size_t i) { return hashOf(&M.v[i], 32); }, [&](size_t i, size_t j) { return !memcmp(&M.v[i], &M.v[j], 32); }), b = alike(M.v.size(), [&](size_t i) { const Vtx q = key(M.v[i]); return hashOf(&q, 32); }, [&](size_t i, size_t j) { const Vtx x = key(M.v[i]), y = key(M.v[j]); return !memcmp(&x, &y, 32); });
             o.qi.reserve(M.i.size()); for (uint32_t i : M.i) { o.pi.push_back(uint32_t(o.v) + a[i]); o.qi.push_back(uint32_t(o.v) + b[i]); } if (sort) { auto& N = near[k * 3 + size_t(l)]; o.pn.reserve(N.size()); o.qn.reserve(N.size()); for (uint32_t i : N) { o.pn.push_back(uint32_t(o.v) + a[i]); o.qn.push_back(uint32_t(o.v) + b[i]); } std::vector<uint32_t>().swap(N); } for (size_t i = 0; i < M.v.size(); i++) { o.left[0] += a[i] == i; o.left[1] += b[i] == i; } } };
     for (size_t k0 = 0, k1; k0 < w.protos.size(); k0 = k1) {
