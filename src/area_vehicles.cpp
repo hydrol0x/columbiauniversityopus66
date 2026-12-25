@@ -115,7 +115,9 @@ void build(World& w) {
     trafficBuild(w);
     fprintf(stderr, "vehicles: %d parked\n", parked);
 }
+#ifndef __EMSCRIPTEN__      // a browser builds nothing (cook.cpp)
 Own reg({}, build, 1);
+#endif
 }
 int kindThere(int k) { return fallback(k); } float kerbAt(vec2 c, vec2 n, float far) { return kerbs.hit(c, n, far); } bool roadAt(vec2 p) { return M.on(p.x, p.y); } Tint tintOf(int k, Rng& g) { return colourOf(k, g); }
 bool laneAt(const Rd& r, vec2 c, vec2 d, int lane, float& x, float other) {      // other: how far to the left the opposite direction runs; where only paint parts the two each keeps to its half

@@ -1,4 +1,5 @@
 // Surrounding Manhattan: every surveyed building near campus, dressed by age, use and material.
+#include "cook.h"
 #include "world.h"
 #include <cstring>
 #include "skyline.h"
@@ -68,3 +69,4 @@ void cityWalls(World& w) {
         for (size_t i = i0; i < m.v.size(); i++) { auto& v = m.v[i]; v.u = length(vec2{v.p.x - x0, v.p.y - y0}) / L * nb; v.v = (v.p.z - b.z0) / st.floor; v.ex[0] = uint8_t(clampf(L / nb * 40, 1, 255)); v.ex[1] = uint8_t(clampf(st.floor * 40, 1, 255)); v.ex[3] = uint8_t(st.kind | (L < 1.6f ? 16 : 0)); } }
     m.tint = {};
 }
+void indoorsArk(Ark& a) { a(gRoom); }

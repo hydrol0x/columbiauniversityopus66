@@ -5,7 +5,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 if(NOT CMAKE_BUILD_TYPE)
   set(CMAKE_BUILD_TYPE Release)
 endif()
-file(GLOB SRC src/*.cpp)
+file(GLOB SRC src/*.cpp third_party/meshoptimizer/*.cpp)
 # sound_world.cpp asks for this header with __has_include; neither ninja nor ccache notice when it arrives later, a changed command line they do
 if(EXISTS ${CMAKE_SOURCE_DIR}/src/chapel_inside.h)
   set_source_files_properties(src/sound_world.cpp PROPERTIES COMPILE_DEFINITIONS CHAPEL_INSIDE=1)

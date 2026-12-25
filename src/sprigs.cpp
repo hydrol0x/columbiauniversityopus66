@@ -1,3 +1,4 @@
+#include "cook.h"
 #include "sprigs.h"
 #include "load.h"
 #include "render.h"
@@ -65,3 +66,5 @@ void Renderer::drawSprigs(const Camera& cam, const vec4 pl[6]) {
         glDrawElementsInstanced(GL_TRIANGLES, int(spCount[s][l]), GL_UNSIGNED_INT, (void*)(size_t(spFirst[s][l]) * 4), int(n)); const long q = long(spCount[s][l] / 3 * n); tris += size_t(q); gMeter.draws++; gMeter.tris += q; stats[1]++; stats[2] += int(q); }
     glEnable(GL_CULL_FACE); static const bool say = getenv("DRAWSTATS"); if (say) fprintf(stderr, "sprigs: %zu sprays, %zuk triangles\n", all, tris / 1000);
 }
+void SprigCards::ark(Ark& a) { a(cells, card); }
+void sprigArk(Ark& a) { a(gCards); }

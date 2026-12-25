@@ -2,6 +2,7 @@
 #include <array>
 #include <map>
 #include <set>
+#include "cook.h"
 #include "load.h"
 #include "person.h"
 #include "render.h"
@@ -18,9 +19,9 @@ static quat mixq(quat a, quat b, float t) { float s = a.x * b.x + a.y * b.y + a.
 static quat about(vec3 ax, float a) { float s = std::sin(a / 2); return {ax.x * s, ax.y * s, ax.z * s, std::cos(a / 2)}; }
 static quat yawq(float a) { return about({0, 0, 1}, a); }
 // ---- files -----------------------------------------------------------------------
-struct Clip { std::string name; bool loop; int n; float sec, v, L, duty; std::vector<vec3> hip; std::vector<int16_t> q; };
+struct Clip { std::string name; bool loop; int n; float sec, v, L, duty; std::vector<vec3> hip; std::vector<int16_t> q; void ark(Ark& a) { a(name, loop, n, sec, v, L, duty, hip, q); } };
 struct Piece { std::string name; int layer, kind; struct R { uint32_t first, count, base; } r[4]; int ranges;
-    int build = 0, season = -1, what = 0 /* 1 bag, 2 cap, 3 hair, 4 hair under a cap */, hair = 0, whole = 0 /* all that somebody of the cast has on in one mesh: 1 above the hips, 2 the same with the hair under a cap, 3 below */, low = 0 /* bits: goes with these PersonDraw::low; 0: not a matter of the lower half */; bool head = false, under = false /* hidden by a plain coat */; bool loose() const { return what == 1 || what == 2 || what > 5; } /* always drawn by itself */ };
+    int build = 0, season = -1, what = 0 /* 1 bag, 2 cap, 3 hair, 4 hair under a cap */, hair = 0, whole = 0 /* all that somebody of the cast has on in one mesh: 1 above the hips, 2 the same with the hair under a cap, 3 below */, low = 0 /* bits: goes with these PersonDraw::low; 0: not a matter of the lower half */; bool head = false, under = false /* hidden by a plain coat */; bool loose() const { return what == 1 || what == 2 || what > 5; } /* always drawn by itself */ void ark(Ark& a) { a(name, layer, kind, r, ranges, build, season, what, hair, whole, low, head, under); } };
 struct Body { vec3 rest[PB_BONES]; float leg = 1 /* how long the legs are against the player's */; };
 struct Corner { float p[3]; uint32_t n; uint16_t uv[2]; uint8_t b[4], w[4], x[4]; };
 static struct { std::vector<Body> cast /* 0 is the player */; std::vector<std::string> pics /* of the cast */; bool ok = false; vec3 rest[PB_BONES]; int parent[PB_BONES]; std::vector<Clip> clip; std::vector<int> gait; std::vector<Piece> part; std::vector<Corner> v; std::vector<uint32_t> i; } S;
@@ -40,8 +41,8 @@ static void sortOut(Piece& p) {      // names of parts: head hands hair0.. eyes 
 vec3 personSkin(int b) { return b ? vec3{.78f, .745f, .725f} : vec3{.80f, .80f, .80f}; }      // the cast carry their colours in their pictures ("tone" in tools/person/cast.json)
 int personBuilds() { return int(S.cast.size()); }
 bool packRead(const std::string& path, std::vector<uint8_t>& raw);
-void personLoad() {
-    static bool once = false; if (once) return; once = true; std::vector<uint8_t> a, b;
+static void personRead() {
+    std::vector<uint8_t> a, b;
     if (!readFile(assetPath("assets/person/body.bin"), a) || !readFile(assetPath("assets/person/clips.bin"), b) || a.size() < 8 || b.size() < 8 || memcmp(&a[0], "BODY", 4) || memcmp(&b[0], "CLIP", 4)) { fprintf(stderr, "no people: assets/person\n"); return; }
     const auto body = [](const uint8_t* p, int build) { int parts = take<uint16_t>(p), n = take<uint16_t>(p); if (n != PB_BONES) return false; Body B; for (int k = 0; k < n; k++) { B.rest[k] = take<vec3>(p); const int up = take<int16_t>(p); if (!build) S.rest[k] = B.rest[k], S.parent[k] = up; }
     for (int k = 0; k < parts; k++) { Piece q; q.build = build; int l = take<uint8_t>(p); q.name.assign((const char*)p, size_t(l)); p += l; q.layer = take<uint8_t>(p); q.kind = take<uint8_t>(p); q.ranges = take<uint8_t>(p); uint32_t nv[3], ni[3]; for (int r = 0; r < q.ranges; r++) { nv[r] = take<uint32_t>(p); ni[r] = take<uint32_t>(p); }
@@ -54,6 +55,7 @@ void personLoad() {
     clips(b); if (std::vector<uint8_t> more; readFile(assetPath("assets/person/clips_people.bin"), more)) clips(more);      // the second file: what only passers-by do
     for (const char* g : {"idle", "stroll", "walk", "brisk", "jog", "run", "sprint"}) if (int k = personClip(g); k >= 0) S.gait.push_back(k); S.ok = S.gait.size() > 1;
 }
+void personLoad() { static bool once = false; if (once || S.ok) return; once = true; personRead(); }
 // ---- poses -----------------------------------------------------------------------
 struct Pose { quat q[PB_BONES]; vec3 hip; };            // every bone against its parent; hip: from where the pelvis is at rest
 struct Stand { quat q[PB_BONES]; vec3 p[PB_BONES]; };   // every bone in the space of the person
@@ -292,4 +294,12 @@ void Renderer::seePeople(const Camera& cam, const vec4 pl[6]) {
 void Renderer::castPeople(const mat4& m, int map) {      // into the part of a shadow map that is being drawn; the farthest of the four maps has nothing of them
     if (!folk.n || map > 2) return; glUseProgram(folk.sh.id); glUniformMatrix4fv(folk.sh.u("uLVP"), 1, 0, m.m); const float r = 2.f * std::sqrt(m.m[0] * m.m[0] + m.m[4] * m.m[4] + m.m[8] * m.m[8]) + 1;
     drawPeople(folk.sh, [&](const PersonDraw& d) { const vec4 q = m * vec4{d.at.x, d.at.y, d.at.z + .9f, 1}; return std::fabs(q.x) < r && std::fabs(q.y) < r ? map ? 3 : 2 : -1; }, true);
+}
+// Everybody as the files have them, for the browser: places to an eighth of a millimetre, and for telephones without the finest of the three meshes, which is for whoever stands within arm's reach.
+void personArk(Ark& a) {
+    const auto keep = S; if (a.out) {
+        S = decltype(S)(); personRead(); std::vector<Corner> v; std::vector<uint32_t> i; if (a.tier == 0) for (auto& p : S.part) if (p.ranges > 1) p.r[0] = p.r[1];
+        std::map<uint32_t, Piece::R> done; for (auto& p : S.part) for (int r = 0; r < p.ranges; r++) { const uint32_t was = p.r[r].first; if (auto f = done.find(was); f != done.end()) { p.r[r] = f->second; continue; } Piece::R n{uint32_t(i.size()), p.r[r].count, 0}; std::vector<uint32_t> id(S.v.size() - p.r[r].base, ~0u); for (uint32_t k = 0; k < p.r[r].count; k++) { uint32_t& m = id[S.i[was + k] - p.r[r].base]; if (m == ~0u) { m = uint32_t(v.size()); Corner c = S.v[S.i[was + k]]; for (float& f : c.p) f = std::round(f * 8192) / 8192; v.push_back(c); } i.push_back(m); } n.base = 0; done[was] = n; p.r[r] = n; }
+        S.v.swap(v); S.i.swap(i); }
+    a(S.cast, S.pics, S.rest, S.parent, S.clip, S.gait, S.part, S.v, S.ok, capped); a.triangles(S.i); if (a.out) S = keep;
 }

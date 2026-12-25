@@ -70,4 +70,13 @@ C functions exported to the page (src/online.cpp); strings are UTF-8:
     const float* on_state()                                 state, pitch, speed, heading, view, x, y, z, camera distance (0: first person)
     const float* on_tags()                                  n, then n times: id, x, y (0..1 of the canvas, above the head), pixels a metre has there, opacity (0 behind walls), distance, 1 if logged out
 
-web_start and the quality tiers are described in web/app.js.
+## Starting the engine in the page
+
+    import {boot, suggestTier} from './loader.js'
+    const Module = await boot({canvas, tier, onProgress(text, fraction), onLost(text)})
+
+`tier`: 0 telephones, 1 ordinary computers, 2 strong ones. `boot` brings the engine and the cooked world (world.json names the files, all of them by their content), starts it step by step and resolves when the first picture can be seen; until then `onProgress` is called with a line for the player and 0..1. What it throws has a `message` for the player: no WebGL 2, no float pictures, not enough graphics memory, an interrupted download. `onLost`: the graphics card has dropped the world later on. The sounds come after the start (`Module.sound` is their promise), the light of other hours when it is first asked for. `Module.HEAPU8`, `Module.HEAPF32`, `Module.ccall`, `Module.UTF8ToString`, `Module._malloc` and `Module._free` are there; take HEAPU8 and HEAPF32 anew after every call into the engine, the memory can have moved.
+
+Exported besides those above: `web_start(int w, int h, int tier)` and `int web_step()` (only for loader.js), `web_pose(float x, float y, float yawDeg)` puts the walker somewhere, `web_light(int)`, `web_sound()`.
+
+The world is not made in the page: `morningside --cook DIR TIER` writes it down (src/cook.cpp), tools/web_build.sh does that for all tiers and tools/web_bundle.py packs it. Whoever adds something to the engine that is worked out from the finished world at the start has to name it to the Ark there, or it is missing in the browser; `morningside --cooked DIR` starts from the same blocks in a window, to see just that.
