@@ -505,3 +505,16 @@ route milstein_fold_up  -214.5 78.8 50.65  -214.6 77.25 55.45  0:5.35 270:1.55 1
 route milstein_fold_down  -214.6 77.25 55.45  -214.5 78.8 50.65  0:5.45 90:1.55 180:5.35
 route milstein_fold_down2  -214.3 77.25 50.65  -208.7 77.25 45.75  0:5.15 90:1.55 180:4.0 270:1.55 0:4.45
 route milstein_strip  -204.9 79.6 45.75  -204.95 60.0 45.75  270:19.6
+# Dodge Fitness Center: in by the portal to the hall of level 4, down and up the stair tower, to the court and up the stand, to the pool, the Blue Gym, the track and the blue stair (src/in_dodgegym.cpp)
+route dodgegym_in  -50.42 112 43.2  -50.42 137.7 43.20  90:25.7
+route dodgegym_stair  -50.5 137.7 43.2  -64.45 136.6 36.25  180:13.95 270:6.1 0:1.16 270:5.6 180:2.32 90:5.6 0:2.32 270:5.6 180:2.32 90:5.6 0:1.16 90:5
+route dodgegym_up  -64.45 136.6 36.25  -50.5 137.7 43.2  270:5 180:1.16 270:5.6 0:2.32 90:5.6 180:2.32 270:5.6 0:2.32 90:5.6 180:1.16 90:6.1 0:13.95
+route dodgegym_levien  -64.45 136.6 36.25  -82 144.5 36.25  180:17.55 90:7.9
+route dodgegym_stands  -82 144.5 36.25  -60.6 152.35 41.24  0:5.1 90:7.85 0:16.3
+route dodgegym_stands_back  -60.6 152.35 41.24  -76.9 144.5 36.25  180:16.3 270:7.85
+route dodgegym_pool  -64.45 136.6 36.25  -45.8 156.6 31.95  0:6.65 90:20 0:12
+route dodgegym_pool_back  -45.8 156.6 31.95  -57.8 137 36.25  180:12 270:19.6
+route dodgegym_blue  -57.3 137 36.25  -10 123.7 36.25  270:10.95 0:30 270:2.35 0:17.3
+route dodgegym_track  -50.5 137.7 43.2  -20.9 137.7 43.2  0:29.6
+route dodgegym_fitness  -21.3 133 43.2  -21.3 109.6 39.72  270:23.4
+route dodgegym_fitness_up  -21.3 109.6 39.72  -21.3 133 43.2  90:23.4
