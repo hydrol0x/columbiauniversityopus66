@@ -272,6 +272,13 @@ inline void run(MeshBuilder& b, const std::vector<vec2>& P, bool closed, const M
             uint32_t i0 = b.vert(a, N0, Uu(a), b.org.z + len, m), i1 = b.vert(c, N0, Uu(c), b.org.z + len, m), i2 = b.vert(d, N1, Uu(d), b.org.z + len + dl, m), i3 = b.vert(e, N1, Uu(e), b.org.z + len + dl, m); b.i.insert(b.i.end(), {i0, i1, i2, i0, i2, i3}); len += dl; } }
     if (!closed) for (int e = 0; e < 2; e++) { size_t k = e ? size_t(n - 1) : 0; std::vector<vec3> c; for (auto& q : M.p) c.push_back({P[k].x + mit[k].x * q.o, P[k].y + mit[k].y * q.o, z + q.z}); if (M.p.back().o > 1e-4f) c.push_back({P[k].x, P[k].y, z + M.p.back().z}); if (!e) std::reverse(c.begin(), c.end()); b.poly(c, m); }
 }
+// Joint between two stones of a moulded course (coping, bench, ledge): a dark line that lies on the stone all along the profile, round every nose, and never stands out of it. at: place on the path, d: its direction (outside on the right), hw: half width
+inline void seam(MeshBuilder& b, vec2 at, vec2 d, const std::vector<Prof>& pr, float z, float hw, Mat m, float lift = .0012f) {
+    const vec2 n{d.y, -d.x}; std::vector<vec2> N; std::vector<Prof> q; for (auto& p : pr) if (q.empty() || std::hypot(p.o - q.back().o, p.z - q.back().z) > 1e-4f) q.push_back(p); for (size_t k = 0; k + 1 < q.size(); k++) { vec2 e = normalize(vec2{q[k + 1].o - q[k].o, q[k + 1].z - q[k].z}); N.push_back({e.y, -e.x}); }
+    auto P = [&](size_t k, float s) { vec2 a = N[k ? k - 1 : 0], c = N[k < N.size() ? k : N.size() - 1], h = normalize(a + c); h = h * (lift / std::max(.4f, dot(h, a))); const float o = q[k].o + h.x; return vec3{at.x + n.x * o + d.x * s, at.y + n.y * o + d.y * s, z + q[k].z + h.y}; };
+    const size_t v0 = b.v.size(); for (size_t k = 0; k + 1 < q.size(); k++) b.quad(P(k, -hw), P(k, hw), P(k + 1, hw), P(k + 1, -hw), m); for (size_t i = v0; i < b.v.size(); i++) b.v[i].ex[1] = 255;
+}
+inline std::vector<Prof> profOf(const Mould& M) { std::vector<Prof> r; for (auto& p : M.p) r.push_back({p.o, p.z}); return r; }
 // A moulding along a wall from x0 to x1 on the plane y; retL, retR: it turns the corner there and runs back that far (0: it stops, closed)
 inline void run(MeshBuilder& b, float x0, float x1, float y, const Mould& M, float z, Mat m, float retL = 0, float retR = 0) { std::vector<vec2> p; if (retL > 0) p.push_back({x0, y + retL}); p.push_back({x0, y}); p.push_back({x1, y}); if (retR > 0) p.push_back({x1, y + retR}); run(b, p, false, M, z, m); }
 // Surround of an opening: a moulding laid on its side. It begins on the wall at the outer edge (half width hw, springing or head at zs); .up() goes forward, .in() towards the opening.

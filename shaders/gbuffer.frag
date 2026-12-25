@@ -203,14 +203,17 @@ vec2 quoin(vec2 st, float inv, vec2 bond, vec2 ed, inout vec2 id, inout float to
 // Outside corners. Near an edge of its face the wall is the overlap of two displaced surfaces, this one and its neighbour round the corner, whose courses run on
 // at the same height. The eye's ray is followed into it: through the joints, a small round and chips, and out into the open where nothing is left (false).
 // p: depth below the face, e: distance from the edge, both in metres.
-struct Cut { vec2 o; vec3 N; float p; float h; };
-bool cornerCut(vec2 st, float inv, float layer, float depth, float fe, vec3 T, vec3 B, vec3 N, vec3 vt, vec2 jd, bool ashlar, float jit, inout Cut c, out bool on) {
-    on = false; float D = max(depth, .012) * fe; vec2 sl = -vt.xy / max(vt.z, .07); float e0 = min(min(gEd.x, gEd.y), min(gEd.z, gEd.w)); if (e0 > D * length(sl) + D) return true; on = true;
+struct Cut { vec2 o; vec3 N; float p; float h; float b; };
+// Now and then a piece is knocked out of an arris: how deep it is here (metres). al: place along the edge, sd: number of the edge
+float biteOf(float al, float sd) { float q = al / 1.3 + sd * .37, i = floor(q); vec2 h = hash22(vec2(i, sd + 3.)); if (h.x > .17) return 0.; float k = h.y * h.y, L = .012 + .050 * k, x = (q - i - .15 - .7 * fract(h.x * 91.)) * 1.3 / L; if (abs(x) > 1.) return 0.; return (.005 + .021 * k) * sqrt(1. - x * x) * (.55 + .8 * vnoise(vec2(al * 95., sd))); }
+bool cornerCut(vec2 st, float inv, float layer, float depth, float fe, vec3 T, vec3 B, vec3 N, vec3 vt, vec2 jd, bool ashlar, float jit, float chips, inout Cut c, out bool on) {
+    on = false; c.b = 0.; { bool tb = min(gEd.x, gEd.y) > min(gEd.z, gEd.w); vec3 d = tb ? T : B, E = vP + (tb ? B * (gEd.z < gEd.w ? gEd.z : -gEd.w) : T * (gEd.x < gEd.y ? gEd.x : -gEd.y)); d *= dot(d, vec3(.61, .53, .59)) < 0. ? -1. : 1.; float al = dot(E, d); c.b = biteOf(al, dot(floor((E - d * al) * 3. + .013), vec3(1., 7., 13.))) * chips * fe; }
+    float D = max(max(depth, .012) * fe, c.b); vec2 sl = -vt.xy / max(vt.z, .07); float e0 = min(min(gEd.x, gEd.y), min(gEd.z, gEd.w)); if (e0 > D * length(sl) + D) return true; on = true;
     float at = dot(vP, B), ax = dot(vP, T), p = 0., pp = 0., r = .003, dA = 0., dB = 0., e = e0; vec2 o = vec2(0.); vec3 O = T; bool hit = false; const int M = 18;
     for (int i = 0; i < M + 4; i++) {
         if (i >= M) { if (!hit) break; p = (p + pp) * .5; } else p = D * (float(i) + jit) / float(M);
         o = sl * p; vec4 d = gEd + vec4(-o.x, o.x, -o.y, o.y); bool tb = min(d.x, d.y) > min(d.z, d.w); float s; if (!tb) { s = d.x < d.y ? 1. : -1.; e = min(d.x, d.y); O = T * s; } else { s = d.z < d.w ? 1. : -1.; e = min(d.z, d.w); O = B * s; } if (e < 0.) return false;
-        float al = tb ? ax + o.x : at + o.y; r = (.0025 + .010 * smoothstep(.60, .92, vnoise(vec2(al * 13., ax * .7 + at * .3 * float(tb)))) + .002 * vnoise(vec2(al * 70., 3.))) * fe; dA = dB = 0.;
+        float al = tb ? ax + o.x : at + o.y; r = (.0025 + .010 * smoothstep(.60, .92, vnoise(vec2(al * 13., ax * .7 + at * .3 * float(tb)))) + .002 * vnoise(vec2(al * 70., 3.))) * fe; r = max(r, c.b); dA = dB = 0.;
         if (depth > 0.) { vec2 q = st + o * inv, w = (tb ? vec2(0., s) : vec2(s, 0.)) * inv; dA = depth * fe * (1. - textureLod(uAlb, vec3(q, layer), 0.).a); dB = depth * fe * (1. - max(textureLod(uAlb, vec3(q + w * (e - .018), layer), 0.).a, textureLod(uAlb, vec3(q + w * (e - (tb ? .030 : .055)), layer), 0.).a)); }
         if (ashlar) dB += .006 * fe * (1. - smoothstep(.0015, .006, abs(tb ? jd.x : jd.y)));
         bool solid = p >= dA && e >= dB && !(p < r && e < r && length(vec2(r - p, r - e)) > r);
@@ -230,6 +233,9 @@ float folds(vec2 q) { q += .10 * vec2(vnoise(q * 3.1), vnoise(q * 3.1 + 7.)); re
 #include "bark.glsl"
 #include "edges.glsl"
 #include "fountain.glsl"
+#ifndef INST
+#include "windscreen.glsl"
+#endif
 #include "schist.glsl"
 #ifdef INST
 // tables and chairs outdoors (area_tables.cpp). Powder coat: black and smooth, a little dust and the marks of dried drops on the flats, scuffs, splashed feet
@@ -250,6 +256,7 @@ void tableBoards(float layer, vec3 tint, float dist, inout vec3 alb, inout vec3 
 #include "litter.glsl"
 #include "leaf.glsl"
 #include "silt.glsl"
+#include "knocks.glsl"
 // share of the fallen leaves that is left on paving: people and brooms clear the open walk and the wind heaps the rest up at the foot of kerbs and walls (oct23 2222: a drift of 20 to 40 cm, one leaf to some three square metres in
 // the open); only right under a tree that is shedding, where few walk, does the ground stay covered
 float swept(vec2 p, float d, float h) {
@@ -432,11 +439,11 @@ void main() {
         if (LAYING && bond && min(gEd.x, gEd.y) < .3) { float t0 = tone; vec2 b0 = quoin(st, inv, m2.zw, gEd.xy, bid, t0); if (b0 != vec2(0.)) { bo = b0; tone = t0 * smoothstep(1.2, 3., 1. / ((m2.w - floor(m2.w * .01) * 100.) * max(length(gx), length(gy)) + 1e-6)); } }
 #endif
         st += bo;
-        vec3 cutN = vec3(0.); bool cut = false;
+        vec3 cutN = vec3(0.); bool cut = false; float broken = 0.;      // broken: inside a chip
 #if !defined(INST) && DMIN < 34 && CCUT && !defined(NO_CORNERS)
         float fe = smoothstep(34., 17., dist); if (!brk && fe > .02 && min(min(gEd.x, gEd.y), min(gEd.z, gEd.w)) < .25) {
-            Cut c; c.o = vec2(0.); if (!cornerCut(st, inv, m0.w, laid ? 0. : m2.y, fe, T, B, gN, vec3(dot(V, T), dot(V, B), dot(V, gN)), jd, ashlar, ign(gl_FragCoord.xy + 5.588 * mod(FRAME, 64.)), c, cut)) discard;
-            if (cut) { st += c.o; hgt = c.h; cutN = c.N; ao *= mix(1., .55, smoothstep(.001, .008, c.p)); }
+            Cut c; c.o = vec2(0.); if (!cornerCut(st, inv, m0.w, laid ? 0. : m2.y, fe, T, B, gN, vec3(dot(V, T), dot(V, B), dot(V, gN)), jd, ashlar, ign(gl_FragCoord.xy + 5.588 * mod(FRAME, 64.)), bond ? .55 : IS(CITYROOF) ? 0. : 1., c, cut)) discard;
+            if (cut) { st += c.o; hgt = c.h; cutN = c.N; if (c.b > .004 && dot(cutN, cutN) > .1) { broken = 1.; cutN = normalize(cutN + (vec3(vnoise(vP.yz * 170.), vnoise(vP.zx * 170. + 5.), vnoise(vP.xy * 170. + 9.)) - .5) * .7); } ao *= mix(1., .55, smoothstep(.001, .008, c.p)); }
         }
 #endif
         float thin = bond ? 1. - smoothstep(.0015, .0042, max(length(gx), length(gy)) / inv) : 1.;      // brick joints are 6 to 10 mm wide and 3 deep: once a pixel is half as wide, shifting them only frays their edges
@@ -591,6 +598,9 @@ void main() {
 #ifndef NOWEATHER
         if (brk && level && !IS(TANPAVER)) trodden(vP.xy, pr, pk, epx, dist, alb); if (IS(HERRING) && level && !own) wornField(vP.xy, pr, alb); if (IS(LIMEST)) draggedShaft(gN, dist, alb, N);
 #endif
+#if KIND == 0 && !defined(NOWEATHER)
+        if (pale || bond || FLAG(1) || IS(KERB) || laid || step1) { if (broken > 0. && !bond) { alb *= 1.22; rough = min(1., rough + .1); } if (UPTO(26.)) knocks(vP, gN, T, B, epx, dist, bond, bid, bond ? smoothstep(.62, .30, c.a) : mort, alb, N, rough, ao); }
+#endif
         if (edgy) edgeWear(mat, vP, epx, hgt, level, rim, foot, alb, rough, N, ao);
         if (SILT && !IS(WATERM) && level && !(IS(ABLOCK) && gN.z > .7) /* boards let the sand fall through */ && dist < 260. && !(SOFT && creep(mat) != 0) && cls < .1 && abs(vP.z - textureLod(uGz, (vP.xy - uGzR.xy) * uGzR.zw, 0.).r) < .75) { float jt = brk ? smoothstep(.62, .25, c.a) : hexa ? 1. - smoothstep(.46, .74, c.a) : 0.; siltOn(mat, vP.xy, epx, jt, brk || hexa || units, jt > 0. ? textureLod(uAlb, vec3(st, m0.w), 9.).rgb * m0.rgb * tint : vec3(0.), foot, alb, rough, N, ao); if (hexa || brk) rough = max(rough, IS(TANPAVER) ? .505 : .52); if (hexa) { alb = mix(alb, vec3(dot(alb, vec3(.3, .6, .1))), .6); hexRim(st * 1.4245, vP.xy, gN, epx, alb, N, ao, sunVis); } else if (brk) openJoint(sat((.76 - c.a) * (IS(DECKBRICK) ? .9 : 1.) * .85), gN, N, ao, sunVis); }      // silt.glsl, detail.glsl
         if (SILT && !IS(WATERM) && uLitterR.w > 0. && gN.z > .8 && dist < 260. && cls < .99) {      // swept walks carry fewer leaves than lawns, beds keep them
@@ -602,6 +612,7 @@ void main() {
         if (IS(FOUNT)) fountainStone(vL, int(vE.x * 255. + .5) / 16, dist / (uProj[1][1] * PIXH * .5) / max(sqrt(abs(dot(gN, V))), .3), tint, alb, N, rough, ao);
     }
 #ifndef INST
+    if (IS(FABRICM) && abs(vE.w * 255. - 242.) < .5) windscreen(vUV, vE.xy * 4., gN, T, B, V, dist, dist / (uProj[1][1] * PIXH * .5), alb, N, rough, ao);
     if (vE.z < .002 && !IS(CITYWALL) && abs(vE.w - .25) < .01) { emit = alb * vE.y * vE.y * INTERIOR * .6 * vec3(1.22, .98, .80); ao = 0.; }      // the underside of a building over open ground: lit from below by the paving, in the sun as well as under cloud
     else if (vE.z < .002 && !IS(CITYWALL)) { bool dim = abs(vE.w - .5) < .1; emit = alb * (vec3(1., dim ? .77 : .82, dim ? .46 : .58) * (vE.x * vE.x * (1. + 7. * step(.99, vE.w)) * (dim ? .05 + LAMPS * 1900. * (1. - .92 * sat((.0134 - LAMPS) * 2500.)) : 2.6 + LAMPS * 680.)) + min(INTERIOR, .445 * dot(uSkySH[0].rgb + uSkySH[2].rgb + 2. * uSkySH[6].rgb, vec3(.2126, .7152, .0722)) + .008 * uSunCol.g) * vE.y * vE.y * .9 * vec3(.95, 1., 1.05)); ao = 0.; if (uSunCol.w > 0. && vP.y > 175.9 && vP.y < 181.2 && vP.x > -67.6 && vP.x < -51.9 && vP.z < 50.5) { emit *= .10; sunVis *= .1; } }      /* Pupin's lobby behind smoked glass: black beside a sunny wall (kid 950), lit on a dull day (tour 522) */   // rooms behind clear glass carry their own light, and by day what falls in from the sky and the sunny ground (INTERIOR counts the sun itself too, which seldom reaches the back of a room)
     if ((IS(MARBLEM) || IS(PINKGRAN) || IS(SASHM) || IS(BRONZE)) && vE.z < .002) tombHall(mat, alb, N, V, min(INTERIOR, .445 * dot(uSkySH[0].rgb + uSkySH[2].rgb + 2. * uSkySH[6].rgb, vec3(.2126, .7152, .0722)) + .008 * uSunCol.g), emit);

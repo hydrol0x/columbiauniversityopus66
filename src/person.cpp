@@ -140,7 +140,14 @@ static vec3 floorTilt(vec3 p, float yaw) {
 }
 static const int THIGH[2] = {30, 34}, ARM[2] = {7, 20}, HAND[2] = {11, 23};
 static float dutyAt(float v) { static const float V[8] = {.5f, 1.3f, 2, 2.6f, 3.2f, 4.2f, 6, 8}, D[8] = {.68f, .62f, .58f, .40f, .35f, .30f, .24f, .21f}; int k = 0; while (k < 6 && v > V[k + 1]) k++; return mixf(D[k], D[k + 1], clampf((v - V[k]) / (V[k + 1] - V[k]), 0, 1)); }      // share of the stride for which a foot is down, the same as in tools/person/motion.py
+// sitting down and up (sit.cpp): the clip of those who sit on benches, more or less of it; its origin lies on the seat
+void Figure::seated(const Walker& w, float dt) {
+    static const int CLIP = personClip("sit_bench_b"), NEAR = personClip("sit_bench_a"); hidden = false; dt = clampf(dt, 1e-4f, .05f); time += dt; const PersonDraw was = d; const bool fresh = length(w.feet - was.at) > 2.5f; PersonIn in; in.time = time; in.clip = w.first ? NEAR : CLIP; if (in.clip < 0) in.clip = CLIP; in.clipW = w.sit; in.phase = time / personClipTime(in.clip);
+    const auto ease = [dt](float& a, float b, float r) { a += (b - a) * (1 - std::exp(-dt * r)); }; ease(lookYaw, clampf(wrap(w.view - w.heading), -1.25f, 1.25f), 10); ease(lookPitch, clampf(w.pitch, -.9f, .7f), 10); in.lookYaw = lookYaw; in.lookPitch = lookPitch * (w.first ? .4f : .8f); in.stoop = .55f * std::sin(PI * std::min(1.f, w.sit)); personPose(in, d.now);
+    d.at = {w.feet.x, w.feet.y, mixf(w.feet.z, w.seat.z, w.sit)}; d.yaw = w.heading; d.at0 = fresh ? d.at : was.at; d.yaw0 = fresh ? d.yaw : was.yaw; d.before = fresh ? d.now : was.now; any = false; vel = {}; dressed(w); if (w.sit > .4f && d.bag) { d.bagDown = true; personBagDown(d.now, 0, -1, 7); personBagDown(d.before, 0, -1, 7); }
+}
 void Figure::step(const Walker& w, float dt) {
+    if (S.ok && !w.flying && w.sit > 0) return seated(w, dt); d.bagDown = false;
     if (!S.ok || w.flying) { hidden = true; any = false; return; } hidden = false; dt = clampf(dt, 1e-4f, .05f); time += dt; const PersonDraw was = d; const bool fresh = !any || length(w.feet - was.at) > 2.5f; if (fresh) { any = false; speed = w.speed; dir = dip = dipV = air = drop = lean = bank = 0; base = w.feet.z; vel = {}; turn = 0; bag.on = hair.on = false; for (auto& f : foot) f = {}; }
     const auto ease = [dt](float& a, float b, float r) { a += (b - a) * (1 - std::exp(-dt * r)); }; const float v = length(vec2{w.vel.x, w.vel.y}), H = w.heading; ease(speed, std::min(v, w.onGround() ? w.speed + .4f : 99.f), v < speed - .8f ? 30 : 12);
     // which way it goes against the way the hips look: aside with the hips half turned, backwards with the walk played backwards
@@ -216,6 +223,9 @@ void Figure::step(const Walker& w, float dt) {
     { const float ex = clampf(wrap(w.view - H) - lookYaw, -.3f, .3f); for (int k = 38; k < 40; k++) s.q[k] = s.q[PB_HEAD] * yawq(ex); for (int k = 0; k < 2; k++) { const vec3 a = rot(s.q[THIGH[0]], {0, 0, -1}), b = rot(s.q[THIGH[1]], {0, 0, -1}); const float x = k ? std::min({a.x, b.x, 0.f}) : std::max({a.x, b.x, 0.f}); s.q[42 + k] = norm(about({0, 1, 0}, -std::asin(clampf(x, -.8f, .8f)) * .7f) * yawq(hips)); s.p[42 + k] = s.p[0] + rot(s.q[0], S.rest[42 + k] - S.rest[0]); } }
     const vec3 e = (s.p[38] + s.p[39]) * .5f; if (fresh) eye = e; ease(eye.x, e.x, 5); ease(eye.y, e.y, 2);
     matrices(s, d.now, S.cast[0]); d.at = at; d.yaw = H; d.at0 = fresh ? d.at : was.at; d.before = fresh ? d.now : was.now; d.yaw0 = fresh ? d.yaw : was.yaw;
+    dressed(w);
+}
+void Figure::dressed(const Walker& w) {
     d.noHead = w.first || w.camera < .5f; const int wear = outfit >= 0 ? outfit : day < 75 || day > 320 ? PP_WINTER : day > 135 && day < 265 ? PP_SUMMER : PP_AUTUMN; d.outfit = uint8_t(wear); d.bag = bagOn; d.capOn = wear == PP_WINTER; any = true;
     static const vec3 TOP[3] = {{.22f, .31f, .40f}, {.21f, .222f, .235f}, {.040f, .052f, .080f}}; d.skin = {.57f, .480f, .425f}; d.hairC = {.108f, .070f, .047f}; d.top = TOP[wear]; d.legs = {.80f, .80f, .82f}; d.shoes = {.44f, .425f, .395f}; d.bagC = {.036f, .038f, .042f}; d.cap = {.115f, .040f, .045f};      // the colours of the walker's things, linear
 }
