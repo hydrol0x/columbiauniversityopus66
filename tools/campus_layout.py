@@ -980,6 +980,7 @@ def last_look():
             if mid(e, -98.45, 40.625): e["p"] = [-98.45, 42.30, -98.45, 38.95]
     EDGING[:] = [e for e in EDGING if not e.pop("dead", False)]
     strip(-84.86, 36.43, -84.86, 34.43, .28, 1.25, t=[192, 186, 174]); strip(-90.4, 37.12, -87.33, 37.12, .28, 1.25, t=[192, 186, 174])      # where the washed gravel begins, and across towards the door
+    strip(211.06, -82.3, 218.44, -82.3, .20, 1.25, t=[206, 192, 184])      # Wien court: the boards of the court end at a flush stone, not against the bricks (flag 134)
     for w in WALLS:
         if [98.4, -45.08] in w["p"]: w["p"][-1] = [94.62, -45.08]      # the walk ends at the steps, along the wall of Philosophy lie lawn and bushes (kid 1750)
 last_look()
