@@ -167,7 +167,10 @@ void main() {
   #endif
 #endif
 #ifndef SHADOW
-    if (uIn0.w > 0. && (mat == GLASS || mat == CURTAIN || mat == LITROOM) && all(greaterThan(p, uIn0.xyz)) && all(lessThan(p, uIn1.xyz))) gl_Position = vec4(2., 2., 2., 1.);
+    bool within = uIn0.w > 0. && all(greaterThan(p, uIn0.xyz)) && all(lessThan(p, uIn1.xyz)); if (within && (mat == GLASS || mat == CURTAIN || mat == LITROOM)) gl_Position = vec4(2., 2., 2., 1.);
+  #ifndef INST
+    if (within && aE.z < .002 && mat != CITYWALL) gl_Position = vec4(2., 2., 2., 1.);      // what stands lit behind glass for those outside (it carries its own light, see gbuffer.frag): within, the interior stands in its place
+  #endif
 #endif
 #ifdef INST
     if (gone) gl_Position = vec4(2., 2., 2., 1.);      // a card without leaves: no surface
