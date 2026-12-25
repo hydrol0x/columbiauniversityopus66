@@ -27,7 +27,7 @@ void main() {
     }
     float left = 1. - lost / float(SL) / max(E, 1e-5); vec3 fill = vec3(0);
     if (uOpR.z > 0. && wN.z > .8) {
-        vec3 W = worldPos(vUV, d0); vec2 u = (W.xy - uOpR.xy) * uOpR.zw; vec2 e = min(u, 1. - u); float on = smoothstep(0., .02, min(e.x, e.y)) * smoothstep(.8, .92, wN.z) * smoothstep(.34, .2, abs(W.z - textureLod(uGz, (W.xy - uGzR.xy) * uGzR.zw, 0.).r));
+        vec3 W = worldPos(vUV, d0); bool in_ = uIn0.w > 0. && all(greaterThan(W, uIn0.xyz)) && all(lessThan(W, uIn1.xyz));      /* the floor of a room on the level of the ground has no sky to lose */ vec2 u = (W.xy - uOpR.xy) * uOpR.zw; vec2 e = min(u, 1. - u); float on = in_ ? 0. : smoothstep(0., .02, min(e.x, e.y)) * smoothstep(.8, .92, wN.z) * smoothstep(.34, .2, abs(W.z - textureLod(uGz, (W.xy - uGzR.xy) * uGzR.zw, 0.).r));
         if (on > 0.) {
             float px = -P.z * 2. / (uProj[1][1] * uRes.y), op = textureLod(uOpen, u, log2(max(px / .1625, 1.))).r * 2.008, had = sat(gi.a0 + .667 * dot(gi.a1, wN)), k = min(op / max(had, .02), 1.25), up = max(.12, 1. + .667 * dot(gi.d, wN));      // open sky here, and what the probes said
             float lm = (Ls * had * k + Lb * up * mix(1., min(k, 1.), .75)) / max(E, 1e-5), l2 = min(left, lm); fill = gi.b0 * up * max(0., min(left, 1.) - l2) * .25; left = mix(left, k > 1. ? left * lm : l2, on); fill *= on;
