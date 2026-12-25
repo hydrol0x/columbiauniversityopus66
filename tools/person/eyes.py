@@ -6,7 +6,7 @@ import numpy as np
 from PIL import Image
 from bodies import *
 N = 1024; H = N // 2; MID = np.array([[.1465, .3535], [.3535, .1484]]); RING = .0495; IRIS = .030; g = np.random.default_rng(3)
-J, up, P, pics = everybody()[0]; d, t = P['eyes']['r'][0]; p = d['p'].astype(float); n = normals(d); uv = d['uv'] / 65535.
+J, up, P, pics = everybody()[0]; d, t = P['eyes']['r'][0]; p = d['p'].astype(float); n = normals(d); uv = gaze(0, d) / 65535.
 hd, ht = P['head']['r'][0]; hp = hd['p'].astype(float)
 def smooth(a, b, x): k = np.clip((x - a) / (b - a), 0, 1); return k * k * (3 - 2 * k)
 def blur(a, r):
