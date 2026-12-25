@@ -177,7 +177,9 @@ void main() {
   #endif
 #endif
 #ifndef SHADOW
+  #ifndef CLEARPANES      // the clear panes that take the place of the dark ones stay
     if (trueRoom(p, mat == GLASS || mat == CURTAIN || mat == LITROOM)) gl_Position = vec4(2., 2., 2., 1.);
+  #endif
     bool within = uIn0.w > 0. && all(greaterThan(p, uIn0.xyz)) && all(lessThan(p, uIn1.xyz)); if (within && (mat == GLASS || mat == CURTAIN || mat == LITROOM)) gl_Position = vec4(2., 2., 2., 1.);
   #ifndef INST
     bool shown = uIn1.w > 1.5 && all(greaterThan(p, uIn0.xyz)) && all(lessThan(p, uIn1.xyz)); if ((within || shown) && aE.z < .002 && mat != CITYWALL) gl_Position = vec4(2., 2., 2., 1.);      // what stands lit behind glass for those outside (it carries its own light, see gbuffer.frag): within, the interior stands in its place
