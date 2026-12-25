@@ -41,7 +41,7 @@ In a list for `--shots` a line `doors open`, `doors shut` or `doors by themselve
 
     route NAME x y z  X Y Z  yaw:metres yaw:metres ...
 
-(also without the campus, in seconds: `./build/morningside --insidewalk NAME FILE`, which walks the lines that begin with `route`) that starts on the floor at height z, goes round corners and has to end at X Y Z. Write one through the door and one up every stair.
+(also without the campus, in seconds: `./build/morningside --insidewalk NAME FILE`, which walks the lines that begin with `route`) that starts on the floor at height z, goes round corners and has to end at X Y Z. Write one through the door and one up every stair. `THIRD=1` before it also follows the camera behind the walker and counts the pictures in which it is not in a room (some are, on the way in through a door). A walk of `tests/walks.txt` that used to end at the door of your building now goes on inside: correct its length.
 
 Pictures of the whole campus need less memory with `NOWELD=1`.
 
@@ -114,6 +114,6 @@ Whatever stands about more than once is a *thing*: `int id = k.thing("my_stool",
 
 **What is seen.** From the eye's room the openings are followed from room to room, each narrowing the part of the picture that can show the next. The world outside is drawn only as far as doors and windows show it. From outside an interior is drawn only through a door that stands open within 60 m. The programs that leave out what stands behind walls (`occlude.cpp`, `blockers.cpp`) ask `inside::within(eye, &box)`: from within, the building one is in hides nothing. Whatever else decides by the place of the eye what is seen from it has to ask the same.
 
-**Memory.** Natively the packs of the three nearest buildings within 80 m are kept, in the browser one within 45 m ([ONLINE.md](ONLINE.md), Interiors). They are read on a thread of their own, or some milliseconds a frame in the browser, and go to the graphics card in pieces.
+**Memory.** Natively the packs of the three nearest buildings within 80 m are kept, in the browser one within 45 m ([ONLINE.md](ONLINE.md), Interiors). They are read on a thread of their own, or some milliseconds a frame in the browser, and go to the graphics card in pieces. In the browser Low is there about 70 frames after its 3 MB have arrived; no single step takes more than some tens of milliseconds.
 
 **Walking.** Triangles that are not soft, blocks of things and unseen fences along railings are a mesh of their own, asked beside the campus's (`Bvh::also`) by walker, camera and sound.
