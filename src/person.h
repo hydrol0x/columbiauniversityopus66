@@ -19,7 +19,7 @@ vec3 personHand(const Bones& b, int build);      // the middle of the closed rig
 void personTote(Bones& b, int build); void personBeside(Bones& b, float up, float lift, float roll);      // the bicycle or suitcase at the right hand: steepness of the ground, height of its middle over the feet, how far its wheels have turned (radians)
 void personRide(Bones& out, int build, float crank, float lean);      // on the delivery bicycle "ebike": see person.cpp
 float personStride(float speed);                        // metres in two steps with which feet do not slide: phase += distance / stride
-void personFace(PersonDraw& d, uint32_t id); vec3 personSkin(int build);                              // what its skin is multiplied with
+void personFace(PersonDraw& d, uint32_t id); void inCompany(PersonDraw& d, uint32_t id) /* a smile, with some of them a laugh */; vec3 personSkin(int build);                              // what its skin is multiplied with
 int personOf(uint32_t id); void dress(PersonDraw& d, uint32_t id, float warmth, bool wet); float personStep(uint32_t id);      // how long its steps are against those of the clips      // src/wardrobe.cpp: who somebody of the crowd is and what they have on, always the same for the same number
 int personBuilds();                                     // how many bodies there are; 0 is the player's, the others come from cast.bin
 int personClip(const char* name); float personClipTime(int clip);      // -1: none; seconds of one round
