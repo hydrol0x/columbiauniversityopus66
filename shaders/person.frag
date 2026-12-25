@@ -19,7 +19,7 @@ float folds(vec3 p, float bend, float own) {
 float hung(vec3 p, float own) { return crease(vec2(atan(p.y, p.x + .02) * 5. + p.z * .8 + own * 9., p.z * 1.6 + own * 5.)) * smoothstep(1.02, .62, p.z) * .8; }
 layout(location = 0) out vec4 o0; layout(location = 1) out vec4 o1; layout(location = 2) out vec4 o2;
 void main() {
-    int kind = int(vK.y + .5); bool sewn = kind > 3 && kind < 7, flesh = kind == 9 /* skin whose alpha tells how thick the place is */; vec3 at = vec3(vUV.xy, vK.x); vec4 c = texture(uAlb, at), t = texture(uNrm, at); float wild = 1.; if (kind == 2 && vK.x == 3. && vUV.y < .5) { c.rgb = vec3(.10 + .10 * vnoise(vUV.xy * 700.)); c.a *= .86; }      // brows have the colour of the hair, their picture is black
+    int kind = int(vK.y + .5); bool sewn = kind > 3 && kind < 7, flesh = kind == 9 /* skin whose alpha tells how thick the place is */; vec3 at = vec3(vUV.xy, vK.x); vec4 c = texture(uAlb, at), t = texture(uNrm, at); float wild = 1.; if (kind == 2 && vK.x == 3. && vUV.y < .5) { c.rgb = vec3(.20 + .20 * vnoise(vUV.xy * 700.)); c.a *= .86; }      // brows have the colour of the hair, their picture is black
     if (kind == 2) {      // hair ends in single strands: it thins out where it is seen from the side, and no two locks are equally bright
         float g = vnoise(vec2(vUV.x * 520., vUV.y * 26.)), h = vnoise(vec2(vUV.x * 90. + 3., vUV.y * 9.)); wild = (.62 + .55 * g) * (.72 + .5 * h); vec3 V = normalize(uCam.xyz - vP); float e = abs(dot(normalize(vN), V)); c.a *= smoothstep(-.02, .34, e - .30 * g * g + .10); float st = vnoise(vec2(vUV.x * 1700., vUV.y * 34.)); if (c.a < .985) c.a *= .55 + .85 * st * st * (3. - 2. * st); wild *= .82 + .36 * st; wild *= pow(max(c.g, .02) * 6.2, -.40 * smoothstep(.12, .45, vT.g)); }      // the picture's own range is eight to one, too much for grey hair      // and every lock ends in some hairs that reach farther than the others
     if (kind == 2 && c.a < mix(.35, ign(gl_FragCoord.xy + FRAME * 5.3), .5)) discard;
@@ -28,6 +28,10 @@ void main() {
     if (flesh) { float own = smoothstep(.70, .97, t.r); if (own > 0.) alb = mix(alb, vH * (.16 + .30 * vnoise(vUV.xy * 900.)), own * .93), rough = mix(rough, .75, own); }
     if (kind == 1) {      // skin: blotches of some millimetres, redder and paler, small unevenness that breaks the sheen; where hair grows out of it (told by the roughness, skin.py) it has the colour of the hair
         float n = vnoise(vR.yz * 210. + vR.x * 160.), m = vnoise(vR.zy * 75. + vR.x * 60. + vF.x * 9.), own = smoothstep(.70, .97, t.r); alb *= vec3(1. + .12 * (m - .5)) - vec3(.02, .13, .12) * max(n - .35, 0.) - vec3(0., .08, .07) * m; rough = mix(rough + .16 * (n - .5), .75, own); alb = mix(alb, vH * (.10 + .22 * vnoise(vUV.xy * 900.)), own * .93); }
+    if (kind == 4) {      // denim: warp threads of uneven thickness down the leg, the weft across them, fine twill close by
+        float l = max(length(px), length(py)), th = atan(abs(vR.y) - .095, vR.x + .02) * .085, a1 = smoothstep(.0060, .0020, l), a2 = smoothstep(.0020, .0006, l);
+        if (a1 > 0.) alb *= 1. + a1 * .26 * (vnoise(vec2(th * 420., vR.z * 16.)) - .5) + a2 * (.38 * (vnoise(vec2(th * 1300., vR.z * 55.)) - .5) + .20 * (vnoise(vec2(th * 90., vR.z * 1200.)) - .5));
+        float a3 = smoothstep(.00045, .0002, l); if (a3 > 0.) alb *= 1. + a3 * .22 * sin((th * 1.2 + vR.z) * 5200.); }
     if (sewn && vF.y > 0.) {
         float l = max(length(px), length(py)), k = vF.y * (kind == 5 ? .4 : 1.) * smoothstep(.018, .005, l), h = kind == 6 ? hung(vR.xyz, vF.x) : folds(vR.xyz, vR.w, vF.x), hx = dFdx(h), hy = dFdy(h), det = dot(px, a); vec3 g = (a * hx + b * hy) * (det < 0. ? -1. : 1.) / max(abs(det), 1e-9) * .017 * k; float m = length(g); if (m > 1.1) g *= 1.1 / m; N = normalize(N - g);
         dent = min(mix(1., .72 + .9 * h, .55 * k), 1.); }      // cloth is dyed evenly: a fold shows by the light on it, and a little by the sky it does not see
