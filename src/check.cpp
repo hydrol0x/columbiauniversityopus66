@@ -21,10 +21,11 @@ void trafficStep(World& w, float dt, vec3 eye, bool walker);
 namespace check {
 // Slow where much is to be seen, quickly from one place to the next. Yaw and pitch in degrees; place: 0 on the way.
 struct Key { float t, x, y, yaw, pitch; int place; };
-static const Key K[] = {{0, 31, 14, 62, 6, 1}, {6.5f, 32.4f, 28.5f, -12, 6, 1}, {8.8f, 40, 0, -80, -2, 0}, {11.2f, 24, -76, -170, -2, 0}, {12.5f, 10, -88, -226, 2, 2}, {19.5f, -7, -80, -272, 6, 2}, {22.2f, -10, -106, -400, 0, 0}, {23, -12, -114, -424, 0, 3}, {29, -15, -134, -440, 2, 3}, {31.7f, -52, -105, -536, -1, 0}, {34.5f, -138, -104.7f, -546, 0, 4}, {41.5f, -156, -118, -618, 4, 4}};
+static const Key K[] = {{0, 31, 14, 62, 6, 1}, {6, 32.4f, 28.5f, -12, 6, 1}, {7.5f, 40.3f, 10, -75, -1, 0}, {9.1f, 40, -16, -112, -2, 0}, {10, 30, -27, -128, -2, 0}, {10.9f, 24.6f, -41, -112, -2, 0}, {11.7f, 17, -55, -112, -2, 0}, {12.7f, 13, -74, -160, -1, 0}, {13.7f, 9, -86, -226, 2, 2}, {19.7f, -7, -80, -272, 6, 2},
+    {22.4f, -10, -106, -400, 0, 0}, {23.2f, -12, -114, -424, 0, 3}, {29.2f, -15, -134, -440, 2, 3}, {31.9f, -52, -105, -536, -1, 0}, {33.7f, -100, -104.7f, -541, -1, 0}, {34.6f, -121, -99, -552, -1, 0}, {35.5f, -138, -95.8f, -548, 0, 4}, {41.5f, -156, -112, -618, 4, 4}};
 static const char* const NAME[] = {"the whole way", "Avery Hall", "Low Plaza", "South Lawn", "Broadway"}; static const int NK = int(sizeof K / sizeof *K), PLACES = 4, EACH = 12; static const float LONG = K[NK - 1].t, STEP = .25f, OVER = 2.2f /* the camera over the ground, as it is behind a walker */;
 static int placeAt(float t) { int k = 0; while (k + 2 < NK && K[k + 1].t <= t) k++; return K[k].place == K[k + 1].place ? K[k].place : 0; }
-static int nearest(float t) { static const float MID[PLACES - 1] = {9.6f, 21.3f, 32}; int k = 0; while (k < PLACES - 1 && t > MID[k]) k++; return k; }      // whose dozen is there: they change while the camera is between two places
+static int nearest(float t) { static const float MID[PLACES - 1] = {10, 21, 32.5f}; int k = 0; while (k < PLACES - 1 && t > MID[k]) k++; return k; }      // whose dozen is there: they change while the camera is between two places
 // Smooth, and never beyond the keys (Fritsch and Carlson): a camera that swings out stands in a wall
 static float along(float t, float Key::* v) {
     int k = 0; while (k + 2 < NK && K[k + 1].t <= t) k++; auto slope = [&](int i) { return (K[i + 1].*v - K[i].*v) / (K[i + 1].t - K[i].t); }; auto tan = [&](int i) { if (!i || i == NK - 1) return 0.f; const float a = slope(i - 1), b = slope(i); return a * b <= 0 ? 0 : 2 * a * b / (a + b); };
