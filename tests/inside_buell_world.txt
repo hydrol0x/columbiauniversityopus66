@@ -3,3 +3,5 @@ o1_north overcast 58.1 -18.8 48.2 270 4 70
 o2_gallery overcast 65.0 -26.2 48.4 250 2 80
 o3_salon at:0925-1630:clear 64.6 -26.6 52.7 -96 0 80
 o4_south overcast 58.1 -48.2 48.0 90 4 70
+o5_wing overcast 63.5 -30.5 48.4 10 2 80
+o6_holly overcast 77 -20 47.8 216 10 70

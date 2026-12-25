@@ -3,3 +3,4 @@ o1_door overcast 95.5 -39.7 47.9 0 6 70
 o2_out overcast 104.5 -39.7 47.9 180 4 76
 o3_lounge overcast 113 -21.2 47.9 214 2 80
 o4_windows overcast 103.2 -21.5 47.8 176 4 70
+o5_night at:1222-1900:clear 95.5 -39.7 47.9 0 6 70
