@@ -411,3 +411,24 @@ route east_campus_court  262.8 -15.5 49.55  258.1 -11.5 49.55  180:4.7 90:4.0
 # Heyman Center: in from the court, up the stair, first right into the Common Room; in by the west door
 route heyman_in  259.0 34.8 49.55  255.8 43.6 52.35  90:3.0 0:2.95 90:5.6 180:2.0 270:2.05 180:4.15 90:2.25
 route heyman_west  245.0 45.45 49.55  259.0 38.4 49.55  0:14.0 270:7.05
+
+# Mathematics: from the lawn by the porch up the steps into the library, to the stacks and their upper deck, to lecture room 312, up and down the stair (src/in_mathematics.cpp)
+route mathematics_in  -96.5 40.58 45.42  -108.4 34.5 47.0  180:11.9 270:6.1
+route mathematics_out  -108.4 34.5 47.0  -96.5 40.58 45.42  90:6.1 0:11.9
+route mathematics_arm  -108.4 34.5 47.0  -112.6 45.8 47.0  180:4.2 90:11.3
+route mathematics_stacks  -106.7 33.0 47.0  -115.7 25.8 47.0  0:1.3 270:7.2 180:10.3
+route mathematics_deck  -116.05 20.0 47.0  -103.0 25.9 49.32  90:5.9 0:13.05
+route mathematics_deck_down  -103.0 25.9 49.32  -116.05 20.0 47.0  180:13.05 270:5.9
+route mathematics_312  -106.2 43.8 47.0  -114.8 52.7 47.0  90:8.9 180:8.6
+route mathematics_up  -108.0 43.6 47.0  -109.0 40.0 52.6  90:5.7 180:2.1 270:9.3 0:1.1
+route mathematics_down  -109.0 40.0 52.6  -108.0 43.6 47.0  180:1.0 90:9.4 0:2.0 270:5.8
+route mathematics_low  -110.0 43.6 47.0  -109.0 40.0 43.4  90:4.4 0:2.0 270:8.0 180:1.0
+route mathematics_low_up  -109.0 40.0 43.4  -110.0 43.6 47.0  0:1.0 90:8.0 180:2.0 270:4.4
+
+# Lewisohn: by the brass doors into the hall, up the great stair to the fourth and fifth floors and back, to the lounge and to the seminar room (src/in_lewisohn.cpp)
+route lewisohn_in  -96.3 -39.16 45.5  -108.0 -39.16 46.9  180:11.7
+route lewisohn_out  -108.0 -39.16 46.9  -96.3 -39.16 45.5  0:11.7
+route lewisohn_up  -108.0 -39.16 46.9  -109.3 -36.1 58.0  180:8.3 90:3.05 0:6.7 270:3.05 180:6.4 90:3.05 0:6.7
+route lewisohn_down  -109.3 -36.1 58.0  -107.8 -39.16 46.9  180:6.7 270:3.05 0:6.7 90:3.05 180:6.8 270:3.05 0:8.4
+route lewisohn_lounge  -108.45 -39.16 46.9  -106.7 -25.0 46.9  90:14.1 0:1.7
+route lewisohn_seminar  -108.45 -39.16 46.9  -105.9 -53.3 46.9  270:14.1 0:2.5

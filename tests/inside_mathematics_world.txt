@@ -1,0 +1,9 @@
+# Mathematics Hall with the whole campus round it (--shots)
+m1_porch overcast -92.0 40.6 47.2 180 4 60
+m2_door overcast -97.4 40.58 47.4 180 0 74
+m3_out overcast -108.6 40.0 48.6 0 -4 70
+m4_library at:0925-1530:clear -112.6 45.4 48.6 262 0 66
+m5_stacks at:0925-1230:clear -101.8 19.75 48.6 178 2 62
+m6_window at:0925-1000:clear -113.4 36.6 48.7 160 0 62
+m7_312 at:0925-1000:clear -108.0 52.2 48.7 70 0 74
+m8_night at:1222-1900:clear -108.0 35.4 48.6 236 0 74
