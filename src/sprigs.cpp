@@ -66,5 +66,9 @@ void Renderer::drawSprigs(const Camera& cam, const vec4 pl[6]) {
         glDrawElementsInstanced(GL_TRIANGLES, int(spCount[s][l]), GL_UNSIGNED_INT, (void*)(size_t(spFirst[s][l]) * 4), int(n)); const long q = long(spCount[s][l] / 3 * n); tris += size_t(q); gMeter.draws++; gMeter.tris += q; stats[1]++; stats[2] += int(q); }
     glEnable(GL_CULL_FACE); static const bool say = getenv("DRAWSTATS"); if (say) fprintf(stderr, "sprigs: %zu sprays, %zuk triangles\n", all, tris / 1000);
 }
-void SprigCards::ark(Ark& a) { a(cells, card); }
-void sprigArk(Ark& a) { a(gCards); }
+void SprigCards::ark(Ark& a) { a(cells); uint32_t n = uint32_t(card.size()); a(n); if (!a.out) card.assign(n, {}); a.corners(card.data(), n, a.tier > 2 ? 0 : 1024, 1024, true); }
+// For the browser only the sprays that come near an eye on the ground: as high as eleven metres; none for telephones, whose crowns stay cards. Their places to a millimetre.
+void sprigArk(Ark& a) {
+    if (!a.out || a.tier > 2) { a(gCards); return; } std::map<int, SprigCards> G; if (a.tier) for (auto& [proto, S] : gCards) { SprigCards o; for (auto c : S.cells) { if (c.lo.z > 11) continue; const uint32_t f = uint32_t(o.card.size()); for (uint32_t k = c.first; k < c.first + c.n; k++) { Vtx v = S.card[k]; v.n = 0; for (float* q : {&v.p.x, &v.p.y, &v.p.z, &v.u, &v.v}) *q = std::round(*q * 1024) / 1024; o.card.push_back(v); } c.first = f; o.cells.push_back(c); } if (!o.cells.empty()) G[proto] = std::move(o); }
+    a(G);
+}
