@@ -138,7 +138,7 @@ void main() {
 #ifdef DBGAMB
     o = vec4(amb, 1.); return;
 #endif
-    if (who > 0) ssr.a = 0.; /* skin is no mirror: the picture's own reflection drew white curls on faces */ if (who == 6) { so = mix(.45, .85, sat(ao * 1.6)) * (1. - .92 * smoothstep(.52, .88, R.z)); env = mix(amb * .7, skyShed(skyL(vec3(R.xy, max(R.z, .02)), 1.6)), smoothstep(-.05, .24, R.z) * sat((g.a0 + dot(g.a1, R)) * 1.7 + .1)); } /* the front of the eye is wet and mirrors the sky down to the skyline, what stands steeply above is hidden by brow and lid */ env = mix(env * so, ssr.rgb, ssr.a); 
+    if (who > 0) ssr.a = 0.; /* skin is no mirror: the picture's own reflection drew white curls on faces */ if (who == 6) { so = mix(.22, .55, sat(ao * 1.6)) * (1. - .92 * smoothstep(.52, .88, R.z)); env = mix(amb * .7, skyShed(skyL(vec3(R.xy, max(R.z, .02)), 1.6)), smoothstep(-.10, .42, R.z) * sat((g.a0 + dot(g.a1, R)) * 1.7 + .1)); } /* the front of the eye is wet and mirrors the sky down to the skyline, what stands steeply above is hidden by brow and lid */ env = mix(env * so, ssr.rgb, ssr.a); 
 #ifndef NOSPEC
     if (!pane) col += env * spec * (crown ? mix(.50, .32, gold) : cls == 2 ? .22 - .15 * uHour.w : who == 2 ? .7 : who == 1 ? mix(.42, .50, deep) : 1.);      // panes: mirror.frag
 #endif
