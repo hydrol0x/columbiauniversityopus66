@@ -233,6 +233,9 @@ float folds(vec2 q) { q += .10 * vec2(vnoise(q * 3.1), vnoise(q * 3.1 + 7.)); re
 #include "bark.glsl"
 #include "edges.glsl"
 #include "fountain.glsl"
+#ifndef INST
+#include "windscreen.glsl"
+#endif
 #include "schist.glsl"
 #ifdef INST
 // tables and chairs outdoors (area_tables.cpp). Powder coat: black and smooth, a little dust and the marks of dried drops on the flats, scuffs, splashed feet
@@ -609,6 +612,7 @@ void main() {
         if (IS(FOUNT)) fountainStone(vL, int(vE.x * 255. + .5) / 16, dist / (uProj[1][1] * PIXH * .5) / max(sqrt(abs(dot(gN, V))), .3), tint, alb, N, rough, ao);
     }
 #ifndef INST
+    if (IS(FABRICM) && abs(vE.w * 255. - 242.) < .5) windscreen(vUV, vE.xy * 4., gN, T, B, V, dist, dist / (uProj[1][1] * PIXH * .5), alb, N, rough, ao);
     if (vE.z < .002 && !IS(CITYWALL) && abs(vE.w - .25) < .01) { emit = alb * vE.y * vE.y * INTERIOR * .6 * vec3(1.22, .98, .80); ao = 0.; }      // the underside of a building over open ground: lit from below by the paving, in the sun as well as under cloud
     else if (vE.z < .002 && !IS(CITYWALL)) { bool dim = abs(vE.w - .5) < .1; emit = alb * (vec3(1., dim ? .77 : .82, dim ? .46 : .58) * (vE.x * vE.x * (1. + 7. * step(.99, vE.w)) * (dim ? .05 + LAMPS * 1900. * (1. - .92 * sat((.0134 - LAMPS) * 2500.)) : 2.6 + LAMPS * 680.)) + min(INTERIOR, .445 * dot(uSkySH[0].rgb + uSkySH[2].rgb + 2. * uSkySH[6].rgb, vec3(.2126, .7152, .0722)) + .008 * uSunCol.g) * vE.y * vE.y * .9 * vec3(.95, 1., 1.05)); ao = 0.; if (uSunCol.w > 0. && vP.y > 175.9 && vP.y < 181.2 && vP.x > -67.6 && vP.x < -51.9 && vP.z < 50.5) { emit *= .10; sunVis *= .1; } }      /* Pupin's lobby behind smoked glass: black beside a sunny wall (kid 950), lit on a dull day (tour 522) */   // rooms behind clear glass carry their own light, and by day what falls in from the sky and the sunny ground (INTERIOR counts the sun itself too, which seldom reaches the back of a room)
     if ((IS(MARBLEM) || IS(PINKGRAN) || IS(SASHM) || IS(BRONZE)) && vE.z < .002) tombHall(mat, alb, N, V, min(INTERIOR, .445 * dot(uSkySH[0].rgb + uSkySH[2].rgb + 2. * uSkySH[6].rgb, vec3(.2126, .7152, .0722)) + .008 * uSunCol.g), emit);

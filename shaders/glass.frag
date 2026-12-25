@@ -64,8 +64,11 @@ void numberFilm(vec3 V, vec3 N) {
     vec3 E = giE(giFetch(vP + N * .5), N); float nl = dot(N, uSunDir.xyz); if (nl > 0. && uSunCol.w > 0. && sunny(vP + N * .1, N)) E += uSunCol.rgb * nl / PI;
     o = vec4(white * film * (E + vec3(1., .82, .58) * vE.z * vE.z * (2.6 + LAMPS * 680.)), 1.);
 }
+#include "netting.glsl"
 void paneOf() {
     if (abs(vE.w * 255. - 4.) < .5) { vec3 V = normalize(uCam.xyz - vP), N = normalize(vN); numberFilm(V, dot(N, V) < 0. ? -N : N); return; }
+    if (abs(vE.w * 255. - 5.) < .5) { vec3 V = normalize(uCam.xyz - vP), N = normalize(vN); netCloth(V, dot(N, V) < 0. ? -N : N); return; }
+    if (abs(vE.w * 255. - 6.) < .5) { vec3 V = normalize(uCam.xyz - vP), N = normalize(vN); doorGlass(V, dot(N, V) < 0. ? -N : N); return; }
     if (abs(vE.w * 255. - 2.) < .5) { vec3 V = normalize(uCam.xyz - vP), N = normalize(vN); wireCloth(V, dot(N, V) < 0. ? -N : N); return; }
     if (abs(vE.w * 255. - 1.) < .5) { vec3 V = normalize(uCam.xyz - vP), N = normalize(vN); unitPane(V, dot(N, V) < 0. ? -N : N); return; }
     vec3 V = normalize(uCam.xyz - vP), N = normalize(vN); if (dot(N, V) < 0.) N = -N; float nv = sat(dot(N, V)); bool coat = vC.g > vC.b, rail = vC.r > vC.g && vC.b > vC.g && vC.r < vC.g + .01; float teal = smoothstep(.10, .12, vC.b - vC.r), F = coat ? .056 : .046 + teal * .42 * (vC.b - vC.r - .10); F += (1. - F) * pow(1. - nv, mix(3.6, 5., teal)) * (1. - .7 * teal); if (rail) F = min(F, .30);     // the hall's glass is coated and green, other panes are plain
