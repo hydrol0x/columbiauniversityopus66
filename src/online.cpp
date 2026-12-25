@@ -1,6 +1,7 @@
 // See online.h.
 #include "online.h"
 #include "look.h"
+#include "inside.h"
 #include <algorithm>
 #include <cmath>
 #ifdef __EMSCRIPTEN__
@@ -151,7 +152,7 @@ vec3 Others::spawn(const Player& me, float x, float y, bool spread) const {
 namespace online {
 static Game G{}; static bool begun = false, keysOn = true; static double touch = -9; static struct { float ahead = 0, aside = 0, turn = 0, tilt = 0; int buttons = 0; } hand; static struct { bool on = false, spread = false; float x = 0, y = 0, yaw = 90; } start; static std::string meLook;
 static void wearMine() { PersonDraw d; if (meLook.empty() || !begun) return; personLoad(); if (!lookDraw(meLook, d)) return; G.body->wear(d); G.me->tall = clampf(d.height * personEye(d.build), .86f, 1.14f); }
-static void arrive() { if (!begun || !start.on) return; start.on = false; const vec3 p = gOthers.spawn(*G.me, start.x, start.y, start.spread); G.go(p.x, p.y, start.yaw); }
+static void arrive() { if (!begun || !start.on) return; start.on = false; if (vec3 q{start.x, start.y, G.me->w ? G.me->w->groundZ(start.x, start.y) : 0}; !start.spread) { float yaw = start.yaw * PI / 180; if (inside::doorstep(q, &yaw)) { G.go(q.x, q.y, yaw * 180 / PI); G.me->teleport(q.x, q.y, yaw * 180 / PI, q.z + .05f); return; } } /* a doorstep may lie on a porch, above the ground of the survey */ const vec3 p = gOthers.spawn(*G.me, start.x, start.y, start.spread); G.go(p.x, p.y, start.yaw); }
 void begin(const Game& g) { G = g; begun = true; gOthers.begin(g.me->col, assetPath("assets/world/nav.bin"));
 #ifdef __EMSCRIPTEN__
     gOthers.open();      // while the page still shows that it is loading
@@ -177,10 +178,10 @@ using namespace online;
 EMSCRIPTEN_KEEPALIVE void on_clock(double unixNow) { gOthers.clock(unixNow, nowSeconds()); }
 EMSCRIPTEN_KEEPALIVE void on_me(const char* look) { if (look) { meLook = look; wearMine(); } }
 EMSCRIPTEN_KEEPALIVE void on_spawn(float x, float y, float yawDeg) { start = {true, !(std::fabs(x) < 700 && std::fabs(y) < 1010) || (std::fabs(x) < 4 && std::fabs(y + 98) < 5), x, y, std::isfinite(yawDeg) ? yawDeg : 90.f}; if (start.spread) start.yaw = 90; arrive(); }
-EMSCRIPTEN_KEEPALIVE void on_wake(int id, double since, float x, float y, float z, float heading) { if (id <= 0 || !fine({x, y, z}) || !begun || !gOthers.clocked()) return on_spawn(x, y, heading * 180 / PI); float yaw = heading; const vec3 p = gOthers.wander({id, since, {x, y, z}, heading}, &yaw); start = {true, false, p.x, p.y, yaw * 180 / PI}; arrive(); }
+EMSCRIPTEN_KEEPALIVE void on_wake(int id, double since, float x, float y, float z, float heading) { if (id <= 0 || !fine({x, y, z}) || !begun || !gOthers.clocked()) return on_spawn(x, y, heading * 180 / PI); vec3 from{x, y, z}; inside::doorstep(from, &heading); float yaw = heading; const vec3 p = gOthers.wander({id, since, from, heading}, &yaw); start = {true, false, p.x, p.y, yaw * 180 / PI}; if (length(p - from) < 1 && from.z > G.me->w->groundZ(from.x, from.y) + .5f) { start.on = false; G.go(from.x, from.y, start.yaw); G.me->teleport(from.x, from.y, start.yaw, from.z + .05f); } else arrive(); }
 EMSCRIPTEN_KEEPALIVE void on_person(int id, const char* look) { PersonDraw d; personLoad(); if (look && lookDraw(look, d)) gOthers.look(id, d); else if (id > 0 && !gOthers.all[id].dressed) { lookDraw("{}", d); gOthers.look(id, d); } }
 EMSCRIPTEN_KEEPALIVE void on_move(int id, double t, int state, float pitch, float speed, float heading, float view, float x, float y, float z) { Others::Sample s; s.t = t; s.p = {x, y, z}; s.heading = heading; s.view = view; s.pitch = pitch; s.speed = speed; s.state = uint8_t(state); gOthers.move(id, s, nowSeconds()); }
-EMSCRIPTEN_KEEPALIVE void on_away(int id, double since, float x, float y, float z, float heading) { gOthers.away(id, since, {x, y, z}, heading); }
+EMSCRIPTEN_KEEPALIVE void on_away(int id, double since, float x, float y, float z, float heading) { vec3 from{x, y, z}; inside::doorstep(from, &heading); /* out of a building they left in: everybody sees the same walk */ gOthers.away(id, since, from, heading); }
 EMSCRIPTEN_KEEPALIVE void on_gone(int id) { gOthers.gone(id); }
 EMSCRIPTEN_KEEPALIVE void on_face(int id, const uint8_t* rgba, const int8_t* shape) { gOthers.giveFace(id, rgba, shape); }
 EMSCRIPTEN_KEEPALIVE void on_input(float ahead, float aside, float turn, float tilt, int buttons) { const auto ok = [](float v) { return std::fabs(v) < 100 ? v : 0.f; }; hand.ahead = ok(ahead); hand.aside = ok(aside); hand.turn += ok(turn); hand.tilt += ok(tilt); hand.buttons = buttons; if (hand.ahead != 0 || hand.aside != 0 || turn != 0 || tilt != 0 || buttons) touch = nowSeconds(); }

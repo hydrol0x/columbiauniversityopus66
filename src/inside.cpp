@@ -125,6 +125,9 @@ void ark(Ark& a, World& w) {
 }
 bool within(vec3 p, Box* all) { for (auto& q : gPlans) if (roomAt(q, p) != OUT) { if (all) *all = q.all; return true; } return false; }
 static bool here(size_t k) { auto& s = *gSites[k]; return s.st == Site::HERE && (!gGpu || s.gpu); }
+bool doorstep(vec3& p, float* yaw) {
+    for (auto& P : gPlans) { bool in = false; for (auto& r : P.room) for (auto& h : r.hull) in |= p.x > h.lo.x - .1f && p.x < h.hi.x + .1f && p.y > h.lo.y - .1f && p.y < h.hi.y + .1f && p.z > h.lo.z - 6 /* the ground under it */ && p.z < h.hi.z; if (!in) continue; const Gate* best = nullptr; float d = 1e9f; for (auto& g : P.gate) if (g.kind == 'd' && g.a == OUT) if (const float q = length(g.at - p); q < d) d = q, best = &g; if (!best) continue; p = best->to(0, -1.8f, 0); if (yaw) *yaw = std::remainder(best->yaw - PI / 2, 2 * PI); return true; } return false;
+}
 int hollow(vec3 p) { for (size_t k = 0; k < gPlans.size(); k++) if (roomAt(gPlans[k], p) != OUT) return here(k) ? 1 : -1;
     for (size_t k = 0; k < gPlans.size(); k++) for (auto& G : gPlans[k].gate) if (G.kind == 'd' && G.a == OUT && G.leaves) { if (std::fabs(G.at.x - p.x) > 4 || std::fabs(G.at.y - p.y) > 4) continue; const vec3 l = G.from(p); if (std::fabs(l.x) < G.w / 2 + .35f && l.y > -1.5f && l.y < G.d1 + .3f && l.z > -1.f && l.z < G.h) return here(k) ? 1 : -1; }      // the porch before a door: however high its arch, it is no empty shell
     return 0; }
@@ -169,7 +172,11 @@ static void policy(vec3 at, bool wait) {      // the nearest first, one at a tim
     const size_t most = 3; const float in = 80, out = 140;
 #endif
     std::vector<std::pair<float, size_t>> d; for (size_t k = 0; k < gPlans.size(); k++) if (const float q = dist(gPlans[k], at); q < in || gSites[k]->st != Site::NONE) d.push_back({q, k}); if (d.empty()) return; std::sort(d.begin(), d.end()); int busy = 0; for (auto& q : d) busy += gSites[q.second]->st == Site::ASKED || gSites[q.second]->st == Site::READING;
-    for (size_t i = 0; i < d.size(); i++) { auto& s = *gSites[d[i].second]; if (s.st != Site::NONE && s.st != Site::ASKED && (d[i].first > out || i >= most) && int(d[i].second) != gCur) { if (s.st == Site::READING && !s.told && !wait) continue; if (s.st == Site::READING) progress(d[i].second, true); drop(s); continue; } if (i < most && d[i].first < in && s.st == Site::NONE && (!busy || wait)) { ask(d[i].second); busy++; } progress(d[i].second, wait); }
+    for (size_t i = 0; i < d.size(); i++) { auto& s = *gSites[d[i].second]; if (s.st != Site::NONE && s.st != Site::ASKED && (d[i].first > out || i >= most) && int(d[i].second) != gCur) { 
+#ifndef __EMSCRIPTEN__
+            if (s.st == Site::READING && !s.told && !wait) continue; if (s.st == Site::READING) progress(d[i].second, true);      // its thread has to come to an end first; in a browser there is none, and one that was left half read would keep all others out
+#endif
+            drop(s); continue; } if (i < most && d[i].first < in && s.st == Site::NONE && (!busy || wait)) { ask(d[i].second); busy++; } progress(d[i].second, wait); }
 }
 void follow(vec3 feet, float dt) {
     if (gPlans.empty()) return; gFeet = feet; policy(feet, false); gSolid = nullptr; float best = 6; for (size_t k = 0; k < gPlans.size(); k++) if (gSites[k]->st == Site::HERE) if (const float q = dist(gPlans[k], feet); q < best) best = q, gSolid = &gSites[k]->col;
