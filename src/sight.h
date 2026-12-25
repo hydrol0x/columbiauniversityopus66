@@ -19,6 +19,7 @@ struct Sight {
     static void tight(uint32_t proto, const Inst& i, vec3& lo, vec3& hi);
     static float reach();                                        // finer versions of things reach so many times farther than they would without: what is saved is spent there
     static uint32_t turn();                                      // another number each time that the answers change
+    static void thinner(struct Occluder& o);
 private:
     template <class Answer> static bool work(Answer& a, size_t portion);
 };
