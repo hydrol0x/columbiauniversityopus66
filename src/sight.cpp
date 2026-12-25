@@ -52,7 +52,7 @@ struct {
     Renderer* r = nullptr; std::vector<Block> block; std::vector<int> at; Answer a[2]; int now = 0; bool ok = false; uint32_t turn = 0;
     std::vector<Body> body /* of each model */; std::vector<std::vector<Box>> box /* of each group of a model */, row /* of sixteen that follow each other */; std::vector<uint32_t> base /* first number of the groups of a model */, sent /* how many there were */; std::vector<uint8_t> loose /* they are laid anew with the day, or drive */; bool moved = false /* groups have come since */;
     int stage = -1; size_t next = 0;      // how far the other answer is
-    Set mine; std::vector<uint32_t> which; std::vector<float> other;      // the squares for whose eyes the horizon is mended now, its columns that are lower for them, and how high they were
+    float far = 1; Set mine; std::vector<uint32_t> which; std::vector<float> other;      // the squares for whose eyes the horizon is mended now, its columns that are lower for them, and how high they were
 } T;
 const Block* blockAt(int c) { const int k = T.at[size_t(c / CX / 4) * BX + size_t(c % CX / 4)]; return k < 0 ? nullptr : &T.block[size_t(k)]; }
 int inBlock(int c) { return (c / CX & 3) * 4 + (c % CX & 3); }
@@ -89,9 +89,9 @@ template <class Answer> bool Sight::work(Answer& A, size_t portion) {
     for (size_t left = portion; T.next < T.sent.size(); T.next++) { const size_t k = T.next; if (left == 0) return false; A.first[k] = uint32_t(A.list.size()); if (T.loose[k]) continue; const auto& G = R.pg[k].r; uint8_t* o = &A.group[T.base[k]]; const auto &B = T.box[k], &W = T.row[k]; for (size_t q = 0; q < G.size(); q += 16) { const size_t e = std::min(q + 16, G.size()); if (const Box& m = W[q / 16]; e > q + 1 && !touches(A.place.data(), m.lo, m.hi)) { std::fill(o + q, o + e, uint8_t(0)); continue; } for (size_t j = q; j < e; j++) if ((o[j] = touches(A.place.data(), B[j].lo, B[j].hi))) A.list.push_back(uint32_t(j)); } left -= std::min(left, G.size() + 1); }
     A.first.back() = uint32_t(A.list.size()); T.stage = -1; return true;
 }
+static bool gPlain = false;      // tests: the same versions with and without
 // Within the walls of a house, where no eye was tried
 static bool walled(vec3 e) { const long k = columnAt(T.r->occ, e.x, e.y); if (k < 0) return false; float h = T.r->occ.h[size_t(k)]; { const auto it = std::lower_bound(T.which.begin(), T.which.end(), uint32_t(k)); if (it != T.which.end() && *it == uint32_t(k)) h = T.other[size_t(it - T.which.begin())]; } return h > e.z; }
-void Sight::look(vec3 eye) { ask(eye); if (T.r) mended(); }
 void Sight::ask(vec3 eye) {
     T.ok = false; if (T.block.empty() || !sw(SW_SEEN)) return; const int c = squareOf(eye.x, eye.y); if (c < 0 || !::known(c) || indoors(eye) || walled(eye)) return; { const Block& b = *blockAt(c); const int q = inBlock(c); if (eye.z < b.lo[q] || eye.z > b.hi[q]) return; }
     if (T.moved) { T.moved = false; T.a[0].of = T.a[1].of = {}; T.stage = -1; T.base.assign(1, 0); for (uint32_t n : T.sent) T.base.push_back(T.base.back() + n); }
@@ -106,8 +106,10 @@ const uint32_t* Sight::groups(uint32_t p, size_t& n) { if (!T.ok || p >= T.sent.
 bool Sight::box(vec3 lo, vec3 hi) { return !T.ok || touches(T.a[T.now].place.data(), lo, hi); }
 void Sight::tight(uint32_t p, const Inst& i, vec3& lo, vec3& hi) { if (T.ok && T.body[p].r >= 0) { vec3 a, b; bodyBox(T.body[p], T.r->kindP[p], i, a, b); lo = vmax(lo, a); hi = vmin(hi, b); } }
 void Sight::tight(uint32_t p, uint32_t q, vec3& lo, vec3& hi) { if (T.ok && !T.loose[p]) lo = T.box[p][q].lo, hi = T.box[p][q].hi; }
-static bool gPlain = false;      // tests: the same versions with and without
-float Sight::reach() { static const float FAR[3] = {1, 1, 1.5f}; return T.block.empty() || !sw(SW_SEEN) || gPlain ? 1.f : FAR[tierNow()]; }      // tier 2 draws as many triangles with it as it did before, but none of them behind a wall; what telephones and laptops save goes into pixels first (quality.cpp)
+float Sight::reach() { return gPlain ? 1.f : T.far; }
+// As far as something is saved, and no version changes at once: a hundredth more with every picture, or less where nothing is known. Tier 2 draws as many triangles with it as it did before, but none of them behind a wall; what telephones and laptops save goes into pixels first (quality.cpp)
+static void farther(vec3 eye) { static const float FAR[3] = {1, 1, 1.5f}; static vec3 was{1e9f, 0, 0}; const float to = T.ok ? FAR[tierNow()] : 1.f; T.far = length(eye - was) > 20 || !sw(SW_SEEN) ? to : clampf(to, T.far - .01f, T.far + .01f); was = eye; }
+void Sight::look(vec3 eye) { ask(eye); if (T.r) mended(), farther(eye); }
 uint32_t Sight::turn() { return T.turn; }
 #ifndef __EMSCRIPTEN__
 // ---- worked out beforehand ---------------------------------------------------------------------------------------------------------------------------
