@@ -70,13 +70,20 @@ C functions exported to the page (src/online.cpp); strings are UTF-8:
     const float* on_state()                                 state, pitch, speed, heading, view, x, y, z, camera distance (0: first person)
     const float* on_tags()                                  n, then n times: id, x, y (0..1 of the canvas, above the head), pixels a metre has there, opacity (0 behind walls), distance, 1 if logged out
 
-    void web_tier(int k)            0 a telephone, 1 an ordinary computer or tablet, 2 a strong graphics card (src/quality.h). Call it before web_start; later it changes everything at once, which takes as long as compiling did
+## Starting the engine in the page
+
+    import {boot, suggestTier} from './loader.js'
+    const Module = await boot({canvas, tier, onProgress(text, fraction), onLost(text)})
+
+`tier`: 0 telephones, 1 ordinary computers, 2 strong ones. `boot` brings the engine and the cooked world (world.json names the files, all of them by their content), starts it step by step and resolves when the first picture can be seen; until then `onProgress` is called with a line for the player and 0..1. What it throws has a `message` for the player: no WebGL 2, no float pictures, not enough graphics memory, an interrupted download. `onLost`: the graphics card has dropped the world later on. The sounds come after the start (`Module.sound` is their promise), the light of other hours when it is first asked for. `Module.HEAPU8`, `Module.HEAPF32`, `Module.ccall`, `Module.UTF8ToString`, `Module._malloc` and `Module._free` are there; take HEAPU8 and HEAPF32 anew after every call into the engine, the memory can have moved.
+
+Exported besides those above: `web_start(int w, int h, int tier)` and `int web_step()` (only for loader.js), `web_pose(float x, float y, float yawDeg)` puts the walker somewhere, `web_light(int)`, `web_sound()`.
+
+What a tier means is in src/quality.h. The engine sizes the canvas by itself (its place on the page times devicePixelRatio, at most what the tier allows), holds 60 pictures a second with fewer pixels, then with less detail, at last with an even 30 (src/hold.cpp), and stops drawing in a hidden page. Two more functions, for a menu:
+
+    void web_tier(int k)            another tier while one walks: programs and shadow maps are made anew, which takes some seconds; the world stays the one that was brought
     const char* web_status()        one line for a corner of the screen: tier, pixels, pictures a second, what has been left out to keep up
 
-web_start(W, H, tex, city, scale, range, shadow) takes scale, range and shadow from the tier. What the engine calls in the page, all of it optional (keys of the object given to createEngine):
+`guessTier()` in web/tier.js tells the tier from the name of the graphics card. `without: ["EXT_color_buffer_float"]` in the object that createEngine is given makes the engine do without that extension, as a lesser telephone would.
 
-    shaders(share)                  the programs are being compiled, 0 to 1. The first picture comes after 1: keep the loading screen until then
-    lost()                          the browser has taken the graphics card away (a telephone that ran out of memory, a driver that was reset). Nothing can be brought back: offer to load the page again
-    without: ["EXT_..."]            for trying: extensions of WebGL that the engine is to do without
-
-web/tier.js guesses the tier from the name of the graphics card. The engine sizes the canvas by itself (its place on the page times devicePixelRatio, at most what the tier allows), draws fewer pixels when pictures come late and more again when there is time (src/hold.cpp).
+The world is not made in the page: `morningside --cook DIR TIER` writes it down (src/cook.cpp), tools/web_build.sh does that for all tiers and tools/web_bundle.py packs it. Whoever adds something to the engine that is worked out from the finished world at the start has to name it to the Ark there, or it is missing in the browser; `morningside --cooked DIR` starts from the same blocks in a window, to see just that.

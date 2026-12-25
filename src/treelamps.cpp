@@ -4,6 +4,7 @@
 // Wire, sockets and bulbs are a model like any other ("wire_"), for the nearest 20 m. The light of the lamps is drawn apart, one point to a lamp, added to the lit picture (drawStrings): a round spot
 // that is never narrower than the pixels can show and always carries the light of its lamp, so nothing flickers, and far trees merge into glowing limbs. The lamps of a tree are stored in random
 // order: from afar only the first part of them is drawn, each standing for several.
+#include "cook.h"
 #include "treelamps.h"
 #include "render.h"
 #include "lists.h"
@@ -14,7 +15,7 @@
 namespace {
 struct Lamp { vec3 p; int8_t d[3]; uint8_t kind; };      // 16 bytes: place, where it points, level of its limb (which gives to the wind, two bits) and how bright it is (six bits)
 static_assert(sizeof(Lamp) == 16, "layout of a lamp");
-struct Model { std::vector<Lamp> l; float glow = 0; uint32_t first = 0; vec3 lo{1e9f, 1e9f, 1e9f}, hi{-1e9f, -1e9f, -1e9f}; };
+struct Model { std::vector<Lamp> l; float glow = 0; uint32_t first = 0; vec3 lo{1e9f, 1e9f, 1e9f}, hi{-1e9f, -1e9f, -1e9f}; void ark(Ark& a) { a(l, glow, lo, hi); } };
 struct Hung { int model; vec3 p; float yaw, k, seed; };
 std::map<std::string, int> names; std::vector<Model> models; std::vector<Hung> hung;
 constexpr float kApart = .10f, kStand = .034f, kLumens = 1.6f;      // metres of wire from lamp to lamp; from the wire to where the light sits; of one lamp: chosen so that they look right
@@ -82,3 +83,4 @@ void Renderer::drawStrings(const vec4 pl[6], const Camera& cam) {
     }
     glDisable(GL_BLEND); glDepthMask(GL_TRUE); glDisable(GL_DEPTH_TEST); glBindVertexArray(0);
 }
+void stringsArk(Ark& a) { a(names, models, hung); }

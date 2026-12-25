@@ -31,6 +31,7 @@ struct GlCan { bool float32 = true /* draws to 32-bit and R11G11B10 numbers, not
 extern GlCan gCan;
 #ifdef __EMSCRIPTEN__
 bool webCan();                                 // asks this browser what it has; false: it cannot draw light brighter than white, and nothing can be done
-bool webReady(Renderer& r);                    // false: nothing to draw now, programs are still being compiled (Module.shaders(share) tells the page) or the graphics card has gone away (Module.lost())
+bool webReady();                               // false: the graphics card has gone away
+void webDone();                                // waits until the card has drawn what it was given
 bool webSize(double now, int& w, int& h);      // pixels of the canvas; false: its size is just changing
 #endif
