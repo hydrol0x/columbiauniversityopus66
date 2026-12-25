@@ -1,0 +1,9 @@
+# Casa Italiana in its place
+w1_door overcast 146.4 4.7 43.35 0 5 60
+w1b_open overcast 148.3 4.7 43.35 0 3 70
+w2_out overcast 157.0 4.7 43.35 180 3 60
+w3_teatro_sun at:0925-0930:clear 154.0 -3.6 48.15 68 6 78
+w4_window overcast 158.6 .2 48.15 0 0 70
+w5_night at:1222-1900:clear 157.0 -3.0 48.15 104 10 78
+w6_library_sun at:0620-1700:clear 157.8 11.0 54.75 236 0 78
+w7_avenue overcast 152.2 8.3 54.75 180 -10 70

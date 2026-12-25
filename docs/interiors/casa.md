@@ -3,6 +3,15 @@ McKim, Mead & White (W. M. Kendall) 1926-27; interior remodelled 1991-93 by Ital
 Best documented of the seven: the Academy publishes the size of every public room.
 [D] documented, [C] from src/b_casa.cpp / area_revsoncourt.cpp, [E] estimated, [G] guess.
 
+## 0. As built (src/in_casa.cpp)
+[P] seen in photographs: EverGreene's pictures of the Teatro before, during and after the work of 2022-23 (evergreene.com, eight pictures and a sheet). The other hosts named below refuse programs or could not be reached; no picture of hall, stair or library was found.
+- TEATRO [P]: the ceiling is a pattern of octagons that touch along their slanted sides, with small squares between them (4.8.8, turned by 45 degrees), eight across and eleven along at 1.32 m; ribs are gilt ropes with beads on brown, egg mouldings, turquoise fields with gilt flowers, squares sunk and pale green, cut octagons along the edge as flat trapezes. Round it a dark red band with a key and square flowers, a brown cornice with a green fillet and dentils, a turquoise frieze with gold capitals, a brown architrave. Lines seen: "SALVE MAGNA PARENS FRVGVM SATVRNIA TELLVS MAGNA VIRVM" (Georgics II) on one long wall, "MORIBVS ANTIQVIS RES STAT ROMANA VIRISQVE" (Ennius) over the stage; the lines on the other two walls are taken from the same passage of the Georgics [G].
+- [P] walls of ivory plaster blocks, coats of arms in wreaths between the windows and small framed panels beside the stage (ours are plain partitions, not copies), dado of walnut 1.5 m high, windows to the floor on the east side with red curtains on iron rods; proscenium of ivory with Ionic fluted pilasters, a flat arch, wound band and pearls, keystone, two medallions (ours show nobody in particular); red valance; bowed front of oak panels; doors with round pediments beside the stage; pale herringbone floor; brass chandeliers with a dark ball, twelve and six candles; a row of downlights before the stage.
+- The stage is at the north end [P: seen from the hall the windows to the floor are on the right]. Two rows of three chandeliers (four seen), the balcony over the way in, the chairs (168), the piano: [G].
+- Stair: 17 + 17 steps to the Teatro, 21 + 21 to the library, in the south-east corner, lit by the tall window [E]. Way in: iron door (its floor 41.80, level with the pavement as the terrain has it, not 41.12), vaulted hall, passage, stair. The arches to the garden terrace are drawn as windows; they do not open.
+- LIBRARY [G within the published size]: walnut cases stand .8 m out between the windows, so 9.3 m are left between them; beams with a painted soffit, cork floor, carpets, leather, a hearth.
+- Not built: Salone, exhibition space, conference room.
+
 ## 1. Floors
 Outer faces x 149.15..161.30, y -10.40..19.75 [C]; inside x 149.70..160.90, y -9.85..19.2.
 | floor | z | ceiling | |
