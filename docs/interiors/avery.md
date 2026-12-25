@@ -1,6 +1,16 @@
 # Avery Hall and Avery Library (BIN 1084460) - src/b_avery.cpp
 McKim, Mead & White (William Kendall), 1911-12. Tags: [D] documented in a source, [E] read from the engine code (survey, film), [G] guess.
-All URLs below were found in search results and NOT opened (hosts blocked); check each picture when fetching.
+[P] seen on a photograph or on the library's own plan. Section 0 is what holds; where a later section says otherwise it was written before anything had been looked at.
+
+## 0. Looked at, and built (src/in_avery.cpp)
+Looked at: the library's plans of its levels 300, 200 and 100 (pdf), the reading room in bwog 2017 (Avery-Interior.jpg) and 2021 (avery-library.jpeg), pictures of wikicu and Flickr.
+- Two halls, south and north of a core with entrance, stair and lifts [P plan]. In each a nave between rows of square piers (x 60.56 and 67.55, 12.09 and 16.63 m from the middle), carved heads under a deep beam [P].
+- Balconies in all four corners, in plan an E along the outer walls, rails of iron with crossed bars; to each a steep stair in the end wall [P].
+- Walls cream above dark oak; carpet blue-grey, not burgundy [P 2021]; coffers white with small ornament [P]. Low cases across the nave, long tables with cone-shaped reading lamps, hanging lamps like candle rings on long stems [P].
+- Entrance hall, stair up to 400 and down to 200 and 100: place from the plan [P], faces guessed [G].
+- Wood Auditorium: 250 seats rising, no windows [D]; NO photograph was found: walls, ceiling and colours are guesses [G].
+- Not built: level 200 beyond the landing, Ware Lounge, Brownie's Cafe. Paintings on the walls are own neutral canvases, no portrait is copied.
+- Not reachable from here: magazine.columbia.edu, www.arch.columbia.edu, mcid.mcah.columbia.edu, blogs.library.columbia.edu, columbiaspectator.com.
 
 ## 1. Extents, floors, doors
 - Inner box: x 55.96..72.14, y 18.16..62.44 (outer x 55.5..72.6, y 17.7..62.9), middle line y 40.3, middle of the nave x 64.05 [E].
