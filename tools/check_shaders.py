@@ -40,6 +40,17 @@ for f, s in code.items():
         if m[1] in takes and m[1] not in macros and m[1] != 'main' and m.start() not in heads[f]:
             n = given(s, m.end() - 1)
             if n not in takes[m[1]]: print('%s:%d: %s takes %s arguments, not %d' % (os.path.basename(f), s.count('\n', 0, m.start()) + 1, m[1], ' or '.join(map(str, sorted(takes[m[1]]))), n)); bad = 1
+# a call of a void function joined to something else by a comma: desktop compilers take it, WebGL refuses the whole program
+void = {m[1] for s in code.values() for m in re.finditer(r'\bvoid\s+(\w+)\s*\([^()]*\)\s*\{', s)}
+for f, s in code.items():
+    for m in re.finditer(r'\b(\w+)\s*\(', s):
+        if m[1] not in void or m.start() in heads[f]: continue
+        d, e = 0, m.end() - 1
+        while e < len(s):
+            d += (s[e] == '(') - (s[e] == ')')
+            if not d: break
+            e += 1
+        if s[e + 1:e + 40].lstrip()[:1] == ',' or s[:m.start()].rstrip()[-1:] == ',': print('%s:%d: %s gives nothing back and stands beside a comma, which WebGL refuses' % (os.path.basename(f), s.count('\n', 0, m.start()) + 1, m[1])); bad = 1
 PAIR = {')': '(', ']': '[', '}': '{'}
 for f, s in code.items():
     if not re.search(r'^\s*#\s*(?:else|elif)', s, re.M):      # with two versions of a line in one file the count may rightly differ
