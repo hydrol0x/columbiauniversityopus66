@@ -1,12 +1,12 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Morningside: walk Columbia together</title>
-<meta name="description" content="Columbia University's Morningside Heights campus, to walk through with everybody else who is there: drawn in the browser, on computers and phones.">
+<meta name="description" content="Columbia University's Morningside Heights campus, to walk through with everybody else who is there: drawn in the browser, on laptops and desktop computers.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#0c1822"><meta property="og:title" content="Morningside"><meta property="og:description" content="Walk Columbia's campus with everybody else who is there."><meta property="og:image" content="still.jpg">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/cinzel-500.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="fonts/oswald.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
-<link rel="modulepreload" href="app.js"><link rel="modulepreload" href="config.js"><link rel="modulepreload" href="schools.js"><link rel="modulepreload" href="net.js"><link rel="modulepreload" href="menu.js"><link rel="modulepreload" href="hud.js"><link rel="modulepreload" href="day.js"><link rel="modulepreload" href="touch.js"><link rel="modulepreload" href="start.js"><link rel="modulepreload" href="tries.js"><link rel="modulepreload" href="tier.js"><link rel="modulepreload" href="loader.js"></head>
+<link rel="modulepreload" href="gate.js"><link rel="modulepreload" href="app.js"><link rel="modulepreload" href="config.js"><link rel="modulepreload" href="schools.js"><link rel="modulepreload" href="net.js"><link rel="modulepreload" href="menu.js"><link rel="modulepreload" href="hud.js"><link rel="modulepreload" href="day.js"><link rel="modulepreload" href="touch.js"><link rel="modulepreload" href="start.js"><link rel="modulepreload" href="tries.js"><link rel="modulepreload" href="tier.js"><link rel="modulepreload" href="loader.js"></head>
 <body class="at-door">
 <canvas id="canvas" tabindex="0" aria-label="The campus"></canvas>
 <div id="touch" hidden><div id="stick"><i></i></div></div>
@@ -36,6 +36,13 @@
 
 <div id="door"><div id="photo" aria-hidden="true"></div><main id="panel">
   <header id="mast"><h1>Morningside</h1><p id="lead">Walk Columbia’s campus with everyone who is there. <span id="crowd"></span></p></header>
+
+  <section id="later" hidden aria-labelledby="laterhead">
+    <h2 id="laterhead">Phones and tablets come next</h2>
+    <p>The campus opens on laptops and desktop computers first. The version for phones and tablets follows soon.</p>
+    <p>Please come back with a laptop or desktop: <b id="address"></b></p>
+    <p id="anyway" class="small" hidden><a href="?anyway=1">Try anyway</a></p>
+  </section>
 
   <section id="back" hidden aria-labelledby="backname">
     <canvas id="backface" width="264" height="352" aria-hidden="true"></canvas>
@@ -84,5 +91,5 @@
 
 <dialog id="ask1" aria-labelledby="askhead"><form method="dialog"><h2 id="askhead"></h2><p id="askwords"></p><output id="askcode" hidden></output><div class="field" id="askfield" hidden><label for="askinput">Code</label><input id="askinput" type="text" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="12"></div><p id="askerr" class="err" role="alert"></p><div class="row"><button id="askyes" value="yes"></button><button id="askno" class="plain" value="no" formnovalidate></button></div></form></dialog>
 <noscript><p id="noscript">Morningside is drawn by a program in your browser. Please switch JavaScript on.</p></noscript>
-<script type="module">import(new URLSearchParams(location.search).has('check') ? './check.js' : './app.js');</script>
+<script type="module">import('./gate.js');</script>
 </body></html>

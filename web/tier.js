@@ -15,10 +15,15 @@ export function deviceTier(renderer, { phone = false, tablet = false, memory = 8
 const context = () => document.createElement('canvas').getContext('webgl2', { powerPreference: 'high-performance', antialias: false, alpha: false, depth: false });
 const letGo = gl => gl.getExtension('WEBGL_lose_context')?.loseContext();
 // gl: any WebGL2 context, or none: then one is made and given back
+// What the browser says about the device; no graphics needed. Tablets like to pass for a computer: Apple's for a Mac, Android's for Linux, but a Mac has no touch screen and a computer's first pointer is not a finger
+export function device() {
+  const ua = navigator.userAgent, touch = navigator.maxTouchPoints > 1, phone = navigator.userAgentData?.mobile ?? /iPhone|iPod|Android.*Mobile/.test(ua);
+  return { phone, tablet: !phone && (/iPad|Android/.test(ua) || touch && (/Macintosh/.test(ua) || /X11; Linux/.test(ua) && matchMedia('(pointer:coarse)').matches)) };
+}
 export function guessTier(gl) {
   const mine = !gl; gl ||= context(); if (!gl) return null; // no WebGL 2: nothing can be done here
   const info = gl.getExtension('WEBGL_debug_renderer_info'), renderer = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER)), float = !!gl.getExtension('EXT_color_buffer_float'), half = !!gl.getExtension('EXT_color_buffer_half_float');
-  const ua = navigator.userAgent, touch = navigator.maxTouchPoints > 1, phone = navigator.userAgentData?.mobile ?? /iPhone|iPod|Android.*Mobile/.test(ua), tablet = !phone && (/iPad|Android/.test(ua) || (/Macintosh/.test(ua) && touch)), memory = navigator.deviceMemory ?? 8;
+  const { phone, tablet } = device(), memory = navigator.deviceMemory ?? 8;
   if (mine) letGo(gl);
   // the most a quick card may be given: what a telephone or a small memory cannot hold does not get better by drawing it quickly
   const most = phone || !float || memory <= 2 ? 0 : tablet || memory <= 4 ? 1 : 2;
@@ -84,9 +89,10 @@ export function cost(tier, speed, screen, share = 1) {      // about so many ms 
   const t = T[tier], page = Math.max(.05, screen.width * screen.height / 1e6), shown = Math.min(t.shown, page * Math.min(t.ratio, screen.ratio || 1) ** 2), drawn = Math.min(t.drawn, shown * t.scale ** 2) * share ** 2;
   return 1000 * ((WEIGHT.fill[tier] * drawn + WEIGHT.post * shown) / speed.fill + (speed.tri ? WEIGHT.tri * t.tris / speed.tri : 0) + (speed.band ? (WEIGHT.drawn * drawn + WEIGHT.shown * shown) / 1000 / speed.band : 0));
 }
-export function decide(guess, speed, screen) {
-  let { tier } = guess, share = guess.soft ? .6 : 1; if (!speed?.fill) return { tier, share };
-  if (tier < guess.most && cost(tier + 1, speed, screen) < 9) tier++;      // much quicker than its name says
-  else if (tier > 0 && cost(tier, speed, screen, .7) > 18) tier--;         // slower, and fewer pixels alone would not mend it
+// tiers: the details that there is a world for. The lightest of them is what a weak computer gets, with fewer pixels
+export function decide(guess, speed, screen, tiers = [0, 1, 2]) {
+  const least = tiers[0], most = Math.min(guess.most, tiers.at(-1)); let tier = Math.max(least, Math.min(guess.tier, tiers.at(-1))), share = guess.soft ? .6 : 1; if (!speed?.fill) return { tier, share };
+  if (tier < most && cost(tier + 1, speed, screen) < 9) tier++;      // much quicker than its name says
+  else if (tier > least && cost(tier, speed, screen, .7) > 18) tier--;         // slower, and fewer pixels alone would not mend it
   while (share > .6 && cost(tier, speed, screen, share) > 14) share = Math.round((share - .05) * 100) / 100; return { tier, share };
 }

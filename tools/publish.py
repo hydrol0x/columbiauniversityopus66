@@ -2,7 +2,7 @@
 import argparse, hashlib, json, os, re, shutil, sys
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); BUILT = os.path.join(R, 'build-web', 'site'); WEB = os.path.join(R, 'web')
 MOST, FILES, STORE, PACK = 25 << 20, 20000, 1e9, 4 << 20  # Cloudflare: bytes of an asset, how many of them (free plan), bytes of a key-value store (free plan); bytes of what we put together for the store
-p = argparse.ArgumentParser(); p.add_argument('--server', default='https://campus.morningside.workers.dev/'); p.add_argument('--data', default=''); p.add_argument('--page', default='https://anish.bio/columbia/'); p.add_argument('--out', default=os.path.join(R, 'build-web', 'publish')); p.add_argument('--tiers', default='012'); p.add_argument('--keep', type=int, default=2); p.add_argument('--kv', action='store_true')
+p = argparse.ArgumentParser(); p.add_argument('--server', default='https://campus.morningside.workers.dev/'); p.add_argument('--data', default=''); p.add_argument('--page', default='https://anish.bio/columbia/'); p.add_argument('--out', default=os.path.join(R, 'build-web', 'publish')); p.add_argument('--tiers', default='012'); p.add_argument('--keep', type=int, default=2); p.add_argument('--kv', action='store_true'); p.add_argument('--phones-later', action='store_true')
 a = p.parse_args(); slash = lambda s: s if s.endswith('/') else s + '/'; a.server, a.page = slash(a.server), slash(a.page); a.data = slash(a.data or a.server); SITE, DATA = os.path.join(a.out, 'site'), os.path.join(a.out, 'data'); os.makedirs(SITE, exist_ok=True); os.makedirs(DATA, exist_ok=True)
 sha = lambda d: hashlib.sha1(d).hexdigest()
 def read(f):
@@ -52,7 +52,7 @@ shutil.copyfile(f'{R}/server/headers.txt', f'{DATA}/_headers')
 page = {f: read(f'{WEB}/{f}') for f in tree(WEB) if f.split('/')[0] not in ('dev', 'test', 'bodies', 'vision')}; index = page.pop('index.html').decode()
 for f in (engine['js'], engine['wasm']): page[f] = read(f'{BUILT}/{f}')
 line = re.compile(r'^const BUILT = .*$', re.M); config = page['config.js'].decode(); assert len(line.findall(config)) == 1, 'web/config.js has no line to fill in'
-page['config.js'] = line.sub(lambda _: 'const BUILT = ' + json.dumps({'server': a.server, 'data': a.data, 'world': names['world'], 'vision': names['vision'], 'bodies': names['bodies']}) + ';', config).encode()
+page['config.js'] = line.sub(lambda _: 'const BUILT = ' + json.dumps({'server': a.server, 'data': a.data, 'world': names['world'], 'vision': names['vision'], 'bodies': names['bodies'], 'tiers': sorted(map(int, tiers)), 'phones': '0' in tiers and not a.phones_later}) + ';', config).encode()
 here, _ = folder('v/', page)
 for f, b in page.items(): lay(f'{SITE}/{here}/{f}', b)
 index = re.sub(r'\b(href|src)="([^"]+)"', lambda m: f'{m[1]}="{here}/{m[2]}"' if m[2] in page else m[0], index); index = re.sub(r'content="([^"]+)"', lambda m: f'content="{a.page}{here}/{m[1]}"' if m[1] in page else m[0], index)
@@ -84,4 +84,4 @@ for t in tiers: print(f'tier {t}: {mb(sum(part(s) for s in world["tiers"][t]) + 
 if os.path.getsize(f'{DATA}/{most}') > MOST: bad = True; print(f'TOO LARGE: Cloudflare takes at most 25 MiB in one file, {most} has more')
 if a.kv: print(f'For the key-value store: {len(D)} keys (the free plan lets one write 1000 a day), {size(DATA, D) / STORE * 100:.0f} % of the free {STORE / 1e9:.0f} GB' + (': TOO MUCH, leave out a tier (--tiers) or older versions (--keep 0)' if size(DATA, D) > STORE else ''))
 elif len(D) > FILES: bad = True; print(f'TOO MANY: the free plan takes {FILES} files, the paid one 100000; --keep 0 leaves out the older versions')
-print(f'The page asks {a.server} for people and {a.data} for the world. Data first, then the site: docs/HOSTING.md.'); sys.exit(bad)
+print('Telephones and tablets ' + ('come in.' if '0' in tiers and not a.phones_later else 'are told that their version comes later' + (', with a link to try it all the same.' if '0' in tiers else '.'))); print(f'The page asks {a.server} for people and {a.data} for the world. Data first, then the site: docs/HOSTING.md.'); sys.exit(bad)

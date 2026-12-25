@@ -1,5 +1,5 @@
 // The page: the door first, the world behind it. menu.js is the door, net.js the way to the others, hud.js what lies over the picture, day.js the settings for thumbs, touch.js the thumbs, loader.js brings the engine.
-import { LOCAL, SERVER } from './config.js';
+import { LOCAL, SERVER, TIERS } from './config.js';
 import { loadSchools } from './schools.js';
 import { createNet, store } from './net.js';
 import { createMenu, faces, letFaces } from './menu.js';
@@ -124,7 +124,7 @@ for (const l of ['canvas', 'touch']) $(l).addEventListener('pointerdown', () => 
 for (const t of ['gesturestart', 'gesturechange']) document.addEventListener(t, e => e.preventDefault(), { passive: false });      // Safari zooms the page with two fingers otherwise
 
 // ---- how much is drawn. The world that was brought stays the one of its tier until the next visit; everything else changes at once
-$('detail').value = store.get('tier') || ''; $('detail').onchange = () => { const v = $('detail').value; pick(engine, v); if (v !== '' && engine) crowdFor(+v); $('detailsay').textContent = v === '' ? 'Chosen anew at the next visit.' : +v > plan.tier ? 'All of it at the next visit.' : ''; };
+for (const o of [...$('detail').options]) if (o.value !== '' && !TIERS.includes(+o.value)) o.remove(); $('detail').value = store.get('tier') || ''; if ($('detail').selectedIndex < 0) $('detail').value = ''; $('detail').onchange = () => { const v = $('detail').value; pick(engine, v); if (v !== '' && engine) crowdFor(+v); $('detailsay').textContent = v === '' ? 'Chosen anew at the next visit.' : +v > plan.tier ? 'All of it at the next visit.' : ''; };
 
 // ---- how many are there
 let asked = 0; async function crowd() { if (stage !== 'door' || document.hidden) return; try { const w = await net.world(), all = w.all; $('crowd').textContent = w.online > 1 ? `${w.online.toLocaleString('en-US')} people are there now.` : w.online === 1 ? 'One person is there now.' : all === 1 ? 'One character lives there.' : all ? `${all.toLocaleString('en-US')} characters live there.` : ''; } catch { $('crowd').textContent = ''; if (asked++ < 3) setTimeout(crowd, 4000); } }

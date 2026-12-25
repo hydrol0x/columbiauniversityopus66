@@ -1,5 +1,6 @@
 // How the engine is started on this device, for the page (app.js) and for "Test this device" (check.js): which detail, what went wrong the last time, and an eye on how it runs.
 import * as tries from './tries.js';
+import { TIERS } from './config.js';
 const ask = new URLSearchParams(location.search), kept = () => { try { return localStorage.getItem('morningside.tier'); } catch { return null; } };
 export const plan = { tier: 1, share: 1, gpu: '', speed: null, hand: false, words: '' };      // what it was started with; words: a line for the player when less is drawn than last time
 let choosing = null, dead = false;
@@ -8,8 +9,8 @@ let choosing = null, dead = false;
 export function choose() {
   return choosing ||= (async () => {
     const T = await import('./tier.js'), fell = await tries.fallen(), guess = T.guessTier() || { tier: matchMedia('(pointer:coarse)').matches ? 0 : 1, most: 0, renderer: 'unknown' }, hand = ask.get('tier') || kept(); let want = null; if (ask.has('check') && !guess.soft) plan.speed = await T.trial();      // the test tells it in any case
-    if (hand !== null && hand !== '') want = { tier: Math.max(0, Math.min(2, hand | 0)), share: 1 }; else if (!(want = tries.good(guess.renderer))) { plan.speed ||= guess.soft ? null : await T.trial(); want = T.decide(guess, plan.speed, { width: innerWidth, height: innerHeight, ratio: devicePixelRatio || 1 }); }
-    const low = tries.low(); Object.assign(plan, tries.capped(want), { gpu: guess.renderer, hand: !!hand });
+    if (hand !== null && hand !== '') want = { tier: hand | 0, share: 1 }; else if (!(want = tries.good(guess.renderer))) { plan.speed ||= guess.soft ? null : await T.trial(); want = T.decide(guess, plan.speed, { width: innerWidth, height: innerHeight, ratio: devicePixelRatio || 1 }, TIERS); }
+    want.tier = Math.max(TIERS[0], Math.min(TIERS.at(-1), want.tier)); const low = tries.low(); Object.assign(plan, tries.capped(want), { gpu: guess.renderer, hand: !!hand });
     if (fell || low?.told === false) { tries.told(); plan.words = low?.deaths > 2 ? 'The campus has stopped on this device several times. Closing other tabs and apps can help; a computer will do in any case.' : 'The campus was a bit much for this device last time, so it now comes with a little less detail.'; }
     return plan;
   })();
@@ -31,7 +32,7 @@ export function numbers(engine) { const p = engine._web_numbers?.() >>> 2; if (!
 function watch(engine) {
   let seconds = 0, hard = 0; setInterval(() => {
     if (document.hidden || dead) return; if (++seconds !== 20 && (seconds < 20 || seconds % 30)) return; const n = numbers(engine), tier = n?.tier ?? plan.tier; if (seconds > 20) hard = n && (n.work > 1 || n.goal < 60) ? hard + 1 : 0;
-    tries.well(hard > 3 && tier > 0 && !plan.hand ? { tier: tier - 1, share: 1 } : { tier, share: Math.max(.5, Math.round((n?.share ?? plan.share) * 100) / 100) }, plan.gpu);
+    tries.well(hard > 3 && tier > TIERS[0] && !plan.hand ? { tier: tier - 1, share: 1 } : { tier, share: Math.max(.5, Math.round((n?.share ?? plan.share) * 100) / 100) }, plan.gpu);
   }, 1000);
 }
 export function pick(engine, value) {      // by hand, in the settings: '' for automatic
