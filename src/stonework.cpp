@@ -13,7 +13,7 @@ const Bond BOND[] = {
     {-15.8f, -43, 7, 2.30f, 2.30f, 1.15f, .22f, .010f, .013f, .006f, .0055f, 5, 0},       // Low's upper flight
     {-23.2f, -123.4f, 2, 2.75f, 2.35f, .90f, .18f, .008f, .028f, .011f, .0024f, 4, 0},     // down to South Lawn
     {-24.3f, 65, 3, 2.60f, 2.40f, 1.25f, .15f, .007f, .016f, .005f, .0028f, 14, 0},         // Uris
-    {-47.5f, -122.6f, 4, 2.40f, 2.30f, 1.2f, .15f, .006f, .012f, .003f, .0025f, 4, 0}, {41.6f, -123.6f, 9, 2.70f, 2.70f, 1.35f, .10f, .006f, .012f, .003f, .0025f, 4, 0},
+    {-47.5f, -122.6f, 4, 2.40f, 2.30f, 1.2f, .15f, .006f, .012f, .003f, .0025f, 4, 0}, {41.4f, -124.25f, 9, 2.70f, 2.70f, 1.35f, .10f, .006f, .012f, .003f, .0025f, 4, 0},
     {45.3f, -259.55f, 10, 1.75f, 1.55f, .85f, .24f, .016f, .012f, .008f, .0060f, 6, 0},      // up from John Jay's door: old brown blocks set in cement
     {77.95f, -149.75f, 11, 2.60f, 2.30f, 1.2f, .15f, .006f, .012f, .004f, .0030f, 5, .62f}, {-4.4f, -201.95f, 12, 2.40f, 2.10f, 1.1f, .20f, .005f, .010f, .003f, .0025f, 5, 0},      // Hamilton, with a broad head slab; Butler
     {53.95f, -228.1f, 13, 9.f, 9.f, 0, 0, .005f, .010f, .003f, .0025f, 5, 0, .122f},      // John Jay's forecourt: dark, a single stone to each step
@@ -155,6 +155,14 @@ static void sideKerb(MeshBuilder& b, float xa, float xc, float y0, float y1, flo
     for (int s = 0; s < 2; s++) { const float x = s ? xc : xa; std::vector<vec3> f{{x, P[0].x, B}, {x, yh, B}}; for (int k = 3; k >= 0; k--) f.push_back({x, P[k].x, P[k].y}); if (!s) std::reverse(f.begin(), f.end()); b.poly(f, m); }
     for (int k = 0; k < 3; k++) b.quad({xa, P[k].x, P[k].y}, {xc, P[k].x, P[k].y}, {xc, P[k + 1].x, P[k + 1].y}, {xa, P[k + 1].x, P[k + 1].y}, m); b.quad({xa, P[0].x, B}, {xc, P[0].x, B}, {xc, P[0].x, P[0].y}, {xa, P[0].x, P[0].y}, m); b.quad({xc, yh, B}, {xa, yh, B}, {xa, yh, P[3].y}, {xc, yh, P[3].y}, m); paleStone(b, v0, z1 + h); b.tint = {};
 }
+// stone string of a flight: its top runs along the nosings and ends level with the landing (sept 76 and 1786, tour 166 and 244). P: (y, z) from the foot to the head, B: how deep it goes
+static void stringer(MeshBuilder& b, float xa, float xc, const std::vector<vec2>& P, float B, Tint top, Tint side) {
+    b.frame({0, 0, 0}); const Mat m = M_GRANITE_PALE; const size_t v0 = b.v.size(), n = P.size(); const float e = .010f; b.tint = side;
+    for (int s = 0; s < 2; s++) { const float x = s ? xc : xa; for (size_t k = 0; k + 1 < n; k++) { const vec3 a{x, P[k].x, B}, c{x, P[k + 1].x, B}, d{x, P[k + 1].x, P[k + 1].y - e}, f{x, P[k].x, P[k].y - e}; if (s) b.quad(a, c, d, f, m); else b.quad(c, a, f, d, m); } }
+    b.quad({xa, P[0].x, B}, {xc, P[0].x, B}, {xc, P[0].x, P[0].y - e}, {xa, P[0].x, P[0].y - e}, m); b.quad({xc, P[n - 1].x, B}, {xa, P[n - 1].x, B}, {xa, P[n - 1].x, P[n - 1].y - e}, {xc, P[n - 1].x, P[n - 1].y - e}, m); b.tint = top;
+    for (size_t k = 0; k + 1 < n; k++) { const vec2 p = P[k], q = P[k + 1]; const float u = k ? 0 : e, v = k + 2 == n ? .002f : 0; const vec2 A{p.x + u, p.y}, C{q.x - v, q.y}; b.quad({xa + e, A.x, A.y}, {xc - e, A.x, A.y}, {xc - e, C.x, C.y}, {xa + e, C.x, C.y}, m); b.quad({xa, p.x, p.y - e}, {xa + e, A.x, A.y}, {xa + e, C.x, C.y}, {xa, q.x, q.y - e}, m); b.quad({xc - e, A.x, A.y}, {xc, p.x, p.y - e}, {xc, q.x, q.y - e}, {xc - e, C.x, C.y}, m); if (!k) b.quad({xa, p.x, p.y - e}, {xc, p.x, p.y - e}, {xc - e, A.x, A.y}, {xa + e, A.x, A.y}, m); }
+    paleStone(b, v0, P[n - 1].y + .02f); b.tint = {};
+}
 void stepSlabs(World& w) {
     MeshBuilder& b = w.st; const float XA = -20.8f, XB = 20.2f; auto level = [](float z) { return [z](float, float) { return z; }; };
     // the middle landing: slabs of 1.73 and .62 m in turn right through its depth, a brown stain in the middle of every wide one (owner's film, 1740 to 1760)
@@ -162,14 +170,13 @@ void stepSlabs(World& w) {
     // the head of the flight: one row of coarse grey granite from the top riser to the brick, pale cement in its joints (owner's film, 1750)
     cut.clear(); for (int k = -7; k <= 7; k++) cut.push_back(-.47f + 2.9f * k); slabRows(b, XA, -50.264f, XB, {1.814f}, 0, 14, 2.9f, 2.9f, level(46.364f), 1e9f, cut, {.142f, .140f, .140f});
     for (auto& s : w.stairR) {
-        if (s.d == 'N' && std::fabs(s.r[1] + 123.4f) < .1f && s.r[2] - s.r[0] > 40) { auto z = [&](float x, float y) { return w.groundZ(x, std::max(y, s.r[3] + .40f)) + .012f; }; slabRows(b, s.r[0], s.r[3] + .002f, s.r[2], {1.0f}, 8, 6, 2.6f, 2.2f, z); for (int e = 0; e < 2; e++) { const float xo = e ? s.r[2] : s.r[0] - 2.4f; slabRows(b, xo, -120.50f, xo + 2.4f, {s.r[3] + 120.50f + 1.002f}, 8, 6, 1.4f, 1.0f, z); } }      // the band goes on before the piers (seconds 122 and 158)
-        if (s.d == 'N' && std::fabs(s.r[1] + 123.4f) < .1f && s.r[2] - s.r[0] > 40) for (int e = 0; e < 2; e++) sideKerb(b, e ? s.r[2] - .04f : s.r[0] - .28f, e ? s.r[2] + .28f : s.r[0] + .04f, s.r[1], s.r[3], s.r[3] - .05f, s.a[e], s.b[e], stoneTint({.30f, .245f, .205f}));
+        if (s.d == 'N' && std::fabs(s.r[1] + 123.4f) < .3f && s.r[2] - s.r[0] > 40) { auto z = [&](float x, float y) { return w.groundZ(x, std::max(y, s.r[3] + .40f)) + .012f; }; slabRows(b, s.r[0], s.r[3] + .002f, s.r[2], {1.0f}, 8, 6, 2.6f, 2.2f, z); for (int e = 0; e < 2; e++) { const float xo = e ? s.r[2] : s.r[0] - 2.4f; slabRows(b, xo, -120.50f, xo + 2.4f, {s.r[3] + 120.50f + 1.002f}, 8, 6, 1.4f, 1.0f, z); } }      // the band goes on before the piers (seconds 122 and 158)
+        if (s.d == 'N' && std::fabs(s.r[1] + 123.4f) < .3f && s.r[2] - s.r[0] > 40) for (int e = 0; e < 2; e++) { const float L = s.r[3] - s.r[1], run = L / 6, z0 = s.a[e], z1 = s.b[e], rs = (z1 - z0) / 6, y0 = s.r[1]; stringer(b, e ? s.r[2] - .04f : s.r[0] - .40f, e ? s.r[2] + .33f : s.r[0] + .04f, {{y0 - .26f, z0 + .045f}, {y0, z0 + rs + .022f}, {s.r[3] - run - .06f, z1 + .012f}, {s.r[3] - run + .10f, z1 + .012f}, {s.r[3] + .03f, z1 + .012f}}, z0 - .3f, stoneTint({.31f, .26f, .22f}), stoneTint({.28f, .235f, .20f})); }
         if (s.d == 'N' && std::fabs(s.r[1] + 122.6f) < .1f && s.r[0] < -40) sideKerb(b, s.r[2] - .02f, s.r[2] + .62f, s.r[1], s.r[3], s.r[3] + .5f, s.a[1], s.b[1], stoneTint({.200f, .178f, .150f}));
         if (s.d == 'N' && std::fabs(s.r[1] + 87.9f) < .1f && s.r[2] - s.r[0] > 60) slabRows(b, s.r[0], -88.92f, s.r[2], {.51f, .51f}, 1, 5, 2.9f, 3.4f, [&](float x, float y) { return w.groundZ(x, std::min(y, -87.95f)) + .009f; }, -.45f);      // two rows of flat slabs before the first riser
     }
-    b.frame({0, 0, 0}); b.tint = stoneTint({.27f, .245f, .225f}); const float XC = -.15f, y0 = -53.095f, y1 = -50.25f, z0 = 45.757f, z1 = 46.394f, yb = -49.78f; b.box({XC - .98f, -52.0f, 45.0f}, {XC + .98f, yb, 46.366f}, M_GRANITE_PALE, 16);
-    for (int s = -1; s <= 1; s += 2) { const float a = XC + s * .97f, c = XC + s * 1.31f, l = std::min(a, c), h = std::max(a, c); auto side = [&](float x, bool east) { vec3 p{x, y0, 45.0f}, q{x, yb, 45.0f}, r{x, yb, z1}, t{x, y1, z1}, u{x, y0, z0}; std::vector<vec3> f = east ? std::vector<vec3>{p, q, r, t, u} : std::vector<vec3>{q, p, u, t, r}; b.poly(f, M_GRANITE_PALE); };
-        b.tint = stoneTint({.27f, .245f, .225f}); side(l, false); side(h, true); b.quad({l, y0, 45.0f}, {h, y0, 45.0f}, {h, y0, z0}, {l, y0, z0}, M_GRANITE_PALE); b.tint = stoneTint({.31f, .25f, .215f}); b.quad({l, y0, z0}, {h, y0, z0}, {h, y1, z1}, {l, y1, z1}, M_GRANITE_PALE); b.quad({l, y1, z1}, {h, y1, z1}, {h, yb, z1}, {l, yb, z1}, M_GRANITE_PALE); b.quad({h, yb, 46.4f}, {l, yb, 46.4f}, {l, yb, z1}, {h, yb, z1}, M_GRANITE_PALE); }
+    // behind Alma Mater the paving comes forward to her block, and a string either side goes down from its corner to the footing
+    const float XC = -.15f, Y = -50.262f, ZT = 46.364f, k = .1413f / .51f; b.frame({0, 0, 0}); b.tint = stoneTint({.27f, .245f, .225f}); { const size_t v0 = b.v.size(); b.box({XC - .98f, -51.56f, 45.0f}, {XC + .98f, Y, ZT}, M_GRANITE_PALE, 16); paleStone(b, v0, ZT); }
+    for (int s = -1; s <= 1; s += 2) { const float a = XC + s * .972f, c = XC + s * 1.31f, yf = -53.10f; stringer(b, std::min(a, c), std::max(a, c), {{yf, ZT + .006f + k * (yf - Y)}, {Y - .02f, ZT + .001f}, {Y, ZT + .001f}}, 45.0f, stoneTint({.31f, .25f, .215f}), stoneTint({.27f, .245f, .225f})); }
     b.tint = {};
-    size_t n = 0; for (size_t k = 0; k + 2 < b.i.size(); k += 3) { int m = b.v[b.i[k]].mat; n += m == M_STEP || m == M_STEPPINK; } fprintf(stderr, "steps: %zuk triangles, laid block by block\n", n / 1000);
 }
