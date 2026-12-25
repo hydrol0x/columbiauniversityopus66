@@ -450,6 +450,7 @@ void Renderer::surface(Prog& p, const Camera& cam) {      // what every program 
     grassUniforms(p, cam, 5, false); edgeUniforms(p, 13); bind(7, GL_TEXTURE_2D, texMarks, p, "uMarks"); glUniform4f(p.u("uMarksR"), mkR.x, mkR.y, mkR.z, mkR.w); static const bool noSilt = getenv("NOSILT"); bind(9, GL_TEXTURE_2D, texSilt, p, "uSilt"); glUniform4f(p.u("uSiltR"), slR.x, slR.y, noSilt ? 0 : slR.z, slR.w); bind(0, GL_TEXTURE_2D_ARRAY, texAlb, p, "uAlb"); bind(1, GL_TEXTURE_2D_ARRAY, texNrm, p, "uNrm"); bind(2, GL_TEXTURE_2D_ARRAY, texLeaf, p, "uLeaf"); bind(3, GL_TEXTURE_2D, texMat, p, "uMat"); bind(10, GL_TEXTURE_2D_ARRAY, texRooms, p, "uRooms"); glUniform1i(p.u("uRoomRow"), roomRow); bind(4, GL_TEXTURE_2D, texGz, p, "uGz"); bind(6, GL_TEXTURE_2D, texEdge, p, "uEdge"); glUniform4f(p.u("uEdgeR"), edR.x, edR.y, edR.z, edR.w); glUniform4f(p.u("uGzR"), gzR.x, gzR.y, gzR.z, gzR.w);
 }
 void Renderer::frame(const Camera& cam, float dt, GLuint outFbo) {
+    if (nearby.reach > 0) stepNearby(cam.p, accum >= 0 ? 1000 : 1);
     tick(nullptr);
     fallStep(*this, dt); day.step(*this, dt); tick("sky"); if (day.on) dayForced = std::floor(day.m.day); const Preset& P = look; const int skip = gMeter.skip; setDay(dayForced >= 0 ? dayForced : P.season ? kSummerDay : kWinterDay); canopy.show(*this, dayShown); stats[0] = stats[1] = stats[2] = 0; if (!paused) clock += dt; auto halton = [](int i, int b) { float f = 1, r = 0; while (i) { f /= b; r += f * (i % b); i /= b; } return r; };
     if (sw(SW_TWIN)) swapTargets();
