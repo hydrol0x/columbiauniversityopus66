@@ -17,21 +17,30 @@ def flat(nm, x0, y0, x1, y1):
     P = [Polygon(t[:, :2]) for t in T[q]]; return unary_union([a.buffer(.004, join_style=2) for a in P if a.area > 1e-6]) if P else Polygon()
 # ground.bin is cut into tiles of 4 m; the tiles of the close are taken out whole, so nothing has to be cut (the same test stands in closeTile() of b_close.cpp)
 def tile(cx, cy): return cx > (144 if -552 < cy < -484 else 148) and -416 > cy > (-576 if cx < 290 else -552) and cx < 338 - (cy + 386) * .25
+drivepave = lambda n, x, y: n == 'sidewalk' and x > 335.9 - (y + 386) * .25 and y < -386      # the pavement of Morningside Drive stays whole, also in the tiles that go
 ins = lambda x, y: x > 146.45 and -583 < y < -386 and x < 345.5 - (y + 386) * .25       # inClose() of b_close.cpp: yard outside the tiles
 yard = [Polygon(t[:, :2]).buffer(.004, join_style=2) for t in G['yard'] if ins(*t.mean(0)[:2]) and Polygon(t[:, :2]).area > 1e-6]
 tiles = unary_union([box(i, j, i + 4, j + 4) for i in range(144, 400, 4) for j in range(-580, -380, 4) if tile(i + 2, j + 2)])
 def flat(nm):
     T = G.get(nm, np.zeros((0, 3, 3))); return [Polygon(t[:, :2]).buffer(.002, join_style=2) for t in T if 140 < t[:, 0].mean() < 400 and -600 < t[:, 1].mean() < -376 and Polygon(t[:, :2]).area > 1e-6 and not tile(*(np.floor(t[:, :2].mean(0) / 4) * 4 + 2))]
-street = unary_union([a for n in ('road', 'sidewalk', 'curb', 'median', 'parkgrass', 'parkpath') for a in flat(n)]).difference(tiles)
+pave = unary_union([Polygon(t[:, :2]).buffer(.002, join_style=2) for t in G['sidewalk'] if 330 < t[:, 0].mean() < 400 and -600 < t[:, 1].mean() < -376 and Polygon(t[:, :2]).area > 1e-6 and drivepave('sidewalk', *t.mean(0)[:2])])
+# mouth of a drive that is no longer there (orthophoto 2022): b_close.cpp closes the pavement and its kerb over it
+mouth = Polygon([(358.86, -472.56), (359.5, -472), (360, -471.57), (362.61, -469.29), (362.82, -469.35), (363.94, -473.73), (363.82, -474), (363.48, -474.17), (362.97, -474.48), (362.49, -474.86), (362.04, -475.27), (361.63, -475.73), (361.26, -476.21), (360.93, -476.74), (360.65, -477.30), (360.48, -477.76), (360.43, -477.89), (360.39, -478.01)])
+street = unary_union([a for n in ('road', 'sidewalk', 'curb', 'median', 'parkgrass', 'parkpath') for a in flat(n)]).difference(tiles).union(pave).union(mouth)
 block = Polygon([(144, -386.5), (345.6, -386.5), (394.5, -582), (394.5, -583), (144, -583)])
 foot = unary_union([box(158, -459.5, 236, -401), box(236, -463, 342, -399), box(278, -537, 328, -497.5), box(324, -517, 354.5, -470), box(238, -485, 280, -450), box(164.6, -577, 215, -556), box(233, -574, 272, -553)])      # the hollow left under the old shells
 area = unary_union([tiles, foot.intersection(block)] + yard).difference(street)
 inner = unary_union([box(166, -450.4, 240, -410.7), box(250, -448, 312, -413.4), Point(309, -430.4).buffer(16), box(262, -482, 277, -459), box(240, -479, 247.6, -461.5), box(247.5, -475, 260, -466), box(172, -572, 211, -560), box(236, -569, 268, -561), box(279, -532, 288, -503), box(309, -531, 325, -517), box(337, -512, 346, -473)])      # inside the houses nobody sees the ground
 # what no surface of the city covers here either: strips beside the old shells
-kept = unary_union([street] + [Polygon(t[:, :2]).buffer(.004, join_style=2) for n, T in G.items() for t in T if 140 < t[:, 0].mean() < 400 and -600 < t[:, 1].mean() < -376 and Polygon(t[:, :2]).area > 1e-6 and not (n == 'yard' and ins(*t.mean(0)[:2])) and not tile(*(np.floor(t[:, :2].mean(0) / 4) * 4 + 2))]).difference(tiles)
+kept = unary_union([street] + [Polygon(t[:, :2]).buffer(.004, join_style=2) for n, T in G.items() for t in T if 140 < t[:, 0].mean() < 400 and -600 < t[:, 1].mean() < -376 and Polygon(t[:, :2]).area > 1e-6 and not (n == 'yard' and ins(*t.mean(0)[:2])) and not tile(*(np.floor(t[:, :2].mean(0) / 4) * 4 + 2))]).difference(tiles).union(pave).union(mouth)
 bare = block.buffer(2.6, join_style=2).difference(unary_union([kept, area, box(290, -583, 372, -551.9)])); bare = [g for g in (bare.geoms if hasattr(bare, 'geoms') else [bare]) if .05 < g.area < 420 and g.representative_point().x < 300 + 60 * (g.representative_point().y < -390)]
 print('bare', [(round(g.area, 1), [round(q, 1) for q in g.bounds]) for g in bare if g.area > .5], file=sys.stderr); area = unary_union([area] + [g.buffer(.004, join_style=2) for g in bare])
 area = area.difference(inner)
+# the bank between the Cathedral School and Morningside Drive: a terrace along the school behind a wall, a path from the gate below it, a shelf under trees and the slope to the pavement
+EDGE = [(400, 340.48), (405, 341.77), (420, 345.63), (440, 350.77), (460, 355.71), (485, 362.23), (500, 366.19), (520, 371.58), (548, 379.02)]
+xs = lambda y: float(np.interp(-y, *zip(*EDGE)))      # inner edge of the pavement
+side = Polygon([(xs(-404) - 5.5, -404), (xs(-462) - 5.5, -462), (350.4, -461.6), (347.4, -461.6), (347.5, -506.2), (354.2, -506.2), (354.2, -516.6), (354.6, -520), (354.9, -529), (352.4, -533), (352, -546), (xs(-546) + 3, -546), (xs(-404) + 3, -404)]).difference(street).buffer(0)
+side = max(side.geoms, key=lambda g: g.area) if hasattr(side, 'geoms') else side; area = area.difference(side)
 P = lambda *a: Polygon(a).buffer(0)
 kerbside = unary_union([box(140, -484.6, 150.3, -541.8), box(140, -471, 150.3, -380), box(140, -580, 150.3, -549.3)])
 drive = unary_union([
@@ -97,6 +106,36 @@ for nm, i, j, r in piece:
             if nm == 'shelf' and (max(abs(ay + 390.1), abs(by + 390.1)) < .01 or max(abs(ax - 236), abs(bx - 236)) < .01 or max(abs(ax - 337), abs(bx - 337)) < .01): oa, ob = (oa if oa is not None and abs(oa - z(ax, ay)) < 1.6 else z(ax, ay)), (ob if ob is not None and abs(ob - z(bx, by)) < 1.6 else z(bx, by))
             if oa is None or ob is None or max(abs(oa - height(nm, ax, ay)), abs(ob - height(nm, bx, by))) < .1: continue
             out.setdefault('closewall', []).append([(ax, ay, min(oa, height(nm, ax, ay))), (bx, by, min(ob, height(nm, bx, by))), (.5, max(oa, height(nm, ax, ay)), max(ob, height(nm, bx, by)))])
+def smooth(a): a = min(max(a, 0), 1); return a * a * (3 - 2 * a)
+walk = LineString([(359, -470.6), (357, -471.8), (352.3, -478.4), (352.6, -488), (353.6, -500), (355.5, -508), (355.7, -516), (356.1, -529), (354.4, -533), (351, -536)]).buffer(1.1, join_style=1); terrace = box(347.3, -506.3, 350.7, -461.5)
+def zs(x, y): q = rim(x, y); return q if q is not None else rim(xs(y) + .12, y)
+pave_z = {k: zs(xs(k), k) for k in range(-546, -403)}; last = 34.6
+for k in sorted(pave_z, reverse=True): last = pave_z[k] = pave_z[k] if pave_z[k] is not None else last - .06
+def zpave(y): k = min(max(y, -545.9), -404.1); i = int(np.floor(k)); return pave_z[i] + (pave_z[i + 1] - pave_z[i]) * (k - i)
+def bank(x, y):
+    if abs(x - xs(y)) < .12 and rim(x, y) is not None: return rim(x, y)
+    zp = float(np.interp(-y, [471, 478, 496, 508, 516, 524, 532, 540], [31.85, 31.7, 31.75, 32.15, 32.6, 33.1, 33.55, 33.8])); q = Point(x, y); d = xs(y) - x; foot = zpave(y)
+    if y > -479:      # behind the court: one slope from its edge to the pavement, or to the path below the gate
+        up = z(xs(y) - 5.5, y) if y > -461.6 else 34.65 - .9 * min(max((-y - 466.2) / 11.8, 0), 1)
+        if x < 350.72 and y < -461.6: return up
+        a = min(d / 4.6, walk.distance(q) / 2.6 if y < -466 else 9); return foot + (up - foot) * smooth(a) if y > -470 else zp + (up - zp) * smooth(walk.distance(q) / 2.6) * smooth((353.5 - x) / 2) + (foot - zp) * smooth(1 - d / 2)
+    if x < 350.72 and y > -506.3: return 33.75
+    w = float(np.interp(-y, [479, 490, 500, 516, 530, 546], [.8, 2.6, 3.6, 4.8, 6.4, 9])); h = zp + .12 * np.sin(x * 1.3 + y * .7) * min(walk.distance(q), 1)
+    h += (z(x, y) - h) * smooth((-538 - y) / 7)
+    return foot + (h - foot) * (1 - (1 - max(d, 0) / w) ** 1.6) if d < w else h
+cells = []
+for nm, a in (('concrete', walk), ('concrete', terrace), ('leafbed', side)):
+    a = shapely.set_precision(a.intersection(side), .002); side = side.difference(a.buffer(.0005)); x0, y0, x1, y1 = a.bounds
+    for i in range(int(x0 // 1.4), int(x1 // 1.4) + 1):
+        for j in range(int(y0 // 1.4), int(y1 // 1.4) + 1):
+            c = a.intersection(box(i * 1.4, j * 1.4, (i + 1) * 1.4, (j + 1) * 1.4)); cells += [(nm, i, j, r) for r in getattr(c, 'geoms', [c]) if r.geom_type == 'Polygon' and r.area > .002]
+near = {}
+for nm, i, j, r in cells: near.setdefault((i, j), []).extend(q for g in (r.exterior, *r.interiors) for q in g.coords[:-1])
+for nm, i, j, r in cells:
+    P = np.array([q for a in (-1, 0, 1) for b in (-1, 0, 1) for q in near.get((i + a, j + b), ())]); V, t = triangulate(Polygon(ring(r.exterior, P), [ring(g, P) for g in r.interiors])); C = r.representative_point()
+    def lift(x, y): return bank(x, y) if nm != 'leafbed' or abs(x - 350.7) > .05 or not -506.4 < y < -479 else bank(x + .1, y)      # the wall stands between the terrace and what lies below it
+    for k in t: out.setdefault(nm, []).append([(V[m][0], V[m][1], lift(*V[m])) for m in k])
+print('bank', len(cells), 'cells')
 with open(A + '/close_ground.bin', 'wb') as f:
     f.write(struct.pack('<i', len(out)))
     for nm, t in out.items(): f.write(struct.pack('<B', len(nm)) + nm.encode() + struct.pack('<i', len(t)) + np.array(t, '<f4').tobytes()); print(nm, len(t), 'triangles')

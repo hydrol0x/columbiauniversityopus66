@@ -35,5 +35,5 @@ extern std::vector<BirdDraw> gBirdDraws;      // who is there in this frame
 void birdShow(int kind, const char* pose, float t, BirdPose& p);      // a pose by its name, for pictures: birds.cpp
 extern size_t gBirdsPlaced;      // the first so many of them were put there by a list
 vec3 birdJoint(int kind, int bone); vec3 birdBill(int kind);      // where it is in the model
-void birdsLine(const std::string& l, const Moment& m, vec3 eye); void birdsStage(const Moment& m, vec3 eye);      // for lists of --shots: see README
+void birdsLine(const std::string& l, const Moment& m, vec3 eye); void birdsStage(const Moment& m, vec3 eye); void birdsFilm(float dt);      // for lists of --shots: see README
 bool birdLine(const std::string& l, World& w);      // "bird ..." in lists of --shots

@@ -1,5 +1,6 @@
 // Shapes of the birds, their joints, and how they are drawn. The files in assets/birds are made by tools/birds (README, "Birds").
 #include "birds.h"
+#include "soar.h"
 #include "render.h"
 #include "gl.h"
 #include "meter.h"
@@ -95,7 +96,7 @@ void birdsSee(Renderer& R, const Camera& cam, const vec4 pl[6]) {
     if (!G.n) return; AnimalWatch watch; const float k = float(R.H) / (2 * std::tan(cam.fov * PI / 360)); static const int force = getenv("BIRDLOD") ? atoi(getenv("BIRDLOD")) : -1;
     drawBirds(R, G.p, [&](const BirdDraw& d) { const float L = S.shape[size_t(S.plum[size_t(d.plum)].shape)].length * d.size; const vec3 c = d.at + vec3{0, 0, L * .4f}; const float r = L * (d.open ? 1.3f : .8f); for (int q = 0; q < 6; q++) if (pl[q].x * c.x + pl[q].y * c.y + pl[q].z * c.z + pl[q].w < -r * length(vec3{pl[q].x, pl[q].y, pl[q].z})) return -1; const float px = L * k / std::max(.05f, length(c - cam.p)); return force >= 0 ? force : px > 150 ? 0 : px > 42 ? 1 : px > 13 ? 2 : px > .9f ? 3 : -1; });
 }
-void birdsCast(Renderer& R, const mat4& m, int map) {
+void birdsCast(Renderer& R, const mat4& m, int map) { soarCast(m, map);
     if (!G.n || map > 2) return; AnimalWatch watch; glUseProgram(G.sh.id); glUniformMatrix4fv(G.sh.u("uLVP"), 1, 0, m.m); const float g = std::sqrt(m.m[0] * m.m[0] + m.m[4] * m.m[4] + m.m[8] * m.m[8]);
     drawBirds(R, G.sh, [&](const BirdDraw& d) { const float L = S.shape[size_t(S.plum[size_t(d.plum)].shape)].length * d.size, r = 1 + g * L; const vec4 q = m * vec4{d.at.x, d.at.y, d.at.z + L * .4f, 1}; if (std::fabs(q.x) > r || std::fabs(q.y) > r) return -1; const float tx = L * g * float(R.shadowSize) * .5f; return tx > 90 ? 1 : tx > 14 ? 2 : tx > 2.5f ? 3 : -1; });
 }

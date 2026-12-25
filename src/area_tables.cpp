@@ -29,7 +29,7 @@ void build(World& w) {
         {151.0f, -16.4f, 20}, {160.3f, -16.1f, 90}, {165.9f, -16.1f, 60}, {188.1f, -19.9f, 10}, {195.5f, -20.0f, 50},      // the last two behind the raised lawn: drone 282
         {204.1f, -33.9f, 75}, {204.1f, -40.1f, 20}, {204.3f, -46.5f, 55}, {204.3f, -54.9f, 95}, {195.2f, -34.4f, 40},      // before the east side of the Law School: drone 270
         {218.6f, 10, 60}, {218.6f, 3.6f, 100}, {218.6f, -2.6f, 10}, {218.6f, -10, 50},      // terrace of the International Affairs building: from the aerial; a tent hides the place in the films
-        {83.3f, -157.0f, 0}, {82.9f, -161.6f, 69}, {83.1f, -167.6f, 0}, {83.4f, -174.2f, 52}, {88.4f, -158.2f, 104}, {88.3f, -166.2f, 35}, {88.3f, -172.0f, 87}, {87.8f, -177.6f, 20},      // before Hartley: 1392, 1400
+        {83.3f, -157.0f, 0}, {82.9f, -161.6f, 69}, {83.1f, -167.6f, 0}, {88.4f, -158.2f, 104}, {88.3f, -166.2f, 35}, {88.3f, -172.0f, 87}, {87.8f, -177.6f, 20},      // before Hartley: 1392, 1400
         {88.1f, -211.0f, 18}, {88.1f, -215.6f, 70}, {88.2f, -220.8f, 105}, {82.8f, -213.3f, 1}, {82.9f, -216.4f, 53}, {84.45f, -221.2f, 40},                                                   // before Wallach and John Jay: 1520 to 1538
         {-52.0f, -202.5f, 20}, {-51.75f, -208.3f, 80}, {-51.45f, -214.2f, 40}, {-51.4f, -220.2f, 0}, {-51.5f, -226.0f, 60},                         // before Lerner Hall, in a row (210 to 220)
         {-58.7f, -139.0f, 30}, {-63.4f, -138.85f, 70}, {-68.1f, -138.65f, 10}}) put(w, "tb_strap3", q.x, q.y, q.deg);      // 1880: under the south wall of Pulitzer Hall
@@ -39,6 +39,9 @@ void build(World& w) {
     for (At q : {At{123.4f, -55.25f, 0}, {133.4f, -67.75f, -1.6f}}) picnic(w, q.x, q.y, q.deg, .75f);      // only one stands east of the lawn's corner in September 2026 (744 to 756)
     put(w, "tb_chair", -31.6f, 166.4f, -80);      // one left beside them (520, 536)
     // round tables with loose armchairs: setts before Greene Hall (1072 to 1088, 1144), Furnald's garden (1912), the glass link (1920)
+    // on the brick terrace west of Uris, with three of the ribbed bins along the wall (drone 442)
+    cafe(w, -38.2f, 111.3f, 10, {{88, .10f}}); cafe(w, -38.2f, 108.6f, 40, {{95, .12f}}); cafe(w, -37.7f, 104.5f, 25, {{28, .42f}}); cafe(w, -37.6f, 101.85f, 60, {{48, .30f}}); cafe(w, -37.65f, 98.1f, 5, {{-86, .18f}}); cafe(w, -37.85f, 95.3f, 35, {{152, .22f}, {197, .40f}});
+    if (w.proto("trash_campus") >= 0) for (vec2 q : {vec2{-34.62f, 116.8f}, vec2{-34.72f, 105.55f}, vec2{-34.55f, 94.2f}}) w.put("trash_campus", {q.x, q.y, w.groundZ(q.x, q.y)}, PI / 2);
     cafe(w, 150.4f, -53.2f, 30, {{-100, .12f}, {38, .2f}}); cafe(w, 150.8f, -43.3f, 10, {{80, .1f}}); cafe(w, 150.6f, -35.5f, 0, {{-104, .1f}, {74, .12f}, {-14, .3f}}); cafe(w, 151.0f, -28.9f, 70, {{6, .25f}}); cafe(w, 155.5f, -51.35f, 45, {{112, .16f}, {-78, .3f}});
     cafe(w, 77.8f, -151.6f, 20, {{160, .42f}, {62, .40f}});      // before the steps of Hamilton Hall (autumn 2026, 402)
     cafe(w, -80.75f, -156.6f, 20, {{8, .26f}, {93, .16f}}); cafe(w, -80.95f, -163.9f, 50, {{12, .24f}}); cafe(w, -81.0f, -169.0f, 75, {{25, .22f}}); cafe(w, -91.75f, -161.7f, 0, {{-128, .2f}, {-20, .16f}}); 

@@ -1,6 +1,7 @@
 // The south-east quadrangle: the court between Hamilton, Hartley, Wallach and John Jay with the round Van Amringe memorial, the forecourt between Butler and
 // John Jay, and the walk down to 114th Street. Levels, paving, hedges, lamps and trees are authored in tools/campus_layout.py; this file has the stonework,
 // the edgings, the furniture and the planting. Read off seconds 1336 to 1640 of the walk, the 2017 lidar and the leaf-off aerial.
+#include "lamptone.h"
 #include "campus.h"
 #include "railkit.h"
 #include "smith.h"
@@ -47,13 +48,13 @@ void strew(World& w, const std::vector<vec2>& bed, const char* n, float step, fl
 const std::vector<vec2> join(std::initializer_list<std::vector<vec2>> l) { std::vector<vec2> r; for (auto& p : l) r.insert(r.end(), p.begin(), p.end()); return r; }
 void court(World& w) {
     // kerbs with hoops round both halves, open where the dark paving runs out to the walks
-    kerb(w, {{83.55f, -152.7f}, {81.95f, -152.7f}, {79.2f, -155.65f}, {79.2f, -180.15f}, {81.95f, -183.4f}, {89.95f, -183.4f}, {92.75f, -180.15f}, {92.75f, -155.65f}, {90.05f, -152.7f}, {88.05f, -152.7f}}, 1, 0, true, 0);
+    kerb(w, {{83.45f, -152.80f}, {79.2f, -157.05f}, {79.2f, -180.15f}, {81.95f, -183.4f}, {89.95f, -183.4f}, {92.75f, -180.15f}, {92.75f, -155.65f}, {90.05f, -152.7f}, {88.05f, -152.7f}}, 1, 0, true, 0);
     kerb(w, {{83.25f, -226.6f}, {81.95f, -226.6f}, {79.2f, -223.65f}, {79.2f, -201.85f}, {81.95f, -198.6f}, {89.95f, -198.6f}, {92.75f, -201.85f}, {92.75f, -223.65f}, {90.05f, -226.6f}, {88.35f, -226.6f}}, -1, 0, true, 0);
     // the benches on the edge of the paving are in area_benches.cpp, the tables in area_tables.cpp, here only the places the planting has to leave free
     struct B { float x, y; }; std::vector<vec3> keep; for (B b : {B{80.75f, -163.3f}, B{81.55f, -173.0f}, B{90.3f, -163.9f}, B{90.2f, -173.65f}, B{81.65f, -218.2f}, B{80.95f, -208.5f}, B{90.35f, -218.9f}, B{90.4f, -208.9f}}) for (float d : {-.8f, 0.f, .8f}) keep.push_back({b.x, b.y + d, .85f});
     // spreading juniper over ivy down the long sides, coral and yellow twigs towards the memorial
     const Tint J0{236, 228, 198}, J1{255, 246, 216}; for (vec2 t : {vec2{80.2f, -159.6f}, vec2{80.2f, -168.1f}, vec2{79.95f, -178.2f}, vec2{91.3f, -159.2f}, vec2{90.9f, -168.6f}, vec2{91.6f, -178.9f}, vec2{80.1f, -204.3f}, vec2{79.9f, -214.2f}, vec2{91.1f, -204.1f}, vec2{90.9f, -213.8f}, vec2{91.5f, -222.1f}, vec2{80.0f, -222.2f}}) keep.push_back({t.x, t.y, .6f});
-    strew(w, {{79.62f, -179.6f}, {79.62f, -155.6f}, {81.9f, -152.7f}, {83.5f, -152.7f}, {81.6f, -156.6f}, {81.0f, -159.0f}, {81.0f, -179.0f}}, "se_juniper", .92f, .42f, .66f, .94f, .04f, J0, J1, 41, keep);
+    strew(w, {{79.62f, -179.6f}, {79.62f, -157.2f}, {83.4f, -153.4f}, {81.7f, -156.6f}, {81.0f, -159.0f}, {81.0f, -179.0f}}, "se_juniper", .86f, .36f, .72f, 1.04f, .04f, J0, J1, 41, keep);
     strew(w, {{92.33f, -179.6f}, {90.9f, -179.0f}, {90.9f, -159.0f}, {90.2f, -156.4f}, {88.1f, -152.7f}, {90.1f, -152.7f}, {92.33f, -155.6f}}, "se_juniper", .92f, .42f, .66f, .94f, .04f, J0, J1, 43, keep);
     strew(w, {{79.62f, -202.6f}, {81.0f, -203.2f}, {81.0f, -220.5f}, {82.0f, -223.2f}, {83.2f, -226.1f}, {81.9f, -226.1f}, {79.62f, -223.1f}}, "se_juniper", .92f, .42f, .66f, .94f, .04f, J0, J1, 47, keep);
     strew(w, {{92.33f, -202.6f}, {92.33f, -223.1f}, {90.1f, -226.1f}, {88.4f, -226.1f}, {89.8f, -223.2f}, {90.9f, -220.5f}, {90.9f, -203.2f}}, "se_juniper", .92f, .42f, .66f, .94f, .04f, J0, J1, 53, keep);
@@ -195,9 +196,9 @@ void pavilion(World& w) {
     for (int k = 0; k < 2; k++) w.put("trash_campus", {X - .55f, -140.15f - 2.75f * k, w.groundZ(X - .8f, -141)}, PI / 2);
 }
 // the lamps along Hamilton's south walk, nine metres apart (1336 and 1360)
-void walkLamps(World& w) { { const float x = -51.0f, y = -131.3f, z = w.groundZ(x, y); w.put("campus_lamp", {x, y, z}, 0, 0, 0, {}, 1, -1, 9); light(w, {x, y, z + 3.95f}, WARM, 2600, 15); }      /* in the bed before Journalism (owner's film, 94 to 98) */ for (float x : {51.04f, 60.0f, 69.0f}) { float z = w.groundZ(x, -144.65f); w.put("campus_lamp", {x, -144.65f, z}, 0, 0, 0, {}, 1, -1, 9); light(w, {x, -144.65f, z + 3.95f}, WARM, 2600, 15); w.lights.back().from = .0135f; } }
+void walkLamps(World& w) { for (vec2 q : {vec2{-51.0f, -131.3f}, vec2{-59.4f, -23.2f} /* on the lawn south of Earl Hall (1514 to 1520) */}) { const float z = w.groundZ(q.x, q.y); const float sd = lampSeed(q.x, q.y); w.put("campus_lamp", {q.x, q.y, z}, 0, 0, 0, {}, 1, sd, 9); light(w, {q.x, q.y, z + 3.95f}, WARM, 2600, 15); w.lights.back().tone = lampToneOf(sd); }      /* in the bed before Journalism (owner's film, 94 to 98) */ for (float x : {51.04f, 60.0f, 69.0f}) { float z = w.groundZ(x, -144.65f); w.put("campus_lamp", {x, -144.65f, z}, 0, 0, 0, {}, 1, -1, 9); light(w, {x, -144.65f, z + 3.95f}, WARM, 2600, 15); w.lights.back().from = .0135f; } }
 // white tapering flagpoles, 7.8 m: at the corner of Hamilton's lawn (1336) and at the north-east corner of South Field (1340)
-void poles(World& w) { auto& m = w.st; for (vec2 q : {vec2{53.6f, -145.8f}, vec2{39.8f, -129.95f}}) { float z = w.groundZ(q.x, q.y); m.frame({q.x, q.y, z}); m.tint = {158, 161, 166}; m.lathe({{.16f, -.05f}, {.16f, .04f}, {.12f, .10f}, {.085f, .12f}, {.082f, 2.6f}, {.045f, 7.62f}, {.06f, 7.64f}, {.03f, 7.68f}}, 16, {0, 0, 0}, M_PAINT); m.sphere({0, 0, 7.76f}, {.085f, .085f, .085f}, 12, M_PAINT); m.tint = {150, 152, 154}; m.box({.06f, -.03f, 1.15f}, {.12f, .03f, 1.30f}, M_IRON); m.cyl({.10f, 0, 1.2f}, {.075f, 0, 7.6f}, .006f, .006f, 4, M_IRON, false); m.frame({0, 0, 0}); m.tint = {}; for (int k = 0; k < 4; k++) { float a = k * PI / 2; solid(w, {q.x + .12f * std::cos(a), q.y + .12f * std::sin(a)}, {q.x + .12f * std::cos(a + PI / 2), q.y + .12f * std::sin(a + PI / 2)}, z, z + 2.5f); } } }
+void poles(World& w) { auto& m = w.st; for (vec2 q : {vec2{53.6f, -145.8f}, vec2{39.8f, -129.95f}}) { float z = w.groundZ(q.x, q.y); m.frame({q.x, q.y, z}); m.tint = {116, 119, 124}; m.lathe({{.16f, -.05f}, {.16f, .04f}, {.12f, .10f}, {.085f, .12f}, {.082f, 2.6f}, {.045f, 7.62f}, {.06f, 7.64f}, {.03f, 7.68f}}, 16, {0, 0, 0}, M_PAINT); m.sphere({0, 0, 7.76f}, {.085f, .085f, .085f}, 12, M_PAINT); m.tint = {150, 152, 154}; m.box({.06f, -.03f, 1.15f}, {.12f, .03f, 1.30f}, M_IRON); m.cyl({.10f, 0, 1.2f}, {.075f, 0, 7.6f}, .006f, .006f, 4, M_IRON, false); m.frame({0, 0, 0}); m.tint = {}; for (int k = 0; k < 4; k++) { float a = k * PI / 2; solid(w, {q.x + .12f * std::cos(a), q.y + .12f * std::sin(a)}, {q.x + .12f * std::cos(a + PI / 2), q.y + .12f * std::sin(a + PI / 2)}, z, z + 2.5f); } } }
 // three white poles for the university's pale blue flags (area_flags.cpp), in the bed east of South Lawn (sept 22 and 472: places from both, tops 8 m over the walk)
 void flagRow(World& w) {
     auto& m = w.st; const float top = 48.08f; int s = 0;

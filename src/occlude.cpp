@@ -3,7 +3,7 @@
 #include "render.h"
 #include <cstring>
 float roofAt(vec2 q, int skip);
-static const float OX = -470, OY = -780; static const int GW = 960, GH = 1420, AZ = 720;
+static const float OX = -470, OY = -780; static const int GW = 960, GH = 1761, AZ = 720;
 static float ringAt(int k) { return k < 90 ? 3.f + k * 1.5f : k < 170 ? 138.f + (k - 90) * 3.f : 378.f + (k - 170) * 6.f; }      // sample distances
 static int ringOf(float d) { return d < 138 ? int((d - 3.f) / 1.5f) : d < 378 ? 90 + int((d - 138.f) / 3.f) : 170 + int((d - 378.f) / 6.f); }  // last sample not beyond d
 void Occluder::build(const World& w) {
@@ -26,12 +26,16 @@ void Occluder::build(const World& w) {
     std::vector<uint8_t> open(top.size(), 0); std::vector<int> q; for (int j = 1; j < GH - 1; j++) for (int i = 1; i < GW - 1; i++) { int k = j * GW + i; if (!foot[k]) { open[k] = 1; if (wall[k]) continue; if (foot[k - 1] || foot[k + 1] || foot[k - GW] || foot[k + GW]) q.push_back(k); } }
     for (size_t s = 0; s < q.size(); s++) for (int d : {-1, 1, -GW, GW}) { int k = q[s] + d; if (k < GW || k >= GW * (GH - 1) || k % GW == 0 || k % GW == GW - 1) continue; if (!open[k] && foot[k] && !wall[k]) { open[k] = 1; q.push_back(k); } }
     h.assign(top.size(), -1e9f); size_t n = 0; for (int j = 2; j < GH - 2; j++) for (int i = 2; i < GW - 2; i++) { float z = 1e9f; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { int k = (j + y) * GW + i + x; if (open[k] || !foot[k]) { z = -1e9f; break; } z = std::min(z, top[k]); } if (z > -1e8f) { h[size_t(j) * GW + i] = z - .4f; n++; } }
+    {   // the ground itself: whoever stands in Manhattan Valley or down in the parks sees nothing of the streets on the heights. Lowest ground within 9 m, less a metre: no pit, cutting or stair is closed by it
+        const int Q = 3, W = GW / Q, H = GH / Q; std::vector<float> a(size_t(W) * H), b(a.size()); parallelFor(H, [&](int j) { for (int i = 0; i < W; i++) { const float x = OX + (i + .5f) * Q, y = OY + (j + .5f) * Q; a[size_t(j) * W + i] = std::min({w.groundZ(x, y), w.streetZ(x, y), w.terrain.at(x, y)}); } }, 8);
+        for (int pass = 0; pass < 2; pass++) { for (int j = 0; j < H; j++) for (int i = 0; i < W; i++) { float z = 1e9f; for (int d = -3; d <= 3; d++) { const int x = pass ? i : std::clamp(i + d, 0, W - 1), y = pass ? std::clamp(j + d, 0, H - 1) : j; z = std::min(z, a[size_t(y) * W + x]); } b[size_t(j) * W + i] = z; } a.swap(b); }
+        land.assign(a.size(), 0); for (size_t k = 0; k < a.size(); k++) land[k] = a[k] - 1; }
     if (getenv("OCCMAP")) { FILE* f = fopen(getenv("OCCMAP"), "wb"); fprintf(f, "P6 %d %d 255\n", GW, GH); for (int j = GH - 1; j >= 0; j--) for (int i = 0; i < GW; i++) { size_t k = size_t(j) * GW + i; uint8_t c[3] = {uint8_t(foot[k] ? 90 + 90 * open[k] : 0), uint8_t(h[k] > -1e8f ? 200 : 0), uint8_t(wall[k] ? 255 : 0)}; fwrite(c, 1, 3, f); } fclose(f); }
     hz.assign(size_t(AZ) * RINGS, -1e9f); fprintf(stderr, "occluder: %.0f ha of solid building\n", n / 1e4);
 }
 void Occluder::look(vec3 e) {
     if (h.empty() || (e.x == eye.x && e.y == eye.y && e.z == eye.z && on)) return; eye = e; int i = int(e.x - OX), j = int(e.y - OY); on = !(i >= 0 && j >= 0 && i < GW && j < GH && h[size_t(j) * GW + i] > e.z);
-    parallelFor(AZ, [&](int a) { float t = (a + .5f) * 2 * PI / AZ, cx = std::cos(t), cy = std::sin(t), m = -1e9f; float* r = &hz[size_t(a) * RINGS]; for (int k = 0; k < RINGS; k++) { float d = ringAt(k); int i = int(std::floor(e.x + cx * d - OX)), j = int(std::floor(e.y + cy * d - OY)); if (i >= 0 && j >= 0 && i < GW && j < GH) m = std::max(m, (h[size_t(j) * GW + i] - e.z) / d); r[k] = m; } }, 90);
+    parallelFor(AZ, [&](int a) { float t = (a + .5f) * 2 * PI / AZ, cx = std::cos(t), cy = std::sin(t), m = -1e9f; float* r = &hz[size_t(a) * RINGS]; for (int k = 0; k < RINGS; k++) { float d = ringAt(k); int i = int(std::floor(e.x + cx * d - OX)), j = int(std::floor(e.y + cy * d - OY)); if (i >= 0 && j >= 0 && i < GW && j < GH) { float z = h[size_t(j) * GW + i]; if (d > 60) z = std::max(z, land[size_t(j / 3) * size_t(GW / 3) + size_t(i / 3)]); m = std::max(m, (z - e.z) / d); } r[k] = m; } }, 90);
 }
 bool Occluder::hidden(vec3 lo, vec3 hi) const {
     if (!on) return false; float dx = std::max({0.f, lo.x - eye.x, eye.x - hi.x}), dy = std::max({0.f, lo.y - eye.y, eye.y - hi.y}), dn = std::sqrt(dx * dx + dy * dy); if (dn < 6) return false;

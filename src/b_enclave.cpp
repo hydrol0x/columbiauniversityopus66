@@ -3,7 +3,7 @@
 #include "frontkit.h"
 using namespace fk;
 namespace {
-const Tint FIN{214, 216, 220}, PAN{186, 188, 192}, DK{58, 60, 64}, FR{52, 54, 58}; const float TOP = 82.6f, ST = 2.96f; const int NS = 15; const Mat PC = M_PALESTONE;
+const Tint FIN{198, 200, 204}, PAN{160, 162, 166}, DK{58, 60, 64}, FR{52, 54, 58}; const float TOP = 82.6f, ST = 2.96f; const int NS = 15; const Mat PC = M_PALESTONE;
 // the outer edge of a fin as (height, distance before the glass)
 const std::vector<vec2> EDGE{{38.2f, 1.5f}, {56.f, 1.05f}, {70.6f, 2.6f}, {84.3f, 1.35f}};
 const std::vector<vec2> FLAT{{38.2f, .62f}, {84.3f, .62f}};      // on the south they stand upright and shallow
