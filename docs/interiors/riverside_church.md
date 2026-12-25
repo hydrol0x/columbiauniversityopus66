@@ -2,6 +2,15 @@
 Allen & Collens with Henry C. Pelton, 1926-30, opened 5 October 1930. Outside: src/b_riverside.cpp, b_riverside_low.cpp, riverside.h.
 Legend: [D] documented (source in part 5; read as search-result text, the pages themselves could not be opened). [C] taken from the outside model in /home/user/wt/inside/src (film, lidar, survey). [E] estimated from [C] and [D]. [G] guess, to be checked against the photographs. Boxes are clear inside faces, metres, engine axes (+x to Amsterdam Avenue, +y uptown, z NAVD88).
 
+## 0. As built (src/in_riverside.cpp)
+[P] seen in photographs: 36 pictures from Wikimedia Commons (2013, 2014, others) and two by Gottscho-Schleisner (Library of Congress, 1939).
+- NAVE [P]: five bays; clustered piers with leaf capitals, two orders of pointed arches on wide open aisles (2.1 m clear beside the piers); four arches to a bay in the triforium (three colonnettes); a band of pierced quatrefoils; clerestory of two lights under a wheel with twelve rings, set shallow in the wall; pointed vault with diagonal and cross ribs, no ridge ribs, grey tile, browner over the chancel. Eight iron wheels with 14 globes below and candles above, hung on long rods before the piers, not between them. Small lanterns in the aisles. Benches with red cushions along the aisle walls.
+- SOUTH END [P]: three pointed arches carry the upper gallery; the lower gallery with a front of dark oak hangs in them, under it three pointed doorways; over the upper gallery a vault of its own, lower than the nave's, a wall with niches and the gilded figure, four small wheels.
+- CHANCEL [P]: an apse of seven sides under eight ribs; arcade, pairs of small arches, quatrefoils, five tall windows of two lights (the outermost sides blind); behind the arcade three windows in the middle and red-brown open woodwork before the organ in the four others; screen of canopies in ranks; table of yellow marble with a gold cross, pulpit on the left under a hanging spire of dark wood, eagle on the right, rails with quatrefoils under ivy and flowers.
+- Ours, not copied: all glass (a pattern in shaders/inside.frag), statues (models of the outside), the figure, pulpit reliefs.
+- [G] narthex (3 x 2 bays, two columns; no picture shows it whole), dimensions of the galleries, what stands on the upper one, the maze as broken rings, 35 rows of pews.
+- Not built: Christ Chapel (photographs exist: Commons "2013 Interior ... (6)" to "(9)"), cloister passage. The galleries cannot be reached.
+
 ## 1. Levels
 - Nave, narthex and portal floor 40.80 [C, PF]. Chapel door sill 40.45, link doors 40.30 [C]. Cloister garden 36.70, so the cloister passage from Claremont Avenue lies about 4.5 m below the nave [C/E].
 - Chancel raised "slightly" [D]: 41.40, four steps of .15 [E].
