@@ -172,6 +172,7 @@ void main() {
 #ifndef NOSPEC
     if (!pane) col += env * spec * (crown ? mix(.50, .32, gold) : cls == 2 ? .22 - .15 * uHour.w : who == 2 ? .7 : who == 1 ? .42 : 1.);      // panes: mirror.frag
 #endif
+    if (who == 2) col += giE(g, normalize(N + vec3(0., 0., 1.)), seen) * (ao * .032 * smoothstep(-.25, .75, N.z) * clamp(alb.g * 34., .3, 1.7));      // dark hair is not black under a sky: strands that lie on the crown give it back all together, as a dull sheen
     if (crown) col.b *= mix(1., LEAF_BLUE, smoothstep(1.05, .80, alb.r / max(alb.g, .001)) * (1. - .6 * LATE));
     if (uSunCol.w > 0. && crown) {      // a leaf gives back a third of its light on the far side, yellower
         float nl = dot(N, uSunDir.xyz); vec2 s = crownSun(P, two); s.x *= mix(1., mix(LEAF_FAR, .64, LATE), smoothstep(12., 60., dist));      /* the shade leaves throw on their neighbours is finer than the farther shadow maps */ s *= mix(1., mix(LEAF_BACK, 1., smoothstep(-.35, .45, nl)), smoothstep(12., 60., dist));      /* and what comes through the whole crown to its far side is little (July film: 138, 2148) */ vec3 H = normalize(V + uSunDir.xyz); float nh = sat(dot(N, H)), a2 = max(a * a, .01), D = nh * nh * (a2 - 1.) + 1.; D = a2 / (PI * D * D); float g1s = sat(-dot(V, uSunDir.xyz)); g1s = LEAF_SUN * (1. + 1.1 * g1s * g1s * g1s) * mix(1., TIRED_SUN, tired);      // against the sun a leaf glows a little more
