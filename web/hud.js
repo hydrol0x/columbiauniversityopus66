@@ -9,7 +9,7 @@ export function createHud(net) {
 
   // ---- name tags
   const MOST = 48;
-  function make() { const root = el('div', 'tag'), name = el('b'), line = el('span', 'chips'), school = el('i', 'school'), npc = el('i', 'npc', 'NPC'); line.append(school, npc); root.append(name, line); box.append(root); return { root, name, school, npc, w: 0, text: '', chip: '', away: null, show: -1, on: 0, id: 0 }; }
+  function make() { const root = el('div', 'tag'), name = el('b'), line = el('span', 'chips'), school = el('i', 'school'), npc = el('i', 'npc', 'NPC'); line.append(school, npc); root.append(name, line); box.append(root); return { root, name, school, npc, w: 0, text: '', chip: '', away: null, show: -1, lift: 0, on: 0, id: 0 }; }
   function write(t, p, away) {
     const chip = schools.short(p.school); if (t.text === p.name && t.chip === chip && t.away === away) return;
     t.text = p.name; t.chip = chip; t.away = away; t.name.textContent = p.name; t.school.textContent = chip; t.school.hidden = !chip; t.npc.hidden = !away; t.root.classList.toggle('away', away);
@@ -19,16 +19,19 @@ export function createHud(net) {
   function tags() {
     const o = engine._on_tags() >>> 2, h = engine.HEAPF32, n = o ? Math.min(400, h[o] | 0) : 0, seen = []; near.clear();
     for (let i = 0, k = o + 1; i < n; i++, k += 7) { const id = h[k] | 0; near.set(id, h[k + 5]); if (h[k + 4] > .02 && h[k + 1] > -.2 && h[k + 1] < 1.2 && h[k + 2] > -.2 && h[k + 2] < 1.1) seen.push(k); }
-    const own = k => !h[k] || h[k] === net.me?.id; seen.sort((a, b) => own(a) - own(b) || h[a + 5] - h[b + 5]);      // the nearest first; my own name gives way to everybody's
-    const put = []; for (const t of live.values()) t.on = 0;
+    const own = k => !h[k] || h[k] === net.me?.id; seen.sort((a, b) => own(b) - own(a) || h[a + 5] - h[b + 5]);      // mine, then the nearest first
+    const put = []; let mine = null; for (const t of live.values()) t.on = 0;
     for (const k of seen) {
       if (put.length >= MOST && !own(k)) continue; const id = h[k] | 0, p = id === 0 || id === net.me?.id ? net.me : net.people.get(id); if (!p?.name) continue;
       let t = live.get(id); if (!t) { t = pool.pop() || make(); t.id = id; t.show = -1; live.set(id, t); }
       write(t, p, h[k + 6] > .5); t.on = 1;
-      const ppm = h[k + 3], s = Math.min(1, Math.max(.6, .5 + .056 * Math.sqrt(ppm))), x = h[k + 1] * W, y = h[k + 2] * H - 4 * s, w = t.w * s, tall = 42 * s;
+      const ppm = h[k + 3], s = Math.min(1, Math.max(.6, .5 + .056 * Math.sqrt(ppm))), x = h[k + 1] * W, w = t.w * s, tall = 42 * s; let y = h[k + 2] * H - 4 * s, up = 0;
+      // whoever stands behind me has their name over mine: neither may be missing, and theirs may not be right over my head
+      if (own(k)) mine = { x, y, w, tall }; else if (mine && (w + mine.w) / 2 - Math.abs(x - mine.x) > 0 && y > mine.y - mine.tall - 3 && y - tall < mine.y) up = y - (mine.y - mine.tall - 3);
+      t.lift = t.show > .1 && Math.abs(up - t.lift) > .6 ? t.lift + (up - t.lift) * .3 : up; y -= t.lift;
       // in a crowd the nearer name stays and the one behind it steps back; it needs clearly more room to come again than to go, so that it does not flicker
-      const slack = t.show > .1 ? .16 : .04; let free = 1; for (const q of put) { const ox = (w + q.w) / 2 - Math.abs(x - q.x), oy = Math.min(y, q.y) - Math.max(y - tall, q.y - q.tall); if (ox > slack * Math.min(w, q.w) && oy > slack * Math.min(tall, q.tall)) { free = 0; break; } }
-      if (free) put.push({ x, y, w, tall });
+      const slack = t.show > .1 ? .16 : .04; let free = 1; for (const q of put) { if (q === mine && up) continue; const ox = (w + q.w) / 2 - Math.abs(x - q.x), oy = Math.min(y, q.y) - Math.max(y - tall, q.y - q.tall); if (ox > slack * Math.min(w, q.w) && oy > slack * Math.min(tall, q.tall)) { free = 0; break; } }
+      if (own(k)) put.push(mine); else if (free) put.push({ x, y, w, tall });
       const a = free * h[k + 4] * Math.min(1, Math.max(0, (ppm - 5) / 7)), show = Math.round(a * 20) / 20;
       const at = `translate3d(${Math.round(x * dpr) / dpr}px,${Math.round(y * dpr) / dpr}px,0) translate(-50%,-100%) scale(${s.toFixed(2)})`; if (at !== t.at) t.root.style.transform = t.at = at;
       if (show !== t.show) t.root.style.opacity = t.show = show; const z = 1000 - put.length; if (z !== t.z) t.root.style.zIndex = t.z = z;
