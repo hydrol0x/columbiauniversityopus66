@@ -94,3 +94,21 @@ Things to be worked on, most visible first within each part. "Film 900" is the s
 - Uris: bay windows of the reading room done (frames in steps, dust, panes out of line). Still to do: the same for the long fronts and the entrance; the houses mirrored in the panes have windows like cut paper.
 - Overcast from the menu (free clock): clouds with form as in the film of October 2023, second 1488, instead of an even grey.
 - Look of the film's camera (brighter, softer) as a choice in the graphics menu; the ordinary look stays as it is.
+
+## Small faults of shape that make a thing real (asked for on 25 December)
+The owner likes how the boards of the deck by the Northwest Corner Building are not perfect and warp a little. More of that kind, the ones that show most first. Rule for all: seen at a second look and not at the first, no two alike, the same after every start, and nothing that one could trip over or that changes how one walks. Amounts are what is found in reality; stay in their lower half.
+
+52. Paving slabs that have settled: single slabs 2 to 6 mm lower or higher than the next, tilted by up to half a degree, so that the light and puddles break at the joints; most by trees, gratings and kerbs.
+53. Brick paving with soft hollows and humps of 5 to 15 mm over 1 to 3 m, tracks where carts run, roots that lift it round the trees; single bricks that stand 2 mm proud.
+54. Stone steps worn hollow in the middle, 5 to 15 mm at Low, Earl Hall and the old halls, with a rounded front edge where most people walk and a sharp one at the sides.
+55. Kerbs: stones of different length, each a few millimetres out of line and level, knocked corners at crossings and drives.
+56. Posts out of plumb: chain posts of the lawns, sign posts, bollards, parking meters, bike racks, by half a degree to three degrees; chains that hang to different depths, a link hooked on short here and there.
+57. Benches: slats bowed by 2 to 5 mm and one a little lower than its neighbour, a missing or new, lighter slat now and then.
+58. Railings: a bar bent by a centimetre, a handrail that waves by 2 to 3 mm between its posts, dents in sheet metal (bins, doors of cabinets, car park gates).
+59. Blinds, shades and curtains: hung crooked by a degree or two, pulled to different heights, a slat turned or broken, cords.
+60. Windows: sashes that do not close wholly, panes out of plane by a hair so that the reflection jumps from pane to pane (old halls most), putty of uneven width.
+61. Brick walls: courses that wave by 2 to 4 mm, single bricks set in or out by 1 to 3 mm, patches of repair in another mortar. Coping stones with joints that have opened.
+62. Roof edges and gutters: copper sheets that buckle between the seams, a gutter that sags by a centimetre, slates that have slipped.
+63. Hedges, lawns: worn corners, a trodden short cut, an edge that wanders, a dip where water stands.
+64. Asphalt: ruts and waves by bus stops, sunken patches over trenches, a manhole that sits 1 to 2 cm lower than the street.
+65. Loose things never quite in line: chairs not parallel to the table, bins turned a few degrees, a lid ajar, a banner with a curled corner.
