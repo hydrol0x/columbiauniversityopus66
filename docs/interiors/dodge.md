@@ -6,6 +6,7 @@ McKim, Mead & White 1924 (first School of Business). School of the Arts, Music D
 - Lobby on the terrace [P] (bwog, October 2018): coffee counter behind an opening in the west wall with a frame of tan marble, black board over it, black counter with a white top, red machine; mosaic floor with dark bands; big shallow round lamps; square pillars.
 - Miller Theatre: no usable photograph of the hall could be reached. Seats, two lobbies, balcony, proscenium are documented; proportions, colours and the ceiling are composed for the space there is (entry lobby 40.22, orchestra lobby 36.80, stage 36.72). The murals of the lobby are not copied: framed photographs of our own hang there.
 - Neiman Gallery: place and white walls documented, size guessed, prints our own.
+- Second round: pictures and posters in the bare corridors and on the stair, coats on the rail, standing tables, tables of the lobby in use. Titles are invented.
 
 ## 1. Floors (counted from Broadway; the terrace door is on floor 3: D, library directions)
 | floor | level | windows |
