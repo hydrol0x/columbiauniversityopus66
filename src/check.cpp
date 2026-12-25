@@ -42,7 +42,7 @@ static void begin(Player& me) {
         for (int i = 0; i < EACH; i++) { Walk& f = folk[p][i]; f = {}; f.id = uint32_t(2000 + p * EACH + i);
             for (int tries = 0; tries < 60; tries++) {
                 const Camera c = camera(mixf(t0, t1, r.f()), 62); const float d = 4 + 20 * r.f() * r.f(), s = (r.f() - .5f) * (3 + d); const vec3 h{std::cos(c.yaw), std::sin(c.yaw), 0}; f.at = c.p + h * d + vec3{h.y, -h.x, 0} * s; f.yaw = c.yaw + (r.f() < .5f ? 0 : PI) + (r.f() - .5f) * 1.4f; f.pace = r.range(1.1f, 1.5f); f.phase = r.f(); f.at.z = w.groundZ(f.at.x, f.at.y);
-                bool free = true; const vec3 to{std::cos(f.yaw), std::sin(f.yaw), 0}; float was = f.at.z; for (int k = -5; k <= 5 && free; k++) { vec3 q = f.at + to * (float(k) * 1.1f); q.z = w.groundZ(q.x, q.y); free = std::fabs(q.z - was) < .35f || k == -5; was = q.z; if (free && solid) free = me.openAt(q) && (k == 5 || !me.col.occluded(q + vec3{0, 0, .7f}, to, 1.1f)); }
+                bool free = true; const vec3 to{std::cos(f.yaw), std::sin(f.yaw), 0}; float was = f.at.z; for (int k = -5; k <= 5 && free; k++) { vec3 q = f.at + to * (float(k) * 1.1f); q.z = w.groundZ(q.x, q.y); free = std::fabs(q.z - was) < .35f || k == -5; was = q.z; if (free && solid) free = me.openAt(q) && (k == 5 || (!me.col.occluded(q + vec3{0, 0, .7f}, to, 1.1f) && !me.col.occluded(q + vec3{0, 0, .3f}, to, 1.1f) /* hedges */)); }
                 for (int j = 0; j < i && free; j++) free = length(folk[p][j].at - f.at) > 1.6f; if (free) break; } } }
     for (auto& q : row) q = {}; now = 0; last = -1; skip = 3; fresh = quit = done = false; walking = true;      // the first pictures after a jump make much anew
 }

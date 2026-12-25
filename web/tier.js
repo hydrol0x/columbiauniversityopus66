@@ -77,15 +77,16 @@ export async function trial(most = 650) {
 
 // ---- what comes of it. T is what quality.cpp says about each tier: million pixels shown and drawn at most, share of the lines drawn, pixels of the screen for each of the page; then million triangles in a frame.
 const T = [{ shown: 1.25, drawn: .52, scale: .62, ratio: 1.75, tris: .5 }, { shown: 2.4, drawn: 1.15, scale: .7, ratio: 2, tris: 1.6 }, { shown: 8.3, drawn: 2.72, scale: 1, ratio: 2, tris: 4 }];
-// How many of the trial's pixels one of the engine's costs, at each tier; how many of its triangles one of the engine's; how much is read and written for each pixel drawn and each shown, bytes.
-export const WEIGHT = { fill: [1.6, 2.4, 3.2], tri: 1.6, drawn: 100, shown: 60 };
+// How many of the trial's pixels a pixel that the engine draws costs, at each tier, and one that is shown; how many of its triangles one of the engine's; how much is read and written for each pixel drawn and shown, bytes. No graphics card has confirmed
+// these yet: they come from the times of tier 2 on one laptop (31 ms for 2.7 million pixels) and of tier 0 with the processor drawing, and are to be corrected with what players send (docs/ONLINE.md).
+export const WEIGHT = { fill: [12, 20, 30], post: 2.5, tri: 1.6, drawn: 100, shown: 60 };
 export function cost(tier, speed, screen, share = 1) {      // about so many ms for a frame
   const t = T[tier], page = Math.max(.05, screen.width * screen.height / 1e6), shown = Math.min(t.shown, page * Math.min(t.ratio, screen.ratio || 1) ** 2), drawn = Math.min(t.drawn, shown * t.scale ** 2) * share ** 2;
-  return 1000 * (WEIGHT.fill[tier] * drawn / speed.fill + (speed.tri ? WEIGHT.tri * t.tris / speed.tri : 0) + (speed.band ? (WEIGHT.drawn * drawn + WEIGHT.shown * shown) / 1000 / speed.band : 0));
+  return 1000 * ((WEIGHT.fill[tier] * drawn + WEIGHT.post * shown) / speed.fill + (speed.tri ? WEIGHT.tri * t.tris / speed.tri : 0) + (speed.band ? (WEIGHT.drawn * drawn + WEIGHT.shown * shown) / 1000 / speed.band : 0));
 }
 export function decide(guess, speed, screen) {
   let { tier } = guess, share = guess.soft ? .6 : 1; if (!speed?.fill) return { tier, share };
   if (tier < guess.most && cost(tier + 1, speed, screen) < 9) tier++;      // much quicker than its name says
-  else if (tier > 0 && cost(tier, speed, screen, .7) > 15) tier--;         // slower, and fewer pixels alone would not mend it
+  else if (tier > 0 && cost(tier, speed, screen, .7) > 18) tier--;         // slower, and fewer pixels alone would not mend it
   while (share > .6 && cost(tier, speed, screen, share) > 14) share = Math.round((share - .05) * 100) / 100; return { tier, share };
 }
