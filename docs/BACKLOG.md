@@ -107,7 +107,7 @@ The owner likes how the boards of the deck by the Northwest Corner Building are 
 57. Benches: slats bowed by 2 to 5 mm and one a little lower than its neighbour, a missing or new, lighter slat now and then. DONE on 25 December (`src/boards.cpp`): four versions of each kind, 638 benches and tables.
 58. Railings: a bar bent by a centimetre, a handrail that waves by 2 to 3 mm between its posts, dents in sheet metal (bins, doors of cabinets, car park gates). Partly DONE on 25 December: handrails wave by up to 3 mm, one bar in 30 is bent, spears of the gates not all parallel. Open: dents in sheet metal.
 59. Blinds, shades and curtains: hung crooked by a degree or two, pulled to different heights, a slat turned or broken, cords. Partly DONE on 25 December: one roller shade in three hangs crooked by up to 1.3 degrees. Open: slats, cords, curtains.
-60. Windows: sashes that do not close wholly, panes out of plane by a hair so that the reflection jumps from pane to pane (old halls most), putty of uneven width.
+60. Windows: sashes that do not close wholly, panes out of plane by a hair so that the reflection jumps from pane to pane (old halls most), putty of uneven width. Panes out of plane: DONE 25 Dec (`bedded()` in shaders/grime.glsl); sashes and putty open.
 61. Brick walls: courses that wave by 2 to 4 mm, single bricks set in or out by 1 to 3 mm, patches of repair in another mortar. Coping stones with joints that have opened.
 62. Roof edges and gutters: copper sheets that buckle between the seams, a gutter that sags by a centimetre, slates that have slipped.
 63. Hedges, lawns: worn corners, a trodden short cut, an edge that wanders, a dip where water stands.
@@ -122,3 +122,13 @@ The owner likes how the boards of the deck by the Northwest Corner Building are 
 - Steps of International Affairs: the film shows long cracked joints along the treads (882), ours has brown runs on the risers.
 - Three Way Piece: scored and cut surface, brown inside of the arch (sept 796).
 - Not looked at closely: underside of the deck over Amsterdam Avenue, 118th Street below, court of Wien Hall, the lane by Casa Italiana behind its scaffold.
+
+## Barnard's old quadrangle (Reid, Brooks, Hewitt): what is still open (25 December 2026)
+- The court (x -211 to -176, y -75 to -50) is one bare sheet of paving. The aerial picture has it in deep shade; to be made out are a light strip along the south side at y -71, one along the east at x -180.5, a paved middle and a roof terrace with a pergola in the north-west corner (x -209 to -192, y -58 to -40). A photograph is needed before anything is built.
+- Brooks on 116th Street: the stone base has a second moulding and the porch with the quoins (x about -185) is missing; films only show it blurred (tour 16). Its street windows were not measured.
+- Reid's street floor follows the drone film (drone1 106, 174). The film from the street (tour 16, 18) stands about half a metre too high there because of its camera, so do not take heights from it.
+
+## Small old holes seen on 25 December 2026 (from `--holes quick`; each line can be put into a `--shots` list)
+- `h1 overcast 334.48 -123.47 1.66 -53 -23 60`: Morningside Park, grey nothing between the boulders and the steps, 0.8 x 0.5 m.
+- `h2 overcast -467.39 -455.89 1.66 57 -48 60`: Riverside, a gap where a wall's end meets the wall beside it, 0.1 m.
+- `h3 overcast -220.30 309.70 1.66 77 -15 60`: yard with stone houses, a strip between the paving and the wall, 0.2 x 0.6 m.

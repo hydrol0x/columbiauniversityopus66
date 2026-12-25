@@ -450,7 +450,7 @@ void newestFilm(World& w) {
         if (const int o = w.proto("cl_overflow"); o >= 0) w.put(o, {140.53f, -14.92f, G(140.53f, -14.92f)}, .2f);
         // the head of the ramp to the gymnasium as it is in November 2026: three at the railing where a tub with a shrub stood, two past the bench at Havemeyer's wall, one by the tables
         for (vec2 q : {vec2{-42.72f, 98.28f}, vec2{-42.66f, 97.52f}, vec2{-42.55f, 96.74f}, vec2{-54.30f, 96.30f}, vec2{-54.22f, 97.02f}, vec2{-54.05f, 91.40f}, vec2{29.38f, 66.90f}, vec2{28.62f, 66.88f}}) w.put(bin, {q.x, q.y, G(q.x, q.y)}, q.y * 3);
-        for (auto& P : w.protos) if (P.name.compare(0, 12, "trash_campus") == 0) for (auto& l : P.lod) for (auto& v : l.v) if (v.mat == M_IRON) for (auto& c : v.c) c = uint8_t(c * .42f);      // black gloss, not grey, in the sun (436, 638, 1438)
+        for (auto& P : w.protos) if (P.name.compare(0, 12, "trash_campus") == 0) for (auto& l : P.lod) for (auto& v : l.v) if (v.mat == M_IRON) { for (auto& c : v.c) c = 236; v.ex[3] = 1; }      /* the smooth coat of the tables (gbuffer.frag, tableCoat): */      // black gloss, not grey, in the sun (436, 638, 1438)
     }
     // steel bars over a dark pit, the bars along x or along y
     Tint barT{100, 105, 112}; auto grid = [&](float x0, float y0, float x1, float y1, float z, float pitch, bool alongY) { b.tint = {34, 35, 38}; b.quad({x0, y0, z + .002f}, {x1, y0, z + .002f}, {x1, y1, z + .002f}, {x0, y1, z + .002f}, M_DARK); b.tint = barT; const float t = z + .010f, f = .022f; auto top = [&](float a, float c, float d, float e) { b.quad({a, c, t}, {d, c, t}, {d, e, t}, {a, e, t}, M_SASH); };

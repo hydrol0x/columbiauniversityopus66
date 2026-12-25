@@ -4,14 +4,15 @@
 #include "court_kit.h"
 #include "railkit.h"
 #include "masonry.h"
+void steelTub(MeshBuilder& m, float hx, float hy, float rim, float bark, int l);      // area_uppercampus.cpp
 namespace {
 const Tint STONE{226, 218, 200}, BLACK{26, 27, 28}, WALLT{170, 129, 135}, CLAY{222, 224, 232};
 const vec3 WARM{1.f, .72f, .42f};
 void tubSlat(World& w);
 const float ZL = 46.1f, ZC = 46.85f, ZW = 47.30f, ZB = 46.55f, YC = 40.3f;      // walk, raised court, tops of the planters and of the low beds, axis of symmetry
 void furniture(World& w) {
-    { MeshBuilder m; m.tint = BLACK; m.box({-.42f, -.42f, 0}, {.42f, .42f, .08f}, M_IRON); m.box({-.40f, -.40f, .08f}, {.40f, .40f, .74f}, M_IRON); m.box({-.44f, -.44f, .74f}, {.44f, .44f, .82f}, M_IRON, 32); m.tint = {90, 72, 58}; m.quad({-.42f, -.42f, .78f}, {.42f, -.42f, .78f}, {.42f, .42f, .78f}, {-.42f, .42f, .78f}, M_LITTER); m.tint = BLACK; for (int s = 0; s < 4; s++) { m.frame({0, 0, 0}, s * PI / 2); m.box({-.34f, -.425f, .14f}, {.34f, -.40f, .68f}, M_IRON, 8); } m.frame({0, 0, 0});
-      Proto p; p.name = "box_planter"; p.collide = true; p.radius = .8f; p.dist[0] = 200; p.lod[0].v = m.v; p.lod[0].i = m.i; w.addProto(std::move(p)); }
+    { Proto p; p.name = "box_planter"; p.collide = true; p.radius = .8f; p.nlod = 3; p.dist[0] = 14; p.dist[1] = 40; p.dist[2] = 200; for (int l = 0; l < 3; l++) { MeshBuilder m; steelTub(m, .44f, .44f, .82f, .77f, l); p.lod[l].v = m.v; p.lod[l].i = m.i; }
+      w.addProto(std::move(p)); }
     { MeshBuilder m; m.tint = {255, 255, 255}; m.lathe({{.24f, 0}, {.29f, .82f}, {.31f, .84f}, {.31f, .88f}, {.22f, .95f}, {0, .97f}}, 18, {0, 0, 0}, M_PAINT); m.tint = {30, 30, 30}; m.box({-.16f, -.315f, .72f}, {.16f, -.20f, .80f}, M_IRON); for (auto& v : m.v) v.ex[1] = 255; Proto p; p.name = "cart_bin"; p.collide = true; p.radius = .7f; p.dist[0] = 160; p.lod[0].v = m.v; p.lod[0].i = m.i; w.addProto(std::move(p)); }
     tubSlat(w);
 }
