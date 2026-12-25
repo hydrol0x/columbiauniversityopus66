@@ -13,5 +13,6 @@ struct Distant {
     static bool has(uint32_t proto, uint32_t range);             // this group of parts is in the mesh of a square that is far now
     static void draw(Renderer& r, const vec4 pl[6], const Camera& c);                        // into the picture
     static void cast(Renderer& r, const float* lvp, const vec4 pl[6], int step);             // into a shadow map, all squares between the planes; step: 0 fine to 2 coarse
+    struct All; static int make(int argc, char** argv);
 };
 int farMake(int argc, char** argv);                              // --far DIR3 OUT: writes OUT/far.blk, the same for all tiers

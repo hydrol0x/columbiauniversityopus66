@@ -1,4 +1,10 @@
-layout(location = 0) in vec3 aP; layout(location = 1) in vec4 aN; layout(location = 2) in vec2 aUV; layout(location = 3) in vec4 aC; layout(location = 4) in vec4 aE;
+#ifdef FARV
+layout(location = 0) in uvec4 aF;      // of the far squares (src/distant.cpp): 4 mm along x and y in a tile of 256 m, 2 mm of height in a storey of 128 m; w: which tile and which storey
+#define aP vec3(vec2(ivec2(aF.w & 63u, aF.w >> 6u & 63u) - ivec2(32, 16)) * 256. + vec2(aF.xy) / 256., float(int(aF.w >> 12u) - 4) * 128. + float(aF.z) / 512.)
+#else
+layout(location = 0) in vec3 aP;
+#endif
+layout(location = 1) in vec4 aN; layout(location = 2) in vec2 aUV; layout(location = 3) in vec4 aC; layout(location = 4) in vec4 aE;
 // KIND: 0 kit part, 1 tree, 2 foliage cards, 3 vehicle; one program for each, so that none carries the others' code or values
 #ifdef INSTMAP
 // In a browser every call costs, and WebGL cannot begin with the nth copy: so the copies lie in a picture, three texels each (Renderer::send), and one call draws all things of a kind. uFirst: the first copy, or with MULTI where in the picture the first copies of all its draws are listed

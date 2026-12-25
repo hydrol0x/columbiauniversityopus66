@@ -1,12 +1,127 @@
+// See distant.h. The file holds each square in up to three steps, for eyes to which a pixel is 6, 16 and 40 centimetres wide there. Its steps share their corners: those of the coarsest come first. The packed squares stay in memory
+// (a tenth of what they unpack to); on the graphics card is of each only the step that is needed, and of those near by the middle one, for the shadow maps.
 #include "distant.h"
+#include "cook.h"
+#include "lists.h"
+#include "meter.h"
+#include "quality.h"
 #include "render.h"
-bool Distant::load(Renderer&, const std::string&) { return false; }
-bool Distant::on() { return false; }
-void Distant::look(Renderer&, const Camera&) {}
-bool Distant::takes(int) { return false; }
-bool Distant::has(uint32_t, uint32_t) { return false; }
-void Distant::draw(Renderer&, const vec4*, const Camera&) {}
-void Distant::cast(Renderer&, const float*, const vec4*, int) {}
+#include "sight.h"
+#include "switches.h"
+#include <algorithm>
+#include <cmath>
+#include <cstring>
+#include <map>
+#include <unordered_map>
+namespace {
+struct Square { int32_t i = 0, j = 0, wide = 64, first = 0 /* the finest step there is: of the wide squares, beyond the campus and its neighbours, only the coarsest */; vec3 lo, hi; uint32_t nv[3] = {0, 0, 0} /* corners that the steps up to this one need */, ni[3] = {0, 0, 0}, piece[3] = {0, 0, 0}, pieces[3] = {0, 0, 0}; uint32_t at[4] = {0, 0, 0, 0} /* where the parts for the steps 2, 1, 0 begin in the packed data, and their end */; };
+struct Piece { uint32_t first, count; vec3 lo, hi; };
+struct Corner { uint16_t x, y, z, t; uint32_t n; float u, v; uint8_t c[4], e[4]; }; static_assert(sizeof(Corner) == 28, "as laid out in the vertex array");
+const uint32_t MARK = 0x53524146, VERSION = 1; const int STEPS = 3; const float PIXEL[STEPS] = {.06f, .16f, .40f};      // metres
+// t: which tile of 256 m a corner stands on (six bits each way, from -8192 and -4096 on) and which storey of 128 m (four bits, from -512 on): x and y to 4 mm, height to 2 mm. The same numbers stand in gbuffer.vert (FARV)
+struct Raw { int32_t x, y, z; uint32_t n; int32_t u, v; uint8_t c[4], e[4]; }; const float XY = 256, Z = 512, UV = 256;
+Corner toCard(const Raw& r) {
+    Corner c; const int32_t tx = std::clamp((r.x >> 16) + 32, 0, 63), ty = std::clamp((r.y >> 16) + 16, 0, 63), tz = std::clamp((r.z >> 16) + 4, 0, 15); c.x = uint16_t(r.x & 65535); c.y = uint16_t(r.y & 65535); c.z = uint16_t(r.z & 65535); c.t = uint16_t(tx | ty << 6 | tz << 12); c.n = r.n; c.u = float(r.u) / UV; c.v = float(r.v) / UV; memcpy(c.c, r.c, 4); memcpy(c.e, r.e, 4); return c; }
+struct Spot { int8_t step = -1 /* on the card; -1: none */, want = -1; bool far = false; float d = 0; uint32_t v0 = 0, i0[3] = {0, 0, 0}, nv = 0, ni = 0; };
+struct Gaps {      // what is free of a buffer, by where it begins
+    std::map<uint32_t, uint32_t> free; uint32_t all = 0;
+    void more(uint32_t n) { give(all, n); all += n; }
+    void give(uint32_t at, uint32_t n) { if (!n) return; auto r = free.emplace(at, n).first; if (auto q = std::next(r); q != free.end() && r->first + r->second == q->first) r->second += q->second, free.erase(q); if (r != free.begin()) if (auto p = std::prev(r); p->first + p->second == r->first) p->second += r->second, free.erase(r); }
+    bool take(uint32_t n, uint32_t& at) { auto best = free.end(); for (auto f = free.begin(); f != free.end(); ++f) if (f->second >= n && (best == free.end() || f->second < best->second)) best = f; if (best == free.end()) return false; at = best->first; const uint32_t rest = best->second - n; free.erase(best); if (rest) free.emplace(at + n, rest); return true; } };
+}
+struct Distant::All {
+    bool there = false, sides = false; std::vector<Square> sq; std::vector<Piece> pc; std::vector<uint8_t> data; std::vector<Spot> of; std::vector<int> cell /* of Renderer::cells: its square, or -1 */; Gaps fv, fi; GLuint vao = 0, vb = 0, eb = 0, ib = 0; Renderer::Prog shade; Renderer::Runs runs; vec3 was{1e9f, 0, 0}; size_t bytes = 0; float from[STEPS] = {};
+};
+namespace {
+Distant::All D;
+struct Take { float least; uint32_t room; };      // metres from which squares are drawn from here at the earliest (nearer the programs of tiers 1 and 2 have relief and dirt that this one leaves out); megabytes of the card
+const Take kTake[3] = {{60, 150}, {100, 300}, {150, 500}};
+void layout() {
+    glBindVertexArray(D.vao); glBindBuffer(GL_ARRAY_BUFFER, D.vb); for (GLuint k = 0; k < 5; k++) glEnableVertexAttribArray(k); glVertexAttribIPointer(0, 4, GL_UNSIGNED_SHORT, 28, (void*)0); glVertexAttribPointer(1, 4, GL_INT_2_10_10_10_REV, 1, 28, (void*)8); glVertexAttribPointer(2, 2, GL_FLOAT, 0, 28, (void*)12); glVertexAttribPointer(3, 4, GL_UNSIGNED_BYTE, 1, 28, (void*)20); glVertexAttribPointer(4, 4, GL_UNSIGNED_BYTE, 1, 28, (void*)24);
+    if (D.sides) { glBindBuffer(GL_ARRAY_BUFFER, D.eb); glEnableVertexAttribArray(5); glVertexAttribPointer(5, 4, GL_UNSIGNED_SHORT, 1, 8, (void*)0); } glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, D.ib); glBindVertexArray(0); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0); }
+// Makes the buffers larger: what lies in them is copied on the card
+void grow(uint32_t nv, uint32_t ni) {
+    auto one = [](GLenum t, GLuint& b, size_t had, size_t want) { GLuint q = 0; glGenBuffers(1, &q); glBindBuffer(t, q); glBufferData(t, GLsizeiptr(want), nullptr, GL_STATIC_DRAW); if (had) { glBindBuffer(GL_COPY_READ_BUFFER, b); glCopyBufferSubData(GL_COPY_READ_BUFFER, t, 0, 0, GLsizeiptr(had)); glBindBuffer(GL_COPY_READ_BUFFER, 0); } glBindBuffer(t, 0); if (b) glDeleteBuffers(1, &b); b = q; }; glBindVertexArray(0);
+    if (nv) { one(GL_ARRAY_BUFFER, D.vb, size_t(D.fv.all) * 28, size_t(D.fv.all + nv) * 28); if (D.sides) one(GL_ARRAY_BUFFER, D.eb, size_t(D.fv.all) * 8, size_t(D.fv.all + nv) * 8); D.fv.more(nv); }
+    if (ni) { GLuint q = 0; glGenBuffers(1, &q); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, q); glBufferData(GL_ELEMENT_ARRAY_BUFFER, GLsizeiptr(D.fi.all + ni) * 4, nullptr, GL_STATIC_DRAW); if (D.fi.all) {      /* WebGL copies indices only between two buffers of indices, so the old one is read from its own place */ glBindBuffer(GL_COPY_READ_BUFFER, D.ib); glCopyBufferSubData(GL_COPY_READ_BUFFER, GL_ELEMENT_ARRAY_BUFFER, 0, 0, GLsizeiptr(D.fi.all) * 4); glBindBuffer(GL_COPY_READ_BUFFER, 0); } glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0); if (D.ib) glDeleteBuffers(1, &D.ib); D.ib = q; D.fi.more(ni); }
+    layout(); D.bytes = size_t(D.fv.all) * (D.sides ? 36 : 28) + size_t(D.fi.all) * 4; }
+void drop(Spot& s) { if (s.step < 0) return; D.fv.give(s.v0, s.nv); D.fi.give(s.i0[2], s.ni); s.step = -1; }
+bool unpack(const Square& q, int step, std::vector<Corner>& v, std::vector<uint64_t>& e, std::vector<uint32_t>& i, uint32_t (&i0)[3]) {
+    v.clear(); e.clear(); i.clear(); static std::vector<Raw> r; static std::vector<uint64_t> es; for (int s = STEPS - 1; s >= step; s--) { Ark a; a.out = false; const int part = STEPS - 1 - s; a.d.assign(D.data.begin() + q.at[part], D.data.begin() + q.at[part + 1]); const uint32_t n0 = s == STEPS - 1 ? 0 : q.nv[s + 1], n = q.nv[s] - n0; r.resize(n); es.resize(n); if (n) a.row(r.data(), n, sizeof(Raw)), a.row(es.data(), n, 8); for (auto& x : r) v.push_back(toCard(x)); if (D.sides) e.insert(e.end(), es.begin(), es.end()); i0[s] = uint32_t(i.size()); i.resize(i.size() + q.ni[s]); if (q.ni[s]) a.index(&i[i0[s]], q.ni[s]); if (!a.good) return false; } return true; }
+bool bring(int k, int step) {
+    const Square& q = D.sq[size_t(k)]; Spot& s = D.of[size_t(k)]; static std::vector<Corner> v; static std::vector<uint64_t> e; static std::vector<uint32_t> i; uint32_t i0[3] = {0, 0, 0}; if (!unpack(q, step, v, e, i, i0)) return false; drop(s); if (i.empty()) { s.step = int8_t(step); s.nv = s.ni = 0; return true; } const uint32_t nv = uint32_t(v.size()), ni = uint32_t(i.size()); uint32_t v0 = 0, at = 0;
+    for (int tries = 0;; tries++) {
+        const bool a = D.fv.take(nv, v0), b = D.fi.take(ni, at); if (a && b) break; if (a) D.fv.give(v0, nv); if (b) D.fi.give(at, ni); if (tries > 400) return false;
+        // no room: first the squares that hold more than they need, then more room up to the limit, then the farthest go down to their coarsest step
+        int who = -1; float most = 0; const bool full = D.bytes > size_t(kTake[tierNow()].room) << 20; for (size_t j = 0; j < D.of.size(); j++) { auto& o = D.of[j]; if (int(j) == k || o.step < 0 || o.step >= (full ? STEPS - 1 : o.want)) continue; if (o.d > most) most = o.d, who = int(j); } if (who >= 0) { drop(D.of[size_t(who)]); bring(who, full ? STEPS - 1 : D.of[size_t(who)].want); continue; }
+        grow(a ? 0 : std::max(nv, D.fv.all / 4 + 65536), b ? 0 : std::max(ni, D.fi.all / 4 + 262144)); }
+    for (uint32_t& x : i) x += v0; glBindVertexArray(0); glBindBuffer(GL_ARRAY_BUFFER, D.vb); glBufferSubData(GL_ARRAY_BUFFER, GLintptr(v0) * 28, GLsizeiptr(nv) * 28, v.data()); if (D.sides) { glBindBuffer(GL_ARRAY_BUFFER, D.eb); glBufferSubData(GL_ARRAY_BUFFER, GLintptr(v0) * 8, GLsizeiptr(nv) * 8, e.data()); } glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, D.ib); glBufferSubData(GL_ELEMENT_ARRAY_BUFFER, GLintptr(at) * 4, GLsizeiptr(ni) * 4, i.data()); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
+    s.step = int8_t(step); s.v0 = v0; s.nv = nv; s.ni = ni; for (int j = step; j < STEPS; j++) s.i0[j] = at + i0[j]; return true; }
+void join(const Square& q, const Spot& s, int step, const vec4 pl[6], int skip, const Occluder* occ, bool ask) {      // the pieces of a square that count, those next to each other as one; a gap of up to two pieces costs less than another call
+    uint32_t from = 0, to = 0, gap = 0; auto end = [&] { if (to > from) D.runs.add(Piece{s.i0[step] + from, to - from, {}, {}}); from = to = 0; };
+    for (uint32_t k = q.piece[step]; k < q.piece[step] + q.pieces[step]; k++) { const Piece& p = D.pc[k]; const bool on = seen(pl, p.lo, p.hi, skip) && !(occ && occ->hidden(p.lo, p.hi)) && !(ask && !Sight::box(p.lo, p.hi)); if (on) { if (to > from && gap <= 2 && p.first >= to) to = p.first + p.count; else end(), from = p.first, to = p.first + p.count; gap = 0; } else gap++; } end(); }
+}
+bool Distant::load(Renderer& r, const std::string& file) {
+    D.there = false; Ark a; a.out = false; if (!readFile(file, a.d)) return false; uint32_t mark = 0, version = 0; a(mark, version); if (mark != MARK || version != VERSION) { fprintf(stderr, "%s: not a file of far squares of this version\n", file.c_str()); return false; } a(D.sq, D.pc); uint32_t n = 0; a.raw(&n, 4); if (!a.good || a.at + n != a.d.size()) { fprintf(stderr, "%s is damaged\n", file.c_str()); D.sq.clear(); return false; } D.data.assign(a.d.begin() + std::ptrdiff_t(a.at), a.d.end()); std::vector<uint8_t>().swap(a.d);
+    D.of.assign(D.sq.size(), {}); D.cell.assign(r.cells.size(), -1); std::map<std::array<int, 3>, int> of; for (size_t k = 0; k < D.sq.size(); k++) of[{D.sq[k].i, D.sq[k].j, D.sq[k].wide}] = int(k);
+    for (size_t c = 0; c < r.cells.size(); c++) {      // the cell whose triangles have their middle in this square: most of its runs say which
+        const auto& C = r.cells[c]; std::map<int, double> say; for (int h = C.first; h < C.last; h++) { const auto& q = r.chunks[size_t(h)]; const vec3 m = (q.lo + q.hi) * .5f; for (int wide : {64, 320}) if (auto f = of.find({int(std::floor(m.x / float(wide))), int(std::floor(m.y / float(wide))), wide}); f != of.end()) { const Square& s = D.sq[size_t(f->second)]; if (C.lo.x < s.lo.x - 1 || C.lo.y < s.lo.y - 1 || C.hi.x > s.hi.x + 1 || C.hi.y > s.hi.y + 1) continue; say[f->second] += double(q.count) / (1 + double(length(s.lo - C.lo) + length(s.hi - C.hi))); } }
+        double most = 0; for (auto& s : say) if (s.second > most) most = s.second, D.cell[c] = s.first; }
+    D.sides = tierNow() > 0; if (!D.vao) glGenVertexArrays(1, &D.vao); D.fv = D.fi = {}; D.there = true; D.was = {1e9f, 0, 0}; size_t met = 0; for (int c : D.cell) met += c >= 0; fprintf(stderr, "far squares: %zu, %zu of %zu cells, %.1f MB packed\n", D.sq.size(), met, D.cell.size(), double(n) * 1e-6); return true;
+}
+bool Distant::on() { return D.there && sw(SW_DISTANT); }
+void Distant::look(Renderer& r, const Camera& c) {
+    if (!on() || r.idPass) { for (auto& s : D.of) s.far = false; return; }
+    const float wide = 2 * std::tan(c.fov * PI / 360) / float(std::max(1, r.hh)), least = kTake[tierNow()].least; for (int s = 0; s < STEPS; s++) D.from[s] = std::max(least, PIXEL[s] / wide);      // how wide a pixel is a metre away: from there on each step looks like the full world
+    const bool leap = length(c.p - D.was) > 40 || r.accum >= 0 || r.still; D.was = c.p; static std::vector<std::pair<float, int>> want; want.clear();
+    for (size_t k = 0; k < D.sq.size(); k++) { auto& s = D.of[k]; const auto& q = D.sq[k]; s.d = boxDist(c.p, q.lo, q.hi); s.far = s.d >= D.from[q.first] - (s.far ? 4 : 0); int w = q.first; while (w < STEPS - 1 && s.d >= D.from[w + 1]) w++; s.want = int8_t(s.far ? w : std::max(1, q.first)); int early = q.first; while (early < STEPS - 1 && s.d - 26 >= D.from[early + 1]) early++;      // a little before it is needed
+        const int need = s.d >= D.from[0] - 26 ? early : std::max(1, q.first); if (s.step < 0 || s.step > need) want.push_back({s.step > s.want || s.step < 0 ? s.d - 1e4f : s.d, int(k)}); }
+    std::sort(want.begin(), want.end()); const double t0 = nowSeconds(); for (auto& w : want) { auto& s = D.of[size_t(w.second)]; const int first = D.sq[size_t(w.second)].first; int need = first; while (need < STEPS - 1 && s.d - 26 >= D.from[need + 1]) need++; if (s.d < D.from[0] - 26) need = std::max(1, first); if (!bring(w.second, need)) break; if (!leap && nowSeconds() - t0 > .002) break; }
+}
+bool Distant::takes(int c) { if (!on() || size_t(c) >= D.cell.size()) return false; const int k = D.cell[size_t(c)]; return k >= 0 && D.of[size_t(k)].far && D.of[size_t(k)].step >= 0; }
+bool Distant::has(uint32_t, uint32_t) { return false; }      // parts are drawn as copies of their models at every distance: melted in they would need several times the memory
+void Distant::draw(Renderer& r, const vec4 pl[6], const Camera& c) {
+    if (!on()) return; const bool ask = Sight::known(); static std::vector<std::pair<float, int>> show; show.clear(); for (size_t k = 0; k < D.sq.size(); k++) { const auto& s = D.of[k]; if (!s.far || s.step < 0) continue; const auto& q = D.sq[k]; if (seen(pl, q.lo, q.hi) && !(r.occOn && r.occ.hidden(q.lo, q.hi))) show.push_back({s.d, int(k)}); } std::sort(show.begin(), show.end());
+    for (auto& w : show) { const auto& s = D.of[size_t(w.second)]; join(D.sq[size_t(w.second)], s, std::max(s.want, s.step), pl, -1, r.occOn ? &r.occ : nullptr, ask); } if (D.runs.n.empty()) return;
+    static Renderer::Prog p; static int made = -1; if (made != Renderer::remade) { p = r.build("gbuffer.vert", "gbuffer.frag", "#define KIND 0\n#define FARV\n#define DMIN 90\n"); made = Renderer::remade; }
+    glDisable(GL_CULL_FACE); glUseProgram(p.id); r.surface(p, c); glBindVertexArray(D.vao); if (!D.sides) glVertexAttrib4f(5, 0, 0, 0, 0); for (auto n : D.runs.n) r.stats[0] += n / 3; r.drawRuns(D.runs); glEnable(GL_CULL_FACE); glBindVertexArray(0);
+}
+void Distant::cast(Renderer& r, const float* lvp, const vec4 pl[6], int step) {
+    if (!on()) return; for (size_t k = 0; k < D.sq.size(); k++) { const auto& s = D.of[k]; const auto& q = D.sq[k]; if (s.step >= 0 && seen(pl, q.lo, q.hi, 4)) join(q, s, std::max(int(s.step), std::clamp(step, 0, STEPS - 1)), pl, 4, nullptr, false); } if (D.runs.n.empty()) return;
+    static int made = -1; if (made != Renderer::remade) { D.shade = r.build("gbuffer.vert", "shadow.frag", "#define SHADOW\n#define KIND 0\n#define FARV\n"); made = Renderer::remade; } glUseProgram(D.shade.id); glUniformMatrix4fv(D.shade.u("uLVP"), 1, 0, lvp); glDisable(GL_CULL_FACE); glBindVertexArray(D.vao); r.drawRuns(D.runs); glBindVertexArray(0);
+}
 #ifndef __EMSCRIPTEN__
-int farMake(int, char**) { return 1; }
+#include "cooked.h"
+#include "lookalike.h"
+#include "player.h"
+#include <atomic>
+static void* nothing(const char*) { static long (*f)() = [] { return 0L; }; return (void*)f; }      // a graphics card that does nothing: blocks can be read without a window
+// The still world of DIR3 (the cooked world as it is), square by square, made light three times. FARONLY=x,y: only the square that holds this place; FARJOBS: how many at a time; FARKEEP=FOLDER: finished squares are laid there and taken from there
+int farMake(int argc, char** argv) { return Distant::make(argc, argv); }
+int Distant::make(int argc, char** argv) {
+    if (argc < 4) { fprintf(stderr, "--far DIR3 OUT\n"); return 1; } const std::string dir = argv[2]; const double t0 = nowSeconds(); glLoad(nothing); World& w = *new World; Player& me = *new Player; Renderer& r = *new Renderer; Cook c{w, me, r}; { Ark a; a.out = false; if (!readFile(dir + "/world.blk", a.d)) { fprintf(stderr, "%s/world.blk is missing\n", dir.c_str()); return 1; } c.block(a, 0); if (!a.good) { fprintf(stderr, "%s/world.blk is damaged\n", dir.c_str()); return 1; } }
+    std::vector<Vtx> V; std::vector<uint64_t> E; std::vector<uint32_t> I; for (int k = Cook::OWN; k < c.blocks(); k++) { const std::string name = c.name(k); const auto& s = c.slice[size_t(k - Cook::OWN)]; const auto& b = c.big[size_t(s.big)]; const int what = name.rfind("still_v", 0) == 0 ? 0 : name.rfind("still_e", 0) == 0 ? 1 : name.rfind("still_i", 0) == 0 ? 2 : -1; if (what < 0) continue; Ark a; a.out = false; if (!readFile(dir + "/" + name + ".blk", a.d)) { fprintf(stderr, "%s/%s.blk is missing\n", dir.c_str(), name.c_str()); return 1; }
+        if (what == 0) V.resize(b.n), a.corners(&V[s.from], s.n, 0, 0, false); else if (what == 1) E.resize(b.n), a.row(&E[s.from], s.n, 8); else I.resize(b.n), a.index(&I[s.from], s.n); if (!a.good) { fprintf(stderr, "%s/%s.blk is damaged\n", dir.c_str(), name.c_str()); return 1; } }
+    if (E.size() != V.size()) E.assign(V.size(), 0); struct Made { Square q; std::vector<Piece> pc; std::vector<uint8_t> d; size_t was = 0, seen = 0; float off[3] = {}; }; std::vector<Made> made(r.cells.size()); auto snap = [](Vtx& v) { for (float* z : {&v.p.x, &v.p.y}) *z = std::round(*z * XY) / XY; v.p.z = std::round(v.p.z * Z) / Z; for (float* z : {&v.u, &v.v}) *z = std::round(clampf(*z, -4e6f, 4e6f) * UV) / UV; uint32_t n = v.n & 0xc0000000u; for (int e = 0; e < 3; e++) { const int q = int32_t(v.n << (22 - 10 * e)) >> 22; n |= uint32_t(std::clamp((q + (q < 0 ? -2 : 2)) / 4 * 4, -511, 511) & 1023) << (10 * e); } v.n = n; };      // slopes to a quarter of a degree
+    // corners on which two squares meet stay where they are, or a crack would open between them
+    std::unordered_map<uint64_t, uint16_t> whose; whose.reserve(1 << 22); auto place = [](const Vtx& v) { return uint64_t(uint32_t(int32_t(std::lround(v.p.x * XY))) & 0x3fffff) << 42 | uint64_t(uint32_t(int32_t(std::lround(v.p.y * XY))) & 0x3fffff) << 20 | (uint32_t(int32_t(std::lround(v.p.z * Z))) & 0xfffff); };
+    for (size_t q = 0; q < r.cells.size(); q++) for (int h = r.cells[q].first; h < r.cells[q].last; h++) { const auto& ch = r.chunks[size_t(h)]; for (uint32_t k = ch.first; k < ch.first + ch.count; k++) { auto f = whose.emplace(place(V[I[k]]), uint16_t(q)); if (!f.second && f.first->second != q) f.first->second = 0xffff; } } fprintf(stderr, "far: read, %.1fs\n", nowSeconds() - t0);
+    std::vector<int> todo; float ox = 0, oy = 0; const bool only = getenv("FARONLY") && sscanf(getenv("FARONLY"), "%f,%f", &ox, &oy) == 2; for (size_t q = 0; q < r.cells.size(); q++) { const auto& C = r.cells[q]; if (!only || (ox > C.lo.x && ox < C.hi.x && oy > C.lo.y && oy < C.hi.y && C.hi.x - C.lo.x < 130)) todo.push_back(int(q)); } std::stable_sort(todo.begin(), todo.end(), [&](int a, int b) { auto far = [&](int q) { const auto& C = r.cells[size_t(q)]; return length((C.lo + C.hi) * .5f); }; return far(a) < far(b); }); std::atomic<int> done{0}, next{0}; const char* keep = getenv("FARKEEP");
+    auto job = [&] { for (int m; (m = next++) < int(todo.size());) { const int q = todo[size_t(m)]; const auto& C = r.cells[size_t(q)]; Made& M = made[size_t(q)]; const std::string mine = keep ? std::string(keep) + "/" + std::to_string(q) + ".sq" : ""; if (Ark k; keep && readFile(mine, k.d)) { k.out = false; uint64_t was = 0, seen1 = 0; k.one(M.q); k(M.pc, M.d, was, seen1); k.raw(M.off, 12); M.was = was; M.seen = seen1; if (k.good) { done++; continue; } M = Made(); }
+        Lookalike full; std::unordered_map<uint32_t, uint32_t> id; vec3 mid{0, 0, 0}; size_t near = 0, all = 0;
+        for (int h = C.first; h < C.last; h++) { const auto& ch = r.chunks[size_t(h)]; for (uint32_t k = ch.first; k < ch.first + ch.count; k += 3) { const vec3 s = (V[I[k]].p + V[I[k + 1]].p + V[I[k + 2]].p) * (1 / 3.f); near += std::fabs(s.x) < 600 && std::fabs(s.y) < 800; if (!all++) mid = s; for (uint32_t e = 0; e < 3; e++) { auto f = id.emplace(I[k + e], uint32_t(full.v.size())); if (f.second) { Vtx x = V[I[k + e]]; full.hold.push_back(whose[place(x)] == 0xffff); snap(x); full.v.push_back(x); full.e.push_back(E[I[k + e]]); } full.i.push_back(f.first->second); } } }
+        if (full.i.empty()) continue; M.q.wide = near * 2 > all ? 64 : 320; M.q.i = int(std::floor(mid.x / float(M.q.wide))); M.q.j = int(std::floor(mid.y / float(M.q.wide))); M.was = full.i.size() / 3; full.weld(); full.seen(M.q.wide > 64 ? PIXEL[STEPS - 1] * .5f : PIXEL[0], 48); full.weld(); M.seen = full.i.size() / 3;
+        Lookalike step[STEPS]; const int first = M.q.first = M.q.wide > 64 ? STEPS - 1 : 0; for (int s = first; s < STEPS; s++) { step[s] = full.make(PIXEL[s], 5, s > first ? &step[s - 1] : nullptr); step[s].weld(); M.off[s] = step[s].off; } 
+        // the corners of the coarsest step first, then what each finer one needs besides
+        struct Key { uint32_t w[10]; bool operator==(const Key& o) const { return !memcmp(w, o.w, sizeof w); } }; struct Hash { size_t operator()(const Key& k) const { uint64_t h = 1469598103934665603ull; for (uint32_t x : k.w) h = (h ^ x) * 1099511628211ull; return size_t(h ^ h >> 29); } }; std::unordered_map<Key, uint32_t, Hash> at; M.q.lo = {1e9f, 1e9f, 1e9f}; M.q.hi = {-1e9f, -1e9f, -1e9f};
+        for (int s = STEPS - 1; s >= 0; s--) { M.q.at[STEPS - 1 - s] = uint32_t(M.d.size()); std::vector<Raw> raw; std::vector<uint64_t> es; std::vector<uint32_t> li; auto& L = step[s]; for (uint32_t k : L.i) { const Vtx& x = L.v[k]; Raw o{int32_t(std::lround(x.p.x * XY)), int32_t(std::lround(x.p.y * XY)), int32_t(std::lround(x.p.z * Z)), x.n, int32_t(std::lround(x.u * UV)), int32_t(std::lround(x.v * UV)), {x.c[0], x.c[1], x.c[2], x.mat}, {x.ex[0], x.ex[1], x.ex[2], x.ex[3]}}; Key key; memcpy(key.w, &o, 32); memcpy(key.w + 8, &L.e[k], 8); auto f = at.emplace(key, uint32_t(at.size())); if (f.second) raw.push_back(o), es.push_back(L.e[k]); li.push_back(f.first->second); }
+            M.q.nv[s] = uint32_t(at.size()); M.q.ni[s] = uint32_t(li.size()); M.q.piece[s] = uint32_t(M.pc.size()); vec3 lo{0, 0, 0}, hi{0, 0, 0}; float open = 0; auto longest = [](vec3 a, vec3 b) { const vec3 e = b - a; return std::max(e.x, std::max(e.y, e.z)); }; uint32_t n = 0; for (size_t t = 0; t < li.size(); t += 3) { const vec3 a = L.v[L.i[t]].p, b = L.v[L.i[t + 1]].p, d = L.v[L.i[t + 2]].p, l = vmin(a, vmin(b, d)), h = vmax(a, vmax(b, d)); if (!t || n >= 256 || (n >= 48 && longest(vmin(lo, l), vmax(hi, h)) > std::max(12.f, open * 1.3f))) { M.pc.push_back({uint32_t(t), 0, l, h}); lo = l; hi = h; n = 0; open = longest(l, h); } else { lo = vmin(lo, l); hi = vmax(hi, h); if (n < 48) open = longest(lo, hi); } auto& P = M.pc.back(); P.count += 3; P.lo = lo; P.hi = hi; n++; M.q.lo = vmin(M.q.lo, l); M.q.hi = vmax(M.q.hi, h); } M.q.pieces[s] = uint32_t(M.pc.size()) - M.q.piece[s];
+            Ark a; if (!raw.empty()) a.row(raw.data(), raw.size(), sizeof(Raw)), a.row(es.data(), es.size(), 8); if (!li.empty()) a.index(li.data(), li.size()); M.d.insert(M.d.end(), a.d.begin(), a.d.end()); } M.q.at[STEPS] = uint32_t(M.d.size());
+        if (keep) { Ark k; k.one(M.q); k(M.pc, M.d); uint64_t was = M.was, seen1 = M.seen; k(was, seen1); k.raw(M.off, 12); if (FILE* f = fopen(mine.c_str(), "wb")) { fwrite(k.d.data(), 1, k.d.size(), f); fclose(f); } }
+        fprintf(stderr, "far: %d of %zu, square %d %d of %d m: %zu k triangles, %zu k to be seen, %.1f %.1f %.1f k (%.3f %.3f %.3f %% of the pixels differ), %.0f kB, %.0fs\n", ++done, todo.size(), M.q.i, M.q.j, M.q.wide, M.was / 1000, M.seen / 1000, M.q.ni[0] / 3e3, M.q.ni[1] / 3e3, M.q.ni[2] / 3e3, M.off[0] * 100, M.off[1] * 100, M.off[2] * 100, double(M.d.size()) * 1e-3, nowSeconds() - t0); } };
+    { std::vector<std::thread> t; const int jobs = getenv("FARJOBS") ? atoi(getenv("FARJOBS")) : 2; for (int k = 0; k < jobs; k++) t.emplace_back(job); for (auto& x : t) x.join(); }
+    Ark a; uint32_t mark = MARK, version = VERSION; std::vector<Square> sq; std::vector<Piece> pc; std::vector<uint8_t> d; size_t sum[5] = {}; for (auto& M : made) { if (!M.q.nv[0]) continue; for (int s = 0; s < STEPS; s++) M.q.piece[s] += uint32_t(pc.size()), sum[s] += M.q.ni[s] / 3; sum[3] += M.was; sum[4] += M.seen; for (uint32_t& x : M.q.at) x += uint32_t(d.size()); pc.insert(pc.end(), M.pc.begin(), M.pc.end()); d.insert(d.end(), M.d.begin(), M.d.end()); sq.push_back(M.q); }
+    a(mark, version, sq, pc); const size_t head = a.d.size(); uint32_t n = uint32_t(d.size()); a.raw(&n, 4); a.raw(d.data(), d.size()); const std::string to = std::string(argv[3]) + "/far.blk"; FILE* f = fopen(to.c_str(), "wb"); if (!f || fwrite(a.d.data(), 1, a.d.size(), f) != a.d.size() || fclose(f)) { fprintf(stderr, "%s could not be written\n", to.c_str()); return 1; }
+    fprintf(stderr, "far: %zu squares, %.2f M triangles, %.2f to be seen; steps %.2f %.2f %.2f M; %zu pieces; %.1f MB, of it %.1f for boxes; %.0fs\n", sq.size(), sum[3] * 1e-6, sum[4] * 1e-6, sum[0] * 1e-6, sum[1] * 1e-6, sum[2] * 1e-6, pc.size(), double(a.d.size()) * 1e-6, double(head) * 1e-6, nowSeconds() - t0); return 0;
+}
 #endif
