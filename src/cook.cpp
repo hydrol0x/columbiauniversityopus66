@@ -206,8 +206,7 @@ int Cook::rest(int k, std::string* needs, const char** words) {
     for (int j = 0; j < NBAND && (!R.split || R.web); j++) if (step("Preparing the light", "")) R.stillProg(NCLASS - 1, j);
     if (step("Preparing the light", "")) { R.turf.p = R.build("grass.vert", "grass.frag"); R.cover.p = R.build("cover.vert", "cover.frag"); } if (!R.web && step("Setting the signs", "assets/type/*")) R.printPictures();      /* in a browser with the letters, later */
     if (step("Opening the view", "cooked/seen*")) Sight::load(R, cookedDir() + "seen.blk");      // a star: what a tier does not have is not waited for
-    if (step("Opening the view", "cooked/far*")) Distant::load(R, cookedDir() + "far.blk");
-    if (step("Opening the view", "cooked/plants*")) Plants::load(R, cookedDir() + "plants.blk");
+    if (step("Opening the view", "")) { Distant::load(R, cookedDir() + "far.blk"); Plants::load(R, cookedDir() + "plants.blk"); }      // in a browser each asks for its file while one is walking already
     if (step("Waking the people", "assets/person/*")) R.loadPeople(); if (!R.web && step("Waking the birds", "assets/birds/*,assets/dogs/*")) birdsLoad(R), dogsLoad(R), aloftLoad(R); if (step("Hanging the leaves", "assets/world/sprigs.bin")) R.loadSprigs(); if (step("Laying the paving", "assets/light/open.pak")) { R.loadOpenMap(); std::vector<uint8_t>().swap(R.openData); }
     for (int j = 0, m = R.materials(-1); j < m; j++) if (n++ == k) { if (words) *words = "Weathering brick and stone"; R.materials(j, needs); }
     return n;
