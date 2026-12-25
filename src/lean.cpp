@@ -1,0 +1,40 @@
+// Nothing that stands in a street stands quite upright: posts were set by eye, knocked by bumpers, lifted by frost and roots; bins and boxes stand on whatever the pavement does (BACKLOG no. 56 and 65).
+// Every copy gets a lean of its own, most of them hardly any, a few what one notices at a second look. It comes from the place alone, so it is the same after every start. gbuffer.vert reads it from ex[3]:
+// four bits of direction in the model's own frame and four of amount, a fifth of a degree each. What is stuck to a post goes with it.
+#include "world.h"
+#include "core.h"
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+
+#include <cstring>
+#include <string>
+#include <unordered_map>
+#include <vector>
+static const float STEP = .2f * PI / 180, DIR = PI / 8;
+// the byte for a thing at p turned by yaw that leans by up to most degrees; L: how far it then goes sideways for each metre of height, in the world
+uint8_t leanOf(vec2 p, float yaw, float most, vec2* L) {
+    const int x = int(std::lround(p.x * 20)), y = int(std::lround(p.y * 20)); const float h = hashf(x, y * 3 + 1); const int k = std::min(15, int(most * (.12f + .88f * h * h * h) / .2f + .5f)), d = int(hashf(x * 5 + 2, y) * 16) & 15;
+    if (L) { const float a = yaw + float(d) * DIR, t = std::tan(float(k) * STEP); *L = {std::cos(a) * t, std::sin(a) * t}; } return uint8_t(k ? k << 4 | d : 0);
+}
+static vec2 leanFrom(const Inst& i) { const float a = i.yaw + float(i.ex[3] & 15) * DIR, t = std::tan(float(i.ex[3] >> 4) * STEP); return {std::cos(a) * t, std::sin(a) * t}; }
+// the same for what was built into the still world since v0 and printed since i0, about a foot at height z
+void leanLast(MeshBuilder& b, size_t v0, size_t i0, float z, vec2 L) {
+    for (size_t k = v0; k < b.v.size(); k++) { vec3& p = b.v[k].p; p.x += L.x * (p.z - z); p.y += L.y * (p.z - z); }
+    if (b.ink) for (size_t k = i0; k < b.ink->size(); k++) { Ink& q = (*b.ink)[k]; q.o.x += L.x * (q.o.z - z); q.o.y += L.y * (q.o.z - z); for (vec3* e : {&q.r, &q.u}) { e->x += L.x * e->z; e->y += L.y * e->z; } }
+}
+void leanThings(World& w) {
+    struct Rule { const char* name; float most /* degrees */, reach /* metres to what is stuck to it */; };
+    static const Rule R[] = {{"muni_meter", 1.4f, .32f}, {"hydrant", 2.0f, .30f}, {"mailbox", 1.0f, .50f}, {"newsbox", 1.4f, .45f}, {"bike_rack", 1.6f, .50f}, {"bike_post", 1.4f, .40f}, {"bollard", 1.2f, .2f}, {"chain_bollard", 1.0f, .2f}, {"cl_flexpost", 3.0f, .15f}, {"cl_toter", 1.4f, .45f}, {"np_bin", 1.2f, .45f}, {"stop_", 1.4f, .30f}, {"rk_post", .8f, .1f}, {"cl_dock", .6f, .3f}, {"cone_sign", 2.0f, .3f}, {"cl_stand", 1.2f, .3f}};
+    struct Post { vec2 p; float z; vec2 L; float reach; }; std::unordered_map<int64_t, std::vector<Post>> at; auto cell = [](float x, float y, int i = 0, int j = 0) { return int64_t(std::floor(x) + i) * 100003 + int64_t(std::floor(y) + j); }; int n = 0, stuck = 0;
+    for (size_t k = 0; k < w.protos.size(); k++) {
+        const std::string& s = w.protos[k].name; const Rule* r = nullptr; for (auto& q : R) if (s.rfind(q.name, 0) == 0) r = &q; const bool done = s.rfind("parking_rail_", 0) == 0; if (!r && !done) continue;
+        for (Inst& i : w.inst[k]) { if (!done) i.ex[3] = leanOf({i.p.x, i.p.y}, i.yaw, r->most, nullptr); if (!i.ex[3]) continue; n++; at[cell(i.p.x, i.p.y)].push_back({{i.p.x, i.p.y}, i.p.z, leanFrom(i), done ? .15f : r->reach}); }
+    }
+    for (size_t k = 0; k < w.protos.size(); k++) {
+        const std::string& s = w.protos[k].name; bool on = false; for (const char* q : {"cl_sticker", "cl_tag", "cl_flyer", "cl_sleeve"}) on |= s.rfind(q, 0) == 0; if (!on) continue;
+        for (Inst& i : w.inst[k]) { const Post* b = nullptr; float m = 9; for (int x = -1; x < 2; x++) for (int y = -1; y < 2; y++) if (auto it = at.find(cell(i.p.x, i.p.y, x, y)); it != at.end()) for (auto& q : it->second) { const float d = length(q.p - vec2{i.p.x, i.p.y}); if (d < q.reach && d < m && i.p.z > q.z - .1f && i.p.z < q.z + 4) { m = d; b = &q; } }
+            if (b) { i.p.x += b->L.x * (i.p.z - b->z); i.p.y += b->L.y * (i.p.z - b->z); stuck++; } }
+    }
+    fprintf(stderr, "out of plumb: %d posts, boxes and bins, with %d things stuck to them\n", n, stuck);
+}
