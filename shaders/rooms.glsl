@@ -38,6 +38,7 @@ bool bustHit(vec3 P, vec3 dir, float tMax, out vec3 night, out vec3 day) {
     else if (p.z > .12 && p.z < .41 && p.y < .03) { float f = fract((length(vec2(p.x, p.z - .47)) - .05) * 26.); alb *= .72 + .28 * smoothstep(0., .35, f) * smoothstep(1., .8, f); }      // the folds of the cloak
     float up = .5 + .5 * n.z, key = max(dot(n, normalize(vec3(0., -1.2, 2.6 - (q.z - 2.)))), 0.), ring = max(dot(n, vec3(0., .8, .6)), 0.); night = alb * (.42 + .30 * up + 1.35 * key + .35 * ring); day = alb * (.40 + .75 * max(-n.y, 0.) + .30 * ring + .15 * up); return true;
 }
+float eyeKeeps() { return LAMPS > 0. ? clamp(exp2(.65 * min(0., texelFetch(uMat, ivec2(1000, ROOMPICS), 0).r + 2.8)), .08, 1.) : 1.; }      // how bright the eye sees lamps in rooms (eyeOnRooms in src/rooms.cpp). Broadway -2.2, Butler's door -.8; Low's porch -4, the barred windows of Hamilton -5 to -7
 vec3 roomPicture(vec3 o, vec3 d, vec3 S, float pic, vec3 tint, vec3 lamp, float day, float dist) {
     vec4 info = texelFetch(uMat, ivec2(int(pic), ROOMPICS), 0); float code = mod(info.x, 256.), hf = floor(info.x / 256.), px = 1.1 / PIXH; bool mir = fract(pic) > .25;
     vec3 p = clamp(o / S, vec3(.002, 0., .002), vec3(.998)), v = d / S; if (mir) { p.x = 1. - p.x; v.x = -v.x; } vec3 av = max(abs(v), vec3(1e-5)), e = (step(vec3(0.), v) - p * sign(v + 1e-9)); e = max(e, vec3(0.)) / av; float t1 = min(e.y, min(e.x, e.z));
@@ -53,7 +54,7 @@ vec3 roomPicture(vec3 o, vec3 d, vec3 S, float pic, vec3 tint, vec3 lamp, float 
     float shine = smoothstep(.72, .92, B.a) * (1. - hid), paint = sat(B.a * 2.) * (1. - shine); vec3 pt = mix(vec3(1.), tint, paint);
     vec2 lv = roomLevel(); vec3 gl; if ((pic > 15.9 && pic < 18.9 || pic > 29.9 && pic < 30.9) && dist < 60. && globes(int(pic), p * S, v * S, t, 1.1 / PIXH, gl)) return gl * lamp * (.50 * mix(lv.x, 1., .4));
     vec3 lit = A * info.y; float ll = dot(lit, vec3(.2126, .7152, .0722)); lit *= min(1., (.75 + .25 * ll) / max(ll, .01));      // the ceiling over a lamp, all one sees of a high room from below, does not burn
-    lamp *= min(1., 2.7 * uBounceK.w);      // after dark, near a lit window on a dark wall, the eye gets used to the window too (Renderer::eyeOnRooms)
+    lamp *= min(1., 2.7 * eyeKeeps());      // after dark, near a lit window on a dark wall, the eye gets used to the window too (Renderer::eyeOnRooms)
     return pt * (lit * (1. - shine) * lamp * (lv.x * .0195) + B.rgb * info.z * day * INTERIOR * (lv.y * .036) * dayTint()) + A * shine * lamp * (.50 * mix(lv.x, 1., .4));
 }
 // The room of a window that src/rooms.cpp has given one: its number stands in the instance. False if the pane does not lie in the wall the room belongs to.
