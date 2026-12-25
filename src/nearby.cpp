@@ -13,7 +13,7 @@ static uint32_t gap(std::vector<std::pair<uint32_t, uint32_t>>& used, uint32_t r
 // The light version of a cell or of a thing, or nothing as long as it has not come
 template <class C> static void lightCell(const Near& N, C& cells, size_t c) { const auto& w = N.cell[c]; cells[c].first = int(w.a); cells[c].last = int(w.v <= N.have[0] && w.i <= N.have[1] ? w.b : w.a); }
 // a finer version if it is there, else the one that is always there
-template <class G> static void showThing(const Near& N, G& pg, size_t k) { for (size_t l = 0; l < 3; l++) { const Near::Full* f = nullptr; for (size_t j = l; j < 3 && !f; j++) if (N.full[k * 3 + j].count) f = &N.full[k * 3 + j]; const auto& w = N.lod[k * 3 + l]; pg[k].first[l] = f ? f->first : w.a; pg[k].count[l] = f ? f->count : w.v <= N.have[2] && w.i <= N.have[3] ? w.b : 0; } }
+template <class G> static void showThing(const Near& N, G& pg, size_t k) { for (size_t l = 0; l < 3; l++) { if (N.lod[k * 3 + l].v == Near::NEVER) { pg[k].count[l] = 0; continue; } const Near::Full* f = nullptr; for (size_t j = l; j < 3 && !f; j++) if (N.full[k * 3 + j].count) f = &N.full[k * 3 + j]; const auto& w = N.lod[k * 3 + l]; pg[k].first[l] = f ? f->first : w.a; pg[k].count[l] = f ? f->count : w.v <= N.have[2] && w.i <= N.have[3] ? w.b : 0; } }
 void Renderer::arrive(bool shades) {      // shades: the maps of sun and lamps are drawn anew
     if (shades) { shKey = -1; std::fill(shade.stale.begin(), shade.stale.end(), uint8_t(1)); }
     auto& N = nearby; N.fullCell.resize(cells.size(), 0); N.full.resize(pg.size() * 3); if (N.cell.size() == cells.size()) for (size_t c = 0; c < cells.size(); c++) if (!N.fullCell[c]) lightCell(N, cells, c);
@@ -21,9 +21,9 @@ void Renderer::arrive(bool shades) {      // shades: the maps of sun and lamps a
 }
 // Metres from the eye until each piece is needed; below zero: it is
 void Renderer::askNearby(vec3 eye) {
-    auto& N = nearby; if (N.spot.size() != N.pack.of.size()) { N.spot.assign(N.pack.of.size(), {}); for (size_t p = 0; p < N.spot.size(); p++) { std::unordered_map<int64_t, size_t> at; auto& S = N.spot[p]; for (int t = N.pack.of[p].a; t < N.pack.of[p].b; t++) { const auto& T = N.thing[size_t(t)]; for (auto& i : world->inst[size_t(T.k)]) { const int x = int(std::floor(i.p.x / 8)), y = int(std::floor(i.p.y / 8)); auto r = at.emplace(int64_t(x) * 100000 + y, S.size()); if (r.second) S.push_back({x * 8 + 4.f, y * 8 + 4.f, T.range}); else S[r.first->second].range = std::max(S[r.first->second].range, T.range); } } } }
+    auto& N = nearby; if (N.spot.size() != N.pack.of.size()) { N.spot.assign(N.pack.of.size(), {}); for (size_t p = 0; p < N.spot.size(); p++) { std::unordered_map<int64_t, size_t> at; auto& S = N.spot[p]; for (int t = N.pack.of[p].a; t < N.pack.of[p].b; t++) { const auto& T = N.thing[size_t(t)]; for (auto& i : world->inst[size_t(T.k)]) { const int x = int(std::floor(i.p.x / 4)), y = int(std::floor(i.p.y / 4)); auto r = at.emplace(int64_t(x) * 100000 + y, S.size()); if (r.second) S.push_back({x * 4 + 2.f, y * 4 + 2.f, T.range}); else S[r.first->second].range = std::max(S[r.first->second].range, T.range); } } } }
     N.away[0].resize(N.square.of.size()); for (size_t k = 0; k < N.square.of.size(); k++) { const auto& c = cells[size_t(N.square.of[k].a)]; const float x = std::max(0.f, std::max(c.lo.x - eye.x, eye.x - c.hi.x)), y = std::max(0.f, std::max(c.lo.y - eye.y, eye.y - c.hi.y)); N.away[0][k] = std::sqrt(x * x + y * y) - N.reach; }
-    N.away[1].resize(N.pack.of.size()); for (size_t k = 0; k < N.spot.size(); k++) { float d = 1e9f; for (auto& s : N.spot[k]) { const float x = s.x - eye.x, y = s.y - eye.y; d = std::min(d, std::sqrt(x * x + y * y) - 5.7f - s.range); } N.away[1][k] = d; }
+    N.away[1].resize(N.pack.of.size()); for (size_t k = 0; k < N.spot.size(); k++) { float d = 1e9f; for (auto& s : N.spot[k]) { const float x = s.x - eye.x, y = s.y - eye.y; d = std::min(d, std::sqrt(x * x + y * y) - 2.9f - s.range); } N.away[1][k] = d; }
 }
 // Brings at most so many pieces; true: all that is needed at once is there
 bool Renderer::stepNearby(vec3 eye, int most) {
