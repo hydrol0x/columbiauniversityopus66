@@ -1,5 +1,5 @@
 // The page's own small picture of a player: the same meshes and pictures as in the engine (web/bodies, made by tools/person/web_bodies.py), one WebGL2 context for all of them, copied into whichever canvas asks.
-const here = p => new URL(p, import.meta.url).href;
+import { file as here } from './config.js';
 export const WINDOW = [.29, .18, .64], SIZE = 512, SHAPE = 48;      // FACE_U, FACE_V, FACE_S in src/person.h: the part of a head's picture that a face fills
 export const FACE = [[.611, .352, .231], [.156, .087, .055], [.440, .264, .192], [.429, .262, .191], [.107, .060, .038], [.105, .056, .036], [.366, .220, .153], [.381, .231, .165]];      // the skin in the middle of each head's picture, as in src/look.cpp
 export const toLinear = s => s < .04045 ? s / 12.92 : ((s + .055) / 1.055) ** 2.4, toCode = l => l <= 0 ? 0 : l >= 1 ? 1 : l < .0031308 ? l * 12.92 : 1.055 * l ** (1 / 2.4) - .055;

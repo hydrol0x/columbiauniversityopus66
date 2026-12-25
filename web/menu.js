@@ -1,12 +1,13 @@
 // The door: who one is (name, school, a face from a photo or one of three ready-made characters), and the way back in for those who have been here.
 import { list as schools } from './schools.js';
 import { store } from './net.js';
+import { file } from './config.js';
 
 const $ = i => document.getElementById(i), PHONE = matchMedia('(pointer:coarse)').matches;
-let avatar = null; export const faces = () => avatar ||= import('./avatar.js').catch(e => { avatar = null; throw e; });      // several megabytes with what finds the face: only for those who want one
+let avatar = null; export const faces = () => avatar ||= import('./avatar.js').catch(e => { avatar = null; throw e; }), letFaces = () => avatar;      // several megabytes with what finds the face: only for those who want one
 
 export async function createMenu(net, { onEnter, onSave, onCancel }) {
-  const characters = await (await fetch('characters.json')).json(), ready = id => characters.find(c => c.id === id), sameLook = (a, b) => JSON.stringify({ ...a, face: null }) === JSON.stringify({ ...b, face: null });
+  const characters = await (await fetch(file('characters.json'))).json(), ready = id => characters.find(c => c.id === id), sameLook = (a, b) => JSON.stringify({ ...a, face: null }) === JSON.stringify({ ...b, face: null });
   const readyOf = look => look && !look.face && characters.find(c => sameLook(c.look, look) || c.look.body === look.body)?.id;
   const form = $('form'), name = $('name'), school = $('school'); let mode = 'new';
   // what the photo has become: file, base (whose body), look, face (bytes, or null while it is the one that the server already has), busy: the promise that makes it
@@ -14,7 +15,7 @@ export async function createMenu(net, { onEnter, onSave, onCancel }) {
 
   for (const s of schools.all) school.add(new Option(s.name.includes(s.short) ? s.name : `${s.short}, ${s.name}`, s.id));
   for (const c of characters) {
-    const l = document.createElement('label'); l.className = 'tile'; const i = Object.assign(document.createElement('input'), { type: 'radio', name: 'who', value: c.id }), p = document.createElement('span'), m = Object.assign(new Image(), { src: `portraits/${c.id}.jpg`, alt: '', draggable: false }), t = document.createElement('span');
+    const l = document.createElement('label'); l.className = 'tile'; const i = Object.assign(document.createElement('input'), { type: 'radio', name: 'who', value: c.id }), p = document.createElement('span'), m = Object.assign(new Image(), { src: file(`portraits/${c.id}.jpg`), alt: '', draggable: false }), t = document.createElement('span');
     p.className = 'pic'; t.className = 'cap'; t.textContent = c.name; p.append(m); l.append(i, p, t); $('tiles').append(l);
     const b = document.createElement('label'), r = Object.assign(document.createElement('input'), { type: 'radio', name: 'body', value: c.id }), w = document.createElement('span'); w.textContent = c.name; b.append(r, w); $('bodies').append(b);
   }
@@ -75,7 +76,7 @@ export async function createMenu(net, { onEnter, onSave, onCancel }) {
     mode = m; still(); $('form').hidden = m === 'back'; $('back').hidden = m !== 'back'; $('cancel').hidden = m === 'new'; $('have').hidden = m !== 'new'; $('mast').hidden = false; busy(false); err('backsay', '');
     if (m === 'back') {
       $('backname').textContent = p.name; $('backschool').textContent = schools.short(p.school); const c = $('backface'), g = c.getContext('2d'), i = new Image(), pic = p.look?.face ? store.get('picture') : null; g.clearRect(0, 0, c.width, c.height); i.onload = () => { const k = Math.max(c.width / i.width, c.height / i.height); g.drawImage(i, (c.width - i.width * k) / 2, (c.height - i.height * k) / 2, i.width * k, i.height * k); };
-      if (pic || !p.look?.face) i.src = pic || `portraits/${readyOf(p.look) || characters[0].id}.jpg`; else net.face(p).then(b => bust(c, p.look, b)).catch(() => {});
+      if (pic || !p.look?.face) i.src = pic || file(`portraits/${readyOf(p.look) || characters[0].id}.jpg`); else net.face(p).then(b => bust(c, p.look, b)).catch(() => {});
     } else fill(p);
   }
   return { show, still, get mode() { return mode; }, say: w => err('backsay', w), warn: w => err('formerr', w) };

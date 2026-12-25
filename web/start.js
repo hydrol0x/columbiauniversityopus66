@@ -17,10 +17,10 @@ export function choose() {
 
 // -> the engine's module. Once the graphics card has held some of the world a second start needs the page anew: `spent` says so.
 export const spent = () => dead;
-export async function start({ canvas, go, onProgress, onLost }) {
+export async function start({ canvas, go, onProgress, onLost, onNews }) {
   const [{ boot }] = await Promise.all([import('./loader.js'), choose()]); let far = ''; tries.begin({ tier: plan.tier, share: plan.share }); tries.running(plan); const t0 = performance.now();
   try {
-    const engine = await boot({ canvas, tier: plan.tier, share: plan.share, go, onProgress, onStage(name) { tries.stage(far = name); }, onLost() { const away = document.hidden; dead = true; tries.lost(); onLost?.(away ? 'The graphics card has let go of the campus while the page was away.' : 'The campus was too much for the graphics of this device. It comes back with a little less detail.'); } });
+    const engine = await boot({ canvas, tier: plan.tier, share: plan.share, go, onProgress, onNews, onStage(name) { tries.stage(far = name); }, onLost() { const away = document.hidden; dead = true; tries.lost(); onLost?.(away ? 'The graphics card has let go of the campus while the page was away.' : 'The campus was too much for the graphics of this device. It comes back with a little less detail.'); } });
     tries.stage('walk'); engine.loadSeconds = (performance.now() - t0) / 1000; watch(engine); return engine;
   } catch (e) { if (far && far !== 'download') dead = true; if (/graphics memory/.test(e.message)) { tries.down(plan); e = Error('The campus did not fit into the memory of this device. Please try again: it then comes with a little less detail.'); } tries.end(); throw e; }
 }

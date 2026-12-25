@@ -16,7 +16,7 @@ export function base64(bytes) { let s = ''; for (let i = 0; i < bytes.length; i 
 
 export function createNet() {
   const heard = {}, people = new Map();      // people: id -> person as the server last described them, with the last known place
-  const net = { people, me: null, token: store.get('token'), state: 'off', on(k, f) { (heard[k] ||= []).push(f); return net; } };
+  const net = { people, me: store.get('token') && store.json('me'), token: store.get('token'), keep: 90 /* faces that the engine holds at a time, a megabyte each */, state: 'off', on(k, f) { (heard[k] ||= []).push(f); return net; } };
   const tell = (k, ...a) => { for (const f of heard[k] || []) f(...a); };
   const setState = s => { if (net.state !== s) { net.state = s; tell('state', s); } };
 
@@ -26,15 +26,15 @@ export function createNet() {
     const stop = new AbortController(), t = setTimeout(() => stop.abort(), wait); let r, j = null;
     try { r = await fetch(SERVER + 'api/' + path, { method, headers: head, body: body && JSON.stringify(body), signal: stop.signal, cache: 'no-store' }); try { j = await r.json(); } catch { /* no words came with it */ } }
     catch { throw new Refusal('The server cannot be reached.', 0); } finally { clearTimeout(t); }
-    // a host without the server behind it answers with its own page
-    if (!r.ok) throw new Refusal(j?.error || (r.status >= 500 || r.status === 404 ? 'The server cannot be reached.' : 'The server refused this.'), r.status >= 500 || (r.status === 404 || r.status === 405) && !j?.error ? 0 : r.status);
+    // a refusal without words is not from our server: a host without it behind the page, or Cloudflare when the free allowance of the day is used up. Then one goes on alone, as when nothing answers
+    if (!r.ok) throw new Refusal(j?.error || 'The server cannot be reached.', r.status >= 500 || !j?.error ? 0 : r.status);
     if (!j && r.status !== 204) throw new Refusal('The server cannot be reached.', 0);
     return j;
   }
-  const mine = p => { net.me = p; store.set('me', JSON.stringify({ name: p.name, school: p.school, look: p.look })); tell('me', p); return p; };
+  const mine = p => { net.me = p; store.set('me', JSON.stringify({ id: p.id, name: p.name, school: p.school, look: p.look })); tell('me', p); return p; };
   const keep = ({ token, person }) => { net.token = token; store.set('token', token); return mine(person); };
   net.world = () => api('GET', 'world', null, 6000);
-  net.join = who => api('POST', 'join', { name: who.name, school: who.school, look: who.look, ...(who.face ? { face: base64(who.face) } : {}) }, 20000).then(keep);
+  net.join = who => api('POST', 'join', { once: who.once ||= [...crypto.getRandomValues(new Uint8Array(12))].map(b => b.toString(16).padStart(2, '0')).join('') /* asked again after an answer that got lost, the same character comes back and not a second one */, name: who.name, school: who.school, look: who.look, ...(who.face ? { face: base64(who.face) } : {}) }, who.face ? 20000 : 10000).then(keep);
   net.whoAmI = () => api('GET', 'me', null, 8000).then(j => mine(j.person));
   net.change = what => api('PUT', 'me', 'face' in what && what.face ? { ...what, face: base64(what.face) } : what, 20000).then(j => mine(j.person));
   net.pair = () => api('POST', 'pair').then(j => j.code);
@@ -50,6 +50,7 @@ export function createNet() {
 
   // ---- the engine
   let engine = null, decode = null; const given = new Map(), broken = new Set(); let fetching = 0;
+  const bare = id => { given.delete(id); engine?._on_face(id, 0, 0); };
   const words = (f, id, look) => engine.ccall(f, null, ['number', 'string'], [id, JSON.stringify(look)]);
   const put = p => {      // one other person into the world, with all that is known
     if (!engine || p.id === net.me?.id) return; words('on_person', p.id, p.look);
@@ -63,7 +64,8 @@ export function createNet() {
   const far = p => { const s = net.here; return s ? Math.hypot(p.x - s.x, p.y - s.y) : 0; };
   net.near = null;      // set by the page: ids that have a name tag at the moment, with their distances (Map), so that wanderers count where they are now and not where they were left
   async function faces() {      // the nearest first and one after the other: each is a picture to be unpacked
-    if (!engine || !decode || fetching) return; let who = null, d0 = 140; const seen = net.near?.() || new Map();
+    if (!engine || !decode || fetching) return; const seen = net.near?.() || new Map(); if (given.size >= net.keep) for (const id of [...given.keys()]) { if (!seen.has(id)) bare(id); if (given.size < net.keep * .8) break; }
+    let who = null, d0 = given.size < net.keep * .6 ? 140 : given.size < net.keep ? 60 : 0;
     for (const p of people.values()) { const f = p.look?.face; if (!f || given.get(p.id) === f || broken.has(f)) continue; const d = seen.get(p.id) ?? (p.online ? far(p) : Infinity); if (d < d0) d0 = d, who = p; }
     if (!who) return; fetching = 1; const f = who.look.face;
     try { const got = await decode(await net.face(who)); if (people.get(who.id)?.look.face === f) { net.giveFace(who.id, got); given.set(who.id, f); } } catch (e) { if (e.status !== 0) broken.add(f); } finally { fetching = 0; }
@@ -77,14 +79,14 @@ export function createNet() {
   let full = ''; Object.defineProperty(net, 'full', { get: () => full });      // the server's words while there is no room
   let ws = null, want = false, tries = 0, again = 0, heardAt = 0;
   const gone = id => { people.delete(id); given.delete(id); engine?._on_gone(id); };
-  const learn = p => { if (p.id === net.me?.id) return mine({ ...net.me, ...p }); const old = people.get(p.id); if (old && old.look?.face !== p.look?.face) given.delete(p.id); people.set(p.id, p); put(p); };
+  const learn = p => { if (p.id === net.me?.id) return mine({ ...net.me, ...p }); const old = people.get(p.id); if (old && old.look?.face !== p.look?.face) bare(p.id); people.set(p.id, p); put(p); };
   const on = {
     hi(m) {
       clock(m.now, .1); mine(m.you); tries = 0; full = ''; const now = new Set(m.people.map(p => p.id)); for (const id of [...people.keys()]) if (!now.has(id)) gone(id);
       for (const p of m.people) if (p.id !== m.you.id) learn(p); people.delete(m.you.id); sent = null; setState('on'); tell('people'); ping(); setTimeout(ping, 1500);
     },
     in(m) { learn(m.p); tell('people'); }, out(m) { learn(m.p); tell('people'); },
-    look(m) { const p = m.p; if (p.id === net.me?.id) return void mine({ ...net.me, ...p }); const old = people.get(p.id); if (old?.look?.face !== p.look?.face) given.delete(p.id); people.set(p.id, { ...old, ...p }); if (engine) words('on_person', p.id, p.look); tell('people'); },
+    look(m) { const p = m.p; if (p.id === net.me?.id) return void mine({ ...net.me, ...p }); const old = people.get(p.id); if (old?.look?.face !== p.look?.face) bare(p.id); people.set(p.id, { ...old, ...p }); if (engine) words('on_person', p.id, p.look); tell('people'); },
     gone(m) { gone(m.id); tell('people'); },
     pong(m) { clock(m.now, Math.max(.001, local() - m.c)); },
     bye(m) { if (m.why === 'elsewhere' || m.why === 'deleted') { want = false; setState(m.why === 'deleted' ? 'refused' : m.why); } },      // for any other reason the page connects again by itself
@@ -115,7 +117,7 @@ export function createNet() {
   // ---- my own movement: at most ten a second and only what is new
   let sent = null, sentAt = 0; const out = new DataView(new ArrayBuffer(20)), wrap = a => ((Math.round(a * TURN) % 65536) + 65536) % 65536;
   function move() {
-    const p = engine._on_state() >>> 2; if (!p) return; const h = engine.HEAPF32, x = h[p + 5], y = h[p + 6], z = h[p + 7]; net.here = { x, y, z, heading: h[p + 3], view: h[p + 4], camera: h[p + 8] };
+    const p = engine._on_state() >>> 2; if (!p) return; const h = engine.HEAPF32, x = h[p + 5], y = h[p + 6], z = h[p + 7]; net.here = { x, y, z, heading: h[p + 3], view: h[p + 4], camera: h[p + 8], seat: h[p + 9] };
     if (ws?.readyState !== 1 || net.state !== 'on') return;
     const now = [h[p] & 31, Math.max(-127, Math.min(127, Math.round(h[p + 1] / DEG90 * 127))), Math.max(0, Math.min(255, Math.round(h[p + 2] * 20))), wrap(h[p + 3]), wrap(h[p + 4]), x, y, z];
     if (!now.every(Number.isFinite) || sent && now.every((v, i) => i < 5 ? Math.abs(v - sent[i]) <= (i === 1 ? 1 : i > 2 ? 90 : 0) : Math.abs(v - sent[i]) < .01)) return;
