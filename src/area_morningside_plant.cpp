@@ -52,6 +52,9 @@ const std::vector<std::vector<vec2>>& parkTrails(const World& w) {
         fprintf(stderr, "%s: %zu trodden side paths\n", e ? "riverside" : "morningside", T.size() - n0); if (getenv("TRAILS")) for (size_t k = n0; k < T.size(); k++) fprintf(stderr, "trail %.1f %.1f  %.1f %.1f\n", T[k][0].x, T[k][0].y, T[k].back().x, T[k].back().y); }
     return T;
 }
+// earth worn bare by feet and wheels in short pieces: along the park's kerb of Riverside Drive and beside Cherry Walk
+void cherryWear(const World& w, std::vector<std::vector<vec2>>& T); float parkKerbX(float y);
+std::vector<std::vector<vec2>> parkWear(const World& w) { std::vector<std::vector<vec2>> T; if (!w.ground.count("rp_wood")) return T; cherryWear(w, T); for (float y = -690; y < 690; y += 1.5f) { if (fbm2(y * .06f, 3, 2) < .44f) continue; auto P = [&](float t) { return vec2{parkKerbX(t) - .32f - .55f * fbm2(t * .19f, 31, 2), t}; }; T.push_back({P(y), P(y + 1.5f)}); } return T; }
 static float trailFar(const World& w, vec3 p) { float d = 99; for (auto& t : parkTrails(w)) { if (std::fabs(t[t.size() / 2].x - p.x) > 30 || std::fabs(t[t.size() / 2].y - p.y) > 30) continue; for (auto& q : t) d = std::min(d, std::hypot(q.x - p.x, q.y - p.y)); } return d; }
 static void plantPark(World& w, bool river, Rng& g) {
     static const bool none = getenv("NOPARKSMALL"); if (none) return;

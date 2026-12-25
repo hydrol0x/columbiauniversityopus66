@@ -7,7 +7,7 @@
 #include <unordered_map>
 namespace {
 const float Y0 = -690, ST = 2; const int N = 572; struct Row { float a = 1e9f, b = -1e9f; bool on() const { return b > a; } };      // western and eastern edge of the walk every two metres
-std::vector<Row> rows(World& w) {
+std::vector<Row> rows(const World& w) {
     std::vector<Row> R(static_cast<size_t>(N)); for (const char* n : {"rp_cherry", "rp_slab"}) { auto it = w.ground.find(n); if (it == w.ground.end()) continue;
         for (auto& t : it->second) { const vec3 q[3] = {t.a, t.b, t.c}; const float lo = std::min({q[0].y, q[1].y, q[2].y}), hi = std::max({q[0].y, q[1].y, q[2].y}); for (int k = std::max(0, int(std::ceil((lo - Y0) / ST))); k < N && Y0 + k * ST <= hi; k++) { const float y = Y0 + k * ST; for (int e = 0; e < 3; e++) { const vec3 a = q[e], b = q[(e + 1) % 3]; if ((a.y - y) * (b.y - y) > 0 || std::fabs(a.y - b.y) < 1e-5f) continue; const float x = a.x + (b.x - a.x) * (y - a.y) / (b.y - a.y); auto& r = R[size_t(k)]; r.a = std::min(r.a, x); r.b = std::max(r.b, x); } } } }
     return R;
@@ -46,4 +46,8 @@ static void oldPaths(World& w) {
         for (; c >= 1; c--) { const vec2 p = spot(); const float a = g.f() * 6.283f, L = g.range(.8f, 3.4f); addCrack(p, p + vec2{std::cos(a), std::sin(a)} * L, g.range(.1f, .4f), g.range(.005f, .015f), g.f() < .15f); }
         for (; q >= 1; q--) { const vec2 p = spot(); addPatch(p.x, p.y, p.x + g.range(.6f, 1.8f), p.y + g.range(.6f, 2.2f), g.f() < .6f ? .86f : 1.12f, 0, false, g.f() * 3.f); } } }
 }
-void cherryWalk(World& w) { oldPaths(w); const auto R = rows(w); marks(R); grass(w, R); thickets(w); litter(w, R); lean(w, R); }
+// where feet and tyres leave the asphalt on the river side, a strip of bare earth beside it a yard wide (panoramas at y = -190, -386, 103, 474); grass.cpp takes it into the map of the turf
+void cherryWear(const World& w, std::vector<std::vector<vec2>>& T) { const auto R = rows(w); for (int k = 1; k + 1 < N; k++) { auto &p = R[size_t(k)], &q = R[size_t(k) + 1]; if (!p.on() || !q.on() || std::fabs(p.a - q.a) > 2) continue; const float y = Y0 + k * ST; const bool much = (y > -520 && y < -330) || (y > -215 && y < -150) || (y > 70 && y < 125) || y > 440; if (fbm2(y * .035f, 5, 2) < (much ? .30f : .53f)) continue; auto o = [&](float t) { return .28f + .75f * fbm2(t * .12f, 21, 2); }; T.push_back({{p.a - o(y), y}, {q.a - o(y + ST), y + ST}}); if (much) T.push_back({{p.a - .12f, y}, {q.a - .12f, y + ST}}); } }
+void cherryWalk(World& w) {
+    if (getenv("SEAM")) for (float x = -574; x < -300; x += x < -540 ? 1.f : 6.f) { auto top = [&](float y) { float b = -99; std::string n; for (auto& kv : w.ground) for (auto& t : kv.second) { const float A = (t.b.x - t.a.x) * (t.c.y - t.a.y) - (t.b.y - t.a.y) * (t.c.x - t.a.x); if (std::fabs(A) < 1e-6f) continue; const float u = ((t.b.x - x) * (t.c.y - y) - (t.b.y - y) * (t.c.x - x)) / A, v = ((t.c.x - x) * (t.a.y - y) - (t.c.y - y) * (t.a.x - x)) / A; if (u < 0 || v < 0 || u + v > 1) continue; const float z = u * t.a.z + v * t.b.z + (1 - u - v) * t.c.z; if (z > b) { b = z; n = kv.first; } } return std::make_pair(b, n); }; const auto a = top(690.1f), p = top(699.7f), q = top(700.3f), r = top(706.1f); fprintf(stderr, "SEAM %.0f %.2f %.2f %s | %.2f %s %.2f | terrain %.2f %.2f walk %.2f %.2f\n", x, a.first, p.first, p.second.c_str(), q.first, q.second.c_str(), r.first, w.terrain.at(x, 699.7f), w.terrain.at(x, 700.3f), w.groundZ(x, 699.7f), w.groundZ(x, 700.3f)); }
+    oldPaths(w); const auto R = rows(w); marks(R); grass(w, R); thickets(w); litter(w, R); lean(w, R); }
