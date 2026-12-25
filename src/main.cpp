@@ -209,7 +209,6 @@ static int shots(App& a, const std::string& list, const std::string& dir, int W,
     std::istringstream file(list == "-" ? "" : readText(list)); std::istream& in = list == "-" ? std::cin : file; std::string l; bool steady = false; int clip = 0;
     while (std::getline(in, l)) {
         if (char nm[32]; true) { int on = 0; if (sscanf(l.c_str(), "set %31s %d", nm, &on) == 2) { if (!setSwitch(nm, on)) fprintf(stderr, "no switch %s\n", nm); steady = true; continue; } }
-        if (l == "reload") { a.r.reload(); continue; }
         if (l == "reload") { a.r.reload(); continue; } if (l.rfind("filmed ", 0) == 0) { gFilmed = float(atof(l.c_str() + 7)); continue; } if (l.rfind("split ", 0) == 0) { a.r.split = l[6] == '1'; continue; }
         if (birdLine(l, a.w) || dogLine(l, a.w) || personLine(l, a.r.people, a.w) || (l.rfind("act ", 0) == 0 && act(a, l, dir, W, H))) continue;
         if (l.rfind("cost ", 0) == 0 && l.rfind("cost of ", 0) != 0) {      // "cost FAR": what drawing the bodies placed before costs the card, seen from FAR metres in front (0: the first one's own look down at itself)
