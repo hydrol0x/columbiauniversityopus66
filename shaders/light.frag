@@ -112,10 +112,20 @@ vec3 lowSky(vec3 d, float south) { float g = smoothstep(.45, 1., -normalize(d.xy
 #define TIRED_DEEP .30
 #define TIRED_EDGE 1.35
 #define FAR_LIT .50
+// A hairline between two pieces of one wall is a fault of the model, and through it one would see the sky, a bright speck that flickers: what stands behind it is left out (sight.cpp). Such a pixel is lit as the wall beside it.
+// A hairline: the sky, one pixel wide, and on both sides at least two pixels of one plane, one kind and one direction. No leaves and no twigs
+vec2 shut(vec2 u, inout float d) {
+    ivec2 i = ivec2(gl_FragCoord.xy); for (int k = 0; k < 2; k++) {
+        ivec2 s = ivec2(1 - k, k); float a = texelFetch(uDepth, i - s, 0).r, b = texelFetch(uDepth, i + s, 0).r; if (max(a, b) >= 1. || min(a, b) <= 0.) continue;
+        float a2 = texelFetch(uDepth, i - s * 2, 0).r, b2 = texelFetch(uDepth, i + s * 2, 0).r; if (max(a2, b2) >= 1. || min(a2, b2) <= 0.) continue; float A = 1. / linZ(a), B = 1. / linZ(b), A2 = 1. / linZ(a2), B2 = 1. / linZ(b2);      // straight on along a plane
+        if (max(abs(B - A - 2. * (A - A2)), abs(B - A - 2. * (B2 - B))) > .004 * A) continue; vec4 n = texelFetch(uG1, i - s, 0), m = texelFetch(uG1, i + s, 0); if (abs(n.a - m.a) > .01 || length(n.xy - m.xy) > .2 || int(n.a * 3. + .5) > 1) continue; vec2 t = vec2(texelFetch(uG2, i - s, 0).a, texelFetch(uG2, i + s, 0).a); if (min(abs(t.x - .35), abs(t.y - .35)) < .01) continue;
+        d = a; return u - vec2(s) * uRes.zw; }
+    return u;
+}
 void main() {
-    float d = texture(uDepth, vUV).r; vec3 P = worldPos(vUV, d); vec3 V = uCam.xyz - P; float dist = length(V); V /= dist; vec3 col;
+    float d = texture(uDepth, vUV).r; vec2 at = d < 1. ? vUV : shut(vUV, d); vec3 P = worldPos(at, d); vec3 V = uCam.xyz - P; float dist = length(V); V /= dist; vec3 col;
     if (d >= 1.) { vec4 sk = textureLod(uSky, skyUV(-V), 0.); col = sk.rgb; vec3 D = -V; float mu = dot(D, uSunDir.xyz); float disc = smoothstep(cos(.0052), cos(.0042), mu); if (uMoon.w > 0.) col += moonSky(D, sk.a); col = (col + uDisc.rgb * (disc * sk.a)) * skyHeld(D) * lowSky(D, 1.); float net = smoothstep(.07, .14, -D.z) * uDisc.w; if (net > 0.) col = mix(col, vec3(.046, .042, .037) * giE(giFetch(uCam.xyz), vec3(0., 0., 1.)), net);      /* a gap in the ground shows dark earth in the shade, never sky (holes.cpp finds and counts them) */ o = vec4(col, 1.); return; }
-    vec4 g0 = texture(uG0, vUV), g1 = texture(uG1, vUV), g2 = texture(uG2, vUV); bool water = g2.a < -2.5; float glint = 0.; if (water) { glint = g2.b; g2.b = 0.; g2.a += 2.; } int who = g2.a < 0. && g2.b > 50. ? int(g2.b - 99.5) : 0; float thin = who == 1 ? sat((g2.b - 100.5625) / .875) : who == 3 ? sat((g2.b - 103.) / .4375) : 0.; if (who > 0) g2.b = 0.; /* of a person (person.frag): 101 skin, from 100.6 where it is thick to 101.4 at the rim of an ear, 102 hair, 103 loose feathers, to 103.44 the sleek coat of a dog, 104 a single leaf (aloft.frag), 105 clothes; else the lamps of a car */ if (g2.a < 0.) g2 = vec4(g2.z < 0. ? vec3(-g2.z, -g2.z * vec2(.022, .016)) : vec3(g2.z), -1. - g2.a); vec3 T = vec3(0.); vec3 alb = g0.rgb * g0.rgb, N = octDec(g1.xy); float rough = g1.z; int cls = int(g1.w * 3. + .5); if (cls == 2) { T = g2.rgb; g2.rgb = vec3(0.); }      /* what a leaf lets through (leaf.glsl) */ if (who == 4) { T = min(alb * vec3(1.35, 1.08, .62), .8 - alb * .8); who = 0; } bool pane = cls == 3 && rough < .1, coat = pane && rough > .066; float metal = cls == 1 || (pane && !coat) ? 1. : 0.; vec3 f0 = mix(vec3(who == 3 ? .014 + .045 * thin : water ? .02 : .04), alb, metal); vec4 aob = texture(uAO, vUV); float ao = aob.r * g0.a; if (who == 1) ao = mix(ao, 1., .3); if (cls == 2 && g2.a > 1.5) ao = mix(1., aob.r, .5) * g0.a; float rnd = ign(gl_FragCoord.xy + 5.588238 * mod(FRAME, 64.)); float a = max(rough * rough, .002);
+    vec4 g0 = texture(uG0, at), g1 = texture(uG1, at), g2 = texture(uG2, at); bool water = g2.a < -2.5; float glint = 0.; if (water) { glint = g2.b; g2.b = 0.; g2.a += 2.; } int who = g2.a < 0. && g2.b > 50. ? int(g2.b - 99.5) : 0; float thin = who == 1 ? sat((g2.b - 100.5625) / .875) : who == 3 ? sat((g2.b - 103.) / .4375) : 0.; if (who > 0) g2.b = 0.; /* of a person (person.frag): 101 skin, from 100.6 where it is thick to 101.4 at the rim of an ear, 102 hair, 103 loose feathers, to 103.44 the sleek coat of a dog, 104 a single leaf (aloft.frag), 105 clothes; else the lamps of a car */ if (g2.a < 0.) g2 = vec4(g2.z < 0. ? vec3(-g2.z, -g2.z * vec2(.022, .016)) : vec3(g2.z), -1. - g2.a); vec3 T = vec3(0.); vec3 alb = g0.rgb * g0.rgb, N = octDec(g1.xy); float rough = g1.z; int cls = int(g1.w * 3. + .5); if (cls == 2) { T = g2.rgb; g2.rgb = vec3(0.); }      /* what a leaf lets through (leaf.glsl) */ if (who == 4) { T = min(alb * vec3(1.35, 1.08, .62), .8 - alb * .8); who = 0; } bool pane = cls == 3 && rough < .1, coat = pane && rough > .066; float metal = cls == 1 || (pane && !coat) ? 1. : 0.; vec3 f0 = mix(vec3(who == 3 ? .014 + .045 * thin : water ? .02 : .04), alb, metal); vec4 aob = texture(uAO, at); float ao = aob.r * g0.a; if (who == 1) ao = mix(ao, 1., .3); if (cls == 2 && g2.a > 1.5) ao = mix(1., aob.r, .5) * g0.a; float rnd = ign(gl_FragCoord.xy + 5.588238 * mod(FRAME, 64.)); float a = max(rough * rough, .002);
     float dirt = 0.; if (pane && !coat) { dirt = g2.a; g2.a = 1.; if (dirt > 0.) { float e = min(.4, puttyDust(P, N, dist, rnd) * min(.26, .06 + dirt * 5.)); dirt = 1. - (1. - dirt) * (1. - e); g2.rgb *= 1. - e; } }
     if (cls < 2 && !water) N = rounded(N, P, d, dist);
     if (dot(N, V) < .02) N = normalize(N + V * (.02 - dot(N, V)));
@@ -146,7 +156,7 @@ void main() {
     if (river) env = skyPane(skyL(normalize(vec3(R.xy, max(R.z, .02))), 1. + rough * 6.5));      // water shows the sky in the sky's own colour
     float so = sat(pow(nv + ao, exp2(-16. * rough - 1.)) - 1. + ao);
 #if TIER > 0
-    vec4 ssr = texture(uSSR, vUV);
+    vec4 ssr = texture(uSSR, at);
 #else
     vec4 ssr;
 #define NOSSR
