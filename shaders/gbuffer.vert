@@ -73,10 +73,10 @@ void main() {
         float low = max(0., ax.w * -.965 - q.y); q.y += low; p.x += sign(p.x) * low * .5 * step(.5, abs(n.x)); if (fr) { float xc = sign(p.x) * CX[uCar], sc = cos(steer), ss = sin(steer), x = p.x - xc; p.x = xc + x * sc - q.x * ss; q.x = x * ss + q.x * sc; n.xy = vec2(n.x * sc - n.y * ss, n.x * ss + n.y * sc); } p.yz = q + vec2(fr ? ax.x : ax.y, ax.w); ln = n; }
   #endif
     if (uCar > 0) { L = p; p *= iS.z; p.z += dot(p.xy, iS.xy); n = normalize(vec3(n.xy - iS.xy * n.z, n.z)); int sw = int(iE.x * 255. + .5); if ((sw & 4) != 0 && uMisc2.x < .5 || (sw & 8) != 0 && uMisc2.x > .5) p = vec3(0); }      // stands on the slope of the street; some are on their way only in the evening, others only by day
-    else if (uKind == 0) { p = vec3(p.x * iS.z + aUV.x * iS.x, p.y * iS.z, p.z * iS.z + aUV.y * iS.y + cy * iS.x); L = p;
+    else if (uKind == 0) { bool lies = iS.x > 50.; vec2 st = lies ? vec2(0.) : iS.xy; p = vec3(p.x * iS.z + aUV.x * st.x, p.y * iS.z, p.z * iS.z + aUV.y * st.y + cy * st.x); L = p; if (lies) { st = vec2(iS.x - 100., iS.y); p.z += dot(p.xy, st); n = normalize(vec3(n.xy - st * n.z, n.z)); }      // a bench or a row of bins on sloping ground: moves.txt, settle.cpp
   #if KIND == 0
         if (iE.w > 0.) { int e = int(iE.w * 255. + .5); float d = float(e & 15) * .39269908, t = float(e >> 4) * .0034907; vec2 l = t * vec2(cos(d), sin(d)); p.xy += l * p.z; n = normalize(vec3(n.xy, n.z - dot(n.xy, l))); }      // out of plumb: src/lean.cpp
-        if (mat == FABRICM && aE.w < .5 && aUV.y < -.5 && iS.x > .1) { vec2 h = fract(iS.w * vec2(73.17, 419.3) + iP.z * vec2(.37, .71) + dot(iP.xy, vec2(.113, .217))); p.z += p.x * (h.x < .35 ? (h.y - .5) * .044 : (h.y - .5) * .008); }      // the lower edge of a shade: one in three hangs crooked, by up to 1.3 degrees
+        if (mat == FABRICM && aE.w < .5 && aUV.y < -.5 && iS.x > .1 && iS.x < 50.) { vec2 h = fract(iS.w * vec2(73.17, 419.3) + iP.z * vec2(.37, .71) + dot(iP.xy, vec2(.113, .217))); p.z += p.x * (h.x < .35 ? (h.y - .5) * .044 : (h.y - .5) * .008); }      // the lower edge of a shade: one in three hangs crooked, by up to 1.3 degrees
         if (mat == FABRICM && aE.w > .92 && aE.w < .94) {      // iS.x: from the middle of the pole to the cloth
             vec2 q = vec2(p.x - iS.x, -p.z), d = normalize(uWind.xy + vec2(1e-4, 0.)); float sd = iS.w * 40.; vec3 a = flagAt(q, sd), m = normalize(cross(flagAt(q + vec2(.03, 0.), sd) - a, flagAt(q + vec2(0., .03), sd) - a)); a += m * p.y; a.x += iS.x; m *= sign(n.y);
             p = vec3(d * a.x + vec2(-d.y, d.x) * a.y, a.z); n = vec3(d * m.x + vec2(-d.y, d.x) * m.y, m.z); }
@@ -112,7 +112,7 @@ void main() {
   #endif
     if (uKind == 0 && mat == SIGNM && aE.w > .92 && aE.w < .96) {      // a lens of a traffic light (models.cpp): 1 green, 2 amber, 3 red, 4 the hand, 5 the walker. Which is lit area_traffic.cpp writes into the copy
         int e = int(aE.x * 255. + .5), sv = int(iE.x * 255. + .5), sp = int(iE.y * 255. + .5); bool on = e < 4 ? e == (sv > 0 ? sv : 3) : e == 4 ? sp < 2 : sp == 3; lens = on ? 1. : 0.; gone = !on && e > 3; }
-    I = vec4(iS.x, iS.y, iS.w, dot(floor(iE.xyz * 255. + .5), vec3(1., 256., 65536.))); IC = iC; if ((aE.y > .1 || mat == VERDI) && uKind == 0) col.rgb *= iC.rgb;
+    I = vec4(iS.x > 50. ? vec2(0.) : iS.xy, iS.w, dot(floor(iE.xyz * 255. + .5), vec3(1., 256., 65536.))); IC = iC; if ((aE.y > .1 || mat == VERDI) && uKind == 0) col.rgb *= iC.rgb;
     if (uKind > 0) col.rgb *= iC.rgb;
   #if KIND == 2
     if (mat == 41) {      // plants of the beds (src/flora.cpp); iC: the colour their leaves turn, and how light this one is; iE: how far its flowers have aged, -, how far the leaves have turned, share of the flowers that are open
