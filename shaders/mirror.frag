@@ -4,9 +4,9 @@ in vec2 vUV; layout(location = 0) out vec4 o; uniform sampler2D uDepth, uG0, uG1
 #include "trace.glsl"
 void main() {
     vec4 g1 = texelFetch(uG1, ivec2(gl_FragCoord.xy), 0); if (g1.w < .9 || g1.z > .1) discard; float d = texelFetch(uDepth, ivec2(gl_FragCoord.xy), 0).r; if (d >= 1.) discard;
-    vec4 g0 = texelFetch(uG0, ivec2(gl_FragCoord.xy), 0); vec3 P = worldPos(vUV, d), N = octDec(g1.xy), V = uCam.xyz - P; float dist = length(V); V /= dist; float nv = sat(dot(N, V)); vec3 f0 = g1.z > .066 ? vec3(.045) : max(g0.rgb * g0.rgb, vec3(.003)); vec3 F = f0 + (1. - f0) * pow(1. - nv, g1.z > .066 ? 5. : 3.6);      // a pane has two faces: together they give back more at a slant than one (exact for glass of 1.52 to within .01)
+    vec4 g0 = texelFetch(uG0, ivec2(gl_FragCoord.xy), 0); vec3 P = worldPos(vUV, d), N = octDec(g1.xy), V = uCam.xyz - P; float dist = length(V); V /= dist; float nv = sat(dot(N, V)); vec3 f0 = g1.z > .066 ? vec3(.04) : max(g0.rgb * g0.rgb, vec3(.003)); vec3 F = f0 + (1. - f0) * pow(1. - nv, g1.z > .066 ? 5. : 3.6);      // a pane has two faces: together they give back more at a slant than one (exact for glass of 1.52 to within .01)
    
-    vec3 R = reflect(-V, N); if (g1.z > .066) { vec2 j = gl_FragCoord.xy + 5.588 * mod(FRAME, 64.); R = normalize(R + (vec3(ign(j), ign(j + 31.7), ign(j + 73.1)) - .5) * (.018 + max(0., g1.z - (g1.z > .0842 ? .0872 : .0717)) * 4.)); }      // road film softens what the paint mirrors: sharp where it is clean
+    vec3 R = reflect(-V, N); if (g1.z > .066) { vec2 j = gl_FragCoord.xy + 5.588 * mod(FRAME, 64.); R = normalize(R + (vec3(ign(j), ign(j + 31.7), ign(j + 73.1)) - .5) * (.004 + max(0., g1.z - (g1.z > .0842 ? .0872 : .0717)) * 4.)); }      // road film softens what the paint mirrors: sharp where it is clean
     vec3 sky; bool hit; float far; vec3 col = mirrorTrace(P, N, R, dist, hit, sky, far);
     if (g0.a < 1. && g1.z < .066) col = mix(col, vec3(.20, .19, .175) * giE(giFetch(P + N * 1.6), N), 1. - g0.a);      // the reveal the pane stands in
     if (hit && R.z < 0. && g1.z > .066) col *= mix(.22, 1., smoothstep(.2, 3.4, far));      // a car keeps the light off the ground it stands on
