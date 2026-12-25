@@ -13,7 +13,7 @@ static uint32_t gap(std::vector<std::pair<uint32_t, uint32_t>>& used, uint32_t r
 // The light version of a cell or of a thing, or nothing as long as it has not come
 template <class C> static void lightCell(const Near& N, C& cells, size_t c) { const auto& w = N.cell[c]; cells[c].first = int(w.a); cells[c].last = int(w.v <= N.have[0] && w.i <= N.have[1] ? w.b : w.a); }
 // a finer version if it is there, else the one that is always there
-template <class G> static void showThing(const Near& N, G& pg, size_t k) { for (size_t l = 0; l < 3; l++) { const Near::Full* f = nullptr; for (size_t j = l; j < 3 && !f; j++) if (N.full[k * 3 + j].count) f = &N.full[k * 3 + j]; const auto& w = N.lod[k * 3 + l]; pg[k].first[l] = f ? f->first : w.a; pg[k].count[l] = f ? f->count : w.v <= N.have[2] && w.i <= N.have[3] ? w.b : 0; } }
+template <class G> static void showThing(const Near& N, G& pg, size_t k) { for (size_t l = 0; l < 3; l++) { if (N.lod[k * 3 + l].v == Near::NEVER) { pg[k].count[l] = 0; continue; } const Near::Full* f = nullptr; for (size_t j = l; j < 3 && !f; j++) if (N.full[k * 3 + j].count) f = &N.full[k * 3 + j]; const auto& w = N.lod[k * 3 + l]; pg[k].first[l] = f ? f->first : w.a; pg[k].count[l] = f ? f->count : w.v <= N.have[2] && w.i <= N.have[3] ? w.b : 0; } }
 void Renderer::arrive(bool shades) {      // shades: the maps of sun and lamps are drawn anew
     if (shades) { shKey = -1; std::fill(shade.stale.begin(), shade.stale.end(), uint8_t(1)); }
     auto& N = nearby; N.fullCell.resize(cells.size(), 0); N.full.resize(pg.size() * 3); if (N.cell.size() == cells.size()) for (size_t c = 0; c < cells.size(); c++) if (!N.fullCell[c]) lightCell(N, cells, c);
