@@ -1,7 +1,7 @@
 // Surfaces of the interiors (src/inside_mats.h names them). Each sends out what the traced light (vE) makes of its colour, and what it mirrors of its room (uEnv, seen from the middle of the room); light.frag adds the sun that comes in by the
 // windows, what the picture itself shows as reflection, and the shade near things throw. Scans: layers of the campus's own arrays, brought to a mean of one, so that the tint is the colour.
 in vec3 vP, vN, vE; in vec2 vUV; flat in vec4 vM; in vec3 vC; in vec4 vX; layout(location = 0) out vec4 o0; layout(location = 1) out vec4 o1; layout(location = 2) out vec4 o2;
-uniform highp sampler2DArray uAlb, uNrm; uniform highp sampler2DArray uEnv; uniform vec4 uEnvLo, uEnvHi, uEnvAt /* w: layer */; uniform vec4 uGlow /* x: strength of the lamps, y: daylight */;
+uniform highp sampler2DArray uAlb, uNrm; uniform highp sampler2DArray uEnv; uniform vec4 uEnvLo, uEnvHi, uEnvAt /* w: layer */; uniform vec4 uGlow /* x: strength of the lamps, y: daylight */; uniform highp vec3 uDay;
 #define L_WOOD 24.
 #define L_LIME 4.
 #define L_PAINT 20.
@@ -155,7 +155,7 @@ void main() {
     else if (kind == F_PLASTIC) { rough = .42; } else if (kind == F_RUBBER) { col = base * (.9 + .2 * vnoise(uv * 220.)); rough = .8;
         if (a0 > 0.) { float amt = a0 * .01, seen = sat(1.6 - gPx * 260.); vec3 fl = vec3(0.); for (int k = 0; k < 2; k++) { float s = k == 0 ? .024 : .011; vec2 q = uv / s + float(k) * 17.3, id = floor(q), h = hash22(id), d = fract(q) - .25 - .5 * h; float an = h.x * 6.28; d = vec2(d.x * cos(an) + d.y * sin(an), (d.y * cos(an) - d.x * sin(an)) * 1.7); float r = .10 + .13 * hash12(id + 5.), on = step(hash12(id + 9.), amt); fl += vec3(.62, .63, .64) * (.5 + .5 * h.y) * on * (1. - smoothstep(r - gPx / s, r + gPx / s, length(d))); } col = mix(base + vec3(.030) * amt, max(col, fl), seen); col *= .90 + .20 * fbm(uv * .9); rough = .43 + .07 * fbm(uv * 1.7); }
         if (a1 > 0.) { float g = a1 * .01, w = gPx / g, e = abs(fract(uv.x / g) - .5) * g; col *= 1. - .75 * line(uv.x / g, .008 / g, w); gBump.x += .35 * sign(fract(uv.x / g) - .5) * smoothstep(.5 * g - .010, .5 * g - .004, e) * sat(1.3 - gPx * 160.); } }
-    else if (kind == F_GLOW || kind == F_SHADE) { float L = a0 * .1 * uGlow.x; if (kind == F_GLOW) { emit = base * L * (.55 + .45 * nv); col = vec3(.5); E *= .4; rough = .25; } else { emit = base * L * (.72 + .28 * vnoise(uv * 300.)); rough = .8; } }
+    else if (kind == F_GLOW || kind == F_SHADE) { float L = a0 * .1 * uGlow.x; if (kind == F_GLOW) { emit = a1 > .5 && a1 < 1.5 ? base * uDay * a0 * .1 : base * L * (.55 + .45 * nv); col = vec3(.5); E *= .4; rough = .25; } else { emit = base * L * (.72 + .28 * vnoise(uv * 300.)); rough = .8; } }
     else if (kind == F_PAPER) { col = sheet(uv, a0, max(a1, 5.) * .01, base); rough = .7; }
     else if (kind == F_BOOKS) { float sh; vec3 n; vec3 v3 = vec3(dot(V, T), dot(V, B), nv); col = books(uv, v3, max(a0, 12.) * .01, a1, rough, n, sh, metal); N = normalize(T * n.x + B * n.y + N * n.z); E *= sh * (.55 + .45 * max(0., n.z)) * (1. + .5 * max(n.y, 0.)); so = sh; }
     else if (kind == F_BOARD) { float s = fbm(uv * vec2(1.3, 3.)) * .6 + vnoise(uv * vec2(9., 60.) + fbm(uv * 2.) * 4.) * .4; col = base * .9 + vec3(.055) * smoothstep(.35, .85, s) + .02 * vnoise(uv * 170.); rough = .72; }
