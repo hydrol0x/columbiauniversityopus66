@@ -327,7 +327,7 @@ void Renderer::group(size_t k) {
     auto& P = world->protos[k]; auto& I = world->inst[k]; pg[k].r.clear(); float cs = P.tree || P.foliage || P.vehicle ? 16.f : 32.f; auto kk = [&](const Inst& i) { if (P.vehicle && (i.ex[0] & 16)) return uint64_t(1) << 62 | uint64_t(i.seed * 1024); /* one that drives is a group of its own, behind all others: movers() */ return uint64_t(int(std::floor(i.p.x / cs)) + 4000) << 20 | uint64_t(int(std::floor(i.p.y / cs)) + 4000); }; std::stable_sort(I.begin(), I.end(), [&](const Inst& a, const Inst& b) { return kk(a) < kk(b); }); uint64_t last = ~0ull;
     for (size_t j = 0; j < I.size(); j++) { uint64_t q = kk(I[j]); if (q != last) { pg[k].r.push_back({uint32_t(j), 0, {1e9f, 1e9f, 1e9f}, {-1e9f, -1e9f, -1e9f}}); last = q; } auto& r = pg[k].r.back(); r.on = ++r.count; const float R = reach(k, I[j]); r.lo = vmin(r.lo, I[j].p - vec3{R, R, R}); r.hi = vmax(r.hi, I[j].p + vec3{R, R, R}); }
     pg[k].lo = {1e9f, 1e9f, 1e9f}; pg[k].hi = {-1e9f, -1e9f, -1e9f}; for (auto& r : pg[k].r) { pg[k].lo = vmin(pg[k].lo, r.lo); pg[k].hi = vmax(pg[k].hi, r.hi); }
-    pg[k].rows.clear();      // makeLists fills them again
+    squared = false;
 }
 // The meshes go to the graphics card last, and each is let go of as soon as it is there: from then on they would only cost memory.
 static void drop(Mesh& m) { std::vector<Vtx>().swap(m.v); std::vector<uint32_t>().swap(m.i); }
