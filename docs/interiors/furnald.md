@@ -1,6 +1,11 @@
 # Furnald Hall (BIN 1082163) - McKim, Mead & White, 1912-13; renovated 1996, lounge again 2022
 Marks: [D] documented, [C] engine (src/b_furnald.cpp), [E] estimate, [G] guess. Residence: lobby and lounge only.
-Read so far: search results' text only, no page or photograph opened. URLs marked nowhere as checked: a few may have moved.
+
+
+BUILT: src/in_furnald.cpp. What pictures settled [P]; it goes before everything below:
+- Plan of Columbia Housing on WikiCU (Furn_1001.jpg, first floor): ONE hall from the court to Broadway, x -116.92..-100.4, y -171.14..-160.42 (16.4 x 10.7 m), no columns in it. In the middle of the west wall the fireplace with two free columns 2.8 m apart before it; inside the door a porch 3.1 m wide that stands 1.4 m into the hall; two openings of 1.55 m in each long wall (x -111.63, -105.10) to stairs and lifts.
+- Furnaldmainlounge.jpg (WikiCU, ~2003) and unnamed-3.jpg (Bwog 2014): dark red-brown wood panelled to ~3 m, square pilasters of it to the ceiling beside every opening, over the doors a screen of wood with three slits of glass; cream plaster; ceiling of shallow plaster straps in octagons and ovals; floor of nine-inch tiles in many reds and browns; brass chandeliers with candles in two rings, opal bowls on the walls; seats of oak with slats and loose cushions; mantel of pale stone.
+- Guessed: ceiling height (45.56), pattern of the straps in detail, places of bust and tablet, everything loose. The two arches towards Broadway have their shades drawn: the shell has small sashes there.
 
 ## 1 Floors
 Ground floor 40.06 (door sill and landing) [C]; second ~42.9; main cornice 45.62..46.77; third ~46.0; then ~48.8 51.8 54.8 57.9 60.9 64.3 [E from window rows 40.83 43.72 46.77 49.59 52.62 55.58 58.74 61.72 65.10]. Ten floors by the residents' count incl. attic.

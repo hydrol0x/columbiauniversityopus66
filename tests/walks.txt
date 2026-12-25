@@ -22,7 +22,7 @@ furnald_door         -89 -166.2 180 10 0
 furnald_ramp         -98.4 -178.6 90 14 0
 furnald_area         -98.3 -180.1 270 10 0
 furnald_lane         -94.5 -192.5 180 6 0
-hamilton_steps       90.4 -155 90 14 0 15.9
+hamilton_steps       90.4 -155 90 20 0 26.5      # the door opens; through the lobby to its back wall
 hamilton_statue      86 -155 90 14 0 8.7
 hamilton_ramp        47.8 -144 90 12 0 22.6
 hamilton_window      79.33 -117 270 5 0 3.6
@@ -261,3 +261,16 @@ route lerner_balcony  -100.45 -206 42.22  -107.2 -213.1 44.6  270:7.1 180:6.75
 route lerner_cafe  -62.1 -199.5 40.17  -59.2 -217 40.17  270:3.4 0:2.9 270:15.2
 route lerner_out  -66 -198.6 40.17  -60.4 -192.0 40.1  0:5.6 90:6.6
 route lerner_stair3  -74.4 -206.6 47.85  -99.3 -206.9 53.0  180:1.3 90:2.95 180:11.3 270:3.25 180:13.6
+# into Hamilton Hall by the middle door, up the five steps and to the west stair; up it to the third floor and the seminar room; on to lecture room 702 under the roof; down again (src/in_hamilton.cpp)
+route ham_in  85.4 -139.9 41.13  85.4 -129.85 41.975  90:10.05
+route ham_stair  85.4 -129.85 41.975  71.9 -131.6 50.15  180:10.5 270:5.35 0:2.65 90:5.35 180:2.65 270:5.35 0:2.65 90:5.35 180:5.65 270:1.75
+route ham_702  77.55 -129.85 50.15  80.6 -129.85 67.30  180:2.65 270:5.35 0:2.65 90:5.35 180:2.65 270:5.35 0:2.65 90:5.35 180:2.65 270:5.35 0:2.65 90:5.35 180:2.65 270:5.35 0:2.65 90:5.35 0:3.05
+route ham_down  80.6 -129.85 67.30  74.9 -129.85 41.975  180:3.05 270:5.35 180:2.65 90:5.35 0:2.65 270:5.35 180:2.65 90:5.35 0:2.65 270:5.35 180:2.65 90:5.35 0:2.65 270:5.35 180:2.65 90:5.35 0:2.65 270:5.35 180:2.65 90:5.35 0:2.65 270:5.35 180:2.65 90:5.35
+# into John Jay Hall by the middle door of the campus front, through the passage into the dining hall and down its aisle; by the stair hall into the lounge and King's Table; the marble stair up, and the flight down to the door of JJ's Place (src/in_johnjay.cpp)
+route johnjay_dining  85.97 -232.4 39.63  66.3 -258.6 39.80  270:7.9 180:12.0 180:7.67 270:18.3
+route johnjay_lounge  85.97 -236.0 39.80  103.2 -251.9 39.80  270:2.0 0:6.9 270:2.3 0:8.1 270:3.1 0:2.2 270:8.5
+route johnjay_stair_up  96.0 -240.3 39.80  95.4 -249.3 42.275  180:0.6 270:9.0
+route johnjay_stair_down  96.0 -240.3 39.80  98.0 -249.6 36.665  0:2.0 270:9.3
+# into Furnald Hall by its door, through the porch, round the hearth and into the north-west passage; out again (src/in_furnald.cpp)
+route furnald_in  -97.6 -165.4 40.05  -111.6 -158.2 40.06  180:8.7 90:2.0 180:5.3 90:5.3
+route furnald_out  -106.5 -165.4 40.06  -97.4 -165.4 40.05  0:9.1
