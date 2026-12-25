@@ -1,0 +1,36 @@
+// What surfaces inside are made of. The numbers go on where the campus's own materials (world.h) end; those can be used as well: finishOf() says which of these they become. Colours are roots of the albedo, as everywhere.
+// a0 and a1 are the two numbers a surface carries with it (Kit::args); what they mean stands behind each name. MatDef of a finish: how bright it is on average for a white tint (for the light), whether it is metal.
+#pragma once
+#include "world.h"
+#define FINISHES(X) \
+    X(PLASTER, 1.f, 0) /* painted plaster; a0: how rough the trowel was, 0 .. 100 */ \
+    X(STONE, 1.f, 0) /* limestone; a0: height of a course in cm (0: one piece), a1: length of a stone in dm */ \
+    X(MARBLE, 1.f, 0) /* polished; a0: 0 white with grey veins, 1 green (Connemara), 2 red, 3 black, 4 cream (Istrian, Botticino), 5 grey, 6 rust breccia; a1: slabs of so many dm, 0 one piece */ \
+    X(GRANITE, 1.f, 0) /* polished; a1: slabs of so many dm */ \
+    X(WOOD, 1.f, 0) /* oak under varnish, grain along the length; a0: gloss 0 .. 100 (0: 55) */ \
+    X(PARQUET, 1.f, 0) /* a0: 0 strips, 1 herringbone, 2 blocks of five; a1: width of a strip in mm (0: 57) */ \
+    X(TERRAZZO, 1.f, 0) /* a1: brass strips every so many dm (0: none) */ \
+    X(TILE, 1.f, 0) /* glazed or ground; a0: edge in cm, a1: 0 square, 1 chequered, 2 running bond 2 : 1, 3 hexagons */ \
+    X(MOSAIC, 1.f, 0) /* small cubes of marble */ \
+    X(LINO, 1.f, 0) /* waxed vinyl; a0: tiles in cm, 0 sheet */ \
+    X(CARPET, 1.f, 0) /* a0: 0 plain loop pile, 1 tiles of 50 cm, 2 small figure */ \
+    X(RUG, 1.f, 0) /* knotted; texture coordinates from the middle, a0 and a1: half width and half length in dm */ \
+    X(CLOTH, 1.f, 0) X(LEATHER, 1.f, 0) \
+    X(BRONZE, 1.f, 1) X(GILT, 1.f, 1) X(STEEL, 1.f, 1) X(CHROME, 1.f, 1) \
+    X(IRON, 1.f, 0) /* painted metal */ X(PAINT, 1.f, 0) /* eggshell paint on wood or metal; a0: gloss 0 .. 100 (0: 45) */ X(PLASTIC, 1.f, 0) X(RUBBER, 1.f, 0) \
+    X(GLOW, 0.f, 0) /* gives light of its own; a0: brightness in hundreds of candela a square metre (a globe of 800 lm: 50) */ \
+    X(SHADE, 1.f, 0) /* lamp shade, lit from within; a0 as GLOW */ \
+    X(PAPER, .75f, 0) /* printed sheet; a0: which; texture coordinates in metres from its lower left corner, a1: width in cm */ \
+    X(BOOKS, .16f, 0) /* a shelf of books on one flat face: u along the shelf, v up from the board in metres; a0: height in cm between boards, a1: which books */ \
+    X(BOARD, .9f, 0) /* blackboard, wiped */ X(WHITE, 1.f, 0) /* whiteboard */ X(CORK, 1.f, 0) \
+    X(ACOUSTIC, 1.f, 0) /* hung ceiling; a0: edge of a tile in cm (0: 61) */ \
+    X(TILEVAULT, 1.f, 0) /* Guastavino's tiles in herringbone */ X(CONCRETE, 1.f, 0) X(BRICK, 1.f, 0) \
+    X(PANE, .05f, 0) /* dark glass */ X(SCREEN, .1f, 0) /* a0: 0 off */ X(DARK, .01f, 0) X(LEAF, 1.f, 0) \
+    X(SKYDOME, 1.f, 0) /* matt blue plaster of a dome */ X(ZODIAC, 1.f, 0) /* bronze let into marble: texture coordinates in metres, a0: sign 0 .. 11 */
+enum Finish : uint8_t { F_BEFORE = 159,
+#define X(n, k, m) F_##n,
+    FINISHES(X)
+#undef X
+    F_LAST };
+constexpr int F_FIRST = F_BEFORE + 1;
+static_assert(int(M_COUNT) < int(F_FIRST) && int(F_LAST) < 255, "finishes");

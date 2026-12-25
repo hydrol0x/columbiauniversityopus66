@@ -1,0 +1,57 @@
+// Buildings one can walk into. What the running program knows of an interior is a plan (assets/inside/NAME.plan, a few lines of text read at the start: hulls of the rooms, doors, windows) and a pack (assets/inside/NAME.pak: meshes, light,
+// reflections, collision), which is fetched when somebody comes near and given back when they are far. Both are made by "morningside --insidelight NAME" from src/in_NAME.cpp (inside_kit.h, inside_bake.cpp); docs/INTERIORS.md tells how to write one.
+#pragma once
+#include "bvh.h"
+#include "world.h"
+struct Renderer; struct Camera;
+namespace inside {
+constexpr int OUT = -1, SUNP = 6;      // the number of the outside among the rooms; places of the sun whose bounce is baked
+struct Box { vec3 lo, hi; bool has(vec3 p, float g = 0) const { return p.x > lo.x - g && p.y > lo.y - g && p.z > lo.z - g && p.x < hi.x + g && p.y < hi.y + g && p.z < hi.z + g; } };
+struct Room { std::string name; std::vector<Box> hull; };
+// A way from room to room or out. at: middle of its sill, on the outer face of an outside wall or in the middle of an inner one; yaw: as of the faces of buildings (0: the outside lies to the south), the way leads along local +Y from a to b.
+struct Gate { char kind = 'w' /* w window, d door to the outside, o opening between rooms */; vec3 at; float yaw = 0, w = 1, h = 2, d0 = 0, d1 = 0; /* from where to where along +Y the wall is cut */ int a = OUT, b = 0; bool arch = false;
+    int leaves = 0; float leafH = 2.2f, in = 0; /* of doors: how many leaves swing, their height, where they hang along +Y */ float swing = 95; /* degrees, inwards */ float glass = 1; /* windows: share of the light let through */
+    vec3 to(float x, float y, float z) const { const float c = std::cos(yaw), s = std::sin(yaw); return {at.x + x * c - y * s, at.y + x * s + y * c, at.z + z}; } vec3 from(vec3 p) const { const float c = std::cos(yaw), s = std::sin(yaw); p = p - at; return {p.x * c + p.y * s, p.y * c - p.x * s, p.z}; } };
+struct Plan { std::string name, title; std::vector<Room> room; std::vector<Gate> gate; Box all; int plug = -1 /* what closed the shell behind the doors and in the rooms: away when the interior is here */, dark = -1 /* what stood behind the panes: away when the eye is within */; std::vector<std::array<int, 2>> leaf; /* gate and prototype of each leaf that swings */ };
+bool readPlan(const std::string& text, Plan& p); std::string writePlan(const Plan& p);
+const std::vector<Plan>& plans();
+int roomAt(const Plan& p, vec3 q, bool* sill = nullptr);      // the room of a point, OUT if it is in none; sill: in the thickness of a wall, between a door's two sides
+
+// ---- the world's side (inside.cpp)
+void open(World& w);                       // last step of buildAll: reads the plans, cuts the shells at the doors and what stands in the rooms, lets the leaves of the doors swing
+bool within(vec3 p);                       // inside a building that can be entered
+int hollow(vec3 p);                        // 0 no interior here, 1 one that stands, -1 one whose pack is not here yet: nobody may walk in
+void follow(vec3 feet, float dt);          // once a frame for the walker: fetches and gives back packs, opens doors
+const Bvh* solid();                        // walls and furniture of the building one is near, or none: Bvh::also of the walker's mesh
+void settle(vec3 eye);                     // waits until everything near is there (stills and tests)
+bool heard(vec3 ear, vec3& door, float& open);      // is the ear inside, and where and how far open is the door by which sound comes in
+void hold(float doors);                    // stills: how far the doors stand open, -1 by who is near
+// ---- the renderer's side
+void begin(Renderer& r, const Camera& c, vec4 pl[6]);     // what can be seen; from within, the world outside is narrowed to what doors and windows show
+void cast(Renderer& r, const mat4& m, int map);           // into a shadow map
+void draw(Renderer& r, const Camera& c);
+void end(Renderer& r);
+// ---- tools (inside_bake.cpp, not in the browser)
+int bakeOne(const std::string& name, const std::string& dir);      // --insidelight NAME: traces the light and writes plan and pack
+bool prepare(World& w, const std::string& name);      // --inside NAME VIEWS DIR: the interior alone on a bare plain, without the campus; traced roughly unless its pack is newer than its source (RAYS=fine: as for the pack)
+// ---- the pack
+struct GVtx { int16_t p[3]; uint8_t mat, a0; int16_t n[2], uv[2]; uint8_t c[3], a1; uint16_t dayL; uint8_t dayC[2]; uint16_t lampL; uint8_t lampC[2]; uint8_t sun[SUNP]; uint8_t ao, a2; }; static_assert(sizeof(GVtx) == 36, "interior vertex");
+struct Part { int room = 0; vec3 org; float unit = 0; std::vector<GVtx> v; std::vector<uint32_t> i; std::vector<uint32_t> pid; std::vector<std::array<uint32_t, 2>> par; };      // fixed things of a room, light in every corner; pid, par: while it is being divided (inside_pack.cpp)
+struct Thing { std::string name; float reach[3] = {9, 25, 1e9f}; float R = 1; float unit = 0; std::vector<GVtx> v; std::vector<uint32_t> i; uint32_t first[3] = {}, count[3] = {}; int nlod = 1; };
+struct Put { int thing = 0, room = 0; vec3 p; float yaw = 0, scale = 1; uint8_t c[4] = {255, 255, 255, 0}; uint32_t day[12] = {}, lamp[12] = {}; uint8_t sun[SUNP] = {}; };      // light on six sides, at two heights
+constexpr int ENV = 64, ENVL = 5; constexpr int envSize() { int n = 0; for (int l = 0; l < ENVL; l++) n += (ENV >> l) * (ENV >> l); return n; }
+struct Mirror { Box box; vec3 at; float sunPart = 0 /* the sun's bounce as a share of the daylight, by place */; float sun[SUNP] = {}; float mean[2] = {1, 1}; std::vector<uint32_t> day, lamp; };      // what a room looks like from its middle, blurred level by level, octahedral
+struct Grid { vec3 org, cell; int n[3] = {0, 0, 0}; struct C { uint32_t day, lamp; int8_t dd[3], ld[3]; uint8_t sun[SUNP]; }; std::vector<C> c; };      // light in the air, for whoever walks there
+struct Pack { std::vector<Part> part; std::vector<Thing> thing; std::vector<Put> put; std::vector<Mirror> mirror; Grid grid; std::vector<vec3> colV; std::vector<uint32_t> colM; float lampsByDay = 1; };
+// Surfaces are divided until light can be told along them. A pack holds the undivided mesh and one bit for every edge and round, so the corners in between cost only their light, and that only as far as it differs from the mean of the two ends.
+void places(Part& p);                                                   // numbers the places where corners stand
+int divide(Part& p, const std::function<bool(uint32_t, uint32_t)>& want);      // one round: asked once for every edge between two places whether it is to be halved; how many were
+struct Made { uint32_t v = 0, i = 0; int rounds = 0; std::vector<uint8_t> bits; std::vector<uint32_t> base; };      // how a part was divided: corners and indices before, rounds, the answers, the undivided triangles
+std::vector<uint8_t> writePack(const Pack& p, const std::vector<Made>& how); bool readPack(const std::vector<uint8_t>& d, Pack& p);
+struct Unpack { std::vector<uint8_t> d; Pack p; bool step(); /* a few milliseconds of work; false when done */ bool bad = false; float done = 0; private: size_t at = 0; int stage = 0, k = 0, r = 0; size_t bit = 0; Made how; std::vector<uint8_t> tmp; bool take(void* to, size_t n); bool stream(std::vector<uint8_t>& o); };
+// Light is kept as brightness on a logarithmic scale and two shares of colour.
+inline uint16_t lightCode(vec3 c, uint8_t q[2]) { const float s = c.x + c.y + c.z; if (s < 1e-5f) { q[0] = q[1] = 85; return 0; } q[0] = uint8_t(clampf(c.x / s * 255 + .5f, 0, 255)); q[1] = uint8_t(clampf(c.z / s * 255 + .5f, 0, 255)); return uint16_t(clampf((std::log2(s) + 17) * 64 + .5f, 1, 2047)); }
+inline vec3 lightOf(uint16_t l, const uint8_t q[2]) { if (!l) return {0, 0, 0}; const float s = std::exp2(l / 64.f - 17), r = q[0] / 255.f, b = q[1] / 255.f; return {s * r, s * std::max(0.f, 1 - r - b), s * b}; }
+constexpr float SUNK = .25f;      // the largest bounce of the sun that is kept, as a share of its light square to the beam / pi
+vec3 sunSpot(int k); void sunMix(vec3 dir, float w[SUNP]);      // the places of the sun, and the shares of a direction
+}

@@ -14,6 +14,7 @@
 #include "people.h"
 #if __has_include("chapel_inside.h")
 #include "chapel_inside.h"
+#include "inside.h"
 #else
 namespace chapel { inline bool within(vec3) { return false; } }
 #endif
@@ -65,7 +66,7 @@ struct Sound {
     int pick(const std::string& fam) { auto& f = mixer().bank.of(fam); if (f.empty()) return -1; auto it = lastPick.find(fam); int k = g.i(int(f.size())); if (it != lastPick.end() && f.size() > 1) { const int l1 = it->second & 255, l2 = it->second >> 8; for (int q = 0; q < 6 && (k == l1 || (f.size() > 3 && k == l2)); q++) k = g.i(int(f.size())); lastPick[fam] = k | (l1 << 8); } else lastPick[fam] = k | (255 << 8); return f[size_t(k)]; }
     float amp(int clip, float spl) const { const Clip& c = mixer().bank.clips[size_t(clip)]; return gainOf(spl + adapt - FULL - (c.loop ? LOOP : SHOT) + c.add); }
     // St Paul's Chapel from within: what sounds outside comes in through the open door (nine to five), or hardly at all through the walls
-    float nave = 0; vec3 portal{69.8f, -.3f, 48.4f}; float ajar() const { return m.hour >= 9 && m.hour < 17 ? 1.f : 0.f; }
+    float nave = 0; vec3 portal{69.8f, -.3f, 48.4f}; bool house = false; float houseDoor = 0; /* another building one can enter (inside.cpp) */ float ajar() const { return house ? houseDoor : m.hour >= 9 && m.hour < 17 ? 1.f : 0.f; }
     float walled(vec3 p, bool diffuse) const { return nave < .01f || (!diffuse && chapel::within(p)) ? 0 : nave * mixf(23, 12 + 8 * std::log10(1 + length(portal - ear) / 4), ajar()); }      // decibels lost on the way in
     // how a sound at p with so many decibels at the ear arrives: which ear first, which duller, how much of it is the place's answer
     Ears hear(vec3 p, float g0, float o, float cut, bool diffuse) const {
@@ -298,7 +299,7 @@ struct Sound {
         auto ray = [&](int k) { Bvh::Hit h; if (k < ND) { const float an = 2 * PI * k / ND; const vec3 d{std::cos(an), std::sin(an), .02f}; const bool hit = walls->trace(ear, d, 90, h); dist[k] = hit ? h.t : 99; hitMat[k] = hit ? int(h.id) : 255; } else if (k < ND + NR) { const float an = 2 * PI * (k - ND + .5f) / NR; const bool hit = walls->trace(ear, {.82f * std::cos(an), .82f * std::sin(an), .572f}, 70, h); slope[k - ND] = hit ? h.t : 99; slopeMat[k - ND] = hit ? int(h.id) : 255; }
             else { static const vec3 D[4] = {{0, 0, 1}, {.45f, .1f, .89f}, {-.3f, .35f, .89f}, {-.1f, -.45f, .89f}}; const bool hit = walls->trace(ear, normalize(D[k - ND - NR]), 25, h); up[k - ND - NR] = hit ? h.t : 99; } };
         if (!probed) { for (int k = 0; k < NA; k++) ray(k); probed = true; } else for (int k = 0; k < 2; k++) { ray(probe); probe = (probe + 1) % NA; }
-        float c = 0, e = 0; for (float u : up) c += u < 12 ? .25f : 0.f; for (float d : dist) e += 1 - smoothstep(12, 60, d); e /= ND; const float k = std::min(1.f, dt / .5f); const bool first = roomAt == 0; { const float in = chapel::within(ear) ? 1.f : 0.f; nave = first ? in : nave + (in - nave) * std::min(1.f, dt / .25f); if (in > 0) c = 1; } cover = first ? c : cover + (c - cover) * k; shut = first ? e : shut + (e - shut) * k;
+        float c = 0, e = 0; for (float u : up) c += u < 12 ? .25f : 0.f; for (float d : dist) e += 1 - smoothstep(12, 60, d); e /= ND; const float k = std::min(1.f, dt / .5f); const bool first = roomAt == 0; { const bool h = inside::heard(ear, portal, houseDoor); if (h != house && (h || nave <= .01f)) { house = h; if (!h) portal = {69.8f, -.3f, 48.4f}; } const float in = chapel::within(ear) || h ? 1.f : 0.f; nave = first ? in : nave + (in - nave) * std::min(1.f, dt / .25f); if (in > 0) c = 1; } cover = first ? c : cover + (c - cover) * k; shut = first ? e : shut + (e - shut) * k;
         if (now - roomAt < .2 && !first) return; roomAt = now + 1e-6; const float hi = std::min(std::min(up[0], up[1]), std::min(up[2], up[3]));
         // what a sound meets on its way out: how much of it finds the sky, how far it is to the walls, how much they keep. From these the length of the tail (Eyring) and its strength against a sound at one's feet. A lawn hardly answers, a court for a second and a half, a porch at once and densely
         float out = 0, L = 0, L2 = 0, keep = 0; auto meets = [&](float d, float far, float w, int mat) { const bool hit = d < far; out += hit ? 0 : w; const float x = hit ? d : 60; L += hit ? w * x : 0; L2 += w * x * x; keep += hit ? w * soaks(mat) : 0; }; for (int i = 0; i < ND; i++) meets(dist[i], 90, .30f / ND, hitMat[i]); for (int i = 0; i < NR; i++) meets(slope[i], 70, .52f / NR, slopeMat[i]); for (float u : up) meets(u, 25, .18f / 4, M_LIMESTONE);
@@ -331,7 +332,7 @@ struct Sound {
         auto& f = mixer().bank.of(fam); const int n = int(f.size()) / 2; if (!VARIED_STEPS || n < 4) return pick(fam); uint32_t& h = tread[left].try_emplace(fam, 0xffffffu).first->second; int k = g.i(n); for (int q = 0; q < 12 && (k == int(h & 255) || k == int(h >> 8 & 255) || k == int(h >> 16 & 255)); q++) k = g.i(n); h = (h << 8 | uint32_t(k)) & 0xffffff; return f[size_t(2 * k + (left ? 1 : 0))];
     }
     void toe(const std::string& fam, float spl, float rate, float cut, bool left, float after = 0) { const float loud = vol(SND_STEPS); if (loud <= 0 || spl < 10) return; const int c = pickFoot(fam, left); if (c < 0) return; Ears e; const float x = amp(c, spl) * loud, pan = left ? -.10f : .10f; e.gl = x * (1 - pan); e.gr = x * (1 + pan); e.cl = e.cr = cut; e.send = .5f * slap; e.rate = rate * (left ? .985f : 1.015f) * g.range(.97f, 1.03f); mixer().play(c, e, 0, after > 0 ? -double(after) : 0., true); }
-    int underfoot() const { return nave > .5f ? int(M_MARBLE) : s->mat; }      // terrazzo in the chapel, marble in its choir: both polished stone
+    int underfoot() const { return nave > .5f && !house ? int(M_MARBLE) : s->mat; }      // terrazzo in the chapel, marble in its choir: both polished stone
     void sole(int mat, const Gait& q, float more = 0) {      // one foot comes down
         if (nave > .5f) mat = M_MARBLE; if (mat == M_LITTER && season(m.day, 120, 285, 12) > g.f()) mat = M_MULCH; /* last year's leaves have crumbled by the summer */ if (mat == M_ASPHALT && std::fabs(s->feet.x) < 116 && s->feet.y > -240 && s->feet.y < 190) mat = GROUND_COURT; /* no road */ if (mat == M_GRAVEL && s->feet.y < -152 && s->feet.x > 79 && s->feet.x < 93) mat = GROUND_DUST; /* the seats round the memorial */ if (mat == M_GRAVEL && std::fabs(s->feet.x - 57.9f) < 1 && std::fabs(s->feet.y + 20) < 4) mat = M_AGGREGATE; /* pebbles bound in cement on Buell's ramp */ const GroundSound& G = groundSound(mat);
         const float roof = smoothstep(.6f, .95f, cover), wet = a.wet * (1 - roof), snow = smoothstep(.12f, .6f, a.cover) * (1 - roof); const char how = gaitOf(q, G.soft); const bool L = q.left; const std::string f = std::string("step_") + G.name + "." + how; shoes = std::max(wet, shoes - .035f);

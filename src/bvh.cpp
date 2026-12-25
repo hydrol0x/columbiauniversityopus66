@@ -23,11 +23,14 @@ void Bvh::build(std::vector<vec3> v, const std::vector<uint32_t>& ids, uint32_t 
 static inline float slab(const Bvh::Node& n, vec3 o, vec3 inv, float tm) { float a = (n.lo.x - o.x) * inv.x, b = (n.hi.x - o.x) * inv.x, c = (n.lo.y - o.y) * inv.y, d = (n.hi.y - o.y) * inv.y, e = (n.lo.z - o.z) * inv.z, f = (n.hi.z - o.z) * inv.z; float t0 = std::max(std::max(std::min(a, b), std::min(c, d)), std::max(std::min(e, f), 0.f)), t1 = std::min(std::min(std::max(a, b), std::max(c, d)), std::min(std::max(e, f), tm)); return t0 <= t1 ? t0 : 1e30f; }
 static inline bool hitTri(const Bvh::Tri& t, vec3 o, vec3 d, float tm, float& out, float& det) { vec3 p = cross(d, t.e2); det = dot(t.e1, p); if (std::fabs(det) < 1e-12f) return false; float iv = 1 / det; vec3 s = o - t.a; float u = dot(s, p) * iv; if (u < 0 || u > 1) return false; vec3 q = cross(s, t.e1); float v = dot(d, q) * iv; if (v < 0 || u + v > 1) return false; out = dot(t.e2, q) * iv; return out > 1e-4f && out < tm; }
 bool Bvh::trace(vec3 o, vec3 d, float tm, Hit& h) const {
+    if (also) { Hit g, q; const bool there = also->trace(o, d, tm, g), here = alone(o, d, there ? g.t : tm, q); h = here ? q : g; return here || there; } return alone(o, d, tm, h);
+}
+bool Bvh::alone(vec3 o, vec3 d, float tm, Hit& h) const {
     if (nodes.empty()) return false; h.t = tm; bool any = false; vec3 inv{1 / (std::fabs(d.x) < 1e-9f ? 1e-9f : d.x), 1 / (std::fabs(d.y) < 1e-9f ? 1e-9f : d.y), 1 / (std::fabs(d.z) < 1e-9f ? 1e-9f : d.z)}; uint32_t st[64]; int s = 0; uint32_t c = 0; if (slab(nodes[0], o, inv, tm) > 1e29f) return false;
     while (true) { const Node& n = nodes[c]; if (n.count) { for (uint32_t i = n.first; i < n.first + n.count; i++) { float t, det; if (hitTri(tris[i], o, d, h.t, t, det)) { h.t = t; h.id = tris[i].id; h.back = det < 0; h.n = cross(tris[i].e1, tris[i].e2); any = true; } } } else { float a = slab(nodes[n.first], o, inv, h.t), b = slab(nodes[n.first + 1], o, inv, h.t); uint32_t x = n.first, y = n.first + 1; if (b < a) { std::swap(a, b); std::swap(x, y); } if (a < 1e29f) { if (b < 1e29f && s < 63) st[s++] = y; c = x; continue; } } if (!s) break; c = st[--s]; }
     if (any) h.n = normalize(h.n); return any;
 }
 bool Bvh::occluded(vec3 o, vec3 d, float tm) const {
-    if (nodes.empty()) return false; vec3 inv{1 / (std::fabs(d.x) < 1e-9f ? 1e-9f : d.x), 1 / (std::fabs(d.y) < 1e-9f ? 1e-9f : d.y), 1 / (std::fabs(d.z) < 1e-9f ? 1e-9f : d.z)}; uint32_t st[64]; int s = 0; st[s++] = 0;
+    if (also && also->occluded(o, d, tm)) return true; if (nodes.empty()) return false; vec3 inv{1 / (std::fabs(d.x) < 1e-9f ? 1e-9f : d.x), 1 / (std::fabs(d.y) < 1e-9f ? 1e-9f : d.y), 1 / (std::fabs(d.z) < 1e-9f ? 1e-9f : d.z)}; uint32_t st[64]; int s = 0; st[s++] = 0;
     while (s) { const Node& n = nodes[st[--s]]; if (slab(n, o, inv, tm) > 1e29f) continue; if (n.count) { for (uint32_t i = n.first; i < n.first + n.count; i++) { float t, det; if (hitTri(tris[i], o, d, tm, t, det)) return true; } } else if (s < 62) { st[s++] = n.first; st[s++] = n.first + 1; } } return false;
 }

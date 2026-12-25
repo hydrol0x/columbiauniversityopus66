@@ -166,6 +166,9 @@ void main() {
   #endif
   #endif
 #endif
+#ifndef SHADOW
+    if (uIn0.w > 0. && (mat == GLASS || mat == CURTAIN || mat == LITROOM) && all(greaterThan(p, uIn0.xyz)) && all(lessThan(p, uIn1.xyz))) gl_Position = vec4(2., 2., 2., 1.);
+#endif
 #ifdef INST
     if (gone) gl_Position = vec4(2., 2., 2., 1.);      // a card without leaves: no surface
 #endif

@@ -1,0 +1,14 @@
+# Low Library from within (src/in_low.cpp): name light x y z yaw pitch fov, z as surveyed (floors: 50.35 vestibule and walk, 49.87 Rotunda, 60.94 gallery)
+v1_vestibule_north overcast -0.15 -26.3 52.0 90 3 76
+v2_athena overcast -2.6 -25.2 52.0 58 -6 60
+v3_vestibule_south overcast 0.6 -17.6 52.0 262 6 76
+r1_rotunda overcast 0 -10.6 51.5 90 14 82
+r2_dome overcast 0 -4 51.5 90 62 84
+r3_columns overcast -5.5 4.0 51.5 -62 10 66
+r4_floor overcast 7.5 -7.5 53.5 135 -22 72
+r5_capital overcast 1.2 -8.2 53.0 -78 38 34
+a1_walk overcast 9.6 -14.2 52.0 178 4 72
+g1_gallery overcast 0 -13.0 62.55 90 -8 80
+g2_statues overcast -2 6 51.5 78 38 44
+s1_stair overcast 7.2 -17.6 52.0 -60 12 80
+s2_stair_top overcast 8.4 -19.2 62.6 -50 -30 80
