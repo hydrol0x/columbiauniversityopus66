@@ -90,7 +90,7 @@ static void bearing(const PersonIn& in, Pose& o) {      // how somebody holds th
     if (in.swing < 1 || (in.swingL >= 0 && in.swingL < 1)) { const Clip& c = S.clip[size_t(S.gait[0])]; Pose q; zero(q); sample(c, in.time / c.sec, q, 1); for (int s = 0; s < 2; s++) { const float w = (1 - (s || in.swingL < 0 ? in.swing : in.swingL)) * (in.clip >= 0 ? 1 - in.clipW : 1); if (w > 0) for (int k = A[s]; k < A[s] + 6; k++) o.q[k] = mixq(o.q[k], norm(q.q[k]), std::min(1.f, w)); } }
     if (in.close != 0 || in.slope != 0 || in.slant != 0) for (int s = 0; s < 2; s++) { const float g = s ? -1.f : 1.f, d = in.slope + (s ? .5f : -.5f) * in.slant; o.q[A[s]] = about({1, 0, 0}, -g * d) * o.q[A[s]]; o.q[A[s] + 1] = about({1, 0, 0}, g * (d - in.close * (in.clip >= 0 ? 1 - in.clipW : 1))) * o.q[A[s] + 1]; }
 }
-static void bagUnder(const PersonIn& in, Pose& o) { static const int A = personBone("upperarm_l"); if (in.under) { o.q[A] = about({1, 0, 0}, .20f) * about({0, 1, 0}, -.10f) * o.q[A]; o.q[A + 2] = o.q[A + 2] * about({0, 1, 0}, -.35f); } }
+static void bagUnder(const PersonIn& in, Pose& o) { static const int A = personBone("upperarm_l"); if (in.under) { o.q[A] = about({1, 0, 0}, .20f) * about({0, 1, 0}, -.05f) * o.q[A]; o.q[A + 2] = o.q[A + 2] * about({0, 1, 0}, -.20f); } }
 static void handsOf(const PersonIn& in, Pose& o) {      // fingers hang nearly open and bend a little by themselves, the little ones more than the first, and never both hands alike
     static const int GRIP = personClip("arm_bike"), OPEN = personClip("hand_open"), A[2] = {personBone("index_01_l"), personBone("index_01_r")}; if (GRIP < 0 || (in.curl <= 0 && in.curlL <= 0 && !in.laden)) return; Pose g, e; zero(g); sample(S.clip[size_t(GRIP)], 0, g, 1); zero(e); sample(S.clip[size_t(OPEN >= 0 ? OPEN : GRIP)], 0, e, 1);
     for (int s = 0; s < 2; s++) { const float c = s ? in.curl : in.curlL > 0 ? in.curlL : in.curl; for (int k = -2; k < 4; k++) { quat q = norm(g.q[A[1] + k]), p = norm(e.q[A[1] + k]); if (!s) q = {-q.x, q.y, -q.z, q.w}, p = {-p.x, p.y, -p.z, p.w}; const float slow = .05f * std::sin(in.time * (s ? .43f : .31f) + c * 40); o.q[A[s] + k] = mixq(p, q, !s && in.laden ? .95f : clampf((c + slow) * (k < 0 ? .6f : k < 2 ? .55f : 1.f), 0, 1)); } }
@@ -281,12 +281,14 @@ void Renderer::loadPeople() {
     glGenTextures(1, &f.bones); glBindTexture(GL_TEXTURE_2D, f.bones); glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA32F, TW, ROWS, 0, GL_RGBA, GL_FLOAT, nullptr); for (GLenum p : {GL_TEXTURE_MIN_FILTER, GL_TEXTURE_MAG_FILTER}) glTexParameteri(GL_TEXTURE_2D, p, GL_NEAREST); for (GLenum p : {GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T}) glTexParameteri(GL_TEXTURE_2D, p, GL_CLAMP_TO_EDGE);
     std::vector<Corner>().swap(S.v); std::vector<uint32_t>().swap(S.i); f.on = true;
 }
+static vec3 sentFrom;
 void Renderer::sendPeople(const Camera& cam) {      // matrices of everybody, before the shadows
+    sentFrom = cam.p;
     auto& f = folk; f.n = 0; if (!f.on || people.empty()) return; f.n = std::min(int(people.size()), ROWS); static std::vector<float> t; t.resize(size_t(f.n) * TW * 4);
     for (int k = 0; k < f.n; k++) { const PersonDraw& d = people[size_t(k)]; float* o = &t[size_t(k) * TW * 4]; for (int s = 0; s < 2; s++) { const Bones& b = s ? d.before : d.now; const float a = s ? d.yaw0 : d.yaw, c = std::cos(a) * d.height, e = std::sin(a) * d.height; const vec3 off = s ? d.at0 - d.at : vec3{0, 0, 0};
             for (int j = 0; j < PB_BONES; j++, o += 12) { const float* m = b.m[j]; const float wide = d.beside && (j == 40 || j > 41) ? 1 : d.wide; for (int i = 0; i < 4; i++) { o[i] = (c * m[i] - e * m[4 + i]) * wide; o[4 + i] = (e * m[i] + c * m[4 + i]) * wide; o[8 + i] = d.height * m[8 + i]; } o[3] += off.x; o[7] += off.y; o[11] += off.z; } }
         const vec3 c[9] = {d.skin, d.hairC, d.top, d.legs, d.shoes, d.bagC, d.cap, d.folds > 0 ? vec3{.62f, .58f, .55f} : vec3{1, 1, 1} /* eyes: their white lies in the shade of the lids */, d.skirt}; float r[8] = {d.at.x, d.at.y, d.at.z, d.height, d.noHead ? 1.43f : 9.f, d.own, d.folds, d.bagDown ? 1.f : 0.f}; memcpy(o, r, 32); o += 8; for (auto& q : c) { *o++ = q.x; *o++ = q.y; *o++ = q.z; *o++ = -1; } }
-    glBindTexture(GL_TEXTURE_2D, f.bones); glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, TW, f.n, GL_RGBA, GL_FLOAT, t.data()); (void)cam;
+    glBindTexture(GL_TEXTURE_2D, f.bones); glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, TW, f.n, GL_RGBA, GL_FLOAT, t.data());
 }
 PeopleCost gPeopleCost;
 void Renderer::drawPeople(Prog& p, const std::function<int(const PersonDraw&)>& range, bool head) {      // range: which of the three meshes, -1 not at all
@@ -300,9 +302,9 @@ void Renderer::drawPeople(Prog& p, const std::function<int(const PersonDraw&)>& 
     glEnable(GL_CULL_FACE); glBindVertexArray(0);
 }
 void Renderer::seePeople(const Camera& cam, const vec4 pl[6]) {
-    if (!folk.n) return; glUseProgram(folk.p.id); const float k = std::tan(cam.fov * PI / 360) / .52f; drawPeople(folk.p, [&](const PersonDraw& d) { const vec3 c = d.at + vec3{0, 0, .95f}; for (int q = 0; q < 6; q++) if (pl[q].x * c.x + pl[q].y * c.y + pl[q].z * c.z + pl[q].w < -1.3f * length(vec3{pl[q].x, pl[q].y, pl[q].z})) return -1; const float z = length(c - cam.p) * k; return z < 4.5f ? 0 : z < 17 ? 1 : z < 40 ? 2 : 3; }, false);
+    if (!folk.n) return; glUseProgram(folk.p.id); const float k = std::tan(cam.fov * PI / 360) / .52f; drawPeople(folk.p, [&](const PersonDraw& d) { const vec3 c = d.at + vec3{0, 0, .95f}; for (int q = 0; q < 6; q++) if (pl[q].x * c.x + pl[q].y * c.y + pl[q].z * c.z + pl[q].w < -1.3f * length(vec3{pl[q].x, pl[q].y, pl[q].z})) return -1; const float z = length(c - cam.p) * k; return z < 4.5f ? 0 : z < 13.5f ? 1 : z < 32 ? 2 : 3; }, false);
 }
 void Renderer::castPeople(const mat4& m, int map) {      // into the part of a shadow map that is being drawn; the farthest of the four maps has nothing of them
     if (!folk.n || map > 2) return; glUseProgram(folk.sh.id); glUniformMatrix4fv(folk.sh.u("uLVP"), 1, 0, m.m); const float r = 2.f * std::sqrt(m.m[0] * m.m[0] + m.m[4] * m.m[4] + m.m[8] * m.m[8]) + 1;
-    drawPeople(folk.sh, [&](const PersonDraw& d) { const vec4 q = m * vec4{d.at.x, d.at.y, d.at.z + .9f, 1}; return std::fabs(q.x) < r && std::fabs(q.y) < r ? map ? 3 : 2 : -1; }, true);
+    drawPeople(folk.sh, [&](const PersonDraw& d) { const vec4 q = m * vec4{d.at.x, d.at.y, d.at.z + .9f, 1}; return std::fabs(q.x) < r && std::fabs(q.y) < r ? map || dot(d.at - sentFrom, d.at - sentFrom) > 12 * 12 ? 3 : 2 : -1; }, true);
 }
