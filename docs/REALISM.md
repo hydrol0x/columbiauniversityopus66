@@ -33,14 +33,14 @@ Compared with the film of early autumn from about 40 of its places and looked ov
 
 ### Open
 1. (57.7, -1, 47.62, 156.1, 1), `at:0925-1458:clear`: the lawn darker than in film 1088 (the brighter parts read 150, 170, 85 there and 112, 129, 59 here); so at 382 and 1448, while at 1434 and 1540 ours is the lighter one. In grey light the lawns show a strong cloud pattern of light and dark green (98, -52, 1.66, 200, -10). 2. `shaders/gbuffer.frag` (lawn), one place for the whole map, so to be tried on many views
-2. (-48, -150, 1.66, 300, 0), `overcast`; (-69.8, 14.8, 47.21, -6.5, -2.2) and (-81.8, -14.7, 47.14, 174.7, -4.3), sun of the film: where hedges and ground cover meet a kerb the edge is a row of small teeth. Film 1478, 1484, 1540: a dense dark foot, single shoots over the stone. 2. `src/area_hedges.cpp`, `src/cover.cpp`
+2. ~~(-48, -150, 1.66, 300, 0), `overcast`; (-69.8, 14.8, 47.21, -6.5, -2.2) and (-81.8, -14.7, 47.14, 174.7, -4.3), sun of the film: where hedges and ground cover meet a kerb the edge is a row of small teeth. Film 1478, 1484, 1540: a dense dark foot, single shoots over the stone. 2. `src/area_hedges.cpp`, `src/cover.cpp`~~ 25 Dec: the foot steps back, shoots hang over the kerb
 3. (48, 90, 1.66, 120, 5), `overcast`: a soft black patch on the lowest tread of the stair east of Uris. It is in the baked light (the stair stands on ground that was baked dark), no material reaches it. 2. needs a new bake
 4. (80, 118, 1.66, 0, 0), `overcast`, the yard behind Schermerhorn and Fairchild, seen over the parapet: a large blotched floor without drains, kerbs or wear, two rows of plain blocked windows, soft black corners. No photograph of it at hand. 2. `src/area_apsecourt.cpp`, `src/b_fairchild.cpp`
 5. (-4, -50.1, 47.97, -53.6, -1.6), sun: the base of Alma Mater has other mouldings than in film 1758. 2. `src/b_low*.cpp`; belongs to BACKLOG no. 51 (heights round Low)
 6. (-73.1, -191.1, 41.36, -7.5, -10), sun: the planter before Lerner stands without its small tree. Film 188. 2. `src/area_southwest.cpp`
-7. (-88, -66.5, 1.66, -100, -4): behind Dodge's revolving door a bare grey wall and two outlines; people, chairs and lamps in film 1628. 2. `src/area_dodgenorth.cpp`
-8. (73, -63.8, 47.64, -9.9, -4.5), sun: hatches in the brick are plain grey plates. Film 688: some are gratings, some have a raised pattern and a frame. 1. `src/area_plates.cpp`
-9. (49.1, -140.6, 42.04, 171.1, -3.5), sun: the brass handrails are one flat mustard. Film 458: bright on top where hands go, brown below. 1. `shaders/metal.glsl`
+7. ~~(-88, -66.5, 1.66, -100, -4): behind Dodge's revolving door a bare grey wall and two outlines; people, chairs and lamps in film 1628. 2. `src/area_dodgenorth.cpp`~~ 25 Dec
+8. ~~(73, -63.8, 47.64, -9.9, -4.5), sun: hatches in the brick are plain grey plates. Film 688: some are gratings, some have a raised pattern and a frame. 1. `src/area_plates.cpp`~~ 25 Dec: perforated steel covers in a brick border by Kent, placed from the film (`src/area_lowgrounds.cpp`)
+9. ~~(49.1, -140.6, 42.04, 171.1, -3.5), sun: the brass handrails are one flat mustard. Film 458: bright on top where hands go, brown below. 1. `shaders/metal.glsl`~~ 25 Dec
 10. (25, -104, 1.66, 60, 0), `overcast`: posts and chains round the lawns of College Walk are flat black without an edge of light. Film 560: a thin sheen along the posts. 1. `shaders/metal.glsl`
 11. (30, 60, 1.66, 200, 0), sun: the pale terrace beside Low's north side is one sheet of concrete, its joints hardly to be seen. 1. `src/area_uppercampus.cpp`
 12. (64, -205, 1.66, 230, 0), `overcast`: the bed between Butler and John Jay is grey-brown like dry leaves in winter; the plants there stay green. 1. `src/cover.cpp`
