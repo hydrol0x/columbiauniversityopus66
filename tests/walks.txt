@@ -67,7 +67,6 @@ hartley_gateway      95 -191.12 0 14 0
 uris_front_steps     6 61 90 8 0
 pupin_plaza_ramp     -46 95 90 22 0
 pupin_porch_doors    -63.1 166 90 10 0 18.7      # the door opens; into the hall
-pupin_porch_doors    -63.1 166 90 10 0 18.7      # the doors open
 schapiro_west_steps  -31 153 0 10 0
 schapiro_east_steps  24 153 0 9 0
 schapiro_street_stair 29.2 182 90 11 0
@@ -76,7 +75,7 @@ schapiro_flights_west -5.4 196.3 180 14 0 26.5
 schapiro_flights_down 22 196.3 180 12 0 22.7
 down_to_fitness_desk  -51.58 97 90 22 0 26.6
 up_from_fitness_door  -51.58 118 270 16 0 30.2
-stopped_by_shut_leaf  -50.4 107.5 90 12 0 11.7
+stopped_by_shut_leaf  -50.4 107.5 90 12 0 22.7      # the leaves open now: into the hall of the fitness center
 havemeyer_side_door   -51.6 107 180 5 0 2.8
 over_fitness_hall     -51 124 270 5 0 4.6
 plaza_between_beds    -39.6 138 90 18 0 34
@@ -180,7 +179,7 @@ bluestone_court_e    16.2 41 90 12 0 22.6
 bluestone_court_w    -16.2 41 90 12 0 22.6
 bluestone_planter_w  -20.8 41 90 10 0 4.1
 # Teachers College: up the steps of Main Hall's porch, and to the Broadway door of Horace Mann
-tc_porch             4.75 224 90 16 0 11.8
+tc_porch             4.75 224 90 16 0 21.7      # the door opens; into the hall
 tc_hmdoor            -124 260.6 0 9 0 6.3
 butler_side_door     44.5 -225.8 180 12 0 6.6      # doors and windows let nobody into an empty building
 kent_garden_door     106.5 -67 90 8 0 4.6
