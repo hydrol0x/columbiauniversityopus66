@@ -88,10 +88,13 @@ void metalwork(int mat, vec3 gN, vec3 T, vec3 B, float dist, vec3 tint, vec3 bas
 #endif
         }      // strong blue marks a patina painted on the model (Alma Mater, the Scholar's Lion), its own blue is kept there 3.5 times as strong
         if (metal > .5) alb = mix(alb, vec3(.34, .235, .140), worn * .6); nk = .40;                   // brass coming through on the ridges
-        if (pol > 0.) { vec3 br = vec3(.282, .181, .091) * tint; float tar = ramp(.62, .30, q.mot + .15 * q.rgh) * .55 + .5 * q.run * steep; if (tint.g > .90) tar *= .20, br = vec3(.70, .49, .27) * tint;      /* a door polished every morning: clean brass, not browned */ if (pol > .5) { alb = br * (1.12 - .55 * tar); metal = 1.; rough = .27 + .22 * tar + .14 * (q.rgh - .5); } else alb = mix(alb, br * .5, pol); nk = .10; }
+        if (pol > 0.) { vec3 br = vec3(.282, .181, .091) * tint; float tar = ramp(.62, .30, q.mot + .15 * q.rgh) * .55 + .5 * q.run * steep; if (tint.g > .90) tar *= .35, br = vec3(.52, .385, .31) * tint * (.74 + .52 * smoothstep(.25, .75, big));      /* a door polished now and then: brass with a light brown film (sept 1640: half as bright as new brass) */ if (pol > .5) { alb = br * (1.12 - .55 * tar); metal = 1.; rough = .27 + .22 * tar + .14 * (q.rgh - .5); } else alb = mix(alb, br * .5, pol); nk = .10; }
         if (tint.g > .985 * tint.r && tint.b < .6 * tint.r) {      // door furniture (src/doorware.h): blue alone says how much hands and shoes have rubbed it, from its brown coat to bright brass
-            float x = tint.b / tint.r, w = sat(1. - sqrt(x / (.7 + .3 * sqrt(x * 1.25))) * 2.125), b = smoothstep(.12, .95, w + .30 * (q.mot - .5) + .14 * (big - .5) - .15 * hol);
-            alb = mix(vec3(.058, .042, .029) * (.7 + .6 * q.mot), vec3(.42, .340, .208) * (.84 + .30 * q.mot), b); metal = 1.; rough = mix(.52, .33, b) + .14 * (q.rgh - .5); nk = mix(.35, .08, b); }
+            float x = tint.b / tint.r, w = sat(1. - sqrt(x / (.7 + .3 * sqrt(x * 1.25))) * 2.125), b = smoothstep(.12, .95, w + .10 * (q.mot - .5) + .26 * (big - .5) + .16 * (vnoise(vec2(dot(p, T), dot(p, B)) * 9. + 4.) - .5) - .15 * hol);
+            alb = mix(vec3(.058, .042, .029) * (.85 + .3 * q.mot), vec3(.42, .340, .208) * (.93 + .14 * q.mot), b); metal = 1.; rough = mix(.52, .33, b) + .05 * (q.rgh - .5); nk = mix(.07, .03, b);
+            // rolled sheet, wiped to and fro for years: fine lines along it, and the short bright scratches of shoes and trolleys
+            float near = 1. - smoothstep(1.5, 6., dist), hair = near > 0. ? vnoise(vec2(dot(p, T) * 14., dot(p, B) * 900.)) - .5 : 0., scr = near > 0. ? smoothstep(.80, .90, vnoise(vec2(dot(p, T) * 22. + dot(p, B) * 9., dot(p, B) * 310. - dot(p, T) * 40.))) : 0.;
+            alb *= 1. + near * (.10 * hair + .35 * scr * b); rough += near * (.07 * hair - .05 * scr); }
     } else if (IS(VERDI) || IS(COPPERM) || IS(COPPERD)) {
         bool sheet = !IS(VERDI); float g = q.mot, wash = 1.; float brown = 0., tone = 0.; vec2 st = vec2(0);
 #ifndef INST

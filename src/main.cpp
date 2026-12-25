@@ -39,6 +39,7 @@
 #include "distant.h"
 #include "plants.h"
 #include "blocks4.h"
+#include "flyers.h"
 #include "sound.h"
 #include "stb_image_write.h"
 #ifdef __EMSCRIPTEN__
@@ -63,7 +64,7 @@ void jointStyle(Mesh& m);      // which walls of pale stone have open joints (wo
 static bool gNoCaps = false, gNoLids = false; int trimCaps(World& w, const std::string& from, const std::string& to); extern bool gNoFloors, gCheckFloors, gNoWalls; void addFloors(World& w); int findFloors(World& w, const std::string& out); int trimFloors(World& w, const std::string& from, const std::string& to);      // holes.cpp
 int keepCheck(); void sumsBegin(); void sumsPlace(const std::string& s); void sumsEnd();      // keepcheck.cpp
 void madeBy(const World& w, const char* what); bool zfightGeometry(World& w, const std::string& file); int zfightPictures(Renderer& r, World& w);      // zfight.cpp
-int clipTest(World& w, const std::string& file, const std::string& mend = ""); void pushAside(World& w); static bool gNoPush = false;      // clips.cpp
+int clipTest(World& w, const std::string& file, const std::string& mend = ""); void pushAside(World& w); void leanThings(World& w); void benchBoards(World& w); static bool gNoPush = false;      // clips.cpp
 static void roundPlants(World& w) {      // The corners of leaves, twigs and blades, forty million of them, are rounded to a sixteenth of a millimetre: nobody sees it, and what lies below is noise that no packing makes smaller. It is a third of the kept world (kept.cpp).
     if (getenv("NOROUND")) return; parallelFor(int(w.protos.size()), [&](int k) { Proto& P = w.protos[size_t(k)]; if (P.tree || P.foliage) for (Mesh& m : P.lod) for (Vtx& v : m.v) for (float* q : {&v.p.x, &v.p.y, &v.p.z}) *q = std::round(*q * 16384) / 16384; });
 }
@@ -78,7 +79,7 @@ static void buildAll(World& w, float cityRadius) {
     double t = nowSeconds(); w.cityRadius = cityRadius; const struct { const char* words /* for the picture that is shown meanwhile, and for the table of times (load.h) */; std::function<void()> f; } steps[] = {
         {"Reading the maps", [&] { if (!loadWorld(w)) exit(1); }}, {"Cutting windows and doors", [&] { buildKit(w); shrubNames(w); }}, {"Fetching statues and lanterns", [&] { loadModels(w); signModels(w); }}, {"Laying the ground", [&] { buildGround(w); footprints(w); }},
         {"Raising the halls", [&] { buildCampus(w); }}, {"Paving the streets", [&] { buildStreets(w); }}, {"Raising the city", [&] { buildCity(w); }}, {"Drawing the horizon", [&] { buildHorizon(w); }}, {"Setting out lamps and benches", [&] { buildProps(w); }},
-        {"Planting trees", [&] { buildTrees(w); }}, {"Planting beds and courts", [&] { upperCampusPlants(w); runOwn(w, 2); resolveShrubs(w); }}, {"Closing gaps and roofs", [&] { assignRooms(w); if (!gNoCaps) { if (!gNoLids) addCaps(w); addFloors(w); } }}, {"Sweeping leaves into corners", [&] { if (!gNoPush) pushAside(w); buildBorders(w); }}, {"Cutting joints in the stone", [&] { jointStyle(w.st); longStones(w.st); }}, {"Laying one thing on another", [&] { roundPlants(w); settle(w); }}};
+        {"Planting trees", [&] { buildTrees(w); }}, {"Planting beds and courts", [&] { upperCampusPlants(w); runOwn(w, 2); resolveShrubs(w); }}, {"Closing gaps and roofs", [&] { assignRooms(w); if (!gNoCaps) { if (!gNoLids) addCaps(w); addFloors(w); } }}, {"Sweeping leaves into corners", [&] { if (!gNoPush) { pushAside(w); leanThings(w); if (!gNoPush) benchBoards(w); } hangPapers(w); buildBorders(w); }}, {"Cutting joints in the stone", [&] { jointStyle(w.st); longStones(w.st); }}, {"Laying one thing on another", [&] { roundPlants(w); settle(w); }}};
     const bool tiny = cityRadius < 0;      // --city -1: the ground, lamps and trees without any building, for trying programs and speed where the whole world does not fit
     int nth = 0; for (auto& s : steps) { const int k = nth++; if (cityRadius < -1.5f ? k > 4 && k != 8 : tiny && k > 3 && k != 8 && k != 9) continue; load::Step now(s.words); if (k == 4 && tiny) runOwn(w, 0); else s.f(); if (!k && cityRadius < -1.5f) for (auto& g : w.ground) { auto& q = g.second; q.erase(std::remove_if(q.begin(), q.end(), [](const SurfTri& t) { return !atLow((t.a + t.b + t.c) * (1 / 3.f)); }), q.end()); } madeBy(w, s.words); } if (cityRadius < -1.5f) onlyLow(w); if (!gStage.empty()) stage(w); giveBack(); fprintf(stderr, "world built in %.1fs\n", nowSeconds() - t);
 }

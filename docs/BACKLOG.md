@@ -66,7 +66,7 @@ Things to be worked on, most visible first within each part. "Film 900" is the s
 43. The six-sided pavers south of the sundial: neutral grey in the film, pinkish in ours (film 20).
 44. The long steps of College Walk are more grey than ours, which read too yellow (film 60, 1880).
 45. Cracks in the asphalt glare white against a low sun (Amsterdam from the bridge; marks.glsl, kind 6).
-46. The asphalt of Amsterdam Avenue is darker and more neutral than ours, the double line more orange (film 740).
+46. The asphalt of Amsterdam Avenue is darker and more neutral than ours, the double line more orange (film 740). Colour DONE on 25 December: neutral grey, set against concrete, brick and kerb of the walking tour. Open: the double line.
 47. The green lamps at Lewisohn's door have a plain globe without the forked finial, a greyer post and a greener foot than the common model (film 1564). DONE r4-lights: three kinds of green lamp (tools/blender/b_posts.py).
 48. Maples of two or three thin stems, bronze-green with single yellow leaves, before Lewisohn (film 1564); a model of that habit is missing.
 49. The lawn north of Lewisohn's door: the elm's foot spreads to twice the trunk's width, one root with a mossy crest, a ragged ring of bare earth (film 1548).
@@ -99,17 +99,36 @@ Things to be worked on, most visible first within each part. "Film 900" is the s
 ## Small faults of shape that make a thing real (asked for on 25 December)
 The owner likes how the boards of the deck by the Northwest Corner Building are not perfect and warp a little. More of that kind, the ones that show most first. Rule for all: seen at a second look and not at the first, no two alike, the same after every start, and nothing that one could trip over or that changes how one walks. Amounts are what is found in reality; stay in their lower half.
 
-52. Paving slabs that have settled: single slabs 2 to 6 mm lower or higher than the next, tilted by up to half a degree, so that the light and puddles break at the joints; most by trees, gratings and kerbs.
-53. Brick paving with soft hollows and humps of 5 to 15 mm over 1 to 3 m, tracks where carts run, roots that lift it round the trees; single bricks that stand 2 mm proud.
-54. Stone steps worn hollow in the middle, 5 to 15 mm at Low, Earl Hall and the old halls, with a rounded front edge where most people walk and a sharp one at the sides.
-55. Kerbs: stones of different length, each a few millimetres out of line and level, knocked corners at crossings and drives.
-56. Posts out of plumb: chain posts of the lawns, sign posts, bollards, parking meters, bike racks, by half a degree to three degrees; chains that hang to different depths, a link hooked on short here and there.
-57. Benches: slats bowed by 2 to 5 mm and one a little lower than its neighbour, a missing or new, lighter slat now and then.
-58. Railings: a bar bent by a centimetre, a handrail that waves by 2 to 3 mm between its posts, dents in sheet metal (bins, doors of cabinets, car park gates).
-59. Blinds, shades and curtains: hung crooked by a degree or two, pulled to different heights, a slat turned or broken, cords.
-60. Windows: sashes that do not close wholly, panes out of plane by a hair so that the reflection jumps from pane to pane (old halls most), putty of uneven width.
+52. Paving slabs that have settled: single slabs 2 to 6 mm lower or higher than the next, tilted by up to half a degree, so that the light and puddles break at the joints; most by trees, gratings and kerbs. Partly there: each slab has its own slight tilt in the light; heights still open.
+53. Brick paving with soft hollows and humps of 5 to 15 mm over 1 to 3 m, tracks where carts run, roots that lift it round the trees; single bricks that stand 2 mm proud. Partly there: long shallow waves in the light; heights still open.
+54. Stone steps worn hollow in the middle, 5 to 15 mm at Low, Earl Hall and the old halls, with a rounded front edge where most people walk and a sharp one at the sides. Already there: `src/stonework.cpp` lays every block with worn arrises, chips and its own height.
+55. Kerbs: stones of different length, each a few millimetres out of line and level, knocked corners at crossings and drives. DONE on 25 December (`src/kerbstones.cpp`): 11,000 stones along the streets, tan instead of white, rounded, corners knocked off, broken joints.
+56. Posts out of plumb: chain posts of the lawns, sign posts, bollards, parking meters, bike racks, by half a degree to three degrees; chains that hang to different depths, a link hooked on short here and there. DONE on 25 December (`src/lean.cpp`): 1657 posts, meters, hydrants, racks, boxes and bins, with the plates and stickers on them. Open: lamps, traffic lights and lawn chains that hang differently.
+57. Benches: slats bowed by 2 to 5 mm and one a little lower than its neighbour, a missing or new, lighter slat now and then. DONE on 25 December (`src/boards.cpp`): four versions of each kind, 638 benches and tables.
+58. Railings: a bar bent by a centimetre, a handrail that waves by 2 to 3 mm between its posts, dents in sheet metal (bins, doors of cabinets, car park gates). Partly DONE on 25 December: handrails wave by up to 3 mm, one bar in 30 is bent, spears of the gates not all parallel. Open: dents in sheet metal.
+59. Blinds, shades and curtains: hung crooked by a degree or two, pulled to different heights, a slat turned or broken, cords. Partly DONE on 25 December: one roller shade in three hangs crooked by up to 1.3 degrees. Open: slats, cords, curtains.
+60. Windows: sashes that do not close wholly, panes out of plane by a hair so that the reflection jumps from pane to pane (old halls most), putty of uneven width. Panes out of plane: DONE 25 Dec (`bedded()` in shaders/grime.glsl); sashes and putty open.
 61. Brick walls: courses that wave by 2 to 4 mm, single bricks set in or out by 1 to 3 mm, patches of repair in another mortar. Coping stones with joints that have opened.
 62. Roof edges and gutters: copper sheets that buckle between the seams, a gutter that sags by a centimetre, slates that have slipped.
 63. Hedges, lawns: worn corners, a trodden short cut, an edge that wanders, a dip where water stands.
 64. Asphalt: ruts and waves by bus stops, sunken patches over trenches, a manhole that sits 1 to 2 cm lower than the street.
 65. Loose things never quite in line: chairs not parallel to the table, bins turned a few degrees, a lid ajar, a banner with a curled corner.
+
+## Law School bridge and International Affairs: what is still open (25 December 2026, branch revson-sipa)
+- The leaves of the trees in the long bed are smaller than the real ones (large, pointed, hanging) and too dark with the sun on them (sept 744, 764).
+- The tree in the court of Wien Hall (sept 920) and the round one behind the parapet at the south (sept 904, 914) are too yellow and too thin; the film shows them dark green and closed.
+- Dark blotches with a sharp edge on the red brick near (141.4, -46.1) and (141.4, -44.7): the general paving pass makes them, the film (776) has none there.
+- Roses by Casa Italiana: leaves about twice too large and too dark (sept 994, 998). The shrubs on the steps of International Affairs should hang over their wall in thin sprays (874, 882).
+- Steps of International Affairs: the film shows long cracked joints along the treads (882), ours has brown runs on the risers.
+- Three Way Piece: scored and cut surface, brown inside of the arch (sept 796).
+- Not looked at closely: underside of the deck over Amsterdam Avenue, 118th Street below, court of Wien Hall, the lane by Casa Italiana behind its scaffold.
+
+## Barnard's old quadrangle (Reid, Brooks, Hewitt): what is still open (25 December 2026)
+- The court (x -211 to -176, y -75 to -50) is one bare sheet of paving. The aerial picture has it in deep shade; to be made out are a light strip along the south side at y -71, one along the east at x -180.5, a paved middle and a roof terrace with a pergola in the north-west corner (x -209 to -192, y -58 to -40). A photograph is needed before anything is built.
+- Brooks on 116th Street: the stone base has a second moulding and the porch with the quoins (x about -185) is missing; films only show it blurred (tour 16). Its street windows were not measured.
+- Reid's street floor follows the drone film (drone1 106, 174). The film from the street (tour 16, 18) stands about half a metre too high there because of its camera, so do not take heights from it.
+
+## Small old holes seen on 25 December 2026 (from `--holes quick`; each line can be put into a `--shots` list)
+- `h1 overcast 334.48 -123.47 1.66 -53 -23 60`: Morningside Park, grey nothing between the boulders and the steps, 0.8 x 0.5 m.
+- `h2 overcast -467.39 -455.89 1.66 57 -48 60`: Riverside, a gap where a wall's end meets the wall beside it, 0.1 m.
+- `h3 overcast -220.30 309.70 1.66 77 -15 60`: yard with stone houses, a strip between the paving and the wall, 0.2 x 0.6 m.

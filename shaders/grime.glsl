@@ -61,6 +61,9 @@ vec2 waves(vec2 p, float seed, float old, float px) {
     return vec2(0.);
 #endif
     vec2 q = fract(seed * 7.31) > .5 ? p : p.yx; q += seed; float a = (vnoise(vec2(q.x * 9., q.y * 1.3)) - .5) * .0085 * sat(1.5 - px * 18.) + (vnoise(vec2(q.x * 27., q.y * 3.1)) - .5) * .0032 * sat(1.5 - px * 54.), b = (vnoise(vec2(q.x * 3., q.y * 2.2) + 9.) - .5) * .0040; vec2 s = vec2(a, b) * old; return fract(seed * 7.31) > .5 ? s : s.yx; }
+// No two panes of a front lie in one plane: each was bedded in its putty or gasket by hand, so what they mirror jumps from one to the next; a sealed double pane is also blown up or sucked in a little by the
+// weather, so that straight lines in its mirror bend towards the edges. q: 0 to 1 over the pane, lean, bulge: slopes (.004: 4 mm to the metre, twice that in the mirror)
+vec2 bedded(vec2 q, float id, float lean, float bulge) { vec2 h = hash22(vec2(id * 1.37, 71.3)) - .5; return h * abs(h) * 4. * lean + (q - .5) * bulge * (hash11(id * 2.9 + 3.) - .28); }
 #ifndef RAIN
 #define RAIN 0.
 #endif

@@ -34,7 +34,7 @@ inline void lock(MeshBuilder& m, float x, float z, float y, float r = .0165f) { 
 // kick plate: shoes have scrubbed it along the middle and towards the edge that opens (side: +1 opens at x1, -1 at x0), salt and the mop have browned its foot
 inline void kick(MeshBuilder& m, float x0, float x1, float z0, float z1, float y, int l, float side) {
     if (l) { m.tint = tone(.45f); m.box({x0, y - .003f, z0}, {x1, y, z1}, M_BRONZE, 8); return; } auto n = [](float a) { a = std::sin(a) * 43758.5f; return a - std::floor(a); };
-    plate(m, x0, x1, z0, z1, y, .003f, 12, 6, [&](float x, float z) { const float u = (x - x0) / (x1 - x0), v = (z - z0) / (z1 - z0), w = side > 0 ? u : 1 - u; return clampf(.16f + .62f * std::exp(-(v - .58f) * (v - .58f) * 9) * (.45f + .75f * w) + .22f * (n(std::floor(x * 37) * 12.9f + std::floor(z * 41) * 78.2f) - .5f) - .22f * std::exp(-v * 9), 0, .82f); });
+    plate(m, x0, x1, z0, z1, y, .003f, 12, 6, [&](float x, float z) { const float u = (x - x0) / (x1 - x0), v = (z - z0) / (z1 - z0), w = side > 0 ? u : 1 - u; return clampf(.16f + .62f * std::exp(-(v - .58f) * (v - .58f) * 9) * (.45f + .75f * w) + .08f * (n(std::floor(x * 37) * 12.9f + std::floor(z * 41) * 78.2f) - .5f) - .22f * std::exp(-v * 9), 0, .82f); });
     const float i = .014f; for (int k = 0; k <= 4; k++) { const float x = mixf(x0 + i, x1 - i, k / 4.f); screws(m, {{x, z0 + i}, {x, z1 - i}}, y - .003f, .0038f); }
 }
 // knuckles of a butt hinge at the edge x of a leaf, a ball at either end

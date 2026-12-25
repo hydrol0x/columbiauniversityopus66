@@ -87,6 +87,18 @@ void castWall(vec2 q, float dl, vec3 mean, inout vec3 alb) {
 }
 
 // The hall of Grant's Tomb (b_grant_hall.cpp): vE.x is the light of the amber panes (at night that of the lamps behind the cornices), vE.y daylight from the open door. The marble is waxed: panes, door and dome stand mirrored in it.
+// Rooms that can be looked into (M_SASH with light baked in): what is near a door or a low window must not be a plain box. Large faces (vE.w = 3): floors of foot-square tiles
+// with a speckle, their joints and a worn path of polish; ceilings of two-foot panels in white bars; walls of rolled paint with scuffs. Furniture: brown tints get a grain, the rest a hand's worth of soiling.
+void indoors(vec3 gN, float dist, float px, bool big, inout vec3 alb, inout float rough) {
+    float f = clamp(1.5 - px * 220., 0., 1.), lo = vnoise(vP.xy * 1.7 + vP.z) * .6 + vnoise(vP.xy * 5.3 + vP.z * 5.) * .4;
+    if (big && gN.z > .7) { vec2 q = vP.xy / .305, id = floor(q), e = .5 - abs(fract(q) - .5); float j = clamp((.0016 - min(e.x, e.y) * .305) / px + .5, 0., 1.) * min(1., .0032 / px), h = hash12(id + 5.);
+        alb *= (.90 + .20 * h * clamp(1.6 - px * 12., 0., 1.)) * (.88 + .24 * lo) * (1. + f * .34 * (vnoise(vP.xy * 210.) - .5)); alb *= 1. - .55 * j; rough = .30 + .22 * lo + .3 * j; return; }
+    if (big && gN.z < -.7) { vec2 q = vP.xy / .61, e = .5 - abs(fract(q) - .5); float d = min(e.x, e.y) * .61, b = clamp((.012 - d) / px + .5, 0., 1.) * min(1., .024 / px), g = clamp((.016 - d) / px + .5, 0., 1.) * min(1., .030 / px); alb *= .94 + .10 * hash12(floor(q)) - f * .30 * smoothstep(.62, .75, vnoise(vP.xy * 95.)); alb *= 1. - .45 * g; alb = mix(alb, vec3(max(alb.r, max(alb.g, alb.b))) * 1.35, b * .8); return; }
+    vec2 w = abs(gN.z) > .7 ? vP.xy : vec2(dot(vP.xy, vec2(-gN.y, gN.x)), vP.z);
+    if (big) { alb *= .93 + .14 * vnoise(w * vec2(1.1, .7)) + .05 * f * (vnoise(w * 160.) - .5); alb *= 1. - .16 * smoothstep(.66, .80, vnoise(w * vec2(3.1, 9.))) * f; return; }
+    float br = smoothstep(1.25, 1.9, alb.r / max(alb.b, 1e-3)) * step(.01, alb.r); vec2 s = w * (abs(gN.z) > .7 ? vec2(2.5, 46.) : vec2(46., 2.5));      // boards of wood lie flat or stand on end
+    float g = vnoise(s + vnoise(w * 3.) * 3.) * .6 + vnoise(s * 2.7) * .4; alb *= mix(1., .74 + .52 * g, br * clamp(1.6 - px * 60., 0., 1.)); alb *= .90 + .20 * vnoise(w * 7.) ; rough = mix(rough, .42, .5);
+}
 void tombHall(int mat, vec3 alb, vec3 N, vec3 V, float dayIn, inout vec3 emit) {
     vec3 h = vP - vec3(-370.55, 459.1, 42.92); if (dot(h.xy, h.xy) > 185. || h.z > 34. || h.z < -6.) return;
     const vec3 AMB = vec3(1.17, .80, .42); vec3 night = vec3(1., .80, .54) * LAMPS * 190.; float K = 1.75 * dayIn;

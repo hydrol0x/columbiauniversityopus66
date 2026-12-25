@@ -185,6 +185,7 @@ In lists for `--shots`: `dog BREED COAT x y yaw POSE [seconds]` puts one there, 
 - `src/campus.cpp`: the campus buildings that have no file of their own yet.
 - `src/street.cpp`: the neighbouring blocks with real openings, cornices and storefronts, Riverside Church, Grant's Tomb.
 - `src/props.cpp`: lamps, benches, statues, gates, chains, street furniture, parked cars, roof plant.
+- `src/aircon.cpp`, `shaders/aircon.glsl`: about 7,000 air conditioners. The other files only say in which window one hangs; here each finds that window, sits down between its jambs under a raised sash, and gets a make that fits, an age and its own dirt: five invented makes from 42 x 31 to 66 x 44 cm (the front of the large one measured from brick courses in the film of October 2023; the scoop with four vanes and the split case only seen there; the other sizes after the usual ones of the trade, all depths guessed), grilles of units in sleeves in the one house where the drone film shows them, split cases and roof machines. Fins, wires, expanded metal, slots, screws, rust and soot are worked out in the shader and turn into their mean tone once they are thinner than a pixel. `airMarks()` lays wash and rust on the wall below. `AIRCON=1` lists them all, `AIRCON=0` leaves the plain ones of before, to compare.
 - `src/trees.cpp`: procedural trees by species with bare winter and leafed summer crowns.
 - `tools/blender/`: scripts that model the sculpture, column capitals, lettering, street furniture and vehicles in Blender and export them to `assets/models`.
 
