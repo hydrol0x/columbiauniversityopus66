@@ -222,3 +222,13 @@ void pavingCovers(World& w) {
         m.quad(P(L, -hy), P(R, -hy), P(R, hy), P(L, hy), M_GRANITE); m.quad(P(-hx, -hy + c[0]), P(L, -hy), P(L, hy), P(-hx, hy - c[3]), M_GRANITE); m.quad(P(R, -hy), P(hx, -hy + c[1]), P(hx, hy - c[2]), P(R, hy), M_GRANITE); } }
     m.tint = {};
 }
+#ifndef PAVING_CHECK
+// `morningside --floor OUT`: every face one walks on, on the campus and round it, with its material and colour, for tools/floor_check.py. Also what the paving check needs.
+int floorDump(World& w, const std::string& out) {
+    FILE* f = fopen(out.c_str(), "wb"); if (!f) return 1; int n = 0; auto put = [&](const Vtx& a, const Vtx& b, const Vtx& c) {
+        const vec3 m = (a.p + b.p + c.p) * (1 / 3.f), q = cross(b.p - a.p, c.p - a.p); const float L = length(q); if (m.x < -140 || m.x > 240 || m.y < -280 || m.y > 220 || L < 1e-6f || q.z < .85f * L) return; const float g = w.groundZ(m.x, m.y); if (m.z < g - .10f || m.z > g + .22f) return;
+        const float v[13] = {float(a.mat), float(a.c[0]), float(a.c[1]), float(a.c[2]), a.p.x, a.p.y, a.p.z, b.p.x, b.p.y, b.p.z, c.p.x, c.p.y, c.p.z}; fwrite(v, 4, 13, f); n++; };
+    for (size_t k = 0; k + 2 < w.st.i.size(); k += 3) put(w.st.v[w.st.i[k]], w.st.v[w.st.i[k + 1]], w.st.v[w.st.i[k + 2]]);
+    fclose(f); PaveMap m; pavingMap(w, m); fprintf(stderr, "floor: %d faces\n", n); return 0;
+}
+#endif
