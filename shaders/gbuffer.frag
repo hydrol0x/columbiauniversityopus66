@@ -221,7 +221,7 @@ bool cornerCut(vec2 st, float inv, float layer, float depth, float fe, vec3 T, v
     for (int i = 0; i < M + 4; i++) {
         if (i >= M) { if (!hit) break; p = (p + pp) * .5; } else p = D * (float(i) + jit) / float(M);
         o = sl * p; vec4 d = gEd + vec4(-o.x, o.x, -o.y, o.y); bool tb = min(d.x, d.y) > min(d.z, d.w); float s; if (!tb) { s = d.x < d.y ? 1. : -1.; e = min(d.x, d.y); O = T * s; } else { s = d.z < d.w ? 1. : -1.; e = min(d.z, d.w); O = B * s; } if (e < 0.) return false;
-        float al = tb ? ax + o.x : at + o.y; r = (.0025 + .010 * smoothstep(.60, .92, vnoise(vec2(al * 13., ax * .7 + at * .3 * float(tb)))) + .002 * vnoise(vec2(al * 70., 3.))) * fe; r = max(r, c.b); dA = dB = 0.;
+        float al = tb ? ax + o.x : at + o.y; r = (.0025 + .006 * smoothstep(.70, .95, vnoise(vec2(al * 13., ax * .7 + at * .3 * float(tb)))) + .002 * vnoise(vec2(al * 70., 3.))) * fe; r = max(r, c.b); dA = dB = 0.;
         if (depth > 0.) { vec2 q = st + o * inv, w = (tb ? vec2(0., s) : vec2(s, 0.)) * inv; dA = depth * fe * (1. - textureLod(uAlb, vec3(q, layer), 0.).a); dB = depth * fe * (1. - max(textureLod(uAlb, vec3(q + w * (e - .018), layer), 0.).a, textureLod(uAlb, vec3(q + w * (e - (tb ? .030 : .055)), layer), 0.).a)); }
         if (ashlar) dB += .006 * fe * (1. - smoothstep(.0015, .006, abs(tb ? jd.x : jd.y)));
         bool solid = p >= dA && e >= dB && !(p < r && e < r && length(vec2(r - p, r - e)) > r);
@@ -281,6 +281,12 @@ void main() {
     vec3 N = normalize(vN), V = normalize(uCam.xyz - vP); bool back = !gl_FrontFacing && uKind == 0; if (back) N = -N;
 #ifndef INST
     bvec4 inner = lessThan(vEd, vec4(0.)); gEd = back ? vec4(1000.) : mix(vEd, vec4(1000.), inner); gIn = back ? vec4(99.) : mix(vec4(99.), -vEd, inner);
+#if DMIN < 34 && CCUT && !defined(NO_CORNERS)
+    if (back) {      // seen through the strip that cornerCut took off the edge of its neighbour, the inside of this face would draw a black line along every arris: there it is taken off too
+        vec4 q = mix(vEd, vec4(1000.), inner); float e = min(min(q.x, q.y), min(q.z, q.w)); if (e < .07 && gl_FragCoord.w > 1. / 34.) {
+            vec3 n0 = normalize(vN), T = abs(n0.z) > .72 ? normalize(vec3(1, 0, 0) - n0 * n0.x) : normalize(vec3(-n0.y, n0.x, 0.)), B = cross(n0, T); if (n0.z < -.72) B = -B; bool tb = min(q.x, q.y) > min(q.z, q.w); vec3 d = tb ? T : B, E = vP + (tb ? B * (q.z < q.w ? q.z : -q.w) : T * (q.x < q.y ? q.x : -q.y)); d *= dot(d, vec3(.61, .53, .59)) < 0. ? -1. : 1.; float al = dot(E, d); if (e < max(.015, vMat == STEPM || vMat == STEPPINK ? 0. : 1.1 * biteOf(al, dot(floor((E - d * al) * 3. + .013), vec3(1., 7., 13.))))) discard; }
+    }
+#endif
 #endif
     float dist = length(uCam.xyz - vP); vec3 gN = N; int mat = vMat; vec3 emit = vec3(0); float ao = vE.z, cls = 0.; vec3 alb; float rough, metal = 0., sunVis = 1.;
     vec3 tint = vC.rgb * vC.rgb * (vC.rgb * .3 + .7);      // approx sRGB to linear
