@@ -26,22 +26,28 @@ openssl rand -hex 24 | tee /dev/stderr | npx wrangler secret put ADMIN_KEY
 
 The last line makes a key, shows it once (keep it in a password manager) and stores it. A key of fewer than 16 characters is not accepted.
 
-`deploy` prints the address, `https://morningside.<account>.workers.dev`. The page has to know it, and pages on another domain than those in `ORIGINS` (`wrangler.toml`) are refused: add the new one there when the site moves. If the domain itself is at Cloudflare, `routes = [{ pattern = "anish.bio/columbia/api/*", zone_name = "anish.bio" }]` in `wrangler.toml` puts the server on the same address as the page.
+`deploy` prints the address, `https://campus.<account>.workers.dev`. The page has to know it, and pages on another domain than those in `ORIGINS` (`wrangler.toml`) are refused: add the new one there when the site moves. If the domain itself is at Cloudflare, `routes = [{ pattern = "anish.bio/columbia/api/*", zone_name = "anish.bio" }]` in `wrangler.toml` puts the server on the same address as the page.
 
 A new version of the server cuts everybody's connection once; the page connects again. Without `ADMIN_KEY` nobody can delete others.
 
 ## Delete a person
 
 ```bash
-curl -X DELETE -H "Authorization: Bearer $ADMIN_KEY" https://morningside.<account>.workers.dev/api/person/17
+curl -X DELETE -H "Authorization: Bearer $ADMIN_KEY" https://campus.<account>.workers.dev/api/person/17
 ```
 
-The number is `id` in `/api/world`. This removes their name, school, look, face, place and all their logins, and they vanish from the world at once; it is the same as what a player does to themselves with `DELETE /api/me`. The face is taken out of Cloudflare's cache too; in other cities a copy can stay there for five minutes. Browsers that have seen it can keep it for a day, but the page no longer asks for it. Cloudflare keeps 30 days of history of the database for restoring it.
+The number is `id` in the list of people:
+
+```bash
+curl -s -H "Authorization: Bearer $ADMIN_KEY" https://campus.<account>.workers.dev/api/people | jq -c '.people[] | [.id, .name, .school, .look.face]'
+```
+
+Faces are not looked at by anybody before they are shown, so this is the remedy when somebody uses a picture that is not theirs. This removes their name, school, look, face, place and all their logins, and they vanish from the world at once; it is the same as what a player does to themselves with `DELETE /api/me`. The face is taken out of Cloudflare's cache too; in other cities a copy can stay there for five minutes. Browsers that have seen it can keep it for a day, but the page no longer asks for it. Cloudflare keeps 30 days of history of the database for restoring it.
 
 ## How it runs on the players' devices
 
 ```bash
-curl -H "Authorization: Bearer $ADMIN_KEY" https://morningside.<account>.workers.dev/api/checks
+curl -H "Authorization: Bearer $ADMIN_KEY" https://campus.<account>.workers.dev/api/checks
 ```
 
 gives what "Test this device" has sent, the newest first: graphics card, screen, browser, detail, how long the pictures took at four places, loading time. `docs/ONLINE.md` says what each value is.
