@@ -56,6 +56,7 @@ runs the same without the step that draws the depth of nearby buildings first. T
 | Shift | Jog (3 m/s; plain walking is 1.4 m/s, 1.7 after some seconds); press it twice and hold to sprint (5.8 m/s) |
 | Left Alt | Stroll |
 | Space | Jump; with W before an edge of up to 1.3 m, climb onto it, or over a fence or a wall of that height |
+| E | Sit down on the bench or chair in front of you; again, or walk off, to get up (pad: X) |
 | X, or hold left Ctrl | Crouch (Ctrl not in a browser, where Ctrl and W close the page) |
 | Z | A gear faster, to cross the map: W jogs, Shift sprints, Shift twice does 12 m/s |
 | C, mouse wheel | Look over the walker's shoulder or through their eyes; the wheel moves the camera away and back in |
@@ -193,6 +194,8 @@ walks scripted routes without a window and reports where each one ends.
 renders still views. A line `cost of cl_,news` in such a list draws the view before it with and without the models whose names begin so, and prints milliseconds, draws and triangles. The baked light is in `assets/light`; after changing buildings, `tools/rebake.sh` makes all of it anew and packs it (14 minutes on a shared machine with many cores). `tools/light_rank.py` compares the light in the shade with paths traced through the same world. `--bake all` recomputes the overcast sky as well, `--bake sky` only that (no world needed).
 
 `src/robot.cpp` walks the place on its own and reports spots where a walker gets stuck or falls.
+
+Tests of the built world, each prints a list or writes a file and ends: `--holes` (looks and steps into nothing), `--gaps` (makes `caps.txt`, the lids over them), `--lids-trim` and `--floors-trim` (take lids and floors away again where they lie over ground that is open to see; run the first after every `--gaps`), `--clips OUT.txt` (benches, bins, tables and tubs that stand in something, float or have sunk), `--clips-mend` (pushes them out by at most 1.25 m or takes them away and writes `assets/world/moves.txt`, which the start reads), `--zfight` (faces that lie in each other), `--walk LIST` (`body` or `sit` as the first line walks with the body or tries every bench).
 
 ### Comparing with the video
 
