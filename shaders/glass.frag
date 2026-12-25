@@ -72,8 +72,8 @@ void paneOf() {
     if (abs(vE.w * 255. - 2.) < .5) { vec3 V = normalize(uCam.xyz - vP), N = normalize(vN); wireCloth(V, dot(N, V) < 0. ? -N : N); return; }
     if (abs(vE.w * 255. - 1.) < .5) { vec3 V = normalize(uCam.xyz - vP), N = normalize(vN); unitPane(V, dot(N, V) < 0. ? -N : N); return; }
     vec3 V = normalize(uCam.xyz - vP), N = normalize(vN); if (dot(N, V) < 0.) N = -N; float nv = sat(dot(N, V)); bool coat = vC.g > vC.b, rail = vC.r > vC.g && vC.b > vC.g && vC.r < vC.g + .01; float teal = smoothstep(.10, .12, vC.b - vC.r), F = coat ? .056 : .046 + teal * .42 * (vC.b - vC.r - .10); F += (1. - F) * pow(1. - nv, mix(3.6, 5., teal)) * (1. - .7 * teal); if (rail) F = min(F, .30);     // the hall's glass is coated and green, other panes are plain
-    float dist = length(uCam.xyz - vP), dirt = dirtOn(N, nv, dist, false, rail ? 1.5 : coat ? .6 : .55 + 1.1 * teal); if (rail && dist < 40.) { vec2 p = vE.w > .005 ? vUV : vec2(dot(vP.xy, normalize(vec2(-N.y, N.x) + 1e-5)), vP.z); dirt = min(.6, dirt + scratches(p, floor(vP.z * .2 + 3.), dist * 1.1 / PIXH / max(nv, .15))); } F *= 1. - dirt; if (uPass == 0) { o = vec4(vC.rgb * vC.rgb * (1. - F) * (1. - dirt) * (1. - .55 * gRain.z), 1.); return; }
-    if (rail) { o = vec4(skyE(vec3(0, 0, 1)) * F * vec3(.045, .050, .041) + dirtLit(dirt, N, dist), 1.); return; }      // panels in a railing: scratched, only a dull shine
+    float dist = length(uCam.xyz - vP), dirt = dirtOn(N, nv, dist * NEARER, false, rail ? 1.5 : coat ? .6 : .55 + 1.1 * teal); if (rail && dist < 40.) { vec2 p = vE.w > .005 ? vUV : vec2(dot(vP.xy, normalize(vec2(-N.y, N.x) + 1e-5)), vP.z); dirt = min(.6, dirt + scratches(p, floor(vP.z * .2 + 3.), dist * 1.1 / PIXH / max(nv, .15))); } F *= 1. - dirt; if (uPass == 0) { o = vec4(vC.rgb * vC.rgb * (1. - F) * (1. - dirt) * (1. - .55 * gRain.z), 1.); return; }
+    if (rail) { o = vec4(skyE(vec3(0, 0, 1)) * F * vec3(.045, .050, .041) + dirtLit(dirt, N, dist * NEARER), 1.); return; }      // panels in a railing: scratched, only a dull shine
     vec2 pane = floor(vec2(dot(vP.xy, vec2(-N.y, N.x)) / 1.738, vP.z / 2.72));
     if (teal > 0.) {      // the reading room's panes: each hangs a little out of line and bulges, and none is quite flat, so that what they mirror breaks at the bars and swims (kid 1106, feb21 664)
         vec3 T = vec3(-N.y, N.x, 0.); bool sized = vE.w > .005; vec2 S = sized ? paneSize(vE.xy) : vec2(2.), p = sized ? vUV : vec2(dot(vP.xy, T.xy), vP.z), id = floor(vP.xy - T.xy * p.x + .5) + floor(vP.z - p.y + .213) * vec2(3.1, 7.7), h = hash22(id * .37 + 4.) - .5, q = p / S - .5; float px = dist * 1.1 / PIXH / max(nv, .15);
@@ -89,7 +89,7 @@ void paneOf() {
     col = mix(col, skyE(vec3(0, 0, 1)) * .035, tr * .85) * mix(coat ? (vC.g - vC.b < .008 ? vec3(.70, .96, .98) : vec3(.68, .99, .94)) : vec3(1), vec3(1), pow(1. - nv, 5.));
     if (coat) col += skyE(vec3(0, 0, 1)) * vec3(.62, .98, 1.) * (.0030 + .0135 * pow(1. - nv, 1.5)) / F;      // dust and the second face: no part of the front is black
     col = lampsIn(col, vP, R, hit ? far : 1e4, dist);
-    o = vec4(min(col * F + dirtLit(dirt, N, dist), vec3(4000.)), 1.);
+    o = vec4(min(col * F + dirtLit(dirt, N, dist * NEARER), vec3(4000.)), 1.);
 }
 void main() {      // the fog before a pane is neither tinted by it nor hides what it mirrors any less than other things (as in mirror.frag)
     paneOf(); vec3 D = vP - uCam.xyz; float h0 = uCam.z - uFog.z, dh = D.z * uFog.y, T = exp(-uFog.x * length(D) * exp(-max(h0, -20.) * uFog.y) * (abs(dh) > 1e-3 ? (1. - exp(-dh)) / dh : 1.));
