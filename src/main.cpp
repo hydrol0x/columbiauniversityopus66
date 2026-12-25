@@ -242,6 +242,7 @@ static int shots(App& a, const std::string& list, const std::string& dir, int W,
         if (l.rfind("people ", 0) == 0) { gPeople.set(l == "people filmed" ? People::FILMED : l == "people few" ? People::FEW : People::OFF); continue; }
         if (l.rfind("tune ", 0) == 0) { float* q = a.r.tune; sscanf(l.c_str() + 5, "%f %f %f %f %f %f %f %f", q, q + 1, q + 2, q + 3, q + 4, q + 5, q + 6, q + 7); continue; }
         if (l.rfind("swing ", 0) == 0) { sscanf(l.c_str() + 6, "%f %f %f %f", &a.r.swing, &a.r.cubic, &a.r.crisp, &a.r.trust); continue; }      // taa.frag: swings()
+        if (l.rfind("skin ", 0) == 0) { sscanf(l.c_str() + 5, "%f %f", a.r.skinTry, a.r.skinTry + 1); continue; }      // "skin 1 0" as it is, "skin .01 0" without light under the skin of faces near by, "skin 1 1" its shine alone
         if (l.rfind("clip ", 0) == 0) { clip = atoi(l.c_str() + 5); continue; }      // the views that follow are filmed: so many pictures, 30 a second, as the window draws them
         if (l.rfind("restep", 0) == 0) { if (l.size() > 7) setenv("RESTEP", l.c_str() + 7, 1); else unsetenv("RESTEP"); continue; }      // "restep 3,.8": in a "move", from the third frame before the last on with this render scale, changed as hold.cpp does it
         if (l.rfind("scale ", 0) == 0) { a.r.resize(W, H, float(atof(l.c_str() + 6))); continue; } if (l.rfind("move", 0) == 0) { if (l.size() > 5) setenv("MOVE", l.c_str() + 5, 1); else unsetenv("MOVE"); continue; }

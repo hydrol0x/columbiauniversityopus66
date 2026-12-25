@@ -209,15 +209,15 @@ def openness(P, N, tris, V, dirs=256, size=320):
         u = np.cross(d, [0, 0, 1.] if abs(d[2]) < .9 else [1., 0, 0]); u /= np.linalg.norm(u); v = np.cross(d, u); F = np.stack([u, v, d]); q = (C - mid) @ F.T; ij = ((q[:, :2] / R * .5 + .5) * (size - 1) + .5).astype(int); D = np.full(size * size, -9.); np.maximum.at(D, ij[:, 1] * size + ij[:, 0], q[:, 2]); p = (P[m] - mid) @ F.T; ij = ((p[:, :2] / R * .5 + .5) * (size - 1) + .5).astype(int).clip(0, size - 1); see = smooth(.0045, .0015, D[ij[:, 1] * size + ij[:, 0]] - p[:, 2]); s[m] += see * c[m]; all_[m] += c[m]
     return s / np.maximum(all_, 1e-9)
 def thickness(P, N, tris, V, far=.04):
-    """way through the flesh against the normal, metres"""
-    out = np.full(len(P), far); a, b, c = V[tris[:, 0]], V[tris[:, 1]], V[tris[:, 2]]; e1, e2 = b - a, c - a; mid = (a + b + c) / 3
+    """how thick the flesh is, metres: the largest ball that fits in under each place without coming out on another side. (The way straight in along the normal, as it was at first, runs through the whole breadth of an ear from its rim, and no ear let light through)"""
+    out = np.full(len(P), far); a, b, c = V[tris[:, 0]], V[tris[:, 1]], V[tris[:, 2]]; m = np.cross(b - a, c - a); m /= np.maximum(np.linalg.norm(m, axis=1, keepdims=True), 1e-12); q = np.concatenate([(a + b + c) / 3] + [(4 * x + y + z) / 6 for x, y, z in ((a, b, c), (b, c, a), (c, a, b))]); m = np.tile(m, (4, 1))
     from scipy.spatial import cKDTree
-    tree = cKDTree(mid)
+    tree = cKDTree(q)
     for i, (p, n) in enumerate(zip(P, N)):
-        k = np.array(tree.query_ball_point(p - n * far / 2, far / 2 + .004)); 
+        k = np.array(tree.query_ball_point(p - n * far / 2, far / 2), int)
         if not len(k): continue
-        d = -n; h = np.cross(d, e2[k]); q = (e1[k] * h).sum(1); ok = np.abs(q) > 1e-14; f = 1 / np.where(ok, q, 1); s = p - a[k]; u = f * (s * h).sum(1); w = np.cross(s, e1[k]); v = f * (w @ d); t = f * (e2[k] * w).sum(1); m = ok & (u >= 0) & (v >= 0) & (u + v <= 1) & (t > .0004)
-        if m.any(): out[i] = min(far, t[m].min())
+        w = q[k] - p; deep = -(w @ n); ok = (m[k] @ n < .1) & (deep > .0005)
+        if ok.any(): out[i] = min(far, np.partition((w[ok] ** 2).sum(1) / deep[ok], min(2, ok.sum() - 1))[min(2, ok.sum() - 1)])
     return out
 # ---- lashes and brows: narrow cards with a few hairs each -----------------------------------
 def frames(a, b, c):
@@ -301,7 +301,8 @@ def build(g, R, c, out):
     # how deep the pores are
     coarse = np.full(len(g.V), .55); F = lambda n, a: coarse.__setitem__(g.G[n] > .5, a); F('forehead_region', .75); F('left_cheek_region', .75); F('right_cheek_region', .75); F('left_infraorbital_region', .7); F('right_infraorbital_region', .7); F('chin_region', .75); F('nose_region', 1.); F('left_orbital_region', .30); F('right_orbital_region', .30); F('eye_sockets', 0); F('ears', .30); F('upper_lip', .0); F('lower_lip', .0); F('mouth_sock', 0); coarse[(g.V0[:, 1] > .39) | (g.V0[:, 2] < 0)] = .3; coarse = np.clip(spread(g, coarse[:, None], np.ones(len(coarse)), 5)[:, 0], 0, 1); coarse[(g.G['upper_lip'] > .5) | (g.G['lower_lip'] > .5) | (g.G['eye_sockets'] > .5)] *= .3
     # light and flesh at every corner of the whole model
-    keep = skinT | front; N = [vnormals(p, g.T) for p in E]; vis = np.unique(g.T[keep | mouthT | teethT]); solid = g.T[(g.on('skin') & ~sock & ~g.on('mouth_sock')) | front]; op = np.ones(len(g.V)); op[vis] = openness(eng[vis], N[0][vis], solid, eng); th = np.full(len(g.V), .04); skv = np.unique(g.T[g.on('skin_exterior')]); th[skv] = thickness(eng[skv], N[0][skv], g.T[g.on('skin_exterior')], eng); th = spread(g, th[:, None], (g.G['skin'] > .5) * 1., 2)[:, 0]
+    keep = skinT | front; N = [vnormals(p, g.T) for p in E]; vis = np.unique(g.T[keep | mouthT | teethT]); solid = g.T[(g.on('skin') & ~sock & ~g.on('mouth_sock')) | front]; op = np.ones(len(g.V)); op[vis] = openness(eng[vis], N[0][vis], solid, eng); th = np.full(len(g.V), .04); skv = np.unique(g.T[g.on('skin_exterior')]); th[skv] = thickness(eng[skv], N[0][skv], g.T[g.on('skin_exterior')], eng); th = spread(g, th[:, None], (g.G['skin'] > .5) * 1., 2)[:, 0] * (1 - .5 * np.clip(g.G['ears'], 0, 1))      # the ears of the model are 4 to 6 mm thick, real ones 2 to 3; the light goes by the real ones
+   
     rng = c['rng']('cards') if 'rng' in c else np.random.default_rng(11); cards = []
     for fn, kind in ((lashes, 'lash'), (brows, 'brow')): P, uv, t = fn(g, shapes, rng); cards.append((kind, [to_engine(p) for p in P], uv, t))
     raw = [struct.pack('<4sI', b'FACE', 2)]; now = [ball(g, q)[0] for q in (1, -1)]; pivot = [to_engine(g.J[k] + a - b) for k, a, b in zip((2, 3), now, g.once('balls', lambda: [ball(g, q)[0] for q in (1, -1)]))]; raw += [struct.pack('<6f', *pivot[0], *pivot[1]), struct.pack('<I', len(names))] + [struct.pack('<B', len(n)) + n.encode() for n in names] + [look_of(c).tobytes()]; VT = np.dtype([('p', '<3f4'), ('n', '<u4'), ('t', '<u4'), ('uv', '<2u2'), ('b', '4u1'), ('w', '4u1'), ('x', '4u1')])
