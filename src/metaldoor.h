@@ -1,0 +1,22 @@
+// Doors of extruded aluminium and of folded steel sheet, as the newer buildings have them: square glazing beads that snap in, a black gasket round every pane, a brush between the leaves, a leaf that is as thick as a leaf is,
+// the bar one leans on and the closer behind the glass, a saddle with grooves. An instanced part with three levels like those of doorkit.h, in the same frame: x across, z up from the floor, the street on the side of -y,
+// y = 0 the face of the leaves, the origin where the leaves meet, or at the edge of a single leaf that opens. shaders/doors.glsl (doorMetal) paints them: ex[3] 232 a member that stands, 233 one that lies, 234 an edge.
+#pragma once
+#include "doorkit.h"
+#include "signkit.h"
+namespace md {
+enum Ware { NONE, PULL /* a short pull on the stile */, LONG /* an upright bar */, LEVER /* on a long plate */, PLATE /* a pull on a plate */, KNOB };
+struct Spec {
+    std::string name; float w = 1.8f, h = 2.2f; int leaves = 2, hand = 1 /* a single leaf: +1 its hinges are at +x */; std::vector<dk::Row> rows /* clear openings over the floor: HOLE clear glass, PANE a hall behind it (rooms.cpp), SUNK a sheet of metal; none: a flush leaf of folded steel */;
+    float stile = .09f, thick = .044f, frame = .05f /* how broad, 0: none */, fy = .02f, fd = .10f, light = 0 /* a fixed light over the head */, bar = .06f; int lights = 1; dk::Fill lk = dk::HOLE; Tint tint{178, 180, 180}, trim{0, 0, 0}, glass{222, 226, 226};
+    Ware ware = PULL; bool black = false /* handles */, saddle = true, panic = true, closer = true, slide = false /* runs aside, no hinges */, drip = false /* a rain strip over the head */, louvre = false /* a grille in the foot of a flush leaf */; float kick = 0, hz = 1.06f, seed = .31f; int hinges = 3;
+    float off() const { return leaves == 2 ? 0 : hand * w / 2; }
+};
+void build(MeshBuilder& m, const Spec& s, int l);
+int proto(World& w, const Spec& s, const std::function<void(MeshBuilder&, int)>& more = {});
+void put(World& w, const Spec& s, vec3 p, float yaw, const std::function<void(MeshBuilder&, int)>& more = {});      // p: the floor in the middle of the opening, on the face of the leaves
+void paint(MeshBuilder& m, size_t v0, Tint t);      // boxes built from v0 on take the look of these doors: members that stand, that lie
+// the case over sliding doors with its motor: a cover that is clipped on, end caps, the eye that sees people come
+void header(MeshBuilder& m, int l, float x0, float x1, float z0, float z1, float y0, float y1, Tint t, float eye);
+void clearPane(World& w, vec3 p, float yaw, float x0, float x1, float z0, float z1, float y, Tint t);
+}  // namespace md
