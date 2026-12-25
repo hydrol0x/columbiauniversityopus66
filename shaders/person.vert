@@ -4,7 +4,7 @@ uniform highp sampler2D uBones;
 #ifdef SHADOW
 uniform mat4 uLVP;
 #else
-out vec3 vP; out vec3 vN; out vec4 vNow; out vec4 vWas; flat out vec4 vT; out vec4 vR; flat out vec2 vF; flat out vec3 vH;      // vR: the place on the body as it was made, and how much the joints there are bent; vF: number of the person, depth of the folds (0: the player); vH: the colour of the hair
+out vec3 vP; out vec3 vN; out vec4 vNow; out vec4 vWas; flat out vec4 vT; out vec4 vR; flat out vec2 vF; flat out vec3 vH; flat out float vS;      // vS: which of the pictures of its cut a piece of clothing has (TopStyle; trousers: 0 denim, 1 plain); vR: the place on the body as it was made, and how much the joints there are bent; vF: number of the person, depth of the folds (0: the player); vH: the colour of the hair
 #endif
 out vec3 vUV; flat out vec2 vK;
 void main() {
@@ -14,11 +14,11 @@ void main() {
 #ifndef SHADOW
     p.z = min(p.z, texelFetch(uBones, ivec2(265, row), 0).x);      // through its own eyes a person sees no collar: it is folded away under the camera
 #endif
-    vec3 w = at + vec3(dot(A, p), dot(B, p), dot(C, p)); vK = aX.xy; vUV = vec3(aUV, aX.z / 255.);
+    vec3 w = at + vec3(dot(A, p), dot(B, p), dot(C, p)); vK = aX.xy; float worn = 0.; if (aX.y == 4. || aX.y > 9.5) { int s = int(texelFetch(uBones, ivec2(265, row), 0).w + .5); worn = float(aX.y == 4. ? s >> 8 : aX.y == 10. ? s & 15 : s >> 4 & 15); vK.x += worn; } vUV = vec3(aUV, aX.z / 255.);
 #ifdef SHADOW
     gl_Position = uLVP * vec4(w, 1.);
 #else
-    { vec4 f = texelFetch(uBones, ivec2(265, row), 0), k = texelFetch(uBones, ivec2(264, row), 0); vF = f.yz; float l = dot(A.xyz, A.xyz) + dot(B.xyz, B.xyz) + dot(C.xyz, C.xyz); vR = vec4(aP, clamp((1. - l / (3. * k.w * k.w)) * 5., 0., 1.)); }      // matrices that disagree add up to a shorter one: here something is bent
+    { vec4 f = texelFetch(uBones, ivec2(265, row), 0), k = texelFetch(uBones, ivec2(264, row), 0); vF = f.yz; vS = worn; float l = dot(A.xyz, A.xyz) + dot(B.xyz, B.xyz) + dot(C.xyz, C.xyz); vR = vec4(aP, clamp((1. - l / (3. * k.w * k.w)) * 5., 0., 1.)); }      // matrices that disagree add up to a shorter one: here something is bent
     vN = vec3(dot(A.xyz, aN.xyz), dot(B.xyz, aN.xyz), dot(C.xyz, aN.xyz)); A = B = C = vec4(0);
     for (int k = 0; k < 4; k++) if (aW[k] > 0.) { A += texelFetch(uBones, ivec2(b[k] + 132, row), 0) * aW[k]; B += texelFetch(uBones, ivec2(b[k] + 133, row), 0) * aW[k]; C += texelFetch(uBones, ivec2(b[k] + 134, row), 0) * aW[k]; }
     vH = texelFetch(uBones, ivec2(267, row), 0).rgb; vT = texelFetch(uBones, ivec2(266 + int(aX.w + .5), row), 0); vP = w; vNow = uCurVP * vec4(w, 1.); vWas = uPrevVP * vec4(at + vec3(dot(A, p), dot(B, p), dot(C, p)), 1.); gl_Position = seat(w, 0.);

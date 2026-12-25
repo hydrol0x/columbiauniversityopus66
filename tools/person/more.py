@@ -69,8 +69,43 @@ def shorter(d, top, trousers, hem):
         a = np.arctan2(v[:, 1], v[:, 0] - c[0]) / (2 * np.pi) * m % m; i = a.astype(int) % m; f = a - np.floor(a); y = np.clip((v[:, 2] - zs[0]) / (zs[1] - zs[0]), 0, len(zs) - 1.001); j = y.astype(int); g = y - j; at = lambda j: R[j, i] * (1 - f) + R[j, (i + 1) % m] * f; r = at(j) * (1 - g) + at(j + 1) * g; own = np.hypot(v[:, 0] - c[0], v[:, 1]); fade = ease((zw - v[:, 2]) / .05); k = 1 + (np.maximum(r / np.maximum(own, 1e-6), 1) - 1) * fade
         return np.stack([c[0] + (v[:, 0] - c[0]) * k, v[:, 1] * k, v[:, 2]], 1)
     for l in top:
-        body = np.asarray(l.w)[:, arm].sum(1) < .3; low = body & (l.v[:, 2] < zw); l.v = l.v.copy(); l.v[low, 2] = zw - (zw - l.v[low, 2]) * k; l.v[low] = out(l.v[low]); l.n = pack.normals(l.v, l.tri)
+        body = np.asarray(l.w)[:, arm].sum(1) < .3; low = body & (l.v[:, 2] < zw); l.v = l.v.copy(); l.v[low, 2] = zw - (zw - l.v[low, 2]) * k; v0_ = l.v.copy(); l.v[low] = out(l.v[low]); welded(l, v0_); l.n = pack.normals(l.v, l.tri)
     return top
+def bare(ls):
+    """without the hems of sew.py: every change of the mesh would push their inner side through the outer one; hem() makes them again at the end"""
+    r = []
+    for l in ls:
+        s = np.asarray(l.shade); s = s / 255. if s.max() > 1.5 else s; q = pack.Lod(l.v.copy(), l.uv, l.tri[(s[l.tri] > .8).all(1)], l.w, n=l.n); r.append(q)
+    return r
+def welded(l, v0):
+    """points that lay together before lie together still, or the seam gapes"""
+    l.v = pack.together(*pack.places(v0), l.v); return l
+def hem(l, deep=.014, thick=.0035, slit=.16, open_=1e9):
+    """small slits are closed; round every longer edge the cloth goes a little way back inside, so that it has a thickness"""
+    from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
+    k, c = pack.places(l.v); n = len(c); t = l.tri; T = k[t]; ok = (T[:, 0] != T[:, 1]) & (T[:, 1] != T[:, 2]) & (T[:, 0] != T[:, 2]); t, T = t[ok], T[ok]; a, b = np.r_[t[:, 0], t[:, 1], t[:, 2]], np.r_[t[:, 1], t[:, 2], t[:, 0]]; A, B = k[a], k[b]; key = np.minimum(A, B) * n + np.maximum(A, B); u, inv, cnt = np.unique(key, return_inverse=True, return_counts=True); rim = np.nonzero(cnt[inv.ravel()] == 1)[0]
+    P = np.zeros((n, 3)); P[k] = l.v; g = connected_components(coo_matrix((np.ones(len(rim)), (A[rim], B[rim])), (n, n)), directed=False)[1]; size = np.bincount(g[A[rim]], np.linalg.norm(P[A[rim]] - P[B[rim]], axis=1), minlength=g.max() + 1); shut = 0
+    for i in np.unique(g[A[rim]]):
+        if size[i] < slit: m = g == i; P[m] = P[m].mean(0); shut += 1
+    v = P[k]; rim = rim[size[g[A[rim]]] >= slit]; s = np.ones(len(v)) if l.shade is None or np.max(l.shade) > 1.5 else np.asarray(l.shade); r = pack.Lod(v, l.uv, t, l.w); r.n = pack.normals(v, t)
+    if not len(rim): return r
+    inward = np.zeros((n, 3)); mid = P[T].mean(1)
+    for j in range(3): np.add.at(inward, T[:, j], mid - P[T[:, j]])
+    nw = np.zeros((n, 3)); nw[k] = r.n; e0, e1 = A[rim], B[rim]; on = np.unique(np.r_[e0, e1]); one = lambda x: x / np.maximum(np.linalg.norm(x, axis=1, keepdims=True), 1e-9); inward = one(inward)
+    for _ in range(12):
+        for x in (inward, nw): y = np.zeros_like(x); np.add.at(y, e0, x[e1]); np.add.at(y, e1, x[e0]); x[on] = one(x[on] + y[on])
+    x, y = nw, one(inward - nw * (inward * nw).sum(1, keepdims=True)); ids, back = np.unique(np.r_[a[rim], b[rim]], return_inverse=True); back = back.ravel(); m = len(v); h = len(ids); K = k[ids]
+    v2 = np.concatenate([v, v[ids] - x[K] * thick * .6 - y[K] * .0012, v[ids] - x[K] * (thick + .005) + y[K] * deep]); q0, q1 = m + back[:len(rim)], m + back[len(rim):]; i, j = a[rim], b[rim]
+    q = pack.Lod(v2, np.concatenate([l.uv, l.uv[ids], l.uv[ids]]), np.concatenate([t, np.stack([j, i, q0], 1), np.stack([j, q0, q1], 1), np.stack([q1, q0, q0 + h], 1), np.stack([q1, q0 + h, q1 + h], 1)]), np.concatenate([l.w, l.w[ids], l.w[ids]])); q.shade = np.concatenate([s, np.full(h, .7), np.full(h, .3)]) * 255; print('   hem of', len(rim), 'edges,', shut, 'slits closed'); return q
+def slim(d, lods, at=((.10, 1.), (-.12, .93), (-.42, .80), (-.80, .74)), up=.018):
+    """straight trousers out of the wide ones: drawn together round each leg, by the height against the hip joint, and a little shorter"""
+    J = d['joints']; out = []; hz = J[ID['thigh_l']][2]; h, k = np.array(at[::-1]).T
+    for l in lods:
+        v = l.v.copy(); f = np.interp(v[:, 2] - hz, h, k)
+        for s, g in (('_l', 1), ('_r', -1)):
+            a, b, c = J[ID['thigh' + s]], J[ID['calf' + s]], J[ID['foot' + s]]; m = v[:, 1] * g > 0; z = v[m, 2]; ax = np.stack([np.interp(z, [c[2], b[2], a[2]], [c[i], b[i], a[i]]) for i in (0, 1)], 1); ax[:, 0] -= .012 * np.clip((b[2] - z) / .3, 0, 1); q = ax + (v[m, :2] - ax) * f[m, None]; w = ease((hz - .02 - z) / .10)[:, None]; v[m, :2] = v[m, :2] * (1 - w) + q * w
+        v[:, 2] += up * np.clip((J[ID['calf_l']][2] - v[:, 2]) / .4, 0, 1); q = welded(pack.Lod(v, l.uv, l.tri, l.w), l.v); q.n = pack.normals(q.v, q.tri); out.append(q)
+    return out
 def coat(d, top, bag):
     """a plain coat to the knee over the pullover, in two pieces that meet at the waist: the pullover itself a little wider, and from there down one piece round the hem of what is under it, with a line where it is buttoned
     -> lods of the upper, of the lower piece"""
@@ -86,7 +121,7 @@ def coat(d, top, bag):
         r.append(pack.Lod(v, u, f, B * (1 - k) + L * k))
     out = []
     for l, (x, y) in zip(top, ups):      # above the waist
-        w = np.asarray(l.w); n = pack.normals(l.v, l.tri); lie = ease((strap.query(l.v)[0] - .012) / .045); v = l.v + n * (.003 + .009 * lie)[:, None]; body = w[:, arm].sum(1) < .3; a = np.arctan2(v[:, 1], v[:, 0] - c0[0]); q = np.arctan2(y, x); o = np.argsort(q); R = np.interp(a, q[o], np.hypot(x, y)[o], period=2 * np.pi); k = np.where(body, ease((z0 + .13 - l.v[:, 2]) / .13), 0) ; own = np.hypot(v[:, 1], v[:, 0] - c0[0]); to = own + (R + .007 - own) * k; f = to / np.maximum(own, 1e-6); v[:, 0] = c0[0] + (v[:, 0] - c0[0]) * f; v[:, 1] *= f; out.append(keep(pack.Lod(v, l.uv, l.tri, w), np.where(body, l.v[:, 2] - z0 + .022, 1.)))
+        w = np.asarray(l.w); n = pack.normals(l.v, l.tri); lie = ease((strap.query(l.v)[0] - .012) / .045); v = l.v + n * (.003 + .009 * lie)[:, None]; body = w[:, arm].sum(1) < .3; a = np.arctan2(v[:, 1], v[:, 0] - c0[0]); q = np.arctan2(y, x); o = np.argsort(q); R = np.interp(a, q[o], np.hypot(x, y)[o], period=2 * np.pi); k = np.where(body, ease((z0 + .13 - l.v[:, 2]) / .13), 0) ; own = np.hypot(v[:, 1], v[:, 0] - c0[0]); to = own + (R + .007 - own) * k; f = to / np.maximum(own, 1e-6); v[:, 0] = c0[0] + (v[:, 0] - c0[0]) * f; v[:, 1] *= f; v = pack.together(*pack.places(l.v), v); out.append(keep(pack.Lod(v, l.uv, l.tri, w), np.where(body, l.v[:, 2] - z0 + .022, 1.)))
     return out, r
 def jacket(d, top, bag, shirt):
     """the pullover of autumn cut open in front and a little wider: a jacket worn open over the shirt, its two edges turned in and hanging away from the body"""
@@ -95,12 +130,8 @@ def jacket(d, top, bag, shirt):
     strap = cKDTree(bag[0].v)      # under the straps of the backpack, which are made for the pullover, it lies as close as that does
     for l in top:
         w = np.asarray(l.w); n = pack.normals(l.v, l.tri); body = 1 - ease(w[:, arm].sum(1) * 2.5); front = ease((l.v[:, 0] - mid) / .05) * body; h = half(l.v[:, 2]); y = np.abs(l.v[:, 1])
-        lie = ease((strap.query(l.v)[0] - .012) / .045); v = l.v + n * ((.005 + .007 * body) * lie)[:, None]; near = np.exp(-((y - h) / .045) ** 2) * front * ease((1.44 - l.v[:, 2]) / .15); v[:, 0] += .016 * near * lie; v = clear(v, shirt[0], .005, body * (body > .6) * ease((J[ID['neck_01']][2] - .035 - l.v[:, 2]) / .05)); u = shirt[min(len(r), len(shirt) - 1)]; v, bad = above_all(v, l.tri, w, u, (.006, .008, .012, .016)[min(len(r), 3)], body * (body > .6) * ease((J[ID['neck_01']][2] - .035 - l.v[:, 2]) / .05) * ~((l.v[:, 0] > mid) & (y < h - .02))); print('jacket', len(r), 'shirt nearer than wanted by %.1f mm' % (bad * 1e3)); q = keep(pack.Lod(v, l.uv, l.tri, w), np.where((l.v[:, 0] > mid) & (body > .5), y - h, 1.))
-        k = len(v); new = np.arange(k, len(q.v)); e = q.v[new]; back = np.unique(q.tri); assert len(e) and len(back)
-        # the edge turned in: a second row behind the cut
-        edge = {}; [edge.__setitem__((a, b), (i, j)) for t in q.tri for i, j in zip(t, np.roll(t, -1)) for a, b in [(min(i, j), max(i, j))] if i >= k and j >= k]; cnt = {}; [cnt.__setitem__((min(i, j), max(i, j)), cnt.get((min(i, j), max(i, j)), 0) + 1) for t in q.tri for i, j in zip(t, np.roll(t, -1)) if i >= k and j >= k]
-        m = len(q.v); inn = e + np.stack([np.full(len(e), -.012), .010 * np.sign(e[:, 1]), np.zeros(len(e))], 1); extra = [t for c, (i, j) in edge.items() if cnt[c] == 1 for t in ((j, i, m + i - k), (j, m + i - k, m + j - k))]
-        r.append(pack.Lod(np.concatenate([q.v, inn]), np.concatenate([q.uv, q.uv[new]]), np.concatenate([q.tri, np.array(extra).reshape(-1, 3)]), np.concatenate([q.w, q.w[new]])))
+        lie = ease((strap.query(l.v)[0] - .012) / .045); v = l.v + n * ((.005 + .007 * body) * lie)[:, None]; near = np.exp(-((y - h) / .045) ** 2) * front * ease((1.44 - l.v[:, 2]) / .15); v[:, 0] += .016 * near * lie; v = clear(v, shirt[0], .005, body * (body > .6) * ease((J[ID['neck_01']][2] - .035 - l.v[:, 2]) / .05)); u = shirt[min(len(r), len(shirt) - 1)]; v, bad = above_all(v, l.tri, w, u, (.006, .008, .012, .016)[min(len(r), 3)], body * (body > .6) * ease((J[ID['neck_01']][2] - .035 - l.v[:, 2]) / .05) * ~((l.v[:, 0] > mid) & (y < h - .02))); print('jacket', len(r), 'shirt nearer than wanted by %.1f mm' % (bad * 1e3)); v = pack.together(*pack.places(l.v), v); q = keep(pack.Lod(v, l.uv, l.tri, w), np.where((l.v[:, 0] > mid) & (body > .5), y - h, 1.))
+        r.append(q)      # hem() turns its edges in
     return r
 def scarf(d, top, over):
     """wound once round the neck over that top, one end hanging down in front"""
