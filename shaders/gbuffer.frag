@@ -406,6 +406,7 @@ void main() {
             t = smoothstep(4.30, 4.56, vL.z);
 #endif
             emit = mix(vec3(1., .80, .27) * .62, vec3(1., .94, .62), k * k * k) * mix(.50, 1.05, t) * LAMPS * 80.; }      // the frosted panes of the gate's lanterns: cream where one looks straight in, yellow to the sides and at the foot (tour 0, 4)
+        else if (IS(LAMPGLOW) && vC.g < .002 && vC.r > .004 && uKind != 1) { alb = vec3(.62, .60, .55); rough = .28; emit = mix(vec3(1., .62, .30), vec3(1., .80, .54), vC.r) * LAMPS * 120. * vC.r; }      // opal glass of the wall lamps (walllamp.cpp): red carries the light
         else if (IS(LAMPGLOW)) { if (uKind == 1) { alb = tint * .55; emit = vec3(1., .74, .42) * LAMPS * (uGrid.w > 0. ? 160. * vE.z : 0.); } else { emit = vec3(1., .72, .42) * LAMPS * 330.;
 #ifdef INST
             if (vL.z > 5. && uHour.w > .5) emit = vec3(1., .88, .72) * LAMPS * 800.;      // heads of the street lamps: LED of about 3500 K
