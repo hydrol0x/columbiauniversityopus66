@@ -4,6 +4,7 @@ buildings.txt gives the name to the whole East Campus tower; the Center itself i
 
 BUILT: src/in_heyman_center.cpp. No photograph of the rooms could be had: WikiCU has none, the other pages cannot be reached from here. Built from words and the shell only:
 - Common Room x 248.45..256.55, y 36.6..48.2, floor 52.35 (two of the south windows; it reaches back under the higher part so that a table AND rows of chairs find room); hallway and entrance hall x 256.9..262.6 with the third window and the door under the hood; passage along y 44.65..46.35 to the west door; stair along the east wall.
+- Entrance hall: framed posters, table with papers, rug and second plant are additions of ours; no picture of the hall was found.
 - Free-edged walnut table, bench and spindle chairs are our own pieces in the manner of Nakashima, not copies of recorded ones. Shelves, screen, squares of blond wood, green pipe rails: guesses in the manner of the architects.
 
 ## 1 Floors

@@ -8,6 +8,7 @@ BUILT: src/in_schapiro_hall.cpp (stair: src/in_towerstair.h). What pictures sett
 - Front (WikiCU, Schapiro.jpg, 175 pixels): green steel with large panes, a band with MORRIS A. SCHAPIRO HALL, 605 and 615 in gilt over the doors, a sloping row of panes on top.
 - Sky lounge (WikiCU, ~2003): white walls, large windows in a black grid of squares, dark carpet, sofas and a few tables.
 - The green front stands in the shell (src/b_hallfronts.cpp) with a plain lit set behind it. The back has no windows in the shell: the interior cuts its own. Floor of the 17th storey 77.2 (sills of the shell's windows there .8 above it).
+- Not in the pictures, added so that the lobby is not empty: banner, two posters, notice board, bins, clock, a row of three chairs with a low table. The landings of the stair are plastered and painted white from below [E].
 - Guessed: where the lounge lies (the tall room at the back), passage, lifts, place and form of the stair; the stair goes up 16 storeys, its doors between stay shut.
 
 ## 1 Floors

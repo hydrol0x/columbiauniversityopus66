@@ -143,6 +143,8 @@ Thin dotted lines of sun along beams and cornices, also on the whole campus: the
 
 **Skylights**: `k.skylight(middle, w, d, through)` lets the sky and the sun in by a level opening. It is light only: leave the hole in the ceiling, draw the shaft and the glass (`F_GLOW` with `a1` = 1) as well. Without it the glass shines and the shaft under it stays black.
 
+**Drawn shades**: `look::SHADEW.tint(..).args(1, 1)` is cloth lit by the day behind it and dark at night, dull, not glossy like `GLOBE`. In front of a `k.window` draw it as a `ghost`, so that the light still comes by it.
+
 A thing whose name has `lamp` in it, or begins like the lamps of the kit (`globe`, `chandelier`, `sconce`, `standard`, `troffer`, `downlight`), throws no shade, or it would stand in its own light. What is `ghost` throws no shade (panes), what is `soft` stops nobody (mouldings, lamps, things on tables). Mouldings of the kit are soft by themselves.
 
 ### How bright a room comes out
