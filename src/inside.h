@@ -50,7 +50,10 @@ struct Put { int thing = 0, room = 0; vec3 p; float yaw = 0, scale = 1; uint8_t 
 constexpr int ENV = 64, ENVL = 5; constexpr int envSize() { int n = 0; for (int l = 0; l < ENVL; l++) n += (ENV >> l) * (ENV >> l); return n; }
 struct Mirror { Box box; vec3 at; float sunPart = 0 /* the sun's bounce as a share of the daylight, by place */; float sun[SUNP] = {}; float mean[2] = {1, 1}; std::vector<uint32_t> day, lamp; };      // what a room looks like from its middle, blurred level by level, octahedral
 struct Grid { vec3 org, cell; int n[3] = {0, 0, 0}; struct C { uint32_t day, lamp; int8_t dd[3], ld[3]; uint8_t sun[SUNP]; }; std::vector<C> c; };      // light in the air, for whoever walks there
-struct Pack { std::vector<Part> part; std::vector<Thing> thing; std::vector<Put> put; std::vector<Mirror> mirror; Grid grid; std::vector<vec3> colV; std::vector<uint32_t> colM; float lampsByDay = 1; std::vector<float> pale; /* of each room: how much of the light its surfaces throw back on average (not in the file) */ };
+constexpr float SUNK = .25f;      // the largest bounce of the sun that is kept, as a share of its light square to the beam / pi
+// The sun's bounce in one byte. A dim ceiling over a sunlit floor has a ten thousandth of what the wall beside the sunlight has: by the square root that was level 2 or 3 of 255, and it lay in steps on the plaster.
+inline float sunBack(uint8_t c, float k) { const float x = c / 255.f * (c / 255.f); return k > 0 ? x * x * k : x * SUNK; } inline uint8_t sunCode(float v, float k) { const float x = std::sqrt(v / (k > 0 ? k : SUNK)); return uint8_t(clampf((k > 0 ? std::sqrt(x) : x) * 255 + .5f, 0, 255)); }
+struct Pack { std::vector<Part> part; std::vector<Thing> thing; std::vector<Put> put; std::vector<Mirror> mirror; Grid grid; std::vector<vec3> colV; std::vector<uint32_t> colM; float lampsByDay = 1, sunK = 0 /* scale of the sun's bounce: the brightest there is, kept by its fourth root; 0: packs from before 25 December 2026, square root and SUNK */; std::vector<float> pale; /* of each room: how much of the light its surfaces throw back on average (not in the file) */ };
 // Surfaces are divided until light can be told along them. A pack holds the undivided mesh and one bit for every edge and round, so the corners in between cost only their light, and that only as far as it differs from the mean of the two ends.
 void places(Part& p);                                                   // numbers the places where corners stand
 int divide(Part& p, const std::function<bool(uint32_t, uint32_t)>& want);      // one round: asked once for every edge between two places whether it is to be halved; how many were
@@ -62,6 +65,5 @@ struct Unpack { std::vector<uint8_t> d; int less = gLighter; Pack p; bool step()
 // Light is kept as brightness on a logarithmic scale and two shares of colour.
 inline uint16_t lightCode(vec3 c, uint8_t q[2]) { const float s = c.x + c.y + c.z; if (s < 1e-5f) { q[0] = q[1] = 85; return 0; } q[0] = uint8_t(clampf(c.x / s * 255 + .5f, 0, 255)); q[1] = uint8_t(clampf(c.z / s * 255 + .5f, 0, 255)); return uint16_t(clampf((std::log2(s) + 17) * 64 + .5f, 1, 2047)); }
 inline vec3 lightOf(uint16_t l, const uint8_t q[2]) { if (!l) return {0, 0, 0}; const float s = std::exp2(l / 64.f - 17), r = q[0] / 255.f, b = q[1] / 255.f; return {s * r, s * std::max(0.f, 1 - r - b), s * b}; }
-constexpr float SUNK = .25f;      // the largest bounce of the sun that is kept, as a share of its light square to the beam / pi
 vec3 sunSpot(int k); void sunMix(vec3 dir, float w[SUNP]);      // the places of the sun, and the shares of a direction
 }
