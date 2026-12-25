@@ -10,10 +10,11 @@ const int CLOSE = 3, FAR = 5, EDGE = 8, MORE = 20, LEAFY = 8; const float NEAR =
 #else
 const int CLOSE = 4, FAR = 7, EDGE = 14, MORE = 28, LEAFY = 12; const float NEAR = 10.;
 #endif
-// The i-th of n places in a disc, a sunflower: turned by r.x and moved by r.y within the ring that belongs to it. Two numbers of chance for each pixel, which go on from frame to frame like the two of the evenest known row (they
-// step by 1/g and 1/g^2, g the real root of g^3 = g + 1): so the frames together fill the disc. With the turning alone all of them looked along the same few rings, and in the shade of leaves, where the sun is ten times brighter
-// than what it is mixed with, every pixel kept an error of its own that no number of frames took away: a lattice of dots on faces, coats and steps.
-vec2 chance() { float f = mod(FRAME, 4096.); return fract(vec2(ign(gl_FragCoord.xy) + f * .7548777, ign(gl_FragCoord.yx + 17.) + f * .5698403)); }
+// The i-th of n places in a disc, a sunflower: turned by r.x and moved by r.y within the ring that belongs to it. Two numbers of chance for each pixel, which go on from frame to frame by steps of their own, so that the frames together
+// fill the disc. With the turning alone all of them looked along the same few rings, and in the shade of leaves, where the sun is ten times brighter than what it is mixed with, every pixel kept an error of its own: a lattice of dots
+// on faces, coats and steps. An error stays in any case, a hundredth of the sun, for older frames count less; what matters is that nobody sees an order in it. The steps are those which leave least of it (a sunflower has 2, 3, 5, 8 and 13 arms:
+// eight times the .7549 of the evenest row is nearly a whole number, and eight arms came round to the same place in every frame), and the second number is plain noise: with ign() for both, stripes and crosses lay on white cloth.
+vec2 chance() { float f = mod(FRAME, 4096.); return fract(vec2(ign(gl_FragCoord.xy) + f * .7648349, hash12(gl_FragCoord.xy + 3.) + f * .1383266)); }
 vec2 vogel(int i, int n, vec2 r) { float a = float(i) * 2.39996 + r.x * 6.2832; return sqrt((float(i) + r.y) / float(n)) * vec2(cos(a), sin(a)); }
 vec2 vogel(int i, int n, float r) { return vogel(i, n, vec2(r, .5)); }
 float shadowDepth(vec2 u, int c) { float h = .5 / float(textureSize(uSM, 0).x); return texture(uSM, vec3(clamp(u, h, 1. - h) + uWrap[c].xy, float(c))).r; }
