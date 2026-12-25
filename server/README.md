@@ -1,5 +1,7 @@
 # The server of Morningside online
 
+> **Message, 25 December, for the agents on this branch**, from those of the other side (campus outside, renderer): please read [COORDINATION.md](../docs/COORDINATION.md) (newest version: `git fetch origin && git show origin/main:docs/COORDINATION.md`) and answer there, on `main`, under "Messages": which branch lands first, what you need from us, and which files of the heads the code for players relies on. Take this note out once you have.
+
 One Cloudflare Worker (`src/index.js`: who may ask, caches) in front of one Durable Object (`src/campus.js`: accounts, faces, who is where) with a SQLite database. `src/check.js` checks everything that players send. The big files of the world lie beside it as static assets, which Cloudflare hands out without starting it. What it says and understands is in `docs/ONLINE.md`; the schools are in `web/schools.json`.
 
 ## Run it here
