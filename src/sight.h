@@ -8,6 +8,7 @@ struct Renderer; struct Inst;
 struct Sight {
     static bool load(Renderer& r, const std::string& file);      // false: there is none, and everything is as if nothing were known
     static void look(vec3 eye);                                  // once a frame, before all lists; works only when another square is entered
+    static void grouped(uint32_t proto);                         // from Renderer::group: the groups of this model are new
     static bool known();                                         // something is known of the place where the eye is, and the switch "seen" is on
     static bool still(uint32_t piece);                           // Renderer::chunks; true also where nothing is known
     static bool group(uint32_t proto, uint32_t range);           // Renderer::pg[proto].r[range]
@@ -19,4 +20,5 @@ struct Sight {
 private:
     template <class Answer> static bool work(Answer& a, size_t portion);
 };
+struct Player; int seeWalk(Renderer& r, Player& me, const std::string& out);      // MISSING=OUT: a way over the campus, each picture with and without
 int seeBake(int argc, char** argv);                              // --see DIR [threads x0,y0,x1,y1 minutes]: writes DIR/seen.blk, or goes on with it; --see DIR test N: looks from N chance places whether anything is missing
