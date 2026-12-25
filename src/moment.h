@@ -16,6 +16,7 @@ struct WeatherNow {
     int bolts = 0;                  // lightning: goes up by one with every flash; what follows is of the last one. Thunder is due boltDist / 343 seconds later
     float boltDist = 0, boltDir = 0 /* where it stands, radians as blow */, boltAge = 1e9f /* seconds since */, flash = 0 /* its light now, 0..1 */;
 };
+Moment campusMoment(double utc);      // the day, hour and weather that all players share at that time (campusday.cpp)
 const WeatherNow& weatherNow(); Moment momentShown();      // fall.cpp
 // Direction to the sun in the campus frame (+Y runs 28.85 degrees east of north) after the usual almanac formulas; good to about a tenth of a degree. 2026 for the dates of summer time.
 inline bool summerTime(float day) { return day >= 67 && day < 305; }
