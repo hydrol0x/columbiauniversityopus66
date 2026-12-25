@@ -9,22 +9,22 @@ float lampThrow(float kind, float down) {      // against a lamp that shines ali
     if (kind > 6.5) kind = 2.; if (kind > 5.5) return .654 * mix(.55, 1.12, smoothstep(-.9, .1, down)); if (kind > 4.5) kind = 1.; if (kind > 3.5) return 0.; if (kind > 2.5) return 2.6 * smoothstep(.05, .5, -down) * (uYear.x > .952 || uYear.x < .235 ? 0. : 1.);      /* the basins are dry and dark from the middle of December to the end of March (the days are a guess) */
     return kind > 1.5 ? smoothstep(.02, .24, down) * mix(2.3, 1.9, smoothstep(.35, 1., down)) : mix(.55, 1.12, smoothstep(-.9, .1, down));      // under a cap a little less goes up
 }
-float lampDepth(vec2 u, vec2 tile, float R, float map) { vec2 p = (tile + clamp(u, .5 / R, 1. - .5 / R)) * R / 2048.; return textureLod(uSM, vec3(p, map), 0.).r; }
+float lampDepth(vec2 u, vec2 tile, float R, float map) { vec2 p = (tile + clamp(u, .5 / R, 1. - .5 / R)) * R / SMN; return textureLod(uSM, vec3(p, map), 0.).r; }
 // share of the lamp seen from P; x for anything solid, y what still comes through leaves
 vec2 lampSeen(vec3 P, vec3 N, vec3 C, float reach, vec4 l2, float rnd, bool crown) {
     if (l2.y <= 0.) return vec2(1., 0.);
-    float map = floor(l2.x / 1024.), first = l2.x - map * 1024., R = map < .5 ? 256. : 128.; vec3 D = P - C; float m = max(abs(D.x), max(abs(D.y), abs(D.z))); D += N * (crown ? 0. : .015 + m * 2.4 / R * (1.3 - abs(dot(N, D)) / max(length(D), .01))); vec3 A = abs(D);
+    float map = floor(l2.x / 1024.), first = l2.x - map * 1024., R = map < .5 ? SMN / 8. : SMN / 16.; vec3 D = P - C; float m = max(abs(D.x), max(abs(D.y), abs(D.z))); D += N * (crown ? 0. : .015 + m * 2.4 / R * (1.3 - abs(dot(N, D)) / max(length(D), .01))); vec3 A = abs(D);
     float w, c; vec2 u; if (A.z >= A.x && A.z >= A.y) { w = A.z; c = D.z > 0. ? 4. : 5.; u = vec2(D.z > 0. ? -D.x : D.x, D.y); } else if (A.x >= A.y) { w = A.x; c = D.x > 0. ? 0. : 1.; u = vec2(D.x > 0. ? -D.y : D.y, D.z); } else { w = A.y; c = D.y > 0. ? 2. : 3.; u = vec2(D.y > 0. ? D.x : -D.x, D.z); }
-    const float n = .36; if (w < n + .02) return vec2(1., 0.); float f = reach + 1.; u = u / (w * 1.06) * .5 + .5; float t = first + c, row = 2048. / R; vec2 tile = vec2(mod(t, row), floor(t / row)); float s = 0., thr = 0.;
+    const float n = .36; if (w < n + .02) return vec2(1., 0.); float f = reach + 1.; u = u / (w * 1.06) * .5 + .5; float t = first + c, row = SMN / R; vec2 tile = vec2(mod(t, row), floor(t / row)); float s = 0., thr = 0.;
     float rad = (map < .5 ? 2.2 : 1.1) / R, K = f * n / (f - n), z0 = f / (f - n);      // depth = z0 - K / w
-    for (int i = 0; i < 2; i++) { float d = lampDepth(u + vogel(i, 2, rnd) * rad, tile, R, map), b = K / max(z0 - d, 1e-5); if (crown) { float in_ = w - .12 - b; if (in_ <= 0.) s += .5; else thr += .5 * exp(-in_ * .9); } else s += b > w - .03 - w * w * .0012 ? .5 : 0.; }
+    const int LOOKS = TIER > 0 ? 2 : 1; const float SHARE = 1. / float(LOOKS); for (int i = 0; i < LOOKS; i++) { float d = lampDepth(u + vogel(i, LOOKS, rnd) * rad, tile, R, map), b = K / max(z0 - d, 1e-5); if (crown) { float in_ = w - .12 - b; if (in_ <= 0.) s += SHARE; else thr += SHARE * exp(-in_ * .9); } else s += b > w - .03 - w * w * .0012 ? SHARE : 0.; }
     return mix(vec2(1., 0.), vec2(s, thr), l2.y);
 }
 vec3 lampLight(vec3 P, vec3 N, vec3 V, vec3 alb, vec3 T, vec3 f0, float a, float metal, int cls, bool crown, float ao, float rnd) {
     ivec2 G = ivec2(textureSize(uLG, 0).x / 7, textureSize(uLG, 0).y), cell = ivec2((P.xy - uGrid.xy) * uGrid.z); if (any(lessThan(cell, ivec2(0))) || any(greaterThanEqual(cell, G))) return vec3(0); bool old = uHour.w < .5; if (old) cell.x += G.x * 3; uvec4 A = texelFetch(uLG, cell, 0); if (A.x == 0u) return vec3(0); vec3 col = vec3(0);
     if (cls == 2 && !old) { float k = smoothstep(1., 1.25, alb.g / max(alb.r, .001)); alb *= mix(vec3(1), crown || N.z < .3 ? vec3(1.06, .88, 1.20) : vec3(1.30, 1.10, 1.75), k); T *= mix(vec3(1), vec3(1.05, .72, 1.), k); }      // green leaves under a lamp are a dull olive in the photographs (red about as strong as green), not lime; grass between the lamps of College Walk is a quarter lighter than that on 5 December, and less yellow
     if (!old) gSun = 1.;      // dry brick and stone gleam no more under a lamp than in the sun
-    for (int i = 0; i < (old ? 8 : 16); i++) {      // four at a time: few patches have more than eight
+    for (int i = 0; i < (old || TIER < 1 ? 8 : 16); i++) {      // four at a time: few patches have more than eight
         int q = i & 3; if (i > 0 && q == 0) A = texelFetch(uLG, cell + ivec2(G.x * (i < 8 ? 1 : i / 4 + 3), 0), 0); uint id = A[q]; if (id == 0u) break; int k = int(id) - 1; vec4 l0 = texelFetch(uLights, ivec2(0, k), 0); vec4 l2 = texelFetch(uLights, ivec2(2, k), 0); if (!old) l0.w = l2.w; vec3 L = l0.xyz - P; float d2 = dot(L, L);
         if (!old && l2.z > 3.5 && l2.z < 4.5) { if (N.z > .5 && d2 < 9.) { float y = L.y / .24, x2 = L.x * L.x; y *= y; col += alb / PI * texelFetch(uLights, ivec2(1, k), 0).rgb * (LAMPS * exp(-y * y) * (exp(-x2 * 4.) + .13 * exp(-x2 * .45))); } continue; }      // the bright strip along the edge of the plaza: a course of stone half a metre wide, with brighter lengths on it
         float w = d2 / (l0.w * l0.w); w = sat(1. - w * w); w *= w; if (w <= 0.) continue; float dl = sqrt(d2); L /= dl; float nl = dot(N, L); if (!old && nl <= 0. && cls != 2) continue;
@@ -49,7 +49,7 @@ vec3 lampsFar(vec3 P, vec3 N) {
 uniform vec4 uBeam[48]; uniform int uBeams;
 vec3 carLight(vec3 P, vec3 N, vec3 V, vec3 alb, vec3 T, vec3 f0, float a, float metal, int cls, float ao) {
     vec3 col = vec3(0.); gSun = 1.;
-    for (int i = 0; i < 16; i++) {
+    for (int i = 0; i < (TIER < 1 ? 5 : 16); i++) {
         if (i >= uBeams) break; vec4 b0 = uBeam[i * 3]; vec3 D = P - b0.xyz; vec4 b2 = uBeam[i * 3 + 2]; float d2 = dot(D, D); if (d2 > b2.w * b2.w) continue; vec4 b1 = uBeam[i * 3 + 1]; float w = 1. - d2 / (b2.w * b2.w); w *= w;
         if (b0.w > 1.5) { vec3 L = b1.xyz * clamp(dot(D, b1.xyz), -5., 5.) - D; float d = length(L), h = length(L.xy); if (h < b1.w) continue; L /= d; float up = smoothstep(-1.5, -.9, D.z * b1.w / h); if (up > 0.) col += brdf(N, V, L, alb, f0, min(1., a + .3), metal, cls == 2, T * .5) * b2.rgb * (w * up * .5 / (d * (d + 5.)) * mix(1., ao, .6)); continue; }
         if (dot(D, b1.xyz) < -.3) continue; vec3 side = normalize(vec3(-b1.y, b1.x, 0.));

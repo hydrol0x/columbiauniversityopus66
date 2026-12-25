@@ -35,5 +35,12 @@ void Renderer::warmTake() {      // once a frame
 }
 void warmEnd() { if (!job) return; job->stop = true; if (job->th.joinable()) job->th.join(); glfwDestroyWindow(job->win); delete job; job = nullptr; }
 #else
-void warmBegin(Renderer&, GLFWwindow*) {} void warmEnd() {} void Renderer::warmLater() {} void Renderer::warmTake() {}
+// In a browser there is one context, but the driver works beside the page: two programs at a time are handed to it and taken when it says that they are done.
+bool stillMaking(unsigned id);      // render.cpp
+struct Warmer { std::vector<int> want; std::vector<std::pair<int, Renderer::Prog>> making; }; static Warmer job;
+void warmBegin(Renderer&, GLFWwindow*) {} void warmEnd() {} void Renderer::warmLater() { job.want = stillWanted(); job.making.clear(); }
+void Renderer::warmTake() {
+    compiled(); for (size_t k = 0; k < job.making.size(); k++) if (!stillMaking(job.making[k].second.id)) { pStill[job.making[k].first / NBAND][job.making[k].first % NBAND] = job.making[k].second; job.making.erase(job.making.begin() + long(k)); break; }
+    while (job.making.size() < 2 && !job.want.empty()) { const int id = job.want.back(); job.want.pop_back(); job.making.push_back({id, compileStill(id / NBAND, id % NBAND)}); } if (job.making.empty()) late = false, fprintf(stderr, "programs for classes of materials in use\n");
+}
 #endif

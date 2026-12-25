@@ -1,18 +1,13 @@
 // Brings the engine and the cooked world (tools/web_bundle.py) to the page and starts it, step by step, so that the page stays alive and can show how far it is.
 //   import {boot} from './loader.js';
-//   const Module = await boot({canvas, tier, onProgress(text, fraction), onLost(text)});
-// tier: 0 telephones, 1 ordinary computers, 2 strong ones; suggestTier() makes a guess. What boot throws has a message for the player.
+//   const Module = await boot({canvas, tier, share, go, onProgress(text, fraction), onStage(name), onLost(text)});
+// tier: 0 telephones, 1 ordinary computers, 2 strong ones; share: of the lines drawn at most, to begin with (web/tier.js finds both). What boot throws has a message for the player.
+// Downloading begins at once. go: a promise that comes true when the player enters; until then the world is only put together while nobody types or points, and the first picture waits for it. onStage: 'download', 'world', 'programs', 'picture', for whoever writes down how far it came (web/tries.js).
+import {guessTier} from './tier.js';
 const here = new URL('.', import.meta.url), CACHE = 'morningside', AT_ONCE = 5, TRIES = 4;
 const wait = ms => new Promise(r => setTimeout(r, ms));
 // lets the browser draw and listen; unlike a timer it is not held back in a window behind others
 const breath = () => new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); r(); }; c.port2.postMessage(0); });
-
-export function suggestTier() {
-  const touch = matchMedia('(pointer:coarse) and (hover:none)').matches, small = Math.min(screen.width, screen.height) < 700, mem = navigator.deviceMemory || (touch ? 4 : 8), cores = navigator.hardwareConcurrency || 4;
-  if (touch || small || mem < 4) return 0;
-  let card = ''; try { const gl = document.createElement('canvas').getContext('webgl2'), x = gl && gl.getExtension('WEBGL_debug_renderer_info'); card = gl ? gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER) : ''; gl && gl.getExtension('WEBGL_lose_context')?.loseContext(); } catch {}
-  return mem >= 8 && cores >= 8 && /RTX|RX [67-9]\d{3}|Apple M\d+ (Pro|Max|Ultra)|Arc/i.test(card) ? 2 : 1;
-}
 
 function check() {
   const gl = document.createElement('canvas').getContext('webgl2'); if (!gl) throw Error('This browser has no WebGL 2, which the world needs. A current Chrome, Edge, Firefox or Safari has it.');
@@ -21,6 +16,7 @@ function check() {
   if (typeof DecompressionStream === 'undefined' || typeof OffscreenCanvas === 'undefined') throw Error('This browser is too old for the world. Please update it.');
 }
 
+let brought = 0;      // bytes that came over the net
 let store;      // what was downloaded before; names say what is in a file, so an entry never goes stale
 async function cache() { if (store === undefined) { try { store = await caches.open(CACHE); } catch { store = null; } } return store; }
 async function part(name, size, tick) {
@@ -30,7 +26,7 @@ async function part(name, size, tick) {
     let got = 0; try {
       const r = await fetch(url, {cache: c ? 'no-store' : 'default'}); if (!r.ok) throw Error('answer ' + r.status);
       const b = new Uint8Array(size), rd = r.body.getReader(); for (;;) { const {done, value} = await rd.read(); if (done) break; if (got + value.length > size) throw Error('too long'); b.set(value, got); got += value.length; tick(value.length); }
-      if (got !== size) throw Error('incomplete'); if (c) c.put(url, new Response(b, {headers: {'content-type': 'application/octet-stream'}})).catch(() => {}); return b;
+      if (got !== size) throw Error('incomplete'); brought += size; if (c) c.put(url, new Response(b, {headers: {'content-type': 'application/octet-stream'}})).catch(() => {}); return b;
     } catch (e) { tick(-got); if (n === TRIES) throw Error('The download was interrupted (' + name + ': ' + e.message + '). Please check the connection and try again.'); await wait(400 * 3 ** (n - 1)); }
   }
 }
@@ -59,8 +55,8 @@ class Files {
   taken(n) { const f = this.raw.get(n); if (f && !f.keep) { this.raw.delete(n); this.open.delete(n); this.names = null; } else if (f && f.keep === 1) this.open.delete(n); }
 }
 
-export async function boot({canvas, tier = suggestTier(), onProgress = () => {}, onLost = () => {}}) {
-  check(); onProgress('Asking for the world', 0);
+export async function boot({canvas, tier, share = 1, go = null, onProgress = () => {}, onStage = () => {}, onLost = () => {}}) {
+  tier ??= guessTier()?.tier ?? 1; onStage('download'); check(); onProgress('Asking for the world', 0);
   const answer = await fetch(new URL('world.json', here), {cache: 'no-cache'}).catch(() => null); if (!answer || !answer.ok) throw Error('The world could not be reached. Please check the connection and try again.');
   const index = await answer.json(), files = new Files(), have = new Set(), t0 = performance.now(), log = [];
   tier = Math.max(0, Math.min(2, tier | 0)); if (!index.tiers[tier]) tier = +Object.keys(index.tiers)[0];
@@ -68,7 +64,10 @@ export async function boot({canvas, tier = suggestTier(), onProgress = () => {},
   let got = 0, step = 0, words = 'Downloading', failed = null, lost = null; const show = () => onProgress(words, Math.min(.999, .62 * got / total + .38 * step / 1000)), tick = n => { got += n; show(); };
   const drop = e => { e.preventDefault(); lost = 'The graphics card has let go of the world. Please reload the page, with less detail if it happens again.'; files.ring(); onLost(lost); }; canvas.addEventListener('webglcontextlost', drop);
   const bring = async (name, count, lanes = AT_ONCE) => { const s = index.sets[name], bin = s.files.reduce((a, f) => { (a[f[1]] ||= []).push(f); return a; }, []); let next = 0; const one = async () => { while (next < s.parts.length && !failed) { const k = next++, [file, size] = s.parts[k], b = await part(file, size, count); for (const f of bin[k] || []) files.add(f, b); files.ring(); } }; await Promise.all(Array.from({length: lanes}, one)); have.add(name); };
+  let entered = !go, touched = 0; if (go) { const busy = () => { touched = performance.now(); }, on = ['keydown', 'input', 'pointerdown', 'pointermove', 'wheel', 'touchmove']; for (const e of on) addEventListener(e, busy, {capture: true, passive: true}); go.then(() => { entered = true; for (const e of on) removeEventListener(e, busy, {capture: true}); files.ring(); }); }
+  const ask = canvas.getContext; canvas.getContext = (kind, how) => ask.call(canvas, kind, {...how, powerPreference: 'high-performance'});      // a computer with two graphics cards gives the lesser one otherwise
   for (const s of [...sets, 'more' + tier, 'sound']) for (const f of index.sets[s].files) files.coming.add(f[0]); files.start(); const all = (async () => { for (const s of sets) await bring(s, tick); files.ring(); })().catch(e => { failed = e; files.ring(); });
+  let bad = null; all.then(() => failed || bring('more' + tier, () => {}, 3)).catch(e => { bad = e; files.ring(); });      // what stands farther from the gate, already while the player is still choosing his name
   const wasm = await part(index.engine.wasm, index.engine.size, tick), {default: create} = await import(new URL(index.engine.js, here).href);
   // squares and things in full, each in a file of its own, are brought when the engine asks for them (nearby.cpp); true: it can be read
   const near = index.sets['near' + tier], pieces = new Map(near.files.map(f => [f[0], f])), under = new Set();
@@ -79,18 +78,21 @@ export async function boot({canvas, tier = suggestTier(), onProgress = () => {},
   let light = null; const Module = await create({canvas, wasmBinary: wasm, print: t => console.log(t), printErr: t => console.warn(t), has: n => pieces.has(n) ? piece(n) : files.has(n), file: n => files.file(n), taken: n => files.taken(n),
     // the light of another hour is brought when it is first asked for: true means that the engine has to wait (web_light)
     needLight: k => { const n = k ? index.later[tier][0] : sets[0]; if (have.has(n)) return false; light ||= (async () => { try { await bring(n, () => {}); await files.until('assets/light/*'); Module._web_light(k); } catch (e) { console.warn(e); } light = null; })(); return true; }});
-  log.push(['engine', performance.now() - t0]); const box = canvas.getBoundingClientRect(), bad = Module._web_start(Math.max(16, Math.round(box.width || innerWidth)), Math.max(16, Math.round(box.height || innerHeight)), tier);
-  if (bad) throw Error(bad === -3 ? 'This graphics card cannot draw to high-range pictures, which the world needs.' : 'The graphics driver refused the world (code ' + bad + ').');
-  for (let last = -1, was = ''; ;) {
+  log.push(['engine', performance.now() - t0]); const box = canvas.getBoundingClientRect(), refused = Module._web_start(Math.max(16, Math.round(box.width || innerWidth)), Math.max(16, Math.round(box.height || innerHeight)), tier);
+  if (!refused && share < 1) Module._web_share?.(share); if (refused) throw Error(refused === -3 ? 'This graphics card cannot draw to high-range pictures, which the world needs.' : 'The graphics driver refused the world (code ' + refused + ').');
+  for (let last = -1, was = '', came = ''; ;) {
     if (failed) throw failed; if (files.fault) throw files.fault; if (lost) throw Error(lost);
+    if (!entered) {      // in front of the door: not while something is typed, and nothing that would be drawn
+      if (last >= 990) { onProgress('Everything is here', .97); await files.news(); continue; }
+      if (performance.now() - touched < 600) { await wait(120); continue; }
+    }
     const t = performance.now(), s = Module._web_step(), ms = performance.now() - t; if (s < 0) throw Error(s === -6 ? 'This device has not enough graphics memory for the world. Please try with less detail.' : 'The world arrived damaged (code ' + s + '). Please reload the page.');
-    const w = Module.UTF8ToString(Module._web_words()); if (w !== was) { log.push([w, performance.now() - t0]); was = w; } words = got < total ? 'Downloading, ' + Math.round(got / 1e6) + ' of ' + Math.round(total / 1e6) + ' MB' : w; step = s; show(); if (s >= 1000) break; if (ms > 1) Module.slowest = Math.max(Module.slowest || 0, ms);
+    const w = Module.UTF8ToString(Module._web_words()); if (w !== was) { log.push([w, performance.now() - t0]); was = w; } words = got < total ? 'Downloading, ' + Math.round(got / 1e6) + ' of ' + Math.round(total / 1e6) + ' MB' : w; step = s; show(); const at = s < 990 ? 'world' : s < 998 ? 'programs' : 'picture'; if (at !== came) onStage(came = at); if (s >= 1000) break; if (ms > 1) Module.slowest = Math.max(Module.slowest || 0, ms);
     if (s === last && ms < 1.5) await Promise.race([files.news(), wait(60)]); else await breath(); last = s;
   }
-  await all; log.push(['in the world', performance.now() - t0]); Module.startLog = log; Module.tier = tier; Module.downloaded = total; onProgress('Welcome', 1);
+  await all; log.push(['in the world', performance.now() - t0]); Module.startLog = log; Module.tier = tier; Module.downloaded = total; Module.fetched = brought; onProgress('Welcome', 1);
   // what stands farther from the gate follows while one is walking already, then the recordings: nobody has to wait for them
   Module.whole = (async () => {
-    const more = 'more' + tier, come = bring(more, () => {}, 3); let bad = null; come.catch(e => { bad = e; files.ring(); });
     for (;;) { if (bad) throw bad; if (files.fault) throw files.fault; if (lost) return; const s = Module._web_more(); if (s >= 1000) break; if (s < -1) throw Error('a part of the world arrived damaged (code ' + s + ')'); if (s < 0) await Promise.race([files.news(), wait(500)]); else await wait(30); }
     Module.startLog.push(['everything there', performance.now() - t0]);
   })().catch(e => console.warn('The far parts are missing:', e.message));

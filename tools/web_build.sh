@@ -16,4 +16,4 @@ em++ -O3 -msimd128 $O -o build-web/engine.js -Wl,--gc-sections -Wl,--wrap=stbi_l
   -s EXPORTED_FUNCTIONS=_malloc,_free -s EXPORTED_RUNTIME_METHODS=ccall,UTF8ToString,HEAPU8,HEAPF32 -s INVOKE_RUN=0 -s MODULARIZE=1 -s EXPORT_ES6=1 -s EXPORT_NAME=createEngine -s ENVIRONMENT=web -s INCOMING_MODULE_JS_API=canvas,wasmBinary,print,printErr,locateFile,onAbort -Wl,--error-limit=0 ${LINK:-}
 if [ -z "$SKIPCOOK" ]; then NOPICS=1 build/morningside --cook build-web/cooked "${TIERS:-012}"; fi
 python3 tools/web_bundle.py
-cp -r web/. build-web/site/
+(cd web && tar cf - --exclude=./dev --exclude=./test .) | tar xf - -C build-web/site      # the page

@@ -191,9 +191,9 @@ void Cook::block(Ark& a, int k) {
 // the step reads ("a,b,folder/*") and in what words the player is told of it.
 int Cook::rest(int k, std::string* needs, const char** words) {
     Renderer& R = r; int n = 0; auto step = [&](const char* w1, const char* files) { if (n++ != k) return false; if (!needs) return true; *needs = files; if (words) *words = w1; return false; };
-    if (step("Preparing the light", "assets/ui/*,shaders/*")) { glGenBuffers(1, &R.ubo); glGenVertexArrays(1, &R.vaoE); R.mapsAndLetters(); }
+    if (step("Preparing the light", "assets/ui/*,shaders/*")) { glGenBuffers(1, &R.ubo); glGenVertexArrays(1, &R.vaoE); R.late = R.web && R.split; /* the programs for classes of materials come later (warm.cpp) */ R.mapsAndLetters(); }
     for (int j = 0, m = R.programs(-1); j < m; j++) if (step("Preparing the light", "")) R.programs(j);
-    for (int j = 0; j < NBAND && !R.split; j++) if (step("Preparing the light", "")) R.stillProg(NCLASS - 1, j);
+    for (int j = 0; j < NBAND && (!R.split || R.web); j++) if (step("Preparing the light", "")) R.stillProg(NCLASS - 1, j);
     if (step("Preparing the light", "")) { R.turf.p = R.build("grass.vert", "grass.frag"); R.cover.p = R.build("cover.vert", "cover.frag"); } if (!R.web && step("Setting the signs", "assets/type/*")) R.printPictures();      /* in a browser with the letters, later */
     if (step("Waking the people", "assets/person/*")) R.loadPeople(); if (!R.web && step("Waking the birds", "assets/birds/*,assets/dogs/*")) birdsLoad(R), dogsLoad(R), aloftLoad(R); if (step("Hanging the leaves", "assets/world/sprigs.bin")) R.loadSprigs(); if (step("Laying the paving", "assets/light/open.pak")) { R.loadOpenMap(); std::vector<uint8_t>().swap(R.openData); }
     for (int j = 0, m = R.materials(-1); j < m; j++) if (n++ == k) { if (words) *words = "Weathering brick and stone"; R.materials(j, needs); }
@@ -305,7 +305,7 @@ namespace {
 // should, seen from the nearest place where one can stand; seen: what is to be seen from nowhere stays at home; range: Renderer::instRange of the tier; few: of the crumbs the wind has strewn on the ground this share;
 // reach: metres round the eye in which the still world is there in full, farther off one that is right from there (nearby.cpp); gate: what stands within so many metres of the gate is there when one comes in, the rest follows
 struct Lean { float half; bool corners, seen; float range, few, reach, gate; };
-const Lean kLean[3] = {{.00067f, false, true, .6f, .35f, 42, 90}, {.00050f, true, true, .8f, .7f, 100, 180}, {.00036f, true, false, 1, 1, 180, 300}};
+const Lean kLean[3] = {{.00067f, false, true, .62f, .35f, 42, 90}, {.00050f, true, true, .9f, .7f, 100, 180}, {.00036f, true, false, 1, 1, 180, 300}};
 }
 // Bars and boards, most of what windows, railings and furniture are made of: a loose piece thinner than `thin` one way becomes two triangles, if it fills its outline or is thin the other way as well. What lies flat keeps its upper side.
 static void boards(const Bvh& b, const std::vector<uint32_t>& C, std::vector<uint8_t>& set, float thin, float crumb, std::vector<vec3>& V, std::vector<uint32_t>& ID, uint8_t soft, uint8_t done) {
