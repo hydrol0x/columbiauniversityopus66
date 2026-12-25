@@ -53,10 +53,20 @@ static bool near(const vec2 t[3], vec2 a, vec2 b, float r) {      // does the li
     float s[3]; for (vec2 p : {a, b}) { for (int k = 0; k < 3; k++) s[k] = cross(t[(k + 1) % 3] - t[k], p - t[k]); if ((s[0] >= 0 && s[1] >= 0 && s[2] >= 0) || (s[0] <= 0 && s[1] <= 0 && s[2] <= 0)) return true; }
     for (int k = 0; k < 3; k++) { const vec2 p = t[k], q = t[(k + 1) % 3]; if (toSeg(p, a, b) < r || toSeg(a, p, q) < r || toSeg(b, p, q) < r) return true; if (cross(q - p, a - p) * cross(q - p, b - p) < 0 && cross(b - a, p - a) * cross(b - a, q - a) < 0) return true; } return false;
 }
+// How the classes are asked: by a material, and whether a corner of the triangle is cut
+struct Quick { uint8_t of[256][2]; Quick() { auto& C = classes(); for (int k = 0; k < 256; k++) for (int c = 0; c < 2; c++) { of[k][c] = NCLASS - 1; if (k < M_COUNT) for (int q = NCLASS - 1; q >= 0; q--) if (C[size_t(q)].mats[size_t(k)] && C[size_t(q)].cut >= bool(c)) of[k][c] = uint8_t(q); } } };
+static const int GROUND = 9;      // "ground" in the list of classes
+int classNow(uint8_t c, int tier) { int k = c & 15; if ((c & LEVEL) && tier > 0) k = c & STRANGE ? NCLASS - 1 : GROUND; return tier < 2 && k < 6 ? k & ~1 : k; }      // corners are cut round on strong devices only
+std::vector<uint8_t> classLater(const std::vector<Vtx>& v, const std::vector<uint64_t>& ed, const std::vector<uint32_t>& i, uint32_t base) {
+    static const Quick quick; const std::vector<uint8_t> bits = cornerBits(ed); const size_t nt = i.size() / 3; std::vector<uint8_t> out(nt); uint8_t strange = 0; auto& G = classes()[GROUND].mats;
+    for (size_t t = 0; t < nt; t++) { const uint32_t a = i[t * 3] - base, b = i[t * 3 + 1] - base, c = i[t * 3 + 2] - base; const int mat = v[c].mat; bool cut = false; if (!bits.empty()) cut = ((bits[a] | bits[b] | bits[c]) & 15) || ((bits[a] ^ bits[b]) | (bits[a] ^ bits[c])) >> 4; out[t] = quick.of[mat][cut];
+        if (groundMat(mat) && std::max({std::fabs(unpackN(v[a].n).z), std::fabs(unpackN(v[b].n).z), std::fabs(unpackN(v[c].n).z)}) > .77f) { out[t] |= LEVEL; if (mat >= M_COUNT || !G[size_t(mat)]) strange = STRANGE; } }
+    if (strange) for (auto& c : out) if (c & LEVEL) c |= strange; return out;
+}
 std::vector<uint8_t> classify(const World& w, const std::vector<uint8_t>& bits) {
     auto& m = w.st; const size_t nt = m.i.size() / 3; std::vector<uint8_t> out(nt, NCLASS - 1); if (getenv("NOCLASS")) return out; const float R = .18f, S = 2; std::vector<int> E; std::unordered_map<uint64_t, std::vector<int>> at; auto cell = [&](float x) { return int(std::floor(x / S)); }; auto key = [](int i, int j) { return uint64_t(uint32_t(i)) << 32 | uint32_t(j); };
     for (size_t k = 0; k < w.edges.size(); k++) { auto& e = w.edges[k]; if (e.kind || creep(e.ml) == creep(e.mr) || std::fabs(e.dz) > .047f) continue; E.push_back(int(k)); for (int j = cell(std::min(e.a.y, e.b.y) - R); j <= cell(std::max(e.a.y, e.b.y) + R); j++) for (int i = cell(std::min(e.a.x, e.b.x) - R); i <= cell(std::max(e.a.x, e.b.x) + R); i++) at[key(i, j)].push_back(int(k)); }
-    auto& C = classes(); uint8_t quick[256][2]; for (int k = 0; k < 256; k++) for (int c = 0; c < 2; c++) { quick[k][c] = NCLASS - 1; if (k < M_COUNT) for (int q = NCLASS - 1; q >= 0; q--) if (C[size_t(q)].mats[size_t(k)] && C[size_t(q)].cut >= bool(c)) quick[k][c] = uint8_t(q); }
+    auto& C = classes(); static const Quick Q; auto& quick = Q.of;
     parallelFor(int((nt + 16383) / 16384), [&](int q) { for (size_t t = size_t(q) * 16384; t < std::min(nt, size_t(q + 1) * 16384); t++) {
         const uint32_t* id = &m.i[t * 3]; const Vtx* v[3] = {&m.v[id[0]], &m.v[id[1]], &m.v[id[2]]}; const int mat = v[2]->mat; const uint8_t b0 = bits[id[0]], b1 = bits[id[1]], b2 = bits[id[2]]; const bool cut = ((b0 | b1 | b2) & 15) || ((b0 ^ b1) | (b0 ^ b2)) >> 4;      // the shader takes the material of the last corner
         out[t] = quick[mat][cut]; bool level = false; for (auto* p : v) level |= std::fabs(unpackN(p->n).z) > .77f; if (!level || !groundMat(mat)) continue;

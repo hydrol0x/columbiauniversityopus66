@@ -10,3 +10,6 @@ const char* className(int c);
 int stillOrder(int k);      // the k-th class to be drawn
 std::vector<uint8_t> cornerBits(const std::vector<uint64_t>& ed);      // for each corner of a triangle: sides where an outside edge is near (bits 0 to 3), sides where something stands out (4 to 7)
 std::vector<uint8_t> classify(const World& w, const std::vector<uint8_t>& bits);      // for each triangle
+enum { LEVEL = 16, STRANGE = 32 };      // beside the class: level ground, whose borders may show a neighbour's material (not on a telephone); and there are grounds about that the class "ground" does not know
+std::vector<uint8_t> classLater(const std::vector<Vtx>& v, const std::vector<uint64_t>& ed, const std::vector<uint32_t>& i, uint32_t base);      // the same for a square of a cooked world, without its lines of borders
+int classNow(uint8_t c, int tier);      // which program draws it

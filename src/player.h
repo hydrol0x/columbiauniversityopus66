@@ -41,7 +41,7 @@ struct WalkSet {
     bool flipY = false;
 };
 struct Player {
-    World* w = nullptr; Bvh col; Walker s; WalkSet set; vec3 eyeAt;      // col: what one bumps into; the id of a triangle is its Mat, 255 for unseen ones
+    World* w = nullptr; Bvh col; bool whole = true; /* false: of `col` only what stands round the gate has come (cook.cpp) */ Walker s; WalkSet set; vec3 eyeAt;      // col: what one bumps into; the id of a triangle is its Mat, 255 for unseen ones
     void build(World& w);                                    // collision, from the finished world
     void start(World& w);                                    // the same when `col` is there already (cook.cpp)
     void teleport(float x, float y, float yawDeg, float z = -1e9f /* on the ground */);
