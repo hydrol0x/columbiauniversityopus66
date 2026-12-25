@@ -12,7 +12,7 @@
 #include <unordered_map>
 #include <vector>
 struct Ark {
-    bool out = true, good = true; int tier = 2; std::vector<uint8_t> d; size_t at = 0;      // out: writes; d: the block that is being written or read
+    bool out = true, good = true; int tier = 2; bool rounded8 = false; /* a cook of format 4, whose seeds were rounded to an 8192nd */ std::vector<uint8_t> d; size_t at = 0;      // out: writes; d: the block that is being written or read
     void raw(void* p, size_t n);                                                   // so many bytes as they are
     void row(void* p, size_t n, size_t size);                                      // n values of `size` bytes in a row, packed (meshoptimizer's codec)
     template <class T> void one(T& x) { if constexpr (std::is_trivially_copyable_v<T>) raw(&x, sizeof x); else x.ark(*this); }      // what is no plain value says itself what of it is kept
