@@ -23,8 +23,8 @@ void main() {
     if (kind == 2 || kind == 3) {
         vec4 h = texture(uFine, vec3(vUV, 1.)); float cut = .20 + .55 * ign(gl_FragCoord.xy + 5.588238 * mod(FRAME, 64.)); if (kind == 2) h.g *= 1. + .20 * max(0., log2(max(fwidth(vUV.x), fwidth(vUV.y)) * 1024.)); /* far off a lash is thinner than a pixel and would vanish */ if (h.g < cut) discard;
         if (!gl_FrontFacing) N = N; put(kind == 2 ? uHair * .6 : uBrow * (.30 + 1.6 * h.b), vX.y * (kind == 2 ? 1. : .6), N, kind == 2 ? .55 : .72, 102.); return; }
-    if (kind == 4) { put(vec3(.74, .62, .47), mix(.12, 1., vX.y), N, .24, 105.); return; }
-    if (kind == 5) { put(vec3(.34, .105, .085), vX.y, N, .24, 105.); return; }
+    if (kind == 4) { put(vec3(.62, .495, .355) * (.35 + .65 * vX.z), mix(.10, .8, vX.y) * vX.z, N, .28, 105.); return; }
+    if (kind == 5) { put(vec3(.34, .105, .085) * (.4 + .6 * vX.z), vX.y * vX.z, N, .24, 105.); return; }
     vec4 c = texture(uSkinC, vec3(vUV, float(uTone))), m = texture(uSkinN, vec3(vUV, 0.)); vec3 T = normalize(vT.xyz - N * dot(vT.xyz, N)), B = cross(N, T); vec2 g = vec2(m.a, m.g) * 2. - 1.; float rough = m.r;
     float far = smoothstep(.00035, .0014, length(fwidth(vP)) * .5);      // the pores fall between the pixels: what they did to the light goes into the gloss instead
     N = normalize(T * g.x + B * g.y + N * sqrt(max(.04, 1. - dot(g, g)))); rough = clamp(rough + .045 * vX.w * far, .12, .9);

@@ -102,11 +102,11 @@ def margins(g, side):
         for j in range(3): m[t[:, k][inn[t[:, j]]]] = True
     m &= ~inn & (g.V[:, 0] * side > 0) & (g.V[:, 1] > .28) & (np.abs(g.V[:, 0]) < .06); i = np.nonzero(m)[0]; x = g.V[i, 0] * side; a, b = i[np.argmin(x)], i[np.argmax(x)]; t = (x - g.V[a, 0] * side) / ((g.V[b, 0] - g.V[a, 0]) * side); line = g.V[a, 1] + t * (g.V[b, 1] - g.V[a, 1]); up = i[g.V[i, 1] > line + 1e-5]; lo = i[g.V[i, 1] < line - 1e-5]; o = lambda q: q[np.argsort(g.V[q, 0] * side)]; return o(up), o(lo), a, b
 def ball(g, side): e = g.V[g.on('left_eye' if side > 0 else 'right_eye', False) & g.on('eye_exteriors', False)]; back = e[e[:, 2] < .105]; A = np.c_[2 * back, np.ones(len(back))]; s = np.linalg.lstsq(A, (back ** 2).sum(1), rcond=None)[0]; return s[:3], np.sqrt(s[3] + (s[:3] ** 2).sum())
-def clear(g, V, side, gap=.00025):
+def clear(g, V, side, gap=.00025, ahead=False):
     """lids slide over the eye, not through it: over the cornea too"""
     from scipy.spatial import cKDTree
     m = g.on('left_eye' if side > 0 else 'right_eye', False) & g.on('eye_exteriors', False); idx = np.nonzero(m)[0]; c, R = ball(g, side); n = vnormals(g.V, g.T)[idx]; n *= np.sign(((g.V[idx] - c) * n).sum(1, keepdims=True)); near = np.nonzero((g.G['skin'] > .5) & (np.linalg.norm(V - c, axis=1) < R + .004) & (V[:, 2] > c[2]))[0]; V = V.copy()
-    _, j = cKDTree(g.V[idx]).query(V[near], k=4); d = ((V[near][:, None] - g.V[idx][j]) * n[j]).sum(2).mean(1); up = np.maximum(gap - d, 0); r = V[near] - c; l = np.linalg.norm(r, axis=1, keepdims=True); r /= l; V[near] += r * up[:, None]
+    _, j = cKDTree(g.V[idx]).query(V[near], k=4); d = ((V[near][:, None] - g.V[idx][j]) * n[j]).sum(2).mean(1); up = np.maximum(gap - d, 0); r = V[near] - c; l = np.linalg.norm(r, axis=1, keepdims=True); r /= l; V[near] += (np.array([0, 0, 1.]) if ahead else r) * up[:, None]
     # the lining goes behind the ball at once: only its first bit, the wet edge of the lids, is seen
     if not hasattr(g, 'rim'): g.rim = cKDTree(g.V[np.concatenate(margins(g, 1) [:2] + margins(g, -1)[:2])]).query(g.V)[0]
     in_ = (g.G['eye_sockets'][near] > .5) & (g.rim[near] > .0007); V[near[in_]] = c + r[in_] * np.minimum(l[in_], R - .0008); return V
@@ -114,7 +114,15 @@ def expressions(g):
     out = {}; V = g.V; sk = np.nonzero(g.G['skin_exterior'] > .5)[0]; quiet = lambda m, w: (np.nonzero(m)[0], 0, w)
     for side, L in ((1, 'Left'), (-1, 'Right')):
         up, lo, a, b = margins(g, side); x = V[up, 0] * side; to = np.stack([V[up, 0], np.interp(x, np.r_[V[a, 0] * side, V[lo, 0] * side, V[b, 0] * side], np.r_[V[a, 1], V[lo, 1], V[b, 1]]) - .0002, np.interp(x, np.r_[V[a, 0] * side, V[lo, 0] * side, V[b, 0] * side], np.r_[V[a, 2], V[lo, 2], V[b, 2]]) + .0004], 1)
-        d, m = fit(g, [(up, to - V[up], 1.), (lo, [0, .0006, 0], .5), ([a, b], 0, .5)], .35, ['left_eye' if side > 0 else 'right_eye']); W = clear(g, V + d, side); out['eyeBlink' + L] = W - V; print('blink', L, 'largest weight %.1f' % m, 'gap left mm', np.round(np.abs((V + d)[up, 1] - to[:, 1]).max() * 1000, 2))
+        d, m = fit(g, [(up, to - V[up], 1.), (lo, [0, .0006, 0], .5), ([a, b], 0, .5)], .35, ['left_eye' if side > 0 else 'right_eye']); W = V + d
+        # the closed lid is laid on the ball by hand: its edge along that of the lower lid and a little over it, from there up to the crease one smooth curve
+        from scipy.spatial import cKDTree
+        P0 = np.r_[[V[a]], V[up], [V[b]]]; f = np.linspace(0, len(P0) - 1, 600); fi = np.minimum(f.astype(int), len(P0) - 2); f = (f - fi)[:, None]; du = cKDTree(P0[fi] * (1 - f) + P0[fi + 1] * f).query(V)[0]; line = np.interp(V[:, 0] * side, P0[:, 0] * side, P0[:, 1]); c, R = ball(g, side); W = V + d
+        lid = (g.G['skin_exterior'] > .5) & ~(g.G['eye_sockets'] > .5) & (V[:, 1] > line - 1e-6) & (V[:, 0] * side > .008) & (V[:, 2] > .06); fr = np.clip((W[:, 0] - W[a, 0]) / (W[b, 0] - W[a, 0]), 0, 1); TOP = .0100; EDGE = .0009
+        el = lambda q: np.arctan2(q[:, 1] - c[1], q[:, 2] - c[2]); q = W[np.r_[a, lo, b]]; x = lambda q: (q[:, 0] - c[0]) * 100; low = np.polyfit(x(q), el(q), 4, w=np.r_[3, np.ones(len(lo)), 3]); lowr = np.polyfit(x(q), np.hypot(q[:, 1] - c[1], q[:, 2] - c[2]), 4, w=np.r_[3, np.ones(len(lo)), 3]); q = W[lid & (np.abs(du - TOP) < .0016) & (fr > .02) & (fr < .98)]; top = np.polyfit(x(q), el(q), 3); far = np.polyfit(x(q), np.hypot(q[:, 1] - c[1], q[:, 2] - c[2]), 3)
+        X_ = x(W); t = np.clip((du - EDGE) / (TOP - EDGE), 0, 1); e0 = np.polyval(low, X_); e = np.where(du < EDGE, e0 + .012 - .036 * du / EDGE, e0 - .024 + (np.polyval(top, X_) - e0 + .024) * t); bump = .0010 * np.exp(-(e ** 2 + (X_ / 100 / R) ** 2) / .16); over = .0014 * smooth(0, EDGE, du); r = np.sqrt(np.maximum((R + .0003 + bump + over) ** 2 - (X_ / 100) ** 2, 1e-6)); r = np.maximum(r, np.polyval(lowr, np.clip(X_, x(W[[a, b]]).min(), x(W[[a, b]]).max())) + .0001 + over * (.35 + .65 * np.sin(np.pi * fr))); s_ = smooth(.15, 1, t); r = r * (1 - s_) + np.polyval(far, X_) * s_
+        Q = np.stack([W[:, 0], c[1] + r * np.sin(e), c[2] + r * np.cos(e)], 1); k = lid * smooth(TOP + .0015, TOP - .0025, du) * smooth(.0, .05, fr) * smooth(1., .95, fr); W = clear(g, W + (Q - W) * k[:, None], side, ahead=True); W = spread(g, W, lid * smooth(.0140, .0100, du) * smooth(EDGE, .0022, du), 6)
+        out['eyeBlink' + L] = W - V; print('blink', L, 'largest weight %.1f' % m, 'gap left mm', np.round(np.abs((V + d)[up, 1] - to[:, 1]).max() * 1000, 2))
     low = V[:, 1] < .285; x = V[:, 0]; lip = (g.G['upper_lip'] > .5) | (g.G['lower_lip'] > .5); li = np.nonzero(lip)[0]; ends = [li[np.argmax(x[li])], li[np.argmin(x[li])]]
     # the smile: corners out, up and back; cheeks and the folds beside the nose follow as they do in people
     w = [(np.array([ends[0]]), [.0085, .0075, -.0050], 3.), (np.array([ends[1]]), [-.0085, .0075, -.0050], 3.), quiet((g.G['lower_teeth_and_gums'] > .5), .08), quiet((g.G['nose_region'] > .5) & (np.abs(x) < .008), .15)]
@@ -168,7 +176,8 @@ def join(g, V, body):
     k = np.where(sk, 1 - smooth(1.462, 1.510, low), 0); to, w, dist = body.near(P); D = (to - P) * k[:, None]; D = spread(g, D, np.where(sk & (k > 0) & (k < 1), 1., 0), 30); n = vnormals(P + D, g.T); P = P + D - n * (.006 * np.where(sk, 1 - smooth(1.445, 1.49, low), 0))[:, None]
     w = w.copy(); w[:, ID['head']] = 0; w = np.maximum(w, 0); w[w.sum(1) < 1e-4, ID['neck_01']] = 1; w /= w.sum(1, keepdims=True); w = spread(g, w, np.where(sk, 1., 0), 12); k2 = 1 - smooth(1.50, 1.56, P[:, 2]); neck = np.zeros_like(w); neck[:, ID['neck_01']] = 1; w = w * k2[:, None] + neck * (1 - k2)[:, None]; W = w * (1 - wh)[:, None]; W[:, ID['head']] += wh; inside = ~(g.G['skin'] > .5); W[inside] = 0; W[inside, ID['head']] = 1
     for s, n_ in ((1, 'l'), (-1, 'r')): m = g.on('left_eye' if s > 0 else 'right_eye', False); W[m] = 0; W[m, ID['eye_' + n_]] = 1
-    return P, W, k, wh
+    # the skull 16 cm wide over the ears is that of the model (15.5) made 3 % larger; people have 15 to 15.5
+    P[:, 1] -= np.sign(P[:, 1]) * .0032 * smooth(.045, .076, np.abs(P[:, 1])) * smooth(1.60, 1.655, P[:, 2]) * (g.G['skin'] > .5); return P, W, k, wh
 def openness(P, N, tris, V, dirs=256, size=320):
     """how much of the sky each place sees past the rest of the head, weighed by the cosine: depth pictures of a dense cloud of points from many sides"""
     r = np.random.default_rng(3); a = np.linalg.norm(np.cross(V[tris[:, 1]] - V[tris[:, 0]], V[tris[:, 2]] - V[tris[:, 0]]), axis=1); t = tris[r.choice(len(tris), 500000, p=a / a.sum())]; b = r.random((len(t), 2)); f = b.sum(1) > 1; b[f] = 1 - b[f]; C = V[t[:, 0]] + (V[t[:, 1]] - V[t[:, 0]]) * b[:, :1] + (V[t[:, 2]] - V[t[:, 0]]) * b[:, 1:]; C = np.concatenate([C, V[np.unique(tris)]]); s = np.zeros(len(P)); all_ = np.zeros(len(P)); mid = (C.min(0) + C.max(0)) / 2; R = np.linalg.norm(C - mid, axis=1).max() * 1.01
@@ -238,6 +247,7 @@ def tangents(P, N, T, UI, UV):
 def build(model, bodyfile, out, cut=True):
     import zlib
     g = Gnm(model); wake(g); body = Body(bodyfile); X = expressions(g); names = list(X); shapes = [g.V] + [g.V + X[n] for n in names]; eng, W, k, wh = join(g, g.V, body); E = [eng] + [eng + cyc(nod(X[n]) * wh[:, None] + X[n] * (1 - wh)[:, None]) * SCALE * (1 - k)[:, None] for n in names]
+    for e in E: e[(g.G['teeth'] > .5) | (g.G['gums'] > .5) | (g.G['tongue'] > .5), 0] -= .0018      # a little deeper behind the lips
     # what is kept: skin down to under the collar, the first bit of lining behind lips and lids, the front of the eyes, teeth, gums, tongue
     c = {s: ball(g, s)[0] for s in (1, -1)}; ce = g.V[g.T].mean(1); mid = eng[g.T].mean(1); low = mid[:, 2] + np.where(mid[:, 0] > -.02, .30, .45) * (mid[:, 0] + .02) - .55 * np.maximum(np.abs(mid[:, 1]) - .062, 0);      # the shoulders are the shirt's
     eyeT = g.on('eye_exteriors'); front = eyeT & (ce[:, 2] > .0965); skinT = g.on('skin') & (low > 1.452); sock = g.on('eye_sockets'); lid = np.concatenate(margins(g, 1)[:2] + margins(g, -1)[:2]); from scipy.spatial import cKDTree; dl, _ = cKDTree(g.V[lid]).query(ce); skinT &= ~sock | (dl < .0016); mouthT = g.on('teeth') | g.on('gums') | g.on('tongue'); fn = np.cross(g.V[g.T[:, 1]] - g.V[g.T[:, 0]], g.V[g.T[:, 2]] - g.V[g.T[:, 0]]); fn /= np.linalg.norm(fn, axis=1, keepdims=True) + 1e-12; zf = ce[g.on('teeth'), 2].max(); outw = fn[:, 0] * ce[:, 0] + fn[:, 2] * (ce[:, 2] - zf + .048) > -.012 * np.abs(fn[:, 1]); outw |= g.on('teeth') & (np.abs(fn[:, 1]) > .30) & (ce[:, 2] < zf - .012); mouthT &= outw & (ce[:, 2] > zf - .040); teethT = mouthT & g.on('teeth'); mouthT &= ~teethT      # what is seen from in front: no backs of teeth
@@ -263,7 +273,8 @@ def build(model, bodyfile, out, cut=True):
             m = {'skin': skinT, 'eye': front, 'mouth': mouthT, 'teeth': teethT}[name]; A = tangents(eng, N[0], g.T[m], ui[m], uvs)[uu]; A -= (A * N[0][v]).sum(1, keepdims=True) * N[0][v]; A /= np.maximum(np.linalg.norm(A, axis=1, keepdims=True), 1e-12); d['n'] = packn(N[0][v]); d['t'] = packn(A); d['uv'] = np.round(np.clip(uvs[uu], 0, 1) * 65535); d['b'], d['w'] = four(W[v]); kind = np.full(len(v), KIND['skin'] if name == 'skin' else KIND['eye'])
             if name in ('mouth', 'teeth'): kind = np.full(len(v), KIND[name])
             if name == 'skin': kind = np.where(g.G['mouth_sock'][v] > .5, KIND['mouth'], kind)
-            d['x'][:, 0] = kind; d['x'][:, 1] = np.round(np.clip(op[v], 0, 1) * 255); d['x'][:, 2] = np.round(np.clip(th[v] / .025, 0, 1) * 255); d['x'][:, 3] = np.round(coarse[v] * 255) if name == 'skin' else np.where(g.V[v, 0] > 0, 0, 255); VS.append(d); I.append(inv.reshape(-1, 3) + count); count += len(d); DP.append(np.stack([e[v] - eng[v] for e in E[1:]])); DN.append(np.stack([q[v] - N[0][v] for q in N[1:]]))
+            d['x'][:, 0] = kind; d['x'][:, 1] = np.round(np.clip(op[v], 0, 1) * 255); d['x'][:, 2] = np.round(np.clip(th[v] / .025, 0, 1) * 255); d['x'][:, 2] = np.where(kind == KIND['skin'], d['x'][:, 2], np.round(255 * (1 - .85 * smooth(.010, .024, np.abs(g.V[v, 0]))) * smooth(-.040, -.004, g.V[v, 2] - zf)));      # teeth and mouth: darker to the corners and to the throat
+            d['x'][:, 3] = np.round(coarse[v] * 255) if name == 'skin' else np.where(g.V[v, 0] > 0, 0, 255); VS.append(d); I.append(inv.reshape(-1, 3) + count); count += len(d); DP.append(np.stack([e[v] - eng[v] for e in E[1:]])); DN.append(np.stack([q[v] - N[0][v] for q in N[1:]]))
         solidn = sum(len(i) for i in I)
         if l == 0:      # where they are in the engine's own list too
             has = {}; at = 0
