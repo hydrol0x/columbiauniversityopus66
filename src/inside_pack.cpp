@@ -33,7 +33,7 @@ int divide(Part& p, const std::function<bool(uint32_t, uint32_t)>& want) {
     p.i.swap(out); return cut;
 }
 // ---- the file: numbers as they are, and streams of records of equal length: byte by byte in planes, each as the difference from the one before, deflated
-static const uint32_t MAGIC = 0x34534E49;      // INS4
+static const uint32_t MAGIC = 0x34534E49, MAGIC2 = MAGIC + 0x01000000;      // INS4
 namespace {
 struct Out { std::vector<uint8_t> o; void put(const void* p, size_t n) { const uint8_t* b = (const uint8_t*)p; o.insert(o.end(), b, b + n); } template <class T> void num(T v) { put(&v, sizeof v); }
     void stream(const void* p, size_t bytes, uint32_t st, bool diff) { const uint8_t* b = (const uint8_t*)p; const size_t n = st ? bytes / st : 0; std::vector<uint8_t> t(n * st + 1); for (uint32_t k = 0; k < st; k++) for (size_t i = 0; i < n; i++) t[k * n + i] = uint8_t(b[i * st + k] - (diff && i ? b[(i - 1) * st + k] : 0)); int len = 0; uint8_t* z = n ? stbi_zlib_compress(t.data(), int(n * st), &len, 12) : nullptr; num(uint32_t(n * st)); num(st | (diff ? 0x100u : 0u)); num(uint32_t(len)); if (len) put(z, size_t(len)); free(z); if (getenv("PACKSTAT")) fprintf(stderr, "    %8zu bytes from %9zu, records of %u%s\n", size_t(len), n * st, st, diff ? ", as differences" : ""); }
@@ -63,7 +63,7 @@ void sumIndex(const std::vector<uint8_t>& b, std::vector<uint32_t>& i) { i.resiz
 void firstUse(std::vector<GVtx>& v, std::vector<uint32_t>& i) { inOrder(v, i); }
 void asKept(GVtx& g) { setLight(g, lightRec(g)); }
 std::vector<uint8_t> writePack(const Pack& p, const std::vector<Made>& how) {
-    Out o; o.num(MAGIC); o.num(uint32_t(p.part.size())); o.num(uint32_t(p.thing.size())); o.num(uint32_t(p.put.size())); o.num(uint32_t(p.mirror.size())); o.num(p.lampsByDay);
+    Out o; o.num(p.sunK > 0 ? MAGIC2 : MAGIC); o.num(uint32_t(p.part.size())); o.num(uint32_t(p.thing.size())); o.num(uint32_t(p.put.size())); o.num(uint32_t(p.mirror.size())); o.num(p.lampsByDay); if (p.sunK > 0) o.num(p.sunK);
     for (size_t k = 0; k < p.part.size(); k++) {
         const Part& a = p.part[k]; const Made& h = how[k]; o.num(a.room); o.num(a.org); o.num(a.unit); o.num(h.v); o.num(uint32_t(a.v.size())); o.num(h.rounds); std::vector<BaseRec> b(h.v); for (size_t j = 0; j < h.v; j++) recOf(a.v[j], b[j]); { Corners c; c.of(b); o.words(c.a.data(), c.a.size(), 14); o.stream(c.b.data(), c.b.size(), 8, true); } auto ix = diffIndex(h.base); o.stream(ix.data(), ix.size(), 4, false); std::vector<uint8_t> bits((h.bits.size() + 7) / 8, 0); for (size_t j = 0; j < h.bits.size(); j++) if (h.bits[j]) bits[j >> 3] |= uint8_t(1 << (j & 7)); o.stream(bits.data(), bits.size(), 1, false);
         std::vector<LightRec> l(a.v.size()); for (size_t j = 0; j < a.v.size(); j++) l[j] = !j ? lightRec(a.v[j]) : j < h.v ? sum(lightRec(a.v[j]), lightRec(a.v[teller(a.v, j)]), -1) : sum(lightRec(a.v[j]), between(lightRec(a.v[a.par[j - h.v][0]]), lightRec(a.v[a.par[j - h.v][1]])), -1); for (auto& q : l) { q.dl = zig(q.dl); q.ll = zig(q.ll); } o.stream(l.data(), size_t(h.v) * LREC, LREC, false); o.stream(l.data() + h.v, (l.size() - h.v) * LREC, LREC, false); }
@@ -82,7 +82,7 @@ bool Unpack::stream(std::vector<uint8_t>& o) {
 }
 bool Unpack::step() {
     if (bad) return false; std::vector<uint8_t> b;
-    if (stage == 0) { uint32_t h[5]; take(h, 20); if (bad || h[0] != MAGIC) { bad = true; return false; } p.part.resize(h[1]); p.thing.resize(h[2]); p.put.resize(h[3]); p.mirror.resize(h[4]); take(&p.lampsByDay, 4); stage = 1; k = 0; return true; }
+    if (stage == 0) { uint32_t h[5]; take(h, 20); if (bad || (h[0] != MAGIC && h[0] != MAGIC2)) { bad = true; return false; } p.part.resize(h[1]); p.thing.resize(h[2]); p.put.resize(h[3]); p.mirror.resize(h[4]); take(&p.lampsByDay, 4); if (h[0] == MAGIC2) take(&p.sunK, 4); stage = 1; k = 0; return true; }
     if (stage == 1) { if (k >= int(p.part.size())) { stage = 4; k = 0; return true; } Part& a = p.part[size_t(k)]; take(&a.room, 4); take(&a.org, 12); take(&a.unit, 4); take(&how.v, 4); uint32_t all; take(&all, 4); take(&how.rounds, 4); Corners cs; if (!stream(cs.a) || !stream(cs.b) || cs.a.size() / 14 != cs.b.size() / 8) { bad = true; return false; } sumWords(cs.a, 7); if (!less) a.v.reserve(all); a.v.resize(cs.b.size() / 8); for (size_t j = 0; j < a.v.size(); j++) ofRec(cs.at(j), a.v[j]); if (a.v.size() != how.v) { bad = true; return false; } if (!less) a.par.reserve(all - how.v); stage = 20; return true; }
     if (stage == 20) { Part& a = p.part[size_t(k)]; if (!stream(b)) { bad = true; return false; } sumIndex(b, a.i); for (uint32_t q : a.i) if (q >= a.v.size()) { bad = true; return false; } stage = 21; return true; }
     if (stage == 21) { if (!stream(how.bits)) return false; places(p.part[size_t(k)]); bit = 0; r = 0; stage = 2; return true; }
