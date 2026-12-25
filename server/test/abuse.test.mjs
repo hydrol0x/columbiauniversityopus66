@@ -21,6 +21,12 @@ test("who asks without end is stopped before the object hears of it", async () =
     for (let k = 0; k < 40; k++) await Promise.all(Array.from({ length: 50 }, (_, i) => ask(`2001:db8:7:9::${k}:${i}`)));      // one household of the newer kind of address
     assert.ok(codes[404] >= 1500 && codes[404] < 1900 && codes[429] > 100, JSON.stringify(codes)); assert.equal(await ask(THERE), 404, "nobody else is");
 });
+test("codes cannot be guessed, and a room full of people who shout does not drown the others", async () => {
+    const codes = []; for (let i = 0; i < 64; i++) codes.push((await server.ask("POST", "/api/pair/claim", { body: { code: "ABCDEFGH" }, headers: { "CF-Connecting-IP": "192.0.2.77" } })).status); assert.deepEqual([codes.filter(c => c === 404).length, codes.at(-1)], [60, 429]);
+    const quiet = await server.enter((await server.join("Quiet")).token, { from: THERE }), S = []; for (let i = 0; i < 25; i++) S.push(await server.enter((await server.join("Shout " + (i + 1))).token, { from: HERE, ping: false }));
+    for (let k = 0; k < 100; k++) { for (const s of S) s.move({ x: k, y: 5 }); await pause(25); }      // four times as often as the page
+    const over = S.filter(s => s.closed?.code === 1008).length; assert.equal(quiet.closed, null); quiet.move({ x: 3, y: 3 }); for (let k = 0; k < 240 && !S.every(s => s.closed); k++) { for (const s of S) s.move({ x: k, y: 5 }); await pause(25); } assert.ok(S.every(s => s.closed?.code === 1008), `${over} at first, then ${S.filter(s => s.closed).length} of 25`); await quiet.close();
+});
 test("an account cannot come and go without end, and a huge message ends the talk at once", async () => {
     const p = await server.join("Restless"), other = await server.enter((await server.join("Other")).token); let n = 0, last; for (; n < 60; n++) { last = await server.enter(p.token, { ping: false }); last.ws.close(); if (!last.hi) break; } assert.equal(last.all[0].why, "flood");
     assert.ok(n >= 19 && n <= 24, n + " times"); assert.ok(other.all.filter(m => m.t === "in").length <= n);

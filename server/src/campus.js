@@ -182,7 +182,8 @@ export class Campus extends DurableObject {
         return json(201, { token, person: this.person(id) });
     }
     async change(request) {
-        const { id } = this.me(request), b = await readJson(request), p = this.person(id);      // again: they may have been deleted while the rest was on its way
+        const { id } = this.me(request); if (this.quick("change:" + this.from(request), 300, 1)) throw new Refusal(429, "Many changes have just come from where you are. Please wait a moment.", { "Retry-After": "5" });      // everybody is told of each
+        const b = await readJson(request), p = this.person(id);      // again: they may have been deleted while the rest was on its way
         if (!p) throw new Refusal(401, "We do not know this account any more. Please make a new one.");
         const name = "name" in b ? checkName(b.name) : p.name, school = "school" in b ? checkSchool(b.school) : p.school, look = "look" in b ? checkLook(b.look) : { ...p.look };
         const face = b.face == null ? null : checkFace(b.face, look.body);
@@ -236,9 +237,9 @@ export class Campus extends DurableObject {
     async webSocketMessage(ws, data) {
         const s = this.sockets.get(ws), now = Date.now(); if (!s) return;
         if ((typeof data === "string" ? data.length : data.byteLength) > ANY_MOST) return this.shut(s, 1009, "nonsense");
-        // Fifteen messages a second are more than the page ever sends. What is over is dropped, and who goes on with it is shown out.
-        s.room = Math.min(40, s.room + (now - s.filled) * .015); s.filled = now;
-        if (s.room < 1) { if (++s.over > 300) this.shut(s, 1008, "flood"); return; }
+        // Half as much again as the page sends at most, which is less in a crowd (docs/ONLINE.md): 15 a second, 5 with 200 online. What is over is dropped, and who goes on with it is shown out.
+        s.room = Math.min(40, s.room + (now - s.filled) * Math.min(15, 900 / this.here.size + 1) / 1000); s.filled = now;
+        if (s.room < 1) { if (++s.over > 100) this.shut(s, 1008, "flood"); return; }
         s.room--; if (s.room > 30) s.over = 0;
         if (typeof data !== "string") {
             const m = s.id && data.byteLength === 20 ? readMove(data) : null;
