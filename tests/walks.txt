@@ -407,3 +407,7 @@ route wien_down  235.9 -70.2 47.35  237.2 -60.9 44.3  90:6 180:1.15 90:7.6 0:7.1
 # East Campus: in from the plaza, round the desk to the landing, up the stair to the lounge; out again by the court
 route east_campus_in  247.0 -18.85 49.55  264.0 -17.68 53.05  0:2.6 90:3.35 0:17.25 270:3.5 0:4.1 90:1.32 180:6.95
 route east_campus_court  262.8 -15.5 49.55  258.1 -11.5 49.55  180:4.7 90:4.0
+
+# Heyman Center: in from the court, up the stair, first right into the Common Room; in by the west door
+route heyman_in  259.0 34.8 49.55  255.8 43.6 52.35  90:3.0 0:2.95 90:5.6 180:2.0 270:2.05 180:4.15 90:2.25
+route heyman_west  245.0 45.45 49.55  259.0 38.4 49.55  0:14.0 270:7.05
