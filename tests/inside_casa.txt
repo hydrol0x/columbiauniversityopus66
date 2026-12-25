@@ -26,3 +26,12 @@ l3_window overcast 154.2 4.7 54.7 180 4 66
 l4_ceiling overcast 156.6 3.0 54.7 110 50 72
 l5_shelf overcast 157.6 3.8 54.7 -20 0 60
 l6_night at:1222-1900:clear 155.9 12.0 54.7 262 4 78
+x1_passage overcast 150.8 1.2 43.45 -92 0 76
+x2_salone overcast 152.4 -1.0 43.45 -18 0 84
+x3_mantel overcast 156.4 -.9 43.4 -90 -2 70
+x4_salone_back overcast 160.2 -3.9 43.45 142 0 84
+x5_exhibition overcast 152.2 8.2 43.45 70 0 82
+x6_exhibition_back overcast 155.2 17.3 43.45 232 0 82
+x7_sheet overcast 154.9 10.8 43.45 0 -4 60
+x8_hall overcast 158.0 4.7 43.45 178 0 80
+x9_over_door overcast 154.8 -1.5 43.6 180 14 60
