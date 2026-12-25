@@ -157,7 +157,7 @@ At most 2 KB; from one address 20 at once, then one a minute. The server adds th
 
 ## The day that everybody shares
 
-Whoever enters sees the true date and hour of New York, worked out from the server's clock (`campusMoment`, src/campusday.cpp), and a weather that follows from the hour by a fixed rule: fronts come by every few days, in lots of three hours, and cold spells decide between rain and snow. It is not the weather outside, but everybody has the same, and nothing is sent for it. Every three minutes, every minute while the sun is low, the engine goes on to the hour that is then (`campusTime` in src/main.cpp) and the renderer blends from one to the next.
+Whoever enters sees the true date and hour of New York, worked out from the server's clock (`campusMoment`, src/campusday.cpp), and a weather that follows from the hour by a fixed rule: fronts come by every few days, in lots of three hours, and cold spells decide between rain and snow. It is not the weather outside, but everybody has the same, and nothing is sent for it. Every three minutes, every minute while the sun is low and every quarter of a minute while it rises or sets, the engine goes on to the hour that is then (`campusTime` in src/main.cpp) and the renderer blends from one to the next; another weather draws up over two to three minutes.
 
 Any change by hand (slider, keys `[ ]`, `V`, `1` to `6`, "Changes by itself") gives the player a day of their own; the row "Same as everybody" on the page "Weather" says which it is and leads back. "Fly" and "Everything faster" and their keys are not there in a browser.
 

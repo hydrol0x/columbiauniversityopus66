@@ -110,7 +110,7 @@ void Daylight::readback(Renderer& R, const float* px, float k) {
     SkyMap& s = R.sky; double c[9][3] = {}, seen[3] = {}; for (int y = 0; y < SMH; y++) { float v = (y + .5f) / SMH, el = v * v * PI / 2, ce = std::cos(el), se = std::sin(el), w = ce * 2 * v / SMH * (PI / 2) * 2 * PI / SMW; for (int x = 0; x < SMW; x++) {
         float a = ((x + .5f) / SMW - .5f) * 2 * PI; vec3 d{ce * std::cos(a), ce * std::sin(a), se}; const float* q = px + (y * SMW + x) * 4; vec3 L{std::min(q[0], 400.f), std::min(q[1], 400.f), std::min(q[2], 400.f)}, A{L.x, L.y, L.z}; A = L * mix(vec3{1, 1, 1}, blue, clampf(q[3], 0, 1));
         float Y[9] = {.282095f, .488603f * d.y, .488603f * d.z, .488603f * d.x, 1.092548f * d.x * d.y, 1.092548f * d.y * d.z, .315392f * (3 * d.z * d.z - 1), 1.092548f * d.x * d.z, .546274f * (d.x * d.x - d.y * d.y)}; for (int j = 0; j < 9; j++) { c[j][0] += L.x * Y[j] * w; c[j][1] += L.y * Y[j] * w; c[j][2] += L.z * Y[j] * w; } seen[0] += A.x * se * w; seen[1] += A.y * se * w; seen[2] += A.z * se * w; } }
-    double T = 0, W = 0; for (int x = 0; x < SMW; x++) { double w = std::exp(-3. * x / SMW); T += px[(SMH * SMW + x) * 4 + 3] * w; W += w; } visible = mixf(visible, float(T / W), k);
+    double T = 0, W = 0; for (int x = 0; x < SMW; x++) { double w = std::exp(-3. * x / SMW); T += px[(SMH * SMW + x) * 4 + 3] * w; W += w; } visTo = float(T / W); if (!slowly) visible = mixf(visible, visTo, k);
     static const float A[9] = {1, 2.f / 3, 2.f / 3, 2.f / 3, .25f, .25f, .25f, .25f, .25f}, K[9] = {.282095f, .488603f, .488603f, .488603f, 1.092548f, 1.092548f, .315392f, 1.092548f, .546274f}; for (int j = 0; j < 9; j++) { s.sh[j] = mix(s.sh[j], vec3{float(c[j][0]), float(c[j][1]), float(c[j][2])} * (A[j] * K[j]), k); } s.avgE = s.sh[0] + s.sh[2] + s.sh[6] * 2;
     s.light = {float(clampf(float(s.avgE.x * PI / std::max(1e-9, seen[0])), .2f, 8)), float(clampf(float(s.avgE.y * PI / std::max(1e-9, seen[1])), .2f, 4)), float(clampf(float(s.avgE.z * PI / std::max(1e-9, seen[2])), .2f, 4))};
     // The same sky as heights and a lobe. A clear sky is eight times as bright at the horizon as overhead, and buildings hide the horizon: the smooth projection above cannot tell the two apart, and every shade came out a third too bright
@@ -150,8 +150,10 @@ static bool fetchBack(GLuint b, std::vector<float>& px) {
 #endif
 }
 void Daylight::step(Renderer& R, float dt) {
-    if (!on) return; tickNo++; const float near = 1 - std::exp(-dt * 1.1f);      // the weather changes within some four seconds
-    for (int k = 0; k < AIRS; k++) if (wx.v[k] != wxTo.v[k]) { wx.v[k] = std::fabs(wx.v[k] - wxTo.v[k]) < .01f * std::fabs(wxTo.v[k]) + 1e-5f ? wxTo.v[k] : mixf(wx.v[k], wxTo.v[k], near); dirty = true; }
+    if (!on) return; tickNo++; float near = 1 - std::exp(-dt * 1.1f);      // the weather changes within some four seconds
+    if (slowly) { since += dt; near = since >= 6 ? .16f : 0; if (near > 0) since = 0; }      // or by a sixth of what is left every six seconds: between two of these the sky gets sharp again, and nobody sees the step
+    if (near > 0) for (int k = 0; k < AIRS; k++) if (wx.v[k] != wxTo.v[k]) { wx.v[k] = std::fabs(wx.v[k] - wxTo.v[k]) < .01f * std::fabs(wxTo.v[k]) + 1e-5f ? wxTo.v[k] : mixf(wx.v[k], wxTo.v[k], near); dirty = true; }
+    if (slowly && std::fabs(visible - visTo) > .002f) { visible = mixf(visible, visTo, 1 - std::exp(-dt / 1.8f)); if (!dirty) look(R); }      // a cloud takes some seconds to draw before the sun
     R.bounce.step(R, 10);
     for (int k = 0; k < 3; k++) if (asked[k] >= 0 && tickNo - asked[k] >= 3) { std::vector<float> px(SMW * (SMH + 1) * 4); asked[k] = -1; if (fetchBack(pbo[k], px)) { readback(R, px.data(), dirty ? .5f : 1.f); look(R); } }
     if (dirty) {

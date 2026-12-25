@@ -306,7 +306,7 @@ void Renderer::drawStill(const std::vector<int>& show, const std::function<float
     drawRuns(runs); bound = false;
 }
 // any day and hour (daylight.cpp); snap: for stills, the whole sky at once
-void Renderer::setMoment(const Moment& m, bool snap) { const bool first = !day.on; if (!frameNo) { glBindBuffer(GL_UNIFORM_BUFFER, ubo); glBufferData(GL_UNIFORM_BUFFER, sizeof F, &F, GL_DYNAMIC_DRAW); glBindBufferBase(GL_UNIFORM_BUFFER, 0, ubo); }      /* the sky is drawn before the first picture: a browser draws nothing at all while the numbers of the frame are missing */ fallChoose(m, snap || first); day.set(*this, m, snap); if (first) { loadVolumes(); haveLast = false; } }
+void Renderer::setMoment(const Moment& m, bool snap, bool slowly) { day.slowly = slowly; const bool first = !day.on; if (!frameNo) { glBindBuffer(GL_UNIFORM_BUFFER, ubo); glBufferData(GL_UNIFORM_BUFFER, sizeof F, &F, GL_DYNAMIC_DRAW); glBindBufferBase(GL_UNIFORM_BUFFER, 0, ubo); }      /* the sky is drawn before the first picture: a browser draws nothing at all while the numbers of the frame are missing */ fallChoose(m, snap || first); day.set(*this, m, snap); if (first) { loadVolumes(); haveLast = false; } }
 // a step of the start is done: time and memory, for the speed test's list; with PASSTIME set also printed at once
 void rss(const char* what) {
     static const char* on = getenv("PASSTIME"); long most = 0; const long now = heldMB(&most); gMarks.push_back({what, nowSeconds() - gBegun, now, most}); if (on) fprintf(stderr, "%5ld MB (most %ld)  %s\n", now, most, what);
