@@ -141,6 +141,7 @@ const Plant kPlants[] = {
     // in the tubs: many thin stems, the crown open enough to see the sky through
     {"purplevase", .82f, 1.75f, 16, T_OVATE, 0.052f, 0.034f, 913, 8, 0.24f, .20f, .14f, {.10f, .07f, .08f}, {.20f, .115f, .135f}, {.31f, .19f, .20f}, {.26f, .19f, .18f}, NONE, 0, 0, NOC, NOC, NOC, 300},
     {"greenvase", .85f, 1.95f, 13, T_BROAD, 0.088f, 0.056f, 1114, 8, 0.26f, .30f, .16f, {.17f, .26f, .08f}, {.34f, .48f, .15f}, {.50f, .64f, .22f}, {.52f, .46f, .36f}, NONE, 0, 0, NOC, NOC, NOC, 300},
+    {"greenvase_fine", 1.30f, 2.70f, 15, T_OVATE, .050f, .029f, 1750, 8, .30f, .28f, .14f, {.25f, .31f, .08f}, {.50f, .59f, .16f}, {.70f, .77f, .25f}, {.44f, .37f, .30f}, NONE, 0, 0, NOC, NOC, NOC, 360},      // small light leaves in a haze round the stems (September film, 1636)
     {"fantree", 1.25f, 2.75f, 9, T_OVATE, .075f, .040f, 1413, 8, .34f, .30f, .16f, {.24f, .26f, .07f}, {.48f, .50f, .13f}, {.66f, .66f, .20f}, {.50f, .46f, .42f}, NONE, .036f, 0, NOC, NOC, NOC, 400},
     {"liriope", .24f, .30f, 0, T_LINEAR, .30f, .012f, 60, 0, 0, .55f, .10f, {.14f, .22f, .10f}, {.27f, .40f, .20f}, {.38f, .52f, .30f}, G_WOOD, NONE, 0, 0, NOC, NOC, NOC, 90},
     {"yucca", .56f, .74f, 0, T_LINEAR, .70f, .031f, 150, 6, 0, .42f, .24f, {.24f, .29f, .14f}, {.50f, .53f, .26f}, {.74f, .74f, .46f}, G_WOOD, NONE, 0, 0, NOC, NOC, NOC, 140},
