@@ -21,6 +21,19 @@ float hands(vec2 p, float h, float seed, float px) {
     vec2 t = f - vec2(.004, -.022); o = max(o, .4 * sat((1. - length(t / vec2(.034, .028))) * 2.) * smoothstep(.35, .7, m)); return o * (.35 + .8 * g);
 }
 vec2 paneSize(vec2 e) { return e * 10.2 + step(vec2(.998), e) * 1e3; }      // as src/panes.cpp writes it; panes longer than ten metres have no far end
+// Windows (not the panes of doors) that nobody has cleaned for years, about one in four, singly and not in rows: soot that the rain has washed into streaks, a crust above the lower rail and in the corners, cloudy patches. To be seen from across the street.
+// x: how much of it is left at this distance, y: number of the window, so that all of its panes go together (-1: each pane for itself)
+vec2 gGrubby = vec2(1., -1.);
+float grubby(vec2 p, vec2 S, float rim, float drop, float seed, float px) {
+    float own = gGrubby.y < 0. ? seed : fract(gGrubby.y * .0173) * 61., G = smoothstep(.58, .94, hash11(own + 17.1)) * mix(.75, 1.15, hash11(seed + 5.9)) * gGrubby.x; if (G <= 0.) return 0.; float m = fract(own * 3.7);      // m: more streaks or more cloud
+    float f = sat(1.7 - px * 90.), g = sat(1.6 - px * 40.), n = vnoise(p * 2.6 + seed), n2 = mix(.5, vnoise(p * 9. + seed), g), n3 = mix(.5, .6 * vnoise(mat2(.8, .6, -.6, .8) * p * 83.) + .4 * vnoise(mat2(.6, -.8, .8, .6) * p * 191.), f), b = vnoise(vec2(p.x * 9. + seed + 1.6 * vnoise(p * vec2(4., 1.7) + seed), p.y * .8 + seed)), o = (.022 + .040 * smoothstep(.25, .85, n * .65 + n2 * .35) * (.5 + .8 * m) + .050 * smoothstep(.40, .85, b * .75 + n2 * .25)) * (.80 + .40 * n3);
+    if (px < .012) for (int k = 0; k < 2; k++) {      // where rain has run: narrow, bent, each from a height of its own; half of them washed clean between two dirty edges, half left as a crust
+        float G = k == 0 ? .115 : .047, x = p.x + .016 * (vnoise(vec2(p.y * 6. + float(k) * 9., seed)) - .5) + .005 * (vnoise(vec2(p.y * 31., seed + 3.)) - .5), i = floor(x / G); vec2 h = hash22(vec2(i + float(k) * 37., own)); if (h.x > .46) continue; float top = h.y * (S.y > 0. ? S.y * 1.25 : 2.7), w = G * (.05 + .13 * fract(h.x * 41.)) * (.7 + .6 * vnoise(vec2(p.y * 13., i))), d = abs(x - (i + .3 + .4 * fract(h.y * 53.)) * G), in_ = smoothstep(w + px, w - px * .5, d) * smoothstep(0., .03, top - p.y) * g;
+        float side = smoothstep(w * 2.2 + px, w, d) * (1. - in_) * smoothstep(0., .03, top - p.y) * g; o = fract(h.x * 97.) < .55 ? mix(o, o * .30, in_) + .040 * side : o + .075 * in_ * (.5 + .7 * n2) + .015 * side; }
+    if (px < .004) { const float G = .031; vec2 c = floor(p / G), h = hash22(c + seed), q = p / G - c - .25 - .5 * h; float R = .06 + .15 * h.y * h.y, d = length(q); o += (h.x < .42 ? 1. : 0.) * (.075 * smoothstep(.05, .02, abs(d - R)) + .030 * step(d, R)) * sat(2. - px * 700.); }      // dried drops: a pale ring round a paler middle
+    if (S.y > 0.) { float y = max(p.y - rim, 0.), x = max(min(p.x, S.x - p.x) - rim, 0.); o += .19 * exp(-y * 11.) * (.35 + n2) + .09 * exp(-x * 19.) * (.3 + n) + .17 * exp(-(x + y) * 9.) * (.3 + n2) + .08 * exp(-max(drop, 0.) * 14.) * n2; }
+    return min(o * G, .55);
+}
 // p: place on the pane from its lower left corner, S: its size (0: not known), rim: how much of its edge the frame covers, sill: height of its lower edge above the ground, old: 1 for a front that is seldom cleaned
 float grime(vec2 p, vec2 S, float rim, float sill, float seed, float old, float px) {
 #if TIER < 1
@@ -29,14 +42,14 @@ float grime(vec2 p, vec2 S, float rim, float sill, float seed, float old, float 
 #ifdef NOGRIME
     return 0.;
 #endif
-    seed = fract(seed * .0173) * 61.; float h1 = hash11(seed + 2.3), k = mix(.45, 1.5, h1 * h1) * old, away = smoothstep(.020, .028, px), mean = .012 * k; if (away >= 1.) return mean;      // from some 25 m on only the mean of it
-    float drop = S.y > 0. ? S.y - rim - p.y : 3. - fract(p.y / 2.72) * 2.72; bool low = sill < .95; px = max(px, 1e-4);
+    seed = fract(seed * .0173) * 61.; float h1 = hash11(seed + 2.3), k = mix(.45, 1.5, h1 * h1) * old, away = smoothstep(.020, .028, px), mean = .012 * k;      // from some 25 m on only the mean of it, but for the grubby ones
+    float drop = S.y > 0. ? S.y - rim - p.y : 3. - fract(p.y / 2.72) * 2.72; bool low = sill < .95; px = max(px, 1e-4); float thick = grubby(p, S, rim, drop, seed, px) * mix(.6, 1., old) * (S.x > 0. && S.x < .9 && sill < 1.3 ? .15 : mix(.25, 1., smoothstep(.22, .5, sill))); if (away >= 1.) return min(mean + thick, .6);
     float n = vnoise(p * 1.9 + seed), v = vnoise(vec2(p.x * 7. + seed + .5 * vnoise(p * 1.7), p.y * .75)) * .6 + vnoise(vec2(p.x * 31., p.y * .9 + seed)) * .4 * sat(1.5 - px * 30.) + .2 * (1. - sat(1.5 - px * 30.)); float c = .002 + .010 * n * n + .011 * smoothstep(.40, .95, v);      // the film, washed into streaks
     if (S.x > 0.) { vec2 e = vec2(min(p.x, S.x - p.x), p.y) - rim; e = max(e, vec2(0.)); float q = vnoise(p * 13. + seed), hd = max(drop, 0.); c += (.08 * exp(-e.y * 38.) + .04 * exp(-e.x * 55.) + .04 * exp(-hd * 50.)) * (.35 + 1.1 * q) + .016 * exp(-e.y * 6.) * (.5 + n) + .06 * exp(-(e.x + e.y) * 16.) * (.4 + q); c += .010 * smoothstep(.0, .05, .11 + .10 * q - hd); }      // where cloth and rain do not reach
     c *= k; float near = sat(2.2 - px * 110.); if (near > 0.) c += near * k * ((trails(p, drop, seed + 11., .115, .62, px) + .75 * trails(p + .031, drop, seed + 29., .047, .40, px)) * .115);
     if (px < .006) c += k * .085 * (spots(p, seed, .013, px) + spots(p + .4, seed + 7., .031, px));
     if (low && px < .012) { vec2 w = p - vec2(min(S.x, 4.) * (h1 * 1.6 - .3), -.2 - 1.3 * fract(h1 * 7.)); float r = length(w) + .03 * vnoise(p * 2.3), th = atan(w.x, w.y), arc = .6 * vnoise(vec2(r * 17., th * 1.1 + seed)) + .4 * vnoise(vec2(r * 74., th * 2. + seed)); c += .007 * smoothstep(.40, .85, arc) * smoothstep(.45, .8, vnoise(p * 1.7 + 40. + seed)) + .034 * hands(p, sill + p.y, seed, px); }
-    return mix(min(c, .6), mean, away);
+    return min(mix(min(c, .6), mean, away) + thick * (1. - .5 * min(c, 1.)), .62);
 }
 // Plastic and glass in railings: fine scratches in all directions, some deep, a milky rim along the frame (tour 954)
 float scratches(vec2 p, float seed, float px) {

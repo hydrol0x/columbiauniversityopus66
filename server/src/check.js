@@ -102,7 +102,7 @@ export function readMove(buffer) {
     if (v.getUint8(0) !== 1) return null;
     const x = v.getFloat32(8, true), y = v.getFloat32(12, true), z = v.getFloat32(16, true);
     if (!(Math.abs(x) < 700 && Math.abs(y) < 900 && z > -20 && z < 300)) return false;      // false for NaN as well
-    return { state: v.getUint8(1) & 15, pitch: v.getInt8(2), speed: v.getUint8(3), heading: v.getUint16(4, true), view: v.getUint16(6, true), x, y, z };
+    return { state: v.getUint8(1) & 31, pitch: v.getInt8(2), speed: v.getUint8(3), heading: v.getUint16(4, true), view: v.getUint16(6, true), x, y, z };
 }
 
 export const ENTRY = 24, TOP = 12;

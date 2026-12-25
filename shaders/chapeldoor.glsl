@@ -1,0 +1,25 @@
+// The coffered leaves of St Paul's great door (chapel.frag with DOORS): mahogany, every board and moulding with its own grain, and the black iron on it.
+// vUV: metres across and along the member from its middle; vM: seed of the member, 1 = it lies, half its width and half its length (in quarters of a metre and in metres / 4); vD: |place across the door| / 1.2 m, height over the sill / 4 m, depth below the face / .2 m, 1 = the side towards the porch
+in vec4 vD, vM;
+vec3 along(vec3 N, vec2 t) { vec3 dpx = dFdx(vP), dpy = dFdy(vP); vec2 du = dFdx(vUV), dv = dFdy(vUV); vec3 a = cross(dpy, N), b = cross(N, dpx), T = a * du.x + b * dv.x, B = a * du.y + b * dv.y; float k = max(dot(T, T), dot(B, B)); return k > 0. ? normalize(N + (T * t.x + B * t.y) * inversesqrt(k)) : N; }
+void mahogany(float dist, inout vec3 N, out vec3 col, out float rough, out float ao) {
+    float sd = floor(vM.x * 61.) + 3., px = max(max(fwidth(vUV.x), fwidth(vUV.y)), 1e-5), z = vD.y * 4., y = vD.x * 1.2, dep = vD.z * .2; vec2 q = vec2(vUV.x + sd * .73, vUV.y + sd * 1.91), e = vec2(vM.z * .25, vM.w * 4.) - abs(vUV);
+    // broad figure of the board, darker growth, ribbons that change with the light, and the fine open pores along it
+    float bend = (vnoise(q * vec2(5., 1.1)) - .5) * .05, g = q.x + bend + .012 * vnoise(q * vec2(9., 4.)), ring = vnoise(vec2(g * 58., q.y * .9)), fine = vnoise(vec2(g * 260., q.y * 5.)), fig = vnoise(vec2(g * 13., q.y * .7 + 5.)), rib = sin(g * 170. + 4. * vnoise(q * 1.7)) * .5 + .5;
+    vec2 c = vec2(floor(q.x / .0011), floor(q.y / .017 + hash11(floor(q.x / .0011) * .37))); float pore = step(hash12(c), .30) * sat(1.6 - px * 1100.); float f1 = sat(1.5 - px * 90.), f2 = sat(1.5 - px * 330.);
+    float t = .50 + .34 * (fig - .5) + .60 * (ring - .5) * f1 + .30 * (fine - .5) * f2 + .10 * (rib - .5) * f1 + .34 * (hash11(sd * 1.7) - .5); col = mix(vec3(.0086, .0036, .0025), vec3(.0480, .0168, .0092), sat(t)) * (.74 + .52 * hash11(sd * 2.9 + 1.)) * mix(vec3(1.), vec3(.90, 1.06, 1.10), hash11(sd * 4.3)); col *= 1. - .48 * pore;
+    // a century of varnish and wax: thick and dark in the corners, thin on the edges that hands and brushes meet
+    float edge = min(e.x, e.y), in_ = smoothstep(.004, .055, dep); ao = 1.; float cr = exp(-max(edge, 0.) / .010) * in_; col *= mix(1., .40, cr * .85) * mix(1., .72, in_); ao = mix(1., .62, max(cr, in_ * .5));
+    float joint = 1. - smoothstep(.0009, .0009 + px + .0009, edge); col *= 1. - .72 * joint;
+    float hx = (y - .26) / .17, hz = (z - .98) / .34, hand = exp(-hx * hx - hz * hz) * vD.w, low = smoothstep(1.05, .03, z + .30 * (vnoise(q * vec2(17., 2.)) - .5)) * mix(.45, 1., vD.w), w = vnoise(q * vec2(9., 7.)) * .62 + vnoise(q * vec2(90., 41.)) * .38, arr = exp(-max(edge, 0.) / .0028) * (1. - in_ * .6), bare = smoothstep(.52, .95, w + .22 * hand + .12 * low) * arr;
+    col = mix(col, vec3(.082, .036, .021), bare * .55); col = mix(col, dot(col, vec3(.3, .5, .2)) * vec3(1.75, 1.42, 1.16) + vec3(.0050, .0040, .0032), low * .62); col *= mix(1., .70, sat(hand) * (.6 + .4 * w));
+    float streak = smoothstep(.50, .78, vnoise(vec2(g * 120., q.y * 2.6)) * .6 + vnoise(q * vec2(7., 3.)) * .45); col = mix(col, vec3(.036, .025, .019), low * (.35 + .65 * streak) * .45);      // where rain gets at it the varnish has gone: grey, dull, along the grain
+    float ring2 = abs(length(vec2(y - .2565, z - .99) * vec2(1., 1.)) - .105); col = mix(col, vec3(.070, .030, .018), exp(-ring2 / .012) * .30 * vD.w * vnoise(q * 90.));      // the ring has knocked and rubbed its own mark
+    float wet = vnoise(q * vec2(8., 3.)); rough = .30 + .10 * wet + .16 * (1. - fine) * f2 * .4 + .26 * low * (.4 + streak) + .18 * bare + .12 * in_ - .05 * hand; float dust = sat(N.z * 1.4 - .5) * (.4 + .6 * vnoise(q * 31.)); col = mix(col, vec3(.080, .062, .048), dust * .18); rough = min(rough + dust * .2, .9);
+    vec2 h = vec2(g * 260., q.y * 5.); float d = vnoise(h + vec2(.7, 0.)) - fine; N = along(N, vec2(d * .11 * f2 + pore * .05 + (vnoise(vec2(g * 58. + .6, q.y * .9)) - ring) * .045 * f1, (vnoise(q * 9. + vec2(0., .5)) - vnoise(q * 9.)) * .02) * sat(1.3 - dist / 9.));
+}
+void hammered(vec3 base, float dist, inout vec3 N, out vec3 col, out float rough) {      // beaten flat with the hammer, blackened; bare grey where the ring, hands and the weather keep it so
+    vec3 p = vP * 78.; float near = sat(1.4 - dist / 7.); vec3 g = vec3(vnoise(p.xy + p.z * .71), vnoise(p.yz + p.x * .63 + 9.), vnoise(p.zx + p.y * .57 + 21.)) - .5; vec3 k = fwidth(N); float bend = sat(length(k) / max(length(fwidth(vP)), 1e-5) * .010 - .10);
+    float z = vD.y * 4., y = vD.x * 1.2, held = exp(-pow(length(vec2(y - .2565, z - .86) / vec2(.11, .10)), 4.)), w = vnoise(p.yz * 2.3) * .5 + vnoise(p.xy * 5.1 + 3.) * .5, bare = smoothstep(.62, .86, w * .75 + .42 * bend + .38 * held); N = normalize(N + g * .34 * near);
+    col = mix(vec3(.0195, .0185, .0180), vec3(.115, .108, .100), bare * .75); col = mix(col, vec3(.058, .030, .018), smoothstep(.66, .80, vnoise(vP.yz * 31.) * .6 + vnoise(vP.yz * 97.) * .4) * .35 * (1. - held)); rough = mix(.50 + .12 * w, .33, max(bare * .8, held * .6)); col += 0. * base;
+}

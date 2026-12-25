@@ -59,6 +59,7 @@ runs the same without the step that draws the depth of nearby buildings first. T
 | Shift | Jog (3 m/s; plain walking is 1.4 m/s, 1.7 after some seconds); press it twice and hold to sprint (5.8 m/s) |
 | Left Alt | Stroll |
 | Space | Jump; with W before an edge of up to 1.3 m, climb onto it, or over a fence or a wall of that height |
+| E | Sit down on the bench or chair in front of you; again, or walk off, to get up (pad: X) |
 | X, or hold left Ctrl | Crouch (Ctrl not in a browser, where Ctrl and W close the page) |
 | Z | A gear faster, to cross the map: W jogs, Shift sprints, Shift twice does 12 m/s |
 | C, mouse wheel | Look over the walker's shoulder, as at the start, or through their eyes; the wheel moves the camera in, through to the eyes, and away again |
@@ -210,6 +211,8 @@ renders still views. A line `cost of cl_,news` in such a list draws the view bef
 
 `src/robot.cpp` walks the place on its own and reports spots where a walker gets stuck or falls.
 
+Tests of the built world, each prints a list or writes a file and ends: `--holes` (looks and steps into nothing), `--gaps` (makes `caps.txt`, the lids over them), `--lids-trim` and `--floors-trim` (take lids and floors away again where they lie over ground that is open to see; run the first after every `--gaps`), `--clips OUT.txt` (benches, bins, tables and tubs that stand in something, float or have sunk), `--clips-mend` (pushes them out by at most 1.25 m or takes them away and writes `assets/world/moves.txt`, which the start reads), `--zfight` (faces that lie in each other), `--walk LIST` (`body` or `sit` as the first line walks with the body or tries every bench).
+
 ### Comparing with the video
 
 `tools/video_match.py` finds where a video frame was taken from by matching it with the engine's own render, then measures the difference:
@@ -232,6 +235,7 @@ They need the video's frames and `video_match.py` the EfficientLoFTR weights, ne
 - The walker's gaits: CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu; free for all uses, created with funding from NSF EIA-0196217), in the BVH conversion of Bruce Hahne, made to loop, cleaned and fitted by `tools/person/motion.py`.
 - Birds: outlines and sizes were read off photographs (looked at only; nothing of them is in the assets) and off the figures in the Wikipedia articles of the eight species. Shapes and pictures are made by `tools/birds`. The squirrel likewise (`tools/birds/squirrel.py`): sizes and gait from the article "Eastern gray squirrel", outline read off a photograph that was only looked at.
 - Dogs: own work (`tools/dogs`), no photographs. Heights and proportions after the breed standards, order of the feet after what is commonly known of the walk and trot of dogs, length of the stride after Alexander's rule for running animals.
+- The bust of John Howard Van Amringe: modelled here (`tools/blender/b_amringe.py`) after our own film pictures, which were looked at only. The skull under it starts from the mean head of Google's GNM Head 4.0, Apache License 2.0 (`docs/licences/Apache-2.0.txt`), changed by hand; the original file is not part of this repository.
 - Lettering: Cinzel and Oswald, SIL Open Font License (`tools/fonts`).
 - Reference only, never copied into assets: the supplied walking-tour video, Library of Congress photographs, and Wikimedia Commons photographs.
 

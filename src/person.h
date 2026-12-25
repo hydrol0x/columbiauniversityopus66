@@ -42,6 +42,7 @@ struct Figure {
     vec3 sole(int foot, bool ball, bool before = false) const;      // where the shoe touches the ground: tests measure with it how far feet slide
 private:
     PersonDraw worn; bool dressed = false; uint32_t own = 0 /* whose manner: personManner() */;
+    void clothe(const Walker& w); void seated(const Walker& w, float dt);
     friend int bodyTest(struct Player& me, std::string only);
     struct Foot { vec3 at; float yaw = 0, tw = 0 /* turned against its clip */, clear = 0; vec3 pull /* how far the lock draws the foot from its clip */; vec3 floor{0, 0, 1}, up{0, 0, 1} /* slope under it, and how far it has given in to that */; bool down = false, heel = false, set = false, gone = false, walked = false, ill = false /* stopped where it cannot stay */; float t = 1 /* of a small step on the spot */; vec3 from, off /* by how much it stands aside to be wholly on one tread */; float fromYaw = 0, z = 0, z0 = 0, stay = 0 /* height of the place it stands on */; vec3 goal; float goalYaw = 0 /* of a small step */; } foot[2];
     struct Swing { vec3 at, v; bool on = false; } bag, hair;

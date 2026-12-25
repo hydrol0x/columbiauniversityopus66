@@ -93,6 +93,7 @@ Things to be worked on, most visible first within each part. "Film 900" is the s
 - Start: the built world is kept on disk, fewer programs before the first picture. Done on 25 December; still to be measured on a Mac.
 - Uris: bay windows of the reading room done (frames in steps, dust, panes out of line). Still to do: the same for the long fronts and the entrance; the houses mirrored in the panes have windows like cut paper.
 - Overcast from the menu (free clock): clouds with form as in the film of October 2023, second 1488, instead of an even grey.
+- Flat and oversimplified things all over the map: rule and list in [PACKAGES.md](PACKAGES.md), "Flat and oversimplified things".
 - Look of the film's camera (brighter, softer) as a choice in the graphics menu; the ordinary look stays as it is.
 
 ## Small faults of shape that make a thing real (asked for on 25 December)

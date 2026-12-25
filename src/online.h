@@ -8,7 +8,7 @@
 #include <map>
 #include <memory>
 struct Others {
-    enum State : uint8_t { GROUND, RISING, FALLING, STAND = 3, DUCK = 4, FIRST = 8 };
+    enum State : uint8_t { GROUND, RISING, FALLING, STAND = 3, DUCK = 4, FIRST = 8, SITS = 16 /* on a bench: the place is then the top of the seat */ };
     struct Sample { double t = 0; vec3 p; float heading = 0, view = 0, pitch = 0, speed = 0; uint8_t state = GROUND; bool leap = false /* got here without walking */; double real = 0 /* t as it came */; };
     struct Now { vec3 p, v; float heading = 0, view = 0, pitch = 0, speed = 0; uint8_t state = GROUND; };
     struct Shown { Bones bones, from; float mix = 0, dz = 0; int how = 0 /* 1 a Figure, 2 a pose of the clips */; int age = 0; vec3 at; float yaw = 0; bool still = false; };
