@@ -1,16 +1,20 @@
 layout(location = 0) in vec3 aP; layout(location = 1) in vec4 aN; layout(location = 2) in vec2 aUV; layout(location = 3) in vec4 aB; layout(location = 4) in vec4 aW; layout(location = 5) in vec4 aX; layout(location = 6) in float iRow;
 // People (src/person.cpp). A row of uBones is a person: 44 matrices of three texels each as they are now, 44 as they were in the last frame, the place, then nine colours.
-uniform highp sampler2D uBones;
+uniform highp sampler2D uBones; uniform highp sampler2DArray uShape;      // uShape: how far the photograph of a player moves the skin of the head (faces.cpp), two layers each: by how much, and how that turns the normal
 #ifdef SHADOW
 uniform mat4 uLVP;
 #else
-out vec3 vP; out vec3 vN; out vec4 vNow; out vec4 vWas; flat out vec4 vT; out vec4 vR; flat out vec2 vF; flat out vec3 vH;      // vR: the place on the body as it was made, and how much the joints there are bent; vF: number of the person, depth of the folds (0: the player); vH: the colour of the hair
+out vec3 vP; out vec3 vN; out vec4 vNow; out vec4 vWas; flat out vec4 vT; out vec4 vR; flat out vec3 vF; flat out vec3 vH;      // vR: the place on the body as it was made, and how much the joints there are bent; vF: number of the person, depth of the folds (0: the player), on heads the face of their own and one more, 0 for none; vH: the colour of the hair
 #endif
 out vec3 vUV; flat out vec2 vK;
 void main() {
     int row = int(iRow + .5); ivec4 b = ivec4(aB + .5) * 3; vec4 A = vec4(0), B = vec4(0), C = vec4(0);
     for (int k = 0; k < 4; k++) if (aW[k] > 0.) { A += texelFetch(uBones, ivec2(b[k], row), 0) * aW[k]; B += texelFetch(uBones, ivec2(b[k] + 1, row), 0) * aW[k]; C += texelFetch(uBones, ivec2(b[k] + 2, row), 0) * aW[k]; }
-    vec3 at = texelFetch(uBones, ivec2(264, row), 0).xyz; vec4 p = vec4(aP, 1.);
+    vec3 at = texelFetch(uBones, ivec2(264, row), 0).xyz; vec4 p = vec4(aP, 1.); float tint = aX.w, face = 0.; vec3 lean = vec3(0.);
+    if (tint > 15.5) {      // head, eyes, brows
+        tint -= 16.; face = texelFetch(uBones, ivec2(265, row), 0).w;
+        if (face > .5 && aX.y > 8.5) { vec2 q = (aUV - FACE_AT.xy) / FACE_AT.z; p.xyz += textureLod(uShape, vec3(q, face * 2. - 2.), 0.).xyz * .03; lean = textureLod(uShape, vec3(q, face * 2. - 1.), 0.).xyz * 2.; }
+    }
 #ifndef SHADOW
     p.z = min(p.z, texelFetch(uBones, ivec2(265, row), 0).x);      // through its own eyes a person sees no collar: it is folded away under the camera
 #endif
@@ -18,9 +22,9 @@ void main() {
 #ifdef SHADOW
     gl_Position = uLVP * vec4(w, 1.);
 #else
-    { vec4 f = texelFetch(uBones, ivec2(265, row), 0), k = texelFetch(uBones, ivec2(264, row), 0); vF = f.yz; float l = dot(A.xyz, A.xyz) + dot(B.xyz, B.xyz) + dot(C.xyz, C.xyz); vR = vec4(aP, clamp((1. - l / (3. * k.w * k.w)) * 5., 0., 1.)); }      // matrices that disagree add up to a shorter one: here something is bent
-    vN = vec3(dot(A.xyz, aN.xyz), dot(B.xyz, aN.xyz), dot(C.xyz, aN.xyz)); A = B = C = vec4(0);
+    { vec4 f = texelFetch(uBones, ivec2(265, row), 0), k = texelFetch(uBones, ivec2(264, row), 0); vF = vec3(f.yz, face); float l = dot(A.xyz, A.xyz) + dot(B.xyz, B.xyz) + dot(C.xyz, C.xyz); vR = vec4(aP, clamp((1. - l / (3. * k.w * k.w)) * 5., 0., 1.)); }      // matrices that disagree add up to a shorter one: here something is bent
+    vec3 n = aN.xyz + lean; vN = vec3(dot(A.xyz, n), dot(B.xyz, n), dot(C.xyz, n)); A = B = C = vec4(0);
     for (int k = 0; k < 4; k++) if (aW[k] > 0.) { A += texelFetch(uBones, ivec2(b[k] + 132, row), 0) * aW[k]; B += texelFetch(uBones, ivec2(b[k] + 133, row), 0) * aW[k]; C += texelFetch(uBones, ivec2(b[k] + 134, row), 0) * aW[k]; }
-    vH = texelFetch(uBones, ivec2(267, row), 0).rgb; vT = texelFetch(uBones, ivec2(266 + int(aX.w + .5), row), 0); vP = w; vNow = uCurVP * vec4(w, 1.); vWas = uPrevVP * vec4(at + vec3(dot(A, p), dot(B, p), dot(C, p)), 1.); gl_Position = seat(w, 0.);
+    vH = texelFetch(uBones, ivec2(267, row), 0).rgb; vT = texelFetch(uBones, ivec2(266 + int(tint + .5), row), 0); vP = w; vNow = uCurVP * vec4(w, 1.); vWas = uPrevVP * vec4(at + vec3(dot(A, p), dot(B, p), dot(C, p)), 1.); gl_Position = seat(w, 0.);
 #endif
 }
