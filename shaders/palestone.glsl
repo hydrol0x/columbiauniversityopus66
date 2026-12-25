@@ -18,6 +18,12 @@ Stone layStone(int mat, vec2 q, float ch, float phase, vec2 ed) {
     }
     s.jd = vec2(e.x < e.y ? -e.x : e.y, f < .5 ? -f * ch : (1. - f) * ch); s.open = mod(floor(phase * 255. + .5), 2.); s.h = hash22(id + 17.); s.bo = hash22(id + 5.); return s;
 }
+// A plain round shaft within reach was dressed with a drag from top to bottom: fine upright lines, 2 to 5 mm apart, broken off after a hand or two (north porch of Low, autumn film 1124). Known by its bend: radius 20 cm to 1 m; flat walls and flutes are left alone
+void draggedShaft(vec3 gN, float dist, inout vec3 alb, inout vec3 N) {
+    if (dist > 4.5 || abs(gN.z) > .25) return; float px = length(fwidth(vP.xy)) * .7 + 1e-5, bend = length(fwidth(gN.xy)) / (length(fwidth(vP.xy)) + 1e-5), k = smoothstep(.8, 1.2, bend) * smoothstep(6., 4., bend) * sat(1.6 - px * 420.) * smoothstep(4.5, 3., dist); if (k <= 0.) return;
+    float a = atan(gN.y, gN.x) * 118., z = vP.z * 2.7, b = vnoise(vec2(a, z)), c = vnoise(vec2(a * 2.3 + 9., z * 1.9)), d = vnoise(vec2(a + .3, z)), e = vnoise(vec2(a * 2.3 + 9.69, z * 1.9)), h = b * .6 + c * .4;
+    alb *= 1. + k * (.17 * (h - .5) - .10 * smoothstep(.36, .18, h)); N = normalize(N + vec3(-gN.y, gN.x, 0.) * k * .55 * ((b - d) * .6 + (c - e) * .4));
+}
 // large marks: each stone its own faint clouds, rain, soot, splash; then the joints. mean: colour of the stone, foot: height above the ground (99: unknown)
 void paleFace(int mat, bool ashlar, bool ledge, Stone s, vec2 q, vec3 gN, vec3 T, vec3 B, vec3 mean, float foot, inout vec3 alb, inout vec3 N, inout float rough, inout float ao) {
     bool wall = abs(gN.z) < .5, clean = vE.w > 0. && vE.w < .02; vec2 qc = ashlar ? q * 1.6 + s.bo * 23. : q; float a = texture(uAlb, vec3(qc * .043, 23.)).g + texture(uAlb, vec3(q * .0117 + .37, 23.)).g;
