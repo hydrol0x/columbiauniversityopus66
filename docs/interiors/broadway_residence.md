@@ -6,7 +6,7 @@ BUILT: src/in_broadway_residence.cpp (stair: src/in_towerstair.h). What pictures
 - Raised room (Broadway8.jpg): cream walls, slate floor, niches in oak casings with dark benches, round tables, pale green metal chairs, bowls close under the ceiling, a thin oak moulding.
 - Lounges (Broadway4, 6, 7.jpg): dark blue walls over a wainscot of oak, thin oak moulding under the ceiling, blue carpet, high windows in deep oak casings; downstairs bowls on brass stems in two rows and raised bands on the ceiling, a dark door with an oval pane; upstairs flat bowls, wine-red and grey armchairs.
 - Street door (Bwog 2020, broadwayhall.jpg): arch of grey stone with a keystone between panelled pilasters, rusticated piers on a granite foot, white doors with two by four panes each, a fan with a ring and five lights, two iron lanterns.
-- The shell has house windows there and no door: the interior brings the portal with it and takes the windows away while it is loaded.
+- The portal stands in the shell (src/b_hallfronts.cpp) with its leaves, its fan and a plain lit set behind the glass; the interior swings the leaves. Grey cast stone, courses only up to the spring of the arch, a deep arch, after the photograph.
 - Guessed: that the raised room reaches into Hogan's ground floor, lifts and passage, place of the blue lounge (the low part in the court; its windows are bright shades), the stair (13 storeys, doors between shut). State of 2003, not of the refresh of 2023.
 
 ## 1 Floors

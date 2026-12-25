@@ -1,0 +1,8 @@
+# The Diana Center on the campus: name light x y z yaw pitch fov
+o1_door overcast -170.3 74.6 42.6 90 6 74
+o2_cafe at:0925-1000:clear -168.9 82.5 42.5 92 14 82
+o3_reading at:0925-1000:clear -168.6 119.8 54.8 268 -28 78
+o4_stair at:0925-1530:clear -178.4 86.2 54.8 94 -10 78
+o5_corner overcast -160.5 74 42.6 132 10 74
+o6_night at:1222-1900:clear -150 92 42.6 168 10 74
+o7_night_cafe at:1222-1900:clear -168.9 82.5 42.5 92 14 82

@@ -2,6 +2,16 @@
 Weiss/Manfredi, opened January-February 2010, 98,000 sq ft, seven storeys two of them below ground; National AIA Honor Award 2011. Outside: src/b_diana.cpp.
 Legend: [D] documented (source in part 5; read as search-result text, the pages themselves could not be opened). [C] taken from the outside model in /home/user/wt/inside/src (film, lidar, survey). [E] estimated from [C] and [D]. [G] guess, to be checked against the photographs. Boxes are clear inside faces, metres, engine axes (+x to Amsterdam Avenue, +y uptown, z NAVD88).
 
+## 0. Looked at, and built (src/in_diana.cpp)
+Looked at: ArchDaily 97256 (seven photographs of the inside, the long section with names of rooms, a drawing of all floors in slanting projection), two pictures on Commons [P]. What follows holds against everything below.
+- Levels after section and film: 36.90 (oval and its lobby), 41.10, 45.20, 49.15, 53.20; the high rooms end at 48.15, 52.15, 56.10, 60.10. South to north, from the section [P]: cafe y 82 to 93.2 high, to 98.3 low, with its counter; dining room 93.2 to 116, high from 99.1 to 109.2; reading room 109.2 to 119.45; gallery 119.45 to 126.6 under three skylights. Clear sheets of glass where one looks down into the next room, sheets with white fired stripes between rooms and halls.
+- Cafe: deep red carpet, low red chairs without arms, orange oval tables, bent red chairs, white counter, letters CAFE one under the other, white tube lamps on cords, dark bronze mullions, round columns of bare concrete. Dining room: red carpet, square tables of light wood. Reading room: carpet in bands of orange and red, winding carrels of red lacquer.
+- Stair along the west glass: white walls and bars, steps and floors of polished grey concrete; it climbs north, then south, then south again to the glass box over the terrace (dotted line of the drawing).
+- Oval: full-height sheets of red-brown wood, some grooved; pale lower ceiling with an oval opening rimmed in black, over it a panelled drum and white bent sails lit from below, with slots; stage in a bay on the west side with steps at both ends; white shell chairs. The pale ceiling takes much red from the wood [our light].
+- Way in: the plan has doors in the south glass, level with the terrace; one pair opens. The doors on the campus side (y 104 and 122) hang about two metres over the ground that was surveyed there; they stay shut.
+- Guessed [G]: the stair down to the oval's lobby (its place is in the drawing), the lobby's desk, the oval's exact axes, everything in the gallery and in the glass box.
+- Not built: Glicker-Milstein Theatre, studios, offices, classrooms, roof.
+
 ## 1. Levels
 Outline SW (-176.8, 81.7), SE (-164.8, 81.5), NE (-163.8, 141.2), NW (-184.6, 141.2), W (-178.6, 95.3) [C]. Floor bands 40.95, 45.05, 49.0, 53.05, 57.0, 61.0; roof 62.5 [C]. Floors 41.1, 45.2, 49.15, 53.2, 57.15 [E]; clear 3.6 to 3.8, atria 7.7. Lower Level 1 about 36.0, Lower Level 2 about 30.8 [G].
 The clear glass on Broadway climbs in a diagonal: floors 1-2 from the south corner to y 98 without a slab, then y 98-113 on floors 2-3, y 95-121 on 3, y 112-132 on 4, y 116-126 on 5 [C]. It shows the row of stepped double-height rooms behind it [D].
