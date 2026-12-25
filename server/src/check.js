@@ -1,0 +1,141 @@
+// What players send is checked here, before anything is kept or passed on. Nothing in this file knows of the network or the database.
+import { createHash } from "node:crypto";
+import { RegExpMatcher, englishDataset, englishRecommendedTransformers } from "obscenity";
+import schools from "../../web/schools.json";
+
+// Thrown with a status and words for the player; becomes {"error": words}.
+export class Refusal extends Error { constructor(status, words, headers) { super(words); this.status = status; this.headers = headers; } }
+const refuse = words => { throw new Refusal(400, words); };
+
+// ---- names ----
+
+const rude = new RegExpMatcher({ ...englishDataset.build(), ...englishRecommendedTransformers });
+const ANYWHERE = ["fuck", "nigger", "nigga", "cunt", "faggot", "bitch", "pussy", "whore", "vagina", "blowjob", "deepthroat", "gangbang", "masturbat"];      // refused inside of longer words too
+const REAL = new Set(["dick", "hooker", "dyke", "semen", "abo", "bich", "fuk", "phuc"]);      // people are really called that
+const ALONE = new Set(["hitler", "nazi", "kkk"]);
+// Most words of the list are parts of ordinary names (Harshit, Cummings, Fukuda, Pornthip), so a match counts only when it is a whole word.
+function isRude(name) {
+    const plain = name.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replace(/(?<=(?<!\p{L})\p{L})[ .'-]+(?=\p{L}(?!\p{L}))/gu, "");      // f.u.c.k is one word
+    const read = plain.replace(/[0134]/g, d => ({ 0: "o", 1: "i", 3: "e", 4: "a" })[d]), letter = c => c !== undefined && /[\p{L}\p{N}]/u.test(c);
+    if (ANYWHERE.some(w => read.includes(w)) || plain.split(/[^\p{L}\p{N}]+/u).some(w => ALONE.has(w))) return true;
+    return rude.getAllMatches(plain).some(m => {
+        if (letter(plain[m.startIndex - 1]) || letter(plain[m.endIndex + 1]) && !/^(s|z)(?![\p{L}\p{N}])/u.test(plain.slice(m.endIndex + 1))) return false;
+        const word = plain.slice(m.startIndex, m.endIndex + 1); return /\p{L}/u.test(word) && !REAL.has(word);      // 455 is a number, not three letters
+    });
+}
+
+export function checkName(name) {
+    if (typeof name !== "string" || name.length > 200) refuse("Please tell us your name.");
+    name = name.normalize("NFC").replace(/[\u2019\u02bc]/g, "'").replace(/[\u2010\u2011]/g, "-").replace(/[ \t\u00a0]+/g, " ").trim();
+    const n = [...name].length;
+    if (n < 2 || n > 24) refuse("A name has 2 to 24 characters.");
+    // Letters of any script and the marks on them. Some "letters" are blank (the Hangul fillers) and a pile of marks climbs over the neighbours.
+    if (!/^[\p{L}\p{M}\p{Nd} .'-]+$/u.test(name) || /[\p{Default_Ignorable_Code_Point}\u2800]/u.test(name) || /\p{M}{4}|^\p{M}/u.test(name)) refuse("A name can have letters, digits, spaces, dots, apostrophes and hyphens.");
+    if (!/\p{L}/u.test(name)) refuse("A name needs at least one letter.");
+    if (isRude(name)) refuse("Please choose another name.");
+    return name;
+}
+
+const schoolIds = new Set(schools.map(s => s.id));
+export function checkSchool(id) { if (!schoolIds.has(id)) refuse("Please choose your school from the list."); return id; }
+
+// ---- looks ----
+
+const WEAR = ["hood", "bag", "coat", "jacket", "scarf", "tote", "sling", "muffs"];
+const NUMBERS = { body: [0, 7, 0], hair: [0, 1, 0], outfit: [0, 2, 0], cap: [0, 2, 0], low: [0, 4, 0] }, SIZES = { height: [.8, 1.2, 1], wide: [.8, 1.3, 1] };      // least, most, when missing
+const COLOURS = { hairC: "2a2422", skin: "c08a6a", top: "1a1b1e", legs: "45608a", shoes: "c9c6be", bagC: "1b1c1f", capC: "733042", skirt: "1c1d20" };
+// Always gives a whole look: a number out of range is moved into it, what makes no sense becomes the usual value, other keys are dropped.
+// "face" is not taken from here: only the server says which face somebody has.
+export function checkLook(look) {
+    if (look === null || typeof look !== "object" || Array.isArray(look)) refuse("The character is missing.");
+    const out = { v: 1 }, num = (v, [lo, hi, usual]) => typeof v === "number" && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : usual;
+    for (const k in NUMBERS) out[k] = Math.round(num(look[k], NUMBERS[k]));
+    for (const k in SIZES) out[k] = Math.round(num(look[k], SIZES[k]) * 1000) / 1000;
+    for (const k in COLOURS) out[k] = typeof look[k] === "string" && /^[0-9a-f]{6}$/i.test(look[k]) ? look[k].toLowerCase() : COLOURS[k];
+    out.wear = Array.isArray(look.wear) ? WEAR.filter(w => look.wear.includes(w)) : [];
+    out.face = null;
+    return out;
+}
+
+// ---- faces ----
+
+export const FACE_MOST = 160 * 1024;
+const SHAPE = 48 * 48 * 3, HEAD = 12, FACE_WORDS = "That picture could not be used. Please try another one.";
+
+// Width and height from the frame header of a JPEG. Everybody's browser unpacks this picture, so one that claims to be enormous must not get in.
+function jpegSize(b) {
+    if (b.length < 20 || b[0] !== 0xff || b[1] !== 0xd8 || b[2] !== 0xff) return null;
+    for (let i = 2; i + 9 < b.length;) {
+        if (b[i] !== 0xff) return null;
+        const m = b[i + 1];
+        if (m === 0xff) { i++; continue; }
+        if (m === 0xc0 || m === 0xc1 || m === 0xc2) return [b[i + 7] << 8 | b[i + 8], b[i + 5] << 8 | b[i + 6]];
+        if (m === 0xda || m === 0xd9 || m < 0xc0) return null;
+        const n = b[i + 2] << 8 | b[i + 3];
+        if (n < 2) return null;
+        i += 2 + n;
+    }
+    return null;
+}
+
+// base64 of a face file, for somebody with this body -> {hash, data}
+export function checkFace(text, body) {
+    if (typeof text !== "string" || !/^[A-Za-z0-9+/]+={0,2}$/.test(text)) refuse(FACE_WORDS);
+    if (text.length > Math.ceil(FACE_MOST / 3) * 4) refuse("That picture is too large.");
+    const b = Buffer.from(text, "base64");
+    if (b.length > FACE_MOST) refuse("That picture is too large.");
+    if (b.length < HEAD + SHAPE + 20 || b.toString("latin1", 0, 4) !== "FACE" || b[4] !== 1 || b[6] || b[7]) refuse(FACE_WORDS);
+    if (b.readUInt32LE(8) !== b.length - HEAD - SHAPE) refuse(FACE_WORDS);
+    const size = jpegSize(b.subarray(HEAD, b.length - SHAPE));
+    if (!size || size[0] !== 512 || size[1] !== 512) refuse(FACE_WORDS);
+    if (b[5] !== body) refuse("That picture was made for another figure. Please take it again.");
+    return { hash: createHash("sha1").update(b).digest("hex").slice(0, 16), data: new Uint8Array(b).buffer };
+}
+
+// ---- movement ----
+
+// The 20 bytes of a client; null when they are malformed, false when the place is off the map.
+export function readMove(buffer) {
+    if (buffer.byteLength !== 20) return null;
+    const v = new DataView(buffer);
+    if (v.getUint8(0) !== 1) return null;
+    const x = v.getFloat32(8, true), y = v.getFloat32(12, true), z = v.getFloat32(16, true);
+    if (!(Math.abs(x) < 700 && Math.abs(y) < 900 && z > -20 && z < 300)) return false;      // false for NaN as well
+    return { state: v.getUint8(1) & 15, pitch: v.getInt8(2), speed: v.getUint8(3), heading: v.getUint16(4, true), view: v.getUint16(6, true), x, y, z };
+}
+
+export const ENTRY = 24, TOP = 12;
+export function writeMoves(list, now) {
+    const b = new Uint8Array(TOP + ENTRY * list.length), v = new DataView(b.buffer);
+    v.setUint8(0, 2); v.setUint16(2, list.length, true); v.setFloat64(4, now / 1000, true);
+    list.forEach(({ id, move: m, at }, i) => {
+        const o = TOP + ENTRY * i;
+        v.setUint32(o, id, true); v.setUint8(o + 4, m.state); v.setInt8(o + 5, m.pitch); v.setUint16(o + 6, m.heading, true); v.setUint16(o + 8, m.view, true);
+        v.setUint8(o + 10, m.speed); v.setUint8(o + 11, Math.min(255, Math.max(0, now - at)));
+        v.setFloat32(o + 12, m.x, true); v.setFloat32(o + 16, m.y, true); v.setFloat32(o + 20, m.z, true);
+    });
+    return b;
+}
+// The same message without its entry i: nobody is told where they are themselves.
+export function withoutMove(b, i) {
+    const o = TOP + ENTRY * i, r = new Uint8Array(b.length - ENTRY);
+    r.set(b.subarray(0, o)); r.set(b.subarray(o + ENTRY), o);
+    new DataView(r.buffer).setUint16(2, (r.length - TOP) / ENTRY, true);
+    return r;
+}
+
+// ---- how it ran on a device ----
+
+// What "Test this device" of the page sends when the player presses "Send result". It must be exactly this and nothing else: a longer list would be the way in which something about the person creeps in one day.
+export const RESULT_MOST = 2048, PLACES = ["way", "avery", "low", "lawn", "broadway"];
+const BROWSER = /^(Chrome|Edge|Firefox|Safari|Opera|Samsung Internet|Other) \d{1,3} on (Windows|macOS|Linux|ChromeOS|Android|iPhone|iPad|other)$/;
+export function checkResult(b) {
+    const words = "This result could not be read. Please test again.", no = () => refuse(words), only = (o, keys) => o !== null && typeof o === "object" && !Array.isArray(o) && Object.keys(o).length === keys.length && keys.every(k => Object.hasOwn(o, k)) || no();
+    const num = (v, lo, hi, places) => typeof v === "number" && v >= lo && v <= hi ? +v.toFixed(places) : no(), whole = (v, lo, hi) => Number.isInteger(v) ? num(v, lo, hi, 0) : no(), row = (a, n, f) => Array.isArray(a) && a.length === n ? a.map(f) : no();
+    only(b, ["v", "gpu", "screen", "browser", "tier", "drawn", "lines", "left", "places", "load", "mb", "kept", "trial"]); if (b.v !== 1) no(); only(b.places, PLACES);
+    if (typeof b.gpu !== "string" || !/^[\x20-\x7e]{1,160}$/.test(b.gpu) || typeof b.browser !== "string" || !BROWSER.test(b.browser) || typeof b.kept !== "boolean") no();
+    return {
+        v: 1, gpu: b.gpu, screen: row(b.screen, 3, (v, i) => i < 2 ? whole(v, 100, 20000) : num(v, .25, 10, 2)), browser: b.browser, tier: whole(b.tier, 0, 2), drawn: row(b.drawn, 2, v => whole(v, 16, 20000)),
+        lines: num(b.lines, 0, 1, 2), left: whole(b.left, 0, 7), places: Object.fromEntries(PLACES.map(p => [p, row(b.places[p], 4, v => num(v, 0, 60000, 1))])), load: num(b.load, 0, 7200, 1), mb: num(b.mb, 0, 4000, 1), kept: b.kept, trial: b.trial === null ? null : row(b.trial, 3, v => num(v, 0, 1e6, 1)),
+    };
+}

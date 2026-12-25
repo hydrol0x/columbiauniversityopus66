@@ -6,6 +6,9 @@
 #include "spray_quads.h"
 #include "meter.h"
 #include "switches.h"
+#include "sight.h"
+#include "distant.h"
+#include "plants.h"
 #include <algorithm>
 #include <cstring>
 #include <string>
@@ -15,7 +18,8 @@
 #include <webgl/webgl1_ext.h>
 #endif
 // All off until each is shown to save time, the processor's work included, and not only triangles. wedge: on since 24 December: 5 to 9 ms less a frame in three runs over the twelve places on a card shared with others, pictures equal to the bit.
-Switch gSwitch[SW_COUNT] = {{"wedge", "nearest shadow map: only what can shade the view", 1}, {"farshade", "shadow maps: versions for the distance they serve", 0}, {"strips", "shadow maps: moved in steps of 16 texels", 0}, {"slim", "shadow maps: a corner once for all that share its place", 0}, {"blockers", "what near walls and ground hide is left out", 0}, {"twin", "two sets of pictures to draw into, by turns", 0}, {"skyline", "the city beyond the near blocks (put out: nothing stands there)", 1}, {"nearfirst", "trees and leaves: the near ones drawn first", 0}, {"order", "things: triangles in the order in which neighbours share corners", 0}, {"runs", "still world: each piece beyond 200 m is asked whether buildings hide it, not only its square of 64 m", 0}};
+Switch gSwitch[SW_COUNT] = {{"wedge", "nearest shadow map: only what can shade the view", 1}, {"farshade", "shadow maps: versions for the distance they serve", 0}, {"strips", "shadow maps: moved in steps of 16 texels", 0}, {"slim", "shadow maps: a corner once for all that share its place", 0}, {"blockers", "what near walls and ground hide is left out", 0}, {"twin", "two sets of pictures to draw into, by turns", 0}, {"skyline", "the city beyond the near blocks (put out: nothing stands there)", 1}, {"nearfirst", "trees and leaves: the near ones drawn first", 0}, {"order", "things: triangles in the order in which neighbours share corners", 0}, {"runs", "still world: each piece beyond 200 m is asked whether buildings hide it, not only its square of 64 m", 0},
+    {"seen", "what no eye can see from this square of 16 m is left out (sight.cpp)", 1}, {"distant", "far squares of the still world, with the parts on them, as one coarse mesh (distant.cpp)", 1}, {"plants", "far trees and shrubs as pictures (plants.cpp)", 1}, {"kept", "shadow maps kept round the walker, what moves in a map of its own", 1}, {"slimtaa", "tiers 0 and 1: the picture is put together from fewer neighbours", 1}};
 bool setSwitch(const char* name, int on) { for (auto& s : gSwitch) if (!strcmp(s.name, name)) { s.on = on; return true; } return false; }
 void Renderer::drawRuns(Runs& r) {      // pieces of static geometry
     long n = 0; for (GLsizei c : r.n) n += c / 3; gMeter.draws += long(r.n.size()); gMeter.tris += n;
@@ -35,24 +39,24 @@ void Renderer::square() {
     std::sort(v.begin(), v.end(), [](const At& a, const At& b) { return a.key != b.key ? a.key < b.key : a.p.reach != b.p.reach ? a.p.reach > b.p.reach : a.p.proto != b.p.proto ? a.p.proto < b.p.proto : a.p.range < b.p.range; }); placed.reserve(v.size());
     for (size_t k = 0; k < v.size(); k++) { const Range& r = pg[v[k].p.proto].r[v[k].p.range]; if (!k || v[k].key != v[k - 1].key) squares.push_back({r.lo, r.hi, uint32_t(k), 0}); auto& s = squares.back(); s.n++; s.lo = vmin(s.lo, r.lo); s.hi = vmax(s.hi, r.hi); placed.push_back(v[k].p); }
 }
-void Renderer::choose(std::vector<Pick>& out, const vec4 pl[6], vec3 eye, float bias, bool sh, float maxD, float near, const std::vector<vec4>& more, int map) const {
+void Renderer::choose(std::vector<Pick>& out, const vec4 pl[6], vec3 eye, float bias, bool sh, float until, float near, const std::vector<vec4>& more, int map) const {
     static const bool noTrees = getenv("NOTREES") != nullptr;      // for measuring what stands behind the crowns
     static const float far_ = getenv("DETAIL") ? float(atof(getenv("DETAIL"))) : 1.f; const float instRange = this->instRange * gQ.detail * far_;      // to compare: finer versions farther out
     auto version = [&](const Proto& P, float d, int l) { if (d < near * bias) { while (l < P.nlod && d > P.dist[l] * instRange) l++; if (l >= P.nlod) return l; d = P.body > 0 ? near * bias : std::min(near * bias, P.dist[P.nlod - 1] * instRange); } while (l < P.nlod && d > P.dist[l] * instRange) l++; while (l < P.nlod - 1 && d * lodPx > P.dist[l] * instRange) l++; return l; };
-    const float mapFrom = near; const int skip = sh ? 4 : -1; const size_t had = out.size();
+    const float mapFrom = near; const int skip = sh ? 4 : -1; const size_t had = out.size(); const bool asks = !sh && Sight::known(), away = !sh && Distant::on();
     auto finest = [&](size_t k) { auto& P = world->protos[k]; const int least = map ? std::max(P.shadowLod, P.wideLod) : P.shadowLod; return (sh && (!P.shadow || least >= P.nlod)) || !live[k] || ((noTrees || !crowns) && (P.foliage || P.tree)) || (crowns > 1 && ((P.foliage || P.tree) && P.radius > 2.f) != (crowns == 2)) || (P.day && !showDay()) || (P.fair && showDay()) || (P.eve && !festoon()) ? -1 : sh ? least : 0; };      // -1: not now
-    auto ask = [&](size_t k, const Range& r, int least) {
-        if (!r.on) return; const float d = boxDist(eye, r.lo, r.hi) * bias; if (d > maxD) return; auto& G = pg[k]; auto& P = world->protos[k]; const auto& I = world->inst[k]; near = P.vehicle || sw(SW_FARSHADE) ? mapFrom : 0; auto mesh = [&](int l) { const int a = l < P.nlod - 1 ? -1 : sh && mapFrom > 100 ? P.shadeAs : P.farAs; return a < 0 ? ~0u : uint32_t(a); }; int l = version(P, d, least); if (l >= P.nlod) return; const bool own = P.body > 0; if ((!own && !G.count[l]) || !seen(pl, r.lo, r.hi, skip) || !across(more, r.lo, r.hi) || (!sh && ((occOn && occ.hidden(r.lo, r.hi)) || front.hidden(r.lo, r.hi)))) return;
+    auto ask = [&](size_t k, uint32_t at, int least) {
+        const Range& r = pg[k].r[at]; if (!r.on || (asks && !Sight::group(uint32_t(k), at)) || (away && Distant::has(uint32_t(k), at))) return; const float maxD = sh ? until : std::min(until, Plants::from(uint32_t(k))), d = boxDist(eye, r.lo, r.hi) * bias; if (d > maxD) return; auto& G = pg[k]; auto& P = world->protos[k]; const auto& I = world->inst[k]; near = P.vehicle || sw(SW_FARSHADE) ? mapFrom : 0; auto mesh = [&](int l) { const int a = l < P.nlod - 1 ? -1 : sh && mapFrom > 100 ? P.shadeAs : P.farAs; return a < 0 ? ~0u : uint32_t(a); }; int l = version(P, d, least); if (l >= P.nlod) return; const bool own = P.body > 0; if ((!own && !G.count[l]) || !seen(pl, r.lo, r.hi, skip) || !across(more, r.lo, r.hi) || (!sh && ((occOn && occ.hidden(r.lo, r.hi)) || front.hidden(r.lo, r.hi)))) return;
             // Some of a group may lie outside the picture, so each heavy one is asked for itself. Trees stand 16 m apart and choose their version alone too; all else keeps that of its group, so that neighbours look alike.
             if (!own && (whole || G.count[l] / 3 * r.on < 1500 || r.on > 4096)) { out.push_back({uint32_t(k), l, &r, r.first, r.on, mesh(l)}); return; }
             { const vec3 far{std::max(std::fabs(r.lo.x - eye.x), std::fabs(r.hi.x - eye.x)), std::max(std::fabs(r.lo.y - eye.y), std::fabs(r.hi.y - eye.y)), std::max(std::fabs(r.lo.z - eye.z), std::fabs(r.hi.z - eye.z))}; bool in = true; for (int q = 0; q < 6 && in; q++) in = q == skip || pl[q].x * (pl[q].x > 0 ? r.lo.x : r.hi.x) + pl[q].y * (pl[q].y > 0 ? r.lo.y : r.hi.y) + pl[q].z * (pl[q].z > 0 ? r.lo.z : r.hi.z) + pl[q].w >= 0; if (in && more.empty() && (!own || version(P, length(far) * bias, l) == l)) { if (G.count[l]) out.push_back({uint32_t(k), l, &r, r.first, r.on, mesh(l)}); return; } }
             for (uint32_t j = r.first; j < r.first + r.on; j++) {
                 const Inst& i = I[j]; const float R = reach(k, i); int m = l; if (own) { const float e = std::max(0.f, length(i.p - eye) - P.body * i.scale) * bias; if (e > maxD) continue; m = version(P, e, sh ? least : 0); } if (m >= P.nlod || !G.count[m] || !seen(pl, i.p - vec3{R, R, R}, i.p + vec3{R, R, R}, skip) || !across(more, i.p - vec3{R, R, R}, i.p + vec3{R, R, R}) || (!sh && ((occOn && occ.hidden(i.p - vec3{R, R, R}, i.p + vec3{R, R, R})) || front.hidden(i.p - vec3{R, R, R}, i.p + vec3{R, R, R})))) continue;
                 if (!out.empty() && out.back().r == &r && out.back().lod == m && out.back().first + out.back().n == j) out.back().n++; else out.push_back({uint32_t(k), m, &r, j, 1, mesh(m)}); } };
-    for (size_t k = 0; k < pg.size(); k++) if (world->protos[k].vehicle) { auto& G = pg[k]; if (boxDist(eye, G.lo, G.hi) * bias > maxD || !seen(pl, G.lo, G.hi, skip) || !across(more, G.lo, G.hi)) continue; const int f = finest(k); if (f >= 0) for (auto& r : G.r) ask(k, r, f); }
+    for (size_t k = 0; k < pg.size(); k++) if (world->protos[k].vehicle) { auto& G = pg[k]; if (boxDist(eye, G.lo, G.hi) * bias > until || !seen(pl, G.lo, G.hi, skip) || !across(more, G.lo, G.hi)) continue; const int f = finest(k); if (f >= 0) for (uint32_t at = 0; at < G.r.size(); at++) ask(k, at, f); }
     static thread_local std::vector<int8_t> of; of.assign(pg.size(), -2);
-    for (auto& s : squares) { const float d = boxDist(eye, s.lo, s.hi) * bias; if (d > maxD || !seen(pl, s.lo, s.hi, skip) || !across(more, s.lo, s.hi) || (!sh && occOn && occ.hidden(s.lo, s.hi))) continue;
-        for (uint32_t e = s.first; e < s.first + s.n; e++) { auto& q = placed[e]; if (d > q.reach * instRange) break; int8_t& f = of[q.proto]; if (f == -2) f = int8_t(finest(q.proto)); if (f >= 0 && q.range < pg[q.proto].r.size()) ask(q.proto, pg[q.proto].r[q.range], f); } }
+    for (auto& s : squares) { const float d = boxDist(eye, s.lo, s.hi) * bias; if (d > until || !seen(pl, s.lo, s.hi, skip) || !across(more, s.lo, s.hi) || (!sh && occOn && occ.hidden(s.lo, s.hi))) continue;
+        for (uint32_t e = s.first; e < s.first + s.n; e++) { auto& q = placed[e]; if (d > q.reach * instRange) break; int8_t& f = of[q.proto]; if (f == -2) f = int8_t(finest(q.proto)); if (f >= 0 && q.range < pg[q.proto].r.size()) ask(q.proto, q.range, f); } }
     std::sort(out.begin() + long(had), out.end(), [](const Pick& a, const Pick& b) { return a.proto != b.proto ? a.proto < b.proto : a.first < b.first; });      // thing by thing, as they stand in memory
 }
 // Those of them that one part shows (pl: its planes), ordered for drawing: by kind of thing, thing and version.
