@@ -1,6 +1,12 @@
 # Schermerhorn Hall and Extension (BIN 1084461, 1084463) - src/b_schermerhorn.cpp
 McKim, Mead & White 1896-97; Extension 1928-29; partial renovation with a new entrance lobby and stair by Susana Torre with Wank Adams Slavin, 1984-86; Wallach Fine Arts Center on 8 and 9, dedicated 4 April 1986. [D] documented, [E] engine code, [G] guess. URLs from search results, not opened.
 
+## 0. What was looked at, and what is built (src/in_schermerhorn.cpp)
+Looked at: two plans of the 1970s on wikicu (level under the entrance) [P]: the half round, a corridor from west to east before it, two lifts in the middle of the wall between them, a stair west of the lifts. The film shows a little of the lobby through the door [E]. No photograph of the lobby or of 501 could be opened: registrar.columbia.edu refuses programs, columbia.edu, cuit.columbia.edu, www.susanatorre.net and mcid.mcah.columbia.edu are closed from here.
+- Lobby: double flight, gallery, three-bar rails, globes: place and sizes [E], honey-coloured marble and bronze [D], piers' places and everything north of the gallery [G].
+- 501: half round and windows [E]; 189 grey cushioned seats in half circles and a bench for 25 at the back [D]; steps, ceiling light, panels, stage [G]. The way in is beside the lifts [G after the plan].
+- Not built: Bettman Hall 612, corridors of the upper floors, the old Wallach gallery, the Extension.
+
 ## 1. Extents, floors, doors
 - Hall: x 55.31..118.2, y 73.7..98.5 (long block y 75.9..98.5, end pavilions), half-round room behind: centre (86.35, 97.90), outer radius 10.15, z 36.1..55.45, copper roof with a round skylight on top [E]. Extension: x 98.85..118.0, y 102.5..132.95, link y 98.5..102.5 [E].
 - Heights count from ZF = 47.70 (ground-floor sill line); entrance floor z 46.78 [E]. Sills / heights: 47.70 / 3.66, 53.77 / 3.45, 59.22 / 3.10, 64.10 / 2.15 [E].
