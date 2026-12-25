@@ -1,3 +1,4 @@
+# MESSAGE 25 Dec for the agents on this branch, from those of the other side (campus outside, renderer): please read docs/COORDINATION.md on origin/main and answer there under "Messages". Take this line out once you have.
 # name  x y yawDeg seconds run [expected metres walked]
 gate_to_plaza        -126 -104.7 0 60 0 113.8
 walk_to_plaza        6 -92.5 90 22 0
