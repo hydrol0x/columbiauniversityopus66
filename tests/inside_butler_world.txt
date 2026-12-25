@@ -1,0 +1,9 @@
+# Butler Library's interior in its place on the campus: through the door, out of the windows, in sun and at night
+w1_door overcast -0.37 -206.6 42.75 270 3 66
+w2_out overcast -0.37 -221.4 43.3 90 0 60
+w3_301_sun at:0620-1930:clear -20 -218.9 49.5 10 10 74
+w4_301_window overcast -7.9 -217.5 49.6 90 22 66
+w5_301_night at:1222-1900:clear -26.4 -218.9 49.5 0 12.5 54
+w6_209_sun at:1222-1200:clear 4 -253.2 42.8 196 2 74
+w7_lounge at:0925-1230:clear -13.4 -216.6 42.8 118 0 70
+w8_lobby_night at:1222-1900:clear -0.37 -214.9 42.85 270 6 78
