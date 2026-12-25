@@ -39,7 +39,8 @@ export function createHud(net) {
     }
     for (const [id, t] of live) if (!t.on) { t.root.style.opacity = t.show = 0; live.delete(id); pool.push(t); }
   }
-  const frame = () => { if (engine) { const t = performance.now(); try { tags(); cost += (performance.now() - t - cost) * .1; } catch (e) { console.error(e); engine = null; return; } requestAnimationFrame(frame); } };
+  let sheet = false; const covered = () => { const on = engine.HEAPF32[(engine._on_state() >>> 2) + 10] > .5; if (on !== sheet) document.body.classList.toggle('sheet', sheet = on); };      // the engine's own menu has its cross where the button of the list is
+  const frame = () => { if (engine) { const t = performance.now(); try { tags(); covered(); cost += (performance.now() - t - cost) * .1; } catch (e) { console.error(e); engine = null; return; } requestAnimationFrame(frame); } };
 
   // ---- the list
   const list = $('people'), here = $('here'), away = $('away'); let open = false, stale = true, drawn = 0;

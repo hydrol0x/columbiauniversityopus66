@@ -4,13 +4,17 @@ uniform highp sampler2D uBones; uniform highp sampler2DArray uShape;      // uSh
 #ifdef SHADOW
 uniform mat4 uLVP;
 #else
-out vec3 vP; out vec3 vN; out vec4 vNow; out vec4 vWas; flat out vec4 vT; out vec4 vR; flat out vec3 vF; flat out vec3 vH; flat out float vS;      // vS: which of the pictures of its cut a piece of clothing has (TopStyle; trousers: 0 denim, 1 plain); vR: the place on the body as it was made, and how much the joints there are bent; vF: number of the person, depth of the folds (0: the player), on heads the face of their own and one more, 0 for none; vH: the colour of the hair
+out vec3 vP; out vec3 vN; out vec4 vNow; out vec4 vWas; flat out vec4 vT; out vec4 vR; flat out vec3 vF; flat out vec3 vH; flat out float vS;      // vS: which of the pictures of its cut a piece of clothing has (TopStyle; trousers: 0 denim, 1 plain), of skin 1 on the head; vR: the place on the body as it was made, and how much the joints there are bent; vF: number of the person, depth of the folds (0: the player), on heads the face of their own and one more, 0 for none; vH: the colour of the hair
 #endif
 out vec3 vUV; flat out vec2 vK;
 void main() {
     int row = int(iRow + .5); ivec4 b = ivec4(aB + .5) * 3; if (aX.w > 4.5 && aX.w < 5.5 && texelFetch(uBones, ivec2(265, row), 0).w > 1048575.) b = ivec4(120);      /* the backpack stands beside who sits */ vec4 A = vec4(0), B = vec4(0), C = vec4(0);
     for (int k = 0; k < 4; k++) if (aW[k] > 0.) { A += texelFetch(uBones, ivec2(b[k], row), 0) * aW[k]; B += texelFetch(uBones, ivec2(b[k] + 1, row), 0) * aW[k]; C += texelFetch(uBones, ivec2(b[k] + 2, row), 0) * aW[k]; }
     vec3 P = aP; if (aX.y == 10. && (int(texelFetch(uBones, ivec2(265, row), 0).w + .5) & 4096) != 0) { float arm = 0.; for (int k = 0; k < 4; k++) { float q = float(b[k] / 3); if ((q > 6.5 && q < 11.5) || (q > 18.5 && q < 23.5)) arm += aW[k]; } P = mix(P - aN.xyz * .006, vec3(-.03, sign(aP.y) * .175, 1.36), smoothstep(.35, .6, arm)); }      // a shirt worn under a jacket lies closer, and its sleeves are drawn in to the shoulder: they came through those of the jacket
+    if (aX.y == 2. && aX.w > .5 && aX.w < 1.5 && P.z < 1.66) {      // long hair lies over what somebody has on, not in it: over the back of a coat and the seat, and over a scarf (bit 13)
+        float off = .008 * (1. - smoothstep(1.36, 1.50, P.z)) + .08 * (1. - smoothstep(.94, 1.24, P.z)); if ((int(texelFetch(uBones, ivec2(265, row), 0).w + .5) & 8192) != 0) off = max(off, .060 * (1. - smoothstep(1.56, 1.66, P.z)) * mix(.15, 1., smoothstep(1.38, 1.52, P.z)) * (1. - .6 * smoothstep(.03, .12, abs(P.y))));
+        P.x -= off * (1. - smoothstep(-.10, -.05, P.x));
+    }
     vec3 at = texelFetch(uBones, ivec2(264, row), 0).xyz; vec4 p = vec4(P, 1.); float tint = aX.w, face = 0.; vec3 lean = vec3(0.);
     if (tint > 15.5) {      // head, eyes, brows
         tint -= 16.; face = texelFetch(uBones, ivec2(266, row), 0).w;
@@ -23,7 +27,7 @@ void main() {
 #ifdef SHADOW
     gl_Position = uLVP * vec4(w, 1.);
 #else
-    { vec4 f = texelFetch(uBones, ivec2(265, row), 0), k = texelFetch(uBones, ivec2(264, row), 0); vF = vec3(f.yz, face); vS = worn; float l = dot(A.xyz, A.xyz) + dot(B.xyz, B.xyz) + dot(C.xyz, C.xyz); vR = vec4(aP, clamp((1. - l / (3. * k.w * k.w)) * 5., 0., 1.)); }      // matrices that disagree add up to a shorter one: here something is bent
+    { vec4 f = texelFetch(uBones, ivec2(265, row), 0), k = texelFetch(uBones, ivec2(264, row), 0); vF = vec3(f.yz, face); vS = aX.y > 8.5 && aX.y < 9.5 && aX.w > 15.5 ? 1. : worn; float l = dot(A.xyz, A.xyz) + dot(B.xyz, B.xyz) + dot(C.xyz, C.xyz); vR = vec4(aP, clamp((1. - l / (3. * k.w * k.w)) * 5., 0., 1.)); }      // matrices that disagree add up to a shorter one: here something is bent
     vec3 n = aN.xyz + lean; vN = vec3(dot(A.xyz, n), dot(B.xyz, n), dot(C.xyz, n)); A = B = C = vec4(0);
     for (int k = 0; k < 4; k++) if (aW[k] > 0.) { A += texelFetch(uBones, ivec2(b[k] + 132, row), 0) * aW[k]; B += texelFetch(uBones, ivec2(b[k] + 133, row), 0) * aW[k]; C += texelFetch(uBones, ivec2(b[k] + 134, row), 0) * aW[k]; }
     vH = texelFetch(uBones, ivec2(267, row), 0).rgb; vT = texelFetch(uBones, ivec2(266 + int(tint + .5), row), 0); vP = w; vNow = uCurVP * vec4(w, 1.); vWas = uPrevVP * vec4(at + vec3(dot(A, p), dot(B, p), dot(C, p)), 1.); gl_Position = seat(w, 0.);

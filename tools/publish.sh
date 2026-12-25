@@ -4,8 +4,9 @@
 #   build-web/publish/data    the big files: go beside the server at Cloudflare (server/wrangler.toml)
 # tools/publish.sh --server https://campus.morningside.workers.dev/ --page https://anish.bio/columbia/        these are also what it takes without being told
 #   --data URL     where the big files will be, if not at the server     --out DIR    another place for the two folders, for example to go on with the ones of last time
-#   --tiers 01     without the world for strong computers                --keep 2     so many older versions stay beside the new one, for those who are walking while it is published
+#   --tiers 01     without the world for strong computers; without 0 telephones and tablets are told that their version comes later                --keep 2     so many older versions stay beside the new one, for those who are walking while it is published
 #   --kv           for a key-value store in place of the assets: small files are put together, because there every one of them counts
+#   --phones-later there is a world for telephones (0), but they are sent away all the same, with a small link to try it
 set -e
 cd "$(dirname "$0")/.."
 [ -f build-web/site/world.json ] || { echo "There is no build-web/site yet: tools/web_build.sh makes it." >&2; exit 1; }

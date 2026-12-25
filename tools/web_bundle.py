@@ -30,8 +30,11 @@ def again(p): return cached(('again', bool(slowly), stamp(p)), lambda: repack(*u
 def webp(im, q): b = io.BytesIO(); im.save(b, 'WEBP', quality=q, method=6); return b.getvalue()
 def picture(p, most, q):  # at most so many pixels wide; clear parts travel in a second picture
     def small():
-        im = Image.open(p); w, h = im.size; k = max(1, w // most); return im.convert('RGBA' if im.mode == 'RGBA' else 'RGB').resize((w // k, h // k), Image.BOX) if k > 1 else im.convert('RGBA' if im.mode == 'RGBA' else 'RGB')
-    a = cached(('colour', stamp(p), most, q), lambda: webp(small().convert('RGB'), q)); im = Image.open(p)
+        im = Image.open(p); w, h = im.size; k = max(1, w // most); im = im.convert('RGBA' if im.mode == 'RGBA' else 'RGB')
+        if k == 1: return im
+        if im.mode == 'RGB': return im.resize((w // k, h // k), Image.BOX)
+        o = im.convert('RGB').resize((w // k, h // k), Image.BOX); o.putalpha(im.getchannel('A').resize((w // k, h // k), Image.BOX)); return o  # colour and cover apart: together Pillow makes clear parts black, and that ran into the rim of every leaf
+    a = cached(('colour2', stamp(p), most, q), lambda: webp(small().convert('RGB'), q)); im = Image.open(p)
     if im.mode != 'RGBA' or im.getextrema()[3][0] == 255: return PICTURE, a, None, ONCE
     return WITHALPHA, a, cached(('alpha', stamp(p), most, q), lambda: webp(small().getchannel('A').convert('RGB'), 88)), ONCE
 def exact(p, most):  # numbers in a picture (distances): nothing may be smoothed or lost
@@ -76,7 +79,7 @@ def blocks(tier, names, tight=False):
 def later(size):  # letters, birds and dogs
     for f in ('assets/birds/birds.bin', 'assets/dogs/dogs.bin'): yield f, lambda f=f: deflate(f'{R}/{f}', ONCE)
     for f in sorted(os.listdir(f'{R}/assets/birds')):
-        if f.endswith(('.jpg', '.png')): yield f'assets/birds/{f}', lambda f=f: picture(f'{R}/assets/birds/{f}', 4096 if f == 'wings.png' else 512, 74)
+        if f.endswith(('.jpg', '.png')): yield f'assets/birds/{f}', lambda f=f: (*picture(f'{R}/assets/birds/{f}', 4096 if f == 'wings.png' else 512, 74)[:3], OPEN if f.endswith('_h.jpg') else ONCE)      # _h: the plumages of one bird share a mask (render.cpp: loadLayers) and read it one after the other; those that came too late glittered all over
     for f in ('print.bin', 'art.txt'): yield f'assets/type/{f}', lambda f=f: deflate(f'{R}/assets/type/{f}', ONCE)
     for f in ['print.png'] + sorted(f for f in os.listdir(f'{R}/assets/type') if f.startswith('art') and f.endswith('.png')): yield f'assets/type/{f}', lambda f=f: exact(f'{R}/assets/type/{f}', 4096)
 def sounds():

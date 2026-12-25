@@ -5,7 +5,7 @@ Two places, because each is good at one thing:
 | | where | what lies there |
 |---|---|---|
 | the page | `columbia/` in the repository of the GitHub Pages site, https://anish.bio/columbia/ | `index.html` and one folder for each version: scripts, styles, the engine; about 2 MB |
-| server and big files | one Cloudflare Worker, https://campus.morningside.workers.dev/ | accounts and positions (`server/`), and beside the program, as static assets, the cooked world, the bodies for the portraits and what finds a face in a photo; about 1.7 GB in 3,800 files |
+| server and big files | one Cloudflare Worker, https://campus.morningside.workers.dev/ | accounts and positions (`server/`), and beside the program, as static assets, the cooked world, the bodies for the portraits and what finds a face in a photo; about 1.4 GB in 3,000 files for laptops and desktops (tiers 1 and 2) |
 
 A player loads the page from the first and everything else from the second. Any page may read the big files; only the pages named in `ORIGINS` (`server/wrangler.toml`) may ask for people.
 
@@ -17,6 +17,8 @@ tools/publish.sh            # makes build-web/publish/site and build-web/publish
 ```
 
 `publish.sh` writes the two addresses into the page: `--server URL`, `--data URL` if the big files are not at the server, `--page URL` for the picture that others see when the link is shared. Without them they are the ones in the table. The next version is made the same way into the same folders: the two versions before it stay there (`--keep 2`).
+
+**Laptops and desktops first.** `--tiers 12` leaves out the world for telephones. The page then says to telephones and tablets, before anything big is fetched, that their version follows soon (`web/gate.js`), and a weak laptop, which would have been given the world of the telephones, gets the next heavier one with fewer pixels. `--phones-later` with `--tiers 012` sends telephones away too, but with a small link "Try anyway". Each folder of its own (`--out`) keeps its own older versions, so the way over assets and the way over the key-value store do not mix.
 
 **No mix of two versions.** Everything but `index.html` lies under a name or in a folder that is made of its content (`v/ab12.../app.js`, `world-ab12....json`, `w-ab12....bin`), and the page names the world it was made with. So whoever is walking while a new version comes goes on with the old one, and a browser that still has the old `index.html` (GitHub lets it keep that for ten minutes) finds all of its files. Only who comes back to a window after three new versions is told to load the page again. That needs the folders of last time: on another computer, or after deleting `build-web/publish`, copy `columbia/` into `build-web/publish/site` first; the old big files are then missing, and people who are walking at that moment are asked to load the page again.
 
@@ -57,18 +59,18 @@ jobs:
 *Out of a key-value store.* The same server hands the big files out of a store if it has one:
 
 ```bash
-tools/publish.sh --kv --tiers 0                                                     # small files are put together, because there every file counts
+tools/publish.sh --kv --tiers 1 --out build-web/publish-kv                          # small files are put together, because there every file counts; a folder of its own
 npx wrangler kv namespace create WORLD                                              # prints an id: into server/wrangler.kv.toml
-CLOUDFLARE_API_TOKEN=... python3 tools/kv_up.py build-web/publish/data ACCOUNT ID   # goes on where it was after an interruption
+CLOUDFLARE_API_TOKEN=... python3 tools/kv_up.py build-web/publish-kv/data ACCOUNT ID   # goes on where it was after an interruption
 cd server && npx wrangler deploy -c wrangler.kv.toml
 ```
 
-The free plan has room for 1 GB, 1,000 writes and 100,000 reads a day. One tier of the world is 230 files and 650 MB, all three do not fit. And every file that somebody downloads is then a request to the server, which are counted (below), while assets are not. So it is good enough for showing it to somebody, not for a day with many visitors.
+The free plan has room for 1 GB, 1,000 writes and 100,000 reads a day. The world of tier 1 is 249 files and 784 MB (tier 0 has about 650 MB), two do not fit, and of the next version only as much fits beside it as is new in it (files that are the same are there once). `kv_up.py --tidy` takes the old ones away when the new ones are there. And every file that somebody downloads is then a request to the server, which are counted (below), while assets are not. So it is good enough for showing it to somebody, not for a day with many visitors.
 
 ### 2. The page
 
 ```bash
-rsync -a --delete build-web/publish/site/ ../anish-bio/columbia/
+rsync -a --delete build-web/publish/site/ ../anish-bio/columbia/      # without rsync: mkdir -p ../anish-bio/columbia && cp -a build-web/publish/site/. ../anish-bio/columbia/
 cd ../anish-bio && git add columbia && git commit -m "Campus: new version" && git push
 ```
 
@@ -112,7 +114,7 @@ Nothing to begin with. What is free, as of December 2026:
 
 The paid plan of Cloudflare (Workers Paid, 5 dollars a month) has no such end of the day: a million requests a month are in it, and a thousand hours of walking over that cost about 12 cents. It is worth it as soon as more than a dozen people are there every evening. Nothing has to be changed for it but the plan.
 
-A visitor downloads, before they are in, 72 MB on a telephone, 169 MB on an ordinary computer and 204 MB on a strong one, afterwards about 150 MB while they walk already, and up to 380 MB more if they walk everywhere. Cloudflare does not charge for that. The player's mobile contract may.
+A visitor downloads, before they are in, about 70 MB on a telephone, 157 MB on an ordinary computer and 166 MB on a strong one, afterwards about 170 MB while they walk already, and up to 410 MB more if they walk everywhere. Cloudflare does not charge for that. The player's mobile contract may.
 
 ## A domain of its own
 

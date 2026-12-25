@@ -41,6 +41,7 @@
 #include "distant.h"
 #include "plants.h"
 #include "blocks4.h"
+#include "flyers.h"
 #include "sound.h"
 #include "stb_image_write.h"
 #ifdef __EMSCRIPTEN__
@@ -69,13 +70,20 @@ int clipTest(World& w, const std::string& file, const std::string& mend = ""); v
 static void roundPlants(World& w) {      // The corners of leaves, twigs and blades, forty million of them, are rounded to a sixteenth of a millimetre: nobody sees it, and what lies below is noise that no packing makes smaller. It is a third of the kept world (kept.cpp).
     if (getenv("NOROUND")) return; parallelFor(int(w.protos.size()), [&](int k) { Proto& P = w.protos[size_t(k)]; if (P.tree || P.foliage) for (Mesh& m : P.lod) for (Vtx& v : m.v) for (float* q : {&v.p.x, &v.p.y, &v.p.z}) *q = std::round(*q * 16384) / 16384; });
 }
+// --city -2: Low Library, its steps and a piece of College Walk before it, without anything else (-3: and a tall grey wall a hundred metres to the south, whose shade in the golden hour ends on the steps; -4: and loose leaves along its top, through which the sun falls on who stands there): people, skin and light are tried there in a tenth of the memory. The light of the sky and the lamps is that of the whole campus.
+static bool atLow(vec3 p) { return std::fabs(p.x + (p.y > -125 && p.y < -80 ? 25 : 0)) < (p.y > -125 && p.y < -80 ? 87 : 62) && p.y > -150 && p.y < 45; }
+static void onlyLow(World& w) {
+    const auto cut = [](Mesh& m) { std::vector<uint32_t> to(m.v.size(), ~0u), ix; std::vector<Vtx> v; for (size_t k = 0; k + 2 < m.i.size(); k += 3) { if (!atLow(m.v[m.i[k]].p)) continue; for (size_t c = 0; c < 3; c++) { uint32_t& t = to[m.i[k + c]]; if (t == ~0u) { t = uint32_t(v.size()); v.push_back(m.v[m.i[k + c]]); } ix.push_back(t); } } m.v.swap(v); m.i.swap(ix); };
+    cut(w.st); cut(w.gl); cut(w.stains); for (size_t k = 0; k < w.inst.size(); k++) { auto& q = w.inst[k]; q.erase(std::remove_if(q.begin(), q.end(), [&](const Inst& i) { return !atLow(i.p); }), q.end()); if (q.empty()) for (Mesh& m : w.protos[k].lod) m = {}; } w.ink.erase(std::remove_if(w.ink.begin(), w.ink.end(), [](const Ink& i) { return !atLow(i.o); }), w.ink.end());
+    if (w.cityRadius < -2.5f) { w.st.frame({0, 0, 0}); w.st.tint = {150, 150, 150}; w.st.box({-210, -230, 30}, {60, -215, w.cityRadius < -3.5f ? 65.f : 74.f}, M_CONCRETE); w.st.tint = {}; if (w.cityRadius < -3.5f) { Rng g(5); for (int k = 0; k < 42000; k++) { const vec3 c{g.range(-95, -35), g.range(-217, -211), g.range(65, 77)}; const float a = g.range(0, 6.28f), r = g.range(.05f, .11f); const vec3 e{std::cos(a) * r, 0, std::sin(a) * r}, f{-std::sin(a) * r, 0, std::cos(a) * r}; w.st.quad(c - e, c - f, c + e, c + f, M_CONCRETE); } } }
+}
 static void buildAll(World& w, float cityRadius, bool doors = true /* the interiors as well */) {
     double t = nowSeconds(); w.cityRadius = cityRadius; const struct { const char* words /* for the picture that is shown meanwhile, and for the table of times (load.h) */; std::function<void()> f; } steps[] = {
         {"Reading the maps", [&] { if (!loadWorld(w)) exit(1); }}, {"Cutting windows and doors", [&] { buildKit(w); shrubNames(w); }}, {"Fetching statues and lanterns", [&] { loadModels(w); signModels(w); }}, {"Laying the ground", [&] { buildGround(w); footprints(w); }},
         {"Raising the halls", [&] { buildCampus(w); }}, {"Paving the streets", [&] { buildStreets(w); }}, {"Raising the city", [&] { buildCity(w); }}, {"Drawing the horizon", [&] { buildHorizon(w); }}, {"Setting out lamps and benches", [&] { buildProps(w); }},
-        {"Planting trees", [&] { buildTrees(w); }}, {"Planting beds and courts", [&] { upperCampusPlants(w); runOwn(w, 2); resolveShrubs(w); }}, {"Closing gaps and roofs", [&] { assignRooms(w); if (!gNoCaps) { if (!gNoLids) addCaps(w); addFloors(w); } }}, {"Sweeping leaves into corners", [&] { if (!gNoPush) { pushAside(w); leanThings(w); if (!gNoPush) benchBoards(w); } buildBorders(w); }}, {"Cutting joints in the stone", [&] { jointStyle(w.st); longStones(w.st); }}, {"Laying one thing on another", [&] { roundPlants(w); settle(w); }}};
+        {"Planting trees", [&] { buildTrees(w); }}, {"Planting beds and courts", [&] { upperCampusPlants(w); runOwn(w, 2); resolveShrubs(w); }}, {"Closing gaps and roofs", [&] { assignRooms(w); if (!gNoCaps) { if (!gNoLids) addCaps(w); addFloors(w); } }}, {"Sweeping leaves into corners", [&] { if (!gNoPush) { pushAside(w); leanThings(w); if (!gNoPush) benchBoards(w); } hangPapers(w); buildBorders(w); }}, {"Cutting joints in the stone", [&] { jointStyle(w.st); longStones(w.st); }}, {"Laying one thing on another", [&] { roundPlants(w); settle(w); }}};
     const bool tiny = cityRadius < 0;      // --city -1: the ground, lamps and trees without any building, for trying programs and speed where the whole world does not fit
-    int nth = 0; for (auto& s : steps) { const int k = nth++; if (tiny && k > 3 && k != 8 && k != 9) continue; load::Step now(s.words); s.f(); madeBy(w, s.words); } if (doors) inside::open(w); if (!gStage.empty()) stage(w); giveBack(); fprintf(stderr, "world built in %.1fs\n", nowSeconds() - t);
+    int nth = 0; for (auto& s : steps) { const int k = nth++; if (cityRadius < -1.5f ? k > 4 && k != 8 : tiny && k > 3 && k != 8 && k != 9) continue; load::Step now(s.words); if (k == 4 && tiny) runOwn(w, 0); else s.f(); if (!k && cityRadius < -1.5f) for (auto& g : w.ground) { auto& q = g.second; q.erase(std::remove_if(q.begin(), q.end(), [](const SurfTri& t) { return !atLow((t.a + t.b + t.c) * (1 / 3.f)); }), q.end()); } madeBy(w, s.words); } if (cityRadius < -1.5f) onlyLow(w); if (doors) inside::open(w); if (!gStage.empty()) stage(w); giveBack(); fprintf(stderr, "world built in %.1fs\n", nowSeconds() - t);
 }
 static float gDay = -1;      // --day MMDD: the day of the year that the plants show, whatever the light
 static void teleport(App& a, float x, float y, float yawDeg) { a.me.teleport(x, y, yawDeg); a.feel.reset(); a.me.look(a.cam, 0); a.cam.yaw = yawDeg * PI / 180; a.cam.pitch = 0; a.r.forget(); }
@@ -262,6 +270,7 @@ static int shots(App& a, const std::string& list, const std::string& dir, int W,
         if (float s = .5f; l == "check" || sscanf(l.c_str(), "check %f", &s) == 1) { if (check::run(a.me, a.r, a.w, dir, s)) return 4; continue; }      // the way of "Test this device" (check.h): what each place of it draws
         if (l == "reload") { a.r.reload(); continue; } if (int k = 0; sscanf(l.c_str(), "tier %d", &k) == 1) { const bool more = l.find("up") != std::string::npos; quality(a.r, k); ease(a.r, more ? -3 : 0); a.r.resize(W, H, k < 2 && !more ? 0.f : 1.f); continue; }      // what follows as another kind of device draws it; "tier 0 up": with all that hold.cpp gives it when there is time
         if (l.rfind("split ", 0) == 0) { a.r.split = l[6] == '1'; continue; }
+        if (int w = 0, h = 0; sscanf(l.c_str(), "size %d %d", &w, &h) == 2 && w > 0 && h > 0) { a.r.resize(W = w, H = h, tierNow() < 2 ? 0.f : 1.f); continue; }      // the pictures that follow in another size
         if (online::line(l, a.me, a.body) || birdLine(l, a.w) || dogLine(l, a.w) || personLine(l, a.r.people, a.w) || faceLine(l, a.r) || (l.rfind("act ", 0) == 0 && act(a, l, dir, W, H))) continue;
         if (l.rfind("cost ", 0) == 0 && l.rfind("cost of ", 0) != 0) {      // "cost FAR": what drawing the bodies placed before costs the card, seen from FAR metres in front (0: the first one's own look down at itself)
             const float far = float(atof(l.c_str() + 5)); const bool crowd = l == "cost all" && gPeople.level();      // "cost all": the crowd as the last picture showed it

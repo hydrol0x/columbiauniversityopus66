@@ -2,6 +2,7 @@
 #include "online.h"
 #include "look.h"
 #include "inside.h"
+#include "panel.h"
 #include <algorithm>
 #include <cmath>
 #ifdef __EMSCRIPTEN__
@@ -111,6 +112,7 @@ void Others::draw(const Camera& eye, float dt, std::vector<PersonDraw>& to, bool
             const float len = std::max(.3f, personStride(in.speed) * K); if (!first && n.speed > .05f && !(n.state & STAND)) { g.w.phase += std::min(.3f, n.speed * dt) * (1 / len - 1 / g.w.stride); g.w.phase -= std::floor(g.w.phase); }      // drive() has counted the steps of the Figure
             if (g.away && n.speed < .05f) { const float w = smoothstep(0, .7f, g.walk.rest) * smoothstep(0, .6f, g.walk.left); in.clip = CLIP[g.walk.pose]; if (const int own = STAND_[id % 4]; g.walk.pose == Stroll::IDLE && own >= 0) in.clip = own; if (in.clip >= 0 && w > 0) { in.clipW = w; if (w >= 1) in.phase = in.time / personClipTime(in.clip); } else in.clip = -1;
                 if (g.walk.pose >= Stroll::PHONE) { in.over = g.walk.pose == Stroll::PHONE ? PHONE : CALL; in.overW = smoothstep(.6f, 1.6f, g.walk.rest) * smoothstep(.3f, 1.2f, g.walk.left); if (in.over < 0 || in.overW <= 0) in.over = -1; else { if (in.over == PHONE) in.lookPitch = -.62f * in.overW, in.lookYaw *= 1 - in.overW; d.thing = in.overW > .3f; } } }
+            if (!g.away) { S.stood = n.speed < .05f && !(n.state & 7) && !sits ? S.stood + dt : 0; S.rest += ((S.stood > .5f) - S.rest) * (1 - std::exp(-dt * (S.stood > .5f ? 2.6f : 15.f))); if (const int own = STAND_[(id % 4) & 1 ? 1 : 0]; S.rest > .01f && own >= 0) in.clip = own, in.clipW = smoothstep(0, 1, S.rest), in.phase = in.time / personClipTime(own); } if (!d.build) in.curl = .06f, in.curlL = .12f;      // as Figure::step has it
             const bool up = d.tote && d.build && toteUp(uint32_t(id)); if (d.build) personManner(in, d, uint32_t(id)); in.laden = d.tote && !up; in.under = up;      // everybody holds themselves in their own way, the same in every browser
             if (first || still || q.first < 60 || (turn + id) % 2 == 0) { personPose(in, d.now); if (d.tote) personTote(d.now, d.build, up); } else d.now = S.bones;
             if (sits) { static const int SIT = personClip("sit_bench_b"); PersonIn i; i.build = d.build; i.time = in.time; i.lookYaw = in.lookYaw; i.lookPitch = in.lookPitch; i.clip = SIT; i.phase = in.time / personClipTime(SIT); if (d.build) personManner(i, d, uint32_t(id)); d.tote = false; if (SIT >= 0) personPose(i, d.now); if (d.bag) d.bagDown = true, personBagDown(d.now, d.build, -1, 7); }
@@ -204,7 +206,7 @@ EMSCRIPTEN_KEEPALIVE void on_keys(int yes) {
 }
 EMSCRIPTEN_KEEPALIVE void on_crowd(int most, int close) { gOthers.most = std::max(0, std::min(110, most)); gOthers.close = std::max(0, std::min(24, close)); }
 EMSCRIPTEN_KEEPALIVE const float* on_state() {
-    static float s[10] = {0}; if (!begun) return s; const Walker& w = G.me->s; s[0] = float((w.flying ? Others::FALLING : w.stand == Walker::GROUND ? Others::GROUND : w.stand == Walker::RISING ? Others::RISING : Others::FALLING) | (w.crouch > .5f ? Others::DUCK : 0) | (w.first ? Others::FIRST : 0) | (w.sit > .5f ? Others::SITS : 0)); s[1] = w.pitch; s[2] = w.flying ? 0 : length(vec2{w.vel.x, w.vel.y}); s[3] = turned(w.heading); s[4] = turned(w.view); s[5] = w.feet.x; s[6] = w.feet.y; s[7] = w.sit > .5f ? w.seat.z : w.ground != 0 ? w.ground : w.feet.z; s[8] = w.camera; s[9] = w.sit > .5f ? 2.f : canSit ? 1.f : 0.f; return s;
+    static float s[11] = {0}; if (!begun) return s; const Walker& w = G.me->s; s[0] = float((w.flying ? Others::FALLING : w.stand == Walker::GROUND ? Others::GROUND : w.stand == Walker::RISING ? Others::RISING : Others::FALLING) | (w.crouch > .5f ? Others::DUCK : 0) | (w.first ? Others::FIRST : 0) | (w.sit > .5f ? Others::SITS : 0)); s[1] = w.pitch; s[2] = w.flying ? 0 : length(vec2{w.vel.x, w.vel.y}); s[3] = turned(w.heading); s[4] = turned(w.view); s[5] = w.feet.x; s[6] = w.feet.y; s[7] = w.sit > .5f ? w.seat.z : w.ground != 0 ? w.ground : w.feet.z; s[8] = w.camera; s[9] = w.sit > .5f ? 2.f : canSit ? 1.f : 0.f; s[10] = panel::open() ? 1.f : 0.f; return s;
 }
 EMSCRIPTEN_KEEPALIVE const float* on_tags() {      // asked for once a frame of the page; the names go by the picture that was drawn last
     if (!begun) return told.data(); static double was = 0; const double t = nowSeconds(); const float dt = float(std::min(.1, std::max(0., t - was))); was = t; int w = 0, h = 0; G.size(w, h); if (w < 1 || h < 1) return told.data(); const auto& P = G.r->people; told = gOthers.tags(*G.shown, float(w) / float(h), float(h), dt, mineAt == 0 && !P.empty() && !G.me->s.flying ? &P[0] : nullptr, G.me->s.camera); return told.data();

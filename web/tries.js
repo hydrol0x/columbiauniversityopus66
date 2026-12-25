@@ -3,9 +3,10 @@
 //   morningside.trying   {id: {tier, share, stage, at, away}}   what is being tried, by each open page
 //   morningside.low      {tier, share, at, deaths, told}        no more than this, because more has failed; forgotten after two weeks
 //   morningside.good     {tier, share, gpu, at}                 what ran well the last time, and on which graphics card
+import { TIERS } from './config.js';
 const read = k => { try { return JSON.parse(localStorage.getItem('morningside.' + k)); } catch { return null; } }, write = (k, v) => { try { v ? localStorage.setItem('morningside.' + k, JSON.stringify(v)) : localStorage.removeItem('morningside.' + k); } catch { /* private window: then there is no memory */ } };
 const DAY = 864e5, id = Math.random().toString(36).slice(2), LOCK = 'morningside.' + id;
-export const below = ({ tier, share }) => tier > 0 ? { tier: tier - 1, share: 1 } : { tier: 0, share: Math.max(.5, Math.round((share || 1) * 75) / 100) };
+export const below = ({ tier, share }) => tier > TIERS[0] ? { tier: tier - 1, share: 1 } : { tier: TIERS[0], share: Math.max(.5, Math.round((share || 1) * 75) / 100) };
 const less = (a, b) => a.tier < b.tier || a.tier === b.tier && a.share < b.share;
 let mine = null; const save = () => { const all = read('trying') || {}; if (mine) all[id] = mine; else delete all[id]; write('trying', Object.keys(all).length ? all : null); };
 

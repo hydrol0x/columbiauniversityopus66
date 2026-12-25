@@ -11,7 +11,7 @@ struct Others {
     enum State : uint8_t { GROUND, RISING, FALLING, STAND = 3, DUCK = 4, FIRST = 8, SITS = 16 /* on a bench: the place is then the top of the seat */ };
     struct Sample { double t = 0; vec3 p; float heading = 0, view = 0, pitch = 0, speed = 0; uint8_t state = GROUND; bool leap = false /* got here without walking */; double real = 0 /* t as it came */; };
     struct Now { vec3 p, v; float heading = 0, view = 0, pitch = 0, speed = 0; uint8_t state = GROUND; };
-    struct Shown { Bones bones, from; float mix = 0, dz = 0; int how = 0 /* 1 a Figure, 2 a pose of the clips */; int age = 0; vec3 at; float yaw = 0; bool still = false; };
+    struct Shown { Bones bones, from; float mix = 0, dz = 0; int how = 0 /* 1 a Figure, 2 a pose of the clips */; int age = 0; vec3 at; float yaw = 0; bool still = false; float rest = 0, stood = 0 /* as in Figure */; };
     struct Guest {
         int id = 0; PersonDraw look; bool dressed = false, away = false, tested = false; Stroll::Who who; Stroll::Leg leg, next; Stroll::At walk; std::vector<Sample> way; Now is; vec3 off /* what is left of a wrong guess */; double woke = -1; Walker w; vec3 p; float d2 = 1e18f, yaw = 99 /* not known yet */, glance = 0; vec2 dodge{0, 0}; int figure = -1; std::unique_ptr<Shown> show; float seen = 0 /* opacity of the tag before it fades with the way */; bool open = false /* the last look at them was free */; bool asked = false, drawn = false; vec3 top;
         std::vector<uint8_t> face; std::vector<int8_t> shape; int slot = -1; bool sent = false;

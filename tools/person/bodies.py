@@ -3,6 +3,9 @@ import os, struct, zlib, numpy as np
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'assets', 'person')
 CORNER = np.dtype([('p', '<3f4'), ('n', '<u4'), ('uv', '<2u2'), ('b', '4u1'), ('w', '4u1'), ('x', '4u1')])
 NAMES = ['player', 'ada', 'mei', 'ruth', 'ines', 'kofi', 'jun', 'walt']
+GAZE = [[-.0146, -.0091, .0139, -.0048], [-.0013, -.0020, .0009, .0022], [-.0036, -.0048, .0030, .0002], [-.0022, -.0061, .0017, -.0018], [-.0019, -.0064, .0014, -.0021], [-.0210, -.0134, .0202, -.0092], [.0011, -.0090, -.0016, -.0043], [-.0069, -.0219, .0061, -.0172]]
+def gaze(n, d):      # the uv of the eyes of body n so that they look straight ahead, as loadPeople() in src/person.cpp moves them
+    g = np.array(GAZE[n]).reshape(2, 2); return np.clip(np.round(d['uv'] - 65535 * g[np.where(d['p'][:, 1] > 0, 0, 1)]), 0, 65535).astype('<u2')
 def body(b, o=0):
     """-> rest places of the bones, parents, {part: dict(layer, kind, r=[(corners, triangles)...])}"""
     parts, bones = struct.unpack_from('<HH', b, o); o += 4; J = np.zeros((bones, 3)); up = []; out = {}
