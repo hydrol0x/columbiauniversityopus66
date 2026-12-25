@@ -52,7 +52,7 @@ struct Player {
     void update(const Intent& in, float dt);                 // moves in steps of 1/120 s whatever the frame rate, and shows the state between the last two
     void look(Camera& c, float dt);                          // puts the camera where the eye is
     void zoom(float clicks);                                 // the wheel, or parts of a click from two fingers: away from the head, or back into it
-    void nearer();                                           // the key, as a wheel of three steps: far, near, first person, and out again to where the wheel last had it
+    void nearer();                                           // the key, a wheel of three steps: far, near, first person, and out again to where the wheel last had it, if that was not near
     void behind(bool third);                                 // the key: behind the shoulder, as far as the wheel last had it, or into the head
     bool cuts(const Camera& c) const;                        // would the near edge of its picture stand in a wall?
     bool perch(float yaw, Perch& best, const std::function<bool(vec3)>& taken = {}) const; void sitDown(const Perch& p); void getUp(); bool sitting(const Intent& in, float dt, float& turn); bool seated() const { return sat.on; }      // sit.cpp

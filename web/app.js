@@ -19,7 +19,7 @@ const READY = 'Everything is here';      // the words of loader.js when it only 
 function fetchWorld() {
   if (world) return; if (spent()) return location.reload(); const go = new Promise(r => letIn = r);
   const say = (text, f) => { last = [text, f]; $('fetching').textContent = stage !== 'door' && stage !== 'edit' ? '' : f >= .999 || text === READY ? 'The campus is ready.' : text ? `Campus: ${text[0].toLowerCase()}${text.slice(1)}` : ''; $('loadsay').textContent = text; $('loadbar').firstElementChild.style.transform = `scaleX(${Math.max(0, Math.min(1, f || 0))})`; };
-  world = start({ canvas, onProgress: say, go, onLost: words => { lost = words; notes(); }, onNews: (words, stale) => { news = words; old ||= !!stale; notes(); } }); choose().then(() => { $('lighter').textContent = plan.words; $('lighter').hidden = !plan.words; });
+  world = start({ canvas, onProgress: say, go, onLost: words => { lost = words; notes(); }, onNews: (words, kind) => { news = words; old ||= kind === 'old'; day.hold(kind === 'light'); notes(); } }); choose().then(() => { $('lighter').textContent = plan.words; $('lighter').hidden = !plan.words; });
   world.catch(e => { console.warn(e); world = null; $('fetching').textContent = stage === 'door' ? e.message : ''; });
 }
 const possible = async () => { if (!world) { fetchWorld(); await Promise.race([world, wait(1200)]); } };      // a device that cannot draw it says so at once: nobody is registered in vain
@@ -122,7 +122,7 @@ for (const t of ['gesturestart', 'gesturechange']) document.addEventListener(t, 
 $('detail').value = store.get('tier') || ''; $('detail').onchange = () => { const v = $('detail').value; pick(engine, v); if (v !== '' && engine) crowdFor(+v); $('detailsay').textContent = v === '' ? 'Chosen anew at the next visit.' : +v > plan.tier ? 'All of it at the next visit.' : ''; };
 
 // ---- how many are there
-async function crowd() { if (stage !== 'door' || document.hidden) return; try { const w = await net.world(), all = w.all; $('crowd').textContent = w.online > 1 ? `${w.online.toLocaleString('en-US')} people are there now.` : w.online === 1 ? 'One person is there now.' : all === 1 ? 'One character lives there.' : all ? `${all.toLocaleString('en-US')} characters live there.` : ''; } catch { $('crowd').textContent = ''; } }
+let asked = 0; async function crowd() { if (stage !== 'door' || document.hidden) return; try { const w = await net.world(), all = w.all; $('crowd').textContent = w.online > 1 ? `${w.online.toLocaleString('en-US')} people are there now.` : w.online === 1 ? 'One person is there now.' : all === 1 ? 'One character lives there.' : all ? `${all.toLocaleString('en-US')} characters live there.` : ''; } catch { $('crowd').textContent = ''; if (asked++ < 3) setTimeout(crowd, 4000); } }
 setInterval(crowd, 60000); document.addEventListener('visibilitychange', crowd);
 
 helpKeys(); door(net.token && store.json('me') ? 'back' : 'new'); crowd();

@@ -6,6 +6,7 @@ How the browser version, its accounts and its multiplayer fit together. This fil
     src/online.cpp   the engine's side: other players, characters whose player has logged out (src/stroll.cpp), name tags, input from the page
     server/     one Cloudflare Worker with one SQLite Durable Object: accounts, faces, positions
     tools/web_build.sh   builds the site into build-web/site (static files; every path relative, so it can live under /columbia/)
+    tools/publish.sh     makes the two folders of it that go online: the page, and the big files that lie beside the server (docs/HOSTING.md)
 
 ## Who is who
 
@@ -29,18 +30,21 @@ web/avatar.js: `makeAvatar(file, {body, onProgress(0..1, words)}) -> {look, face
 
 ## HTTP (JSON unless said otherwise; errors are {"error": "words for the player"})
 
-    POST   /api/join            {name, school, look, face?: base64}  -> 201 {token, person}
+    POST   /api/join            {name, school, look, face?: base64, once?: 16 to 64 hex digits}  -> 201 {token, person}      asked again within an hour with the same `once` (the answer got lost): the same person, no second one
     GET    /api/me              Bearer token -> {person}      401 when there is no such account
     PUT    /api/me              any of {name, school, look, face|null} -> {person}
     DELETE /api/me              {gone: id}; removes the character and everything stored about it
     POST   /api/pair            Bearer -> {code}    8 letters, once, ten minutes: the same account on another device
     POST   /api/pair/claim      {code} -> {token, person}
     GET    /api/face/<id>/<face>   bytes, immutable
-    GET    /api/world           {online: how many, people: [person...]}    up to 5 s old; the same people as in "hi"
+    GET    /api/world           {online: how many are here, all: how many characters there are}    up to 5 s old, for the door
+    GET    /api/people          Bearer ADMIN_KEY -> {online, people: [person...]}    the same people as in "hi"
     DELETE /api/person/<id>     Bearer ADMIN_KEY
     POST   /api/check           how it ran on a device (see below) -> 201 {ok: true}
     GET    /api/checks          Bearer ADMIN_KEY -> {checks: [...]}, the newest first, at most 5000
     GET    /api/ws              WebSocket
+
+Every other GET of the server is one of the big files (docs/HOSTING.md): any page may read it, browsers keep it for good, and 404 means that it belonged to a version that is gone. A refusal without `error` in it does not come from this server but from what stands before it (Cloudflare, when the free requests of a day are used up): the page takes it as "cannot be reached" and lets the player in alone.
 
 Status: 400 something in it is wrong, 401 no such account, 403 a page or key that may not, 404, 413 too large, 429 too often (Retry-After: seconds), 503 full or not reachable. Anything may stand before `/api/`, so the server can also live at anish.bio/columbia/api/.
 
@@ -72,24 +76,33 @@ C functions exported to the page (src/online.cpp); strings are UTF-8:
     on_away(int id, double since, float x, float y, float z, float heading)      logged out: walks on by itself
     on_gone(int id)
     on_face(int id /* 0: mine */, const uint8_t* rgba /* 512*512*4 */, const int8_t* shape /* 48*48*3 */)
-    on_input(float ahead, float aside, float turn, float tilt, int buttons)      touch: -1..1, held until the next call; radians since the last call, turn anticlockwise (to the left), tilt upwards; bits: 1 jog 2 sprint 4 jump 8 crouch (held)
+    on_input(float ahead, float aside, float turn, float tilt, int buttons)      touch: -1..1, held until the next call; radians since the last call, turn anticlockwise (to the left), tilt upwards; bits: 1 jog 2 sprint 4 jump 8 crouch (held), 16 sit down or get up (once each time it comes)
     on_zoom(float clicks); on_keys(int on)                  clicks of a wheel or parts of one, positive nearer, through to first person; 0: the page has the keyboard (menu, player list, typing)
+    on_camera()                                             the key C: far, near, first person, and out again
+    on_thumbs(int yes)                                      the player has no keyboard: no words about keys on the picture
     on_crowd(int most, int close)                           how many of the others are drawn at most (100), and how many of them with the full gait (8): less for weak devices
-    const float* on_state()                                 state, pitch, speed, heading, view, x, y, z (of the ground, smooth over steps), camera distance (0: first person)
+    const float* on_state()                                 state, pitch, speed, heading, view, x, y, z (of the ground, smooth over steps), camera distance (0: first person), 1 when there is something to sit on right here, 2 while sitting
     const float* on_tags()                                  n, then n times: id, x, y (0..1 of the canvas, above the head), CSS pixels a metre has there, opacity (0 behind walls), distance, 1 if logged out. The player's own, while they see themselves from outside, has id 0. Everybody within 60 m is told, those behind the camera with opacity 0
 
 on_keys(0) also lets go of the mouse pointer (without opening the engine's own menu, although the browser reports the pointer as free) and forgets keys that are down; on_keys(1) takes it again if it was held before.
 
-`web/avatar.js` makes the faces: `await makeAvatar(file, {body, onProgress(text, fraction)}) -> {look, face, preview}`, throws an Error with words for the player; `await portrait(canvas, look, face | null) -> {stop()}`; `await decodeFace(bytes) -> {rgba, shape}`.
+`web/avatar.js` makes the faces (above, "A face"); its `letGo()` gives back at once the hundreds of megabytes that took, and the page calls it when the walk begins.
 
-`web/config.js` says where the server is. `node web/dev/serve.mjs --mock` shows the page without the engine, with a server in memory; `web/test/ui.mjs` tries all of it.
+Seen from outside the camera goes round a character who stands, who turns only to where they walk; a head follows the view as far as heads do, and looks ahead again when the camera has gone round to the front.
+
+On a telephone the page shows the engine's menu itself (web/day.js):
+
+    const char* web_panel()                                 the rows of the menu as JSON (panel::rows in src/panel.h)
+    web_panel_set(const char* page, const char* name, float value)      one of them set; with "" and "" what was changed is kept for the next visit
+
+`web/config.js` says where the server and the big files are and what this version of them is called; `tools/publish.sh` fills it in, empty means beside the page. Whatever belongs to the page is asked for through its `file(name)`, whatever is big through `big(name)`, never relative to the address in the browser: a published page lies in a folder `v/HASH/` below its `index.html`. `node web/dev/serve.mjs --mock` shows the page without the engine, with a server in memory; `web/test/ui.mjs` tries all of it.
 
 ## Starting the engine in the page
 
     import {boot} from './loader.js'
-    const Module = await boot({canvas, tier, share, go, onProgress(text, fraction), onStage(name), onLost(text)})
+    const Module = await boot({canvas, tier, share, go, onProgress(text, fraction), onStage(name), onLost(text), onNews(text, kind)})
 
-The page does not call it itself but `start` in web/start.js, which finds out the tier first and keeps an eye on it (see "Every device"). `tier`: 0 telephones, 1 ordinary computers, 2 strong ones; `share`: of the lines the engine would draw at most, to begin with. `go`: a promise that comes true when the player enters: downloading begins at once, the world is put together while nobody types or points, and the first picture waits for it; the text "Everything is here" says that it only waits for that. `boot` brings the engine and the cooked world (world.json names the files, all of them by their content), starts it step by step and resolves when the first picture can be seen; until then `onProgress` is called with a line for the player and 0..1. What it throws has a `message` for the player: no WebGL 2, no float pictures, not enough graphics memory, an interrupted download. `onLost`: the graphics card has dropped the world later on. What stands more than some hundred metres from the gate follows while one is walking already (`Module.whole` is its promise), then the sounds (`Module.sound`); the light of other hours when it is first asked for. `Module.HEAPU8`, `Module.HEAPF32`, `Module.ccall`, `Module.UTF8ToString`, `Module._malloc` and `Module._free` are there; take HEAPU8 and HEAPF32 anew after every call into the engine, the memory can have moved.
+The page does not call it itself but `start` in web/start.js, which finds out the tier first and keeps an eye on it (see "Every device"). `tier`: 0 telephones, 1 ordinary computers, 2 strong ones; `share`: of the lines the engine would draw at most, to begin with. `go`: a promise that comes true when the player enters: downloading begins at once, the world is put together while nobody types or points, and the first picture waits for it; the text "Everything is here" says that it only waits for that. `boot` brings the engine and the cooked world (world.json names the files, all of them by their content), starts it step by step and resolves when the first picture can be seen; until then `onProgress` is called with a line for the player and 0..1. What it throws has a `message` for the player: no WebGL 2, no float pictures, not enough graphics memory, an interrupted download. `onLost`: the graphics card has dropped the world later on. `onNews`: a line while one walks: with the kind 'light' that the light of another hour is on its way ('' when it is there), with 'old' that the files of this version are gone and the page has to be loaded again. What stands more than some hundred metres from the gate follows while one is walking already (`Module.whole` is its promise), then the sounds (`Module.sound`); the light of other hours when it is first asked for. `Module.HEAPU8`, `Module.HEAPF32`, `Module.ccall`, `Module.UTF8ToString`, `Module._malloc` and `Module._free` are there; take HEAPU8 and HEAPF32 anew after every call into the engine, the memory can have moved.
 
 Exported besides those above: `web_start(int w, int h, int tier)` and `int web_step()`, `int web_more()` (only for loader.js), `web_pose(float x, float y, float yawDeg)` puts the walker somewhere, `web_light(int)`, `web_sound()`.
 

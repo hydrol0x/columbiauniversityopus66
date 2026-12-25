@@ -1,6 +1,6 @@
 # The server of Morningside online
 
-One Cloudflare Worker (`src/index.js`: who may ask, caches) in front of one Durable Object (`src/campus.js`: accounts, faces, who is where) with a SQLite database. `src/check.js` checks everything that players send. What it says and understands is in `docs/ONLINE.md`; the schools are in `web/schools.json`.
+One Cloudflare Worker (`src/index.js`: who may ask, caches) in front of one Durable Object (`src/campus.js`: accounts, faces, who is where) with a SQLite database. `src/check.js` checks everything that players send. The big files of the world lie beside it as static assets, which Cloudflare hands out without starting it. What it says and understands is in `docs/ONLINE.md`; the schools are in `web/schools.json`.
 
 ## Run it here
 
@@ -24,22 +24,24 @@ npx wrangler deploy
 npx wrangler secret put ADMIN_KEY
 ```
 
-`deploy` prints the address, `https://morningside.<account>.workers.dev`. The page has to know it, and pages on another domain than those in `ORIGINS` (`wrangler.toml`) are refused: add the new one there when the site moves. If the domain itself is at Cloudflare, `routes = [{ pattern = "anish.bio/columbia/api/*", zone_name = "anish.bio" }]` in `wrangler.toml` puts the server on the same address as the page.
+Before that `tools/publish.sh` must have made the big files, which are uploaded with it; `docs/HOSTING.md` has the whole way, also for a machine from which that does not work.
+
+`deploy` prints the address, `https://campus.<account>.workers.dev`. The page has to know it (`tools/publish.sh --server`), and pages on another domain than those in `ORIGINS` (`wrangler.toml`) are refused: add the new one there when the site moves. If the domain itself is at Cloudflare, `routes = [{ pattern = "anish.bio/columbia/api/*", zone_name = "anish.bio" }]` in `wrangler.toml` puts the server on the same address as the page.
 
 A new version of the server cuts everybody's connection once; the page connects again. Without `ADMIN_KEY` nobody can delete others.
 
 ## Delete a person
 
 ```bash
-curl -X DELETE -H "Authorization: Bearer $ADMIN_KEY" https://morningside.<account>.workers.dev/api/person/17
+curl -X DELETE -H "Authorization: Bearer $ADMIN_KEY" https://campus.<account>.workers.dev/api/person/17
 ```
 
-The number is `id` in `/api/world`. This removes their name, school, look, face, place and all their logins, and they vanish from the world at once; it is the same as what a player does to themselves with `DELETE /api/me`. Copies of a face can stay for up to an hour in Cloudflare's cache and longer in browsers that have seen it, and Cloudflare keeps 30 days of history of the database for restoring it.
+The number is `id` in what `/api/people` answers, with the same key. This removes their name, school, look, face, place and all their logins, and they vanish from the world at once; it is the same as what a player does to themselves with `DELETE /api/me`. Copies of a face can stay for up to an hour in Cloudflare's cache and longer in browsers that have seen it, and Cloudflare keeps 30 days of history of the database for restoring it.
 
 ## How it runs on the players' devices
 
 ```bash
-curl -H "Authorization: Bearer $ADMIN_KEY" https://morningside.<account>.workers.dev/api/checks
+curl -H "Authorization: Bearer $ADMIN_KEY" https://campus.<account>.workers.dev/api/checks
 ```
 
 gives what "Test this device" has sent, the newest first: graphics card, screen, browser, detail, how long the pictures took at four places, loading time. `docs/ONLINE.md` says what each value is.

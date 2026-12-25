@@ -2,7 +2,7 @@
 //   import {boot} from './loader.js';
 //   const Module = await boot({canvas, tier, share, go, onProgress(text, fraction), onStage(name), onLost(text), onNews(text)});
 // tier: 0 telephones, 1 ordinary computers, 2 strong ones; share: of the lines drawn at most, to begin with (web/tier.js finds both). What boot throws has a message for the player.
-// Downloading begins at once. go: a promise that comes true when the player enters; until then the world is only put together while nobody types or points, and the first picture waits for it. onStage: 'download', 'world', 'programs', 'picture', for whoever writes down how far it came (web/tries.js). onNews: while one walks, what is being waited for ('' when it has come), or, with a second argument, that this version of the page is gone from the server.
+// Downloading begins at once. go: a promise that comes true when the player enters; until then the world is only put together while nobody types or points, and the first picture waits for it. onStage: 'download', 'world', 'programs', 'picture', for whoever writes down how far it came (web/tries.js). onNews(text, kind): while one walks. 'light': the light of another hour is on its way ('' without a kind when it has come); 'old': this version of the page is gone from the server.
 // The engine lies beside this file, everything else at the address DATA of config.js. The list of it all (world.json) says for each part [name, bytes], and for some a third thing: a list of [name, bytes] when the part is cut into several files, or the place where it begins when it lies in a larger one.
 import {guessTier} from './tier.js';
 import {WORLD, big} from './config.js';
@@ -28,7 +28,7 @@ async function piece(url, size, tick) {      // one file, or a stretch of one
   if (kept) { const b = new Uint8Array(await kept.arrayBuffer()); if (b.length === size) { tick(size); return b; } }
   for (let n = 1; ; n++) {
     let got = 0; const stop = new AbortController(); let bell = 0; const awake = () => { clearTimeout(bell); bell = setTimeout(() => stop.abort(), STALL); }; try {      // a line that went dead without a word is given up after a while
-      awake(); const r = await fetch(url, {cache: c ? 'no-store' : 'default', signal: stop.signal}); if (r.status === 404) throw Object.assign(Error(GONE), {gone: true}); if (!r.ok) throw Error('answer ' + r.status);
+      awake(); const r = await fetch(url, {cache: c ? 'no-store' : 'default', signal: stop.signal, priority: 'low'}); if (r.status === 404) throw Object.assign(Error(GONE), {gone: true}); if (!r.ok) throw Error('answer ' + r.status);
       const b = new Uint8Array(size), rd = r.body.getReader(); for (;;) { const {done, value} = await rd.read(); awake(); if (done) break; if (got + value.length > size) throw Error('too long'); b.set(value, got); got += value.length; tick(value.length); }
       if (got !== size) throw Error('incomplete'); brought += size; if (c) c.put(url, new Response(b, {headers: {'content-type': 'application/octet-stream'}})).catch(() => {}); return b;
     } catch (e) { tick(-got); if (e.gone) throw e; if (n === TRIES) { console.warn(url, e.message); throw Error('The download was interrupted. Please check the connection and try again.'); } } finally { clearTimeout(bell); }
@@ -85,16 +85,16 @@ export async function boot({canvas, tier, share = 1, go = null, onProgress = () 
   const near = index.sets['near' + tier], pieces = new Map(near.files.map(f => [f[0], f])), under = new Set();
   const piece = n => {
     if (files.raw.has(n)) return files.prepare(n); if (under.has(n) || under.size > 7) return false; under.add(n); const f = pieces.get(n);
-    part(near.parts[f[1]], () => {}).then(b => { files.add(f, b); files.prepare(n); under.delete(n); files.ring(); }, async e => { if (e.gone) { if (walking) return onNews(GONE, true); failed = e; return files.ring(); } console.warn(e.message); await wait(5000); under.delete(n); }); return false;
+    part(near.parts[f[1]], () => {}).then(b => { files.add(f, b); files.prepare(n); under.delete(n); files.ring(); }, async e => { if (e.gone) { if (walking) return onNews(GONE, 'old'); failed = e; return files.ring(); } console.warn(e.message); await wait(5000); under.delete(n); }); return false;
   };
   // the inside of a house: asked for when somebody comes near (inside.cpp)
   const rooms = new Map((index.sets.inside?.files || []).map(f => [f[0].replace(/^.*\/|\.pak$/g, ''), f])), needInside = async n => {
-    let b = null; const f = rooms.get(n); if (f) try { b = (await part(index.sets.inside.parts[f[1]], () => {})).subarray(f[2], f[2] + f[3]); } catch (e) { if (e.gone) onNews(GONE, true); console.warn(e.message); }
+    let b = null; const f = rooms.get(n); if (f) try { b = (await part(index.sets.inside.parts[f[1]], () => {})).subarray(f[2], f[2] + f[3]); } catch (e) { if (e.gone) onNews(GONE, 'old'); console.warn(e.message); }
     const p = b ? Module._malloc(b.length) >>> 0 : 0; if (p) Module.HEAPU8.set(b, p); Module.ccall('on_inside', null, ['string', 'number', 'number'], [n, p, p ? b.length : 0]); if (p) Module._free(p);
   };
   let light = null; const Module = await create({needInside, canvas, wasmBinary: wasm, print: t => console.log(t), printErr: t => console.warn(t), has: n => pieces.has(n) ? piece(n) : files.has(n), file: n => files.file(n), taken: n => files.taken(n),
     // the light of another hour is brought when it is first asked for: true means that the engine has to wait (web_light)
-    needLight: k => { const n = k ? index.later[tier][0] : sets[0]; if (have.has(n)) return false; light ||= (async () => { const mb = index.sets[n].parts.reduce((a, p) => a + p[1], 0); let got = 0; const say = m => { got += m; onNews(`The light of that hour is on its way, ${Math.round(got / 1e6)} of ${Math.round(mb / 1e6)} MB`); }; try { say(0); await bring(n, say); await files.until('assets/light/*'); Module._web_light(k); onNews(''); } catch (e) { console.warn(e); onNews(e.gone ? GONE : 'The light of that hour could not be fetched.', !!e.gone); } light = null; })(); return true; }});
+    needLight: k => { const n = k ? index.later[tier][0] : sets[0]; if (have.has(n)) return false; light ||= (async () => { const mb = index.sets[n].parts.reduce((a, p) => a + p[1], 0); let got = 0; const say = m => { got += m; onNews(`The light of that hour is on its way, ${Math.round(got / 1e6)} of ${Math.round(mb / 1e6)} MB`, 'light'); }; try { say(0); await bring(n, say); await files.until('assets/light/*'); Module._web_light(k); onNews(''); } catch (e) { console.warn(e); onNews(e.gone ? GONE : 'The light of that hour could not be fetched.', e.gone && 'old'); } light = null; })(); return true; }});
   log.push(['engine', performance.now() - t0]); const box = canvas.getBoundingClientRect(), refused = Module._web_start(Math.max(16, Math.round(box.width || innerWidth)), Math.max(16, Math.round(box.height || innerHeight)), tier);
   if (!refused && share < 1) Module._web_share?.(share); if (refused) throw Error(refused === -3 ? OLD : 'The graphics of this browser did not start (code ' + refused + '). Please close other tabs and load the page again, or try another browser.');
   for (let last = -1, was = '', came = ''; ;) {
@@ -112,7 +112,7 @@ export async function boot({canvas, tier, share = 1, go = null, onProgress = () 
   Module.whole = (async () => {
     for (;;) { if (bad) throw bad; if (files.fault) throw files.fault; if (lost) return; const s = Module._web_more(); if (s >= 1000) break; if (s < -1) throw Error('a part of the world arrived damaged (code ' + s + ')'); if (s < 0) await Promise.race([files.news(), wait(500)]); else await wait(30); }
     Module.startLog.push(['everything there', performance.now() - t0]);
-  })().catch(e => { console.warn('The far parts are missing:', e.message); if (e.gone) onNews(GONE, true); });
+  })().catch(e => { console.warn('The far parts are missing:', e.message); if (e.gone) onNews(GONE, 'old'); });
   Module.sound = Module.whole.then(() => bring('sound', () => {}, 3, patient)).then(() => files.until('assets/sound*')).then(() => Module._web_sound()).catch(e => console.warn('no sound:', e.message));
   if (await cache()) { const keep = new Set([beside(index.engine.wasm), ...Object.values(index.sets).flatMap(s => s.parts.flatMap(p => lies(p).map(f => f[0])))]); store.keys().then(k => { for (const q of k) if (!keep.has(q.url)) store.delete(q); }).catch(() => {}); }
   return Module;
