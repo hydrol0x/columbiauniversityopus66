@@ -32,12 +32,17 @@ def pictures(name, g, N):
                 r = np.hypot(y * sg - .150, z - 1.0) if denim else (y * sg - .118 + (z - .90) * .42) * 1.2 + .088; f = front * (z < .985) * (z > .865); k = f * line(r, .084, .0018) * (y * sg > .045); H -= .0016 * k; c *= 1 - .30 * k; m += denim * .8 * f * (line(r, .090, .0010) + line(r, .096, .0010)) * (y * sg > .045)
             f = nx > .3; k = f * line(y, 0, .0016) * (z > .85) * (z < .985); H -= .0014 * k; c *= 1 - .25 * k; m += denim * .8 * f * line(y, .036 - .036 * np.clip((.885 - z) / .035, 0, 1) ** 2, .0011) * (z > .85) * (z < .985); b = np.hypot(y, z - .995) < .0085; m = np.where(b & f, denim * 1., m); H += .0016 * (b & f); done(c, H, m, .84)
         return out
+    if name == 'down':
+        c, H, m = base(); e = g['quilt']; seam_ = line(e, 0, .0022); gather = noise(N, 34, 5) * np.exp(-(e / .013) ** 2); H += .0011 * gather - .0016 * seam_ + .0004 * n2 * np.exp(-(e / .02) ** 2); c *= 1 - .22 * seam_ - .05 * np.exp(-(e / .009) ** 2); H -= .0008 * line(seam, 0, .003)
+        t = (nx > .2) * (ay < .0046); fl = front * (ay < .016); H += .0016 * fl - .0014 * t * (np.sin(z * 2 * np.pi / .0036) > 0); c *= 1 - .55 * t; c *= 1 - .25 * front * line(ay, .0165, .0018)
+        for r in (hem, cuff): k = r < .024; H += .0008 * k * (1 + .5 * np.sin(along * 2 * np.pi / .007)); c *= 1 - .18 * line(r, .0245, .0024)
+        done(c, H, m, .58 + .04 * n2.clip(-1, 1)); return out
     if name == 'boxy':
         for kind in ('plain', 'print', 'stripes'):
             c, H, m = base(); H += .0010 * (top < .022) - .0008 * line(top, .0225, .0022); c *= 1 - .10 * line(top, .0225, .002)
             for r in (hem, cuff): H -= .0006 * line(r, .0220, .0022); c *= 1 - .06 * line(r, .0220, .0018)
             H -= .0007 * line(seam, 0, .0026); c *= 1 - .08 * line(seam, 0, .0016)
-            if kind == 'print': m = np.maximum(m, front * (1 - arm) * words('COLUMBIA', y, z - 1.272, .250, .038))
+            if kind == 'print': m = np.maximum(m, front * (1 - arm) * words('COLUMBIA', y, z - 1.318, .255, .042))
             if kind == 'stripes': t = np.where(ay < .20, z, 1.38 - (ay - .20) * 1.3) / .036; k = step(.60, .66, t % 1) * step(1., .94, t % 1); c *= 1 - .58 * k * (top > .024)
             done(c, H, m, .90)
         return out
@@ -49,7 +54,7 @@ def pictures(name, g, N):
             H -= .0009 * line(seam, 0, .0032); c *= 1 - .10 * line(seam, 0, .0020)
             if kind != 'hoodie': k = step(.026, .024, top); H += k * (.0008 + .0005 * np.sin(along * 2 * np.pi / .005)) - .0012 * line(top, .026, .0026); c *= 1 - .13 * line(top, .026, .002)
             if kind == 'crew': v = front * step(.0, .004, .046 - np.hypot(0, 0) - (top - .026) - ay * 1.4) * 0; H += v
-            if kind == 'letters': m = np.maximum(m, front * (1 - arm) * words('COLUMBIA', y, z - 1.262, .285, .052, arc=.016))
+            if kind == 'letters': m = np.maximum(m, front * (1 - arm) * words('COLUMBIA', y, z - 1.312, .290, .054, arc=.016))
             if kind == 'hoodie': b = z - .885; pk = np.maximum((ay - np.where(b < .09, .150, .150 - (b - .09) * .80)), np.maximum(b - .175, -b)); f = nx > .1; H += .0024 * f * step(.001, -.004, pk) - .0014 * f * line(pk, -.012, .0016); c *= 1 - .22 * f * line(pk, .001, .0024); c *= 1 - .08 * f * line(pk, -.012, .0014)
             c *= 1 - .04 * np.clip(n1, 0, 2)
         else:      # sewn of firm cloth: a waistband, cuffs with a button, a front that closes with buttons or a zip

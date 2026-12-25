@@ -7,11 +7,11 @@ from mathutils.kdtree import KDTree
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import pose, raster, pack, wear; from skeleton import *
 A = sys.argv[sys.argv.index('--') + 1:]; d = pose.bound(A[0]); CL, OUT = A[1], A[2]; J = {b: d['joints'][ID[b]] for b in BONES}; H0 = d['H0'] + d['off']; R = {b: H0[ID[b]] for b in BONES}
 G = list(d['groups']); BF = [[int(q[0]) for q in e if q[0] >= 0] for e, g in zip(d['f'], d['g']) if G[g] == 'body']
-RANGES = dict(tee=(5200, 1500, 420), jeans=(5600, 1500, 420), hoodie=(7000, 1900, 480), puffer=(6500, 1900, 480), boxy=(5200, 1500, 420), crew=(7000, 1900, 480), wide=(5600, 1500, 420)); UNDER = dict(boxy=['wide'], crew=['wide'], wide=[], tee=['jeans'], hoodie=['jeans'], puffer=['jeans'], jeans=[])
+RANGES = dict(down=(6500, 1900, 480), tee=(5200, 1500, 420), jeans=(5600, 1500, 420), hoodie=(7000, 1900, 480), puffer=(6500, 1900, 480), boxy=(5200, 1500, 420), crew=(7000, 1900, 480), wide=(5600, 1500, 420)); UNDER = dict(down=['wide'], boxy=['wide'], crew=['wide'], wide=[], tee=['jeans'], hoodie=['jeans'], puffer=['jeans'], jeans=[])
 from sew import *
 line = lambda x, at, w: np.exp(-((x - at) / w) ** 2)
 trees = {'body': BVHTree.FromPolygons(d['vp'].tolist(), BF)}
-def load(n): c = np.load('%s/%s.npz' % (CL, n)); return c['v'], c['rest'], c['w'], [[int(x) for x in q if x >= 0] for q in c['f']]
+def load(n): c = np.load('%s/%s.npz' % (CL, dict(down='crew').get(n, n))); return c['v'], c['rest'], c['w'], [[int(x) for x in q if x >= 0] for q in c['f']]
 def paint(name, g, h):
     """colour (nearly white, or denim), roughness and a small relief in metres. g: pictures of the measures"""
     z, y, x = g['rest'][..., 2], g['rest'][..., 1], g['rest'][..., 0]; c = np.ones((N, N, 3)); rough = np.full((N, N), .86); H = np.zeros((N, N)); n1, n2, n3 = noise(N, 6, 1), noise(N, 40, 2), noise(N, 300, 3); px = g['px']; warp, weft = g['uv'][..., 0] * N, g['uv'][..., 1] * N
@@ -36,10 +36,10 @@ def paint(name, g, h):
             H += .0004 * n2 * np.exp(-(g['quilt'] / .012) ** 2); H -= .0012 * line(g['quilt'], 0, .0026); H += .0005 * line(g['quilt'], 0, .0006) * (np.sin(warp * .9) > 0); H += .0012 * ((hem < .022) | (cuff < .022)) - .0009 * line(hem, .0225, .0030) - .0009 * line(cuff, .0225, .0030)
         c *= (1 - .10 * line(seam, 0, .0012))[..., None]
     return np.clip(c, 0, 1), rough, H
-CUT = dict(boxy='tee', crew='hoodie', wide='jeans')      # the wider ones of the crowd are finished like these
+CUT = dict(down='puffer', boxy='tee', crew='hoodie', wide='jeans')      # the wider ones of the crowd are finished like these
 for name in A[3:]:
     cut_ = CUT.get(name, name)
-    v, rest, w, f = load(name); v, rest = calm(v, f, dict(crew=16, boxy=10).get(name) or dict(tee=7, jeans=22, hoodie=6, puffer=4)[cut_]), calm(rest, f, 0, 40); o = new(rest, f); m = o.data; nf = np.zeros(len(m.polygons) * 3); m.polygons.foreach_get('normal', nf); nf = nf.reshape(-1, 3); cf = np.zeros_like(nf).ravel(); m.polygons.foreach_get('center', cf); cf = cf.reshape(-1, 3); b = bmesh.new(); b.from_mesh(m); b.edges.ensure_lookup_table(); adj = np.array([[q.index for q in e.link_faces] for e in b.edges if len(e.link_faces) == 2]); b.free()
+    v, rest, w, f = load(name); v, rest = calm(v, f, dict(crew=16, boxy=10, down=20).get(name) or dict(tee=7, jeans=22, hoodie=6, puffer=4)[cut_]), calm(rest, f, 0, 40); o = new(rest, f); m = o.data; nf = np.zeros(len(m.polygons) * 3); m.polygons.foreach_get('normal', nf); nf = nf.reshape(-1, 3); cf = np.zeros_like(nf).ravel(); m.polygons.foreach_get('center', cf); cf = cf.reshape(-1, 3); b = bmesh.new(); b.from_mesh(m); b.edges.ensure_lookup_table(); adj = np.array([[q.index for q in e.link_faces] for e in b.edges if len(e.link_faces) == 2]); b.free()
     side = nf[:, 0] > 0
     if cut_ == 'jeans': side = majority((cf[:, 0] > R['thigh_l'][0] - .005 - .05 * np.clip((.9 - cf[:, 2]), 0, .2)).astype(int), adj, 30) + 2 * (cf[:, 1] > 0)
     else:
@@ -60,7 +60,7 @@ for name in A[3:]:
     for rg in rings:      # a sewn edge is an even one: ribbed cuffs lie round the wrist, hems hang in a few wide waves
         kind = 'low' if set(rg) <= set(low) else 'arm' if set(rg) <= set(arms) else 'top'
         if cut_ == 'jeans' and kind == 'top': continue
-        EDGE_ = {('jeans', 'low'): (.035, 3, 9), ('tee', 'arm'): (.05, 3, 9), ('tee', 'low'): (.05, 4, 9), ('hoodie', 'arm'): (.062, 2, .043), ('hoodie', 'low'): (.058, 5, 9), ('puffer', 'arm'): (.03, 2, .047), ('puffer', 'low'): (.04, 5, 9)}; deep, waves, most = {('crew', 'top'): (.045, 3, .073), ('boxy', 'top'): (.040, 3, .074)}.get((name, kind)) or EDGE_.get((cut_, kind), (.02, 5, 9)); dr = away(m, rest, rg); q = np.nonzero(dr < deep * 1.6)[0]; rr, vv = rest[rg], v[rg]; cr, cv = rr.mean(0), vv.mean(0); U_, _, Vt = np.linalg.svd((rr - cr).T @ (vv - cv)); Q = Vt.T @ np.diag([1, 1, np.sign(np.linalg.det(Vt.T @ U_.T))]) @ U_.T
+        EDGE_ = {('jeans', 'low'): (.035, 3, 9), ('tee', 'arm'): (.05, 3, 9), ('tee', 'low'): (.05, 4, 9), ('hoodie', 'arm'): (.062, 2, .043), ('hoodie', 'low'): (.058, 5, 9), ('puffer', 'arm'): (.03, 2, .047), ('puffer', 'low'): (.04, 5, 9)}; deep, waves, most = {('crew', 'top'): (.045, 3, .073), ('boxy', 'top'): (.040, 3, .074), ('down', 'top'): (.045, 3, .074)}.get((name, kind)) or EDGE_.get((cut_, kind), (.02, 5, 9)); dr = away(m, rest, rg); q = np.nonzero(dr < deep * 1.6)[0]; rr, vv = rest[rg], v[rg]; cr, cv = rr.mean(0), vv.mean(0); U_, _, Vt = np.linalg.svd((rr - cr).T @ (vv - cv)); Q = Vt.T @ np.diag([1, 1, np.sign(np.linalg.det(Vt.T @ U_.T))]) @ U_.T
         nr = np.linalg.svd(rr - cr)[2][2]; inn = rest[(dr > deep) & (dr < deep * 1.8)].mean(0) - cr; nr *= np.sign(nr @ inn); e1 = np.cross(nr, [0, 0, 1.] if abs(nr[2]) < .8 else [1., 0, 0]); e1 /= np.linalg.norm(e1); e2 = np.cross(nr, e1); th_ = np.arctan2((rest[q] - cr) @ e2, (rest[q] - cr) @ e1); n1_, f1, f2 = Q @ nr, Q @ e1, Q @ e2
         x = v[q] - cv; A_ = np.stack([f(k * th_) for k in range(waves + 1) for f in ((np.cos, np.sin) if k else (np.cos,))], 1); A2 = np.concatenate([A_, A_ * (dr[q] / deep)[:, None]], 1); near__ = np.exp(-(dr[q] / deep) ** 2)[:, None]; fit_ = lambda y: A2 @ np.linalg.solve((A2 * near__).T @ A2 + 1e-3 * np.eye(A2.shape[1]), (A2 * near__).T @ y); px_ = fit_(x @ f1), fit_(x @ f2); up_ = A_[:, :3] @ np.linalg.lstsq(A_[dr[q] < .002][:, :3], (x @ n1_)[dr[q] < .002], rcond=None)[0] + dr[q]; mean_ = np.hypot(*px_)[dr[q] < deep].mean(); k_ = min(1, most / mean_)
         to = cv + np.outer(px_[0] * k_, f1) + np.outer(px_[1] * k_, f2) + np.outer(up_ if kind == 'arm' or cut_ == 'jeans' else x @ n1_ * .1 + up_ * .9, n1_); t_ = np.clip((deep * 1.6 - dr[q]) / (deep * .6), 0, 1); t_ = (t_ * t_ * (3 - 2 * t_))[:, None]; v[q] = v[q] * (1 - t_) + to * t_; print('   edge', kind, 'radius %.3f to %.3f' % (mean_, mean_ * np.max(k_)), 'moved %.1f cm at most' % (100 * np.abs(to - (cv + x))[dr[q] < deep].max()))
@@ -72,8 +72,8 @@ for name in A[3:]:
     if name == 'wide':      # falls straight from the thigh and is widest at the shoe, instead of being gathered there
         for s_ in ('_l', '_r'): a_, b_ = J['calf' + s_] + [0, 0, .12], J['foot' + s_]; L_ = np.linalg.norm(b_ - a_); v = even(v, a_, b_, (v[:, 1] * a_[1] > 0) & (v[:, 2] < a_[2]), lambda t, R: R[0] + (.093 - R[0]) * np.clip(t / L_, 0, 1), lambda t: np.clip(t / .10, 0, 1), .045)
     if name == 'boxy':      # and the sleeve an even tube from the armpit down
-        for s_ in ('_l', '_r'): a_, b_ = J['upperarm' + s_], J['lowerarm' + s_]; k_ = (np.abs(rest[:, 1]) > abs(R['upperarm' + s_][1]) + .03) & (v[:, 1] * a_[1] > 0); v = even(v, a_, b_, k_, lambda t, R: np.where(t < .06, R, .060), lambda t: .8 * np.clip((t - .04) / .05, 0, 1) * np.clip((.20 - t) / .02, 0, 1), flat=.6)
-    if name in ('boxy', 'crew'):      # nowhere in the skin: there it would look into the dark, and the neck come through
+        for s_ in ('_l', '_r'): a_, b_ = J['upperarm' + s_], J['lowerarm' + s_]; k_ = (np.abs(rest[:, 1]) > abs(R['upperarm' + s_][1]) + .03) & (v[:, 1] * a_[1] > 0); v = even(v, a_, b_, k_, lambda t, R: np.where(t < .05, R, np.interp(t, [.05, .12, .22], [.060, .057, .055])), lambda t: .8 * np.clip((t - .04) / .05, 0, 1) * np.clip((.20 - t) / .02, 0, 1), flat=.6)
+    if name in ('boxy', 'crew', 'down'):      # nowhere in the skin: there it would look into the dark, and the neck come through
         for i in range(len(v)):
             q, n, _, d_ = trees['body'].find_nearest(Vector(v[i])); h_ = (Vector(v[i]) - q).dot(n)
             if d_ < .05 and h_ < .009: v[i] += np.array(n) * (.009 - h_)
@@ -91,7 +91,9 @@ for name in A[3:]:
     if cut_ == 'puffer':      # down in tubes, sewn through every 8 cm: round the body, and round the sleeves
         q = rest[:, 2].copy()
         for s_ in ('_l', '_r'): a_ = R['upperarm' + s_]; dx_ = R['hand' + s_] - a_; dx_ /= np.linalg.norm(dx_); t_ = (rest - a_) @ dx_; on = np.clip((np.abs(rest[:, 1]) - abs(a_[1]) - .0) / .02, 0, 1) * (np.sign(rest[:, 1]) == np.sign(a_[1])); q = q * (1 - on) + (t_ + R['upperarm_l'][2] % .066) * on
-        q += .003 * np.sin(rest[:, 1] * 31) * np.sin(rest[:, 2] * 17 + 1); tube = np.abs(np.sin(np.pi * q / .066)) ** .55; ends = np.clip(np.minimum(np.minimum(D['ring_low'], D['ring_top']), D['ring_arm']) / .05, .25, 1); n0 = pack.normals(v, vi[lp]); lump = np.sin(rest[:, 1] * 95 + 3 * np.sin(rest[:, 2] * 41)) * np.sin(rest[:, 2] * 78 + 2 * np.sin(rest[:, 1] * 37)); v = v + n0 * ((tube * (.0095 + .0016 * lump) - .002) * ends)[:, None]; D['quilt'] = np.minimum(q % .066, .066 - q % .066)
+        if name == 'down':      # no two tubes alike: some wider, filled unevenly, drawn in where they are sewn
+            q += .006 * np.sin(rest[:, 2] * 19 + 1) + .0045 * np.sin(rest[:, 1] * 9 + rest[:, 2] * 5) + .003 * np.sin(rest[:, 1] * 23 + 2); Q_ = .070; k_ = np.floor(q / Q_); u_ = q / Q_ % 1; y_ = rest[:, 1] + .3 * rest[:, 0]; fill = .82 + .20 * np.sin(k_ * 2.4 + 1) + .20 * np.sin(y_ * (17 + 3 * np.sin(k_ * 1.7)) + k_ * 2.1) + .13 * np.sin(y_ * 41 + k_ * 4.3); tube = (4 * u_ * (1 - u_)) ** .62; ends = np.clip(np.minimum(np.minimum(D['ring_low'], D['ring_top']), D['ring_arm']) / .05, .2, 1); n0 = pack.normals(v, vi[lp]); v = v + n0 * ((tube * .0165 * fill - .002) * ends)[:, None]; D['quilt'] = np.minimum(u_, 1 - u_) * Q_
+        else: q += .003 * np.sin(rest[:, 1] * 31) * np.sin(rest[:, 2] * 17 + 1); tube = np.abs(np.sin(np.pi * q / .066)) ** .55; ends = np.clip(np.minimum(np.minimum(D['ring_low'], D['ring_top']), D['ring_arm']) / .05, .25, 1); n0 = pack.normals(v, vi[lp]); lump = np.sin(rest[:, 1] * 95 + 3 * np.sin(rest[:, 2] * 41)) * np.sin(rest[:, 2] * 78 + 2 * np.sin(rest[:, 1] * 37)); v = v + n0 * ((tube * (.0095 + .0016 * lump) - .002) * ends)[:, None]; D['quilt'] = np.minimum(q % .066, .066 - q % .066)
     if UNDER[name]:      # the hem hangs in one piece: which leg carries it changes little by little across the front
         ed_ = np.zeros(len(m.edges) * 2, int); m.edges.foreach_get('vertices', ed_); ed_ = ed_.reshape(-1, 2); cn_ = np.bincount(ed_.ravel(), minlength=len(v))[:, None]; w2 = w.copy(); torso_ = np.abs(rest[:, 1]) < .24
         for _ in range(110): s_ = np.zeros_like(w2); np.add.at(s_, ed_[:, 0], w2[ed_[:, 1]]); np.add.at(s_, ed_[:, 1], w2[ed_[:, 0]]); w2 = .4 * w2 + .6 * s_ / cn_

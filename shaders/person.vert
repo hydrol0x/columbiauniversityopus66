@@ -10,11 +10,12 @@ out vec3 vUV; flat out vec2 vK;
 void main() {
     int row = int(iRow + .5); ivec4 b = ivec4(aB + .5) * 3; vec4 A = vec4(0), B = vec4(0), C = vec4(0);
     for (int k = 0; k < 4; k++) if (aW[k] > 0.) { A += texelFetch(uBones, ivec2(b[k], row), 0) * aW[k]; B += texelFetch(uBones, ivec2(b[k] + 1, row), 0) * aW[k]; C += texelFetch(uBones, ivec2(b[k] + 2, row), 0) * aW[k]; }
-    vec3 at = texelFetch(uBones, ivec2(264, row), 0).xyz; vec4 p = vec4(aP, 1.);
+    vec3 P = aP; if (aX.y == 10. && (int(texelFetch(uBones, ivec2(265, row), 0).w + .5) & 4096) != 0) { float arm = 0.; for (int k = 0; k < 4; k++) { float q = float(b[k] / 3); if ((q > 6.5 && q < 11.5) || (q > 18.5 && q < 23.5)) arm += aW[k]; } P = mix(P - aN.xyz * .006, vec3(-.03, sign(aP.y) * .175, 1.36), smoothstep(.35, .6, arm)); }      // a shirt worn under a jacket lies closer, and its sleeves are drawn in to the shoulder: they came through those of the jacket
+    vec3 at = texelFetch(uBones, ivec2(264, row), 0).xyz; vec4 p = vec4(P, 1.);
 #ifndef SHADOW
     p.z = min(p.z, texelFetch(uBones, ivec2(265, row), 0).x);      // through its own eyes a person sees no collar: it is folded away under the camera
 #endif
-    vec3 w = at + vec3(dot(A, p), dot(B, p), dot(C, p)); vK = aX.xy; float worn = 0.; if (aX.y == 4. || aX.y > 9.5) { int s = int(texelFetch(uBones, ivec2(265, row), 0).w + .5); worn = float(aX.y == 4. ? s >> 8 : aX.y == 10. ? s & 15 : s >> 4 & 15); vK.x += worn; } vUV = vec3(aUV, aX.z / 255.);
+    vec3 w = at + vec3(dot(A, p), dot(B, p), dot(C, p)); vK = aX.xy; float worn = 0.; if (aX.y == 4. || aX.y > 9.5) { int s = int(texelFetch(uBones, ivec2(265, row), 0).w + .5); worn = float(aX.y == 4. ? s >> 8 & 1 : aX.y == 10. ? s & 15 : s >> 4 & 15); vK.x += worn; } vUV = vec3(aUV, aX.z / 255.);
 #ifdef SHADOW
     gl_Position = uLVP * vec4(w, 1.);
 #else
