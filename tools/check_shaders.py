@@ -114,5 +114,10 @@ if cpp:
                     if x > most.get(k, (0, ''))[0]: most[k] = (x, who)
                     if x > LEAST[k]: print('%s: %d %s, but a telephone may have only %d' % (who, x, k, LEAST[k])); bad = 1
     if '-v' in sys.argv:
-        for k, (x, who) in most.items(): print('%4d of %5d %s: %s' % (x, LEAST[k], k, who))
+        for k, (x, who) in most.items(): print('%4d of %5d %s: %s' % (x, LEAST[k], k, who))# two calls that return nothing joined by a comma: a graphics card takes it, a browser does not
+none = {m[1] for s in src.values() for m in re.finditer(r'\bvoid\s+(\w+)\s*\(', s)}
+for f, s in src.items():
+    for n, l in enumerate(s.split('\n'), 1):
+        for m in re.finditer(r'\),\s*(\w+)\(', l):
+            if m[1] in none: print('%s:%d: %s() returns nothing and stands after a comma' % (os.path.basename(f), n, m[1])); bad = 1
 sys.exit(bad)

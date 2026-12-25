@@ -3,7 +3,10 @@
 // Plan and levels: 2017 lidar; what is there and how it looks: the walking tour (278, 286, 312, 346 to 350, 394 to 404, 1212 to 1230).
 #include "campus.h"
 #include "railkit.h"
+#include "print.h"
+#include "lettering.h"
 namespace {
+const float SHEET = .70710678f;      // the herringbone sheet lies at 45 degrees
 const Tint CHEEK{206, 200, 188}, STEEL{62, 64, 66}, GAP{12, 12, 13}, PLATE{150, 164, 160};
 // block with softly worn upper edges, standing in the current frame; the top may slope from za to zb along x
 void coped(MeshBuilder& m, float x0, float x1, float y0, float y1, float z0, float za, float zb, Mat mt, float e = .028f) {
@@ -37,12 +40,40 @@ void slot(World& w, vec2 a, vec2 b, float wd = .16f) {
 void cover(World& w, float x, float y, float s = .58f) {      // pale chequer plate in a dark frame
     MeshBuilder& m = w.st; m.frame({x, y, w.groundZ(x, y)}); const float h = s / 2, k = s * .39f; m.tint = GAP; m.quad({-h, -k, .003f}, {h, -k, .003f}, {h, k, .003f}, {-h, k, .003f}, M_DARK); m.tint = {140, 146, 145}; const float e = .012f; m.quad({-h + e, -k + e, .007f}, {h - e, -k + e, .007f}, {h - e, k - e, .007f}, {-h + e, k - e, .007f}, M_CONCRETE); m.frame({0, 0, 0}); m.tint = {};
 }
+// a border of the paving's own bricks round a cover: s stretchers along its sides, S soldiers standing to it; hx, hy half the opening
+void bricksRound(World& w, vec2 c, float hx, float hy, const char* rows, uint64_t seed) {
+    MeshBuilder& m = w.st; const float BW = .0590f, BL = .2065f; Rng g(seed); m.frame({0, 0, 0}); m.tint = {52, 44, 42};      // the sand in the joints below
+    float all = 0; for (const char* r = rows; *r; r++) all += *r == 'S' ? BL : BW; auto Z = [&](float x, float y, float up) { return vec3{x, y, w.groundZ(x, y) + up}; }; auto bed = [&](float x0, float y0, float x1, float y1) { m.quad(Z(x0, y0, .0022f), Z(x1, y0, .0022f), Z(x1, y1, .0022f), Z(x0, y1, .0022f), M_CONCRETE); };
+    bed(c.x - hx - all, c.y - hy - all, c.x + hx + all, c.y - hy); bed(c.x - hx - all, c.y + hy, c.x + hx + all, c.y + hy + all); bed(c.x - hx - all, c.y - hy, c.x - hx, c.y + hy); bed(c.x + hx, c.y - hy, c.x + hx + all, c.y + hy);
+    auto one = [&](vec2 o, vec2 d, float l, float h, bool along) {      // one brick: its picture is one whole brick of the herringbone sheet (area_edging.cpp)
+        const vec2 s{-d.y, d.x}; const int i = g.i(14), j = g.i(4); const bool f = g.f() < .5f, q = g.f() < .5f; const float up = .0034f + .0016f * g.f(); m.tint = {}; auto uv = [&](float a, float b) { float u = along ? a : b, v = along ? b : 1 - a; if (f) u = 1 - u; if (q) v = 1 - v; const float A = i * BW + j * BL + clampf(u, .001f, .999f) * BL, B = -i * BW + j * BL + clampf(v, .004f, .996f) * BW; return vec2{(A - B) * SHEET, (A + B) * SHEET}; };
+        uint32_t id[4]; for (int k = 0; k < 4; k++) { const float a = k == 1 || k == 2, b = k > 1; const vec2 p = o + d * (.0012f + a * (l - .0024f)) + s * (.0012f + b * (h - .0024f)), t = uv(a, b); id[k] = m.vert(Z(p.x, p.y, up), {0, 0, 1}, t.x, t.y, M_HERRINGBONE); m.v[id[k]].ex[1] = 1; } m.i.insert(m.i.end(), {id[0], id[1], id[2], id[0], id[2], id[3]}); };
+    float v = 0; for (const char* r = rows; *r; r++) { const bool so = *r == 'S'; const float h = so ? BL : BW, X = hx + v, Y = hy + v; for (int e = 0; e < 4; e++) {      // two long rows run through, the two others fit between them
+            const bool wide = e < 2; const float L = wide ? 2 * (X + h) : 2 * Y; const vec2 d = e == 0 ? vec2{-1, 0} : e == 1 ? vec2{1, 0} : e == 2 ? vec2{0, 1} : vec2{0, -1}, o = c + (e == 0 ? vec2{X + h, -Y} : e == 1 ? vec2{-X - h, Y} : e == 2 ? vec2{-X, -Y} : vec2{X, Y});
+            const int n = std::max(1, int(L / (so ? BW : BL) + .5f)); const float step = L / n; for (int k = 0; k < n; k++) one(o + d * (step * k), d, step, h, !so); } v += h; }
+    m.tint = {};
+}
+// gully under a pressed steel sheet with round holes, galvanised, in a raised frame of the same steel, a row of bricks round it (film of September 2026, 688 and 692)
+void sieve(World& w, float x, float y) {
+    const float hx = .235f, hy = .285f; if (w.proto("gully_sieve") < 0) signProto(w, "gully_sieve", {7, 16, 90}, [=](MeshBuilder& b, int l) {
+        const Tint Z{146, 156, 158}, D{104, 111, 113}; b.tint = {20, 20, 21}; b.quad({-hx - .012f, -hy - .012f, .003f}, {hx + .012f, -hy - .012f, .003f}, {hx + .012f, hy + .012f, .003f}, {-hx - .012f, hy + .012f, .003f}, M_DARK);
+        const float f = .024f; b.tint = Z; b.box({-hx, -hy, -.02f}, {hx, -hy + f, .0085f}, M_SASH, 16); b.box({-hx, hy - f, -.02f}, {hx, hy, .0085f}, M_SASH, 16); b.box({-hx, -hy + f, -.02f}, {-hx + f, hy - f, .0085f}, M_SASH, 16); b.box({hx - f, -hy + f, -.02f}, {hx, hy - f, .0085f}, M_SASH, 16);
+        const float sx = hx - f - .004f, sy = hy - f - .004f; b.tint = l ? D : Z; b.quad({-sx, -sy, .0062f}, {sx, -sy, .0062f}, {sx, sy, .0062f}, {-sx, sy, .0062f}, M_SASH); if (l == 2) return;
+        b.tint = {14, 14, 15}; const int nx = 15, ny = 18, s = l ? 4 : 8; for (int i = 0; i < nx; i++) for (int j = 0; j < ny; j++) { const float u = sx * (-.93f + 1.86f * i / (nx - 1)), v = sy * (-.94f + 1.88f * j / (ny - 1)); std::vector<vec3> p; for (int k = 0; k < s; k++) { const float a = 2 * PI * (k + .5f) / s; p.push_back({u + .0082f * std::cos(a), v + .0082f * std::sin(a), .0068f}); } b.poly(p, M_DARK); } b.tint = {}; });
+    bricksRound(w, {x, y}, hx + .012f, hy + .012f, "s", uint64_t(x * 100)); w.put("gully_sieve", {x, y, w.groundZ(x, y) + .002f}, 0);
+}
+// flat cover of galvanised sheet over a shaft, worn blank where feet go, in three courses of brick (692)
+void sheet(World& w, float x, float y, float hx, float hy) {
+    MeshBuilder& m = w.st; bricksRound(w, {x, y}, hx + .010f, hy + .010f, "sSs", uint64_t(x * 100) + 7); auto P = [&](float a, float b, float up) { return vec3{x + a, y + b, w.groundZ(x + a, y + b) + up}; }; auto q = [&](float a, float b, float up, Mat k) { m.quad(P(-a, -b, up), P(a, -b, up), P(a, b, up), P(-a, b, up), k); };
+    m.tint = GAP; q(hx + .010f, hy + .010f, .003f, M_DARK); m.tint = {112, 119, 120}; q(hx, hy, .0055f, M_SASH); m.tint = {150, 158, 159}; q(hx - .004f, hy - .004f, .0068f, M_SASH); m.tint = {92, 98, 99}; for (vec2 s : {vec2{-1, -1}, vec2{1, -1}, vec2{1, 1}, vec2{-1, 1}}) { std::vector<vec3> c; for (int k = 0; k < 10; k++) c.push_back(P(s.x * (hx - .06f) + .011f * std::cos(PI * k / 5), s.y * (hy - .06f) + .011f * std::sin(PI * k / 5), .0074f)); m.poly(c, M_SASH); } m.tint = {};
+}
 void stands(World& w);
 void ironwork(World& w) {
     slope(w);
     for (auto& g : std::vector<vec3>{{-22.9f, 39.0f, 0}, {-23.4f, 42.6f, 0}, {-39.6f, 38.6f, 90}, {-42.9f, 38.1f, 90}, {42.85f, 4.1f, 90}, {42.8f, -13.3f, 90}, {42.8f, 16.6f, 90}, {42.8f, 11.3f, 90}, {42.8f, -18.0f, 90}, {22.3f, -47.4f, 0}, {22.5f, 39.2f, 0}}) grate(w, g.x, g.y, g.z);
     slot(w, {-27.6f, 38.6f}, {-27.6f, 42.9f}); slot(w, {-26.0f, 35.6f}, {-24.2f, 35.6f}, .22f); slot(w, {-39.2f, 38.3f}, {-38.7f, 38.3f}); slot(w, {38.6f, -26.9f}, {38.6f, -24.2f}); slot(w, {-28.0f, -127.31f}, {-36.7f, -127.31f}, .14f);      /* the last along the kerb south of the steps (owner's film, 86) */
-    for (vec2 q : {vec2{70.3f, -63.4f}, vec2{76.1f, -63.5f}, vec2{96.5f, -63.6f}, vec2{103.7f, -65.2f}, vec2{109.0f, -65.2f}, vec2{52.6f, -72.7f}}) cover(w, q.x, q.y);
+    for (vec2 q : {vec2{63.5f, -62.95f}, vec2{70.3f, -63.4f}, vec2{75.3f, -63.5f}, vec2{96.5f, -63.45f}}) sieve(w, q.x, q.y);      // read off the film's ground unrolled into a plan, against the bands of granite (sept 678 to 710)
+    for (vec2 q : {vec2{103.7f, -65.2f}, vec2{109.0f, -65.2f}}) sheet(w, q.x, q.y, .30f, .24f); cover(w, 52.6f, -72.7f);
 }
 // kind, x, y, scale; colours of late December
 struct Bush { const char* n; float x, y, s; Tint t; };

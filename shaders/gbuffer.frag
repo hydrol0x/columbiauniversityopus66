@@ -107,6 +107,8 @@ in vec4 vEd; vec4 gEd;
 // wear and dirt of the flat ground, kept faint: multiplies the albedo, a.w scales the roughness
 // a line w metres wide, d metres from its middle
 float line(float d, float w, float px) { return clamp((w * .5 - abs(d)) / px + .5, 0., 1.) * min(1., w / px); }
+// a joint drawn into wet concrete with an iron (sept 1222): a dark groove a finger wide, and on either side the smooth pale margin the sole of the iron has left
+float tooled(float d, float px) { return (1. - .74 * line(d, .013, px)) * (1. - .13 * exp(-d * 60.)) * (1. + .055 * smoothstep(.012, .02, d) * smoothstep(.062, .052, d) * clamp(1.6 - px * 60., 0., 1.)); }
 // cast covers set in the ground: at most one in each cell, r metres in radius. x darkening of the iron, y ring of newer paving round it
 vec2 cover(vec2 p, float cell, float r, float dens, float px) {
     vec2 c = floor(p / cell), h = hash22(c + 77.), g = hash22(c + 919.); if (g.x > dens) return vec2(0); r *= .8 + .4 * g.y; vec2 d = p - (c + mix(vec2(.2), vec2(.8), h)) * cell; float l = length(d); if (l > r * 2.) return vec2(0);
@@ -159,30 +161,32 @@ vec4 wear(int mat, vec2 p, float px) {
 #else
     vec4 a = vec4(1); float n = vnoise(p * .31 + 3.) * .6 + vnoise(p * 1.13) * .4;
     if (IS(WALKM)) {                                      // cast flags of five feet, scored joints with a tooled border, many renewed in other mixes; every fourth joint is an open one; gum everywhere
-        vec2 q = p / 1.524, id = floor(q), f = fract(q), d = min(f, 1. - f) * 1.524, h, run; float near = clamp(1.6 - px * 90., 0., 1.), e, wide; Slab sl;
-        if (slabHere(p, sl)) { e = sl.d; wide = sl.wide; h = hash22(vec2(sl.n, 303.)); run = hash22(vec2(floor(sl.n * .25), 61.)); gTilt = slabTilt(sl.n) * .6; f = fract(p * mat2(.8, .6, -.6, .8) * .23 + h); }      // laid by tools/paving.py: neighbours poured together share the upper bits of their number
+        vec2 q = p / 1.524, id = floor(q), f = fract(q), d = min(f, 1. - f) * 1.524, h, run; float near = clamp(1.6 - px * 90., 0., 1.), e, wide, lip = 1.; Slab sl;
+        if (slabHere(p, sl)) { e = sl.d; wide = sl.wide; h = hash22(vec2(sl.n, 303.)); run = hash22(vec2(floor(sl.n * .25), 61.)); gTilt = slabTilt(sl.n) * .6; lip = slabLip(floor(sl.n * .25), floor(sl.nb * .25), sl.d, px); f = fract(p * mat2(.8, .6, -.6, .8) * .23 + h); }      // laid by tools/paving.py: neighbours poured together share the upper bits of their number
         else { vec2 far = step(3.5, mod(id + step(.5, f) + .5, 4.)); e = min(d.x, d.y); wide = d.x < d.y ? far.x : far.y; h = hash22(id + 303.); run = hash22(vec2(floor(id.x * .5 + .5 * mod(floor(id.y / 3.), 2.)), floor(id.y / 3.)) + 61.); }
         gJoint = e; float t = h.x * .28 + run.x * .72;
         if (p.x > 100.) a.rgb *= 1.38;      // the flags of Amsterdam Avenue are newer and paler than those of Broadway
         a.rgb *= mix(.68, 1.32, t) * mix(vec3(1.06, 1., .90), vec3(.96, 1., 1.05), run.y); if (h.y > .93) a.rgb *= vec3(1.17, 1.18, 1.20); else if (h.y < .07) a.rgb *= .74;
         a.rgb = mix(a.rgb, vec3(1.62, 1.63, 1.60) * (p.x > 100. ? 1.15 : 1.), .85 * step(.94, run.x) * step(.5, h.x));      // cast anew this year, one or a few together, still pale (oct23 640, 2290)
-        float jl = line(e, mix(.009, .017, wide), px); a.rgb *= 1. - .62 * jl; a.rgb = mix(a.rgb, vec3(2.5), .75 * step(.55, run.y) * jl * wide * smoothstep(.35, .5, vnoise(p * 3.1))); a.rgb *= 1. + near * .07 * smoothstep(.050, .046, e) * step(.35, run.x) - .16 * exp(-e * 34.) - .05 * exp(-e * 7.);
+        float jl = line(e, mix(.009, .017, wide), px); a.rgb *= 1. - .62 * jl; a.rgb = mix(a.rgb, vec3(2.5), .75 * step(.55, run.y) * jl * wide * smoothstep(.35, .5, vnoise(p * 3.1))); a.rgb *= 1. + near * .07 * smoothstep(.050, .046, e) * step(.35, run.x) - .16 * exp(-e * 34.) - .05 * exp(-e * 7.); a.rgb *= lip;
         if (h.x * h.y > .62) { float ck = (f.y - mix(h.x, 1. - h.y, f.x)) * 1.3 + .22 * (vnoise(vec2(f.x * 4.1, h.x * 40.)) - .5) + .05 * (vnoise(vec2(f.x * 27., 3.)) - .5); a.rgb *= 1. - .55 * line(ck, .005, px); }
         float s1 = vnoise(p * vec2(1.9, .55) + 31.), s2 = vnoise(p * 5.3 + 7.); a.rgb *= 1.06 - .17 * smoothstep(.42, .82, s1 * .7 + s2 * .3) - .10 * smoothstep(.35, .75, n);
         if (px < .2) { a.rgb *= 1. - .50 * spots(p, .47, .011, .030, .60, px) - .42 * spots(p + 7.7, .21, .005, .013, .34, px); vec2 cv = cover(p + 3.1, 8.3, .21, .26, px); a.rgb *= (1. - cv.x) * (1. + .10 * cv.y); a.w = 1. - .25 * step(.4, cv.x); }
     } else if (IS(SLABM)) {                               // smooth poured concrete: slow clouds of tone, scored joints outside the engineering plaza, little gum, a run of dirt here and there
         a.rgb *= .955 + .09 * smoothstep(.25, .75, n) - .045 * smoothstep(.60, .85, vnoise(p * vec2(.9, 2.7) + 13.)); a.rgb *= 1. - .30 * spots(p, .9, .008, .020, .30, px) - .09 * spots(p + 5.1, 1.7, .04, .16, .35, px);
         Slab sl; if (p.x > -53.3 && p.x < -43.3 && p.y > 97.9 && p.y < 124.72) a.rgb *= 1. - .10 * smoothstep(.52, .74, vnoise(p * vec2(1.1, .7) + 5.) * .6 + vnoise(p * 4.7) * .4);      // the walk above the gymnasium: broad bays, their joints are drawn in area_northplaza.cpp
-        else if (slabHere(p, sl)) { vec2 h = hash22(vec2(sl.n, 303.)); gTilt = slabTilt(sl.n); gJoint = sl.d; a.rgb *= (.93 + .13 * h.x) * mix(vec3(1.02, 1., .97), vec3(.985, 1., 1.02), h.y) * (1. - .55 * line(sl.d, .009, px)) * (1. - .12 * exp(-sl.d * 24.)); }      // laid by tools/paving.py
+        else if (slabHere(p, sl)) { vec2 h = hash22(vec2(sl.n, 303.)); gTilt = slabTilt(sl.n); gJoint = sl.d; a.rgb *= (.93 + .13 * h.x) * mix(vec3(1.02, 1., .97), vec3(.985, 1., 1.02), h.y) * tooled(sl.d, px) * slabLip(sl.n, sl.nb, sl.d, px); }      // laid by tools/paving.py
         else if (p.y < 116.) { bool crt = p.y > 42.9 && p.y < 60.1 && abs(abs(p.x) - 20.4) < 7.2; vec2 s = crt ? vec2(.835, .90) : vec2(1.524);      // before Uris: bluestone, joints in line both ways, one slab in eight of a purplish tan (372, 374)
-            vec2 q = crt ? vec2(abs(p.x) - 17.46, p.y - 45.7) / s : p / s + vec2(.31, .47), id = floor(q), f = fract(q), d = min(f, 1. - f) * s, h = hash22(id + 303.); float e = min(d.x, d.y); gJoint = e; if (crt) a.rgb *= h.y > .87 ? vec3(1.12, .97, 1.) : mix(vec3(.90, .93, .92), vec3(1.05, 1.04, 1.03), h.y); a.rgb *= (.93 + .13 * h.x) * (1. - .55 * line(e, .009, px)) * (1. - .12 * exp(-e * 24.)); }
+            vec2 q = crt ? vec2(abs(p.x) - 17.46, p.y - 45.7) / s : p / s + vec2(.31, .47), id = floor(q), f = fract(q), d = min(f, 1. - f) * s, h = hash22(id + 303.); float e = min(d.x, d.y); gJoint = e; if (crt) a.rgb *= h.y > .87 ? vec3(1.12, .97, 1.) : mix(vec3(.90, .93, .92), vec3(1.05, 1.04, 1.03), h.y); a.rgb *= (.93 + .13 * h.x) * tooled(e, px); }
     } else if (IS(ASPH)) {                                // terraces keep only a broad unevenness; streets have wheel tracks along the traffic, paving seams, cuts filled later, tarred cracks, oil and covers
         a.rgb *= .955 + .09 * smoothstep(.2, .8, n); a.rgb *= 1. + .17 * (vnoise(p * 3.1 + 17.) - .5) + .13 * (vnoise(p * 1.3 + 41.) - .5); if (p.x > -117. && p.x < 118. && p.y > -262. && p.y < 200.) { a.rgb *= 1. - .10 * spots(p, 1.3, .03, .12, .3, px); a.rgb *= 1. + .16 * spots(p + 9.1, .8, .05, .26, .30, px); return a; }
         a.rgb *= mix(.70, 1., smoothstep(-122., -90., p.x)); if (vE.x > .93 && vE.x < .95) { a.rgb *= 1. - .10 * spots(p, 1.3, .03, .12, .3, px); return a; }      /* walks of the parks (ex[0] 240) know no lanes, trenches and tar */      // Broadway and Riverside Drive are paved darker than Amsterdam Avenue
         a.rgb *= vec3(.965, .925, .905); if (px < .004) a.rgb *= 1. + .55 * spots(p, .017, .0022, .0055, .34, px) - .22 * spots(p + 3.3, .021, .002, .006, .30, px);      // neutral grey next to the concrete of the gate and the brick in overcast (walking tour, 10 and 18 s: 1 : 2.1 and 1 : 1.2); pale and dark chippings in the worn surface
         bool ns = (p.x > -162. && p.x < -122.) || (p.x > 119. && p.x < 148.) || (p.x > -246. && p.x < -227.) || p.x < -297. /* Riverside Drive */; vec2 q = ns ? p.yx : p; float tr = (.5 + .5 * cos(q.y * 3.81 + .8 * vnoise(vec2(q.x * .03, 7.)))) * (.4 + .6 * vnoise(vec2(q.x * .05, q.y * .6))); a.rgb *= .965 + .09 * tr; a.w = 1. - .12 * tr;
         a.rgb *= 1. - .13 * smoothstep(.55, .85, vnoise(vec2(q.x * .055, q.y * 1.7 + 9.))) * (1. - tr);
-        vec2 cs = vec2(13., 3.4), c = floor(q / cs), h = hash22(c + 401.), g = hash22(c + 433.); bool known = p.y < -80. && p.y > -135. && ((p.x > -158. && p.x < -124.) || (p.x > 122. && p.x < 149.)); if (h.x < .20 && !known /* its repairs are in the table of marks */) { vec2 hs = cs * mix(vec2(.06, .14), vec2(.40, .44), g), dd = abs(q - (c + .5) * cs) - hs; float e = max(dd.x, dd.y) + .012 * (vnoise(q * 7.) - .5); a.rgb *= mix(1., h.y < .65 ? .82 : 1.10, clamp(.5 - e / px, 0., 1.)); a.rgb *= 1. - .55 * line(e, .030, px); }
+        float dip = 1. - smoothstep(.06, .30, px); vec2 gr = vec2(0.); if (dip > 0.) { vec2 f = vec2(.27, .41); gr = vec2(vnoise((q + vec2(.3, 0.)) * f + 77.) - vnoise((q - vec2(.3, 0.)) * f + 77.), vnoise((q + vec2(0., .3)) * f + 77.) - vnoise((q - vec2(0., .3)) * f + 77.)) * (.022 / .6); gr.y += .021 * sin(q.y * 3.81 + .8 * vnoise(vec2(q.x * .03, 7.))) * (.3 + .7 * vnoise(vec2(q.x * .05, q.y * .6))); }      // the slope of the surface itself: long waves of a finger's breadth, ruts of 5 mm where the wheels run
+        vec2 cs = vec2(13., 3.4), c = floor(q / cs), h = hash22(c + 401.), g = hash22(c + 433.); bool known = p.y < -80. && p.y > -135. && ((p.x > -158. && p.x < -124.) || (p.x > 122. && p.x < 149.)); if (h.x < .20 && !known /* its repairs are in the table of marks */) { vec2 hs = cs * mix(vec2(.06, .14), vec2(.40, .44), g), dd = abs(q - (c + .5) * cs) - hs; float e = max(dd.x, dd.y) + .012 * (vnoise(q * 7.) - .5); a.rgb *= mix(1., h.y < .65 ? .82 : 1.10, clamp(.5 - e / px, 0., 1.)); a.rgb *= 1. - .55 * line(e, .030, px); if (dip > 0. && h.y > .3) gr += (dd.x > dd.y ? vec2(sign(q.x - (c.x + .5) * cs.x), 0.) : vec2(0., sign(q.y - (c.y + .5) * cs.y))) * .055 * (h.y - .2) * smoothstep(-.34, -.10, e) * smoothstep(.03, -.04, e); }      /* a trench that was filled sinks for years */
+        gTilt = -(ns ? gr.yx : gr) * dip;
         if (px > .2) return a;                               // too far for seams, cracks, oil and covers
         float sm = (fract(q.y / 3.35 + .21) - .5) * 3.35 + .05 * (vnoise(vec2(q.x * 1.3, 3.)) - .5); float seam = line(sm, .012, px) * smoothstep(.60, .72, vnoise(vec2(q.x * .33, floor(q.y / 3.35 + .21)))), hair = 0.; a.rgb *= 1. - .22 * seam;
         float ck = floor(q.x / 9.3), xc = (ck + .25 + .5 * hash11(ck + 17.)) * 9.3 - q.x + 1.7 * (vnoise(vec2(q.y * .38, ck)) - .5) + .30 * (vnoise(vec2(q.y * 2.3, ck)) - .5) + .05 * (vnoise(vec2(q.y * 13., ck)) - .5), here = smoothstep(.40, .46, vnoise(vec2(q.y * .21 + 5., ck * 3.7)));
@@ -254,7 +258,7 @@ bool cornerCut(vec2 st, float inv, float layer, float depth, float fe, vec3 T, v
     for (int i = 0; i < M + 4; i++) {
         if (i >= M) { if (!hit) break; p = (p + pp) * .5; } else p = D * (float(i) + jit) / float(M);
         o = sl * p; vec4 d = gEd + vec4(-o.x, o.x, -o.y, o.y); bool tb = min(d.x, d.y) > min(d.z, d.w); float s; if (!tb) { s = d.x < d.y ? 1. : -1.; e = min(d.x, d.y); O = T * s; } else { s = d.z < d.w ? 1. : -1.; e = min(d.z, d.w); O = B * s; } if (e < 0.) return false;
-        float al = tb ? ax + o.x : at + o.y; r = (.0025 + .010 * smoothstep(.60, .92, vnoise(vec2(al * 13., ax * .7 + at * .3 * float(tb)))) + .002 * vnoise(vec2(al * 70., 3.))) * fe; r = max(r, c.b); dA = dB = 0.;
+        float al = tb ? ax + o.x : at + o.y; r = (.0025 + .006 * smoothstep(.70, .95, vnoise(vec2(al * 13., ax * .7 + at * .3 * float(tb)))) + .002 * vnoise(vec2(al * 70., 3.))) * fe; r = max(r, c.b); dA = dB = 0.;
         if (depth > 0.) { vec2 q = st + o * inv, w = (tb ? vec2(0., s) : vec2(s, 0.)) * inv; dA = depth * fe * (1. - textureLod(uAlb, vec3(q, layer), 0.).a); dB = depth * fe * (1. - max(textureLod(uAlb, vec3(q + w * (e - .018), layer), 0.).a, textureLod(uAlb, vec3(q + w * (e - (tb ? .030 : .055)), layer), 0.).a)); }
         if (ashlar) dB += .006 * fe * (1. - smoothstep(.0015, .006, abs(tb ? jd.x : jd.y)));
         bool solid = p >= dA && e >= dB && !(p < r && e < r && length(vec2(r - p, r - e)) > r);
@@ -314,6 +318,12 @@ void main() {
     vec3 N = normalize(vN), V = normalize(uCam.xyz - vP); bool back = !gl_FrontFacing && uKind == 0; if (back) N = -N;
 #ifndef INST
     bvec4 inner = lessThan(vEd, vec4(0.)); gEd = back ? vec4(1000.) : mix(vEd, vec4(1000.), inner); gIn = back ? vec4(99.) : mix(vec4(99.), -vEd, inner);
+#if DMIN < 34 && CCUT && !defined(NO_CORNERS)
+    if (back) {      // seen through the strip that cornerCut took off the edge of its neighbour, the inside of this face would draw a black line along every arris: there it is taken off too
+        vec4 q = mix(vEd, vec4(1000.), inner); float e = min(min(q.x, q.y), min(q.z, q.w)); if (e < .07 && gl_FragCoord.w > 1. / 34.) {
+            vec3 n0 = normalize(vN), T = abs(n0.z) > .72 ? normalize(vec3(1, 0, 0) - n0 * n0.x) : normalize(vec3(-n0.y, n0.x, 0.)), B = cross(n0, T); if (n0.z < -.72) B = -B; bool tb = min(q.x, q.y) > min(q.z, q.w); vec3 d = tb ? T : B, E = vP + (tb ? B * (q.z < q.w ? q.z : -q.w) : T * (q.x < q.y ? q.x : -q.y)); d *= dot(d, vec3(.61, .53, .59)) < 0. ? -1. : 1.; float al = dot(E, d); if (e < max(.015, vMat == STEPM || vMat == STEPPINK ? 0. : 1.1 * biteOf(al, dot(floor((E - d * al) * 3. + .013), vec3(1., 7., 13.))))) discard; }
+    }
+#endif
 #endif
     float dist = length(uCam.xyz - vP); vec3 gN = N; int mat = vMat; vec3 emit = vec3(0); float ao = vE.z, cls = 0.; vec3 alb; float rough, metal = 0., sunVis = 1.;
     vec3 tint = vC.rgb * vC.rgb * (vC.rgb * .3 + .7);      // approx sRGB to linear
@@ -464,6 +474,7 @@ void main() {
         vec2 bo = vec2(0.), bid = vec2(0.); float tone = 0.; vec2 jd = vec2(1.); bool ashlar = false, bond = CBOND > 0 && (CBOND > 1 || m2.z > 0.), pale = paleMat(mat); Stone stn; stn.jd = vec2(1.); stn.h = stn.bo = vec2(.5); stn.open = 0.;
         vec2 slab = vec2(0.); vec3 slT = T; float row = floor(vE.x * 255. + .5); bool laid = false;
         Cath cb; float cpx = 0.; if (IS(CATHST)) { cpx = max(length(dFdx(vP)), length(dFdy(vP))) * .7 + 1e-4; cathBlock(vP, T, vUV, cpx, cb); bo = hash22(cb.id + 5.); }
+        if (bond) st.y += courseWave(vP) * inv;      // laid by eye and settled since: no course is quite level
         if (bond) bo = brickPick(st, gx, gy, m2.zw, tone, bid); else if ((IS(SCHISTM) || IS(RUBBLE)) && m0.w == 21.) bo = rubblePick(st);
 #ifndef INST
         else if (vE.y > 0. && (step1 || ((IS(GRANITEM) || IS(PINKGRAN) || IS(PALEGR)) && vE.w == 0. && vE.y < .999))) {      // steps, copings, kerbs: slabs end to end (stone.glsl, longStones() in world.cpp)
@@ -602,7 +613,8 @@ void main() {
             paleFace(mat, ashlar, flags == 1, stn, ashlar ? vec2(dot(vP.xy, T.xy), vP.z) : abs(gN.z) > .72 ? vP.xy : uv, gN, T, B, vec3(.41, .337, .25) * m0.rgb * tint, hz, alb, N, rough, ao);
         } else if (FLAG(1)) {                      // large-scale weathering
             bool wall = abs(gN.z) < .5, brick = bond || IS(STACKB) || IS(QUARRY) || IS(ECBRICK); vec2 q = abs(gN.z) > .72 ? vP.xy : uv; float a = texture(uAlb, vec3(q * .043, 23.)).g + texture(uAlb, vec3(q * .0117 + .37, 23.)).g; alb *= clamp(1. + (a / .53 - 1.) * (IS(ECBRICK) ? .20 : .45), .82, 1.15);
-            if (bond) { bool glazed = tone < -3.; if (glazed) tone = 0.; brickWear(q, bid, tone, nt.b, IS(HALLB) || IS(CHAPELB) ? 1. : .5, dist, alb); if (glazed) { float j = smoothstep(.64, .48, c.a); alb = mix(vec3(.009, .020, .025) * (.7 + .8 * dot(c.rgb, vec3(2.6, 4., 1.))), alb, j); rough = mix(.38, rough, j); } }
+            if (IS(SLATEM)) { if (dist < 90.) slateWear(st, m2.zw, bid, max(length(gx), length(gy)) * (m2.w - floor(m2.w * .01) * 100.), alb, rough); alb *= 1. + tone * .10; }
+            else if (bond) { bool glazed = tone < -3.; if (glazed) tone = 0.; brickWear(q, bid, tone, nt.b, IS(HALLB) || IS(CHAPELB) ? 1. : .5, dist, alb); if (glazed) { float j = smoothstep(.64, .48, c.a); alb = mix(vec3(.009, .020, .025) * (.7 + .8 * dot(c.rgb, vec3(2.6, 4., 1.))), alb, j); rough = mix(.38, rough, j); } }
             if (IS(WINGB)) {                             // Havemeyer extension: an even dark brick; from 47.55 up every second header of every second course is glazed bottle green; lime runs down from the sills of its ground floor
                 float face = 1. - smoothstep(.82, .92, nt.b), c = floor(bid.x * .5); bool hall = vP.y < 99.5;
                 if (hall) {                                  // the old hall: red stretchers, headers from purple to nearly black, sorted by nobody
@@ -647,7 +659,7 @@ void main() {
         if (brk && level && !IS(TANPAVER)) trodden(vP.xy, pr, pk, epx, dist, alb); if (IS(HERRING) && level && !own) wornField(vP.xy, pr, alb); if (IS(LIMEST)) draggedShaft(gN, dist, alb, N);
 #endif
 #if KIND == 0 && !defined(NOWEATHER)
-        if (pale || bond || FLAG(1) || IS(KERB) || laid || step1) { if (broken > 0. && !bond) { alb *= 1.22; rough = min(1., rough + .1); } if (UPTO(26.)) knocks(vP, gN, T, B, epx, dist, bond, bid, bond ? smoothstep(.62, .30, c.a) : mort, alb, N, rough, ao); }
+        if (pale || bond || FLAG(1) || IS(KERB) || laid || step1) { if (broken > 0. && !bond) { alb *= 1.22; rough = min(1., rough + .1); } if (UPTO(26.)) knocks(vP, gN, T, B, epx, dist, bond, bid, bond ? smoothstep(.62, .30, c.a) : mort, ashlar && !IS(CATHST) ? jd : vec2(1.), bo, alb, N, rough, ao); }
 #endif
         if (edgy) edgeWear(mat, vP, epx, hgt, level, rim, foot, alb, rough, N, ao);
         if (SILT && !IS(WATERM) && level && !(IS(ABLOCK) && gN.z > .7) /* boards let the sand fall through */ && dist < 260. && !(SOFT && creep(mat) != 0) && cls < .1 && abs(vP.z - textureLod(uGz, (vP.xy - uGzR.xy) * uGzR.zw, 0.).r) < .75) { float jt = brk ? smoothstep(.62, .25, c.a) : hexa ? 1. - smoothstep(.46, .74, c.a) : 0.; siltOn(mat, vP.xy, epx, jt, brk || hexa || units, jt > 0. ? textureLod(uAlb, vec3(st, m0.w), 9.).rgb * m0.rgb * tint : vec3(0.), foot, alb, rough, N, ao); if (hexa || brk) rough = max(rough, IS(TANPAVER) ? .505 : .52); if (hexa) { alb = mix(alb, vec3(dot(alb, vec3(.3, .6, .1))), .6); hexRim(st * 1.4245, vP.xy, gN, epx, alb, N, ao, sunVis); } else if (brk) openJoint(sat((.76 - c.a) * (IS(DECKBRICK) ? .9 : 1.) * .85), gN, N, ao, sunVis); }      // silt.glsl, detail.glsl

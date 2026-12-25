@@ -5,20 +5,23 @@ const float PW = .0590, PL = .2065, PT = 1.168140, FW = .10325;      // module o
 // Poured slabs (src/paving_slabs.cpp): distance to the nearest joint, the way it runs, the number of the slab (0 to 31), or false where none are laid
 const ivec2 EDGEN = ivec2(880, 980);      // the map of the brick walks; below it the table of the tiles of slabs and the tiles
 vec2 gBrk = vec2(0.);      // place in the brick (m): along it, across it; for streaks across a clinker
-struct Slab { float d; vec2 dir; float n, wide; };      // wide: an open joint, not a scored one
+struct Slab { float d; vec2 dir; float n, wide, nb; };      // wide: an open joint, not a scored one; nb: number of the slab across the nearest joint
 float gJoint = -1.;      // distance to the nearest joint of the slabs at this place, for the dirt that lies in it
+float slabNo(uvec4 e, int r) { return float(r == 0 ? e.x >> 13u | (e.y >> 15u) << 3u | (e.z >> 15u) << 4u : (r == 1 ? e.y : r == 2 ? e.z : e.w) >> 10u & 31u); }
 bool slabHere(vec2 p, out Slab s) {
 #ifdef NO_SLABS
-    s.d = 9.; s.dir = vec2(1., 0.); s.n = s.wide = 0.; return false;
+    s.d = 9.; s.dir = vec2(1., 0.); s.n = s.wide = s.nb = 0.; return false;
 #endif
-    s.d = 9.; s.dir = vec2(1., 0.); s.n = 0.; s.wide = 0.; ivec2 c = ivec2(floor((p - vec2(-760., -1320.)) * 2.)), t = c >> 4; if (any(lessThan(c, ivec2(0))) || t.x >= 195 || t.y >= 315) return false;
+    s.d = 9.; s.dir = vec2(1., 0.); s.n = s.wide = s.nb = 0.; ivec2 c = ivec2(floor((p - vec2(-760., -1320.)) * 2.)), t = c >> 4; if (any(lessThan(c, ivec2(0))) || t.x >= 195 || t.y >= 315) return false;
     int i = t.y * 195 + t.x, k = i >> 2, n = int(texelFetch(uEdge, ivec2(k % EDGEN.x, EDGEN.y + k / EDGEN.x), 0)[i & 3]) - 1; if (n < 0) return false; uvec4 e = texelFetch(uEdge, ivec2(n % 55, n / 55) * 16 + (c & 15) + ivec2(0, EDGEN.y + 18), 0); int kind = int(e.x >> 10u & 7u); if (kind == 7) return false;
-    vec2 f = p - (vec2(c) + .5) * .5 - vec2(-760., -1320.); float a = float(e.x & 1023u) * .00306796158, b = float(e.z & 1023u) * .00306796158; vec2 u = vec2(cos(a), sin(a)), v = vec2(cos(b), sin(b)); float o1 = dot(f, vec2(-u.y, u.x)) + float(int(e.y & 1023u) - 512) * .001, o2 = dot(f, vec2(-v.y, v.x)) + float(int(e.w & 1023u) - 512) * .001; int r = 0;
+    vec2 f = p - (vec2(c) + .5) * .5 - vec2(-760., -1320.); float a = float(e.x & 1023u) * .00306796158, b = float(e.z & 1023u) * .00306796158; vec2 u = vec2(cos(a), sin(a)), v = vec2(cos(b), sin(b)); float o1 = dot(f, vec2(-u.y, u.x)) + float(int(e.y & 1023u) - 512) * .001, o2 = dot(f, vec2(-v.y, v.x)) + float(int(e.w & 1023u) - 512) * .001; int r = 0; bool two = false;
     if (kind > 4) { float g = dot(u, v) < 0. ? -o2 : o2; if (kind == 5 ? g > o1 : g < o1) { o1 = g; u = v; } }      // a joint that bends here
-    if (kind > 0) { s.d = abs(o1); s.dir = u; s.wide = float(e.w >> 15u); if (o1 > 0.) r = 1; } if (kind == 2 || kind == 3 && o1 > 0. || kind == 4 && o1 <= 0.) { if (abs(o2) < s.d) { s.d = abs(o2); s.dir = v; s.wide = 0.; } if (o2 > 0.) r += 2; }
-    s.n = float(r == 0 ? e.x >> 13u | (e.y >> 15u) << 3u | (e.z >> 15u) << 4u : (r == 1 ? e.y : r == 2 ? e.z : e.w) >> 10u & 31u); return true;
+    if (kind > 0) { s.d = abs(o1); s.dir = u; s.wide = float(e.w >> 15u); if (o1 > 0.) r = 1; } if (kind == 2 || kind == 3 && o1 > 0. || kind == 4 && o1 <= 0.) { if (abs(o2) < s.d) { s.d = abs(o2); s.dir = v; s.wide = 0.; two = true; } if (o2 > 0.) r += 2; }
+    int o = two ? r ^ 2 : kind == 3 ? (r == 0 ? (o2 > 0. ? 3 : 1) : 0) : kind == 4 ? (r == 1 ? (o2 > 0. ? 2 : 0) : 1) : r ^ 1; s.n = slabNo(e, r); s.nb = kind == 0 ? s.n : slabNo(e, o); return true;
 }
 vec2 gTilt = vec2(0.);      // slabs settle, each a little its own way: added to the normal
+// one slab in three has sunk or risen by up to 8 mm: a dark line of shade and grit under the lip of the higher one, whose own edge is worn pale
+float slabLip(float n, float nb, float d, float px) { vec2 h = vec2(hash11(n * 3.7 + 5.), hash11(nb * 3.7 + 5.)); h = sign(h - .5) * max(abs(h - .5) - .33, 0.) * .048; float s = h.y - h.x, near = clamp(1.5 - px * 60., 0., 1.); return s > 0. ? 1. - near * min(1., s * 170.) * .60 * exp(-d / (s * 1.6 + .002)) : 1. + near * min(1., -s * 170.) * .22 * smoothstep(.010, .003, d); }
 vec2 slabTilt(float n) { return (hash22(vec2(n, 907.)) - .5) * .018; }
 // no brick lies quite like its neighbours; one in sixty stands a few millimetres proud on one side and catches the low sun (film of early autumn, 1012, 1268)
 vec2 brickTilt(vec2 r) { vec2 q = fract(r * vec2(37.7, 53.3) + r.yx * 11.9) - .5; return q * (r.y > .983 ? .15 : .022); }
