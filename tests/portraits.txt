@@ -1,13 +1,16 @@
-# The three ready-made characters (web/characters.json) before Low Library, for web/portraits: --city 260 --shots tests/portraits.txt OUTDIR --size 480 600 --frames 24 --tex 1024
+# The three ready-made characters (web/characters.json) before Low Library in November sun, smiling at the camera, for web/portraits: --shots tests/portraits.txt OUTDIR --size 480 600 --frames 32
 person off
-person 0 -100 -78 wait .55 autumn
+person -20.00 -100.00 219 wait+look-13 0.47 autumn
 look {"v": 1, "body": 0, "hair": 0, "hairC": "3a2a20", "skin": "b98c70", "height": 1.02, "wide": 1.0, "outfit": 1, "wear": ["hood", "bag"], "cap": 0, "low": 0, "top": "2b3a55", "legs": "3f5878", "shoes": "c9c6be", "bagC": "1b1c1f", "capC": "733042", "skirt": "1c1d20", "face": null}
-man overcast -0.12 -102.45 1.50 90 -2 23
+smile 0.8
+man at:1103-1330:clear -22.085 -100.972 1.60 25 -0.5 17
 person off
-person 0 -100 -104 wait .55 autumn
+person -20.00 -100.00 190 wait_lean+look+16 0.47 autumn
 look {"v": 1, "body": 2, "hair": 0, "hairC": "2a2422", "skin": "b0866b", "height": 0.94, "wide": 0.96, "outfit": 1, "wear": ["coat", "scarf", "tote"], "cap": 0, "low": 0, "top": "a98a62", "legs": "24262c", "shoes": "6a4a34", "bagC": "e2dccb", "capC": "6e2634", "skirt": "7a4a34", "face": null}
-woman overcast -0.10 -102.45 1.36 90 -2 23
+smile 0.8
+woman at:1103-1400:clear -22.085 -100.972 1.47 25 -0.5 17
 person off
-person 0 -100 -80 wait .55 autumn
+person -20.00 -100.00 176 wait+look+15 0.50 autumn
 look {"v": 1, "body": 1, "hair": 0, "hairC": "221d1c", "skin": "7a5844", "height": 0.97, "wide": 0.97, "outfit": 1, "wear": ["hood", "muffs", "sling"], "cap": 0, "low": 0, "top": "5f7a60", "legs": "1e1f23", "shoes": "c9c6be", "bagC": "8a5c38", "capC": "2f6468", "skirt": "1c1d20", "face": null}
-nonbinary overcast -0.12 -102.45 1.42 90 -2 23
+smile 0.8
+nonbinary at:1103-1330:clear -22.265 -100.399 1.52 10 -0.5 17
