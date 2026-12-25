@@ -23,6 +23,15 @@ Plan [C]: court (open to the sky, paved, z 46.25) x 82.2..98.4, y 156.6..172.4; 
 ### E. Stair tower
 - x 98.8..104.6, y 146.7..152.8, z 46.30..54.4, saw-tooth outer corners with slit windows .72 wide, 50.95..53.65 [C]; switchback stair, stone treads, bronze/wood handrail [G]; glazed door at the lower walk (98.9.., 147.6), 49.72 [C].
 
+## 2a. What photographs settled, and what stands in src/in_compsci.cpp
+[P] = seen in photographs of 2026 (Bwog's tour of Mudd); none is kept in the repository.
+- **Hall with the red staircase** [P]: cream walls, first flight of seven risers to a landing at the wall, second flight back along the left side, balusters and stringers of brick red (some bars with a step near their head), rails of oak, wine-red carpet, polished red floor, a wide opening to a corridor on the right, two balconies of floor 5 above it. Built in the south arm (x 98.85..106.1, y 138.4..146.55), where the shell's windows and levels allow it.
+- **Reading corner** [P]: at the head of that stair, between piers with windows: cream over grey, two mouldings of oak, oval table, low shelves of books to take away. Built in the saw teeth of the stair tower; the shell has slits there where the photograph has broad corner windows. Its door leads out to the terrace.
+- **Lounge on the court** [P]: screen between two ways into a kitchen, blackboards in oak under a lamp, white tables in rows, black chairs on castors. Place after the tour's description (across the court, at the end of the hallway).
+- **Corridor of floor 5** [P]: lavender walls, carpet planks, grey door marked A. **Galleries** [P for the west one]: carpet planks, windows on the court.
+- **Auditorium 451** in the bow: inferred, no photograph.
+- Shut: the doors to Mudd and to the offices. The way in is from the court or the terrace.
+
 ## 3. Ways in
 - From Mudd's lobby on floor 4, right-hand (south) side: glass doors [D], open 8-19 h; about (79.8, 173.4), 46.30 [G].
 - From the terrace: glazed door in the saw-tooth front at about (98.85, 147.6), 49.72 -> floor 5 [C]. Court doors: north side centre (90.5, 172.4) and east side (98.4, 164.5), 46.35 [C].
