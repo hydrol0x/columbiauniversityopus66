@@ -1,6 +1,11 @@
 # Buell Hall / Maison Francaise (BIN 1084471) - interior
 Macy Villa of the Bloomingdale Asylum, 1885; oldest house on campus, moved to this spot about 1905 [from memory]. Box x 46.8..69.9, y -43.3..-23.4, z 45.9..59.4. [D] documented, [M] measured in src/b_buell.cpp, [E] estimated, [G] guess.
 
+## 0. What was looked at, and what is built (src/in_buell.cpp)
+No photograph of the inside could be opened: maisonfrancaise.columbia.edu, universityseminars.columbia.edu, news.columbia.edu and www.arch.columbia.edu are closed from here; Flickr, wikicu and bwog have only the outside (one old picture shows the north porch with its door open). Rooms follow the plan below, windows and doors of the engine [E]; faces and furniture are [G] in the manner of a villa of 1885 done up in 2012.
+- Hall with the stair, East Gallery with loose chairs and a small stage, Arthur Ross Architecture Gallery (white walls that stand free, models, rails of lamps), upstairs salon and dining room.
+- What hangs in the galleries are own neutral sheets, no work is copied. Kitchen, offices and attic are closed doors.
+
 ## 1. Plan and floors
 Brick outline [M]: body x 49.03..67.17, y -42.16..-24.84; west/east gabled wings to x 46.72 / 69.85 between y -37.48 and -29.34; north and south middle bays x 54.39..61.77 out to y -23.50 / -43.28. Walls ~.4 m.
 | floor | z | windows | use |
