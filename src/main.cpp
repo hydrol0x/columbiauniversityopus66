@@ -216,7 +216,7 @@ static int shots(App& a, const std::string& list, const std::string& dir, int W,
     while (std::getline(in, l)) {
         if (char nm[32]; true) { int on = 0; if (sscanf(l.c_str(), "set %31s %d", nm, &on) == 2) { if (!setSwitch(nm, on)) fprintf(stderr, "no switch %s\n", nm); steady = true; continue; } }
         if (float s = .5f; l == "check" || sscanf(l.c_str(), "check %f", &s) == 1) { if (check::run(a.me, a.r, a.w, dir, s)) return 4; continue; }      // the way of "Test this device" (check.h): what each place of it draws
-        if (l == "reload") { a.r.reload(); continue; } if (int k = 0; sscanf(l.c_str(), "tier %d", &k) == 1) { quality(a.r, k); a.r.resize(W, H, k < 2 ? 0.f : 1.f); continue; }      // what follows as another kind of device draws it
+        if (l == "reload") { a.r.reload(); continue; } if (int k = 0; sscanf(l.c_str(), "tier %d", &k) == 1) { const bool more = l.find("up") != std::string::npos; quality(a.r, k); ease(a.r, more ? -3 : 0); a.r.resize(W, H, k < 2 && !more ? 0.f : 1.f); continue; }      // what follows as another kind of device draws it; "tier 0 up": with all that hold.cpp gives it when there is time
         if (l.rfind("split ", 0) == 0) { a.r.split = l[6] == '1'; continue; }
         if (birdLine(l, a.w) || dogLine(l, a.w) || personLine(l, a.r.people, a.w) || (l.rfind("act ", 0) == 0 && act(a, l, dir, W, H))) continue;
         if (l.rfind("cost ", 0) == 0 && l.rfind("cost of ", 0) != 0) {      // "cost FAR": what drawing the bodies placed before costs the card, seen from FAR metres in front (0: the first one's own look down at itself)
