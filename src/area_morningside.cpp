@@ -41,6 +41,13 @@ static void levelWalk(World& w) {
     for (size_t k = 0; k < N; k++) if (mine(W[k])) { const vec3* v[3] = {&W[k].a, &W[k].b, &W[k].c}; for (int e = 0; e < 3; e++) rim[key(*v[e], *v[(e + 1) % 3])]++; }
     for (size_t k = 0; k < N; k++) if (mine(W[k])) { const vec3 v[3] = {W[k].a, W[k].b, W[k].c}; for (int e = 0; e < 3; e++) { const vec3 a = v[e], b = v[(e + 1) % 3]; if (!moved[k] || rim[key(a, b)] != 1 || length(b - a) < .08f) continue; const vec3 d{0, 0, .07f}; for (vec3 q : {a - d, b - d, b, a}) walkLip.push_back(q); } }
 }
+// The Drive is lifted to its true height after this file was read (area_drivelevel.cpp). Of the park's own surfaces only the strips between pavement and look-outs follow: at the pavement wholly, at the look-out's floor not at all.
+void morningsideShift(World& w, const std::function<float(float, float)>& up) {
+    auto it = G.S.find("rp_mlip"); if (it == G.S.end()) return; std::vector<vec3> bay; for (const char* n : {"rp_mbay", "rp_mbrick"}) if (G.S.count(n)) for (auto& p : G.S[n].v) if (p.x > 300 && p.x < 420 && p.y > -600 && p.y < -250) bay.push_back(p); std::map<std::array<int, 3>, float> to;
+    auto K = [](const vec3& p) { return std::array<int, 3>{int(std::lround(p.x * 200)), int(std::lround(p.y * 200)), int(std::lround(p.z * 200))}; };
+    for (auto& p : it->second.v) { const float u = up(p.x, p.y); if (u == 0) continue; float best = 36, B = 0; for (auto& q : bay) { const float d = (q.x - p.x) * (q.x - p.x) + (q.y - p.y) * (q.y - p.y); if (d < best) best = d, B = q.z; } if (best >= 36) continue; const float T = w.terrain.at(p.x, p.y), f = std::fabs(B - T) < .05f ? 1.f : clampf((p.z - T) / (B - T), 0, 1); const auto k = K(p); p.z += u * (1 - f); to[k] = p.z; }
+    for (auto& t : w.ground["rp_mlip"]) for (vec3* p : {&t.a, &t.b, &t.c}) { auto f = to.find(K(*p)); if (f != to.end()) p->z = f->second; }
+}
 void morningsideLoad(World& w) {
     if (!G.read(w, "morningpark")) return;
     levelWalk(w);
