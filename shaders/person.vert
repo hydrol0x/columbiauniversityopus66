@@ -8,7 +8,7 @@ out vec3 vP; out vec3 vN; out vec4 vNow; out vec4 vWas; flat out vec4 vT; out ve
 #endif
 out vec3 vUV; flat out vec2 vK;
 void main() {
-    int row = int(iRow + .5); ivec4 b = ivec4(aB + .5) * 3; vec4 A = vec4(0), B = vec4(0), C = vec4(0);
+    int row = int(iRow + .5); ivec4 b = ivec4(aB + .5) * 3; if (aX.w > 4.5 && aX.w < 5.5 && texelFetch(uBones, ivec2(265, row), 0).w > .5) b = ivec4(120);      /* the backpack stands beside who sits */ vec4 A = vec4(0), B = vec4(0), C = vec4(0);
     for (int k = 0; k < 4; k++) if (aW[k] > 0.) { A += texelFetch(uBones, ivec2(b[k], row), 0) * aW[k]; B += texelFetch(uBones, ivec2(b[k] + 1, row), 0) * aW[k]; C += texelFetch(uBones, ivec2(b[k] + 2, row), 0) * aW[k]; }
     vec3 at = texelFetch(uBones, ivec2(264, row), 0).xyz; vec4 p = vec4(aP, 1.);
 #ifndef SHADOW

@@ -32,3 +32,11 @@ void dress(PersonDraw& d, uint32_t id, float T, bool wet) {
     for (vec3* c_ : {&d.top, &d.legs, &d.skirt, &d.bagC, &d.cap}) { const float l_ = c_->x * .3f + c_->y * .59f + c_->z * .11f; *c_ = mix(vec3{l_, l_, l_}, *c_, c_ == &d.legs ? .68f : .86f); const float most = c_ == &d.legs ? .46f : .55f; if (l_ > most) *c_ = *c_ * (most / l_); }      // worn and washed: nothing in the films is as strong in colour as new cloth, and white cloth throws back little more than half of the sun, else its folds are burnt out
     if (d.low < 2) d.legs = {d.legs.x / .088f, d.legs.y / .106f, d.legs.z / .150f};      // the picture of the trousers is that of dark blue denim: what it is on the average is taken out again
 }
+void personManner(PersonIn& in, const PersonDraw& d, uint32_t id) {      // everybody a little different, the same person always the same; numbers from 60 on are used for nothing else
+    const auto h = [&](int k) { return hashf(int(id), 160 + k); }; const int b = d.build & 7; const bool woman = b > 0 && b < 5, old = b == 4 || b == 7, thick = d.outfit == PP_WINTER || d.coat; const bool still = in.clip >= 0;
+    in.curl = .02f + .26f * h(0) * h(1); in.curlL = .02f + .30f * h(2) * h(3); if (h(4) < .12f) in.curl += .22f; if (h(5) < .12f) in.curlL += .22f;
+    in.swing = .50f + .50f * h(6); in.swingL = clampf(in.swing + .30f * (h(7) - .5f), .35f, 1); if (d.sling || d.tote) in.swingL = std::min(in.swingL, .45f); if (d.bag) in.swing *= .92f, in.swingL *= .92f;
+    in.toe = .03f + .15f * h(8) * h(9) + (woman ? 0 : .03f); in.elbow = (-.24f + .30f * h(10)) * (still ? .4f : 1); in.stoop = (old ? .06f + .13f * h(11) : -.05f + .10f * h(11) * (.5f + h(19)));
+    in.slope = (woman ? .035f : .015f) + .075f * h(12); in.slant = .09f * (h(13) - .5f) + (d.sling ? -.05f : d.tote ? -.03f : 0); in.close = thick ? -.02f : d.outfit == PP_SUMMER ? .045f : .02f;
+    in.sway = (woman ? .030f : .014f) + .034f * h(14); in.twist = .02f + .07f * h(15); in.bob = .003f + .010f * h(16); in.wide = (woman ? -.012f : .014f) + (d.wide > 1.02f ? .02f : 0) + .02f * (h(17) - .5f); in.tilt = .10f * (h(18) - .5f);
+}

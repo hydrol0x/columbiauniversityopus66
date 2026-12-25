@@ -2,6 +2,7 @@
 // keep their distance, wait at the lights, let people cross, and start again at the beginning when they have gone out of the model at the end.
 // TRAFFICTEST=seconds drives that long at the start and prints what went wrong; TRAFFIC=seconds lets that much time pass before the first picture (default 0: always the same first moment).
 #include "campus.h"
+#include "kept.h"
 #include "markings.h"
 #include "traffic.h"
 #include "vehicles.h"
@@ -9,8 +10,8 @@
 #include <unordered_map>
 bool (*peopleNear)(vec2 p, float r) = nullptr;
 namespace {
-struct Way { std::vector<vec2> p, d; std::vector<float> z, sx, sy /* height, slope across and along */, v /* highest speed */, bend; struct Stop { float s; int light; bool ns; float mid; vec2 c; }; std::vector<Stop> stop; struct Turn { float a, b; int side; }; std::vector<Turn> turn; std::vector<float> bus; bool buses = false, broad = false, bike = false; float len() const { return float(p.size() - 1); } };
-struct Car { int way, kind; float s, v = 0, a = 0, phase = 0, moved = 0, wait = 0, dwell = 0; int at = -1 /* last bus stop served */; uint32_t proto = 0, idx = 0; bool has = false, gone = false, brake = false; int pass = -1, by = -1 /* who stands in the way */; float passT = 0, want = 0, due = 0; bool held = false /* by a red light */; int doors = 0; Tint tint; vec2 p, d, f /* front bumper */; float steer = 0; };
+struct Way { std::vector<vec2> p, d; std::vector<float> z, sx, sy /* height, slope across and along */, v /* highest speed */, bend; struct Stop { float s; int light; int ns /* yes or no; nothing between the members, the kept world would hold what happened to stand there */; float mid; vec2 c; }; std::vector<Stop> stop; struct Turn { float a, b; int side; }; std::vector<Turn> turn; std::vector<float> bus; bool buses = false, broad = false, bike = false; float len() const { return float(p.size() - 1); } };
+struct Car { int way, kind; float s, v = 0, a = 0, phase = 0, moved = 0, wait = 0, dwell = 0; int at = -1 /* last bus stop served */; uint32_t proto = 0, idx = 0; bool has = false, gone = false, brake = false, spare = false; int pass = -1, by = -1 /* who stands in the way */; float passT = 0, want = 0, due = 0; int doors = 0; Tint tint; bool held = false /* by a red light; fills the fourth byte, so that nothing lies between the members (kept.h) */; vec2 p{0, 0}, d{0, 0}, f{0, 0} /* front bumper */; float steer = 0; };
 std::vector<Way> ways; std::vector<Car> cars; std::vector<Moving> shown; std::vector<vec2> lights; std::vector<float> shift; struct Zebra { vec2 o, a; float hu, hv; int light; }; std::vector<Zebra> zebra; struct Lamp { uint32_t proto, idx; int light, axis /* 1: its vehicle heads are for north and south */, ped; uint8_t was = 0, wasP = 0; }; std::vector<Lamp> lamps; double T = 0; bool found = false;
 const float CYCLE = 90, G1 = 44, Y1 = 47.5f, R1 = 50.5f, G2 = 83.5f, Y2 = 87;      // green, amber and red for the avenues, then for the side streets
 // ---- lights ------------------------------------------------------------------------------
@@ -155,6 +156,8 @@ const Start STARTS[] = {
 const std::vector<Moving>& movingCars() { return shown; } std::vector<Moving> shadowMovers(vec3 e, float far, size_t most) { std::vector<std::pair<float, const Moving*>> q; for (auto& m : shown) if (float l = length(m.p - e); m.v > .05f && l > 8 && l < far) q.push_back({l, &m}); std::sort(q.begin(), q.end()); std::vector<Moving> o; for (size_t k = 0; k < std::min(most, q.size()); k++) o.push_back(*q[k].second); return o; }
 double trafficTime() { return T; }
 int walkSign(vec2 c, vec2 d) { int l = lightNear(c); return l < 0 ? 2 : walkAt(l, std::fabs(d.y) > std::fabs(d.x)); } float walkLeft(vec2 c, vec2 d) { int l = lightNear(c); float q = 99; if (l >= 0) walkAt(l, std::fabs(d.y) > std::fabs(d.x), &q); return q; }
+namespace { void fields(kept::File& f, Way& y) { auto& [p, d, z, sx, sy, v, bend, stop, turn, bus, buses, broad, bike] = y; f(p, d, z, sx, sy, v, bend, stop, turn, bus, buses, broad, bike); } }
+void keepsTraffic(kept::File& f) { f(ways, cars, lights, shift, zebra, T, joins); }
 void trafficStep(World& w, float dt, vec3 eye, bool walker) { if (cars.empty()) return; if (!found) find(w); dt = std::min(dt, .1f); const int n = dt > .035f ? 2 : 1; for (int k = 0; k < n; k++) step(dt / n, walker ? &eye : nullptr); write(w); }
 void trafficAgain(World& w) { if (cars.empty()) return; if (!found) find(w); static std::vector<Car> first; static double t0 = 0; if (first.empty()) first = cars, t0 = T; else cars = first, T = t0; write(w); }
 const std::vector<Moving>& trafficNow() {

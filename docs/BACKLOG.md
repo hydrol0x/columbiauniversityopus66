@@ -88,9 +88,9 @@ Things to be worked on, most visible first within each part. "Film 900" is the s
    The ground round Low, ours above the lidar: west (x -44 to -36, y -60 to 50) 0.24 to 0.35 m, east (x 36 to 50) 0.21 to 0.36, north (y 36 to 48) 0.10 to 0.33, south (plaza, y -82 to -62) 0.13 to 0.29. From x -46 outwards to the west it is right within 0.05, so the walk there climbs 0.25 m in 4 m that is level in life.
 
 ## Asked for on 24 and 25 December
-- People: heads built anew on measured proportions, real scattering of light in the skin near by, eyes, hair; clothes; movement and groups. In work.
+- People: heads from a measured head model, in stages that the owner approves one by one; clothes after photographs. In work. Movement and groups: done on 25 December; left over: too many people for the budget on plaza and steps, pairs on neighbouring rows sit too close, feet at the sundial sink 4 cm, nobody with a laptop.
 - Cars: paint, glass, lamps, wheels, wear. In work.
-- Start: fewer and shorter shader programs, a start screen that keeps moving, the built world kept on disk. In work.
+- Start: the built world is kept on disk, fewer programs before the first picture. Done on 25 December; still to be measured on a Mac.
 - Uris: bay windows of the reading room done (frames in steps, dust, panes out of line). Still to do: the same for the long fronts and the entrance; the houses mirrored in the panes have windows like cut paper.
 - Overcast from the menu (free clock): clouds with form as in the film of October 2023, second 1488, instead of an even grey.
 - Look of the film's camera (brighter, softer) as a choice in the graphics menu; the ordinary look stays as it is.
