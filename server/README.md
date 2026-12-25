@@ -36,9 +36,17 @@ curl -X DELETE -H "Authorization: Bearer $ADMIN_KEY" https://morningside.<accoun
 
 The number is `id` in `/api/world`. This removes their name, school, look, face, place and all their logins, and they vanish from the world at once; it is the same as what a player does to themselves with `DELETE /api/me`. Copies of a face can stay for up to an hour in Cloudflare's cache and longer in browsers that have seen it, and Cloudflare keeps 30 days of history of the database for restoring it.
 
+## How it runs on the players' devices
+
+```bash
+curl -H "Authorization: Bearer $ADMIN_KEY" https://morningside.<account>.workers.dev/api/checks
+```
+
+gives what "Test this device" has sent, the newest first: graphics card, screen, browser, detail, how long the pictures took at four places, loading time. `docs/ONLINE.md` says what each value is.
+
 ## What is kept
 
-Name, school, look, face (made from the photograph on the player's device; the photograph is never sent), last place and when they came or left. Of a login only its SHA-256. No addresses: the limit on how often somebody may join uses a hash of the address that is another one every day and is deleted after a day.
+Name, school, look, face (made from the photograph on the player's device; the photograph is never sent), last place and when they came or left. Of a login only its SHA-256. Of a test of a device what is listed in `docs/ONLINE.md` and the day, the newest 5,000, nothing about who sent it. No addresses: the limit on how often somebody may join uses a hash of the address that is another one every day and is deleted after a day.
 
 ## Limits
 
@@ -48,6 +56,7 @@ Name, school, look, face (made from the photograph on the player's device; the p
 | new accounts from one address | 150 at once, then 4 a minute (a whole lecture hall shares one address) |
 | changes of one account | 30 at once, then 3 a minute |
 | codes for another device | one valid at a time, ten minutes; 60 guesses from one address, then 2 a minute |
+| results of "Test this device" from one address | 20 at once, then one a minute; 2 KB each |
 | messages of one connection | 15 a second, what is over is dropped |
 | logged out for silence | after 75 s, noticed at the next half minute |
 

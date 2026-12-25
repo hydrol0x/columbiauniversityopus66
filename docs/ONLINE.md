@@ -36,6 +36,8 @@ A *face* is made from the photograph on the player's own device; the photograph 
     GET    /api/face/<id>/<face>   bytes, immutable
     GET    /api/world           {online: how many, people: [person...]}    up to 5 s old; the same people as in "hi"
     DELETE /api/person/<id>     Bearer ADMIN_KEY
+    POST   /api/check           how it ran on a device (see below) -> 201 {ok: true}
+    GET    /api/checks          Bearer ADMIN_KEY -> {checks: [...]}, the newest first, at most 5000
     GET    /api/ws              WebSocket
 
 Status: 400 something in it is wrong, 401 no such account, 403 a page or key that may not, 404, 413 too large, 429 too often (Retry-After: seconds), 503 full or not reachable. Anything may stand before `/api/`, so the server can also live at anish.bio/columbia/api/.
@@ -80,10 +82,10 @@ on_keys(0) also lets go of the mouse pointer (without opening the engine's own m
 
 ## Starting the engine in the page
 
-    import {boot, suggestTier} from './loader.js'
-    const Module = await boot({canvas, tier, onProgress(text, fraction), onLost(text)})
+    import {boot} from './loader.js'
+    const Module = await boot({canvas, tier, share, go, onProgress(text, fraction), onStage(name), onLost(text)})
 
-`tier`: 0 telephones, 1 ordinary computers, 2 strong ones. `boot` brings the engine and the cooked world (world.json names the files, all of them by their content), starts it step by step and resolves when the first picture can be seen; until then `onProgress` is called with a line for the player and 0..1. What it throws has a `message` for the player: no WebGL 2, no float pictures, not enough graphics memory, an interrupted download. `onLost`: the graphics card has dropped the world later on. The sounds come after the start (`Module.sound` is their promise), the light of other hours when it is first asked for. `Module.HEAPU8`, `Module.HEAPF32`, `Module.ccall`, `Module.UTF8ToString`, `Module._malloc` and `Module._free` are there; take HEAPU8 and HEAPF32 anew after every call into the engine, the memory can have moved.
+The page does not call it itself but `start` in web/start.js, which finds out the tier first and keeps an eye on it (see "Every device"). `tier`: 0 telephones, 1 ordinary computers, 2 strong ones; `share`: of the lines the engine would draw at most, to begin with. `go`: a promise that comes true when the player enters: downloading begins at once, the world is put together while nobody types or points, and the first picture waits for it; the text "Everything is here" says that it only waits for that. `boot` brings the engine and the cooked world (world.json names the files, all of them by their content), starts it step by step and resolves when the first picture can be seen; until then `onProgress` is called with a line for the player and 0..1. What it throws has a `message` for the player: no WebGL 2, no float pictures, not enough graphics memory, an interrupted download. `onLost`: the graphics card has dropped the world later on. The sounds come after the start (`Module.sound` is their promise), the light of other hours when it is first asked for. `Module.HEAPU8`, `Module.HEAPF32`, `Module.ccall`, `Module.UTF8ToString`, `Module._malloc` and `Module._free` are there; take HEAPU8 and HEAPF32 anew after every call into the engine, the memory can have moved.
 
 Exported besides those above: `web_start(int w, int h, int tier)` and `int web_step()` (only for loader.js), `web_pose(float x, float y, float yawDeg)` puts the walker somewhere, `web_light(int)`, `web_sound()`.
 
@@ -92,6 +94,31 @@ What a tier means is in src/quality.h. The engine sizes the canvas by itself (it
     void web_tier(int k)            another tier while one walks: programs and shadow maps are made anew, which takes some seconds; the world stays the one that was brought
     const char* web_status()        one line for a corner of the screen: tier, pixels, pictures a second, what has been left out to keep up
 
-`guessTier()` in web/tier.js tells the tier from the name of the graphics card. `without: ["EXT_color_buffer_float"]` in the object that createEngine is given makes the engine do without that extension, as a lesser telephone would.
+`without: ["EXT_color_buffer_float"]` in the object that createEngine is given makes the engine do without that extension, as a lesser telephone would.
 
 The world is not made in the page: `morningside --cook DIR TIER` writes it down (src/cook.cpp), tools/web_build.sh does that for all tiers and tools/web_bundle.py packs it. Whoever adds something to the engine that is worked out from the finished world at the start has to name it to the Ark there, or it is missing in the browser; `morningside --cooked DIR` starts from the same blocks in a window, to see just that.
+
+## Every device
+
+**Which detail.** web/start.js decides, in this order: what the player has picked by hand (the list "Detail" in the panel of people, or `?tier=` in the address), what ran well the last time on this graphics card (remembered for 30 days), and otherwise `guessTier` (name of the graphics card, memory, kind of device) corrected by `trial` in web/tier.js. The trial draws three small loads for about half a second, before the world is fetched: a surface shader of the engine's kind, triangles of one or two pixels, and pictures of 16-bit numbers put together; the first 70 ms are thrown away because a card that saves power has to wake up. `decide` turns the three speeds into milliseconds for a frame of each tier and moves the guess by at most one tier, never above what a telephone, a tablet or a small memory can hold (`most`), and says with how many of the pixels to begin; src/hold.cpp gives more when there is room. Where the browser's clock is too blunt, something fails or the processor draws, the guess stands. `WEIGHT` in web/tier.js says how much heavier the engine is than the trial. It was reasoned out, not measured on graphics cards: results that players send (`trial` beside the times of each place) are what it should be corrected with.
+
+**Never the same death twice.** Telephones end a page that takes too much memory, without a word. web/tries.js writes into localStorage what is being tried and how far it came (`download`, `world`, `programs`, `picture`, `walk`), and strikes it out when the world has run for 20 seconds in sight. A note that nobody struck out, or a lost graphics card, and the next start takes one tier less (at tier 0: three quarters of the lines) and says so in one line; two weeks later it may try more again. A note is no reason when its page is still open (Web Locks tell), was left on purpose (pagehide) or was hidden when it ended.
+
+**Test this device**, `?check=1`: web/check.js loads the campus as for a walk, then the engine's camera goes a fixed way of 45 seconds past Avery Hall, Low Plaza, South Lawn and Broadway with a dozen people (src/check.cpp), and the page shows the average and the slowest 1 % of the pictures, the loading time and one of "Runs smoothly" (50 pictures a second or more, 99 of 100 within 34.5 ms, at least 84 % of the lines and nothing left out), "Runs, with settings lowered" and "Too slow" (fewer than 24, or 1 % slower than 120 ms). Only "Send result" sends it. `?fps=1` shows pictures a second, tier, pixels, triangles and draws in a corner, in both pages. Natively `morningside --cooked DIR --tier K --check OUT` goes the same way and prints triangles, draws and the time for the lists at each place, with pictures and a table in OUT.
+
+    void check_start()              from the beginning; the player's walker is put back where it was at the end
+    void check_stop()
+    const float* check_state()      0 not begun, 1 on the way, 2 done; seconds gone; seconds in all; the place now, 0 between two; how many places; values in a row; then a row for the whole way and one for each place:
+                                    pictures, ms a picture on the average, in the middle, 95 of 100 sooner, 99 of 100 sooner, the longest, share of the lines, work left out (0 to 3, and 4 more with an even 30 a second)
+    const char* check_place(int)    0 the whole way, then the places
+    const float* web_numbers()      pictures so far, tier, width and height shown, drawn, share of the lines, work left out, pictures a second it tries to hold, triangles and draws of the last picture with all its shadows, ms the page itself worked
+    void web_share(float)           start with this share of the lines; right after web_start
+
+What is sent, and it must be exactly this:
+
+    {"v":1, "gpu":"name of the graphics card as WebGL tells it, at most 160 characters", "screen":[width, height, pixels for one of the page], "browser":"Safari 18 on iPhone", "tier":0..2, "drawn":[width, height],
+     "lines":0..1, "left":0..7, "places":{"way":[average, middle, 95 %, 99 %], "avery":[...], "low":[...], "lawn":[...], "broadway":[...]} in ms, "load":seconds, "mb":download, "kept":true when most of it was in the browser already, "trial":[million pixels, million triangles, gigabytes a second] or null}
+
+At most 2 KB; from one address 20 at once, then one a minute. The server adds the day, keeps the newest 5000 and nothing about who sent it. To read them: `curl -H "Authorization: Bearer $ADMIN_KEY" https://.../api/checks`.
+
+`node web/test/check.mjs` tries all of this in Chromium without the engine, by killing pages too.

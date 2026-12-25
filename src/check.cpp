@@ -12,6 +12,11 @@
 #include <cmath>
 #include <cstdio>
 #include <filesystem>
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#else
+#define EMSCRIPTEN_KEEPALIVE
+#endif
 void trafficStep(World& w, float dt, vec3 eye, bool walker);
 namespace check {
 // Slow where much is to be seen, quickly from one place to the next. Yaw and pitch in degrees; place: 0 on the way.
@@ -78,11 +83,6 @@ int run(Player& me, Renderer& r, World& w, const std::string& dir, float each) {
 }
 // What the page asks for. The arrays stay where they are and are written anew by every call.
 extern "C" {
-#ifdef __EMSCRIPTEN__
-#include <emscripten.h>
-#else
-#define EMSCRIPTEN_KEEPALIVE
-#endif
 EMSCRIPTEN_KEEPALIVE void check_start() { using namespace check; walking = fresh = true; done = quit = false; now = 0; }
 EMSCRIPTEN_KEEPALIVE void check_stop() { check::quit = true; }
 EMSCRIPTEN_KEEPALIVE const char* check_place(int k) { using namespace check; return k < 0 || k > PLACES ? "" : NAME[k]; }
