@@ -130,6 +130,7 @@ void bigUnit(Maker& m, int l) {
 }
 void own(World& w, const char* n, float most) { const int k = w.proto(n); if (k < 0) return; for (Inst& i : w.inst[size_t(k)]) { i.seed = .002f + .995f * lot(i, 3); i.ex[0] = uint8_t(255 * (.10f + most * lot(i, 2))); i.ex[1] = 0; i.ex[2] = i.ex[3] = 0; } }
 void build(World& w) {
+    if (const char* e = getenv("AIRCON"); e && *e == '0') return;      // the plain ones of before, to compare
     static const char* names[5] = {"air_0", "air_1", "air_2", "air_3", "air_4"}; for (int k = 0; k < 5; k++) add(w, names[k], {9, 40, 350}, unit, k, true);
     add(w, "air_sleeve", {8, 35, 300}, sleeveUnit, 4, true); settleUnits(w); add(w, "ac_unit_roof", {25, 80, 500}, roofUnit, 5, false, true); add(w, "cl_split", {14, 45, 160}, splitUnit, 6, false, true); add(w, "cl_coil", {14, 45, 160}, bigUnit, 7, false, true); own(w, "ac_unit_roof", .75f); own(w, "cl_split", .28f); own(w, "cl_coil", .28f);
     if (const int k = w.proto("ac_unit_roof"); k >= 0) for (Inst& i : w.inst[size_t(k)]) if (std::fabs(i.scale - 1) < .01f) i.scale = .86f + .30f * lot(i, 5);
