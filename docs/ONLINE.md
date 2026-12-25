@@ -3,7 +3,7 @@
 How the browser version, its accounts and its multiplayer fit together. This file is the contract between the parts: change it together with the code.
 
     web/        page: menu, avatar from a photograph, network client, name tags, player list, touch controls (plain ES modules, no bundler)
-    src/online.cpp   the engine's side: other players, characters whose player has logged out, name tags, input from the page
+    src/online.cpp   the engine's side: other players, characters whose player has logged out (src/stroll.cpp), name tags, input from the page
     server/     one Cloudflare Worker with one SQLite Durable Object: accounts, faces, positions
     tools/web_build.sh   builds the site into build-web/site (static files; every path relative, so it can live under /columbia/)
 
@@ -21,9 +21,11 @@ A *look* (JSON, at most 2 KB, unknown keys are dropped by the server):
      "wear":["hood","bag","coat","jacket","scarf","tote","sling","muffs"],"cap":0..2,"low":0..4,
      "top":"1a1b1e","legs":"45608a","shoes":"c9c6be","bagC":"1b1c1f","capC":"733042","skirt":"1c1d20","face":"<sha1 hex, 16 chars>"|null}
 
-Colours are sRGB hex without #. `body`, `hair`, `outfit`, `low`, `cap` and the wear flags mean what PersonDraw in src/person.h says (`build`, `hair`, `outfit`, `low`, `capOn`, ...). `skin` is the wanted colour in the middle of the face. `height` is 0.8 to 1.2 (1 is 1.75 m), `wide` 0.8 to 1.3. The server moves numbers that are out of range into it, puts the usual value where something is missing or senseless, and fills in `face` itself: what a client writes there is ignored. A face belongs to one `body`; whoever changes to another body without a new face loses it. The three ready-made characters are in `web/characters.json`: [{"id":"man","name":"Man","look":{...}},{"id":"woman",...},{"id":"nonbinary","name":"Non-binary",...}], portraits in `web/portraits/<id>.jpg`.
+Colours are sRGB hex without #. `body`, `hair`, `outfit`, `low`, `cap` and the wear flags mean what PersonDraw in src/person.h says (`build`, `hair`, `outfit`, `low`, `capOn`, ...); what does not go together is sorted out by lookDraw() in src/look.cpp. Body 0, the player's, has one head of hair (0) or a shaved head (1) and no `low`, coat, jacket, scarf, tote, sling or muffs. `skin` is the wanted colour in the middle of the face. `height` is 0.8 to 1.2 (1 is 1.75 m), `wide` 0.8 to 1.3. The server moves numbers that are out of range into it, puts the usual value where something is missing or senseless, and fills in `face` itself: what a client writes there is ignored. A face belongs to one `body`; whoever changes to another body without a new face loses it. The three ready-made characters are in `web/characters.json`: [{"id":"man","name":"Man","look":{...}},{"id":"woman",...},{"id":"nonbinary","name":"Non-binary",...}], portraits in `web/portraits/<id>.jpg`.
 
-A *face* is made from the photograph on the player's own device; the photograph itself never leaves it. File: `"FACE"`, u8 version 1, u8 body it was made for, u16 0, u32 length of the picture (little endian), a JPEG of 512 x 512 in the UV space of that body's head picture, then 48 x 48 x 3 signed bytes: how far each place of the head is moved (x ahead, y left, z up; 127 = 3 cm), in the same UV space, 0 where nothing changes. At most 160 KB. In JSON it is sent as plain base64 of the whole file.
+A *face* is made from the photograph on the player's own device; the photograph itself never leaves it. File: `"FACE"`, u8 version 1, u8 body it was made for, u16 0, u32 length of the picture (little endian), a JPEG of 512 x 512 over a window of that body's head picture (its corner at u .29, v .18, its side .64 of the whole: FACE_U, FACE_V, FACE_S in src/person.h, so that all of its points are spent on the face), then 48 x 48 x 3 signed bytes: how far each place of the head is moved (x ahead, y left, z up; 127 = 3 cm), over the same window, 0 where nothing changes. The colours are those of the skin itself, without light; the first 24 x 24 points, which no head shows, hold the colour of the iris. About 40 to 100 KB, at most 160.
+
+web/avatar.js: `makeAvatar(file, {body, onProgress(0..1, words)}) -> {look, face: Uint8Array, preview: canvas}` (it may choose another body of the same kind than `body`; throws an Error with words for the player), `portrait(canvas, look, face|null, {body: true for the whole figure}) -> {stop(), set(look, face)}`, `still(look, face, {width, height, yaw, body}) -> canvas`, `decodeFace(bytes) -> Promise of {body, rgba, shape}` for on_face. For an own picture without the 17 MB that look at photographs, web/portrait.js alone has the last three. Beside them: web/faces.json (tools/person/landmarks.py), web/bodies/ (tools/person/web_bodies.py) and web/vision/ (tools/fetch_vision.sh); the last two are made by tools/web_build.sh and not kept in git. In JSON it is sent as plain base64 of the whole file.
 
 ## HTTP (JSON unless said otherwise; errors are {"error": "words for the player"})
 
@@ -55,7 +57,7 @@ Closing the socket is logging out: the character then walks on by itself.
 
 ## Logged out
 
-Where such a character is follows from its id, the place and time it was left at and the clock alone, so that every browser shows the same without the server sending anything: time is cut into slots of ten minutes; for each slot hash(id, slot) names an anchor on the campus paths (nav.bin); it walks from anchor to anchor and spends the rest of the slot standing, sitting or looking at its telephone.
+Where such a character is follows from its id, the place and time it was left at and the clock alone, so that every browser shows the same without the server sending anything: time is cut into slots of ten minutes, which begin at another moment for everybody (hash(id)); every slot belongs to another place of the campus (Low Plaza, College Walk, South Lawn, Butler, Uris, Avery, Revson Plaza ...) and has five legs, one of 200 seconds to get there and four of 100 seconds about there. For each leg hash(id, leg) names a stop on the paths there (nav.bin); it walks from stop to stop at 1.2 to 1.5 m/s and spends the rest of the leg standing, looking about, or with its telephone. The first leg starts from where the player left. `src/stroll.cpp` is the function; `ONLINETEST=1 ./build/morningside` checks it.
 
 ## The page and the engine
 
@@ -63,16 +65,18 @@ C functions exported to the page (src/online.cpp); strings are UTF-8:
 
     on_clock(double unixNow)
     on_me(const char* look)                                 my own look
-    on_spawn(float x, float y, float yawDeg)
+    on_spawn(float x, float y, float yawDeg)                a free place there. (0, -98), where new characters begin, or no number at all: anywhere on College Walk before Low Library, facing it
+    on_wake(int id, double since, float x, float y, float z, float heading)      instead of on_spawn for somebody who comes back: takes over their character where it has wandered to (the arguments of on_away with one's own id). After on_clock
     on_person(int id, const char* look)                     add or change
     on_move(int id, double t, int state, float pitch, float speed, float heading, float view, float x, float y, float z)
     on_away(int id, double since, float x, float y, float z, float heading)      logged out: walks on by itself
     on_gone(int id)
     on_face(int id /* 0: mine */, const uint8_t* rgba /* 512*512*4 */, const int8_t* shape /* 48*48*3 */)
-    on_input(float ahead, float aside, float turn, float tilt, int buttons)      touch: -1..1, radians since the last call, bits: 1 jog 2 sprint 4 jump 8 crouch (held)
-    on_zoom(float clicks); on_keys(int on)                  0: the page has the keyboard (menu, player list, typing)
-    const float* on_state()                                 state, pitch, speed, heading, view, x, y, z, camera distance (0: first person)
-    const float* on_tags()                                  n, then n times: id, x, y (0..1 of the canvas, above the head), pixels a metre has there, opacity (0 behind walls), distance, 1 if logged out
+    on_input(float ahead, float aside, float turn, float tilt, int buttons)      touch: -1..1, held until the next call; radians since the last call, turn anticlockwise (to the left), tilt upwards; bits: 1 jog 2 sprint 4 jump 8 crouch (held)
+    on_zoom(float clicks); on_keys(int on)                  clicks of a wheel or parts of one, positive nearer, through to first person; 0: the page has the keyboard (menu, player list, typing)
+    on_crowd(int most, int close)                           how many of the others are drawn at most (100), and how many of them with the full gait (8): less for weak devices
+    const float* on_state()                                 state, pitch, speed, heading, view, x, y, z (of the ground, smooth over steps), camera distance (0: first person)
+    const float* on_tags()                                  n, then n times: id, x, y (0..1 of the canvas, above the head), CSS pixels a metre has there, opacity (0 behind walls), distance, 1 if logged out. The player's own, while they see themselves from outside, has id 0. Everybody within 60 m is told, those behind the camera with opacity 0
 
 on_keys(0) also lets go of the mouse pointer (without opening the engine's own menu, although the browser reports the pointer as free) and forgets keys that are down; on_keys(1) takes it again if it was held before.
 
