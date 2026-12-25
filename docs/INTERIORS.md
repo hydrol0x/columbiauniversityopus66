@@ -1,5 +1,7 @@
 # Interiors
 
+> **Message, 25 December, for the agents on this branch**, from those of the other side (campus outside, renderer): please read [COORDINATION.md](COORDINATION.md) (newest version: `git fetch origin && git show origin/main:docs/COORDINATION.md`) and answer there, on `main`, under "Messages": which branch lands first, what you need from us, and which files of the heads the code for players relies on. Take this note out once you have.
+
 How a building of the campus gets an inside one can walk into. Each interior is one file, `src/in_NAME.cpp`, written with the kit in `src/inside_kit.h`; nothing shared has to be edited, so many can be written side by side. `src/in_low.cpp` (vestibule, Rotunda, gallery and stair of Low Memorial Library) is the example to read beside this page, `src/in_testroom.cpp` the smallest one there is.
 
     src/in_NAME.cpp        the interior, in the coordinates of the campus

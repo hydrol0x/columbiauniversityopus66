@@ -32,6 +32,7 @@ Plan [C]: court (open to the sky, paved, z 46.25) x 82.2..98.4, y 156.6..172.4; 
 - **Auditorium 451** in the bow: inferred, no photograph.
 - Shut: the doors to Mudd and to the offices. The way in is from the court or the terrace.
 - Second look, 25 December 2026: calm veneer behind the boards of the bow-shaped lecture room, brighter ceilings.
+- Third look the same day: sheets along the galleries and the things on the tables are invented.
 
 ## 3. Ways in
 - From Mudd's lobby on floor 4, right-hand (south) side: glass doors [D], open 8-19 h; about (79.8, 173.4), 46.30 [G].

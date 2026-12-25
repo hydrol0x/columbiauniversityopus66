@@ -23,6 +23,7 @@ No photograph of the inside could be opened: everything but the uses is inferred
 - **Corridor** and **Room 103**: four curved tiers (the documented model classroom, three screens), entered at the front from the corridor.
 - Not built: the lounge behind the great window, other classrooms, lower level.
 - Second look, 25 December 2026: even light behind the edge of the sunk ceiling; two banners and what people left in the lobby are invented.
+- Third look the same day: sofas on the rug and the class pictures in the corridor (no real people) are invented.
 
 ## 3 Way in
 Amsterdam Avenue doors at (148.4, -166.35), 3.4 m wide, z ~40.65, under a thin canopy [M].
