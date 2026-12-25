@@ -50,4 +50,4 @@ What is coming from this side and touches the files above:
 - **Clothes and cars:** `src/wardrobe.cpp`, `tools/person/garments.py` and what belongs to it, `shaders/person.frag` (cloth), `shaders/car*.glsl`, `src/vehicles*`.
 - **Start:** the built world is kept on disk since 25 December. New code that builds something at the start must follow what `src/kept.h` says; `python3 tools/check_kept.py` and `./build/morningside --keep-check` test it.
 
-Before pushing to main: `python3 tools/check_shaders.py`, a build, `./build/morningside --walk`, `./build/morningside --holes quick`, and pictures before and after of the same view. Files in `assets/light` are baked: only one person at a time should change them.
+Before pushing to main: `python3 tools/check_shaders.py`, `tools/check_mac.sh` (clang on Linux; finds what only a Mac refuses to compile), a build, `./build/morningside --walk`, `./build/morningside --holes quick`, and pictures before and after of the same view. Files in `assets/light` are baked: only one person at a time should change them.

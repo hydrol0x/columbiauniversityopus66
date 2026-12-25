@@ -143,7 +143,7 @@ bool read(const char* name, const std::function<void(File&)>& f) {
         const double t = nowSeconds(); if (!map(name)) return; Section S; if (!list(S)) { fprintf(stderr, "kept world: the file of %s is damaged, made anew\n", name); unmap(); return; }
         // first look whether every block is whole, only then touch anything
         const auto& B = S.block; std::atomic<bool> whole{true}; parallelFor(int((B.size() + 3) / 4), [&](int q) { for (size_t k = size_t(q) * 4; k < std::min(B.size(), size_t(q) * 4 + 4); k++) if (sum(gMap + B[k].at, B[k].size) != B[k].sum) whole = false; }); if (!whole) { fprintf(stderr, "kept world: %s is damaged, made anew\n", name); unmap(); return; }
-        File F; F.sec = &S; F.small.resize(S.small); const size_t ns = (S.small + PIECE - 1) / PIECE; ok = ns <= B.size(); for (size_t k = 0; k < ns && ok; k++) ok = B[B.size() - ns + k].plain == std::min(PIECE, S.small - k * PIECE) && open(B[B.size() - ns + k], &F.small[k * PIECE]);
+        File F; F.sec = &S; F.small.resize(S.small); const size_t ns = (S.small + PIECE - 1) / PIECE; ok = ns <= B.size(); for (size_t k = 0; k < ns && ok; k++) ok = B[B.size() - ns + k].plain == std::min<uint64_t>(PIECE, S.small - k * PIECE) && open(B[B.size() - ns + k], &F.small[k * PIECE]);
         if (ok) { f(F); ok = !F.bad && F.at == F.small.size() && F.block == B.size() - ns && unpack(F); } if (!ok) { fprintf(stderr, "kept world: %s does not fit, made anew\n", name); File E; E.bad = true; f(E); } gReadMB += double(gLen) * 1e-6; unmap(); gRead += nowSeconds() - t; });
     if (ok) tell(name, f); return ok;
 }
