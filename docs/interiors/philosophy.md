@@ -1,6 +1,12 @@
 # Philosophy Hall (BIN 1084458) - interior
 Wall planes x 100.05..117.65, y -61.95..-17.50 [M], z 38.8..72.3. McKim, Mead & White 1910-11; National Historic Landmark (Armstrong's FM radio). [D] documented, [M] measured in src/b_philosophy.cpp, [E] estimated, [G] guess.
 
+## 0. What was looked at, and what is built (src/in_philosophy.cpp)
+No photograph of the inside could be opened: archinect.com (the architects' pages of the lounge), gsas.columbia.edu, www.wikiwand.com and the pages of the university are closed from here; Flickr and wikicu have only the outside. All faces inside are therefore drawn after what is written below [D] and the windows and doors of the engine [E], the rest is [G].
+- Lobby with two rows of columns, coffered ceiling, mezzanine on both sides; one broad flight to a landing in the east, two flights back up [G, heights from the windows E].
+- Passage and graduate lounge 301: white panels, floating ceiling with strips of light, bench along the west windows, counter of the cafe, piano, loose tables; about 74 seats [D number, G places].
+- Not built: seminar room 302, the floors above, offices behind the mezzanine's doors (closed).
+
 ## 1. Floors
 | floor | z | outside | use |
 |---|---|---|---|
