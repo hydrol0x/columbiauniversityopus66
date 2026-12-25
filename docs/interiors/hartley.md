@@ -1,7 +1,11 @@
 # Hartley Hall (BIN 1084845) - McKim, Mead & White, 1904-05
 Marks: [D] documented, [C] engine (src/b_hartley.cpp), [E] estimate, [G] guess. Residence: lobby and lounge only.
 STATUS: closed since November 2025 for a full renovation, reopening planned fall 2027, with "a traditional main lounge" and new turnstiles and entry ramp [D]. Build either the last known state (common room before 2025) or the room of 1905; never photograph-true for 2026. Suggest the 1905 architecture (columns, oak, fireplaces) with the later loose furniture.
-Read so far: search results' text only, no page or photograph opened. URLs marked nowhere as checked: a few may have moved.
+
+BUILT: src/in_hartley.cpp on src/in_twins.h, as it was in February 2025. What pictures settled [P]; it goes before everything below:
+- Plan of Columbia Housing on WikiCU (Hart_2001.jpg, second floor, which shows the hall as a void): ONE hall two storeys high from the court to Amsterdam Avenue, 11.0 m between its long walls (y -171.5..-160.5), ends at about x 99.95 and 116.6. EIGHT square piers in two rows 3.75 m apart, on the lines between the arches of the court, x 103.46, 105.60, 110.00, 112.20. Pilasters opposite each of them.
+- Photograph on Bwog, 26 Feb 2025 (IMG_5248.jpg, 2000 x 1500; taken at x 105.0, y -166.0, 56 degrees wide, looking east): piers of nearly black red-brown wood, one tall panel a side, moulded foot, plinth of tan marble .17 high, cap under the beams. Walls panelled in the same wood to the springing of the arches, above it pale grey-green plaster. White beams on the lines of the piers, mouldings round cream fields. In the middle of the avenue side an arch with a wooden tympanum in three panels, below it a sheet of tan marble 2.36 wide with one moulded frame, a shelf at 1.86, a hearth whose mouldings step up twice; arched windows with small panes on both sides. Floor of red nine-inch tiles, laid across the corner in the fields, straight in bands two tiles wide on the lines of the piers, broad dark joints. Wall lamps with two flower-like glasses. Table football, table tennis, pool, a television on wheels, chairs of reddish wood with red cushions, notices on the piers.
+- Guessed: landings with lift and stair behind the doors in the long walls, sofas, chandeliers' form (only a reflection is seen). The avenue windows are niches with bright shades: the shell has small sashes there.
 
 ## 1 Floors
 Shell x 98.55..117.78, y -186.92..-144.84; 137 x 61 ft [D] = 41.8 x 18.6 m, agrees [C].

@@ -1,6 +1,10 @@
 # Wallach Hall (BIN 1082160), Livingston Hall until the renovation given by Ira Wallach - McKim, Mead & White, 1904-05
 Marks: [D] documented, [C] engine (src/b_hartley.cpp builds both), [E] estimate, [G] guess. Residence: lobby and lounge only.
-Read so far: search results' text only, no page or photograph opened. URLs marked nowhere as checked: a few may have moved.
+
+BUILT: src/in_wallach.cpp on src/in_twins.h, as since 2022. What pictures settled [P]; it goes before everything below:
+- Plan of Columbia Housing on WikiCU (Wallach_2001.jpg): the same hall as in Hartley (see hartley.md), piers at x 103.3, 105.3, 109.8, 111.9, y -216.34 +- 1.88. What lies behind the second pair measures 119 m2, which is the recorded 1,284 square feet: so the ESPORTS room is taken to be the back of the hall and the lobby its front, with a glass wall at x 106.1 [conclusion, not seen].
+- WAmainlounge1.jpg and WAmainlounge3.jpg (WikiCU, ~2003): piers cased in plain red-brown oak with a foot .95 high on pale marble, smooth wainscot with one broad band at its head, pale blue-grey plaster, half bowls of light on the piers and small ones on the wainscot, a brass chandelier with candles, dark red tiles, dark green doors with tall frosted panes, oak settles with blue cushions.
+- ESPORTS room: no photograph could be had (the architects' and engineers' sites cannot be reached from here). Built from words only: Brain in perforated steel, Blade of folded panels, line of light, 18 places and two for consoles, four pillars. Their shapes, colours and places are guesses.
 
 ## 1 Floors
 Hartley's twin, 50.42 m further south. Shell x 98.55..117.78, y -237.34..-195.26 [C]. Ground floor ~39.9..40.06 (lidar: threshold .18 lower than Hartley; the model uses 40.06), storeys as Hartley.
