@@ -318,9 +318,6 @@ route earl_schiff  -78.9 1.6 49.29  -80.45 3.7 49.29  127:2.6
 route earl_dodge  -80.0 .4 49.29  -96.6 .4 49.29  180:16.6
 route earl_corner  -76.4 2.1 54.36  -73.2 2.1 54.36  0:3.2
 route earl_broadway  -95.0 .4 45.76  -100.4 .4 45.6  180:5.4
-route low_in  0.35 -29.3 50.35  0 0 49.87  90:4.6 125:2.3 90:2.0 60:1.9 90:19.2
-route low_out  -1.6 -20 50.35  -0.85 -30.2 50.35  260:2.6 300:2.4 270:5.6
-route low_stair  8.9 -18 50.35  0 -14.6 60.94  270:8.0 0:6.45 90:6.5 180:6.5 90:4.95 180:8.85
 # Kent: through both doors into the Starr Library, over the balconies and the stair of the lobby (src/in_kent.cpp)
 route kent_in  86.27 -68.9 46.75  86.27 -78.9 46.98  270:10
 route kent_out  86.27 -78.9 46.98  86.27 -68.9 46.75  90:10
