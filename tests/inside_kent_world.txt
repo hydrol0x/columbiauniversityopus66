@@ -1,0 +1,9 @@
+# Kent's interior in its place on the campus: from outside with the door shut and open, and out through door and windows
+o1_door_far overcast 86.27 -58 48.4 270 4 60
+o2_door_near overcast 86.27 -67.4 48.4 270 2 74
+o3_lobby overcast 88.6 -74.0 48.6 158 4 78
+o4_out_of_door overcast 86.27 -76.6 48.6 90 2 74
+o5_gangway_out overcast 109.9 -74.6 51.15 118 -12 74
+o6_window_sun at:0925-0930:clear 104.0 -80.0 48.45 -2 8 62
+o7_night at:1222-1900:clear 104.6 -82.9 48.4 32 10 74
+o8_nave_sun at:0925-1430:clear 97.5 -78.4 48.6 -28 8 78
