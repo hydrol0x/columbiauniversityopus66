@@ -31,9 +31,9 @@ void schoolBank(World& w) {
     // south of the south wing: what holds the court above the path
     for (float y = -516.7f; y > -528.f; y -= 3) { const float e = y - 3, x0 = 354.1f; wallRun(w, {x0, y}, {x0, e}, .32f, g(x0 + .7f, y) - .5f, g(x0 + .7f, e) - .5f, std::max(closeZ(352.6f, y), g(x0 + .7f, y)) + .2f, std::max(closeZ(352.6f, e), g(x0 + .7f, e)) + .2f); }
     // low wall at the foot of the bank, stepping with the pavement
-    for (float y = -483.f; y > -544.f; y -= 5) { const float e = y - 5, a = g(edge(y) - .5f, y), c = g(edge(e) - .5f, e), ho = clampf((-y - 480) / 10, .3f, 1) * .62f; wallRun(w, {edge(y) - .24f, y}, {edge(e) - .24f, e}, .36f, a - .9f, c - .9f, a + ho * .6f, c + .37f); }
+    for (float y = -478.f; y > -544.f; y -= 5) { const float e = y - 5, a = g(edge(y) - .5f, y), c = g(edge(e) - .5f, e), ho = clampf((-y - 480) / 10, .3f, 1) * .62f; const float th = y > -480 ? .9f : .36f, in = th / 2 + .06f; /* its head closes the cleft beside the rock */ wallRun(w, {edge(y) - in, y}, {edge(e) - in, e}, th, std::min(a - .9f, w.groundZ(edge(y) + .3f, y) - .35f), std::min(c - .9f, w.groundZ(edge(e) + .3f, e) - .35f), a + ho * .6f, c + .37f); }
     // the gate: two stone piers at the mouth of the path
-    for (vec2 p : {vec2{356.75f, -469.85f}, vec2{358.35f, -473.05f}}) w.put("cl_gatepier", {p.x, p.y, g(p.x - .4f, p.y)}, 1.03f, 0, 0, {}, .72f);
+    for (vec2 p : {vec2{356.75f, -469.85f}, vec2{358.35f, -473.05f}}) w.put("cl_gatepier", {p.x, p.y, std::min({g(p.x - .4f, p.y), w.groundZ(p.x + .45f, p.y - .35f), w.groundZ(p.x + .45f, p.y + .35f), w.groundZ(p.x, p.y - .5f)})}, 1.03f, 0, 0, {}, .72f);
     // undergrowth on the shelf and the slope
     for (int k = 0; k < 34; k++) { const float y = -484 - 1.75f * k, u = hashf(k * 37 + 11, 5), x = mixf(357.6f, edge(y) - 1.f, u); if (x > edge(y) - .9f || y < -543) continue; const char* sp[4] = {"rhodo", "yew", "euonymus", "holly"}; plant(w, sp[int(hashf(k, 91) * 3.99f)], x, y, .4f + .5f * hashf(k, 7), .5f + .8f * hashf(k, 8), {}, g(x, y)); }
     b.frame({0, 0, 0}); b.tint = {};

@@ -60,11 +60,11 @@ float zoneOf(vec2 p, vec4 r) { vec2 d = min(p - r.xz, r.yw - p); return smoothst
 // mean: colour of the sheet as a whole, j: 1 in a joint
 void brickArea(vec2 p, bool deck, vec3 mean, float j, inout vec3 alb) {
     if (deck) { if (p.x > 115.) alb *= vec3(.80, .895, .88); alb *= mix(vec3(1.), vec3(.76, .95, 1.16), zoneOf(p, vec4(-70., 40., 58., 160.))); return; }
-    float low = zoneOf(p, vec4(-46., 46., -106., -38.)), w = zoneOf(p, vec4(-120., 118., -142., -106.));
+    float low = zoneOf(p, vec4(-46., 46., -106., -38.)), up = low * smoothstep(-64., -60., p.y) /* the walk at the head of the steps; the one at their foot has dark joints (kid 144, tour 186) */, w = zoneOf(p, vec4(-120., 118., -142., -106.));
     vec3 k = mix(vec3(1.), vec3(.90, 1.06, 1.16), w); k = mix(k, vec3(1.24, 1.05, .89), zoneOf(p, vec4(46., 115., -106., 40.))); k = mix(k, vec3(.83, 1.04, 1.27), max(max(zoneOf(p, vec4(-120., 115., 63., 215.)), zoneOf(p, vec4(-120., -32., 57., 215.))), zoneOf(p, vec4(40., 118., 40., 215.))));
     k = mix(k, vec3(1.05, 1.11, 1.17), zoneOf(p, vec4(-120., -46., -106., 60.))); k = mix(k, vec3(1.06, 1.03, 1.05), zoneOf(p, vec4(-120., 66., -265., -142.))); k = mix(k, vec3(.69, .87, 1.11), zoneOf(p, vec4(-120., -66., -166., -138.))); k = mix(k, vec3(.95, .80, .84), low);
-    if (low > 0.) {      // joints pinkish from the dust of the bricks, about every third stretch of a hand's length filled with it (film 1776, 570)
-        float s = smoothstep(.36, .60, vnoise(p * .37 + 5.) * .35 + vnoise(p * 1.9) * .25 + vnoise(p * 9.7) * .40); alb = mix(alb, mean, .74 * low * (1. - j)); alb = mix(alb, mix(mean * 1.12, vec3(.27, .215, .200), .22 + .78 * s), .88 * low * j);
+    if (up > 0.) {      // joints pinkish from the dust of the bricks, about every third stretch of a hand's length filled with it (film 1776, 570)
+        float s = smoothstep(.36, .60, vnoise(p * .37 + 5.) * .35 + vnoise(p * 1.9) * .25 + vnoise(p * 9.7) * .40); alb = mix(alb, mean, .74 * up * (1. - j)); alb = mix(alb, mix(mean * 1.12, vec3(.27, .215, .200), .22 + .78 * s), .88 * up * j);
     } alb *= k;
 }
 bool gBorder = false;      // the brick belongs to the courses along a kerb
