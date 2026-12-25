@@ -29,7 +29,7 @@ hamilton_window      79.33 -117 270 5 0 3.6
 john_jay_doors       86 -226 270 12 0 17.3      # the door opens; through the lobby to its back wall
 john_jay_street_door 86.1 -264.2 90 8 0 2.8
 john_jay_dining      59 -232.6 270 8 0 4.6
-math_porch           -90 40.58 180 12 0 9.6
+math_porch           -90 40.58 180 12 0 20.4      # the door opens; through the hall to its back wall
 math_broadway        -121 0 90 45 0 85.3
 havemeyer_porch      -86.25 64 90 14 0 23.8
 havemeyer_broadway   -121 60 90 50 0 94.8
@@ -66,7 +66,7 @@ wallach_ramp         98.05 -206.3 270 9 0
 hartley_gateway      95 -191.12 0 14 0
 uris_front_steps     6 61 90 8 0
 pupin_plaza_ramp     -46 95 90 22 0
-pupin_porch_doors    -63.1 166 90 10 0 9.8
+pupin_porch_doors    -63.1 166 90 10 0 18.7      # the door opens; into the hall
 schapiro_west_steps  -31 153 0 10 0
 schapiro_east_steps  24 153 0 9 0
 schapiro_street_stair 29.2 182 90 11 0
@@ -129,7 +129,7 @@ avery_south_walk     44.5 14.2 0 18 0 34
 # the Law School: from the plaza up its two flights to the glass doors; along the wing on 116th Street past the street doors; into the portal
 law_plaza_doors      148 -66.6 0 12 0 14.5
 law_116th_front      152 -92.2 0 40 0 75.8
-law_street_doors     171.9 -93 90 6 0 3.9
+law_street_doors     171.9 -93 90 6 0 8.0      # the door opens; to the wall across the lobby
 # the terrace before Schapiro: up both flights of steps, down the east ramp, up the west one; against the round bench of the engineering terrace
 schapiro_steps_up    34.0 152.9 180 9 0 16.9
 schapiro_ramp_down   15.5 158.4 0 14 0 21.3
