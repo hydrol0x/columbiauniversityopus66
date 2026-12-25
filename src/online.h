@@ -43,7 +43,7 @@ bool touched();                                          // fingers steer: the c
 void input(Intent& in, Camera& aim, bool flip);
 void frame(double here, float dt, bool still = false);   // after the walker, their body and the camera have moved and their body is in Renderer::people
 // for tests (online_test.cpp): others who are played by a script. They need the walls (Player::build)
-bool line(const std::string& l, Player& me);             // "online ..." in lists of --shots and scripts of --film
+bool line(const std::string& l, Player& me, Figure& body);             // "online ..." in lists of --shots and scripts of --film
 void pass(const Camera& c, const Walker* me, float dt, std::vector<PersonDraw>& to);      // their time goes on by dt; those who are to be seen into `to`
 void stage(const Camera& c, std::vector<PersonDraw>& to, int W, int H, const char* name);      // the same for a single picture, after a second and a half of walking; prints the name tags in it
 }

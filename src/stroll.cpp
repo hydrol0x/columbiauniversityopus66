@@ -1,13 +1,13 @@
 // See stroll.h.
 #include "stroll.h"
 #include <algorithm>
-// A slot of ten minutes has four legs: a long one to another part of the campus, then three about there. Everybody's slots begin at another moment.
-static const int SLOT = 600, LEGS = 4; static const double PART[LEGS + 1] = {0, 240, 360, 480, 600}; static const float ACC = 1.2f, MOST = 2.f;      // m/s2 in setting off and stopping; m/s of who has far to go
+// A slot of ten minutes has five legs: a long one to another part of the campus, then four about there. Everybody's slots begin at another moment.
+static const int SLOT = 600, LEGS = 5; static const double PART[LEGS + 1] = {0, 200, 300, 400, 500, 600}; static const float ACC = 1.2f, MOST = 2.f;      // m/s2 in setting off and stopping; m/s of who has far to go
 static uint32_t dice(int id, int no, int what) { return hash2(int(hash2(id, no)), what * 7919 + 13); }
 static float part(int id, int no, int what) { return float(dice(id, no, what) >> 8) * (1.f / 16777216.f); }
 static float turned(float a) { return std::remainder(a, 2 * PI); }
 double Stroll::begin(int id, int no) { return double(no / LEGS) * SLOT + PART[no % LEGS] - double(hash2(id, 11) % uint32_t(SLOT)); }
-static int legAt(int id, double t) { const double T = t + double(hash2(id, 11) % uint32_t(SLOT)); const int k = int(std::floor(T / SLOT)); const double u = T - double(k) * SLOT; return k * LEGS + (u >= PART[3] ? 3 : u >= PART[2] ? 2 : u >= PART[1] ? 1 : 0); }
+static int legAt(int id, double t) { const double T = t + double(hash2(id, 11) % uint32_t(SLOT)); const int k = int(std::floor(T / SLOT)); const double u = T - double(k) * SLOT; return k * LEGS + (u >= PART[4] ? 4 : u >= PART[3] ? 3 : u >= PART[2] ? 2 : u >= PART[1] ? 1 : 0); }
 bool Stroll::open(const Nav& n) {
     // where people meet: Low Plaza, College Walk, before Butler, the paths of South Lawn, the foot of the Low steps, Uris, Avery, Revson Plaza, the chapel, Van Am Quad; the first ones twice as often
     static const float P[][4] = {{-40, 40, -94, -64}, {-100, 100, -111, -98}, {-46, 46, -200, -184}, {-20, 36, 24, 62}, {-64, 64, -182, -113}, {28, 74, 14, 60}, {-34, 34, -66, -50}, {132, 186, -58, 10}, {34, 66, -22, 14}, {60, 104, -190, -140}}; static const int TURN[12] = {0, 4, 3, 1, 5, 2, 0, 7, 1, 8, 6, 9};
@@ -29,9 +29,9 @@ int Stroll::first(const Who& w) const {      // the first leg goes to the first 
 int Stroll::leg(const Who& w, double t) const { return std::max(legAt(w.id, std::max(t, w.since)), first(w)); }
 static vec3 along(const std::vector<vec4>& w, float e, float* slope) {      // a smooth line through the points
     const int n = int(w.size()); if (e <= 0) return {w[0].x, w[0].y, w[0].z}; if (e >= w.back().w) return {w.back().x, w.back().y, w.back().z}; int a = 0, b = n - 1; while (b - a > 1) { const int m = (a + b) / 2; (w[size_t(m)].w <= e ? a : b) = m; }
-    const auto P = [&](int k) { const vec4 q = w[size_t(std::max(0, std::min(n - 1, k)))]; return vec3{q.x, q.y, q.z}; }; const vec3 p0 = P(a - 1), p1 = P(a), p2 = P(b), p3 = P(b + 1); const float t = (e - w[size_t(a)].w) / (w[size_t(b)].w - w[size_t(a)].w);
-    if (slope) { const float f = length(vec2{p2.x - p1.x, p2.y - p1.y}); *slope = f > .01f ? (p2.z - p1.z) / f : 0; }
-    vec3 r = p1 * 2.f + (p2 - p0) * t + (p0 * 2.f - p1 * 5.f + p2 * 4.f - p3) * (t * t) + (p1 * 3.f - p0 - p2 * 3.f + p3) * (t * t * t); r = r * .5f; r.z = mixf(p1.z, p2.z, t); return r;
+    const vec4 p = w[size_t(a)], q = w[size_t(b)]; const float h = q.w - p.w, t = (e - p.w) / h, t2 = t * t, t3 = t2 * t; if (slope) { const float f = length(vec2{q.x - p.x, q.y - p.y}); *slope = f > .01f ? (q.z - p.z) / f : 0; }
+    const auto go = [&](int k) { const vec4 &c = w[size_t(std::max(0, k - 1))], &d = w[size_t(std::min(n - 1, k + 1))]; return vec2{(d.x - c.x) / (d.w - c.w), (d.y - c.y) / (d.w - c.w)}; }; const vec2 m0 = go(a), m1 = go(b); const float A = 2 * t3 - 3 * t2 + 1, B = (t3 - 2 * t2 + t) * h, C = (t3 - t2) * h;
+    return {p.x * A + q.x * (1 - A) + m0.x * B + m1.x * C, p.y * A + q.y * (1 - A) + m0.y * B + m1.y * C, mixf(p.z, q.z, t)};
 }
 static float facing(const Stroll::Leg& l, float e) { const vec3 f = along(l.way, std::min(e + .5f, l.len), nullptr) - along(l.way, std::max(0.f, e - .5f), nullptr); return std::atan2(f.y, f.x); }
 void Stroll::plan(const Who& w, int no, Leg& l) const {
