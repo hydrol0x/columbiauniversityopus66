@@ -12,6 +12,10 @@ How a building of the campus gets an inside one can walk into. Each interior is 
 
 The program itself runs neither the kit nor your file. It reads the plan (a few lines of text: hulls of the rooms, doors, windows) at the start and fetches the pack (meshes, light, reflections, collision) when somebody comes near. So **what you write is seen only after the bake**, and both files are committed with the source.
 
+**Quality comes before every number on this page.** A room has to look at least as real as the best of the campus outside, at arm's length as well as across the hall: true proportions, true materials, joints, edges that are not razor sharp, wear where hands and feet go, light that falls as it would. Speed comes from drawing only what doors and windows show, from sharing things and from distances (`lod`), never from bare rooms, flat ornament or fewer things than the real room has. When a target below stands in the way of the look, the target gives way; say so in the head of the file.
+
+What is known of each building (rooms, sizes, finishes, sources, places to look for photographs) is written down in [interiors/](interiors/), one page for each. Rooms the public may enter only: no bedrooms, private offices, laboratories, plant or security.
+
 ## The way to work
 
 ```bash

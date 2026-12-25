@@ -1,0 +1,42 @@
+# Computer Science Building (BIN 1084475) - interior map
+R. M. Kliment & Frances Halsband, 1981-83, AIA Honor Award (department newsletter; year not found); 1214 Amsterdam Ave; 27,825 sq ft; built on top of the Engineering Terrace [D].
+[D] documented, [C] from src/b_compsci.cpp, [E] estimated, [G] guess. The engine file itself notes that its fronts to court, terrace and yard were seen in no film.
+
+## 1. Floors
+| floor | z | |
+|---|---|---|
+| 4 (campus level) | 46.30 | entrance from Mudd 4, office 450, auditorium 451, lounge 452, conference 453, round the sunk court [D rooms, C level] |
+| 5 | 49.98 | research floor; walks and terrace outside at 49.72-50.05 [C]; passage to Mudd 5 at x 108.3..112.4, y 171.1..173.4 [C] |
+Roof 53.47 [C]. Clear height 3.0 on floor 4, 3.1 on floor 5 [E].
+Plan [C]: court (open to the sky, paved, z 46.25) x 82.2..98.4, y 156.6..172.4; its south side is a bow, circle centre (90.5, 145.7), r 11.9; west gallery x 77.5..81.6; east gallery x 99.2..103.8; east block x 99.4..117.1, y 135.2..171.1; stepped stair tower x 98.4..104.9, y 146.35..153.3.
+
+## 2. Public rooms
+### A. Court and its glazed galleries - the characteristic space
+- Galleries: west x 77.7..81.8, y 157..172; east x 98.8..103.6, y 157..171; floor 46.30, ceiling 49.30; bays of 3.16 m between stone piers .60 wide, glazing from .05 to 3.0 with bronze frames [C]. From inside one always sees the court; the outside stone (pale limestone) is carried in as pilasters [G].
+- Floor: grey-green slate or quarry tile in the galleries [G]; walls: off-white plaster, maple or oak trim and handrails, early-80s postmodern order with reveals and small square motifs [E, from the architects' work of these years]; round wall lamps, recessed downlights 3000 K.
+### B. CS Lounge (452): "plenty of seating", access by card [D]; first door on the left of the hallway [D]
+- Box [G]: x 99.0..103.7, y 157.0..166.5, z 46.30..49.2 (4.7 x 9.5). Glass to the court on the west, door to the court at (98.4, 164.5) [C]. 3 couches, 6 armchairs, 4 small tables, 12 chairs, whiteboards, television, coffee corner, foosball or arcade [G].
+### C. Auditorium 451 (Distinguished Lectures, faculty talks at 11:40) [D use; seats not found, about 60-70 G]
+- Box [G]: the bow: inside the circle r 11.3 round (90.5, 145.7), y 147.0..157.0, x 80.6..100.2, z 46.30..50.6 (the raised deck above it, 51.38 [C], is what a hall with more height would need). No windows to the court [C]. Curved back wall of wood slats/fabric panels, 5 curved rows of 13 seats facing south, whiteboards and wide screen on the straight wall y 147.0, carpet dark blue-grey [G].
+### D. Entrance from Mudd, front office window, conference room 453 (second door on the left) [D]
+- Glass doors marked Computer Science, buzzer beside them [D]; hall x 78.0..81.8, y 168..173.3 [G]; counter window of the front office opposite; display case with old machines and faculty portraits [G]. 453: 6 x 5 m, table for 14, screen.
+### E. Stair tower
+- x 98.8..104.6, y 146.7..152.8, z 46.30..54.4, saw-tooth outer corners with slit windows .72 wide, 50.95..53.65 [C]; switchback stair, stone treads, bronze/wood handrail [G]; glazed door at the lower walk (98.9.., 147.6), 49.72 [C].
+
+## 3. Ways in
+- From Mudd's lobby on floor 4, right-hand (south) side: glass doors [D], open 8-19 h; about (79.8, 173.4), 46.30 [G].
+- From the terrace: glazed door in the saw-tooth front at about (98.85, 147.6), 49.72 -> floor 5 [C]. Court doors: north side centre (90.5, 172.4) and east side (98.4, 164.5), 46.35 [C].
+- Amsterdam Avenue has only staff doors and a loading dock: no public way in [C].
+
+## 4. Photographs to fetch
+- https://www.cs.columbia.edu/resources/directions/ - text of the way in, picture of the door. (c).
+- https://operations.cufo.columbia.edu/content/computer-science - building record, picture.
+- https://www.wikidata.org/wiki/Q136928757 - links to pictures, if any.
+- https://bwog.com/2026/05/the-insiders-tour-of-mudd-hall/ - CS lounge 2026. (c) Bwog.
+- https://www.cs.columbia.edu/colloquy/ , https://www.cs.columbia.edu/tag/lectures/ - talks in CSB 451. (c).
+- https://www.columbia.edu/cu/computinghistory/ - construction 1981-83. (c).
+- https://www.manciniduffy.com/project/columbia-university-computer-science/ - later interiors for the department (check which building). (c).
+- Better ones to look for by hand: Kliment Halsband monograph; Architectural Record / Progressive Architecture 1984; mcid.mcah.columbia.edu and dlc.library.columbia.edu under "Computer Science Building".
+
+## 5. Certainty
+Documented: architects, date, area, room numbers 450-453 and their order, entrance through Mudd 4. From the engine: levels, court, galleries, bow, stair tower. Everything about finishes and which room lies in the bow is guessed: photographs decide.
