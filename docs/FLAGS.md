@@ -1,0 +1,214 @@
+# Places the owner flagged on 25 December 2026
+
+142 places, flagged in the running program (build 4534e6e1). Each has a view of the same name in [flags_25dec.txt](flags_25dec.txt):
+
+```bash
+./build/morningside --shots docs/flags_25dec.txt out --size 1280 720
+```
+
+They are sorted by the fault behind them, so that a fault is mended at its cause and then looked for on the whole map. Rules for taking work are those of [PACKAGES.md](PACKAGES.md): mark a group or a single number before you begin, strike it when it is on main and looked at in a picture. Where the owner gave no words, the description is what we see there.
+
+## A. Paving: broken borders, stubs, black bars, slabs and brick bonds that meet wrongly
+
+**IN WORK (paving helper, branch ground-dec25)** (29 places)
+
+| No. | What is wrong | State |
+|---|---|---|
+| 1 | black bar and brick stub in the field | |
+| 2 | border of the drain runs on as stubs across the field | |
+| 3 | curved kerb with smeared joints, brick corner below it broken | |
+| 5 | brick bonds and dividers do not meet at the crossing | |
+| 12 | square of a second granite in the kerb, black line in the border | |
+| 21 | five kinds of paving run into each other, dark slab alone | |
+| 22 | bars and stubs beside the concrete slab | |
+| 25 | black bar into the kerb | |
+| 27 | brick strip ends at the wall, bond cut askew | |
+| 31 | foot of the pier and kerb end cut into brick at random | |
+| 32 | double lines and black wedge along the kerb | |
+| 33 | kerb ends abruptly, brick corner broken | |
+| 42 | three concretes meet at odd angles | |
+| 43 | boards of two directions meet without a trimmer | |
+| 54 | thin strips and slabs before the glass front do not line up | |
+| 56 | square of another brick in the court | |
+| 59 | black strip lying on the slabs | |
+| 61 | lilac square on the concrete | |
+| 71 | lilac slab and red rectangle on the grey floor | |
+| 77 | pale rectangle in the brick | |
+| 79 | black corner in the brick, odd line round the slab | |
+| 80 | black and grey bars before the window | |
+| 95 | granite band ends in the brick | |
+| 96 | granite slab under the planter wall changes colour | |
+| 110 | grey bar, borders that cross each other | |
+| 111 | small patch of brick in the pebble concrete | |
+| 114 | purple slabs against pebble concrete, stepped edge | |
+| 115 | same, stepped edge along the hedge | |
+| 134 | boards and brick meet without an edge | |
+
+## B. Beds, mulch and lawn: ruler-straight or perfectly round edges, things growing through kerbs
+
+**IN WORK (wear helper, branch wear-dec25)** (6 places)
+
+| No. | What is wrong | State |
+|---|---|---|
+| 4 | angular ring of mulch cuts into the granite divider | |
+| 14 | mulch of the tree lies across kerb and brick | |
+| 18 | perfect rectangle of earth, lawn, mulch and hedge mixed at the corner | |
+| 20 | lawn edge with a sharp corner, kerb top smeared in rings | |
+| 26 | rectangle of earth with perfect corners | |
+| 68 | mulch rings are perfect circles | |
+
+## C. Stone and metal profiles that stop at corners, open ends, gaps one can see through, things that overlap
+
+**IN WORK (joints helper, branch joints)** (34 places)
+
+| No. | What is wrong | State |
+|---|---|---|
+| 6 | plinth moulding: hard bands of shade, floats over the lawn | |
+| 7 | plinth course ends in the air at the corner of Lewisohn | |
+| 8 | dark gaps along the wall beside the stairs | |
+| 9 | slabs and earth poke through beside the wall of the stairs | |
+| 10 | side of the porch is a hollow box | |
+| 11 | wall joint runs askew above the granite blocks | |
+| 13 | daylight through the joints of the wall | |
+| 15 | moulding stops before the corner, thin sheet hangs there | |
+| 16 | short lines on the wall that belong to nothing | |
+| 24 | cellar grille stands in the brick | |
+| 28 | plinth and garden wall meet without an end | |
+| 46 | two fence surfaces fight, wide white stripes | |
+| 50 | gap in the beam, louvres do not reach it | |
+| 51 | beam rests on the air conditioner, open end above the window | |
+| 53 | stairs beside the Northwest Corner Building: loose treads, no soffits | |
+| 57 | joints of the coping run askew | |
+| 58 | groove with rough filling, wall over the two doors | |
+| 60 | narrow shaft between planter and stairs, white steps | |
+| 62 | granite block in front of the curved bench, open crack | |
+| 64 | coping runs through the louvre | |
+| 86 | strut and stairs do not meet | |
+| 87 | wall ends without a return | |
+| 102 | balustrade and slabs beside the chapel overlap | |
+| 103 | lowest chapel steps are open sheets | |
+| 104 | brick floor stands up as a wall beside the chapel | |
+| 106 | plinth of the chapel hangs over the granite block | |
+| 112 | ramp kerb and slab do not meet | |
+| 116 | granite kerb runs into the steps | |
+| 117 | terrace of Philosophy Hall and Low: foot of the ramp | |
+| 128 | fins and hedge trough: open ends | |
+| 129 | white sliver at the round tower | |
+| 130 | same place from below | |
+| 133 | dark beam end sticks out of the wall | |
+| 142 | coping jumps sideways, dark hole below, bars on the brick | |
+
+## D. Entrances, doors, grilles, small fittings and signs that are too simple
+
+**IN WORK (entrances helper, branch entrances): the doors first** (33 places)
+
+| No. | What is wrong | State |
+|---|---|---|
+| 23 | post with the push plate is a plain box | |
+| 29 | porch steps are plain blocks | |
+| 30 | doors with a stone frame that is only a box | |
+| 34 | portal of Havemeyer: flat mouldings, plain ceiling | |
+| 36 | blue sign with white lines | |
+| 37 | louvre of the wall: flat grey, no wear | |
+| 40 | little court: plain boards, white floor | |
+| 41 | blank grey rectangles on the wall | |
+| 45 | little house on the deck: door, switch box and shape too simple | |
+| 47 | concrete house behind the fence: a box | |
+| 48 | grey double door | |
+| 49 | paper with grey lines, glass edge | |
+| 52 | air conditioners from below | |
+| 55 | entrance of Pupin: plain frame, clean glass | |
+| 63 | brick house with vents, yellow board | |
+| 65 | glass porch of Uris | |
+| 66 | card reader | |
+| 73 | entrance of Mudd, posters | |
+| 74 | sliding doors of Mudd | |
+| 75 | lights and ceiling under the canopy of Mudd | |
+| 81 | corner of the canopy | |
+| 82 | plain grey wall | |
+| 83 | notice with grey lines, bare wall | |
+| 84 | signs and room behind the glass door | |
+| 85 | lamp or camera over the door | |
+| 89 | glass door in the passage | |
+| 90 | grille in the passage | |
+| 99 | door | |
+| 100 | chapel side door | |
+| 101 | black rectangle in the chapel plinth | |
+| 105 | chapel cellar door | |
+| 108 | poster with a red triangle | |
+| 135 | entrance of Greene Hall, hose connection | |
+
+## E. Pale concrete, stone and steps that look white or ice blue
+
+**NEXT (cause first, then every place)** (6 places)
+
+| No. | What is wrong | State |
+|---|---|---|
+| 38 | floor before the gym ice blue, wall white | |
+| 39 | stairs of the gym: grey sheet at the wall, tones | |
+| 125 | benches pure white, too simple | |
+| 126 | steps of International Affairs white, ramp thin | |
+| 131 | white steps, plain walls of East Campus | |
+| 132 | white steps and benches at the terrace, bar in the floor | |
+
+## F. Things that stand wrong: lamps, bins, tables, benches
+
+**NEXT** (16 places)
+
+| No. | What is wrong | State |
+|---|---|---|
+| 19 | lamp post stands half on the kerb, no base or joint | |
+| 69 | table and seats stand in the wall, bench placed wrongly | |
+| 70 | lamp post floats beside its pier | |
+| 72 | emblem in the floor flat and coarse | |
+| 78 | bin stands alone in the walk | |
+| 88 | dark door off centre in its bay: check | |
+| 92 | consoles below the sills coarse | |
+| 97 | green bin: plain, tag floats | |
+| 98 | row of bins plain | |
+| 107 | lamp stands before the tree in the middle of the walk | |
+| 109 | ramp to the chapel | |
+| 118 | railing of the steps to the bridge | |
+| 119 | paper bags on the bin | |
+| 122 | granite bench plain | |
+| 127 | tables of the plaza | |
+| 136 | hire bicycles | |
+
+## G. Plants
+
+**leaf colours: IN WORK on this side; the rest belongs to the package "Trees and plants"** (4 places)
+
+| No. | What is wrong | State |
+|---|---|---|
+| 35 | tub and clipped ball: coarse leaves | |
+| 44 | shrub with leaves in all colours, flat | |
+| 67 | planter with yellow paper leaves, coarse grille | |
+| 121 | ground cover lime green | |
+
+## H. Buildings and areas that need more shape
+
+**FREE** (7 places)
+
+| No. | What is wrong | State |
+|---|---|---|
+| 91 | light well: find out what is really there | |
+| 93 | blind arch: niche, plaque | |
+| 120 | Law School: canopy, statue, front | |
+| 123 | Law School: front | |
+| 124 | terraces beside Greene Hall | |
+| 138 | underpass of Amsterdam Avenue: walls, columns | |
+| 139 | same: ceiling, lamps | |
+
+## O. Single faults
+
+**IN WORK on this side** (7 places)
+
+| No. | What is wrong | State |
+|---|---|---|
+| 17 | cellar windows of Lewisohn half in the lawn | |
+| 76 | the noughts and ones are blue in reality | |
+| 94 | a wall is missing between Avery and Fayerweather | |
+| 113 | path beside the steps leads to nothing | |
+| 137 | yellow paint on the crossing at 116th Street | |
+| 140 | roof of the chapel far too green | |
+| 141 | tiles of the chapel roof break up at the drum | |
