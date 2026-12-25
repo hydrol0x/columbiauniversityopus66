@@ -1,0 +1,20 @@
+name = "morningside"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = true
+
+# Pages that may talk to this server, separated by commas; * stands for any port.
+[vars]
+ORIGINS = "https://anish.bio,https://www.anish.bio,http://localhost:*"
+
+# Optional secret: npx wrangler secret put ADMIN_KEY
+
+[[durable_objects.bindings]]
+name = "CAMPUS"
+class_name = "Campus"
+
+# SQLite-backed objects are the kind that the free plan has.
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Campus"]

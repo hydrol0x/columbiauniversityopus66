@@ -1,0 +1,279 @@
+// The one object that knows everybody: accounts, faces and last places in its SQLite database, who is here now in its memory.
+// Sockets are accepted so that the object can sleep while they stay open ("hibernation"). It then forgets all of its memory, so what is needed
+// about a socket is also written on the socket itself (its attachment), and the constructor puts the rest together again.
+import { DurableObject } from "cloudflare:workers";
+import { createHash, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
+import { Refusal, checkFace, checkLook, checkName, checkSchool, readMove, withoutMove, writeMoves } from "./check.js";
+
+const OTHERS = 1500;                  // how many of those who are not here a newcomer is told of
+const WAITING = 100;                  // sockets that have not said who they are
+const BODY_MOST = 300 * 1024, TEXT_MOST = 2048;
+const START = [0, -98, 29.1, 1.5708];      // College Walk, looking at Low Library: where somebody is who never set foot on the campus
+const ROOM = 4.5e9;                   // bytes; the free plan has 5 GB in all
+
+const SCHEMA = `
+CREATE TABLE IF NOT EXISTS people(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, school TEXT NOT NULL, look TEXT NOT NULL, online INTEGER NOT NULL DEFAULT 0, x REAL, y REAL, z REAL, h REAL, since REAL NOT NULL);
+CREATE INDEX IF NOT EXISTS people_online ON people(id) WHERE online = 1;
+CREATE INDEX IF NOT EXISTS people_since ON people(since);
+CREATE TABLE IF NOT EXISTS faces(person INTEGER PRIMARY KEY, hash TEXT NOT NULL, data BLOB NOT NULL);
+CREATE TABLE IF NOT EXISTS tokens(hash TEXT PRIMARY KEY, person INTEGER NOT NULL, made REAL NOT NULL) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS tokens_person ON tokens(person);
+CREATE TABLE IF NOT EXISTS codes(hash TEXT PRIMARY KEY, person INTEGER NOT NULL, until REAL NOT NULL) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS gates(k TEXT PRIMARY KEY, room REAL NOT NULL, at REAL NOT NULL) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS salts(day INTEGER PRIMARY KEY, salt TEXT NOT NULL);`;
+
+const sha = text => createHash("sha256").update(text).digest("hex");
+export const same = (a, b) => timingSafeEqual(createHash("sha256").update(a).digest(), createHash("sha256").update(b).digest());
+const json = (status, body, headers) => Response.json(body, { status, headers: { "Cache-Control": "no-store", ...headers } });
+const round = v => Math.round(v * 1000) / 1000, seconds = () => Date.now() / 1000;
+const bearer = request => /^Bearer (\S{1,200})$/.exec(request.headers.get("Authorization") || "")?.[1] || "";
+
+async function readJson(request) {
+    const parts = []; let n = 0;
+    if (request.body) for await (const part of request.body) { if ((n += part.length) > BODY_MOST) throw new Refusal(413, "That is too large."); parts.push(part); }
+    try { const v = JSON.parse(Buffer.concat(parts).toString("utf8")); if (v && typeof v === "object" && !Array.isArray(v)) return v; } catch { }
+    throw new Refusal(400, "The server did not understand that. Please reload the page.");
+}
+
+export class Campus extends DurableObject {
+    constructor(ctx, env) {
+        super(ctx, env); this.sql = ctx.storage.sql;
+        this.most = +env.MOST_ONLINE || 200; this.beat = +env.BEAT || 30; this.silence = +env.SILENCE || 75;      // seconds; only the tests set these. 75: a page in a hidden tab gets to send its ping only once a minute
+        this.sockets = new Map();      // socket -> {ws, id: 0 until it said hello, heard, ...}
+        this.here = new Map();         // id -> the same, of those who are online
+        this.people = new Map();       // id -> person as in docs/ONLINE.md; all who are online, the others once somebody asks
+        this.complete = false;         // whether the others are in there
+        this.moved = new Set(); this.timer = null; this.sent = 0;
+        this.sql.exec(SCHEMA);
+        for (const ws of ctx.getWebSockets()) { const s = this.follow(ws, ws.deserializeAttachment()); if (s.id) this.here.set(s.id, s); }
+        // Whoever is written down as online but has no socket was cut off when the object stopped: they are logged out now.
+        for (const p of this.load("WHERE online = 1")) { const s = this.here.get(p.id); if (!s) this.leave(p.id); else if (s.place) [p.x, p.y, p.z, p.h] = s.place; }
+    }
+
+    // ---- people ----
+
+    load(where, ...args) {
+        return this.sql.exec(`SELECT id, name, school, look, online, x, y, z, h, since FROM people ${where}`, ...args).toArray().map(r => {
+            const had = this.people.get(r.id); if (had) return had;
+            const p = { ...r, look: JSON.parse(r.look), online: !!r.online }; this.people.set(p.id, p); return p;
+        });
+    }
+    person(id) { return this.people.get(id) || this.load("WHERE id = ?", id)[0]; }
+    everybody() {
+        if (!this.complete) { this.load("ORDER BY since DESC LIMIT ?", OTHERS + this.most); this.complete = true; }
+        const on = [], off = []; for (const p of this.people.values()) (p.online ? on : off).push(p);
+        off.sort((a, b) => b.since - a.since); for (const p of off.splice(OTHERS)) this.people.delete(p.id);
+        return [...on, ...off];
+    }
+    whose(token) {      // -> person, or undefined
+        if (typeof token !== "string" || !/^[A-Za-z0-9_-]{43}$/.test(token)) return;
+        const hash = sha(token), [row] = this.sql.exec("SELECT hash, person FROM tokens WHERE hash = ?", hash).toArray();
+        return row && same(row.hash, hash) ? this.person(row.person) : undefined;
+    }
+    me(request) { const p = this.whose(bearer(request)); if (!p) throw new Refusal(401, "We do not know this account any more. Please make a new one."); return p; }
+    newToken(id) {
+        const token = randomBytes(32).toString("base64url");
+        this.sql.exec("INSERT INTO tokens(hash, person, made) VALUES(?, ?, ?)", sha(token), id, seconds());
+        this.sql.exec("DELETE FROM tokens WHERE person = ?1 AND hash NOT IN (SELECT hash FROM tokens WHERE person = ?1 ORDER BY made DESC LIMIT 10)", id);      // ten devices are enough
+        return token;
+    }
+    keepFace(id, face) {
+        if (face) this.sql.exec("INSERT OR REPLACE INTO faces(person, hash, data) VALUES(?, ?, ?)", id, face.hash, face.data); else this.sql.exec("DELETE FROM faces WHERE person = ?", id);
+    }
+    remove(id) {
+        this.ctx.storage.transactionSync(() => {
+            for (const t of ["tokens", "codes", "faces"]) this.sql.exec(`DELETE FROM ${t} WHERE person = ?`, id);
+            this.sql.exec("DELETE FROM people WHERE id = ?", id); this.sql.exec("DELETE FROM gates WHERE k IN (?, ?)", "me:" + id, "pair:" + id);
+        });
+        const s = this.here.get(id); this.here.delete(id); this.people.delete(id); this.moved.delete(id);
+        if (s) this.end(s, 4005, { t: "bye", why: "deleted" });
+        this.tell({ t: "gone", id });
+    }
+
+    // ---- how often ----
+
+    // A bucket that holds `most` tries and fills up again at `each` seconds a try. Kept in the database: memory is gone after a short sleep.
+    gate(k, most, each, words) {
+        const now = seconds(), [g] = this.sql.exec("SELECT room, at FROM gates WHERE k = ?", k).toArray(), room = Math.min(most, g ? g.room + (now - g.at) / each : most);
+        if (room < 1) throw new Refusal(429, words, { "Retry-After": String(Math.ceil((1 - room) * each)) });
+        this.sql.exec("INSERT OR REPLACE INTO gates(k, room, at) VALUES(?, ?, ?)", k, room - 1, now);
+    }
+    // Addresses are never written down, only a hash that is another one every day.
+    from(request) {
+        let ip = request.headers.get("X-From") || "local"; const day = Math.floor(seconds() / 86400);
+        if (ip.includes(":")) { const [a, b] = ip.split("::"), head = a.split(":"); if (b !== undefined) while (head.length < 4) head.push("0"); ip = head.slice(0, 4).join(":"); }      // one household has a whole /64
+        let [row] = this.sql.exec("SELECT salt FROM salts WHERE day = ?", day).toArray();
+        if (!row) { row = { salt: randomBytes(16).toString("hex") }; this.sql.exec("DELETE FROM salts"); this.sql.exec("INSERT INTO salts(day, salt) VALUES(?, ?)", day, row.salt); }
+        return sha(row.salt + ip).slice(0, 24);
+    }
+
+    // ---- HTTP ----
+
+    async fetch(request) {
+        try { return await this.answer(request, new URL(request.url).pathname); }
+        catch (e) {
+            if (e instanceof Refusal) return json(e.status, { error: e.message }, e.headers);
+            console.error(e); return json(500, { error: "Something went wrong on our side. Please try again." });
+        }
+    }
+    async answer(request, path) {
+        const what = request.method + " " + path; let m;
+        switch (what) {
+            case "GET /api/ws": return this.accept();
+            case "POST /api/join": return this.join(request);
+            case "GET /api/me": return json(200, { person: this.me(request) });
+            case "PUT /api/me": return this.change(request);
+            case "DELETE /api/me": { const p = this.me(request); this.remove(p.id); return json(200, { gone: p.id }); }
+            case "POST /api/pair": return this.pair(request);
+            case "POST /api/pair/claim": return this.claim(request);
+            case "GET /api/world": { const people = this.everybody(); return json(200, { online: this.here.size, people }); }
+        }
+        if (request.method === "GET" && (m = /^\/api\/face\/(\d{1,12})\/([0-9a-f]{16})$/.exec(path))) {
+            const [row] = this.sql.exec("SELECT data FROM faces WHERE person = ? AND hash = ?", +m[1], m[2]).toArray();
+            if (!row) throw new Refusal(404, "There is no such picture.");
+            return new Response(row.data, { headers: { "Content-Type": "application/octet-stream" } });
+        }
+        if (request.method === "DELETE" && (m = /^\/api\/person\/(\d{1,12})$/.exec(path))) {
+            if (!this.env.ADMIN_KEY || !same(bearer(request), this.env.ADMIN_KEY)) throw new Refusal(403, "That is not allowed.");
+            if (!this.person(+m[1])) throw new Refusal(404, "There is nobody with this number.");
+            this.remove(+m[1]); return json(200, { gone: +m[1] });
+        }
+        throw new Refusal(404, "There is nothing here.");
+    }
+    async join(request) {
+        const from = this.from(request), b = await readJson(request);
+        const name = checkName(b.name), school = checkSchool(b.school), look = checkLook(b.look), face = b.face == null ? null : checkFace(b.face, look.body);
+        this.gate("join:" + from, 150, 15, "Many people have just joined from where you are. Please try again in a minute.");      // a lecture hall shares one address
+        if (this.sql.databaseSize > ROOM) throw new Refusal(503, "The campus has no room for new people at the moment.");
+        if (face) look.face = face.hash;
+        const [x, y, z, h] = START, now = seconds();
+        const { id, token } = this.ctx.storage.transactionSync(() => {
+            const { id } = this.sql.exec("INSERT INTO people(name, school, look, x, y, z, h, since) VALUES(?, ?, ?, ?, ?, ?, ?, ?) RETURNING id", name, school, JSON.stringify(look), x, y, z, h, now).one();
+            if (face) this.keepFace(id, face);
+            return { id, token: this.newToken(id) };
+        });
+        return json(201, { token, person: this.person(id) });
+    }
+    async change(request) {
+        const { id } = this.me(request), b = await readJson(request), p = this.person(id);      // again: they may have been deleted while the rest was on its way
+        if (!p) throw new Refusal(401, "We do not know this account any more. Please make a new one.");
+        const name = "name" in b ? checkName(b.name) : p.name, school = "school" in b ? checkSchool(b.school) : p.school, look = "look" in b ? checkLook(b.look) : { ...p.look };
+        const face = b.face == null ? null : checkFace(b.face, look.body);
+        this.gate("me:" + id, 30, 20, "That was a lot of changes. Please wait a moment.");
+        if (face && this.sql.databaseSize > ROOM) throw new Refusal(503, "The campus has no room for new pictures at the moment.");
+        // A face fits one body only: with another body and no new face the old one goes.
+        const keep = !("face" in b) && look.body === p.look.body;
+        look.face = face ? face.hash : keep ? p.look.face : null;
+        this.ctx.storage.transactionSync(() => {
+            if (!keep) this.keepFace(id, face);
+            this.sql.exec("UPDATE people SET name = ?, school = ?, look = ? WHERE id = ?", name, school, JSON.stringify(look), id);
+        });
+        Object.assign(p, { name, school, look }); this.tell({ t: "look", p }, id);
+        return json(200, { person: p });
+    }
+    pair(request) {
+        const { id } = this.me(request); this.gate("pair:" + id, 10, 60, "Please wait a minute before you ask for another code.");
+        const code = Array.from({ length: 8 }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ"[randomInt(24)]).join("");      // without I and O, which look like digits
+        this.sql.exec("DELETE FROM codes WHERE person = ? OR until < ?", id, seconds());
+        this.sql.exec("INSERT INTO codes(hash, person, until) VALUES(?, ?, ?)", sha(code), id, seconds() + 600);
+        return json(200, { code });
+    }
+    async claim(request) {
+        this.gate("claim:" + this.from(request), 60, 30, "Too many codes were tried from where you are. Please wait a minute.");
+        const b = await readJson(request), code = typeof b.code === "string" ? b.code.slice(0, 40).toUpperCase().replace(/[^A-Z]/g, "") : "";
+        const [row] = this.sql.exec("DELETE FROM codes WHERE hash = ? RETURNING person, until", sha(code)).toArray(), p = row && row.until > seconds() && this.person(row.person);
+        if (!p) throw new Refusal(404, "This code is not right, or it is older than ten minutes.");
+        return json(200, { token: this.newToken(p.id), person: p });
+    }
+
+    // ---- sockets ----
+
+    follow(ws, attached) {
+        const s = { ws, id: 0, heard: Date.now(), place: null, dirty: false, ...attached, room: 40, filled: Date.now(), over: 0, bad: 0, move: null, at: 0 };
+        this.sockets.set(ws, s); return s;
+    }
+    note(s) { try { s.ws.serializeAttachment({ id: s.id, heard: s.heard, place: s.place, dirty: s.dirty }); } catch { } }
+    say(s, message) { try { s.ws.send(typeof message === "string" || message instanceof Uint8Array ? message : JSON.stringify(message)); } catch { } }      // a dead one is noticed by its close or its silence
+    tell(message, except) { message = JSON.stringify(message); for (const [id, s] of this.here) if (id !== except) this.say(s, message); }
+    // Forgets the socket first, so that its closing is not taken for somebody logging out.
+    end(s, code, message) { if (message) this.say(s, message); s.id = 0; this.note(s); this.sockets.delete(s.ws); try { s.ws.close(code, message?.why); } catch { } }
+    async wake(after) { const at = Date.now() + after * 1000, set = await this.ctx.storage.getAlarm(); if (set === null || set > at) await this.ctx.storage.setAlarm(at); }
+
+    async accept() {
+        if (this.sockets.size - this.here.size >= WAITING || this.sockets.size >= this.most + WAITING) throw new Refusal(503, "The campus is very busy. Please try again in a moment.");
+        const { 0: theirs, 1: ours } = new WebSocketPair(); this.ctx.acceptWebSocket(ours); this.note(this.follow(ours));
+        await this.wake(Math.min(10, this.beat)); return new Response(null, { status: 101, webSocket: theirs });
+    }
+    async webSocketMessage(ws, data) {
+        const s = this.sockets.get(ws), now = Date.now(); if (!s) return;
+        // Fifteen messages a second are more than the page ever sends. What is over is dropped, and who goes on with it is shown out.
+        s.room = Math.min(40, s.room + (now - s.filled) * .015); s.filled = now;
+        if (s.room < 1) { if (++s.over > 300) this.shut(s, 1008, "flood"); return; }
+        s.room--; if (s.room > 30) s.over = 0;
+        if (typeof data !== "string") {
+            const m = s.id && data.byteLength === 20 ? readMove(data) : null;
+            if (m) this.move(s, m, now); else if (m === null) this.bad(s);
+            return;
+        }
+        let m; if (data.length <= TEXT_MOST) try { m = JSON.parse(data); } catch { }
+        if (m?.t === "hello" && !s.id) await this.hello(s, m.token);
+        else if (m?.t === "ping") {
+            s.heard = now; this.note(s); this.say(s, { t: "pong", c: Number.isFinite(m.c) ? m.c : 0, now: now / 1000 });
+        } else this.bad(s);
+    }
+    bad(s) { if (++s.bad > 20) this.shut(s, 1008, "nonsense"); }
+    shut(s, code, why) { const id = s.id; this.end(s, code, { t: "bye", why }); if (id) this.leave(id, s); }
+    webSocketClose(ws, code) { this.closed(ws); try { ws.close(code === 1005 || code === 1006 || code === 1015 ? 1000 : code); } catch { } }
+    webSocketError(ws) { this.closed(ws); }
+    closed(ws) { const s = this.sockets.get(ws); this.sockets.delete(ws); if (s?.id && this.here.get(s.id) === s) this.leave(s.id, s); }
+
+    async hello(s, token) {
+        const p = this.whose(token), old = p && this.here.get(p.id);
+        if (!p) return this.end(s, 4003, { t: "no", why: "account", error: "We do not know this account any more. Please make a new one." });
+        if (!old && this.here.size >= this.most) return this.end(s, 4003, { t: "no", why: "full", error: `The campus is full: ${this.most} people are here right now. Please try again in a few minutes.` });
+        if (old) { s.place = old.place; s.dirty = old.dirty; this.moved.delete(p.id); this.end(old, 4001, { t: "bye", why: "elsewhere" }); }      // another window: they never left
+        s.id = p.id; s.heard = Date.now(); this.here.set(p.id, s); this.note(s);
+        if (!old) { p.online = true; p.since = seconds(); this.sql.exec("UPDATE people SET online = 1, since = ? WHERE id = ?", p.since, p.id); }
+        this.say(s, { t: "hi", you: p, now: seconds(), people: this.everybody().filter(o => o !== p) });
+        if (!old) this.tell({ t: "in", p }, p.id);
+        await this.wake(this.beat);
+    }
+    leave(id, s) {
+        const p = this.person(id); this.here.delete(id); this.moved.delete(id); if (!p) return;
+        if (s?.place) [p.x, p.y, p.z, p.h] = s.place;
+        p.online = false; p.since = seconds();
+        this.sql.exec("UPDATE people SET online = 0, since = ?, x = ?, y = ?, z = ?, h = ? WHERE id = ?", p.since, p.x, p.y, p.z, p.h, id);
+        this.tell({ t: "out", p });
+    }
+
+    // ---- movement ----
+
+    // ms between two messages about who moved: everybody gets each of them, so a crowd gets fewer
+    get every() { return Math.max(100, this.here.size); }
+    move(s, m, now) {
+        const p = this.person(s.id); if (!p) return;
+        s.move = m; s.at = s.heard = now; s.dirty = true;
+        s.place = [p.x, p.y, p.z, p.h] = [round(m.x), round(m.y), round(m.z), round(m.heading / 65536 * 2 * Math.PI)]; this.note(s);
+        this.moved.add(s.id); const wait = this.sent + this.every - now;
+        if (this.timer === null) this.timer = setTimeout(() => this.pass(), Math.max(0, wait)); else if (wait < -50) this.pass();      // under load a timer comes late
+    }
+    pass() {      // everything that came in since the last time, in one message to everybody
+        clearTimeout(this.timer); this.timer = null; this.sent = Date.now();
+        const list = [...this.moved].map(id => this.here.get(id)).filter(s => s?.move), at = new Map(list.map((s, i) => [s.id, i])); this.moved.clear();
+        if (!list.length) return;
+        const all = writeMoves(list, this.sent);
+        for (const [id, s] of this.here) if (!at.has(id)) this.say(s, all); else if (list.length > 1) this.say(s, withoutMove(all, at.get(id)));
+    }
+
+    // Every half minute while somebody is here: writes down where they are and lets go of sockets that died without a word.
+    async alarm() {
+        const now = Date.now();
+        for (const s of [...this.sockets.values()]) {
+            if (!s.id) { if (now - s.heard > 9000) this.end(s, 4002); continue; }
+            if (now - s.heard > this.silence * 1000) { this.shut(s, 4004, "silent"); continue; }
+            if (s.dirty) { s.dirty = false; this.note(s); this.sql.exec("UPDATE people SET x = ?, y = ?, z = ?, h = ? WHERE id = ?", ...s.place, s.id); }
+        }
+        this.sql.exec("DELETE FROM codes WHERE until < ?", now / 1000); this.sql.exec("DELETE FROM gates WHERE at < ?", now / 1000 - 86400);
+        if (this.sockets.size) await this.ctx.storage.setAlarm(now + this.beat * 1000);
+    }
+}
