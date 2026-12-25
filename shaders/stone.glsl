@@ -14,7 +14,7 @@ float slabJoint(float d, float w, float e, float k, vec3 T, inout vec3 alb, inou
 // run on over neighbouring blocks and up several steps. e = size of a pixel along u and v, P = the point.
 void stepStone(vec2 uv, vec4 ex, vec2 e, vec3 T, vec3 P, inout vec3 alb, inout float rough, inout vec3 N, inout float ao, bool riser, bool pink) {
     float id = floor(uv.x / 8.), s = uv.x - id * 8. - 1., len = ex.x * 5.1, run = ex.y * 2.04, q = floor(ex.w * 255. + .5), hi = floor(q / 16.), lo = q - hi * 16., st = floor(hi * .5) / 7., rise = .10 + .005 * lo, v = uv.y, m = max(e.x, e.y); bool slab = lo > 14.5, cem = mod(hi, 2.) > .5, coarse = slab && hi > 13.5; if (coarse) st = .38;
-    vec2 p = abs(T.x) > abs(T.y) ? P.xy : P.yx; float f1 = clamp(1.6 - m * 45., 0., 1.), f2 = clamp(1.6 - m * 130., 0., 1.), z = riser ? v : 0.;
+    vec2 p = abs(T.x) > abs(T.y) ? P.xy : P.yx; float f1 = clamp(1.6 - m * 45., 0., 1.), f2 = clamp(1.6 - m * 130., 0., 1.), z = riser ? v : 0.; if (!riser) p += vec2(P.z, -P.z);      /* the rounded ends and arrises go down: without the height the grain would run into stripes there */
     float n1 = vnoise(p * vec2(1.7, 2.9) + (cem || slab ? id * .37 : riser ? id * .06 : 0.)), n2 = mix(.5, vnoise(vec2(p.x * 7., (p.y + z) * 9.) + id), f1), n3 = mix(.5, vnoise(vec2(p.x * 26., (p.y + z) * 21.)), f2);
     float big = vnoise(p * vec2(.43, .85) + 3.) * .50 + vnoise(p * vec2(1.15, 2.9) + 17.) * .32 + mix(.5, vnoise(vec2(p.x * 4.3, (p.y + z * 2.) * 5.) + 31.), f1) * .18, rust = mix(1.15 * smoothstep(.30, .85, vnoise(p * vec2(.23, .31) + 60.)) * mix(.55, st, .4), st, .15) * smoothstep(.49, .67, big);      // stains belong to the flight, not to single blocks
     alb *= vec3(1.01, .99, .975);
