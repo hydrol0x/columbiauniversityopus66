@@ -152,11 +152,11 @@ chapel_walk          41 -.3 0 14 0 26.4
 chapel_north_mouth   41.5 13.9 0 12 0 22.6
 chapel_south_mouth   41.5 -15.3 0 12 0 22.6
 # East Campus: up the steps into the passage; down the long stair, under the block; the lane to the gate at Morningside Drive; into the round lookout; the ramp of the Heyman Center
-ec_steps             228 -17.85 0 16 0 19.7
+ec_steps             228 -17.85 0 16 0 23.0      # the door opens; through the lobby to its desk
 ec_stair             228 -20.85 0 16 0 30.2
 ec_lane              222 -25.8 0 46 0 59.6
 ec_lookout           210.5 -25.0 -48 8 0 6.9
-ec_ramp              228 45.4 0 16 0 18.1
+ec_ramp              228 45.4 0 16 0 30.3      # the west door of the Heyman Center opens; into its hall
 ec_court             253 -12.5 90 38 0 48.4
 # Revson Plaza: the two pavements of Amsterdam Avenue under it, steps into the lane of Casa Italiana, over the raised lawn, up to the doors of the International Affairs Building
 covered_walk         146.2 -76 90 20 1 103.5
