@@ -4,6 +4,7 @@
 // The parts are prototypes that stretch, with coarser versions far away; all lettering of some 18 m of wall is one prototype.
 #include "shops.h"
 #include "campus.h"
+#include "roads.h"
 #include "lettering.h"
 #include "ninekit.h"
 namespace {
@@ -120,16 +121,21 @@ void parts(World& w) {
 struct Line { float u, z, y; std::string s; Type t; bool slope = false; int side = 0; };      // slope: lies on the cloth of an awning; side: on the plate of a blade sign, 1 read downwards, 2 across, below 0 on its other face
 }  // namespace
 std::vector<vec2> northShops() { std::vector<vec2> v; for (auto& q : NORTH) v.push_back(q.p); return v; }
-bool onAvenue(const Face& f) { const float x = f.o.x; const int s = sideOf(f); return std::fabs(std::remainder(f.yaw, PI) ) > 1.3f && f.o.y > -606 && f.o.y < 450 && ((s == 1 && (std::fabs(x + 165) < 2 || std::fabs(x - 118.4f) < 2)) || (s == 3 && (std::fabs(x + 118.8f) < 2 || std::fabs(x - 149.8f) < 3))); }
+bool onAvenue(const Face& f) { const float x = f.o.x; const int s = sideOf(f); return std::fabs(std::remainder(f.yaw, PI) ) > 1.3f && f.o.y > -606 && f.o.y < (f.o.x > 100 ? 1000 : 450) && ((s == 1 && (std::fabs(x + 165) < 2 || std::fabs(x - 118.4f) < 2)) || (s == 3 && (std::fabs(x + 118.8f) < 2 || std::fabs(x - 149.8f) < 3))); }
+// 125th Street east of Broadway runs aslant between shops on both sides
+static bool on125(World& w, const Face& F) {
+    if (F.o.x < 60 || F.o.y < 600 || F.o.y > 980) return false; static std::vector<std::pair<vec2, vec2>> R; if (R.empty()) { for (auto& r : roads(w)) if (r.name.find("125th") != std::string::npos) for (size_t k = 0; k + 1 < r.p.size(); k++) R.push_back({r.p[k], r.p[k + 1]}); if (R.empty()) R.push_back({{1e6f, 0}, {1e6f, 1}}); }
+    const vec3 e = fp(F, F.len / 2, 0, 0); const vec2 c{e.x, e.y}, n{std::sin(F.yaw), -std::cos(F.yaw)}; for (auto& r : R) { const vec2 d = r.second - r.first; const float k = clampf(dot(c - r.first, d) / std::max(dot(d, d), 1e-3f), 0, 1); const vec2 q = r.first + d * k - c; const float out = dot(q, n); if (out > 5 && out < 26 && out > .85f * length(q)) return true; } return false;
+}
 bool shopWall(World& w, int bin, const Face& F, bool guess) {
     static const int NO[] = {1057367 /* Broadway Presbyterian Church */, 1084028 /* St Luke's */, 1087901 /* School of Social Work */, 1057007, 1057049 /* Hogan Hall */}; for (int b : NO) if (b == bin) return false; const int side = sideOf(F); if (bin == 1056058 && (side != 3 || F.o.y < -130)) return false;      // the south half of that lot is a building of its own, plain brick
-    for (auto& l : laid()) if (l.bin == bin && l.side == side) return F.len > 14; if (F.len < (onAvenue(F) ? 3.f : 4.f)) return false; const vec3 e = fp(F, F.len, 0, 0); const float x = side == 1 || side == 3 ? F.o.x : std::fabs(std::fabs(F.o.x) - 141.5f) < std::fabs(std::fabs(e.x) - 141.5f) ? F.o.x : e.x; bool line = false; for (float q : {-165.f, -118.7f, 118.2f, 150.f}) line |= std::fabs(x - q) < 2.9f; if (!line) return false;      // light courts and yards
+    for (auto& l : laid()) if (l.bin == bin && l.side == side) return F.len > 14; if (F.len > 5 && on125(w, F)) return true; if (F.len < (onAvenue(F) ? 3.f : 4.f)) return false; const vec3 e = fp(F, F.len, 0, 0); const float x = side == 1 || side == 3 ? F.o.x : std::fabs(std::fabs(F.o.x) - 141.5f) < std::fabs(std::fabs(e.x) - 141.5f) ? F.o.x : e.x; bool line = false; for (float q : {-165.f, -118.7f, 118.2f, 150.f}) line |= std::fabs(x - q) < 2.9f; if (!line) return false;      // light courts and yards
     if (side == 1 || side == 3) return guess; vec2 c{x, F.o.y}; for (auto& n : named(w)) if (length(n.p - c) < 9) return guess; return false;
 }
 void houseDoor(World& w, const Face& F, float x, float ground, Tint t, bool canopy) { parts(w); std::string n, st; const bool num = houseNumber(F, x, x - 7, x + 7, n, st); if (num && canopy) canopyPrint(w, fp(F, x, -.02f, ground + 2.78f), F.yaw, 1.15f, n, st); if (num && !canopy && x + 1.95f < F.len) { const std::string k = "sh_hn_" + n; if (w.proto(k) < 0) signProto(w, k, {70}, [&](MeshBuilder& b, int) { Type y; y.face = T_ROMAN; y.cap = .125f; y.ink = {40, 36, 32}; y.m = M_PAINT; y.track = .06f; type(b, ahead(0, 0, 0), n.c_str(), y); }); w.put(k, fp(F, x + 1.62f, -.012f, ground + 1.66f), F.yaw); }
     if (canopy) w.put("sh_canopy", fp(F, x, -.02f, ground + 2.78f), F.yaw, 1.15f, 0, t); for (float s : {-1.f, 1.f}) if (x + s * 1.62f > .2f && x + s * 1.62f < F.len - .2f) w.put("sh_lant", fp(F, x + s * 1.62f, -.02f, ground + 2.15f), F.yaw); }
 void shopFloor(World& w, const ShopWall& S0) {
-    ShopWall S = S0; S.z0 = std::min(S.z0, std::min(S.g0, S.g1) - .2f);
+    ShopWall S = S0; S.z0 = std::min(S.z0, std::min(S.g0, S.g1) - .2f); S.row |= on125(w, S0.f);
     parts(w); const Face& F = S.f; const float len = F.len; const int side = sideOf(F); auto& m = w.st; Rng g(uint64_t(S.bin) * 13 + uint64_t(side) * 5 + 3); std::vector<Unit> U;
     for (auto& l : laid()) if (l.bin == S.bin && l.side == side && len > 14) for (auto& u : l.u) { if (u.a < len - .4f) { U.push_back(u); U.back().b = std::min(u.b, len - .3f); } if (u.L) for (auto& n : named(w)) if (n.L == u.L) n.used = true; }
     if (U.empty() && !S.row && (side == 0 || side == 2)) {      // round the corner: the window of the corner shop, then the flats and their door
