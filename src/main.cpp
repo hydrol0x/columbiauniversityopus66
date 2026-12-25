@@ -307,7 +307,7 @@ static void enter(App& a, int preset, float scale) { a.r.dayForced = gDay; dropP
 void soundReady();      // sound_world.cpp
 extern "C" {
 // The page (web/loader.js) calls web_start once and then web_step until it says 1000. tier: 0 telephones, 1 ordinary computers, 2 strong ones. Below zero: what is missing.
-static Cook* gCook = nullptr; static const char* gWords = "Reading the maps";
+static Cook *gCook = nullptr, *gMore = nullptr /* the same when one is in: more is on its way */; static const char* gWords = "Reading the maps";
 EMSCRIPTEN_KEEPALIVE int web_start(int W, int H, int tier) {
     static App app; A = &app; App& a = app; setAssetRoot(""); if (!glfwInit()) return -1; glfwWindowHint(GLFW_CLIENT_API, GLFW_OPENGL_ES_API); glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3); glfwWindowHint(GLFW_ALPHA_BITS, 0); glfwWindowHint(GLFW_DEPTH_BITS, 0); glfwWindowHint(GLFW_STENCIL_BITS, 0); a.win = glfwCreateWindow(W, H, "Morningside", nullptr, nullptr); if (!a.win) return -2; glfwMakeContextCurrent(a.win);
     auto ctx = emscripten_webgl_get_current_context(); a.r.web = true; a.me.whole = false; if (!webCan()) return -3; tier = gCan.float32 ? std::max(0, std::min(2, tier)) : 0; a.r.webTier = tier; quality(a.r, tier); if (int pw = 0, ph = 0; webSize(0, pw, ph)) glfwSetWindowSize(a.win, pw, ph);      // how much of everything goes by the tier: quality.h
@@ -324,13 +324,13 @@ EMSCRIPTEN_KEEPALIVE int web_step() {
     if (blk < nb) { if (blk + 1 < nb) webHere("cooked/" + c.name(want[size_t(blk) + 1]) + ".blk"); if (webHere("cooked/" + c.name(want[size_t(blk)]) + ".blk")) { if (!webBlock(c, want[size_t(blk)])) return -5; gWords = want[size_t(blk)] < Cook::OWN ? "Laying the ground" : "Carrying in the buildings"; if (!blk++) for (int k = 1; k < c.blocks(); k++) if (!c.late(k)) want.push_back(k); done = blk; return share(); } }
     if (own < nr && done >= 5) { std::string needs; const char* words = gWords; c.rest(own, &needs, &words); if (webHere(needs)) { if (blk == nb) gWords = words; c.rest(own); own++; return share(); } }
     if (blk < nb || own < nr || !webHere("assets/light/*")) return share();
-    static int last = 0, waited = 0; if (!last) { const float k = a.r.compiled(); if (k < 1) { gWords = "Preparing the light"; return 990 + int(4 * k); } if (!glWell("the start")) return -6; a.me.start(a.w); enter(a, 0, 0); gWords = "Opening the gate"; last = 1; return 995; }      // the browser compiles beside the page
-    if (last == 1) { if (!a.r.stepNearby(a.cam.p) && ++waited < 400) return 996;      /* what stands round the player first of all */ last = 2; tick(); return 998; } if (last == 2) { last = 3; webDone(); return 999; }      // the first picture is where drivers do the rest of their work: it is drawn behind the loading screen
-    emscripten_set_main_loop(tick, 0, 0); return 1000;
+    static int last = 0; if (!last) { const float k = a.r.compiled(); if (k < 1) { gWords = "Preparing the light"; return 990 + int(7 * k); } if (!glWell("the start")) return -6; a.me.start(a.w); enter(a, 0, 0); gWords = "Opening the gate"; last = 1; return 998; }      // the browser compiles beside the page
+    if (last == 1) { static int waited = 0; if (!a.r.stepNearby(a.cam.p) && ++waited < 400) return 998; last = 2; tick(); return 999; } if (last == 2) { last = 3; webDone(); return 999; }      // what stands round the player comes first of all; the first picture is where drivers do the rest of their work: it is drawn behind the loading screen
+    emscripten_set_main_loop(tick, 0, 0); gMore = gCook; gCook = nullptr; return 1000;
 }
 // Afterwards, while one is walking already: what stands farther from the gate, block by block. 1000: all is there; -1: the next one has not come; below that it is damaged.
 EMSCRIPTEN_KEEPALIVE int web_more() {
-    if (!gCook) return 1000; App& a = *A; Cook& c = *gCook; static const std::vector<int> want = c.lates(); static size_t at = 0; if (at == want.size()) { a.r.arrive(true); gCook = nullptr; return 1000; } const int k = want[at];
+    if (!gMore) return 1000; App& a = *A; Cook& c = *gMore; static const std::vector<int> want = c.lates(); static size_t at = 0; if (at == want.size()) { a.r.arrive(true); gMore = nullptr; return 1000; } const int k = want[at];
     if (!webHere("cooked/" + c.name(k) + ".blk") || (k == Cook::LETTERS && !webHere("assets/type/*")) || (k == Cook::BIRDS && !webHere("assets/birds/*,assets/dogs/*"))) return -1; if (!webBlock(c, k)) return -5; if (k == Cook::WALKFAR) a.me.whole = true; at++; return int(999 * at / want.size());
 }
 EMSCRIPTEN_KEEPALIVE void web_sound() { soundReady(); }      // the recordings have come

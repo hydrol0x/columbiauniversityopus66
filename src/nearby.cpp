@@ -15,10 +15,10 @@ static uint32_t gap(std::vector<std::pair<uint32_t, uint32_t>>& used, uint32_t r
 // The light version of a cell or of a thing, or nothing as long as it has not come
 template <class C> static void lightCell(const Near& N, C& cells, size_t c) { const auto& w = N.cell[c]; cells[c].first = int(w.a); cells[c].last = int(w.v <= N.have[0] && w.i <= N.have[1] ? w.b : w.a); }
 // a finer version if it is there, else the one that is always there
-template <class G> static void showThing(const Near& N, G& pg, size_t k) { for (size_t l = 0; l < 3; l++) { const Near::Full* f = nullptr; for (size_t j = l; j < 2 && !f; j++) if (N.full[k * 2 + j].count) f = &N.full[k * 2 + j]; const auto& w = N.lod[k * 3 + l]; pg[k].first[l] = f ? f->first : w.a; pg[k].count[l] = f ? f->count : w.v <= N.have[2] && w.i <= N.have[3] ? w.b : 0; } }
+template <class G> static void showThing(const Near& N, G& pg, size_t k) { for (size_t l = 0; l < 3; l++) { const Near::Full* f = nullptr; for (size_t j = l; j < 3 && !f; j++) if (N.full[k * 3 + j].count) f = &N.full[k * 3 + j]; const auto& w = N.lod[k * 3 + l]; pg[k].first[l] = f ? f->first : w.a; pg[k].count[l] = f ? f->count : w.v <= N.have[2] && w.i <= N.have[3] ? w.b : 0; } }
 void Renderer::arrive(bool shades) {      // shades: the maps of sun and lamps are drawn anew
     if (shades) { if (sw(SW_KEPT)) spoil(); else shKey = -1; std::fill(shade.stale.begin(), shade.stale.end(), uint8_t(1)); }
-    auto& N = nearby; N.fullCell.resize(cells.size(), 0); N.full.resize(pg.size() * 2); if (N.cell.size() == cells.size()) for (size_t c = 0; c < cells.size(); c++) if (!N.fullCell[c]) lightCell(N, cells, c);
+    auto& N = nearby; N.fullCell.resize(cells.size(), 0); N.full.resize(pg.size() * 3); if (N.cell.size() == cells.size()) for (size_t c = 0; c < cells.size(); c++) if (!N.fullCell[c]) lightCell(N, cells, c);
     if (N.lod.size() == pg.size() * 3) for (size_t k = 0; k < pg.size(); k++) showThing(N, pg, k);
 }
 // Metres from the eye until each piece is needed; below zero: it is
@@ -38,11 +38,11 @@ void Renderer::sortSquare(size_t a, size_t b, const std::vector<Vtx>& v, const s
 }
 // Brings at most so many pieces; true: all that is needed at once is there
 bool Renderer::stepNearby(vec3 eye, int most) {
-    auto& N = nearby; if (N.square.of.empty() && N.pack.of.empty()) return true; if (N.fullCell.size() != cells.size() || N.full.size() != pg.size() * 2) arrive();
+    auto& N = nearby; if (N.square.of.empty() && N.pack.of.empty()) return true; if (N.fullCell.size() != cells.size() || N.full.size() != pg.size() * 3) arrive();
     static vec3 was{1e9f, 0, 0}; if (std::hypot(eye.x - was.x, eye.y - was.y) > 3) was = eye, askNearby(eye); bool all = true;
     for (int s = 0; s < 2; s++) {
         auto& S = s ? N.pack : N.square; const auto& D = N.away[s]; static std::vector<std::pair<float, int>> want; want.clear();
-        auto light = [&](Near::Piece& q) { q.in = 0; if (!s) { N.fullCell[size_t(q.a)] = 0; lightCell(N, cells, size_t(q.a)); } else for (int t = q.a; t < q.b; t++) { const auto& T = N.thing[size_t(t)]; N.full[size_t(T.k) * 2 + size_t(T.l)] = {}; showThing(N, pg, size_t(T.k)); } };
+        auto light = [&](Near::Piece& q) { q.in = 0; if (!s) { N.fullCell[size_t(q.a)] = 0; lightCell(N, cells, size_t(q.a)); } else for (int t = q.a; t < q.b; t++) { const auto& T = N.thing[size_t(t)]; N.full[size_t(T.k) * 3 + size_t(T.l)] = {}; showThing(N, pg, size_t(T.k)); } };
         for (size_t k = 0; k < S.of.size(); k++) { auto& q = S.of[k]; if (!q.in && D[k] < Near::MORE[s] && q.ni) want.push_back({D[k], int(k)}); else if (q.in && D[k] > 3 * Near::MORE[s]) light(q); } std::sort(want.begin(), want.end());
         for (auto& w1 : want) {
             auto& q = S.of[size_t(w1.second)]; const std::string f = (N.dir.empty() ? std::string("cooked/") : N.dir) + N.name(s, size_t(w1.second)); const bool must = w1.first < -12;
@@ -57,7 +57,7 @@ bool Renderer::stepNearby(vec3 eye, int most) {
             glBindVertexArray(0); glBindBuffer(GL_ARRAY_BUFFER, s ? vboP : vboS); glBufferSubData(GL_ARRAY_BUFFER, GLintptr(S.vAt + v0) * 32, GLsizeiptr(v.size() * 32), v.data()); if (!s && vboE && e.size() == v.size()) { glBindBuffer(GL_ARRAY_BUFFER, vboE); glBufferSubData(GL_ARRAY_BUFFER, GLintptr(S.vAt + v0) * 8, GLsizeiptr(e.size() * 8), e.data()); }
             glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, s ? iboP : iboS); glBufferSubData(GL_ELEMENT_ARRAY_BUFFER, GLintptr(S.iAt + i0) * 4, GLsizeiptr(i.size() * 4), i.data()); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0); q.v0 = v0; q.i0 = i0; q.in = 1;
             if (!s) { uint32_t at = S.iAt + i0; for (int k = q.fine0; k < q.fine1; k++) { chunks[size_t(k)].first = at; at += chunks[size_t(k)].count; } N.fullCell[size_t(q.a)] = 1; cells[size_t(q.a)].first = q.fine0; cells[size_t(q.a)].last = q.fine1; spoil(cells[size_t(q.a)].lo, cells[size_t(q.a)].hi); /* its shadows were those of the light version */ }
-            else for (int t = q.a; t < q.b; t++) { const auto& T = N.thing[size_t(t)]; N.full[size_t(T.k) * 2 + size_t(T.l)] = {S.iAt + i0 + T.first, T.count}; showThing(N, pg, size_t(T.k)); }
+            else for (int t = q.a; t < q.b; t++) { const auto& T = N.thing[size_t(t)]; N.full[size_t(T.k) * 3 + size_t(T.l)] = {S.iAt + i0 + T.first, T.count}; showThing(N, pg, size_t(T.k)); }
         }
     }
     return all;
