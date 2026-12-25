@@ -1,4 +1,4 @@
-// Others who are played by a script, for pictures and films; and what --onlinetest checks without a window and without the world (online.h, stroll.h).
+// Others who are played by a script, for pictures and films; and what ONLINETEST=1 checks without a window and without the world (online.h, stroll.h).
 #include "online.h"
 #include "look.h"
 #include <algorithm>
@@ -15,13 +15,13 @@ void onward(float dt) {
     here += dt; for (auto& q : cast) { Actor& a = *q; std::swap(a.p.col, real->col); a.p.set.third = a.keys.find('o') == std::string::npos; a.p.update(want(a.keys, a.yaw, here), dt); std::swap(a.p.col, real->col); if (here >= a.due) { a.due = here + .1; tell(a, unix0 + here - .04); } }
 }
 }
-// "online play ID X Y YAW KEYS {look}"   somebody who is online: see want() for the keys
+// "online act ID X Y YAW KEYS {look}"   somebody who is online: see want() for the keys
 // "online away ID X Y YAW SECONDS {look}"  who logged out there so many seconds ago
 // "online crowd N"  so many who logged out here and there; "online clock UNIX", "online wait SECONDS", "online face ID FILE" (a picture of 512 x 512 as raw RGBA), "online own {look}" (the player), "online off"
 bool line(const std::string& l, Player& me, Figure& body) {
     if (l.rfind("online ", 0)) return false; time0(me); char what[16] = "", keys[32] = ""; int id = 0, at = 0; float x = 0, y = 0, yaw = 0; PersonDraw d; personLoad(); const size_t j = l.find('{'); lookDraw(j == std::string::npos ? "{}" : l.substr(j), d); sscanf(l.c_str(), "online %15s %n", what, &at); const std::string w = what; const char* rest = l.c_str() + at;
     if (w == "own") { body.wear(d); me.tall = clampf(d.height * personEye(d.build), .86f, 1.14f); } else if (w == "off") { cast.clear(); gOthers.all.clear(); } else if (w == "clock") { unix0 = atof(rest) - here; gOthers.clock(unix0 + here, here); gOthers.clock(unix0 + here, here); } else if (w == "wait") { const int n = int(atof(rest) * 30); Camera c; c.p = {0, 0, -900}; for (int k = 0; k < n; k++) { std::vector<PersonDraw> none; pass(c, nullptr, 1 / 30.f, none); } }
-    else if (w == "play" && sscanf(rest, "%d %f %f %f %31s", &id, &x, &y, &yaw, keys) == 5) { auto a = std::make_unique<Actor>(); a->id = id; a->p.w = me.w; a->keys = keys; a->yaw = yaw * PI / 180; std::swap(a->p.col, me.col); a->p.teleport(x, y, yaw); std::swap(a->p.col, me.col); a->p.set.crouch = false; gOthers.look(id, d); cast.push_back(std::move(a)); }
+    else if (w == "act" && sscanf(rest, "%d %f %f %f %31s", &id, &x, &y, &yaw, keys) == 5) { auto a = std::make_unique<Actor>(); a->id = id; a->p.w = me.w; a->keys = keys; a->yaw = yaw * PI / 180; std::swap(a->p.col, me.col); a->p.teleport(x, y, yaw); std::swap(a->p.col, me.col); a->p.set.crouch = false; gOthers.look(id, d); cast.push_back(std::move(a)); }
     else if (w == "away" && sscanf(rest, "%d %f %f %f %31s", &id, &x, &y, &yaw, keys) == 5) { gOthers.look(id, d); gOthers.away(id, unix0 + here - atof(keys), {x, y, me.w->groundZ(x, y)}, yaw * PI / 180); }
     else if (w == "crowd" && sscanf(rest, "%d", &id) == 1) { for (int k = 0; k < id; k++) { PersonDraw q; dress(q, uint32_t(k * 37 + 5), 11, false); gOthers.look(1000 + k, q); const float a = k * 2.39996f, r = 4 + k * .4f; const vec2 p{std::cos(a) * r, -98 + std::sin(a) * std::min(r, 6.f)}; gOthers.away(1000 + k, unix0 + here - 700 - k * 911, {p.x, p.y, me.w->groundZ(p.x, p.y)}, a); } }
     else if (w == "face" && sscanf(rest, "%d", &id) == 1) { std::vector<uint8_t> f; const std::vector<int8_t> none(48 * 48 * 3, 0); const std::string file = strchr(rest, ' ') ? strchr(rest, ' ') + 1 : ""; if (readFile(file, f) && f.size() == 512 * 512 * 4) gOthers.giveFace(id, f.data(), none.data()); else fprintf(stderr, "no face in %s\n", file.c_str()); }

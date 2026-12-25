@@ -51,8 +51,11 @@ void Others::giveFace(int id, const uint8_t* rgba, const int8_t* form) {
     int n = 0; Guest* last = nullptr; for (auto& q : all) if (!q.second.face.empty()) { n++; if (!last || q.second.d2 > last->d2) last = &q.second; } if (n > 100 && last) { std::vector<uint8_t>().swap(last->face); last->shape.clear(); if (last->slot >= 0) slots[size_t(last->slot)].id = -1, last->slot = -1; }
 }
 // ---- where everybody is ---------------------------------------------------------------------------------------------------
+bool Others::open() {
+    if (stroll.ready()) return true; if (navFile.empty()) return false; nav = std::make_unique<Nav>(); if (nav->load(navFile) && stroll.open(*nav)) return true; fprintf(stderr, "no map of the paths: %s\n", navFile.c_str()); navFile.clear(); return false;
+}
 vec3 Others::wander(const Stroll::Who& w, float* yaw) {
-    if (!stroll.ready()) { nav = std::make_unique<Nav>(); if (navFile.empty() || !nav->load(navFile) || !stroll.open(*nav)) { if (yaw) *yaw = w.heading; return w.from; } }
+    if (!open()) { if (yaw) *yaw = w.heading; return w.from; }
     Stroll::Leg l; stroll.plan(w, stroll.leg(w, now), l); const Stroll::At a = stroll.at(l, now); if (yaw) *yaw = a.yaw; return a.p;
 }
 void Others::walkOn(Guest& g, bool may, int& budget, float dt) {
@@ -62,10 +65,11 @@ void Others::walkOn(Guest& g, bool may, int& budget, float dt) {
 }
 void Others::step(double here, float dt, const Walker* me, const Camera& eye) {
     off_ += std::max(-.05 * dt, std::min(.05 * dt, aim_ - off_)); now = here + off_; turn++; jitter = std::max(.01f, jitter - .004f * dt); late += clampf(lateTo - late, -.06f * dt, .06f * dt); const double T = now - late; const bool walks = [&] { for (auto& q : all) if (q.second.away) return true; return false; }();
-    if (walks && !stroll.ready() && !navFile.empty()) { nav = std::make_unique<Nav>(); if (!nav->load(navFile) || !stroll.open(*nav)) { fprintf(stderr, "no map of the paths: %s\n", navFile.c_str()); navFile.clear(); } }
+    if (walks) open();
     const double t0 = nowSeconds(); int budget = 1000;      // ways are looked for as long as this frame has time for it
     for (auto& q : all) {
         Guest& g = q.second; const float fall = std::exp(-dt * 7); g.off = g.off * fall;
+        if (!g.away && g.way.empty()) { g.d2 = 1e18f; continue; }
         if (!g.away) { g.is = between(g, T); g.p = g.is.p + g.off; g.yaw = g.is.heading; while (g.way.size() > 3 && g.way[2].t < T - .5) g.way.erase(g.way.begin()); }
         else if (stroll.ready()) { walkOn(g, nowSeconds() - t0 < .003, budget, dt); if (g.leg.no < 0) { g.d2 = 1e18f; g.yaw = 99; continue; } g.yaw = g.yaw > 50 ? g.walk.yaw : turned(g.yaw + clampf(turned(g.walk.yaw - g.yaw), -5 * dt, 5 * dt)); g.p = g.walk.p + g.off;
             // steps aside for the player, a little and only as far as there is ground
@@ -95,7 +99,7 @@ void Others::draw(const Camera& eye, float dt, std::vector<PersonDraw>& to, bool
       for (auto& q : order) if (Guest& g = *q.second; g.asked && g.figure < 0) for (size_t k = 0; k < figs.size(); k++) if (owner[k] < 0) { owner[k] = g.id; g.figure = int(k); figs[k].wear(g.look); figs[k].forget(); break; } }
     static int CLIP[Stroll::POSES], PHONE = -1, CALL = -1; static bool named = false; if (!named) { named = true; personLoad(); CLIP[Stroll::IDLE] = CLIP[Stroll::PHONE] = CLIP[Stroll::CALL] = personClip("wait"); CLIP[Stroll::LEAN] = personClip("wait_lean"); CLIP[Stroll::POCKETS] = personClip("wait_pockets"); PHONE = personClip("arm_phone"); CALL = personClip("arm_call"); }
     for (auto& q : order) {
-        Guest& g = *q.second; const bool first = !g.show || g.show->age != turn - 1; if (!g.show) g.show = std::make_unique<Shown>(); Shown& S = *g.show; if (first) S.how = 0, S.mix = 0;
+        Guest& g = *q.second; const bool first = !g.show || (g.show->age != turn - 1 && g.show->age != turn); if (!g.show) g.show = std::make_unique<Shown>(); Shown& S = *g.show; if (first) S.how = 0, S.mix = 0;
         Now n = g.is; if (g.away) { const float c = std::cos(g.yaw), s = std::sin(g.yaw); n = {}; n.p = g.p; n.heading = g.yaw; n.speed = g.walk.v; n.v = {c * n.speed, s * n.speed, 0};
             // now and then they look at something, and at the player when they come close
             const int beat = int((now + hashf(g.id, 41) * 5) / 3.5); float look = hashf(g.id, beat) < .55f ? 0 : (hashf(beat, g.id) - .5f) * 1.5f; const vec3 e = eye.p - g.p; if (flat(e) < 4) { const float a = turned(std::atan2(e.y, e.x) - g.yaw); if (std::fabs(a) < 1.3f) look = clampf(a, -1.1f, 1.1f); } g.glance += (look - g.glance) * (1 - std::exp(-dt * 3)); n.view = g.yaw + g.glance; }
@@ -146,7 +150,11 @@ namespace online {
 static Game G{}; static bool begun = false, keysOn = true; static double touch = -9; static struct { float ahead = 0, aside = 0, turn = 0, tilt = 0; int buttons = 0; } hand; static struct { bool on = false, spread = false; float x = 0, y = 0, yaw = 90; } start; static std::string meLook;
 static void wearMine() { PersonDraw d; if (meLook.empty() || !begun) return; personLoad(); if (!lookDraw(meLook, d)) return; G.body->wear(d); G.me->tall = clampf(d.height * personEye(d.build), .86f, 1.14f); }
 static void arrive() { if (!begun || !start.on) return; start.on = false; const vec3 p = gOthers.spawn(*G.me, start.x, start.y, start.spread); G.go(p.x, p.y, start.yaw); }
-void begin(const Game& g) { G = g; begun = true; gOthers.begin(g.me->col, assetPath("assets/world/nav.bin")); wearMine(); arrive(); }
+void begin(const Game& g) { G = g; begun = true; gOthers.begin(g.me->col, assetPath("assets/world/nav.bin"));
+#ifdef __EMSCRIPTEN__
+    gOthers.open();      // while the page still shows that it is loading
+#endif
+    wearMine(); arrive(); }
 bool on() { return gOthers.any(); }
 bool keys() { return keysOn; }
 bool touched() { return nowSeconds() - touch < 1; }

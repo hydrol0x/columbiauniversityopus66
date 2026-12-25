@@ -19,6 +19,7 @@ struct Others {
     std::map<int, Guest> all; Stroll stroll; const Bvh* col = nullptr; double now = 0 /* the server's clock in this frame */; int most = 100 /* rows for them in Renderer::people */, close = 8 /* so many are walked by the full gait with feet that stay where they stand */; float late = .16f /* so far behind the server's clock they are shown */;
     std::vector<uint8_t> face; std::vector<int8_t> shape; bool faceSent = false;      // the player's own
     void begin(const Bvh& col, const std::string& nav);  // before the first step; nav: the map of the campus paths
+    bool open();                                          // reads that map, which otherwise happens when the first wanderer comes
     void clock(double unixNow, double here);              // here: seconds of this computer's own clock, as in step()
     void look(int id, const PersonDraw& d); void move(int id, Sample s, double here); void away(int id, double since, vec3 p, float heading); void gone(int id); void giveFace(int id, const uint8_t* rgba, const int8_t* shape);      // id 0: the player's own
     void step(double here, float dt, const Walker* me, const Camera& eye);      // where everybody is
@@ -42,9 +43,9 @@ bool keys();                                             // false: they belong t
 bool touched();                                          // fingers steer: the canvas is not to catch the mouse
 void input(Intent& in, Camera& aim, bool flip);
 void frame(double here, float dt, bool still = false);   // after the walker, their body and the camera have moved and their body is in Renderer::people
-// for tests (online_test.cpp): others who are played by a script. They need the walls (Player::build)
+// for tests (online_test.cpp): others who are played by a script. They need the walls (Player::build), which a list with the word "act" has
 bool line(const std::string& l, Player& me, Figure& body);             // "online ..." in lists of --shots and scripts of --film
 void pass(const Camera& c, const Walker* me, float dt, std::vector<PersonDraw>& to);      // their time goes on by dt; those who are to be seen into `to`
 void stage(const Camera& c, std::vector<PersonDraw>& to, int W, int H, const char* name);      // the same for a single picture, after a second and a half of walking; prints the name tags in it
 }
-int onlineTest();                                // --onlinetest (online_test.cpp): needs no world; how many failed
+int onlineTest();                                // ONLINETEST=1 (online_test.cpp): needs no world; how many failed
