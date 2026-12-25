@@ -218,7 +218,7 @@ void Renderer::setPreset(int k, float t) {
 }
 // The surface shader is one source and many programs: static geometry by its class of materials (matclass.cpp) and by how near it can be (relief is marched up to 45 m, dirt along borders shows up to 90 m), things by their kind.
 // Each does the same sums as one big program would, but carries only its own part, and only those that must can throw pixels away: a chip that hides surfaces before shading them can do so for all others.
-static std::string surfaceDefs(bool ids) { return std::string(ids ? "#define MATID\n" : "") + (getenv("NOWEATHER") ? "#define NOWEATHER\n" : ""); }
+static std::string surfaceDefs(bool ids) { return std::string(ids ? "#define MATID\n" : "") + (ids && getenv("PLANTID") ? "#define PLANTID\n" : "") + (getenv("NOWEATHER") ? "#define NOWEATHER\n" : ""); }
 void Renderer::buildSurface(bool ids) { for (int k = 0; k < 4; k++) pInst[ids][k] = build("gbuffer.vert", "gbuffer.frag", surfaceDefs(ids) + "#define INST\n#define DMIN 0\n#define KIND " + std::to_string(k) + "\n"); pSprig[ids] = build("gbuffer.vert", "sprig.frag", surfaceDefs(ids) + "#define INST\n#define SPRIG\n#define KIND 2\n"); }
 // The program for a class of the still world in a band of distance; the measuring pass, and the speed test to compare, draw everything with the last class, which knows all materials.
 Renderer::Prog Renderer::compileStill(int c, int band) { return build("gbuffer.vert", "gbuffer.frag", surfaceDefs(idPass) + trial + classDefs(c) + "#define KIND 0\n#define DMIN " + std::to_string(band * 45) + "\n"); }

@@ -104,6 +104,8 @@ void bakeSky(int k, int W, int H, const char* to) {
     }
     std::string path = to ? std::string(to) : assetPath("assets/light/sky_" + id + ".pak"); vec3 E; double ws = 0; for (int y = 0; y < H; y++) { float v = (y + .5f) / H, el = v * v * PI / 2, q = std::cos(el) * std::sin(el) * v; vec3 r; for (int x = 0; x < W; x++) r += vmin(out[size_t(y) * W + x], {400, 400, 400}); E += r * (q / W); ws += q; } E = E * float(1 / ws);
     if (want.x <= 0) { G.w = W; G.h = H; for (vec3 c : out) G.px.push_back(pack9(c, .5f)); finishSky(G); }      // a preset without tuned light takes that of its own sky
+    // The deck away from the sun a little greyer than it was built: half of the way from ours to the films (blue over red there 1.05 to 1.11 from the air, 1.1 to 1.3 from the ground; ours 1.23 to 1.32). Done after the light has been summed up, so walls, ground and the side of the sun stay as they are.
+    if (id == "overcast") { const vec3 h = normalize(vec3{sun.x, sun.y, 0}); parallelFor(H, [&](int y) { for (int x = 0; x < W; x++) { vec3& c = out[size_t(y) * W + x]; const float w = (1 - smoothstep(-.25f, .35f, dot(dirAt((x + .5f) / W, (y + .5f) / H), h))) * smoothstep(.45f, .65f, c.x / std::max(c.z, 1e-3f)); c = c * mix(vec3{1, 1, 1}, vec3{1.025f, 1, .933f}, w); } }); }
     vec3 light = want.x > 0 ? vec3{want.x / E.x, want.y / E.y, want.z / E.z} : vec3{1, 1, 1}; if (!saveSky(path, W, H, out, light, G.sh, 92)) { fprintf(stderr, "cannot write %s\n", path.c_str()); return; }
     fprintf(stderr, "sky %-9s %.1fs  E/pi %.2f %.2f %.2f  light x %.2f %.2f %.2f\n", P.id, nowSeconds() - t0, E.x, E.y, E.z, light.x, light.y, light.z);
 }

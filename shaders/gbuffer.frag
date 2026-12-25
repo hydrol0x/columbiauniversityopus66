@@ -620,6 +620,10 @@ void main() {
     if (goes) { o2 = moved(vNow, vWas, max(sunVis, 0.)); o2.z = emit.r > emit.b * 4. ? -emit.r : dot(emit, vec3(.3, .5, .2)); }
 #endif
 #ifdef MATID
+#if defined(PLANTID) && KIND == 2
+    o0 = vec4(float(mat + 121) / 255., N * .5 + .5);
+    return;
+#endif
     o0 = vec4(float(mat + 1) / 255., N * .5 + .5);      // measurement pass: material number and normal
 #endif
 }
