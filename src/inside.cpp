@@ -20,7 +20,7 @@ struct Item { vec3 p; float yaw, scale, row; uint8_t c[4]; }; static_assert(size
 struct Site {      // one building that is here or on its way
     enum { NONE, ASKED, READING, HERE } st = NONE; Unpack un; std::thread hand; std::atomic<int> told{0}; Pack pk; Bvh col; bool bad = false;
     struct Cell { GLsizei first, n; vec3 lo, hi; };      // walls lie in the order of these: through a gap in a door one sees a few of them, and only they are drawn
-    struct Draw { std::vector<Cell> cell; GLuint vao = 0, vbo = 0, ibo = 0; GLsizei n = 0, clear = 0; /* so many more after them of clear glass */ int room = 0; vec3 at, lo, hi; float unit = 1; }; std::vector<Draw> part; Draw things; std::vector<uint32_t> base /* where the corners of each thing begin */, first; bool gpu = false; size_t upPart = 0, upAt = 0; GLuint env = 0, putL = 0, vol[3] = {0, 0, 0}, dyn = 0; float key[12] = {}; bool lit = false; long bytes = 0; double work = 0, most = 0; int turns = 0; /* seconds of unpacking and handing to the card, the longest piece of it, in how many pictures (browser) */ void spent(double t) { work += t; most = std::max(most, t); turns++; }
+    struct Draw { std::vector<Cell> cell; GLuint vao = 0, vbo = 0, ibo = 0; GLsizei n = 0, clear = 0; /* so many more after them of clear glass */ int room = 0; vec3 at, lo, hi; float unit = 1; }; std::vector<Draw> part; Draw things; std::vector<uint32_t> base /* where the corners of each thing begin */, first; bool gpu = false; size_t upPart = 0, upAt = 0; GLuint env = 0, putL = 0, vol[3] = {0, 0, 0}, dyn = 0; float key[12] = {}; bool lit = false; long bytes = 0; std::vector<std::unique_ptr<Bvh>> more; size_t solid = 0; bool reading = true; /* browser: solidBit() */ std::vector<double> palA, palR; double work = 0, most = 0; int turns = 0; /* seconds of unpacking and handing to the card, the longest piece of it, in how many pictures (browser) */ const char* what = ""; void spent(double t, const char* on) { work += t; if (t > most) most = t, what = on; turns++; }
     struct Sheet { int gate, room; GLint first; GLsizei n; vec3 lo, hi; }; std::vector<Sheet> sheet; GLuint sheets = 0, sheetBuf = 0; vec3 sheetAt; float sheetUnit = 1; /* the glass of its windows as it is seen from within */ std::vector<float> door; double seen = 0; ~Site() { if (hand.joinable()) hand.join(); }
 };
 std::vector<std::unique_ptr<Site>> gSites;      // one for each plan
@@ -142,15 +142,21 @@ bool heard(vec3 ear, vec3& at, float& open) { for (size_t k = 0; k < gPlans.size
 // How light the surfaces of each room are. A camera that takes every picture to the same middle tone makes white rooms grey: all of ours had a mean of 100 to 106 by day, dark Rotunda and white lounge alike, while telephones give the same white
 // rooms 117 to 147 (docs/INTERIORS.md, "How bright a room comes out").
 const float kPaleFrom = .40f, kPaleStops = .9f, kPaleMost = .9f;
-static void paleOf(Pack& pk) {
+static void paleOf(const Part& p, std::vector<double>& A, std::vector<double>& R) {
     static const float K[] = {
 #define X(n, k, m) k,
         FINISHES(X)
 #undef X
-    }; pk.pale.clear(); std::vector<double> A, R; for (auto& p : pk.part) { if (size_t(p.room) >= A.size()) A.resize(size_t(p.room) + 1), R.resize(size_t(p.room) + 1); for (size_t t = 0; t + 2 < p.i.size(); t += 3) { const GVtx &a = p.v[p.i[t]], &b = p.v[p.i[t + 1]], &c = p.v[p.i[t + 2]]; if (a.mat < F_FIRST || a.mat >= F_LAST || a.mat == F_GLOW || a.mat == F_SHADE || a.mat == F_PANE || a.mat == F_CLEAR) continue; const vec3 u{float(b.p[0] - a.p[0]), float(b.p[1] - a.p[1]), float(b.p[2] - a.p[2])}, v{float(c.p[0] - a.p[0]), float(c.p[1] - a.p[1]), float(c.p[2] - a.p[2])}; const double w = length(cross(u * p.unit, v * p.unit)); auto q = [](uint8_t x) { return x / 255.f * (x / 255.f); }; A[size_t(p.room)] += w; R[size_t(p.room)] += w * (.2126f * q(a.c[0]) + .7152f * q(a.c[1]) + .0722f * q(a.c[2])) * K[a.mat - F_FIRST]; } } for (size_t k = 0; k < A.size(); k++) pk.pale.push_back(A[k] > 0 ? float(R[k] / A[k]) : kPaleFrom);
+    }; if (size_t(p.room) >= A.size()) A.resize(size_t(p.room) + 1), R.resize(size_t(p.room) + 1); for (size_t t = 0; t + 2 < p.i.size(); t += 3) { const GVtx &a = p.v[p.i[t]], &b = p.v[p.i[t + 1]], &c = p.v[p.i[t + 2]]; if (a.mat < F_FIRST || a.mat >= F_LAST || a.mat == F_GLOW || a.mat == F_SHADE || a.mat == F_PANE || a.mat == F_CLEAR) continue; const vec3 u{float(b.p[0] - a.p[0]), float(b.p[1] - a.p[1]), float(b.p[2] - a.p[2])}, v{float(c.p[0] - a.p[0]), float(c.p[1] - a.p[1]), float(c.p[2] - a.p[2])}; const double w = length(cross(u * p.unit, v * p.unit)); auto q = [](uint8_t x) { return x / 255.f * (x / 255.f); }; A[size_t(p.room)] += w; R[size_t(p.room)] += w * (.2126f * q(a.c[0]) + .7152f * q(a.c[1]) + .0722f * q(a.c[2])) * K[a.mat - F_FIRST]; }
 }
-static void solidOf(Pack& pk, Bvh& col) { paleOf(pk); std::vector<uint32_t> id(pk.colM.begin(), pk.colM.end()); col.build(std::move(pk.colV), id, 4); std::vector<vec3>().swap(pk.colV); std::vector<uint32_t>().swap(pk.colM); }
-static void drop(Site& s) { if (s.hand.joinable()) s.hand.join(); if (gSolid == &s.col) gSolid = nullptr; for (auto* d : {&s.things}) { if (d->vao) glDeleteVertexArrays(1, &d->vao); if (d->vbo) glDeleteBuffers(1, &d->vbo); if (d->ibo) glDeleteBuffers(1, &d->ibo); } for (auto& d : s.part) { if (d.vao) glDeleteVertexArrays(1, &d.vao); if (d.vbo) glDeleteBuffers(1, &d.vbo); if (d.ibo) glDeleteBuffers(1, &d.ibo); }
+static void paleOf(Pack& pk, const std::vector<double>& A, const std::vector<double>& R) { pk.pale.clear(); for (size_t k = 0; k < A.size(); k++) pk.pale.push_back(A[k] > 0 ? float(R[k] / A[k]) : kPaleFrom); }
+static void solidOf(Pack& pk, Bvh& col) { std::vector<double> A, R; for (auto& p : pk.part) paleOf(p, A, R); paleOf(pk, A, R); std::vector<uint32_t> id(pk.colM.begin(), pk.colM.end()); col.build(std::move(pk.colV), id, 4); std::vector<vec3>().swap(pk.colV); std::vector<uint32_t>().swap(pk.colM); }
+// The same in a browser, which has no second thread: so many triangles in one picture, each lot a tree of its own, one hanging on the other. true: there is more to do
+static bool solidBit(Site& s) {
+    const size_t LOT = 5000, n = s.pk.colM.size(), a = s.solid, b = std::min(n, a + LOT); Bvh* t = &s.col; if (a) { s.more.push_back(std::make_unique<Bvh>()); t = s.more.back().get(); (s.more.size() > 1 ? s.more[s.more.size() - 2].get() : &s.col)->also = t; }
+    t->build(std::vector<vec3>(s.pk.colV.begin() + long(a * 3), s.pk.colV.begin() + long(b * 3)), std::vector<uint32_t>(s.pk.colM.begin() + long(a), s.pk.colM.begin() + long(b)), 4); s.solid = b; if (b < n) return true; std::vector<vec3>().swap(s.pk.colV); std::vector<uint32_t>().swap(s.pk.colM); return false;
+}
+static void drop(Site& s) { s.col.also = nullptr; s.more.clear(); s.solid = 0; s.reading = true; s.palA.clear(); s.palR.clear(); if (s.hand.joinable()) s.hand.join(); if (gSolid == &s.col) gSolid = nullptr; for (auto* d : {&s.things}) { if (d->vao) glDeleteVertexArrays(1, &d->vao); if (d->vbo) glDeleteBuffers(1, &d->vbo); if (d->ibo) glDeleteBuffers(1, &d->ibo); } for (auto& d : s.part) { if (d.vao) glDeleteVertexArrays(1, &d.vao); if (d.vbo) glDeleteBuffers(1, &d.vbo); if (d.ibo) glDeleteBuffers(1, &d.ibo); }
     for (GLuint* t : {&s.env, &s.putL, &s.vol[0], &s.vol[1], &s.vol[2]}) if (*t) glDeleteTextures(1, t), *t = 0; if (s.dyn) glDeleteBuffers(1, &s.dyn), s.dyn = 0; if (s.sheets) glDeleteVertexArrays(1, &s.sheets), glDeleteBuffers(1, &s.sheetBuf), s.sheets = 0; s.sheet.clear(); s.part.clear(); s.things = {}; s.base.clear(); s.first.clear(); s.gpu = s.lit = false; s.upPart = s.upAt = 0; s.bytes = 0; s.pk = Pack(); s.col = Bvh(); s.un = Unpack(); s.told = 0; s.st = Site::NONE; }
 static void ask(size_t k) {
     auto& s = *gSites[k]; if (s.st != Site::NONE || s.bad) return;
@@ -163,8 +169,9 @@ static void ask(size_t k) {
 static void progress(size_t k, bool wait) {
     auto& s = *gSites[k]; if (s.st != Site::READING) return;
 #ifdef __EMSCRIPTEN__
-    const double t0 = nowSeconds(); bool more = true; while (more && (wait || (nowSeconds() - t0 < .003 && (!gGpu || s.un.parts() <= s.upPart)))) more = s.un.step(); if (!s.told) s.spent(nowSeconds() - t0); if (more) return;      /* one room after the other goes to the graphics card and is let go of here */
-    if (s.un.bad) s.told = -1; else { s.pk = std::move(s.un.p); s.un = Unpack(); solidOf(s.pk, s.col); s.told = 1; }
+    const double t0 = nowSeconds(); if (s.reading) { bool more = true; while (more && (wait || (nowSeconds() - t0 < .003 && (!gGpu || s.un.parts() <= s.upPart)))) more = s.un.step(); s.spent(nowSeconds() - t0, "reading"); if (more) return;      /* one room after the other goes to the graphics card and is let go of here */
+        s.reading = false; if (s.un.bad) s.told = -1; else s.pk = std::move(s.un.p); s.un = Unpack(); if (!wait && s.told >= 0) return; }
+    if (s.told >= 0) { const double t1 = nowSeconds(); bool more = true; do more = solidBit(s); while (more && wait); s.spent(nowSeconds() - t1, "what one bumps into"); if (more) return; s.told = 1; }
 #else
     if (!wait && !s.told) return; s.hand.join();
 #endif
@@ -219,10 +226,18 @@ struct InsideArt {      // what may look into the renderer
     static bool upload(Site& s, bool wait, float away /* metres from the eye */) {
         if (s.gpu) return true; const bool all = s.st == Site::HERE; inside::Pack& pk = all ? s.pk : s.un.p; const size_t whole = all ? pk.part.size() : s.un.parts(); size_t left = wait ? ~size_t(0) >> 1 : away < 12 ? 3u << 20 /* somebody stands before the door */ : 512u << 10; auto piece = [&](GLenum t, GLuint b, const void* d, size_t n, size_t& at) { glBindBuffer(t, b); if (!at) glBufferData(t, GLsizeiptr(n), nullptr, GL_STATIC_DRAW); while (at < n && left) { const size_t m = std::min({n - at, left, size_t(256u << 10)}); glBufferSubData(t, GLintptr(at), GLsizeiptr(m), (const char*)d + at); at += m; left -= m; } return at >= n; };
         auto one = [&](Site::Draw& D, std::vector<inside::GVtx>& v, std::vector<uint32_t>& i) { if (!D.vao) { glGenVertexArrays(1, &D.vao); glGenBuffers(1, &D.vbo); glGenBuffers(1, &D.ibo); glBindVertexArray(D.vao); glBindBuffer(GL_ARRAY_BUFFER, D.vbo); layout(0); s.upAt = 0; } glBindVertexArray(D.vao); const size_t nv = v.size() * sizeof(inside::GVtx), ni = i.size() * 4; if (s.upAt < nv) { size_t at = s.upAt; if (!piece(GL_ARRAY_BUFFER, D.vbo, v.data(), nv, at)) { s.upAt = at; return false; } s.upAt = nv; } size_t at = s.upAt - nv; if (!piece(GL_ELEMENT_ARRAY_BUFFER, D.ibo, i.data(), ni, at)) { s.upAt = nv + at; return false; } D.n = GLsizei(i.size()) - D.clear; s.bytes += long(nv + ni); s.upAt = 0; std::vector<inside::GVtx>().swap(v); std::vector<uint32_t>().swap(i); return true; };
-        while (s.upPart < whole) { auto& p = pk.part[s.upPart]; if (s.part.size() == s.upPart) { Site::Draw d; d.room = p.room; d.at = p.org; d.unit = p.unit; d.lo = {1e9f, 1e9f, 1e9f}; d.hi = -d.lo; for (auto& v : p.v) { const vec3 q = p.org + vec3{float(v.p[0]), float(v.p[1]), float(v.p[2])} * p.unit; d.lo = vmin(d.lo, q); d.hi = vmax(d.hi, q); } size_t k = 0; for (size_t t = 0; t + 2 < p.i.size(); t += 3) if (p.v[p.i[t]].mat != F_CLEAR) { if (k != t) for (size_t e = 0; e < 3; e++) std::swap(p.i[k + e], p.i[t + e]); k += 3; } d.clear = GLsizei(p.i.size() - k); cells(d, p.v, p.i, k); s.part.push_back(std::move(d)); } if (!one(s.part[s.upPart], p.v, p.i)) { glBindVertexArray(0); return false; } s.upPart++; if (!wait) { glBindVertexArray(0); return false; } }
+        while (s.upPart < whole) { auto& p = pk.part[s.upPart]; if (s.part.size() == s.upPart) { Site::Draw d; d.room = p.room; d.at = p.org; d.unit = p.unit; d.lo = {1e9f, 1e9f, 1e9f}; d.hi = -d.lo; for (auto& v : p.v) { const vec3 q = p.org + vec3{float(v.p[0]), float(v.p[1]), float(v.p[2])} * p.unit; d.lo = vmin(d.lo, q); d.hi = vmax(d.hi, q); } size_t k = 0; for (size_t t = 0; t + 2 < p.i.size(); t += 3) if (p.v[p.i[t]].mat != F_CLEAR) { if (k != t) for (size_t e = 0; e < 3; e++) std::swap(p.i[k + e], p.i[t + e]); k += 3; } d.clear = GLsizei(p.i.size() - k); cells(d, p.v, p.i, k);
+#ifdef __EMSCRIPTEN__
+            paleOf(p, s.palA, s.palR);      // here a room is let go of as soon as the card has it, long before the pack is whole
+#endif
+            s.part.push_back(std::move(d)); } if (!one(s.part[s.upPart], p.v, p.i)) { glBindVertexArray(0); return false; } s.upPart++; if (!wait) { glBindVertexArray(0); return false; } }
         if (!all) return false; const size_t np = pk.part.size();
         if (s.upPart == np) { static std::vector<inside::GVtx> v; static std::vector<uint32_t> i; if (s.base.empty()) { v.clear(); i.clear(); for (auto& t : s.pk.thing) { s.base.push_back(uint32_t(v.size())); s.first.push_back(uint32_t(i.size())); v.insert(v.end(), t.v.begin(), t.v.end()); i.insert(i.end(), t.i.begin(), t.i.end()); } if (s.base.empty()) s.base.push_back(0); } if (!i.empty() && !one(s.things, v, i)) { glBindVertexArray(0); return false; } if (s.things.vao) { glBindVertexArray(s.things.vao); glGenBuffers(1, &s.dyn); for (GLuint k = 11; k < 14; k++) glEnableVertexAttribArray(k), glVertexAttribDivisor(k, 1); } for (auto& t : s.pk.thing) std::vector<inside::GVtx>().swap(t.v), std::vector<uint32_t>().swap(t.i); s.upPart++; }
-        glBindVertexArray(0); s.gpu = true; s.lit = false; return true;
+        glBindVertexArray(0); s.gpu = true; s.lit = false;
+#ifdef __EMSCRIPTEN__
+        paleOf(s.pk, s.palA, s.palR); if (getenv("INDBG")) for (size_t k = 0; k < s.pk.pale.size(); k++) printf("inside: room %zu throws back %.2f\n", k, s.pk.pale[k]);
+#endif
+        return true;
     }
     static vec3 unp(uint32_t c) { return unrgb9e5(c); }
     // the light of the hour, worked into everything that is not told corner by corner: reflections, things, the air
@@ -268,7 +283,7 @@ struct InsideArt {      // what may look into the renderer
 #endif
             const bool ready = s.st == Site::HERE && upload(s, still, dist(p, c.p)) && dist(p, c.p) < 60;
 #ifdef __EMSCRIPTEN__
-            if (up) { s.spent(nowSeconds() - t0); if (s.gpu) { printf("inside %s: ready, %.0f ms of work in %d pieces, the longest %.1f\n", p.name.c_str(), s.work * 1e3, s.turns, s.most * 1e3); s.work = s.most = 0; s.turns = 0; } }
+            if (up) { s.spent(nowSeconds() - t0, s.gpu ? "the things, to the card" : "walls, to the card"); if (s.gpu) { printf("inside %s: ready, %.0f ms of work in %d pieces, the longest %.1f (%s)\n", p.name.c_str(), s.work * 1e3, s.turns, s.most * 1e3, s.what); s.work = s.most = 0; s.turns = 0; } }
 #endif
             if (p.plug >= 0 && size_t(p.plug) < r.live.size() && bool(r.live[size_t(p.plug)]) == ready) { r.live[size_t(p.plug)] = !ready; for (auto& m : r.sm) m.ok = false; } if (p.dark >= 0 && size_t(p.dark) < r.live.size()) r.live[size_t(p.dark)] = !ready || roomAt(p, c.p) == OUT;
             for (auto& l : p.leaf) { auto& G = p.gate[size_t(l[0])]; Inst& i = r.world->inst[size_t(l[1])][0]; const float a = ajar(k, size_t(l[0])), e = a * a * (3 - 2 * a), side = G.from(i.p).x > 0 ? -1.f : 1.f; i.yaw = G.yaw + side * e * G.swing * PI / 180; }
