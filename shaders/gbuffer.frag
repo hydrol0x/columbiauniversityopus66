@@ -87,6 +87,9 @@ in vec4 vEd; vec4 gEd;
 #include "detail.glsl"
 #ifdef INST
 #include "doors.glsl"
+#if KIND == 0
+#include "aircon.glsl"
+#endif
 #endif
 // wear and dirt of the flat ground, kept faint: multiplies the albedo, a.w scales the roughness
 // a line w metres wide, d metres from its middle
@@ -142,7 +145,7 @@ vec4 wear(int mat, vec2 p, float px) {
     } else if (IS(ASPH)) {                                // terraces keep only a broad unevenness; streets have wheel tracks along the traffic, paving seams, cuts filled later, tarred cracks, oil and covers
         a.rgb *= .955 + .09 * smoothstep(.2, .8, n); a.rgb *= 1. + .17 * (vnoise(p * 3.1 + 17.) - .5) + .13 * (vnoise(p * 1.3 + 41.) - .5); if (p.x > -117. && p.x < 118. && p.y > -262. && p.y < 200.) { a.rgb *= 1. - .10 * spots(p, 1.3, .03, .12, .3, px); a.rgb *= 1. + .16 * spots(p + 9.1, .8, .05, .26, .30, px); return a; }
         a.rgb *= mix(.70, 1., smoothstep(-122., -90., p.x)); if (vE.x > .93 && vE.x < .95) { a.rgb *= 1. - .10 * spots(p, 1.3, .03, .12, .3, px); return a; }      /* walks of the parks (ex[0] 240) know no lanes, trenches and tar */      // Broadway and Riverside Drive are paved darker than Amsterdam Avenue
-        a.rgb *= vec3(.895, .96, 1.045); if (px < .004) a.rgb *= 1. + .55 * spots(p, .017, .0022, .0055, .34, px) - .22 * spots(p + 3.3, .021, .002, .006, .30, px);      // grey, not brown (ten noon photographs of the Drive); pale and dark chippings in the worn surface
+        a.rgb *= vec3(.965, .925, .905); if (px < .004) a.rgb *= 1. + .55 * spots(p, .017, .0022, .0055, .34, px) - .22 * spots(p + 3.3, .021, .002, .006, .30, px);      // neutral grey next to the concrete of the gate and the brick in overcast (walking tour, 10 and 18 s: 1 : 2.1 and 1 : 1.2); pale and dark chippings in the worn surface
         bool ns = (p.x > -162. && p.x < -122.) || (p.x > 119. && p.x < 148.) || (p.x > -246. && p.x < -227.) || p.x < -297. /* Riverside Drive */; vec2 q = ns ? p.yx : p; float tr = (.5 + .5 * cos(q.y * 3.81 + .8 * vnoise(vec2(q.x * .03, 7.)))) * (.4 + .6 * vnoise(vec2(q.x * .05, q.y * .6))); a.rgb *= .965 + .09 * tr; a.w = 1. - .12 * tr;
         a.rgb *= 1. - .13 * smoothstep(.55, .85, vnoise(vec2(q.x * .055, q.y * 1.7 + 9.))) * (1. - tr);
         vec2 cs = vec2(13., 3.4), c = floor(q / cs), h = hash22(c + 401.), g = hash22(c + 433.); bool known = p.y < -80. && p.y > -135. && ((p.x > -158. && p.x < -124.) || (p.x > 122. && p.x < 149.)); if (h.x < .20 && !known /* its repairs are in the table of marks */) { vec2 hs = cs * mix(vec2(.06, .14), vec2(.40, .44), g), dd = abs(q - (c + .5) * cs) - hs; float e = max(dd.x, dd.y) + .012 * (vnoise(q * 7.) - .5); a.rgb *= mix(1., h.y < .65 ? .82 : 1.10, clamp(.5 - e / px, 0., 1.)); a.rgb *= 1. - .55 * line(e, .030, px); }
@@ -357,6 +360,9 @@ void main() {
     }
 #ifdef INST
     else if (vE.w > .003 && vE.w < .005 && IS(IRONM)) { tableCoat(tint, dist, gN, alb, N, rough); metal = 0.; }
+#if KIND == 0
+    else if (IS(PAINTM) && airPart()) airSkin(V, gN, dist, N, alb, rough, metal, ao);
+#endif
 #endif
    else if (isMetal(mat) && !ONCAR) { metalwork(mat, gN, T, B, dist, tint, m0.rgb, vec2(abs(m1.y), m1.z), N, ao, alb, rough, metal), closeMetal(mat, alb, N, rough);
 #ifdef INST
@@ -551,7 +557,7 @@ void main() {
             vec2 jw = vec2(.0098) + .0030 * (vec2(vnoise(uv * vec2(3.7, 19.)), vnoise(uv * vec2(19., 3.7) + 5.)) - .5), cov = clamp((jw * .5 - d) / fw + .5, 0., 1.) * min(jw / fw, 1.); float j = max(cov.x, cov.y), seen = clamp(1.4 - max(fw.x / bs.x, fw.y / bs.y) * 2., 0., 1.), pale = smoothstep(.13, .21, tint.g), dark = smoothstep(.085, .065, tint.r), red = (1. - pale) * (1. - dark);
             alb = mix(alb, vec3(.487, .437, .333) * m0.rgb * tint, mix(.62, .84, pale)); vec3 v = mix(vec3(.80, .77, .82), vec3(1.20, 1.23, 1.17), h.x); if (h.y > .94) v *= vec3(1.14, 1.28, 1.12); if (h.y < .07) v *= vec3(.66, .76, .92); v = v * red + mix(vec3(.945, .945, .94), vec3(1.05, 1.05, 1.045), h.x) * pale + mix(vec3(.74), vec3(1.26, 1.22, 1.28), h.x) * dark; alb *= mix(vec3(1.), v, seen);
             float bloom = vnoise(fr * vec2(3., 1.6) + h2 * 50.) * vnoise(uv * vec2(1.9, 3.3)); alb += (dark * .030 + red * .010) * smoothstep(.22, .6, bloom) * vec3(.9, .92, 1.1);      // lime bloom on the dark units
-            vec3 mortar = (vE.w > .7 ? .26 : 1.) * (vec3(.40, .285, .262) * mix(.36, 1., smoothstep(.080, .128, tint.r)) * red + vec3(.205, .172, .142) * pale + vec3(.215, .182, .200) * dark) * (.78 + .44 * vnoise(uv * vec2(4.3, 8.1))); mort = max(mort, j); alb = mix(alb, mortar, j * .94); rough = mix(rough * (.84 + .32 * h2.x), .92, j);
+            vec3 mortar = (vE.w > .7 ? .26 : 1.) * (vec3(.40, .285, .262) * mix(.36, 1., smoothstep(.080, .128, tint.r)) * red + vec3(.108, .096, .088) * pale + vec3(.104, .084, .076) * dark) * (.78 + .44 * vnoise(uv * vec2(4.3, 8.1))); if (abs(tint.r - .0723) < .0006) mortar = vec3(.088, .058, .054);      /* the tall red panels of the low block are laid in mortar of their own colour (sept 900, 904) */ mort = max(mort, j); alb = mix(alb, mortar, j * .94); rough = mix(rough * (.84 + .32 * h2.x), .92, j);
             vec2 nd = vec2(sign(fr.x - .5), sign(fr.y - .5)) * smoothstep(vec2(.0115), vec2(.0042), d) * clamp(.006 / fw, 0., 1.), tw = (h2 - .5) * vec2(.045, .040) * seen, e = (vec2(nd.x, nd.y) * .36 + tw) * (1. - j); if (end) e = e.yx; N = normalize(N + T * e.x + B * e.y); ao *= 1. - .18 * j;
         }
         if (FLAG(1) && pale) { float hz = 99.;

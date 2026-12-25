@@ -9,7 +9,7 @@
 namespace {
 const float CX = -86.665f, CY = -71.45f, ZF = 46.86f;                          // middle of the front, plane of its brick, floor. Local frame: x to the right as seen from the lawn, y into the house
 const float YG = .33f;                                                          // face of the door frames
-const Tint BLK{40, 46, 54}, BRASS{255, 244, 150}, BRASSD{206, 176, 112}, PINK{208, 191, 176};
+const Tint BLK{43, 45, 48}, BRASS{255, 244, 150}, BRASSD{206, 176, 112}, PINK{208, 191, 176};
 vec3 P(float x, float y, float z) { return {CX - x, CY - y, z}; }
 MeshBuilder& on(World& w, Tint t = {}) { w.st.frame({CX, CY, 0}, PI); w.st.tint = t; return w.st; }
 void off(World& w) { w.st.frame({0, 0, 0}); w.st.tint = {}; }

@@ -356,7 +356,7 @@ void southFront(Fc& F, float XM) {
     text3d(F.w, "txt_dg_dodge", fp(F.f, .75f, -.014f, 42.07f), F.f.yaw, BLK);
 }
 void northPorch(Fc& F, float xc) {                                       // pedestals of the portico's columns, and the ledge under the outer windows; doors, steps, ramp and rooms: area_dodgenorth.cpp
-    MeshBuilder& b = F.b; auto X = [&](float o) { return xc + o; }; const float zg = 45.6f; F.in(GRB); const size_t v0 = b.v.size(); b.box({X(-CEN), -.30f, zg}, {X(-7.0f), .7f, ZF}, GM, 16); b.box({X(7.0f), -.30f, zg}, {X(CEN), .7f, ZF}, GM, 16);
+    MeshBuilder& b = F.b; auto X = [&](float o) { return xc + o; }; const float zg = 45.6f; F.in({248, 250, 240}) /* pale grey, not pink (sept 1640) */; const size_t v0 = b.v.size(); b.box({X(-CEN), -.30f, zg}, {X(-7.0f), .7f, ZF}, GM, 16); b.box({X(7.0f), -.30f, zg}, {X(CEN), .7f, ZF}, GM, 16);
     for (float o : COL) if (std::fabs(o) < 8) { const float a = X(o); b.box({a - .66f, -2.04f, zg}, {a + .66f, -.72f, ZP - .13f}, GM, 16 | 32); b.box({a - .71f, -2.09f, ZP - .13f}, {a + .71f, -.67f, ZP}, GM, 16); mas::run(b, {{a - .66f, -.72f}, {a - .66f, -2.04f}, {a + .66f, -2.04f}, {a + .66f, -.72f}}, false, mas::Mould().out(.045f).up(.10f).ovolo(-.03f, .03f, 3).in(.015f), ZF - .215f, GM); } for (size_t i = v0; i < b.v.size(); i++) b.v[i].ex[1] = 255; b.tint = {};
 }
 void theatre(Fc& F) {                                                    // Broadway front: door, name board, lanterns, display case, banner. x runs south from the north corner

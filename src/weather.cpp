@@ -54,7 +54,7 @@ void findLedges(World& w, std::vector<DirtFace>& F, std::vector<uint32_t>& V, co
             else if (wall && a == 1) { float v[3]; int k = 0; for (float t : {.2f, .5f, .8f}) { float q = probe(t, .035f, in, s & 1 ? .6f : 4.f); if (q >= 0) v[k++] = q; } if (k >= 2) d = k == 3 ? std::max(std::min(v[0], v[1]), std::min(std::max(v[0], v[1]), v[2])) : std::max(v[0], v[1]); }      // further off: the ledge the water falls from, the one it splashes on
             if (d < 0) continue; c++; for (int j = 0; j < f.nv; j++) { const uint32_t q = V[f.at + size_t(j)]; float x = dot(m.v[q].p, ax); ed[q] |= uint64_t(edgeCode((s & 1 ? x - f.lo[a] : f.hi[a] - x) + d, true)) << (16 * s); }
         } } cnt += c; });
-    fprintf(stderr, "weather: %zu rectangles, %zu polygons, %zu sides with something standing out\n", nq, F.size() - nq, cnt.load()); sillRuns(w, F, nq, V, ed, bv);
+    fprintf(stderr, "weather: %zu rectangles, %zu polygons, %zu sides with something standing out\n", nq, F.size() - nq, cnt.load()); sillRuns(w, F, nq, V, ed, bv); airMarks(w, bv);
 }
 void stain(World& w, vec3 p, float yaw, float hw, float len, int kind, float k, Tint t, int seed, float v0, float v1) {
     if (v1 < 0) v1 = len; MeshBuilder& b = w.stains; b.frame(p, yaw); b.tint = t; const uint32_t i = uint32_t(b.v.size()); const float y = -.0008f;
