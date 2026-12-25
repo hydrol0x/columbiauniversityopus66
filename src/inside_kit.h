@@ -37,6 +37,7 @@ struct Lamp { vec3 p; float lm; int way = 0 /* 0 all round, 1 upwards, -1 downwa
 const vec3 WARMC{1.f, .74f, .46f}, NEUTRALC{1.f, .86f, .70f}, COOLC{.97f, .98f, 1.f};      // tungsten or 2700 K, 3500 K, 4100 K
 struct StairLook { Look tread = look::CARRARA, riser = look::CARRARA, side = look::WHITE, under = look::WHITE; bool closed = false /* solid down to the floor */; int left = 1, right = 1; /* 0 none, 1 iron bars with a rail of wood, 2 stone balusters, 3 a rail on the wall, 4 glass */ Look rail = look::OAK, bars = look::IRON; };
 struct Kit : MeshBuilder {
+    struct Sky { vec3 at; float w, d, t; }; std::vector<Sky> skies; void skylight(vec3 middle, float w, float d, float through = .6f) { skies.push_back({middle, w, d, through}); }      // light only: the sky and the sun that come in by a level opening w by d in the ceiling; draw its glass as well (F_GLOW with a1 = 1), and leave a hole in the ceiling
     Plan plan; std::vector<Lamp> lamps; float lampsByDay = .8f;      // how much of the lamps burns on a bright day
     // ---- rooms and the ways between them. What is drawn belongs to the room that was named last
     int room(const std::string& name, std::vector<Box> hull, vec3 mirror = {0, 0, -1e9f} /* where its reflections are taken, else its middle 1.7 m up */); void in(int r); int here() const { return cur; }
