@@ -116,38 +116,43 @@ def arm_chair():
                 with b.at(0, .004, 0, rx=-90): b.lathe([(.0075, 0), (.0075, .003), (.004, .005), (0, .0055)], 10, ZINC, exact=True, tol=0)
     return b
 
-GREY = [(214, 218, 226), (196, 200, 210), (226, 229, 236), (205, 207, 214), (186, 190, 202), (220, 224, 228)]
-def planks(b, W, Ln, z, n, th=.032, gap=.006, seed=0):
-    w = (W + gap) / n - gap; rs = np.random.RandomState(seed)
+GREY = [(187, 184, 179), (172, 169, 165), (197, 194, 188), (179, 176, 173), (164, 161, 157), (191, 189, 184)]
+def planks(b, W, Ln, z, n, th=.025, gap=.005, seed=0):
+    """n boards, wide and narrow in turn (sept 904 rectified: 89 and 64 mm, the trade's 1 x 4 and 1 x 3 inch), about 5 mm apart, 25 mm thick against legs of 50 (tour 1006)"""
     if L.Q == 2: b.box((-W / 2, -Ln / 2, z - th), (W / 2, Ln / 2, z), ("WOOD", GREY[0])); return
+    rs = np.random.RandomState(seed); k = (W - gap * (n - 1)) / (.089 * ((n + 1) // 2) + .064 * (n // 2)); x = -W / 2
     for i in range(n):
-        x = -W / 2 + i * (w + gap); e = rs.uniform(-.0025, .0025); dz = rs.uniform(-.0014, .0008); g = GREY[(i * 2 + seed) % 6]
+        w = (.064 if i & 1 else .089) * k; e = rs.uniform(-.0025, .0025); dz = rs.uniform(-.0014, .0008); g = GREY[(i * 5 + i // 3 + seed) % 6]
         if L.Q == 0:            # board with worn, rounded edges
-            with b.at(x + w / 2, -Ln / 2 + e, z - th / 2 + dz, rx=-90): b.plate(rrect(w, th, .0045, 3), Ln, ("WOOD", g), bev=.0025)
+            with b.at(x + w / 2, -Ln / 2 + e, z - th / 2 + dz, rx=-90): b.plate(rrect(w, th, .004, 2), Ln, ("WOOD", g))
         else: b.box((x, -Ln / 2 + e, z - th + dz), (x + w, Ln / 2 + e, z + dz), ("WOOD", g))
+        if i < n - 1: b.add([(x + w - .001, -Ln / 2 + .01, z - .014), (x + w + gap + .001, -Ln / 2 + .01, z - .014), (x + w + gap + .001, Ln / 2 - .01, z - .014), (x + w - .001, Ln / 2 - .01, z - .014)], [(0, 1, 2, 3)], ("WOOD", (52, 48, 44)))      # dirt that lies in the gaps
+        x += w + gap
 
 def plank_frame(b, W, Ln, z, leg, seed, n):
     """black frame of square tube: legs in the corners up to the boards, rails a finger's width lower, held by spacers"""
-    planks(b, W, Ln, z, n, seed=seed); zt = z - .032; x, y = W / 2 - leg / 2 - .004, Ln / 2 - leg / 2 - .012; bv = .003; r0, r1 = zt - .068, zt - .026
+    planks(b, W, Ln, z, n, seed=seed); zt = z - .025; x, y = W / 2 - leg / 2 - .004, Ln / 2 - leg / 2 - .012; bv = .003; r0, r1 = zt - .068, zt - .026
     for sx in (-1, 1):
         for sy in (-1, 1):
             c = (sx * x, sy * y); b.box((c[0] - leg / 2, c[1] - leg / 2, .006 if L.Q == 0 else 0), (c[0] + leg / 2, c[1] + leg / 2, zt), FR, bv)
-            if L.Q == 0: b.box((c[0] - leg / 2 + .004, c[1] - leg / 2 + .004, 0), (c[0] + leg / 2 - .004, c[1] + leg / 2 - .004, .007), RUBBER)
+            if L.Q == 0: b.box((c[0] - leg / 2 - (.026 if sx > 0 else .002), c[1] - leg / 2 - .002, 0), (c[0] + leg / 2 + (.026 if sx < 0 else .002), c[1] + leg / 2 + .002, .006), FR)      # flat plate welded under the foot, a tongue of it towards the middle (tour 1184, sept 902)
         b.box((sx * (x + leg / 2) - (.030 if sx > 0 else 0), -y, r0), (sx * (x + leg / 2) + (0 if sx > 0 else .030), y, r1), FR, bv if L.Q == 0 else 0)
         if L.Q < 2: b.box((sx * (x + leg / 2 - .015) - .012, -.018, r1), (sx * (x + leg / 2 - .015) + .012, .018, zt), FR)
     for sy in (-1, 1):
         b.box((-x, sy * (y + leg / 2) - (.030 if sy > 0 else 0), r0), (x, sy * (y + leg / 2) + (0 if sy > 0 else .030), r1), FR, bv if L.Q == 0 else 0)
         if L.Q < 2: b.box((-W / 2 + .02, sy * (y - leg) - .02, zt - .006), (W / 2 - .02, sy * (y - leg) + .02, zt), FR)       # flat bar that takes the screws
     if L.Q < 2: b.box((-W / 2 + .02, -.02, zt - .006), (W / 2 - .02, .02, zt), FR)
-    if L.Q == 0:                # heads of the screws in the boards
-        w = (W + .006) / n
-        for yy in (-y + leg, 0, y - leg):
-            for i in range(n):
-                for d in (-.3, .3):
-                    with b.at(-W / 2 + (i + .5 + d) * w - .003, yy, z - .0008): b.lathe([(.0042, 0), (.0036, .0008), (0, .0009)], 6, ("ALU", (120, 118, 116)), exact=True, tol=0)
+    if L.Q == 0:                # heads of the screws, one or two in a board
+        k = (W - .005 * (n - 1)) / (.089 * ((n + 1) // 2) + .064 * (n // 2)); q = -W / 2
+        for i in range(n):
+            w = (.064 if i & 1 else .089) * k
+            for yy in (-y + leg, 0, y - leg):
+                for d in ((0,) if i & 1 else (-.28, .28)):
+                    with b.at(q + (.5 + d) * w, yy, z - .0008): b.lathe([(.0042, 0), (.0036, .0008), (0, .0009)], 5, ("ALU", (120, 118, 116)), exact=True, tol=0)
+            q += w + .005
     return b
-def plank_table(): return plank_frame(B(40), .88, 1.80, .745, .050, 1, 6)
-def plank_bench(): return plank_frame(B(40), .415, 1.80, .445, .045, 2, 3)
+def plank_table(): return plank_frame(B(40), .90, 1.80, .745, .050, 1, 11)
+def plank_bench(): return plank_frame(B(40), .415, 1.80, .445, .045, 2, 5)
 
 V = [{}, {"d": (.2, -1, .9)}, {"d": (-.3, -1, .1), "look": (0, -.5, .25), "r": .7}, {"d": (.5, -.6, .7), "look": (.75, 0, .4), "r": .45}]
 T = dict(
