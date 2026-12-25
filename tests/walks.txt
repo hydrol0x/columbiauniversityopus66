@@ -495,16 +495,6 @@ route noco_out  -101.0 175.95 47.05  -92.5 175.95 47.0  0:8.7
 # into Riverside Church by the northern door of the west portal, through the narthex and up the middle aisle to the steps of the chancel, round the table; back by the aisle (src/in_riverside.cpp)
 route riverside_in  -314.0 306.33 38.4  -293.7 358.5 41.40  0:12.4 270:1.6 0:7.9 90:55.0
 route riverside_aisle  -293.7 350.4 40.80  -305.7 320.1 40.80  180:12.0 270:30.3
-# Milstein: in by its doors, up the broad stair, up the folding stair to the third and fourth floors and back (src/in_milstein.cpp)
-route milstein_in  -196.8 62.45 41.05  -206.4 62.45 41.05  180:9.6
-route milstein_out  -206.4 64.35 41.05  -196.8 64.35 41.05  0:9.6
-route milstein_stair  -211.44 57.7 41.05  -211.44 70.9 45.75  90:13.2
-route milstein_stair_down  -211.44 70.9 45.75  -211.44 57.7 41.05  270:13.2
-route milstein_fold  -208.7 77.25 45.75  -214.3 77.25 50.65  180:4.45 90:1.55 0:4.0 270:1.55 180:5.15
-route milstein_fold_up  -214.5 78.8 50.65  -214.6 77.25 55.45  0:5.35 270:1.55 180:5.45
-route milstein_fold_down  -214.6 77.25 55.45  -214.5 78.8 50.65  0:5.45 90:1.55 180:5.35
-route milstein_fold_down2  -214.3 77.25 50.65  -208.7 77.25 45.75  0:5.15 90:1.55 180:4.0 270:1.55 0:4.45
-route milstein_strip  -204.9 79.6 45.75  -204.95 60.0 45.75  270:19.6
 # Dodge Fitness Center: in by the portal to the hall of level 4, down and up the stair tower, to the court and up the stand, to the pool, the Blue Gym, the track and the blue stair (src/in_dodgegym.cpp)
 route dodgegym_in  -50.42 112 43.2  -50.42 137.7 43.20  90:25.7
 route dodgegym_stair  -50.5 137.7 43.2  -64.45 136.6 36.25  180:13.95 270:6.1 0:1.16 270:5.6 180:2.32 90:5.6 0:2.32 270:5.6 180:2.32 90:5.6 0:1.16 90:5
@@ -518,3 +508,26 @@ route dodgegym_blue  -57.3 137 36.25  -10 123.7 36.25  270:10.95 0:30 270:2.35 0
 route dodgegym_track  -50.5 137.7 43.2  -20.9 137.7 43.2  0:29.6
 route dodgegym_fitness  -21.3 133 43.2  -21.3 109.6 39.72  270:23.4
 route dodgegym_fitness_up  -21.3 109.6 39.72  -21.3 133 43.2  90:23.4
+# Milstein: in by its doors, up the broad stair, up the folding stair to the third and fourth floors and back (src/in_milstein.cpp)
+route milstein_in  -196.8 62.45 41.05  -206.4 62.45 41.05  180:9.6
+route milstein_out  -206.4 64.35 41.05  -196.8 64.35 41.05  0:9.6
+route milstein_stair  -211.44 57.7 41.05  -211.44 70.9 45.75  90:13.2
+route milstein_stair_down  -211.44 70.9 45.75  -211.44 57.7 41.05  270:13.2
+route milstein_fold  -208.7 77.25 45.75  -214.3 77.25 50.65  180:4.45 90:1.55 0:4.0 270:1.55 180:5.15
+route milstein_fold_up  -214.5 78.8 50.65  -214.6 77.25 55.45  0:5.35 270:1.55 180:5.45
+route milstein_fold_down  -214.6 77.25 55.45  -214.5 78.8 50.65  0:5.45 90:1.55 180:5.35
+route milstein_fold_down2  -214.3 77.25 50.65  -208.7 77.25 45.75  0:5.15 90:1.55 180:4.0 270:1.55 0:4.45
+route milstein_strip  -204.9 79.6 45.75  -204.95 60.0 45.75  270:19.6
+# Diana: in from the terrace, up the three stairs beside the glass to the box over the terrace and back, down to the oval, through the cafe (src/in_diana.cpp)
+route diana_in  -170.26 79.2 41.0  -170.26 84.4 41.1  90:5.2
+route diana_out  -170.26 84.4 41.1  -170.26 79.2 41.0  270:5.2
+route diana_up1  -178.35 104.6 41.1  -179.75 115.4 45.2  97.5:10.9
+route diana_up2  -180.6 124.9 45.2  -179.2 114.2 49.15  277.5:10.8
+route diana_up3  -177.15 98.5 49.15  -175.8 87.9 53.2  277.5:10.7
+route diana_down3  -175.8 87.9 53.2  -177.15 98.5 49.15  97.5:10.7
+route diana_down2  -179.2 114.2 49.15  -180.6 124.9 45.2  97.5:10.8
+route diana_down1  -179.75 115.4 45.2  -178.35 104.6 41.1  277.5:10.9
+route diana_gallery  -179.6 88.6 53.2  -184.0 121.6 53.2  97.6:33.3
+route diana_below  -171.0 105.7 41.1  -171.4 101.2 36.9  0:5.0 270:4.5 180:5.4
+route diana_oval  -172.6 104.0 36.9  -172.6 112.4 36.9  90:8.4
+route diana_cafe  -170.26 83.6 41.1  -171.9 100.4 41.1  180:1.4 90:4.6 95:1.0 90:11.2
