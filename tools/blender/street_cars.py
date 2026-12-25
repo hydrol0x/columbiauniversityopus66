@@ -87,6 +87,8 @@ class Car:
     def build_field(s):
         s.HT, s.GT, s.HZ, s.FR, s.RR, s.ZB = (curve(p, sm) for p, sm in ((s.hood, .05), (s.green, .06), (s.side, .02), (s.front, .025), (s.rear, .025), (s.under, .05)))
     def ht(s, S, X): return s.HT(S + s.hbow * X * X) - s.hcrown * X * X + s.hcrease * np.exp(-np.abs(np.sqrt((X - s.hcx(S)) ** 2 + 1.5e-5)) / .05)
+    tip = (0., 0.)      # lamps that end in a point behind: height of it, and how blunt
+    def edge(s, X): return s.hbow * X ** 2      # how the front edge of the bonnet bends back to the sides
     hcx = staticmethod(lambda S: .56 + .05 * (2 - S))
     def gs(s, S, X): b = step(S, -.6, .2); return S + X * X * (s.wbow * b - s.rbow * (1 - b))
     def gt(s, S, X): return s.GT(s.gs(S, X)) - s.gcrown * X * X
@@ -138,7 +140,7 @@ class Car:
             for w in (s.wf, s.wr): sh.cut(lambda P: rad(P, w) - s.arch - s.cladw, "clad", labels=("body", "sill"), where=lambda c, n: (np.abs(c[:, 0] - w) < .7) & (n[:, 1] > .2) & (c[:, 2] < s.R + s.arch + .2))
         if Q == 0:
             # bonnet, doors, boot lid, bumpers
-            xh = curve(s.bonnet, .05); sh.cut(lambda P: smax(smax(X(P) - xh(S(P)), S(P) + s.hbow * X(P) ** 2 - s.hoodf, .08), s.cowl - s.gs(S(P), X(P)), .03), "bonnet", where=lambda c, n: (c[:, 0] > .8) & (n[:, 2] > .25))
+            xh = curve(s.bonnet, .05); sh.cut(lambda P: smax(smax(X(P) - xh(S(P)), S(P) + s.edge(X(P)) - s.hoodf, .08), s.cowl - s.gs(S(P), X(P)), .03), "bonnet", where=lambda c, n: (c[:, 0] > .8) & (n[:, 2] > .25))
             if isinstance(s, Van): sh.cut(lambda P: Z(P) - s.fbz - (.3 * step(S(P), s.fbs, s.fbs + .2)), "fbump", where=lambda c, n: c[:, 0] > s.wf); sh.cut(lambda P: Z(P) - s.rbz, "rbump", where=lambda c, n: c[:, 0] < s.wr); return sh
             rd = curve(s.reardoor, .03); sh.cut(lambda P: smax(smax(s.ZB(S(P)) + s.sill + .035 - Z(P), .024 - low(P), .03), smax(smax(S(P) - s.doorf, rd(Z(P)) - S(P), .03), s.arch + .05 - np.hypot(S(P) - s.wr, Z(P) - s.R), .04), .05), "door", where=lambda c, n: (n[:, 1] > .3) & (c[:, 0] < s.doorf + .3) & (c[:, 0] > s.wr - .3))
             sp = lambda P: S(P) - s.bpost - .06 * np.maximum(0, Z(P) - s.belt); sh.cut(sp, "door2", ("door",)); sh.cut(lambda P: sp(P) - .038, "glass2", ("glass",)); sh.cut(lambda P: -.038 - sp(P), "post", ("glass2",))
@@ -152,7 +154,7 @@ class Car:
         if Q == 0:
             for poly, sg, l in [(s.head, 1, .14), (s.tail, -1, s.tailres)] + [(q, 1, .125) for q, _ in s.intakes] + ([(s.prec, -1, .17)] if s.prec else []):
                 for r, k in ((.13, 1.6), (.05, 1)): sh.refine(l * k, where=lambda c, n: (sg * c[:, 0] > s.L2 - .62) & (sdpoly(c[:, 1], c[:, 2], poly) < r) & (n[:, 0] * sg > -.1), it=2)
-        hl = lambda P: smax(sdpoly(X(P), Z(P), s.head, .012), s.heads - S(P), .02); sh.cut(hl, "head", where=lambda c, n: (c[:, 0] > s.wf + .2) & (n[:, 2] < .9))
+        hl = lambda P: smax(sdpoly(X(P), Z(P), s.head, .012), s.heads + s.tip[1] * np.abs(Z(P) - s.tip[0]) - S(P), .02); sh.cut(hl, "head", where=lambda c, n: (c[:, 0] > s.wf + .2) & (n[:, 2] < .9))
         if Q < 2: dr = curve(s.drl, .01); sh.cut(lambda P: Z(P) - dr(X(P)), "drl", ("head",))
         for i, (poly, lab) in enumerate(s.intakes):
             if Q == 0 or i < 2:
