@@ -5,7 +5,7 @@ Two places, because each is good at one thing:
 | | where | what lies there |
 |---|---|---|
 | the page | `columbia/` in the repository of the GitHub Pages site, https://anish.bio/columbia/ | `index.html` and one folder for each version: scripts, styles, the engine; about 2 MB |
-| server and big files | one Cloudflare Worker, https://campus.morningside.workers.dev/ | accounts and positions (`server/`), and beside the program, as static assets, the cooked world, the bodies for the portraits and what finds a face in a photo; about 1.7 GB in 3,800 files |
+| server and big files | one Cloudflare Worker, https://campus.morningside.workers.dev/ | accounts and positions (`server/`), and beside the program, as static assets, the cooked world, the bodies for the portraits and what finds a face in a photo; about 1.4 GB in 3,000 files for laptops and desktops (tiers 1 and 2) |
 
 A player loads the page from the first and everything else from the second. Any page may read the big files; only the pages named in `ORIGINS` (`server/wrangler.toml`) may ask for people.
 
@@ -59,13 +59,13 @@ jobs:
 *Out of a key-value store.* The same server hands the big files out of a store if it has one:
 
 ```bash
-tools/publish.sh --kv --tiers 0                                                     # small files are put together, because there every file counts
+tools/publish.sh --kv --tiers 1 --out build-web/publish-kv                          # small files are put together, because there every file counts; a folder of its own
 npx wrangler kv namespace create WORLD                                              # prints an id: into server/wrangler.kv.toml
-CLOUDFLARE_API_TOKEN=... python3 tools/kv_up.py build-web/publish/data ACCOUNT ID   # goes on where it was after an interruption
+CLOUDFLARE_API_TOKEN=... python3 tools/kv_up.py build-web/publish-kv/data ACCOUNT ID   # goes on where it was after an interruption
 cd server && npx wrangler deploy -c wrangler.kv.toml
 ```
 
-The free plan has room for 1 GB, 1,000 writes and 100,000 reads a day. One tier of the world is 230 files and 650 MB, all three do not fit. And every file that somebody downloads is then a request to the server, which are counted (below), while assets are not. So it is good enough for showing it to somebody, not for a day with many visitors.
+The free plan has room for 1 GB, 1,000 writes and 100,000 reads a day. The world of tier 1 is 249 files and 784 MB (tier 0 has about 650 MB), two do not fit, and of the next version only as much fits beside it as is new in it (files that are the same are there once). `kv_up.py --tidy` takes the old ones away when the new ones are there. And every file that somebody downloads is then a request to the server, which are counted (below), while assets are not. So it is good enough for showing it to somebody, not for a day with many visitors.
 
 ### 2. The page
 
@@ -114,7 +114,7 @@ Nothing to begin with. What is free, as of December 2026:
 
 The paid plan of Cloudflare (Workers Paid, 5 dollars a month) has no such end of the day: a million requests a month are in it, and a thousand hours of walking over that cost about 12 cents. It is worth it as soon as more than a dozen people are there every evening. Nothing has to be changed for it but the plan.
 
-A visitor downloads, before they are in, 72 MB on a telephone, 169 MB on an ordinary computer and 204 MB on a strong one, afterwards about 150 MB while they walk already, and up to 380 MB more if they walk everywhere. Cloudflare does not charge for that. The player's mobile contract may.
+A visitor downloads, before they are in, about 70 MB on a telephone, 108 MB on an ordinary computer and 129 MB on a strong one, afterwards about 210 MB while they walk already, and up to 410 MB more if they walk everywhere. Cloudflare does not charge for that. The player's mobile contract may.
 
 ## A domain of its own
 
