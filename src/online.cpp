@@ -184,7 +184,7 @@ EMSCRIPTEN_KEEPALIVE void on_face(int id, const uint8_t* rgba, const int8_t* sha
 EMSCRIPTEN_KEEPALIVE void on_input(float ahead, float aside, float turn, float tilt, int buttons) { const auto ok = [](float v) { return std::fabs(v) < 100 ? v : 0.f; }; hand.ahead = ok(ahead); hand.aside = ok(aside); hand.turn += ok(turn); hand.tilt += ok(tilt); hand.buttons = buttons; if (hand.ahead != 0 || hand.aside != 0 || turn != 0 || tilt != 0 || buttons) touch = nowSeconds(); }
 EMSCRIPTEN_KEEPALIVE void on_zoom(float clicks) { if (begun && std::fabs(clicks) < 100) G.me->zoom(clicks); }
 EMSCRIPTEN_KEEPALIVE void on_keys(int yes) {
-    if (keysOn == (yes != 0)) return; keysOn = yes != 0; hand = {};
+    if (keysOn == (yes != 0)) return; keysOn = yes != 0; hand = {}; if (begun && !keysOn) G.letGo();      // the page takes the mouse with the keys; were it still thought to be held, its being gone would open the menu
 #ifdef __EMSCRIPTEN__      // GLFW hears every key of the window and keeps some from the page (Tab, Backspace): while the page has the keyboard it does not listen at all, and forgets what was held down
     EM_ASM({ const f = $0 ? 'addEventListener' : 'removeEventListener'; if (!$0) GLFW.onBlur({}); window[f]('keydown', GLFW.onKeydown, true); window[f]('keypress', GLFW.onKeyPress, true); window[f]('keyup', GLFW.onKeyup, true); }, yes);
 #endif

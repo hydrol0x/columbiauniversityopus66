@@ -36,7 +36,7 @@ private:
 };
 extern Others gOthers;
 namespace online {      // between the page and the game
-struct Game { Player* me; Camera* aim; Camera* shown; Renderer* r; Figure* body; void (*go)(float x, float y, float yawDeg); void (*size)(int& w, int& h) /* of the window, in the page's pixels */; };
+struct Game { Player* me; Camera* aim; Camera* shown; Renderer* r; Figure* body; void (*go)(float x, float y, float yawDeg); void (*size)(int& w, int& h) /* of the window, in the page's pixels */; void (*letGo)() /* of the mouse */; };
 void begin(const Game& g);
 bool on();                                               // the page has a server: the world does not stop for a menu
 bool keys();                                             // false: they belong to the page

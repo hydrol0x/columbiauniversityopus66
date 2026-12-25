@@ -151,7 +151,7 @@ static void drawHud(App& a, int w, int h, float dt) {
 static void tick() {
     App& a = *A; double t = glfwGetTime(); float dt = float(std::min(.1, t - a.last)); a.last = t; a.fps = mixf(a.fps, dt > 0 ? 1 / dt : 60, .05f); glfwPollEvents();
 #ifdef __EMSCRIPTEN__
-    { double cw = 0, ch = 0; emscripten_get_element_css_size("#canvas", &cw, &ch); int ow, oh; glfwGetWindowSize(a.win, &ow, &oh); if (cw >= 16 && ch >= 16 && (int(cw) != ow || int(ch) != oh)) glfwSetWindowSize(a.win, int(cw), int(ch)); static int off = 0; EmscriptenPointerlockChangeEvent pl{}; emscripten_get_pointerlock_status(&pl); static bool had = false; had = a.grabbed && (had || pl.isActive); off = a.grabbed && !pl.isActive ? off + 1 : 0; if (off > 20) { const bool esc = had && online::keys(); a.grabbed = had = false; off = 0; glfwSetInputMode(a.win, GLFW_CURSOR, GLFW_CURSOR_NORMAL); if (esc && !panel::open()) panel::pause(true); } }      // the browser takes Esc for itself; the page lets go of the mouse too, for a list or a field, and that is no wish for the menu
+    { double cw = 0, ch = 0; emscripten_get_element_css_size("#canvas", &cw, &ch); int ow, oh; glfwGetWindowSize(a.win, &ow, &oh); if (cw >= 16 && ch >= 16 && (int(cw) != ow || int(ch) != oh)) glfwSetWindowSize(a.win, int(cw), int(ch)); static int off = 0; EmscriptenPointerlockChangeEvent pl{}; emscripten_get_pointerlock_status(&pl); off = a.grabbed && !pl.isActive ? off + 1 : 0; if (off > 20) { a.grabbed = false; off = 0; glfwSetInputMode(a.win, GLFW_CURSOR, GLFW_CURSOR_NORMAL); if (!panel::open()) panel::pause(true); } }      // the browser takes Esc for itself
 #endif
     int w, h; glfwGetFramebufferSize(a.win, &w, &h); if (w < 8 || h < 8) return; if (w != a.r.W || h != a.r.H) a.r.resize(w, h, a.r.ask);
     { const bool was = panel::open(); static bool back = false; panel::poll(a.win, dt, w, h, !a.grabbed); if (panel::open() && !was) { back = a.grabbed; if (back) lookRound(a, false); } if (!panel::open() && was && back && !glfwWindowShouldClose(a.win)) lookRound(a, true); }
@@ -284,7 +284,13 @@ static int robotTest(App& a, const std::string& csv) {
 // what only the building of the world needs, and nothing afterwards
 static void dropPlans(World& w) { std::vector<GroundEdge>().swap(w.edges); std::vector<vec3>().swap(w.curbFaces); std::vector<vec3>().swap(w.colTri); w.feat = {}; for (auto& b : w.bld) std::vector<Building::Surf>().swap(b.surf); w.gAll.shrink_to_fit(); giveBack(); }
 static void enter(App& a, int preset, float scale) { a.r.dayForced = gDay; dropPlans(a.w); int fw, fh; glfwGetFramebufferSize(a.win, &fw, &fh); a.r.resize(fw, fh, scale); a.r.setPreset(std::max(0, std::min(kPresetCount - 1, preset))); teleport(a, -.5f, -98, 90); a.placeName = "Columbia University"; a.place = 5; glfwSetCursorPosCallback(a.win, onMouse); glfwSetMouseButtonCallback(a.win, onButton); glfwSetScrollCallback(a.win, onWheel); glfwSetInputMode(a.win, GLFW_STICKY_KEYS, 1); glfwSetInputMode(a.win, GLFW_STICKY_MOUSE_BUTTONS, 1);      /* a short tap counts even when pictures come slowly */ a.last = glfwGetTime(); settings(a); a.me.set.third = true; panel::load();
-    online::begin({&a.me, &a.cam, &a.shown, &a.r, &a.body, [](float x, float y, float yaw) { teleport(*A, x, y, yaw); }, [](int& w, int& h) { glfwGetWindowSize(A->win, &w, &h); }}); }
+    online::begin({&a.me, &a.cam, &a.shown, &a.r, &a.body, [](float x, float y, float yaw) { teleport(*A, x, y, yaw); }, [](int& w, int& h) {
+#ifdef __EMSCRIPTEN__
+        double x = 0, y = 0; emscripten_get_element_css_size("#canvas", &x, &y); w = int(x); h = int(y);
+#else
+        glfwGetWindowSize(A->win, &w, &h);
+#endif
+    }, [] { if (A->grabbed) lookRound(*A, false); }}); }
 #ifdef __EMSCRIPTEN__
 extern "C" {
 EMSCRIPTEN_KEEPALIVE int web_start(int W, int H, int tex, float city, float scale, float range, int shadow) {
