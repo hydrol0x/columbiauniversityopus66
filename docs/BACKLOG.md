@@ -7,9 +7,9 @@ Things to be worked on, most visible first within each part. "Film 900" is the s
 2. Brick is not flat: gentle dips and swells, courses settled round covers and drains, single bricks a few millimetres proud, small shadows along their edges (film 1290, 1700).
 3. Repairs: patches of newer brick in another red, black patches of asphalt or resin where bricks are lost, bricks from another batch (film 950, 1010).
 4. The brown clinker pavers of the plaza by the School of International Affairs: streaked, satin, they mirror the low sun; damp marks (film 850, 900, 950).
-5. Pale stone strips and square stone panels let into the brick before Dodge, Earl and Mathematics, at their real places (film 1440, 1580, 1640). — r4-signs
-6. The inlaid stone with letters in the hexagons south of the sundial (film 20). — r4-signs
-7. Round brass and glass lights let into the brick beside College Walk's steps (film 60, 1880). — r4-signs
+5. Pale stone strips and square stone panels let into the brick before Dodge, Earl and Mathematics, at their real places (film 1440, 1580, 1640). DONE r4-signs.
+6. The inlaid stone with letters in the hexagons south of the sundial (film 20). DONE r4-signs.
+7. Round brass and glass lights let into the brick beside College Walk's steps (film 60, 1880). DONE r4-signs.
 8. Cloudy grey and white veining on the long low steps of College Walk; darker where people sit, cracks with moss (film 60, 560, 1880).
 9. Running-bond and basket-weave brick on the walks that have it: Van Am quad, the bridge over Amsterdam Avenue (film 390, 770).
 10. Butler's terrace: large granite slabs of mixed length with a faint polish (film 250).
@@ -39,18 +39,19 @@ Things to be worked on, most visible first within each part. "Film 900" is the s
 ## Things
 27. Green market umbrellas over the tables by Havemeyer, John Jay and Dodge from April to October (film 330, 1340, 1640). — r4-garden, Dodge: r4-dodge
 28. Long tables with slatted tops and benches on the plaza by the School of International Affairs (film 900). — r4-garden
-29. The book return box on Butler's terrace; blue-lamp call posts with their signs and cameras (film 250, 700). — r4-signs
+29. The book return box on Butler's terrace; blue-lamp call posts with their signs and cameras (film 250, 700). DONE r4-signs.
 30. Dodge Hall's north front, on the campus side (film 1612 to 1646; 1568 is Lewisohn's door): brass revolving door between black double doors, ball lamps, air conditioners in the arches, granite ramp with a black railing, terrace with balustrades and steps to the lawn. — r4-dodge
-31. The bridge's rail of perforated sheet, through which one sees the avenue (film 800, 1010). — r4-signs
+31. The bridge's rail of perforated sheet, through which one sees the avenue (film 800, 1010). DONE r4-signs.
 32. The verdigris lamps with globes at Mathematics and Havemeyer: brighter green, streaks, stone feet (film 1360, 1440). DONE r4-lights: three kinds of green lamp (tools/blender/b_posts.py).
-33. Amsterdam Avenue from above: arrow and ONLY, bicycles, yellow kerb extension, bus shelter, seams of patched asphalt (film 740). — r4-signs
+33. Amsterdam Avenue from above: arrow and ONLY, bicycles, yellow kerb extension, bus shelter, seams of patched asphalt (film 740). DONE r4-signs.
 34. Flags that hang, lift and flap with the wind of the weather.
 
 ## Life
 35. Squirrels on lawns and trunks. Done (r4-birds).
 36. People also sitting: on lawns, steps, benches, with books and laptops (with the people switch).
 37. Bees and butterflies at the summer beds close by, leaves that come down singly. Done (r4-birds).
-    A red-tailed hawk over campus and gulls over the Hudson: done (r4-birds). Open: their voices, their shadows, a hawk that sits (on a cornice, on the cross of St. Paul's) or eats.
+    A red-tailed hawk over campus and gulls over the Hudson: done (r4-birds). The hawk's shadow: done. Open: their voices, a hawk that sits (on a cornice, on the cross of St. Paul's) or eats.
+    Dogs on a lead beside those who walk in the parks: done (r4-birds). Open: their bark and the jingle of the collar, two dogs that meet, a dog run, breeds with other shapes (bulldog, dachshund, greyhound), an open mouth with a tongue.
 
 ## Places to go into
 38. St Paul's Chapel: the inside is in the film (film 1115).
@@ -70,3 +71,18 @@ Things to be worked on, most visible first within each part. "Film 900" is the s
 48. Maples of two or three thin stems, bronze-green with single yellow leaves, before Lewisohn (film 1564); a model of that habit is missing.
 49. The lawn north of Lewisohn's door: the elm's foot spreads to twice the trunk's width, one root with a mossy crest, a ragged ring of bare earth (film 1548).
 50. The plants in black steel tubs along Kent and Philosophy: purple smoke tree above, ivy hanging over the rim (film 700).
+
+## Low Library and all that rests on it stands too high (r4-math, 24 December; 2017 lidar, all last returns, x -12 to 12)
+51. The foot is right, each flight rises too much, and the faults add up. Changing it moves Low's base, parapets, ramps and the plaza's furniture, and needs a new cook and a new light bake. Measured along the axis (survey good to 3 cm there): foot of the steps right to 3 cm, Low Plaza 12 to 16 cm too high, the terrace before the portico 16 to 21, the walks west of Low 23 to 32 (x -42 to -36) and east of it 27 to 35 (x 36 to 52), north of Low 4 to 19 too low; the lawns from x -46 westward are right to 3 cm. One riser of the first flight is about 1.5 cm too tall, which nobody sees; in life the walk sinks a hand's breadth towards Low's west side, ours rises.
+
+| place | lidar | ours | too high |
+|---|---|---|---|
+| College Walk at the foot of the long steps (y -90) | 41.73 | 41.74 | 0.01 |
+| plaza at the head of the long steps (y -85) | 42.99 | 43.15 | 0.16 |
+| plaza at the foot of Low's stair (y -62) | 43.35 | 43.50 | 0.15 |
+| landing half way (y -56) | 44.79 | 45.09 | 0.30 |
+| terrace before the portico (y -47) | 46.20 | 46.52 | 0.32 |
+| floor of the portico (y -31) | 49.89 | 50.35 | 0.46 |
+
+   Rise of the flights, lidar / ours: long steps 1.27 / 1.41 m, lower flight 1.43 / 1.59, upper flight 1.38 / 1.43, portico 3.65 / 3.83. The treads show in the survey: 0.14 m apart in the three lower ones (9, 10 and 10 steps), 0.15 m before the portico (24 steps). Ours are laid out for 0.152 m.
+   The ground round Low, ours above the lidar: west (x -44 to -36, y -60 to 50) 0.24 to 0.35 m, east (x 36 to 50) 0.21 to 0.36, north (y 36 to 48) 0.10 to 0.33, south (plaza, y -82 to -62) 0.13 to 0.29. From x -46 outwards to the west it is right within 0.05, so the walk there climbs 0.25 m in 4 m that is level in life.

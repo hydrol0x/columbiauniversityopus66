@@ -55,10 +55,22 @@ Brick band(vec2 p, int k) {
     if (row < 9.) { float m = R - (row + .5) * PL, u = a * m / FW + .37 * row, i = floor(u); return single(vec2(v - (row + .5) * PL, (i + .5 - u) * FW), -n, vec2(i, row + 40.), PW / FW); }
     return running(p.x, p.y, vec2(1, 0), 7., FW);      // between the two rings of headers the bricks lie straight, cut to the curve
 }
+float zoneOf(vec2 p, vec4 r) { vec2 d = min(p - r.xz, r.yw - p); return smoothstep(-2., 2., min(d.x, d.y)); }      // r: x0 x1 y0 y1, soft over four metres
+// The paving was laid and mended at different times, and its red differs from court to court: measured on the autumn film in sun and shade, area by area. Low Plaza is an even crimson with fine pale joints; along College Walk and to the north it is greyer.
+// mean: colour of the sheet as a whole, j: 1 in a joint
+void brickArea(vec2 p, bool deck, vec3 mean, float j, inout vec3 alb) {
+    if (deck) { if (p.x > 115.) alb *= vec3(.80, .895, .88); alb *= mix(vec3(1.), vec3(.76, .95, 1.16), zoneOf(p, vec4(-70., 40., 58., 160.))); return; }
+    float low = zoneOf(p, vec4(-46., 46., -106., -38.)), up = low * smoothstep(-64., -60., p.y) /* the walk at the head of the steps; the one at their foot has dark joints (kid 144, tour 186) */, w = zoneOf(p, vec4(-120., 118., -142., -106.));
+    vec3 k = mix(vec3(1.), vec3(.90, 1.06, 1.16), w); k = mix(k, vec3(1.24, 1.05, .89), zoneOf(p, vec4(46., 115., -106., 40.))); k = mix(k, vec3(.83, 1.04, 1.27), max(max(zoneOf(p, vec4(-120., 115., 63., 215.)), zoneOf(p, vec4(-120., -32., 57., 215.))), zoneOf(p, vec4(40., 118., 40., 215.))));
+    k = mix(k, vec3(1.05, 1.11, 1.17), zoneOf(p, vec4(-120., -46., -106., 60.))); k = mix(k, vec3(1.06, 1.03, 1.05), zoneOf(p, vec4(-120., 66., -265., -142.))); k = mix(k, vec3(.69, .87, 1.11), zoneOf(p, vec4(-120., -66., -166., -138.))); k = mix(k, vec3(.95, .80, .84), low);
+    if (up > 0.) {      // joints pinkish from the dust of the bricks, about every third stretch of a hand's length filled with it (film 1776, 570)
+        float s = smoothstep(.36, .60, vnoise(p * .37 + 5.) * .35 + vnoise(p * 1.9) * .25 + vnoise(p * 9.7) * .40); alb = mix(alb, mean, .74 * up * (1. - j)); alb = mix(alb, mix(mean * 1.12, vec3(.27, .215, .200), .22 + .78 * s), .88 * up * j);
+    } alb *= k;
+}
 bool gBorder = false;      // the brick belongs to the courses along a kerb
-// Where most people walk the field of two paths is worn to a grey-brown, while the courses along the kerb keep their red: from John Jay north (film of early autumn, 352 to 384) and the one between Lewisohn and Mathematics (1544, 1552); before John Jay's doors half as much (346). Lightness stays.
+// Where most people walk the field of two paths is worn to a grey-brown, while the courses along the kerb keep their red: from John Jay north nearly to Hamilton (film of early autumn, 352 to 396) and the one past Lewisohn to Dodge (1544, 1552), not its neighbour down to Broadway, which is evenly red (1542); before John Jay's doors and round the temple the brick stayed red (336, 346, 368). Lightness stays.
 void wornField(vec2 p, vec2 unit, inout vec3 alb) {
-    vec4 w = vec4(smoothstep(-184., -200., p.y) * step(-232., p.y) * step(abs(p.x - 77.5), 7.), step(abs(p.x + 89.), 11.) * step(abs(p.y + 22.), 15.), .55 * step(abs(p.x - 87.), 17.) * step(abs(p.y + 230.), 10.), 0.); float k = max(w.x, max(w.y, w.z)); if (k <= 0. || gBorder) return;
+    float k = max(smoothstep(-222.5, -219., p.y) * (1. - .7 * smoothstep(-205., -200., p.y) * smoothstep(-182., -188., p.y)) * smoothstep(-156., -172., p.y) * step(abs(p.x - 79.9), 4.5), .65 * step(abs(p.x + 86.6), 2.2) * smoothstep(-16.6, -17.8, p.y) * step(-33.24, p.y)); if (k <= 0. || gBorder) return;
     k *= .72 + .5 * vnoise(p * .9 + 17.) - .22 * smoothstep(.8, .95, unit.x); alb = mix(alb, dot(alb, vec3(.2126, .7152, .0722)) * mix(vec3(1.42, .92, .60), vec3(1.20, .97, .72), unit.y), min(k, 1.) * .88);
 }
 // kind 0: the walks; 1: Revson's bridge, bricks laid flat in basket weave (978 to 1200), 2: the plaza by the Law School, rows of 21 cm along x, the pavers nearly square (autumn film 944 to 964)

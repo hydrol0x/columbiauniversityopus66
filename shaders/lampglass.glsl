@@ -19,9 +19,13 @@ float lampGlass(float h, vec3 p, vec3 n, vec3 v, float seed, float px, float nea
     alb = mix(milk, vec3(.085, .072, .056), sat(max(max(band, veil), max(step_, pile * .80)))); alb = mix(alb, vec3(.16, .15, .14), holder * (1. - pile)); rough = mix(.30, .14, lid) + .4 * max(band, .6 * veil);
     float k = u / max(r, .03), bowl = mix(.34, 1.90, smoothstep(.045, .125, mix(h, z, .4))) * (1. - .30 * k * k * k * k), top = mix(.085, .040, smoothstep(.24, .30, h)) + .025 * knob * smoothstep(.55, .0, abs(k));
     float heart = exp(-u * u / .0036 - (z - .122) * (z - .122) / .0066), cut = 1. + near_ * (.17 * ribs * (1. - .5 * heart) + .10 * rings);      // each rib is a small lens: bright line, dark line
-    bowl = mix(bowl, (.13 + .85 * heart + .07 * exp(-u * u / .0030)) * (1. - .42 * k * k * k * k) * cut, near); top *= mix(2.2, .85 * (1. + .6 * near_ * rings), near);
+    // seen close (25 Sep, 4 Dec 2026): a white band as wide as the glass over the upper half of the bowl, cut off sharply below; under it the foot of the lamp, dim, with light only along both edges
+    float foot = smoothstep(.116, .100, z + .012 * k * k) * smoothstep(.80, .66, abs(k)), band_ = .30 + .65 * exp(-u * u / .0090 - (z - .160) * (z - .160) / .0110) + .10 * heart;
+    bowl = mix(bowl, mix(band_, .038 + .020 * smoothstep(.03, .10, z), foot) * (1. - .42 * k * k * k * k) * cut, near); top *= mix(2.2, .62 * (1. + .8 * near_ * rings), near);
     return mix(bowl * (1. - .50 * holder), top, lid) * (1. - .80 * max(band, pile)) * (1. - .5 * veil) * (1. - .55 * step_) * .57;
 }
+// Colour of one post's glass, by its seed: orange-white to neutral (src/lamptone.h has the light it throws)
+vec3 lampTone(float seed) { return mix(vec3(1., .79, .53), vec3(1., .97, .88), .5 - .5 * cos(seed * 31.4159)); }
 // The share of a lamp's light that reaches the eye as brightness of its glass. Seen from far off it is the whole; coming nearer the eye closes, as a telephone does, until close by the glass has form and only a thin halo.
 // (The light it throws on ground and walls is another matter, light.frag.)
 float settled(float dist, float low, float from) { return mix(mix(low, .30, smoothstep(from, 14., dist)), 1., smoothstep(22., 90., dist)); }

@@ -5,7 +5,7 @@
 #define TRUCKS(k) ((k > 8 && k < 12) || k == 16)
 #define WORKS(k) ((k > 3 && k < 8) || k > 16 || TRUCKS(k))
 #define HOLD(k) (k == 5 || k == 17 || TRUCKS(k))
-#define BUSES(k) (k == 7 || k == 18)
+#define BUSES(k) (k == 7 || k > 17)
 #define PAIR(k) (k == 16 || k == 18)
 void carBox(vec3 o, vec3 iv, vec3 c, vec3 h, vec3 col, inout float t, inout vec3 hit) {
     vec3 a = (c - o) * iv, b = abs(iv) * h, n = a - b, f = a + b; float t0 = max(n.x, max(n.y, n.z)), t1 = min(f.x, min(f.y, f.z));
@@ -21,7 +21,7 @@ vec3 cabin(vec3 o, vec3 d, int k, float seed) {
     vec3 lo = vec3(-A.x, y0, A.y), hi = vec3(A.x, B.y, A.z), e = (mix(lo, hi, step(0., d)) - o) * iv; float te = min(e.x, min(e.y, e.z)); vec3 p = o + d * te;
     if (BUSES(k)) {       // rows of seats on both sides, only those near the ray
         float fl = A.y - .42;
-        float i0 = floor((o.y + d.y * (.55 - o.x * sign(d.x)) * abs(iv.x) - B.z) / B.w + .5); for (float i = max(0., i0 - 3.); i < min(k == 7 ? 11. : 13., i0 + 4.); i++) for (float s = -1.; s < 2.; s += 2.) { float y = B.z + i * B.w; if (k == 7 && s < 0. && abs(y - 1.75) < .8) continue; carBox(o, iv, vec3(s * .72, y, 1.25 + fl), vec3(.42, .035, .37), trim, t, hit); carBox(o, iv, vec3(s * .72, y - .22, .88 + fl), vec3(.42, .22, .04), trim, t, hit); }
+        float i0 = floor((o.y + d.y * (.55 - o.x * sign(d.x)) * abs(iv.x) - B.z) / B.w + .5); for (float i = max(0., i0 - 3.); i < min(k == 7 ? 11. : k == 19 ? 10. : 13., i0 + 4.); i++) for (float s = -1.; s < 2.; s += 2.) { float y = B.z + i * B.w; if (k == 7 && s < 0. && abs(y - 1.75) < .8) continue; carBox(o, iv, vec3(s * .72, y, 1.25 + fl), vec3(.42, .035, .37), trim, t, hit); carBox(o, iv, vec3(s * .72, y - .22, .88 + fl), vec3(.42, .22, .04), trim, t, hit); }
         if (k == 7) for (float i = -2.; i < 3.; i++) carBox(o, iv, vec3(.28 * (mod(i, 2.) * 2. - 1.), i * 1.55, 1.4), vec3(.017, .017, 1.), vec3(.55, .38, .04), t, hit);
     } else {
         carBox(o, iv, vec3(0., B.x - .32, A.w - .14), vec3(A.x, .32, .16), min(trim, vec3(.05)), t, hit);      // dashboard, binnacle, wheel
@@ -37,14 +37,14 @@ vec3 cabin(vec3 o, vec3 d, int k, float seed) {
     if (t < te) { p = o + d * t; c = hit * (.45 + .75 * smoothstep(A.y, A.w + .1, p.z)); if (k == 7) c *= 1.5; }
     else {
         bool open = false; if (te == e.z) c = d.z > 0. ? vec3(.34, .335, .32) * .7 : trim * .5;
-        else if (te == e.x) { float bp = B.z + .16; open = p.z > A.w && p.z < A.z - .09 && (k == 18 ? true : k == 7 ? abs(fract((p.y + .36) / 1.54) - .5) < .47 : abs(p.y - bp) > .05 && p.y < B.y - .12 && !(HOLD(k) ? p.y > CB[k].y - .17 : false)); c = trim * (.5 + .4 * step(A.w - .22, p.z)); }
+        else if (te == e.x) { float bp = B.z + .16; open = p.z > A.w && p.z < A.z - .09 && (k > 17 ? true : k == 7 ? abs(fract((p.y + .36) / 1.54) - .5) < .47 : abs(p.y - bp) > .05 && p.y < B.y - .12 && !(HOLD(k) ? p.y > CB[k].y - .17 : false)); c = trim * (.5 + .4 * step(A.w - .22, p.z)); }
         else open = !(BUSES(k) && d.y > 0.) && p.z > A.w + (d.y < 0. ? -.02 : .06) && p.z < A.z - .06 && abs(p.x) < A.x - .12 && (d.y < 0. || !HOLD(k));
         if (open) c = mix(vec3(.040), vec3(.80), up * up) * mix(vec3(1), vec3(.93, .97, 1.), up) * (p.y > C.z ? C.w : 1.); else if (!(te == e.z)) c *= .8;
     }
     vec3 L = sky * .75; if (k == 7) L += vec3(.86, .95, 1.) * LAMPS * 46. * (t < te || te != e.z ? 1. : 2.) * step(0., float(k)); return c * L;
 }
 float roadFilm(vec3 p, vec3 n, int k, float seed) {       // 0 clean .. 1: grey water thrown up from the road and dried, most behind the wheels
-    float g = vnoise(vec2(p.y * 2.7 + seed * 61., p.z * 6. + p.x * 2.)) * .6 + vnoise(vec2(p.y * 13. + p.x * 11., p.z * 21. + seed * 9.)) * .4, am = WORKS(k) && k != 4 ? mix(.62, 1.05, hash11(seed * 91.3)) : mix(.17, .85, pow(hash11(seed * 91.3), 1.3)), D = CD[k].z * (TRUCKS(k) ? 1.25 : 1.); float f = smoothstep(D * 1.45, D * .25, p.z + .34 * (g - .5));
+    float g = vnoise(vec2(p.y * 2.7 + seed * 61., p.z * 6. + p.x * 2.)) * .6 + vnoise(vec2(p.y * 13. + p.x * 11., p.z * 21. + seed * 9.)) * .4, am = WORKS(k) && k != 4 ? mix(.62, 1.05, hash11(seed * 91.3)) : mix(.04, .95, pow(hash11(seed * 91.3), 3.2)), D = CD[k].z * (TRUCKS(k) ? 1.25 : 1.); float f = smoothstep(D * 1.45, D * .25, p.z + .34 * (g - .5));
     vec2 yb = vec2(p.y) - CD[k].xy; vec2 w = smoothstep(vec2(.12), vec2(.42), yb) * smoothstep(vec2(1.25), vec2(.40), yb); f = max(f, .85 * max(w.x, w.y) * smoothstep(D * 1.7, D * .5, p.z + .4 * (g - .5))); if (n.y > .5) f = max(f, .55 * smoothstep(D * 2.1, D * .5, p.z + .3 * (g - .5)));
     return sat(f * (.55 + .75 * g) + .10 * smoothstep(.45, .8, g)) * am;
 }
@@ -78,8 +78,11 @@ vec3 plateFace(vec3 p, vec3 n, int k, float seed, float px, vec2 q) {
     vec2 a = vec2((q.x + .058) / .0145, (.0675 - q.y) / .0021); if (head > .5 && a.x > 0. && a.x < 8.) { int i = int(a.x), gl = i == 0 ? 22 : i == 1 ? 14 : i == 2 ? 29 : i == 3 ? -1 : i == 4 ? 31 : i == 5 ? 0 : i == 6 ? 24 : 19; float v = dot57(gl, ivec2(floor(vec2(fract(a.x) * 6.9, a.y)))); c = mix(c, wh ? navy : g, mix(v, gl < 0 ? 0. : .4, smoothstep(.0008, .003, px))); }
     return c;
 }
+// roughness of a clear coat. Above .084 aluminium flakes lie under it: light.frag then lights the colour from where the paint looks
+const float SOLID = .070, FLAKES = .0855;
 // true: the surface keeps its clear coat and is reflected by mirror.frag
 bool shadeCar(int mat, int k, vec3 V, float dist, inout vec3 N, inout vec3 alb, inout float rough, inout vec3 emit) {
+    if (k > 19) return false;      // a bicycle
     vec3 p = vL, n = vLN; float seed = vI.z; int sw = int(vI.w + .5); bool on = (sw & 1) != 0, brake = (sw & 2) != 0; vec3 dl = vec3(-V.x * vYaw.x - V.y * vYaw.y, V.x * vYaw.y - V.y * vYaw.x, -V.z); dl.z -= dot(dl.xy, vI.xy); float nv = sat(dot(N, V)), day = dot(uFogCol.rgb, vec3(.33));
     if (IS(CARGLASS)) {
         if (n.y > .8 && p.y < 0.) { alb = vec3(.62, .65, .68); rough = .04; emit = vec3(0); return false; }      // door mirrors
@@ -91,23 +94,24 @@ bool shadeCar(int mat, int k, vec3 V, float dist, inout vec3 N, inout vec3 alb, 
     }
     float f = roadFilm(p, n, k, seed); vec3 film = mix(vec3(.105, .098, .088), vec3(.27, .265, .25), smoothstep(.35, .75, vnoise(p.yz * vec2(1.3, 9.) + seed * 17.)));
     if (IS(CARPAINT)) {
-        alb *= .74 + .26 * smoothstep(-.35, .55, n.z);      // flanks face the cars, walls and road across the way more than the sky, which the lights here know only roughly
-        float fl = hash11(seed * 37.1); if (fl > .3 && !WORKS(k)) alb *= .74 + .42 * nv * nv;      // metallic base coat turns darker at the edge
-        if (n.z < .6) alb *= mix(BUSES(k) || TRUCKS(k) ? .84 : .66, 1., smoothstep(.10, .92, p.z / CA[k].w));      // low on the doors there is only dark road to look at
+        float lum = dot(alb, vec3(.33)); bool flake = !WORKS(k) && (lum < .30 ? lum > .035 || hash11(seed * 37.1) > .45 : lum < .50); vec3 deep = alb * alb / max(max(alb.r, max(alb.g, alb.b)), 1e-3); if (!WORKS(k)) alb = mix(alb, deep, .45);      // through the lacquer light meets the colour twice
+        alb *= (flake ? .86 : .80) + (flake ? .14 : .20) * smoothstep(-.35, .55, n.z);      // flanks face the cars, walls and road across the way more than the sky, which the lights here know only roughly
+        if (n.z < .6) alb *= mix(flake ? .86 : .78, 1., smoothstep(.10, .92, p.z / CA[k].w));      // low on the doors there is only dark road to look at
+        if (flake) { float px = dist * 1.4 / PIXH, w = smoothstep(.0011, .0004, px); if (w > 0.) { vec2 o = floor((abs(n.x) > .6 ? p.yz : abs(n.y) > .6 ? p.xz : p.xy) * 1100.); alb *= 1. + w * .55 * (hash12(o + seed * 91.) - .5); } }      // the flakes themselves, from a step away
         { float px = dist * 1.4 / PIXH; vec2 q = abs(n.x) > .6 ? vec2(p.y * 1.5, p.z * 4.2) : p.xy * vec2(2.4, 1.7); q += seed * 37.; N += (vec3(vnoise(q), vnoise(q.yx + 5.3), vnoise(q * 1.3 + 9.)) - .5) * .030 + (vec3(vnoise(q * 3.7), vnoise(q.yx * 3.9 + 2.), .5) - .5) * .009; if (px < .0016) { vec2 o = (abs(n.x) > .6 ? p.yz : p.xy) * 210.; N += (vec3(vnoise(o), vnoise(o.yx + 7.), .5) - .5) * .008 * smoothstep(.0016, .0006, px); } N = normalize(N); }      // pressed steel is never quite flat, and lacquer dries with a peel: what it mirrors swims
          float rn = runs(p, n, k, seed, dist * 1.4 / PIXH); alb = mix(alb, film, f * .62); alb = mix(alb, vec3(.075, .068, .058), rn * .30); float sc = 0.; if (hash11(seed * 57.7) < (WORKS(k) ? .8 : .38) && p.z < CA[k].w * .72 && p.z > .34) { vec2 cr = vec2(abs(p.y) - (CF[k].y - .28), abs(p.x) - (CF[k].z - .30)); if (min(cr.x, cr.y) > 0. && hash11(floor(seed * 90.) + step(0., p.x) + 2. * step(0., p.y)) < .55) sc = smoothstep(.76, .88, vnoise(vec2((p.x + p.y) * 9. + seed * 71., p.z * 85.)) * .75 + vnoise(vec2((p.x - p.y) * 23., p.z * 90. + seed * 13.)) * .3) * smoothstep(0., .1, min(cr.x, cr.y)); }
         alb = mix(alb, dot(alb, vec3(.33)) > .25 ? vec3(.09) : alb + .10, sc * .55);      // corners rubbed by other people's bumpers
-        bool coat = sc < .4 && f * 1.25 + rn * .35 < .35 + .65 * ign(gl_FragCoord.xy + 5.588 * mod(FRAME, 64.)); rough = coat ? mix(.070 + .003 * hash11(seed * 19.7), .092, sat(f * 1.6)) : .42; return coat;
+        bool coat = sc < .4 && f * 1.25 + rn * .35 < .35 + .65 * ign(gl_FragCoord.xy + 5.588 * mod(FRAME, 64.)); rough = coat ? (flake ? FLAKES : SOLID) + mix(.002 * hash11(seed * 19.7), .012, sat(f * 1.6)) : .42; return coat;
     }
     if (IS(TAILLT)) {      // ribbed red lens over a dark tray; light guides glow when switched on
         float px = dist * 1.4 / PIXH, tq = .028 / max(.3, -dot(dl, n)), e0 = -1., e1 = -1.; vec2 qt = vec2(dl.x * (p.x < 0. ? -1. : 1.), dl.z) * tq; if (CT[k * 6].x > -8.) { vec2 q0 = vec2(abs(p.x), p.z); e0 = lampEdge(q0, k * 6, true); e1 = lampEdge(q0 + qt, k * 6, true); } float bar;
         if (e1 > -.9 || CT[k * 6].x > -8.) alb = tailTray(vec2(abs(p.x), p.z) + qt, e1, k, px, bar) * mix(1., .25, smoothstep(-.012, .0, e1));
         else { bar = smoothstep(.30, .42, abs(fract(p.z * 21.) - .5) * 2. + .02); bar = mix(bar, .6, sat(px * 60.)); alb = vec3(.40, .010, .014) * (.27 + .62 * bar); }
         alb = mix(alb, vec3(.010), smoothstep(-.010 - px, -.005, e0)); emit = vec3(1., .022, .016) * (.15 + 1.05 * bar) * (brake ? day * 1.1 + LAMPS * 34. : on ? day * .20 + LAMPS * 12. : 0.); emit *= 1. - smoothstep(-.010 - px, -.005, e0); if ((sw & (p.x > 0. ? 32 : 64)) != 0 && abs(p.x) > CF[k].z * .72) { alb = vec3(.5, .2, .02); emit = vec3(1., .30, .012) * (.4 + .9 * bar) * (day * 1.5 + LAMPS * 36.); }      // turn signal
-        rough = .085; return true;
+        rough = .073; return true;
     }
     if (IS(HEADLT)) {      // light guides and bare bulbs; a tinted panel is the clear lens over a black housing with two lenses, set back and moving behind it; of older cars a bright bowl
-        rough = .085; float ahead = sat(-dl.y * sign(p.y)); ahead *= ahead * ahead; vec3 glow = vec3(1., .95, .87) * (day * 3. + LAMPS * (uHour.w > .5 ? 90. + 1100. * ahead * ahead : 70.));      /* they dazzle whoever stands before the car, not beside it */ if (vC.r > .5) { alb = vec3(.46, .47, .48); emit = on ? glow * .5 : vec3(0); return true; }
+        rough = .073; float ahead = sat(-dl.y * sign(p.y)); ahead *= ahead * ahead; vec3 glow = vec3(1., .95, .87) * (day * 3. + LAMPS * (uHour.w > .5 ? 90. + 1100. * ahead * ahead : 70.));      /* they dazzle whoever stands before the car, not beside it */ if (vC.r > .5) { alb = vec3(.46, .47, .48); emit = on ? glow * .5 : vec3(0); return true; }
         float dn = 1. / max(.30, -dot(dl, n)), t = .050 * dn, r = CR[k].x; vec2 q = vec2(abs(p.x + dl.x * t), p.z + dl.z * t); float sx = p.x < 0. ? -1. : 1., seal = 0., wall = 0., deep = 0.;
         if (CH[k * 6].x > -8.) { vec2 q0 = vec2(abs(p.x), p.z), s = vec2(dl.x * sx, dl.z) * dn; float px = dist * 1.4 / PIXH; seal = smoothstep(-.011 - px, -.006, lampEdge(q0, k * 6, false)); for (float j = 1.; j < 5.; j++) if (wall == 0. && lampEdge(q0 + s * j * .0145, k * 6, false) > -.007) { wall = 1.; deep = j * .25; } }      // seen into: the walls of the housing, the nearer the brighter
         vec4 e = CE[k]; bool old = k == 12 || k == 13; vec2 wa = (q - e.xy) / r, wb = (q - e.zw) / r, w = dot(wa, wa) < dot(wb, wb) ? wa : wb; float px = dist * 1.4 / PIXH / r, mark = 0., m = old ? length(w) / 1.25 : pow(pow(abs(w.x) * .78, 5.) + pow(abs(w.y) * 1.15, 5.), .2);
@@ -124,22 +128,25 @@ bool shadeCar(int mat, int k, vec3 V, float dist, inout vec3 N, inout vec3 alb, 
     if (IS(SIGNM) && abs(n.y) > .8 && CN[k].w < .5) { vec2 q = n.y < 0. ? vec2(p.x, p.z - CN[k].x) : vec2(CN[k].z - p.x, p.z - CN[k].y); if (abs(q.x) < .154 && abs(q.y) < .078) { alb = mix(plateFace(p, n, k, seed, dist * 1.4 / PIXH, q), film, f * .35); rough = .3; emit = alb * (on && n.y > .5 ? LAMPS * 9. : 0.); return false; } }
     if (IS(SIGNM) && abs(n.y) > .8) { vec3 c = vC.rgb * 255.; if (abs(c.x - 237.) < 1.6 && (abs(c.z - 39.) < .5 || abs(c.z - 231.) < .5)) { alb = mix(alb, vec3(.006, .014, .075), plateText(p, n, k, seed, dist * 1.4 / PIXH)); alb = mix(alb, film, f * .35); rough = .3; emit = alb * (on && n.y > .5 ? LAMPS * 9. : 0.); return false; } }
     if (IS(SIGNM)) { bool glow = k == 4 ? p.z > 1.69 && on : k == 7 ? p.z > 2. : k == 18 ? p.z > 2.8 && p.y < 0. && on : k == 10 || k == 11 ? p.z > 1.3 && p.z < 2.30 && n.x < -.5 && hash11(seed * 5.) > .35 : false; emit = alb * (glow ? LAMPS * 60. + (k == 7 ? day * .8 : k == 4 && p.y > .3 ? day * 1.1 : .002) : on && n.y > .5 ? LAMPS * 9. : 0.); return false; }
-    { vec3 c = vC.rgb * 255.; if (abs(c.x - 11.) + abs(c.y - 10.) + abs(c.z - 9.) < .9) { alb = mix(vec3(.006), vIC.rgb * vIC.rgb * .36, .82 * smoothstep(.0028, .0085, dist * 1.4 / PIXH / max(.35, nv))); rough = .9; return false; } }      // inside of a shut line: narrower than a pixel it only dims the paint, or it would break into dots
+    { vec3 c = vC.rgb * 255.; if (abs(c.x - 11.) + abs(c.y - 10.) + abs(c.z - 9.) < .9) { alb = mix(vec3(.003), vIC.rgb * vIC.rgb * .36, .72 * smoothstep(.0032, .0105, dist * 1.4 / PIXH / max(.35, nv))); rough = .9; return false; } }      // inside of a shut line: narrower than a pixel it only dims the paint, or it would break into dots
     if (IS(RUBBERM) && n.z > .9 && p.z < .06) {      // the dark under the car: covers fewer and fewer pixels toward the open road
         vec3 F = CF[k]; vec2 q = abs(p.xy - vec2(0., (F.x + F.y) * .5)) - vec2(F.z, (F.y - F.x) * .5); float sd = length(max(q, 0.)) + min(max(q.x, q.y), 0.); vec2 w = vec2(abs(abs(p.x) - CX[k] - (PAIR(k) ? .1 : 0.)), PAIR(k) && p.y > 0. ? max(0., abs(p.y - CD[k].y) - .65) : min(abs(p.y - CD[k].x), abs(p.y - CD[k].y))) - vec2(.12, .13); float ty = length(max(w, 0.)), dk = max(.97 * (1. - ((sw & 16) != 0 ? smoothstep(-.06, .55, sd) : smoothstep(-.26, .42, sd))), .97 * exp(-ty * ty * 38.)); if (ign(gl_FragCoord.xy + 5.588 * mod(FRAME, 64.)) > dk) discard; alb = vec3(.012); rough = .95; return false; }
     vec2 wq = vec2(abs(p.y - CD[k].x) < abs(p.y - CD[k].y) ? p.y - CD[k].x : p.y - CD[k].y, p.z - CD[k].w); float wr = length(wq) / CD[k].w; bool inArch = wr < 1.34 && p.z > .10;
     if (inArch && !IS(RUBBERM) && dot(alb, vec3(.33)) < .03 && (dot(wq, n.yz) < -.3 * wr * CD[k].w || abs(p.x) < CX[k] - .13)) { alb = vec3(.0035); rough = .95; return false; }      // inside of the wheel arch: no light gets there
+    // the frame of the side windows: bright on some cars all round, on others only along the sill, black on the rest
+    if (IS(SASHM) && !WORKS(k) && k != 4 && abs(n.x) > .4 && abs(p.x) < CF[k].z - .02 && p.z > CA[k].w - .09 && abs(vC.r * 255. - 18.) < .9 && abs(vC.b * 255. - 20.) < .9) { float h = hash11(seed * 67.3); if (h < .16 || (h < .42 && p.z < CA[k].w + .07)) { alb = vec3(.36, .365, .37) * mix(.10, 1., smoothstep(-.35, .55, n.z + reflect(-V, N).z)); rough = .22; emit = vec3(0); return false; } alb = vec3(.009); rough = .22; return false; }      // bright metal: it shows the sky from its upper side and the road from its lower one
     if (IS(RUBBERM)) {
-        alb = mix(alb * .62, film, .015 + .10 * f); if (wr < 1.03 && !PAIR(k) && k != 7) {
+        alb = vec3(1.05, 1., .94) * dot(alb, vec3(.33)); alb = mix(alb * .62, film, .015 + .10 * f); if (wr < 1.03 && !PAIR(k) && k != 7) {
             float px = dist * 1.4 / PIXH, near = smoothstep(.006, .002, px), g = abs(p.x) - CX[k];
             if (abs(n.x) < .55) alb *= mix(1., .22, near * smoothstep(.36, .42, abs(fract(g / .044 + .5) - .5)));      // grooves round the tread
             if (abs(n.x) > .15 && abs(n.x) < .93 && wr > .93 && (sw & 16) == 0) alb *= mix(1., .30, near * smoothstep(.30, .36, abs(fract(atan(wq.y, wq.x) * 12.) - .5)));      // blocks along its edge
             if (abs(n.x) > .8) { alb *= 1. - .35 * near * smoothstep(.006, .002, abs(wr - .90)); alb += .010 * near * smoothstep(.010, .004, abs(wr - .80)); }
             alb *= mix(1., abs(n.x) > .7 ? .62 : .22, smoothstep(.15, .95, wq.y / CD[k].w)); }      // its upper half stands in the shade of the arch
         return false; }
-    if (abs(p.x) > .55 && k != 7 && !TRUCKS(k) && dot(alb, vec3(.33)) > .2 && wr < 1.) { float r = k == 4 ? .6 : hash11(seed * 71.9); alb *= r < .15 ? .07 : r < .5 ? .42 : .86; rough = .32; float bd = hash11(seed * 27.3); alb = mix(alb, vec3(.060, .046, .036), bd * bd * .65 * (.5 + .5 * vnoise(p.yz * 40.)) * (abs(p.y - CD[k].x) < .5 ? 1. : .6)); f *= .8; }      // black, grey and silver wheels
+    if (abs(p.x) > .55 && !PAIR(k) && k != 7 && !TRUCKS(k) && wr < .74) alb *= mix(.10, 1., smoothstep(-.045, .050, abs(p.x) - CX[k])); // between the spokes it is dark
+    if (abs(p.x) > .55 && !BUSES(k) && !TRUCKS(k) && dot(vC.rgb * vC.rgb, vec3(.33)) > .2 && wr < 1.) { float r = k == 4 ? .6 : hash11(seed * 71.9); alb *= r < .15 ? .07 : r < .5 ? .42 : .86; rough = .32; float bd = hash11(seed * 27.3); alb = mix(alb, vec3(.060, .046, .036), bd * bd * .65 * (.5 + .5 * vnoise(p.yz * 40.)) * (abs(p.y - CD[k].x) < .5 ? 1. : .6)); f *= .8; }      // black, grey and silver wheels
     if (dot(alb, vec3(.33)) < .03 && p.z < .95 && abs(n.z) < .9 && !IS(CARGLASS)) { float old = hash11(seed * 13.3); alb += vec3(.020, .020, .021) * old * old * (.7 + .6 * vnoise(p.xy * 5. + p.z * 9.)); rough = max(rough, .52); }      // plastic greyed by sun and salt
     if (WORKS(k) && dot(alb, vec3(.33)) > .2) alb = mix(alb, vec3(.075, .068, .058), .28 * runs(p, n, k, seed, dist * 1.4 / PIXH));
-    if (IS(SASHM) && n.y > .35 && CT[k * 6].x > -8. && dot(alb, vec3(.33)) > .2 && lampEdge(vec2(abs(p.x), p.z), k * 6, true) < .004) { float px = dist * 1.4 / PIXH; alb = vec3(.40, .40, .39) * (.42 + .58 * mix(.5 + .5 * sin(p.x * 850.), .5, smoothstep(.0012, .0035, px))) * mix(.35, 1., smoothstep(.0, -.012, lampEdge(vec2(abs(p.x), p.z), k * 6, true))); rough = .085; return true; }      // clear part of the tail lamp
+    if (IS(SASHM) && n.y > .35 && CT[k * 6].x > -8. && dot(alb, vec3(.33)) > .2 && lampEdge(vec2(abs(p.x), p.z), k * 6, true) < .004) { float px = dist * 1.4 / PIXH; alb = vec3(.40, .40, .39) * (.42 + .58 * mix(.5 + .5 * sin(p.x * 850.), .5, smoothstep(.0012, .0035, px))) * mix(.35, 1., smoothstep(.0, -.012, lampEdge(vec2(abs(p.x), p.z), k * 6, true))); rough = .073; return true; }      // clear part of the tail lamp
     alb = mix(alb, film, f * (WORKS(k) ? .62 : dot(alb, vec3(.33)) < .05 ? .24 : .46)); return false;
 }

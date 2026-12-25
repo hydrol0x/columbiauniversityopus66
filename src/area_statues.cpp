@@ -19,7 +19,7 @@ void tub(World& w, float x, float y, uint32_t seed) {
     for (int k = 0; k < 520; k++) { float a = g.f() * 6.283f, h = g.range(-.35f, 1.f), c = std::sqrt(1 - h * h); w.put(card, {x + .43f * c * std::cos(a), y + .43f * c * std::sin(a), z + .84f + .39f * h}, a + PI / 2 + g.gauss() * .4f, 0, 0, {uint8_t(126 + g.range(0, 40)), uint8_t(136 + g.range(0, 34)), 104}, g.range(.42f, .62f), g.f()); }
 }
 void lionCourt(World& w) {
-    tub(w, -53.30f, 58.10f, 11); tub(w, -53.80f, 63.05f, 23);
+    tub(w, -53.75f, 57.60f, 11); tub(w, -53.80f, 63.05f, 23);
     const float z = w.groundZ(-50, 58.0f); slab(w, {-54.75f, 57.62f, z - .1f}, {-44.35f, 57.86f, z + .045f}, M_LIMESTONE, KERBS); slab(w, {-54.75f, 57.86f, z - .1f}, {-54.55f, 63.6f, z + .045f}, M_LIMESTONE, KERBS);
 }
 // ---- the stones under Alma Mater (shaders/pedestal.glsl) ---------------------------------------------------------------------------------
@@ -81,7 +81,7 @@ void lionStone(Proto& P) {
         Mesh& M = P.lod[size_t(l)]; std::vector<uint32_t> I; float top = 0; for (auto& v : M.v) if (v.mat == M_BRONZE && std::fabs(v.p.x) > .40f && v.p.z < 1.32f) top = std::max(top, v.p.z); float c[3] = {}; int n = 0;
         for (auto& v : M.v) if (v.mat == M_BRONZE) { if (v.p.z < 1.33f) { for (int q = 0; q < 3; q++) c[q] += v.c[q]; n++; } const float low = clampf((2.1f - v.p.z) / .5f, 0, 1), f[3] = {.775f - .02f * low, .835f + .015f * low, .800f + .02f * low}; for (int q = 0; q < 3; q++) v.c[q] = uint8_t(clampf(v.c[q] * f[q] + .5f, 0, 255)); }
         for (size_t k = 0; k + 2 < M.i.size(); k += 3) { const Vtx &a = M.v[M.i[k]], &b = M.v[M.i[k + 1]], &d = M.v[M.i[k + 2]]; auto plate = [](const Vtx& v) { return v.p.x > .4695f && std::fabs(v.p.y) < .215f && v.p.z > .39f && v.p.z < .77f; }; if (a.mat == M_BRONZE && !(plate(a) && plate(b) && plate(d))) I.insert(I.end(), {M.i[k], M.i[k + 1], M.i[k + 2]}); }
-        M.i = I; MeshBuilder m; const std::vector<vec2> R{{-X, -Y}, {X, -Y}, {X, Y}, {-X, Y}}; const vec3 AL{.318f, .276f, .236f}; m.tint = stoneTint(AL * 1.03f);
+        M.i = I; MeshBuilder m; const std::vector<vec2> R{{-X, -Y}, {X, -Y}, {X, Y}, {-X, Y}}; const vec3 AL{.318f, .276f, .236f}; m.tint = stoneTint(AL * .76f);
         auto arc = [&](std::vector<Prof>& p, float o, float z, float r, float rz, int k, float a0, float a1) { for (int e = 0; e <= k; e++) { const float a = mixf(a0, a1, float(e) / k); p.push_back({o + r * std::cos(a), z + rz * std::sin(a)}); } }; const int S = l == 0 ? 9 : l == 1 ? 5 : 2;
         { std::vector<Prof> p{{.03f, -.35f}}; arc(p, .02f, .050f, .042f, .052f, S, -1.2f, PI / 2); if (l < 2) p.push_back({.006f, .106f}); p.push_back({0, Z0}); m.sweep(R, true, p, 0, M_GRANITE_PALE); }
         { std::vector<Prof> p{{0, Z1}}; if (l < 2) { p.push_back({.016f, Z1 + .004f}); p.push_back({.018f, Z1 + .022f}); p.push_back({.008f, Z1 + .028f}); p.push_back({.014f, Z1 + .050f}); } arc(p, .018f, 1.112f, .074f, .078f, S + 2, -PI / 2 + .1f, PI / 2); p.push_back({-.06f, 1.190f}); m.sweep(R, true, p, 0, M_GRANITE_PALE); }

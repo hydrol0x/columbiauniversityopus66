@@ -33,6 +33,9 @@ void MeshBuilder::box(vec3 l, vec3 h, Mat m, int s) {
     if (!(s & 32)) quad({l.x, l.y, h.z}, {h.x, l.y, h.z}, {h.x, h.y, h.z}, {l.x, h.y, h.z}, m);
     if (!(s & 16)) quad({l.x, h.y, l.z}, {h.x, h.y, l.z}, {h.x, l.y, l.z}, {l.x, l.y, l.z}, m);
 }
+void MeshBuilder::bars(vec3 a, vec3 b, vec3 c, vec3 d, float period, float share, bool slats) {
+    const size_t v0 = v.size(); quad(a, b, c, d, M_SASH); const float w = length(d - a); const float at[4] = {0, 0, w, w}; for (size_t k = 0; k < 4; k++) { Vtx& t = v[v0 + k]; t.v = at[k]; t.ex[1] = slats ? 100 : 80; t.ex[2] = uint8_t(clampf(share * 255 + .5f, 2, 254)); t.ex[3] = uint8_t(clampf(period * 500 + .5f, 1, 255)); }
+}
 void MeshBuilder::lathe(const std::vector<vec2>& pr, int seg, vec3 at, Mat m, float a0, float a1, bool smooth) {
     int n = int(pr.size()); std::vector<vec2> sn(n);
     for (int k = 0; k < n; k++) { vec2 d = normalize(pr[std::min(n - 1, k + 1)] - pr[std::max(0, k - 1)]); sn[k] = {d.y, -d.x}; }

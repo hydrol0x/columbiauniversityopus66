@@ -5,7 +5,7 @@
 #include "campus.h"
 #include "railkit.h"
 Tint stoneTint(vec3 albedo); void paleStone(MeshBuilder& b, size_t v0, float top);      // stonework.cpp
-void smallGrating(World& w, vec2 c, float hx, float hy); void walkLamp(World& w, vec2 c, float yaw);      // area_lowplaza.cpp
+void smallGrating(World& w, vec2 c, float hx, float hy, bool dark = false); void walkLamp(World& w, vec2 c, float yaw);      // area_lowplaza.cpp
 namespace {
 const Mat LIM = M_LIMESTONE;
 const Tint LS{214, 216, 228}, LID{197, 191, 178}, SOOT{134, 120, 102}, GRA{204, 214, 230}, IRON{40, 42, 44}, BLACK{30, 32, 33};      // the first three as on Journalism, which the corner continues
@@ -37,7 +37,7 @@ void protos(World& w) {
 // Urn piers 4.7 m apart: cap 1.8 m square at 48.55, urn rim at 50.3, both from the lidar; shaft and plinth from seconds 96, 1876 and 1882.
 void urnPier(World& w, float x, float y) {
     MeshBuilder& b = w.st; b.frame({0, 0, 0}); auto sq = [&](float h) { return rect(x - h, y - h, x + h, y + h); }; const float hp = .91f, hs = .67f, zp = 43.12f, zs = 43.70f, zn = 47.82f, zc = 48.08f, zt = 48.58f;
-    b.tint = {218, 206, 212}; size_t v = b.v.size(); b.box({x - hp, y - hp, 40.0f}, {x + hp, y + hp, zp}, LIM, 16 | 32); joint(b, v, .80f, 40.0f); b.sweep(sq(hs), true, {{.24f, 0}, {.23f, .035f}, {.18f, .06f}, {.16f, .10f}, {.17f, .20f}, {.13f, .23f}, {.07f, .27f}, {.055f, .33f}, {.055f, .47f}, {.03f, .50f}, {.02f, .56f}, {0, .58f}}, zp, LIM);
+    b.tint = {218, 206, 192}; size_t v = b.v.size(); b.box({x - hp, y - hp, 40.0f}, {x + hp, y + hp, zp}, LIM, 16 | 32); joint(b, v, .80f, 40.0f); b.sweep(sq(hs), true, {{.24f, 0}, {.23f, .035f}, {.18f, .06f}, {.16f, .10f}, {.17f, .20f}, {.13f, .23f}, {.07f, .27f}, {.055f, .33f}, {.055f, .47f}, {.03f, .50f}, {.02f, .56f}, {0, .58f}}, zp, LIM);
     // shaft with a small hollow and a bead at every corner, joints every .80 m with dark mortar (owner's film, 86)
     std::vector<vec2> nq; { const float n1 = .050f, n2 = .105f; for (int k = 0; k < 4; k++) { const float c = std::cos(k * PI / 2), s = std::sin(k * PI / 2); for (vec2 q : {vec2{hs, -hs + n2}, vec2{hs, hs - n2}, vec2{hs - .014f, hs - n2 + .010f}, vec2{hs - .014f, hs - n1 - .008f}, vec2{hs, hs - n1}, vec2{hs, hs - .012f}, vec2{hs - .012f, hs}, vec2{hs - n1, hs}, vec2{hs - n1 - .008f, hs - .014f}, vec2{hs - n2 + .010f, hs - .014f}}) nq.push_back({x + q.x * c - q.y * s, y + q.x * s + q.y * c}); } }
     b.sweep(nq, true, {{0, zs - .02f}, {0, zc}}, 0, LIM); { const Tint keep = b.tint; b.tint = {104, 92, 84}; for (float z = zs + .62f; z < zn - .2f; z += .80f) b.sweep(nq, true, {{.0015f, z - .005f}, {.0015f, z + .005f}}, 0, LIM); b.sweep(sq(hp), true, {{.0015f, 42.316f}, {.0015f, 42.326f}}, 0, LIM); b.sweep(sq(hp), true, {{.0015f, 41.52f}, {.0015f, 41.53f}}, 0, LIM); b.tint = keep; } b.sweep(sq(hs), true, {{0, 0}, {.025f, .01f}, {.035f, .04f}, {.025f, .07f}, {0, .08f}}, zn, LIM);
@@ -51,7 +51,7 @@ void corner(World& w) {
     b.box({X1, wS + .13f, z0}, {xr, wN - .05f, z1}, LIM, 1 | 2 | 16); for (vec2 r : {vec2{X1, X1 + .62f}, vec2{xr - .22f, xr}}) b.box({r.x, wS + .13f, z1}, {r.y, wN - .05f, z2}, LIM, 16 | 32); b.tint = LID; b.box({X1, wS + .06f, z2}, {xr, wN + .02f, z2 + .18f}, LIM, 1 | 2);
     { const float a = X1 + .62f, c = xr - .22f; const int n = 10; for (int k = 0; k < n; k++) w.put("sw_balc", {a + (c - a) * (k + .5f) / n, (wS + wN) / 2 + .04f, z1}, 0, 0, 0, LS); }
     // the wall between the piers, plain, with the same belt and a flat coping
-    const float ex = px + .60f, wx = px - .32f, y0 = ys + .67f, y1 = yn - .67f; b.tint = LS; v = b.v.size(); b.box({wx, y0, 40.0f}, {ex, y1, ze + .1f}, LIM, 4 | 8 | 16 | 32); joint(b, v, .80f, 40.0f); b.box({wx - .05f, y0, 40.0f}, {ex + .08f, y1, 42.1f}, LIM, 4 | 8 | 16); b.sweep({{ex, y0}, {ex, y1}}, false, ent, ze, LIM); b.sweep({{wx, y1}, {wx, y0}}, false, ent, ze, LIM); b.box({wx, y0, z0 - .02f}, {ex, y1, z0 + .06f}, LIM, 4 | 8 | 16);
+    const float ex = px + .60f, wx = px - .32f, y0 = ys + .67f, y1 = yn - .67f; b.tint = {222, 215, 203}; v = b.v.size(); b.box({wx, y0, 40.0f}, {ex, y1, ze + .1f}, LIM, 4 | 8 | 16 | 32); joint(b, v, .80f, 40.0f); b.box({wx - .05f, y0, 40.0f}, {ex + .08f, y1, 42.1f}, LIM, 4 | 8 | 16); b.sweep({{ex, y0}, {ex, y1}}, false, ent, ze, LIM); b.sweep({{wx, y1}, {wx, y0}}, false, ent, ze, LIM); b.box({wx, y0, z0 - .02f}, {ex, y1, z0 + .06f}, LIM, 4 | 8 | 16);
     { b.tint = {96, 86, 78}; int r = 0; for (float z = 42.1f; z < z0; z += .78f, r++) { const float zu = std::min(z + .78f, ze), xo = ex + .002f; b.quad({xo, y0, z - .006f}, {xo, y1, z - .006f}, {xo, y1, z + .006f}, {xo, y0, z + .006f}, LIM); if (z < ze - .1f) for (float y = y0 + (r & 1 ? .62f : 1.18f); y < y1 - .1f; y += 1.13f) b.quad({xo, y - .005f, z}, {xo, y + .005f, z}, {xo, y + .005f, zu}, {xo, y - .005f, zu}, LIM); }      // big blocks with dark open joints, soot under the belt
       const float xs = ex + .092f; b.tint = {112, 104, 98}; for (float y : {y0 + 1.5f}) b.quad({xs, y - .005f, ze + .42f}, {xs, y + .005f, ze + .42f}, {xs, y + .005f, ze + .74f}, {xs, y - .005f, ze + .74f}, LIM); }
     b.tint = {};
@@ -85,8 +85,7 @@ void walk(World& w) {
     flagpole(w, -52.45f, -144.05f, 7.6f);
     for (float y : {-147.85f, -146.85f, -145.82f, -144.80f}) w.put(w.proto("bike_post") >= 0 ? "bike_post" : "sw_post", {-52.80f, y, g(-52.8f, y)}, .06f * std::sin(y * 9));
     { const float x = -55.6f, y = -148.3f, z = g(x, y); b.frame({x, y, z}, .4f); b.tint = {222, 226, 228}; b.box({-.23f, -.14f, .32f}, {.23f, .14f, 1.02f}, M_PAINT); b.box({-.04f, -.04f, -.1f}, {.04f, .04f, .32f}, M_ALU, 16 | 32); b.frame({0, 0, 0}); b.tint = {}; w.put("bike_rack", {-53.9f, -149.3f, g(-53.9f, -149.3f)}, .5f); }      // white service cabinet by the gap in the hedge
-    int k = 0; for (float x : {-62.1f, -64.45f}) { const float y = -145.82f, z = g(x, y); w.put("sw_tub", {x, y, z}, .02f * (k ? 1 : -1), 0, 0, {}, 1.04f); w.put(k ? "sw_magnolia1" : "sw_magnolia0", {x, y, z + .86f}, .6f * float(k), 0, 0, {}); ivyTub(w, {x, y, z + .955f}, .02f * (k ? 1 : -1), .60f, .60f, .20f, 5, 71 + uint64_t(k)); k++; }
-    for (vec2 q : {vec2{-55.45f, -143.75f}, vec2{-55.45f, -144.50f}, vec2{-55.45f, -145.25f}}) w.put("trash_campus", {q.x, q.y, g(q.x, q.y)}, q.x);
+    int k = 0; for (float x : {-58.12f, -61.75f, -65.42f, -68.85f, -72.45f}) { const float y = -145.82f, z = g(x, y); w.put("sw_tub", {x, y, z}, .02f * (k & 1 ? 1 : -1), 0, 0, {}, .98f); w.put(k & 1 ? "sw_magnolia1" : "sw_magnolia0", {x, y, z + .86f}, .6f * float(k), 0, 0, {}); if (k & 1) ivyTub(w, {x, y, z + .905f}, .02f, .50f, .50f, .05f, 3, 71 + uint64_t(k)); else ivyTub(w, {x, y, z + .905f}, -.02f, .56f, .56f, .62f, 12, 71 + uint64_t(k)); k++; }      // five black tubs with six benches between them (sept 106 to 118): every other one hidden under its ivy; summer planting: flora_plaza.cpp
     b.tint = BLACK; for (vec2 q : {vec2{-45.18f, -161.2f}, vec2{-44.05f, -161.2f}, vec2{-45.18f, -163.65f}, vec2{-44.05f, -163.65f}}) { const float z = g(q.x, q.y); b.box({q.x - .03f, q.y - .03f, z - .1f}, {q.x + .03f, q.y + .03f, z + 1.18f}, M_IRON); b.sphere({q.x, q.y, z + 1.21f}, {.045f, .045f, .045f}, 8, M_IRON); }      // iron posts closing the hedge ends at the gap into the lawn (seconds 1862, 1864)
     { const float z = g(-53.0f, -164.0f); b.cyl({-53.0f, -163.9f, z - .1f}, {-53.0f, -163.9f, z + .82f}, .045f, .045f, 10, M_IRON); b.cyl({-53.0f, -163.9f, z + .74f}, {-51.8f, -162.5f, z + .74f}, .025f, .025f, 8, M_IRON); } b.tint = {};
     w.put("trash_campus", {-45.36f, -142.95f, g(-45.36f, -142.95f)}, 1.f);
@@ -146,19 +145,24 @@ void furnaldWalk(World& w) {
         const float yr = yc - s * .43f; rk::Rail r = rk::brass(); r.h = .94f; r.e0 = r.e1 = rk::LEVEL; r.ext = .42f; r.collide = true; r.foot = 1; r.footR = .042f; const float zf = Z0, zh = Z1; rk::rail(w, {{X0 - .06f, yr, zf}, {X1 - .02f, yr, zh}, {X1 + .12f, yr, zh}}, r, {.02f, .95f, 2.24f});
     }
     for (float y : {-152.15f, -181.70f}) if (w.proto("lawn_furnald") >= 0) w.put("lawn_furnald", {-75.66f, y, w.groundZ(-75.66f, y) + .06f}, -PI / 2);      // the lawn's board, hung on the fence twice (150, 172)
-    smallGrating(w, {-81.32f, -155.25f}, .20f, .29f);
+    // the plate with round holes at the kerb's bend: area_clutter.cpp
     // wire fence, open at the steps; the yews in front of it and beside the steps
     const float xf = -75.60f; rk::meshFence(w, {{xf, -150.2f}, {xf, -162.35f}}, .92f, 2.43f); rk::meshFence(w, {{xf, -168.40f}, {xf, -184.1f}}, .92f, 2.43f);
     const Tint YW{146, 160, 146}; auto row = [&](vec2 a, vec2 c, float gap, float r0) { const vec2 d = c - a; const int n = std::max(1, int(length(d) / gap + .5f)); for (int i = 0; i <= n; i++) { const vec2 p = a + d * (float(i) / n); const float u = hashf(int(p.x * 131), int(p.y * 97)), v = hashf(int(p.x * 57), int(p.y * 211)); plant(w, "yew", p.x + (u - .5f) * .12f, p.y + (v - .5f) * .22f, r0 * (.80f + .42f * u), r0 * 1.62f * (.78f + .46f * v), YW); } };
     row({-76.06f, -150.4f}, {-76.06f, -162.1f}, .60f, .30f); row({-76.06f, -168.6f}, {-76.06f, -184.0f}, .60f, .30f); row({-75.1f, -162.62f}, {-70.4f, -162.62f}, .72f, .36f); row({-74.9f, -167.78f}, {-70.4f, -167.78f}, .72f, .36f);
 }
-void build(World& w) { const size_t i0 = w.st.i.size(); protos(w); corner(w); ramp(w); lowWall(w, -42.2f, -23.75f, false); lowWall(w, 22.75f, 41.5f, true); walk(w); court(w); beds(w); cornerBed(w); furnaldWalk(w); for (vec2 q : {vec2{-63.1f, -142.5f}, vec2{-71.2f, -142.5f}, vec2{-79.3f, -143.2f}, vec2{-88.9f, -143.2f}}) smallGrating(w, q, .22f, .085f);      // in the brick before Journalism (owner's film, 114 to 142)
+void build(World& w) { const size_t i0 = w.st.i.size(); protos(w); corner(w); ramp(w); lowWall(w, -42.2f, -23.75f, false); lowWall(w, 22.75f, 41.5f, true); walk(w); court(w); beds(w); cornerBed(w); furnaldWalk(w); for (vec2 q : {vec2{-63.1f, -142.5f}, vec2{-70.0f, -142.2f}, vec2{-78.15f, -143.0f}, vec2{-88.67f, -143.11f}}) smallGrating(w, q, .235f, .068f, true);      // in the brick before Journalism (owner's film, 114 to 142)
    
     lip(w, {{-76.62f, -184.3f}, {-76.62f, -146.2f}}, .08f, .3f); lip(w, {{-91.3f, -155.4f}, {-91.3f, -179.6f}, {-89.4f, -181.6f}, {-83.2f, -181.6f}, {-81.6f, -180.0f}, {-81.6f, -155.2f}, {-83.1f, -153.6f}, {-89.6f, -153.6f}, {-91.3f, -155.4f}}, -.08f, .3f); fprintf(stderr, "south-west quad: %zuk static triangles\n", (w.st.i.size() - i0) / 3000); }
 void creepers(World& w) {      // after the trees, whose file makes the tufts
     { Rng r(11); for (float x = -91.85f; x < -80.9f; x += .37f) for (float y = -188.45f; y < -185.0f; y += .37f) { const vec2 q{x + r.range(-.12f, .12f), y + r.range(-.12f, .12f)}; ivyMat(w, {q.x, q.y, w.groundZ(q.x, q.y) - .02f}, r.range(1.0f, 1.3f), uint64_t(r.i(1 << 20)), .86f); }      // one flat dark carpet of ivy behind its hoops (176 to 180)
       for (float x = -77.45f; x < -74.f; x += .37f) for (float y = -188.4f; y < -185.7f; y += .37f) ivyMat(w, {x + r.range(-.1f, .1f), y + r.range(-.1f, .1f), 40.09f}, r.range(1.0f, 1.2f), uint64_t(r.i(1 << 20)), .78f); 
       for (int k = 0; k < 4; k++) { w.put("fu_hoop", {-77.72f, -188.27f + .702f * k, 40.10f}, PI / 2, 0, 0, {}); w.put("fu_hoop", {-77.30f + .702f * k, -185.60f, 40.10f}, 0, 0, 0, {}); } } ivy(w, {{-77.7f, -188.7f}, {-77.7f, -185.6f}, {-73.8f, -185.6f}, {-73.8f, -188.7f}}, 9.f, 40.11f, 5);
+    // from spring to autumn the same leaves are fresh and green (176, 180: L 35, a -15, b 10 in the shade); in winter they stay blue-grey
+    for (const char* n : {"ivy_mat0", "ivy_mat1"}) if (const int k = w.proto(n); k >= 0) {
+        const std::string cold = std::string(n) + "_cold", warm = std::string(n) + "_warm"; auto in = [](const Inst& i) { return i.p.x > -92.3f && i.p.x < -73.6f && i.p.y > -188.8f && i.p.y < -184.8f; }; std::vector<Inst> mine; for (auto& i : w.inst[size_t(k)]) if (in(i)) mine.push_back(i);
+        if (w.proto(cold) < 0) { Proto q = w.protos[size_t(k)]; q.name = cold; w.addProto(std::move(q)); } if (w.proto(warm) < 0) { Proto q = w.protos[size_t(k)]; q.name = warm; for (auto& l : q.lod) for (auto& v : l.v) { v.c[0] = uint8_t(std::min(255.f, v.c[0] * .84f)); v.c[1] = uint8_t(std::min(255.f, v.c[1] * 1.24f)); v.c[2] = uint8_t(v.c[2] * .68f); } w.addProto(std::move(q)); }
+        auto& I = w.inst[size_t(k)]; I.erase(std::remove_if(I.begin(), I.end(), in), I.end()); for (const auto& to : {cold, warm}) { auto& J = w.inst[size_t(w.proto(to))]; J.insert(J.end(), mine.begin(), mine.end()); if (to == warm) for (auto i : mine) { i.p = i.p + vec3{.17f, .19f, -.022f}; i.yaw += 2.1f; i.scale *= .92f; J.push_back(i); } } }      // twice as thick in the warm half, no dark earth between
 }
 }  // namespace
 static Own reg({}, build, 1), late({}, creepers, 2);
