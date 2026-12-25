@@ -111,9 +111,11 @@ writes a scripted walk to a file, and beside it a list of what was to be heard, 
 | shoulder | 3.5e-4 | 3.5e-4 | 0 |
 | vignette | .45 | .45 | .15 |
 | bright blues fade to white by | .35 | .35 | 0 |
-| broad contrasts kept, bright and dark side | 1 | 1 | .70, .56 |
+| broad contrasts kept, bright and dark side | 1 | 1 | .77, .74 under a high sun, .80, .73 under a low one |
+| things in the shade of a sunny day: stops darker, colour lost | 0 | 0 | .16, .56 |
 
 - The last column is a second camera, a telephone of 2026, fitted to 16 dated photographs of the campus between July and November with one set of numbers. It evens out broad contrasts the way such a telephone does (`shaders/eye.frag`: a guided filter on the logarithm of the light, so that edges keep no halo), takes about a third of the sky's blue out of the shade and draws the clear sky deeper. Under a closed deck it gives way to the film's camera.
+- The shade of a sunny day is as dark and as pale in colour as in the film of September (39 patches in 12 views: 5 L* too light and brick twice as red before, 0 and 1 a* after; sunlit ground and walls within 1 L*). The light itself was not the reason: on paving and walls it lies within about a fifth of traced paths. The camera opened the shade up. What counts as shade is measured by the light that comes from a thing itself against the sun's (`uShade` in `shaders/camera.glsl`), so it fades out by itself with the sun, behind clouds and in the evening. `SHADELOOK=lower,upper,stops,colour` tries other numbers, `SHADELOOK=0,0,0,0` switches it off.
 - Curve per channel, in AgX's gamut: with y = (x / .18)^slope, the output is y (1 + shoulder y^3) / (y + half point). The film's curve is the same at every hour; it shows no sunshine.
 - Exposure follows the logarithmic mean of the picture, weighted to the centre. Into brighter light it goes in about .45 s, into darker in .75 s, as in the film of September. The evening's white balance comes in over the first third of its way.
 - Glare: 7 % of the light in a halo of 0.4 % of the picture's height, 1.6 % in one of 1.6 % and 0.3 % in one of 6 %. More of a wide halo looks like fog, because it lays the sky over everything.
