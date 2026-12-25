@@ -18,6 +18,14 @@ void groundPatches(World& w) {
         auto& S = w.ground[surf]; const int nx = std::max(1, int((x1 - x0) / st + .5f)), ny = std::max(1, int((y1 - y0) / st + .5f)); auto P = [&](int i, int j) { const float x = mixf(x0, x1, float(i) / nx), y = mixf(y0, y1, float(j) / ny); return vec3{x, y, z(x, y)}; };
         for (int i = 0; i < nx; i++) for (int j = 0; j < ny; j++) { S.push_back({P(i, j), P(i + 1, j), P(i + 1, j + 1)}); S.push_back({P(i, j), P(i + 1, j + 1), P(i, j + 1)}); }
     };
+    // what lies in the rectangle as surface `from` becomes `to`; heights stay. For the slivers and scraps the union of the plan's polygons leaves between two surfaces
+    auto merge = [&](const char* from, const char* to, float x0, float y0, float x1, float y1) {
+        const float N[4][3] = {{-1, 0, -x0}, {1, 0, x1}, {0, -1, -y0}, {0, 1, y1}}; auto f = w.ground.find(from); if (f == w.ground.end()) return; std::vector<SurfTri> keep, moved;
+        for (auto& t : f->second) { if (std::max({t.a.x, t.b.x, t.c.x}) <= x0 || std::min({t.a.x, t.b.x, t.c.x}) >= x1 || std::max({t.a.y, t.b.y, t.c.y}) <= y0 || std::min({t.a.y, t.b.y, t.c.y}) >= y1) { keep.push_back(t); continue; }
+            Poly p{t.a, t.b, t.c}, in, out; auto fan = [](const Poly& r, std::vector<SurfTri>& o) { for (size_t i = 1; i + 1 < r.size(); i++) if (length(cross(r[i] - r[0], r[i + 1] - r[0])) > 1e-6f) o.push_back({r[0], r[i], r[i + 1]}); };
+            for (auto& n : N) { cut(p, n[0], n[1], n[2], in, out); fan(out, keep); p = in; if (p.size() < 3) break; } fan(p, moved); }
+        f->second.swap(keep); auto& S = w.ground[to]; S.insert(S.end(), moved.begin(), moved.end()); if (moved.empty()) fprintf(stderr, "patches: no %s to merge at %.1f %.1f\n", from, x0, y0);
+    };
     auto beside = [&](float dx, float dy) { return [&w, dx, dy](float x, float y) { return w.groundZ(x + dx, y + dy); }; };      // as high as the ground a step to the side
     auto northOf = [&](float y0) { return [&w, y0](float x, float) { return w.groundZ(clampf(x, -50.9f, 49.9f), y0); }; };
     // behind the walls of Low Plaza the brick stopped a metre short of the parapet
@@ -36,10 +44,20 @@ void groundPatches(World& w) {
     // joints between Uris's coping and its east terrace, and along the paving east of Fairchild; a finger lower than the bands of stone that cross them
     // the strip between 116th Street's paving and the Law School's wall, open above the pit
     patch("yard", 150.2f, 20.0f, 163.4f, 23.2f, [](float x, float) { return 41.38f + .051f * (x - 154); }, 41.8f);
-    patch("brick", 35.0f, 76.4f, 35.1f, 123.5f, [](float, float) { return 47.785f; }, 47); patch("panel", 48.0f, 126.4f, 48.115f, 146.9f, [](float, float) { return 46.265f; }, 46.27f);
+    patch("brick", 35.0f, 76.4f, 35.1f, 123.5f, [](float, float) { return 47.785f; }, 47); patch("bandx", 47.9f, 126.4f, 48.115f, 146.9f, [](float, float) { return 46.265f; }, 46.27f);
     // Morningside Drive beside the look-out at 112th Street: three cells of the pavement fell two metres below their neighbours
     { const auto south = beside(0, 0); std::vector<float> lo, hi; const float x0 = 366.2f, x1 = 373.7f, y0 = -435.3f, y1 = -432.2f; const int n = 13; for (int i = 0; i <= n; i++) { const float x = mixf(x0, x1, float(i) / n); lo.push_back(south(x, y0 - .05f)); hi.push_back(south(x, y1 + .05f)); }
       patch("sidewalk", x0, y0, x1, y1, [=](float x, float y) { const float u = clampf((x - x0) / (x1 - x0) * n, 0, n - .001f); const int i = int(u); const size_t k = size_t(i); return mixf(mixf(lo[k], lo[k + 1], u - i), mixf(hi[k], hi[k + 1], u - i), (y - y0) / (y1 - y0)) - .06f; }, 1e9f, .9f); }
+    // --- scraps of one paving in another (owner's flags 59, 77, 79, 111 and what tools/floor_check.py lists beside them)
+    struct M { const char *from, *to; float x0, y0, x1, y1; }; static const M SCRAPS[] = {
+        {"brick", "aggregate", 58.8f, -14.6f, 59.3f, -13.4f}, {"brick", "aggregate", 61.6f, 11.9f, 62.4f, 12.7f}, {"brick", "concrete", 20.0f, 20.0f, 21.4f, 21.4f}, {"brick", "concrete", -101.8f, 134.4f, -99.4f, 135.1f}, {"brick", "concrete", -78.2f, 13.97f, -59.9f, 14.06f}, {"brick", "concrete", -54.1f, 124.1f, -53.6f, 124.3f},
+        {"brick", "palestone", -78.9f, -145.52f, -76.9f, -145.43f}, {"brick", "palestone", -54.17f, 57.8f, -43.6f, 57.97f}, {"brick", "palestone", -54.17f, 57.8f, -54.03f, 61.9f}, {"palestone", "limestone", -94.4f, -144.57f, -72.9f, -144.48f}, {"palestone", "brick", -86.98f, 34.45f, -84.7f, 34.9f},
+        {"plaza", "panel", -28.7f, 180.8f, -27.2f, 185.2f}, {"plaza", "panel", -36.2f, 180.9f, -35.95f, 184.1f}, {"plaza", "bandy", -53.2f, 125.2f, -52.95f, 127.25f},
+        {"bandx", "bandy", -36.3f, 142.0f, -36.1f, 178.5f}, {"bandy", "bandx", -34.0f, 139.15f, -29.6f, 139.35f}, {"bandx", "bandy", 40.8f, 159.2f, 45.5f, 159.4f}, {"bandx", "bandy", -34.0f, 178.35f, -30.0f, 178.5f}, {"bandx", "bandy", -26.25f, 163.0f, -25.95f, 171.0f}, {"bandx", "bandy", 40.8f, 163.9f, 41.3f, 164.1f}, {"bandx", "bandr", 47.85f, 172.9f, 48.05f, 174.8f},
+        {"yard", "bandx", 27.3f, 141.4f, 28.0f, 142.0f}, {"yard", "concrete", -20.2f, 141.0f, 23.0f, 153.0f}};
+    for (auto& q : SCRAPS) merge(q.from, q.to, q.x0, q.y0, q.x1, q.y1);
+    // the way to the steps of Philosophy: cast slabs up to the first step, beside it lawn and bushes against the wall, no path (113 to 115; kid 1750)
+    { auto z = [&w](float x, float y) { return w.groundZ(clampf(x, 94.7f, 100.3f), clampf(y, -45.0f, -43.05f)); }; patch("concrete", 94.55f, -44.0f, 96.2f, -42.98f, z, 1e9f, .8f); patch("lawn", 94.62f, -45.1f, 98.4f, -43.99f, z, 1e9f, .8f); patch("mulch", 98.4f, -45.1f, 100.4f, -43.99f, z, 1e9f, .8f); }
     w.buildGroundIndex();
 }
 // Light wells and sunk yards between houses that had no floor, and a wall in Riverside Park that ended above the earth. Found with --holes; each a face or two, the parts that lie under the houses are never seen
