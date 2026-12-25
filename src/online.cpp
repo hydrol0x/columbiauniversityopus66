@@ -145,7 +145,9 @@ const std::vector<float>& Others::tags(const Camera& c, float aspect, float high
 // ---- where one arrives --------------------------------------------------------------------------------------------------------
 vec3 Others::spawn(const Player& me, float x, float y, bool spread) const {
     static uint32_t round = 0; Rng r(uint64_t(nowSeconds() * 1e6) * 31 + uint64_t(now * 1e3) + round++); vec3 best{x, y, 0}; const auto alone = [&](vec2 p) { float d = 1e9f; for (auto& q : all) if (q.second.dressed && !q.second.away) d = std::min(d, length(vec2{q.second.p.x - p.x, q.second.p.y - p.y})); return d; };
-    for (int k = 0; k < 90; k++) { const float a = k * 2.39996f, far = .42f * std::sqrt(float(k)); const vec2 p = spread ? vec2{r.range(-15, 15), r.range(-107, -92)} : vec2{x + std::cos(a) * far, y + std::sin(a) * far}; const vec3 q{p.x, p.y, me.w ? me.w->groundZ(p.x, p.y) : 0}; if (!k) best = q; if (!me.openAt(q)) continue; if (alone(p) > (spread && k < 60 ? 1.6f : .8f)) return q; best = q; } return best;
+    // who comes for the first time sees themselves whole and the library before them, and not a lamp post from behind: yaw 90, the camera where Player::look() puts it
+    const auto view = [&](vec3 q) { const vec3 eye = q + vec3{.36f, -3.2f, 1.72f}; for (const vec3 to : {vec3{-.4f, 0, 1.6f}, vec3{.4f, 0, 1.6f}, vec3{-.35f, 0, .8f}, vec3{.35f, 0, .8f}, vec3{0, 0, 1.2f}}) if (!free_(eye, q + to)) return false; for (float x = -2.4f; x < 2.5f; x += .3f) if (!free_(eye, q + vec3{x, 6, 1.9f})) return false; return true; };
+    for (int k = 0; k < 90; k++) { const float a = k * 2.39996f, far = .42f * std::sqrt(float(k)); const vec2 p = spread ? vec2{r.range(-15, 15), r.range(-107, -92)} : vec2{x + std::cos(a) * far, y + std::sin(a) * far}; const vec3 q{p.x, p.y, me.w ? me.w->groundZ(p.x, p.y) : 0}; if (!k) best = q; if (!me.openAt(q) || (spread && k < 60 && !view(q))) continue; if (alone(p) > (spread && k < 60 ? 1.6f : .8f)) return q; best = q; } return best;
 }
 // ---- the page ---------------------------------------------------------------------------------------------------------------
 namespace online {
