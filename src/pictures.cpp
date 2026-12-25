@@ -3,6 +3,7 @@
 // window, cornice or twig that stands there and lights it by the hour that is shown. Trees change with the season, so pictures that hold trees are drawn again when the leaves change.
 #include "load.h"
 #include "render.h"
+#include "person.h"
 #include "lists.h"
 #include "seasons.h"
 static const int AW = 4096, AH = 4096, TW = 4, TH = 2;      // the sheet; tiles of one picture, 45 degrees each
@@ -68,4 +69,4 @@ void Renderer::mirrorMaps(Prog& p, int u) {      // the map and the pictures, fo
     if (!pic.ready) return;
     vec4 c[N], r[N], t[N]; for (int k = 0; k < N; k++) { const Spot& s = kSpots[k]; c[k] = {s.c.x, s.c.y, s.c.z, s.yaw}; t[k] = {float(s.tx) / AW, float(s.ty) / AH, float(s.tw) / AW, (s.near ? -1.f : 1.f) * float(std::max(s.tw / 2, 1)) / AH}; r[k] = {float(s.x) / AW, float(s.y) / AH, float(s.w) / AW, float(s.w / 2) / AH}; } glUniform4fv(p.u("uPicC"), N, &c[0].x); glUniform4fv(p.u("uPicR"), N, &r[0].x); glUniform4fv(p.u("uPicT"), N, &t[0].x);
 }
-void Renderer::reload() { for (Prog* p : {&pGlass, &pMirror}) p->loc.clear(); build("gbuffer.vert", "glass.frag", "#define KIND 0\n", pGlass.id); build("fs.vert", "mirror.frag", "", pMirror.id); }
+void Renderer::reload() { for (Prog* p : {&pGlass, &pMirror}) p->loc.clear(); build("gbuffer.vert", "glass.frag", "#define KIND 0\n", pGlass.id); build("fs.vert", "mirror.frag", "", pMirror.id); pLight = build("fs.vert", "light.frag"); pAO = build("fs.vert", "gtao.frag"); pBlur = build("fs.vert", "aoblur.frag"); pTAA = build("fs.vert", "taa.frag"); pTAAU = build("fs.vert", "taa.frag", "#define UP\n"); if (folk.on) folk.p = build("person.vert", "person.frag", faceWindow()), folk.sh = build("person.vert", "person.frag", faceWindow() + "#define SHADOW\n"); }
