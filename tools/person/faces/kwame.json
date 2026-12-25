@@ -1,0 +1,77 @@
+{
+ "about": "man, 23, very dark skin, tall narrow head, wide mouth, big ears",
+ "seed": 404,
+ "age": 23,
+ "weight": -1.0,
+ "asymmetry": 0.6,
+ "shape": {
+  "face_long": 1.1,
+  "forehead_high": 1.5,
+  "head_wide": -1.2,
+  "head_deep": 1.2,
+  "cheekbones": 1.2,
+  "jaw_wide": -0.3,
+  "nose_wide": 2.0,
+  "nose_root": -0.6,
+  "nose_out": -0.3,
+  "lip_up": 2.6,
+  "lip_low": 2.6,
+  "lips_out": 2.0,
+  "mouth_wide": 1.6,
+  "eyes_apart": 1.3,
+  "ear_big": 0.8,
+  "ears_out": 1.2,
+  "chin_out": 0.4,
+  "forehead_steep": 0.8,
+  "eye_open": 0.5,
+  "brow_ridge": 1.3,
+  "eye_deep": 0.9,
+  "chin_long": 0.8
+ },
+ "skin": {
+  "from": "young_african_male",
+  "tone": 9.0,
+  "undertone": 0.1,
+  "flush": 1.0,
+  "own": 0.12,
+  "moles": 3,
+  "spots": 3,
+  "shine": 0.8,
+  "scars": [
+   {
+    "from": [
+     -40,
+     334
+    ],
+    "to": [
+     -35,
+     315
+    ],
+    "wide": 1.5
+   }
+  ]
+ },
+ "eyes": {
+  "colour": "dark",
+  "droop": [
+   0,
+   0
+  ]
+ },
+ "brows": {
+  "colour": "black",
+  "wide": 1.05,
+  "dense": 0.8,
+  "arch": 0.2
+ },
+ "hair": {
+  "colour": "black",
+  "mm": 2,
+  "recede": -2
+ },
+ "facial_hair": {
+  "stubble": 0.3,
+  "mm": 0.5
+ },
+ "lashes": 0.9
+}

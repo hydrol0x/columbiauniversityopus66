@@ -1,0 +1,66 @@
+{
+ "about": "woman, 23, fair skin of warm tone, broad flat face with high cheekbones, low bridge of the nose",
+ "seed": 307,
+ "age": 23,
+ "weight": 0.5,
+ "asymmetry": 0.5,
+ "shape": {
+  "face_long": 0.3,
+  "cheekbones": 1.7,
+  "jaw_wide": 0.9,
+  "nose_root": -1.8,
+  "nose_out": -0.8,
+  "nose_hump": -1.2,
+  "nose_wide": 0.7,
+  "eye_deep": -1.8,
+  "eye_open": -0.7,
+  "eye_tilt": 1.0,
+  "brow_ridge": -1.4,
+  "brow_high": 1.2,
+  "mouth_wide": -0.3,
+  "chin_out": -0.4,
+  "chin_long": 0.4,
+  "neck_wide": -1.0,
+  "head_deep": -0.8,
+  "forehead_high": -1.4,
+  "eye_long": 0.2,
+  "throat": 0.2,
+  "lip_low": 0.6,
+  "lip_up": 0.3,
+  "nose_long": 0.4,
+  "philtrum": 0.4
+ },
+ "skin": {
+  "from": "young_asian_female",
+  "tone": 1.9,
+  "undertone": 0.2,
+  "flush": 1.1,
+  "own": 0.35,
+  "freckles": 0.05,
+  "moles": 4,
+  "spots": 9,
+  "shine": 0.6,
+  "lips": 0.3
+ },
+ "eyes": {
+  "colour": "dark",
+  "droop": [
+   0,
+   1
+  ]
+ },
+ "brows": {
+  "colour": "black",
+  "wide": 0.85,
+  "dense": 0.7,
+  "arch": -0.8,
+  "high": 1.5,
+  "long": 0.92
+ },
+ "hair": {
+  "colour": "black",
+  "mm": 3,
+  "recede": 0
+ },
+ "lashes": 0.75
+}

@@ -1,0 +1,61 @@
+{
+ "about": "man, 28, mid brown skin, gaunt, deep eyes, long nose, strong chin",
+ "seed": 606,
+ "age": 28,
+ "weight": -1.8,
+ "asymmetry": 0.6,
+ "shape": {
+  "face_long": 0.9,
+  "cheekbones": 0.9,
+  "jaw_wide": -0.2,
+  "nose_long": 1.8,
+  "nose_up": -1.2,
+  "nose_wide": 0.6,
+  "nose_out": 1.0,
+  "eye_deep": 1.6,
+  "brow_ridge": 1.2,
+  "chin_out": 1.4,
+  "chin_long": 1.0,
+  "chin_wide": 0.8,
+  "ear_big": 1.6,
+  "lip_low": 0.4,
+  "eyes_apart": -1.1,
+  "head_wide": 0.5
+ },
+ "tired": 0.8,
+ "skin": {
+  "from": "middleage_asian_male",
+  "tone": 5.0,
+  "undertone": 0.6,
+  "flush": 0.9,
+  "own": 0.3,
+  "moles": 6,
+  "spots": 2,
+  "shine": 0.4
+ },
+ "eyes": {
+  "colour": "brown",
+  "droop": [
+   1.5,
+   2.5
+  ]
+ },
+ "brows": {
+  "colour": "black",
+  "wide": 1.3,
+  "dense": 1.2,
+  "arch": -0.3,
+  "high": -1.0,
+  "gap": -1
+ },
+ "hair": {
+  "colour": "black",
+  "mm": 2.5,
+  "recede": 8
+ },
+ "facial_hair": {
+  "stubble": 0.8,
+  "mm": 1.0
+ },
+ "lashes": 1.0
+}

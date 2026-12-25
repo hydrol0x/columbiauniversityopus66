@@ -1,0 +1,61 @@
+{
+ "about": "woman, 24, olive skin, broad cheekbones, strong nose, heavy brows",
+ "seed": 202,
+ "age": 24,
+ "weight": 0,
+ "asymmetry": 0.8,
+ "shape": {
+  "face_long": -0.7,
+  "cheekbones": 1.5,
+  "nose_wide": 0.9,
+  "nose_hump": 1.2,
+  "nose_up": -1.4,
+  "nose_out": 1.0,
+  "lip_low": 1.6,
+  "lip_up": 1.0,
+  "eye_long": 1.0,
+  "brow_ridge": -1.4,
+  "jaw_wide": -1.1,
+  "chin_wide": -1.3,
+  "neck_wide": -1.6,
+  "eye_deep": 0.8,
+  "philtrum": -1.2,
+  "forehead_steep": 1.0,
+  "eye_open": 0.7,
+  "eyes_apart": 0.3,
+  "head_wide": 0.2
+ },
+ "skin": {
+  "from": "onlytheghosts_young_eurasian_female",
+  "tone": 3.1,
+  "undertone": 0.3,
+  "flush": 1.1,
+  "own": 0.3,
+  "freckles": 0,
+  "moles": 7,
+  "spots": 2,
+  "shine": 0.4,
+  "lips": 0.6
+ },
+ "eyes": {
+  "colour": "hazel",
+  "droop": [
+   2.5,
+   0
+  ]
+ },
+ "brows": {
+  "colour": "black",
+  "wide": 1.35,
+  "dense": 1.35,
+  "gap": -2.5,
+  "arch": 0.6,
+  "high": -0.5
+ },
+ "hair": {
+  "colour": "dark",
+  "mm": 3.5,
+  "recede": -1
+ },
+ "lashes": 1.15
+}

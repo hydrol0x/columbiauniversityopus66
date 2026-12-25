@@ -138,7 +138,7 @@ void main() {
 #ifdef DBGAMB
     o = vec4(amb, 1.); return;
 #endif
-    if (who > 0) ssr.a = 0.; /* skin is no mirror: the picture's own reflection drew white curls on faces */ if (who == 6) { so = mix(.55, 1.05, sat(ao * 1.6)) * (1. - .92 * smoothstep(.52, .88, R.z)); vec3 sky = skyShed(skyL(vec3(R.xy, max(R.z, .02)), 1.6)); env = mix(amb * .7, mix(sky, vec3(dot(sky, vec3(.2126, .7152, .0722))), .85), smoothstep(-.25, .75, R.z) * sat((g.a0 + dot(g.a1, R)) * 1.7 + .1)); } /* the front of the eye is wet and mirrors the sky down to the skyline, what stands steeply above is hidden by brow and lid */ env = mix(env * so, ssr.rgb, ssr.a); 
+    if (who > 0) ssr.a = 0.; /* skin is no mirror: the picture's own reflection drew white curls on faces */ if (who == 6) { so = mix(.55, 1.05, sat(ao * 1.6)) * (1. - .92 * smoothstep(.52, .88, R.z)); vec3 sky = skyShed(skyL(vec3(R.xy, max(R.z, .02)), 1.6)); env = mix(amb * .7, mix(sky, vec3(dot(sky, vec3(.2126, .7152, .0722))), .85), smoothstep(-.25, .75, R.z) * sat((g.a0 + dot(g.a1, R)) * 1.7 + .1)); } /* the front of the eye is wet and mirrors the sky down to the skyline, what stands steeply above is hidden by brow and lid */ env = mix(env * so, ssr.rgb, ssr.a); if (who == 1 && deep > 0. || who == 2) env = mix(env, vec3(1.03, 1., .95) * dot(env, vec3(.2126, .7152, .0722)), .7);      // the wide sheen of skin and hair gathers pavement, walls and clothes round about as well as sky: with the blue of the sky alone dark skin turned violet and black brows blue
 #ifndef NOSPEC
     if (!pane) col += env * spec * (crown ? mix(.50, .32, gold) : cls == 2 ? .22 - .15 * uHour.w : who == 2 ? .7 : who == 1 ? mix(.42, .50, deep) : 1.);      // panes: mirror.frag
 #endif

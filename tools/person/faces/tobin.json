@@ -1,0 +1,56 @@
+{
+ "about": "man, 21, light ruddy skin, long narrow face, high bent nose, weak chin",
+ "seed": 101,
+ "age": 21,
+ "weight": -0.8,
+ "asymmetry": 0.7,
+ "shape": {
+  "face_long": 1.8,
+  "jaw_wide": -1.2,
+  "nose_out": 1.8,
+  "nose_hump": 1.9,
+  "nose_long": 1.2,
+  "chin_out": -2.0,
+  "lip_up": -1.4,
+  "lip_low": -0.8,
+  "ears_out": 1.6,
+  "eye_open": 0.4,
+  "eye_deep": 0.6,
+  "head_wide": -0.8
+ },
+ "tired": 0.2,
+ "skin": {
+  "from": "toigo_light_skin_male_freckles",
+  "tone": 1.0,
+  "undertone": -0.7,
+  "flush": 1.15,
+  "own": 0.4,
+  "freckles": 0.35,
+  "moles": 5,
+  "spots": 4,
+  "shine": 0.2
+ },
+ "eyes": {
+  "colour": "blue",
+  "droop": [
+   0,
+   2.5
+  ]
+ },
+ "brows": {
+  "colour": "light",
+  "wide": 0.85,
+  "dense": 0.7,
+  "high": 0.5
+ },
+ "hair": {
+  "colour": "light",
+  "mm": 3,
+  "recede": 3
+ },
+ "facial_hair": {
+  "stubble": 0.35,
+  "mm": 0.6
+ },
+ "lashes": 0.85
+}

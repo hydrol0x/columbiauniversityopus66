@@ -2,7 +2,7 @@
 void main() {}
 #else
 in vec3 vP; in vec3 vN; in vec4 vT; in vec2 vUV; in vec4 vX; in vec4 vNow; in vec4 vWas; in vec3 vE; in vec3 vV; flat in mat3 vQ;
-uniform highp sampler2DArray uSkinC, uSkinN, uFine; uniform int uTone; uniform vec3 uHair, uBrow, uIris[2]; uniform float uPupil;      // uTone: 0 light skin, 1 olive, 2 brown, 3 dark, 9 plain grey; uFine: eye, hairs (tools/person/gnm_skin.py); uIris: colour at the rim and round the pupil; uPupil: its radius, mm
+uniform highp sampler2DArray uSkinC, uOwn, uSkinN, uFine; uniform int uTone; uniform vec3 uHair, uBrow, uIris[2]; uniform float uPupil;      // uTone: whose pictures, -1 plain grey; uSkinC: colour, uOwn: folds, marks and gloss of the person, uSkinN: the pores, one set for all; uFine: eye, hairs (tools/person/gnm_skin.py); uIris: colour at the rim and round the pupil; uPupil: its radius, mm
 layout(location = 0) out vec4 o0; layout(location = 1) out vec4 o1; layout(location = 2) out vec4 o2;
 void put(vec3 alb, float ao, vec3 N, float rough, float who) { o0 = vec4(sqrt(clamp(alb, vec3(0.), vec3(1.))), ao); o1 = vec4(octEnc(N), rough, 0.); o2 = moved(vNow, vWas, 1.); o2.b = who; }
 // The ball of the eye, millimetres, x ahead: white of radius 15 (the model's), the clear front a ball of 7.8 set into it, the iris a disc behind that. The look into it is bent at the front (n = 1.336)
@@ -17,15 +17,15 @@ void eye() {
     float lid = vX.y; lid = mix(.10, .74, smoothstep(.10, .85, lid)); float over = smoothstep(5.2, .5, p.z) * mix(1., .6, smoothstep(6.5, 11., abs(p.y))) * mix(1., .8, smoothstep(-3.5, -6., p.z)); a *= mix(.42, 1., over); lid *= mix(.45, 1., over); /* the upper lid and its lashes shade the ball below them, softly, the corners too */ put(a, lid, normalize(vQ * n), mix(.115, .07, clear_), 106.);
 }
 void main() {
-    int kind = int(vX.x + .5); vec3 N = normalize(vN);
-    if (uTone == 9) { if (kind == 2 || kind == 3) discard; put(vec3(.42), vX.y, N, .75, 105.); return; }
+    int kind = int(vX.x + .5); if (abs(vX.x - float(kind)) > 1e-4) kind = vX.x < 3.5 ? 0 : 5; /* between lip (0) and the mouth inside (5) one runs into the other: not over eyes, hair and teeth */ vec3 N = normalize(vN);
+    if (uTone < 0) { if (kind == 2 || kind == 3) discard; put(vec3(.42), vX.y, N, .75, 105.); return; }
     if (kind == 1) { eye(); return; }
     if (kind == 2 || kind == 3) {
         vec4 h = texture(uFine, vec3(vUV, 1.)); float cut = .20 + .55 * ign(gl_FragCoord.xy + 5.588238 * mod(FRAME, 64.)); if (kind == 2) h.g *= 1. + .20 * max(0., log2(max(fwidth(vUV.x), fwidth(vUV.y)) * 1024.)); /* far off a lash is thinner than a pixel and would vanish */ if (h.g < cut) discard;
         if (!gl_FrontFacing) N = N; put(kind == 2 ? uHair * .6 : uBrow * (.30 + 1.6 * h.b), vX.y * (kind == 2 ? 1. : .6), N, kind == 2 ? .55 : .72, 102.); return; }
-    if (kind == 4) { put(vec3(.62, .495, .355) * (.35 + .65 * vX.z), mix(.26, 1., vX.y) * vX.z, N, .28, 105.); return; }
+    if (kind == 4) { float z = vX.z * sqrt(vX.z); N = normalize(N * .5 + vQ[0] * .5); /* light goes through a tooth and comes out all over it: no edge of it is dark, it would look like metal */ put(vec3(.60, .49, .365) * mix(vec3(.16, .10, .08), vec3(1.), z), mix(.40, 1., vX.y) * (.25 + .75 * z), N, .40, 105.); return; }
     if (kind == 5) { put(vec3(.34, .105, .085) * (.4 + .6 * vX.z), vX.y * vX.z, N, .24, 105.); return; }
-    vec4 c = texture(uSkinC, vec3(vUV, float(uTone))), m = texture(uSkinN, vec3(vUV, 0.)); vec3 T = normalize(vT.xyz - N * dot(vT.xyz, N)), B = cross(N, T); vec2 g = vec2(m.a, m.g) * 2. - 1.; float rough = m.r;
+    vec4 c = texture(uSkinC, vec3(vUV, float(uTone))), m = texture(uSkinN, vec3(vUV, 0.)); vec3 T = normalize(vT.xyz - N * dot(vT.xyz, N)), B = cross(N, T); vec4 o = texture(uOwn, vec3(vUV, float(uTone))); vec2 g = vec2(m.a, m.g) * 2. - 1.; g += vec2(o.a, o.g) * 2. - 1.; float rough = m.r + (o.r - .5) * .6;
     float far = smoothstep(.00035, .0014, length(fwidth(vP)) * .5);      // the pores fall between the pixels: what they did to the light goes into the gloss instead
     N = normalize(T * g.x + B * g.y + N * sqrt(max(.04, 1. - dot(g, g)))); rough = clamp(rough + .045 * vX.w * far, .12, .9);
     float mm = vX.z * 25., thin = exp(-mm / 3.5) * c.a; thin = floor(clamp(thin, 0., 1.) * 14. + ign(gl_FragCoord.xy + 5.588238 * mod(FRAME, 64.)) * .999) / 14.;

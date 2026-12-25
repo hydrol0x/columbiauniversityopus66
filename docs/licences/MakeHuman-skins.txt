@@ -1,3 +1,5 @@
-Broad colour of people's skin: assets/person/face/skin_*_c.jpg
-Derived by tools/person/gnm_skin.py from skins drawn for the MakeHuman body (young_caucasian_male, young_asian_male, young_african_female, young_african_male), released as CC0 in September 2020 by Data Collection AB, Joel Palmius and Jonas Hauquier: https://creativecommons.org/publicdomain/zero/1.0/ http://www.makehumancommunity.org
-Changed: laid on to another head, the light in them divided out, set to a measured brightness. No credit is asked for; this is given gladly.
+Broad colour of people's skin: assets/person/face/NAME_c.jpg, folds in NAME_n.jpg
+Derived by tools/person/gnm_skin.py from skins drawn for the MakeHuman body, all released as CC0: https://creativecommons.org/publicdomain/zero/1.0/ http://www.makehumancommunity.org
+- young_caucasian_male, young_asian_male, young_asian_female, young_african_male, old_african_female, middleage_asian_male, middleage_caucasian_female: system assets, released in September 2020 by Data Collection AB, Joel Palmius and Jonas Hauquier
+- light_skin_male_freckles by Toigo, young_eurasian_female by OnlyTheGhosts: packs skins01 and skins02 of the MakeHuman community (May 2023)
+Which one a person has says the file of the person, tools/person/faces/NAME.json ("from"). Changed: laid on to another head, the light in them divided out, painted hair taken out, set to the brightness and hue the file asks for. No credit is asked for; this is given gladly.
