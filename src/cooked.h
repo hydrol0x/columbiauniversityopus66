@@ -16,4 +16,5 @@ struct Cook {
     struct Big { int what = 0, size = 0; uint64_t n = 0; unsigned from = 0; /* while writing: the buffer of the card that holds it, if it is written as it is */ }; std::vector<Big> big; struct Slice { int big; uint64_t from, n; }; std::vector<Slice> slice; void cut(); std::vector<unsigned> id;
 };
 int cookWrite(World& w, Player& me, Renderer& r, const std::string& dir, const std::string& tiers);      // --cook DIR 012: writes DIR0, DIR1, DIR2
+std::string& cookedDir();      // where the blocks of this world lie, with the last slash
 bool cookRead(World& w, Player& me, Renderer& r, const std::string& dir);                // --cooked DIR
