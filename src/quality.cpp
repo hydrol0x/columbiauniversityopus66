@@ -19,8 +19,9 @@ static void things(Renderer& r) {      // what may change from one frame to the 
     if (tier < 2) setSwitch("runs", 1);      // a third fewer triangles of the still world, for a tenth of a millisecond of asking
     r.early = q.early; aloftShow(gQ.animals > 1);
 }
+void shadowsOf(Renderer& r) { static const int K[3] = {1280, 1536, 2048}; r.shadowSize = sw(SW_KEPT) ? K[tier] : gQ.shadow; }      // maps that are kept cost next to nothing for each frame, so a telephone can have finer ones
 void quality(Renderer& r, int k) {
-    k = std::clamp(k, 0, 2); const bool other = k != tier; tier = k; eased = 0; things(r); r.shadowSize = gQ.shadow; r.split = gQ.split && r.canSplit(); if (other) r.remake();
+    k = std::clamp(k, 0, 2); const bool other = k != tier; tier = k; eased = 0; things(r); shadowsOf(r); r.split = gQ.split && r.canSplit(); if (other) r.remake();
 }
 void ease(Renderer& r, int step) { step = std::clamp(step, -3, 3); if (step != eased) { eased = step; things(r); } }
 float shownScale(int w, int h, float ratio) { return std::clamp(std::sqrt(gQ.shown * 1e6f / std::max(1.f, float(w) * float(h))), .5f, std::max(.5f, std::min(ratio, gQ.ratio))); }

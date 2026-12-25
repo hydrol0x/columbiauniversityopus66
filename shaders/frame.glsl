@@ -7,7 +7,7 @@ layout(std140) uniform Frame {
     vec4 uV0a, uV0b, uV1a, uV1b;
     vec4 uFog, uFogCol, uMisc, uMisc2, uCascade, uJit, uGrid, uYear;
     vec4 uMoon, uDisc, uBounceK, uHour;      // moon: direction, brightness; the sun's disc as it is seen, w: how far earth stands in for the sky below the horizon; what the baked bounce light is multiplied by; hour: level the lamps are switched by, light of lit rooms, LODB, 1 = any hour (daylight.cpp)
-    vec4 uWrap[5], uHeld[5], uMove[5];      // of each shadow map: where the corner of its square lies in its texture, metres a texel; from where to where in the square it may be read; where what moves lies (corner, share of the side, layer; 0: nothing there). uCascade.x: the share of the square over which a map passes into the next (kept.cpp)
+    vec4 uWrap[5], uHeld[5], uMove[5];      // of each shadow map: where the corner of its square lies in its texture, metres a texel, a layer with crowns in the wind (0: none); from where to where in the square it may be read; where what moves lies (corner, share of the side, layer; 0: nothing there). uCascade.x: the share of the square over which a map passes into the next (kept.cpp)
     vec4 uFall, uWind;      // fall.cpp: rain and snowfall in mm of water an hour, lying snow 0..1 and its depth in m; velocity of the wind in m/s, how far it bends things (1: a light breeze), seconds it has blown (runs faster in a storm)
     vec4 uSkyP[5];      // the sky of any hour as light (daylight.cpp): brightness by height a + b z + c z z (w: in use), the bright part round the sun (light on a surface facing it), its direction and how far shadows tell where it is hidden
 };
