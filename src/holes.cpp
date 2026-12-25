@@ -107,7 +107,7 @@ bool riverStair(float x, float y);      // area_riverside.cpp
 int parkGround(const World& w, float x, float y);      // area_morningside_plant.cpp: 1 between woods and grass of the two parks, where a floor is earth, 2 round their pond, whose shore is laid by hand
 void addFloors(World& w) {
     if (gNoFloors || gCheckFloors) footCount(w);
-    if (!gNoWalls) cityWalls(w);
+    if (!gNoWalls && !getenv("NOWALLS")) cityWalls(w);
     std::vector<uint8_t> d; if (gNoFloors || !readFile(assetPath("assets/world/floors.txt"), d)) return; d.push_back(0); auto& m = w.st; m.frame({0, 0, 0}); m.tint = {206, 203, 196}; char* c = reinterpret_cast<char*>(d.data()); const float o = .02f;
     while (true) { float v[8]; int k = 0; for (; k < 8; k++) { char* e; v[k] = std::strtof(c, &e); if (e == c) break; c = e; } if (k < 8) break; const float sx = (v[5] - v[4]) / (v[2] - v[0]) * o, sy = (v[7] - v[4]) / (v[3] - v[1]) * o;      // x0 y0 x1 y1, heights from the lower left corner round; every piece laps two centimetres under its neighbours
         // left out where someone has laid ground further down since the list was made
@@ -231,7 +231,7 @@ int findOpen(World& w, const std::string& out) {
 int findWalls(World& w, const std::string& out) {
     std::vector<float> top; std::vector<int> plan; std::vector<House> B; planOf(w, top, plan, B); Finder F(w); F.gather(); double t = nowSeconds();
     struct Piece { float a0, a1, z0, z1; bool foot; }; std::vector<std::string> txt(w.bld.size()); std::vector<float> area(w.bld.size(), 0); std::vector<int> num(w.bld.size(), 0);
-    parallelFor(int(w.bld.size()), [&](int k) { auto& b = w.bld[size_t(k)]; if (b.lo.x < X0 + 4 || b.lo.y < Y0 + 4 || b.hi.x > X0 + W * C - 4 || b.hi.y > Y0 + H * C - 4) return; for (int own : {1059836, 1088702, 1088703, 1059517, 1059668}) if (b.bin == own) return;      // the seminary, Macy, Russell and two neighbours get theirs by hand
+    parallelFor(int(w.bld.size()), [&](int k) { auto& b = w.bld[size_t(k)]; if (b.lo.x < X0 + 4 || b.lo.y < Y0 + 4 || b.hi.x > X0 + W * C - 4 || b.hi.y > Y0 + H * C - 4) return; bool seen = getenv("WALLS_ALL") != nullptr; for (int ok : {1084028, 1056051, 1088704}) seen = seen || b.bin == ok; if (!seen) return;      // only houses whose pieces were looked at: at others the rule walls up canopies and passages. WALLS_ALL lists them all, for looking
         for (auto& s : b.surf) { if (s.t != 'W' || s.p.size() < 3) continue; vec3 n{0, 0, 0}, c{0, 0, 0}; for (size_t i = 0; i < s.p.size(); i++) n = n + cross(s.p[i], s.p[(i + 1) % s.p.size()]), c = c + s.p[i]; if (length(n) < 4) continue; n = normalize(n); c = c * (1.f / s.p.size()); if (std::fabs(n.z) > .2f) continue; n = normalize(vec3{n.x, n.y, 0});
             auto at = [&](vec3 q) { const int x = int((q.x - X0) / C), y = int((q.y - Y0) / C); return size_t(y) * W + x; }; if (plan[at(c + n * .8f)] == k && plan[at(c - n * .8f)] != k) n = n * -1.f;
             const vec3 u = vec3{-n.y, n.x, 0}; float a0 = 1e9f, a1 = -1e9f, z0 = 1e9f, z1 = -1e9f; for (auto& p : s.p) { const float a = dot(p - c, u); a0 = std::min(a0, a); a1 = std::max(a1, a); z0 = std::min(z0, p.z); z1 = std::max(z1, p.z); } const int N = std::max(1, int(a1 - a0 + .5f)); const float st = (a1 - a0) / N; std::vector<Piece> P; int strict = 0, looked = 0;
