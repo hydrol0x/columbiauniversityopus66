@@ -5,6 +5,7 @@
 //   copper cresting 67.85 | ridge 72.8 | chimneys 75.8. Broadway stands 7 m lower on a stone basement. Roof: b_havemeyer_roof.cpp; Havemeyer Extension: b_havemeyer_wing.cpp; Chandler: b_chandler.cpp.
 // South front: pavilion of 3 bays, pair of windows, pedimented centre behind a Tuscan porch, pair, pavilion. Ends: 3 + 1 + 3 bays, the one in stone.
 #include "campus.h"
+#include "doorkit.h"
 #include "hall1896.h"
 #include "copper.h"
 namespace hvw { void build(World& w); }
@@ -230,10 +231,10 @@ void westDoor(World& w) {
     MeshBuilder& b = w.st; b.frame({SDX, Y0, 0}); const float z = 46.93f, H = 49.42f; const Tint F{44, 38, 34};
     b.tint = sp.stone; for (int e = -1; e <= 1; e += 2) b.box({e < 0 ? -SDW - .17f : SDW, -.46f, z - .6f}, {e < 0 ? -SDW : SDW + .17f, .30f, ZF + .03f}, L, 8 | 16);
     b.tint = {150, 146, 140}; b.box({-SDW, -.46f, z - .3f}, {SDW, .30f, z}, L, 8 | 16);
-    b.tint = F; b.box({-1.03f, .13f, H}, {1.03f, .24f, H + .10f}, M_PAINT, 8); for (float e : {-1.f, 1.f}) { const float c = e * .44f; b.box({c - .435f, .16f, z + .015f}, {c - .315f, .21f, H}, M_PAINT, 8); b.box({c + .315f, .16f, z + .015f}, {c + .435f, .21f, H}, M_PAINT, 8); b.box({c - .315f, .16f, z + .015f}, {c + .315f, .21f, z + .34f}, M_PAINT, 8); b.box({c - .315f, .16f, H - .13f}, {c + .315f, .21f, H}, M_PAINT, 8); b.box({c - .315f, .165f, z + .98f}, {c + .315f, .205f, z + 1.10f}, M_PAINT, 8);
-        b.tint = {24, 28, 30}; b.quad({c - .315f, .19f, z + .34f}, {c + .315f, .19f, z + .34f}, {c + .315f, .19f, H - .13f}, {c - .315f, .19f, H - .13f}, M_CARGLASS); b.tint = {196, 160, 96}; b.cyl({e * .075f, .10f, z + .92f}, {e * .075f, .10f, z + 1.28f}, .011f, .011f, 8, M_ALU); b.tint = F; }
+    b.tint = F; b.box({-1.03f, .13f, H}, {1.03f, .24f, H + .10f}, M_PAINT, 8);
+    { dk::Spec d; d.name = "hv_westdoor"; d.w = 1.74f; d.h = H - z; d.frame = .06f; d.stile = .12f; d.tint = {44, 40, 37}; d.ware = dk::LONG; d.hz = 1.10f; d.rows = {{.34f, .98f}, {1.10f, H - z - .13f}}; const float y = Y0 + .165f; dk::put(w, d, {SDX, y, z}, 0); w.put("note_blue0", {SDX + .44f, y + .0195f, z + 1.52f}, 0); }
     for (int e = -1; e <= 1; e += 2) b.box({e < 0 ? -1.03f : SDW, .13f, z + .5f}, {e < 0 ? -SDW : 1.03f, .24f, H}, M_PAINT, 8);
-    b.tint = {52, 92, 170}; b.quad({.34f, .155f, z + 1.42f}, {.54f, .155f, z + 1.42f}, {.54f, .155f, z + 1.62f}, {.34f, .155f, z + 1.62f}, M_PAINT); b.tint = sp.stone; b.frame({0, 0, ZF});
+    b.tint = sp.stone; b.frame({0, 0, ZF});
 }
 // the wall at the Broadway end of the terrace between this hall and Mathematics: plain and low at both ends, in the middle it swings up a foot and opens in seven balusters between two flat piers (1375, feb21 442 to 446)
 void terraceWall(MeshBuilder& b, float ys) {

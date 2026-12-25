@@ -16,12 +16,14 @@ vec3 sunIn(vec3 p, vec3 n) {
     if (abs(s.y) > .02) { float y = s.y > 0. ? 12.1 : -12.1, t = (y - p.y) / s.y; vec3 q = p + s * t; float g = (sign(y) * 8.0 - p.y) / s.y; if (t > 0. && (g < 0. || p.z + s.z * g > 50.75) && abs(p.x) < 40. && passes(p, s, t)) c += vec3(.0046, .0036, .0019) * arch(q.xz, 2.70, 51.65, 56.86, .022 * t) * (1. - .9 * smoothstep(.34, .05, abs(abs(q.x) - 1.46))) * (.75 + .5 * vnoise(q.xz * 2.3)); }
     return c * uSunCol.rgb * nl / PI;
 }
+#ifdef DOORS
+#include "chapeldoor.glsl"
+#endif
 void main() {
     int kind = int(vC.a + .5); vec3 V = uCam.xyz - vP - uAt; float dist = length(V); V /= dist; vec3 N = normalize(vN); if (dot(N, V) < 0.) N = -N; vec3 base = vC.rgb * vC.rgb, col = base, emit = vec3(0.); float rough = .8, cl = 0.; vec2 fw = max(fwidth(vUV), vec2(1e-5)); float px = max(fw.x, fw.y), nv = sat(dot(N, V));
 #ifdef DOORS
-    vec2 g = vUV * vec2(26., 2.1); float a = vnoise(g + 3.) * .6 + vnoise(g * vec2(2.7, 1.6)) * .4, fade = sat(1.4 - px * 26.); col = base * mix(1., .78 + .44 * a, fade) * (.84 + .32 * vnoise(vUV * vec2(3.1, .9) + 5.)); rough = .36;
-    if (kind == 7) { col = base; rough = .38; }
-    o0 = vec4(sqrt(sat3(col)), .62); o1 = vec4(octEnc(N), rough, kind == 7 ? .3334 : 0.); o2 = vec4(0., 0., 0., 1.);
+    float ao = 1.; if (kind == 16) mahogany(dist, N, col, rough, ao); else if (dot(base, vec3(1.)) > .2) { col = base * (.62 + .5 * vnoise(vP.yz * 60.)); rough = .34; } else hammered(base, dist, N, col, rough);
+    o0 = vec4(sqrt(sat3(col)), .62 * ao); o1 = vec4(octEnc(N), rough, kind == 7 ? .3334 : 0.); o2 = vec4(0., 0., 0., 1.);
 #else
     vec3 E = vE + (kind == 8 || kind == 10 || kind == 9 ? vec3(0.) : sunIn(vP, N));
     E *= mix(vec3(1.), vec3(1.10, .90, .60), smoothstep(8., 13., vP.x)); E += vec3(1., .80, .54) * uDay * (.0026 + .0040 * smoothstep(-9., -13., vP.x));      // the apse glows orange with its old lamps; what light finds its way round the piers
