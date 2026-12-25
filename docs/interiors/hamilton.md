@@ -1,6 +1,14 @@
 # Hamilton Hall (BIN 1084846) - McKim, Mead & White, 1905-07; interior renovated 2000-04, Kliment & Halsband
 Marks: [D] documented in a source, [C] measured in the engine (src/b_hamilton.cpp), [E] estimate, [G] guess.
-Search text only was read; no photograph has been seen yet.
+
+
+BUILT: src/in_hamilton.cpp. What two pictures on WikiCU settled [P] (images/e/ec/HamiltonLobby.jpg, the lobby in 2004, 300 x 210; images/2/2c/HamiltonRenovationPlan.jpg, the architects' drawing of the ground floor from above); it goes before everything below:
+- The lobby lies lengthwise behind the portico, x 79.15..92.95, y -138.4..-128.2: a lower hall 4.8 m deep at the sill of the doors (41.15), then FIVE steps of .165 the whole way along, turning round at both ends, to a corridor at 41.975 that runs on through the building on both sides. Ceiling ~5.4 m over the lower floor (46.55).
+- Two pairs of smooth round white columns (r ~.29) at the head of the steps, on square plinths. The windows stand in the END walls of the lower hall (x 79.15 and 92.95), down to the floor, round-headed, 1.86 wide, in black frames.
+- Walls pale blue plaster between flat white pilasters in pairs, these on pedestals of pale stone .86 high; a brass bracket with one candle glass between the two of a pair; blue frieze with white palmettes under a white cornice with small blocks. Doors dark red wood, small panes in the upper two thirds, brass foot plates, white frames.
+- Lamps: bowls of opal glass in a metal hoop on three rods, one before each door and one in each bay behind. Three black iron rails across the steps with ends that turn down. A portal of carved stone in an arch, a scroll of leaves in its lunette, in the back wall behind each pair of columns (one is seen, the second is a guess; so is its inscription).
+- The stairs lie right behind the walls with the windows (drawing; WikiCU: "either stairwell"). Only the western one is built.
+- 702: "completely done in wood", small for a lecture hall, chairs close together and stiff, light changing with the weather [D, Bwog 5 Feb 2013]. Built under the roof between the dormers; form, slopes and beams are a guess. The seminar room (called 311) is a guess after descriptions of its kind.
 
 ## 1 Floors
 Shell x 54.75..117.35, y -136.82..-120.76 (62.6 x 16.1 m), portico base out to y -139.02 between x 78.63 and 93.47 [C].
