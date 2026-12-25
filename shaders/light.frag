@@ -16,13 +16,15 @@ const int CLOSE = 4, FAR = 7, EDGE = 14, MORE = 28, LEAFY = 12; const float NEAR
 vec2 chance() { float f = mod(FRAME, 4096.); return fract(vec2(ign(gl_FragCoord.xy) + f * .7548777, ign(gl_FragCoord.yx + 17.) + f * .5698403)); }
 vec2 vogel(int i, int n, vec2 r) { float a = float(i) * 2.39996 + r.x * 6.2832; return sqrt((float(i) + r.y) / float(n)) * vec2(cos(a), sin(a)); }
 vec2 vogel(int i, int n, float r) { return vogel(i, n, vec2(r, .5)); }
-float shadowDepth(vec2 u, int c) { float h = .5 / float(textureSize(uSM, 0).x); return texture(uSM, vec3(clamp(u, h, 1. - h) + uWrap[c].xy, float(c))).r; }
+float shadowDepth(vec2 u, int c) { float h = .5 / float(textureSize(uSM, 0).x); u = clamp(u, h, 1. - h); float d = texture(uSM, vec3(u + uWrap[c].xy, float(c))).r; if (uMove[c].w > 0.) d = min(d, texture(uSM, vec3(u * uMove[c].z + uMove[c].xy, uMove[c].w)).r); if (uWrap[c].w > 0.) d = min(d, texture(uSM, vec3(u, uWrap[c].w)).r); return d; }      // what stands, what moves before it, and crowns in the wind
+// is the map read there? Over the last of it every pixel ends at another place, so that no line shows where the next one takes over; m: what is wanted beside
+bool mapEnds(vec3 u, int c, float m, float rnd) { vec4 h = uHeld[c]; h += vec4(1., 1., -1., -1.) * (h.z - h.x) * uCascade.x * fract(rnd * 7.13); return any(lessThan(u.xy, max(h.xy, vec2(m)))) || any(greaterThan(u.xy, min(h.zw, vec2(1. - m)))) || u.z > 1.; }
 // What hides a part of the sun's disc lies within a cone round the ray to its middle: a leaf 100 m off half a metre aside, the arm of a lamp overhead two centimetres. So the looks reach out as far as the farthest things can count, and
 // each thing counts only within its own cone. What is near and what is far away are kept apart, each with the edge that belongs to its distance, and the two shares multiply: a bench under a tree throws a sharp shadow into soft spots.
 float sunShadow(vec3 P, vec3 N, float z, vec2 rnd, int most) {
     const float WIDE = .9; float w = max(uSunDir.w, 1e-4);
-    for (int c = 0; c < 4; c++) {
-        float tx = uCascade[c]; float slope = 1. - sat(dot(N, uSunDir.xyz)); vec3 q = P + N * tx * (1.2 + 2.5 * slope); vec4 s = uShadow[c] * vec4(q, 1.); vec3 u = s.xyz * .5 + .5; float m = 6. / SMN; if (any(lessThan(u.xy, vec2(m))) || any(greaterThan(u.xy, vec2(1. - m))) || u.z > 1.) continue;
+    for (int c = 0; c < 5; c++) {
+        float tx = uWrap[c].z; float slope = 1. - sat(dot(N, uSunDir.xyz)); vec3 q = P + N * tx * (1.2 + 2.5 * slope); vec4 s = uShadow[c] * vec4(q, 1.); vec3 u = s.xyz * .5 + .5; if (mapEnds(u, c, 0., rnd.x)) continue;
         float range = abs(uMisc2.z); float bias = tx * .6 / range; u.z -= bias; float sizeM = tx * SMN, rn = max(.087, tx), gs = rn / w, reach = log2(max(WIDE / rn, 2.)); vec2 an = vec2(0.), af = vec2(0.);
         float over = 0.; for (int i = 0; i < CLOSE; i++) { float a = float(i) * 2.39996 + rnd.x * 6.2832, r = tx * .7 * pow(rn / tx * 1.43, (float(i) + rnd.y) / max(float(CLOSE), 2.)), g = (u.z - shadowDepth(u.xy + vec2(cos(a), sin(a)) * r / sizeM, c)) * range; if (g > gs) af += vec2(g, 1.), over += 1.; else if (g > max(0., 3. * (r - tx)) /* steeper than the surface itself may lie */) an += vec2(g, 1.); }
         for (int i = 0; i < FAR; i++) { float a = float(i) * 2.39996 + rnd.x * 6.2832 + 1.2, r = rn * exp2(reach * (float(i) + rnd.y) / float(FAR)), g = (u.z - shadowDepth(u.xy + vec2(cos(a), sin(a)) * r / sizeM, c)) * range; if (g > gs && g * w > r) af += vec2(g, 1.); }
@@ -34,16 +36,16 @@ float sunShadow(vec3 P, vec3 N, float z, vec2 rnd, int most) {
 }
 // Is the sun seen hereabouts? Four looks at the coarser maps, some metres round P along its surface: a wide, soft answer, for the bright part of the sky round the sun
 float sunNear(vec3 P, vec3 N, vec2 rnd) {
-    vec3 T = normalize(abs(N.z) < .9 ? cross(N, vec3(0, 0, 1)) : vec3(1, 0, 0)), B = cross(N, T); for (int c = 1; c < 4; c++) {
-        vec3 a = (uShadow[c] * vec4(P, 1.)).xyz * .5 + .5; float tx = uCascade[c], m = 4. / (tx * SMN) + .003; if (any(lessThan(a.xy, vec2(m))) || any(greaterThan(a.xy, vec2(1. - m))) || a.z > 1.) continue;
+    vec3 T = normalize(abs(N.z) < .9 ? cross(N, vec3(0, 0, 1)) : vec3(1, 0, 0)), B = cross(N, T); for (int c = 1; c < 5; c++) {
+        vec3 a = (uShadow[c] * vec4(P, 1.)).xyz * .5 + .5; float tx = uWrap[c].z, m = 4. / (tx * SMN) + .003; if (mapEnds(a, c, m, rnd.x)) continue;
         float s = 0.; for (int i = 0; i < 4; i++) { vec2 o = vogel(i, 4, rnd) * 2.4; vec3 u = (uShadow[c] * vec4(P + N * (.4 + tx) + T * o.x + B * o.y, 1.)).xyz * .5 + .5; s += step(u.z - tx / abs(uMisc2.z), shadowDepth(u.xy, c)); } return s * .25;
     }
     return 1.;
 }
 // Sunlight inside a leafy crown: x is what comes through its gaps, y what the leaves in between let pass, less with every arm's length of foliage it crosses
 vec2 crownSun(vec3 P, vec2 rnd) {
-    for (int c = 0; c < 4; c++) {
-        float tx = uCascade[c]; vec4 s = uShadow[c] * vec4(P + uSunDir.xyz * (tx * 1.5 + .03), 1.); vec3 u = s.xyz * .5 + .5; float m = 6. / SMN; if (any(lessThan(u.xy, vec2(m))) || any(greaterThan(u.xy, vec2(1. - m))) || u.z > 1.) continue;
+    for (int c = 0; c < 5; c++) {
+        float tx = uWrap[c].z; vec4 s = uShadow[c] * vec4(P + uSunDir.xyz * (tx * 1.5 + .03), 1.); vec3 u = s.xyz * .5 + .5; if (mapEnds(u, c, 0., rnd.x)) continue;
         float range = abs(uMisc2.z), rad = clamp(.04, tx, .4) / (tx * SMN), open = 0., thr = 0.; for (int i = 0; i < LEAFY; i++) { float d = shadowDepth(u.xy + vogel(i, LEAFY, rnd) * rad, c); if (d >= u.z) open += 1.; else thr += exp(min(0., (d - u.z) * range + tx * 1.5 + .2) * .55); } return vec2(open, thr) / float(LEAFY);
     }
     return vec2(1., 0.);
@@ -123,10 +125,20 @@ vec3 lowSky(vec3 d, float south) { float g = smoothstep(.45, 1., -normalize(d.xy
 #define TIRED_DEEP .30
 #define TIRED_EDGE 1.35
 #define FAR_LIT .50
+// A hairline between two pieces of one wall is a fault of the model, and through it one would see the sky, a bright speck that flickers: what stands behind it is left out (sight.cpp). Such a pixel is lit as the wall beside it.
+// A hairline: the sky, one pixel wide, and on both sides at least two pixels of one plane, one kind and one direction. No leaves and no twigs
+vec2 shut(vec2 u, inout float d) {
+    ivec2 i = ivec2(gl_FragCoord.xy); for (int k = 0; k < 2; k++) {
+        ivec2 s = ivec2(1 - k, k); float a = texelFetch(uDepth, i - s, 0).r, b = texelFetch(uDepth, i + s, 0).r; if (max(a, b) >= 1. || min(a, b) <= 0.) continue;
+        float a2 = texelFetch(uDepth, i - s * 2, 0).r, b2 = texelFetch(uDepth, i + s * 2, 0).r; if (max(a2, b2) >= 1. || min(a2, b2) <= 0.) continue; float A = 1. / linZ(a), B = 1. / linZ(b), A2 = 1. / linZ(a2), B2 = 1. / linZ(b2);      // straight on along a plane
+        if (max(abs(B - A - 2. * (A - A2)), abs(B - A - 2. * (B2 - B))) > .004 * A) continue; vec4 n = texelFetch(uG1, i - s, 0), m = texelFetch(uG1, i + s, 0); if (abs(n.a - m.a) > .01 || length(n.xy - m.xy) > .2 || int(n.a * 3. + .5) > 1) continue; vec2 t = vec2(texelFetch(uG2, i - s, 0).a, texelFetch(uG2, i + s, 0).a); if (min(abs(t.x - .35), abs(t.y - .35)) < .01) continue;
+        d = a; return u - vec2(s) * uRes.zw; }
+    return u;
+}
 void main() {
-    float d = texture(uDepth, vUV).r; vec3 P = worldPos(vUV, d); vec3 V = uCam.xyz - P; float dist = length(V); V /= dist; vec3 col;
+    float d = texture(uDepth, vUV).r; vec2 at = d < 1. ? vUV : shut(vUV, d); vec3 P = worldPos(at, d); vec3 V = uCam.xyz - P; float dist = length(V); V /= dist; vec3 col;
     if (d >= 1.) { vec4 sk = textureLod(uSky, skyUV(-V), 0.); col = sk.rgb; vec3 D = -V; float mu = dot(D, uSunDir.xyz); float disc = smoothstep(cos(.0052), cos(.0042), mu); if (uMoon.w > 0.) col += moonSky(D, sk.a); col = (col + uDisc.rgb * (disc * sk.a)) * skyHeld(D) * lowSky(D, 1.); float net = smoothstep(.07, .14, -D.z) * uDisc.w; if (net > 0.) col = mix(col, vec3(.046, .042, .037) * giE(giFetch(uCam.xyz), vec3(0., 0., 1.)), net);      /* a gap in the ground shows dark earth in the shade, never sky (holes.cpp finds and counts them) */ o = vec4(col, 1.); return; }
-    vec4 g0 = texture(uG0, vUV), g1 = texture(uG1, vUV), g2 = texture(uG2, vUV); bool water = g2.a < -2.5; float glint = 0.; if (water) { glint = g2.b; g2.b = 0.; g2.a += 2.; } int who = g2.a < 0. && g2.b > 50. ? int(g2.b - 99.5) : 0; float thin = who == 1 ? sat((g2.b - 100.5625) / .875) : who == 3 ? sat((g2.b - 103.) / .4375) : 0.; if (who > 0) g2.b = 0.; /* of a person (person.frag): 101 skin, from 100.6 where it is thick to 101.4 at the rim of an ear, 102 hair, 103 loose feathers, to 103.44 the sleek coat of a dog, 104 a single leaf (aloft.frag), 105 clothes, 106 an eye; else the lamps of a car */ if (g2.a < 0.) g2 = vec4(g2.z < 0. ? vec3(-g2.z, -g2.z * vec2(.022, .016)) : vec3(g2.z), -1. - g2.a); vec3 T = vec3(0.); vec3 alb = g0.rgb * g0.rgb, N = octDec(g1.xy); float rough = g1.z; int cls = int(g1.w * 3. + .5); if (cls == 2) { T = g2.rgb; g2.rgb = vec3(0.); }      /* what a leaf lets through (leaf.glsl) */ if (who == 4) { T = min(alb * vec3(1.35, 1.08, .62), .8 - alb * .8); who = 0; } bool pane = cls == 3 && rough < .1, coat = pane && rough > .066; float metal = cls == 1 || (pane && !coat) ? 1. : 0.; vec3 f0 = mix(vec3(who == 3 ? .014 + .045 * thin : water ? .02 : .04), alb, metal); vec4 aob = texture(uAO, vUV); float ao = aob.r * g0.a; if (who == 1) ao = mix(ao, 1., .18); if (cls == 2 && g2.a > 1.5) ao = mix(1., aob.r, .5) * g0.a; float rnd = ign(gl_FragCoord.xy + 5.588238 * mod(FRAME, 64.)); vec2 two = chance(); float a = max(rough * rough, .002);
+    vec4 g0 = texture(uG0, at), g1 = texture(uG1, at), g2 = texture(uG2, at); bool water = g2.a < -2.5; float glint = 0.; if (water) { glint = g2.b; g2.b = 0.; g2.a += 2.; } int who = g2.a < 0. && g2.b > 50. ? int(g2.b - 99.5) : 0; float thin = who == 1 ? sat((g2.b - 100.5625) / .875) : who == 3 ? sat((g2.b - 103.) / .4375) : 0.; if (who > 0) g2.b = 0.; /* of a person (person.frag): 101 skin, from 100.6 where it is thick to 101.4 at the rim of an ear, 102 hair, 103 loose feathers, to 103.44 the sleek coat of a dog, 104 a single leaf (aloft.frag), 105 clothes, 106 an eye; else the lamps of a car */ if (g2.a < 0.) g2 = vec4(g2.z < 0. ? vec3(-g2.z, -g2.z * vec2(.022, .016)) : vec3(g2.z), -1. - g2.a); vec3 T = vec3(0.); vec3 alb = g0.rgb * g0.rgb, N = octDec(g1.xy); float rough = g1.z; int cls = int(g1.w * 3. + .5); if (cls == 2) { T = g2.rgb; g2.rgb = vec3(0.); }      /* what a leaf lets through (leaf.glsl) */ if (who == 4) { T = min(alb * vec3(1.35, 1.08, .62), .8 - alb * .8); who = 0; } bool pane = cls == 3 && rough < .1, coat = pane && rough > .066; float metal = cls == 1 || (pane && !coat) ? 1. : 0.; vec3 f0 = mix(vec3(who == 3 ? .014 + .045 * thin : water ? .02 : .04), alb, metal); vec4 aob = texture(uAO, at); float ao = aob.r * g0.a; if (who == 1) ao = mix(ao, 1., .18); if (cls == 2 && g2.a > 1.5) ao = mix(1., aob.r, .5) * g0.a; float rnd = ign(gl_FragCoord.xy + 5.588238 * mod(FRAME, 64.)); vec2 two = chance(); float a = max(rough * rough, .002);
     float dirt = 0.; if (pane && !coat) { dirt = g2.a; g2.a = 1.; if (dirt > 0.) { float e = min(.4, puttyDust(P, N, dist, rnd) * min(.26, .06 + dirt * 5.)); dirt = 1. - (1. - dirt) * (1. - e); g2.rgb *= 1. - e; } }
     if (cls < 2 && !water && who == 0) N = rounded(N, P, d, dist);
     if (dot(N, V) < .02) N = normalize(N + V * (.02 - dot(N, V)));
@@ -157,7 +169,7 @@ void main() {
     if (river) env = skyPane(skyL(normalize(vec3(R.xy, max(R.z, .02))), 1. + rough * 6.5));      // water shows the sky in the sky's own colour
     float so = sat(pow(nv + ao, exp2(-16. * rough - 1.)) - 1. + ao);
 #if TIER > 0
-    vec4 ssr = texture(uSSR, vUV);
+    vec4 ssr = texture(uSSR, at);
 #else
     vec4 ssr;
 #define NOSSR

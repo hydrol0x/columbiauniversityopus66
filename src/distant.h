@@ -1,17 +1,23 @@
-// The world farther off than some tens of metres: each square of 64 m of the still world with the parts that stand on it, melted into one coarse mesh in three steps. No sunlight in it: it goes through the same shaders as all else.
+// The still world farther off than some tens of metres: each square of 64 m as one light mesh in three steps, which nobody can tell from the full one at its distance (docs/FAR.md). It goes through the same shaders as all else.
 #pragma once
 #include "core.h"
 #include "render.h"
 #include <cstdint>
+#include <functional>
 #include <string>
 struct Renderer;
 struct Distant {
     static bool load(Renderer& r, const std::string& file);      // false: there is none
     static bool on();                                            // it is there, and the switch "distant" is on
-    static void look(Renderer& r, const Camera& c);              // once a frame, before all lists: which squares are far, with a few metres of slack so that none swings
-    static bool takes(int cell);                                 // Renderer::cells: this square is drawn from here, neither its pieces nor its parts
-    static bool has(uint32_t proto, uint32_t range);             // this group of parts is in the mesh of a square that is far now
+    static void look(Renderer& r, const Camera& c);              // once a frame, before all lists: which squares are far, in which step, and what has to be brought to the card
+    static bool takes(int cell);                                 // Renderer::cells: all of this square is drawn from here, none of its runs
+    static float upTo(int cell);                                 // of the others: only runs that reach nearer than this many metres, what lies beyond is drawn from here; 1e9: all of them
+    static bool covers(int cell, float nearest, int tier);       // there is such a square, on the card or not, and it is fine enough for eyes from so many metres on: the cook leaves the light version of this cell out
+    static bool ready(Renderer& r, const Camera& c);             // at the start, step by step: all squares round the eye, and those that show above the roofs, are on the card if they have no other version
+    static void stand(Renderer& r, const vec4 pl[6], const Camera& c);      // into a picture from another place: the squares that have no other version
+    static bool has(uint32_t proto, uint32_t range);             // this group of parts is in the mesh of a square: never, parts stay copies of their models at every distance
     static void draw(Renderer& r, const vec4 pl[6], const Camera& c);                        // into the picture
-    static void cast(Renderer& r, const float* lvp, const vec4 pl[6], int step);             // into a shadow map, all squares between the planes; step: 0 fine to 2 coarse
+    static void cast(Renderer& r, const float* lvp, const vec4 pl[6], int step);             // into a shadow map: the still world of all squares between the planes, near and far; step: 0 fine to 2 coarse; below zero: only squares whose full version is not there, for whoever draws that himself
+    struct All; static void programs(Renderer& r); static int make(int argc, char** argv); static bool read(const std::string& dir, World& w, struct Player& me, Renderer& r, const char* kind, struct Full& f, std::vector<Ink>* ink, const std::function<bool(size_t, int)>& want);
 };
-int farMake(int argc, char** argv);                              // --far DIR3 OUT: writes OUT/far.blk, the same for all tiers
+int farMake(int argc, char** argv);                              // --far DIR3 OUT: writes OUT/far.blk and OUT/squarefar000.blk and so on, the same for all tiers

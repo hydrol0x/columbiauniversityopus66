@@ -5,6 +5,7 @@
 #include "lists.h"
 #include "meter.h"
 #include "render.h"
+#include "sight.h"
 #include "stb_dxt.h"
 #include "blocks4.h"
 #include "stb_image.h"
@@ -74,7 +75,7 @@ void Renderer::printPictures() {
 }
 void Renderer::drawPrint(const vec4 pl[6], const Camera& cam) {
     auto& P = print; if (!P.vao || idPass) return; static const bool off = getenv("NOPRINT"); if (off) return; static std::vector<std::pair<float, uint32_t>> on; on.clear();
-    for (size_t k = 0; k < P.g.size(); k++) { auto& g = P.g[k]; const float d = boxDist(cam.p, g.lo, g.hi); if (d < g.far && seen(pl, g.lo, g.hi) && !(occOn && d > 20 && occ.hidden(g.lo, g.hi))) on.push_back({d, uint32_t(k)}); } if (on.empty()) return;
+    for (size_t k = 0; k < P.g.size(); k++) { auto& g = P.g[k]; const float d = boxDist(cam.p, g.lo, g.hi); if (d < g.far && seen(pl, g.lo, g.hi) && !(occOn && d > 20 && occ.hidden(g.lo, g.hi)) && Sight::box(g.lo, g.hi)) on.push_back({d, uint32_t(k)}); } if (on.empty()) return;
     glUseProgram(P.p.id); bind(0, GL_TEXTURE_2D, P.tex, P.p, "uGlyph"); bind(1, GL_TEXTURE_2D_ARRAY, P.art, P.p, "uArt"); glUniform4f(P.p.u("uGl"), float(sheets().W), float(sheets().H), sheets().pad, sheets().cap); glBindVertexArray(P.vao); glBindBuffer(GL_ARRAY_BUFFER, P.vbo);
     glDepthMask(GL_FALSE); glEnable(GL_BLEND); glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ZERO, GL_ONE); glDisable(GL_CULL_FACE);
     for (size_t k = 0; k < on.size();) {

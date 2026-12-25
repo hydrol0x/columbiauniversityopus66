@@ -5,6 +5,7 @@
 #include "fall.h"
 #include "lists.h"
 #include "meter.h"
+#include "distant.h"
 #include "render.h"
 static const float SIDE = 96, REACH = 220;
 static vec3 heading(const WeatherNow& w) { const float down = w.snow > w.rain ? 1.15f : 7.f, t = std::min(w.snow > w.rain || w.rain <= .01f ? .22f : .45f, w.mean * .9f / down);      /* gusts and eddies carry it under what a steady wind would leave dry */ return normalize(vec3{std::cos(w.blow) * t, std::sin(w.blow) * t, -1}); }
@@ -30,7 +31,7 @@ void Renderer::overhead(const Camera& cam) {
     f.ok = true; f.dir = dir; f.at = c; const mat4 v = lookDir({0, 0, 0}, dir, {0, 1, 0}); const vec4 q = v * vec4{c.x, c.y, c.z, 1}; const float tx = SIDE / N, x = std::floor(q.x / tx) * tx, y = std::floor(q.y / tx) * tx, r = SIDE / 2; f.m = ortho(x - r, x + r, y - r, y + r, -q.z - REACH * .7f, -q.z + REACH * .3f) * v; f.mi = inverse(f.m);
     vec4 pl[6]; frustum(f.m, pl); auto& L = f.list; L.runs.clear(); L.pick.clear(); for (auto& o : cells) if (seen(pl, o.lo, o.hi)) for (int i = o.first; i < o.last; i++) if (seen(pl, chunks[size_t(i)].lo, chunks[size_t(i)].hi)) L.runs.add(chunks[size_t(i)]);
     const int keep = crowns; crowns = 3; choose(L.pick, pl, cam.p, 1.2f, true, 400.f); standing(L.pick); crowns = keep; arrange(L, L.pick, nullptr); List* mine = &L; send(&mine, 1, f.dyn);
-    glBindFramebuffer(GL_FRAMEBUFFER, f.fMap); glViewport(0, 0, N, N); glEnable(GL_DEPTH_TEST); glDepthMask(GL_TRUE); glDepthFunc(GL_LEQUAL); glClear(GL_DEPTH_BUFFER_BIT); glEnable(GL_POLYGON_OFFSET_FILL); glPolygonOffset(1.f, 2.f); glUseProgram(pShS.id); glUniformMatrix4fv(pShS.u("uLVP"), 1, 0, f.m.m); glDisable(GL_CULL_FACE); glBindVertexArray(vaoS); drawRuns(L.runs);
+    glBindFramebuffer(GL_FRAMEBUFFER, f.fMap); glViewport(0, 0, N, N); glEnable(GL_DEPTH_TEST); glDepthMask(GL_TRUE); glDepthFunc(GL_LEQUAL); glClear(GL_DEPTH_BUFFER_BIT); glEnable(GL_POLYGON_OFFSET_FILL); glPolygonOffset(1.f, 2.f); glUseProgram(pShS.id); glUniformMatrix4fv(pShS.u("uLVP"), 1, 0, f.m.m); glDisable(GL_CULL_FACE); glBindVertexArray(vaoS); drawRuns(L.runs); Distant::cast(*this, f.m.m, pl, -1);
     drawInst(L, pShI, [&](Prog& p) { glUniformMatrix4fv(p.u("uLVP"), 1, 0, f.m.m); if (&p == &pShI[2]) bind(0, GL_TEXTURE_2D_ARRAY, texLeaf, p, "uLeaf"); }); glDisable(GL_POLYGON_OFFSET_FILL); glEnable(GL_CULL_FACE);
 }
 void Renderer::lying(const Camera& cam) {

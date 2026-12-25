@@ -1,7 +1,7 @@
 #!/bin/sh
 # Builds the browser version into build-web/site: the engine without anything that builds the world, the world cooked for every tier by the finished native build in build/, and the page.
 # Needs emscripten (3.1.60 or newer), Python with Pillow and NumPy. Building the world and writing it down as it is (build-web/cooked3) takes a minute or two and 8 GB, each tier made from that three minutes and 4 GB; without a
-# graphics card start it with "xvfb-run -a". TIERS="0 1" cooks only these; KEEP3=1 takes the build-web/cooked3 that is there; SKIPCOOK=1 takes all blocks that are there.
+# graphics card start it with "xvfb-run -a". TIERS="0 1" cooks only these; KEEP3=1 takes the build-web/cooked3 that is there, with its far squares; SKIPCOOK=1 takes all blocks that are there.
 set -e
 cd "$(dirname "$0")/.."; mkdir -p build-web/o build-web/site
 python3 tools/check_shaders.py
@@ -17,8 +17,11 @@ em++ -O3 -msimd128 $O -o build-web/engine.js -Wl,--gc-sections -Wl,--wrap=stbi_l
   -s EXPORTED_FUNCTIONS=_malloc,_free -s EXPORTED_RUNTIME_METHODS=ccall,UTF8ToString,HEAPU8,HEAPF32 -s INVOKE_RUN=0 -s MODULARIZE=1 -s EXPORT_ES6=1 -s EXPORT_NAME=createEngine -s ENVIRONMENT=web -s INCOMING_MODULE_JS_API=canvas,wasmBinary,print,printErr,locateFile,onAbort -Wl,--error-limit=0 ${LINK:-}
 if [ -z "$SKIPCOOK" ]; then
   export NOPICS=1; [ -n "$KEEP3" ] && [ -f build-web/cooked3/world.blk ] || build/morningside --cook build-web/cooked 3
+  # what stands farther off (docs/FAR.md), made from the same world: most of an hour the first time. Without it (NOFAR=1) every tier keeps light versions of the still world, half a gigabyte more on the graphics card
+  [ -n "$NOFAR" ] || [ -f build-web/cooked3/far.blk ] || { build/morningside --far build-web/cooked3 build-web/cooked3; build/morningside --plants build-web/cooked3 build-web/cooked3; }
   for t in ${TIERS:-0 1 2}; do build/morningside --tex 128 --cooked build-web/cooked3 --cook build-web/cooked "$t"; done      # one program after the other: none needs more than one tier takes
 fi
+for d in build-web/cooked[012]; do if [ -d $d ] && [ -f assets/world/seen.blk ]; then cp assets/world/seen.blk $d/; fi; done      # what can be seen from where: the same for all of them (src/sight.cpp)
 python3 tools/web_bundle.py
 tools/fetch_vision.sh web/vision; [ web/bodies/7.bin -nt assets/person/cast.bin ] && [ web/bodies/7.bin -nt tools/person/web_bodies.py ] || python3 tools/person/web_bodies.py web/bodies      # what avatar.js finds a face with, and the bodies for its portraits: both belong to web/ and are copied with it
 (cd web && tar cf - --exclude=./dev --exclude=./test .) | tar xf - -C build-web/site      # the page
