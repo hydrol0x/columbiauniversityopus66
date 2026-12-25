@@ -2,6 +2,19 @@
 Engine axes: +x along 116th St toward Amsterdam, +y uptown, z up, metres. Building box x -29.8..29.9, y -30.8..30.1, z 46.5..87.7. McKim, Mead & White 1895-97. Interior landmark LP-1118 (1981: vestibule, reading room, encircling hallways, upper gallery level).
 Marks: [D] documented by a source, [M] measured in the engine model (src/b_low.cpp), [E] estimated here, [G] guess to be checked on a photo.
 
+## 0. What photographs and the plan settled [P] (built so in src/in_low.cpp; where the pages below say otherwise, this holds)
+Seen: the report LP-1118 with its plan and three photographs (s-media.nyc.gov), Commons (MMDA 2019, "Visitor center" 2018 which really shows the Rotunda, "Low Library2" of about 1905, "Trustees room MG 0908", "Uniwersytet Columbia"), Flickr 15767699098, 15953150661, 3242827097, 25935639298, 30290155116, WikiCU.
+- Level: **four steps up from the vestibule (50.35) to walk AND Rotunda (50.97)**, none down. Octagon 21.3 m across, long sides 16.7, short 3.3; opening between the piers 13.5; column axes at +-1.45 and +-4.35, 11.87 from the middle.
+- Columns of the Rotunda: polished granite, **near black with a breath of green, a pale vein here and there**, black bases, capitals of dark gilt bronze with a gilded neck. The pair to the vestibule: Connemara, olive and brown in swirling beds. Shafts in drums.
+- Entablature: plain architrave, frieze of sunk panels with a **laurel wreath over every column**, dentils. Parapet of **posts over the columns and panels of St Andrew's crosses**. Statues stand on the posts of the north side.
+- Piers: grey limestone in courses, corner strips; an impost with dentils at the springing, in its frieze **small gilt letters**: PHILOSOPHY (north-east), LAW (north-west), MEDICINE, THEOLOGY; a square bronze grille half way up; bronze tablets of the BENEFACTORS OF THE UNIVERSITY.
+- Arches: plain band, **two rows of fifteen coffers with roses**, archivolt of several fasciae with radial joints. Pendentives: greenish ground, three panels in mouldings, a **disc of old gold in a round frame**. Dome dark blue to black, a light in its crown. Lunettes: four stout mullions, crosses with bosses.
+- Between columns today: curtains of gold cloth, oak screens (backs of the old cases) with iron gates, a platform on the north side, stacking chairs. Floor dark, polished, plain.
+- Vestibule: limestone pilasters with gilt capitals, walls **ochre with olive panels in egg mouldings and a key band**, nine coffers of old cream, a six-sided lantern of gilt bronze, globes on iron posts on marble blocks, doors marked TRUSTEES (right) and to the visitors' room (left) up side steps, balcony over the entrance. Athena: three crests, griffins, snakes on the aegis, on a tapering fluted square pedestal inside a bronze wreath; the signs are **figures** in bronze on eight marble panels.
+- Oval halls behind the piers with four standing lamps each, each with a double stair that runs out to the window in the cut corner. Two storeys of 34 risers reach the gallery at 61.80.
+- Trustees' Room: north wall curved, stone chimney-piece across the north-east corner, oak panels in tiers, white ceiling of octagons and rounds, brass chandelier in two tiers with shades, table round an open middle, chairs of light blue leather.
+Still guessed: floor of the walk after the words of the report only, size and colours of its panels, the third-floor hall, who is on the portraits (ours are nobody).
+
 ## 1. Plan and levels
 Greek cross, central octagonal hall, octagonal ambulatory round it, four corner staircases, four projecting arms [D: LPC, NPS].
 Outside wall line [M]: arms half width 16.75, south wall at y -29.45 (portico back wall y -27.5), north wall 29.55; east/west wings to x +-29.35 with half width 16.75; re-entrant corners cut at 45 deg between (16.75,21.05) and (21.05,16.75) on every side. Take .75-.8 m wall thickness [E].
