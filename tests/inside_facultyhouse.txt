@@ -13,3 +13,15 @@ d4_window overcast 272.4 -49.2 57.35 58 -2 74
 d5_carpet overcast 269.6 -36.4 57.3 210 -30 66
 d6_wine overcast 265.6 -36.4 57.2 192 -4 60
 d7_out overcast 277.2 -42.1 57.3 4 0 60
+g1_gardenhall overcast 268.2 -37.2 44.15 312 0 80
+g2_drive overcast 280.6 -42.6 44.15 158 0 80
+g3_gardenroom overcast 273.2 -44.6 44.15 312 -2 82
+g4_garden_back overcast 280.8 -51.3 44.15 128 0 80
+m1_seminar overcast 263.6 -31.9 48.05 338 4 82
+m2_park overcast 275.6 -51.0 48.05 72 4 80
+m3_screen overcast 268.8 -30.2 48.05 262 2 80
+m4_ceiling overcast 276.0 -36.0 48.0 60 34 80
+l1_bar overcast 277.6 -31.2 44.1 270 -4 76
+l2_bottles overcast 277.4 -34.9 44.0 270 0 60
+q1_leaf overcast 262.0 -31.6 57.3 10 -4 50
+q2_water overcast 273.2 -42.6 57.3 222 -8 60

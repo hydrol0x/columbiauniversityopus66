@@ -6,7 +6,9 @@ The best measured interior of this group: the event office publishes room sizes,
 - **Fourth floor**: from the stair one comes through a **round-headed door of oak with a fan of ten rays and glazed leaves** into an inner room under a shallow vault with slats of oak, lit by a cove; a wide opening leads on to the room along the windows with a flat ceiling between beams. A path of large pale tiles runs straight through; the rest is **carpet: dark ground, a net of tan laths on the slant, teal flowers at the crossings, a rose in every field**.
 - Lamps: drums about 1.4 m wide of **ribbed glass rods between hoops of black iron**, bulbs inside, spokes below. Dado of grey-brown cloth under a black rail, white sashes of three by four panes, framed prints.
 - A wall of **wine cupboards**: oak case, five by three cherry doors, bottles lying behind glass. Buffets of dark laminate on steel legs with black and blue pans, bread on trays.
-Everything on the other floors still rests on the published sizes and words below; the hall, lounge, stair and ballroom are our arrangement. Floor 2 is not built (its door is shut).
+Everything on the other floors still rests on the published sizes and words below; the hall, lounge, stair and ballroom are our arrangement.
+- **Added on the published sizes** [G but for size]: the garden hall, from the entrance hall to the door on the drive (282.0, -40.425), which opens; Garden Room 1 (8.85 by 8.1 m, tables in three rows before a screen); the Seminar level, one great room round the corner of the house like the ballroom over it (50 chairs stand there; it is said to hold 250), plaster beams, tall windows with curtains; in the lounge a bar with bottles before a mirror; on the fourth floor wired glass in the leaves of the arched door [P] and a rack with water beside the buffet [P].
+- Not built: Garden Room 2 and the other meeting rooms.
 
 ## 1 Floors
 Four public floors, 13 meeting rooms, 38,000 sq ft [D].

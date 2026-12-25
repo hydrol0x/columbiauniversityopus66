@@ -7,3 +7,7 @@ w4_window overcast 158.6 .2 48.15 0 0 70
 w5_night at:1222-1900:clear 157.0 -3.0 48.15 104 10 78
 w6_library_sun at:0620-1700:clear 157.8 11.0 54.75 236 0 78
 w7_avenue overcast 152.2 8.3 54.75 180 -10 70
+w8_salone overcast 152.4 -1.0 43.45 -18 0 84
+w9_exhibition_sun at:0925-1530:clear 152.2 8.2 43.45 70 0 82
+w10_exhibition_night at:1222-1900:clear 155.2 17.3 43.45 232 0 82
+w11_passage_sun at:0925-1530:clear 150.8 1.2 43.45 -92 0 76

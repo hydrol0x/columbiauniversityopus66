@@ -5,3 +5,10 @@ w3_dining_sun at:0925-0930:clear 272.6 -49.0 57.35 62 0 74
 w4_dining_night at:1222-1900:clear 270.0 -40.2 57.35 122 10 80
 w5_out overcast 277.8 -42.1 57.3 2 -2 60
 w6_ballroom at:0620-0900:clear 268.4 -46.0 53.3 28 -2 78
+x1_drive overcast 288.6 -40.4 44.0 180 4 64
+x2_gardenhall at:0925-1000:clear 268.2 -37.2 44.15 312 0 80
+x3_gardenroom at:0925-1000:clear 280.8 -51.3 44.15 128 0 80
+x4_seminar_am at:0925-1000:clear 263.6 -31.9 48.05 338 4 82
+x5_seminar_pm at:0925-1530:clear 275.6 -51.0 48.05 72 4 80
+x6_seminar_night at:1222-1900:clear 268.8 -30.2 48.05 330 2 80
+x7_bar at:0925-1530:clear 277.6 -31.2 44.1 270 -4 76
