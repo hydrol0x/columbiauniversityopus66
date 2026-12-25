@@ -140,6 +140,9 @@ void metalwork(int mat, vec3 gN, vec3 T, vec3 B, float dist, vec3 tint, vec3 bas
     else if (IS(CHROME)) { alb = base * tint; rough = mr.x + .10 * ramp(.6, .2, q.mot) + .05 * q.run; metal = 1.; nk = .06; }
     else { alb = mix(vec3(.022), vec3(.085, .079, .070), .10 + .45 * q.mot * q.mot + .2 * sat(up)) * mix(1., tl, .5); rough = .82 + .2 * (q.rgh - .5); nk = .5; }      // tyres and cable: grey with road dust
 #ifdef INST
+    if ((IS(PAINTM) || IS(ALUM)) && dist < 24. && abs(n.z) < .5) {      // dents in sheet metal: boxes, cabinets, doors, bins, mostly low down where carts and feet reach
+        bool sx = abs(n.x) > abs(n.y); vec2 q = sx ? p.yz : p.xz, c = floor(q / .42), h = hash22(c + floor(off.xy * 13.) + (sx ? 71. : 9.) + sign(sx ? n.x : n.y) * 5.); if (h.x < .16) { vec2 h2 = hash22(c * 1.9 + h * 30.), r = q - (c + .25 + .5 * h2) * .42; r = mat2(.8, .6, -.6, .8) * r * vec2(1., 1.7); float R = .030 + .070 * h.y * h.y, g = exp(-dot(r, r) / (R * R)); vec2 s = r / R * g * (.10 + .10 * h2.x); dn += sx ? vec3(0., s) : vec3(s.x, 0., s.y); }
+    }
     dn = vec3(dn.x * vYaw.x - dn.y * vYaw.y, dn.x * vYaw.y + dn.y * vYaw.x, dn.z);
 #endif
     dn -= gN * dot(dn, gN); N = normalize(gN + dn * nk * ramp(26., 6., dist) - fur); rough = clamp(rough, .05, 1.);
