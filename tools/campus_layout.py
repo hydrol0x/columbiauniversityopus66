@@ -872,7 +872,7 @@ flat_kerbs()
 for x, y, w, h in ((-86.55, LY(4.81, 1), 1.2, 1.2), (-86.55, LY(4.81, -1), 1.2, 1.2), (-91.13, LA, 1.2, 1.2), (-95.54, LA, 1.22, 1.26)):
     strip(x - w / 2, y, x + w / 2, y, h, 9, t=[202, 202, 194]); EDGING[-1]["k"] = "slab"; w, h = w / 2, h / 2
     for q in ((x - w, y + h, x + w, y + h), (x + w, y + h, x + w, y - h), (x + w, y - h, x - w, y - h), (x - w, y - h, x - w, y + h)): band(*q, "s", at=1)
-for y0, y1 in ((LY(3.52, -1), LY(3.52, 1)),): band(LX, y0, LX, y1, "Ss", at=-1); band(LX - .35, y0, LX - .35, y1, "Ss", at=1); band(-93.55, y0 + .7, -93.55, y1 - .7, "Ss", at=-1)
+for y0, y1 in ((LY(3.52, -1), LY(3.52, 1)),): band(LX, y0, LX, y1, "Ss", at=-1); band(LX - .35, y0, LX - .35, y1, "Ss", at=1);
 for d in (1.80, .66):
     for e in (1, -1): band(-93.43, LY(d, e), -88.2, LY(d, e), "s")
 for x in (-91.79, -90.47): band(x, LY(3.62, -1), x, LY(3.62, 1), "s")

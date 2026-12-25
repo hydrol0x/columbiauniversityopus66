@@ -55,11 +55,13 @@ struct Work {
             for (int i = 0; i < n; i++) { Poly p{r.at(c[size_t(i)] + j, v0 + j), r.at(c[size_t(i) + 1] - j, v0 + j), r.at(c[size_t(i) + 1] - j, v1 - j), r.at(c[size_t(i)] + j, v1 - j)}; Tint q2 = shade(t); float lift = .0012f + .0009f * g.gauss(); vec2 off{g.f() * 7, g.f() * 7}; for (auto& s : clear(p, j)) slab(s, r.d, q2, clampf(lift, 0, .003f), off); } }
         remember(r, true); mStrip += r.L;
     }
+    std::vector<Rect> halo;      // round a drain in the bricks runs a border of its own (paving.cpp): bands and single courses stop at it
     // one brick of the border: its face is one whole brick of the herringbone sheet, half a joint round it
     void brick(const Rect& r, bool along) {      // along: the brick's length runs along r.d
         Poly p{r.at(0, 0), r.at(r.L, 0), r.at(r.L, r.w), r.at(0, r.w)}; const int i = g.i(14), j = g.i(4); const bool f = g.f() < .5f, h = g.f() < .5f; b.tint = {};
         auto uv = [&](vec2 q) { float u = dot(q - r.o, r.d) / r.L, v = dot(q - r.o, r.s()) / r.w, s = along ? u : v, t = along ? v : 1 - u; if (f) s = 1 - s; if (h) t = 1 - t; float A = i * BW + j * BL + clampf(s, .001f, .999f) * BL, B = -i * BW + j * BL + clampf(t, .004f, .996f) * BW; return vec2{(A - B) * SHEET, (A + B) * SHEET}; };
-        for (auto& c : clear(p, .0015f)) { if (area(c) < 1.2e-4f) continue; std::vector<uint32_t> id; vec2 m{0, 0}; for (auto& q : c) m = m + q * (1.f / c.size()); float zm = gz(m); for (auto& q : c) { float z = gz(q + (m - q) * .12f); if (std::fabs(z - zm) > .03f) z = zm; vec2 t = uv(q); uint32_t k = b.vert({q.x, q.y, z}, {0, 0, 1}, t.x, t.y, M_HERRINGBONE); b.v[k].ex[1] = 1; id.push_back(k); } for (size_t k = 1; k + 1 < id.size(); k++) b.i.insert(b.i.end(), {id[0], id[k], id[k + 1]}); }
+        std::vector<Poly> v = clear(p, .0015f); for (auto& r2 : halo) { if (std::fabs(r2.o.x - r.o.x) + std::fabs(r2.o.y - r.o.y) > 25) continue; std::vector<Poly> o; for (auto& q : v) for (auto& n : minus(q, r2, 0)) o.push_back(n); v.swap(o); }
+        for (auto& c : v) { if (area(c) < 1.2e-4f) continue; std::vector<uint32_t> id; vec2 m{0, 0}; for (auto& q : c) m = m + q * (1.f / c.size()); float zm = gz(m); for (auto& q : c) { float z = gz(q + (m - q) * .12f); if (std::fabs(z - zm) > .03f) z = zm; vec2 t = uv(q); uint32_t k = b.vert({q.x, q.y, z}, {0, 0, 1}, t.x, t.y, M_HERRINGBONE); b.v[k].ex[1] = 1; id.push_back(k); } for (size_t k = 1; k + 1 < id.size(); k++) b.i.insert(b.i.end(), {id[0], id[k], id[k + 1]}); }
         bricks++;
     }
     void courses(vec2 a, vec2 e, const char* c, int side) {      // courses laid outward from the line a-e, on its left (1) or right (-1): s stretchers, S soldiers
@@ -83,7 +85,7 @@ struct Work {
         const float f = k == "drain" ? .010f : .022f; b.tint = k == "grate" ? Tint{70, 70, 72} : k == "drain" && r.w > .15f ? Tint{150, 155, 146} : Tint{120, 124, 122}; const Mat m = M_CONCRETE; const float u = f / 2; bar(r.at(0, u), r.at(r.L, u), f, .001f, m); bar(r.at(r.L, r.w - u), r.at(0, r.w - u), f, .001f, m); bar(r.at(u, r.w - f), r.at(u, f), f, .001f, m); bar(r.at(r.L - u, f), r.at(r.L - u, r.w - f), f, .001f, m);
         if (k == "cover") { const float g0 = f + .004f; Poly p{r.at(g0, g0), r.at(r.L - g0, g0), r.at(r.L - g0, r.w - g0), r.at(g0, r.w - g0)}; size_t v0 = b.v.size(); slab(p, r.d, Tint{186, 194, 194}, .001f, {g.f() * 5, g.f() * 5}); for (; v0 < b.v.size(); v0++) b.v[v0].mat = M_CONCRETE; }
         else { const float pitch = k == "drain" ? .024f : .036f, wd = k == "drain" ? r.w > .15f ? .016f : .009f : .020f; int n = int((r.L - 2 * f) / pitch); for (int i = 1; i <= n; i++) { float x = f + (r.L - 2 * f) * i / (n + 1); bar(r.at(x, f), r.at(x, r.w - f), wd, -.0005f, m); } if (r.w > .2f) bar(r.at(f, r.w / 2), r.at(r.L - f, r.w / 2), .02f, 0, m); }
-        remember(r, true); b.tint = {};
+        remember(r, true); b.tint = {}; if (k == "drain" && cls(r.at(r.L / 2, -.2f)) == "brick" && cls(r.at(r.L / 2, r.w + .2f)) == "brick") { const float B = .326f; halo.push_back({r.at(-B, -B), r.d, r.L + 2 * B, r.w + 2 * B}); }
     }
     // ---- kerbs ----
     struct Node { vec2 p, in, c, V, m; float R; int turn; float s; };      // outer face, inward normal; on a rounded corner centre, radius and the point where the inner faces meet
