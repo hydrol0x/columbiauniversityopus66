@@ -53,10 +53,20 @@ Closing the socket is logging out: the character then walks on by itself.
 
 Where such a character is follows from its id, the place and time it was left at and the clock alone, so that every browser shows the same without the server sending anything: time is cut into slots of ten minutes; for each slot hash(id, slot) names an anchor on the campus paths (nav.bin); it walks from anchor to anchor and spends the rest of the slot standing, sitting or looking at its telephone.
 
+## Interiors
+
+Buildings one can enter (docs/INTERIORS.md) have a plan and a pack each. The plans are part of the first download; a pack (`inside/NAME-hash.pak`, .3 to 3 MB; `index.json` has the file under `inside.NAME`) is fetched when the player comes within 45 m of the building.
+
+    Module.needInside(name)                                 the engine asks (a function the page gives to createEngine)
+    on_inside(const char* name, const uint8_t* data, int size)      the page hands it over, size 0 if it could not be had; the engine copies it, unpacks some milliseconds a frame and sends it to the graphics card 512 KB a frame
+
+Until it is there the doors stay shut and nobody can walk in. One building is kept at a time: about 25 MB on the graphics card and 5 MB beside it.
+
 ## The page and the engine
 
 C functions exported to the page (src/online.cpp); strings are UTF-8:
 
+    on_inside(const char* name, const uint8_t* data, int size)      (src/inside.cpp) see Interiors above
     on_clock(double unixNow)
     on_me(const char* look)                                 my own look
     on_spawn(float x, float y, float yawDeg)

@@ -1,0 +1,117 @@
+# Interiors
+
+How a building of the campus gets an inside one can walk into. Each interior is one file, `src/in_NAME.cpp`, written with the kit in `src/inside_kit.h`; nothing shared has to be edited, so many can be written side by side. `src/in_low.cpp` (vestibule, Rotunda, gallery and stair of Low Memorial Library) is the example to read beside this page, `src/in_testroom.cpp` the smallest one there is.
+
+    src/in_NAME.cpp        the interior, in the coordinates of the campus
+    src/inside_kit.*       the kit: rooms, openings, walls, ceilings, vaults, orders, stairs
+    src/inside_things.cpp  furniture, fittings, lamps
+    src/inside_mats.h      what surfaces are made of;  shaders/inside.frag draws them
+    src/inside_bake.cpp    traces the light, writes assets/inside/NAME.plan and NAME.pak
+    src/inside_pack.cpp    the pack
+    src/inside.cpp         the running program: doors, loading, what is seen, drawing, walls to bump into
+
+The program itself runs neither the kit nor your file. It reads the plan (a few lines of text: hulls of the rooms, doors, windows) at the start and fetches the pack (meshes, light, reflections, collision) when somebody comes near. So **what you write is seen only after the bake**, and both files are committed with the source.
+
+## The way to work
+
+```bash
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER_LAUNCHER=ccache && ninja -C build -j3
+```
+
+A new `src/in_NAME.cpp` needs the `cmake` line once. Look at the interior alone, without the campus (15 to 40 s, 1.3 GB; the light is traced roughly when the source is newer than the pack):
+
+```bash
+NOPICS=1 xvfb-run -a ./build/morningside --inside NAME tests/inside_NAME.txt OUTDIR --size 960 540 --frames 16 --tex 512
+```
+
+The list has the lines of `--shots`: `name light x y z yaw pitch fov` with z as surveyed. Then the real light (one to two minutes on four cores) and the pictures with it:
+
+```bash
+./build/morningside --insidelight NAME
+```
+
+At last in its place, with the doors and what is seen through the windows. This builds the campus: 7.6 GB, some minutes.
+
+```bash
+NOPICS=1 heavy timeout 560 xvfb-run -a ./build/morningside --shots tests/inside_NAME_world.txt OUTDIR --size 960 540 --frames 16 --tex 512
+heavy timeout 500 ./build/morningside --walk tests/walks.txt
+```
+
+In a list for `--shots` a line `doors open`, `doors shut` or `doors by themselves` holds the doors of all interiors; without it a door is open when the camera stands before it. For `--walk` write a line
+
+    route NAME x y z  X Y Z  yaw:metres yaw:metres ...
+
+(also without the campus, in seconds: `./build/morningside --insidewalk NAME FILE`, which walks the lines that begin with `route`) that starts on the floor at height z, goes round corners and has to end at X Y Z. Write one through the door and one up every stair.
+
+Useful in the environment: `KITCOUNT=1` which part of the kit made how many corners, `PACKSTAT=1` what takes how much of the file, `CORNERS=n` about how many corners the light may add (120000), `TOL=.05` how far off light may be along an edge before it is halved, `RAYS=fine` with `--inside` for the light of the bake, `QUICK=1` with `--insidelight` for a rough pack, `NOINSIDE=1` the campus without interiors.
+
+**Targets for a building**: up to 150,000 corners before the light and 300,000 after it, a pack of .3 to 3 MB, 20 MB on the graphics card. Low, about the grandest there is, takes 2.9 MB and 18 MB.
+
+## An interior
+
+```cpp
+#include "inside_kit.h"
+using namespace inside;
+namespace {
+const float X0 = 10, Y0 = 20, X1 = 22, Y1 = 29, FL = 46.5f, H = 4.2f;      // dimensions in constants: photographs may correct them
+void build(Kit& k) {
+    k.room("Hall", {{{X0, Y0, FL}, {X1, Y1, FL + H}}});
+    k.entrance({16, Y0 - .6f}, 0, 1.8f, FL, FL + 2.7f);                    // openings first ...
+    for (float x : {12.f, 20.f}) k.window({x, Y0 - .6f}, 0, 1.4f, FL + .9f, FL + 3.3f);
+    WallLook w; w.dado = 1.05f; w.crown = .3f;
+    k.walls(rect(X0, Y0, X1, Y1), FL, FL + H, w);                          // ... then the walls, which cut themselves
+    k.floor(rect(X0, Y0, X1, Y1), FL, look::PARQUET);
+    k.coffers({X0, Y0}, {X1, Y1}, FL + H, 4, 3, .2f, .3f, look::CEILING, look::CEILING);
+    k.readingTable({16, 25, FL}, 0, 3.6f, 1.2f, 3);
+    k.chandelier({16, 24.5f, FL + H}, 1.4f, .5f, 6, 6000);
+}
+Reg reg("hall", "Some Hall", build);                                       // the name of the files, and the title
+}
+```
+
+- **Coordinates** are those of the campus (x east, y north, z as surveyed), as in `src/b_*.cpp`. Take the places of doors and windows, the thickness of walls and the level of the floors from there: the glass and the leaves outside stay where they are, and the inside has to meet them.
+- **Yaw** is that of facades: 0 faces south, PI/2 east, PI north, -PI/2 west. A blackboard with yaw 0 hangs on the *north* wall and faces south. Doors and windows of the outer walls have the yaw of the facade they are in.
+- **A room** begins with `k.room(name, hulls)`; everything after it belongs to it until the next `room` or `k.in(number)`. Hulls are boxes: together they hold all the air of the room, up to the inner faces of the walls. What the campus has built inside of them (lids, roofs, dark planes behind doors) vanishes when the interior is there. Rooms are what is left out when no opening shows them, so make them of what is seen together: a stair with all its floors is one room, a corridor another.
+- **Reflections** are taken from one point of each room, its middle 1.7 m up unless a third argument of `room` names a better one. Keep it out of columns and tables.
+
+### Openings
+
+| | |
+|---|---|
+| `entrance(at, yaw, w, z0, z1, leaves, leafH, in)` | A door of the building. `at` lies on the outer face. The model that hangs there now is taken apart: what lies within `leafW` and below `leafH` swings, hung `in` metres behind the face; the rest stays as its frame. Nobody has to open it: it swings when a walker comes near. |
+| `window(at, yaw, w, z0, z1, Frame, arch)` | `at` on the outer face, z1 the top (the crown of an arch). Daylight comes in by it, the campus is seen through it (the panes outside are left out for an eye inside), the sun throws its patch. `Frame` is the sash as seen from inside, standing `at` metres behind the outer face: put it just behind the one of `b_NAME.cpp` with the same bars. |
+| `opening(at, yaw, w, z0, z1, a, b, arch)` | From room a to room b, `at` in the middle of the wall between them. |
+| `door(at, yaw, w, z0, h, DoorLook)` | A door that stays shut, `at` on the face of the wall. |
+| `niche(...)` | Sunk into a wall. |
+
+An opening that meets no wall is reported by name of place. Give every window that the facade has; one left out only stays dark from inside.
+
+### Surfaces
+
+A `Look` is a material, a tint and two numbers whose meaning stands beside each material in `src/inside_mats.h`; `namespace look` has the common ones (`look::OAK`, `ISTRIAN`, `CARRARA`, `TERRAZZO`, `GILT`, `CEILING` ...). `look::OAK.tint({120, 80, 50})` is the same in another colour, `.args(4, 14)` with other numbers. Tints are roots of the albedo: `rgb(.6, .55, .5)` makes one from measured values. White paint is about 236, no wall is 255.
+
+Coordinates of texture come with the kit: metres along a wall and up it, metres on floors. Boards take their grain from the longer side of a quad.
+
+### Light
+
+Every lamp of `inside_things.cpp` is drawn and lit at once; the numbers are lumens (a bulb of 60 W: 800; a globe in a hall: 2000 to 4000; a troffer: 3200). `k.light(p, lm, way)` is light without a lamp, for coves and spots. `lampsByDay` says how much of it burns on a bright day. The sun and the sky need nothing: they are traced through the windows, for every hour.
+
+What is `ghost` throws no shade (panes), what is `soft` stops nobody (mouldings, lamps, things on tables). Mouldings of the kit are soft by themselves.
+
+### Things
+
+Whatever stands about more than once is a *thing*: `int id = k.thing("my_stool", {8, 25, 1e9f}, [&](int lod) { ... });` models it round its foot, front towards -y, once for each distance (up to 8 m, 25 m, beyond), with `k.block(lo, hi)` for what one bumps into; `k.put(id, place, yaw, scale, tint)` sets it down. A look `.dyed()` takes the tint of the copy. `k.model("alma_mater")` makes a thing of a model in `assets/models`; its third argument may change or drop corners (`bust()` in `in_low.cpp` makes a bust of a statue). Copies are cheap, their models are not: 5,000 corners for something seen from half a metre, 500 from 10 m on.
+
+`KITCOUNT=1` shows where corners go. The usual culprits are arches in many steps, coffers with many steps to their profile, and carved models.
+
+## How it works
+
+**Light.** `inside_bake.cpp` divides the surfaces coarsely, traces windows (the sky behind them shines with strength one, less over the roofs across the way), lamps and the spots of sunlight for six places of the sun, and lets the light go round four times. Then edges along which it bends are halved, worst first, and every corner is traced finely. Each corner keeps the daylight, the lamps (brightness and colour) and the bounce of six suns; `inside.vert` adds them up for the moment that is shown. The sun's own patches are not baked: they come from the shadow maps, through the real windows, with the interior standing in the maps. Things get light from six sides at two heights with each copy. A picture of the room from its middle, in five degrees of blur, is what polished stone and gilding mirror, beside the reflections of the picture itself. A grid of light in the air stands in for the campus's own while one is inside: people are lit by it.
+
+**Doors and shells.** `inside::open()`, the last step of `buildAll`, cuts what the plan asks for out of the still world into models of their own: `in_NAME_plug` (what closed the shell behind a door; there until the interior is), `in_NAME_dark` (the dark planes behind windows; away while the eye is inside), leaves that turn.
+
+**What is seen.** From the eye's room the openings are followed from room to room, each narrowing the part of the picture that can show the next. The world outside is drawn only as far as doors and windows show it. From outside an interior is drawn only through a door that stands open within 60 m.
+
+**Memory.** Natively the packs of the three nearest buildings within 80 m are kept, in the browser one within 45 m ([ONLINE.md](ONLINE.md), Interiors). They are read on a thread of their own, or some milliseconds a frame in the browser, and go to the graphics card in pieces.
+
+**Walking.** Triangles that are not soft, blocks of things and unseen fences along railings are a mesh of their own, asked beside the campus's (`Bvh::also`) by walker, camera and sound.

@@ -30,7 +30,14 @@ for f in sorted(os.listdir(f'{R}/assets/textures/rooms')):      # pictures of ro
     p = f'{R}/assets/textures/rooms/{f}'
     if f.endswith('.txt'): core.append((f'assets/textures/rooms/{f}', open(p, 'rb').read())); continue
     im = Image.open(p); im = im.resize((im.size[0] // 2, im.size[1] // 2), Image.BOX if f.endswith('.jpg') else Image.NEAREST) if im.size[1] > 256 else im; b = io.BytesIO(); im.save(b, 'JPEG' if f.endswith('.jpg') else 'PNG', quality=80); core.append((f'assets/textures/rooms/{f}', b.getvalue()))
-index = {'core': {'files': [], 'parts': []}, 'lights': []}
+index = {'core': {'files': [], 'parts': []}, 'lights': [], 'inside': {}}
+os.makedirs(f'{O}/inside', exist_ok=True)
+for f in sorted(os.listdir(f'{R}/assets/inside')):      # interiors: their plans go with the world, their packs are fetched when somebody comes near (Module.needInside)
+    d = open(f'{R}/assets/inside/{f}', 'rb').read(); n, e = os.path.splitext(f)
+    if e == '.plan': core.append((f'assets/inside/{f}', d))
+    elif e == '.pak': q = f'inside/{n}-{hashlib.sha1(d).hexdigest()[:6]}.pak'; open(f'{O}/{q}', 'wb').write(d); index['inside'][n] = q
+for f in os.listdir(f'{O}/inside'):
+    if f'inside/{f}' not in index['inside'].values(): os.remove(f'{O}/inside/{f}')
 def write(name, items):
     parts, files, cur = [], [], bytearray(HEAD)
     def flush():

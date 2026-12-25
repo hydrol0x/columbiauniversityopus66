@@ -233,3 +233,7 @@ have_west_ramp_down  -102.8 72.3 0 9 0 17.0
 have_west_steps_down -103.4 72.2 270 5 0 8.0
 butler_west_ramp     -50 -206 0 24 0 45.5
 lerner_corner        -48 -189 -90 14 0 26.5
+# into Low by the great door, round Pallas Athena and down into the Rotunda; from there up the stair in the south-east corner onto the gallery (src/in_low.cpp)
+route low_in  0.35 -29.3 50.35  0 0 49.87  90:4.6 125:2.3 90:2.0 60:1.9 90:19.2
+route low_out  -1.6 -20 50.35  -0.85 -30.2 50.35  260:2.6 300:2.4 270:5.6
+route low_stair  8.9 -18 50.35  0 -14.6 60.94  270:8.0 0:6.45 90:6.5 180:6.5 90:4.95 180:8.85

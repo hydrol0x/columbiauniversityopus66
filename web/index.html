@@ -53,7 +53,7 @@ async function start(){
     if(!gl.getExtension('EXT_color_buffer_float'))throw Error('This graphics card cannot draw to high-range buffers, which the engine needs.');gl.getExtension('WEBGL_lose_context')?.loseContext();
     index=await(await fetch('index.json')).json();const sets=[index.core,index.lights[0]],T=sets.flatMap(s=>s.parts).reduce((a,p)=>a+p[1],0);let g=0;
     const tick=n=>{g+=n;$('bar').firstElementChild.style.width=100*g/T+'%';say('Downloading, '+Math.round(g/1e6)+' of '+Math.round(T/1e6)+' MB')};
-    eng=await createEngine({canvas:$('canvas'),print:t=>console.log(t),printErr:t=>console.warn(t),needLight:k=>{if(have.has(k))return false;light(k);return true}});
+    eng=await createEngine({canvas:$('canvas'),print:t=>console.log(t),printErr:t=>console.warn(t),needLight:k=>{if(have.has(k))return false;light(k);return true},needInside:n=>{const give=b=>{const p=b?eng._malloc(b.length):0;if(b)eng.HEAPU8.set(b,p);eng.ccall('on_inside',null,['string','number','number'],[n,p,b?b.length:0]);if(p)eng._free(p)};fetch((index.inside||{})[n]).then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>give(new Uint8Array(b))).catch(()=>give(null))}});
     for(const s of sets)store(s,await grab(s,tick));have.add(0);
     say('Building the campus. The page will pause for up to a minute.');await frame();await frame();
     const q=+$('q').value,c=$('canvas').getBoundingClientRect(),r=eng.ccall('web_start','number',['number','number','number','number','number','number','number'],[Math.round(c.width),Math.round(c.height),q?1024:512,[500,900,2500][q],[.65,.85,1][q],[.6,.8,1][q],[1024,2048,2048][q]]);

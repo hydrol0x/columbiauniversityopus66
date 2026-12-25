@@ -1,0 +1,9 @@
+# Low Library's interior in its place on the campus: from outside with the door shut and open, and out through door and windows
+o1_door_far overcast -0.15 -40 51.9 90 4 60
+o2_door_near overcast -0.15 -30.2 52.0 90 2 74
+o3_from_vestibule overcast -0.9 -18.2 52.0 268 0 70
+o4_rotunda_sun at:0925-1230:clear -7.2 6.5 51.5 -42 14 84
+o5_stair_window at:0925-1000:clear 11 -23.6 57.4 -20 0 74
+o6_gallery_sun at:0620-1640:fair 5.2 -12.5 62.55 118 0 84
+o7_night at:1222-1900:clear 0 -10.3 51.5 90 16 84
+o8_vestibule_day at:0925-1230:clear -0.15 -26.3 52.0 90 3 76
