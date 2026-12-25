@@ -39,6 +39,7 @@ No photograph of the inside could be opened. The lobby's stone, desk, pillars an
 - **Floor 9 and the bridges** to Pupin and Mudd: glass, tubes and pale blue panels after the shell. The doors at both far ends stay shut: the packs of two buildings are not joined.
 - Not built: classrooms 414 to 418, floors 2, 3, 6 to 8, 10.
 - Second look, 25 December 2026: light in Davis Auditorium and its lobby nearly white instead of orange; numbers of the rooms and sheets from meetings in the corridor of floor 9 are invented.
+- Third look the same day: seats and a banner in the main lobby and a banner in the auditorium's lobby are invented.
 
 ## 3. Ways in
 - Plaza: doors at (.35, 163.6) between single doors at x -1.2 and 1.9, sill 47.29 (paving 47.25) [C].

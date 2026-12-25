@@ -54,6 +54,7 @@ Storey 3.675 [C]; clear 2.75 in corridors, 3.1 in rooms [E]. Floor 4 up to 50.05
 - Upper floors: painted blocks, waxed vinyl tiles, black foot, hung ceiling with troffers, plum-coloured lift doors, high black tables with bentwood stools [P]. Not built; the same finishes are used for floor 1.
 - Not seen in any photograph: the lounge and hall on 120th Street [E], the lobby's south side, where the fourth lift is [G].
 - Second look, 25 December 2026: brighter mesh ceiling, more things on the tables and bags beside them; a seat with a rug in the round room and two banners on floor 1 are invented.
+- Third look the same day: sheets of the student teams, plants and the things on the porter's desk are invented.
 
 ## 4. Photographs to fetch
 - https://www.payette.com/projects/columbia-university-dsi-renovation/ , https://www.payette.com/project/columbiaseas/ , https://www.payette.com/news/columbia-mudd-hall-renovation-earns-leed-gold/ - Commons, lobby, perforated ceiling, DSI: the main source. (c) Payette/photographer.
