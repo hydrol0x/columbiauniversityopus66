@@ -11,7 +11,7 @@ void Bvh::build(std::vector<vec3> v, const std::vector<uint32_t>& ids, uint32_t 
         int bk = -1, bs = 0; float best = 1e30f; const int B = 12; auto area = [](vec3 l, vec3 h) { vec3 d = h - l; return d.x < 0 ? 0.f : d.x * d.y + d.y * d.z + d.z * d.x; };
         for (int k = 0; k < 3; k++) {
             float c0 = ax(cl, k), c1 = ax(ch, k); if (c1 - c0 < 1e-5f) continue; vec3 bl[B], bh[B]; int bn[B] = {0}; for (int q = 0; q < B; q++) { bl[q] = {1e30f, 1e30f, 1e30f}; bh[q] = -bl[q]; } float sc = B / (c1 - c0) * .9999f; uint32_t step = m > 200000 ? 7 : 1;
-            for (uint32_t i = j.a; i < j.b; i += step) { P& p = pr[ix[i]]; int q = int((ax(p.c(), k) - c0) * sc); bn[q]++; bl[q] = vmin(bl[q], p.lo); bh[q] = vmax(bh[q], p.hi); }
+            for (uint32_t i = j.a; i < j.b; i += step) { P& p = pr[ix[i]]; int q = std::max(0, std::min(B - 1, int((ax(p.c(), k) - c0) * sc))) /* where the middles lie one rounding step apart, far from zero, the product runs past the end */; bn[q]++; bl[q] = vmin(bl[q], p.lo); bh[q] = vmax(bh[q], p.hi); }
             float ra[B]; int rn[B]; vec3 l{1e30f, 1e30f, 1e30f}, h = -l; int c = 0; for (int q = B - 1; q > 0; q--) { l = vmin(l, bl[q]); h = vmax(h, bh[q]); c += bn[q]; ra[q] = area(l, h); rn[q] = c; } l = {1e30f, 1e30f, 1e30f}; h = -l; c = 0;
             for (int q = 1; q < B; q++) { l = vmin(l, bl[q - 1]); h = vmax(h, bh[q - 1]); c += bn[q - 1]; if (!c || !rn[q]) continue; float cost = area(l, h) * c + ra[q] * rn[q]; if (cost < best) { best = cost; bk = k; bs = q; } }
         }
