@@ -70,7 +70,7 @@ The free plan has room for 1 GB, 1,000 writes and 100,000 reads a day. The world
 ### 2. The page
 
 ```bash
-rsync -a --delete build-web/publish/site/ ../anish-bio/columbia/
+rsync -a --delete build-web/publish/site/ ../anish-bio/columbia/      # without rsync: mkdir -p ../anish-bio/columbia && cp -a build-web/publish/site/. ../anish-bio/columbia/
 cd ../anish-bio && git add columbia && git commit -m "Campus: new version" && git push
 ```
 
