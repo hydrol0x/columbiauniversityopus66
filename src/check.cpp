@@ -31,7 +31,7 @@ static float along(float t, float Key::* v) {
     const float h = K[k + 1].t - K[k].t, u = clampf((t - K[k].t) / h, 0, 1), u2 = u * u, u3 = u2 * u; return (2 * u3 - 3 * u2 + 1) * K[k].*v + (u3 - 2 * u2 + u) * h * tan(k) + (3 * u2 - 2 * u3) * K[k + 1].*v + (u3 - u2) * h * tan(k + 1);
 }
 struct Walk { vec3 at; float yaw = 0, pace = 1.3f, phase = 0; uint32_t id = 0; Bones was; bool any = false; };
-static bool walking = false, fresh = false, quit = false, done = false; static float now = 0; static std::vector<float> high /* the camera over the sea, every STEP seconds of the way */; static Walk folk[PLACES][EACH]; static struct { float x, y, yaw; } back; static double last = -1; static int skip = 0;
+static bool walking = false, fresh = false, quit = false, done = false, away = false /* the walker is on the way, not where the player left it */; static float now = 0; static std::vector<float> high /* the camera over the sea, every STEP seconds of the way */; static Walk folk[PLACES][EACH]; static struct { float x, y, yaw; } back; static double last = -1; static int skip = 0;
 struct Row { std::vector<float> ms; double lines = 0; int least = 0; }; static Row row[PLACES + 1];
 static Camera camera(float t, float fov) { Camera c; c.yaw = along(t, &Key::yaw) * PI / 180; c.pitch = along(t, &Key::pitch) * PI / 180; c.fov = fov; const float f = clampf(t / STEP, 0, float(high.size() - 1)); const size_t i = std::min(size_t(f), high.size() - 2); c.p = {along(t, &Key::x), along(t, &Key::y), mixf(high[i], high[i + 1], f - float(i))}; return c; }
 static void begin(Player& me) {
@@ -54,9 +54,9 @@ static void dozen(Player& me, Renderer& r, float dt) {
     }
 }
 bool on() { return walking; }
-static void stop(Player& me, Renderer& r) { walking = false; me.teleport(back.x, back.y, back.yaw); r.people.clear(); r.forget(); }
+static void stop(Player& me, Renderer& r) { walking = away = false; me.teleport(back.x, back.y, back.yaw); r.people.clear(); r.forget(); }
 void step(Player& me, Camera& aim, Camera& shown, Renderer& r, float dt) {
-    static float fov = 62; if (fresh) { back = {me.s.feet.x, me.s.feet.y, me.s.view * 180 / PI}; fov = me.set.fov; begin(me); r.forget(); dt = 0; }
+    static float fov = 62; if (fresh) { if (!away) back = {me.s.feet.x, me.s.feet.y, me.s.view * 180 / PI}; away = true; fov = me.set.fov; begin(me); r.forget(); dt = 0; }
     now += dt; if (quit || now >= LONG) { done = !quit; stop(me, r); return; }
     shown = camera(now, fov); aim = shown; me.teleport(shown.p.x, shown.p.y, shown.yaw * 180 / PI); dozen(me, r, dt);      // the walker comes along, so that cars, birds and sounds go by where the camera is
 }
