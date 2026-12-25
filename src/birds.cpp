@@ -41,7 +41,7 @@ bool road(int m) { return m == M_ASPHALT || m == M_ROADPAINT || m == M_CARPAINT 
 
 struct Perch { vec3 p; float yaw; uint8_t kind; /* bit of Kind::seat */ };
 struct Square { bool made = false; float lawn = 0, paved = 0, seats = 0 /* benches, tables, carts, bins */; int trees = 0, shrubs = 0; };
-enum Act : uint8_t { STAND, WALK, PECK, LOOK, PREEN, BATHE, FLASH, SING, SLEEP };
+enum Act : uint8_t { STAND, WALK, PECK, LOOK, PREEN, BATHE, FLASH, ACT_SING, SLEEP };
 struct Bird {
     int id, kind, plum, group; bool male; float size, own /* 0..1, what makes this one different */; enum { GROUND, PERCH, FLY } state = GROUND; vec3 p; float yaw = 0, v = 0; Act act = STAND; float t = 0, left = 1; vec3 goal;
     float phase = 0; vec3 foot[2], from[2]; bool swing[2] = {false, false}; float to[2] = {0, 0}; float hop = -1; vec3 hop0, hop1; float next = 0;      // on foot
@@ -194,7 +194,7 @@ struct Life {
         if (b.state == Bird::PERCH && b.seat.kind == 8 && u < .55f) { b.act = PECK; b.left = g.range(.6f, 2); return; }      // crumbs on the table
         if (b.kind == BIRD_SPARROW && G && G->haunt && b.wait < 0 && !dark && work < 900) {      // single ones go up to a table for them, and down again to the others
             if (b.state == Bird::PERCH && b.seat.kind == 8 && u > .80f) { vec3 p; if (spotNear(b.kind, G->c, G->r, p) && fly(b, p, b.yaw, true, false)) return; } else if (b.state == Bird::GROUND && u > .90f) { Perch q; for (int t = 0; t < 3; t++) if (tableAt(b.kind, b.p, 7, q) && fly(b, q.p, face(q), false, false)) { b.seat = q; return; } } }
-        if (b.state == Bird::PERCH) { b.act = u < .20f ? PREEN : u < .45f && b.male && b.kind != BIRD_PIGEON ? SING : u < .85f ? LOOK : STAND; b.left = b.act == PREEN ? g.range(3, 7) : g.range(1, 5); if (b.kind == BIRD_MOCKINGBIRD && u < .7f) b.act = SING, b.left = 9; return; }
+        if (b.state == Bird::PERCH) { b.act = u < .20f ? PREEN : u < .45f && b.male && b.kind != BIRD_PIGEON ? ACT_SING : u < .85f ? LOOK : STAND; b.left = b.act == PREEN ? g.range(3, 7) : g.range(1, 5); if (b.kind == BIRD_MOCKINGBIRD && u < .7f) b.act = ACT_SING, b.left = 9; return; }
         const float far = G ? length(vec2{b.p.x - G->c.x, b.p.y - G->c.y}) : 0; const Ground q = under(b.p.x, b.p.y, b.p.z, .2f, .3f);
         if (b.kind == BIRD_SPARROW && bare(q.mat) && u < .25f && weatherNow().wet < .2f) { b.act = BATHE; b.left = g.range(4, 9); return; } if (b.kind == BIRD_MOCKINGBIRD && u < .22f) { b.act = FLASH; b.left = 1.6f; return; }
         if (b.kind == BIRD_STARLING && G && b.act != WALK && u < .75f) {      // all much the same way, in long strides, probing at every stop; those behind overtake the others
@@ -232,7 +232,7 @@ struct Life {
                 else if (b.kind != BIRD_PIGEON && b.state == Bird::GROUND && b.act != WALK && n < shy * 1.5f && b.hop < 0) { const vec3 to = b.p + normalize(vec3{a.x, a.y, 0}) * 1.5f; const Ground q = under(to.x, to.y, b.p.z, .4f, .5f); if (q.ok && !road(q.mat)) { b.goal = {to.x, to.y, q.z}; b.act = WALK; b.left = 3; b.t = 0; } } }
             if (b.state == Bird::GROUND && b.wait < 0) for (auto& q : people) { const vec2 e{b.p.x - q.x, b.p.y - q.y}; const float l = length(e); if (l < 1.f + .25f * k.shy && l > .01f) { if (l < .45f + .12f * k.shy) { b.wary = true; b.wait = g.f() * .1f; } else if (b.act != WALK) { b.goal = b.p + vec3{e.x / l, e.y / l, 0} * 1.2f; b.act = WALK; b.left = 2; b.t = 0; } } } }
         if (!b.wary) b.alert = std::max(0.f, b.alert - dt * .5f); b.t += dt; if (b.t > b.left && b.hop < 0) choose(b, G); if (b.state == Bird::GROUND) { if (b.act == WALK || b.v > 0 || b.hop >= 0 || b.swing[0] || b.swing[1] || !k.hop) walk(b, dt, d < 25); }
-        if (b.act == LOOK || b.act == STAND || b.act == SING) { b.headTo = std::fmod(b.t, .9f) < dt ? g.range(-1.2f, 1.2f) : b.headTo; } else b.headTo = 0;
+        if (b.act == LOOK || b.act == STAND || b.act == ACT_SING) { b.headTo = std::fmod(b.t, .9f) < dt ? g.range(-1.2f, 1.2f) : b.headTo; } else b.headTo = 0;
     }
     // ---- how it holds itself
     void hold(Bird& b, float dt) {
@@ -250,7 +250,7 @@ struct Life {
         if (b.act == PECK) { const bool probe = b.kind == BIRD_STARLING || b.kind == BIRD_MOCKINGBIRD; const float c = probe ? .95f : .62f, q = std::fmod(t, c) / c; const float dip = in * (.55f + .45f * (q < .35f ? ease(q / .3f) : 1 - ease((q - .45f) / .35f))); const vec3 h = birdJoint(b.kind, BB_HEAD), n = birdJoint(b.kind, BB_NECK1); const vec3 tip = birdBill(b.kind) - h; const float reach = h.z - tip.x * std::sin(1.05f) + tip.z * std::cos(1.05f) - .012f * L * (probe ? -1.f : 1.f); p.pitch = -.62f * dip; p.sink = .06f * L * dip; p.head = mix(p.head, {(n.x - h.x) + .20f * L, 0, -reach}, dip); hp = -1.05f * dip; p.tail = .18f * dip; if (probe) p.jaw = std::max(p.jaw, .22f * dip * std::sin(t * 9) * std::sin(t * 9)); hy = .5f * std::sin(b.own * 40 + std::floor(t / c) * 2.4f) * dip; }
         else if (b.act == PREEN) { const float s = b.own < .5f ? 1.f : -1.f; p.head = mix(p.head, vec3{-.20f * L, s * .10f * L, -.06f * L + .012f * L * std::sin(t * 17)}, in); hy = s * 2.0f * in; hp = -.55f * in; p.shrug = .12f * in; }
         else if (b.act == SLEEP) { p.head = mix(p.head, {-.15f * L, .02f * L, -.045f * L}, in); hy = 2.4f * in; hp = -.2f * in; crouch = .10f * in; }
-        else if (b.act == SING) { p.head = p.head + vec3{0, 0, .03f * L * in}; hp = (.22f + .5f * birdVoice(b.id)) * in; p.tail = -.12f * in; p.shrug = .05f * birdVoice(b.id); }
+        else if (b.act == ACT_SING) { p.head = p.head + vec3{0, 0, .03f * L * in}; hp = (.22f + .5f * birdVoice(b.id)) * in; p.tail = -.12f * in; p.shrug = .05f * birdVoice(b.id); }
         else if (b.act == BATHE) { crouch = .16f * in; p.shrug = (.16f + .16f * std::sin(t * 31)) * in; p.roll = .22f * std::sin(t * 13) * in; p.fan = .3f * in; p.head.z -= .05f * L * in; }
         else if (b.act == FLASH) { const float f = std::max(0.f, std::sin(std::min(t, 1.55f) / 1.55f * PI * 2)); if (f > .12f) { p.open = true; p.lift = .62f + .50f * f; p.bend = .80f - .55f * f; p.pitch += .22f * f; } }
         if (const float up2 = UP[b.kind] * (b.act == PECK ? 1 - in : 1); up2 > 0) { const vec3 J = birdJoint(b.kind, BB_BODY), h = birdJoint(b.kind, BB_NECK1) - J; const float c = std::cos(up2), s = std::sin(up2); p.pitch += up2; p.head = p.head + vec3{h.x * c - h.z * s - h.x, 0, h.x * s + h.z * c - h.z}; p.tail += .45f * up2; p.sink -= .16f * up2 * L; p.head.z += .10f * up2 * L; }      // the outline was read from one that crouches
@@ -276,7 +276,7 @@ struct Life {
 }
 void birdShow(int kind, const char* pose, float t, BirdPose& p) {      // one of them as it holds itself in the middle of something, for pictures
     if (birdLength(kind) <= 0) return; Bird b{}; b.kind = kind; b.size = 1; b.own = .3f; b.left = 100; b.t = 50 + t; b.id = -1; auto is = [&](const char* n) { return !strcmp(pose, n); }; if (is("model")) return; for (int s = 0; s < 2; s++) b.foot[s] = birdFoot(kind, s) * vec3{1, 1, 0};
-    b.act = is("peck") ? PECK : is("preen") ? PREEN : is("sleep") ? SLEEP : is("sing") ? SING : is("bathe") ? BATHE : is("flash") ? FLASH : STAND; if (is("look")) b.headTo = t; if (is("alert")) b.alert = 1; if (is("flash")) b.t = .4f;
+    b.act = is("peck") ? PECK : is("preen") ? PREEN : is("sleep") ? SLEEP : is("sing") ? ACT_SING : is("bathe") ? BATHE : is("flash") ? FLASH : STAND; if (is("look")) b.headTo = t; if (is("alert")) b.alert = 1; if (is("flash")) b.t = .4f;
     if (is("walk")) { const float len = K[kind].len * birdLength(kind); b.v = K[kind].pace; b.phase = t; b.act = WALK; for (int s = 0; s < 2; s++) { float q = t + s * .5f; q -= std::floor(q); b.swing[s] = q >= .6f; const float u = (q - .6f) / .4f; b.foot[s].x += (q < .6f ? .3f - q : -.3f + .6f * ease(u)) * len; if (b.swing[s]) b.foot[s].z = std::sin(PI * u) * .06f * birdLength(kind); } }
     if (is("up") || is("mid") || is("down") || is("land") || is("start")) { b.state = Bird::FLY; b.at = {0, 30}; b.s = is("start") ? .3f : is("land") ? 29.7f : 15; b.fly = is("start") ? .22f : 2; b.flare = is("land") ? 1 : 0; b.vel = is("start") ? vec3{2, 0, 2.5f} : is("land") ? vec3{1.4f, 0, -.6f} : vec3{9, 0, .5f}; b.wing = is("down") ? PI : is("mid") ? .55f * PI : t * TAU; b.own = 0; if (K[kind].way) b.fly = .5f * K[kind].on; }
     L.hold(b, 1); p = b.pose;
