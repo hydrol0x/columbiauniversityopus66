@@ -146,6 +146,7 @@ function compose(G, pic, trust, skin, d, hairC) {
   for (const list of BROWS) {      // brows that hair hides on both sides: some are drawn, for those of the body lie under the picture and are not shown
     const m = inside(G.pts, list, .92); let s = 0, a = 0; for (let i = 0; i < n2; i++) if (m[i] > .5) { const j = (N - 1 - (i / N | 0)) * N + i % N; a++; s += Math.min(1, w[i] + w[j]); } if (!a || s / a > .55) continue; blur(m, 2); const k = 1 - s / a;
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = y * N + x; if (m[i] < .02) continue; const t = Math.abs(y / N - .5) * 640 + x * 2.1, strand = .62 + .38 * Math.sin(t + Math.sin(t * .37) * 2), q = step(.15, .8, m[i]) * strand * k * .85; for (let c = 0; c < 3; c++) out[i * 3 + c] = out[i * 3 + c] * (1 - q) + hairC[c] * .5 * q; } }
+  for (let i = 0; i < n2 * 3; i += 3) { out[i + 1] = Math.min(out[i + 1], out[i]); out[i + 2] = Math.min(out[i + 2], out[i] * .92); }      // nothing in a face is blue: grey brows under a blue sky were
   // behind the lids and between the lips there is no skin: its edge runs in, so that no white of an eye shows on a lid
   const keep = Float32Array.from(G.hole, v => 1 - v); for (const [l, g] of [[EYES[0], 1.02], [EYES[1], 1.02], [MOUTH, .92]]) { const m = inside(G.pts, l, g); for (let i = 0; i < n2; i++) keep[i] = Math.min(keep[i], 1 - m[i]); } return fill(out, keep, 3);
 }
