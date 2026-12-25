@@ -47,6 +47,7 @@ git merge origin/main
 | Air conditioners | window units, cases of split units and the machines on roofs made anew: shape, sheet metal, grilles, grime and the marks they leave on the wall; see "Air conditioners" below | `src/aircon.cpp` (new) for the models; today's are `ac_window` and `ac_unit_roof` (search for the names), `src/area_clutter.cpp` (split units), `src/area_dodgenorth.cpp` (`dg_ac`) | none | |
 | Flyers and notices | paper on doors, boards, poles and in windows made anew: sheets that curl, tape and staples, sharp print, wear and torn remains; see "Flyers and notices" below | `src/flyers.cpp` (new) for the sheets; today's are spread over the buildings (`notice`, `poster`, `leaflets` in `src/b_*.cpp`, `src/gate.cpp`, `src/borders.cpp`, `src/shops.cpp`), print through `shaders/print.*` | none | |
 | Accessibility door buttons | the push plates that open a door, on walls, door frames and posts: right kind, height and place at every accessible entrance, brushed metal, symbol, wear; see "Accessibility door buttons" below | `src/pushplates.cpp` (new) for the models and their places; signs with the symbol are in `src/area_signs.cpp` (`access_*`) | none | |
+| Flat and oversimplified things | the owner's rule for the whole map: find textures that are too simple and things that are flat, unrealistic and without detail in their shape, and make them real; see "Flat and oversimplified things" below | the file in which the thing is built | porch of Hamilton Hall, ramp by Uris, cellar door by St Paul's done on 25 December | this side for what stands in the owner's pictures of 25 December (doors, notices, netting, bust); the rest is free |
 
 ## More about some of them
 
@@ -133,6 +134,11 @@ git merge origin/main
 - Shape: a plate that stands 1 to 3 cm off its box, rounded edge, a gap all round, screws, the conduit where it runs on the wall; post with foot plate and bolts.
 - Surface: brushed steel whose highlight runs along the brushing, fingerprints and worn middle, scratches, the blue chipped at the edges, dirt in the engraving, runs of water below it on stone. No marks of makers.
 - To press one belongs to "Interactivity": give each a name and the number of its door, so that a press can open it.
+
+### Flat and oversimplified things
+- Look for: one even colour over a large face; a texture that repeats or is only noise; plates and boxes without edges, joints, fixings or thickness; doors, frames and grilles drawn on instead of built; glass without a frame, seal or a room behind it; plain grey floors with a stepped edge in yards (Barnard, the south field halls, seen from above at (-200, -34), (-60, -258), (84, 88)).
+- For each: a photograph or a film picture of the real thing first, then size from it, then shape before texture, then wear. A picture before and after in the commit's text or in the chat, not in the repository when it shows a photograph.
+- Order: what one sees from the usual walks first (College Walk, Low Plaza, Broadway, Amsterdam Avenue), yards and roofs last.
 
 ## Who is working on what
 

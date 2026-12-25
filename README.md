@@ -67,6 +67,7 @@ Add `--fullscreen` to fill the screen, or `--size 2560 1440` for a window of tha
 | **Shift** | Jog; press twice and hold to sprint |
 | **Space** | Jump, or climb onto a ledge or over a fence |
 | **X** | Crouch |
+| **E** | Sit down on a bench or chair in front of you; again, or walk off, to get up |
 | **Left Alt** | Stroll |
 | **Z** | One gear faster, for crossing the map |
 | **F**, then **E** and **Q** | Fly, up and down |

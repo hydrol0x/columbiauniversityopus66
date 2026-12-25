@@ -19,10 +19,11 @@ float dirtOn(vec3 N, float nv, float dist, bool un, float old) {
     else if (vE.w > .005) { S = paneSize(vE.xy); p = vUV; sill = vE.z * 10.2; id = floor(vP.z - p.y + .213) + dot(floor(vP.xy - T.xy * p.x + .5), vec2(3.1, 7.7)); }
     else p = vec2(dot(vP.xy, T.xy), vP.z);
     if (RAIN > 0. && dist < (uPass == 0 ? 10. : 25.)) gRain = rainOn(p, S.y > 0. ? S.y - p.y : 1., id, RAIN, TIME, px);
+    gGrubby.x = smoothstep(68., 46., dist);
     if (uPass == 0) px = max(px, .0199);      // what it takes from the light that comes through: the film alone, its marks show by the light they throw back
     return 1. - pow(1. - (1. - .7 * sat(RAIN)) * (1. - gRain.z) * grime(p, S, .010, sill, id, old, px), 1. / max(nv, .3));
 }
-vec3 dirtLit(float c, vec3 N, float dist) { if (c < .002) return vec3(0); vec3 E = giE(giFetch(vP + N * .9), N); float nl = dot(N, uSunDir.xyz); if (nl > 0. && uSunCol.w > 0. && sunny(vP + N * .1, N)) E += uSunCol.rgb * nl / PI; return vec3(.36, .34, .30) * c * E; }
+vec3 dirtLit(float c, vec3 N, float dist) { if (c < .0001) return vec3(0); vec3 E = giE(giFetch(vP + N * .9), N); float nl = dot(N, uSunDir.xyz); if (nl > 0. && uSunCol.w > 0. && sunny(vP + N * .1, N)) E += uSunCol.rgb * nl / PI; return vec3(.36, .34, .30) * c * E; }
 // A hung unit of coated double glass (vE.w = 1): vE.xy how it leans, vE.z how it bulges (two sheets with a sealed space between them follow the weather), vUV -1..1 across it.
 // Reflectance: measured on the Northwest Corner's wall in the film of December 2021, panes that mirror the sky against neighbours of the same kind that mirror Pupin.
 const vec3 UNIT_F = vec3(.024, .084, .120);
