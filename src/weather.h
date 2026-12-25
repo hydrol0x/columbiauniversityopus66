@@ -9,3 +9,4 @@ void findLedges(World& w, std::vector<DirtFace>& F, std::vector<uint32_t>& V, co
 // metres down; the part from v0 to v1 metres below p is drawn (a run that crosses a ledge is put together from such parts). kind: see shaders/stain.frag. Tint: what the stain does to the stone (white: nothing).
 enum { STAIN_LEAK = 1, STAIN_DRIPS, STAIN_WASH, STAIN_RUN };
 void stain(World& w, vec3 p, float yaw, float hw, float len, int kind, float k, Tint t, int seed, float v0 = 0, float v1 = -1);
+void airMarks(World& w, const struct Bvh& bv);      // under air conditioners (aircon.cpp), called while the ledges are sought
