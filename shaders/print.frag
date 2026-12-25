@@ -19,6 +19,7 @@ uniform sampler2D uGlyph; uniform highp sampler2DArray uArt; uniform vec4 uGl;  
 #define GHOST 14
 #define SHADE 15
 #define STAIN 16
+#define BILL 17
 float round4(vec2 p, vec2 h, float r) { vec2 q = abs(p) - h + r; return min(max(q.x, q.y), 0.) + length(max(q, 0.)) - r; }      // distance to a rectangle with round corners
 float grain(vec2 p) { return vnoise(p) * .5 + vnoise(mat2(.80, .60, -.60, .80) * p * 2.03 + 17.) * .3 + vnoise(mat2(.28, .96, -.96, .28) * p * 4.1 + 41.) * .2; }      // three layers turned against each other, so that no grid shows
 void main() {
@@ -35,6 +36,10 @@ void main() {
             else { float in1 = clamp(sd / 3.2, 0., 1.); N = normalize(N + (vT * d.x + vB * d.y) * cov * (1. - .8 * in1) * .95 * g); c *= mix(1., .62, in1); a *= cov; }
         }
     } else if (k == ART) { vec3 uv = vec3(mix(vR.xy, vR.zw, vS), seed); vec3 t = texture(uArt, uv).rgb; c = sqrt(t); }
+    else if (k == BILL) {      // a sheet that hangs in a case: long shallow waves, the inks a little faded, in the shadow of the frame along its edges
+        vec3 t = texture(uArt, vec3(mix(vR.xy, vR.zw, vS), seed)).rgb; t = mix(vec3(dot(t, vec3(.25, .65, .10))), t, .90) * .78 + vec3(.0105, .0100, .0092); float s = fract(vP.y * .137) * 40.; vec2 e = vec2(.012, 0.), u = q * vec2(6.5, 1.1) + s, v = q * vec2(1.3, 3.1) + s + 9.;
+        float hx = vnoise(u + e.xy * 6.5) - vnoise(u - e.xy * 6.5) + .8 * (vnoise(v + e.xy) - vnoise(v - e.xy)), hy = vnoise(v + e.yx * 3.) - vnoise(v - e.yx * 3.); N = normalize(N - vT * hx * .42 - vB * hy * .42);
+        vec2 b = min(q, vD - q); t *= 1. - .50 * exp(-(vD.y - q.y) / .020) - .24 * exp(-b.x / .012) - .10 * exp(-q.y / .010); c = sqrt(max(t, 0.) * (1. + 1.5 * (hx * .6 + hy))); }      // light comes from above and before it: what leans back is a little brighter
     else if (k == DISC) { float r = length((vS - .5) * vD), R = .5 * min(vD.x, vD.y); a *= clamp((R - r) / px + .5, 0., 1.); if (vR.x > 0.) a *= clamp((r - R + vR.x) / px + .5, 0., 1.); }
     else if (k == GRIME) {      // vR.x how far in from the edges, vR.y how strong the runs from the top are
         vec2 e = min(q, vD - q); float w = max(vR.x, .001), n = vnoise(w2 * 31. + seed) * .6 + vnoise(w2 * 137. + seed) * .4, ed = exp(-min(e.x, e.y) / (w * (.35 + 1.1 * n))) * (.35 + .9 * n), foot = exp(-q.y / (w * 2.2)) * n;

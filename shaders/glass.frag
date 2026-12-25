@@ -40,7 +40,31 @@ void wireCloth(vec3 V, vec3 N) {
     vec2 a = vec2(wires(vUV.x, w.x, f.x), wires(vUV.y, w.y, f.y)); float k = 1. - (1. - a.x) * (1. - a.y); if (uPass == 0) { o = vec4(vec3(1. - k), 1.); return; }
     vec3 E = giE(giFetch(vP + N * .5), N); float nl = dot(N, uSunDir.xyz); if (uSunCol.w > 0. && sunny(vP + N * .1, N)) E += uSunCol.rgb * (max(nl, 0.) * .7 + .18) / PI; o = vec4(vC.rgb * vC.rgb * E * k, 1.);
 }
+// White film behind the pane of the computer scientists' windows (vE.w = 4, vUV in metres from its lower left corner): rows of small 0 and 1 are cut out of it, 61 mm from row to row (feb21 726, kid 1178). What stands
+// behind is seen clear through the figures and dimly through the film. From afar a figure turns into its own mean, then a row into the mean of all, so that nothing flickers.
+// vC: how white the film is, vE.xy: size, vE.z: light of a lamplit room that shines through it
+const float ROW = .061, CAP = .041, ADV = .0268;      // height of a row and of a figure, and from one figure to the next
+float figure(vec2 p, bool one) {      // distance to the edge of a stroke, p from the middle of the figure
+    if (one) { float s = max(abs(p.x - .0022) - .0029, abs(p.y) - CAP * .5); vec2 a = vec2(.0010, .0185), b = vec2(-.0068, .0118), d = b - a; float t = sat(dot(p - a, d) / dot(d, d)); return min(s, length(p - a - d * t) - .0026); }
+    vec2 q = abs(p); const float R = .0102, H = CAP * .5; float o = length(vec2(q.x, max(q.y - (H - R), 0.))) - R; return abs(o + .0027) - .0027;
+}
+float cutOut(vec2 p, vec2 S, float seed, vec2 f) {
+    float n = floor(S.y / ROW), y = (p.y - .5 * (S.y - n * ROW)) / ROW, row = floor(y); vec2 lo = vec2(y - .5 * f.y / ROW, y + .5 * f.y / ROW), w = floor(lo) * (CAP / ROW) + clamp(fract(lo) - .5 + .5 * CAP / ROW, 0., CAP / ROW); float band = (w.y - w.x) / max(lo.y - lo.x, 1e-4), in1 = step(0., row) * step(row, n - 1.);      // share of the pixel that lies in a row, worked out exactly
+    float x = (p.x + hash11(row * 1.7 + seed) * .4) / ADV, id = floor(x); bool one = hash12(vec2(id + 7., row * 3.1 + seed)) > .5; float px = max(f.x, f.y), own = one ? .30 : .44, mean = mix(own, .37, smoothstep(.0045, .015, f.x)), far = smoothstep(.0028, .0062, px); float d = 1.; if (far < 1.) d = figure(vec2((x - id - .5) * ADV, (y - row - .5) * ROW), one);
+    return in1 * mix(sat(.5 - d / max(px, 1e-5)) * step(d, .5), mean * band, far);
+}
+void numberFilm(vec3 V, vec3 N) {
+    vec2 S = paneSize(vE.xy), p = vUV, f = max(fwidth(vUV), vec2(1e-5)); vec3 T = normalize(vec3(-N.y, N.x, 0.)); float seed = fract(floor(dot(vP.xy, T.xy) - p.x + .5) * .173) * 57., px = max(f.x, f.y); vec2 e2 = min(p, S - p); float e = min(e2.x, e2.y);
+    float open = cutOut(p, S, seed, f), rim = smoothstep(.0012, .0042 + px, e + .0014 * vnoise(p * 210.)); if (px < .003) {      // here and there a bubble under it, a scratch
+        vec2 c = p / .31 + seed, i = floor(c), h = hash22(i), g = hash22(i + 31.), q = (c - i - .15 - .7 * h) * .31; float k = sat(1.6 - px * 500.), r = .0018 + .0052 * g.x * g.x, d = length(q * vec2(1., .8 + .4 * g.y)); if (g.y < .42) rim *= 1. + k * (.30 * smoothstep(.0011, .0, abs(d - r)) - .16 * smoothstep(r, r * .5, d));
+        if (h.x > .72) { float a = h.y * 6.283, v = q.x * cos(a) + q.y * sin(a), u = q.y * cos(a) - q.x * sin(a) + .003 * sin(v * 40.); open = max(open, k * .8 * sat((.0003 + .5 * px - abs(u)) / px) * min(1., .0006 / px) * smoothstep(.045, .02, abs(v)) * step(.42, vnoise(vec2(v * 160., h.x * 90.)))); } }
+    float film = sat(1. - open) * rim, tone = .95 + .10 * vnoise(p * 1.4 + seed) + .05 * (vnoise(vec2(p.x * 9., p.y * .7) + seed) - .5); vec3 white = vC.rgb * vC.rgb * tone; float hold = .16 + .62 * dot(white, vec3(.33));      // a thin film scatters little and lets most of it pass
+    if (uPass == 0) { o = vec4(mix(vec3(.80, .83, .82), vec3(1. - hold) * .82, sat(film)), 1.); return; }
+    vec3 E = giE(giFetch(vP + N * .5), N); float nl = dot(N, uSunDir.xyz); if (nl > 0. && uSunCol.w > 0. && sunny(vP + N * .1, N)) E += uSunCol.rgb * nl / PI;
+    o = vec4(white * film * (E + vec3(1., .82, .58) * vE.z * vE.z * (2.6 + LAMPS * 680.)), 1.);
+}
 void paneOf() {
+    if (abs(vE.w * 255. - 4.) < .5) { vec3 V = normalize(uCam.xyz - vP), N = normalize(vN); numberFilm(V, dot(N, V) < 0. ? -N : N); return; }
     if (abs(vE.w * 255. - 2.) < .5) { vec3 V = normalize(uCam.xyz - vP), N = normalize(vN); wireCloth(V, dot(N, V) < 0. ? -N : N); return; }
     if (abs(vE.w * 255. - 1.) < .5) { vec3 V = normalize(uCam.xyz - vP), N = normalize(vN); unitPane(V, dot(N, V) < 0. ? -N : N); return; }
     vec3 V = normalize(uCam.xyz - vP), N = normalize(vN); if (dot(N, V) < 0.) N = -N; float nv = sat(dot(N, V)); bool coat = vC.g > vC.b, rail = vC.r > vC.g && vC.b > vC.g && vC.r < vC.g + .01; float teal = smoothstep(.10, .12, vC.b - vC.r), F = coat ? .056 : .046 + teal * .42 * (vC.b - vC.r - .10); F += (1. - F) * pow(1. - nv, mix(3.6, 5., teal)) * (1. - .7 * teal); if (rail) F = min(F, .30);     // the hall's glass is coated and green, other panes are plain
