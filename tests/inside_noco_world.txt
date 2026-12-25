@@ -1,0 +1,16 @@
+# Northwest Corner Building in its place on the campus: from near the true rooms show through the glass, from afar the lit sets of src/b_noco.cpp
+o1_corner overcast -108 214 38 262 8 70
+o2_corner_night at:1222-1900:clear -108 214 38 262 8 70
+o3_broadway_night at:1222-1900:clear -146 158 40 8 14 70
+o4_campus overcast -78 168 49 180 4 74
+o5_campus_night at:1222-1900:clear -78 168 49 180 4 74
+o6_far_night at:1222-1900:clear -30 170 49.5 180 3 34
+o9_far_street at:1222-1900:clear -126 262 37 -76 8 40
+o7_door overcast -109.8 196.9 37.95 270 2 84
+o8_campus_door overcast -95.8 175.9 48.65 180 2 84
+p1_cafe_out overcast -106 192 41.5 140 2 80
+p2_cafe_sun at:0922-1700:clear -103 187 41.5 128 2 80
+p3_library_sun at:0922-1530:clear -111.7 147.6 48.7 84 6 78
+p4_library_night at:1222-1900:clear -111.7 147.6 48.7 84 6 78
+p5_upper_out overcast -112.5 160.5 55.35 182 0 74
+p6_lobby_out overcast -103.6 166.0 48.65 20 4 80

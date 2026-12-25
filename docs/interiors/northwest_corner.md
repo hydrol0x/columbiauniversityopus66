@@ -1,6 +1,18 @@
 # Northwest Corner Building, "NoCo" (BIN 1084477) - src/b_noco.cpp
 Rafael Moneo with Moneo Brock Studio and Davis Brody Bond Aedas, 2010; lamps Fisher Marantz Stone; 14 storeys, steel truss over the gymnasium. [D] documented, [E] engine code, [G] guess. URLs from search results, not opened.
 
+## 0. What plans and photographs settle [P], and what is built (src/in_noco.cpp)
+Looked at: ArchDaily 581067 and 107017 (plans of levels 100, 200, 400, 500, 600, 700, four sections, Michael Moran's pictures 24, 27, 29, 36 and the two views of the library and of hall 501 without people), Bwog 2017 (IMG_0553, 0558, 0561). The scale bar printed on the plans is a fifth too long against the survey; laid over the box of src/b_noco.cpp (corners -117.9 / 199.5, 9.33 px a metre on pictures 2000 px wide) they fit to a hand's breadth.
+- Floors from the sections, between the surveyed 36.25 and 47.05: CAFE 39.9 (not 41.7), ceiling 47.3; lecture hall from 50.35 at its foot to 53.75 at its upper doors; library 47.05 on BOTH sides (not 44.25: the glass on Broadway runs on below the floor), its ceiling 52.9; upper library 53.75 with a mezzanine about 56.45 on the campus side.
+- Street front: the cafe is a box of glass that hovers over the pavement with a white band at 39.3 to 39.9; the doors stand back under it at y 195. src/b_noco.cpp had glass down to the pavement and one flight of 66 steps; corrected.
+- Street hall: marble stair rising north from (-104.7, 187.9) into the middle of the cafe. Escalators rise south from (-102..-100, 196) to the campus lobby at y 181, in a trough of marble, before a wall of the same marble in small slabs laid like bricks, no two veins alike. Pale green and grey marble with long slanting streaks. Rails of dark perforated sheet between flat posts.
+- Cafe: counter of marble along the west wall, 15 white tables at the glass and 9 along the stair, white chairs of branching ribs, under the ceiling slim white sticks thrown together like twigs.
+- Lobby: glass towards the library, frosted up to the head of a door; stair in two flights (y 165 to 173) to level 500, walkway over the escalators, stair at the north end to the lobby of 501.
+- Library: floor of oak strips; ceiling of brown-red slats in fields pushed on from row to row with strips of light and sheets of polished metal among them; all furniture between fences of upright slats 1.3 m high: two blocks of 2 x 4 booths at the Broadway glass, long double desks with computers, a rounded counter; office behind glass at the north end under a white wall; opening in the south wall to the stair, on whose middle floor one looks down into the library through glass.
+- Upper library: tables with ends of slats under round lamps in shades, steel braces, slanting blades before the glass; stacks under the mezzanine, ceiling there of boards.
+- Hall 501: 165 seats of bent wood, red seats, black shells; walls of narrow boards that fold into white planes beside the screen; ceiling with slots.
+- Guessed [G]: colours of the chairs beyond those on the pictures, posters and menus, the room behind the office glass, lobby of level 600, how the stair at its north end lies exactly. Not built: laboratories, offices, bridges.
+
 ## 1. Extents, floors, doors
 - Walls x -117.9..-98.0, y 139.6..199.5; campus-level glazing x -98.2, y 146.85..192.3 [E].
 
