@@ -28,6 +28,7 @@ float Mind::next(float now, float top, float want_, float g, float w) {
 void choose(int k) { want = k; mind = {}; if (!k) askW = -1; }
 int chosen() { return want; }
 float top(const Renderer& r) { return want && cur > 0 ? most : r.scale; }
+static float first = 1; void begin(float share) { first = clampf(share, .3f, 1); }
 static float mean(const float* v, int n) { float a = 0; for (int k = 0; k < n; k++) a += v[k]; return a / float(n); }
 bool Auto::next(float c, float g, float w) {
     if (w > 400) { n = 0; return false; }      // the page was hidden, or something else held everything up
@@ -54,7 +55,8 @@ bool rest(double now) { if (!want || pilot.goal > 30) return false; if (now - dr
 void before(Renderer& r) {
     if (!begun) { begun = true; want = 3; if (gCan.timer) glGenQueries(4, q); }
     if (!want) { if (askW < 0) { if (cur > 0 && r.scale == cur && cur < most) r.rescale(most); ease(r, 0); askW = 0; cur = 0; } return; }
-    if (cur <= 0 || r.W != askW || r.H != askH || std::fabs(r.scale - cur) > .001f) { most = cur = r.scale; askW = r.W; askH = r.H; const Auto was = pilot; pilot = {}; pilot.goal = std::min(was.goal, want < 3 ? 30 : 60); pilot.work = was.work; const float least = std::min(most, gQ.least * most / std::max(.01f, gQ.scale)); pilot.most = std::max(0, int(std::ceil(std::log(most / least) / .067f))); }
+    if (cur <= 0 || r.W != askW || r.H != askH || std::fabs(r.scale - cur) > .001f) { most = cur = r.scale; askW = r.W; askH = r.H; const Auto was = pilot; pilot = {}; pilot.goal = std::min(was.goal, want < 3 ? 30 : 60); pilot.work = was.work; const float least = std::min(most, gQ.least * most / std::max(.01f, gQ.scale)); pilot.most = std::max(0, int(std::ceil(std::log(most / least) / .067f)));
+        if (first < 1) { pilot.pix = std::min(pilot.most, int(std::lround(-std::log(first) / .067f))); first = 1; if (pilot.pix) { r.rescale(std::max(least, most * std::exp(-.067f * float(pilot.pix)))); cur = r.scale; } } }
     if (gCan.timer && put - got < 4) { glBeginQuery(ELAPSED, q[put % 4]); open = true; }
 }
 void after(Renderer& r, double interval, double worked) {
@@ -77,6 +79,11 @@ void after(Renderer& r, double interval, double) {
     while (got < put) { GLint ok = 0; glGetQueryObjectiv(q[got % 4], GL_QUERY_RESULT_AVAILABLE, &ok); if (!ok) break; GLuint64 v = 0; glGetQueryObjectui64v(q[got % 4], GL_QUERY_RESULT, &v); last = float(v * 1e-6); got++; fresh = true; }
     if (!fresh || r.paused) return; const float s = mind.next(cur, most, 1000 / RATE[want], bits ? last : -1.f, float(interval * 1000)); if (s != cur) { r.rescale(s); cur = r.scale; }
 }
+#endif
+#ifdef __EMSCRIPTEN__
+Look look(const Renderer& r) { return {want && most > 0 ? r.scale / most : 1, pilot.work, want ? pilot.goal : 60}; }
+#else
+Look look(const Renderer& r) { return {want && most > 0 ? r.scale / most : 1, 0, want ? int(RATE[want]) : 60}; }
 #endif
 std::string status(const Renderer& r) { if (!want) return ""; char b[160];
 #ifdef __EMSCRIPTEN__

@@ -5,12 +5,13 @@ import http from 'node:http'; import fs from 'node:fs'; import path from 'node:p
 const DEV = path.dirname(fileURLToPath(import.meta.url)), MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.wasm': 'application/wasm', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.png': 'image/png', '.woff2': 'font/woff2' };
 
 export function start({ port = 0, mock = false, site = path.join(DEV, '..') } = {}) {
-  const acc = new Map(), tokens = new Map(), codes = new Map(), socks = new Map(), faces = new Map(); let next = 1, down = false; const unix = () => Date.now() / 1000;
+  const acc = new Map(), tokens = new Map(), codes = new Map(), socks = new Map(), faces = new Map(), checks = []; let next = 1, down = false; const unix = () => Date.now() / 1000;
   const pub = a => ({ id: a.id, name: a.name, school: a.school, look: a.look, online: socks.has(a.id), x: a.x, y: a.y, z: a.z, h: a.h, since: a.since }), all = (m, but) => { const s = JSON.stringify(m); for (const [id, w] of socks) if (id !== but) w.send(s); };
   const takeFace = (a, b64) => { if (b64 === undefined) return; if (b64 === null) { a.look = { ...a.look, face: null }; return; } const b = Buffer.from(b64, 'base64'), h = crypto.createHash('sha1').update(b).digest('hex').slice(0, 16); faces.set(h, b); a.look = { ...a.look, face: h }; };
   const words = q => (q.name !== undefined && !String(q.name).trim() ? 'Please enter your name.' : /voldemort/i.test(q.name) ? 'This name is not allowed. Please choose another name.' : null);
   function api(q, r, url, body) {
     const say = (code, j) => { r.writeHead(code, { 'content-type': 'application/json' }); r.end(JSON.stringify(j)); }, p = url.split('api/')[1].split('?')[0], a = acc.get(tokens.get((q.headers.authorization || '').slice(7))), j = body.length ? JSON.parse(body) : {}, k = q.method + ' ' + p, bad = words(j);
+    if (k === 'POST check') { const n = Object.keys(j).sort().join(); if (n !== 'browser,drawn,gpu,kept,left,lines,load,mb,places,screen,tier,trial,v') return say(400, { error: 'This result could not be read. Please test again.' }); checks.push(j); return say(201, { ok: true }); }
     if (k === 'GET world') return say(200, { online: socks.size, people: [...acc.values()].map(pub) }); if (bad) return say(400, { error: bad });
     if (k === 'POST join') { const n = { id: next++, name: j.name.trim(), school: j.school, look: { ...j.look, face: null }, x: (next % 3 - 1) * .9, y: -98 + next % 8 * 2.2, z: 29, h: Math.PI / 2, since: unix() }, t = crypto.randomBytes(16).toString('hex'); takeFace(n, j.face); acc.set(n.id, n); tokens.set(t, n.id); all({ t: 'in', p: pub(n) }); return say(201, { token: t, person: pub(n) }); }
     if (k === 'POST pair/claim') { const id = codes.get(j.code), n = acc.get(id); if (!n) return say(404, { error: 'This code is not known, or it was used already.' }); codes.delete(j.code); const t = crypto.randomBytes(16).toString('hex'); tokens.set(t, id); return say(200, { token: t, person: pub(n) }); }
@@ -35,7 +36,7 @@ export function start({ port = 0, mock = false, site = path.join(DEV, '..') } = 
   });
   const beat = setInterval(() => { const m = [...acc.values()].filter(a => a.b && socks.has(a.id)); if (!m.length) return; const d = Buffer.alloc(12 + 24 * m.length); d[0] = 2; d.writeUInt16LE(m.length, 2); d.writeDoubleLE(unix(), 4); m.forEach((a, i) => { const o = 12 + 24 * i; d.writeUInt32LE(a.id, o); d[o + 4] = a.b[1]; d[o + 5] = a.b[2]; a.b.copy(d, o + 6, 4, 8); d[o + 10] = a.b[3]; a.b.copy(d, o + 12, 8, 20); a.b = null; }); for (const w of socks.values()) w.send(d); }, 100);
   return new Promise(yes => srv.listen(port, () => yes({
-    url: `http://localhost:${srv.address().port}/columbia/`, people: acc, online: socks, close() { clearInterval(beat); srv.closeAllConnections?.(); srv.close(); },
+    url: `http://localhost:${srv.address().port}/columbia/`, people: acc, online: socks, checks, close() { clearInterval(beat); srv.closeAllConnections?.(); srv.close(); },
     down(on) { down = on; if (on) for (const w of [...socks.values()]) w.end(); },
     add(name, school, look, at) { const n = { id: next++, name, school, look, x: 0, y: -90, z: 29, h: 0, since: unix() - 60, ...at }; acc.set(n.id, n); if (at?.on) socks.set(n.id, { send() {}, end() {} }); all({ t: 'in', p: pub(n) }); return n; },      // characters for pictures and tests
   })));

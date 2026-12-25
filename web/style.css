@@ -127,6 +127,7 @@ kbd{font:400 13px/1 var(--sans);letter-spacing:.03em;padding:4px 6px;border:1px 
 details{border-top:1px solid rgba(185,217,235,.14)}summary{padding:12px 0;cursor:pointer;color:var(--blue);font-weight:400}
 #people footer{display:flex;flex-wrap:wrap;gap:8px;padding:16px 26px 22px;border-top:1px solid var(--line)}
 #people footer button{min-height:42px;padding:0 12px;font-size:16px;flex:0 1 auto}
+#device{flex:1 1 100%;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-top:4px;font-size:16px}#device label{margin:0;font-size:16px}#device select{width:auto;height:38px;min-height:0;padding:0 32px 0 10px;font-size:16px}#device a{margin-left:auto;padding:8px 0}
 .grave{color:var(--bad);border-color:rgba(255,180,162,.4)}.grave:hover{border-color:var(--bad);background:rgba(255,180,162,.12)}
 #people.glance{pointer-events:none}#people.glance footer,#people.glance #closepeople{display:none}#people.glance .scroll{padding-bottom:18px}
 

@@ -7,6 +7,8 @@ void choose(int k); int chosen();                            // 0 off, then 30, 
 float top(const Renderer& r);                                // the render scale that the player has set: never more than that
 void before(Renderer& r); void after(Renderer& r, double interval, double worked = 0);      // round the drawing of one frame; interval: seconds since the last one, worked: of these the seconds that the program itself worked (browser)
 std::string status(const Renderer& r);                       // one line for the panel
+struct Look { float share; int work, goal; }; Look look(const Renderer& r);      // now: the share of the lines that the tier, or the player, allows at most; the work left out, 0 to 3; pictures a second it tries to hold
+void begin(float share);                                     // browser: start with this share, because the device is known to be slow; pixels come back as usual when there is room
 struct Plan { float scale; bool down, up; };                 // the decision alone, so that it can be tested
 struct Mind { float gpu[8] = {}, wall[8] = {}; int n = 0; double since = 0; float next(float now, float top, float want /* ms a frame may take */, float gpuMs /* < 0: unknown */, float wallMs); bool held = false; };
 // In a browser: on by itself, with a goal of 60, and mostly without a clock in the graphics card. Only the time from picture to picture and the time the page itself works are known then, and the first is always a whole number of beats

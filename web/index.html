@@ -5,7 +5,7 @@
 <meta name="theme-color" content="#0c1822"><meta property="og:title" content="Morningside"><meta property="og:description" content="Walk Columbia's campus with everybody else who is there."><meta property="og:image" content="still.jpg">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/cinzel-500.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="fonts/oswald.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css"></head>
+<link rel="stylesheet" href="style.css"><link rel="modulepreload" href="start.js"></head>
 <body class="at-door">
 <canvas id="canvas" tabindex="0" aria-label="The campus"></canvas>
 <div id="touch" hidden><div id="stick"><i></i></div></div>
@@ -22,7 +22,8 @@
   <section id="people" aria-labelledby="peoplehead" tabindex="-1" hidden>
     <header><h2 id="peoplehead">On campus</h2><p id="count"></p><button id="closepeople" class="plain" type="button" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></svg></button></header>
     <div class="scroll"><ul id="here"></ul><details id="awayrow"><summary><span id="awaycount"></span></summary><ul id="away"></ul></details></div>
-    <footer><button id="edit" type="button">Edit character</button><button id="pair" type="button">Use on another device</button><button id="logout" type="button">Leave campus</button><button id="erase" class="grave" type="button">Delete character</button></footer>
+    <footer><button id="edit" type="button">Edit character</button><button id="pair" type="button">Use on another device</button><button id="logout" type="button">Leave campus</button><button id="erase" class="grave" type="button">Delete character</button>
+      <div id="device"><label for="detail">Detail</label><select id="detail"><option value="">Automatic</option><option value="0">Light</option><option value="1">Standard</option><option value="2">High</option></select><span id="detailsay" class="small" role="status"></span><a href="?check=1">Test this device</a></div></footer>
   </section>
 </div>
 
@@ -61,6 +62,7 @@
     <button id="have" class="plain" type="button">I already have a character</button>
   </form>
 
+  <p id="lighter" class="small" role="status" hidden></p>
   <p id="fetching" class="small" aria-hidden="true"></p>
 </main>
 
@@ -74,5 +76,5 @@
 
 <dialog id="ask1" aria-labelledby="askhead"><form method="dialog"><h2 id="askhead"></h2><p id="askwords"></p><output id="askcode" hidden></output><div class="field" id="askfield" hidden><label for="askinput">Code</label><input id="askinput" type="text" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="12"></div><p id="askerr" class="err" role="alert"></p><div class="row"><button id="askyes" value="yes"></button><button id="askno" class="plain" value="no" formnovalidate></button></div></form></dialog>
 <noscript><p id="noscript">Morningside is drawn by a program in your browser. Please switch JavaScript on.</p></noscript>
-<script type="module" src="app.js"></script>
+<script type="module">import(new URLSearchParams(location.search).has('check') ? './check.js' : './app.js');</script>
 </body></html>

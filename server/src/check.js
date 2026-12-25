@@ -123,3 +123,19 @@ export function withoutMove(b, i) {
     new DataView(r.buffer).setUint16(2, (r.length - TOP) / ENTRY, true);
     return r;
 }
+
+// ---- how it ran on a device ----
+
+// What "Test this device" of the page sends when the player presses "Send result". It must be exactly this and nothing else: a longer list would be the way in which something about the person creeps in one day.
+export const RESULT_MOST = 2048, PLACES = ["way", "avery", "low", "lawn", "broadway"];
+const BROWSER = /^(Chrome|Edge|Firefox|Safari|Opera|Samsung Internet|Other) \d{1,3} on (Windows|macOS|Linux|ChromeOS|Android|iPhone|iPad|other)$/;
+export function checkResult(b) {
+    const words = "This result could not be read. Please test again.", no = () => refuse(words), only = (o, keys) => o !== null && typeof o === "object" && !Array.isArray(o) && Object.keys(o).length === keys.length && keys.every(k => Object.hasOwn(o, k)) || no();
+    const num = (v, lo, hi, places) => typeof v === "number" && v >= lo && v <= hi ? +v.toFixed(places) : no(), whole = (v, lo, hi) => Number.isInteger(v) ? num(v, lo, hi, 0) : no(), row = (a, n, f) => Array.isArray(a) && a.length === n ? a.map(f) : no();
+    only(b, ["v", "gpu", "screen", "browser", "tier", "drawn", "lines", "left", "places", "load", "mb", "kept", "trial"]); if (b.v !== 1) no(); only(b.places, PLACES);
+    if (typeof b.gpu !== "string" || !/^[\x20-\x7e]{1,160}$/.test(b.gpu) || typeof b.browser !== "string" || !BROWSER.test(b.browser) || typeof b.kept !== "boolean") no();
+    return {
+        v: 1, gpu: b.gpu, screen: row(b.screen, 3, (v, i) => i < 2 ? whole(v, 100, 20000) : num(v, .25, 10, 2)), browser: b.browser, tier: whole(b.tier, 0, 2), drawn: row(b.drawn, 2, v => whole(v, 16, 20000)),
+        lines: num(b.lines, 0, 1, 2), left: whole(b.left, 0, 7), places: Object.fromEntries(PLACES.map(p => [p, row(b.places[p], 4, v => num(v, 0, 60000, 1))])), load: num(b.load, 0, 7200, 1), mb: num(b.mb, 0, 4000, 1), kept: b.kept, trial: b.trial === null ? null : row(b.trial, 3, v => num(v, 0, 1e6, 1)),
+    };
+}

@@ -5,22 +5,21 @@ import { createNet, store } from './net.js';
 import { createMenu, faces } from './menu.js';
 import { createHud } from './hud.js';
 import { createTouch } from './touch.js';
+import { choose, pick, plan, spent, start } from './start.js';
 
 const $ = i => document.getElementById(i), body = document.body.classList, COARSE = matchMedia('(pointer:coarse)').matches, canvas = $('canvas');
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
-// How much this device can be asked to draw (quality.h): 0 a telephone, 1 an ordinary computer or tablet, 2 one with a strong graphics card. ?tier= for trying.
-async function pickTier() { const ask = new URLSearchParams(location.search).get('tier') || store.get('tier'); return ask ? Math.min(2, +ask | 0) : (await import('./tier.js').then(m => m.guessTier()?.tier).catch(() => null)) ?? (COARSE ? 0 : 1); }
-
 const net = createNet(), hud = createHud(net), touch = createTouch(net);
-let stage = 'door', engine = null, world = null, letIn, last = ['', 0], waiting = null;      // waiting: who could not be registered yet because the server did not answer
+let stage = 'door', engine = null, lost = '', world = null, letIn, last = ['', 0], waiting = null;      // waiting: who could not be registered yet because the server did not answer
 
 // ---- the campus is fetched while the form is being filled in
 const READY = 'Everything is here';      // the words of loader.js when it only waits for the player
 function fetchWorld() {
-  if (world) return; const go = new Promise(r => letIn = r);
+  if (world) return; if (spent()) return location.reload(); const go = new Promise(r => letIn = r);
   const say = (text, f) => { last = [text, f]; $('fetching').textContent = stage !== 'door' && stage !== 'edit' ? '' : f >= .999 || text === READY ? 'The campus is ready.' : text ? `Campus: ${text[0].toLowerCase()}${text.slice(1)}` : ''; $('loadsay').textContent = text; $('loadbar').firstElementChild.style.transform = `scaleX(${Math.max(0, Math.min(1, f || 0))})`; };
-  world = Promise.all([import('./loader.js'), pickTier()]).then(([m, tier]) => m.boot({ canvas, tier, onProgress: say, go, onLost: words => hud.note(words || 'The graphics of this device gave up.', 'Load again', () => location.reload()) })); world.catch(e => { console.warn(e); world = null; $('fetching').textContent = stage === 'door' ? e.message : ''; });
+  world = start({ canvas, onProgress: say, go, onLost: words => { lost = words; notes(); } }); choose().then(() => { $('lighter').textContent = plan.words; $('lighter').hidden = !plan.words; });
+  world.catch(e => { console.warn(e); world = null; $('fetching').textContent = stage === 'door' ? e.message : ''; });
 }
 const possible = async () => { if (!world) { fetchWorld(); await Promise.race([world, wait(1200)]); } };      // a device that cannot draw it says so at once: nobody is registered in vain
 
@@ -35,7 +34,7 @@ async function enter() {
   if (!engine) {
     stage = 'loading'; body.add('loading'); $('loading').hidden = false; $('fetching').textContent = ''; $('loadsay').textContent = last[0]; $('loadbar').classList.add('busy'); fetchWorld(); letIn();
     try { engine = await world; } catch (e) { door(menu.mode); menu.mode === 'back' ? menu.say(e.message) : menu.warn(e.message); return; }
-    engine._on_crowd?.(...[[24, 3], [60, 6], [100, 8]][engine.tier ?? await pickTier()]); const decode = async b => (await faces()).decodeFace(b); hud.start(engine); touch.start(engine); dress(); spawn(); net.attach(engine, decode);
+    engine._on_crowd?.(...[[24, 3], [60, 6], [100, 8]][engine.tier ?? plan.tier]); const decode = async b => (await faces()).decodeFace(b); hud.start(engine); touch.start(engine); if (new URLSearchParams(location.search).get('fps')) import('./fps.js').then(m => m.show(engine)); dress(); spawn(); net.attach(engine, decode);
   } else { dress(); if (waiting || !net.here) spawn(); }
   stage = 'campus'; body.remove('at-door', 'loading', 'over', 'quiet'); $('door').hidden = true; $('hud').hidden = false; keys(); canvas.focus(); if (net.token) net.enter(); else register(); if (!COARSE) look();
 }
@@ -90,7 +89,7 @@ function ask({ head, words, yes, only, grave, field, code, run }) {
 // ---- what the line at the top says
 let tryingSince = 0;
 function notes() {
-  if (stage === 'door' || stage === 'loading') return; const s = net.state;
+  if (stage === 'door' || stage === 'loading') return; const s = net.state; if (lost) return hud.note(lost, 'Load again', () => location.reload());
   if (s === 'elsewhere') return hud.note('You went to campus in another window.', 'Come back here', () => net.enter()); if (s === 'refused') return hud.note('This character is no longer there.', 'Make a new one', () => { net.forget(); door('new', true); });
   if (net.full && s !== 'on') return hud.note(net.full + ' You can walk on alone; we keep trying.');
   if (waiting || s === 'trying' && Date.now() - tryingSince > 2500) return hud.note('The others cannot be reached at the moment. You can walk on; we keep trying.'); hud.note(lookHint ? 'Click to look around' : '');
@@ -113,6 +112,9 @@ const menuCancel = () => $('cancel').click();
 $('pill').onclick = () => people(!hud.open); $('closepeople').onclick = () => people(false);
 for (const l of ['canvas', 'touch']) $(l).addEventListener('pointerdown', () => { if (hud.open && !glance) people(false); }, true);
 for (const t of ['gesturestart', 'gesturechange']) document.addEventListener(t, e => e.preventDefault(), { passive: false });      // Safari zooms the page with two fingers otherwise
+
+// ---- how much is drawn. The world that was brought stays the one of its tier until the next visit; everything else changes at once
+$('detail').value = plan.hand ? String(plan.tier) : store.get('tier') || ''; $('detail').onchange = () => { const v = $('detail').value; pick(engine, v); $('detailsay').textContent = v === '' ? 'Chosen anew at the next visit.' : +v > (engine?.tier ?? 0) ? 'All of it at the next visit.' : ''; };
 
 // ---- how many are there
 async function crowd() { if (stage !== 'door' || document.hidden) return; try { const w = await net.world(), all = Array.isArray(w.people) ? w.people.length : w.people; $('crowd').textContent = w.online > 1 ? `${w.online.toLocaleString('en-US')} people are there now.` : w.online === 1 ? 'One person is there now.' : all === 1 ? 'One character lives there.' : all ? `${all.toLocaleString('en-US')} characters live there.` : ''; } catch { $('crowd').textContent = ''; } }

@@ -3,7 +3,7 @@
 // about a socket is also written on the socket itself (its attachment), and the constructor puts the rest together again.
 import { DurableObject } from "cloudflare:workers";
 import { createHash, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
-import { Refusal, checkFace, checkLook, checkName, checkSchool, readMove, withoutMove, writeMoves } from "./check.js";
+import { Refusal, RESULT_MOST, checkFace, checkLook, checkName, checkResult, checkSchool, readMove, withoutMove, writeMoves } from "./check.js";
 
 const OTHERS = 1500;                  // how many of those who are not here a newcomer is told of
 const WAITING = 100;                  // sockets that have not said who they are
@@ -20,7 +20,8 @@ CREATE TABLE IF NOT EXISTS tokens(hash TEXT PRIMARY KEY, person INTEGER NOT NULL
 CREATE INDEX IF NOT EXISTS tokens_person ON tokens(person);
 CREATE TABLE IF NOT EXISTS codes(hash TEXT PRIMARY KEY, person INTEGER NOT NULL, until REAL NOT NULL) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS gates(k TEXT PRIMARY KEY, room REAL NOT NULL, at REAL NOT NULL) WITHOUT ROWID;
-CREATE TABLE IF NOT EXISTS salts(day INTEGER PRIMARY KEY, salt TEXT NOT NULL);`;
+CREATE TABLE IF NOT EXISTS salts(day INTEGER PRIMARY KEY, salt TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS checks(id INTEGER PRIMARY KEY AUTOINCREMENT, day INTEGER NOT NULL, data TEXT NOT NULL);`;
 
 const sha = text => createHash("sha256").update(text).digest("hex");
 export const same = (a, b) => timingSafeEqual(createHash("sha256").update(a).digest(), createHash("sha256").update(b).digest());
@@ -28,9 +29,9 @@ const json = (status, body, headers) => Response.json(body, { status, headers: {
 const round = v => Math.round(v * 1000) / 1000, seconds = () => Date.now() / 1000;
 const bearer = request => /^Bearer (\S{1,200})$/.exec(request.headers.get("Authorization") || "")?.[1] || "";
 
-async function readJson(request) {
+async function readJson(request, most = BODY_MOST) {
     const parts = []; let n = 0;
-    if (request.body) for await (const part of request.body) { if ((n += part.length) > BODY_MOST) throw new Refusal(413, "That is too large."); parts.push(part); }
+    if (request.body) for await (const part of request.body) { if ((n += part.length) > most) throw new Refusal(413, "That is too large."); parts.push(part); }
     try { const v = JSON.parse(Buffer.concat(parts).toString("utf8")); if (v && typeof v === "object" && !Array.isArray(v)) return v; } catch { }
     throw new Refusal(400, "The server did not understand that. Please reload the page.");
 }
@@ -38,7 +39,7 @@ async function readJson(request) {
 export class Campus extends DurableObject {
     constructor(ctx, env) {
         super(ctx, env); this.sql = ctx.storage.sql;
-        this.most = +env.MOST_ONLINE || 200; this.beat = +env.BEAT || 30; this.silence = +env.SILENCE || 75;      // seconds; only the tests set these. 75: a page in a hidden tab gets to send its ping only once a minute
+        this.most = +env.MOST_ONLINE || 200; this.beat = +env.BEAT || 30; this.silence = +env.SILENCE || 75; this.results = +env.RESULTS || 5000;      // seconds, and how many results of "Test this device" are kept, the newest; only the tests set these. 75: a page in a hidden tab gets to send its ping only once a minute
         this.sockets = new Map();      // socket -> {ws, id: 0 until it said hello, heard, ...}
         this.here = new Map();         // id -> the same, of those who are online
         this.people = new Map();       // id -> person as in docs/ONLINE.md; all who are online, the others once somebody asks
@@ -126,6 +127,8 @@ export class Campus extends DurableObject {
             case "DELETE /api/me": { const p = this.me(request); this.remove(p.id); return json(200, { gone: p.id }); }
             case "POST /api/pair": return this.pair(request);
             case "POST /api/pair/claim": return this.claim(request);
+            case "POST /api/check": return this.result(request);
+            case "GET /api/checks": this.admin(request); return json(200, { checks: this.sql.exec("SELECT id, day, data FROM checks ORDER BY id DESC").toArray().map(r => ({ id: r.id, day: new Date(r.day * 86400000).toISOString().slice(0, 10), ...JSON.parse(r.data) })) });
             case "GET /api/world": { const people = this.everybody(); return json(200, { online: this.here.size, people }); }
         }
         if (request.method === "GET" && (m = /^\/api\/face\/(\d{1,12})\/([0-9a-f]{16})$/.exec(path))) {
@@ -134,11 +137,18 @@ export class Campus extends DurableObject {
             return new Response(row.data, { headers: { "Content-Type": "application/octet-stream" } });
         }
         if (request.method === "DELETE" && (m = /^\/api\/person\/(\d{1,12})$/.exec(path))) {
-            if (!this.env.ADMIN_KEY || !same(bearer(request), this.env.ADMIN_KEY)) throw new Refusal(403, "That is not allowed.");
-            if (!this.person(+m[1])) throw new Refusal(404, "There is nobody with this number.");
+            this.admin(request); if (!this.person(+m[1])) throw new Refusal(404, "There is nobody with this number.");
             this.remove(+m[1]); return json(200, { gone: +m[1] });
         }
         throw new Refusal(404, "There is nothing here.");
+    }
+    admin(request) { if (!this.env.ADMIN_KEY || !same(bearer(request), this.env.ADMIN_KEY)) throw new Refusal(403, "That is not allowed."); }
+    // How it ran on somebody's device: only what checkResult lets through, and the day. Nothing says who sent it.
+    async result(request) {
+        const from = this.from(request), data = JSON.stringify(checkResult(await readJson(request, RESULT_MOST)));
+        this.gate("check:" + from, 20, 60, "Many results have just come from where you are. Please try again in a minute.");
+        this.ctx.storage.transactionSync(() => { const { id } = this.sql.exec("INSERT INTO checks(day, data) VALUES(?, ?) RETURNING id", Math.floor(seconds() / 86400), data).one(); this.sql.exec("DELETE FROM checks WHERE id <= ?", id - this.results); });
+        return json(201, { ok: true });
     }
     async join(request) {
         const from = this.from(request), b = await readJson(request);
