@@ -4,7 +4,7 @@ uniform highp sampler2D uBones; uniform highp isampler2D uShapes; uniform int uR
 #ifdef SHADOW
 uniform mat4 uLVP;
 #else
-out vec3 vP; out vec3 vN; out vec4 vT; out vec2 vUV; out vec4 vX; out vec4 vNow; out vec4 vWas; out vec3 vE; out vec3 vV; flat out vec3 vL;      // vE, vV, vL: for the eyes, in their own space: the place, the way to the camera, the way to the sun
+out vec3 vP; out vec3 vN; out vec4 vT; out vec2 vUV; out vec4 vX; out vec4 vNow; out vec4 vWas; out vec3 vE; out vec3 vV; flat out mat3 vQ;      // for the eyes: vE the place in the eye's own space, vV the way to the camera there, vQ from there into the world
 #endif
 ivec4 shapeAt(int k, int half_) { int i = (k * uCount + gl_VertexID - uBase) * 2 + half_; return texelFetch(uShapes, ivec2(i & 2047, i >> 11), 0); }
 void bone(ivec4 b, int from, out vec4 A, out vec4 B, out vec4 C) { A = B = C = vec4(0.); for (int k = 0; k < 4; k++) if (aW[k] > 0.) { A += texelFetch(uBones, ivec2(b[k] + from, uRow), 0) * aW[k]; B += texelFetch(uBones, ivec2(b[k] + from + 1, uRow), 0) * aW[k]; C += texelFetch(uBones, ivec2(b[k] + from + 2, uRow), 0) * aW[k]; } }
@@ -21,7 +21,7 @@ void main() {
     gl_Position = uLVP * vec4(w, 1.);
 #else
     vec4 o = vec4(p, 1.); bone(b, 132, a, c, d); if (eye) { a.w = dot(texelFetch(uBones, ivec2(HEAD + 132, uRow), 0), vec4(pv, 1.)); c.w = dot(texelFetch(uBones, ivec2(HEAD + 133, uRow), 0), vec4(pv, 1.)); d.w = dot(texelFetch(uBones, ivec2(HEAD + 134, uRow), 0), vec4(pv, 1.)); }
-    mat3 R = transpose(mat3(A.xyz, B.xyz, C.xyz)); vN = R * n; vT = vec4(R * aT.xyz, 0.); vUV = aUV; vX = vec4(aX.x, aX.yzw / 255.); vP = w; vE = e; vV = transpose(R * G) * (uCam.xyz - w); vL = transpose(R * G) * uSunDir.xyz;
-    vNow = uCurVP * vec4(w, 1.); vWas = uPrevVP * vec4(at + put(a, c, d, o), 1.); gl_Position = seat(w, 0.);
+    mat3 R = transpose(mat3(A.xyz, B.xyz, C.xyz)); vN = R * n; vT = vec4(R * aT.xyz, 0.); vUV = aUV; vX = vec4(aX.x, aX.yzw / 255.); if (aX.x > 3.5) vX.y = mix(.04, .75, smoothstep(.048, .092, aP.x)); /* the farther back in the mouth the darker, however wide it stands open */ vP = w; vE = e; vV = transpose(R * G) * (uCam.xyz - w); vQ = R * G;
+    vNow = uCurVP * vec4(w, 1.); vWas = uPrevVP * vec4(at + put(a, c, d, o), 1.); if (aX.x < .5) { vec3 v = w - uCam.xyz; w += v / length(v) * (.02 * smoothstep(1.535, 1.495, aP.z + .30 * max(aP.x + .02, 0.) + .1 * min(aP.x + .02, 0.))); } gl_Position = seat(w, 0.);      // under a collar cloth lies in front, whatever the two shapes do there
 #endif
 }
