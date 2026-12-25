@@ -40,7 +40,7 @@ float cuts(float s, float L, out float n) { float t = s / L; n = floor(t); t -= 
 // The slabs: tan concrete with its fine gravel laid bare by eighty years of feet. Multiplies the albedo, w the roughness.
 vec4 plazaSlab(vec2 p, float px) {
     vec4 a = vec4(1.); Cell k = plazaCell(p); float x = p.x + .5, X = abs(x), jd = 9., ed = 9., n = 0., j2; vec2 id = k.c * vec2(3., 17.) + 5.; bool grey = false, flag = false; float wob = .005 * (vnoise(p * 2.7) - .5); Slab sl;
-    if (slabHere(p, sl)) { jd = sl.d; n = sl.n; id = vec2(31., 400.); gTilt = slabTilt(sl.n); }      // laid by tools/paving.py
+    if (slabHere(p, sl)) { jd = sl.d; n = sl.n; id = vec2(31., 400.); gTilt = slabTilt(sl.n); a.rgb *= slabLip(sl.n, sl.nb, sl.d, px); }      // laid by tools/paving.py
     else if (k.e > 0.) {
         vec2 h = hash22(id + 3.); bool cut = abs(k.c.x) > 1.5; float in0 = k.c.y < .5 ? 1. : -1., sx = sign(k.c.x);      // in0: towards the walk between the two rows
         if (k.e > P3 - .1) {                                // the field in the middle
