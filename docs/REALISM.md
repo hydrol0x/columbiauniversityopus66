@@ -42,7 +42,7 @@ Compared with the film of early autumn from about 40 of its places and looked ov
 8. ~~(73, -63.8, 47.64, -9.9, -4.5), sun: hatches in the brick are plain grey plates. Film 688: some are gratings, some have a raised pattern and a frame. 1. `src/area_plates.cpp`~~ 25 Dec: perforated steel covers in a brick border by Kent, placed from the film (`src/area_lowgrounds.cpp`)
 9. ~~(49.1, -140.6, 42.04, 171.1, -3.5), sun: the brass handrails are one flat mustard. Film 458: bright on top where hands go, brown below. 1. `shaders/metal.glsl`~~ 25 Dec
 10. ~~(25, -104, 1.66, 60, 0), `overcast`: posts and chains round the lawns of College Walk are flat black without an edge of light. Film 560: a thin sheen along the posts. 1. `shaders/metal.glsl`~~ 25 Dec: the posts wear the coat of the lamp posts (`src/railkit.cpp`)
-11. (30, 60, 1.66, 200, 0), sun: the pale terrace beside Low's north side is one sheet of concrete, its joints hardly to be seen. 1. `src/area_uppercampus.cpp`
+11. ~~(30, 60, 1.66, 200, 0), sun: the pale terrace beside Low's north side is one sheet of concrete, its joints hardly to be seen. 1. `src/area_uppercampus.cpp`~~ 25 Dec: grooves a finger wide with the smooth margin of the iron beside them (`tooled` in `shaders/gbuffer.frag`), on all poured slabs of the campus
 12. (64, -205, 1.66, 230, 0), `overcast`: the bed between Butler and John Jay is grey-brown like dry leaves in winter; the plants there stay green. 1. `src/cover.cpp`
 13. Shaded brick and stone under a clear sky turn a little purple, above all the walks (61.1, -225.6, 40.94, -3.3, -4.3), sun; film 330 stays red-brown. 1. to be measured on many views before anything is changed
 
