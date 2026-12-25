@@ -104,7 +104,7 @@ export function createNet() {
   }
   function open() {
     clearTimeout(again); if (!want || !net.token || ws) return; setState('trying'); let s; try { s = ws = new WebSocket(SERVER.replace(/^http/, 'ws') + 'api/ws'); } catch { return later(); } s.binaryType = 'arraybuffer';
-    const slow = setTimeout(() => s.close(), 9000);
+    let slow = setTimeout(() => { slow = setTimeout(() => s.close(), 2000); }, 9000);      // in two steps: where pictures take seconds the answer may be waiting behind this very timer
     s.onopen = () => { asked = local(); s.send(JSON.stringify({ t: 'hello', token: net.token, seat, again: !byHand })); };
     s.onmessage = e => { if (s !== ws) return; heardAt = performance.now(); if (typeof e.data === 'string') { clearTimeout(slow); let m; try { m = JSON.parse(e.data); } catch { return; } on[m.t]?.(m); } else { const d = new DataView(e.data); if (d.byteLength >= 12 && d.getUint8(0) === 2) moved(d); } };
     s.onclose = () => { clearTimeout(slow); if (s !== ws) return; ws = null; if (want) { setState('trying'); later(); } };
