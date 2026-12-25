@@ -159,6 +159,7 @@ In lists for `--shots`: `dog BREED COAT x y yaw POSE [seconds]` puts one there, 
 ## World
 
 - `src/b_<name>.cpp`: one file per building (Low, Butler, St Paul's Chapel, Kent, Philosophy, Hamilton, Pupin, Barnard Hall and so on), each fitted to the walking-tour video, lidar and photographs. `src/campus.h` explains how a file takes over a building from the generic model.
+- `src/in_<name>.cpp`: buildings one can enter, written with a kit of rooms, orders, furniture and lamps (`src/inside_kit.h`); their light is traced beforehand (`--insidelight NAME`) and lies with their meshes in `assets/inside`, which is read when one comes near. Doors open by themselves. [docs/INTERIORS.md](docs/INTERIORS.md) tells how to write one.
 - `src/area_*.cpp` and `tools/campus_layout.py`: the grounds, that is levels, paving, steps, lawns, walls, planting.
 - `src/campus.cpp`: the campus buildings that have no file of their own yet.
 - `src/street.cpp`: the neighbouring blocks with real openings, cornices and storefronts, Riverside Church, Grant's Tomb.
@@ -173,6 +174,12 @@ In lists for `--shots`: `dog BREED COAT x y yaw POSE [seconds]` puts one there, 
 ```
 
 walks scripted routes without a window and reports where each one ends.
+
+```bash
+./build/morningside --insidewalk low tests/walks.txt
+```
+
+walks only those that begin with `route` through one interior, without building the campus, in a second.
 
 ```bash
 ./build/morningside --shots tests/views.txt out --size 1600 900 --frames 24

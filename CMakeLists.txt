@@ -22,7 +22,7 @@ else()
   if(NOT MSVC)
     set(CMAKE_CXX_FLAGS_RELEASE "-O3 -march=native -ffast-math")
     # the buildings run once, at the start: compiling them quickly matters more than their speed
-    file(GLOB ONCE src/b_*.cpp src/area_*.cpp)
+    file(GLOB ONCE src/b_*.cpp src/area_*.cpp src/in_*.cpp)
     set_source_files_properties(${ONCE} PROPERTIES COMPILE_OPTIONS "$<$<CONFIG:Release>:-O1>")
   endif()
   find_package(Threads REQUIRED)
