@@ -78,6 +78,8 @@ void postPits(World& w) {
         if (i.p.x < 115 || i.p.x > 400 || i.p.y < -600 || i.p.y > -100 || !hit(i.scale)) { j++; continue; } n++; float s = i.scale * .8f; while (s > .55f && hit(s)) s -= .05f; float trunk = .2f; for (auto& t : w.trees) if (length(vec2{t.p.x - i.p.x, t.p.y - i.p.y}) < .5f) trunk = t.dbh / 2; if (s > .55f && trunk < .85f * s - .18f) { i.scale = s; j++; continue; } bare.push_back({i.p.x, i.p.y, i.yaw, trunk}); v[j] = v.back(); v.pop_back(); } }
     for (auto& b : bare) pit(w, {b.x, b.y}, b.z, std::min(.95f, b.w + .5f), std::min(.7f, b.w + .32f)); fprintf(stderr, "p4: %d pits beside posts, %zu of them without railing\n", n, bare.size());
 }
-void all(World& w) { pits(w); postPits(w); carPark(w); clearDrives(w); }
+// the hospital's pylon at 113th Street stands behind the slotted wall, not on the pavement before it (Commons Mount_Sinai_Morningside_52009652259)
+void movePylon(World& w) { if (const int k = w.proto("hs_emergency"); k >= 0) for (auto& i : w.inst[size_t(k)]) if (length(vec2{i.p.x - 147.75f, i.p.y + 343.3f}) < 3) i.p = {148.42f, -341.05f, w.groundZ(148.42f, -341.05f) + .90f}; }
+void all(World& w) { movePylon(w); pits(w); postPits(w); carPark(w); clearDrives(w); }
 }
 static Own reg({}, all, 2);
