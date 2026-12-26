@@ -143,16 +143,14 @@ void doorUnit(World& w, const char* nm, float hw, float lf, float h) {
         q.bx(X(-hw), X(hw), X(zt), X(z1 - .30f), -.10f, .10f, F); q.bx(X(-hw), X(hw), X(z1 - .30f), X(z1 - .10f), -.15f, .10f, F); q.bx(X(-hw), X(hw), X(z1 - .10f), X(z1), -.21f, .10f, F); q.bx(X(-hw), X(hw), X(zt - .06f), X(zt), -.13f, .10f, F);
         std::vector<vec2> pan{{-lf, 0}, {0, lf}}; float s0 = hw - .10f - lf; if (s0 > .15f) { pan.push_back({-lf - s0, -lf}); pan.push_back({lf, lf + s0}); }
         for (auto& p : pan) {
-            bool door = p.y - p.x > lf - .01f; float st = door ? .11f : .07f, b0 = z0 + (door ? .34f : .5f), a = p.x + .008f, b = p.y - .008f; q.tint = {40, 40, 43}; q.bx(X(a), X(a + st), X(z0 + .02f), X(zt - .06f), -.04f, .04f, F, false); q.bx(X(b - st), X(b), X(z0 + .02f), X(zt - .06f), -.04f, .04f, F, false); q.bx(X(a), X(b), X(z0 + .02f), X(b0), -.04f, .04f, F); q.bx(X(a), X(b), X(zt - .06f - st), X(zt - .06f), -.04f, .04f, F);
-            float g0 = a + st, g1 = b - st, h0 = b0, h1 = zt - .06f - st; int nx = door ? 3 : std::max(1, int((g1 - g0) / .24f + .5f)), nz = 5; for (int n = 1; n < nx; n++) { float x = mixf(g0, g1, float(n) / nx); if (l) q.fc(X(x - .012f), X(x + .012f), X(h0), X(h1), -.02f, F); else q.bx(X(x - .012f), X(x + .012f), X(h0), X(h1), -.02f, .02f, F, false); } for (int n = 1; n < nz; n++) { float z = mixf(h0, h1, float(n) / nz); if (l) q.fc(X(g0), X(g1), X(z - .012f), X(z + .012f), -.02f, F); else q.bx(X(g0), X(g1), X(z - .012f), X(z + .012f), -.02f, .02f, F, true, false); }
-            q.fc(X(g0), X(g1), X(h0), X(h1), .0f, M_GLASS); if (door && !l) { float x = p.x < 0 ? b - .06f : a + .06f; q.tint = {230, 220, 200}; q.bx(X(x - .014f), X(x + .014f), X(z0 + .95f), X(z0 + 1.45f), -.11f, -.08f, M_BRONZE); for (float z : {.98f, 1.40f}) q.bx(X(x - .012f), X(x + .012f), X(z0 + z), X(z0 + z + .03f), -.08f, -.04f, M_BRONZE); }
+            const bool door = p.y - p.x > lf - .01f; const float st = door ? .11f : .06f; q.fc(X(p.x + st), X(p.y - st), X(z0 + (door ? .34f : .5f)), X(zt - .06f - st), .0f, M_GLASS);      // the panes alone: leaves and side lights are parts of their own (streetDoor())
         }
         q.tint = {170, 165, 155}; q.bx(X(-hw), X(hw), X(z0 - .02f), X(z0 + .02f), -.30f, .10f, M_GRANITE);
     }
     addKit(w, nm, k, 2, 30, 700, 0);
 }
 void protos2(World& w) {
-    if (w.proto("jj_door3") >= 0) return; doorUnit(w, "jj_door3", 1.325f, .80f, 3.28f); doorUnit(w, "jj_door2", .95f, .78f, 3.28f); doorUnit(w, "jj_door1", .82f, .74f, 2.75f);
+    if (w.proto("jj_door3") >= 0) return; doorUnit(w, "jj_door3", 1.325f, .80f, 3.28f);
     {   Kt k[2]; for (int l = 0; l < 2; l++) { Kt& q = k[l]; q.inst = false; q.tint = {}; q.fc({-1, 0}, {1, 0}, {-1, 0}, {1, 0}, 0, M_GLASS); q.spring(0); q.lunette(0, M_GLASS, l ? 10 : 20); } addKit(w, "jj_fanglass", k, 2, 60, 900, 0); }
     {   MeshBuilder m[3]; for (int l = 0; l < 3; l++) { MeshBuilder& b = m[l]; b.tint = {}; std::vector<vec2> pr{{.13f, .07f}, {.10f, .10f}, {.085f, .16f}, {.15f, .32f}, {.155f, .40f}, {.13f, .52f}, {.085f, .74f}, {.08f, .80f}, {.12f, .86f}, {.12f, .90f}}; if (l == 1) pr = {{.12f, .07f}, {.085f, .16f}, {.155f, .36f}, {.08f, .80f}, {.12f, .92f}}; if (l == 2) pr = {{.10f, .0f}, {.155f, .36f}, {.08f, .80f}, {.10f, 1}}; b.lathe(pr, l == 0 ? 12 : l == 1 ? 8 : 5, {0, 0, 0}, L); if (l < 2) { b.box({-.15f, -.15f, 0}, {.15f, .15f, .07f}, L, 16); b.box({-.14f, -.14f, .90f}, {.14f, .14f, 1}, L, 32); } }
         Proto p; p.name = "jj_balus"; p.nlod = 3; p.dist[0] = 16; p.dist[1] = 45; p.dist[2] = 260; p.radius = .6f; for (int l = 0; l < 3; l++) { p.lod[l].v = m[l].v; p.lod[l].i = m[l].i; } w.addProto(std::move(p)); }
@@ -270,7 +268,11 @@ void roof(World& w) {
 // ---- the street door on 114th Street: one of the arches carried down to the pavement (its form is a guess) ---------------------
 void streetDoor(World& w, const Face& f, float x) {
     float zs = w.groundZ(f.o.x + x, f.o.y - 1.5f), zd = 38.46f; MeshBuilder& b = w.st; b.frame({f.o.x, f.o.y, 0}, f.yaw); int n = std::max(1, int((zd - zs) / .16f + .5f)); b.tint = {225, 222, 214}; for (int k = 0; k < n; k++) b.box({x - 2.5f - k * .32f, -.75f - k * .34f, zs - .4f}, {x + 2.5f + k * .32f, .5f, zd - k * (zd - zs) / n}, M_GRANITE, 8 | 16);
-    w.put("jj_door3", fp(f, x, .24f, zd + 1.64f), f.yaw, 1.325f, 1.64f, W0, 1, litSeed(11)); float top = 45.25f, zb = zd + 3.28f, sp = top - 1.325f; w.put("jj_fanglass", fp(f, x, .26f, (zb + top) / 2), f.yaw, 1.325f, (top - zb) / 2, W0, 1, litSeed(12)); w.put("jj_tracery3", fp(f, x, .22f, sp), f.yaw); b.frame({f.o.x, f.o.y, 0}, f.yaw); b.tint = {60, 62, 70}; for (float d : {-.66f, 0.f, .66f}) b.box({x + d - .03f, .21f, zb}, {x + d + .03f, .27f, sp - .95f}, M_SASH, 8 | 16 | 32); b.box({x - 1.32f, .19f, sp - .98f}, {x + 1.32f, .27f, sp - .90f}, M_SASH, 8);
+    w.put("jj_door3", fp(f, x, .24f, zd + 1.64f), f.yaw, 1.325f, 1.64f, W0, 1, litSeed(11));
+    {   // no film comes near this door: two glazed leaves and side lights as on such doors of the time, in the size the unit had
+        const float H = 3.28f - .62f - .06f; dk::Spec d; d.name = "jj_street"; d.w = 1.60f; d.h = H; d.frame = 0; d.stile = .11f; d.tint = {40, 40, 43}; d.ware = dk::PULL; d.hz = 1.12f; d.kick = .20f; d.rows = {{.34f, H - .11f, dk::HOLE, 3, 5}}; dk::put(w, d, fp(f, x, .20f, zd), f.yaw);
+        dk::Spec q; q.name = "jj_street_side"; q.leaves = 1; q.w = .425f; q.h = H; q.frame = 0; q.stile = .06f; q.tint = {42, 43, 47}; q.ware = dk::NONE; q.hinges = 0; q.foot = false; q.rows = {{.10f, .42f, dk::SUNK}, {.50f, H - .06f, dk::HOLE, 1, 5}}; for (float e : {-1.f, 1.f}) dk::put(w, q, fp(f, x + e * 1.0125f, .20f, zd), f.yaw); }
+    float top = 45.25f, zb = zd + 3.28f, sp = top - 1.325f; w.put("jj_fanglass", fp(f, x, .26f, (zb + top) / 2), f.yaw, 1.325f, (top - zb) / 2, W0, 1, litSeed(12)); w.put("jj_tracery3", fp(f, x, .22f, sp), f.yaw); b.frame({f.o.x, f.o.y, 0}, f.yaw); b.tint = {60, 62, 70}; for (float d : {-.66f, 0.f, .66f}) b.box({x + d - .03f, .21f, zb}, {x + d + .03f, .27f, sp - .95f}, M_SASH, 8 | 16 | 32); b.box({x - 1.32f, .19f, sp - .98f}, {x + 1.32f, .27f, sp - .90f}, M_SASH, 8);
     b.tint = {}; b.frame({0, 0, 0});
     for (int s = -1; s <= 1; s += 2) lamp(w, f, x + s * 1.74f, 41.45f, 1.0f, 3); w.put("jj_key3", fp(f, x, 0, top - .05f), f.yaw, 0, 0, {}, .48f);
 }
