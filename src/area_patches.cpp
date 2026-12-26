@@ -56,6 +56,8 @@ void groundPatches(World& w) {
         {"bandx", "bandy", -36.3f, 142.0f, -36.1f, 178.5f}, {"bandy", "bandx", -34.0f, 139.15f, -29.6f, 139.35f}, {"bandx", "bandy", 40.8f, 159.2f, 45.5f, 159.4f}, {"bandx", "bandy", -34.0f, 178.35f, -30.0f, 178.5f}, {"bandx", "bandy", -26.25f, 163.0f, -25.95f, 171.0f}, {"bandx", "bandy", 40.8f, 163.9f, 41.3f, 164.1f}, {"bandx", "bandr", 47.85f, 172.9f, 48.05f, 174.8f},
         {"yard", "bandx", 27.3f, 141.4f, 28.0f, 142.0f}, {"yard", "concrete", -20.2f, 141.0f, 23.0f, 153.0f}};
     for (auto& q : SCRAPS) merge(q.from, q.to, q.x0, q.y0, q.x1, q.y1);
+    // beside the landing slabs of the two side stairs of Low Plaza: no sliver of stone along the eastern one, brick up to the foot of the pier at the western
+    merge("palestone", "brick", 51.86f, -73.98f, 52.02f, -68.74f); patch("brick", -52.62f, -73.74f, -52.05f, -72.98f, [&w](float x, float) { return w.groundZ(x, -72.9f); });
     // the way to the steps of Philosophy: cast slabs up to the first step, beside it lawn and bushes against the wall, no path (113 to 115; kid 1750)
     { auto z = [&w](float x, float y) { return w.groundZ(clampf(x, 94.7f, 100.3f), clampf(y, -45.0f, -43.05f)); }; patch("concrete", 94.55f, -44.0f, 96.2f, -42.98f, z, 1e9f, .8f); patch("lawn", 94.62f, -45.1f, 98.4f, -43.99f, z, 1e9f, .8f); patch("mulch", 98.4f, -45.1f, 100.4f, -43.99f, z, 1e9f, .8f); }
     w.buildGroundIndex();

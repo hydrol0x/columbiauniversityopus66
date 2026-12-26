@@ -974,6 +974,8 @@ def last_look():
         elif e["k"] == "strip":
             # the slabs before Philosophy are cast concrete with single joints, no granite (kid 1736, 1746, 1750); across the walk before Mathematics lies one strip, not two (sept 1430)
             if any(mid(e, *q) for q in ((82.01, -43.29), (93.55, -44.5), (90.51, -43.801), (-85.85, 34.675))): e["dead"] = True
+            if mid(e, 51.425, -70.25): e["p"] = [51.425, -66.4, 51.425, -68.75]      # as far as the landing slab of the stair (stonework.cpp)
+            if mid(e, 52.725, -74.25): e.update(p=[50.85, -74.15, 54.6, -74.15], w=.7)      # and the row south of it up to that slab
             if mid(e, -85.985, 34.25): e["t"] = [148, 150, 152]
             if mid(e, -87.155, 40.625): e["p"] = [-87.155, 46.5, -87.155, 34.43]
             if e["p"][1] == 60.2 and e["p"][0] == e["p"][2]: e["p"][1] = 60.42      # up to the band across, no bricks between the two (feb21 832)

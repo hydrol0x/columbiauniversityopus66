@@ -150,8 +150,11 @@ struct Work {
 };
 const Tint PALE{212, 210, 204}, KERBT{225, 218, 205}, BEDT{212, 218, 216}, WALKW{180, 164, 154};      // strips; kerbs of the walks; WALKW: browner on the Broadway half of College Walk (tour 34); the weathered low kerbs of beds and lawns
 }
+void landingSlabs(const World& w, const std::function<void(float, float, float, float)>& f);      // stonework.cpp
 void edgingGround(World& w) {
     double t0 = nowSeconds(); size_t i0 = w.st.i.size(); w.st.frame({0, 0, 0}); Work W(w); auto pt = [](const Json& q) { return vec2{q[0].f(), q[1].f()}; };
+    // where a flight ends in a slab at the level of the paving, nothing else is laid: strips, bricks and ground came up through it (owner's pictures 30 to 32)
+    landingSlabs(w, [&](float x0, float y0, float x1, float y1) { W.remember({{x0, y0}, {1, 0}, x1 - x0, y1 - y0}, true); });
     // kerbs: they stand on the ground, so nothing is cut under them, but everything flush stops at them
     auto kerbs = [&](std::vector<vec2> P, bool closed, float t, float h, float R, Tint c, float h1 = -1, float taper = 0, float taper1 = 0) { size_t a = W.laid.size(); W.kerb(std::move(P), closed, t, h, h1 < 0 ? h : h1, R, c, taper, taper1); for (size_t k = a; k < W.laid.size(); k++) W.flush[int(k)] = 2; };
     static const float R[8][4] = {{-113, -101.5f, -49, -94.5f}, {47.4f, -101.5f, 113, -94.5f}, {-113, -115, -49, -108}, {47.4f, -115, 113, -108}, {-42.3f, -101.5f, -5.3f, -94.5f}, {4.3f, -101.5f, 41.2f, -94.5f}, {-42.3f, -115, -5.3f, -108}, {4.3f, -115, 41.2f, -108}};      // College Walk
