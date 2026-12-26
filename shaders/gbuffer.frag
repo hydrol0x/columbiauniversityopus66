@@ -684,7 +684,7 @@ void main() {
 #endif
     float cl = cls > .99 ? 1. : cls;
 #if KIND == 1 && defined(INST)
-    if (wood && vI.w > 255.5 && uGrid.w > 0.) emit += alb * vec3(1., .78, .48) * (LAMPS * mix(65., 140., smoothstep(2.5, 4.5, dist)) * ao * smoothstep(.02, .45, vL.z) * smoothstep(11.5, 9., vL.z));      // wood that wears a string of lamps (treelamps.cpp): some 90 of them to a square metre of bark, 4 cm off. Close by half of it comes as a pool of light round each lamp
+    if (wood && mod(floor(vI.w / 256. + .002), 2.) > .5 /* above it stands how the ground slopes: trees on a slope wore no lamps and shone all the same */ && uGrid.w > 0.) emit += alb * vec3(1., .78, .48) * (LAMPS * mix(65., 140., smoothstep(2.5, 4.5, dist)) * ao * smoothstep(.02, .45, vL.z) * smoothstep(11.5, 9., vL.z));      // wood that wears a string of lamps (treelamps.cpp): some 90 of them to a square metre of bark, 4 cm off. Close by half of it comes as a pool of light round each lamp
 #endif
 #if KIND == 0
     if (cls > .6 && cls < .7) emit = alb * (flag ? vec3(.5) : vec3(.38, .56, .13));      // turf and what else is painted as leaves: what passes through its blades (leaf.glsl)
