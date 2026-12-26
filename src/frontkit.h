@@ -11,7 +11,7 @@ struct Count { World& w; const char* n; size_t t, i; Count(World& W, const char*
 struct Op { float x, hw, z0, z1; bool arch = false; };      // centre, half width, sill, top (of the arch if it has one)
 inline float span(const std::vector<float>& v, float x) { for (float q : v) if (std::fabs(q - x) < .01f) return q; return x; }
 struct Front {
-    World& w; MeshBuilder& b; Face f; float top; Rng g;      // top: height of the cornice, below which the wall is streaked by rain
+    World& w; MeshBuilder& b; Face f; float top; Rng g; std::vector<Op> holes /* every opening cut so far: mouldings stop at them */;      // top: height of the cornice, below which the wall is streaked by rain
     Front(World& W, vec2 a, vec2 c, float zTop) : w(W), b(W.st), f{{a.x, a.y, 0}, std::atan2(c.y - a.y, c.x - a.x), length(c - a)}, top(zTop), g(hash2(int(a.x * 13), int(a.y * 17 + zTop))) {}
     Front(World& W, const WallFace& q) : w(W), b(W.st), f(q.f), top(q.z1), g(hash2(int(q.f.o.x * 13), int(q.f.o.y * 17 + q.z1))) { f.o.z = 0; }
     float len() const { return f.len; }
@@ -21,7 +21,7 @@ struct Front {
     void rain(size_t v0) { for (; v0 < b.v.size(); v0++) b.v[v0].ex[0] = uint8_t(clampf((top - b.v[v0].p.z) * (127 / 8.f), 0, 127)); }
     // wall from x0 to x1 and z0 to z1 with holes, rev: depth of their reveals; joints: height of the courses of ashlar the shader draws (0: none)
     void wall(float x0, float x1, float z0, float z1, const std::vector<Op>& ops, Mat m, Tint t, float rev = .22f, float y = 0, float joint = 0) {
-        in(); b.tint = t; size_t v0 = b.v.size(); std::vector<float> Z{z0, z1}; std::vector<Op> o; for (auto& q : ops) if (q.x + q.hw > x0 && q.x - q.hw < x1 && q.z1 > z0 && q.z0 < z1) { o.push_back(q); Z.push_back(clampf(q.z0, z0, z1)); Z.push_back(clampf(q.z1, z0, z1)); }
+        if (rev > 0) holes.insert(holes.end(), ops.begin(), ops.end()); in(); b.tint = t; size_t v0 = b.v.size(); std::vector<float> Z{z0, z1}; std::vector<Op> o; for (auto& q : ops) if (q.x + q.hw > x0 && q.x - q.hw < x1 && q.z1 > z0 && q.z0 < z1) { o.push_back(q); Z.push_back(clampf(q.z0, z0, z1)); Z.push_back(clampf(q.z1, z0, z1)); }
         std::sort(Z.begin(), Z.end()); std::sort(o.begin(), o.end(), [](const Op& a, const Op& c) { return a.x < c.x; });
         struct Q { float a, c, z0, z1; }; std::vector<Q> open; auto emit = [&](const Q& q) { b.quad({q.a, y, q.z0}, {q.c, y, q.z0}, {q.c, y, q.z1}, {q.a, y, q.z1}, m); };
         for (size_t k = 0; k + 1 < Z.size(); k++) { float a = Z[k], c = Z[k + 1]; if (c - a < .004f) continue; float mid = (a + c) / 2, x = x0; std::vector<Q> now; for (auto& q : o) if (q.z0 < mid && q.z1 > mid) { if (q.x - q.hw > x + .002f) now.push_back({x, q.x - q.hw, a, c}); x = std::max(x, q.x + q.hw); } if (x < x1 - .002f) now.push_back({x, x1, a, c});
@@ -36,7 +36,10 @@ struct Front {
     void win(const char* n, const Op& o, float y, Tint sash) { w.put(n, at(o.x, y, (o.z0 + o.z1) / 2), f.yaw, o.hw, (o.z1 - o.z0) / 2, sash, 1, g.f()); }
     void trim(const char* n, const Op& o, Tint t, float y = 0) { w.put(n, at(o.x, y, (o.z0 + o.z1) / 2), f.yaw, o.hw, (o.z1 - o.z0) / 2, t); }
     void box(float x0, float x1, float y0, float y1, float z0, float z1, Mat m, Tint t, int skip = 8) { in(); b.tint = t; size_t v0 = b.v.size(); b.box({x0, y0, z0}, {x1, y1, z1}, m, skip); rain(v0); out(); }
-    void band(float z, float h, float proj, Mat m, Tint t, float x0 = 0, float x1 = -1, float y = 0) { if (x1 < 0) x1 = f.len; in(); b.tint = t; b.sweep({{x0, y}, {x1, y}}, false, {{0, z}, {proj * .5f, z + h * .12f}, {proj, z + h * .4f}, {proj, z + h * .84f}, {0, z + h}}, 0, m); out(); }
+    // A moulding along the wall. Where an opening reaches right through its height it stops at the jamb and turns into the wall
+    void band(float z, float h, float proj, Mat m, Tint t, float x0 = 0, float x1 = -1, float y = 0) { if (x1 < 0) x1 = f.len; in(); b.tint = t; const std::vector<Prof> P{{0, z}, {proj * .5f, z + h * .12f}, {proj, z + h * .4f}, {proj, z + h * .84f}, {0, z + h}};
+        std::vector<vec2> cut; if (std::fabs(y) < .02f) for (auto& q : holes) if (q.z0 < z + h * .2f && (q.arch ? q.z1 - q.hw * .3f : q.z1) > z + h * .8f && q.x + q.hw > x0 && q.x - q.hw < x1) cut.push_back({q.x - q.hw - .04f, q.x + q.hw + .04f}); std::sort(cut.begin(), cut.end(), [](vec2 a, vec2 c) { return a.x < c.x; }); cut.push_back({x1, x1});
+        float x = x0; for (size_t k = 0; k < cut.size(); k++) { const bool l = k > 0, r = k + 1 < cut.size(); if (cut[k].x - x > .06f) { std::vector<vec2> p; if (l) p.push_back({x, y + .06f}); p.push_back({x, y}); p.push_back({cut[k].x, y}); if (r) p.push_back({cut[k].x, y + .06f}); b.sweep(p, false, P, 0, m); } x = std::max(x, cut[k].y); } out(); }
     // Decades of rain: a dull wash as wide as the window under each sill, often a darker run at one of its ends, and clouds of dirt hanging from the coping (drone1, 154 s). Quads of the stain pass, gone at 75 m
     void aged(const std::vector<Op>& o, float z1, float k, Tint t = {150, 140, 126}) {
         Rng r(hash2(int(f.o.x * 31 + z1), int(f.o.y * 29))); r.f(); auto run = [&](float x, float z, float hw, float l, int kind, float s, Tint c) { if (x - hw > .02f && x + hw < f.len - .02f && l > .15f) stain(w, at(x, 0, z), f.yaw, hw, l, kind, s, c, int(r.f() * 255)); };
