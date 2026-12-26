@@ -1,0 +1,877 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brighter than white: a small test</title>
+<style>
+:root { color-scheme: dark; }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: #1b1b1b; color: #dcdcdc; }
+body { font: 17px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+header { padding: 10px 24px 12px; }
+h1 { font-size: 22px; margin: 0; font-weight: 650; }
+h2 { font-size: 19px; margin: 0 0 8px; font-weight: 650; }
+p { margin: 0 0 10px; }
+header p { margin: 2px 0 0; color: #bdbdbd; }
+.strip { background: #fff; color: #333; height: 64px; padding: 0 24px; display: flex; align-items: center; }
+#stage { position: relative; }
+#holder { position: absolute; left: 0; top: 0; width: 100%; overflow: hidden; }
+#holder canvas { display: block; width: 100%; height: 100%; }
+#labels { position: absolute; left: 0; top: 174px; width: 100%; display: grid; grid-template-columns: repeat(5, 1fr); text-align: center; }
+#caption { position: absolute; left: 24px; top: 206px; margin: 0; color: #bdbdbd; }
+#panel { position: relative; padding: 392px 24px 40px; display: grid; gap: 24px 40px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr)); max-width: 1500px; margin: 0 auto; }
+button { font: inherit; font-weight: 600; color: #eee; background: #383838; border: 2px solid #6b6b6b; border-radius: 8px; padding: 9px 18px; cursor: pointer; }
+button:hover { background: #474747; }
+button[aria-pressed="true"] { background: #d4d4d4; color: #161616; border-color: #d4d4d4; }
+button:disabled { opacity: .45; cursor: default; }
+:focus-visible { outline: 3px solid #e0b060; outline-offset: 3px; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; align-items: center; }
+#line { font-variant-numeric: tabular-nums; border-top: 1px solid #4a4a4a; border-bottom: 1px solid #4a4a4a; padding: 9px 0; margin-bottom: 14px; }
+#notice { color: #f0c27a; }
+#notice:empty, #progress:empty, #cost:empty { display: none; }
+label.load { display: block; margin-bottom: 14px; }
+input[type="range"] { display: block; width: 100%; height: 30px; accent-color: #c8c8c8; }
+fieldset { border: 0; padding: 0; margin: 0 0 14px; }
+legend { padding: 0; margin-bottom: 4px; }
+.sub { margin-left: 22px; }
+.ticks { display: flex; flex-wrap: wrap; gap: 4px 20px; }
+.ticks label { display: inline-flex; align-items: center; gap: 8px; padding: 4px 0; cursor: pointer; }
+.ticks input { appearance: none; -webkit-appearance: none; width: 22px; height: 22px; margin: 0; border: 2px solid #9a9a9a; border-radius: 4px; background: #262626; display: grid; place-content: center; flex: none; }
+.ticks input:checked { background: #d4d4d4; border-color: #d4d4d4; }
+.ticks input:checked::before { content: ""; width: 6px; height: 12px; border: solid #161616; border-width: 0 3px 3px 0; transform: translateY(-2px) rotate(45deg); }
+textarea { width: 100%; height: 300px; font: 15px/1.4 ui-monospace, Menlo, monospace; color: #dcdcdc; background: #242424; border: 1px solid #5a5a5a; border-radius: 8px; padding: 10px; }
+#test { grid-column: 1 / -1; font: 14px/1.4 ui-monospace, Menlo, monospace; white-space: pre-wrap; margin: 0; }
+[hidden] { display: none !important; }
+.quiet { color: #bdbdbd; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Can this picture be brighter than white?</h1>
+  <p>Set the screen to medium brightness and turn Low Power Mode off. Judge by eye: a screenshot does not show the effect.</p>
+</header>
+<div class="strip">This strip is the ordinary white of a web page. Compare the five fields below with it.</div>
+<div id="stage">
+  <div id="holder"></div>
+  <div id="labels"><span>0.5</span><span>1 = white</span><span>1.5</span><span>2</span><span>3 times white</span></div>
+  <p id="caption">Dark gradient, from black on the left:</p>
+  <div id="panel">
+    <section aria-label="Picture and speed">
+      <div class="row" role="group" aria-label="Which way the picture is shown">
+        <button type="button" data-mode="ordinary" aria-pressed="false">Ordinary</button>
+        <button type="button" data-mode="hdr" aria-pressed="false">HDR</button>
+        <button type="button" data-mode="alone" aria-pressed="false">WebGPU alone</button>
+        <span class="quiet">Keys 1, 2, 3</span>
+      </div>
+      <p id="notice" role="status"></p>
+      <p id="line">Starting.</p>
+      <label class="load"><span id="loadText">Load: 0</span>
+        <input id="load" type="range" min="0" max="3000" step="5" value="0">
+      </label>
+      <p class="quiet">The load makes the WebGL drawing heavier. It does nothing in “WebGPU alone”.
+        By hand: raise it until Ordinary only just keeps its speed, press HDR, and lower it until the speed is back. What you had to take away is the cost of the copy.</p>
+      <div class="row">
+        <button type="button" id="measure">Measure</button>
+        <span class="quiet" id="measureHint">Does the same by itself, three times. About two minutes; keep this window in front.</span>
+      </div>
+      <p id="progress" role="status"></p>
+      <p id="cost" role="status"></p>
+    </section>
+    <section aria-label="Questions">
+      <h2>Four questions</h2>
+      <fieldset><legend>1. With HDR: are the fields 1.5, 2 and 3 clearly brighter than the white strip, each brighter than the one before?</legend>
+        <div class="ticks" data-q="glow"></div></fieldset>
+      <fieldset class="sub"><legend>And with “WebGPU alone”?</legend>
+        <div class="ticks" data-q="alone"></div></fieldset>
+      <fieldset><legend>2. With HDR: is field 1 exactly as white as the strip, also right after switching on?</legend>
+        <div class="ticks" data-q="white"></div></fieldset>
+      <fieldset><legend>3. With HDR: is the dark gradient smooth, without steps or visible noise?</legend>
+        <div class="ticks" data-q="dark"></div></fieldset>
+      <fieldset><legend>4. How much time does HDR cost per frame, compared with Ordinary? (“Measure” ticks this for you.)</legend>
+        <div class="ticks" data-q="cost"></div></fieldset>
+      <p id="verdict" role="status"></p>
+      <div class="row">
+        <button type="button" id="copy">Copy result</button>
+        <span id="copied" role="status" class="quiet">Puts short plain text into the clipboard. Nothing is sent anywhere.</span>
+      </div>
+      <textarea id="out" readonly hidden aria-label="Result as text"></textarea>
+    </section>
+    <pre id="test" hidden></pre>
+  </div>
+</div>
+<noscript><p style="padding:24px">This page needs JavaScript.</p></noscript>
+
+<script>
+'use strict';
+// ---------------------------------------------------------------- fixed values
+const PEAK = 1.65;                       // the picture is stored divided by this
+const LIGHTS = [0.5, 1, 1.5, 2, 3];      // light of the five fields, 1 = white
+const DARK_END = 0.05;                   // light at the right end of the dark gradient
+const MAX_WAITING = 4;                   // frames that may wait at the graphics chip
+const TEST = new URLSearchParams(location.search).get('test') === '1';
+const NAMES = { ordinary: 'Ordinary', hdr: 'HDR', alone: 'WebGPU alone' };
+const $ = (id) => document.getElementById(id);
+const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
+const ms = (x, digits = 1) => x.toFixed(digits);
+
+// A plain sentence for the reader, as opposed to a programming error.
+class Plain extends Error {}
+
+// ---------------------------------------------------------------- the picture
+// Both languages draw the same: positions in page pixels, value = light.
+const SCENE_GLSL = `
+const float LIGHTS[5] = float[5](${LIGHTS.map((l) => l.toFixed(2)).join(', ')});
+const float BACK = 0.01096;              // the grey of the page
+float scene(vec2 q, float w) {
+  if (q.y < 170.) {
+    float f = min(q.x / w * 5., 4.9999), x = fract(f) * w / 5.;
+    return x < 6. || x > w / 5. - 6. ? BACK : LIGHTS[int(f)];
+  }
+  if (q.y >= 236. && q.y < 346.) return ${DARK_END} * q.x / w;
+  float x = uTime * (w + 60.) - 60.;
+  if (q.y >= 358. && q.y < 368. && q.x >= x && q.x < x + 60.) return .5;
+  return BACK;
+}
+// The exact sRGB curve, simply continued above 1.
+float encode(float l) { return l <= .0031308 ? l * 12.92 : 1.055 * pow(l, 1. / 2.4) - .055; }`;
+
+const glslFragment = (hdr) => `#version 300 es
+precision highp float; precision highp int;
+uniform vec2 uSize; uniform float uScale, uTime; uniform int uLoad; uniform uint uFrame;
+out vec4 color;
+${SCENE_GLSL}
+float noise(uvec3 v) {
+  v = v * 1664525u + 1013904223u;
+  v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y;
+  v ^= v >> 16u;
+  v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y;
+  return float(v.x >> 8u) / 16777216.;
+}
+void main() {
+  vec2 p = vec2(gl_FragCoord.x, uSize.y - gl_FragCoord.y);
+  vec4 v = vec4(p * .013, uTime, .7);
+  for (int i = 0; i < uLoad; i++) {
+    v = v.yzwx * 1.0173 + v * vec4(.73, .61, .87, .53) + .11;
+    v -= floor(v);
+  }
+  float e = encode(scene(p / uScale, uSize.x / uScale)) + v.x * 1e-9;
+  ${hdr
+    ? `e = e / ${PEAK} + (noise(uvec3(p, uFrame)) - .5) / 255.;`
+    : 'e = min(e, 1.);'}
+  color = vec4(vec3(e), 1.);
+}`;
+
+const WGSL_COVER = `
+@vertex fn cover(@builtin(vertex_index) i: u32) -> @builtin(position) vec4f {
+  return vec4f(f32(i & 1u) * 4. - 1., f32(i >> 1u) * 4. - 1., 0., 1.);
+}`;
+// The small shader of the chosen way: multiply back, nothing else.
+const WGSL_COPY = `${WGSL_COVER}
+@group(0) @binding(0) var picture: texture_2d<f32>;
+@fragment fn paint(@builtin(position) p: vec4f) -> @location(0) vec4f {
+  return vec4f(textureLoad(picture, vec2i(p.xy), 0).rgb * ${PEAK}, 1.);
+}`;
+// The same fields drawn directly, without WebGL and without the copy.
+const WGSL_ALONE = `${WGSL_COVER}
+struct U { size: vec2f, scale: f32, time: f32 }
+@group(0) @binding(0) var<uniform> u: U;
+const BACK = 0.01096;
+fn scene(q: vec2f, w: f32) -> f32 {
+  var lights = array<f32, 5>(${LIGHTS.map((l) => l.toFixed(2)).join(', ')});
+  if (q.y < 170.) {
+    let f = min(q.x / w * 5., 4.9999);
+    let x = fract(f) * w / 5.;
+    if (x < 6. || x > w / 5. - 6.) { return BACK; }
+    return lights[i32(f)];
+  }
+  if (q.y >= 236. && q.y < 346.) { return ${DARK_END} * q.x / w; }
+  let x = u.time * (w + 60.) - 60.;
+  if (q.y >= 358. && q.y < 368. && q.x >= x && q.x < x + 60.) { return .5; }
+  return BACK;
+}
+@fragment fn paint(@builtin(position) p: vec4f) -> @location(0) vec4f {
+  let l = scene(p.xy / u.scale, u.size.x / u.scale);
+  let e = select(1.055 * pow(l, 1. / 2.4) - .055, l * 12.92, l <= .0031308);
+  return vec4f(e, e, e, 1.);
+}`;
+
+// ---------------------------------------------------------------- state
+let load = 0, msPerLoad = 0;
+let mode = null, modeName = '';
+let size = { w: 0, h: 0, scale: 1 }, newSize = null;
+let times = [], scriptTimes = [], statsFrom = 0, lastDraw = 0;
+let idle = false, frameNumber = 0;
+let browser = 'unknown browser', chip = '';
+let measuring = false, stopMeasure = false, cost = null, costText = '';
+const last = {};                         // last numbers of each way, for the result
+const answers = {};
+const said = [];                         // sentences shown, for the result
+const wide = matchMedia('(dynamic-range: high)');
+
+function say(text) {
+  $('notice').textContent = text;
+  if (text && !said.includes(text)) said.push(text);
+}
+function resetStats() { times = []; scriptTimes = []; statsFrom = performance.now() + 300; }
+
+// ---------------------------------------------------------------- WebGL2
+const glCanvas = document.createElement('canvas');
+let gl = null;
+const programs = {};
+const LOST = 'The browser took the WebGL2 picture away. If it does not come back by itself, reload the page.';
+function startGl() {
+  gl = glCanvas.getContext('webgl2', { antialias: false, depth: false, stencil: false, powerPreference: 'high-performance' });
+  if (!gl) throw new Plain('This browser gives no WebGL2 picture, so there is nothing to test here.');
+  prepareGl();
+  // A failing WebGPU step can take the WebGL picture with it. Ask the browser to give it back.
+  glCanvas.addEventListener('webglcontextlost', (event) => {
+    event.preventDefault();
+    stopMeasure = true;
+    mode = null; modeName = '';
+    const before = $('notice').textContent;
+    say((before ? before + ' ' : '') + LOST);
+  });
+  glCanvas.addEventListener('webglcontextrestored', () => {
+    try { prepareGl(); putOn(openOrdinary(), 'ordinary'); say($('notice').textContent.replace(LOST, 'The browser also took the WebGL2 picture away for a moment; it is back.')); } catch (error) { say(error.message); }
+  });
+}
+function prepareGl() {
+  const info = gl.getExtension('WEBGL_debug_renderer_info');
+  chip = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+  const vertex = `#version 300 es
+void main() { gl_Position = vec4(gl_VertexID == 1 ? 3. : -1., gl_VertexID == 2 ? 3. : -1., 0., 1.); }`;
+  for (const [name, fragment] of [['ordinary', glslFragment(false)], ['hdr', glslFragment(true)]]) {
+    const program = gl.createProgram();
+    for (const [type, text] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]]) {
+      const shader = gl.createShader(type);
+      gl.shaderSource(shader, text);
+      gl.compileShader(shader);
+      gl.attachShader(program, shader);
+    }
+    gl.linkProgram(program);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+      throw new Plain('The WebGL2 drawing could not be prepared: ' + gl.getProgramInfoLog(program));
+    }
+    const at = {};
+    for (const u of ['uSize', 'uScale', 'uTime', 'uLoad', 'uFrame']) at[u] = gl.getUniformLocation(program, u);
+    programs[name] = { program, at };
+  }
+}
+const barTime = (t) => (t / 4000) % 1;
+function drawGl(name, t) {
+  const { program, at } = programs[name];
+  gl.viewport(0, 0, size.w, size.h);
+  gl.useProgram(program);
+  gl.uniform2f(at.uSize, size.w, size.h);
+  gl.uniform1f(at.uScale, size.scale);
+  gl.uniform1f(at.uTime, barTime(t));
+  gl.uniform1i(at.uLoad, Math.round(load));
+  if (at.uFrame) gl.uniform1ui(at.uFrame, frameNumber);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+}
+
+// ---------------------------------------------------------------- the three ways
+// Each way has: canvas, draw(t), waiting() = frames not finished, close().
+function openOrdinary() {
+  const fences = [];
+  return {
+    canvas: glCanvas,
+    readMode: 'not used',
+    resize() { glCanvas.width = size.w; glCanvas.height = size.h; },
+    draw(t) {
+      drawGl('ordinary', t);
+      fences.push(gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0));
+      gl.flush();
+    },
+    waiting() {
+      while (fences.length && gl.getSyncParameter(fences[0], gl.SYNC_STATUS) === gl.SIGNALED) gl.deleteSync(fences.shift());
+      return fences.length;
+    },
+    forget() { while (fences.length) gl.deleteSync(fences.shift()); },
+    close() { this.forget(); },
+  };
+}
+
+const NO_GPU = 'This browser has no WebGPU, so “HDR” and “WebGPU alone” cannot run here. “Ordinary” works.';
+const NOT_SAFE = 'WebGPU is only given to pages opened over https or from localhost, and this page was opened another way. Only “Ordinary” works.';
+const missingGpu = () => (window.isSecureContext ? ('gpu' in navigator ? '' : NO_GPU) : NOT_SAFE);
+
+async function openGpu(name) {
+  if (missingGpu()) throw new Plain(missingGpu());
+  let device = null, closed = false;
+  const step = async (sentence, work) => {
+    try {
+      const got = await work();
+      if (got) return got;
+      throw new Error('');
+    } catch (error) {
+      if (device) device.destroy();
+      throw new Plain(sentence + (error.message ? ' (' + error.message + ')' : ''));
+    }
+  };
+  const adapter = await step('WebGPU is there, but it finds no graphics chip it may use.',
+    () => navigator.gpu.requestAdapter({ powerPreference: 'high-performance' }));
+  device = await step('WebGPU found the graphics chip but could not open it.', () => adapter.requestDevice());
+  const fail = (why) => { if (!closed) { closed = true; fallBack(why); } };
+  device.lost.then((info) => fail('The WebGPU connection was lost: ' + info.message));
+  device.addEventListener('uncapturederror', (event) => fail('A WebGPU step failed: ' + event.error.message));
+
+  const canvas = document.createElement('canvas');
+  const context = await step('WebGPU works, but not on a canvas.', () => canvas.getContext('webgpu'));
+  await step('The browser refuses the HDR canvas (rgba16float with extended tone mapping).', () => {
+    context.configure({
+      device, format: 'rgba16float', colorSpace: 'srgb', alphaMode: 'opaque',
+      toneMapping: { mode: 'extended' },
+      usage: GPUTextureUsage.RENDER_ATTACHMENT | (TEST ? GPUTextureUsage.COPY_SRC : 0),
+    });
+    return true;
+  });
+  let readMode = 'cannot be read here';
+  if (context.getConfiguration) {
+    const back = context.getConfiguration();
+    readMode = (back && back.toneMapping && back.toneMapping.mode) || 'none';
+  }
+
+  const copying = name === 'hdr';
+  const module = device.createShaderModule({ code: copying ? WGSL_COPY : WGSL_ALONE });
+  const pipeline = await step('The small WebGPU shader could not be prepared.', () => device.createRenderPipelineAsync({
+    layout: 'auto',
+    vertex: { module, entryPoint: 'cover' },
+    fragment: { module, entryPoint: 'paint', targets: [{ format: 'rgba16float' }] },
+  }));
+  let picture = null, bind = null, waiting = 0, round = 0;
+  const uniforms = copying ? null : device.createBuffer({ size: 16, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+  const bindTo = (resource) => device.createBindGroup({ layout: pipeline.getBindGroupLayout(0), entries: [{ binding: 0, resource }] });
+
+  return {
+    canvas, readMode,
+    resize() {
+      canvas.width = size.w; canvas.height = size.h;
+      if (!copying) { bind = bindTo({ buffer: uniforms }); return; }
+      glCanvas.width = size.w; glCanvas.height = size.h;
+      if (picture) picture.destroy();
+      picture = device.createTexture({
+        size: [size.w, size.h], format: 'rgba8unorm',
+        usage: GPUTextureUsage.COPY_DST | GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.RENDER_ATTACHMENT | (TEST ? GPUTextureUsage.COPY_SRC : 0),
+      });
+      bind = bindTo(picture.createView());
+    },
+    draw(t) {
+      const job = readJob; readJob = null;
+      if (copying) {
+        drawGl('hdr', t);
+        if (job) job.readGl();
+        // Same animation callback as the WebGL drawing: later its buffer is empty.
+        device.queue.copyExternalImageToTexture({ source: glCanvas },
+          { texture: picture, colorSpace: 'srgb', premultipliedAlpha: true }, [size.w, size.h]);
+      } else {
+        device.queue.writeBuffer(uniforms, 0, new Float32Array([size.w, size.h, size.scale, barTime(t)]));
+      }
+      const encoder = device.createCommandEncoder();
+      const target = context.getCurrentTexture();
+      const pass = encoder.beginRenderPass({
+        colorAttachments: [{ view: target.createView(), loadOp: 'clear', storeOp: 'store', clearValue: [0, 0, 0, 1] }],
+      });
+      pass.setPipeline(pipeline);
+      pass.setBindGroup(0, bind);
+      pass.draw(3);
+      pass.end();
+      if (job) job.copy(device, encoder, target, picture);
+      device.queue.submit([encoder.finish()]);
+      if (job) job.finish();
+      const mine = round;
+      waiting++;
+      const done = () => { if (mine === round) waiting--; };
+      device.queue.onSubmittedWorkDone().then(done, done);
+    },
+    waiting: () => waiting,
+    forget() { round++; waiting = 0; },
+    close() {
+      closed = true;
+      if (picture) picture.destroy();
+      device.destroy();
+    },
+  };
+}
+
+function putOn(next, name) {
+  const old = mode;
+  mode = next;
+  modeName = name;
+  mode.resize();
+  $('holder').replaceChildren(next.canvas);          // never more than one canvas on the page
+  if (old) old.close();
+  resetStats();
+  for (const b of document.querySelectorAll('[data-mode]')) b.setAttribute('aria-pressed', String(b.dataset.mode === name));
+  if (name !== 'ordinary') {
+    if (next.readMode !== 'extended') say('The browser took the HDR canvas but reads its mode back as “' + next.readMode + '”. Light above white may be cut off.');
+    else if (!wide.matches) say('This screen reports no HDR. The picture runs, but nothing on it can be brighter than white here.');
+  }
+  showLine();
+}
+function fallBack(why) {
+  stopMeasure = true;
+  if (modeName !== 'ordinary') putOn(openOrdinary(), 'ordinary');
+  say(why + ' Back to “Ordinary”.');
+}
+let queue = Promise.resolve(), wanted = 0;
+function setMode(name) {
+  const mine = ++wanted;
+  queue = queue.then(async () => {
+    if (mine !== wanted || !gl || gl.isContextLost()) return;
+    if (name === modeName) return;
+    if (!missingGpu()) say('');
+    if (name === 'ordinary') return putOn(openOrdinary(), name);
+    try {
+      putOn(await openGpu(name), name);
+    } catch (error) {
+      if (!(error instanceof Plain)) console.error(error);
+      fallBack(error.message);
+    }
+  });
+  return queue;
+}
+
+// ---------------------------------------------------------------- the frame loop
+function tick(t) {
+  requestAnimationFrame(tick);
+  if (idle) { times.push(t); return; }
+  if (!mode || !size.w && !newSize) return;
+  if (newSize) { size = newSize; newSize = null; mode.resize(); resetStats(); }
+  if (mode.waiting() >= MAX_WAITING) {
+    if (t - lastDraw < 2000) return;                 // the chip is behind: this frame is dropped
+    mode.forget();
+  }
+  const before = performance.now();
+  try {
+    mode.draw(t);
+  } catch (error) {
+    console.error(error);
+    fallBack((modeName === 'hdr' ? 'Copying the WebGL picture into WebGPU failed: ' : 'Drawing failed: ') + error.message);
+    return;
+  }
+  frameNumber = (frameNumber + 1) % 65536;
+  lastDraw = t;
+  if (t >= statsFrom) {
+    times.push(t);
+    scriptTimes.push(performance.now() - before);
+    while (times.length > 2 && t - times[1] >= 5000) { times.shift(); scriptTimes.shift(); }
+  }
+}
+const gaps = (list) => list.slice(1).map((t, i) => t - list[i]);
+const mean = (list) => list.reduce((a, b) => a + b, 0) / list.length;
+const median = (list) => { const s = [...list].sort((a, b) => a - b), h = s.length >> 1; return s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2; };
+
+const screenShare = () => size.w * size.h / (screen.width * screen.height * devicePixelRatio ** 2);
+function showLine() {
+  if (!mode) return;
+  let speed = 'measuring';
+  if (times.length > 5) {
+    const g = gaps(times), span = (times[times.length - 1] - times[0]) / 1000;
+    const now = { average: mean(g), slowest: Math.max(...g), span, load, script: mean(scriptTimes), readMode: mode.readMode };
+    if (span >= 1 && !measuring) last[modeName] = now;
+    speed = `between frames over ${ms(Math.min(span, 5))} s: average ${ms(now.average)} ms, slowest ${ms(now.slowest)} ms`;
+  }
+  const share = Math.round(screenShare() * 100);
+  $('line').textContent = `${browser} · screen reports HDR: ${wide.matches ? 'yes' : 'no'} · mode read back: ${mode.readMode} · ${speed} · picture ${size.w} × ${size.h} pixels, ${share} % of the screen`
+    + (share < 95 ? ' (for the full cost make the window as wide as the screen, zoom 100 %)' : '');
+}
+function setLoad(value) {
+  if (value !== load) { load = value; resetStats(); }
+  if (value > $('load').max) $('load').max = Math.ceil(value / 1000) * 1000;
+  $('load').value = value;
+  $('loadText').textContent = 'Load: ' + Math.round(value) + (msPerLoad ? `, about ${ms(value * msPerLoad)} ms per frame` : '');
+}
+
+// ---------------------------------------------------------------- finding the cost
+// Knows nothing about the page: look(way, load, ms) returns the times between frames.
+async function findCost({ look, period, tell = () => {}, rounds = 3 }) {
+  const judge = (g) => ({ average: mean(g), ok: mean(g) <= period * 1.03 && g.filter((x) => x > period * 1.5).length <= g.length * 0.02 });
+  const holds = async (way, l) => {
+    tell(way, l);
+    let r = judge(await look(way, l, 1000));
+    // A near miss may be a hiccup of the computer: look once more.
+    if (!r.ok && r.average < period * 1.15) r = judge(await look(way, l, 1000));
+    return r.ok;
+  };
+  let fine = 1;
+  async function edge(way, start, up, down) {
+    let lo = null, hi = null, l = Math.round(start);
+    if (await holds(way, l)) {
+      lo = l;
+      while (hi === null) {
+        l = Math.round(up(l));
+        if (l > 200000) throw new Plain('The load could not be made heavy enough to slow this computer down, so no cost can be stated.');
+        if (await holds(way, l)) lo = l; else hi = l;
+      }
+    } else {
+      hi = l;
+      while (lo === null) {
+        if (l <= 0) return null;                     // does not hold even without load
+        l = Math.max(0, Math.round(down(l)));
+        if (await holds(way, l)) lo = l; else hi = l;
+      }
+    }
+    while (hi - lo > fine) {
+      const middle = Math.round((lo + hi) / 2);
+      if (middle === lo || middle === hi) break;
+      if (await holds(way, middle)) lo = middle; else hi = middle;
+    }
+    return (lo + hi) / 2;
+  }
+  if (!(await holds('ordinary', 0))) {
+    throw new Plain(`Even without load, “Ordinary” does not keep the rate of the screen here (${ms(period)} ms per frame), so the cost of HDR cannot be found this way.`);
+  }
+  const rows = [];
+  let first = 0;
+  for (let i = 0; i < rounds; i++) {
+    const row = { round: i + 1 };
+    const before = rows[i - 1];
+    const stride = first * (i ? 0.06 : 0.1);
+    row.ordinary = i ? await edge('ordinary', before.ordinary, (l) => l + stride, (l) => l - stride)
+      : await edge('ordinary', 16, (l) => l * 2, (l) => l / 2);
+    if (!i) {
+      first = row.ordinary;
+      // The first search started from far away; settle it to about one hundredth.
+      fine = Math.max(1, first * 0.01);
+      row.ordinary = first = await edge('ordinary', first, (l) => l + first * 0.04, (l) => l - first * 0.04);
+    }
+    if (row.ordinary === null) throw new Plain('“Ordinary” stopped keeping the rate of the screen during the measurement. The computer is probably busy with something else.');
+    // Both ways overloaded: here the time between frames is the working time itself.
+    const heavy = [first * 1.6, first * 2.4].map(Math.round);
+    row.heavy = {};
+    for (const way of ['ordinary', 'hdr']) {
+      row.heavy[way] = [];
+      for (const l of heavy) { tell(way, l); row.heavy[way].push(mean(await look(way, l, 1500))); }
+    }
+    const step = first * (i ? 0.06 : 0.1);
+    const from = i && before.hdr !== null ? before.hdr : row.ordinary;
+    row.hdr = await edge('hdr', from, (l) => l + step, (l) => l - step);
+    row.slope = (row.heavy.ordinary[1] - row.heavy.ordinary[0]) / (heavy[1] - heavy[0]);
+    row.atEdge = row.heavy.ordinary[0] - (heavy[0] - row.ordinary) * row.slope;   // should equal the period
+    row.second = mean(row.heavy.hdr.map((x, k) => x - row.heavy.ordinary[k]));
+    rows.push(row);
+  }
+  // Does the straight line through the two heavy loads meet the edge? If not, the frame
+  // times jump in whole screen steps, and only the edge itself can give the unit.
+  const slope = median(rows.map((r) => r.slope));
+  const straight = slope > 0 && Math.abs(median(rows.map((r) => r.atEdge)) / period - 1) < 0.1;
+  const unit = straight ? slope : period / median(rows.map((r) => r.ordinary));
+  const none = rows.some((r) => r.hdr === null);
+  const each = none ? [] : rows.map((r) => (r.ordinary - r.hdr) * unit);
+  const second = straight ? rows.map((r) => r.second) : [];
+  const step = fine * unit;
+  const main = each.length ? each : second;
+  const out = { period, unit, straight, none, each, second, step, atLeast: none ? median(rows.map((r) => r.ordinary)) * unit : 0, rows };
+  out.value = main.length ? median(main) : null;
+  out.unsure = main.length ? Math.max(step, straight ? 0 : Math.abs(out.value) * 0.1, (Math.max(...main) - Math.min(...main)) / 2, second.length && each.length ? Math.abs(median(second) - median(each)) / 2 : 0) : null;
+  return out;
+}
+
+function costInWords(c) {
+  const list = (a) => a.map((x) => ms(x, 2)).join(', ');
+  const rate = `Screen rate during the test: ${Math.round(1000 / c.period)} per second (${ms(c.period, 2)} ms).`;
+  const share = Math.round(screenShare() * 100);
+  const size_ = ` Picture: ${share} % of the screen’s pixels.`;
+  let text = '';
+  if (c.value === null) return `HDR does not keep the rate of the screen even without load, so it costs more than about ${ms(c.atLeast)} ms per frame. ${rate}${size_}`;
+  if (c.none) text = `HDR does not keep the rate of the screen even without load. With both ways overloaded it takes about ${ms(c.value)} ms more per frame (uncertain by ${ms(c.unsure)} ms; rounds: ${list(c.second)}).`;
+  else {
+    text = Math.abs(c.value) <= c.unsure
+      ? `The cost of HDR is too small to be told from the scatter: ${ms(c.value)} ms per frame, uncertain by ${ms(c.unsure)} ms.`
+      : `HDR costs about ${ms(c.value)} ms more per frame than Ordinary, uncertain by ${ms(c.unsure)} ms.`;
+    text += ` Rounds: ${list(c.each)} ms; finest step the search can see: ${ms(c.step, 2)} ms.`;
+    if (c.second.length) text += ` Cross-check with both overloaded: ${list(c.second)} ms.`;
+  }
+  if (!c.straight) text += ' The frame times jump in whole screen steps here, so there is no cross-check, and the figures may be too high by about a tenth.';
+  return `${text} ${rate}${size_}`;
+}
+
+async function look(way, l, time) {
+  const check = () => {
+    if (document.hidden) throw new Plain('Stopped, because this window was hidden. Please start again and keep it in front.');
+    if (stopMeasure) throw new Plain('Measurement stopped.');
+  };
+  check();
+  await setMode(way);
+  check();
+  setLoad(l);
+  resetStats();
+  await sleep(500);
+  const from = performance.now();
+  let list = [];
+  for (let end = from + time; ; end += 500) {
+    while (performance.now() < end) { await sleep(Math.min(200, end - performance.now() + 1)); check(); }
+    list = times.filter((t) => t >= from);
+    if (list.length > 5) break;
+    if (performance.now() - from > 8000) throw new Plain('This computer draws too slowly for the measurement.');
+  }
+  return gaps(list);
+}
+async function measure(rounds = 3) {
+  if (measuring) { stopMeasure = true; return; }
+  measuring = true; stopMeasure = false;
+  const before = { modeName, load };
+  for (const b of document.querySelectorAll('[data-mode], #load')) b.disabled = true;
+  $('measure').textContent = 'Stop';
+  $('cost').textContent = '';
+  $('measureHint').textContent = 'Runs by itself. Escape also stops it.';
+  try {
+    $('progress').textContent = 'Reading the rate of the screen.';
+    idle = true; times = [];
+    await sleep(1500);
+    const g = gaps(times), m = median(g);
+    idle = false;
+    const period = mean(g.filter((x) => x > m * 0.7 && x < m * 1.3));
+    if (!(period > 0)) throw new Plain('The rate of the screen could not be read.');
+    let count = 0;
+    cost = await findCost({ look, period, rounds, tell: (way, l) => { $('progress').textContent = `Look ${++count}, usually 70 to 90 in all: ${NAMES[way]}, load ${Math.round(l)}.`; } });
+    msPerLoad = cost.unit;
+    costText = costInWords(cost);
+    $('cost').textContent = costText;
+    if (cost.value !== null || cost.atLeast > 4) {
+      const v = cost.value === null ? cost.atLeast : cost.value;
+      tick4(v <= 2 ? 'up to 2 ms' : v <= 4 ? '2 to 4 ms' : 'more than 4 ms');
+    }
+  } catch (error) {
+    if (!(error instanceof Plain)) console.error(error);
+    $('cost').textContent = costText = error.message;
+    cost = null;
+  }
+  idle = false; measuring = false;
+  $('progress').textContent = '';
+  $('measure').textContent = 'Measure';
+  $('measureHint').textContent = 'You can measure again to see how far two runs agree.';
+  for (const b of document.querySelectorAll('[data-mode], #load')) b.disabled = false;
+  const failed = $('notice').textContent;
+  if (!stopMeasure || !failed) await setMode(before.modeName);
+  setLoad(before.load);
+  resetStats();
+  stopMeasure = false;
+}
+
+// ---------------------------------------------------------------- questions and result
+const QUESTIONS = {
+  glow: ['yes', 'no', 'not sure'],
+  alone: ['yes', 'no', 'not looked at'],
+  white: ['yes', 'darker, only at first', 'darker all the time', 'brighter', 'not sure'],
+  dark: ['yes', 'steps to be seen', 'noise to be seen', 'not sure'],
+  cost: ['up to 2 ms', '2 to 4 ms', 'more than 4 ms', 'not known'],
+};
+for (const box of document.querySelectorAll('[data-q]')) {
+  for (const text of QUESTIONS[box.dataset.q]) {
+    const label = document.createElement('label'), input = document.createElement('input');
+    input.type = 'radio'; input.name = box.dataset.q; input.value = text;
+    input.addEventListener('change', () => { answers[input.name] = text; showVerdict(); });
+    label.append(input, text[0].toUpperCase() + text.slice(1));
+    box.append(label);
+  }
+}
+function tick4(text) {
+  document.querySelector(`[name="cost"][value="${text}"]`).checked = true;
+  answers.cost = text;
+  showVerdict();
+}
+function verdict() {
+  const a = answers;
+  if (a.glow === 'no') {
+    if (a.alone === 'yes') return 'Not passed: WebGPU alone glows, HDR does not. The copy is at fault.';
+    if (a.alone === 'no') return 'Says nothing about the copy: WebGPU alone does not glow either. The cause is the browser, the screen setting or the brightness.';
+    return 'Please look at “WebGPU alone” too: only then it is clear whether the copy is at fault.';
+  }
+  if (a.cost === 'more than 4 ms') return 'Not passed: the cost is above about 4 ms per frame.';
+  if (a.glow === 'yes' && a.white && a.white.startsWith('darker')) return 'Not passed yet: white is too dark. In Safari this is a known fault.';
+  if (a.glow === 'yes' && a.white === 'yes' && a.dark === 'yes') {
+    if (a.cost === 'up to 2 ms') return 'Passed: it glows, white stays white, the dark is smooth, and the cost is at most about 2 ms.';
+    if (a.cost === '2 to 4 ms') return 'In between: the picture is right, but at 2 to 4 ms it is only worth offering with a smaller picture.';
+  }
+  const open = Object.keys(QUESTIONS).filter((q) => q !== 'alone' && !a[q]);
+  if (open.length) return Object.keys(a).length ? `Still to answer: ${open.map((q) => ({ glow: 1, white: 2, dark: 3, cost: 4 })[q]).join(', ')}.` : '';
+  return 'Neither passed nor failed: see the answers.';
+}
+function showVerdict() { $('verdict').textContent = verdict(); }
+
+function resultText() {
+  const now = new Date(), two = (n) => String(n).padStart(2, '0');
+  const rows = [
+    `HDR test, ${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())} ${two(now.getHours())}:${two(now.getMinutes())}`,
+    `Browser: ${browser}`,
+    `Graphics: ${chip}`,
+    `Screen reports HDR: ${wide.matches ? 'yes' : 'no'}`,
+    `Picture: ${size.w} x ${size.h} pixels, ${Math.round(screenShare() * 100)} % of the screen`,
+  ];
+  for (const name of Object.keys(NAMES)) {
+    const n = last[name];
+    rows.push(`${NAMES[name]}: ` + (n
+      ? `average ${ms(n.average)} ms, slowest ${ms(n.slowest)} ms over ${ms(Math.min(n.span, 5))} s` + (name === 'alone' ? '' : `, load ${Math.round(n.load)}`) + `, script ${ms(n.script, 2)} ms` + (name === 'ordinary' ? '' : `, mode read back: ${n.readMode}`)
+      : 'not shown long enough for numbers'));
+  }
+  rows.push('Measured cost: ' + (costText || 'not measured'));
+  const a = (q) => answers[q] || 'no answer';
+  rows.push(`1. Fields 1.5, 2, 3 brighter than white, one after the other: ${a('glow')} (WebGPU alone: ${a('alone')})`,
+    `2. Field 1 as white as the strip: ${a('white')}`,
+    `3. Dark gradient smooth: ${a('dark')}`,
+    `4. Cost of HDR per frame: ${a('cost')}`);
+  if (verdict()) rows.push('Outcome: ' + verdict());
+  if (said.length) rows.push('Messages: ' + said.join(' | '));
+  return rows.join('\n');
+}
+async function copyResult() {
+  const out = $('out');
+  out.hidden = false;
+  out.value = resultText();
+  let ok = false;
+  try { await navigator.clipboard.writeText(out.value); ok = true; } catch {
+    out.focus(); out.select();
+    try { ok = document.execCommand('copy'); } catch { ok = false; }
+  }
+  $('copied').textContent = ok ? 'Copied. The text is also shown below.' : 'The browser did not allow copying. The text below is selected: press Command and C.';
+}
+
+// ---------------------------------------------------------------- test mode (?test=1)
+// Reads small blocks back: the bytes WebGL wrote, the bytes that arrived in WebGPU,
+// and the values in the canvas itself, from one and the same frame.
+let readJob = null;
+const BLOCK = 32;
+const half = (h) => {
+  const e = (h >> 10) & 31, f = h & 1023, s = h & 32768 ? -1 : 1;
+  return s * (e === 0 ? f * 2 ** -24 : e === 31 ? (f ? NaN : Infinity) : (1 + f / 1024) * 2 ** (e - 15));
+};
+const toLight = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+function readBack() {
+  const spots = LIGHTS.map((light, i) => ({ light, x: (i + 0.5) / 5, y: 85 }))
+    .concat([0.25, 0.5, 0.75].map((x) => ({ light: DARK_END * x, x, y: 290 })));
+  for (const s of spots) { s.px = Math.round(s.x * size.w) - BLOCK / 2; s.py = Math.round(s.y * size.scale) - BLOCK / 2; }
+  return new Promise((resolve, reject) => {
+    let canvasBuffer, pictureBuffer, copied = false;
+    const each = BLOCK * 256;                        // 32 lines of 256 bytes
+    readJob = {
+      readGl() {
+        for (const s of spots) {
+          s.gl = new Uint8Array(BLOCK * BLOCK * 4);
+          gl.readPixels(s.px, size.h - s.py - BLOCK, BLOCK, BLOCK, gl.RGBA, gl.UNSIGNED_BYTE, s.gl);
+        }
+      },
+      copy(device, encoder, target, picture) {
+        const buffer = () => device.createBuffer({ size: each * spots.length, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
+        const take = (texture, to) => spots.forEach((s, i) => encoder.copyTextureToBuffer(
+          { texture, origin: [s.px, s.py] }, { buffer: to, offset: each * i, bytesPerRow: 256 }, [BLOCK, BLOCK]));
+        take(target, canvasBuffer = buffer());
+        if (picture) { take(picture, pictureBuffer = buffer()); copied = true; }
+      },
+      async finish() {
+        try {
+          await Promise.all([canvasBuffer, pictureBuffer].filter(Boolean).map((b) => b.mapAsync(GPUMapMode.READ)));
+          const values = new Uint16Array(canvasBuffer.getMappedRange());
+          const bytes = copied ? new Uint8Array(pictureBuffer.getMappedRange()) : null;
+          resolve(spots.map((s, i) => {
+            const row = { wanted: s.light, lightBack: 0, low: Infinity, high: 0 };
+            let sum = 0, byteSum = 0, changed = 0, off = 0, colour = 0;
+            for (let y = 0; y < BLOCK; y++) for (let x = 0; x < BLOCK; x++) for (let c = 0; c < 4; c++) {
+              const v = half(values[(each * i + y * 256) / 2 + x * 4 + c]);
+              const b = s.gl ? s.gl[((BLOCK - 1 - y) * BLOCK + x) * 4 + c] : 0;
+              if (copied && bytes[each * i + y * 256 + x * 4 + c] !== b) changed++;
+              if (c === 3) { if (v !== 1) colour++; continue; }
+              sum += v; byteSum += b;
+              row.low = Math.min(row.low, v); row.high = Math.max(row.high, v);
+              if (copied) off = Math.max(off, Math.abs(v - b / 255 * PEAK));
+            }
+            const n = BLOCK * BLOCK * 3;
+            row.lightBack = toLight(sum / n);
+            row.low = toLight(row.low); row.high = toLight(row.high);
+            row.alphaNot1 = colour;
+            if (copied) { row.byteWritten = byteSum / n; row.bytesChanged = changed; row.largestError = off; }
+            return row;
+          }));
+        } catch (error) { reject(error); }
+      },
+    };
+  });
+}
+async function showTest() {
+  const box = $('test');
+  box.hidden = false;
+  if (modeName === 'ordinary') { box.textContent = 'Test mode. Press “HDR” or “WebGPU alone” to read the picture back.'; return; }
+  const name = NAMES[modeName], rows = await readBack().catch((error) => error);
+  if (rows instanceof Error) { box.textContent = 'Reading back failed: ' + rows.message; return; }
+  box.textContent = `Test mode, ${name}: values read back from the canvas (light, 1 = white)\n` + rows.map((r) =>
+    `wanted ${r.wanted.toFixed(4)}  back ${r.lightBack.toFixed(4)}  from ${r.low.toFixed(4)} to ${r.high.toFixed(4)}`
+    + (r.byteWritten === undefined ? '' : `  byte ${r.byteWritten.toFixed(2)}, changed on the way ${r.bytesChanged}, largest error ${r.largestError.toFixed(5)}`)).join('\n');
+}
+
+// ---------------------------------------------------------------- start
+async function nameBrowser() {
+  const ua = navigator.userAgent, data = navigator.userAgentData;
+  const mac = /Mac/.test(ua) ? ' on macOS' : '';
+  const found = [['Edge', /Edg\/([\d.]+)/], ['Firefox', /Firefox\/([\d.]+)/], ['Chrome', /Chrome\/([\d.]+)/], ['Safari', /Version\/([\d.]+).*Safari/]]
+    .map(([n, r]) => [n, (ua.match(r) || [])[1]]).find((x) => x[1]);
+  browser = found ? `${found[0]} ${found[1]}${mac}` : ua;
+  if (data && data.getHighEntropyValues) {
+    try {
+      const more = await data.getHighEntropyValues(['fullVersionList', 'platformVersion']);
+      const real = (more.fullVersionList || []).filter((b) => !/not.?a.?brand/i.test(b.brand.replace(/[^a-z]/gi, '.')));
+      const b = real.find((x) => x.brand !== 'Chromium') || real[0];
+      if (b) browser = `${b.brand} ${b.version} on ${more.platform || data.platform} ${more.platformVersion || ''}`.trim();
+    } catch { /* the short name stays */ }
+  }
+}
+function measureSize(entry) {
+  const holder = $('holder'), width = holder.clientWidth, height = holder.clientHeight;
+  const box = entry && entry.devicePixelContentBoxSize && entry.devicePixelContentBoxSize[0];
+  // The browser's own count of screen pixels, if it is believable; otherwise by multiplication.
+  const count = (css, exact) => Math.min(8192, exact && Math.abs(exact - css * devicePixelRatio) < 2 ? exact : Math.round(css * devicePixelRatio));
+  const w = count(width, box && box.inlineSize), h = count(height, box && box.blockSize);
+  if (w && h && (w !== size.w || h !== size.h)) newSize = { w, h, scale: w / width };
+}
+async function start() {
+  try { startGl(); } catch (error) {
+    say(error.message);
+    $('line').textContent = 'Nothing is running.';
+    for (const b of document.querySelectorAll('[data-mode], #load, #measure')) b.disabled = true;
+    await nameBrowser();
+    return;
+  }
+  await nameBrowser();
+  const holder = $('holder');
+  const height = () => { holder.style.height = screen.height + 'px'; };
+  height();
+  measureSize();
+  size = newSize || size;
+  const watch = new ResizeObserver((entries) => measureSize(entries[0]));
+  try { watch.observe(holder, { box: 'device-pixel-content-box' }); } catch { watch.observe(holder); }
+  addEventListener('resize', () => { height(); measureSize(); });
+  document.addEventListener('visibilitychange', resetStats);
+  wide.addEventListener('change', () => {
+    if (modeName !== 'ordinary') say(wide.matches ? '' : 'The screen now reports no HDR.');
+    showLine();
+  });
+  for (const b of document.querySelectorAll('[data-mode]')) {
+    b.addEventListener('click', async () => { await setMode(b.dataset.mode); if (TEST) showTest(); });
+  }
+  if (missingGpu()) {
+    say(missingGpu());
+    for (const b of document.querySelectorAll('[data-mode="hdr"], [data-mode="alone"], #measure')) b.disabled = true;
+    $('measureHint').textContent = 'Needs WebGPU.';
+  }
+  $('load').addEventListener('input', (e) => setLoad(Number(e.target.value)));
+  $('measure').addEventListener('click', () => measure());
+  addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && measuring) stopMeasure = true;
+    if (e.metaKey || e.ctrlKey || e.altKey || e.target.id === 'out') return;
+    const b = document.querySelectorAll('[data-mode]')['123'.indexOf(e.key)];
+    if (b && e.key.length === 1) b.click();
+  });
+  requestAnimationFrame(tick);
+  await setMode('ordinary');
+  setInterval(showLine, 500);
+  if (TEST) {
+    window.hdrTest = { readBack, findCost, costInWords, setMode, setLoad, measure, resultText, state: () => ({ modeName, size, waiting: mode && mode.waiting(), cost, canvases: document.querySelectorAll('canvas').length }) };
+    showTest();
+  }
+}
+$('copy').addEventListener('click', copyResult);
+start();
+</script>
+</body>
+</html>
