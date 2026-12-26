@@ -153,7 +153,7 @@ float Renderer::compiled() {
 }
 void Renderer::atOnce() { gAtOnce = true; }
 bool Renderer::making() { if (!gStill) return false; if (compiled() < 1) return true; gStill = false; gAtOnce = true; return false; }      // to draw with a program that is not finished would hold up the whole graphics process of the browser, on Windows for so long that it is ended
-bool Renderer::canSplit() const { return web ? gCan.parallel : !getenv("NOSPLIT"); }
+bool Renderer::canSplit() const { return !web && parts.size() != 1 && !getenv("NOSPLIT"); }      // a cooked world, and a browser has no other, does not say which triangles are of which class (cook.cpp: one part, and none for any run): split, nothing nearer than 90 m would be drawn
 void Renderer::remake() {      // the same programs with new text: whoever holds one keeps its number
     if (gMade.empty()) return; if (!web) { warmEnd(); late = false; }      /* what the other thread was at would come with the old text */ compiled(); if (web && gCan.shares) gStill = true, gAtOnce = false; const std::vector<Made> all = gMade; gMade.clear(); GLint was = 0; glGetIntegerv(GL_CURRENT_PROGRAM, &was); glUseProgram(0); for (auto& m : all) build(m.vs.c_str(), m.fs.c_str(), m.def, m.id); remade++; (void)was;
     if (shadowTex) { glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D_ARRAY, shadowTex); glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_DEPTH_COMPONENT32F, shadowSize, shadowSize, 4, 0, GL_DEPTH_COMPONENT, GL_FLOAT, nullptr); freeLamps(); } for (GLuint t : {texAlb, texNrm}) if (t) { glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D_ARRAY, t); glTexParameterf(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAX_ANISOTROPY_EXT, std::min(gQ.aniso, gCan.aniso)); }
