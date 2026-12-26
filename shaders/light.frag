@@ -8,7 +8,7 @@ float sunShadow(vec3 P, vec3 N, float z, float rnd) {
         float tx = uCascade[c]; float slope = 1. - sat(dot(N, uSunDir.xyz)); vec3 q = P + N * tx * (1.2 + 2.5 * slope); vec4 s = uShadow[c] * vec4(q, 1.); vec3 u = s.xyz * .5 + .5; float m = 6. / 2048.; if (any(lessThan(u.xy, vec2(m))) || any(greaterThan(u.xy, vec2(1. - m))) || u.z > 1.) continue;
         float range = 2. / uShadow[c][2][2] ; range = abs(uMisc2.z); float bias = tx * .6 / range; u.z -= bias; float sizeM = tx * 2048.; float search = clamp(uSunDir.w * 14., tx, 1.2) / sizeM; float b = 0., bn = 0.;
         for (int i = 0; i < 8; i++) { float d = shadowDepth(u.xy + vogel(i, 8, rnd) * search, c); if (d < u.z) { b += d; bn += 1.; } }
-        if (bn < .5) return 1.; float gap = (u.z - b / bn) * range; float rad = clamp(gap * uSunDir.w, tx * .9, 1.6) / sizeM; float s2 = 0.; for (int i = 0; i < 12; i++) s2 += step(u.z, shadowDepth(u.xy + vogel(i, 12, rnd + .37) * rad, c)); return s2 / 12.;
+        if (bn < .5) return 1.; float gap = (u.z - b / bn) * range; float rad = clamp(gap * uSunDir.w, tx * mix(.9, 1.9, smoothstep(.70, .90, slope)) /* a wall that the sun only grazes stretches every texel to a hand or an arm: the edge of the shadow under a ledge stood there in teeth */, 1.6) / sizeM; float s2 = 0.; for (int i = 0; i < 12; i++) s2 += step(u.z, shadowDepth(u.xy + vogel(i, 12, rnd + .37) * rad, c)); return s2 / 12.;
     }
     return 1.;
 }
