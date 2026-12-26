@@ -29,5 +29,5 @@ void Renderer::scatter() {
         if (k) glEnable(GL_BLEND), glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA); pass(p, k ? fLit : skin.fHalf, rw, rh); }
     if (skin.hair) {      // strands that cover a pixel in part
         glBindFramebuffer(GL_READ_FRAMEBUFFER, fLit); glBindFramebuffer(GL_DRAW_FRAMEBUFFER, skin.fHalf); glBlitFramebuffer(q[0], q[1], q[2], q[3], q[0], q[1], q[2], q[3], GL_COLOR_BUFFER_BIT, GL_NEAREST); Prog& p = gSoft; glUseProgram(p.id); bind(0, GL_TEXTURE_2D, skin.half.id, p, "uTex"); bind(1, GL_TEXTURE_2D, g2.id, p, "uG2"); glEnable(GL_BLEND); glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA); pass(p, fLit, rw, rh); }
-    glDisable(GL_BLEND); glDisable(GL_SCISSOR_TEST);
+    glDisable(GL_BLEND); glDisable(GL_SCISSOR_TEST); headsLens();
 }
