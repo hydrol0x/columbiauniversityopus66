@@ -26,6 +26,8 @@ void faces(World& w) {
     m.tint = {186, 182, 174}; m.box({-296.6f, 396.72f, 38.2f}, {-291.35f, 397.1f, 39.275f}, M_GRANITE); m.box({-296.6f, 395.2f, 37.6f}, {-291.35f, 395.46f, 38.36f}, M_GRANITE); m.box({-261.68f, 393.98f, 34.6f}, {-257.97f, 394.36f, 35.40f}, M_GRANITE); m.box({-291.37f, 392.66f, 37.2f}, {-291.17f, 396.9f, 39.03f}, M_GRANITE); m.tint = {};      // Sakura Park's south-west stairs: under the landing, the end of the planter
     // International House: the court ends over the narrow stairs in a wall with a parapet
     m.tint = {226, 220, 206}; m.box({-268.9f, 532.72f, 27.5f}, {-259.02f, 533.04f, 38.62f}, M_LIMESTONE, 16); m.box({-268.95f, 532.66f, 38.62f}, {-259.02f, 533.10f, 38.80f}, M_LIMESTONE);
+    // Broadway's west pavement ends a hand short of Barnard's fence wall north of 117th Street: bed and side of the slabs below that joint
+    for (float y = 109.5f; y < 118.4f; y += .5f) { float z0, z1; if (!groundAt(w, -198.3f, y, z0) || !groundAt(w, -198.3f, y + .5f, z1) || std::fabs(z0 - z1) > .2f) continue; z0 -= .035f; z1 -= .035f; m.tint = {122, 114, 102}; m.quad({-198.92f, y, z0}, {-198.35f, y, z0}, {-198.35f, y + .5f, z1}, {-198.92f, y + .5f, z1}, M_CONCRETE); m.quad({-198.92f, y + .5f, z1 - 1.5f}, {-198.92f, y, z0 - 1.5f}, {-198.92f, y, z0}, {-198.92f, y + .5f, z1}, M_CONCRETE); }
     m.tint = {};
 }
 Own reg({}, faces, 0);
