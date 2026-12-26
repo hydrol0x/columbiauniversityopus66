@@ -116,7 +116,7 @@ What a tier means is in src/quality.h. The engine sizes the canvas by itself (it
 
 `without: ["EXT_color_buffer_float"]` in the object that createEngine is given makes the engine do without that extension, as a lesser telephone would.
 
-The world is not made in the page: `morningside --cook DIR TIER` writes it down (src/cook.cpp), tools/web_build.sh does that for all tiers and tools/web_bundle.py packs it. Whoever adds something to the engine that is worked out from the finished world at the start has to name it to the Ark there, or it is missing in the browser. Squares of 64 m and the first versions of heavy things are files of their own that the engine asks for when somebody gets near (src/nearby.cpp); `morningside --cooked DIR` starts from the same blocks in a window, to see just that.
+The world is not made in the page: `morningside --cook DIR TIER` writes it down (src/cook.cpp), tools/web_build.sh does that for all tiers and tools/web_bundle.py packs it. Whoever adds something to the engine that is worked out from the finished world at the start has to name it to the Ark there, or it is missing in the browser. Squares of 64 m and packs of things are files of their own that the engine asks for when somebody gets near (src/nearby.cpp); `morningside --cooked DIR` starts from the same blocks in a window, to see just that.
 
 ## Every device
 

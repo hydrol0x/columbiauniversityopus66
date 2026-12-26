@@ -3,7 +3,8 @@
 Two ways of drawing the distance with less work and the same picture. Both are made once from the cooked world as it is (`--cook DIR 3`), by the native program and without a window, and lie beside the blocks of every tier. Without them everything is drawn as before; `set distant 0` and `set plants 0` in a list of `--shots` put them out, to compare; `distant` only in a world that has light versions of its own, the uncut one or one cooked without `far.blk`.
 
 ```
-build/morningside --far DIR3 OUT          far.blk, squarefar000.blk, squarefine000.blk ...      (src/distant.cpp, src/lookalike.cpp)
+build/morningside --far DIR3 OUT          far.blk, squarefar000.blk, squarefine000.blk ..., shade0.blk, shade1.blk      (src/distant.cpp, src/lookalike.cpp)
+build/morningside --shades DIR OUT        the shades alone, from the squares in DIR: some seconds
 build/morningside --plants DIR3 OUT       plants.blk                            (src/plants.cpp)
 ```
 
@@ -18,6 +19,8 @@ A wall may stand up to half a pixel farther out than it should. So that signs an
 Parts of buildings (windows, cornices, lamps) stay copies of their models at every distance: melted into the squares they would need several times the memory and lose the rooms behind their panes.
 
 `far.blk` holds only boxes. Each square has two files, one with the coarsest step (`squarefar000.blk`) and one with what the finer steps need besides (`squarefine000.blk`); the page brings them when a square is needed (`web_bundle.py` treats names that begin with `square` so), and until then the full world stands there. On the card is only the step that is needed, unpacked a millisecond or two a frame. The cook takes `far.blk` from the folder it cooks from (`--far DIR3 DIR3`), leaves out its own light version of every square that has a far one, and puts the files beside the blocks of the tier; squares that nobody can come near have no full version at all. Where that has not come yet, or there is none, the far one stands there at any distance, throws the shadows into all maps (`Distant::cast` with a step below zero) and stands in the mirror pictures (`Distant::stand`). The start waits for those within 250 m of the gate and all that show from there above the roofs (`Distant::ready`). After a change of the world make both again before the tiers are cooked: the far squares are the only picture of what stands farther off.
+
+**Only what shows lies on the card**: squares above the horizon of roofs, a little sooner than they rise over it and twenty seconds longer, and all within 130 m. What the others throw into the two widest shadow maps comes from the shades (`shade0.blk` for telephones, `shade1.blk`): the coarsest step of every square as places alone, thinned to half a texel of the fourth map, all of them on the card for good in a tenth of the room. They come after one has entered; until then squares that throw shadows stay, too. For telephones the cook writes the squares without the metres to the sides of the faces, which tier 0 does not draw.
 
 Trying things out: `FARONLY=x,y` makes only the square at this place, `FARKEEP=FOLDER` keeps finished squares there and takes up again all of which nothing has changed (`tools/web_build.sh` does so: after a small change of the world a few minutes instead of an hour), `FARNOW=1` writes what is there so far, `FARJOBS` says how many squares are made at a time (two need about 2 GB), `FARTELL=1` tells of every round, `TOL` sets the 9 %.
 
