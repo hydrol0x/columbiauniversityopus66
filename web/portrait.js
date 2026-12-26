@@ -107,6 +107,8 @@ export function moved(part, shape) {
     for (let c = 0; c < 3; c++) v[i * 8 + c] += Math.round((at(i0, j0, c) * (1 - a) * (1 - b) + at(i0 + 1, j0, c) * a * (1 - b) + at(i0, j0 + 1, c) * (1 - a) * b + at(i0 + 1, j0 + 1, c) * a * b) * 300 / 127); }
   const after = normals(); for (let i = 0; i < n; i++) { const p = before(i), q = after(i), o = i * 16 + 8, w = [0, 1, 2].map(c => nb[o + c] / 127 + q[c] - p[c]), l = Math.hypot(...w) || 1; for (let c = 0; c < 3; c++) nb[o + c] = Math.round(w[c] / l * 127); } return out;
 }
+// what of a body is seen under an own head (web/ownhead/show.js): all but head and hair, with the picture of each piece
+export async function clothes(look) { const d = dressed({ ...look, cap: 0, wear: (look.wear || []).filter(w => w !== 'muffs') }), b = await body(d.body); return { d, info: b, parts: b.parts.filter(p => !/^(head|hair|eyes|brows|cap|peak|muffs)/.test(p.name) && wears(p.name, d, false)).map(p => { const [pic, sewn] = cut(p, d); return { p, pic, sewn }; }) }; }
 async function prepare(look, face) {      // everything on the card that this picture needs; face: {rgba, shape} or null
   const d = dressed(look), b = await body(d.body); stage(); const capped = b.parts.some(p => p.name === `hair${d.hair}cap`), parts = b.parts.filter(p => wears(p.name, d, capped)), own = [];
   const jobs = await Promise.all(parts.map(async p => { const [pic, sewn] = cut(p, d); return { p, sewn, c: await shared(pic + '_c', true), n: await shared(pic + '_n', false) }; })), { gl } = stage();
