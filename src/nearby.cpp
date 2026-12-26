@@ -39,7 +39,7 @@ bool Renderer::stepNearby(vec3 eye, int most) {
 #ifdef __EMSCRIPTEN__
             if (!EM_ASM_INT({ return Module.has(UTF8ToString($0)) ? 1 : 0; }, f.c_str())) { all &= !must; continue; }      // the page brings it
 #endif
-            if (most-- <= 0) return all && !must; Ark a; a.out = false; a.tier = webTier; std::vector<Vtx> v; std::vector<uint64_t> e; std::vector<uint32_t> i; if (readFile(f, a.d)) pieceArk(a, s, v, e, i); if (!a.good || v.size() != q.nv || i.size() != q.ni) { fprintf(stderr, "%s is missing or damaged\n", f.c_str()); q.ni = 0; continue; } if (gCan.shares) sharePiece(s, q, v, i);
+            if (most-- <= 0) return all && !must; Ark a; a.out = false; a.tier = webTier; std::vector<Vtx> v; std::vector<uint64_t> e; std::vector<uint32_t> i; if (readFile(f, a.d)) pieceArk(a, s, v, e, i); if (!a.good || v.size() != q.nv || i.size() != q.ni) { fprintf(stderr, "%s is missing or damaged\n", f.c_str()); q.ni = 0; continue; } if (gCan.shares) sharePiece(s, q, v, i), turnTriangles(i.data(), i.size());
             std::vector<std::pair<uint32_t, uint32_t>> uv, ui; uint32_t v0 = ~0u, i0 = ~0u; for (;;) {      // room for it, if need be where the farthest one stands
                 uv.clear(); ui.clear(); int far = -1; float fd = w1.first; for (size_t k = 0; k < S.of.size(); k++) if (auto& o = S.of[k]; o.in) { uv.push_back({o.v0, o.nv}); ui.push_back({o.i0, o.ni}); if (D[k] > fd) fd = D[k], far = int(k); }
                 v0 = gap(uv, S.vRoom, q.nv); i0 = gap(ui, S.iRoom, q.ni); if ((v0 != ~0u && i0 != ~0u) || far < 0) break; light(S.of[size_t(far)]); }

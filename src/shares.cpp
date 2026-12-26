@@ -5,6 +5,9 @@
 #include <algorithm>
 #include <cmath>
 #include <unordered_map>
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#endif
 bool groundMat(int m); bool softMat(int m);      // borders.cpp
 static struct { std::vector<uint8_t> mat[2]; /* still world, things: of each corner; 128: it may lie flat */ uint64_t have[2] = {0, 0}; struct Late { int s; uint64_t from; std::vector<uint32_t> i; }; std::vector<Late> late; std::vector<std::pair<uint32_t, uint32_t>> at[2]; /* first index and whose it is */ std::vector<uint8_t> floor; /* 1: ground that something may creep over, 2: something that creeps */ bool stale = false; } gShare;
 static uint8_t cornerOf(const Vtx& v) { return uint8_t(v.mat | (std::fabs(unpackN(v.n).z) > .7f ? 128 : 0)); }
@@ -27,6 +30,16 @@ void Renderer::sharePiece(int s, const Near::Piece& q, const std::vector<Vtx>& v
     std::vector<uint8_t> m(v.size()); for (size_t k = 0; k < v.size(); k++) m[k] = cornerOf(v[k]); size_t at = 0; if (!s) { for (int k = q.fine0; k < q.fine1; k++) { const size_t n = chunks[size_t(k)].count; if (at + n > i.size()) break; count(0, size_t(k), m.data(), &i[at], n); at += n; } settleShares(); return; }
     for (int t = q.a; t < q.b; t++) { const auto& T = nearby.thing[size_t(t)]; if (size_t(T.first) + T.count <= i.size()) count(1, size_t(T.k), m.data(), &i[T.first], T.count); }
 }
+// Direct3D takes a value that is the same all over a triangle from its first corner, OpenGL from the last: to make up for that, ANGLE sends every triangle that has such a value through one more kind of program, a geometry shader.
+// So the triangles are turned on their way in, the last corner to the front, and while they are drawn the first one counts (WEBGL_provoking_vertex; where a browser does not have it they stay as they are).
+bool Renderer::firstCorner(bool on) {
+#ifdef __EMSCRIPTEN__
+    static const int can = EM_ASM_INT({ Module.corner = GLctx.getExtension('WEBGL_provoking_vertex'); return Module.corner ? 1 : 0; }); if (can) EM_ASM({ Module.corner.provokingVertexWEBGL($0); }, on ? 0x8E4D : 0x8E4E); return can;
+#else
+    glProvokingVertex(on ? 0x8E4D : 0x8E4E); return true;
+#endif
+}
+void Renderer::turnTriangles(uint32_t* i, size_t n) { static const bool can = firstCorner(false); if (can) for (size_t k = 0; k + 2 < n; k += 3) { const uint32_t c = i[k + 2]; i[k + 2] = i[k + 1]; i[k + 1] = i[k]; i[k] = c; } }
 void Renderer::settleShares() {      // ground beside grass or earth is drawn by their share too: a border lies within the runs on both sides of it
     if (!gShare.stale) return; gShare.stale = false; auto& F = gShare.floor; const float S = 16; std::unordered_map<uint64_t, std::vector<uint32_t>> at; auto cell = [&](float x) { return int(std::floor(x / S)); }; auto key = [](int i, int j) { return uint64_t(uint32_t(i)) << 32 | uint32_t(j); };
     for (uint32_t k = 0; k < F.size(); k++) if (F[k] & 2) { auto& c = chunks[k]; for (int j = cell(c.lo.y - .25f); j <= cell(c.hi.y + .25f); j++) for (int i = cell(c.lo.x - .25f); i <= cell(c.hi.x + .25f); i++) at[key(i, j)].push_back(k); }
@@ -37,8 +50,8 @@ void Renderer::shareList(List& l) const {
     std::vector<Draw> o; o.reserve(l.draws.size() * 2); for (int g = 0; g < NTHING; g++) for (auto& d : l.draws) if (!kindP[size_t(d.proto)] && size_t(d.proto) < thingShares.size() && thingShares[size_t(d.proto)] >> g & 1) { o.push_back(d); o.back().share = g; } for (auto& d : l.draws) if (kindP[size_t(d.proto)]) o.push_back(d); l.draws.swap(o);
 }
 void Renderer::shareStill(const std::vector<int>& show, const Camera& cam) {
-    for (int g = 0; g < NSTILL; g++) { Prog* p = nullptr; for (int q : show) { if (size_t(q) >= runShares.size() || !(runShares[size_t(q)] >> g & 1)) continue; if (!p) { p = &pShare[0][g]; glUseProgram(p->id); surface(*p, cam); bound = true; } runs.add(chunks[size_t(q)]); } drawRuns(runs); }
-    for (int q : show) stats[0] += int(chunks[size_t(q)].count / 3); bound = false;
+    firstCorner(true); for (int g = 0; g < NSTILL; g++) { Prog* p = nullptr; for (int q : show) { if (size_t(q) >= runShares.size() || !(runShares[size_t(q)] >> g & 1)) continue; if (!p) { p = &pShare[0][g]; glUseProgram(p->id); surface(*p, cam); bound = true; } runs.add(chunks[size_t(q)]); } drawRuns(runs); }
+    firstCorner(false); for (int q : show) stats[0] += int(chunks[size_t(q)].count / 3); bound = false;
 }
 // The three pictures of the surfaces out of the one target of these programs (Renderer::make)
 void Renderer::unpackSurfaces(GLuint from, GLuint to, int w, int h) { glUseProgram(pUnpack.id); bind(0, GL_TEXTURE_2D, from, pUnpack, "uP"); glDisable(GL_DEPTH_TEST); glDisable(GL_CULL_FACE); glDepthMask(GL_FALSE); pass(pUnpack, to, w, h); glDepthMask(GL_TRUE); glEnable(GL_DEPTH_TEST); glEnable(GL_CULL_FACE); }

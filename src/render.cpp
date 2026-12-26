@@ -133,12 +133,12 @@ static void told(const Asked& a) {      // the driver has finished with it
     GLint ok = 0; glGetProgramiv(a.id, GL_LINK_STATUS, &ok); char log[4096]; if (ok && gCan.shares) { log[0] = 0; glGetProgramInfoLog(a.id, sizeof log, nullptr, log); if (strstr(log, "failed with skip optimization")) fprintf(stderr, "%s: refused by Direct3D, nothing will be drawn with it: %.600s\n", a.name.c_str(), log); } /* the browser calls such a program well */ if (ok) return; for (int k = 0; k < 2; k++) { GLint good = 0; glGetShaderiv(a.sh[k], GL_COMPILE_STATUS, &good); if (!good) { log[0] = 0; glGetShaderInfoLog(a.sh[k], sizeof log, nullptr, log); fprintf(stderr, "%s, %s:\n%.1800s\n", a.name.c_str(), k ? "pixels" : "corners", log); } }
     log[0] = 0; glGetProgramInfoLog(a.id, sizeof log, nullptr, log); fprintf(stderr, "link %s: %.900s\n", a.name.c_str(), log);
 }
-// On Windows a program takes the compiler of Direct3D seconds and a hundred megabytes: while the world is put together only as many as half the processor's threads, six at most, are handed over at a time. From the first picture on each goes at once.
+// On Windows a program takes the compiler of Direct3D seconds and a hundred megabytes: while the world is put together only two fewer than the processor has threads, six at most, are handed over at a time. From the first picture on each goes at once.
 static void hand(Asked& a) { a.sent = true; for (int k = 0; k < 2; k++) { a.sh[k] = glCreateShader(k ? GL_FRAGMENT_SHADER : GL_VERTEX_SHADER); const char* c = a.text[k].c_str(); glShaderSource(a.sh[k], 1, &c, nullptr); glCompileShader(a.sh[k]); glAttachShader(a.id, a.sh[k]); std::string().swap(a.text[k]); } glLinkProgram(a.id); }
 static void handSome() {
     static size_t most = 0; if (!most) {
 #ifdef __EMSCRIPTEN__
-        most = size_t(EM_ASM_INT({ return Math.max(2, Math.min(6, (navigator.hardwareConcurrency || 4) >> 1)); }));
+        most = size_t(EM_ASM_INT({ return Math.max(2, Math.min(6, (navigator.hardwareConcurrency || 4) - 2)); }));
 #else
         most = 4;
 #endif
