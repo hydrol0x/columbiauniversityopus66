@@ -159,6 +159,30 @@ void vases(World& w) {
         // only what is used
         Mesh o; std::vector<uint32_t> to(V.size(), ~0u); for (uint32_t c : I) { if (to[c] == ~0u) { to[c] = uint32_t(o.v.size()); o.v.push_back(V[c]); } o.i.push_back(to[c]); } q = std::move(o); }
 }
+// The lowest course round the building: blocks of the plinth's granite, two to three metres long, their top edge rolled out by a finger, the face set back under it (tour 334). It stands wherever the lawn or a bed lies lower than the ground plan's slab
+void lowCourse(World& w) {
+    static const vec2 P[] = {{19.0f, -29.7f}, {19.0f, -18.9f}, {31.4f, -18.9f}, {31.4f, 18.9f}, {22.25f, 18.9f}, {19.0f, 22.2f}, {19.0f, 32.4f}, {-19.2f, 32.4f}, {-19.2f, 22.2f}, {-22.45f, 18.9f}, {-31.7f, 18.9f}, {-31.7f, -18.9f}, {-19.2f, -18.9f}, {-19.2f, -29.7f}}; const int N = int(std::size(P));
+    static const float Y[] = {.10f, .004f, -.016f, -.027f, -.030f, -.024f, -.010f, -.004f}, Z[] = {0, 0, -.006f, -.018f, -.038f, -.056f, -.065f, -.072f}; const int K = int(std::size(Y)); MeshBuilder& m = w.st; Rng g(1084472); int blocks = 0;
+    for (int s = 0; s + 1 < N; s++) {
+        const vec2 a = P[s], b = P[s + 1]; const float L = length(b - a); const vec2 d = (b - a) * (1 / L), o{d.y, -d.x}; if (L < 1) continue; auto turn = [&](vec2 u, vec2 v) { return u.x * v.y - u.y * v.x; };
+        const bool out0 = s == 0 || turn(normalize(a - P[s - 1]), d) > 0, out1 = s + 2 >= N || turn(d, normalize(P[s + 2] - b)) > 0; const float zt = w.groundZ(a.x + d.x * L / 2 - o.x * .3f, a.y + d.y * L / 2 - o.y * .3f);
+        auto below = [&](float t) { const vec2 q = a + d * t + o * .07f; return zt - w.groundZ(q.x, q.y); }; m.frame({a.x, a.y, 0}, std::atan2(d.y, d.x));
+        for (float t = 0; t < L - .05f;) {      // stretches that stand free
+            const float h = below(std::min(t + .1f, L - .05f)); if (h < .05f || h > .8f) { t += .2f; continue; } float e = t; while (e < L && below(std::min(e + .1f, L - .05f)) >= .05f && below(std::min(e + .1f, L - .05f)) <= .8f) e += .2f; e = std::min(e, L); if (e - t < .5f) { t = e + .2f; continue; }
+            const int n = std::max(1, int((e - t) / 2.55f + .5f)); std::vector<float> x{t}; for (int k = 1; k < n; k++) x.push_back(t + (e - t) * (k + g.range(-.09f, .09f)) / n); x.push_back(e);
+            for (int k = 0; k < n; k++, blocks++) {
+                const bool first = k == 0 && t < .01f, last = k + 1 == n && e > L - .01f; const float j = .003f, x0 = x[size_t(k)] + (first ? (out0 ? -.030f : 0.f) : j), x1 = x[size_t(k) + 1] - (last ? (out1 ? -.030f : 0.f) : j), up = .004f + g.range(0, .0025f), c = g.range(.95f, 1.03f);
+                auto T = [&](float q) { return Tint{uint8_t(clampf(203 * c * q, 0, 255)), uint8_t(clampf(202 * c * q, 0, 255)), uint8_t(clampf(198 * c * q, 0, 255))}; }; auto lower = [&](float u) { return zt - below(clampf(u, .05f, L - .05f)) - .07f; };
+                m.tint = T(1); m.quad({x0, Y[0], zt + up}, {x1, Y[0], zt + up}, {x1, .95f, zt + up}, {x0, .95f, zt + up}, M_STEP); for (int i = 0; i + 1 < K; i++) m.quad({x0, Y[i + 1], zt + up + Z[i + 1]}, {x1, Y[i + 1], zt + up + Z[i + 1]}, {x1, Y[i], zt + up + Z[i]}, {x0, Y[i], zt + up + Z[i]}, M_STEP);
+                m.quad({x0, Y[K - 1], lower(x0)}, {x1, Y[K - 1], lower(x1)}, {x1, Y[K - 1], zt + up + Z[K - 1]}, {x0, Y[K - 1], zt + up + Z[K - 1]}, M_STEP);
+                if (!last) { m.tint = T(.42f); m.quad({x1 - .002f, .003f, lower(x1)}, {x1 + 2 * j + .002f, .003f, lower(x1)}, {x1 + 2 * j + .002f, .003f, zt - .002f}, {x1 - .002f, .003f, zt - .002f}, M_STEP); m.quad({x1 - .002f, .003f, zt - .002f}, {x1 + 2 * j + .002f, .003f, zt - .002f}, {x1 + 2 * j + .002f, .95f, zt + .002f}, {x1 - .002f, .95f, zt + .002f}, M_STEP); }      // the joint: dark, a few millimetres deep
+                for (int q = 0; q < 2; q++) { if (q ? !(last || k + 1 == n) : k != 0) continue; const float xe = q ? x1 : x0, sg = q ? 1.f : -1.f; m.tint = T(.9f); for (int i = 0; i + 1 < K; i++) { const vec3 A{xe, Y[i], zt + up + Z[i]}, B{xe, Y[i + 1], zt + up + Z[i + 1]}, C{xe, .06f, zt + up + Z[i + 1]}, D{xe, .06f, zt + up + Z[i]}; if (sg > 0) m.quad(B, C, D, A, M_STEP); else m.quad(C, B, A, D, M_STEP); } }      // ends of the rolled edge
+            }
+            t = e + .2f;
+        }
+    }
+    m.frame({0, 0, 0}); m.tint = {}; fprintf(stderr, "low course: %d blocks\n", blocks);
+}
 void build(World& w) {
     Building* b = hero(w, 1084472); if (b) b->hero = true; MeshBuilder& m = w.st; const size_t i0 = m.i.size(), v00 = m.v.size(); pieces(w); windows(w); bays(w);
     const Path C{{{-XA, YS}, {XA, YS}, {XA, -DG}, {DG, -YW}, {XE, -YW}, {XE, YW}, {DG, YW}, {XA, DG}, {XA, YN}, {-XA, YN}, {-XA, DG}, {-DG, YW}, {-XE, YW}, {-XE, -YW}, {-DG, -YW}, {-XA, -DG}}, true}; const int n = int(C.p.size());
@@ -298,7 +322,7 @@ void build(World& w) {
     // ---- Alma Mater on her pedestal, half way up the lower flight ------------------------------------------
     almaPedestal(w);
     if (int k = w.proto("alma_mater"); k >= 0) { w.protos[k].collide = true; w.put(k, {XC, -52.645f, 45.089f}, 0);      /* the top of her granite block is flush with the paving behind her (sept 1758 and 1786, tour 244) */ }
-    soil(w, i0); plainStep(m, v00);
+    soil(w, i0); plainStep(m, v00); lowCourse(w);
 }
 static Own reg({1084472}, build);
 }  // namespace
