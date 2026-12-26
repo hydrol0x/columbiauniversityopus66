@@ -32,3 +32,16 @@ h138b at:1226-1200:clear 146.2 -73.0 44.9 88 2 75 0
 h138n at:1226-1900:clear 123.7 -75.1 45.74 100 -3 80 0
 h139a at:1226-1900:clear 131.0 -45.0 44.9 90 4 80 0
 h139b at:1226-1430:overcast 122.0 -10.0 44.9 -80 2 75 0
+# Law School from the places of the photographs of 2017 (square on), of 2018 (south-west) and of June 2019 (street corner)
+h138p at:0630-1830:clear 127.5 -104.5 43.6 48 6 58 0
+h120p at:0501-1400:overcast 138.1 -64.97 50.9 0 14 62 0
+h120q overcast 146.0 -76.0 50.05 39 30 50 0
+# the sunken court beside the lane
+h124c1 at:0520-1400:overcast 178.2 -5.0 50.05 38 -18 75 0
+h124c2 at:0520-1100:clear 201.5 14.2 50.05 -140 -22 75 0
+h124c3 at:0520-1400:overcast 172.5 -4.5 50.05 -40 -4 70 0
+h124c4 at:0520-1400:overcast 176.5 7.5 50.05 135 -15 70 0
+# the yard from the places of the photographs (Mudd Hall 2026, the wall below the parapet 2012, the ramp 2025)
+h091p overcast 89.58 159.65 65.31 -92.65 -26 34 0
+h091q overcast 84.3 110.6 39.3 -150 16 64 0
+h091r overcast 95.05 113.6 39.95 86 1 60 0
