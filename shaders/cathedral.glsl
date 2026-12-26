@@ -24,6 +24,11 @@ vec3 cathGlow(Cath c, vec3 P, float px) {               // the same glass after 
     vec3 mean = mix(vec3(.16, .20, .52), vec3(.62, .20, .10), smoothstep(.45, .70, b)), a = h < .42 ? vec3(.07, .15, .62) : h < .66 ? vec3(.66, .06, .05) : h < .82 ? vec3(.80, .50, .13) : h < .92 ? vec3(.10, .34, .20) : vec3(.62, .56, .44); a = mix(mean, mix(a, mean, .35), near) * (.45 + 1.1 * m); a *= 1. - .85 * near * max(smoothstep(.40, .47, f.x), smoothstep(.40, .47, f.y));
     return a * (P.x > -200. ? .4 : P.z > 82. ? .3 : 1.);
 }
+// Soot where water has run: narrow tracks side by side, each with its own width, start and length, sharp at one flank and frayed by the grain of the stone; they jump a little at every bed joint
+float cathRuns(vec2 q, float row, float dl, float w, float len, float px) {
+    q.x += .10 * w * sin(q.y * 1.9 + q.x * .7) + (hash12(vec2(row, 3.1)) - .5) * .12 * w; float x = q.x / w, i = floor(x), f = x - i, h = hash12(vec2(i, 7. + w * 31.)), k = hash12(vec2(i, 19. + w * 17.)), L = len * (.12 + 1.5 * h * h), a = .5 * (.35 + .6 * k), e = max(.05, px / w), c = .5 + (h - .5) * (1. - 2. * a) * .8;
+    float side = smoothstep(a, a - e - .16 * k, abs(f - c)); return side * smoothstep(L, L * .35, dl) * (.35 + .65 * k);
+}
 void cathStone(Cath c, vec3 P, vec3 gN, vec3 T, vec3 B, vec3 grain, float px, vec3 tint, inout vec3 alb, inout vec3 N, inout float rough, inout float ao) {
     if (c.m == 7) { cathGlass(c, P, px, T, B, alb, N, rough, ao); return; }
     vec2 q = abs(gN.z) > .72 ? P.xy : vec2(dot(P.xy, T.xy), P.z); if (c.m == 0 && abs(gN.z) <= .72) { vec2 d = vec2(.3827, .9239), t = vec2(-gN.y, gN.x); q.x = abs(dot(t, d)) > abs(dot(t, vec2(-d.y, d.x))) ? dot(P.xy, d) : dot(P.xy, vec2(-d.y, d.x)); }      // round and carved things: from one of two fixed directions; with the tangent, which turns, the stains crowded into fine upright lines
@@ -36,15 +41,18 @@ void cathStone(Cath c, vec3 P, vec3 gN, vec3 T, vec3 B, vec3 grain, float px, ve
         N = normalize(N + (T * (vnoise(q * 7.1 + h * 9.) - .5) + B * (vnoise(q * 6.3 + 9. + h * 7.) - .5)) * .55 * clamp(1.5 - px * 9., 0., 1.) + (T * (h - .5) + B * (h2 - .5)) * .12);
     } else {
         float s = vE.y, foot = smoothstep(44.5, 40.5, P.z + n1 * 1.5) * (c.m == 6 ? .1 : .30), under = exp(-dl * mix(2.6, 1.3, w1)) * mix(.55, 1., wear), sheet = smoothstep(.42, .72, runs + .22 * exp(-dl * .6)) * exp(-dl * mix(.62, .20, w0)) * min(wear, 1.1);
-        float S = s + foot + .45 * under + .42 * sheet * step(dl, 8.) + .30 * smoothstep(.35, .8, up) - .10 * smoothstep(-.3, -.8, up); if (c.m == 9) S *= .55;
-        S += (c.m == 9 ? .25 : .55) * (smoothstep(.38, .80, n0 * .45 + runs * .40 + n1 * .15) - .30) * (c.m == 6 ? .35 : 1.);
+        float S = s + foot + .45 * under + .16 * sheet * step(dl, 8.) + .30 * smoothstep(.35, .8, up) - .10 * smoothstep(-.3, -.8, up); if (c.m == 9) S *= .55;
+        float n4 = mix(.5, .55 * vnoise(mat2(.8, .6, -.6, .8) * q * 57. + 5.) + .45 * vnoise(mat2(.6, -.8, .8, .6) * q * 131. + 2.), clamp(1.5 - px * 50., 0., 1.)), n5 = mix(.5, vnoise(q * vec2(23., 9.) + 1.), clamp(1.5 - px * 20., 0., 1.)), row = c.m == 0 ? 0. : c.id.y, dq = max(dl - (h - .5) * .10, 0.);
+        float dr = dl > 7.9 ? 0. : max(max(cathRuns(q, row, dq, .34, 3.0 * wear, px) * .8, cathRuns(q + 3.7, row, dq, .13, 2.2 * wear, px) * .8), cathRuns(q + 9.1, row, dq, .052, 1.5 * wear, px) * .6);
+        float jn = c.m == 0 ? 0. : (exp(-abs(c.d.y) * 30.) + .6 * exp(-abs(c.d.x) * 30.)) * clamp(1.4 - px * 14., 0., 1.);
+        S += (c.m == 9 ? .25 : .55) * (smoothstep(.30, .85, n0 * .60 + (runs - .5) * .25 + (h - .5) * .08 * c.seen + .5 * dr) - .30) * (c.m == 6 ? .35 : 1.) + .20 * dr * (c.m == 6 ? .35 : 1.);
         float t = clamp((c.m == 0 || c.m == 4 ? mix(.45, h, .25 * clamp(1.5 - px * 5., 0., 1.)) : mix(.42, h, c.seen)) * .64 + S * 1.05 - .26 + (n0 - .5) * .50 + (n1 - .5) * .30, 0., 1.25);
         vec3 cream = mix(vec3(.462, .396, .308), vec3(.424, .378, .316), h2); if (c.m == 1 || c.m == 2 || c.m == 6) { float ev = river ? .55 : 1.; cream = mix(cream, vec3(.350, .328, .292), .95 * ev * c.seen * step(.66, h2)); cream = mix(cream, vec3(.462, .358, .250), .70 * ev * c.seen * step(h2, .16)); }      // blocks from other beds: grey ones, honey-coloured ones
         vec3 a = mix(cream, vec3(.330, .292, .236), smoothstep(.08, .55, t)); a = mix(a, vec3(.178, .160, .134), smoothstep(.55, 1.1, t));
         if (c.m == 9) { vec3 r = mix(vec3(.395, .345, .270), vec3(.262, .243, .212), smoothstep(.15, .9, h)); r = mix(r, vec3(.40, .315, .205), step(.84, h2)); a = mix(a, mix(vec3(.335, .300, .243), r, .35 + .65 * c.seen), .78); }
         a *= .72 + .28 * grain; a *= .90 + .20 * n2; a *= 1. + (n3 - .5) * .16;
         float cav = 1. - ao; if (c.m == 0) { a = mix(a, vec3(.215, .190, .158), .55 * smoothstep(.30, .72, runs * .6 + n2 * .25 + cav * .5) * (.5 + .5 * s)); a *= 1. - .30 * smoothstep(.12, .55, cav); N = normalize(N + (T * (vnoise(q * 31. + 3.) - .5) + B * (vnoise(q * vec2(27., 19.) + 17.) - .5)) * .22 * clamp(1.3 - px * 26., 0., 1.)); }      // carving: grey runs, dirt in the folds, the stone gone sugary
-        float f = smoothstep(.50, 1.02, S * .92 + cav * (c.m == 0 ? .72 + .5 * s : .30 + .55 * s) + (n2 - .5) * .42 + (n3 - .5) * .26 + (runs - .5) * .35 + (c.m == 0 || c.m == 4 ? .18 * smoothstep(.50, .80, s) + .52 * smoothstep(.78, .90, s) : 0.)); a = mix(a, vec3(.043, .040, .036) * (.7 + .6 * n3), f * .93);      // soot, thickest where no rain comes
+        float f = smoothstep(.50, 1.02, S * .92 + cav * (c.m == 0 ? .72 + .5 * s : .30 + .55 * s) + (n2 - .5) * .14 + (n3 - .5) * .16 + (n4 - .5) * .30 + (n5 - .5) * .24 + (runs - .5) * .30 + jn * .14 + (c.m == 0 || c.m == 4 ? .18 * smoothstep(.50, .80, s) + .52 * smoothstep(.78, .90, s) : 0.)); a = mix(a, vec3(.043, .040, .036) * (.7 + .6 * n3), f * .93);      // soot, thickest where no rain comes
         float ledge = max(smoothstep(.25, .7, up), exp(-dl * 2.2)), south = .55 - .35 * gN.y, ru = smoothstep(.56 - .16 * south, .75 - .10 * south, n0 * .55 + r2 * .30 + n2 * .15) * ledge * (1. - .6 * f); a = mix(a, vec3(.40, .205, .085) * (.55 + .8 * n3), ru * .88 * iron);      // iron from the cramps
         float lime = smoothstep(.70, .83, r2 * .62 + r3 * .38) * smoothstep(.15, .9, dl) * exp(-max(dl - 1., 0.) * .33) * smoothstep(.45, .7, n1) * step(abs(up), .5); a = mix(a, vec3(.60, .57, .52), lime * .55);
         alb = a * tint * vec3(1.03, .995, .925); rough = mix(.86, .95, f); if (c.m > 0) N = normalize(N + (T * (h - .5) + B * (h2 - .5)) * (c.m == 9 ? .09 : .030) * c.seen + (c.m == 9 ? (T * (vnoise(q * 9.1 + h * 9.) - .5) + B * (vnoise(q * 8.3 + h * 7.) - .5)) * .30 * clamp(1.4 - px * 11., 0., 1.) : vec3(0.)));
