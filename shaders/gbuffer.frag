@@ -544,7 +544,7 @@ void main() {
         if (mort > 0. && uSunCol.w > 0. && skyN < 1.) {      // and the sun: the arrises above and beside shade part of every joint, at any distance (a third of it: with more, pale mortar in the sun sinks to the tone of the brick and the bond is gone from 20 m on, which no photograph shows)
             vec3 lt = vec3(dot(uSunDir.xyz, T), dot(uSunDir.xyz, B), dot(uSunDir.xyz, gN)); vec2 s = min(abs(lt.xy) / max(lt.z, .05) * m2.y * 83., vec2(1.)); sunVis *= 1. - (1. - skyN) * mort * (1. - (1. - s.y * .35) * (1. - s.x * .15)); }
         if (bond && floor(vE.y * 255. + .5) == 124. && vE.w < .02) { c.rgb = mix(c.rgb, textureLod(uAlb, vec3(st, m0.w), 9.).rgb * .82, .55 * smoothstep(.55, .72, c.a)); if (tone > -3.) tone *= .5; }      // the even brick between glazed headers
-        if (IS(PALEBR)) { c.rgb = mix(c.rgb, textureLod(uAlb, vec3(st, m0.w), 9.).rgb, .5); tone *= .6; }
+        if (IS(PALEBR)) { vec3 q = textureLod(uAlb, vec3(st, m0.w), 9.).rgb; const vec3 L = vec3(.3, .59, .11); c.rgb = mix(c.rgb, q * dot(c.rgb, L) / dot(q, L), .6); c.rgb = mix(c.rgb, q, .15); tone *= .6; }      // one cream for all bricks, but as light and dark as they are: with the joints drawn half as strong such a house read as plaster from across the street
         if (FLAG(2)) {                             // blend in a rotated, rescaled copy to break visible tiling
             mat2 rm = mat2(.62, .785, -.785, .62) * .83; vec2 s2 = rm * st + 3.7; float w = smoothstep(.35, .65, vnoise(vP.xy * .55) * .7 + vnoise(vP.xy * 2.3) * .3); c = mix(c, textureGrad(uAlb, vec3(s2, m0.w), rm * gx, rm * gy), w); nt = mix(nt, nrmG(vec3(s2, m0.w), rm * gx, rm * gy), w * .8);
         }

@@ -40,9 +40,9 @@ void streetMarks(vec2 p, vec2 ex, vec2 ey, float g, vec3 gN, inout vec3 alb, ino
             vec4 A = markTexel(at), B = markTexel(at + 1), C = markTexel(at + 2), D = markTexel(at + 3); vec2 q = p - A.xy, d = A.zw, r = vec2(d.y, -d.x); q = vec2(dot(q, r), dot(q, d));
             if (max(abs(q.x) - B.x, abs(q.y) - B.y - (B.z < .5 && C.x == 0. ? abs(C.w) * B.x : 0.)) > px + .6) continue;
             vec2 qx = vec2(dot(ex, r), dot(ex, d)), qy = vec2(dot(ey, r), dot(ey, d)), f = min(vec2(length(vec2(qx.x, qy.x)), length(vec2(qx.y, qy.y))) * .8 + 1e-4, vec2(2.)); int kind = int(B.z + .5); float cov = 0., w = D.x, tone = D.z, rim = 0.;
-            if (kind == 0) {                                // a line or bar, broken (C.x: every so many metres, C.y half the length of a dash, C.z where) or slanting (C.w)
+            if (kind == 0) {                                // a line or bar, broken (C.x: every so many metres, C.y half the length of a dash, C.z where) or slanting (C.w; C.y and C.z: how the ends at +x and -x lean)
                 float y = q.y - C.w * q.x, fy = length(vec2(qx.y - C.w * qx.x, qy.y - C.w * qy.x)) * .8 + 1e-4, k = 0.; q.x += .006 * (vnoise(vec2(q.y * 3.1, B.w)) - .5) * clamp(1.5 - px * 90., 0., 1.);
-                cov = seg(q.x, B.x, f.x); if (C.x > 0.) { cov *= bars(y - C.z, C.x, C.y, min(fy, 2.)) * seg(q.y, B.y, f.y); k = floor((y - C.z) / C.x + .5); } else cov *= seg(y, B.y, min(fy, 2.));
+                float cut = C.x > 0. ? 0. : q.x > 0. ? C.y : C.z; cov = seg(q.x - cut * y, B.x, f.x + abs(cut) * min(fy, 2.)); if (C.x > 0.) { cov *= bars(y - C.z, C.x, C.y, min(fy, 2.)) * seg(q.y, B.y, f.y); k = floor((y - C.z) / C.x + .5); } else cov *= seg(y, B.y, min(fy, 2.));
                 w += D.w * (hash12(vec2(k, B.w)) - .5) + .35 * (vnoise(vec2(q.y * .23, B.w + 3.)) - .5);
             } else if (kind == 1) {                         // zebra: bars every C.x, half as wide as C.y; C.z where their own wear is written, C.w an older coat set off by so much
                 float x = q.x + B.x, k = clamp(floor(x / C.x), 0., floor(B.x * 2. / C.x + .5) - 1.), near = clamp(1.6 - f.x / C.x * 2.6, 0., 1.); int n = int(k); vec4 T = markTexel(int(C.z) + n / 4); float own = (n & 3) == 0 ? T.x : (n & 3) == 1 ? T.y : (n & 3) == 2 ? T.z : T.w;
