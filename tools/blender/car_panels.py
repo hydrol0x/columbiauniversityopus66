@@ -124,6 +124,11 @@ class Field:
         x=2*(q-s.lo)/(s.hi-s.lo)-1; L=np.polynomial.legendre.legvander; a,b=L(x[...,0],s.deg[0]),L(x[...,1],s.deg[1]); return (a[...,:,None]*b[...,None,:]).reshape(a.shape[:-1]+(-1,))
     def at(s,q): q=np.asarray(q,float); h=s.B(q)@s.c; return q[...,:1]*s.a+q[...,1:]*s.v+h[...,None]*s.d
     def on(s,P): return s.at(s.uv(np.asarray(P,float)))
+    def lay(s,P,ax=0,most=.05):
+        """slide points along one axis (0: seen from the side) onto the surface, so their place in that view stays as measured"""
+        P=np.array(P,float); x0=P[:,ax].copy()
+        for _ in range(15): Y,N=s.near(P); t=((Y-P)*N).sum(1)/np.where(np.abs(N[:,ax])<.25,.25*np.sign(N[:,ax]+1e-9),N[:,ax]); P[:,ax]=np.clip(P[:,ax]+np.clip(t,-.01,.01),x0-most,x0+most)
+        return s.on(P)
     def nrm(s,q,f=None,e=1e-3):
         f=f or s.at; a,b=A([e,0]),A([0,e]); n=nm(np.cross(f(q+a)-f(q-a),f(q+b)-f(q-b))); return n*np.sign((n@s.d).sum())
     def near(s,P): q=s.uv(P); return s.at(q),s.nrm(q)
