@@ -144,36 +144,34 @@ They are sorted by the fault behind them, so that a fault is mended at its cause
 
 | No. | What is wrong | State |
 |---|---|---|
-| 38 | floor before the gym ice blue, wall white | |
-| 39 | stairs of the gym: grey sheet at the wall, tones | |
-| 125 | benches pure white, too simple | |
-| 126 | steps of International Affairs white, ramp thin | |
-| 131 | white steps, plain walls of East Campus | |
-| 132 | white steps and benches at the terrace, bar in the floor | |
-
+| 38 | floor before the gym ice blue, wall white | built on panes60, not yet seen in a picture |
+| 39 | stairs of the gym: grey sheet at the wall, tones | built on panes60, not yet seen in a picture |
+| 125 | benches pure white, too simple | built on panes60, not yet seen in a picture |
+| 126 | steps of International Affairs white, ramp thin | built on panes60, not yet seen in a picture |
+| 131 | white steps, plain walls of East Campus | built on panes60, not yet seen in a picture |
+| 132 | white steps and benches at the terrace, bar in the floor | built on panes60, not yet seen in a picture |
 ## F. Things that stand wrong: lamps, bins, tables, benches
 
 **NEXT** (16 places)
 
 | No. | What is wrong | State |
 |---|---|---|
-| 19 | lamp post stands half on the kerb, no base or joint | |
+| 19 | lamp post stands half on the kerb, no base or joint | built on panes60, not yet seen in a picture |
 | 69 | table and seats stand in the wall, bench placed wrongly | |
 | 70 | lamp post floats beside its pier | |
-| 72 | emblem in the floor flat and coarse | |
+| 72 | emblem in the floor flat and coarse | built on panes60, not yet seen in a picture |
 | 78 | bin stands alone in the walk | |
-| 88 | dark door off centre in its bay: check | |
-| 92 | consoles below the sills coarse | |
-| 97 | green bin: plain, tag floats | |
-| 98 | row of bins plain | |
-| 107 | lamp stands before the tree in the middle of the walk | |
-| 109 | ramp to the chapel | |
-| 118 | railing of the steps to the bridge | |
-| 119 | paper bags on the bin | |
-| 122 | granite bench plain | |
-| 127 | tables of the plaza | |
-| 136 | hire bicycles | |
-
+| 88 | dark door off centre in its bay: check | built on panes60, not yet seen in a picture |
+| 92 | consoles below the sills coarse | built on panes60, not yet seen in a picture |
+| 97 | green bin: plain, tag floats | built on panes60, not yet seen in a picture |
+| 98 | row of bins plain | built on panes60, not yet seen in a picture |
+| 107 | lamp stands before the tree in the middle of the walk | built on panes60, not yet seen in a picture |
+| 109 | ramp to the chapel | built on panes60, not yet seen in a picture |
+| 118 | railing of the steps to the bridge | built on panes60, not yet seen in a picture |
+| 119 | paper bags on the bin | built on panes60, not yet seen in a picture |
+| 122 | granite bench plain | built on panes60, not yet seen in a picture |
+| 127 | tables of the terrace: boards nearly white | built on panes60, not yet seen in a picture |
+| 136 | hire bicycles | built on panes60, not yet seen in a picture |
 ## G. Plants
 
 **leaf colours: IN WORK on this side; the rest belongs to the package "Trees and plants", TAKEN by side B** (4 places)
@@ -181,7 +179,7 @@ They are sorted by the fault behind them, so that a fault is mended at its cause
 | No. | What is wrong | State |
 |---|---|---|
 | 35 | tub and clipped ball: coarse leaves | |
-| 44 | shrub with leaves in all colours, flat | |
+| 44 | shrub with leaves in all colours, flat | built on panes60, not yet seen in a picture |
 | 67 | planter with yellow paper leaves, coarse grille | |
 | 121 | ground cover lime green | |
 
@@ -205,10 +203,10 @@ They are sorted by the fault behind them, so that a fault is mended at its cause
 
 | No. | What is wrong | State |
 |---|---|---|
-| 17 | cellar windows of Lewisohn half in the lawn | |
-| 76 | the noughts and ones are blue in reality | |
-| 94 | a wall is missing between Avery and Fayerweather | |
-| 113 | path beside the steps leads to nothing | |
-| 137 | yellow paint on the crossing at 116th Street | |
-| 140 | roof of the chapel far too green | |
-| 141 | tiles of the chapel roof break up at the drum | |
+| 17 | cellar windows on the south side of Mathematics Hall half in the lawn | built on panes60, not yet seen in a picture |
+| 76 | the noughts and ones are blue in reality | built on panes60, not yet seen in a picture |
+| 94 | a wall is missing between Avery and Fayerweather | built on panes60, not yet seen in a picture |
+| 113 | path beside the steps leads to nothing (paving helper) | |
+| 137 | crossing at 116th Street: square left out of the yellow paint round the manhole (the paint itself is there in life) | built on panes60, not yet seen in a picture |
+| 140 | roof of the chapel far too green | built on panes60, not yet seen in a picture |
+| 141 | tiles of the chapel roof break up at the drum | built on panes60, not yet seen in a picture |
