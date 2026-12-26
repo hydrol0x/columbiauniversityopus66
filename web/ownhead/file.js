@@ -51,8 +51,8 @@ export function lidsIn(b) {
 const TONES = ['skin', 'hair', 'brow', 'rim', 'iris', 'limbs'];
 export function toneOut(t) { const b = new Uint8Array(TONE_SIZE), v = view(b); TONES.forEach((k, i) => t[k].forEach((c, j) => { if (j < 3) b[i * 3 + j] = clamp(Math.round(c), 0, 255); })); for (let i = 0; i < 6; i++) { if (!Number.isFinite(t.eyes[i])) bad('eyes'); v.setFloat32(20 + i * 4, t.eyes[i], true); } return b; }
 export function toneIn(b) { if (b.length !== TONE_SIZE) bad('tone'); const v = view(b), t = {}; TONES.forEach((k, i) => t[k] = [...b.subarray(i * 3, i * 3 + 3)]); t.eyes = Float32Array.from({ length: 6 }, (_, i) => v.getFloat32(20 + i * 4, true)); if (!t.eyes.every(Number.isFinite)) bad('eyes'); return t; }
-export const kindOut = ({ hair = null, build = 0, beard = 0, height = 1, wide = 1 }) => new Uint8Array([1, hair ?? 255, build, beard, clamp(Math.round(height * 200), 0, 255), clamp(Math.round(wide * 200), 0, 255), 0, 0]);
-export function kindIn(b) { if (b.length !== KIND_SIZE || b[0] !== 1) bad('kind'); return { hair: b[1] === 255 ? null : b[1], build: b[2], beard: b[3], height: b[4] / 200, wide: b[5] / 200 }; }
+export const kindOut = ({ hair = null, build = 0, beard = 0, height = 1, wide = 1 }) => new Uint8Array([1, hair ?? 255, build, beard, clamp(Math.round(height * 100), 0, 255), clamp(Math.round(wide * 100), 0, 255), 0, 0]);
+export function kindIn(b) { if (b.length !== KIND_SIZE || b[0] !== 1) bad('kind'); return { hair: b[1] === 255 ? null : b[1], build: b[2], beard: b[3], height: b[4] / 100, wide: b[5] / 100 }; }
 
 // ---- HAIR, BEAR, GLAS
 const rowsOf = r => r?.p ? r.p.length / 3 : 0, threesOf = r => r?.tri ? r.tri.length / 3 : 0;
