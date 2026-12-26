@@ -3,7 +3,6 @@ MediaPipe Tasks 1.5.0 (program) and the models beside it, Copyright Google LLC, 
 Looked up on 26 December 2026 in the model cards that Google publishes at storage.googleapis.com/mediapipe-assets:
 - face_landmarker.task: "BlazeFace (Short Range)", "MediaPipe Face Mesh V2", "Blendshape V2": each "Licensed under Apache License, Version 2.0"
 - selfie_multiclass_half.tflite, from selfie_multiclass_256x256.tflite, "Multiclass Segmentation", 10 May 2023: "Licensed under Apache License, Version 2.0". Changed by tools/ownhead/half.py: its weights are kept in 16 bits instead of 32.
-- hair_half.tflite, from hair_segmenter.tflite, changed in the same way: no card of its own was found; it is offered with the others in the same documentation of MediaPipe. Whoever wants to be stricter can leave it out: the segmenter above knows hair too, this one only sharpens its edge.
 
 The head that a photograph is fitted to (assets/ownhead/model.bin)
 GNM Head (Generative aNthropometric Model), Copyright Google LLC, licensed under the Apache License, Version 2.0 (below). https://github.com/google/GNM

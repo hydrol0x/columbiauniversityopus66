@@ -17,7 +17,8 @@ OUT void own_begin(int N, const u8* rgba, double x0, double y0, double x1, doubl
 }
 OUT void own_points(const double* p) { memcpy(P->p, p, sizeof P->p); }
 static Img imgOf(const float* a, int w, int h, int c) { Img o(w, h, c); memcpy(o.a.data(), a, o.a.size() * 4); return o; }
-OUT void own_masks(const float* m1, int w1, int h1, const float* k1, int kw1, int kh1, const float* m2, int w2, int h2, const float* k2, int kw2, int kh2, int x0, int y0, int x1, int y1) { segments(*P, imgOf(m1, w1, h1, 6), imgOf(k1, kw1, kh1, 1), imgOf(m2, w2, h2, 6), imgOf(k2, kw2, kh2, 1), x0, y0, x1, y1); }
+// what the segmenter saw in the whole frame and in the head alone (x0, y0 to x1, y1): 6 numbers a place
+OUT void own_masks(const float* m1, int w1, int h1, const float* m2, int w2, int h2, int x0, int y0, int x1, int y1) { segments(*P, imgOf(m1, w1, h1, 6), imgOf(m2, w2, h2, 6), x0, y0, x1, y1); }
 OUT void own_smile(int on) { P->smile = on; }
 OUT void own_choose(double lighter, int style) { P->lighter = clamp(lighter, -1., 1.); P->style = style; hair_ = beard_ = glasses_ = Thing(); }      // then the steps from the colour (2) on once more
 OUT int own_step(int k) {      // one after the other; 0 when there is none left

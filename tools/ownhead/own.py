@@ -21,15 +21,28 @@ def frame(a, big=1280):
     p = q[0][:468, :2] / k; c = (p.min(0) + p.max(0)) / 2; r = (p.max(0) - p.min(0)).max() * 1.35; x0, y0 = c - [r, r * 1.08]; n = 2 * r; s = min(1.6, big / n) if n < big else big / n; N = int(round(n * s)); M = np.array([[s, 0, -x0 * s], [0, s, -y0 * s]]); b = cv2.GaussianBlur(a, (0, 0), .45 / s) if s < .75 else a
     im = cv2.warpAffine(b, M, (N, N), flags=cv2.INTER_CUBIC if s > 1 else cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE); return im, (-x0 * s, -y0 * s, (a.shape[1] - x0) * s, (a.shape[0] - y0) * s)
 class Own: pass
+VIEWS = [(0, 0, 0), (1.70, 0, 0), (1.95, .03, 0), (2.25, -.03, 0), (1.80, 0, .16), (2.05, 0, -.16), (1.55, .02, .08), (2.5, 0, -.08), (2.1, -.05, .25)]
+def sure(im):
+    """the points that several looks at the face agree on, as sure() in make.js"""
+    N = len(im); got = []; b = None
+    for v, (k, d, turn) in enumerate(VIEWS):
+        if k: lo, hi = got[0][:468, :2].min(0), got[0][:468, :2].max(0); s = int(round((hi - lo).max() * k)); x, y = (lo + hi) / 2 - s / 2 + [d * s, 0]; co, si = np.cos(turn), np.sin(turn); R = np.array([[co, -si], [si, co]]); M = np.c_[R, s / 2 - R @ [x + s / 2, y + s / 2]]; q = see.points(cv2.warpAffine(im, M, (s, s), flags=cv2.INTER_LINEAR))
+        else: q = see.points(im)
+        if q is not None: p = q[0].copy(); p[:, :2] = (p[:, :2] - M[:, 2]) @ R if k else p[:, :2]; got.append(p)
+        if not got: return None
+        if v < 3: continue
+        w = np.ptp(got[0][:468, 0]); A = np.array([[np.linalg.norm((p - q)[:468, :2], axis=1).mean() / w < .017 for q in got] for p in got]); i = A.sum(1).argmax(); n = A[i].sum()
+        if n >= 3 and n * 2 > len(got): return np.mean([q for q, a in zip(got, A[i]) if a], 0)
+    return None
 def look(a):
     """what the nets see: kept, for they are the slow part"""
     f = frame(a)
     if f is None: return None
-    im, box = f; N = len(im); p = see.points(im)
+    im, box = f; N = len(im); p = sure(im)
     if p is None: return None
-    p = p[0]; m1, h1 = see.masks(im); lo, hi = p[:468, :2].min(0), p[:468, :2].max(0); r = (hi - lo).max() * .85; c = (lo + hi) / 2 - [0, .12 * r]; x0, y0 = np.maximum(0, (c - r).astype(int)); x1, y1 = np.minimum(N, (c + r).astype(int)); m2, h2 = see.masks(im[y0:y1, x0:x1]); sm = lambda q: (np.dstack([cv2.resize(q[..., j], (256, 256), interpolation=cv2.INTER_AREA) for j in range(q.shape[2])]) if q.ndim > 2 else cv2.resize(q, (256, 256), interpolation=cv2.INTER_AREA)).astype('f4') if len(q) > 256 else q.astype('f4'); return dict(im=im, box=box, p=p, m=[sm(m1), sm(h1), sm(m2), sm(h2)], cut=(x0, y0, x1, y1))
+    m1, h1 = see.masks(im); lo, hi = p[:468, :2].min(0), p[:468, :2].max(0); r = (hi - lo).max() * .85; c = (lo + hi) / 2 - [0, .12 * r]; x0, y0 = np.maximum(0, (c - r).astype(int)); x1, y1 = np.minimum(N, (c + r).astype(int)); m2, h2 = see.masks(im[y0:y1, x0:x1]); sm = lambda q: (np.dstack([cv2.resize(q[..., j], (256, 256), interpolation=cv2.INTER_AREA) for j in range(q.shape[2])]) if q.ndim > 2 else cv2.resize(q, (256, 256), interpolation=cv2.INTER_AREA)).astype('f4') if len(q) > 256 else q.astype('f4'); return dict(im=im, box=box, p=p, m=[sm(m1), sm(h1), sm(m2), sm(h2)], cut=(x0, y0, x1, y1))
 def make(k, smile=False, steps=8, log=False):
-    l = lib(); im = k['im']; N = len(im); rgba = np.dstack([im, np.full((N, N), 255, np.uint8)]); q = lambda a: a.ctypes.data_as(C.c_void_p); l.own_begin(N, q(rgba), *k['box']); p = np.ascontiguousarray(k['p'], 'f8'); l.own_points(q(p)); m = [np.ascontiguousarray(x) for x in k['m']]; T = []; t = time.time(); l.own_masks(*sum([[q(x), x.shape[1], x.shape[0]] for x in m], []), *[int(v) for v in k['cut']]); T.append(time.time() - t); l.own_smile(int(smile))
+    l = lib(); im = k['im']; N = len(im); rgba = np.dstack([im, np.full((N, N), 255, np.uint8)]); q = lambda a: a.ctypes.data_as(C.c_void_p); l.own_begin(N, q(rgba), *k['box']); p = np.ascontiguousarray(k['p'], 'f8'); l.own_points(q(p)); m = [np.ascontiguousarray(x) for x in (k['m'][0], k['m'][-2])]; T = []; t = time.time(); l.own_masks(*sum([[q(x), x.shape[1], x.shape[0]] for x in m], []), *[int(v) for v in k['cut']]); T.append(time.time() - t); l.own_smile(int(smile))
     for i in range(steps): t = time.time(); l.own_step(i); T.append(time.time() - t)
     o = Own(); o.im = im; o.box = k['box']; o.T = T; f = get('fit', 'f8'); names = 'dist f res sizeId sizeEx open nodded top0 hairarea crownhair crowncloth crownskin cut hang mou expo gap whites w0 w1 w2 gz00 gz01 gz10 gz11'.split(); o.fit = dict(zip(names, f)); o.what = get('what').tobytes().decode(); o.cam = get('cam', 'f8'); o.look = get('look', 'f8').reshape(-1, 3); o.move = get('move', 'i2').reshape(-1, 3); S = 1024; o.colr = get('colr'); o.fold = get('fold')
     if len(o.colr): o.colr = o.colr.reshape(S, S, 3); o.fold = o.fold.reshape(512, 512, 3)

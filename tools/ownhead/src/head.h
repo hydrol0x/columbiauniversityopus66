@@ -26,7 +26,7 @@ struct Cam {      // Xc = R X + t (x right, y up, looks along -z); u = cx + f x 
 };
 struct View { double m[4][4]; V3 eye; V3 to(V3 p, int N) const { double h[4]; for (int i = 0; i < 4; i++) h[i] = m[i][0] * p.x + m[i][1] * p.y + m[i][2] * p.z + m[i][3]; return {(h[0] / h[3] * .5 + .5) * N, (.5 - h[1] / h[3] * .5) * N, h[3]}; } };      // the picture's camera for places in the engine
 
-struct Mesh { Places p, n; Vec<float> uv /* 2 */; Vec<u16> skull; Vec<u8> tint /* 3 */, piece; Vec<u32> tri; };      // free corners, as HAIR, BEAR and GLAS have them
+struct Mesh { Places p, n /* away from the head, on cards too */, way /* along the strand, root to tip */; Vec<float> uv /* 2 */; Vec<u16> skull; Vec<u8> tint /* 3, 128 = 1 in linear light */, piece, open /* to the sky, 255 free: small deep under other hair */; Vec<u32> tri; };      // free corners, as HAIR, BEAR and GLAS have them (docs/OWNHEADS.md)
 struct Thing { bool on = false; int kind = 0, flags = 0; u8 lens[4] = {0, 0, 0, 0}; Mesh r[3]; Img colour /* linear */, cover; };
 
 struct Shell {      // round the head: rows from the crown down, columns round it
@@ -35,13 +35,13 @@ struct Shell {      // round the head: rows from the crown down, columns round i
     double& R(int j, int i) { return r[(size_t)j * na + i]; } V3 at(int j, int i) const { return P[(size_t)j * na + i]; }
 };
 struct Specs {      // glasses as found: a plane before the eyes (y to the own left, z up, metres in the model's measure) and one lens in it, the other is its mirror
-    bool on = false, filled = false /* the lenses are dark */, metal = false; double side[2] = {0, 0}, mean = 0; V3 O, A, U, F; double d = 0, wrap = .8, yc = 0, zc = 0, roll = 0; double cy = 0, cz = 0; Vec<double> r /* middle of the rim, by angle from outside over above */, w /* how thick it is */; struct Bar { double z, bend, w; }; Vec<Bar> bars; double hinge = 0, arm = 0 /* how high the arms are */; Img E /* the net's word in the plane, own left as right half */; double lens[3] = {0, 0, 0}, dark = 0;
+    bool on = false, filled = false /* the lenses are dark */, metal = false; double side[2] = {0, 0}, mean = 0; V3 O, A, U, F; double d = 0, wrap = .8, yc = 0, zc = 0, roll = 0; double cy = 0, cz = 0; Vec<double> r /* middle of the rim, by angle from outside over above */, w /* how thick it is */; struct Bar { double z, bend, w; }; Vec<Bar> bars; double hinge = 0, arm = 0 /* how high the arms are */, out = 0 /* how far outside they begin */; Img E /* the net's word in the plane, own left as right half */; double lens[3] = {0, 0, 0}, dark = 0;
     V3 at(double y, double z, double out = 0) const;
 };
 struct Person {
     Specs specs;
     // what came in
-    int N = 0; Img lin /* the framed picture in linear light */, code /* as it is, 0..1 */, ins /* 1 inside of the photograph */, mask /* 6: background, hair, body, face, clothes, others */, hair /* the other net's */; double p[478][3]; std::map<std::string, float> moods;
+    int N = 0; Img lin /* the framed picture in linear light */, code /* as it is, 0..1 */, ins /* 1 inside of the photograph */, mask /* 6: background, hair, body, face, clothes, others */, hair /* of the six, by itself */; double p[478][3]; std::map<std::string, float> moods;
     // shape
     Cam cam; Vec<double> ci, ce; double dist = 0, sizeId = 0, sizeEx = 0, res = 0; Places V /* as seen */, Vr /* at rest */; Img z /* distance of the skin for each pixel */; double open = 0, nodded = NOD; double gz[2][3]; bool smile = false; /* by hand at the door: */ double lighter = 0 /* -1..1, the skin */; int style = -1 /* of the hair: -1 the picture's, -2 none, else one of the ready ones */;
     // what is on the head
@@ -59,7 +59,7 @@ Places normals(const Places& V); void spread(Vec<double>& x, int c, const Vec<do
 extern const int LIDS[2][16], RINGS[2][5], INNER[20], OUTER[20], BROWS[2][10];
 Img region(const Person& s, const int* list, int n, bool hull);      // a piece of the face in the framed picture
 // segment.cpp
-void segments(Person& s, const Img& m1, const Img& h1, const Img& m2, const Img& h2, int x0, int y0, int x1, int y1);
+void segments(Person& s, const Img& m1, const Img& m2, int x0, int y0, int x1, int y1);
 // colour.cpp
 struct Sheet { int size = 0; Vec<int> tri; Vec<float> b; }; const Sheet& sheet(int size); Img field(const Vec<double>& v, int size); void placesIn(const Places& V, int size, Places& X); void colour(Person& s); void finish(Person& s, Bytes& c, Bytes& fold);
 // hair.cpp, beard.cpp, glasses.cpp
