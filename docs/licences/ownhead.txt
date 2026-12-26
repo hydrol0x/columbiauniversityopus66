@@ -7,6 +7,8 @@ Looked up on 26 December 2026 in the model cards that Google publishes at storag
 The head that a photograph is fitted to (assets/ownhead/model.bin)
 GNM Head (Generative aNthropometric Model), Copyright Google LLC, licensed under the Apache License, Version 2.0 (below). https://github.com/google/GNM
 Changed by tools/ownhead/pack.py: only the corners that can be seen are kept, 170 shapes of the head and 350 expressions in 8 bits. With it lies a statistic of the errors of MediaPipe's landmarks, measured on made-up heads of this model.
+assets/ownhead/shared/face.bin (the mean head of all players' heads, with its ranges and shapes) is made of the same model and changed the same way: other corners, places in the picture, bones.
+assets/ownhead/shared/skin_n.jpg (pores): fine relief from "Infinite, 3D Head Scan" as below, CC BY 3.0, changed. fine_0eye_n.jpg, fine_1hair_n.jpg: drawn by a program, no foreign work in them.
 The mean skin (assets/ownhead/skin.jpg, pore.jpg, fold.jpg) is worked out from the skins of assets/person/face: works under CC0 of the MakeHuman community, and fine relief from "Infinite, 3D Head Scan" by Lee Perry-Smith (www.ir-ltd.net), based on a work at www.triplegangers.com, licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), changed.
 
 

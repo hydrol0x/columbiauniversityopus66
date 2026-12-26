@@ -1,6 +1,6 @@
 // The page: the door first, the world behind it. menu.js is the door, net.js the way to the others, hud.js what lies over the picture, day.js the settings for thumbs, touch.js the thumbs, loader.js brings the engine.
 import { headCook, headBytes } from './headcook.js';
-import { LOCAL, SERVER, TIERS } from './config.js';
+import { HEADS, LOCAL, SERVER, TIERS } from './config.js';
 import { loadSchools } from './schools.js';
 import { base64, createNet, store } from './net.js';
 import { createMenu, faces, letFaces } from './menu.js';
@@ -58,7 +58,7 @@ async function enter() {
   if (!engine) {
     if (spent()) return again.go({ enter: true, fresh, waiting: packed() }, true); /* something else went wrong after the card had been given some of the world: that needs the page anew */ fetchWorld(); letIn();
     try { engine = await world; } catch (e) { if (less(e)) return afresh(e); reportable(true); door(net.token && net.me && !waiting ? 'back' : menu.mode) /* whoever has just been registered is not registered again by the next try */; menu.mode === 'back' ? menu.say(e.message) : menu.warn(e.message); return; }
-    crowdFor(engine.tier ?? plan.tier); headCook(engine); hud.start(engine); day.start(engine); touch.start(engine); if (new URLSearchParams(location.search).get('fps')) import('./fps.js').then(m => m.show(engine)); dress(); spawn(); net.attach(engine, decode); letFaces();
+    crowdFor(engine.tier ?? plan.tier); if (HEADS) headCook(engine); hud.start(engine); day.start(engine); touch.start(engine); if (new URLSearchParams(location.search).get('fps')) import('./fps.js').then(m => m.show(engine)); dress(); spawn(); net.attach(engine, decode); letFaces();
   } else { if (away && net.token) await Promise.race([net.whoAmI().catch(() => {}), wait(2500)]); dress(); if (away || waiting || !net.here) spawn(); }
   away = false;
   stage = 'campus'; body.remove('at-door', 'loading', 'over', 'quiet'); $('door').hidden = true; $('hud').hidden = false; must = false; keys(); canvas.focus(); if (net.token) net.enter(); else register(); notes(); if (!COARSE) look();
@@ -74,7 +74,7 @@ document.addEventListener('pointerlockerror', lookSoon); document.addEventListen
 
 // ---- what I look like
 let worn = '', wornFace = null, myFace = null;      // wornFace: what the engine has, undefined: not known; myFace: the bytes, when the character was made on this device
-const decode = async b => headBytes(b) || (await faces()).decodeFace(b);      // the engine reads a whole head by itself
+const decode = async b => { const h = headBytes(b); if (h && !HEADS) throw new Error('whole heads are switched off'); return h || (await faces()).decodeFace(b); };      // the engine reads a whole head by itself; where they are off its owner is shown by their look
 async function dress() {
   const look = (net.me || waiting)?.look; if (!engine || !look) return; const j = JSON.stringify(look); if (j !== worn) { worn = j; engine.ccall('on_me', null, ['string'], [j]); }
   const key = myFace || look.face || null; if (key === wornFace) return; wornFace = key; if (!key) { engine._on_face(0, 0, 0); engine._on_head?.(0, 0, 0); return; }

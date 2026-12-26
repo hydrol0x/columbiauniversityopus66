@@ -2,7 +2,7 @@
 //   openRoom(root, {characters, neutral: whose body it has until somebody said which is theirs, onSaid(id), onChange(got | null), onWrong(words, broken: not the photograph but we are at fault)}) -> {make(file, id or null), show(look, head), settled(): a promise of all that was asked for, stop(), letGo(), busy: a promise while something is being made, got: {look, face, picture} or null}
 import { file as here } from '../config.js';
 import * as ask from './ask.js';
-import { partsOf } from './file.js';
+import { kindIn, partsOf } from './file.js';
 import { letGo as letCardGo, show as draw, still } from './show.js';
 import { letGo as letBodiesGo } from '../portrait.js';
 
@@ -10,8 +10,6 @@ const CM = 175;      // look.height 1 is so tall
 // In case the maker of heads gives a code alone
 const WORDS = { none: 'We could not find a face in this picture. Please choose one that shows your head from the front.', several: 'There are several people in this picture. Please choose one with only you in it.', small: 'Your head is very small in this picture. Please choose one that was taken from nearer by.', turned: 'You are looking to the side in this picture. Please choose one in which you look into the camera.', dark: 'This picture is too dark. One with more light on your face works better.', hidden: 'Part of your face is covered in this picture. Please choose one that shows all of it.', hand: 'There is a hand in front of your face. Please choose a picture without it.', cut: 'Part of your head is cut off in this picture. Please choose one with all of your hair in it.', unreadable: 'This picture could not be opened. Please choose a JPEG or PNG file.' };
 const ours = e => e?.name !== 'PhotoError', kind = e => ours(e) ? 'The photo could not be turned into a character here. Try another one, or pick one of the three.' : e.message || WORDS[e.code];
-// The nearest of the ready heads of hair (HAIR in web/portrait.js) for each form of HAIRFORM in file.js: for `look`, by which those see somebody who cannot draw a whole head
-const READY = [3, 5, 12, 10, 8, 14, 11, 3, 5];
 const make = (tag, more = {}, ...inside) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(more)) k in e && typeof v !== 'string' ? e[k] = v : e.setAttribute(k, v); e.append(...inside); return e; };
 const styled = () => document.getElementById('doorcss') ? Promise.resolve() : new Promise(r => { const l = make('link', { id: 'doorcss', rel: 'stylesheet', href: here('ownhead/door.css') }); l.onload = l.onerror = r; document.head.append(l); });
 
@@ -50,7 +48,7 @@ export async function openRoom(root, { characters, neutral, onSaid, onChange, on
     try { return await draw(view, head, { look, camera: cam }); } catch (e) { console.warn('the own head:', e); note.textContent = 'This browser cannot draw your own head here. On campus the others see it.'; note.hidden = false; const p = await (await plainly()).portrait(view, look, null), stop = typeof p === 'function' ? p : () => p.stop(); return { plain: true, set: async (_, l) => { await p.set?.(l, null); }, first() {}, whole() {}, turned: () => 0, stop }; }
   }
   async function take(r, mine, fresh) {
-    const kindOf = partsOf(r.head).parts.get('KIND'), look = { ...dressed(r.look), ...(kindOf?.length >= 4 ? { hair: READY[kindOf[1]] ?? 5, glasses: kindOf[3] ? 1 : 0 } : {}) }, size = { width: 198, height: 264 }, picture = await (scene?.plain ? Promise.reject(new Error('plain')) : still(r.head, { look, ...size })).catch(async () => { try { return await (await plainly()).still(look, null, size); } catch { return blank(); } }); if (mine !== job) return;
+    const what = partsOf(r.head).parts.get('KIND'), k = what && kindIn(what) /* the nearest ready hair, for those who cannot draw a whole head */, look = { ...dressed(r.look), ...(k ? { hair: k.hair === 255 ? 5 : k.hair, glasses: k.glasses ? 1 : 0 } : {}) }, size = { width: 198, height: 264 }, picture = await (scene?.plain ? Promise.reject(new Error('plain')) : still(r.head, { look, ...size })).catch(async () => { try { return await (await plainly()).still(look, null, size); } catch { return blank(); } }); if (mine !== job) return;
     camera = r.camera || null; if (r.photo) { const near = photo(r.photo, true); photograph.classList.add('cut'); r.photo.close?.(); if (camera) camera = { ...camera, fov: 2 * Math.atan(Math.tan(camera.fov / 2) / near) }; } const was = got; got = { look, parts: r.parts, open: r.tell?.open || 0, face: r.head, picture }; if (!scene?.plain) note.textContent = '';
     if (!scene?.plain) note.hidden = true; if (!scene) { const s = await open(r.head, look, camera); if (mine !== job) return s.stop(); scene = s; } else { await scene.set(r.head, look); if (fresh || !was) scene?.first(camera); } if (mine !== job) return; controls(); onChange(got);
   }

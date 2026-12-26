@@ -1,5 +1,5 @@
 // A head made of numbers only, nobody's: for trying readers of the file (docs/OWNHEADS.md) before the page can make real ones.
-//   node web/ownhead/test/sample.mjs OUT.head [path of assets/person/face/face.bin] [body]
+//   node web/ownhead/test/sample.mjs OUT.head [path of assets/ownhead/shared/face.bin] [body]
 // With face.bin the head is wider, with a long nose, and each lock hangs on the nearest corner of the skin; without it MOVE is 0 and all hangs on corner 0. The hair is a brown dome with locks, the beard red cards, the glasses blue with grey lenses: every piece can be told from the others at a glance.
 import fs from 'node:fs'; import zlib from 'node:zlib'; import { pathToFileURL } from 'node:url'; import { CORNERS, HAIRFORM, PIECE, assemble, lid, toSteps, writeHead } from '../file.js';
 
@@ -52,7 +52,7 @@ export function sample({ seed = 1, places = null, side = 1024, noise = 6 } = {})
   const rnd = dice(seed), near = places ? p => { let best = 0, d = 1e9; for (let i = 0; i < CORNERS; i++) { const x = places[i * 3] - p[0], y = places[i * 3 + 1] - p[1], z = places[i * 3 + 2] - p[2], q = x * x + y * y + z * z; if (q < d) d = q, best = i; } return best; } : () => 0;
   const dots = (r, g, b, n = noise) => () => { const k = (rnd() - .5) * n; return [r + k, g + k, b + k]; }, stripes = s => (x, y) => y < s / 2 ? 255 : 255 * Math.max(0, 1 - Math.abs((x % (s / 16)) / (s / 16) - .5) * 2.2 * (.5 + y / s)), all = () => 255;
   const moves = new Float32Array(CORNERS * 3); if (places) for (let i = 0; i < CORNERS; i++) { const [x, y, z] = places.subarray(i * 3, i * 3 + 3), q = Math.max(0, Math.min(1, (z - 1.50) / .06)), nose = Math.exp(-((y / .014) ** 2 + ((z - 1.603) / .018) ** 2)) * (x > .06 ? 1 : 0); moves[i * 3] = .012 * nose; moves[i * 3 + 1] = .10 * y * q; moves[i * 3 + 2] = .004 * q; }
-  const picture = (s, r, g, b) => jpeg(s, s, dots(r, g, b)), lids = [0, 1].map(k => lid(k, Array.from({ length: 200 }, (_, i) => i * 7 + k), Array.from({ length: 600 }, () => (rnd() - .5) * 2e-4)));
+  const picture = (s, r, g, b) => jpeg(s, s, dots(r, g, b)), lids = [0, 1, 4].map(k => lid(k, Array.from({ length: 200 }, (_, i) => i * 7 + k), Array.from({ length: 600 }, () => (rnd() - .5) * 2e-4)));
   return {
     MOVE: toSteps(moves), LIDS: lids, TONE: { skin: [196, 142, 112], hair: [74, 48, 32], brow: [60, 40, 28], rim: [40, 60, 40], iris: [96, 128, 80], limbs: [190, 138, 110], eyes: [.07996, .03176, 1.63703, .08004, -.03179, 1.63696].map((x, i) => !places ? x : i % 3 === 1 ? x * 1.1 : i % 3 ? x + .004 : x) }, COLR: picture(side, 196, 142, 112), FOLD: jpeg(512, 512, dots(128, 128, 128, 3)), THIN: jpeg(256, 256, () => 200, { grey: true }), OPEN: new Uint8Array(CORNERS * 2),
     HAIR: { ranges: [hair(near, rnd, 60, 40, 850, 10), hair(near, rnd, 24, 12, 140, 4), hair(near, rnd, 12, 8, 40, 2)], colour: picture(256, 74, 48, 32), cover: jpeg(256, 256, stripes(256), { grey: true }) },

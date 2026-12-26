@@ -6,11 +6,12 @@
 //   COLR, FOLD, THIN  the bytes of a finished JPEG
 //   OPEN  Uint8Array, CORNERS x 2: how open, then how thick, less the mean head's
 //   HAIR, BEAR, GLAS  {flags: a sum of FLAG, kind, metal: 0 to 255, frame: [r, g, b], lens: [r, g, b, density], ranges: up to three of {p, n, way: Float32Array k x 3, uv: Float32Array k x 2, skull: Uint16Array k, piece: Uint8Array k (PIECE), open: Uint8Array k, tint: Uint8Array k x 3 (128 = 1), tri: Uint16Array m x 3}, colour, cover: the bytes of two JPEGs or undefined}. way, skull, piece, open and tint may be left out or empty
-//   KIND  {hair: 0 or 1, the nearer of the body's ready ones, form: a number of HAIRFORM, beard: 0 to 3, glasses, build, height, wide}
+//   KIND  {hair: the nearest ready hair, a number of the list HAIR in src/ownhair.h (0 to 63, 255: none), form: a number of HAIRFORM, beard: 0 to 4, glasses, build, height, wide}
 export const CORNERS = 10679, STEP = 5e-5, MOST_PARTS = 16, MOST_STEPS = 4000, SHAPES = 5, FLAG = { cloth: 1, alone: 2 /* no cap or hood of the body goes over it */, stiff: 4 }, PIECE = { shell: 0, lock: 1, solid: 2, lens: 3 }, HAIRFORM = { none: 0, short: 1, medium: 2, long: 3, curls: 4, tied: 5, scarf: 6, turban: 7, cap: 8 };
+export const READY = [3, 5, 12, 10, 8, 14, 11, 3, 5];      // the ready hair that comes nearest to each form of HAIRFORM
 export const TRIANGLES = { HAIR: [22000, 2000, 500], BEAR: [22000, 2000, 500], GLAS: [1500, 200, 40] };      // the most in each range
-// What is still to come, switched here and nowhere else. Off: the file as src/headmath.cpp reads it today. The reader takes both; the writer writes, and the server lets through, only what is switched on.
-export const COMING = { limbs: false /* TONE of 44 bytes: a sixth colour, for neck, arms and hands */, more: false /* KIND of 8 bytes: build, height and width x 100, 0. Not agreed yet */, tint: true /* HAIR, BEAR, GLAS: three bytes a corner behind the openness */ };
+// The form of the file as src/headmath.cpp reads it. Off: an older one, which nobody writes any more; web/ownhead/test/file.mjs still tries it. The writer writes, and the server lets through, only what is switched on.
+export const COMING = { limbs: true /* TONE of 44 bytes: a sixth colour, for neck, arms and hands */, more: true /* KIND of 8 bytes: 1, nearest ready hair, build, beard, height and width x 100, form of the hair, glasses */, tint: true /* HAIR, BEAR, GLAS: three bytes a corner behind the openness */ };
 const MIDDLE = [0, 0, 1.6], LIDS_MOST = 1 << 18, MOVE_SIZE = CORNERS * 6, OPEN_SIZE = CORNERS * 2, FORM = 32, OF_CORNER = 18, OF_INDEX = 2, NAMES = ['MOVE', 'TONE', 'COLR', 'FOLD', 'THIN', 'OPEN', 'LIDS', 'HAIR', 'BEAR', 'GLAS', 'KIND'];
 const bad = why => { throw new Error('not a head: ' + why); }, view = b => new DataView(b.buffer, b.byteOffset, b.byteLength), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), byte = x => clamp(Math.round(x), 0, 255);
 
@@ -56,8 +57,8 @@ export function toneOut(t) {
   for (let i = 0; i < 6; i++) { if (!Number.isFinite(t.eyes[i])) bad('eyes'); v.setFloat32(o + i * 4, t.eyes[i], true); } return b;
 }
 export function toneIn(b) { if (b.length !== 40 && b.length !== 44) bad('tone'); const n = b.length === 44 ? 6 : 5, o = b.length - 24, v = view(b), t = {}; TONES.forEach((k, i) => t[k] = [...b.subarray(i < n ? i * 3 : 0, i < n ? i * 3 + 3 : 3)]); t.eyes = Float32Array.from({ length: 6 }, (_, i) => v.getFloat32(o + i * 4, true)); if (!t.eyes.every(Number.isFinite)) bad('eyes'); return t; }
-export const kindOut = ({ hair = 0, form = 0, beard = 0, glasses = 0, build = 0, height = 1, wide = 1 }) => new Uint8Array([hair ? 1 : 0, form, beard, glasses ? 1 : 0, ...COMING.more ? [build, byte(height * 100), byte(wide * 100), 0] : []]);
-export function kindIn(b) { if (b.length < 4) bad('kind'); return { hair: b[0], form: b[1], beard: b[2], glasses: b[3], ...b.length >= 8 ? { build: b[4], height: b[5] / 100, wide: b[6] / 100 } : {} }; }
+export const kindOut = ({ hair = 255, form = 0, beard = 0, glasses = 0, build = 0, height = 1, wide = 1 }) => new Uint8Array(COMING.more ? [1, hair, build, beard, byte(height * 100), byte(wide * 100), form, glasses ? 1 : 0] : [hair === 1 ? 1 : 0, form, beard, glasses ? 1 : 0]);
+export function kindIn(b) { if (b.length < 4) bad('kind'); return b.length < 8 ? { hair: b[0], form: b[1], beard: b[2], glasses: b[3] } : b[0] !== 1 ? bad('kind') : { hair: b[1], form: b[6], beard: b[3], glasses: b[7], build: b[2], height: b[4] / 100, wide: b[5] / 100 }; }
 export const kindSize = () => COMING.more ? 8 : 4;
 
 // ---- HAIR, BEAR, GLAS

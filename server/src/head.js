@@ -41,7 +41,7 @@ const PART = {
     LIDS(b) { for (const { step, by } of lidsIn(inflated(b, SIZES.LIDS))) for (let i = 0; i < by.length; i++) if (by[i] * step > LID || by[i] * step < -LID) no("lids"); },
     TONE(b) { const { eyes: e } = toneIn(b), o = b.length - 24; if (b.length !== (COMING.limbs ? 44 : 40) || b[o - 1] || COMING.limbs && b[o - 2] || !near(e[0], e[1], e[2], .3) || !near(e[3], e[4], e[5], .3)) no("tone"); },
     COLR(b) { picture(b, 512, 2048); }, FOLD(b) { picture(b, 512, 512); }, THIN(b) { picture(b, 16, 256); },
-    KIND(b) { const k = kindIn(b); if (b.length < kindSize() || k.hair > 1 || k.form > 8 || k.beard > 3 || k.glasses > 1 || COMING.more && (k.build > 7 || k.height < .8 || k.height > 1.2 || k.wide < .8 || k.wide > 1.3 || b[7])) no("kind"); return b.length > kindSize() ? b.subarray(0, kindSize()) : b; },
+    KIND(b) { const k = kindIn(b); if (b.length < kindSize() || COMING.more && k.hair > 63 && k.hair !== 255 || k.form > 8 || k.beard > 4 || k.glasses > 1 || COMING.more && (k.build > 7 || k.height < .8 || k.height > 1.2 || k.wide < .8 || k.wide > 1.3)) no("kind"); return b.length > kindSize() ? b.subarray(0, kindSize()) : b; },
     form(b, name) {
         const h = formHead(name, b), raw = inflated(h.packed, h.size); if (raw.length !== h.size || b[11] || b[28] || b[29] || b[30] || b[31] || h.kind > 4 || h.flags > 7) no(name); const ranges = formIn(name, raw, true); if (raw.length > 24 && ranges.tinted !== COMING.tint) no("another form");
         for (const { p, tri } of ranges) { if (p.length > 3 * tri.length) no("corners that nothing uses"); for (let c = 0; c < 3; c++) within(p, c, MIDDLE[c] - FAR, MIDDLE[c] + FAR); }

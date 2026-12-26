@@ -9,6 +9,12 @@ Two pieces of work at the same time, on branches of their own from `claude/own-h
 
 ## The file: "HEAD", version 2
 
+**Proof that both halves read the same**: `tests/ownhead/say.sh` lets the page's reader (`web/ownhead/test/say.mjs`) and the engine's (`HEADTEST=1 build/morningside FILE`, `src/headsay.cpp`) print one table of `tests/ownhead/sample.head`, a head of numbers and nobody's; the two texts have to be equal. `web/ownhead/test/file.mjs` does the same with numbers thrown by dice and with `headfile.py`. Whoever changes this section changes `file.js`, `headmath.cpp` and `headfile.py` in one commit and makes `sample.head` anew (`node web/ownhead/test/sample.mjs tests/ownhead/sample.head assets/ownhead/shared/face.bin`).
+
+**The mean head is part of the format**: `assets/ownhead/shared/face.bin`, our own copy, never replaced.
+
+**Switched off** by `HEADS` in `web/config.js` (`tools/publish.sh --no-heads`; on one's own computer `?heads=0`): the door makes a face the older way, and who has a whole head already is shown by their look.
+
 Little endian. `"HEAD"`, u8 2, u8 body, u16 number of parts, then for each part: 4 letters, u32 offset (from the start of the file), u32 length; then the parts. Unknown parts are skipped, missing ones have a usual value. An old `"FACE" 1` goes on working beside it. At most 400 KB in all; the server takes 512. `src/headmath.cpp` reads it, `tools/person/own/headfile.py` writes and reads it as well: where this text leaves something open, those two count.
 
 *Packed*: a zlib stream (`CompressionStream('deflate')`). *Planes*: numbers of several bytes lie with all their first bytes first, then all second ones, and so on, for x, then y, then z. *Differences*: each number less the one of the corner before (the first less 0), wrapping round. *Corners*: the 10,679 of the finest range, in the order of side A's `face.bin`. Places are those of `face.bin`: the walker's body, metres, x ahead, y to its own left, z up. Pictures are JPEG, square, sides a power of two (one decoder gives the same everywhere); row 0 is v = 0.
