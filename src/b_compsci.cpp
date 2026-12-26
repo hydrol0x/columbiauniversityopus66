@@ -74,8 +74,7 @@ void windows(World& w) {
         glass(m, in(L, .06f), in(R, -.06f), {-1, 2.26f}, in(T, -.06f), .05f); });
 }
 void wallpack(Side f, float u, float z, float y, bool lit) {      // cast housing with a prism of ribbed glass
-    MeshBuilder& m = f.m; const float a = u - .16f, c = u + .16f, yb = y - .10f, yf = y - .23f; f.box(a, c, yb, y + .01f, z, z + .25f, M_SASH, {52, 52, 54}, 8); const Mat G = lit ? M_GLOBE : M_SASH; f.on(lit ? Tint{255, 150, 62} : Tint{170, 182, 192}); m.quad({a + .01f, yf, z + .06f}, {c - .01f, yf, z + .06f}, {c - .01f, yb, z + .23f}, {a + .01f, yb, z + .23f}, G); m.quad({a + .01f, yb, z + .01f}, {c - .01f, yb, z + .01f}, {c - .01f, yf, z + .06f}, {a + .01f, yf, z + .06f}, G);
-    for (float x : {a + .01f, c - .01f}) { std::vector<vec3> p{{x, yb, z + .01f}, {x, yf, z + .06f}, {x, yb, z + .23f}}; if (x < u) std::reverse(p.begin(), p.end()); m.poly(p, G); } f.off(); if (lit) light(f.w, f.at(u, y - .40f, z + .08f), {1.f, .50f, .16f}, 260, 6);
+    wf::pack(f.w, f.at(u, y, z), f.yaw, lit, {52, 52, 54}); if (lit) light(f.w, f.at(u, y - .40f, z + .08f), {1.f, .50f, .16f}, 260, 6);
 }
 void louvres(Side& f, float a, float c, float z0, float z1, float y, Tint t) {      // slanting blades in a frame, dark behind
     wf::louvre(f.w, f.at((a + c) / 2, y, z0), f.yaw, c - a, z1 - z0, .100f, .14f, t, std::max(1, int((c - a) / 1.5f + .4f)));
