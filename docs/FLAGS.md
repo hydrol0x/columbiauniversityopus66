@@ -168,7 +168,7 @@ They are sorted by the fault behind them, so that a fault is mended at its cause
 | 109 | ramp to the chapel | mended on panes60, seen in a picture |
 | 118 | railing of the steps to the bridge | mended on panes60, seen in a picture |
 | 119 | paper bags on the bin | mended on panes60, seen in a picture |
-| 122 | granite bench plain | granite right; white mortar under the feet toned down, not yet seen in a picture |
+| 122 | granite bench plain | mended on panes60, seen in a picture |
 | 127 | tables of the terrace: boards nearly white | mended on panes60, seen in a picture |
 | 136 | hire bicycles | mended on panes60, seen in a picture |
 ## G. Plants
