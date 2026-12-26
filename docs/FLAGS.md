@@ -181,9 +181,10 @@ They are sorted by the fault behind them, so that a fault is mended at its cause
 | 44 | shrub with leaves in all colours, flat | mended on panes60, seen in a picture |
 | 67 | planter with yellow paper leaves, coarse grille | side B has made it anew on claude/trees and lands it; ours, darker, stands until then |
 | 121 | ground cover lime green | done by side B on claude/trees, not landed yet |
+
 ## H. Buildings and areas that need more shape
 
-**TAKEN by side B, 26 Dec; begins after the first online release and the trees and plants** (7 places)
+**IN PROGRESS: side B, 26 Dec, branch `claude/streets-h`** (7 places)
 
 | No. | What is wrong | State |
 |---|---|---|
@@ -211,16 +212,16 @@ They are sorted by the fault behind them, so that a fault is mended at its cause
 
 ## P. The same faults where the owner has not walked yet
 
-**FREE, offered to side B on 26 December.** The owner walked the campus only. What he flagged there comes from habits of the program and of the models, so the same faults stand in the streets round it. One agent takes one area and looks for all six faults in it; write `IN PROGRESS: name, date, branch` behind the area.
+**TAKEN by side B, all six areas, 26 December.** The owner walked the campus only. What he flagged there comes from habits of the program and of the models, so the same faults stand in the streets round it. One agent takes one area and looks for all six faults in it; write `IN PROGRESS: name, date, branch` behind the area.
 
 | Area | Bounds | Files, mostly | Taken by |
 |---|---|---|---|
-| P1 Broadway | both sides, 110th to 125th Street, without Barnard Hall, Milbank, Milstein | `src/b_*.cpp` of the fronts, `src/facade.cpp`, `src/shops.cpp`, `src/area_clutter.cpp` | |
-| P2 Claremont Avenue and Riverside Drive | 116th to 125th Street, with Riverside Church, Interchurch Center, Grant's Tomb, Manhattan School of Music | `src/b_*.cpp`, `src/area_riverside.cpp` | |
-| P3 Teachers College, Jewish and Union Theological Seminaries | 120th to 123rd Street, outsides and courts | `src/b_teachers*.cpp`, `src/b_jts.cpp`, `src/b_union.cpp` | |
-| P4 Amsterdam Avenue and Morningside Drive, south | 110th to 116th Street, with the cathedral, its close and St. Luke's | `src/b_cathedral.cpp`, `src/b_close_houses.cpp`, `src/b_stlukes*.cpp`, `src/area_amsterdam.cpp` | |
-| P5 East of Amsterdam Avenue, 116th to 122nd Street | Law School, International Affairs, East Campus, Greene, Wien, Casa Italiana: with group H and what is left of the flags there (119, 122, 125 to 137) | `src/b_law.cpp`, `src/b_sipa.cpp`, `src/b_eastcampus.cpp`, `src/area_revson*.cpp` | |
-| P6 South of the campus | 110th to 114th Street, Broadway to Amsterdam Avenue: houses, fraternities, areaways | `src/area_blocks.cpp`, `src/facade.cpp`, `src/area_clutter.cpp` | |
+| P1 Broadway | both sides, 110th to 125th Street, without Barnard Hall, Milbank, Milstein | `src/b_*.cpp` of the fronts, `src/facade.cpp`, `src/shops.cpp`, `src/area_clutter.cpp` | IN PROGRESS: side B, 26 Dec, branch `claude/streets-p1` |
+| P2 Claremont Avenue and Riverside Drive | 116th to 125th Street, with Riverside Church, Interchurch Center, Grant's Tomb, Manhattan School of Music | `src/b_*.cpp`, `src/area_riverside.cpp` | IN PROGRESS: side B, 26 Dec, branch `claude/streets-p2` |
+| P3 Teachers College, Jewish and Union Theological Seminaries | 120th to 123rd Street, outsides and courts | `src/b_teachers*.cpp`, `src/b_jts.cpp`, `src/b_union.cpp` | IN PROGRESS: side B, 26 Dec, branch `claude/streets-p3` |
+| P4 Amsterdam Avenue and Morningside Drive, south | 110th to 116th Street, with the cathedral, its close and St. Luke's | `src/b_cathedral.cpp`, `src/b_close_houses.cpp`, `src/b_stlukes*.cpp`, `src/area_amsterdam.cpp` | IN PROGRESS: side B, 26 Dec, branch `claude/streets-p4` |
+| P5 East of Amsterdam Avenue, 116th to 122nd Street | Law School, International Affairs, East Campus, Greene, Wien, Casa Italiana: with group H and what is left of the flags there (119, 122, 125 to 137) | `src/b_law.cpp`, `src/b_sipa.cpp`, `src/b_eastcampus.cpp`, `src/area_revson*.cpp` | IN PROGRESS: side B, 26 Dec, branch `claude/streets-p5` |
+| P6 South of the campus | 110th to 114th Street, Broadway to Amsterdam Avenue: houses, fraternities, areaways | `src/area_blocks.cpp`, `src/facade.cpp`, `src/area_clutter.cpp` | IN PROGRESS: side B, 26 Dec, branch `claude/streets-p6` |
 
 The six faults, each with places on campus where it can be seen before and after:
 
