@@ -2,7 +2,7 @@
 // what the surface throws back and how much of all this counts (it fades into the plain picture between 4.8 and 6 m), then the light that has gone into the skin by the root of its colour, and the distance.
 // After side A's branch of light.frag ("deep" and who == 7 there), with nothing of the other materials in it.
 #include "halves.glsl"
-layout(location = 0) out uvec4 oMix; uniform float uSkin;
+layout(location = 0) out uvec4 oMix; uniform float uSkin; uniform vec2 uAt; /* the target is only as large as the box round the faces: where its corner lies in the picture */
 vec3 through(float d) { return .25 * exp(d * vec3(-1.25, -3.7, -7.4)) + .75 * exp(d * vec3(-.417, -1.23, -2.47)); }      // the same light as in src/ownskin.cpp, seen through d millimetres: a thin ear glows red
 vec4 shadeAt(vec3 P, vec3 N, float dist) {      // the shade is worked out at half size: of the four nearest values those count that lie in the plane of this point
     vec2 z = vec2(textureSize(uAO, 0)), q = vUV * z - .5, i = floor(q), f = q - i; vec4 s = vec4(0); float w = 0.;
@@ -19,9 +19,9 @@ vec3 strand(vec3 T, vec3 N, vec3 V, vec3 L, vec3 alb, float r, float back) {
     return s;
 }
 void main() {
-    vec4 g2 = texelFetch(uG2, ivec2(gl_FragCoord.xy), 0); int who = g2.a < 0. && g2.b > 50. ? int(g2.b - 99.5) : 0; bool hair = who == 2 && g2.b > 102.1; if (who != 1 && who != 7 && !hair) discard;
-    float d = texelFetch(uDepth, ivec2(gl_FragCoord.xy), 0).r; vec3 P = worldPos(vUV, d), V = uCam.xyz - P; float dist = length(V); V /= dist; float deep = smoothstep(uSkin, uSkin * .8, dist); if (deep <= 0.) discard; bool skin = who == 1;
-    vec4 g0 = texelFetch(uG0, ivec2(gl_FragCoord.xy), 0), g1 = texelFetch(uG1, ivec2(gl_FragCoord.xy), 0); float thin = skin ? sat((g2.b - 100.5625) / .875) : 0., sun = -1. - g2.a; vec3 alb = g0.rgb * g0.rgb, N = octDec(g1.xy), col = vec3(0.), dif = vec3(0.); float rough = g1.z, a = max(rough * rough, .002);
+    vec4 g2 = texelFetch(uG2, ivec2(gl_FragCoord.xy) + ivec2(uAt), 0); int who = g2.a < 0. && g2.b > 50. ? int(g2.b - 99.5) : 0; bool hair = who == 2 && g2.b > 102.1; if (who != 1 && who != 7 && !hair) discard;
+    float d = texelFetch(uDepth, ivec2(gl_FragCoord.xy) + ivec2(uAt), 0).r; vec3 P = worldPos(vUV, d), V = uCam.xyz - P; float dist = length(V); V /= dist; float deep = smoothstep(uSkin, uSkin * .8, dist); if (deep <= 0.) discard; bool skin = who == 1;
+    vec4 g0 = texelFetch(uG0, ivec2(gl_FragCoord.xy) + ivec2(uAt), 0), g1 = texelFetch(uG1, ivec2(gl_FragCoord.xy) + ivec2(uAt), 0); float thin = skin ? sat((g2.b - 100.5625) / .875) : 0., sun = -1. - g2.a; vec3 alb = g0.rgb * g0.rgb, N = octDec(g1.xy), col = vec3(0.), dif = vec3(0.); float rough = g1.z, a = max(rough * rough, .002);
     vec4 aob = shadeAt(P, N, dist); float ao = aob.r * g0.a; if (skin) { float one = min(aob.r, g0.a); ao = one / (1. - dot(alb, vec3(.35, .45, .2)) * (1. - one)); }      // a head near by knows what its own shape hides (gnm.py): that and the shade found in the picture are one and the same, not two
     float rnd = ign(gl_FragCoord.xy + 5.588238 * mod(FRAME, 64.)); vec2 two = chance(); if (dot(N, V) < .02) N = normalize(N + V * (.02 - dot(N, V)));
     vec3 T = vec3(0.); if (hair) { vec3 a = abs(N.z) < .9 ? normalize(cross(vec3(0., 0., 1.), N)) : normalize(cross(vec3(1., 0., 0.), N)); float t = (g1.z - .36) / .32 * PI; T = a * cos(t) + cross(N, a) * sin(t); rough = .42; }
@@ -33,7 +33,7 @@ void main() {
     if (hair) {      // each lobe by itself; what light does from strand to strand is in the colour that was asked for
         float deepIn = ao * mix(ao, 1., .55), nl = dot(N, uSunDir.xyz); col = E * alb * mix(ao, 1., .30) + bn * alb; /* strands hand light on to those below them: what lies deep is dimmer, never a hole */ vec3 F = normalize(V - T * dot(V, T) + N * .6), R = reflect(-V, normalize(mix(N, F, .35))); vec3 sky = skyShed(skyL(vec3(R.xy, max(R.z, .02)), 5.2)); float open = sat((g.a0 + dot(g.a1, R)) * 1.7 - .35) * smoothstep(-.25, .45, R.z); float lie = dot(T, normalize(vec3(0., 0., 1.) + V)), along = exp(-lie * lie * 5.);
         vec3 own = alb / max(max(alb.r, alb.g), max(alb.b, .004)); own = mix(vec3(1.), own, .30 + .55 * smoothstep(.02, .12, alb.r)); own *= .62;      /* what comes back out of a strand has its colour: only black hair mirrors the grey of the sky as it is */
-        col += own * (mix(max(vec3(0.), g.b0 * max(.15, 1. + dot(g.d, R))), sky, open) * deepIn * (.3 + 1.6 * along) * (.030 + .055 * pow(1. - sat(dot(N, V)), 3.)) + giE(g, normalize(N + vec3(0., 0., 1.)), seen) * (sqrt(ao) * .040 * smoothstep(-.45, .75, N.z) * (.2 + 1.3 * along)));      // the band of sheen lies where the strands stand across the line between eye and sky; dark hair is never black under a sky
+        vec3 sheen = own * (mix(max(vec3(0.), g.b0 * max(.15, 1. + dot(g.d, R))), sky, open) * deepIn * (.3 + 1.6 * along) * (.030 + .055 * pow(1. - sat(dot(N, V)), 3.)) + giE(g, normalize(N + vec3(0., 0., 1.)), seen) * (sqrt(ao) * .040 * smoothstep(-.45, .75, N.z) * (.2 + 1.3 * along))); col += mix(sheen, vec3(dot(sheen, vec3(.2126, .7152, .0722))) * own / max(dot(own, vec3(.2126, .7152, .0722)), .05), .75);      /* the sky's blue does not stay in it: grey hair is grey */      // the band of sheen lies where the strands stand across the line between eye and sky; dark hair is never black under a sky
         if (uSunCol.w > 0.) { float s = lit.x; if (s > 0.) { vec3 w = vec3(.42, .36, .31), f = max((nl + w) / ((1. + w) * (1. + w)), vec3(0.)); col += uSunCol.rgb * s * (alb / PI * f * mix(1., ao, .8) + strand(T, N, V, uSunDir.xyz, alb, rough, deepIn * .8) * sat(nl * 1.4 + .45) * deepIn); } }
         if (LAMPS > 0.) { if (uHour.w > .5) col += alb * (floods(P, N) + lampsFar(P, N) * sat((g.a0 + dot(g.a1, normalize(vec3(N.xy, max(N.z, .3))))) * 1.6)) * (LAMPS * ao / PI); col += lampS; }
         col = min(col, vec3(4000.)); oMix = uvec4(packHalf2x16(col.rg), packHalf2x16(vec2(col.b, deep)), 0u, 0u); return; }
@@ -41,7 +41,7 @@ void main() {
     vec3 spec = vec3(f0 * ab.x + (skin ? .34 : 1.) * ab.y), down = skin ? (.004 + .06 * alb) * pow(1. - nv, 5.5) * (1. - smoothstep(.60, .74, rough)) : vec3(0.);
     vec3 R = reflect(-V, N); R = normalize(mix(R, N, rough * rough * .5)); float vis = sat((g.a0 + dot(g.a1, R)) * 1.7 - .35), so = sat(pow(nv + ao, exp2(-16. * rough - 1.)) - 1. + ao); vec3 amb = max(vec3(0), g.b0 * max(.15, 1. + dot(g.d, R))), env;
     if (skin) { env = mix(amb, skyShed(skyL(vec3(R.xy, max(abs(R.z), .14 * uHour.w)), log2(1. + 400. * a))), vis * smoothstep(-.60, .60, R.z)) * so; env = mix(env, vec3(1.03, 1., .95) * dot(env, vec3(.2126, .7152, .0722)), .7); col += env * spec * (.46 * greasy) + amb0 * down * PI * .10; }
-    else { so = 1.1 * mix(.55, 1.05, sat(ao * 1.6)) * (1. - .92 * smoothstep(.60, .88, R.z)); vec3 sky = skyShed(skyL(vec3(R.xy, max(R.z, .02)), 1.6)); env = mix(amb * .7, mix(sky, vec3(dot(sky, vec3(.2126, .7152, .0722))), .85), smoothstep(-.05, .16, R.z) * sat((g.a0 + dot(g.a1, R)) * 1.7 + .1)); col += env * so * spec; }
+    else { so = 1.1 * mix(.55, 1.05, sat(ao * 1.6)) * (1. - .92 * smoothstep(.60, .88, R.z)); vec3 sky = skyShed(skyL(vec3(R.xy, max(R.z, .02)), 1.6)); env = mix(amb * .7, mix(sky, vec3(dot(sky, vec3(.2126, .7152, .0722))), .85), smoothstep(-.05, .16, R.z) * sat((g.a0 + dot(g.a1, R)) * 1.7 + .1)); col = col * 1.25 + env * so * spec * .8; }      // the ball under its lids gets light from the skin round it
     if (uSunCol.w > 0.) {
         float nl = dot(N, uSunDir.xyz); bool ear = skin && thin > .05 && nl < .45; float s = lit.x;
         if (skin && s > 0.) s *= mix(contact(P + N * .012 + uSunDir.xyz * .01, uSunDir.xyz, dist, rnd), 1., nl < 0. ? thin : 0.);
