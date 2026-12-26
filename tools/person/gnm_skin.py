@@ -243,6 +243,15 @@ def mouth(S, K, col, mean, dep, amount, r):
     h = .16 * roll - .17 * fold * m
     bell = lambda at_, w_: gauss(run - at_, w_); h = h + m * (.42 * up * gauss(p[:, 0], .0040) * bell(.30, .34) + (1 - up) * (.40 * gauss(ax - .0068, .0052) * bell(.45, .36) - .10 * gauss(p[:, 0], .0014) * bell(.4, .35)) - .12 * gauss(ax - .0245, .0035))      # the small bead in the middle of the upper lip, two pads in the lower one, sunken corners
     return col.astype(np.float32), h.astype(np.float32), ((want - .42) * m).astype(np.float32)
+def heal(im, spots, bad):
+    """places where the drawn source left a mark: their broad colour is taken from the sound skin round about, only the finest detail stays. spots: x, y, half width, half height in the picture of 2048, turned by degrees, how much; bad: where nothing is taken from"""
+    size = im.shape[0]; k = size / 2048
+    for x, y, rx, ry, turn, much in spots:
+        X, Y, a = x * k, y * k, np.radians(turn); r = int(2.6 * max(rx, ry) * k + 40 * k); x0, y0 = max(0, int(X) - r), max(0, int(Y) - r); c = im[y0:int(Y) + r, x0:int(X) + r]; v, u = np.mgrid[:c.shape[0], :c.shape[1]].astype(np.float32); u += x0 - X; v += y0 - Y
+        d = np.hypot((u * np.cos(a) + v * np.sin(a)) / (rx * k), (-u * np.sin(a) + v * np.cos(a)) / (ry * k)); m = np.clip((1.18 - d) / .36, 0, 1); m = m * m * (3 - 2 * m); w = (d > 1.12).astype(np.float32)
+        w *= ~bad[y0:int(Y) + r, x0:int(X) + r]; m = m * cv2.GaussianBlur((~bad[y0:int(Y) + r, x0:int(X) + r]).astype(np.float32), (0, 0), 2 * k)
+        G = lambda q, s: cv2.GaussianBlur(q.astype(np.float32), (0, 0), s * k); s = .55 * min(rx, ry); b, n = G(c * w[..., None], s), G(w, s); wide = 2.2 * s; b2, n2 = G(c * w[..., None], wide), G(w, wide); base = (b + .02 * b2) / (n + .02 * n2 + 1e-6)[..., None]; fine = np.clip(c / np.maximum(G(c, 2.), 1e-4), .955, 1.045); q = (m * much)[..., None]; im[y0:int(Y) + r, x0:int(X) + r] = c * (1 - q) + G(base, 3.) * fine * q
+    return im
 def person(g, S, K, src, H, uv, far, Q, pit, mean_hue, c, out):
     """the three pictures of one person"""
     n0 = c['name']; sk = c['skin']; p = K['p']; mean = np.array(skin_mean(c), np.float32); dep = np.clip((mean[0] - .06) / .30, 0, 1); hairy = np.array(HAIR[c.get('hair', {}).get('colour', 'brown')], np.float32); browc = np.array(HAIR[c.get('brows', {}).get('colour', c.get('hair', {}).get('colour', 'brown'))], np.float32); r = c['rng']; size = S.size; B = browof(c.get('brows', {})); age = np.clip((c['age'] - 28) / 32, 0, 1.3)
@@ -290,6 +299,7 @@ def person(g, S, K, src, H, uv, far, Q, pit, mean_hue, c, out):
     pale = mean * 1.35 + .02; im = im * (1 - .32 * scar[..., None]) + pale * .32 * scar[..., None]; hm -= .14 * scar; rg -= .08 * scar
     # inside of nose, mouth, eyelids
     c1 = im[S.on]; inner = K['inner'][:, None]; F = lambda *q: np.array(q, np.float32); mouth = F(.30, .085, .07) * np.float32(min(1, mean[0] / .3)); rim = c1 * F(1.0, .66, .62); c1 = np.where(inner, np.where((K['sock'] > .35)[:, None], mouth, np.where((K['dl'] < .012)[:, None], rim, c1 * F(.55, .36, .34))), c1); c1 = c1 * (1 - .25 * (gauss(K['dl'], .0007) * K['above'])[:, None]).astype(np.float32); im = S.picture(c1)
+    if sk.get('heal'): im = heal(im.astype(np.float32), sk['heal'], ~S.on | (S.picture(K['inner'].astype(np.float32)) > .5))
     # hair: brows, what is cropped on the head, what grows on a shaved chin
     bp, bt = brow_hairs(g, S, r('brows'), B); bp *= 1 - .85 * smooth(.2, .6, scar); shade = cv2.GaussianBlur(bp, (0, 0), 9 * size / 2048); im *= 1 - np.clip(shade * .42, 0, .28)[..., None] * F(.85, 1, 1.05); im = im * (1 - bp[..., None]) + browc * bt[..., None] * bp[..., None]; im = im.astype(np.float32); bp = bp.astype(np.float32); del c1, rim, shade, bt
     ha = c.get('hair', {}); rec = ha.get('recede', 0); mmh = ha.get('mm', 2.5); wave = r('hairline').uniform(.1, 6.3, 3); cards = .006 if ha.get('style') in ('straight', 'coils') else 0; inn = lambda q_: smooth(-.006 + cards, .017 + cards, hairline(q_, rec, wave)) ** 1.5; # under cards of hair (hair.py) what is painted begins further in: it showed at the temples
