@@ -69,6 +69,10 @@ Fresh readers, a new one each time, got renderings and two photographs mixed, in
 
 The photographs got 9 and 10. Marks move by a point or two from reader to reader. The gain over the original single trees is clear; that this version is better than 80d45c4d is not shown. In the two courts the original is as good or slightly better. Still missing against the photographs: a taper through every order of branching, and small bends at each bud.
 
+## Evergreens at arm's length
+
+[Before and after](trees/evergreens.jpg), two pictures each, old on the left: yew, clipped yew ball, rhododendron, cherry laurel, pieris, golden arborvitae. Rhododendrons and pieris carry their near leaves in whorls at the ends of the shoots, laurels one after the other along them (`shoots` in `src/area_shrubs.cpp`); before, the same leaves lay strewn over the bush. The arborvitae has sprays of its own instead of those of a yew and is no longer neon yellow; yews that stand alone are a warm green, not mint. Placed triangles against the state before: views without these shrubs the same, bed by the chapel not counted before, Avery +0.3 %, hedges by the west lawns +0.5 %. Not compared with photographs.
+
 ## Lawns outside the campus in winter
 
 [Before and after](trees/winter_lawns.jpg): Morningside Gardens, Riverside Park, Morningside Park, one below the other, each pair with the old state above; from left to right 1 November, 26 December, 1 March, overcast.
