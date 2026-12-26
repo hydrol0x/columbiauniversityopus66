@@ -16,11 +16,11 @@ struct Hair {
     V3 slope(double row, double col) const; V3 growth(double row, double col) const;
 };
 struct Paint { Img tone, cover; };
-struct Lock { Places p; Vec<V3> t; double w = .01; };      // the middle of a lock, down its length
 // hair.cpp
 void shell(Person& s, Hair& o); void settle(Person& s, Hair& o); bool dress(Person& s, Hair& o); void roots(Person& s, const Hair& o); void shorn(Person& s, Hair& o); void layOut(Hair& o); void growFrom(Hair& o, const Img* seen, const Img* trust);
 // hair_paint.cpp
-void stroke(Paint& t, const double* a, const double* b, double wa, double wb, float tone, double sx, double sy, bool round); Img strandsOn(const Hair& o, Rng& rng); void strip(const Hair& o, Rng& rng, Paint& out);
+struct Path { Places p; Vec<V3> n, t; Vec<double> row, col; int size() const { return (int)p.size(); } }; bool follow(const Hair& o, double row, double col, double length, int seg, double spin, Path& q);      // down over the shell from a place, as hair grows there
+Img strandsOn(const Hair& o, Rng& rng); void strip(const Hair& o, Rng& rng, Paint& out);
 // hair_locks.cpp
 void shellMesh(const Hair& o, Mesh& m, int stepR, int stepA); void locks(Person& s, const Hair& o, Mesh& m); void skullOf(const Person& s, Mesh& m); void pictures(const Hair& o, const Paint& strip, Thing& t);
-void far(const Hair& o, Thing& t);
+void afar(const Hair& o, Thing& t);
