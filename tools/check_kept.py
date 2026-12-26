@@ -13,6 +13,7 @@ EXE = sys.argv[1] if len(sys.argv) > 1 else './build/morningside'
 CUT = ('buildAll(', 'loadWorld(', 'walkTest(', 'bake(', 'robotTest(', 'truthInit(', 'navBake(', 'stage(', 'cameraTest(', 'moveTest(', 'soundListen(', 'personTest(', 'crowdTest(', 'peopleTest(', 'checkTreeBeds(', 'findGaps(', 'findHoles(', 'staticsBefore(', 'staticsAfter(')
 # read later, and right all the same: name in the program, and why
 FINE = {
+    'inside::(anonymous namespace)::gGlass': 'the interiors open their doors at every start, after the world stands (main.cpp)', 'inside::(anonymous namespace)::gSites': 'the same', 'inside::(anonymous namespace)::gPlans': 'the same',
     'assignRooms(World&)::Q': 'a table that never changes',
     'gFrom': 'who made what, for --zfight, which never starts with a kept world',
     'main::app': 'the World itself is in it, and the kept world is read into it',

@@ -16,6 +16,7 @@ struct WeatherNow {
     int bolts = 0;                  // lightning: goes up by one with every flash; what follows is of the last one. Thunder is due boltDist / 343 seconds later
     float boltDist = 0, boltDir = 0 /* where it stands, radians as blow */, boltAge = 1e9f /* seconds since */, flash = 0 /* its light now, 0..1 */;
 };
+Moment campusMoment(double utc);      // the day, hour and weather that all players share at that time (campusday.cpp)
 const WeatherNow& weatherNow(); Moment momentShown();      // fall.cpp
 // Direction to the sun in the campus frame (+Y runs 28.85 degrees east of north) after the usual almanac formulas; good to about a tenth of a degree. 2026 for the dates of summer time.
 inline bool summerTime(float day) { return day >= 67 && day < 305; }
@@ -31,7 +32,7 @@ inline vec2 sunCourse(const Moment& m) {      // declination, hour angle
 }
 inline vec3 sunAt(const Moment& m) {
     const vec2 c = sunCourse(m); const float el = std::asin(std::sin(LAT) * std::sin(c.x) + std::cos(LAT) * std::cos(c.x) * std::cos(c.y)), az = std::atan2(-std::sin(c.y) * std::cos(c.x), std::cos(LAT) * std::sin(c.x) - std::sin(LAT) * std::cos(c.x) * std::cos(c.y));
-    const float deg = el * 180 / PI, lift = deg > -.9f ? 1.02f / std::tan((deg + 10.3f / (deg + 5.11f)) * PI / 180) / 60 : 0; return skyDir(az, el + lift * PI / 180);      // refraction lifts a setting sun by half a degree
+    const float deg = el * 180 / PI, h = std::max(deg, -.9f), q = clampf((-.9f - deg) / 4, 0, 1), lift = 1.02f / std::tan((h + 10.3f / (h + 5.11f)) * PI / 180) / 60 * (1 - q * q * (3 - 2 * q)) /* the formula ends there; cut off at once the sun fell by two thirds of a degree from one moment to the next */; return skyDir(az, el + lift * PI / 180);      // refraction lifts a setting sun by half a degree
 }
 // What the season has done to the plants: x day / 365, y leaves 0 bare .. 1 full, z autumn 0 green .. 1 turned .. 2 fallen, w blossom 0..1. An average street tree here; single species run
 // earlier or later (src/seasons.cpp). Dates read off dated photographs: first leaves about 8 April, full by 12 May, turning from 10 October, most down by 25 November.

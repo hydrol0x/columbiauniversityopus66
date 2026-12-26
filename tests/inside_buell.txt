@@ -1,0 +1,12 @@
+# Buell Hall from within (src/in_buell.cpp): name light x y z yaw pitch fov (floors 46.74 and 51.05)
+h1_hall overcast 58.6 -24.5 48.4 262 6 80
+h2_upper overcast 60.6 -29.4 52.7 128 -8 80
+e1_gallery overcast 63.2 -25.9 48.4 -78 2 78
+e2_stage overcast 62.6 -40.4 48.7 74 2 80
+e3_wing overcast 62.2 -34.6 48.4 14 4 76
+r1_ross overcast 59.9 -31.2 48.4 232 0 80
+r2_ross overcast 60.4 -42.0 48.4 128 0 80
+s1_salon overcast 62.4 -26.0 52.7 -72 0 80
+s2_dining overcast 66.0 -38.0 52.7 220 -6 80
+e4_night at:1222-1900:clear 63.2 -25.9 48.4 -78 2 78
+s3_sun at:0925-0930:clear 62.4 -36.4 52.7 58 -2 80

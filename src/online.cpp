@@ -1,6 +1,8 @@
 // See online.h.
 #include "online.h"
+#include "flags.h"
 #include "look.h"
+#include "inside.h"
 #include "panel.h"
 #include <algorithm>
 #include <cmath>
@@ -158,7 +160,7 @@ vec3 Others::spawn(const Player& me, float x, float y, bool spread) const {
 namespace online {
 static Game G{}; static bool begun = false, keysOn = true; static double touch = -9; static struct { float ahead = 0, aside = 0, turn = 0, tilt = 0; int buttons = 0; } hand; static bool byThumb = false, used = false, canSit = false; static struct { bool on = false, spread = false; float x = 0, y = 0, yaw = 90; } start; static std::string meLook;
 static void wearMine() { PersonDraw d; if (meLook.empty() || !begun) return; personLoad(); if (!lookDraw(meLook, d)) return; G.body->wear(d); G.me->tall = clampf(d.height * personEye(d.build), .86f, 1.14f); }
-static void arrive() { if (!begun || !start.on) return; start.on = false; const vec3 p = gOthers.spawn(*G.me, start.x, start.y, start.spread); G.go(p.x, p.y, start.yaw); }
+static void arrive() { if (!begun || !start.on) return; start.on = false; if (vec3 q{start.x, start.y, G.me->w ? G.me->w->groundZ(start.x, start.y) : 0}; !start.spread) { float yaw = start.yaw * PI / 180; if (inside::doorstep(q, &yaw)) { G.go(q.x, q.y, yaw * 180 / PI); G.me->teleport(q.x, q.y, yaw * 180 / PI, q.z + .05f); return; } } /* a doorstep may lie on a porch, above the ground of the survey */ const vec3 p = gOthers.spawn(*G.me, start.x, start.y, start.spread); G.go(p.x, p.y, start.yaw); }
 void begin(const Game& g) { G = g; begun = true; gOthers.begin(g.me->col, assetPath("assets/world/nav.bin"));
 #ifdef __EMSCRIPTEN__
     gOthers.open();      // while the page still shows that it is loading
@@ -171,7 +173,7 @@ bool thumbs() { return byThumb; }
 bool use() { const bool u = used; used = false; return u; }
 void seat(bool here) { canSit = here; }
 void input(Intent& in, Camera& aim, bool flip) {
-    if (hand.ahead != 0 || hand.aside != 0) { in.ahead = clampf(hand.ahead, -1, 1); in.aside = clampf(hand.aside, -1, 1); } in.fast |= (hand.buttons & 1) != 0; in.sprint |= (hand.buttons & 2) != 0; in.jump |= (hand.buttons & 4) != 0; in.duck |= (hand.buttons & 8) != 0;
+    if (flags::writing()) hand = {}; if (hand.ahead != 0 || hand.aside != 0) { in.ahead = clampf(hand.ahead, -1, 1); in.aside = clampf(hand.aside, -1, 1); } in.fast |= (hand.buttons & 1) != 0; in.sprint |= (hand.buttons & 2) != 0; in.jump |= (hand.buttons & 4) != 0; in.duck |= (hand.buttons & 8) != 0;
     aim.yaw += hand.turn; aim.pitch = clampf(aim.pitch + hand.tilt * (flip ? -1 : 1), -1.5f, 1.5f); hand.turn = hand.tilt = 0;
 }
 static std::vector<float> told(1, 0.f); static int mineAt = -1;
@@ -187,16 +189,16 @@ using namespace online;
 EMSCRIPTEN_KEEPALIVE void on_clock(double unixNow) { gOthers.clock(unixNow, nowSeconds()); }
 EMSCRIPTEN_KEEPALIVE void on_me(const char* look) { if (look) { meLook = look; wearMine(); } }
 EMSCRIPTEN_KEEPALIVE void on_spawn(float x, float y, float yawDeg) { start = {true, !(std::fabs(x) < 700 && std::fabs(y) < 1010) || (std::fabs(x) < 4 && std::fabs(y + 98) < 5), x, y, std::isfinite(yawDeg) ? yawDeg : 90.f}; if (start.spread) start.yaw = 90; arrive(); }
-EMSCRIPTEN_KEEPALIVE void on_wake(int id, double since, float x, float y, float z, float heading) { if (id <= 0 || !fine({x, y, z}) || !begun || !gOthers.clocked()) return on_spawn(x, y, heading * 180 / PI); float yaw = heading; const vec3 p = gOthers.wander({id, since, {x, y, z}, heading}, &yaw); start = {true, false, p.x, p.y, yaw * 180 / PI}; arrive(); }
+EMSCRIPTEN_KEEPALIVE void on_wake(int id, double since, float x, float y, float z, float heading) { if (id <= 0 || !fine({x, y, z}) || !begun || !gOthers.clocked()) return on_spawn(x, y, heading * 180 / PI); vec3 from{x, y, z}; inside::doorstep(from, &heading); float yaw = heading; const vec3 p = gOthers.wander({id, since, from, heading}, &yaw); start = {true, false, p.x, p.y, yaw * 180 / PI}; if (length(p - from) < 1 && from.z > G.me->w->groundZ(from.x, from.y) + .5f) { start.on = false; G.go(from.x, from.y, start.yaw); G.me->teleport(from.x, from.y, start.yaw, from.z + .05f); } else arrive(); }
 EMSCRIPTEN_KEEPALIVE void on_person(int id, const char* look) { PersonDraw d; personLoad(); if (look && lookDraw(look, d)) gOthers.look(id, d); else if (id > 0 && !gOthers.all[id].dressed) { lookDraw("{}", d); gOthers.look(id, d); } }
 EMSCRIPTEN_KEEPALIVE void on_move(int id, double t, int state, float pitch, float speed, float heading, float view, float x, float y, float z) { Others::Sample s; s.t = t; s.p = {x, y, z}; s.heading = heading; s.view = view; s.pitch = pitch; s.speed = speed; s.state = uint8_t(state); gOthers.move(id, s, nowSeconds()); }
-EMSCRIPTEN_KEEPALIVE void on_away(int id, double since, float x, float y, float z, float heading) { gOthers.away(id, since, {x, y, z}, heading); }
+EMSCRIPTEN_KEEPALIVE void on_away(int id, double since, float x, float y, float z, float heading) { vec3 from{x, y, z}; inside::doorstep(from, &heading); /* out of a building they left in: everybody sees the same walk */ gOthers.away(id, since, from, heading); }
 EMSCRIPTEN_KEEPALIVE void on_gone(int id) { gOthers.gone(id); }
 EMSCRIPTEN_KEEPALIVE void on_face(int id, const uint8_t* rgba, const int8_t* shape) { gOthers.giveFace(id, rgba, shape); }
 EMSCRIPTEN_KEEPALIVE void on_input(float ahead, float aside, float turn, float tilt, int buttons) { const auto ok = [](float v) { return std::fabs(v) < 100 ? v : 0.f; }; hand.ahead = ok(ahead); hand.aside = ok(aside); hand.turn += ok(turn); hand.tilt += ok(tilt); used |= (buttons & 16) && !(hand.buttons & 16); hand.buttons = buttons; if (hand.ahead != 0 || hand.aside != 0 || turn != 0 || tilt != 0 || buttons) touch = nowSeconds(); }
 EMSCRIPTEN_KEEPALIVE void on_thumbs(int yes) { byThumb = yes != 0; }
-EMSCRIPTEN_KEEPALIVE void on_zoom(float clicks) { if (begun && std::fabs(clicks) < 100) G.me->zoom(clicks); }
-EMSCRIPTEN_KEEPALIVE void on_camera() { if (begun) G.me->nearer(); }
+EMSCRIPTEN_KEEPALIVE void on_zoom(float clicks) { if (begun && !flags::writing() && std::fabs(clicks) < 100) G.me->zoom(clicks); }
+EMSCRIPTEN_KEEPALIVE void on_camera() { if (begun && !flags::writing()) G.me->nearer(); }
 EMSCRIPTEN_KEEPALIVE void on_keys(int yes) {
     if (keysOn == (yes != 0)) return; keysOn = yes != 0; hand = {}; static bool held = false; if (begun && !keysOn) held = G.mouse(false); else if (begun && held) held = false, G.mouse(true);      // the page takes the mouse with the keys, and gives it back with them; were it still thought to be held, its being gone would open the menu
 #ifdef __EMSCRIPTEN__      // GLFW hears every key of the window and keeps some from the page (Tab, Backspace): while the page has the keyboard it does not listen at all, and forgets what was held down
@@ -205,7 +207,7 @@ EMSCRIPTEN_KEEPALIVE void on_keys(int yes) {
 }
 EMSCRIPTEN_KEEPALIVE void on_crowd(int most, int close) { gOthers.most = std::max(0, std::min(110, most)); gOthers.close = std::max(0, std::min(24, close)); }
 EMSCRIPTEN_KEEPALIVE const float* on_state() {
-    static float s[11] = {0}; if (!begun) return s; const Walker& w = G.me->s; s[0] = float((w.flying ? Others::FALLING : w.stand == Walker::GROUND ? Others::GROUND : w.stand == Walker::RISING ? Others::RISING : Others::FALLING) | (w.crouch > .5f ? Others::DUCK : 0) | (w.first ? Others::FIRST : 0) | (w.sit > .5f ? Others::SITS : 0)); s[1] = w.pitch; s[2] = w.flying ? 0 : length(vec2{w.vel.x, w.vel.y}); s[3] = turned(w.heading); s[4] = turned(w.view); s[5] = w.feet.x; s[6] = w.feet.y; s[7] = w.sit > .5f ? w.seat.z : w.ground != 0 ? w.ground : w.feet.z; s[8] = w.camera; s[9] = w.sit > .5f ? 2.f : canSit ? 1.f : 0.f; s[10] = panel::open() ? 1.f : 0.f; return s;
+    static float s[12] = {0}; if (!begun) return s; const Walker& w = G.me->s; s[0] = float((w.flying ? Others::FALLING : w.stand == Walker::GROUND ? Others::GROUND : w.stand == Walker::RISING ? Others::RISING : Others::FALLING) | (w.crouch > .5f ? Others::DUCK : 0) | (w.first ? Others::FIRST : 0) | (w.sit > .5f ? Others::SITS : 0)); s[1] = w.pitch; s[2] = w.flying ? 0 : length(vec2{w.vel.x, w.vel.y}); s[3] = turned(w.heading); s[4] = turned(w.view); s[5] = w.feet.x; s[6] = w.feet.y; s[7] = w.sit > .5f ? w.seat.z : w.ground != 0 ? w.ground : w.feet.z; s[8] = w.camera; s[9] = w.sit > .5f ? 2.f : canSit ? 1.f : 0.f; s[10] = panel::open() ? 1.f : 0.f; s[11] = flags::writing() ? 1.f : 0.f; return s;
 }
 EMSCRIPTEN_KEEPALIVE const float* on_tags() {      // asked for once a frame of the page; the names go by the picture that was drawn last
     if (!begun) return told.data(); static double was = 0; const double t = nowSeconds(); const float dt = float(std::min(.1, std::max(0., t - was))); was = t; int w = 0, h = 0; G.size(w, h); if (w < 1 || h < 1) return told.data(); const auto& P = G.r->people; told = gOthers.tags(*G.shown, float(w) / float(h), float(h), dt, mineAt == 0 && !P.empty() && !G.me->s.flying ? &P[0] : nullptr, G.me->s.camera); return told.data();

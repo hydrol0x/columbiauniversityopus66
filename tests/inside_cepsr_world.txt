@@ -1,0 +1,12 @@
+# Schapiro Center in its place on the campus
+w1_front overcast 0.4 156.0 49.0 90 2 66
+w2_lobby_out overcast 0.35 171.4 48.95 270 4 74
+w3_shop overcast 16.5 170.6 48.95 235 0 76
+w4_terrace overcast 0.35 187.4 48.95 90 0 74
+w5_bridge overcast -27.4 188.2 69.6 180 0 74
+w6_campus overcast 32.0 188.9 69.6 265 -8 74
+w7_street overcast 0.35 186.0 37.3 90 2 74
+w8_front_night at:1222-1900:clear 0.4 156.0 49.0 90 2 66
+w9_street_out overcast 0.35 203.0 37.4 270 4 60
+w10_bridge_out overcast 0.0 215.0 60.0 230 14 60
+w11_front_sun at:0621-1300:clear 5.6 171.2 48.95 215 2 78

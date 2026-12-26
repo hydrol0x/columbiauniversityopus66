@@ -1,0 +1,7 @@
+# Fairchild Center in its place on the campus
+w1_passage overcast 58.0 118.2 47.9 35 2 70
+w2_bridge overcast 43.6 122.2 51.5 0 0 74
+w3_lobby_out overcast 56.6 122.0 51.5 180 0 80
+w4_from_below overcast 50.5 116.0 47.9 80 20 74
+w5_lobby_sun at:0621-1700:clear 48.4 121.0 51.5 20 0 84
+w6_bridge_night at:1222-1900:clear 43.6 121.4 51.5 8 0 74

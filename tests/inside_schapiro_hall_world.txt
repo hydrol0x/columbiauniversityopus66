@@ -1,0 +1,5 @@
+# Schapiro Hall with the whole campus: name light x y z yaw pitch fov
+doors open
+s1_front overcast -229.4 -186.6 34.9 90 6 80
+s2_side sun -236.5 -187.0 35.2 58 8 70
+s5_sky sun -221.8 -166.0 78.8 195 -4 82

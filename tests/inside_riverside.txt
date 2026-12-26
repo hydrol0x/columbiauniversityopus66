@@ -1,0 +1,23 @@
+# Riverside Church alone: name light x y z yaw pitch fov
+a1_nave overcast -293.7 318.5 42.5 90 18 80
+a2_mid overcast -293.7 334.0 42.5 90 16 78
+a3_chancel overcast -293.7 344.5 42.5 90 14 70
+a4_south overcast -293.7 347.0 42.5 270 14 80
+a5_side overcast -290.0 338.0 42.5 215 22 80
+a6_apse overcast -289.5 348.6 42.5 104 38 74
+a7_table overcast -293.7 354.4 43.1 90 12 60
+b1_aisle overcast -305.3 321.0 42.5 82 4 74
+b2_vault overcast -293.7 335.0 42.5 90 74 86
+b3_clere overcast -288.0 335.3 42.5 178 52 50
+b4_pulpit overcast -297.6 346.2 42.5 122 16 60
+b5_pew overcast -292.9 330.0 42.3 40 -18 66
+b6_glass overcast -304.6 326.0 43.6 150 34 50
+b7_screen overcast -290.8 357.0 43.1 60 24 60
+c1_nart overcast -303.6 304.8 42.5 -8 6 78
+c2_nart2 overcast -286.0 300.6 42.5 150 8 78
+c3_door overcast -293.7 309.4 42.5 90 6 70
+c4_gallery overcast -293.7 321.5 42.5 270 24 70
+d1_sun at:0925-0930:clear -293.7 320.0 42.5 84 14 80
+d2_night at:1222-1900:clear -292.4 321.0 42.5 95 14 80
+e1_saint overcast -294.6 359.8 43.6 60 2 34
+e2_pier overcast -299.6 330.6 43.2 118 8 60

@@ -1,0 +1,25 @@
+# Barnard Hall from within (src/in_barnardhall.cpp): name light x y z yaw pitch fov (0 east, 90 north). Floors 42.70, 48.30, 52.10, 57.60. p views stand where photographs were taken
+l1_enter overcast -187.4 .6 44.3 180 4 82
+l2_lobby overcast -195.6 -6.6 44.3 40 6 82
+l3_hall overcast -194.4 -21.2 44.3 90 3 70
+l4_ceiling overcast -191 1.6 44.0 200 50 86
+l5_near overcast -192.0 -1.2 44.2 235 -6 70
+w1_through overcast -195.0 .6 44.3 180 0 76
+w2_lounge overcast -210.4 -.9 44.3 180 3 74
+w3_back overcast -222.0 3.4 44.3 335 2 82
+s1_foot overcast -197.2 -14.4 44.3 215 14 88
+s2_up overcast -199.3 -21.6 51.8 80 -8 88
+c3_hall overcast -194.4 2.5 53.7 270 0 76
+p1_parlor overcast -190.6 -20.4 53.8 82 6 80
+p2_paper overcast -188.6 -15.4 53.9 176 8 76
+p3_south overcast -188.0 -9.2 53.8 245 2 82
+p4_near overcast -191.5 -15.0 53.6 200 -4 55
+p5_crown overcast -190.2 -13.6 53.6 75 36 70
+p6_window overcast -189.4 -13.4 53.7 10 4 80
+c4_hall overcast -194.4 -20.8 59.2 90 0 76
+j1_james overcast -198.0 8.4 59.3 62 8 84
+j2_stage overcast -188.6 21.4 59.3 208 4 82
+j3_ceiling overcast -190.5 10.6 59.1 120 38 84
+j4_near overcast -193.4 11.2 59.2 150 -8 66
+p7_southend at:1222-1900:clear -189.0 -16.6 53.8 262 2 80
+p8_fire at:1222-1900:clear -189.5 -12.6 53.7 90 4 82

@@ -44,4 +44,6 @@ Turf turf(vec2 p, vec2 ew) {
     } return t;      // fit: measured on 21 frames of the film
 }
 // how much of the full stand of blades is drawn at a distance: in each patch the blades with a rank below this are, and they widen to make up for the others
+uniform float uFeet;      // near one's feet the factor is this many times smaller (grass.cpp)
+float lawnFar(float d) { return d * uGrass.x * mix(uFeet, 1., smoothstep(1.8, 5.5, d)); }
 float stand(float de) { return pow(max(de, 1.), -1.5) * smoothstep(uGrass.z, uGrass.z * .72, de); }

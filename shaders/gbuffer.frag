@@ -18,6 +18,7 @@ flat in vec2 vYaw;      // the normal before the copy was turned: worked out her
 #define vYaw vec2(1., 0.)
 #endif
 const int uKind = KIND == 3 ? 0 : KIND;      // see gbuffer.vert
+bool inRoom(vec3 p) { for (int k = 0; k < int(uRoom[0].w); k++) if (all(greaterThan(p, uRoom[2 * k].xyz)) && all(lessThan(p, uRoom[2 * k + 1].xyz))) return true; return false; }
 layout(location = 0) out vec4 o0; layout(location = 1) out vec4 o1; layout(location = 2) out vec4 o2;
 // What a telephone, and in part an ordinary computer, leaves out (src/quality.h): corners cut round by following the ray, relief marched into stones and joints, the mixing of two grounds along their border, grain finer than a millimetre
 #if TIER < 2 && !defined(NO_CORNERS)
@@ -220,7 +221,7 @@ void stoneAt(int mat, vec2 p, out vec2 id, out vec2 f, out vec2 b) {
 }
 // The surface of a lawn. Near by it is the lower storey between the blades (grass.vert): thatch and soil in their shade. Where the blades thin out it takes over their colour, shade and gloss.
 vec3 lawnSurface(vec4 c, float hgt, float dist, vec3 V, vec3 gN, vec3 tint, inout vec3 N, inout float rough, inout float ao, inout float sunVis) {
-    vec2 p = vP.xy, ew = lawnEdge(p); Turf T = turf(p, ew); float de = dist * uGrass.x, w = uGrass.y * smoothstep(uGrass.z * .92, uGrass.z * .30, de) * (1. - T.bare), L = clamp(c.g / .098, .2, 2.4), old = c.r / max(c.g, 1e-3) - .80, look = sat(dot(V, gN));      // the scan gives each blade's brightness, and by its redness whether it is dead
+    vec2 p = vP.xy, ew = lawnEdge(p); Turf T = turf(p, ew); float de = lawnFar(dist), w = uGrass.y * smoothstep(uGrass.z * .92, uGrass.z * .30, de) * (1. - T.bare), L = clamp(c.g / .098, .2, 2.4), old = c.r / max(c.g, 1e-3) - .80, look = sat(dot(V, gN));      // the scan gives each blade's brightness, and by its redness whether it is dead
     float px = dist / (uProj[1][1] * PIXH * .5) / max(look, .06), g1 = 1. - smoothstep(.05, .30, px), g2 = 1. - smoothstep(.2, 1.2, px); float t1 = (vnoise(p * 7.3) - .5) * g1, t2 = (vnoise(p * vec2(1.9, 2.3) + 40.) - .5) * g2;
     vec3 near = mix(T.live * .80, T.straw * .62, sat(T.dry * .9 + .10 + old * 1.3)) * pow(L, .85) * 1.08;
     vec3 far = mix(T.live * 1.02, T.straw * .84, sat(T.dry * (.86 + .14 * look) + .25 * old * g1)) * pow(L, .45) * (1. + .34 * t1 + .30 * t2);
@@ -339,10 +340,12 @@ void main() {
 #ifdef SHARE      // one of several programs that draw the same thing: what the others know is theirs (matclass.cpp, shares)
     if (((mat < 32 ? CM0 : mat < 64 ? CM1 : mat < 96 ? CM2 : CM3) >> uint(mat & 31) & 1u) == 0u) discard;
 #endif
+    if (uKind == 1 && inRoom(vP)) discard;
     if (uKind == 1 && vC.a < 1.) { if (strand(hash12(vec2(floor(vE.x * 255. + .5) * 1.31 + 3., vI.z * 97.)), .4) > vC.a) discard; }
     if (uKind == 2) {                                       // leaf cards
         float layer = float(mat); vec4 t = texture(uLeaf, vec3(vUV, layer)); float a = t.a; vec2 ts = vUV * 1024., du = dFdx(vUV), dv = dFdy(vUV); vec3 dx = dFdx(vP), dy = dFdy(vP);      // taken before anything is discarded: afterwards they are undefined, and some drivers then draw leaves in blocks of two pixels
         float lod = max(0., .5 * log2(max(dot(dFdx(ts), dFdx(ts)), dot(dFdy(ts), dFdy(ts))))); bool crown = mat < 3 || mat == 10 || (mat > 26 && mat < 33); a *= 1. + lod * .22; if (mat == 33 && vUV.y < .5) { t = textureGrad(uLeaf, vec3(vUV, layer), du * .5, dv * .5); a = t.a * (1. - .05 * min(lod, 4.)); }      // single shoots of yew keep their needles apart as long as a needle is as wide as a pixel
+        if (inRoom(vP)) discard;
         if (mat == 8 || mat == 9) {                                     // fine bare twigs: the picture's alpha is how much of the pixel they cover, so far crowns stay an even haze
             float id = floor(vE.x * 255. + .5) + vI.z * 71., wu = length(vec2(du.x, dv.x)), wv = length(vec2(du.y, dv.y)), h;
             if (lod < 4.3) h = fract(t.b + hash11(id * 1.7));               // near: shoot by shoot, as the picture's blue channel names them

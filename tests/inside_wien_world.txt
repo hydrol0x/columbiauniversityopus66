@@ -1,0 +1,6 @@
+# Wien Hall with the whole campus: name light x y z yaw pitch fov
+doors open
+n1_out overcast 226.5 -58.0 45.2 -8 3 66
+n2_door overcast 230.3 -58.8 45.5 0 0 70
+n3_lounge sun 242.0 -72.0 46.0 165 6 76
+n4_hall night 238.2 -60.0 45.95 172 0 78

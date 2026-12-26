@@ -1,0 +1,17 @@
+# Diana Center from within (src/in_diana.cpp): name light x y z yaw pitch fov (floors 36.90, 41.10, 45.20, 49.15, 53.20). p views stand where the architects' photographs were taken
+p1_cafe overcast -168.9 82.5 42.5 92 14 82
+p2_stair overcast -178.4 86.2 54.8 94 -10 78
+p3_reading overcast -168.6 119.8 54.8 268 -28 78
+p4_dining overcast -174.6 113.6 46.9 -62 4 74
+p5_oval overcast -167.4 129.6 38.5 215 14 88
+d1_lobby overcast -178.6 101.0 42.7 48 4 80
+d2_through overcast -168.6 95.0 46.7 88 10 78
+d3_gallery overcast -169.0 125.6 54.8 262 -4 80
+d4_box overcast -174.4 86.6 54.8 236 0 80
+d5_down overcast -174.4 105.0 38.5 6 10 80
+d6_up overcast -178.4 104.6 42.7 104 14 78
+p6_sails overcast -172.0 126.5 38.4 200 48 90
+n1_night at:1222-1900:clear -168.9 82.5 42.5 92 14 82
+n2_night at:1222-1900:clear -168.6 118.9 50.8 268 -8 80
+t1_glass overcast -173.3 113.4 46.8 40 -4 52
+p7_oval2 overcast -168.9 115.2 38.5 330 12 88

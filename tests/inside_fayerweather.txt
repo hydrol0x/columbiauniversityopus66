@@ -1,0 +1,14 @@
+# Fayerweather Hall from within (src/in_fayerweather.cpp): name light x y z yaw pitch fov (floors 46.36 and 52.60)
+h1_enter overcast 101.8 50.1 48.0 6 8 80
+h2_landing overcast 116.6 51.4 51.1 192 2 80
+h3_upper overcast 102.2 49.2 54.3 10 -4 80
+c1_corridor overcast 109.5 34.2 48.0 92 4 74
+c2_door overcast 108.6 40.6 48.0 118 0 70
+r1_310 overcast 102.2 54.6 48.0 34 4 80
+r2_boards overcast 104.4 61.9 48.0 -52 2 80
+h4_south overcast 102.0 31.4 48.0 -14 6 80
+r3_night at:1222-1900:clear 102.2 54.6 48.0 34 4 80
+t1_tiles overcast 109.2 40.8 47.5 178 -14 50
+r4_sun at:0925-0930:clear 104.4 61.9 48.0 -52 2 80
+c3_ceiling overcast 109.15 40 48.0 90 46 80
+r5_seat overcast 107.4 60.2 47.6 -100 -12 60

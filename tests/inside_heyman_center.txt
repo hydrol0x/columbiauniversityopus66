@@ -1,0 +1,8 @@
+# Heyman Center from within (src/in_heyman_center.cpp): name light x y z yaw pitch fov; floors 49.55 and 52.35
+a1_common overcast 254.9 41.4 54.0 142 -4 84
+a2_south overcast 254.6 47.2 54.0 240 -4 82
+a3_table overcast 250.0 43.6 53.9 35 -16 64
+b1_enter overcast 259.0 37.0 51.2 100 0 82
+b2_passage overcast 247.2 45.5 51.15 0 0 74
+b3_above overcast 262.0 43.9 54.0 220 -6 82
+b4_stair overcast 259.6 37.4 51.2 40 6 78

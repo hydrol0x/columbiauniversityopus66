@@ -1,0 +1,9 @@
+# Furnald Hall in its place (src/in_furnald.cpp)
+w1_door_outside overcast -93.0 -165.8 41.4 180 6 66
+doors open
+w2_through_door overcast -97.4 -165.8 41.7 180 4 66
+w3_out_of_porch overcast -105.0 -165.4 41.7 0 4 70
+w4_window sun -103.6 -164.4 41.7 38 6 66
+w5_hall_sun sun -115.6 -170.2 41.7 34 5 74
+w6_hall_night night -102.4 -165.6 41.7 180 4 80
+w7_outside_night night -91.5 -168.5 41.5 160 6 62

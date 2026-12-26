@@ -1,0 +1,25 @@
+# Jerome Greene Hall from within (src/in_law.cpp). Floors: 43.05 lobby on 116th Street, 50.12 plaza storey with library and lounge, 53.70 gallery of the library, 42.15 to 43.05 classroom
+a1_enter overcast 173.1 -87.6 44.55 100 6 80
+a2_stair overcast 187.4 -84.4 44.55 172 8 78
+a3_down overcast 164.4 -82.0 51.7 -4 -14 78
+a4_east overcast 164.0 -87.4 44.5 15 12 78
+b1_lobby overcast 164.6 -62.0 51.7 -30 -2 80
+b2_front overcast 172.5 -72.0 51.7 90 0 74
+b3_plaza overcast 181.0 -64.4 51.7 178 0 70
+r1_enter overcast 171.6 -57.4 51.75 78 6 82
+r2_gallery overcast 187.6 -27.4 55.3 222 -8 80
+r3_table overcast 169.6 -46.4 51.3 215 -22 60
+r4_stairs overcast 172.2 -50.0 51.7 -35 6 76
+e1_photo overcast 160.9 -88.4 51.45 127 9 84
+e2_door overcast 161.2 -84.0 51.7 180 6 82
+e3_well overcast 154.6 -86.2 51.6 90 40 84
+t1_back overcast 188.9 -72.2 44.3 180 -8 80
+t2_front overcast 177.2 -69.0 43.5 -20 2 80
+t3_desk overcast 184.4 -76.9 43.9 150 -20 66
+a5_sun at:0621-1500:clear 187.4 -84.4 44.55 172 8 78
+a6_night at:1222-1900:clear 173.1 -87.6 44.55 100 6 80
+b4_night at:1222-1900:clear 181.0 -64.4 51.7 178 0 70
+r5_sun at:0621-1500:clear 171.6 -57.4 51.75 78 6 82
+r6_night at:1222-1900:clear 172.2 -50.0 51.7 -35 6 76
+e4_sun at:0621-1500:clear 160.9 -88.4 51.45 127 9 84
+e5_night at:1222-1900:clear 160.9 -88.4 51.45 127 9 84

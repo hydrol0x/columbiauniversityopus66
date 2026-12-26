@@ -18,7 +18,7 @@ void Bvh::build(const std::vector<vec3>& v, const std::vector<uint32_t>& ids, ui
         int bk = -1, bs = 0; float best = 1e30f; const int B = 12; auto area = [](vec3 l, vec3 h) { vec3 d = h - l; return d.x < 0 ? 0.f : d.x * d.y + d.y * d.z + d.z * d.x; };
         for (int k = 0; k < 3; k++) {
             float c0 = ax(cl, k), c1 = ax(ch, k); if (c1 - c0 < 1e-5f) continue; vec3 bl[B], bh[B]; int bn[B] = {0}; for (int q = 0; q < B; q++) { bl[q] = {1e30f, 1e30f, 1e30f}; bh[q] = -bl[q]; } float sc = B / (c1 - c0) * .9999f; uint32_t step = m > 200000 ? 7 : 1;
-            for (uint32_t i = j.a; i < j.b; i += step) { P& p = pr[ix[i]]; int q = int((ax(p.c(), k) - c0) * sc); bn[q]++; bl[q] = vmin(bl[q], p.lo); bh[q] = vmax(bh[q], p.hi); }
+            for (uint32_t i = j.a; i < j.b; i += step) { P& p = pr[ix[i]]; int q = std::max(0, std::min(B - 1, int((ax(p.c(), k) - c0) * sc))) /* where the middles lie one rounding step apart, far from zero, the product runs past the end */; bn[q]++; bl[q] = vmin(bl[q], p.lo); bh[q] = vmax(bh[q], p.hi); }
             float ra[B]; int rn[B]; vec3 l{1e30f, 1e30f, 1e30f}, h = -l; int c = 0; for (int q = B - 1; q > 0; q--) { l = vmin(l, bl[q]); h = vmax(h, bh[q]); c += bn[q]; ra[q] = area(l, h); rn[q] = c; } l = {1e30f, 1e30f, 1e30f}; h = -l; c = 0;
             for (int q = 1; q < B; q++) { l = vmin(l, bl[q - 1]); h = vmax(h, bh[q - 1]); c += bn[q - 1]; if (!c || !rn[q]) continue; float cost = area(l, h) * c + ra[q] * rn[q]; if (cost < best) { best = cost; bk = k; bs = q; } }
         }
@@ -48,11 +48,14 @@ template <class N, class T> static bool hidden(size_t many, N node, T tri, vec3 
     while (s) { const Bvh::Node& n = node(st[--s]); if (slab(n, o, inv, tm) > 1e29f) continue; if (n.count) { for (uint32_t i = n.first; i < n.first + n.count; i++) { float t, det; if (hitTri(tri(i), o, d, tm, t, det)) return true; } } else if (s < 62) { st[s++] = n.first; st[s++] = n.first + 1; } } return false;
 }
 bool Bvh::trace(vec3 o, vec3 d, float tm, Hit& h) const {
+    if (also) { Hit g, q; const bool there = also->trace(o, d, tm, g), here = alone(o, d, there ? g.t : tm, q); h = here ? q : g; return here || there; } return alone(o, d, tm, h);
+}
+bool Bvh::alone(vec3 o, vec3 d, float tm, Hit& h) const {
     if (empty()) return false; h.t = tm; const vec3 inv = inverse(d); bool any = nearest(nodes.size(), [&](uint32_t k) -> const Node& { return nodes[k]; }, [&](uint32_t k) -> const Tri& { return tris[k]; }, o, d, inv, h);
     for (auto& l : light) any |= nearest(l.knots.size(), [&](uint32_t k) { return l.node(k); }, [&](uint32_t k) { return l.tri(k); }, o, d, inv, h); if (any) h.n = normalize(h.n); return any;
 }
 bool Bvh::occluded(vec3 o, vec3 d, float tm) const {
-    const vec3 inv = inverse(d); if (hidden(nodes.size(), [&](uint32_t k) -> const Node& { return nodes[k]; }, [&](uint32_t k) -> const Tri& { return tris[k]; }, o, d, inv, tm)) return true;
+    if (also && also->occluded(o, d, tm)) return true; const vec3 inv = inverse(d); if (hidden(nodes.size(), [&](uint32_t k) -> const Node& { return nodes[k]; }, [&](uint32_t k) -> const Tri& { return tris[k]; }, o, d, inv, tm)) return true;
     for (auto& l : light) if (hidden(l.knots.size(), [&](uint32_t k) { return l.node(k); }, [&](uint32_t k) { return l.tri(k); }, o, d, inv, tm)) return true; return false;
 }
 size_t Bvh::bytes() const { size_t n = nodes.size() * sizeof(Node) + tris.size() * sizeof(Tri); for (auto& l : light) n += l.knots.size() * sizeof(Light::Knot) + l.places.size() * 8 + l.of.size() * 4; return n; }

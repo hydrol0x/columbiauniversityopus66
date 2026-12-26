@@ -9,6 +9,7 @@
 #include "aloft.h"
 #include "matclass.h"
 #include "cooked.h"
+#include "inside.h"
 #include "seasons.h"
 #include "sight.h"
 #include "distant.h"
@@ -158,7 +159,7 @@ void Cook::block(Ark& a, int k) {
     Renderer& R = r; a.tier = tier; a.rounded8 = !a.out && format < 5; size_t was = 0; static const bool tell = getenv("COOKLIST") != nullptr; auto say = [&](const char* s) { if (tell && a.out) fprintf(stderr, "    %-14s %8.2f MB\n", s, double(a.d.size() - was) * 1e-6), was = a.d.size(); };      // COOKLIST=1: how much each of them takes
     if (k == 0) {
         uint32_t mark = 0x4B4F4F43, version = 6; a(mark, version, tier, big); if (!a.out) format = version; a.rounded8 = format < 5; if (mark != 0x4B4F4F43 || version < 4 || version > 6 || (version < 6 && tier < 3)) { if (mark == 0x4B4F4F43) fprintf(stderr, "this world was cooked by another version of the program\n"); a.good = false; return; } if (!a.out) cut(), gPacked = tier < 3;      // from here on every program that draws the world reads packed corners (Renderer::make)
-        worldArk(a, w); say("world"); if (!a.out) R.world = &w; indoorsArk(a); say("indoors"); a(coldTrees()); roomsArk(a); say("rooms");
+        worldArk(a, w); say("world"); if (!a.out) R.world = &w; inside::ark(a, w); say("inside"); indoorsArk(a); say("indoors"); a(coldTrees()); roomsArk(a); say("rooms");
         uint32_t n = uint32_t(R.pg.size()); a(n); if (!a.out) R.pg.resize(n); for (auto& g : R.pg) a(g.first, g.count, g.lo, g.hi, g.r, g.R, g.A); a(R.kindP, R.chunks, R.cells, R.parts, R.nGlass, R.nStain, R.F.grid); if (format < 6 && !a.out) { std::vector<uint32_t> none; uint32_t n4[4]; float reach; for (int s = 0; s < 2; s++) a(none, n4); a(none, reach, none, none); } else a(R.nearby); say("runs, groups");
         a(R.occ.h, R.occ.land); if (!a.out) R.occ.hz.assign(size_t(720) * Occluder::RINGS, -1e9f); say("occluder");
         if (!a.out && slice.empty()) arrays();
@@ -465,6 +466,6 @@ void Cook::prepare() {
         if (getenv("COOKLIST")) for (auto& T : N.thing) fprintf(stderr, "  %-28s %d %8u of %8zu%s\n", w.protos[size_t(T.k)].name.c_str(), T.l, T.ni / 3, was[size_t(T.k) * 3 + size_t(T.l)], T.always ? " stays" : "");
     }
     // most copies stand far from the gate, unseen from there, and follow when one is in; what drives, signals and seats, which others look for at the start, are there at once
-    { gFar.assign(w.inst.size(), {}); size_t all = 0; for (size_t k = 0; k < w.inst.size(); k++) { const Proto& P = w.protos[k]; if (P.vehicle || P.name.rfind("sig_", 0) == 0 || P.name == "nyc_signal" || P.name.find("bench") != std::string::npos || P.name.find("chair") != std::string::npos) continue; auto& I = w.inst[k]; size_t n = 0; for (size_t j = 0; j < I.size(); j++) { if (std::hypot(I[j].p.x - Near::GATE[0], I[j].p.y - Near::GATE[1]) < L.gate + 60 || (j < gateSees[k].size() && gateSees[k][j])) I[n++] = I[j]; else gFar[k].push_back(I[j]); } I.resize(n); all += gFar[k].size(); R.group(k); } fprintf(stderr, "cooked: %zu copies follow later\n", all); }
+    { gFar.assign(w.inst.size(), {}); size_t all = 0; for (size_t k = 0; k < w.inst.size(); k++) { const Proto& P = w.protos[k]; if (P.name.rfind("in_", 0) == 0 /* doors of the interiors, which swing */ || P.vehicle || P.name.rfind("sig_", 0) == 0 || P.name == "nyc_signal" || P.name.find("bench") != std::string::npos || P.name.find("chair") != std::string::npos) continue; auto& I = w.inst[k]; size_t n = 0; for (size_t j = 0; j < I.size(); j++) { if (std::hypot(I[j].p.x - Near::GATE[0], I[j].p.y - Near::GATE[1]) < L.gate + 60 || (j < gateSees[k].size() && gateSees[k][j])) I[n++] = I[j]; else gFar[k].push_back(I[j]); } I.resize(n); all += gFar[k].size(); R.group(k); } fprintf(stderr, "cooked: %zu copies follow later\n", all); }
 }
 #endif

@@ -1,0 +1,9 @@
+# Gottesman Libraries with the whole campus round it (--shots)
+w1_tower overcast 26.15 214.0 36.0 90 14 66
+w2_hall overcast 26.15 234.7 36.55 90 8 80
+w3_reading_am at:0925-1000:clear 33.0 239.8 43.65 -8 4 80
+w4_reading_pm at:0925-1530:clear 67.6 237.6 43.65 172 4 76
+w5_night at:1222-1900:clear 35.6 237.2 43.6 -30 4 76
+w6_vault overcast 23.0 240.2 36.4 -48 30 80
+w7_window overcast 45.05 235.2 43.7 -90 4 60
+w8_services at:0925-1530:clear 33.0 241.0 39.15 30 0 80

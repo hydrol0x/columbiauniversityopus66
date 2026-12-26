@@ -1,0 +1,22 @@
+# Schapiro Center (CEPSR) from within (src/in_cepsr.cpp). Floors: 35.6 hall on 120th Street, 47.29 campus level, 45.9 lowest floor of Davis Auditorium, 67.94 floor 9 with the bridges
+l1_enter overcast 0.35 164.4 48.95 90 2 78
+l2_desk overcast 5.6 171.2 48.95 215 2 78
+l3_out overcast 0.35 171.4 48.95 270 4 74
+v1_lobby overcast 7.6 165.6 48.95 40 2 80
+v2_window overcast 18.4 171.6 48.95 225 0 76
+c1_corridor overcast 0.35 173.0 48.95 90 0 74
+c2_north overcast -2.6 187.6 48.95 40 4 80
+a1_door overcast 8.9 173.8 48.9 62 -4 80
+a2_rows overcast 5.0 178.6 48.5 40 -8 78
+a3_stage overcast 14.2 188.4 47.8 255 6 82
+a4_seats overcast 12.0 182.4 47.6 -70 -14 66
+a5_ceiling overcast 11.9 176.0 48.9 90 26 80
+s1_landing overcast -4.6 183.3 48.9 -60 -10 84
+s2_flight overcast -4.5 178.2 51.0 70 4 84
+h1_street overcast 2.4 191.6 37.2 240 4 80
+n1_corridor overcast -20.0 188.2 69.6 0 0 74
+n2_bridge overcast -26.4 188.2 69.6 180 0 74
+n3_look overcast 32.0 187.6 69.6 -65 -8 74
+n4_bridge_night at:1222-1900:clear 27.4 188.2 69.6 0 0 74
+v3_sun at:0621-1300:clear 18.4 171.6 48.95 225 0 76
+a6_night at:1222-1900:clear 8.9 173.8 48.9 62 -4 80

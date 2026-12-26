@@ -1,0 +1,8 @@
+f1_reading overcast 640.6 600.7 41.65 38 -4 80
+f2_table overcast 642.0 602.6 41.5 38 -14 60
+f3_books overcast 645.6 607.6 41.4 90 2 62
+f4_corner overcast 646.4 604.0 41.5 48 -10 66
+f5_back overcast 651.2 608.2 41.65 222 -6 80
+f6_lecture overcast 653.0 600.8 41.65 40 -2 82
+f7_front overcast 662.6 604.6 42.6 180 -8 78
+f8_wall overcast 655.8 605.5 41.5 -80 -6 74

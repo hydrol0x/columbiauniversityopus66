@@ -20,7 +20,7 @@ vec3 vp(vec2 uv, float d) { float z = linZ(d); vec2 n = uv * 2. - 1.; return vec
 // The baked map knows no trees, the probes do: compared with each other as they are, the ground under a tree would come out more open than the probes say, and brighter.
 float leavesLeft(vec3 W) { vec2 q = (W.xy - uFloorR.xy) * uFloorR.zw; return uFloorR.z <= 0. || any(lessThan(q, vec2(0))) || any(greaterThan(q, vec2(1))) ? 1. : textureLod(uFloor, q, 0.).r; }
 void main() {
-    float d0 = textureLod(uDepth, vUV, 0.).r; if (d0 >= 1.) { o = vec4(1, 0, 0, 0); return; } vec3 P = vp(vUV, d0); mat3 V3 = mat3(uView); vec3 wN = octDec(textureLod(uG1, vUV, 0.).xy), N = V3 * wN; P += N * (-P.z) * .0012; vec3 V = normalize(-P); float R = 1.7; float rpx = min(R * uProj[1][1] * .5 / -P.z, .22); if (rpx * uRes.y < 2.) { o = vec4(1, 0, 0, 0); return; }
+    vec2 at = (floor(vUV * uRes.xy + .25) + .5) * uRes.zw;      /* the middle of one pixel of the full picture: at half size vUV lies on the corner of four, which of them was read changed in stripes, and level ceilings shaded themselves */ float d0 = textureLod(uDepth, at, 0.).r; if (d0 >= 1.) { o = vec4(1, 0, 0, 0); return; } vec3 P = vp(at, d0); mat3 V3 = mat3(uView); vec3 wN = octDec(textureLod(uG1, at, 0.).xy), N = V3 * wN; P += N * (-P.z) * .0012; vec3 V = normalize(-P); float R = 1.7; float rpx = min(R * uProj[1][1] * .5 / -P.z, .22); if (rpx * uRes.y < 2.) { o = vec4(1, 0, 0, 0); return; }
     GI gi = giNear(worldPos(vUV, d0), wN); const vec3 LM = vec3(.2126, .7152, .0722);
     float Ls = dot(skyMean(gi, wN), LM), Lb = dot(gi.b0, LM), E = Ls * sat(gi.a0 + .667 * dot(gi.a1, wN)) + Lb * max(.12, 1. + .667 * dot(gi.d, wN)), lost = 0.; if (uSkyP[4].w > 0.) { float open = sat(gi.a0 + .667 * dot(gi.a1, wN)), b = dot(skyBroad(gi, wN), LM); E += b - Ls * open; Ls = b / max(open, .05); } vec3 sA = V3 * gi.a1, bA = V3 * gi.d, up3 = V3 * vec3(0, 0, 1);      // sky and bounce, seen in view space
     float r0 = ign(gl_FragCoord.xy + 5.588 * mod(FRAME, 64.)), r1 = fract(r0 * 7.13 + hash12(gl_FragCoord.xy) + FRAME * .618); vec3 bnc = vec3(0);
@@ -33,7 +33,7 @@ void main() {
                 int k = int(clamp(log2(far * uRes.y) - 3.5, 0., 3.)), st = 2 << k; ivec2 q = min(ivec2(uv * uRes.xy) / st, COPY(st, k) - 1); uv = (vec2(q * st + st / 2) + .5) * uRes.zw;      // the farther away, the smaller the copy: neighbours read near each other, which is what a graphics card likes
                 vec3 Q = vp(uv, DEPTHS(q, st, k)), S = Q - P; float l = length(S); float w = sat(1.4 - 1.4 * l / R); float c = mix(-1., dot(S / l, V), w); if (c <= ch) continue; ch = c;
                 float h = n + clamp(sd * acos(clamp(ch, -1., 1.)) - n, -PI * .5, PI * .5), a = cn + 2. * h * sn - cos(2. * h - n);
-                if (BACK) { vec4 pv = uPrevVP * vec4(uCam.xyz + Q * V3, 1.); vec2 pu = pv.xy / pv.w * .5 + .5; float face = dot(V3 * octDec(textureLod(uG1, uv, 0.).xy), -S / l); if (all(greaterThan(pu, vec2(0))) && all(lessThan(pu, vec2(1)))) bnc += pl * .25 * max(al - a, 0.) * smoothstep(-.05, .15, face) * min(textureLod(uPrev, pu, 1.).rgb, vec3(12.)); }
+                if (BACK) { vec4 pv = uPrevVP * vec4(uCam.xyz + Q * V3, 1.); vec2 pu = pv.xy / pv.w * .5 + .5; float face = dot(V3 * octDec(textureLod(uG1, uv, 0.).xy), -S / l); if (all(greaterThan(pu, vec2(0))) && all(lessThan(pu, vec2(1)))) bnc += pl * .25 * max(al - a, 0.) * smoothstep(-.05, .15, face) * min(textureLod(uPrev, pu, 1.).rgb, vec3(12. * max(1., uIn0.w))); }
                 float th = .5 * (hp + h); vec3 w3 = V * cos(th) + T * sin(th); lost += pl * .25 * max(al - a, 0.) * (Ls * sat(gi.a0 + dot(sA, w3)) * smoothstep(-.25, .15, dot(up3, w3)) /* no sky from below */ + Lb * max(0., 1. + dot(bA, w3)));
                 al = a; hp = h;
             }
@@ -41,7 +41,7 @@ void main() {
     }
     float left = 1. - lost / float(SL) / max(E, 1e-5); vec3 fill = vec3(0);
     if (uOpR.z > 0. && wN.z > .8) {
-        vec3 W = worldPos(vUV, d0); vec2 u = (W.xy - uOpR.xy) * uOpR.zw; vec2 e = min(u, 1. - u); float on = smoothstep(0., .02, min(e.x, e.y)) * smoothstep(.8, .92, wN.z) * smoothstep(.17, .08, abs(W.z - textureLod(uGz, (W.xy - uGzR.xy) * uGzR.zw, 0.).r));
+        vec3 W = worldPos(vUV, d0); bool in_ = uIn0.w > 0. && all(greaterThan(W, uIn0.xyz)) && all(lessThan(W, uIn1.xyz));      /* the floor of a room on the level of the ground has no sky to lose */ vec2 u = (W.xy - uOpR.xy) * uOpR.zw; vec2 e = min(u, 1. - u); float on = in_ ? 0. : smoothstep(0., .02, min(e.x, e.y)) * smoothstep(.8, .92, wN.z) * smoothstep(.17, .08, abs(W.z - textureLod(uGz, (W.xy - uGzR.xy) * uGzR.zw, 0.).r));
         if (on > 0.) {
             float px = -P.z * 2. / (uProj[1][1] * uRes.y), op = textureLod(uOpen, u, log2(max(px / .1625, 1.))).r * 2.008 * leavesLeft(W), had = sat(gi.a0 + .667 * dot(gi.a1, wN)), k = min(op / max(had, .02), 1.25), up = max(.12, 1. + .667 * dot(gi.d, wN));      // open sky here, and what the probes said
             float lm = (Ls * had * k + Lb * up * mix(1., min(k, 1.), .75)) / max(E, 1e-5), l2 = min(left, lm); fill = gi.b0 * up * max(0., min(left, 1.) - l2) * .25; left = mix(left, k > 1. ? left * lm : l2, on); fill *= on;

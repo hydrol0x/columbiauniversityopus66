@@ -1,0 +1,7 @@
+# Avery's interior in its place on the campus: from outside through the door, out through door and windows
+o1_door overcast 49.5 40.3 48.0 0 4 66
+o2_from_lobby overcast 59.6 40.9 48.6 184 0 74
+o3_window overcast 60.4 54.9 48.5 183 6 66
+o4_balcony overcast 71.0 57.4 51.2 232 -12 76
+o5_sun at:0925-0930:clear 62.3 50.6 48.6 28 4 74
+o6_night at:1222-1900:clear 58.0 54.7 51.2 0 -9 74

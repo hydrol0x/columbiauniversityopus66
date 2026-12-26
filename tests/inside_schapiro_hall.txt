@@ -1,0 +1,11 @@
+# Schapiro Hall from within (src/in_schapiro_hall.cpp): name light x y z yaw pitch fov; ground floor 33.14, sky lounge 77.2
+a1_photo overcast -233.9 -177.6 34.8 38 6 76
+a2_enter overcast -230.0 -178.3 34.8 95 4 82
+a3_out overcast -230.4 -166.6 34.8 262 2 80
+b1_photo overcast -238.2 -160.2 34.8 22 4 74
+b2_back overcast -224.0 -152.0 34.8 205 -2 82
+c1_pass overcast -222.2 -168.4 34.8 0 0 76
+d1_stair overcast -220.5 -164.9 34.8 -25 12 84
+e1_sky overcast -221.8 -166.0 78.8 195 -4 82
+e2_sky night -230.0 -172.4 78.8 40 -4 82
+f1_front overcast -229.2 -187.5 34.9 90 6 80

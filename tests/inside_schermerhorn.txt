@@ -1,0 +1,12 @@
+# Schermerhorn Hall from within (src/in_schermerhorn.cpp): name light x y z yaw pitch fov (floor 46.78, gallery 49.48)
+l1_enter overcast 86.78 76.7 48.4 90 8 84
+l2_stair overcast 91.6 76.9 48.4 152 8 80
+l3_gallery overcast 86.0 82.6 51.1 -74 -10 80
+l4_hall overcast 91.4 84.9 48.4 214 2 78
+r1_501 overcast 86.4 88.9 48.4 86 12 84
+r2_seats overcast 92.4 101.6 50.6 222 -4 80
+r3_night at:1222-1900:clear 86.4 88.9 48.4 86 12 84
+l5_sun at:0925-1130:clear 82.0 81.0 48.4 -38 4 80
+t1_rail overcast 92.95 77.35 48.0 122 -24 50
+r4_top overcast 92.3 104.6 51.0 236 -10 82
+r5_ceiling overcast 86.4 95.0 48.4 90 62 84

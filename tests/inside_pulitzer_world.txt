@@ -1,0 +1,8 @@
+# Pulitzer Hall's interior in its place on the campus
+o1_doors_far overcast -86.4 -152 43.0 90 3 60
+o2_door_near overcast -86.43 -141.2 43.0 90 3 70
+o3_lobby_out at:0925-1230:clear -84.6 -130.0 43.0 262 0 76
+o4_jamail_sun at:0925-1000:clear -70.6 -134.6 48.4 24 6 72
+o5_world_room at:0925-1500:clear -104.2 -122.8 48.5 218 4 78
+o6_night at:1222-1900:clear -57.3 -129.05 48.35 180 9 63
+o7_cafe at:0925-1530:clear -101.4 -138.6 42.8 206 2 78

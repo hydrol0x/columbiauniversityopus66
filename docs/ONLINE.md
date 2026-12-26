@@ -66,10 +66,22 @@ Closing the socket is logging out: the character then walks on by itself.
 
 Where such a character is follows from its id, the place and time it was left at and the clock alone, so that every browser shows the same without the server sending anything: time is cut into slots of ten minutes, which begin at another moment for everybody (hash(id)); every slot belongs to another place of the campus (Low Plaza, College Walk, South Lawn, Butler, Uris, Avery, Revson Plaza ...) and has five legs, one of 200 seconds to get there and four of 100 seconds about there. For each leg hash(id, leg) names a stop on the paths there (nav.bin); it walks from stop to stop at 1.2 to 1.5 m/s and spends the rest of the leg standing, looking about, or with its telephone. The first leg starts from where the player left. `src/stroll.cpp` is the function; `ONLINETEST=1 ./build/morningside` checks it.
 
+## Interiors
+
+Buildings one can enter (docs/INTERIORS.md) have a plan and a pack each. The plans are part of the first download; a pack (`inside/NAME-hash.pak`, .3 to 3 MB; `index.json` has the file under `inside.NAME`) is fetched when the player comes within 45 m of the building.
+
+    Module.needInside(name)                                 the engine asks (a function the page gives to createEngine)
+    on_inside(const char* name, const uint8_t* data, int size)      the page hands it over, size 0 if it could not be had; the engine copies it, unpacks some milliseconds a frame and sends it to the graphics card 512 KB a frame
+
+The shells are cut for the doors by `inside::open(world)`, the last step of `buildAll`. A world that is cooked beforehand has to be cooked after that step, with the models named `in_...`, and `inside::open` has to be called once more when it has been loaded: it then only reads the plans and finds the pieces by their names.
+
+Until it is there the doors stay shut and nobody can walk in. One building is kept at a time: about 25 MB on the graphics card and 5 MB beside it.
+
 ## The page and the engine
 
 C functions exported to the page (src/online.cpp); strings are UTF-8:
 
+    on_inside(const char* name, const uint8_t* data, int size)      (src/inside.cpp) see Interiors above
     on_clock(double unixNow)
     on_me(const char* look)                                 my own look
     on_spawn(float x, float y, float yawDeg)                a free place there. (0, -98), where new characters begin, or no number at all: anywhere on College Walk before Low Library, facing it
@@ -84,7 +96,7 @@ C functions exported to the page (src/online.cpp); strings are UTF-8:
     on_camera()                                             the key C: far, near, first person, and out again
     on_thumbs(int yes)                                      the player has no keyboard: no words about keys on the picture
     on_crowd(int most, int close)                           how many of the others are drawn at most (100), and how many of them with the full gait (8): less for weak devices
-    const float* on_state()                                 state, pitch, speed, heading, view, x, y, z (of the ground, smooth over steps), camera distance (0: first person), 1 when there is something to sit on right here, 2 while sitting; 1 while the engine's own menu or sheet of settings is open
+    const float* on_state()                                 state, pitch, speed, heading, view, x, y, z (of the ground, smooth over steps), camera distance (0: first person), 1 when there is something to sit on right here, 2 while sitting; 1 while the engine's own menu or sheet of settings is open; 1 while the note of a flag (key P) is being typed, which has the keys to itself. Each flag kept is a download: a zip with all flags of the walk so far
     const float* on_tags()                                  n, then n times: id, x, y (0..1 of the canvas, above the head), CSS pixels a metre has there, opacity (0 behind walls and behind somebody who stands in front), distance, 1 if logged out. The player's own, while they see themselves from outside, has id 0. Everybody within 60 m is told, those behind the camera with opacity 0
 
 on_keys(0) also lets go of the mouse pointer (without opening the engine's own menu, although the browser reports the pointer as free) and forgets keys that are down; on_keys(1) takes it again if it was held before; where the browser refuses that, no menu opens, and the next click gets it.
@@ -154,3 +166,28 @@ What is sent, and it must be exactly this:
 At most 2 KB; from one address 20 at once, then one a minute. The server adds the day, keeps the newest 5000 and nothing about who sent it. To read them: `curl -H "Authorization: Bearer $ADMIN_KEY" https://.../api/checks`.
 
 `node web/test/check.mjs` tries all of this in Chromium without the engine, by killing pages too.
+
+## The day that everybody shares
+
+Whoever enters sees the true date and hour of New York, worked out from the server's clock (`campusMoment`, src/campusday.cpp), and a weather that follows from the hour by a fixed rule: fronts come by every few days, in lots of three hours, and cold spells decide between rain and snow. It is not the weather outside, but everybody has the same, and nothing is sent for it. Every three minutes, every minute while the sun is low and every quarter of a minute while it rises or sets, the engine goes on to the hour that is then (`campusTime` in src/main.cpp) and the renderer blends from one to the next; another weather draws up over two to three minutes.
+
+Any change by hand (slider, keys `[ ]`, `V`, `1` to `6`, "Changes by itself") gives the player a day of their own; the row "Same as everybody" on the page "Weather" says which it is and leads back. "Fly" and "Everything faster" and their keys are not there in a browser.
+
+**The picture at the door** goes by the month in New York (`index.html` sets `data-season`, `style.css` names the files; a browser fetches only the one that is used): December to March, April and May, June to September, October and November (`still.jpg`, also the picture that others see when somebody shares the address). Made by `--shots` at 1920 x 1200 and 1000 x 1200, `--frames 40`, then WebP under 350 KB:
+
+```
+winter at:0115-1712:white 88 -104.7 1.7 180 6 43
+spring at:0417-1745:fair 84 -104.7 1.7 180 5 52
+summer at:0628-1800:fair 0 -42 7 -90 -5 60
+```
+
+`?at=SECONDS` (since 1970) lets the shared hour stand still, for tests and pictures: without a graphics card every new hour takes minutes of drawing. With `&pace=60` it runs from there, a minute in every second.
+
+**Light by the clock.** The bounce of the sun is kept from 21 places on its courses over the year, 0.8 MB each, and an hour needs the two to four round where the sun stands. So before one enters the page fetches the sky's part, those of the sun that make up five sixths of the present hour, and the lamps if they burn (at tiers 1 and 2 first in cells of four metres). The rest of this hour follows at once, that of all others when everything else is there, the nearest first (`hourNeeds` in web/loader.js, `Bounce::arrived`). The engine asks the page before it changes the hour (`needHour`); where something is missing the old light stands until `web_light` says that it has come. The light of the grey looks as filmed (5 to 12 MB) is fetched when somebody chooses one.
+
+| before one enters, MB | by day | by night | at dusk, at most |
+|---|---|---|---|
+| tier 0 | 71.5 to 73.3 | 73.8 | 77.5 |
+| tier 1 | 169.9 to 171.8 | 172.2 | 175.9 |
+
+`tools/web_bundle.py` packs what is waited for once more and tighter, without loss; with `pip install zopfli` one or two percent tighter still (the numbers above), which takes some minutes the first time.

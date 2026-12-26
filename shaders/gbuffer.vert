@@ -108,6 +108,8 @@ float stirred(vec3 p, vec3 a, float v) {
     float k = smoothstep(.4, 9., v), up = step(.5, a.z), s = mix(dot(p.xy, vec2(-a.y, a.x)), dot(p.xy, vec2(.7)), up), z = mix(p.z, dot(p.xy, vec2(-.7, .7)), up);
     return .09 * k * mix(dot(uWind.xy, a.xy) / max(length(uWind.xy), .01), .25, up) + (.006 + .05 * k) * mix(1., .4, up) * (.65 * sin(s * 2.1 + z * 2.7 - WINDT * 4.1) + .35 * sin(s * 4.3 - z * 3.1 - WINDT * 7.3)); }
 #endif
+// what lies in the opening of a window behind which the true room stands (inside.cpp): its dark pane, and what was behind it
+bool trueRoom(vec3 p, bool pane) { int n = int(uWinLo.w + .5); if (n == 0 || any(lessThan(p, uWinLo.xyz)) || any(greaterThan(p, uWinHi.xyz))) return false; for (int k = 0; k < 64; k += 2) { if (k >= n) break; vec3 d = p - uWin[k].xyz; vec4 e = uWin[k + 1]; float l = length(e.xy); e.xy /= l; float y = d.y * e.x - d.x * e.y; float m = pane ? l - 1. : -.004 /* the reveals stay */; if (abs(d.x * e.x + d.y * e.y) < uWin[k].w + m && y < e.w + .01 && y > (pane ? -.16 : .019) && d.z > -m && d.z < e.z + m) return true; } return false; }
 void main() {
 #ifdef INSTMAP
   #ifdef MULTI
@@ -137,7 +139,7 @@ void main() {
         float low = max(0., ax.w * -.965 - q.y); q.y += low; p.x += sign(p.x) * low * .5 * step(.5, abs(n.x)); if (fr) { float xc = sign(p.x) * CX[uCar], sc = cos(steer), ss = sin(steer), x = p.x - xc; p.x = xc + x * sc - q.x * ss; q.x = x * ss + q.x * sc; n.xy = vec2(n.x * sc - n.y * ss, n.x * ss + n.y * sc); } p.yz = q + vec2(fr ? ax.x : ax.y, ax.w); ln = n; }
   #endif
     if (uCar > 0) { L = p; p *= iS.z; p.z += dot(p.xy, iS.xy); n = normalize(vec3(n.xy - iS.xy * n.z, n.z)); int sw = int(iE.x * 255. + .5); if ((sw & 4) != 0 && uMisc2.x < .5 || (sw & 8) != 0 && uMisc2.x > .5) p = vec3(0); }      // stands on the slope of the street; some are on their way only in the evening, others only by day
-    else if (uKind == 0) { bool lies = iS.x > 50.; vec2 st = lies ? vec2(0.) : iS.xy; p = vec3(p.x * iS.z + aUV.x * st.x, p.y * iS.z, p.z * iS.z + aUV.y * st.y + cy * st.x); L = p; if (lies) { st = vec2(iS.x - 100., iS.y); p.z += dot(p.xy, st); n = normalize(vec3(n.xy - st * n.z, n.z)); }      // a bench or a row of bins on sloping ground: moves.txt, settle.cpp
+    else if (uKind == 0) { bool lies = iS.x > 50.; vec2 st = lies ? vec2(0.) : iS.xy; p = vec3(p.x * iS.z + aUV.x * st.x, p.y * iS.z, p.z * iS.z + aUV.y * st.y + cy * st.x); L = p; if (mat == GLASS && abs(aE.x * 255. - 128.) < .5 && abs(aE.y * 255. - 20.) < .5) L.xz = aUV; /* a pane in the leaf of a door that swings (inside.cpp) */ if (lies) { st = vec2(iS.x - 100., iS.y); p.z += dot(p.xy, st); n = normalize(vec3(n.xy - st * n.z, n.z)); }      // a bench or a row of bins on sloping ground: moves.txt, settle.cpp
   #if KIND == 0
         if (iE.w > 0.) { int e = int(iE.w * 255. + .5); float d = float(e & 15) * .39269908, t = float(e >> 4) * .0034907; vec2 l = t * vec2(cos(d), sin(d)); p.xy += l * p.z; n = normalize(vec3(n.xy, n.z - dot(n.xy, l))); }      // out of plumb: src/lean.cpp
         if (mat == FABRICM && aE.w < .5 && aUV.y < -.5 && iS.x > .1 && iS.x < 50.) { vec2 h = fract(iS.w * vec2(73.17, 419.3) + iP.z * vec2(.37, .71) + dot(iP.xy, vec2(.113, .217))); p.z += p.x * (h.x < .35 ? (h.y - .5) * .044 : (h.y - .5) * .008); }      // the lower edge of a shade: one in three hangs crooked, by up to 1.3 degrees
@@ -201,6 +203,12 @@ void main() {
     vUV = uv; vMat = mat; vCa = mat < 3 || mat == 10 || (mat > 26 && mat < 33) ? keep : aE.w;
   #endif
     gl_Position = uLVP * vec4(p, 1.);
+  #if KIND == 0
+    if (trueRoom(p, mat == GLASS || mat == CURTAIN || mat == LITROOM)) gl_Position = vec4(2., 2., 2., 1.);
+  #endif
+  #ifndef INST
+    if ((uIn0.w > 0. || uIn1.w > 1.5) && aE.z < .002 && mat != CITYWALL && all(greaterThan(p, uIn0.xyz)) && all(lessThan(p, uIn1.xyz))) gl_Position = vec4(2., 2., 2., 1.);      // nor does a lit set shade the true rooms while they are shown
+  #endif
   #if defined(INST) && KIND == 3
     if (uCar > 0 && mat == RUBBERM && ln.z > .9 && L.z < .06) gl_Position = vec4(2., 2., 2., 1.);      // the dark patch painted on the road under a car (car.glsl) is no thing that could throw a shadow: it made a box of it
   #endif
@@ -240,6 +248,15 @@ void main() {
     vLN = ln; vNow = vWas = vec4(0.);
     if (uCar > 0 && gone_ > 0.) { vec2 f = vec2(yw.y, -yw.x); float back = gone_, turn = gone_ * tan(steer) / max(ax.y - ax.x, 1.); vec2 r = p.xy - iP.xy; vec3 was = vec3(iP.xy - f * back + vec2(r.x + r.y * turn, r.y - r.x * turn), p.z); vNow = uCurVP * vec4(p, 1.); vWas = uPrevVP * vec4(was, 1.); }
   #endif
+  #endif
+#endif
+#ifndef SHADOW
+  #ifndef CLEARPANES      // the clear panes that take the place of the dark ones stay
+    if (trueRoom(p, mat == GLASS || mat == CURTAIN || mat == LITROOM)) gl_Position = vec4(2., 2., 2., 1.);
+  #endif
+    bool within = uIn0.w > 0. && all(greaterThan(p, uIn0.xyz)) && all(lessThan(p, uIn1.xyz)); if (within && (mat == GLASS || mat == CURTAIN || mat == LITROOM)) gl_Position = vec4(2., 2., 2., 1.);
+  #ifndef INST
+    bool shown = uIn1.w > 1.5 && all(greaterThan(p, uIn0.xyz)) && all(lessThan(p, uIn1.xyz)); if ((within || shown) && aE.z < .002 && mat != CITYWALL) gl_Position = vec4(2., 2., 2., 1.);      // what stands lit behind glass for those outside (it carries its own light, see gbuffer.frag): within, the interior stands in its place
   #endif
 #endif
 #ifdef INST

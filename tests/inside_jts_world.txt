@@ -1,0 +1,12 @@
+# Jewish Theological Seminary with the whole campus round it (--shots)
+w1_corner overcast -124.0 385.0 31.0 45 14 66
+w2_gate overcast -112.6 396.8 30.7 45 6 74
+w11_passage overcast -108.6 400.9 30.65 45 6 78
+w3_court_am at:0925-1000:clear -90.0 412.6 30.65 8 14 82
+w4_garden at:0925-1530:clear -84.0 410.6 30.65 92 4 76
+w5_night at:1222-1900:clear -63.0 413.6 30.65 178 8 80
+w6_auditorium overcast -65.6 396.4 31.95 14 2 82
+w7_auditorium_back at:0925-1000:clear -50.6 397.4 31.2 164 8 82
+w8_library at:0925-1530:clear -57.2 411.2 30.65 34 4 80
+w9_upper overcast -51.2 410.8 34.65 122 -4 80
+w10_seats overcast -55.4 404.8 31.0 206 -14 66

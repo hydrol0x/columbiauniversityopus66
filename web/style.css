@@ -31,7 +31,10 @@ button.plain:hover{color:#fff;text-decoration:underline;text-underline-offset:4p
 
 /* ---- the door */
 #door{position:fixed;inset:0;z-index:20;display:flex;background:var(--deep)}
-#photo{position:absolute;inset:0 0 0 500px;background:url(still.jpg) 50% 45%/cover}
+/* the campus as it looks in this month (index.html): a browser fetches only the picture that is used. Made with --shots, see docs/ONLINE.md */
+html{--still:url(still.jpg) 50% 45%/cover;--tall:url(still-tall.jpg) 50% 43%/cover}
+html[data-season=winter]{--still:url(still-winter.webp) 50% 50%/cover;--tall:url(still-winter-tall.webp) 50% 50%/cover}html[data-season=spring]{--still:url(still-spring.webp) 50% 50%/cover;--tall:url(still-spring-tall.webp) 50% 50%/cover}html[data-season=summer]{--still:url(still-summer.webp) 50% 50%/cover;--tall:url(still-summer-tall.webp) 50% 45%/cover}
+#photo{position:absolute;inset:0 0 0 500px;background:var(--still)}
 #photo::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(12,24,34,.72),rgba(12,24,34,0) 24%)}
 #panel{position:relative;width:min(500px,100%);height:100%;overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:26px;padding:calc(44px + var(--top)) 48px calc(28px + var(--bottom)) calc(48px + var(--left));background:var(--deep);scrollbar-width:thin;scrollbar-color:var(--line) transparent}
 #panel>*{flex:none}
@@ -180,7 +183,7 @@ body.quiet #pads,body.quiet #stick{visibility:hidden}
 @media (min-width:761px) and (min-height:860px){#panel{gap:32px;padding-top:calc(56px + var(--top))}h1{font-size:54px}#form{gap:24px}#panel.photo{gap:26px;padding-top:44px}#panel.photo #form{gap:18px}}
 @media (max-width:760px){
   #panel{--pad:22px;width:100%;padding:calc(13vh + var(--top)) calc(var(--pad) + var(--right)) calc(16px + var(--bottom)) calc(var(--pad) + var(--left));gap:18px}
-  #photo{left:0;bottom:auto;height:31vh;background:url(still-tall.jpg) 50% 43%/cover}#photo::after{background:linear-gradient(180deg,rgba(12,24,34,0) 45%,var(--deep) 98%)}#panel{background:none}#panel.photo{background:linear-gradient(180deg,rgba(12,24,34,.55),rgba(12,24,34,.9) 20vh)}
+  #photo{left:0;bottom:auto;height:31vh;background:var(--tall)}#photo::after{background:linear-gradient(180deg,rgba(12,24,34,0) 18%,rgba(12,24,34,.66) 60%,var(--deep) 98%)}#panel{background:none}#panel.photo{background:linear-gradient(180deg,rgba(12,24,34,.55),rgba(12,24,34,.9) 20vh)}
   body.over #panel{background:linear-gradient(180deg,rgba(12,24,34,.7),var(--deep) 16vh)}body.loading #photo{height:auto;bottom:0}
   #mast{margin-top:auto}#fetching{margin-top:0}
   h1{font-size:40px}#lead{margin-top:8px}#form{gap:14px}#crowd:not(:empty){display:inline}

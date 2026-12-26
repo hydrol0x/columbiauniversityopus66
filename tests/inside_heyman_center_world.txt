@@ -1,0 +1,5 @@
+# Heyman Center with the whole campus: name light x y z yaw pitch fov
+doors open
+y1_court overcast 259.4 29.0 51.2 92 4 66
+y2_west overcast 242.5 45.6 51.2 0 0 66
+y3_common sun 256.2 41.4 54.0 220 -2 84

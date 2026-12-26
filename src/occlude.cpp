@@ -1,5 +1,6 @@
 // Leaves out what stands behind buildings. A 1 m map of solid building columns is made from the finished walls and roofs when the world loads; every frame the
 // horizon those columns draw around the eye is traced outwards, and a box whose top stays under that horizon in every direction it covers cannot be seen.
+#include "inside.h"
 #include "render.h"
 #include <cstring>
 float roofAt(vec2 q, int skip);
@@ -9,8 +10,8 @@ static int ringOf(float d) { return d < 138 ? int((d - 3.f) / 1.5f) : d < 378 ? 
 void Occluder::build(const World& w) {
     auto& m = w.st; size_t nt = m.i.size() / 3; std::vector<float> top(size_t(GW) * GH, -1e9f); std::vector<uint8_t> wall(top.size(), 0), foot(top.size(), 0); std::vector<float> gz(top.size(), -1e9f);
     parallelFor(GH, [&](int j) { for (int i = 0; i < GW; i++) foot[size_t(j) * GW + i] = roofAt({OX + i + .5f, OY + j + .5f}, -1) > -1e8f; }, 32);
-    for (size_t t = 0; t < nt; t++) {
-        vec3 a = m.v[m.i[t * 3]].p, b = m.v[m.i[t * 3 + 1]].p, c = m.v[m.i[t * 3 + 2]].p; float x0 = std::min({a.x, b.x, c.x}) - OX, x1 = std::max({a.x, b.x, c.x}) - OX, y0 = std::min({a.y, b.y, c.y}) - OY, y1 = std::max({a.y, b.y, c.y}) - OY; if (x1 < 1 || y1 < 1 || x0 > GW - 2 || y0 > GH - 2) continue;
+    auto solid = [&](vec3 a, vec3 b, vec3 c) {
+        float x0 = std::min({a.x, b.x, c.x}) - OX, x1 = std::max({a.x, b.x, c.x}) - OX, y0 = std::min({a.y, b.y, c.y}) - OY, y1 = std::max({a.y, b.y, c.y}) - OY; if (x1 < 1 || y1 < 1 || x0 > GW - 2 || y0 > GH - 2) return;
         float det = (b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y), area = length(cross(b - a, c - a));
         if (std::fabs(det) > .05f * area) {         // roofs and floors: highest surface over each cell centre
             for (int j = std::max(0, int(y0)); j <= std::min(GH - 1, int(y1)); j++) for (int i = std::max(0, int(x0)); i <= std::min(GW - 1, int(x1)); i++) { float px = OX + i + .5f - a.x, py = OY + j + .5f - a.y, u = (px * (c.y - a.y) - (c.x - a.x) * py) / det, v = ((b.x - a.x) * py - px * (b.y - a.y)) / det; if (u < 0 || v < 0 || u + v > 1) continue; float& z = top[size_t(j) * GW + i]; z = std::max(z, a.z + (b.z - a.z) * u + (c.z - a.z) * v); }
@@ -19,7 +20,10 @@ void Occluder::build(const World& w) {
             float lo = std::min({a.z, b.z, c.z}), hi = std::max({a.z, b.z, c.z}); if (lo > g + 3 || hi < g + 1) continue; vec3 e[3] = {a, b, c};
             for (int k = 0; k < 3; k++) { vec3 p = e[k], q = e[(k + 1) % 3]; if (std::max(p.z, q.z) < g + 1 || std::min(p.z, q.z) > g + 3) continue; int n = 1 + int(length(vec2{q.x - p.x, q.y - p.y}) * 3); for (int s = 0; s <= n; s++) { float f = float(s) / n; int i = int(p.x + (q.x - p.x) * f - OX), j = int(p.y + (q.y - p.y) * f - OY); if (i >= 0 && j >= 0 && i < GW && j < GH) wall[size_t(j) * GW + i] = 1; } } }
         }
-    }
+    };
+    for (size_t t = 0; t < nt; t++) solid(m.v[m.i[t * 3]].p, m.v[m.i[t * 3 + 1]].p, m.v[m.i[t * 3 + 2]].p);
+    // what the rooms cut out of a house (inside.cpp: doors, their frames, panes) closes it as before; without it the search below ran in at the door and the whole house hid nothing any more
+    for (size_t k = 0; k < w.protos.size(); k++) if (w.protos[k].name.rfind("in_", 0) == 0) for (auto& q : w.inst[k]) { auto& M = w.protos[k].lod[0]; const float c = std::cos(q.yaw), s = std::sin(q.yaw); auto at = [&](uint32_t i) { const vec3 v = M.v[i].p * q.scale; return q.p + vec3{v.x * c - v.y * s, v.x * s + v.y * c, v.z}; }; for (size_t t = 0; t + 2 < M.i.size(); t += 3) solid(at(M.i[t]), at(M.i[t + 1]), at(M.i[t + 2])); }
     for (int j = 868; j < 885; j++) for (int i = 445; i < 496; i++) { float& z = top[size_t(j) * GW + i]; z = std::min(z, 83.1f); }      // the cage on the roof of Uris Hall stands on legs (b_uris.cpp): one looks through under it
     // porches, arcades and passages are reached from outside without crossing a wall, so they are not solid
     for (int j : {778, 779, 780}) wall[size_t(j) * GW + 540] = 1;      // the great door of St Paul's hangs apart from the walls (b_chapel_inside.cpp)
@@ -36,9 +40,10 @@ void Occluder::build(const World& w) {
 void Occluder::look(vec3 e) {
     const float still = tierNow() < 2 ? .3f : 0.f;      // on small devices the horizon of a place a step away does: the columns are taken half a metre lower than they are, and this is the dearest thing a walking eye asks for
     if (h.empty() || (on && std::fabs(e.x - eye.x) <= still && std::fabs(e.y - eye.y) <= still && std::fabs(e.z - eye.z) <= still * .3f)) return; eye = e; int i = int(e.x - OX), j = int(e.y - OY); on = !(i >= 0 && j >= 0 && i < GW && j < GH && h[size_t(j) * GW + i] > e.z);
+    inside::Box own; const bool in = inside::within(e, &own); if (in) { on = true; own.lo = own.lo - vec3{3, 3, 0}; own.hi = own.hi + vec3{3, 3, 0}; }      // the walls round the eye have doors and windows
     // hz lies ring by ring, all directions side by side: whoever asks (hidden) looks along one ring
     static std::vector<vec2> way; static float at[RINGS]; if (way.empty()) { for (int k = 0; k < RINGS; k++) at[k] = ringAt(k); way.resize(AZ); for (int a = 0; a < AZ; a++) { const float t = (a + .5f) * 2 * PI / AZ; way[size_t(a)] = {std::cos(t), std::sin(t)}; } }
-    parallelFor(AZ / 16, [&](int b) { float r[16][RINGS]; for (int q = 0; q < 16; q++) { const float cx = way[size_t(b * 16 + q)].x, cy = way[size_t(b * 16 + q)].y; float m = -1e9f; for (int k = 0; k < RINGS; k++) { const float d = at[k]; int i = int(std::floor(e.x + cx * d - OX)), j = int(std::floor(e.y + cy * d - OY)); if (i >= 0 && j >= 0 && i < GW && j < GH) { float z = h[size_t(j) * GW + i]; if (d > 60) z = std::max(z, land[size_t(j / 3) * size_t(GW / 3) + size_t(i / 3)]); m = std::max(m, (z - e.z) / d); } r[q][k] = m; } }
+    parallelFor(AZ / 16, [&](int b) { float r[16][RINGS]; for (int q = 0; q < 16; q++) { const float cx = way[size_t(b * 16 + q)].x, cy = way[size_t(b * 16 + q)].y; float m = -1e9f; for (int k = 0; k < RINGS; k++) { const float d = at[k]; int i = int(std::floor(e.x + cx * d - OX)), j = int(std::floor(e.y + cy * d - OY)); if (in && e.x + cx * d > own.lo.x && e.x + cx * d < own.hi.x && e.y + cy * d > own.lo.y && e.y + cy * d < own.hi.y) { r[q][k] = m; continue; } if (i >= 0 && j >= 0 && i < GW && j < GH) { float z = h[size_t(j) * GW + i]; if (d > 60) z = std::max(z, land[size_t(j / 3) * size_t(GW / 3) + size_t(i / 3)]); m = std::max(m, (z - e.z) / d); } r[q][k] = m; } }
         for (int k = 0; k < RINGS; k++) for (int q = 0; q < 16; q++) hz[size_t(k) * AZ + size_t(b * 16 + q)] = r[q][k]; }, 6);
 }
 // Good to a fiftieth of the step between two directions, and five times as fast; thousands of boxes ask in every frame.

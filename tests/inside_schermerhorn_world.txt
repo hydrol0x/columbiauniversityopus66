@@ -1,0 +1,5 @@
+# Schermerhorn Hall on the campus: name light x y z yaw pitch fov
+o1_door overcast 86.8 71.0 48.4 90 8 70
+o2_gallery overcast 86.8 82.0 51.1 270 -8 80
+o3_501 overcast 92.3 104.2 51.0 236 -10 82
+o4_night at:1222-1900:clear 86.8 69.0 48.3 90 10 70

@@ -5,7 +5,7 @@ struct Bvh {
     struct Node { vec3 lo; uint32_t first; vec3 hi; uint32_t count; };       // count == 0: inner node, children at first, first + 1
     struct Tri { vec3 a, e1, e2; uint32_t id; };
     struct Hit { float t = 1e30f; uint32_t id = 0; vec3 n; bool back = false; };
-    std::vector<Node> nodes; std::vector<Tri> tris;
+    std::vector<Node> nodes; std::vector<Tri> tris; const Bvh* also = nullptr;      // a second mesh that counts as part of this one: the interior one is in (inside.cpp)
     // A finished tree in less than half the room, for a cooked world (walkArk in cook.cpp): places as whole steps, each once, boxes in 65535ths of the whole, rounded outwards. Such trees stand side by side, and beside the one above
     struct Light {
         struct Knot { uint16_t lo[3], hi[3]; uint32_t first; };                  // first: sixteen times the number of the first triangle or child, and how many triangles, 0 for a knot with two children
@@ -21,10 +21,10 @@ struct Bvh {
     void build(const std::vector<vec3>& v, const std::vector<uint32_t>& ids, uint32_t leaf = 3, std::vector<uint32_t>* order = nullptr);  // three vertices per triangle; so many of them share a box. order: which triangle of v stands where
     void fill(const std::vector<vec3>& v, const std::vector<uint32_t>& ids, const std::vector<uint32_t>& order);      // triangles and boxes, when only the tree itself stands (first and count of the nodes) and the order: the end of build(), and all that a kept one needs (player.cpp)
     bool trace(vec3 o, vec3 d, float tmax, Hit& h) const;                      // closest hit
-    bool occluded(vec3 o, vec3 d, float tmax) const;
+    bool occluded(vec3 o, vec3 d, float tmax) const; bool alone(vec3 o, vec3 d, float tmax, Hit& h) const;      // closest hit without `also`
     template <class F> void query(vec3 lo, vec3 hi, F fn) const {
         for (auto& l : light) walk(l.knots.size(), [&](uint32_t k) { return l.node(k); }, [&](uint32_t k) { return l.tri(k); }, lo, hi, fn);
-        walk(nodes.size(), [&](uint32_t k) -> const Node& { return nodes[k]; }, [&](uint32_t k) -> const Tri& { return tris[k]; }, lo, hi, fn); }
+        if (also) also->query(lo, hi, fn); walk(nodes.size(), [&](uint32_t k) -> const Node& { return nodes[k]; }, [&](uint32_t k) -> const Tri& { return tris[k]; }, lo, hi, fn); }
 private:
     template <class N, class T, class F> static void walk(size_t many, N node, T tri, vec3 lo, vec3 hi, F& fn) {
         if (!many) return; uint32_t st[64]; int s = 0; st[s++] = 0;

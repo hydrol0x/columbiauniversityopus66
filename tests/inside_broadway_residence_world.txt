@@ -1,0 +1,5 @@
+# Broadway Residence Hall with the whole campus: name light x y z yaw pitch fov
+doors open
+b1_front overcast -84.4 -271.2 39.6 269 8 70
+b2_side sun -80.0 -274.2 39.7 222 6 70
+b4_sky sun -106.2 -313.4 79.0 236 -4 80
