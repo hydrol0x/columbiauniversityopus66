@@ -165,12 +165,6 @@ void groundWest(World& w, Rng& g) {
       static const float Y[4] = {166.15f, 165.00f, 163.45f, 162.25f}; for (int k = 0; k < 4; k++) posterCase(q, V(Y[k]), 47.78f, k); }
 }
 
-// floor of the walk below the overhang (the city's plan leaves a hole there): slabs between brick bands that go on in line with those of the plaza
-void walkFloor(World& w) {
-    auto& m = w.st; m.frame({0, 0, 0}); m.tint = {}; const float z = 46.286f, x0 = 48.60f, x1 = 52.2f, y0 = 126.8f, y1 = 161.2f, a = 48.66f, b = 51.06f; auto flat = [&](float xa, float ya, float xb, float yb, float h, Mat k) { m.quad({xa, ya, h}, {xb, ya, h}, {xb, yb, h}, {xa, yb, h}, k); };
-    flat(x0, y0, x1, y1, z, M_HERRINGBONE); for (int k = 0; k < 10; k++) { const float c = std::max(y0, 124.98f + 3.6f * k), d = 127.78f + 3.6f * k; flat(a, c, b, d, z + .004f, M_SLAB); }
-}
-
 // ---- the south tower -------------------------------------------------------------------------------------------------
 void tower(World& w, Rng& g) {
     auto& m = w.st; const float XT = 40.5f, YB = 127.45f, YG = 124.33f, X2 = 77.3f, zb = 52.65f, zc = 79.0f; const float J[9] = {zb, 53.8f, 57.7f, 61.65f, 65.6f, 69.5f, 73.45f, 77.4f, zc}; const std::vector<float> zs(J, J + 9);
@@ -292,7 +286,7 @@ void plant(World& w) {
 void build(World& w) {
     if (Building* b = hero(w, 1089234)) b->hero = true;
     Rng g(1977); protos(w); { Wall f(w, XW, YN, -PI / 2); screen(w, f, true, g); } { Wall f(w, XE, YS, PI / 2); screen(w, f, false, g); }
-    soffit(w); groundWest(w, g); walkFloor(w); tower(w, g); passage(w, g); body(w, g); plant(w); w.st.frame({0, 0, 0}); w.st.tint = {};
+    soffit(w); groundWest(w, g); tower(w, g); passage(w, g); body(w, g); plant(w); w.st.frame({0, 0, 0}); w.st.tint = {};
 }
 }
 static Own reg({1089234}, build);
