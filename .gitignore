@@ -12,4 +12,4 @@ assets/bake/
 assets/cache/
 bench.txt
 crash.txt
-flags/
+/flags/
