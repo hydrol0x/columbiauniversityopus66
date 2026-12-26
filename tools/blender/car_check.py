@@ -20,7 +20,8 @@ def check(S,c,P,tol=.0003,clear=.024):
                 if np.sign(((e2['mouth'][k2,0]-P2)*B2).sum(1).mean())==sa: continue
                 lo,hi=max(t.min(),t2.min())+clear,min(t.max(),t2.max())-clear; o=np.argsort(t); o2=np.argsort(t2); g=np.arange(lo,hi,.010)
                 if len(g)<2: continue
-                at=lambda V,tt,oo:np.stack([np.interp(g,tt[oo],V[oo][:,j]) for j in range(3)],1); Pg,Tg,Ng,Bg=x.frame(g); d=at(X,t,o)-at(Y,t2,o2); d=d-(d*Tg).sum(1,keepdims=True)*Tg; w.append(np.linalg.norm(d,axis=1))
+                at=lambda V,tt,oo:np.stack([np.interp(g,tt[oo],V[oo][:,j]) for j in range(3)],1); Pg,Tg,Ng,Bg=x.frame(g); d=at(X,t,o)-at(Y,t2,o2); d=d-(d*Tg).sum(1,keepdims=True)*Tg; d=d-(d*Ng).sum(1,keepdims=True)*Ng;      # across the surface only
+                w.append(np.linalg.norm(d,axis=1))
                 if p.sink==p2.sink: h=((at(G[k,0],t,o)-at(e2['mouth'][k2,0],t2,o2))*Ng).sum(1); st.append(np.abs(h))
         if not w: ok&=say(False,'%s: no two sides found'%n); continue
         w=np.concatenate(w)*1e3; s=np.concatenate(st).max()*1e3 if st else np.nan; good=abs(w-x.gap*1e3).max()<=tol*1e3 and not s>.3; rows.append((WHERE.get(n,n),x.gap*1e3,w.mean(),w.min(),w.max(),s,len(w),good)); ok&=good
