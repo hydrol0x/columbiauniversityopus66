@@ -23,11 +23,11 @@ They are sorted by the fault behind them, so that a fault is mended at its cause
 | 22 | bars and stubs beside the concrete slab | mended on panes60, seen in a picture |
 | 25 | black bar into the kerb | mended on panes60, seen in a picture |
 | 27 | brick strip ends at the wall, bond cut askew | partly; comes with the new paving generator (branch paving-planner) |
-| 31 | foot of the pier and kerb end cut into brick at random | |
-| 32 | double lines and black wedge along the kerb | |
-| 33 | kerb ends abruptly, brick corner broken | |
-| 42 | three concretes meet at odd angles | |
-| 43 | boards of two directions meet without a trimmer | |
+| 31 | foot of the pier and kerb end cut into brick at random | mended on panes60, seen in a picture |
+| 32 | double lines and black wedge along the kerb | mended on panes60, seen in a picture |
+| 33 | kerb ends abruptly, brick corner broken | mended on panes60, seen in a picture |
+| 42 | three concretes meet at odd angles | better, joints straight; two tones of concrete left |
+| 43 | boards of two directions meet without a trimmer | mended on panes60, seen in a picture |
 | 54 | thin strips and slabs before the glass front do not line up | |
 | 56 | square of another brick in the court | |
 | 59 | black strip lying on the slabs | |
@@ -73,8 +73,8 @@ They are sorted by the fault behind them, so that a fault is mended at its cause
 | 16 | short lines on the wall that belong to nothing | mended on panes60, seen in a picture |
 | 24 | cellar grille stands in the brick | mended on panes60, seen in a picture |
 | 28 | plinth and garden wall meet without an end | |
-| 46 | two fence surfaces fight, wide white stripes | |
-| 50 | gap in the beam, louvres do not reach it | |
+| 46 | two fence surfaces fight, wide white stripes | better, gaps between the slats left |
+| 50 | gap in the beam, louvres do not reach it | mended on panes60, seen in a picture |
 | 51 | beam rests on the air conditioner, open end above the window | |
 | 53 | stairs beside the Northwest Corner Building: loose treads, no soffits | |
 | 57 | joints of the coping run askew | |
@@ -105,16 +105,16 @@ They are sorted by the fault behind them, so that a fault is mended at its cause
 |---|---|---|
 | 23 | post with the push plate is a plain box | mended on panes60, seen in a picture |
 | 29 | porch steps are plain blocks | steps right, open gap at the plinth beside them |
-| 30 | doors with a stone frame that is only a box | |
+| 30 | doors with a stone frame that is only a box | stone box gone, a strip of brick hangs across the door: in work |
 | 34 | portal of Havemeyer: flat mouldings, plain ceiling | |
-| 36 | blue sign with white lines | |
+| 36 | blue sign with white lines | mended on panes60, seen in a picture |
 | 37 | louvre of the wall: flat grey, no wear | |
-| 40 | little court: plain boards, white floor | |
-| 41 | blank grey rectangles on the wall | |
+| 40 | little court: plain boards, white floor | floor right, walls beside it still too white |
+| 41 | blank grey rectangles on the wall | not right yet |
 | 45 | little house on the deck: door, switch box and shape too simple | mended on panes60, seen in a picture |
 | 47 | concrete house behind the fence: a box | |
 | 48 | grey double door | |
-| 49 | paper with grey lines, glass edge | |
+| 49 | paper with grey lines, glass edge | mended on panes60, seen in a picture |
 | 52 | air conditioners from below | |
 | 55 | entrance of Pupin: plain frame, clean glass | |
 | 63 | brick house with vents, yellow board | |
@@ -143,8 +143,8 @@ They are sorted by the fault behind them, so that a fault is mended at its cause
 
 | No. | What is wrong | State |
 |---|---|---|
-| 38 | floor before the gym ice blue, wall white | built on panes60, not yet seen in a picture |
-| 39 | stairs of the gym: grey sheet at the wall, tones | built on panes60, not yet seen in a picture |
+| 38 | floor before the gym ice blue, wall white | mended on panes60, seen in a picture |
+| 39 | stairs of the gym: grey sheet at the wall, tones | mended on panes60, seen in a picture |
 | 125 | benches pure white, too simple | built on panes60, not yet seen in a picture |
 | 126 | steps of International Affairs white, ramp thin | built on panes60, not yet seen in a picture |
 | 131 | white steps, plain walls of East Campus | built on panes60, not yet seen in a picture |
@@ -178,7 +178,7 @@ They are sorted by the fault behind them, so that a fault is mended at its cause
 | No. | What is wrong | State |
 |---|---|---|
 | 35 | tub and clipped ball: coarse leaves | |
-| 44 | shrub with leaves in all colours, flat | built on panes60, not yet seen in a picture |
+| 44 | shrub with leaves in all colours, flat | mended on panes60, seen in a picture |
 | 67 | planter with yellow paper leaves, coarse grille | |
 | 121 | ground cover lime green | |
 
