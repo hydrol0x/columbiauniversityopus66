@@ -18,7 +18,7 @@ using namespace fk;
 void plantRow(World& w, const char* species, vec2 a, vec2 b, float wd, float h, Tint t, float z);      // area_shrubs.cpp
 namespace {
 typedef std::vector<Op> Ops; typedef std::vector<vec2> Path;
-const Mat LSM = M_LIMESTONE, TCM = M_PALESTONE; const Tint IRONT{34, 35, 37}, SASH5{44, 42, 41}, BLUE{168, 168, 170};
+const Mat LSM = M_LIMESTONE, TCM = M_PALESTONE; const Tint IRONT{34, 35, 37}, SASH5{44, 42, 41}, BLUE{162, 150, 138};
 Tint sh(Tint t, float k) { return mas::shade(t, k); }
 // ---- courses and parapets ------------------------------------------------------------------------------------------------------------------------
 std::vector<Prof> lift(const mas::Mould& M, float z) { auto p = mas::profOf(M); for (auto& q : p) q.z += z; return p; }
@@ -186,7 +186,7 @@ void court423(World& w) {
     for (float x : {167.66f, 172.36f}) { boxW(w, {x - .23f, 229.60f, ZC - .02f}, {x + .23f, 230.06f, ZC + .28f}, M_CONCRETE, {206, 202, 192}, 32); w.put("n20_lamp3", {x, 229.83f, ZC + .28f}, x < 170 ? .4f : -.5f); w.lights.push_back({{x, 229.83f, ZC + 2.7f}, 9, WARM, 1100, .30f, 1}); }
     for (float x : {167.44f, 171.08f}) { w.put("n20_lamp1", {x, 242.16f, ZC}); w.lights.push_back({{x, 242.10f, ZC + 2.1f}, 7, WARM, 650, .30f, 1}); } w.lights.push_back({{169.44f, 244.6f, ZD + 2.7f}, 6, WARM, 500, .30f, 2});
     // plants: two round pots, a square box and a long one, a garden bench
-    for (vec3 p : {vec3{167.92f, 238.75f, .80f}, vec3{170.78f, 234.1f, .95f}}) { w.put("n20_pot", {p.x, p.y, ZC}, p.y, 0, 0, {}, 1.04f); plant(w, "box", p.x, p.y, .36f, .62f * p.z, {}, ZC + .57f); } auto box = [&](float x0, float y0, float x1, float y1, float h) { const Tint q{212, 208, 198}; boxW(w, {x0 + .02f, y0 + .02f, ZC}, {x1 - .02f, y1 - .02f, ZC + h - .06f}, M_PAINT, q, 16 | 32); boxW(w, {x0, y0, ZC + .13f}, {x1, y1, ZC + .165f}, M_PAINT, q, 0); for (int k = 0; k < 4; k++) boxW(w, {k == 1 ? x1 - .05f : x0 - .02f, k == 3 ? y1 - .05f : y0 - .02f, ZC + h - .07f}, {k == 0 ? x0 + .05f : x1 + .02f, k == 2 ? y0 + .05f : y1 + .02f, ZC + h}, M_PAINT, q, 0); m.frame({0, 0, 0}); m.tint = {92, 76, 62}; m.quad({x0, y0, ZC + h - .05f}, {x1, y0, ZC + h - .05f}, {x1, y1, ZC + h - .05f}, {x0, y1, ZC + h - .05f}, M_SOIL); m.tint = {}; };
+    for (vec3 p : {vec3{167.92f, 238.75f, .80f}, vec3{170.78f, 234.1f, .95f}}) { w.put("n20_pot", {p.x, p.y, ZC}, p.y, 0, 0, {}, 1.04f); plant(w, "box", p.x, p.y, .36f, .62f * p.z, {}, ZC + .57f); } auto box = [&](float x0, float y0, float x1, float y1, float h) { const Tint q{178, 174, 165}; boxW(w, {x0 + .02f, y0 + .02f, ZC}, {x1 - .02f, y1 - .02f, ZC + h - .06f}, M_PAINT, q, 16 | 32); boxW(w, {x0, y0, ZC + .13f}, {x1, y1, ZC + .165f}, M_PAINT, q, 0); for (int k = 0; k < 4; k++) boxW(w, {k == 1 ? x1 - .05f : x0 - .02f, k == 3 ? y1 - .05f : y0 - .02f, ZC + h - .07f}, {k == 0 ? x0 + .05f : x1 + .02f, k == 2 ? y0 + .05f : y1 + .02f, ZC + h}, M_PAINT, q, 0); m.frame({0, 0, 0}); m.tint = {92, 76, 62}; m.quad({x0, y0, ZC + h - .05f}, {x1, y0, ZC + h - .05f}, {x1, y1, ZC + h - .05f}, {x0, y1, ZC + h - .05f}, M_SOIL); m.tint = {}; };
     box(170.26f, 239.2f, 171.04f, 239.98f, .52f); plant(w, "box", 170.65f, 239.59f, .34f, .50f, {}, ZC + .47f); box(167.40f, 233.6f, 168.22f, 235.4f, .62f); for (float y : {234.0f, 234.5f, 235.0f}) plant(w, y > 234.2f && y < 234.8f ? "azalea" : "box", 167.81f, y, .34f, .52f, {}, ZC + .57f); w.put("n20_bench", {167.46f, 231.75f, ZC}, PI / 2, 0, 0);
 }
 void house515(World& w) {

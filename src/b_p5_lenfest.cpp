@@ -11,7 +11,7 @@
 void lenfestHall(World& w, const Building& b); bool lenfestFace(const WallFace& q); bool lenfestRoof(const Building::Surf& s);      // called by area_amsterdam.cpp, which builds the school
 using namespace fk;
 namespace {
-const Tint LSAL{198, 138, 121}, LSALD{178, 116, 96}, LYEL{222, 194, 146}, LCRM{224, 210, 184}, LSTN{222, 211, 192}, LCAP{210, 198, 176}, LZN{138, 150, 162}, LZD{112, 124, 136}, LALU{170, 176, 180}, LGRL{104, 92, 84}, LGLZ{74, 78, 82}, LSEAM{74, 62, 56}, LPINK{216, 200, 192}, LSLAB{188, 184, 174};
+const Tint LSAL{186, 141, 128}, LSALD{178, 116, 96}, LYEL{224, 209, 184}, LCRM{224, 210, 184}, LSTN{222, 211, 192}, LCAP{210, 198, 176}, LZN{138, 150, 162}, LZD{112, 124, 136}, LALU{170, 176, 180}, LGRL{104, 92, 84}, LGLZ{74, 78, 82}, LSEAM{74, 62, 56}, LPINK{216, 200, 192}, LSLAB{188, 184, 174};
 const Mat LBR = M_BRICK_PALE; const float LP = 2.905f, LH1 = 38.33f, LWH = 1.77f, LDROP = .7f, LCAPZ = 35.85f, LB0 = 33.95f, LB1 = 35.53f;      // storey, head of the first windows in brick, their height, drop of the roofs, top of the stone, sill and head of the barred windows
 float headOf(int k) { return LH1 + LP * float(k - 1); }
 struct Col { float c; bool grille; };
@@ -67,7 +67,7 @@ void tower(World& w, Front& F, float z0, float z1, const std::vector<Col>& C, in
 // ---- the yellow front ---------------------------------------------------------------------------------------------------------------
 // flat eave of sheet metal that rises outwards from the parapet; the ends of its outer and its inner edge along the wall
 void eave(Front& F, float ao, float ai, float co, float ci) {
-    const float yo = -.85f, yi = .45f, zo = 54.86f, zi = 54.36f, t = .075f; MeshBuilder& b = F.b; F.in(); b.tint = {150, 158, 164}; b.quad({ai, yi, zi}, {ci, yi, zi}, {co, yo, zo}, {ao, yo, zo}, M_PAINT); b.tint = LZN; b.quad({ao, yo, zo + t}, {co, yo, zo + t}, {ci, yi, zi + t}, {ai, yi, zi + t}, M_PAINT); b.tint = LZD; b.quad({ao, yo, zo}, {co, yo, zo}, {co, yo, zo + t}, {ao, yo, zo + t}, M_PAINT); b.quad({ci, yi, zi}, {ai, yi, zi}, {ai, yi, zi + t}, {ci, yi, zi + t}, M_PAINT);
+    const float yo = -.55f, yi = .45f, zo = 54.74f, zi = 54.36f, t = .075f; MeshBuilder& b = F.b; F.in(); b.tint = {178, 186, 190}; b.quad({ai, yi, zi}, {ci, yi, zi}, {co, yo, zo}, {ao, yo, zo}, M_PAINT); b.tint = LZN; b.quad({ao, yo, zo + t}, {co, yo, zo + t}, {ci, yi, zi + t}, {ai, yi, zi + t}, M_PAINT); b.tint = LZD; b.quad({ao, yo, zo}, {co, yo, zo}, {co, yo, zo + t}, {ao, yo, zo + t}, M_PAINT); b.quad({ci, yi, zi}, {ai, yi, zi}, {ai, yi, zi + t}, {ci, yi, zi + t}, M_PAINT);
     b.quad({ai, yi, zi}, {ao, yo, zo}, {ao, yo, zo + t}, {ai, yi, zi + t}, M_PAINT); b.quad({co, yo, zo}, {ci, yi, zi}, {ci, yi, zi + t}, {co, yo, zo + t}, M_PAINT); F.out();
 }
 void yellow(World& w, Front& F, float z0, const std::vector<Col>& C, const std::vector<float>& attic, float bay0, float bay1, float zinc /* the joint of zinc against the tower, from the left end */, int side) {
@@ -86,7 +86,7 @@ void yellow(World& w, Front& F, float z0, const std::vector<Col>& C, const std::
     F.box(-.17f, L + .17f, -.17f, .05f, 53.0f, 53.20f, M_PAINT, LZN, 8); F.box(-.09f, L + .09f, -.09f, .05f, 53.20f, 53.31f, M_PAINT, LZD, 8); F.box(-.20f, L + .20f, -.20f, .05f, 53.31f, 53.52f, M_PAINT, LZN, 8);
     std::vector<vec2> R; const float g0 = bay0 + .32f, g1 = bay1 - .41f; if (bay) R = {{0, g0}, {g1, L}}; else R = {{0, L}}; for (vec2 r : R) { F.wall(r.x, r.y, 53.52f, 54.50f, {}, M_PAINT, LZN, 0); F.in(); w.st.tint = LZD; w.st.quad({r.y, .30f, 52.2f}, {r.x, .30f, 52.2f}, {r.x, .30f, 54.42f}, {r.y, .30f, 54.42f}, M_PAINT); for (float x : {r.x, r.y}) if (x > .1f && x < L - .1f) { if (x == r.y) w.st.quad({x, 0, 52.2f}, {x, .30f, 52.2f}, {x, .30f, 54.45f}, {x, 0, 54.45f}, M_PAINT); else w.st.quad({x, .30f, 52.2f}, {x, 0, 52.2f}, {x, 0, 54.45f}, {x, .30f, 54.45f}, M_PAINT); } F.out(); const int n = std::max(1, int((r.y - r.x) / 1.16f + .5f)); for (int k = 1; k < n; k++) { const float x = r.x + (r.y - r.x) * k / n; F.box(x - .02f, x + .02f, -.045f, .01f, 53.52f, 54.44f, M_PAINT, {170, 180, 190}, 8 | 48); } }
     if (bay) { F.box(g0, g1, -.02f, .30f, 53.5f, 53.62f, M_PAINT, LZD, 0); F.in(); w.st.tint = LZD; w.st.quad({g1, .28f, 52.2f}, {g0, .28f, 52.2f}, {g0, .28f, 53.55f}, {g1, .28f, 53.55f}, M_PAINT); F.out(); F.put("lf_rail", (g0 + g1) / 2, .20f, 54.05f, (g1 - g0) / 2, .43f, {200, 204, 208}); }
-    if (side == 0) { eave(F, -.85f, .45f, g0 + .1f, g0 + .1f); eave(F, g1 - .1f, g1 - .1f, L + .85f, L - .45f); } else if (side == 3) eave(F, 0, 0, L + .85f, L - .45f); else eave(F, -.85f, .45f, L, L);
+    if (side == 0) { eave(F, -.55f, .45f, g0 + .1f, g0 + .1f); eave(F, g1 - .1f, g1 - .1f, L + .55f, L - .45f); } else if (side == 3) eave(F, 0, 0, L + .55f, L - .45f); else eave(F, -.55f, .45f, L, L);
     // foot: ledge, band of louvres, polished granite in slabs
     F.box(0, L, -.16f, .02f, 32.92f, 33.15f, M_LIMESTONE, LCAP, 8);
 }
