@@ -7,6 +7,7 @@
 #include "doorware.h"
 #include "lettering.h"
 #include "railkit.h"
+#include "kit_p3_oak.h"
 namespace {
 using namespace un;
 const float XE = -248.4f, XW = -262.3f, Y0 = 302.8f, Y1 = 327.4f, Y2 = 337.6f, Y3 = 368.5f, YC = 354.4f, XF = -277.0f, XT = -248.0f, XTW = -262.9f;
@@ -79,7 +80,7 @@ void shell(World& w) {
         portal(w, T, c, d[0]);
         const float P[6] = {40.6f, 43.9f, 47.2f, 50.4f, 53.4f, 56.5f}; T.mould(Y1, Y2, STR, 40.6f, SM, STL, 0, 0); for (int f = 0; f < 5; f++) { std::vector<WI> q; if (f == 3 || f == 4) q.push_back({"mg_3", c, P[f] + .8f, f == 3}); for (float s : {-1.f, 1.f}) q.push_back({"mg_1", c + s * 3.5f, P[f] + .8f, 0}); storey(T, L, Y1, Y2, P[f], P[f + 1], q); }
         // stone oriel over the door
-        { const float f = 1.42f, s = 2.2f, D = .85f, z0 = 43.0f, z1 = 48.9f; std::vector<vec2> p{{c - s, 0}, {c - f, -D}, {c + f, -D}, {c + s, 0}}; T.in(ST); m.sweep(p, false, {{-.8f, -1.3f}, {-.66f, -1.1f}, {-.45f, -.86f}, {-.42f, -.66f}, {-.2f, -.42f}, {-.16f, -.2f}, {.08f, -.1f}, {.08f, 0}, {0, .08f}}, z0, SM); T.out(); for (int k = 0; k < 3; k++) { vec3 a = T.at(p[size_t(k)].x, p[size_t(k)].y, 0), b = T.at(p[size_t(k + 1)].x, p[size_t(k + 1)].y, 0); vec2 v{b.x - a.x, b.y - a.y}; const float len = length(v); Fr G(w, vec2{a.x, a.y}, std::atan2(v.y, v.x)); const char* n = k == 1 ? "mg_or" : "mg_or1"; G.wall(0, len, z0, z1, {opOf({n, len / 2, z0 + .45f})}, 0, SM, ST); G.win(n, len / 2, 0, z0 + .45f, room(L.seed++, k == 1)); }
+        { const float f = 1.42f, s = 2.2f, D = .85f, z0 = 43.0f, z1 = 48.9f; std::vector<vec2> p{{c - s, 0}, {c - f, -D}, {c + f, -D}, {c + s, 0}}; T.in(ST); m.sweep(p, false, {{-.8f, -1.3f}, {-.66f, -1.1f}, {-.45f, -.86f}, {-.42f, -.66f}, {-.2f, -.42f}, {-.16f, -.2f}, {.08f, -.1f}, {.08f, 0}, {0, .08f}}, z0, SM); for (vec2 q : {vec2{-.60f, -1.02f}, vec2{-.42f, -.76f}, vec2{-.17f, -.31f}}) m.sweep(p, false, {{q.x - .05f, q.y - .05f}, {q.x + .07f, q.y - .02f}, {q.x + .08f, q.y + .05f}, {q.x - .02f, q.y + .09f}}, z0, SM); T.out(); for (int k = 0; k < 3; k++) { vec3 a = T.at(p[size_t(k)].x, p[size_t(k)].y, 0), b = T.at(p[size_t(k + 1)].x, p[size_t(k + 1)].y, 0); vec2 v{b.x - a.x, b.y - a.y}; const float len = length(v); Fr G(w, vec2{a.x, a.y}, std::atan2(v.y, v.x)); const char* n = k == 1 ? "mg_or" : "mg_or1"; G.wall(0, len, z0, z1, {opOf({n, len / 2, z0 + .45f})}, 0, SM, ST); G.win(n, len / 2, 0, z0 + .45f, room(L.seed++, k == 1)); }
           T.in(ST); m.sweep(p, false, {{0, -.12f}, {.12f, -.04f}, {.16f, .08f}, {.04f, .20f}, {.04f, .55f}, {-.24f, .55f}}, z1, SM); m.tint = LEAD; m.poly({{c - s + .1f, 0, z1 + .5f}, {c - f, -D + .1f, z1 + .4f}, {c + f, -D + .1f, z1 + .4f}, {c + s - .1f, 0, z1 + .5f}}, M_PAINT); T.out(); }
         T.mould(Y1, Y2, STR, 56.5f, SM, ST, 0, 0); storey(T, L, Y1, Y2, 56.5f, zt, {{"mg_5", c, 57.75f}}); T.mould(Y1, Y2, COP, zt, SM, STL, 0, 0); quoins(T, Y1, 1, 33, zt - .1f); quoins(T, Y2, -1, 33, zt - .1f); }
     { storey(TS, L, XTW, XT, 50.0f, 56.5f, {{"mg_1", -251.1f, 54.3f}, {"mg_3", -257.4f, 54.1f}}); storey(TS, L, XTW, XT, 56.5f, zt, {{"mg_5", -257.4f, 57.75f}}); for (Fr* f : {&TS, &TN}) { f->wall(XE - .1f, XT, 32.5f, 50.1f, {}, 0, SM, ST); f->wall(XTW, XW + .1f, 32.5f, 50.1f, {}, 0, SM, ST); } TS.mould(XTW, XT, STR, 56.5f, SM, ST, 0, 0); TS.mould(XTW, XT, COP, zt, SM, STL, 0, 0); storey(TN, L, XTW, XT, 50.0f, zt, {}); TN.mould(XTW, XT, COP, zt, SM, STL, 0, 0); quoins(TS, XT, -1, 50, zt - .1f); quoins(TS, XTW, 1, 50, zt - .1f); quoins(TN, XT, -1, 50, zt - .1f);
@@ -99,7 +100,7 @@ void grounds(World& w) {      // kerb and rail before the avenue, beds of evergr
     { const float z0 = gz(-246.0f, 332.5f), z1 = 35.42f; const int n = std::max(1, int((z1 - z0) / .16f + .5f)); if (z1 > z0) for (int k = 0; k < n; k++) boxW(w, {XT, 330.6f, z0 - .4f}, {XT + .5f + .34f * (n - k), 334.4f, z0 + (z1 - z0) * (k + 1) / n}, M_GRANITE, {226, 222, 214}, 16); m.frame({0, 0, 0}); for (float s : {-1.f, 1.f}) boxW(w, {XT, 332.5f + s * 2.15f - .24f, z0 - .4f}, {XT + 2.1f, 332.5f + s * 2.15f + .24f, z1 + .45f}, SM, ST, 16); for (float s : {-1.f, 1.f}) boxW(w, {XT, 332.5f + s * 2.15f - .29f, z1 + .45f}, {XT + 2.16f, 332.5f + s * 2.15f + .29f, z1 + .54f}, SM, STL, 0); }
 }
 void build(World& w) {
-    if (Building* b = hero(w, 1075480)) b->hero = true; parts(w); const size_t t0 = w.st.i.size(), v0 = w.st.v.size(); shell(w); grounds(w); for (size_t k = v0; k < w.st.v.size(); k++) if (w.st.v[k].mat == M_SCHIST) { w.st.v[k].u *= 1.45f; w.st.v[k].v *= 1.45f; } coursed(w, t0, .42f); fprintf(stderr, "mcgiffert: %zu static triangles\n", (w.st.i.size() - t0) / 3);
+    if (Building* b = hero(w, 1075480)) b->hero = true; parts(w); const size_t t0 = w.st.i.size(), v0 = w.st.v.size(); shell(w); grounds(w); for (size_t k = v0; k < w.st.v.size(); k++) if (w.st.v[k].mat == M_SCHIST) { w.st.v[k].u *= 1.05f; w.st.v[k].v *= 2.05f; w.st.v[k].ex[1] = un::MORTAR; } coursed(w, t0, .42f); fprintf(stderr, "mcgiffert: %zu static triangles\n", (w.st.i.size() - t0) / 3);
 }
 static Own reg({1075480}, build);
 }

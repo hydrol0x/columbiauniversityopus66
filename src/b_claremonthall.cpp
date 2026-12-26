@@ -1,11 +1,10 @@
 // Claremont Hall, 100 Claremont Avenue (Robert A. M. Stern Architects, 2020-23): 41 storeys in mixed grey stone with limestone piers, on the ground of the old west
 // range of Union Seminary. Footprint from the city; setbacks, stacks and storeys read off the drone film of December 2022, crown off the film of September 2025, set square on the south, east and north
 // faces. Shown as finished; the crane of the winter of the tour is in area_blocks.cpp.
-#include "union_kit.h"
-#include "kit_p2.h"
+#include "kit_p3_union.h"
 namespace {
 using namespace un;
-const float FH = 3.08f, Z0 = 36.4f; const Tint GRY{222, 230, 232}, LIM{222, 221, 214};
+const float FH = 3.08f, Z0 = 36.4f; const Tint GRY{226, 226, 222}, LIM{224, 218, 208};
 struct Col { float a; int kind; };       // 0 pair, 1 triple, 2 triple in a stone field
 void win(World& w, const char* n, int lights, float lw, float h, bool arch) {
     const float W = lights * lw + (lights - 1) * .07f, j = .20f; Part P; for (int l = 0; l < 3; l++) { MeshBuilder& b = P.k[l]; b.frame({0, 0, -h / 2}); const float o = W / 2 + j, y = -.05f, g = -.012f; b.tint = LIM;
@@ -18,7 +17,7 @@ void win(World& w, const char* n, int lights, float lw, float h, bool arch) {
 }
 int seed = 9000;
 void face(World& w, Fr& F, float a0, float a1, float z0, float z1, const std::vector<Col>& C, std::vector<float> piers, bool crown = false) {
-    const Mat M = M_SCHIST; F.wall(a0, a1, z0, z1, {}, 0, M, GRY); for (auto& c : C) if (c.kind == 2) F.box(c.a - 1.62f, c.a + 1.62f, -.035f, .01f, z0, z1 - .9f, SM, LIM, NB | 16 | 32); for (float p : piers) { F.box(p - .30f, p + .30f, -.24f, .01f, z0, z1 + .5f, SM, LIM, NB | 16); F.box(p - .36f, p + .36f, -.30f, .3f, z1 + .5f, z1 + .75f, SM, LIM, 0); }
+    const Mat M = M_SCHIST; F.wall(a0, a1, z0, z1, {}, 0, M, GRY); for (auto& c : C) if (c.kind == 2) F.box(c.a - 1.62f, c.a + 1.62f, -.035f, .01f, z0, z1 - .9f, SM, LIM, NB | 16 | 32); for (float p : piers) { if (z0 > 36 && (p - a0 < 1 || a1 - p < 1) && F.yaw < -1) for (int k = 0; k < 4; k++) { const float d = 1 - .25f * (k + 1) * .92f; F.box(p - .30f * (.4f + .6f * d), p + .30f * (.4f + .6f * d), -.24f * d, .01f, z0 - .20f * (k + 1), z0 - .20f * k + .01f, SM, LIM, 0); } /* corbel */ F.box(p - .30f, p + .30f, -.24f, .01f, z0, z1 + .5f, SM, LIM, NB | 16); F.box(p - .36f, p + .36f, -.30f, .3f, z1 + .5f, z1 + .75f, SM, LIM, 0); }
     F.box(a0, a1, -.10f, .30f, z1 - .55f, z1, SM, LIM, 8 | 16); F.box(a0, a1, -.16f, .36f, z1, z1 + .22f, SM, mul(LIM, 1.05f), 0); int k0 = int(std::ceil((z0 + .35f - Z0 - .75f) / FH)); int kt = int(std::floor((z1 - .75f - 1.95f - .75f - Z0) / FH));
     for (int k = std::max(0, k0); k <= kt; k++) for (auto& c : C) { float z = Z0 + .75f + FH * k; bool top = crown && k == kt; const float hw = c.kind == 0 ? .755f : 1.24f; w.put(c.kind == 0 ? top ? "ch_2a" : "ch_2" : top ? "ch_3a" : "ch_3", F.at(c.a, c.kind == 2 ? -.035f : 0, z + .95f), F.yaw, hw, .95f, {}, 1, (seed++, room(seed - 1, hash2(seed - 1, 5) % 9 == 0))); if (c.kind == 2 && k < kt) for (int s = -1; s <= 1; s++) F.box(c.a + s * .82f - .34f, c.a + s * .82f + .34f, -.040f, -.03f, z + 2.24f, z + 2.80f, SM, mul(LIM, .82f), NB | 1 | 2 | 16 | 32); }
 }
@@ -30,7 +29,8 @@ void build(World& w) {
     if (Building* b = hero(w, 1086559)) b->hero = true; size_t t0 = w.st.i.size(), v0 = w.st.v.size(); win(w, "ch_2", 2, .72f, 1.9f, false); win(w, "ch_3", 3, .78f, 1.9f, false); win(w, "ch_2a", 2, .72f, 1.9f, true); win(w, "ch_3a", 3, .78f, 1.9f, true);
     auto n8 = [](float a, float b, int n, int kind = 0) { std::vector<Col> c; for (int k = 0; k < n; k++) c.push_back({a + (b - a) * k / (n - 1), kind}); return c; };
     // base to the street and its north block with a terrace on top
-    mass(w, {-223.4f, 309.7f, -208.0f, 327.0f, 33.5f, 45.6f, n8(-221.4f, -210.6f, 4), {}, {}, n8(311.9f, 325.0f, 5, 1), {-223.1f}, {}, {}, {310, 326.7f}, false}); mass(w, {-223.4f, 327.0f, -190.6f, 347.6f, 32.5f, 57.6f, n8(-221.4f, -210.6f, 4), n8(329.3f, 345.2f, 6), n8(-221.0f, -193.0f, 10), n8(329.4f, 345.2f, 6), {-223.1f}, {347.3f}, {-223.1f, -190.9f}, {327.3f, 347.3f}, false}); mass(w, {-208.6f, 309.7f, -190.6f, 327.2f, 32.5f, 66.0f, row({{-206.4f, 0}, {-203.2f, 1}, {-199.0f, 1}, {-194.2f, 0}}), n8(312.0f, 325.0f, 5), {}, {}, {-208.3f, -190.9f}, {310.f}, {}, {}, true});
+    mass(w, {-223.4f, 327.0f, -190.6f, 347.6f, 32.5f, 57.6f, n8(-221.4f, -210.6f, 4), n8(329.3f, 345.2f, 6), n8(-221.0f, -193.0f, 10), {}, {-223.1f}, {347.3f}, {-223.1f, -190.9f}, {}, false});
+    { Fr W(w, 3, -223.4f); face(w, W, 327.0f, 347.6f, 39.6f, 57.6f, n8(329.4f, 345.2f, 6), {327.3f, 347.3f}); p3::claremontDoor(w, W); } mass(w, {-208.6f, 309.7f, -190.6f, 327.2f, 32.5f, 66.0f, row({{-206.4f, 0}, {-203.2f, 1}, {-199.0f, 1}, {-194.2f, 0}}), n8(312.0f, 325.0f, 5), {}, {}, {-208.3f, -190.9f}, {310.f}, {}, {}, true});
     // the west wing with its bays, then the shoulder above it
     mass(w, {-221.0f, 329.0f, -208.0f, 345.6f, 57.0f, 106.4f, row({{-218.6f, 2}, {-214.4f, 0}, {-211.0f, 0}}), {}, row({{-218.6f, 2}, {-214.6f, 0}, {-211.4f, 0}}), row({{331.2f, 2}, {334.9f, 0}, {337.3f, 0}, {339.7f, 0}, {343.4f, 2}}), {-220.7f}, {}, {-220.7f}, {329.3f, 333.2f, 341.4f, 345.3f}, true});
     mass(w, {-215.0f, 320.0f, -208.0f, 344.4f, 45.0f, 137.2f, row({{-212.6f, 1}, {-209.6f, 0}}), {}, row({{-212.4f, 1}, {-209.6f, 0}}), row({{322.2f, 2}, {325.6f, 0}, {329.0f, 0}, {332.2f, 0}, {335.4f, 0}, {338.6f, 0}, {342.2f, 2}}), {-214.7f}, {}, {-214.7f}, {320.3f, 324.0f, 340.3f, 344.1f}, true});
@@ -49,8 +49,7 @@ void build(World& w) {
         w.st.box({-200.3f, 324.5f, 176}, {-197.3f, 327.5f, 178.6f}, M_PAINT, 16 | 32); hip(-200.6f, -197.0f, 324.2f, 327.8f, 178.6f, 1.5f, 2.0f); w.st.cyl({-198.8f, 326, 180.5f}, {-198.8f, 326, 184}, .16f, .04f, 6, M_IRON); w.st.tint = {}; }
     // the canted bays and small loggias low on the shaft
     { Fr F(w, 1, -190.3f); F.box(311.2f, 316.0f, -.35f, .1f, 65.2f, 66.4f, SM, LIM, NB); F.box(341.4f, 347.0f, -.35f, .1f, 65.2f, 66.4f, SM, LIM, NB); }
-    p2::claremont100(w, {{-223.4f, 347.6f, 0}, -PI / 2, 37.9f}, 11.88f, 36.76f, LIM);
-    for (size_t k = v0; k < w.st.v.size(); k++) if (w.st.v[k].mat == M_SCHIST) { w.st.v[k].u *= 1.5f; w.st.v[k].v *= 1.5f; } fprintf(stderr, "Claremont Hall: %zu static triangles\n", (w.st.i.size() - t0) / 3);
+    for (size_t k = v0; k < w.st.v.size(); k++) if (w.st.v[k].mat == M_SCHIST) { /* units of a brick's size in light mortar, black, grey and pale mixed (photographs of March 2026) */ w.st.v[k].u *= 2.6f; w.st.v[k].v *= 3.1f; w.st.v[k].ex[1] = un::MORTAR; } p3::refectoryWing(w); fprintf(stderr, "Claremont Hall: %zu static triangles\n", (w.st.i.size() - t0) / 3);
 }
 static Own reg({1086559}, build);
 }

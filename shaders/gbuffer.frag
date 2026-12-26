@@ -95,6 +95,8 @@ in vec4 vEd; vec4 gEd;
 // a line w metres wide, d metres from its middle
 float line(float d, float w, float px) { return clamp((w * .5 - abs(d)) / px + .5, 0., 1.) * min(1., w / px); }
 // a joint drawn into wet concrete with an iron (sept 1222): a dark groove a finger wide, and on either side the smooth pale margin the sole of the iron has left
+// Rubble laid in light mortar (M_SCHIST with aE.y above 0, its strength; un::MORTAR in union_kit.h): the joints are as good as flush and struck proud, so their slopes turn over, and pale lime where the sheet has dark gaps. h: height in the sheet, which holds the joints
+void lightMortar(float k, float h, vec3 tint, inout vec3 alb, inout vec2 slope) { float m = k * smoothstep(.33, .17, h), edge = k * smoothstep(.50, .27, h); slope *= 1. - 1.75 * edge; alb = mix(alb, vec3(.52, .465, .375) * dot(tint, vec3(.33)) * (.62 + 3. * h), m); }
 float tooled(float d, float px) { return (1. - .74 * line(d, .013, px)) * (1. - .13 * exp(-d * 60.)) * (1. + .055 * smoothstep(.012, .02, d) * smoothstep(.062, .052, d) * clamp(1.6 - px * 60., 0., 1.)); }
 // cast covers set in the ground: at most one in each cell, r metres in radius. x darkening of the iron, y ring of newer paving round it
 vec2 cover(vec2 p, float cell, float r, float dens, float px) {
@@ -442,6 +444,10 @@ void main() {
     }
     else {
         float inv = m1.x; vec2 st = uv * inv; float disp = m2.y * inv * (body ? mix(.35, 1., smoothstep(5., 8., dist)) : 1.); vec2 gx = dFdx(st), gy = dFdy(st); float hgt = 1.; float pk = 0.; vec2 pr = vec2(.5);
+        float lime = 0.;
+#ifndef INST
+        if (IS(SCHISTM)) lime = vE.y; disp *= 1. - .7 * lime;
+#endif
         bool hexa = IS(HEXP) || IS(HEXPL), units = (IS(SETT) || IS(ABLOCK)) && gN.z > .7; vec2 sid, sf, sb; int dk = int(vE.y * 255. + .5); if (units) { if (IS(ABLOCK)) deckAt(vP.xy, dk, sid, sf, sb); else stoneAt(mat, vP.xy, sid, sf, sb); st += hash22(sid + 71.) * 3.; }
         if (hexa) { st += twin(st * 1.4245, pr) / 1.4245; pk = 1. - smoothstep(.25, 1., max(length(gx), length(gy)) * 1.4245 / .20); }
         bool brk = IS(HERRING) || IS(PLAZAB) || IS(PAVERM) || IS(DECKBRICK) || IS(TANPAVER); mat2 PM = mat2(1.); float gap = 9.;      // bricks: each is fetched from the sheet and turned into place
@@ -492,7 +498,7 @@ void main() {
             float fade = (brk ? smoothstep(14., 5., dist) : smoothstep(45., 22., dist)) * smoothstep(.0, .25, dot(N, V)) * thin; vec3 vt = vec3(PM * vec2(dot(V, T), dot(V, B)), max(dot(V, N), .18)); float lod = .5 * log2(max(max(dot(gx, gx), dot(gy, gy)) * 4194304., 1.)); float jit = ign(gl_FragCoord.xy + 5.588 * mod(FRAME, 64.));
             float n = mix(26., 9., vt.z) * mix(.5, 1., fade); n = min(n, 3. + 2. * length(vt.xy) / vt.z * disp * fade / max(length(gx), length(gy))) /* two steps for each pixel's width of the sheet: the heights read there hold nothing finer */; vec2 step2 = -vt.xy / vt.z * disp * fade / n; float layer = 1. / n, z = 1. - layer * jit, hp = 1., zp = 1.; vec2 q = st + step2 * jit; float h = relief(q, m0.w, lod, bw);
             for (int i = 0; i < 28; i++) { if (h >= z || z <= 0.) break; hp = h; zp = z; q += step2; z -= layer; h = relief(q, m0.w, lod, bw); }
-            float a0 = h - z, a1 = zp - hp; float w = clamp(a0 / max(a0 + a1, 1e-4), 0., 1.); st = q - step2 * w; hgt = mix(h, hp, w); ao *= mix(1., bond ? 1. : wood ? (skin == BARKSC ? .78 + .22 * smoothstep(.02, .30, hgt) : .62 + .38 * smoothstep(.05, .75, hgt)) : .45 + .55 * smoothstep(.05, .75, hgt), fade);
+            float a0 = h - z, a1 = zp - hp; float w = clamp(a0 / max(a0 + a1, 1e-4), 0., 1.); st = q - step2 * w; hgt = mix(h, hp, w); ao *= mix(1., bond ? 1. : lime > 0. ? mix(.45 + .55 * smoothstep(.05, .75, hgt), 1., lime) : wood ? (skin == BARKSC ? .78 + .22 * smoothstep(.02, .30, hgt) : .62 + .38 * smoothstep(.05, .75, hgt)) : .45 + .55 * smoothstep(.05, .75, hgt), fade);
             if (bond && BK_SKY > 0.) { sky = jointSky(st, hgt, m0.w, lod, bw, disp / inv, inv); skyN = fade; }
             if (uSunCol.w > 0.) { vec3 lt = vec3(PM * vec2(dot(uSunDir.xyz, T), dot(uSunDir.xyz, B)), dot(uSunDir.xyz, N)); if (lt.z > .03) { vec2 ls = lt.xy / max(lt.z, .12) * disp * fade; float occ = 0.; for (int i = 1; i <= 7; i++) { float t = (float(i) - jit * .8) / 7.; occ = max(occ, (relief(st + ls * t * (1. - hgt), m0.w, lod, bw) - mix(hgt, 1., t)) * (1.2 - t)); } sunVis = 1. - sat(occ * 7.) * fade; } }
         }
@@ -514,7 +520,7 @@ void main() {
             else alb *= .94 + .36 * mort; }
         if (abs(vP.x - .35) < 29. && vP.y > 159.9 && vP.y < 195.5 && vP.z > 46.9) {      // the Schapiro Center: pale even stone without clouds, red brick with light joints (kid 908 and 912, tour 512)
             if (IS(E_JURA)) alb = mix(alb, textureLod(uAlb, vec3(st, m0.w), 9.).rgb * m0.rgb * tint, .55) * vec3(1.18, 1.25, 1.34); else if (bond) alb *= mix(vec3(.90, .92, 1.12), vec3(1.75, 1.95, 2.3), mort); }
-        if (IS(WOOD)) oak(c.rgb, tint, alb); vec3 nn; nn.xy = (nt.xy * 2. - 1.) * PM * m1.w * calm(mat, gx / inv, gy / inv); nn.z = sqrt(max(.05, 1. - dot(nn.xy, nn.xy))); N = normalize(T * nn.x + B * nn.y + N * nn.z); if (dot(cutN, cutN) > .1) N = normalize(cutN + .3 * (N - gN)); else if (bond && BK_TILT > 0.) { vec3 bs = brickSet(bid); N = normalize(N + (T * bs.y + B * bs.z) * BK_TILT); }
+        if (IS(WOOD)) oak(c.rgb, tint, alb); if (lime > 0.) { vec2 sl2 = nt.xy * 2. - 1.; lightMortar(lime, c.a, tint, alb, sl2); nt.xy = sl2 * .5 + .5; } vec3 nn; nn.xy = (nt.xy * 2. - 1.) * PM * m1.w * calm(mat, gx / inv, gy / inv); nn.z = sqrt(max(.05, 1. - dot(nn.xy, nn.xy))); N = normalize(T * nn.x + B * nn.y + N * nn.z); if (dot(cutN, cutN) > .1) N = normalize(cutN + .3 * (N - gN)); else if (bond && BK_TILT > 0.) { vec3 bs = brickSet(bid); N = normalize(N + (T * bs.y + B * bs.z) * BK_TILT); }
         rough = m1.y < 0. ? sat(-m1.y * (.8 + .4 * nt.b)) : sat(nt.b * m1.y); metal = m1.z;
 #ifdef INST
         if (IS(WOOD) && doorPart()) doorVarnish(doorAt(vL), vLN, dist, alb, rough, N, gN, ao);
