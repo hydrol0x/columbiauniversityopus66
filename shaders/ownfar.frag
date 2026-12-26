@@ -7,7 +7,7 @@ in vec3 vP; in vec3 vN; in vec4 vNow; in vec4 vWas; in vec3 vE; in vec4 vX; in f
 layout(location = 0) out vec4 o0; layout(location = 1) out vec4 o1; layout(location = 2) out vec4 o2;
 void main() {
     int kind = int(vX.x + .5); vec3 N = normalize(vN); vec4 c = texture(uPics, vUV, LODB); vec3 a = c.rgb * vTint; float ao = vX.y, rough = .58, who = 100.5625 + .875 * .1; o2 = moved(vNow, vWas, 1.);
-    if (kind == 0) a *= uLift * mix(1., uintBitsToFloat(texelFetch(uFar, ivec2(4007, int(vRow + .5)), 0).x), smoothstep(2., 14., uSunCol.y));
+    if (kind == 0) a *= uLift * mix(vec3(1.), uintBitsToFloat(texelFetch(uFar, ivec2(4007, int(vRow + .5)), 0).xyz), smoothstep(2., 14., uSunCol.y) * smoothstep(-.05, .40, dot(N, uSunDir.xyz)));
     if (kind >= 10) {
         if (!gl_FrontFacing && dot(N, uCam.xyz - vP) < 0.) N = -N;
         if (kind == 12) { vec4 f = uintBitsToFloat(texelFetch(uFar, ivec2(4006, int(vRow + .5)), 0)); a = f.rgb * vTint; rough = .55; who = 105.; }
