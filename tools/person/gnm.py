@@ -256,6 +256,17 @@ def thickness(P, N, tris, V, far=.04):
 def frames(a, b, c):
     """x along a-b, y towards c"""
     x = b - a; x /= np.linalg.norm(x, axis=-1, keepdims=True); y = c - a; y -= (y * x).sum(-1, keepdims=True) * x; y /= np.maximum(np.linalg.norm(y, axis=-1, keepdims=True), 1e-9); return np.stack([x, y, np.cross(x, y)], -2)
+def outside(g):
+    """-> f(places): whether they lie outside of the skin round the eyes as this person has it"""
+    from scipy.spatial import cKDTree
+    t = g.T[g.on('skin_exterior') & (np.abs(g.V[g.T].mean(1) - [0, .305, .09]) < [.07, .035, .06]).all(1)]; c = g.V[t]; n = np.cross(c[:, 1] - c[:, 0], c[:, 2] - c[:, 0]); n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-12; w = np.array([(a, b, 1 - a - b) for a in (.05, .2, .35, .5, .65, .8) for b in (.05, .2, .35, .5, .65, .8) if a + b < 1]); q = np.einsum('kj,tjx->tkx', w, c).reshape(-1, 3); n = np.repeat(n, len(w), 0); tree = cKDTree(q)
+    def f(p, by=.0002): d, i = tree.query(p); return ((p - q[i]) * n[i]).sum(1) > by
+    return f
+def under_lid(g, v):
+    """how far corners of the balls lie below the edge of the upper lid, metres"""
+    o = np.zeros(len(v))
+    for side in (1, -1): up, _, a, b = margins(g, side); L = g.V[np.r_[a, up, b]]; m = g.V[v, 0] * side > 0; o[m] = np.interp(g.V[v[m], 0] * side, L[:, 0] * side, L[:, 1]) - g.V[v[m], 1]
+    return o
 def lashes(g, shapes, rng):
     """on every shape the same cards, rooted in the edge of the lids and turned with them. -> places K x n x 3, uv, triangles, normals"""
     P, UV, T, base = [[] for _ in shapes], [], [], 0
@@ -268,6 +279,14 @@ def lashes(g, shapes, rng):
             tilt = np.interp(at, [0, .5, 1], [-.45, .05, .80]) * side; dirn = out * np.array([1, .35, 1]) + np.stack([tilt * .75, np.full(n, -.12 if top else -.50), np.zeros(n)], 1); dirn /= np.linalg.norm(dirn, axis=1, keepdims=True); curl = np.array([0, 1. if top else -.55, 0]); rows = np.array([0, .34, .68, 1.]); across = L[np.clip(i + 1, 0, len(line) - 1)] - L[i]; across /= np.linalg.norm(across, axis=1, keepdims=True); loc = []
             for r in rows: p = dirn * (ln * r)[:, None] + curl * (ln * (.58 if top else .22) * r * r)[:, None] - np.array([0, .0004 if top else -.0002, 0]) * (r == 0) - out * .0003 * (r == 0); w = wd * (1 - .10 * r) / 2; loc += [p - across * w[:, None], p + across * w[:, None]]
             loc = np.stack(loc, 1)      # n x 8 x 3
+            if top:      # where the fold of the lid hangs over its edge lashes come out below it, straighter and more ahead: each is let down until it is clear of the skin
+                done = np.zeros(n, bool); first = loc.copy(); clear_ = outside(g); mid = np.repeat(rows, 2)[None, :, None] * ln[:, None, None]
+                for low in np.arange(0, 1.3, .1):
+                    q = first - mid * np.array([0, 1., 0]) * low + mid * (out * [1, 0, 1])[:, None] * .25 * min(low, .6) ; new = root0[:, None] + (q * (np.linalg.norm(first, axis=2, keepdims=True) / np.maximum(np.linalg.norm(q, axis=2, keepdims=True), 1e-9)) if low else q); ok = clear_(new[:, 3:].reshape(-1, 3)).reshape(n, -1).all(1) & ~done; loc[ok] = (new - root0[:, None])[ok]; done |= ok
+                loc[~done] = (new - root0[:, None])[~done]; under = np.linalg.norm(loc - first, axis=2).max(1) > .0015; bent = np.zeros(n)
+                for lift in (.0034, .0027, .0020, .0013, .0007):      # and before the fold their tips turn up again
+                    new = loc.copy(); new[:, 4:6, 1] += lift * .22; new[:, 6:, 1] += lift; ok = under & (bent == 0) & clear_((root0[:, None] + new)[:, 4:].reshape(-1, 3), .0004).reshape(n, -1).all(1); loc[ok] = new[ok]; bent[ok] = lift
+                print('tips turned up mm', np.round(bent[under].mean() * 1000, 1) if under.any() else 0, end='; '); print('lashes let down: %d of %d' % ((np.abs(loc - first).max((1, 2)) > 1e-6).sum(), n), 'not clear:', (~done).sum())
             high = lambda r: np.arctan2(r[:, 1] - c[1], np.linalg.norm((r - c)[:, [0, 2]], axis=1))
             for k, V in enumerate(shapes):      # a lid that goes down turns its lashes down, by more than its own way round the eye
                 r = V[line[i]] * (1 - f)[:, None] + V[line[i + 1]] * f[:, None]; an = (high(r) - high(root0)) * (1.42 if top else 1.); q = loc.copy(); co, si = np.cos(an)[:, None], np.sin(an)[:, None]; q[..., 1], q[..., 2] = loc[..., 1] * co + loc[..., 2] * si, loc[..., 2] * co - loc[..., 1] * si; P[k].append((r[:, None] + q).reshape(-1, 3))
@@ -323,7 +342,7 @@ def skin_mean(c):
     s = c.get('skin', {}); T = np.log([(.520, .345, .245), (.445, .282, .190), (.375, .232, .150), (.300, .178, .110), (.225, .124, .073), (.160, .083, .048), (.110, .057, .033), (.068, .037, .0225)]); t = np.clip(s.get('tone', 1.4) / 10 * 7, 0, 7); i = min(int(t), 6); u = s.get('undertone', 0); return np.exp(T[i] + (T[i + 1] - T[i]) * (t - i)) * [1 + .005 * u, 1 + .005 * u, 1 - .10 * u]
 def look_of(c):
     """what of a person the engine is told besides shape and pictures: skin, hair, brows, the rim of the iris and its inner colour (linear light)"""
-    e = {'dark': ((.050, .024, .011), (.080, .038, .016)), 'brown': ((.120, .056, .023), (.24, .125, .048)), 'hazel': ((.085, .070, .034), (.26, .150, .055)), 'green': ((.075, .095, .062), (.20, .165, .075)), 'blue': ((.066, .090, .116), (.170, .200, .205)), 'grey': ((.085, .105, .120), (.200, .205, .185)), 'amber': ((.150, .078, .026), (.30, .170, .058))}[c.get('eyes', {}).get('colour', 'brown')]; h = np.array(HAIR[c.get('hair', {}).get('colour', 'brown')]); b = np.array(HAIR[c.get('brows', {}).get('colour', c.get('hair', {}).get('colour', 'brown'))]); return np.concatenate([skin_mean(c), h, b, *e]).astype('<f4')
+    e = {'dark': ((.050, .024, .011), (.080, .038, .016)), 'brown': ((.058, .027, .011), (.115, .060, .023)), 'hazel': ((.061, .050, .024), (.187, .108, .040)), 'green': ((.068, .086, .056), (.180, .149, .068)), 'blue': ((.074, .089, .105), (.179, .198, .201)), 'grey': ((.085, .105, .120), (.200, .205, .185)), 'amber': ((.090, .047, .016), (.180, .102, .035))}[c.get('eyes', {}).get('colour', 'brown')]; h = np.array(HAIR[c.get('hair', {}).get('colour', 'brown')]); b = np.array(HAIR[c.get('brows', {}).get('colour', c.get('hair', {}).get('colour', 'brown'))]); return np.concatenate([skin_mean(c), h, b, *e]).astype('<f4')
 HAIR = dict(black=(.013, .0098, .0080), dark=(.022, .016, .013), brown=(.045, .029, .020), light=(.105, .068, .040), red=(.110, .040, .016), grey=(.17, .165, .155), white=(.36, .35, .33), greying=(.060, .044, .031), salt=(.062, .054, .046))      # linear
 def build(g, R, c, out):
     """one person's file; c: the controls (gnm_shape.py); g has become that person"""
@@ -347,6 +366,7 @@ def build(g, R, c, out):
             if name in ('mouth', 'teeth'): kind = np.full(len(v), KIND[name])
             if name == 'skin': kind = np.where(g.G['mouth_sock'][v] > .5, KIND['mouth'], kind)
             d['x'][:, 0] = kind; d['x'][:, 1] = np.round(np.clip(op[v], 0, 1) * 255); d['x'][:, 2] = np.round(np.clip(th[v] / .025, 0, 1) * 255); d['x'][:, 2] = np.where(kind == KIND['skin'], d['x'][:, 2], np.round(255 * (1 - .85 * smooth(.010, .024, np.abs(g.V0[v, 0]))) * smooth(-.040, -.004, g.V0[v, 2] - zf) * np.where((g.G['upper_teeth_and_gums'][v] > .5) & (name == 'teeth'), 1 - .5 * smooth(.2355, .2400, g.V0[v, 1]), np.where(name == 'teeth', .72, 1))));      # teeth and mouth: darker to the corners and to the throat
+            if name == 'eye': d['x'][:, 2] = np.round(255 * (1 - np.clip(under_lid(g, v) / .008, 0, 1)))      # how near to the edge of the upper lid: 255 at it, 0 from 8 mm below it on (or not known); its shade lies on the ball there (face.frag)
             d['x'][:, 3] = np.round(coarse[v] * 255) if name == 'skin' else np.where(g.V[v, 0] > 0, 0, 255); VS.append(d); I.append(inv.reshape(-1, 3) + count); count += len(d); DP.append(np.stack([e[v] - eng[v] for e in E[1:]])); DN.append(np.stack([q[v] - N[0][v] for q in N[1:]]))
         solidn = sum(len(i) for i in I)
         if l == 0 and c.get('neutral'):      # where they are in the engine's own list too
