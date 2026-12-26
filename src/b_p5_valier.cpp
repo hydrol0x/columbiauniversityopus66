@@ -17,7 +17,7 @@
 using namespace fk;
 namespace {
 const Mat BM = M_BRICK_BUFF /* M_BRICK_PALE is blended half way to its mean by the shader and reads as render from the street */, PB = M_BRICK_PALE, LM = M_LIMESTONE, GM = M_GRANITE_PALE, RM = M_STEP /* the same granite without green and brown runs */;
-const Tint BRK{214, 217, 219}, BRD{178, 180, 180}, WARM_{216, 211, 201}, LS_{238, 226, 206}, LSW{226, 213, 192}, GRN{229, 216, 205}, SASH_{50, 44, 40}, ESC{80, 92, 82}, ESCB{36, 37, 39}, REAR{182, 162, 140}, PALE{206, 200, 186}, PALEST{212, 206, 192}, REND{242, 241, 236} /* on M_STEP */;
+const Tint BRK{214, 217, 219}, BRD{178, 180, 180}, WARM_{216, 211, 201}, LS_{238, 226, 206}, LSW{226, 213, 192}, GRN{229, 216, 205}, SASH_{50, 44, 40}, ESC{80, 92, 82}, ESCB{36, 37, 39}, REAR{182, 162, 140}, PALE{206, 200, 186}, PALEST{212, 206, 192}, REND{247, 238, 206} /* on M_STEP */;
 // ---- parts ---------------------------------------------------------------------------------------------------------------------------
 void keep(World& w, const char* nm, int nlod, float d0, float d1, float d2, float rad, const std::function<void(MeshBuilder&, int)>& fn) {      // a part whose bricks keep their own bond (masonry.glsl); colours as built
     if (w.proto(nm) >= 0) return; Proto p; p.name = nm; p.nlod = nlod; p.dist[0] = d0; p.dist[1] = d1; p.dist[2] = d2; p.shadow = false; p.radius = rad; for (int l = 0; l < nlod; l++) { MeshBuilder b; fn(b, l); p.lod[l].v = b.v; p.lod[l].i = b.i; } w.addProto(std::move(p));
