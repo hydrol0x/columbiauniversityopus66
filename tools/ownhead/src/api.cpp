@@ -8,8 +8,9 @@
 #endif
 static Person* P = nullptr; static Thing hair_, beard_, glasses_; static Bytes colr, fold_; static Vec<float> keptF; static Vec<double> keptD; static Vec<u8> keptB;
 // the model, unpacked, and the three pictures of the mean skin: colour as RGB, pores as grey, folds as RGB, each 1024 x 1024
+OUT int own_set() { return SET; }
 OUT int own_load(const u8* model, int size, const u8* skin, const u8* pore, const u8* folds) {
-    if (!M.load(model, size)) return 0; const int S = 1024; M.a0 = Img(S, S, 3); M.pore = Img(S, S); M.fold = Img(S, S, 3); for (int i = 0; i < S * S; i++) { M.pore.a[i] = pore[i] / 255.f * .5f - .25f; for (int k = 0; k < 3; k++) { M.a0.a[i * 3 + k] = skin[i * 3 + k] / 255.f * 3.2f - 2.2f; M.fold.a[i * 3 + k] = folds[i * 3 + k] / 255.f; } } sheet(S); return 1;
+    if (!M.load(model, size)) return 0; if (M.set != SET) return -1; const int S = 1024; M.a0 = Img(S, S, 3); M.pore = Img(S, S); M.fold = Img(S, S, 3); for (int i = 0; i < S * S; i++) { M.pore.a[i] = pore[i] / 255.f * .5f - .25f; for (int k = 0; k < 3; k++) { M.a0.a[i * 3 + k] = skin[i * 3 + k] / 255.f * 3.2f - 2.2f; M.fold.a[i * 3 + k] = folds[i * 3 + k] / 255.f; } } sheet(S); return 1;
 }
 // a framed picture N x N, RGBA, of which x0..x1, y0..y1 lies inside of the photograph
 static Vec<u8> raw; OUT void own_begin(int N, const u8* rgba, double x0, double y0, double x1, double y1) {
