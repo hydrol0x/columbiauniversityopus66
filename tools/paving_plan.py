@@ -698,6 +698,8 @@ def write(C, b, S2, K2, area):
     def height(z, x, y, bias, m):      # the ground keeps the height it was cooked with: that of the old triangle there, on the level the plan names
         if isinstance(z, int): return PATCH[z][5](x, y, ground)
         if 91 < x < 94.06 and -145.57 < y < -144: return 40.72 - .02 * (-144 - y)      # before the stair of Hamilton: level with its top as far as the pier; the cooked ground fell away in a slanting line before the last step
+        if m in ("lawn", "ivy") and -78.75 < x < -71.95 and -149.9 < y < -146.9:      # the bank beside Furnald's lawn is one slope (feb21 1756); the cooked ground had a step across it, up to half a metre high
+            s, n = max(39.53, 40.59 + .28 * (x + 72)), min(40.65, 40.51 + .14 * (x + 77)); return s + (n - s) * min(1, max(0, (y + 149.64) / 2.64))
         want = z_at(z, x, y); best = None
         for i, d, h in near(x, y, .42):
             e = min(abs(h - want), abs(h - want - bias)); c = d + 4 * e + (of[i] != m) * .15      # its own ground before the neighbour's
