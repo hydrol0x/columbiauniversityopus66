@@ -19,7 +19,7 @@ float twigDist(vec4 t, float layer, bool far) { return far ? (1. - t.a) * 60. : 
 // x: does a shoot of rank y lie here (1, or how much of one), z: distance from its middle in half widths as drawn, w: half the true width in pixels
 vec4 twigOf(vec4 t, float layer, bool far, float d, float px, float across) {
     float least = .62 * px, wide = .62 * clamp(across, px, 4. * px);
-    if (far) { wide = min(wide, 44.); return vec4(d > min(wide, 58.) ? 0. : min(1., twigWide(layer) / (.22 * wide)), 0., d / wide, .1); }
+    if (far) { wide = min(wide, 44.); return vec4(d > min(wide, 58.) ? .0075 * t.b : min(1., 1.3 * (t.r * t.r * 6. + .08) / wide), 0., d / wide, .1); }      // each line as dark as the shoot is thick there, so that it dies away towards the tip; between the lines the tone of the small shoots that are not drawn
     float f = min(1., twigWide(layer) / least), w = t.r * t.r * 6. + .08; wide = min(max(w, wide), 23.); return vec4(d > wide ? 0. : (1. - smoothstep(f * .90, f * 1.10 + .002, t.g)) * max(w, least) / max(wide, least), t.g, d / wide, w / px); }
 vec4 twigLook(vec3 uv, float px, float n, out vec4 t) { bool far = twigFar(uv.z, px, n); if (far) uv.z = 9.; t = textureLod(uLeaf, uv, max(0., log2(px) - 2.)); return twigOf(t, uv.z, far, twigDist(t, uv.z, far), px, px); }
 // Far off pale lines on every card would stand like frost before the black wood. So some of the cards are left out, evenly over the crown (id: a number of the card, 0 to 1), and the others are drawn darker: together they cover the same.

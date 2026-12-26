@@ -14,7 +14,7 @@ distance to the middle of the nearest shoot, 1 on it and 0 at REACH pixels. Alph
 colours share four steps to a block of the packed texture, and shoots drawn from them break up into beads. Printed at the end are the constants for twig.glsl, shadow.frag and trees.cpp."""
 import math, os, sys
 import cv2, numpy as np
-OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets/textures"); T, REACH, REACH_W, FAR, MAIN = 512, 24., 6., 60., .22; WIDE = .65      # WIDE: twigWide(9.) in twig.glsl
+OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets/textures"); T, REACH, REACH_W, FAR, MAIN = 512, 24., 6., 60., .22; FIRM, SOFT = 1.3, .08      # FIRM: how many times its own cover a main shoot stands for; SOFT: what the tone between the shoots covers, of the whole (twigOf in twig.glsl)
 class Spray:
     def __init__(s, seed, mm):      # mm: millimetres to a pixel
         s.r = np.random.default_rng(seed); s.mm = mm; s.seg = []; s.key = []; s.lev = []; s.long = []      # x0 y0 x1 y1 w0 w1 shoot; for every shoot its place in the order and its length
@@ -50,8 +50,8 @@ class Spray:
         for e in range(H["ends"]): s.bud(p, ang + (e - (H["ends"] - 1) / 2) * .5, H["bud"][0] * (1.15 if 2 * e == H["ends"] - 1 else .9), H["bud"][1], me)
     def ranks(s):
         o = np.argsort(s.key); L = np.array(s.long)[o]; r = np.empty(len(o)); r[o] = (np.cumsum(L) - L * .5) / L.sum(); return r
-    def main(s, long):      # the stem and its longest side shoots, together so long (pixels)
-        o = np.lexsort((-np.array(s.long), s.lev)); L = np.array(s.long)[o]; m = np.zeros(len(o), bool); m[o[:int(np.searchsorted(np.cumsum(L) - L * .5, long))]] = True; return m
+    def main(s, long):      # the stem and its longest side shoots, together of this area (pixels)
+        o = np.lexsort((-np.array(s.long), s.lev)); W = np.zeros(len(o)); np.add.at(W, [a[6] for a in s.seg], [math.hypot(a[2] - a[0], a[3] - a[1]) * (a[4] + a[5]) for a in s.seg]); L = W[o]; m = np.zeros(len(o), bool); m[o[:int(np.searchsorted(np.cumsum(L) - L * .5, long))]] = True; return m
     def field(s, long=None):
         D = np.full((T, T), 1e9, np.float32); A = np.zeros((T, T, 3), np.float32); M = np.full((T, T), 1e9, np.float32); R = s.ranks(); major = s.main(long) if long else np.zeros(len(R), bool)
         for x0, y0, x1, y1, w0, w1, me in s.seg:
@@ -71,14 +71,14 @@ def best(H, mm, L0, want, from_, long):      # of many sprays the one that is fu
         if top is None or score > top[0]: top = (score, seed, s)
     return top[2], top[1]
 def cook(name, mm, habits, wants, L0, near=None):      # near: what the first sheet covers
-    im = np.zeros((2 * T, 2 * T, 4), np.float32); cov = []; dense = []; wide = []
+    im = np.zeros((2 * T, 2 * T, 4), np.float32); cov = []; dense = []; wide = []; soft = []
     for k, H in enumerate(habits):
-        long = near and near[k] * T * T * MAIN / (2 * WIDE); s, seed = best(H, mm, L0, wants[k], 1000 * k, long); D, A, M = s.field(long); a = np.clip(1 - A[..., 2] / REACH, 0, 1); a[D > 1e8] = 0; b = np.clip(1 - M / FAR, 0, 1); a, b = (b, a) if near else (a, A[..., 1]); cover = np.clip(.5 - D, 0, 1).mean(); g = np.array([(math.hypot(q[2] - q[0], q[3] - q[1]), (q[4] + q[5]) / 2) for q in s.seg])
-        im[(k >> 1) * T:(k >> 1) * T + T, (k & 1) * T:(k & 1) * T + T] = np.stack([np.sqrt(np.clip(A[..., 0] / REACH_W, 0, 1)), A[..., 1], b, a], -1); cov.append(cover); dense.append((near[k] if near else cover) / a.mean()); wide.append((g[:, 0] * g[:, 1]).sum() / g[:, 0].sum()); print(f"{name} {k}: seed {seed}, {len(s.key)} shoots, covers {cover:.4f}, mean half width {wide[-1]:.2f}")
-    u = (im * 255 + .5).astype(np.uint8); cv2.imwrite(f"{OUT}/{name}.png", cv2.cvtColor(u, cv2.COLOR_RGBA2BGRA)); print("kTwigCover", ", ".join(f"{c:.4f}f" for c in cov), "  twigDense %.3f  twigWide %.2f" % (sum(dense) / 4, sum(wide) / 4)); return cov
+        long = near and near[k] * T * T * (1 - SOFT) / FIRM; s, seed = best(H, mm, L0, wants[k], 1000 * k, long); D, A, M = s.field(long); a = np.clip(1 - A[..., 2] / REACH, 0, 1); a[D > 1e8] = 0; b = np.clip(1 - M / FAR, 0, 1); a, b = (b, a) if near else (a, A[..., 1]); cover = np.clip(.5 - D, 0, 1).mean(); g = np.array([(math.hypot(q[2] - q[0], q[3] - q[1]), (q[4] + q[5]) / 2) for q in s.seg])
+        im[(k >> 1) * T:(k >> 1) * T + T, (k & 1) * T:(k & 1) * T + T] = np.stack([np.sqrt(np.clip(A[..., 0] / REACH_W, 0, 1)), A[..., 1], b, a], -1); cov.append(cover); soft.append(SOFT * near[k] / b.mean() if near else 0); dense.append((near[k] if near else cover) / a.mean()); wide.append((g[:, 0] * g[:, 1]).sum() / g[:, 0].sum()); print(f"{name} {k}: seed {seed}, {len(s.key)} shoots, covers {cover:.4f}, mean half width {wide[-1]:.2f}")
+    u = (im * 255 + .5).astype(np.uint8); cv2.imwrite(f"{OUT}/{name}.png", cv2.cvtColor(u, cv2.COLOR_RGBA2BGRA)); print("kTwigCover", ", ".join(f"{c:.4f}f" for c in cov), "  twigDense %.3f  twigWide %.2f  tone %.4f" % (sum(dense) / 4, sum(wide) / 4, sum(soft) / 4)); return cov
 def o(L, node, w, curl, branch, share, **k): return dict(L=L, node=node, w=w, curl=curl, branch=branch, share=share, **k)      # w: half width at the foot and at the end, millimetres
 FINE = dict(pairs=False, zig=.24, kink=.07, stiff=120., lift=.06, nod=1., angle=.70, spur=0, budded=.7, press=.40, ends=1, bud=(5., 1.4), budtone=.72)
-STOUT = dict(pairs=False, bow=.025, zig=.44, kink=.17, stiff=170., lift=.14, angle=1.12, spur=0, budded=.75, press=.55, ends=1, bud=(5.5, 1.5), budtone=.80)
+STOUT = dict(pairs=False, bow=.02, zig=.32, kink=.13, stiff=170., lift=.14, angle=1.12, spur=0, budded=.75, press=.55, ends=1, bud=(5.5, 1.5), budtone=.80)
 SPUR = dict(pairs=False, zig=.18, kink=.05, stiff=110., lift=.12, angle=.86, spur=.50, budded=.6, press=.5, ends=2, bud=(5.5, 1.6), budtone=.66)
 PAIR = dict(pairs=True, zig=.07, lift=.20, angle=.74, spur=.08, budded=.8, press=.35, ends=1, bud=(5., 1.7), budtone=.92)
 def near():

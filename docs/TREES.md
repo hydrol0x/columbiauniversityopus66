@@ -30,44 +30,44 @@ That table was counted before side A's landing was merged in, on commit 14077dc.
 
 | View | placed triangles 5502b7b1 | now | draws 5502b7b1 | now |
 |---|---|---|---|---|
-| walk_win | 6372017 | 6439447 | 1025 | 1027 |
-| planes_low | 1756523 | 1772461 | 321 | 321 |
-| elm_jj | 2518863 | 2512140 | 454 | 454 |
-| f035 | 5932897 | 5933341 | 285 | 285 |
-| f067 | 146658 | 152892 | 34 | 34 |
-| walk_dusk | 5318858 | 5367698 | 1060 | 1062 |
-| avery_win | 1648510 | 1656786 | 314 | 315 |
-| summer | 2198635 | 2201585 | 471 | 471 |
-| f121 | 2263012 | 2287958 | 593 | 593 |
+| walk_win | 6372017 | 6450035 | 1025 | 1027 |
+| planes_low | 1756523 | 1776695 | 321 | 321 |
+| elm_jj | 2518863 | 2513532 | 454 | 455 |
+| f035 | 5932897 | 5942857 | 285 | 286 |
+| f067 | 146658 | 153734 | 34 | 36 |
+| walk_dusk | 5318858 | 5382916 | 1060 | 1061 |
+| avery_win | 1648510 | 1656450 | 314 | 315 |
+| summer | 2198635 | 2198921 | 471 | 471 |
+| f121 | 2263012 | 2283196 | 593 | 592 |
 
-All models together 1805 MB on 5502b7b1, 1818 MB now. College Walk has one per cent more triangles than on 5502b7b1, which had one per cent fewer than the trees before this work; that the two cancel out is reckoned, not counted, because the old trees were never run on the merged state.
+All models together 1805 MB on 5502b7b1, 1819 MB now. College Walk has one per cent more triangles than on 5502b7b1, which had one per cent fewer than the trees before this work; that the two cancel out is reckoned, not counted, because the old trees were never run on the merged state.
 
 ## How much of the sky a crown covers
 
-Mean darkening of one part of the crown against an overcast sky, at 10, 20, 40 and 80 m, always the same part of the tree (at 10 m the view from below shows somewhat more sky):
+One tree from one place, 80 m away, with fields of view that make a pixel as wide as at 10, 20, 40 and 80 m; share of the light of the overcast sky that the middle of the crown takes away, against the open sky in the same picture:
 
 | Tree | before | now |
 |---|---|---|
-| elm | .324 .354 .363 .388 | .297 .367 .404 .426 |
-| plane | .294 .274 .252 .285 | .268 .282 .256 .286 |
-| old linden of College Walk | .186 .212 .193 .231 | .154 .161 .134 .190 |
+| elm | .71 .77 .86 .85 | .67 .74 .77 .78 |
+| plane | .49 .51 .61 .60 | .43 .43 .47 .45 |
+| old linden of College Walk | .58 .62 .70 .71 | .50 .50 .56 .50 |
 
-The plane keeps its darkness. The elm still gains with distance, more than before, and the linden is thinner than it was.
+So a crown keeps its darkness better than before as one walks away. An earlier table here was wrong: it zoomed in as it stepped back, so the coarser versions of the trees were never drawn, and what looked like an elm that darkens was only another angle of view.
 
 ## Judged without knowing which is which
 
-A fresh reader got renderings of three states and two photographs mixed, in grey, and gave the fine twigs marks from 1 to 10:
+Fresh readers, a new one each time, got renderings and two photographs mixed, in grey, and gave the fine twigs marks from 1 to 10. Two rounds, for the version before this one (commit 80d45c4d) and for this one:
 
-| Picture | before | now |
-|---|---|---|
-| plane, 7 m and 20 m | 2, 2 | 7, 6 |
-| elm, 7 m and 20 m | 2, 2 | 6, 5 |
-| honey locust, 20 m | 2 | 5 |
-| College Walk at dusk | 3 (first new version: 2) | 5 |
-| planes by the lawn | 6 | 6 |
-| elms by the south-east court | 7 | 7 |
+| Picture | original | 80d45c4d | original | now |
+|---|---|---|---|---|
+| plane, 7 m and 20 m | 2, 2 | 7, 6 | 2, 2 | 6, 5 |
+| elm, 7 m and 20 m | 2, 2 | 6, 5 | 2, 2 | 5, 3 |
+| honey locust, 20 m | 2 | 5 | 2 | 6 |
+| College Walk at dusk | 3 | 5 | 3 | 5 |
+| planes by the lawn | 6 | 6 | 5 | 5 |
+| elms by the south-east court | 7 | 7 | 6 | 5 |
 
-Both photographs got 10. What the renderings still lack: a steady taper down to hair-thin tips, and the soft haze at the edge of the crown.
+The photographs got 9 and 10. Marks move by a point or two from reader to reader. The gain over the original single trees is clear; that this version is better than 80d45c4d is not shown. In the two courts the original is as good or slightly better. Still missing against the photographs: a taper through every order of branching, and small bends at each bud.
 
 ## Photographs looked at for bark, twigs and buds
 
