@@ -11,7 +11,7 @@ void corner() { aP = vec3(vec2(ivec2(aF.w & 63u, aF.w >> 6u & 63u) - ivec2(32, 1
 layout(location = 0) in uvec4 aF; layout(location = 1) in uvec2 aT; uniform usampler2D uTable, uSides; vec3 aP; vec4 aN, aC, aE; vec2 aUV;
 void corner() {
     uvec4 q = texelFetch(uTable, ivec2(aF.w & 511u, aF.w >> 9u), 0); ivec3 tile = ivec3(q.w & 1023u, q.w >> 10u & 1023u, q.w >> 20u & 1023u) - 512; const vec3 S = GROUND == 1 ? vec3(1. / 2048.) : vec3(1. / 256., 1. / 256., 1. / 512.);
-    aP = vec3(tile) * (65536. * S) + vec3(aF.xyz) * S; uint w = q.w >> 30u; aUV = vec2(ivec2(aT << 8u) >> 8) * (w == 0u ? 1. / 4096. : w == 1u ? 1. / 256. : 1. / 16.); aC = vec4(uvec4(q.x, q.x >> 8u, q.x >> 16u, q.x >> 24u) & 255u) / 255.; aE = vec4(uvec4(q.y, q.y >> 8u, q.y >> 16u, q.y >> 24u) & 255u) / 255.;
+    aP = vec3(tile) * (65536. * S) + vec3(aF.xyz) * S; uint w = q.w >> 30u; aUV = w == 2u ? vec2(aT & 0xffffffu) / 128. : vec2(ivec2(aT << 8u) >> 8) * (w == 0u ? 1. / 4096. : w == 1u ? 1. / 256. : 1. / 16.); aC = vec4(uvec4(q.x, q.x >> 8u, q.x >> 16u, q.x >> 24u) & 255u) / 255.; aE = vec4(uvec4(q.y, q.y >> 8u, q.y >> 16u, q.y >> 24u) & 255u) / 255.;
     aN = slopeOf(q.z); }
 #elif defined(CLOSE)
 // Things: steps of 1 / 4096 m from a corner of the mesh (at.yzw), as many times wider as the highest four bits of at.x say; pictures' places in 24 bits
