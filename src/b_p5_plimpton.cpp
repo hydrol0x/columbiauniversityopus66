@@ -11,8 +11,8 @@
 #include "lettering.h"
 using namespace fk;
 namespace {
-const Tint PTAN{202, 182, 155}, PTAN2{184, 162, 134}, PCON{190, 184, 168}, PCOND{170, 163, 147}, PPAN{198, 187, 166}, PWIN{62, 58, 54}, PDK{44, 46, 48}, PBROWN{72, 50, 43}, PBLK{40, 38, 38}, PRAIL{206, 206, 200}, PLAMP{98, 88, 78}, PPAVE{196, 188, 176}, PNAVY{40, 45, 53};
-const Mat PBR = M_BRICK_PALE, PC = M_CONCRETE; const float ZTOP = 70.4f, PH = 2.6f, WHT = 1.42f, LEDGE = 34.15f, FL = 31.10f, LAND = 30.50f, FC = 29.65f, CAPT = 31.25f, X0 = 149.1f, YN = 290.2f, YS1 = 266.3f, YA = 261.7f, YB = 265.4f, YC = 259.95f;      // terrace, landing, forecourt; top of the coping; front on the avenue, north edge, south edge of the terrace; the way in between YA and YB; wall of the neighbour
+const Tint PTAN{219, 212, 197}, PTAN2{199, 189, 170}, PCON{190, 184, 168}, PCOND{170, 163, 147}, PPAN{198, 187, 166}, PWIN{62, 58, 54}, PDK{44, 46, 48}, PBROWN{72, 50, 43}, PBLK{40, 38, 38}, PRAIL{206, 206, 200}, PLAMP{98, 88, 78}, PPAVE{196, 188, 176}, PNAVY{40, 45, 53};
+const Mat PBR = M_BRICK_BUFF /* the pale brick is blended half way to its mean by the shader and reads as render from the street */, PC = M_CONCRETE; const float ZTOP = 70.4f, PH = 2.6f, WHT = 1.42f, LEDGE = 34.15f, FL = 31.10f, LAND = 30.50f, FC = 29.65f, CAPT = 31.25f, X0 = 149.1f, YN = 290.2f, YS1 = 266.3f, YA = 261.7f, YB = 265.4f, YC = 259.95f;      // terrace, landing, forecourt; top of the coping; front on the avenue, north edge, south edge of the terrace; the way in between YA and YB; wall of the neighbour
 
 // screen of flat iron: cells of six sides, taller than wide, no two alike
 void comb(Kit& k, int l, int seed) {

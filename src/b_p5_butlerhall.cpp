@@ -28,7 +28,7 @@ void gatehouseFittings(World& w);
 namespace {
 typedef std::vector<Op> Ops; typedef std::vector<vec2> Path;
 const Mat LSM = M_LIMESTONE, RB = M_BRICK_RED, GB = M_BRICK_BUFF, YB = M_BRICK_PALE;
-const Tint RED{182, 160, 140}, GREY{140, 138, 148}, YEL{226, 206, 166}, WHT{222, 214, 198}, LST{212, 203, 186}, SASH{58, 54, 50}, METAL{62, 62, 58}, TAN{198, 186, 176}, PNT{240, 243, 255}, RST{206, 198, 184}, RSW{214, 210, 204}, BLK{38, 38, 40}, TILE{160, 84, 62};
+const Tint RED{182, 160, 140}, GREY{140, 138, 148}, YEL{245, 240, 211}, WHT{222, 214, 198}, LST{212, 203, 186}, SASH{58, 54, 50}, METAL{62, 62, 58}, TAN{198, 186, 176}, PNT{240, 243, 255}, RST{206, 198, 184}, RSW{214, 210, 204}, BLK{38, 38, 40}, TILE{160, 84, 62};
 Tint sh(Tint t, float k) { return mas::shade(t, k); }
 // ---- courses, parapets, plain walls ----------------------------------------------------------------------------------------------------------------
 std::vector<Prof> lift(const mas::Mould& M, float z) { auto p = mas::profOf(M); for (auto& q : p) q.z += z; return p; }
@@ -119,7 +119,7 @@ void strings(World& w, const Path& P) {
 void panels(Front& F, float x0, float x1, float redL, float redR, const std::vector<vec2>& X) {      // the lot walls to the south: grey-brown fields in frames of yellow brick, a strip of red over them and at the corner of the street
     const float L = F.len(), zb = foot(F), zq = 84.86f; Ops o; for (int k = 0; k < 15; k++) for (auto& q : X) { const float h = HD - ST * k; if (h - 1.6f < F.ground(q.x) + .5f) continue; o.push_back({q.x, q.y, h - 1.62f, h}); }
     F.wall(redL, L - redR, zb, zq, o, GB, GREY, .16f); if (redR > 0) F.wall(L - redR, L, zb, zq, {}, RB, RED, 0); if (redL > 0) F.wall(0, redL, zb, zq, {}, RB, RED, 0); F.wall(0, L, zq, ZC, {}, RB, sh(RED, 1.04f), 0); for (auto& q : o) { F.win("win_dh", q, .11f, SASH); F.trim("bk_sill", q, {186, 172, 146}); if (F.g.f() < .12f) unit(F, q.x, q.z0); }
-    for (vec2 z : {vec2{79.85f, 85.95f}, vec2{70.1f, 79.15f}, vec2{56.4f, 68.1f}, vec2{44.6f, 55.7f}}) { const float s = .22f; F.box(x0, x1, -.014f, .01f, z.x, z.x + s, YB, YEL, 8); F.box(x0, x1, -.014f, .01f, z.y - s, z.y, YB, YEL, 8); for (float x : {x0, x1 - s}) F.box(x, x + s, -.014f, .01f, z.x + s, z.y - s, YB, YEL, 8 | 48); }
+    for (vec2 z : {vec2{79.85f, 85.95f}, vec2{70.1f, 79.15f}, vec2{56.4f, 68.1f}, vec2{44.6f, 55.7f}}) { const float s = .22f; F.box(x0, x1, -.014f, .01f, z.x, z.x + s, GB, YEL, 8); F.box(x0, x1, -.014f, .01f, z.y - s, z.y, GB, YEL, 8); for (float x : {x0, x1 - s}) F.box(x, x + s, -.014f, .01f, z.x + s, z.y - s, GB, YEL, 8 | 48); }
     F.aged(o, ZC, .5f, {118, 110, 104}); }
 void butlerHall(World& w) {
     Building* b = hero(w, 1059506); if (!b) return; b->hero = true; Count cn(w, "Butler Hall"); MeshBuilder& m = w.st;

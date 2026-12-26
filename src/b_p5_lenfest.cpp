@@ -11,8 +11,8 @@
 void lenfestHall(World& w, const Building& b); bool lenfestFace(const WallFace& q); bool lenfestRoof(const Building::Surf& s);      // called by area_amsterdam.cpp, which builds the school
 using namespace fk;
 namespace {
-const Tint LSAL{186, 141, 128}, LSALD{178, 116, 96}, LYEL{224, 209, 184}, LCRM{224, 210, 184}, LSTN{222, 211, 192}, LCAP{210, 198, 176}, LZN{138, 150, 162}, LZD{112, 124, 136}, LALU{170, 176, 180}, LGRL{104, 92, 84}, LGLZ{74, 78, 82}, LSEAM{74, 62, 56}, LPINK{216, 200, 192}, LSLAB{188, 184, 174};
-const Mat LBR = M_BRICK_PALE; const float LP = 2.905f, LH1 = 38.33f, LWH = 1.77f, LDROP = .7f, LCAPZ = 35.85f, LB0 = 33.95f, LB1 = 35.53f;      // storey, head of the first windows in brick, their height, drop of the roofs, top of the stone, sill and head of the barred windows
+const Tint LSAL{201, 165, 163}, LSALD{193, 135, 122}, LYEL{243, 244, 234}, LCRM{224, 210, 184}, LSTN{222, 211, 192}, LCAP{210, 198, 176}, LZN{138, 150, 162}, LZD{112, 124, 136}, LALU{170, 176, 180}, LGRL{104, 92, 84}, LGLZ{74, 78, 82}, LSEAM{74, 62, 56}, LPINK{216, 200, 192}, LSLAB{188, 184, 174};
+const Mat LBR = M_BRICK_BUFF /* the pale brick is blended half way to its mean by the shader and reads as render from the street */; const float LP = 2.905f, LH1 = 38.33f, LWH = 1.77f, LDROP = .7f, LCAPZ = 35.85f, LB0 = 33.95f, LB1 = 35.53f;      // storey, head of the first windows in brick, their height, drop of the roofs, top of the stone, sill and head of the barred windows
 float headOf(int k) { return LH1 + LP * float(k - 1); }
 struct Col { float c; bool grille; };
 
@@ -76,7 +76,7 @@ void yellow(World& w, Front& F, float z0, const std::vector<Col>& C, const std::
     F.wall(0, L, LCAPZ, ZC, a, LBR, LYEL, .16f); windows(F, br); F.wall(0, L, 33.15f, 35.58f, s, M_LIMESTONE, LSTN, .2f); strip(F, -.03f, L + .03f, 35.58f, LCAPZ, .05f, M_LIMESTONE, LCAP, hole); strip(F, -.04f, L + .04f, ZC, ZA, .08f, M_LIMESTONE, LCAP, hole);
     for (auto& q : st) { F.win("win_dh", q, .13f, LALU); F.put("lf_bars", q.x, 0, (q.z0 + q.z1) / 2, q.hw, (q.z1 - q.z0) / 2, {186, 190, 192}); F.box(q.x - q.hw - .05f, q.x + q.hw + .05f, -.05f, .12f, LB0 - .07f, LB0, M_LIMESTONE, LCAP, 8); } grilles(F, C, .52f, 33.29f, 33.66f);
     for (float z : {34.75f, 34.52f, 33.78f, 33.70f}) strip(F, 0, L, z - .010f, z + .010f, .006f, M_PAINT, {120, 110, 98}, s);
-    for (int k = 1; k < 6; k++) { const float h = headOf(k); strip(F, 0, L, h + .18f, h + .204f, .006f, M_PAINT, {92, 80, 62}, a); strip(F, 0, L, h - 1.05f, h - .85f, .005f, LBR, {232, 212, 178}, a); if (k > 1) grilles(F, C, .52f, h - LWH - .56f, h - LWH - .17f); } grilles(F, C, .52f, 35.99f, 36.40f); grilles(F, C, .52f, 50.38f, 50.80f);
+    for (int k = 1; k < 6; k++) { const float h = headOf(k); strip(F, 0, L, h + .18f, h + .204f, .006f, M_PAINT, {92, 80, 62}, a); strip(F, 0, L, h - 1.05f, h - .85f, .005f, LBR, {251, 247, 226}, a); if (k > 1) grilles(F, C, .52f, h - LWH - .56f, h - LWH - .17f); } grilles(F, C, .52f, 35.99f, 36.40f); grilles(F, C, .52f, 50.38f, 50.80f);
     for (auto& c : C) { const float x = c.c - hw - .02f; if (!c.grille && x > .3f) for (int k = 1; k < 6; k++) strip(F, x - .16f - .008f, x - .16f + .008f, headOf(k) - LP + .22f, headOf(k) + .18f, .006f, M_PAINT, {150, 130, 98}, a); }      // upright joints between the pairs
     F.aged(br, ZC, .26f, {168, 146, 112});
     if (zinc > 0) { F.wall(0, zinc, 32.7f, ZA, {}, M_PAINT, LZN, 0, .12f); for (int k = 0; k < 7; k++) F.box(0, zinc, .095f, .13f, headOf(k) - .02f, headOf(k) + .015f, M_PAINT, LZD, 8 | 3); }
