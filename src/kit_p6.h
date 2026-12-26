@@ -11,4 +11,6 @@ void lamp(World& w, vec3 p, float yaw, int kind, Tint t = {30, 31, 32}, float lm
 void bells(World& w, vec3 p, float yaw, int names);      // plate of a door telephone: a grille and one button (0) or rows of them
 void letterbox(World& w, vec3 p, float yaw, Tint t);
 void drain(World& w, vec3 p);
+inline std::vector<vec2>& laid() { static std::vector<vec2> v; return v; }      // cellar hatches let into the pavement of these streets (area_p6_courts.cpp)
+inline bool hatchNear(const World& w, vec2 c) { for (vec2 q : laid()) if (length(q - c) < 2.4f) return true; const int k = w.proto("sh_hatch"); if (k >= 0) for (auto& i : w.inst[size_t(k)]) if (length(vec2{i.p.x - c.x, i.p.y - c.y}) < 2.4f) return true; return false; }
 }
