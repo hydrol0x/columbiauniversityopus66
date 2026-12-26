@@ -695,11 +695,12 @@ def write(C, b, S2, K2, area):
     def off(z, m, q):      # by how much the cooked ground lies beside the formula in the middle of a piece
         if isinstance(z, int): return 0
         c = q.representative_point(); w = z_at(z, c.x, c.y); n = [h - w for i, d, h in near(c.x, c.y, .001) if abs(h - w) < (.6 if of[i] == m else .25)]; return min(n, key=abs) if n else 0
-    def height(z, x, y, bias):      # the ground keeps the height it was cooked with: that of the old triangle there, on the level the plan names
+    def height(z, x, y, bias, m):      # the ground keeps the height it was cooked with: that of the old triangle there, on the level the plan names
         if isinstance(z, int): return PATCH[z][5](x, y, ground)
+        if 91 < x < 94.06 and -145.57 < y < -144: return 40.72 - .02 * (-144 - y)      # before the stair of Hamilton: level with its top as far as the pier; the cooked ground fell away in a slanting line before the last step
         want = z_at(z, x, y); best = None
         for i, d, h in near(x, y, .42):
-            e = min(abs(h - want), abs(h - want - bias)); c = d + 4 * e
+            e = min(abs(h - want), abs(h - want - bias)); c = d + 4 * e + (of[i] != m) * .15      # its own ground before the neighbour's
             if e < .25 and (best is None or c < best[0]): best = (c, h)
         changed[best is None] += 1; return want + bias if best is None else best[1]
     def lay(m, z, q, x, y, s):      # squares of 3 m, smaller where the cooked ground is lumpy
@@ -710,7 +711,7 @@ def write(C, b, S2, K2, area):
             V, X = earcut.triangulate(v); H = []; bias = off(z, m, v); T3 = []
             for a, c in V:
                 k = (z, m, round(a, 4), round(c, 4))
-                if k not in cache: cache[k] = height(z, a, c, bias)
+                if k not in cache: cache[k] = height(z, a, c, bias, m)
                 H.append(cache[k])
             if s > .5 and not isinstance(z, int):
                 for w in X:
