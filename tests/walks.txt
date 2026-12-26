@@ -151,13 +151,13 @@ court_door_landing   74.6 50.0 270 9 0 6.6
 chapel_walk          41 -.3 0 14 0 26.4
 chapel_north_mouth   41.5 13.9 0 12 0 22.6
 chapel_south_mouth   41.5 -15.3 0 12 0 22.6
-# East Campus: up the steps into the passage; down the long stair, under the block; the lane to the gate at Morningside Drive; into the round lookout; the ramp of the Heyman Center. The steps end at the doors where the photograph of 2025 has them; the court is crossed between its west wall and the planters
+# East Campus: up the steps into the passage; down the long stair, under the block; the lane to the gate at Morningside Drive; into the round lookout; the ramp of the Heyman Center. The steps end at the doors where the photograph of 2025 has them; the court is crossed east of the planters
 ec_steps             228 -17.85 0 16 0 13.4
 ec_stair             228 -20.85 0 16 0 30.2
 ec_lane              222 -25.8 0 46 0 59.6
 ec_lookout           210.5 -25.0 -48 8 0 6.9
 ec_ramp              228 45.4 0 16 0 18.1
-ec_court             250.4 -12.5 90 38 0 48.4
+ec_court             259.5 -12.5 90 38 0 48.4
 # Revson Plaza: the two pavements of Amsterdam Avenue under it, steps into the lane of Casa Italiana, over the raised lawn, up to the doors of the International Affairs Building
 covered_walk         146.2 -76 90 20 1 103.5
 west_walk_piers      119.6 -76 90 20 1 103.5
