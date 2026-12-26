@@ -8,8 +8,9 @@ uniform sampler2D uG0, uG1, uG2, uDepth, uAO; uniform highp sampler2D uSM; in ve
 struct GI { float a0; vec3 a1; vec3 b0; vec3 d; };
 GI giNear(vec3 P, vec3 N) { GI g; g.a0 = .5; g.a1 = vec3(0., 0., .5); g.b0 = vec3(.115, .108, .098); g.d = vec3(0., 0., -.9); return g; }
 float lobeSeen(GI g) { return 1.; }
-vec3 skyMean(GI g, vec3 n) { return vec3(.86, .94, 1.05) * (.80 + .26 * n.z + .22 * dot(n, uSunDir.xyz)); }
-vec3 giE(GI g, vec3 n, float seen) { return skyMean(g, n) * sat(g.a0 + .5 * n.z) + g.b0 * 2.4 * (1. - .55 * n.z) * .8 + vec3(.36, .335, .30) * max(0., (dot(n, uSunDir.xyz) + .4) / 1.4); }
+const vec3 WINDOW = vec3(.759, .121, .640);      // where the soft light comes from: a large window in front of the face and above it, so that cheeks and temples fall into shade towards the sides, by about a third; light from all round made faces look wide and puffy
+vec3 skyMean(GI g, vec3 n) { return vec3(.86, .94, 1.05) * (.50 + .22 * n.z + .12 * dot(n, WINDOW)); }
+vec3 giE(GI g, vec3 n, float seen) { return skyMean(g, n) * sat(g.a0 + .5 * n.z) + g.b0 * 2.4 * (1. - .55 * n.z) * .50 + vec3(.72, .675, .605) * pow(max(0., (dot(n, WINDOW) + .3) / 1.3), 1.2); }
 vec3 giE(GI g, vec3 n) { return giE(g, n, 1.); }
 vec3 skyL(vec3 d, float lod) { float s = sat(dot(d, uSunDir.xyz)), z = max(d.z, 0.); vec3 c = vec3(.80, .89, 1.02) * (.72 + .42 * z) + vec3(1.5, 1.4, 1.25) * pow(s, 14.) + vec3(.5, .47, .42) * s * s * s; return mix(vec3(.24, .225, .20), c, smoothstep(-.03, .10 + .02 * lod, d.z)); }
 vec3 skyShed(vec3 c) { return c; }
