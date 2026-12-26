@@ -53,7 +53,7 @@ void plinth(Fr& F, float a0, float a1, float y, float z0, float z1) {
     const vec3 m = F.at((a0 + a1) / 2, -1.5f, 0); auto& g = F.w; const bool street = m.y > 368 || m.x > -165; F.box(a0, a1, y, .02f, z0, z1, SM, street ? mul(STD, .62f) : STD, NB | 16); if (!street) return;
     const float H = .46f, J = .007f; for (int r = 0;; r++) { const float t = z1 - H * r, b = std::max(z0, t - H + J); if (t - z0 < .1f) break; float a = a0; for (int k = 0; a < a1 - .01f; k++) { const uint32_t h = hash2(k * 31 + r, int(a0 * 7) + r * 977); float e = a + (k ? 1.f : r & 1 ? .55f : 1.f) * (.86f + .5f * float(h % 97) / 97); if (a1 - e < .45f) e = a1; const vec3 p = F.at((a + e) / 2, -.6f, 0); if (t > g.groundZ(p.x, p.y) - .15f) F.box(a + (k ? J / 2 : 0), e - (e < a1 ? J / 2 : 0), y - .007f, y + .01f, b, t, SM, mul(STD, .93f + .12f * float(h / 97 % 89) / 89), NB | 16 | (r ? 32 : 0)); a = e; } }
 }
-void steps(Fr& F, float a, float hw, float z0, float z1, float y, float run = .34f) { int n = std::max(1, int((z1 - z0) / .16f + .5f)); float h = (z1 - z0) / n; for (int k = 0; k < n; k++) F.box(a - hw, a + hw, y - run * (n - k), y + .02f, z0 - .1f, z0 + h * (k + 1), M_GRANITE, {226, 222, 214}, NB | 16); }
+void steps(Fr& F, float a, float hw, float z0, float z1, float y, float run = .34f) { int n = std::max(1, int((z1 - z0) / .16f + .5f)); float h = (z1 - z0) / n; for (int k = 0; k < n; k++) F.box(a - hw, a + hw, y - run * (n - k), y + .02f, z0 - .1f, z0 + h * (k + 1), M_GRANITE, F.at(a, 0, 0).x < -215 ? Tint{208, 197, 178} : Tint{226, 222, 214}, NB | 16); }
 
 // ---- 120th Street -----------------------------------------------------------------------------------------------------------
 void south(World& w) {
