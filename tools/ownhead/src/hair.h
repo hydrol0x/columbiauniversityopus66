@@ -7,13 +7,14 @@ const int SLOTS = 16, SLOTW = SIDE / SLOTS, SLOTY = TH + 8, SLOTH = SIDE - SLOTY
 enum Curl { STRAIGHT, WAVY, CURLY, COILS, LOCS };
 struct Slot { V3 colour; int kind = 0; double w = 13, l = 100; };      // one lock of the strip: its middle colour (linear), what it is (0 many strands, 1 a wisp, 2 little coils, 3 a loc, 4 stubble), how wide and long in millimetres it was painted
 struct Hair {
-    std::string what, kind; bool isLong = false; double cx = 0, zb = 1.545, top = 0, phi = 0, zlow = 0, coh = 0, ear[2] = {0, 0}, end[2] = {CZ, CZ}, sides[2] = {0, 0}; Vec<double> az, pol, z, r, rin; Img H /* what covers the head, in the photograph */;
+    std::string what, kind; bool isLong = false; double faded = 0 /* how far the sides are cut down to the skin */, cx = 0, zb = 1.545, top = 0, phi = 0, zlow = 0, coh = 0, ear[2] = {0, 0}, end[2] = {CZ, CZ}, sides[2] = {0, 0}; Vec<double> az, pol, z, r, rin; Img H /* what covers the head, in the photograph */;
     Img at3, n3, in3 /* place and slope of the shell and the skin under it for each pixel of its picture */, cs /* how squarely it was seen */, col, alpha, sure, scalp /* where hair grows */; Vec<V3> grow /* FW x FH: which way hair runs */; V3 mean, tilt /* how colour goes with light and dark */; Img flow /* noise drawn out along the strands, about 0 +- 1 */; Slot slot[SLOTS]; Vec<V3> steps /* shades of this hair from dark to light */; double earX[2] = {0, 0}, earTop[2] = {CZ, CZ}, earLow[2] = {CZ, CZ}, burn[2] = {0, 0} /* where the ears are; how much hair stands before them */; int curl = STRAIGHT; bool made = false /* not from the picture */; int tied = 0 /* behind: 1 a knot, 2 a tail */; double comb = 0 /* to the own left, + */; bool crop = false /* a few millimetres long */, hood = false /* cloth that goes on round neck and shoulders */; bool screws = false /* curls wide enough to be drawn each as a screw */, tails = false /* tied or smooth above, curls hang from it */; double rag = 9 /* how broken its outline is */, back = 0 /* 1: at the temples strands run level, to the back */; double wave = 0, band[3] = {.12, .16, .16} /* how lively the tone is in the fine, middle, large */;
     double& R(int j, int i) { return r[(size_t)j * (NA + 1) + i]; } double R(int j, int i) const { return r[(size_t)j * (NA + 1) + i]; } double& In(int j, int i) { return rin[(size_t)j * (NA + 1) + i]; } double In(int j, int i) const { return rin[(size_t)j * (NA + 1) + i]; }
     V3 place(double rad, double row, double a) const;      // on the ray of a row and an angle
     void rowOf(V3 p, double& row, double& col, double& rad) const;      // where a place lies: row and column as numbers in between, and how far out
     double radius(const Vec<double>& g, double row, double col) const;      // between the corners
     V3 on(double row, double col) const { return place(radius(r, row, col), row, -PI + 2 * PI * col / NA); }
+    double standing(V3 p) const;      // 1 where hair stands, towards 0 where it is cut so short that it belongs to the skin
     V3 slope(double row, double col) const; V3 growth(double row, double col) const;
 };
 struct Paint { Img tone, cover; };
