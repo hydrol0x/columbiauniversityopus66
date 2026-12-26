@@ -1,4 +1,4 @@
-// Heads of hair that the bodies have, laid over a head of somebody's own (ownhair.cpp).
+// Heads of hair that the bodies have, laid over a head of somebody's own (headhair.cpp).
 #pragma once
 #include "core.h"
 struct HairCorner { float p[3]; uint32_t n; uint16_t uv[2]; uint8_t b[4], w[4], x[4]; };      // as Corner in person.cpp

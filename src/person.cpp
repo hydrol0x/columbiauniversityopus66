@@ -296,8 +296,8 @@ static void coarse(Piece& w) {
 }
 // what of the skin below a head of its own covers: the last corners of each list of "hands" (ownhead.cpp)
 static void necks() { for (auto& p : S.part) if (!p.whole && (p.name == "hands" || p.name.rfind("hands_", 0) == 0 || p.name == "handsvest")) for (int r = 0; r < p.ranges; r++) { auto& q = p.r[r]; const float low = S.cast[size_t(p.build)].rest[PB_NECK].z - .105f; std::vector<uint32_t> on, off; for (uint32_t k = q.first; k < q.first + q.count; k += 3) { bool up = true; for (uint32_t e = 0; e < 3; e++) { const float* v = S.v[S.i[k + e]].p; up &= v[2] > low && std::fabs(v[1]) < .19f; } auto& o = up ? off : on; o.insert(o.end(), &S.i[k], &S.i[k] + 3); } p.neck[r] = uint32_t(off.size()); std::copy(off.begin(), off.end(), std::copy(on.begin(), on.end(), S.i.begin() + q.first)); } }
-// the bodies' own heads of hair and the skulls they were made for, kept for heads that come later (ownhair.cpp)
-#include "ownhair.h"
+// the bodies' own heads of hair and the skulls they were made for, kept for heads that come later (headhair.cpp)
+#include "headhair.h"
 #include "ownwear.h"
 #include "ownhead.h"
 bool personWears(int part, const PersonDraw& d) { return wears(S.part[size_t(part)], d); }

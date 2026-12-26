@@ -1,8 +1,8 @@
-// A player's own head (docs/OWNHEADS.md): one more head of the model that side A's people have, made of a file that comes while the game runs. headmath.* reads it, this draws it (ownhead.cpp, ownhair.cpp, ownskin.cpp).
+// A player's own head (docs/OWNHEADS.md): one more head of the model that side A's people have, made of a file that comes while the game runs. headmath.* reads it, this draws it (ownhead.cpp, headhair.cpp, ownskin.cpp).
 #pragma once
 #include "core.h"
 #include "headmath.h"
-#include "ownhair.h"
+#include "headhair.h"
 #include <memory>
 struct PersonDraw;
 namespace own {
