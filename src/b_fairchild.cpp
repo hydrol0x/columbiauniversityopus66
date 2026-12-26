@@ -11,7 +11,7 @@
 #include <array>
 namespace {
 const int NOB = 8;
-const Tint FRAME{170, 171, 173}, METAL{212, 217, 224}, REVEAL{186, 188, 190}, BAND{200, 203, 207}, ALUM{150, 153, 156}, SOFF{176, 177, 175}, STONEW{184, 181, 176}, LINT{222, 220, 214}, UNDW{238, 224, 216}, DARKJ{40, 40, 41}, UPPER{206, 209, 207}, UNDER{230, 224, 226};      // UNDER: panes below a ceiling, which give back no sky (glass.frag)
+const Tint FRAME{170, 171, 173}, METAL{212, 217, 224}, REVEAL{186, 188, 190}, BAND{200, 203, 207}, ALUM{150, 153, 156}, SOFF{176, 177, 175}, STONEW{184, 181, 176}, LINT{222, 220, 214}, UNDW{214, 209, 204}, DARKJ{40, 40, 41}, UPPER{206, 209, 207}, UNDER{230, 224, 226};      // UNDER: panes below a ceiling, which give back no sky (glass.frag)
 const vec3 LAMP{1.f, .83f, .60f};
 const float XW = 47.55f, XE = 77.45f, YN = 168.71f, YS = 125.57f, YT = 117.87f, G = 46.2f, ST = 3.937f, Z0 = 53.83f;       // outer faces of the screens; storey height and first storey joint
 const float U[14] = {0, 2.90f, 6.71f, 9.61f, 13.42f, 16.32f, 20.13f, 23.02f, 26.83f, 29.73f, 33.54f, 36.43f, 40.24f, 43.14f};       // edges of the panels along the long screens: pier, bay, pier ...
@@ -35,6 +35,8 @@ Tint mul(Tint t, float k) { auto f = [&](uint8_t v) { return uint8_t(clampf(v * 
 // pale paint that sees no sky lives on what the paving throws up: from vertex v0 on, k of the light on the ground
 void bounce(MeshBuilder& m, size_t v0, uint8_t k) { for (size_t i = v0; i < m.v.size(); i++) { auto& v = m.v[i]; v.ex[0] = 0; v.ex[1] = k; v.ex[2] = 0; v.ex[3] = 64; } }
 
+// the sheets of a cladding become a smooth render: the film shows no streaks on it (kid 1210)
+void rendered(MeshBuilder& m, size_t v0) { for (size_t i = v0; i < m.v.size(); i++) { auto& v = m.v[i]; if (v.mat == M_SASH && v.c[0] > 90) v.mat = M_JURA; } }
 // a tray of tiles: frame, the lip round the sunk field, the field itself with whole tiles only, and the dark joint round the tray
 Rng gp(77);
 void panel(Wall& f, float x0, float x1, float z0, float z1, float d = .05f) {
@@ -75,7 +77,7 @@ void screen(World& w, Wall& f, bool west, Rng& g) {
     }
     // free ends, coping, underside and the brownish back that shows from below
     const float L = U[13]; f.box(.006f, 1.4f, .05f, .36f, 50.41f, 85.32f, M_SASH, REVEAL, 4 | 32); f.box(L - 1.4f, L - .006f, .05f, .36f, 50.41f, 85.32f, M_SASH, REVEAL, 4 | 32); f.box(-.01f, L + .01f, -.012f, .42f, 85.33f, 85.40f, M_SASH, ALUM, 0);
-    f.on(FRAME); f.m.quad({0, .30f, 50.40f}, {L, .30f, 50.40f}, {L, .05f, 50.40f}, {0, .05f, 50.40f}, M_SASH); f.on({150, 134, 120}); f.m.quad({L, .30f, 50.40f}, {0, .30f, 50.40f}, {0, .30f, 52.05f}, {L, .30f, 52.05f}, M_SASH); f.off();
+    f.on(FRAME); f.m.quad({0, .30f, 50.40f}, {L, .30f, 50.40f}, {L, .05f, 50.40f}, {0, .05f, 50.40f}, M_SASH); f.on({152, 151, 147}); f.m.quad({L, .30f, 50.40f}, {0, .30f, 50.40f}, {0, .30f, 52.05f}, {L, .30f, 52.05f}, M_SASH); f.off();
 }
 
 // ---- rooms behind clear glass: their vertices carry their own light ---------------------------------------------------
@@ -97,20 +99,23 @@ void soffit(World& w) {
     for (int k = 0; k < 2; k++) { m.tint = k ? SOFF : mul(SOFF, 1.1f); m.quad({P[k].x, y0, P[k].y}, {P[k].x, y1, P[k].y}, {P[k + 1].x, y1, P[k + 1].y}, {P[k + 1].x, y0, P[k + 1].y}, M_SASH); }
     // joints, drawn as dark fillets a few millimetres proud
     vec2 d = normalize(P[2] - P[1]), n{-d.y, d.x}; if (n.y > 0) n = n * -1.f; m.tint = {64, 61, 58}; auto strip = [&](vec3 a, vec3 b, vec3 side) { vec3 o{n.x * .004f, 0, n.y * .004f}; m.quad(a - side + o, b - side + o, b + side + o, a + side + o, M_SASH); };
-    { vec2 q = P[1] + d * 1.98f; strip({q.x, y0, q.y}, {q.x, y1, q.y}, {d.x * .007f, 0, d.y * .007f}); } for (int i = 1; i < 13; i++) { float y = YN - U[i]; if (y < y0 + .1f || y > y1 - .1f) continue; strip({P[1].x, y, P[1].y}, {P[2].x, y, P[2].y}, {0, .007f, 0}); } m.tint = {}; bounce(m, s0, 104);
+    { vec2 q = P[1] + d * 1.98f; strip({q.x, y0, q.y}, {q.x, y1, q.y}, {d.x * .007f, 0, d.y * .007f}); } for (int i = 1; i < 13; i++) { float y = YN - U[i]; if (y < y0 + .1f || y > y1 - .1f) continue; strip({P[1].x, y, P[1].y}, {P[2].x, y, P[2].y}, {0, .007f, 0}); }
+    // behind the hanging front the slope ends in a level panel: before, one looked from below into the slots of the front, past white ends of sheet and black holes
+    m.tint = SOFF; m.quad({48.15f, y0, 52.045f}, {48.15f, y1, 52.045f}, {49.378f, y1, 52.045f}, {49.378f, y0, 52.045f}, M_SASH); m.tint = {64, 61, 58}; for (int i = 1; i < 13; i++) { const float y = YN - U[i]; if (y < y0 + .1f || y > y1 - .1f) continue; m.quad({48.15f, y - .007f, 52.041f}, {48.15f, y + .007f, 52.041f}, {49.378f, y + .007f, 52.041f}, {49.378f, y - .007f, 52.041f}, M_SASH); m.quad({48.154f, y - .007f, 50.40f}, {48.154f, y + .007f, 50.40f}, {48.154f, y + .007f, 52.045f}, {48.154f, y - .007f, 52.045f}, M_SASH); }
+    m.tint = {}; bounce(m, s0, 104);
     // white cylinders with the lamp sunk in them
-    const float Y[10] = {131.97f, 135.74f, 138.6f, 142.0f, 145.3f, 148.6f, 152.2f, 155.5f, 158.6f, 162.0f}; for (int k = 0; k < 10; k++) { float z = P[1].y + (50.2f - P[1].x) * d.y / d.x; wf::can(w, {50.2f, Y[k], z - .004f}, PI / 2, .50f, {226, 226, 221}); light(w, {50.2f, Y[k], z - 1.5f}, LAMP, 90, 7.5f); }
+    const float Y[10] = {131.97f, 135.74f, 138.6f, 142.0f, 145.3f, 148.6f, 152.2f, 155.5f, 158.6f, 162.0f}; for (int k = 0; k < 10; k++) { float z = P[1].y + (50.2f - P[1].x) * d.y / d.x; m.tint = {150, 148, 143}; m.cyl({50.2f, Y[k], z + .03f}, {50.2f, Y[k], z - .100f}, .026f, .026f, 10, M_PAINT); m.box({50.13f, Y[k] - .06f, z - .062f}, {50.27f, Y[k] + .06f, z - .045f}, M_PAINT); m.tint = {}; wf::can(w, {50.2f, Y[k], z - .100f}, -PI / 2, .22f, {214, 212, 204});      /* they hang plumb from the slope, turned a little to the wall: level with it they were buried in it */ light(w, {50.2f, Y[k], z - 1.5f}, LAMP, 90, 7.5f); }
 }
 
 // ---- the four cases for posters: a body and a hinged door of extruded aluminium, mitred, with a pane in it; the sheet hangs 2 cm behind the glass (feb21 726, tour 682, kid 1178) --------
 // The sheets are our own (tools/cook_bills.py), for lectures and events that never were.
 void posterCase(Wall& q, float u, float zc, int k) {
-    MeshBuilder& m = q.m; const float hw = .455f, hh = .78f, W = .389f, H = .714f, yf = -.050f, yp = -.0135f; static const Tint MET[4] = {{190, 192, 194}, {184, 186, 189}, {193, 194, 196}, {187, 190, 193}};
+    MeshBuilder& m = q.m; const float hw = .490f, hh = .765f, W = .424f, H = .699f /* 1.0 by 1.5 m in feb21 706 to 712 */, yf = -.050f, yp = -.0135f; static const Tint MET[4] = {{190, 192, 194}, {184, 186, 189}, {193, 194, 196}, {187, 190, 193}};
     q.on(MET[k]); auto sweep = [&](const std::vector<vec2>& P, Mat mt) { for (size_t n = 0; n + 1 < P.size(); n++) { auto c = [&](int e, const vec2& p) { const float x = hw - p.x, z = hh - p.x; return vec3{u + (e == 0 || e == 3 ? -x : x), p.y, zc + (e < 2 ? -z : z)}; }; for (int e = 0; e < 4; e++) m.quad(c(e, P[n]), c((e + 1) & 3, P[n]), c((e + 1) & 3, P[n + 1]), c(e, P[n + 1]), mt); } };      // x: in from the edge, y: depth
     m.tint = {34, 34, 36}; sweep({{.010f, .0f}, {.010f, -.008f}, {0, -.008f}}, M_SASH);      // it stands off the wall on a batten: a dark gap
     m.tint = MET[k]; sweep({{0, -.008f}, {0, -.0290f}}, M_SASH); m.tint = {22, 22, 24}; sweep({{0, -.0290f}, {.004f, -.0290f}, {.004f, -.0310f}, {0, -.0310f}}, M_SASH);      // joint between body and door
     m.tint = MET[k]; sweep({{0, -.0310f}, {0, yf + .0025f}}, M_SASH); sweep({{0, yf + .0025f}, {.0025f, yf}}, M_ALU); sweep({{.0025f, yf}, {.0440f, yf}}, M_SASH); sweep({{.0440f, yf}, {.0465f, yf + .0025f}}, M_ALU); sweep({{.0465f, yf + .0025f}, {.0580f, yf + .0065f}}, M_SASH); sweep({{.0580f, yf + .0065f}, {.0600f, yf + .0095f}}, M_ALU); /* satin anodised metal scatters like a pale paint and shines only softly; the narrow slopes are left as bare metal and catch the light */ m.tint = {28, 28, 30}; sweep({{.0600f, yf + .0095f}, {.0615f, yf + .0120f}}, M_RUBBER); m.tint = {96, 98, 100}; sweep({{.0600f, yf + .0120f}, {.0600f, yp + .002f}}, M_ALU);
-    m.tint = {52, 53, 55}; m.quad({u - .396f, yp + .002f, zc - .721f}, {u + .396f, yp + .002f, zc - .721f}, {u + .396f, yp + .002f, zc + .721f}, {u - .396f, yp + .002f, zc + .721f}, M_SASH);
+    m.tint = {52, 53, 55}; m.quad({u - W - .007f, yp + .002f, zc - H - .007f}, {u + W + .007f, yp + .002f, zc - H - .007f}, {u + W + .007f, yp + .002f, zc + H + .007f}, {u - W - .007f, yp + .002f, zc + H + .007f}, M_SASH);
     // hinges on the left, two locks on the right
     m.tint = mul(MET[k], .92f); for (float z : {-.58f, .0f, .58f}) m.cyl({u - hw - .0045f, -.0300f, zc + z - .038f}, {u - hw - .0045f, -.0300f, zc + z + .038f}, .0052f, .0052f, 8, M_ALU);
     for (float z : {-.42f, .42f}) { m.tint = {188, 188, 186}; const vec3 o{u + hw - .024f, yf, zc + z}; std::vector<vec3> a, b; for (int i = 0; i < 14; i++) { const float t = 2 * PI * i / 14; const vec3 d{std::cos(t), 0, std::sin(t)}; a.push_back(o + d * .0098f); b.push_back(o + d * .0086f + vec3{0, -.0028f, 0}); } for (size_t i = 0; i < 14; i++) { const size_t n = (i + 1) % 14; m.quad(a[i], a[n], b[n], b[i], M_SASH); } m.poly(b, M_SASH); }
@@ -162,9 +167,11 @@ void groundWest(World& w, Rng& g) {
             m.ink = print; f.off(); }
     }
     // north of the glass: a blank wall with four cases for posters and a vent
-    { Wall q(w, 51.90f, 167.62f, -PI / 2); auto V = [&](float y) { return 167.62f - y; }; const float L = V(YB) ; clad(q, {0, .62f, V(165.50f), V(163.96f), V(162.40f), L}, {46.70f, 48.95f, 50.42f}, 0, {{V(164.75f), V(164.0f), 49.10f, 49.85f}}, {140, 132, 120}, true, .005f); q.box(0, L, -.035f, .1f, 45.9f, 46.70f, M_PINKGRANITE, {236, 226, 222}, 1 | 2 | 8 | 16);
-      q.quad(V(164.75f), V(164.0f), 49.10f, 49.85f, .03f, M_SASH, {120, 118, 114}); for (int k = 0; k < 9; k++) q.box(V(164.72f), V(164.03f), -.004f, .03f, 49.13f + k * .078f, 49.17f + k * .078f, M_SASH, {158, 156, 151}, 1 | 2 | 8);
-      static const float Y[4] = {166.15f, 165.00f, 163.45f, 162.25f}; for (int k = 0; k < 4; k++) posterCase(q, V(Y[k]), 47.78f, k); }
+    { Wall q(w, 51.90f, 167.62f, -PI / 2); auto V = [&](float y) { return 167.62f - y; }; const float L = V(YB) ; clad(q, {0, .62f, V(165.60f), V(164.20f), V(162.89f), V(161.62f), L}, {46.70f, 48.88f, 49.95f, 50.42f}, 0, {}, {140, 132, 120}, true, .005f); q.box(0, L, -.035f, .1f, 45.9f, 46.70f, M_PINKGRANITE, {236, 226, 222}, 1 | 2 | 8 | 16);
+      // over them, as over the door beside it, a square of grey-green slate cut into four between two times three grooves; three more beside the pier; a card reader at the corner (feb21 706 to 712)
+      q.quad(V(164.56f), V(163.78f), 49.04f, 49.86f, -.0015f, M_SASH, {112, 117, 111}); for (float y : {164.17f}) q.quad(V(y) - .004f, V(y) + .004f, 49.04f, 49.86f, -.0025f, M_SASH, {66, 67, 63}); q.quad(V(164.56f), V(163.78f), 49.446f, 49.454f, -.0025f, M_SASH, {66, 67, 63});
+      for (float y : {165.43f, 165.12f, 164.82f, 163.53f, 163.27f, 163.01f}) q.quad(V(y) - .007f, V(y) + .007f, 48.90f, 49.93f, -.0015f, M_SASH, {74, 69, 61}); for (float y : {161.52f, 161.42f, 161.32f}) q.quad(V(y) - .007f, V(y) + .007f, 46.72f, 48.86f, -.0015f, M_SASH, {74, 69, 61}); wf::reader(w, q.at(V(167.24f), -.001f, 47.40f), q.yaw);
+      static const float Y[4] = {166.24f, 165.02f, 163.46f, 162.25f}; for (int k = 0; k < 4; k++) posterCase(q, V(Y[k]), 47.78f, k); }
 }
 
 // ---- the south tower -------------------------------------------------------------------------------------------------
@@ -195,7 +202,9 @@ void tower(World& w, Rng& g) {
       auto cut = [&](const std::vector<vec2>& q, const std::vector<vec2>& r) { const size_t n = q.size(); f.on(FRAME); for (size_t k = 0; k < n; k++) { const size_t j = (k + 1) % n; m.quad(P(q[k].x, q[k].y, 0), P(q[j].x, q[j].y, 0), P(r[j].x, r[j].y, 0), P(r[k].x, r[k].y, 0), M_SASH); m.quad(P(q[k].x, q[k].y, .06f), P(q[j].x, q[j].y, .06f), P(q[j].x, q[j].y, 0), P(q[k].x, q[k].y, 0), M_SASH); } m.tint = {250, 213, 200}; std::vector<uint32_t> id; for (auto& c : r) id.push_back(m.vert(P(c.x, c.y, .004f), {0, -1, 0}, c.x + u0, c.y + v0, M_QUARRY)); for (size_t k = 1; k + 1 < n; k++) m.i.insert(m.i.end(), {id[0], id[k], id[k + 1]}); f.off(); };
       cut({{71.106f, 49.694f}, {73.094f, 48.21f}, {73.094f, 49.694f}}, {{71.27f, 49.64f}, {73.04f, 48.32f}, {73.04f, 49.64f}}); cut({{73.106f, 48.20f}, {73.5f, 47.906f}, {75.094f, 47.906f}, {75.094f, 49.694f}, {73.106f, 49.694f}}, {{73.16f, 48.23f}, {73.52f, 47.96f}, {75.04f, 47.96f}, {75.04f, 49.64f}, {73.16f, 49.64f}}); panel(f, 75.1f, X2, 47.9f, 49.7f);
       clad(f, steps(E[1], X2, 3), {36.0f, 41.f, 46.0f}, .06f, {}, {128, 124, 118}); f.quad(72.45f, X2, 46.0f, 47.95f, .35f, M_SASH, {206, 198, 184}); m.tint = FRAME; m.quad({73.5f, YT + .35f, 47.9f}, {X2, YT + .35f, 47.9f}, {X2, YT, 47.9f}, {73.5f, YT, 47.9f}, M_SASH); m.tint = {236, 234, 228}; m.quad({72.4f, 118.2f, 49.7f}, {72.4f, 118.2f, 47.05f}, {73.5f, YT + .01f, 47.9f}, {71.1f, YT + .01f, 49.7f}, M_SASH); m.tri({72.4f, 118.2f, 47.05f}, {73.3f, YT + .35f, 47.05f}, {73.5f, YT + .01f, 47.9f}, M_SASH); m.tint = {};
-      { Wall q(w, 72.4f, 120.09f, -PI / 2); const float L = 1.89f, a = .11f, b = 1.70f, c = 47.17f, e = 49.61f; const Tint WH{226, 224, 218}; const size_t v0 = m.v.size(); wf::louvre(w, q.at((a + b) / 2, .02f, c), q.yaw, b - a, e - c, .150f, .13f, {206, 204, 196}, 1, .035f); for (vec4 k : {vec4{0, a, 47.05f, 49.7f}, vec4{b, L, 47.05f, 49.7f}, vec4{a, b, 47.05f, c}, vec4{a, b, e, 49.7f}}) q.quad(k.x, k.y, k.z, k.w, 0, M_SASH, WH); q.box(0, L, 0, .3f, 47.0f, 47.05f, M_SASH, WH, 32); bounce(m, v0, 120); /* it hangs over an open gap: the parapet of the court runs on behind it, the dark yard beyond */ q.box(0, L, .62f, .86f, 45.9f, 46.78f, M_CONCRETE, {206, 204, 198}); q.quad(0, L, 45.9f, 47.05f, 1.7f, M_DARK); }
+      { Wall q(w, 72.4f, 120.09f, -PI / 2); const float L = 1.89f, a = .11f, b = 1.70f, c = 47.17f, e = 49.61f; const Tint WH{226, 224, 218}; const size_t v0 = m.v.size(); wf::louvre(w, q.at((a + b) / 2, .02f, c), q.yaw, b - a, e - c, .150f, .13f, {206, 203, 197}, 1, .035f); for (vec4 k : {vec4{0, a, 47.05f, 49.7f}, vec4{b, L, 47.05f, 49.7f}, vec4{a, b, 47.05f, c}, vec4{a, b, e, 49.7f}}) q.quad(k.x, k.y, k.z, k.w, 0, M_SASH, WH); q.box(0, L, 0, .3f, 47.0f, 47.05f, M_SASH, WH, 32); bounce(m, v0, 120); 
+        // under it one sees in between two steel legs to the concrete behind
+        q.quad(0, L, 45.9f, 47.05f, .9f, M_CONCRETE, {150, 145, 136}); const float gz = w.groundZ(72.2f, 119.2f) + .003f; q.on({128, 122, 114}); m.quad({0, 0, gz}, {L, 0, gz}, {L, .9f, gz}, {0, .9f, gz}, M_CONCRETE); m.tint = {104, 101, 96}; m.quad({0, .9f, 47.0f}, {L, .9f, 47.0f}, {L, .3f, 47.0f}, {0, .3f, 47.0f}, M_SASH); q.off(); for (float x : {.12f, L - .20f}) q.box(x, x + .08f, .10f, .18f, 45.9f, 47.0f, M_SASH, {58, 55, 52}, 16 | 32); }
       panel(f, 57.3f, 58.42f, 49.7f, J[1]); panel(f, 58.42f, 61.2f, 49.7f, 51.55f); panel(f, 58.42f, 61.2f, 52.72f, J[1]); offices(58.42f, 61.2f, 51.55f, 52.72f, .5f, 0, 2, 0); panel(f, 61.2f, 65.1f, 49.7f, J[1]); panel(f, 65.1f, 69.0f, 49.7f, J[1]); }
     // glazed corner to the east, storey by storey
     { Wall e(w, X2, YT, PI / 2); panel(f, 75.1f, X2, 76.2f, 78.95f); panel(f, 75.1f, X2, 49.7f, J[1]); for (int k = 1; k < 7; k++) { float z = J[k], t = k < 6 ? J[k + 1] : 76.2f; f.put("win_fixed", 75.1f, X2 - .06f, z + .08f, k < 6 ? z + 2.7f : t, .10f, ALUM, roomSeed(g, 1)); e.put("win_fixed", .06f, 2.2f, z + .08f, k < 6 ? z + 2.7f : t, .10f, ALUM, roomSeed(g, 1)); if (k < 6) { f.put("win_fixed", 75.1f, X2 - .06f, z + 2.7f, t, .10f, ALUM, roomSeed(g, 0)); e.put("win_fixed", .06f, 2.2f, z + 2.7f, t, .10f, ALUM, roomSeed(g, 0)); } f.box(75.1f, X2, .02f, .10f, z - .06f, z + .08f, M_SASH, ALUM, 8); e.box(0, 2.2f, .0f, .10f, z - .06f, z + .08f, M_SASH, ALUM, 8); } f.box(X2 - .10f, X2, .0f, .10f, J[1], 76.2f, M_SASH, ALUM, 16 | 32);
@@ -243,7 +252,7 @@ void passage(World& w, Rng& g) {
       { const float X0 = D + .06f, X1 = D + .50f, X2 = D + 2.46f, X3 = L - .06f, y = .035f, mid = (X1 + X2) / 2, zf = 46.21f; md::Spec d; d.name = "fc_passage"; d.w = X2 - X1 - .09f; d.h = 48.60f - zf; d.frame = .045f; d.fy = .015f; d.stile = .085f; d.tint = LINT; d.glass = {222, 226, 228}; d.ware = md::LONG; d.solid = true; d.rows = {{.21f, d.h - .10f, dk::HOLE}};
         std::vector<md::Light> q; for (int e = 0; e < 2; e++) { md::Light g; g.x0 = (e ? X2 : X0) - mid; g.x1 = (e ? X3 : X1) - mid; g.z0 = 0; g.z1 = d.h + .045f; g.y = -.015f; g.sill = .10f; g.head = .055f; g.stile = .045f; q.push_back(g); } const vec3 p = s.at(mid, y, zf); md::put(w, d, p, s.yaw); md::front(w, "fc_front", d, p, s.yaw, q);
         for (float x : {D + .03f, L - .03f}) s.box(x - .035f, x + .035f, -.02f, .12f, 46.0f, 48.69f, M_SASH, LINT, NOB); s.box(D, L, -.10f, .12f, 45.9f, 46.21f, M_SASH, {196, 188, 172}, 1 | 2 | 8); }
-      v0 = m.v.size(); clad(s, {L + .03f, L + 1.05f, L + 4.2f, L + 7.3f, 73.0f - XP}, {zg, 49.7f}, 0, {}, UNDW, true, .003f); bounce(m, v0, 110);
+      v0 = m.v.size(); clad(s, {L + .03f, L + 1.05f, L + 4.2f, L + 7.3f, 73.0f - XP}, {zg, 49.7f}, 0, {}, {204, 202, 196}, true, .003f); rendered(m, v0); bounce(m, v0, 110); for (vec2 e : {vec2{0, D}, vec2{L, 73.0f - XP}}) s.box(e.x, e.y, -.022f, .02f, 45.9f, 46.32f, M_CONCRETE, {176, 170, 158}, 8 | 16);      // a low course of stone along the foot
       { Room q(w); q.amb = .012f; q.day = .02f; q.lamps.push_back({61.1f, 122.6f, 48.9f, .12f}); q.shell({59.55f, YP + .17f, 46.22f}, {62.75f, 125.0f, 49.62f}, {96, 90, 84}, {190, 184, 174}, {176, 168, 156}, 4); q.glow({60.9f, 122.4f, 49.55f}, {61.3f, 122.8f, 49.59f}); } }
 }
 
