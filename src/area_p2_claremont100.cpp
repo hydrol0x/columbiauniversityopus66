@@ -1,0 +1,29 @@
+// Claremont Hall, 100 Claremont Avenue: its foot and its entrance on the avenue. GUESS throughout: no picture shows either (searched in 2026: photographs of the shaft only). Built sober, in the stone of the frames above: a base in courses
+// with a sloped washing over it, a portal of two piers and a lintel with the number, bronze leaves between side lights, a thin canopy with small lamps.
+#include "kit_p2.h"
+#include "kit_p2_iron.h"
+#include "doorware.h"
+#include "lettering.h"
+#include "metaldoor.h"
+#include "rooms.h"
+#include "signkit.h"
+#include "wallfit.h"
+namespace p2 {
+void claremont100(World& w, const Face& F, float x, float zb, Tint st) {
+    auto& m = w.st; const Mat S = M_LIMESTONE; auto on = [&](Tint t) { m.frame({F.o.x, F.o.y, 0}, F.yaw); m.tint = t; }; auto off = [&] { m.tint = {}; m.frame({0, 0, 0}); }; auto gz = [&](float u) { const vec3 p = fp(F, u, -1.f, 0); return w.groundZ(p.x, p.y); }; const float L = F.len, X = 1.68f, g = gz(x), zd = g + 2.42f, zt = g + 3.55f; const Tint BZ{74, 60, 44}, FOOT{188, 186, 180};
+    // base: a granite foot that follows the pavement, courses of stone with open joints, a weathered top
+    auto run = [&](float a, float e) { const int n = std::max(1, int((e - a) / 1.45f + .5f)); for (int k = 0; k < n; k++) { const float p = mixf(a, e, float(k) / n), q = mixf(a, e, float(k + 1) / n), g0 = gz(p), g1 = gz(q), h = .42f, t = 1 + .08f * (hashf(k + int(a * 3), 100) - .5f); on({uint8_t(FOOT.r * t), uint8_t(FOOT.g * t), uint8_t(FOOT.b * t)}); const float d = .004f; m.quad({p + d, -.24f, g0 - .5f}, {q - d, -.24f, g1 - .5f}, {q - d, -.24f, g1 + h}, {p + d, -.24f, g0 + h}, M_GRANITE); m.quad({p + d, -.24f, g0 + h}, {q - d, -.24f, g1 + h}, {q - d, -.15f, g1 + h + .03f}, {p + d, -.15f, g0 + h + .03f}, M_GRANITE); }
+        on(st); m.box({a, -.16f, gz(e) - 1.5f}, {e, .02f, zb}, S, 8 | 16); m.quad({a, -.24f, zb}, {e, -.24f, zb}, {e, -.02f, zb + .14f}, {a, -.02f, zb + .14f}, S); m.quad({a, -.24f, zb - .10f}, {e, -.24f, zb - .10f}, {e, -.24f, zb}, {a, -.24f, zb}, S); m.quad({a, -.16f, zb - .14f}, {e, -.16f, zb - .14f}, {e, -.24f, zb - .10f}, {a, -.24f, zb - .10f}, S);
+        for (int r = 1; r < 9; r++) { const float z = zb - .14f - .56f * r; if (z < std::min(gz(a), gz(e)) + .3f) break; const size_t v = m.v.size(); m.quad({a, -.163f, z - .006f}, {e, -.163f, z - .006f}, {e, -.163f, z + .006f}, {a, -.163f, z + .006f}, S); for (float u = a + (r & 1 ? .55f : 1.10f); u < e - .1f; u += 1.10f) m.quad({u - .005f, -.163f, z}, {u + .005f, -.163f, z}, {u + .005f, -.163f, z + .55f}, {u - .005f, -.163f, z + .55f}, S); for (size_t i = v; i < m.v.size(); i++) m.v[i].ex[2] = 110; } };
+    run(0, x - X); run(x + X, L);
+    // the portal: two stepped piers, a lintel, a moulded head
+    on(st); for (float s : {-1.f, 1.f}) for (int k = 0; k < 3; k++) { const float a = 1.26f + .10f * k, d = -.16f - .20f * (k + 1); m.box({std::min(x + s * a, x + s * X), d, g - .5f}, {std::max(x + s * a, x + s * X), .02f, zt - .16f * (2 - k)}, S, 48); } for (int k = 0; k < 3; k++) m.box({x - 1.26f - .10f * k, -.16f - .20f * (k + 1), zt - .55f - .02f + .14f * k}, {x + 1.26f + .10f * k, .02f, zt + (k == 2 ? .62f : 0)}, S, 0); m.box({x - X, -.76f, zt - .16f}, {x + X, .02f, zt + .62f}, S, 0); m.box({x - X - .07f, -.84f, zt + .62f}, {x + X + .07f, .02f, zt + .74f}, S, 0); m.quad({x - X - .07f, -.84f, zt + .74f}, {x + X + .07f, -.84f, zt + .74f}, {x + X + .02f, .0f, zt + .92f}, {x - X - .02f, .0f, zt + .92f}, S); on(FOOT); for (float s : {-1.f, 1.f}) m.box({std::min(x + s * 1.23f, x + s * (X + .03f)), -.80f, g - .5f}, {std::max(x + s * 1.23f, x + s * (X + .03f)), .02f, g + .36f}, M_GRANITE, 16);
+    { Type t; t.face = T_ROMAN; t.cap = .135f; t.cut = INCISED; t.depth = .008f; t.m = S; t.ink = {112, 106, 98}; t.track = .16f; on(st); type(m, ahead(x, -.763f, zt + .14f), "100 CLAREMONT AVENUE", t); }
+    // bronze front: two leaves, a side light at either hand, lights over a transom
+    const float Y = -.12f, W = 1.26f, lh = .84f; on(BZ); auto up = [&](float u, float h, float z0, float z1) { m.box({u - h, Y - .06f, z0}, {u + h, Y + .06f, z1}, M_BRONZE, 8 | 48); }; auto across = [&](float a, float e, float z0, float z1) { m.box({a, Y - .055f, z0}, {e, Y + .06f, z1}, M_BRONZE, 8 | 3); }; const float ztop = zt - .57f; for (float s : {-1.f, 1.f}) { up(x + s * (W - .03f), .03f, g, ztop); up(x + s * (lh + .03f), .035f, g, ztop); across(std::min(x + s * (lh + .06f), x + s * (W - .05f)), std::max(x + s * (lh + .06f), x + s * (W - .05f)), g, g + .24f); } across(x - W, x + W, zd, zd + .10f); across(x - W, x + W, ztop - .06f, ztop); m.tint = {150, 148, 142}; m.box({x - W, -.90f, g - .3f}, {x + W, .02f, g + .012f}, M_GRANITE, 16); off();
+    for (float s : {-1.f, 1.f}) hallPane(w, fp(F, x + s * (lh + W) / 2, Y + .02f, (g + .24f + zd) / 2), F.yaw, (W - lh) / 2 - .05f, (zd - g - .24f) / 2, .67f); hallPane(w, fp(F, x, Y + .02f, (zd + ztop) / 2), F.yaw, W - .06f, (ztop - zd) / 2 - .05f, .67f);
+    md::Spec q; q.name = "p2_cl100"; q.leaves = 2; q.w = 2 * lh; q.h = zd - g - .018f; q.frame = 0; q.stile = .085f; q.tint = BZ; q.ware = md::LONG; q.kick = .22f; q.rows = {{.26f, q.h - .10f, dk::PANE}}; md::put(w, q, fp(F, x, Y - .02f, g + .014f), F.yaw);
+    on(BZ); const float zc = zd + .16f; m.box({x - 1.42f, -1.55f, zc}, {x + 1.58f, -.16f, zc + .11f}, M_BRONZE, 0); m.tint = {60, 48, 36}; m.box({x - 1.45f, -1.58f, zc + .085f}, {x + 1.45f, -.16f, zc + .125f}, M_BRONZE, 0); for (float u : {-.8f, 0.f, .8f}) { m.tint = {60, 0, 0}; m.lathe({{0, -.004f}, {.045f, -.004f}}, 12, {x + u, -1.0f, zc}, M_LAMPGLOW); w.lights.push_back({fp(F, x + u, -1.0f, zc - .1f), 5.f, {1.f, .86f, .66f}, 190, .02f}); } off();
+    wf::reader(w, fp(F, x + X + .38f, -.16f, g + 1.12f), F.yaw); wf::hose(w, fp(F, x + X + 2.3f, -.18f, gz(x + X + 2.3f) + .80f), F.yaw, {168, 168, 164}, {150, 146, 132}, "STANDPIPE", "FIRE DEPT. CONNECTION");
+}
+}

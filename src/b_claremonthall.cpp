@@ -2,6 +2,7 @@
 // range of Union Seminary. Footprint from the city; setbacks, stacks and storeys read off the drone film of December 2022, crown off the film of September 2025, set square on the south, east and north
 // faces. Shown as finished; the crane of the winter of the tour is in area_blocks.cpp.
 #include "union_kit.h"
+#include "kit_p2.h"
 namespace {
 using namespace un;
 const float FH = 3.08f, Z0 = 36.4f; const Tint GRY{222, 230, 232}, LIM{204, 212, 220};
@@ -48,7 +49,7 @@ void build(World& w) {
         w.st.box({-200.3f, 324.5f, 176}, {-197.3f, 327.5f, 178.6f}, M_PAINT, 16 | 32); hip(-200.6f, -197.0f, 324.2f, 327.8f, 178.6f, 1.5f, 2.0f); w.st.cyl({-198.8f, 326, 180.5f}, {-198.8f, 326, 184}, .16f, .04f, 6, M_IRON); w.st.tint = {}; }
     // the canted bays and small loggias low on the shaft
     { Fr F(w, 1, -190.3f); F.box(311.2f, 316.0f, -.35f, .1f, 65.2f, 66.4f, SM, LIM, NB); F.box(341.4f, 347.0f, -.35f, .1f, 65.2f, 66.4f, SM, LIM, NB); }
-    { Fr W(w, 3, -223.4f); W.box(309.7f, 347.6f, -.16f, .02f, 33, 36.9f, SM, LIM, NB | 16); auto& b = w.st; W.in({40, 42, 44}); Op d = W.loc({op(336.0f, 35.0f, 38.4f, 3.4f)})[0]; b.box({d.a - 1.7f, -.2f, 35.0f}, {d.a + 1.7f, -.15f, 38.4f}, M_GLASS, NB); for (int k = -2; k <= 2; k++) b.box({d.a + k * .85f - .04f, -.26f, 35.0f}, {d.a + k * .85f + .04f, -.15f, 38.4f}, M_BRONZE, NB); b.box({d.a - 2.3f, -2.4f, 38.6f}, {d.a + 2.3f, .0f, 39.0f}, M_BRONZE); W.out(); }
+    p2::claremont100(w, {{-223.4f, 347.6f, 0}, -PI / 2, 37.9f}, 11.88f, 36.76f, LIM);
     for (size_t k = v0; k < w.st.v.size(); k++) if (w.st.v[k].mat == M_SCHIST) { w.st.v[k].u *= 1.5f; w.st.v[k].v *= 1.5f; } fprintf(stderr, "Claremont Hall: %zu static triangles\n", (w.st.i.size() - t0) / 3);
 }
 static Own reg({1086559}, build);

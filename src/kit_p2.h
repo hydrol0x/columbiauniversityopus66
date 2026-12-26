@@ -15,6 +15,10 @@ inline float landing(const Ent& e) { return e.k == 'P' ? 1.75f : e.k == 'G' ? 1.
 inline float halfStoop(const Ent& e) { return e.k == 'G' ? 1.86f : e.k == 'P' ? 2.50f : e.k == 'H' ? 1.56f : e.k == 'V' ? 1.86f : e.hw + .42f; }
 inline float halfFront(const Ent& e) { return e.k == 'H' ? 2.60f : 0; }
 void entrance(World& w, const Face& F, const Ent& e, float x, float dz, float zh, Tint stone);      // surround, lamps, leaves; the wall has an opening e.hw to both sides of x from dz to zh, .40 deep
+void msmPorch(World& w, const Face& F, float x, float zf, Tint stone);      // area_p2_msm122.cpp
+void ihouseNorth(World& w);      // 524 Riverside Drive, area_p2_ihnorth.cpp
+void claremont100(World& w, const Face& F, float x, float zb, Tint stone);      // area_p2_claremont100.cpp
+void ihousePark(World& w, const Face& F, float x);      // the door on Sakura Park, area_p2_ihpark.cpp
 void ihousePortal(World& w, const Face& F, float x, float zf);      // area_p2_ihouse.cpp; the wall is open 1.50 m to both sides of x from the floor zf to 4.40 m over it
 void paterno(World& w, const Face& F, float x0, float x1, float zt, Tint stone);      // area_p2_paterno.cpp: fills the front between x0 and x1 (15 m) from the pavement to zt
 void msmCorner(World& w, const Face& F, bool west, float zb, Tint stone); void msmArches(World& w, const Face& F, const std::vector<float>& X, float zb, Tint stone);      // area_p2_msm.cpp

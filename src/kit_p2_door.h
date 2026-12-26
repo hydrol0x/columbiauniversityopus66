@@ -1,0 +1,30 @@
+// Leaves of the house doors between Riverside Drive and Claremont Avenue, for any house: a pair of glazed leaves in their frame with a wrought-iron guard (circles and facing scrolls, or the great scrolls of 450 Riverside Drive), of oak-coloured
+// wood with small glass (454, 456), painted with a bronze ring (29, 35), or plain (47, 49). After photographs of those houses (docs/flags/P2.md); the pattern of the iron with circles is a guess.
+//     p2::houseDoor(w, p, yaw, 2.04f, 2.24f, 'A', .3f);      // p: middle of the sill at the face of the leaves, yaw of the wall; the two sizes are those of the leaves together, the frame of 6 cm lies round them
+// Every size and kind becomes a piece of its own with three levels of detail; doors that agree share it. The light over the door, side lights and the stone are the caller's (area_p2_entrances.cpp shows how).
+#pragma once
+#include "doorkit.h"
+#include "kit_p2_iron.h"
+namespace p2 {
+const Tint DIRON{31, 32, 33};
+// wrought-iron guard of a glazed leaf: upright bars, a band of circles above and below, facing scrolls round a ring in the middle
+inline void guard(MeshBuilder& b, int l, float x0, float x1, float z0, float z1, bool scrolls) {
+    if (l > 1) return; if (scrolls) {      // the Brookfield: a border of thin bars tied by small rings, great scrolls in the upper corners, smaller ones at the foot, a brass bar to push
+        b.tint = DIRON; const float y = .008f, th = .012f, i = .075f, W = x1 - x0; auto bar = [&](float a, float c, float p, float q) { b.box({a, y - th, p}, {c, y, q}, M_IRON, l ? 59 : 8); }; for (float s : {0.f, i}) { bar(x0 + s, x0 + s + .012f, z0, z1); bar(x1 - s - .012f, x1 - s, z0, z1); bar(x0, x1, z0 + s, z0 + s + .012f); bar(x0, x1, z1 - s - .012f, z1 - s); } if (!l) { const int n = int((z1 - z0) / .19f); for (int k = 0; k < n; k++) for (float x : {x0 + i / 2 + .006f, x1 - i / 2 - .006f}) ribbonOn(b, curl({x, z0 + (z1 - z0) * (k + .5f) / n}, .026f, 0, 1, 0, 10), .008f, y, th, M_IRON);
+            for (float s : {-1.f, 1.f}) for (int top = 0; top < 2; top++) { const float R = W * (top ? .23f : .17f), cx = (x0 + x1) / 2 + s * (W / 2 - i - R - .02f), cz = top ? z1 - i - R - .03f : z0 + i + R + .03f, t = top ? 1.f : -1.f; auto p = curl({cx, cz}, R, s > 0 ? 0.f : PI, -s * t * -1.6f, .80f, 34); p.insert(p.begin(), {cx + s * R * .98f, cz - t * R * 2.6f}); ribbonOn(b, p, .015f, y, th, M_IRON); auto q = curl({cx - s * R * .55f, cz - t * R * 1.75f}, R * .45f, s > 0 ? PI : 0.f, s * t * -1.2f, .72f, 22); ribbonOn(b, q, .011f, y, th, M_IRON); } }
+        const float zb = z0 + (z1 - z0) * .42f; b.tint = dw::tone(.75f); b.cyl({x0 - .04f, y - .055f, zb}, {x1 + .04f, y - .055f, zb}, .014f, .014f, l ? 6 : 12, M_BRONZE); return; } b.tint = DIRON; const float W = x1 - x0, y = .008f, th = .012f; const int n = std::max(2, int(W / .16f + .5f)); const float zm = (z0 + z1) / 2, R = std::min(W * .30f, .19f), h = 2 * R + .10f; auto bar = [&](float x, float a, float c) { b.box({x - .006f, y - th, a}, {x + .006f, y, c}, M_IRON, l ? 59 : 56); }; auto rail = [&](float z) { b.box({x0, y - th - .002f, z - .007f}, {x1, y, z + .007f}, M_IRON, l ? 59 : 11); };
+    const float zb = z0 + W / n, zt = z1 - W / n; for (int k = 1; k < n; k++) { const float x = x0 + W * k / n; bar(x, zb, zm - h / 2); bar(x, zm + h / 2, zt); } for (float z : {zb, zm - h / 2, zm + h / 2, zt}) rail(z); if (l) { for (int k = 1; k < n; k += 2) bar(x0 + W * k / n, z0, z1); return; }
+    for (int k = 0; k < n; k++) for (float z : {(z0 + zb) / 2, (z1 + zt) / 2}) ribbonOn(b, curl({x0 + W * (k + .5f) / n, z}, W / n * .40f, 0, 1, 0, 14), .009f, y, th * .8f, M_IRON);
+    const float xc = (x0 + x1) / 2; ribbonOn(b, curl({xc, zm}, R * .34f, 0, 1, 0, 16), .013f, y, th, M_IRON); ribbonOn(b, curl({xc, zm}, R * .14f, 0, 1, 0, 10), .020f, y, th * 1.5f, M_IRON);
+    for (float s : {-1.f, 1.f}) for (float t : {-1.f, 1.f}) { auto p = curl({0, 0}, R * .40f, -PI / 2, 1.35f, .78f, 22); std::vector<vec2> q{{W * .5f - .012f, 0}}; for (vec2 v : p) q.push_back({R * .78f + v.x, R * .60f + v.y}); for (vec2& v : q) v = {xc + s * v.x, zm + t * v.y}; ribbonOn(b, q, .010f, y, th, M_IRON); }
+    for (int k = 1; k < n; k++) { const float x = x0 + W * k / n; for (float z : {mixf(zb, zm - h / 2, .5f), mixf(zm + h / 2, zt, .5f)}) { b.box({x - .011f, y - th - .005f, z - .016f}, {x + .011f, y, z + .016f}, M_IRON, 8); } }      // collars
+}
+// kind: 'A' iron with circles, 'G' great scrolls, 'W' wood, 'D' bronze ring, 'H' plain with a push bar
+inline dk::Spec houseDoorSpec(float wide, float high, char kind, float seed) {
+    const bool wood = kind == 'W', bar = kind == 'H'; dk::Spec d; char nm[48]; d.frame = .06f; d.w = wide; d.h = high; snprintf(nm, sizeof nm, "p2_door%c%d_%d", kind, int(d.w * 100 + .5f), int(d.h * 100 + .5f)); d.name = nm; d.fy = .030f; d.fd = .10f; d.stile = wood ? .135f : .10f; d.hz = 1.08f; d.seed = seed;
+    d.mat = wood ? M_WOOD : M_PAINT; d.tint = wood ? Tint{150, 78, 42} : bar ? Tint{42, 40, 38} : Tint{33, 33, 34}; d.ware = wood || bar ? dk::PULL : dk::LONG; d.kick = wood ? .20f : .17f; d.polish = .35f; d.rows = {{.26f, d.h - .14f}}; return d; }
+inline void houseDoor(World& w, vec3 p, float yaw, float wide, float high, char kind, float seed) {
+    const dk::Spec d = houseDoorSpec(wide, high, kind, seed); const float zt = d.h - .14f, st = d.stile, half = d.w / 2; const bool iron = kind == 'A' || kind == 'G', scrolls = kind == 'G', emblem = kind == 'D';
+    dk::put(w, d, p, yaw, [=](MeshBuilder& m, int l) { if (iron) for (float s : {-1.f, 1.f}) { const float a = s < 0 ? -half + st : st, c = s < 0 ? -st : half - st; guard(m, l, a + .012f, c - .012f, .272f, zt - .012f, scrolls); } if (emblem && l < 2) for (float s : {-1.f, 1.f}) { m.tint = dw::tone(.5f); ribbonOn(m, curl({s * half / 2, 1.42f}, .085f, 0, 1, 0, l ? 10 : 26), .012f, .012f, .006f, M_BRONZE); if (!l) for (int k = 0; k < 4; k++) { const float t = PI / 4 + PI / 2 * k; ribbonOn(m, {{s * half / 2, 1.42f}, {s * half / 2 + .08f * std::cos(t), 1.42f + .08f * std::sin(t)}}, .014f, .012f, .006f, M_BRONZE); } } });
+}
+}
