@@ -9,45 +9,34 @@ Two pieces of work at the same time, on branches of their own from `claude/own-h
 
 ## The file: "HEAD", version 2
 
-Little endian. `"HEAD"`, u8 2, u8 body, u16 number of parts, then for each part: 4 letters, u32 offset, u32 length; then the parts. Unknown parts are skipped, missing ones have a usual value. An old `"FACE" 1` goes on working beside it. At most 400 KB in all; the server takes 512.
+Little endian. `"HEAD"`, u8 2, u8 body, u16 number of parts, then for each part: 4 letters, u32 offset (from the start of the file), u32 length; then the parts. Unknown parts are skipped, missing ones have a usual value. An old `"FACE" 1` goes on working beside it. At most 400 KB in all; the server takes 512. `src/headmath.cpp` reads it, `tools/person/own/headfile.py` writes and reads it as well: where this text leaves something open, those two count.
 
-| Part | What |
+*Packed*: a zlib stream (`CompressionStream('deflate')`). *Planes*: numbers of several bytes lie with all their first bytes first, then all second ones, and so on, for x, then y, then z. *Differences*: each number less the one of the corner before (the first less 0), wrapping round. *Corners*: the 10,679 of the finest range, in the order of side A's `face.bin`. Places are those of `face.bin`: the walker's body, metres, x ahead, y to its own left, z up. Pictures are JPEG, square, sides a power of two (one decoder gives the same everywhere); row 0 is v = 0.
+
+| Part | What | Bytes |
+|---|---|---|
+| `MOVE` | how far each corner lies from the mean head | packed; i16 x 3 in steps of .05 mm (at most 4000), differences, planes |
+| `TONE` | colours and the pivots of the eyes | u8 x 15 sRGB: skin (its middle, as arms and neck take it), hair, brow, iris at the rim, iris round the pupil; u8 0; f32 x 6: middle of the own left eyeball (y > 0), of the right one, metres. Without it: usual tones, pivots moved with the eyeballs |
+| `COLR` | colour of the skin without light, in side A's picture places | JPEG, 1024 (512 to 2048) |
+| `FOLD` | red and green: slope across and along, 128 flat; blue: gloss against the pores' own, 128 as they are | JPEG, 512 |
+| `THIN` | how much light goes through the skin (255 as thin as it is, 0 none) | JPEG, grey, 256; optional |
+| `OPEN` | how open to the sky each corner is, how thick the flesh is there (of 25 mm) | packed; u8 differences to the mean head's (wrapping), all of the first, then all of the second; optional |
+| `LIDS` | what this head's shapes need beside those of the mean head | packed; u8 how many; each: u8 number of the shape (as in `face.bin`: 0 eyeBlinkLeft, 1 eyeBlinkRight, 2, 3 mouthSmile, 4 jawOpen), u8 step in .01 mm, u16 n, n x u16 corner, n x i8 x 3 way, **added** to the mean head's shape. The two blinks are first multiplied by how wide this head's eyes stand open against the mean head's (`Head::lid`) |
+| `HAIR`, `BEAR`, `GLAS` | free corners, see below | |
+| `KIND` | for the choices by hand at the door and for far away | u8 which of the body's two ready heads of hair is nearest, u8 form (0 none or shaved, 1 short, 2 medium, 3 long, 4 round curls, 5 tied, 6 headscarf, 7 turban, 8 cap), u8 beard (0 none, 1 stubble, 2 short, 3 full), u8 glasses; more may follow |
+
+**Free corners** (`HAIR`, `BEAR`, `GLAS`): 32 bytes, then the packed corners, the picture's colour (JPEG, up to 1024), its coverage (JPEG, grey, any size up to 1024).
+
+| Offset | |
 |---|---|
-| `MOVE` | how far each of the 10,679 corners of the finest range (order of side A's `face.bin`) lies from the mean head: i16 x 3 in steps of .05 mm, differences to the corner before, deflated |
-| `LIDS` | what this head's closing lids and opening mouth need beside the mean head's shapes (i8, few corners) |
-| `TONE` | skin, hair, brow, both irises: 5 x 3 u8 sRGB; middle of the skin as the arms and the neck take it; the two pivots of the eyes |
-| `COLR` | colour of the skin without light, 1024 x 1024 in side A's picture places, JPEG |
-| `FOLD` | folds, marks and gloss, 512 x 512 |
-| `HAIR` | free corners: a shell and cards, in three ranges (near at most 22,000 triangles, middle 2,000, far 500), each corner with place, slope, place in its picture and the skull corner it hangs on; its own picture with colour and coverage; flags: kind, cloth instead of hair (headscarf, turban, cap) |
-| `BEAR` | beard and moustache that stand off the skin, built like `HAIR` |
-| `GLAS` | the frame of glasses: free corners, colour, metal or not, lenses |
-| `KIND` | for the choices by hand at the door and for far away: nearest ready hair, build, height, clothes |
+| 0 | u8 1; u8 flags: 1 cloth instead of hair (headscarf, turban, cap), 2 nothing of the body's cap or hood goes over it, 4 it does not swing; u8 kind (0); u8 how much the frame is metal |
+| 4 | u8 x 3 sRGB: colour of the frame; u8 density of the lenses (0 clear), u8 x 3 sRGB their colour; u8 0 |
+| 12 | u32 length of the corners unpacked, u32 packed, u32 of the colour, u32 of the coverage, u32 0 |
+
+Unpacked: u32 x 6: corners and indexes of the near range, the middle one, the far one (at most 22,000, 2,000 and 500 triangles, 65,535 corners a range; glasses 1,500, 200, 40). Then for each range: place i16 x 3 in steps of .05 mm from (0, 0, 1.6), differences, planes; slope i8 x 2 octahedral (all x, all y); the way the strand runs, the same; place in the picture u16 x 2 of 65,535 (u: differences, planes, then v); u16 corner of the finest range it grows from or lies on, differences, planes; u8 what it is (0 a shell, 1 a card of strands, 2 solid: the frame, 3 a lens); u8 how open to the sky (255 free: deep under other hair it is small, this makes the depth of the hair); then the indexes, u16, differences, planes.
+
+The colour of the hair's picture is the colour the hair is to have in even light, not the colour of a single fibre. A slope points away from the head, also on cards. What hangs below the jaw is moved by neck and chest and kept out of the clothes by the engine: the file gives the hair as it would hang without clothes.
+
+For the page: `tools/person/own/headmath.sh` builds `src/headmath.cpp` into a small wasm for its worker.
 
 Who changes this page says so to the other through the lead.
-
-## The parts to the byte
-
-Everything little endian. Axes and measures are the engine's: metres, x ahead, y to the own left, z up, the place of the head in the body as in side A's `face.bin`. "Packed" means a zlib stream (RFC 1950: `DecompressionStream('deflate')` in a browser, `stbi_zlib_decode_malloc` or `uncompress` natively). All pictures are JPEG, because every browser can write that and the engine reads it already. The number of parts is at most 16, parts follow one another in the file without gaps and without overlap, none is empty. The server refuses parts that it does not know: it has to be brought up to date before a page that writes something new. `web/ownhead/file.js` reads and writes all of it, `web/ownhead/test/file.mjs` goes there and back.
-
-**`MOVE`**, packed: 10,679 corners x 6 bytes in six planes: x low bytes, x high, y low, y high, z low, z high. Each number is the difference (modulo 65536) to that of the corner before, the first to 0. After adding up: i16 steps of .05 mm, to be added to the places of the first range of `face.bin`. Normals, tangents and the two coarser ranges are worked out from that by whoever draws.
-
-**`LIDS`**, packed: u8 number of shapes (in the order of the names in `face.bin`), then for each: u16 n, then n x (u16 corner of the first range, i8 x, y, z in steps of .1 mm). To be added to that shape of the mean head at full weight. At most 16 shapes and 64 KB unpacked. Missing: nothing to add.
-
-**`TONE`**, 44 bytes: 6 colours of 3 u8 sRGB: skin in the middle of the face, hair, brows, iris at its rim, iris round the pupil (the five of `look` in `face.bin`), skin for neck, arms and hands; u16 0; the pivots of the eyes, left then right, 6 f32.
-
-**`COLR`**, JPEG 1024 x 1024 (512 is allowed): colour of the skin, sRGB, no light in it. **`FOLD`**, JPEG 512 x 512: the three channels of side A's `NAME_n.jpg` in the same order.
-
-**`HAIR`, `BEAR`, `GLAS`** share one form:
-
-| At | What |
-|---|---|
-| 0 | u8 1, u8 kind (hair: 0 straight, 1 wavy, 2 curly, 3 coils, 4 locs or braids; else 0), u8 flags (1 cloth instead of hair, 2 goes below the ears, 4 covers the ears, 8 metal frame, 16 has lenses), u8 0 |
-| 4 | origin 3 x f32, step f32 (metres) |
-| 20 | 4 x u8: colour of the lenses, sRGB, and how much light they take (255 all); 0 without lenses |
-| 24 | three ranges, near to far: u32 corners, u32 triangles |
-| 48 | u32 length of the packed corners, u32 length of the colour picture, u32 length of the coverage picture |
-| 60 | the packed corners, then the two JPEGs: colour (sRGB, no light in it) and coverage (grey, 255 all there), of the same size, sides at most 1024 |
-
-Packed corners, one range after the other: first the corners in 18 planes of n bytes, then the triangles in 6 planes of m bytes (corner a low, a high, b low, b high, c low, c high). Planes of a corner: x low, x high, y low, y high, z low, z high (i16, times step plus origin); slope in two i8 (octahedral, z the axis of the poles, 127 = 1); u low, u high, v low, v high (u16, 65535 = 1, v = 0 is the first row of the picture); skull corner low, high (of the first range of `face.bin`: the skin under the root, for who moves hair with the skin); tint r, g, b (u8, a factor on the colour of the picture in linear light, 128 = 1); piece (0 shell: seen from both sides, coverage as in the picture; 1 lock, a card; 2 solid: coverage does not count; 3 lens: colour and strength from the header). Each byte of a corner is the difference (modulo 256) to that of the corner two before it, low and high together as one u16; the first two to 0. Each corner of a triangle is the difference (modulo 65536) to the same corner of the triangle before. At most 65,535 corners and 22,000 triangles in the near range (`BEAR`: 5,000, `GLAS`: 6,000), 2,000 and 500 triangles in the others, and never more corners than three for each triangle; a range may be empty. Both pictures must be there, 8 x 8 is enough where only solid pieces are drawn; a grey picture may have one channel or three.
-
-**`KIND`**, 8 bytes: u8 1, u8 nearest ready hair (255 none), u8 build (0 to 7, as `body`), u8 beard (0 none, 1 stubble, 2 moustache, 3 full), u8 height x 100, u8 width x 100, u16 0. Whoever reads it checks the ready hair against its own list (0 to 63).

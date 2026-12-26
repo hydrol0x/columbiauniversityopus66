@@ -23,3 +23,7 @@ python3 tools/web_bundle.py
 tools/fetch_vision.sh web/vision; [ web/bodies/7.bin -nt assets/person/cast.bin ] && [ web/bodies/7.bin -nt tools/person/web_bodies.py ] || python3 tools/person/web_bodies.py web/bodies      # what avatar.js finds a face with, and the bodies for its portraits: both belong to web/ and are copied with it
 tools/ownhead/build.sh page build-web/ownhead; cp build-web/ownhead/own.js build-web/ownhead/own.wasm web/ownhead/      # the sums of the maker of heads
 (cd web && tar cf - --exclude=./dev --exclude=./test .) | tar xf - -C build-web/site      # the page
+# players' own heads (web/ownhead/README.md): what all of them share, side A's assets/person/face; without it the page has only its old faces
+FACE=assets/person/face; if [ -f $FACE/face.bin ]; then mkdir -p build-web/site/ownhead; cp $FACE/face.bin build-web/site/ownhead/; python3 -c "
+import sys; from PIL import Image
+for n, s in (('skin_n', 2048), ('fine_0eye_n', 1024), ('fine_1hair_n', 1024)): Image.open(f'{sys.argv[1]}/{n}.jpg').convert('RGB').resize((s, s), Image.LANCZOS).save(f'build-web/site/ownhead/{n}.jpg', quality=88)" $FACE; else echo "no $FACE: the page goes without heads of players' own"; fi
