@@ -4,8 +4,9 @@
 import { HAIRFORM as F, assemble, kindIn, kindOut, partsOf, toneIn, toneOut } from './file.js';
 const lin = v => v < .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4, code = l => l < .0031308 ? l * 12.92 : 1.055 * l ** (1 / 2.4) - .055, LIN = Float32Array.from({ length: 256 }, (_, k) => lin(k / 255)), CODE = Uint8Array.from({ length: 4097 }, (_, k) => Math.round(code(k / 4096) * 255)), MOST = .80;
 const light = (r, g, b) => .3 * r + .59 * g + .11 * b, three = h => [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)), hex = c => c.map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
-// which form (HAIRFORM) each of the ready heads of hair has, and which of them is nearest to a form
-export const FORMS = [F.short, F.none, F.none, F.none, F.short, F.short, F.short, F.short, F.curls, F.curls, F.long, F.long, F.medium, F.medium, F.tied, F.tied], READY = { [F.none]: 3, [F.short]: 5, [F.medium]: 12, [F.long]: 10, [F.curls]: 8, [F.tied]: 14, [F.scarf]: 11, [F.turban]: 3, [F.cap]: 5 };
+// which form (HAIRFORM) each of the ready heads of hair has; READY is the other way round
+export const FORMS = [F.short, F.none, F.none, F.none, F.short, F.short, F.short, F.short, F.curls, F.curls, F.long, F.long, F.medium, F.medium, F.tied, F.tied];
+export { READY } from './file.js';
 async function picture(jpg, f) {      // f(pixels) changes them
   const im = await createImageBitmap(new Blob([jpg], { type: 'image/jpeg' }), { colorSpaceConversion: 'none' }), c = Object.assign(document.createElement('canvas'), { width: im.width, height: im.height }), p = c.getContext('2d', { willReadFrequently: true }); p.drawImage(im, 0, 0); im.close(); const q = p.getImageData(0, 0, c.width, c.height); f(q.data); p.putImageData(q, 0, 0); return new Uint8Array(await (await new Promise(r => c.toBlob(r, 'image/jpeg', .9))).arrayBuffer());
 }

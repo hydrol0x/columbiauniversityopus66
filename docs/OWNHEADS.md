@@ -9,13 +9,19 @@ Two pieces of work at the same time, on branches of their own from `claude/own-h
 
 ## The file: "HEAD", version 2
 
+**Proof that both halves read the same**: `tests/ownhead/say.sh` lets the page's reader (`web/ownhead/test/say.mjs`) and the engine's (`HEADTEST=1 build/morningside FILE`, `src/headsay.cpp`) print one table of `tests/ownhead/sample.head`, a head of numbers and nobody's; the two texts have to be equal. `web/ownhead/test/file.mjs` does the same with numbers thrown by dice and with `headfile.py`. Whoever changes this section changes `file.js`, `headmath.cpp` and `headfile.py` in one commit and makes `sample.head` anew (`node web/ownhead/test/sample.mjs tests/ownhead/sample.head assets/ownhead/shared/face.bin`).
+
+**The mean head is part of the format**: `assets/ownhead/shared/face.bin`, our own copy, never replaced.
+
+**Switched off** by `HEADS` in `web/config.js` (`tools/publish.sh --no-heads`; on one's own computer `?heads=0`): the door makes a face the older way, and who has a whole head already is shown by their look.
+
 Little endian. `"HEAD"`, u8 2, u8 body, u16 number of parts, then for each part: 4 letters, u32 offset (from the start of the file), u32 length; then the parts. Unknown parts are skipped, missing ones have a usual value. An old `"FACE" 1` goes on working beside it. At most 400 KB in all; the server takes 512. `src/headmath.cpp` reads it, `tools/person/own/headfile.py` writes and reads it as well: where this text leaves something open, those two count.
 
 *Packed*: a zlib stream (`CompressionStream('deflate')`). *Planes*: numbers of several bytes lie with all their first bytes first, then all second ones, and so on, for x, then y, then z. *Differences*: each number less the one of the corner before (the first less 0), wrapping round. *Corners*: the 10,679 of the finest range, in the order of side A's `face.bin`. Places are those of `face.bin`: the walker's body, metres, x ahead, y to its own left, z up. Pictures are JPEG, square, sides a power of two (one decoder gives the same everywhere); row 0 is v = 0.
 
 | Part | What | Bytes |
 |---|---|---|
-| `MOVE` | how far each corner lies from the mean head | packed; i16 x 3 in steps of .05 mm (at most 4000), differences, planes |
+| `MOVE` | how far each corner lies from the mean head | packed; i16 x 3 in steps of .05 mm (at most 1600), differences, planes |
 | `TONE` | colours and the pivots of the eyes | 44 bytes: u8 x 18 sRGB: skin in the middle of the face, hair, brows, iris at its rim, iris round the pupil, skin for neck, arms and hands; u16 0; f32 x 6: middle of the own left eyeball (y > 0), of the right one, metres |
 | `COLR` | colour of the skin without light, in side A's picture places | JPEG, 1024 (512 to 2048) |
 | `FOLD` | red and green: slope across and along, 128 flat; blue: gloss against the pores' own, 128 as they are | JPEG, 512 |
@@ -56,6 +62,14 @@ For the page: `tools/person/own/headmath.sh` builds `src/headmath.cpp` into a sm
 | `shaders/ownfar.*` | all heads from 8 to 32 m in two draws |
 
 **Distances** (times the zoom): to 2.4 m the finest range, to 4.2 m the large pictures (at most five heads at once have both), to 8 m the middle range and pictures of 256, to 32 m the coarsest with 128, beyond that the body's ready head and hair in this person's tones. What is large is fetched at 4.2 m and given back at 6.
+
+**No `HAIR` in the file**: `form` 0 puts nothing on; any other form puts the ready hair of `KIND` (the list `HAIR` in `src/ownhair.h`; 255: the first) on this head, near by too, in the colour of hair of `TONE`. A headscarf, turban or cap (6 to 8) without `HAIR` stays off. **The body byte** only says whose neck the head was made for: it is set on all eight bodies.
+
+**Light**: heads of their own and their arms are lifted by `own::lift()`: 1.2 under a covered sky, 1 in the sun. In `face.frag` the engine puts this factor and the sharper lookup (`LODB`) into the text while it makes the program (`Renderer::make`); side A's file stays as it is.
+
+**Hair and clothes** (`src/ownwear.cpp`): what lies inside the cloth goes ahead, behind or up onto the shoulder, moves with the clothes from there on, and is not drawn where it would be torn between two ways; behind a hood or a stiff winter collar it goes into it.
+
+**Life**: blinks every 2 to 6 s, gaze and mouth come from the clock and the place (`smallLife` in `src/ownhead.cpp`), on screen only: lists of `--shots` stand still unless they ask.
 
 **Width**: a head keeps its own measures on a wide or narrow body (`Renderer::sendPeople`); its place goes with the body.
 

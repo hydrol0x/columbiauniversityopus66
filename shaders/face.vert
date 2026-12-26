@@ -1,8 +1,11 @@
 layout(location = 0) in vec3 aP; layout(location = 1) in vec4 aN; layout(location = 2) in vec4 aT; layout(location = 3) in vec2 aUV; layout(location = 4) in vec4 aB; layout(location = 5) in vec4 aW; layout(location = 6) in vec4 aX;
-// Heads out of tools/person/gnm.py (src/face.cpp): bound to the bones of person.vert (a row of uBones is a person), with expressions laid over them close by. aX: what it is (0 skin, 1 eye, 2 lash, 3 brow, 4 teeth, 5 the mouth inside), how open to the sky, how thick the flesh is there (of 25 mm), how coarse the pores
+// Heads out of tools/person/gnm.py (src/face.cpp): bound to the bones of person.vert (a row of uBones is a person), with expressions laid over them close by. aX: what it is (0 skin, 1 eye, 2 lash, 3 brow, 4 teeth, 5 the mouth inside, 6 a card of hair, tools/person/hair.py: then how much light comes in from all round, how much from outside, and a number of its own), how open to the sky, how thick the flesh is there (of 25 mm), how coarse the pores
 uniform highp sampler2D uBones; uniform highp isampler2D uShapes; uniform int uRow, uBase, uCount; uniform vec4 uMien[8]; /* number of an expression, how much of it */ uniform vec3 uPivot[2]; uniform vec2 uGaze;      // uShapes: two texels a corner, way and change of the normal, one expression after the other
 #ifdef SHADOW
 uniform mat4 uLVP;
+#ifdef HAIR
+out vec2 vUV; flat out float vLock;
+#endif
 #else
 out vec3 vP; out vec3 vN; out vec4 vT; out vec2 vUV; out vec4 vX; out vec4 vNow; out vec4 vWas; out vec3 vE; out vec3 vV; flat out mat3 vQ;      // for the eyes: vE the place in the eye's own space, vV the way to the camera there, vQ from there into the world
 #endif
@@ -19,9 +22,12 @@ void main() {
     vec3 w = at + put(A, B, C, vec4(p, 1.));
 #ifdef SHADOW
     gl_Position = uLVP * vec4(w, 1.);
+#ifdef HAIR
+    vUV = aUV; vLock = aX.w;
+#endif
 #else
     vec4 o = vec4(p, 1.); bone(b, 132, a, c, d); if (eye) { a.w = dot(texelFetch(uBones, ivec2(HEAD + 132, uRow), 0), vec4(pv, 1.)); c.w = dot(texelFetch(uBones, ivec2(HEAD + 133, uRow), 0), vec4(pv, 1.)); d.w = dot(texelFetch(uBones, ivec2(HEAD + 134, uRow), 0), vec4(pv, 1.)); }
-    mat3 R = transpose(mat3(A.xyz, B.xyz, C.xyz)); vN = R * n; vT = vec4(R * aT.xyz, 0.); vUV = aUV; vX = vec4(aX.x, aX.yzw / 255.); if (aX.x > 3.5) vX.y = mix(.04, .75, smoothstep(.048, .092, aP.x)); /* the farther back in the mouth the darker, however wide it stands open */ vP = w; vE = e; vV = transpose(R * G) * (uCam.xyz - w); vQ = R * G;
+    mat3 R = transpose(mat3(A.xyz, B.xyz, C.xyz)); vN = R * n; vT = vec4(R * aT.xyz, 0.); vUV = aUV; vX = vec4(aX.x, aX.yzw / 255.); if (aX.x > 3.5 && aX.x < 5.5) vX.y = mix(.04, .75, smoothstep(.048, .092, aP.x)); /* the farther back in the mouth the darker, however wide it stands open */ vP = w; vE = e; vV = transpose(R * G) * (uCam.xyz - w); vQ = R * G;
     vNow = uCurVP * vec4(w, 1.); vWas = uPrevVP * vec4(at + put(a, c, d, o), 1.); if (aX.x < .5) { vec3 v = w - uCam.xyz; w += v / length(v) * (.012 * smoothstep(1.525, 1.490, aP.z + .30 * max(aP.x + .02, 0.) + .1 * min(aP.x + .02, 0.))); } gl_Position = seat(w, 0.);      // under a collar cloth lies in front, whatever the two shapes do there
 #endif
 }

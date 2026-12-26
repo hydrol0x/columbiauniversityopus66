@@ -48,13 +48,11 @@ def pictures(size):
         half = min(512, size); p = f'{R}/{d}/rooms/{f}'
         if f.endswith('.txt'): continue
         yield f'{d}/rooms/{f}', lambda f=f, p=p: (exact(p, half if Image.open(p).size[0] > 512 else half // 2) if f.endswith('.png') else picture(p, half if Image.open(p).size[0] > 512 else half // 2, 72))
-    HEADS = {'face.bin': 0, 'skin_n.jpg': min(4096, size * 2), 'fine_0eye_n.jpg': 1024, 'fine_1hair_n.jpg': 1024}      # of side A's people only what players' own heads share (src/ownhead.cpp)
+    HEADS = {'face.bin': 0, 'skin_n.jpg': min(4096, size * 2), 'fine_0eye_n.jpg': 1024, 'fine_1hair_n.jpg': 1024}      # what players' own heads share (src/ownhead.cpp)
+    for n, most in HEADS.items(): f = f'assets/ownhead/shared/{n}'; yield f, lambda f=f, most=most: picture(f'{R}/{f}', most, 82) if most else deflate(f'{R}/{f}', ONCE)
     for f in under('assets/person'):
-        if '/person/face/' in f:
-            n = f.rsplit('/', 1)[1]
-            if HEADS.get(n): yield f, lambda f=f, n=n: picture(f'{R}/{f}', HEADS[n], 82)
-            elif n in HEADS: yield f, lambda f=f: deflate(f'{R}/{f}', ONCE)
-        elif f.endswith(('.jpg', '.png')): yield f, lambda f=f: picture(f'{R}/{f}', min(1024, size), 74)
+        if '/person/face/' in f: continue      # side A's people of their own, not in this version
+        if f.endswith(('.jpg', '.png')): yield f, lambda f=f: picture(f'{R}/{f}', min(1024, size), 74)
 def halved(p):  # the light of the campus with probes every four metres instead of two (render.cpp: saveVolume): for telephones, a quarter of the size
     def make():
         d = open(p, 'rb').read(); n, st = struct.unpack('<II', d[:8]); raw = np.cumsum(np.frombuffer(zlib.decompress(d[8:]), np.uint8).reshape(st, n // st), axis=1, dtype=np.uint8).T.reshape(-1); nx, ny, nz = struct.unpack('<iii', raw[:12].tobytes()); head = bytearray(raw[:48].tobytes()); cell = struct.unpack_from('<3f', head, 24)

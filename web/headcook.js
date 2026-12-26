@@ -10,7 +10,7 @@ export function cooker() {      // -> { cook(file, { place, turn, near, bc, most
 }
 export const headBytes = b => { const u = b instanceof Uint8Array ? b : b instanceof ArrayBuffer ? new Uint8Array(b) : null; return u && u[0] === 72 && u[1] === 69 && u[2] === 65 && u[3] === 68 && u[4] === 2 ? { head: u } : null; };      // a file "HEAD" 2, and not a "FACE" 1
 export function headCook(Module) {
-  const c = cooker(); Module.headCook = (place, turn, near, bc, most, ptr, len) => { c.cook(Module.HEAPU8.slice(ptr, ptr + len), { turn, near: !!near, bc: !!bc, most }).catch(() => { const b = new ArrayBuffer(12); new Int32Array(b).set([turn, near ? 1 : 0, 5]); return b; }).then(b => { const p = Module._malloc(b.byteLength); if (!p) return; Module.HEAPU8.set(new Uint8Array(b), p); Module._head_cooked(place, p, b.byteLength); Module._free(p); }); }; return c;
+  Module.headCook = (place, turn, near, bc, most, ptr, len) => { cooker() /* the worker and the mean head come with the first head that is met */.cook(Module.HEAPU8.slice(ptr, ptr + len), { turn, near: !!near, bc: !!bc, most }).catch(() => { const b = new ArrayBuffer(12); new Int32Array(b).set([turn, near ? 1 : 0, 5]); return b; }).then(b => { const p = Module._malloc(b.byteLength); if (!p) return; Module.HEAPU8.set(new Uint8Array(b), p); Module._head_cooked(place, p, b.byteLength); Module._free(p); }); };
 }
 // head::Cooked::bytes() (src/headmath.cpp) -> its sections; skin: 24 bytes a corner, corners (hair, beard, glasses): 36 bytes each, at[range][0..4]: where in index hair, beard, frame and lenses begin, and the end
 export function parseCooked(buffer) {

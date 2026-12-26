@@ -1,42 +1,30 @@
-// What is in a file of an own head, as a table of whole numbers: node web/ownhead/test/say.mjs FILE.head. The engine prints the same for the same file (HEADTEST=1 ./build/morningside FILE.head); the two must be the same text.
-// tests/ownhead/sample.head is a head made of numbers only, nobody's (sample.mjs with side A's face.bin), tests/ownhead/sample.txt its table. Nothing of file.js is used here: this is a reading of docs/OWNHEADS.md of its own.
-//
-// THE TEXT (a proposal; whoever changes it changes both programs and sample.txt). Lines end with \n, words are parted by one space, there is none at the end of a line. Every number is whole, in decimal, with - before negative ones; nothing is rounded but the pivots.
-//   HEAD 2 body B parts N
-//   PART NAME BYTES                       for each part in the order of the list, unknown ones too; BYTES: its length in the list
-//   MOVE at C X Y Z                       steps of .05 mm from the mean head, for the corners 0, 2669, 5339, 8009 and 10678
-//   MOVE sum X Y Z                        over all corners
-//   TONE skin R G B hair R G B brow R G B rim R G B iris R G B limbs R G B        rim, iris: the eye at its rim, round the pupil
-//   TONE left X Y Z right X Y Z           the pivots in micrometres: floor(metres x 1000000 + .5), reckoned in 64 bits
-//   LIDS SHAPE step S corners N sum X Y Z for each shape in the file; the sum is that of the i8, without the step
-//   OPEN sum A B                          the bytes as they are in the file, first and second half
-//   KIND A B C D E F G H                  its eight bytes
-//   then for HAIR, BEAR and GLAS, those that are there:
-//   HAIR flags F kind K metal M frame R G B lens R G B density D
-//   HAIR range R corners N indexes M      R 0 near, 1 middle, 2 far; an empty range has this line only
-//   HAIR range R first ...                its first corner, and with "last" its last one: place X Y Z (i16 steps of .05 mm from 0, 0, 1.6) slope A B (i8) way A B (i8) uv U V (u16) skull C what W open O tint R G B
-//   HAIR range R sum ...                  the same words, each number the sum of that of all corners, and behind them: index I
-//   COLR bytes N side W sum S             length, width from the frame of the JPEG, sum of its bytes; then in this order, where there: FOLD, THIN, HAIR colour, HAIR cover, BEAR colour, BEAR cover, GLAS colour, GLAS cover
-import fs from 'node:fs'; import zlib from 'node:zlib'; import { pathToFileURL } from 'node:url';
-export function say(b) {
-  b = Buffer.from(b); const out = [], line = (...w) => out.push(w.flat(9).join(' ')), n = b.readUInt16LE(6), at = {}; if (b.toString('latin1', 0, 4) !== 'HEAD' || b[4] !== 2) throw new Error('not a HEAD 2'); line('HEAD 2 body', b[5], 'parts', n);
-  for (let i = 0; i < n; i++) { const e = 8 + i * 12, name = b.toString('latin1', e, e + 4), o = b.readUInt32LE(e + 4), l = b.readUInt32LE(e + 8); at[name] = b.subarray(o, o + l); line('PART', name, l); }
-  // one column of numbers: `size` bytes each, low bytes first and all of one kind together, differences where `d`
-  const column = (r, o, n, size, d, signed) => { const v = new Array(n); let x = 0; for (let i = 0; i < n; i++) { let y = r[o + i]; if (size === 2) y += 256 * r[o + n + i]; if (d) y = x = (x + y) % 256 ** size; v[i] = signed && y >= 256 ** size / 2 ? y - 256 ** size : y; } return v; }, sum = v => v.reduce((a, x) => a + x, 0);
-  const picture = (name, p) => { let i = 2; while (![0xc0, 0xc1, 0xc2].includes(p[i + 1])) i += 2 + p.readUInt16BE(i + 2); line(name, 'bytes', p.length, 'side', p.readUInt16BE(i + 7), 'sum', sum([...p])); };
-  if (at.MOVE) { const r = zlib.inflateSync(at.MOVE), N = r.length / 6, v = [0, 1, 2].map(c => column(r, c * 2 * N, N, 2, true, true)); for (const c of [0, 2669, 5339, 8009, 10678]) line('MOVE at', c, v.map(a => a[c])); line('MOVE sum', v.map(sum)); }
-  if (at.TONE) { const t = at.TONE, micro = k => [0, 1, 2].map(c => Math.floor(t.readFloatLE(20 + 12 * k + 4 * c) * 1e6 + .5) || 0); line('TONE', ['skin', 'hair', 'brow', 'rim', 'iris', 'limbs'].map((w, i) => [w, ...t.subarray(i * 3, i * 3 + 3)])); line('TONE left', micro(0), 'right', micro(1)); }
-  if (at.LIDS) { const r = zlib.inflateSync(at.LIDS); let o = 1; for (let k = r[0]; k; k--) { const c = r.readUInt16LE(o + 2), s = [0, 0, 0]; for (let i = 0; i < c * 3; i++) s[i % 3] += r.readInt8(o + 4 + c * 2 + i); line('LIDS', r[o], 'step', r[o + 1], 'corners', c, 'sum', s); o += 4 + c * 5; } }
-  if (at.OPEN) { const r = zlib.inflateSync(at.OPEN), h = r.length / 2; line('OPEN sum', sum([...r.subarray(0, h)]), sum([...r.subarray(h)])); } if (at.KIND) line('KIND', [...at.KIND]);
-  for (const name of ['HAIR', 'BEAR', 'GLAS']) {
-    const p = at[name]; if (!p) continue; line(name, 'flags', p[1], 'kind', p[2], 'metal', p[3], 'frame', p[4], p[5], p[6], 'lens', p[8], p[9], p[10], 'density', p[7]); const packed = p.readUInt32LE(16), r = zlib.inflateSync(p.subarray(32, 32 + packed)); let o = 24;
-    for (let k = 0; k < 3; k++) {
-      const n = r.readUInt32LE(k * 8), m = r.readUInt32LE(k * 8 + 4); line(name, 'range', k, 'corners', n, 'indexes', m); const take = (size, d, signed) => { const v = column(r, o, n, size, d, signed); o += n * size; return v; };
-      const words = [['place', [take(2, true, true), take(2, true, true), take(2, true, true)]], ['slope', [take(1, false, true), take(1, false, true)]], ['way', [take(1, false, true), take(1, false, true)]], ['uv', [take(2, true), take(2, true)]], ['skull', [take(2, true)]], ['what', [take(1)]], ['open', [take(1)]], ['tint', [take(1, true), take(1, true), take(1, true)]]], index = column(r, o, m, 2, true); o += m * 2; if (!n) continue;
-      for (const [w, f] of [['first', v => v[0]], ['last', v => v[n - 1]], ['sum', sum]]) line(name, 'range', k, w, words.map(([q, v]) => [q, v.map(f)]), w === 'sum' ? ['index', sum(index)] : []);
-    } if (o !== r.length) throw new Error(name + ': more or less in it than it says');
-  }
-  for (const name of ['COLR', 'FOLD', 'THIN']) if (at[name]) picture(name, at[name]); for (const name of ['HAIR', 'BEAR', 'GLAS']) { const p = at[name]; if (!p) continue; const o = 32 + p.readUInt32LE(16), c = p.readUInt32LE(20), d = p.readUInt32LE(24); if (c) picture(name + ' colour', p.subarray(o, o + c)); if (d) picture(name + ' cover', p.subarray(o + c, o + c + d)); }
-  return out.join('\n') + '\n';
+// What the page's reader (file.js) finds in the file of an own head, as a table: the same text that the engine prints with HEADTEST=1 (src/headsay.cpp).
+//   node web/ownhead/test/say.mjs FILE.head [mean head]
+import fs from 'node:fs'; import path from 'node:path'; import zlib from 'node:zlib'; import { fileURLToPath } from 'node:url'; import { CORNERS, STEP, readHead } from '../file.js';
+const HERE = path.dirname(fileURLToPath(import.meta.url)), [, , file, mean = path.join(HERE, '../../../assets/ownhead/shared/face.bin')] = process.argv; if (!file) { console.error('node web/ownhead/test/say.mjs FILE.head [mean head]'); process.exit(2); }
+// of the mean head: places, how open and how thick each corner is (side A's face.bin, packed as tools/person/pack.py does it)
+function meanOf(name) {
+  const d = fs.readFileSync(name), k = d.readUInt32LE(4), z = zlib.inflateSync(d.subarray(8)), rows = z.length / k, a = Buffer.alloc(z.length); for (let c = 0; c < k; c++) for (let r = 0, q = 0; r < rows; r++) a[r * k + c] = q = q + z[c * rows + r] & 255;
+  let o = 32; for (let n = a.readUInt32LE(o), i = (o += 4, 0); i < n; i++) o += 1 + a[o]; o += 60; if (a.toString('latin1', 0, 4) !== 'FACE' || a.readUInt32LE(o) !== CORNERS) throw new Error('not the mean head'); const at = i => o + 16 + i * 36, shapes = a.readUInt32LE(o + 12);
+  return { p: Float32Array.from({ length: CORNERS * 3 }, (_, i) => a.readFloatLE(at(i / 3 | 0) + i % 3 * 4)), x: Uint8Array.from({ length: CORNERS * 2 }, (_, i) => a[at(i >> 1) + 33 + (i & 1)]), shapes };
 }
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) { if (!process.argv[2]) { console.error('node web/ownhead/test/say.mjs FILE.head'); process.exit(1); } process.stdout.write(say(fs.readFileSync(process.argv[2]))); }
+const f32 = Math.fround, m = meanOf(mean), h = await readHead(fs.readFileSync(file)), out = [], say = s => out.push(s), sum = () => ({ all: 0, order: 0, k: 0, add(v) { this.all += v; this.order += v * (this.k++ % 97 + 1); } }), told = (what, s) => `  ${what} ${s.all} ${s.order}`, near = v => { const r = Math.round(Math.abs(v)); return v < 0 ? 0 - r : r; };
+const sizeOf = b => { if (!b) return 0; for (let i = 2; ;) { const c = b[i + 1]; if (c >= 0xc0 && c <= 0xc2) return b[i + 7] << 8 | b[i + 8]; i += 2 + (b[i + 2] << 8 | b[i + 3]); } };
+const oct = (v, i) => { const l = Math.abs(v[i]) + Math.abs(v[i + 1]) + Math.abs(v[i + 2]); let x = v[i] / l, y = v[i + 1] / l; if (v[i + 2] < -1e-6) { const q = x; x = (1 - Math.abs(y)) * (q < 0 ? -1 : 1); y = (1 - Math.abs(q)) * (y < 0 ? -1 : 1); } return [near(x * 127), near(y * 127)]; }, smooth = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+const at = Float32Array.from(m.p, (v, i) => f32(v + f32(h.MOVE[i] * f32(STEP)))), K = h.KIND || { hair: 255, form: 0, beard: 0, glasses: 0, height: 1, wide: 1 }, T = h.TONE;
+say(`body ${h.body & 7}`); say(`ready ${K.hair ?? 255} form ${K.form} beard ${K.beard} glasses ${K.glasses} height ${K.height.toFixed(2)} width ${K.wide.toFixed(2)}`); for (const k of ['skin', 'hair', 'brow', 'rim', 'iris', 'limbs']) say(`${k} ${T[k].join(' ')}`); for (const e of [0, 3]) say(`eye ${[0, 1, 2].map(k => T.eyes[e + k].toFixed(5)).join(' ')}`);
+for (const k of [0, 490, 503, 5339, CORNERS - 1]) say(`corner ${k}: ${[0, 1, 2].map(c => at[k * 3 + c].toFixed(4)).join(' ')}`); ['x', 'y', 'z'].forEach((n, c) => { const s = sum(); for (let k = 0; k < CORNERS; k++) s.add(h.MOVE[k * 3 + c]); say(told('moves ' + n, s)); });
+if (!h.OPEN) say('openness of the mean head'); else ['open', 'thick'].forEach((n, w) => { const s = sum(); for (let k = 0; k < CORNERS; k++) s.add(m.x[k * 2 + w] + h.OPEN[k * 2 + w] & 255); say(told(n, s)); });
+say(`eyes open ${[[490, 503], [3367, 3380]].map(([a, b]) => Math.min(2, Math.max(.3, (at[a * 3 + 2] - at[b * 3 + 2]) / Math.max(1e-4, m.p[a * 3 + 2] - m.p[b * 3 + 2]))).toFixed(3)).join(' ')}`);
+for (let e = 2; e < m.shapes; e++) { const d = new Float64Array(CORNERS * 3), s = sum(); for (const l of h.LIDS || []) if (l.shape === e) l.at.forEach((c, i) => { for (let a = 0; a < 3; a++) d[c * 3 + a] += l.step * 5 * l.by[i * 3 + a]; }); d.forEach(v => s.add(v)); say(`shape ${e}, added:${told('', s)}`); }
+say(`colour ${sizeOf(h.COLR)}, folds ${h.FOLD ? sizeOf(h.FOLD) : 16}`);
+for (const name of ['HAIR', 'BEAR', 'GLAS']) {
+  const f = h[name]; if (!f?.ranges[0].p.length) { say(name + ' none'); continue; } const stiff = f.flags & 4 || name === 'GLAS'; say(`${name} flags ${f.flags} kind ${f.kind} metal ${f.metal} frame ${f.frame.join(' ')} lens ${f.lens.join(' ')} picture ${sizeOf(f.colour)}`);
+  f.ranges.forEach((r, i) => {
+    const n = r.skull.length; say(` range ${i}: ${n} corners, ${r.tri.length / 3} triangles`); if (!n) return; const step = (k, c) => near((r.p[k * 3 + c] - (c === 2 ? 1.6 : 0)) / STEP), uv = (k, c) => near(r.uv[k * 2 + c] * 65535), of = k => [step(k, 0), step(k, 1), step(k, 2), '|', ...oct(r.n, k * 3), '|', ...oct(r.way, k * 3), '|', uv(k, 0), uv(k, 1), '|', r.piece[k], r.open[k], '|', ...r.tint.subarray(k * 3, k * 3 + 3)].join(' ');
+    say(`  first: ${of(0)}`); say(`  last: ${of(n - 1)}`); const s = Object.fromEntries(['x', 'y', 'z', 'slope', 'strand', 'u', 'v', 'what', 'open', 'tint', 'triangles'].map(k => [k, sum()])); let loose = 0;
+    for (let k = 0; k < n; k++) { s.x.add(step(k, 0)); s.y.add(step(k, 1)); s.z.add(step(k, 2)); oct(r.n, k * 3).forEach(v => s.slope.add(v)); oct(r.way, k * 3).forEach(v => s.strand.add(v)); s.u.add(uv(k, 0)); s.v.add(uv(k, 1)); s.what.add(r.piece[k]); s.open.add(r.open[k]); for (let c = 0; c < 3; c++) s.tint.add(r.tint[k * 3 + c]); if (!stiff && r.piece[k] < 2) { const q = r.skull[k] * 3; loose += Math.round(255 * smooth(.03, .30, Math.hypot(r.p[k * 3] - at[q], r.p[k * 3 + 1] - at[q + 1], r.p[k * 3 + 2] - at[q + 2]))); } }
+    r.tri.forEach(v => s.triangles.add(v)); for (const [k, v] of Object.entries(s)) say(told(k, v)); say(`  swings ${(loose / n).toFixed(1)}`);
+  });
+}
+console.log(out.join('\n'));

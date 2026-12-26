@@ -1,5 +1,5 @@
 // What KIND says about a head, and `look`, which has to be whole because far away and on older pages the person is drawn from it alone: the nearest of the ready heads of hair (HAIR in web/portrait.js, the same list as in src/ownhair.h) and what sort of beard it is. The engine shows these from far away, and near by where the file brings no hair of its own.
-import { BEARD, HAIRFORM as F, PIECE } from './file.js';
+import { BEARD, HAIRFORM as F, PIECE, READY } from './file.js';
 const BALD = 2, SHAVED = 3, RUFFLED = 4, COMBED = 5, PARTED = 6, UP = 7, CLOSE_CURLS = 8, AFRO = 9, LONG = 10, SHOULDERS = 11, CHIN = 12, FRINGE = 13, TIED = 14, BRAIDS = 15;
 // what somebody can choose at the door, in the order of HAIRS in make.js: buzz cut, short and tidy, to the side, medium wavy, long straight, long wavy, bob with a fringe, round curls, tied back, locs
 const CHOSEN = [[SHAVED, F.short], [COMBED, F.short], [PARTED, F.short], [CHIN, F.medium], [LONG, F.long], [LONG, F.long], [FRINGE, F.medium], [AFRO, F.curls], [TIED, F.tied], [BRAIDS, F.long]];
@@ -23,5 +23,5 @@ export function glassesOf({ metal, ranges: [r] }) {
   const square = area / Math.max(1e-9, (y1 - y0) * (z1 - z0)) > .84, thin = metal > 127; return square ? thin ? 4 : 3 : thin ? 1 : 2;
 }
 // The whole look: what was seen on the head and its shirt, everything else as the character has it whose body it is (web/characters.json), or as people mostly go. clothes: that character's look or null; colours as hex
-const PLAIN = { v: 1, height: 1, wide: 1, outfit: 1, wear: ['hood'], cap: 0, low: 0, top: '34373c', legs: '45608a', shoes: 'c9c6be', bagC: '1b1c1f', capC: '733042', skirt: '1c1d20' }, CLOTH = { [F.scarf]: SHOULDERS, [F.turban]: SHAVED, [F.cap]: COMBED };
-export function lookOf({ hair, form, build, height, wide }, { skin, hairC, top, glasses, glassC }, clothes) { return { ...PLAIN, ...clothes, body: build, hair: hair ?? CLOTH[form] ?? SHAVED, hairC, skin, ...top ? { top } : {}, height, wide, glasses: glasses || 0, ...glasses ? { glassC } : {}, face: null }; }
+const PLAIN = { v: 1, height: 1, wide: 1, outfit: 1, wear: ['hood'], cap: 0, low: 0, top: '34373c', legs: '45608a', shoes: 'c9c6be', bagC: '1b1c1f', capC: '733042', skirt: '1c1d20' };
+export function lookOf({ hair, form, build, height, wide }, { skin, hairC, top, glasses, glassC }, clothes) { return { ...PLAIN, ...clothes, body: build, hair: hair ?? READY[form], hairC, skin, ...top ? { top } : {}, height, wide, glasses: glasses || 0, ...glasses ? { glassC } : {}, face: null }; }

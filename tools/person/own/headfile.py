@@ -22,7 +22,7 @@ def oct8(n):
 def srgb(l): l = np.clip(np.asarray(l, float), 0, 1); return np.round(np.where(l < .0031308, l * 12.92, 1.055 * l ** (1 / 2.4) - .055) * 255).astype(np.uint8)
 def jpeg(a, q=88, sub=0): from PIL import Image; b = io.BytesIO(); Image.fromarray(a).save(b, 'JPEG', quality=q, **({} if a.ndim == 2 else dict(subsampling=sub))); return b.getvalue()
 
-def move(p, m): return zlib.compress(planes(delta(np.round((p - m['r'][0]['v']['p']) / STEP).clip(-4000, 4000).astype('<i2'))), 9)
+def move(p, m): return zlib.compress(planes(delta(np.round((p - m['r'][0]['v']['p']) / STEP).clip(-1600, 1600).astype('<i2'))), 9)
 def tone(six, pivot):      # skin, hair, brow, iris rim, iris middle, skin of neck, arms and hands (missing: the first)
     six = np.asarray(six, float); six = six if len(six) == 6 else np.vstack([six, six[:1]]); return srgb(six).reshape(-1).tobytes() + b'\0\0' + np.asarray(pivot, '<f4').tobytes()
 def opened(x, m): return zlib.compress(planes((np.asarray(x, np.int16) - m['r'][0]['v']['x'][:, 1:3]).astype(np.uint8)), 9)      # two for each corner: how open to the sky, how thick the flesh
