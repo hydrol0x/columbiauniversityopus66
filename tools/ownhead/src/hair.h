@@ -5,9 +5,10 @@ const int NA = 112, NTOP = 30, NLOW = 40, NR = NTOP + NLOW, TW = 1024, TH = 640,
 const double CZ = 1.668;                                       // the shell is a ball above, a pipe below this height
 const int SLOTS = 16, SLOTW = SIDE / SLOTS, SLOTY = TH + 8, SLOTH = SIDE - SLOTY;      // the strip of locks under the shell's picture, roots above
 enum Curl { STRAIGHT, WAVY, CURLY, COILS, LOCS };
+struct Slot { V3 colour; int kind = 0; double w = 13, l = 100; };      // one lock of the strip: its middle colour (linear), what it is (0 many strands, 1 a wisp, 2 little coils, 3 a loc, 4 stubble), how wide and long in millimetres it was painted
 struct Hair {
     std::string what, kind; bool isLong = false; double cx = 0, zb = 1.545, top = 0, phi = 0, zlow = 0, coh = 0, ear[2] = {0, 0}, end[2] = {CZ, CZ}, sides[2] = {0, 0}; Vec<double> az, pol, z, r, rin; Img H /* what covers the head, in the photograph */;
-    Img at3, n3, in3 /* place and slope of the shell and the skin under it for each pixel of its picture */, cs /* how squarely it was seen */, col, alpha, sure, scalp /* where hair grows */; Vec<V3> grow /* FW x FH: which way hair runs */; V3 mean, tilt /* how colour goes with light and dark */; int curl = STRAIGHT; double wave = 0, band[3] = {.12, .16, .16} /* how lively the tone is in the fine, middle, large */;
+    Img at3, n3, in3 /* place and slope of the shell and the skin under it for each pixel of its picture */, cs /* how squarely it was seen */, col, alpha, sure, scalp /* where hair grows */; Vec<V3> grow /* FW x FH: which way hair runs */; V3 mean, tilt /* how colour goes with light and dark */; Img flow /* noise drawn out along the strands, about 0 +- 1 */; Slot slot[SLOTS]; Vec<V3> steps /* shades of this hair from dark to light */; double earX[2] = {0, 0}, earTop[2] = {CZ, CZ}, earLow[2] = {CZ, CZ}, burn[2] = {0, 0} /* where the ears are; how much hair stands before them */; int curl = STRAIGHT; bool tails = false /* tied or smooth above, curls hang from it */; double wave = 0, band[3] = {.12, .16, .16} /* how lively the tone is in the fine, middle, large */;
     double& R(int j, int i) { return r[(size_t)j * (NA + 1) + i]; } double R(int j, int i) const { return r[(size_t)j * (NA + 1) + i]; } double& In(int j, int i) { return rin[(size_t)j * (NA + 1) + i]; } double In(int j, int i) const { return rin[(size_t)j * (NA + 1) + i]; }
     V3 place(double rad, double row, double a) const;      // on the ray of a row and an angle
     void rowOf(V3 p, double& row, double& col, double& rad) const;      // where a place lies: row and column as numbers in between, and how far out
@@ -17,10 +18,10 @@ struct Hair {
 };
 struct Paint { Img tone, cover; };
 // hair.cpp
-void shell(Person& s, Hair& o); void settle(Person& s, Hair& o); bool dress(Person& s, Hair& o); void roots(Person& s, const Hair& o); void shorn(Person& s, Hair& o); void layOut(Hair& o); void growFrom(Hair& o, const Img* seen, const Img* trust);
+void shell(Person& s, Hair& o); void settle(Person& s, Hair& o); bool dress(Person& s, Hair& o); void roots(Person& s, const Hair& o); void shorn(Person& s, Hair& o); void layOut(Hair& o); void growFrom(Hair& o, const Img* seen, const Img* trust); Img flowing(const Hair& o, u32 seed, int reach);
 // hair_paint.cpp
-struct Path { Places p; Vec<V3> n, t; Vec<double> row, col; int size() const { return (int)p.size(); } }; bool follow(const Hair& o, double row, double col, double length, int seg, double spin, Path& q);      // down over the shell from a place, as hair grows there
-Img strandsOn(const Hair& o, Rng& rng); void strip(const Hair& o, Rng& rng, Paint& out);
+struct Path { Places p; Vec<V3> n, t; Vec<double> row, col; int size() const { return (int)p.size(); } }; bool follow(const Hair& o, double row, double col, double length, int seg, double spin, Path& q, bool free = false);      // down over the shell from a place, as hair grows there
+Img strandsOn(const Hair& o, Rng& rng); void strip(Hair& o, Rng& rng, Paint& out);
 // hair_locks.cpp
-void shellMesh(const Hair& o, Mesh& m, int stepR, int stepA); void locks(Person& s, const Hair& o, Mesh& m); void skullOf(const Person& s, Mesh& m); void pictures(const Hair& o, const Paint& strip, Thing& t);
+void shellMesh(const Hair& o, Mesh& m, int stepR, int stepA); void locks(Person& s, const Hair& o, Mesh& m); void finishMesh(const Person& s, Mesh& m); void pictures(const Hair& o, const Paint& strip, Thing& t); V3 shade(const Hair& o, double row, double col);
 void afar(const Hair& o, Thing& t);
