@@ -1,0 +1,30 @@
+// The gaps between the houses from 110th to 113th Street: where the survey leaves a passage to the yards the pavement ran on into the block. An iron gate stands in the line of the fronts now, behind it a floor of old
+// concrete with a gutter, bins, a lamp and rain pipes. That there is a passage is known from the survey (outlines of the houses), what closes it is a guess: tall gates of plain bars, as such passages in these streets have.
+#include "campus.h"
+#include "railkit.h"
+#include "signkit.h"
+#include "kit_p6.h"
+namespace {
+struct Gap { float x0, x1, y; int in; /* +1: the passage goes north, -1 south */ float deep; };
+const Gap GAPS[] = {{-83.95f, -80.75f, -359.75f, -1, 19}, {-89.85f, -88.45f, -420.15f, 1, 20}, {-84.05f, -80.95f, -439.1f, -1, 20}, {2.75f, 5.15f, -439.3f, -1, 18}, {63.75f, 75.95f, -439.6f, -1, 14}, {78.95f, 81.85f, -519.1f, -1, 20}, {78.65f, 81.75f, -577.25f, 1, 20}, {48.85f, 58.45f, -359.9f, -1, 20}, {99.15f, 101.25f, -361.6f, -1, 14}};
+const Tint BLK{27, 28, 30};
+void gate(World& w, const Gap& g, uint32_t h) {
+    MeshBuilder& b = w.st; const float L = g.x1 - g.x0, yaw = g.in > 0 ? 0.f : PI; const vec2 o{g.in > 0 ? g.x0 : g.x1, g.y + g.in * .12f}; auto W = [&](float x, float y) { return vec2{o.x + (g.in > 0 ? x : -x), o.y + g.in * y}; }; auto Z = [&](float x, float y) { const vec2 q = W(x, y); return w.groundZ(q.x, q.y); };
+    // floor: strips of concrete with a gutter in the middle
+    b.frame({o.x, o.y, 0}, yaw); const int n = int(g.deep / 2.2f); for (int k = 0; k < n; k++) for (int c = 0; c < 2; c++) { const float a = c ? L / 2 + .06f : 0, e = c ? L : L / 2 - .06f, y0 = g.deep * k / n + .01f, y1 = g.deep * (k + 1) / n - .01f; const uint8_t v = uint8_t(118 + int(hash2(k * 7 + c, int(h & 1023)) % 34)); b.tint = {v, uint8_t(v - 4), uint8_t(v - 10)}; b.quad({a, y0, Z(a, y0) + .014f}, {e, y0, Z(e, y0) + .014f}, {e, y1, Z(e, y1) + .014f}, {a, y1, Z(a, y1) + .014f}, M_CONCRETE); }
+    b.tint = {52, 48, 43}; for (int k = 0; k < n; k++) { const float y0 = g.deep * k / n, y1 = g.deep * (k + 1) / n; b.quad({0, y0, Z(0, y0) + .008f}, {L, y0, Z(L, y0) + .008f}, {L, y1, Z(L, y1) + .008f}, {0, y1, Z(0, y1) + .008f}, M_CONCRETE); }
+    // the gate: posts, two rails, bars; one leaf opens
+    const float H = 2.25f, lw = std::min(1.05f, L - .22f); const int parts = L > 4 ? int(L / 2.4f + .5f) : 1; const float gx = L > 4 ? L * .5f - lw / 2 : (h & 1) ? .07f : L - .07f - lw; b.tint = BLK; auto post = [&](float x) { const float z = Z(x, 0); b.box({x - .032f, -.032f, z - .2f}, {x + .032f, .032f, z + H + .03f}, M_IRON, 16); b.sphere({x, 0, z + H + .065f}, {.038f, .038f, .038f}, 12, M_IRON); };
+    std::vector<float> X{.035f, gx, gx + lw, L - .035f}; if (L > 4) for (int k = 1; k < parts; k++) { const float x = L * k / parts; if (std::fabs(x - gx) > .8f && std::fabs(x - gx - lw) > .8f) X.push_back(x); } std::sort(X.begin(), X.end()); for (size_t k = 0; k < X.size(); k++) if (!k || X[k] - X[k - 1] > .06f) post(X[k]);
+    for (size_t k = 0; k + 1 < X.size(); k++) { const float a = X[k] + .035f, e = X[k + 1] - .035f; if (e - a < .05f) continue; const bool leaf = std::fabs(X[k] - gx) < .01f; const float za = Z(a, 0), ze = Z(e, 0), i = leaf ? .012f : 0; auto z = [&](float x) { return leaf ? std::max(za, ze) : za + (ze - za) * (x - a) / (e - a); }; for (float r : {.12f, 1.10f, H - .20f}) { const float p = a + i, q = e - i; b.quad({p, -.010f, z(p) + r}, {q, -.010f, z(q) + r}, {q, -.010f, z(q) + r + .036f}, {p, -.010f, z(p) + r + .036f}, M_IRON); b.quad({q, .010f, z(q) + r}, {p, .010f, z(p) + r}, {p, .010f, z(p) + r + .036f}, {q, .010f, z(q) + r + .036f}, M_IRON); b.quad({p, -.010f, z(p) + r + .036f}, {q, -.010f, z(q) + r + .036f}, {q, .010f, z(q) + r + .036f}, {p, .010f, z(p) + r + .036f}, M_IRON); b.quad({p, .010f, z(p) + r}, {q, .010f, z(q) + r}, {q, -.010f, z(q) + r}, {p, -.010f, z(p) + r}, M_IRON); }
+        const int c = std::max(1, int((e - a) / .118f + .5f)); for (int q = 0; q < c; q++) { const float x = a + (e - a) * (q + .5f) / c; b.box({x - .0085f, -.0085f, z(x) + .07f}, {x + .0085f, .0085f, z(x) + H}, M_IRON, 16); b.lathe({{.0085f, 0}, {.017f, .012f}, {.012f, .05f}, {0, .10f}}, 5, {x, 0, z(x) + H}, M_IRON); }
+        if (leaf) { const float x = (h & 1) ? e - .10f : a + .10f, zl = std::max(za, ze) + 1.02f; rbox(b, {x - .07f, -.035f, zl - .09f}, {x + .07f, .035f, zl + .09f}, .006f, M_IRON); b.tint = {150, 116, 62}; b.cyl({x, -.035f, zl + .035f}, {x, -.040f, zl + .035f}, .014f, .014f, 14, M_BRONZE); b.tint = {70, 68, 64}; b.sphere({x, -.068f, zl - .03f}, {.025f, .02f, .025f}, 14, M_IRON); b.cyl({x, -.035f, zl - .03f}, {x, -.06f, zl - .03f}, .009f, .009f, 8, M_IRON); b.tint = BLK; for (float r : {.30f, H - .35f}) { const float hx = (h & 1) ? a : e; b.cyl({hx, -.02f, zl - 1.02f + r - .05f}, {hx, -.02f, zl - 1.02f + r + .05f}, .014f, .014f, 10, M_IRON); } } }
+    // rain pipe down one side, brackets, shoe over the gutter
+    { const float x = (h & 2) ? .10f : L - .10f, y = .62f, z = Z(x, y); b.tint = {78, 70, 64}; b.cyl({x, y, z + .28f}, {x, y, z + 11}, .052f, .052f, 14, M_PAINT, false); for (float q = 1.5f; q < 11; q += 1.8f) { b.cyl({x, y, z + q}, {x, y, z + q + .10f}, .062f, .062f, 14, M_PAINT); } b.tube({{x, y, z + .30f}, {x, y, z + .17f}, {x + ((h & 2) ? .06f : -.06f), y, z + .08f}, {x + ((h & 2) ? .16f : -.16f), y, z + .05f}}, .052f, 12, M_PAINT); }
+    b.tint = {}; b.frame({0, 0, 0}); for (int k = 0; k < 2 && L > 1.8f; k++) { const float x = (h & 2) ? L - .48f : .48f, y = 2.0f + .95f * k; const vec2 q = W(x, y); w.put("cl_toter", {q.x, q.y, w.groundZ(q.x, q.y) + .016f}, yaw + ((h & 2) ? PI / 2 : -PI / 2) + .05f * (k ? 1 : -1), 0, 0, k ? Tint{52, 60, 54} : Tint{40, 74, 120}); }
+    { const vec2 q = W((h & 2) ? L - .02f : .02f, 1.4f); p6::lamp(w, {q.x, q.y, w.groundZ(q.x, q.y) + 3.0f}, yaw + ((h & 2) ? PI / 2 : -PI / 2), p6::PACK, {60, 58, 54}, 420); }
+    const vec2 A = W(0, 0), B = W(L, 0); rk::strip(w, {{A.x, A.y, w.groundZ(A.x, A.y)}, {B.x, B.y, w.groundZ(B.x, B.y)}}, 2.3f);
+}
+void build(World& w) { p6::parts(w); uint32_t k = 5; for (auto& g : GAPS) gate(w, g, hash2(int(k++), 113)); }
+Own reg({}, build, 1);
+}
