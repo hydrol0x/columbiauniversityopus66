@@ -10,6 +10,7 @@ enum Leaf {
     STRAP,    // upright boards, a small leaded window, iron strap hinges with scrolls, a ring to pull
     TALL,     // a tall glazed light with a pointed head in each leaf, a panel at the foot; the leaves run up into the arch when there is no head
     PANELS,   // panels only
+    SQUARES,  // two columns of raised squares
     GRID      // square panes in broad bars from the foot to the head, three across
 };
 struct Oak {
