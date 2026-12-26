@@ -379,8 +379,10 @@ def snap(S, K, C, area, log=None):
         for i in LT.query(p):
             if L0[i][2].contains(p): z = L0[i][1]; z = PATCH[z][5](x, y, lambda *q: np.nan) if isinstance(z, int) else C.ZF[z]; return float(z(x, y)) if callable(z) else float(z)
         return np.nan
+    SB = unary_union([box(*s["r"]).boundary for s in C.STAIRS]).buffer(.012)
     for e in E:
         if e.item[1] != "surf" or e.axis < 0 or e.L < .5 or e.vis < .3: continue
+        if LineString([e.a, e.b]).intersection(SB).length > .3 + .024: e.fixed = "step"; STEPS.append(e); continue      # the foot or the side of a flight
         n = np.array([-e.d[1], e.d[0]]) * .12; q = [abs(level(*(e.a + (e.b - e.a) * t + n)) - level(*(e.a + (e.b - e.a) * t - n))) for t in np.linspace(.06, .94, max(5, min(25, int(e.L))))]; q = [v for v in q if v == v]
         if q and sum(v > .3 for v in q) > max(1, .15 * len(q)): e.fixed = "step"; STEPS.append(e)
     for w in C.WALLS:
@@ -409,7 +411,10 @@ def snap(S, K, C, area, log=None):
     finger(1.3)
     for e, f, w in sorted(far, key=lambda q: q[0].L):
         e.line.set = f.line.set = True
-        if e.line is not f.line: k = e.axis; f.line.p[1 - k] = e.line.p[1 - k] + (w if f.o > e.o else -w)
+        if e.line is f.line: continue
+        k = e.axis; hold = [any(q.fixed for q in lines[id(l)][1]) for l in (e.line, f.line)]; d = w if f.o > e.o else -w
+        if hold[1] and not hold[0]: e.line.p[1 - k] = f.line.p[1 - k] - d      # a wall or a step does not give way to a kerb
+        elif not hold[1]: f.line.p[1 - k] = e.line.p[1 - k] + d
     def face(l, a): return sum(e.L for e, _, _ in far if e.line is l and max(e.s, a.s) - min(e.t, a.t) < JOIN)      # does it carry on the face of a kerb there?
     for s in sorted((s for s in K if "sides" in s), key=lambda s: -s["sides"][0].L):      # a strip keeps its width: the side on the stronger line holds, the other line follows
         a, b = s["sides"]; k = a.axis; h = max((a, b), key=lambda e: (face(e.line, a), e.line.set, W[id(e.line)])); v = h.line.p[1 - k]; d = float(b.line.p[1 - k] - a.line.p[1 - k])
@@ -737,9 +742,9 @@ def write(C, b, S2, K2, area):
             if s["k"] == "kerb": e["p"] = [[round(float(v), 3) for v in c] for c in s["p"]]; e["closed"] = bool(s.get("closed"))
             else: e["p"] = [round(float(v), 3) for v in (*a, *b_)]
             out.append(e)
-    # what the plan did not touch stays: grates, drains, covers and bands, and all beyond it
+    # grates, drains, covers and bands as the layout has them; what lies beyond the campus stays
     same = lambda e: json.dumps([e["k"], e["p"], e["w"] if "w" in e else 0]); old = {same(json.loads(json.dumps(q))) for s in K2 for q in [s["e"], *s.get("more", [])]}; was = {same(e) for e in F["edging"]}
-    miss = [q for q in old if q not in was]; keep = [e for e in F["edging"] if e["k"] not in ("strip", "slab", "kerb") or not LineString(e["p"] if e["k"] == "kerb" else [e["p"][:2], e["p"][2:]]).intersects(box(*area).buffer(4))]; F["edging"] = keep + out
+    miss = [q for q in old if q not in was]; keep = [e for e in F["edging"] if e["k"] not in ("strip", "slab", "kerb") or not LineString(e["p"] if e["k"] == "kerb" else [e["p"][:2], e["p"][2:]]).intersects(box(*area).buffer(4))]; IRON = ("grate", "drain", "cover", "slot", "band"); keep = [e for e in keep if not (e["k"] in IRON and box(*area).contains(Point(e["p"][:2])))] + [json.loads(json.dumps(e)) for e in C.EDGING if e["k"] in IRON and box(*area).contains(Point(e["p"][:2]))]; F["edging"] = keep + out
     here = {json.dumps([[round(float(c), 2) for c in q] for q in w["p"]]) for w in C.WALLS}; F["walls"] = [w for w in F["walls"] if json.dumps([[round(float(c), 2) for c in q] for q in w["p"]]) in here or not box(*area).contains(Point(w["p"][0]))]      # a wall the layout has struck out
     json.dump(F, open(W + "/features.json.n", "w"), separators=(",", ":")); os.replace(W + "/features.json.n", W + "/features.json"); print("edging: %d kept as they were, %d from the plan" % (len(keep), len(out)))
 if __name__ == "__main__":

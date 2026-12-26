@@ -323,7 +323,7 @@ add("lawn", "mbank", MCN); add("lawn", "upper", MCS)      # the two small lawns 
 MTREE = ((-92.35, 52.8), (-92.6, 26.9)); MDISC = [Point(*q).buffer(1.78, 16) for q in MTREE]; MMUL = [R(-98.95, 47.2, -96.9, 61.5), R(-98.95, 15.7, -96.9, 34.2), pol((-98.95, 43.5), (-91.9, 43.5), (-91.9, 45.3), (-94.4, 47.4), (-98.95, 47.4)), pol((-98.95, 37.7), (-91.9, 37.7), (-91.9, 35.9), (-94.4, 33.8), (-98.95, 33.8))]
 MTURF = [R(-88.25, 47.3, -87.25, 62.3), R(-91.9, 44.3, -91.1, 47.4), R(-91.9, 46.55, -87.25, 47.4), R(-94.5, 44.3, -91.1, 45.2), R(-88.25, 16.5, -87.25, 34.7), R(-89.4, 20.0, -88.2, 24.2), R(-89.4, 29.4, -88.2, 34.0), R(-91.9, 33.8, -91.1, 36.9), R(-91.9, 33.8, -87.25, 34.7), R(-94.5, 36.0, -91.1, 36.9)]
 for q in MMUL + MDISC + MTURF: add("bedsoil", "mbank" if q.centroid.y > MY else "upper", q.intersection(MCN if q.centroid.y > MY else MCS))
-for x0, x1, y0, y1 in ((-94.68, -94.42, 36.95, 44.25), (-90.09, -89.83, 36.95, 44.25), (-87.33, -86.98, 34.75, 46.5), (-98.95, -98.4, 38.95, 42.3), (-98.95, -94.7, 42.3, 43.45), (-98.95, -94.7, 37.75, 38.95), (-86.98, -84.72, 34.5, 34.85), (-86.98, -84.72, 46.45, 46.8)): add("palestone", "upper", R(x0, y0, x1, y1))      # flush pale stone: bands across the bricks, a slab under each lamp by the door
+for x0, x1, y0, y1 in ((-94.68, -94.42, 36.95, 44.25), (-90.09, -89.83, 36.95, 44.25), (-87.33, -86.98, 34.75, 46.5), (-98.95, -98.4, 38.95, 42.3), (-98.95, -94.7, 42.3, 43.45), (-98.95, -94.7, 37.75, 38.95), (-86.98, -84.72, 46.45, 46.8)): add("palestone", "upper", R(x0, y0, x1, y1))      # flush pale stone: bands across the bricks, a slab under each lamp by the door
 for y0, y1 in ((62.74, 63.12), (63.24, 63.84)): add("palestone", "upper", R(-98.95, y0, -81.5, y1))      # the edge of the terrace: two rows of slabs with a slot drain between them (autumn 2026, 1376)
 for y in (45.65, 35.6): add("greywalk", "upper", R(-89.05, y - .7, -87.95, y + .7))      # under the bins
 MEW = curved([(-95.4, 7.0), (-84.95, 7.0), (-84.95, 14.05), (-95.4, 14.05)], .3); add("ivy", "mew", MEW); EOB = curved([(-99.5, -35.6), (-88.4, -35.6), (-88.4, -16.5), (-99.5, -16.5)], .25); add("lawn", "upper", EOB); DLAWN = Polygon([(-100, -60.75), (-89.55, -60.75), (-89.55, -58.6), (-88.55, -55.2), (-88.55, -43.4), (-100, -43.4)]); add("lawn", "upper", DLAWN)
@@ -352,7 +352,7 @@ add("lawn", "upper", unary_union([R(54.75, -61.2, 72.4, -45.0), R(72.3, -59.6, 8
 add("ivy", "upper", affinity.scale(Point(86.1, -40.0).buffer(1, 14), 2.25, 1.95))          # low evergreen planting round the foot of the Thinker (928, kid 1738)
 KSTEPS = R(78.2, -61.1, 94.2, -59.5)      # four broad steps from the terrace down to the lawns, between the piers of the balustrade (both from the 2017 lidar)
 add("brick", "kterr", unary_union([R(50, -88.1, 55.2, -72.9), R(50, -73, 117.9, -61.2)]).difference(KSTEPS)); add("palestone", "kterr", R(50.85, -74.5, 54.6, -74.0)); add("palestone", "kterr", R(50.85, -74.1, 52.0, -66.4));      # stone round the head of the plaza stair and along the fence by Kent, brick again behind it (1252)
-add("lawn", "kslope", R(72.0, -61.2, 78.2, -57.2))
+add("lawn", "kslope", R(71.9, -61.2, 78.2, -57.2))
 DSTEPS = R(-89.2, -60.92, -83.85, -59.3)      # and four before Dodge, down to the walk between the lawns (seconds 1612 and 1620 of the September film, lidar)
 add("brick", "dterr", unary_union([R(-116.6, -71.7, -57.4, -60.92), R(-57.41, -71.7, -50.4, -59.5), R(-55.04, -73, -51, -69)]).difference(DSTEPS))
 for x in (-83.45, -89.75, -78.07, -95.25): add("palestone", "dterr", R(x - .24, -68.4 if abs(x + 86.6) < 4 else -70.6 if x < -90 else -69.0, x + .24, -61.42))      # bands from the steps to the balustrade (1628, 1640, 1646; the leaf-off aerial shows two of them)
@@ -755,13 +755,13 @@ STREET_GONE = [(-139.2, 8.88)]
 # a square stone where strips cross north and south of the door, one in the middle and one before the door; beds with azalea and maple behind two benches; lawns beyond a row of box
 LA = -39.16; LY = lambda d, e: round(LA + e * d, 3); LX = -87.5      # axis of the door, distance from it (e: 1 north, -1 south); outer face of the kerb of the lawns west of the walk
 add("brick", "upper", R(-100, -60.4, -85.6, -16.35)); add("concrete", "upper", R(-100, LY(1.64, -1), -97.38, LY(1.64, 1)))      # the landing lies level with the bricks and reaches as far out as the feet of the columns (1566 to 1572 and the drone at 208 s in one fit; its scale is right by the porch roof in the 2017 lidar)
-LBED = [(-99.95, 3.0), (-93.75, 3.0), (-93.75, 3.72), (-90.15, 3.72), (-90.15, 6.1), (LX, 6.1)]; LEWK = []
+LBED = [(-99.95, 3.0), (-93.75, 3.0), (-93.75, 3.72), (-90.15, 3.72), (-90.15, 6.1), (LX, 6.1)]; LEWK = []; LB = lambda e: [(x, (3.90 if e > 0 else 3.74) if d == 3.72 else d) for x, d in LBED]      # the strip to the south goes on in the line of the path to Low (sept 1582)
 LMOUTH = [(LX, -55.9), (-89.2, -55.9), (-89.2, -61), (-83.85, -61), (-83.85, -55.9), (-85.6, -55.9)]      # before the steps to Dodge's terrace the walk opens into a square landing as broad as they are (seconds 1612 to 1620 laid flat)
 for e, y1 in ((-1, -60.4), (1, -15.4)):      # the lawn north of the door reaches to the walk from Earl Hall (1534 to 1542)
     add("concrete", "upper", Polygon([(x, LY(d, e)) for x, d in ((-93.9, 1.64), (-93.9, 3.0), (-99.95, 3.0), (-99.95, 1.64))]))      # pads of the two lamps
-    add("bedsoil", "upper", Polygon([(x, LY(d, e)) for x, d in LBED[:-2] + [(-90.15, 6.15), (-99.95, 6.15)]])); add("lawn", "upper", R(-99.95, LY(6.1, e), LX, y1).difference(Polygon(LMOUTH))); add("bedsoil", "upper", R(-99.95, LY(6.1, e), LX - .2, LY(6.85, e))); add("bedsoil", "upper", R(-99.95, LY(6.85, e), -98.35, y1))
-    c = [(x, LY(d, e)) for x, d in LBED] + ([(LX, y1)] if e > 0 else LMOUTH[:2] + [(-89.2, y1)]); LEWK.append((c if e > 0 else c[::-1], False, .30, .06, [196, 195, 187]))
-    for d in (3.72, 5.92): add("palestone", "upper", R(-90.15 if d < 5 else LX - .35, LY(d - .175, e), -85.6, LY(d + .175, e)))
+    add("bedsoil", "upper", Polygon([(x, LY(d, e)) for x, d in LB(e)[:-2] + [(-90.15, 6.15), (-99.95, 6.15)]])); add("lawn", "upper", R(-99.95, LY(6.1, e), LX, y1).difference(Polygon(LMOUTH))); add("bedsoil", "upper", R(-99.95, LY(6.1, e), LX - .2, LY(6.85, e))); add("bedsoil", "upper", R(-99.95, LY(6.85, e), -98.35, y1))
+    c = [(x, LY(d, e)) for x, d in LB(e)] + ([(LX, y1)] if e > 0 else LMOUTH[:2] + [(-89.2, y1)]); LEWK.append((c if e > 0 else c[::-1], False, .30, .06, [196, 195, 187]))
+    for d, w in (((4.05, .15), (6.25, .15)) if e > 0 else ((3.915, .175), (5.92, .175))): add("palestone", "upper", R(-90.15 if d < 5 else LX - .35, LY(d - w, e), -85.6, LY(d + w, e)))
 add("palestone", "upper", R(LX - .35, LY(5.8, -1), LX, LY(5.8, 1))); add("palestone", "upper", R(-93.9, LY(3.0, -1), -93.55, LY(3.0, 1)))
 add("mulch", "upper", R(-82.0, 15.65, -45.5, 16.3));      # bark between the kerb and the hedge north of the walk to Low (1486)
 add("brick", "upper", R(-85.62, -45.2, -56.4, -43.25)); add("lawn", "upper", R(-85.6, -59.6, -84.4, -45.2).difference(Polygon(LMOUTH))); add("palestone", "upper", R(-85.6, -45.2, -85.25, -43.25))      # the path to Low is as wide as two men, the lawn south of it reaches as far west as the other
@@ -777,7 +777,7 @@ for x, y, dbh in [t[:3] for t in TREES] + [(c[0], c[1], 12) for c in CONIFERS]: 
     if top and top[0][0] in ("leafbed", "litter") and top[0][1] == "upper": add("mulch", top[0][1], Polygon([(x + q * math.cos(a / 14 * math.pi), y + q * math.sin(a / 14 * math.pi)) for a in range(28) for q in [(.55 + .036 * dbh) * (1 + .13 * math.sin(a * .9 + x) + .08 * math.sin(a * 2.1 + y))]]))      # bare earth round the planes, free of leaves (286, 346, 364)
     elif top and top[0][0] not in ("lawn", "ivy", "mulch", "gravel") and not (x < -86 and 14 < y < 63): add("mulch", top[0][1], R(x - .8, y - .8, x + .8, y + .8))
 
-for e in (1, -1): add("bedsoil", "upper", R(-98.3, LY(4.0 if e < 0 else 3.75, e), -96.3, LY(6.0, e)))      # no pit round the two maples before Lewisohn, they stand in the bed
+for e in (1, -1): add("bedsoil", "upper", R(-98.3, LY(4.09 if e < 0 else 3.895, e), -96.3, LY(6.0, e)))      # no pit round the two maples before Lewisohn, they stand in the bed
 # ---- edges between surfaces -------------------------------------------------
 # Laid by src/area_edging.cpp. k = "strip": flush granite slabs along the line p (x0, y0, x1, y1), w wide, slabs about l long, rows side by side; 
 # k = "band": courses of brick (s stretcher, S soldier) centred on the line, or to its left (at = 1) or right (at = -1). The border of stretcher, soldier,
@@ -864,21 +864,17 @@ for e in EDGING:      # the court before Lewisohn: pale grey granite, laid with 
 def flat_kerbs():      # beside the narrow walks between Lewisohn, Low and Earl Hall the kerbs are flat strips of grey granite as broad as a hand and a half, hardly proud of the brick (autumn film, 1550, 1582, 1598)
     for e in [e for e in EDGING if e["k"] == "kerb" and e["w"] == .16]:
         near = lambda q, r: abs(q[0] + 85.4) < .45 and r[0] < q[1] < r[1]; p = e["p"]
-        if not (near(p[0], (-46, -35)) or near(p[-1], (-46, -35))): continue
+        if not (near(p[0], (-46, -34.9)) or near(p[-1], (-46, -34.9))): continue
         k = next((i for i in range(1, len(p)) if p[i][0] > -57 and p[i][1] > -43.3), None)      # past the head of the walk the usual kerb goes on
         if k and k < len(p) - 1: kerb_(p[k:], e["w"], e["h"], e["r"]); e["p"] = p = p[:k + 1]
         e.update(w=.26, h=.04, r=.03, t=[190, 190, 183])
 flat_kerbs()
-for x, y, w, h in ((-86.55, -34.275, 1.25, 1.08), (-86.55, -44.19, 1.25, 1.37), (-91.13, LA, 1.2, 1.2), (-95.54, LA, 1.22, 1.26)):
-    strip(x - w / 2, y, x + w / 2, y, h, 9, t=[202, 202, 194]); EDGING[-1]["k"] = "slab"; w, h = w / 2, h / 2
-    if x == -86.55: continue      # as broad as the walk between its borders: these are its ring
-    for q in ((x - w, y + h, x + w, y + h), (x + w, y + h, x + w, y - h), (x + w, y - h, x - w, y - h), (x - w, y - h, x - w, y + h)): band(*q, "s", at=1)
-for y0, y1 in ((LY(3.52, -1), LY(3.52, 1)),): band(LX, y0, LX, y1, "Ss", at=-1); band(LX - .35, y0, LX - .35, y1, "Ss", at=1);
-for d in (1.80, .66):
-    for e in (1, -1): band(-93.43, LY(d, e), -88.2, LY(d, e), "s")
-for x in (-91.79, -90.47): band(x, LY(3.62, -1), x, LY(3.62, 1), "s")
+# the film looks straight down on this court (sept 1576, 1580, 1582, counted in bricks): square stones of 1.25 m with the usual three courses round them, a drain without a border beside the middle one,
+# a band of three courses to the north and to the south of both, plain herringbone between
+for x, y, w, h in ((-86.55, -34.01, 1.25, 1.25), (-86.55, -44.225, 1.25, 1.25), (-91.13, LA, 1.25, 1.25), (-95.54, LA, 1.22, 1.26)): strip(x - w / 2, y, x + w / 2, y, h, 9, t=[202, 202, 194]); EDGING[-1]["k"] = "slab"
+for e in (1, -1): band(-93.55, LY(1.45, e), -87.8, LY(1.45, e), "sSs"); band(-89.73, LY(.875, e), -89.73, LY(1.288, e), "S")
 for e in (1, -1): band(-98.95, LY(1.88, e), -94.6, LY(1.88, e), "Ss", at=-e)
-iron("drain", -89.5, LA + .1, .17, 2.1); iron("grate", -85.77, -39.85, .28, .5)
+iron("drain", -89.73, LA, .17, 1.75); EDGING[-1]["bare"] = 1; iron("grate", -85.77, -39.85, .28, .5); iron("grate", -84.81, -45.038, .28, .2065); iron("grate", -84.73, -43.412, .28, .2065); iron("grate", -87.338, -16.0, .2065, .28)      # 1542, 1582
 strip(43.4, 2.83, 56.95, 2.83, .16); strip(43.4, -3.53, 56.95, -3.53, .16); strip(56.87, 2.91, 56.87, 7.0, .16); strip(56.87, -3.61, 56.87, -8.2, .16); strip(56.95, 7.03, 58.5, 7.48, .16); strip(56.95, -8.28, 58.1, -8.68, .16); kerb_([(43.4, -13.75), (43.95, -14.25), (45.1, -14.5), (59.0, -14.5), (59.0, -10.7), (58.7, -10.2), (58.1, -9.8)], .16, .10)      # 310, 322
 def broad_kerbs():
     for q in [w for w in WALLS if w["t"] < .2 and w["h"] < .125 and len(w["p"]) > 2]:      # the ones of KERBS that the plan already gives as low walls
@@ -987,7 +983,7 @@ def last_look():
     # the walk from Kent's steps to the door of Philosophy (kid 1744 to 1782): poured concrete from kerb to kerb. The kerbs, a hand high, stop 60 cm before Kent's lowest step; there the concrete reaches a metre to either side, held by a short kerb at
     # each end. Beside the steps of Philosophy the walk ends in a corner with a kerb nearly level with it; beyond, along the wall, lie lawn and bushes without any kerb (kid 1750)
     WALLS[:] = [w for w in WALLS if list(w["p"][0]) not in ([54.86, -61.1], [86.78, -59.45])]
-    for p, h, a in (([(85.43, -58.85), (85.43, -45.02), (54.75, -45.02), (54.75, -61.1)], .19, .40), ([(96.15, -44.19), (96.15, -45.0)], .04, .03), ([(96.15, -45.0), (86.70, -45.0), (86.70, -58.85)], [.04, .17], .40), ([(84.35, -59.45), (84.35, -58.80)], .12, .03), ([(87.75, -58.80), (87.75, -59.45)], .12, .03)): kerb_(p, .15, h, a); EDGING[-1]["t"] = [236, 232, 222]
+    for p, h, a in (([(85.43, -58.85), (85.43, -45.02), (54.75, -45.02), (54.75, -61.1)], .19, .40), ([(96.15, -44.19), (96.15, -45.0), (94.0, -45.0)], .04, .03), ([(94.0, -45.0), (86.70, -45.0), (86.70, -58.85)], [.04, .17], .40), ([(84.35, -59.45), (84.35, -58.80)], .12, .03), ([(87.75, -58.80), (87.75, -59.45)], .12, .03)): kerb_(p, .15, h, a); EDGING[-1]["t"] = [236, 232, 222]
     for e in EDGING:
         if e["k"] == "kerb" and e["p"][0] == [-55.3, 14.0]: e["p"] = [[-55.3, 8.9], [-55.3, -13.9]]      # the hedge at the corner of the walk to Earl Hall stands behind a kerb (sept 1488)
         if e["k"] == "kerb" and len(e["p"]) == 3 and abs(e["p"][0][0] + 76.608) < .05 and abs(e["p"][2][0] + 50.75) < .05: e["p"] = [[-76.608, -168.35], [-76.62, -185.1]]      # no kerb before the sitting wall
