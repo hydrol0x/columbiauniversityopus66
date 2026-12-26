@@ -90,8 +90,8 @@ void loggia(float yL) {
 void hall(float x0, float x1, float y, float z0, float z1) { hallPane(w, m.xf({(x0 + x1) / 2, y, (z0 + z1) / 2}), m.yaw, (x1 - x0) / 2, (z1 - z0) / 2); }
 // door leaf of pale metal: a tall light over a low one, a broad rail between them with a lever on its plate
 void doorLeaf(float x0, float x1, float y, bool right) {
-    const float s = .105f, z0 = FL + .012f, z1 = 42.46f, a = x0 + .006f, b = x1 - .006f, r0 = 41.08f, r1 = 41.33f, k = 40.47f; m.tint = DOOR; m.box({a, y, z0}, {a + s, y + .05f, z1}, M_SASH, 8 | 32); m.box({b - s, y, z0}, {b, y + .05f, z1}, M_SASH, 8 | 32); for (vec2 q : {vec2{z0, k}, vec2{r0, r1}, vec2{z1 - .11f, z1}}) m.box({a + s, y + .002f, q.x}, {b - s, y + .05f, q.y}, M_SASH, 8 | 1 | 2);
-    hall(a + s, b - s, y + .03f, k, z1 - .1f); const float h = right ? b - .055f : a + .055f, g = right ? -1.f : 1.f; m.tint = {128, 130, 134}; m.box({h - .045f, y - .022f, 41.07f}, {h + .045f, y, 41.32f}, M_SASH, 8); m.tint = {176, 178, 182}; m.tube({{h, y - .02f, 41.19f}, {h, y - .065f, 41.19f}, {h + g * .13f, y - .07f, 41.19f}}, .011f, 6, M_CHROME); m.tint = {};
+    md::Spec d; d.name = right ? "le_door_l" : "le_door_r"; d.leaves = 1; d.hand = right ? -1 : 1; d.w = x1 - x0; d.h = 42.46f - FL; d.frame = 0; d.stile = .105f; d.thick = .05f; d.tint = DOOR; d.ware = md::LEVER; d.hz = 41.25f - FL; d.bare = true; d.rows = {{.24f, 41.08f - FL, dk::HOLE}, {41.33f - FL, d.h - .11f, dk::HOLE}};
+    const vec3 p = m.xf({(x0 + x1) / 2, y, FL}), ax = m.xn({1, 0, 0}); md::put(w, d, p, std::atan2(ax.y, ax.x)); for (auto& r : d.rows) hall(x0 + .111f, x1 - .111f, y + .026f, FL + r.z0 + .006f, FL + r.z1 - .006f);      // a tall light over a low one, a broad rail between them with a lever on its plate
 }
 // corner entrance: two pairs of doors on either side of a glazed corner, lights above them, downlights in the soffit, letters on both beams
 void entrance(float sx) {

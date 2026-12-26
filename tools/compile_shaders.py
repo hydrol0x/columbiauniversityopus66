@@ -22,7 +22,7 @@ def source(f, d=0):
         if q and d < 4: o += source(q[1], d + 1) + ['#line %d "%s"' % (i + 1, f)]
         else: o.append(l)
     return o
-JOBS = [('gbuffer.frag', '#define SURFACE\n#define KIND 0\n#define DMIN 0\n')] + [('gbuffer.frag', '#define SURFACE\n#define INST\n#define DMIN 0\n#define KIND %d\n' % k) for k in range(4)] + [('sprig.frag', '#define INST\n#define SPRIG\n#define KIND 2\n'), ('glass.frag', '#define KIND 0\n'), ('mirror.frag', ''), ('light.frag', ''), ('post.frag', ''), ('grass.frag', '#define SURFACE\n'), ('cover.frag', '#define SURFACE\n'), ('person.frag', '#define SURFACE\n'), ('water.frag', ''), ('clouds.frag', ''), ('print.frag', '#define SURFACE\n')]
+JOBS = [('soak.frag', ''), ('gbuffer.frag', '#define SURFACE\n#define KIND 0\n#define DMIN 0\n')] + [('gbuffer.frag', '#define SURFACE\n#define INST\n#define DMIN 0\n#define KIND %d\n' % k) for k in range(4)] + [('sprig.frag', '#define INST\n#define SPRIG\n#define KIND 2\n'), ('glass.frag', '#define KIND 0\n'), ('mirror.frag', ''), ('light.frag', ''), ('post.frag', ''), ('grass.frag', '#define SURFACE\n'), ('cover.frag', '#define SURFACE\n'), ('person.frag', '#define SURFACE\n'), ('water.frag', ''), ('clouds.frag', ''), ('print.frag', '#define SURFACE\n')]
 def one(j):
     f, d = j; t = '#version 410 core\n#define WEB 0\n#extension GL_GOOGLE_cpp_style_line_directive : enable\n' + d + ids + '\n'.join(source('frame.glsl') + source(f)) + '\n'
     with tempfile.NamedTemporaryFile('w', suffix='.frag', delete=False) as q: q.write(t)

@@ -10,6 +10,7 @@ struct Type {
     float track = 0;                                                         // extra space after every letter, in cap heights
     float sx = 1, fit = 0;                                                   // widths: squeeze, and the width the line has to fill (its own spacing is stretched or closed up to 30 %, then the letters)
     int align = 0;                                                           // -1 from the left, 0 centred, 1 to the right
+    bool glows = true;                                                      // of M_SIGN, printed: shines by itself after dark. Off for sheet metal
     float depth = .008f; int lod = 0;                                        // lod 0 full, 1 coarse outlines, 2 a grey bar for every word
 };
 float typeWidth(const char* s, const Type& t);

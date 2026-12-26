@@ -1,5 +1,6 @@
 // The south front of Uris Hall (1986): slabs in rows and files, set-back windows behind green crosses, the grille, the entrance, the rails of the stair.
 // Joints, depths and members: read off the front squared up from sept 1240 to 1248 (48 real pixels to the metre), drone2 316 and 388 and tour 374.
+#include "wallfit.h"
 #include "uris.h"
 #include "lettering.h"
 #include "print.h"
@@ -87,7 +88,7 @@ void entrance(Wall& f) {
     const Tint DB{70, 62, 58}; for (float x : {-GX, -1.08f, 0.f, 1.08f, GX}) f.box(std::max(-GX, x - .055f), std::min(GX, x + .055f), y2, y2 + .07f, GZ, zc, M_PAINT, DB, 48); for (float z : {GZ, 48.70f, 49.98f, zc - .08f}) f.box(-GX, GX, y2 + .002f, y2 + .068f, z, z + (z < 47.9f ? .20f : .10f), M_PAINT, DB, 1 | 2 | 16); for (float x : {-1.0f, 1.0f}) for (float e : {-.07f, .07f}) f.box(x + e - .015f, x + e + .015f, y2 - .06f, y2 - .03f, 48.55f, 49.05f, M_ALU, {150, 146, 140}, 0); lit(v0, .06f);
     v0 = m.v.size(); for (float x : {-1.35f, 1.35f}) for (float y : {1.75f, 4.5f}) { f.on({255, 226, 178}); m.cyl({x, y, zc - .012f}, {x, y, zc - .001f}, .085f, .085f, 14, M_PAINT); f.off(); } lit(v0, .50f); f.lampAt(-.9f, 1.75f, 50.7f, INDOOR, 130, 5); f.lampAt(.9f, 4.4f, 50.6f, INDOOR, 220, 6); f.lampAt(0, -.4f, 50.6f, INDOOR, 120, 5);
     // card reader, and a small plate for the wheelchair button under it is on the plinth
-    f.box(GX + .065f, GX + .135f, -.026f, .0f, 48.79f, 48.92f, M_PAINT, {30, 30, 32}, 8); f.box(GX + .085f, GX + .115f, -.0275f, -.026f, 48.885f, 48.892f, M_LAMPGLOW, {150, 40, 34}, 8); f.quad(-GX, GX, 47.2f, GZ, 0, M_GRANITE, PLINTH);
+    wf::reader(f.w, f.at(GX + .10f, -.001f, 48.855f), f.yaw); f.quad(-GX, GX, 47.2f, GZ, 0, M_GRANITE, PLINTH);
 }
 }
 // ---- the front of 1986 ----

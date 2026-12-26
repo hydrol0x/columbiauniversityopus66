@@ -39,6 +39,8 @@ layout(std140) uniform Frame {
 #ifndef DMIN
 #define DMIN 0
 #endif
+// Through a long lens (zoom) things are treated as if one stood nearer by as much, so that fine wear shows; 1.664: the 62 degrees one walks with. src/render.cpp chooses the programs by the same measure.
+#define NEARER min(1., 1.664 / uProj[1][1])
 #define UPTO(d) (float(DMIN) < d && dist < d)
 #define IS(X) (HAS(X) && mat == (X))      // for the material of the surface itself; what lies beyond a border is asked for with ==
 #define ISM(X) (HAS(X) && m == (X))

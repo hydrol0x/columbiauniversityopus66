@@ -5,7 +5,7 @@
 bool groundAt(const World& w, float x, float y, float& z);      // world.cpp
 void riversideAdd(World& w, const char* name, const std::vector<SurfTri>& t);
 namespace {
-const float BOX[][4] = {{-442.5f, 437.5f, -427.5f, 463.5f}, {-270.f, 530.6f, -248.2f, 539.f}, {-73.f, 402.f, -57.f, 412.5f}, {-297.f, 391.9f, -262.f, 396.6f}, {-257.7f, 391.9f, -252.9f, 396.6f}, {238.2f, 424.f, 250.f, 446.f}, {-49.05f, 100.4f, -48.4f, 108.6f} /* in the parapet of the ramp to the north plaza */};      // here no plates of floors.txt lie
+const float BOX[][4] = {{-442.5f, 437.5f, -427.5f, 463.5f}, {-270.f, 530.6f, -248.2f, 539.f}, {-73.f, 402.f, -57.f, 412.5f}, {-297.f, 391.9f, -262.f, 396.6f}, {-257.7f, 391.9f, -252.9f, 396.6f}, {238.2f, 424.f, 250.f, 446.f}, {-49.1f, 100.2f, -48.3f, 125.f} /* the west parapet of the ramp to the plaza before Pupin: they ran through it and lay over its top as a brown lid with a dark end */, {-49.55f, 104.1f, -49.1f, 105.8f} /* the stair wall of the gym: one lay askew across its coping */};      // here no plates of floors.txt lie
 // lays the bare parts of a box: heights run from rim to rim, the nearest counting most; ground outside lo to hi belongs to another storey
 void fill(World& w, const char* name, vec4 b, const std::function<bool(vec2)>& in, float lo = -1e6f, float hi = 1e6f) {
     const float S = .35f; const int W = int((b.z - b.x) / S) + 1, H = int((b.w - b.y) / S) + 1; auto at = [&](int i, int j) { return vec2{b.x + i * S, b.y + j * S}; };
@@ -26,6 +26,8 @@ void faces(World& w) {
     m.tint = {186, 182, 174}; m.box({-296.6f, 396.72f, 38.2f}, {-291.35f, 397.1f, 39.275f}, M_GRANITE); m.box({-296.6f, 395.2f, 37.6f}, {-291.35f, 395.46f, 38.36f}, M_GRANITE); m.box({-261.68f, 393.98f, 34.6f}, {-257.97f, 394.36f, 35.40f}, M_GRANITE); m.box({-291.37f, 392.66f, 37.2f}, {-291.17f, 396.9f, 39.03f}, M_GRANITE); m.tint = {};      // Sakura Park's south-west stairs: under the landing, the end of the planter
     // International House: the court ends over the narrow stairs in a wall with a parapet
     m.tint = {226, 220, 206}; m.box({-268.9f, 532.72f, 27.5f}, {-259.02f, 533.04f, 38.62f}, M_LIMESTONE, 16); m.box({-268.95f, 532.66f, 38.62f}, {-259.02f, 533.10f, 38.80f}, M_LIMESTONE);
+    // Broadway's west pavement ends a hand short of Barnard's fence wall north of 117th Street: bed and side of the slabs below that joint
+    for (float y = 109.5f; y < 118.4f; y += .5f) { float z0, z1; if (!groundAt(w, -198.3f, y, z0) || !groundAt(w, -198.3f, y + .5f, z1) || std::fabs(z0 - z1) > .2f) continue; z0 -= .035f; z1 -= .035f; m.tint = {122, 114, 102}; m.quad({-198.92f, y, z0}, {-198.35f, y, z0}, {-198.35f, y + .5f, z1}, {-198.92f, y + .5f, z1}, M_CONCRETE); m.quad({-198.92f, y + .5f, z1 - 1.5f}, {-198.92f, y, z0 - 1.5f}, {-198.92f, y, z0}, {-198.92f, y + .5f, z1}, M_CONCRETE); }
     m.tint = {};
 }
 Own reg({}, faces, 0);

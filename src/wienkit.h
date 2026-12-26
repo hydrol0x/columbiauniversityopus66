@@ -2,6 +2,7 @@
 #pragma once
 #include "halls_kit.h"
 #include "masonry.h"
+void airSpot(World& w, vec3 p, float yaw, float wide, float out);      // aircon.cpp
 namespace wn {
 const Mat BRK = M_BRICK_CHAPEL, LI = M_LIMESTONE;
 const Tint WHITE{206, 210, 208}, BLK{44, 45, 48};
@@ -99,8 +100,8 @@ inline void slope(World& w, const std::vector<vec3>& p, Mat m, Tint t, int seam 
 inline void hip(World& w, float x0, float y0, float x1, float y1, float z0, float z1, Mat m, Tint t, int seam = 0) { float dx = x1 - x0, dy = y1 - y0, h = std::min(dx, dy) / 2; vec3 a{x0, y0, z0}, b{x1, y0, z0}, c{x1, y1, z0}, d{x0, y1, z0}; vec3 r0, r1; if (dx >= dy) { r0 = {x0 + h, (y0 + y1) / 2, z1}; r1 = {x1 - h, (y0 + y1) / 2, z1}; slope(w, {a, b, r1, r0}, m, t, seam); slope(w, {b, c, r1}, m, t, seam); slope(w, {c, d, r0, r1}, m, t, seam); slope(w, {d, a, r0}, m, t, seam); } else { r0 = {(x0 + x1) / 2, y0 + h, z1}; r1 = {(x0 + x1) / 2, y1 - h, z1}; slope(w, {a, b, r0}, m, t, seam); slope(w, {b, c, r1, r0}, m, t, seam); slope(w, {c, d, r1}, m, t, seam); slope(w, {d, a, r0, r1}, m, t, seam); } }
 inline void flat(World& w, const std::vector<vec2>& p, float z, Mat m, Tint t) { std::vector<vec3> q; for (auto& v : p) q.push_back({v.x, v.y, z}); w.st.frame({0, 0, 0}); w.st.tint = t; w.st.poly(q, m); w.st.tint = {}; }
 inline void rect(World& w, float x0, float y0, float x1, float y1, float z, Mat m, Tint t) { flat(w, {{x0, y0}, {x1, y0}, {x1, y1}, {x0, y1}}, z, m, t); }
-// window air conditioner: a pale metal box with a louvred back, half out of the sash
-inline void cooler(World& w, const Face& f, float x, float z, float y = 0) { MeshBuilder& b = w.st; frame(w, f); b.tint = {176, 178, 176}; b.box({x - .25f, y - .24f, z}, {x + .25f, y + .16f, z + .35f}, M_PAINT); b.tint = {104, 106, 108}; for (int k = 0; k < 6; k++) b.quad({x - .21f, y - .243f, z + .04f + k * .046f}, {x + .21f, y - .243f, z + .04f + k * .046f}, {x + .21f, y - .243f, z + .078f + k * .046f}, {x - .21f, y - .243f, z + .078f + k * .046f}, M_PAINT); done(w); }
+// window air conditioner, half out of the sash (aircon.cpp)
+inline void cooler(World& w, const Face& f, float x, float z, float y = 0) { airSpot(w, fp(f, x, y, z), f.yaw, .50f, .24f); done(w); }
 const Skin SK; const Tint STN{250, 247, 241}, STD{222, 219, 212}, CORN{218, 218, 213};
 inline uint32_t cell(const Face& f, float x, int r) { vec3 p = fp(f, x, 0, 0); return hash2(int(std::floor(p.x * 7.3f)) * 13 + int(std::floor(p.y * 7.1f)), r * 31 + 5); }
 inline void pane(World& w, const Face& f, const char* nm, float x, float y, float z0, float z1, float hw, Tint t = WHITE) { w.put(nm, fp(f, x, y, (z0 + z1) / 2), f.yaw, hw, (z1 - z0) / 2, t, 1, hashf(int(cell(f, x, int(z0 * 10)) & 0xffff), 77)); }

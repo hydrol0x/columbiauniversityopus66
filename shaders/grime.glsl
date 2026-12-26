@@ -46,6 +46,9 @@ float grime(vec2 p, vec2 S, float rim, float sill, float seed, float old, float 
     c *= k; float near = sat(2.2 - px * 110.); if (near > 0.) c += near * k * ((trails(p, drop, seed + 11., .115, .62, px) + .75 * trails(p + .031, drop, seed + 29., .047, .40, px)) * .115);
     if (px < .006) c += k * .085 * (spots(p, seed, .013, px) + spots(p + .4, seed + 7., .031, px));
     if (low && px < .012) { vec2 w = p - vec2(min(S.x, 4.) * (h1 * 1.6 - .3), -.2 - 1.3 * fract(h1 * 7.)); float r = length(w) + .03 * vnoise(p * 2.3), th = atan(w.x, w.y), arc = .6 * vnoise(vec2(r * 17., th * 1.1 + seed)) + .4 * vnoise(vec2(r * 74., th * 2. + seed)); c += .007 * smoothstep(.40, .85, arc) * smoothstep(.45, .8, vnoise(p * 1.7 + 40. + seed)) + .034 * hands(p, sill + p.y, seed, px); }
+    if (sill < .75 && S.x > 0.) {      // panes that reach down to the walk, of doors, porches and shops: what feet, mops and rain throw up from the paving dries on them, thickest a hand's breadth over the ground; on a leaf more hands
+        float h = sill + p.y, q = vnoise(p * vec2(6., 3.7) + seed * 1.3); if (h < 1.1) { c += k * .17 * exp(-h * 5.2) * (.25 + 1.1 * q); if (px < .006) c += k * smoothstep(.80, .10, h + .2 * q) * (.30 * spots(p * 1.1 + 3., seed + 17., .011, px) + .20 * spots(p + 9.1, seed + 23., .023, px)); }
+        if (S.x < 1.15 && px < .012) c += .055 * k * (hands(p + vec2(.11, .03), h, seed + 5., px) + hands(p + vec2(.21, .13), h, seed + 41., px)); }
     return min(mix(min(c, .6), mean, away) + thick * (1. - .5 * min(c, 1.)), .62);
 }
 // Plastic and glass in railings: fine scratches in all directions, some deep, a milky rim along the frame (tour 954)

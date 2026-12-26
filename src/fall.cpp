@@ -11,6 +11,10 @@ static const Feel kFeel[W_COUNT] = {
 static WeatherNow N; static Moment M; static float gAsk = -1, gClock = 0, gBlown = 0, gLeft = 90, gBolt = 4; static float gFresh = 0 /* like N.snow, but falls off within a minute: how lately it snowed, for the shovels come after the snow */; static bool gRun = false, gFlashes = true, gTwice = false; static std::mt19937 rng{std::random_device{}()};
 static float roll(float a, float b) { return a + (b - a) * (rng() % 10000 / 10000.f); }
 const WeatherNow& weatherNow() { return N; }
+// Water inside stone, brick and concrete, apart from the film upon them (N.wet). x: how much of it is left, 1 soaked .. 0 dry; it goes far slower than the film, so steps stay dark long after they have stopped shining.
+// y: the first drops of a shower, share of the ground they have met, until all has run together. Read by shaders/soak.frag.
+static vec2 gStone; vec2 stoneWet() { return gStone; }
+static float gAskWater[3] = {-1, -1, -1}; void askWater(float film, float stone, float drops) { gAskWater[0] = film; gAskWater[1] = stone; gAskWater[2] = drops; }      // for pictures: "water FILM STONE DROPS" in a list of shots holds them, "water" alone lets go
 float windAsked() { return gAsk; } void askWind(float v) { gAsk = v; }
 static bool gDrift = !getenv("NODRIFT"); bool cloudsDrift() { return gDrift; } void letCloudsDrift(bool on) { gDrift = on; }
 bool lightningOn() { return gFlashes; } void lightning(bool on) { gFlashes = on; }
@@ -19,7 +23,7 @@ std::string windWords(float v) { static const struct { float to; const char* n; 
 static float coverOf(float depth) { return smoothstep(.002f, .035f, depth); }
 static float turn(float a, float b, float k) { float d = b - a; d -= 2 * PI * std::round(d / (2 * PI)); return a + d * k; }
 void fallChoose(const Moment& m, bool snap) {
-    if (m.weather != M.weather && !snap) gAsk = -1; if (m.weather != M.weather) gBolt = 3; M = m; if (!snap) return; const Feel& f = kFeel[m.weather]; N.rain = f.rain; N.snow = f.snow; N.mean = N.wind = f.wind; N.blow = f.blow * PI / 180; N.wet = f.wet; N.depth = f.depth; N.cover = coverOf(f.depth); gFresh = f.snow;
+    if (m.weather != M.weather && !snap) gAsk = -1; if (m.weather != M.weather) gBolt = 3; M = m; if (!snap) return; const Feel& f = kFeel[m.weather]; N.rain = f.rain; N.snow = f.snow; N.mean = N.wind = f.wind; N.blow = f.blow * PI / 180; N.wet = f.wet; gStone = {f.wet, f.rain <= 0 ? 0.f : f.wet >= 1 ? 1.f : .5f}; N.depth = f.depth; N.cover = coverOf(f.depth); gFresh = f.snow;
 }
 // What comes next: a chain with the odds of a New York season. It never jumps from sunshine into a storm, and it snows only when it is cold.
 static int follow(const Moment& m) {
@@ -38,10 +42,13 @@ void fallStep(Renderer& R, float dt) {
     // wet within half a minute, dry again within two and a half; snow lies after a minute and is deep after three, and melts in the sun or the rain
     { const float w = std::max(f.wet, std::min(1.f, N.rain * .5f)); if (N.wet < w) to(N.wet, w, 9); else N.wet = std::max(w, N.wet - dt / 150); }      /* evenly, for the picture dries in patches: open paving first, the hollows last */ if (N.snow >= gFresh) gFresh = N.snow; else { gFresh -= dt * (gFresh / 15 + .01f); gFresh = std::max(gFresh, N.snow); }
     if (N.depth < f.depth) N.depth = std::min(f.depth, N.depth + dt * f.depth * (f.snow > 0 ? .012f : .03f)); else if (N.depth > f.depth) N.depth = std::max(f.depth, N.depth - dt * (N.rain > 1 ? .0040f : .0022f)); if (N.depth > 0 && f.depth == 0) N.wet = std::max(N.wet, .8f * std::min(1.f, N.depth * 40)); N.cover = coverOf(N.depth);
+    if (N.rain > .02f) { gStone.y = std::min(1.f, gStone.y + dt * (.012f + .012f * std::min(N.rain, 12.f))); if (gStone.y >= 1) gStone.x = 1; }      // a drizzle needs a minute to close, a downpour some seconds
+    else { if (gStone.y >= 1) gStone = {1, 0}; else gStone.y = std::max(0.f, gStone.y - dt / 90); gStone.x = std::max(0.f, gStone.x - dt / (M.weather <= W_BROKEN && M.hour > 7 && M.hour < 19 ? 540 : 900)); }      // steps dry in nine minutes under an open sky by day, in fifteen under cloud or at night (in life one to three hours)
+    if (f.wet > 0 || N.depth > 0) gStone.x = std::max(gStone.x, N.wet);
     // lightning: never more than two flashes a second, each rising in 60 ms and dying away over half a second
     N.boltAge += dt; if (f.bolt > 0 && gFlashes && !R.paused && N.rain > 8 && (gBolt -= dt) < 0) { gBolt = roll(.45f, 1.7f) * f.bolt; N.boltAge = 0; N.boltDist = roll(500, 2600) * roll(1, 2.4f); N.boltDir = roll(-PI, PI); gTwice = roll(0, 1) < .5f; }
     static const char* stay = getenv("BOLT"); if (stay && f.bolt > 0) { N.boltAge = .06f; N.boltDist = 900; N.boltDir = float(atof(stay)) * PI / 180; }
     auto pulse = [](float t) { return t < 0 ? 0.f : t < .06f ? smoothstep(0, .06f, t) : std::exp((.06f - t) / .22f); }; N.flash = N.boltAge > 3 ? 0 : (pulse(N.boltAge) + (gTwice ? .5f * pulse(N.boltAge - .62f) : 0)) / (1 + N.boltDist / 1800);
     if (gRun && R.day.on && (gLeft -= dt) < 0) { gLeft = roll(80, 200); Moment m = R.day.m; m.weather = follow(m); R.setMoment(m); }
 }
-void fallNumbers(FrameData& F, bool still) { F.fall = {N.rain, gFresh, N.cover, N.depth}; const float v = N.wind; F.wind = {std::cos(N.blow) * v, std::sin(N.blow) * v, still ? 1.f : mixf(.12f, 1, smoothstep(0, 2.4f, v)) + std::max(0.f, v - 2.4f) * .22f, still ? 0.f : gBlown}; }
+void fallNumbers(FrameData& F, bool still) { if (gAskWater[0] >= 0) { N.wet = gAskWater[0]; gStone = {gAskWater[1], gAskWater[2]}; } F.fall = {N.rain, gFresh, N.cover, N.depth}; const float v = N.wind; F.wind = {std::cos(N.blow) * v, std::sin(N.blow) * v, still ? 1.f : mixf(.12f, 1, smoothstep(0, 2.4f, v)) + std::max(0.f, v - 2.4f) * .22f, still ? 0.f : gBlown}; }

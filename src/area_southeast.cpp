@@ -33,7 +33,9 @@ void protos(World& w) {
 // pale stone kerb along a line; `in` is the side the bed lies on (+1 left of the direction), hoops stand just inside it; hw 0: only the hoops, the kerb is in tools/campus_layout.py (OWNKERBS)
 void kerb(World& w, const std::vector<vec2>& p, float in, float h, bool hoops, float hw = .09f) {
     auto& m = w.st; for (size_t k = 0; k + 1 < p.size(); k++) { vec2 a = p[k], b = p[k + 1], d = normalize(b - a), n{-d.y * in, d.x * in}; float L = length(b - a); int c = hw > 0 ? std::max(1, int(L / 2.4f + .5f)) : 0; for (int i = 0; i < c; i++) { vec2 q0 = a + d * (L * i / c), q1 = a + d * (L * (i + 1) / c), u = (q0 + q1) * .5f + n * .45f; float z = w.groundZ(u.x, u.y) + h; m.frame({q0.x, q0.y, 0}, std::atan2(d.y, d.x)); m.tint = PS; m.box({i ? 0 : -hw, -hw, z - .5f}, {L / c + (i + 1 == c ? hw : 0), hw, z}, M_JURA, 16); }
-        if (hoops) rk::hoops(w, {a + n * .16f, b + n * .16f}, .42f, .158f, 0); }
+    }
+    if (hoops && p.size() > 1) {      // one line parallel to the kerb, mitred at its corners
+        std::vector<vec2> q; auto side = [&](size_t k) { const vec2 d = normalize(p[k + 1] - p[k]); return vec2{-d.y * in, d.x * in}; }; for (size_t k = 0; k < p.size(); k++) { const vec2 n0 = side(k ? k - 1 : 0), n1 = side(k + 1 < p.size() ? k : k - 1), n = normalize(n0 + n1); q.push_back(p[k] + n * (.16f / std::max(.3f, dot(n, n0)))); } rk::hoops(w, q, .42f, .158f, 0); }
     m.frame({0, 0, 0}); m.tint = {};
 }
 bool inside(const std::vector<vec2>& p, vec2 q) { bool in = false; for (size_t i = 0, j = p.size() - 1; i < p.size(); j = i++) if ((p[i].y > q.y) != (p[j].y > q.y) && q.x < (p[j].x - p[i].x) * (q.y - p[i].y) / (p[j].y - p[i].y) + p[i].x) in = !in; return in; }

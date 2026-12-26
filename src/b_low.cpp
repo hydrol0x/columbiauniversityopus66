@@ -1,5 +1,8 @@
 // Low Memorial Library (BIN 1084472). Plan and storeys follow the published first floor plan and the 1901-1910 glass negatives (Library of Congress),
 // heights are tied to the lidar survey, colours and present condition to the December 2021 walk-through.
+#include "signkit.h"
+#include "metaldoor.h"
+#include "wallfit.h"
 #include "doorware.h"
 #include "campus.h"
 #include "railkit.h"
@@ -156,6 +159,31 @@ void vases(World& w) {
         // only what is used
         Mesh o; std::vector<uint32_t> to(V.size(), ~0u); for (uint32_t c : I) { if (to[c] == ~0u) { to[c] = uint32_t(o.v.size()); o.v.push_back(V[c]); } o.i.push_back(to[c]); } q = std::move(o); }
 }
+// The lowest course round the building: blocks of the plinth's granite, two to three metres long, their top edge rolled out by a finger, the face set back under it (tour 334). It stands wherever the lawn or a bed lies lower than the ground plan's slab
+void lowCourse(World& w) {
+    static const vec2 P[] = {{19.0f, -29.7f}, {19.0f, -18.9f}, {31.4f, -18.9f}, {31.4f, 18.9f}, {22.25f, 18.9f}, {19.0f, 22.2f}, {19.0f, 32.4f}, {-19.2f, 32.4f}, {-19.2f, 22.2f}, {-22.45f, 18.9f}, {-31.7f, 18.9f}, {-31.7f, -18.9f}, {-19.2f, -18.9f}, {-19.2f, -29.7f}}; const int N = int(std::size(P));
+    static const float Y[] = {.10f, .004f, -.016f, -.027f, -.030f, -.024f, -.010f, -.004f}, Z[] = {0, 0, -.006f, -.018f, -.038f, -.056f, -.065f, -.072f}; const int K = int(std::size(Y)); MeshBuilder& m = w.st; Rng g(1084472); int blocks = 0;
+    for (int s = 0; s + 1 < N; s++) {
+        const vec2 a = P[s], b = P[s + 1]; const float L = length(b - a); const vec2 d = (b - a) * (1 / L), o{d.y, -d.x}; if (L < 1) continue; auto turn = [&](vec2 u, vec2 v) { return u.x * v.y - u.y * v.x; };
+        auto half = [&](vec2 u, vec2 v) { return std::tan(std::atan2(turn(u, v), u.x * v.x + u.y * v.y) / 2); }; const float m0 = s ? half(normalize(a - P[s - 1]), d) : 0, m1 = s + 2 < N ? half(d, normalize(P[s + 2] - b)) : 0;      /* corners are cut on the mitre, outward and inward ones */ const float zt = w.groundZ(a.x + d.x * L / 2 - o.x * .3f, a.y + d.y * L / 2 - o.y * .3f);
+        auto below = [&](float t) { const vec2 q = a + d * t + o * .07f; return zt - w.groundZ(q.x, q.y); }; m.frame({a.x, a.y, 0}, std::atan2(d.y, d.x));
+        for (float t = 0; t < L - .05f;) {      // stretches that stand free
+            const float h = below(std::min(t + .1f, L - .05f)); if (h < .05f || h > .8f) { t += .2f; continue; } float e = t; while (e < L && below(std::min(e + .1f, L - .05f)) >= .05f && below(std::min(e + .1f, L - .05f)) <= .8f) e += .2f; e = std::min(e, L); if (e - t < .5f) { t = e + .2f; continue; }
+            const int n = std::max(1, int((e - t) / 2.55f + .5f)); std::vector<float> x{t}; for (int k = 1; k < n; k++) x.push_back(t + (e - t) * (k + g.range(-.09f, .09f)) / n); x.push_back(e);
+            for (int k = 0; k < n; k++, blocks++) {
+                const bool first = k == 0 && t < .01f, last = k + 1 == n && e > L - .01f; const float j = .003f, x0 = x[size_t(k)] + (first ? 0 : j), x1 = x[size_t(k) + 1] - (last ? 0 : j), up = .004f + g.range(0, .0025f), c = g.range(.95f, 1.03f);
+                auto T = [&](float q) { return Tint{uint8_t(clampf(203 * c * q, 0, 255)), uint8_t(clampf(202 * c * q, 0, 255)), uint8_t(clampf(198 * c * q, 0, 255))}; }; auto lower = [&](float u) { return zt - below(clampf(u, .05f, L - .05f)) - .07f; };
+                auto X0 = [&](float y) { return x0 + (first ? y * m0 : 0); }; auto X1 = [&](float y) { return x1 - (last ? y * m1 : 0); };
+                m.tint = T(1); m.quad({X0(Y[0]), Y[0], zt + up}, {X1(Y[0]), Y[0], zt + up}, {X1(.95f), .95f, zt + up}, {X0(.95f), .95f, zt + up}, M_STEP); for (int i = 0; i + 1 < K; i++) m.quad({X0(Y[i + 1]), Y[i + 1], zt + up + Z[i + 1]}, {X1(Y[i + 1]), Y[i + 1], zt + up + Z[i + 1]}, {X1(Y[i]), Y[i], zt + up + Z[i]}, {X0(Y[i]), Y[i], zt + up + Z[i]}, M_STEP);
+                m.quad({X0(Y[K - 1]), Y[K - 1], lower(x0)}, {X1(Y[K - 1]), Y[K - 1], lower(x1)}, {X1(Y[K - 1]), Y[K - 1], zt + up + Z[K - 1]}, {X0(Y[K - 1]), Y[K - 1], zt + up + Z[K - 1]}, M_STEP);
+                if (!last) { m.tint = T(.42f); m.quad({x1 - .002f, .003f, lower(x1)}, {x1 + 2 * j + .002f, .003f, lower(x1)}, {x1 + 2 * j + .002f, .003f, zt - .002f}, {x1 - .002f, .003f, zt - .002f}, M_STEP); m.quad({x1 - .002f, .003f, zt - .002f}, {x1 + 2 * j + .002f, .003f, zt - .002f}, {x1 + 2 * j + .002f, .95f, zt + .002f}, {x1 - .002f, .95f, zt + .002f}, M_STEP); }      // the joint: dark, a few millimetres deep
+                for (int q = 0; q < 2; q++) { if (q ? last || k + 1 != n : first || k != 0) continue; const float xe = q ? x1 : x0, sg = q ? 1.f : -1.f; m.tint = T(.9f); for (int i = 0; i + 1 < K; i++) { const vec3 A{xe, Y[i], zt + up + Z[i]}, B{xe, Y[i + 1], zt + up + Z[i + 1]}, C{xe, .06f, zt + up + Z[i + 1]}, D{xe, .06f, zt + up + Z[i]}; if (sg > 0) m.quad(B, C, D, A, M_STEP); else m.quad(C, B, A, D, M_STEP); } }      // ends of the rolled edge
+            }
+            t = e + .2f;
+        }
+    }
+    m.frame({0, 0, 0}); m.tint = {}; fprintf(stderr, "low course: %d blocks\n", blocks);
+}
 void build(World& w) {
     Building* b = hero(w, 1084472); if (b) b->hero = true; MeshBuilder& m = w.st; const size_t i0 = m.i.size(), v00 = m.v.size(); pieces(w); windows(w); bays(w);
     const Path C{{{-XA, YS}, {XA, YS}, {XA, -DG}, {DG, -YW}, {XE, -YW}, {XE, YW}, {DG, YW}, {XA, DG}, {XA, YN}, {-XA, YN}, {-XA, DG}, {-DG, YW}, {-XE, YW}, {-XE, -YW}, {-DG, -YW}, {-XA, -DG}}, true}; const int n = int(C.p.size());
@@ -196,8 +224,9 @@ void build(World& w) {
     }
     for (int k : {2, 6, 10}) {      // three of the cut corners hold a deep doorway to the basement: a dark steel door far inside, one broad stone in front, the reader for the cards on a post
         vec2 a = B.p[k], c = B.p[k + 1], d = normalize(c - a); Face f{{a.x, a.y, 0}, std::atan2(d.y, d.x), length(c - a)}; float x = f.len / 2, z = 46.93f; vec3 s = fp(f, x, -2.2f, 0); float gz = w.groundZ(s.x, s.y); m.frame({a.x, a.y, 0}, f.yaw); m.tint = TB; m.box({x - .66f, -.96f, gz - .5f}, {x + .66f, 1.0f, z}, G, 8 | 16); m.box({x - 1.6f, -2.5f, gz - .5f}, {x + 1.6f, -.94f, z}, G, 8 | 16);
-        m.tint = {44, 46, 50}; m.box({x - .66f, .93f, z}, {x + .66f, .99f, 49.52f}, M_PAINT, 8); m.tint = {70, 72, 76}; for (float e : {-.66f, .60f}) m.box({x + e, .86f, z}, {x + e + .06f, .94f, 49.50f}, M_PAINT, 8); m.box({x - .66f, .86f, 49.14f}, {x + .66f, .94f, 49.20f}, M_PAINT, 8); m.box({x + .40f, .88f, z + .95f}, {x + .54f, .93f, z + 1.08f}, M_ALU, 8); if (k == 2) { m.tint = {214, 176, 60}; m.box({x - .22f, .915f, z + 1.35f}, {x + .02f, .93f, z + 1.68f}, M_PAINT, 8); }
-        m.tint = {40, 40, 42}; m.box({x + 1.05f, -1.35f, z - .3f}, {x + 1.13f, -1.27f, z + 1.02f}, M_PAINT); m.box({x + 1.01f, -1.39f, z + .92f}, {x + 1.17f, -1.24f, z + 1.14f}, M_PAINT); m.tint = {}; m.frame({0, 0, 0});
+        m.tint = {40, 42, 45}; m.box({x - .66f, .96f, z}, {x + .66f, .99f, 49.52f}, M_PAINT, 8); m.box({x - .66f, .90f, 49.17f}, {x + .66f, .97f, 49.52f}, M_PAINT, 8); m.tint = {52, 54, 58}; m.box({x - .57f, .892f, 49.25f}, {x + .57f, .901f, 49.44f}, M_PAINT, 8); md::steel(w, fp(f, x, .915f, z), f.yaw, 1.32f, 49.17f - z, 1, {44, 46, 50}, -1);
+        if (k == 2) { signProto(w, "lo_alarm", {6, 20, 80}, [](MeshBuilder& q, int l) { q.tint = {214, 176, 60}; rplate(q, -.12f, .12f, -.165f, .165f, -.004f, .001f, .006f, M_PAINT, l); if (l < 2) { Type t; t.face = T_HELV; t.m = M_PAINT; t.lod = l; t.ink = {30, 28, 26}; const char* const L[4] = {"THIS DOOR", "IS ALARMED", "PLEASE USE THE", "SOUTH ENTRANCE"}; const float Z[4] = {.078f, .035f, -.050f, -.078f}, C[4] = {.027f, .027f, .015f, .015f}; for (int e = 0; e < 4; e++) { t.cap = C[e]; type(q, ahead(0, -.0042f, Z[e]), L[e], t); } } if (!l) for (float x : {-1.f, 1.f}) for (float z : {-1.f, 1.f}) screw(q, x * .106f, -.004f, z * .150f, .0035f, {150, 150, 148}); q.tint = {}; }); w.put("lo_alarm", fp(f, x - .10f, .913f, z + 1.52f), f.yaw); }
+        wf::post(w, fp(f, x + 1.09f, -1.31f, z), f.yaw, false); m.tint = {}; m.frame({0, 0, 0});
     }
     // the battered footing round the wings and the arms; it stops at the three doorways and at the stoop of the north door
     { auto cutAt = [&](int k, float t0, float t1) { vec2 a = B.p[k], d = normalize(B.p[k + 1] - a); float c = length(B.p[k + 1] - a) / 2; return std::pair<vec2, vec2>{a + d * (c + t0), a + d * (c + t1)}; }; auto run = [&](vec2 s, int a, int c, vec2 e) { Path q; q.closed = false; q.p.push_back(s); for (int k = a; k <= c; k++) q.p.push_back(B.p[k % n]); q.p.push_back(e); footing(w, q, marks); }; auto d2 = cutAt(2, -.66f, .66f), d6 = cutAt(6, -.66f, .66f), d10 = cutAt(10, -.66f, .66f);
@@ -294,7 +323,7 @@ void build(World& w) {
     // ---- Alma Mater on her pedestal, half way up the lower flight ------------------------------------------
     almaPedestal(w);
     if (int k = w.proto("alma_mater"); k >= 0) { w.protos[k].collide = true; w.put(k, {XC, -52.645f, 45.089f}, 0);      /* the top of her granite block is flush with the paving behind her (sept 1758 and 1786, tour 244) */ }
-    soil(w, i0); plainStep(m, v00);
+    soil(w, i0); plainStep(m, v00); lowCourse(w);
 }
 static Own reg({1084472}, build);
 }  // namespace

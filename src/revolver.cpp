@@ -19,9 +19,8 @@ struct Drum {
 };
 void glow(MeshBuilder& m, size_t v0, int e) { for (size_t k = v0; k < m.v.size(); k++) { auto& v = m.v[k]; v.ex[0] = uint8_t(e); v.ex[1] = v.ex[2] = v.ex[3] = 0; } }
 }  // namespace
-void doorNotice(World& w, vec3 p, float yaw, float wd, float ht, uint32_t seed) {
-    auto& m = w.st; Rng r(seed * 71 + 5); m.frame(p, yaw); m.tint = {214, 214, 208}; m.quad({-wd / 2, 0, -ht / 2}, {wd / 2, 0, -ht / 2}, {wd / 2, 0, ht / 2}, {-wd / 2, 0, ht / 2}, M_SASH); m.quad({wd / 2, .001f, -ht / 2}, {-wd / 2, .001f, -ht / 2}, {-wd / 2, .001f, ht / 2}, {wd / 2, .001f, ht / 2}, M_SASH);
-    m.tint = {116, 120, 124}; for (float z = ht * .30f; z > -ht * .36f; z -= ht * .115f) { const float l = wd * r.range(.45f, .82f); m.quad({-wd * .41f, -.0006f, z}, {-wd * .41f + l, -.0006f, z}, {-wd * .41f + l, -.0006f, z + ht * .040f}, {-wd * .41f, -.0006f, z + ht * .040f}, M_SASH); } m.tint = {}; m.frame({0, 0, 0});
+void doorNotice(World& w, vec3 p, float yaw, float wd, float ht, uint32_t) {      // hangPapers() (flyers.cpp) puts a printed sheet in its place; 77: on glass, one sees its back from within
+    (void)ht; w.put("notice_paper", p, yaw, 0, 0, {}, wd / .216f, -1, 0, 77);
 }
 void revolvingDoor(World& w, vec2 c, float yaw, float z0, float z1, float turn, uint32_t seed) {
     Drum d(w, c, yaw); auto &m = w.st, &g = w.gl; const float R = 1.045f, OP = .80f, zc = z1 - .105f; m.frame({c.x, c.y, 0}, yaw);      // R: the glass; OP: half the opening; zc: ceiling

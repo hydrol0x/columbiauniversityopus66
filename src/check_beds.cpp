@@ -3,6 +3,7 @@
 // its middle is the middle of the box round it, taken along its own axes. Larger patches are lawns and long beds: there the ring of bark counts, which b_planting.cpp lays about the trunk itself.
 #include <unordered_map>
 #include <map>
+#include <array>
 #include "world.h"
 #include "union_kit.h"
 void checkTreeBeds(const World& w) {
@@ -29,4 +30,31 @@ void checkTreeBeds(const World& w) {
         const float D = length(t.p - mid); if (D > .10f) { off++; printf("off %.2f  trunk %s %.2f %.2f  bed %.2f %.2f  %.2f x %.2f\n", D, t.n.c_str(), t.p.x, t.p.y, mid.x, mid.y, L + C, W + C); }
     }
     printf("trunks %zu: %d in beds of their own, %d of them more than 10 cm from its middle; %d in lawns and long beds; %d on hard ground\n", trunk.size(), own, off, open, none);
+}
+// Plants stand in earth. The walks and beds of the campus are laid by a generator and by hand, and where an edge has moved, the plants of the old bed were left standing on the paving (owner's picture of 26 December:
+// clipped balls, hostas and spurge across a brick walk). Every plant whose root has paving under it goes to the nearest earth within .9 m, or is taken out. PLANTBEDS=1 lists them. Pots and planters stand higher than the ground and are not looked at.
+void plantsToEarth(World& w, bool list) {
+    const float G = 2; auto key = [](int i, int j) { return (int64_t(i) << 32) ^ uint32_t(j); }; struct T { vec3 a, b, c; int m; }; std::vector<T> all; std::unordered_map<int64_t, std::vector<int>> grid; std::unordered_map<int64_t, char> near;
+    auto soft = [](int m) { for (int k : {M_MULCH, M_SOIL, M_LITTER, M_LAWN, M_IVY, M_GRAVEL, M_LEAFBED, M_BANK, M_ROCK, M_BURLAP}) if (m == k) return true; return false; };
+    auto hard = [](int m) { for (int k : {M_HERRINGBONE, M_HEX, M_HEXPALE, M_ASPHALT, M_SIDEWALK, M_PAVER, M_BLUESTONE, M_TANPAVER, M_SLAB, M_ASPHBLOCK, M_PLAZABRICK, M_DECKBRICK, M_CONCRETE, M_AGGREGATE, M_SETT}) if (m == k) return true; return false; };
+    auto plant = [&](size_t k) { const Proto& P = w.protos[k]; return P.foliage && !P.tree && P.radius < 2.5f && !w.inst[k].empty() && P.name.compare(0, 3, "ivy"); };      // ivy climbs and hangs where it likes
+    for (size_t k = 0; k < w.protos.size(); k++) if (plant(k)) for (auto& I : w.inst[k]) for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) near[key(int(std::floor(I.p.x / G)) + i, int(std::floor(I.p.y / G)) + j)] = 1;
+    for (size_t i = 0; i + 2 < w.st.i.size(); i += 3) { const Vtx &a = w.st.v[w.st.i[i]], &b = w.st.v[w.st.i[i + 1]], &c = w.st.v[w.st.i[i + 2]]; if (!soft(a.mat) && !hard(a.mat)) continue; const vec3 n = normalize(cross(b.p - a.p, c.p - a.p)); if (std::fabs(n.z) < .8f) continue; const int id = int(all.size()); bool in = false;
+        for (int x = int(std::floor(std::min({a.p.x, b.p.x, c.p.x}) / G)); x <= int(std::floor(std::max({a.p.x, b.p.x, c.p.x}) / G)); x++) for (int y = int(std::floor(std::min({a.p.y, b.p.y, c.p.y}) / G)); y <= int(std::floor(std::max({a.p.y, b.p.y, c.p.y}) / G)); y++) if (near.count(key(x, y))) { grid[key(x, y)].push_back(id); in = true; } if (in) all.push_back({a.p, b.p, c.p, a.mat}); }
+    auto under = [&](float x, float y, float z, float* h) { int m = -1; float top = -1e9f; auto it = grid.find(key(int(std::floor(x / G)), int(std::floor(y / G)))); if (it != grid.end()) for (int id : it->second) { const T& q = all[size_t(id)]; const float A = cross(vec2{q.b.x - q.a.x, q.b.y - q.a.y}, vec2{q.c.x - q.a.x, q.c.y - q.a.y}); if (std::fabs(A) < 1e-9f) continue;
+        const float a = cross(vec2{q.b.x - x, q.b.y - y}, vec2{q.c.x - x, q.c.y - y}) / A, b = cross(vec2{q.c.x - x, q.c.y - y}, vec2{q.a.x - x, q.a.y - y}) / A, c = 1 - a - b; if (a < -1e-4f || b < -1e-4f || c < -1e-4f) continue; const float t = a * q.a.z + b * q.b.z + c * q.c.z; if (t > top && t < z + .35f) { top = t; m = q.m; } } if (h) *h = top; return m; };
+    // a clipped ball or a hosta covers ground: most of a ring under it must be earth too, and no ball goes into another
+    auto wide = [&](size_t k) { const std::string& n = w.protos[k].name; return n.find("box_") != n.npos || n.find("globe") != n.npos || n.find("hosta") != n.npos; }; std::vector<vec3> balls;
+    auto room = [&](size_t k, const Inst& I, float x, float y) { if (!wide(k)) return true; const float R = std::min(w.protos[k].radius * I.scale, .8f) * .6f; int n = 0; for (int d = 0; d < 8; d++) { float g; n += soft(under(x + R * std::cos(d * PI / 4), y + R * std::sin(d * PI / 4), I.p.z, &g)); } if (n < 7) return false; if (w.protos[k].name.find("hosta") == std::string::npos) for (vec3 b : balls) if (std::hypot(b.x - x, b.y - y) < .85f * R / .6f && b.z != I.p.z + I.p.x * 1e3f) return false; return true; };
+    for (size_t k = 0; k < w.protos.size(); k++) if (plant(k) && wide(k) && w.protos[k].name.find("hosta") == std::string::npos) for (auto& I : w.inst[k]) { float h; if (soft(under(I.p.x, I.p.y, I.p.z, &h))) balls.push_back({I.p.x, I.p.y, I.p.z + I.p.x * 1e3f}); }
+    int moved = 0, gone = 0, alone = 0; std::map<std::string, std::array<int, 3>> by;
+    for (size_t k = 0; k < w.protos.size(); k++) { if (!plant(k)) continue; auto& L = w.inst[k]; auto& B = by[w.protos[k].name]; std::vector<Inst> keep; keep.reserve(L.size());
+        for (Inst I : L) { B[0]++; float h; const int m = under(I.p.x, I.p.y, I.p.z, &h); if (m < 0 || (soft(m) && room(k, I, I.p.x, I.p.y)) || std::fabs(h - I.p.z) > .16f) { keep.push_back(I); continue; }
+            bool ok = false; { float g; if (!soft(m) && soft(under(I.p.x, I.p.y, I.p.z + .85f, &g)) && g > I.p.z) { ok = true; if (list) printf("raised %s %.2f %.2f %.2f by %.2f\n", w.protos[k].name.c_str(), I.p.x, I.p.y, I.p.z, g - I.p.z); I.p.z = g; } }      // buried under the soil of a raised bed (Law School's)
+            for (float r = .08f; r < .92f && !ok; r += .08f) for (int d = 0; d < 16 && !ok; d++) { const float x = I.p.x + r * std::cos(d * PI / 8), y = I.p.y + r * std::sin(d * PI / 8); float g; if (soft(under(x, y, I.p.z, &g)) && std::fabs(g - I.p.z) < .35f && room(k, I, x, y)) { if (wide(k) && w.protos[k].name.find("hosta") == std::string::npos) balls.push_back({x, y, 1e9f}); ok = true; if (list) printf("moved %s %.2f %.2f %.2f by %.2f material %d\n", w.protos[k].name.c_str(), I.p.x, I.p.y, I.p.z, r, m); I.p = {x, y, g}; } }
+            if (!ok && soft(m)) { keep.push_back(I); continue; }      // it stands in earth: better over the kerb a little than gone
+            if (!ok) { bool bed = false; for (float r = 1.2f; r < 3.1f && !bed; r += .45f) for (int d = 0; d < 16 && !bed; d++) { float g; bed = soft(under(I.p.x + r * std::cos(d * PI / 8), I.p.y + r * std::sin(d * PI / 8), I.p.z, &g)) && std::fabs(g - I.p.z) < .5f; } if (!bed) { alone++; if (list) printf("no bed %s %.2f %.2f %.2f material %d\n", w.protos[k].name.c_str(), I.p.x, I.p.y, I.p.z, m); keep.push_back(I); continue; } }      /* no earth far and near: here the bed is missing, not the plant wrong */
+            if (ok) { B[1]++; moved++; keep.push_back(I); } else { B[2]++; gone++; if (list) printf("gone %s %.2f %.2f %.2f material %d\n", w.protos[k].name.c_str(), I.p.x, I.p.y, I.p.z, m); } }
+        L.swap(keep); }
+    if (list) for (auto& b : by) if (b.second[1] || b.second[2]) printf("kind %s: %d, moved %d, gone %d\n", b.first.c_str(), b.second[0], b.second[1], b.second[2]); fprintf(stderr, "plants on paving: %d moved to earth, %d taken out, %d left where a bed is missing\n", moved, gone, alone);
 }
