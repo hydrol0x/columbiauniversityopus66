@@ -54,12 +54,12 @@ void edgeWear(int mat, vec3 P, float px, float hgt, bool ground, Rim r, Foot f, 
     }
     float n1 = vnoise(p * 2.1 + 7.), n2 = vnoise(p * 9.3 + 3.), n3 = vnoise(p * 37.), n0 = vnoise(p * .47 + 13.), low = 1. - smoothstep(.15, .7, hgt); vec3 soil = mix(DIRT, vec3(.092, .070, .048), n2);
     if (kind == 0) {
-        bool road = IS(ASPH), rimmed = r.o >= 0 && abs(r.dz) < .03;
+        bool road = IS(ASPH), rimmed = r.o >= 0 && abs(r.dz) < .03; float lip = step(-.008, r.dz);      // on a stone that stands higher than its neighbour the line found is where the flat top turns into the rounded edge, a finger inside the stone: the joint itself lies at the foot of that edge, not there
         if (rimmed && creep(r.o) == 0 && r.o != mat) {                              // two pavings: a cut joint filled with dirt
-            bool laid = IS(HERRING) || r.o == HERRING || IS(HEXP) || r.o == HEXP || IS(HEXPL) || r.o == HEXPL || IS(ABLOCK) || r.o == ABLOCK; float w = laid ? .0030 + .0085 * n2 * n2 + .003 * n3 : .0020 + .0030 * n2, j = clamp((w - r.d) / px + .5, 0., 1.) * min(1., 2. * w / px); alb *= 1. - .22 * exp(-r.d * 45.) * (.4 + n1); alb = mix(alb, DIRT * .75, j * .9); ao *= 1. - .35 * j; rough = min(1., rough + .1 * j);
+            bool laid = IS(HERRING) || r.o == HERRING || IS(HEXP) || r.o == HEXP || IS(HEXPL) || r.o == HEXPL || IS(ABLOCK) || r.o == ABLOCK; float w = laid ? .0030 + .0085 * n2 * n2 + .003 * n3 : .0020 + .0030 * n2, j = lip * clamp((w - r.d) / px + .5, 0., 1.) * min(1., 2. * w / px); alb *= 1. - .22 * exp(-r.d * 45.) * (.4 + n1); alb = mix(alb, DIRT * .75, j * .9); ao *= 1. - .35 * j; rough = min(1., rough + .1 * j);
         } else if (r.o >= 0 && abs(r.dz) < .045) {                                  // earth, leaf mould and clippings thrown on to it
             bool stone = IS(GRANITEM) || IS(PINKGRAN) || IS(E_JURA) || IS(KERB); float k = (stone ? .62 : 1.) * (r.o == LAWN ? .75 : r.o == LEAFBED || r.o == LITTERM ? 1.15 : 1.) * (.35 + 1.3 * n0), d = exp(-r.d * (stone ? 24. : 15.) / (.5 + n1)) * k;
-            alb = mix(alb, soil * 1.5, sat(d * (.30 + .5 * low) * (.5 + n3))); alb = mix(alb, soil * (.8 + .7 * n3), crumbs(p, sat(d * .85), px)); float j = clamp((.004 + .006 * n2 - r.d) / px + .5, 0., 1.) * min(1., .012 / px); alb = mix(alb, DIRT * .6, j * .8); ao *= 1. - .3 * j; rough = mix(rough, .95, sat(d));
+            alb = mix(alb, soil * 1.5, sat(d * (.30 + .5 * low) * (.5 + n3))); alb = mix(alb, soil * (.8 + .7 * n3), crumbs(p, sat(d * .85), px)); float j = lip * clamp((.004 + .006 * n2 - r.d) / px + .5, 0., 1.) * min(1., .012 / px); alb = mix(alb, DIRT * .6, j * .8); ao *= 1. - .3 * j; rough = mix(rough, .95, sat(d));
         }
         if (f.d < .40 && f.h > .03) {                                               // in the angle under a kerb, step or wall
             float tall = smoothstep(.05, .5, f.h), fan = .018 + (.04 + .07 * tall) * smoothstep(.35, .9, n1 * .65 + n2 * .35) + (road ? .04 + .22 * n0 * n1 : 0.), d = smoothstep(fan * 1.6, fan * .15, f.d + .012 * (n3 - .5)), w = .003 + .008 * n2, j = clamp((w - f.d) / px + .5, 0., 1.) * min(1., w / px);

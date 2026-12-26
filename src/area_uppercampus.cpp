@@ -2,6 +2,8 @@
 // ramps, walls and furniture between them. Levels, parapets, sills, wall lines and lamp positions come from the city's 2017 lidar,
 // paving from the 2025 orthophotos, bay layouts and colours from the reference walk.
 #include "railkit.h"
+#include "bend.h"
+#include "uris.h"
 #include "bikes.h"
 #include "lettering.h"
 void vase(World& w, float x, float y, float z, float r, float h);      // area_beds.cpp
@@ -59,8 +61,22 @@ void copedWall(World& w, const std::vector<vec2>& p, float t, float zb, const st
         m.tint = bt; m.quad(V(a, na, -h, zb), V(b, nb, -h, zb), V(b, nb, -h, zc - capH), V(a, na, -h, za - capH), body); m.quad(V(b, nb, h, zb), V(a, na, h, zb), V(a, na, h, za - capH), V(b, nb, h, zc - capH), body);
         if (!closed && k == 0) m.quad(V(a, na, h, zb), V(a, na, -h, zb), V(a, na, -h, za - capH), V(a, na, h, za - capH), body); if (!closed && k + 1 == segs) m.quad(V(b, nb, -h, zb), V(b, nb, h, zb), V(b, nb, h, zc - capH), V(b, nb, -h, zc - capH), body);
         if (body == M_CONCRETE) for (size_t i = v0; i < m.v.size(); i++) m.v[i].ex[0] = m.v[i].p.z < zb + .01f ? uint8_t(clampf((za - zb) * 127 / 8, 0, 126)) : 0;      // rain runs from under the coping
-        m.tint = ct; m.quad(V(a, na, -H, za - capH), V(b, nb, -H, zc - capH), V(b, nb, -H, zc), V(a, na, -H, za), cap); m.quad(V(b, nb, H, zc - capH), V(a, na, H, za - capH), V(a, na, H, za), V(b, nb, H, zc), cap); m.quad(V(a, na, -H, za), V(b, nb, -H, zc), V(b, nb, H, zc), V(a, na, H, za), cap); m.quad(V(b, nb, -H, zc - capH), V(a, na, -H, za - capH), V(a, na, H, za - capH), V(b, nb, H, zc - capH), cap);
-        if (!closed && k == 0) m.quad(V(a, na, H, za - capH), V(a, na, -H, za - capH), V(a, na, -H, za), V(a, na, H, za), cap); if (!closed && k + 1 == segs) m.quad(V(b, nb, -H, zc - capH), V(b, nb, H, zc - capH), V(b, nb, H, zc), V(b, nb, -H, zc), cap); }
+    }
+    // The cap in single stones of a metre and a half or so, each a hair higher or lower than the next, with mortar lying back in the joints between them.
+    const float G = .0035f; const uint32_t sx = uint32_t(int(p[0].x * 57) + 90000), sy = uint32_t(int(p[0].y * 57) + 90000); float run = 0, next = 1.05f + .5f * uris::h01(sx, 3); int stone = 0; auto lift = [&] { return (uris::h01(uint32_t(stone) + sx, 5) - .5f) * .005f; };
+    auto tone = [&] { const float s = .955f + .075f * uris::h01(uint32_t(stone) + sy, 7); return Tint{uint8_t(std::min(255.f, ct.r * s)), uint8_t(std::min(255.f, ct.g * s)), uint8_t(std::min(255.f, ct.b * s))}; };
+    for (size_t k = 0; k < segs; k++) {
+        const size_t j = (k + 1) % n; const vec2 a = p[k], b = p[j], na = nor(k), nb = nor(j); const float za = Z(k), zc = Z(j), H = t / 2 + over, len = length(b - a); if (len < 1e-4f) continue; const vec2 side = normalize(vec2{-(b.y - a.y), b.x - a.x});
+        auto at = [&](float s, float h, float z) { const vec2 c = s <= 0 ? a + na * h : s >= len ? b + nb * h : mix(a, b, s / len) + side * h; return vec3{c.x, c.y, mixf(za, zc, clampf(s / len, 0, 1)) + z}; };
+        auto piece = [&](float s0, float s1, bool e0, bool e1, float up) {
+            m.quad(at(s0, -H, -capH), at(s1, -H, -capH), at(s1, -H, up), at(s0, -H, up), cap); m.quad(at(s1, H, -capH), at(s0, H, -capH), at(s0, H, up), at(s1, H, up), cap); m.quad(at(s0, -H, up), at(s1, -H, up), at(s1, H, up), at(s0, H, up), cap); m.quad(at(s1, -H, -capH), at(s0, -H, -capH), at(s0, H, -capH), at(s1, H, -capH), cap);
+            if (e0) m.quad(at(s0, H, -capH), at(s0, -H, -capH), at(s0, -H, up), at(s0, H, up), cap); if (e1) m.quad(at(s1, -H, -capH), at(s1, H, -capH), at(s1, H, up), at(s1, -H, up), cap); };
+        float s = 0; bool open = !closed && k == 0; while (true) {
+            const float c = next - run; const bool cut = c < len - .06f && c > s + .06f; if (!cut && c < len) next = run + len + .10f;      // no joint in a corner
+            m.tint = tone(); piece(s, cut ? c - G : len, open, cut || (!closed && k + 1 == segs), lift()); if (!cut) break;
+            const float I = .006f, u0 = c - G - .001f, u1 = c + G + .001f, top = -.006f; m.tint = {150, 146, 138}; m.quad(at(u0, -H + I, top), at(u1, -H + I, top), at(u1, H - I, top), at(u0, H - I, top), M_CONCRETE); m.quad(at(u0, -H + I, -capH), at(u1, -H + I, -capH), at(u1, -H + I, top), at(u0, -H + I, top), M_CONCRETE); m.quad(at(u1, H - I, -capH), at(u0, H - I, -capH), at(u0, H - I, top), at(u1, H - I, top), M_CONCRETE);
+            stone++; s = c + G; open = true; next = run + c + 1.25f + .5f * uris::h01(uint32_t(stone) + sx, 11); }
+        run += len; }
     m.tint = {};
 }
 // Uris parapet: a heavy weathered rail carried on wide stub posts
@@ -228,7 +244,7 @@ void urisTerrace(World& w) {
 void plazas(World& w) {
     auto& m = w.st; const Mat B = M_BRICK_RED, CP = M_JURA; const Tint BT{204, 168, 165}, CPT{226, 222, 202};      // copings of smooth pale stone (578, 660)
     auto low = [&](std::vector<vec2> p, float zt, float zb = 45.9f) { copedWall(w, p, .38f, zb, {zt}, B, BT, CP, CPT, .14f, .05f); };
-    low({{-23.0f, 140.4f}, {-19.9f, 145.0f}, {-17.4f, 148.1f}, {-14.5f, 150.3f}, {-11.5f, 151.6f}, {-8, 152.7f}, {-5, 153.25f}, {-3.4f, 153.4f}, {.3f, 153.5f}, {4.0f, 153.4f}, {5.5f, 153.25f}, {8.6f, 152.6f}, {11.9f, 151.4f}, {14.6f, 149.8f}, {17, 148.1f}, {19.2f, 146.2f}, {21.8f, 143.4f}, {23.2f, 141.6f}}, 47.83f);
+    low(smoothLine({{-23.0f, 140.4f}, {-19.9f, 145.0f}, {-17.4f, 148.1f}, {-14.5f, 150.3f}, {-11.5f, 151.6f}, {-8, 152.7f}, {-5, 153.25f}, {-3.4f, 153.4f}, {.3f, 153.5f}, {4.0f, 153.4f}, {5.5f, 153.25f}, {8.6f, 152.6f}, {11.9f, 151.4f}, {14.6f, 149.8f}, {17, 148.1f}, {19.2f, 146.2f}, {21.8f, 143.4f}, {23.2f, 141.6f}}, 4), 47.83f);
     // bed along Schapiro's east wall: high where the hydrangeas stand, then low; the broad ledge of the ramp goes on round the corner below it, up to the pier with the lamp (572, 640, 650, 652)
     low({{21.2f, 161.66f}, {25.2f, 161.66f}}, 47.85f); low({{25.2f, 161.66f}, {30.56f, 161.66f}, {30.56f, 175.66f}, {27.46f, 175.66f}}, 47.48f);
     { const Tint LS{226, 232, 232}; groundBox(w, {30.70f, 162.5f, 45.9f}, {31.21f, 174.72f, 47.09f}, B, BT, 16 | 32); groundBox(w, {30.70f, 162.5f, 47.08f}, {31.27f, 174.72f, 47.212f}, M_JURA, LS, 8); for (float y = 163.9f; y < 174; y += 1.52f) groundBox(w, {30.72f, y - .005f, 47.085f}, {31.274f, y + .005f, 47.2145f}, M_CONCRETE, {236, 236, 230}, 16);

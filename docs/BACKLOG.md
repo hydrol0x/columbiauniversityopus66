@@ -53,6 +53,8 @@ Things to be worked on, most visible first within each part. "Film 900" is the s
     A red-tailed hawk over campus and gulls over the Hudson: done (r4-birds). The hawk's shadow: done. Open: their voices, a hawk that sits (on a cornice, on the cross of St. Paul's) or eats.
     Dogs on a lead beside those who walk in the parks: done (r4-birds). Open: their bark and the jingle of the collar, two dogs that meet, a dog run, breeds with other shapes (bulldog, dachshund, greyhound), an open mouth with a tongue.
 
+- People, seen by side B on 25 December 2026 (side A mends them with the new faces and clothes): the player's own trousers are white and blotched; small holes at the neckline of the pullover; scarves and hoods angular; the mouths of the bodies droop; one woman's lips do not quite close.
+
 ## Places to go into
 38. St Paul's Chapel: the inside is in the film (film 1115).
 39. Low Library's rotunda, the entrance halls of Butler, Lerner and Hamilton. Seen through their doors (Lerner through its glass front) since 24 December; not yet to walk into.
@@ -99,20 +101,20 @@ Things to be worked on, most visible first within each part. "Film 900" is the s
 ## Small faults of shape that make a thing real (asked for on 25 December)
 The owner likes how the boards of the deck by the Northwest Corner Building are not perfect and warp a little. More of that kind, the ones that show most first. Rule for all: seen at a second look and not at the first, no two alike, the same after every start, and nothing that one could trip over or that changes how one walks. Amounts are what is found in reality; stay in their lower half.
 
-52. Paving slabs that have settled: single slabs 2 to 6 mm lower or higher than the next, tilted by up to half a degree, so that the light and puddles break at the joints; most by trees, gratings and kerbs. Partly there: each slab has its own slight tilt in the light; heights still open.
+52. Paving slabs that have settled: single slabs 2 to 6 mm lower or higher than the next, tilted by up to half a degree, so that the light and puddles break at the joints; most by trees, gratings and kerbs. Mostly DONE on 25 December (`slabLip()` in shaders/paving.glsl): one slab in three stands up to 8 mm high or low, drawn as shade and grit under the higher edge or a worn pale edge; each has its own tilt. The mesh itself is flat.
 53. Brick paving with soft hollows and humps of 5 to 15 mm over 1 to 3 m, tracks where carts run, roots that lift it round the trees; single bricks that stand 2 mm proud. Partly there: long shallow waves in the light; heights still open.
 54. Stone steps worn hollow in the middle, 5 to 15 mm at Low, Earl Hall and the old halls, with a rounded front edge where most people walk and a sharp one at the sides. Already there: `src/stonework.cpp` lays every block with worn arrises, chips and its own height.
 55. Kerbs: stones of different length, each a few millimetres out of line and level, knocked corners at crossings and drives. DONE on 25 December (`src/kerbstones.cpp`): 11,000 stones along the streets, tan instead of white, rounded, corners knocked off, broken joints.
-56. Posts out of plumb: chain posts of the lawns, sign posts, bollards, parking meters, bike racks, by half a degree to three degrees; chains that hang to different depths, a link hooked on short here and there. DONE on 25 December (`src/lean.cpp`): 1657 posts, meters, hydrants, racks, boxes and bins, with the plates and stickers on them. Open: lamps, traffic lights and lawn chains that hang differently.
+56. Posts out of plumb: chain posts of the lawns, sign posts, bollards, parking meters, bike racks, by half a degree to three degrees; chains that hang to different depths, a link hooked on short here and there. DONE on 25 December (`src/lean.cpp`): 1657 posts, meters, hydrants, racks, boxes and bins, with the plates and stickers on them; lamps of the campus, yards and parks by up to .8 degrees (street lamps carry too much that would come loose). Lawn chains: one in ten hooked short, one in eight hangs deep (`src/railkit.cpp`), same day. Open: traffic lights.
 57. Benches: slats bowed by 2 to 5 mm and one a little lower than its neighbour, a missing or new, lighter slat now and then. DONE on 25 December (`src/boards.cpp`): four versions of each kind, 638 benches and tables.
-58. Railings: a bar bent by a centimetre, a handrail that waves by 2 to 3 mm between its posts, dents in sheet metal (bins, doors of cabinets, car park gates). Partly DONE on 25 December: handrails wave by up to 3 mm, one bar in 30 is bent, spears of the gates not all parallel. Open: dents in sheet metal.
-59. Blinds, shades and curtains: hung crooked by a degree or two, pulled to different heights, a slat turned or broken, cords. Partly DONE on 25 December: one roller shade in three hangs crooked by up to 1.3 degrees. Open: slats, cords, curtains.
-60. Windows: sashes that do not close wholly, panes out of plane by a hair so that the reflection jumps from pane to pane (old halls most), putty of uneven width. Panes out of plane: DONE 25 Dec (`bedded()` in shaders/grime.glsl); sashes and putty open.
-61. Brick walls: courses that wave by 2 to 4 mm, single bricks set in or out by 1 to 3 mm, patches of repair in another mortar. Coping stones with joints that have opened.
-62. Roof edges and gutters: copper sheets that buckle between the seams, a gutter that sags by a centimetre, slates that have slipped.
+58. Railings: a bar bent by a centimetre, a handrail that waves by 2 to 3 mm between its posts, dents in sheet metal (bins, doors of cabinets, car park gates). Partly DONE on 25 December: handrails wave by up to 3 mm, one bar in 30 is bent, spears of the gates not all parallel. Dents in painted and galvanised sheet: DONE on 25 December (shaders/metal.glsl).
+59. Blinds, shades and curtains: hung crooked by a degree or two, pulled to different heights, a slat turned or broken, cords. Partly DONE on 25 December: one roller shade in three hangs crooked by up to 1.3 degrees. Slats slipped or pushed apart, cords with a knob, rings on roller shades, curtains with an uneven hem: DONE on 25 December (shaders/facade.glsl).
+60. Windows: sashes that do not close wholly, panes out of plane by a hair so that the reflection jumps from pane to pane (old halls most), putty of uneven width. Panes out of plane: DONE 25 Dec (`bedded()` in shaders/grime.glsl). Raised sashes stand on the apartment blocks (one window in five, `ajar` in src/area_blocks.cpp), Uris, Pupin, Earl Hall; open: the other old halls, putty.
+61. Brick walls: courses that wave by 2 to 4 mm, single bricks set in or out by 1 to 3 mm, patches of repair in another mortar. Coping stones with joints that have opened. Mostly DONE on 25 December (`shaders/facade.glsl`, `shaders/knocks.glsl`): courses wave by 3 to 4 mm, bricks lie back or lean, joints filled anew in patches, cracked and flaked bricks. Open: coping joints.
+62. Roof edges and gutters: copper sheets that buckle between the seams, a gutter that sags by a centimetre, slates that have slipped. Partly DONE on 25 December: sheets buckle (shaders/metal.glsl), a few slates of Buell Hall slipped, broken or replaced (`src/b_buell.cpp`). Slates that are drawn and not built: chipped, slipped, patched, stained since the same day (`slateWear()` in shaders/facade.glsl). Open: gutters.
 63. Hedges, lawns: worn corners, a trodden short cut, an edge that wanders, a dip where water stands.
-64. Asphalt: ruts and waves by bus stops, sunken patches over trenches, a manhole that sits 1 to 2 cm lower than the street.
-65. Loose things never quite in line: chairs not parallel to the table, bins turned a few degrees, a lid ajar, a banner with a curled corner.
+64. Asphalt: ruts and waves by bus stops, sunken patches over trenches, a manhole that sits 1 to 2 cm lower than the street. Partly DONE on 25 December (`wear()` in shaders/gbuffer.frag): ruts, long waves and sunken trenches in the light and in reflections; the heights themselves are flat.
+65. Loose things never quite in line: chairs not parallel to the table, bins turned a few degrees, a lid ajar, a banner with a curled corner. Bins, tubs and chairs turned by 4 to 16 degrees at most, some bins leaning: DONE on 25 December (`src/lean.cpp`). Open: lids, banners.
 
 ## Law School bridge and International Affairs: what is still open (25 December 2026, branch revson-sipa)
 - The leaves of the trees in the long bed are smaller than the real ones (large, pointed, hanging) and too dark with the sun on them (sept 744, 764).
@@ -129,6 +131,25 @@ The owner likes how the boards of the deck by the Northwest Corner Building are 
 - Reid's street floor follows the drone film (drone1 106, 174). The film from the street (tour 16, 18) stands about half a metre too high there because of its camera, so do not take heights from it.
 
 ## Small old holes seen on 25 December 2026 (from `--holes quick`; each line can be put into a `--shots` list)
-- `h1 overcast 334.48 -123.47 1.66 -53 -23 60`: Morningside Park, grey nothing between the boulders and the steps, 0.8 x 0.5 m.
+- DONE `h1 overcast 334.48 -123.47 1.66 -53 -23 60`: Morningside Park, grey nothing between the boulders and the steps, 0.8 x 0.5 m.
 - `h2 overcast -467.39 -455.89 1.66 57 -48 60`: Riverside, a gap where a wall's end meets the wall beside it, 0.1 m.
-- `h3 overcast -220.30 309.70 1.66 77 -15 60`: yard with stone houses, a strip between the paving and the wall, 0.2 x 0.6 m.
+- DONE `h3 overcast -220.30 309.70 1.66 77 -15 60`: yard with stone houses, a strip between the paving and the wall, 0.2 x 0.6 m.
+
+## Faults the owner photographed on 25 December 2026
+IN PROGRESS: Claude (main session), 25 December, branches panes60, ground-dec25, plaza-dec25.
+- Stone: dark outline round slabs, wall caps and mouldings; light line at Fairchild's corner. Fixed in panes60, to be looked at.
+- Shade on the ground: blotches on the strip round the reading room of Uris, black smudge in the mulch by Pupin's door, a dark streak before Pupin's porch, bright lines at the feet of planters and walls.
+- Ramp to the plaza north of Uris: brown triangles in the paving; the ends of both parapets.
+- Computer Center (west side of Uris): door, frame and lamp are plain boxes.
+- Brick borders that break at the corners of beds; purple slabs with concrete notches; the low granite wall by the lawn steps with joints that do not meet.
+- Marble Goetze bench: gap under the end, crude scroll. Iron hoop fence that stands in the walk. Fallen leaves as polygons.
+- Notice on Northwest Corner Building's glass still a grey board. Trailing leaves of the black planters are squares.
+- Butler's terrace: post of the emergency box without a foot, plain book returns, pale smear on the bricks.
+- Steps: dark lines along the nosings (a flat dark layer behind the joints came through where the edges are worn) and a black hairline just inside the edge of raised kerbs (the dirt of the joint drawn in the wrong place). Fixed in panes60, to be looked at.
+- Steps up to Low's portico: the first one stood twice as tall as the others, because the flight began a hand above the brick. Fixed in panes60: 26 equal risers. The survey says 24 of 0.152 m; the two too many belong to number 51.
+- Alma Mater: the granite block stood 0.16 m above the paving behind her, the strings beside her lay on the paving like planks. Fixed in panes60.
+- Head of the steps down to South Lawn: the sloping kerbs and the band of slabs had vanished when the flight was moved by 15 cm, a strip of brick lay in their place; the east pier stood 0.87 m too far out. Fixed in panes60.
+- Low's dome: the conductor was a black pipe with a cut end; now a thin line down to the gutter. Fixed in panes60.
+- Things that stand in odd places: tables over steps, lamps beside the middle of their piers, benches askew, over the whole map (`--clips OUT.txt` lists those that touch, lines "over" those that reach across a step).
+- LATER, wanted by the owner: the bed at the round north end of Uris Hall is bare earth and in reality a planted garden (tour 530, 532: small green plants in rows, stakes, low brick wall with a pale cap).
+- 142 more places from a walk on the evening of 25 December, with views: [FLAGS.md](FLAGS.md).

@@ -94,6 +94,10 @@ writes a scripted walk to a file, and beside it a list of what was to be heard, 
 
 "Camera feel" in the menu (`src/camfeel.cpp`): Direct is the default, the picture goes with the mouse at once. Smooth lets it follow about a tenth of a second behind. Body camera is a small wide-angle camera worn on the body: it hangs back a few degrees, swings a little too far, leans into turns, and feels every heel. The walker always goes where the mouse points.
 
+Zoom (hold G or the right mouse button, wheel for nearer or back) narrows the angle of view in `update()`; the levels of detail follow the angle, the mouse turns more slowly to match. Fine wear that a shader fades out by distance alone still fades as if one stood where one stands.
+
+Flags (`src/flags.cpp`, key P) write `flags/flags-DATE-TIME.zip`, one for each run: a JPEG of each view without the letters over it, and `flags.txt`, which is a list for `--shots` with the notes as comments. `unzip` it and render the same views with `./build/morningside --shots flags.txt OUT`.
+
 ## Renderer
 
 - Deferred physically based shading (GGX with energy-aware environment response) in linear light, with scanned albedo, normal, roughness and height maps.

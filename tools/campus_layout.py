@@ -558,7 +558,7 @@ def stair(r, d, z0, z1, mat="granite", tread=None, both=False):
     if both: STAIRS.append(dict(r=[2 * XC - r[2], r[1], 2 * XC - r[0], r[3]], d=d.translate(str.maketrans("EW", "WE")), z0=z0, z1=z1, mat=mat))
 stair((-50.15, -87.9, 49.5, -84.2), "N", "walk", Z_PLAZA, "limestone")
 stair((-20.8, -61.7, 20.2, -56.75), "N", "plaza", Z_LAND, "limestone"); stair((-20.8, -54.35, 20.2, -49.76), "N", Z_LAND, 46.362, "limestone")   # 10 risers, landing, 9 risers (counted in seconds 206 and 226, lidar)
-stair((-15.8, -43, 15, -32.6), "N", 46.52, Z_PORTICO, "limestone")
+stair((-15.8, -43, 15, -32.6), "N", 46.378, Z_PORTICO, "limestone")   # 26 risers from the brick (sept 1780)
 stair((-23.2, -123.55, 21.4, -120.8), "N", "south", "walk", "limestone"); STAIRS[-1]["tint"] = [255, 240, 224]
 # no stair by Kent: the terrace runs on behind a fence to a wall along College Walk (kid 2096, feb21 1206, lidar)
 stair((-51.1, -73.7, -41.25, -68.65), "W", "plaza", "dterr", "pinkgranite"); stair((41.0, -73.8, 50.85, -68.75), "E", "plaza", "kterr", "pinkgranite")      # granite stairs from the plaza lawns to the terraces beside Dodge and Kent: 22 risers between two piers at the head (2017 lidar; seconds 86, 202, 270 and 1252)
