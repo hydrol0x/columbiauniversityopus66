@@ -60,13 +60,13 @@ Places normals(const Places& V); void spread(Vec<double>& x, int c, const Vec<do
 extern const int LIDS[2][16], RINGS[2][5], INNER[20], OUTER[20], BROWS[2][10];
 Img region(const Person& s, const int* list, int n, bool hull);      // a piece of the face in the framed picture
 // sides.cpp
-void sidesNone(); int sidesMany(); void sideKeep(const Img& l, const Img& w, const Img& cs); void sidesJoin(Img& l, Img& w, Img cs);
+void sidesNone(); int sidesMany(); int sidesHow(int i); void sideKeep(const Img& l, const Img& w, const Img& cs); void sidesJoin(Img& l, Img& w, Img cs);
 // segment.cpp
 void segments(Person& s, const Img& m1, const Img& m2, int x0, int y0, int x1, int y1);
 // colour.cpp
 struct Sheet { int size = 0; Vec<int> tri; Vec<float> b; }; const Sheet& sheet(int size); Img field(const Vec<double>& v, int size); void placesIn(const Places& V, int size, Places& X); void colour(Person& s); void finish(Person& s, Bytes& c, Bytes& fold);
 // lids.cpp
-void mouthEven(const Person& s, Places& V); void mouthRest(const Person& s, Places& V); bool apart(const Person& s); void mouthRest(const Person& s, Places& V); bool smiles(const Person& s); void lidsOf(Person& s, const Vec<int16_t>& rest); void teethLight(Person& s);
+void mouthEven(const Person& s, Places& V); void mouthRest(const Person& s, Places& V); bool apart(const Person& s); bool smiles(const Person& s); void lidsOf(Person& s, const Vec<int16_t>& rest); void teethLight(Person& s);
 // hair.cpp, beard.cpp, glasses.cpp
 void makeHair(Person& s, Thing& t); double hairMatch(Person& s, const Thing& t); int hairAsSeen(Person& s, Thing& t); void readyHair(Person& s, Thing& t, int style); int readyCount(); const char* readyName(int style); void findBeard(Person& s); void beardEdge(Person& s); void makeBeard(Person& s, Thing& t); void makeGlasses(Person& s, Thing& t);
 void findGlasses(Person& s); Img glassMask(Person& s);      // which pixels of the photograph show glasses, their shadow or what is mirrored in them: 1, soft
