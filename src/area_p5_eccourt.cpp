@@ -16,13 +16,14 @@ namespace {
 const float F = 49.55f, D = 48.4f, HP = PI / 2, X0 = 245.40f, X1 = 265.9f, LE = 248.f, YA = -13.2f, YB = 36.2f, BED[4] = {-7.f, 3.f, 14.6f, 25.f}, BAY[4][2] = {{-6.f, 1.6f}, {5.6f, 13.f}, {17.f, 24.7f}, {28.7f, 36.2f}} /* as in b_eastcampus.cpp */;
 const Tint BLK{30, 31, 33}, CAP{160, 155, 147};
 bool inside(const std::vector<vec2>& p, vec2 q) { bool in = false; for (size_t i = 0, j = p.size() - 1; i < p.size(); j = i++) if ((p[i].y > q.y) != (p[j].y > q.y) && q.x < (p[j].x - p[i].x) * (q.y - p[i].y) / (p[j].y - p[i].y) + p[i].x) in = !in; return in; }
+// M_PRECAST is the sheet of M_SLAB without the joints: on M_SLAB south of y = 116 the shader scores a grid of 1.524 m of its own (gbuffer.frag, wear()), which ran across this bond. The tint makes up for the other base colour and for the soot on tops
 // slabs of some .62 by .92 m in rows along the court, every other row shifted by half a slab, open joints of a centimetre
 void slabs(World& w) {
     auto& m = w.st; m.frame({0, 0, 0}); std::vector<std::vector<vec2>> B; for (float c : BED) B.push_back(ecBed(c, .10f)); const int nx = 33; const float dx = (X1 - X0) / nx, dy = .915f, g = .005f;
     auto hidden = [&](float a, float b, float c, float d) { const vec2 q[4] = {{a, c}, {b, c}, {b, d}, {a, d}}; for (auto& p : B) { bool all = true; for (vec2 e : q) all = all && inside(p, e); if (all) return true; } for (float y : {-8.f, 3.6f, 15.f, 26.7f}) if (c > y - 1.98f && d < y + 1.98f && (b < 251.68f || a > 262.32f)) return true; return false; };
     for (int i = 0; i < nx; i++) { const float a = X0 + dx * i, b = a + dx; for (int j = 0; j < 57; j++) { float c = YA + dy * (j - .5f * (i & 1)), d = c + dy; c = std::max(c, YA); d = std::min(d, YB); if (d - c < .06f) continue;
         if (a < LE - .3f) { bool in = false; for (auto& q : BAY) if (d > q[0] + .02f && c < q[1] - .02f) { c = std::max(c, q[0]); d = std::min(d, q[1]); in = true; break; } if (!in || d - c < .03f) continue; }
-        if (hidden(a, b, c, d)) continue; const int h = i * 71 + j; m.tint = mas::vary({198, 190, 174}, uint32_t(h * 13 + 7), .10f); const float z = F + .0015f * (hashf(h, 5) - .5f); m.quad({a + g, c + g, z}, {b - g, c + g, z}, {b - g, d - g, z}, {a + g, d - g, z}, M_SLAB); } }
+        if (hidden(a, b, c, d)) continue; const int h = i * 71 + j; m.tint = mas::vary({177, 158, 167}, uint32_t(h * 13 + 7), .10f); const float z = F + .0015f * (hashf(h, 5) - .5f); m.quad({a + g, c + g, z}, {b - g, c + g, z}, {b - g, d - g, z}, {a + g, d - g, z}, M_PRECAST); } }
     m.tint = {};
 }
 Tint tile(Tint t) { auto f = [](uint8_t c, float a) { return uint8_t(clampf(255 * std::pow(std::pow(c / 255.f, 2.2f) / a, 1 / 2.2f), 0, 255)); }; return {f(t.r, .1236f), f(t.g, .0519f), f(t.b, .0438f)}; }      // as tileTint in b_eastcampus.cpp
