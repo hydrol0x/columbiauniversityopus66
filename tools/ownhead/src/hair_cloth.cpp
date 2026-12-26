@@ -28,5 +28,8 @@ bool peak(const Hair& o, Mesh& m, bool near) {      // the peak of a cap: one be
     return true;
 }
 void hairUnder(Person& s, const Hair& o) {      // hair that shows under a cap: its colour lies on the skin where it grows
-    Vec<double> v[3]; for (size_t i = 0; i < s.lin.n(); i += 3) if (s.mask.a[i * 6 + 1] > .85f && s.bz.a[i] < .1f && s.ins.a[i] > .9f && o.H.a[i] < .5f) for (int k = 0; k < 3; k++) v[k].push_back(std::log(std::max(s.lin.a[i * 3 + k], 5e-4f)) + s.hgain[k]); if (v[0].size() < 60) return; Hair q; q.what = "hair"; q.curl = STRAIGHT; for (int k = 0; k < 3; k++) q.mean[k] = middle(v[k]); double a = (q.mean.x + q.mean.y + q.mean.z) / 3; if (a < -4.2) q.mean = V3(-4.2 + .15, -4.2, -4.2 - .15); for (int k = 0; k < 3; k++) s.hairtone[k] = std::exp(q.mean[k]); roots(s, q);
+    Vec<double> v[3]; for (int turn = 0; turn < 3 && v[0].size() < 60; turn++) {      // the hair that is surely seen; a lock or two; the brows, unless a scarf is meant to hide it
+        if (turn == 2 && o.hood) return; Img b; if (turn == 2) { b = region(s, BROWS[0], 10, true); Img c = region(s, BROWS[1], 10, true); for (size_t i = 0; i < b.n(); i++) b.a[i] = std::max(b.a[i], c.a[i]); } for (int k = 0; k < 3; k++) v[k].clear();
+        for (size_t i = 0; i < s.lin.n(); i++) if (s.ins.a[i] > .9f && (turn == 2 ? b.a[i] > .9f : s.mask.a[i * 6 + 1] > (turn ? .6f : .85f) && s.bz.a[i] < .1f && o.H.a[i] < .5f)) for (int k = 0; k < 3; k++) v[k].push_back(std::log(std::max(s.lin.a[i * 3 + k], 5e-4f)) + s.hgain[k]);
+    } if (v[0].size() < 30) return; Hair q; q.what = "hair"; q.curl = STRAIGHT; for (int k = 0; k < 3; k++) q.mean[k] = middle(v[k]); double a = (q.mean.x + q.mean.y + q.mean.z) / 3; if (a < -4.2) q.mean = V3(-4.2 + .15, -4.2, -4.2 - .15); for (int k = 0; k < 3; k++) s.hairtone[k] = std::exp(q.mean[k]); roots(s, q);
 }
