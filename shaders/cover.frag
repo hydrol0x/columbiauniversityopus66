@@ -37,6 +37,7 @@ void main() {
     }
     if (sp == 0 && vK != 2 && vK != 3) a *= mix(vec3(1.), mix(vec3(.52, .60, .90), vec3(.40, .48, .90), SUNNY), uHour.w);      // at dated hours the whorls are a deep, dull green, in the sun (photograph of 26 March) as under cloud (film of 8 October, 2210 s)
     if (sp == 0 && vK != 2 && vK != 3) { float day = uYear.x * 365.; a *= mix(vec3(1.), vec3(1.22, .80, .92), smoothstep(150., 200., day) * (1. - smoothstep(300., 322., day))); }      // duller and more olive when the summer is over (1422)
+    if (sp == 0 && vK != 2 && vK != 3) { float cold = 1. - smoothstep(75., 110., uYear.x * 365.) * (1. - smoothstep(305., 335., uYear.x * 365.)); a = mix(a, vec3(dot(a, vec3(.3, .6, .1))) * vec3(1.02, 1.04, .72), .45 * cold) * mix(vec3(1.), vec3(.42, .42, .62), cold * (1. - uHour.w)); }      // no fresh green in winter: leathery and dark, here and there a yellowed whorl (no. 121)
     o0 = vec4(sqrt(sat3(a)), ao); o1 = vec4(octEnc(N), rough, 2. / 3.); o2 = vec4(vK == 2 ? vec3(0.) : a * vec3(.52, .66, .15) * (sp == 0 ? 1. : .5) * (vK == 0 ? 1. - .6 * vR.w * exp(-vL.x * vL.x * 160.) : .8), sun);
 #ifdef MATID
     o0 = vec4(float(IVY + 1) / 255., N * .5 + .5);

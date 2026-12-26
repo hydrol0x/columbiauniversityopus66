@@ -15,8 +15,8 @@ void put(World& w, const char* n, float x, float y, float yaw = 0, Tint t = {}, 
 void slab(World& w, vec3 a, vec3 b, Mat m, Tint t) { w.st.frame({0, 0, 0}); w.st.tint = t; w.st.box(a, b, m, 16); w.st.tint = {}; }
 // round tub of cast stone with a rolled, slightly wavy rim, and the clipped box ball in it
 void tub(World& w, float x, float y, uint32_t seed) {
-    const float z = w.groundZ(x, y); put(w, "st_tub", x, y, float(seed % 360)); const int card = w.proto("hedge_card"); if (card < 0) return; Rng g(seed);
-    for (int k = 0; k < 520; k++) { float a = g.f() * 6.283f, h = g.range(-.35f, 1.f), c = std::sqrt(1 - h * h); w.put(card, {x + .43f * c * std::cos(a), y + .43f * c * std::sin(a), z + .84f + .39f * h}, a + PI / 2 + g.gauss() * .4f, 0, 0, {uint8_t(126 + g.range(0, 40)), uint8_t(136 + g.range(0, 34)), 104}, g.range(.42f, .62f), g.f()); }
+    const float z = w.groundZ(x, y); put(w, "st_tub", x, y, float(seed % 360)); Rng g(seed);
+    plant(w, "box", x, y, .43f * g.range(.96f, 1.03f), .84f * g.range(.97f, 1.03f), {uint8_t(196 + g.i(20)), uint8_t(214 + g.i(16)), 168}, z + .44f);      // box shorn leaf by leaf like the balls elsewhere, no longer a heap of coarse cards (no. 35)
 }
 void lionCourt(World& w) {
     tub(w, -53.75f, 57.60f, 11); tub(w, -53.80f, 63.05f, 23);
