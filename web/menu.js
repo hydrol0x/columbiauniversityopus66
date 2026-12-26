@@ -79,5 +79,5 @@ export async function createMenu(net, { onEnter, onSave, onCancel }) {
       if (pic || !p.look?.face) i.src = pic || file(`portraits/${readyOf(p.look) || characters[0].id}.jpg`); else net.face(p).then(b => bust(c, p.look, b)).catch(() => {});
     } else fill(p);
   }
-  return { show, still, get mode() { return mode; }, say: w => err('backsay', w), warn: w => err('formerr', w) };
+  return { show, still, get mode() { return mode; }, get empty() { return !name.value.trim() && !who() && !own.file; }, say: w => err('backsay', w), warn: w => err('formerr', w) };
 }
