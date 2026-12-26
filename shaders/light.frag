@@ -8,7 +8,7 @@ float sunShadow(vec3 P, vec3 N, float z, float rnd) {
         float tx = uCascade[c]; float slope = 1. - sat(dot(N, uSunDir.xyz)); vec3 q = P + N * tx * (1.2 + 2.5 * slope); vec4 s = uShadow[c] * vec4(q, 1.); vec3 u = s.xyz * .5 + .5; float m = 6. / 2048.; if (any(lessThan(u.xy, vec2(m))) || any(greaterThan(u.xy, vec2(1. - m))) || u.z > 1.) continue;
         float range = 2. / uShadow[c][2][2] ; range = abs(uMisc2.z); float bias = tx * .6 / range; u.z -= bias; float sizeM = tx * 2048.; float search = clamp(uSunDir.w * 14., tx, 1.2) / sizeM; float b = 0., bn = 0.;
         for (int i = 0; i < 8; i++) { float d = shadowDepth(u.xy + vogel(i, 8, rnd) * search, c); if (d < u.z) { b += d; bn += 1.; } }
-        if (bn < .5) return 1.; float gap = (u.z - b / bn) * range; float rad = clamp(gap * uSunDir.w, tx * .9, 1.6) / sizeM; float s2 = 0.; for (int i = 0; i < 12; i++) s2 += step(u.z, shadowDepth(u.xy + vogel(i, 12, rnd + .37) * rad, c)); return s2 / 12.;
+        if (bn < .5) return 1.; float gap = (u.z - b / bn) * range; float rad = clamp(gap * uSunDir.w, tx * mix(.9, 1.9, smoothstep(.70, .90, slope)) /* a wall that the sun only grazes stretches every texel to a hand or an arm: the edge of the shadow under a ledge stood there in teeth */, 1.6) / sizeM; float s2 = 0.; for (int i = 0; i < 12; i++) s2 += step(u.z, shadowDepth(u.xy + vogel(i, 12, rnd + .37) * rad, c)); return s2 / 12.;
     }
     return 1.;
 }
@@ -142,6 +142,13 @@ void main() {
 #ifdef DBGAMB
     o = vec4(amb, 1.); return;
 #endif
+#ifndef NOSSR
+    if (WET > 0. && !pane && who == 0 && rough < .42 && cls < 2) {      // on wet ground every point asks for one ray of a wide lobe: what its neighbours in the same plane found is put together, very bright finds count less, or single rays stand there as white specks
+        vec2 z = vec2(textureSize(uSSR, 0)); float r = mix(1.2, 4.5, sat(rough * 3.6 - .15)), W = 0.; vec4 s = vec4(0.);
+        for (int i = 0; i < 9; i++) { vec2 t = vUV + (i == 0 ? vec2(0.) : vogel(i, 9, rnd) * r) / z; if (any(lessThan(t, vec2(0.))) || any(greaterThan(t, vec2(1.)))) continue; vec3 D = worldPos(t, textureLod(uDepth, t, 0.).r) - P; vec4 q = textureLod(uSSR, t, 0.); float w = exp(-abs(dot(D, N)) / (.02 + .15 * length(D) + .001 * dist)) / (1. + max(q.r, max(q.g, q.b)) * q.a); s += vec4(q.rgb * q.a, q.a) * w; W += w; }
+        ssr = W > 0. && s.a > 1e-4 ? vec4(s.rgb / s.a, s.a / W) : vec4(0.);
+    }
+#endif
     if (who > 0) ssr.a = 0.; /* skin is no mirror: the picture's own reflection drew white curls on faces */ env = mix(env * so, ssr.rgb, ssr.a); 
 #ifndef NOSPEC
     if (!pane) col += env * spec * (crown ? mix(.50, .32, gold) : cls == 2 ? .22 - .15 * uHour.w : who == 2 ? .7 : who == 1 ? .42 : 1.);      // panes: mirror.frag
@@ -158,9 +165,9 @@ void main() {
         float s = sunShadow(P, dot(N, uSunDir.xyz) < 0. ? -N : N, dist, rnd); col += uSunCol.rgb * alb * (2. * s * (.02 + .60 * pow(.5 + .5 * dot(V, uSunDir.xyz), 1.6)) / PI);
     } else if (uSunCol.w > 0.) { float nl = dot(N, uSunDir.xyz); if (nl > 0. || cls == 2) { vec3 Ns = cls == 2 && nl < 0. ? -N : N; float s = g2.a > 0. ? sunShadow(P, Ns, dist, rnd) * g2.a : 0.; if (s > 0. && dist < 60. && !water && !(cls == 0 && rough < .115)) /* not on water: falling drops would cast blades */ s *= mix(contact(P + Ns * .01, uSunDir.xyz, dist, rnd), 1., cls == 2 && N.z > .8 ? smoothstep(1.5, 7., dist * 720. * uRes.w) : 0.); if (s > 0.) gSun = 1., col += ((cls == 0 && abs(g2.a - .965) < .002 ? alb * nl * mix(.42, .88, nl) / PI /* embossed boards shade themselves, most under a low sun */ : brdf(N, V, uSunDir.xyz, alb, f0, max(max(a, .004), glint), metal, cls == 2, T)) + DUST * dirt * nl / PI) * uSunCol.rgb * s * (cls == 0 ? mix(1., aob.r, .25) * mix(1., g0.a, JOINT * smoothstep(.4, .8, abs(N.z))) : mix(1., ao, .25)), gSun = 0.; if (flake && s > 0. && nl > 0.) col += max(vec3(-.3 * alb * nl / PI), brdf(N, V, uSunDir.xyz, vec3(0.), alb, .11, 1., false, vec3(0.)) * .6 - alb * nl * .4 / PI) * uSunCol.rgb * s; if (water) col += alb * uSunCol.rgb * (s * (uSunDir.z - nl) / PI);      /* its colour is that of the level stone under it, only the mirror goes up and down */
         } }      // in paving the joints and pits (g0.a) lie half in the shade of their own edges; on walls gbuffer.frag has shaded the mortar already
-    if (uGrid.w > 0. && !pane && abs(P.y + 104.7) < 26. && abs(P.x) < 140.) col += alb * vec3(1., .82, .54) * (uGrid.w * LAMPS * mix(ao, 1., .2) / PI * smoothstep(26., 17., abs(P.y + 104.7)) * strings(P, N) * mix(1., .5, sat(length(N.xy) * 1.4 - .4) * float(cls != 2)));      // the crowns stand between most of the lamps and the walls (photograph of 4 December: stone 115 to 130 of 255)
+    if (uGrid.w > 0. && !pane && abs(P.y + 104.7) < 26. && abs(P.x) < 140.) col += alb * vec3(1., .82, .54) * (uGrid.w * LAMPS * mix(ao, 1., .2) / PI * smoothstep(26., 17., abs(P.y + 104.7)) * strings(P, N) * mix(1., .5, sat(length(N.xy) * 1.4 - .4) * float(cls != 2))) * (cls == 2 ? lampLeaf(alb) : vec3(1.));      // the crowns stand between most of the lamps and the walls (photograph of 4 December: stone 115 to 130 of 255)
     bool lacquer = coat && uHour.w > .5;      // the paint of a car: under lamps it was left out with the panes, and a dark car was a hole in the street
-    if (LAMPS > 0. && uHour.w > .5 && (!pane || lacquer) && metal < .5) col += alb * (floods(P, water ? vec3(0, 0, 1) : N) + lampsFar(P, water ? vec3(0, 0, 1) : N) * sat((g.a0 + dot(g.a1, normalize(vec3(N.xy, max(N.z, .3))))) * 1.6)) * (LAMPS * ao / PI);
+    if (LAMPS > 0. && uHour.w > .5 && (!pane || lacquer) && metal < .5) col += (cls == 2 ? alb * lampLeaf(alb) : alb) * (floods(P, water ? vec3(0, 0, 1) : N) + lampsFar(P, water ? vec3(0, 0, 1) : N) * sat((g.a0 + dot(g.a1, normalize(vec3(N.xy, max(N.z, .3))))) * 1.6)) * (LAMPS * ao / PI);
     if (LAMPS > 0. && (!pane || lacquer)) { if (water) col += lampLight(P, vec3(0, 0, 1), V, alb, T, vec3(0), 1., 0., cls, false, ao, rnd), alb = vec3(0); col += lampLight(P, N, V, alb, T, f0, max(a, glint), metal, cls, crown, ao, rnd); if (uBeams > 0) { col += carLight(P, N, V, alb, T, f0, a, metal, cls, ao); if (cls == 0 && a < .40 && N.z > .7) col += carStreaks(P, N, V, f0, a); } }      // the stone under water lies level, only the mirror goes up and down
     if (LAMPS > 0. && lacquer) {      // and what it mirrors of the lit street: the road where the ray comes down, by its lamps and head lamps, or a front across the way
         vec3 M = normalize(R + (vec3(rnd, fract(rnd * 17.3), fract(rnd * 31.7)) - .5) * .05); const vec3 up = vec3(0., 0., 1.);
