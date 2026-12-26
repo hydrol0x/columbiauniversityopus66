@@ -35,7 +35,7 @@ They are sorted by the fault behind them, so that a fault is mended at its cause
 | 71 | lilac slab and red rectangle on the grey floor | mended on panes60, seen in a picture |
 | 77 | pale rectangle in the brick | mended on panes60, seen in a picture |
 | 79 | black corner in the brick, odd line round the slab | mended on panes60, seen in a picture |
-| 80 | black and grey bars before the window | |
+| 80 | black and grey bars before the window | mended on panes60, seen in a picture |
 | 95 | granite band ends in the brick | |
 | 96 | granite slab under the planter wall changes colour | |
 | 110 | grey bar, borders that cross each other | |
@@ -82,7 +82,7 @@ They are sorted by the fault behind them, so that a fault is mended at its cause
 | 60 | narrow shaft between planter and stairs, white steps | shaft covered; slit under the new slab left, in work |
 | 62 | granite block in front of the curved bench, open crack | crack gone; stub at the end of the seat left, in work |
 | 64 | coping runs through the louvre | mended on panes60, seen in a picture |
-| 86 | strut and stairs do not meet | |
+| 86 | strut and stairs do not meet | mended on panes60, seen in a picture |
 | 87 | wall ends without a return | |
 | 102 | balustrade and slabs beside the chapel overlap | |
 | 103 | lowest chapel steps are open sheets | |
@@ -123,11 +123,11 @@ They are sorted by the fault behind them, so that a fault is mended at its cause
 | 73 | entrance of Mudd, posters | mended on panes60, seen in a picture |
 | 74 | sliding doors of Mudd | doors right, frames too white, in work |
 | 75 | lights and ceiling under the canopy of Mudd | lamps flush, to be compared with the film |
-| 81 | corner of the canopy | |
-| 82 | plain grey wall | |
-| 83 | notice with grey lines, bare wall | |
-| 84 | signs and room behind the glass door | |
-| 85 | lamp or camera over the door | |
+| 81 | corner of the canopy | no change seen yet |
+| 82 | plain grey wall | mended on panes60, seen in a picture |
+| 83 | notice with grey lines, bare wall | mended on panes60, seen in a picture |
+| 84 | signs and room behind the glass door | mended on panes60, seen in a picture |
+| 85 | lamp or camera over the door | mended on panes60, seen in a picture |
 | 89 | glass door in the passage | |
 | 90 | grille in the passage | |
 | 99 | door | |
