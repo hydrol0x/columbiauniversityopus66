@@ -19,16 +19,19 @@ await p.evaluate(() => {
   window.first = async want => { for (let k = 0; k < 40 && (state()[8] === 0) !== want; k++) { e._on_zoom(want ? 2 : -2); await tick(1); } };
   window.light = async name => { e.ccall('web_panel_set', null, ['string', 'string', 'number'], name); await tick(4); };
   window.shot = async (n, s) => {
-    const b = n == null ? null : new Uint8Array(await (await fetch('/h/' + n)).arrayBuffer()), rad = Math.PI / 180, other = s.see !== 'me';
-    if (stand) { e._on_head(stand[0], 0, 0); e._on_gone(stand[0]); stand = null; } e._web_pose(s.x ?? 0, s.y ?? -98, s.yaw ?? 90); await window.first(other);
-    if (other) { wear(0, {}); give(0, null); const q = state(), yaw = q[4]; id++; const h = yaw + Math.PI + (s.turn || 0) * rad; stand = [id, q[5] + Math.cos(yaw) * s.far, q[6] + Math.sin(yaw) * s.far, q[7], h]; wear(id, s.look || {}); e._on_move(id, Date.now() / 1000, 0, 0, 0, h, h, ...stand.slice(1, 4)); if (b) give(id, b); }
-    else { wear(0, s.look || {}); if (s.fresh !== false) give(0, b); e._on_input(0, 0, 0, 0, 0); for (let k = 0; k < 8; k++) { const c = document.querySelector('canvas'); const q = state(), to = q[3] + Math.PI + (s.turn || 0) * rad, d = Math.atan2(Math.sin(to - q[4]), Math.cos(to - q[4])), t = (s.tilt || 0) * rad - q[1]; if (Math.abs(d) < .02 && Math.abs(t) < .02) break; e._on_input(0, 0, d, t, 0); await tick(2); } }
+    const rad = Math.PI / 180, other = s.see !== 'me', X = s.x ?? 0, Y = s.y ?? -98, yaw = (s.yaw ?? 90) * rad, key = [n, X, Y, yaw, JSON.stringify(s.look)].join(), bytes = async () => n == null ? null : new Uint8Array(await (await fetch('/h/' + n)).arrayBuffer());
+    if (other) {      // the person stands still, the eye goes round them: so a head is worked out once for all its views
+      const h = yaw + Math.PI, a = h - (s.turn || 0) * rad; e._web_pose(X + Math.cos(a) * s.far, Y + Math.sin(a) * s.far, (a + Math.PI) / rad); await window.first(true);
+      if (!stand || stand.key !== key) { if (stand) { e._on_head(stand[0], 0, 0); e._on_gone(stand[0]); } wear(0, {}); give(0, null); const b = await bytes(); stand = Object.assign([++id, X, Y, state()[7], h], { key }); wear(id, s.look || {}); e._on_move(id, Date.now() / 1000, 0, 0, 0, h, h, X, Y, stand[3]); if (b) give(id, b); }
+    } else {
+      if (stand) { e._on_head(stand[0], 0, 0); e._on_gone(stand[0]); stand = null; } e._web_pose(X, Y, yaw / rad); await window.first(false); wear(0, s.look || {}); give(0, await bytes());
+      for (let k = 0; k < 8; k++) { const q = state(), to = q[3] + Math.PI + (s.turn || 0) * rad, d = Math.atan2(Math.sin(to - q[4]), Math.cos(to - q[4])), t = (s.tilt || 0) * rad - q[1]; if (Math.abs(d) < .02 && Math.abs(t) < .02) break; e._on_input(0, 0, d, t, 0); await tick(2); } }
     if (!other) for (let k = 0; k < 40 && state()[8] < 3.15; k++) await tick(1);      // the camera glides back to its place
     await window.settle(s.frames ?? 10); return state();
   };
 });
 say('the world stands'); const run = async o => {
   const lines = []; fs.mkdirSync(o.out || '.', { recursive: true }); if (o.eval) return JSON.stringify(await p.evaluate(o.eval)); if (o.light) for (const l of o.light) await p.evaluate(l => window.light(l), l);
-  for (const s of o.shots || []) { const t = Date.now(); if (s.head) heads.push(s.head); const at = await p.evaluate(([n, s]) => window.shot(n, s), [s.head ? heads.length - 1 : null, s]); await p.screenshot({ path: path.join(o.out, s.name + '.png'), ...s.box ? { clip: { x: s.box[0], y: s.box[1], width: s.box[2], height: s.box[3] } } : {} }); lines.push(`${s.name} ${((Date.now() - t) / 1000).toFixed(1)} s, view ${(at[4] * 57.3).toFixed(0)}, camera ${at[8].toFixed(2)}`); say(lines.at(-1)); }
+  for (const s of o.shots || []) { const t = Date.now(); if (s.head && heads.at(-1) !== s.head) heads.push(s.head); const at = await p.evaluate(([n, s]) => window.shot(n, s), [s.head ? heads.length - 1 : null, s]); await p.screenshot({ path: path.join(o.out, s.name + '.png'), ...s.box ? { clip: { x: s.box[0], y: s.box[1], width: s.box[2], height: s.box[3] } } : {} }); lines.push(`${s.name} ${((Date.now() - t) / 1000).toFixed(1)} s, view ${(at[4] * 57.3).toFixed(0)}, camera ${at[8].toFixed(2)}`); say(lines.at(-1)); }
   const g = await p.evaluate(() => document.getElementById('c').getContext('webgl2').getError()); if (g) lines.push('GL error ' + g); return lines.join('\n'); };
 let turn = Promise.resolve(); http.createServer((q, r) => { let b = ''; q.on('data', d => b += d); q.on('end', () => { turn = turn.then(() => run(JSON.parse(b))).then(s => r.end(s + '\n'), e => { say(e.stack); r.writeHead(500); r.end(String(e.stack) + '\n'); }); }); }).listen(+PORT, '127.0.0.1', () => say('ready on', PORT));
