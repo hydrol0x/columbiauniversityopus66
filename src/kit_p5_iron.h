@@ -2,6 +2,7 @@
 // seen from outside: x to the right, z up, y the depth of the middle of the bars. l is the level of detail: 0 round bars, 1 three-sided ones with fewer bends, 2 nothing (the pane alone).
 #pragma once
 #include "campus.h"
+#include "masonry.h"
 namespace p5 {
 // a C-scroll: from the volute round a to the volute round b along a bow of height h to the left of a->b; turns: how far each end curls in
 inline std::vector<vec2> scroll(vec2 a, vec2 b, float h, float r, float turns, int n, bool s = false /* the second volute curls the other way: an S */) {
@@ -30,5 +31,21 @@ inline void fan(MeshBuilder& b, float cx, float z0, float R, float y, int l, int
     for (int k = 0; k <= rays; k++) { const float a = PI * k / rays; if (k && k < rays) rod(b, {P(R * .20f, a), P(R * .84f, a)}, y, .0065f, 0); }
     for (int k = 0; k < rays; k++) { const float a = PI * (k + .5f) / rays, d = PI / rays; for (float s : {-1.f, 1.f}) { rod(b, scroll(P(R * .37f, a + s * d * .17f), P(R * .70f, a + s * d * .22f), -s * R * .035f, R * .040f, 1.15f, 7, false), y, .0055f, l); if (!l) rod(b, scroll(P(R * .50f, a + s * d * .08f), P(R * .60f, a + s * d * .30f), s * R * .01f, R * .020f, .8f, 4), y, .0045f, 0); } if (!l) b.sphere({P(R * .76f, a).x, y, P(R * .76f, a).y}, {.014f, .008f, .014f}, 7, M_IRON); }
     const int n = rays * 2; for (int k = 0; k < n; k++) { const float a = PI * (k + .5f) / n, q = R * .92f; std::vector<vec2> c; const vec2 o = P(q, a); for (int e = 0; e <= 8; e++) c.push_back(o + vec2{std::cos(e * PI / 4), std::sin(e * PI / 4)} * (R * .058f)); rod(b, c, y, .0048f, l); }
+}
+// One kerb round a bed: P is its outer face, the pavement on the right of the way, the bed on the left. Its height is taken from the pavement every .4 m and smoothed over a metre, so that stones and corners share one line; corners are
+// mitred, joints 4 mm wide lie some 1.5 m apart. The soil has to stay below it: soilAt() of b_wiencourt.cpp lays it 4 cm under this top
+const float KERB_H = .125f, KERB_T = .13f;
+inline void bedKerb(World& w, const std::vector<vec2>& P, Tint t, float h = KERB_H, float th = KERB_T) {
+    struct S { vec2 p, m; float z, s; int seg; }; std::vector<S> q; float run = 0; auto left = [&](size_t k) { const vec2 d = normalize(P[k + 1] - P[k]); return vec2{-d.y, d.x}; };
+    for (size_t k = 0; k + 1 < P.size(); k++) { const float L = length(P[k + 1] - P[k]); const int n = std::max(1, int(L / .4f + .5f)); for (int i = 0; i <= n; i++) { if (k && !i) { q.back().seg = int(k); continue; } vec2 m = left(k); if (i == n && k + 2 < P.size()) { const vec2 o = left(k + 1), c = normalize(m + o); m = c * (1 / std::max(.35f, dot(c, m))); } const vec2 p = P[k] + (P[k + 1] - P[k]) * (float(i) / n), o = p - m * .24f; q.push_back({p, m, w.groundZ(o.x, o.y), run + L * i / n, int(k)}); } run += L; }
+    { const size_t c = q.size() / 2; auto keep = [](float& a, float b) { if (std::fabs(a - b) > .15f) a = b; }; for (size_t i = c; i-- > 0;) keep(q[i].z, q[i + 1].z); for (size_t i = c + 1; i < q.size(); i++) keep(q[i].z, q[i - 1].z); }      // an end that runs in beside a house does not take the height of its floor
+    std::vector<float> z(q.size()); for (size_t i = 0; i < q.size(); i++) { float a = 0, c = 0; for (auto& o : q) { const float u = 1 - std::fabs(o.s - q[i].s) / 1.1f; if (u > 0) { a += o.z * u; c += u; } } z[i] = a / c; }
+    MeshBuilder& b = w.st; b.frame({0, 0, 0}); const float e = .012f; float from = 0; int stone = 0; bool open = true; auto sharp = [&](int k) { return dot(left(size_t(k)), left(size_t(k) + 1)) < .6f; };
+    for (size_t i = 0; i + 1 < q.size(); i++) { const vec2 A = q[i].p, B = q[i + 1].p, d = normalize(B - A); const bool c1 = i + 2 == q.size() || (q[i + 1].seg != q[i].seg && sharp(q[i].seg)), j1 = c1 || (q[i + 1].s - from > 1.35f && run - q[i + 1].s > .7f); const float g0 = open && i ? .002f : 0, g1 = j1 && i + 2 < q.size() ? .002f : 0;
+        b.tint = mas::vary(t, hash2(int(P[0].x * 13) + stone * 7, int(P[0].y * 17) + stone), .06f); auto V = [&](int r, float in, float up) { const S& s = r ? q[i + 1] : q[i]; const vec2 p = s.p + s.m * in + d * (r ? -g1 : g0); return vec3{p.x, p.y, z[i + size_t(r)] + up}; }; const float f = -.22f;
+        b.quad(V(0, 0, f), V(1, 0, f), V(1, 0, h - e), V(0, 0, h - e), M_GRANITE); b.quad(V(0, 0, h - e), V(1, 0, h - e), V(1, e, h), V(0, e, h), M_GRANITE); b.quad(V(0, e, h), V(1, e, h), V(1, th - e, h), V(0, th - e, h), M_GRANITE); b.quad(V(0, th - e, h), V(1, th - e, h), V(1, th, h - e), V(0, th, h - e), M_GRANITE); b.quad(V(1, th, f), V(0, th, f), V(0, th, h - e), V(1, th, h - e), M_GRANITE);
+        for (int r = 0; r < 2; r++) if (r ? j1 : open) { std::vector<vec3> c{V(r, 0, f), V(r, th, f), V(r, th, h - e), V(r, th - e, h), V(r, e, h), V(r, 0, h - e)}; if (!r) std::reverse(c.begin(), c.end()); b.poly(c, M_GRANITE); }
+        open = j1; if (j1) { from = q[i + 1].s; stone++; } }
+    b.tint = {};
 }
 }  // namespace p5

@@ -6,6 +6,7 @@
 #include "lettering.h"
 #include "masonry.h"
 #include "signkit.h"
+#include "kit_p5_plaza.h"
 std::vector<vec2> ecBed(float c, float in) {      // outline of the planter round the tree at y = c, counter-clockwise, drawn in by `in`: broad in the middle, with an S-curve towards narrower round ends
     const float H = 3.6f, R = .55f, W = 1.0f; auto hw = [&](float y) { const float t = clampf((std::fabs(y) - .7f) / 1.7f, 0, 1); return W + .60f * (1 - t * t * (3 - 2 * t)); }; std::vector<vec2> o;
     for (int k = 0; k <= 18; k++) { const float y = -(H - R) + 2 * (H - R) * k / 18; o.push_back({hw(y), y}); } for (int k = 1; k <= 6; k++) { const float a = k * PI / 12; o.push_back({W - R + R * std::cos(a), H - R + R * std::sin(a)}); } const size_t n = o.size(); for (size_t k = 0; k < n; k++) o.push_back({-o[k].x, -o[k].y});
@@ -26,8 +27,8 @@ void slabs(World& w) {
 }
 Tint tile(Tint t) { auto f = [](uint8_t c, float a) { return uint8_t(clampf(255 * std::pow(std::pow(c / 255.f, 2.2f) / a, 1 / 2.2f), 0, 255)); }; return {f(t.r, .1236f), f(t.g, .0519f), f(t.b, .0438f)}; }      // as tileTint in b_eastcampus.cpp
 void planter(World& w, float c) {
-    auto& m = w.st; m.frame({0, 0, 0}); const auto o = ecBed(c, 0); const size_t n = o.size(); const float zt = F + .36f, zb = F - .05f; float s = 0; m.tint = tile({96, 60, 48}); auto N = [&](size_t k) { const vec2 d = normalize(o[(k + 1) % n] - o[(k + n - 1) % n]); return vec3{d.y, -d.x, 0}; };
-    for (size_t k = 0; k < n; k++) { const vec2 a = o[k], b = o[(k + 1) % n]; const float e = s + length(b - a); const vec3 na = N(k), nb = N((k + 1) % n); auto V = [&](vec2 p, float z, vec3 q, float u) { return m.vert({p.x, p.y, z}, q, u * 1.25f, .254f * (7 + (z - zt) / .2032f), M_QUARRY); }; const uint32_t i0 = V(a, zb, na, s); V(b, zb, nb, e); V(b, zt, nb, e); V(a, zt, na, s); m.i.insert(m.i.end(), {i0, i0 + 1, i0 + 2, i0, i0 + 2, i0 + 3}); s = e; }
+    auto& m = w.st; m.frame({0, 0, 0}); const auto o = ecBed(c, 0); const size_t n = o.size(); const float zt = F + .36f, zb = F - .05f; float s = 0; const int up = 7 + p5::clearRows(0, 24, 4, 8); m.tint = tile({96, 60, 48}); auto N = [&](size_t k) { const vec2 d = normalize(o[(k + 1) % n] - o[(k + n - 1) % n]); return vec3{d.y, -d.x, 0}; };
+    for (size_t k = 0; k < n; k++) { const vec2 a = o[k], b = o[(k + 1) % n]; const float e = s + length(b - a); const vec3 na = N(k), nb = N((k + 1) % n); auto V = [&](vec2 p, float z, vec3 q, float u) { return m.vert({p.x, p.y, z}, q, u * 1.25f, .254f * (up + (z - zt) / .2032f), M_QUARRY); }; const uint32_t i0 = V(a, zb, na, s); V(b, zb, nb, e); V(b, zt, nb, e); V(a, zt, na, s); m.i.insert(m.i.end(), {i0, i0 + 1, i0 + 2, i0, i0 + 2, i0 + 3}); s = e; }
     m.tint = CAP; m.sweep(o, true, {{-.27f, zt - .02f}, {.03f, zt}, {.035f, zt + .085f}, {.020f, zt + .105f}, {-.255f, zt + .11f}, {-.27f, zt + .095f}, {-.27f, zt - .02f}}, 0, M_GRANITE_PALE); m.tint = {76, 72, 64}; for (size_t k = 0; k < n; k += 5) { const vec3 q = N(k); const vec2 d{-q.y, q.x}, p = o[k]; auto P = [&](float out, float t) { return vec3{p.x + q.x * out + d.x * t, p.y + q.y * out + d.y * t, zt + .1115f}; }; m.quad(P(.018f, -.003f), P(.018f, .003f), P(-.255f, .003f), P(-.255f, -.003f), M_CONCRETE); }      // joints between its stones
     m.tint = {};
 }
