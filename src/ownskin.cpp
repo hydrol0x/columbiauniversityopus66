@@ -5,10 +5,10 @@
 #include <cmath>
 #include <cstdlib>
 struct OwnArt { using Prog = Renderer::Prog; };
-static OwnArt::Prog gLight, gFirst, gLast;
+static OwnArt::Prog gLight, gFirst, gLast, gSoft;
 bool Renderer::skinNear() {
     static const bool off = getenv("NOSCATTER") != nullptr; const bool on = skin.near && !off && tierNow() > 0; skin.near = false; if (!on) return false;
-    if (!gLight.id) gLight = build("fs.vert", "light.frag", "#define SKIN\n"), gFirst = build("fs.vert", "ownscatter.frag", "#define FIRST\n"), gLast = build("fs.vert", "ownscatter.frag");
+    if (!gLight.id) gLight = build("fs.vert", "light.frag", "#define SKIN\n"), gFirst = build("fs.vert", "ownscatter.frag", "#define FIRST\n"), gLast = build("fs.vert", "ownscatter.frag"), gSoft = build("fs.vert", "ownsoft.frag");
     if (skin.mix.w != rw || skin.mix.h != rh) {      // made when the first face comes near
         for (Tex* t : {&skin.mix, &skin.half}) if (t->id) glDeleteTextures(1, &t->id); skin.mix = target(GL_RGBA32UI, rw, rh, GL_RGBA_INTEGER, GL_UNSIGNED_INT, false); owned.pop_back(); skin.half = target(GL_RGBA16F, rw, rh, GL_RGBA, GL_HALF_FLOAT, true); owned.pop_back();
         for (int k = 0; k < 2; k++) { GLuint& f = k ? skin.fHalf : skin.fMix; if (!f) glGenFramebuffers(1, &f); glBindFramebuffer(GL_FRAMEBUFFER, f); glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, (k ? skin.half : skin.mix).id, 0); const GLenum b = GL_COLOR_ATTACHMENT0; glDrawBuffers(1, &b); } bound = false; }
@@ -27,5 +27,7 @@ void Renderer::scatter() {
       glUniform1f(p.u("uSkin"), 6); glBindFramebuffer(GL_FRAMEBUFFER, skin.fMix); const GLuint z[4] = {0, 0, 0, 0}; glClearBufferuiv(GL_COLOR, 0, z); pass(p, skin.fMix, rw, rh); }
     for (int k = 0; k < 2; k++) { Prog& p = k ? gLast : gFirst; glUseProgram(p.id); glUniform4fv(p.u("uK"), 13, &K[0].x); glUniform4f(p.u("uBox"), float(q[0]) / float(rw), float(q[1]) / float(rh), float(q[2]) / float(rw), float(q[3]) / float(rh)); bind(0, GL_TEXTURE_2D, skin.mix.id, p, "uMix"); bind(1, GL_TEXTURE_2D, g1.id, p, "uG1"); if (k) bind(2, GL_TEXTURE_2D, skin.half.id, p, "uTex"), bind(3, GL_TEXTURE_2D, g0.id, p, "uG0"); glUniform2f(p.u("uDir"), k ? 0.f : 1.f, k ? 1.f : 0.f);
         if (k) glEnable(GL_BLEND), glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA); pass(p, k ? fLit : skin.fHalf, rw, rh); }
+    if (skin.hair) {      // strands that cover a pixel in part
+        glBindFramebuffer(GL_READ_FRAMEBUFFER, fLit); glBindFramebuffer(GL_DRAW_FRAMEBUFFER, skin.fHalf); glBlitFramebuffer(q[0], q[1], q[2], q[3], q[0], q[1], q[2], q[3], GL_COLOR_BUFFER_BIT, GL_NEAREST); Prog& p = gSoft; glUseProgram(p.id); bind(0, GL_TEXTURE_2D, skin.half.id, p, "uTex"); bind(1, GL_TEXTURE_2D, g2.id, p, "uG2"); glEnable(GL_BLEND); glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA); pass(p, fLit, rw, rh); }
     glDisable(GL_BLEND); glDisable(GL_SCISSOR_TEST);
 }
