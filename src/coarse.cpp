@@ -1,0 +1,57 @@
+// The still world far away. Nine tenths of its triangles that stand before the eye have a side shorter than a pixel: the rounding of a moulding, the leaves of a capital, bolts and letters. The graphics chip pays for each of them, and
+// what they give is noise. So every cell of the world gets coarser versions, made by drawing neighbouring corners together one pair after the other, always the pair that changes the surface least (Garland, Heckbert: Surface simplification
+// using quadric error metrics, 1997), and never farther than COARSE_OFF from where the surface was. No corner is made anew or moved: a version is a list of old corners. Corners at one place that differ (the sides of an edge, two materials)
+// go along together or not at all, so seams, colours and materials stay where they are.
+#include "coarse.h"
+#include <algorithm>
+#include <cmath>
+#include <cstring>
+#include <unordered_map>
+namespace {
+struct Quad { double a = 0, b = 0, c = 0, d = 0, e = 0, f = 0, g = 0, h = 0, i = 0, j = 0;      // the sum of squared distances to planes, about a point near by
+    void plane(vec3 n, double w, double s = 1) { const double x = n.x, y = n.y, z = n.z; a += s * x * x; b += s * x * y; c += s * x * z; d += s * x * w; e += s * y * y; f += s * y * z; g += s * y * w; h += s * z * z; i += s * z * w; j += s * w * w; }
+    void add(const Quad& q) { a += q.a; b += q.b; c += q.c; d += q.d; e += q.e; f += q.f; g += q.g; h += q.h; i += q.i; j += q.j; }
+    double at(vec3 p) const { const double x = p.x, y = p.y, z = p.z; return x * (a * x + 2 * (b * y + c * z + d)) + y * (e * y + 2 * (f * z + g)) + z * (h * z + 2 * i) + j; } };
+struct Pair { float cost; uint32_t from, to; };
+}
+void coarsen(const std::vector<Vtx>& V, const std::vector<uint64_t>& side4, const uint32_t* index, size_t nt, const std::function<bool(uint32_t)>& fixed, CoarseList out[COARSE]) {
+    if (!nt) return;
+    std::vector<uint32_t> I(index, index + nt * 3), place(nt * 3); std::vector<vec3> P; std::vector<uint32_t> who;      // P: places; place: of every corner of a triangle
+    { std::unordered_map<uint64_t, std::vector<uint32_t>> at; at.reserve(nt); for (size_t k = 0; k < nt * 3; k++) { const vec3 p = V[I[k]].p; uint32_t b[3]; memcpy(b, &p, 12); const uint64_t h = (b[0] * 0x9E3779B97F4A7C15ull) ^ (b[1] * 0xC2B2AE3D27D4EB4Full) ^ (b[2] * 0x165667B19E3779F9ull); auto& l = at[h]; uint32_t q = ~0u; for (uint32_t o : l) if (!memcmp(&P[o], &p, 12)) { q = o; break; } if (q == ~0u) { q = uint32_t(P.size()); l.push_back(q); P.push_back(p); who.push_back(I[k]); } place[k] = q; } }
+    const size_t np = P.size(); const vec3 mid = P[0]; std::vector<uint8_t> hold(np), dead(nt, 0); std::vector<vec3> R(np); for (size_t q = 0; q < np; q++) hold[q] = fixed(who[q]), R[q] = P[q] - mid;
+    auto turn = [&](uint32_t a, uint32_t b, uint32_t c) { return cross(R[b] - R[a], R[c] - R[a]); };
+    // loose pieces: what hangs together by places
+    std::vector<uint32_t> up(np); for (size_t q = 0; q < np; q++) up[q] = uint32_t(q); auto root = [&](uint32_t a) { while (up[a] != a) a = up[a] = up[up[a]]; return a; };
+    for (size_t t = 0; t < nt; t++) for (int k = 1; k < 3; k++) up[root(place[t * 3])] = root(place[t * 3 + size_t(k)]);
+    struct Piece { vec3 lo{1e9f, 1e9f, 1e9f}, hi{-1e9f, -1e9f, -1e9f}, n{0, 0, 0}; bool flat = true, held = false; }; std::vector<Piece> piece(np);
+    for (size_t t = 0; t < nt; t++) { auto& c = piece[root(place[t * 3])]; for (size_t k = 0; k < 3; k++) { const uint32_t q = place[t * 3 + k]; c.lo = vmin(c.lo, R[q]); c.hi = vmax(c.hi, R[q]); c.held |= hold[q] != 0; } const vec3 n = turn(place[t * 3], place[t * 3 + 1], place[t * 3 + 2]); const float L = length(n); if (L < 1e-12f) continue; const vec3 u = n * (1 / L); if (dot(c.n, c.n) < .5f) c.n = u; else if (std::fabs(dot(c.n, u)) < .99f) c.flat = false; }
+    auto sides = [](uint64_t e, float* m, int& in) { in = 0; for (int k = 0; k < 4; k++) { uint32_t c = uint32_t(e >> (16 * k)) & 65535; if (c > 65533) { m[k] = 1000; continue; } if (c > 32767) in |= 1 << k, c -= 32768; m[k] = c < 2 ? 0 : c > 32765 && !(in >> k & 1) ? 1000 : .001f * std::exp2((float(c) - 2) / 2000); } };      // as in gbuffer.vert
+    auto face = [&](uint32_t a, uint32_t b) { if (side4.empty() || side4[a] == side4[b]) return true; float p[4], q[4]; int i, j; sides(side4[a], p, i); sides(side4[b], q, j); if (i != j) return false; for (int k = 0; k < 4; k += 2) { const float x = p[k] + p[k + 1], y = q[k] + q[k + 1]; if (std::fabs(x - y) > .02f + .04f * std::min(x, y)) return false; } return true; };      // both lie in a face as wide and as high: then the distances to its sides, from which soot and joints are worked out, run on evenly from one to the other
+    auto like = [&](uint32_t a, uint32_t b) { const Vtx &x = V[a], &y = V[b]; if (x.mat != y.mat || memcmp(x.ex, y.ex, 4) || (x.n >> 30) != (y.n >> 30)) return false; for (int k = 0; k < 3; k++) if (std::abs(int(x.c[k]) - int(y.c[k])) > 8) return false; return face(a, b); };      // the same surface to the eye, but for its direction
+    std::vector<Quad> Q(np); std::vector<Pair> pair;
+    { std::vector<std::pair<uint64_t, uint32_t>> side; side.reserve(nt * 3); for (size_t t = 0; t < nt; t++) { const uint32_t* q = &place[t * 3]; const vec3 n = turn(q[0], q[1], q[2]); const float L = length(n); if (L < 1e-12f || q[0] == q[1] || q[1] == q[2] || q[2] == q[0]) { dead[t] = 1; continue; } const vec3 u = n * (1 / L); const double w = -double(dot(u, R[q[0]])); for (int k = 0; k < 3; k++) { Q[q[k]].plane(u, w); const uint32_t a = q[k], b = q[(k + 1) % 3]; side.push_back({uint64_t(std::min(a, b)) << 32 | std::max(a, b), uint32_t(t)}); } }
+        std::sort(side.begin(), side.end()); for (size_t k = 0; k < side.size();) { size_t e = k; while (e < side.size() && side[e].first == side[k].first) e++; bool line = e == k + 1; const uint32_t t0 = side[k].second; const vec3 n0 = turn(place[t0 * 3], place[t0 * 3 + 1], place[t0 * 3 + 2]); for (size_t o = k + 1; o < e && !line; o++) { const uint32_t t1 = side[o].second; const vec3 n1 = turn(place[t1 * 3], place[t1 * 3 + 1], place[t1 * 3 + 2]); if (V[I[t0 * 3]].mat != V[I[t1 * 3]].mat) line = true; else if (std::fabs(dot(n0, n1)) > .95f * length(n0) * length(n1)) for (int w = 0; w < 2; w++) { const uint32_t q = w ? uint32_t(side[k].first) : uint32_t(side[k].first >> 32); uint32_t x = 0, y = 0; for (size_t h = 0; h < 3; h++) { if (place[t0 * 3 + h] == q) x = I[t0 * 3 + h]; if (place[t1 * 3 + h] == q) y = I[t1 * 3 + h]; } if (!like(x, y)) line = true; } }
+            if (line) { const uint32_t a = uint32_t(side[k].first >> 32), b = uint32_t(side[k].first), t = side[k].second; const vec3 n = turn(place[t * 3], place[t * 3 + 1], place[t * 3 + 2]), s = cross(R[b] - R[a], n); const float L = length(s); if (L > 1e-14f) { const vec3 u = s * (1 / L); const double w = -double(dot(u, R[a])); Q[a].plane(u, w); Q[b].plane(u, w); } } k = e; } }      // an open rim holds its line, and so does the border between two materials or colours in one plane
+    std::vector<uint32_t> first, of; std::vector<uint8_t> busy; std::vector<std::pair<uint32_t, uint32_t>> map;
+    auto alike = [&](uint32_t a, uint32_t b, float far) { const Vtx &x = V[a], &y = V[b]; if (!like(a, b) || dot(unpackN(x.n), unpackN(y.n)) < .95f) return false; return std::fabs(x.u - y.u) + std::fabs(x.v - y.v) <= far * 2 + .002f; };
+    for (int l = 0; l < COARSE; l++) {
+        const float off = COARSE_OFF[l]; const double most = double(off) * off;
+        for (size_t t = 0; t < nt; t++) if (!dead[t]) { const auto& c = piece[root(place[t * 3])]; if (c.flat || c.held) continue; const vec3 e = c.hi - c.lo; float s[3] = {e.x, e.y, e.z}; std::sort(s, s + 3); if (s[2] * s[1] < 2.f * off * off && s[2] < 4 * off) dead[t] = 2; }      // a small loose piece; bars stay, of which many stand side by side, and the surfaces a wall is laid of are flat and stay
+        for (int round = 0; round < 12; round++) {
+            first.assign(np + 1, 0); for (size_t t = 0; t < nt; t++) if (!dead[t]) for (size_t k = 0; k < 3; k++) first[place[t * 3 + k] + 1]++; for (size_t q = 0; q < np; q++) first[q + 1] += first[q]; of.resize(first[np]); { auto at = first; for (size_t t = 0; t < nt; t++) if (!dead[t]) for (size_t k = 0; k < 3; k++) of[at[place[t * 3 + k]]++] = uint32_t(t); }
+            pair.clear(); for (size_t t = 0; t < nt; t++) if (!dead[t]) for (size_t k = 0; k < 3; k++) { const uint32_t a = place[t * 3 + k], b = place[t * 3 + (k + 1) % 3]; for (int w = 0; w < 2; w++) { const uint32_t f = w ? b : a, g = w ? a : b; if (hold[f]) continue; const double c = Q[f].at(R[g]) + Q[g].at(R[g]); if (c <= most) pair.push_back({float(std::max(c, 0.)) + 1e-9f * dot(R[f] - R[g], R[f] - R[g]), f, g}); } }
+            if (pair.empty()) break;
+            std::sort(pair.begin(), pair.end(), [](const Pair& a, const Pair& b) { return a.cost != b.cost ? a.cost < b.cost : a.from != b.from ? a.from < b.from : a.to < b.to; }); busy.assign(np, 0); size_t done = 0;
+            for (const Pair& c : pair) { const uint32_t f = c.from, g = c.to; if (busy[f] || busy[g]) continue; const float far = length(R[f] - R[g]);
+                map.clear(); bool ok = true; for (uint32_t k = first[f]; k < first[f + 1]; k++) { const size_t t = of[k]; int a = -1, b = -1; for (int e = 0; e < 3; e++) { if (place[t * 3 + size_t(e)] == f) a = e; if (place[t * 3 + size_t(e)] == g) b = e; } if (dead[t] || a < 0 || b < 0) continue; const uint32_t x = I[t * 3 + size_t(a)], y = I[t * 3 + size_t(b)]; if (!like(x, y) || (far > 2 * off && dot(unpackN(V[x].n), unpackN(V[y].n)) < .9f)) ok = false; map.push_back({x, y}); } if (!ok) continue;      // light and colour run on between corners: no step may carry them off
+                for (uint32_t k = first[f]; k < first[f + 1] && ok; k++) { const size_t t = of[k]; if (dead[t]) continue; int a = -1; bool both = false; for (int e = 0; e < 3; e++) { if (place[t * 3 + size_t(e)] == f) a = e; both |= place[t * 3 + size_t(e)] == g; } if (both || a < 0) continue;
+                    const uint32_t x = I[t * 3 + size_t(a)], p1 = place[t * 3 + size_t(a + 1) % 3], p2 = place[t * 3 + size_t(a + 2) % 3]; const vec3 was = turn(f, p1, p2), now = turn(g, p1, p2); if (dot(was, now) < .5f * length(was) * length(now)) { ok = false; break; }      // folded over
+                    bool has = false; for (auto& m : map) if (m.first == x) { has = true; break; } if (has) continue;
+                    for (uint32_t j = first[g]; j < first[g + 1] && !has; j++) { const size_t o = of[j]; if (!dead[o]) for (size_t e = 0; e < 3; e++) if (place[o * 3 + e] == g && alike(x, I[o * 3 + e], far)) { map.push_back({x, I[o * 3 + e]}); has = true; break; } } ok = has; }
+                if (!ok) continue;
+                for (uint32_t k = first[f]; k < first[f + 1]; k++) { const size_t t = of[k]; if (dead[t]) continue; for (size_t e = 0; e < 3; e++) { const uint32_t p = place[t * 3 + e]; busy[p] = 1; if (p == g) dead[t] = 1; } if (dead[t]) continue; for (size_t e = 0; e < 3; e++) if (place[t * 3 + e] == f) { for (auto& m : map) if (m.first == I[t * 3 + e]) { I[t * 3 + e] = m.second; break; } place[t * 3 + e] = g; } }
+                busy[f] = busy[g] = 1; Q[g].add(Q[f]); up[root(f)] = root(g); done++; }
+            if (done * 50 < np / 50 + 1) break; }
+        for (size_t t = 0; t < nt; t++) if (!dead[t]) { out[l].tri.push_back(uint32_t(t)); for (size_t k = 0; k < 3; k++) out[l].corner.push_back(I[t * 3 + k]); }
+    }
+}
