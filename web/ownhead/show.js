@@ -6,7 +6,7 @@
 import { makeLook } from './look.js';
 import { BONES, STAND } from './look_tables.js';
 export const AT = [.012, 0, 1.612], VIEW = { yaw: 0, pitch: .03, roll: 0, fov: .40, distance: 1.12 };
-const WHOLE = { yaw: .45, pitch: .05, roll: 0, fov: .40, distance: 5, at: [0, 0, .90] }, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), wrap = a => a - Math.PI * 2 * Math.round(a / Math.PI / 2), mix = (a, b, k) => a + (b - a) * k, HEAD = BONES.indexOf(5), FRONT = .42, BRIGHT = 1.6 /* the light of look.js comes from 42 degrees to the side of its x: the camera stands half way there, so that a face is lit evenly, and a little brighter than the campus */, calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const WHOLE = { yaw: .45, pitch: .05, roll: 0, fov: .40, distance: 5, at: [0, 0, .90] }, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), wrap = a => a - Math.PI * 2 * Math.round(a / Math.PI / 2), mix = (a, b, k) => a + (b - a) * k, HEAD = BONES.indexOf(5), FRONT = .42, BRIGHT = 1.45 /* the light of look.js comes from 42 degrees to the side of its x: the camera stands half way there, so that a face is lit evenly, and a little brighter than the campus */, calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // ---- the card: one for all pictures, given back half a minute after the last one, or at once when the walk begins
 let G = null, users = 0, rest = 0; const use = () => { users++; clearTimeout(rest); }, unuse = () => { if (!--users) rest = setTimeout(letGo, 3e4); };
@@ -18,7 +18,7 @@ async function card() {
     const name = gl.getExtension('WEBGL_debug_renderer_info')?.UNMASKED_RENDERER_WEBGL; return { canvas, gl, look: await makeLook(gl), soft: /swiftshader|llvmpipe|software|basic render/i.test(gl.getParameter(name ?? gl.RENDERER)) };
   })().catch(e => { G = null; throw e; });
 }
-async function prepare(g, head, look) { const who = await g.look.dress(look), h = await g.look.head(head, who.body).catch(e => { who.free(); throw e; }); return { who, near: { ...who, jobs: who.jobs.filter(j => !/^(bag|sling|tote)/.test(j.name)) } /* from near by straps are in the way */, head: h, free() { if (g.gl.isContextLost()) return; who.free(); h.free(); } }; }
+async function prepare(g, head, look) { const who = await g.look.dress(look), h = await g.look.head(head, who.body).catch(e => { who.free(); throw e; }); return { who, near: { ...who, jobs: who.jobs.filter(j => !/^(bag|sling|tote|muffs)/.test(j.name)) } /* from near by straps and headphones are in the way */, head: h, free() { if (g.gl.isContextLost()) return; who.free(); h.free(); } }; }
 
 // One picture of w x h into canvas g2, painted with k times as many pixels across. The person turns, light and camera stand still, as in a studio; more: laid on top of the last one, which was the same
 function paint(g, s, g2, w, h, k, v, pose, frames, more) {
