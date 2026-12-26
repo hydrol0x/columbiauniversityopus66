@@ -47,8 +47,8 @@ export async function openRoom(root, { characters, onChange, onWrong }) {
   }
   async function take(r, mine, fresh) {
     const look = dressed(r.look), size = { width: 198, height: 264 }, picture = await (scene?.plain ? Promise.reject(new Error('plain')) : still(r.head, { look, ...size })).catch(async () => { try { return await (await plainly()).still(look, null, size); } catch { return blank(); } }); if (mine !== job) return;
-    camera = r.camera || null; if (r.photo) { const near = photo(r.photo, true); photograph.classList.add('cut'); r.photo.close?.(); if (camera) camera = { ...camera, fov: 2 * Math.atan(Math.tan(camera.fov / 2) / near) }; } const was = got; got = { look, parts: r.parts, face: r.head, picture }; note.textContent = typeof r.tell === 'string' ? r.tell : ''; note.hidden = !note.textContent;
-    if (!scene) { const s = await open(r.head, look, camera); if (mine !== job) return s.stop(); scene = s; } else { await scene.set(r.head, look); if (fresh || !was) scene?.first(camera); } if (mine !== job) return; controls(); onChange(got);
+    camera = r.camera || null; if (r.photo) { const near = photo(r.photo, true); photograph.classList.add('cut'); r.photo.close?.(); if (camera) camera = { ...camera, fov: 2 * Math.atan(Math.tan(camera.fov / 2) / near) }; } const was = got; got = { look, parts: r.parts, face: r.head, picture }; if (!scene?.plain) note.textContent = '';
+    if (!scene?.plain) note.hidden = true; if (!scene) { const s = await open(r.head, look, camera); if (mine !== job) return s.stop(); scene = s; } else { await scene.set(r.head, look); if (fresh || !was) scene?.first(camera); } if (mine !== job) return; controls(); onChange(got);
   }
   function quiet() { scene?.stop(); scene = null; }
   async function run(f, what) {      // one after the other; what is asked for meanwhile is asked for once, at the end
