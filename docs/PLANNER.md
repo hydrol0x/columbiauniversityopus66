@@ -14,6 +14,12 @@ Truth there: sept:1538-1544: the granite kerb runs dead straight across the mout
 ## Proof wanted
 Plans from above of the whole campus before/after, the 24 worst junctions (all of flags group A among them) as aerial | before | after, then pictures from the game for 8 of them. Heights (z functions), collision, collisions with steps and the baked light must stay valid: say what must be baked anew.
 
+## Assumed, not measured (change them as soon as a film or photograph shows the place)
+- The way west of the stair between Hamilton and Journalism (x 76.3 to 78, y -149.6 to -145.6): bricks run on into it without a band across, as the twin of the eastern one (feb21 1312).
+- East of that stair (x 94 to 104.5, y -146 to -144.5): no band either, so that the bricks run on out of the eastern way. No film shows the ground there.
+- Lewisohn's court, the drain near (-89.7, -39.2): its north side mirrors the south side, which sept 1576 shows.
+- Every place in tools/paving_kept.json with the words "not checked" stands as it was drawn by hand; nobody has compared it with a film.
+
 LATER, after the campus: city pavements (three notes).
 - Morningside Drive, Amsterdam south of 116th (docs/flags/p4_views.txt on origin/claude/streets-p4): joints jump from slab to slab, tones like a chessboard, corner kerbs like a wedge.
 - Film oct23 640, 2290: stretches of 10 to 30 flags poured at one time have one tone and joints that run through; beside them, with a straight cut, an older tan stretch. So: lay stretches (house front by house front, or the strip at the kerb for itself), one number for age and mix each, one joint grid through strip and field.
