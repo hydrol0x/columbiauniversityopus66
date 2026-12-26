@@ -43,3 +43,4 @@
 @media (max-width:760px),(max-height:520px){.mine .whose{align-content:start;gap:8px;padding:34px 10px 0;font-size:16px;line-height:1.25}.mine .whose p span{display:none}.mine #headbodies{flex:none;flex-direction:column;width:100%}.mine #headbodies label{margin:-1px 0 0;border:0;border-top:1px solid var(--line)}.mine #headbodies span{padding:7px 6px}.mine:has(.whose) #headmaking{padding:8px 10px 10px;background:none}.mine:has(.whose) #headmaking p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}}
 /* While the camera runs nothing sticks over it */
 #panel:has(#turning) :is(.pair,.enter){position:static}
+#headmaking{pointer-events:none}      /* it lies over the question for the body in low windows, and took the clicks meant for the last answer */
