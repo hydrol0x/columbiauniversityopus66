@@ -160,3 +160,7 @@ IN PROGRESS: Claude (main session), 25 December, branches panes60, ground-dec25,
 - `--closed FILE` still lists 2340 places where one sees into a body and 1130 joints that do not meet. Not sorted yet into real faults and harmless ones; about 220 are new along lawns, litter and mulch round Hamilton and John Jay; Havemeyer (5 to 18) and CEPSR (32 to 45) rose too.
 - Fairchild: a sliver of daylight at the right end of the soffit over the entrance.
 - A recessed light sits across a joint of the soffit near the corner (flag 142).
+- Paving of the campus, what the second stage left: (58.3, -8.7) a notch of 13 cm at a slanting corner; (70.3, 15.2) east of Low, no film shows it; (-40.3, 123.9) and (53.4, -260.9) not looked at yet.
+- IN PROGRESS: side A, 26 December: speckle in rain, dry look of walls and pavement from above, yellow-green tree pits, bare pavements in snow on 112th to 114th Street, saw-tooth shadow under sills (branch night-wet); joints of slabs that stop in the middle, 111N08g, 111N09a, 111N09g, 112N06a (branch paving-2); equal bright crumbs and coloured outlines on pale brick near the eye (branch ones-dec26b). List: docs/flags/P6.md.
+- Riverside Church, door on West 122nd Street near (-304.65, 374): a low pier stands before the left half of the door. Look whether it belongs beside it.
+- 112N02a (-83, -423.4, looking 12 degrees): large jagged plates with bark on them hang before the camera. For whoever has the trees.
