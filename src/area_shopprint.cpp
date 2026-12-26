@@ -69,9 +69,9 @@ void chalk(MeshBuilder& b, float s, int v) {      // chalk on one side of the le
     Coat c; c.k = K_GHOST; c.t = {120, 122, 118}; c.a = .20f; c.far = 12; o.o = {0, s * (.03f + .50f * .2255f + .0072f), .52f}; coat(b, o, .50f, .84f, c);
 }
 void shopPrint(World& w) {
-    for (int k = 0; k < 4; k++) signProto(w, "sh_paper" + std::to_string(k), {10, 50}, [k](MeshBuilder& b, int l) { sheet(b, l, k); }); for (int k = 0; k < 2; k++) signProto(w, "sh_lease" + std::to_string(k), {30, 90, 260}, [k](MeshBuilder& b, int l) { lease(b, l, k); });
-    signProto(w, "sh_grade", {12, 60}, grade); for (int k = 0; k < 3; k++) signProto(w, "sh_hours" + std::to_string(k), {9, 45}, [k](MeshBuilder& b, int l) { hours(b, l, k); });
-    for (int k = 0; k < 2; k++) { signProto(w, "sh_menu" + std::to_string(k), {9, 45}, [k](MeshBuilder& b, int l) { menu(b, l, k); }); signProto(w, "sh_decal" + std::to_string(k), {14}, [k](MeshBuilder& b, int l) { decals(b, l, k); }); }
+    for (int k = 0; k < 4; k++) signProto(w, "sh_paper" + std::to_string(k), {14, 60}, [k](MeshBuilder& b, int l) { sheet(b, l, k); }); for (int k = 0; k < 2; k++) signProto(w, "sh_lease" + std::to_string(k), {30, 90, 260}, [k](MeshBuilder& b, int l) { lease(b, l, k); });
+    signProto(w, "sh_grade", {12, 60}, grade); for (int k = 0; k < 3; k++) signProto(w, "sh_hours" + std::to_string(k), {16, 60}, [k](MeshBuilder& b, int l) { hours(b, l, k); });
+    for (int k = 0; k < 2; k++) { signProto(w, "sh_menu" + std::to_string(k), {14, 60}, [k](MeshBuilder& b, int l) { menu(b, l, k); }); signProto(w, "sh_decal" + std::to_string(k), {14}, [k](MeshBuilder& b, int l) { decals(b, l, k); }); }
 }
 // ---- cloths on the fronts of Broadway south of 114th Street (feb21 1896 to 1912): two dark blue ones at the door of Hogan Hall, a red one at the branch library. Pictures on them are our own.
 // The cloth reaches from the wall (x = 0) to the west, z from its lower rod; of real polygons, since it stirs (area_cloth.cpp)
