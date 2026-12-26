@@ -113,6 +113,10 @@ Flags (`src/flags.cpp`, key P) write `flags/flags-DATE-TIME.zip`, one for each r
 - Occlusion culling in software (`src/occlude.cpp`), levels of detail and instancing for everything that repeats.
 - Temporal anti-aliasing, then a camera fitted to the film of the walk (below).
 
+**The still world far away** (`src/coarse.cpp`, switch `farworld`). Houses, ground and walls are one mesh without versions for the distance, and nine tenths of its triangles in a view have a side shorter than a pixel. So every square of 64 m gets two plainer lists of triangles over the same corners: neighbouring corners are drawn together as long as no surface moves by more than 3 or 8 cm, and as long as material, colour and the distances to the sides of the face (soot, joints) agree. A version serves from where its bound is .22 of a pixel. Shown on 130 views at the same moment with and without: outside of the view from the air no picture has more than one point in ten thousand that differs by more than 24 of 255; triangles fall by 14 to 25 %. To compare: a line `set farworld 0` in a list of shots. It costs 188 MB of indices and about 9 s at the first start on four threads, after that it is kept.
+
+A few hidden triangles between two visible pieces are drawn along, which spares a draw (`GAP` in `render.cpp`), and a thing that stands in view in two versions is drawn in the finer one alone where that adds fewer than 15,000 triangles (`arrange` in `lists.cpp`).
+
 ### The camera
 
 `shaders/post.frag` turns light into the picture; its numbers live in `kPresets`, `struct Lens` and `glareWeights` in `src/render.cpp`. They come from `tools/light_fit.py`, which compares distributions of colour (by hour, distance and material) in about 90 frames of the film with the same views rendered.

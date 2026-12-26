@@ -54,6 +54,9 @@ void Renderer::arrange(List& l, const std::vector<Pick>& from, const vec4* pl, c
         for (auto& r : R) { if (r.turn < 2 || r.b - r.a < 2) { for (size_t k = r.a; k < r.b; k++) out[to++] = l.pick[k]; continue; } size_t at[65] = {}; for (size_t k = r.a; k < r.b; k++) at[band[k] + 1]++; for (int k = 0; k < 64; k++) at[k + 1] += at[k]; for (size_t k = r.a; k < r.b; k++) out[to + at[band[k]]++] = l.pick[k]; to += r.b - r.a; }
         l.pick.swap(out);
     }
+    if (eye) for (size_t a = 0, b; a < l.pick.size(); a = b) {      // a thing that stands in view in two versions, the farther one a few times only: those are drawn in the finer one too, which spares a draw
+        for (b = a + 1; b < l.pick.size() && l.pick[b].as() == l.pick[a].as() && l.pick[b].mesh == l.pick[a].mesh; b++) {} if (kindP[l.pick[a].proto] == 3 || world->protos[l.pick[a].proto].body > 0) continue; size_t left = 15000; int now = l.pick[a].lod;
+        for (size_t c = a, e; c < b; c = e) { size_t n = 0; for (e = c; e < b && l.pick[e].lod == l.pick[c].lod; e++) n += l.pick[e].n; if (l.pick[c].lod == now) continue; const auto& G = pg[l.pick[a].as()]; const size_t more = n * (std::max(G.count[now], G.count[l.pick[c].lod]) - G.count[l.pick[c].lod]) / 3; if (more <= left) { left -= more; for (size_t q = c; q < e; q++) l.pick[q].lod = now; } else now = l.pick[c].lod; } }
     l.draws.clear(); l.n = 0; for (auto& p : l.pick) { if (l.draws.empty() || l.draws.back().proto != int(p.as()) || l.draws.back().lod != p.lod) l.draws.push_back({int(p.as()), p.lod, l.n, 0}); l.draws.back().count += p.n; l.n += p.n; }
 }
 void Renderer::send(List** l, size_t n, GLuint& to) {      // the copies of all lists, one behind the other
