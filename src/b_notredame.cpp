@@ -1,6 +1,8 @@
 // The Church of Notre Dame, Morningside Drive at 114th Street (BIN 1056039; Dans & Otto 1910, Cross & Cross 1914 to 1928): a Greek cross of pale stone with a portico of four fluted Corinthian columns to the
 // east, the same motif in pilasters to the south, a band of swags round the whole building, a round apse to the west and the low octagon that stands in place of the dome that was never built;
 // and its rectory (1056038), three storeys of grey brick and stone with a rounded corner. Plan and heights from the survey, the rest after the reports LP-0301 and LP-0300 and the aerial picture.
+#include <map>
+#include <string>
 #include "frontkit.h"
 #include "doorkit.h"
 #include "blocks.h"
@@ -10,6 +12,8 @@ using namespace fk;
 void stairFlight(MeshBuilder& b, float x0, float y0, float x1, float y1, char d, float a0, float a1, float b0, float b1, Mat m, float rise);
 void notreDameParts(World& w); void notreDameDoors(World& w, fk::Front& F, float c, float zp, float zc); void notreDameSteps(World& w, fk::Front& F, float c, float zp);      // b_notredame_front.cpp
 namespace {
+// a window of the houses with the dark of a church behind its glass: with a room of its own it showed a sitting room, and by night the daylight in it
+const char* churchPane(World& w, const char* n) { static std::map<std::string, std::string> M; std::string& q = M[n]; if (q.empty()) { q = std::string(n) + "_ch"; const int k = w.proto(n); if (k < 0) { q = n; return q.c_str(); } Proto p = w.protos[size_t(k)]; p.name = q; for (auto& l : p.lod) for (auto& v : l.v) if (v.mat == M_GLASS) v.ex[3] = 61; w.addProto(std::move(p)); } return q.c_str(); }
 const Tint S{226, 220, 206}, SD{204, 198, 184}, DARK{60, 62, 60}, CU{176, 212, 190}; const Mat ST = M_LIMESTONE;
 const float ZP = 38.68f, ZC = 50.4f, ZE = 53.1f, ZA = 56.1f;      // platform, top of the order, top of the entablature, top of the attic
 void parts(World& w) {
@@ -28,7 +32,7 @@ void church(World& w) {
         if (s == 1) { o = {{c, 1.44f, ZP, ZP + 6.0f}, {c - 4.73f, 1.05f, ZP, ZP + 4.0f}, {c + 4.73f, 1.05f, ZP, ZP + 4.0f}, {c - 4.73f, .85f, ZP + 5.95f, ZP + 9.20f, true}, {c + 4.73f, .85f, ZP + 5.95f, ZP + 9.20f, true}, {2.2f, .75f, 43.0f, 47.f, true}, {L - 2.2f, .75f, 43.0f, 47.f, true}}; } else if (s == 0) { o = {{c, 2.3f, 43.2f, 49.2f, true}, {c - 4.6f, .8f, 42.6f, 46.8f, true}, {c + 4.6f, .8f, 42.6f, 46.8f, true}, {2.6f, .75f, 43.0f, 47.f, true}, {L - 2.6f, .75f, 43.0f, 47.f, true}}; } else if (s == 2) o = {{L / 2, 2.3f, 43.2f, 49.2f, true}, {4.f, .75f, 43.f, 47.f, true}, {L - 4.f, .75f, 43.f, 47.f, true}};
         const float yc = 0; mas::Rustic r; r.ch = .55f; r.len = 1.5f; r.d = .05f; r.bev = .035f; r.t = S; r.vary = .05f; if (s != 3) { std::vector<Op> cut; for (auto& q : o) if (q.z0 < ZP + .1f) cut.push_back(q); F.wall(0, L, g, ZP + 1.f, cut, ST, SD, .6f, .0f, .55f); { std::vector<Op> q = cut; std::sort(q.begin(), q.end(), [](const Op& i, const Op& j) { return i.x < j.x; }); float x = 0; if (s == 1) { F.band(ZP + .75f, .35f, .14f, ST, S, 0, c - 7.75f); x = c + 7.75f; q.clear(); } for (auto& d : q) { F.band(ZP + .75f, .35f, .14f, ST, S, x, d.x - d.hw - .27f); x = d.x + d.hw + .27f; } F.band(ZP + .75f, .35f, .14f, ST, S, x, L); }      // the ledge of the plinth ends at the frames of the doors
             F.wall(0, L, ZP + 1.f, ZC, o, ST, S, .6f, yc, .55f); } else F.wall(0, L, g, ZC, {}, ST, SD, 0, 0, .55f);
-        for (auto& q : o) { if (s == 1 && std::fabs(q.x - c) < 6) continue; F.win(q.arch ? "win_archgrid" : "win_grid23", q, .5f, DARK); F.trim(q.arch ? q.hw > 2 ? "tr_archwide" : "tr_arch" : "tr_flat", q, S); }
+        for (auto& q : o) { if (s == 1 && std::fabs(q.x - c) < 6) continue; F.win(churchPane(w, q.arch ? "win_archgrid" : "win_grid23"), q, .5f, DARK); F.trim(q.arch ? q.hw > 2 ? "tr_archwide" : "tr_arch" : "tr_flat", q, S); }
         if (s == 1) for (float e : {-6.82f, -2.65f, 2.65f, 6.82f}) pilaster(F, c + e, .52f, 0, ZP, ZC); for (float e : {.62f, L - .62f}) if (s != 3) pilaster(F, e, .56f, 0, ZP + 1.1f, ZC); if (front && s == 1) notreDameDoors(w, F, c, ZP, ZC);
         F.wall(0, L, ZE, ZA - .3f, {}, ST, S, 0, .35f, .56f); F.band(ZA - .35f, .35f, .16f, ST, S, 0, L, .35f); }
     // entablature with swags in its frieze round the cross; the two projecting fronts

@@ -50,6 +50,8 @@ void hospitalHoles(World& w) { paveHoles(w, 148, -416, 352, -196, 60);
     turn({"closedrive"}, "concrete", {{264.6f, -493.f}, {270.69f, -493.f}, {270.69f, -487.8f}, {264.6f, -487.8f}});      // the walk to the Town Building goes on to its steps
     turn({"concrete"}, "closedrive", {{349.4f, -482.f}, {364.f, -482.f}, {364.f, -466.f}, {349.4f, -466.f}});      // the path up from the gate on Morningside Drive: asphalt; as flags it showed stubs of joints on a slope that no flag would follow
     turn({"sidewalk"}, "lawn", {{150.35f, -577.17f}, {167.8f, -577.41f}, {167.8f, -574.f}, {150.35f, -574.f}});      // a stub of the survey's pavement that stuck into the lawn before Synod House
+    for (float y : {-492.f, -556.f}) turn({"lawn", "leafbed"}, "sidewalk", {{143.f, y}, {150.55f, y}, {150.55f, y + 28}, {143.f, y + 28}});      // no tongues of grass between the drives and the flags outside the railing
+    turn({"lawn"}, "bedsoil", {{274.9f, -533.5f}, {276.95f, -533.5f}, {276.95f, -498.2f}, {274.9f, -498.2f}});      // bed of the shrubs along the bishop's house
     turn({"lawn", "leafbed"}, "sidewalk", {{168.05f, -579.f}, {214.4f, -579.f}, {214.4f, -575.7f}, {168.05f, -575.7f}});      // on 110th Street the flags run up to the wall of Synod House (photographs from the avenue)
     turn({"lawn"}, "bedsoil", {{-73.6f, -188.7f}, {-50.8f, -188.7f}, {-50.8f, -186.45f}, {-73.6f, -186.45f}});      // bark before the lawn's fence opposite Lerner (sept 190; area_sitwalls.cpp)
     

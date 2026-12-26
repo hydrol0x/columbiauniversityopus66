@@ -3,6 +3,7 @@
 // pale brick in a frame of light bands and piers; and the two towers of 1974-75 south of the street: dark brown brick folded into many piers, with the windows in narrow upright strips. What the film does not show (the south fronts, the ground floors) follows the parts it shows.
 // Below: the foot of the cathedral close along the street, which the plan of the close drew as beds of leaves standing on edge: bare schist.
 #include "frontkit.h"
+void leafPiece(const SurfTri& t);      // area_p4edges.cpp
 void rockFace(World& w, std::array<vec3, 3> p, std::array<vec3, 3> n, std::array<float, 3> f);      // area_morningside.cpp
 namespace {
 using namespace fk;
@@ -100,6 +101,6 @@ void closeRocks(World& w) {
     std::map<std::array<int, 3>, vec3> N; std::map<std::array<int, 3>, bool> S; auto key = [](vec3 p) { return std::array<int, 3>{int(std::lround(p.x * 100)), int(std::lround(p.y * 100)), p.y < -574 && p.x < 294 ? 0 : int(std::lround(p.z * 25))}; };      /* along 110th Street the heights of one point differ by a hair from tile to tile: it is one point */ for (auto& p : soft) S[key(p)] = true;
     for (auto& r : rocks) { vec3 n = cross(r.p[1] - r.p[0], r.p[2] - r.p[0]); if (n.z < 0) { std::swap(r.p[1], r.p[2]); n = -n; } for (auto& p : r.p) N[key(p)] += n; }
     std::vector<std::array<vec3, 3>> street, bank; w.st.frame({0, 0, 0}); for (size_t i = 0; i < rocks.size(); i++) { auto& r = rocks[i]; std::array<vec3, 3> n; std::array<float, 3> f; for (size_t k = 0; k < 3; k++) { n[k] = normalize(N[key(r.p[k])]); f[k] = flat[i * 3 + k] ? .05f : S.count(key(r.p[k])) ? .15f : 1.f; }
-        const vec3 mid = (r.p[0] + r.p[1] + r.p[2]) * (1 / 3.f); if (mid.y < -574.f && mid.x < 292) street.push_back(r.p); else if (mid.x > 338 && mid.y < -466) { for (vec3& p : r.p) p = p - vec3{.966f, .2588f, 0} * .24f; bank.push_back(r.p); } else rockFace(w, r.p, n, f); }
+        const vec3 mid = (r.p[0] + r.p[1] + r.p[2]) * (1 / 3.f); if (mid.y < -574.f && mid.x < 292) street.push_back(r.p); else if (const vec3 fn = cross(r.p[1] - r.p[0], r.p[2] - r.p[0]); mid.x > 338 && mid.y < -466 && fn.z > .82f * length(fn)) leafPiece({r.p[0], r.p[1], r.p[2]}); /* gentle: earth and leaves lie on it */ else if (mid.x > 338 && mid.y < -466) { for (vec3& p : r.p) p = p - vec3{.966f, .2588f, 0} * .24f; bank.push_back(r.p); } else rockFace(w, r.p, n, f); }
     { const int a = ledgeRock(w, street, {196, -577}, {1, 0}, {0, -1}), b = ledgeRock(w, bank, {357, -466}, {.2588f, -.966f}, {.966f, .2588f}); fprintf(stderr, "close: schist in %d blocks along 110th Street, %d above the Drive\n", a, b); } w.st.tint = {}; fprintf(stderr, "close: %zu steep pieces of ground as rock\n", rocks.size()); rocks.clear(); soft.clear();
 }
