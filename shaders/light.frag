@@ -142,6 +142,13 @@ void main() {
 #ifdef DBGAMB
     o = vec4(amb, 1.); return;
 #endif
+#ifndef NOSSR
+    if (WET > 0. && !pane && who == 0 && rough < .42 && cls < 2) {      // on wet ground every point asks for one ray of a wide lobe: what its neighbours in the same plane found is put together, very bright finds count less, or single rays stand there as white specks
+        vec2 z = vec2(textureSize(uSSR, 0)); float r = mix(1.2, 4.5, sat(rough * 3.6 - .15)), W = 0.; vec4 s = vec4(0.);
+        for (int i = 0; i < 9; i++) { vec2 t = vUV + (i == 0 ? vec2(0.) : vogel(i, 9, rnd) * r) / z; if (any(lessThan(t, vec2(0.))) || any(greaterThan(t, vec2(1.)))) continue; vec3 D = worldPos(t, textureLod(uDepth, t, 0.).r) - P; vec4 q = textureLod(uSSR, t, 0.); float w = exp(-abs(dot(D, N)) / (.02 + .15 * length(D) + .001 * dist)) / (1. + max(q.r, max(q.g, q.b)) * q.a); s += vec4(q.rgb * q.a, q.a) * w; W += w; }
+        ssr = W > 0. && s.a > 1e-4 ? vec4(s.rgb / s.a, s.a / W) : vec4(0.);
+    }
+#endif
     if (who > 0) ssr.a = 0.; /* skin is no mirror: the picture's own reflection drew white curls on faces */ env = mix(env * so, ssr.rgb, ssr.a); 
 #ifndef NOSPEC
     if (!pane) col += env * spec * (crown ? mix(.50, .32, gold) : cls == 2 ? .22 - .15 * uHour.w : who == 2 ? .7 : who == 1 ? .42 : 1.);      // panes: mirror.frag
