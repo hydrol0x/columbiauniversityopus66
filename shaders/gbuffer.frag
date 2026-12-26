@@ -387,7 +387,7 @@ void main() {
 #endif
    else if (isMetal(mat) && !ONCAR) { metalwork(mat, gN, T, B, dist, tint, m0.rgb, vec2(abs(m1.y), m1.z), N, ao, alb, rough, metal); closeMetal(mat, alb, N, rough);
 #ifdef INST
-        if (IS(PAINTM) && doorPart()) doorPaint(doorAt(vL), vLN, gN, tint, dist, alb, rough, N, ao); if (IS(PAINTM) && metalPart()) doorMetal(doorAt(vL), vLN, gN, tint, dist, alb, rough, metal, N, ao); if (IS(ALUM) && abs(vE.w - .953) < .001) doorSteel(vL, vLN, dist, alb, rough);
+        if (IS(PAINTM) && doorPart()) doorPaint(doorAt(vL), vLN, gN, tint, dist, alb, rough, N, ao); if (IS(PAINTM) && metalPart()) doorMetal(doorAt(vL), vLN, gN, tint, dist, alb, rough, metal, N, ao); if (IS(ALUM) && abs(vE.w - .953) < .001) { doorSteel(vL, vLN, dist, alb, rough); metal = .40; }
 #endif
 #ifndef INST
         if (IS(SASHM) && vE.y > .3 && vE.y < .4 && vE.z > .01 && vE.w > .01) {      // bars (MeshBuilder::bars): gratings, louvres. How much of the pixel they cover is worked out, so they turn into an even tone with the distance; as geometry they flashed in black bands while one walked
