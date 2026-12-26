@@ -5,6 +5,7 @@
 #include "campus.h"
 #include "railkit.h"
 #include "masonry.h"
+void airSpot(World& w, vec3 p, float yaw, float wide, float out);      // aircon.cpp
 namespace {
 const float XC = 58.1f, YC = -33.41f, ZG = 45.3f, ZB = 54.82f, ZC = 55.02f, ZD = 58.17f;                 // centre, below ground, top of brick, top of cornice, roof deck
 const float XW = 46.72f, XA = 49.03f, XB = 67.17f, XE = 69.85f, YS = -42.16f, YSB = -43.28f, YN = -24.84f, YNB = -23.50f, YA = -37.48f, YB = -29.34f, BX0 = 54.39f, BX1 = 61.77f;
@@ -126,11 +127,8 @@ void vent(World& w, vec3 c, vec3 s, float sl) {
     m.tint = CU; vec3 f = s * .10f - up * (.10f * sl), l = up * .035f; m.quad(B + f - t * (hw + .07f) + l, B + f + t * (hw + .07f) + l, B + t * (hw + .07f) + l * 1.6f, B - t * (hw + .07f) + l * 1.6f, M_COPPER); m.quad(B + f - t * (hw + .07f) - l, B + f + t * (hw + .07f) - l, B + f + t * (hw + .07f) + l, B + f - t * (hw + .07f) + l, M_COPPER);
     vec3 a = A + s * .10f + up * .012f, r = R + up * .02f; for (int e = -1; e <= 1; e += 2) { vec3 o = t * (e * .075f) - up * .05f; if (e > 0) m.quad(a, a + o, r + o, r, M_COPPER); else m.quad(a + o, a, r, r + o, M_COPPER); } m.tint = {};
 }
-// window air conditioner: pale case, dark grille, x its middle, z its foot
-void acUnit(World& w, const Face& f, float x, float z, float wd, float y = 0) {
-    MeshBuilder& b = w.st; b.frame({f.o.x, f.o.y, 0}, f.yaw); const float h = wd * .72f, d = wd * .72f, y0 = y - d; b.tint = {158, 156, 153}; b.box({x - wd / 2, y0, z}, {x + wd / 2, y + .1f, z + h}, M_PAINT); b.tint = {84, 86, 90}; b.box({x - wd / 2 + .04f, y0 - .012f, z + .04f}, {x + wd / 2 - .04f, y0, z + h - .05f}, M_PAINT, 8); b.tint = {150, 150, 148}; for (int k = 1; k < 6; k++) { float v = z + .04f + (h - .09f) * k / 6; b.box({x - wd / 2 + .05f, y0 - .018f, v - .004f}, {x + wd / 2 - .05f, y0 - .01f, v + .004f}, M_PAINT, 8); }
-    for (int s = -1; s <= 1; s += 2) for (int k = 0; k < 3; k++) { b.tint = {92, 94, 96}; float v = z + h * (.25f + .2f * k); b.box({x + s * wd / 2 - .006f, y0 + .06f, v}, {x + s * wd / 2 + .006f, y0 + d * .6f, v + h * .08f}, M_PAINT); } b.tint = {}; b.frame({0, 0, 0});
-}
+// window air conditioner, x its middle, z its foot (aircon.cpp)
+void acUnit(World& w, const Face& f, float x, float z, float wd, float y = 0) { airSpot(w, vec3{f.o.x, f.o.y, 0} + vec3{std::cos(f.yaw) * x - std::sin(f.yaw) * y, std::sin(f.yaw) * x + std::cos(f.yaw) * y, z}, f.yaw, wd, wd * .72f); w.st.tint = {}; w.st.frame({0, 0, 0}); }
 // a lit room behind clear glass: cream walls under a white ceiling with a few bulbs; vertices with zero ambient occlusion carry their own light
 void litRoom(World& w, const Face& f, float x, float hw, float z0, float z1, float g, bool hall) {
     MeshBuilder& b = w.st; b.frame({f.o.x, f.o.y, 0}, f.yaw); const float X0 = std::max(.1f, x - hw - (hall ? .5f : 1.1f)), X1 = std::min(f.len - .1f, x + hw + (hall ? .5f : 1.3f)), Y0 = .22f, Y1 = hall ? 4.5f : 3.4f, ZF = 46.75f, ZT = 50.6f;

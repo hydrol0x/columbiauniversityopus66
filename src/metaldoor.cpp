@@ -51,6 +51,9 @@ void build(MeshBuilder& m, const Spec& s, int l) {
         } else ring(X0 - F, X1 + F, 0, H + F, 11, true); }
     if (s.drip && l < 2) { k.t = tr; k.level(X0 - F - .03f, X1 + F + .03f, H + F + .012f, {{0, -s.fy}, {-.012f, -s.fy - .036f, 255, ARRIS}, {-.010f, -s.fy - .038f}, {.022f, -s.fy - .001f}, {.034f, -s.fy}}); }
     const bool flush = s.rows.empty(); const float P = flush ? s.w / s.leaves / 2 : s.stile;
+    if (l < 2) {      // the gaps round the leaves are dark: brushes and shadow stand in them a little behind the face; over the joint of two leaves of sheet a flat bar, which leaves a shadow of its own
+        auto dark = [&](float a, float b, float z0, float z1, float y) { m.tint = {13, 13, 13}; m.quad({a, y, z0}, {b, y, z0}, {b, y, z1}, {a, y, z1}, M_RUBBER); }; const float yd = .0045f; dark(X0 - .001f, X0 + gap + .001f, zf, H, yd); dark(X1 - gap - .001f, X1 + .001f, zf, H, yd); dark(X0, X1, H - gap - .001f, H + .001f, yd); if (s.leaves == 2 && !flush) dark(-gap / 2 - .001f, gap / 2 + .001f, zf, H - gap, yd);
+        if (s.leaves == 2 && flush) { dark(-.0215f, -.0165f, zf + .01f, H - .012f, -.0006f); k.t = {uint8_t(s.tint.r * .95f), uint8_t(s.tint.g * .95f), uint8_t(s.tint.b * .94f)}; k.upright(0, zf + .012f, H - .014f, {{-.017f, 0}, {-.017f, -.0045f, 255, ARRIS}, {-.016f, -.0055f}, {.025f, -.0055f, 255, ARRIS}, {.026f, -.0045f}, {.026f, 0}}); } m.tint = {}; }
     for (int q = 0; q < s.leaves; q++) {
         const float sd = s.leaves == 2 ? (q ? 1.f : -1.f) : float(s.hand), x0 = s.leaves == 2 ? (q ? gap / 2 : X0 + gap) : X0 + gap, x1 = s.leaves == 2 ? (q ? X1 - gap : -gap / 2) : X1 - gap, z0 = zf, z1 = H - gap, e = l ? 0.f : .0016f; k.t = s.tint; const size_t lv = m.v.size(), li = m.i.size();
         if (l == 0) k.rim(x0, x1, z0, z1, {{0, T, 110}, {0, .0016f, 255, ARRIS}, {.0005f, .0005f, 255, ARRIS}, {.0016f, 0}}); else if (l == 1) k.rim(x0, x1, z0, z1, {{0, T, 150}, {0, 0}});
