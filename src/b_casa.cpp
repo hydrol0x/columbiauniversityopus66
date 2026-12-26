@@ -252,10 +252,10 @@ void southFront(World& w) {
 }
 void brick(Fc& F, float x0, float x1, float z0, float z1, std::vector<Opening> op, float rv) { auto& b = F.b; if (F.len > 20) for (auto& o : op) { o.hw += .02f; o.z0 -= .02f; o.z1 += .02f; }      // the stone frames line the openings of the long wall
      F.in(BRK); size_t v0 = b.v.size(); b.wall(x0, x1, z0, z1, op, rv, M_BRICK_BUFF); for (size_t i = v0; i < b.v.size(); i++) b.v[i].ex[0] = uint8_t(clampf((ZC - b.v[i].p.z) * (127 / 8.f), 0, 127));
-    if (F.len > 20) {      // the darker bricks strewn in it, one in thirteen, more in some places than in others (photograph of 2009). Each lies on a brick of the sheet: the same rows and heads as brickPick() in shaders/facade.glsl
+    if (F.len > 20) {      // the darker bricks strewn in it, one in sixteen, singly or two together, of many tones, more in some places than in others (photograph of 2009). Each lies on a brick of the sheet: the same rows and heads as brickPick() in shaders/facade.glsl
         const float PX = 2.365f / 11, PZ = 2.365f / 36, u0 = F.f.o.x * std::cos(F.f.yaw) + F.f.o.y * std::sin(F.f.yaw), j = .005f; const size_t v1 = b.v.size();
-        for (int k = int(std::ceil(z0 / PZ)); (k + 1) * PZ < z1; k++) { const bool heads = k % 6 == 5; const float w = heads ? PX / 2 : PX, s = k & 1 ? PX / 2 : 0; for (int i = int(std::ceil((x0 + u0 - s) / w)); s + (i + 1) * w - u0 < x1; i++) { const float a = s + i * w - u0, zb = k * PZ; if (hashf(i + 4000, k) > .02f + .13f * fbm2(a * .55f + 7, zb * .8f, 2)) continue;
-            bool out = true; for (const Opening& o : op) out &= a + w < o.x - o.hw - .29f || a > o.x + o.hw + .29f || zb + PZ < o.z0 - .16f || zb > o.z1 + .29f; if (!out) continue; const float q = .60f + .22f * hashf(i + 9000, k); b.tint = {uint8_t(BRK.r * q), uint8_t(BRK.g * q * .97f), uint8_t(BRK.b * q * .94f)}; b.quad({a + j, -.0015f, zb + j}, {a + w - j, -.0015f, zb + j}, {a + w - j, -.0015f, zb + PZ - j}, {a + j, -.0015f, zb + PZ - j}, M_BRICK_BUFF); } }
+        for (int k = int(std::ceil(z0 / PZ)); (k + 1) * PZ < z1; k++) { const bool heads = k % 6 == 5; const float w = heads ? PX / 2 : PX, s = k & 1 ? PX / 2 : 0; for (int i = int(std::ceil((x0 + u0 - s) / w)), run = 0; s + (i + 1) * w - u0 < x1; i++) { const float a = s + i * w - u0, zb = k * PZ; if (run > 1 || hashf(i + 4000, k) > (heads ? 1.6f : 1.f) * (.015f + .095f * fbm2(a * .55f + 7, zb * .8f, 2))) { run = 0; continue; } run++;
+            bool out = true; for (const Opening& o : op) out &= a + w < o.x - o.hw - .29f || a > o.x + o.hw + .29f || zb + PZ < o.z0 - .16f || zb > o.z1 + .29f; if (!out) continue; const float q = .74f + .23f * hashf(i + 9000, k), wm = .05f * (hashf(i + 2000, k) - .5f); b.tint = {uint8_t(BRK.r * q * (1 + wm)), uint8_t(BRK.g * q * .985f), uint8_t(BRK.b * q * (.97f - wm))}; b.quad({a + j, -.0015f, zb + j}, {a + w - j, -.0015f, zb + j}, {a + w - j, -.0015f, zb + PZ - j}, {a + j, -.0015f, zb + PZ - j}, M_BRICK_BUFF); } }
         for (size_t i = v1; i < b.v.size(); i++) b.v[i].ex[0] = uint8_t(clampf((ZC - b.v[i].p.z) * (127 / 8.f), 0, 127)); }
     b.tint = ST; }
 void eastAndNorth(World& w) {
@@ -329,11 +329,26 @@ void belvedere(World& w) {                                               // five
     const float e = .82f; boxW(w, {xf - e, yc - hl - e, zt}, {xb + e, yc + hl + e, zt + .07f}, M_WOOD, {92, 82, 76}, 32); boxW(w, {xf - e - .03f, yc - hl - e - .03f, zt + .05f}, {xb + e + .03f, yc + hl + e + .03f, zt + .14f}, M_WOOD, {104, 98, 92}, 0); for (int k = 0; k < 22; k++) { float y = yc - hl - .6f + (2 * hl + 1.2f) * k / 21; boxW(w, {xf - e + .06f, y - .05f, zt - .10f}, {xf, y + .05f, zt + .01f}, M_WOOD, {86, 76, 70}, 32 | 2); } for (int k = 0; k < 9; k++) { float x = xf + .1f + (xb - xf - .2f) * k / 8; for (float s : {-1.f, 1.f}) boxW(w, {x - .05f, s < 0 ? yc - hl - e + .06f : yc + hl, zt - .10f}, {x + .05f, s < 0 ? yc - hl : yc + hl + e - .06f, zt + .01f}, M_WOOD, {86, 76, 70}, 32); }
     hip(b, xf - e - .05f, yc - hl - e - .05f, xb + e + .05f, yc + hl + e + .05f, zt + .15f, .60f, TILE2, 31);
 }
+// Behind the last dormer, over the north-east corner, stands a small tower of the wall's brick under a low copper hip; from it a row of four windows in brick runs west along the north eave (photographs of 2009 and 2010).
+// Its breadth is the break in the city's model of the north wall, depth and heights are scaled from the photograph of 2010.
+void stairHead(World& w) {
+    auto& b = w.st; const float xa = 157.62f, xb = X1 - .05f, ya = 15.45f, yb = Y1 - .10f, zf = 65.95f, ze = 70.45f; struct S { vec2 o; float yaw, len; }; const S side[4] = {{{xa, ya}, 0, xb - xa}, {{xb, ya}, PI / 2, yb - ya}, {{xb, yb}, PI, xb - xa}, {{xa, yb}, -PI / 2, yb - ya}};
+    for (int k = 0; k < 4; k++) { const S& s = side[k]; Fc F{{{s.o.x, s.o.y, 0}, s.yaw, s.len}, w, b, s.len}; const float x = s.len / 2, hw = .30f, z0 = 69.0f, z1 = 69.75f, m = .13f; brick(F, 0, s.len, zf, ze, {op(x, z0, z1, hw)}, .20f); F.in(mul(ST, 1.06f));
+        for (int e = -1; e <= 1; e += 2) { const float a = e < 0 ? x - hw - m : x + hw; b.box({a, -.025f, z0 - m}, {a + m, .01f, z1 + m}, L, NOB); } b.box({x - hw, -.025f, z1}, {x + hw, .01f, z1 + m}, L, NOB | 1 | 2); b.box({x - hw, -.045f, z0 - m}, {x + hw, .01f, z0}, L, NOB | 1 | 2);
+        F.in({}); b.quad({x - hw, .17f, z0}, {x + hw, .17f, z0}, {x + hw, .17f, z1}, {x - hw, .17f, z1}, M_GLASS); F.in(SA); for (float q : {-hw, -.02f, hw - .04f}) b.box({x + q, .13f, z0}, {x + q + .04f, .18f, z1}, M_SASH, NOB | 16 | 32); for (float z : {z0, (z0 + z1) / 2 - .02f, z1 - .04f}) b.box({x - hw, .135f, z}, {x + hw, .18f, z + .04f}, M_SASH, NOB | 1 | 2); }
+    const float o = .48f, c = .08f; b.frame({0, 0, 0}); b.tint = mul(MINT, .86f); b.box({xa - o + c, ya - o + c, ze - .02f}, {xb + o - c, yb + o - c, ze + .08f}, M_PAINT, 32); b.tint = MINT; b.box({xa - o, ya - o, ze + .08f}, {xb + o, yb + o, ze + .24f}, M_PAINT, 32);
+    { const float z = ze + .24f, cx = (xa + xb) / 2, h = .62f, hx = (xb - xa) / 2 + o; const vec3 A{xa - o, ya - o, z}, B{xb + o, ya - o, z}, Cc{xb + o, yb + o, z}, D{xa - o, yb + o, z}, P{cx, ya - o + hx, z + h}, Q{cx, yb + o - hx, z + h}; b.tint = mul(MINT, 1.06f); b.tri(A, B, P, M_PAINT); b.quad(B, Cc, Q, P, M_PAINT); b.tri(Cc, D, Q, M_PAINT); b.quad(D, A, P, Q, M_PAINT); b.tint = mul(MINT, .94f); for (auto& e : {std::pair<vec3, vec3>{A, P}, {B, P}, {Cc, Q}, {D, Q}, {P, Q}}) b.cyl(e.first, e.second, .028f, .028f, 5, M_PAINT, false); }
+    // the row of windows
+    const float wl = 5.9f, zt = 68.15f, y = Y1 - .35f, back = 3.1f; Fc F{{{xa, y, 0}, PI, wl}, w, b, wl}; std::vector<Opening> W; for (int k = 0; k < 4; k++) W.push_back(op(.75f + 1.38f * k, 66.75f, 67.92f, .42f)); brick(F, 0, wl, 66.0f, zt, W, .16f);
+    for (auto& q : W) { F.in({}); b.quad({q.x - q.hw, .13f, q.z0}, {q.x + q.hw, .13f, q.z0}, {q.x + q.hw, .13f, q.z1}, {q.x - q.hw, .13f, q.z1}, M_GLASS); F.in(SA); const float zm = (q.z0 + q.z1) / 2; for (float u : {-q.hw, q.hw - .06f}) b.box({q.x + u, .07f, q.z0}, {q.x + u + .06f, .14f, q.z1}, M_SASH, NOB | 16 | 32); for (float z : {q.z0, zm - .025f, q.z1 - .05f}) b.box({q.x - q.hw, .08f, z}, {q.x + q.hw, .14f, z + .05f}, M_SASH, NOB | 1 | 2); for (float u : {-.13f, .13f}) b.box({q.x + u - .011f, .10f, q.z0}, {q.x + u + .011f, .13f, q.z1}, M_SASH, NOB | 16 | 32); }
+    F.in(BRK); b.quad({wl, 0, 66.0f}, {wl, back, 66.0f}, {wl, back, zt}, {wl, 0, zt}, M_BRICK_BUFF); F.in(MINT); b.box({0, -.14f, zt}, {wl + .14f, back, zt + .12f}, M_PAINT, 1);
+    b.frame({0, 0, 0}); b.tint = {};
+}
 void roof(World& w) {
     const float o = .85f, z = 65.72f, k = .70f; hip(w.st, X0 - o, Y0 - o, X1 + o, Y1 + o, z, k, TILE, 7); auto at = [&](float d) { return z + (d + o) * k; };
     for (float s : {AX[0], AX[4]}) dormer(w, X0 + .55f, Y1 - s, -PI / 2, at(.55f), false, true);
-    for (int e = 0; e < 8; e++) if (e != 5) dormer(w, X1 - .30f, Y0 + 3.55f + 3.293f * e, PI / 2, at(.30f), e == 3);
-    belvedere(w); chimney(w, 155.9f, 12.2f, 69.0f, 72.0f, 1.0f, 1.1f);
+    for (int e = 0; e < 7; e++) dormer(w, X1 - .30f, Y0 + 3.55f + 3.293f * e, PI / 2, at(.30f), e == 3);
+    belvedere(w); stairHead(w);
 }
 void build(World& w) {
     Building* b = hero(w, 1059496); if (!b) return; b->hero = true; parts(w); westFront(w); southFront(w); eastAndNorth(w); mouldings(w); roof(w); w.st.frame({0, 0, 0}); w.st.tint = {};
