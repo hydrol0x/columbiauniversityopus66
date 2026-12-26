@@ -57,6 +57,8 @@ def leaf():
         for p, q in bars: cbox(b, ((p + q) / 2, y1, .5), ((q - p) / 2, .028, .5))
         for p, q in zs:
             for u, v in X: cbox(b, ((u + v) / 2, y1 + .0005, (p + q) / 2), ((v - u) / 2, .027, (q - p) / 2))
+        for a, c in Z:      # the ground of each panel as a plate of its own: its corners lie in the open and not under the frame, where their shade was black
+            for u, v in X: cbox(b, ((u + v) / 2, -.0335, (a + c) / 2), ((v - u) / 2 - .010, .006, (c - a) / 2 - .0028))
         if l == 0:
             for a, c in Z:      # a thin roll round every panel, standing over the frame
                 for u, v in X:
