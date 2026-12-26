@@ -99,7 +99,7 @@ void soffit(World& w) {
     vec2 d = normalize(P[2] - P[1]), n{-d.y, d.x}; if (n.y > 0) n = n * -1.f; m.tint = {64, 61, 58}; auto strip = [&](vec3 a, vec3 b, vec3 side) { vec3 o{n.x * .004f, 0, n.y * .004f}; m.quad(a - side + o, b - side + o, b + side + o, a + side + o, M_SASH); };
     { vec2 q = P[1] + d * 1.98f; strip({q.x, y0, q.y}, {q.x, y1, q.y}, {d.x * .007f, 0, d.y * .007f}); } for (int i = 1; i < 13; i++) { float y = YN - U[i]; if (y < y0 + .1f || y > y1 - .1f) continue; strip({P[1].x, y, P[1].y}, {P[2].x, y, P[2].y}, {0, .007f, 0}); } m.tint = {}; bounce(m, s0, 104);
     // white cylinders with the lamp sunk in them
-    const float Y[10] = {131.97f, 135.74f, 138.6f, 142.0f, 145.3f, 148.6f, 152.2f, 155.5f, 158.6f, 162.0f}; for (int k = 0; k < 10; k++) { float z = P[1].y + (50.2f - P[1].x) * d.y / d.x; wf::can(w, {50.2f, Y[k], z - .004f}, PI / 2, .50f, {226, 226, 221}); light(w, {50.2f, Y[k], z - 1.5f}, LAMP, 90, 7.5f); }
+    const float Y[10] = {131.97f, 135.74f, 138.6f, 142.0f, 145.3f, 148.6f, 152.2f, 155.5f, 158.6f, 162.0f}; for (int k = 0; k < 10; k++) { float z = P[1].y + (50.2f - P[1].x) * d.y / d.x; m.tint = {150, 148, 143}; m.cyl({50.2f, Y[k], z + .03f}, {50.2f, Y[k], z - .100f}, .026f, .026f, 10, M_PAINT); m.box({50.13f, Y[k] - .06f, z - .062f}, {50.27f, Y[k] + .06f, z - .045f}, M_PAINT); m.tint = {}; wf::can(w, {50.2f, Y[k], z - .100f}, -PI / 2, .22f, {214, 212, 204});      /* they hang plumb from the slope, turned a little to the wall: level with it they were buried in it */ light(w, {50.2f, Y[k], z - 1.5f}, LAMP, 90, 7.5f); }
 }
 
 // ---- the four cases for posters: a body and a hinged door of extruded aluminium, mitred, with a pane in it; the sheet hangs 2 cm behind the glass (feb21 726, tour 682, kid 1178) --------
