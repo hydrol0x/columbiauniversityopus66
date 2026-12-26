@@ -51,7 +51,7 @@ They are sorted by the fault behind them, so that a fault is mended at its cause
 | No. | What is wrong | State |
 |---|---|---|
 | 4 | angular ring of mulch cuts into the granite divider | mended on panes60, seen in a picture |
-| 14 | mulch of the tree lies across kerb and brick | |
+| 14 | mulch of the tree lies across kerb and brick | mended on panes60, seen in a picture |
 | 18 | perfect rectangle of earth, lawn, mulch and hedge mixed at the corner | mended on panes60, seen in a picture |
 | 20 | lawn edge with a sharp corner, kerb top smeared in rings | mended on panes60, seen in a picture |
 | 26 | rectangle of earth with perfect corners | mended on panes60, seen in a picture |
@@ -76,7 +76,7 @@ They are sorted by the fault behind them, so that a fault is mended at its cause
 | 46 | two fence surfaces fight, wide white stripes | better, gaps between the slats left |
 | 50 | gap in the beam, louvres do not reach it | mended on panes60, seen in a picture |
 | 51 | beam rests on the air conditioner, open end above the window | mended on panes60, seen in a picture |
-| 53 | stairs beside the Northwest Corner Building: loose treads, no soffits | |
+| 53 | stairs beside the Northwest Corner Building: loose treads, no soffits | mended on panes60, seen in a picture |
 | 57 | joints of the coping run askew | mended on panes60, seen in a picture |
 | 58 | groove with rough filling, wall over the two doors | |
 | 60 | narrow shaft between planter and stairs, white steps | shaft covered; slit under the new slab left, in work |
