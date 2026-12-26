@@ -9,7 +9,7 @@
 namespace {
 const float X0 = 149.15f, X1 = 161.3f, Y0 = -10.4f, Y1 = 19.75f, LW = Y1 - Y0, LE = X1 - X0, C = LW / 2, CS = LE / 2 - .02f;
 const float DECK = 48.4f, CAP = 47.10f, ZB = 52.35f, ZT = 53.10f, Z6 = 62.35f, ZC = 64.30f;
-const Tint ST{238, 225, 210}, STD{214, 201, 187}, JT{168, 158, 146}, SOOT{136, 128, 120}, INLAY{236, 232, 226}, SA{40, 42, 42}, BRK{224, 208, 184}, BRK2{202, 186, 162}, MINT{186, 218, 202}, TILE{134, 95, 90}, TILE2{112, 84, 80}, VERD{206, 216, 208}, DARK{26, 25, 25};
+const Tint ST{238, 225, 210}, STD{214, 201, 187}, JT{168, 158, 146}, SOOT{136, 128, 120}, INLAY{236, 232, 226}, SA{40, 42, 42}, BRK{222, 212, 206}, BRK2{200, 190, 184}, MINT{186, 218, 202}, TILE{134, 95, 90}, TILE2{112, 84, 80}, VERD{206, 216, 208}, DARK{26, 25, 25};
 const float AX[5] = {C - 7.40f, C - 3.69f, C, C + 3.69f, C + 7.40f}, EX[2] = {2.92f, LW - 2.92f}, SX[3] = {CS - 3.09f, CS, CS + 3.09f};
 const Mat L = M_LIMESTONE;
 enum { NOB = 8 };                                                       // boxes never show the side that is in the wall
