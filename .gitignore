@@ -14,3 +14,5 @@ bench.txt
 crash.txt
 web/bodies/
 web/vision/
+web/ownhead/own.js
+web/ownhead/own.wasm

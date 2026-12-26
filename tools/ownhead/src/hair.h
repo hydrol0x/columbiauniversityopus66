@@ -1,0 +1,26 @@
+// Hair, caps and scarves: what the pieces of the work hand to each other. hair.cpp: the shell round the head and the picture on it; hair_paint.cpp: strands painted where nobody looked, and the strip of locks; hair_locks.cpp: the cards; hair_far.cpp: the ranges for afar; hair_ready.cpp: heads of hair to choose from.
+#pragma once
+#include "head.h"
+const int NA = 112, NTOP = 30, NLOW = 40, NR = NTOP + NLOW, TW = 1024, TH = 640, SIDE = 1024, FW = 256, FH = 160;      // columns; rows down to the ears, below, all; the shell's picture; the whole picture; the field of growth
+const double CZ = 1.668;                                       // the shell is a ball above, a pipe below this height
+const int SLOTS = 16, SLOTW = SIDE / SLOTS, SLOTY = TH + 8, SLOTH = SIDE - SLOTY;      // the strip of locks under the shell's picture, roots above
+enum Curl { STRAIGHT, WAVY, CURLY, COILS, LOCS };
+struct Hair {
+    std::string what, kind; bool isLong = false; double cx = 0, zb = 1.545, top = 0, phi = 0, zlow = 0, coh = 0, ear[2] = {0, 0}, end[2] = {CZ, CZ}, sides[2] = {0, 0}; Vec<double> az, pol, z, r, rin; Img H /* what covers the head, in the photograph */;
+    Img at3, n3, in3 /* place and slope of the shell and the skin under it for each pixel of its picture */, cs /* how squarely it was seen */, col, alpha, sure, scalp /* where hair grows */; Vec<V3> grow /* FW x FH: which way hair runs */; V3 mean, tilt /* how colour goes with light and dark */; int curl = STRAIGHT; double wave = 0, band[3] = {.12, .16, .16} /* how lively the tone is in the fine, middle, large */;
+    double& R(int j, int i) { return r[(size_t)j * (NA + 1) + i]; } double R(int j, int i) const { return r[(size_t)j * (NA + 1) + i]; } double& In(int j, int i) { return rin[(size_t)j * (NA + 1) + i]; } double In(int j, int i) const { return rin[(size_t)j * (NA + 1) + i]; }
+    V3 place(double rad, double row, double a) const;      // on the ray of a row and an angle
+    void rowOf(V3 p, double& row, double& col, double& rad) const;      // where a place lies: row and column as numbers in between, and how far out
+    double radius(const Vec<double>& g, double row, double col) const;      // between the corners
+    V3 on(double row, double col) const { return place(radius(r, row, col), row, -PI + 2 * PI * col / NA); }
+    V3 slope(double row, double col) const; V3 growth(double row, double col) const;
+};
+struct Paint { Img tone, cover; };
+struct Lock { Places p; Vec<V3> t; double w = .01; };      // the middle of a lock, down its length
+// hair.cpp
+void shell(Person& s, Hair& o); void settle(Person& s, Hair& o); bool dress(Person& s, Hair& o); void roots(Person& s, const Hair& o); void shorn(Person& s, Hair& o); void layOut(Hair& o); void growFrom(Hair& o, const Img* seen, const Img* trust);
+// hair_paint.cpp
+void stroke(Paint& t, const double* a, const double* b, double wa, double wb, float tone, double sx, double sy, bool round); Img strandsOn(const Hair& o, Rng& rng); void strip(const Hair& o, Rng& rng, Paint& out);
+// hair_locks.cpp
+void shellMesh(const Hair& o, Mesh& m, int stepR, int stepA); void locks(Person& s, const Hair& o, Mesh& m); void skullOf(const Person& s, Mesh& m); void pictures(const Hair& o, const Paint& strip, Thing& t);
+void far(const Hair& o, Thing& t);
