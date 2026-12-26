@@ -11,6 +11,7 @@ float lin(uint8_t c) { const float x = c / 255.f; return x * x * (x * .3f + .7f)
 }
 int tintTest(const World& w, const std::string& file) {
     struct Row { float worth; std::string s; }; std::vector<Row> R; size_t lost = 0;
+    if (const char* e = getenv("AT")) { vec3 q{}; float r = 1; if (sscanf(e, "%f %f %f %f", &q.x, &q.y, &q.z, &r) == 4) for (size_t k = 0; k < w.protos.size() && k < w.inst.size(); k++) for (const Inst& i : w.inst[k]) if (length(i.p - q) < r) printf("%-28s %8.2f %8.2f %7.2f yaw %6.1f half %.2f %.2f scale %.2f corners %zu levels %d to %.0f m\n", w.protos[k].name.c_str(), i.p.x, i.p.y, i.p.z, i.yaw * 57.29578f, i.hw, i.hh, i.scale, w.protos[k].lod[0].v.size(), w.protos[k].nlod, w.protos[k].dist[std::max(0, w.protos[k].nlod - 1)]); }      // which copies stand near a spot: AT="x y z radius"
     for (size_t k = 0; k < w.protos.size() && k < w.inst.size(); k++) {
         const Proto& p = w.protos[k]; if (p.tree || p.foliage || w.inst[k].empty()) continue; size_t takes = 0, n = 0; float own = 0; for (auto& v : p.lod[0].v) { n++; takes += v.ex[1] > 25 || v.mat == M_VERDIGRIS; own += (lin(v.c[0]) + lin(v.c[1]) + lin(v.c[2])) / 3; }
         if (!n || takes) continue; own /= float(n); size_t dyed = 0; float mean = 0; const Inst* first = nullptr; for (auto& i : w.inst[k]) { const float t = (lin(i.c[0]) + lin(i.c[1]) + lin(i.c[2])) / 3; if (t < .85f) { dyed++; mean += t; if (!first) first = &i; } }
