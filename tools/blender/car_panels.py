@@ -144,15 +144,55 @@ class Field:
         g=lambda q:(lambda X:X+s.nrm(q)*h(X)[...,None])(s.at(q)); q=s.uv(M[0]); return g(q),s.nrm(q,g),M[2]
     def inside(s,L,w=0.):
         """>0 inside a closed line on the surface, in metres, less w"""
-        L=np.asarray(L); q=s.uv(L); sg=lambda p:np.sign(CS.signed(q,p)); c=np.stack(np.meshgrid(np.linspace(*np.quantile(q[:,0],[.02,.98]),60),np.linspace(*np.quantile(q[:,1],[.02,.98]),60)),-1).reshape(-1,2); far=np.array([[q[:,0].min()-9,q[:,1].min()-9]]); o=-sg(far)[0]
-        D=np.r_[L,L[:1]]; D=np.concatenate([np.linspace(a,b,max(2,int(np.linalg.norm(b-a)/.004)+1))[:-1] for a,b in zip(D[:-1],D[1:])]+[D[-1:]]); D=s.on(D); return lambda P:o*sg(s.uv(P))*dist(P,D)-w
+        L=np.asarray(L); q=s.uv(L)
+        D=np.r_[L,L[:1]]; D=np.concatenate([np.linspace(a,b,max(2,int(np.linalg.norm(b-a)/.004)+1))[:-1] for a,b in zip(D[:-1],D[1:])]+[D[-1:]]); D=s.on(D); return lambda P:np.where(pip(q,s.uv(P)),1.,-1.)*dist(P,D)-w
     def mesh(s,q0,q1,d=.01):
         u=np.linspace(q0[0],q1[0],int((q1[0]-q0[0])/d)+2); v=np.linspace(q0[1],q1[1],int((q1[1]-q0[1])/d)+2); G=s.at(np.stack(np.meshgrid(u,v,indexing='ij'),-1)); X,N,T=mesh(G); N*=np.sign((N@s.d).sum()); return X,N,T
-def symfield(L,X,*a,zs=(.3,1.),**k):
+def symfield(L,X,*a,zs=(.3,1.),y0=2.3,**k):
     """field over one half that crosses the middle of the car without a kink: the half beyond is refitted as the mirror image of this one"""
     F=Field(L,X,*a,**k)
     for _ in range(5):
-        x,z=[g.ravel() for g in np.meshgrid(np.linspace(0,.24,13),np.linspace(*zs,16))]; P=np.stack([x,np.full(len(x),2.3),z],1); P=F.lay(P,ax=1,most=.3); P=P[np.abs(P[:,1])>1.9]; F=Field(list(L)+[P*[-1,1,1]]*3,X,*a,**k)
+        x,z=[g.ravel() for g in np.meshgrid(np.linspace(0,.24,13),np.linspace(*zs,16))]; P=np.stack([x,np.full(len(x),y0),z],1); P=F.lay(P,ax=1,most=.3); P=P[np.abs(P[:,1]-y0)<.28]; F=Field(list(L)+[P*[-1,1,1]]*3,X,*a,**k)
     F.res=F.res[:len(L)]; return F
 def merge(ms):
     X=np.concatenate([m[0] for m in ms]); N=np.concatenate([m[1] for m in ms]); o=np.cumsum([0]+[len(m[0]) for m in ms]); return X,N,np.concatenate([m[2]+k for m,k in zip(ms,o)]).astype(np.int32)
+
+# ---- shared by the cars
+BODY,GLASS,DARK,LAMP,BAR,BLACK=1,2,3,5,6,7; GAP=.0022; R0=.0028      # half a gap of 4.4 mm; radius of the turned edge
+sd=lambda a,b,n=30:np.linspace(a,b,n); ss=lambda t:np.clip(t,0,1)**2*(3-2*np.clip(t,0,1)); yz=lambda P:np.asarray(P)[...,1:]; lin=lambda a,b:Cv(np.linspace(A(a,float),A(b,float),20),1); mirc=lambda c:Cv(c.f*[-1,1,1],12)
+class Out:
+    def __init__(s): s.m=[]; s.info={}
+    def add(s,tag,ms,both=True):
+        ms=merge(ms if isinstance(ms,list) else [ms])
+        if not len(ms[2]): return
+        s.m.append((tag,ms)); 
+        if both: s.m.append((tag,(ms[0]*[-1,1,1],ms[1]*[-1,1,1],ms[2][:,::-1])))
+def snap(P,a=None,b=None):
+    """move the ends of a line onto given points, fading over its length"""
+    P=np.array(P,float); t=np.linspace(0,1,len(P))[:,None]
+    if a is not None: P+=(A(a)-P[0])*(1-t)**2
+    if b is not None: P+=(A(b)-P[-1])*t**2
+    return P
+def trim(M,*g):
+    for f in g: M=cut(M,f(M[0])) if len(M[2]) else M
+    return M
+def away(c,w):
+    """keep what is further than w from a line"""
+    P=c if isinstance(c,np.ndarray) else c.f[::4]; return lambda X:dist(X,P)-w
+def view(l,keep,w=0.):
+    """side view line; keep=+1 keeps what is left of its way (y to the right, z up)"""
+    l=CS.Line(np.asarray(l,float)); return lambda X:keep*l(X[:,1:])[0]-w
+def pip(poly,P):
+    """points of the plane inside a closed line"""
+    a=np.asarray(poly); b=np.roll(a,-1,0); r=np.zeros(len(P),bool)
+    for (x0,y0),(x1,y1) in zip(a,b): c=(y0>P[:,1])!=(y1>P[:,1]); r^=c&(P[:,0]<(x1-x0)*(P[:,1]-y0)/(y1-y0+1e-12)+x0)
+    return r
+sink=lambda M,h:(M[0]-M[1]*h,)+tuple(M[1:])
+def split(M,f,at):
+    """put mesh edges along the lines f(X)=a, so that a crease does not run in steps through the grid"""
+    for a in at:
+        if len(M[2]): v=f(M[0]); M=M if (v<a).all() or (v>a).all() else merge([m for m in (cut(M,v-a),cut(M,a-v)) if len(m[2])])
+    return M
+def ridge(s,h,r,up,dn):
+    """section of a pressed edge: height h at s=0 with a rounded tip, running out over the lengths up (s>0) and dn"""
+    return h*np.exp(-(np.sqrt(s*s+r*r)-r)/np.where(s>0,up,dn))
