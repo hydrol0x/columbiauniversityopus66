@@ -63,6 +63,7 @@ uniform int uCar;
 // Fine twigs cover only part of a pixel. They are kept or dropped strand by strand (h, the same along a strand), so a far crown is drawn as fewer whole lines
 // instead of dots; a share k of the pixel noise softens them, more with distance.
 float strand(float h, float k) { float t = h + k * (ign(gl_FragCoord.xy + 5.588 * mod(FRAME, 64.)) - .5); t = abs(t); return 1. - abs(1. - t); }
+#include "twig.glsl"
 // Paving laid paver by paver (tools/cook_ground.py): which paver holds the point p (metres on the pattern), two random numbers of its own in r, and the
 // step to one of its twins elsewhere in the tile, which is shown instead so that the pattern never repeats.
 vec2 twin(vec2 p, out vec2 r) {
@@ -295,15 +296,17 @@ void main() {
 #ifndef INST
     Rim rim; Foot foot; foot.d = 9.; foot.h = 0.; vec3 ex = dFdx(vP), ey = dFdy(vP); float epx = max(length(ex), length(ey)) * .7 + 1e-4; vec2 euv = vUV; bool level = gN.z > .8, edgy = BORDERS && DMIN < 90 && (level || abs(gN.z) < .4) && epx < .06 && UPTO(90.); if (edgy) { edgesAt(vP, mat, level, rim, foot); if (CSWAP > 0 && level) edgeSwap(mat, tint, euv, vP.xy, rim); edgy = min(rim.d, foot.d) < 1.; }      // edges.glsl
 #endif
-    if (uKind == 1 && vC.a < 1.) { if (strand(hash12(vec2(floor(vE.x * 255. + .5) * 1.31 + 3., vI.z * 97.)), .4) > vC.a) discard; }
+    if (uKind == 1 && vC.a < 1.) { float e = floor(vE.x * 255. + .5); if (strand(e == 128. ? hash11(vI.z * 97.) : clamp((e + .5) / 256., .004, .98), mix(.15, .6, smoothstep(.7, .2, vC.a))) > vC.a) discard; }
     if (uKind == 2) {                                       // leaf cards
         float layer = float(mat); vec4 t = texture(uLeaf, vec3(vUV, layer)); float a = t.a; vec2 ts = vUV * 1024., du = dFdx(vUV), dv = dFdy(vUV); vec3 dx = dFdx(vP), dy = dFdy(vP);      // taken before anything is discarded: afterwards they are undefined, and some drivers then draw leaves in blocks of two pixels
         float lod = max(0., .5 * log2(max(dot(dFdx(ts), dFdx(ts)), dot(dFdy(ts), dFdy(ts))))); bool crown = mat < 3 || mat == 10 || (mat > 26 && mat < 33); a *= 1. + lod * .22; if (mat == 33 && vUV.y < .5) { t = textureGrad(uLeaf, vec3(vUV, layer), du * .5, dv * .5); a = t.a * (1. - .05 * min(lod, 4.)); }      // single shoots of yew keep their needles apart as long as a needle is as wide as a pixel
         if (mat == 8 || mat == 9) {                                     // fine bare twigs: the picture's alpha is how much of the pixel they cover, so far crowns stay an even haze
-            float id = floor(vE.x * 255. + .5) + vI.z * 71., wu = length(vec2(du.x, dv.x)), wv = length(vec2(du.y, dv.y)), h;
-            if (lod < 4.3) h = fract(t.b + hash11(id * 1.7));               // near: shoot by shoot, as the picture's blue channel names them
-            else { vec2 w = vec2(exp2(floor(log2(max(wu, .004)) + .4)), max(.36, 15. * wv)); float c = floor((vUV.x + .06 * sin(vUV.y * 6. + id)) / w.x); h = hash12(vec2(c + id * 3.7, floor(vUV.y / w.y + hash11(c + id) * 5.))); }      // far, where the picture blurs: streaks a pixel wide
-            if (t.a * vE.w <= strand(h, mix(.4, 1., smoothstep(4.8, 6.6, lod)))) discard; t.rgb = t.r * vec3(1., .909, .872);
+            float id = floor(vE.x * 255. + .5) + vI.z * 71., wu = length(vec2(du.x, dv.x)), wv = length(vec2(du.y, dv.y)), px = twigStep(dFdx(ts), dFdy(ts)), tone, h; vec4 q = twigAt(vec3(vUV, layer), px, tone); vec2 slope = vec2(dFdx(q.z), dFdy(q.z)); vec3 flat_ = normalize(cross(dx, dy));
+            float open = vE.w * smoothstep(.04, .22, abs(dot(flat_, V))) * mix(1., 1.35, smoothstep(4., 14., px));      // a card seen from its edge would be one dark line
+            if (px < 26.) { if (q.x * open <= strand(clamp(mix(q.y, fract(floor(q.y * 63. + .5) * .61803 + hash11(id * 1.7)), smoothstep(2., 5., px)), .004, .98) /* where no fork can be seen any more each stands or goes for itself, else the crowns would thin out */, mix(.12, .75, smoothstep(2., 16., px)))) discard; }      // whole shoots; the smaller they are, the more they fade instead of standing or falling
+            else { vec2 w = vec2(exp2(floor(log2(max(wu, .004)) + .4)), max(.36, 15. * wv)); float c = floor((vUV.x + .06 * sin(vUV.y * 6. + id)) / w.x); h = hash12(vec2(c + id * 3.7, floor(vUV.y / w.y + hash11(c + id) * 5.))); if (t.a * twigDense(layer) * open <= strand(h, 1.)) discard; tone = .5; }      // far, where a pixel holds many: streaks a pixel wide
+            if (q.w > .3 && dot(slope, slope) > 1e-6) { float s = min(q.z, .95); vec3 side = normalize(dx * slope.x + dy * slope.y); N = normalize(mix(N, normalize(side * s + V * sqrt(1. - s * s)), smoothstep(.3, .9, q.w))); }      // near by a twig is round
+            t.rgb = .35 * (.70 + .60 * tone) * vec3(1., .909, .872);
             o0 = vec4(sqrt(sat3(pow(t.rgb, vec3(2.2)) * tint * 1.45)), ao); o1 = vec4(octEnc(N), .8, 0); o2 = vec4(0, 0, 0, .35); return;      // round shoots: most of what the eye sees of each lies in its own shade
         }
         float far = smoothstep(1.4, 3.4, lod); vec2 cell = floor(ts / exp2(floor(lod + .5))) + floor(vE.x * 255. + .5) * 3.7 + vI.z * 71.;       // crowns: a grain as large as the pixel and fixed to the spray decides where the picture blurs, so an outline breaks up into single leaves and keeps its density at every distance
