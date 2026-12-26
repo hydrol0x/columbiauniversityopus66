@@ -5,7 +5,7 @@
 #include "shops.h"
 #include "wallfit.h"
 namespace {
-const Tint BRICK{214, 204, 184}, CAST{190, 187, 180}, FOOT{104, 100, 98}, WHT{208, 208, 202}, IRN{34, 35, 36};
+const Tint BRICK{214, 204, 184}, CAST{190, 187, 180}, FOOT{170, 164, 160}, WHT{208, 208, 202}, IRN{34, 35, 36};
 const float X = -118.5f, YN = -310.05f, YS = -340.1f, P0 = 8.25f, P1 = 24.6f;      // along the front from its north end: portico from P0 to P1
 void lantern(MeshBuilder& m, vec3 p, float s) {      // on a scrolled arm: four panes in an iron cage under a spire, p on the wall
     m.tint = IRN; m.tube({p, p + vec3{0, -.16f * s, -.10f * s}, p + vec3{0, -.34f * s, -.06f * s}, p + vec3{0, -.42f * s, .06f * s}, p + vec3{0, -.40f * s, .16f * s}}, .022f * s, 7, M_IRON); m.box(p + vec3{-.07f * s, -.02f, -.20f * s}, p + vec3{.07f * s, .01f, .12f * s}, M_IRON, 8); const vec3 c = p + vec3{0, -.40f * s, .16f * s};
