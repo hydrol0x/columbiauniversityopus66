@@ -44,6 +44,8 @@
   "high": 0.5
  },
  "hair": {
+  "style": "fade",
+  "length": 0.042,
   "colour": "light",
   "mm": 3,
   "recede": 3
