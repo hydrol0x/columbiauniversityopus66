@@ -38,6 +38,10 @@ def main():
     for sd in (1, -1):
         for n in (26, 18): q += [r.uniform(-.006, .006, n), r.uniform(.88, 1.1, n), r.uniform(.9, 1.1, n)]; r.integers(0, 4, n); [r.random() for _ in range(n)]
     D['dice'] = np.concatenate(q).astype('f4')
+    # the lids of the mean head as they close (both blinks, corners that go half a millimetre or more), in steps of .02 mm, difference to the corner before: LIDS is worked out against them
+    e = N.r[0][3]; lid = [[np.nonzero(np.abs(e[i][:, 0, :3]).max(1) >= 250)[0]] for i in (0, 1)]; D['lidn'] = np.array([len(q[0]) for q in lid], 'i4'); D['lidc'] = np.concatenate([q[0] for q in lid]).astype('u2'); q = np.concatenate([np.round(e[i][lid[i][0], 0, :3] / 10.) for i in (0, 1)]).astype('i2'); D['lidd'] = np.diff(q, axis=0, prepend=q[:1] * 0).astype('i2').T; print('corners of the lids', D['lidn'])
+    # its two halves of a smile the same way, .04 mm: with them LIDS says how the smile of a picture goes away
+    q = [np.nonzero(np.abs(e[i][:, 0, :3]).max(1) >= 40)[0] for i in (2, 3)]; D['smin'] = np.array([len(k) for k in q], 'i4'); D['smic'] = np.concatenate(q).astype('u2'); k = np.concatenate([np.round(e[i][q[i - 2], 0, :3] / 20.) for i in (2, 3)]).astype('i2'); D['smid'] = np.diff(k, axis=0, prepend=k[:1] * 0).astype('i2').T; print('corners of the smile', D['smin'], 'mm at most', np.abs(k).max() * .04)
     from gnm import margins; M = []
     for sd in (1, -1):
         up, lo, x, y = margins(g, sd); M += [len(up), len(lo), x, y] + list(up) + list(lo)
