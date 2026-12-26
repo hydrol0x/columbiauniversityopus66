@@ -1,7 +1,7 @@
 // The file of a player's own head, "HEAD" 2 (docs/OWNHEADS.md), as a stranger sent it. Every browser and engine that meets this player reads it, so nothing goes on to them that is not wholly understood:
 // what we know is unpacked and looked through, and must be right; what we do not know (unknown parts, gaps, what lies behind) is left out, and the file is written anew without it.
 import { inflateSync } from "node:zlib";
-import { MOST_STEPS, SIZES, TRIANGLES, assemble, formHead, formIn, kindIn, lidsIn, movesIn, partsOf, toneIn } from "../../web/ownhead/file.js";
+import { MOST_STEPS, SIZES, TRIANGLES, assemble, formHead, formIn, grownIn, kindIn, lidsIn, movesIn, partsOf, pointsOf, toneIn } from "../../web/ownhead/file.js";
 
 export const HEAD_MOST = 512 * 1024;
 const FAR = .6 /* metres from here: */, MIDDLE = [0, 0, 1.6], LID = 3000 /* .01 mm: so far a shape may move a corner farther than the mean head's */, SCANS = 24, BESIDE = 8192, MUST = ["MOVE", "COLR", "FOLD", "TONE"];
@@ -44,6 +44,7 @@ const PART = {
     KIND(b) { const k = kindIn(b); if (k.hair > 63 || k.build > 7 || k.beard > 4 || k.height < .8 || k.height > 1.2 || k.wide < .8 || k.wide > 1.3 || k.form > 8 || k.glasses > 1) no("kind"); },
     form(b, name) {
         const h = formHead(name, b), raw = inflated(h.packed, h.size); if (raw.length !== h.size || b[11] || b[28] || b[29] || b[30] || b[31] || h.kind > 4 || h.flags > 7) no(name);
+        if (h.form === 2) { if (h.colour || h.cover) no("strands need no picture"); const p = pointsOf(grownIn(name, raw)); for (let c = 0; c < 3; c++) within(p, c, MIDDLE[c] - FAR, MIDDLE[c] + FAR); return; }
         for (const { p, tri } of formIn(name, raw, true)) { if (p.length > 3 * tri.length) no("corners that nothing uses"); for (let c = 0; c < 3; c++) within(p, c, MIDDLE[c] - FAR, MIDDLE[c] + FAR); }
         if (h.colour) picture(h.colour, 16, 1024); if (h.cover) { if (!h.colour) no("coverage of nothing"); picture(h.cover, 16, 1024); }
     },

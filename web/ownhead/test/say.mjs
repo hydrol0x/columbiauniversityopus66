@@ -1,6 +1,6 @@
 // What the page's reader (file.js) finds in the file of an own head, as a table: the same text that the engine prints with HEADTEST=1 (src/headsay.cpp).
 //   node web/ownhead/test/say.mjs FILE.head [mean head]
-import fs from 'node:fs'; import path from 'node:path'; import zlib from 'node:zlib'; import { fileURLToPath } from 'node:url'; import { CORNERS, STEP, readHead } from '../file.js';
+import fs from 'node:fs'; import path from 'node:path'; import zlib from 'node:zlib'; import { fileURLToPath } from 'node:url'; import { CORNERS, STEP, pointsOf, readHead } from '../file.js';
 const HERE = path.dirname(fileURLToPath(import.meta.url)), [, , file, mean = path.join(HERE, '../../../assets/ownhead/shared/face.bin')] = process.argv; if (!file) { console.error('node web/ownhead/test/say.mjs FILE.head [mean head]'); process.exit(2); }
 // of the mean head: places, how open and how thick each corner is (side A's face.bin, packed as tools/person/pack.py does it)
 function meanOf(name) {
@@ -19,7 +19,9 @@ say(`eyes open ${[[490, 503], [3367, 3380]].map(([a, b]) => Math.min(2, Math.max
 for (let e = 2; e < m.shapes; e++) { const d = new Float64Array(CORNERS * 3), s = sum(); for (const l of h.LIDS || []) if (l.shape === e) l.at.forEach((c, i) => { for (let a = 0; a < 3; a++) d[c * 3 + a] += l.step * 5 * l.by[i * 3 + a]; }); d.forEach(v => s.add(v)); say(`shape ${e}, added:${told('', s)}`); }
 say(`colour ${sizeOf(h.COLR)}, folds ${h.FOLD ? sizeOf(h.FOLD) : 16}`);
 for (const name of ['HAIR', 'BEAR', 'GLAS']) {
-  const f = h[name]; if (!f?.ranges[0].p.length) { say(name + ' none'); continue; } const stiff = f.flags & 4 || name === 'GLAS'; say(`${name} flags ${f.flags} kind ${f.kind} metal ${f.metal} frame ${f.frame.join(' ')} lens ${f.lens.join(' ')} picture ${sizeOf(f.colour)}`);
+  const f = h[name]; if (f?.grown) { const r = f.grown, n = r[0] | r[1] << 8, T = r[2] | r[3] << 8, p = pointsOf(r), s = [sum(), sum(), sum()], t = [0, 1, 2, 3, 4].map(sum), k3 = [sum(), sum(), sum()]; say(`${name} flags ${f.flags} kind ${f.kind} strands ${n} points ${T}`); for (let k = 0; k < T * 3; k++) s[k % 3].add(near((p[k] - (k % 3 === 2 ? 1.6 : 0)) / STEP)); t.forEach((q, e) => { for (let k = 0; k < n; k++) q.add(r[4 + e * n + k]); });
+    for (let c = 0, o = 4 + n * 5 + T * 6; c < 3; c++, o += T) { let first = 0, at = 0; for (let g = 0; g < n; g++) for (let i = 0, x = first; i < r[4 + n + g]; i++, at++) { x = x + r[o + at] & 255; if (!i) first = x; k3[c].add(x); } } ['x', 'y', 'z'].forEach((q, c) => say(told(q, s[c]))); ['type', 'many', 'wide', 'bend', 'wave'].forEach((q, c) => say(told(q, t[c]))); ['red', 'green', 'blue'].forEach((q, c) => say(told(q, k3[c]))); continue; }
+  if (!f?.ranges[0].p.length) { say(name + ' none'); continue; } const stiff = f.flags & 4 || name === 'GLAS'; say(`${name} flags ${f.flags} kind ${f.kind} metal ${f.metal} frame ${f.frame.join(' ')} lens ${f.lens.join(' ')} picture ${sizeOf(f.colour)}`);
   f.ranges.forEach((r, i) => {
     const n = r.skull.length; say(` range ${i}: ${n} corners, ${r.tri.length / 3} triangles`); if (!n) return; const step = (k, c) => near((r.p[k * 3 + c] - (c === 2 ? 1.6 : 0)) / STEP), uv = (k, c) => near(r.uv[k * 2 + c] * 65535), of = k => [step(k, 0), step(k, 1), step(k, 2), '|', ...oct(r.n, k * 3), '|', ...oct(r.way, k * 3), '|', uv(k, 0), uv(k, 1), '|', r.piece[k], r.open[k], '|', ...r.tint.subarray(k * 3, k * 3 + 3)].join(' ');
     say(`  first: ${of(0)}`); say(`  last: ${of(n - 1)}`); const s = Object.fromEntries(['x', 'y', 'z', 'slope', 'strand', 'u', 'v', 'what', 'open', 'tint', 'triangles'].map(k => [k, sum()])); let loose = 0;
