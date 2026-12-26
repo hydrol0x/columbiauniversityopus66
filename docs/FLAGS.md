@@ -73,7 +73,7 @@ They are sorted by the fault behind them, so that a fault is mended at its cause
 | 16 | short lines on the wall that belong to nothing | mended on panes60, seen in a picture |
 | 24 | cellar grille stands in the brick | mended on panes60, seen in a picture |
 | 28 | plinth and garden wall meet without an end | mended on panes60, seen in a picture |
-| 46 | two fence surfaces fight, wide white stripes | better, gaps between the slats left |
+| 46 | two fence surfaces fight, wide white stripes | mended on panes60, seen in a picture |
 | 50 | gap in the beam, louvres do not reach it | mended on panes60, seen in a picture |
 | 51 | beam rests on the air conditioner, open end above the window | mended on panes60, seen in a picture |
 | 53 | stairs beside the Northwest Corner Building: loose treads, no soffits | mended on panes60, seen in a picture |
@@ -112,8 +112,8 @@ They are sorted by the fault behind them, so that a fault is mended at its cause
 | 40 | little court: plain boards, white floor | mended on panes60, seen in a picture (the walls are painted white in life, kid:824) |
 | 41 | blank grey rectangles on the wall | mended on panes60, seen in a picture |
 | 45 | little house on the deck: door, switch box and shape too simple | mended on panes60, seen in a picture |
-| 47 | concrete house behind the fence: a box | mended again on panes60, new picture to come |
-| 48 | grey double door | mended again on panes60, new picture to come |
+| 47 | concrete house behind the fence: a box | mended on panes60, seen in a picture |
+| 48 | grey double door | mended on panes60, seen in a picture |
 | 49 | paper with grey lines, glass edge | mended again on panes60, new picture to come |
 | 52 | air conditioners from below | mended again on panes60, new picture to come |
 | 55 | entrance of Pupin: plain frame, clean glass | mended on panes60, seen in a picture |
