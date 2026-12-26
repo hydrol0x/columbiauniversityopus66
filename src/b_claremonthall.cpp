@@ -1,7 +1,7 @@
 // Claremont Hall, 100 Claremont Avenue (Robert A. M. Stern Architects, 2020-23): 41 storeys in mixed grey stone with limestone piers, on the ground of the old west
 // range of Union Seminary. Footprint from the city; setbacks, stacks and storeys read off the drone film of December 2022, crown off the film of September 2025, set square on the south, east and north
 // faces. Shown as finished; the crane of the winter of the tour is in area_blocks.cpp.
-#include "union_kit.h"
+#include "kit_p3_union.h"
 namespace {
 using namespace un;
 const float FH = 3.08f, Z0 = 36.4f; const Tint GRY{222, 230, 232}, LIM{204, 212, 220};
@@ -29,7 +29,8 @@ void build(World& w) {
     if (Building* b = hero(w, 1086559)) b->hero = true; size_t t0 = w.st.i.size(), v0 = w.st.v.size(); win(w, "ch_2", 2, .72f, 1.9f, false); win(w, "ch_3", 3, .78f, 1.9f, false); win(w, "ch_2a", 2, .72f, 1.9f, true); win(w, "ch_3a", 3, .78f, 1.9f, true);
     auto n8 = [](float a, float b, int n, int kind = 0) { std::vector<Col> c; for (int k = 0; k < n; k++) c.push_back({a + (b - a) * k / (n - 1), kind}); return c; };
     // base to the street and its north block with a terrace on top
-    mass(w, {-223.4f, 309.7f, -208.0f, 327.0f, 33.5f, 45.6f, n8(-221.4f, -210.6f, 4), {}, {}, n8(311.9f, 325.0f, 5, 1), {-223.1f}, {}, {}, {310, 326.7f}, false}); mass(w, {-223.4f, 327.0f, -190.6f, 347.6f, 32.5f, 57.6f, n8(-221.4f, -210.6f, 4), n8(329.3f, 345.2f, 6), n8(-221.0f, -193.0f, 10), n8(329.4f, 345.2f, 6), {-223.1f}, {347.3f}, {-223.1f, -190.9f}, {327.3f, 347.3f}, false}); mass(w, {-208.6f, 309.7f, -190.6f, 327.2f, 32.5f, 66.0f, row({{-206.4f, 0}, {-203.2f, 1}, {-199.0f, 1}, {-194.2f, 0}}), n8(312.0f, 325.0f, 5), {}, {}, {-208.3f, -190.9f}, {310.f}, {}, {}, true});
+    mass(w, {-223.4f, 327.0f, -190.6f, 347.6f, 32.5f, 57.6f, n8(-221.4f, -210.6f, 4), n8(329.3f, 345.2f, 6), n8(-221.0f, -193.0f, 10), {}, {-223.1f}, {347.3f}, {-223.1f, -190.9f}, {}, false});
+    { Fr W(w, 3, -223.4f); face(w, W, 327.0f, 347.6f, 39.6f, 57.6f, n8(329.4f, 345.2f, 6), {327.3f, 347.3f}); p3::claremontDoor(w, W); } mass(w, {-208.6f, 309.7f, -190.6f, 327.2f, 32.5f, 66.0f, row({{-206.4f, 0}, {-203.2f, 1}, {-199.0f, 1}, {-194.2f, 0}}), n8(312.0f, 325.0f, 5), {}, {}, {-208.3f, -190.9f}, {310.f}, {}, {}, true});
     // the west wing with its bays, then the shoulder above it
     mass(w, {-221.0f, 329.0f, -208.0f, 345.6f, 57.0f, 106.4f, row({{-218.6f, 2}, {-214.4f, 0}, {-211.0f, 0}}), {}, row({{-218.6f, 2}, {-214.6f, 0}, {-211.4f, 0}}), row({{331.2f, 2}, {334.9f, 0}, {337.3f, 0}, {339.7f, 0}, {343.4f, 2}}), {-220.7f}, {}, {-220.7f}, {329.3f, 333.2f, 341.4f, 345.3f}, true});
     mass(w, {-215.0f, 320.0f, -208.0f, 344.4f, 45.0f, 137.2f, row({{-212.6f, 1}, {-209.6f, 0}}), {}, row({{-212.4f, 1}, {-209.6f, 0}}), row({{322.2f, 2}, {325.6f, 0}, {329.0f, 0}, {332.2f, 0}, {335.4f, 0}, {338.6f, 0}, {342.2f, 2}}), {-214.7f}, {}, {-214.7f}, {320.3f, 324.0f, 340.3f, 344.1f}, true});
@@ -48,8 +49,7 @@ void build(World& w) {
         w.st.box({-200.3f, 324.5f, 176}, {-197.3f, 327.5f, 178.6f}, M_PAINT, 16 | 32); hip(-200.6f, -197.0f, 324.2f, 327.8f, 178.6f, 1.5f, 2.0f); w.st.cyl({-198.8f, 326, 180.5f}, {-198.8f, 326, 184}, .16f, .04f, 6, M_IRON); w.st.tint = {}; }
     // the canted bays and small loggias low on the shaft
     { Fr F(w, 1, -190.3f); F.box(311.2f, 316.0f, -.35f, .1f, 65.2f, 66.4f, SM, LIM, NB); F.box(341.4f, 347.0f, -.35f, .1f, 65.2f, 66.4f, SM, LIM, NB); }
-    { Fr W(w, 3, -223.4f); W.box(309.7f, 347.6f, -.16f, .02f, 33, 36.9f, SM, LIM, NB | 16); auto& b = w.st; W.in({40, 42, 44}); Op d = W.loc({op(336.0f, 35.0f, 38.4f, 3.4f)})[0]; b.box({d.a - 1.7f, -.2f, 35.0f}, {d.a + 1.7f, -.15f, 38.4f}, M_GLASS, NB); for (int k = -2; k <= 2; k++) b.box({d.a + k * .85f - .04f, -.26f, 35.0f}, {d.a + k * .85f + .04f, -.15f, 38.4f}, M_BRONZE, NB); b.box({d.a - 2.3f, -2.4f, 38.6f}, {d.a + 2.3f, .0f, 39.0f}, M_BRONZE); W.out(); }
-    for (size_t k = v0; k < w.st.v.size(); k++) if (w.st.v[k].mat == M_SCHIST) { w.st.v[k].u *= 1.5f; w.st.v[k].v *= 1.5f; } fprintf(stderr, "Claremont Hall: %zu static triangles\n", (w.st.i.size() - t0) / 3);
+    for (size_t k = v0; k < w.st.v.size(); k++) if (w.st.v[k].mat == M_SCHIST) { w.st.v[k].u *= 1.5f; w.st.v[k].v *= 1.5f; } p3::refectoryWing(w); fprintf(stderr, "Claremont Hall: %zu static triangles\n", (w.st.i.size() - t0) / 3);
 }
 static Own reg({1086559}, build);
 }

@@ -3,6 +3,7 @@
 // gables and turret tops are from the city's 2017 lidar; bays, windows and stonework were read off the frames set square with
 // cameras fitted to that lidar (one pixel is 2 to 4 cm on this front). What the green sidewalk shed hid below z 38 is a guess.
 #include "tc_kit.h"
+#include "union_kit.h"
 #include "kit_p3_tc.h"
 #include "lettering.h"
 void plainStep(MeshBuilder& b, size_t v0);      // stonework.cpp
@@ -203,11 +204,11 @@ void rear(World& w) {
     { Fr F(w, 0, 229.9f); const Tint PL{228, 222, 210}; F.wall(80.5f, 88.3f, 28, 39.5f, {op(84.4f, 36.6f, 38.7f, 6.2f), }, .25f, SM, PL); F.in({}); w.st.quad({81.3f, .22f, 36.6f}, {87.5f, .22f, 36.6f}, {87.5f, .22f, 38.7f}, {81.3f, .22f, 38.7f}, M_GLASS); F.out(); for (int k = 0; k <= 5; k++) F.box(81.3f + 1.24f * k - .04f, 81.3f + 1.24f * k + .04f, .12f, .24f, 36.6f, 38.7f, M_SASH, DKF); F.box(80.6f, 88.3f, -.10f, .4f, 39.4f, 39.62f, SM, PL, 0); lid(w, {{80.5f, 230}, {88.3f, 230}, {88.3f, 258.5f}, {80.5f, 258.5f}}, 39.4f, M_ROOFTAR, {170, 170, 170}); F.box(80.8f, 88.2f, -1.9f, .1f, 34.35f, 34.62f, M_PAINT, {38, 40, 42}, 0); boxW(w, {80.5f, 230.1f, 28}, {88.3f, 258.4f, 39.4f}, BM, BKD, 4 | 16 | 32); F.box(82.0f, 86.8f, -.01f, .3f, 30.6f, 34.3f, M_GLASS, {}, NB); for (float x : {82.0f, 83.6f, 85.2f, 86.8f}) F.box(x - .05f, x + .05f, -.06f, .1f, 30.6f, 34.3f, M_SASH, DKF); }
 }
 static void build(World& w) {
-    const size_t v00 = w.st.v.size();
+    const size_t v00 = w.st.v.size(), i00 = w.st.i.size();
     for (int bin : {1088703, 1085355}) if (Building* b = hero(w, bin)) b->hero = true;
     parts(w); { GW g; g.st = ST; g.fr = DKF; g.L = {.95f, .95f}; g.M = {.16f}; g.R = {{0, 1.95f}, {2.10f, 2.92f}}; g.jamb = .20f; g.top = .28f; g.tooth = .14f; g.sash = 1; gwin(w, "tc_rgw2", g); }
     russell(w); eastBay(w); tower(w); rear(w); w.st.frame({0, 0, 0}); w.st.tint = {};
-    plainStep(w.st, v00);
+    plainStep(w.st, v00); un::coursed(w, i00, .46f);      // joints on the big faces of dressed stone, buttresses and foot too (e18)
 }
 }
 static Own reg({1088703, 1085355}, build);
