@@ -3,6 +3,7 @@
 // about a socket is also written on the socket itself (its attachment), and the constructor puts the rest together again.
 import { DurableObject } from "cloudflare:workers";
 import { createHash, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
+import { fits, locked } from "./key.js";
 import { HEAD_MOST, Refusal, RESULT_MOST, checkFace, checkFault, checkLook, checkName, checkResult, checkSchool, isFault, isHead, readMove, withoutMove, writeMoves } from "./check.js";
 
 const OTHERS = 1500;                  // how many of those who are not here a newcomer is told of
@@ -262,7 +263,7 @@ export class Campus extends DurableObject {
         }
         let m; if (data.length <= TEXT_MOST) try { m = JSON.parse(data); } catch { }
         if (m?.t === "hello" && !s.id) await this.hello(s, m);
-        else if (m?.t === "ping") {
+        else if (m?.t === "ping" && (s.id || !locked(this.env))) {
             if (s.id) { s.heard = now; this.note(s); }      // who has not said who they are does not stay by it
             this.say(s, { t: "pong", c: Number.isFinite(m.c) ? m.c : 0, now: now / 1000 });
         } else this.bad(s);
@@ -273,7 +274,8 @@ export class Campus extends DurableObject {
     webSocketError(ws) { this.closed(ws); }
     closed(ws) { const s = this.sockets.get(ws); this.sockets.delete(ws); if (s?.id && this.here.get(s.id) === s) this.leave(s.id, s); }
 
-    async hello(s, { token, seat, again }) {
+    async hello(s, { token, seat, again, key }) {
+        if (!fits(this.env, key)) return this.end(s, 4003);
         const p = this.whose(token), old = p && this.here.get(p.id);
         if (!p) return this.end(s, 4003, { t: "no", why: "account", error: "We do not know this account any more. Please make a new one." });
         if (this.quick("hello:" + p.id, 20, 3)) return this.end(s, 4004, { t: "bye", why: "flood" });      // each time costs a list of everybody

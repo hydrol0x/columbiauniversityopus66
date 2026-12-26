@@ -143,14 +143,16 @@ Before everybody gets a new version, one person can try it beside the live one: 
 ```bash
 curl -o live.json https://anish.bio/columbia/world-....json      # the list of the live version: its name stands in the live page's config.js
 tools/publish.sh --over live.json --out build-web/try --tiers 12 --server https://campus-try.ACCOUNT.workers.dev/ --data https://campus.morningside.workers.dev/ --page https://anish.bio/columbia/FOLDER/
-cd server && npx wrangler deploy --config wrangler.try.toml      # campus-try, without big files
+cd server && npx wrangler deploy --config wrangler.try.toml      # campus-try, without big files; it answers nobody yet
+npx wrangler secret put TRY_KEY --config wrangler.try.toml      # 20 to 64 letters, digits, - and _: the lock
 ```
 
 `build-web/try/site` goes into FOLDER as it is. Only what the program needs anew lies in it (shaders, what heads share, the maker of heads, bodies: about 60 MB); `publish.py` refuses when the world itself differs in more than that. Such a page
 
 - remembers who one is, what was fetched and which details ran under names of its own (`SPACE` in `web/config.js`): it lies at the same host as the live page, and without that it would hand the live key to the other server and throw it away;
-- tells search engines to pass it by. The name of the folder is not secret where the repository of the pages can be read by everybody.
+- is opened with `https://anish.bio/columbia/FOLDER/#KEY`, on each device once: it remembers the key, takes it out of the address bar and sends it with every call. Without it there is one sentence and nothing else, and the server answers 401 to everything (`server/src/key.js`). This is the lock; the name of the folder is none, since the repository of the pages can be read;
+- tells search engines to pass it by.
 
 FOLDER is thought up when it is put online and written down nowhere in this repository. Away again: delete the folder, `npx wrangler delete --config wrangler.try.toml`.
 
-Tried here first: `node web/test/two.mjs DIR OUT --tiers 21 --photo FILE --config wrangler.try.toml` with `--server http://localhost:8791/`.
+Tried here first: `node web/test/two.mjs DIR OUT --tiers 21 --photo FILE --config wrangler.try.toml --key SOME-KEY-OF-20-LETTERS` with `--server http://localhost:8791/`; the lock by itself: `server/test/key.test.mjs`.
