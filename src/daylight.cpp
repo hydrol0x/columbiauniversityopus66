@@ -135,7 +135,7 @@ void Daylight::readback(Renderer& R, const float* px, float k) {
 }
 void Daylight::set(Renderer& R, const Moment& to, bool snap) {
     if (!ready) init(R); const bool first = !on; m = to; m.day = m.day > 365.99f ? 1 : m.day < 1 ? 365.99f : m.day; if (m.hour >= 24) m.hour -= 24; if (m.hour < 0) m.hour += 24; memcpy(wxTo.v, kAir[std::max(0, std::min(W_COUNT - 1, m.weather))], sizeof kAir[0]); if (const char* e = getenv("AIRS")) { std::istringstream f(readText(e)); std::string l; while (std::getline(f, l)) { std::istringstream q(l); int w, k; float v; if (q >> w && w == m.weather) while (q >> k >> v) if (k >= 0 && k < AIRS) wxTo.v[k] = v; } }      /* for trying: lines of "weather, then pairs of place and value" */ const float muggy = smoothstep(140, 200, m.day) * (1 - smoothstep(230, 275, m.day)); wxTo.v[HAZE] += .20f * muggy; if (first || snap) wx = wxTo;
-    on = true; dirty = true; if (!snap && !first) return;
+    on = true; dirty = true; if (!snap && !first) return; aims.clear();
     look(R); air(R);
     if (getenv("SKYDBG")) for (auto q : {std::make_tuple("tr", fTr, 64, 256), std::make_tuple("ms", fMs, 32, 32), std::make_tuple("air", fAir, 512, 256)}) { int w = std::get<2>(q), h = std::get<3>(q); std::vector<float> t(w * h * 4); glBindFramebuffer(GL_FRAMEBUFFER, std::get<1>(q)); glReadPixels(0, 0, w, h, GL_RGBA, GL_FLOAT, t.data()); int bad = 0; for (float f : t) bad += !(f > -1 && f < 1e6); for (int k = 0; k < 6; k++) { float* p = &t[((h - 1) * k / 5 * w + w / 3) * 4]; fprintf(stderr, "%s[%d] %g %g %g %g\n", std::get<0>(q), k, p[0], p[1], p[2], p[3]); } fprintf(stderr, "bad %d, glerror %x\n", bad, glGetError()); }
     clouds(R, fSm, SMW, SMH + 1, 1, 0, true); std::vector<float> px(SMW * (SMH + 1) * 4); glBindFramebuffer(GL_FRAMEBUFFER, fSm); glReadPixels(0, 0, SMW, SMH + 1, GL_RGBA, GL_FLOAT, px.data()); readback(R, px.data(), 1); look(R);
@@ -171,12 +171,24 @@ static bool fetchBack(GLuint b, std::vector<float>& px) {
 #endif
 }
 void Daylight::hold() { std::swap(m, held.m); std::swap(wx, held.wx); std::swap(drift, held.drift); std::swap(city, held.city); std::swap(blue, held.blue); std::swap(gain, held.gain); std::swap(night, held.night); std::swap(down, held.down); std::swap(phone, held.phone); std::swap(visible, held.visible); }
+// All that the light of the hour consists of beside the sky itself, as one row of numbers; the first two are where the sun stands, the last three by how much what walls and ground throw back is lifted.
+static const int LIGHTS = 86, THROWN = 83;
+void Daylight::row(Renderer& R, float* v, bool put) {
+    int n = 0; auto one = [&](float& f) { if (put) f = v[n]; else v[n] = f; n++; }; auto three = [&](vec3& q) { one(q.x); one(q.y); one(q.z); }; Preset& P = R.look; one(P.az); one(P.el); three(P.sun); for (float* f : {&P.disc, &P.lamps, &P.lit, &P.wet, &P.fog, &P.expo, &P.interior, &P.cover, &P.haze}) one(*f); three(P.grade);
+    three(shade); for (float* f : {&phone, &down, &night, &closed, &mist, &visible, &rooms, &lobeSun, &gain}) one(*f); for (vec3& q : skyP) three(q); three(lobeAt); three(disc); for (vec3& q : R.sky.sh) three(q); three(R.sky.avgE); three(R.sky.light); three(bounce); static_assert(LIGHTS == 2 + 3 + 9 + 3 + 3 + 9 + 15 + 3 + 3 + 27 + 3 + 3 + 3 && THROWN == LIGHTS - 3);
+}
+// With the hour that all share the light waits until the next sky is whole, and then both pass over into the new ones together: a step of the clock, however long, is never to be seen as one. Reckoned is with the new values (aims), shown the ones on the way.
 void Daylight::step(Renderer& R, float dt) {
+    if (!on || !slowly) { aims.clear(); work(R, dt); return; } if (aims.empty()) { aims.resize(LIGHTS); row(R, aims.data(), false); shown = aims; } row(R, aims.data(), true); work(R, dt); row(R, aims.data(), false);
+    if (R.bounce.turned) { R.bounce.turned = false; if (fine) for (int c = 0; c < 3; c++) shown[size_t(THROWN + c)] *= (&R.bounce.was.x)[c]; }      // what walls and ground throw back comes all at once when it is reckoned: at first as strong as the old
+    if (drawn >= PIECES || !fine) { const float k = fine ? 1 - std::exp(-dt * 2.5f) : 1; for (int i = 0; i < LIGHTS; i++) shown[size_t(i)] = i < 2 ? aims[size_t(i)] : mixf(shown[size_t(i)], aims[size_t(i)], k); } row(R, shown.data(), true);
+}
+void Daylight::work(Renderer& R, float dt) {
     if (!on) return; tickNo++; float near = 1 - std::exp(-dt * 1.1f);      // the weather changes within some four seconds
     if (slowly) { since += dt; near = since >= 6 ? .16f : 0; if (near > 0) since = 0; }      // or by a sixth of what is left every six seconds: between two of these the sky gets sharp again, and nobody sees the step
     if (near > 0) for (int k = 0; k < AIRS; k++) if (wx.v[k] != wxTo.v[k]) { wx.v[k] = std::fabs(wx.v[k] - wxTo.v[k]) < .01f * std::fabs(wxTo.v[k]) + 1e-5f ? wxTo.v[k] : mixf(wx.v[k], wxTo.v[k], near); dirty = true; }
     if (slowly && std::fabs(visible - visTo) > .002f) { visible = mixf(visible, visTo, 1 - std::exp(-dt / 1.8f)); if (!dirty) look(R); }      // a cloud takes some seconds to draw before the sun
-    R.bounce.step(R, 10);
+    if (!slowly || !fine || drawn >= PIECES) R.bounce.step(R, 10);
     for (int k = 0; k < 3; k++) if (asked[k] >= 0 && tickNo - asked[k] >= 3) { std::vector<float> px(SMW * (SMH + 1) * 4); asked[k] = -1; if (fetchBack(pbo[k], px)) { readback(R, px.data(), dirty ? .5f : 1.f); look(R); } }
     const bool idle = drawn >= PIECES && faded >= FADES, keeps = slowly && (fine || drawn > 0);      // the hour that all share moves on in small steps: the sky that is there stays until the next is whole, and what comes meanwhile waits
     if (dirty && (idle || !keeps)) {
