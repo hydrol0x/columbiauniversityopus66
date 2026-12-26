@@ -2,13 +2,23 @@
 
 Views: [h_views.txt](h_views.txt). Photographs were looked at and measured, none is in this repository. "Guess" marks what no source shows.
 
-| No. | What it is | State |
+| No. | What it is | State, last blind viewer (each view beside the photographs: passes, nearly, fails) |
 |---|---|---|
-| 91 | The Grove, the waste and recycling yard behind Schermerhorn, not a light well | in work |
-| 93 | blind arch at the north end of Avery Hall | in work |
-| 120, 123 | Law School: entrance, statue, whole front | built, statue in work |
-| 124 | the lane and the two stepped islands beside Casa Italiana | built, to be looked at |
-| 138, 139 | underpass of Amsterdam Avenue | in work |
+| 91 | The Grove, the waste and recycling yard behind Schermerhorn, not a light well | built; flagged view and night pass, three views nearly |
+| 93 | blind arch at the north end of Avery Hall | built; one view passes, the flagged one nearly |
+| 120, 123 | Law School: entrance, statue, whole front | built; 120 and evening pass, 123 and two more nearly |
+| 124 | the lane and the two stepped islands beside Casa Italiana | built; flagged view passes, rain and night nearly |
+| 138, 139 | underpass of Amsterdam Avenue | built; 138 passes, 139 and three more nearly |
+
+Before and after: [h/](h/), one sheet for each place.
+
+The last viewer gave 9 views of 21 a pass, 12 a nearly, none a fail. Mended after that and not shown to a fresh viewer again: curtains and door frames of the Law School, foot storey of the Extension, brick ring and tablet of the arch, tone of the red wall at night, light on the soffit. **Not reached:**
+
+- Statue: head and rider do not read from afar as they do in the photographs, tones a little dark under cloud. Finer relief needs a texture or shader of its own, not more triangles.
+- Glass of the tower is bluer and more of a checker than the grey-green of the photographs, lit windows at night are blank white (shared glass shader).
+- Underpass: in full sun the red wall behind the piers stays dark from the street corner (lamps are off by day and exposure follows the street); soft glow on the soffit near the lamps where the photograph shows thin streaks; in grazing winter sun soft shadows leave a fine pattern on the beams that needs some 48 frames to settle.
+- Lane: earth of the beds blurred close by.
+- Yard: some bays of Fairchild low, patched brick at the driveway too regular, mesh of the fences too open.
 
 ## 91: the yard between Schermerhorn, its Extension and Fairchild
 
@@ -53,6 +63,22 @@ Sources: Commons "Columbia Law School ... (48170357816)", June 2019, CC BY 2.0 (
 - Built: piers up to the soffit with brackets before their heads, beams set back, even cast stone; a red wall in the light of its own globes, by day too (the lamps of the campus are off then, so the light is in the paint); dark glass with some dull yellow panes; an even soffit; the bank walls to the west without stains that stop at joints.
 - Guess: walls and coping of the bank west of the avenue, the block that ends the wall by the west stair, the post at the south end of the back wall, which panes are lit.
 - West side: no photograph later than 1963, which shows piers of the same kind with the same bracket. Places and thickness stay as measured in the film of October 2023; taper and bracket after 1963.
+
+## Numbers
+
+Before is 321ca668; after is this branch with side A's landing of 26 December merged in, so a part of the difference is theirs. 1280 x 720.
+
+| View | Triangles before | after | Draws before | after |
+|---|---|---|---|---|
+| f138 (the heaviest) | 5.93 M | 6.13 M | 779 | 786 |
+| h138b | 5.42 M | 5.78 M | 705 | 716 |
+| f120 | 2.29 M | 2.47 M | 414 | 421 |
+| f124 | 2.35 M | 2.39 M | 279 | 278 |
+| f091 | .28 M | .42 M | 90 | 130 |
+
+Models 1802 to 1809 MB, still world 10.46 to 10.70 M triangles. A frame of f138, drawn by the processor: .90 s before and after.
+
+Holes in these places: 5 to the sky before, 3 after. Things that stand in each other: as before, but for three nested tubs in the yard. Walk test, shader check and compile pass.
 
 ## New bake
 
