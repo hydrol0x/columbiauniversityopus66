@@ -25,6 +25,7 @@ void plate(World& w, vec3 p, float yaw) {      // blue plate of enamelled sheet 
     w.put("p3_tcplate", p, yaw);
 }
 }  // namespace
+void lampGlobe(World& w, vec3 p) { globe(w, p); }
 void pier(World& w, vec2 p, float yaw, float h, const TcTone& t) {
     auto& b = w.st; const float c = std::cos(yaw), s = std::sin(yaw); float g = 1e9f; for (int k = 0; k < 4; k++) { const float x = k & 1 ? .33f : -.33f, y = k & 2 ? .33f : -.33f; g = std::min(g, w.groundZ(p.x + x * c - y * s, p.y + x * s + y * c)); }
     for (int k = 0; k < 4; k++) { const float a = yaw + PI / 2 * k; b.frame({p.x, p.y, 0}, a); const float r = .31f; b.tint = mul(t.stoneD, .92f); b.box({-r - .05f, -r - .05f, g - .5f}, {r + .05f, -r, g + .20f}, SM, 8 | 16); b.quad({-r - .05f, -r - .05f, g + .20f}, {r + .05f, -r - .05f, g + .20f}, {r, -r, g + .26f}, {-r, -r, g + .26f}, SM); ashlar(b, -r, r, g + .24f, g + h, -r, .40f, .95f, t.stone, int(p.x * 3 + p.y * 7) + k * 11); }

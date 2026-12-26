@@ -13,4 +13,5 @@ void archDoor(World& w, tc::Fr& F, float a, float z0, float zs, float hw, float 
 void doricPortal(World& w, tc::Fr& F, float a, float zf, const char* name, const char* name2, const TcTone& t);      // porch of Thompson Hall
 void russellDoors(World& w, tc::Fr& F, float c, float y, float zf, float hw, float zs, float r, const TcTone& t);
 void boxLamp(World& w, vec3 p, float yaw);
+void lampGlobe(World& w, vec3 p);                                                             // black post with a white globe
 }

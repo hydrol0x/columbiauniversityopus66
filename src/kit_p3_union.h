@@ -8,5 +8,6 @@ void refectoryFront(World& w, tc::Fr& F, float a0, float a1, float zf, un::Look&
 void brownPortal(World& w, tc::Fr& F, float m, float zf);                 // Brown Memorial Tower on Broadway: carved front of the doors under the great window, steps of granite between cheek blocks
 void refectoryWing(World& w);                                             // Claremont Avenue between the chapel's tower and Claremont Hall: pointed windows, a stone bay, gables, blue seamed roof
 void claremontDoor(World& w, tc::Fr& F);                                  // 100 Claremont Avenue: arches at the foot, glass doors, awning out to the kerb
+void quadrangle(World& w, float z);                                          // beds, benches, tables, urns and lamps of the quadrangle
 void courtDoor(World& w, tc::Fr& F, float m, float zf);                   // chapel tower, to the quadrangle: a pointed door over a fan of steps
 }
