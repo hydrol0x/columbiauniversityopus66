@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <array>
 #include <cstring>
+#include <functional>
 #include <memory>
 #include <unordered_map>
 #include "cook.h"
@@ -274,3 +275,7 @@ void skylineArk(Ark& a) {
     if (a.out) cells = keep, roads = keepR;
 #endif
 }
+#ifndef __EMSCRIPTEN__
+int skyCells(const std::string& file, const std::function<void(bool trees, const std::vector<Slabs::Raw>&)>& f) {      // some of the cells, for a test (corners.cpp)
+    Ark a; a.out = false; if (!readFile(file, a.d)) return 0; skylineArk(a); int n = 0; if (a.good) for (int l = 0; l < 3; l++) for (size_t k = 2; k < fold[l].size(); k += fold[l].size() / 5 + 1) { const Folded& q = fold[l][k]; Ark b; b.out = false; b.d.assign(folded.begin() + std::ptrdiff_t(q.at), folded.begin() + std::ptrdiff_t(q.at + q.size)); std::vector<Slabs::Raw> v(q.nv); b.row(v.data(), v.size(), sizeof(Slabs::Raw)); if (b.good && !v.empty()) f(l == 2, v), n++; } return n; }
+#endif

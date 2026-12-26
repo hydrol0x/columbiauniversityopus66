@@ -19,7 +19,9 @@ struct Distant {
     static bool has(uint32_t proto, uint32_t range);             // this group of parts is in the mesh of a square: never, parts stay copies of their models at every distance
     static void draw(Renderer& r, const vec4 pl[6], const Camera& c);                        // into the picture
     static void cast(Renderer& r, const float* lvp, const vec4 pl[6], int step);             // into a shadow map: the still world of all squares between the planes, near and far; step: 0 fine to 2 coarse; below zero: only squares whose full version is not there, for whoever draws that himself
-    struct All; static void programs(Renderer& r); static int shades(const std::string& from, const std::string& to); static int make(int argc, char** argv); static bool read(const std::string& dir, World& w, struct Player& me, Renderer& r, const char* kind, struct Full& f, std::vector<Ink>* ink, const std::function<bool(size_t, int)>& want);
+    struct All; static void programs(Renderer& r); static int shades(const std::string& from, const std::string& to); static void some(const std::string& dir, size_t many, const std::function<void(const std::vector<Slabs::Raw>&, const std::vector<uint64_t>&)>& f);      // the coarsest step of so many squares, for a test (corners.cpp)
+    static int make(int argc, char** argv); static bool read(const std::string& dir, World& w, struct Player& me, Renderer& r, const char* kind, struct Full& f, std::vector<Ink>* ink, const std::function<bool(size_t, int)>& want);
 };
+int cornersMake(int argc, char** argv);                          // --corners COOKED OUT: programs and meshes of a cooked world for tools/check_corners.js (corners.cpp)
 int shadesMake(int argc, char** argv);                           // --shades DIR OUT: from the squares in DIR what throws their shadows, OUT/shade0.blk for telephones and OUT/shade1.blk
 int farMake(int argc, char** argv);                              // --far DIR3 OUT: writes OUT/far.blk and OUT/squarefar000.blk and so on, the same for all tiers, and then their shades
