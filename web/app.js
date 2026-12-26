@@ -36,7 +36,7 @@ async function afresh(e, byHand) {
 }
 function stopped(e) {
   const memory = e.why === 'memory'; stage = 'stopped'; body.add('at-door', 'quiet', 'stopped'); body.remove('loading', 'over'); $('hud').hidden = $('tags').hidden = true; $('door').hidden = false; $('loading').hidden = true; keys(); net.leave();
-  $('stoppedsay').textContent = memory ? 'The campus needs more memory than this computer has free at the moment.' : 'The campus needs more memory of the graphics card than is free at the moment.';
+  $('stoppedhead').textContent = e.why === 'lost' ? 'The campus does not run at the moment' : 'The campus does not fit at the moment'; $('stoppedsay').textContent = memory ? 'The campus needs more memory than this computer has free at the moment.' : e.why === 'lost' ? 'The graphics card has let go of the campus several times. Mostly that means that too little of its memory is free.' : 'The campus needs more memory of the graphics card than is free at the moment.';
   $('stoppedhelp').textContent = memory ? 'It helps to close other programs, windows and tabs that use much memory. Then try again.' : 'It helps to close other programs that use the graphics card, such as games, video, 3D or AI programs, and other browser windows. Then try again.'; reportable(true); $('panel').scrollTop = 0; $('tryagain').focus();
 }
 $('tryagain').onclick = () => { $('tryagain').disabled = true; stage = 'loading'; afresh(broken, true); };
