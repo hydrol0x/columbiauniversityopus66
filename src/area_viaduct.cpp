@@ -9,7 +9,7 @@
 bool underLine(float x, float y) { return x > -146.2f && x < -132.4f && y > 391.5f && y < 1285; }      // ground taken by the line: no traffic, trees or posts here
 namespace {
 using namespace un;
-const Tint STEEL{57, 81, 74}, STEELD{40, 57, 52}, GREY{204, 196, 178} /* the cream sheet of the station */, WINE{112, 38, 42}, GRN{46, 74, 58}, RUST{92, 60, 44}, HOUSE{116, 102, 92}, GRAN{190, 184, 174}, GRAND{156, 150, 142}, BRK{150, 122, 112}, TIE{88, 78, 70}, YEL{232, 188, 40};
+const Tint STEEL{57, 81, 74}, STEELD{40, 57, 52}, GREY{204, 196, 178} /* the cream sheet of the station */, WINE{112, 38, 42}, GRN{46, 74, 58}, RUST{92, 60, 44}, HOUSE{100, 95, 92}, GRAN{190, 184, 174}, GRAND{156, 150, 142}, BRK{150, 122, 112}, TIE{88, 78, 70}, YEL{232, 188, 40};
 const float TX[3] = {-143.0f, -139.65f, -136.45f}, XW = -145.0f, XE = -133.85f, Y0 = 392.8f, Y1 = 615.0f, S0 = 772, S1 = 929, YN = 1276;
 float railZ(float y) { return y < 392 ? 22.5f : y < S0 ? mixf(22.5f, 27.5f, (y - 392) / (S0 - 392)) : y < S1 ? 27.5f : mixf(27.5f, 23.0f, (y - S1) / (YN - S1)); }
 void bar(MeshBuilder& b, vec3 p, vec3 q, float hw, float hh, Mat m, bool ends = false) {
@@ -82,8 +82,8 @@ void grime(World& w) {
 // platforms, canopies, the passages over the roadways and the escalator houses
 // the way in on the pavement: white tiles, a lamp under the ceiling, two escalators that climb out of sight, the name of the station over it
 void entrance(World& w, Fr& F, float c, float g, float X) {
-    auto& b = w.st; F.in({198, 198, 190}); const float x = F.sg * c, k0 = X / 1.45f, y0 = .4f, y1 = 4.5f, zt = g + 2.5f, ys = 1.9f; const Tint TILE{198, 198, 190}, DARK{58, 60, 62};
-    b.quad({x - X, y0, g - .1f}, {x - X, y1, g - .1f}, {x - X, y1, zt}, {x - X, y0, zt}, M_PAINT); b.quad({x + X, y1, g - .1f}, {x + X, y0, g - .1f}, {x + X, y0, zt}, {x + X, y1, zt}, M_PAINT); b.tint = mul(TILE, .86f); b.quad({x - X, y1, zt}, {x + X, y1, zt}, {x + X, y0, zt}, {x - X, y0, zt}, M_PAINT);
+    auto& b = w.st; F.in(mul(HOUSE, .82f)); const float x = F.sg * c, k0 = X / 1.45f, y0 = .4f, y1 = 4.5f, zt = g + 2.5f, ys = 1.9f; const Tint TILE{198, 198, 190}, DARK{58, 60, 62};
+    b.quad({x - X, y0, g - .1f}, {x - X, y1, g - .1f}, {x - X, y1, zt}, {x - X, y0, zt}, M_BRICK_BUFF); b.quad({x + X, y1, g - .1f}, {x + X, y0, g - .1f}, {x + X, y0, zt}, {x + X, y1, zt}, M_BRICK_BUFF);      /* bare brick inside too (photograph of 2015) */ b.tint = mul(TILE, .86f); b.quad({x - X, y1, zt}, {x + X, y1, zt}, {x + X, y0, zt}, {x - X, y0, zt}, M_PAINT);
     b.tint = {120, 118, 112}; b.quad({x - X, y0, g + .01f}, {x + X, y0, g + .01f}, {x + X, ys, g + .01f}, {x - X, ys, g + .01f}, M_CONCRETE); b.tint = {26, 27, 28}; b.quad({x - X, y1, g}, {x + X, y1, g}, {x + X, y1, zt}, {x - X, y1, zt}, M_DARK);
     b.tint = {255, 250, 236}; b.box({x - .55f, 1.0f, zt - .07f}, {x + .55f, 1.16f, zt - .01f}, M_LAMPGLOW, 32); b.box({x - .55f, 2.8f, zt - .07f}, {x + .55f, 2.96f, zt - .01f}, M_LAMPGLOW, 32);
     for (int e = -1; e <= 1; e += 2) { const float m = x + e * .69f * k0; for (int k = 0; k < 6; k++) { const float y = ys + .40f * k, z = g + .20f * (k + 1); b.tint = DARK; b.box({m - .5f * k0, y, z - .20f}, {m + .5f * k0, y + .42f, z}, M_ALU, 1 | 2 | 8 | 16); b.tint = {206, 176, 60}; b.box({m - .5f * k0, y - .003f, z - .035f}, {m + .5f * k0, y + .03f, z + .002f}, M_PAINT, 1 | 2 | 8 | 16); }
