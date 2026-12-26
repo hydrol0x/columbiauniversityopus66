@@ -6,6 +6,7 @@
 #include "kit_p3_oak.h"
 #include "railkit.h"
 #include "lettering.h"
+#include "kit_p3_far.h"
 using namespace tc;
 namespace {
 const Tint BR{242, 226, 208}, LS{236, 226, 206}, LSD{208, 196, 174}, GR{196, 192, 186}, CU{198, 214, 204}, OK{84, 66, 48}, FR{58, 52, 44}, RT{196, 128, 96}; const Mat BM = M_BRICK_PALE; int sd = 7300;
@@ -17,6 +18,7 @@ void parts(World& w) {
     if (w.proto("bf_2") >= 0) return;
     auto W = [&](const char* n, std::vector<float> L, float M, float h, bool sill, float d1 = 130) { GW g; g.L = L; g.M = {M}; g.R = {{0, h}}; g.jamb = .03f; g.top = .03f; g.bot = .03f; g.tooth = 0; g.sash = 1; g.sillOut = 0; g.ch = .004f; g.cd = .01f; g.rev = .075f; g.yf = 0; g.st = mul(LS, .94f); g.fr = FR; g.fw = .05f; g.d0 = 45; g.d1 = d1; float X = M / 2; for (float q : L) X += q / 2; X += M * (float(L.size()) - 2) / 2; if (sill) g.more = [=](MeshBuilder& b, int) { b.tint = LS; b.box({-X - .10f, -.20f, -.14f}, {X + .10f, .02f, -.015f}, SM, 8); b.box({-X - .12f, -.155f, h + .01f}, {X + .12f, .02f, h + .24f}, SM, 8); }; gwin(w, n, g); };
     W("bf_1", {.90f}, 0, 1.95f, true); W("bf_2", {.80f, .80f}, .10f, 1.95f, true); W("bf_3", {.78f, .78f, .78f}, .10f, 1.95f, true); W("bf_b2", {.92f, .92f}, .09f, 1.90f, false); W("bf_b1", {.62f}, 0, 1.90f, false);
+    { p3::FarWin f; f.stone = LS; f.frame = FR; f.d = .075f; f.lintel = true; f.sill = LS; p3::farWin(w, f, {"bf_1"}); }
     { GW g; g.L = {1.55f}; g.R = {{0, 1.45f, 1}}; g.jamb = .22f; g.top = .24f; g.bot = .12f; g.tooth = 0; g.sash = 1; g.sillOut = .08f; g.st = LS; g.fr = FR; g.rev = .28f; g.yf = -.05f; g.d0 = 45; g.d1 = 130; g.more = [](MeshBuilder& b, int l) { b.tint = mul(LS, 1.02f); b.box({-.13f, -.16f, 2.16f}, {.13f, .0f, 2.60f}, SM, 8); if (l < 2) { b.tint = FR; for (int k = 1; k < 4; k++) b.box({-.775f + .3875f * k - .014f, .20f, .05f}, {-.775f + .3875f * k + .014f, .28f, 1.9f}, M_SASH, 8 | 16 | 32); } }; gwin(w, "bf_arch", g); }
     // panel of coloured tiles in a stone frame: a green lozenge on blue and cream
     { Part P; for (int l = 0; l < 3; l++) { MeshBuilder& b = P.k[l]; b.tint = LS; b.box({-.86f, -.03f, -.34f}, {.86f, .0f, .34f}, SM, 8); if (l == 2) { b.tint = {120, 150, 146}; b.quad({-.76f, -.032f, -.25f}, {.76f, -.032f, -.25f}, {.76f, -.032f, .25f}, {-.76f, -.032f, .25f}, M_TERRACOTTA); } else for (int i = 0; i < 12; i++) for (int j = 0; j < 4; j++) { const int d = std::abs(i * 2 - 11) + std::abs(j * 2 - 3) * 2; b.tint = mul(d < 6 ? Tint{70, 128, 104} : d < 11 ? Tint{216, 196, 150} : Tint{66, 96, 140}, .88f + .22f * jit(i, j)); const float x = -.756f + .126f * i, z = -.252f + .126f * j; b.quad({x + .003f, -.034f, z + .003f}, {x + .123f, -.034f, z + .003f}, {x + .123f, -.034f, z + .123f}, {x + .003f, -.034f, z + .123f}, M_TERRACOTTA); } b.tint = {}; } reg3(w, "bf_tile", P, 30, 100, 1e9f, 1.0f, false); }
@@ -81,11 +83,11 @@ void court(World& w, float x0, float x1) {
     { const float a0 = c - pa + .64f, a1 = c + pa - .64f; float g = 1e9f; for (float x = a0; x <= a1; x += .4f) g = std::min(g, gz(w, F, x, -.3f)); F.box(a0, a1, .15f, 1.0f, g - .4f, zf + .02f, M_GRANITE, mul(GR, .96f), 8);  b.frame({0, 0, 0}); auto fl = [&](float X0, float X1, float Y0, float Y1) { const int n = std::max(1, int((X1 - X0) / 1.35f + .5f)), m = std::max(1, int((Y1 - Y0) / 1.35f + .5f)); for (int i = 0; i < n; i++) for (int j = 0; j < m; j++) { const float ax = X0 + (X1 - X0) * i / n, bx = X0 + (X1 - X0) * (i + 1) / n, ay = Y0 + (Y1 - Y0) * j / m, by = Y0 + (Y1 - Y0) * (j + 1) / m; b.tint = mul({186, 182, 172}, .90f + .14f * jit(i, j)); b.box({ax + .004f, ay + .004f, zf - .2f}, {bx - .004f, by - .004f, zf + .015f}, M_BLUESTONE, 16); } b.tint = {}; }; fl(x0, x1, YF + .7f, 314.4f); fl(32.5f, 52.9f, 314.4f, YC); }
 }
 void build(World& w) {
-    Building* b0 = w.byBin(1059655); if (!b0) return; b0->hero = true; parts(w); auto& b = w.st; wing(w, 19.8f, 34.6f); wing(w, 50.9f, 65.4f); court(w, 34.6f, 50.9f);
+    Building* b0 = w.byBin(1059655); if (!b0) return; b0->hero = true; const size_t i0 = w.st.i.size(), v0 = w.st.v.size(); parts(w); auto& b = w.st; wing(w, 19.8f, 34.6f); wing(w, 50.9f, 65.4f); court(w, 34.6f, 50.9f);
     for (auto& s : b0->surf) if (s.t == 'R' && s.p[0].z < 62) { const auto& p = s.p; float area = 0; for (size_t k = 0; k < p.size(); k++) area += p[k].x * p[(k + 1) % p.size()].y - p[(k + 1) % p.size()].x * p[k].y; std::vector<vec3> t = p; for (auto& v : t) v.z = ZT - .55f; b.frame({0, 0, 0}); b.tint = {120, 120, 120}; b.poly(t, M_ROOFTAR); b.tint = {};
         for (size_t k = 0; k < p.size(); k++) { vec3 u = p[k], v = p[(k + 1) % p.size()]; if (area < 0) std::swap(u, v); const float L = length(v - u); if (L < .25f) continue; const vec3 m = (u + v) * .5f; if (m.y < 319.6f && m.x > 32.2f && m.x < 53.2f) continue; if (std::fabs(m.y - 315.6f) < .3f || std::fabs(m.y - 314.4f) < .3f) continue; Fr F(w, {u.x, u.y}, std::atan2(v.y - u.y, v.x - u.x)); plain(w, F, 0, L, 27.0f, ZT, 0); } }
     { Fr W(w, 3, 19.8f), E(w, 1, 65.4f); plain(w, W, YF, 315.6f, 27.0f, ZT); plain(w, E, YF, 314.4f, 27.0f, ZT); }
-    boxW(w, {38.0f, 324, ZT - .6f}, {43.5f, 329, ZT + 2.6f}, BM, mul(BR, .9f), 16); b.tint = {}; b.frame({0, 0, 0});
+    boxW(w, {38.0f, 324, ZT - .6f}, {43.5f, 329, ZT + 2.6f}, BM, mul(BR, .9f), 16); b.tint = {}; b.frame({0, 0, 0}); p3::last(w, "bf_tile", 120); p3::carving(w, i0, v0, "bf_carved", 400);
 }
 Own reg({1059655}, build);
 }  // namespace

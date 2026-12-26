@@ -4,6 +4,7 @@
 #include "tc_kit.h"
 #include "kit_p3_tc.h"
 #include "lettering.h"
+#include "kit_p3_far.h"
 #include "metaldoor.h"
 #include "railkit.h"
 #include "signkit.h"
@@ -231,8 +232,8 @@ void horaceMann(World& w) {
 }
 #include "b_teachers_north.inl"
 void build(World& w) {
-    const size_t v0 = w.st.v.size(); for (int bin : {1088704, 1083644, 1059646}) if (Building* b = hero(w, bin)) b->hero = true;
-    parts(w); mainHall(w); thompson(w); horaceMann(w); p3::booth(w, {-50.0f, 229.2f}); north::build(w); w.st.frame({0, 0, 0}); w.st.tint = {}; plainStep(w.st, v0);
+    const size_t v0 = w.st.v.size(), i0 = w.st.i.size(); for (int bin : {1088704, 1083644, 1059646}) if (Building* b = hero(w, bin)) b->hero = true;
+    parts(w); mainHall(w); thompson(w); horaceMann(w); p3::booth(w, {-50.0f, 229.2f}); north::build(w); w.st.frame({0, 0, 0}); w.st.tint = {}; plainStep(w.st, v0); p3::together(w, "p3_tcsmall", {"p3_tcplate", "p3_tcname", "p3_tcnum", "p3_hoop", "p3_boxlamp", "p3_globe", "p3_hanging", "p3_nosmoke"}, 70); p3::carving(w, i0, v0, "tw_carved", 40); p3::core(w, {{-84.5f, 234, -57, 251}, {-35, 275, -4, 288.5f}, {10.5f, 238, 18.5f, 288}, {24, 277, 79, 288.5f}});
 }
 }
 static Own reg({1088704, 1083644, 1059646, 1088702, 1083643, 1088705}, build);

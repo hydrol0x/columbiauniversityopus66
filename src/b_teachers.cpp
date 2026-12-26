@@ -6,6 +6,7 @@
 #include "union_kit.h"
 #include "kit_p3_tc.h"
 #include "lettering.h"
+#include "kit_p3_far.h"
 void plainStep(MeshBuilder& b, size_t v0);      // stonework.cpp
 using namespace tc;
 namespace {
@@ -209,7 +210,7 @@ static void build(World& w) {
     for (int bin : {1088703, 1085355}) if (Building* b = hero(w, bin)) b->hero = true;
     parts(w); { GW g; g.st = ST; g.fr = DKF; g.L = {.95f, .95f}; g.M = {.16f}; g.R = {{0, 1.95f}, {2.10f, 2.92f}}; g.jamb = .20f; g.top = .28f; g.tooth = .14f; g.sash = 1; gwin(w, "tc_rgw2", g); }
     russell(w); eastBay(w); tower(w); rear(w); w.st.frame({0, 0, 0}); w.st.tint = {};
-    plainStep(w.st, v00); un::coursed(w, i00, .46f);      // joints on the big faces of dressed stone, buttresses and foot too (e18)
+    plainStep(w.st, v00); un::coursed(w, i00, .46f); p3::carving(w, i00, v00, "tc_carved", 400); p3::core(w, {{35.5f, 234.5f, 81, 249.5f}});      // joints on the big faces of dressed stone, buttresses and foot too (e18)
 }
 }
 static Own reg({1088703, 1085355}, build);

@@ -6,6 +6,7 @@
 #include "kit_p3_oak.h"
 #include "kit_p3_tc.h"
 #include "kit_p3_union.h"
+#include "kit_p3_far.h"
 namespace {
 using namespace un;
 const float YS = 231.9f, XW = -222.7f, XE = -164.9f, YN = 368.5f, XC = -177.8f, YC = 245.2f, EAVE = 51.7f, RID = 57.2f;
@@ -202,7 +203,7 @@ void build(World& w) {
     { Fr J(w, 1, XE); J.box(244.25f, 244.95f, -.34f, .10f, 33.0f, 51.6f, SM, ST, NB); }      // the inner corner between the tower and the library stood open by a hand
     // lead floors of the gutters between the parapets and the eaves
     { auto& b = w.st; b.frame({0, 0, 0}); b.tint = LEAD; for (vec4 q : {vec4{XC + .1f, YS + .1f, XE - .1f, YN - .1f}, vec4{XW + .1f, YS + .1f, XC + .1f, YC - .1f}, vec4{XW + .1f, 355.4f, XC + .1f, YN - .1f}}) b.quad({q.x, q.y, 51.3f}, {q.z, q.y, 51.3f}, {q.z, q.w, 51.3f}, {q.x, q.w, 51.3f}, M_PAINT); b.tint = {}; }
-    coursed(w, t0, .42f); fprintf(stderr, "union: %zu static triangles\n", (w.st.i.size() - t0) / 3);
+    coursed(w, t0, .42f); p3::carving(w, t0, v0, "un_carved", 40); p3::together(w, "p3_quad", {"p3_qchair", "p3_qtable", "p3_qurn", "p3_globe"}, 60); fprintf(stderr, "union: %zu static triangles\n", (w.st.i.size() - t0) / 3);
 }
 static Own reg({1059836}, build);
 }
