@@ -10,7 +10,10 @@ def sm(P,k):
 class Curve:
     """a line on the skin; gap in metres (0: a free edge)"""
     def __init__(s,S,name,P,gap=.004,axes=None,k=None,mid=False,flange=.015):
-        s.S,s.name,s.gap,s.mid,s.flange=S,name,gap,mid,flange; P=np.asarray(P,float); P=sm(P,k) if k else P; d=np.r_[0,np.cumsum(np.linalg.norm(np.diff(P,axis=0),axis=1))]; ok=np.r_[True,np.diff(d)>1e-7]; P,d=P[ok],d[ok]; n=max(5,int(d[-1]/.004)+1); t=np.linspace(0,d[-1],n); P=np.stack([np.interp(t,d,P[:,i]) for i in range(3)],1); q=S.find(P,axes)
+        s.S,s.name,s.gap,s.mid,s.flange=S,name,gap,mid,flange; P=np.asarray(P,float)
+        if k and abs(P[0,0])<1e-6 and P[-1,0]>.1: f=sm(np.r_[P[::-1][:-1]*[-1,1,1],P],2*k); f=.5*(f+f[::-1]*[-1,1,1]); h=len(f)//2; m=.5*(f[h-1]+f[h]); m[0]=0; P=np.r_[m[None],f[h:]]      # across the middle without a kink
+        elif k: P=sm(P,k)
+        d=np.r_[0,np.cumsum(np.linalg.norm(np.diff(P,axis=0),axis=1))]; ok=np.r_[True,np.diff(d)>1e-7]; P,d=P[ok],d[ok]; n=max(5,int(d[-1]/.004)+1); t=np.linspace(0,d[-1],n); P=np.stack([np.interp(t,d,P[:,i]) for i in range(3)],1); q=S.find(P,axes)
         if mid: q[:,1]=0
         s.set(q)
     def set(s,q):
@@ -54,7 +57,7 @@ class Panel:
                 while rho>2e-4:
                     a=off(A,A.b-A.d*ta,wa+rho); b=off(B,B.a+B.d*tb_,wb+rho); X=LineString(a).intersection(LineString(b))
                     if not X.is_empty:
-                        X=X if X.geom_type=='Point' else list(getattr(X,'geoms',[X]))[0]; c=np.array(X.coords[0]); ia,ib=np.linalg.norm(a-c,axis=1).argmin(),np.linalg.norm(b-c,axis=1).argmin(); ea,eb=A.b-A.d*ta[ia],B.a+B.d*tb_[ib]; p0,p1=off(A,[ea],wa)[0]-c,off(B,[eb],wb)[0]-c; a0=np.arctan2(p0[1],p0[0]); da=(np.arctan2(p1[1],p1[0])-a0)%(2*np.pi); da=da if da<np.pi*1.2 else da-2*np.pi; m=max(3,int(np.ceil(min(max(abs(da)/.30,abs(da)*rho/STEP),abs(da)*rho/.0012)))); an=a0+da*np.linspace(0,1,m+1)[1:-1]; r=np.linspace(np.linalg.norm(p0),np.linalg.norm(p1),m+1)[1:-1]; u=np.stack([np.cos(an),np.sin(an)],1); xy=c+u*r[:,None]; done=True; break
+                        X=X if X.geom_type=='Point' else list(getattr(X,'geoms',[X]))[0]; c=np.array(X.coords[0]); ia,ib=np.linalg.norm(a-c,axis=1).argmin(),np.linalg.norm(b-c,axis=1).argmin(); ea,eb=A.b-A.d*ta[ia],B.a+B.d*tb_[ib]; p0,p1=off(A,[ea],wa)[0]-c,off(B,[eb],wb)[0]-c; a0=np.arctan2(p0[1],p0[0]); da=(np.arctan2(p1[1],p1[0])-a0)%(2*np.pi); da=da if da<np.pi*1.2 else da-2*np.pi; m=max(3,int(np.ceil(min(max(abs(da)/.30,abs(da)*rho/STEP),abs(da)*rho/.0017)))); an=a0+da*np.linspace(0,1,m+1)[1:-1]; r=np.linspace(np.linalg.norm(p0),np.linalg.norm(p1),m+1)[1:-1]; u=np.stack([np.cos(an),np.sin(an)],1); xy=c+u*r[:,None]; done=True; break
                     rho*=.6
                 if not done: s.warn.append('%s: no corner between %s and %s'%(s.name,A.c.name,B.c.name)); cor.append(dict(kind='smooth',w=.5*(wa+wb))); continue
             else:      # the panel lies round its neighbour's corner: same centre as the neighbour's rounding, so the gap stays even
