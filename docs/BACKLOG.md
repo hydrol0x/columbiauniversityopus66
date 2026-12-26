@@ -115,6 +115,7 @@ The owner likes how the boards of the deck by the Northwest Corner Building are 
 63. Hedges, lawns: worn corners, a trodden short cut, an edge that wanders, a dip where water stands.
 64. Asphalt: ruts and waves by bus stops, sunken patches over trenches, a manhole that sits 1 to 2 cm lower than the street. Partly DONE on 25 December (`wear()` in shaders/gbuffer.frag): ruts, long waves and sunken trenches in the light and in reflections; the heights themselves are flat.
 65. Loose things never quite in line: chairs not parallel to the table, bins turned a few degrees, a lid ajar, a banner with a curled corner. Bins, tubs and chairs turned by 4 to 16 degrees at most, some bins leaning: DONE on 25 December (`src/lean.cpp`). Open: lids, banners.
+66. Backs of the houses west of Claremont Avenue, seen from the closed court at (-295, -10): the stone moulding of the front runs on across the rear windows, and the corner has a black strip from top to bottom. Nobody can walk in there, so it is not urgent (`crown()` in src/area_blocks.cpp).
 
 ## Law School bridge and International Affairs: what is still open (25 December 2026, branch revson-sipa)
 - The leaves of the trees in the long bed are smaller than the real ones (large, pointed, hanging) and too dark with the sun on them (sept 744, 764).
