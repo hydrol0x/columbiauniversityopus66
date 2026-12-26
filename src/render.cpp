@@ -308,7 +308,7 @@ void Renderer::drawStill(const std::vector<int>& show, const std::function<float
     drawRuns(runs, squares.get()); bound = false;
 }
 // any day and hour (daylight.cpp); snap: for stills, the whole sky at once
-void Renderer::setMoment(const Moment& m, bool snap) { const bool first = !day.on; fallChoose(m, snap || first); day.set(*this, m, snap); if (first) { loadVolumes(); haveLast = false; } }
+void Renderer::setMoment(const Moment& m, bool snap) { const bool first = !day.on; fallChoose(m, snap || first); day.set(*this, m, snap); if (first) { loadVolumes(); haveLast = false; if (day.on && texSky) glDeleteTextures(1, &texSky), texSky = 0; /* 22 MB that nobody looks at while the sky is drawn by the hour; setPreset() makes it again */ } }
 // a step of the start is done: time and memory, for the speed test's list; with PASSTIME set also printed at once
 void rss(const char* what) {
     static const char* on = getenv("PASSTIME"); long most = 0; const long now = heldMB(&most); gMarks.push_back({what, nowSeconds() - gBegun, now, most}); if (on) fprintf(stderr, "%5ld MB (most %ld)  %s\n", now, most, what);
@@ -322,7 +322,7 @@ int Renderer::programs(int k) {
     const int n = int(sizeof all / sizeof *all); if (k >= 0 && k < n) all[k](); return n;
 }
 void Renderer::shadowMaps() {      // four, or those of sunmaps.cpp
-    shKey = -1; /* there is nothing in them */ shadowLayers = sw(SW_KEPT) ? 9 : 4; if (!shadowTex) glGenTextures(1, &shadowTex); glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D_ARRAY, shadowTex); glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_DEPTH_COMPONENT32F, shadowSize, shadowSize, shadowLayers, 0, GL_DEPTH_COMPONENT, GL_FLOAT, nullptr);
+    shKey = -1; /* there is nothing in them */ shadowLayers = sw(SW_KEPT) ? 9 : 4; if (!shadowTex) glGenTextures(1, &shadowTex); glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D_ARRAY, shadowTex); { static const char* deep = getenv("SHADOWBITS"); const bool half = deep ? atoi(deep) == 16 : tierNow() < 2; /* steps of 3.7 cm along the light: half of one is less than what light.frag leaves between a surface and its own shadow where texels are over a centimetre, and half the memory */ glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, half ? GL_DEPTH_COMPONENT16 : GL_DEPTH_COMPONENT32F, shadowSize, shadowSize, shadowLayers, 0, GL_DEPTH_COMPONENT, half ? GL_UNSIGNED_SHORT : GL_FLOAT, nullptr); }
     for (GLenum p : {GL_TEXTURE_MIN_FILTER, GL_TEXTURE_MAG_FILTER}) glTexParameteri(GL_TEXTURE_2D_ARRAY, p, GL_NEAREST); for (GLenum p : {GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T}) glTexParameteri(GL_TEXTURE_2D_ARRAY, p, GL_REPEAT);
     for (int k = 0; k < shadowLayers; k++) { if (!shadowFbo[k]) glGenFramebuffers(1, &shadowFbo[k]); glBindFramebuffer(GL_FRAMEBUFFER, shadowFbo[k]); glFramebufferTextureLayer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, shadowTex, 0, k); GLenum none = GL_NONE; glDrawBuffers(1, &none); }
 }
