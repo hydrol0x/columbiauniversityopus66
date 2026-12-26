@@ -1,5 +1,5 @@
 // The way to the server (docs/ONLINE.md): accounts over HTTP, everybody else's whereabouts over one WebSocket, their faces when they come near.
-import { SERVER } from './config.js';
+import { SERVER, SPACE } from './config.js';
 
 const TURN = 65536 / (2 * Math.PI), DEG90 = Math.PI / 2;
 
@@ -7,8 +7,8 @@ const TURN = 65536 / (2 * Math.PI), DEG90 = Math.PI / 2;
 export class Refusal extends Error { constructor(words, status) { super(words); this.status = status; } }
 
 export const store = {      // private windows and strict settings throw on every access
-  get(k) { try { return localStorage.getItem('morningside.' + k); } catch { return null; } },
-  set(k, v) { try { v == null ? localStorage.removeItem('morningside.' + k) : localStorage.setItem('morningside.' + k, v); } catch { /* it is only not remembered */ } },
+  get(k) { try { return localStorage.getItem(SPACE + k); } catch { return null; } },
+  set(k, v) { try { v == null ? localStorage.removeItem(SPACE + k) : localStorage.setItem(SPACE + k, v); } catch { /* it is only not remembered */ } },
   json(k) { try { return JSON.parse(this.get(k)); } catch { return null; } },
 };
 

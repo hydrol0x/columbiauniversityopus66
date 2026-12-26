@@ -135,3 +135,22 @@ The page and the server can move separately.
 | error 1101 or "Exceeded" in the log (`npx wrangler tail`) | the limits of the Durable Object, `server/README.md` |
 
 Somebody has to be removed: `server/README.md`, "Delete a person".
+
+## Trying a version
+
+Before everybody gets a new version, one person can try it beside the live one: a page of its own in a folder nobody is told, a server of its own with an empty database, and the big files of the version that is online, unchanged.
+
+```bash
+curl -o live.json https://anish.bio/columbia/world-....json      # the list of the live version: its name stands in the live page's config.js
+tools/publish.sh --over live.json --out build-web/try --tiers 12 --server https://campus-try.ACCOUNT.workers.dev/ --data https://campus.morningside.workers.dev/ --page https://anish.bio/columbia/FOLDER/
+cd server && npx wrangler deploy --config wrangler.try.toml      # campus-try, without big files
+```
+
+`build-web/try/site` goes into FOLDER as it is. Only what the program needs anew lies in it (shaders, what heads share, the maker of heads, bodies: about 60 MB); `publish.py` refuses when the world itself differs in more than that. Such a page
+
+- remembers who one is, what was fetched and which details ran under names of its own (`SPACE` in `web/config.js`): it lies at the same host as the live page, and without that it would hand the live key to the other server and throw it away;
+- tells search engines to pass it by. The name of the folder is not secret where the repository of the pages can be read by everybody.
+
+FOLDER is thought up when it is put online and written down nowhere in this repository. Away again: delete the folder, `npx wrangler delete --config wrangler.try.toml`.
+
+Tried here first: `node web/test/two.mjs DIR OUT --tiers 21 --photo FILE --config wrangler.try.toml` with `--server http://localhost:8791/`.

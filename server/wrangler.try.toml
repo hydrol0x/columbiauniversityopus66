@@ -1,0 +1,24 @@
+# A server for trying a version before everybody gets it: a worker of its own with a database of its own, empty at first. Nobody from the live campus is in it, and nothing in it reaches the live one.
+#   cd server && npx wrangler deploy --config wrangler.try.toml
+# It holds no big files: a version made with tools/publish.sh --over takes the world from the live store and everything new from beside the page (docs/HOSTING.md, "Trying a version").
+#   afterwards: npx wrangler delete --config wrangler.try.toml      takes it away with everybody in it
+name = "campus-try"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = true
+preview_urls = false
+
+[vars]
+ORIGINS = "https://anish.bio,https://www.anish.bio,http://localhost:*"
+# Who opens the address of the server by hand is sent to the live page: the one for trying is not named anywhere.
+PAGE = "https://anish.bio/columbia/"
+KEEP_DAYS = "365"
+
+[[durable_objects.bindings]]
+name = "CAMPUS"
+class_name = "Campus"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Campus"]

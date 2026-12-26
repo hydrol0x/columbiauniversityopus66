@@ -7,8 +7,8 @@
 // Downloading begins at once. go: a promise that comes true when the player enters; until then the world is only put together while nobody types or points, and the first picture waits for it. onStage: 'download', 'world', 'programs', 'picture', for whoever writes down how far it came (web/tries.js). onNews(text, kind): while one walks. 'light': the light of another hour is on its way ('' without a kind when it has come); 'old': this version of the page is gone from the server.
 // The engine lies beside this file, everything else at the address DATA of config.js. The list of it all (world.json) says for each part [name, bytes], and for some a third thing: a list of [name, bytes] when the part is cut into several files, or the place where it begins when it lies in a larger one.
 import {guessTier} from './tier.js';
-import {WORLD, big} from './config.js';
-const here = new URL('.', import.meta.url), CACHE = 'morningside', AT_ONCE = 5, TRIES = 6, STALL = 25000;
+import {SPACE, WORLD, big} from './config.js';
+const here = new URL('.', import.meta.url), CACHE = SPACE.slice(0, -1), AT_ONCE = 5, TRIES = 6, STALL = 25000;
 const wait = ms => new Promise(r => setTimeout(r, ms));
 // lets the browser draw and listen; unlike a timer it is not held back in a window behind others
 const breath = () => new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); r(); }; c.port2.postMessage(0); });

@@ -1,8 +1,8 @@
 // How the engine is started on this device, for the page (app.js) and for "Test this device" (check.js): which detail, what went wrong the last time, and an eye on how it runs.
 import * as tries from './tries.js';
 import * as again from './again.js';
-import { SERVER, TIERS } from './config.js';
-const ask = new URLSearchParams(location.search), kept = () => { try { return localStorage.getItem('morningside.tier'); } catch { return null; } };
+import { SERVER, SPACE, TIERS } from './config.js';
+const ask = new URLSearchParams(location.search), kept = () => { try { return localStorage.getItem(SPACE + 'tier'); } catch { return null; } };
 export const plan = { tier: 1, share: 1, gpu: '', speed: null, hand: false, words: '' };      // what it was started with; words: a line for the player when less is drawn than last time
 let choosing = null, dead = false;
 
@@ -54,4 +54,4 @@ function watch(engine) {
   }, 1000);
 }
 export function pick(engine, value) {      // by hand, in the settings: '' for automatic
-  try { value === '' ? localStorage.removeItem('morningside.tier') : localStorage.setItem('morningside.tier', value); } catch { /* it is only not remembered */ } tries.picked(); plan.hand = value !== ''; if (value !== '' && engine) engine._web_tier?.(+value); }
+  try { value === '' ? localStorage.removeItem(SPACE + 'tier') : localStorage.setItem(SPACE + 'tier', value); } catch { /* it is only not remembered */ } tries.picked(); plan.hand = value !== ''; if (value !== '' && engine) engine._web_tier?.(+value); }
