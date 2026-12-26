@@ -290,7 +290,7 @@ def skin_mean(c):
     s = c.get('skin', {}); T = np.log([(.520, .345, .245), (.445, .282, .190), (.375, .232, .150), (.300, .178, .110), (.225, .124, .073), (.160, .083, .048), (.110, .057, .033), (.068, .037, .0225)]); t = np.clip(s.get('tone', 1.4) / 10 * 7, 0, 7); i = min(int(t), 6); u = s.get('undertone', 0); return np.exp(T[i] + (T[i + 1] - T[i]) * (t - i)) * [1 + .005 * u, 1 + .005 * u, 1 - .10 * u]
 def look_of(c):
     """what of a person the engine is told besides shape and pictures: skin, hair, brows, the rim of the iris and its inner colour (linear light)"""
-    e = {'dark': ((.050, .024, .011), (.080, .038, .016)), 'brown': ((.120, .056, .023), (.24, .125, .048)), 'hazel': ((.085, .070, .034), (.26, .150, .055)), 'green': ((.075, .095, .062), (.20, .165, .075)), 'blue': ((.055, .092, .140), (.165, .205, .225)), 'grey': ((.085, .105, .120), (.200, .205, .185)), 'amber': ((.150, .078, .026), (.30, .170, .058))}[c.get('eyes', {}).get('colour', 'brown')]; h = np.array(HAIR[c.get('hair', {}).get('colour', 'brown')]); b = np.array(HAIR[c.get('brows', {}).get('colour', c.get('hair', {}).get('colour', 'brown'))]); return np.concatenate([skin_mean(c), h, b, *e]).astype('<f4')
+    e = {'dark': ((.050, .024, .011), (.080, .038, .016)), 'brown': ((.120, .056, .023), (.24, .125, .048)), 'hazel': ((.085, .070, .034), (.26, .150, .055)), 'green': ((.075, .095, .062), (.20, .165, .075)), 'blue': ((.066, .090, .116), (.170, .200, .205)), 'grey': ((.085, .105, .120), (.200, .205, .185)), 'amber': ((.150, .078, .026), (.30, .170, .058))}[c.get('eyes', {}).get('colour', 'brown')]; h = np.array(HAIR[c.get('hair', {}).get('colour', 'brown')]); b = np.array(HAIR[c.get('brows', {}).get('colour', c.get('hair', {}).get('colour', 'brown'))]); return np.concatenate([skin_mean(c), h, b, *e]).astype('<f4')
 HAIR = dict(black=(.013, .0098, .0080), dark=(.022, .016, .013), brown=(.045, .029, .020), light=(.105, .068, .040), red=(.110, .040, .016), grey=(.17, .165, .155), white=(.36, .35, .33), greying=(.060, .044, .031), salt=(.062, .054, .046))      # linear
 def build(g, R, c, out):
     """one person's file; c: the controls (gnm_shape.py); g has become that person"""
@@ -330,10 +330,10 @@ def build(g, R, c, out):
         if l < 2: dp, dn = np.concatenate(DP, 1), np.concatenate(DN, 1); q = np.zeros((len(names), len(d), 2, 4), '<i2'); q[:, :, 0, :3] = np.round(dp * 5e5).clip(-32767, 32767); q[:, :, 1, :3] = np.round(dn * 16383).clip(-32767, 32767); raw.append(q.tobytes()); print('largest way of a shape mm', np.round(np.linalg.norm(dp, axis=2).max(1) * 1000, 1))
     raw = b''.join(raw); a = np.frombuffer(raw + bytes(-len(raw) % 36), np.uint8).reshape(-1, 36); q = a.copy(); q[1:] -= a[:-1]; open(out + '.new', 'wb').write(struct.pack('<II', a.size, 36) + zlib.compress(q.T.tobytes(), 9)); os.replace(out + '.new', out); print(out, os.path.getsize(out) // 1024, 'KB')
 def main(model, bodyfile, out, *people):
-    import pickle; from gnm_shape import controls, head
+    import pickle; from gnm_shape import controls, head; from gnm_ear import sculpt
     g = Gnm(model); g.body = Body(bodyfile); g.look = {}; kept = model + '.ranges'      # choosing the corners takes minutes: it is kept beside the model
     if not os.path.exists(kept): R = ranges(g); pickle.dump(R, open(kept + '.new', 'wb')); os.replace(kept + '.new', kept)
     R = pickle.load(open(kept, 'rb'))
     if not people: g.become(g.V0); build(g, R, dict(neutral=True), out + '/face.bin')
-    for p in people: c = controls(p); g.become(g.V0); V = head(g, c)[0]; g.become(V); build(g, R, c, '%s/%s.bin' % (out, c['name']))
+    for p in people: c = controls(p); g.become(g.V0); V = sculpt(g, head(g, c)[0], c); g.become(V); build(g, R, c, '%s/%s.bin' % (out, c['name']))
 if __name__ == '__main__': main(*sys.argv[1:])
