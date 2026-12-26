@@ -43,6 +43,9 @@ void closeGround(World& w) {                    // called by loadWorld: the yard
     int n = r.get<int>(); for (int k = 0; k < n; k++) { std::string name = r.str(); int t = r.get<int>(); auto& g = w.ground[name]; size_t v0 = g.size(); g.resize(v0 + size_t(t)); if (t) memcpy(&g[v0], &r.d[r.p], size_t(t) * sizeof(SurfTri)); r.p += size_t(t) * sizeof(SurfTri); }
     // where the drives leave the close a strip of its lawn was left over on the pavement of the avenue, beyond the fence at x = 150.3: flags there
     { auto& L = w.ground["lawn"]; auto& P = w.ground["sidewalk"]; for (auto& t : L) if ((t.a.x + t.b.x + t.c.x) / 3 < 150.32f && t.a.x < 152 && t.a.x > 143 && t.a.y < -466 && t.a.y > -490) P.push_back(t); L.erase(std::remove_if(L.begin(), L.end(), [](const SurfTri& t) { return (t.a.x + t.b.x + t.c.x) / 3 < 150.32f && t.a.x < 152 && t.a.x > 143 && t.a.y < -466 && t.a.y > -490; }), L.end()); }
+    // at the drive beside the cathedral the gutter of the survey's road met the drive a hand's breadth too low, and the face of its kerb ran on over the asphalt: the road rises to the drive, the kerb ends there
+    for (auto& t : w.ground["road"]) for (vec3* p : {&t.a, &t.b, &t.c}) if (std::fabs(p->x - 148) < .03f && p->y < -479.2f && p->y > -479.7f) p->z = 36.035f;
+    { std::vector<vec3> f; auto& q = w.curbFaces; for (size_t k = 0; k + 3 < q.size(); k += 4) { const vec3 c = (q[k] + q[k + 1]) * .5f; if (!(c.x > 147.72f && c.x < 151 && c.y < -479.2f && c.y > -480.4f)) f.insert(f.end(), {q[k], q[k + 1], q[k + 2], q[k + 3]}); } q.swap(f); }
     parkwayGround(w); { auto& q = w.ground["closewall"]; rimWalls().assign(q.begin(), q.end()); w.ground.erase("closewall"); }      // not a surface: the low walls where the close stands higher or lower than the ground next door
     bankRim(w);
     // trees of the lawns: places and heights from the lidar, kinds guessed (the city's list only has those on the streets)
