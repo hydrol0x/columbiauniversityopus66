@@ -69,10 +69,12 @@ bool has(int k) { return k >= 0 && k < PLACES && O.place[k].file && !O.place[k].
 bool ready(int k) { return has(k) && O.place[k].b[0].on; }
 
 const vec3* tones(int k) { return has(k) && O.place[k].read ? (const vec3*)O.place[k].said.tone : nullptr; }
+static const float LIGHTER[8] = {1.48f, 1.75f, 1.55f, 1.34f, 1.16f, 1.75f, 1.22f, 1.15f}; /* how much lighter than the cheek these arms then stood there under a covered sky, measured in the engine at 3.2 m on heads with known tones; a tenth is left */
 // Arms and hands in the pictures of the eight bodies, linear light, measured where the light of the page and of the campus agrees: the tone that is wanted, divided by this, is what the picture is multiplied by
-vec3 arms(int build, vec3 t) { static const vec3 ARM[8] = {{.558f, .314f, .209f}, {.178f, .105f, .068f}, {.434f, .266f, .188f}, {.456f, .283f, .205f}, {.138f, .082f, .056f}, {.156f, .084f, .054f}, {.366f, .223f, .159f}, {.423f, .266f, .198f}}; const vec3 a = ARM[build & 7]; return {t.x / a.x, t.y / a.y, t.z / a.z}; }
+vec3 arms(int build, vec3 t) { static const vec3 ARM[8] = {{.558f, .314f, .209f}, {.178f, .105f, .068f}, {.434f, .266f, .188f}, {.456f, .283f, .205f}, {.138f, .082f, .056f}, {.156f, .084f, .054f}, {.366f, .223f, .159f}, {.423f, .266f, .198f}}; const vec3 a = ARM[build & 7] * LIGHTER[build & 7]; return {t.x / a.x, t.y / a.y, t.z / a.z}; }
 // A covered sky shows an upright cheek darker than a photograph does, as the exposure goes by the lit ground: so heads of their own and their arms get so much more under a covered sky, by the strength of the sun
 float lift(float sun) { return mixf(1.20f, 1, smoothstep(2, 14, sun)); }
+float limbs(int build, float sun) { return lift(sun) * std::pow(LIGHTER[build & 7], .5f * smoothstep(2, 14, sun)); }      // the light of arms and hands: in the sun half of that difference is gone
 void wait() {
 #ifndef __EMSCRIPTEN__
     std::unique_lock<std::mutex> l(gWork.m); gWork.gone.wait(l, [] { return gWork.job.empty() && !gWork.busy; });
