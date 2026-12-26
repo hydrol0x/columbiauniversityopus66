@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The maker of heads on this machine: the same C++ as in the page, MediaPipe's own Python for what looks at the picture, the lab's renderer to see it.
 usage: own.py LIB.so sheet OUT.jpg PICTURE...      a row for each picture: the photograph, from the picture's own camera, straight, 40 degrees, from the side, from behind
-LAB: /work/face/lab (tools/person/own/README.md)"""
+LAB: /work/face/lab (tools/person/own/README.md). The larger net (GLR, web/ownhead/points.js) looks as well if web/vision has it (tools/fetch_vision.sh; GLR=... another file) and Python has ai_edge_litert; OWNPOINTS=0: without it, the shape from MediaPipe's points"""
 import ctypes as C, gzip, os, sys, time, numpy as np, cv2
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(HERE, '../person/own/lab'))
 import see
@@ -10,8 +10,8 @@ sys.path.append(L + 'A/tools/person'); L_ = None
 def lib(path=None):
     global L_
     if L_: return L_
-    L_ = C.CDLL(path or os.environ.get('OWN', '/work/own.so')); L_.own_get.restype = C.c_void_p; L_.own_get.argtypes = [C.c_char_p, C.c_int, C.c_int]; A = os.path.join(HERE, '../../assets/ownhead/'); m = gzip.open(A + 'model.bin').read(); r = lambda n, f: np.ascontiguousarray(cv2.imread(A + n, f)); s, p, f = r('skin.jpg', 1)[..., ::-1].copy(), r('pore.jpg', 0), r('fold.jpg', 1)[..., ::-1].copy(); q = lambda a: a.ctypes.data_as(C.c_void_p)
-    assert L_.own_load(m, len(m), q(s), q(p), q(f)); L_.own_begin.argtypes = [C.c_int, C.c_void_p] + [C.c_double] * 4; return L_
+    L_ = C.CDLL(path or os.environ.get('OWN', '/work/own.so')); L_.own_get.restype = C.c_void_p; L_.own_get.argtypes = [C.c_char_p, C.c_int, C.c_int]; A = os.path.join(HERE, '../../assets/ownhead/'); m = gzip.open(os.environ.get('MODEL', A + 'model.bin')).read(); r = lambda n, f: np.ascontiguousarray(cv2.imread(A + n, f)); s, p, f = r('skin.jpg', 1)[..., ::-1].copy(), r('pore.jpg', 0), r('fold.jpg', 1)[..., ::-1].copy(); q = lambda a: a.ctypes.data_as(C.c_void_p)
+    assert L_.own_load(m, len(m), q(s), q(p), q(f)) == 1; L_.own_begin.argtypes = [C.c_int, C.c_void_p] + [C.c_double] * 4; return L_
 def get(name, dtype='u1', part=0, rng=0):
     p = L_.own_get(name.encode(), part, rng); n = L_.own_size(); return np.frombuffer(C.string_at(p, n), dtype).copy() if p and n else np.zeros(0, dtype)
 def frame(a, big=1280):
@@ -34,17 +34,33 @@ def sure(im):
         w = np.ptp(got[0][:468, 0]); A = np.array([[np.linalg.norm((p - q)[:468, :2], axis=1).mean() / w < .017 for q in got] for p in got]); i = A.sum(1).argmax(); n = A[i].sum()
         if n >= 3 and n * 2 > len(got): return np.mean([q for q, a in zip(got, A[i]) if a], 0)
     return None
+_glr = None
+def larger(im, p, box):
+    """the 729 points of GLR and how far off each may be, pixels of the framed picture: as look() in web/ownhead/points.js, the cuts as in Google's own code. None: it is not here"""
+    global _glr
+    if _glr is None:
+        f = os.environ.get('GLR', os.path.join(HERE, '../../web/vision/glr_small_half.tflite'))
+        try: from ai_edge_litert.interpreter import Interpreter; _glr = Interpreter(f, num_threads=int(os.environ.get('NT', '2'))); _glr.allocate_tensors()
+        except (ImportError, ValueError) as e: print('the shape comes from MediaPipe\'s points: GLR is not here,', str(e)[:120], file=sys.stderr); _glr = False
+    if not _glr: return None
+    a = im.copy(); y, x = np.mgrid[:len(a), :len(a)] + .5; a[(x < box[0]) | (x > box[2]) | (y < box[1]) | (y > box[3])] = 0; square = lambda q: (lambda lo, hi: ((lo + hi) / 2 - (hi - lo).max() * .6 - .5, (hi - lo).max() * 1.2))(q.min(0), q.max(0)); o, s = square(p[:, :2]); was = None
+    for k in range(3):
+        z = 448 / s; q = min(1., 2 * z); b = cv2.resize(a, None, fx=q, fy=q, interpolation=cv2.INTER_AREA) if q < 1 else a; _glr.set_tensor(_glr.get_input_details()[0]['index'], cv2.warpAffine(b, np.array([[z / q, 0, -o[0] * z], [0, z / q, -o[1] * z]]), (448, 448), flags=cv2.INTER_LINEAR)[None]); _glr.invoke(); r = {v.size: v.ravel().astype(float) for v in (_glr.get_tensor(d['index']) for d in _glr.get_output_details())}; P = np.c_[r[1458].reshape(-1, 2) / z + o + .5, np.sqrt(r[729]) / z]; lo, hi = P[:, :2].min(0), P[:, :2].max(0)
+        if was is not None: c = np.prod(np.maximum(0, np.minimum(hi, was[1]) - np.maximum(lo, was[0])))
+        if was is not None and c / (np.prod(hi - lo) + np.prod(was[1] - was[0]) - c) > .95: break
+        was = lo, hi; o, s = square(P[:, :2])
+    return P
 def look(a):
     """what the nets see: kept, for they are the slow part"""
     f = frame(a)
     if f is None: return None
     im, box = f; N = len(im); p = sure(im)
     if p is None: return None
-    m1, h1 = see.masks(im); lo, hi = p[:468, :2].min(0), p[:468, :2].max(0); r = (hi - lo).max() * .85; c = (lo + hi) / 2 - [0, .12 * r]; x0, y0 = np.maximum(0, (c - r).astype(int)); x1, y1 = np.minimum(N, (c + r).astype(int)); m2, h2 = see.masks(im[y0:y1, x0:x1]); sm = lambda q: (np.dstack([cv2.resize(q[..., j], (256, 256), interpolation=cv2.INTER_AREA) for j in range(q.shape[2])]) if q.ndim > 2 else cv2.resize(q, (256, 256), interpolation=cv2.INTER_AREA)).astype('f4') if len(q) > 256 else q.astype('f4'); return dict(im=im, box=box, p=p, m=[sm(m1), sm(h1), sm(m2), sm(h2)], cut=(x0, y0, x1, y1))
+    m1, h1 = see.masks(im); lo, hi = p[:468, :2].min(0), p[:468, :2].max(0); r = (hi - lo).max() * .85; c = (lo + hi) / 2 - [0, .12 * r]; x0, y0 = np.maximum(0, (c - r).astype(int)); x1, y1 = np.minimum(N, (c + r).astype(int)); m2, h2 = see.masks(im[y0:y1, x0:x1]); sm = lambda q: (np.dstack([cv2.resize(q[..., j], (256, 256), interpolation=cv2.INTER_AREA) for j in range(q.shape[2])]) if q.ndim > 2 else cv2.resize(q, (256, 256), interpolation=cv2.INTER_AREA)).astype('f4') if len(q) > 256 else q.astype('f4'); return dict(im=im, box=box, p=p, m=[sm(m1), sm(h1), sm(m2), sm(h2)], cut=(x0, y0, x1, y1), finer=larger(im, p, box))
 def make(k, smile=-1, steps=8, log=False):
-    l = lib(); im = k['im']; N = len(im); rgba = np.dstack([im, np.full((N, N), 255, np.uint8)]); q = lambda a: a.ctypes.data_as(C.c_void_p); l.own_begin(N, q(rgba), *k['box']); p = np.ascontiguousarray(k['p'], 'f8'); l.own_points(q(p)); m = [np.ascontiguousarray(x) for x in (k['m'][0], k['m'][-2])]; T = []; t = time.time(); l.own_masks(*sum([[q(x), x.shape[1], x.shape[0]] for x in m], []), *[int(v) for v in k['cut']]); T.append(time.time() - t); l.own_smile(int(smile))
+    l = lib(); im = k['im']; N = len(im); rgba = np.dstack([im, np.full((N, N), 255, np.uint8)]); q = lambda a: a.ctypes.data_as(C.c_void_p); l.own_begin(N, q(rgba), *k['box']); p = np.ascontiguousarray(k['p'], 'f8'); l.own_points(q(p)); m = [np.ascontiguousarray(x) for x in (k['m'][0], k['m'][-2])]; T = []; t = time.time(); l.own_masks(*sum([[q(x), x.shape[1], x.shape[0]] for x in m], []), *[int(v) for v in k['cut']]); T.append(time.time() - t); l.own_smile(int(smile)); f = k.get('finer') if os.environ.get('OWNPOINTS') != '0' else None; f is not None and l.own_finer(q(np.ascontiguousarray(f, 'f8')), len(f))
     for i in range(steps): t = time.time(); l.own_step(i); T.append(time.time() - t)
-    o = Own(); o.im = im; o.box = k['box']; o.T = T; f = get('fit', 'f8'); names = 'dist f res sizeId sizeEx open nodded top0 hairarea crownhair crowncloth crownskin cut hang mou expo gap whites w0 w1 w2 gz00 gz01 gz10 gz11'.split(); o.fit = dict(zip(names, f)); o.what = get('what').tobytes().decode(); o.cam = get('cam', 'f8'); o.look = get('look', 'f8').reshape(-1, 3); o.move = get('move', 'i2').reshape(-1, 3); S = 1024; o.colr = get('colr'); o.fold = get('fold')
+    o = Own(); o.im = im; o.box = k['box']; o.T = T; f = get('fit', 'f8'); names = 'dist f res sizeId sizeEx open nodded top0 hairarea crownhair crowncloth crownskin cut hang mou expo gap whites w0 w1 w2 gz00 gz01 gz10 gz11 sure smile tied fell match larger'.split(); o.fit = dict(zip(names, f)); o.what = get('what').tobytes().decode(); o.cam = get('cam', 'f8'); o.look = get('look', 'f8').reshape(-1, 3); o.move = get('move', 'i2').reshape(-1, 3); S = 1024; o.colr = get('colr'); o.fold = get('fold')
     if len(o.colr): o.colr = o.colr.reshape(S, S, 3); o.fold = o.fold.reshape(512, 512, 3)
     return o
 def bin_of(o):
@@ -97,5 +113,5 @@ if __name__ == '__main__':
     for f in sys.argv[4:]:
         o = one(f)
         if o is None: print(f, 'no face'); continue
-        print(o.name, o.what, 'seconds', np.round(o.T, 2).tolist(), 'dist %.2f id %.2f ex %.2f' % (o.fit['dist'], o.fit['sizeId'], o.fit['sizeEx'])); R.append(np.hstack(draws(o)))
+        print(o.name, o.what, 'shape from', 'GLR' if o.fit['larger'] else 'MediaPipe', 'seconds', np.round(o.T, 2).tolist(), 'dist %.2f id %.2f ex %.2f' % (o.fit['dist'], o.fit['sizeId'], o.fit['sizeEx'])); R.append(np.hstack(draws(o)))
     cv2.imwrite(sys.argv[3], np.vstack(R)[..., ::-1], [1, 90])

@@ -2,12 +2,12 @@
 """What the page needs of Google's GNM Head (Apache 2.0) to make a head from a photograph, in one file of some 4 MB: assets/ownhead/model.bin (gzip).
 usage: pack.py LAB OUT      LAB: the working place of tools/person/own/lab (its README): lab/gnm, lab/A (side A's tools and pictures), lab/w (calibration, error model)
 A small box of named arrays: u32 "OWNM", u32 number, then for each: u8 length of the name, name, u8 kind (b i8, B u8, H u16, h i16, i i32, f f32), u8 dimensions, u32 each, f32 scale; the numbers begin at the next multiple of 4.
-Shapes are kept in 8 bits, each with a scale of its own, as differences from corner to corner."""
+Shapes are kept in 8 bits, each with a scale of its own, as differences from corner to corner. The points of the other net are not in it: marks.py takes them over from the model.bin that was there before."""
 import gzip, os, sys, struct, numpy as np
 LAB, OUT = sys.argv[1], sys.argv[2]; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '../person/own/lab'))
 import skin; from fit import *; from make import *; from ship import corners; from skinbase import make as skinbase; import rest, lock
 EXS, STEP = int(os.environ.get('EXS', 350)), float(os.environ.get('STEP', 1e-5))
-SET = 1      # the same number as in src/head.h and web/ownhead/make.js: one higher in all three whenever program, model or page no longer understand the older ones of the others
+SET = 2      # the same number as in src/head.h and web/ownhead/make.js: one higher in all three whenever program, model or page no longer understand the older ones of the others
 def box(d):
     o = [struct.pack('<II', 0x4d4e574f, len(d))]; n = 8
     for k, v in d.items():

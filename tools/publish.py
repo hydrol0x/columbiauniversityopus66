@@ -62,9 +62,9 @@ for f in () if OVER else lies(world):
     except OSError: shutil.copyfile(f'{BUILT}/{f}', f'{DATA}/{f}')
 engine = world['engine']; text = json.dumps(world, separators=(',', ':')).encode(); names = {'world': f'world-{sha(text)[:10]}.json'}; lay(f"{SITE if OVER else DATA}/{names['world']}", text)
 if a.list_beside: lay(f"{SITE}/{names['world']}", text)  # the list lies beside the page as well and is asked for there: when only the engine is new, nothing has to be brought to the store of the big files
-if not all(w in read(f'{WEB}/licences.txt').decode() for w in ('GNM Head', 'MediaPipe', 'Lee Perry-Smith', 'Version 2.0, January 2004')): sys.exit('web/licences.txt does not name everybody: tools/licences.sh makes it')
+if not all(w in read(f'{WEB}/licences.txt').decode() for w in ('GNM Head', 'MediaPipe', 'GLR', 'Lee Perry-Smith', 'Version 2.0, January 2004')): sys.exit('web/licences.txt does not name everybody: tools/licences.sh makes it')
 # what the maker of heads fetches once somebody has chosen a photograph (web/ownhead/make.js): packed here, for not every host does it; what is packed already (model.bin, pictures) stays as it is. Beside vision/, so that it goes with it when a version is forgotten
-PACKED = ('vision/vision_wasm_module_internal.wasm', 'vision/face_landmarker.task', 'vision/selfie_multiclass_half.tflite', 'ownhead/own.wasm'); parcels = {}
+PACKED = ('vision/vision_wasm_module_internal.wasm', 'vision/face_landmarker.task', 'vision/selfie_multiclass_half.tflite', 'vision/glr_small_half.tflite', 'ownhead/own.wasm'); parcels = {}
 def parcel(f): z = zlib.compress(read(f'{WEB}/{f}'), 9); return f'{os.path.basename(f).split(".")[0]}-{sha(z)[:10]}.bin', z
 for d in ('vision', 'bodies'):
     more = {f: parcel(f) for f in PACKED if os.path.exists(f'{WEB}/{f}')} if d == 'vision' else {}
@@ -117,7 +117,7 @@ print(f'data   {DATA}\n       {len(D)} files, {mb(size(DATA, D))}, of which this
 part = lambda s: sum(q[1] for q in world['sets'][s]['parts'])
 for t in tiers: print(f'tier {t}: {mb(sum(part(s) for s in world["tiers"][t]) + engine["size"])} before one enters, {mb(part(f"more{t}"))} while one walks, {mb(part(f"near{t}"))} for who walks everywhere')
 if parcels:
-    made = [f"{DATA}/{names['vision']}{f}" for f in re.findall(r"'vision/([\w.]+)'", page['ownhead/make.js'].decode()) if f'vision/{f}' not in parcels]; many = sum(q[1] for q in parcels.values()) + sum(map(os.path.getsize, made)) + sum(len(b) for f, b in page.items() if f.startswith('ownhead/')); print(f'a head of one\'s own: {mb(many)} once somebody chooses a photograph'); bad |= many > 27e6
+    made = [f"{DATA}/{names['vision']}{f}" for f in re.findall(r"'vision/([\w.]+)'", page['ownhead/make.js'].decode()) if f'vision/{f}' not in parcels]; many = sum(q[1] for q in parcels.values()) + sum(map(os.path.getsize, made)) + sum(len(b) for f, b in page.items() if f.startswith('ownhead/')); print(f'a head of one\'s own: {mb(many)} once somebody chooses a photograph'); bad |= many > 40e6
 if os.path.getsize(f'{DATA}/{most}') > MOST: bad = True; print(f'TOO LARGE: Cloudflare takes at most 25 MiB in one file, {most} has more')
 if a.kv: print(f'For the key-value store: {len(D)} keys (the free plan lets one write 1000 a day), {size(DATA, D) / STORE * 100:.0f} % of the free {STORE / 1e9:.0f} GB' + (': TOO MUCH, leave out a tier (--tiers) or older versions (--keep 0)' if size(DATA, D) > STORE else ''))
 elif len(D) > FILES: bad = True; print(f'TOO MANY: the free plan takes {FILES} files, the paid one 100000; --keep 0 leaves out the older versions')

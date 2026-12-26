@@ -2,7 +2,7 @@
 #pragma once
 #include "base.h"
 #include <map>
-const int SET = 1;      // program, model.bin and web/ownhead/make.js belong together: one higher in all three (tools/ownhead/pack.py writes the model's) whenever one of them no longer understands the older ones
+const int SET = 2;      // program, model.bin and web/ownhead/make.js belong together: one higher in all three (tools/ownhead/pack.py writes the model's) whenever one of them no longer understands the older ones
 enum Group { SKIN = 1, EXTERIOR = 2, EARS = 4, SOCKETS = 8, MOUTH = 16, EYE_L = 32, EYE_R = 64, EYE_OUT = 128, TEETH = 256, GUMS = 512, TONGUE = 1024, LIP_UP = 2048, LIP_LOW = 4096, UPPER = 8192 };
 const double NOD = rad(11.5), REST = rad(-2.);                 // the model looks up so much; people at rest look a little down
 const V3 EYE_G(0, .30314, .09893), EYE_E(.0800, 0, 1.6370), JOINT(0, .20993, .01756); const double SCALE = 1.03;      // middle between the eyes in the model and in the engine's body (side A's gnm.py)
@@ -10,12 +10,16 @@ V3 nod(V3 d, double a = NOD); V3 toEngine(V3 p, double a = NOD); V3 fromEngine(V
 
 // Google's GNM Head and what belongs to it (tools/ownhead/pack.py)
 // Points that a net finds in the picture, as the fit wants them: where they lie on the head and what the net is known to be off. The packer writes a set of them; another net is another set (tools/ownhead/README.md)
-struct Marks { int n = 0; bool depth = true /* the net tells the third measure too */; Vec<u16> t; Vec<double> b /* corners and shares, three each */; Places at /* on the mean head */; Vec<double> Bl, El /* how shape and expression move them: numbers x n x 3 */;
-    Vec<double> yaw /* turns of the head, ascending, radians: to its own left positive */, mu /* mean error at each of them, point less truth, metres: turns x n x dims */; Vec<double> dg, Ld /* spread: each one's own variance, and what they are off together */; int dims() const { return depth ? 3 : 2; /* along the axes of the head; without depth along those of the picture, right and up */ } Vec<double> off(double yaw) const; };
+struct Marks {
+    int n = 0; bool depth = true /* the net tells the third measure too */; Vec<u16> t; Vec<double> b /* corners and shares, three each */; Places at /* on the mean head */; Vec<double> Bl, El /* how shape and expression move them: numbers x n x 3 */;
+    double least = -1 /* a net that says of each point how sure it is: what follows is then in measures of that, and nothing counts as surer than so many metres; -1: it does not say, all is in metres */; Vec<u16> mir /* each one's partner on the other side of the face; empty: one table for both sides */;
+    struct Off { double till = 9; Places mu /* mean error, points less truth, along the axes of the head, metres */; Vec<double> dg /* each one's own variance */, Ld /* what they are off together, rows of a factor: covariance = Ld'Ld + dg */; }; Vec<Off> tables /* for heads turned to their own left, up to so many radians, ascending; one turned the other way is a mirror image */;
+    int dims() const { return depth ? 3 : 2 /* along the axes of the head; without depth along those of the picture, right and up */; } Off off(double yaw) const;
+};
 struct Model { int set = 0 /* see SET */;
     struct Arr { char kind; Vec<u32> dim; float scale; const u8* p; }; Vec<u8> raw; std::map<std::string, Arr> all;
     int n = 0, nt = 0, ni = 0, ne = 0; Places V0, Vrest, cp, la0, neck; Vec<u16> T /* corners of the model */, Tc /* the same triangles, corners of the finest range */; Vec<u32> group; Vec<float> wh, collar, dice, uv /* of the finest range */; Vec<int16_t> cid; Vec<u8> ckind, scalp, Eside; Vec<int> margin[2][2], corner[2] /* of the eye: nose, temple */;
-    Vec<Vec<int8_t>> B, E; Vec<float> Bs, Es; Vec<u16> lmt; Vec<double> lmb; Places lm0; Marks marks /* MediaPipe's */, finer /* another net's, if the file has them: n = 0 otherwise */; float tones[6][3]; V3 pivot[2];
+    Vec<Vec<int8_t>> B, E; Vec<float> Bs, Es; Vec<u16> lmt; Vec<double> lmb; Places lm0; Marks marks /* MediaPipe's */, finer /* another net's, if the file has them: n = 0 otherwise */; Vec<int> beside /* of each of finer's points: which of the 468 lies nearest on the mean head, -1 if none within 4 mm */, pick /* which of the net's points they are */; int told = 0 /* of so many that it tells */; float tones[6][3]; V3 pivot[2];
     Vec<int> nbStart, nb;                                        // neighbours of each corner along the edges
     Vec<int> weld;                                               // corner of the finest range -> first one in the same place
     bool load(const u8* p, size_t n); bool on(int i, int g) const { return group[i] & g; }
@@ -46,7 +50,7 @@ struct Person {
     bool aside = false /* one of the further pictures: only its skin is wanted */;
     Specs specs;
     // what came in
-    int N = 0; Img lin /* the framed picture in linear light */, code /* as it is, 0..1 */, ins /* 1 inside of the photograph */, mask /* 6: background, hair, body, face, clothes, others */, hair /* of the six, by itself */; double p[478][3]; Vec<double> finer /* points of another net (own_finer): x, y in the picture and their spread, pixels */; std::map<std::string, float> moods;
+    int N = 0; Img lin /* the framed picture in linear light */, code /* as it is, 0..1 */, ins /* 1 inside of the photograph */, mask /* 6: background, hair, body, face, clothes, others */, hair /* of the six, by itself */; double p[478][3]; Vec<double> finer /* points of another net (own_finer): x, y in the picture and their spread, pixels; empty if there are none or they will not do */; std::map<std::string, float> moods;
     // shape
     Cam cam; Vec<double> ci, ce; double dist = 0, sizeId = 0, sizeEx = 0, res = 0; Places V /* as seen */, Vr /* at rest */; Img z /* distance of the skin for each pixel */; double open = 0, nodded = NOD; double gz[2][3]; double lens = 0 /* focal length in pixels of the framed picture, if the file told it */, least = 0 /* no shorter than this, whatever was cut off */; bool shaven = false /* the beard off, said by hand */; Vec<double> cheek /* how far up it goes, for every two degrees from the middle of the face, over the nose's foot */; bool smile = false; int wish = -1 /* smile: 1 yes, 0 no, else as the picture has it */; /* by hand at the door: */ double lighter = 0 /* -1..1, the skin */; int body = 0 /* what the player says: 0 nothing, 1 man, 2 woman, 3 non-binary; only tips the scales where the picture leaves open whether hair is tied back */, wantTied = -1 /* 1, 0: said by hand */; double match = NAN; int fell = -1 /* the ready hair that took the place of its own */; double tied = 0 /* 0..1, as the picture tells */; int style = -1 /* of the hair: -1 the picture's, -2 none, else one of the ready ones */;
     // what is on the head
@@ -58,7 +62,7 @@ struct Person {
     V3 pt(int k) const { return {p[k][0], p[k][1], p[k][2]}; } double wide() const; double tall() const;
 };
 // fit.cpp
-void jawToEdge(Person& s); bool quieten(Vec<u8>& rgba, int N, const Img& ins, const double (*p)[3]); void solveShape(Person& s, const double* sd = nullptr); Places shapeOf(const Vec<double>& ci, const Vec<double>* ce); Places atPoints(const Places& V); void placeShape(Person& s);
+int takeFiner(Person& s, const double* p, int n); void jawToEdge(Person& s); bool quieten(Vec<u8>& rgba, int N, const Img& ins, const double (*p)[3]); void solveShape(Person& s, const double* sd = nullptr); Places shapeOf(const Vec<double>& ci, const Vec<double>* ce); Places atPoints(const Places& V); void placeShape(Person& s);
 // shape.cpp
 Places normals(const Places& V); void spread(Vec<double>& x, int c, const Vec<double>& keep, int turns); void ball(const Places& V, int side, V3& c, double& R); void depthOf(Person& s); void findSkull(Person& s); void fitEars(Person& s); void beardZone(Person& s); void atRest(Person& s, double keep = .65); Places engine(const Places& V, double nodded, V3* pivot, Places* lashes, bool narrow = false);
 extern const int LIDS[2][16], RINGS[2][5], INNER[20], OUTER[20], BROWS[2][10];

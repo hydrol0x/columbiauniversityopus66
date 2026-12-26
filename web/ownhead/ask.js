@@ -1,14 +1,21 @@
 // The page's side of the maker of heads: makeHead() and remake() of make.js as docs/OWNHEADS.md describes them, answered by the worker work.js; where a browser cannot start such a worker, by the page itself.
-//   make(file, {onProgress(0..1, words), more: [files], choices}), again(choices) -> {head, look, parts, photo, camera, tell}      able() -> {hairs: [names], more: whether further pictures are of use}      stop(): what is being made is given up, and the memory given back
+//   make(file, {onProgress(0..1, words), more: [files], choices}), again(choices) -> {head, look, parts, photo, camera, tell}      able() -> {hairs: [names], more: whether further pictures are of use}      stop(): what is being made is given up, and the memory given back; stop(true): what was fetched as well
+import { LOCAL, SPACE } from '../config.js';
 export class PhotoError extends Error { constructor(code, words) { super(words); this.name = 'PhotoError'; this.code = code; } }
-let w = null, no = 0, here = null; const open = new Map();
+let w = null, no = 0, here = null, used = false /* a head was made in this worker */, kept = null /* what a worker fetched, as blobs: the next one need not fetch it again */; const open = new Map();
 const wrong = q => q.words ? new PhotoError(q.code, q.words) : Object.assign(new Error('The maker of heads stopped: ' + q.why), { broken: true });
 function worker() {
   if (w) return w; const mine = w = new Worker(new URL('./work.js', import.meta.url), { type: 'module', name: 'own head' }); let heard = false;
-  w.onmessage = ({ data: q }) => { heard = true; const o = open.get(q.no); if (!o) return; if (q.words !== undefined || q.at !== undefined) return o.tell?.(q.at, q.words); open.delete(q.no); q.wrong ? o.no(wrong(q.wrong)) : o.yes(q.got); };
+  w.onmessage = ({ data: q }) => { heard = true; if (q.kept) { kept = q.kept; return; } const o = open.get(q.no); if (!o) return; if (q.words !== undefined || q.at !== undefined) return o.tell?.(q.at, q.words); open.delete(q.no); q.wrong ? o.no(wrong(q.wrong)) : o.yes(q.got); };
   w.onerror = e => { e.preventDefault?.(); if (w !== mine) return; w = null; const all = [...open.values()]; open.clear(); for (const o of all) if (heard) o.no(wrong({ why: e.message || 'the worker is gone' })); else inPage(o.q, o.tell).then(o.yes, o.no); if (!heard) here ||= import('./work.js'); }; return w;
 }
 async function inPage(q, tell) { try { const [s, m] = await Promise.all([here ||= import('./work.js'), import('./make.js')]); return await s.serve(m, q, tell); } catch (e) { throw e?.code ? new PhotoError(e.code, e.message) : wrong({ why: String(e?.stack || e) }); } }
 const ask = (q, tell) => { if (here) return inPage(q, tell); let to; try { to = worker(); } catch { here = import('./work.js'); return inPage(q, tell); } return new Promise((yes, not) => { q.no = ++no; open.set(q.no, { yes, no: not, tell, q }); to.postMessage(q); }); };
-export const make = (file, { onProgress, more, choices } = {}) => ask({ do: 'make', file, more, choices }, onProgress), again = choices => ask({ do: 'again', choices }), able = () => ask({ do: 'able' });
-export function stop() { w?.terminate(); w = null; for (const o of open.values()) o.no(Object.assign(new Error('given up'), { given: true })); open.clear(); }
+// The larger of the nets (points.js) wants more memory than some telephones give a page, and there the browser does not say so: it ends the whole page. So it is written down while a head is made, and wiped out when that is over or the page is left in peace. Whoever finds it there comes back from such an end: for a month their heads are made without that net. ?points=0 does the same on one's own computer
+const NOTE = SPACE + 'points', note = v => { try { v === null ? localStorage.removeItem(NOTE) : localStorage.setItem(NOTE, v); } catch { /* it is only not remembered */ } }; let making = 0, wanted = null;
+const fine = () => { if (wanted === null) { let was = null; try { was = localStorage.getItem(NOTE); } catch { /* nothing is remembered */ } wanted = !(+was > Date.now() - 30 * 864e5) && !(LOCAL && new URLSearchParams(location.search).get('points') === '0'); addEventListener('pagehide', () => { if (wanted && making) note(null); }); } return wanted; };
+const noted = async (points, asked) => { if (!points) return asked; if (!making++) note(String(Date.now())); try { return await asked; } finally { if (!--making) note(null); } };
+export const make = (file, { onProgress, more, choices } = {}) => {
+  if (w && used && !more?.length) { w.terminate(); w = null; for (const { q } of open.values()) worker().postMessage(q); } used = true;      // another person: the sums for the one before have grown to 700 MB, and only the end of their worker gives that back before the nets want theirs. Further pictures of the same one: if they fail, the head goes on as it was
+  const points = fine(); return noted(points, ask({ do: 'make', file, more, choices, points, kept }, onProgress)); }, again = choices => ask({ do: 'again', choices }), able = () => ask({ do: 'able' });
+export function stop(all) { w?.terminate(); w = null; used = false; if (all) kept = null; for (const o of open.values()) o.no(Object.assign(new Error('given up'), { given: true })); open.clear(); }
