@@ -2,6 +2,7 @@
 // foot of the bare rock of the close, leaves on its steep banks laid along the slope, undergrowth on the bank towards Morningside Drive. The lines are those of the ground itself; what the edges are made of is a guess.
 #include "kit_p4_cath.h"
 #include "tuft.h"
+#include <set>
 std::vector<std::pair<vec3, vec3>> gCloseRim;      // edges where rock of the close meets softer ground (b_parkway110.cpp)
 static std::vector<SurfTri> gLeafSlope;            // beds of leaves too steep for a texture that lies in the plan
 bool leafSlope(const SurfTri& t) {                 // asked by world.cpp while the ground is drawn
@@ -14,7 +15,7 @@ void schist(World& w, std::array<vec3, 3> p, std::array<vec3, 3> n, std::array<f
     if (e >= 0 && depth < 14) { const size_t a = size_t(e), b = (a + 1) % 3, c = (a + 2) % 3; const vec3 q = (p[a] + p[b]) * .5f, m = normalize(n[a] + n[b]); const float h = (f[a] + f[b]) * .5f; schist(w, {p[a], q, p[c]}, {n[a], m, n[c]}, {f[a], h, f[c]}, depth + 1); schist(w, {q, p[b], p[c]}, {m, n[b], n[c]}, {h, f[b], f[c]}, depth + 1); return; }
     MeshBuilder& m = w.st; auto out = [&](size_t k) { const vec3 q = p[k]; const float h = q.x * .16f + q.z + .60f * (fbm2(q.x * .45f + q.z * .2f, q.y * .45f, 2) - .5f), s = h / .44f, u = s - std::floor(s), one = hashf(int(std::floor(s)), 77), led = smoothstep(0.f, .22f, u) * (1 - .85f * u); const vec3 o = normalize(vec3{n[k].x, n[k].y, .15f}); return q + o * (f[k] * (.08f + .28f * one + .10f * (fbm2(q.x * 1.7f, q.z * 1.7f + 5, 2) - .5f)) * led); };
     const vec3 q[3] = {out(0), out(1), out(2)}; vec3 fn = cross(q[1] - q[0], q[2] - q[0]); if (length(fn) < 1e-7f) return; fn = normalize(fn); uint32_t t[3];
-    for (size_t k = 0; k < 3; k++) { const float g = .84f + .40f * fbm2(p[k].x * .4f + 7, p[k].z * 1.3f, 3); m.tint = {uint8_t(112 * g), uint8_t(109 * g), uint8_t(104 * g)}; t[k] = m.vert(q[k], normalize(fn * .8f + n[k]), q[k].x, q[k].z * .9f - q[k].y * .6f, M_BANK); m.v[t[k]].ex[0] = 240; m.v[t[k]].ex[1] = 0; } m.i.insert(m.i.end(), {t[0], t[1], t[2]}); m.tint = {};
+    for (size_t k = 0; k < 3; k++) { const float g = .84f + .40f * fbm2(p[k].x * .4f + 7, p[k].z * 1.3f, 3); m.tint = {uint8_t(112 * g), uint8_t(109 * g), uint8_t(104 * g)}; t[k] = m.vert(q[k], normalize(fn * .8f + n[k]), q[k].x, q[k].z * .9f - q[k].y * .6f, M_ROCK); Vtx& v = m.v[t[k]]; v.ex[0] = 240; v.ex[1] = 0; v.ex[2] = v.ex[3] = 255; } m.i.insert(m.i.end(), {t[0], t[1], t[2]}); m.tint = {};
 }
 namespace {
 // stones of a kerb along a line, following the ground, each with a hair of its own height and tone
@@ -44,6 +45,14 @@ void rim(World& w) {
             else { const float r = .05f + .24f * g.f() * g.f(); const int q = 130 + g.i(70); if (w.proto("mp_rock_block0") >= 0) w.put("mp_rock_block" + std::to_string(g.i(6)), {p.x, p.y, p.z - .15f * r}, a, 0, 0, {uint8_t(q), uint8_t(q), uint8_t(q - 6)}, r, g.f()); k++; } } }
     fprintf(stderr, "close: %zu edges of rock, %d tufts, %d stones\n", gCloseRim.size(), n, k); gCloseRim.clear();
 }
+// where the lawns of the close meet its drives and paths the turf does not stop at a ruled line: tufts lean over the edge, thin where it is trodden
+void turfEdge(World& w) {
+    const int id[3] = {w.proto("grass0"), w.proto("grass1"), w.proto("grass2")}; if (id[0] < 0) return; auto key = [](vec3 p) { return (int64_t(std::lround(p.x * 50)) << 32) ^ int64_t(uint32_t(int32_t(std::lround(p.y * 50)))); }; std::set<int64_t> hard; for (const char* n : {"closedrive", "concrete", "brick"}) for (auto& t : w.ground[n]) for (vec3 p : {t.a, t.b, t.c}) if (p.x > 146 && p.x < 366 && p.y < -386 && p.y > -584) hard.insert(key(p));
+    std::map<std::pair<int64_t, int64_t>, std::array<vec3, 3>> E; std::map<std::pair<int64_t, int64_t>, int> n; for (auto& t : w.ground["lawn"]) { const vec3 q[3] = {t.a, t.b, t.c}; if (t.a.x < 146 || t.a.x > 366 || t.a.y > -386 || t.a.y < -584) continue; for (int k = 0; k < 3; k++) { const vec3 a = q[k], c = q[(k + 1) % 3]; auto A = key(a), C = key(c); auto K = A < C ? std::make_pair(A, C) : std::make_pair(C, A); E[K] = {a, c, q[(k + 2) % 3]}; n[K]++; } }
+    Rng g(1892); int put = 0; for (auto& [k, e] : E) { if (n[k] != 1 || !hard.count(k.first) || !hard.count(k.second)) continue; const vec3 a = e[0], c = e[1]; const float L = length(c - a); if (L < .05f) continue; vec2 o = normalize(vec2{c.y - a.y, a.x - c.x}); if (dot(o, vec2{e[2].x - a.x, e[2].y - a.y}) > 0) o = o * -1.f;      // o: out of the lawn
+        for (float s = g.f() * .16f; s < L; s += g.range(.09f, .26f)) { const vec3 m = a + (c - a) * (s / L); if (fbm2(m.x * .7f, m.y * .7f + 9, 2) < .36f) continue; const float d = g.range(-.07f, .035f); vec3 p{m.x + o.x * d, m.y + o.y * d, 0}; p.z = w.groundZ(p.x, p.y) - .012f; if (std::fabs(p.z - m.z) > .12f) continue; tuft(w, id[g.i(3)], p, lieOf(w, p.x, p.y), {uint8_t(150 + g.i(40)), uint8_t(152 + g.i(30)), uint8_t(128 + g.i(16))}, g.range(.55f, 1.05f), g.f() * 6.283f, g.f()); put++; } }
+    fprintf(stderr, "close: %d tufts along the edges of its lawns\n", put);
+}
 // steep beds of leaves: the sheet follows the slope, not the plan, so that no leaf is drawn out
 void slopes(World& w) {
     MeshBuilder& b = w.st; b.frame({0, 0, 0}); b.tint = {}; std::map<std::array<int, 3>, vec3> N; auto key = [](vec3 p) { return std::array<int, 3>{int(std::lround(p.x * 100)), int(std::lround(p.y * 100)), int(std::lround(p.z * 25))}; }; std::map<std::array<int, 3>, uint32_t> at; const vec2 d = normalize(vec2{.255f, -1}), up{d.y, -d.x};
@@ -57,6 +66,6 @@ void slopes(World& w) {
 }
 // the railing of the close stopped at the corner of 110th Street with its last post in the lawn: it turns the corner and runs up to Synod House (a guess; no picture of this corner shows it clearly)
 void corner(World& w) { auto run = [&](vec2 a, vec2 c) { const vec2 d = c - a; const float L = length(d), y = std::atan2(d.y, d.x); const int n = std::max(1, int(L / 2.4f + .5f)); for (int k = 0; k < n; k++) { const vec2 p = a + d * (float(k) / n), q = a + d * (float(k + 1) / n); w.put("cl_fence", {p.x, p.y, std::max(w.groundZ(p.x, p.y), w.groundZ(q.x, q.y) - .06f) + .01f}, y, 0, 0, {}, L / n / 2.4f); } }; run({150.7f, -576.75f}, {150.7f, -574.5f}); run({150.7f, -576.75f}, {167.7f, -576.98f}); }
-void all(World& w) { corner(w); enclaveBeds(w); rim(w); slopes(w); }
+void all(World& w) { corner(w); enclaveBeds(w); rim(w); slopes(w); turfEdge(w); }
 }
 static Own reg({}, all, 2);
