@@ -12,13 +12,12 @@ Views: [h_views.txt](h_views.txt). Photographs were looked at and measured, none
 
 Before and after: [h/](h/), one sheet for each place.
 
-The last viewer gave 9 views of 21 a pass, 12 a nearly, none a fail. Mended after that and not shown to a fresh viewer again: curtains and door frames of the Law School, foot storey of the Extension, brick ring and tablet of the arch, tone of the red wall at night, light on the soffit. **Not reached:**
+The last viewer gave 9 views of 21 a pass, 12 a nearly, none a fail. Mended after that and not shown to a fresh viewer again: the statue, the earth in the lane's beds, the patched brick at the driveway, curtains and door frames of the Law School, foot storey of the Extension, brick ring and tablet of the arch, tone of the red wall at night, light on the soffit. **Not reached:**
 
-- Statue: head and rider do not read from afar as they do in the photographs, tones a little dark under cloud. Finer relief needs a texture or shader of its own, not more triangles.
+- Statue: changed after the last viewer (masses moved after black outlines of four photographs, difference 7.6 to 4.7 % from the front and 8.7 to 6.6 % in the one that was kept out of the fitting; bronze, dark brown-green). Outline, wings and legs read from 53 and 70 m; the grip of the fist at the jaw is still weak and the open mouth is a dark slot.
 - Glass of the tower is bluer and more of a checker than the grey-green of the photographs, lit windows at night are blank white (shared glass shader).
 - Underpass: in full sun the red wall behind the piers stays dark from the street corner (lamps are off by day and exposure follows the street); soft glow on the soffit near the lamps where the photograph shows thin streaks; in grazing winter sun soft shadows leave a fine pattern on the beams that needs some 48 frames to settle.
-- Lane: earth of the beds blurred close by.
-- Yard: some bays of Fairchild low, patched brick at the driveway too regular, mesh of the fences too open.
+- Yard: some bays of Fairchild low, mesh of the fences too open.
 
 ## 91: the yard between Schermerhorn, its Extension and Fairchild
 
@@ -66,15 +65,15 @@ Sources: Commons "Columbia Law School ... (48170357816)", June 2019, CC BY 2.0 (
 
 ## Numbers
 
-Before is 321ca668; after is this branch with side A's landing of 26 December merged in, so a part of the difference is theirs. 1280 x 720.
+Before is 321ca668; after is this branch with main of 26 December, 10:21 UTC, merged in, so a part of the difference is theirs. 1280 x 720.
 
 | View | Triangles before | after | Draws before | after |
 |---|---|---|---|---|
-| f138 (the heaviest) | 5.93 M | 6.13 M | 779 | 786 |
-| h138b | 5.42 M | 5.78 M | 705 | 716 |
-| f120 | 2.29 M | 2.47 M | 414 | 421 |
+| f138 (the heaviest) | 5.93 M | 6.12 M | 779 | 786 |
+| h138b | 5.42 M | 5.70 M | 705 | 718 |
+| f120 | 2.29 M | 2.39 M | 414 | 425 |
 | f124 | 2.35 M | 2.39 M | 279 | 278 |
-| f091 | .28 M | .42 M | 90 | 130 |
+| f091 | .28 M | .41 M | 90 | 132 |
 
 Models 1802 to 1809 MB, still world 10.46 to 10.70 M triangles. A frame of f138, drawn by the processor: .90 s before and after.
 
