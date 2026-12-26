@@ -30,12 +30,12 @@ void outside(const SurfTri& t, vec4 r, std::vector<SurfTri>& o) {      // what i
 }
 const std::vector<Pv>& plan() {
     static const std::vector<Pv> P{
-        {208.5f, -90.2f, 232.75f, -39.7f, "plaza"}, {208.5f, -39.7f, 222.0f, -28.3f, "plaza"}, {210.95f, -90.2f, 218.5f, -82.3f, "brick"},
+        {208.5f, -90.2f, 232.75f, -39.7f, "sett"}, {208.5f, -39.7f, 222.0f, -28.3f, "sett"} /* grey blocks in running bond, their long joints across the drive (photograph of 2021); it was laid with the boards of the deck before Pupin */, {210.95f, -90.2f, 218.5f, -82.3f, "brick"},
         {223.35f, -63.1f, 232.6f, -56.4f, "brick"}, {223.0f, -63.1f, 223.35f, -56.4f, "pinkgranite"},
         {223.1f, -56.4f, 232.6f, -39.7f, "bedsoil"}, {216.2f, -46.4f, 223.1f, -40.9f, "bedsoil"}, {223.1f, -55.9f, 229.4f, -47.6f, "lawn"}, {218.9f, -55.1f, 221.7f, -52.4f, "lawn"},
         {223.0f, -90.2f, 232.7f, -63.1f, "bedsoil"}, {223.0f, -78.3f, 228.3f, -63.9f, "lawn"}, {219.3f, -77.5f, 221.8f, -74.6f, "ivy"}, {218.62f, -90.2f, 223.0f, -83.1f, "bedsoil"}, {208.5f, -90.2f, 210.95f, -42.0f, "bedsoil"},
         // east of Wien Hall: walk, garden of Faculty House, terrace of the President's House, fore gardens on Morningside Drive
-        {247.9f, -90.2f, 286.05f, -28.3f, "concrete"}, {248.1f, -66.0f, 271.0f, -58.2f, "lawn"}, {248.1f, -74.3f, 253.4f, -66.0f, "lawn"}, {248.1f, -90.2f, 253.4f, -74.3f, "bedsoil"}, {253.4f, -90.2f, 270.2f, -84.2f, "lawn"},
+        {247.9f, -90.2f, 286.05f, -28.3f, "concrete"}, {248.1f, -66.0f, 271.0f, -58.2f, "lawn"}, {248.1f, -74.3f, 253.4f, -66.0f, "lawn"}, {248.1f, -90.2f, 253.4f, -74.3f, "bedsoil"}, {253.4f, -90.0f, 270.2f, -84.2f, "lawn"}, {264.98f, -90.0f, 270.98f, -84.2f, "concrete"} /* the way in behind the gate (guess) */,
         {253.4f, -84.2f, 263.4f, -73.6f, "brick", 41.72f}, {255.3f, -81.6f, 261.4f, -76.2f, "lawn", 41.74f}, {263.4f, -84.2f, 271.0f, -66.0f, "flagstone"},
         {253.6f, -57.6f, 257.1f, -31.8f, "concrete"}, {282.0f, -65.6f, 286.05f, -28.3f, "bedsoil"}, {282.75f, -90.2f, 286.05f, -66.0f, "bedsoil"}, {282.75f, -79.3f, 286.05f, -76.9f, "sidewalk"}, {271.0f, -65.9f, 283.0f, -52.0f, "lawn"}, {274.6f, -62.3f, 282.6f, -53.6f, "tanpaver"}, {282.6f, -61.7f, 286.05f, -60.3f, "tanpaver"},
         {251.6f, -28.36f, 267.9f, -26.7f, "concrete"},
@@ -76,7 +76,7 @@ void protos(World& w) {
     // planter of cast iron: panels with a grille of rings
     add("wn_box", 3, 14, 50, 1.2f, true, [](MeshBuilder& b, int l) { const float r = .47f, h = .80f; b.tint = {40, 41, 44}; b.box({-r, -r, .06f}, {r, r, h - .07f}, M_IRON, 32); for (int s = 0; s < 4; s++) b.box({(s & 1 ? r - .10f : -r), (s & 2 ? r - .10f : -r), 0}, {(s & 1 ? r : -r + .10f), (s & 2 ? r : -r + .10f), .06f}, M_IRON); const float o = r + .045f; b.box({-o, -o, h - .07f}, {o, o, h - .045f}, M_IRON); for (int k = 0; k < 4; k++) { float c = std::cos(k * PI / 2), s = std::sin(k * PI / 2); vec3 p{c * (o - .05f), s * (o - .05f), 0}; vec3 e{std::fabs(s) * o + std::fabs(c) * .05f, std::fabs(c) * o + std::fabs(s) * .05f, 0}; b.box({p.x - e.x, p.y - e.y, h - .045f}, {p.x + e.x, p.y + e.y, h}, M_IRON); }
         b.tint = {70, 56, 46}; b.quad({-r, -r, h - .05f}, {r, -r, h - .05f}, {r, r, h - .05f}, {-r, r, h - .05f}, M_MULCH); if (l == 2) return; b.tint = {36, 37, 40}; for (int f = 0; f < 4; f++) { vec3 u{std::cos(f * PI / 2), std::sin(f * PI / 2), 0}, n{u.y, -u.x, 0}; auto P = [&](float x, float z, float d) { return u * x + n * (r + d) + vec3{0, 0, z}; }; auto bar = [&](float x0, float z0, float x1, float z1, float d) { b.quad(P(x0, z0, d), P(x1, z0, d), P(x1, z1, d), P(x0, z1, d), M_IRON); }; bar(-r, .06f, -r + .10f, h - .07f, .018f); bar(r - .10f, .06f, r, h - .07f, .018f); bar(-r, .06f, r, .16f, .018f); bar(-r, h - .15f, r, h - .07f, .018f);
-            for (int k = 0; k <= 8; k++) { float x = -.36f + .09f * k; b.quad(P(x - .006f, .16f, .014f), P(x + .006f, .16f, .014f), P(x + .006f, h - .15f, .014f), P(x - .006f, h - .15f, .014f), M_IRON); } if (l == 0) for (int k = 0; k < 4; k++) { std::vector<vec3> t; for (int i = 0; i <= 12; i++) { float a = 2 * PI * i / 12; t.push_back(P(-.27f + .18f * k + .085f * std::cos(a), .46f + .085f * std::sin(a), .016f)); } b.tube(t, .008f, 4, M_IRON); } for (float z : {.36f, .56f}) b.quad(P(-.37f, z - .006f, .016f), P(.37f, z - .006f, .016f), P(.37f, z + .006f, .016f), P(-.37f, z + .006f, .016f), M_IRON); } });
+            for (int k = 0; k <= 8; k++) { float x = -.36f + .09f * k; b.quad(P(x - .006f, .16f, .014f), P(x + .006f, .16f, .014f), P(x + .006f, h - .15f, .014f), P(x - .006f, h - .15f, .014f), M_IRON); } if (l == 0) for (int k = 0; k < 6; k++) { std::vector<vec3> t; for (int i = 0; i <= 12; i++) { float a = 2 * PI * i / 12; t.push_back(P(-.275f + .11f * k + .090f * std::cos(a), .535f + .090f * std::sin(a), .016f + .003f * (k & 1))); } /* rings that overlap, over plain bars (2025) */ b.tube(t, .007f, 4, M_IRON); } for (float z : {.435f, .635f}) b.quad(P(-.37f, z - .006f, .016f), P(.37f, z - .006f, .016f), P(.37f, z + .006f, .016f), P(-.37f, z + .006f, .016f), M_IRON); } });
 }
 // granite pier of the fence, 4.65 m to the top of its cap, with an urn (798, 804 s; drone 270 s)
 void pier(World& w, vec2 c, float z, uint32_t seed) {
@@ -84,6 +84,11 @@ void pier(World& w, vec2 c, float z, uint32_t seed) {
     st(.57f, -.6f, .58f, 0, 16); st(.585f, .58f, .72f, 1, 0); st(.565f, .72f, .78f, 1, 16); st(.52f, .78f, 1.10f, 2, 16); float z0 = 1.10f; int k = 3; for (float h : {.55f, .56f, .56f, .56f, .52f}) { st(.488f, z0 + .004f, z0 + h - .004f, k++, 0); b.tint = {120, 108, 104}; b.box({-.482f, -.482f, z0 - .004f}, {.482f, .482f, z0 + .004f}, M_GRANITE, 48); z0 += h; }
     st(.505f, z0, z0 + .05f, 20, 0); st(.53f, z0 + .05f, z0 + .10f, 20, 0); st(.488f, z0 + .10f, z0 + .42f, 21); st(.52f, z0 + .42f, z0 + .47f, 22, 0); st(.57f, z0 + .47f, z0 + .53f, 22, 0); st(.65f, z0 + .53f, z0 + .66f, 23, 0); st(.62f, z0 + .66f, z0 + .71f, 23, 16); st(.30f, z0 + .71f, z0 + .84f, 24, 16);
     b.tint = {226, 206, 196}; b.lathe({{.20f, 0}, {.21f, .04f}, {.11f, .09f}, {.09f, .15f}, {.17f, .24f}, {.27f, .38f}, {.31f, .55f}, {.27f, .60f}, {.34f, .66f}, {.33f, .70f}, {.18f, .78f}, {.07f, .84f}, {.10f, .91f}, {0, 1.0f}}, 16, {0, 0, z0 + .84f}, M_GRANITE); done(w); solidBox(w, c.x - .58f, c.y - .58f, c.x + .58f, c.y + .58f, z, z + 3);
+}
+// The rails of a fence let into the pier or wall at its end. xw: face of the stone, xf: end of the fence, on the line y = 0 of the frame; hh, t: half height and half depth of the rail. A square flange with four bolts lies on the stone
+void letIn(MeshBuilder& b, float xw, float xf, float z, float hh, float t) {
+    const float s = xf > xw ? 1.f : -1.f; b.tint = {255, 255, 255}; b.box({std::min(xw - s * .02f, xf), -t, z - hh}, {std::max(xw - s * .02f, xf), t, z + hh}, M_IRON, 1 | 2);
+    b.box({std::min(xw, xw + s * .012f), -.062f, z - .055f}, {std::max(xw, xw + s * .012f), .062f, z + .055f}, M_IRON); for (float y : {-.045f, .045f}) for (float h : {-.038f, .038f}) b.cyl({xw + s * .012f, y, z + h}, {xw + s * .019f, y, z + h}, .010f, .008f, 6, M_IRON);
 }
 // spears through a double rail with cast tassels between, from x0 to x1 of the frame: the head of fence and gates
 void spears(MeshBuilder& b, float x0, float x1, float zr, bool low, float y = 0) {
@@ -100,7 +105,10 @@ void leaf(World& w, vec2 a, vec2 c, float z, bool tall) {      // a leaf standin
     done(w); solid(w, a, c, z, z + 2.8f);
 }
 void gate(World& w) {
-    const float Y = -90.0f, zg = 43.46f, xe = 216.3f, xw = 211.65f; pier(w, {218.92f, -89.92f}, zg, 1); pier(w, {225.32f, -89.95f}, 43.32f, 2); gateFence(w, {219.44f, Y}, {224.78f, Y}, 43.40f, .24f, 3.42f, 4.02f); gateFence(w, {225.86f, Y}, {231.8f, Y}, 43.24f, .30f, 3.50f, 4.10f);
+    const float Y = -90.0f, zg = 43.46f, xe = 216.3f, xw = 211.65f; pier(w, {218.92f, -89.92f}, zg, 1); pier(w, {225.32f, -89.95f}, 43.32f, 2); gateFence(w, {219.575f, Y}, {224.665f, Y}, 43.40f, .24f, 3.42f, 4.02f); gateFence(w, {225.975f, Y}, {231.72f, Y}, 43.24f, .30f, 3.50f, 4.10f);
+    // the fences stop clear of the stone and are tied to it: kerb and lower rail meet the base of a pier, the two upper rails its shaft
+    { struct End { float base, shaft, xf, z, zk, zr; }; MeshBuilder& b = w.st; b.frame({0, Y, 0}); for (const End& e : {End{219.49f, 219.408f, 219.575f, 43.40f, .24f, 3.42f}, End{224.75f, 224.832f, 224.665f, 43.40f, .24f, 3.42f}, End{225.89f, 225.808f, 225.975f, 43.24f, .30f, 3.50f}, End{231.825f, 231.855f, 231.72f, 43.24f, .30f, 3.50f}}) {
+          const float in = e.xf > e.base ? -.02f : .02f; b.tint = {214, 204, 194}; b.box({std::min(e.base + in, e.xf), -.19f, e.z - .7f}, {std::max(e.base + in, e.xf), .19f, e.z + e.zk}, M_GRANITE, 1 | 2 | 16); letIn(b, e.base, e.xf, e.z + e.zk + .0675f, .0175f, .022f); for (float h : {e.zr, e.zr - .20f}) letIn(b, e.shaft, e.xf, e.z + h, .022f, .030f); } done(w); }
     post(w, {xe, Y}, zg); post(w, {xw, Y}, zg); MeshBuilder& b = w.st; b.frame({0, Y, zg}); b.tint = IRON; spears(b, xe + .24f, 218.40f, 2.98f, false); spears(b, 209.62f, xw - .24f, 2.98f, false); for (vec2 s : {vec2{xe + .2f, 218.40f}, vec2{209.62f, xw - .2f}}) b.box({s.x, -.03f, 2.66f}, {s.y, .03f, 2.73f}, M_IRON); for (float x : {218.40f, 209.62f}) { b.box({x - .035f, -.035f, -.3f}, {x + .035f, .035f, 3.02f}, M_IRON); b.box({x - .06f, -.06f, -.02f}, {x + .06f, .06f, .05f}, M_IRON, 16); }      /* the heads over the two side gates end on posts of their own */ for (float z : {.10f, 1.32f}) b.box({209.62f, -.016f, z}, {xw - .2f, .016f, z + .05f}, M_IRON); for (float x = 209.76f; x < xw - .22f; x += .128f) b.box({x - .011f, -.011f, .10f}, {x + .011f, .011f, 2.68f}, M_IRON, 16 | 32);      /* before the western bed the opening is a fixed panel (guess) */ done(w);
     leaf(w, {xe - .20f, Y + .16f}, {xe - .30f, Y + 2.20f}, zg, true); leaf(w, {xw + .20f, Y + .16f}, {xw + .30f, Y + 2.20f}, zg, true); leaf(w, {xe + .12f, Y + .22f}, {xe + .08f, Y + 1.86f}, zg, false); leaf(w, {xw - .12f, Y + .22f}, {xw - .08f, Y + 1.86f}, zg, false);
     // bands of pale granite with a dark middle where the leaves swing
@@ -112,9 +120,11 @@ void hoops(World& w, const std::vector<vec2>& p) { for (size_t k = 0; k + 1 < p.
 void court(World& w) {
     protos(w); gate(w); auto Z = [&](float x, float y) { return w.groundZ(x, y); }; auto put = [&](const char* n, float x, float y, float yaw, float s = 1) { w.put(n, {x, y, Z(x, y)}, yaw, 0, 0, {}, s); }; Rng g(1925);
     // lamps, benches, bins
-    for (vec2 q : {vec2{223.0f, -45.7f}, vec2{223.0f, -54.2f}, vec2{223.0f, -62.75f}, vec2{223.05f, -71.3f}, vec2{222.9f, -79.6f}}) { put("campus_lamp_b", q.x, q.y, 0); w.lights.push_back({{q.x, q.y, Z(q.x, q.y) + 3.98f}, 13, {1.f, .74f, .46f}, 1900}); }
+    // they stand on the drive, clear of kerb and hoops (photograph of 2021), each on a flush stone of its own; the first in the corner of the bed, the third on the strip before the porch
+    for (vec2 q : {vec2{222.56f, -54.2f}, vec2{222.56f, -71.3f}, vec2{222.56f, -79.6f}}) { MeshBuilder& b = w.st; b.frame({q.x, q.y, Z(q.x, q.y)}); b.tint = {196, 190, 180}; b.box({-.32f, -.32f, -.2f}, {.32f, .32f, .018f}, M_GRANITE_PALE, 16); done(w); }
+    for (vec2 q : {vec2{223.0f, -45.7f}, vec2{222.56f, -54.2f}, vec2{223.0f, -62.75f}, vec2{222.56f, -71.3f}, vec2{222.56f, -79.6f}}) { put("campus_lamp_b", q.x, q.y, 0); w.lights.push_back({{q.x, q.y, Z(q.x, q.y) + 3.98f}, 13, {1.f, .74f, .46f}, 1900}); }
     put("cu_bench", 227.6f, -56.85f, 0); put("cu_bench", 227.4f, -62.55f, PI); put("cu_bench", 220.3f, -55.75f, 0); put("cu_bench", 221.8f, -47.9f, 0); for (int k = 0; k < 3; k++) { put("trash_campus", 224.05f + .74f * k, -56.75f, k * 1.3f); put("trash_campus", 224.0f + .74f * k, -62.60f, k * 1.7f); } put("trash_campus", 222.6f, -46.6f, .4f);
-    for (float y : {-56.40f, -61.84f}) { w.put("wn_box", {230.95f, y, Z(230.95f, y)}, 0); plant(w, "yewcone", 230.95f, y, .43f, 1.28f, {206, 226, 206}, Z(230.95f, y) + .74f); solidBox(w, 230.45f, y - .5f, 231.45f, y + .5f, 43.7f, 44.8f); }
+    for (float y : {-56.62f, -61.62f}) { const float x = 230.86f; w.put("wn_box", {x, y, Z(x, y)}, 0, 0, 0, {}, 1.30f); plant(w, "globe", x, y, .80f, 1.24f, {196, 214, 190}, Z(x, y) + .95f); solidBox(w, x - .67f, y - .67f, x + .67f, y + .67f, 43.7f, 44.9f); }      // round balls of 1.6 m in boxes of 1.3 m (photograph of 2025, set to scale by the width of the porch; in 2021 they were clipped to cones)
     // kerbs and hoops
     kerb(w, {211.0f, -90.0f}, {211.0f, -82.4f}, .08f, .13f, {236, 216, 206}, M_GRANITE); kerb(w, {211.0f, -82.4f}, {211.0f, -42.0f}, .07f, .12f, {92, 94, 98}); kerb(w, {211.0f, -42.0f}, {208.6f, -42.0f}, .07f, .12f, {92, 94, 98});
     kerb(w, {218.55f, -83.0f}, {218.55f, -89.3f}, .10f, .16f, {236, 216, 206}, M_GRANITE); kerb(w, {223.0f, -83.0f}, {218.55f, -83.0f}, .10f, .16f, {236, 216, 206}, M_GRANITE); kerb(w, {223.0f, -63.15f}, {223.0f, -83.0f}, .06f, .05f, KERB); kerb(w, {223.0f, -46.5f}, {223.0f, -56.35f}, .06f, .05f, KERB); kerb(w, {216.1f, -46.45f}, {223.0f, -46.45f}, .06f, .06f, KERB); kerb(w, {216.1f, -40.8f}, {216.1f, -46.45f}, .06f, .06f, KERB); kerb(w, {221.7f, -40.8f}, {216.1f, -40.8f}, .06f, .06f, KERB);
@@ -143,4 +153,13 @@ void northBed(World& w) {      // concrete kerb along the lane, light wells with
     b.tint = {}; const Tint LT{136, 158, 140}; lilyturf(w, {{232.05f, -27.32f}, {241.2f, -27.32f}, {241.2f, -26.92f}, {232.05f, -26.92f}}, .27f, LT); for (vec4 q : {vec4{238.2f, -28.55f, 239.3f, -27.4f}, vec4{240.65f, -28.55f, 241.2f, -27.4f}, vec4{236.6f, -28.4f, 236.85f, -27.4f}}) lilyturf(w, {{q.x, q.y}, {q.z, q.y}, {q.z, q.w}, {q.x, q.w}}, .36f, LT); plant(w, "open", 240.9f, -27.5f, .42f, 1.25f, {200, 220, 160}); plant(w, "open", 238.7f, -27.6f, .36f, 1.0f, {200, 220, 160});
 }
 }  // namespace
-void wienCourt(World& w) { northBed(w); court(w); }
+void wienCourt(World& w) {
+    // the blocks of the drive are paler than those of the terrace before the Law School (2021: in the sun nine tenths as bright as the limestone in the shade beside them)
+    for (Vtx& v : w.st.v) if (v.mat == M_SETT && v.p.x > 208.62f && v.p.x < 232.8f && v.p.y > -90.3f && v.p.y < -28.2f && v.p.z < 46) { v.c[0] = 232; v.c[1] = 238; v.c[2] = 244; }
+    northBed(w); court(w);
+}
+namespace {
+// black strap tables between the lawns and the drive, green umbrellas over them in the warm half of the year (photographs of 2018 and 2021; places read off the second, about half a metre)
+void tables(World& w) { for (vec2 q : {vec2{221.15f, -50.3f}, vec2{221.1f, -66.4f}, vec2{220.95f, -72.0f}}) { const float u = hashf(int(q.x * 10), int(-q.y * 10)); const vec3 p{q.x, q.y, w.groundZ(q.x, q.y)}; const uint8_t t = uint8_t(236 + 19 * u); w.put("tb_strap3", p, u * 6.28f); for (const char* n : {"shade_open", "shade_shut"}) w.put(n, p, u * 6.28f, 0, 0, Tint{t, t, t}); } }
+}  // namespace
+static Own late({}, tables, 1);      // after area_shades.cpp, which makes the umbrellas
