@@ -28,7 +28,7 @@ void gatehouseFittings(World& w);
 namespace {
 typedef std::vector<Op> Ops; typedef std::vector<vec2> Path;
 const Mat LSM = M_LIMESTONE, RB = M_BRICK_RED, GB = M_BRICK_BUFF, YB = M_BRICK_PALE;
-const Tint RED{166, 110, 98}, GREY{140, 138, 148}, YEL{226, 206, 166}, WHT{222, 214, 198}, LST{212, 203, 186}, SASH{58, 54, 50}, METAL{62, 62, 58}, TAN{206, 184, 160}, PNT{240, 243, 255}, RST{206, 198, 184}, RSW{214, 210, 204}, BLK{38, 38, 40}, TILE{160, 84, 62};
+const Tint RED{182, 160, 140}, GREY{140, 138, 148}, YEL{226, 206, 166}, WHT{222, 214, 198}, LST{212, 203, 186}, SASH{58, 54, 50}, METAL{62, 62, 58}, TAN{198, 186, 176}, PNT{240, 243, 255}, RST{206, 198, 184}, RSW{214, 210, 204}, BLK{38, 38, 40}, TILE{160, 84, 62};
 Tint sh(Tint t, float k) { return mas::shade(t, k); }
 // ---- courses, parapets, plain walls ----------------------------------------------------------------------------------------------------------------
 std::vector<Prof> lift(const mas::Mould& M, float z) { auto p = mas::profOf(M); for (auto& q : p) q.z += z; return p; }
