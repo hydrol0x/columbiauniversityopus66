@@ -1,5 +1,5 @@
 // The site on this computer:   node web/dev/serve.mjs [port] [--mock] [--site DIR]
-// Hands out web/ and keeps the accounts and positions in memory, by the letter of docs/ONLINE.md, so that several windows see each other. --mock: dev/mock.js and dev/avatar.js in place of the engine and of the maker of faces. --site build-web/site: the built one.
+// Hands out web/ and keeps the accounts and positions in memory, by the letter of docs/ONLINE.md, so that several windows see each other. --mock: dev/mock.js, dev/avatar.js and dev/makehead.js in place of the engine, of the maker of faces and of the maker of heads. --site build-web/site: the built one.
 // To try the page against another server: http://localhost:PORT/?server=http://localhost:8787/
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import crypto from 'node:crypto'; import { fileURLToPath } from 'node:url';
 const DEV = path.dirname(fileURLToPath(import.meta.url)), MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.wasm': 'application/wasm', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.png': 'image/png', '.woff2': 'font/woff2' };
@@ -23,7 +23,7 @@ export function start({ port = 0, mock = false, site = path.join(DEV, '..') } = 
   }
   const srv = http.createServer((q, r) => {
     const url = decodeURIComponent(q.url.split('?')[0]); if (url.includes('/api/')) { if (down) return q.socket.destroy(); if (over) { r.writeHead(429, { 'content-type': 'text/html' }); return r.end('<h1>Error 1027</h1>This website has been temporarily rate limited'); } const b = []; q.on('data', d => b.push(d)); q.on('end', () => { try { api(q, r, url, Buffer.concat(b)); } catch (e) { r.writeHead(400); r.end(JSON.stringify({ error: 'That was not understood.' })); } }); return; }
-    const rel = url.replace(/^\/columbia/, '').replace(/^\/+/, '') || 'index.html', tries = [path.join(site, rel)]; if (mock && rel === 'loader.js') tries.unshift(path.join(DEV, 'mock.js')); if (mock && rel === 'avatar.js') tries.unshift(path.join(DEV, 'avatar.js')); tries.push(path.join(DEV, 'standin', rel)); if (rel === 'avatar.js') tries.push(path.join(DEV, 'avatar.js'));
+    const rel = url.replace(/^\/columbia/, '').replace(/^\/+/, '') || 'index.html', tries = [path.join(site, rel)]; if (mock && rel === 'loader.js') tries.unshift(path.join(DEV, 'mock.js')); if (mock && rel === 'avatar.js') tries.unshift(path.join(DEV, 'avatar.js')); if (rel === 'ownhead/make.js') mock ? tries.unshift(path.join(DEV, 'makehead.js')) : tries.push(path.join(DEV, 'makehead.js')); tries.push(path.join(DEV, 'standin', rel)); if (rel === 'avatar.js') tries.push(path.join(DEV, 'avatar.js'));
     const f = tries.find(f => (f.startsWith(site) || f.startsWith(DEV)) && fs.existsSync(f) && fs.statSync(f).isFile()); if (!f) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream', 'cache-control': 'no-store' }); fs.createReadStream(f).pipe(r);
   });
   // ---- WebSocket, as much of it as this needs
@@ -37,7 +37,7 @@ export function start({ port = 0, mock = false, site = path.join(DEV, '..') } = 
   });
   const beat = setInterval(() => { const m = [...acc.values()].filter(a => a.b && socks.has(a.id)); if (!m.length) return; const d = Buffer.alloc(12 + 24 * m.length); d[0] = 2; d.writeUInt16LE(m.length, 2); d.writeDoubleLE(unix(), 4); m.forEach((a, i) => { const o = 12 + 24 * i; d.writeUInt32LE(a.id, o); d[o + 4] = a.b[1]; d[o + 5] = a.b[2]; a.b.copy(d, o + 6, 4, 8); d[o + 10] = a.b[3]; a.b.copy(d, o + 12, 8, 20); a.b = null; }); for (const w of socks.values()) w.send(d); }, 100);
   return new Promise(yes => srv.listen(port, () => yes({
-    url: `http://localhost:${srv.address().port}/columbia/`, people: acc, online: socks, checks, faults, close() { clearInterval(beat); srv.closeAllConnections?.(); srv.close(); },
+    url: `http://localhost:${srv.address().port}/columbia/`, people: acc, online: socks, checks, faults, face: h => faces.get(h), keepFace(b) { const h = crypto.createHash('sha1').update(b).digest('hex').slice(0, 16); faces.set(h, b); return h; }, close() { clearInterval(beat); srv.closeAllConnections?.(); srv.close(); },
     usedUp(on) { over = on; if (on) for (const w of [...socks.values()]) w.end(); },      // as Cloudflare answers when the free allowance of the day is gone
     loseAnswer() { lose = true; },      // the next one who joins is registered, but the answer does not reach them
     down(on) { down = on; if (on) for (const w of [...socks.values()]) w.end(); },

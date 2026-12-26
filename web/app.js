@@ -2,7 +2,7 @@
 import { LOCAL, SERVER, TIERS } from './config.js';
 import { loadSchools } from './schools.js';
 import { base64, createNet, store } from './net.js';
-import { createMenu, faces, letFaces } from './menu.js';
+import { createMenu, faces, isHead, letFaces } from './menu.js';
 import { createHud } from './hud.js';
 import { createDay } from './day.js';
 import { createTouch } from './touch.js';
@@ -57,7 +57,7 @@ async function enter() {
   if (!engine) {
     if (spent()) return again.go({ enter: true, fresh, waiting: packed() }, true); /* something else went wrong after the card had been given some of the world: that needs the page anew */ fetchWorld(); letIn();
     try { engine = await world; } catch (e) { if (less(e)) return afresh(e); reportable(true); door(net.token && net.me && !waiting ? 'back' : menu.mode) /* whoever has just been registered is not registered again by the next try */; menu.mode === 'back' ? menu.say(e.message) : menu.warn(e.message); return; }
-    crowdFor(engine.tier ?? plan.tier); const decode = async b => (await faces()).decodeFace(b); hud.start(engine); day.start(engine); touch.start(engine); if (new URLSearchParams(location.search).get('fps')) import('./fps.js').then(m => m.show(engine)); dress(); spawn(); net.attach(engine, decode); letFaces()?.then(m => m.letGo?.(), () => {});
+    crowdFor(engine.tier ?? plan.tier);  hud.start(engine); day.start(engine); touch.start(engine); if (new URLSearchParams(location.search).get('fps')) import('./fps.js').then(m => m.show(engine)); dress(); spawn(); net.attach(engine, decode); letFaces();
   } else { if (away && net.token) await Promise.race([net.whoAmI().catch(() => {}), wait(2500)]); dress(); if (away || waiting || !net.here) spawn(); }
   away = false;
   stage = 'campus'; body.remove('at-door', 'loading', 'over', 'quiet'); $('door').hidden = true; $('hud').hidden = false; must = false; keys(); canvas.focus(); if (net.token) net.enter(); else register(); notes(); if (!COARSE) look();
@@ -73,10 +73,11 @@ document.addEventListener('pointerlockerror', lookSoon); document.addEventListen
 
 // ---- what I look like
 let worn = '', wornFace = null, myFace = null;      // wornFace: what the engine has, undefined: not known; myFace: the bytes, when the character was made on this device
+const decode = async b => isHead(b) ? { head: b } : (await faces()).decodeFace(b);      // the engine reads a whole head by itself
 async function dress() {
   const look = (net.me || waiting)?.look; if (!engine || !look) return; const j = JSON.stringify(look); if (j !== worn) { worn = j; engine.ccall('on_me', null, ['string'], [j]); }
   const key = myFace || look.face || null; if (key === wornFace) return; wornFace = key; if (!key) { engine._on_face(0, 0, 0); return; }
-  try { const bytes = myFace || await net.face(net.me), got = await (await faces()).decodeFace(bytes); if (wornFace === key) net.giveFace(0, got); } catch (e) { console.warn(e); if (wornFace === key) wornFace = undefined; }
+  try { const bytes = myFace || await net.face(net.me), got = await decode(bytes); if (wornFace === key) net.giveFace(0, got); } catch (e) { console.warn(e); if (wornFace === key) wornFace = undefined; }
 }
 
 // ---- accounts
@@ -158,4 +159,4 @@ if (again.came?.enter && (net.token || again.came.waiting)) {      // the page h
   onTheWay(again.came.words); if (net.token) await Promise.race([net.whoAmI().catch(() => {}), wait(2500)]); enter();
 } else if (net.token) net.whoAmI().then(() => { if (stage === 'door' && menu.mode !== 'edit') door('back'); }, e => { if (e.status === 401 || e.status === 404) { const was = store.json('me'); net.forget(); if (stage === 'door') { store.set('me', was && JSON.stringify({ ...was, look: { ...was.look, face: null } })); door('new'); store.set('me', null); menu.warn('That character is no longer there. You can make a new one.'); } } });
 if (navigator.connection?.saveData) addEventListener('focusin', fetchWorld, { once: true }); else requestAnimationFrame(() => setTimeout(fetchWorld, 60));
-if (LOCAL) Object.assign(window, { morningside: { net, hud, SERVER, get engine() { return engine; }, get stage() { return stage; } } });      // for the tests
+if (LOCAL) Object.assign(window, { morningside: { net, hud, menu, SERVER, get engine() { return engine; }, get stage() { return stage; } } });      // for the tests
