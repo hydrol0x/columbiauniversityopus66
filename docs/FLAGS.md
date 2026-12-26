@@ -14,10 +14,10 @@ They are sorted by the fault behind them, so that a fault is mended at its cause
 
 | No. | What is wrong | State |
 |---|---|---|
-| 1 | black bar and brick stub in the field | |
+| 1 | black bar and brick stub in the field | mended on panes60, seen in a picture |
 | 2 | border of the drain runs on as stubs across the field | |
-| 3 | curved kerb with smeared joints, brick corner below it broken | |
-| 5 | brick bonds and dividers do not meet at the crossing | |
+| 3 | curved kerb with smeared joints, brick corner below it broken | mended on panes60, seen in a picture |
+| 5 | brick bonds and dividers do not meet at the crossing | mended on panes60, seen in a picture |
 | 12 | square of a second granite in the kerb, black line in the border | |
 | 21 | five kinds of paving run into each other, dark slab alone | |
 | 22 | bars and stubs beside the concrete slab | |
@@ -50,20 +50,19 @@ They are sorted by the fault behind them, so that a fault is mended at its cause
 
 | No. | What is wrong | State |
 |---|---|---|
-| 4 | angular ring of mulch cuts into the granite divider | |
+| 4 | angular ring of mulch cuts into the granite divider | mended on panes60, seen in a picture |
 | 14 | mulch of the tree lies across kerb and brick | |
-| 18 | perfect rectangle of earth, lawn, mulch and hedge mixed at the corner | |
-| 20 | lawn edge with a sharp corner, kerb top smeared in rings | |
-| 26 | rectangle of earth with perfect corners | |
-| 68 | mulch rings are perfect circles | |
-
+| 18 | perfect rectangle of earth, lawn, mulch and hedge mixed at the corner | mended on panes60, seen in a picture |
+| 20 | lawn edge with a sharp corner, kerb top smeared in rings | mended on panes60, seen in a picture |
+| 26 | rectangle of earth with perfect corners | mended on panes60, seen in a picture |
+| 68 | mulch rings are perfect circles | mended on panes60, seen in a picture |
 ## C. Stone and metal profiles that stop at corners, open ends, gaps one can see through, things that overlap
 
 **IN WORK (joints helper, branch joints)** (34 places)
 
 | No. | What is wrong | State |
 |---|---|---|
-| 6 | plinth moulding: hard bands of shade, floats over the lawn | |
+| 6 | plinth moulding: hard bands of shade, floats over the lawn | mended on panes60, seen in a picture |
 | 7 | plinth course ends in the air at the corner of Lewisohn | |
 | 8 | dark gaps along the wall beside the stairs | |
 | 9 | slabs and earth poke through beside the wall of the stairs | |
@@ -112,7 +111,7 @@ They are sorted by the fault behind them, so that a fault is mended at its cause
 | 37 | louvre of the wall: flat grey, no wear | |
 | 40 | little court: plain boards, white floor | |
 | 41 | blank grey rectangles on the wall | |
-| 45 | little house on the deck: door, switch box and shape too simple | |
+| 45 | little house on the deck: door, switch box and shape too simple | mended on panes60, seen in a picture |
 | 47 | concrete house behind the fence: a box | |
 | 48 | grey double door | |
 | 49 | paper with grey lines, glass edge | |

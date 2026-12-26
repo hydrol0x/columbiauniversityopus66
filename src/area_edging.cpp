@@ -67,7 +67,10 @@ struct Work {
     }
     void courses(vec2 a, vec2 e, const char* c, int side) {      // courses laid outward from the line a-e, on its left (1) or right (-1): s stretchers, S soldiers
         float L = length(e - a); if (L < .12f) return; vec2 d = (e - a) * (1 / L); if (side < 0) { a = e; d = d * -1.f; } float v = 0; for (const char* q = c; *q; q++) { bool so = *q == 'S'; float m = so ? BW : BL, h = so ? BL : BW; int n = std::max(1, int(L / m + .5f)); float s = so ? 0 : g.f() * .8f; m = L / n; for (int i = so ? 0 : -1; i < n; i++) { float u0 = std::max(0.f, (i + s) * m), u1 = std::min(L, (i + 1 + s) * m); if (u1 - u0 < .02f) continue; Rect r{a + d * u0 + vec2{-d.y, d.x} * v, d, u1 - u0, h}; brick(r, !so); } v += h; }
-        remember({a, d, L, v}, false); mBorder += L;
+        // the ground goes only where bricks were laid: before the border round a drain they stop (brick()), and so must the cut, or a dark bar is left across that border
+        std::vector<Rect> cut{{a, d, L, v}}; for (auto& h : halo) { if (std::fabs(h.o.x - a.x) + std::fabs(h.o.y - a.y) > 25 + L) continue; std::vector<Rect> o; for (auto& r : cut) { float u0 = 1e9f, u1 = -1e9f, v0 = 1e9f, v1 = -1e9f; for (vec2 q : {h.at(0, 0), h.at(h.L, 0), h.at(h.L, h.w), h.at(0, h.w)}) { const float x = dot(q - r.o, r.d), y = dot(q - r.o, r.s()); u0 = std::min(u0, x); u1 = std::max(u1, x); v0 = std::min(v0, y); v1 = std::max(v1, y); } u0 = std::max(u0, 0.f); v0 = std::max(v0, 0.f); u1 = std::min(u1, r.L); v1 = std::min(v1, r.w); if (u1 - u0 < 1e-3f || v1 - v0 < 1e-3f) { o.push_back(r); continue; }
+            for (const vec4& k : {vec4{0, u0, 0, r.w}, vec4{u1, r.L, 0, r.w}, vec4{u0, u1, 0, v0}, vec4{u0, u1, v1, r.w}}) if (k.y - k.x > 1e-3f && k.w - k.z > 1e-3f) o.push_back({r.at(k.x, k.z), r.d, k.y - k.x, k.w - k.z}); } cut.swap(o); }
+        for (auto& r : cut) remember(r, false); mBorder += L;
     }
     bool isBrick(vec2 p) const { return cls(p) == "brick"; }
     void border(vec2 a, vec2 e, int side, const char* c, float in = 0) {      // along a line, wherever herringbone lies beside it, stopping short of its edges by "in"
