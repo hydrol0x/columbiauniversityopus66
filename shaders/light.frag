@@ -1,4 +1,7 @@
-in vec2 vUV; layout(location = 0) out vec4 o;
+in vec2 vUV;
+#ifndef SKIN
+layout(location = 0) out vec4 o;
+#endif
 uniform sampler2D uG0, uG1, uG2, uDepth, uAO, uSSR, uLights; uniform highp sampler2DArray uSM; uniform highp usampler2D uLG;
 #include "gi.glsl"
 // how many looks into the shadow maps: for what stands close before the sun and for what stands far away, for the edge of its shadow (and as many as that again on people), within crowns; steps of the short ray for near shadows. taa.frag evens out what fewer leave rough
@@ -124,6 +127,9 @@ vec3 lowSky(vec3 d, float south) { float g = smoothstep(.45, 1., -normalize(d.xy
 #define TIRED_DEEP .30
 #define TIRED_EDGE 1.35
 #define FAR_LIT .50
+#ifdef SKIN
+#include "skinlight.glsl"
+#else
 void main() {
     float d = texture(uDepth, vUV).r; vec3 P = worldPos(vUV, d); vec3 V = uCam.xyz - P; float dist = length(V); V /= dist; vec3 col;
     if (d >= 1.) { vec4 sk = textureLod(uSky, skyUV(-V), 0.); col = sk.rgb; vec3 D = -V; float mu = dot(D, uSunDir.xyz); float disc = smoothstep(cos(.0052), cos(.0042), mu); if (uMoon.w > 0.) col += moonSky(D, sk.a); col = (col + uDisc.rgb * (disc * sk.a)) * skyHeld(D) * lowSky(D, 1.); float net = smoothstep(.07, .14, -D.z) * uDisc.w; if (net > 0.) col = mix(col, vec3(.046, .042, .037) * giE(giFetch(uCam.xyz), vec3(0., 0., 1.)), net);      /* a gap in the ground shows dark earth in the shade, never sky (holes.cpp finds and counts them) */ o = vec4(col, 1.); return; }
@@ -220,3 +226,4 @@ void main() {
 #endif
     o = vec4(min(col, vec3(4000.)), 1.);
 }
+#endif
