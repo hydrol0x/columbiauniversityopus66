@@ -55,3 +55,5 @@ clh_1 overcast -230 318 1.65 0 8 62
 clh_2 overcast -229 330 1.65 20 4 62
 tomb_2 overcast -368.8 440 1.65 98 4 60
 tomb_3 overcast -369.2 443 1.65 98 4 60
+ihdr_2 overcast -312.5 554 1.65 0 8 62
+ihdr_3 overcast -311 545 1.65 30 6 62
