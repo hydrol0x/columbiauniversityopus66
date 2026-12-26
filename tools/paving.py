@@ -8,13 +8,17 @@ every arm at its re-entrant corners; what is left are plain strips and fields, a
 the bend, so the panels are wedges. Sidewalks take one grid of five foot flags for a whole block, stretched by a percent or less so that it starts at the kerb on all sides.
 PLAN holds what the drone films and the aerial show for single places; everything else follows the rules.
 """
-import math, struct, sys
-import numpy as np
+import math, os, struct, sys
+import numpy as np, shapely
 from shapely.geometry import Polygon, LineString, Point, box
 from shapely.ops import unary_union, polygonize, linemerge
 from shapely import STRtree, union_all
 from shapely.prepared import prep
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import city_walks
 
+RAMPS = ""      # ramps.bin of tools/city_walks.py, beside ground.bin
+polys = city_walks.polys
 CAMPUS = (-205, -275, 235, 215)
 SLABS = ["concrete", "panel", "aggregate", "greywalk", "courtslab", "chapelwalk"]
 FLAG = 1.524; MISS = .13      # joints of two pours that miss each other by less than this look like a mistake
@@ -197,7 +201,7 @@ def lay(P, L=FLAG, W=2.3, mouth=3.6, both=3.2, ring=None, joints=None, only=Fals
     return out
 
 # ---- sidewalks ----------------------------------------------------------------------------------------------------------------
-WALKS = (-760, -720, 800, 660)
+WALKS = (-752, -1312, 792, 1192)      # as far as the table of src/paving_slabs.cpp reaches
 def askew(P, deg=1.6):
     """how much of the outline does not follow the two directions of the piece"""
     u, v, *_ = frame(P); a = b = 0.
@@ -218,8 +222,8 @@ def blocks(P):
     out = []
     for q in split(P, [g for j in J for g in segs(j.intersection(P))]) if J else [P]: out += clean(q)
     return out
-def flags(P):
-    """five foot flags from the kerb inwards; one grid for the whole block. Whole flags as (i, j, count), the grid, cut ones as polygons"""
+def flags(P, E=None):
+    """five foot flags from the kerb inwards; one grid for the whole block, fitted to P and laid over E. Whole flags as (i, j, count), the grid, cut ones as polygons"""
     u, v, *_ = frame(P); q = [np.array(r.coords) for r in [P.exterior, *P.interiors]]; al = np.concatenate(q)
     def sides(dirn):      # the places along it where long edges lie square to it: kerbs and walls
         H = {}
@@ -229,6 +233,7 @@ def flags(P):
         o = al @ np.array([-dirn[1], dirn[0]]); c = sorted(x * .05 for x, l in H.items() if l > .10 * (o.max() - o.min())); return (min(c), max(c)) if len(c) > 1 and max(c) - min(c) > 1 else ((al @ dirn).min(), (al @ dirn).max())
     s, t = al @ u, al @ v; (s0, s1), (t0, t1) = sides(u), sides(v); n, m = max(1, round((s1 - s0) / FLAG)), max(1, round((t1 - t0) / FLAG)); a, b = (s1 - s0) / n, (t1 - t0) / m
     if min(a, b) < 1.1 or max(a, b) > 2.1: a, b = min(max(a, 1.3), 1.9), min(max(b, 1.3), 1.9)
+    if E is not None: P = E; al = np.concatenate([np.array(r.coords) for g in polys(P) for r in [g.exterior, *g.interiors]]); s, t = al @ u, al @ v
     out = []; pp = prep(P.buffer(.045)); full = {}      # a kerb that wavers by a thumb's breadth does not cut the flag
     for j in range(math.floor((t.min() - t0) / b), math.ceil((t.max() - t0) / b)):
         for i in range(math.floor((s.min() - s0) / a), math.ceil((s.max() - s0) / a)):
@@ -253,28 +258,65 @@ def bent(P):
             q = q.intersection(P); out += [g for g in getattr(q, "geoms", [q]) if g.geom_type == "Polygon" and g.area > 1e-3]
     u = unary_union([o.buffer(.001, join_style=2) for o in out]); rest = P.difference(u)
     rest = rest.buffer(-.004, join_style=2).buffer(.004, join_style=2); return out, [g for g in getattr(rest, "geoms", [rest]) if g.geom_type == "Polygon" and g.area > .01]
+def fronts(G, A, deep=5.0, thin=1.6):
+    """the ground between the pavement and the houses. The survey keeps it as another surface; on the street it is one with the pavement. Strips narrower than `thin` say where the house line is"""
+    T = G.get("yard")
+    if T is None or not len(T): return [], []
+    tri = shapely.polygons(T[..., :2]); Y = regions(T[np.unique(STRtree(A).query(tri, "dwithin", deep)[0])], WALKS); t = STRtree(A); slim = []; wide = []
+    for p in Y:
+        k = t.query(p, "dwithin", .05)
+        if not len(k): continue
+        near = unary_union([A[i].intersection(p.buffer(deep + 1)) for i in k]); q = p.intersection(near.buffer(deep, join_style=2)); core = q.buffer(-thin / 2, join_style=2).buffer(thin / 2 + .01, join_style=2)
+        for g in polys(q.difference(core)):
+            (slim if g.area > .05 and g.buffer(.05).intersection(near).area / .05 > max(.5, .25 * g.area / thin) else wide).append(g)
+        wide += polys(q.intersection(core))
+    return slim, [g for g in wide if g.area > .05]
 def walks(G):
     """[(outline, whole flags, grid, cut flags)]"""
-    R = []
-    for P in regions(G["sidewalk"], WALKS):
-        for B in blocks(P):
-            if B.area < .3: continue
-            if askew(B) < .17: full, g, cut = flags(B)
-            else:
-                cut, rest = bent(B); full, g = {}, None
-                for q in rest:
-                    if q.area > 6: f2, g2, c2 = flags(q); R.append((q, f2, g2, c2))
-                    else: cut.append(q)
-                if any(q.area > 6 for q in rest): B = B.difference(unary_union([q for q in rest if q.area > 6]).buffer(.002))
-            R.append((B, full, g, cut))
-    out = []
+    R = []; W0 = regions(G["sidewalk"], WALKS); slim, wide = fronts(G, W0); A = []
+    for g in polys(unary_union([p.buffer(.03, join_style=2) for p in W0 + slim]).buffer(-.03, join_style=2)): A += clean(g)
+    J = [B for P in A for B in blocks(P) if B.area >= .3]
+    # the deeper yards go to the block that shares the longest side with them and to its grid
+    S = STRtree(J); todo = [(-g.buffer(.05).intersection(J[k]).area, int(k), i) for i, g in enumerate(wide) for k in S.query(g, "dwithin", .05)]; left = dict(enumerate(wide)); add = {}
+    for _, k, i in sorted(todo):
+        if i not in left: continue
+        q = left[i].intersection(J[k].buffer(5.0, join_style=2)); left[i] = left[i].difference(q.buffer(.001)); add.setdefault(k, []).append(q)
+    for k, B in enumerate(J):
+        E = unary_union([g.buffer(.02, join_style=2) for g in [B] + [p for q in add.get(k, ()) for p in polys(q) if p.area > .02]]).buffer(-.02, join_style=2) if k in add else None
+        if askew(B) < .17: full, g, cut = flags(B, E); R.append((B if E is None else E, full, g, cut)); continue
+        for B in clean(E or B):
+            cut, rest = bent(B)
+            for q in rest:
+                if q.area > 6: R.append((q, *flags(q)))
+                else: cut.append(q)
+            if any(q.area > 6 for q in rest): B = B.difference(unary_union([q for q in rest if q.area > 6]).buffer(.002))
+            R.append((B, {}, None, cut))
+    for g in left.values():      # round a corner: on with the grid of the nearest block
+        for q in polys(g):
+            if q.area < .1: continue
+            k = int(S.nearest(q)); full, w, cut = flags(J[k], q); R.append((q, full, w, cut))
+    out = []; T = STRtree(A); own = []      # a ramp at a crossing is a pour of its own with a joint to either flare, whatever block it lies in; the grid ends at it
+    for q in city_walks.read(RAMPS):
+        for p in city_walks.slabs(*q):
+            for k in T.query(p, "intersects"): own += polys(p.intersection(A[k]))
+    O = STRtree(own) if own else None
+    for i, q in enumerate(own):      # two ramps that meet at a tight corner share the ground between them
+        for k in O.query(q, "intersects"):
+            if k < i: q = q.difference(own[k])
+        own[i] = max(polys(q), key=lambda p: p.area, default=Polygon())
+    own = [q for q in own if q.area > .02]; O = STRtree(own) if own else None
     for B, full, g, cut in R:      # a scrap at the wall is poured in one with the whole flag before it
+        k = O.query(B, "intersects") if own else []
+        if len(k):
+            U = unary_union([own[i] for i in k]).buffer(.001); B = B.difference(U); full = dict(full); cut = list(cut)
+            for i in [i for i, f in full.items() if f.intersects(U) and f.intersection(U).area > .004]: cut.append(full.pop(i))
+            cut = [p for c in cut for p in (polys(c.difference(U)) if c.intersects(U) else [c]) if p.area > .003]
         keys = list(full); n = len(cut); J = []; keep = {}
         for g_, q in join(cut + [full[k] for k in keys]):
             if len(g_) == 1 and g_[0] >= n: keep[keys[g_[0] - n]] = q
             else: J.append(q)
         out.append((B, keep, g, J))
-    return out
+    return out + [(q, {}, None, [q]) for q in own]
 def join(S, small=.60):
     """cut flags narrower than a third are poured together with their neighbour: [(members, polygon)]"""
     if not S: return []
@@ -374,7 +416,7 @@ def draw(out, x0, y0, x1, y1, s, R, G, walk=()):
     cv2.imwrite(out, im)
 
 if __name__ == "__main__":
-    a = sys.argv[1:]; d = a.pop(0) if a and not a[0].startswith("--") else "assets/world"; G = load(d + "/ground.bin"); R = build(G); W = walks(G); bad = check(R, W)
+    a = sys.argv[1:]; d = a.pop(0) if a and not a[0].startswith("--") else "assets/world"; G = load(d + "/ground.bin"); G.update({k: city_walks.surface(d, k) for k in ("sidewalk", "yard")}); RAMPS = d + "/ramps.bin"; R = build(G); W = walks(G); bad = check(R, W)
     for k, s, p, q in bad: print(f"{k:8s} {s:10s} at {p.x:8.2f} {p.y:8.2f}  {q:.3f} m2")
     print(f"{len(R)} regions, {sum(len(r[2]) for r in R)} slabs, {sum(len(w[1]) + len(w[3]) for w in W)} flags, {len(bad)} faults")
     if a and a[0] == "--plan": draw(a[1], *map(float, a[2:7]), R, G, W)
