@@ -1,4 +1,4 @@
-in vec3 vUV; flat in int vWhat; in vec3 vP; in vec3 vN; in vec3 vT; in vec4 vNow; in vec4 vWas; in float vOpen; layout(location = 0) out vec4 o; uniform vec4 uLens;      // uLens: colour and density
+in vec3 vUV; in float vWhich; in vec3 vP; in vec3 vN; in vec3 vT; in vec4 vNow; in vec4 vWas; in float vOpen; layout(location = 0) out vec4 o; uniform vec4 uLens;      // uLens: colour and density
 // The lenses of glasses (strand.vert), laid over the lit picture: what they mirror is added, what they swallow is in the alpha (blended ONE, SRC_ALPHA). A coated lens mirrors one hundredth, a little green in it, more towards its edge.
 #include "gi.glsl"
 void main() {

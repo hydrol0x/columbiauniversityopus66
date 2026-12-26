@@ -1,4 +1,6 @@
-in vec3 vUV; flat in int vWhat; uniform highp sampler2DArray uHairC;      // colour and coverage: the hair, the beard
+in vec3 vUV; in float vWhich;
+#define vWhat int(vWhich + .5)
+ uniform highp sampler2DArray uHairC;      // colour and coverage: the hair, the beard
 // Strands of hair (strand.vert). What a pixel is covered by only in part is there in some of the frames, by a chance that goes on with the golden step, and taa.frag makes softness of it. Near by the way of the strand goes where the roughness is (own marks 102.25, and 102.375 where the pixel is covered in part), ownskin.cpp lights it with that.
 #ifdef SHADOW
 void main() { if (vWhat < 2 && texture(uHairC, vUV).a < .45) discard; }

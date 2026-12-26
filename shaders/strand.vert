@@ -6,14 +6,14 @@ uniform mat4 uLVP;
 #else
 uniform vec3 uSwingWas; out vec3 vP; out vec3 vN; out vec3 vT; out vec4 vNow; out vec4 vWas; out float vOpen;
 #endif
-out vec3 vUV; flat out int vWhat;
+out vec3 vUV; out float vWhich;
 vec3 turned(int k, int off, vec3 v, float w) { return vec3(dot(texelFetch(uBones, ivec2(k * 3 + off, uRow), 0).xyz, v), dot(texelFetch(uBones, ivec2(k * 3 + off + 1, uRow), 0).xyz, v), dot(texelFetch(uBones, ivec2(k * 3 + off + 2, uRow), 0).xyz, v)) * w; }
-vec3 put(int off, vec4 p) { vec3 s = vec3(0.); for (int k = 0; k < 3; k++) if (aW[k] > 0.) { int b = (5 - k) * 3 + off; s += vec3(dot(texelFetch(uBones, ivec2(b, uRow), 0), p), dot(texelFetch(uBones, ivec2(b + 1, uRow), 0), p), dot(texelFetch(uBones, ivec2(b + 2, uRow), 0), p)) * (aW[k] / 255.); } return s; }
+vec3 put(int off, vec4 p) { vec3 s = vec3(0.); for (int k = 0; k < 3; k++) if (aW[k] > 0.) { int b = (5 - k) * 3 + off; s += vec3(dot(texelFetch(uBones, ivec2(b, uRow), 0), p), dot(texelFetch(uBones, ivec2(b + 1, uRow), 0), p), dot(texelFetch(uBones, ivec2(b + 2, uRow), 0), p)) * aW[k]; } return s; }
 void main() {
-    vec3 at = texelFetch(uBones, ivec2(264, uRow), 0).xyz; float loose = aX.y / 255.; loose *= loose; vec3 w = at + put(0, vec4(aP, 1.)) + uSwing * loose; vUV = vec3(aUV, aX.w); vWhat = int(aW.w + .5);
+    vec3 at = texelFetch(uBones, ivec2(264, uRow), 0).xyz; float loose = aX.y; loose *= loose; vec3 w = at + put(0, vec4(aP, 1.)) + uSwing * loose; vUV = vec3(aUV, floor(aX.w * 255. + .5)); vWhich = floor(aW.w * 255. + .5);
 #ifdef SHADOW
     gl_Position = uLVP * vec4(w, 1.);
 #else
-    vN = vT = vec3(0.); for (int k = 0; k < 3; k++) if (aW[k] > 0.) { vN += turned(5 - k, 0, aN.xyz, aW[k]); vT += turned(5 - k, 0, aT.xyz, aW[k]); } vP = w; vOpen = aX.x / 255.; vNow = uCurVP * vec4(w, 1.); vWas = uPrevVP * vec4(at + put(132, vec4(aP, 1.)) + uSwingWas * loose, 1.); gl_Position = seat(w, 0.);
+    vN = vT = vec3(0.); for (int k = 0; k < 3; k++) if (aW[k] > 0.) { vN += turned(5 - k, 0, aN.xyz, aW[k]); vT += turned(5 - k, 0, aT.xyz, aW[k]); } vP = w; vOpen = aX.x; vNow = uCurVP * vec4(w, 1.); vWas = uPrevVP * vec4(at + put(132, vec4(aP, 1.)) + uSwingWas * loose, 1.); gl_Position = seat(w, 0.);
 #endif
 }
