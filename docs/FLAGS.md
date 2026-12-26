@@ -36,8 +36,8 @@ They are sorted by the fault behind them, so that a fault is mended at its cause
 | 77 | pale rectangle in the brick | mended on panes60, seen in a picture |
 | 79 | black corner in the brick, odd line round the slab | mended on panes60, seen in a picture |
 | 80 | black and grey bars before the window | mended on panes60, seen in a picture |
-| 95 | granite band ends in the brick | |
-| 96 | granite slab under the planter wall changes colour | |
+| 95 | granite band ends in the brick | mended on panes60, seen in a picture |
+| 96 | granite slab under the planter wall changes colour | mended on panes60, seen in a picture |
 | 110 | grey bar, borders that cross each other | |
 | 111 | small patch of brick in the pebble concrete | |
 | 114 | purple slabs against pebble concrete, stepped edge | |
@@ -83,7 +83,7 @@ They are sorted by the fault behind them, so that a fault is mended at its cause
 | 62 | granite block in front of the curved bench, open crack | crack gone; stub at the end of the seat left, in work |
 | 64 | coping runs through the louvre | mended on panes60, seen in a picture |
 | 86 | strut and stairs do not meet | mended on panes60, seen in a picture |
-| 87 | wall ends without a return | |
+| 87 | wall ends without a return | mended on panes60, seen in a picture |
 | 102 | balustrade and slabs beside the chapel overlap | |
 | 103 | lowest chapel steps are open sheets | |
 | 104 | brick floor stands up as a wall beside the chapel | |
@@ -128,8 +128,8 @@ They are sorted by the fault behind them, so that a fault is mended at its cause
 | 83 | notice with grey lines, bare wall | mended on panes60, seen in a picture |
 | 84 | signs and room behind the glass door | mended on panes60, seen in a picture |
 | 85 | lamp or camera over the door | mended on panes60, seen in a picture |
-| 89 | glass door in the passage | |
-| 90 | grille in the passage | |
+| 89 | glass door in the passage | mended on panes60, seen in a picture |
+| 90 | grille in the passage | grille slightly darker only, to be compared with the film |
 | 99 | door | |
 | 100 | chapel side door | |
 | 101 | black rectangle in the chapel plinth | |
@@ -160,9 +160,9 @@ They are sorted by the fault behind them, so that a fault is mended at its cause
 | 70 | lamp post floats beside its pier | mended on panes60, seen in a picture |
 | 72 | emblem in the floor flat and coarse | ribs and cut letters after the film tour:676, new picture to come |
 | 78 | bin stands alone in the walk | mended on panes60, seen in a picture |
-| 88 | dark door off centre in its bay: check | built on panes60, not yet seen in a picture |
-| 92 | consoles below the sills coarse | built on panes60, not yet seen in a picture |
-| 97 | green bin: plain, tag floats | built on panes60, not yet seen in a picture |
+| 88 | dark door off centre in its bay: check | mended on panes60, seen in a picture |
+| 92 | consoles below the sills coarse | mended on panes60, seen in a picture |
+| 97 | green bin: plain, tag floats | lid lay beside the bin, mended, new picture to come |
 | 98 | row of bins plain | built on panes60, not yet seen in a picture |
 | 107 | lamp stands before the tree in the middle of the walk | built on panes60, not yet seen in a picture |
 | 109 | ramp to the chapel | built on panes60, not yet seen in a picture |
@@ -204,7 +204,7 @@ They are sorted by the fault behind them, so that a fault is mended at its cause
 |---|---|---|
 | 17 | cellar windows on the south side of Mathematics Hall half in the lawn | mended on panes60, seen in a picture |
 | 76 | the noughts and ones are blue in reality | mended on panes60, seen in a picture |
-| 94 | a wall is missing between Avery and Fayerweather | built on panes60, not yet seen in a picture |
+| 94 | a wall is missing between Avery and Fayerweather | mended on panes60, seen in a picture |
 | 113 | path beside the steps leads to nothing (paving helper) | |
 | 137 | crossing at 116th Street: square left out of the yellow paint round the manhole (the paint itself is there in life) | built on panes60, not yet seen in a picture |
 | 140 | roof of the chapel far too green | built on panes60, not yet seen in a picture |
