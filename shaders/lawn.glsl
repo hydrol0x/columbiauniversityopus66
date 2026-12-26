@@ -26,13 +26,15 @@ float canopySun(vec3 V, vec3 U) { float s = max(dot(uSunDir.xyz, U), .06), v = m
 float beyond(vec2 p) {
     vec2 a = vec2(max(-128. - p.x, p.x - 296. + .16 * max(0., p.y - 140.)), abs(p.y - 8.) - 252.), b = abs(p - vec2(-199., 52.)) - vec2(41., 162.); return smoothstep(-2.5, 2.5, min(max(a.x, a.y), max(b.x, b.y)));
 }
-// How far such a lawn has gone into winter. After dated photographs of parks and house lawns between 90th and 125th Street: green still at the beginning of November (red to green .8 in linear light), olive with tan patches
-// at the end of December (.9 to 1.2), yellowest at the beginning of March (1.1), and each lawn in its own way. They are neither watered nor sown anew: earth shows where people walk and under the trees.
-float dormant() { return DAY > 200. ? .40 * smoothstep(278., 306., DAY) + .38 * smoothstep(312., 356., DAY) : (.78 + .22 * smoothstep(10., 50., DAY)) * (1. - smoothstep(72., 102., DAY)); }
+// How far such a lawn has gone into winter. After dated photographs of parks and house lawns between 77th and 125th Street: green still at the beginning of November, only duller than in summer (red to green .8 in linear light),
+// olive with straw-coloured patches, paler than the green, at the end of December (.9 to 1.2), yellowest at the beginning of March (1.1), and each lawn in its own way. park: the parks turn later than the lawns between the houses.
+float dormant(float park) { return DAY > 200. ? mix(.40, .22, park) * smoothstep(278., 306., DAY) + mix(.38, .56, park) * smoothstep(312., 356., DAY) : (.78 + .32 * smoothstep(10., 50., DAY)) * (1. - smoothstep(72., 102., DAY)); }
 void wintered(inout Turf t, vec2 p, vec2 ew, float o) {
-    float s = o * dormant(); if (s <= 0.) return; float lot = smoothstep(.30, .70, vnoise(p * .021 + 5.)), n = vnoise(p * .31 + 41.) * .5 + vnoise(p * 1.3 + 9.) * .3 + vnoise(p * 4.7 + 27.) * .2;      // lot: from lawn to lawn
-    float tan_ = clamp(s * (.70 + .34 * lot) + s * 1.9 * (n - .5), 0., .92); t.dry = max(t.dry, tan_); float l = dot(t.live, vec3(.2126, .7152, .0722)); t.live = mix(t.live, l * vec3(1.14, 1.01, .46), min(1., s * (.85 + .30 * lot)));
-    t.vig *= 1. - .22 * s; t.bare = max(t.bare, s * smoothstep(.60, .76, n + .16 * ew.y + .20 * smoothstep(.9, .1, ew.x)) * .8);
+    float river = smoothstep(-296., -304., p.x), park = max(river, smoothstep(292., 298., p.x)), s = o * dormant(park); if (s <= 0.) return; float lot = smoothstep(.30, .70, vnoise(p * .021 + 5.)), n = vnoise(p * .31 + 41.) * .5 + vnoise(p * 1.3 + 9.) * .3 + vnoise(p * 4.7 + 27.) * .2;      // lot: from lawn to lawn
+    t.live *= mix(vec3(1.), vec3(.66, 1.02, .90), o * river * smoothstep(278., 306., DAY) * (1. - smoothstep(318., 350., DAY)));      // the ground of Riverside Park is tinted brown: its grass has to be greener for it
+    float tan_ = clamp(s * (.70 + .34 * lot) + s * 1.9 * (n - .5), 0., .92), l = dot(t.live, vec3(.2126, .7152, .0722)); t.dry = max(t.dry, tan_); t.live = mix(t.live, l * vec3(DAY < 200. ? 1.30 - .12 * park : 1.14, 1.01, .46), min(1., s * (.85 + .30 * lot)));
+    float up = 1. + s * mix(.25, 1.35, park); t.live *= up; t.straw = mix(t.straw, vec3(1.16, 1., .58) * l * 2.1, .75 * min(1., s)) * mix(1., up, .8);      // withered blades lie flat and are paler than the green ones
+    t.vig *= 1. - .22 * s; t.bare = max(t.bare, s * smoothstep(.62, .80, n + .16 * ew.y + .20 * smoothstep(.9, .1, ew.x)) * mix(.7, .35, park));
 }
 Turf turf(vec2 p, vec2 ew) {
     Turf t; vec2 q = p + 1.3 * (vec2(vnoise(p * .6 + 7.), vnoise(p * .6 + 31.)) - .5); float a = vnoise(q * .13 + 3.1), b = vnoise(q * vec2(.42, .55) + 11.), c = vnoise(q * 1.45 + 5.), d = vnoise(p * 5.3 + 2.);

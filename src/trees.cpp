@@ -109,7 +109,7 @@ static Build buildOf(const Habit& h, const char* kin, const Shape* f) {
     if (f && !strcmp(f->id, "leE")) return {.95f, 8, .34f, .06f, .085f, 6, 6, 0, 2, .021f, .50f};      // roots like buttresses
     if (f && !strcmp(f->id, "loO")) return {.55f, 7, .22f, .05f, .07f, 6, 5, 0, 2, .022f, .60f};
     if (f && !strcmp(f->id, "buT")) return {.16f, 7, .12f, .06f, .09f, 30, 5, 0, 3, .038f, .5f};
-    if (is("plane") || is("oplane")) return {.40f, 11, .32f, .05f, .06f, 3, 0, 6, 0, .0125f, .75f};
+    if (is("plane") || is("oplane")) return {.46f, 7, .15f, .05f, .06f, 3, 0, 6, 0, .0125f, .75f};
     if (is("old")) return {.26f, 7, .17f, .06f, .10f, 7, 6, 0, 3, .021f, .50f};
     if (is("elm") || is("spread")) return {.28f, 7, .20f, .055f, .085f, 6, 6, 0, 2, .021f, .50f};
     if (is("oak")) return {.24f, 7, .18f, .04f, .055f, 5, 5, 0, 2, .020f, .48f};
