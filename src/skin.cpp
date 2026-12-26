@@ -4,7 +4,7 @@
 #include <cmath>
 #include <cstdlib>
 bool Renderer::skinNear() {
-    static const bool off = getenv("NOSCATTER") != nullptr; const bool on = skin.near && !off; skin.near = false; if (!on) return false;
+    static const bool off = getenv("NOSCATTER") != nullptr; const bool on = skin.near && !off && !web /* there light.frag has one picture to write to: browsers on Windows make a program a second time when it is used with two */; skin.near = false; if (!on) return false;
     if (!skin.p.id) skin.p = build("fs.vert", "scatter.frag");
     if (skin.light.w != rw || skin.light.h != rh) {      // made when the first face comes near
         for (Tex* t : {&skin.light, &skin.half}) { if (t->id) glDeleteTextures(1, &t->id); *t = target(GL_RGBA16F, rw, rh, GL_RGBA, GL_HALF_FLOAT, true); owned.pop_back(); }
