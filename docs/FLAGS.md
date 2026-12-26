@@ -78,13 +78,13 @@ They are sorted by the fault behind them, so that a fault is mended at its cause
 | 51 | beam rests on the air conditioner, open end above the window | mended on panes60, seen in a picture |
 | 53 | stairs beside the Northwest Corner Building: loose treads, no soffits | mended on panes60, seen in a picture |
 | 57 | joints of the coping run askew | mended on panes60, seen in a picture |
-| 58 | groove with rough filling, wall over the two doors | |
+| 58 | groove with rough filling, wall over the two doors | mended on panes60, seen in a picture |
 | 60 | narrow shaft between planter and stairs, white steps | shaft covered; slit under the new slab left, in work |
 | 62 | granite block in front of the curved bench, open crack | crack gone; stub at the end of the seat left, in work |
 | 64 | coping runs through the louvre | mended on panes60, seen in a picture |
 | 86 | strut and stairs do not meet | mended on panes60, seen in a picture |
 | 87 | wall ends without a return | mended on panes60, seen in a picture |
-| 102 | balustrade and slabs beside the chapel overlap | line along the coping mended too, new picture to come |
+| 102 | balustrade and slabs beside the chapel overlap | mended on panes60, seen in a picture |
 | 103 | lowest chapel steps are open sheets | mended on panes60, seen in a picture |
 | 104 | brick floor stands up as a wall beside the chapel | mended on panes60, seen in a picture |
 | 106 | plinth of the chapel hangs over the granite block | mended on panes60, seen in a picture |
@@ -118,7 +118,7 @@ They are sorted by the fault behind them, so that a fault is mended at its cause
 | 52 | air conditioners from below | mended on panes60, seen in a picture |
 | 55 | entrance of Pupin: plain frame, clean glass | mended on panes60, seen in a picture |
 | 63 | brick house with vents, yellow board | mended on panes60, seen in a picture |
-| 65 | glass porch of Uris | doors better, no more seen |
+| 65 | glass porch of Uris | mended on panes60, seen in a picture |
 | 66 | card reader | mended on panes60, seen in a picture |
 | 73 | entrance of Mudd, posters | mended on panes60, seen in a picture |
 | 74 | sliding doors of Mudd | doors right, frames too white, in work |
@@ -162,13 +162,13 @@ They are sorted by the fault behind them, so that a fault is mended at its cause
 | 78 | bin stands alone in the walk | mended on panes60, seen in a picture |
 | 88 | dark door off centre in its bay: check | mended on panes60, seen in a picture |
 | 92 | consoles below the sills coarse | mended on panes60, seen in a picture |
-| 97 | green bin: plain, tag floats | lid lay beside the bin, mended, new picture to come |
-| 98 | row of bins plain | lids lay beside the bins, mended, new picture to come |
+| 97 | green bin: plain, tag floats | mended on panes60, seen in a picture |
+| 98 | row of bins plain | mended on panes60, seen in a picture |
 | 107 | lamp stands before the tree in the middle of the walk | mended on panes60, seen in a picture (the lamp stands before the tree in life too: tour:880) |
 | 109 | ramp to the chapel | mended on panes60, seen in a picture |
 | 118 | railing of the steps to the bridge | mended on panes60, seen in a picture |
 | 119 | paper bags on the bin | mended on panes60, seen in a picture |
-| 122 | granite bench plain | granite right; white mortar under the feet toned down, not yet seen in a picture |
+| 122 | granite bench plain | mended on panes60, seen in a picture |
 | 127 | tables of the terrace: boards nearly white | mended on panes60, seen in a picture |
 | 136 | hire bicycles | mended on panes60, seen in a picture |
 ## G. Plants
