@@ -155,7 +155,7 @@ They are sorted by the fault behind them, so that a fault is mended at its cause
 
 | No. | What is wrong | State |
 |---|---|---|
-| 19 | lamp post stands half on the kerb, no base or joint | partly: the footing ring lies over the kerb and plants grow through it |
+| 19 | lamp post stands half on the kerb, no base or joint | lamp now behind the rail as in life, not yet seen in a picture |
 | 69 | table and seats stand in the wall, bench placed wrongly | |
 | 70 | lamp post floats beside its pier | |
 | 72 | emblem in the floor flat and coarse | built on panes60, not yet seen in a picture |
