@@ -269,7 +269,7 @@ void streetDoor(World& w, Wall& f, float a, float b, float z0, float z1, float y
     auto& m = w.st; const float c = (a + b) / 2; f.off(); md::Spec s; s.name = "si_street"; s.w = b - a - .10f; s.h = z1 - z0 - .055f; s.leaves = 2; s.frame = .05f; s.stile = .09f; s.tint = {74, 64, 56}; s.trim = {60, 52, 46}; s.ware = md::PULL; s.rows = {{.26f, s.h - .11f, dk::PANE}}; s.seed = .44f; md::put(w, s, f.at(c, yw + d - .06f, z0), f.yaw);
     f.on({150, 144, 134}); m.box({a, yw, z0 - .02f}, {b, yw + d, z0 + .004f}, M_CONCRETE, 8 | 16); m.tint = {58, 52, 48}; m.box({a - .25f, yw - .95f, z1 + .16f}, {b + .25f, yw, z1 + .30f}, SA, 8); m.tint = {188, 184, 172}; m.box({a - .15f, yw - .85f, z1 + .150f}, {b + .15f, yw - .05f, z1 + .162f}, M_PAINT, 8 | 32); f.off();
     wf::reader(w, f.at(b + .32f, yw, z0 + 1.10f), f.yaw); wf::box(w, f.at(a - .34f, yw, z0 + 1.45f), f.yaw, .20f, .30f, .06f, {170, 172, 172}); light(w, f.at(c, yw - .45f, z1 + .05f), {1.f, .80f, .54f}, 520, 7);
-    f.on(); Type t; t.face = T_HELV; t.m = SA; t.cut = RAISED; t.depth = .02f; t.ink = {40, 38, 36}; t.cap = .26f; type(m, ahead(b + .95f, yw - .001f, z0 + 1.72f), "420", t); t.cap = .13f; t.align = -1; type(m, ahead(b + .62f, yw - .001f, z0 + 1.42f), "INTERNATIONAL AFFAIRS", t); f.off(); f.on(TAN);
+    f.on(); Type t; t.face = T_HELV; t.m = SA; t.cut = RAISED; t.depth = .02f; t.ink = {40, 38, 36}; t.cap = .26f; type(m, ahead(b + .95f, yw - .001f, z0 + 1.72f), "420", t); t.cap = .11f; t.track = .10f; t.align = -1; type(m, ahead(b + .62f, yw - .001f, z0 + 1.42f), "INTERNATIONAL AFFAIRS", t); f.off(); f.on(TAN);
 }
 void podium(World& w, Building* b) {
     auto& m = w.st; const float X = 148.45f, Y = 51.35f, FX = 147.7f, FY = 52.1f, yc = 23.7f, xe = 226.0f, zf = 47.15f, zt = 48.5f, z0 = 38.7f; const Tint BRZ{58, 52, 48};
@@ -289,7 +289,7 @@ void podium(World& w, Building* b) {
       f.on(); const float u = FY - 44.0f, yw = .75f; m.tint = {40, 40, 42}; wallPack(m, u, yw, 44.86f, .20f, .30f, .15f, {38, 38, 42});      // wall lamp; the red twin inlet of the sprinklers and its plate; a vent
       const float s = FY - 32.7f; m.tint = {176, 24, 26}; for (float x : {-.11f, .11f}) { m.cyl({s + x, yw, 41.02f}, {s + x * 1.5f, yw - .17f, 40.98f}, .05f, .06f, 12, M_CARPAINT); } m.tint = {150, 118, 60}; m.box({s - .22f, yw - .012f, 40.86f}, {s + .22f, yw, 41.16f}, SA, 8); m.tint = {48, 46, 44}; m.box({FY - 31.45f, yw - .02f, 40.75f}, {FY - 31.0f, yw, 41.05f}, SA, 8); f.off(); }
     { Wall f(w, xe, FY, PI); const float L = xe - FX; std::vector<Hole> h; auto H = [&](float a, float b, float q, float r, int k) { h.push_back({xe - b, xe - a, q, r, k}); }; H(150.2f, 162.0f, 45.4f, zf, 0); H(164.4f, 176.2f, 45.4f, zf, 0); H(178.6f, 181.0f, 41.02f, 43.3f, 3); H(183.4f, 195.2f, 45.4f, zf, 0); H(197.6f, 203.6f, 44.2f, 46.4f, 1); H(206.0f, 217.8f, 45.4f, zf, 0); side(f, L, h, {xe - 163.2f, xe - 177.4f, xe - 182.2f, xe - 196.4f, xe - 204.8f, xe - 219.0f});
-      m.tint = {236, 226, 212}; m.box({178.3f, FY - .75f, 40.4f}, {181.3f, FY + .32f, 41.02f}, M_CONCRETE, 16); }
+      m.tint = {184, 177, 166}; m.box({177.9f, FY - 1.15f, 40.2f}, {181.7f, FY + .32f, 41.02f}, M_CONCRETE, 16); }
     m.tint = {};
 }
 }  // namespace
