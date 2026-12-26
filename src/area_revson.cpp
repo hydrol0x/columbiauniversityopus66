@@ -230,7 +230,7 @@ void protos(World& w) {
 void slabSeat(MeshBuilder& m, int l) {
     const float X = 1.36f, Y = .47f, H = .465f, T = .13f, e = l ? 0.f : .008f; m.tint = {150, 131, 113}; const std::vector<vec2> p{{-X, -Y}, {X, -Y}, {X, Y}, {-X, Y}};
     if (l) m.box({-X, -Y, H - T}, {X, Y, H}, M_GRANITE, 0); else { m.sweep(p, true, {{0, H - T}, {0, H - e}, {-e, H}}, 0, M_GRANITE); m.quad({-X + e, -Y + e, H}, {X - e, -Y + e, H}, {X - e, Y - e, H}, {-X + e, Y - e, H}, M_GRANITE); m.quad({-X, Y, H - T}, {X, Y, H - T}, {X, -Y, H - T}, {-X, -Y, H - T}, M_GRANITE); }
-    for (int s = -1; s <= 1; s += 2) { const float c = s * 1.02f; m.tint = {122, 105, 90}; m.box({c - .19f, -.135f, .02f}, {c + .19f, .345f, H - T}, M_GRANITE, 48); if (l < 2) { m.tint = {214, 210, 198}; m.box({c - .20f, -.145f, 0}, {c + .20f, .355f, .022f}, M_CONCRETE, 16); } } m.tint = {}; }
+    for (int s = -1; s <= 1; s += 2) { const float c = s * 1.02f; m.tint = {122, 105, 90}; m.box({c - .19f, -.135f, .02f}, {c + .19f, .345f, H - T}, M_GRANITE, 48); if (l < 2) { m.tint = {138, 131, 120}; m.box({c - .195f, -.140f, 0}, {c + .195f, .350f, .021f}, M_CONCRETE, 16); } } m.tint = {}; }
 // The Tightrope Walker's block (sept 1004 to 1010, tour 972 to 976): fine red-grey granite, clouded, its dark veins that fall towards the west are drawn in shaders/fountain.glsl, part 13, a bronze plate over its head
 // and a small tablet on the east face. The east face is nearly plumb, the west one leans out half a metre. The men stand on a bar held clear of the plate by two stubs.
 void walkerBlock(Mesh& o, int l) {

@@ -145,8 +145,8 @@ They are sorted by the fault behind them, so that a fault is mended at its cause
 |---|---|---|
 | 38 | floor before the gym ice blue, wall white | mended on panes60, seen in a picture |
 | 39 | stairs of the gym: grey sheet at the wall, tones | mended on panes60, seen in a picture |
-| 125 | benches pure white, too simple | built on panes60, not yet seen in a picture |
-| 126 | steps of International Affairs white, ramp thin | built on panes60, not yet seen in a picture |
+| 125 | benches pure white, too simple | mended on panes60, seen in a picture |
+| 126 | steps of International Affairs white, ramp thin | mended on panes60, seen in a picture |
 | 131 | white steps, plain walls of East Campus | built on panes60, not yet seen in a picture |
 | 132 | white steps and benches at the terrace, bar in the floor | built on panes60, not yet seen in a picture |
 ## F. Things that stand wrong: lamps, bins, tables, benches
