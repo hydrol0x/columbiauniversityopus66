@@ -235,7 +235,11 @@ void sideDoor(World& w, vec2 a, vec2 c, float xd, bool atStart, float gz) {
       W.box(xd - .92f, xd + .92f, 49.16f, 49.56f, .05f, ST); W.box(xd - .78f, xd + .78f, 49.56f, 49.84f, .08f, ST); W.disc(xd, 49.84f, .74f, -.05f, {232, 222, 214}, L, 20, 0, PI); W.put("sp_hood", xd, 0, 49.84f, {238, 224, 212}); }
     // fan of steps centred on the angle of the transept: treads of .255 with a worn round nosing (feb21 984, 1006: 2.58, 2.83 and 3.09 m from the angle)
     vec2 q = atStart ? a : c; float yaw = std::atan2(c.y - a.y, c.x - a.x), a0 = atStart ? yaw - PI / 2 : yaw - PI, a1 = a0 + PI / 2; int n = std::max(3, int((ZP - gz) / .172f + .5f)); float h = (ZP - gz) / n; MeshBuilder& b = w.st; b.frame({0, 0, 0});
-    for (int k = 0; k < n; k++) { float r = 1.80f + .255f * k, z = ZP - k * h; b.tint = {226, 209, 191}; b.lathe({{r - .015f, gz - .3f - z}, {r - .015f, -.075f}, {r + .008f, -.066f}, {r + .019f, -.048f}, {r + .019f, -.027f}, {r + .008f, -.008f}, {r - .012f, 0}, {std::max(0.f, r - .45f), 0}}, 18, {q.x, q.y, z}, L, a0, a1, false); if (!k) b.lathe({{1.3f, 0}, {0, 0}}, 14, {q.x, q.y, z}, L, a0, a1, false); } b.tint = {};
+    for (int k = 0; k < n; k++) { const float r = 1.80f + .255f * k, z = ZP - k * h, zd = gz - .3f - z, ri = std::max(0.f, r - .45f); b.tint = {226, 209, 191};
+        // Plain upright risers with a worn edge, nothing hollow under it (feb21 984, 1006). The pavement climbs beside the lower steps, and each runs on into it until no part of its tread is above ground
+        const int N = 90; auto buried = [&](int i) { const float a = mixf(a0, a1, (i + .5f) / N), c = std::cos(a), n = std::sin(a); return k && z - std::min(w.groundZ(q.x + (r + .03f) * c, q.y + (r + .03f) * n), w.groundZ(q.x + (r - .25f) * c, q.y + (r - .25f) * n)) < -.06f; };
+        for (int i = 0; i < N;) { const bool under = buried(i); int j = i; while (j < N && buried(j) == under) j++; if (!under) b.lathe({{r + .019f, zd}, {r + .019f, -.027f}, {r + .008f, -.008f}, {r - .012f, 0}, {ri, 0}}, std::max(1, (j - i + 4) / 5), {q.x, q.y, z}, L, mixf(a0, a1, float(i) / N), mixf(a0, a1, float(j) / N), false); i = j; }
+        if (!k) b.lathe({{1.3f, 0}, {0, 0}}, 14, {q.x, q.y, z}, L, a0, a1, false); } b.tint = {};
 }
 // ---- apse ------------------------------------------------------------------------------------------------------------------------------
 // Everything on the round wall is laid out flat (x = arc length from the axis) and then bent.
