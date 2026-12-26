@@ -163,6 +163,14 @@ Whoever enters sees the true date and hour of New York, worked out from the serv
 
 Any change by hand (slider, keys `[ ]`, `V`, `1` to `6`, "Changes by itself") gives the player a day of their own; the row "Same as everybody" on the page "Weather" says which it is and leads back. "Fly" and "Everything faster" and their keys are not there in a browser.
 
+**The picture at the door** goes by the month in New York (`index.html` sets `data-season`, `style.css` names the files; a browser fetches only the one that is used): December to March, April and May, June to September, October and November (`still.jpg`, also the picture that others see when somebody shares the address). Made by `--shots` at 1920 x 1200 and 1000 x 1200, `--frames 40`, then WebP under 350 KB:
+
+```
+winter at:0115-1712:white 88 -104.7 1.7 180 6 43
+spring at:0417-1745:fair 84 -104.7 1.7 180 5 52
+summer at:0628-1800:fair 0 -42 7 -90 -5 60
+```
+
 `?at=SECONDS` (since 1970) lets the shared hour stand still, for tests and pictures: without a graphics card every new hour takes minutes of drawing. With `&pace=60` it runs from there, a minute in every second.
 
 **Light by the clock.** The bounce of the sun is kept from 21 places on its courses over the year, 0.8 MB each, and an hour needs the two to four round where the sun stands. So before one enters the page fetches the sky's part, those of the sun that make up five sixths of the present hour, and the lamps if they burn (at tiers 1 and 2 first in cells of four metres). The rest of this hour follows at once, that of all others when everything else is there, the nearest first (`hourNeeds` in web/loader.js, `Bounce::arrived`). The engine asks the page before it changes the hour (`needHour`); where something is missing the old light stands until `web_light` says that it has come. The light of the grey looks as filmed (5 to 12 MB) is fetched when somebody chooses one.
