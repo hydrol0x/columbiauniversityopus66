@@ -14,7 +14,7 @@ Before and after: [h/](h/), one sheet for each place.
 
 The last viewer gave 9 views of 21 a pass, 12 a nearly, none a fail. Mended after that and not shown to a fresh viewer again: the statue, the earth in the lane's beds, the patched brick at the driveway, curtains and door frames of the Law School, foot storey of the Extension, brick ring and tablet of the arch, tone of the red wall at night, light on the soffit. **Not reached:**
 
-- Statue: changed after the last viewer (masses moved after black outlines of four photographs, difference 7.6 to 4.7 % from the front and 8.7 to 6.6 % in the one that was kept out of the fitting; bronze, dark brown-green). Outline, wings and legs read from 53 and 70 m; the grip of the fist at the jaw is still weak and the open mouth is a dark slot.
+- Statue: changed after the last viewer (masses moved after black outlines of four photographs, difference 7.6 to 4.7 % from the front and 8.7 to 6.6 % in the one that was kept out of the fitting; bronze, since then grey-black to purple-brown with a little verdigris). Outline, wings and legs read from 53 and 70 m; the grip of the fist at the jaw is still weak and the open mouth is a dark slot.
 - Glass of the tower is bluer and more of a checker than the grey-green of the photographs, lit windows at night are blank white (shared glass shader).
 - Underpass: in full sun the red wall behind the piers stays dark from the street corner (lamps are off by day and exposure follows the street); soft glow on the soffit near the lamps where the photograph shows thin streaks; in grazing winter sun soft shadows leave a fine pattern on the beams that needs some 48 frames to settle.
 - Yard: some bays of Fairchild low, mesh of the fences too open.
@@ -72,12 +72,16 @@ Before is 321ca668; after is this branch with main of 26 December, 10:21 UTC, me
 | f138 (the heaviest) | 5.93 M | 6.12 M | 779 | 786 |
 | h138b | 5.42 M | 5.70 M | 705 | 718 |
 | f120 | 2.29 M | 2.39 M | 414 | 425 |
-| f124 | 2.35 M | 2.39 M | 279 | 278 |
+| f124 | 2.35 M | 2.41 M | 279 | 277 |
 | f091 | .28 M | .41 M | 90 | 132 |
 
 Models 1802 to 1809 MB, still world 10.46 to 10.70 M triangles. A frame of f138, drawn by the processor: .90 s before and after.
 
 Holes in these places: 5 to the sky before, 3 after. Things that stand in each other: as before, but for three nested tubs in the yard. Walk test and shader check pass on the last state; holes and clips were counted two small rounds before it (colours, loose cardboard). Flicker of near faces (`--zfight-quick` over 25 views of these places): 145 pixels of a million before, 196 after, nearly all in the view of the yard from Mudd Hall, scattered over loose things. The full `--zfight` needs more than 15 GB and was stopped by the machine, for the old version too.
+
+## Last round, after 7618c3b8
+
+The sheets show the state of 7618c3b8. Three fresh viewers then looked at the statue, the brick strip and the lane. What they weighed heaviest is mended: the statue was too green; pipes and duct at the driveway ended in mid-air; the lane's beds were a smooth green sheet over flat black earth. The beds now have modelled ivy leaves over uneven brown earth (guess: how much of the bed the ivy covers). The nested tubs in the yard stand apart. Seen in pictures by the agent and the walk test passes; no fresh viewer, and no count of holes, clips or flicker, after this round. Left: statue surface too smooth, its head and wings simple; stone of the lane looks dry in rain.
 
 ## New bake
 
