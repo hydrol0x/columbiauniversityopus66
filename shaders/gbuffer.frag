@@ -299,6 +299,11 @@ void main() {
     }
 #endif
 #endif
+#if KIND == 1 && defined(INST)
+    if (uKind == 1 && vMat == PLASTIC) {      // snow on a hedge near by (snowOn in area_hedges.cpp). It ends in a ragged rim
+        float dist0 = length(uCam.xyz - vP); if (vE.y < .004 + .010 * (vnoise(vP.xy * 23. + vP.z * 11.) - .5)) discard;      // vE.y: what is left of it (gbuffer.vert)
+        vec2 q = vP.xy * 9. + vP.z * 5., e = vec2(.4, 0.); vec3 n = normalize(normalize(vN) + .16 * vec3(vnoise(q) - vnoise(q + e.xy), vnoise(q) - vnoise(q + e.yx), 0.) + .22 * smoothstep(14., 5., dist0) * vec3(vnoise(q * 6.) - vnoise(q * 6. + e.xy), vnoise(q * 6.) - vnoise(q * 6. + e.yx), 0.)); o0 = vec4(sqrt(vec3(.82, .84, .87)), 1.); o1 = vec4(octEnc(n), .8, 0.); o2 = vec4(0., 0., 0., 1.); return; }
+#endif
     float dist = length(uCam.xyz - vP) * NEARER; vec3 gN = N; int mat = vMat; vec3 emit = vec3(0); float ao = vE.z, cls = 0.; vec3 alb; float rough, metal = 0., sunVis = 1.;
     vec3 tint = vC.rgb * vC.rgb * (vC.rgb * .3 + .7);      // approx sRGB to linear
 #ifndef INST
@@ -689,6 +694,9 @@ void main() {
     if (IS(PAINTM) && uHour.w > .5 && LAMPS > 0. && vL.y < -.6 && vL.z > 1.85 && abs(vC.b * 255. - 250.) < 1.5 && abs(vC.r * 255. - 236.) < 1.5) emit = vec3(1., .92, .78) * LAMPS * 1500. * (.35 + .65 * smoothstep(1.85, 2.25, vL.z) * smoothstep(2.65, 2.3, vL.z));      // panes of the two lanterns beside Butler's door (area_nightlights.cpp)
 #endif
     if (IS(ABLOCK) && gN.z > .7) sunVis = .965;      // dead matt: no gleam of sky or sun (light.frag). On boards this dark the sun's gleam was half as strong as their own colour and lay over the gaps too
+#if KIND == 1 && defined(INST)
+    if (wood && WET + SNOW > 0.) sunVis = .985;      // a mark for soak.frag, only while something is wet or white: this is a limb
+#endif
     o0 = vec4(sqrt(sat3(alb)), ao); o1 = vec4(octEnc(N), clamp(rough, .03, 1.), cl); o2 = vec4(emit, sunVis);
     if (gWave != vec2(0)) { vec2 j = gl_FragCoord.xy + 5.588 * mod(FRAME, 64.); o1.xy += (vec2(ign(j + 11.3), ign(j + 47.9)) - .5) / 1023.; }      // ten bits are too few for what a wavy pane mirrors: steps of a hand's breadth at thirty metres
 #if KIND == 3

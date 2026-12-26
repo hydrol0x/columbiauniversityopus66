@@ -9,6 +9,22 @@ uniform sampler2D uG0, uG1, uG2, uDepth, uGz, uSilt, uGround, uThick; uniform in
 float fb(vec2 p) { return vnoise(p) * .5 + vnoise(p * 2.13 + 7.) * .3 + vnoise(p * 4.7 + 3.) * .2; }
 // rings: in each cell of a grid a drop falls now and then, its ring runs outwards and dies
 vec2 rings(vec2 p, float px, float often) { vec2 g = vec2(0.); for (int l = 0; l < 2; l++) { float cell = l == 0 ? .16 : .27; vec2 q = p + float(l) * 3.7, c0 = floor(q / cell - .5); for (int k = 0; k < 4; k++) { vec2 c = c0 + vec2(k & 1, k >> 1); float t = TIME * 1.7 + hash12(c * 1.7 + 3.) * 9., n = floor(t); if (hash12(c + 7.1 * mod(n, 97.)) > often) continue; t = fract(t); vec2 d = q - (c + .5 + .5 * (hash22(c + 13. * mod(n, 61.)) - .5)) * cell; float r = length(d), w = r - t * .20; g += d / max(r, 1e-3) * cos(w * 520.) * exp(-w * w * 9000.) * (1. - t) * (1. - t); } } return g * smoothstep(.012, .003, px); }
+// Snow on trees and hedges, after photographs of the campus and of streets in Brooklyn: a closed ridge on every limb, plaster on the side of the trunk that the wind came from, twigs white all round; on hedges
+// a smooth cap over leaves and gaps alike. A bare crown keeps no snow off what stands under it: only roofs count for wood.
+float roofless(vec3 P, float rnd) { vec2 m = (P.xy + (vec2(fract(rnd * 7.31), fract(rnd * 13.7)) - .5) * 1.6 - uMap.xy) * uMap.zw; return any(lessThan(m, vec2(0.))) || any(greaterThan(m, vec2(1.))) ? 1. : step(textureLod(uHgt, m, 0.).r - 1.6, P.z); }
+float onWood(vec3 P, vec3 N, bool twig, float h, float fine, float grain, float rnd) {
+    float need = 1. - SNOW, fresh = sat(SNOWFALL * 2.), old = fb(P.xy * 1.1 + P.z * .8);      // a day later wind and sun have taken it from the twigs and from stretches of the limbs
+    if (twig) return smoothstep(-.45, .20, N.z + .5 * (fine - .5) - need * 1.6) * mix(.10 + .25 * smoothstep(.5, .6, old), .92, fresh) * roofless(P, rnd);
+    vec2 w = length(uDown.xy) > .02 ? -normalize(uDown.xy) : vec2(0.); float ridge = smoothstep(.12, .34, N.z + .30 * (fine - .5) + .12 * (grain - .5) - need * 1.1 - .10 * (1. - fresh)) * mix(smoothstep(.44, .52, old + .25 * N.z * N.z), 1., fresh);
+    float plaster = smoothstep(.55, .80, dot(N.xy, w) * .75 + N.z * .5 + .9 * (fb(vec2(dot(P.xy, vec2(w.y, -w.x)) * 3., P.z * 1.3)) - .5) + .3 * (grain - .5) - need) * mix(.0, 1., fresh);
+    return max(ridge, plaster) * roofless(P, rnd);
+}
+// 1: P belongs to the uppermost leaves of a hedge or a bed. What hangs more than 2.2 m over it is a bare crown, which counts for nothing; ivy is not in the map and stands a hand's breadth above it
+float capOf(vec3 P, float h, float dist, float rnd) {
+    vec3 u = (uRainM * vec4(P, 1.)).xyz * .5 + .5; if (any(lessThan(u.xy, vec2(.01))) || any(greaterThan(u.xy, vec2(.99)))) return 0.; float a = 0., n = .001;
+    int N = dist < 25. ? 8 : 2; for (int i = 0; i < N; i++) { float t = float(i) * 2.39996 + rnd * 6.2832, gap = (u.z - textureLod(uRain, u.xy + sqrt((float(i) + .5) / float(N)) * vec2(cos(t), sin(t)) * .12 / 96., 0.).r) * uDown.w; if (gap > 2.2) continue; n += 1.; a += smoothstep(.20, .09, gap < 0. ? -gap - (h < .35 ? .25 : 0.) : gap); }
+    return smoothstep(.34, .66, a / n) * mix(smoothstep(.40, .50, fb(P.xy * 1.3 + 5.)), 1., sat(SNOWFALL * 2.)) * roofless(P, rnd);
+}
 void main() {
     vec4 g0 = texture(uG0, vUV), g1 = texture(uG1, vUV); o0 = g0; o1 = g1; float d = texture(uDepth, vUV).r; if (d >= 1.) return; int cls = int(g1.w * 3. + .5); float rough = g1.z; bool hull = cls == 3 && rough < .1; if (hull && SNOW <= 0.) return;      // panes: glass.glsl; clear coats and panes of cars take no wet here, but snow lies on them
     float g2a = texture(uG2, vUV).a; if (g2a < -2.5) return; /* the water of the fountains has its own rings (water.frag) */ vec3 P = worldPos(vUV, d), N = octDec(g1.xy), V = uCam.xyz - P; float dist = length(V), px = dist / (uProj[1][1] * uRes.y * .5), rnd = ign(gl_FragCoord.xy + 5.588238 * mod(FRAME, 64.));
@@ -42,6 +58,8 @@ void main() {
         // patches while there is little of it: paving is warm and wet, turf and metal are cold
         float need = 1. - SNOW, fine = fb(P.xy * 6.3 + P.z), grain = vnoise(P.xy * 41. + P.z * 17.), lies = fb(P.xy * 2.3 + P.z) * .40 + fine * .35 + grain * .25 + .30 * (ao - .7) * need, warm = kind >= 2. ? .22 * need * 3. : hull ? .10 + (rough < .066 ? .34 : 0.) + .36 * smoothstep(1.35, 1.05, h) * smoothstep(.42, .62, vnoise(floor(P.xy / 5.) * 7.3)) /* it slides off glass, and thaws on some bonnets */ : 0., th = need * 1.15 + warm;
         float s = smoothstep(th, th + .16, lies + .14 * SNOW) * smoothstep(cls == 2 ? .10 : .40, cls == 2 ? .55 : .66, face + .30 * (fine - .5)) * open, grey = 0., tread = 0.; if (cls == 2) s *= mix(smoothstep(.47, .56, fb(P.xy * 2.3 + P.z) + (h > 1.4 ? 0. : .05)) * (h > 1.6 ? .55 : 1.), 1., sat(SNOWFALL)); if (P.z > 77. && dot(P.xy, P.xy) < 270.) s = max(s, smoothstep(.80, .74, length(P.xy) / 15.55 + .05 * (fb(P.xy * .5) - .5)) * SNOW);      /* the cap on Low's dome (feb21, 178 s) */ if (abs(g2a - .35) < .003) s *= .12 + .5 * sat(SNOWFALL);      /* after a day the wind has shaken it from the twigs */ vec3 sN = ground && kind == 1. ? N : gN;
+        if (cls == 0 && (abs(g2a - .985) < .002 || abs(g2a - .35) < .003)) s = onWood(P, g2a < .5 ? N : normalize(N + gN * 1.5), g2a < .5, h, fine, grain, rnd);
+        else if (cls == 2 && g2a < 1.5 && h > .02 && h < 9.) { float c = capOf(P, h, dist, rnd) * smoothstep(1.15, .75, need * 2. + .5 * (1. - lies)); s = max(s, c); if (c > .3) sN = normalize(mix(gN, vec3(0., 0., 1.), .9 * c)); }
         if (uShow == 2) { o0 = vec4(sqrt(sat3(vec3(s, face, open))), 1.); o1 = vec4(g1.xy, 1., 0.); return; }
         // where people walk. While it falls it is trodden to tracks and grey slush; afterwards the walks and steps are shovelled bare, and only a rim is left along the lawns (film of 20 February 2021)
         if (kind >= 2. && ground) {
