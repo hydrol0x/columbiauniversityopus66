@@ -6,6 +6,7 @@
 #   --data URL     where the big files will be, if not at the server     --out DIR    another place for the two folders, for example to go on with the ones of last time
 #   --tiers 01     without the world for strong computers; without 0 telephones and tablets are told that their version comes later                --keep 2     so many older versions stay beside the new one, for those who are walking while it is published
 #   --kv           for a key-value store in place of the assets: small files are put together, because there every one of them counts
+#   --list-beside  the list of the world's files lies beside the page: for a release that has new code only, and nothing new among the big files
 #   --phones-later there is a world for telephones (0), but they are sent away all the same, with a small link to try it
 set -e
 cd "$(dirname "$0")/.."

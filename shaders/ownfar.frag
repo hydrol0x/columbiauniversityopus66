@@ -3,10 +3,10 @@ in vec3 vUV; uniform highp sampler2DArray uPics;      // small pictures: colour 
 #ifdef SHADOW
 void main() { if (vUV.z > 39.5 && texture(uPics, vUV).a < .45) discard; }
 #else
-in vec3 vP; in vec3 vN; in vec4 vNow; in vec4 vWas; in vec3 vE; in vec4 vX; in float vRow; uniform highp usampler2D uFar;
+in vec3 vP; in vec3 vN; in vec4 vNow; in vec4 vWas; in vec3 vE; in vec4 vX; in float vRow; in vec3 vTint; uniform highp usampler2D uFar;
 layout(location = 0) out vec4 o0; layout(location = 1) out vec4 o1; layout(location = 2) out vec4 o2;
 void main() {
-    int kind = int(vX.x + .5); vec3 N = normalize(vN); vec4 c = texture(uPics, vUV); vec3 a = c.rgb; float ao = vX.y, rough = .58, who = 100.5625 + .875 * .1; o2 = moved(vNow, vWas, 1.);
+    int kind = int(vX.x + .5); vec3 N = normalize(vN); vec4 c = texture(uPics, vUV); vec3 a = c.rgb * vTint; float ao = vX.y, rough = .58, who = 100.5625 + .875 * .1; o2 = moved(vNow, vWas, 1.);
     if (kind >= 10) {
         if (!gl_FrontFacing && dot(N, uCam.xyz - vP) < 0.) N = -N;
         if (kind == 12) { vec4 f = uintBitsToFloat(texelFetch(uFar, ivec2(4006, int(vRow + .5)), 0)); a = f.rgb; rough = .55; who = 105.; }
