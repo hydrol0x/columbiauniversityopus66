@@ -160,4 +160,3 @@ IN PROGRESS: Claude (main session), 25 December, branches panes60, ground-dec25,
 - `--closed FILE` still lists 2340 places where one sees into a body and 1130 joints that do not meet. Not sorted yet into real faults and harmless ones; about 220 are new along lawns, litter and mulch round Hamilton and John Jay; Havemeyer (5 to 18) and CEPSR (32 to 45) rose too.
 - Fairchild: a sliver of daylight at the right end of the soffit over the entrance.
 - A recessed light sits across a joint of the soffit near the corner (flag 142).
-- Doors `sp_gateleaf` and `jj_linkdoor` are hidden from single viewpoints by the renderer's map of solid buildings (`src/occlude.cpp`: free lanes only for names that begin with `md_`).
