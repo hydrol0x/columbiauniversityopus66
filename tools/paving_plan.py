@@ -18,7 +18,7 @@ from shapely.geometry import Polygon, LineString, Point, box
 from shapely.ops import unary_union
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 
-REACH, JOIN, GAP, THIN, SMALL = .36, .70, .62, .15, .05
+REACH, JOIN, GAP, THIN, SMALL, EVEN = .36, .70, .62, .15, .10, .051      # EVEN: widths that differ by less are one width; more was measured (films: the band at 44.8, -230 is .36 to .40 wide, the kerb it goes on from .30)
 STONE = {"palestone", "limestone", "granite", "pinkgranite", "bandx", "bandy", "bandr", "platex", "platey", "deckew", "courtbrick"}      # narrow pieces of these are meant
 SOFT = {"lawn", "ivy", "mulch", "bedsoil", "leafbed", "litter", "gravel"}
 REAL = []      # x, y, why: a short jog that is there in life
@@ -40,14 +40,14 @@ def grow(g, d):
 def turn(a, b): return (math.degrees(math.atan2(b[1], b[0]) - math.atan2(a[1], a[0])) + 180) % 360 - 180
 
 class Edge:
-    __slots__ = "vis a b d L item fixed line o s t axis".split()
+    __slots__ = "side vis a b d L item fixed line o s t axis".split()
     def __init__(e, a, b, item, fixed=False):
-        e.a, e.b, e.item, e.fixed = np.array(a, float), np.array(b, float), item, fixed; v = e.b - e.a; e.L = float(np.hypot(*v)); e.d = v / max(e.L, 1e-9); e.line = None; e.vis = e.L
+        e.a, e.b, e.item, e.fixed = np.array(a, float), np.array(b, float), item, fixed; v = e.b - e.a; e.L = float(np.hypot(*v)); e.d = v / max(e.L, 1e-9); e.line = None; e.vis = e.L; e.side = 0
         k = 0 if abs(e.d[1]) * e.L < .05 + .017 * e.L and abs(e.d[1]) < .06 else 1 if abs(e.d[0]) * e.L < .05 + .017 * e.L and abs(e.d[0]) < .06 else -1; e.axis = k      # 0 along x, 1 along y, -1 neither
         if k >= 0: e.o = float((e.a[1 - k] + e.b[1 - k]) / 2); e.s, e.t = sorted((float(e.a[k]), float(e.b[k])))
 class Line:      # through p along d
-    __slots__ = "p d".split()
-    def __init__(l, p, d): l.p, l.d = np.array(p, float), np.array(d, float)
+    __slots__ = "p d set".split()
+    def __init__(l, p, d): l.set = False; l.p, l.d = np.array(p, float), np.array(d, float)
     def off(l, q): v = np.asarray(q) - l.p; return float(l.d[0] * v[1] - l.d[1] * v[0])
     def on(l, q): return l.p + l.d * float(np.dot(np.asarray(q) - l.p, l.d))
     def meet(l, m):
@@ -77,10 +77,18 @@ class Path:
             e = Edge(*seg[i], item, fixed)
             if e.axis >= 0 and min(abs(e.d[0]), abs(e.d[1])) > .01 and any(.9 < abs(T[q]) < 32 for q in (i, i + 1)): e.axis = -1      # a chord of a curve that happens to lie nearly level
             p.parts.append(("e", e)); i += 1
+        out = []
+        for k, c in p.parts:
+            pts = c if k == "c" else [c.a, c.b]; short = k == "c" or c.L < .45
+            if out and short and out[-1][2] and np.hypot(*(out[-1][1][-1] - pts[0])) < 1e-6 and sum(np.hypot(*(b - a)) for a, b in zip(out[-1][1], out[-1][1][1:])) + np.hypot(*(pts[-1] - pts[0])) < 3:
+                a = turn(out[-1][1][-1] - out[-1][1][-2], pts[1] - pts[0]); q = out[-1][1]; t = [turn(q[i + 1] - q[i], q[i + 2] - q[i + 1]) for i in range(len(q) - 2)] + [turn(pts[i + 1] - pts[i], pts[i + 2] - pts[i + 1]) for i in range(len(pts) - 2)]
+                if .9 < abs(a) < 62 and all(v * a > 0 for v in t): out[-1] = ["c", q + list(pts[1:]), True, None]; continue
+            out.append([k, list(pts), short, c])
+        p.parts = [(k, c if c is not None and k == "e" else q) for k, q, _, c in out]
     def edges(p): return [e for k, e in p.parts if k == "e"]
     def rebuilt(p):
         """the same course on its lines"""
-        P = [q for q in p.parts]; out = []
+        P = [q for q in p.parts]; out = []; cut = {}
         # what stands between two edges of one line, and is short, was a notch or a hook
         def same(a, b): return a[0] == "e" and b[0] == "e" and a[1].line is b[1].line
         def length(q): return q[1].L if q[0] == "e" else sum(np.hypot(*(b - a)) for a, b in zip(q[1], q[1][1:]))
@@ -99,7 +107,10 @@ class Path:
             n = len(P); a, q, b = P[i - 1], P[i], P[(i + 1) % n]
             if (p.closed or 0 < i < n - 1) and a[0] == b[0] == "e" and length(q) < REACH and a[1].line is not b[1].line:
                 x = a[1].line.meet(b[1].line)
-                if x is not None and abs(turn(a[1].d, b[1].d)) > 25 and np.dot(x - a[1].a, a[1].d) > .02 and np.dot(b[1].b - x, b[1].d) > .02 and max(np.hypot(*(x - a[1].b)), np.hypot(*(x - b[1].a))) < 1.5 * REACH: P.pop(i); continue
+                if x is not None and abs(turn(a[1].d, b[1].d)) > 25 and np.dot(x - a[1].a, a[1].d) > .02 and np.dot(b[1].b - x, b[1].d) > .02 and max(np.hypot(*(x - a[1].b)), np.hypot(*(x - b[1].a))) < 1.5 * REACH:
+                    o = Line(a[1].a, a[1].d).meet(Line(b[1].a, b[1].d)); back = float(min(np.hypot(*(o - a[1].b)), np.hypot(*(o - b[1].a)))) if o is not None else 0      # how far before the corner it was cut or rounded
+                    if back > .04: cut[id(a[1]), id(b[1])] = (back, q[0])
+                    P.pop(i); continue
             i += 1
         if not p.closed:
             for k in (0, -1):      # a hook at an open end
@@ -109,7 +120,11 @@ class Path:
         def corner(a, b):      # the point or points where a ends and b begins
             if a[0] == "e" and b[0] == "e":
                 x = a[1].line.meet(b[1].line)
-                if x is not None and np.hypot(*(x - a[1].b)) < 3 * REACH + .4 * min(a[1].L, b[1].L): return [x]
+                if x is not None and np.hypot(*(x - a[1].b)) < 3 * REACH + .4 * min(a[1].L, b[1].L):
+                    if (id(a[1]), id(b[1])) not in cut: return [x]
+                    back, kind = cut[id(a[1]), id(b[1])]; u, v = x - a[1].d * back, x + b[1].d * back; w = turn(a[1].d, b[1].d)      # cut again, or rounded by the circle that touches both lines
+                    if kind == "e": return [u, v]
+                    R = back / math.tan(math.radians(abs(w) / 2)); c = u + np.array([-a[1].d[1], a[1].d[0]]) * R * np.sign(w); n = max(2, int(abs(w) / 20 + .5)); g = u - c; t = [math.radians(w * i / n) for i in range(n + 1)]; return [c + np.array([g[0] * math.cos(q) - g[1] * math.sin(q), g[0] * math.sin(q) + g[1] * math.cos(q)]) for q in t]
                 if x is None and a[1].line is not b[1].line and np.dot(a[1].d, b[1].d) > 0: return [a[1].line.on(a[1].b), b[1].line.on(a[1].b)]
                 return [a[1].line.on(a[1].b)] if x is None else [x] if np.hypot(*(x - a[1].b)) < 2 else [a[1].line.on(a[1].b), b[1].line.on(b[1].a)]
             return []
@@ -123,7 +138,7 @@ class Path:
                 C = [np.array(c) for c in q[1]]; A = pv[1].line if pv and pv[0] == "e" else None; B = nx[1].line if nx and nx[0] == "e" else None; da = A.on(C[0]) - C[0] if A else None; db = B.on(C[-1]) - C[-1] if B else None; tot = abs(sum(turn(C[k] - C[k - 1], C[k + 1] - C[k]) for k in range(1, len(C) - 1)))
                 x = A.meet(B) if A and B else None
                 if (da is None or np.hypot(*da) < .003) and (db is None or np.hypot(*db) < .003): out += C      # nothing moved
-                elif x is not None and tot > 25 and np.hypot(*(C[0] - C[-1])) < 3.2:      # a round corner between two lines: shift it whole, then make both ends lie on their lines
+                elif x is not None and tot > 25 and abs(turn(pv[1].d, C[1] - C[0])) < 40 and abs(turn(C[-1] - C[-2], nx[1].d)) < 40 and np.hypot(*(C[0] - C[-1])) < 3.2:      # a round corner between two lines: shift it whole, then make both ends lie on their lines
                     r = min(np.hypot(*(pv[1].line.on(C[0]) - x)), np.hypot(*(nx[1].line.on(C[-1]) - x))); a, b = -A.d * np.sign(np.dot(A.d, pv[1].d)), B.d * np.sign(np.dot(B.d, nx[1].d)); r = max(.02, float(r)); k = len(C); half = math.acos(max(-1, min(1, float(np.dot(a, b))))) / 2; R = r * math.tan(half)
                     m = a + b; m = m / max(1e-9, np.hypot(*m)); c = x + m * (r / math.cos(half)); u, v = x + a * r - c, x + b * r - c; w = turn(u, v); g = math.atan2(u[1], u[0]); out += [c + R * np.array([math.cos(g + math.radians(w * t / (k - 1))), math.sin(g + math.radians(w * t / (k - 1)))]) for t in range(k)]
                 else:
@@ -170,9 +185,9 @@ def group(E, keep):
                 f = F[j]
                 if f.o - e.o > REACH: break
                 gap = max(e.s, f.s) - min(e.t, f.t)
-                if gap < JOIN and max(e.L, f.L) > .5: Q.append((round(f.o - e.o, 3), max(gap, 0), i, j))
-        Q.sort()
-        for d, _, i, j in Q:
+                if gap < JOIN and max(e.L, f.L) > .5: Q.append((round(f.o - e.o, 3), max(gap, 0), i, j, .25 * (e.side != f.side and e.item[1] == f.item[1] == "stroke" and gap > -.1)))
+        Q.sort(key=lambda q: (not (F[q[2]].side and F[q[3]].side and q[4] == 0), q[0] + q[4], q[1]))      # first strokes among themselves: one goes on from the next with the same side
+        for d, _, i, j, _ in Q:
             a, b = root(i), root(j)
             if a == b: continue
             if max(hi[a], hi[b]) - min(lo[a], lo[b]) > REACH or (fx[a] is not None and fx[b] is not None and abs(fx[a] - fx[b]) > .02): continue
@@ -181,13 +196,13 @@ def group(E, keep):
                 if any(abs(F[x].o - h) > .12 and max(0, min(F[x].t, f.t) - max(F[x].s, f.s)) < .5 * F[x].vis for x in mem[m]): continue
             if d > .004:
                 n = [(x, y) for x in mem[a] for y in mem[b] if max(F[x].s, F[y].s) - min(F[x].t, F[y].t) < JOIN]
-                if any(apart(F[x], F[y]) for x, y in n[:4000]): continue
+                if any(apart(F[x], F[y]) for x, y in n[:4000] if not (F[x].side and F[x].side == F[y].side and max(F[x].s, F[y].s) - min(F[x].t, F[y].t) > -.1)): continue
             par[b] = a; lo[a], hi[a] = min(lo[a], lo[b]), max(hi[a], hi[b]); fx[a] = fx[a] if fx[a] is not None else fx[b]; mem[a] += mem[b]
         for a in range(len(F)):
             if root(a) != a: continue
             M = [F[i] for i in mem[a]]; o = fx[a]
             if o is None:
-                w = sorted((e.o, e.vis ** 1.5 * (3 if e.item and e.item[1] == "stroke" else 1)) for e in M); w = [(v, x + 1e-6) for v, x in w]; tot = sum(x[1] for x in w); c = 0
+                w = sorted((e.o, e.vis ** 1.5 * (8 if e.item and e.item[1] == "stroke" else 1)) for e in M); w = [(v, x + 1e-6) for v, x in w]; tot = sum(x[1] for x in w); c = 0
                 for v, x in w:
                     c += x
                     if c >= tot / 2: o = v; break
@@ -222,15 +237,17 @@ def sources(C, area):
         elif k == "kerb" and LineString(p).intersects(A): K.append(dict(k=k, p=p, w=e["w"], e=e, closed=bool(e.get("closed")), rank=3))
     return S, K
 def area_of(s): return stroke(s["p"], s["w"], 0, s["closed"]) if s["k"] == "kerb" else stroke(s["p"], s["w"] / 2, -s["w"] / 2)
+def solid(g): return g if g.geom_type in ("Polygon", "MultiPolygon") else shapely.multipolygons(polys(g)) if polys(g) else Polygon()      # touching pieces leave lines and points behind
+def cut(g, A, claimed): return solid(shapely.difference(solid(shapely.intersection(solid(g), A, grid_size=.001)), claimed, grid_size=.001))
 def paint(S, K, area, stairs):
-    A = box(*area).buffer(2); cells = []; claimed = stairs.intersection(A)
+    A = box(*area).buffer(2); cells = []; claimed = solid(stairs.intersection(A))
     for s in sorted(K, key=lambda s: (-s["rank"], -LineString(s["p"]).length)):
-        g = shapely.set_precision(area_of(s).intersection(A).difference(claimed), .001)
+        g = cut(area_of(s), A, claimed)
         if s["rank"] < 3 and len(polys(g)) > 1: g = unary_union([q for q in polys(g) if q.area > .6 * s["w"] or q.area > .4 * g.area])      # a stub beyond a kerb that comes across
-        if g.area > 1e-4: cells.append(("kerb" if s["rank"] == 3 else "strip", s, g)); claimed = claimed.union(g)
+        if g.area > 1e-4: cells.append(("kerb" if s["rank"] == 3 else "strip", s, g)); claimed = solid(shapely.union(claimed, g, grid_size=.001))
     for m, z, g in reversed(S):
-        g = shapely.set_precision(g.intersection(A).difference(claimed), .001)
-        if g.area > 1e-4: cells.append((m, z, g)); claimed = claimed.union(g)
+        g = cut(g, A, claimed)
+        if g.area > 1e-4: cells.append((m, z, g)); claimed = solid(shapely.union(claimed, g, grid_size=.001))
     return cells
 def by_material(cells):
     d = collections.defaultdict(list)
@@ -242,6 +259,7 @@ def by_material(cells):
     return out
 
 # ---- the plan -----------------------------------------------------------------------------------------------------------------
+WIDTH = []      # what got another width: length, kind, was, is, where
 def snap(S, K, C, area, log=None):
     P = []; E = []      # surfaces as paths
     U = unary_union([area_of(s) for s in K]); T = []      # stone drawn under a strip or a kerb is the same stone, drawn twice
@@ -262,7 +280,7 @@ def snap(S, K, C, area, log=None):
             e = Edge(a, b, None)
             if e.axis >= 0 and e.L > .3: side = 0 if s["k"] != "kerb" else (e.d[0] if e.axis == 0 else -e.d[1]); yield [e.axis, e.o + side * s["w"] / 2, e.s, e.t, s["w"], s]
     for s in K0: seg += pieces(s)
-    def onward(a, b): return a[0] == b[0] and abs(a[1] - b[1]) < REACH and -.12 < max(a[2], b[2]) - min(a[3], b[3]) < (JOIN if abs(a[1] - b[1]) > .12 else 1.3) and abs(a[4] - b[4]) <= .151
+    def onward(a, b): return a[0] == b[0] and abs(a[1] - b[1]) < REACH and -.12 < max(a[2], b[2]) - min(a[3], b[3]) < (JOIN if abs(a[1] - b[1]) > .12 else 1.3) and abs(a[4] - b[4]) <= EVEN
     par = {id(s): id(s) for s in K0}
     def root(i):
         while par[i] != i: i = par[i]
@@ -274,13 +292,15 @@ def snap(S, K, C, area, log=None):
     for s in K0: fam[root(id(s))].append(s)
     for F in fam.values():
         w = sorted((s["w"], s["len"]) for s in F); c = 0; tot = sum(q[1] for q in w); mid = next(v for k, (v, _) in enumerate(w) if sum(q[1] for q in w[:k + 1]) >= tot / 2)
-        for s in F: s["w"] = mid if abs(s["w"] - mid) <= .151 else s["w"]
+        for s in F:
+            if .05 < abs(s["w"] - mid) <= EVEN: WIDTH.append((s["len"], "kerb", s["w"], mid, s["p"]))
+            s["w"] = mid if abs(s["w"] - mid) <= EVEN else s["w"]
     far = []
     for s in K:
         if s["k"] == "kerb": s["path"] = Path(s["p"], s["closed"], (id(s), "stroke")); E += s["path"].edges()
         if s["k"] == "kerb":      # its other face: a line too, always one width from the first
             for e in s["path"].edges():
-                if e.axis >= 0 and e.L > 2 * s["w"]: v = np.array([-e.d[1], e.d[0]]) * s["w"]; f = Edge(e.a + v, e.b + v, (id(s), "stroke")); far.append((e, f, s["w"])); keep.append((e.axis, min(e.o, f.o), max(e.o, f.o), e.s, e.t))
+                if e.axis >= 0 and e.L > 2 * s["w"]: v = np.array([-e.d[1], e.d[0]]) * s["w"]; f = Edge(e.a + v, e.b + v, (id(s), "stroke")); e.side, f.side = (-1, 1) if f.o > e.o else (1, -1); far.append((e, f, s["w"])); keep.append((e.axis, min(e.o, f.o), max(e.o, f.o), e.s, e.t))
     E += [f for _, f, _ in far]
     FX = []
     for s in C.STAIRS:
@@ -289,10 +309,41 @@ def snap(S, K, C, area, log=None):
     B = [LineString(q.coords[i:i + 2]) for m, _, g in paint(S, K, area, unary_union([box(*s["r"]) for s in C.STAIRS])) for p in polys(g) for q in [p.exterior, *p.interiors] for i in range(len(q.coords) - 1)]; T = STRtree(B)
     for e in E:
         if e.item[1] == "surf": l = LineString([e.a, e.b]); b = l.buffer(.012, cap_style=2); n = [B[i].intersection(b) for i in T.query(b)]; e.vis = min(e.L, unary_union(n).length) if n else 0
+    for w in C.WALLS:
+        g = LineString(w["p"]).buffer(w["t"] / 2, cap_style=2, join_style=2)
+        if g.intersects(box(*area).buffer(4)): FX += Path(g.exterior.coords, True, (0, "wall"), True).edges()
+    for n, s in enumerate(K):
+        if s["k"] == "kerb": continue
+        e = Edge(*s["p"], None); s = K[n] = dict(s)
+        if e.axis >= 0 and e.L > 2.2 * s["w"]:
+            v = np.array([0, s["w"] / 2] if e.axis == 0 else [s["w"] / 2, 0]); s["sides"] = [Edge(e.a + q * v, e.b + q * v, (id(s), "stroke")) for q in (-1, 1)]; E += s["sides"]; keep.append((e.axis, e.o - s["w"] / 2, e.o + s["w"] / 2, e.s, e.t))
+            s["sides"][0].side, s["sides"][1].side = -1, 1
     group(E + FX, keep); lines = {}
-    for e, f, w in sorted(far, key=lambda q: q[0].L):
-        if e.line is not f.line: k = e.axis; f.line.p[1 - k] = e.line.p[1 - k] + (w if f.o > e.o else -w)
     for e in E + FX: lines.setdefault(id(e.line), [e.line, []])[1].append(e)
+    W = collections.defaultdict(float)
+    for e in E + FX: W[id(e.line)] += e.vis ** 1.5 * (1e6 if e.fixed else 1)
+    def finger(gap):      # lines that came to lie a finger's breadth apart, side by side or end to end
+        for k in (0, 1):
+            M = sorted((q for q in lines.values() if q[1][0].axis == k), key=lambda q: q[0].p[1 - k])
+            for i, (l, F) in enumerate(M):
+                for m, H in M[i + 1:]:
+                    d = abs(m.p[1 - k] - l.p[1 - k])
+                    if d > EVEN: break
+                    if d < 1e-6 or l.set and m.set or not any(max(e.s, f.s) - min(e.t, f.t) < gap for e in F for f in H): continue
+                    a, b = (l, m) if l.set or (not m.set and W[id(l)] >= W[id(m)]) else (m, l)
+                    if not any(e.fixed for e in lines[id(b)][1]): b.p[1 - k] = a.p[1 - k]
+    finger(1.3)
+    for e, f, w in sorted(far, key=lambda q: q[0].L):
+        e.line.set = f.line.set = True
+        if e.line is not f.line: k = e.axis; f.line.p[1 - k] = e.line.p[1 - k] + (w if f.o > e.o else -w)
+    def face(l, a): return sum(e.L for e, _, _ in far if e.line is l and max(e.s, a.s) - min(e.t, a.t) < JOIN)      # does it carry on the face of a kerb there?
+    for s in sorted((s for s in K if "sides" in s), key=lambda s: -s["sides"][0].L):      # a strip keeps its width: the side on the stronger line holds, the other line follows
+        a, b = s["sides"]; k = a.axis; h = max((a, b), key=lambda e: (face(e.line, a), e.line.set, W[id(e.line)])); v = h.line.p[1 - k]; d = float(b.line.p[1 - k] - a.line.p[1 - k])
+        if a.line.set and b.line.set and abs(d - s["w"]) <= EVEN: s["w"] = d      # between two lines that hold: a finger's breadth is no difference
+        s["o"] = float(v + s["w"] / 2 if h is a else v - s["w"] / 2); g = b if h is a else a
+        if not g.line.set and not any(e.fixed for e in lines[id(g.line)][1]): g.line.p[1 - k] = s["o"] + (s["w"] / 2 if g is b else -s["w"] / 2)
+        a.line.set = b.line.set = True
+    finger(.3)
     out = []
     for m, z, i, r in P:
         c = [x.rebuilt() for x in r]
@@ -350,11 +401,12 @@ def snap(S, K, C, area, log=None):
         again = False
         for a in KB:
             for b in KB:
-                if a is b or a["closed"] or b["closed"] or abs(a["w"] - b["w"]) > .021: continue
+                if a is b or a["closed"] or b["closed"]: continue
                 e, f = Edge(a["p"][-2], a["p"][-1], None), Edge(b["p"][0], b["p"][1], None)
                 if np.hypot(*(e.b - f.a)) > GAP: continue
                 x = Line(e.a, e.d).meet(Line(f.a, f.d)); c = [x] if x is not None and max(np.hypot(*(x - e.b)), np.hypot(*(x - f.a))) < 1.6 * GAP and np.dot(x - e.a, e.d) > 0 and np.dot(f.b - x, f.d) > 0 else [e.b] if np.hypot(*(e.b - f.a)) < .06 and np.dot(e.d, f.d) > .98 else None
                 if c is None: continue
+                if abs(a["w"] - b["w"]) > .021: a["p"][-1] = b["p"][0] = [float(v) for v in c[0]]; continue
                 a["p"] = a["p"][:-1] + [[float(v) for v in c[0]]] + b["p"][1:]; a.setdefault("more", []).append(b["e"]); KB = [q for q in KB if q is not b]; again = True
                 n = a["p"]; e, f = Edge(n[-2], n[-1], None), Edge(n[0], n[1], None)      # and the last end may meet the first
                 if len(n) > 3 and np.hypot(*(e.b - f.a)) < GAP:
@@ -366,14 +418,15 @@ def snap(S, K, C, area, log=None):
     done = [q for s in KB for q in pieces(s)]; K2 += KB; SP = []
     for s in sorted((s for s in K if s["k"] != "kerb"), key=lambda s: -LineString(s["p"]).length):
         s = dict(s); e = Edge(*s["p"], None); w = s["w"]
-        k, o = e.axis, getattr(e, "o", 0); M = [d for d in done if onward(d, [k, o, e.s, e.t, w, s])] if k >= 0 and e.L > 1.2 * w else []
-        if e.axis >= 0 and (e.L > 2.2 * w or M):      # a square plate stays where it is      # what it goes on from: same middle, same width; a kerb before a strip, then the longest
-            if M: d = max(M, key=lambda d: (d[5]["rank"], d[3] - d[2])); o, w = d[1], d[4]
-            else:
-                c = [(abs(v - (o + h * w / 2)), v - h * w / 2) for h in (-1, 1) for v in [near(k, o + h * w / 2, e.s, e.t, REACH * .75, .3)] if v is not None]
-                c += [(abs(v - (o + h * w / 2)) - .08, v - h * w / 2) for h in (-1, 1) for d in done if d[0] == k and -.12 < max(d[2], e.s) - min(d[3], e.t) < JOIN for v in (d[1] - d[4] / 2, d[1] + d[4] / 2) if abs(v - (o + h * w / 2)) < REACH / 2]      # the side of what it goes on from, if that is wider
-                if c: o = min(c)[1]
+        k, o = e.axis, getattr(e, "o", 0)
+        if "o" in s:      # a square plate stays where it is
+            o = s["o"]
             q = [[e.s, o], [e.t, o]] if k == 0 else [[o, e.s], [o, e.t]]; s["p"] = q if e.d[k] > 0 else q[::-1]; s["w"] = w; done.append([k, o, e.s, e.t, w, s]); SP.append((s, done[-1]))
+        elif k >= 0:      # but goes with a line that nearly touches it
+            for ax, v0, v1, lo, hi in ((k, o - w / 2, o + w / 2, e.s, e.t), (1 - k, e.s, e.t, o - w / 2, o + w / 2)):
+                c = [n - v for v in (v0, v1) for n in [near(ax, v, lo, hi, .12, .3)] if n is not None]
+                c = [q for q in c if abs(q) > .001]
+                if c: m = min(c, key=abs); s["p"] = [[q[0] + (m if ax else 0), q[1] + (0 if ax else m)] for q in s["p"]]
         K2.append(s)
     for _ in range(2):      # ends stand on the side of a stroke that comes across, at a corner on its far side, else on the line across
         for s, me in SP:
@@ -388,6 +441,16 @@ def snap(S, K, C, area, log=None):
                 n = min(c)[1] if c else near(1 - k, v, o - w / 2, o + w / 2, REACH, .35); ends.append(v if n is None else n)
             if ends[1] - ends[0] > .1:
                 me[2], me[3] = ends; q = [[ends[0], o], [ends[1], o]] if k == 0 else [[o, ends[0]], [o, ends[1]]]; s["p"] = q if (s["p"][1][k] > s["p"][0][k]) else q[::-1]
+    T = [s for s in K2 if s["k"] == "strip" and len(s["p"]) == 2]      # two strips that meet at a slight angle are one course with a mitre
+    for a in T:
+        for b in T:
+            if a is b or a.get("gone") or b.get("gone") or abs(a["w"] - b["w"]) > .08: continue
+            for i in (0, -1):
+                for j in (0, -1):
+                    if len(a["p"]) != 2 or len(b["p"]) != 2 or b.get("gone") or np.hypot(a["p"][i][0] - b["p"][j][0], a["p"][i][1] - b["p"][j][1]) > .6: continue
+                    q, t = a["p"] if i else a["p"][::-1], b["p"][::-1] if j else b["p"]; e, f = Edge(q[0], q[1], None), Edge(t[0], t[1], None); u = abs(turn(e.d, f.d))
+                    if .5 < u < 40: x = Line(e.a, e.d).meet(Line(f.a, f.d)); x = (e.b + f.a) / 2 if x is None or np.hypot(*(x - e.b)) > .8 else x; a["p"] = [q[0], [float(v) for v in x], t[1]]; b["gone"] = True; a.setdefault("more", []).append(b["e"])
+    K2 = [s for s in K2 if not s.get("gone")]
     if log is not None:
         for l, F in lines.values():
             if F[0].axis >= 0:
@@ -415,8 +478,8 @@ def clean(cells, keep=()):
             keep = []
             for p in polys(c[2]):
                 w = THIN * (.6 if c[0] in STONE else 1)
-                if p.area < SMALL: bits.append((c, p)); continue
-                o = grow(grow(p, -w / 2), w / 2 + .002).intersection(p); r = [q for q in polys(p.difference(o)) if q.area > 2e-3 and q.buffer(-.004).area > 0 and max(q.bounds[2] - q.bounds[0], q.bounds[3] - q.bounds[1]) > .25]
+                if p.area < (SMALL if c[0] not in STONE else .05) or c[0] in STONE and p.area < .15 and p.buffer(-.065).is_empty: bits.append((c, p)); continue
+                o = grow(grow(p, -w / 2), w / 2 + .002).intersection(p); r = [q for q in polys(p.difference(o)) if q.area > 2e-3 and q.buffer(-.004).area > 0 and max(q.bounds[2] - q.bounds[0], q.bounds[3] - q.bounds[1]) > .25 and q.area > .65 * q.minimum_rotated_rectangle.area]      # the tip of a wedge is no strip
                 if r: bits += [(c, q) for q in r]; p = p.difference(unary_union(r))
                 keep += polys(p)
             c[2] = unary_union(keep) if keep else Polygon()
@@ -433,10 +496,11 @@ def clean(cells, keep=()):
     return [tuple(c) for c in C if not c[2].is_empty], moved
 KINDS = ("pieces", "small", "thin", "corners", "jogs", "stubs", "slants")
 ROUND = [None]
-def count(M, area, where=None):
+def count(M, area, where=None, soft=False):
     """faults of the outlines, material by material"""
     A = box(*area); tot = dict.fromkeys(KINDS, 0); on = lambda P, a, b: any(k == "c" and LineString(c).buffer(.02).covers(Point((a + b) / 2)) for k, c in P.parts)
     for m, g in M.items():
+        if (m == "soft") != soft: continue      # planting counts apart: its edges are soft in the game
         for p in polys(g):
             if not p.representative_point().within(A): continue
             tot["pieces"] += 1; small = p.area < .5 and m not in ("stone",); thin = p.area > .05 and m not in STONE and m != "stone" and p.buffer(-.15).is_empty; tot["small"] += small; tot["thin"] += thin
@@ -485,12 +549,15 @@ def draw(cells, area, ppm, where=()):
     return im
 def plan(area, log=None):
     import campus_layout as C
-    st = unary_union([box(*s["r"]) for s in C.STAIRS]); S, K = sources(C, area); ROUND[0] = None; S = S + [(m, "patch", g) for m, g in patches() if g.intersects(box(*area))]; a = paint(S, K, area, st); R = [LineString(c) for L in ([r for _, _, g in S for q in polys(g) for r in [q.exterior, *q.interiors]],) for r in L for k, c in Path(r.coords, True, None).parts if k == "c"]; ROUND[0] = shapely.prepared.prep(unary_union(R).buffer(.03)) if R else None; S2, K2 = snap(S, K, C, area, log); b, n = clean(paint(S2, K2, area, st)); return C, a, b, n
+    st = unary_union([box(*s["r"]) for s in C.STAIRS]); S, K = sources(C, area); ROUND[0] = None; S = S + [(m, "patch", g) for m, g in patches() if g.intersects(box(*area))]; a = paint(S, K, area, st); R = [c for L in ([r for _, _, g in S for q in polys(g) for r in [q.exterior, *q.interiors]],) for r in L for k, c in Path(r.coords, True, None).parts if k == "c" or c.axis < 0 and c.L > 1.5]; R = [LineString(c) if isinstance(c, list) else LineString([c.a, c.b]) for c in R] + [LineString(q) for s in K for q in (lambda g: [x for y in polys(g) for x in zip(y.exterior.coords, y.exterior.coords[1:])])(area_of(s)) if Edge(*q, None).axis < 0 and Edge(*q, None).L > 1.5]; ROUND[0] = shapely.prepared.prep(unary_union(R).buffer(.03)) if R else None; S2, K2 = snap(S, K, C, area, log); b, n = clean(paint(S2, K2, area, st)); return C, a, b, n
 if __name__ == "__main__":
     v = sys.argv; area = [float(q) for q in v[v.index("--area") + 1:v.index("--area") + 5]] if "--area" in v else [-125, -262, 118, 200]; log = []; C, a, b, n = plan(area, log); wa, wb = [], []
-    for t, c, w in (("before", a, wa), ("after", b, wb)): print("%-7s" % t, count(by_material(c), area, w), "holes %d, twice %.3f m2" % holes(c, area))
-    for q in areas(a, b, area): print("LOOK", *q)
+    for t, c, w in (("before", a, wa), ("after", b, wb)): print("%-7s" % t, count(by_material(c), area, w), "| planting", {k: v for k, v in count(by_material(c), area, w, True).items() if k in ("jogs", "stubs", "slants")}, "holes %d, twice %.3f m2" % holes(c, area))
+    BAD = [q for q in areas(a, b, area) if q[0] == "fat" or q[2] > .1]
+    for q in BAD: print("FAULT", *q)
+    for q in sorted(WIDTH, key=lambda q: -q[0]): print("width %5.1f m %-5s %.2f -> %.2f" % q[:4], [[round(float(v), 1) for v in c] for c in (q[4][0], q[4][-1])])
     print("scraps given to a neighbour:", n); log.sort(key=lambda q: -q[0]); print("moved: >5 cm %d, >15 cm %d, >25 cm %d of %d edges" % (*[sum(q[0] > l for q in log) for l in (.05, .15, .25)], len(log)))
     if "--plan" in v:
         import cv2
         o = v[v.index("--plan") + 1]; ppm = float(v[v.index("--plan") + 2]) if len(v) > v.index("--plan") + 2 and v[v.index("--plan") + 2][0].isdigit() else 14; q = [draw(c, area, ppm, w) for c, w in ((a, wa), (b, wb))]; cv2.imwrite(o, np.hstack([q[0], np.full((q[0].shape[0], 12, 3), 255, np.uint8), q[1]]) if area[2] - area[0] < 1.4 * (area[3] - area[1]) else np.vstack([q[0], np.full((12, q[0].shape[1], 3), 255, np.uint8), q[1]]), [1, 88])
+    if BAD: sys.exit("ground changed where nothing asked for it")
