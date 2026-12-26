@@ -17,7 +17,37 @@ def to_engine(p): return cyc(nod(p - EYE_G) * SCALE) + EYE_E      # the skull; t
 class Gnm:
     def __init__(s, path):
         z = np.load(path); s.V = z['template_vertex_positions'].astype(float); s.T = z['triangles'].astype(int); s.U = z['triangle_uvs'].astype(float); s.G = dict(zip([str(x) for x in z['vertex_group_names']], z['vertex_groups'])); s.W = z['skinning_weights'].astype(float); s.J = z['template_joint_positions'].astype(float)
-        s.V0 = s.V; s.kept = {}; s.B = z['vertex_identity_basis']; s.bn = [str(x) for x in z['identity_names']]; s.E = z['expression_basis']; s.en = [str(x) for x in z['expression_names']]; s.mirror = z['mirror_indices'].astype(int)
+        s.V0 = s.V; s.kept = {}; s.B = z['vertex_identity_basis']; s.bn = [str(x) for x in z['identity_names']]; s.E = z['expression_basis']; s.en = [str(x) for x in z['expression_names']]; s.mirror = z['mirror_indices'].astype(int); s.finer()
+    def finer(s):
+        """the outer side of the ears with four triangles for one: folds 5 mm wide need corners closer than the 3 mm of the model. New corners lie in the middle of edges, on the curve through the corners round them (butterfly, Dyn et al. 1990), and are a fixed mixture of old ones, so every shape and expression carries them along"""
+        from gnm_ear import front, MID
+        s.n0, s.T0 = len(s.V), s.T; f, _ = front(s, s.V); near = (np.abs(s.V[:, 0]) > .05) & (np.linalg.norm(s.V[:, 1:] - MID, axis=1) < .037) & (f > .25); pick = near[s.T].all(1) & s.on('skin'); of = {}
+        for t, r in enumerate(s.T):
+            if near[r].any(): [of.setdefault((min(r[k], r[k - 2]), max(r[k], r[k - 2])), []).append((t, r[k - 1])) for k in range(3)]
+        new = {}; I, W = [], []
+        for t in np.nonzero(pick)[0]:
+            for k in range(3):
+                a, b = sorted((s.T[t, k], s.T[t, (k + 1) % 3]))
+                if (a, b) in new: continue
+                new[a, b] = s.n0 + len(I); i, w = [a, b], [.5, .5]; opp = [c for _, c in of[a, b]]; wing = [[c for _, c in of.get((min(e, o), max(e, o)), []) if c not in (a, b)] for o in opp for e in (a, b)]
+                if len(opp) == 2 and all(len(x) == 1 for x in wing): i += opp + [x[0] for x in wing]; w += [.125] * 2 + [-.0625] * 4
+                I.append(i + [a] * (8 - len(i))); W.append(w + [0] * (8 - len(w)))
+        s.mix = np.array(I), np.array(W); more = lambda A, ax: np.concatenate([A, sum(np.take(A, s.mix[0][:, k], ax) * s.mix[1][:, k].astype(A.dtype).reshape([-1 if d == ax else 1 for d in range(A.ndim)]) for k in range(8))], ax); half = lambda A, ax: np.concatenate([A, (np.take(A, s.mix[0][:, 0], ax) + np.take(A, s.mix[0][:, 1], ax)) * A.dtype.type(.5)], ax)
+        T, U, keep = [], [], np.ones(len(s.T), bool)
+        for t, r in enumerate(s.T):
+            m = [new.get((min(r[k], r[(k + 1) % 3]), max(r[k], r[(k + 1) % 3]))) for k in range(3)]; n = sum(x is not None for x in m)
+            if not n: continue
+            keep[t] = False; u = s.U[t]; k = next(k for k in range(3) if m[k] is not None and (n != 2 or m[k - 1] is None)); a, b, c = r[k], r[(k + 1) % 3], r[(k + 2) % 3]; x, y, z = m[k], m[(k + 1) % 3], m[(k + 2) % 3]; ua, ub, uc = u[k], u[(k + 1) % 3], u[(k + 2) % 3]; ux, uy, uz = (ua + ub) / 2, (ub + uc) / 2, (uc + ua) / 2
+            if n == 1: t_ = [(a, x, c), (x, b, c)]; u_ = [(ua, ux, uc), (ux, ub, uc)]
+            elif n == 2: t_ = [(x, b, y), (a, x, y), (a, y, c)]; u_ = [(ux, ub, uy), (ua, ux, uy), (ua, uy, uc)]
+            else: t_ = [(a, x, z), (x, b, y), (z, y, c), (x, y, z)]; u_ = [(ua, ux, uz), (ux, ub, uy), (uz, uy, uc), (ux, uy, uz)]
+            T += t_; U += u_
+        s.T = np.concatenate([s.T[keep], np.array(T)]); s.U = np.concatenate([s.U[keep], np.array(U)]); s.V = s.V0 = more(s.V, 0); s.B = more(s.B, 1); s.E = more(s.E, 1); s.G = {k: half(v, 0) for k, v in s.G.items()}; s.W = half(s.W, 1)
+        from scipy.spatial import cKDTree
+        s.mirror = np.concatenate([s.mirror, s.n0 + cKDTree(s.V[s.n0:]).query(s.V[s.n0:] * [-1, 1, 1])[1]])
+    def settle(s, V):
+        """the corners between once more in the middle of theirs"""
+        V = V.copy(); V[s.n0:] = (V[s.mix[0]] * s.mix[1][:, :, None]).sum(1); return V
     def on(s, g, all_=True): m = s.G[g] > .5; return m[s.T].all(1) if all_ else m
     def once(s, k, f):
         """which corners something is made of: looked up on the model as it comes, the same for every face"""
@@ -175,7 +205,7 @@ def bite(g):
 def landmarks(g): return dict(g.once('marks', lambda: landmarks_(g)))
 def landmarks_(g):
     """name -> corner of the model; whoever fits a face to a photograph starts from these. l: the person's own left"""
-    out = {}; ext = np.nonzero((g.G['skin_exterior'] > .5) & ~(g.G['eye_sockets'] > .5))[0]; near = lambda p, V=g.V: int(ext[np.argmin(((V[ext] - p) ** 2).sum(1))]); lip = lambda n: ext[g.G[n][ext] > .5]; mid = ext[np.abs(g.V[ext, 0]) < .0012]; m = lambda lo, hi: mid[(g.V[mid, 1] > lo) & (g.V[mid, 1] < hi) & (g.V[mid, 2] > .06)]
+    out = {}; ext = np.nonzero((g.G['skin_exterior'] > .5) & ~(g.G['eye_sockets'] > .5))[0]; ext = ext[ext < g.n0]; near = lambda p, V=g.V: int(ext[np.argmin(((V[ext] - p) ** 2).sum(1))]); lip = lambda n: ext[g.G[n][ext] > .5]; mid = ext[np.abs(g.V[ext, 0]) < .0012]; m = lambda lo, hi: mid[(g.V[mid, 1] > lo) & (g.V[mid, 1] < hi) & (g.V[mid, 2] > .06)]
     for s, q in ((1, 'l'), (-1, 'r')):
         up, lo, a, b = margins(g, s); c = ball(g, s)[0]; out['eye_in_' + q], out['eye_out_' + q] = int(a), int(b)
         for n, i in (('lid_up', up), ('lid_low', lo)): out[n + '_' + q] = int(i[np.argmin(np.abs(g.V[i, 0] - c[0]))])
@@ -276,8 +306,8 @@ def ranges(g):
     # what is kept: skin down to under the collar, the first bit of lining behind lips and lids, the front of the eyes, teeth, gums, tongue
     ce = g.V[g.T].mean(1); mid = eng[g.T].mean(1); low = mid[:, 2] + np.where(mid[:, 0] > -.02, .30, .45) * (mid[:, 0] + .02) - .55 * np.maximum(np.abs(mid[:, 1]) - .062, 0);      # the shoulders are the shirt's
     eyeT = g.on('eye_exteriors'); front = eyeT & (ce[:, 2] > .0965); skinT = g.on('skin') & (low > 1.452); sock = g.on('eye_sockets'); lid = np.concatenate(margins(g, 1)[:2] + margins(g, -1)[:2]); from scipy.spatial import cKDTree; dl, _ = cKDTree(g.V[lid]).query(ce); skinT &= ~sock | (dl < .0016); mouthT = g.on('teeth') | g.on('gums') | g.on('tongue'); fn = np.cross(g.V[g.T[:, 1]] - g.V[g.T[:, 0]], g.V[g.T[:, 2]] - g.V[g.T[:, 0]]); fn /= np.linalg.norm(fn, axis=1, keepdims=True) + 1e-12; zf = ce[g.on('teeth'), 2].max(); outw = fn[:, 0] * ce[:, 0] + fn[:, 2] * (ce[:, 2] - zf + .048) > -.012 * np.abs(fn[:, 1]); outw |= g.on('teeth') & (np.abs(fn[:, 1]) > .30) & (ce[:, 2] < zf - .012); mouthT &= outw & (ce[:, 2] > zf - .040); teethT = mouthT & g.on('teeth'); mouthT &= ~teethT      # what is seen from in front: no backs of teeth
-    U = warp(g.U); r = np.random.default_rng(7); n = np.array([s.startswith('head') for s in g.bn]); many = [g.V] + [g.V + np.tensordot(r.normal(size=len(n)) * np.where(n, .9, .5), g.B, 1) for _ in range(5)] + [g.V + X['eyeBlinkLeft'] + X['eyeBlinkRight'] + X['mouthSmileLeft'] + X['mouthSmileRight'], g.V + X['jawOpen']]
-    parts = [('skin', skinT, [11240, 3850, 800]), ('eye', front, [760, 260, 60]), ('teeth', teethT, [1500, 330, 0]), ('mouth', mouthT, [560, 120, 0])]; w = np.ones(len(g.V)); D = lambda grp, a: w.__setitem__(slice(None), np.where(g.G[grp] > .5, np.maximum(w, a), w)); D('left_orbital_region', 14); D('right_orbital_region', 14); D('eye_sockets', 6); D('nose_region', 7); D('upper_lip_region', 6); D('lower_lip_region', 5); D('upper_lip', 14); D('lower_lip', 14); D('mouth_sock', 1); D('ears', 12); D('chin_region', 2.5); D('left_infraorbital_region', 3); D('right_infraorbital_region', 3); D('forehead_region', 2); D('teeth', 1); w[(g.G['teeth'] > .5) & (g.G['upper_teeth_and_gums'] > .5)] = 4; w[lid] = 60; marks = landmarks(g); i = np.array(list(marks.values())); w[i] = 400; w[g.mirror[i]] = 400; w[(g.V[:, 1] > .30) & (g.V[:, 2] < .06) & (g.G['ears'] < .5)] = .8; w[eng[:, 2] < 1.50] = .35; w[g.V[:, 1] < .10] = .2; w = np.where((g.G['skin'] > .5) & (g.G['mouth_sock'] < .5), spread(g, w[:, None], np.ones(len(w)), 2)[:, 0], w)
+    U = warp(g.U); r = np.random.default_rng(7); n = np.array([s.startswith('head') for s in g.bn]); many = [g.V] + [g.V + np.tensordot(r.normal(size=len(n)) * np.where(n, .9, .5), g.B, 1) for _ in range(5)] + [g.V + X['eyeBlinkLeft'] + X['eyeBlinkRight'] + X['mouthSmileLeft'] + X['mouthSmileRight'], g.V + X['jawOpen']]; from gnm_ear import sculpt; many = [sculpt(g, V, {}) for V in many]
+    parts = [('skin', skinT, [14600, 4300, 800]), ('eye', front, [760, 260, 60]), ('teeth', teethT, [1500, 330, 0]), ('mouth', mouthT, [560, 120, 0])]; w = np.ones(len(g.V)); D = lambda grp, a: w.__setitem__(slice(None), np.where(g.G[grp] > .5, np.maximum(w, a), w)); D('left_orbital_region', 14); D('right_orbital_region', 14); D('eye_sockets', 6); D('nose_region', 7); D('upper_lip_region', 6); D('lower_lip_region', 5); D('upper_lip', 14); D('lower_lip', 14); D('mouth_sock', 1); D('ears', 45); D('chin_region', 2.5); D('left_infraorbital_region', 3); D('right_infraorbital_region', 3); D('forehead_region', 2); D('teeth', 1); w[(g.G['teeth'] > .5) & (g.G['upper_teeth_and_gums'] > .5)] = 4; w[lid] = 60; marks = landmarks(g); i = np.array(list(marks.values())); w[i] = 400; w[g.mirror[i]] = 400; w[(g.V[:, 1] > .30) & (g.V[:, 2] < .06) & (g.G['ears'] < .5)] = .8; w[eng[:, 2] < 1.50] = .35; w[g.V[:, 1] < .10] = .2; w = np.where((g.G['skin'] > .5) & (g.G['mouth_sock'] < .5), spread(g, w[:, None], np.ones(len(w)), 2)[:, 0], w)
     uvs, ui = np.unique(np.round(U.reshape(-1, 2), 6), axis=0, return_inverse=True); ui = ui.reshape(-1, 3); lods = [[], [], []]
     for name, m, goals in parts:
         t, u = g.T[m], ui[m]; used = np.unique(t); to = np.full(len(g.V), -1); to[used] = np.arange(len(used)); t = to[t]; mir = to[g.mirror[used]]; sh = np.stack([s[used] for s in many])
@@ -335,5 +365,5 @@ def main(model, bodyfile, out, *people):
     if not os.path.exists(kept): R = ranges(g); pickle.dump(R, open(kept + '.new', 'wb')); os.replace(kept + '.new', kept)
     R = pickle.load(open(kept, 'rb'))
     if not people: g.become(g.V0); build(g, R, dict(neutral=True), out + '/face.bin')
-    for p in people: c = controls(p); g.become(g.V0); V = sculpt(g, head(g, c)[0], c); g.become(V); build(g, R, c, '%s/%s.bin' % (out, c['name']))
+    for p in people: c = controls(p); g.become(g.V0); V = sculpt(g, g.settle(head(g, c)[0]), c); g.become(V); build(g, R, c, '%s/%s.bin' % (out, c['name']))
 if __name__ == '__main__': main(*sys.argv[1:])

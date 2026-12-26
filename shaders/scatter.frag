@@ -4,6 +4,7 @@ in vec2 vUV; layout(location = 0) out vec4 o; uniform sampler2D uTex, uG0, uG1; 
 void main() {
     vec4 c = texelFetch(uTex, ivec2(gl_FragCoord.xy), 0); if (c.a <= 0.) { o = vec4(0.); return; }
     vec2 mm = uDir * vec2(uProj[0][0], uProj[1][1]) * (.0005 / c.a); vec3 s = c.rgb * uK[0].rgb, N = octDec(texelFetch(uG1, ivec2(gl_FragCoord.xy), 0).xy);
-    for (int i = 1; i < 13; i++) for (float g = -1.; g < 2.; g += 2.) { vec2 at = vUV + mm * (g * uK[i].w); vec4 t = textureLod(uTex, at, 0.); float z = (t.a - c.a) * 1000.; z = z * z; float same = smoothstep(-.45, .25, dot(N, octDec(textureLod(uG1, at, 0.).xy))); bool in_ = all(greaterThan(at, uBox.xy)) && all(lessThan(at, uBox.zw)); s += uK[i].rgb * mix(c.rgb, t.rgb, t.a > 0. && in_ ? exp(-z / vec3(14., 4., 2.)) * same : vec3(0.)); }
+    float rnd = ign(gl_FragCoord.xy + 5.588238 * mod(FRAME, 64.) + 37. * uLast);      // near by the samples lie a dozen pixels apart: each pixel takes them a little nearer or farther, else the two passes weave a cloth
+    for (int i = 1; i < 13; i++) for (float g = -1.; g < 2.; g += 2.) { float u = 1. + (fract(rnd + .25 * g) - .5) / float(i); vec2 at = vUV + mm * (g * uK[i].w * u * u); vec4 t = textureLod(uTex, at, 0.); float z = (t.a - c.a) * 1000.; z = z * z; float same = smoothstep(-.45, .25, dot(N, octDec(textureLod(uG1, at, 0.).xy))); bool in_ = all(greaterThan(at, uBox.xy)) && all(lessThan(at, uBox.zw)); s += uK[i].rgb * mix(c.rgb, t.rgb, t.a > 0. && in_ ? exp(-z / vec3(14., 4., 2.)) * same : vec3(0.)); }
     o = uLast > 0. ? vec4(s * max(texelFetch(uG0, ivec2(gl_FragCoord.xy), 0).rgb, .02), 0.) : vec4(s, c.a);      // the other half of the colour of the skin (light.frag), so that pores and freckles stay sharp
 }
