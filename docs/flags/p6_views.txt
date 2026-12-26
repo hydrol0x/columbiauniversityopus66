@@ -1,0 +1,23 @@
+# Views of docs/flags/P6.md: name light x y height yaw pitch field of view
+p6_01 overcast -61 -352.5 1.65 -90 9 60
+p6_01b overcast -57 -354.2 1.65 -150 4 62
+p6_01c overcast -40 -352.5 1.65 -90 9 66
+p6_01d overcast 21 -347.5 1.65 90 14 66
+p6_01e overcast -1.5 -347.5 1.65 90 14 66
+p6_02 overcast -29 -275.5 1.65 -160 2 66
+p6_02b overcast -43 -272.0 1.65 -90 12 70
+p6_02c overcast -64 -272.0 1.65 -90 12 70
+p6_02d overcast 7 -272.0 1.65 -90 12 70
+p6_02e overcast -18 -272.0 1.65 -90 12 70
+p6_03 overcast -317.5 4.0 1.65 -10 -6 66
+p6_03b overcast 24.5 -345.0 1.6 120 -22 55
+p6_03c overcast -328.5 -308 1.65 10 -6 66
+p6_04 overcast 30 -352.5 1.65 -90 9 66
+p6_05 overcast 37 -352.8 1.65 -90 9 66
+p6_06 overcast 97 -352.8 1.65 90 9 66
+p6_07 overcast -82.4 -434 1.65 -90 0 60
+p6_07b overcast 52 -343.9 1.65 192 0 68
+p6_08 overcast -65 -347.5 1.65 90 12 70
+p6_08b overcast 37 -347.5 1.65 90 12 70
+p6_09 overcast -61.5 -355.4 1.55 -100 -14 60
+p6_10 overcast -98.0 -343.9 1.65 115 -28 62

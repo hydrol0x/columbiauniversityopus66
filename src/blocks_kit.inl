@@ -88,8 +88,10 @@ int FENCE = p6::SPEAR;      // of the house being built
 void areaway(World& w, const Face& F, float a, float b, float d, Tint t, Rng& g, bool ra, bool rb) {
     if (b - a < 1.3f) return; auto gz = [&](float x, float y) { return gzAt(w, F, x, y); }; auto& m = w.st; const uint32_t hw0 = hash2(int(fp(F, a, 0, 0).x * 4) + 911, int(fp(F, a, 0, 0).y * 4) + 77);
     // the fence follows the fall of the pavement from corner to corner, in lengths of at most three metres, one of them with a gate
-    std::vector<vec3> line, walk; auto add = [&](float x, float y) { const float z = gz(x, std::min(y, -.2f)); line.push_back(fp(F, x, y, z)); walk.push_back(wp(F, x, y, z)); }; const int n = std::max(1, int((b - a) / (FENCE == p6::PIPE ? 1.9f : 3.f) + .5f)); if (ra) add(a, 0); for (int k = 0; k <= n; k++) add(a + (b - a) * k / n, -d); if (rb) add(b, 0);
-    const bool gate = (b - a) / n > 1.75f && hw0 % 100 < 74; p6::fence(w, line, t, gate ? (ra ? 1 : 0) + int((hw0 >> 8) % uint32_t(n)) : -1, ra, rb, FENCE); rk::strip(w, walk, 1.05f);
+    std::vector<vec3> line, walk; auto add = [&](float x, float y) { const float z = gz(x, std::min(y, -.2f)); line.push_back(fp(F, x, y, z)); walk.push_back(wp(F, x, y, z)); }; const int n = std::max(1, int((b - a) / (FENCE == p6::PIPE ? 1.9f : 3.f) + .5f)); if (ra) add(a, 0); add(a, -d);
+    std::vector<int> whole; for (int k = 0; k < n; k++) {      // where the pavement bends under a length it is broken once or twice more, so that the kerb neither hangs nor sinks
+        const float x0 = a + (b - a) * k / n, x1 = a + (b - a) * (k + 1) / n; const size_t from = line.size() - 1; std::function<void(float, float, int)> to = [&](float p, float q, int deep) { const float zp = gz(p, -d), zq = gz(q, -d); float off = 0; for (float t : {.25f, .5f, .75f}) off = std::max(off, std::fabs(gz(mixf(p, q, t), -d) - mixf(zp, zq, t))); if (off > .018f && deep < 3 && q - p > .5f) { to(p, (p + q) / 2, deep + 1); to((p + q) / 2, q, deep + 1); } else add(q, -d); }; to(x0, x1, 0); if (line.size() == from + 2) whole.push_back(int(from)); }
+    if (rb) add(b, 0); const bool gate = (b - a) / n > 1.75f && hw0 % 100 < 74 && !whole.empty(); p6::fence(w, line, t, gate ? whole[(hw0 >> 8) % whole.size()] : -1, ra, rb, FENCE); rk::strip(w, walk, 1.05f);
     areaFloor(w, F, a, b, d, hw0, .05f);
     { const float x = a + (b - a) * (.2f + .6f * ((hw0 >> 16) & 255) / 255.f); if (b - a > 1.8f) p6::drain(w, fp(F, x, -d * .62f, gz(x, -d * .62f) + .051f)); }
     float binAt = -99, tubAt = -99;
