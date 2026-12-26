@@ -19,7 +19,7 @@ void main() {
             vP = vN = vE = vec3(0.); vNow = vWas = vX = vec4(0.); vRow = float(who.y); vTint = vec3(1.);
 #endif
             return; }
-        a = texelFetch(uFar, ivec2(512 + gl_VertexID * 2, who.y), 0); uvec4 q = texelFetch(uFar, ivec2(513 + gl_VertexID * 2, who.y), 0); uv = vec2(q.x & 65535u, q.x >> 16) / 65535.; b = vec4(5., 4., 3., 0.); w = vec4(q.y & 255u, q.y >> 8 & 255u, q.y >> 16 & 255u, 0u) / 255.; x = vec4(10. + float(q.y >> 24), float(q.z & 255u), 255., 0.); tint = vec3(q.w & 255u, q.w >> 8 & 255u, q.w >> 16 & 255u) / 128.; layer += 40. * (1. + float(q.z >> 8 & 255u)); }
+        a = texelFetch(uFar, ivec2(512 + gl_VertexID * 2, who.y), 0); uvec4 q = texelFetch(uFar, ivec2(513 + gl_VertexID * 2, who.y), 0); uv = vec2(q.x & 65535u, q.x >> 16) / 65535.; b = vec4(5., 4., 3., 0.); w = vec4(q.y & 255u, q.y >> 8 & 255u, q.y >> 16 & 255u, 0u) / 255.; x = vec4(10. + float(q.y >> 24), float(q.z & 255u), 255., 0.); tint = vec3(q.w & 255u, q.w >> 8 & 255u, q.w >> 16 & 255u) / 128.; if (q.w >> 24 != 0u) tint *= tint * (3.1 * 128. * 128. / (255. * 255.)); /* as in strand.vert */ layer += 40. * (1. + float(q.z >> 8 & 255u)); }
     vec4 p = vec4(uintBitsToFloat(a.xyz), 1.); vec3 n = un(a.w), at = texelFetch(uBones, ivec2(264, row), 0).xyz; ivec4 k = ivec4(b + .5) * 3; if (eye) k = ivec4(15); vec4 A = vec4(0.), B = A, C = A; for (int i = 0; i < 4; i++) if (w[i] > 0.) { A += texelFetch(uBones, ivec2(k[i], row), 0) * w[i]; B += texelFetch(uBones, ivec2(k[i] + 1, row), 0) * w[i]; C += texelFetch(uBones, ivec2(k[i] + 2, row), 0) * w[i]; }
     vec3 P = at + vec3(dot(A, p), dot(B, p), dot(C, p)); vUV = vec3(uv, layer);
 #ifdef SHADOW

@@ -12,7 +12,7 @@ void main() {
         if (!gl_FrontFacing && dot(N, uCam.xyz - vP) < 0.) N = -N;
         if (kind == 12) { vec4 f = uintBitsToFloat(texelFetch(uFar, ivec2(4006, int(vRow + .5)), 0)); a = f.rgb * vTint; rough = .55; who = 105.; }
         else { ivec2 q = ivec2(gl_FragCoord.xy); int k = (q.x & 1) ^ (q.y & 1); if (c.a < .15 + .7 * .25 * (float((k * 2 + (q.y & 1) + int(mod(FRAME, 4.)) + int(vUV.x * 13.)) & 3) + fract(ign(floor(gl_FragCoord.xy * .5)) + floor(mod(FRAME, 4096.) * .25) * .6180340))) discard;      // as in strand.frag, for ownsoft.frag
-            bool cloth = texelFetch(uFar, ivec2(4005, int(vRow + .5)), 0).w != 0u && vUV.z < 79.5; rough = cloth ? .82 : .52; who = cloth ? 105. : c.a > .9 ? 102. : 102.375; if (!cloth) a = max(a, vec3(.0155, .0135, .012)); } }
+            bool cloth = texelFetch(uFar, ivec2(4005, int(vRow + .5)), 0).w != 0u && vUV.z < 79.5; rough = cloth ? .82 : .52; who = cloth ? 105. : c.a > .9 ? 102. : 102.375; if (!cloth) a = max(a, vec3(.0045, .0038, .0034)); } }
     else if (kind == 1) { float r = length(vE.yz) * 1000.; vec3 rim = uintBitsToFloat(texelFetch(uFar, ivec2(4002, int(vRow + .5)), 0).xyz); a = mix(mix(vec3(.003), rim * .8, smoothstep(1.8, 2.6, r)), vec3(.34, .29, .25), smoothstep(4.8, 6.4, r)); ao *= .55; rough = .12; who = 107.; }
     else if (kind > 1) { a = vec3(.16, .05, .04); ao *= .4; rough = .4; who = 105.; }
     o0 = vec4(sqrt(sat3(a)), ao); o1 = vec4(octEnc(N), rough, 0.); o2.b = who;
