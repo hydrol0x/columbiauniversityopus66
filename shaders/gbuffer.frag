@@ -306,12 +306,13 @@ void main() {
 #endif
     if (uKind == 1 && vC.a < 1.) { float e = floor(vE.x * 255. + .5); if ((e == 128. ? strand(.5, 1.) /* bulbs, stalks and the like have no rank: they fade */ : strand(clamp((e + .5) / 256., .004, .98), mix(.15, .6, smoothstep(.7, .2, vC.a)))) > vC.a) discard; }
     if (uKind == 2) {                                       // leaf cards
-        float layer = float(mat); vec2 ts = vUV * 1024., du = dFdx(vUV), dv = dFdy(vUV); bool twigs = mat == 8 || mat == 9; vec4 t = textureGrad(uLeaf, vec3(vUV, layer), du * (twigs ? .25 : 1.), dv * (twigs ? .25 : 1.)); float a = t.a; vec3 dx = dFdx(vP), dy = dFdy(vP);      // taken before anything is discarded: afterwards they are undefined, and some drivers then draw leaves in blocks of two pixels
+        float layer = float(mat); vec2 ts = vUV * 1024., du = dFdx(vUV), dv = dFdy(vUV); bool twigs = mat == 8 || mat == 9, few = false; float px = 1.; if (twigs) { px = twigStep(dFdx(ts), dFdy(ts)); few = twigFar(layer, px, ign(floor(gl_FragCoord.xy * .5) + 5.588 * mod(FRAME, 64.))); if (few) layer = 9.; } vec4 t = textureGrad(uLeaf, vec3(vUV, layer), du * (twigs ? .25 : 1.), dv * (twigs ? .25 : 1.)); float a = t.a; vec3 dx = dFdx(vP), dy = dFdy(vP);      // taken before anything is discarded: afterwards they are undefined, and some drivers then draw leaves in blocks of two pixels
         float lod = max(0., .5 * log2(max(dot(dFdx(ts), dFdx(ts)), dot(dFdy(ts), dFdy(ts))))); bool crown = mat < 3 || mat == 10 || (mat > 26 && mat < 33); a *= 1. + lod * .22; if (mat == 33 && vUV.y < .5) { t = textureGrad(uLeaf, vec3(vUV, layer), du * .5, dv * .5); a = t.a * (1. - .05 * min(lod, 4.)); }      // single shoots of yew keep their needles apart as long as a needle is as wide as a pixel
         if (twigs) {                                     // the finest bare twigs: twig.glsl
-            float px = twigStep(dFdx(ts), dFdy(ts)); vec4 q = twigOf(t, layer, px); vec2 slope = vec2(dFdx(q.z), dFdy(q.z));
-            if (!twigStands(q, t.a, layer, px, vUV, vec2(length(vec2(du.x, dv.x)), length(vec2(du.y, dv.y))), floor(vE.x * 255. + .5) + vI.z * 71., vE.w * smoothstep(.04, .22, abs(dot(normalize(cross(dx, dy)), V))))) discard;      // a card seen from its edge would be one dark line
-            N = twigRound(N, V, dx * slope.x + dy * slope.y, q); t.rgb = twigTone(t.b);
+            float d = twigDist(t, layer, few); vec4 q = twigOf(t, layer, few, d, px, twigAcross(d, dFdx(d), dFdy(d), dFdx(ts), dFdy(ts))); vec2 slope = vec2(dFdx(q.z), dFdy(q.z));
+            if (few) { vec4 c0 = uPrevVP * vec4(vP, 1.), c1 = uCurVP * vec4(vP, 1.); q.x *= twigCards(layer, px, vE.x, length((c1.xy / c1.w - c0.xy / c0.w) * uRes.xy) * .5); }
+            if (!twigStands(q, vE.w * smoothstep(.04, .22, abs(dot(normalize(cross(dx, dy)), V))), ign(gl_FragCoord.xy + 5.588 * mod(FRAME, 64.)))) discard;      // a card seen from its edge would be one dark line
+            N = twigRound(N, V, dx * slope.x + dy * slope.y, q); t.rgb = twigTone(q.y);
             o0 = vec4(sqrt(sat3(pow(t.rgb, vec3(2.2)) * tint * 1.45)), ao); o1 = vec4(octEnc(N), .8, 0); o2 = vec4(0, 0, 0, .35); return;      // round shoots: most of what the eye sees of each lies in its own shade
         }
         float far = smoothstep(1.4, 3.4, lod); vec2 cell = floor(ts / exp2(floor(lod + .5))) + floor(vE.x * 255. + .5) * 3.7 + vI.z * 71.;       // crowns: a grain as large as the pixel and fixed to the spray decides where the picture blurs, so an outline breaks up into single leaves and keeps its density at every distance

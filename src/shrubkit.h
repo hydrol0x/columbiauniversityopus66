@@ -12,6 +12,11 @@ inline float n3(vec3 p, int s) { return .5f * (noise2(p.x + 17.3f * s, p.y + p.z
 inline void vtx(Mesh& m, vec3 p, vec3 n, float u, float v, int layer, C3 c, float ao, float wind, float cov = 1, int id = 128) {
     Vtx x{}; x.p = p; x.n = packN(normalize(n)); x.u = u; x.v = v; x.c[0] = u8(c.r); x.c[1] = u8(c.g); x.c[2] = u8(c.b); x.mat = uint8_t(layer); x.ex[0] = uint8_t(id); x.ex[1] = u8(wind); x.ex[2] = u8(std::max(ao, .012f)); x.ex[3] = u8(cov); m.v.push_back(x);
 }
+// bare twigs (layers 8 and 9, tools/cook_twigs.py): a quarter of the sheet with its stem on the diagonal, folded along the stem, so that it is no flat fan. b: foot, L: length of the stem, s: across it, lift: how far the two wings rise, against L
+inline void twigCard(Mesh& m, vec3 b, vec3 d, vec3 s, float L, float lift, int layer, int tile, C3 c, vec3 n, float ao, float wind, float keep, int id) {
+    const uint32_t o = uint32_t(m.v.size()); const float U = (tile & 1) * .5f + .002f, V = (tile >> 1) * .5f + .002f, S = .496f; const vec3 up = cross(s, d), mid = b + d * (L * .5f); const vec3 q[4] = {b, mid + s * (L * .5f) + up * (L * lift), b + d * L, mid - s * (L * .5f) + up * (L * lift)}; const float u[4] = {0, 1, 1, 0}, v[4] = {1, 1, 0, 0};
+    for (int k = 0; k < 4; k++) vtx(m, q[k], n + (q[k] - mid) * (.25f / std::max(.1f, L)), U + S * u[k], V + S * v[k], layer, c, ao, wind, keep, id); for (uint32_t i : {0u, 1u, 2u, 0u, 2u, 3u}) m.i.push_back(o + i);
+}
 // one spray: grows from b along d, seg pieces, tip falling over by `droop`, darker towards its foot because that lies inside the bush
 inline void spray(Mesh& m, vec3 b, vec3 d, vec3 s, vec3 n, float L, float W, int layer, int tile, int seg, float droop, C3 c0, C3 c1, float a0, float a1, float wind) {
     uint32_t o = uint32_t(m.v.size()); const bool plume = layer == L_DRY && tile == 1; const float U = (tile & 1) * .5f + (plume ? .11f : .003f), V = (tile >> 1) * .5f + .003f, S = .494f, Su = plume ? .28f : S; const bool whole = layer > 2 && layer < L_TWIG; vec3 up = cross(s, d); if (dot(up, n) < 0) up = up * -1.f;
