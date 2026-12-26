@@ -5,6 +5,8 @@
 #include "frontkit.h"
 #include "blocks.h"
 #include "shops.h"
+#include <algorithm>
+void lenfestHall(World& w, const Building& b); bool lenfestRoof(const Building::Surf& s);      // Lenfest Hall is part of the shell of the School of Social Work (b_p5_lenfest.cpp)
 using namespace fk;
 namespace {
 const Tint WS{226, 222, 212}, DKS{58, 60, 60}; const Mat ST = M_LIMESTONE;
@@ -88,8 +90,8 @@ void whittier(World& w) { Count cn(w, "whittier");
 }
 // ---- School of Social Work ---------------------------------------------------------------------------------------------------------------
 void socialWork(World& w) { Count cn(w, "socialWork");
-    Building* b0 = hero(w, 1087901); if (!b0) return; b0->hero = true; const Tint P{232, 226, 214}, PD{210, 202, 188}, PL{240, 236, 226}, GR{150, 176, 164}, MET{146, 142, 138}; const Mat M = M_LIMESTONE; roofs(w, *b0, M_CITYROOF, {150, 148, 142}, {216, 192, 170});
-    const std::vector<vec2> H{{67.8f, 70.7f}, {62.3f, 66.0f}, {56.2f, 59.8f}, {50.4f, 54.0f}, {45.2f, 48.4f}, {40.2f, 43.4f}, {35.2f, 38.4f}, {30.2f, 33.2f}, {24.9f, 28.3f}}; for (auto& q : facesDown(*b0, .7f)) { Front F(w, q); const float L = F.len(), off = q.z1 > 70 ? 0 : q.z1 > 65 ? 0 : -100; const int s = sideOf(q.f); std::vector<Op> o; if (L > 4 && q.z1 - q.z0 > 4) { int n = std::max(1, int(L / 4.6f)); for (int k = 0; k < n; k++) for (auto& h : H) { float x = L * (k + .5f) / n; if (h.y < q.z1 - .5f && h.x > q.z0 + .3f && h.x > F.ground(x) + .7f) o.push_back({x, 1.05f, h.x, h.y}); } if (q.z1 > 76) for (int k = 0; k < n; k++) o.push_back({L * (k + .5f) / n, 1.05f, 73.0f, 75.6f}); }
+    Building* b0 = hero(w, 1087901); if (!b0) return; b0->hero = true; lenfestHall(w, *b0); Building sc = *b0; sc.surf.erase(std::remove_if(sc.surf.begin(), sc.surf.end(), [](const Building::Surf& s) { return lenfestRoof(s); }), sc.surf.end()); const Tint P{232, 226, 214}, PD{210, 202, 188}, PL{240, 236, 226}, GR{150, 176, 164}, MET{146, 142, 138}; const Mat M = M_LIMESTONE; roofs(w, sc, M_CITYROOF, {150, 148, 142}, {216, 192, 170});
+    const std::vector<vec2> H{{67.8f, 70.7f}, {62.3f, 66.0f}, {56.2f, 59.8f}, {50.4f, 54.0f}, {45.2f, 48.4f}, {40.2f, 43.4f}, {35.2f, 38.4f}, {30.2f, 33.2f}, {24.9f, 28.3f}}; for (auto& q : facesDown(sc, .7f)) { Front F(w, q); const float L = F.len(), off = q.z1 > 70 ? 0 : q.z1 > 65 ? 0 : -100; const int s = sideOf(q.f); std::vector<Op> o; if (L > 4 && q.z1 - q.z0 > 4) { int n = std::max(1, int(L / 4.6f)); for (int k = 0; k < n; k++) for (auto& h : H) { float x = L * (k + .5f) / n; if (h.y < q.z1 - .5f && h.x > q.z0 + .3f && h.x > F.ground(x) + .7f) o.push_back({x, 1.05f, h.x, h.y}); } if (q.z1 > 76) for (int k = 0; k < n; k++) o.push_back({L * (k + .5f) / n, 1.05f, 73.0f, 75.6f}); }
         F.wall(0, L, q.z0, q.z1, o, M, P, .24f, 0, .9f); for (auto& a : o) { const float zt = a.z1 - .95f; F.win("win_pair", {a.x, a.hw, a.z0, zt}, .18f, GR); F.win("win_pair", {a.x, a.hw, zt, a.z1}, .18f, GR); if (a.z0 > 67 && a.z0 < 68) F.box(a.x - a.hw, a.x + a.hw, -.02f, .1f, 66.0f, 67.8f, M_PAINT, MET, 8 | 48); }
         for (float z : {34.0f, 48.9f, 60.6f}) if (z > q.z0 && z < q.z1 - 2 && L > 1) { F.band(z, .5f, .22f, M, PL); F.box(0, L, -.02f, .02f, z + .5f, z + 1.6f, M, PD, 8 | 48); } if (L > 2 && q.z1 - q.z0 > 3) { F.band(q.z1 - 1.5f, .3f, .14f, M, PL); if (s != 2) for (float x : {.55f, L - .55f}) F.box(x - .55f, x + .55f, -.12f, .02f, std::max(q.z0, F.ground(x) - .5f), q.z1, M, P, 8 | 32); } (void)off; }
     boxW(w, {160.f, 341.f, 76}, {166.f, 356.f, 80.2f}, M_PAINT, {168, 172, 172}, 16); boxW(w, {186.f, 324.f, 78}, {206.f, 329.f, 81.5f}, M_PAINT, {168, 172, 172}, 16);
