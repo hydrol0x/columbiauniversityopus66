@@ -7,7 +7,7 @@ void plainStep(MeshBuilder& b, size_t v0);      // stonework.cpp
 using namespace tc;
 namespace {
 const Mat BM = M_BRICK_HALL;
-const Tint BK{227, 212, 210}, BKD{207, 191, 190}, ST{190, 164, 168}, STD{166, 142, 146}, STX{120, 100, 104}, STL{206, 184, 188}, DKF{44, 36, 34}, SLT{250, 252, 255}, GUT{52, 54, 58}, LEAD{132, 140, 150}, VRD{255, 255, 255};
+const Tint BK{230, 215, 194}, BKD{210, 194, 176}, ST{193, 168, 156}, STD{168, 146, 135}, STX{122, 103, 97}, STL{208, 188, 176}, DKF{44, 36, 34}, SLT{250, 252, 255}, GUT{52, 54, 58}, LEAD{132, 140, 150}, VRD{255, 255, 255};
 const float YW = 231.5f, YP = 230.5f, YA = 233.4f, BAY[5] = {38.4f, 45.05f, 51.75f, 58.45f, 65.15f}, PIER[7] = {35.05f, 41.75f, 48.35f, 55.15f, 61.85f, 68.55f, 76.55f};
 Op op(float a, float z0, float z1, float W, int k = 0, float r = 0) { return {a, z0, z1, W / 2, k, r}; }
 
