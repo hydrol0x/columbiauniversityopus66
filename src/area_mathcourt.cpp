@@ -29,7 +29,7 @@ void rampRails(World& w) {
 }
 // limestone at the edge of the terrace: a balustrade of six balusters between two panelled piers west of the ramp, a single pier east of it
 void terraceEdge(World& w) {
-    MeshBuilder& m = w.st; const Tint LS{212, 205, 190}, LD{193, 185, 170}; const float Y = 62.36f, z = w.groundZ(-88.f, 63.3f);
+    MeshBuilder& m = w.st; const Tint LS{212, 205, 190}, LD{193, 185, 170}; const float Y = 62.03f, z = w.groundZ(-88.f, 63.3f);
     auto pier = [&](float x) {
         const float R[][3] = {{.36f, -.9f, 0}, {.36f, .17f, 0}, {.345f, .19f, 1}, {.30f, .23f, 1}, {.29f, .25f, 1}, {.29f, .84f, 1}, {.305f, .86f, 1}, {.305f, .885f, 1}, {.345f, .93f, 1}, {.365f, .94f, 1}, {.365f, 1.005f, 1}, {.35f, 1.02f, 1}};
         for (int q = 0; q < 4; q++) { m.frame({x, Y, z}, q * PI / 2); for (size_t k = 0; k + 1 < sizeof R / sizeof R[0]; k++) { m.tint = R[k][2] > 0 ? LS : LD; const float a = R[k][0], b = R[k + 1][0]; if (std::fabs(R[k][1] - .25f) > .01f) { m.quad({-a, -a, R[k][1]}, {a, -a, R[k][1]}, {b, -b, R[k + 1][1]}, {-b, -b, R[k + 1][1]}, M_LIMESTONE); continue; }
