@@ -58,6 +58,8 @@ void groundPatches(World& w) {
     for (auto& q : SCRAPS) merge(q.from, q.to, q.x0, q.y0, q.x1, q.y1);
     // the walk below the overhang of Fairchild, a hole in the city's plan: the slabs and bands of the plaza go on to a band of brick along the wall (tour 688, 704, kid 1176). It was a sheet laid over the ground, whose own bands and borders showed in it as black bars (77, 79, 80)
     { auto z = [](float, float) { return 46.28f; }; patch("panel", 49.15f, 127.41f, 51.15f, 161.2f, z); patch("bandx", 51.15f, 127.41f, 52.4f, 161.2f, z); for (vec2 q : {vec2{127.41f, 128.45f}, vec2{131.13f, 132.16f}, vec2{134.64f, 135.67f}, vec2{138.15f, 139.18f}, vec2{141.66f, 142.69f}, vec2{145.38f, 146.41f}, vec2{148.88f, 149.92f}, vec2{156.12f, 157.15f}, vec2{159.42f, 160.45f}}) patch("bandy", 48.0f, q.x, 52.4f, q.y, z); }
+    // the walk along the Northwest Corner Building goes on level into the passage under it, one concrete (54); it stopped at a step of up to 6 cm
+    patch("concrete", -98.4f, 184.0f, -90.6f, 185.36f, [](float x, float y) { return mixf(mixf(47.05f, 46.96f, clampf((x + 97.6f) / 2.4f, 0, 1)), 47.02f, clampf((y - 184) / 1.36f, 0, 1)); }, 1e9f, .8f);
     // beside the landing slabs of the two side stairs of Low Plaza: no sliver of stone along the eastern one, brick up to the foot of the pier at the western
     merge("palestone", "brick", 51.86f, -73.98f, 52.02f, -68.74f); patch("brick", -52.62f, -73.74f, -52.05f, -72.98f, [&w](float x, float) { return w.groundZ(x, -72.9f); });
     // the way to the steps of Philosophy: cast slabs up to the first step, beside it lawn and bushes against the wall, no path (113 to 115; kid 1750)
