@@ -177,11 +177,10 @@ They are sorted by the fault behind them, so that a fault is mended at its cause
 
 | No. | What is wrong | State |
 |---|---|---|
-| 35 | tub and clipped ball: coarse leaves | |
+| 35 | tub and clipped ball: coarse leaves | done by side B on claude/trees, not landed yet |
 | 44 | shrub with leaves in all colours, flat | mended on panes60, seen in a picture |
-| 67 | planter with yellow paper leaves, coarse grille | leaves right, were too pale; darker now, new picture to come |
-| 121 | ground cover lime green | |
-
+| 67 | planter with yellow paper leaves, coarse grille | side B has made it anew on claude/trees and lands it; ours, darker, stands until then |
+| 121 | ground cover lime green | done by side B on claude/trees, not landed yet |
 ## H. Buildings and areas that need more shape
 
 **TAKEN by side B, 26 Dec; begins after the first online release and the trees and plants** (7 places)
