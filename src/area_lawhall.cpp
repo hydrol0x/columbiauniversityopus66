@@ -7,7 +7,7 @@ const float XG = 162.85f, FL = 50.12f, CE = 53.20f, ENT = -64.9f, YN = -55.72f, 
 struct Hall {
     MeshBuilder& m; std::vector<vec4> lamps;
     void lit(size_t v0, float k = 1) { for (size_t i = v0; i < m.v.size(); i++) { auto& v = m.v[i]; const vec3 n = unpackN(v.n); float e = .035f; for (auto& l : lamps) { const vec3 d = vec3{l.x, l.y, l.z} - v.p; const float r2 = dot(d, d); if (r2 < 40) e += l.w * std::max(.02f, dot(d, n) / std::sqrt(r2 + .01f)) / (r2 + .22f); }
-        const float corner = 1 - .35f * std::exp(-(v.p.z - FL) * 5) - .25f * std::exp(-(CE - v.p.z) * 4), day = .30f * std::exp((XG - v.p.x) * .42f) * (n.x < -.5f ? 1.f : n.z > .5f ? .9f : .45f); v.ex[0] = uint8_t(255 * std::sqrt(clampf(.075f * k * corner * (1 - std::exp(-1.5f * e)), 0, 1))); v.ex[1] = uint8_t(255 * std::sqrt(clampf(day * corner, .003f, 1))); v.ex[2] = v.ex[3] = 0; } }
+        const float corner = 1 - .35f * std::exp(-(v.p.z - FL) * 5) - .25f * std::exp(-(CE - v.p.z) * 4), day = .55f * std::exp((XG - v.p.x) * .42f) * (n.x < -.5f ? 1.f : n.z > .5f ? .9f : .45f); v.ex[0] = uint8_t(255 * std::sqrt(clampf(.075f * k * corner * (1 - std::exp(-1.5f * e)), 0, 1))); v.ex[1] = uint8_t(255 * std::sqrt(clampf(day * corner, .003f, 1))); v.ex[2] = v.ex[3] = 0; } }
     void face(vec3 a, vec3 b, vec3 c, vec3 d, Tint t, float cell = .42f) { const size_t v0 = m.v.size(); m.tint = t; const int nu = std::max(1, int(length(b - a) / cell + .5f)), nv = std::max(1, int(length(d - a) / cell + .5f)); auto P = [&](int i, int j) { const float u = float(i) / nu, q = float(j) / nv; return mix(mix(a, b, u), mix(d, c, u), q); }; for (int j = 0; j < nv; j++) for (int i = 0; i < nu; i++) m.quad(P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1), M_SASH); lit(v0); }
     void wall(vec2 a, vec2 b, float z0, float z1, Tint t, float cell = .42f) { face({a.x, a.y, z0}, {b.x, b.y, z0}, {b.x, b.y, z1}, {a.x, a.y, z1}, t, cell); }      // seen with a at the left
     void box(vec3 a, vec3 b, Tint t, int skip = 0) { const size_t v0 = m.v.size(); m.tint = t; m.box(a, b, M_SASH, skip); lit(v0); }
@@ -16,7 +16,7 @@ struct Hall {
 };
 void build(World& w) {
     auto& m = w.st; m.frame({0, 0, 0}); Hall h{m, {}};
-    const Tint BEIGE{206, 190, 162}, OCHRE{214, 164, 70}, BOARD{190, 198, 186}, BARE{214, 204, 188}, CEIL{216, 204, 186}, FLOOR{168, 154, 134};
+    const Tint BEIGE{206, 190, 162}, OCHRE{206, 160, 88}, BOARD{190, 198, 186}, BARE{214, 204, 188}, CEIL{216, 204, 186}, FLOOR{168, 154, 134};
     // small lamps let into the ceiling in rows of 1.7 m
     std::vector<vec3> can; for (float x : {164.1f, 165.8f, 167.5f, 169.2f}) for (float y = -72.4f; y < YN; y += 1.7f) { if (y < -68.0f && x > 163.5f && x < 170) { if (x > 164.5f) continue; } if (y > -59.6f && x > 164) continue; can.push_back({x, y, CE}); }
     for (auto& c : can) h.lamps.push_back({c.x, c.y, CE - .25f, .52f}); h.lamps.push_back({170.1f, -66.35f, 51.95f, .85f}); h.lamps.push_back({168.2f, -61.5f, 52.2f, .9f});      // the lamp on the console; something bright round the corner on the ochre wall
@@ -44,7 +44,7 @@ void build(World& w) {
     { const float A = -43.42f, B = YN, X = 169.6f; h.lamps.clear(); std::vector<vec3> c2; for (float x : {164.3f, 166.4f, 168.5f}) for (float y = B + 1.1f; y < A; y += 2.05f) { c2.push_back({x, y, CE}); h.lamps.push_back({x, y, CE - .25f, .62f}); }
       h.face({XG, B, FL}, {X, B, FL}, {X, A, FL}, {XG, A, FL}, {110, 104, 92}, .6f); h.face({XG, A, CE}, {X, A, CE}, {X, B, CE}, {XG, B, CE}, CEIL, .6f); h.wall({X, A}, {X, B}, FL, CE, BEIGE, .45f); h.wall({X, B}, {XG, B}, FL, CE, BARE, .5f); h.wall({XG, A}, {X, A}, FL, CE, BARE, .5f);
       for (auto& c : c2) { size_t v0 = m.v.size(); m.tint = {255, 240, 212}; std::vector<vec3> d; for (int q = 13; q >= 0; q--) d.push_back({c.x + .095f * std::cos(q * PI / 7), c.y + .095f * std::sin(q * PI / 7), CE - .003f}); m.poly(d, M_SASH); h.glow(v0, .40f); }
-      Rng g(43); const Tint BK[6] = {{112, 44, 36}, {52, 62, 84}, {150, 128, 88}, {60, 76, 58}, {142, 134, 120}, {86, 58, 42}};
+      Rng g(43); const Tint BK[6] = {{104, 62, 50}, {70, 72, 80}, {146, 130, 100}, {76, 80, 68}, {150, 142, 128}, {92, 72, 56}};
       for (float y : {-46.2f, -48.3f, -50.4f, -52.5f}) { h.box({165.7f, y - .24f, FL}, {169.0f, y + .24f, FL + .10f}, {92, 74, 54}); h.box({165.66f, y - .27f, FL}, {165.72f, y + .27f, FL + 2.12f}, {150, 116, 78}); h.box({165.7f, y - .25f, FL + 2.06f}, {169.0f, y + .25f, FL + 2.12f}, {118, 92, 64}); h.box({165.75f, y - .02f, FL + .1f}, {169.0f, y + .02f, FL + 2.06f}, {64, 54, 42});
           for (int k = 0; k < 6; k++) { const float z = FL + .12f + k * .325f; h.box({165.72f, y - .24f, z - .02f}, {169.0f, y + .24f, z}, {118, 92, 64}, 1 | 2); for (int e = 0; e < 2; e++) for (float x = 165.78f; x < 168.8f;) { const float l = g.range(.10f, .34f); if (g.f() < .86f) { const float b = y + (e ? .03f : -.21f); h.box({x, b, z}, {x + l, b + .18f, z + g.range(.20f, .27f)}, BK[g.i(6)], 16); } x += l + .004f; } } }
       h.box({163.9f, -54.9f, FL + .71f}, {165.0f, -53.3f, FL + .75f}, {150, 112, 74}); for (float x : {163.96f, 164.88f}) for (float y : {-54.84f, -53.42f}) h.box({x, y, FL}, {x + .06f, y + .06f, FL + .71f}, {120, 90, 60}); }

@@ -34,9 +34,10 @@ Sources: Flickr 35969197650 (April 2017, square on, the measure of most sizes), 
 - Canopy: edge .46 m high in the middle and .76 at the corners in one even curve, coarse and dark with chalk below the joints; two joints lengthwise, one across; lamps in quincunx 2.67 m apart; behind a joint the soffit runs on, flush, under the tower with five lamps more.
 - Column upright (it leaned by 2.2 m), 1.05 m wide tapering to .79; the stair a free slab with seven risers that starts 1.7 m further west, a deep landing before the doors; three rails.
 - Shaft 1.34 to 1.53 m, plate an oval of 2.85 x 1.95 m, box ties at three heights.
-- Statue: modelled anew, see `tools/blender/b_statues.py`.
+- Behind the panes beside the doors stands a hall with its own light (`src/area_lawhall.cpp`): board wall under the library's name, ochre wall, round pillar, lamp on a console, bare wall with the white rail of a stair. Places along the front after the photographs of 2017 and 2013. Guess: how deep things stand, the floor, the console, the library's shelves further north.
+- Statue: modelled anew, see `tools/blender/b_statues.py`; compared with four photographs. Guess: the whole back, where the patches of the patina lie. Mane tips and the eastern thigh are 10 to 20 cm out.
 - Side door: dark green-grey panes and an off-white wall (2017, 2019) instead of yellow.
-- Open: ivy on the trough is a full cushion in summer (planting); the reading gallery to the north is seen from its side only.
+- Open: the reading gallery to the north is seen from its side only.
 
 ## 124: the lane beside Casa Italiana
 
@@ -48,8 +49,16 @@ Sources: Commons "Columbia Law School ... (48170357816)", June 2019, CC BY 2.0 (
 
 - Real: the east side is an OPEN row of battered concrete piers, about 1.0 m across the avenue and .35 m along it, under a beam 1 m deep with trapezoid brackets at both ends; behind it the pavement and a back wall, red-orange from the second bay on, with a strip of dark glass above. Amber globes, one in each bay on the beam, two on the back wall, one on the end pier. A flat, even, dark soffit with quiet warm discs. Edge panels that lean outwards, tan, streaked with rust, coping of the same colour; the edge ends 1.5 m past the pier in a slanting cut.
 - Ours: a closed wall by the kerb, square posts with a painted base, a blotched soffit into which the lamps burn white circles, pale upright panels, lamps that throw the shadow of the first pier on the walls in daylight.
+- Built: piers up to the soffit with brackets before their heads, beams set back, even cast stone; a red wall in the light of its own globes, by day too (the lamps of the campus are off then, so the light is in the paint); dark glass with some dull yellow panes; an even soffit; the bank walls to the west without stains that stop at joints.
+- Guess: walls and coping of the bank west of the avenue, the block that ends the wall by the west stair, the post at the south end of the back wall, which panes are lit.
 - West side: no photograph later than 1963, which shows piers of the same kind with the same bracket. Places and thickness stay as measured in the film of October 2023; taper and bracket after 1963.
 
+## New bake
+
+The baked light in the repository is older than these changes. It is out of date in the underpass (its east side is open now), in the yard behind Schermerhorn (new ground and walls), and under and round the canopy and the statue of the Law School (42 cm higher).
+
 ## For the rooms
+
+- Law School, plaza storey: from y -73.10 to -43.42 the panes of the west front are clear now (`World::gl`), with a lit set behind them (`ex[2]` 0, x 162.85 to 170.6), which is left out while the true rooms are shown. Windows there may have a `glass` of .80 or more. The panes stop a walker; the doors stand where they stood.
 
 - Law School, plaza doors: place, clear opening, sill and hinges unchanged. The glass over them is now .34 m higher (soffit 53.22 instead of 52.88), so a ceiling at 52.60 behind it can be seen from outside; the leaves show one pane without a middle rail.

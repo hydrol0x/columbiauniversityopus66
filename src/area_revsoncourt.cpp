@@ -31,7 +31,7 @@ const Island ISLE[2] = {{164.20f, {-7.55f, -5.75f, -2.40f, -.65f, .68f, 1.80f, 1
 const Tint REST{196, 186, 174};
 const float TIER = .335f, GO = .40f, COPING = .29f;
 void bedSoil(World& w, const Island& s) {
-    const Plan q = inset(s.p, COPING - .22f); auto a = chain(q, false), b = chain(q, true); const float z = LF + 3 * TIER - .026f; auto& g = w.ground["ivy"]; auto Q = [&](vec3 p0, vec3 p1, vec3 p2, vec3 p3) { g.push_back({p0, p1, p2}); g.push_back({p0, p2, p3}); };
+    const Plan q = inset(s.p, COPING - .03f); auto a = chain(q, false), b = chain(q, true); const float z = LF + 3 * TIER - .026f; auto& g = w.ground["ivy"]; auto Q = [&](vec3 p0, vec3 p1, vec3 p2, vec3 p3) { g.push_back({p0, p1, p2}); g.push_back({p0, p2, p3}); };
     Q({s.cx - a[0].x, a[0].y, z}, {s.cx + a[0].x, a[0].y, z}, {s.cx + b[0].x, b[0].y, z}, {s.cx - b[0].x, b[0].y, z});
     for (size_t k = 1; k + 1 < a.size(); k++) for (int e = 0; e < 2; e++) { const float S = e ? -1.f : 1.f; vec3 p[4] = {{s.cx + S * a[k].x, a[k].y, z}, {s.cx + S * a[k + 1].x, a[k + 1].y, z}, {s.cx + S * b[k + 1].x, b[k + 1].y, z}, {s.cx + S * b[k].x, b[k].y, z}}; if (e) std::swap(p[0], p[1]), std::swap(p[2], p[3]); Q(p[0], p[1], p[2], p[3]); }
 }
@@ -89,7 +89,7 @@ void lane(World& w) {
     { Side f(w, {158.4f, -12.60f}, {158.4f, -10.3f}); f.face(0, f.L, LF, 48.42f, 0, WALL, 48.8f); f.top(0, f.L, 0, .3f, 48.42f, WALL); }
     // the area before Casa's front, west of its door: older and deeper
     m.tint = WALL; m.box({158.10f, -14.5f, 44.9f}, {158.4f, -10.3f, D + .02f}, M_PRECAST, 2 | 16); m.box({153.8f, -14.5f, 44.9f}, {154.2f, -10.3f, D + .02f}, M_PRECAST, 16); m.box({149, -14.7f, 44.9f}, {153.9f, -14.4f, D + .10f}, M_PRECAST, 16); m.tint = {};
-    for (auto& s : ISLE) island(w, s);
+    for (auto& s : ISLE) { island(w, s); w.lights.push_back({{s.cx + 1.6f, .5f * (s.p.y0 + s.p.y1) - 3.2f, LF + 2.6f}, 8, {1.f, .80f, .56f}, 34, 0, 5}); w.lights.push_back({{s.cx + 1.6f, .5f * (s.p.y0 + s.p.y1) + 3.2f, LF + 2.6f}, 8, {1.f, .80f, .56f}, 34, 0, 5}); }      // what the long pale wall throws back of the lanterns' light
     // pots with clipped cones beside the wall, round balls behind the northern island, a white bench
     for (vec3 q : {vec3{167.05f, 1.55f, .38f}, vec3{167.0f, 7.2f, .34f}}) { m.tint = {168, 160, 156}; const float r = q.z; m.lathe({{r * .66f, 0}, {r * .92f, .42f}, {r, .43f}, {r, .52f}, {r * .88f, .52f}, {r * .84f, .47f}, {0, .47f}}, 20, {q.x, q.y, LF}, M_PRECAST); }
     for (vec2 q : {vec2{162.6f, 19.9f}, vec2{164.6f, 20.4f}, vec2{166.3f, 20.0f}}) { m.tint = {150, 118, 104}; m.lathe({{.20f, 0}, {.27f, .34f}, {.30f, .35f}, {.30f, .42f}, {.26f, .42f}, {.25f, .38f}, {0, .38f}}, 18, {q.x, q.y, LF}, M_TERRACOTTA); }
