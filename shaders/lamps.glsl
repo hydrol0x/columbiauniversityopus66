@@ -7,7 +7,7 @@ vec3 moonSky(vec3 D, float clear) {      // a grey ball lit by the sun from wher
 }
 float lampThrow(float kind, float down) {      // against a lamp that shines alike to all sides; down: 1 straight below
     if (kind > 6.5) kind = 2.; if (kind > 5.5) return .654 * mix(.55, 1.12, smoothstep(-.9, .1, down)); if (kind > 4.5) kind = 1.; if (kind > 3.5) return 0.; if (kind > 2.5) return 2.6 * smoothstep(.05, .5, -down) * (uYear.x > .952 || uYear.x < .235 ? 0. : 1.);      /* the basins are dry and dark from the middle of December to the end of March (the days are a guess) */
-    return kind > 1.5 ? smoothstep(.02, .24, down) * mix(2.3, 1.9, smoothstep(.35, 1., down)) : mix(.55, 1.12, smoothstep(-.9, .1, down));      // under a cap a little less goes up
+    return kind > 1.5 ? smoothstep(-.06, .48, down) * mix(1.95, 1.5, smoothstep(.35, 1., down)) /* it goes out slowly over the last thirty degrees below the level of the lamp: cut off within thirteen, it drew a straight line across every house */ : mix(.55, 1.12, smoothstep(-.9, .1, down));      // under a cap a little less goes up
 }
 float lampDepth(vec2 u, vec2 tile, float R, float map) { vec2 p = (tile + clamp(u, .5 / R, 1. - .5 / R)) * R / 2048.; return textureLod(uSM, vec3(p, map), 0.).r; }
 // share of the lamp seen from P; x for anything solid, y what still comes through leaves
@@ -17,7 +17,8 @@ vec2 lampSeen(vec3 P, vec3 N, vec3 C, float reach, vec4 l2, float rnd, bool crow
     float w, c; vec2 u; if (A.z >= A.x && A.z >= A.y) { w = A.z; c = D.z > 0. ? 4. : 5.; u = vec2(D.z > 0. ? -D.x : D.x, D.y); } else if (A.x >= A.y) { w = A.x; c = D.x > 0. ? 0. : 1.; u = vec2(D.x > 0. ? -D.y : D.y, D.z); } else { w = A.y; c = D.y > 0. ? 2. : 3.; u = vec2(D.y > 0. ? D.x : -D.x, D.z); }
     const float n = .36; if (w < n + .02) return vec2(1., 0.); float f = reach + 1.; u = u / (w * 1.06) * .5 + .5; float t = first + c, row = 2048. / R; vec2 tile = vec2(mod(t, row), floor(t / row)); float s = 0., thr = 0.;
     float rad = (map < .5 ? 2.2 : 1.1) / R, K = f * n / (f - n), z0 = f / (f - n);      // depth = z0 - K / w
-    for (int i = 0; i < 2; i++) { float d = lampDepth(u + vogel(i, 2, rnd) * rad, tile, R, map), b = K / max(z0 - d, 1e-5); if (crown) { float in_ = w - .12 - b; if (in_ <= 0.) s += .5; else thr += .5 * exp(-in_ * .9); } else s += b > w - .03 - w * w * .0012 ? .5 : 0.; }
+    int n2 = map < .5 ? 4 : 2; float one = 1. / float(n2);      /* with two looks the edges of shadows broke up into black grains while one walked */
+    for (int i = 0; i < 4; i++) { if (i >= n2) break; float d = lampDepth(u + vogel(i, n2, rnd) * rad, tile, R, map), b = K / max(z0 - d, 1e-5); if (crown) { float in_ = w - .12 - b; if (in_ <= 0.) s += one; else thr += one * exp(-in_ * .9); } else s += b > w - .03 - w * w * .0012 ? one : 0.; }
     return mix(vec2(1., 0.), vec2(s, thr), l2.y);
 }
 vec3 lampLight(vec3 P, vec3 N, vec3 V, vec3 alb, vec3 T, vec3 f0, float a, float metal, int cls, bool crown, float ao, float rnd) {
