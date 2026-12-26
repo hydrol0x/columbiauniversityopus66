@@ -66,7 +66,7 @@ runs the same without the step that draws the depth of nearby buildings first. T
 | O | Clothes of the walker: by season, summer, autumn, winter |
 | B, K | The walker's body on and off, their backpack on and off |
 | Gamepad | Left stick walks, right stick looks, A jumps, B crouches, right trigger jogs, left stick pressed sprints, Y changes the camera |
-| Tab (in the browser U) | Jump between places: College Walk, Low steps, Alma Mater, Butler, the chapel, Broadway and so on |
+| Tab (in the browser Y) | Jump between places: College Walk, Low steps, Alma Mater, Butler, the chapel, Broadway and so on |
 | 1 to 6 | Overcast December, golden hour in November, clear midday in September, dusk with lamps lit, June afternoon, blue hour after the overcast |
 | F, then E and Q | Fly, up and down |
 | T | Put on or take off the winter covers: film and burlap round the hedges and shrubs (off at the start) |
