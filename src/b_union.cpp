@@ -77,7 +77,7 @@ void south(World& w) {
 void west(World& w) {
     Fr F(w, 3, XW); const float y0 = YS, y1 = YC, c = 238.6f; F.eave = 0;
     { std::vector<Op> d{op(c, 35.9f, 37.9f, 2.6f, 2, .95f)}; storey(F, L, y0, y1, 33.6f, 40.1f, {{"un_2g", 242.6f, 37.0f}, {"un_2g", 234.8f, 37.0f}}, 0, d); door(F, c, 2.3f, 36.15f, 37.85f, .85f, .05f); steps(F, c, 1.7f, 35.6f, 36.15f, .1f); }
-    F.mould(y0, y1, STR, 40.1f, SM, ST); storey(F, L, y0, y1, 40.1f, 47.9f, {{"un_2h", c, 41.0f}, {"un_2h", c, 44.7f}}); for (float a : {235.0f, 242.7f}) oriel(F, a, .95f, 1.6f, .75f, 39.0f, 40.4f, 40.7f, 47.2f, "un_or2w", "un_or1w", .6f);
+    F.mould(y0, y1, STR, 40.1f, SM, ST); for (float z : {40.1f, 44.0f}) storey(F, L, y0, y1, z, z + 3.9f, {{"un_2h", c, 41.0f}, {"un_2h", c, 44.7f}}); for (float a : {235.0f, 242.7f}) oriel(F, a, .95f, 1.6f, .75f, 39.0f, 40.4f, 40.7f, 47.2f, "un_or2w", "un_or1w", .6f);
     F.mould(y0, y1, STR, 47.9f, SM, ST); storey(F, L, y0, y1, 47.9f, 51.3f, {{"un_2", 234.9f, 48.5f}, {"un_2h", c, 48.5f}, {"un_2", 242.6f, 48.5f}}); stoneGable(F, c, 6.5f, 51.3f, 51.5f, 57.1f, 0, {{"un_gab", c, 51.6f}}, 0, BROWN, true); quoins(F, y0, 1, 33.6f, 51.2f); quoins(F, y1, -1, 33.6f, 51.2f); F.mould(y0, y1, TABLE, 35.9f, SM, ST);
     // link with the cloister at its foot
     { const float a = YC, b = 263.8f; std::vector<Op> o; std::vector<WI> W, U; for (int k = 0; k < 5; k++) { float q = a + 2.0f + 3.65f * k; if (k == 2) o.push_back(op(q, 35.6f, 37.7f, 2.5f, 2, .9f)); else W.push_back({"un_cloi", q, 36.7f}); U.push_back({"un_3", q, 41.4f}); U.push_back({"un_3", q, 45.2f}); }
