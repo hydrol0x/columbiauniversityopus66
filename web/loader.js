@@ -63,6 +63,7 @@ class Files {
   }
   async until(list) { while (!this.has(list)) { if (this.fault) throw this.fault; await this.news(); } }
   file(n) { const o = this.open.get(n); if (o) return o; const f = this.raw.get(n); return f && !f.kind ? f.bytes : null; }
+  forget(list) { for (const [n] of list) { this.raw.delete(n); this.open.delete(n); } this.names = null; }
   taken(n) { const f = this.raw.get(n); if (f && !f.keep) { this.raw.delete(n); this.open.delete(n); this.names = null; } else if (f && f.keep === 1) this.open.delete(n); }
 }
 
@@ -92,9 +93,12 @@ export async function boot({canvas, tier, share = 1, go = null, onProgress = () 
     let b = null; const f = rooms.get(n); if (f) try { b = (await part(index.sets.inside.parts[f[1]], () => {})).subarray(f[2], f[2] + f[3]); } catch (e) { if (e.gone) onNews(GONE, 'old'); console.warn(e.message); }
     const p = b ? Module._malloc(b.length) >>> 0 : 0; if (p) Module.HEAPU8.set(b, p); Module.ccall('on_inside', null, ['string', 'number', 'number'], [n, p, p ? b.length : 0]); if (p) Module._free(p);
   };
-  let light = null; const Module = await create({needInside, canvas, wasmBinary: wasm, print: t => console.log(t), printErr: t => console.warn(t), has: n => pieces.has(n) ? piece(n) : files.has(n), file: n => files.file(n), taken: n => files.taken(n),
-    // the light of another hour is brought when it is first asked for: true means that the engine has to wait (web_light)
-    needLight: k => { const n = k ? index.later[tier][0] : sets[0]; if (have.has(n)) return false; light ||= (async () => { const mb = index.sets[n].parts.reduce((a, p) => a + p[1], 0); let got = 0; const say = m => { got += m; onNews(`The light of that hour is on its way, ${Math.round(got / 1e6)} of ${Math.round(mb / 1e6)} MB`, 'light'); }; try { say(0); await bring(n, say); await files.until('assets/light/*'); Module._web_light(k); onNews(''); } catch (e) { console.warn(e); onNews(e.gone ? GONE : 'The light of that hour could not be fetched.', e.gone && 'old'); } light = null; })(); return true; }});
+  let light = null, lit = false; const over = sets[sets.length - 1], Module = await create({needInside, canvas, wasmBinary: wasm, print: t => console.log(t), printErr: t => console.warn(t), has: n => pieces.has(n) ? piece(n) : files.has(n), file: n => files.file(n), taken: n => files.taken(n),
+    // the light of another hour is brought when it is first asked for: true means that the engine has to wait (web_light). Once the engine has made its volumes of the light of the free clock (1), the files are let go of, some 34 or 53 MB: it reads them again only when somebody has chosen an overcast look (0) in between, and then they come back out of the browser's store
+    needLight: k => {
+      if (k && lit) return false; const names = k ? [over, index.later[tier][0]] : [over], miss = names.filter(n => !have.has(n)), gone = () => { if (k && !lit) { lit = true; setTimeout(() => { for (const n of names) if (lit && have.delete(n)) files.forget(index.sets[n].files); }); } else if (!k) lit = false; };
+      if (!miss.length) { gone(); return false; }      // the engine reads them now, before anything else can happen here
+      light ||= (async () => { const mb = miss.reduce((a, n) => a + index.sets[n].parts.reduce((a, p) => a + p[1], 0), 0); let got = 0; const say = m => { got += m; onNews(`The light of that hour is on its way, ${Math.round(got / 1e6)} of ${Math.round(mb / 1e6)} MB`, 'light'); }; try { say(0); for (const n of miss) await bring(n, say); await files.until('assets/light/*'); Module._web_light(k); onNews(''); } catch (e) { console.warn(e); onNews(e.gone ? GONE : 'The light of that hour could not be fetched.', e.gone && 'old'); } light = null; })(); return true; }});
   log.push(['engine', performance.now() - t0]); const box = canvas.getBoundingClientRect(), refused = Module._web_start(Math.max(16, Math.round(box.width || innerWidth)), Math.max(16, Math.round(box.height || innerHeight)), tier);
   if (!refused && share < 1) Module._web_share?.(share); if (refused) throw Error(refused === -3 ? OLD : 'The graphics of this browser did not start (code ' + refused + '). Please close other tabs and load the page again, or try another browser.');
   for (let last = -1, was = '', came = ''; ;) {
