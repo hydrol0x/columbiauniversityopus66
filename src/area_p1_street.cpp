@@ -3,12 +3,13 @@
 #include "campus.h"
 #include "lettering.h"
 #include "metaldoor.h"
+void hollow(World& w);      // shops.cpp
 namespace {
 void posters(World& w) {
     const int id = w.proto("bus_shelter"); if (id < 0) return; Proto& P = w.protos[size_t(id)]; static const Tint OLD[] = {{232, 208, 150}, {240, 176, 60}, {240, 120, 70}, {214, 70, 58}, {38, 92, 140}, {30, 70, 60}};
     for (int l = 0; l < P.nlod; l++) { Mesh& M = P.lod[l]; auto old = [&](uint32_t k) { const Vtx& v = M.v[k]; if (v.mat != M_SIGN || v.p.x < 1.7f) return false; for (auto& t : OLD) if (v.c[0] == t.r && v.c[1] == t.g && v.c[2] == t.b) return true; return false; }; std::vector<uint32_t> keep; for (size_t k = 0; k + 2 < M.i.size(); k += 3) if (!old(M.i[k])) keep.insert(keep.end(), {M.i[k], M.i[k + 1], M.i[k + 2]}); M.i.swap(keep);
         MeshBuilder b; for (int f = 0; f < 2; f++) { const float s = f ? 1.f : -1.f, x0 = f ? 1.9935f : 1.8065f, Z0 = .70f, Z1 = 2.22f, Y = .5f; auto V = [&](float u, float z, float d) { return vec3{x0 + s * d * .0010f, s * u, z}; };      // u to the right for whoever reads it
-            auto quad = [&](float u0, float u1, float z0, float z1, Tint t, float d) { b.tint = t; b.quad(V(u0, z0, d), V(u1, z0, d), V(u1, z1, d), V(u0, z1, d), M_SIGN); }; auto disc = [&](float u, float z, float r, Tint t, float d, float cut = -9) { b.tint = t; const int n = l ? 20 : 72; for (int k = 0; k < n; k++) { const float a = 2 * PI * k / n, c = 2 * PI * (k + 1) / n; auto Q = [&](float q) { return V(clampf(u + r * std::cos(q), -Y, Y), std::max(z + r * std::sin(q), cut), d); }; b.tri(V(u, std::max(z, cut), d), Q(a), Q(c), M_SIGN); } }; auto mixT = [](Tint a, Tint c, float t) { t = clampf(t, 0, 1); return Tint{uint8_t(mixf(a.r, c.r, t)), uint8_t(mixf(a.g, c.g, t)), uint8_t(mixf(a.b, c.b, t))}; };
+            auto quad = [&](float u0, float u1, float z0, float z1, Tint t, float d) { b.tint = t; b.quad(V(u0, z0, d), V(u1, z0, d), V(u1, z1, d), V(u0, z1, d), M_SIGN); }; auto disc = [&](float u, float z, float r, Tint t, float d, float cut = -9) { b.tint = t; const int n = l ? 20 : 72; for (int k = 0; k < n; k++) { const float a = 2 * PI * k / n, c = 2 * PI * (k + 1) / n; auto Q = [&](float q) { return V(clampf(u + r * std::cos(q), -Y, Y), std::max(z + r * std::sin(q), cut), d); }; b.tri(V(clampf(u, -Y, Y), std::max(z, cut), d), Q(a), Q(c), M_SIGN); } }; auto mixT = [](Tint a, Tint c, float t) { t = clampf(t, 0, 1); return Tint{uint8_t(mixf(a.r, c.r, t)), uint8_t(mixf(a.g, c.g, t)), uint8_t(mixf(a.b, c.b, t))}; };
             auto line = [&](const char* q, float u, float z, float cap, Tint c, int face, int al = -1) { if (l > 1) return; Type t; t.face = face; t.cap = cap; t.ink = c; t.align = al; t.lod = l; Spot o; o.o = V(u, z, 9); o.r = {0, s, 0}; o.u = {0, 0, 1}; o.n = {s, 0, 0}; type(b, o, q, t); }; const int n = l ? 6 : 30; Rng g(31 + f);
             if (!f) {      // a concert: dusk over roofs, the sun going down behind them
                 const Tint T0{26, 38, 74}, T1{176, 86, 78}, T2{238, 170, 104}; for (int k = 0; k < n; k++) { const float t = (k + .5f) / n; quad(-Y, Y, mixf(Z0, Z1, float(k) / n), mixf(Z0, Z1, float(k + 1) / n), t < .42f ? mixT(T2, T1, t / .42f) : mixT(T1, T0, (t - .42f) / .5f), 0); }
@@ -20,7 +21,11 @@ void posters(World& w) {
         const uint32_t base = uint32_t(M.v.size()); for (auto& v : b.v) v.u = v.v = 0, v.ex[0] = v.ex[1] = 0, v.ex[2] = 255, v.ex[3] = 0; M.v.insert(M.v.end(), b.v.begin(), b.v.end()); for (uint32_t k : b.i) M.i.push_back(base + k); }
 }
 void screen(World& w) { if (const int id = w.proto("sub_screen"); id >= 0) for (auto& m : w.protos[size_t(id)].lod) for (auto& v : m.v) if (v.mat == M_SIGN && v.p.z > 1.2f) for (int k = 0; k < 3; k++) v.c[k] = uint8_t(v.c[k] * .74f); }      // by day a screen is darker than the sky behind it
-void build(World& w) { posters(w); screen(w); }
+// at 110th Street the lamp stood one metre before the post of the traffic light, so that the two were one thick thing from the pavement: it goes on along the kerb (where the real one stands is not known)
+void lamp110(World& w) {
+    const int id = w.proto("nyc_lamp"); if (id < 0) return; const vec2 a{-159.80f, -601.30f}, by{0, -10.5f}; for (Inst& i : w.inst[size_t(id)]) if (length(vec2{i.p.x, i.p.y} - a) < .4f) { const vec3 was = i.p; i.p.x += by.x; i.p.y += by.y; i.p.z = w.groundZ(i.p.x, i.p.y); for (auto& l : w.lights) if (length(vec2{l.p.x - was.x, l.p.y - was.y}) < 3.2f && l.p.z > was.z + 5) l.p = l.p + (i.p - was); }
+}
+void build(World& w) { posters(w); screen(w); lamp110(w); }
 Own reg({}, build, 1);
 // The doors of the shops: one firm's leaf in five habits, since every shopkeeper had another carpenter. Taken from the stretched units before metaldoor.cpp takes the rest; place, size and paint stay.
 void doors(World& w) {
@@ -31,5 +36,11 @@ void doors(World& w) {
             else { m.tint = {60, 61, 62}; m.box({x - LW * .32f, -.014f, .02f}, {x + LW * .32f, .0f, .05f}, M_RUBBER); } m.tint = {}; }); }
     fprintf(stderr, "Broadway: shop doors %d as they were, %d with a short pull and a slot, %d on pivots, %d in two lights, %d with black fittings\n", n[0], n[1], n[2], n[3], n[4]);
 }
-Own reg2({}, doors, 2);
+Own reg2({}, [](World& w) { hollow(w); doors(w); }, 2);      // after all houses, some of which are built late
+// There are numbers for 65534 rooms, given from the campus outwards; the houses near 125th Street get none, and behind their street doors stood somebody's living room. These doors ask for the common lobby themselves.
+void lobbies(World& w) {
+    int n = 0; for (const char* q : {"hall_doorpane", "yd_door", "yd_doort"}) if (const int id = w.proto(q); id >= 0) for (Inst& i : w.inst[size_t(id)]) if (std::fabs(i.p.x) < 175 && i.p.y > 640 && i.p.y < 900 && !i.ex[0] && !i.ex[1] && !i.ex[2]) { const float foot = q[0] == 'h' ? .3f + i.hh : i.hh; i.ex[0] = 4; i.ex[1] = uint8_t(clampf(foot * 20 + .5f, 1, 255)); i.ex[2] = 68; n++; }
+    fprintf(stderr, "Broadway: %d panes of house doors look into a lobby\n", n);
+}
+Own reg3({}, lobbies, 2);
 }
