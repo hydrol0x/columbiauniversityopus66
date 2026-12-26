@@ -1,5 +1,5 @@
 // The street side of St Luke's Hospital (Mount Sinai Morningside): the entrance on Amsterdam Avenue with its canopy, the planted strip behind a slotted concrete wall, the two pylons at the corners of
-// 113th and 114th Street, the arms for banners and the emergency entrance in the bay on 113th Street. Places, heights and colours measured in the drone film (drone2, 238 and 240 s); the wall and the
+// 113th and 114th Street, the arms for banners (bare since the banners of 2008 came down, held by wires: Commons Mount_Sinai_Morningside_52009652259, 2022) and the emergency entrance in the bay on 113th Street. Places, heights and colours measured in the drone film (drone2, 238 and 240 s); the wall and the
 // make of the pylon also after a photograph of the corner on Commons ("St John the Divine NYC - north"). The entrance on 113th Street stands where the hospital's address puts it; its look is a guess.
 #include "frontkit.h"
 #include "lettering.h"
@@ -13,7 +13,7 @@ void parts(World& w) {
     solid(w, "sl_parapet", 2, 45, 0, [](MeshBuilder& b, int l) {      // two metres of it: coping, foot, slots between
         b.tint = CONC; b.box({-1, -.15f, .70f}, {1, .15f, .88f}, M_CONCRETE, 3); if (l) { b.tint = scaled(CONC, .62f); b.box({-1, -.09f, -.5f}, {1, .09f, .70f}, M_CONCRETE, 3 | 16 | 32); return; }
         b.box({-1, -.12f, -.5f}, {1, .12f, .16f}, M_CONCRETE, 3 | 16); for (int k = 0; k < 7; k++) { const float x = -1 + 2 * (k + .5f) / 7; b.box({x - .075f, -.10f, .16f}, {x + .075f, .10f, .70f}, M_CONCRETE, 48); } });
-    solid(w, "sl_arm", 2, 60, 0, [](MeshBuilder& b, int l) { b.tint = {52, 50, 50}; b.cyl({0, .02f, 0}, {0, -3.9f, .04f}, .045f, .035f, l ? 4 : 8, M_IRON); if (!l) { b.box({-.12f, -.03f, -.16f}, {.12f, .02f, .16f}, M_IRON, 8); b.cyl({0, -3.9f, .04f}, {0, -3.96f, .04f}, .055f, .055f, 8, M_IRON); } }, true, 4);
+    solid(w, "sl_arm", 2, 60, 0, [](MeshBuilder& b, int l) { b.tint = {52, 50, 50}; b.cyl({0, .02f, 0}, {0, -3.9f, .04f}, .045f, .035f, l ? 4 : 8, M_IRON); if (!l) { b.box({-.12f, -.03f, -.16f}, {.12f, .02f, .16f}, M_IRON, 8); b.cyl({0, -3.9f, .04f}, {0, -3.96f, .04f}, .055f, .055f, 8, M_IRON); for (float x : {-1.65f, 1.65f}) { b.cyl({x, 0, .02f}, {0, -3.05f, .04f}, .007f, .007f, 4, M_IRON, false); b.box({x - .04f, -.02f, -.03f}, {x + .04f, .02f, .07f}, M_IRON, 8); } b.cyl({0, 0, 1.25f}, {0, -3.35f, .06f}, .007f, .007f, 4, M_IRON, false); b.box({-.04f, -.02f, 1.20f}, {.04f, .02f, 1.30f}, M_IRON, 8); for (float t : {.8f, 2.9f}) b.cyl({0, -t, .02f}, {0, -t, -.06f}, .012f, .012f, 6, M_IRON); } }, true, 4);
     solid(w, "sl_downlight", 2, 40, 0, [](MeshBuilder& b, int l) { b.tint = {58, 56, 54}; b.lathe({{.02f, .14f}, {.13f, .10f}, {.17f, 0}, {.15f, -.03f}}, l ? 6 : 14, {0, -.20f, 0}, M_IRON); if (!l) { b.box({-.03f, -.20f, .04f}, {.03f, .02f, .10f}, M_IRON, 8); b.tint = {214, 210, 196}; b.lathe({{.14f, -.02f}, {.08f, -.08f}, {0, -.10f}}, 14, {0, -.20f, 0}, M_FROST); } });
 }
 // a run of the slotted wall with the solid it is

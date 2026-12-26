@@ -67,7 +67,7 @@ void south(World& w) {
         else if (q.f.len > 3.2f) { const float a = ns ? std::min(q.f.o.x, 2 * cx - q.f.o.x) : std::min(q.f.o.y, 2 * cy - q.f.o.y); P.col = even(a + .3f, a + q.f.len - .3f, 3.7f, hw); if (q.z1 > 86.6f || (q.z1 > 74 && q.z0 > 70)) P.head = {}; }
         else P.head = {};
         tan(w, f, P, low); }
-    { Front F = side(w, 205, -328.9f, 211.08f, -317.45f, 1, 70.2f); const float L = F.len(); std::vector<Op> o; for (float h : H) if (h < 69.5f && h > 42) for (float x : {2.f, 5.7f, 9.4f}) o.push_back({x, hw, h - 1.9f, h}); F.wall(0, L, 37, 67.6f, o, BM, BRK, .24f); for (auto& p : o) if (p.z1 < 67.5f) F.win("sl_win", p, .16f, SASH); }      // the return to the court, which the survey does not have
+    { Front F = side(w, 205, -328.9f, 211.08f, -317.45f, 1, 70.2f); const float L = F.len(); std::vector<Op> o; for (float h : H) if (h < 67.5f && h > 42) for (float x : {2.f, 5.7f, 9.4f}) o.push_back({x, hw, h - 1.9f, h}); F.wall(0, L, 37, 70.2f, o, BM, BRK, .24f); for (auto& p : o) F.win("sl_win", p, .16f, SASH); }      // the return to the court, which the survey does not have
     boxW(w, {205.55f, -317.45f, 44}, {210.9f, -301.85f, 70.2f}, BM, BRK, 32); w.st.tint = GRAV; w.st.quad({205.55f, -317.45f, 70.21f}, {210.9f, -317.45f, 70.21f}, {210.9f, -301.85f, 70.21f}, {205.55f, -301.85f, 70.21f}, M_CITYROOF); w.st.tint = {};      // the link to the pavilions
     lids(w, b, W, 45, 74);
     // roof of the Clark building: head house of pale metal at the corner, green and white plant on the core, railings, a thin flue
