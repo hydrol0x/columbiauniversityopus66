@@ -3,7 +3,7 @@
 #pragma once
 #include "world.h"
 namespace p6 {
-enum Lamp { COACH /* lantern of four panes on a scroll */, JAR /* caged glass under a lintel, hangs */, PACK /* small box with ribbed glass */, SWAN /* enamelled shade on a bent arm */ };
+enum Lamp { COACH /* lantern of four panes on a scroll */, JAR /* caged glass under a lintel, hangs */, PACK /* small box with ribbed glass */, SWAN /* enamelled shade on a bent arm */, GLOBE /* white glass ball on a scrolled bracket */ };
 enum Fence { SPEAR /* bars with cast heads */, PIPE /* two round rails between posts with balls */ };
 void parts(World& w);
 void fence(World& w, const std::vector<vec3>& line /* its foot on the pavement, corner to corner */, Tint kerb, int gate = -1 /* the length that has a gate in it */, bool wall0 = true, bool wall1 = true /* its ends stand at a wall: no newel */, int kind = SPEAR);
