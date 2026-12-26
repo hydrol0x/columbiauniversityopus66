@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <array>
 #include <cstring>
+#include <memory>
 #include <unordered_map>
 #include "cook.h"
 #include "meshoptimizer/meshoptimizer.h"
@@ -13,6 +14,7 @@
 #include "meter.h"
 #include "switches.h"
 #include "skyline.h"
+#include "slabs.h"
 extern "C" char* stbi_zlib_decode_malloc(const char* buffer, int len, int* outlen); float roofAt(vec2 q, int skip);
 namespace {
 struct FV { vec3 p; int8_t n[4]; uint8_t c[4]; uint16_t uv[2]; uint8_t e[4]; };      // e: sky it sees, seed, width of a bay and height of a floor in 1/40 m; c.a: what it is, see kind()
@@ -23,6 +25,11 @@ struct Piece { uint32_t cell, first, n; int back; };      // a run of indices of
 struct Cell { vec3 lo{1e9f, 1e9f, 1e9f}, hi{-1e9f, -1e9f, -1e9f}; uint32_t first = 0, n = 0, low = 0, mid = 0, back = 0; };      // what eyes up to 62 m can see, what eyes up to 155 m see besides, what eyes up to 245 m see besides, the rest
 std::vector<Cell> cells, trees, roads; GLuint vao = 0, vaoT = 0, tex = 0; std::vector<uint8_t> hgt; const int HN = 1024; const float HC = 8;
 int state = -1; std::vector<uint8_t> file;
+// Of a cooked world only the cells that show lie on the card: from the ground houses hide six in seven of them. All are kept packed in ordinary memory, and one that is wanted is unpacked at once, so none is ever late.
+struct Folded { uint32_t at, size, nv, ni; }; struct There { Slabs::Spot spot; double last = -1e9; }; std::vector<uint8_t> folded; std::vector<Folded> fold[3]; std::vector<There> there[3]; std::unique_ptr<Slabs> slabs; const std::vector<Cell>& listOf(int l) { return l == 0 ? cells : l == 1 ? roads : trees; }
+bool bring(int l, size_t k, double now) {
+    auto& t = there[l][k]; t.last = now; if (t.spot.in()) return true; const Folded& f = fold[l][k]; if (!f.ni || size_t(f.at) + f.size > folded.size()) return false; static std::vector<Slabs::Raw> v; static std::vector<uint32_t> i; static Slabs::Mesh m; v.resize(f.nv); i.resize(f.ni);
+    Ark a; a.out = false; a.d.assign(folded.begin() + std::ptrdiff_t(f.at), folded.begin() + std::ptrdiff_t(f.at + f.size)); a.row(v.data(), f.nv, sizeof(Slabs::Raw)); a.index(i.data(), f.ni); if (!a.good) return false; Slabs::squares(v.data(), nullptr, v.size(), false, m); return slabs->put(t.spot, m, i.data(), f.ni); }
 bool block(const std::vector<uint8_t>& file, size_t& at, std::vector<uint8_t>& raw) {
     uint32_t h[3]; if (at + 12 > file.size()) return false; memcpy(h, &file[at], 12); int len = 0; char* t = stbi_zlib_decode_malloc((char*)&file[at + 12], int(h[2]), &len); at += 12 + h[2]; if (!t || len != int(h[0])) return false;
     raw.resize(h[0]); const size_t st = h[1], n = h[0] / st; for (size_t k = 0; k < st; k++) { uint8_t a = 0; for (size_t i = 0; i < n; i++) { a = uint8_t(a + uint8_t(t[k * n + i])); raw[i * st + k] = a; } } free(t); return true;
@@ -218,18 +225,34 @@ void Skyline::load(Renderer& r, World& w) {
     std::vector<uint8_t>().swap(file); std::vector<uint8_t>().swap(hgt); size_t nb = 0; for (auto& c : cells) nb += c.back; fprintf(stderr, "skyline: %zu buildings, %zu tris (%zu turned away), %zu verts, %zu cells, %.0f MB, %.2fs\n", hd.size() / 20, idx.size() / 3, nb / 3, M.m.v.size(), cells.size(), (M.m.v.size() * sizeof(FV) + idx.size() * 4) * 1e-6, nowSeconds() - t0); (void)r; (void)w;
 }
 void Skyline::draw(Renderer& r, const vec4 pl[6], const Camera& c) {
-    if (!vao || !sw(SW_SKYLINE)) return; static Renderer::Prog prog[2]; Renderer::Prog& p = prog[r.idPass]; if (!p.id) p = r.build("skyline.vert", "skyline.frag", r.idPass ? "#define SURFACE\n#define MATID\n" : "#define SURFACE\n");
-    const bool out = std::fabs(c.p.x) > 1100 || std::fabs(c.p.y) > 1300 || c.p.z > 245, low = out || c.p.z > 62 || std::fabs(c.p.x) > 670 || std::fabs(c.p.y) > 970; static Renderer::Runs runs; runs.clear(); size_t n = 0, nc = 0;
-    for (auto& q : cells) if (seen(pl, q.lo, q.hi) && !(r.occOn && r.occ.hidden(q.lo, q.hi))) { const uint32_t k = q.n + (low ? q.low : 0) + (out || c.p.z > 157 ? q.mid : 0) + (out ? q.back : 0); runs.add(Renderer::Range{q.first, k, q.lo, q.hi}); n += k; nc++; }
-    if (!n) return; glUseProgram(p.id); r.bind(0, GL_TEXTURE_2D, tex, p, "uHgt"); glUniform4f(p.u("uHgtR"), -HN * HC / 2, -HN * HC / 2, 1 / (HN * HC), 0); glBindVertexArray(vao); glEnable(GL_CULL_FACE); glDepthFunc(GL_LESS); r.drawRuns(runs); r.stats[0] += int(n / 3); size_t nt = 0;
-    runs.clear(); for (auto& q : roads) if (seen(pl, q.lo, q.hi) && !(r.occOn && r.occ.hidden(q.lo, q.hi))) { runs.add(Renderer::Range{q.first, q.n, q.lo, q.hi}); nt += q.n; } if (nt) { glEnable(GL_POLYGON_OFFSET_FILL); glPolygonOffset(-2, -2); r.drawRuns(runs); glPolygonOffset(0, 0); glDisable(GL_POLYGON_OFFSET_FILL); r.stats[0] += int(nt / 3); nt = 0; } glDepthFunc(GL_LEQUAL);
-    if (vaoT) { runs.clear(); for (auto& q : trees) if (seen(pl, q.lo, q.hi) && !(r.occOn && r.occ.hidden(q.lo, q.hi))) { runs.add(Renderer::Range{q.first, q.n, q.lo, q.hi}); nt += q.n; } if (nt) { static Renderer::Prog tree[2]; Renderer::Prog& p = tree[r.idPass]; if (!p.id) p = r.build("skyline.vert", "skytree.frag", r.idPass ? "#define SURFACE\n#define TREES\n#define MATID\n" : "#define SURFACE\n#define TREES\n"); glUseProgram(p.id); glBindVertexArray(vaoT); glDisable(GL_CULL_FACE); r.drawRuns(runs); glEnable(GL_CULL_FACE); r.stats[0] += int(nt / 3); } }
+    if ((!vao && !slabs) || !sw(SW_SKYLINE)) return; static Renderer::Prog prog[2]; Renderer::Prog& p = prog[r.idPass]; const std::string as = slabs ? "#define SURFACE\n#define PACKED\n" : "#define SURFACE\n"; if (!p.id) p = r.build("skyline.vert", "skyline.frag", r.idPass ? as + "#define MATID\n" : as);
+    const bool out = std::fabs(c.p.x) > 1100 || std::fabs(c.p.y) > 1300 || c.p.z > 245, low = out || c.p.z > 62 || std::fabs(c.p.x) > 670 || std::fabs(c.p.y) > 970; static Renderer::Runs runs; runs.clear(); size_t n = 0, nc = 0; const double now = slabs ? nowSeconds() : 0; static std::vector<std::pair<uint32_t, uint32_t>> show; show.clear();
+    // those of one list that show, near ones first; draw(): in this order, too, from one slab after the other
+    auto list = [&](int l, auto many) { show.clear(); size_t all = 0; const auto& of = listOf(l); for (size_t j = 0; j < of.size(); j++) { const auto& q = of[j]; if (!seen(pl, q.lo, q.hi) || (r.occOn && r.occ.hidden(q.lo, q.hi))) continue; const uint32_t k = many(q); if (!k || (slabs && !bring(l, j, now))) continue; show.push_back({slabs ? there[l][j].spot.at : q.first, k}); all += k; } return all; };
+    auto draw = [&] { for (size_t j = 0; j < show.size(); j++) { if (slabs && j && Slabs::slabOf(show[j].first) != Slabs::slabOf(show[j - 1].first)) r.drawRuns(runs, slabs.get()); runs.add(Renderer::Range{show[j].first, show[j].second, {}, {}}); } r.drawRuns(runs, slabs.get()); };
+    if (slabs) for (int l = 0; l < 3; l++) for (size_t j = size_t(r.frameNo) % 16, some = 0; j < there[l].size(); j += 16) { const auto& q = listOf(l)[j]; auto& t = there[l][j]; if (!r.occOn || !r.occ.hidden(q.lo, q.hi)) { if (t.spot.in() || some++ < 1) bring(l, j, now); } else if (t.spot.in() && now - t.last > 20) slabs->drop(t.spot); }      // what one would see on turning round is there before; what has long been hidden goes
+    n = list(0, [&](const Cell& q) { return q.n + (low ? q.low : 0) + (out || c.p.z > 157 ? q.mid : 0) + (out ? q.back : 0); }); nc = show.size();
+    if (!n) return; glUseProgram(p.id); if (slabs) glUniform1i(p.u("uTable"), Slabs::TABLE); r.bind(0, GL_TEXTURE_2D, tex, p, "uHgt"); glUniform4f(p.u("uHgtR"), -HN * HC / 2, -HN * HC / 2, 1 / (HN * HC), 0); glBindVertexArray(vao); glEnable(GL_CULL_FACE); glDepthFunc(GL_LESS); draw(); r.stats[0] += int(n / 3); size_t nt = list(1, [](const Cell& q) { return q.n; });
+    if (nt) { glEnable(GL_POLYGON_OFFSET_FILL); glPolygonOffset(-2, -2); draw(); glPolygonOffset(0, 0); glDisable(GL_POLYGON_OFFSET_FILL); r.stats[0] += int(nt / 3); nt = 0; } glDepthFunc(GL_LEQUAL);
+    if (vaoT || slabs) { nt = list(2, [](const Cell& q) { return q.n; }); if (nt) { static Renderer::Prog tree[2]; Renderer::Prog& p = tree[r.idPass]; if (!p.id) p = r.build("skyline.vert", "skytree.frag", as + (r.idPass ? "#define TREES\n#define MATID\n" : "#define TREES\n")); glUseProgram(p.id); if (slabs) glUniform1i(p.u("uTable"), Slabs::TABLE); glBindVertexArray(vaoT); glDisable(GL_CULL_FACE); draw(); glEnable(GL_CULL_FACE); r.stats[0] += int(nt / 3); } }
     static const bool say = getenv("SKYSTATS"); if (say) fprintf(stderr, "skyline: %zu tris, %zu cells, %zu trees\n", n / 3, nc, nt / 6);
 }
+#ifndef __EMSCRIPTEN__
+// each cell for itself, in steps of 1 / 64 m
+void skylineFold(Ark& a, const std::vector<uint8_t> v[2], const std::vector<uint32_t> i[2], const std::vector<uint8_t> list[3]) {
+    std::vector<uint8_t> all; std::vector<Folded> f[3]; std::vector<Cell> of[3]; for (int l = 0; l < 3; l++) {
+        const FV* V = reinterpret_cast<const FV*>(v[l == 2].data()); const auto& I = i[l == 2]; std::vector<uint32_t> to(v[l == 2].size() / sizeof(FV), ~0u); of[l].resize(list[l].size() / sizeof(Cell)); if (!of[l].empty()) memcpy(of[l].data(), list[l].data(), list[l].size());
+        for (auto& c : of[l]) { const uint32_t n = c.n + c.low + c.mid + c.back; std::vector<uint32_t> li(I.begin() + c.first, I.begin() + c.first + n), was; std::vector<Slabs::Raw> w; for (uint32_t& x : li) { if (to[x] == ~0u) { to[x] = uint32_t(w.size()); was.push_back(x); const FV& q = V[x]; Slabs::Raw o; for (int j = 0; j < 3; j++) o.p[j] = int32_t(std::lround((&q.p.x)[j] * 64)); memcpy(&o.n, q.n, 4); o.uv[0] = q.uv[0]; o.uv[1] = q.uv[1]; memcpy(o.c, q.c, 4); memcpy(o.e, q.e, 4); w.push_back(o); } x = to[x]; } for (uint32_t x : was) to[x] = ~0u;
+            Ark b; b.row(w.data(), w.size(), sizeof(Slabs::Raw)); b.index(li.data(), li.size()); f[l].push_back({uint32_t(all.size()), uint32_t(b.d.size()), uint32_t(w.size()), n}); all.insert(all.end(), b.d.begin(), b.d.end()); c.first = 0; } }
+    uint32_t n = uint32_t(all.size()); a(of[0], of[1], of[2], f[0], f[1], f[2], n); a.raw(all.data(), n); }
+#endif
 void skylineArk(Ark& a) {
+    if (!a.out && gPacked) {
+        state = 1; uint32_t n = 0; a(cells, roads, trees, fold[0], fold[1], fold[2], n); if (!a.good || a.at + n > a.d.size()) { a.good = false; return; } folded.resize(n); a.raw(folded.data(), n); slabs = std::make_unique<Slabs>(Slabs::SQUARES, 32768, 73728, 16384); for (int l = 0; l < 3; l++) { a.good &= fold[l].size() == listOf(l).size(); there[l].assign(fold[l].size(), {}); }
+        a.texture(GL_TEXTURE_2D, tex); return; }
     if (!a.out) { state = 1; glGenVertexArrays(1, &vao); glGenVertexArrays(1, &vaoT); }
 #ifndef __EMSCRIPTEN__
-    const auto keep = cells, keepR = roads;
+    const auto keep = cells, keepR = roads; std::vector<uint8_t> V[2]; std::vector<uint32_t> I[2];
 #endif
     for (int k = 0; k < 2; k++) {
         GLuint b[2] = {}; const void *pv = nullptr, *pi = nullptr; size_t nv = 0, ni = 0; glBindVertexArray(k ? vaoT : vao);
@@ -238,11 +261,15 @@ void skylineArk(Ark& a) {
         if (a.out) { GLint q = 0; glGetVertexAttribiv(0, GL_VERTEX_ATTRIB_ARRAY_BUFFER_BINDING, &q); b[0] = GLuint(q); glGetIntegerv(GL_ELEMENT_ARRAY_BUFFER_BINDING, &q); b[1] = GLuint(q); v.resize(bytesOf(b[0]) / sizeof(FV)); i.resize(bytesOf(b[1]) / 4); bytesFrom(b[0], v.data(), v.size() * sizeof(FV)); bytesFrom(b[1], i.data(), i.size() * 4);
             if (!k && a.tier < 2) { std::vector<uint32_t> o; for (auto* l : {&cells, &roads}) for (auto& c : *l) { const uint32_t f = c.first; if (a.tier == 0) c.mid = c.back = 0; const uint32_t n = c.n + c.low + c.mid + c.back; c.first = uint32_t(o.size()); o.insert(o.end(), i.begin() + f, i.begin() + f + n); } i.swap(o); }
             if (a.tier < 3 && !i.empty()) { for (auto& q : v) { q.p.x = std::round(q.p.x * 64) / 64; q.p.y = std::round(q.p.y * 64) / 64; q.p.z = std::round(q.p.z * 64) / 64; } std::vector<uint32_t> m(v.size()); size_t n = meshopt_generateVertexRemap(m.data(), i.data(), i.size(), v.data(), v.size(), sizeof(FV)); std::vector<FV> w(n); meshopt_remapVertexBuffer(w.data(), v.data(), v.size(), sizeof(FV), m.data()); meshopt_remapIndexBuffer(i.data(), i.data(), i.size(), m.data()); v.resize(n); n = meshopt_optimizeVertexFetch(v.data(), i.data(), i.size(), w.data(), n, sizeof(FV)); v.resize(n); }
-            pv = v.data(); pi = i.data(); nv = v.size(); ni = i.size(); glBindVertexArray(k ? vaoT : vao); }
+            pv = v.data(); pi = i.data(); nv = v.size(); ni = i.size(); glBindVertexArray(k ? vaoT : vao); if (a.tier < 3) { V[k].resize(nv * sizeof(FV)); if (nv) memcpy(V[k].data(), v.data(), V[k].size()); I[k].swap(i); continue; } }
 #endif
         a.buffer(GL_ARRAY_BUFFER, b[0], sizeof(FV), pv, nv); a.buffer(GL_ELEMENT_ARRAY_BUFFER, b[1], 4, pi, ni); if (!a.out) layout();
     }
-    a(cells, roads, trees); a.texture(GL_TEXTURE_2D, tex);
+#ifndef __EMSCRIPTEN__
+    if (a.out && a.tier < 3) { std::vector<uint8_t> list[3]; for (int l = 0; l < 3; l++) { auto& c = listOf(l); list[l].resize(c.size() * sizeof(Cell)); if (!c.empty()) memcpy(list[l].data(), c.data(), list[l].size()); } skylineFold(a, V, I, list); } else
+#endif
+    a(cells, roads, trees);
+    a.texture(GL_TEXTURE_2D, tex);
 #ifndef __EMSCRIPTEN__
     if (a.out) cells = keep, roads = keepR;
 #endif
