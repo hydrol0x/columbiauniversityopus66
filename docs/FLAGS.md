@@ -10,19 +10,19 @@ They are sorted by the fault behind them, so that a fault is mended at its cause
 
 ## A. Paving: broken borders, stubs, black bars, slabs and brick bonds that meet wrongly
 
-**IN WORK (paving helper, branch ground-dec25)** (29 places)
+**DONE on 26 December** (29 places)
 
 | No. | What is wrong | State |
 |---|---|---|
 | 1 | black bar and brick stub in the field | mended on panes60, seen in a picture |
-| 2 | border of the drain runs on as stubs across the field | |
+| 2 | border of the drain runs on as stubs across the field | right: the drain lies in the field without a border along its sides, one short course at its end; seen in a picture |
 | 3 | curved kerb with smeared joints, brick corner below it broken | mended on panes60, seen in a picture |
-| 5 | brick bonds and dividers do not meet at the crossing | not right yet: the border follows a jog of the outline; comes with the new paving generator (branch paving-planner) |
-| 12 | square of a second granite in the kerb, black line in the border | partly; comes with the new paving generator (branch paving-planner) |
-| 21 | five kinds of paving run into each other, dark slab alone | partly; comes with the new paving generator (branch paving-planner) |
+| 5 | brick bonds and dividers do not meet at the crossing | right: borders close at the crossing; laid out by the paving generator (tools/paving_plan.py), seen in a picture |
+| 12 | square of a second granite in the kerb, black line in the border | right: three whole courses along the kerb, seen in a picture; the dirt that hides the outer one is thinned on branch next-dec26 |
+| 21 | five kinds of paving run into each other, dark slab alone | right: each bond ends at a border; the dark slab course is real (seen in film), seen in a picture |
 | 22 | bars and stubs beside the concrete slab | mended on panes60, seen in a picture |
 | 25 | black bar into the kerb | mended on panes60, seen in a picture |
-| 27 | brick strip ends at the wall, bond cut askew | partly; comes with the new paving generator (branch paving-planner) |
+| 27 | brick strip ends at the wall, bond cut askew | right: slab bands with brick between them, seen in a picture |
 | 31 | foot of the pier and kerb end cut into brick at random | mended on panes60, seen in a picture |
 | 32 | double lines and black wedge along the kerb | mended on panes60, seen in a picture |
 | 33 | kerb ends abruptly, brick corner broken | mended on panes60, seen in a picture |
@@ -38,9 +38,9 @@ They are sorted by the fault behind them, so that a fault is mended at its cause
 | 80 | black and grey bars before the window | mended on panes60, seen in a picture |
 | 95 | granite band ends in the brick | mended on panes60, seen in a picture |
 | 96 | granite slab under the planter wall changes colour | mended on panes60, seen in a picture |
-| 110 | grey bar, borders that cross each other | mended, but the corner is mitred: square corners butt in life (planner) |
+| 110 | grey bar, borders that cross each other | right: square corners that butt, seen in a picture |
 | 111 | small patch of brick in the pebble concrete | mended on panes60, seen in a picture |
-| 114 | purple slabs against pebble concrete, stepped edge | one concrete now; corner of the lawn to be compared with kid:1750 (planner) |
+| 114 | purple slabs against pebble concrete, stepped edge | right: one concrete, corner of the lawn round, seen in a picture |
 | 115 | same, stepped edge along the hedge | mended on panes60, seen in a picture |
 | 134 | boards and brick meet without an edge | mended on panes60, seen in a picture |
 
@@ -205,7 +205,7 @@ They are sorted by the fault behind them, so that a fault is mended at its cause
 | 17 | cellar windows on the south side of Mathematics Hall half in the lawn | mended on panes60, seen in a picture |
 | 76 | the noughts and ones are blue in reality | mended on panes60, seen in a picture |
 | 94 | a wall is missing between Avery and Fayerweather | mended on panes60, seen in a picture |
-| 113 | path beside the steps leads to nothing (paving helper) | path gone, a kerb still runs into the lawn: in life it follows the edge of the walk (kid:1750, planner) |
+| 113 | path beside the steps leads to nothing (paving helper) | right: the kerb is whole and the lawn ends at it, seen in a picture |
 | 137 | crossing at 116th Street: square left out of the yellow paint round the manhole (the paint itself is there in life) | mended on panes60, seen in a picture |
 | 140 | roof of the chapel far too green | mended on panes60, seen in a picture |
 | 141 | tiles of the chapel roof break up at the drum | mended on panes60, seen in a picture |
