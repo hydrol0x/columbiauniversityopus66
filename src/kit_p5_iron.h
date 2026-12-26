@@ -33,7 +33,7 @@ inline void fan(MeshBuilder& b, float cx, float z0, float R, float y, int l, int
     const int n = rays * 2; for (int k = 0; k < n; k++) { const float a = PI * (k + .5f) / n, q = R * .92f; std::vector<vec2> c; const vec2 o = P(q, a); for (int e = 0; e <= 8; e++) c.push_back(o + vec2{std::cos(e * PI / 4), std::sin(e * PI / 4)} * (R * .058f)); rod(b, c, y, .0048f, l); }
 }
 // One kerb round a bed: P is its outer face, the pavement on the right of the way, the bed on the left. Its height is taken from the pavement every .4 m and smoothed over a metre, so that stones and corners share one line; corners are
-// mitred, joints 4 mm wide lie some 1.5 m apart. The soil has to stay below it: soilAt() of b_wiencourt.cpp lays it 4 cm under this top
+// mitred, joints 4 mm wide lie some 1.5 m apart. The soil has to stay below it: soilAt() of b_wiencourt.cpp lays it 8 cm under this top
 const float KERB_H = .125f, KERB_T = .13f;
 inline void bedKerb(World& w, const std::vector<vec2>& P, Tint t, float h = KERB_H, float th = KERB_T) {
     struct S { vec2 p, m; float z, s; int seg; }; std::vector<S> q; float run = 0; auto left = [&](size_t k) { const vec2 d = normalize(P[k + 1] - P[k]); return vec2{-d.y, d.x}; };
