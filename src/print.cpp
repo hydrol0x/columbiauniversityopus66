@@ -1,4 +1,5 @@
 #include <cstring>
+#include "cook.h"
 #include "kept.h"
 #include "load.h"
 #include "print.h"
@@ -73,13 +74,24 @@ void Renderer::printPictures() {
         load::pump(); }
     glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAX_LEVEL, LV - 1); glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR); glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAG_FILTER, GL_LINEAR); for (GLenum q : {GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T}) glTexParameteri(GL_TEXTURE_2D_ARRAY, q, GL_CLAMP_TO_EDGE); glTexParameterf(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAX_ANISOTROPY_EXT, 8);
 }
+void Renderer::printArk(Ark& a, std::vector<Ink>& ink, std::vector<PrintGroup>& g, std::vector<PrintPart>& part, std::vector<uint8_t>& file) {
+    if (a.out) {      // groups that hang close together go into one part, some three thousand letters in each
+        std::vector<uint32_t> turn(g.size()); for (size_t k = 0; k < turn.size(); k++) turn[k] = uint32_t(k); auto cell = [&](uint32_t k) { const vec3 m = (g[k].lo + g[k].hi) * .5f; return std::pair<int, int>{int(std::floor(m.y / 32)), int(std::floor(m.x / 32))}; }; std::stable_sort(turn.begin(), turn.end(), [&](uint32_t x, uint32_t y) { return cell(x) < cell(y); });
+        std::vector<PrintGroup> o; std::vector<Ink> all; part.clear(); file.clear(); size_t from = 0; auto close = [&] { if (all.empty()) return; Ark b; b.row(all.data(), all.size(), sizeof(Ink)); PrintPart p{uint32_t(all.size()), uint32_t(from), uint32_t(o.size()), uint32_t(file.size()), uint32_t(b.d.size()), {1e9f, 1e9f, 1e9f}, {-1e9f, -1e9f, -1e9f}, 0, -1}; for (size_t k = from; k < o.size(); k++) p.lo = vmin(p.lo, o[k].lo), p.hi = vmax(p.hi, o[k].hi), p.far = std::max(p.far, o[k].far); part.push_back(p); file.insert(file.end(), b.d.begin(), b.d.end()); all.clear(); from = o.size(); };
+        for (size_t k = 0; k < turn.size(); k++) { PrintGroup q = g[turn[k]]; if (!all.empty() && (all.size() + q.count > 3000 || cell(turn[k]) != cell(turn[k - 1]))) close(); const uint32_t at = uint32_t(all.size()); all.insert(all.end(), ink.begin() + std::ptrdiff_t(q.first), ink.begin() + std::ptrdiff_t(q.first + q.count)); q.first = at; o.push_back(q); } close(); g.swap(o); }
+    uint32_t n = uint32_t(file.size()); a(g, part, n); if (!a.out) { if (a.at + n > a.d.size()) { a.good = false; return; } file.resize(n); } a.raw(file.data(), n); }
+// Unpacks the parts whose letters can be read from here or soon; all of them go into one buffer, and those that were left behind fall out of it on that occasion
+void Renderer::nearPrint(vec3 eye) {
+    auto& P = print; static vec3 was{1e9f, 0, 0}; if (P.part.empty() || length(eye - was) < 2) return; was = eye; bool more = false; for (auto& p : P.part) more |= p.base < 0 && boxDist(eye, p.lo, p.hi) < p.far + 6; if (!more) return;
+    std::vector<Ink> all, one; for (auto& p : P.part) { p.base = -1; if (boxDist(eye, p.lo, p.hi) > p.far + 22 || size_t(p.at) + p.size > P.file.size()) continue; Ark a; a.out = false; a.d.assign(P.file.begin() + std::ptrdiff_t(p.at), P.file.begin() + std::ptrdiff_t(p.at + p.size)); one.resize(p.n); a.row(one.data(), p.n, sizeof(Ink)); if (!a.good) continue; p.base = int32_t(all.size()); all.insert(all.end(), one.begin(), one.end()); }
+    if (!P.vbo) glGenBuffers(1, &P.vbo); glBindBuffer(GL_ARRAY_BUFFER, P.vbo); glBufferData(GL_ARRAY_BUFFER, GLsizeiptr(all.size() * sizeof(Ink)), all.data(), GL_STATIC_DRAW); }
 void Renderer::drawPrint(const vec4 pl[6], const Camera& cam) {
-    auto& P = print; if (!P.vao || idPass) return; static const bool off = getenv("NOPRINT"); if (off) return; static std::vector<std::pair<float, uint32_t>> on; on.clear();
-    for (size_t k = 0; k < P.g.size(); k++) { auto& g = P.g[k]; const float d = boxDist(cam.p, g.lo, g.hi); if (d < g.far && seen(pl, g.lo, g.hi) && !(occOn && d > 20 && occ.hidden(g.lo, g.hi)) && Sight::box(g.lo, g.hi)) on.push_back({d, uint32_t(k)}); } if (on.empty()) return;
+    auto& P = print; if (!P.vao || idPass) return; static const bool off = getenv("NOPRINT"); if (off) return; nearPrint(cam.p); static std::vector<std::pair<float, uint32_t>> on; on.clear(); static std::vector<uint32_t> first; if (!P.part.empty()) { first.clear(); for (auto& p : P.part) if (p.base >= 0 && boxDist(cam.p, p.lo, p.hi) < p.far) for (uint32_t k = p.g0; k < p.g1 && k < P.g.size(); k++) { auto& g = P.g[k]; const float d = boxDist(cam.p, g.lo, g.hi); if (d < g.far && seen(pl, g.lo, g.hi) && !(occOn && d > 20 && occ.hidden(g.lo, g.hi)) && Sight::box(g.lo, g.hi)) on.push_back({d, k}), first.push_back(uint32_t(p.base) + g.first); } }
+    else for (size_t k = 0; k < P.g.size(); k++) { auto& g = P.g[k]; const float d = boxDist(cam.p, g.lo, g.hi); if (d < g.far && seen(pl, g.lo, g.hi) && !(occOn && d > 20 && occ.hidden(g.lo, g.hi)) && Sight::box(g.lo, g.hi)) on.push_back({d, uint32_t(k)}); } if (on.empty()) return; auto firstOf = [&](size_t k) { return P.part.empty() ? P.g[on[k].second].first : first[k]; };
     glUseProgram(P.p.id); bind(0, GL_TEXTURE_2D, P.tex, P.p, "uGlyph"); bind(1, GL_TEXTURE_2D_ARRAY, P.art, P.p, "uArt"); glUniform4f(P.p.u("uGl"), float(sheets().W), float(sheets().H), sheets().pad, sheets().cap); glBindVertexArray(P.vao); glBindBuffer(GL_ARRAY_BUFFER, P.vbo);
     glDepthMask(GL_FALSE); glEnable(GL_BLEND); glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ZERO, GL_ONE); glDisable(GL_CULL_FACE);
     for (size_t k = 0; k < on.size();) {
-        uint32_t f = P.g[on[k].second].first, n = 0; do n += P.g[on[k].second].count, k++; while (k < on.size() && P.g[on[k].second].first == f + n);
+        uint32_t f = firstOf(k), n = 0; do n += P.g[on[k].second].count, k++; while (k < on.size() && firstOf(k) == f + n);
         const size_t s = sizeof(Ink), o = f * s; auto at = [&](GLuint a, int m, GLenum t, GLboolean q, size_t e) { glVertexAttribPointer(a, m, t, q, GLsizei(s), (void*)(o + e)); }; at(0, 3, GL_FLOAT, 0, offsetof(Ink, o)); at(1, 3, GL_FLOAT, 0, offsetof(Ink, r)); at(2, 3, GL_FLOAT, 0, offsetof(Ink, u)); at(4, 4, GL_UNSIGNED_BYTE, 1, offsetof(Ink, c)); at(5, 4, GL_UNSIGNED_BYTE, 0, offsetof(Ink, k)); at(6, 1, GL_FLOAT, 0, offsetof(Ink, far)); at(3, 4, GL_UNSIGNED_SHORT, 0, offsetof(Ink, uv));
         glDrawArraysInstanced(GL_TRIANGLE_STRIP, 0, 4, GLsizei(n)); gMeter.draws++; gMeter.tris += n * 2;
     }

@@ -7,11 +7,11 @@ vec4 slopeOf(uint q) { ivec4 n = ivec4(int(q) << 22, int(q) << 12, int(q) << 2, 
 layout(location = 0) in uvec4 aF; vec3 aP; const vec4 aN = vec4(0., 0., 1., 0.), aC = vec4(0.), aE = vec4(0.); const vec2 aUV = vec2(0.);
 void corner() { aP = vec3(vec2(ivec2(aF.w & 63u, aF.w >> 6u & 63u) - ivec2(32, 16)) * 256. + vec2(aF.xy) / 256., float(int(aF.w >> 12u) - 4) * 128. + float(aF.z) / 512.); }
 #elif defined(GROUND)
-// Squares of the still world: 1 near by, tiles of 32 m in steps of half a millimetre, 2 the far squares (src/distant.cpp), tiles of 256 m, 128 m high, in steps of 4 and 2 mm. What five corners share stands in a table: colour, spare bytes, slope, tile
-layout(location = 0) in uvec4 aF; layout(location = 1) in uvec2 aT; uniform usampler2D uTable; vec3 aP; vec4 aN, aC, aE; vec2 aUV;
+// Squares of the still world: 1 near by, tiles of 32 m in steps of half a millimetre, 2 the far squares (src/distant.cpp), tiles of 256 m, 128 m high, in steps of 4 and 2 mm. What five corners share stands in a table: colour, spare bytes, slope, tile and how wide the steps of the picture are; the metres to the sides of the face stand in a second one
+layout(location = 0) in uvec4 aF; layout(location = 1) in uvec2 aT; uniform usampler2D uTable, uSides; vec3 aP; vec4 aN, aC, aE; vec2 aUV;
 void corner() {
-    uint r = aF.w | (aT.x & 15u) << 16u | (aT.y & 15u) << 20u; uvec4 q = texelFetch(uTable, ivec2(r & 511u, r >> 9u), 0); ivec3 tile = ivec3(q.w & 1023u, q.w >> 10u & 1023u, q.w >> 20u & 1023u) - 512; const vec3 S = GROUND == 1 ? vec3(1. / 2048.) : vec3(1. / 256., 1. / 256., 1. / 512.);
-    aP = vec3(tile) * (65536. * S) + vec3(aF.xyz) * S; aUV = vec2(ivec2(aT) >> 4) * ((q.x & 0x80000000u) != 0u ? 1. / 256. : 1. / 4096.); aC = vec4(uvec4(q.x, q.x >> 8u, q.x >> 16u, q.x >> 24u & 127u) & 255u) / 255.; aE = vec4(uvec4(q.y, q.y >> 8u, q.y >> 16u, q.y >> 24u) & 255u) / 255.;
+    uvec4 q = texelFetch(uTable, ivec2(aF.w & 511u, aF.w >> 9u), 0); ivec3 tile = ivec3(q.w & 1023u, q.w >> 10u & 1023u, q.w >> 20u & 1023u) - 512; const vec3 S = GROUND == 1 ? vec3(1. / 2048.) : vec3(1. / 256., 1. / 256., 1. / 512.);
+    aP = vec3(tile) * (65536. * S) + vec3(aF.xyz) * S; uint w = q.w >> 30u; aUV = vec2(ivec2(aT << 8u) >> 8) * (w == 0u ? 1. / 4096. : w == 1u ? 1. / 256. : 1. / 16.); aC = vec4(uvec4(q.x, q.x >> 8u, q.x >> 16u, q.x >> 24u) & 255u) / 255.; aE = vec4(uvec4(q.y, q.y >> 8u, q.y >> 16u, q.y >> 24u) & 255u) / 255.;
     aN = slopeOf(q.z); }
 #elif defined(CLOSE)
 // Things: steps of 1 / 4096 m from a corner of the mesh (at.yzw), as many times wider as the highest four bits of at.x say; pictures' places in 24 bits
@@ -37,7 +37,14 @@ layout(location = 5) in vec4 iP; layout(location = 6) in vec4 iS; layout(locatio
 layout(location = 9) in vec3 cP; layout(location = 10) in vec2 cUV; layout(location = 11) in vec4 cC; layout(location = 12) in vec4 cE;      // the card whose leaves these are, see src/sprigs.cpp
 #endif
 #if !defined(INST) && !defined(SHADOW)
-layout(location = 5) in vec4 aEd; out vec4 vEd;            // metres to the sides of the face: +T, -T, +B, -B (src/edges.cpp): 1000 nothing there, above zero an outside edge, below zero something stands out there (src/weather.cpp)
+#ifndef GROUND
+layout(location = 5) in vec4 aEd;
+#elif TIER < 1
+const vec4 aEd = vec4(0.);
+#else
+vec4 aEd;
+#endif
+out vec4 vEd;            // metres to the sides of the face: +T, -T, +B, -B (src/edges.cpp): 1000 nothing there, above zero an outside edge, below zero something stands out there (src/weather.cpp)
 vec4 edgeOf(vec4 a) { vec4 c = floor(a * 65535. + .5), in_ = step(32767.5, c); c -= in_ * 32768.; return mix(mix(.001 * exp2((c - 2.) / 2000.), vec4(0.), lessThan(c, vec4(1.5))) * (1. - 2. * in_) - in_ * 1e-5, vec4(1000.), lessThan(c, vec4(.5))); }
 #endif
 const int uKind = KIND == 3 ? 0 : KIND;
@@ -194,6 +201,9 @@ void main() {
     }
   #endif
   #ifndef INST
+  #if defined(GROUND) && TIER > 0
+    { uint e = aT.x >> 24u | aT.y >> 24u << 8u; uvec2 q = texelFetch(uSides, ivec2(e & 511u, e >> 9u), 0).xy; aEd = vec4(uvec4(q.x, q.x >> 16u, q.y, q.y >> 16u) & 65535u) / 65535.; }
+  #endif
     vEd = edgeOf(aEd);
   #endif
     vP = p; vN = n; vUV = uv; vC = vec4(col.rgb, cov); vMat = mat; vE = aE; if (lens >= 0.) vE.x = lens; float pl = place(p, n, mat);
