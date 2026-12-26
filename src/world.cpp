@@ -147,15 +147,26 @@ void jointStyle(Mesh& m) {
     for (auto& v : m.v) if ((v.mat == M_LIMESTONE || v.mat == M_TERRACOTTA || v.mat == M_PALESTONE || v.mat == M_MARBLE) && v.ex[3] > 5) { bool o = false; for (auto& b : open) o |= v.p.x > b.x0 && v.p.x < b.x1 && v.p.y > b.y0 && v.p.y < b.y1 && v.p.z < b.z1; v.ex[1] = uint8_t((v.ex[1] & 254) | int(o)); }
 }
 // Copings and kerbs of granite are laid in long stones: note on every long narrow face which way it runs, so that the shader can joint it (slabAt in stone.glsl).
+// The code is found for a whole face, not for each triangle: the two halves of a coping with mitred ends have other longest sides, and between corners with different codes the joints ran askew.
 void longStones(Mesh& m) {
-    for (size_t k = 0; k + 2 < m.i.size(); k += 3) {
-        Vtx* t[3] = {&m.v[m.i[k]], &m.v[m.i[k + 1]], &m.v[m.i[k + 2]]}; if (t[0]->mat != M_GRANITE && t[0]->mat != M_PINKGRANITE && t[0]->mat != M_GRANITE_PALE) continue; if (t[0]->ex[3] || t[1]->ex[3] || t[2]->ex[3] || t[0]->ex[2] < 2 || t[0]->ex[1] == 255) continue;      // 255: the model draws its own joints
-        vec3 e[3] = {t[1]->p - t[0]->p, t[2]->p - t[1]->p, t[0]->p - t[2]->p}; int code = 0;
-        if (std::fabs(unpackN(t[0]->n).z) > .72f) {        // the longest edge of a halved rectangle is its diagonal: the next one runs along the stone
-            std::sort(e, e + 3, [](vec3 a, vec3 b) { return length(a) > length(b); }); float L = length(e[1]), s = length(e[2]); if (L > s * 2.2f && (L > 1.6f || s < .23f)) { float a = std::fmod(std::atan2(e[1].y, e[1].x) + PI * 2.25f, PI); code = 1 + int(a / PI * 253 + .5f); }
-        } else { float L = 0, h = 0; for (auto& q : e) L = std::max(L, length(vec2{q.x, q.y})), h = std::max(h, std::fabs(q.z)); if (h < 1.35f && (L > 1.6f || (h < .3f && L > .4f))) code = 128; }
-        if (code) for (auto* v : t) v->ex[1] = uint8_t(code);
+    size_t faces = 0; auto of = [&](size_t t, int c) -> Vtx& { return m.v[m.i[t * 3 + size_t(c)]]; }; std::vector<uint32_t> id; std::vector<std::pair<uint32_t, uint32_t>> ed;
+    for (size_t t = 0, n = m.i.size() / 3; t < n;) {
+        const int mat = of(t, 0).mat; if (mat != M_GRANITE && mat != M_PINKGRANITE && mat != M_GRANITE_PALE) { t++; continue; }
+        id.assign({m.i[t * 3], m.i[t * 3 + 1], m.i[t * 3 + 2]}); size_t e = t + 1; auto has = [&](uint32_t v) { return std::find(id.begin(), id.end(), v) != id.end(); }; const uint32_t nrm = of(t, 0).n;
+        for (; e < n && e - t < 64; e++) { bool share = false, flat = true; for (int c = 0; c < 3; c++) { share |= has(m.i[e * 3 + size_t(c)]); flat &= of(e, c).n == nrm && of(e, c).mat == mat; } if (!share || !flat) break; for (int c = 0; c < 3; c++) if (!has(m.i[e * 3 + size_t(c)])) id.push_back(m.i[e * 3 + size_t(c)]); }
+        bool free = true; for (uint32_t v : id) { const Vtx& q = m.v[v]; free &= !q.ex[3] && q.ex[2] >= 2 && q.ex[1] != 255; }      // 255: the model draws its own joints
+        if (free) {
+            ed.clear(); for (size_t k = t; k < e; k++) for (int c = 0; c < 3; c++) { const uint32_t a = m.i[k * 3 + size_t(c)], b = m.i[k * 3 + size_t((c + 1) % 3)]; auto r = std::find(ed.begin(), ed.end(), std::make_pair(b, a)); if (r != ed.end()) { *r = ed.back(); ed.pop_back(); } else ed.push_back({a, b}); }      // the outline
+            int code = 0; if (std::fabs(unpackN(nrm).z) > .72f) {
+                vec2 d{1, 0}; float best = 0; for (auto& q : ed) { const vec3 w = m.v[q.second].p - m.v[q.first].p; const float l = std::hypot(w.x, w.y); if (l > best) best = l, d = {w.x / l, w.y / l}; }
+                float a0 = 1e9f, a1 = -1e9f, b0 = 1e9f, b1 = -1e9f; for (uint32_t v : id) { const vec3& p = m.v[v].p; const float a = p.x * d.x + p.y * d.y, b = -p.x * d.y + p.y * d.x; a0 = std::min(a0, a); a1 = std::max(a1, a); b0 = std::min(b0, b); b1 = std::max(b1, b); }
+                const float L = a1 - a0, s = b1 - b0; if (L > s * 2.2f && (L > 1.6f || s < .23f)) { const float a = std::fmod(std::atan2(d.y, d.x) + PI * 2.25f, PI); code = 1 + int(a / PI * 253 + .5f); }
+            } else { float L = 0, h = 0; for (auto& q : ed) { const vec3 w = m.v[q.second].p - m.v[q.first].p; L = std::max(L, std::hypot(w.x, w.y)); h = std::max(h, std::fabs(w.z)); } if (h < 1.35f && (L > 1.6f || (h < .3f && L > .4f))) code = 128; }
+            if (code) { faces++; for (uint32_t v : id) m.v[v].ex[1] = uint8_t(code); }
+        }
+        t = e;
     }
+    fprintf(stderr, "long stones: %zu faces\n", faces);
 }
 // Riverside Park: everything between Riverside Drive's western sidewalk and the river, plus the green around Grant's Tomb
 static Mat parkland(float x, float y) {
