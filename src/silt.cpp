@@ -7,6 +7,15 @@
 #include <cmath>
 #include "kept.h"
 #include "render.h"
+#if __has_include("quality.h")
+#include "quality.h"
+static bool phone() { return tierNow() == 0; }
+#else
+static bool phone() { return false; }
+#endif
+// On a telephone (tier 0) the two smooth pictures, silt and the thickness of the snow, get one square to the metre: 21 MB on the card instead of 53. The kind of ground keeps its half metre, for kerbs and rims have edges.
+// Decided when the map is loaded; THINMAPS=1 shows it anywhere
+bool thinMaps() { static const bool asked = getenv("THINMAPS"); return asked || phone(); }
 // Two sheets with the same squares: the campus, and round it everything as far as the walls of the walk, for beyond its edge a map only stretches its last row (snow hung in the air there, pavements stayed dry).
 // Rain runs down to the edge of its sheet, so the campus is worked out by itself, as it was before there was a wide sheet, and laid into it: its values do not depend on what stands in the streets around.
 namespace {
@@ -68,7 +77,7 @@ void Renderer::loadSilt(World& w) {
         const int I0 = int((CAMPUS.X0 - X0) / S), J0 = int((CAMPUS.Y0 - Y0) / S), IN = 20 /* the last 10 m of the campus sheet, all of it street, are the wide one's: there the edge itself was drawn */; auto lay = [&](auto& to, const auto& from, int per) { for (int j = IN; j < CAMPUS.GH - IN; j++) std::copy_n(from.begin() + (long(j) * CAMPUS.GW + IN) * per, (CAMPUS.GW - 2 * IN) * per, to.begin() + (long(j + J0) * GW + I0 + IN) * per); };
         lay(z, mid.z, 1); lay(lev, mid.lev, 1); lay(m, mid.m, 1); lay(kerb, mid.kerb, 1); lay(px, mid.px, 4);
     }, z, lev, m, kerb, px);
-    slR = {X0, Y0, 1 / (GW * S), 1 / (GH * S)}; glGenTextures(1, &texSilt); glBindTexture(GL_TEXTURE_2D, texSilt); glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, GW, GH, 0, GL_RGBA, GL_UNSIGNED_BYTE, px.data()); for (GLenum p : {GL_TEXTURE_MIN_FILTER, GL_TEXTURE_MAG_FILTER}) glTexParameteri(GL_TEXTURE_2D, p, GL_LINEAR); for (GLenum p : {GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T}) glTexParameteri(GL_TEXTURE_2D, p, GL_CLAMP_TO_EDGE);
+    slR = {X0, Y0, 1 / (GW * S), 1 / (GH * S)}; glGenTextures(1, &texSilt); glBindTexture(GL_TEXTURE_2D, texSilt); { const bool thin = thinMaps(); const int W = thin ? GW / 2 : GW, H = thin ? GH / 2 : GH; std::vector<uint8_t> half; if (thin) { half.resize(size_t(W) * H * 4); parallelFor(H, [&](int j) { for (int i = 0; i < W; i++) for (int c = 0; c < 4; c++) { const size_t k = (size_t(2 * j) * GW + size_t(2 * i)) * 4 + size_t(c), up = size_t(GW) * 4; half[(size_t(j) * W + i) * 4 + size_t(c)] = uint8_t((px[k] + px[k + 4] + px[k + up] + px[k + up + 4] + 2) / 4); } }); } glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, W, H, 0, GL_RGBA, GL_UNSIGNED_BYTE, thin ? half.data() : px.data()); } for (GLenum p : {GL_TEXTURE_MIN_FILTER, GL_TEXTURE_MAG_FILTER}) glTexParameteri(GL_TEXTURE_2D, p, GL_LINEAR); for (GLenum p : {GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T}) glTexParameteri(GL_TEXTURE_2D, p, GL_CLAMP_TO_EDGE);
     if (const char* f = getenv("SILTDUMP")) if (FILE* o = fopen(f, "wb")) { fprintf(o, "P6\n%d %d\n255\n", GW * 2, GH * 2); for (int j = GH * 2; j--;) for (int i = 0; i < GW * 2; i++) { const size_t k = (size_t(j % GH) * GW + size_t(i % GW)) * 4 + size_t((j < GH ? 2 : 0) + i / GW); fputc(px[k], o); fputc(px[k], o); fputc(m[(k) / 4] == 255 ? 90 : px[k], o); } fclose(o); }
     loadGround(m, kerb, lev, z, GW, GH); openData.clear(); openData.shrink_to_fit();
 }
