@@ -1,6 +1,7 @@
 // Pavements east of Amsterdam Avenue, 118th to 122nd Street: between the pavement of the survey and the house fronts lies a strip a hand to two metres wide that belongs to the lots. It was laid as "yard", a pinkish slab with
 // a grid of joints of its own that never meets that of the pavement. In life one concrete runs up to the wall (photographs of 2008 to 2016), so it becomes pavement; the light courts keep their own floor.
 #include "campus.h"
+#include <algorithm>
 #include "kit_p5_ground.h"
 void p5Pavement(World& w) {
     const std::vector<std::string> F{"yard", "concrete"}; auto on = [&](float x0, float y0, float x1, float y1) { p5::turn(w, F, "sidewalk", {x0, y0, x1, y1}); };
@@ -8,6 +9,13 @@ void p5Pavement(World& w) {
     on(145.5f, 68.0f, 149.5f, 111.5f); on(145.5f, 124.8f, 149.5f, 372.0f);      // Amsterdam Avenue (the gatehouse at 119th Street has its own yard)
     // round the walls of the gatehouse's yards at 119th Street and from its gate to the steps lay lawn and hexagons of a park; there is concrete (photographs of 2009, 2012, 2015 and 2016)
     for (const vec4& r : {vec4{147.0f, 91.8f, 149.45f, 132.6f}, vec4{149.45f, 130.2f, 166.6f, 132.6f}, vec4{153.55f, 124.3f, 156.15f, 130.2f}}) p5::turn(w, {"parkgrass", "parkpath", "lawn", "hex", "yard", "concrete", "ivy"}, "sidewalk", r);
+    // dropped kerb at the gatehouse, 119th Street: the top of the stone was cut into one long fan that floats 8 cm over the stone where it dips; laid again between its own two edges
+    if (auto it = w.ground.find("curb"); it != w.ground.end()) {
+        auto& g = it->second; const size_t had = g.size(); auto in = [](vec3 p) { return p.x > 144.19f && p.x < 148.01f && p.y > 135.5f && p.y < 135.9f; };
+        g.erase(std::remove_if(g.begin(), g.end(), [&](const SurfTri& t) { return in(t.a) && in(t.b) && in(t.c); }), g.end());
+        static const vec3 O[] = {{144.20f, 135.78f, 35.91f}, {144.47f, 135.82f, 35.88f}, {144.74f, 135.83f, 35.87f}, {145.54f, 135.82f, 35.85f}, {147.55f, 135.79f, 35.98f}, {148.00f, 135.79f, 36.03f}}, I[] = {{144.23f, 135.60f, 35.92f}, {144.49f, 135.64f, 35.90f}, {144.74f, 135.65f, 35.88f}, {145.54f, 135.64f, 35.86f}, {147.55f, 135.62f, 35.99f}, {148.00f, 135.61f, 36.04f}};
+        if (g.size() != had) for (int k = 0; k < 5; k++) { g.push_back({I[k], I[k + 1], O[k + 1]}); g.push_back({I[k], O[k + 1], O[k]}); }
+    }
     on(148.0f, 289.4f, 188.0f, 291.7f);      // Plimpton Hall: its wall stands two metres further back than its neighbours
     on(147.0f, -8.5f, 149.4f, 24.0f);      // along Casa Italiana
     // Morningside Drive: the line of the fronts, bending west from 120th Street
