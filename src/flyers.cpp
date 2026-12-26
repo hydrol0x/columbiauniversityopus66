@@ -67,6 +67,7 @@ const char* const MONTH[] = {"September", "October", "November", "January", "Feb
 std::string when(Rng& g) { char s[48]; snprintf(s, 48, "%s, %s %d", DAY[g.i(7)], MONTH[g.i(7)], 1 + g.i(28)); return s; }
 std::string phone(int seed) { char s[24]; snprintf(s, 24, "212 555 01%02d", int(hash2(seed, 5) % 100)); return s; }      // 555 01xx belongs to nobody
 void layOut(Page& p) {
+    struct Far { float o = gInkFar; Far() { gInkFar = 1700; } ~Far() { gInkFar = o; } } far;      // small print greys the sheet up to seven metres; it was gone after two and left the paper white
     const Sheet& s = p.s; Rng& g = p.g; const float W = s.w, H = s.h, hw = W / 2, hh = H / 2, k = W / .216f; const Tint K = INKB, G{84, 86, 92}, NAVY{26, 46, 96}, RED{176, 36, 40}; const int v = s.text >= 0 ? s.text : int(hash2(s.seed, 11) & 1023);
     switch (s.look) {
     case MEMO: { struct M { const char* h; std::vector<const char*> t; const char* by; }; static const M T[] = {
