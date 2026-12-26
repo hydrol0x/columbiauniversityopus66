@@ -1,0 +1,55 @@
+# Group H: what is really there, what is wrong in ours, what is done
+
+Views: [h_views.txt](h_views.txt). Photographs were looked at and measured, none is in this repository. "Guess" marks what no source shows.
+
+| No. | What it is | State |
+|---|---|---|
+| 91 | The Grove, the waste and recycling yard behind Schermerhorn, not a light well | in work |
+| 93 | blind arch at the north end of Avery Hall | in work |
+| 120, 123 | Law School: entrance, statue, whole front | built, statue in work |
+| 124 | the lane and the two stepped islands beside Casa Italiana | built, to be looked at |
+| 138, 139 | underpass of Amsterdam Avenue | in work |
+
+## 91: the yard between Schermerhorn, its Extension and Fairchild
+
+Sources: Bwog, May 2026 (the whole yard from Mudd Hall), Bwog, September 2025 (ramp along the Extension), wikicu "The grove" (February 2012, the wall below our parapet). All rights reserved or unclear: look only.
+
+- Real: dark patched asphalt at about 37.5 with two strips of concrete; long dark green containers, open tubs, bags, cardboard, a small truck, yellow stops. The round room is brick only above a band of buff stone with a fat roll (47.7 to 46.0); below it grey-brown rock-faced stone on a granite foot (38.8), with one row of tall barred double windows (2.2 m wide, 39.1 to 43.8). The Extension stands on the same stone over a smooth granite storey, cages before its windows; along it steps, a sloping walk 1.3 m wide between black chain-link fences. Under our parapet a wall of buff glazed brick with a concrete coping, a row of plain windows, a driveway into the dark (clearance 12 ft 10 in), a grey door up six steps, a yellow pipe.
+- Ours: pale slabs whose joints stop half-way, nothing standing there, brick walls to the ground with two rows of small or blank windows.
+- To do: all of the above. Fairchild's south foot is on no picture: it stays as it is.
+
+## 93: blind arch, north end of Avery Hall
+
+Sources: Flickr 2749939014 (August 2008, all rights reserved): the two arches at the south end, the same design. No still of the north end was found; that its stones are darker comes from the film named in `src/b_avery.cpp`.
+
+- Real: all brick, no niche and no statue. In the crown a round stone .70 m across with a raised rim and a carved relief that cannot be made out, bricks round it like rays; a tablet of 1.34 x .46 m in a thin raised frame, no lettering to be read; rows of bricks set back .90 m from the middle, on the jambs and on the wall outside; a speckled field in the middle between plainer strips.
+- Ours: right parts, but the disc empty, the tablet a blank bar, one bond throughout.
+
+## 120 and 123: Jerome Greene Hall
+
+Sources: Flickr 35969197650 (April 2017, square on, the measure of most sizes), 4325775973, 9164234424 (dusk), 6348099906, 8170741083, 42196636270, 42197446490, 44005844761 and others, all rights reserved; Commons "Columbia Law School - Bellerophon Taming Pegasus (48170441377)" and "(48170357816)", CC BY 2.0, June 2019. Cameras solved on the fins.
+
+- The tower, its soffit, the canopy and the statue stood 42 cm too low over the plaza: the feet of the fins hang 2.8 m over the lip of the ivy trough (2.45 in ours). The trough itself, 1.8 m over the paving, and the floor behind the doors are right and stay. The survey's roof deck (75.12) allows it.
+- Fins with a joint at the head and at the sill of every window, feet cut level. Glass that holds the sky; slatted blinds behind the lowest windows, sashes that stand open, offices lit by runs at night.
+- Canopy: edge .46 m high in the middle and .76 at the corners in one even curve, coarse and dark with chalk below the joints; two joints lengthwise, one across; lamps in quincunx 2.67 m apart; behind a joint the soffit runs on, flush, under the tower with five lamps more.
+- Column upright (it leaned by 2.2 m), 1.05 m wide tapering to .79; the stair a free slab with seven risers that starts 1.7 m further west, a deep landing before the doors; three rails.
+- Shaft 1.34 to 1.53 m, plate an oval of 2.85 x 1.95 m, box ties at three heights.
+- Statue: modelled anew, see `tools/blender/b_statues.py`.
+- Side door: dark green-grey panes and an off-white wall (2017, 2019) instead of yellow.
+- Open: ivy on the trough is a full cushion in summer (planting); the reading gallery to the north is seen from its side only.
+
+## 124: the lane beside Casa Italiana
+
+No photograph of the lane was found (Flickr, Commons, wikicu, the media centre of the art history department). Its plan and levels rest on the films named in `src/area_revsoncourt.cpp` and stay. Mended is how it is worked: blocks with eased edges, a tone from the bleached nosing to the grime at the foot of the next riser, runs, joints where a mason puts them; the poured walls with clouds, runs and splashes. Casa Italiana's own wall belongs to P5 (told: brick too pink, joints too blue).
+
+## 138 and 139: Amsterdam Avenue below Revson Plaza
+
+Sources: Commons "Columbia Law School ... (48170357816)", June 2019, CC BY 2.0 (camera solved, 10 px); Commons, 2014; Flickr 17424181131, 8544657256, 8170741083, 9164230471; the building photographs of 1963 on wikicu. The deck was built in 1963 and 1964.
+
+- Real: the east side is an OPEN row of battered concrete piers, about 1.0 m across the avenue and .35 m along it, under a beam 1 m deep with trapezoid brackets at both ends; behind it the pavement and a back wall, red-orange from the second bay on, with a strip of dark glass above. Amber globes, one in each bay on the beam, two on the back wall, one on the end pier. A flat, even, dark soffit with quiet warm discs. Edge panels that lean outwards, tan, streaked with rust, coping of the same colour; the edge ends 1.5 m past the pier in a slanting cut.
+- Ours: a closed wall by the kerb, square posts with a painted base, a blotched soffit into which the lamps burn white circles, pale upright panels, lamps that throw the shadow of the first pier on the walls in daylight.
+- West side: no photograph later than 1963, which shows piers of the same kind with the same bracket. Places and thickness stay as measured in the film of October 2023; taper and bracket after 1963.
+
+## For the rooms
+
+- Law School, plaza doors: place, clear opening, sill and hinges unchanged. The glass over them is now .34 m higher (soffit 53.22 instead of 52.88), so a ceiling at 52.60 behind it can be seen from outside; the leaves show one pane without a middle rail.
