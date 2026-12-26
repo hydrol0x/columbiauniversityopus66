@@ -1,5 +1,8 @@
 // Low Memorial Library (BIN 1084472). Plan and storeys follow the published first floor plan and the 1901-1910 glass negatives (Library of Congress),
 // heights are tied to the lidar survey, colours and present condition to the December 2021 walk-through.
+#include "signkit.h"
+#include "metaldoor.h"
+#include "wallfit.h"
 #include "doorware.h"
 #include "campus.h"
 #include "railkit.h"
@@ -196,8 +199,9 @@ void build(World& w) {
     }
     for (int k : {2, 6, 10}) {      // three of the cut corners hold a deep doorway to the basement: a dark steel door far inside, one broad stone in front, the reader for the cards on a post
         vec2 a = B.p[k], c = B.p[k + 1], d = normalize(c - a); Face f{{a.x, a.y, 0}, std::atan2(d.y, d.x), length(c - a)}; float x = f.len / 2, z = 46.93f; vec3 s = fp(f, x, -2.2f, 0); float gz = w.groundZ(s.x, s.y); m.frame({a.x, a.y, 0}, f.yaw); m.tint = TB; m.box({x - .66f, -.96f, gz - .5f}, {x + .66f, 1.0f, z}, G, 8 | 16); m.box({x - 1.6f, -2.5f, gz - .5f}, {x + 1.6f, -.94f, z}, G, 8 | 16);
-        m.tint = {44, 46, 50}; m.box({x - .66f, .93f, z}, {x + .66f, .99f, 49.52f}, M_PAINT, 8); m.tint = {70, 72, 76}; for (float e : {-.66f, .60f}) m.box({x + e, .86f, z}, {x + e + .06f, .94f, 49.50f}, M_PAINT, 8); m.box({x - .66f, .86f, 49.14f}, {x + .66f, .94f, 49.20f}, M_PAINT, 8); m.box({x + .40f, .88f, z + .95f}, {x + .54f, .93f, z + 1.08f}, M_ALU, 8); if (k == 2) { m.tint = {214, 176, 60}; m.box({x - .22f, .915f, z + 1.35f}, {x + .02f, .93f, z + 1.68f}, M_PAINT, 8); }
-        m.tint = {40, 40, 42}; m.box({x + 1.05f, -1.35f, z - .3f}, {x + 1.13f, -1.27f, z + 1.02f}, M_PAINT); m.box({x + 1.01f, -1.39f, z + .92f}, {x + 1.17f, -1.24f, z + 1.14f}, M_PAINT); m.tint = {}; m.frame({0, 0, 0});
+        m.tint = {40, 42, 45}; m.box({x - .66f, .96f, z}, {x + .66f, .99f, 49.52f}, M_PAINT, 8); m.box({x - .66f, .90f, 49.17f}, {x + .66f, .97f, 49.52f}, M_PAINT, 8); m.tint = {52, 54, 58}; m.box({x - .57f, .892f, 49.25f}, {x + .57f, .901f, 49.44f}, M_PAINT, 8); md::steel(w, fp(f, x, .915f, z), f.yaw, 1.32f, 49.17f - z, 1, {44, 46, 50}, -1);
+        if (k == 2) { signProto(w, "lo_alarm", {6, 20, 80}, [](MeshBuilder& q, int l) { q.tint = {214, 176, 60}; rplate(q, -.12f, .12f, -.165f, .165f, -.004f, .001f, .006f, M_PAINT, l); if (l < 2) { Type t; t.face = T_HELV; t.m = M_PAINT; t.lod = l; t.ink = {30, 28, 26}; const char* const L[4] = {"THIS DOOR", "IS ALARMED", "PLEASE USE THE", "SOUTH ENTRANCE"}; const float Z[4] = {.078f, .035f, -.050f, -.078f}, C[4] = {.027f, .027f, .015f, .015f}; for (int e = 0; e < 4; e++) { t.cap = C[e]; type(q, ahead(0, -.0042f, Z[e]), L[e], t); } } if (!l) for (float x : {-1.f, 1.f}) for (float z : {-1.f, 1.f}) screw(q, x * .106f, -.004f, z * .150f, .0035f, {150, 150, 148}); q.tint = {}; }); w.put("lo_alarm", fp(f, x - .10f, .913f, z + 1.52f), f.yaw); }
+        wf::post(w, fp(f, x + 1.09f, -1.31f, z), f.yaw, false); m.tint = {}; m.frame({0, 0, 0});
     }
     // the battered footing round the wings and the arms; it stops at the three doorways and at the stoop of the north door
     { auto cutAt = [&](int k, float t0, float t1) { vec2 a = B.p[k], d = normalize(B.p[k + 1] - a); float c = length(B.p[k + 1] - a) / 2; return std::pair<vec2, vec2>{a + d * (c + t0), a + d * (c + t1)}; }; auto run = [&](vec2 s, int a, int c, vec2 e) { Path q; q.closed = false; q.p.push_back(s); for (int k = a; k <= c; k++) q.p.push_back(B.p[k % n]); q.p.push_back(e); footing(w, q, marks); }; auto d2 = cutAt(2, -.66f, .66f), d6 = cutAt(6, -.66f, .66f), d10 = cutAt(10, -.66f, .66f);

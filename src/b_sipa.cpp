@@ -2,6 +2,7 @@
 // Measured in the films with cameras solved on this building (tour 1110, 1112; walk with children 1942; October 2023 946; drone 278, 282), in the city's lidar and in its survey:
 // nine office storeys of 3.69 m between ledges, two wings of ten windows, a middle of twelve between two shafts, end walls of four windows and a slit at each corner; an open
 // ground storey behind troughs of concrete; the podium towards Amsterdam Avenue (tour 960 to 966). In no film: the north front (drawn like the wings), the podium on 118th Street.
+#include "walllamp.h"
 #include "campus.h"
 #include "masonry.h"
 #include "railkit.h"
@@ -194,7 +195,7 @@ void aluRamp(World& w) {
     pipes(ya, .085f, xl, xa, zlow); pipes(yb, -.085f, xl, xa, zlow); pipes(yc, .085f, xl, xe - .2f, zup); pipes(yd, -.085f, xl, xc, zup); m.tint = {};
 }
 void entrance(World& w) {
-    auto& m = w.st; m.frame({0, 0, 0}); const Tint ST{232, 238, 255}; const float x0 = 181.5f, x1 = 197.6f, y0 = 17.1f, t = .28f, h = (ZP - D) / 8;
+    auto& m = w.st; m.frame({0, 0, 0}); const Tint ST = stoneTint({.350f, .342f, .322f}) /* pale and hardly warm: a little lighter than the wall behind them in the sun (sept 862, 868), never white or blue */; const float x0 = 181.5f, x1 = 197.6f, y0 = 17.1f, t = .28f, h = (ZP - D) / 8;
     // eight steps on three sides, mitred at the corners; pale granite washed nearly white
     for (int k = 0; k < 8; k++) { const float a = x0 + t * k, b = x1 - t * k, y = y0 + t * k, za = D + h * k, z = za + h, yb = 21.4f; m.tint = mas::vary(ST, uint32_t(k * 31 + 5), .03f); const float n = .32f;
         m.quad({a, y, za - .02f}, {b, y, za - .02f}, {b, y, z}, {a, y, z}, M_GRANITE_PALE); m.quad({b, y, za - .02f}, {b, yb, za - .02f}, {b, yb, z}, {b, y, z}, M_GRANITE_PALE); m.quad({a, yb, za - .02f}, {a, y, za - .02f}, {a, y, z}, {a, yb, z}, M_GRANITE_PALE);
@@ -275,7 +276,7 @@ void podium(World& w, Building* b) {
         m.tint = {46, 42, 38}; for (float x = .9f; x < L; x += 1.22f) for (float z : {41.6f, 43.4f, 45.1f}) { bool in = false; for (auto& h : hs) in |= x > h.a - .1f && x < h.b + .1f && z > h.z0 - .1f && z < h.z1 + .1f; if (!in) m.box({x - .016f, yw - .003f, z - .016f}, {x + .016f, yw + .01f, z + .016f}, SA, 1 | 2 | 8 | 16 | 32); }
         f.off(); };
     { Wall f(w, FX, FY, -PI / 2); const float L = FY - yc; side(f, L, {{FY - 46.8f, FY - 29.75f, 45.40f, zf, 0}, {FY - 29.7f, FY - 27.55f, 43.95f, 46.0f, 2}, {FY - 25.8f, FY - 23.95f, 43.75f, 46.0f, 1}}, {FY - 40.6f, FY - 34.6f, FY - 26.7f});
-      f.on(); const float u = FY - 44.0f, yw = .75f; m.tint = {40, 40, 42}; m.box({u - .10f, yw - .16f, 44.70f}, {u + .10f, yw, 45.02f}, SA, 8); m.tint = {255, 214, 160}; m.box({u - .07f, yw - .165f, 44.72f}, {u + .07f, yw - .155f, 44.86f}, M_LAMPGLOW, 8);      // wall lamp; the red twin inlet of the sprinklers and its plate; a vent
+      f.on(); const float u = FY - 44.0f, yw = .75f; m.tint = {40, 40, 42}; wallPack(m, u, yw, 44.86f, .20f, .30f, .15f, {38, 38, 42});      // wall lamp; the red twin inlet of the sprinklers and its plate; a vent
       const float s = FY - 32.7f; m.tint = {176, 24, 26}; for (float x : {-.11f, .11f}) { m.cyl({s + x, yw, 41.02f}, {s + x * 1.5f, yw - .17f, 40.98f}, .05f, .06f, 12, M_CARPAINT); } m.tint = {150, 118, 60}; m.box({s - .22f, yw - .012f, 40.86f}, {s + .22f, yw, 41.16f}, SA, 8); m.tint = {48, 46, 44}; m.box({FY - 31.45f, yw - .02f, 40.75f}, {FY - 31.0f, yw, 41.05f}, SA, 8); f.off(); }
     { Wall f(w, xe, FY, PI); const float L = xe - FX; std::vector<Hole> h; auto H = [&](float a, float b, float q, float r, int k) { h.push_back({xe - b, xe - a, q, r, k}); }; H(150.2f, 162.0f, 45.4f, zf, 0); H(164.4f, 176.2f, 45.4f, zf, 0); H(178.6f, 181.0f, 41.02f, 43.3f, 3); H(183.4f, 195.2f, 45.4f, zf, 0); H(197.6f, 203.6f, 44.2f, 46.4f, 1); H(206.0f, 217.8f, 45.4f, zf, 0); side(f, L, h, {xe - 163.2f, xe - 177.4f, xe - 182.2f, xe - 196.4f, xe - 204.8f, xe - 219.0f});
       m.tint = {150, 146, 140}; m.box({178.3f, FY - .75f, 40.4f}, {181.3f, FY + .35f, 41.02f}, M_CONCRETE, 16); }

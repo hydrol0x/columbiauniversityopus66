@@ -54,7 +54,7 @@ void build(World& w) {
     {   MeshBuilder& b = w.st; const size_t v0 = b.v.size(); const float y0 = -191.0f, y1 = -189.30f, zb = g({XF - .2f, -190.1f}), R = (zs + .02f - zb) / 3, T = .335f; b.tint = stoneTint({.352f, .340f, .322f});      // three risers, the last tread runs to the gate
         for (int k = 0; k < 3; k++) { const float x = XF + .02f + k * T, z = zb + (k + 1) * R, xe = k == 2 ? -44.10f : x + T + .02f; b.quad({x, y1, z - R - .1f}, {x, y0, z - R - .1f}, {x, y0, z - .014f}, {x, y1, z - .014f}, G); b.quad({x, y1, z - .014f}, {x, y0, z - .014f}, {x + .014f, y0, z}, {x + .014f, y1, z}, G); b.quad({x + .014f, y0, z}, {xe, y0, z}, {xe, y1, z}, {x + .014f, y1, z}, G); for (vec3 q : {vec3{x, y1, z - R}, vec3{x, y0, z - R}, vec3{x, y0, z}, vec3{x, y1, z - R}, vec3{x, y0, z}, vec3{x, y1, z}, vec3{x, y0, z}, vec3{xe, y0, z}, vec3{xe, y1, z}, vec3{x, y0, z}, vec3{xe, y1, z}, vec3{x, y1, z}}) w.colTri.push_back(q); }
         paleStone(b, v0, 60.f); b.tint = {}; }
-    // Butler's west bed: along the foot of the ramp and down the lane, stepping out a brick's length after the corner
+    // Butler's west bed: along the foot of the ramp and down the lane in one straight line (sept 220, kid 2602; the step of a brick's length it had here cut a light in two)
     {   // before Lerner: wall, a strip of bark, a row of low box balls grown together, the wire fence of the lawn (sept 186 to 196)
         const Height top = [](vec2 q) { return lernerWallTop(q.x); };
         sitWall(w, {{-77.82f, -189.02f}, {-54.9f, -189.02f}}, .50f, top, g, {10.92f, 14.52f, 18.12f, 21.72f}, .82f); sitWall(w, {{-54.89f, -188.88f}, {-50.62f, -188.88f}}, .46f, [](vec2) { return 40.60f; }, g, {}, .82f);
@@ -62,10 +62,9 @@ void build(World& w) {
         rk::meshFence(w, {{-73.3f, -186.50f}, {-52.3f, -186.50f}}, .95f, 2.43f); }
     const Height bed = [&](vec2 q) { return q.y > -208.2f ? 40.545f : 40.545f - (40.08f - w.groundZ(-46.2f, q.y)); };
     sitWall(w, {{-38.4f, -207.37f}, {-43.0f, -207.37f}}, .30f, [&](vec2 q) { return std::max(40.545f, w.groundZ(q.x, -207.0f) + .13f); }, [&](vec2 q) { return w.groundZ(q.x, -207.0f); });
-    sitWall(w, {{-43.0f, -207.37f}, {-45.34f, -207.37f}, {-45.34f, -209.8f}, {-45.67f, -209.8f}, {-45.67f, -256.f}}, .48f, bed, g, {2.75f, 4.93f, 11.5f, 18.1f, 24.7f, 31.3f, 37.9f, 44.5f});
+    sitWall(w, {{-43.0f, -207.37f}, {-45.67f, -207.37f}, {-45.67f, -256.f}}, .48f, bed, g, {3.05f, 4.93f, 11.5f, 18.1f, 24.7f, 31.3f, 37.9f, 44.5f});
     soil(w, -45.22f, -40.72f, -256.f, -207.80f, [&](vec2 q) { return bed(q) - .06f; });
-    rk::hoops(w, {{-89.5f, -181.42f}, {-83.27f, -181.42f}, {-81.78f, -179.93f}, {-81.78f, -155.27f}, {-83.17f, -153.78f}, {-89.5f, -153.78f}}, .40f, .20f);      // round the lawn before Furnald (sept 158 to 172)
-    rk::hoops(w, {{37.3f, 59.62f}, {28.6f, 59.62f}}, .40f, .20f);      // and the one beside the steps of Uris (sept 1204 to 1210)
+    rk::hoops(w, {{-91.14f, -179.55f}, {-89.33f, -181.42f}, {-83.27f, -181.42f}, {-81.78f, -179.93f}, {-81.78f, -155.27f}, {-83.17f, -153.78f}, {-89.53f, -153.78f}, {-91.14f, -155.47f}, {-91.14f, -179.55f}}, .40f, .20f);      // round the lawn before Furnald, 20 cm inside its kerb (sept 158 to 172)
     rk::hoops(w, {{-44.72f, -207.95f}, {-44.72f, -227.5f}}, .40f, .20f, .44f);
 }
 }  // namespace

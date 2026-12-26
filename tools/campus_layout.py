@@ -603,7 +603,12 @@ for c in BEDS_E + BEDS_W:              # none along the raised walk beside Low, 
     g = curved(c, .35).buffer(-.08).exterior.difference(unary_union([LOWPATH.buffer(.7), R(31, -4.9, 38.2, 4.9), R(-38.5, -4.9, -31, 4.9), R(-16.5, -60, 16.3, 0), R(-2, 31, 2, 36.2), Polygon([(20.3, 21.5), (21.5, 20.3), (25.4, 24.2), (24.2, 25.4)]).buffer(.2)])); g = linemerge(g) if g.geom_type == "MultiLineString" else g
     for l in (g.geoms if hasattr(g, "geoms") else [g]):
         if l.length > .6: WALLS.append(dict(p=[[round(x, 2), round(y, 2)] for x, y in l.coords], t=.16, h=.115, mat="limestone", cap=.1))
-WALLS.append(dict(p=[[56.8, -15.95], [45.62, -15.95], [43.48, -18.3], [43.48, -42.7], [69.4, -42.7]], t=.16, h=.10, mat="limestone", cap=.1))      # Buell's bed, open where the ramp to its north door leaves the walk
+for w in WALLS:      # beside the two marble seats the kerb of the walk runs on straight to the slab the seat stands on (tour 328)
+    p = w["p"]
+    for x, y in ((38.12, -4.22), (38.12, 4.22), (-38.42, -2.8), (-38.62, 3.2)):
+        for k in (0, -1):
+            if w["t"] == .16 and w["h"] == .115 and abs(p[k][0] - x) < .15 and abs(abs(p[k][1]) - 4.9) < .1 and p[k][1] * y > 0: p[:] = [[x, y]] + p[4 + (x < -38.5):] if k == 0 else p[:-4] + [[x, y]]
+WALLS.append(dict(p=[[56.8, -15.95], [45.62, -15.95], [43.48, -18.3], [43.48, -43.32], [69.4, -43.32]], t=.16, h=.10, mat="limestone", cap=.1))      # Buell's bed, open where the ramp to its north door leaves the walk
 WALLS.append(dict(p=[[59.0, -21], [59.0, -16.65], [92.07, -16.65], [93.11, -17.39], [93.95, -18.73], [94.55, -20.6], [94.55, -43], [69.4, -43]], t=.2, h=.09, mat="limestone", cap=.1)); WALLS.append(dict(p=[[54.86, -61.1], [54.86, -45.13], [85.32, -45.13], [85.32, -59.45]], t=.22, h=.21, mat="granite", cap=.1)); WALLS.append(dict(p=[[86.78, -59.45], [86.78, -45.08], [98.4, -45.08]], t=.16, h=.09, mat="limestone", cap=.1)); WALLS.append(dict(p=[list(q) for q in CHAPEL_NBED[1:]], t=.16, h=.11, mat="limestone", cap=.1)); WALLS.append(dict(p=[[75, -9.6], [75, -13.55], [60.85, -13.55], [60.85, -9.6]], t=.16, h=.10, mat="limestone", cap=.1))
 
 # ---- clipped hedges: polyline, width, height ---------------------------------
@@ -683,7 +688,7 @@ for x, y in ((13.45, 58.7), (-13.55, 58.7)): pt("lamp", x, y)      # before Uris
 for x, y in ((-45.7, 38.7), (-45.7, 42.6)): pt("lamp", x, y, off=1)              # either side of the path to Mathematics, both dark at 412 and 436
 for x, y in ((-36.9, 20.8), (-36.7, 4.5), (-36.7, -4.5), (-36.5, -22.0)): pt("lamp", x, y)      # west of Low (404 to 408); none north of these, see 418
 for x, y in ((36.9, -7.36), (36.9, 7.26), (37.9, 21.6), (36.4, -23.2), (24.55, -19.85)): pt("lamp", x, y)
-for x, y in ((-45.1, -16.87), (-45.14, -13.0), (-44.9, 13.2), (-45.2, -29.3), (-57.7, -13.0), (-57.5, 13.5), (-84.6, -16.9), (-58.45, -42.9), (-71.9, -42.7), (-84.65, -42.55), (-110.4, 4.3), (-109.6, -2.75), (-104.6, 10.9), (-98.4, 16.3), (-87.75, 23.9), (-84.0, -51.8), (-84.75, 17.4), (-87.9, 16.75), (-87.65, 29.7), (-87.6, 47.75), (-87.6, 55.1), (-73.42, 39.06), (-73.45, 42.3), (-88.35, 61.7), (56.45, -59.2)): pt("lamp", x, y)      # round Earl Hall, Lewisohn and Dodge
+for x, y in ((-45.1, -16.87), (-45.14, -13.0), (-44.9, 13.2), (-45.2, -29.3), (-57.7, -13.0), (-57.5, 13.5), (-84.6, -16.9), (-58.45, -42.9), (-71.9, -42.7), (-84.65, -42.55), (-110.4, 4.3), (-109.6, -2.75), (-104.6, 10.9), (-98.4, 16.3), (-87.75, 23.9), (-84.0, -51.8), (-84.33, 17.23), (-87.9, 16.75), (-87.65, 29.7), (-87.6, 47.75), (-87.6, 55.1), (-73.42, 39.06), (-73.45, 42.3), (-88.35, 61.7), (56.45, -59.2)): pt("lamp", x, y)      # round Earl Hall, Lewisohn and Dodge
 pt("lamp", -71.1, -16.8)
 for x, y in ((98.95, -12.45), (61.4, -13.3), (60.5, 12.1), (74.6, 12.65), (104, 12), (84.2, -57.3), (84.25, -46.35), (69.2, -60.0), (69.1, -46.5)): pt("lamp", x, y)      # round the chapel; at the four corners of the lawn before Kent (868, 880, 924, 1216)
 for x, y in ((-40.90, 132.02), (-36.83, 138.89), (-29.69, 146.06), (-26.2, 149.6), (-26.19, 160.30), (-26.08, 157.01), (30.80, 156.86), (30.82, 149.60), (30.92, 145.84), (30.82, 159.92), (31.0, 175.35)): pt("lamp", x, y, top=51.26)      # on the brick piers of the Pupin plaza (516, 528, 534)
@@ -867,7 +872,7 @@ flat_kerbs()
 for x, y, w, h in ((-86.55, LY(4.81, 1), 1.2, 1.2), (-86.55, LY(4.81, -1), 1.2, 1.2), (-91.13, LA, 1.2, 1.2), (-95.54, LA, 1.22, 1.26)):
     strip(x - w / 2, y, x + w / 2, y, h, 9, t=[202, 202, 194]); EDGING[-1]["k"] = "slab"; w, h = w / 2, h / 2
     for q in ((x - w, y + h, x + w, y + h), (x + w, y + h, x + w, y - h), (x + w, y - h, x - w, y - h), (x - w, y - h, x - w, y + h)): band(*q, "s", at=1)
-for y0, y1 in ((LY(3.52, -1), LY(3.52, 1)),): band(LX, y0, LX, y1, "Ss", at=-1); band(LX - .35, y0, LX - .35, y1, "Ss", at=1); band(-93.55, y0 + .7, -93.55, y1 - .7, "Ss", at=-1)
+for y0, y1 in ((LY(3.52, -1), LY(3.52, 1)),): band(LX, y0, LX, y1, "Ss", at=-1); band(LX - .35, y0, LX - .35, y1, "Ss", at=1);
 for d in (1.80, .66):
     for e in (1, -1): band(-93.43, LY(d, e), -88.2, LY(d, e), "s")
 for x in (-91.79, -90.47): band(x, LY(3.62, -1), x, LY(3.62, 1), "s")
@@ -938,3 +943,46 @@ for x0, y0, x1, y1, k in DECK:
     c = ([246, 240, 226], [200, 194, 180], [255, 252, 244], [226, 219, 204], [232, 200, 152])[k]
     if x1 - x0 > y1 - y0: strip(x0, (y0 + y1) / 2, x1, (y0 + y1) / 2, y1 - y0, 1.35, t=c)
     else: strip((x0 + x1) / 2, y0, (x0 + x1) / 2, y1, x1 - x0, 1.35, t=c)
+# ---- last look over the edges (flags of 25 December 2026) ----
+def tidy(p):      # a kerb whose line has hooks at its ends or a notch on its way (left over from the union of the beds) gets the straight line it stands for
+    p = [tuple(q) for q in p]; ang = lambda u, v: abs(math.degrees(math.atan2(u[0] * v[1] - u[1] * v[0], u[0] * v[0] + u[1] * v[1]))); vec = lambda i, j: (p[j][0] - p[i][0], p[j][1] - p[i][1])
+    for _ in range(2):      # a hook: turns of more than 65 degrees within the last 35 cm
+        s = t = cut = 0
+        for k in range(1, len(p) - 1):
+            s += math.dist(p[k - 1], p[k])
+            if s > .35: break
+            t += ang(vec(k - 1, k), vec(k, k + 1))
+            if t > 65: cut = k
+        p = p[cut:][::-1]
+    i = 1
+    while i < len(p) - 2:      # a notch: off the line and back on it within 45 cm
+        for j in range(min(i + 4, len(p) - 2), i, -1):
+            u, v = vec(i - 1, i), vec(j, j + 1); a = vec(i, j); L = math.hypot(*u)
+            if L > .4 and math.hypot(*v) > .4 and ang(u, v) < 3 and abs(u[0] * a[1] - u[1] * a[0]) / L < .03 and sum(math.dist(p[k], p[k + 1]) for k in range(i, j)) < .45: del p[i:j + 1]; i -= 1; break
+        i += 1
+        if i < 1: i = 1
+    return [list(q) for q in p]
+def last_look():
+    mid = lambda e, x, y: abs((e["p"][0] + e["p"][2]) / 2 - x) < .06 and abs((e["p"][1] + e["p"][3]) / 2 - y) < .06
+    for e in EDGING:
+        if e["k"] == "kerb":
+            if e.get("closed"):
+                p = e["p"]; e["dead"] = abs(sum(a[0] * b[1] - a[1] * b[0] for a, b in zip(p, p[1:] + p[:1]))) < .10      # a ring round nothing
+            else: e["p"] = tidy(e["p"])
+            if [-99.7, -60.9] in e["p"]: k = e["p"].index([-99.7, -60.9]); e["p"] = [[-99.95, -42.46], [-99.95, -60.9]] + e["p"][k + 1:]
+            if e["p"][0] == [-81.504, 62.3]: e["p"][0] = [-81.5, 62.3]; e["taper0"] = .3
+        elif e["k"] == "strip":
+            # the slabs before Philosophy are cast concrete with single joints, no granite (kid 1736, 1746, 1750); across the walk before Mathematics lies one strip, not two (sept 1430)
+            if any(mid(e, *q) for q in ((82.01, -43.29), (93.55, -44.5), (90.51, -43.801), (-85.85, 34.675))): e["dead"] = True
+            if mid(e, 51.425, -70.25): e["p"] = [51.425, -66.4, 51.425, -68.75]      # as far as the landing slab of the stair (stonework.cpp)
+            if mid(e, 52.725, -74.25): e.update(p=[50.85, -74.15, 54.6, -74.15], w=.7)      # and the row south of it up to that slab
+            if mid(e, -85.985, 34.25): e["t"] = [148, 150, 152]
+            if mid(e, -87.155, 40.625): e["p"] = [-87.155, 46.5, -87.155, 34.43]
+            if e["p"][1] == 60.2 and e["p"][0] == e["p"][2]: e["p"][1] = 60.42      # up to the band across, no bricks between the two (feb21 832)
+            if mid(e, -98.45, 40.625): e["p"] = [-98.45, 42.30, -98.45, 38.95]
+    EDGING[:] = [e for e in EDGING if not e.pop("dead", False)]
+    strip(-84.86, 36.43, -84.86, 34.43, .28, 1.25, t=[192, 186, 174]); strip(-90.4, 37.12, -87.33, 37.12, .28, 1.25, t=[192, 186, 174])      # where the washed gravel begins, and across towards the door
+    strip(211.06, -82.3, 218.44, -82.3, .20, 1.25, t=[206, 192, 184])      # Wien court: the boards of the court end at a flush stone, not against the bricks (flag 134)
+    for w in WALLS:
+        if [98.4, -45.08] in w["p"]: w["p"][-1] = [94.62, -45.08]      # the walk ends at the steps, along the wall of Philosophy lie lawn and bushes (kid 1750)
+last_look()
