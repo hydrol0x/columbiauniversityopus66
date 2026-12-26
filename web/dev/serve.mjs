@@ -2,7 +2,7 @@
 // Hands out web/ and keeps the accounts and positions in memory, by the letter of docs/ONLINE.md, so that several windows see each other. --mock: dev/mock.js, dev/avatar.js and dev/makehead.js in place of the engine, of the maker of faces and of the maker of heads. --site build-web/site: the built one.
 // To try the page against another server: http://localhost:PORT/?server=http://localhost:8787/
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import crypto from 'node:crypto'; import { fileURLToPath } from 'node:url';
-const DEV = path.dirname(fileURLToPath(import.meta.url)), MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.wasm': 'application/wasm', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.png': 'image/png', '.woff2': 'font/woff2' };
+const DEV = path.dirname(fileURLToPath(import.meta.url)), MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.txt': 'text/plain; charset=utf-8', '.json': 'application/json', '.wasm': 'application/wasm', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.png': 'image/png', '.woff2': 'font/woff2' };
 
 export function start({ port = 0, mock = false, site = path.join(DEV, '..'), heads = process.env.HEADS || path.join(DEV, '../../assets/ownhead/shared') } = {}) {      // heads: the folder of what all own heads share, which tools/web_build.sh puts into the site
   const acc = new Map(), tokens = new Map(), codes = new Map(), socks = new Map(), faces = new Map(), checks = [], faults = [], once = new Map(); let next = 1, down = false, over = false, lose = false; const unix = () => Date.now() / 1000;

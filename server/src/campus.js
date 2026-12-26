@@ -3,7 +3,7 @@
 // about a socket is also written on the socket itself (its attachment), and the constructor puts the rest together again.
 import { DurableObject } from "cloudflare:workers";
 import { createHash, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
-import { HEAD_MOST, Refusal, RESULT_MOST, checkFace, checkFault, checkLook, checkName, checkResult, checkSchool, isFault, readMove, withoutMove, writeMoves } from "./check.js";
+import { HEAD_MOST, Refusal, RESULT_MOST, checkFace, checkFault, checkLook, checkName, checkResult, checkSchool, isFault, isHead, readMove, withoutMove, writeMoves } from "./check.js";
 
 const OTHERS = 1500;                  // how many of those who are not here a newcomer is told of
 const WAITING = 500, WAITING_EACH = 150;     // sockets that have not said who they are, and how many of them from one address
@@ -203,8 +203,8 @@ export class Campus extends DurableObject {
         const face = b.face == null ? null : checkFace(b.face, look.body);
         this.gate("me:" + id, 30, 20, "That was a lot of changes. Please wait a moment.");
         if (face && this.sql.databaseSize > this.room) throw new Refusal(503, "The campus has no room for new pictures at the moment.");
-        // A face fits one body only: with another body and no new face the old one goes.
-        const keep = !("face" in b) && look.body === p.look.body;
+        // An old face fits one body only: with another body and no new face it goes. A whole head sits on all of them.
+        const keep = !("face" in b) && (look.body === p.look.body || !!p.look.face && this.sql.exec("SELECT substr(data, 1, 5) AS kind FROM faces WHERE person = ?", id).toArray().some(r => isHead(r.kind)));
         const old = p.look.face; look.face = face ? face.hash : keep ? old : null;
         this.ctx.storage.transactionSync(() => {
             if (!keep) this.keepFace(id, face);

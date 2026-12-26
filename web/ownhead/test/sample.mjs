@@ -57,7 +57,7 @@ export function sample({ seed = 1, places = null, side = 1024, noise = 6 } = {})
     MOVE: toSteps(moves), LIDS: lids, TONE: { skin: [196, 142, 112], hair: [74, 48, 32], brow: [60, 40, 28], rim: [40, 60, 40], iris: [96, 128, 80], limbs: [190, 138, 110], eyes: [.07996, .03176, 1.63703, .08004, -.03179, 1.63696].map((x, i) => !places ? x : i % 3 === 1 ? x * 1.1 : i % 3 ? x + .004 : x) }, COLR: picture(side, 196, 142, 112), FOLD: jpeg(512, 512, dots(128, 128, 128, 3)), THIN: jpeg(256, 256, () => 200, { grey: true }), OPEN: new Uint8Array(CORNERS * 2),
     HAIR: { ranges: [hair(near, rnd, 60, 40, 850, 10), hair(near, rnd, 24, 12, 140, 4), hair(near, rnd, 12, 8, 40, 2)], colour: picture(256, 74, 48, 32), cover: jpeg(256, 256, stripes(256), { grey: true }) },
     BEAR: { ranges: [beard(near, rnd, 300), beard(near, rnd, 80), beard(near, rnd, 20)], colour: picture(64, 170, 40, 30), cover: jpeg(64, 64, stripes(64), { grey: true }) },
-    GLAS: { metal: 200, frame: [30, 60, 200], lens: [120, 120, 124, 40], ranges: [glasses(near, 32, 8, 4), glasses(near, 12, 3, 2), glasses(near, 4, 1, 1)] }, KIND: { hair: 1, form: HAIRFORM.medium, beard: 3, glasses: 1, build: 2, height: 1.05 },
+    GLAS: { metal: 200, frame: [30, 60, 200], lens: [120, 120, 124, 40], ranges: [glasses(near, 32, 8, 4), glasses(near, 12, 3, 2), glasses(near, 4, 1, 1)] }, KIND: { hair: 12, form: HAIRFORM.medium, beard: 4, glasses: 1, build: 2, height: 1.05 },
   };
 }
 // a file put together from ready parts [name, bytes], right or wrong: for tests of what must be refused

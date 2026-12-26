@@ -22,7 +22,7 @@ fi
 python3 tools/web_bundle.py
 tools/fetch_vision.sh web/vision; [ web/bodies/7.bin -nt assets/person/cast.bin ] && [ web/bodies/7.bin -nt tools/person/web_bodies.py ] || python3 tools/person/web_bodies.py web/bodies      # what avatar.js finds a face with, and the bodies for its portraits: both belong to web/ and are copied with it
 tools/ownhead/build.sh page build-web/ownhead; cp build-web/ownhead/own.js build-web/ownhead/own.wasm web/ownhead/      # the sums of the maker of heads
-(cd web && tar cf - --exclude=./dev --exclude=./test .) | tar xf - -C build-web/site      # the page
+tools/licences.sh; (cd web && tar cf - --exclude=./dev --exclude=./test .) | tar xf - -C build-web/site      # the page
 # players' own heads (web/ownhead/README.md): what all of them share (assets/ownhead/shared/README.md)
 FACE=assets/ownhead/shared; mkdir -p build-web/site/ownhead; cp $FACE/face.bin build-web/site/ownhead/; python3 -c "
 import sys; from PIL import Image
