@@ -78,7 +78,7 @@ Before is 321ca668; after is this branch with side A's landing of 26 December me
 
 Models 1802 to 1809 MB, still world 10.46 to 10.70 M triangles. A frame of f138, drawn by the processor: .90 s before and after.
 
-Holes in these places: 5 to the sky before, 3 after. Things that stand in each other: as before, but for three nested tubs in the yard. Walk test, shader check and compile pass.
+Holes in these places: 5 to the sky before, 3 after. Things that stand in each other: as before, but for three nested tubs in the yard. Walk test and shader check pass on the last state; holes and clips were counted two small rounds before it (colours, loose cardboard). Flicker of near faces (`--zfight-quick` over 25 views of these places): 145 pixels of a million before, 196 after, nearly all in the view of the yard from Mudd Hall, scattered over loose things. The full `--zfight` needs more than 15 GB and was stopped by the machine, for the old version too.
 
 ## New bake
 
