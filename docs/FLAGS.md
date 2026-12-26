@@ -176,7 +176,7 @@ They are sorted by the fault behind them, so that a fault is mended at its cause
 
 ## G. Plants
 
-**leaf colours: IN WORK on this side; the rest belongs to the package "Trees and plants"** (4 places)
+**leaf colours: IN WORK on this side; the rest belongs to the package "Trees and plants", TAKEN by side B** (4 places)
 
 | No. | What is wrong | State |
 |---|---|---|
@@ -187,7 +187,7 @@ They are sorted by the fault behind them, so that a fault is mended at its cause
 
 ## H. Buildings and areas that need more shape
 
-**FREE** (7 places)
+**TAKEN by side B, 26 Dec; begins after the first online release and the trees and plants** (7 places)
 
 | No. | What is wrong | State |
 |---|---|---|
