@@ -116,13 +116,13 @@ void buildKit(World& w) { amsterdamWall(w);
 }
 // ---- walls --------------------------------------------------------------------------
 // Slice the wall horizontally so that openings, arches and rustication joints all come out as clean quads.
-static void slicedWall(MeshBuilder& b, float L, float z0, float z1, const std::vector<Opening>& op, float reveal, Mat m, int courses, float joint) {
+static void slicedWall(MeshBuilder& b, float L, float z0, float z1, const std::vector<Opening>& op, float reveal, Mat m, int courses, float joint, bool mark = false) {
     std::vector<float> z{z0, z1}; float ch = courses > 0 ? (z1 - z0) / courses : 0; for (int c = 1; c < courses; c++) { z.push_back(z0 + c * ch - joint / 2); z.push_back(z0 + c * ch + joint / 2); } for (auto& o : op) { z.push_back(o.z0); z.push_back(o.z1); if (o.arch) { float sp = o.z1 - o.hw; for (int k = 0; k < 12; k++) z.push_back(sp + o.hw * std::sin(PI / 2 * k / 12)); } }
     std::sort(z.begin(), z.end()); std::vector<float> q; for (float f : z) if (f >= z0 - 1e-4f && f <= z1 + 1e-4f && (q.empty() || f - q.back() > .002f)) q.push_back(f);
     auto half = [](const Opening& o, float zz) { if (!o.arch) return o.hw; float sp = o.z1 - o.hw; if (zz <= sp) return o.hw; float t = (zz - sp) / o.hw; return t >= 1 ? 0.f : o.hw * std::sqrt(1 - t * t); };
     for (size_t k = 0; k + 1 < q.size(); k++) {
         float a = q[k], c = q[k + 1], mid = (a + c) / 2, y = 0; bool jt = false; if (courses > 0) { float r = (mid - z0) / ch; float f = (r - std::round(r)) * ch; jt = std::fabs(f) < joint / 2 && r > .3f && r < courses - .3f; if (jt) y = joint * .55f; } float x = 0, x2 = 0; std::vector<const Opening*> act; for (auto& o : op) if (o.z0 < mid && o.z1 > mid) act.push_back(&o); std::sort(act.begin(), act.end(), [](auto* p, auto* r) { return p->x < r->x; });
-        auto seg = [&](float l0, float l1, float r0, float r1) { if (r0 - l0 < 1e-3f && r1 - l1 < 1e-3f) return; b.quad({l0, y, a}, {r0, y, a}, {r1, y, c}, {l1, y, c}, m); if (jt) { b.quad({l0, 0, a}, {r0, 0, a}, {r0, y, a}, {l0, y, a}, m); b.quad({l1, y, c}, {r1, y, c}, {r1, 0, c}, {l1, 0, c}, m); } };
+        auto seg = [&](float l0, float l1, float r0, float r1) { if (r0 - l0 < 1e-3f && r1 - l1 < 1e-3f) return; const size_t vj = b.v.size(); b.quad({l0, y, a}, {r0, y, a}, {r1, y, c}, {l1, y, c}, m); if (jt) { b.quad({l0, 0, a}, {r0, 0, a}, {r0, y, a}, {l0, y, a}, m); b.quad({l1, y, c}, {r1, y, c}, {r1, 0, c}, {l1, 0, c}, m); if (mark) for (size_t i = vj; i < b.v.size(); i++) b.v[i].ex[1] = SUNK; } };
         for (auto* o : act) { float h0 = half(*o, a), h1 = half(*o, c); seg(x, x2, o->x - h0, o->x - h1); x = o->x + h0; x2 = o->x + h1; if (reveal > 0) { b.quad({o->x - h0, 0, a}, {o->x - h0, reveal, a}, {o->x - h1, reveal, c}, {o->x - h1, 0, c}, m); b.quad({o->x + h0, reveal, a}, {o->x + h0, 0, a}, {o->x + h1, 0, c}, {o->x + h1, reveal, c}, m); } } seg(x, x2, L, L);
     }
     if (reveal > 0) for (auto& o : op) { b.quad({o.x - o.hw, 0, o.z0}, {o.x + o.hw, 0, o.z0}, {o.x + o.hw, reveal, o.z0}, {o.x - o.hw, reveal, o.z0}, m); if (!o.arch) b.quad({o.x - o.hw, reveal, o.z1}, {o.x + o.hw, reveal, o.z1}, {o.x + o.hw, 0, o.z1}, {o.x - o.hw, 0, o.z1}, m); }
@@ -139,9 +139,9 @@ void facade(World& w, const Face& f, const FacadeSpec& s) {
         const Row& R = s.rows[r]; std::vector<Opening> op; std::vector<Row> ov; float ztop = z + R.h;
         for (size_t k = 0; k < ctr.size(); k++) { Row Q = R; if (Q.every > 1 && int(k) % Q.every != Q.phase) Q.win = nullptr; if (s.mod) s.mod(f, int(r), int(k), int(ctr.size()), Q); if (!Q.win) continue; if (Q.ww > 0 && (ctr[k] - Q.ww / 2 < .15f || ctr[k] + Q.ww / 2 > f.len - .15f)) continue; Opening o; o.x = ctr[k]; o.hw = Q.ww / 2; o.z0 = z + Q.sill; o.z1 = o.z0 + Q.wh; o.arch = Q.arch; vec3 g = W(o.x, -.9f, 0); if (o.z1 < w.groundZ(g.x, g.y) + .35f) continue; op.push_back(o); ov.push_back(Q); }
         if (gMoreOpenings) gMoreOpenings(int(r), z, ztop, op, ov);
-        b.frame({f.o.x, f.o.y, 0}, f.yaw); b.tint = R.wt; size_t v0 = b.v.size(); slicedWall(b, f.len, z, ztop, op, R.reveal, R.wall, R.rust, .035f);
+        b.frame({f.o.x, f.o.y, 0}, f.yaw); b.tint = R.wt; size_t v0 = b.v.size(); slicedWall(b, f.len, z, ztop, op, R.reveal, R.wall, R.rust, .035f, R.wall == M_LIMESTONE);
         if (R.wall == M_LIMESTONE || R.wall == M_GRANITE) {              // ashlar course height and phase, read by the wall shader to draw block joints
-            float ch = R.rust > 0 ? R.h / R.rust : R.h / std::max(1.f, std::round(R.h / .58f)); if (ch > .2f && ch < 2.5f) { float ph = z / ch - std::floor(z / ch); for (size_t i = v0; i < b.v.size(); i++) { b.v[i].ex[3] = uint8_t(clampf(ch * 100, 1, 255)); b.v[i].ex[1] = uint8_t(ph * 255); } } }
+            float ch = R.rust > 0 ? R.h / R.rust : R.h / std::max(1.f, std::round(R.h / .58f)); if (ch > .2f && ch < 2.5f) { float ph = z / ch - std::floor(z / ch); for (size_t i = v0; i < b.v.size(); i++) if (R.wall != M_LIMESTONE || b.v[i].ex[1] != SUNK) { b.v[i].ex[3] = uint8_t(clampf(ch * 100, 1, 255)); b.v[i].ex[1] = uint8_t(ph * 255); } } }
         for (size_t q = 0; q < op.size(); q++) { auto& o = op[q]; Row& Q = ov[q]; float zc = (o.z0 + o.z1) / 2, hh = (o.z1 - o.z0) / 2; if (*Q.win) w.put(Q.win, W(o.x, Q.reveal - .06f, zc), f.yaw, o.hw, hh, s.sash, 1, rng.f()); if (Q.trim) w.put(Q.trim, W(o.x, 0, zc), f.yaw, o.hw, hh, Q.tt); if (Q.trim2) w.put(Q.trim2, W(o.x, 0, zc), f.yaw, o.hw, hh, Q.tt); }
         z = ztop;
     }
