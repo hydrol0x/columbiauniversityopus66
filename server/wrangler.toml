@@ -3,6 +3,7 @@ main = "src/index.js"
 compatibility_date = "2026-12-01"
 compatibility_flags = ["nodejs_compat"]
 workers_dev = true
+preview_urls = false
 
 # The big files: tools/publish.sh puts them there. Without that folder nothing is deployed, so that the world cannot be lost by mistake.
 [assets]
