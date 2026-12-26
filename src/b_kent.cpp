@@ -330,6 +330,7 @@ void podium(World& w) {                                                  // base
     { Path d; d.p = q; d.closed = false; const std::vector<Prof> nose = mas::profOf(from(P - .10f, .965f).out(.03f).up(.015f).out(.02f).torus(.05f, .13f, 8).to(.13f, 1.125f)); b.frame({0, 0, 0}); b.tint = mas::shade(ST, .50f);
       along(d, 4.2f, 0, [&](vec2 v, float yaw) { mas::seam(b, v, {std::cos(yaw), std::sin(yaw)}, {{.105f, 1.22f}, {.105f, 1.81f}}, 45.50f, .0022f, LM); }); b.tint = mas::shade(ST, .46f); along(d, 1.9f, 0, [&](vec2 v, float yaw) { mas::seam(b, v, {std::cos(yaw), std::sin(yaw)}, nose, 45.50f, .0024f, LM); }); b.frame({0, 0, 0}); }
     // street sides: an upright block flush with the ledge, under it a big half-round belt on a small bed moulding (February film 1216)
+    b.tint = ST;                                                         // not the shade of the joints above
     mas::run(b, u, false, from(P + .01f, .51f).up(.47f).to(P - .02f, 1.075f).to(P - .20f, 1.10f), 45.50f, LM); b.tint = STD; mas::run(b, u, false, from(P - .01f, -.14f).out(.025f).up(.035f).ovolo(.03f, .05f, 3).out(.015f).up(.04f), 45.50f, LM); mas::run(b, u, false, from(P + .03f, .0f).out(.03f).torus(.23f, .47f, 12).to(P - .02f, .515f), 45.50f, LM); b.tint = ST;
     for (int e = 0; e < 2; e++) { float x = e ? X1 : X0, s = e ? 1.f : -1.f; b.tint = ST; vec3 A{x, Y1, 39.4f}, B{x + s * P, Y1, 39.4f}, U{0, 0, 7.1f}; if (e) b.quad(B, A, A + U, B + U, LM); else b.quad(A, B, B + U, A + U, LM); }
     // terrace side: a riser of blue stone under the ledge, standing on the pale paving
