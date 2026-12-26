@@ -23,5 +23,6 @@ void ihousePark(World& w, const Face& F, float x);      // the door on Sakura Pa
 void ihousePortal(World& w, const Face& F, float x, float zf);      // area_p2_ihouse.cpp; the wall is open 1.50 m to both sides of x from the floor zf to 4.40 m over it
 void paterno(World& w, const Face& F, float x0, float x1, float zt, Tint stone);      // area_p2_paterno.cpp: fills the front between x0 and x1 (15 m) from the pavement to zt
 void msmCorner(World& w, const Face& F, bool west, float zb, Tint stone); void msmArches(World& w, const Face& F, const std::vector<float>& X, float zb, Tint stone);      // area_p2_msm.cpp
+void msmTerrace(World& w, const Face& F, float deep, float zt, Tint stone);
 void msmHall(World& w, const Face& F, float z1, Tint brick);
 }

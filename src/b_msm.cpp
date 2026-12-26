@@ -40,8 +40,8 @@ void school(World& w) {
       std::vector<WI> u; for (float a : {-205.0f, -201.4f, -197.4f, -193.4f, -189.0f}) u.push_back({"ms_t", a, 38.4f, 1}); v0 = w.st.v.size(); storey(F, L, a0, a1, 37.6f, zt, u); courses(w, v0); finish(0, 394.7f, a0, a1, zt, 1.0f); const Face A{{a0, 394.7f, 0}, 0, a1 - a0}; p2::msmPorch(w, A, xp - a0, zf, LS); wf::louvre(w, F.at(-199.4f, -.05f, gd(-199.4f, 394.f) + .22f), 0, .62f, .36f, .05f, .03f, {92, 90, 84}, 1);
       roof(w, a0, 394.7f, a1, 402.6f, zt - .8f, GR); Fr N(w, 2, 402.6f); N.wall(a0, a1, 33, zt - .2f, {}, 0, SM, LSD); }
     roof(w, -207.4f, 402.6f, -186.9f, 426.2f, 36.5f, GR); boxW(w, {-193.4f, 412.9f, 36}, {-186.9f, 426.2f, 43.2f}, SM, LSD, 16); roof(w, -193.4f, 412.9f, -186.9f, 426.2f, 43.2f, GR); boxW(w, {-203, 405.5f, 36.5f}, {-197, 409, 39.4f}, M_ALU, {170, 174, 176}, 0);
-    // low east part towards the back of the yard
-    face(w, L, 1, -163.8f, 398.3f, 416.4f, 24, 33.6f, {401, 405, 409, 413}, {28.6f}, "ms_w", 2.7f); face(w, L, 0, 398.3f, -172.2f, -163.8f, 24, 33.6f, {-168}, {28.8f}, "ms_w", 2.7f); face(w, L, 2, 416.4f, -172.2f, -163.8f, 24, 33.6f, {}, {}, "ms_w", 2.7f); roof(w, -172.2f, 398.3f, -163.8f, 416.4f, 32.8f, GR); Fr E(w, 1, -163.8f); E.mould(398.3f, 416.4f, CAPS, 33.4f, SM, LS, 0, 0);
+    // towards Broadway: a terrace on piers over a glazed recess, a wall of concrete along the pavement, and what hangs on the painted base
+    p2::msmTerrace(w, Face{{-163.8f, 398.3f, 0}, PI / 2, 18.1f}, 8.4f, 33.6f, LS); roof(w, -172.2f, 398.3f, -163.8f, 416.4f, 32.8f, GR);
 }
 // Andersen Hall
 const float FH = 2.84f, TOP = 81.15f;
