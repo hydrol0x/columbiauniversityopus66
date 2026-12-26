@@ -14,7 +14,7 @@ vec3 dryLeaf(vec2 e, int kind, float h) {
         d = max(length(e * vec2(1., 1.22)) - .92 + .05 * sin(atan(e.y, e.x) * 9. + a), max(dot(e, n1) - .06 - .46 * z + TORN(u, a), dot(e, n2) - .10 - .50 * w + TORN(t, a + 2.)));
         float g = dot(e, vec2(-A.y, A.x)) - .5 * (w - .5), l = dot(e, A), f = abs(fract((l - abs(g) * .8) * 2.6 + q) - .5); v = max(smoothstep(.050, .012, abs(g)), .55 * smoothstep(.13, .03, f) * smoothstep(.0, .06, abs(g))) * step(.25, z); return vec3(d, v, 0.);
     }
-    else { float w = kind == 2 ? .50 : .34, f = fract((e.x - .7 * y) * 4.2 + h), tooth = kind == 2 ? .030 * (fract(x * 9. + h) - .5) : 0.; d = max((y - w * pow(1. - x * x, .70) * (1. - .30 * x) - tooth) * .85, abs(e.x) - 1.); v = max(smoothstep(.020, .004, y), kind == 2 ? .45 * smoothstep(.09, .02, abs(f - .5)) : 0.); }
+    else { float w = kind == 2 ? .50 : .34, f = fract((e.x - .7 * y) * 4.2 + h), tooth = kind == 2 ? .030 * (fract(x * 9. + h) - .5) : 0.; d = max((y - w * pow(1. - x * x, .70) * (1. - .30 * x) - tooth) * .85, abs(e.x) - 1.); v = max(smoothstep(.040, .012, y) * smoothstep(1.02, .5, x), kind == 2 ? .55 * smoothstep(.13, .04, abs(f - .5)) * smoothstep(w, w * .5, y) : 0.); }
     float st = kind == 3 ? 9. : max(abs(e.y - (h - .5) * .5 * (e.x - foot) * (e.x - foot)) - (kind == 0 ? .024 : .034), max(e.x - foot - .06, -1.40 - e.x)); return vec3(min(d, st), v, st < d ? 1. : 0.);
 }
 float leafEdge(vec2 e, vec2 bits) {
