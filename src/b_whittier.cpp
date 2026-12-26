@@ -1,5 +1,5 @@
 // Whittier Hall of Teachers College (1901), 120th to 121st Street on Amsterdam Avenue: four gabled wings before a spine, courts between them, a painted ground floor that runs across.
-// After photographs on Wikimedia Commons, looked at only: "Whittier Hall" from the crossing (2024), "Collegiate Gothic - New York, NY - Columbia University (Teachers College - Whittier Hall)" by Bmzuckerman (2024, CC BY 4.0:
+// After photographs on Wikimedia Commons, looked at only: "Whittier Hall, Morningside Heights, NYC" (Jeff Reuben, 2016, CC BY-SA 4.0), "Collegiate Gothic - New York, NY - Columbia University (Teachers College - Whittier Hall)" by Bmzuckerman (2024, CC BY 4.0:
 // corner, gables, porch). Outline, roofs of the courts (35.8, 35.2, 32.8) and top (74.3) from the city's survey; storeys counted and scaled in the pictures. Guesses: the front on 121st Street, the court walls,
 // the west ends, the ground floor north of the porch, everything inside the porch and the door on 120th Street.
 #include "tc_kit.h"
