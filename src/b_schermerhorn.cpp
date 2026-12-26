@@ -9,6 +9,7 @@
 #include "doorkit.h"
 #include "court_kit.h"
 #include "railkit.h"
+#include "metaldoor.h"
 namespace {
 using h96::Op; using h96::prism; using h96::frameOf; using h96::ringOf; using h96::ledge; using h96::archi; using h96::proto; using h96::run;
 const Mat L = M_PALESTONE, K = M_BRICK_HALL, C = M_COPPER;
@@ -73,6 +74,28 @@ void protos(World& w) {
 }
 
 // ---- walls ----------------------------------------------------------------------------------------------------------------------------------
+// the brackets under the sills of the ground floor (kid 1222, feb21 750): a strap of stone in an S, broad where it curls out under the sill, drawn in at the waist, curled up again below round a smaller roll, with
+// a short tail under that; three hollows run down its front, the curls show as spirals on its sides. The top is z = 0, the wall y = 0, the street on the side of -y
+void sillBrackets(World& w) {
+    const int id = w.proto("sch_brk"); if (id < 0) return; const Tint T = w.protos[size_t(id)].lod[0].v.empty() ? Tint{232, 224, 212} : Tint{232, 224, 212};
+    for (int l = 0; l < 3; l++) { MeshBuilder b; b.tint = T; const float hw = .086f; const int n = l == 0 ? 6 : l == 1 ? 3 : 1; const vec2 c0{.142f, -.098f}, c1{.112f, -.330f}; const float r0 = .073f, r1 = .047f;      // middles and radii of the two rolls: out from the wall, height
+        std::vector<vec2> o{{.142f, -.024f}}; auto arc = [&](vec2 c, float r, float a, float e, int k) { for (int i = 0; i <= k; i++) { const float t = mixf(a, e, float(i) / k); o.push_back({c.x + r * std::cos(t), c.y + r * std::sin(t)}); } };
+        arc(c0, r0, PI * .42f, -PI * .20f, 2 * n); { const vec2 a = o.back(), d{.078f, -.268f}; const int k = 2 * n; for (int i = 1; i < k; i++) { const float t = float(i) / k, u = t * t * (3 - 2 * t); o.push_back({mixf(a.x, d.x, u) - .012f * std::sin(PI * t), mixf(a.y, d.y, t)}); } } arc(c1, r1, PI * .72f, -PI * .55f, 3 * n); o.push_back({.082f, -.392f}); o.push_back({.060f, -.418f}); o.push_back({.028f, -.424f}); o.push_back({0, -.412f});
+        const int N = int(o.size()); std::vector<vec3> A, B; auto pt = [&](vec2 q, float x) { return vec3{x, -q.x, q.y}; };
+        // sides
+        { std::vector<vec3> R{{hw, 0, -.024f}}, S; for (int i = N; i-- > 0;) R.push_back(pt(o[size_t(i)], hw)); for (auto& q : R) S.push_back({-hw, q.y, q.z}); auto area = [](const std::vector<vec3>& p) { float a = 0; for (size_t i = 0; i < p.size(); i++) { const vec3 &u = p[i], &v = p[(i + 1) % p.size()]; a += u.y * v.z - v.y * u.z; } return a; }; if (area(R) < 0) std::reverse(R.begin(), R.end()); else std::reverse(S.begin(), S.end()); if (area(S) > 0) std::reverse(S.begin(), S.end()); b.poly(R, L); b.poly(S, L); }
+        // front: a flat border on either side, three hollows between
+        const int U = l == 0 ? 30 : l == 1 ? 6 : 1; auto dip = [&](float u, int i) { if (l == 2) return 0.f; const float e = std::fabs(u), f = float(i) / (N - 1), g = smoothstep(.02f, .12f, f) * (1 - smoothstep(.86f, .95f, f)); if (e > .80f) return -.0035f * g * smoothstep(.80f, .84f, e) + .0f; return .0075f * g * std::fabs(std::sin(PI * 1.5f * (u + .80f) / .80f)); };
+        std::vector<vec3> G(size_t(N * (U + 1))); for (int i = 0; i < N; i++) { const vec2 a = o[size_t(std::max(0, i - 1))], c = o[size_t(std::min(N - 1, i + 1))], d = normalize(c - a), nn{-d.y, d.x}; for (int k = 0; k <= U; k++) { const float u = 2.f * k / U - 1, h = dip(u, i); vec2 q = o[size_t(i)]; q = q - nn * h; G[size_t(i * (U + 1) + k)] = pt(q, u * hw); } }
+        std::vector<uint32_t> id2; for (int i = 0; i < N; i++) for (int k = 0; k <= U; k++) { auto g = [&](int a, int c) { return G[size_t(clampf(float(a), 0, float(N - 1))) * size_t(U + 1) + size_t(clampf(float(c), 0, float(U)))]; }; const vec3 q = g(i, k); vec3 nn = cross(g(i - 1, k) - g(i + 1, k), g(i, k + 1) - g(i, k - 1)); nn = length(nn) > 1e-9f ? normalize(nn) : vec3{0, -1, 0}; if (i && i + 1 < N) { const vec2 a = o[size_t(i - 1)], c = o[size_t(i + 1)]; const vec2 d = normalize(c - a); if (dot(nn, vec3{0, d.y, d.x}) < 0) nn = -nn; } else if (nn.y > 0) nn = -nn; id2.push_back(b.vert(q, nn, q.x, q.z, L)); }
+        for (int i = 0; i + 1 < N; i++) for (int k = 0; k < U; k++) { const uint32_t a = id2[size_t(i * (U + 1) + k)], c = a + 1, d = id2[size_t((i + 1) * (U + 1) + k)], e = d + 1; const vec3 f = cross(b.v[c].p - b.v[a].p, b.v[d].p - b.v[a].p); if (dot(f, unpackN(b.v[a].n)) > 0) b.i.insert(b.i.end(), {a, c, e, a, e, d}); else b.i.insert(b.i.end(), {a, e, c, a, d, e}); }
+        // the flat piece between bracket and sill; the spirals on the sides with their eyes
+        b.box({-hw - .010f, -.198f, -.026f}, {hw + .010f, .004f, -.010f}, L, 8); b.box({-hw - .018f, -.208f, -.010f}, {hw + .018f, .004f, .002f}, L, 8);
+        if (l < 2) for (float s : {-1.f, 1.f}) { for (int e = 0; e < 2; e++) { const vec2 c = e ? c1 : c0; const float r = (e ? r1 : r0) - .007f; std::vector<vec3> t; const int k = l ? 10 : 34; const float a0 = e ? PI * .95f : -PI * .30f, dir = e ? -1.f : 1.f; for (int i = 0; i <= k; i++) { const float u = float(i) / k, a = a0 + dir * u * PI * 2.7f, q = r * (1 - .80f * std::pow(u, .8f)); t.push_back({s * (hw + .0005f), -(c.x + q * std::cos(a)), c.y + q * std::sin(a)}); } b.tube(t, l ? .0045f : .0052f, l ? 4 : 7, L); b.sphere({s * hw, -c.x, c.y}, {.009f, r * .22f, r * .22f}, l ? 6 : 12, L); }
+            std::vector<vec3> t; for (int i = 2 * n + 1; i < 4 * n + 1 && i < N; i++) t.push_back({s * (hw + .0005f), -(o[size_t(i)].x - .009f), o[size_t(i)].y}); if (t.size() > 2) b.tube(t, .0048f, l ? 4 : 7, L); }
+        for (auto& v : b.v) { const float d = clampf(-v.p.y / .20f, 0, 1), z = clampf(-v.p.z / .42f, 0, 1), k = .70f + .30f * smoothstep(0, .55f, d + .25f * z); v.c[0] = uint8_t(v.c[0] * k); v.c[1] = uint8_t(v.c[1] * k * .992f); v.c[2] = uint8_t(v.c[2] * k * .975f); }      // grey where it meets the wall
+        auto& M = w.protos[size_t(id)].lod[l]; const Vtx like = M.v.empty() ? Vtx{} : M.v[0]; for (auto& v : b.v) { v.ex[2] = like.ex[2]; v.ex[3] = like.ex[3]; } M.v = std::move(b.v); M.i = std::move(b.i); }
+}
 float seedOf(Rng& r, int kind) {      // a room for the window shader (same hash as gbuffer.frag): 0 dark, 1 lit
     auto h = [](float p) { auto fr = [](float x) { return x - std::floor(x); }; p = fr(p * .1031f); p *= p + 33.33f; p *= p + p; return fr(p); }; for (int k = 0; k < 300; k++) { const float s = r.f(), e = s * 911 + 1, b = h(e * 2.17f), l = h(e * 1.93f); if (b > .57f && b < .88f && (kind ? l > .93f : l < .5f)) return s; } return r.f();
 }
@@ -158,7 +181,7 @@ void ringRound(World& w) {
     auto tail = [](std::vector<vec2> q, bool a, bool e) { if (a) q.erase(q.begin()); if (e) q.pop_back(); return q; }; cresting(w, tail(E, true, true), false); cresting(w, tail(N, true, false), false); cresting(w, tail(V, false, true), false); cresting(w, tail(S, true, true), false); off(w);
     Face s = at(XA, YS, 0, 14.66f), e = at(118.53f, WN0, 1, 14.82f), v = at(55.31f, WN1, -1, 14.82f); for (auto* f : {&s, &e, &v}) { capEnd(w, *f, f->len / 2 - xs, 1); capEnd(w, *f, f->len / 2 + xs, -1); } gable(w, s, s.len / 2, 7.33f, true); gable(w, e, e.len / 2, 7.41f, false); gable(w, v, v.len / 2, 7.41f, false);
     // foot towards the plaza: ledge, plain face, moulded plinth with a rounded nose
-    const std::vector<Prof> foot{{.42f, -1.9f}, {.42f, -1.02f}, {.41f, -.95f}, {.37f, -.90f}, {.30f, -.88f}, {.20f, -.865f}, {.15f, -.80f}, {.10f, -.76f}, {.08f, -.70f}, {.08f, -.24f}, {.10f, -.21f}, {.13f, -.18f}, {.14f, -.05f}, {.12f, -.01f}, {0, .012f}}, high{{.08f, -11.6f}, {.08f, -.24f}, {.10f, -.21f}, {.13f, -.18f}, {.14f, -.05f}, {.12f, -.01f}, {0, .012f}};
+    const std::vector<Prof> foot{{.42f, -1.9f}, {.42f, -1.165f}, {.415f, -1.158f}, {.392f, -1.155f}, {.386f, -1.148f}, {.386f, -1.118f}, {.392f, -1.098f}, {.408f, -1.080f}, {.424f, -1.062f}, {.436f, -1.036f}, {.441f, -1.004f}, {.436f, -.972f}, {.422f, -.945f}, {.400f, -.925f}, {.372f, -.914f}, {.30f, -.900f}, {.155f, -.872f}, {.128f, -.862f}, {.110f, -.846f}, {.100f, -.824f}, {.097f, -.800f}, {.097f, -.722f}, {.080f, -.708f}, {.08f, -.24f}, {.10f, -.21f}, {.13f, -.18f}, {.14f, -.05f}, {.12f, -.01f}, {0, .012f}}, high{{.08f, -11.6f}, {.08f, -.24f}, {.10f, -.21f}, {.13f, -.18f}, {.14f, -.05f}, {.12f, -.01f}, {0, .012f}};
     b.frame({0, 0, ZF}); b.tint = ST; std::vector<vec2> a{{XC + 2.55f, YS}, O[5], O[6], O[7], O[8], O[9]}, c{O[20], O[21], O[22], O[23], O[24], O[25], O[0], O[1], O[2], O[3], O[4], {XC - 2.55f, YS}}; run(b, a, false, foot, 0, L); run(b, c, false, foot, 0, L); off(w);
     // walls below the plaza: towards the avenue in stone with two rows of windows, towards the yard in brick
     std::vector<vec2> d{O[9], O[10], O[11], O[12], O[13], O[14], O[15], O[16]}, y{O[17], O[18], O[19], O[20]}; std::vector<Prof> lip(high.begin() + 1, high.end()); b.frame({0, 0, ZF}); b.tint = ST; run(b, d, false, lip, 0, L); run(b, y, false, lip, 0, L); off(w);
@@ -287,9 +310,10 @@ void north(World& w) {
 // one-storey annex against the back, in the corner beside the round room: brick between stone corners, plain frieze and cornice under a flat roof (kid 1208 to 1212)
 void annex(World& w) {
     const float XW = 60.9f, XE = 70.4f, YN = 103.5f, YS0 = 98.49f, G = -1.6f, F = 3.55f, T = 4.60f; MeshBuilder& b = w.st; const Face n = at(XE, YN, 2, XE - XW), e = at(XE, YS0, 1, YN - YS0), q = at(XW, YN, -1, YN - YS0);
-    const float dx = XE - 67.2f, gx = YN - 101.55f, dw = .5f, gw = 1.35f, dz = 1.05f, gz = 1.15f; brick(w, n, 0, n.len, G, F, 0, {{dx, G, dz, dw, 0}}, .22f); brick(w, q, 0, q.len, G, F, 0, {{gx, G, gz, gw, 0}}, .36f); brick(w, e, 0, e.len, G, F, 0, {}, .2f);
+    const float dx = XE - 67.2f, gx = (YN - YS0) / 2, dw = .5f, gw = 1.10f, dz = 1.05f, gz = 1.15f; brick(w, n, 0, n.len, G, F, 0, {{dx, G, dz, dw, 0}}, .22f); brick(w, q, 0, q.len, G, F, 0, {{gx, G, gz, gw, 0}}, .36f); brick(w, e, 0, e.len, G, F, 0, {}, .2f);
     bx(w, n, {dx - dw, .16f, G}, {dx + dw, .24f, dz}, M_PAINT, {126, 130, 118}, 8 | 16); bx(w, n, {dx + .20f, .15f, .05f}, {dx + .29f, .17f, .80f}, M_PAINT, {24, 26, 28}); bx(w, n, {dx - .40f, .10f, -.55f}, {dx - .28f, .17f, -.51f}, M_SASH, {170, 170, 166}, 0); bx(w, n, {dx - .62f, -.03f, dz}, {dx + .62f, .22f, dz + .30f}, L, ST, 8);
-    bx(w, q, {gx - gw, .33f, G}, {gx + gw, .40f, gz}, M_PAINT, {46, 52, 60}, 8 | 16); for (float x : {gx - .01f, gx - gw * .5f, gx + gw * .5f}) bx(w, q, {x, .315f, G}, {x + .02f, .34f, gz}, M_PAINT, {30, 34, 40});
+    { const float H = gz - G; md::steel(w, P(q, gx, .20f, G), q.yaw, 2 * gw, H, 2, {72, 80, 88}, 1, false, .30f); on(w, q, ST); auto& m = w.st; for (int k = -3; k <= 3; k++) { const float a = std::fabs(k) == 0 ? 0 : (k - .5f * (k > 0 ? 1 : -1)) * .392f, c = k == 0 ? .19f : a + .196f, d = k == 0 ? -.19f : a - .196f, up = k == 0 ? .50f : .38f, sl = .10f; if (k == 0) { m.poly({{-0.f + gx + d + .03f, -.045f, gz}, {gx + c - .03f, -.045f, gz}, {gx + c + .03f, -.045f, gz + up}, {gx + d - .03f, -.045f, gz + up}}, L); m.quad({gx + d - .03f, -.045f, gz + up}, {gx + c + .03f, -.045f, gz + up}, {gx + c + .03f, .02f, gz + up}, {gx + d - .03f, .02f, gz + up}, L); for (float e : {-1.f, 1.f}) { const vec3 p0{gx + e * .16f, -.045f, gz}, p1{gx + e * .22f, -.045f, gz + up}, p2 = p1 + vec3{0, .07f, 0}, p3 = p0 + vec3{0, .07f, 0}; if (e > 0) m.quad(p0, p3, p2, p1, L); else m.quad(p3, p0, p1, p2, L); } } (void)a; (void)sl; }
+      const float W = gw + .24f; m.box({gx - W, -.022f, gz}, {gx - .19f, .20f, gz + .38f}, L, 8); m.box({gx + .19f, -.022f, gz}, {gx + W, .20f, gz + .38f}, L, 8); m.tint = {150, 146, 138}; m.box({gx - gw - .02f, -.05f, G - .02f}, {gx + gw + .02f, .22f, G + .025f}, M_CONCRETE, 8); off(w); }      // flat arch with a key like those of the windows
     // corner stones in courses of .64 m with open joints, long and short by turns
     const int c = 8; const float h = (F - G - .06f) / c; for (int k = 0; k < c; k++) { const float z0 = ZF + G + .06f + k * h + .014f, z1 = z0 + h - .028f; const bool lg = k & 1; const float a = lg ? 1.08f : .92f, d = lg ? .98f : .82f; const Tint t = mas::shade(ST, k % 3 == 0 ? .97f : 1.f); for (auto& g : {vec4{XW - .035f, YN - d, XW + a, YN + .035f}, vec4{XE - a, YN - d, XE + .035f, YN + .035f}, vec4{XW - .035f, YS0, XW + a, YS0 + d}, vec4{XE - a, YS0, XE + .035f, YS0 + d}}) boxW(w, {g.x, g.y, z0}, {g.z, g.w, z1}, L, t, 0); }
     const std::vector<vec2> r{{XE, YS0}, {XE, YN}, {XW, YN}, {XW, YS0}}; b.frame({0, 0, ZF}); b.tint = mas::shade(ST, .96f); run(b, r, false, {{0, F - .02f}, {.05f, F}, {.05f, F + .42f}, {.07f, F + .44f}, {.12f, F + .52f}, {.15f, F + .55f}}, 0, L); b.tint = mas::shade(OLD, .97f); run(b, r, false, {{.15f, F + .55f}, {.24f, F + .57f}, {.24f, F + .88f}, {.28f, F + .93f}, {.28f, T - .07f}}, 0, L); b.tint = {104, 96, 86}; run(b, r, false, {{.28f, T - .07f}, {.33f, T - .07f}, {.33f, T}}, 0, M_CONCRETE);
@@ -355,7 +379,7 @@ void extension(World& w) {
 }
 void build(World& w) {
     Building *h = hero(w, 1084461), *x = hero(w, 1084463); if (!h || !x) return; h->hero = x->hero = true; h96::Spec s; protos(w);
-    h96::kit(w, s); south(w); ends(w); north(w); annex(w); rotunda(w); ringRound(w); entrance(w); roof(w, *h); extension(w);
+    h96::kit(w, s); sillBrackets(w); south(w); ends(w); north(w); annex(w); rotunda(w); ringRound(w); entrance(w); roof(w, *h); extension(w);
 }
 static Own reg({1084461, 1084463}, build);
 }

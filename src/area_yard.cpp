@@ -6,6 +6,7 @@
 #include "campus.h"
 #include "railkit.h"
 #include "vehicles.h"
+void rbox(MeshBuilder& b, vec3 lo, vec3 hi, float r, Mat m, int lod, int skip);      // signkit.h
 namespace {
 const Tint TURQ{136, 186, 190}, TURQD{104, 160, 170}, SLATE{84, 108, 122}, JACKET{214, 216, 216}, STEEL{176, 178, 174}, BLACK{20, 21, 22}, CONC{196, 184, 168}, YELL{206, 164, 40};
 Tint mul(Tint t, float k) { return {uint8_t(clampf(t.r * k, 0, 255)), uint8_t(clampf(t.g * k, 0, 255)), uint8_t(clampf(t.b * k, 0, 255))}; }
@@ -51,6 +52,11 @@ void stair(World& w) {
     b.railing({{-82.6f, 136.62f, 51.25f}, {-85.0f, 136.62f, 51.25f}}, 1.0f, M_PAINT, 1.2f, 9); b.railing({{-82.5f, 135.5f, 51.25f}, {-82.5f, 133.0f, 51.25f}, {-98.0f, 133.0f, 51.25f}}, 1.0f, M_PAINT, 1.8f, 9); b.tint = {};
     // cream tank with a rounded back under the gangway
     { const float xa = -84.0f, xb = -79.95f, yc = 134.45f, r = 1.05f, zc = 48.7f; const int n = 12; b.tint = {196, 190, 172}; for (int k = 0; k < n; k++) { const float p = PI * k / n, q = PI * (k + 1) / n; auto P = [&](float x, float a) { return vec3{x, yc + r * std::cos(a), zc + r * std::sin(a)}; }; b.quad(P(xb, p), P(xb, q), P(xa, q), P(xa, p), M_PAINT); b.tri(P(xb, q), P(xb, p), {xb, yc, zc}, M_PAINT); b.tri(P(xa, p), P(xa, q), {xa, yc, zc}, M_PAINT); } b.box({xa, yc - r, 46.75f}, {xb, yc + r, zc}, M_PAINT, 16 | 32); b.tint = {}; }
+    // the wall behind the gangway as it was cast: six boards of the form with open joints between them, the plugged holes of the ties, darker than the slab over it; a drip under the slab and a strip of lead along its edge (kid 936, tour 502)
+    { b.frame({-82.6f, 133.0f, 0}, PI / 2); const float Y[3] = {0, 1.86f, 3.70f}, Z[5] = {45.4f, 46.55f, 48.0f, 49.45f, 50.90f}; for (int i = 0; i < 2; i++) for (int k = 0; k < 4; k++) { const float h = hashf(i * 7 + k, 936); const size_t v0 = b.v.size(); b.tint = mul({150, 145, 137}, .92f + .14f * h); rbox(b, {Y[i] + .006f, -.022f, Z[k] + .006f}, {Y[i + 1] - .006f, .004f, Z[k + 1] - .006f}, .005f, M_CONCRETE, 0, 8);
+          for (size_t v = v0; v < b.v.size(); v++) { auto& q = b.v[v]; const float d = std::exp(-(50.9f - q.p.z) * 1.6f) * .28f + std::exp(-(q.p.z - 46.5f) * 2.4f) * .20f; for (int c = 0; c < 3; c++) q.c[c] = uint8_t(q.c[c] * (1 - clampf(d, 0, .4f))); }
+          for (float x : {Y[i] + .42f, Y[i + 1] - .42f}) for (float z : {Z[k] + .36f, Z[k + 1] - .36f}) { b.tint = {92, 88, 82}; b.cyl({x, -.0222f, z}, {x, -.0235f, z}, .021f, .019f, 12, M_CONCRETE, true); b.tint = {166, 160, 150}; b.cyl({x, -.0230f, z}, {x, -.0245f, z}, .0145f, .0145f, 10, M_CONCRETE, true); } }
+      b.tint = {70, 68, 64}; b.box({0, -.004f, 45.4f}, {3.70f, .0f, 50.90f}, M_CONCRETE, 8); b.tint = {118, 122, 126}; b.box({-.20f, -.212f, 51.215f}, {3.71f, -.19f, 51.262f}, M_ALU, 16); b.quad({-.20f, -.212f, 51.215f}, {3.71f, -.212f, 51.215f}, {3.71f, -.220f, 51.195f}, {-.20f, -.220f, 51.195f}, M_ALU); b.tint = {58, 56, 53}; b.box({-.18f, -.165f, 50.892f}, {3.70f, -.145f, 50.901f}, M_CONCRETE, 32); b.tint = {}; b.frame({0, 0, 0}); }
     lampGlow(w, {-82.58f, 133.6f, 50.18f}, {-82.42f, 134.9f, 50.30f}, .7f); light(w, {-82.2f, 134.2f, 50.1f}, {1.f, .82f, .56f}, 900, 9);      // the lamp under the eave (500)
 }
 // ---- black chain-link with a dark cloth behind it
@@ -73,7 +79,7 @@ void screen(World& w, vec2 a, vec2 b, float z0a, float z0b, float zt, float open
     const vec2 d = normalize(b - a), n{-d.y, d.x}; const float L = length(b - a); const int k = std::max(1, int(L / 2.4f + .5f)); const Tint CL{26, 26, 28}; auto P = [&](float s, float o, float z) { const vec2 q = a + d * s + n * o; return vec3{q.x, q.y, z}; }; auto zb = [&](float s) { return mixf(z0a, z0b, s / L) + .06f; };
     fencePosts(w, a, b, k, [&](float s) { return zb(s) - .06f; }, zt, foot && z0a > 47.8f);
     if (open <= 0) { for (int i = 0; i < k; i++) { const float s = L * i / k + .024f, e = L * (i + 1) / k - .024f; const Tint t = mul({37, 37, 38}, .94f + .12f * h01(uint32_t(i * 31 + int(a.x * -7)))); cloth(w, P(s, -.010f, zb(s)), P(e, -.010f, zb(e)), zt - .03f, t); cloth(w, P(e, .010f, zb(e)), P(s, .010f, zb(s)), zt - .03f, t); } return; }
-    Rng g(91); const float p = .058f; for (float s = .05f; s < L - .05f; s += p) { if (g.f() < open * .4f) continue; const float c = p * (1 - open) * g.range(.75f, 1.15f), z1 = zt - .05f - (g.f() < .15f ? g.range(.05f, .5f) : 0); const Tint t = mul(CL, g.range(.8f, 1.5f)); qd(w, P(s, -.004f, zb(s)), P(s + c, -.004f, zb(s)), P(s + c, -.004f, z1), P(s, -.004f, z1), M_PLASTIC, t); qd(w, P(s + c, .004f, zb(s)), P(s, .004f, zb(s)), P(s, .004f, z1), P(s + c, .004f, z1), M_PLASTIC, t); }      // slats woven into the mesh
+    Rng g(91); const float p = .058f; for (float s = .05f; s < L - .05f; s += p) { if (g.f() < open * .16f) continue; const float c = p * std::min(.97f, (1 - open * .5f) * g.range(.93f, 1.09f)), z1 = zt - .035f - (g.f() < .08f ? g.range(.02f, .10f) : 0); const Tint t = mul(CL, g.range(.8f, 1.3f)); /* satin like the posts, close beside one another: daylight only in slits (kid 936). In M_PLASTIC they mirrored the sky */ qd(w, P(s, -.004f, zb(s)), P(s + c, -.004f, zb(s)), P(s + c, -.004f, z1), P(s, -.004f, z1), M_SASH, t); qd(w, P(s + c, .004f, zb(s)), P(s, .004f, zb(s)), P(s, .004f, z1), P(s + c, .004f, z1), M_SASH, t); }      // slats woven into the mesh
     for (float z = .3f; z < zt - zb(0) - .1f; z += .34f) tubeW(w, {P(0, 0, zb(0) + z), P(L, 0, zb(L) + z)}, .004f, 3, M_IRON, {60, 62, 64});
 }
 void fence(World& w) {

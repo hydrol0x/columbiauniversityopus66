@@ -163,6 +163,12 @@ static void stringer(MeshBuilder& b, float xa, float xc, const std::vector<vec2>
     for (size_t k = 0; k + 1 < n; k++) { const vec2 p = P[k], q = P[k + 1]; const float u = k ? 0 : e, v = k + 2 == n ? .002f : 0; const vec2 A{p.x + u, p.y}, C{q.x - v, q.y}; b.quad({xa + e, A.x, A.y}, {xc - e, A.x, A.y}, {xc - e, C.x, C.y}, {xa + e, C.x, C.y}, m); b.quad({xa, p.x, p.y - e}, {xa + e, A.x, A.y}, {xa + e, C.x, C.y}, {xa, q.x, q.y - e}, m); b.quad({xc - e, A.x, A.y}, {xc, p.x, p.y - e}, {xc, q.x, q.y - e}, {xc - e, C.x, C.y}, m); if (!k) b.quad({xa, p.x, p.y - e}, {xc, p.x, p.y - e}, {xc - e, A.x, A.y}, {xa + e, A.x, A.y}, m); }
     paleStone(b, v0, P[n - 1].y + .02f); b.tint = {};
 }
+// the rectangles (x0, y0, x1, y1) in which a flight or stepSlabs() lays flat slabs at the level of the paving: edgingGround() keeps the ground, strips and bricks out of them
+void landingSlabs(const World& w, const std::function<void(float, float, float, float)>& f) {
+    for (auto& s : w.stairR) { const float d = bondOf(s.r[0], s.r[1]).deep - .025f; if (d < .05f) continue; if (s.d == 'N') f(s.r[0], s.r[3], s.r[2], s.r[3] + d); else if (s.d == 'S') f(s.r[0], s.r[1] - d, s.r[2], s.r[1]); else if (s.d == 'E') f(s.r[2], s.r[1], s.r[2] + d, s.r[3]); else f(s.r[0] - d, s.r[1], s.r[0], s.r[3]); }
+    f(-20.8f, -56.495f, 20.2f, -54.345f); f(-20.8f, -50.264f, 20.2f, -48.45f);
+    for (auto& s : w.stairR) if (s.d == 'N' && std::fabs(s.r[1] + 123.4f) < .3f && s.r[2] - s.r[0] > 40) { f(s.r[0], s.r[3], s.r[2], s.r[3] + 1.002f); f(s.r[0] - 2.4f, -120.50f, s.r[0], s.r[3] + 1.002f); f(s.r[2], -120.50f, s.r[2] + 2.4f, s.r[3] + 1.002f); } else if (s.d == 'N' && std::fabs(s.r[1] + 87.9f) < .1f && s.r[2] - s.r[0] > 60) f(s.r[0], -88.92f, s.r[2], -87.90f);
+}
 void stepSlabs(World& w) {
     MeshBuilder& b = w.st; const float XA = -20.8f, XB = 20.2f; auto level = [](float z) { return [z](float, float) { return z; }; };
     // the middle landing: slabs of 1.73 and .62 m in turn right through its depth, a brown stain in the middle of every wide one (owner's film, 1740 to 1760)

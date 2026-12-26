@@ -52,6 +52,11 @@ void MeshBuilder::lathe(const std::vector<vec2>& pr, int seg, vec3 at, Mat m, fl
         for (int s = 0; s < seg; s++) { uint32_t o = base + s * 2; i.insert(i.end(), {o, o + 2, o + 3, o, o + 3, o + 1}); }
         len += L;
     }
+    // Part of a turn has two ends. Without them round steps and half drums were bent sheets, seen from inside where they ran past the wall beside them.
+    if (std::fabs(a1 - a0) < 2 * PI - .01f && n > 2) {
+        std::vector<vec2> c = pr; const vec2 f = pr.front(), l = pr.back(); if (f.x > l.x + 1e-4f) c.push_back({l.x, f.y}); else if (l.x > f.x + 1e-4f) c.push_back({f.x, l.y}); float ar = 0; for (size_t k = 0; k < c.size(); k++) ar += cross(c[k], c[(k + 1) % c.size()]); if (std::fabs(ar) < 2e-4f) return; const bool turn = (ar > 0) == (a1 > a0);
+        for (int e = 0; e < 2; e++) { const float a = e ? a1 : a0; std::vector<vec3> q; for (auto& t : c) q.push_back({at.x + t.x * std::cos(a), at.y + t.x * std::sin(a), at.z + t.y}); if ((e == 1) == turn) std::reverse(q.begin(), q.end()); poly(q, m); }
+    }
 }
 void MeshBuilder::cyl(vec3 a, vec3 b, float r0, float r1, int seg, Mat m, bool caps) {
     vec3 d = b - a; float L = length(d); if (L < 1e-6f) return; d = d * (1 / L); vec3 u = normalize(std::fabs(d.z) < .9f ? cross(d, {0, 0, 1}) : cross(d, {1, 0, 0})), w = cross(d, u);
@@ -90,16 +95,20 @@ void MeshBuilder::sweep(const std::vector<vec2>& P, bool closed, const std::vect
     for (int k = 0; k < n; k++) {
         vec2 a = closed || k ? nrm((k + n - 1) % n, k) : nrm(k, k + 1), b = closed || k + 1 < n ? nrm(k, (k + 1) % n) : a; vec2 h = normalize(a + b); float c = std::max(.3f, dot(h, a)); mit[k] = h * (1 / c);
     }
+    // Rolls and hollows are round: where two pieces of the profile meet at less than 35 degrees the light goes over from one to the other. A piece three times as long as its neighbour stays flat and the short one turns
+    // towards it, so that a fascia keeps an even tone up to its edge. Edges cut at 45 degrees and more stay sharp.
+    std::vector<vec2> sn, n0, n1; std::vector<float> sl; for (size_t q = 0; q + 1 < pr.size(); q++) { vec2 d{pr[q + 1].o - pr[q].o, pr[q + 1].z - pr[q].z}; sl.push_back(length(d)); sn.push_back(sl.back() < 1e-5f ? vec2{0, 0} : vec2{d.y / sl.back(), -d.x / sl.back()}); } n0 = n1 = sn;
+    for (size_t q = 0; q + 1 < sn.size(); q++) if (dot(sn[q], sn[q + 1]) > .82f && dot(sn[q], sn[q + 1]) < .9999f) { const float a = sl[q], b = sl[q + 1]; const vec2 m = a > 3 * b ? sn[q] : b > 3 * a ? sn[q + 1] : normalize(sn[q] + sn[q + 1]); n1[q] = n0[q + 1] = m; }
     int segs = closed ? n : n - 1;
     for (int k = 0; k < segs; k++) {
         int k1 = (k + 1) % n; float L = length(P[k1] - P[k]); if (L < 1e-4f) continue; vec2 fn = nrm(k, k1); float pl = 0;
         for (size_t q = 0; q + 1 < pr.size(); q++) {
-            vec2 d{pr[q + 1].o - pr[q].o, pr[q + 1].z - pr[q].z}; float dl = length(d); if (dl < 1e-5f) continue; vec3 N = normalize({fn.x * d.y, fn.y * d.y, -d.x});
+            vec2 d{pr[q + 1].o - pr[q].o, pr[q + 1].z - pr[q].z}; float dl = length(d); if (dl < 1e-5f) continue; const vec3 N{fn.x * n0[q].x, fn.y * n0[q].x, n0[q].y}, M{fn.x * n1[q].x, fn.y * n1[q].x, n1[q].y};
             auto at = [&](int kk, const Prof& f) { return vec3{P[kk].x + mit[kk].x * f.o, P[kk].y + mit[kk].y * f.o, z + f.z}; };
             vec3 a = at(k, pr[q]), b = at(k1, pr[q]), c = at(k1, pr[q + 1]), e = at(k, pr[q + 1]); vec2 t = normalize(P[k1] - P[k]);
             auto U = [&](vec3 p) { vec3 w = xf(p); vec3 tt = xn({t.x, t.y, 0}); return w.x * tt.x + w.y * tt.y; };
             float v0 = org.z + (z + pr[q].z) * scl, v1 = std::fabs(d.y) > .3f * dl ? org.z + (z + pr[q + 1].z) * scl : v0 + dl;
-            uint32_t i0 = vert(a, N, U(a), v0, m), i1 = vert(b, N, U(b), v0, m), i2 = vert(c, N, U(c), v1, m), i3 = vert(e, N, U(e), v1, m);
+            uint32_t i0 = vert(a, N, U(a), v0, m), i1 = vert(b, N, U(b), v0, m), i2 = vert(c, M, U(c), v1, m), i3 = vert(e, M, U(e), v1, m);
             // a plain fascia sheltered by a moulding (string courses, plinth caps): tell the shader how far down it is, so that dark drips run from the moulding
             if ((m == M_LIMESTONE || m == M_TERRACOTTA || m == M_PALESTONE) && std::fabs(d.x) < .1f * dl && d.y > .18f && d.y < .5f) { float out = 0; for (size_t j = q + 2; j < pr.size() && pr[j].z < pr[q + 1].z + .14f; j++) out = std::max(out, pr[j].o - pr[q + 1].o); if (out > .045f) { v[i0].ex[0] = v[i1].ex[0] = uint8_t(clampf(d.y * scl * 127 / 8, 1, 126)); v[i2].ex[0] = v[i3].ex[0] = 0; } }
             i.insert(i.end(), {i0, i1, i2, i0, i2, i3}); pl += dl;

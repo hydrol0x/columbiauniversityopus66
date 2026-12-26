@@ -63,6 +63,7 @@ Own reg({}, build, 1);
 }
 // Both seats stand on floors of their own (exedra_paving, goetze_paving): the plain stone the survey has there becomes planted ground, and the floor is cut out of it.
 void benchGround(World& w) {
+    if (const int k = w.proto("cu_slab_bench"); k >= 0) for (auto& l : w.protos[size_t(k)].lod) for (auto& v : l.v) { if (v.mat == M_GRANITE) { v.mat = M_PINKGRANITE; v.c[0] = uint8_t(v.c[0] * 212 / 186); v.c[1] = uint8_t(v.c[1] * 196 / 182); v.c[2] = uint8_t(v.c[2] * 178 / 182); } else if (v.mat == M_CONCRETE) { v.c[1] = uint8_t(v.c[1] * 240 / 255); v.c[2] = uint8_t(v.c[2] * 214 / 255); } }      // coarse speckled rose-grey granite on blocks of tan stone (sept 774)
     auto& L = w.ground["limestone"]; std::vector<SurfTri> soil; for (size_t k = 0; k < L.size();) { const vec3 c = (L[k].a + L[k].b + L[k].c) * (1 / 3.f); if (std::fabs(c.y) < 4.5f && ((c.x > -38.7f && c.x < -33.5f) || (c.x > 33.5f && c.x < 38.7f))) { soil.push_back(L[k]); L[k] = L.back(); L.pop_back(); } else k++; }
     auto& B = w.ground["leafbed"]; for (size_t k = 0; k < B.size();) { const vec3 c = (B[k].a + B[k].b + B[k].c) * (1 / 3.f); if (std::fabs(c.y) < 6 && std::fabs(c.x) > 32 && std::fabs(c.x) < 38.7f) { soil.push_back(B[k]); B[k] = B.back(); B.pop_back(); } else k++; }
     for (auto& kv : w.feat.o) if (kv.first == "hedges") { auto& H = kv.second.a; for (size_t k = 0; k < H.size();) { const Json& p = H[k]["p"][0]; if (std::fabs(p[0].f() + 37.25f) < .1f && std::fabs(std::fabs(p[1].f()) - 5.43f) < .1f || (p[1].f() < -187.9f && p[1].f() > -188.6f && p[0].f() > -71 && p[0].f() < -54)) H.erase(H.begin() + long(k)); else k++; } }      // beside the Goetze bench grow loose shrubs (area_lowgrounds.cpp); the tall hedge before Lerner has gone, low balls of box stand in its place (area_sitwalls.cpp)
@@ -96,5 +97,6 @@ void benchGround(World& w) {
     cut(half(GZX, GZY, 1, 2.735f), .012f); cut({{-38.6f, GZY - 2.98f}, {GZX, GZY - 2.98f}, {GZX, GZY + 2.98f}, {-38.6f, GZY + 2.98f}}, .012f);
     cut(half(38.1f, 0, -1, 3.275f), .012f); cut({{37.83f, -3.864f}, {38.57f, -3.864f}, {38.57f, 3.864f}, {37.83f, 3.864f}}, .012f);
     B.insert(B.end(), soil.begin(), soil.end());
-    for (float y : {-6.2f, 3.87f}) { turn("leafbed", "brick", 38.20f, 38.34f, y, y + 2.33f); turn("leafbed", "brick", -38.64f, -38.50f, y, y + 2.33f); }      // the bed of leaves beside the curved seats reached a hand's breadth out under the kerb: the brick runs up to the stone
+    for (float y : {-6.2f, 3.87f}) turn("leafbed", "brick", 38.20f, 38.34f, y, y + 2.33f);
+    turn("leafbed", "brick", -38.64f, -38.50f, -6.2f, -2.78f);      // the bed of leaves beside the curved seats reached a hand's breadth out under the kerb: the brick runs up to the stone
 }
