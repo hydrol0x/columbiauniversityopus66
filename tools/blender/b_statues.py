@@ -598,8 +598,13 @@ def evened(G, o, m, long):
         T = np.array(out, np.int64)
     bpy.data.objects.remove(o); N = G.normal(P, 1.1 * G.h); f = np.clip(.75 - N[:, 1], 0, 1); e = .009; g = np.stack([skin(P + e * d) - skin(P - e * d) for d in np.eye(3)], 1) / (2 * e); g -= N * (g * N).sum(1, keepdims=True); M = N - g * f[:, None]          # what nobody sees from the plaza stays smooth
     return mesh_obj("bel_0", P + N * (skin(P) * f)[:, None], T, m, normals=M / np.linalg.norm(M, axis=1, keepdims=True))
+def belle_bronze(P, N, A):
+    """grey-black to purple-brown metal; verdigris in patches a metre wide, in runs, and all over the hanging wing (2017 to 2019)"""
+    c = belle_colour(P, N, A) * V(.655, .615, .635); n = fbm(P, 1.0, 3, 33) + .20 * (fbm(P, (6, 6, .8), 2, 9) - .5)
+    fan = np.clip(1 - np.maximum(np.abs(P[:, 0] + 1.60) / .95, np.abs(P[:, 2] - 2.0) / 1.10) ** 4, 0, 1) * (P[:, 1] < .5)
+    return mix(c, c * V(.72, 1.22, 1.08), np.clip((n - .53) * 7, 0, .75) + fan * .7)
 def bellerophon(shot=None):
-    reset(); GRIDS.clear(); MARK.clear(); G = belle_volume(); GRIDS.append(G); m = mark("BRONZE", 1, painted(lambda P, N, A: belle_colour(P, N, A) * V(.60, .67, .625)))          # between what fits the sunny photograph from the street corner (.55) and the cloudy one from the plaza (.75)
+    reset(); GRIDS.clear(); MARK.clear(); G = belle_volume(); GRIDS.append(G); m = mark("BRONZE", 1, painted(belle_bronze))          # between what fits the sunny photograph from the street corner (.55) and the cloudy one from the plaza (.75)
     def near(P): return np.max([np.clip((1.3 - np.sqrt((((P - A(c)) / A(r)) ** 2).sum(1))) * 1.6, 0, 1) for c, r in (((.95, -1.95, 2.55), (.75, 1.05, .8)), ((.75, -1.15, 1.85), (.5, .4, .4)), ((-1.35, -1.0, 2.3), (1., .75, 1.2)), ((.7, -.2, .5), (.8, .5, .7)), ((4.0, .2, 1.2), (.7, .6, .5)))], axis=0)          # head, fist, hanging wing, legs and coil, near hoof
     def fine(P): N = G.normal(P, .05); return np.where(N[:, 1] < .45, .126 - .046 * near(P), .46)
     L = G.mesh("bel", m, [55000], weight=lambda P: near(P) * .15)
