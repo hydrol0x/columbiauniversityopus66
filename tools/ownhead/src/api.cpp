@@ -12,10 +12,11 @@ OUT int own_load(const u8* model, int size, const u8* skin, const u8* pore, cons
     if (!M.load(model, size)) return 0; const int S = 1024; M.a0 = Img(S, S, 3); M.pore = Img(S, S); M.fold = Img(S, S, 3); for (int i = 0; i < S * S; i++) { M.pore.a[i] = pore[i] / 255.f * .5f - .25f; for (int k = 0; k < 3; k++) { M.a0.a[i * 3 + k] = skin[i * 3 + k] / 255.f * 3.2f - 2.2f; M.fold.a[i * 3 + k] = folds[i * 3 + k] / 255.f; } } sheet(S); return 1;
 }
 // a framed picture N x N, RGBA, of which x0..x1, y0..y1 lies inside of the photograph
-OUT void own_begin(int N, const u8* rgba, double x0, double y0, double x1, double y1) {
-    delete P; P = new Person; hair_ = beard_ = glasses_ = Thing(); P->N = N; P->lin = srgbToLinear(rgba, N, N, 4); P->code = Img(N, N, 3); P->ins = Img(N, N); for (int y = 0; y < N; y++) for (int x = 0; x < N; x++) { for (int k = 0; k < 3; k++) P->code.at(x, y, k) = rgba[(y * N + x) * 4 + k] / 255.f; P->ins.at(x, y) = (float)(clamp(std::min(x + 1., x1) - std::max<double>(x, x0), 0., 1.) * clamp(std::min(y + 1., y1) - std::max<double>(y, y0), 0., 1.)); }
+static Vec<u8> raw; OUT void own_begin(int N, const u8* rgba, double x0, double y0, double x1, double y1) {
+    delete P; P = new Person; hair_ = beard_ = glasses_ = Thing(); P->N = N; P->code = Img(N, N, 3); P->ins = Img(N, N); for (int y = 0; y < N; y++) for (int x = 0; x < N; x++) { P->ins.at(x, y) = (float)(clamp(std::min(x + 1., x1) - std::max<double>(x, x0), 0., 1.) * clamp(std::min(y + 1., y1) - std::max<double>(y, y0), 0., 1.)); }
+    raw.assign(rgba, rgba + (size_t)N * N * 4);
 }
-OUT void own_points(const double* p) { memcpy(P->p, p, sizeof P->p); }
+OUT void own_points(const double* p) { memcpy(P->p, p, sizeof P->p); const int N = P->N; quieten(raw, N, P->ins, P->p); P->lin = srgbToLinear(raw.data(), N, N, 4); for (size_t i = 0; i < P->code.n(); i++) for (int k = 0; k < 3; k++) P->code.a[i * 3 + k] = raw[i * 4 + k] / 255.f; raw = Vec<u8>(); }
 static Img imgOf(const float* a, int w, int h, int c) { Img o(w, h, c); memcpy(o.a.data(), a, o.a.size() * 4); return o; }
 // what the segmenter saw in the whole frame and in the head alone (x0, y0 to x1, y1): 6 numbers a place
 OUT void own_masks(const float* m1, int w1, int h1, const float* m2, int w2, int h2, int x0, int y0, int x1, int y1) { segments(*P, imgOf(m1, w1, h1, 6), imgOf(m2, w2, h2, 6), x0, y0, x1, y1); }

@@ -1,0 +1,20 @@
+// Webcams, dim rooms: noise is taken out of the picture before anything is read from it. What is brightened afterwards would show it as specks on the skin, and smooth hair would pass for curly. A clean photograph is left as it is
+#include "head.h"
+// How strong it is at each brightness (8 steps), from the calmest parts of the picture: noise is everywhere, pores and strands are not
+static double noiseAt(const Img& c, const Img& ins, const double (*p)[3], float at[8]) {
+    const int B = 10; Img hi = gauss(c, 2.2); for (size_t i = 0; i < hi.a.size(); i++) hi.a[i] = c.a[i] - hi.a[i]; Vec<float> q[8]; double most = 0;
+    double x0 = 1e9, y0 = 1e9, x1 = 0, y1 = 0; for (int i = 0; i < 468; i++) x0 = std::min(x0, p[i][0]), x1 = std::max(x1, p[i][0]), y0 = std::min(y0, p[i][1]), y1 = std::max(y1, p[i][1]); const double cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;      // in the face: walls are too smooth or too patterned to tell
+    for (int y = 0; y + B <= c.h; y += B) for (int x = 0; x + B <= c.w; x += B) { if (std::hypot((x + B / 2 - cx) / (x1 - x0), (y + B / 2 - cy) / (y1 - y0)) > .46) continue; double s = 0, l = 0, in = 1; for (int j = y; j < y + B; j++) for (int i = x; i < x + B; i++) { in = std::min<double>(in, ins.at(i, j)); for (int k = 0; k < 3; k++) { double v = hi.at(i, j, k); s += v * v; l += c.at(i, j, k); } } l /= B * B * 3; if (in < 1 || l < .03 || l > .97) continue; q[clamp((int)(l * 8), 0, 7)].push_back((float)std::sqrt(s / (B * B * 3))); }
+    int last = -1; double all = 0; for (int b = 0; b < 8; b++) { at[b] = -1; if (q[b].size() < 12) continue;  size_t n = q[b].size() / 5; std::nth_element(q[b].begin(), q[b].begin() + n, q[b].end()); at[b] = q[b][n]; most += at[b] * (double)q[b].size(); all += q[b].size(); if (last < 0) for (int k = 0; k < b; k++) at[k] = at[b]; else for (int k = last + 1; k < b; k++) at[k] = mix(at[last], at[b], (float)(k - last) / (b - last)); last = b; }
+    if (last < 0) return 0; for (int k = last + 1; k < 8; k++) at[k] = at[last]; return most / all;
+}
+// Each place becomes the mean of those near by whose surroundings look the same but for the noise (non-local means), so that lids, lips and strands keep their edges
+bool quieten(Vec<u8>& rgba, int N, const Img& ins, const double (*p)[3]) {
+    Img c(N, N, 3); for (size_t i = 0; i < c.n(); i++) for (int k = 0; k < 3; k++) c.a[i * 3 + k] = rgba[i * 4 + k] / 255.f; float at[8]; double most = noiseAt(c, ins, p, at); tell("noise: %.4f", most); const double from = .0078; if (most < from) return false; const float much = (float)smooth(from, from * 1.55, most);
+    Img lum = gauss(c, 3), s2(N, N); for (size_t i = 0; i < s2.n(); i++) { double l = clamp((lum.a[i * 3] + lum.a[i * 3 + 1] + lum.a[i * 3 + 2]) / 3 * 8 - .5, 0., 7.); int b = std::min(6, (int)l); double s = mix(at[b], at[b + 1], (float)(l - b)) * 1.4 /* the calmest parts told it: elsewhere it is more */; s2.a[i] = (float)(s * s * 3); }
+    Img sum(N, N, 3), w(N, N, 1, 1.f), d(N, N); sum = c; for (int dy = 0; dy <= 9; dy += 3) for (int dx = -9; dx <= 9; dx += 3) {
+        if (!dy && dx <= 0) continue; std::fill(d.a.begin(), d.a.end(), 9.f); const int x0 = std::max(0, -dx), x1 = std::min(N, N - dx); for (int y = 0; y + dy < N; y++) { const float *p = c.row(y), *q = c.row(y + dy) + dx * 3; float* o = d.row(y); for (int x = x0; x < x1; x++) { float a = p[x * 3] - q[x * 3], b = p[x * 3 + 1] - q[x * 3 + 1], e = p[x * 3 + 2] - q[x * 3 + 2]; o[x] = a * a + b * b + e * e; } }
+        Img m = box(d, 7); for (int y = 0; y + dy < N; y++) { const float *p = c.row(y), *q = c.row(y + dy) + dx * 3, *o = m.row(y), *s = s2.row(y); float *A = sum.row(y), *B = sum.row(y + dy) + dx * 3, *u = w.row(y), *v = w.row(y + dy) + dx; for (int x = x0; x < x1; x++) { float t = std::max(0.f, o[x] / s[x] - 2.f); if (t > 4) continue; float g = std::exp(-t * 1.6f); for (int k = 0; k < 3; k++) A[x * 3 + k] += g * q[x * 3 + k], B[x * 3 + k] += g * p[x * 3 + k]; u[x] += g; v[x] += g; } }
+    }
+    for (size_t i = 0; i < c.n(); i++) for (int k = 0; k < 3; k++) rgba[i * 4 + k] = toByte(mix(c.a[i * 3 + k], sum.a[i * 3 + k] / w.a[i], much)); return true;
+}
