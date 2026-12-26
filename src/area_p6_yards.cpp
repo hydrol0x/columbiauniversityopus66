@@ -26,5 +26,5 @@ void gate(World& w, const Gap& g, uint32_t h) {
     const vec2 A = W(0, 0), B = W(L, 0); rk::strip(w, {{A.x, A.y, w.groundZ(A.x, A.y)}, {B.x, B.y, w.groundZ(B.x, B.y)}}, 2.3f);
 }
 void build(World& w) { p6::parts(w); uint32_t k = 5; for (auto& g : GAPS) gate(w, g, hash2(int(k++), 113)); }
-Own reg({}, build, 1);
+Own reg({}, build, 2);      // after the bins have their models
 }
