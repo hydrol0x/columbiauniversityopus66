@@ -38,6 +38,7 @@ struct Cooked {
     std::vector<Free> v; std::vector<uint32_t> i, tie; /* the last corners of v are single hairs: which corner of the shell each goes with */ uint32_t at[2][5] = {{0, 0, 0, 0, 0}, {0, 0, 0, 0, 0}} /* of each range: where in i hair, beard, frame and lenses begin, and the end */; Levels colour, fold, hair; int layers = 0; /* hair's: that of the hair, that of the beard, all levels of one behind the other */
     std::vector<uint8_t> bytes() const; bool from(const uint8_t* p, size_t n);      // to hand it from the worker to the engine
 };
+enum { RICH = 0x10000 /* added to most: 50,000 corners of strands instead of 17,000, for strong cards */ };
 void cook(const Mean& m, const Head& h, bool near, bool bc, int most /* 1024 or less: side of the largest picture near by */, Cooked& o);
 bool inflate(const uint8_t* p, size_t n, std::vector<uint8_t>& out, size_t most);
 }
