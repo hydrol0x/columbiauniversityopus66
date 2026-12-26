@@ -5,10 +5,13 @@
 #include "frontkit.h"
 #include "blocks.h"
 #include "shops.h"
+#include <algorithm>
+void lenfestHall(World& w, const Building& b); bool lenfestRoof(const Building::Surf& s);      // Lenfest Hall is part of the shell of the School of Social Work (b_p5_lenfest.cpp)
 #include "metaldoor.h"
 #include "rooms.h"
 #include "kit_p2_door.h"
 using namespace fk;
+std::vector<Op> gatehouseOpenings(int side, float L); void gatehouseFittings(World& w);      // the gatehouse at 119th Street after photographs of 1999 to 2016 (b_p5_butlerhall.cpp)
 namespace {
 const Tint WS{226, 222, 212}, DKS{58, 60, 60}; const Mat ST = M_LIMESTONE;
 void roofs(World& w, const Building& b, Mat m, Tint t, Tint cope, float th = .34f) { MeshBuilder& s = w.st; s.frame({0, 0, 0}); for (auto& q : b.surf) if (q.t == 'R') { std::vector<vec3> p = q.p; for (auto& v : p) v.z -= .7f; s.tint = t; s.poly(p, m); } for (auto& q : wallFaces(b)) { if (q.f.len < .3f) continue; Front F(w, q); F.box(-.04f, F.len() + .04f, -.05f, th, q.z1 - .12f, q.z1, M_PALESTONE, cope, 8); F.in(); s.tint = cope; s.quad({F.len(), th, q.z1 - .72f}, {0, th, q.z1 - .72f}, {0, th, q.z1 - .1f}, {F.len(), th, q.z1 - .1f}, M_PALESTONE); F.out(); } }
@@ -80,11 +83,11 @@ void gatehouse(World& w) { Count cn(w, "gatehouse");
 }
 // ---- the gatehouse of 1895 at 119th Street: rock-faced granite, round arches, a hipped roof of slate --------------------------------------
 void gatehouse119(World& w) { Count cn(w, "gatehouse119");
-    Building* b0 = hero(w, 1059509); if (!b0) return; b0->hero = true; const Tint G{176, 168, 160}, GL{196, 190, 182}, SL{150, 156, 164}; const Mat gm = M_GRANITE_PALE; const float x0 = 149.4f, y0 = 112.0f, x1 = 160.3f, y1 = 124.4f, ze = 44.9f; MeshBuilder& m = w.st;
-    for (int s = 0; s < 4; s++) { Front F = side(w, x0, y0, x1, y1, s, ze); const float L = F.len(), g = std::min(F.ground(0), F.ground(L)) - .5f, gh = std::max(F.ground(0), F.ground(L)); std::vector<Op> o; for (float x : even(2.3f, L - 2.3f, 3)) o.push_back({x, .72f, gh + 2.2f, gh + 5.4f, true}); if (s == 1) o.clear(); if (s == 3) o[1] = {L / 2, 1.05f, F.ground(L / 2) + .15f, gh + 5.6f, true};
-        F.wall(0, L, g, ze, o, gm, G, .5f); mas::Rustic r; r.ch = .42f; r.len = 1.05f; r.d = .09f; r.bev = .07f; r.t = G; r.m = gm; r.vary = .10f; std::vector<std::vector<vec2>> ob; for (auto& q : o) { std::vector<vec2> c{{q.x - q.hw - .34f, q.z0 - .2f}, {q.x + q.hw + .34f, q.z0 - .2f}}; for (int k = 0; k <= 6; k++) { float a = PI * k / 6; c.push_back({q.x + (q.hw + .34f) * std::cos(a), q.z1 - q.hw + (q.hw + .34f) * std::sin(a)}); } ob.push_back(c); } F.in(); size_t v0 = m.v.size(); if (s != 1) mas::rustic(m, 0, L, g, ze - .5f, r, ob); F.rain(v0); F.out();
-        for (auto& q : o) { if (q.hw > 1) { F.put("door_wood", q.x, .34f, (q.z0 + q.z1 - 1.05f) / 2, q.hw, (q.z1 - 1.05f - q.z0) / 2, {64, 74, 62}); F.win("win_arch", {q.x, q.hw, q.z1 - 1.05f, q.z1}, .32f, DKS); } else F.win("win_archgrid", q, .32f, DKS); F.trim("tr_arch", q, GL, -.05f); } F.band(gh + 1.7f, .3f, .13f, gm, GL); }
-    const Path p = rectPath(x0, y0, x1, y1); cornice(w, p, ze + .2f, .55f, .45f, gm, GL, 0); hipRoof(w, p, ze + .2f, .45f, 4.6f, 4.0f, M_SLATE, M_SLATE, SL, SL); m.tint = {}; boxW(w, {153.8f, 121, ze + 2}, {155.0f, 122, 49.9f}, gm, G, 16);
+    Building* b0 = hero(w, 1059509); if (!b0) return; b0->hero = true; const Tint GL{196, 190, 182}, SL{150, 156, 164}; const Mat gm = M_GRANITE_PALE; const float x0 = 149.4f, y0 = 112.0f, x1 = 160.3f, y1 = 124.4f, ze = 44.9f; MeshBuilder& m = w.st;
+    for (int s = 0; s < 4; s++) { Front F = side(w, x0, y0, x1, y1, s, ze); const float L = F.len(), g = std::min(F.ground(0), F.ground(L)) - .5f; std::vector<Op> o = gatehouseOpenings(s, L);
+        F.wall(0, L, g, ze, o, gm, {128, 120, 110}, 0);      // the joints; the blocks, reveals and stones over the arches: gatehouseFittings
+    }
+    const Path p = rectPath(x0, y0, x1, y1); cornice(w, p, ze + .2f, .55f, .45f, gm, GL, 0); hipRoof(w, p, ze + .2f, .45f, 4.6f, 4.0f, M_SLATE, M_SLATE, SL, SL); m.tint = {};
 }
 // ---- Whittier Hall ---------------------------------------------------------------------------------------------------------------------
 void whittier(World& w) { Count cn(w, "whittier");
@@ -102,8 +105,8 @@ void whittier(World& w) { Count cn(w, "whittier");
 }
 // ---- School of Social Work ---------------------------------------------------------------------------------------------------------------
 void socialWork(World& w) { Count cn(w, "socialWork");
-    Building* b0 = hero(w, 1087901); if (!b0) return; b0->hero = true; const Tint P{232, 226, 214}, PD{210, 202, 188}, PL{240, 236, 226}, GR{150, 176, 164}, MET{146, 142, 138}; const Mat M = M_LIMESTONE; roofs(w, *b0, M_CITYROOF, {150, 148, 142}, {216, 192, 170});
-    const std::vector<vec2> H{{67.8f, 70.7f}, {62.3f, 66.0f}, {56.2f, 59.8f}, {50.4f, 54.0f}, {45.2f, 48.4f}, {40.2f, 43.4f}, {35.2f, 38.4f}, {30.2f, 33.2f}, {24.9f, 28.3f}}; for (auto& q : facesDown(*b0, .7f)) { Front F(w, q); const float L = F.len(), off = q.z1 > 70 ? 0 : q.z1 > 65 ? 0 : -100; const int s = sideOf(q.f); std::vector<Op> o; if (L > 4 && q.z1 - q.z0 > 4) { int n = std::max(1, int(L / 4.6f)); for (int k = 0; k < n; k++) for (auto& h : H) { float x = L * (k + .5f) / n; if (h.y < q.z1 - .5f && h.x > q.z0 + .3f && h.x > F.ground(x) + .7f) o.push_back({x, 1.05f, h.x, h.y}); } if (q.z1 > 76) for (int k = 0; k < n; k++) o.push_back({L * (k + .5f) / n, 1.05f, 73.0f, 75.6f}); }
+    Building* b0 = hero(w, 1087901); if (!b0) return; b0->hero = true; lenfestHall(w, *b0); Building sc = *b0; sc.surf.erase(std::remove_if(sc.surf.begin(), sc.surf.end(), [](const Building::Surf& s) { return lenfestRoof(s); }), sc.surf.end()); const Tint P{232, 226, 214}, PD{210, 202, 188}, PL{240, 236, 226}, GR{150, 176, 164}, MET{146, 142, 138}; const Mat M = M_LIMESTONE; roofs(w, sc, M_CITYROOF, {150, 148, 142}, {216, 192, 170}); roofKit(w, sc, .7f, 40);
+    const std::vector<vec2> H{{67.8f, 70.7f}, {62.3f, 66.0f}, {56.2f, 59.8f}, {50.4f, 54.0f}, {45.2f, 48.4f}, {40.2f, 43.4f}, {35.2f, 38.4f}, {30.2f, 33.2f}, {24.9f, 28.3f}}; for (auto& q : facesDown(sc, .7f)) { Front F(w, q); const float L = F.len(), off = q.z1 > 70 ? 0 : q.z1 > 65 ? 0 : -100; const int s = sideOf(q.f); std::vector<Op> o; if (L > 4 && q.z1 - q.z0 > 4) { int n = std::max(1, int(L / 4.6f)); for (int k = 0; k < n; k++) for (auto& h : H) { float x = L * (k + .5f) / n; if (h.y < q.z1 - .5f && h.x > q.z0 + .3f && h.x > F.ground(x) + .7f) o.push_back({x, 1.05f, h.x, h.y}); } if (q.z1 > 76) for (int k = 0; k < n; k++) o.push_back({L * (k + .5f) / n, 1.05f, 73.0f, 75.6f}); }
         F.wall(0, L, q.z0, q.z1, o, M, P, .24f, 0, .9f); for (auto& a : o) { const float zt = a.z1 - .95f; F.win("win_pair", {a.x, a.hw, a.z0, zt}, .18f, GR); F.win("win_pair", {a.x, a.hw, zt, a.z1}, .18f, GR); if (a.z0 > 67 && a.z0 < 68) F.box(a.x - a.hw, a.x + a.hw, -.02f, .1f, 66.0f, 67.8f, M_PAINT, MET, 8 | 48); }
         for (float z : {34.0f, 48.9f, 60.6f}) if (z > q.z0 && z < q.z1 - 2 && L > 1) { F.band(z, .5f, .22f, M, PL); F.box(0, L, -.02f, .02f, z + .5f, z + 1.6f, M, PD, 8 | 48); } if (L > 2 && q.z1 - q.z0 > 3) { F.band(q.z1 - 1.5f, .3f, .14f, M, PL); if (s != 2) for (float x : {.55f, L - .55f}) F.box(x - .55f, x + .55f, -.12f, .02f, std::max(q.z0, F.ground(x) - .5f), q.z1, M, P, 8 | 32); } (void)off; }
     boxW(w, {160.f, 341.f, 76}, {166.f, 356.f, 80.2f}, M_PAINT, {168, 172, 172}, 16); boxW(w, {186.f, 324.f, 78}, {206.f, 329.f, 81.5f}, M_PAINT, {168, 172, 172}, 16);
@@ -118,7 +121,7 @@ void estates(World& w) { Count cn(w, "estates");
             if (coop) { const int n = std::max(1, int(L / 13.f + .5f)); for (int k = 0; k < n; k++) { const float x = L * (k + .5f) / n; for (float z = q.z0 + 2 * fh; z < q.z1 - 1.6f; z += fh) F.put("am_balc", x, 0, z + 1.2f, 1.65f, 1.2f, {244, 240, 230}); } } else { F.box(.3f, L - .3f, -.05f, .02f, q.z1 - 5.4f, q.z1 - 4.2f, M_PALESTONE, {232, 222, 208}, 8 | 32); } }
         m.tint = {}; const vec2 o = c; boxW(w, {o.x - 3.2f, o.y - 2.6f, bd.z1 - 3}, {o.x + 3.2f, o.y + 2.6f, bd.z1 + .4f}, coop ? M_BRICK_MIXED : M_BRICK_RED, t, 16); (void)g; }
 }
-void build(World& w) { blockParts(w); doctors(w); brownTower(w); amsterdamHouse(w); gatehouse(w); gatehouse119(w); whittier(w); socialWork(w); }
+void build(World& w) { blockParts(w); doctors(w); brownTower(w); amsterdamHouse(w); gatehouse(w); gatehouse119(w); gatehouseFittings(w); whittier(w); socialWork(w); }
 Own reg({1057032, 1057031, 1056998, 1056997, 1089781, 1059509, 1059647, 1087901}, build);
 Own regE({}, estates);
 }
