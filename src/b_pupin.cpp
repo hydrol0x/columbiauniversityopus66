@@ -299,8 +299,6 @@ void porch(World& w) {
     text3d(w, "txt_pupinlab", {-63.0f, 174.715f, 49.28f}, 0, {255, 255, 255});
     for (vec2 q : {vec2{-66.7f, 181.5f}, vec2{-64.55f, 179.15f}, vec2{-54.8f, 179.6f}}) { b.tint = {186, 188, 188}; b.lathe({{.10f, 0}, {.10f, .16f}, {.17f, .18f}, {.17f, .26f}, {.05f, .33f}, {0, .33f}}, 10, {q.x, q.y, zt + .03f}, M_SASH); }
     b.tint = {}; b.frame({0, 0, 0});
-    // green site fence that stood east of it on the day of the tour
-    { Proto p; p.name = "pu_hoard"; p.day = true; p.radius = 2; p.dist[0] = 1e9f; p.collide = true; MeshBuilder m; m.tint = {34, 62, 56}; m.box({0, 0, 0}, {2.44f, .05f, 2.3f}, M_PAINT); m.tint = {26, 48, 44}; m.box({-.045f, -.05f, 0}, {.045f, 0, 2.38f}, M_PAINT, 8); for (auto& v : m.v) { v.u = v.v = 0; v.ex[0] = 128; v.ex[1] = 0; } p.lod[0].v = m.v; p.lod[0].i = m.i; w.addProto(std::move(p)); for (int k = 0; k < 4; k++) w.put("pu_hoard", {x2 + .15f + 2.44f * k, 178.0f, 46.9f}, 0); }
 }
 void entry(World& w, Side& s) {                  // the front door on 120th Street, between broad stone antae
     const float x = s.f.len / 2, z0 = 36.1f, zt = 40.0f; for (float u : {-1.f, 1.f}) { s.box(x + u * 1.85f - .42f, x + u * 1.85f + .42f, -.55f, -.18f, z0, zt, L, ST); s.box(x + u * 1.85f - .50f, x + u * 1.85f + .50f, -.62f, -.18f, z0, z0 + .45f, L, ST); s.box(x + u * 1.85f - .48f, x + u * 1.85f + .48f, -.62f, -.18f, zt - .28f, zt, L, ST); }
