@@ -28,8 +28,8 @@ They are sorted by the fault behind them, so that a fault is mended at its cause
 | 33 | kerb ends abruptly, brick corner broken | mended on panes60, seen in a picture |
 | 42 | three concretes meet at odd angles | mended on panes60, seen in a picture |
 | 43 | boards of two directions meet without a trimmer | mended on panes60, seen in a picture |
-| 54 | thin strips and slabs before the glass front do not line up | slabs right; a dark rectangle of old shade on them, map being baked anew |
-| 56 | square of another brick in the court | mended again on panes60: whole red bricks as in the film, new picture to come |
+| 54 | thin strips and slabs before the glass front do not line up | mended on panes60, seen in a picture |
+| 56 | square of another brick in the court | mended on panes60, seen in a picture |
 | 59 | black strip lying on the slabs | mended on panes60, seen in a picture |
 | 61 | lilac square on the concrete | mended on panes60, seen in a picture |
 | 71 | lilac slab and red rectangle on the grey floor | mended on panes60, seen in a picture |
@@ -73,7 +73,7 @@ They are sorted by the fault behind them, so that a fault is mended at its cause
 | 16 | short lines on the wall that belong to nothing | mended on panes60, seen in a picture |
 | 24 | cellar grille stands in the brick | mended on panes60, seen in a picture |
 | 28 | plinth and garden wall meet without an end | mended on panes60, seen in a picture |
-| 46 | two fence surfaces fight, wide white stripes | better, gaps between the slats left |
+| 46 | two fence surfaces fight, wide white stripes | mended on panes60, seen in a picture |
 | 50 | gap in the beam, louvres do not reach it | mended on panes60, seen in a picture |
 | 51 | beam rests on the air conditioner, open end above the window | mended on panes60, seen in a picture |
 | 53 | stairs beside the Northwest Corner Building: loose treads, no soffits | mended on panes60, seen in a picture |
@@ -112,10 +112,10 @@ They are sorted by the fault behind them, so that a fault is mended at its cause
 | 40 | little court: plain boards, white floor | mended on panes60, seen in a picture (the walls are painted white in life, kid:824) |
 | 41 | blank grey rectangles on the wall | mended on panes60, seen in a picture |
 | 45 | little house on the deck: door, switch box and shape too simple | mended on panes60, seen in a picture |
-| 47 | concrete house behind the fence: a box | mended again on panes60, new picture to come |
-| 48 | grey double door | mended again on panes60, new picture to come |
-| 49 | paper with grey lines, glass edge | mended again on panes60, new picture to come |
-| 52 | air conditioners from below | mended again on panes60, new picture to come |
+| 47 | concrete house behind the fence: a box | mended on panes60, seen in a picture |
+| 48 | grey double door | mended on panes60, seen in a picture |
+| 49 | paper with grey lines, glass edge | mended on panes60, seen in a picture |
+| 52 | air conditioners from below | mended on panes60, seen in a picture |
 | 55 | entrance of Pupin: plain frame, clean glass | mended on panes60, seen in a picture |
 | 63 | brick house with vents, yellow board | mended on panes60, seen in a picture |
 | 65 | glass porch of Uris | doors better, no more seen |
@@ -158,7 +158,7 @@ They are sorted by the fault behind them, so that a fault is mended at its cause
 | 19 | lamp post stands half on the kerb, no base or joint | mended on panes60, seen in a picture |
 | 69 | table and seats stand in the wall, bench placed wrongly | mended on panes60, seen in a picture |
 | 70 | lamp post floats beside its pier | mended on panes60, seen in a picture |
-| 72 | emblem in the floor flat and coarse | ribs and cut letters after the film tour:676, new picture to come |
+| 72 | emblem in the floor flat and coarse | mended on panes60, seen in a picture |
 | 78 | bin stands alone in the walk | mended on panes60, seen in a picture |
 | 88 | dark door off centre in its bay: check | mended on panes60, seen in a picture |
 | 92 | consoles below the sills coarse | mended on panes60, seen in a picture |
