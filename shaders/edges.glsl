@@ -20,7 +20,7 @@ void edgesAt(vec3 p, int mat, bool ground, out Rim r, out Foot f) {
         if (d > (ground ? min(.40, max(r.d, f.d)) : min(.05, f.d))) continue;
         uvec4 b = texelFetch(uEdS, ivec2((s & 2047) + 1, s >> 11), 0); float z = uintBitsToFloat(b.x) + float(int(b.y << 16) >> 16) * .001 * t, dz = float(int(b.y) >> 16) * .001; int ml = int(b.z & 127u), mr = int(b.z >> 7 & 127u); bool foot = (b.z >> 14 & 1u) == 1u;
         if (!ground) { float lo = foot ? z : min(z, z + dz), hi = foot ? z + dz : max(z, z + dz); if (p.z < lo - .05 || p.z > hi + .03) continue; f.d = d; f.h = p.z - lo; continue; }
-        if (foot) { if (d < f.d && abs(p.z - z) < .06) { f.d = d; f.n = v / max(d, 1e-4); f.h = dz; f.fall = float(b.z >> 15 & 31u) / 20.; } continue; }
+        if (foot) { if (d < f.d && z - p.z < .06 && p.z - z < min(.06, dz * .6) /* not the top of the very stone whose foot this is: kerbs less than 6 cm high got leaf mould and moss on top (flag 4) */) { f.d = d; f.n = v / max(d, 1e-4); f.h = dz; f.fall = float(b.z >> 15 & 31u) / 20.; } continue; }
         bool left; if (mat == ml && mat != mr) left = true; else if (mat == mr && mat != ml) left = false; else if (mat == ml) left = ab.x * ap.y - ab.y * ap.x > 0.; else continue;
         float own = left ? z : z + dz, up = left ? dz : -dz; if (abs(p.z - own) > .06) continue;
         if (d < r.d) { r.d = d; r.dz = up; r.o = left ? mr : ml; uint tc = left ? b.w >> 16 : b.w & 65535u; vec3 g = vec3(float(tc >> 11), float(tc >> 5 & 63u), float(tc & 31u)) / vec3(31., 63., 31.); r.tint = g * g * (g * .3 + .7); }

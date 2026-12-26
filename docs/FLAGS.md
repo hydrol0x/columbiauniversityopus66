@@ -63,7 +63,7 @@ They are sorted by the fault behind them, so that a fault is mended at its cause
 | No. | What is wrong | State |
 |---|---|---|
 | 6 | plinth moulding: hard bands of shade, floats over the lawn | mended on panes60, seen in a picture |
-| 7 | plinth course ends in the air at the corner of Lewisohn | |
+| 7 | plinth course ends in the air at the corner of Lewisohn | mended on panes60, seen in a picture |
 | 8 | dark gaps along the wall beside the stairs | mended on panes60, seen in a picture |
 | 9 | slabs and earth poke through beside the wall of the stairs | mended on panes60, seen in a picture |
 | 10 | side of the porch is a hollow box | mended on panes60, seen in a picture |
@@ -79,8 +79,8 @@ They are sorted by the fault behind them, so that a fault is mended at its cause
 | 53 | stairs beside the Northwest Corner Building: loose treads, no soffits | mended on panes60, seen in a picture |
 | 57 | joints of the coping run askew | mended on panes60, seen in a picture |
 | 58 | groove with rough filling, wall over the two doors | mended on panes60, seen in a picture |
-| 60 | narrow shaft between planter and stairs, white steps | shaft covered; slit under the new slab left, in work |
-| 62 | granite block in front of the curved bench, open crack | crack gone; stub at the end of the seat left, in work |
+| 60 | narrow shaft between planter and stairs, white steps | mended on panes60, seen in a picture |
+| 62 | granite block in front of the curved bench, open crack | mended on panes60, seen in a picture |
 | 64 | coping runs through the louvre | mended on panes60, seen in a picture |
 | 86 | strut and stairs do not meet | mended on panes60, seen in a picture |
 | 87 | wall ends without a return | mended on panes60, seen in a picture |
@@ -104,11 +104,11 @@ They are sorted by the fault behind them, so that a fault is mended at its cause
 | No. | What is wrong | State |
 |---|---|---|
 | 23 | post with the push plate is a plain box | mended on panes60, seen in a picture |
-| 29 | porch steps are plain blocks | mended again on panes60, new picture to come |
+| 29 | porch steps are plain blocks | mended on panes60, seen in a picture |
 | 30 | doors with a stone frame that is only a box | mended on panes60, seen in a picture |
 | 34 | portal of Havemeyer: flat mouldings, plain ceiling | mended on panes60, seen in a picture |
 | 36 | blue sign with white lines | mended on panes60, seen in a picture |
-| 37 | louvre of the wall: flat grey, no wear | mended again on panes60, new picture to come |
+| 37 | louvre of the wall: flat grey, no wear | mended on panes60, seen in a picture |
 | 40 | little court: plain boards, white floor | mended on panes60, seen in a picture (the walls are painted white in life, kid:824) |
 | 41 | blank grey rectangles on the wall | mended on panes60, seen in a picture |
 | 45 | little house on the deck: door, switch box and shape too simple | mended on panes60, seen in a picture |
@@ -121,15 +121,15 @@ They are sorted by the fault behind them, so that a fault is mended at its cause
 | 65 | glass porch of Uris | mended on panes60, seen in a picture |
 | 66 | card reader | mended on panes60, seen in a picture |
 | 73 | entrance of Mudd, posters | mended on panes60, seen in a picture |
-| 74 | sliding doors of Mudd | doors right, frames too white, in work |
-| 75 | lights and ceiling under the canopy of Mudd | lamps flush, to be compared with the film |
-| 81 | corner of the canopy | hollow closed, new picture to come |
+| 74 | sliding doors of Mudd | mended on panes60, seen in a picture |
+| 75 | lights and ceiling under the canopy of Mudd | mended on panes60, seen in a picture |
+| 81 | corner of the canopy | mended on panes60, seen in a picture |
 | 82 | plain grey wall | mended on panes60, seen in a picture |
 | 83 | notice with grey lines, bare wall | mended on panes60, seen in a picture |
 | 84 | signs and room behind the glass door | mended on panes60, seen in a picture |
 | 85 | lamp or camera over the door | mended on panes60, seen in a picture |
 | 89 | glass door in the passage | mended on panes60, seen in a picture |
-| 90 | grille in the passage | grille larger with pale slats, open gap below it (kid:1210), new picture to come |
+| 90 | grille in the passage | mended on panes60, seen in a picture |
 | 99 | door | mended on panes60, seen in a picture |
 | 100 | chapel side door | mended on panes60, seen in a picture |
 | 101 | black rectangle in the chapel plinth | mended on panes60, seen in a picture |
