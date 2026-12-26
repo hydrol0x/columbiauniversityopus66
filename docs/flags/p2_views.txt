@@ -57,3 +57,5 @@ tomb_2 overcast -368.8 440 1.65 98 4 60
 tomb_3 overcast -369.2 443 1.65 98 4 60
 ihdr_2 overcast -312.5 554 1.65 0 8 62
 ihdr_3 overcast -311 545 1.65 30 6 62
+ihn_3 overcast -314.5 597 1.65 0 8 62
+ihn_4 overcast -309 585 1.65 40 6 62

@@ -3,13 +3,15 @@
 // Everything is drawn in the memorial's own frame: x east along the front, y north, z above the floor of the portico; the front looks to -y. Carved parts: tools/blender/b_grant.py.
 #include "campus.h"
 #include "masonry.h"
+#include "lettering.h"
+#include "print.h"
 #include <array>
 #include <functional>
 void riversideCut(World& w, const std::vector<vec2>& poly); void riversideAdd(World& w, const char* name, const std::vector<SurfTri>& t);      // area_riverside.cpp
 namespace {
 const float GX = -370.55f, GY = 459.1f, GZ = 42.92f, GA = .13614f, HU = 13.65f, HV = 13.75f;      // half the body: 90'-3" by 89'-7"
 const float ZT = -2.97f;                                                                          // the terrace
-const vec3 BODY{.455f, .450f, .430f}, CONE{.300f, .285f, .255f}, STEPA{.400f, .382f, .350f};
+const vec3 BODY{.620f, .597f, .557f}, CONE{.400f, .380f, .342f}, STEPA{.555f, .528f, .480f};
 const Mat G = M_GRANITE_PALE;
 vec3 at(float x, float y, float z) { const float c = std::cos(GA), s = std::sin(GA); return {GX + x * c - y * s, GY + x * s + y * c, GZ + z}; }
 Tint tone(vec3 a, int id, float amt = .07f) { const float h = hashf(id * 7 + 3, 11) - .5f, g = hashf(id * 3 + 1, 29) - .5f; return stoneTint(a * (1 + 2 * amt * h) * vec3{1 + .02f * g, 1, 1 - .035f * g}); }
@@ -166,7 +168,15 @@ void portico(World& w) {
     { const size_t v0 = b.v.size(); b.tint = stoneTint(BODY * .97f); b.wall(-XI, XI, F2, 9.0f, {{0, F2, 5.42f, 1.20f}}, .42f, G, YB); k.joints(v0, .913f, 1.24f); }
     k.box({-1.20f, YB + .30f, F2}, {1.20f, YB + .45f, .30f}, 1 | 2 | 8 | 16); /* the leaves stand open: b_grant_hall.cpp */
     for (int e = -1; e <= 1; e += 2) { const float a = e < 0 ? -1.62f : 1.20f; k.box({a, YB - .07f, F2}, {a + .42f, YB + .01f, 5.84f}, 8 | 16); k.box({e < 0 ? -1.70f : 1.62f, YB - .12f, F2}, {e < 0 ? -1.62f : 1.70f, YB + .01f, 5.92f}, 8 | 16); } k.box({-1.20f, YB - .07f, 5.42f}, {1.20f, YB + .01f, 5.84f}, 1 | 2 | 8 | 32); k.box({-1.62f, YB - .12f, 5.84f}, {1.62f, YB + .01f, 5.92f}, 1 | 2 | 8);
-    { const float zq[6] = {5.92f, 6.18f, 6.24f, 6.31f, 6.44f, 6.50f}, oq[5] = {.05f, .12f, .20f, .30f, .34f}; for (int q = 0; q < 5; q++) k.box({-1.70f - oq[q] * .6f, YB - oq[q], zq[q]}, {1.70f + oq[q] * .6f, YB + .01f, zq[q + 1]}, 8); }
+    { const float zq[6] = {6.40f, 6.66f, 6.72f, 6.79f, 6.92f, 6.98f}, oq[5] = {.05f, .12f, .20f, .30f, .34f}; for (int q = 0; q < 5; q++) k.box({-1.70f - oq[q] * .6f, YB - oq[q], zq[q]}, {1.70f + oq[q] * .6f, YB + .01f, zq[q + 1]}, 8); }
+    // three lines over the door, cut shallow into the granite; a glazed screen in stepped frames of brown metal in the opening, two leaves under a heavy bar, notices on them, a mat before it (photographs of March 2026; the mat: 2011)
+    { b.tint = {}; Type t; t.face = T_ROMAN; t.cut = INCISED; t.depth = .004f; t.m = G; t.ink = {150, 143, 130}; t.track = .10f; t.cap = .082f; const char* L[3] = {"VLYSSES S GRANT", "BORN APRIL XXVII MDCCCXXII", "DIED JVLY XXIII MDCCCLXXXV"}; const float fit[3] = {1.55f, 2.50f, 2.60f}; for (int q = 0; q < 3; q++) { t.fit = fit[q]; type(b, ahead(0, YB - .003f, 6.26f - .125f * q), L[q], t); }
+      const size_t v0 = b.v.size(); const Tint MET{92, 80, 74}; const float y0 = YB + .05f, z0 = .30f, z1 = 5.42f, zt = 2.52f, X0 = 1.20f; auto fr = [&](float w0, float w1, float y, float d) { b.tint = MET; b.box({-X0 + w0, y, z0}, {-X0 + w1, y + d, z1 - w0}, M_SASH, 48); b.box({X0 - w1, y, z0}, {X0 - w0, y + d, z1 - w0}, M_SASH, 48); b.box({-X0 + w0, y, z1 - w1}, {X0 - w0, y + d, z1 - w0}, M_SASH); }; fr(0, .055f, y0, .16f); fr(.055f, .10f, y0 + .03f, .13f); fr(.10f, .145f, y0 + .06f, .10f); const float I = X0 - .145f; b.tint = MET; b.box({-I, y0 + .05f, zt - .07f}, {I, y0 + .15f, zt + .07f}, M_SASH, 3); b.box({-I, y0 + .035f, zt - .03f}, {I, y0 + .05f, zt + .03f}, M_SASH, 3 | 8); b.tint = {40, 42, 44}; b.box({-.004f, y0 + .09f, zt + .07f}, {.004f, y0 + .11f, z1 - .145f}, M_SASH, 48);
+      for (int e = -1; e <= 1; e += 2) { const float a = e < 0 ? -I : .004f, c = e < 0 ? -.004f : I; b.tint = {54, 50, 48}; b.box({a, y0 + .075f, z0 + .01f}, {a + .045f, y0 + .115f, zt - .07f}, M_SASH, 48); b.box({c - .045f, y0 + .075f, z0 + .01f}, {c, y0 + .115f, zt - .07f}, M_SASH, 48); b.box({a + .045f, y0 + .075f, z0 + .01f}, {c - .045f, y0 + .115f, z0 + .11f}, M_SASH, 3); b.box({a + .045f, y0 + .075f, zt - .13f}, {c - .045f, y0 + .115f, zt - .07f}, M_SASH, 3); b.tint = {150, 140, 126}; b.cyl({e * .075f, y0 + .03f, 1.12f}, {e * .075f, y0 + .03f, 1.52f}, .012f, .012f, 10, M_BRONZE); for (float z : {1.14f, 1.50f}) b.cyl({e * .075f, y0 + .03f, z}, {e * .075f, y0 + .08f, z}, .008f, .008f, 8, M_BRONZE, false); }
+      for (size_t q = v0; q < b.v.size(); q++) b.v[q].ex[1] = 77;      // the hall behind can still be walked into
+      auto& g = w.gl; const float yaw = b.yaw; g.frame({GX, GY, GZ}, yaw); g.tint = {116, 126, 122}; const float yg = y0 + .10f; g.quad({-I, yg, zt + .07f}, {I, yg, zt + .07f}, {I, yg, z1 - .145f}, {-I, yg, z1 - .145f}, M_GLASS); g.quad({-I + .045f, yg, z0 + .11f}, {I - .045f, yg, z0 + .11f}, {I - .045f, yg, zt - .13f}, {-I + .045f, yg, zt - .13f}, M_GLASS); g.tint = {}; g.frame({0, 0, 0});
+      if (w.proto("notice_paper") >= 0) for (vec2 q : {vec2{-.42f, 1.75f}, {.52f, 1.86f}, {.52f, 1.54f}}) w.put("notice_paper", at(q.x, y0 + .096f, q.y), GA, 0, 0, {}, 1, -1, 0, 77);
+      b.tint = {112, 30, 34}; b.box({-.90f, YB - 1.30f, F2 + .001f}, {.90f, YB - .20f, F2 + .013f}, M_FABRIC, 16); b.tint = {30, 28, 28}; b.box({-.93f, YB - 1.33f, F2 + .001f}, {.93f, YB - .17f, F2 + .010f}, M_RUBBER, 16); b.tint = {}; }
     // floors of long slabs
     auto slabs = [&](float x0, float x1, float y0, float y1, float z, int nx, int ny, int seed) { for (int j = 0; j < ny; j++) for (int i = 0; i <= nx; i++) { const float o = (j % 2) * .5f; const float a = clampf((i + o - .5f * (ny > 1)) / nx, 0, 1), c = clampf((i + 1 + o - .5f * (ny > 1)) / nx, 0, 1); (void)o; const float xa = mixf(x0, x1, a), xc = mixf(x0, x1, c), ya = mixf(y0, y1, float(j) / ny), yc = mixf(y0, y1, float(j + 1) / ny); if (xc - xa < .01f) continue; b.tint = tone(STEPA * .97f, seed + j * 17 + i, .09f); b.quad({xa, ya, z}, {xc, ya, z}, {xc, yc, z}, {xa, yc, z}, M_STEP); } };
     slabs(-X - .05f, X + .05f, -17.70f, -14.05f, 0, 9, 3, 300); slabs(-XI, XI, -14.05f, YB, F2, 7, 3, 340); b.tint = stoneTint(STEPA); b.quad({-XI, -14.05f, 0}, {XI, -14.05f, 0}, {XI, -14.05f, F2}, {-XI, -14.05f, F2}, M_STEP);
