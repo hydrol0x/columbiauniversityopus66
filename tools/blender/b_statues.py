@@ -594,7 +594,7 @@ def evened(G, o, m, long):
     return mesh_obj("bel_0", P + N * (skin(P) * f)[:, None], T, m, normals=M / np.linalg.norm(M, axis=1, keepdims=True))
 def crusted(f):
     """the figure over the Law School wears a dull mineral crust, no wax: a rough material without metal takes the colours; its sheet is darker than white, hence the factor"""
-    return lambda P, N, A: np.clip(f(P, N, A) * 1.75, 0, 1)
+    return lambda P, N, A: np.clip(f(P, N, A) * 1.6, 0, 1)
 def bellerophon(shot=None):
     reset(); GRIDS.clear(); MARK.clear(); G = belle_volume(); GRIDS.append(G); m = mark("CONCRETE", 1, crusted(belle_colour))
     def near(P): return np.max([np.clip((1.3 - np.sqrt((((P - A(c)) / A(r)) ** 2).sum(1))) * 1.6, 0, 1) for c, r in (((.95, -1.95, 2.55), (.75, 1.05, .8)), ((.75, -1.15, 1.85), (.5, .4, .4)), ((-1.35, -1.0, 2.3), (1., .75, 1.2)), ((.7, -.2, .5), (.8, .5, .7)), ((4.0, .2, 1.2), (.7, .6, .5)))], axis=0)          # head, fist, hanging wing, legs and coil, near hoof
