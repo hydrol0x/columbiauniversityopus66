@@ -5,6 +5,7 @@
 - Beside them at run time: `face.bin`, `skin_n.jpg`, `fine_0eye_n.jpg`, `fine_1hair_n.jpg` of `assets/ownhead/shared`. `tools/web_build.sh` puts them into the site, the pores at half their size; where they are missing `makeLook()` fails and `portrait.js` draws as before.
 - `door.js` is the door for a photograph (fetched only once one is chosen), `show.js` turns the head beside it, `ask.js` and `work.js` run the maker `make.js` in a worker, `change.js` changes a finished head without the photograph.
 - Two more photographs, half from each side, or a turn before the camera (`turn.js`) are offered once the character stands there; all of it stays on the device.
+- Where the maker is in doubt (`tell.doubts`) the door asks with small drawn heads (`doubts.js`); the answer goes back as `choices.hairKind`.
 - `web/test/look.mjs` draws files of heads on bodies and writes pictures.
 
 ## Hair: handed over on 26 December to `claude/own-heads-hair`
