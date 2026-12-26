@@ -79,6 +79,10 @@ select:invalid,select.none{color:var(--dim)}option{background:#152733;color:var(
 #back h2{font-size:32px;overflow-wrap:anywhere;margin:2px 0 8px}#back p{color:var(--dim)}
 #back .go,#back .row,#back .err{grid-column:1/-1}#back .row{gap:0 26px;margin-top:-10px}#back .err{color:var(--bad)}
 #later{display:flex;flex-direction:column;gap:14px;margin-top:14px}#later h2{font-size:30px;text-wrap:balance}#later p{color:var(--dim);text-wrap:pretty}#later b{color:var(--ink);font-weight:500;white-space:nowrap}#later[hidden]{display:none}#later a{color:var(--blue)}
+/* the graphics card could not hold the campus, after two more tries with less */
+#stopped{display:none;flex-direction:column;gap:14px;margin-top:14px}#stopped h2{font-size:30px;text-wrap:balance}#stopped p{color:var(--dim);text-wrap:pretty}#stopped .go{margin-top:8px}
+body.stopped #stopped{display:flex}body.stopped #form,body.stopped #back,body.stopped #lighter,body.stopped #fetching{display:none}
+#report button{min-height:42px;padding:0 14px;font-size:16px}#report p{margin-top:10px;text-wrap:pretty}#report details{border:0}#report summary{padding:8px 0}#report pre{margin:4px 0 0;max-height:180px;overflow:auto;padding:12px;background:var(--field);font:13px/1.45 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}#report p:empty{display:none}
 #credit{position:absolute;right:calc(22px + var(--right));bottom:calc(16px + var(--bottom));max-width:min(560px,calc(100% - 560px));text-align:right;font-size:13px;line-height:1.35;color:rgba(246,241,230,.86);text-wrap:balance}
 
 /* on the way in: the panel goes, the photograph stays */
@@ -88,6 +92,7 @@ body.loading #photo{left:0;animation:nearer 90s ease-out both}
 @keyframes nearer{to{transform:scale(1.12)}}
 #loading{position:absolute;inset:auto 0 0;padding:0 calc(48px + var(--right)) calc(72px + var(--bottom)) calc(48px + var(--left));display:grid;gap:12px}
 #loading h2{font-size:38px}
+#calm{max-width:720px;text-wrap:pretty}
 #loadsay{font-variant-numeric:tabular-nums;min-height:1.45em}
 #loadbar{height:4px;max-width:720px}
 /* runs on the compositor, so it goes on while the page itself is held up by the building of the world */

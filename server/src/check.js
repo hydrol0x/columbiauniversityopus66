@@ -148,3 +148,13 @@ export function checkResult(b) {
         lines: num(b.lines, 0, 1, 2), left: whole(b.left, 0, 7), places: Object.fromEntries(PLACES.map(p => [p, row(b.places[p], 4, v => num(v, 0, 60000, 1))])), load: num(b.load, 0, 7200, 1), mb: num(b.mb, 0, 4000, 1), kept: b.kept, trial: b.trial === null ? null : row(b.trial, 3, v => num(v, 0, 1e6, 1)),
     };
 }
+
+// What "Send what went wrong" sends (web/start.js): the last things that went wrong in one tab, at most three. The words are those of the program, never of the player; again exactly this and nothing else.
+const STAGES = ["start", "download", "world", "programs", "picture", "walk"];
+export const isFault = b => Object.hasOwn(b, "faults");
+export function checkFault(b) {
+    const no = () => refuse("This could not be read. Please load the page again."), only = (o, keys) => o !== null && typeof o === "object" && !Array.isArray(o) && Object.keys(o).length === keys.length && keys.every(k => Object.hasOwn(o, k)) || no();
+    const text = (v, most) => typeof v === "string" && v.length <= most && /^[\x20-\x7e]+$/.test(v) ? v : no(), num = (v, lo, hi, places) => typeof v === "number" && v >= lo && v <= hi ? +v.toFixed(places) : no();
+    only(b, ["v", "gpu", "browser", "faults"]); if (b.v !== 1 || typeof b.browser !== "string" || !BROWSER.test(b.browser) || !Array.isArray(b.faults) || b.faults.length < 1 || b.faults.length > 3) no();
+    return { v: 1, gpu: text(b.gpu, 160), browser: b.browser, faults: b.faults.map(f => { only(f, ["words", "stage", "tier", "share", "took"]); if (!STAGES.includes(f.stage) || ![0, 1, 2].includes(f.tier)) no(); return { words: text(f.words, 200), stage: f.stage, tier: f.tier, share: num(f.share, .3, 1, 2), took: num(f.took, 0, 1e6, 1) }; }) };
+}

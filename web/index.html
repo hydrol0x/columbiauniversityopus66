@@ -6,7 +6,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/cinzel-500.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="fonts/oswald.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
-<link rel="modulepreload" href="gate.js"><link rel="modulepreload" href="app.js"><link rel="modulepreload" href="config.js"><link rel="modulepreload" href="schools.js"><link rel="modulepreload" href="net.js"><link rel="modulepreload" href="menu.js"><link rel="modulepreload" href="hud.js"><link rel="modulepreload" href="day.js"><link rel="modulepreload" href="touch.js"><link rel="modulepreload" href="start.js"><link rel="modulepreload" href="tries.js"><link rel="modulepreload" href="tier.js"><link rel="modulepreload" href="loader.js"></head>
+<link rel="modulepreload" href="gate.js"><link rel="modulepreload" href="app.js"><link rel="modulepreload" href="config.js"><link rel="modulepreload" href="schools.js"><link rel="modulepreload" href="net.js"><link rel="modulepreload" href="menu.js"><link rel="modulepreload" href="hud.js"><link rel="modulepreload" href="day.js"><link rel="modulepreload" href="touch.js"><link rel="modulepreload" href="start.js"><link rel="modulepreload" href="tries.js"><link rel="modulepreload" href="again.js"><link rel="modulepreload" href="tier.js"><link rel="modulepreload" href="loader.js"></head>
 <body class="at-door">
 <canvas id="canvas" tabindex="0" aria-label="The campus"></canvas>
 <div id="touch" hidden><div id="stick"><i></i></div></div>
@@ -77,12 +77,20 @@
     <p id="kept" class="small">Everyone on campus sees your name, school and character. When you leave, it walks on by itself until you delete it, or until you have not been here for a year.</p>
   </form>
 
+  <section id="stopped" aria-labelledby="stoppedhead">
+    <h2 id="stoppedhead">The campus does not fit at the moment</h2>
+    <p id="stoppedsay"></p><p id="stoppedhelp"></p>
+    <button id="tryagain" class="go" type="button">Try again</button>
+  </section>
+
   <p id="lighter" class="small" role="status" hidden></p>
   <p id="fetching" class="small" aria-hidden="true"></p>
+  <div id="report" class="small" hidden><button id="reportsend" type="button">Send what went wrong</button><p id="reportsay" role="status"></p><details id="reportall"><summary>What is sent</summary><pre id="reportwhat"></pre></details></div>
 </main>
 
 <section id="loading" hidden aria-labelledby="loadhead">
   <h2 id="loadhead">On the way to campus</h2>
+  <p id="calm" role="status" hidden></p>
   <p id="loadsay" role="status"></p><div class="bar" id="loadbar"><i></i></div>
   <dl id="keys"></dl>
 </section>

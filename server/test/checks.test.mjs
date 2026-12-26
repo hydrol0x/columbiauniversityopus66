@@ -21,7 +21,15 @@ test("anything else is refused", async () => {
     assert.equal((await send({ ...good, gpu: "x".repeat(5000) })).status, 413); assert.equal((await send("[")).status, 400); assert.equal((await ask("GET", "/api/check")).status, 404);
     assert.equal((await ask("GET", "/api/checks", { token: ADMIN })).json.checks.length, 2);
 });
+const fault = { v: 1, gpu: "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 (0x00002504) Direct3D11 vs_5_0 ps_5_0, D3D11)", browser: "Edge 143 on Windows", faults: [{ words: "context lost", stage: "programs", tier: 2, share: 1, took: 48.3 }, { words: "Aborted(). Build with -sASSERTIONS for more info.", stage: "world", tier: 1, share: 0.75, took: 21 }] };
+test("what went wrong is taken the same way, kept beside the results, and nothing else gets in with it", async () => {
+    assert.equal((await send(fault)).status, 201); assert.equal((await ask("GET", "/api/checks", { token: "wrong" })).status, 403); const r = await ask("GET", "/api/checks", { token: ADMIN }); assert.equal(r.json.checks.length, 2); assert.deepEqual(r.json.faults, [{ id: 1, day: new Date().toISOString().slice(0, 10), ...fault }]);
+    const one = f => ({ ...fault, faults: [{ ...fault.faults[0], ...f }] });
+    for (const bad of [{ ...fault, name: "Ada" }, { ...fault, v: 2 }, { ...fault, faults: [] }, { ...fault, faults: Array(4).fill(fault.faults[0]) }, { ...fault, faults: {} }, { ...fault, faults: [null] }, { ...fault, browser: "Mozilla/5.0 (Windows NT 10.0)" }, { ...fault, gpu: "" }, { ...fault, gpu: "a\nb" }, one({ name: "Ada" }), one({ words: "" }), one({ words: "x".repeat(201) }), one({ words: "\u00e9" }), one({ words: 7 }), one({ stage: "home" }), one({ tier: 3 }), one({ tier: "1" }), one({ share: 0 }), one({ took: -1 }), one({ took: null })]) { const r = await send(bad); assert.equal(r.status, 400, JSON.stringify(bad).slice(0, 200)); assert.ok(r.json.error); }
+    assert.equal((await ask("GET", "/api/checks", { token: ADMIN })).json.faults.length, 1);
+});
 test("the newest are kept, and nobody sends without end", async () => {
     for (let i = 0; i < 6; i++) assert.equal((await send({ ...good, load: i })).status, 201); assert.deepEqual((await ask("GET", "/api/checks", { token: ADMIN })).json.checks.map(c => c.load), [5, 4, 3, 2]);
+    for (let i = 0; i < 6; i++) assert.equal((await send({ ...fault, faults: [{ ...fault.faults[0], took: i }] })).status, 201); { const { checks, faults } = (await ask("GET", "/api/checks", { token: ADMIN })).json; assert.deepEqual(faults.map(f => f.faults[0].took), [5, 4, 3, 2]); assert.deepEqual(checks.map(c => c.load), [5, 4, 3, 2], "many of the one do not push out the other"); }
     let last; for (let i = 0; i < 20 && last?.status !== 429; i++) last = await send(good); assert.equal(last.status, 429); assert.ok(+last.headers.get("retry-after") >= 1);
 });

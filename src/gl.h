@@ -5,13 +5,15 @@
 #ifdef __EMSCRIPTEN__
 #include <GLES3/gl3.h>
 #include <GLES2/gl2ext.h>
-#define GLSL_HEADER GLSL_ES
+#define GLSL_HEADER GLSL_ES "#define LIFTED\n"
+constexpr unsigned LIFT = 0xA0080200u;      // the slopes of corners (three numbers of ten bits and one of two) begin at 0 there and not below it: Direct3D has no such numbers with a sign, and a browser on Windows then turns those of all corners into others by itself, a second time in memory and anew with every small change (vtxLayout, gbuffer.vert)
 inline bool glLoad(void* (*)(const char*)) { return true; }
 inline void stillBuffer(GLenum target, size_t size, const void* data) { glBufferData(target, GLsizeiptr(size), data, GL_STATIC_DRAW); }
 inline void stillPart(GLenum target, size_t at, size_t size, const void* data) { glBufferSubData(target, GLintptr(at), GLsizeiptr(size), data); }
 #else
 #include "GL/glcorearb.h"
 #define GLSL_HEADER "#version 410 core\n#define WEB 0\n"
+constexpr unsigned LIFT = 0;
 #define GL_FUNCS(X) \
  X(GETSTRING,GetString) X(GETINTEGERV,GetIntegerv) X(GETERROR,GetError) X(ENABLE,Enable) X(DISABLE,Disable) X(CLEAR,Clear) X(CLEARCOLOR,ClearColor) X(CLEARDEPTH,ClearDepth) \
  X(CLEARBUFFERFV,ClearBufferfv) X(CLEARBUFFERUIV,ClearBufferuiv) X(PROVOKINGVERTEX,ProvokingVertex) X(VIEWPORT,Viewport) X(SCISSOR,Scissor) X(DEPTHFUNC,DepthFunc) X(DEPTHMASK,DepthMask) X(COLORMASK,ColorMask) X(COLORMASKI,ColorMaski) X(ENABLEI,Enablei) X(CULLFACE,CullFace) X(FRONTFACE,FrontFace) \
