@@ -281,7 +281,7 @@ void kitchenGround(World& w);      // area_beds.cpp
 void dodgeGymGround(World& w) {
     kitchenGround(w);
     // the ramp to the north plaza: grey concrete, cooler than the walks of the yards
-    { auto& c = w.ground["concrete"]; std::vector<SurfTri> keep; keep.reserve(c.size()); auto& q = w.ground["rampslab"]; for (auto& t : c) { const vec3 p = (t.a + t.b + t.c) * (1 / 3.f); if (p.x > -49.6f && p.x < -43.3f && p.y > 97.9f && p.y < 125.4f && p.z > 45.5f) q.push_back(t); else keep.push_back(t); } c.swap(keep); }
+    { auto& c = w.ground["concrete"]; std::vector<SurfTri> keep; keep.reserve(c.size()); auto& q = w.ground["rampslab"]; for (auto& t : c) { const vec3 p = (t.a + t.b + t.c) * (1 / 3.f); if (p.x > (p.y > 122.3f ? -54.f : -49.6f) /* the landing at its head too: kid 892 */ && p.x < -43.3f && p.y > 97.9f && p.y < 125.4f && p.z > 45.5f) q.push_back(t); else keep.push_back(t); } c.swap(keep); }
     for (auto& kv : w.ground) { auto& v = kv.second; v.erase(std::remove_if(v.begin(), v.end(), [](const SurfTri& t) { const float x = (t.a.x + t.b.x + t.c.x) / 3, y = (t.a.y + t.b.y + t.c.y) / 3, z = std::max({t.a.z, t.b.z, t.c.z}); return x > -54.77f && x < -48.9f && y > 99.1f && y < 122.4f && z < 45.5f && z > 42; }), v.end()); }
     auto old = [](float x0, float y0) { return std::fabs(x0 + 53.15f) < .02f && y0 > 99 && y0 < 104; }; w.stairR.erase(std::remove_if(w.stairR.begin(), w.stairR.end(), [&](const World::StairR& s) { return old(s.r[0], s.r[1]); }), w.stairR.end());
     for (auto& f : w.feat.o) if (f.first == "stairs") { auto& a = f.second.a; a.erase(std::remove_if(a.begin(), a.end(), [&](const Json& s) { return old(s["r"][0].f(), s["r"][1].f()); }), a.end()); }
