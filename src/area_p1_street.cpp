@@ -3,7 +3,7 @@
 #include "campus.h"
 #include "lettering.h"
 #include "metaldoor.h"
-void hollow(World& w);      // shops.cpp
+void hollow(World& w); void clearFronts(World& w);      // shops.cpp
 namespace {
 void posters(World& w) {
     const int id = w.proto("bus_shelter"); if (id < 0) return; Proto& P = w.protos[size_t(id)]; static const Tint OLD[] = {{232, 208, 150}, {240, 176, 60}, {240, 120, 70}, {214, 70, 58}, {38, 92, 140}, {30, 70, 60}};
@@ -36,7 +36,7 @@ void doors(World& w) {
             else { m.tint = {60, 61, 62}; m.box({x - LW * .32f, -.014f, .02f}, {x + LW * .32f, .0f, .05f}, M_RUBBER); } m.tint = {}; }); }
     fprintf(stderr, "Broadway: shop doors %d as they were, %d with a short pull and a slot, %d on pivots, %d in two lights, %d with black fittings\n", n[0], n[1], n[2], n[3], n[4]);
 }
-Own reg2({}, [](World& w) { hollow(w); doors(w); }, 2);      // after all houses, some of which are built late
+Own reg2({}, [](World& w) { hollow(w); clearFronts(w); doors(w); }, 2);      // after all houses, some of which are built late
 // There are numbers for 65534 rooms, given from the campus outwards; the houses near 125th Street get none, and behind their street doors stood somebody's living room. These doors ask for the common lobby themselves.
 void lobbies(World& w) {
     int n = 0; for (const char* q : {"hall_doorpane", "yd_door", "yd_doort"}) if (const int id = w.proto(q); id >= 0) for (Inst& i : w.inst[size_t(id)]) if (std::fabs(i.p.x) < 175 && std::fabs(i.p.x) > 108 && (i.p.y > 640 && i.p.y < 900 || i.p.x < -108 && (i.p.y > 300 || i.p.y < -262) && i.p.y > -612 && i.p.y < 900 && q[0] == 'h')) {      // and those farther south saw their hall, a picture, from so near that its plant fell to shreds
