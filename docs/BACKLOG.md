@@ -67,7 +67,7 @@ Things to be worked on, most visible first within each part. "Film 900" is the s
 ## Seen while at the signs (r4-signs, 24 December)
 43. The six-sided pavers south of the sundial: neutral grey in the film, pinkish in ours (film 20).
 44. The long steps of College Walk are more grey than ours, which read too yellow (film 60, 1880).
-45. Cracks in the asphalt glare white against a low sun (Amsterdam from the bridge; marks.glsl, kind 6).
+45. Cracks in the asphalt glare white against a low sun (Amsterdam from the bridge; marks.glsl, kind 6). Mended 26 December, not yet seen in a picture: the tar in them was far too glossy.
 46. The asphalt of Amsterdam Avenue is darker and more neutral than ours, the double line more orange (film 740). Colour DONE on 25 December: neutral grey, set against concrete, brick and kerb of the walking tour. Open: the double line.
 47. The green lamps at Lewisohn's door have a plain globe without the forked finial, a greyer post and a greener foot than the common model (film 1564). DONE r4-lights: three kinds of green lamp (tools/blender/b_posts.py).
 48. Maples of two or three thin stems, bronze-green with single yellow leaves, before Lewisohn (film 1564); a model of that habit is missing.
@@ -143,7 +143,7 @@ IN PROGRESS: Claude (main session), 25 December, branches panes60, ground-dec25,
 - Ramp to the plaza north of Uris: brown triangles in the paving; the ends of both parapets.
 - Computer Center (west side of Uris): door, frame and lamp are plain boxes.
 - Brick borders that break at the corners of beds; purple slabs with concrete notches; the low granite wall by the lawn steps with joints that do not meet.
-- Marble Goetze bench: gap under the end, crude scroll. Iron hoop fence that stands in the walk. Fallen leaves as polygons.
+- Marble Goetze bench: gap under the end, crude scroll. Iron hoop fence that stands in the walk. Fallen leaves as polygons: DONE 26 December, all that lie about are curled sheets cut to the outline of a leaf (`shaders/leafshape.glsl`).
 - Notice on Northwest Corner Building's glass still a grey board. Trailing leaves of the black planters are squares.
 - Butler's terrace: post of the emergency box without a foot, plain book returns, pale smear on the bricks.
 - Steps: dark lines along the nosings (a flat dark layer behind the joints came through where the edges are worn) and a black hairline just inside the edge of raised kerbs (the dirt of the joint drawn in the wrong place). Fixed in panes60, to be looked at.
