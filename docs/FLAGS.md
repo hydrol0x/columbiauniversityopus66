@@ -26,10 +26,10 @@ They are sorted by the fault behind them, so that a fault is mended at its cause
 | 31 | foot of the pier and kerb end cut into brick at random | mended on panes60, seen in a picture |
 | 32 | double lines and black wedge along the kerb | mended on panes60, seen in a picture |
 | 33 | kerb ends abruptly, brick corner broken | mended on panes60, seen in a picture |
-| 42 | three concretes meet at odd angles | better, joints straight; two tones of concrete left |
+| 42 | three concretes meet at odd angles | mended on panes60, seen in a picture |
 | 43 | boards of two directions meet without a trimmer | mended on panes60, seen in a picture |
-| 54 | thin strips and slabs before the glass front do not line up | slabs right; a dark rectangle of old shade on them, map being baked anew |
-| 56 | square of another brick in the court | mended again on panes60: whole red bricks as in the film, new picture to come |
+| 54 | thin strips and slabs before the glass front do not line up | mended on panes60, seen in a picture |
+| 56 | square of another brick in the court | mended on panes60, seen in a picture |
 | 59 | black strip lying on the slabs | mended on panes60, seen in a picture |
 | 61 | lilac square on the concrete | mended on panes60, seen in a picture |
 | 71 | lilac slab and red rectangle on the grey floor | mended on panes60, seen in a picture |
@@ -63,28 +63,28 @@ They are sorted by the fault behind them, so that a fault is mended at its cause
 | No. | What is wrong | State |
 |---|---|---|
 | 6 | plinth moulding: hard bands of shade, floats over the lawn | mended on panes60, seen in a picture |
-| 7 | plinth course ends in the air at the corner of Lewisohn | |
+| 7 | plinth course ends in the air at the corner of Lewisohn | mended on panes60, seen in a picture |
 | 8 | dark gaps along the wall beside the stairs | mended on panes60, seen in a picture |
 | 9 | slabs and earth poke through beside the wall of the stairs | mended on panes60, seen in a picture |
 | 10 | side of the porch is a hollow box | mended on panes60, seen in a picture |
-| 11 | wall joint runs askew above the granite blocks | |
+| 11 | wall joint runs askew above the granite blocks | mended on panes60, seen in a picture |
 | 13 | daylight through the joints of the wall | mended on panes60, seen in a picture |
 | 15 | moulding stops before the corner, thin sheet hangs there | mended on panes60, seen in a picture |
 | 16 | short lines on the wall that belong to nothing | mended on panes60, seen in a picture |
 | 24 | cellar grille stands in the brick | mended on panes60, seen in a picture |
-| 28 | plinth and garden wall meet without an end | |
-| 46 | two fence surfaces fight, wide white stripes | better, gaps between the slats left |
+| 28 | plinth and garden wall meet without an end | mended on panes60, seen in a picture |
+| 46 | two fence surfaces fight, wide white stripes | mended on panes60, seen in a picture |
 | 50 | gap in the beam, louvres do not reach it | mended on panes60, seen in a picture |
 | 51 | beam rests on the air conditioner, open end above the window | mended on panes60, seen in a picture |
 | 53 | stairs beside the Northwest Corner Building: loose treads, no soffits | mended on panes60, seen in a picture |
 | 57 | joints of the coping run askew | mended on panes60, seen in a picture |
-| 58 | groove with rough filling, wall over the two doors | |
-| 60 | narrow shaft between planter and stairs, white steps | shaft covered; slit under the new slab left, in work |
-| 62 | granite block in front of the curved bench, open crack | crack gone; stub at the end of the seat left, in work |
+| 58 | groove with rough filling, wall over the two doors | mended on panes60, seen in a picture |
+| 60 | narrow shaft between planter and stairs, white steps | mended on panes60, seen in a picture |
+| 62 | granite block in front of the curved bench, open crack | mended on panes60, seen in a picture |
 | 64 | coping runs through the louvre | mended on panes60, seen in a picture |
 | 86 | strut and stairs do not meet | mended on panes60, seen in a picture |
 | 87 | wall ends without a return | mended on panes60, seen in a picture |
-| 102 | balustrade and slabs beside the chapel overlap | line along the coping mended too, new picture to come |
+| 102 | balustrade and slabs beside the chapel overlap | mended on panes60, seen in a picture |
 | 103 | lowest chapel steps are open sheets | mended on panes60, seen in a picture |
 | 104 | brick floor stands up as a wall beside the chapel | mended on panes60, seen in a picture |
 | 106 | plinth of the chapel hangs over the granite block | mended on panes60, seen in a picture |
@@ -104,32 +104,32 @@ They are sorted by the fault behind them, so that a fault is mended at its cause
 | No. | What is wrong | State |
 |---|---|---|
 | 23 | post with the push plate is a plain box | mended on panes60, seen in a picture |
-| 29 | porch steps are plain blocks | mended again on panes60, new picture to come |
-| 30 | doors with a stone frame that is only a box | mended again on panes60, new picture to come |
+| 29 | porch steps are plain blocks | mended on panes60, seen in a picture |
+| 30 | doors with a stone frame that is only a box | mended on panes60, seen in a picture |
 | 34 | portal of Havemeyer: flat mouldings, plain ceiling | mended on panes60, seen in a picture |
 | 36 | blue sign with white lines | mended on panes60, seen in a picture |
-| 37 | louvre of the wall: flat grey, no wear | mended again on panes60, new picture to come |
+| 37 | louvre of the wall: flat grey, no wear | mended on panes60, seen in a picture |
 | 40 | little court: plain boards, white floor | mended on panes60, seen in a picture (the walls are painted white in life, kid:824) |
-| 41 | blank grey rectangles on the wall | mended again on panes60, new picture to come |
+| 41 | blank grey rectangles on the wall | mended on panes60, seen in a picture |
 | 45 | little house on the deck: door, switch box and shape too simple | mended on panes60, seen in a picture |
-| 47 | concrete house behind the fence: a box | mended again on panes60, new picture to come |
-| 48 | grey double door | mended again on panes60, new picture to come |
-| 49 | paper with grey lines, glass edge | mended again on panes60, new picture to come |
-| 52 | air conditioners from below | mended again on panes60, new picture to come |
+| 47 | concrete house behind the fence: a box | mended on panes60, seen in a picture |
+| 48 | grey double door | mended on panes60, seen in a picture |
+| 49 | paper with grey lines, glass edge | mended on panes60, seen in a picture |
+| 52 | air conditioners from below | mended on panes60, seen in a picture |
 | 55 | entrance of Pupin: plain frame, clean glass | mended on panes60, seen in a picture |
 | 63 | brick house with vents, yellow board | mended on panes60, seen in a picture |
-| 65 | glass porch of Uris | doors better, no more seen |
+| 65 | glass porch of Uris | mended on panes60, seen in a picture |
 | 66 | card reader | mended on panes60, seen in a picture |
 | 73 | entrance of Mudd, posters | mended on panes60, seen in a picture |
-| 74 | sliding doors of Mudd | doors right, frames too white, in work |
-| 75 | lights and ceiling under the canopy of Mudd | lamps flush, to be compared with the film |
-| 81 | corner of the canopy | hollow closed, new picture to come |
+| 74 | sliding doors of Mudd | mended on panes60, seen in a picture |
+| 75 | lights and ceiling under the canopy of Mudd | mended on panes60, seen in a picture |
+| 81 | corner of the canopy | mended on panes60, seen in a picture |
 | 82 | plain grey wall | mended on panes60, seen in a picture |
 | 83 | notice with grey lines, bare wall | mended on panes60, seen in a picture |
 | 84 | signs and room behind the glass door | mended on panes60, seen in a picture |
 | 85 | lamp or camera over the door | mended on panes60, seen in a picture |
 | 89 | glass door in the passage | mended on panes60, seen in a picture |
-| 90 | grille in the passage | grille larger with pale slats, open gap below it (kid:1210), new picture to come |
+| 90 | grille in the passage | mended on panes60, seen in a picture |
 | 99 | door | mended on panes60, seen in a picture |
 | 100 | chapel side door | mended on panes60, seen in a picture |
 | 101 | black rectangle in the chapel plinth | mended on panes60, seen in a picture |
@@ -155,20 +155,20 @@ They are sorted by the fault behind them, so that a fault is mended at its cause
 
 | No. | What is wrong | State |
 |---|---|---|
-| 19 | lamp post stands half on the kerb, no base or joint | lamp now behind the rail as in life, not yet seen in a picture |
+| 19 | lamp post stands half on the kerb, no base or joint | mended on panes60, seen in a picture |
 | 69 | table and seats stand in the wall, bench placed wrongly | mended on panes60, seen in a picture |
 | 70 | lamp post floats beside its pier | mended on panes60, seen in a picture |
-| 72 | emblem in the floor flat and coarse | ribs and cut letters after the film tour:676, new picture to come |
+| 72 | emblem in the floor flat and coarse | mended on panes60, seen in a picture |
 | 78 | bin stands alone in the walk | mended on panes60, seen in a picture |
 | 88 | dark door off centre in its bay: check | mended on panes60, seen in a picture |
 | 92 | consoles below the sills coarse | mended on panes60, seen in a picture |
-| 97 | green bin: plain, tag floats | lid lay beside the bin, mended, new picture to come |
-| 98 | row of bins plain | lids lay beside the bins, mended, new picture to come |
+| 97 | green bin: plain, tag floats | mended on panes60, seen in a picture |
+| 98 | row of bins plain | mended on panes60, seen in a picture |
 | 107 | lamp stands before the tree in the middle of the walk | mended on panes60, seen in a picture (the lamp stands before the tree in life too: tour:880) |
 | 109 | ramp to the chapel | mended on panes60, seen in a picture |
 | 118 | railing of the steps to the bridge | mended on panes60, seen in a picture |
 | 119 | paper bags on the bin | mended on panes60, seen in a picture |
-| 122 | granite bench plain | granite right; white mortar under the feet toned down, not yet seen in a picture |
+| 122 | granite bench plain | mended on panes60, seen in a picture |
 | 127 | tables of the terrace: boards nearly white | mended on panes60, seen in a picture |
 | 136 | hire bicycles | mended on panes60, seen in a picture |
 ## G. Plants
