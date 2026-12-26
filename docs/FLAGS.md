@@ -179,7 +179,7 @@ They are sorted by the fault behind them, so that a fault is mended at its cause
 |---|---|---|
 | 35 | tub and clipped ball: coarse leaves | |
 | 44 | shrub with leaves in all colours, flat | mended on panes60, seen in a picture |
-| 67 | planter with yellow paper leaves, coarse grille | mended on panes60, seen in a picture |
+| 67 | planter with yellow paper leaves, coarse grille | leaves right, were too pale; darker now, new picture to come |
 | 121 | ground cover lime green | |
 
 ## H. Buildings and areas that need more shape
