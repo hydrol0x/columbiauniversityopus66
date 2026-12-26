@@ -93,15 +93,15 @@ bool loadWorld(World& w) {
 static const float GX0 = -760, GY0 = -1320, GS = 6; static const int GW = 260, GH = 420;
 void indexGround(World& w) {      // which triangles of the ground touch each square of 6 m
     auto& gIdx = w.gIdx; gIdx.assign(size_t(GW) * GH, {}); for (size_t k = 0; k < w.gAll.size(); k++) {
-        const int id = int(k); const auto& t = w.gAll[k]; float x0 = std::min({t.a.x, t.b.x, t.c.x}), x1 = std::max({t.a.x, t.b.x, t.c.x}), y0 = std::min({t.a.y, t.b.y, t.c.y}), y1 = std::max({t.a.y, t.b.y, t.c.y});
+        const int id = int(k); const SurfTri t = w.gAll[k]; float x0 = std::min({t.a.x, t.b.x, t.c.x}), x1 = std::max({t.a.x, t.b.x, t.c.x}), y0 = std::min({t.a.y, t.b.y, t.c.y}), y1 = std::max({t.a.y, t.b.y, t.c.y});
         for (int j = std::max(0, int((y0 - GY0) / GS)); j <= std::min(GH - 1, int((y1 - GY0) / GS)); j++) for (int i = std::max(0, int((x0 - GX0) / GS)); i <= std::min(GW - 1, int((x1 - GX0) / GS)); i++) gIdx[size_t(j) * GW + i].push_back(id);
     }
 }
-void World::buildGroundIndex() { gAll.clear(); for (auto& kv : ground) if (kv.first != "paint" && kv.first != "crosswalk") gAll.insert(gAll.end(), kv.second.begin(), kv.second.end()); indexGround(*this); }
+void World::buildGroundIndex() { gAll = {}; for (auto& kv : ground) if (kv.first != "paint" && kv.first != "crosswalk") gAll.own.insert(gAll.own.end(), kv.second.begin(), kv.second.end()); indexGround(*this); }
 bool groundAt(const World& w, float x, float y, float& best) {      // the laid ground alone: false where there is none
     int i = int((x - GX0) / GS), j = int((y - GY0) / GS); best = -1e9f; if (i < 0 || j < 0 || i >= GW || j >= GH) return false;
     for (int id : w.gIdx[size_t(j) * GW + i]) {
-        auto& t = w.gAll[id]; vec2 p{x, y}, a{t.a.x, t.a.y}, b{t.b.x, t.b.y}, c{t.c.x, t.c.y}; float A = cross(b - a, c - a); if (std::fabs(A) < 1e-9f) continue;
+        const SurfTri t = w.gAll[size_t(id)]; vec2 p{x, y}, a{t.a.x, t.a.y}, b{t.b.x, t.b.y}, c{t.c.x, t.c.y}; float A = cross(b - a, c - a); if (std::fabs(A) < 1e-9f) continue;
         float u = cross(b - p, c - p) / A, v = cross(c - p, a - p) / A, q = 1 - u - v; if (u < -1e-4f || v < -1e-4f || q < -1e-4f) continue; best = std::max(best, u * t.a.z + v * t.b.z + q * t.c.z);
     }
     return best > -1e8f;
@@ -109,7 +109,7 @@ bool groundAt(const World& w, float x, float y, float& best) {      // the laid 
 float World::groundZ(float x, float y) const {
     int i = int((x - GX0) / GS), j = int((y - GY0) / GS); float best = -1e9f; if (i < 0 || j < 0 || i >= GW || j >= GH) return terrain.at(x, y);
     for (int id : gIdx[size_t(j) * GW + i]) {
-        auto& t = gAll[id]; vec2 p{x, y}, a{t.a.x, t.a.y}, b{t.b.x, t.b.y}, c{t.c.x, t.c.y}; float A = cross(b - a, c - a); if (std::fabs(A) < 1e-9f) continue;
+        const SurfTri t = gAll[size_t(id)]; vec2 p{x, y}, a{t.a.x, t.a.y}, b{t.b.x, t.b.y}, c{t.c.x, t.c.y}; float A = cross(b - a, c - a); if (std::fabs(A) < 1e-9f) continue;
         float u = cross(b - p, c - p) / A, v = cross(c - p, a - p) / A, q = 1 - u - v; if (u < -1e-4f || v < -1e-4f || q < -1e-4f) continue; best = std::max(best, u * t.a.z + v * t.b.z + q * t.c.z);
     }
     for (auto& s : stairR) if (x >= s.r[0] && x <= s.r[2] && y >= s.r[1] && y <= s.r[3]) { float u = (x - s.r[0]) / (s.r[2] - s.r[0]), v = (y - s.r[1]) / (s.r[3] - s.r[1]); bool ns = s.d == 'N' || s.d == 'S'; float along = s.d == 'N' ? v : s.d == 'S' ? 1 - v : s.d == 'E' ? u : 1 - u, across = ns ? u : v; best = std::max(best, mixf(mixf(s.a[0], s.a[1], across), mixf(s.b[0], s.b[1], across), along)); }
@@ -117,7 +117,7 @@ float World::groundZ(float x, float y) const {
 }
 bool overDeck(float x, float y) { return (x > 120.3f && x < 148.5f && y > -71.2f && y < -13.2f) || (x > -427.6f && x < -402.4f && y > 881.f && y < 1180); }      // Revson's deck; the viaduct of Riverside Drive
 float World::streetZ(float x, float y) const {
-    if (!overDeck(x, y)) return groundZ(x, y); int i = int((x - GX0) / GS), j = int((y - GY0) / GS); float best = 1e9f; for (int id : gIdx[size_t(j) * GW + i]) { auto& t = gAll[id]; vec2 p{x, y}, a{t.a.x, t.a.y}, b{t.b.x, t.b.y}, c{t.c.x, t.c.y}; float A = cross(b - a, c - a); if (std::fabs(A) < 1e-9f) continue; float u = cross(b - p, c - p) / A, v = cross(c - p, a - p) / A, q = 1 - u - v; if (u < -1e-4f || v < -1e-4f || q < -1e-4f) continue; best = std::min(best, u * t.a.z + v * t.b.z + q * t.c.z); } return best < 1e8f ? best : terrain.at(x, y);
+    if (!overDeck(x, y)) return groundZ(x, y); int i = int((x - GX0) / GS), j = int((y - GY0) / GS); float best = 1e9f; for (int id : gIdx[size_t(j) * GW + i]) { const SurfTri t = gAll[size_t(id)]; vec2 p{x, y}, a{t.a.x, t.a.y}, b{t.b.x, t.b.y}, c{t.c.x, t.c.y}; float A = cross(b - a, c - a); if (std::fabs(A) < 1e-9f) continue; float u = cross(b - p, c - p) / A, v = cross(c - p, a - p) / A, q = 1 - u - v; if (u < -1e-4f || v < -1e-4f || q < -1e-4f) continue; best = std::min(best, u * t.a.z + v * t.b.z + q * t.c.z); } return best < 1e8f ? best : terrain.at(x, y);
 }
 static Mat matByName(const std::string& s) { return s == "limestone" ? M_JURA : s == "granite" ? M_GRANITE : s == "brick" ? M_BRICK_HALL : s == "pinkgranite" ? M_PINKGRANITE : s == "concrete" ? M_CONCRETE : M_GRANITE; }
 void stairFlight(MeshBuilder& b, float x0, float y0, float x1, float y1, char d, float a0, float a1, float b0, float b1, Mat m, float rise, const World* gw); void stepSlabs(World& w);      // src/stonework.cpp
