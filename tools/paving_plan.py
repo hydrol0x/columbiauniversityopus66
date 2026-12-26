@@ -172,7 +172,7 @@ def group(E, keep):
     idx = collections.defaultdict(list)
     for b in keep: idx[b[0]].append(b)
     for k in (0, 1):
-        A = [e for e in E if e.axis == k]; hid = [e for e in A if e.vis < .05 and not e.fixed and not e.side]; F = sorted((e for e in A if e.vis >= .05 or e.fixed or e.side), key=lambda e: e.o); par = list(range(len(F))); lo = [e.o for e in F]; hi = [e.o for e in F]; fx = [e.o if e.fixed else None for e in F]; mem = [[i] for i in range(len(F))]; K = idx[k]
+        A = [e for e in E if e.axis == k]; hid = [e for e in A if e.vis < .05 and not e.fixed and not e.side]; F = sorted((e for e in A if e.vis >= .05 or e.fixed or e.side), key=lambda e: e.o); par = list(range(len(F))); lo = [e.o for e in F]; hi = [e.o for e in F]; fx = [e.o if e.fixed else None for e in F]; hard = [bool(e.fixed) and e.fixed != "step" for e in F]; mem = [[i] for i in range(len(F))]; K = idx[k]
         def root(i):
             while par[i] != i: par[i] = par[par[i]]; i = par[i]
             return i
@@ -190,14 +190,14 @@ def group(E, keep):
         for d, _, i, j, _ in Q:
             a, b = root(i), root(j)
             if a == b: continue
-            if max(hi[a], hi[b]) - min(lo[a], lo[b]) > REACH or (fx[a] is not None and fx[b] is not None and abs(fx[a] - fx[b]) > .02): continue
+            if max(hi[a], hi[b]) - min(lo[a], lo[b]) > REACH or (fx[a] is not None and fx[b] is not None and abs(fx[a] - fx[b]) > (.02 if hard[a] and hard[b] else .06)): continue
             if (fx[a] is None) != (fx[b] is None):      # steps and walls hold what lies along them; they don't pull a long line over that only passes by
                 h, m = (fx[a], b) if fx[a] is not None else (fx[b], a); f = F[i] if F[i].fixed else F[j]
                 if any(abs(F[x].o - h) > .12 and max(0, min(F[x].t, f.t) - max(F[x].s, f.s)) < .5 * F[x].vis for x in mem[m]): continue
             if d > .004:
                 n = [(x, y) for x in mem[a] for y in mem[b] if max(F[x].s, F[y].s) - min(F[x].t, F[y].t) < JOIN]
                 if any(apart(F[x], F[y]) for x, y in n[:4000] if not (F[x].side and F[x].side == F[y].side and max(F[x].s, F[y].s) - min(F[x].t, F[y].t) > -.1)): continue
-            par[b] = a; lo[a], hi[a] = min(lo[a], lo[b]), max(hi[a], hi[b]); fx[a] = fx[a] if fx[a] is not None else fx[b]; mem[a] += mem[b]
+            par[b] = a; lo[a], hi[a] = min(lo[a], lo[b]), max(hi[a], hi[b]); fx[a] = fx[b] if fx[a] is None or fx[b] is not None and (hard[b], sum(F[x].L for x in mem[b])) > (hard[a], sum(F[x].L for x in mem[a])) else fx[a]; hard[a] = hard[a] or hard[b]; mem[a] += mem[b]
         for a in range(len(F)):
             if root(a) != a: continue
             M = [F[i] for i in mem[a]]; o = fx[a]
@@ -217,10 +217,35 @@ def group(E, keep):
         else: e.line = Line(e.a, e.d); reps.append(e)
 
 # ---- what there is ------------------------------------------------------------------------------------------------------------
-def patches():
-    """rectangles that src/area_patches.cpp lays at start (they become part of the plan)"""
-    s = open(os.path.join(HERE, "..", "src", "area_patches.cpp")).read(); F = r"(-?[\d.]+)f?"
-    return [(m[0], box(*sorted((float(m[1]), float(m[3]))), 0, 0) if 0 else box(min(float(m[1]), float(m[3])), min(float(m[2]), float(m[4])), max(float(m[1]), float(m[3])), max(float(m[2]), float(m[4])))) for m in re.findall(r'patch\("(\w+)", ' + ", ".join([F] * 4), s)]
+PATCH = []      # floors the plan leaves out or lays at the wrong level, found with `--holes`: material, x0, y0, x1, y1, height(x, y, ground)
+def clamp(v, a, b): return max(a, min(b, v))
+def _patches():
+    P = lambda m, x0, y0, x1, y1, z: PATCH.append((m, x0, y0, x1, y1, z)); north = lambda v: lambda x, y, g: g(clamp(x, -50.9, 49.9), v); flat = lambda v: lambda x, y, g: v
+    # behind the walls of Low Plaza the brick stopped a metre short of the parapet
+    P("brick", -51, -49.6, -22.4, -48.5, north(-48.45)); P("brick", 21.7, -49.6, 50, -48.5, north(-48.45)); P("brick", -51, -68.6, -50.55, -49.6, lambda x, y, g: g(x - .55, y))
+    # Kent's terrace meets the walk past Buell without a step, a band of pale stone across it (sept 664 to 672)
+    def kent(x, y, g): a = g(x, -65.6); b = min(a, g(x, -61.1)); return a + (b - a) * clamp((59 - x) / 2, 0, 1) * clamp((y + 65.5) / 4.3, 0, 1)
+    P("brick", 50.8, -65.5, 59, -61.2, kent); P("palestone", 50.8, -61.75, 56, -61.2, kent)
+    # earth, not grass, under the hedges by the walk before Earl Hall (sept 1488)
+    P("mulch", -82.2, 15.72, -44.05, 17.25, lambda x, y, g: g(x, 17.3)); P("mulch", -55.23, 9, -53.98, 13.98, lambda x, y, g: g(-53.9, min(y, 13.9))); P("mulch", -53.98, 13.02, -44, 13.98, lambda x, y, g: g(x, 12.95))
+    P("brick", 74.05, -173.25, 75.45, -171.45, lambda x, y, g: g(75.7, y))
+    # Uris: between the landings of the two ramps and the terrace, and the slit along their parapets
+    ramp = lambda x, y, g: 47.76 - 1.46 * clamp((abs(x) - 25) / 15.4, 0, 1)
+    for a, b in ((-26.6, -24.3), (24.7, 26.8)): P("concrete", a, 69.6, b, 69.9, ramp)
+    for a, b in ((-40.2, -24.3), (24.7, 40.5)): P("concrete", a, 67.7, b, 67.8, ramp)
+    # the head of the steps before Butler's west side and the pockets beside the lights at both ends of its long flight
+    P("brick", -48, -120.65, -42.3, -120, north(-119.95)); P("brick", -23.6, -120.8, -23.2, -120, north(-119.95)); P("brick", 21.4, -120.8, 22.6, -120, north(-119.95))
+    P("brick", 35, 76.4, 35.1, 123.5, flat(47.785)); P("bandx", 47.9, 126.4, 48.115, 146.9, flat(46.265))      # joints between Uris's coping and its east terrace, and along the paving east of Fairchild
+    # the walk below the overhang of Fairchild, a hole in the city's plan: the slabs and bands of the plaza go on to a band of brick along the wall (tour 688, 704, kid 1176)
+    P("panel", 49.15, 127.41, 51.15, 161.2, flat(46.28)); P("bandx", 51.15, 127.41, 52.4, 161.2, flat(46.28))
+    for a, b in ((127.41, 128.45), (131.13, 132.16), (134.64, 135.67), (138.15, 139.18), (141.66, 142.69), (145.38, 146.41), (148.88, 149.92), (156.12, 157.15), (159.42, 160.45)): P("bandy", 48, a, 52.4, b, flat(46.28))
+    # the walk along the Northwest Corner Building goes on level into the passage under it, one concrete (54)
+    def nwc(x, y, g): a = 47.05 - .09 * clamp((x + 97.6) / 2.4, 0, 1); return a + (47.02 - a) * clamp((y - 184) / 1.36, 0, 1)
+    P("concrete", -98.4, 184, -90.6, 185.36, nwc); P("brick", -52.62, -73.74, -52.05, -72.98, lambda x, y, g: g(x, -72.9))
+    # the way to the steps of Philosophy: cast slabs up to the first step, beside it lawn and bushes against the wall, no path (113 to 115; kid 1750)
+    ph = lambda x, y, g: g(clamp(x, 94.7, 100.3), clamp(y, -45, -43.05)); P("concrete", 94.55, -44, 96.2, -42.98, ph); P("lawn", 96.15, -45.1, 98.4, -43.99, ph); P("mulch", 98.4, -45.1, 100.4, -43.99, ph)
+_patches()
+def patches(): return [(m, k, box(x0, y0, x1, y1)) for k, (m, x0, y0, x1, y1, _) in enumerate(PATCH)]
 def stroke(p, w0, w1, closed=False):
     """the strip between the course p and the parallel to it: w0 to its left, w1 (negative: right)"""
     if len(p) > 3 and np.hypot(p[0][0] - p[-1][0], p[0][1] - p[-1][1]) < .02: p, closed = p[:-1], True
@@ -262,6 +287,31 @@ def paint(S, K, area, stairs):
         g = cut(g, A, claimed)
         if g.area > 1e-4: cells.append((m, z, g)); claimed = solid(shapely.union(claimed, g, grid_size=.001))
     return cells
+def bars(q):
+    """an angle of narrow strip as straight bars, cut along x at its inner corners"""
+    if q.area > .7 * q.minimum_rotated_rectangle.area or any(min(abs(a[0] - b[0]), abs(a[1] - b[1])) > .01 for a, b in zip(q.exterior.coords, q.exterior.coords[1:])): return [q]
+    x0, y0, x1, y1 = q.bounds; g = [q]
+    c = list(q.exterior.coords)[:-1]; o = 1 if q.exterior.is_ccw else -1
+    for k in range(len(c)):
+        a, b, d = c[k - 1], c[k], c[(k + 1) % len(c)]
+        if o * ((b[0] - a[0]) * (d[1] - b[1]) - (b[1] - a[1]) * (d[0] - b[0])) < -1e-4: g = [p for h in g for w in (box(x0 - 1, y0 - 1, x1 + 1, b[1]), box(x0 - 1, b[1], x1 + 1, y1 + 1)) for p in polys(solid(h.intersection(w)))]
+    return g
+def pour(cells):
+    """strips of panel narrower than .6 m between a brick band and a kerb are not poured: the band runs on to the kerb (drone2:346)"""
+    out, thin = [], []
+    for m, z, g in cells:
+        if m == "panel":
+            for q in (c for q in polys(g.difference(g.buffer(-.31, join_style=2).buffer(.32, join_style=2))) for c in bars(q)):
+                if q.area > .02 and q.buffer(-.04).area > 0 and q.area > .7 * q.minimum_rotated_rectangle.area: x0, y0, x1, y1 = q.bounds; thin.append(("bandx" if y1 - y0 > x1 - x0 else "bandy", z, q)); g = solid(g.difference(q))
+        out.append((m, z, g))
+    # the bands that cross stop at the widened one: it runs through between them
+    for w in ("bandx", "bandy"):
+        t = [q for m, _, q in thin if m == w]
+        if not t: continue
+        u = unary_union(t); u = solid(u.buffer(.56, join_style=2).buffer(-.56, join_style=2).difference(u)); o = "bandy" if w == "bandx" else "bandx"
+        for k, (m, z, g) in enumerate(out):
+            if m == o and g.intersects(u): q = solid(g.intersection(u)); out[k] = (m, z, solid(g.difference(q))); thin += [(w, z, c) for c in polys(q) if c.area > .01]
+    return [c for c in out if c[2].area > 1e-4] + thin
 def by_material(cells):
     d = collections.defaultdict(list)
     for m, _, g in cells: d["stone" if m in ("kerb", "strip") else "soft" if m in SOFT else m].append(g)
@@ -274,13 +324,13 @@ def by_material(cells):
 # ---- the plan -----------------------------------------------------------------------------------------------------------------
 WIDTH = []      # what got another width: length, kind, was, is, where
 def snap(S, K, C, area, log=None):
-    P = []; E = []      # surfaces as paths
+    P = []; E = []; UNDER.clear()      # surfaces as paths
     U = unary_union([area_of(s) for s in K]); T = []      # stone drawn under a strip or a kerb is the same stone, drawn twice
     for m, z, g in S:
         if m in ("palestone", "limestone", "granite"):
-            q = [p for p in polys(g) if p.intersection(U).area < .55 * p.area]; T += [(m, z, unary_union(q))] if q else []
+            q = [p for p in polys(g) if p.intersection(U).area < .55 * p.area]; UNDER.extend((m, z, p) for p in polys(g) if p.intersection(U).area >= .55 * p.area); T += [(m, z, unary_union(q))] if q else []
         else: T.append((m, z, g))
-    S = T
+    S0, S = S, T
     vis = collections.defaultdict(list); [vis[m].append(g) for m, _, g in paint(S, [], area, unary_union([box(*s["r"]) for s in C.STAIRS]))]; keep = bands([(m, unary_union(g)) for m, g in vis.items()])
     for i, (m, z, g) in enumerate(S):
         for q in polys(g): r = [Path(c.coords, True, (i, "surf")) for c in [q.exterior, *q.interiors]]; P.append((m, z, i, r)); E += [e for x in r for e in x.edges()]
@@ -322,6 +372,17 @@ def snap(S, K, C, area, log=None):
     B = [LineString(q.coords[i:i + 2]) for m, _, g in paint(S, K, area, unary_union([box(*s["r"]) for s in C.STAIRS])) for p in polys(g) for q in [p.exterior, *p.interiors] for i in range(len(q.coords) - 1)]; T = STRtree(B)
     for e in E:
         if e.item[1] == "surf": l = LineString([e.a, e.b]); b = l.buffer(.012, cap_style=2); n = [B[i].intersection(b) for i in T.query(b)]; e.vis = min(e.L, unary_union(n).length) if n else 0
+    # where the ground steps to another level there is a wall, whether the plan names it or not: that line stays where it is
+    L0 = paint(S0, [], area, unary_union([box(*s["r"]) for s in C.STAIRS])); LT = STRtree([g for _, _, g in L0])
+    def level(x, y):
+        p = Point(x, y)
+        for i in LT.query(p):
+            if L0[i][2].contains(p): z = L0[i][1]; z = PATCH[z][5](x, y, lambda *q: np.nan) if isinstance(z, int) else C.ZF[z]; return float(z(x, y)) if callable(z) else float(z)
+        return np.nan
+    for e in E:
+        if e.item[1] != "surf" or e.axis < 0 or e.L < .5 or e.vis < .3: continue
+        n = np.array([-e.d[1], e.d[0]]) * .12; q = [abs(level(*(e.a + (e.b - e.a) * t + n)) - level(*(e.a + (e.b - e.a) * t - n))) for t in np.linspace(.06, .94, max(5, min(25, int(e.L))))]; q = [v for v in q if v == v]
+        if q and sum(v > .3 for v in q) > max(1, .15 * len(q)): e.fixed = "step"; STEPS.append(e)
     for w in C.WALLS:
         g = LineString(w["p"]).buffer(w["t"] / 2, cap_style=2, join_style=2)
         if g.intersects(box(*area).buffer(4)): FX += Path(g.exterior.coords, True, (0, "wall"), True).edges()
@@ -536,7 +597,7 @@ def count(M, area, where=None, soft=False):
         for p in polys(g):
             if not p.representative_point().within(A): continue
             tot["pieces"] += 1; small = p.area < .5 and m not in ("stone",); thin = p.area > .05 and m not in STONE and m != "stone" and p.buffer(-.15).is_empty; tot["small"] += small; tot["thin"] += thin
-            if where is not None and (small or thin): where.append((*p.representative_point().coords[0], "small" if small else "thin", m))
+            if where is not None and (small or thin): where.append((*p.representative_point().coords[0], "small" if small else "thin", m, float(p.area) ** .5))
             for r in [p.exterior, *p.interiors]:
                 q = np.array(LineString(r.coords).simplify(.01).coords)[:-1]; n = len(q)
                 if n < 3: continue
@@ -548,7 +609,7 @@ def count(M, area, where=None, soft=False):
                     for k, b in (("jogs", L[i] < REACH and big[i] and big[j] and t[i] * t[j] < 0), ("stubs", L[i] < .12 and (big[i] or big[j]) and not on(W, q[i], q[j])), ("slants", .5 < f < 12 and L[i] > .3 and not round_ and not (ROUND[0] is not None and ROUND[0].contains(Point(c))))):
                         if b:
                             tot[k] += 1
-                            if where is not None: where.append((*c, k, m))
+                            if where is not None: where.append((*c, k, m, float(L[i])))
     return tot
 def holes(cells, area):
     A = box(*area); G = [g for _, _, g in cells]; u = unary_union([g.buffer(.0006, join_style=2) for g in G]); over = sum(g.area for g in G) - unary_union(G).area
@@ -575,23 +636,121 @@ def draw(cells, area, ppm, where=()):
     for m, _, g in cells:
         for p in polys(g):
             for r in [p.exterior, *p.interiors]: cv2.polylines(im, [f(r)], True, (20, 20, 20), 1, cv2.LINE_AA, 4)
-    for x, y, k, m in where: cv2.circle(im, (int((x - x0) * ppm), int((y1 - y) * ppm)), max(5, int(ppm * .35)), {"jogs": (0, 255, 255), "stubs": (255, 0, 255), "slants": (255, 255, 0), "small": (0, 140, 255), "thin": (0, 0, 255)}[k], 2, cv2.LINE_AA)
+    for x, y, k, m, _ in where: cv2.circle(im, (int((x - x0) * ppm), int((y1 - y) * ppm)), max(5, int(ppm * .35)), {"jogs": (0, 255, 255), "stubs": (255, 0, 255), "slants": (255, 255, 0), "small": (0, 140, 255), "thin": (0, 0, 255)}[k], 2, cv2.LINE_AA)
     for v in range(int(math.ceil(x0 / 5)) * 5, int(x1) + 1, 5): cv2.putText(im, str(v), (int((v - x0) * ppm) + 2, im.shape[0] - 4), 0, .4, (0, 255, 0), 1, cv2.LINE_AA); cv2.line(im, (int((v - x0) * ppm), im.shape[0] - 14), (int((v - x0) * ppm), im.shape[0]), (0, 255, 0), 1)
     for v in range(int(math.ceil(y0 / 5)) * 5, int(y1) + 1, 5): cv2.putText(im, str(v), (12, int((y1 - v) * ppm) + 4), 0, .4, (0, 255, 0), 1, cv2.LINE_AA); cv2.line(im, (0, int((y1 - v) * ppm)), (10, int((y1 - v) * ppm)), (0, 255, 0), 1)
     return im
 def plan(area, log=None):
     import campus_layout as C
-    st = unary_union([box(*s["r"]) for s in C.STAIRS]); S, K = sources(C, area); ROUND[0] = None; S = S + [(m, "patch", g) for m, g in patches() if g.intersects(box(*area))]; a = paint(S, K, area, st); R = [c for L in ([r for _, _, g in S for q in polys(g) for r in [q.exterior, *q.interiors]],) for r in L for k, c in Path(r.coords, True, None).parts if k == "c" or c.axis < 0 and c.L > 1.5]; R = [LineString(c) if isinstance(c, list) else LineString([c.a, c.b]) for c in R] + [LineString(q) for s in K for q in (lambda g: [x for y in polys(g) for x in zip(y.exterior.coords, y.exterior.coords[1:])])(area_of(s)) if Edge(*q, None).axis < 0 and Edge(*q, None).L > 1.5]; ROUND[0] = shapely.prepared.prep(unary_union(R).buffer(.03)) if R else None; S2, K2 = snap(S, K, C, area, log); b, n = clean(paint(S2, K2, area, st)); return C, a, b, n
+    st = unary_union([box(*s["r"]) for s in C.STAIRS]); S, K = sources(C, area); ROUND[0] = None; S = S + [q for q in patches() if q[2].intersects(box(*area))]; a = paint(S, K, area, st); R = [c for L in ([r for _, _, g in S for q in polys(g) for r in [q.exterior, *q.interiors]],) for r in L for k, c in Path(r.coords, True, None).parts if k == "c" or c.axis < 0 and c.L > 1.5]; R = [LineString(c) if isinstance(c, list) else LineString([c.a, c.b]) for c in R] + [LineString(q) for s in K for q in (lambda g: [x for y in polys(g) for x in zip(y.exterior.coords, y.exterior.coords[1:])])(area_of(s)) if Edge(*q, None).axis < 0 and Edge(*q, None).L > 1.5]; ROUND[0] = shapely.prepared.prep(unary_union(R).buffer(.03)) if R else None; S2, K2 = snap(S, K, C, area, log); b, n = clean(paint(S2, K2, area, st)); LAST[:] = [S2, K2]; BAD[:] = [q for q in areas(a, b, area) if q[0] == "fat" or q[2] > .1]; return C, pour(a), pour(b), n
+LAST, BAD, UNDER, STEPS = [], [], [], []
+def write(C, b, S2, K2, area):
+    """the campus part of ground.bin and the edging of features.json, from the plan"""
+    import struct, earcut
+    W = os.path.join(HERE, "..", "assets", "world"); A = box(*area); st = unary_union([box(*s["r"]) for s in C.STAIRS]); T = STRtree([g for _, _, g in C.S])
+    def z_at(zone, x, y): z = C.ZF[zone]; return float(z(x, y)) if callable(z) else float(z)
+    def ground(x, y):
+        p = Point(x, y); n = [i for i in T.query(p.buffer(.4)) if C.S[i][2].distance(p) < 1e-6] or [i for i in T.query(p.buffer(.4)) if C.S[i][2].distance(p) < .4]
+        if not n: raise ValueError("no ground at %.2f %.2f" % (x, y))
+        return z_at(C.S[max(n)][1], x, y)
+    own = solid(shapely.intersection(shapely.union_all([solid(g) for _, z, g in C.S if z != "law"] + [g for _, _, g in patches()], grid_size=.001).difference(C.PAVE), A, grid_size=.001)); land = solid(own.difference(st))
+    # what lies under strips and kerbs: the surface that reaches there; edgingGround() lays them and takes their ground away
+    U = unary_union([g for m, _, g in b if m in ("kerb", "strip")]); cells = [(m, z, g) for m, z, g in b if m not in ("kerb", "strip")]; low = []
+    for m, s, g in b:      # stone that was drawn under a strip keeps its level (at the foot of a wall that is another one)
+        if m in ("kerb", "strip"):
+            n = [k for k, (_, _, q) in enumerate(UNDER) if q.intersects(g) and q.intersection(g).area > .4 * g.area]; c = g.representative_point(); k = max((k for k in T.query(c) if C.S[k][2].contains(c)), default=None)
+            if n and k is not None and C.S[k][1] != UNDER[max(n)][1]: n = []      # another floor was laid over it
+            if n: low.append((*UNDER[max(n)][:2], g)); U = U.difference(g)
+    cells += low + [(m, z, solid(shapely.intersection(g, U, grid_size=.001))) for m, z, g in pour(paint(S2, [], area, st))]
+    cells = [(m, z, cut(g, land, Polygon())) for m, z, g in cells]; left = polys(shapely.difference(land, shapely.union_all([g for _, _, g in cells], grid_size=.001), grid_size=.001)); N = STRtree([g for _, _, g in cells]); lost = 0
+    for q in left:      # the outline of the campus stays as it is: what a line has drawn back from goes to the neighbour with most edge
+        n = [(cells[i][2].intersection(q.buffer(.004, join_style=2)).area, i) for i in N.query(q.buffer(.004))]; c = q.representative_point(); k = max((k for k in T.query(c) if C.S[k][2].contains(c)), default=None)
+        if k is not None: w = z_at(C.S[k][1], c.x, c.y); n = [(v * (.02 if isinstance(cells[i][1], str) and abs(z_at(cells[i][1], c.x, c.y) - w) > .1 else 1), i) for v, i in n]      # on its own level
+        n = max(n) if n else (0, 0)
+        if n[0] > 0: i = n[1]; cells[i] = (*cells[i][:2], solid(shapely.union(cells[i][2], q, grid_size=.001)))
+        elif q.area > .01: lost += q.area; print("nothing beside", [round(v, 2) for v in q.bounds], round(q.area, 3))
+    d = open(W + "/ground.bin", "rb").read(); n, = struct.unpack_from("<i", d, 0); p = 4; G = []; old = []; of = []; gone = 0; shapely.prepare(own)
+    for _ in range(n):
+        L = d[p]; name = d[p + 1:p + 1 + L].decode(); p += 1 + L; c, = struct.unpack_from("<i", d, p); p += 4; t = np.frombuffer(d, np.float32, c * 9, p).reshape(-1, 9); p += c * 36
+        m = t.reshape(-1, 3, 3).mean(1); k = shapely.contains_xy(own, m[:, 0], m[:, 1]); gone += int(k.sum()); rest = []
+        for q in t[k].reshape(-1, 3, 3).astype(float) if name not in ("paint", "crosswalk") else ():      # what a triangle has beyond the plan stays
+            tri = Polygon(q[:, :2])
+            if tri.area < .02 or own.contains(tri): continue
+            o = tri.difference(own.buffer(.002))
+            if o.area < .05: continue
+            e, f = q[1] - q[0], q[2] - q[0]; D = e[0] * f[1] - e[1] * f[0]; zz = lambda x, y: q[0][2] + ((x - q[0][0]) * f[1] - (y - q[0][1]) * f[0]) / D * e[2] + (e[0] * (y - q[0][1]) - e[1] * (x - q[0][0])) / D * f[2]
+            for g in polys(o): V, X = earcut.triangulate(g); rest += [[c for i in w for c in (*V[i], zz(*V[i]))] for w in X]
+        G.append([name, np.concatenate([t[~k], np.array(rest, np.float32).reshape(-1, 9)])]); old.append(t[k]); of += [name] * int(k.sum())
+    new = collections.defaultdict(list); cache = {}; O = np.concatenate(old).reshape(-1, 3, 3).astype(float); solid_ = np.abs((O[:, 1, 0] - O[:, 0, 0]) * (O[:, 2, 1] - O[:, 0, 1]) - (O[:, 2, 0] - O[:, 0, 0]) * (O[:, 1, 1] - O[:, 0, 1])) > 1e-4; O = O[solid_]; of = np.array(of)[solid_]; OT = STRtree(shapely.polygons(np.concatenate([O[:, :, :2], O[:, :1, :2]], 1))); changed = [0, 0]
+    def near(x, y, r):
+        p = Point(x, y)
+        for i in OT.query(p.buffer(r)):
+            d = OT.geometries[i].distance(p)
+            if d < r: a, u, v = O[i]; e, f = u - a, v - a; D = e[0] * f[1] - e[1] * f[0]; yield i, d, a[2] + ((x - a[0]) * f[1] - (y - a[1]) * f[0]) / D * e[2] + (e[0] * (y - a[1]) - e[1] * (x - a[0])) / D * f[2]
+    def off(z, m, q):      # by how much the cooked ground lies beside the formula in the middle of a piece
+        if isinstance(z, int): return 0
+        c = q.representative_point(); w = z_at(z, c.x, c.y); n = [h - w for i, d, h in near(c.x, c.y, .001) if abs(h - w) < (.6 if of[i] == m else .25)]; return min(n, key=abs) if n else 0
+    def height(z, x, y, bias):      # the ground keeps the height it was cooked with: that of the old triangle there, on the level the plan names
+        if isinstance(z, int): return PATCH[z][5](x, y, ground)
+        want = z_at(z, x, y); best = None
+        for i, d, h in near(x, y, .42):
+            e = min(abs(h - want), abs(h - want - bias)); c = d + 4 * e
+            if e < .25 and (best is None or c < best[0]): best = (c, h)
+        changed[best is None] += 1; return want + bias if best is None else best[1]
+    def lay(m, z, q, x, y, s):      # squares of 3 m, smaller where the cooked ground is lumpy
+        B = box(x, y, x + s, y + s)
+        if not q.intersects(B): return
+        for v in ([B] if q.contains(B) else polys(q.intersection(B))):
+            if v.area < 2e-4: continue
+            V, X = earcut.triangulate(v); H = []; bias = off(z, m, v); T3 = []
+            for a, c in V:
+                k = (z, m, round(a, 4), round(c, 4))
+                if k not in cache: cache[k] = height(z, a, c, bias)
+                H.append(cache[k])
+            if s > .5 and not isinstance(z, int):
+                for w in X:
+                    a, c = (sum(V[i][k] for i in w) / 3 for k in (0, 1)); h = sum(H[i] for i in w) / 3; n = [abs(o - h) for i, d, o in near(a, c, .001) if of[i] == m and abs(o - h) < .3]
+                    if n and min(n) > .025:
+                        for i in (0, 1):
+                            for j in (0, 1): lay(m, z, v, x + i * s / 2, y + j * s / 2, s / 2)
+                        break
+                else: T3 = X
+            else: T3 = X
+            new[m] += [(*V[u], H[u], *V[v_], H[v_], *V[w], H[w]) for u, v_, w in T3]
+    for m, z, g in cells:
+        for q in polys(g):
+            x0, y0, x1, y1 = q.bounds; shapely.prepare(q)
+            for i in range(math.floor(x0 / 3), math.ceil(x1 / 3)):
+                for j in range(math.floor(y0 / 3), math.ceil(y1 / 3)): lay(m, z, q, i * 3, j * 3, 3)
+    names = [g[0] for g in G]; assert not set(new) - set(names), set(new) - set(names)
+    with open(W + "/ground.bin.n", "wb") as f:
+        f.write(struct.pack("<i", n))
+        for name, t in G:
+            t = np.concatenate([t, np.array(new[name], np.float32).reshape(-1, 9)]) if new.get(name) else t; q = name.encode(); f.write(struct.pack("<B", len(q)) + q + struct.pack("<i", len(t)) + t.astype(np.float32).tobytes())
+        f.write(d[p:])
+    os.replace(W + "/ground.bin.n", W + "/ground.bin")
+    print("ground: %d triangles of the campus out, %d in; %.2f m2 without a neighbour; heights of %d corners from the old ground, %d from the plan" % (gone, sum(map(len, new.values())), lost, *changed))
+    F = json.load(open(W + "/features.json")); out = []
+    for s in K2:
+        for a, b_ in zip(s["p"], s["p"][1:]) if s["k"] != "kerb" else [(None, None)]:
+            e = {k: v for k, v in s["e"].items() if k not in ("p", "w")}; e["w"] = round(float(s["w"]), 3)
+            if s["k"] == "kerb": e["p"] = [[round(float(v), 3) for v in c] for c in s["p"]]; e["closed"] = bool(s.get("closed"))
+            else: e["p"] = [round(float(v), 3) for v in (*a, *b_)]
+            out.append(e)
+    # what the plan did not touch stays: grates, drains, covers and bands, and all beyond it
+    same = lambda e: json.dumps([e["k"], e["p"], e["w"] if "w" in e else 0]); old = {same(json.loads(json.dumps(q))) for s in K2 for q in [s["e"], *s.get("more", [])]}; was = {same(e) for e in F["edging"]}
+    miss = [q for q in old if q not in was]; keep = [e for e in F["edging"] if e["k"] not in ("strip", "slab", "kerb") or not LineString(e["p"] if e["k"] == "kerb" else [e["p"][:2], e["p"][2:]]).intersects(box(*area).buffer(4))]; F["edging"] = keep + out
+    here = {json.dumps([[round(float(c), 2) for c in q] for q in w["p"]]) for w in C.WALLS}; F["walls"] = [w for w in F["walls"] if json.dumps([[round(float(c), 2) for c in q] for q in w["p"]]) in here or not box(*area).contains(Point(w["p"][0]))]      # a wall the layout has struck out
+    json.dump(F, open(W + "/features.json.n", "w"), separators=(",", ":")); os.replace(W + "/features.json.n", W + "/features.json"); print("edging: %d kept as they were, %d from the plan" % (len(keep), len(out)))
 if __name__ == "__main__":
-    v = sys.argv; area = [float(q) for q in v[v.index("--area") + 1:v.index("--area") + 5]] if "--area" in v else [-125, -262, 118, 200]; log = []; C, a, b, n = plan(area, log); wa, wb = [], []
+    v = sys.argv; area = [float(q) for q in v[v.index("--area") + 1:v.index("--area") + 5]] if "--area" in v else [-126, -264, 120, 204]; log = []; C, a, b, n = plan(area, log); wa, wb = [], []
     for t, c, w in (("before", a, wa), ("after", b, wb)): print("%-7s" % t, count(by_material(c), area, w), "| planting", {k: v for k, v in count(by_material(c), area, w, True).items() if k in ("jogs", "stubs", "slants")}, "holes %d, twice %.3f m2" % holes(c, area))
-    BAD = [q for q in areas(a, b, area) if q[0] == "fat" or q[2] > .1]
     for q in BAD: print("FAULT", *q)
     for q in sorted(WIDTH, key=lambda q: -q[0]): print("width %5.1f m %-5s %.2f -> %.2f" % q[:4], [[round(float(v), 1) for v in c] for c in (q[4][0], q[4][-1])])
     print("scraps given to a neighbour:", n); log.sort(key=lambda q: -q[0]); print("moved: >5 cm %d, >15 cm %d, >25 cm %d of %d edges" % (*[sum(q[0] > l for q in log) for l in (.05, .15, .25)], len(log)))
     # every place that is left stands in paving_kept.json with its reason; a new one is a fault of the plan
     F = os.path.join(HERE, "paving_kept.json"); kept = json.load(open(F)) if os.path.exists(F) else []; new = []; places = []
-    for x, y, k, m in wb:
+    for x, y, k, m, _ in wb:
         if any(abs(x - q[0]) < .6 and abs(y - q[1]) < .6 for q in places): continue
         places.append((round(float(x), 1), round(float(y), 1)))
         if not any(abs(x - q[0]) < .8 and abs(y - q[1]) < .8 for q in kept): new.append((round(float(x), 1), round(float(y), 1), k, m))
@@ -599,11 +758,12 @@ if __name__ == "__main__":
     if "--keep" in v:
         ST = [box(*s["r"]) for s in C.STAIRS]; K2 = [(s, g) for m, s, g in b if m in ("kerb", "strip")]; out = []
         for x, y in places:
-            p = Point(x, y); w = [s["w"] for s, g in K2 if g.distance(p) < .06]
-            why = "a step begins or ends here" if any(q.distance(p) < .45 for q in ST) else "two courses of different width meet, each as measured by hand" if len(w) > 1 and max(w) - min(w) > EVEN else "panels of the northwest plaza, as drawn" if y > 118 and -45 < x < 55 else "ends as drawn by hand; no film looked at for it"
-            out.append([x, y, next((q[2] for q in kept if abs(x - q[0]) < .8 and abs(y - q[1]) < .8), why)])
+            p = Point(x, y); w = [s["w"] for s, g in K2 if g.distance(p) < .06]; near = [q for q in wb if abs(x - q[0]) < .6 and abs(y - q[1]) < .6]; size = max(q[4] for q in near)
+            why = "not checked; a step begins or ends here" if any(q.distance(p) < .45 for q in ST) else "two courses of different width meet, each as measured by hand" if len(w) > 1 and max(w) - min(w) > EVEN else "not checked; panels of the northwest plaza" if y > 118 and -45 < x < 55 else "not checked"
+            out.append([x, y, next((q[2] for q in kept if q[2] != "not checked" and abs(x - q[0]) < .8 and abs(y - q[1]) < .8), why)] + [near[0][2], near[0][3], round(size, 2)])
         open(F, "w").write("[\n" + ",\n".join(json.dumps(q) for q in sorted(out)) + "\n]\n")
     if "--plan" in v:
         import cv2
         o = v[v.index("--plan") + 1]; ppm = float(v[v.index("--plan") + 2]) if len(v) > v.index("--plan") + 2 and v[v.index("--plan") + 2][0].isdigit() else 14; q = [draw(c, area, ppm, w) for c, w in ((a, wa), (b, wb))]; cv2.imwrite(o, np.hstack([q[0], np.full((q[0].shape[0], 12, 3), 255, np.uint8), q[1]]) if area[2] - area[0] < 1.4 * (area[3] - area[1]) else np.vstack([q[0], np.full((12, q[0].shape[1], 3), 255, np.uint8), q[1]]), [1, 88])
-    if BAD: sys.exit("ground changed where nothing asked for it")
+    if "--write" in v and not BAD: write(C, b, *LAST, area)
+    if BAD or new and "--keep" not in v and "--area" not in v: sys.exit("ground changed where nothing asked for it" if BAD else "new places")
