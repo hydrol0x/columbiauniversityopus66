@@ -69,12 +69,13 @@ def parcel(f): z = zlib.compress(read(f'{WEB}/{f}'), 9); return f'{os.path.basen
 for d in ('vision', 'bodies'):
     more = {f: parcel(f) for f in PACKED if os.path.exists(f'{WEB}/{f}')} if d == 'vision' else {}
     if 'ownhead/own.wasm' in more and b'wasmBinary' not in read(f'{WEB}/ownhead/own.js').replace(b'wasmBinaryFile', b''): sys.exit('web/ownhead/own.js would fetch own.wasm by itself: build it with tools/ownhead/build.sh')
-    n, files = folder(d + '-', {f: read(f'{WEB}/{d}/{f}') for f in tree(f'{WEB}/{d}') if f != 'version' and f'{d}/{f}' not in PACKED} | dict(more.values())); names[d] = n + '/'; parcels |= {f: [f'{OVER}{n}/{q}', len(z)] for f, (q, z) in more.items()}
+    n, files = folder(d + '-', {f: read(f'{WEB}/{d}/{f}') for f in tree(f'{WEB}/{d}') if f != 'version' and f'{d}/{f}' not in PACKED} | dict(more.values())); names[d] = n + '/'; files = {f[:-4] + '.js' if OVER and f.endswith('.mjs') else f: b for f, b in files.items()}; parcels |= {f: [f'{OVER}{n}/{q}', len(z)] for f, (q, z) in more.items()}
     for f, b in files.items(): lay(f'{SITE}/d/{n}/{f}' if OVER else f'{DATA}/{n}/{f}', b)
 shutil.copyfile(f'{R}/server/headers.txt', f'{DATA}/_headers')
 
 # ---- the page
 page = {f: read(f'{WEB}/{f}') for f in tree(WEB) if f.split('/')[0] not in ('dev', 'test', 'bodies', 'vision') and '/test/' not in f and f not in parcels}; index = page.pop('index.html').decode()
+if OVER: page = {f: b.replace(b'vision_bundle.mjs', b'vision_bundle.js') if f.endswith('.js') else b for f, b in page.items()}  # the host of the page, not our store, hands it out now, and not every host knows what .mjs is
 for f in (engine['js'], engine['wasm']): page[f] = read(f'{BUILT}/{f}')
 for f in ('face.bin', 'skin_n.jpg', 'fine_0eye_n.jpg', 'fine_1hair_n.jpg'):  # what all own heads share, made by tools/web_build.sh
     if os.path.exists(f'{BUILT}/ownhead/{f}'): page[f'ownhead/{f}'] = read(f'{BUILT}/ownhead/{f}')
