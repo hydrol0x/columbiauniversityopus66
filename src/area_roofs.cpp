@@ -1,5 +1,6 @@
 // Rear walls and flat roofs of the blocks round the campus, after the drone films of December 2022 (drone1 at 1 s and 77 s, drone2 at 81 s): coats of silver, white, grey and tar, brick
 // parapets with stone or clay copings between the houses, stair and lift houses in pale render, skylights, stacks of cast iron, fans, steel frames, pipes. Shading: shaders/rears.glsl.
+#include "kit_p2.h"
 #include "campus.h"
 #include "blocks.h"
 void redBrick(Tint& t, Mat m) { if (m != M_BRICK_RED) return; const float r = std::max<float>(t.r, 1), k = std::min(250.f, 150 + r * .46f); auto f = [&](uint8_t c, float e) { return uint8_t(clampf(k * std::pow(std::min(1.f, c / r), e), 0, 255)); }; t = {uint8_t(k), f(t.g, .62f), f(t.b, .84f)}; }
@@ -17,6 +18,7 @@ void rearQuads(World& w, int bin, const WallFace& f, int kind, Tint t, bool part
     auto& m = w.st; Rng g(uint64_t(bin) * 31 + uint64_t(int(f.f.o.x * 2) * 7 + int(f.f.o.y * 2) * 13 + 100000)); const float L = f.f.len, H = f.z1 - f.z0; const bool brick = kind == 0 || kind == 1 || kind == 3 || kind == 6; const int k = g.i(100); int st = 0;
     if (brick || kind == 2) { if (party) st = L > 11 && H > 9 && k < 9 ? 4 : k < 24 ? 1 : k < 36 ? 2 : k < 48 ? 3 : 0; else if (L < 9) st = k < 26 ? 5 : k < 40 ? 2 : k < 48 ? 3 : k < 60 ? 1 : 0; else st = k < 8 ? 5 : k < 17 ? 2 : k < 23 ? 3 : k < 42 ? 1 : 0; }
     if (bin == 1059506 && f.f.o.x < 238 && std::fabs(std::cos(f.f.yaw)) < .1f) return;      // Butler Hall's west wall: b_butlerhall.cpp
+    if (p2::area(f.f.o.x, f.f.o.y) && (st == 2 || st == 3 || st == 5)) st = 0;      // Claremont Avenue and the Drive: peeling paint on a side wall beside a dressed front looks like a fault of the picture
     if (bin == 1084327 || bin == 1084328) st = 0;      // Schapiro and its neighbour, 1987: the same red brick on every side
     for (auto& r : REAR) if (r.bin == bin && f.z0 < r.seam - .3f && f.z1 > r.seam + .3f) { WallFace a = f, c = f; a.z1 = c.z0 = c.f.o.z = r.seam; rearQuads(w, bin, a, kind, t, party, nb, z0, fh); rearQuads(w, bin, c, kind, t, party, nb, z0, fh); return; } else if (r.bin == bin) { const bool up = f.z0 > r.seam - .3f; kind = up ? r.k1 : r.k0; t = up ? r.t1 : r.t0; st = 0; }
     auto put = [&](float a, float b, int s, Tint c) { size_t i0 = m.v.size(); m.frame({f.f.o.x, f.f.o.y, 0}, f.f.yaw); m.tint = c; m.quad({0, 0, a}, {L, 0, a}, {L, 0, b}, {0, 0, b}, M_CITYWALL); for (size_t i = i0; i < m.v.size(); i++) { auto& v = m.v[i]; v.u = (i - i0 == 1 || i - i0 == 2) ? float(nb) : 0; v.v = (v.p.z - z0) / fh; v.ex[0] = uint8_t(clampf(L / nb * 40, 1, 255)); v.ex[1] = uint8_t(clampf(fh * 40, 1, 255)); v.ex[3] = uint8_t(kind | (party ? 16 : 0) | s << 5); } m.tint = {}; m.frame({0, 0, 0}); };
