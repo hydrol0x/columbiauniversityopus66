@@ -84,7 +84,7 @@ They are sorted by the fault behind them, so that a fault is mended at its cause
 | 64 | coping runs through the louvre | mended on panes60, seen in a picture |
 | 86 | strut and stairs do not meet | mended on panes60, seen in a picture |
 | 87 | wall ends without a return | mended on panes60, seen in a picture |
-| 102 | balustrade and slabs beside the chapel overlap | line along the coping mended too, new picture to come |
+| 102 | balustrade and slabs beside the chapel overlap | mended on panes60, seen in a picture |
 | 103 | lowest chapel steps are open sheets | mended on panes60, seen in a picture |
 | 104 | brick floor stands up as a wall beside the chapel | mended on panes60, seen in a picture |
 | 106 | plinth of the chapel hangs over the granite block | mended on panes60, seen in a picture |
