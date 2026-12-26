@@ -3,7 +3,7 @@ from scipy.spatial import cKDTree
 S=np.load(L+'w/calib_raw.npy'); tri,b=sheet(2048); g=G(); V=g.V0; on=tri>=0; t=g.T[tri[on]]; P=np.einsum('nk,nkj->nj',b[on],V[t]); idx=np.full(tri.shape,-1); idx[on]=np.arange(on.sum())
 ext=(g.G['skin_exterior'][t]>.5).all(1)&~(g.G['eye_sockets'][t]>.5).any(1)&~(g.G['mouth_sock'][t]>.5).any(1); Pe,te,be=P[ext],t[ext],b[on][ext]; tree=cKDTree(Pe)
 u=S[...,0]*2048-.5; v=S[...,1]*2048-.5; ok=~np.isnan(u); i=np.full(u.shape,-1); i[ok]=idx[np.round(v[ok]).astype(int).clip(0,2047),np.round(u[ok]).astype(int).clip(0,2047)]; X=np.where((i>=0)[...,None],P[i],np.nan); d,j=tree.query(np.where(np.isnan(X),9,X)); X=np.where((d<.006)[...,None],Pe[j.clip(0,len(Pe)-1)],np.nan)
-mp=np.array([l.split()[1:4] for l in open('/tmp/claude-0/s/108352178195/scratchpad/avatar/canonical_face_model.obj') if l.startswith('v ')],float); mm=cKDTree(mp).query(mp*[-1,1,1])[1]; mm=np.r_[mm,473,476,475,474,477,468,471,470,469,472]; np.save(L+'w/mp_mirror.npy',mm); np.save(L+'w/mp_can.npy',mp)
+mp=np.array([l.split()[1:4] for l in open('/work/avatar/canonical_face_model.obj') if l.startswith('v ')],float); mm=cKDTree(mp).query(mp*[-1,1,1])[1]; mm=np.r_[mm,473,476,475,474,477,468,471,470,469,472]; np.save(L+'w/mp_mirror.npy',mm); np.save(L+'w/mp_can.npy',mp)
 C=np.zeros((478,3)); sp=np.zeros(478)
 for k in range(478):
     q=[]

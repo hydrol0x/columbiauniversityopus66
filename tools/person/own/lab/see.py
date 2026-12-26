@@ -1,7 +1,7 @@
 # MediaPipe: 478 points with depth, blend shapes, matrix; segmenters: hair, body skin, face skin, clothes, others
 import mediapipe as mp, numpy as np, cv2, os
 from mediapipe.tasks import python as T; from mediapipe.tasks.python import vision as V
-A='/tmp/claude-0/s/108352178195/scratchpad/avatar/'
+A='/work/avatar/'
 _l=_s=_h=None
 def load():
     global _l,_s,_h
