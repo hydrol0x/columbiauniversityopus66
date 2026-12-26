@@ -49,7 +49,7 @@ bool Bank::step(double seconds) {
         size_t need = 0; for (auto& c : clips) if (c.file == int(next)) need = std::max(need, size_t(c.first) + size_t(c.count)); part.resize(std::max(part.size(), need), 0);
         stb_vorbis_close(d); dec = nullptr; f.s.swap(part); part = {}; held += f.s.size() * 2; f.ready.store(true, std::memory_order_release); next++; if (nowSeconds() - t > seconds) return limit || next < files.size();
     }
-    raw = {}; return false;
+    decltype(raw)().swap(raw); return false;
 }
 
 // ---- orders -----------------------------------------------------------------------------------------------------------------------------------
