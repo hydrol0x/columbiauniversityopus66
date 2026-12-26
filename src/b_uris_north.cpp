@@ -1,6 +1,7 @@
 // North side of Uris Hall: the glazed storey set back behind the tower, the sedum roof before it with a strip of small windows under its eave, and the round reading room.
 // Plan and heights from the 2017 lidar (eave r 25.13 about .26, 125.80, roof 55.05, rail r 23.21); grids and bays from squared-up and unrolled frames of drone2 332 to 338, tour 494 and 564.
 #include "metaldoor.h"
+#include "wallfit.h"
 #include "uris.h"
 namespace uris {
 namespace {
@@ -71,7 +72,7 @@ void round(World& w, Rng& g) {
     // white camera on its bracket, on the pier right of the middle bay (552, 554)
     { const vec3 p = rp(95.45f, RW, 0); Wall f(w, p.x, p.y, (95.45f + 90) * rad); f.box(-.09f, .09f, -.03f, 0, 50.40f, 50.62f, M_PAINT, {226, 228, 228}, 8); f.on({226, 228, 228}); m.tube({{0, -.02f, 50.52f}, {.02f, -.16f, 50.53f}, {.04f, -.24f, 50.50f}}, .028f, 8, M_PAINT); m.cyl({.04f, -.24f, 50.44f}, {.04f, -.24f, 50.51f}, .075f, .06f, 14, M_PAINT); m.tint = {40, 42, 46}; m.cyl({.04f, -.24f, 50.40f}, {.04f, -.24f, 50.44f}, .035f, .055f, 12, M_PAINT); f.off(); }
     // straight link walls between the round and the wings, with a grey double door on the west
-    for (int s = 0; s < 2; s++) { const float x = rp(s ? -7.2f : 187.2f, RW, 0).x, y = rp(s ? -7.2f : 187.2f, RW, 0).y; Wall f(w, x, s ? WY1 : y, s ? PI / 2 : -PI / 2); const float D = y - WY1; Laying q = L; std::vector<Hole> h; if (!s) h.push_back({1.5f, 3.4f, ZF, 50.0f}); stone(f, 0, D, ZF - 1.5f, ZS + .02f, q, h, 850 + s); if (!s) { f.reveal(1.5f, 3.4f, ZF, 50.0f, 0, .12f, UC, CAST); md::steel(w, f.at(2.45f, .06f, ZF), f.yaw, 1.90f, 50.0f - ZF, 2, {128, 126, 128}); f.box(3.9f, 4.15f, -.12f, 0, 50.7f, 50.95f, M_PAINT, {96, 96, 98}, 8); f.box(4.6f, 4.85f, -.08f, 0, 48.9f, 49.4f, M_PAINT, {150, 152, 152}, 8); } }
+    for (int s = 0; s < 2; s++) { const float x = rp(s ? -7.2f : 187.2f, RW, 0).x, y = rp(s ? -7.2f : 187.2f, RW, 0).y; Wall f(w, x, s ? WY1 : y, s ? PI / 2 : -PI / 2); const float D = y - WY1; Laying q = L; std::vector<Hole> h; if (!s) h.push_back({1.5f, 3.4f, ZF, 50.0f}); stone(f, 0, D, ZF - 1.5f, ZS + .02f, q, h, 850 + s); if (!s) { f.reveal(1.5f, 3.4f, ZF, 50.0f, 0, .12f, UC, CAST); md::steel(w, f.at(2.45f, .06f, ZF), f.yaw, 1.90f, 50.0f - ZF, 2, {128, 126, 128}); wf::box(w, f.at(4.02f, 0, 50.82f), f.yaw, .25f, .25f, .12f, {96, 96, 98}, 0, .60f); wf::bulkhead(w, f.at(4.72f, 0, 49.15f), f.yaw, .17f, .42f, {150, 152, 152}); } }
     // guard rail, 1.0 m, set back from the edge
     { m.tint = {168, 172, 176}; const float r = 23.21f; const int n = 330; std::vector<vec3> t, u; for (int k = 0; k <= 90; k++) { t.push_back(rp(-4 + 188.f * k / 90, r, 56.05f)); u.push_back(rp(-4 + 188.f * k / 90, r, 55.17f)); } m.tube(t, .022f, 5, M_ALU); m.tube(u, .016f, 4, M_ALU); for (int k = 0; k <= n; k++) { const bool po = k % 15 == 0; const float a = -4 + 188.f * k / n; const vec3 p = rp(a, r, po ? ZR : 55.17f), q = rp(a, r, 56.05f); m.cyl(p, q, po ? .022f : .010f, po ? .022f : .010f, 3, M_ALU, false); if (po) { const vec3 b = rp(a, r, ZR); m.box({b.x - .12f, b.y - .12f, ZR}, {b.x + .12f, b.y + .12f, ZR + .04f}, M_ALU); } } m.tint = {}; }
     // two white air handlers on stands, joined by two insulated pipes with an expansion loop; black sleepers under them
