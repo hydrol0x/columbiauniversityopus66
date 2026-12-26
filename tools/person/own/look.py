@@ -5,6 +5,10 @@ import numpy as np
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..'); SH = ROOT + '/shaders/'; sys.path.insert(0, ROOT + '/tools/person')
 es = re.search(r'#define GLSL_ES "(.*?)"\n', open(ROOT + '/src/gl.h').read())[1].encode().decode('unicode_escape') + '#define LIFTED\n#define TIER 2\n#define SMN 1024.\n'
 def src(f, d=0): return '\n'.join(src(m[1], d + 1) if (m := re.match(r'#include "([^"]+)"', l)) and d < 4 else l for l in open(SH + f).read().split('\n'))
+EYES = re.findall(r'\{R"~\((.*?)\)~",\s*R"~\((.*?)\)~"\}', open(ROOT + '/src/owneyes.h').read())
+def eyes(f, t):
+    for a, b in EYES if f == 'face.frag' else []: t = t.replace(a, b)
+    return t
 def bare(t): t = re.sub(r'/\*.*?\*/', ' ', t, flags=re.S); t = re.sub(r'//[^\n]*', '', t); t = re.sub(r'[ \t]+', ' ', t); return re.sub(r'\n\s*\n+', '\n', t)
 def function(f, start):      # one function out of a file, whole
     t = open(SH + f).read(); a = t.index(start); e = t.index('{', a); d = 0
@@ -15,7 +19,7 @@ light = src('doorlight.glsl') + '\n' + function('light.frag', 'vec3 brdf(vec3 N'
 P = dict(face=('face.vert', 'face.frag', '', ''), faceShade=('face.vert', 'face.frag', '#define SHADOW\n', ''), strand=('strand.vert', 'strand.frag', '', ''), strandShade=('strand.vert', 'strand.frag', '#define SHADOW\n', ''), body=('doorbody.vert', 'doorbody.frag', '', ''), bodyShade=('doorbody.vert', 'doorbody.frag', '#define SHADOW\n', ''),
          shade=('fs.vert', 'doorshade.frag', '', ''), plain=('fs.vert', 'doorplain.frag', '', light), skin=('fs.vert', 'skinlight.glsl', '#define SKIN\n', light), across=('fs.vert', 'ownscatter.frag', '#define FIRST\n', ''), down=('fs.vert', 'ownscatter.frag', '', ''), lens=('strand.vert', 'doorlens.frag', '', light.replace('in vec2 vUV;', '')), show=('fs.vert', 'doorshow.frag', '', ''))
 frame = bare(src('frame.glsl')); texts = {}; out = []
-for n, (v, f, d, extra) in P.items(): texts[n] = [d + 'FRAME_' + bare(src(v)), d + 'FRAME_' + bare(extra + src(f))]
+for n, (v, f, d, extra) in P.items(): texts[n] = [d + 'FRAME_' + bare(src(v)), d + 'FRAME_' + bare(extra + eyes(f, src(f)))]
 js = '// Made by tools/person/own/look.py out of shaders/: do not edit here\nconst HEAD = ' + json.dumps(es) + ', FRAME = ' + json.dumps(frame) + ';\nconst T = ' + json.dumps(texts, separators=(',\n', ':')) + ";\nexport const PROGRAMS = Object.fromEntries(Object.entries(T).map(([k, t]) => [k, t.map(s => { const at = s.indexOf('FRAME_'); return HEAD + s.slice(0, at) + FRAME + '\\n' + s.slice(at + 6); })]));\n"
 os.makedirs(ROOT + '/web/ownhead', exist_ok=True); open(ROOT + '/web/ownhead/look_shaders.js', 'w').write(js)
 # the pose of web_bodies.py: the first moment of standing, the head upright
