@@ -11,7 +11,7 @@ export async function createMenu(net, { onEnter, onSave, onCancel }) {
   const readyOf = look => look && !look.face && characters.find(c => sameLook(c.look, look) || c.look.body === look.body)?.id;
   const form = $('form'), name = $('name'), school = $('school'); let mode = 'new';
   // what the photo has become: file, base (whose body), look, face (bytes, or null while it is the one that the server already has), busy: the promise that makes it
-  let own = {}, turnNo = 0, stopBust = null;
+  let own = {}, turnNo = 0, stopBust = null, live = null;
 
   for (const s of schools.all) school.add(new Option(s.name.includes(s.short) ? s.name : `${s.short}, ${s.name}`, s.id));
   for (const c of characters) {
@@ -23,19 +23,23 @@ export async function createMenu(net, { onEnter, onSave, onCancel }) {
   const who = () => form.elements.who.value, err = (id, words, field) => { $(id).textContent = words || ''; field?.toggleAttribute('aria-invalid', false); if (field) words ? field.setAttribute('aria-invalid', 'true') : field.removeAttribute('aria-invalid'); };
 
   // ---- the face
-  async function bust(canvas, look, face) { stopBust?.(); stopBust = null; const no = ++turnNo, r = await (await faces()).portrait(canvas, look, face); const stop = typeof r === 'function' ? r : () => r?.stop?.(); if (no !== turnNo) stop(); else stopBust = stop; }
-  const still = () => { turnNo++; stopBust?.(); stopBust = null; };
+  async function bust(canvas, look, face) { stopBust?.(); stopBust = live = null; const no = ++turnNo, r = await (await faces()).portrait(canvas, look, face, { near: canvas.id === 'bust' }); const stop = typeof r === 'function' ? r : () => r?.stop?.(); if (no !== turnNo) stop(); else { stopBust = stop; live = r; } }
+  const still = () => { turnNo++; stopBust?.(); stopBust = live = null; };
+  // what the photo does not tell, or was read wrongly out of it: put right by hand, beside the photo
+  async function tuner() { const { HAIR = [], GLASSES = [] } = await faces().catch(() => ({})), h = $('hairpick'), g = $('glasspick'); if (!h.options.length) { HAIR.forEach((s, i) => s && h.add(new Option(s.name, i))); g.add(new Option('None', 0)); GLASSES.forEach((s, i) => s && g.add(new Option(s.name, i))); } const l = own.look; $('tune').hidden = !l || !h.options.length; if (!l || !h.options.length) return; h.querySelector('[data-old]')?.remove(); if (!((l.hair | 0) > 1)) { const o = new Option('As it was', l.hair | 0); o.dataset.old = 1; h.add(o, 0); } h.value = l.hair | 0; g.value = l.glasses | 0; $('hairhue').value = '#' + (l.hairC || '2a2422'); $('glasshue').value = '#' + (l.glassC || '1b1b1d'); $('glasshue').disabled = !(l.glasses | 0); const w = [.92, 1, 1.1]; $('buildpick').value = String(w.reduce((a, b) => Math.abs(b - (l.wide || 1)) < Math.abs(a - (l.wide || 1)) ? b : a)); }
+  let soon = 0; function tuned() { const me = own; if (!me.look) return; me.look = { ...me.look, hair: +$('hairpick').value, hairC: $('hairhue').value.slice(1), glasses: +$('glasspick').value, glassC: $('glasshue').value.slice(1), wide: +$('buildpick').value }; $('glasshue').disabled = !me.look.glasses; clearTimeout(soon); soon = setTimeout(async () => { const face = me.face || me.kept || null; try { if (live?.set) await live.set(me.look, face); else await bust($('bust'), me.look, face); const s = (await faces()).still; if (s && own === me) thumb(await s(me.look, face)); } catch (e) { console.warn(e); } }, 60); }
+  for (const i of ['hairpick', 'hairhue', 'glasspick', 'glasshue', 'buildpick']) $(i).addEventListener('input', tuned);
   function thumb(from) { const c = $('ownthumb'), g = c.getContext('2d'), k = Math.max(c.width / from.width, c.height / from.height); g.clearRect(0, 0, c.width, c.height); g.drawImage(from, (c.width - from.width * k) / 2, (c.height - from.height * k) / 2, from.width * k, from.height * k); c.hidden = false; $('ownicon').style.display = 'none'; }
   function studio() {
-    const on = who() === 'own'; $('studio').hidden = !on; $('panel').classList.toggle('photo', on); $('studio').classList.toggle('empty', !own.look && !own.busy); $('ask').hidden = !!(own.look || own.busy);
+    const on = who() === 'own'; $('studio').hidden = !on; $('panel').classList.toggle('photo', on); $('studio').classList.toggle('empty', !own.look && !own.busy); $('panel').classList.toggle('made', on && !!(own.look || own.busy)); $('couple').classList.toggle('one', !own.photo); tuner(); $('ask').hidden = !!(own.look || own.busy);
     $('bodies').hidden = !own.file; $('consentrow').hidden = !own.file; $('pick').textContent = own.look || own.busy ? 'Another photo' : 'Choose a photo'; $('shoot').hidden = !PHONE || !!(own.look || own.busy);
     if (on) for (const r of form.elements.body.length ? form.elements.body : []) r.checked = r.value === own.base;
   }
   function make(file, base) {
     const me = own = { file, base, look: null, face: null }; $('making').hidden = false; const bar = $('making').querySelector('i'); bar.style.transform = 'scaleX(.02)'; $('makesay').textContent = 'Opening the photo'; err('whoerr', ''); still(); $('bust').getContext('2d')?.clearRect(0, 0, 1e4, 1e4);
-    const progress = (a, b) => { if (own !== me) return; const f = typeof a === 'number' ? a : b, t = typeof a === 'string' ? a : typeof b === 'string' ? b : ''; if (f >= 0) bar.style.transform = `scaleX(${Math.min(1, f)})`; if (t) $('makesay').textContent = t; };
+    const seen = c => { if (own !== me || !c) return; me.photo = c; const s = $('shown'); { const g = s.getContext('2d'); g.clearRect(0, 0, s.width, s.height); g.drawImage(c, 0, 0, s.width, s.height); } $('couple').classList.remove('one'); }, progress = (a, b) => { if (own !== me) return; const f = typeof a === 'number' ? a : b, t = typeof a === 'string' ? a : typeof b === 'string' ? b : ''; if (f >= 0) bar.style.transform = `scaleX(${Math.min(1, f)})`; if (t) $('makesay').textContent = t; };
     me.busy = (async () => {
-      try { const got = await (await faces()).makeAvatar(file, { body: ready(base).look.body, onProgress: progress }); if (own !== me) return; Object.assign(me, { look: got.look, face: got.face, picture: got.preview }); thumb(got.preview); bust($('bust'), got.look, got.face).catch(() => $('bust').getContext('2d')?.drawImage(got.preview, 0, 0, $('bust').width, $('bust').height)); }
+      try { const got = await (await faces()).makeAvatar(file, { body: ready(base).look.body, onProgress: progress, onFound: seen }); if (own !== me) return; Object.assign(me, { look: got.look, face: got.face, picture: got.preview }); thumb(got.preview); bust($('bust'), got.look, got.face).catch(() => $('bust').getContext('2d')?.drawImage(got.preview, 0, 0, $('bust').width, $('bust').height)); }
       catch (e) { if (own !== me) return; console.warn(e); own = {}; $('ownthumb').hidden = true; $('ownicon').style.display = ''; err('whoerr', e?.message && !/import|module|fetch/i.test(e.message) ? e.message : 'The photo could not be turned into a character here. Try another one, or pick one of the three.'); }
       finally { if (own === me || !own.file) { $('making').hidden = true; me.busy = null; studio(); } }
     })(); studio();
@@ -69,7 +73,7 @@ export async function createMenu(net, { onEnter, onSave, onCancel }) {
   // ---- what the door shows
   function fill(p) {
     name.value = p?.name || ''; school.value = schools.has(p?.school) ? p.school : ''; school.classList.toggle('none', !school.value); own = {}; $('ownthumb').hidden = true; $('ownicon').style.display = ''; $('consent').checked = false; for (const [i, f] of [['nameerr', name], ['schoolerr', school], ['whoerr'], ['formerr']]) err(i, '', f);
-    if (p?.look?.face) { own = { look: p.look, face: null }; form.elements.who.value = 'own'; const pic = store.get('picture'); if (pic) { const i = new Image(); i.onload = () => thumb(i); i.src = pic; } net.face(p).then(b => bust($('bust'), p.look, b)).catch(() => {}); } else form.elements.who.value = readyOf(p?.look) || (p ? characters[0].id : '');
+    if (p?.look?.face) { own = { look: p.look, face: null }; const me = own; form.elements.who.value = 'own'; const pic = store.get('picture'); if (pic) { const i = new Image(); i.onload = () => thumb(i); i.src = pic; } net.face(p).then(b => { me.kept = b; return bust($('bust'), p.look, b); }).catch(() => {}); } else form.elements.who.value = readyOf(p?.look) || (p ? characters[0].id : '');
     if (p && !own.look) own.last = who(); studio();
   }
   function show(m, p) {

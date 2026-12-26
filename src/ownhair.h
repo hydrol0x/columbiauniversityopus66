@@ -15,7 +15,7 @@ vec3 hairTint(int build, int hair, vec3 c) {
     enum { SHORT, CURLS, BRAIDS, LONG, TAIL, BOB }; static const float S[6][6] = {{.056f, .087f, .108f, .130f, .157f, .30f}, {.0075f, .008f, .008f, .0086f, .0091f, .025f}, {.008f, .0083f, .012f, .026f, .072f, .248f}, {.008f, .011f, .038f, .075f, .100f, .212f}, {.019f, .089f, .192f, .335f, .50f, .73f}, {.008f, .008f, .009f, .021f, .059f, .160f}};
     static const uint8_t OF[8][2] = {{SHORT, SHORT}, {CURLS, BRAIDS}, {LONG, TAIL}, {BOB, TAIL}, {CURLS, SHORT}, {SHORT, CURLS}, {SHORT, SHORT}, {SHORT, SHORT}}; const float* s = S[OF[build & 7][hair & 1]];
     float g = 1; for (int k = 0; k < 24; k++) { const float t = c.y * g, e = -.40f * smoothstep(.12f, .45f, t); float m = 0; for (int q = 0; q < 6; q++) m += s[q] * t * .87f * std::pow(std::max(s[q], .02f) * 6.2f, e) / 6; g *= c.y / m; }      // person.frag: the picture's range is drawn together where the hair is light
-    return {c.x * g / 1.08f, c.y * g, c.z * g / .876f};
+    return {c.x * g / 1.08f * .84f, c.y * g * .80f, c.z * g / .876f * .68f};      // the sky lies on it besides: by overcast light a fifth, and blue
 }
 // The colours of a look, once its body, hair and skin are known: which hair is drawn and with what; what shows of the scalp has the colour of the hair, on a bald head that of the skin
 void hairWear(PersonDraw& d, int style, vec3 colour, vec3 skin) {
