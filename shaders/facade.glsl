@@ -78,6 +78,9 @@ void roomBehind(vec3 o, vec3 S, float seed, int kind, vec3 lamp) {
     askRoom(o, S, pic, vec3(1.), lamp, day);
 }
 #ifdef INST
+// A shop behind its glass by day. In photographs of Tom's (2012, 2024) and Famiglia (2012) the middle tone behind the panes is 5 to 7 % of that of the wall beside them: one sees the lamps, the street in the glass and little else; shops full of
+// tubes (chemists, grocers, telephones) are lighter. At dusk and after dark nothing is taken away
+float shopByDay(float pic) { float day = smoothstep(-.03, .12, uSunDir.z); bool tubes = pic == P_GROCERY || pic == P_DRUGS || pic == P_SALON || pic == P_BANK || pic == P_BOUTIQUE; return mix(1., tubes ? .30 : .17, day); }
 // Shops (src/shops.cpp). what: 0 goods on shelves, 1 food, 2 tables and a bar, 3 empty, 4 a counter under a board of prices, 5 clothes, 6 bank, 7 books, 8 bottles, 9 pharmacy, 10 hardware, 11 flowers. o, d, S as in roomBehind
 void shopRoom(vec3 o, vec3 S, float seed, int what, vec3 lamp) {      // pictures by trade; a very wide shop is two behind one front
     float r = hash11(seed * 5.3), n = max(1., floor(S.x / 9.5 + .5)), i = clamp(floor(o.x / S.x * n), 0., n - 1.), pic; S.x /= n; o.x -= i * S.x; if (i > 0.) r = fract(r + .37);
@@ -129,11 +132,13 @@ void shadeGlass(int mat, vec3 N0, vec3 V, float dist, out vec3 alb, out float ro
                 if (h1 >= .84 && pic != P_BANK && pic != P_DRUGS) { vec2 q = vec2(vP.x * abs(N0.y) + vP.y * abs(N0.x), vL.z) / vec2(.205, .068), i = floor(vec2(q.x + .5 * mod(floor(q.y), 2.), q.y)), f = abs(fract(vec2(q.x + .5 * mod(floor(q.y), 2.), q.y)) - .5); float px2 = 1. / e, m = max(cov(.5 - f.x, .028, px2 / .205), cov(.5 - f.y, .075, px2 / .068)); a = mix(a * (.84 + .30 * hash12(i + 3.)), vec3(g) * 1.10, m * .8); } else a *= mix(1., .90 + .16 * h2, .8); }
             if (code == 3.) { vec2 g = abs(N0.z) > .6 ? vP.yx : vec2(vP.z, vP.x + vP.y); a *= .80 + .26 * vnoise(vec2(g.x * 90., g.y * 3.1)) * sat(e / 120.) + .13 * (1. - sat(e / 120.)) + .16 * vnoise(vec2(g.x * 13., g.y * .9)); }      // grain of wood
             if (N0.z > .9 && vL.z < .01) a = mix(a, vec3(.20), .55 * pow(1. - min(abs(normalize(vP - uCam.xyz).z), 1.), 5.));      // a mopped floor shines towards the lamps at the back
+            if (code == 5. && e > 130.) {      // print on packets: a field of colour, a name, lines too small to read
+                vec2 g = vec2(vL.x + vL.y, vL.z), c = floor(g / vec2(.062, .11)); float h = hash12(c + 7.), k = sat((e - 130.) / 260.), ln = step(.5, fract(g.y / .0085)) * step(.32, hash12(vec2(floor(g.x / .0055), floor(g.y / .0085)))) * step(fract(g.y / .11), .42); vec3 w = mix(a, vec3(.62), .7 * step(.55, h)); a = mix(a, w, k * step(.46, fract(g.y / .11 + h)) * .8); a *= 1. - .45 * k * ln; a *= .82 + .36 * vnoise(g * 70. + h * 9.); }
             if (code == 2. || code == 4.) a *= mix(1., code == 2. ? 9. : 2.6, sat(dot(askLamp, vec3(4.))));
             float pool = 1.; if (whole > .5 && abs(vI.y) > .5) {      // the light of the lamps that hang in rows, 2.26 m behind each other: pools on the floor, scallops on the walls, the ceiling over shades dark
                 bool cord = pic == P_BISTRO || pic == P_CAFE || pic == P_WINE || pic == P_BOOKS || pic == P_QUICK; float sx = abs(vI.y), dx = abs(fract(vL.x / sx + (vI.y > 0. ? .5 : 0.)) - .5) * sx, dy = abs(fract((vL.y - .17) / 2.26) - .5) * 2.26, r2 = dx * dx + dy * dy, up = vL.z - 1.75;
                 if (N0.z > .7) pool = cord ? .62 + .80 * exp(-r2 * .95) : .84 + .30 * exp(-dy * dy * .8); else if (N0.z < -.7) pool = cord ? .42 + .22 * exp(-r2 * 3.) : .80 + .55 * exp(-dy * dy * 5.) * smoothstep(1.3, .6, dx); else { float ds = code == 1. ? dy : dx; pool = cord ? .52 + .85 * exp(-ds * ds * 1.3) * exp(-up * up * (up > 0. ? 1.6 : .35)) : .86 + .26 * exp(-ds * ds * .7) * smoothstep(3.6, 2.2, vL.z); } }
-            emit = a * askTint * (askLamp * pool * (min(1., 2.7 * eyeKeeps()) * f.y * lv.x * .0195) + dayTint() * (f.z * INTERIOR * lv.y * .036 * 1.25 * exp(-in_ * .15))); alb = vec3(0.); rough = .7; return; } if (coat == 41) { emit = roomAsked(d, dist); alb = vec3(0.); rough = .7; return; } }      // the instance colour says how far the side walls are, what is sold and how bright the lamps burn
+            emit = a * askTint * (askLamp * pool * (min(1., 2.7 * eyeKeeps()) * f.y * lv.x * .0195) + dayTint() * (f.z * INTERIOR * lv.y * .036 * 1.25 * exp(-in_ * .15))) * (code == 2. ? 1. : code == 4. ? mix(shopByDay(pic), 1., .35) : shopByDay(pic)); alb = vec3(0.); rough = .7; return; } if (coat == 41) { emit = roomAsked(d, dist) * shopByDay(floor(askPic)); alb = vec3(0.); rough = .7; return; } }      // the instance colour says how far the side walls are, what is sold and how bright the lamps burn
     else
 #endif
 #ifdef INST
@@ -146,6 +151,9 @@ void shadeGlass(int mat, vec3 N0, vec3 V, float dist, out vec3 alb, out float ro
         if (great == 0) roomBehind(vec3(m.x + 300., 0., vL.z + vI.y + .9), vec3(600., 11., max(2. * vI.y, 3.5) + 1.9), seed, 6, hl); else askRoom(vec3(vL.x + 4.8, 0., vL.z + vI.y + .9), vec3(9.6, 7., 5.2), great == 1 ? P_LOUNGE : P_STONE, vec3(1.), hl, 1.); }
 #endif
     c = roomAsked(d, dist);
+#ifdef INST
+    if (shop) c *= shopByDay(floor(askPic));
+#endif
 #ifdef INST
     vec3 greatRoom = c;
 #endif
