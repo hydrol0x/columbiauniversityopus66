@@ -3,6 +3,7 @@
 #include "look.h"
 #include "panel.h"
 #include <algorithm>
+#include "ownhead.h"
 #include <cmath>
 #ifdef __EMSCRIPTEN__
 #include <emscripten.h>
@@ -44,7 +45,7 @@ void Others::move(int id, Sample s, double here) {
 void Others::away(int id, double since, vec3 p, float heading) {
     if (id <= 0 || !fine(p) || !(since > 1) || !(std::fabs(heading) < 100)) return; Guest& g = all[id]; g.id = id; if (g.away && g.who.since == since) return; g.away = true; g.who = {id, since, p, heading}; g.leg = {}; g.next = {}; g.way.clear(); g.off = g.woke < 0 && g.show && length(g.p - p) < 3 ? g.p - p : vec3{0, 0, 0}; g.woke = -1; g.dodge = {};
 }
-void Others::gone(int id) { const auto it = all.find(id); if (it == all.end()) return; if (it->second.figure >= 0) owner[size_t(it->second.figure)] = -1; for (auto& s : slots) if (s.id == id) s.id = -1; all.erase(it); }
+void Others::gone(int id) { own::forget(id); const auto it = all.find(id); if (it == all.end()) return; if (it->second.figure >= 0) owner[size_t(it->second.figure)] = -1; for (auto& s : slots) if (s.id == id) s.id = -1; all.erase(it); }
 void Others::giveFace(int id, const uint8_t* rgba, const int8_t* form) {
     const auto keep = [&](std::vector<uint8_t>& f, std::vector<int8_t>& s) { if (rgba && form) f.assign(rgba, rgba + 512 * 512 * 4), s.assign(form, form + 48 * 48 * 3); else f.clear(), s.clear(); };
     if (id == 0) { keep(face, shape); faceSent = false; return; } if (id < 0) return; Guest& g = all[id]; g.id = id; keep(g.face, g.shape); g.sent = false;
@@ -176,7 +177,7 @@ void input(Intent& in, Camera& aim, bool flip) {
 }
 static std::vector<float> told(1, 0.f); static int mineAt = -1;
 void frame(double here, float dt, bool still) {
-    auto& P = G.r->people; mineAt = P.empty() ? -1 : 0; if (!still) gOthers.step(here, dt, &G.me->s, *G.shown); if (gOthers.all.empty() && gOthers.face.empty()) return; gOthers.draw(*G.shown, still ? 0 : dt, P, still); gOthers.faces(*G.r, P, mineAt);
+    auto& P = G.r->people; mineAt = P.empty() ? -1 : 0; if (!still) gOthers.step(here, dt, &G.me->s, *G.shown); if (gOthers.all.empty() && gOthers.face.empty()) { own::wear(P, mineAt, {}, G.shown->p); return; } gOthers.draw(*G.shown, still ? 0 : dt, P, still); gOthers.faces(*G.r, P, mineAt); own::wear(P, mineAt, gOthers.drawn(), G.shown->p);
 }
 }
 extern "C" {

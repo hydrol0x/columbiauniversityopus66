@@ -299,6 +299,7 @@ static void necks() { for (auto& p : S.part) if (!p.whole && (p.name == "hands" 
 // the bodies' own heads of hair and the skulls they were made for, kept for heads that come later (ownhair.cpp)
 #include "ownhair.h"
 #include "ownwear.h"
+#include "ownhead.h"
 bool personWears(int part, const PersonDraw& d) { return wears(S.part[size_t(part)], d); }
 static void wearAll() { for (size_t k = 0; k < S.part.size(); k++) { const Piece& p = S.part[k]; const int kind = p.what == 2 || p.what == 10 || p.what == 17 ? 2 : p.what == 1 || p.what == 18 ? 1 : 0; if (p.whole || p.skull() || (p.what > 2 && p.what < 10) || (p.what > 12 && p.what < 17) /* hair falls into a hood that hangs behind */) continue; const auto& q = p.r[p.ranges > 1]; std::vector<vec3> t; for (uint32_t e = 0; e < q.count; e++) { const float* v = S.v[S.i[q.first + e]].p; t.push_back({v[0], v[1], v[2]}); } wearKeep(int(k), p.build, kind, t); } }
 std::vector<HairStock> gHair;
@@ -328,7 +329,7 @@ void Renderer::loadPeople() {
     auto at = [](GLuint k, int n, GLenum t, bool nm, size_t o) { glEnableVertexAttribArray(k); glVertexAttribPointer(k, n, t, nm, sizeof(Corner), (void*)o); }; at(0, 3, GL_FLOAT, 0, 0); at(1, 4, GL_INT_2_10_10_10_REV, 1, 12); at(2, 2, GL_UNSIGNED_SHORT, 1, 16); at(3, 4, GL_UNSIGNED_BYTE, 0, 20); at(4, 4, GL_UNSIGNED_BYTE, 1, 24); at(5, 4, GL_UNSIGNED_BYTE, 0, 28);
     glBindBuffer(GL_ARRAY_BUFFER, f.row); glEnableVertexAttribArray(6); glVertexAttribPointer(6, 1, GL_FLOAT, 0, 4, (void*)0); glVertexAttribDivisor(6, 1); glBindVertexArray(0);
     glGenTextures(1, &f.bones); glBindTexture(GL_TEXTURE_2D, f.bones); glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA32F, TW, ROWS, 0, GL_RGBA, GL_FLOAT, nullptr); for (GLenum p : {GL_TEXTURE_MIN_FILTER, GL_TEXTURE_MAG_FILTER}) glTexParameteri(GL_TEXTURE_2D, p, GL_NEAREST); for (GLenum p : {GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T}) glTexParameteri(GL_TEXTURE_2D, p, GL_CLAMP_TO_EDGE);
-    hairKeep(); wearAll(); std::vector<Corner>().swap(S.v); std::vector<uint32_t>().swap(S.i); f.on = true;
+    hairKeep(); wearAll(); std::vector<Corner>().swap(S.v); std::vector<uint32_t>().swap(S.i); f.on = true; if (own::there()) headsLoad(), skinMake();      /* while loading, not when the first player with a head of their own comes */
 }
 static vec3 sentFrom;
 void Renderer::sendPeople(const Camera& cam) {      // matrices of everybody, before the shadows

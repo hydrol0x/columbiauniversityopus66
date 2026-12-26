@@ -30,6 +30,7 @@ struct Others {
     vec3 wander(const Stroll::Who& w, float* yaw);        // where a logged-out character is now
     bool any() const { return timed || !all.empty(); } bool clocked() const { return timed; }
     static Now between(const Guest& g, double t); Now shownNow(const Guest& g) const { return between(g, now - late); }
+const std::vector<int>& drawn() const { return drawnAs; }
 private:
     bool timed = false; double off_ = 0, aim_ = 0; float lateTo = .16f, jitter = .03f; int turn = 0; std::string navFile; std::unique_ptr<Nav> nav; std::vector<Figure> figs; std::vector<int> owner; std::vector<std::pair<float, Guest*>> order; std::vector<float> out; std::vector<int> drawnAs; struct Slot { int id = -1; }; std::vector<Slot> slots;
     void drive(Guest& g, const Now& n, float dt, bool first); void walkOn(Guest& g, bool plan, int& budget, float dt); bool free_(vec3 eye, vec3 p) const;

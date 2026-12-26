@@ -61,6 +61,7 @@ bool give(int k, const uint8_t* f, size_t n, int ready) {
 }
 void cooked(int k, const uint8_t* b, size_t n) { Done d; int32_t h[3]; if (n < 12) return; memcpy(h, b, 12); d.place = k; d.turn = h[0]; d.near = h[1]; d.good = h[2] == 0 && d.c.from(b + 12, n - 12); O.done.push_back(std::move(d)); }
 void drop(int k) { if (k < 0 || k >= PLACES) return; Place& p = O.place[k]; for (Body& b : p.b) free(b); if (p.hVao) glDeleteVertexArrays(1, &p.hVao), glDeleteBuffers(1, &p.hv), glDeleteBuffers(1, &p.hi); const int turn = p.turn + 1; p = Place(); p.turn = turn; }
+bool there() { return readMean(); }
 bool has(int k) { return k >= 0 && k < PLACES && O.place[k].file && !O.place[k].bad; }
 bool ready(int k) { return has(k) && O.place[k].b[0].on; }
 const vec3* tones(int k) { return has(k) && O.place[k].read ? (const vec3*)O.place[k].said.tone : nullptr; }
@@ -139,7 +140,8 @@ void Renderer::headsStep(const Camera& cam) {      // before anything of this fr
     if (headsNow) own::wait(); take();
     while (!O.done.empty()) { Done& d = O.done.front(); Place& p = O.place[d.place]; if (d.turn != p.turn || p.build < 0) { free(d.b); O.done.pop_front(); continue; } if (!d.good) { p.bad = true; O.done.pop_front(); continue; }
         if (d.step == 0 && !d.near) wig(d.place, d.c.form, d.at); const bool all = upload(d, p); if (all) { free(p.b[d.near]); p.b[d.near] = d.b; if (!d.near || !p.read) { p.said = std::move(d.c); p.said.v.clear(); p.said.i.clear(); p.said.skin.clear(); p.said.shape.clear(); p.said.colour = p.said.fold = p.said.hair = head::Levels(); p.read = true; } O.done.pop_front(); } bound = false; if (!headsNow) break; }
-    for (auto& d : people) if (d.head > 0 && own::ready(d.head - 1)) { const float z = length(d.at + vec3{0, 0, 1.6f * d.height} - cam.p) * k; d.headed = z < FARTHEST; if (d.headed && z < MIDDLE * 2) { Place& p = O.place[d.head - 1]; const double now = nowSeconds(); swings(p, d, headsNow ? 1 / 60.f : float(now - p.when), F.wind); p.when = now; if (!headsNow && z < MIDDLE * 1.5f) smallLife(d, d.head, std::fmod(now, 50000.), cam.p); } }
+    for (auto& d : people) if (d.head > 0 && own::has(d.head - 1) && O.place[d.head - 1].read) d.hair = uint8_t(O.place[d.head - 1].said.ready);
+    for (auto& d : people) if (d.head > 0 && own::ready(d.head - 1)) { const float z = length(d.at + vec3{0, 0, 1.6f * d.height} - cam.p) * k; d.headed = z < FARTHEST; if (d.capOn && O.place[d.head - 1].said.flags & head::COVERS) d.capOn = 0; if (d.headed && z < MIDDLE * 2) { Place& p = O.place[d.head - 1]; const double now = nowSeconds(); swings(p, d, headsNow ? 1 / 60.f : float(now - p.when), F.wind); p.when = now; if (!headsNow && z < MIDDLE * 1.5f) smallLife(d, d.head, std::fmod(now, 50000.), cam.p); } }
 }
 void Renderer::wig(int place, int form, const std::vector<V3>& at) {      // a ready head of hair, made for another skull, where the file brings none of its own
     Place& p = O.place[place]; p.hf[3] = 0; const int which = p.wig; (void)form; if (which < 0 || which >= int(gHair.size()) || gHair[size_t(which)].v[0].empty() || at.empty()) return;
