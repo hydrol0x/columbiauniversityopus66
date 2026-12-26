@@ -32,9 +32,9 @@ They are sorted by the fault behind them, so that a fault is mended at its cause
 | 56 | square of another brick in the court | mended again on panes60: whole red bricks as in the film, new picture to come |
 | 59 | black strip lying on the slabs | mended on panes60, seen in a picture |
 | 61 | lilac square on the concrete | mended on panes60, seen in a picture |
-| 71 | lilac slab and red rectangle on the grey floor | |
-| 77 | pale rectangle in the brick | |
-| 79 | black corner in the brick, odd line round the slab | |
+| 71 | lilac slab and red rectangle on the grey floor | mended on panes60, seen in a picture |
+| 77 | pale rectangle in the brick | mended on panes60, seen in a picture |
+| 79 | black corner in the brick, odd line round the slab | mended on panes60, seen in a picture |
 | 80 | black and grey bars before the window | |
 | 95 | granite band ends in the brick | |
 | 96 | granite slab under the planter wall changes colour | |
@@ -81,7 +81,7 @@ They are sorted by the fault behind them, so that a fault is mended at its cause
 | 58 | groove with rough filling, wall over the two doors | |
 | 60 | narrow shaft between planter and stairs, white steps | shaft covered; slit under the new slab left, in work |
 | 62 | granite block in front of the curved bench, open crack | crack gone; stub at the end of the seat left, in work |
-| 64 | coping runs through the louvre | |
+| 64 | coping runs through the louvre | mended on panes60, seen in a picture |
 | 86 | strut and stairs do not meet | |
 | 87 | wall ends without a return | |
 | 102 | balustrade and slabs beside the chapel overlap | |
@@ -117,12 +117,12 @@ They are sorted by the fault behind them, so that a fault is mended at its cause
 | 49 | paper with grey lines, glass edge | mended again on panes60, new picture to come |
 | 52 | air conditioners from below | mended again on panes60, new picture to come |
 | 55 | entrance of Pupin: plain frame, clean glass | mended on panes60, seen in a picture |
-| 63 | brick house with vents, yellow board | |
-| 65 | glass porch of Uris | |
-| 66 | card reader | |
-| 73 | entrance of Mudd, posters | |
-| 74 | sliding doors of Mudd | |
-| 75 | lights and ceiling under the canopy of Mudd | |
+| 63 | brick house with vents, yellow board | mended on panes60, seen in a picture |
+| 65 | glass porch of Uris | doors better, no more seen |
+| 66 | card reader | mended on panes60, seen in a picture |
+| 73 | entrance of Mudd, posters | mended on panes60, seen in a picture |
+| 74 | sliding doors of Mudd | doors right, frames too white, in work |
+| 75 | lights and ceiling under the canopy of Mudd | lamps flush, to be compared with the film |
 | 81 | corner of the canopy | |
 | 82 | plain grey wall | |
 | 83 | notice with grey lines, bare wall | |
@@ -156,10 +156,10 @@ They are sorted by the fault behind them, so that a fault is mended at its cause
 | No. | What is wrong | State |
 |---|---|---|
 | 19 | lamp post stands half on the kerb, no base or joint | lamp now behind the rail as in life, not yet seen in a picture |
-| 69 | table and seats stand in the wall, bench placed wrongly | |
-| 70 | lamp post floats beside its pier | |
-| 72 | emblem in the floor flat and coarse | built on panes60, not yet seen in a picture |
-| 78 | bin stands alone in the walk | |
+| 69 | table and seats stand in the wall, bench placed wrongly | mended on panes60, seen in a picture |
+| 70 | lamp post floats beside its pier | mended on panes60, seen in a picture |
+| 72 | emblem in the floor flat and coarse | ribs and cut letters after the film tour:676, new picture to come |
+| 78 | bin stands alone in the walk | mended on panes60, seen in a picture |
 | 88 | dark door off centre in its bay: check | built on panes60, not yet seen in a picture |
 | 92 | consoles below the sills coarse | built on panes60, not yet seen in a picture |
 | 97 | green bin: plain, tag floats | built on panes60, not yet seen in a picture |
@@ -179,7 +179,7 @@ They are sorted by the fault behind them, so that a fault is mended at its cause
 |---|---|---|
 | 35 | tub and clipped ball: coarse leaves | |
 | 44 | shrub with leaves in all colours, flat | mended on panes60, seen in a picture |
-| 67 | planter with yellow paper leaves, coarse grille | |
+| 67 | planter with yellow paper leaves, coarse grille | mended on panes60, seen in a picture |
 | 121 | ground cover lime green | |
 
 ## H. Buildings and areas that need more shape
@@ -203,7 +203,7 @@ They are sorted by the fault behind them, so that a fault is mended at its cause
 | No. | What is wrong | State |
 |---|---|---|
 | 17 | cellar windows on the south side of Mathematics Hall half in the lawn | mended on panes60, seen in a picture |
-| 76 | the noughts and ones are blue in reality | built on panes60, not yet seen in a picture |
+| 76 | the noughts and ones are blue in reality | mended on panes60, seen in a picture |
 | 94 | a wall is missing between Avery and Fayerweather | built on panes60, not yet seen in a picture |
 | 113 | path beside the steps leads to nothing (paving helper) | |
 | 137 | crossing at 116th Street: square left out of the yellow paint round the manhole (the paint itself is there in life) | built on panes60, not yet seen in a picture |
