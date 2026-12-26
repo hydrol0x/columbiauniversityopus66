@@ -25,7 +25,7 @@ void crown(Front& F, const std::vector<Bay>& B) {
 }
 void front(World& w, Front& F, float z0, const std::vector<Bay>& B, bool rich, bool shops) {
     const float L = F.len(), ga = F.ground(0), gc = F.ground(L); std::vector<float> X; for (auto& q : B) for (float x : xs(q)) if (x - SW > .15f && x + SW < L - .15f) X.push_back(x);
-    std::vector<Op> st, br, mid, up; for (int k = 0; k < 11; k++) for (float x : X) { const float h = H0 - P * k; Op o{x, SW, h - WH, h}; if (o.z0 < F.ground(x) + .7f) continue; (h < ZB ? st : h < Z2 ? br : h < Z1 ? mid : up).push_back(o); }
+    std::vector<Op> st, br, mid, up; for (int k = 0; k < 11; k++) for (float x : X) { const float h = H0 - P * k; Op o{x, SW, h - WH, h}; if (const float g = F.ground(x) + .72f; o.z0 < g) { if (h - g < 1.05f) continue; o.z0 = g; /* the lowest windows are shorter where the street has risen */ } (h < ZB ? st : h < Z2 ? br : h < Z1 ? mid : up).push_back(o); }
     float zs = z0; if (shops) { zs = std::max(ga, gc) + 3.75f; if (shopWall(w, 1059510, F.f, true)) { shopFloor(w, {1059510, F.f, z0, ga, gc, zs, M_LIMESTONE, ST}); for (size_t k = 0; k < st.size();) if (st[k].z0 < zs + .3f) st.erase(st.begin() + long(k)); else k++; } else zs = z0; }
     F.wall(0, L, zs, ZB, st, M_LIMESTONE, ST, .24f, 0, .52f); F.wall(0, L, ZB, Z2, br, BM, TAN, .2f); F.wall(0, L, Z2, Z1, mid, BM, TAN2, .2f); F.wall(0, L, Z1, ZF, up, rich ? T : BM, rich ? TC : CREAM, .22f);
     for (auto* v : {&st, &br, &mid, &up}) for (auto& o : *v) { F.win("win_dh", o, .13f, SH); F.trim(v == &st ? "tr_plain" : "tr_sill", o, TC); } F.aged(br, Z2, .45f, {160, 142, 124});

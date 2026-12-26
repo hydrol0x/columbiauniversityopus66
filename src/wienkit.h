@@ -74,7 +74,7 @@ inline void protos(World& w) {
     Proto p; p.name = "wn_balus"; p.nlod = 3; p.dist[0] = 14; p.dist[1] = 45; p.dist[2] = 420; p.radius = .7f; for (int l = 0; l < 3; l++) p.lod[l] = balusterMesh(l); w.addProto(std::move(p));
 }
 // ---- walls -----------------------------------------------------------------------------------------------------------------------
-struct Skin { Mat m = BRK; Tint t{137, 173, 189}; Tint ls{250, 247, 241}; };
+struct Skin { Mat m = BRK; Tint t{170, 162, 148} /* mixed red brown brick, as the President's House beside it (photographs of 2010, 2025 and 2026); it was slate violet before */; Tint ls{250, 247, 241}; };
 inline void frame(World& w, const Face& f) { w.st.frame({f.o.x, f.o.y, 0}, f.yaw); }
 inline void done(World& w) { w.st.tint = {}; w.st.frame({0, 0, 0}); }
 // diamond of stone let into the brick

@@ -7,6 +7,8 @@
 #include "masonry.h"
 #include "railkit.h"
 #include "lettering.h"
+#include "wallfit.h"
+#include "metaldoor.h"
 void plantRow(World& w, const char* species, vec2 a, vec2 b, float wd, float h, Tint t = {}, float z = -1e9f);      // area_shrubs.cpp
 namespace {
 const float D = 48.4f, ZG = 50.0f, ZP = 49.6f;                                    // Revson Plaza; ground storey and its terraces; landing before the doors
@@ -15,7 +17,7 @@ const float COPE = 91.05f, ENDS = 89.92f, ROOF = 89.98f, SHAFT = 94.05f, PENT = 
 const float XW = 160.45f, XE = 218.95f, YS = 27.35f, YC = 22.85f, YN = 45.35f, YT = 21.32f;     // outer faces: ledges of the end walls; mullions of the wings, the middle, the north; the shafts
 const float HF = .155f, HB = .255f, DP = .58f, SP = .08f, PNL = .27f;             // mullion: half its width in front and at the glass, depth of the glass, of the spandrels, of the panels at the corners
 const Mat PC = M_PRECAST, SA = M_SASH;
-const Tint CON{250, 250, 255}, BZ{74, 62, 54}, WOOD{50, 43, 40}, DARKJ{146, 140, 128}, BLIND{214, 212, 204}, TAN{255, 240, 248}, TERR{206, 200, 190};
+const Tint CON{255, 244, 252}, BZ{74, 62, 54}, WOOD{50, 43, 40}, DARKJ{146, 140, 128}, BLIND{214, 212, 204}, TAN{255, 240, 248}, TERR{206, 200, 190};
 Building* take(World& w, int bin) { Building* b = w.byBin(bin); if (b) b->hero = true; else fprintf(stderr, "sipa: missing BIN %d\n", bin); return b; }
 float roomSeed(Rng& g, int kind) {      // seed whose window shows: 0 nothing special, 1 a blind, 2 lamps on (the hashes of shadeGlass in facade.glsl)
     auto h = [](float p) { auto fr = [](float x) { return x - std::floor(x); }; p = fr(p * .1031f); p *= p + 33.33f; p *= p + p; return fr(p); };
@@ -262,6 +264,13 @@ void penthouse(World& w) {
     m.tint = {92, 92, 90}; for (int s = 1; s < 2; s++) { const float x = s ? XE - .5f : XW + .5f; for (float z : {.5f, 1.02f}) m.cyl({x, YS + .5f, ROOF + z}, {x, YN - .5f, ROOF + z}, .02f, .02f, 6, M_IRON, false); for (float y = YS + .5f; y < YN; y += 1.88f) m.cyl({x, y, ROOF}, {x, y, ROOF + 1.02f}, .02f, .02f, 6, M_IRON, false); } m.tint = {};
 }
 // ---- the podium towards Amsterdam Avenue (tour 960 to 966) and 118th Street (in no film: drawn to match) --------------------------------------------------------
+// The door from 118th Street, number 420 (Columbia's page calls it the main entrance; no picture): a pair of bronze coloured aluminium leaves in the opening the wall has, card reader, push plate, number and name beside it. Leaves, letters and lamp are guesses.
+void streetDoor(World& w, Wall& f, float a, float b, float z0, float z1, float yw, float d) {
+    auto& m = w.st; const float c = (a + b) / 2; f.off(); md::Spec s; s.name = "si_street"; s.w = b - a - .10f; s.h = z1 - z0 - .055f; s.leaves = 2; s.frame = .05f; s.stile = .09f; s.tint = {74, 64, 56}; s.trim = {60, 52, 46}; s.ware = md::PULL; s.rows = {{.26f, s.h - .11f, dk::PANE}}; s.seed = .44f; md::put(w, s, f.at(c, yw + d - .06f, z0), f.yaw);
+    f.on({150, 144, 134}); m.box({a, yw, z0 - .02f}, {b, yw + d, z0 + .004f}, M_CONCRETE, 8 | 16); m.tint = {58, 52, 48}; m.box({a - .25f, yw - .95f, z1 + .16f}, {b + .25f, yw, z1 + .30f}, SA, 8); m.tint = {188, 184, 172}; m.box({a - .15f, yw - .85f, z1 + .150f}, {b + .15f, yw - .05f, z1 + .162f}, M_PAINT, 8 | 32); f.off();
+    wf::reader(w, f.at(b + .32f, yw, z0 + 1.10f), f.yaw); wf::box(w, f.at(a - .34f, yw, z0 + 1.45f), f.yaw, .20f, .30f, .06f, {170, 172, 172}); light(w, f.at(c, yw - .45f, z1 + .05f), {1.f, .80f, .54f}, 520, 7);
+    f.on(); Type t; t.face = T_HELV; t.m = SA; t.cut = RAISED; t.depth = .02f; t.ink = {40, 38, 36}; t.cap = .26f; type(m, ahead(b + .95f, yw - .001f, z0 + 1.72f), "420", t); t.cap = .13f; t.align = -1; type(m, ahead(b + .62f, yw - .001f, z0 + 1.42f), "INTERNATIONAL AFFAIRS", t); f.off(); f.on(TAN);
+}
 void podium(World& w, Building* b) {
     auto& m = w.st; const float X = 148.45f, Y = 51.35f, FX = 147.7f, FY = 52.1f, yc = 23.7f, xe = 226.0f, zf = 47.15f, zt = 48.5f, z0 = 38.7f; const Tint BRZ{58, 52, 48};
     for (auto& s : b->surf) { float zh = -1e9f, xl = 1e9f, xh = -1e9f, yl = 1e9f, yh = -1e9f; for (auto& p : s.p) { zh = std::max(zh, p.z); xl = std::min(xl, p.x); xh = std::max(xh, p.x); yl = std::min(yl, p.y); yh = std::max(yh, p.y); }
@@ -273,14 +282,14 @@ void podium(World& w, Building* b) {
         for (auto& h : hs) { const float zz = std::min(h.z1, zf), d = h.k == 1 ? .22f : h.k == 3 ? .4f : .34f; m.tint = TAN; f.left(h.a, yw, h.a, yw + d, h.z0, zz); f.left(h.b, yw + d, h.b, yw, h.z0, zz); f.up(h.a, h.b, yw, h.a, h.b, yw + d, h.z0); f.down(h.a, h.b, yw, h.a, h.b, yw + d, zz);
             if (h.k == 0 || h.k == 2) { const int n = std::max(1, int((h.b - h.a) / 1.72f + .5f)); for (int k = 0; k < n; k++) f.put("si_tall", h.a + (h.b - h.a) * k / n, h.a + (h.b - h.a) * (k + 1) / n, yw + d - .12f, h.z0, zz, BRZ, hashf(k + int(h.a * 3), 7)); }
             else if (h.k == 1) { m.tint = BRZ; f.face(h.a, h.b, h.z0, zz, yw + d, M_DARK); const int n = int((zz - h.z0) / .115f); for (int i = 0; i < n; i++) { const float z = h.z0 + (zz - h.z0) * i / n; m.quad({h.a, yw + .05f, z}, {h.b, yw + .05f, z}, {h.b, yw + .16f, z + .10f}, {h.a, yw + .16f, z + .10f}, SA); } for (float x : {h.a, h.b - .06f}) m.box({x, yw + .02f, h.z0}, {x + .06f, yw + d, zz}, SA, 8); }
-            else { m.tint = {70, 74, 78}; f.face(h.a, h.b, h.z0, zz, yw + d, SA); m.tint = {40, 42, 44}; for (float x : {h.a + .02f, (h.a + h.b) / 2, h.b - .03f}) m.box({x - .012f, yw + d - .012f, h.z0}, {x + .012f, yw + d, zz}, SA, 8); for (float x : {(h.a + h.b) / 2 - .16f, (h.a + h.b) / 2 + .10f}) m.box({x, yw + d - .07f, h.z0 + 1.0f}, {x + .06f, yw + d, h.z0 + 1.1f}, SA, 8); } }
-        m.tint = {46, 42, 38}; for (float x = .9f; x < L; x += 1.22f) for (float z : {41.6f, 43.4f, 45.1f}) { bool in = false; for (auto& h : hs) in |= x > h.a - .1f && x < h.b + .1f && z > h.z0 - .1f && z < h.z1 + .1f; if (!in) m.box({x - .016f, yw - .003f, z - .016f}, {x + .016f, yw + .01f, z + .016f}, SA, 1 | 2 | 8 | 16 | 32); }
+            else if (h.b - h.a < 3 && zf > 47) streetDoor(w, f, h.a, h.b, h.z0, zz, yw, d); else { m.tint = {70, 74, 78}; f.face(h.a, h.b, h.z0, zz, yw + d, SA); m.tint = {40, 42, 44}; for (float x : {h.a + .02f, (h.a + h.b) / 2, h.b - .03f}) m.box({x - .012f, yw + d - .012f, h.z0}, {x + .012f, yw + d, zz}, SA, 8); for (float x : {(h.a + h.b) / 2 - .16f, (h.a + h.b) / 2 + .10f}) m.box({x, yw + d - .07f, h.z0 + 1.0f}, {x + .06f, yw + d, h.z0 + 1.1f}, SA, 8); } }
+        m.tint = {96, 90, 80}; for (float x = .9f; x < L; x += 1.22f) for (float z : {41.6f, 43.4f, 45.1f}) { bool in = false; for (auto& h : hs) in |= x > h.a - .1f && x < h.b + .1f && z > h.z0 - .1f && z < h.z1 + .1f; if (!in) m.cyl({x, yw - .0015f, z}, {x, yw + .01f, z}, .013f, .013f, 8, M_CONCRETE); }
         f.off(); };
     { Wall f(w, FX, FY, -PI / 2); const float L = FY - yc; side(f, L, {{FY - 46.8f, FY - 29.75f, 45.40f, zf, 0}, {FY - 29.7f, FY - 27.55f, 43.95f, 46.0f, 2}, {FY - 25.8f, FY - 23.95f, 43.75f, 46.0f, 1}}, {FY - 40.6f, FY - 34.6f, FY - 26.7f});
       f.on(); const float u = FY - 44.0f, yw = .75f; m.tint = {40, 40, 42}; wallPack(m, u, yw, 44.86f, .20f, .30f, .15f, {38, 38, 42});      // wall lamp; the red twin inlet of the sprinklers and its plate; a vent
       const float s = FY - 32.7f; m.tint = {176, 24, 26}; for (float x : {-.11f, .11f}) { m.cyl({s + x, yw, 41.02f}, {s + x * 1.5f, yw - .17f, 40.98f}, .05f, .06f, 12, M_CARPAINT); } m.tint = {150, 118, 60}; m.box({s - .22f, yw - .012f, 40.86f}, {s + .22f, yw, 41.16f}, SA, 8); m.tint = {48, 46, 44}; m.box({FY - 31.45f, yw - .02f, 40.75f}, {FY - 31.0f, yw, 41.05f}, SA, 8); f.off(); }
     { Wall f(w, xe, FY, PI); const float L = xe - FX; std::vector<Hole> h; auto H = [&](float a, float b, float q, float r, int k) { h.push_back({xe - b, xe - a, q, r, k}); }; H(150.2f, 162.0f, 45.4f, zf, 0); H(164.4f, 176.2f, 45.4f, zf, 0); H(178.6f, 181.0f, 41.02f, 43.3f, 3); H(183.4f, 195.2f, 45.4f, zf, 0); H(197.6f, 203.6f, 44.2f, 46.4f, 1); H(206.0f, 217.8f, 45.4f, zf, 0); side(f, L, h, {xe - 163.2f, xe - 177.4f, xe - 182.2f, xe - 196.4f, xe - 204.8f, xe - 219.0f});
-      m.tint = {150, 146, 140}; m.box({178.3f, FY - .75f, 40.4f}, {181.3f, FY + .35f, 41.02f}, M_CONCRETE, 16); }
+      m.tint = {236, 226, 212}; m.box({178.3f, FY - .75f, 40.4f}, {181.3f, FY + .32f, 41.02f}, M_CONCRETE, 16); }
     m.tint = {};
 }
 }  // namespace

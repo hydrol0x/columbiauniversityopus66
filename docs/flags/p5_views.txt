@@ -1,0 +1,26 @@
+# Views of docs/flags/P5.md (east of Amsterdam Avenue, 116th to 122nd Street)
+p501 overcast 303 -47 1.68 172 12 75
+p502 overcast 232 -104 1.68 85 14 75
+p503 overcast 289 -78.1 1.68 180 4 46
+p504 overcast 305 -8 1.68 172 18 80
+p505 overcast 291 -24.4 1.68 180 8 70
+p506 overcast 287.5 13 1.68 122 -14 75
+p507 overcast 300 176 1.68 182 14 70
+p508 overcast 268 294 1.68 125 18 75
+p509 overcast 291 206 1.68 150 22 72
+p510 overcast 186 294 1.68 75 22 78
+p511 overcast 145.6 295 1.68 -30 14 75
+p512 overcast 300 50 1.68 140 24 72
+p513 overcast 214 -97.5 1.68 90 2 70
+p514 overcast 213 -94 1.68 80 -30 75
+p515 overcast 255 -97.5 1.68 160 14 70
+p516 overcast 287.5 -92 1.68 124 -14 75
+p517 overcast 287.5 -32 1.68 124 -14 75
+p518 overcast 287.5 13 1.68 200 -6 70
+p519 overcast 287.5 40 1.68 215 -10 70
+p520 overcast 241 -97.5 1.68 90 -2 60
+p521 overcast 244 -97.5 1.68 60 0 60
+p522 overcast 259 -97.5 1.68 90 2 65
+p523 overcast 290.5 -61 1.68 180 2 60
+p524 overcast 287.5 -47 1.68 218 -14 75
+p525 overcast 172 140.8 1.68 70 6 80
