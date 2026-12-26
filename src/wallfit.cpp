@@ -60,6 +60,26 @@ void box(World& w, vec3 p, float yaw, float W, float H, float D, Tint t, float d
         b.tint = {}; }, false, true);
     low(w, n, p, yaw);
 }
+void pack(World& w, vec3 p, float yaw, bool on, Tint t) {
+    const std::string n = size("wf_pack", 0, 0, 0, t, on); if (w.proto(n) < 0) signProto(w, n, {9, 38, 420}, [=](MeshBuilder& b, int l) {
+        const float z = UP0, X = .170f, yb = -.110f; size_t v0 = b.v.size(); b.tint = t; if (l) b.box({-X, yb, z}, {X, .002f, z + .27f}, M_PAINT, 8); else { rbox(b, {-X, yb + .012f, z}, {X, .002f, z + .27f}, .012f, M_PAINT, 0, 8); rbox(b, {-X - .004f, yb, z - .004f}, {X + .004f, yb + .011f, z + .274f}, .004f, M_PAINT, 0); }      // the cast back and the lip of its door
+        if (!l) { b.cyl({0, -.055f, z + .27f}, {0, -.055f, z + .292f}, .019f, .017f, 14, M_PAINT, true); for (float s : {-1.f, 1.f}) { b.cyl({s * (X + .006f), yb + .004f, z + .045f}, {s * (X + .006f), yb + .004f, z + .075f}, .007f, .007f, 8, M_PAINT, true); for (float q : {.018f, .252f}) screw(b, s * (X - .010f), yb, z + q, .0045f, {128, 128, 126}, 0, .002f); } for (int i = 0; i < 6; i++) b.box({-X - .010f, -.092f + i * .014f, z + .06f}, {-X, -.087f + i * .014f, z + .21f}, M_PAINT, 2), b.box({X, -.092f + i * .014f, z + .06f}, {X + .010f, -.087f + i * .014f, z + .21f}, M_PAINT, 1); }      // the hub of the conduit, hinges, screws, cooling fins
+        skin(b, v0, 232);
+        // the glass: down its front and foot run prisms, near by as true ribs
+        const Mat G = on ? M_GLOBE : M_SASH; const Tint g = on ? Tint{255, 150, 62} : Tint{150, 160, 166}; const float x0 = -X + .012f, x1 = X - .012f; const vec2 q[4] = {{yb, .012f}, {-.216f, .020f}, {-.244f, .068f}, {yb, .250f}}; const int R = l ? 1 : 26;
+        for (int s = 0; s < 3; s++) for (int r = 0; r < R; r++) { const float a = mixf(x0, x1, float(r) / R), c = mixf(x0, x1, float(r + 1) / R), m = (a + c) / 2; const vec2 d = normalize(q[s + 1] - q[s]), o = vec2{-d.y, d.x} * (l ? 0 : .0035f); b.tint = g; auto P = [&](float x, vec2 v, float up) { return vec3{x, v.x + o.x * up, z + v.y + o.y * up}; };
+            if (l) b.quad(P(a, q[s], 0), P(c, q[s], 0), P(c, q[s + 1], 0), P(a, q[s + 1], 0), G); else { b.quad(P(a, q[s], 0), P(m, q[s], 1), P(m, q[s + 1], 1), P(a, q[s + 1], 0), G); b.tint = k(g, on ? .94f : .82f); b.quad(P(m, q[s], 1), P(c, q[s], 0), P(c, q[s + 1], 0), P(m, q[s + 1], 1), G); } }
+        b.tint = k(g, .9f); for (float x : {x0, x1}) { std::vector<vec3> e{{x, q[0].x, z + q[0].y}, {x, q[1].x, z + q[1].y}, {x, q[2].x, z + q[2].y}, {x, q[3].x, z + q[3].y}}; if (x < 0) std::reverse(e.begin(), e.end()); b.poly(e, G); }
+        if (!l) grime(b, -X, X, z - .45f, z, -.0012f, .28f, {60, 56, 48}, .001f); b.tint = {}; }, false, true);
+    low(w, n, p, yaw);
+}
+void bulkhead(World& w, vec3 p, float yaw, float W, float H, Tint t) {
+    const std::string n = size("wf_bulk", W, H, 0, t); if (w.proto(n) < 0) signProto(w, n, {8, 34, 260}, [=](MeshBuilder& b, int l) {
+        const float z = UP0, X = W / 2, Z = H / 2; const size_t v0 = b.v.size(); b.tint = t; if (l > 1) b.box({-X, -.075f, z - Z}, {X, .002f, z + Z}, M_PAINT, 8); else rbox(b, {-X, -.060f, z - Z}, {X, .002f, z + Z}, X * .42f, M_PAINT, l, 8); skin(b, v0, 232);
+        if (l < 2) { b.tint = {206, 204, 194}; rbox(b, {-X + .018f, -.092f, z - Z + .018f}, {X - .018f, -.050f, z + Z - .018f}, .028f, M_PLASTIC, l); }      // the lens, cloudy with age
+        if (!l) { b.tint = k(t, .5f); for (float s : {-1.f, 1.f}) screw(b, 0, -.060f, z + s * (Z - .009f), .0045f, k(t, .8f), 0, .002f); grime(b, -X, X, z - Z - .35f, z - Z, -.0012f, .26f, {60, 56, 48}, .001f); } b.tint = {}; }, false, true);
+    low(w, n, p, yaw);
+}
 void reader(World& w, vec3 p, float yaw) {
     if (w.proto("wf_reader") < 0) signProto(w, "wf_reader", {5, 18, 90}, [](MeshBuilder& b, int l) {
         const float z = UP0; b.tint = {52, 53, 55}; rbox(b, {-.0245f, -.006f, z - .076f}, {.0245f, .001f, z + .076f}, .002f, M_PAINT, l, 8); const size_t v0 = b.v.size(); b.tint = {24, 25, 27}; rbox(b, {-.0220f, -.0230f, z - .0735f}, {.0220f, -.006f, z + .0735f}, l ? .003f : .0055f, M_PAINT, l, 8); skin(b, v0, 232);

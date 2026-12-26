@@ -5,6 +5,7 @@
 #include "campus.h"
 #include "railkit.h"
 #include "masonry.h"
+#include "metaldoor.h"
 void airSpot(World& w, vec3 p, float yaw, float wide, float out);      // aircon.cpp
 namespace {
 const float XC = 58.1f, YC = -33.41f, ZG = 45.3f, ZB = 54.82f, ZC = 55.02f, ZD = 58.17f;                 // centre, below ground, top of brick, top of cornice, roof deck
@@ -189,7 +190,10 @@ void build(World& w) {
             float x = lx(f, q.c); const char* p = q.kind == '1' ? "bu_sash1" : q.kind == '2' ? "bu_sash2" : "bu_sash4"; bool door = q.kind == 'd' || q.kind == 's' || q.kind == 'e';
             if (!door) { bx(w, f, x - q.hw - .07f, x + q.hw + .07f, -.07f, .05f, q.z0 - .19f, q.z0 - .01f, M_LIMESTONE, SILL, 8); }
             if (q.kind == '1' || q.kind == 'q') leaf(f, p, x, RV - .03f, q.hw, q.z0, q.z1, q.bl); else if (q.kind == '2' || q.kind == '4') pair(f, x, RV - .03f, q.hw, q.z0, q.z1, p, q.bl, q.br); else if (q.kind == 'f') leaf(f, "bu_casement", x, RV - .03f, q.hw, q.z0, q.z1, q.bl);
-            else if (q.kind == 'd') { const float zt = 48.87f; for (int s = -1; s <= 1; s += 2) { bx(w, f, x + (s < 0 ? -q.hw : q.hw - .10f), x + (s < 0 ? -q.hw + .10f : q.hw), .0f, .16f, q.z0, q.z1, T, SASHC, 8); leaf(f, "bu_doorleaf", x + s * .3375f, .09f, .3325f, q.z0 + .02f, zt, LIT); } bx(w, f, x - q.hw + .1f, x + q.hw - .1f, .05f, .16f, zt, q.z1 - .06f, T, {226, 222, 206}, 8); { const float a = x - q.hw + .13f, c = x + q.hw - .13f, l = zt + .10f, h = q.z1 - .10f; for (int e = 0; e < 4; e++) bx(w, f, e == 1 ? c - .006f : a, e == 0 ? a + .006f : c, .044f, .06f, e == 3 ? h - .006f : l, e == 2 ? l + .006f : h, T, {176, 170, 152}, 1 | 2 | 8 | 16 | 32); w.put("txt_buell", fp(f, x, .05f, zt), f.yaw); }      // the board over the door (owner's film, 1068)
+            else if (q.kind == 'd') { const float zt = 48.87f; for (int s = -1; s <= 1; s += 2) { bx(w, f, x + (s < 0 ? -q.hw : q.hw - .10f), x + (s < 0 ? -q.hw + .10f : q.hw), .0f, .16f, q.z0, q.z1, T, SASHC, 8); }
+                { md::Spec d; d.name = "bu_north"; d.w = 1.35f; d.h = zt - q.z0 - .012f; d.frame = 0; d.stile = .125f; d.tint = SASHC; d.ware = md::NONE; d.hz = 1.06f; d.rows = {{.24f, d.h - .13f, dk::HOLE}};      // white, a tall pane in each leaf, long steel plates with levers, the bar behind the glass (owner's film, 1068)
+                  md::put(w, d, fp(f, x, .09f, q.z0), f.yaw, [&](MeshBuilder& m, int l) { if (l > 1) return; const size_t v0 = m.v.size(); for (float e : {-1.f, 1.f}) dk::lever(m, e * .066f, d.hz, e, l); dk::steelOf(m, v0); m.tint = {}; }); }
+                bx(w, f, x - q.hw + .1f, x + q.hw - .1f, .05f, .16f, zt, q.z1 - .06f, T, {226, 222, 206}, 8); { const float a = x - q.hw + .13f, c = x + q.hw - .13f, l = zt + .10f, h = q.z1 - .10f; for (int e = 0; e < 4; e++) bx(w, f, e == 1 ? c - .006f : a, e == 0 ? a + .006f : c, .044f, .06f, e == 3 ? h - .006f : l, e == 2 ? l + .006f : h, T, {176, 170, 152}, 1 | 2 | 8 | 16 | 32); w.put("txt_buell", fp(f, x, .05f, zt), f.yaw); }      // the board over the door (owner's film, 1068)
                  bx(w, f, x - q.hw + .1f, x + q.hw - .1f, .02f, .16f, q.z1 - .07f, q.z1, T, SASHC, 8); bx(w, f, x - q.hw + .1f, x + q.hw - .1f, .035f, .16f, zt - .01f, zt + .06f, T, SASHC, 8); }
             else if (q.kind == 's') {      // boarded, painted white over and over; a small light, a steel lever, a green kick plate, two lights above (sept 662)
                 const float zt = 48.56f, hw = q.hw - .1f, y = .07f; for (int s = -1; s <= 1; s += 2) { bx(w, f, x + s * (q.hw - .05f) - .05f, x + s * (q.hw - .05f) + .05f, .0f, .16f, q.z0, q.z1, T, SASHC, 8); bx(w, f, x + s * (q.hw - .11f) - .012f, x + s * (q.hw - .11f) + .012f, .045f, .16f, q.z0, zt, T, SASHC, 8); }

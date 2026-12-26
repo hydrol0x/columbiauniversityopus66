@@ -10,6 +10,7 @@
 #pragma once
 #include "wallfit.h"
 #include "doorkit.h"
+#include "metaldoor.h"
 #include "lettering.h"
 #include "rooms.h"
 #include "campus.h"
@@ -240,7 +241,7 @@ inline void base(World& w, const Spec& s) {
             float y = a.y - sl; if (mid && k == s.door) { std::vector<Op> c0, c1; for (auto& o : cel) (o.x < f.len / 2 ? c0 : c1).push_back(o); wall(b, l, f.len / 2 - gap, s.foot[k], -1.04f, y, c0, .30f, L); wall(b, f.len / 2 + gap, r, s.foot[k], -1.04f, y, c1, .30f, L); } else wall(b, l, r, st ? -1.46f : s.foot[k], -1.04f, y, cel, .30f, L); for (auto& o : cel) { b.quad({o.x - o.hw, y + .30f, o.z0}, {o.x + o.hw, y + .30f, o.z0}, {o.x + o.hw, y + .30f, o.z1}, {o.x - o.hw, y + .30f, o.z1}, M_DARK); int nb = o.hw > .6f ? 7 : 5; for (int i = 0; i < nb; i++) { float x = o.x - o.hw + o.hw * 2 * (i + .5f) / nb; b.cyl({x, y + .03f, o.z0}, {x, y + .03f, o.z1}, .014f, .014f, 4, M_IRON, false); } const int nh = std::max(2, int((o.z1 - o.z0) / .21f + .5f)); for (int i = 0; i < nh; i++) { float z = o.z0 + (o.z1 - o.z0) * (i + .5f) / nh; b.cyl({o.x - o.hw, y + .03f, z}, {o.x + o.hw, y + .03f, z}, .014f, .014f, 4, M_IRON, false); } }
             if (!st) continue; y = a.y - lo; l = x0 - (mid ? -lo : first ? sl : lo); r = x1 + (mid ? -lo : last ? sl : lo); size_t v0 = b.v.size(); bool dr = mid && k == (s.door + 2) % 4; if (dr) str.push_back({f.len / 2, s.zf - 47.62f - 5.95f, -3.02f, .95f, 0}); wall(b, l, r, s.foot[k], -2.05f, y, str, .30f, L); float ch = .62f, zz = s.zf + s.foot[k], ph = zz / ch - std::floor(zz / ch); for (size_t i = v0; i < b.v.size(); i++) { b.v[i].ex[3] = uint8_t(ch * 100); b.v[i].ex[1] = uint8_t(ph * 255); }
             for (auto& o : str) if (o.hw < .9f) { w.put("win_dh", fp(f, o.x, y + .24f, s.zf + (o.z0 + o.z1) / 2), f.yaw, o.hw, (o.z1 - o.z0) / 2, s.sash, 1, rng.f()); ledge(b, o.x - o.hw - .06f, o.x + o.hw + .06f, {{0, o.z0 - .16f}, {.05f, o.z0 - .15f}, {.06f, o.z0 - .01f}}, L, y); }
-            if (dr) { float d = y + .26f; b.tint = {58, 60, 58}; b.box({f.len / 2 - .95f, d, -5.85f}, {f.len / 2 + .95f, d + .05f, -3.10f}, M_PAINT, 8); for (int i = 0; i < 9; i++) b.box({f.len / 2 - .8f, d - .03f, -4.05f + i * .09f}, {f.len / 2 + .8f, d, -4.0f + i * .09f}, M_PAINT, 8); b.box({f.len / 2 - .02f, d - .02f, -5.8f}, {f.len / 2 + .02f, d, -4.15f}, M_IRON, 8); b.tint = s.stone; }
+            if (dr) { const float d = y + .26f, zl = -3.80f; const vec3 o = fp(f, f.len / 2, d, s.zf - 5.85f); md::steel(w, o, f.yaw, 1.90f, zl + 5.85f, 2, {58, 60, 58}); wf::louvre(w, {o.x, o.y, s.zf + zl}, f.yaw, 1.90f, -3.10f - zl, .085f, .10f, {58, 60, 58}, 2, .05f); b.tint = s.stone; }      // the service door on Broadway: two leaves of steel, a louvre over them
         }
         if (st && !s.street[(k + 3) % 4]) { std::vector<vec2> q; for (int j = k; s.street[j % 4] && j < k + 4; j++) { auto p = facePath(side(s, j % 4), sideLine(s, j % 4, false)).p; q.insert(q.end(), p.begin() + (j > k), p.end()); } { const size_t e = q.size() - 1; q[0] = q[0] - normalize(q[1] - q[0]) * (sl + .003f); q[e] = q[e] + normalize(q[e] - q[e - 1]) * (sl + .003f); } b.frame({0, 0, s.zf}); run(b, q, false, {{lo, -2.06f}, {lo + .05f, -2.04f}, {lo + .05f, -1.92f}, {lo + .09f, -1.89f}, {lo + .20f, -1.78f}, {lo + .32f, -1.72f}, {lo + .34f, -1.70f}, {lo + .34f, -1.50f}, {lo + .31f, -1.47f}, {sl, -1.45f}}, 0, L); }
     }
