@@ -44,6 +44,7 @@ void hospitalHoles(World& w) { paveHoles(w, 148, -416, 352, -196, 60);
     turn({"sidewalk"}, "brick", {{117.6f, -194.4f}, {123.6f, -194.4f}, {123.6f, -187.4f}, {117.6f, -187.4f}}); turn({"hex", "granite", "paver"}, "sidewalk", {{114.2f, -108.2f}, {123.7f, -108.2f}, {123.7f, -101.8f}, {114.2f, -101.8f}});
     for (const char* n : {"ivy", "litter", "mulch"}) { std::vector<SurfTri> i, o; split(w.ground[n], {{78.9f, -157.15f}, {83.55f, -152.5f}, {81.0f, -152.4f}, {78.9f, -154.6f}}, i, o); w.ground[n].swap(o); for (auto& t : i) for (vec3* q : {&t.a, &t.b, &t.c}) q->z = 39.469f; auto& b = w.ground["brick"]; b.insert(b.end(), i.begin(), i.end()); }      // before Hamilton's steps the bed is cut back 1.5 m further than the survey has it, bins stand there (sept 394 to 402, tour 1392)
     turn({"yard"}, "lawn", {{312.4f, -385.4f}, {335.2f, -385.4f}, {328.7f, -359.8f}, {312.4f, -359.8f}});      // terrace of the eastern house at 113th Street, behind its wall (b_enclave.cpp); lawn is a guess
+    turn({"lawn", "leafbed"}, "concrete", {{250.6f, -558.5f}, {252.8f, -558.5f}, {252.8f, -541.7f}, {250.6f, -541.7f}});      // to the door of Diocesan House from the drive
     turn({"yard"}, "lawn", {{300.f, -388.2f}, {335.9f, -388.2f}, {348.9f, -440.f}, {322.f, -440.f}});      // beside the apse, behind the fence that goes on along the Drive
     turn({"lawn"}, "bedsoil", {{-73.6f, -188.7f}, {-50.8f, -188.7f}, {-50.8f, -186.45f}, {-73.6f, -186.45f}});      // bark before the lawn's fence opposite Lerner (sept 190; area_sitwalls.cpp)
     

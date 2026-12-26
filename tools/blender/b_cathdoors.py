@@ -8,7 +8,7 @@ from b_cathedral import *
 W, H = 1.49, 5.35
 X = [(-.375, -.045), (.060, .395)]                                    # the two columns, as parts of the width from the middle
 Z = [(.842, .958), (.702, .813), (.566, .679), (.431, .544), (.300, .413), (.168, .275), (.048, .151)]      # rows from the top, as parts of the height
-def bronze(): return mat("BRONZE", (74, 88, 82))
+def bronze(): return mat("BRONZE", (60, 70, 66))
 def vine(G, p, q, seed, r=.042):
     """a stem that swings from side to side, a leaf in every bend and grapes over against it"""
     rs = np.random.RandomState(seed); p, q = V(*p), V(*q); d = q - p; L = np.linalg.norm(d); d = d / L; s = V(d[2], 0, -d[0]); n = max(2, int(L / .135)); P = [p + d * L * i / (2 * n) + s * (r * .55 * math.sin(i * PI / 2)) for i in range(2 * n + 1)]; G.tube(P, .0075, .006, sp=3)
@@ -58,7 +58,9 @@ def leaf():
         for p, q in zs:
             for u, v in X: cbox(b, ((u + v) / 2, y1 + .0005, (p + q) / 2), ((v - u) / 2, .027, (q - p) / 2))
         for a, c in Z:      # the ground of each panel as a plate of its own: its corners lie in the open and not under the frame, where their shade was black
+            b.mat(mat("VERDIGRIS", (112, 112, 108)))
             for u, v in X: cbox(b, ((u + v) / 2, -.0335, (a + c) / 2), ((v - u) / 2 - .010, .006, (c - a) / 2 - .0028))
+        b.mat(bronze())
         if l == 0:
             for a, c in Z:      # a thin roll round every panel, standing over the frame
                 for u, v in X:
