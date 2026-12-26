@@ -49,7 +49,7 @@ void build(World& w) {
         w.st.box({-200.3f, 324.5f, 176}, {-197.3f, 327.5f, 178.6f}, M_PAINT, 16 | 32); hip(-200.6f, -197.0f, 324.2f, 327.8f, 178.6f, 1.5f, 2.0f); w.st.cyl({-198.8f, 326, 180.5f}, {-198.8f, 326, 184}, .16f, .04f, 6, M_IRON); w.st.tint = {}; }
     // the canted bays and small loggias low on the shaft
     { Fr F(w, 1, -190.3f); F.box(311.2f, 316.0f, -.35f, .1f, 65.2f, 66.4f, SM, LIM, NB); F.box(341.4f, 347.0f, -.35f, .1f, 65.2f, 66.4f, SM, LIM, NB); }
-    for (size_t k = v0; k < w.st.v.size(); k++) if (w.st.v[k].mat == M_SCHIST) { w.st.v[k].u *= 1.5f; w.st.v[k].v *= 1.5f; } p3::refectoryWing(w); fprintf(stderr, "Claremont Hall: %zu static triangles\n", (w.st.i.size() - t0) / 3);
+    for (size_t k = v0; k < w.st.v.size(); k++) if (w.st.v[k].mat == M_SCHIST) { /* units of a brick's size in light mortar, black, grey and pale mixed (photographs of March 2026) */ w.st.v[k].u *= 2.6f; w.st.v[k].v *= 3.1f; w.st.v[k].ex[1] = un::MORTAR; } p3::refectoryWing(w); fprintf(stderr, "Claremont Hall: %zu static triangles\n", (w.st.i.size() - t0) / 3);
 }
 static Own reg({1086559}, build);
 }

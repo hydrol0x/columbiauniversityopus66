@@ -82,3 +82,9 @@ p48a overcast -118 463.3 1.7 75 0 60
 p49a overcast 92 466 1.7 50 6 70
 p50a overcast -33 386.5 1.7 90 6 70
 p50b overcast -29 389.6 1.7 125 4 70
+p07b overcast -193 224 1.7 90 16 40
+p09d overcast 6.0 231.8 3.2 128 18 40
+p10d overcast -70.9 222 1.7 90 26 30
+p11c overcast 26.15 226 1.8 90 26 44
+p24h overcast 42.7 305.5 1.7 60 10 30
+p28b overcast -171.4 219 1.7 90 30 26

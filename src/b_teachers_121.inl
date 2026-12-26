@@ -5,7 +5,7 @@
 float gzAt(World& w, Fr& F, float a, float y = -.9f) { const vec3 p = F.at(a, y, 0); return w.groundZ(p.x, p.y); }
 void parts121(World& w) {
     { GW g; g.L = {.86f, .86f}; g.M = {.36f}; g.R = {{0, 1.74f}, {1.82f, 2.16f, BLIND}}; g.jamb = .32f; g.top = .20f; g.bot = .08f; g.tooth = 0; g.sash = 1; g.st = {168, 142, 126}; g.fr = PINK; g.bl = PINK; g.fw = .06f; g.rev = .30f; g.sillOut = .05f; g.yf = -.012f; G(w, "tm_pair", g); }
-    { GW g; g.L = {.50f, .50f, .50f}; g.M = {.13f}; g.R = {{0, 1.30f}, {1.43f, 1.82f, BLIND}}; g.jamb = .06f; g.top = .06f; g.bot = .04f; g.tooth = 0; g.sash = 1; g.st = {120, 101, 90}; g.fr = PINK; g.bl = PINK; g.fw = .045f; g.rev = .22f; g.sillOut = 0; g.yf = 0; G(w, "tm_tri", g); g.R = {{0, 1.30f, BLIND}, {1.43f, 1.82f, BLIND}}; g.bl = {200, 142, 122}; G(w, "tm_trib", g); g.R = {{0, .98f}}; g.top = 0; g.bl = PINK; G(w, "tm_tri2", g); }
+    { GW g; g.L = {.50f, .50f, .50f}; g.M = {.13f}; g.R = {{0, 1.30f}, {1.43f, 1.82f, BLIND}}; g.jamb = .06f; g.top = .06f; g.bot = .04f; g.tooth = 0; g.sash = 1; g.st = {120, 101, 90}; g.fr = PINK; g.bl = {158, 128, 112}; g.fw = .045f; g.rev = .22f; g.sillOut = 0; g.yf = 0; G(w, "tm_tri", g); g.R = {{0, 1.30f, BLIND}, {1.43f, 1.82f, BLIND}}; g.bl = {146, 112, 98}; G(w, "tm_trib", g); g.R = {{0, .98f}}; g.top = 0; g.bl = {158, 128, 112}; G(w, "tm_tri2", g); }
     { GW g; g.L = {.72f, .72f}; g.M = {.17f}; g.R = {{0, 1.34f}, {1.48f, 1.90f}}; g.jamb = .16f; g.top = .26f; g.bot = .08f; g.tooth = .15f; g.th = .34f; g.sash = 1; g.st = {150, 126, 112}; g.fr = PINK; g.rev = .24f; g.sillOut = .06f; G(w, "tm_fl", g); }
 }
 // blocks with a rough face: a coarse net pushed out by a few centimetres, sharp drafts at the joints

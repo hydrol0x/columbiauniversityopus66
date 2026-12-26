@@ -35,7 +35,7 @@ void refectoryWing(World& w) {
       for (float e : {-1.f, 1.f}) { const float a = c + e * h; vec3 p0{a, Y, 33.6f}, p1{a, .1f, 33.6f}, p2{a, .1f, 44.8f}, p3_{a, Y, 44.8f}; if (e > 0) G.slab(p0, p1, p2, p3_, N.m, N.t); else G.slab(p1, p0, p3_, p2, N.m, N.t); }
       // stone field round the lower window and the little battlemented shelf over it
       for (float e : {-1.f, 1.f}) G.box(c + e * 1.42f - .24f, c + e * 1.42f + .24f, Y - .16f, Y + .02f, 36.7f, 39.75f, SM, ST, 8); G.box(c - 1.66f, c + 1.66f, Y - .18f, Y + .02f, 36.45f, 36.8f, SM, ST, 0); G.box(c - 1.66f, c + 1.66f, Y - .34f, Y + .02f, 39.55f, 39.75f, SM, STL, 0); G.mould(c - 1.62f, c + 1.62f, {{0, -.22f}, {.10f, -.10f}, {.22f, 0}, {.22f, .10f}, {.14f, .14f}}, 39.75f, SM, ST, Y - .18f, .2f); G.box(c - 1.72f, c + 1.72f, Y - .34f, Y - .18f, 39.88f, 40.25f, SM, ST, 0); crenels(G, c - 1.72f, c + 1.72f, 40.25f, .26f, .40f, .24f, STL, Y - .36f, .20f); }
-    for (size_t k = v0; k < b.v.size(); k++) if (b.v[k].mat == M_SCHIST) { b.v[k].u *= 1.10f; b.v[k].v *= 1.85f; } coursed(w, i0, .42f); b.tint = {}; b.frame({0, 0, 0});
+    for (size_t k = v0; k < b.v.size(); k++) if (b.v[k].mat == M_SCHIST) { b.v[k].u *= 1.05f; b.v[k].v *= 2.05f; b.v[k].ex[1] = un::MORTAR; } coursed(w, i0, .42f); b.tint = {}; b.frame({0, 0, 0});
 }
 void claremontDoor(World& w, Fr& F) {
     auto& b = w.st; const Tint BR{222, 230, 232}, CS{226, 220, 208}, NAVY{29, 31, 38}, WT{226, 226, 220}; auto gz = [&](float a, float y) { const vec3 p = F.at(a, y, 0); return w.groundZ(p.x, p.y); };
