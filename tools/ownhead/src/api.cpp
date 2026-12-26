@@ -23,7 +23,7 @@ OUT void own_smile(int on) { P->wish = on; P->smile = on < 0 ? smiles(*P) : on; 
 OUT void own_choose(double lighter, int style) { P->lighter = clamp(lighter, -1., 1.); P->style = style; hair_ = beard_ = glasses_ = Thing(); }      // then the steps from the colour (2) on once more
 OUT int own_step(int k) {      // one after the other; 0 when there is none left
     Person& s = *P; switch (k) {
-    case 0: if (s.wish < 0) s.smile = smiles(s); solveShape(s); return 1; case 1: warpFree(s); if (s.smile) mouthEven(s, s.V); findSkull(s); return 1; case 2: colour(s); return 1; case 3: atRest(s); return 1; case 4: makeHair(s, hair_); return 1; case 5: makeBeard(s, beard_); return 1; case 6: makeGlasses(s, glasses_); return 1; case 7: finish(s, colr, fold_); return 1; } return 0;
+    case 0: s.smile = s.wish < 0 ? smiles(s) : s.wish; jawToEdge(s); solveShape(s); return 1; case 1: warpFree(s); if (s.smile) mouthEven(s, s.V); findSkull(s); fitEars(s); return 1; case 2: colour(s); return 1; case 3: atRest(s); return 1; case 4: makeHair(s, hair_); return 1; case 5: makeBeard(s, beard_); return 1; case 6: makeGlasses(s, glasses_); return 1; case 7: finish(s, colr, fold_); return 1; } return 0;
 }
 static int size_ = 0; OUT int own_size() { return size_; }      // of what own_get gave last, in bytes
 template<class T> static const void* give(const Vec<T>& v) { size_ = (int)(v.size() * sizeof(T)); return v.data(); }

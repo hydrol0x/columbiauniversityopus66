@@ -65,6 +65,9 @@ void findGlasses(Person& s) {
     parts(s, g, f, wl, wr);
     through(s, g); g.on = true; Vec<double> lo(g.w.begin(), g.w.end()); tell("glasses: rings %.2f %.2f %.2f mean %.2f%s, over the nose %.2f, plane %.1f mm, %.1f aside, %.0f crooked, bent %.1f; wide %.0f high %.0f thick %.1f %.1f %.1f", g.side[0], g.side[1], both, g.mean, g.filled ? " filled" : "", g.nose, g.d * 1000, g.yc * 1000, g.roll / DEG, g.wrap, (g.r[0] + g.r[NA / 2]) * 1000, (g.r[NA / 4] + g.r[NA * 3 / 4]) * 1000, middle(lo, 10) * 1000, middle(lo) * 1000, middle(lo, 90) * 1000); g.E = f;
 }
+#ifdef LABDBG
+#include "/work/fuzz/glasses_dbg.inc"
+#endif
 static void sheetOver(Img& o, const V3& a, const V3& b, const V3& c, const V3& d) { auto put = [&](int x, int y, double, double, double) { o.at(x, y) = 1; }; fillTriangle(o.w, o.h, &a.x, &b.x, &c.x, put); fillTriangle(o.w, o.h, &a.x, &c.x, &d.x, put); }
 Img glassMask(Person& s) {
     findGlasses(s); Specs& g = s.specs; int N = s.N; Img o(N, N); if (!g.on) return o; auto px = [&](double y, double z) { return s.cam.to(g.at(y, z)); }; const double m = .0013;
@@ -103,6 +106,9 @@ static Vec<double> stations(const Specs& g, int K) {      // where the corners o
 }
 void makeGlasses(Person& s, Thing& t) {
     if (!s.specs.on) findGlasses(s);
+#ifdef LABDBG
+    show(s, s.specs);
+#endif
     Specs& g = s.specs; if (!g.on) return; t = Thing(); t.on = true; auto E = [&](V3 p) { return toEngine(p, s.nodded); }; auto at = [&](double y, double z, double o = 0) { return E(g.at(y, z, o)); };
     // which half is seen better, and the colours along it
     V3 e = unit(s.cam.eye() - g.O); double side = dot(e, g.A) / std::max(.2, dot(e, g.F)); Img In = s.lin; for (size_t i = 0; i < In.n(); i++) for (int k = 0; k < 3; k++) In.a[i * 3 + k] *= (float)std::exp(s.hgain[k]); auto look = [&](double y, double z, float* c) { V3 u = s.cam.to(g.at(y, z)); sample(In, u.x, u.y, c); }; auto lum = [](const float* c) -> double { return std::log(std::max((c[0] + c[1] + c[2]) / 3, .002f)); };

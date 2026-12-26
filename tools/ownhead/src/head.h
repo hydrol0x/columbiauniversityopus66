@@ -53,9 +53,9 @@ struct Person {
     V3 pt(int k) const { return {p[k][0], p[k][1], p[k][2]}; } double wide() const; double tall() const;
 };
 // fit.cpp
-void solveShape(Person& s, const double* sd = nullptr); Places shapeOf(const Vec<double>& ci, const Vec<double>* ce); Places atPoints(const Places& V); void warpFree(Person& s);
+void jawToEdge(Person& s); void solveShape(Person& s, const double* sd = nullptr); Places shapeOf(const Vec<double>& ci, const Vec<double>* ce); Places atPoints(const Places& V); void warpFree(Person& s);
 // shape.cpp
-Places normals(const Places& V); void spread(Vec<double>& x, int c, const Vec<double>& keep, int turns); void ball(const Places& V, int side, V3& c, double& R); void depthOf(Person& s); void findSkull(Person& s); void beardZone(Person& s); void atRest(Person& s, double keep = .65); Places engine(const Places& V, double nodded, V3* pivot, Places* lashes, bool narrow = false);
+Places normals(const Places& V); void spread(Vec<double>& x, int c, const Vec<double>& keep, int turns); void ball(const Places& V, int side, V3& c, double& R); void depthOf(Person& s); void findSkull(Person& s); void fitEars(Person& s); void beardZone(Person& s); void atRest(Person& s, double keep = .65); Places engine(const Places& V, double nodded, V3* pivot, Places* lashes, bool narrow = false);
 extern const int LIDS[2][16], RINGS[2][5], INNER[20], OUTER[20], BROWS[2][10];
 Img region(const Person& s, const int* list, int n, bool hull);      // a piece of the face in the framed picture
 // segment.cpp
