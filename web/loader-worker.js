@@ -27,5 +27,6 @@ onmessage = async e => {
       out = pack(a);
     } else out = bytes;
   } catch (x) { error = String(x && x.message || x); }
+  if (out !== bytes) try { bytes.buffer.transfer?.(0); more?.buffer.transfer?.(0); } catch { /* an older browser gives it back later */ }
   postMessage({id, out, error}, out ? [out.buffer] : []); if (out !== bytes) done(bytes); if (more) done(more);
 };

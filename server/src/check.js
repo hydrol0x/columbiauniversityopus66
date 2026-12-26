@@ -49,8 +49,8 @@ export function checkSchool(id) { if (!schoolIds.has(id)) refuse("Please choose 
 // ---- looks ----
 
 const WEAR = ["hood", "bag", "coat", "jacket", "scarf", "tote", "sling", "muffs", "vest"];
-const NUMBERS = { body: [0, 7, 0], hair: [0, 1, 0], outfit: [0, 2, 0], cap: [0, 2, 0], low: [0, 6, 0] }, MAYBE = { style: [0, 5], over: [3, 5], denim: [0, 1] } /* left out where missing: the engine then chooses */, SIZES = { height: [.8, 1.2, 1], wide: [.8, 1.3, 1] };      // least, most, when missing
-const COLOURS = { hairC: "2a2422", skin: "c08a6a", top: "1a1b1e", legs: "45608a", shoes: "c9c6be", bagC: "1b1c1f", capC: "733042", skirt: "1c1d20" };
+const NUMBERS = { body: [0, 7, 0], hair: [0, 15, 0], outfit: [0, 2, 0], cap: [0, 2, 0], low: [0, 6, 0] }, MAYBE = { style: [0, 5], over: [3, 5], denim: [0, 1], glasses: [0, 5] } /* left out where missing: the engine then chooses */, SIZES = { height: [.8, 1.2, 1], wide: [.8, 1.3, 1] };      // least, most, when missing
+const COLOURS = { hairC: "2a2422", skin: "c08a6a", top: "1a1b1e", legs: "45608a", shoes: "c9c6be", bagC: "1b1c1f", capC: "733042", skirt: "1c1d20" }, MAYBE_COLOURS = ["glassC"];
 // Always gives a whole look: a number out of range is moved into it, what makes no sense becomes the usual value, other keys are dropped.
 // "face" is not taken from here: only the server says which face somebody has.
 export function checkLook(look) {
@@ -60,6 +60,7 @@ export function checkLook(look) {
     for (const k in MAYBE) if (typeof look[k] === "number" && Number.isFinite(look[k])) out[k] = Math.round(num(look[k], [...MAYBE[k], 0]));
     for (const k in SIZES) out[k] = Math.round(num(look[k], SIZES[k]) * 1000) / 1000;
     for (const k in COLOURS) out[k] = typeof look[k] === "string" && /^[0-9a-f]{6}$/i.test(look[k]) ? look[k].toLowerCase() : COLOURS[k];
+    for (const k of MAYBE_COLOURS) if (typeof look[k] === "string" && /^[0-9a-f]{6}$/i.test(look[k])) out[k] = look[k].toLowerCase();
     out.wear = Array.isArray(look.wear) ? WEAR.filter(w => look.wear.includes(w)) : [];
     out.face = null;
     return out;
@@ -147,4 +148,14 @@ export function checkResult(b) {
         v: 1, gpu: b.gpu, screen: row(b.screen, 3, (v, i) => i < 2 ? whole(v, 100, 20000) : num(v, .25, 10, 2)), browser: b.browser, tier: whole(b.tier, 0, 2), drawn: row(b.drawn, 2, v => whole(v, 16, 20000)),
         lines: num(b.lines, 0, 1, 2), left: whole(b.left, 0, 7), places: Object.fromEntries(PLACES.map(p => [p, row(b.places[p], 4, v => num(v, 0, 60000, 1))])), load: num(b.load, 0, 7200, 1), mb: num(b.mb, 0, 4000, 1), kept: b.kept, trial: b.trial === null ? null : row(b.trial, 3, v => num(v, 0, 1e6, 1)),
     };
+}
+
+// What "Send what went wrong" sends (web/start.js): the last things that went wrong in one tab, at most three. The words are those of the program, never of the player; again exactly this and nothing else.
+const STAGES = ["start", "download", "world", "programs", "picture", "walk"];
+export const isFault = b => Object.hasOwn(b, "faults");
+export function checkFault(b) {
+    const no = () => refuse("This could not be read. Please load the page again."), only = (o, keys) => o !== null && typeof o === "object" && !Array.isArray(o) && Object.keys(o).length === keys.length && keys.every(k => Object.hasOwn(o, k)) || no();
+    const text = (v, most) => typeof v === "string" && v.length <= most && /^[\x20-\x7e]+$/.test(v) ? v : no(), num = (v, lo, hi, places) => typeof v === "number" && v >= lo && v <= hi ? +v.toFixed(places) : no();
+    only(b, ["v", "gpu", "browser", "faults"]); if (b.v !== 1 || typeof b.browser !== "string" || !BROWSER.test(b.browser) || !Array.isArray(b.faults) || b.faults.length < 1 || b.faults.length > 3) no();
+    return { v: 1, gpu: text(b.gpu, 160), browser: b.browser, faults: b.faults.map(f => { only(f, ["words", "stage", "tier", "share", "took"]); if (!STAGES.includes(f.stage) || ![0, 1, 2].includes(f.tier)) no(); return { words: text(f.words, 200), stage: f.stage, tier: f.tier, share: num(f.share, .3, 1, 2), took: num(f.took, 0, 1e6, 1) }; }) };
 }

@@ -8,9 +8,15 @@ layout(location = 0) in uvec4 aF; vec3 aP; const vec4 aN = vec4(0., 0., 1., 0.),
 void corner() { aP = vec3(vec2(ivec2(aF.w & 63u, aF.w >> 6u & 63u) - ivec2(32, 16)) * 256. + vec2(aF.xy) / 256., float(int(aF.w >> 12u) - 4) * 128. + float(aF.z) / 512.); }
 #elif defined(GROUND)
 // Squares of the still world: 1 near by, tiles of 32 m in steps of half a millimetre, 2 the far squares (src/distant.cpp), tiles of 256 m, 128 m high, in steps of 4 and 2 mm. What five corners share stands in a table: colour, spare bytes, slope, tile and how wide the steps of the picture are; the metres to the sides of the face stand in a second one
-layout(location = 0) in uvec4 aF; layout(location = 1) in uvec2 aT; uniform usampler2D uTable, uSides; vec3 aP; vec4 aN, aC, aE; vec2 aUV;
+layout(location = 0) in uvec4 aF; layout(location = 1) in uvec2 aT; uniform usampler2D uTable, uSides; uniform int uFar; /* 1: far squares, in the small programs for Windows, which draw both (shares.cpp) */ vec3 aP; vec4 aN, aC, aE; vec2 aUV;
 void corner() {
-    uvec4 q = texelFetch(uTable, ivec2(aF.w & 511u, aF.w >> 9u), 0); ivec3 tile = ivec3(q.w & 1023u, q.w >> 10u & 1023u, q.w >> 20u & 1023u) - 512; const vec3 S = GROUND == 1 ? vec3(1. / 2048.) : vec3(1. / 256., 1. / 256., 1. / 512.);
+    uvec4 q = texelFetch(uTable, ivec2(aF.w & 511u, aF.w >> 9u), 0); ivec3 tile = ivec3(q.w & 1023u, q.w >> 10u & 1023u, q.w >> 20u & 1023u) - 512; 
+#ifdef SHARE
+    vec3 S = uFar < 1 ? vec3(1. / 2048.) : vec3(1. / 256., 1. / 256., 1. / 512.);
+#else
+    const vec3 S = GROUND == 1 ? vec3(1. / 2048.) : vec3(1. / 256., 1. / 256., 1. / 512.);
+#endif
+   
     aP = vec3(tile) * (65536. * S) + vec3(aF.xyz) * S; uint w = q.w >> 30u; aUV = w == 2u ? vec2(aT & 0xffffffu) / 128. : vec2(ivec2(aT << 8u) >> 8) * (w == 0u ? 1. / 4096. : w == 1u ? 1. / 256. : 1. / 16.); aC = vec4(uvec4(q.x, q.x >> 8u, q.x >> 16u, q.x >> 24u) & 255u) / 255.; aE = vec4(uvec4(q.y, q.y >> 8u, q.y >> 16u, q.y >> 24u) & 255u) / 255.;
     aN = slopeOf(q.z); }
 #elif defined(CLOSE)
@@ -19,7 +25,13 @@ layout(location = 0) in uvec4 aF; layout(location = 1) in uint aS; layout(locati
 void corner(ivec4 at) {
     aP = vec3(ivec3(aF.xyz) * ((at.x >> 28 & 15) + 1) + at.yzw) / 4096.; int m = int(aM.a * 255. + .5); uvec2 t = aT | uvec2(aF.w & 255u, aF.w >> 8u) << 16u; aUV = m > 127 ? vec2(t) : vec2(ivec2(t << 8u) >> 8) / 4096.; aC = vec4(aM.rgb, float(m & 127) / 255.); aN = slopeOf(aS); }
 #else
-layout(location = 0) in vec3 aP; layout(location = 1) in vec4 aN; layout(location = 2) in vec2 aUV; layout(location = 3) in vec4 aC; layout(location = 4) in vec4 aE;
+layout(location = 0) in vec3 aP; layout(location = 2) in vec2 aUV; layout(location = 3) in vec4 aC; layout(location = 4) in vec4 aE;
+#ifdef LIFTED      // in a browser: gl.h
+layout(location = 1) in vec4 aNup;
+#define aN max((floor(aNup * vec4(1023., 1023., 1023., 3.) + .5) - vec4(512., 512., 512., 2.)) / vec4(511., 511., 511., 1.), -1.)
+#else
+layout(location = 1) in vec4 aN;
+#endif
 #endif
 // KIND: 0 kit part, 1 tree, 2 foliage cards, 3 vehicle; one program for each, so that none carries the others' code or values
 #ifdef INSTMAP
@@ -207,7 +219,10 @@ void main() {
     vEd = edgeOf(aEd);
   #endif
     vP = p; vN = n; vUV = uv; vC = vec4(col.rgb, cov); vMat = mat; vE = aE; if (lens >= 0.) vE.x = lens; float pl = place(p, n, mat);
-  #ifdef FARV
+  #if defined(FARV) || (defined(SHARE) && defined(GROUND))
+    #ifdef SHARE
+    if (uFar > 0)
+    #endif
     { vec3 e = p - uCam.xyz; float l = length(e); p += e / l * min(.0002 * l, .05); }      // a little farther from the eye, but at the same place in the picture: what is fixed to the walls stays before them although a far wall may stand a hair farther out (src/distant.cpp)
   #endif
     gl_Position = seat(p + n * (dot(n, uCam.xyz - p) < 0. ? -4e-5 : 4e-5) * pl, pl);      // a place is .04 mm thick as well: within 5 m of the eye two steps of depth are less than what the map's coordinates are rounded by; stains lie .8 mm before their walls

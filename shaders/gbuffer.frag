@@ -38,6 +38,12 @@ layout(location = 0) out vec4 o0; layout(location = 1) out vec4 o1; layout(locat
 #else
 #define BORDERS true
 #endif
+#if defined(SHARE) && !defined(INST)
+uniform int uFar;      // far squares have no borders to creep over (gbuffer.vert)
+#define NEARBY (uFar < 1)
+#else
+#define NEARBY true
+#endif
 #ifdef NO_SILT
 #define SILT false
 #else
@@ -328,7 +334,10 @@ void main() {
     float dist = length(uCam.xyz - vP); vec3 gN = N; int mat = vMat; vec3 emit = vec3(0); float ao = vE.z, cls = 0.; vec3 alb; float rough, metal = 0., sunVis = 1.;
     vec3 tint = vC.rgb * vC.rgb * (vC.rgb * .3 + .7);      // approx sRGB to linear
 #ifndef INST
-    Rim rim; Foot foot; foot.d = 9.; foot.h = 0.; vec3 ex = dFdx(vP), ey = dFdy(vP); float epx = max(length(ex), length(ey)) * .7 + 1e-4; vec2 euv = vUV; bool level = gN.z > .8, edgy = BORDERS && DMIN < 90 && (level || abs(gN.z) < .4) && epx < .06 && UPTO(90.); if (edgy) { edgesAt(vP, mat, level, rim, foot); if (CSWAP > 0 && level) edgeSwap(mat, tint, euv, vP.xy, rim); edgy = min(rim.d, foot.d) < 1.; }      // edges.glsl
+    Rim rim; Foot foot; foot.d = 9.; foot.h = 0.; vec3 ex = dFdx(vP), ey = dFdy(vP); float epx = max(length(ex), length(ey)) * .7 + 1e-4; vec2 euv = vUV; bool level = gN.z > .8, edgy = BORDERS && DMIN < 90 && NEARBY && (level || abs(gN.z) < .4) && epx < .06 && UPTO(90.); if (edgy) { edgesAt(vP, mat, level, rim, foot); if (CSWAP > 0 && level) edgeSwap(mat, tint, euv, vP.xy, rim); edgy = min(rim.d, foot.d) < 1.; }      // edges.glsl
+#endif
+#ifdef SHARE      // one of several programs that draw the same thing: what the others know is theirs (matclass.cpp, shares)
+    if (((mat < 32 ? CM0 : mat < 64 ? CM1 : mat < 96 ? CM2 : CM3) >> uint(mat & 31) & 1u) == 0u) discard;
 #endif
     if (uKind == 1 && vC.a < 1.) { if (strand(hash12(vec2(floor(vE.x * 255. + .5) * 1.31 + 3., vI.z * 97.)), .4) > vC.a) discard; }
     if (uKind == 2) {                                       // leaf cards

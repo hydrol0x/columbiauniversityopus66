@@ -95,7 +95,7 @@ vec3 mirrorTrace(vec3 P, vec3 N, vec3 R, float dist, out bool hit, out vec3 sky,
 #endif
     if (cover > 50.) col = vec3(0); else if (hit) {
         if (!got) for (int i = 0; i < 6; i++) { float m = .5 * (t + tp); if (P.z + s * m < roofZ(q + e * m)) t = m; else tp = m; }
-        vec2 h = q + e * t, sg = sign(e) * 1.2; z = P.z + s * t; float zx = roofZ(h - vec2(sg.x, 0.)), zy = roofZ(h - vec2(0., sg.y)), zt = max(roofZ(h + e * .8), max(roofZ(h + vec2(sg.x, 0.)), roofZ(h + vec2(0., sg.y)))); bool wall = min(zx, zy) < zt - 1.5 && z < zt - .3; vec3 n = !wall ? vec3(0, 0, 1) : zx < zy ? vec3(-sign(e.x), 0, 0) : vec3(0, -sign(e.y), 0);
+        vec2 h = q + e * t, sg = sign(e) * 1.2; z = P.z + s * t; float zx = roofZ(h - vec2(sg.x, 0.)), zy = roofZ(h - vec2(0., sg.y)), zt = max(roofZ(h + e * .8), max(roofZ(h + vec2(sg.x, 0.)), roofZ(h + vec2(0., sg.y)))); bool wall = min(zx, zy) < zt - 1.5 && z < zt - .3; vec3 n = !wall ? vec3(0, 0, 1) : zx < zy ? vec3(-sign(e.x), 0., 0.) : vec3(0., -sign(e.y), 0.);
         if (!got && wall) { float w = dot(e, n.xy), c = abs(w) > .08 ? dot(h - P.xy, n.xy) / w : -1.; if (c > .5) { h = P.xy + e * c; z = P.z + s * c; } }      // windows and joints keep their sharp place
 #if TIER > 1
         if (!got && !gPlain) for (int k = 0; k < 11 && !got; k++) { if (k >= uPicN) break; vec3 d = vec3(h, z) - uPicC[k].xyz; if (picAt(k, uPicR[k], d, pu)) { float r = length(d); got = abs(textureLod(uPicD, pu, 0.).r - r) < (1.1 + .012 * r) * (1. + 1.2 * gJ.z); if (got) own = k; } }      // any other picture that shows this very spot

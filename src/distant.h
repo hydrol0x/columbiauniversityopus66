@@ -19,7 +19,7 @@ struct Distant {
     static bool has(uint32_t proto, uint32_t range);             // this group of parts is in the mesh of a square: never, parts stay copies of their models at every distance
     static void draw(Renderer& r, const vec4 pl[6], const Camera& c);                        // into the picture
     static void cast(Renderer& r, const float* lvp, const vec4 pl[6], int step);             // into a shadow map: the still world of all squares between the planes, near and far; step: 0 fine to 2 coarse; below zero: only squares whose full version is not there, for whoever draws that himself
-    struct All; static void programs(Renderer& r); static int shades(const std::string& from, const std::string& to); static int lighten(const std::string& from, const std::string& to);      // far.blk and the squares of a world for telephones
+    struct All; static void programs(Renderer& r); static void small(Renderer& r, const Camera& c); static int shades(const std::string& from, const std::string& to); static int lighten(const std::string& from, const std::string& to);      // far.blk and the squares of a world for telephones
     static void some(const std::string& dir, size_t many, const std::function<void(const std::vector<Slabs::Raw>&, const std::vector<uint64_t>&)>& f);      // the coarsest step of so many squares, for a test (corners.cpp)
     static int make(int argc, char** argv); static bool read(const std::string& dir, World& w, struct Player& me, Renderer& r, const char* kind, struct Full& f, std::vector<Ink>* ink, const std::function<bool(size_t, int)>& want);
 };

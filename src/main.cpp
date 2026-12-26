@@ -211,7 +211,7 @@ static void drawHud(App& a, int w, int h, float dt) {
 static void tick() {
     App& a = *A; double t = glfwGetTime();
 #ifdef __EMSCRIPTEN__
-    if (!webReady() || hold::rest(t)) return; const double began = emscripten_get_now();
+    if (!webReady() || a.r.making() || hold::rest(t)) return; const double began = emscripten_get_now();
 #endif
     float dt = float(std::min(.1, t - a.last)); a.last = t; a.fps = mixf(a.fps, dt > 0 ? 1 / dt : 60, .05f); glfwPollEvents();
 #ifdef __EMSCRIPTEN__
@@ -381,14 +381,16 @@ EMSCRIPTEN_KEEPALIVE const char* web_words() { return gWords; }
 static bool webHere(const std::string& f) { return f.empty() || EM_ASM_INT({ return Module.has(UTF8ToString($0)) ? 1 : 0; }, f.c_str()); }
 static bool webBlock(Cook& c, int k) { const std::string f = "cooked/" + c.name(k) + ".blk"; Ark b; b.out = false; if (!readFile(f, b.d)) return false; c.block(b, k); if (!b.good) fprintf(stderr, "%s is damaged\n", f.c_str()); return b.good; }
 EMSCRIPTEN_KEEPALIVE int web_step() {
-    if (!gCook) return -4; App& a = *A; Cook& c = *gCook; static int blk = 0, own = 0, done = 0; static std::vector<int> want{0}; const int nb = int(want.size()), nr = blk ? c.rest(-1) : 1; auto share = [&] { return (blk ? 600 * blk / nb : 0) + 390 * own / nr; };
+    if (!gCook) return -4; App& a = *A; if (gCan.shares) a.r.compiled(); Cook& c = *gCook; static int blk = 0, own = 0, done = 0; static std::vector<int> want{0}; const int nb = int(want.size()), nr = blk ? c.rest(-1) : 1; auto share = [&] { return (blk ? 600 * blk / nb : 0) + 390 * own / nr; };
     if (blk < nb) { if (blk + 1 < nb) webHere("cooked/" + c.name(want[size_t(blk) + 1]) + ".blk"); if (webHere("cooked/" + c.name(want[size_t(blk)]) + ".blk")) { if (!webBlock(c, want[size_t(blk)])) return -5; gWords = want[size_t(blk)] < Cook::OWN ? "Laying the ground" : "Carrying in the buildings"; if (!blk++) for (int k = 1; k < c.blocks(); k++) if (!c.late(k)) want.push_back(k); done = blk; return share(); } }
     if (own < nr && done >= 5) { std::string needs; const char* words = gWords; c.rest(own, &needs, &words); if (webHere(needs)) { if (blk == nb) gWords = words; c.rest(own); own++; return share(); } }
     if (blk < nb || own < nr || !webHere("assets/light/*")) return share();
-    static int last = 0; if (!last) { const float k = a.r.compiled(); if (k < 1) { gWords = "Preparing the light"; return 990 + int(7 * k); } if (!glWell("the start")) return -6; a.me.start(a.w); enter(a, 0, 0); gWords = "Opening the gate"; last = 1; return 998; }      // the browser compiles beside the page
+    static int last = 0; if (!last) { const float k = a.r.compiled(); if (k < 1) { static char w[60]; snprintf(w, sizeof w, gCan.shares ? "Preparing the light, %d %%" : "Preparing the light", int(100 * k)); gWords = w; return 990 + int(7 * k); } if (!glWell("the start")) return -6; a.me.start(a.w); enter(a, 0, 0); gWords = "Opening the gate"; last = 1; a.r.atOnce(); return 998; }      // the browser compiles beside the page
     if (last == 1) { static int waited = 0; static const double since = nowSeconds(); static bool far = false; if (!far) far = Distant::ready(a.r, a.cam) || nowSeconds() - since > 60; /* these first: only so many files are brought at a time, and things near by have a coarser version until then */ const bool close = a.r.stepNearby(a.cam); if (!far || (!close && ++waited < 400)) return 998; last = 2; tick(); return 999; } if (last == 2) { last = 3; webDone(); return 999; }      // what stands round the player comes first of all; the first picture is where drivers do the rest of their work: it is drawn behind the loading screen
     emscripten_set_main_loop(tick, 0, 0); gMore = gCook; gCook = nullptr; return 1000;
 }
+// In front of the door, when all the rest is done: on Windows the programs take their time, and may go on while somebody still types a name. In hundredths; 100: there is nothing to do.
+EMSCRIPTEN_KEEPALIVE int web_ahead() { return gCook && gCan.shares && gCan.parallel ? int(100 * A->r.compiled()) : 100; }
 // Afterwards, while one is walking already: what stands farther from the gate, block by block. 1000: all is there; -1: the next one has not come; below that it is damaged.
 EMSCRIPTEN_KEEPALIVE int web_more() {
     if (!gMore) return 1000; App& a = *A; Cook& c = *gMore; static const std::vector<int> want = c.lates(); static size_t at = 0; if (at == want.size()) { a.r.arrive(true); gMore = nullptr; return 1000; } const int k = want[at];
@@ -426,6 +428,7 @@ int main(int argc, char** argv) { crashReports(); setvbuf(stdout, nullptr, _IOLB
     glfwWindowHint(GLFW_VISIBLE, cookTo.empty() && shotList.empty() && zfight.empty() && filmList.empty() && shimmerList.empty() && !walk); GLFWmonitor* mon = full ? glfwGetPrimaryMonitor() : nullptr; if (mon) { auto* m = glfwGetVideoMode(mon); W = m->width; H = m->height; } a.win = glfwCreateWindow(W, H, "Morningside   (speed test: start it with --bench)", mon, nullptr); if (!a.win) { fprintf(stderr, "no OpenGL 4.1 context\n"); return 1; }
     glfwMakeContextCurrent(a.win);
     if (!glLoad((void* (*)(const char*))glfwGetProcAddress)) return 1; sumsBegin(); glfwSwapInterval(1); if (walk) load::screen(a.win, penText);
+    gCan.shares = getenv("SHARES") != nullptr;
     { const char* v = (const char*)glGetString(GL_VENDOR); if (v && strstr(v, "Apple")) { setSwitch("twin", 1); setSwitch("blockers", 1); setSwitch("runs", 1); setSwitch("strips", 1); setSwitch("farshade", 1); if (!getenv("EARLY")) a.r.early = 0; } }      // measured on an M5 on 25 December, mean of 14 places at 29.8 ms: blockers -.7, wedge (on everywhere) -.8, strips -.4, farshade -.4 ms, the pictures the same; the depth laid down first costs .2 ms since each class of materials has its own program
     if (const char* e = getenv("OFF")) { std::istringstream in(e); for (std::string n; std::getline(in, n, ',');) if (!setSwitch(n.c_str(), 0)) fprintf(stderr, "no switch %s\n", n.c_str()); }      // OFF=wedge,strips: without these ways of saving work (switches.h); ON= likewise
     if (const char* e = getenv("ON")) { std::istringstream in(e); for (std::string n; std::getline(in, n, ',');) if (!setSwitch(n.c_str(), 1)) fprintf(stderr, "no switch %s\n", n.c_str()); } shadowsOf(a.r);      // before the first program is made: each knows how large the shadow maps are

@@ -52,7 +52,7 @@ bool sprigMeshes(std::vector<Vtx>& V, std::vector<uint32_t>& I, uint32_t first[k
 struct SprigCopy { Vtx card; Inst tree; }; static_assert(sizeof(SprigCopy) == 72, "sprig layout");
 void Renderer::loadSprigs() {
     std::vector<Vtx> v; std::vector<uint32_t> i; bool have = false; load::away([&] { have = sprigMeshes(v, i, spFirst, spCount); }); if (!have) { fprintf(stderr, "assets/world/sprigs.bin is missing: crowns stay flat near the eye\n"); return; }
-    glGenVertexArrays(1, &vaoSp); glBindVertexArray(vaoSp); GLuint b[2]; glGenBuffers(2, b); glBindBuffer(GL_ARRAY_BUFFER, b[0]); glBufferData(GL_ARRAY_BUFFER, GLsizeiptr(v.size() * 32), v.data(), GL_STATIC_DRAW); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, b[1]); glBufferData(GL_ELEMENT_ARRAY_BUFFER, GLsizeiptr(i.size() * 4), i.data(), GL_STATIC_DRAW);
+    if (LIFT) for (Vtx& c : v) c.n ^= LIFT; glGenVertexArrays(1, &vaoSp); glBindVertexArray(vaoSp); GLuint b[2]; glGenBuffers(2, b); glBindBuffer(GL_ARRAY_BUFFER, b[0]); glBufferData(GL_ARRAY_BUFFER, GLsizeiptr(v.size() * 32), v.data(), GL_STATIC_DRAW); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, b[1]); glBufferData(GL_ELEMENT_ARRAY_BUFFER, GLsizeiptr(i.size() * 4), i.data(), GL_STATIC_DRAW);
     vtxLayout(); glGenBuffers(1, &vboSp); for (int k = 5; k < 13; k++) { glEnableVertexAttribArray(GLuint(k)); glVertexAttribDivisor(GLuint(k), 1); } glBindVertexArray(0);
     size_t t[2] = {}, c = 0; for (int s = 0; s < kSprigs; s++) for (int l = 0; l < 2; l++) t[l] += spCount[s][l] / 3; for (auto& q : gCards) c += q.second.card.size(); fprintf(stderr, "sprigs: %zu and %zu triangles in all, %zu sprays may take their form\n", t[0], t[1], c);
 }

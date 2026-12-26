@@ -22,7 +22,7 @@ static void things(Renderer& r) {      // what may change from one frame to the 
 }
 void shadowsOf(Renderer& r) { static const int K[3] = {1280, 2048, 3072}; r.shadowSize = sw(SW_KEPT) ? K[tier] : gQ.shadow; }      // maps that are kept cost next to nothing for each frame, so a telephone can have finer ones
 void quality(Renderer& r, int k) {
-    k = std::clamp(k, 0, 2); const bool other = k != tier; const int was = r.shadowSize; tier = k; eased = 0; things(r); shadowsOf(r); r.split = gQ.split && r.canSplit(); if (other || was != r.shadowSize /* the programs know the size of the maps */) r.remake();
+    k = std::clamp(k, 0, 2); const bool other = k != tier; const int was = r.shadowSize; tier = k; eased = 0; things(r); shadowsOf(r); r.split = gQ.split && r.canSplit() && !gCan.shares; if (other || was != r.shadowSize /* the programs know the size of the maps */) r.remake();
 }
 void ease(Renderer& r, int step) { step = std::clamp(step, -3, 3); if (step != eased) { eased = step; things(r); } }
 float shownScale(int w, int h, float ratio) { return std::clamp(std::sqrt(gQ.shown * 1e6f / std::max(1.f, float(w) * float(h))), .5f, std::max(.5f, std::min(ratio, gQ.ratio))); }
@@ -37,6 +37,7 @@ static EM_BOOL onHidden(int, const EmscriptenVisibilityChangeEvent* e, void*) { 
 bool webCan() {
     const auto c = emscripten_webgl_get_current_context(); auto on = [&](const char* e) { return !EM_ASM_INT({ return Module.without && Module.without.includes(UTF8ToString($0)) ? 1 : 0; }, e) && emscripten_webgl_enable_extension(c, e); };      // Module.without: names left out, to try what a lesser device would do
     const bool half = on("EXT_color_buffer_half_float"); gCan.float32 = on("EXT_color_buffer_float"); gCan.parallel = on("KHR_parallel_shader_compile"); gCan.multi = emscripten_webgl_enable_WEBGL_multi_draw(c) && on("WEBGL_multi_draw"); gCan.timer = on("EXT_disjoint_timer_query_webgl2"); gCan.aniso = 0; if (on("EXT_texture_filter_anisotropic")) glGetFloatv(GL_MAX_TEXTURE_MAX_ANISOTROPY_EXT, &gCan.aniso);
+    gCan.shares = EM_ASM_INT({ if (Module.shares !== undefined) return Module.shares ? 1 : 0; const e = GLctx.getExtension('WEBGL_debug_renderer_info'); const n = String(GLctx.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : GLctx.RENDERER)); return /Direct3D/.test(n) || /Windows/.test(navigator.userAgent) && !/OpenGL|Vulkan/.test(n) ? 1 : 0; });      // the second: some browsers hide the name of the card
     emscripten_set_webglcontextlost_callback("#canvas", nullptr, EM_TRUE, onLost); emscripten_set_visibilitychange_callback(nullptr, EM_TRUE, onHidden); return gCan.float32 || half;
 }
 bool webReady() { return !gone; }
