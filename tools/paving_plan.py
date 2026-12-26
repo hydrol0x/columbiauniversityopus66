@@ -172,7 +172,7 @@ def group(E, keep):
     idx = collections.defaultdict(list)
     for b in keep: idx[b[0]].append(b)
     for k in (0, 1):
-        F = sorted((e for e in E if e.axis == k), key=lambda e: e.o); par = list(range(len(F))); lo = [e.o for e in F]; hi = [e.o for e in F]; fx = [e.o if e.fixed else None for e in F]; mem = [[i] for i in range(len(F))]; K = idx[k]
+        A = [e for e in E if e.axis == k]; hid = [e for e in A if e.vis < .05 and not e.fixed and not e.side]; F = sorted((e for e in A if e.vis >= .05 or e.fixed or e.side), key=lambda e: e.o); par = list(range(len(F))); lo = [e.o for e in F]; hi = [e.o for e in F]; fx = [e.o if e.fixed else None for e in F]; mem = [[i] for i in range(len(F))]; K = idx[k]
         def root(i):
             while par[i] != i: par[i] = par[par[i]]; i = par[i]
             return i
@@ -208,6 +208,8 @@ def group(E, keep):
                     if c >= tot / 2: o = v; break
             l = Line((o if k else 0, 0 if k else o), (0, 1) if k else (1, 0))
             for e in M: e.line = l
+        for e in hid:      # an edge that lies under something else has no say; it goes with what is seen beside it
+            n = [(abs(f.o - e.o) + .3 * max(0, max(e.s, f.s) - min(e.t, f.t)), f) for f in F if abs(f.o - e.o) < REACH and max(e.s, f.s) - min(e.t, f.t) < JOIN]; e.line = min(n, key=lambda q: q[0])[1].line if n else Line((e.o if k else 0, 0 if k else e.o), (0, 1) if k else (1, 0))
     F = sorted((e for e in E if e.axis < 0), key=lambda e: -e.L); reps = []
     for e in F:
         for r in reps:
@@ -236,7 +238,18 @@ def sources(C, area):
             if LineString(q).intersects(A): K.append(dict(k=k, p=q, w=w, rows=e.get("rows", 1), e=e, closed=False, rank=2))
         elif k == "kerb" and LineString(p).intersects(A): K.append(dict(k=k, p=p, w=e["w"], e=e, closed=bool(e.get("closed")), rank=3))
     return S, K
-def area_of(s): return stroke(s["p"], s["w"], 0, s["closed"]) if s["k"] == "kerb" else stroke(s["p"], s["w"] / 2, -s["w"] / 2)
+def area_of(s):
+    p = s["p"]
+    if s.get("ends"):      # ends that are not square: they run on and are cut off there: {end: (how far on, what cuts)}
+        p = [list(c) for c in p]
+        for i, (d, _) in s["ends"].items(): a, b = np.array(s["p"][1 if i == 0 else -2], float), np.array(s["p"][i], float); p[i] = list(b + (b - a) / max(1e-9, np.hypot(*(b - a))) * d)
+    g = stroke(p, s["w"], 0, s["closed"]) if s["k"] == "kerb" else stroke(p, s["w"] / 2, -s["w"] / 2)
+    for _, c in s.get("ends", {}).values(): q = polys(shapely.difference(g, c, grid_size=.0005)); g = max(q, key=lambda v: v.area) if q else g
+    return g
+def beyond(l, w, a):
+    """what lies behind a stroke of width w to the left of l, seen from the point a"""
+    n = np.array([-l.d[1], l.d[0]]); o = l.p + n * (w if np.dot(np.array(a) - l.p, n) < w / 2 else 0); g = 1 if np.dot(np.array(a) - o, n) < 0 else -1; m = o + l.d * np.dot(np.array(a) - o, l.d)
+    return Polygon([m - l.d * 40, m + l.d * 40, m + l.d * 40 + n * g * 6, m - l.d * 40 + n * g * 6])
 def solid(g): return g if g.geom_type in ("Polygon", "MultiPolygon") else shapely.multipolygons(polys(g)) if polys(g) else Polygon()      # touching pieces leave lines and points behind
 def cut(g, A, claimed): return solid(shapely.difference(solid(shapely.intersection(solid(g), A, grid_size=.001)), claimed, grid_size=.001))
 def paint(S, K, area, stairs):
@@ -406,7 +419,10 @@ def snap(S, K, C, area, log=None):
                 if np.hypot(*(e.b - f.a)) > GAP: continue
                 x = Line(e.a, e.d).meet(Line(f.a, f.d)); c = [x] if x is not None and max(np.hypot(*(x - e.b)), np.hypot(*(x - f.a))) < 1.6 * GAP and np.dot(x - e.a, e.d) > 0 and np.dot(f.b - x, f.d) > 0 else [e.b] if np.hypot(*(e.b - f.a)) < .06 and np.dot(e.d, f.d) > .98 else None
                 if c is None: continue
-                if abs(a["w"] - b["w"]) > .021: a["p"][-1] = b["p"][0] = [float(v) for v in c[0]]; continue
+                if abs(a["w"] - b["w"]) > .021:
+                    a["p"][-1] = [float(v) for v in c[0]]; b["p"][0] = [float(v) for v in c[0]]
+                    if x is not None and abs(turn(e.d, f.d)) > 10: a.setdefault("ends", {})[-1] = (.6, beyond(Line(f.a, f.d), b["w"], e.a)); b.setdefault("ends", {})[0] = (.6, beyond(Line(e.a, e.d), a["w"], f.b))
+                    continue
                 a["p"] = a["p"][:-1] + [[float(v) for v in c[0]]] + b["p"][1:]; a.setdefault("more", []).append(b["e"]); KB = [q for q in KB if q is not b]; again = True
                 n = a["p"]; e, f = Edge(n[-2], n[-1], None), Edge(n[0], n[1], None)      # and the last end may meet the first
                 if len(n) > 3 and np.hypot(*(e.b - f.a)) < GAP:
@@ -451,6 +467,22 @@ def snap(S, K, C, area, log=None):
                     q, t = a["p"] if i else a["p"][::-1], b["p"][::-1] if j else b["p"]; e, f = Edge(q[0], q[1], None), Edge(t[0], t[1], None); u = abs(turn(e.d, f.d))
                     if .5 < u < 40: x = Line(e.a, e.d).meet(Line(f.a, f.d)); x = (e.b + f.a) / 2 if x is None or np.hypot(*(x - e.b)) > .8 else x; a["p"] = [q[0], [float(v) for v in x], t[1]]; b["gone"] = True; a.setdefault("more", []).append(b["e"])
     K2 = [s for s in K2 if not s.get("gone")]
+    T = STRtree([g for _, _, g in out]); U = unary_union([area_of(s) for s in K2])
+    def on(q): n = [i for i in T.query(Point(q)) if out[i][2].contains(Point(q))]; return max(n) if n else -1
+    for s in K2:      # an end at the slanting or round edge of a surface is cut along it
+        if s.get("closed") or s["k"] not in ("kerb", "strip"): continue
+        for i, j in ((0, 1), (-1, -2)):
+            if i in s.get("ends", {}): continue
+            a, b = np.array(s["p"][j], float), np.array(s["p"][i], float); d = b - a; L = float(np.hypot(*d)); d = d / L; n = np.array([-d[1], d[0]]); sd = 1 if i == -1 else -1; lo, hi = (0, s["w"] * sd) if s["k"] == "kerb" else (-s["w"] / 2, s["w"] / 2); lo, hi = sorted((lo, hi))
+            front = {on(b + d * .3 + n * (lo + (hi - lo) * q)) for q in (.1, .5, .9)}
+            if len(front) != 1 or -1 in front or L < .5: continue
+            e = front.pop(); g = out[e][2]; box_ = Polygon([b - d * .5 + n * lo, b + d * .4 + n * lo, b + d * .4 + n * hi, b - d * .5 + n * hi])
+            if on(b - d * .5 + n * (lo - .12)) == e or on(b - d * .5 + n * (hi + .12)) == e: continue
+            cutter = unary_union([g.intersection(box_.buffer(1)), box_.intersection(U.difference(area_of(s))).buffer(.001)])
+            r = polys(box_.difference(g)); r = max(r, key=lambda q: q.area) if r else None
+            if r is None: continue
+            now = Polygon([b - d * .5 + n * lo, b + n * lo, b + n * hi, b - d * .5 + n * hi])
+            if .004 < r.symmetric_difference(now).area < .8 * REACH * s["w"] + .03: s.setdefault("ends", {})[i] = (.4, g.intersection(box_.buffer(1)))
     if log is not None:
         for l, F in lines.values():
             if F[0].axis >= 0:
