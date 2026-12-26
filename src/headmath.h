@@ -19,8 +19,8 @@ struct Pic { int size = 0; std::vector<uint8_t> px; /* RGBA */ };
 struct FreePart { std::vector<Free> v[3]; std::vector<uint16_t> i[3]; uint8_t flags = 0, kind = 0; Pic pic; float tint[3] = {1, 1, 1}, metal = 0, lens[4] = {0, 0, 0, 0}; bool on() const { return !v[0].empty(); } };
 enum { CLOTH = 1 /* a headscarf, turban or cap, not hair */, COVERS = 2 /* nothing of the ready hair or cap goes over it */, STIFF = 4 /* does not swing */ };
 struct Head {      // a file, read
-    int body = 0, ready = 0 /* the nearest of the body's own heads of hair */, form = 0, beard = 0; V3 pivot[2], tone[5] /* skin, hair, brow, iris at its rim and round the pupil: linear light */; float lid[2] = {1, 1};
-    std::vector<V3> at; /* the corners of the finest range */ std::vector<uint8_t> open; /* two for each, or none */ std::vector<int16_t> own; /* the shapes of the finest range with this head's own lids, or none */
+    int body = 0, ready = 0 /* the nearest of the body's own heads of hair */, form = 0, beard = 0; V3 pivot[2], tone[5] /* skin, hair, brow, iris at its rim and round the pupil: linear light */; float lid[2] = {1, 1} /* how wide the eyes stand open against the mean head: for the shared shapes of the coarser range */;
+    std::vector<V3> at; /* the corners of the finest range */ std::vector<uint8_t> open; /* two for each, or none */ std::vector<int16_t> own; /* the shapes of the finest range with this head's own lids */
     Pic colour, fold; FreePart hair, chin, glass;
 };
 enum Err { OK = 0, NOT_A_HEAD, CUT_SHORT, NO_CORNERS, NO_COLOUR, BAD_PICTURE, TOO_MUCH };
