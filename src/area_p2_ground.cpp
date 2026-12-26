@@ -21,8 +21,8 @@ void drain(World& w, float x, float y) {
 }  // namespace
 void bareGround(World& w) {
     slabs(w, -226.85f, 231.9f, -222.72f, 246.1f, 1.38f, 1.42f, M_SIDEWALK, {238, 236, 231}, .13f);
-    slabs(w, -222.95f, 550.94f, -208.75f, 555.07f, 2.05f, 2.35f, M_CONCRETE, {196, 192, 184}, .10f); drain(w, -215.8f, 552.9f);
-    slabs(w, -265.6f, 572.24f, -249.15f, 575.88f, 1.82f, 2.05f, M_CONCRETE, {192, 189, 182}, .10f);
+    slabs(w, -222.95f, 550.94f, -208.75f, 555.07f, 2.05f, 2.35f, M_CONCRETE, {172, 163, 149}, .12f); drain(w, -215.8f, 552.9f);
+    slabs(w, -265.6f, 572.24f, -249.15f, 575.88f, 1.82f, 2.05f, M_CONCRETE, {170, 161, 148}, .12f);
 }
 void ihouseTerrace(World& w) {
     auto& b = w.st; b.frame({0, 0, 0}); const float X = -306.90f, Y = 545.0f, ya = 537.0f, xb = -303.12f; const Tint ST{232, 222, 204}; const float top = w.groundZ(X + .5f, 541.f), zc = top + .10f;
