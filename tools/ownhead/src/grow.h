@@ -6,4 +6,5 @@ struct Guide { int type = SMOOTH; double wide = 5 /* the lock, mm across */, amp
 struct Groom { Vec<Guide> g; };
 void even(Guide& g, int most, double step);                     // its points at even distances, no more than most
 Vec<u8> groomOut(const Groom& g);                               // the bytes of the file, not packed yet
+bool growBeard(Person& s, Thing& t, bool full, bool curled, double zb, const std::function<V3(double, double)>& body, double xb);
 bool growHair(Person& s, Hair& o, Groom& out);
