@@ -2,13 +2,14 @@
 #pragma once
 #include "base.h"
 #include <map>
+const int SET = 1;      // program, model.bin and web/ownhead/make.js belong together: one higher in all three (tools/ownhead/pack.py writes the model's) whenever one of them no longer understands the older ones
 enum Group { SKIN = 1, EXTERIOR = 2, EARS = 4, SOCKETS = 8, MOUTH = 16, EYE_L = 32, EYE_R = 64, EYE_OUT = 128, TEETH = 256, GUMS = 512, TONGUE = 1024, LIP_UP = 2048, LIP_LOW = 4096, UPPER = 8192 };
 const double NOD = rad(11.5), REST = rad(-2.);                 // the model looks up so much; people at rest look a little down
 const V3 EYE_G(0, .30314, .09893), EYE_E(.0800, 0, 1.6370), JOINT(0, .20993, .01756); const double SCALE = 1.03;      // middle between the eyes in the model and in the engine's body (side A's gnm.py)
 V3 nod(V3 d, double a = NOD); V3 toEngine(V3 p, double a = NOD); V3 fromEngine(V3 p, double a = NOD);
 
 // Google's GNM Head and what belongs to it (tools/ownhead/pack.py)
-struct Model {
+struct Model { int set = 0 /* see SET */;
     struct Arr { char kind; Vec<u32> dim; float scale; const u8* p; }; Vec<u8> raw; std::map<std::string, Arr> all;
     int n = 0, nt = 0, ni = 0, ne = 0; Places V0, Vrest, cp, la0, neck; Vec<u16> T /* corners of the model */, Tc /* the same triangles, corners of the finest range */; Vec<u32> group; Vec<float> wh, collar, dice, uv /* of the finest range */; Vec<int16_t> cid; Vec<u8> ckind, scalp, Eside; Vec<int> margin[2][2], corner[2] /* of the eye: nose, temple */;
     Vec<Vec<int8_t>> B, E; Vec<float> Bs, Es; Vec<u16> lmt; Vec<double> lmb; Places lm0; Vec<double> Bl, El /* k x 478 x 3 */; Vec<double> mu, Ld, dg; float tones[6][3]; V3 pivot[2];
