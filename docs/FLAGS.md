@@ -64,13 +64,13 @@ They are sorted by the fault behind them, so that a fault is mended at its cause
 |---|---|---|
 | 6 | plinth moulding: hard bands of shade, floats over the lawn | mended on panes60, seen in a picture |
 | 7 | plinth course ends in the air at the corner of Lewisohn | |
-| 8 | dark gaps along the wall beside the stairs | |
-| 9 | slabs and earth poke through beside the wall of the stairs | |
-| 10 | side of the porch is a hollow box | |
+| 8 | dark gaps along the wall beside the stairs | mended on panes60, seen in a picture |
+| 9 | slabs and earth poke through beside the wall of the stairs | mended on panes60, seen in a picture |
+| 10 | side of the porch is a hollow box | mended on panes60, seen in a picture |
 | 11 | wall joint runs askew above the granite blocks | |
-| 13 | daylight through the joints of the wall | |
-| 15 | moulding stops before the corner, thin sheet hangs there | |
-| 16 | short lines on the wall that belong to nothing | |
+| 13 | daylight through the joints of the wall | mended on panes60, seen in a picture |
+| 15 | moulding stops before the corner, thin sheet hangs there | mended on panes60, seen in a picture |
+| 16 | short lines on the wall that belong to nothing | mended on panes60, seen in a picture |
 | 24 | cellar grille stands in the brick | |
 | 28 | plinth and garden wall meet without an end | |
 | 46 | two fence surfaces fight, wide white stripes | |
