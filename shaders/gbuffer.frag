@@ -128,14 +128,13 @@ vec4 wear(int mat, vec2 p, float px) {
     vec4 a = vec4(1); float n = vnoise(p * .31 + 3.) * .6 + vnoise(p * 1.13) * .4;
     if (IS(WALKM)) {                                      // cast flags of five feet, scored joints with a tooled border, many renewed in other mixes; every fourth joint is an open one; gum everywhere
         vec2 q = p / 1.524, id = floor(q), f = fract(q), d = min(f, 1. - f) * 1.524, h, run; float near = clamp(1.6 - px * 90., 0., 1.), e, wide, lip = 1.; Slab sl;
-        if (slabHere(p, sl)) { e = sl.d; wide = sl.wide; h = hash22(vec2(sl.n, 303.)); run = hash22(vec2(floor(sl.n * .25), 61.)); gTilt = slabTilt(sl.n) * .6; lip = slabLip(floor(sl.n * .25), floor(sl.nb * .25), sl.d, px); f = fract(p * mat2(.8, .6, -.6, .8) * .23 + h); }      // laid by tools/paving.py: neighbours poured together share the upper bits of their number
+        if (slabHere(p, sl)) { e = sl.d; wide = sl.wide; h = hash22(vec2(sl.n, 303.)); run = hash22(vec2(floor(sl.n * .25), 61.)); gTilt = slabTilt(sl.n) * .6; lip = slabLip(floor(sl.n * .25), floor(sl.nb * .25), sl.d, px); }      // laid by tools/paving.py: neighbours poured together share the upper bits of their number
         else { vec2 far = step(3.5, mod(id + step(.5, f) + .5, 4.)); e = min(d.x, d.y); wide = d.x < d.y ? far.x : far.y; h = hash22(id + 303.); run = hash22(vec2(floor(id.x * .5 + .5 * mod(floor(id.y / 3.), 2.)), floor(id.y / 3.)) + 61.); }
         gJoint = e; float t = h.x * .28 + run.x * .72;
         if (p.x > 100.) a.rgb *= 1.38;      // the flags of Amsterdam Avenue are newer and paler than those of Broadway
         a.rgb *= mix(.68, 1.32, t) * mix(vec3(1.06, 1., .90), vec3(.96, 1., 1.05), run.y); if (h.y > .93) a.rgb *= vec3(1.17, 1.18, 1.20); else if (h.y < .07) a.rgb *= .74;
         a.rgb = mix(a.rgb, vec3(1.62, 1.63, 1.60) * (p.x > 100. ? 1.15 : 1.), .85 * step(.94, run.x) * step(.5, h.x));      // cast anew this year, one or a few together, still pale (oct23 640, 2290)
         float jl = line(e, mix(.009, .017, wide), px); a.rgb *= 1. - .62 * jl; a.rgb = mix(a.rgb, vec3(2.5), .75 * step(.55, run.y) * jl * wide * smoothstep(.35, .5, vnoise(p * 3.1))); a.rgb *= 1. + near * .07 * smoothstep(.050, .046, e) * step(.35, run.x) - .16 * exp(-e * 34.) - .05 * exp(-e * 7.); a.rgb *= lip;
-        if (h.x * h.y > .62) { float ck = (f.y - mix(h.x, 1. - h.y, f.x)) * 1.3 + .22 * (vnoise(vec2(f.x * 4.1, h.x * 40.)) - .5) + .05 * (vnoise(vec2(f.x * 27., 3.)) - .5); a.rgb *= 1. - .55 * line(ck, .005, px); }
         float s1 = vnoise(p * vec2(1.9, .55) + 31.), s2 = vnoise(p * 5.3 + 7.); a.rgb *= 1.06 - .17 * smoothstep(.42, .82, s1 * .7 + s2 * .3) - .10 * smoothstep(.35, .75, n);
         if (px < .2) { a.rgb *= 1. - .50 * spots(p, .47, .011, .030, .60, px) - .42 * spots(p + 7.7, .21, .005, .013, .34, px); vec2 cv = cover(p + 3.1, 8.3, .21, .26, px); a.rgb *= (1. - cv.x) * (1. + .10 * cv.y); a.w = 1. - .25 * step(.4, cv.x); }
     } else if (IS(SLABM)) {                               // smooth poured concrete: slow clouds of tone, scored joints outside the engineering plaza, little gum, a run of dirt here and there
@@ -279,7 +278,7 @@ float swept(vec2 p, float d, float h) {
 #ifdef INST
 // a dead leaf on its curled sheet: cut to its outline, brown from the edge inwards, the ribs pale with a line of shade beside them, the blade puckered between them
 void fallenSheet(vec2 uv, float h, vec3 tint, float dist, inout vec3 alb, inout vec3 N, inout float rough) {
-    int kind = int(uv.x / 8. + .5) - 1; vec2 e = vec2(uv.x - 8. * float(kind + 1), uv.y); float w = max(fwidth(e.x) + fwidth(e.y), .002); vec3 l = dryLeaf(e, kind, h); if (l.x > w * (ign(gl_FragCoord.xy + 5.588 * mod(FRAME, 64.)) - .5) * .7) discard;
+    int kind = int(uv.x / 8. + .5) - 1; vec2 e = vec2(uv.x - 8. * float(kind + 1), uv.y); float w = max(fwidth(e.x) + fwidth(e.y), .002); if (kind > 4) h = fract(h + .381966 * float(kind - 4)); vec3 l = dryLeaf(e, kind, h); if (l.x > w * (ign(gl_FragCoord.xy + 5.588 * mod(FRAME, 64.)) - .5) * .7) discard;
     float fine = smoothstep(.10, .03, w), spots = vnoise(e * 8. + h * 90.), old = hash11(h * 53. + 2.); alb = tint * (.80 + .36 * vnoise(e * 2.6 + h * 40.)); alb = mix(alb, alb * vec3(.56, .46, .42), smoothstep(-.24, -.01, l.x) * (.25 + .6 * old)); alb = mix(alb, alb * vec3(.50, .42, .40), smoothstep(.70, .86, spots) * .75 * fine);
     alb *= 1. + fine * (.34 * l.y - .10 * (1. - l.y)); if (l.z > .5) alb = mix(alb, vec3(.17, .105, .050), .55); if (!gl_FrontFacing) alb = mix(alb, vec3(dot(alb, vec3(.4, .5, .1))) * vec3(1.08, 1., .90), .30) * 1.10; rough = .74;
 #ifndef GL_ES
@@ -527,9 +526,9 @@ void main() {
             if (IS(TANPAVER)) alb *= 1. + pk * (.20 * (pr.x - .5) - .20 * smoothstep(.90, .98, fract(pr.x * 7.31 + pr.y * 3.7)) - .34 * streak(pr) + (pr.y - .5) * vec3(.16, .03, -.12)); if (IS(TANPAVER)) alb = mix(alb, dot(alb, vec3(.3, .6, .1)) * vec3(.66, .78, .90), .70 * pk * step(.993, fract(pr.x * 3.17 + pr.y * 8.9)));      /* slate-blue units put in for lost ones (autumn film, 950) */ if (IS(TANPAVER)) clinker(PM * vP.xy, pr, length(fwidth(vP.xy)) * .7, pk, alb);                            // buff, pinkish and grey units mixed
             if (IS(DECKBRICK) && vP.y > 172.6 && vP.y < 184.5 && vP.x < -36.2 && vP.x > -89. && vE.y > .006 && vE.y < .010) {      // before Pupin's porch: mended over and over, orange, red and grey bricks in patches, most of the grey before the doors (kid 950 to 958)
                 vec2 q = vP.xy + gMid, k = vec2(q.x + .31 * floor(q.y / .413), q.y) / vec2(.62, .413), u = vec2(fract(pr.x * 7.3 + pr.y * 3.1), fract(pr.y * 9.7 + pr.x * 1.7));      // every brick has one colour: asked at its middle. The red ones were let in by the handful, a few courses at a time
-                float door = exp(-abs(q.x + 63.) * .30), sg = clamp(.10 + .40 * door + .9 * (vnoise(q * .9 + 5.) - .5), .02, .72), sr = hash12(floor(k) + 71.) < .06 + .12 * door ? .88 : .035, gr = mix(sg, step(u.x, sg) * (.55 + .45 * u.y), pk), rd = mix(sr, step(u.y, sr), pk);
+                float door = exp(-abs(q.x + 63.) * .30), sg = clamp(.10 + .40 * door + .9 * (vnoise(q * .9 + 5.) - .5), .02, .72), sr = hash12(floor(k) + 71.) < .06 + .12 * door ? .88 : .035, gr = mix(sg, step(u.x, sg) * (.55 + .45 * u.y), pk), rd = mix(sr, step(u.y, sr), pk); if (abs(q.x + 62.84) < .30 && q.y < 173.78) { gr = 0.; rd = 1.; }      // by the button post some thirty whole bricks of the red kind (kid 950)
                 alb *= vec3(1.08, .66, .46) * mix(mix(vec3(1.), vec3(.60, 1.34, 1.90), gr), vec3(.88, .56, .60), rd) * mix(1., .88 + .24 * fract(u.x * 5.1 + u.y), pk);
-                if (vP.x > -63.12 && vP.x < -62.56 && vP.y < 173.75) { alb = vec3(.108, .033, .025) * (.86 + .28 * vnoise(vP.xy * 7.)); N = normalize(mix(N, gN, .8)); } }      // a plain red plate let in by the button post, as dark as the red bricks beside it (kid 950)
+            }
             if (IS(DECKBRICK) && vP.x > 110. && UPTO(60.)) { float rs = resin(vP.xy) * smoothstep(60., 45., dist); alb = mix(alb, dot(alb, vec3(.3, .6, .1)) * vec3(.42, .45, .46), .92 * rs); rough = mix(rough, .72, rs); N = normalize(mix(N, gN, .7 * rs)); }      // lost bricks filled with resin (1010)
         }
 #ifdef INST
@@ -641,7 +640,11 @@ void main() {
         if (brk && level && !IS(TANPAVER)) trodden(vP.xy, pr, pk, epx, dist, alb); if (IS(HERRING) && level && !own) wornField(vP.xy, pr, alb); if (IS(LIMEST)) draggedShaft(gN, dist, alb, N);
 #endif
 #if KIND == 0 && !defined(NOWEATHER)
-        if (pale || bond || FLAG(1) || IS(KERB) || laid || step1) { if (broken > 0. && !bond) { alb *= 1.22; rough = min(1., rough + .1); } if (UPTO(26.)) knocks(vP, gN, T, B, epx, dist, bond, bid, bond ? smoothstep(.62, .30, c.a) : mort, ashlar && !IS(CATHST) ? jd : vec2(1.), bo, alb, N, rough, ao); }
+        if (pale || bond || FLAG(1) || IS(KERB) || laid || step1) { if (broken > 0. && !bond) { alb *= 1.22; rough = min(1., rough + .1); } if (UPTO(26.) && !(SOFT && creep(mat) != 0)) knocks(vP, gN, T, B, epx, dist, bond, bid, bond ? smoothstep(.62, .30, c.a) : mort, ashlar && !IS(CATHST) ? jd : vec2(1.), bo, alb, N, rough, ao); }
+        if (laid && UPTO(5.) && epx < .008) { if (step1) stepCrack(slab.x, uv.x - slab.x * 8. - 1., uv.y, vec2(vE.x * 5.1, vE.y * 2.04), T, epx, dist, alb, N, rough, ao); else copingCrack(slab.x, slab.y, vP, slT, epx, dist, alb, N, rough, ao); }
+#ifndef INST
+        if ((IS(WALKM) || IS(SLABM) || IS(AGGR)) && LAYING && gN.z > .9 && UPTO(11.) && epx < .012) slabCracks(vP, gN, epx, dist, alb, N, rough, ao);
+#endif
 #endif
         if (edgy) edgeWear(mat, vP, epx, hgt, level, rim, foot, alb, rough, N, ao);
         if (SILT && !IS(WATERM) && level && !(IS(ABLOCK) && gN.z > .7) /* boards let the sand fall through */ && dist < 260. && !(SOFT && creep(mat) != 0) && cls < .1 && abs(vP.z - textureLod(uGz, (vP.xy - uGzR.xy) * uGzR.zw, 0.).r) < .75) { float jt = brk ? smoothstep(.62, .25, c.a) : hexa ? 1. - smoothstep(.46, .74, c.a) : 0.; siltOn(mat, vP.xy, epx, jt, brk || hexa || units, jt > 0. ? textureLod(uAlb, vec3(st, m0.w), 9.).rgb * m0.rgb * tint : vec3(0.), foot, alb, rough, N, ao); if (hexa || brk) rough = max(rough, IS(TANPAVER) ? .505 : .52); if (hexa) { alb = mix(alb, vec3(dot(alb, vec3(.3, .6, .1))), .6); hexRim(st * 1.4245, vP.xy, gN, epx, alb, N, ao, sunVis); } else if (brk) openJoint(sat((.76 - c.a) * (IS(DECKBRICK) ? .9 : 1.) * .85), gN, N, ao, sunVis); }      // silt.glsl, detail.glsl
