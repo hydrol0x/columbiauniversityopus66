@@ -33,7 +33,7 @@ const bool SOFT = HAS(LAWN) || HAS(IVY) || HAS(E_GRAVEL) || HAS(LITTERM) || HAS(
 void edgeSwap(inout int mat, inout vec3 tint, inout vec2 uv, vec2 p, Rim r) {
     if (r.o < 0 || r.d > .17 || abs(r.dz) > .045) return; int a = creep(mat), b = creep(r.o); if (a == b) return; int hi = max(a, b), lo = min(a, b);
     float n1 = vnoise(p * 4.3 + 11.) - .5, n2 = vnoise(p * 15. + 5.) - .5, n3 = vnoise(p * 47.) - .5, n0 = vnoise(p * 1.1 + 23.) - .5, s;      // s: how far the creeping one reaches over
-    if (hi == 4) s = lo > 0 ? .06 * n1 + .03 * n2 + .012 * n3 : ragged(p) + .012 * n3;
+    if (hi == 4) s = lo > 0 ? .06 * n1 + .03 * n2 + .012 * n3 : ragged(p) + .012 * n3; if (hi == 4 && mat == KERB) s = min(s, .006 + .014 * n3);      // over the narrow stone of a kerb hang tips of blades, no turf (kid 1750)
     else if (hi == 5) s = lo > 0 ? .02 + .16 * n1 + .08 * n2 : -.035 - .13 * max(n0 + n1 * .8, -.25) + .05 * n2 + .02 * n3;
     else s = lo > 0 ? .20 * n1 + .11 * n2 + .05 * n3 : .05 * n1 + .04 * n2 + .025 * n3;
     if (a > b ? r.d < -s : r.d < s) { bool earth = a > b && b == 0; mat = earth ? (a == 4 || a == 5 ? E_SOIL : mat) : r.o; tint = earth ? vec3(.40, .33, .29) : r.tint; uv = p; }

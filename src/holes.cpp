@@ -70,7 +70,7 @@ void places(Finder& F, std::vector<vec3>& feet, std::vector<vec3>& air) {
 }
 }
 int findHoles(World& w, const std::string& file, float density) {      // file "quick": after a landing; a third of the rays, the number and the five largest on the screen, nothing written
-    const bool quick = file == "quick"; const std::string out = quick ? "/dev/null" : file; if (quick) density = .35f;
+    const bool quick = file == "quick"; const char* all = getenv("HOLES_LIST"); /* with quick: the whole list into this file */ const std::string out = quick ? (all ? all : "/dev/null") : file; if (quick) density = .35f;
     Finder F(w); F.gather(); double t = nowSeconds();
     if (const char* g = getenv("HOLES_GRID")) { for (; g && *g; g = std::strchr(g, ';'), g = g ? g + 1 : g) { float x0, y0, x1, y1, st; if (std::sscanf(g, "%f,%f,%f,%f,%f", &x0, &y0, &x1, &y1, &st) != 5) break; for (float y = y1; y > y0 - .01f; y -= st) for (float x = x0; x < x1 + .01f; x += st) { printf("grid %.1f %.1f ground %.2f earth %.2f:", x, y, F.ground(x, y, F.gz), w.terrain.at(x, y)); float z = F.ground(x, y, F.gz) + 12; for (int n = 0; n < 9; n++) { Bvh::Hit h; if (!F.bv.trace({x + .003f, y + .002f, z}, {0, 0, -1}, 60, h)) break; z -= h.t + .003f; printf(" %.2f/%d%s", z, int(F.mat[h.id]), h.id < F.nStatic ? "" : "p"); } printf("\n"); } } return 0; }      // what lies above what, for mending a place
     std::vector<vec3> feet, air; places(F, feet, air);
