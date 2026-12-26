@@ -1,4 +1,5 @@
 // The walker (see player.h): collision, steps, jumps, and what others need to know to show and to hear a person walk.
+#include "cook.h"
 #include "kept.h"
 #include "player.h"
 #include "render.h"
@@ -150,6 +151,11 @@ void Player::footfall(int f, vec3 dir, float sp) {
 }
 // ---- one frame ------------------------------------------------------------------------------------------------------------------------
 void Player::teleport(float x, float y, float yawDeg, float at) {
+#ifdef __EMSCRIPTEN__
+    walkNear(col, {x, y, 0}, 40);      // the rest while he looks about
+#else
+    walkNear(col, {x, y, 0}, 1e9f);
+#endif
     sat.on = false; s.sit = 0;
     const float z = at > -1e8f ? at : w->groundZ(x, y), yaw = yawDeg * PI / 180; now = {}; now.p = {x, y, z}; last = now; v = {0, 0, 0}; vz = left = air = tried = brisk = buffer = liftV = dipV = aim = rise = run = 0; treads = 0; from = z; stepped = now.p; fix = stood = 0; ground = true; leapt = dash = any = tilt = yaw;
     s.feet = now.p; s.vel = {0, 0, 0}; s.heading = s.view = yaw; s.pitch = s.speed = s.slope = s.jumpIn = s.air = 0; s.ground = z; s.stand = Walker::GROUND; s.phase = s.climb = 0; eyeAt = {x, y, z + EYE * tall};
@@ -160,6 +166,7 @@ vec3 Player::eye(const Pose& q) const {      // the head sits on the neck: looki
     const float cy = std::cos(s.view), sy = std::sin(s.view); return {q.p.x + cy * f - sy * si, q.p.y + sy * f + cy * si, q.p.z + q.lift + q.dip * .7f + tall * mixf(EYE, LOW, smoothstep(0, 1, q.duck)) + up + h};
 }
 void Player::update(const Intent& in, float dt) {
+    walkNear(col, s.feet, 12);
     if (!whole && !s.flying && floorAt(now.p, .6f, 40) < -1e8f) { s.view = in.yaw; s.pitch = in.pitch; last = now; left = 0; return; }      // the ground under him is still on its way: he waits
     s.jumped = s.landed = false; s.foot = -1; s.step = 0; s.view = in.yaw; s.pitch = in.pitch; s.first = !set.third && cam < .5f;
     const vec3 fw{std::cos(in.yaw), std::sin(in.yaw), 0}, rt{fw.y, -fw.x, 0}; vec3 want = fw * in.ahead + rt * in.aside; const float l = length(want); if (l > 1) want = want * (1 / l);

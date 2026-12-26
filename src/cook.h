@@ -37,5 +37,5 @@ size_t bytesOf(GLuint buffer); void bytesFrom(GLuint buffer, void* to, size_t n)
 struct Player; struct Renderer;
 // what each part keeps
 void trafficArk(Ark& a); void soundArk(Ark& a, World& w, const Bvh& walls); void birdsArk(Ark& a, const World& w, const Bvh& col); void aloftArk(Ark& a, const World& w, const Bvh& col); void soarArk(Ark& a, const World& w, const Bvh& col); void squirrelsArk(Ark& a, const World& w, const Bvh& col);
-void stringsArk(Ark& a); void fountainsArk(Ark& a); void sprigArk(Ark& a); void roomsArk(Ark& a); void indoorsArk(Ark& a); void skylineArk(Ark& a); void personArk(Ark& a); void walkArk(Ark& a, Bvh& b, float steps);
+void stringsArk(Ark& a); void fountainsArk(Ark& a); void sprigArk(Ark& a); void roomsArk(Ark& a); void indoorsArk(Ark& a); void skylineArk(Ark& a); void personArk(Ark& a); void walkNear(Bvh& b, vec3 p, float now) /* brings the parts round p, those nearer than `now` at once, of the others one a call, and lets the far ones go */; void walkArk(Ark& a, Bvh& b, float steps);
 namespace chapel { void ark(Ark& a); }
