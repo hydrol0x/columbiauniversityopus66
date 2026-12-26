@@ -17,7 +17,7 @@ They are sorted by the fault behind them, so that a fault is mended at its cause
 | 1 | black bar and brick stub in the field | mended on panes60, seen in a picture |
 | 2 | border of the drain runs on as stubs across the field | |
 | 3 | curved kerb with smeared joints, brick corner below it broken | mended on panes60, seen in a picture |
-| 5 | brick bonds and dividers do not meet at the crossing | mended on panes60, seen in a picture |
+| 5 | brick bonds and dividers do not meet at the crossing | not right yet: the border follows a jog of the outline; comes with the new paving generator (branch paving-planner) |
 | 12 | square of a second granite in the kerb, black line in the border | |
 | 21 | five kinds of paving run into each other, dark slab alone | |
 | 22 | bars and stubs beside the concrete slab | |
