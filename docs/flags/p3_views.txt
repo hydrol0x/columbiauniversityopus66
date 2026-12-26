@@ -55,7 +55,7 @@ p31a overcast -233 252 1.7 0 14 78
 p32a overcast -234 279 1.7 0 16 78
 p33a overcast -232 313 1.7 0 12 80
 p33b overcast -233 335 1.7 0 12 78
-p34a overcast -152 238.4 1.7 180 16 66
+p34a overcast -156.5 238.4 1.7 180 14 70
 p34b overcast -157 238.4 1.7 180 12 74
 p35a overcast -121 409 1.7 -40 10 74
 p36a overcast -133 283 1.7 -20 8 74
@@ -67,7 +67,7 @@ p40a overcast -72 372 1.7 -90 16 70
 p41a overcast -98 426 1.7 20 0 78
 p41b overcast -64 430 1.7 180 2 78
 p41c overcast -84 431 1.7 -125 26 74
-p42a overcast -78 250 1.7 60 6 74
+p42a overcast -60 258 1.7 170 2 74
 p42b overcast 45 262 1.7 0 -8 74
 p43a overcast -184 301 1.7 90 4 74
 p43b overcast -184 301 1.7 180 -12 74
