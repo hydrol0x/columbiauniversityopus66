@@ -189,14 +189,17 @@ void rowGround(World& w, const Building& B, const Plan& P, const Face& F, const 
 void retouch(const Building& b, Plan& P) {
     const Tint CREAM{238, 230, 212}, GT{206, 198, 182}; FENCE = p6::SPEAR; auto brick = [&](Mat m, Tint t, Tint st) { P.body = m; P.bt = t; P.st = P.tr = st; };
     switch (b.bin) {
-    case 1057021: brick(M_BRICK_PALE, {196, 180, 156}, {234, 224, 202}); P.esc = "fire_escape_cream"; FENCE = p6::PIPE; P.sash = {40, 42, 44}; break;      // 549 West 113th: cream stone under tan brick, escapes painted cream, posts with balls (2013)
+    case 1057021: brick(M_BRICK_PALE, {196, 180, 156}, {234, 224, 202}); P.esc = "fire_escape_cream"; FENCE = p6::PIPE; P.globe = true; P.sash = {40, 42, 44}; break;      // 549 West 113th: cream stone under tan brick, escapes painted cream, posts with balls (2013)
     case 1057022: brick(M_BRICK_PALE, {206, 188, 148}, CREAM); break;                                                                             // 541: yellow-tan brick, cream frames with keys (2013)
     case 1057023: brick(M_BRICK_PALE, {176, 168, 156}, GT); break;                                                                                // 535: grey-tan, speckled, over quoins of grey-tan stone (2013, 2017)
     case 1057028: brick(M_BRICK_RED, {138, 108, 102}, {214, 206, 188}); FENCE = p6::PIPE; break;                                                    // 517: dark red-black brick, two storeys of stone (2017)
     case 1057000: brick(M_BRICK_RED, {146, 112, 100}, {242, 236, 222}); break;                                                                      // 502, the Stamford: dark red-brown brick, white stone (2009)
-    case 1056990: brick(M_BRICK_PALE, {200, 182, 154}, {226, 216, 196}); P.esc = "fire_escape_cream"; break;                                         // 539 West 112th: tan brick, long balconies painted pale (2017, from afar)
+    case 1056990: brick(M_BRICK_PALE, {200, 182, 154}, {226, 216, 196}); P.esc = "fire_escape_cream"; P.globe = true; break;                                         // 539 West 112th: tan brick, long balconies painted pale (2017, from afar)
     case 1056991: brick(M_BRICK_RED, {186, 146, 134}, {232, 224, 206}); break;                                                                      // 535: narrow, red (2017)
     case 1056992: brick(M_BRICK_PALE, {226, 220, 206}, {236, 230, 216}); break;                                                                    // 531: pale (2017)
-    case 1056918: case 1056906: case 1056907: case 1056911: case 1056912: case 1056913: case 1056914: case 1056915: case 1075433: case 1057033: FENCE = p6::PIPE; break;      // pipe rails between posts: Landmarks report, photograph of 527 Cathedral Parkway of 2017
+    case 1056918: case 1056906: case 1056907: case 1056911: case 1056912: case 1056913: case 1056914: case 1056915: case 1057033: FENCE = p6::PIPE; P.globe = b.bin == 1057033 /* Ruggles Hall, photograph of 2020 */; break;      // pipe rails between posts: Landmarks report, photograph of 527 Cathedral Parkway of 2017
+    case 1075433: FENCE = p6::PIPE; P.canopy = 1; break;      // the Rockfall, 545 West 111th: canopy, pipe rails
+    case 1056904: P.canopy = 1; break;                       // 535 Cathedral Parkway: canopy before a carved arch
+    case 1056977: P.globe = true; break;                     // Kendal Court, 521 West 111th: two balls on brackets
     }
 }
