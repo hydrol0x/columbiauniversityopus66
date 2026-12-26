@@ -1,0 +1,33 @@
+Single trees and shrubs on a bare plate in half a minute, without the world. For trying things only, not part of the program: git apply tools/tree_stage.patch, build, later git apply -R.
+TREESTAGE=plane0,elm0@8,+box:.84 OLDCITY=1 NOOCCLUDE=1 ./build/morningside --shots LIST OUT   (names of trees, @ room in metres, + shrub:height; they stand along y -900 on z 200; HEDGESTAGE=1 keeps the hedges)
+
+diff --git a/src/city.cpp b/src/city.cpp
+index 2950148e..b344ce91 100644
+--- a/src/city.cpp
++++ b/src/city.cpp
+@@ -15,7 +15,7 @@ void footprints(World& w) {
+ }
+ static void fields(kept::File& f, Foot& t) { auto& [p, z1, b, lo, hi] = t; f(p, z1, b, lo, hi); }
+ void keepsRoofs(kept::File& f) { f(gFoot, gCell); }
+-float roofAt(vec2 q, int skip) { int i = int((q.x - FX) / FC), j = int((q.y - FY) / FC); float z = -1e9f; if (i < 0 || j < 0 || i >= FW || j >= FH) return z; for (int id : gCell[j * FW + i]) { auto& f = gFoot[id]; if (f.b == skip || q.x < f.lo.x || q.x > f.hi.x || q.y < f.lo.y || q.y > f.hi.y) continue; if (inPoly(f.p, q)) z = std::max(z, f.z1); } return z; }
++float roofAt(vec2 q, int skip) { int i = int((q.x - FX) / FC), j = int((q.y - FY) / FC); float z = -1e9f; if (gCell.empty() || i < 0 || j < 0 || i >= FW || j >= FH) return z; for (int id : gCell[j * FW + i]) { auto& f = gFoot[id]; if (f.b == skip || q.x < f.lo.x || q.x > f.hi.x || q.y < f.lo.y || q.y > f.hi.y) continue; if (inPoly(f.p, q)) z = std::max(z, f.z1); } return z; }
+ // Rooms have no walls to bump into behind their doors and glass. What lies more than 1.5 m under a surveyed roof is indoors (its roof in decimetres, per half metre). The height of the ceiling tells an empty shell from a porch: shellAt(), main.cpp.
+ static std::vector<int16_t> gRoom; static const float RC = .5f, RX = -600, RY = -700; static const int RW = 2400, RH = 2800;
+ bool roomAt(vec3 p) { if (chapel::within(p)) return false; /* it has an inside */ const float x = p.x, y = p.y; const int i = int((x - RX) / RC), j = int((y - RY) / RC); return !gRoom.empty() && x > RX && y > RY && i < RW && j < RH && gRoom[size_t(j) * RW + i] * .1f > p.z + 3; }
+diff --git a/src/main.cpp b/src/main.cpp
+index d9f91e2a..fb67c5d9 100644
+--- a/src/main.cpp
++++ b/src/main.cpp
+@@ -67,6 +67,12 @@ static void buildAll(World& w, float cityRadius) {
+         {"Reading the maps", [&] { if (!loadWorld(w)) exit(1); }}, {"Cutting windows and doors", [&] { buildKit(w); shrubNames(w); }}, {"Fetching statues and lanterns", [&] { loadModels(w); signModels(w); }}, {"Laying the ground", [&] { buildGround(w); footprints(w); }},
+         {"Raising the halls", [&] { buildCampus(w); }}, {"Paving the streets", [&] { buildStreets(w); }}, {"Raising the city", [&] { buildCity(w); }}, {"Drawing the horizon", [&] { buildHorizon(w); }}, {"Setting out lamps and benches", [&] { buildProps(w); }},
+         {"Planting trees", [&] { buildTrees(w); }}, {"Planting beds and courts", [&] { upperCampusPlants(w); runOwn(w, 2); resolveShrubs(w); }}, {"Closing gaps and roofs", [&] { assignRooms(w); if (!gNoCaps) { if (!gNoLids) addCaps(w); addFloors(w); } }}, {"Sweeping leaves into corners", [&] { if (!gNoPush) { pushAside(w); leanThings(w); if (!gNoPush) benchBoards(w); } hangPapers(w); buildBorders(w); }}, {"Cutting joints in the stone", [&] { jointStyle(w.st); longStones(w.st); }}, {"Laying one thing on another", [&] { roundPlants(w); settle(w); }}};
++    if (const char* ts = getenv("TREESTAGE")) {      // LOCAL, not committed: single trees and shrubs on a bare plate, without the world
++        steps[0].f(); steps[1].f(); steps[2].f(); w.trees.clear(); buildTrees(w); w.colTri.clear(); w.lights.clear(); if (getenv("HEDGESTAGE")) { void buildHedges(World&); buildHedges(w); } else { w.st.v.clear(); w.st.i.clear(); for (auto& q : w.inst) q.clear(); }
++        float x = 0; std::istringstream in(ts); for (std::string n; std::getline(in, n, ',');) { float gap = 0; if (size_t o = n.find('@'); o != std::string::npos) { gap = float(atof(n.c_str() + o + 1)); n = n.substr(0, o); } const int k = w.proto("tree_" + n); float r = k >= 0 ? w.protos[size_t(k)].radius * .62f : .8f; if (gap > 0) r = gap / 2; x += r;
++            if (k >= 0) { putTree(w, n, {x, -900, 200}, .4f, {240, 240, 240}, {235, 235, 214}, 1, .37f, 0); if (w.proto("dry_" + n) >= 0) w.put("dry_" + n, {x, -900, 200}, .4f, 0, 0, {}, 1, .37f); } else if (n[0] == '+') { const size_t c = n.find(':'); float h = c == std::string::npos ? 1 : float(atof(n.c_str() + c + 1)); plant(w, n.substr(1, c - 1).c_str(), x, -900, h * .5f, h, {}, 200); } else w.put(n, {x, -900, 200}, 0, 0, 0, {}, 1);
++            fprintf(stderr, "stage %s at x %.2f\n", n.c_str(), x); x += r; }
++        resolveShrubs(w); w.st.frame({0, 0, 0}); w.st.tint = {150, 150, 150}; w.st.box({-60, -990, 199}, {x + 60, -810, 200}, M_CONCRETE); w.st.tint = {}; roundPlants(w); giveBack(); fprintf(stderr, "tree stage built in %.1fs\n", nowSeconds() - t); return; }
+     for (auto& s : steps) { load::Step now(s.words); s.f(); madeBy(w, s.words); } if (!gStage.empty()) stage(w); giveBack(); fprintf(stderr, "world built in %.1fs\n", nowSeconds() - t);
+ }
+ static float gDay = -1;      // --day MMDD: the day of the year that the plants show, whatever the light
