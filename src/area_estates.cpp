@@ -46,6 +46,8 @@ void hospitalHoles(World& w) { paveHoles(w, 148, -416, 352, -196, 60);
     turn({"yard"}, "lawn", {{312.4f, -385.4f}, {335.2f, -385.4f}, {328.7f, -359.8f}, {312.4f, -359.8f}});      // terrace of the eastern house at 113th Street, behind its wall (b_enclave.cpp); lawn is a guess
     turn({"lawn", "leafbed"}, "greywalk", {{250.6f, -558.5f}, {252.8f, -558.5f}, {252.8f, -541.7f}, {250.6f, -541.7f}});      // to the door of Diocesan House from the drive
     turn({"yard"}, "lawn", {{300.f, -388.2f}, {335.9f, -388.2f}, {348.9f, -440.f}, {322.f, -440.f}});      // beside the apse, behind the fence that goes on along the Drive
+    turn({"lawn", "leafbed"}, "greywalk", {{150.3f, -568.1f}, {161.9f, -568.1f}, {161.9f, -565.3f}, {150.3f, -565.3f}});      // from the avenue to the steps of Synod House, which ended in the grass (a guess)
+    turn({"closedrive"}, "concrete", {{263.6f, -493.f}, {275.0f, -493.f}, {275.0f, -487.8f}, {263.6f, -487.8f}});      // the paved field before the Town Building goes on to its steps
     turn({"sidewalk"}, "lawn", {{150.35f, -577.17f}, {167.8f, -577.41f}, {167.8f, -574.f}, {150.35f, -574.f}});      // a stub of the survey's pavement that stuck into the lawn before Synod House
     turn({"lawn"}, "bedsoil", {{-73.6f, -188.7f}, {-50.8f, -188.7f}, {-50.8f, -186.45f}, {-73.6f, -186.45f}});      // bark before the lawn's fence opposite Lerner (sept 190; area_sitwalls.cpp)
     

@@ -9,8 +9,8 @@ const float XM = 267.6f, Y0 = -382.7f, ZC = 51.6f, RO = 8.35f, RI = 6.70f, ZG = 
 }
 float cath::transeptFloor(World& w) { return w.groundZ(XM, -366.f) + 14 * .152f; }
 // R: outline of the barrel behind (x, z)
-void cath::transeptFront(World& w, const Pts& R0) {
-    Pts R; for (size_t k = 0; k + 1 < R0.size(); k++) { const vec2 a = R0[k ? k - 1 : 0], p = R0[k], q = R0[k + 1], c = R0[std::min(k + 2, R0.size() - 1)]; for (int i = 0; i < 6; i++) { const float t = i / 6.f, u = t * t, v = u * t; R.push_back(p * 1.f + (q - a) * (.5f * t) + (a * 2.f - p * 5.f + q * 4.f - c) * (.5f * u) + (p * 3.f - a - q * 3.f + c) * (.5f * v)); } } R.push_back(R0.back());      // the crown of the vault as a curve
+gth::Pts cath::roundOff(const gth::Pts& R0) { Pts R; for (size_t k = 0; k + 1 < R0.size(); k++) { const vec2 a = R0[k ? k - 1 : 0], p = R0[k], q = R0[k + 1], c = R0[std::min(k + 2, R0.size() - 1)]; for (int i = 0; i < 6; i++) { const float t = i / 6.f, u = t * t, v = u * t; R.push_back(p * 1.f + (q - a) * (.5f * t) + (a * 2.f - p * 5.f + q * 4.f - c) * (.5f * u) + (p * 3.f - a - q * 3.f + c) * (.5f * v)); } } R.push_back(R0.back()); return R; }      // the crown of the vault as a curve
+void cath::transeptFront(World& w, const Pts& R) {
     
     const float zf = transeptFloor(w); Side F(w, {XM, Y0}, PI); MeshBuilder& b = w.st; F.in(); const int n = 40;
     // the raw masonry round the arch

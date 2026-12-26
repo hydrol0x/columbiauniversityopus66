@@ -3,7 +3,7 @@
 #include "gothic.h"
 namespace cath {
 void west(World& w); void dress(World& w) /* flags and banners, area_cathfront.cpp */; void east(World& w);
-void transeptFront(World& w, const gth::Pts& barrel); float transeptFloor(World& w);      // b_cathedral_transept.cpp
+void transeptFront(World& w, const gth::Pts& barrel); gth::Pts roundOff(const gth::Pts& p); float transeptFloor(World& w);      // b_cathedral_transept.cpp
 float closeZ(float x, float y);      // bare ground of the close, b_close.cpp
 std::vector<SurfTri>& rimWalls();    // low walls round the close, from tools/cook_close.py
 // a part built at real size round its own origin, in three levels; unlike wk::proto it keeps what the stone's shader is told in uv and ex

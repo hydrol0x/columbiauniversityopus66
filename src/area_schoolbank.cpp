@@ -3,6 +3,7 @@
 #include "cathedral.h"
 #include "railkit.h"
 #include <map>
+#include <set>
 namespace {
 using namespace cath;
 float edge(float y) { return y > -485 ? 355.71f - .2608f * (y + 460) : 362.23f - .2665f * (y + 485); }      // inner edge of the pavement
@@ -24,6 +25,9 @@ void bankRim(World& w) {      // called by closeGround before anything asks for 
     std::vector<vec3*> up; for (const char* n : {"leafbed", "lawn", "concrete", "yard"}) for (auto& t : w.ground[n]) for (vec3* p : {&t.a, &t.b, &t.c}) if (p->y < Y0 && p->y > Y1 && std::fabs(p->x - edge(p->y)) < .30f) { top(p->y); up.push_back(p); }
     for (vec3* p : up) { const float z = std::max(p->z, H[int(std::lround(p->y * 2))] - .04f); *p = {edge(p->y) - .27f, p->y, z}; }
     for (const char* n : {"lawn", "leafbed"}) for (auto& t : w.ground[n]) for (vec3* p : {&t.a, &t.b, &t.c}) if (p->y <= Y1 - .05f && p->y > -580 && p->x > 340) { const float d = edge(p->y) - p->x; if (d > 14 || d < -.4f) continue; const float zp = w.groundZ(edge(p->y) + .4f, p->y); p->z = std::min(p->z, zp + .03f + .40f * std::max(0.f, d - .25f)); }
+    // and the lawn there is rounded: the heights of the lidar's grid stood in it as folds
+    std::map<std::pair<int, int>, std::vector<vec3*>> P; auto key = [](vec3 p) { return std::make_pair(int(std::lround(p.x * 50)), int(std::lround(p.y * 50))); }; std::map<std::pair<int, int>, std::set<std::pair<int, int>>> near; for (const char* n : {"lawn", "leafbed"}) for (auto& t : w.ground[n]) { if (std::min({t.a.x, t.b.x, t.c.x}) < 343 || std::max({t.a.y, t.b.y, t.c.y}) > -542 || std::min({t.a.y, t.b.y, t.c.y}) < -581) continue; vec3* q[3] = {&t.a, &t.b, &t.c}; for (int k = 0; k < 3; k++) { P[key(*q[k])].push_back(q[k]); for (int e = 1; e < 3; e++) near[key(*q[k])].insert(key(*q[(k + e) % 3])); } }
+    for (int it = 0; it < 14; it++) { std::map<std::pair<int, int>, float> Z; for (auto& [k, v] : P) { const vec3 p = *v[0]; const float d = edge(p.y) - p.x; if (d < .45f || p.y > -544.3f || near[k].size() < 5) continue; float s = 0; for (auto& e : near[k]) s += P[e][0]->z; Z[k] = mixf(p.z, s / near[k].size(), .6f * clampf((p.x - 343) / 4, 0, 1)); } for (auto& [k, z] : Z) for (vec3* p : P[k]) p->z = z; }
 }
 void schoolTrees(World& w) {      // called by closeGround
     struct T { float x, y, dbh; const char* sp; }; static const T TR[] = {{358.4f, -487.f, .34f, "pin oak"}, {361.6f, -496.5f, .42f, "northern red oak"}, {359.f, -503.8f, .30f, "Norway maple"}, {363.2f, -509.5f, .46f, "pin oak"}, {359.8f, -515.4f, .28f, "Norway maple"}, {365.4f, -520.6f, .38f, "American elm"}, {360.4f, -524.8f, .44f, "northern red oak"}, {366.8f, -530.6f, .30f, "Norway maple"}, {361.2f, -534.f, .33f, "littleleaf linden"}, {367.f, -540.4f, .40f, "pin oak"}, {349.6f, -457.f, .26f, "Norway maple"}, {346.9f, -446.5f, .30f, "Norway maple"}};

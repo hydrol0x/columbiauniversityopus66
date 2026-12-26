@@ -15,7 +15,7 @@ void schist(World& w, std::array<vec3, 3> p, std::array<vec3, 3> n, std::array<f
     if (e >= 0 && depth < 14) { const size_t a = size_t(e), b = (a + 1) % 3, c = (a + 2) % 3; const vec3 q = (p[a] + p[b]) * .5f, m = normalize(n[a] + n[b]); const float h = (f[a] + f[b]) * .5f; schist(w, {p[a], q, p[c]}, {n[a], m, n[c]}, {f[a], h, f[c]}, depth + 1); schist(w, {q, p[b], p[c]}, {m, n[b], n[c]}, {h, f[b], f[c]}, depth + 1); return; }
     MeshBuilder& m = w.st; auto out = [&](size_t k) { const vec3 q = p[k]; const float h = q.x * .16f + q.z + .60f * (fbm2(q.x * .45f + q.z * .2f, q.y * .45f, 2) - .5f), s = h / .44f, u = s - std::floor(s), one = hashf(int(std::floor(s)), 77), led = smoothstep(0.f, .22f, u) * (1 - .85f * u); const vec3 o = normalize(vec3{n[k].x, n[k].y, .15f}); return q + o * (f[k] * (.08f + .28f * one + .10f * (fbm2(q.x * 1.7f, q.z * 1.7f + 5, 2) - .5f)) * led); };
     const vec3 q[3] = {out(0), out(1), out(2)}; vec3 fn = cross(q[1] - q[0], q[2] - q[0]); if (length(fn) < 1e-7f) return; fn = normalize(fn); uint32_t t[3];
-    for (size_t k = 0; k < 3; k++) { const float g = .84f + .40f * fbm2(p[k].x * .4f + 7, p[k].z * 1.3f, 3); m.tint = {uint8_t(112 * g), uint8_t(109 * g), uint8_t(104 * g)}; t[k] = m.vert(q[k], normalize(fn * .22f + n[k]), q[k].x, q[k].z * .9f - q[k].y * .6f, M_ROCK); Vtx& v = m.v[t[k]]; v.ex[0] = 240; v.ex[1] = 0; v.ex[2] = v.ex[3] = 255; } m.i.insert(m.i.end(), {t[0], t[1], t[2]}); m.tint = {};
+    for (size_t k = 0; k < 3; k++) { const float g = .84f + .40f * fbm2(p[k].x * .4f + 7, p[k].z * 1.3f, 3); m.tint = {uint8_t(112 * g), uint8_t(109 * g), uint8_t(104 * g)}; t[k] = m.vert(q[k], normalize(fn * .04f + n[k]), q[k].x, q[k].z * .9f - q[k].y * .6f, M_ROCK); Vtx& v = m.v[t[k]]; v.ex[0] = 240; v.ex[1] = 0; v.ex[2] = v.ex[3] = 255; } m.i.insert(m.i.end(), {t[0], t[1], t[2]}); m.tint = {};
 }
 namespace {
 // stones of a kerb along a line, following the ground, each with a hair of its own height and tone
@@ -41,7 +41,8 @@ void rim(World& w) {
     for (auto& e : gCloseRim) { const vec3 d = e.second - e.first; const float L = length(d); if (L < .02f) continue; const vec2 o = normalize(vec2{d.y, -d.x});
         for (float s = g.f() * .3f; s < L; s += g.range(.12f, .34f)) { const float side = g.range(-.26f, .26f); const vec3 m = e.first + d * (s / L); vec3 p{m.x + o.x * side, m.y + o.y * side, 0}; p.z = w.groundZ(p.x, p.y); if (std::fabs(p.z - m.z) > .5f) continue; const float a = g.f() * 6.283f, c = g.f();
             if (c < .52f) { if (id[0] >= 0) tuft(w, id[g.i(3)], p, lieOf(w, p.x, p.y), {uint8_t(150 + g.i(44)), uint8_t(150 + g.i(34)), uint8_t(130 + g.i(16))}, g.range(.9f, 1.9f), a, g.f()); n++; }
-            else if (c < .60f) plant(w, g.f() < .5f ? "grass" : "euonymus", p.x, p.y, g.range(.16f, .34f), g.range(.24f, .5f), {}, p.z - .04f);
+            else if (c < .57f) plant(w, "grass", p.x, p.y, g.range(.10f, .24f), g.range(.18f, .42f), {uint8_t(170 + g.i(60)), uint8_t(176 + g.i(50)), uint8_t(150 + g.i(40))}, p.z - .05f);
+            else if (c < .66f) { if (const int ld = w.proto("leaf_drift"); ld >= 0) { const uint8_t q = uint8_t(150 + g.i(70)); w.put(ld, p, a, 0, 0, {q, uint8_t(q - 12), uint8_t(q - 24)}, g.range(.3f, .8f), g.f()); } }
             else { const float r = .05f + .24f * g.f() * g.f(); const int q = 130 + g.i(70); if (w.proto("mp_rock_block0") >= 0) w.put("mp_rock_block" + std::to_string(g.i(6)), {p.x, p.y, p.z - .15f * r}, a, 0, 0, {uint8_t(q), uint8_t(q), uint8_t(q - 6)}, r, g.f()); k++; } } }
     fprintf(stderr, "close: %zu edges of rock, %d tufts, %d stones\n", gCloseRim.size(), n, k); gCloseRim.clear();
 }
