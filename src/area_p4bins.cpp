@@ -23,8 +23,15 @@ void container(MeshBuilder& b, int l) {      // front to -y, origin on the groun
     b.tint = {};
 }
 void build(World& w) {
-    signProto(w, "p4_container", {9, 34, 160}, container, true, true); static const vec4 Q[] = {{293.1f, .02f, .05f, .96f}, {295.35f, -.03f, -.04f, 1.f}, {297.15f, .0f, .03f, 1.04f}, {298.9f, .05f, .09f, .98f}, {300.5f, .02f, -.05f, .94f}};
-    for (vec4 q : Q) { float y = -276.f; while (y < -266 && w.streetZ(q.x, y + .05f) > w.streetZ(q.x, y) - .06f) y += .05f; y -= .88f + q.y; w.put("p4_container", {q.x, y, w.groundZ(q.x, y)}, PI + q.z, 0, 0, {uint8_t(255 * q.w > 255 ? 255 : 255 * q.w), uint8_t(255 * q.w > 255 ? 255 : 255 * q.w), uint8_t(255 * q.w > 255 ? 255 : 255 * q.w)}); }
+    // three of the five differ: number and label in other places, a scraped corner, a lid that does not shut on a bag
+    for (int v = 0; v < 3; v++) signProto(w, "p4_container" + std::to_string(v), {9, 34, 160}, [v](MeshBuilder& b, int l) { container(b, l); if (l > 1) return; b.tint = {58, 60, 64}; b.tube({{-.30f, -.585f, 1.03f}, {-.30f, -.635f, 1.04f}, {.30f, -.635f, 1.04f}, {.30f, -.585f, 1.03f}}, .013f, l ? 4 : 8, PL);      // the bar one lifts the lid by
+        auto front = [&](float x, float z, float hw, float hh, Tint t, float d) { const float k = (z - .20f) / .64f, y = -.452f - .058f * k - d; b.tint = t; b.quad({x - hw, y + .091f * hh, z - hh}, {x + hw, y + .091f * hh, z - hh}, {x + hw, y - .091f * hh, z + hh}, {x - hw, y - .091f * hh, z + hh}, PL); };
+        const float lx = v == 0 ? -.24f : v == 1 ? .22f : -.18f, lz = v == 1 ? .56f : .42f; front(lx, lz, .075f, .050f, {214, 206, 178}, .012f); front(lx, lz + .022f, .062f, .012f, {150, 40, 34}, .0135f); for (int k = 0; k < 3; k++) front(lx - .004f * k, lz - .004f - .013f * k, .058f - .006f * k, .0026f, {60, 60, 62}, .0135f);
+        for (int k = 0; k < 9; k++) { const float x = -.42f + .84f * hashf(k, v * 7 + 1), z = .17f + .16f * hashf(k * 3, v + 2) * hashf(k, 5), q = .7f + .5f * hashf(k, v); front(x, z, .02f + .05f * hashf(k, 8), .010f + .03f * hashf(k, 9), {uint8_t(74 * q), uint8_t(72 * q), uint8_t(68 * q)}, .011f + .0002f * k); }
+        if (!l) { b.tint = {}; Type t; t.face = T_HELV; t.lod = 0; t.m = M_PAINT; t.ink = {206, 208, 204}; t.cap = .075f; const char* N[3] = {"07", "12", "03"}; type(b, ahead(v == 1 ? -.24f : .25f, -.528f, .60f), N[v], t); }
+        if (v == 1) { b.tint = {24, 24, 26}; b.sphere({.20f, -.50f, 1.06f}, {.17f, .11f, .075f}, l ? 6 : 12, M_PLASTIC); b.sphere({.02f, -.52f, 1.04f}, {.12f, .08f, .05f}, l ? 6 : 10, M_PLASTIC); } b.tint = {}; }, true, true);
+    static const vec4 Q[] = {{293.0f, .06f, .10f, .90f}, {295.4f, -.10f, -.05f, 1.f}, {297.05f, .04f, .02f, 1.10f}, {298.75f, .12f, .19f, .95f}, {300.65f, -.02f, -.09f, .86f}}; int nr = 0;
+    for (vec4 q : Q) { float y = -276.f; while (y < -266 && w.streetZ(q.x, y + .05f) > w.streetZ(q.x, y) - .06f) y += .05f; y -= .88f + q.y; w.put("p4_container" + std::to_string(nr++ % 3), {q.x, y, w.groundZ(q.x, y)}, PI + q.z, 0, 0, {uint8_t(255 * q.w > 255 ? 255 : 255 * q.w), uint8_t(255 * q.w > 255 ? 255 : 255 * q.w), uint8_t(255 * q.w > 255 ? 255 : 255 * q.w)}); }
 }
 }
 static Own reg({}, build, 2);
