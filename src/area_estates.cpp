@@ -3,6 +3,7 @@
 #include "blocks.h"
 #include "railkit.h"
 #include "campus.h"
+#include <array>
 #include <unordered_map>
 namespace {
 struct Edge { vec2 a, b; float za, zb; vec2 in; bool grant; };      // border of a lawn on a walk; in: towards the grass
@@ -74,10 +75,17 @@ namespace {
 // Rails round the lawns: two steel tubes on posts, waist high (Grant Houses, black), knee high in Morningside Gardens; benches along the walks, backs to the grass; the school's chain-link
 void rails(World& w) { for (size_t k = gRim.size(); k-- > 0;) { const vec2 c = (gRim[k].a + gRim[k].b) * .5f; if (c.x > 101 && c.x < 125 && c.y > 470 && c.y < 611) gRim.erase(gRim.begin() + long(k)); }      // the shops on Amsterdam Avenue stand there
    
-    auto& m = w.st; m.frame({0, 0, 0}); std::unordered_map<int64_t, char> post; const size_t t0 = m.i.size(); const size_t c0 = m.v.size();
-    for (auto& e : gRim) { const float h = e.grant ? .98f : .56f, r = .021f; const Tint T = e.grant ? Tint{52, 54, 55} : Tint{44, 50, 46}; m.tint = T; const vec2 o = e.in * .16f, d = normalize(e.b - e.a); const vec3 a{e.a.x + o.x, e.a.y + o.y, e.za}, b{e.b.x + o.x, e.b.y + o.y, e.zb}, n{e.in.x, e.in.y, 0};
+    auto& m = w.st; m.frame({0, 0, 0}); const size_t t0 = m.i.size(); const size_t c0 = m.v.size();
+    // where two borders meet the rails meet too: mitred at one corner post, at one height; before, each stood a hand inside its own border and they crossed or ran past each other
+    std::unordered_map<int64_t, std::vector<std::pair<size_t, int>>> joint; auto cell = [](int i, int j) { return int64_t(i) * 1000003 + j; }; auto at2 = [&](size_t k, int s) { return s ? gRim[k].b : gRim[k].a; };
+    for (size_t k = 0; k < gRim.size(); k++) for (int s = 0; s < 2; s++) { const vec2 q = at2(k, s); joint[cell(int(std::floor(q.x / .25f)), int(std::floor(q.y / .25f)))].push_back({k, s}); }
+    struct End { vec3 p; bool corner; }; std::vector<std::array<End, 2>> ends(gRim.size());
+    for (size_t k = 0; k < gRim.size(); k++) for (int s = 0; s < 2; s++) { const Edge& e = gRim[k]; const vec2 q = at2(k, s); float z = s ? e.zb : e.za; int n = 0; vec2 other = e.in; float best = 2; const int ci = int(std::floor(q.x / .25f)), cj = int(std::floor(q.y / .25f)); for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) { auto it = joint.find(cell(ci + i, cj + j)); if (it != joint.end()) for (auto& r : it->second) if (r.first != k && length(at2(r.first, r.second) - q) < .06f) { n++; const float zo = r.second ? gRim[r.first].zb : gRim[r.first].za; if (std::fabs(zo - z) < .3f) z = std::max(z, zo); const float c = dot(gRim[r.first].in, e.in); if (c < best) best = c, other = gRim[r.first].in; } }
+        const float c = dot(other, e.in); const vec2 o = n && c > -.6f ? (e.in + other) * (.16f / (1 + c)) : e.in * .16f; ends[k][size_t(s)] = {{q.x + o.x, q.y + o.y, z}, n == 0 || c < .95f}; }
+    std::unordered_map<int64_t, std::vector<vec2>> stood; auto postAt = [&](vec3 p, float h, float D) { const int ci = int(std::floor(p.x)), cj = int(std::floor(p.y)); for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) { auto it = stood.find(cell(ci + i, cj + j)); if (it != stood.end()) for (auto& q : it->second) if (length(q - vec2{p.x, p.y}) < D) return; } stood[cell(ci, cj)].push_back({p.x, p.y}); m.box({p.x - .025f, p.y - .025f, p.z - .1f}, {p.x + .025f, p.y + .025f, p.z + h + .03f}, M_PAINT, 32); };
+    for (int turn = 0; turn < 2; turn++) for (size_t k = 0; k < gRim.size(); k++) for (auto& q : ends[k]) if (q.corner == (turn == 0)) { m.tint = gRim[k].grant ? Tint{52, 54, 55} : Tint{44, 50, 46}; postAt(q.p, gRim[k].grant ? .98f : .56f, turn ? .8f : .08f); }
+    for (size_t k = 0; k < gRim.size(); k++) { const Edge& e = gRim[k]; const float h = e.grant ? .98f : .56f, r = .021f; const Tint T = e.grant ? Tint{52, 54, 55} : Tint{44, 50, 46}; m.tint = T; const vec2 d = normalize(e.b - e.a); const vec3 a = ends[k][0].p, b = ends[k][1].p, n{e.in.x, e.in.y, 0};
         for (float z : {h, h * .5f}) { if (z < .3f) continue; const vec3 A = a + vec3{0, 0, z}, B = b + vec3{0, 0, z}, up{0, 0, r}; m.quad(A - n * r - up, B - n * r - up, B - n * r + up, A - n * r + up, M_PAINT); m.quad(B + n * r - up, A + n * r - up, A + n * r + up, B + n * r + up, M_PAINT); if (z == h) m.quad(A - n * r + up, B - n * r + up, B + n * r + up, A + n * r + up, M_PAINT); }
-        for (vec3 p : {a, b}) { const int64_t k = int64_t(std::lround(p.x / 1.3f)) * 100003 + int64_t(std::lround(p.y / 1.3f)); if (post[k]) continue; post[k] = 1; m.box({p.x - .025f, p.y - .025f, p.z - .1f}, {p.x + .025f, p.y + .025f, p.z + h + .03f}, M_PAINT, 32); }
         vec3 U{0, 0, 1.1f}; for (vec3 q : {a, b, b + U, a, b + U, a + U}) w.colTri.push_back(q); (void)d; }
     rk::quiet(m, c0); m.tint = {}; const size_t tris = (m.i.size() - t0) / 3; int nb = 0; Rng g(36); std::vector<vec2> at;
     for (auto& e : gRim) { const vec2 c = (e.a + e.b) * .5f; if (length(e.b - e.a) < 1.5f || c.y < 474 || (c.x > 143 && c.x < 151) || g.f() > .33f) continue; bool ok = true; int near = 0; for (auto& q : at) { const float l = length(q - c); ok = ok && l > 2.2f; near += l < 26; } if (!ok || near > 3) continue; at.push_back(c); const vec2 p = c - e.in * .42f; w.put("wf_bench", {p.x, p.y, w.groundZ(p.x, p.y)}, std::atan2(-e.in.y, -e.in.x) + PI / 2); nb++; }

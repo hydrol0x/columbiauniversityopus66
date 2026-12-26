@@ -73,3 +73,12 @@ p43a overcast -184 301 1.7 90 4 74
 p43b overcast -184 301 1.7 180 -12 74
 p43c overcast -193 275 1.7 270 -12 74
 p43d overcast -194 309 1.7 90 4 74
+p44a overcast -118 455.8 1.7 -100 6 70
+p44b overcast -56 455.8 1.7 -110 6 74
+p45a overcast -50 455.8 1.7 -90 10 78
+p46a overcast -58 466.5 1.7 125 -28 66
+p47a overcast -58 463.3 1.7 90 20 74
+p48a overcast -118 463.3 1.7 75 0 60
+p49a overcast 92 466 1.7 50 6 70
+p50a overcast -33 386.5 1.7 90 6 70
+p50b overcast -29 389.6 1.7 125 4 70
