@@ -19,11 +19,11 @@ OUT void own_points(const double* p) { memcpy(P->p, p, sizeof P->p); }
 static Img imgOf(const float* a, int w, int h, int c) { Img o(w, h, c); memcpy(o.a.data(), a, o.a.size() * 4); return o; }
 // what the segmenter saw in the whole frame and in the head alone (x0, y0 to x1, y1): 6 numbers a place
 OUT void own_masks(const float* m1, int w1, int h1, const float* m2, int w2, int h2, int x0, int y0, int x1, int y1) { segments(*P, imgOf(m1, w1, h1, 6), imgOf(m2, w2, h2, 6), x0, y0, x1, y1); }
-OUT void own_smile(int on) { P->smile = on; }
+OUT void own_smile(int on) { P->wish = on; P->smile = on < 0 ? smiles(*P) : on; }      // 1 the picture's smile with its teeth, 0 the lips closed, -1 (also if nobody asks): kept where somebody smiles
 OUT void own_choose(double lighter, int style) { P->lighter = clamp(lighter, -1., 1.); P->style = style; hair_ = beard_ = glasses_ = Thing(); }      // then the steps from the colour (2) on once more
 OUT int own_step(int k) {      // one after the other; 0 when there is none left
     Person& s = *P; switch (k) {
-    case 0: solveShape(s); return 1; case 1: warpFree(s); findSkull(s); return 1; case 2: colour(s); return 1; case 3: atRest(s); return 1; case 4: makeHair(s, hair_); return 1; case 5: makeBeard(s, beard_); return 1; case 6: makeGlasses(s, glasses_); return 1; case 7: finish(s, colr, fold_); return 1; } return 0;
+    case 0: if (s.wish < 0) s.smile = smiles(s); solveShape(s); return 1; case 1: warpFree(s); if (s.smile) mouthEven(s, s.V); findSkull(s); return 1; case 2: colour(s); return 1; case 3: atRest(s); return 1; case 4: makeHair(s, hair_); return 1; case 5: makeBeard(s, beard_); return 1; case 6: makeGlasses(s, glasses_); return 1; case 7: finish(s, colr, fold_); return 1; } return 0;
 }
 static int size_ = 0; OUT int own_size() { return size_; }      // of what own_get gave last, in bytes
 template<class T> static const void* give(const Vec<T>& v) { size_ = (int)(v.size() * sizeof(T)); return v.data(); }

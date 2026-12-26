@@ -43,7 +43,7 @@ struct Person {
     // what came in
     int N = 0; Img lin /* the framed picture in linear light */, code /* as it is, 0..1 */, ins /* 1 inside of the photograph */, mask /* 6: background, hair, body, face, clothes, others */, hair /* of the six, by itself */; double p[478][3]; std::map<std::string, float> moods;
     // shape
-    Cam cam; Vec<double> ci, ce; double dist = 0, sizeId = 0, sizeEx = 0, res = 0; Places V /* as seen */, Vr /* at rest */; Img z /* distance of the skin for each pixel */; double open = 0, nodded = NOD; double gz[2][3]; bool smile = false; /* by hand at the door: */ double lighter = 0 /* -1..1, the skin */; int style = -1 /* of the hair: -1 the picture's, -2 none, else one of the ready ones */;
+    Cam cam; Vec<double> ci, ce; double dist = 0, sizeId = 0, sizeEx = 0, res = 0; Places V /* as seen */, Vr /* at rest */; Img z /* distance of the skin for each pixel */; double open = 0, nodded = NOD; double gz[2][3]; bool smile = false; int wish = -1 /* smile: 1 yes, 0 no, else as the picture has it */; /* by hand at the door: */ double lighter = 0 /* -1..1, the skin */; int style = -1 /* of the hair: -1 the picture's, -2 none, else one of the ready ones */;
     // what is on the head
     std::string what = "hair"; double crown[3] = {0, 0, 0}, top0 = 0, cutfrac = 0, hairarea = 0; Img bz, beard; double hang = 0, mou = 0, sure = 0 /* is there a beard: from 1.2 perhaps, from 2 surely */;
     // colour, in the picture places: logarithms of linear light
@@ -62,6 +62,8 @@ Img region(const Person& s, const int* list, int n, bool hull);      // a piece 
 void segments(Person& s, const Img& m1, const Img& m2, int x0, int y0, int x1, int y1);
 // colour.cpp
 struct Sheet { int size = 0; Vec<int> tri; Vec<float> b; }; const Sheet& sheet(int size); Img field(const Vec<double>& v, int size); void placesIn(const Places& V, int size, Places& X); void colour(Person& s); void finish(Person& s, Bytes& c, Bytes& fold);
+// lids.cpp
+void mouthEven(const Person& s, Places& V); bool smiles(const Person& s);
 // hair.cpp, beard.cpp, glasses.cpp
 void makeHair(Person& s, Thing& t); void readyHair(Person& s, Thing& t, int style); int readyCount(); const char* readyName(int style); void findBeard(Person& s); void makeBeard(Person& s, Thing& t); void makeGlasses(Person& s, Thing& t);
 void findGlasses(Person& s); Img glassMask(Person& s);      // which pixels of the photograph show glasses, their shadow or what is mirrored in them: 1, soft
