@@ -27,7 +27,7 @@ struct Cam {      // Xc = R X + t (x right, y up, looks along -z); u = cx + f x 
 struct View { double m[4][4]; V3 eye; V3 to(V3 p, int N) const { double h[4]; for (int i = 0; i < 4; i++) h[i] = m[i][0] * p.x + m[i][1] * p.y + m[i][2] * p.z + m[i][3]; return {(h[0] / h[3] * .5 + .5) * N, (.5 - h[1] / h[3] * .5) * N, h[3]}; } };      // the picture's camera for places in the engine
 
 struct Mesh { Places p, n /* away from the head, on cards too */, way /* along the strand, root to tip */; Vec<float> uv /* 2 */; Vec<u16> skull; Vec<u8> tint /* 3, 128 = 1 in linear light */, piece, open /* to the sky, 255 free: small deep under other hair */; Vec<u32> tri; };      // free corners, as HAIR, BEAR and GLAS have them (docs/OWNHEADS.md)
-struct Thing { bool on = false; int kind = 0, flags = 0; u8 lens[4] = {0, 0, 0, 0} /* sRGB, density: exp(-3.2 d) goes through */, metal = 0, frame[3] = {0, 0, 0} /* sRGB */; Mesh r[3]; Img colour /* linear */, cover; };
+struct Thing { Vec<u8> grown /* strands, as the file has them (grow.h) */; bool on = false; int kind = 0, flags = 0; u8 lens[4] = {0, 0, 0, 0} /* sRGB, density: exp(-3.2 d) goes through */, metal = 0, frame[3] = {0, 0, 0} /* sRGB */; Mesh r[3]; Img colour /* linear */, cover; };
 
 struct Shell {      // round the head: rows from the crown down, columns round it
     std::string what, kind; bool isLong = false; double cx = 0, zb = 0, top = 0, coh = 0, phi = 0, zlow = 0; double ear[2] = {0, 0}, end[2] = {0, 0}, sides[2] = {0, 0}; int nr = 0, na = 0; Vec<double> az, pol, z, r, rin; Places P, Pin; Img H;

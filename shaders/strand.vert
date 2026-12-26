@@ -4,7 +4,7 @@ uniform highp sampler2D uBones; uniform int uRow; uniform vec3 uSwing;      // u
 #ifdef SHADOW
 uniform mat4 uLVP;
 #else
-uniform vec3 uSwingWas; out vec3 vP; out vec3 vN; out vec3 vT; out vec4 vNow; out vec4 vWas; out float vOpen; out vec3 vTint;
+uniform vec3 uSwingWas; out vec3 vP; out vec3 vN; out vec3 vT; out vec4 vNow; out vec4 vWas; out float vOpen; out vec3 vTint; out float vGrown;
 #endif
 out vec3 vUV; out float vWhich; out float vThin;
 vec3 turned(int k, int off, vec3 v, float w) { return vec3(dot(texelFetch(uBones, ivec2(k * 3 + off, uRow), 0).xyz, v), dot(texelFetch(uBones, ivec2(k * 3 + off + 1, uRow), 0).xyz, v), dot(texelFetch(uBones, ivec2(k * 3 + off + 2, uRow), 0).xyz, v)) * w; }
@@ -14,6 +14,6 @@ void main() {
 #ifdef SHADOW
     vThin = 1.; gl_Position = aW.w * 255. > 3.5 ? vec4(2., 2., 2., 1.) : uLVP * vec4(w, 1.);
 #else
-    vN = vT = vec3(0.); for (int k = 0; k < 3; k++) if (aW[k] > 0.) { vN += turned(5 - k, 0, aN.xyz, aW[k]); vT += turned(5 - k, 0, aT.xyz, aW[k]); } vThin = aX.z; if (aW.w * 255. > 3.5) { vec3 e = w - uCam.xyz, side = normalize(cross(vT, e) + 1e-6); float pix = 2.6 * max(dot(e, vec3(uCurVP[0][3], uCurVP[1][3], uCurVP[2][3])), .05) / (uRes.y * length(vec3(uCurVP[0][1], uCurVP[1][1], uCurVP[2][1]))), half_ = (aX.z - .5) * 2.; float wide = max(pix, .0010 * abs(half_)), near = smoothstep(2.4, 1.9, length(e)); w += side * sign(half_) * wide * .5; vThin = min(1., .0010 * abs(half_) / wide) * near; }      /* a little over a pixel wide, and covered as far as a few hairs that cling together would; by 2.4 m, where the cards take over, they are gone */ vP = w; vOpen = aX.x; vTint = aTint.rgb * (255. / 128.); vNow = uCurVP * vec4(w, 1.); vWas = uPrevVP * vec4(at + put(132, vec4(aP, 1.)) + uSwingWas * loose, 1.); gl_Position = seat(w, 0.);
+    vN = vT = vec3(0.); for (int k = 0; k < 3; k++) if (aW[k] > 0.) { vN += turned(5 - k, 0, aN.xyz, aW[k]); vT += turned(5 - k, 0, aT.xyz, aW[k]); } vThin = aX.z; if (aW.w * 255. > 3.5) { vec3 e = w - uCam.xyz, side = normalize(cross(vT, e) + 1e-6); float pix = 2.6 * max(dot(e, vec3(uCurVP[0][3], uCurVP[1][3], uCurVP[2][3])), .05) / (uRes.y * length(vec3(uCurVP[0][1], uCurVP[1][1], uCurVP[2][1]))), half_ = (aX.z - .5) * 2.; float wide = max(pix, .0010 * abs(half_)), near = smoothstep(2.4, 1.9, length(e)); w += side * sign(half_) * wide * .5; vThin = min(1., .0010 * abs(half_) / wide) * near; }      /* a little over a pixel wide, and covered as far as a few hairs that cling together would; by 2.4 m, where the cards take over, they are gone */ vP = w; vOpen = aX.x; vGrown = step(.5, aTint.w); vTint = vGrown > .5 ? aTint.rgb * aTint.rgb * 3.1 : aTint.rgb * (255. / 128.); vNow = uCurVP * vec4(w, 1.); vWas = uPrevVP * vec4(at + put(132, vec4(aP, 1.)) + uSwingWas * loose, 1.); gl_Position = seat(w, 0.);
 #endif
 }

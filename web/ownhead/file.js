@@ -105,14 +105,17 @@ export function formIn(name, raw, bare = false) {
 }
 // The first 32 bytes of such a part. Nothing is unpacked before it is known that no more than is allowed can come of it: `size` is what the corners must have when unpacked.
 export function formHead(name, b) {
-  if (b.length < FORM || b[0] !== 1) bad(name); const v = view(b), [size, a, c, d] = [12, 16, 20, 24].map(o => v.getUint32(o, true)); if (FORM + a + c + d !== b.length || size > 4 << 20) bad(name); let o = FORM; const cut = n => n ? b.subarray(o, o += n) : undefined;
-  return { flags: b[1], kind: b[2], metal: b[3], frame: [b[4], b[5], b[6]], lens: [b[8], b[9], b[10], b[7]], size, packed: cut(a) || bad(name), colour: cut(c), cover: cut(d) };
+  if (b.length < FORM || !(b[0] === 1 || b[0] === 2 && name !== 'GLAS')) bad(name); const v = view(b), [size, a, c, d] = [12, 16, 20, 24].map(o => v.getUint32(o, true)); if (FORM + a + c + d !== b.length || size > 4 << 20) bad(name); let o = FORM; const cut = n => n ? b.subarray(o, o += n) : undefined;
+  return { form: b[0], flags: b[1], kind: b[2], metal: b[3], frame: [b[4], b[5], b[6]], lens: [b[8], b[9], b[10], b[7]], size, packed: cut(a) || bad(name), colour: cut(c), cover: cut(d) };
 }
+// Strands (form 2): u16 how many, u16 how many points in all; for each its kind, points, width in .2 mm, bend in .1 mm, length of a bend in .5 mm; then x, y, z of all points (steps of STEP, differences, the first of each to the first of the one before; low bytes, then high ones); then red, green, blue
+export function grownIn(name, raw) { const n = raw[0] | raw[1] << 8, T = raw[2] | raw[3] << 8; if (n > 4000 || T > 40000 || raw.length !== 4 + n * 5 + T * 9) bad(name); let all = 0; for (let k = 0; k < n; k++) { const m = raw[4 + n + k]; if (raw[4 + k] > 6 || m < 2 || m > 64) bad(name); all += m; } if (all !== T) bad(name); return raw; }
+export function pointsOf(raw) { const n = raw[0] | raw[1] << 8, T = raw[2] | raw[3] << 8, many = raw.subarray(4 + n, 4 + 2 * n), p = new Float32Array(T * 3); for (let c = 0, o = 4 + n * 5; c < 3; c++, o += T * 2) { let first = 0, at = 0; for (const m of many) for (let i = 0, x = first; i < m; i++, at++) { x = (x + (raw[o + at] | raw[o + T + at] << 8)) << 16 >> 16; if (!i) first = x; p[at * 3 + c] = x * STEP + MIDDLE[c]; } } return p; }
 async function pieceOut(name, h) {
-  const raw = formOut(name, h.ranges, h), packed = await pack(raw), list = [packed, h.colour || [], h.cover || []], b = new Uint8Array(list.reduce((n, x) => n + x.length, FORM)), v = view(b), [r, g, u, density] = h.lens || [0, 0, 0, 0];
-  b.set([1, h.flags || 0, h.kind || 0, byte(h.metal || 0), ...(h.frame || [255, 255, 255]).map(byte), byte(density), byte(r), byte(g), byte(u)]); v.setUint32(12, raw.length, true); let o = FORM; list.forEach((x, i) => { v.setUint32(16 + i * 4, x.length, true); b.set(x, o); o += x.length; }); return b;
+  const raw = h.grown || formOut(name, h.ranges, h), packed = await pack(raw), list = [packed, h.colour || [], h.cover || []], b = new Uint8Array(list.reduce((n, x) => n + x.length, FORM)), v = view(b), [r, g, u, density] = h.lens || [0, 0, 0, 0];
+  b.set([h.grown ? 2 : 1, h.flags || 0, h.kind || 0, byte(h.metal || 0), ...(h.frame || [255, 255, 255]).map(byte), byte(density), byte(r), byte(g), byte(u)]); v.setUint32(12, raw.length, true); let o = FORM; list.forEach((x, i) => { v.setUint32(16 + i * 4, x.length, true); b.set(x, o); o += x.length; }); return b;
 }
-async function pieceIn(name, b) { const { packed, size, ...h } = formHead(name, b), raw = await unpack(packed, size); if (raw.length !== size) bad(name); return { ...h, ranges: formIn(name, raw) }; }
+async function pieceIn(name, b) { const { packed, size, ...h } = formHead(name, b), raw = await unpack(packed, size); if (raw.length !== size) bad(name); if (h.form === 2) return { ...h, grown: grownIn(name, raw) }; return { ...h, ranges: formIn(name, raw) }; }
 
 // ---- the whole
 // ready parts [name, bytes] one behind the other, each at a multiple of 4, with their list before them
