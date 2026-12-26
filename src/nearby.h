@@ -9,7 +9,7 @@ struct Near {
     static constexpr float MORE[2] = {26, 9}, GATE[2] = {-.5f, -98};                     // so many metres before a square or a version of a thing is needed it is asked for; where everybody comes in
     // One version of a square of 64 m. light: how it looks from afar, there from the start and for good, where no far square stands for it (distant.h); else it is there in full, for whoever is near. gate: the first picture shows it. from, to: its runs
     struct Square { uint32_t nv = 0, ni = 0; int32_t cell = 0, from = 0, to = 0; int32_t light = 0, gate = 0; }; std::vector<Square> square; float reach = 0;      // metres round the eye in which squares are there in full
-    // Version l of a thing: where in the file of its pack it lies. always: it is light, or drives about, and stays; it stands in where a finer one has not come yet
+    // Version l of a thing: where in the file of its pack it lies. always: it is light and stays; it stands in where a finer one has not come yet
     struct Thing { int32_t k = 0, l = 0, pack = 0, always = 0, gate = 0; uint32_t at = 0, size = 0, nv = 0, ni = 0; }; std::vector<Thing> thing;
     std::vector<std::pair<int32_t, int32_t>> pack;                               // its things, from and to
     std::vector<int32_t> serves;                                                 // three for each model: the thing that is drawn at that distance; -1: none, another model takes over

@@ -28,18 +28,26 @@ bool Bank::open() {
     made("wind_twigs", std::move(a), R, 0); made("wind_ear", std::move(b), R, 0); return true;
 }
 void Bank::made(const char* n, std::vector<float> x, int rate, float add) {
-    files.emplace_back(new SoundFile); auto& f = *files.back(); f.name = n; f.rate = rate; f.s.resize(x.size()); for (size_t i = 0; i < x.size(); i++) f.s[i] = int16_t(clampf(x[i], -1, 1) * 32767); f.ready.store(true, std::memory_order_release);
+    files.emplace_back(new SoundFile); auto& f = *files.back(); f.name = n; f.rate = rate; f.s.resize(x.size()); for (size_t i = 0; i < x.size(); i++) f.s[i] = int16_t(clampf(x[i], -1, 1) * 32767); f.made = true; f.ready.store(true, std::memory_order_release);
     Clip c; c.file = int(files.size()) - 1; c.count = int(x.size()); c.loop = true; c.add = add; fam[n].push_back(int(clips.size())); clips.push_back(c);
+}
+// Where only a part of them is held: which one is unpacked next. First what has been asked for, then short ones (steps, doors, a word) as long as there is room to spare
+bool Bank::pick() {
+    int best = -1; for (size_t k = 0; k < files.size(); k++) if (auto& f = *files[k]; f.want && !f.ready.load() && !f.gone && (best < 0 || f.last > files[size_t(best)]->last)) best = int(k);
+    if (best < 0 && held < limit / 2) for (; small < files.size() && best < 0; small++) { size_t n = 0; for (auto& c : clips) if (c.file == int(small)) n = std::max(n, size_t(c.first) + size_t(c.count)); if (n * 2 < 160000 && !files[small]->ready.load() && !files[small]->gone) best = int(small); }
+    if (best < 0) return false; size_t n = 0; for (auto& c : clips) if (c.file == best) n = std::max(n, size_t(c.first) + size_t(c.count)); const double now = nowSeconds();
+    while (held + n * 2 > limit) { int who = -1; for (size_t k = 0; k < files.size(); k++) if (auto& f = *files[k]; f.ready.load() && !f.made && now - f.last > 2 && !(playing && playing(int(k))) && (who < 0 || f.last < files[size_t(who)]->last)) who = int(k); if (who < 0) break; auto& f = *files[size_t(who)]; f.ready.store(false); f.want = false; held -= f.s.size() * 2; std::vector<int16_t>().swap(f.s); }
+    next = size_t(best); return true;
 }
 bool Bank::step(double seconds) {
     const double t = nowSeconds();
-    while (next < files.size()) {
-        SoundFile& f = *files[next]; if (f.ready.load()) { next++; continue; }
-        if (!dec) { int e = 0; if (!readFile(assetPath("assets/sound/" + f.name + ".ogg"), raw) || !(dec = stb_vorbis_open_memory(raw.data(), int(raw.size()), &e, nullptr))) { fprintf(stderr, "sound: cannot read %s.ogg\n", f.name.c_str()); next++; continue; } auto* d = static_cast<stb_vorbis*>(dec); f.rate = int(stb_vorbis_get_info(d).sample_rate); part.assign(stb_vorbis_stream_length_in_samples(d), 0); at = 0; }
+    while (next < files.size() || limit) {
+        if (limit && !dec && !pick()) return true; SoundFile& f = *files[next]; if (f.ready.load()) { next++; continue; }
+        if (!dec) { int e = 0; if (!readFile(assetPath("assets/sound/" + f.name + ".ogg"), raw) || !(dec = stb_vorbis_open_memory(raw.data(), int(raw.size()), &e, nullptr))) { fprintf(stderr, "sound: cannot read %s.ogg\n", f.name.c_str()); f.gone = true; next++; continue; } auto* d = static_cast<stb_vorbis*>(dec); f.rate = int(stb_vorbis_get_info(d).sample_rate); part.assign(stb_vorbis_stream_length_in_samples(d), 0); at = 0; }
         auto* d = static_cast<stb_vorbis*>(dec); int got = 0;
         while (at < part.size() && (got = stb_vorbis_get_samples_short_interleaved(d, 1, &part[at], int(std::min<size_t>(part.size() - at, 8192)))) > 0) { at += size_t(got); if (nowSeconds() - t > seconds) return true; }
         size_t need = 0; for (auto& c : clips) if (c.file == int(next)) need = std::max(need, size_t(c.first) + size_t(c.count)); part.resize(std::max(part.size(), need), 0);
-        stb_vorbis_close(d); dec = nullptr; f.s.swap(part); part = {}; f.ready.store(true, std::memory_order_release); next++; if (nowSeconds() - t > seconds) return next < files.size();
+        stb_vorbis_close(d); dec = nullptr; f.s.swap(part); part = {}; held += f.s.size() * 2; f.ready.store(true, std::memory_order_release); next++; if (nowSeconds() - t > seconds) return limit || next < files.size();
     }
     raw = {}; return false;
 }
@@ -48,7 +56,7 @@ bool Bank::step(double seconds) {
 bool Mixer::push(const Order& o) { const uint32_t h = head.load(std::memory_order_relaxed); if (h - tail.load(std::memory_order_acquire) >= RING) return false; ring[h % RING] = o; head.store(h + 1, std::memory_order_release); return true; }
 int Mixer::play(int clip, const Ears& e, float fadeIn, double start, bool own, float cutAfter) {
     if (!bank.ready(clip)) return -1; for (int v = 0; v < NV; v++) if (gen[v].load(std::memory_order_acquire) == asked[v] && !live[v].load(std::memory_order_acquire)) {
-        Order o; o.what = 1; o.own = own; o.v = int16_t(v); o.clip = clip; o.g = asked[v] + 1; o.a = fadeIn; o.b = cutAfter; o.start = start; o.e = e; if (!push(o)) return -1; asked[v]++; return int((asked[v] & 0x7fffff) << 8) | v; }
+        file[v] = bank.clips[size_t(clip)].file; Order o; o.what = 1; o.own = own; o.v = int16_t(v); o.clip = clip; o.g = asked[v] + 1; o.a = fadeIn; o.b = cutAfter; o.start = start; o.e = e; if (!push(o)) return -1; asked[v]++; return int((asked[v] & 0x7fffff) << 8) | v; }
     return -1;
 }
 void Mixer::set(int t, const Ears& e) { if (!mine(t)) return; Order o; o.what = 2; o.v = int16_t(voice(t)); o.e = e; push(o); }

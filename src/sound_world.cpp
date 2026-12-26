@@ -1,5 +1,6 @@
 // What sounds where on Morningside Heights, and when: avenues, trains, bells, beasts, weather, water, the walker's own feet; and how it reaches the ear: distance, air, walls, head, courts.
 // All strengths are sound pressure levels as a meter would show them, dB(A). 86 of them make a full sine; the ear gets used to noise, so a loud street is turned down a little and a quiet night up.
+#include "quality.h"
 #include "cook.h"
 #include "kept.h"
 #include "fountains.h"
@@ -369,6 +370,7 @@ struct Sound {
 float soundGet(int r) { return r >= 0 && r < SND_ROWS ? row[r] : 0; }
 void soundSet(int r, float v) { if (r >= 0 && r < SND_ROWS) row[r] = r == SND_MUTE ? float(v > .5f) : clampf(v, 0, 1); }
 const char* soundRowName(int r) { static const char* N[SND_ROWS] = {"Volume", "Footsteps", "Birds and insects", "City", "Weather", "Mute"}; return r >= 0 && r < SND_ROWS ? N[r] : ""; }
+[[maybe_unused]] static void some() { static const size_t MB[3] = {28, 44, 64}; Mixer& m = mixer(); m.bank.limit = MB[tierNow()] << 20; m.bank.playing = [&m](int f) { return m.plays(f); }; }      // in a browser: only so many megabytes of recordings are unpacked at a time
 static void menu() {
     static bool done = false; if (done) return; done = true; for (int k = 0; k < SND_MUTE; k++) panel::slider("Sound", soundRowName(k), [k] { return soundGet(k); }, [k](float v) { soundSet(k, v); }, 0, 1, .05f, panel::percent);
     panel::toggle("Sound", soundRowName(SND_MUTE), [] { return soundGet(SND_MUTE) > .5f; }, [](bool on) { soundSet(SND_MUTE, on); }, "N");
@@ -376,7 +378,7 @@ static void menu() {
 void soundStart(World& w, const Bvh& walls, bool device) {
     if (S.started) return; menu(); S.walls = &walls; S.w = &w; S.collect(w); S.started = true;
 #ifdef __EMSCRIPTEN__
-    if (mixer().bank.open()) { S.open = true; deviceOpen(); }
+    some(); if (mixer().bank.open()) { S.open = true; deviceOpen(); }
 #else
     if (!device) { if (mixer().bank.open()) { while (mixer().bank.step(1)) {} S.open = true; } return; }
     S.threaded = true; S.loader = std::thread([] { if (!mixer().bank.open()) { fprintf(stderr, "sound: no recordings in assets/sound\n"); return; } S.open = true; if (!deviceOpen()) { S.open = false; fprintf(stderr, "sound: no loudspeaker here, silent walk\n"); return; } while (!S.quit && mixer().bank.step(.02)) {} });
@@ -410,5 +412,5 @@ int soundListen(World& w, const std::string& script, const std::string& wav) {
 }
 void soundArk(Ark& a, World& w, const Bvh& walls) { if (a.out && S.ways.empty()) { S.walls = &walls; S.w = &w; S.collect(w); } a(S.ways, S.sites, S.trees, S.poles, S.doors, S.shafts); if (!a.out) { S.walls = &walls; S.w = &w; } }
 #ifdef __EMSCRIPTEN__
-void soundReady() { if (S.started) return; menu(); S.started = true; if (mixer().bank.open()) { S.open = true; deviceOpen(); } }      // the recordings are there (web/loader.js brings them after the start)
+void soundReady() { if (S.started) return; menu(); S.started = true; some(); if (mixer().bank.open()) { S.open = true; deviceOpen(); } }      // the recordings are there (web/loader.js brings them after the start)
 #endif
