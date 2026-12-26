@@ -15,7 +15,7 @@ const vec4 GLOBES[16] = vec4[](vec4(4.3, 8., 4.3, .20), vec4(1.35, 2.6, 3.9, .22
 bool globes(int pic, vec3 P, vec3 dir, float tMax, float px, out vec3 c) {      // P, dir: metres and a unit step in the picture's room
     int at = pic == 16 ? 0 : pic == 17 ? 4 : pic == 18 ? 8 : 12; vec4 g = vec4(0.); float t = tMax; c = vec3(0.);
     for (int k = at; k < at + 4; k++) { vec3 q = P - GLOBES[k].xyz; float b = dot(q, dir), h = b * b - dot(q, q) + GLOBES[k].w * GLOBES[k].w; if (h > 0. && -b - sqrt(h) > 0. && -b - sqrt(h) < t) { t = -b - sqrt(h); g = GLOBES[k]; } } if (g.w <= 0.) return false;
-    vec3 n = (P + dir * t - g.xyz) / g.w; c = vec3(1., .90, .74) * (.62 + .38 * abs(dot(n, dir))); if (at != 4) return true;
+    vec3 n = (P + dir * t - g.xyz) / g.w; c = vec3(1., .90, .74) * (.62 + .38 * abs(dot(n, dir))) * mix(.22, 1., smoothstep(.0, .42, abs(dot(n, dir))));      /* darker towards the rim, so that the edge does not break into sparks */ if (at != 4) return true;
     float w = px * t / g.w, a = atan(n.y, n.x) * 1.9099, r = length(n.xy), m = smoothstep(.030 + w, .030, abs(fract(a) - .5) * r / 1.9099); for (int k = 0; k < 2; k++) m = max(m, smoothstep(.045 + w, .045, abs(n.z - (k > 0 ? .52 : .18)))); float f = a * 3.; m = max(m, step(.20, n.z) * step(n.z, .50) * smoothstep(.62, .40, length(vec2(fract(f) - .5, (n.z - .34 + .05 * sin(floor(f) * 2.4)) * 5.))) * smoothstep(.25, .05, w)); m = max(m, max(smoothstep(.95, .97, n.z), smoothstep(-.975, -.985, n.z)));
     c = mix(c, vec3(.030, .020, .012), m * .96); return true;
 }

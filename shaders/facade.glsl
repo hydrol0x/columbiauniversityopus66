@@ -80,7 +80,7 @@ void roomBehind(vec3 o, vec3 S, float seed, int kind, vec3 lamp) {
 #ifdef INST
 // A shop behind its glass by day. In photographs of Tom's (2012, 2024) and Famiglia (2012) the middle tone behind the panes is 5 to 7 % of that of the wall beside them: one sees the lamps, the street in the glass and little else; shops full of
 // tubes (chemists, grocers, telephones) are lighter. At dusk and after dark nothing is taken away
-float shopByDay(float pic) { float day = smoothstep(-.03, .12, uSunDir.z); bool tubes = pic == P_GROCERY || pic == P_DRUGS || pic == P_SALON || pic == P_BANK || pic == P_BOUTIQUE; return mix(1., tubes ? .30 : .17, day); }
+float shopByDay(float pic) { float day = smoothstep(-.03, .12, uSunDir.z); bool tubes = pic == P_GROCERY || pic == P_DRUGS || pic == P_SALON || pic == P_BANK || pic == P_BOUTIQUE; return mix(1., tubes ? .22 : .16, day); }
 // Shops (src/shops.cpp). what: 0 goods on shelves, 1 food, 2 tables and a bar, 3 empty, 4 a counter under a board of prices, 5 clothes, 6 bank, 7 books, 8 bottles, 9 pharmacy, 10 hardware, 11 flowers. o, d, S as in roomBehind
 void shopRoom(vec3 o, vec3 S, float seed, int what, vec3 lamp) {      // pictures by trade; a very wide shop is two behind one front
     float r = hash11(seed * 5.3), n = max(1., floor(S.x / 9.5 + .5)), i = clamp(floor(o.x / S.x * n), 0., n - 1.), pic; S.x /= n; o.x -= i * S.x; if (i > 0.) r = fract(r + .37);
