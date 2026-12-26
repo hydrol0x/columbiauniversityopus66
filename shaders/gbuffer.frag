@@ -280,7 +280,7 @@ float swept(vec2 p, float d, float h) {
 void fallenSheet(vec2 uv, float h, vec3 tint, float dist, inout vec3 alb, inout vec3 N, inout float rough) {
     int kind = int(uv.x / 8. + .5) - 1; vec2 e = vec2(uv.x - 8. * float(kind + 1), uv.y); float w = max(fwidth(e.x) + fwidth(e.y), .002); if (kind > 4) h = fract(h + .381966 * float(kind - 4)); vec3 l = dryLeaf(e, kind, h); if (l.x > w * (ign(gl_FragCoord.xy + 5.588 * mod(FRAME, 64.)) - .5) * .7) discard;
     float fine = smoothstep(.10, .03, w), spots = vnoise(e * 8. + h * 90.), old = hash11(h * 53. + 2.); alb = tint * (.80 + .36 * vnoise(e * 2.6 + h * 40.)); alb = mix(alb, alb * vec3(.56, .46, .42), smoothstep(-.24, -.01, l.x) * (.25 + .6 * old)); alb = mix(alb, alb * vec3(.50, .42, .40), smoothstep(.70, .86, spots) * .75 * fine);
-    alb *= 1. + fine * (.34 * l.y - .10 * (1. - l.y)); if (l.z > .5) alb = mix(alb, vec3(.17, .105, .050), .55); if (!gl_FrontFacing) alb = mix(alb, vec3(dot(alb, vec3(.4, .5, .1))) * vec3(1.08, 1., .90), .30) * 1.10; rough = .74;
+    alb *= 1. + fine * (.46 * l.y - .13 * (1. - l.y)); alb *= mix(vec3(1.), mix(vec3(.74, .66, .60), vec3(1.14, 1.10, 1.), vnoise(e * 4.3 + h * 71.)), .6 * fine); if (l.z > .5) alb = mix(alb, vec3(.17, .105, .050), .55); if (!gl_FrontFacing) alb = mix(alb, vec3(dot(alb, vec3(.4, .5, .1))) * vec3(1.08, 1., .90), .30) * 1.10; rough = .74;
 #ifndef GL_ES
     if (dist < 7.)
 #endif
