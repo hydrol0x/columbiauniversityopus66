@@ -42,17 +42,19 @@ async function part(p, tick, at) {
 }
 async function unpacked(b) { return new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer()); }
 
+const spent = b => { try { b.buffer.transfer(0); } catch {} };      // its room is given back now and not when a collector of garbage comes by; where a browser does not know this, it is
 // Files by name. They lie here as they came; when the engine will want one it is unpacked by a worker, and let go of once it has been read.
 class Files {
-  constructor() { this.raw = new Map(); this.open = new Map(); this.asked = new Set(); this.jobs = new Map(); this.ids = 0; this.workers = []; this.turn = 0; this.fault = null; this.bells = []; this.coming = new Set(); }
-  start() { const n = Math.max(1, Math.min(3, (navigator.hardwareConcurrency || 2) - 1)); for (let k = 0; k < n; k++) { const w = new Worker(new URL('loader-worker.js', here)); w.onmessage = e => this.done(e.data); w.onerror = e => this.stop(e.message || 'the helper could not be started'); this.workers.push(w); } }
+  constructor() { this.raw = new Map(); this.open = new Map(); this.asked = new Set(); this.jobs = new Map(); this.ids = 0; this.workers = []; this.turn = 0; this.fault = null; this.bells = []; this.coming = new Set(); this.users = new Map() /* how many files lie in what was downloaded together */; }
+  start(n = Math.max(1, Math.min(3, (navigator.hardwareConcurrency || 2) - 1))) { for (let k = 0; k < n; k++) { const w = new Worker(new URL('loader-worker.js', here)); w.onmessage = e => this.done(e.data); w.onerror = e => this.stop(e.message || 'the helper could not be started'); this.workers.push(w); } }
   stop(text) { this.fault = Error('The campus could not be unpacked. Please load the page again. (' + text + ')'); this.ring(); }
   ring() { const b = this.bells; this.bells = []; for (const r of b) r(); }
   news() { return new Promise(r => this.bells.push(r)); }      // until something has come in or been unpacked
-  add([path, , at, size, kind, , keep, second], bytes) { this.raw.set(path, {kind, keep, bytes: bytes.subarray(at, at + size), more: second ? bytes.subarray(second[0], second[0] + second[1]) : null}); this.names = null; this.coming.delete(path); }
-  done({id, out, error}) { const path = this.jobs.get(id); this.jobs.delete(id); this.asked.delete(path); if (error) return this.stop(path + ': ' + error); this.open.set(path, out); this.ring(); }
+  rest() { this.quiet = true; if (!this.jobs.size) { for (const w of this.workers) w.terminate(); this.workers = []; } }      // everything has come: the helpers go, and one is there again when something is wanted
+  add([path, , at, size, kind, , keep, second], bytes) { this.drop(path); this.users.set(bytes.buffer, (this.users.get(bytes.buffer) || 0) + 1); this.raw.set(path, {kind, keep, bytes: bytes.subarray(at, at + size), more: second ? bytes.subarray(second[0], second[0] + second[1]) : null}); this.names = null; this.coming.delete(path); }
+  done({id, out, error}) { const path = this.jobs.get(id); this.jobs.delete(id); this.asked.delete(path); if (error) return this.stop(path + ': ' + error); if (this.raw.has(path)) this.open.set(path, out); else spent(out); this.ring(); if (this.quiet && !this.jobs.size && this.workers.length > 1) this.rest(); }
   prepare(path) {      // true: it can be read
-    if (this.open.has(path)) return true; const f = this.raw.get(path); if (!f) return false; if (!f.kind) return true; if (this.asked.has(path)) return false; this.asked.add(path); const id = ++this.ids; this.jobs.set(id, path);
+    if (this.open.has(path)) return true; const f = this.raw.get(path); if (!f) return false; if (!f.kind) return true; if (this.asked.has(path)) return false; this.asked.add(path); const id = ++this.ids; this.jobs.set(id, path); if (!this.workers.length) this.start(1);
     const bytes = f.bytes.slice(), more = f.more && f.more.slice(); this.workers[this.turn++ % this.workers.length].postMessage({id, kind: f.kind, bytes, more}, more ? [bytes.buffer, more.buffer] : [bytes.buffer]); return false;
   }
   has(list) {      // are all of them here, and unpacked? What is on its way is waited for, for what is not in the bundle nobody waits
@@ -63,8 +65,10 @@ class Files {
   }
   async until(list) { while (!this.has(list)) { if (this.fault) throw this.fault; await this.news(); } }
   file(n) { const o = this.open.get(n); if (o) return o; const f = this.raw.get(n); return f && !f.kind ? f.bytes : null; }
-  forget(list) { for (const [n] of list) { this.raw.delete(n); this.open.delete(n); } this.names = null; }
-  taken(n) { const f = this.raw.get(n); if (f && !f.keep) { this.raw.delete(n); this.open.delete(n); this.names = null; } else if (f && f.keep === 1) this.open.delete(n); }
+  shut(n) { const o = this.open.get(n); if (o) this.open.delete(n), spent(o); }
+  drop(n) { this.shut(n); const f = this.raw.get(n); if (!f) return; this.raw.delete(n); this.names = null; const b = f.bytes.buffer, k = this.users.get(b) - 1; if (k > 0) this.users.set(b, k); else { this.users.delete(b); spent(f.bytes); } }
+  forget(list) { for (const [n] of list) this.drop(n); }
+  taken(n) { const f = this.raw.get(n); if (f && !f.keep) this.drop(n); else if (f && f.keep === 1) this.shut(n); }
 }
 
 export async function boot({canvas, tier, share = 1, go = null, onProgress = () => {}, onStage = () => {}, onLost = () => {}, onNews = () => {}}) {
@@ -120,7 +124,7 @@ export async function boot({canvas, tier, share = 1, go = null, onProgress = () 
     }
     Module.startLog.push(['everything there', performance.now() - t0]);
   })().catch(e => { console.warn('The far parts are missing:', e.message); if (e.gone) onNews(GONE, 'old'); });
-  Module.sound = Module.whole.then(() => bring('sound', () => {}, 3, patient)).then(() => files.until('assets/sound*')).then(() => Module._web_sound()).catch(e => console.warn('no sound:', e.message));
+  Module.sound = Module.whole.then(() => bring('sound', () => {}, 3, patient)).then(() => files.until('assets/sound*')).then(() => Module._web_sound()).catch(e => console.warn('no sound:', e.message)).then(() => files.rest());
   if (await cache()) { const keep = new Set([beside(index.engine.wasm), ...Object.values(index.sets).flatMap(s => s.parts.flatMap(p => lies(p).map(f => f[0])))]); store.keys().then(k => { for (const q of k) if (!keep.has(q.url)) store.delete(q); }).catch(() => {}); }
   return Module;
 }
