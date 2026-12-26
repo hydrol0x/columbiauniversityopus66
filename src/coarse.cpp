@@ -55,3 +55,17 @@ void coarsen(const std::vector<Vtx>& V, const std::vector<uint64_t>& side4, cons
         for (size_t t = 0; t < nt; t++) if (!dead[t]) { out[l].tri.push_back(uint32_t(t)); for (size_t k = 0; k < 3; k++) out[l].corner.push_back(I[t * 3 + k]); }
     }
 }
+// Things that nobody can tell apart from afar (six forms of one rough stone, the leaves of two doors) are drawn as one of them there: one draw for all, see Proto::farAs. Alike is: as many triangles or nearly, the same box to a twentieth,
+// and of every material as much surface towards every side, in the same colour.
+int shareFar(World& w) {
+    struct Look { vec3 lo{1e9f, 1e9f, 1e9f}, hi{-1e9f, -1e9f, -1e9f}; size_t n = 0; std::unordered_map<uint32_t, vec4> part; float all = 0; }; std::unordered_map<uint64_t, std::vector<std::pair<uint32_t, Look>>> kept; int shared = 0;
+    for (size_t k = 0; k < w.protos.size(); k++) {
+        Proto& P = w.protos[k]; if (P.nlod < 2 || P.farAs >= 0 || P.tree || P.foliage || P.vehicle || P.body > 0 || P.day || P.eve || P.fair || P.veil || P.leafy || !P.ink.empty() || w.inst[k].empty()) continue; const Mesh& M = P.lod[P.nlod - 1]; if (M.i.size() < 6) continue;
+        Look L; L.n = M.i.size() / 3; for (size_t t = 0; t < M.i.size(); t += 3) { const Vtx &a = M.v[M.i[t]], &b = M.v[M.i[t + 1]], &c = M.v[M.i[t + 2]]; const vec3 n = cross(b.p - a.p, c.p - a.p); const float s = length(n), m = std::max(std::fabs(n.x), std::max(std::fabs(n.y), std::fabs(n.z))); const uint32_t side = m == std::fabs(n.x) ? n.x > 0 ? 0 : 1 : m == std::fabs(n.y) ? n.y > 0 ? 2 : 3 : n.z > 0 ? 4 : 5; vec4& q = L.part[uint32_t(a.mat) << 8 | side | uint32_t(a.ex[0]) << 16]; q.x += s; q.y += s * a.c[0]; q.z += s * a.c[1]; q.w += s * a.c[2]; L.all += s; for (const Vtx* v : {&a, &b, &c}) L.lo = vmin(L.lo, v->p), L.hi = vmax(L.hi, v->p); }
+        const uint64_t key = uint64_t(P.nlod) | uint64_t(P.shadow) << 4 | uint64_t(uint32_t(P.shadowLod + 1)) << 8 | uint64_t(uint32_t(P.wideLod + 1)) << 16; auto& list = kept[key]; int as = -1;
+        for (auto& [o, S] : list) { const Proto& Q = w.protos[o]; if (std::fabs(float(S.n) - float(L.n)) > .15f * float(L.n) || std::fabs(Q.dist[Q.nlod - 1] - P.dist[P.nlod - 1]) > .3f * P.dist[P.nlod - 1]) continue; const vec3 e = L.hi - L.lo; const float tol = .05f * std::max(e.x, std::max(e.y, e.z)); const vec3 a = S.lo - L.lo, b = S.hi - L.hi; if (std::max({std::fabs(a.x), std::fabs(a.y), std::fabs(a.z), std::fabs(b.x), std::fabs(b.y), std::fabs(b.z)}) > tol) continue;
+            bool ok = true; for (int turn = 0; turn < 2 && ok; turn++) for (auto& [id, q] : turn ? S.part : L.part) { auto& other = turn ? L.part : S.part; auto it = other.find(id); const vec4 r = it == other.end() ? vec4{0, 0, 0, 0} : it->second; if (std::fabs(r.x - q.x) > .06f * L.all) { ok = false; break; } if (q.x > .06f * L.all && (std::fabs(q.y / q.x - r.y / r.x) > 8 || std::fabs(q.z / q.x - r.z / r.x) > 8 || std::fabs(q.w / q.x - r.w / r.x) > 8)) { ok = false; break; } }
+            if (ok) { as = int(o); break; } }
+        if (as < 0) { list.push_back({uint32_t(k), std::move(L)}); continue; } P.farAs = as; if (P.shadeAs < 0) P.shadeAs = as; shared++; if (getenv("FARSHARE")) fprintf(stderr, "far: %s as %s\n", P.name.c_str(), w.protos[size_t(as)].name.c_str()); }
+    return shared;
+}
