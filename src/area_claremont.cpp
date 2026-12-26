@@ -1,5 +1,6 @@
 // Round the head of Riverside Drive: the stone of the Amiable Child, and the small things of Sakura Park (sign, drinking fountains, baskets).
 // The stone: urn 2 ft 4 in high and 1 ft 1 in wide on a pedestal 2 ft 4 in high and 2 ft wide, light grey Barre granite, 1967 (measures and wording from the monuments pages of the city's Parks Department).
+#include "kit_p2.h"
 #include "campus.h"
 #include "lettering.h"
 #include "masonry.h"
@@ -45,21 +46,6 @@ void island(World& w) {      // the planted triangle where the lower drive leave
     m.tint = {104, 108, 106}; m.lathe({{.27f, 0}, {.27f, .05f}, {.21f, .06f}, {.19f, .70f}, {.20f, .72f}, {.17f, .75f}, {0, .75f}}, 18, {.42f, .18f, 0}, M_PLASTIC); m.tint = {}; m.frame({0, 0, 0});
     for (vec2 p : {vec2{-326.4f, 575}, {-325.8f, 597}, {-326.0f, 590}, {-324, 603}}) plant(w, "holly", p.x, p.y, 1.3f, 1.9f);      // evergreens on the bank behind the fence
 }
-// the foot of the slab behind International House, seen from the Drive over the fence: pale strips up the front, a thin roof over the ground floor, screens of pierced blocks between tall windows, a plain stone porch
-void slabFoot(World& w) {
-    if (w.proto("ih_screen") < 0) { Proto P; P.name = "ih_screen"; P.dist[0] = 45; P.dist[1] = 220; for (int l = 0; l < 2; l++) { MeshBuilder m; m.tint = l ? Tint{138, 130, 120} : Tint{186, 176, 163}; m.quad({-1.25f, -.06f, 0}, {1.25f, -.06f, 0}, {1.25f, -.06f, 3.2f}, {-1.25f, -.06f, 3.2f}, M_CONCRETE); if (!l) { m.tint = {186, 176, 163}; for (float e : {-1.f, 1.f}) m.box({e * 1.25f - .05f, -.12f, 0}, {e * 1.25f + .05f, 0, 3.2f}, M_CONCRETE, 16);
-            for (int r = 0; r < 13; r++) for (int c = 0; c < 8; c++) { if ((r + c) & 1) continue; const float x = -1.2f + .3f * c, z = .03f + .243f * r; m.tint = {34, 32, 31}; m.quad({x + .035f, -.064f, z + .02f}, {x + .265f, -.064f, z + .02f}, {x + .265f, -.064f, z + .225f}, {x + .035f, -.064f, z + .225f}, M_DARK); m.tint = {120, 112, 103}; m.quad({x + .035f, -.066f, z + .02f}, {x + .075f, -.066f, z + .05f}, {x + .075f, -.066f, z + .225f}, {x + .035f, -.066f, z + .225f}, M_CONCRETE); m.quad({x + .035f, -.0665f, z + .19f}, {x + .265f, -.0665f, z + .19f}, {x + .265f, -.0665f, z + .225f}, {x + .035f, -.0665f, z + .225f}, M_CONCRETE); } }
-            P.lod[l].v = m.v; P.lod[l].i = m.i; } w.addProto(std::move(P)); }
-    auto& m = w.st; const float X = -300.29f, yaw = -PI / 2; auto zg = [&](float y) { return w.groundZ(X - .7f, y); }; auto at = [&](float y, float out, float z) { return vec3{X - out, y, z}; }; m.frame({X, 619.3f, 0}, yaw); auto u = [](float y) { return 619.3f - y; };
-    m.tint = {206, 194, 182}; for (int k = -1; k < 8; k++) { const float y = std::min(619.12f, 614.30f - 5.14f * k); m.box({u(y) - .13f, -.05f, 36.45f}, {u(y) + .13f, .02f, 72.4f}, M_CONCRETE, 16 | 32); }
-    for (vec2 q : {vec2{576.05f, 597.9f}, {603.75f, 619.25f}}) { m.tint = {168, 160, 150}; m.box({u(q.y), -.62f, 36.18f}, {u(q.x), .02f, 36.45f}, M_CONCRETE, 32); }
-    for (float y : {614.30f, 609.16f, 593.74f, 588.60f, 583.46f, 578.32f}) { const float z = 36.18f - 3.2f, g = zg(y); w.put("ih_screen", at(y, 0, z), yaw); if (g < z) { m.tint = {186, 176, 163}; m.box({u(y) - 1.3f, -.12f, g - .4f}, {u(y) + 1.3f, .02f, z}, M_CONCRETE); }
-        const float c = y - 2.57f; if (c < 577.5f || (c > 597 && c < 605)) continue; for (float e : {-.60f, .60f}) { w.put("win_dh", at(c + e, .02f, 34.85f), yaw, .50f, 1.28f, {214, 214, 208}); } m.tint = {186, 176, 163}; for (float e : {-1.16f, 0.f, 1.16f}) m.box({u(c) + e - .07f, -.08f, 33.4f}, {u(c) + e + .07f, .02f, 36.18f}, M_CONCRETE, 16 | 32); m.box({u(c) - 1.2f, -.10f, zg(c) - .4f}, {u(c) + 1.2f, .02f, 33.55f}, M_CONCRETE, 16); }
-    // the porch: a plain face of pale stone, the glazed doorway in its southern half with a tall light over the door
-    m.tint = {214, 209, 200}; const float g = zg(600), ya = 603.6f, yb = 598.05f, da = 600.3f, db = 598.7f; m.box({u(ya), -.55f, g - .6f}, {u(da), .02f, 37.42f}, M_LIMESTONE); m.box({u(db), -.55f, g - .6f}, {u(yb), .02f, 37.42f}, M_LIMESTONE); m.box({u(da), -.55f, 36.75f}, {u(db), .02f, 37.42f}, M_LIMESTONE);
-    w.put("win_fixed", at((da + db) / 2, .16f, (g + 2.3f + 36.75f) / 2), yaw, (da - db) / 2, (36.75f - g - 2.3f) / 2, {190, 192, 190}); w.put("win_fixed", at((da + db) / 2, .16f, g + 1.15f), yaw, (da - db) / 2, 1.15f, {170, 174, 174}); m.tint = {150, 152, 152}; m.box({u(da), -.22f, g + 2.25f}, {u(db), -.1f, g + 2.38f}, M_ALU); m.box({u(da) + .75f, -.20f, g}, {u(da) + .82f, -.12f, g + 2.25f}, M_ALU);
-    m.tint = {}; m.frame({0, 0, 0});
-}
-void build(World& w) { urn(w); if (owned(1090100)) things(w); slabFoot(w); }
+void build(World& w) { urn(w); if (owned(1090100)) things(w); p2::ihouseNorth(w); }
 Own reg({}, build, 1), regP({}, island, 2);
 }

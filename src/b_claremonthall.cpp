@@ -2,15 +2,16 @@
 // range of Union Seminary. Footprint from the city; setbacks, stacks and storeys read off the drone film of December 2022, crown off the film of September 2025, set square on the south, east and north
 // faces. Shown as finished; the crane of the winter of the tour is in area_blocks.cpp.
 #include "union_kit.h"
+#include "kit_p2.h"
 namespace {
 using namespace un;
-const float FH = 3.08f, Z0 = 36.4f; const Tint GRY{222, 230, 232}, LIM{204, 212, 220};
+const float FH = 3.08f, Z0 = 36.4f; const Tint GRY{222, 230, 232}, LIM{222, 221, 214};
 struct Col { float a; int kind; };       // 0 pair, 1 triple, 2 triple in a stone field
 void win(World& w, const char* n, int lights, float lw, float h, bool arch) {
     const float W = lights * lw + (lights - 1) * .07f, j = .20f; Part P; for (int l = 0; l < 3; l++) { MeshBuilder& b = P.k[l]; b.frame({0, 0, -h / 2}); const float o = W / 2 + j, y = -.05f, g = -.012f; b.tint = LIM;
         auto box = [&](float x0, float x1, float z0, float z1, float y0, Mat m, int skip) { if (l == 2) b.quad({x0, y0, z0}, {x1, y0, z0}, {x1, y0, z1}, {x0, y0, z1}, m); else b.box({x0, y0, z0}, {x1, .01f, z1}, m, NB | skip); };
         box(-o, -W / 2, 0, h, y, SM, 48); box(W / 2, o, 0, h, y, SM, 48); box(-o - .06f, o + .06f, -.18f, 0, y - .06f, SM, 0); box(-o - .06f, o + .06f, h, h + .26f, y - .02f, SM, 0);
-        b.tint = {}; b.quad({-W / 2, g, 0}, {W / 2, g, 0}, {W / 2, g, h}, {-W / 2, g, h}, M_GLASS); b.tint = {120, 124, 122}; for (int k = 0; k < lights; k++) { float x = -W / 2 + k * (lw + .07f); if (k) box(x - .07f, x, 0, h, y + .01f, M_SASH, 48); if (l < 2) box(x, x + lw, h * .70f, h * .70f + .05f, y + .015f, M_SASH, 3); if (l == 0) { box(x, x + .045f, 0, h, y + .02f, M_SASH, 48); box(x + lw - .045f, x + lw, 0, h, y + .02f, M_SASH, 48); box(x, x + lw, 0, .05f, y + .02f, M_SASH, 3); } }
+        b.tint = {}; for (int k = 0; k < lights; k++) { const float x = -W / 2 + k * (lw + .07f); b.quad({x, g, 0}, {x + lw, g, 0}, {x + lw, g, h}, {x, g, h}, M_GLASS); } b.tint = {120, 124, 122};      /* a pane for each light: over one wide sheet the painted room set a wall in the middle */ for (int k = 0; k < lights; k++) { float x = -W / 2 + k * (lw + .07f); if (k) box(x - .07f, x, 0, h, y + .01f, M_SASH, 48); if (l < 2) box(x, x + lw, h * .70f, h * .70f + .05f, y + .015f, M_SASH, 3); if (l == 0) { box(x, x + .045f, 0, h, y + .02f, M_SASH, 48); box(x + lw - .045f, x + lw, 0, h, y + .02f, M_SASH, 48); box(x, x + lw, 0, .05f, y + .02f, M_SASH, 3); } }
         if (arch && l < 2) { b.tint = LIM; for (int k = 0; k < lights; k++) { float x = -W / 2 + k * (lw + .07f), c = x + lw / 2, r = lw / 2; for (int e = -1; e <= 1; e += 2) for (int s = 0; s < 4; s++) { float a0 = PI / 2 * s / 4, a1 = PI / 2 * (s + 1) / 4; vec3 p{c + e * r * std::cos(a0), y + .012f, h - r + r * std::sin(a0)}, q{c + e * r * std::cos(a1), y + .012f, h - r + r * std::sin(a1)}, t{c + e * r, y + .012f, h}; if (e > 0) b.tri(p, t, q, SM); else b.tri(p, q, t, SM); } } }
         b.tint = {}; b.frame({0, 0, 0}); }
     info()[n] = {h / 2, W / 2, h / 2}; reg3(w, n, P, 45, 170, 1e9f, std::max(W / 2 + j, h / 2) + .4f, false);
@@ -19,7 +20,7 @@ int seed = 9000;
 void face(World& w, Fr& F, float a0, float a1, float z0, float z1, const std::vector<Col>& C, std::vector<float> piers, bool crown = false) {
     const Mat M = M_SCHIST; F.wall(a0, a1, z0, z1, {}, 0, M, GRY); for (auto& c : C) if (c.kind == 2) F.box(c.a - 1.62f, c.a + 1.62f, -.035f, .01f, z0, z1 - .9f, SM, LIM, NB | 16 | 32); for (float p : piers) { F.box(p - .30f, p + .30f, -.24f, .01f, z0, z1 + .5f, SM, LIM, NB | 16); F.box(p - .36f, p + .36f, -.30f, .3f, z1 + .5f, z1 + .75f, SM, LIM, 0); }
     F.box(a0, a1, -.10f, .30f, z1 - .55f, z1, SM, LIM, 8 | 16); F.box(a0, a1, -.16f, .36f, z1, z1 + .22f, SM, mul(LIM, 1.05f), 0); int k0 = int(std::ceil((z0 + .35f - Z0 - .75f) / FH)); int kt = int(std::floor((z1 - .75f - 1.95f - .75f - Z0) / FH));
-    for (int k = std::max(0, k0); k <= kt; k++) for (auto& c : C) { float z = Z0 + .75f + FH * k; bool top = crown && k == kt; w.put(c.kind == 0 ? top ? "ch_2a" : "ch_2" : top ? "ch_3a" : "ch_3", F.at(c.a, c.kind == 2 ? -.035f : 0, z + .95f), F.yaw, 0, 0, {}, 1, (seed++, room(seed - 1, hash2(seed - 1, 5) % 9 == 0))); if (c.kind == 2 && k < kt) for (int s = -1; s <= 1; s++) F.box(c.a + s * .82f - .34f, c.a + s * .82f + .34f, -.040f, -.03f, z + 2.24f, z + 2.80f, SM, mul(LIM, .82f), NB | 1 | 2 | 16 | 32); }
+    for (int k = std::max(0, k0); k <= kt; k++) for (auto& c : C) { float z = Z0 + .75f + FH * k; bool top = crown && k == kt; const float hw = c.kind == 0 ? .755f : 1.24f; w.put(c.kind == 0 ? top ? "ch_2a" : "ch_2" : top ? "ch_3a" : "ch_3", F.at(c.a, c.kind == 2 ? -.035f : 0, z + .95f), F.yaw, hw, .95f, {}, 1, (seed++, room(seed - 1, hash2(seed - 1, 5) % 9 == 0))); if (c.kind == 2 && k < kt) for (int s = -1; s <= 1; s++) F.box(c.a + s * .82f - .34f, c.a + s * .82f + .34f, -.040f, -.03f, z + 2.24f, z + 2.80f, SM, mul(LIM, .82f), NB | 1 | 2 | 16 | 32); }
 }
 // a box of the massing: each side lists its window columns; roof at the top
 struct Mass { float x0, y0, x1, y1, z0, z1; std::vector<Col> S, E, N, W; std::vector<float> ps, pe, pn, pw; bool crown; };
@@ -48,7 +49,7 @@ void build(World& w) {
         w.st.box({-200.3f, 324.5f, 176}, {-197.3f, 327.5f, 178.6f}, M_PAINT, 16 | 32); hip(-200.6f, -197.0f, 324.2f, 327.8f, 178.6f, 1.5f, 2.0f); w.st.cyl({-198.8f, 326, 180.5f}, {-198.8f, 326, 184}, .16f, .04f, 6, M_IRON); w.st.tint = {}; }
     // the canted bays and small loggias low on the shaft
     { Fr F(w, 1, -190.3f); F.box(311.2f, 316.0f, -.35f, .1f, 65.2f, 66.4f, SM, LIM, NB); F.box(341.4f, 347.0f, -.35f, .1f, 65.2f, 66.4f, SM, LIM, NB); }
-    { Fr W(w, 3, -223.4f); W.box(309.7f, 347.6f, -.16f, .02f, 33, 36.9f, SM, LIM, NB | 16); auto& b = w.st; W.in({40, 42, 44}); Op d = W.loc({op(336.0f, 35.0f, 38.4f, 3.4f)})[0]; b.box({d.a - 1.7f, -.2f, 35.0f}, {d.a + 1.7f, -.15f, 38.4f}, M_GLASS, NB); for (int k = -2; k <= 2; k++) b.box({d.a + k * .85f - .04f, -.26f, 35.0f}, {d.a + k * .85f + .04f, -.15f, 38.4f}, M_BRONZE, NB); b.box({d.a - 2.3f, -2.4f, 38.6f}, {d.a + 2.3f, .0f, 39.0f}, M_BRONZE); W.out(); }
+    p2::claremont100(w, {{-223.4f, 347.6f, 0}, -PI / 2, 37.9f}, 11.88f, 36.76f, LIM);
     for (size_t k = v0; k < w.st.v.size(); k++) if (w.st.v[k].mat == M_SCHIST) { w.st.v[k].u *= 1.5f; w.st.v[k].v *= 1.5f; } fprintf(stderr, "Claremont Hall: %zu static triangles\n", (w.st.i.size() - t0) / 3);
 }
 static Own reg({1086559}, build);
