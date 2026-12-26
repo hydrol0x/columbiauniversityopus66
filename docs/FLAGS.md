@@ -29,9 +29,9 @@ They are sorted by the fault behind them, so that a fault is mended at its cause
 | 42 | three concretes meet at odd angles | better, joints straight; two tones of concrete left |
 | 43 | boards of two directions meet without a trimmer | mended on panes60, seen in a picture |
 | 54 | thin strips and slabs before the glass front do not line up | slabs right; a dark rectangle of old shade on them, map being baked anew |
-| 56 | square of another brick in the court | |
-| 59 | black strip lying on the slabs | |
-| 61 | lilac square on the concrete | |
+| 56 | square of another brick in the court | mended again on panes60: whole red bricks as in the film, new picture to come |
+| 59 | black strip lying on the slabs | mended on panes60, seen in a picture |
+| 61 | lilac square on the concrete | mended on panes60, seen in a picture |
 | 71 | lilac slab and red rectangle on the grey floor | |
 | 77 | pale rectangle in the brick | |
 | 79 | black corner in the brick, odd line round the slab | |
@@ -77,10 +77,10 @@ They are sorted by the fault behind them, so that a fault is mended at its cause
 | 50 | gap in the beam, louvres do not reach it | mended on panes60, seen in a picture |
 | 51 | beam rests on the air conditioner, open end above the window | mended on panes60, seen in a picture |
 | 53 | stairs beside the Northwest Corner Building: loose treads, no soffits | |
-| 57 | joints of the coping run askew | |
+| 57 | joints of the coping run askew | mended on panes60, seen in a picture |
 | 58 | groove with rough filling, wall over the two doors | |
-| 60 | narrow shaft between planter and stairs, white steps | |
-| 62 | granite block in front of the curved bench, open crack | |
+| 60 | narrow shaft between planter and stairs, white steps | shaft covered; slit under the new slab left, in work |
+| 62 | granite block in front of the curved bench, open crack | crack gone; stub at the end of the seat left, in work |
 | 64 | coping runs through the louvre | |
 | 86 | strut and stairs do not meet | |
 | 87 | wall ends without a return | |
