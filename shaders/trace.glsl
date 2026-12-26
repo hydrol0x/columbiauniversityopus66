@@ -7,12 +7,27 @@ vec3 gJ = vec3(0);      // three random numbers of this pixel and frame, -.5 to 
 bool gLeafy, gSeen, gPlain = false;      // trees come from a picture; a picture was used; keep to the map alone
 // The lamps on posts nearest to the eye (Renderer::mirrorMaps): the middle of the globe, and how much larger than life size the model stands
 uniform int uGlobes; uniform vec4 uGlobe[16];
+// The street lamps nearest to the eye, w: lumens. They hang nine metres up and shine downward (lampThrow in lamps.glsl)
+uniform int uStreets; uniform vec4 uStreet[16];
+// What all these lamps throw on a front, or on the ground, that a pane mirrors at X: without it a dark window across a lit street mirrored nothing and was a black hole
+vec3 lampsOn(vec3 X, vec3 n) {
+    if (LAMPS <= 0. || uHour.w < .5) return vec3(0); float a = 0., b = 0.;
+    for (int i = 0; i < 16; i++) {
+        if (i < uStreets) { vec3 d = uStreet[i].xyz - X; float q = dot(d, d), l = sqrt(q), w = sat(1. - q * q / 1.7e6); a += uStreet[i].w * w * w * sat(dot(n, d) / l) * smoothstep(-.06, .48, d.z / l) / (q + 1.); }
+        if (i < uGlobes) { vec3 d = uGlobe[i].xyz - X; float q = dot(d, d), w = sat(1. - q * q / 2.6e5); b += w * w * sat(dot(n, d) / sqrt(q)) / (q + 1.); }
+    }
+    return (vec3(1., .90, .74) * a * 1.65 + vec3(1., .80, .55) * b * 2100.) * (LAMPS / PI);
+}
 // They stand in the panes too: a bright globe and its thin dark post, too small for the map and the pictures. far: how far off (on the plan) the thing stands that the pane mirrors at R
 vec3 lampsIn(vec3 col, vec3 P, vec3 R, float far, float dist) {
-    if (LAMPS <= 0. || uGlobes == 0) return col; float rh = max(length(R.xy), 1e-3), s = R.z / rh; vec2 e = R.xy / rh;
+    if (LAMPS <= 0. || uGlobes + uStreets == 0) return col; float rh = max(length(R.xy), 1e-3), s = R.z / rh; vec2 e = R.xy / rh;
     for (int i = 0; i < 16; i++) {
         if (i >= uGlobes) break; vec3 d = uGlobe[i].xyz - P; float q = d.x * e.y - d.y * e.x, t = dot(d.xy, e); if (abs(q) > .9 || t < .5 || t > far) continue; float z = s * t - d.z, w = (dist + t) * 1.1 / PIXH, r = length(vec2(q / .150, z / .215)), g = sat((1. - r) * .19 / w + .5) * min(1., .19 / w);
         col = mix(col, col * .12, sat((.045 - abs(q)) / w + .5) * min(1., .09 / w) * step(z, -.2) * step(-3.6, z)); col = mix(col, vec3(1., .74, .34) * LAMPS * 1500., g) + vec3(1., .70, .34) * LAMPS * 22. * exp(-2.2 * r);
+    }
+    if (uHour.w > .5) for (int i = 0; i < 16; i++) {      // the flat heads of the street lamps: points with a small glow
+        if (i >= uStreets) break; vec3 d = uStreet[i].xyz - P; float q = d.x * e.y - d.y * e.x, t = dot(d.xy, e); if (abs(q) > 1.5 || t < .5 || t > far) continue; float z = s * t - d.z, w = (dist + t) * 1.1 / PIXH, r = length(vec2(q / .26, z / .10)); if (d.z < 0.) continue;
+        col = mix(col, vec3(1., .90, .74) * LAMPS * 5000., sat((1. - r) * .12 / w + .5) * min(1., .08 / w)) + vec3(1., .88, .70) * LAMPS * 16. * exp(-1.6 * length(vec2(q, z)) / .22);
     }
     return col;
 }
@@ -89,7 +104,7 @@ vec3 mirrorTrace(vec3 P, vec3 N, vec3 R, float dist, out bool hit, out vec3 sky,
         if (!got && wall) { float w = dot(e, n.xy), c = abs(w) > .08 ? dot(h - P.xy, n.xy) / w : -1.; if (c > .5) { h = P.xy + e * c; z = P.z + s * c; } }      // windows and joints keep their sharp place
         if (!got && !gPlain) for (int k = 0; k < 11 && !got; k++) { if (k >= uPicN) break; vec3 d = vec3(h, z) - uPicC[k].xyz; if (picAt(k, uPicR[k], d, pu)) { float r = length(d); got = abs(textureLod(uPicD, pu, 0.).r - r) < (1.1 + .012 * r) * (1. + 1.2 * gJ.z); if (got) own = k; } }      // any other picture that shows this very spot
         vec2 uv = (h - n.xy - uMap.xy) * uMap.zw; float px = (dist + t / rh) * 1.4 / PIXH; bool pane = false; vec3 al = wall ? textureLod(uWall, uv, 0.).rgb : textureLod(uRoof, uv, 0.).rgb; al *= al; if (got) al = picCol(pu, log2(max(1., px * uPicR[own].z * float(textureSize(uPic, 0).x) / (PI * length(vec3(h, z) - uPicC[own].xyz)))), n, pane); if (pane) { n = -vec3(abs(e.x) > abs(e.y) ? vec2(sign(e.x), 0.) : vec2(0., sign(e.y)), 0.); al = vec3(.02); } if (lost) { al = textureLod(uPic, pu, 4.5).rgb; al *= al * .45; n = normalize(vec3(-e, .3)); pane = false; } GI g = giFetch(vec3(h, z) + n * 1.6);      // what the picture cannot know is only a blur of what stands next to it
-        vec3 E = giE(g, n);
+        vec3 E = giE(g, n) + lampsOn(vec3(h, z), n);
         vec3 glow = vec3(0); if (wall && !got && n.y < -.5 && abs(h.y - 160.5) < 1.6 && abs(h.x - .35) < 20.1) al *= schapiro(h.x - .35, z, px);
         else if (wall && !got) {      // some front or other: windows, dark, with a pale shade, or lit
             float u = abs(n.x) > .5 ? h.y : h.x; vec2 c = vec2(u / 3.1, z / 3.95 + .3), id = floor(c); vec2 f = abs(fract(c) - vec2(.5, .55)) * vec2(3.1, 3.95); vec2 w = vec2(max(px, .04)); vec2 k = smoothstep(vec2(.58, 1.02) + w, vec2(.58, 1.02) - w, f); float h1 = hash12(id + 17.3), h2 = hash12(id + 71.9), lit = step(h1, LITFRAC * .75), in_ = mix(k.x * k.y, .19, sat(px * 1.2));

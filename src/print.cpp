@@ -24,7 +24,7 @@ void push(MeshBuilder& b, Ink i) { i.o = b.xf(i.o); i.r = b.xn(i.r) * b.scl; i.u
 bool printed(const MeshBuilder& b, const Type& t) { return b.ink && (t.cut == INK ? t.cap <= .33f : t.cap < .045f); }
 void letter(MeshBuilder& b, int f, int code, vec3 o, vec3 r, vec3 u, const Type& t, float gloss) {
     auto& C = sheets().c; auto it = C.find(f << 16 | code); if (it == C.end()) return; const Cell& q = it->second; Ink i; i.o = o + r * q.b[0] + u * q.b[1]; i.r = r * (q.b[2] - q.b[0]); i.u = u * (q.b[3] - q.b[1]);
-    if (t.cut == RAISED) i.o = i.o + normalize(cross(r, u)) * std::min(t.depth, .004f); memcpy(i.uv, q.t, 8); tintOf(i, t.ink); i.k[0] = t.cut == RAISED ? K_CAST : t.cut == INCISED ? K_CUT : K_GLYPH; i.k[1] = uint8_t(int(gloss * 127) << 1 | (t.m == M_SIGN)); i.k[3] = uint8_t(gInkWear); i.far = length(u) * gInkFar; push(b, i);
+    if (t.cut == RAISED) i.o = i.o + normalize(cross(r, u)) * std::min(t.depth, .004f); memcpy(i.uv, q.t, 8); tintOf(i, t.ink); i.k[0] = t.cut == RAISED ? K_CAST : t.cut == INCISED ? K_CUT : K_GLYPH; i.k[1] = uint8_t(int(gloss * 127) << 1 | (t.m == M_SIGN && t.glows)); i.k[3] = uint8_t(gInkWear); i.far = length(u) * gInkFar; push(b, i);
 }
 void coat(MeshBuilder& b, const Spot& s, float w, float h, const Coat& c) {
     if (!b.ink) return; vec3 r = normalize(s.r), u = normalize(s.u); Ink i; i.o = s.o - r * (w / 2) - u * (h / 2); i.r = r * w; i.u = u * h; tintOf(i, c.t, c.a); i.k[0] = c.k; i.k[1] = uint8_t(int(c.gloss * 127) << 1 | c.lit); i.k[2] = uint8_t(c.seed); i.k[3] = uint8_t(c.wear); i.uv[0] = uint16_t(clampf(c.r, 0, 1) * 65535); i.uv[1] = uint16_t(clampf(c.w, 0, 1) * 65535);

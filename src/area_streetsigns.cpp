@@ -8,7 +8,7 @@
 float roofAt(vec2 q, int skip); float broadwayKerb(bool east, float y); bool onBroadway(float x, float y);
 namespace {
 const Tint GREEN{0, 112, 78}, WHITE{236, 240, 238}, RED{190, 30, 44}, PGREEN{0, 112, 72}, SHEET{222, 226, 226}, INKD{34, 36, 40};
-Type T(int face, float cap, Tint t, float sx, int lod, int align = 0, float track = 0) { Type q; q.face = face; q.cap = cap; q.ink = t; q.sx = sx; q.lod = lod; q.align = align; q.track = track; return q; }
+Type T(int face, float cap, Tint t, float sx, int lod, int align = 0, float track = 0) { Type q; q.glows = false; /* the letters of a parking rule glowed at night on a plate that had gone black */ q.face = face; q.cap = cap; q.ink = t; q.sx = sx; q.lod = lod; q.align = align; q.track = track; return q; }
 void rect(MeshBuilder& b, float x0, float z0, float x1, float z1, float y, Tint t) { b.tint = t; b.quad({x0, y, z0}, {x1, y, z0}, {x1, y, z1}, {x0, y, z1}, M_PAINT); }
 void border(MeshBuilder& b, float x0, float z0, float x1, float z1, float in, float wd, float y, Tint t) { x0 += in; x1 -= in; z0 += in; z1 -= in; rect(b, x0, z0, x1, z0 + wd, y, t); rect(b, x0, z1 - wd, x1, z1, y, t); rect(b, x0, z0 + wd, x0 + wd, z1 - wd, y, t); rect(b, x1 - wd, z0 + wd, x1, z1 - wd, y, t); }
 void arrow(MeshBuilder& b, float x, float z, float half, float th, float y, Tint t, int dir) {      // dir -1 left, 1 right, 0 both ways
@@ -153,7 +153,7 @@ void furniture(World& w) {
 void subwayPanel(World& w, bool screen) {
     const char* nm = screen ? "sub_screen" : "sub_poster"; signProto(w, nm, {22, 70, 260}, [=](MeshBuilder& b, int l) { std::vector<Ink>* ink = b.ink; b.ink = nullptr; const float X = .92f, H = .49f;
         auto P = [&](std::vector<vec2> q, Tint t, float d) { std::vector<vec3> v; for (vec2 c : q) v.push_back({c.x, -d * .0012f, c.y}); b.tint = t; b.poly(v, M_SIGN); }; auto R = [&](float x0, float x1, float z0, float z1, Tint t, float d) { P({{x0, z0}, {x1, z0}, {x1, z1}, {x0, z1}}, t, d); }; auto D = [&](float x, float z, float r, Tint t, float d) { std::vector<vec2> q; const int n = l ? 12 : 40; for (int k = 0; k < n; k++) { const float a = 2 * PI * k / n; q.push_back({x + r * std::cos(a), clampf(z + r * std::sin(a), -H, H)}); } P(q, t, d); };
-        auto L = [&](const char* t, float x, float z, float cap, Tint c, int f) { if (l > 1) return; Type q = T(f, cap, c, 1, l, -1); q.m = M_SIGN; type(b, ahead(x, -.0090f, z), t, q); }; auto mixT = [](Tint a, Tint c, float t) { return Tint{uint8_t(mixf(a.r, c.r, t)), uint8_t(mixf(a.g, c.g, t)), uint8_t(mixf(a.b, c.b, t))}; }; Rng g(screen ? 77 : 91);
+        auto L = [&](const char* t, float x, float z, float cap, Tint c, int f) { if (l > 1) return; Type q = T(f, cap, c, 1, l, -1); q.m = M_SIGN; q.glows = true; type(b, ahead(x, -.0090f, z), t, q); }; auto mixT = [](Tint a, Tint c, float t) { return Tint{uint8_t(mixf(a.r, c.r, t)), uint8_t(mixf(a.g, c.g, t)), uint8_t(mixf(a.b, c.b, t))}; }; Rng g(screen ? 77 : 91);
         for (int f = 0; f < 2; f++) { const vec3 o = b.org; const float a0 = b.yaw, sc = b.scl; b.frame(b.xf({0, f ? 2.744f : 2.436f, 2.18f}), a0 + (f ? PI : 0), sc);
             if (screen) {      // evening on the Hudson: sky, the far cliffs, the river with the sun's path, a path with bare trees
                 const Tint S0{120, 178, 226}, S1{236, 240, 242}, S2{250, 196, 150}; const int n = l ? 5 : 22; for (int k = 0; k < n; k++) { const float t = (k + .5f) / n; R(-X, X, mixf(-.10f, H, float(k) / n), mixf(-.10f, H, float(k + 1) / n), t < .35f ? mixT(S2, S1, t / .35f) : mixT(S1, S0, (t - .35f) / .65f), 1); }
