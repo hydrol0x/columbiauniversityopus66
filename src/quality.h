@@ -27,7 +27,7 @@ int tierNow(); const Quality& tierOf(int tier);
 void quality(Renderer& r, int tier);      // before init(), or at any time later: then the programs are made anew
 void ease(Renderer& r, int step);         // hold.cpp: 1 to 3, work left out for the time being because the frame rate cannot be held otherwise; -1 to -3, by thirds to the reach of the next tier because there is time (its shaders and the size of the shadow maps stay)
 float shownScale(int w, int h, float ratio);      // pixels to show for each pixel of the page
-struct GlCan { bool float32 = true /* draws to 32-bit and R11G11B10 numbers, not only to 16-bit ones */, parallel = false, multi = false, timer = false; float aniso = 16; };      // what WebGL has here; natively all that is asked for
+struct GlCan { bool float32 = true /* draws to 32-bit and R11G11B10 numbers, not only to 16-bit ones */, parallel = false, multi = false, timer = false; float aniso = 16; bool shares = false; };      // what WebGL has here; natively all that is asked for. shares: Direct3D 11 draws for the browser, as it does on Windows: small programs, each for its share of the materials, and one target (matclass.cpp; natively with SHARES=1 and --cooked, for trying)
 extern GlCan gCan;
 #ifdef __EMSCRIPTEN__
 bool webCan();                                 // asks this browser what it has; false: it cannot draw light brighter than white, and nothing can be done

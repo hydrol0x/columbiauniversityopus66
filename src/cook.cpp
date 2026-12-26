@@ -182,7 +182,7 @@ void Cook::block(Ark& a, int k) {
 #endif
     else { t.resize(n * z); q = t.data(); }
     if (isIndex(b.what)) a.index((uint32_t*)q, n); else if (b.what == STILL_V || b.what == THING_V || b.what == GLASS_V || b.what == STAIN_V) a.corners((Vtx*)q, n, tier > 2 ? 0 : b.what == THING_V ? 4096 : 2048, tier > 2 ? 0 : 4096, tier == 2); else a.row(q, n, z);
-    if (a.out || !a.good) return;
+    if (a.out || !a.good) return; if (gCan.shares) { if (b.what == STILL_V || b.what == THING_V) R.shareCorners(b.what == THING_V, s.from, (const Vtx*)q, n); else if (b.what == STILL_I || b.what == THING_I) R.shareTriangles(b.what == THING_I, s.from, (const uint32_t*)q, n), R.turnTriangles((uint32_t*)q, n); }
     if (id.size() < big.size()) id.resize(big.size(), 0); glBindVertexArray(0); glBindBuffer(GL_ARRAY_BUFFER, 0); const GLenum to = isIndex(b.what) ? GL_ELEMENT_ARRAY_BUFFER : GL_ARRAY_BUFFER; if (!s.from) { glGenBuffers(1, &id[size_t(s.big)]); glBindBuffer(to, id[size_t(s.big)]); const auto& N = R.nearby; const uint64_t more = b.what == STILL_V || b.what == STILL_E ? N.square.vRoom : b.what == STILL_I ? N.square.iRoom : b.what == THING_V ? N.pack.vRoom : b.what == THING_I ? N.pack.iRoom : 0; glBufferData(to, GLsizeiptr((b.n + more) * uint64_t(b.size)), nullptr, GL_STATIC_DRAW); }
     glBindBuffer(to, id[size_t(s.big)]); glBufferSubData(to, GLintptr(s.from * b.size), GLsizeiptr(n * z), q); if (const int h = b.what == STILL_V ? 0 : b.what == STILL_I ? 1 : b.what == THING_V ? 2 : b.what == THING_I ? 3 : -1; h >= 0) R.nearby.have[h] = s.from + s.n;
     int must = 0; for (int j = OWN; j < blocks(); j++) must += !late(j); if (late(k)) { if (brought == must) R.arrive(k % 8 == 0); return; } if (++brought == must) arrays();
@@ -202,7 +202,8 @@ int Cook::rest(int k, std::string* needs, const char** words) {
     Renderer& R = r; int n = 0; auto step = [&](const char* w1, const char* files) { if (n++ != k) return false; if (!needs) return true; *needs = files; if (words) *words = w1; return false; };
     if (step("Preparing the light", "assets/ui/*,shaders/*")) { glGenBuffers(1, &R.ubo); glGenVertexArrays(1, &R.vaoE); R.late = R.web && R.split; /* the programs for classes of materials come later (warm.cpp) */ R.mapsAndLetters(); }
     for (int j = 0, m = R.programs(-1); j < m; j++) if (step("Preparing the light", "")) R.programs(j);
-    for (int j = 0; j < NBAND && (!R.split || R.web); j++) if (step("Preparing the light", "")) R.stillProg(NCLASS - 1, j);
+    for (int j = 0; j < (gCan.shares ? NSTILL + NTHING + 1 : 0); j++) if (step("Preparing the light", "")) R.shareProgram(j);
+    for (int j = 0; j < NBAND && (!R.split || R.web) && !gCan.shares; j++) if (step("Preparing the light", "")) R.stillProg(NCLASS - 1, j);
     if (step("Preparing the light", "")) { R.turf.p = R.build("grass.vert", "grass.frag"); R.cover.p = R.build("cover.vert", "cover.frag"); } if (!R.web && step("Setting the signs", "assets/type/*")) R.printPictures();      /* in a browser with the letters, later */
     if (step("Opening the view", "cooked/seen*")) Sight::load(R, cookedDir() + "seen.blk");      // a star: what a tier does not have is not waited for
     if (step("Opening the view", "cooked/far*")) Distant::load(R, cookedDir() + "far.blk");

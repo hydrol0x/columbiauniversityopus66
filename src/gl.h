@@ -14,7 +14,7 @@ inline void stillPart(GLenum target, size_t at, size_t size, const void* data) {
 #define GLSL_HEADER "#version 410 core\n#define WEB 0\n"
 #define GL_FUNCS(X) \
  X(GETSTRING,GetString) X(GETINTEGERV,GetIntegerv) X(GETERROR,GetError) X(ENABLE,Enable) X(DISABLE,Disable) X(CLEAR,Clear) X(CLEARCOLOR,ClearColor) X(CLEARDEPTH,ClearDepth) \
- X(CLEARBUFFERFV,ClearBufferfv) X(VIEWPORT,Viewport) X(SCISSOR,Scissor) X(DEPTHFUNC,DepthFunc) X(DEPTHMASK,DepthMask) X(COLORMASK,ColorMask) X(COLORMASKI,ColorMaski) X(ENABLEI,Enablei) X(CULLFACE,CullFace) X(FRONTFACE,FrontFace) \
+ X(CLEARBUFFERFV,ClearBufferfv) X(CLEARBUFFERUIV,ClearBufferuiv) X(PROVOKINGVERTEX,ProvokingVertex) X(VIEWPORT,Viewport) X(SCISSOR,Scissor) X(DEPTHFUNC,DepthFunc) X(DEPTHMASK,DepthMask) X(COLORMASK,ColorMask) X(COLORMASKI,ColorMaski) X(ENABLEI,Enablei) X(CULLFACE,CullFace) X(FRONTFACE,FrontFace) \
  X(BLENDFUNC,BlendFunc) X(BLENDFUNCSEPARATE,BlendFuncSeparate) X(BLENDEQUATION,BlendEquation) X(POLYGONOFFSET,PolygonOffset) X(GENTEXTURES,GenTextures) X(DELETETEXTURES,DeleteTextures) X(BINDTEXTURE,BindTexture) \
  X(ACTIVETEXTURE,ActiveTexture) X(TEXIMAGE2D,TexImage2D) X(TEXIMAGE3D,TexImage3D) X(TEXSUBIMAGE2D,TexSubImage2D) X(TEXSUBIMAGE3D,TexSubImage3D) X(TEXPARAMETERI,TexParameteri) X(TEXPARAMETERF,TexParameterf) X(TEXPARAMETERFV,TexParameterfv) \
  X(COMPRESSEDTEXIMAGE3D,CompressedTexImage3D) X(COMPRESSEDTEXSUBIMAGE3D,CompressedTexSubImage3D) X(GENERATEMIPMAP,GenerateMipmap) X(PIXELSTOREI,PixelStorei) X(READPIXELS,ReadPixels) X(READBUFFER,ReadBuffer) \

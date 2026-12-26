@@ -188,7 +188,7 @@ static void drawHud(App& a, int w, int h, float dt) {
 static void tick() {
     App& a = *A; double t = glfwGetTime();
 #ifdef __EMSCRIPTEN__
-    if (!webReady() || hold::rest(t)) return; const double began = emscripten_get_now();
+    if (!webReady() || a.r.making() || hold::rest(t)) return; const double began = emscripten_get_now();
 #endif
     float dt = float(std::min(.1, t - a.last)); a.last = t; a.fps = mixf(a.fps, dt > 0 ? 1 / dt : 60, .05f); glfwPollEvents();
 #ifdef __EMSCRIPTEN__
@@ -358,11 +358,11 @@ EMSCRIPTEN_KEEPALIVE const char* web_words() { return gWords; }
 static bool webHere(const std::string& f) { return f.empty() || EM_ASM_INT({ return Module.has(UTF8ToString($0)) ? 1 : 0; }, f.c_str()); }
 static bool webBlock(Cook& c, int k) { const std::string f = "cooked/" + c.name(k) + ".blk"; Ark b; b.out = false; if (!readFile(f, b.d)) return false; c.block(b, k); if (!b.good) fprintf(stderr, "%s is damaged\n", f.c_str()); return b.good; }
 EMSCRIPTEN_KEEPALIVE int web_step() {
-    if (!gCook) return -4; App& a = *A; Cook& c = *gCook; static int blk = 0, own = 0, done = 0; static std::vector<int> want{0}; const int nb = int(want.size()), nr = blk ? c.rest(-1) : 1; auto share = [&] { return (blk ? 600 * blk / nb : 0) + 390 * own / nr; };
+    if (!gCook) return -4; App& a = *A; if (gCan.shares) a.r.compiled(); Cook& c = *gCook; static int blk = 0, own = 0, done = 0; static std::vector<int> want{0}; const int nb = int(want.size()), nr = blk ? c.rest(-1) : 1; auto share = [&] { return (blk ? 600 * blk / nb : 0) + 390 * own / nr; };
     if (blk < nb) { if (blk + 1 < nb) webHere("cooked/" + c.name(want[size_t(blk) + 1]) + ".blk"); if (webHere("cooked/" + c.name(want[size_t(blk)]) + ".blk")) { if (!webBlock(c, want[size_t(blk)])) return -5; gWords = want[size_t(blk)] < Cook::OWN ? "Laying the ground" : "Carrying in the buildings"; if (!blk++) for (int k = 1; k < c.blocks(); k++) if (!c.late(k)) want.push_back(k); done = blk; return share(); } }
     if (own < nr && done >= 5) { std::string needs; const char* words = gWords; c.rest(own, &needs, &words); if (webHere(needs)) { if (blk == nb) gWords = words; c.rest(own); own++; return share(); } }
     if (blk < nb || own < nr || !webHere("assets/light/*")) return share();
-    static int last = 0; if (!last) { const float k = a.r.compiled(); if (k < 1) { gWords = "Preparing the light"; return 990 + int(7 * k); } if (!glWell("the start")) return -6; a.me.start(a.w); enter(a, 0, 0); gWords = "Opening the gate"; last = 1; return 998; }      // the browser compiles beside the page
+    static int last = 0; if (!last) { const float k = a.r.compiled(); if (k < 1) { static char w[60]; snprintf(w, sizeof w, gCan.shares ? "Preparing the light, %d %%" : "Preparing the light", int(100 * k)); gWords = w; return 990 + int(7 * k); } if (!glWell("the start")) return -6; a.me.start(a.w); enter(a, 0, 0); gWords = "Opening the gate"; last = 1; a.r.atOnce(); return 998; }      // the browser compiles beside the page
     if (last == 1) { static int waited = 0; if (!a.r.stepNearby(a.cam.p) && ++waited < 400) return 998; last = 2; tick(); return 999; } if (last == 2) { last = 3; webDone(); return 999; }      // what stands round the player comes first of all; the first picture is where drivers do the rest of their work: it is drawn behind the loading screen
     emscripten_set_main_loop(tick, 0, 0); gMore = gCook; gCook = nullptr; return 1000;
 }
@@ -402,6 +402,7 @@ int main(int argc, char** argv) { crashReports(); setvbuf(stdout, nullptr, _IOLB
     glfwWindowHint(GLFW_VISIBLE, cookTo.empty() && shotList.empty() && zfight.empty() && filmList.empty() && shimmerList.empty() && !walk); GLFWmonitor* mon = full ? glfwGetPrimaryMonitor() : nullptr; if (mon) { auto* m = glfwGetVideoMode(mon); W = m->width; H = m->height; } a.win = glfwCreateWindow(W, H, "Morningside   (speed test: start it with --bench)", mon, nullptr); if (!a.win) { fprintf(stderr, "no OpenGL 4.1 context\n"); return 1; }
     glfwMakeContextCurrent(a.win);
     if (!glLoad((void* (*)(const char*))glfwGetProcAddress)) return 1; sumsBegin(); glfwSwapInterval(1); if (walk) load::screen(a.win, penText);
+    gCan.shares = getenv("SHARES") != nullptr;
     { const char* v = (const char*)glGetString(GL_VENDOR); if (v && strstr(v, "Apple")) { setSwitch("twin", 1); setSwitch("blockers", 1); setSwitch("runs", 1); setSwitch("wedge", 0); } }      // measured on an M5 on 24 December, mean of 13 places at 31.2 ms: -.8, -.7, -.3 ms; the wedge costs .3 there
     if (const char* e = getenv("OFF")) { std::istringstream in(e); for (std::string n; std::getline(in, n, ',');) if (!setSwitch(n.c_str(), 0)) fprintf(stderr, "no switch %s\n", n.c_str()); }      // OFF=wedge,strips: without these ways of saving work (switches.h); ON= likewise
     if (const char* e = getenv("ON")) { std::istringstream in(e); for (std::string n; std::getline(in, n, ',');) if (!setSwitch(n.c_str(), 1)) fprintf(stderr, "no switch %s\n", n.c_str()); } if (walk && cooked.empty()) warmBegin(a.r, a.win); const bool slim = !getenv("NOWELD") && cooked.empty() && (sw(SW_SLIM) || speed || !shotList.empty()); a.r.weld(slim);      // NOWELD=1: a gigabyte and a half less for pictures

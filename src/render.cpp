@@ -1,6 +1,9 @@
 #ifdef __linux__
 #include <malloc.h>
 #endif
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#endif
 #include <mutex>
 #include "kept.h"
 #include "render.h"
@@ -124,34 +127,58 @@ static void dropProg(GLuint id) { if (!id) return; glDeleteProgram(id); std::loc
 bool instMap();      // lists.cpp
 // In a browser all programs are handed to the driver first and asked about later (KHR_parallel_shader_compile): it then compiles several beside each other and beside the page. Whoever needs one before that waits for this one alone.
 #define COMPLETION_STATUS 0x91B1
-struct Asked { GLuint id, sh[2]; std::string name; }; static std::vector<Asked> gAsked; static size_t gAskedAll = 0; int Renderer::remade = 0;
-static std::string tierDefs(int shadow) { return "#define TIER " + std::to_string(tierNow()) + "\n#define SMN " + std::to_string(shadow) + ".\n"; }
+struct Asked { GLuint id, sh[2]; std::string name, text[2]; bool sent = false; }; static std::vector<Asked> gAsked; static size_t gAskedAll = 0; static bool gAtOnce = false, gStill = false /* all of them are being made anew: no picture before that is over */; int Renderer::remade = 0;
+static std::string tierDefs(int shadow) { return "#define TIER " + std::to_string(tierNow()) + "\n#define SMN " + std::to_string(shadow) + ".\n" + (gCan.shares ? "#define SHARES\n" : ""); }
 static void told(const Asked& a) {      // the driver has finished with it
-    GLint ok = 0; glGetProgramiv(a.id, GL_LINK_STATUS, &ok); if (ok) return; char log[4096]; for (int k = 0; k < 2; k++) { GLint good = 0; glGetShaderiv(a.sh[k], GL_COMPILE_STATUS, &good); if (!good) { log[0] = 0; glGetShaderInfoLog(a.sh[k], sizeof log, nullptr, log); fprintf(stderr, "%s, %s:\n%.1800s\n", a.name.c_str(), k ? "pixels" : "corners", log); } }
+    GLint ok = 0; glGetProgramiv(a.id, GL_LINK_STATUS, &ok); char log[4096]; if (ok && gCan.shares) { log[0] = 0; glGetProgramInfoLog(a.id, sizeof log, nullptr, log); if (strstr(log, "failed with skip optimization")) fprintf(stderr, "%s: refused by Direct3D, nothing will be drawn with it: %.600s\n", a.name.c_str(), log); } /* the browser calls such a program well */ if (ok) return; for (int k = 0; k < 2; k++) { GLint good = 0; glGetShaderiv(a.sh[k], GL_COMPILE_STATUS, &good); if (!good) { log[0] = 0; glGetShaderInfoLog(a.sh[k], sizeof log, nullptr, log); fprintf(stderr, "%s, %s:\n%.1800s\n", a.name.c_str(), k ? "pixels" : "corners", log); } }
     log[0] = 0; glGetProgramInfoLog(a.id, sizeof log, nullptr, log); fprintf(stderr, "link %s: %.900s\n", a.name.c_str(), log);
 }
+// On Windows a program takes the compiler of Direct3D seconds and a hundred megabytes: while the world is put together only two fewer than the processor has threads, six at most, are handed over at a time. From the first picture on each goes at once.
+static void hand(Asked& a) { a.sent = true; for (int k = 0; k < 2; k++) { a.sh[k] = glCreateShader(k ? GL_FRAGMENT_SHADER : GL_VERTEX_SHADER); const char* c = a.text[k].c_str(); glShaderSource(a.sh[k], 1, &c, nullptr); glCompileShader(a.sh[k]); glAttachShader(a.id, a.sh[k]); std::string().swap(a.text[k]); } glLinkProgram(a.id); }
+static void handSome() {
+    static size_t most = 0; if (!most) {
+#ifdef __EMSCRIPTEN__
+        most = size_t(EM_ASM_INT({ return Math.max(2, Math.min(6, (navigator.hardwareConcurrency || 4) - 2)); }));
+#else
+        most = 4;
+#endif
+    }
+    size_t n = 0; for (auto& a : gAsked) n += a.sent; for (auto& a : gAsked) if (!a.sent && (gAtOnce || !gCan.shares || !gCan.parallel || n < most)) hand(a), n++;
+}
+void needProg(GLuint id) { for (auto& a : gAsked) if (a.id == id && !a.sent) hand(a); }      // whoever asks a program for something cannot wait for its turn
 bool stillMaking(unsigned id) { for (auto& a : gAsked) if (a.id == id) return true; return false; }
 float Renderer::compiled() {
-    for (size_t k = 0; k < gAsked.size();) { GLint done = 1; if (gCan.parallel) glGetProgramiv(gAsked[k].id, COMPLETION_STATUS, &done); if (!done) { k++; continue; } told(gAsked[k]); for (GLuint s : gAsked[k].sh) glDetachShader(gAsked[k].id, s), glDeleteShader(s); gAsked[k] = gAsked.back(); gAsked.pop_back(); if (!gCan.parallel) break; }
-    if (gAsked.empty()) { gAskedAll = 0; return 1; } return 1 - float(gAsked.size()) / float(std::max(gAskedAll, gAsked.size()) + 1);
+    handSome(); for (size_t k = 0; k < gAsked.size();) { if (!gAsked[k].sent) { k++; continue; } GLint done = 1; if (gCan.parallel) glGetProgramiv(gAsked[k].id, COMPLETION_STATUS, &done); if (!done) { k++; continue; } told(gAsked[k]); for (GLuint s : gAsked[k].sh) glDetachShader(gAsked[k].id, s), glDeleteShader(s); gAsked.erase(gAsked.begin() + long(k)); if (!gCan.parallel) break; }
+    if (gAsked.empty()) { gAskedAll = 0; return 1; } handSome(); return 1 - float(gAsked.size()) / float(std::max(gAskedAll, gAsked.size()) + 1);
 }
-bool Renderer::canSplit() const { return web ? gCan.parallel : !getenv("NOSPLIT"); }
+void Renderer::atOnce() { gAtOnce = true; }
+bool Renderer::making() { if (!gStill) return false; if (compiled() < 1) return true; gStill = false; gAtOnce = true; return false; }      // to draw with a program that is not finished would hold up the whole graphics process of the browser, on Windows for so long that it is ended
+bool Renderer::canSplit() const { return !web && parts.size() != 1 && !getenv("NOSPLIT"); }      // a cooked world, and a browser has no other, does not say which triangles are of which class (cook.cpp: one part, and none for any run): split, nothing nearer than 90 m would be drawn
 void Renderer::remake() {      // the same programs with new text: whoever holds one keeps its number
-    if (gMade.empty()) return; if (!web) { warmEnd(); late = false; }      /* what the other thread was at would come with the old text */ compiled(); const std::vector<Made> all = gMade; gMade.clear(); GLint was = 0; glGetIntegerv(GL_CURRENT_PROGRAM, &was); glUseProgram(0); for (auto& m : all) build(m.vs.c_str(), m.fs.c_str(), m.def, m.id); remade++; (void)was;
+    if (gMade.empty()) return; if (!web) { warmEnd(); late = false; }      /* what the other thread was at would come with the old text */ compiled(); if (web && gCan.shares) gStill = true, gAtOnce = false; const std::vector<Made> all = gMade; gMade.clear(); GLint was = 0; glGetIntegerv(GL_CURRENT_PROGRAM, &was); glUseProgram(0); for (auto& m : all) build(m.vs.c_str(), m.fs.c_str(), m.def, m.id); remade++; (void)was;
     if (shadowTex) { glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D_ARRAY, shadowTex); glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_DEPTH_COMPONENT32F, shadowSize, shadowSize, 4, 0, GL_DEPTH_COMPONENT, GL_FLOAT, nullptr); freeLamps(); } for (GLuint t : {texAlb, texNrm}) if (t) { glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D_ARRAY, t); glTexParameterf(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAX_ANISOTROPY_EXT, std::min(gQ.aniso, gCan.aniso)); }
     if (split && web) late = true, warmLater(); again(); if (W) { const float a = ask; resize(W, H, a); }
 }
 bool warmMade(const char* vs, const char* fs, const std::string& def, Renderer::Prog& p);      // warm.cpp
+// Direct3D 11 (gCan.shares): ANGLE lets a program be made for its first target only and once more, while everything waits, when it first draws into several. So what draws surfaces puts all it has to say into one target of four
+// whole numbers, exactly as the three pictures would have kept it, and unpack.frag lays it out.
+static std::string single(std::string s) {
+    static const std::string OUT = "layout(location = 0) out vec4 o0; layout(location = 1) out vec4 o1; layout(location = 2) out vec4 o2;"; const size_t at = s.find(OUT); if (at == std::string::npos) return s;
+    s.replace(at, OUT.size(), "layout(location = 0) out uvec4 oAll; vec4 o0, o1, o2;\nvoid allInOne() { uvec4 a = uvec4(clamp(o0, 0., 1.) * 255. + .5), b = uvec4(clamp(o1, 0., 1.) * vec4(1023., 1023., 1023., 3.) + .5); oAll = uvec4(a.x | a.y << 8 | a.z << 16 | a.w << 24, b.x | b.y << 10 | b.z << 20 | b.w << 30, packHalf2x16(o2.xy), packHalf2x16(o2.zw)); }\n");
+    size_t b = s.find('{', s.rfind("void main()")), e = b, d = 0; for (; e < s.size(); e++) if (s[e] == '{') d++; else if (s[e] == '}' && !--d) break;
+    std::string m = s.substr(b, e - b); for (size_t k = 0; (k = m.find("return;", k)) != std::string::npos; k += 27) m.replace(k, 7, "{ allInOne(); return; }    "); return s.substr(0, b) + m + " allInOne(); " + s.substr(e);
+}
 Renderer::Prog Renderer::build(const char* vs, const char* fs, const std::string& def, GLuint old) { Prog p; return !old && warmMade(vs, fs, def, p) ? p : make(vs, fs, def, old); }
 Renderer::Prog Renderer::make(const char* vs, const char* fs, const std::string& def, GLuint old) {
     const auto note = [&](GLuint id, double sec, size_t bytes, bool kept) { std::lock_guard<std::mutex> l(gMadeDoor); gMade.push_back({id, vs, fs, def, sec, 0, bytes, kept, true}); };
     std::string ids = "const int "; for (auto& i : kIds) ids += std::string(&i == kIds ? "" : ",") + i.n + "=" + std::to_string(i.m); ids += ";\n";
     load::pump(); const double t0 = nowSeconds(); Prog p; p.gen = remade; p.id = old ? old : glCreateProgram(); const char* nm[2] = {vs, fs};
     std::string text[2]; for (int k = 0; k < 2; k++) text[k] = std::string(getenv("ES") ? GLSL_ES : GLSL_HEADER) + tierDefs(shadowSize) + (getenv("TRYDEFS") ? std::string("#define ") + getenv("TRYDEFS") + "\n" : "") + (getenv("NOTIES") ? "#define OLDSEAT\n" : "") + def + (k && (!strcmp(fs, "gbuffer.frag") || !strcmp(fs, "grass.frag") || !strcmp(fs, "cover.frag") || !strcmp(fs, "stain.frag") || !strcmp(fs, "print.frag") || !strcmp(fs, "person.frag") || !strcmp(fs, "bird.frag")) ? "#define SURFACE\n" : "") + (k && tierNow() < 2 && (!strcmp(fs, "gbuffer.frag") || !strcmp(fs, "sprig.frag")) ? "#define NOISEMAP\n" : "") + ids + source("frame.glsl") + source(nm[k]); if (!strcmp(vs, "gbuffer.vert") && instMap() && def.find("INST") != std::string::npos && def.find("SPRIG") == std::string::npos) { const bool multi = gCan.multi && def.find("KIND 3") == std::string::npos; const size_t at = text[0].find('\n') + 1; text[0].insert(at, std::string(multi ? "#extension GL_ANGLE_multi_draw : require\n" : "")); text[0].insert(text[0].find("#define TIER"), std::string("#define INSTMAP\n") + (multi ? "#define MULTI\n" : "")); }
+    if (gCan.shares && def.find("SHADOW") == std::string::npos && def.find("MATID") == std::string::npos && strcmp(fs, "print.frag") && strcmp(fs, "water.frag") && strcmp(fs, "unpack.frag")) text[1] = single(text[1]);
     GLint ok = 0; const std::string keep = progFile(text[0] + text[1]); if (const char* e = getenv("DUMPSHADERS")) for (int k = 0; k < 2; k++) { std::string n = std::string(fs) + (def.empty() ? "" : "_"); for (char c : def.size() > 400 ? def.substr(0, 60) + std::to_string(std::hash<std::string>()(def) % 1000000) : def) if (isalnum(c)) n += c; if (FILE* f = fopen((std::string(e) + "/" + n + (k ? ".fs" : ".vs")).c_str(), "wb")) { fwrite(text[k].data(), 1, text[k].size(), f); fclose(f); } }
 #ifdef __EMSCRIPTEN__
-    Asked a{p.id, {0, 0}, std::string(vs) + " + " + fs}; for (size_t q = 0; q < gAsked.size(); q++) if (gAsked[q].id == old) { for (GLuint o : gAsked[q].sh) glDetachShader(old, o), glDeleteShader(o); gAsked.erase(gAsked.begin() + long(q)); break; }      // asked for once before and not finished yet
-    for (int k = 0; k < 2; k++) { a.sh[k] = glCreateShader(k ? GL_FRAGMENT_SHADER : GL_VERTEX_SHADER); const char* c = text[k].c_str(); glShaderSource(a.sh[k], 1, &c, nullptr); glCompileShader(a.sh[k]); glAttachShader(p.id, a.sh[k]); } glLinkProgram(p.id); gAsked.push_back(a); gAskedAll++; note(p.id, 0, 0, false); (void)ok; (void)t0; return p;      // the block of the frame's numbers is block 0 by itself
+    Asked a{p.id, {0, 0}, std::string(vs) + " + " + fs, {text[0], text[1]}}; for (size_t q = 0; q < gAsked.size(); q++) if (gAsked[q].id == old) { if (gAsked[q].sent) for (GLuint o : gAsked[q].sh) glDetachShader(old, o), glDeleteShader(o); gAsked.erase(gAsked.begin() + long(q)); break; }      // asked for once before and not finished yet
+    gAsked.push_back(std::move(a)); gAskedAll++; handSome(); note(p.id, 0, 0, false); (void)ok; (void)t0; return p;      // the block of the frame's numbers is block 0 by itself
 #endif
 #ifndef __EMSCRIPTEN__
     if (std::vector<uint8_t> z; !keep.empty() && getFile(keep, z) && z.size() > 4) { GLenum fmt; memcpy(&fmt, &z[0], 4); glProgramBinary(p.id, fmt, &z[4], GLsizei(z.size() - 4)); glWell("programs and textures"); glGetProgramiv(p.id, GL_LINK_STATUS, &ok); if (!ok && !old) { glDeleteProgram(p.id); p.id = glCreateProgram(); } }
@@ -276,7 +303,8 @@ void Renderer::setPreset(int k, float t) {
 // Each does the same sums as one big program would, but carries only its own part, and only those that must can throw pixels away: a chip that hides surfaces before shading them can do so for all others.
 static std::string surfaceDefs(bool ids) { return std::string(ids ? "#define MATID\n" : "") + (ids && getenv("PLANTID") ? "#define PLANTID\n" : "") + (getenv("NOWEATHER") ? "#define NOWEATHER\n" : ""); }
 Renderer::Prog Renderer::compileInst(bool ids, int k) { return build("gbuffer.vert", "gbuffer.frag", surfaceDefs(ids) + (known[k] && !getenv("WHOLE") ? kindDefs(k, tierNow() < 2) : "") + "#define INST\n#define DMIN 0\n#define KIND " + std::to_string(k) + "\n"); }
-void Renderer::surfaceProgram(bool ids, int k) { if (k < 4) pInst[ids][k] = compileInst(ids, k); else pSprig[ids] = build("gbuffer.vert", "sprig.frag", surfaceDefs(ids) + "#define INST\n#define SPRIG\n#define KIND 2\n"); }
+void Renderer::surfaceProgram(bool ids, int k) { if (gCan.shares && !ids && !k) return; /* its shares do that */ if (k < 4) pInst[ids][k] = compileInst(ids, k); else pSprig[ids] = build("gbuffer.vert", "sprig.frag", surfaceDefs(ids) + "#define INST\n#define SPRIG\n#define KIND 2\n"); }
+void Renderer::shareProgram(int k) { if (k == NSTILL + NTHING) pUnpack = build("fs.vert", "unpack.frag"); else if (k < NSTILL) pShare[0][k] = build("gbuffer.vert", "gbuffer.frag", surfaceDefs(false) + shareDefs(false, k) + "#define KIND 0\n#define DMIN 0\n"); else pShare[1][k - NSTILL] = build("gbuffer.vert", "gbuffer.frag", surfaceDefs(false) + shareDefs(true, k - NSTILL) + "#define INST\n#define DMIN 0\n#define KIND 0\n"); }
 void Renderer::buildSurface(bool ids) { for (int k = 0; k < 5; k++) surfaceProgram(ids, k); }
 // The program for a class of the still world in a band of distance; the measuring pass, and the speed test to compare, draw everything with the last class, which knows all materials.
 Renderer::Prog Renderer::compileStill(int c, int band) { return build("gbuffer.vert", "gbuffer.frag", surfaceDefs(idPass) + trial + classDefs(c, known[4] && !getenv("WHOLE")) + "#define KIND 0\n#define DMIN " + std::to_string(band * 45) + "\n"); }
@@ -289,12 +317,14 @@ void Renderer::dropTrials() { trial.clear(); for (auto& t : trials) for (auto& p
 void (*gWarmTold)(int, int) = nullptr;
 std::vector<int> Renderer::stillWanted() const { std::vector<int> v; bool has[NCLASS] = {}; for (auto& p : parts) has[split ? p.cls : NCLASS - 1] = true; for (int c = 0; c < NCLASS; c++) for (int k = tierNow() < 1 && !split ? NBAND - 1 : 0; k < NBAND; k++) if (split && k == NBAND - 1 ? c == NCLASS - 1 : has[c] && classAs(c, k) == c && !(c == NCLASS - 1 && k == 1)) if (!pStill[c][k].id) v.push_back(c * NBAND + k); return v; }
 void Renderer::warmStill(const Camera& cam) {
+    if (gCan.shares) return;
     const double t0 = nowSeconds(); int n = 0; glDepthFunc(GL_NEVER); glBindVertexArray(vaoS); const std::vector<int> want = stillWanted(); for (int id : want) { const int c = id / NBAND; if (late && id != (NCLASS - 1) * NBAND) continue; Prog& p = stillProg(c, id % NBAND); const double t1 = nowSeconds(); glUseProgram(p.id); surface(p, cam); glDrawElements(GL_TRIANGLES, 3, GL_UNSIGNED_INT, nullptr); if (load::table) { glFinish(); progDrawn(p.id, nowSeconds() - t1); } n++; if (gWarmTold) { glFinish(); gWarmTold(n, int(want.size())); } load::pump(); } glDepthFunc(GL_LEQUAL); glFinish(); fprintf(stderr, "%d programs for the still world %.1fs\n", n, nowSeconds() - t0);
     if (late) { warmLater(); glUseProgram(0); }
 }
 // Draws pieces of the still world, given nearest cell first. Up to 90 m class by class, so that programs change seldom; what can throw pixels away comes last: by then most of what hides it is there. Farther off surfaces a few
 // centimetres apart have the same depth and what is drawn later wins: there one program draws everything in the order it was built.
 void Renderer::drawStill(const std::vector<int>& show, const std::function<float(const Chunk&)>& away, const Camera& cam) {
+    if (gCan.shares && !idPass) return shareStill(show, cam);
     static std::vector<uint32_t> bin[NBAND - 1][NCLASS]; for (auto& b : bin) for (auto& l : b) l.clear(); const Prog* now = nullptr;
     auto use = [&](Prog& p) { if (&p == now) return; drawRuns(runs); load::pump(); now = &p; glUseProgram(p.id); surface(p, cam); bound = true; /* the next programs read the same textures from the same units */ }; auto band = [&](const Chunk& c) { const float d = away(c); return d < 45 ? 0 : d < 90 ? 1 : 2; };
     for (int q : show) { auto& c = chunks[size_t(q)]; stats[0] += int(c.count / 3); if (!split) { use(stillProg(NCLASS - 1, band(c))); runs.add(c); } else if (const int k = band(c); k < NBAND - 1) for (uint32_t i = c.part; i < c.part + c.parts; i++) bin[k][parts[i].cls].push_back(i); }
@@ -312,7 +342,7 @@ int Renderer::programs(int k) {
     const std::string kinds = "#define SHADOW\n#define INST\n#define KIND "; const std::function<void()> all[] = {
         [&] { surfaceProgram(false, 0); }, [&] { surfaceProgram(false, 1); }, [&] { surfaceProgram(false, 2); }, [&] { surfaceProgram(false, 3); }, [&] { surfaceProgram(false, 4); }, [&] { pShS = build("gbuffer.vert", "shadow.frag", "#define SHADOW\n#define KIND 0\n"); }, [&] { for (int q = 0; q < 4; q++) pShI[q] = build("gbuffer.vert", "shadow.frag", kinds + std::to_string(q) + "\n"); },
         [&] { pLight = build("fs.vert", "light.frag", getenv("LIGHTDEF") ? "#define " + std::string(getenv("LIGHTDEF")) + "\n" : ""); }, [&] { pAO = build("fs.vert", "gtao.frag"); pThin = build("fs.vert", "thin.frag"); pEarly = build("gbuffer.vert", "early.frag", "#define KIND 0\n"); }, [&] { pBlur = build("fs.vert", "aoblur.frag"); pSSR = build("fs.vert", "ssr.frag"); }, [&] { pTAA = build("fs.vert", "taa.frag"); pTAAU = build("fs.vert", "taa.frag", "#define UP\n"); },
-        [&] { pDown = build("fs.vert", "down.frag"); pUp = build("fs.vert", "up.frag"); pLum = build("fs.vert", "lum.frag"); }, [&] { pPost = build("fs.vert", "post.frag"); pEye = build("fs.vert", "eye.frag"); pHud = build("hud.vert", "hud.frag"); }, [&] { pGlass = build("gbuffer.vert", "glass.frag", "#define KIND 0\n"); pStain = build("gbuffer.vert", "stain.frag", "#define KIND 0\n"); }, [&] { pMirror = build("fs.vert", "mirror.frag"); }};
+        [&] { pDown = build("fs.vert", "down.frag"); pUp = build("fs.vert", "up.frag"); pLum = build("fs.vert", "lum.frag"); }, [&] { pPost = build("fs.vert", "post.frag"); pEye = build("fs.vert", "eye.frag"); pHud = build("hud.vert", "hud.frag"); }, [&] { if (gCan.shares) for (int q = 0; q < 5; q++) pPane[q] = build("gbuffer.vert", "glass.frag", "#define KIND 0\n#define PANES " + std::to_string(q) + "\n"); else pGlass = build("gbuffer.vert", "glass.frag", "#define KIND 0\n"); pStain = build("gbuffer.vert", "stain.frag", "#define KIND 0\n"); }, [&] { pMirror = build("fs.vert", "mirror.frag"); }};
     const int n = int(sizeof all / sizeof *all); if (k >= 0 && k < n) all[k](); return n;
 }
 void Renderer::mapsAndLetters() {      // the shadow maps, the letters of the menu, and chance numbers (frame.glsl, NOISEMAP)
@@ -433,7 +463,7 @@ void Renderer::uploadWorld(World& w) {
 }
 // What one frame draws into. A second set (switch "twin", off) takes turns with the first: then no pass has to wait until the frame before has read the same picture, if a chip and its driver make it wait. Nothing in them is used by the next frame.
 void Renderer::frameTargets() { const int w2 = (rw + 1) / 2, h2 = (rh + 1) / 2;
-    g0 = target(GL_RGBA8, rw, rh, GL_RGBA, GL_UNSIGNED_BYTE, false); g1 = target(GL_RGB10_A2, rw, rh, GL_RGBA, GL_UNSIGNED_INT_2_10_10_10_REV, false); g2 = target(GL_RGBA16F, rw, rh, GL_RGBA, GL_HALF_FLOAT, false); depth = target(GL_DEPTH_COMPONENT32F, rw, rh, GL_DEPTH_COMPONENT, GL_FLOAT, false); fG = fbo({g0, g1, g2}, depth.id); fStain = fbo({g0}, depth.id);
+    g0 = target(GL_RGBA8, rw, rh, GL_RGBA, GL_UNSIGNED_BYTE, false); g1 = target(GL_RGB10_A2, rw, rh, GL_RGBA, GL_UNSIGNED_INT_2_10_10_10_REV, false); g2 = target(GL_RGBA16F, rw, rh, GL_RGBA, GL_HALF_FLOAT, false); depth = target(GL_DEPTH_COMPONENT32F, rw, rh, GL_DEPTH_COMPONENT, GL_FLOAT, false); fG = fbo({g0, g1, g2}, depth.id); fStain = fbo({g0}, depth.id); if (gCan.shares) gP = target(GL_RGBA32UI, rw, rh, GL_RGBA_INTEGER, GL_UNSIGNED_INT, false), fP = fbo({gP}, depth.id);
     thin = gCan.float32 ? target(GL_R32F, w2, h2, GL_RED, GL_FLOAT, false, true) : target(GL_R16F, w2, h2, GL_RED, GL_HALF_FLOAT, false, true) /* not used there: gtao.frag looks into the depth itself */; glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST_MIPMAP_NEAREST);
     for (int k = 0; k < 4; k++) { glGenFramebuffers(1, &fThin[k]); ownedF.push_back(fThin[k]); glBindFramebuffer(GL_FRAMEBUFFER, fThin[k]); glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, thin.id, k); }
     ao = target(GL_RGBA16F, w2, h2, GL_RGBA, GL_HALF_FLOAT, false); fAO = fbo({ao}); aoB = target(GL_RGBA16F, w2, h2, GL_RGBA, GL_HALF_FLOAT, true); fAOB = fbo({aoB}); ssr = target(GL_RGBA16F, w2, h2, GL_RGBA, GL_HALF_FLOAT, true); fSSR = fbo({ssr}); lit = target(GL_RGBA16F, rw, rh, GL_RGBA, GL_HALF_FLOAT, true); fLit = fbo({lit}); fGlass = fbo({lit}, depth.id);
@@ -539,7 +569,7 @@ void Renderer::frame(const Camera& cam, float dt, GLuint outFbo) {
     glBindBuffer(GL_UNIFORM_BUFFER, ubo); glBufferData(GL_UNIFORM_BUFFER, sizeof F, &F, GL_STREAM_DRAW); glBindBufferBase(GL_UNIFORM_BUFFER, 0, ubo);
     overhead(cam); tick("shadows");
     // geometry
-    glBindFramebuffer(GL_FRAMEBUFFER, fG); glViewport(0, 0, rw, rh); float z4[4] = {0, 0, 0, 0}, one = 1; for (int k = 0; k < 3; k++) glClearBufferfv(GL_COLOR, k, z4); glClearBufferfv(GL_DEPTH, 0, &one); static bool warm = false; if (!warm && !idPass) { warm = true; warmStill(cam); } if (late) warmTake();
+    const bool packed = gCan.shares && !idPass; glBindFramebuffer(GL_FRAMEBUFFER, packed ? fP : fG); glViewport(0, 0, rw, rh); float z4[4] = {0, 0, 0, 0}, one = 1; const GLuint u4[4] = {0, 0, 0, 0}; if (packed) glClearBufferuiv(GL_COLOR, 0, u4); else for (int k = 0; k < 3; k++) glClearBufferfv(GL_COLOR, k, z4); glClearBufferfv(GL_DEPTH, 0, &one); static bool warm = false; if (!warm && !idPass) { warm = true; warmStill(cam); } if (late) warmTake();
     const double tc = gMeter.on ? nowSeconds() : 0, cc = gMeter.on ? cpuSeconds() : 0; std::vector<std::pair<float, int>> vis; if (occOn) occ.look(cam.p); for (size_t q = 0; q < cells.size(); q++) { auto& c = cells[q]; if (seen(pl, c.lo, c.hi) && !(occOn && occ.hidden(c.lo, c.hi))) vis.push_back({boxDist(cam.p, c.lo, c.hi), int(q)}); } std::sort(vis.begin(), vis.end());      // the horizon is asked for whole cells: a small piece can lie behind a building and still be seen through its panes
     if (gMeter.on) gMeter.cull += nowSeconds() - tc, gMeter.cullCpu += cpuSeconds() - cc; glEnable(GL_CULL_FACE);
     if (!(skip & SKIP_GRASS)) { if (weatherNow().depth < .06f || idPass) drawGrass(pl, cam); /* deeper snow hides it */ drawCover(pl, cam); lying(cam); } tick("grass"); glEnable(GL_CULL_FACE);
@@ -551,7 +581,7 @@ void Renderer::frame(const Camera& cam, float dt, GLuint outFbo) {
         drawStill(show, [&](const Chunk& c) { return boxDist(cam.p, c.lo, c.hi); }, cam); front.on = false; tick("static"); glEnable(GL_CULL_FACE); if (!(skip & SKIP_INST)) { drawInst(seenList, pInst[idPass], [&](Prog& p) { surface(p, cam); }); if (gQ.sprigs) drawSprigs(cam, pl); } if (!idPass) { seePeople(cam, plAll); if (gQ.animals) birdsSee(*this, cam, pl), dogsSee(*this, cam, pl); if (gQ.animals > 1) aloftSee(*this, cam, pl); } }
     if (!(skip & SKIP_STATIC)) Distant::draw(*this, pl, cam);      // before the crowns of the skyline and what is seen through panes
     if (!(skip & SKIP_INST)) Plants::draw(*this, pl, cam);
-    if (!(skip & SKIP_STATIC)) { chapel::draw(*this, plAll, cam); Skyline::draw(*this, pl, cam); }
+    if (!(skip & SKIP_STATIC)) { chapel::draw(*this, plAll, cam); Skyline::draw(*this, pl, cam); } if (packed) unpackSurfaces(gP.id, fG, rw, rh);
     static const bool dry = getenv("NOWEATHER"); if (nStain && !idPass && !dry) {      // leaks and runs on the walls multiply the colour that is there (up to twice as bright)
         Prog& p = pStain; glUseProgram(p.id); bind(0, GL_TEXTURE_2D_ARRAY, texAlb, p, "uAlb"); glDepthMask(GL_FALSE);
 #ifdef __EMSCRIPTEN__
@@ -576,8 +606,8 @@ void Renderer::frame(const Camera& cam, float dt, GLuint outFbo) {
     tick("mirror");
     drawStrings(pl, cam);
     if (nGlass && !(skip & SKIP_GLASS)) {   // clear glass: darken what is behind it, then add what it reflects
-        Prog& p = pGlass; glUseProgram(p.id); glBindFramebuffer(GL_FRAMEBUFFER, fGlass); glViewport(0, 0, rw, rh); const char* vn[6] = {"uS0", "uB0", "uD0", "uS1", "uB1", "uD1"}; for (int k = 0; k < 6; k++) bind(k, GL_TEXTURE_3D, vol[k], p, vn[k]); bind(6, GL_TEXTURE_2D, day.on ? day.tex() : texSky, p, "uSky"); mirrorMaps(p, 7); int nt = int(std::min<size_t>(8, world->mirrorTree.size())); glUniform1i(p.u("uTrees"), nt); if (nt) glUniform4fv(p.u("uTree"), nt, &world->mirrorTree[0].x);
-        glEnable(GL_DEPTH_TEST); glDepthMask(GL_FALSE); glEnable(GL_BLEND); glBindVertexArray(vaoG); for (int k = 0; k < 2; k++) { glUniform1i(p.u("uPass"), k); k ? glBlendFunc(GL_ONE, GL_ONE) : glBlendFunc(GL_ZERO, GL_SRC_COLOR); glDrawElements(GL_TRIANGLES, nGlass, GL_UNSIGNED_INT, nullptr); } glDisable(GL_BLEND); glDepthMask(GL_TRUE); glDisable(GL_DEPTH_TEST);
+        for (int q = 0; q < (gCan.shares ? 5 : 1); q++) { Prog& p = gCan.shares ? pPane[q] : pGlass; glUseProgram(p.id); glBindFramebuffer(GL_FRAMEBUFFER, fGlass); glViewport(0, 0, rw, rh); const char* vn[6] = {"uS0", "uB0", "uD0", "uS1", "uB1", "uD1"}; for (int k = 0; k < 6; k++) bind(k, GL_TEXTURE_3D, vol[k], p, vn[k]); bind(6, GL_TEXTURE_2D, day.on ? day.tex() : texSky, p, "uSky"); mirrorMaps(p, 7); int nt = int(std::min<size_t>(8, world->mirrorTree.size())); glUniform1i(p.u("uTrees"), nt); if (nt) glUniform4fv(p.u("uTree"), nt, &world->mirrorTree[0].x);
+        glEnable(GL_DEPTH_TEST); glDepthMask(GL_FALSE); glEnable(GL_BLEND); glBindVertexArray(vaoG); for (int k = gCan.shares && q ? 1 : 0; k < (gCan.shares && !q ? 1 : 2); k++) { glUniform1i(p.u("uPass"), k); k ? glBlendFunc(GL_ONE, GL_ONE) : glBlendFunc(GL_ZERO, GL_SRC_COLOR); glDrawElements(GL_TRIANGLES, nGlass, GL_UNSIGNED_INT, nullptr); } glDisable(GL_BLEND); glDepthMask(GL_TRUE); glDisable(GL_DEPTH_TEST); }
     }
     tick("glass"); Waters::drops(*this, false);
     if (!(skip & SKIP_TAA)) { Prog& p = up ? pTAAU : pTAA; glUseProgram(p.id); static const float hold = getenv("TAAHOLD") ? float(atof(getenv("TAAHOLD"))) : 8.f; static const float thin = getenv("TAATHIN") ? float(atof(getenv("TAATHIN"))) : 1.f; const float high = day.on ? smoothstep(0, 10, P.el) : 0.f; glUniform1f(p.u("uHold"), std::pow(hold, high)); glUniform1f(p.u("uThin"), thin * trust * high);      /* fades with the height of the sun, whatever the weather; lamps at night are held back as ever */ if (up) { glUniform4f(p.u("uOut"), float(hw), float(hh), 1.f / hw, 1.f / hh); glUniform2f(p.u("uWide"), tune[0], tune[7]); glUniform4f(p.u("uKeep"), tune[1], tune[2], tune[3], tune[4]); } bind(0, GL_TEXTURE_2D, lit.id, p, "uCur"); bind(1, GL_TEXTURE_2D, hist[hi].id, p, "uHist"); bind(2, GL_TEXTURE_2D, depth.id, p, "uDepth"); bind(3, GL_TEXTURE_2D, g2.id, p, "uG2"); glUniform2f(p.u("uSwing"), swing, cubic); glUniform1f(p.u("uAccum"), accum >= 0 ? float(accum) : haveLast ? -1.f : 0.f); hi ^= 1; pass(p, fHist[hi], hw, hh, true); if (accum >= 0) accum++; else { tick("taa"); Waters::drops(*this, true); } }
