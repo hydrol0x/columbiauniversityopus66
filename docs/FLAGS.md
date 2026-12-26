@@ -104,18 +104,18 @@ They are sorted by the fault behind them, so that a fault is mended at its cause
 | No. | What is wrong | State |
 |---|---|---|
 | 23 | post with the push plate is a plain box | mended on panes60, seen in a picture |
-| 29 | porch steps are plain blocks | steps right, open gap at the plinth beside them |
-| 30 | doors with a stone frame that is only a box | stone box gone, a strip of brick hangs across the door: in work |
-| 34 | portal of Havemeyer: flat mouldings, plain ceiling | |
+| 29 | porch steps are plain blocks | mended again on panes60, new picture to come |
+| 30 | doors with a stone frame that is only a box | mended again on panes60, new picture to come |
+| 34 | portal of Havemeyer: flat mouldings, plain ceiling | mended on panes60, seen in a picture |
 | 36 | blue sign with white lines | mended on panes60, seen in a picture |
-| 37 | louvre of the wall: flat grey, no wear | |
+| 37 | louvre of the wall: flat grey, no wear | mended again on panes60, new picture to come |
 | 40 | little court: plain boards, white floor | floor right, walls beside it still too white |
-| 41 | blank grey rectangles on the wall | not right yet |
+| 41 | blank grey rectangles on the wall | mended again on panes60, new picture to come |
 | 45 | little house on the deck: door, switch box and shape too simple | mended on panes60, seen in a picture |
-| 47 | concrete house behind the fence: a box | |
-| 48 | grey double door | |
-| 49 | paper with grey lines, glass edge | mended on panes60, seen in a picture |
-| 52 | air conditioners from below | no change to be seen yet |
+| 47 | concrete house behind the fence: a box | mended again on panes60, new picture to come |
+| 48 | grey double door | mended again on panes60, new picture to come |
+| 49 | paper with grey lines, glass edge | mended again on panes60, new picture to come |
+| 52 | air conditioners from below | mended again on panes60, new picture to come |
 | 55 | entrance of Pupin: plain frame, clean glass | mended on panes60, seen in a picture |
 | 63 | brick house with vents, yellow board | |
 | 65 | glass porch of Uris | |
