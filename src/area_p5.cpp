@@ -6,6 +6,8 @@ void p5Pavement(World& w) {
     const std::vector<std::string> F{"yard", "concrete"}; auto on = [&](float x0, float y0, float x1, float y1) { p5::turn(w, F, "sidewalk", {x0, y0, x1, y1}); };
     on(147.5f, 66.0f, 284.0f, 70.3f); on(148.0f, 130.9f, 284.0f, 136.5f); on(148.0f, 146.0f, 284.0f, 149.7f); on(148.0f, 198.4f, 278.0f, 203.0f); on(148.0f, 224.0f, 273.5f, 229.5f); on(148.0f, 291.6f, 268.5f, 296.0f); on(148.0f, 305.0f, 262.0f, 309.7f); on(148.0f, 367.3f, 215.0f, 372.0f);      // 118th to 122nd Street, both sides
     on(145.5f, 68.0f, 149.5f, 111.5f); on(145.5f, 124.8f, 149.5f, 372.0f);      // Amsterdam Avenue (the gatehouse at 119th Street has its own yard)
+    // round the walls of the gatehouse's yards at 119th Street and from its gate to the steps lay lawn and hexagons of a park; there is concrete (photographs of 2009, 2012, 2015 and 2016)
+    for (const vec4& r : {vec4{147.0f, 91.8f, 149.45f, 132.6f}, vec4{149.45f, 130.2f, 166.6f, 132.6f}, vec4{153.55f, 124.3f, 156.15f, 130.2f}}) p5::turn(w, {"parkgrass", "parkpath", "lawn", "hex", "yard", "concrete", "ivy"}, "sidewalk", r);
     on(148.0f, 289.4f, 188.0f, 291.7f);      // Plimpton Hall: its wall stands two metres further back than its neighbours
     // Morningside Drive: the line of the fronts, bending west from 120th Street
     static const vec2 L[] = {{283.1f, 66.0f}, {283.1f, 149.5f}, {280.2f, 170.2f}, {277.7f, 187.8f}, {276.2f, 198.7f}, {272.6f, 229.0f}, {268.2f, 260.5f}, {264.0f, 291.8f}, {261.2f, 309.4f}, {259.4f, 317.0f}, {254.0f, 329.0f}, {246.5f, 340.0f}, {236.5f, 350.5f}, {224.0f, 358.6f}, {210.3f, 364.6f}};

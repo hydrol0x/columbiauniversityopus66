@@ -69,9 +69,9 @@ void gatehouse(World& w) { Count cn(w, "gatehouse");
 }
 // ---- the gatehouse of 1895 at 119th Street: rock-faced granite, round arches, a hipped roof of slate --------------------------------------
 void gatehouse119(World& w) { Count cn(w, "gatehouse119");
-    Building* b0 = hero(w, 1059509); if (!b0) return; b0->hero = true; const Tint G{176, 168, 160}, GL{196, 190, 182}, SL{150, 156, 164}; const Mat gm = M_GRANITE_PALE; const float x0 = 149.4f, y0 = 112.0f, x1 = 160.3f, y1 = 124.4f, ze = 44.9f; MeshBuilder& m = w.st;
-    for (int s = 0; s < 4; s++) { Front F = side(w, x0, y0, x1, y1, s, ze); const float L = F.len(), g = std::min(F.ground(0), F.ground(L)) - .5f, gh = std::max(F.ground(0), F.ground(L)); std::vector<Op> o = gatehouseOpenings(s, L);
-        F.wall(0, L, g, ze, o, gm, G, .5f); mas::Rustic r; r.ch = .42f; r.len = 1.05f; r.d = .09f; r.bev = .07f; r.t = G; r.m = gm; r.vary = .10f; std::vector<std::vector<vec2>> ob; for (auto& q : o) { std::vector<vec2> c{{q.x - q.hw - .02f, q.z0 - .02f}, {q.x + q.hw + .02f, q.z0 - .02f}}; for (int k = 0; k <= 6; k++) { float a = PI * k / 6; c.push_back({q.x + (q.hw + .02f) * std::cos(a), q.z1 - q.hw + (q.hw + .02f) * std::sin(a)}); } ob.push_back(c); } F.in(); size_t v0 = m.v.size(); if (s != 1) mas::rustic(m, 0, L, g, ze - .5f, r, ob); F.rain(v0); F.out();
+    Building* b0 = hero(w, 1059509); if (!b0) return; b0->hero = true; const Tint GL{196, 190, 182}, SL{150, 156, 164}; const Mat gm = M_GRANITE_PALE; const float x0 = 149.4f, y0 = 112.0f, x1 = 160.3f, y1 = 124.4f, ze = 44.9f; MeshBuilder& m = w.st;
+    for (int s = 0; s < 4; s++) { Front F = side(w, x0, y0, x1, y1, s, ze); const float L = F.len(), g = std::min(F.ground(0), F.ground(L)) - .5f; std::vector<Op> o = gatehouseOpenings(s, L);
+        F.wall(0, L, g, ze, o, gm, {128, 120, 110}, 0);      // the joints; the blocks, reveals and stones over the arches: gatehouseFittings
     }
     const Path p = rectPath(x0, y0, x1, y1); cornice(w, p, ze + .2f, .55f, .45f, gm, GL, 0); hipRoof(w, p, ze + .2f, .45f, 4.6f, 4.0f, M_SLATE, M_SLATE, SL, SL); m.tint = {};
 }
