@@ -189,7 +189,7 @@ void rowGround(World& w, const Building& B, const Plan& P, const Face& F, const 
 void retouch(const Building& b, Plan& P) {
     const Tint CREAM{238, 230, 212}, GT{206, 198, 182}; FENCE = p6::SPEAR; auto brick = [&](Mat m, Tint t, Tint st) { P.body = m; P.bt = t; P.st = P.tr = st; };
     switch (b.bin) {
-    case 1057021: brick(M_BRICK_PALE, {196, 180, 156}, {234, 224, 202}); P.esc = "fire_escape_cream"; FENCE = p6::PIPE; P.globe = true; P.sash = {40, 42, 44}; break;      // 549 West 113th: cream stone under tan brick, escapes painted cream, posts with balls (2013)
+    case 1057021: brick(M_BRICK_PALE, {196, 180, 156}, {234, 224, 202}); P.esc = "fire_escape_cream"; FENCE = p6::PIPE; P.globe = true; P.archdoor = true; P.sash = {40, 42, 44}; break;      // 549 West 113th: cream stone under tan brick, escapes painted cream, posts with balls (2013)
     case 1057022: brick(M_BRICK_PALE, {206, 188, 148}, CREAM); break;                                                                             // 541: yellow-tan brick, cream frames with keys (2013)
     case 1057023: brick(M_BRICK_PALE, {176, 168, 156}, GT); break;                                                                                // 535: grey-tan, speckled, over quoins of grey-tan stone (2013, 2017)
     case 1057028: brick(M_BRICK_RED, {138, 108, 102}, {214, 206, 188}); FENCE = p6::PIPE; break;                                                    // 517: dark red-black brick, two storeys of stone (2017)
