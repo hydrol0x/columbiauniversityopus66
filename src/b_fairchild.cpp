@@ -35,8 +35,6 @@ Tint mul(Tint t, float k) { auto f = [&](uint8_t v) { return uint8_t(clampf(v * 
 // pale paint that sees no sky lives on what the paving throws up: from vertex v0 on, k of the light on the ground
 void bounce(MeshBuilder& m, size_t v0, uint8_t k) { for (size_t i = v0; i < m.v.size(); i++) { auto& v = m.v[i]; v.ex[0] = 0; v.ex[1] = k; v.ex[2] = 0; v.ex[3] = 64; } }
 
-// the sheets of a cladding become a smooth render: the film shows no streaks on it (kid 1210)
-void rendered(MeshBuilder& m, size_t v0) { for (size_t i = v0; i < m.v.size(); i++) { auto& v = m.v[i]; if (v.mat == M_SASH && v.c[0] > 90) v.mat = M_JURA; } }
 // a tray of tiles: frame, the lip round the sunk field, the field itself with whole tiles only, and the dark joint round the tray
 Rng gp(77);
 void panel(Wall& f, float x0, float x1, float z0, float z1, float d = .05f) {
@@ -101,7 +99,7 @@ void soffit(World& w) {
     vec2 d = normalize(P[2] - P[1]), n{-d.y, d.x}; if (n.y > 0) n = n * -1.f; m.tint = {64, 61, 58}; auto strip = [&](vec3 a, vec3 b, vec3 side) { vec3 o{n.x * .004f, 0, n.y * .004f}; m.quad(a - side + o, b - side + o, b + side + o, a + side + o, M_SASH); };
     { vec2 q = P[1] + d * 1.98f; strip({q.x, y0, q.y}, {q.x, y1, q.y}, {d.x * .007f, 0, d.y * .007f}); } for (int i = 1; i < 13; i++) { float y = YN - U[i]; if (y < y0 + .1f || y > y1 - .1f) continue; strip({P[1].x, y, P[1].y}, {P[2].x, y, P[2].y}, {0, .007f, 0}); }
     // behind the hanging front the slope ends in a level panel: before, one looked from below into the slots of the front, past white ends of sheet and black holes
-    m.tint = SOFF; m.quad({48.15f, y0, 52.045f}, {48.15f, y1, 52.045f}, {49.378f, y1, 52.045f}, {49.378f, y0, 52.045f}, M_SASH); m.tint = {64, 61, 58}; for (int i = 1; i < 13; i++) { const float y = YN - U[i]; if (y < y0 + .1f || y > y1 - .1f) continue; m.quad({48.15f, y - .007f, 52.041f}, {48.15f, y + .007f, 52.041f}, {49.378f, y + .007f, 52.041f}, {49.378f, y - .007f, 52.041f}, M_SASH); m.quad({48.154f, y - .007f, 50.40f}, {48.154f, y + .007f, 50.40f}, {48.154f, y + .007f, 52.045f}, {48.154f, y - .007f, 52.045f}, M_SASH); }
+    m.tint = SOFF; m.quad({47.852f, y0, 52.045f}, {47.852f, y1, 52.045f}, {49.378f, y1, 52.045f}, {49.378f, y0, 52.045f}, M_SASH); m.tint = {64, 61, 58}; for (int i = 1; i < 13; i++) { const float y = YN - U[i]; if (y < y0 + .1f || y > y1 - .1f) continue; m.quad({47.852f, y - .007f, 52.041f}, {47.852f, y + .007f, 52.041f}, {49.378f, y + .007f, 52.041f}, {49.378f, y - .007f, 52.041f}, M_SASH); m.quad({47.854f, y - .007f, 50.40f}, {47.854f, y + .007f, 50.40f}, {47.854f, y + .007f, 52.045f}, {47.854f, y - .007f, 52.045f}, M_SASH); }
     m.tint = {}; bounce(m, s0, 104);
     // white cylinders with the lamp sunk in them
     const float Y[10] = {131.97f, 135.74f, 138.6f, 142.0f, 145.3f, 148.6f, 152.2f, 155.5f, 158.6f, 162.0f}; for (int k = 0; k < 10; k++) { float z = P[1].y + (50.2f - P[1].x) * d.y / d.x; m.tint = {150, 148, 143}; m.cyl({50.2f, Y[k], z + .03f}, {50.2f, Y[k], z - .100f}, .026f, .026f, 10, M_PAINT); m.box({50.13f, Y[k] - .06f, z - .062f}, {50.27f, Y[k] + .06f, z - .045f}, M_PAINT); m.tint = {}; wf::can(w, {50.2f, Y[k], z - .100f}, -PI / 2, .22f, {214, 212, 204});      /* they hang plumb from the slope, turned a little to the wall: level with it they were buried in it */ light(w, {50.2f, Y[k], z - 1.5f}, LAMP, 90, 7.5f); }
@@ -252,7 +250,7 @@ void passage(World& w, Rng& g) {
       { const float X0 = D + .06f, X1 = D + .50f, X2 = D + 2.46f, X3 = L - .06f, y = .035f, mid = (X1 + X2) / 2, zf = 46.21f; md::Spec d; d.name = "fc_passage"; d.w = X2 - X1 - .09f; d.h = 48.60f - zf; d.frame = .045f; d.fy = .015f; d.stile = .085f; d.tint = LINT; d.glass = {222, 226, 228}; d.ware = md::LONG; d.solid = true; d.rows = {{.21f, d.h - .10f, dk::HOLE}};
         std::vector<md::Light> q; for (int e = 0; e < 2; e++) { md::Light g; g.x0 = (e ? X2 : X0) - mid; g.x1 = (e ? X3 : X1) - mid; g.z0 = 0; g.z1 = d.h + .045f; g.y = -.015f; g.sill = .10f; g.head = .055f; g.stile = .045f; q.push_back(g); } const vec3 p = s.at(mid, y, zf); md::put(w, d, p, s.yaw); md::front(w, "fc_front", d, p, s.yaw, q);
         for (float x : {D + .03f, L - .03f}) s.box(x - .035f, x + .035f, -.02f, .12f, 46.0f, 48.69f, M_SASH, LINT, NOB); s.box(D, L, -.10f, .12f, 45.9f, 46.21f, M_SASH, {196, 188, 172}, 1 | 2 | 8); }
-      v0 = m.v.size(); clad(s, {L + .03f, L + 1.05f, L + 4.2f, L + 7.3f, 73.0f - XP}, {zg, 49.7f}, 0, {}, {204, 202, 196}, true, .003f); rendered(m, v0); bounce(m, v0, 110); for (vec2 e : {vec2{0, D}, vec2{L, 73.0f - XP}}) s.box(e.x, e.y, -.022f, .02f, 45.9f, 46.32f, M_CONCRETE, {176, 170, 158}, 8 | 16);      // a low course of stone along the foot
+      v0 = m.v.size(); clad(s, {L + .03f, L + 1.05f, L + 4.2f, L + 7.3f, 73.0f - XP}, {zg, 49.7f}, 0, {}, {212, 210, 205}, true, .003f); bounce(m, v0, 110); /* painted: M_JURA came out brown and blotched here */ for (vec2 e : {vec2{0, D}, vec2{L, 73.0f - XP}}) s.box(e.x, e.y, -.022f, .02f, 45.9f, 46.32f, M_CONCRETE, {176, 170, 158}, 8 | 16);      // a low course of stone along the foot
       { Room q(w); q.amb = .012f; q.day = .02f; q.lamps.push_back({61.1f, 122.6f, 48.9f, .12f}); q.shell({59.55f, YP + .17f, 46.22f}, {62.75f, 125.0f, 49.62f}, {96, 90, 84}, {190, 184, 174}, {176, 168, 156}, 4); q.glow({60.9f, 122.4f, 49.55f}, {61.3f, 122.8f, 49.59f}); } }
 }
 
