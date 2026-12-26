@@ -42,6 +42,7 @@ static void parts(const Person& s, Specs& g, const Img& f, double wl, double wr)
     if (g.bars.empty()) g.bars.push_back({g.cz + .4 * g.r[NA / 4], -15, std::max(.0012, ow), reach(g, g.cz + .35 * g.r[NA / 4], -1)});
     // the arms begin where the net goes on beyond the rim
     double best = 0, at = 0, th = 0; for (double z = g.cz - .006; z < top + .002; z += .0005) { double y0 = reach(g, std::min(z, top - .0015), 1), v = 0; for (double o = .002; o < .0065; o += .0005) v += at2(f, y0 + o, z) / 9; v -= 6 * std::abs(z - (g.cz + (ow > .0022 ? .65 : .45) * g.r[NA / 4])); if (v > best) best = v, at = z; } bool seen = best > .16; if (!seen) at = g.cz + (ow > .0022 ? .70 : .45) * g.r[NA / 4]; g.hinge = at; double y0 = reach(g, std::min(at, top - .0015), 1); if (seen) { double m = 0; for (double z = at - .008; z < at + .008; z += .00025) m = std::max(m, at2(f, y0 + .004, z)); for (double z = at - .008; z < at + .008; z += .00025) th += (at2(f, y0 + .004, z) > .5 * m) * .00025; th -= .0026; }
+    if (ow < .0021 && g.nose < .62) { int k0 = (int)std::lround(std::atan2(at - g.cz, y0 - g.cy) / (2 * PI) * NA), h = 10; for (int e = 0; e < 2; e++) { Vec<double> r = g.r; double a = r[(k0 - h + NA * 2) % NA], b = r[(k0 + h) % NA], sa = (a - r[(k0 - h - 3 + NA * 2) % NA]) / 3, sb = (b - r[(k0 + h + 3) % NA]) / 3; for (int i = -h; i <= h; i++) { double f = (i + h) / (2. * h), q = mix(a + sa * (i + h) * (1 - f), b + sb * (h - i) * f, smooth(0, 1, f)); double& o = g.r[(k0 + i + NA * 2) % NA]; o = std::min(o, q + .0003); } } g.r = even(g.r, 1.2); }      // where the arm joins the net draws the rim out to a point
     g.metal = ow < .0021 && g.nose < .62; if (g.metal) for (double& w : g.w) w = std::min(w, 1.25 * ow); else if (!g.filled) for (int k = 0; k < NA; k++) { double t = k * 2 * PI / NA, e = 0; for (double o = -.001; o < .0011; o += .0005) e = std::max(e, at2(f, g.cy + (g.r[k] + o) * std::cos(t), g.cz + (g.r[k] + o) * std::sin(t))); g.w[k] = std::max(g.w[k], .85 * byWord(e)); } g.w = even(g.w, 2); g.arm = clamp(th, g.metal ? .0013 : .0036, g.metal ? .0022 : .0052); g.out = y0 + .0022; if (seen) { while (g.out < y0 + .0085 && at2(f, g.out + .0015, at) > .33) g.out += .0005; } g.out = std::min(g.out, .076);
 }
 static void through(Person& s, Specs& g);
@@ -64,9 +65,6 @@ void findGlasses(Person& s) {
     parts(s, g, f, wl, wr);
     through(s, g); g.on = true; Vec<double> lo(g.w.begin(), g.w.end()); tell("glasses: rings %.2f %.2f %.2f mean %.2f%s, over the nose %.2f, plane %.1f mm, %.1f aside, %.0f crooked, bent %.1f; wide %.0f high %.0f thick %.1f %.1f %.1f", g.side[0], g.side[1], both, g.mean, g.filled ? " filled" : "", g.nose, g.d * 1000, g.yc * 1000, g.roll / DEG, g.wrap, (g.r[0] + g.r[NA / 2]) * 1000, (g.r[NA / 4] + g.r[NA * 3 / 4]) * 1000, middle(lo, 10) * 1000, middle(lo) * 1000, middle(lo, 90) * 1000); g.E = f;
 }
-#ifdef LABDBG
-#include "/work/fuzz/glasses_dbg.inc"
-#endif
 static void sheetOver(Img& o, const V3& a, const V3& b, const V3& c, const V3& d) { auto put = [&](int x, int y, double, double, double) { o.at(x, y) = 1; }; fillTriangle(o.w, o.h, &a.x, &b.x, &c.x, put); fillTriangle(o.w, o.h, &a.x, &c.x, &d.x, put); }
 Img glassMask(Person& s) {
     findGlasses(s); Specs& g = s.specs; int N = s.N; Img o(N, N); if (!g.on) return o; auto px = [&](double y, double z) { return s.cam.to(g.at(y, z)); }; const double m = .0013;
@@ -105,9 +103,6 @@ static Vec<double> stations(const Specs& g, int K) {      // where the corners o
 }
 void makeGlasses(Person& s, Thing& t) {
     if (!s.specs.on) findGlasses(s);
-#ifdef LABDBG
-    show(s, s.specs);
-#endif
     Specs& g = s.specs; if (!g.on) return; t = Thing(); t.on = true; auto E = [&](V3 p) { return toEngine(p, s.nodded); }; auto at = [&](double y, double z, double o = 0) { return E(g.at(y, z, o)); };
     // which half is seen better, and the colours along it
     V3 e = unit(s.cam.eye() - g.O); double side = dot(e, g.A) / std::max(.2, dot(e, g.F)); Img In = s.lin; for (size_t i = 0; i < In.n(); i++) for (int k = 0; k < 3; k++) In.a[i * 3 + k] *= (float)std::exp(s.hgain[k]); auto look = [&](double y, double z, float* c) { V3 u = s.cam.to(g.at(y, z)); sample(In, u.x, u.y, c); }; auto lum = [](const float* c) -> double { return std::log(std::max((c[0] + c[1] + c[2]) / 3, .002f)); };

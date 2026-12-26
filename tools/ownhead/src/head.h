@@ -45,7 +45,7 @@ struct Person {
     // shape
     Cam cam; Vec<double> ci, ce; double dist = 0, sizeId = 0, sizeEx = 0, res = 0; Places V /* as seen */, Vr /* at rest */; Img z /* distance of the skin for each pixel */; double open = 0, nodded = NOD; double gz[2][3]; bool smile = false; /* by hand at the door: */ double lighter = 0 /* -1..1, the skin */; int style = -1 /* of the hair: -1 the picture's, -2 none, else one of the ready ones */;
     // what is on the head
-    std::string what = "hair"; double crown[3] = {0, 0, 0}, top0 = 0, cutfrac = 0, hairarea = 0; Img bz, beard; double hang = 0, mou = 0;
+    std::string what = "hair"; double crown[3] = {0, 0, 0}, top0 = 0, cutfrac = 0, hairarea = 0; Img bz, beard; double hang = 0, mou = 0, sure = 0 /* is there a beard: from 1.2 perhaps, from 2 surely */;
     // colour, in the picture places: logarithms of linear light
     Img l, w, bU, hU, csU, seenU, lraw, scalpU; V3 tone /* of the skin, log */, toneSeen, gain, hgain, whiteOf; int whites = 0; double expo = 0; V3 iris[2], hairtone; bool gotHairtone = false; double gap = 0;
     // out
