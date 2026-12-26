@@ -133,7 +133,7 @@ let glance = false, down = 0;
 function settings(on) { if (on) people(false); day.show(on); keys(); if (!on && stage === 'campus') canvas.focus(); }
 function people(on, held) { if (on) day.show(false); if (on === hud.open && !!held === glance) return; glance = !!held; hud.show(on, !held); keys(); if (on && !held) $('people').focus(); if (!on && stage === 'campus') { canvas.focus(); if (!held) lookSoon(); } }
 addEventListener('keydown', e => {
-  if (stage !== 'campus' || $('ask1').open) { if (e.key === 'Escape' && stage === 'edit' && !$('ask1').open) menuCancel(); if (stage !== 'loading') e.stopImmediatePropagation(); return; }
+  if (stage !== 'campus' || $('ask1').open) { if (stage !== 'loading' && e.target.closest?.('[data-keys]')) e.target.dispatchEvent(new CustomEvent('key', { detail: e, bubbles: true })); /* what stands at the door and listens itself: the head that can be turned */ if (e.key === 'Escape' && stage === 'edit' && !$('ask1').open) menuCancel(); if (stage !== 'loading') e.stopImmediatePropagation(); return; }
   if (e.key === 'Tab' && !e.altKey && !e.ctrlKey && !e.metaKey) { e.preventDefault(); e.stopImmediatePropagation(); if (e.repeat) return; if (hud.open) { down = 0; people(false); } else { down = e.timeStamp; people(true, true); } return; }      // a tap opens the list, another closes it; held down it is only a glance, and one walks on meanwhile
   if (day.open) { e.stopImmediatePropagation(); if (e.key === 'Escape') { e.preventDefault(); settings(false); } return; }
   if (!hud.open || glance) return; e.stopImmediatePropagation();
