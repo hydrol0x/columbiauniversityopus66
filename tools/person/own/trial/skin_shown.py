@@ -1,8 +1,8 @@
 import sys,struct,cv2,numpy as np,glob
-sys.path.insert(0,'tools/person/own')
-import headfile as H
+sys.path.insert(0,'/work/face/plan')
+import headfile_old_form as H
 F='/work/face/'
-M=H.mean('assets/person/face/face.bin'); v=M['r'][0]['v']; p=v['p']; uv=v['uv']/65535.; piv=M['pivot']; print('pivots',piv)
+M=H.mean('/work/face/plan/face.bin'); v=M['r'][0]['v']; p=v['p']; uv=v['uv']/65535.; piv=M['pivot']; print('pivots',piv)
 ez=piv[:,2].mean(); face=v['x'][:,0]==0
 ch=face&(np.abs(np.abs(p[:,1])-.036)<.010)&(np.abs(p[:,2]-(ez-.036))<.009)&(p[:,0]>piv[0,0]-.01); fo=face&(np.abs(p[:,1])<.018)&(np.abs(p[:,2]-(ez+.042))<.009)&(p[:,0]>piv[0,0]-.01); print('corners',ch.sum(),fo.sum())
 lin=lambda c:np.where(np.asarray(c)/255.<.04045,np.asarray(c)/255./12.92,((np.asarray(c)/255.+.055)/1.055)**2.4)
@@ -16,7 +16,7 @@ def cheek(a):
     for c in ((e1+m1)/2+(e1-e2)*.05,(e2+m2)/2+(e2-e1)*.05,(e1+e2)/2-(np.array([0,1])*w*.45)): x,y=int(c[0]),int(c[1]); o.append(a[max(0,y-r):y+r+1,max(0,x-r):x+r+1].reshape(-1,3))
     return np.median(np.concatenate(o)[:,::-1],0)
 R={}
-for f in sorted(glob.glob(F+'plan/heads/*.head')):
+for f in sorted((glob.glob(F+'plan/heads/*.head')+glob.glob('/work/face/plan/heads2/*.head'))):
     b=open(f,'rb').read(); n=struct.unpack_from('<H',b,6)[0]; t=f[-8:-5]
     for k in range(n):
         if b[8+k*12:12+k*12]==b'COLR': o,l=struct.unpack_from('<II',b,12+k*12); im=cv2.imdecode(np.frombuffer(b[o:o+l],'u1'),1)[...,::-1]
