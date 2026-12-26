@@ -49,7 +49,7 @@ static double lightness(const Sense& o, double& sure) {
 }
 // shown, even: cheeks and forehead as the photograph has them and with the light taken out; mid: the middle of the face without light
 Tone weigh(const Sense& o, double lighter, V3 shown, V3 even, V3 mid) {
-    Tone t; if (o.skins < 50) { t.skin = skinAt(-1.6); return t; } double g = lightness(o, t.sure), off = std::min(lum(shown) - lum(even) - (g - lum(mid)), lum(o.skin) + .02 - g) /* shine on brow and cheekbones is not the skin's */; t.far = std::abs(std::min(off, 0.));
+    Tone t; if (o.skins < 50) { t.skin = skinAt(-1.6); return t; } double g = lightness(o, t.sure), off = std::min(lum(shown) - lum(even) - (g - lum(mid)), lum(o.skin) + .12 - g) /* shine on brow and cheekbones is not the skin's */; t.far = std::abs(std::min(off, 0.));
     // a face is shown as bright as the photograph shows it, whoever it is; only where the picture is dim the reckoned tone counts
     double near = off > 0 ? 1 : smooth(-.50, -.15, off); g = clamp(g + near * clamp(off, -.5, 1.4), -3.5, -.50); V3 c = skinAt(g);
     // its hue: what the light has not coloured. The light's own colour is told by the whites of the eyes and a little by the picture as a whole
