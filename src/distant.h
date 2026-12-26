@@ -22,4 +22,4 @@ struct Distant {
     struct All; static void programs(Renderer& r); static int shades(const std::string& from, const std::string& to); static int make(int argc, char** argv); static bool read(const std::string& dir, World& w, struct Player& me, Renderer& r, const char* kind, struct Full& f, std::vector<Ink>* ink, const std::function<bool(size_t, int)>& want);
 };
 int shadesMake(int argc, char** argv);                           // --shades DIR OUT: from the squares in DIR what throws their shadows, OUT/shade0.blk for telephones and OUT/shade1.blk
-int farMake(int argc, char** argv);                              // --far DIR3 OUT: writes OUT/far.blk and OUT/squarefar000.blk and so on, the same for all tiers
+int farMake(int argc, char** argv);                              // --far DIR3 OUT: writes OUT/far.blk and OUT/squarefar000.blk and so on, the same for all tiers, and then their shades

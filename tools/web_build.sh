@@ -19,6 +19,7 @@ if [ -z "$SKIPCOOK" ]; then
   export NOPICS=1; [ -n "$KEEP3" ] && [ -f build-web/cooked3/world.blk ] || build/morningside --cook build-web/cooked 3
   # what stands farther off (docs/FAR.md), made from the same world: most of an hour the first time, later only what has changed (build-web/farkeep). Without it (NOFAR=1) every tier keeps light versions of the still world, half a gigabyte more on the graphics card
   [ -n "$NOFAR" ] || [ -f build-web/cooked3/far.blk ] || { mkdir -p build-web/farkeep; FARKEEP=build-web/farkeep build/morningside --far build-web/cooked3 build-web/cooked3; build/morningside --plants build-web/cooked3 build-web/cooked3; }
+  [ ! -f build-web/cooked3/far.blk ] || [ -f build-web/cooked3/shade1.blk ] || build/morningside --shades build-web/cooked3 build-web/cooked3      # what throws the shadows of the far squares: some seconds
   for t in ${TIERS:-0 1 2}; do build/morningside --tex 128 --cooked build-web/cooked3 --cook build-web/cooked "$t"; done      # one program after the other: none needs more than one tier takes
 fi
 for d in build-web/cooked[012]; do if [ -d $d ] && [ -f assets/world/seen.blk ]; then cp assets/world/seen.blk $d/; fi; done      # what can be seen from where: the same for all of them (src/sight.cpp)
