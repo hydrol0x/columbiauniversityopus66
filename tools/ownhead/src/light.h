@@ -7,6 +7,6 @@ struct Sense {
 };
 void sense(Person& s, Sense& o, const Img& rest, const Img& lipU, const Img& lipL, const Img& facing /* 1 where the picture shows the place well */);
 struct Tone { V3 shown /* cheeks and brow as they are to come out */, skin, seen /* the same without the choice by hand */; double hue = 0 /* 0..1, how much the colour is to be the photograph's */, sure = 0 /* 0..1 */, far = 0 /* how far from that it was seen */; };
-V3 skinAt(double g); Tone weigh(const Sense& o, double lighter, V3 shown, V3 even, V3 mid); double lum(V3 v);
-void calm(const Img& r, const Img& w, const Img& wL, const Img& cs /* how squarely a place is seen */, const Img& shade /* taken for beard, but it is not */, Img& l, double* light /* 2: how far bright and dark, and the colours, lie apart */);
+V3 skinAt(double g); double reckon(const Sense& o); Tone weigh(const Sense& o, double lighter, V3 shown, V3 even, V3 mid); double lum(V3 v);
+void calm(const Img& r, const Img& w, const Img& wL, const Img& cs /* how squarely a place is seen */, const Img& shade /* taken for beard, but it is not */, double fair /* 0..1, a pale skin */, Img& l, double* light /* 2: how far bright and dark, and the colours, lie apart */);
 Img pushHalf(const Img& x, const Img& w);
