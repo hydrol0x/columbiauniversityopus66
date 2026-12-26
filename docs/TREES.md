@@ -71,22 +71,42 @@ The photographs got 9 and 10. Marks move by a point or two from reader to reader
 
 ## Evergreens at arm's length
 
-[Before and after](trees/evergreens.jpg), two pictures each, old on the left: yew, clipped yew ball, rhododendron, cherry laurel, pieris, golden arborvitae. Rhododendrons and pieris carry their near leaves in whorls at the ends of the shoots, laurels one after the other along them (`shoots` in `src/area_shrubs.cpp`); before, the same leaves lay strewn over the bush. The arborvitae has sprays of its own instead of those of a yew and is no longer neon yellow; yews that stand alone are a warm green, not mint. Placed triangles against the state before: views without these shrubs the same, bed by the chapel not counted before, Avery +0.3 %, hedges by the west lawns +0.5 %. Not compared with photographs.
+[Before and after](trees/evergreens.jpg), two pictures each, old on the left: yew, clipped yew ball, rhododendron, cherry laurel, pieris, golden arborvitae. Rhododendrons, laurels and pieris carry their near leaves in whorls at the ends of the shoots, in two layers, tilted along the bush, of unequal length and hanging, with a bud in the middle (`shoots` in `src/area_shrubs.cpp`); before, the same leaves lay strewn over the bush. Laurels are now the narrow-leaved garden sort. The arborvitae has sprays of its own.
+
+Colour of the green parts against dated winter photographs, linear light, red and blue against green (photographs: median, middle half):
+
+| | photographs R/G | ours near, at 2 m | photographs B/G | ours near, at 2 m |
+|---|---|---|---|---|
+| rhododendron | .87 (.72 to .92) | .70, .63 | .68 (.54 to .75) | .55, .47 |
+| cherry laurel | .67 (.57 to .78) | .68, .58 | .61 (.55 to .67) | .65, .57 |
+| yew | .74 (.67 to .84) | .77, .69 | .64 (.50 to .75) | .61, .51 |
+| arborvitae | .90 (.76 to 1.01) | .88, .82 | .56 (.49 to .72) | .35, .32 |
+
+Rhododendrons stay a little greener than the photographs: at their median the leaves looked dead. The arborvitae is a golden sort, the photographs show mostly the common green one. The periwinkle and ivy beds stood almost white in the light of winter days and are dark green now; the ground cover of College Walk was measured too and left as it is (.68 against .69).
+
+Placed triangles, 1280 x 800, last state before the evergreens against now: hedges by the west lawns 4,850,858, 4,970,719 (+2.5 %); elm court 2,511,851, 2,506,481; ball in its tub 5,876,387, 5,868,619. Models 1833 MB. Side A's paving was merged in between as well.
+
+Photographs measured (iNaturalist open data; the nearest eight of each to the campus; none is in this repository):
+
+- Rhododendron maximum: 2019-12-05, CC-BY-NC: https://www.inaturalist.org/photos/57515497; 2023-03-05, CC-BY-NC: https://www.inaturalist.org/photos/259232146; 2019-12-05, CC-BY-NC: https://www.inaturalist.org/photos/57515474; 2021-12-12, CC-BY-NC: https://www.inaturalist.org/photos/172176972; 2019-12-21, CC-BY-NC: https://www.inaturalist.org/photos/58309137; 2020-03-12, CC-BY-NC: https://www.inaturalist.org/photos/63348924; 2019-12-25, CC-BY: https://www.inaturalist.org/photos/58492780; 2022-03-19, CC-BY-NC: https://www.inaturalist.org/photos/261637838
+- Prunus laurocerasus: , CC-BY-NC: https://www.inaturalist.org/photos/15821907; 2019-11-23, CC0: https://www.inaturalist.org/photos/56835734; 2022-03-17, CC-BY-NC: https://www.inaturalist.org/photos/183294440; 2023-01-14, CC-BY-NC: https://www.inaturalist.org/photos/251944026; 2020-11-24, CC-BY-NC: https://www.inaturalist.org/photos/105593068; 2021-12-28, CC-BY-NC: https://www.inaturalist.org/photos/173849912; 2017-12-12, CC-BY-NC: https://www.inaturalist.org/photos/12353877; 2019-12-18, CC-BY: https://www.inaturalist.org/photos/58177221
+- Taxus baccata: 2020-01-04, CC-BY-NC: https://www.inaturalist.org/photos/59068477; 2019-12-18, CC-BY-NC: https://www.inaturalist.org/photos/58195598; 2020-03-10, CC-BY-NC: https://www.inaturalist.org/photos/63208072; 2021-03-20, CC-BY-NC: https://www.inaturalist.org/photos/116663164; 2018-02-13, CC-BY-NC: https://www.inaturalist.org/photos/13489109; 2021-12-19, CC-BY-NC: https://www.inaturalist.org/photos/172902653; 2020-01-19, CC-BY-NC: https://www.inaturalist.org/photos/59953950; 2019-12-21, CC-BY-NC: https://www.inaturalist.org/photos/58308967
+- Thuja occidentalis: 2023-02-23, CC-BY-NC: https://www.inaturalist.org/photos/257595927; 2022-03-10, CC-BY-NC: https://www.inaturalist.org/photos/183384403; 2021-12-04, CC-BY-NC: https://www.inaturalist.org/photos/171334134; 2022-03-19, CC-BY-NC: https://www.inaturalist.org/photos/263644309; 2022-11-16, CC-BY-NC: https://www.inaturalist.org/photos/243704935; 2021-03-14, CC-BY-NC: https://www.inaturalist.org/photos/115957079; 2021-12-12, CC-BY-NC: https://www.inaturalist.org/photos/172250386; 2022-03-11, CC-BY-NC: https://www.inaturalist.org/photos/182471550
 
 ## Lawns outside the campus in winter
 
 [Before and after](trees/winter_lawns.jpg): Morningside Gardens, Riverside Park, Morningside Park, one below the other, each pair with the old state above; from left to right 1 November, 26 December, 1 March, overcast.
 
-They stayed summer green until the middle of December. Now they turn from October on, are olive with tan patches at the end of December and yellowest at the beginning of March (`beyond`, `dormant` and `wintered` in `shaders/lawn.glsl`). Red against green of the plain lawn, linear light:
+They stayed summer green until the middle of December. The lawns between the houses turn from October on, the parks later; at the end of December they are olive with straw patches paler than the green and yellowest at the beginning of March (`beyond`, `dormant` and `wintered` in `shaders/lawn.glsl`). Red against green of the plain lawn, linear light:
 
 | | 1 Nov | 26 Dec | 1 Mar |
 |---|---|---|---|
 | photographs, median (from, to) | .81 (.56, 1.14) | .94 (.75, 1.31) | 1.10 (.93, 1.30) |
-| Morningside Gardens, before, now | .49, .79 | .73, .93 | .73, .96 |
-| Riverside Park, before, now | 1.00, 1.20 | 1.09, 1.21 | 1.08, 1.22 |
-| Morningside Park, before, now | .50, .77 | .86, 1.00 | .85, 1.04 |
+| Morningside Gardens, before, now | .49, .76 | .73, .89 | .73, .98 |
+| Riverside Park, before, now | 1.00, .91 | 1.09, 1.12 | 1.08, 1.15 |
+| Morningside Park, before, now | .50, .61 | .86, .96 | .85, 1.03 |
 
-Riverside Park was the brownest before and is now too brown at the beginning of November. The campus and Barnard's block keep their lawns: six pictures of the South Lawn and of Barnard's lawn on the three dates are the same to the last bit. The change lies on the asphalt of the streets between, where no lawn is; the nearest one inside is 8 m away.
+The campus and Barnard's block keep their lawns: six pictures of the South Lawn and of Barnard's lawn on the three dates are the same to the last bit. The change lies on the asphalt of the streets between, where no lawn is; the nearest one inside is 8 m away.
 
 Photographs measured (iNaturalist open data, parks and house lawns between 77th and 125th Street; none is in this repository):
 
