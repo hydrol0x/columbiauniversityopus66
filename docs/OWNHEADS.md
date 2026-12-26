@@ -59,7 +59,7 @@ For the page: `tools/person/own/headmath.sh` builds `src/headmath.cpp` into a sm
 
 **No `HAIR` in the file**: `form` 0 puts nothing on; any other form puts the ready hair of `KIND` (the list `HAIR` in `src/ownhair.h`; 255: the first) on this head, near by too, in the colour of hair of `TONE`. A headscarf, turban or cap (6 to 8) without `HAIR` stays off. **The body byte** only says whose neck the head was made for: it is set on all eight bodies.
 
-**Light**: heads of their own and their arms are lifted by `own::lift()`: 1.27 under a covered sky, 1 in the sun. In `face.frag` the engine puts this factor and the sharper lookup (`LODB`) into the text while it makes the program (`Renderer::make`); side A's file stays as it is.
+**Light**: heads of their own and their arms are lifted by `own::lift()`: 1.2 under a covered sky, 1 in the sun. In `face.frag` the engine puts this factor and the sharper lookup (`LODB`) into the text while it makes the program (`Renderer::make`); side A's file stays as it is.
 
 **Hair and clothes** (`src/ownwear.cpp`): what lies inside the cloth goes ahead, behind or up onto the shoulder, moves with the clothes from there on, and is not drawn where it would be torn between two ways; behind a hood or a stiff winter collar it goes into it.
 
