@@ -10,6 +10,6 @@ void p5Pavement(World& w) {
     for (const vec4& r : {vec4{147.0f, 91.8f, 149.45f, 132.6f}, vec4{149.45f, 130.2f, 166.6f, 132.6f}, vec4{153.55f, 124.3f, 156.15f, 130.2f}}) p5::turn(w, {"parkgrass", "parkpath", "lawn", "hex", "yard", "concrete", "ivy"}, "sidewalk", r);
     on(148.0f, 289.4f, 188.0f, 291.7f);      // Plimpton Hall: its wall stands two metres further back than its neighbours
     // Morningside Drive: the line of the fronts, bending west from 120th Street
-    static const vec2 L[] = {{283.1f, 66.0f}, {283.1f, 149.5f}, {280.2f, 170.2f}, {277.7f, 187.8f}, {276.2f, 198.7f}, {272.6f, 229.0f}, {268.2f, 260.5f}, {264.0f, 291.8f}, {261.2f, 309.4f}, {259.4f, 317.0f}, {254.0f, 329.0f}, {246.5f, 340.0f}, {236.5f, 350.5f}, {224.0f, 358.6f}, {210.3f, 364.6f}};
+    static const vec2 L[] = {{282.3f, 66.0f}, {282.3f, 149.5f}, {280.2f, 170.2f}, {277.7f, 187.8f}, {276.2f, 198.7f}, {272.6f, 229.0f}, {268.2f, 260.5f}, {264.0f, 291.8f}, {261.2f, 309.4f}, {259.4f, 317.0f}, {254.0f, 329.0f}, {246.5f, 340.0f}, {236.5f, 350.5f}, {224.0f, 358.6f}, {210.3f, 364.6f}};
     for (size_t k = 0; k + 1 < sizeof L / sizeof L[0]; k++) { const vec2 a = L[k], b = L[k + 1]; const int n = std::max(1, int(std::max(std::fabs(b.y - a.y) / 3.f, std::fabs(b.x - a.x) / .8f) + .5f)); for (int q = 0; q < n; q++) { const vec2 p = a + (b - a) * (float(q) / n), e = a + (b - a) * (float(q + 1) / n); on(std::min(p.x, e.x) - .1f, p.y, 300.f, e.y); } }
 }
