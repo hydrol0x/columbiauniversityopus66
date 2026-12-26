@@ -9,7 +9,7 @@ Two pieces of work at the same time, on branches of their own from `claude/own-h
 
 ## The file: "HEAD", version 2
 
-**Proof that both halves read the same**: `tests/ownhead/say.sh` lets the page's reader (`web/ownhead/test/say.mjs`) and the engine's (`HEADTEST=1 build/morningside FILE`, `src/headsay.cpp`) print one table of `tests/ownhead/sample.head`, a head of numbers and nobody's; the two texts have to be equal. `web/ownhead/test/file.mjs` does the same with numbers thrown by dice and with `headfile.py`. Whoever changes this section changes `file.js`, `headmath.cpp` and `headfile.py` in one commit and makes `sample.head` anew (`node web/ownhead/test/sample.mjs tests/ownhead/sample.head assets/ownhead/shared/face.bin`).
+**Proof that both halves read the same**: `tests/ownhead/say.sh` lets the page's reader (`web/ownhead/test/say.mjs`) and the engine's (`HEADTEST=1 build/morningside FILE`, `src/headsay.cpp`) print one table of `tests/ownhead/sample.head` and `strands.head`, heads of numbers and nobody's; the two texts have to be equal. `web/ownhead/test/file.mjs` does the same with numbers thrown by dice and with `headfile.py`. Whoever changes this section changes `file.js`, `headmath.cpp` and `headfile.py` in one commit and makes `sample.head` anew (`node web/ownhead/test/sample.mjs tests/ownhead/sample.head assets/ownhead/shared/face.bin`).
 
 **The mean head is part of the format**: `assets/ownhead/shared/face.bin`, our own copy, never replaced.
 
@@ -41,6 +41,19 @@ Little endian. `"HEAD"`, u8 2, u8 body, u16 number of parts, then for each part:
 
 Unpacked: u32 x 6: corners and indexes of the near range, the middle one, the far one (at most 22,000, 2,000 and 500 triangles, 65,535 corners a range; glasses 1,500, 200, 40). Then for each range: place i16 x 3 in steps of .05 mm from (0, 0, 1.6), differences, planes; slope i8 x 2 octahedral (all x, all y); the way the strand runs, the same; place in the picture u16 x 2 of 65,535 (u: differences, planes, then v); u16 corner of the finest range it grows from or lies on, differences, planes; u8 what it is (0 a shell, 1 a card of strands, 2 solid: the frame, 3 a lens); u8 how open to the sky (255 free: deep under other hair it is small, this makes the depth of the hair); tint u8 x 3, all red, all green, all blue, each as the difference to the corner before: a factor on the picture's colour in linear light, 128 = 1 (each lock gets the colour the photograph has at its place; glasses: 128); then the indexes, u16, differences, planes.
 
+**Strands** (`HAIR`, `BEAR` when it is hair; form 2 in the first byte): the same 32 bytes (metal, frame, lens and both lengths of pictures 0), then packed guide strands and no picture. The engine dresses them (`src/headgrow.cpp`) with one drawn sheet of strands, so that all three ranges come from the same guides. Unpacked: u16 how many guides (at most 4,000), u16 how many points in all (at most 40,000); then for every guide, one kind of number after the other: u8 type, u8 points (2 to 64, root to tip), u8 width of the lock (.2 mm), u8 how far it bends (.1 mm), u8 how long a bend is (.5 mm); then for all points x, y, z (i16, steps of .05 mm from (0, 0, 1.6), each as the difference to the point before, the first of a guide to the first of the guide before; all low bytes, then all high ones), then red, green, blue (u8 sRGB, differences in the same way): the colour the hair is to have in even light.
+
+| Type | | Dressed near by as |
+|---|---|---|
+| 0 | a lock of straight or waved hair | several cards that keep together |
+| 1 | a corkscrew | ribbons wound round the guide |
+| 2 | a tuft of tight coils | two crossed cards of coils and, where the bend is not 0, a small coil |
+| 3, 4 | a loc, a braid | a round body with its own twist |
+| 5 | fine short hairs: hairline, nape | one narrow card, near by only |
+| 6 | hairs of a beard | narrow cards |
+
+Form 1 (free corners) remains for headscarves, turbans, caps and glasses.
+
 **Limits**, for the server too: at most 16 parts, none empty, no gaps (parts begin at a multiple of 4, up to 3 bytes of 0 before them) and no overlap, 512 KB in all, the numbers of corners and triangles above, pictures at most 1024 on a side (`COLR` 2048). Unknown parts are dropped, not refused.
 
 The colour of the hair's picture, times the tint, is the colour the hair is to have in even light, not the colour of a single fibre. A slope points away from the head, also on cards. What hangs below the jaw is moved by neck and chest and kept out of the clothes by the engine: the file gives the hair as it would hang without clothes.
@@ -54,6 +67,7 @@ For the page: `tools/person/own/headmath.sh` builds `src/headmath.cpp` into a sm
 | `src/headmath.*` | reads the file, works out corners and slopes, closes the lids round the ball, makes the pictures ready (BC3, or plain where a card has no BC). No GL. In the engine on a thread, in a browser in the page's worker (`web/headworker.js`, `web/headcook.js`), at the door the same (`web/ownhead/headmath.*`, built by `tools/person/own/headmath.sh`) |
 | `src/ownhead.*` | the 40 places: what each holds on the card, what comes and goes, small life in the face (blinks, gaze, mouth), hair that swings, the draws. Lists of `--shots`: `own FILE [hair:BODY,WHICH] [look:LEFT,UP] [eyeBlinkLeft=1 ...]` after a `person` line |
 | `src/ownwear.*` | hair comes to lie on the clothes that are worn, and is drawn in under a cap |
+| `src/headgrow.cpp` | hair and beards out of guide strands: the drawn sheet, locks, corkscrews, coils, ropes, single hairs, the dark body inside thick hair; near by at most 58,000 corners a head on strong cards, 24,000 on others, 2,000 and 500 triangles farther off |
 | `src/headhair.*` | the bodies' ready hair laid over another skull, where a test asks for it |
 | `src/ownonline.cpp` | which player has which place; `on_head(id, bytes, n)` and `head_cooked(place, bytes, n)` for the page |
 | `src/ownskin.cpp`, `shaders/skinlight.glsl`, `ownscatter.frag`, `ownsoft.frag` | light on and under the skin, on eyes and strands within 6.5 m, in the box round the faces only; strands that cover a pixel in part |
