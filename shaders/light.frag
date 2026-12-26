@@ -1,4 +1,4 @@
-in vec2 vUV; layout(location = 0) out vec4 o; layout(location = 1) out vec4 oSkin; uniform float uSkin, uShine; uniform vec4 uSkinBox;      /* how far skin is treated by scatter.frag, metres (0: not at all), and in which part of the picture, pixels; oSkin: its diffuse light by the root of its colour, and the distance; uShine: 1 for a trial that shows only what the surface of skin throws back */
+in vec2 vUV; layout(location = 0) out vec4 o; layout(location = 1) out vec4 oSkin; uniform float uSkin, uShine; uniform vec4 uSkinBox;      /* how far skin is treated by scatter.frag, metres (0: not at all), and in which part of the picture, pixels; oSkin: its diffuse light by the root of its colour, and the distance; uShine: 1 for a trial that shows only what the surface of skin throws back, -1 only what comes from below it */
 uniform sampler2D uG0, uG1, uG2, uDepth, uAO, uSSR, uLights; uniform highp sampler2DArray uSM; uniform highp usampler2D uLG;
 #include "gi.glsl"
 vec2 vogel(int i, int n, float r) { float a = float(i) * 2.39996 + r * 6.2832; return sqrt((float(i) + .5) / float(n)) * vec2(cos(a), sin(a)); }
@@ -178,6 +178,7 @@ void main() {
 #ifndef NOSPEC
     col = mix(col, fc, f);
 #endif
-    if (deep > 0.) oSkin = vec4((1. - uShine) * min(dif * (1. - f) / max(g0.rgb, .02), vec3(4000.)), dist);
+    if (deep > 0. && uShine < 0.) col = vec3(0.);
+    if (deep > 0.) oSkin = vec4((1. - max(uShine, 0.)) * min(dif * (1. - f) / max(g0.rgb, .02), vec3(4000.)), dist);
     o = vec4(min(col, vec3(4000.)), 1.);
 }

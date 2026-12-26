@@ -20,7 +20,7 @@ void Renderer::scatter() {
         auto sum = [&](float a, float b, int c) { float s = 0; for (int k = 0; k < 24; k++) s += line(a + (b - a) * (float(k) + .5f) / 24, c) * (b - a) / 24; return s; }; vec3 w[13], all{0, 0, 0};
         for (int i = 0; i < 13; i++) { const float a = i ? at(float(i) - .5f) : 0, b = at(float(i) + .5f); w[i] = vec3{sum(a, b, 0), sum(a, b, 1), sum(a, b, 2)} * (i ? 1.f : 2.f); all = all + w[i] * (i ? 2.f : 1.f); }
         for (int i = 0; i < 13; i++) K[i] = {w[i].x / all.x, w[i].y / all.y, w[i].z / all.z, at(float(i)) * made}; }
-    Prog& p = skin.p; glUseProgram(p.id); glUniform4fv(p.u("uK"), 13, &K[0].x); const int* q = skin.box; glUniform4f(p.u("uBox"), float(q[0]) / float(rw), float(q[1]) / float(rh), float(q[2]) / float(rw), float(q[3]) / float(rh)); bind(1, GL_TEXTURE_2D, g0.id, p, "uG0"); glEnable(GL_SCISSOR_TEST); glScissor(q[0], q[1], q[2] - q[0], q[3] - q[1]);
+    Prog& p = skin.p; glUseProgram(p.id); glUniform4fv(p.u("uK"), 13, &K[0].x); const int* q = skin.box; glUniform4f(p.u("uBox"), float(q[0]) / float(rw), float(q[1]) / float(rh), float(q[2]) / float(rw), float(q[3]) / float(rh)); bind(1, GL_TEXTURE_2D, g0.id, p, "uG0"); bind(2, GL_TEXTURE_2D, g1.id, p, "uG1"); glEnable(GL_SCISSOR_TEST); glScissor(q[0], q[1], q[2] - q[0], q[3] - q[1]);
     bind(0, GL_TEXTURE_2D, skin.light.id, p, "uTex"); glUniform2f(p.u("uDir"), 1, 0); glUniform1f(p.u("uLast"), 0); pass(p, skin.fHalf, rw, rh);
     glEnable(GL_BLEND); glBlendFunc(GL_ONE, GL_ONE); bind(0, GL_TEXTURE_2D, skin.half.id, p, "uTex"); glUniform2f(p.u("uDir"), 0, 1); glUniform1f(p.u("uLast"), 1); pass(p, fLit, rw, rh); glDisable(GL_BLEND); glDisable(GL_SCISSOR_TEST);
 }
