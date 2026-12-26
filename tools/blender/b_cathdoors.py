@@ -3,10 +3,8 @@ LP-2585: seven rows of two panels, in the top row an upright oval with a figure 
 on the head, reeded stiles beside the medallions. What the panels tell is ours. Takes the place of `door` in b_cathedral.py.
 blender -b -P tools/blender/b_cathdoors.py -- OUTDIR"""
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import newblender
 from b_cathedral import *
-if not hasattr(bpy.types.Mesh, "use_auto_smooth"):      # Blender 4.1 and later: the libraries here were written for the auto smooth of before
-    bpy.types.Mesh.use_auto_smooth = bpy.props.BoolProperty(); bpy.types.Mesh.auto_smooth_angle = bpy.props.FloatProperty(update=lambda me, c: me.set_sharp_from_angle(angle=me["auto_smooth_angle"] if "auto_smooth_angle" in me else .52))
-    if not hasattr(bpy.types.Mesh, "calc_normals_split"): bpy.types.Mesh.calc_normals_split = lambda me: None
 W, H = 1.49, 5.35
 X = [(-.375, -.045), (.060, .395)]                                    # the two columns, as parts of the width from the middle
 Z = [(.842, .958), (.702, .813), (.566, .679), (.431, .544), (.300, .413), (.168, .275), (.048, .151)]      # rows from the top, as parts of the height

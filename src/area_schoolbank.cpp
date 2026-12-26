@@ -2,6 +2,7 @@
 // at the pavement and the trees on the shelf. Plan from the orthophoto of 2022, heights from the lidar (both in tools/cook_close.py); the masonry, the railing and the kinds of trees are guessed.
 #include "cathedral.h"
 #include "railkit.h"
+#include <map>
 namespace {
 using namespace cath;
 float edge(float y) { return y > -485 ? 355.71f - .2608f * (y + 460) : 362.23f - .2665f * (y + 485); }      // inner edge of the pavement
@@ -15,6 +16,14 @@ void wallRun(World& w, vec2 a, vec2 c, float th, float fa, float fc, float ta, f
     auto pr = [&](float y0, float y1, float za, float zc, float ha, float hc, bool foot) { b.quad({0, y0, za}, {L, y0, zc}, {L, y0, hc}, {0, y0, ha}, CS); b.quad({L, y1, zc}, {0, y1, za}, {0, y1, ha}, {L, y1, hc}, CS); b.quad({0, y0, ha}, {L, y0, hc}, {L, y1, hc}, {0, y1, ha}, CS); if (foot) { b.quad({L, y0, zc}, {0, y0, za}, {0, y1, za}, {L, y1, zc}, CS); } b.quad({0, y1, za}, {0, y0, za}, {0, y0, ha}, {0, y1, ha}, CS); b.quad({L, y0, zc}, {L, y1, zc}, {L, y1, hc}, {L, y0, hc}, CS); };
     { S s(b, RUBBLE, .45f, std::max(ta, tc)); pr(-th / 2, th / 2, fa, fc, ta, tc, false); } { S s(b, SMOOTH, .55f); pr(-th / 2 - .05f, th / 2 + .05f, ta, tc, ta + .11f, tc + .11f, true); } b.frame({0, 0, 0}); b.tint = cap; b.tint = {};
 }
+}
+// The last row of points of the beds lay on the line of the low wall at the height of the pavement: soil and rock came out through the front of the wall. It goes behind the wall and as high as the ground a metre further in.
+// South of the wall's end the lawn stood upright at the pavement: it runs down to it with a fall of two in five.
+void bankRim(World& w) {      // called by closeGround before anything asks for heights there
+    const float Y0 = -478.2f, Y1 = -544.f; std::map<int, float> H; auto top = [&](float y) { const int k = int(std::lround(y * 2)); auto it = H.find(k); if (it != H.end()) return it->second; const float q = k * .5f; return H[k] = std::max(onBank(w, edge(q) - 1.1f, q), w.groundZ(edge(q) + .4f, q) + .25f); };
+    std::vector<vec3*> up; for (const char* n : {"leafbed", "lawn", "concrete", "yard"}) for (auto& t : w.ground[n]) for (vec3* p : {&t.a, &t.b, &t.c}) if (p->y < Y0 && p->y > Y1 && std::fabs(p->x - edge(p->y)) < .30f) { top(p->y); up.push_back(p); }
+    for (vec3* p : up) { const float z = std::max(p->z, H[int(std::lround(p->y * 2))] - .04f); *p = {edge(p->y) - .27f, p->y, z}; }
+    for (const char* n : {"lawn", "leafbed"}) for (auto& t : w.ground[n]) for (vec3* p : {&t.a, &t.b, &t.c}) if (p->y <= Y1 - .05f && p->y > -580 && p->x > 340) { const float d = edge(p->y) - p->x; if (d > 14 || d < -.4f) continue; const float zp = w.groundZ(edge(p->y) + .4f, p->y); p->z = std::min(p->z, zp + .03f + .40f * std::max(0.f, d - .25f)); }
 }
 void schoolTrees(World& w) {      // called by closeGround
     struct T { float x, y, dbh; const char* sp; }; static const T TR[] = {{358.4f, -487.f, .34f, "pin oak"}, {361.6f, -496.5f, .42f, "northern red oak"}, {359.f, -503.8f, .30f, "Norway maple"}, {363.2f, -509.5f, .46f, "pin oak"}, {359.8f, -515.4f, .28f, "Norway maple"}, {365.4f, -520.6f, .38f, "American elm"}, {360.4f, -524.8f, .44f, "northern red oak"}, {366.8f, -530.6f, .30f, "Norway maple"}, {361.2f, -534.f, .33f, "littleleaf linden"}, {367.f, -540.4f, .40f, "pin oak"}, {349.6f, -457.f, .26f, "Norway maple"}, {346.9f, -446.5f, .30f, "Norway maple"}};
@@ -31,7 +40,9 @@ void schoolBank(World& w) {
     // south of the south wing: what holds the court above the path
     for (float y = -516.7f; y > -528.f; y -= 3) { const float e = y - 3, x0 = 354.1f; wallRun(w, {x0, y}, {x0, e}, .32f, g(x0 + .7f, y) - .5f, g(x0 + .7f, e) - .5f, std::max(closeZ(352.6f, y), g(x0 + .7f, y)) + .2f, std::max(closeZ(352.6f, e), g(x0 + .7f, e)) + .2f); }
     // low wall at the foot of the bank, stepping with the pavement
-    for (float y = -478.f; y > -544.f; y -= 5) { const float e = y - 5, a = g(edge(y) - .5f, y), c = g(edge(e) - .5f, e), ho = clampf((-y - 480) / 10, .3f, 1) * .62f; const float th = y > -480 ? .9f : .36f, in = th / 2 + .06f; /* its head closes the cleft beside the rock */ wallRun(w, {edge(y) - in, y}, {edge(e) - in, e}, th, std::min(a - .9f, w.groundZ(edge(y) + .3f, y) - .35f), std::min(c - .9f, w.groundZ(edge(e) + .3f, e) - .35f), a + ho * .6f, c + .37f); }
+    for (float y = -478.f; y > -544.f; y -= 5) { const float e = y - 5, a = g(edge(y) - .5f, y), c = g(edge(e) - .5f, e), ho = clampf((-y - 480) / 10, .3f, 1) * .62f; const float th = y > -480 ? .9f : .36f, in = th / 2 - .015f; /* its head closes the cleft beside the rock */ wallRun(w, {edge(y) - in, y}, {edge(e) - in, e}, th, std::min(a - .9f, w.groundZ(edge(y) + .3f, y) - .35f), std::min(c - .9f, w.groundZ(edge(e) + .3f, e) - .35f), a + ho * .6f, c + .37f); }
+    // its southern end turns into the bank and dies away in it
+    { const float y = -544.f; for (int k = 0; k < 4; k++) { const float x0 = edge(y) - .02f - 1.9f * k, x1 = x0 - 1.9f, h0 = g(x0 - .6f, y + 1.f), h1 = g(x1 - .2f, y + 1.f), f0 = w.groundZ(x0 - .2f, y - 1.f), f1 = w.groundZ(x1, y - 1.f); wallRun(w, {x0, y}, {x1, y}, .36f, std::min(f0, h0) - .5f, std::min(f1, h1) - .5f, std::max(h0, f0) + .20f - .05f * k, std::max(h1, f1) + .15f - .05f * k); if (h1 - f1 < .12f) break; } }
     // the gate: two stone piers at the mouth of the path
     for (vec2 p : {vec2{356.75f, -469.85f}, vec2{358.35f, -473.05f}}) w.put("cl_gatepier", {p.x, p.y, std::min({g(p.x - .4f, p.y), w.groundZ(p.x + .45f, p.y - .35f), w.groundZ(p.x + .45f, p.y + .35f), w.groundZ(p.x, p.y - .5f)})}, 1.03f, 0, 0, {}, .72f);
     // undergrowth on the shelf and the slope
