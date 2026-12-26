@@ -8,5 +8,5 @@ struct Sense {
 void sense(Person& s, Sense& o, const Img& rest, const Img& lipU, const Img& lipL, const Img& facing /* 1 where the picture shows the place well */);
 struct Tone { V3 skin, seen /* the same without the choice by hand */; double sure = 0 /* 0..1 */; };
 V3 skinAt(double g); Tone weigh(const Sense& o, double lighter); double lum(V3 v);
-struct Flat { double hard = 0; V3 mid; };      // how much light and shade there was beyond the round shape
-void flatten(Img& r, const Img& w, Img& keep, Flat& f);
+void calm(const Img& r, const Img& w, const Img& wL, Img& l);
+Img pushHalf(const Img& x, const Img& w);
