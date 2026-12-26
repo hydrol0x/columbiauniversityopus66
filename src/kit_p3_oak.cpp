@@ -4,7 +4,7 @@ namespace p3 {
 using namespace tc;
 namespace {
 void mark(MeshBuilder& m, size_t v0, int part, int ao = 255) { for (size_t k = v0; k < m.v.size(); k++) { m.v[k].ex[3] = uint8_t(part); m.v[k].ex[2] = uint8_t(ao); } }
-Tint shade(Tint t, float f) { return {uint8_t(clampf(t.r * f, 0, 255)), uint8_t(clampf(t.g * f, 0, 255)), uint8_t(clampf(t.b * f, 0, 255))}; }
+Tint shade(Tint t, float f) { const float r = clampf(t.r * f, 0, 255); return {uint8_t(r), uint8_t(clampf(uint8_t(r) * float(t.g) / std::max(1, int(t.r)) + .5f, 0, 255)), uint8_t(clampf(t.b * f, 0, 255))}; }      // keeps green to red as it is
 float topAt(const Op& o, float x, int S) { auto h = headPts(o, S); x -= o.a; for (size_t i = 0; i + 1 < h.size(); i++) if (x <= h[i + 1].x) return mixf(h[i].y, h[i + 1].y, clampf((x - h[i].x) / std::max(1e-4f, h[i + 1].x - h[i].x), 0, 1)); return h.back().y; }
 // a row of openings in a framed leaf: uprights between them, a bead that runs round each, and what lies in it
 struct Row { float z0, z1; int n; bool glass, pointed; };

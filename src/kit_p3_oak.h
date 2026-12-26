@@ -17,7 +17,7 @@ struct Oak {
     std::string name; float w = 2.4f, zs = 1.9f, r = .9f; int k = 2;      // the opening in the stone at the depth of the door: width, springing over the floor, rise; kind of arch as in tc::Op
     float lw = 2.0f, lh = 2.05f;                                          // both leaves together, their height; lh 0: the leaves run up into the arch and fill it (TALL and PANELS)
     Leaf leaf = LIGHTS; int head = 7 /* lights of the tracery over the transom, 0: plain boards */; bool glazed = false /* the head has glass, else sunk panels */; bool iron = false /* handles of iron, not of brass */;
-    int leaves = 2; Tint oak{150, 92, 52}; float seed = .37f, casing = .10f /* breadth of the moulded frame */;
+    int leaves = 2; Tint oak{214, 220, 118} /* green a little (2 to 4 %) over red: shaders/detail.glsl, oak(), paints golden oak then; red mahogany below, silver grey boards above */; float seed = .37f, casing = .10f /* breadth of the moulded frame */;
 };
 void oak(World& w, const Oak& s, vec3 p, float yaw);      // p: the floor in the middle of the opening, on the face of the leaves
 }

@@ -9,7 +9,7 @@
 namespace p3 {
 using namespace un;
 namespace {
-const Tint OAK{250, 255, 140}, IRONB{32, 32, 32}, SHADE{128, 122, 112};
+const Tint OAK{247, 254, 140}, IRONB{32, 32, 32}, SHADE{128, 122, 112};
 float jt(int a, int b) { return float(hash2(a * 7 + 3, b * 13 + 5) % 101) / 101; }
 void rosette(MeshBuilder& b, float x, float z, float r, float y) { b.sphere({x, y, z}, {r * .30f, r * .30f, r * .30f}, 8, SM); for (int k = 0; k < 5; k++) { const float a = PI / 2 + 2 * PI * k / 5; b.sphere({x + r * .58f * std::cos(a), y + .004f, z + r * .58f * std::sin(a)}, {r * .36f, r * .20f, r * .36f}, 7, SM); } }
 // leaves and a stem in a spandrel: small swellings along two curls
