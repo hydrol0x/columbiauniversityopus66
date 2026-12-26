@@ -1,4 +1,5 @@
 // Placement of statues, campus furniture, gates, street furniture, parked cars, rooftop plant and the lamps that light the evening.
+#include <unordered_map>
 #include "lamptone.h"
 #include "vehicles.h"
 #include "roads.h"
