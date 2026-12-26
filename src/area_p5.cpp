@@ -1,0 +1,12 @@
+// Pavements east of Amsterdam Avenue, 118th to 122nd Street: between the pavement of the survey and the house fronts lies a strip a hand to two metres wide that belongs to the lots. It was laid as "yard", a pinkish slab with
+// a grid of joints of its own that never meets that of the pavement. In life one concrete runs up to the wall (photographs of 2008 to 2016), so it becomes pavement; the light courts keep their own floor.
+#include "campus.h"
+#include "kit_p5_ground.h"
+void p5Pavement(World& w) {
+    const std::vector<std::string> F{"yard", "concrete"}; auto on = [&](float x0, float y0, float x1, float y1) { p5::turn(w, F, "sidewalk", {x0, y0, x1, y1}); };
+    on(147.5f, 66.0f, 284.0f, 70.3f); on(148.0f, 130.9f, 284.0f, 136.5f); on(148.0f, 146.0f, 284.0f, 149.7f); on(148.0f, 198.4f, 278.0f, 203.0f); on(148.0f, 224.0f, 273.5f, 229.5f); on(148.0f, 291.6f, 268.5f, 296.0f); on(148.0f, 305.0f, 262.0f, 309.7f); on(148.0f, 367.3f, 215.0f, 372.0f);      // 118th to 122nd Street, both sides
+    on(145.5f, 68.0f, 149.5f, 111.5f); on(145.5f, 124.8f, 149.5f, 372.0f);      // Amsterdam Avenue (the gatehouse at 119th Street has its own yard)
+    // Morningside Drive: the line of the fronts, bending west from 120th Street
+    static const vec2 L[] = {{283.1f, 66.0f}, {283.1f, 149.5f}, {280.2f, 170.2f}, {277.7f, 187.8f}, {276.2f, 198.7f}, {272.6f, 229.0f}, {268.2f, 260.5f}, {264.0f, 291.8f}, {261.2f, 309.4f}, {259.4f, 317.0f}, {254.0f, 329.0f}, {246.5f, 340.0f}, {236.5f, 350.5f}, {224.0f, 358.6f}, {210.3f, 364.6f}};
+    for (size_t k = 0; k + 1 < sizeof L / sizeof L[0]; k++) { const vec2 a = L[k], b = L[k + 1]; const int n = std::max(1, int(std::max(std::fabs(b.y - a.y) / 3.f, std::fabs(b.x - a.x) / .8f) + .5f)); for (int q = 0; q < n; q++) { const vec2 p = a + (b - a) * (float(q) / n), e = a + (b - a) * (float(q + 1) / n); on(std::min(p.x, e.x) - .1f, p.y, 300.f, e.y); } }
+}

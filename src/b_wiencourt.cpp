@@ -44,6 +44,7 @@ const std::vector<Pv>& plan() {
     return P;
 }
 }  // namespace
+void p5Pavement(World& w);      // area_p5.cpp
 // called by loadWorld after the other areas: everything the cooked ground lays here at a guessed level goes, and the real court comes in its place
 void wienGround(World& w) {
     if (!owned(1083610)) return; const std::vector<Pv>& P = plan(); w.buildGroundIndex(); const vec4 BK{211.0f, -97.6f, 217.8f, -90.2f}; std::vector<vec4> cut{{208.5f, -90.2f, 286.05f, -28.3f}, {251.6f, -28.36f, 272.0f, -26.7f}, {231.95f, -28.36f, 241.4f, -26.75f}};
@@ -59,6 +60,7 @@ void wienGround(World& w) {
     for (size_t j = 0; j + 1 < Y.size(); j++) for (size_t i = 0; i + 1 < X.size(); i++) { const float x = (X[i] + X[i + 1]) / 2, y = (Y[j] + Y[j + 1]) / 2; const Pv* q = nullptr; for (auto& r : P) if (x > r.x0 && x < r.x1 && y > r.y0 && y < r.y1) q = &r; if (!q || !q->s || (!lane && !strcmp(q->s, "aggregate"))) continue;
         auto V = [&](float a, float b) { return vec3{a, b, q->z > 0 ? q->z : q->z < -2.5f ? bedZ(a) : q->z < -1.5f ? 43.86f - .017f * (a - 241.5f) : b < -90.1f && a > 210 ? w.groundZ(a, -90.6f) : gz(a, b)}; }; vec3 a = V(X[i], Y[j]), b = V(X[i + 1], Y[j]), c = V(X[i + 1], Y[j + 1]), d = V(X[i], Y[j + 1]); auto& g = w.ground[q->s]; g.push_back({a, b, c}); g.push_back({a, c, d}); }
     p5::turn(w, {"yard", "concrete"}, "sidewalk", {278.0f, -96.0f, 288.5f, -90.21f});      // the corner of the Drive: one pavement
+    p5Pavement(w);
     auto tree = [&](float x, float y, float dbh, const char* sp) { Tree t; t.p = {x, y, gz(x, y)}; t.dbh = dbh; t.species = sp; w.trees.push_back(t); };
     tree(220.45f, -53.9f, .42f, "honeylocust"); tree(224.2f, -68.4f, .50f, "honeylocust"); tree(220.45f, -76.2f, .58f, "honeylocust"); tree(225.6f, -84.0f, .40f, "honeylocust"); tree(220.6f, -86.9f, .20f, "saucer magnolia"); tree(223.6f, -88.1f, .18f, "saucer magnolia"); tree(219.4f, -44.4f, .13f, "crab apple"); tree(228.4f, -52.6f, .14f, "japanese maple"); tree(228.9f, -67.2f, .13f, "japanese maple"); tree(232.6f, -27.95f, .24f, "young walk|h11.2"); tree(236.32f, -27.75f, .20f, "young walk|h9.0"); for (size_t k = w.trees.size() - 2; k < w.trees.size(); k++) w.trees[k].p.z = bedZ(w.trees[k].p.x);
     // behind the house: crowns of the lidar
