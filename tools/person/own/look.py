@@ -5,7 +5,7 @@ import numpy as np
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..'); SH = ROOT + '/shaders/'; sys.path.insert(0, ROOT + '/tools/person')
 es = re.search(r'#define GLSL_ES "(.*?)"\n', open(ROOT + '/src/gl.h').read())[1].encode().decode('unicode_escape') + '#define LIFTED\n#define TIER 2\n#define SMN 1024.\n'
 def src(f, d=0): return '\n'.join(src(m[1], d + 1) if (m := re.match(r'#include "([^"]+)"', l)) and d < 4 else l for l in open(SH + f).read().split('\n'))
-EYES = re.findall(r'\{R"~\((.*?)\)~",\s*R"~\((.*?)\)~"\}', open(ROOT + '/src/owneyes.h').read())
+EYES = re.findall(r'\{R"~\((.*?)\)~",\s*R"~\((.*?)\)~"\}', open(ROOT + '/src/owneyes.h').read(), re.S)
 def eyes(f, t):
     for a, b in EYES if f == 'face.frag' else []: t = t.replace(a, b)
     return t
