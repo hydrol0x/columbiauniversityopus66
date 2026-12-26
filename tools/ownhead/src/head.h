@@ -39,6 +39,7 @@ struct Specs {      // glasses as found: a plane before the eyes (y to the own l
     V3 at(double y, double z, double out = 0) const;
 };
 struct Person {
+    bool aside = false /* one of the further pictures: only its skin is wanted */;
     Specs specs;
     // what came in
     int N = 0; Img lin /* the framed picture in linear light */, code /* as it is, 0..1 */, ins /* 1 inside of the photograph */, mask /* 6: background, hair, body, face, clothes, others */, hair /* of the six, by itself */; double p[478][3]; std::map<std::string, float> moods;
@@ -58,12 +59,14 @@ void jawToEdge(Person& s); bool quieten(Vec<u8>& rgba, int N, const Img& ins, co
 Places normals(const Places& V); void spread(Vec<double>& x, int c, const Vec<double>& keep, int turns); void ball(const Places& V, int side, V3& c, double& R); void depthOf(Person& s); void findSkull(Person& s); void fitEars(Person& s); void beardZone(Person& s); void atRest(Person& s, double keep = .65); Places engine(const Places& V, double nodded, V3* pivot, Places* lashes, bool narrow = false);
 extern const int LIDS[2][16], RINGS[2][5], INNER[20], OUTER[20], BROWS[2][10];
 Img region(const Person& s, const int* list, int n, bool hull);      // a piece of the face in the framed picture
+// sides.cpp
+void sidesNone(); int sidesMany(); void sideKeep(const Img& l, const Img& w, const Img& cs); void sidesJoin(Img& l, Img& w, Img cs);
 // segment.cpp
 void segments(Person& s, const Img& m1, const Img& m2, int x0, int y0, int x1, int y1);
 // colour.cpp
 struct Sheet { int size = 0; Vec<int> tri; Vec<float> b; }; const Sheet& sheet(int size); Img field(const Vec<double>& v, int size); void placesIn(const Places& V, int size, Places& X); void colour(Person& s); void finish(Person& s, Bytes& c, Bytes& fold);
 // lids.cpp
-void mouthEven(const Person& s, Places& V); bool smiles(const Person& s); void lidsOf(Person& s, const Vec<int16_t>& rest);
+void mouthEven(const Person& s, Places& V); void mouthRest(const Person& s, Places& V); bool smiles(const Person& s); void lidsOf(Person& s, const Vec<int16_t>& rest);
 // hair.cpp, beard.cpp, glasses.cpp
 void makeHair(Person& s, Thing& t); double hairMatch(Person& s, const Thing& t); int hairAsSeen(Person& s, Thing& t); void readyHair(Person& s, Thing& t, int style); int readyCount(); const char* readyName(int style); void findBeard(Person& s); void makeBeard(Person& s, Thing& t); void makeGlasses(Person& s, Thing& t);
 void findGlasses(Person& s); Img glassMask(Person& s);      // which pixels of the photograph show glasses, their shadow or what is mirrored in them: 1, soft
