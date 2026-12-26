@@ -60,8 +60,8 @@ struct App {
 static App* A;
 static bool gHeadless = false; static int gFake[512] = {0};      // scripted keys for --walk
 #ifdef __EMSCRIPTEN__      // the key to the next place: in a browser Tab shows who is here (web/app.js), and G zooms everywhere
-#define NEXTKEY "U"
-constexpr int NEXT = GLFW_KEY_U;
+#define NEXTKEY "Y"
+constexpr int NEXT = GLFW_KEY_Y;
 #else
 #define NEXTKEY "Tab"
 constexpr int NEXT = GLFW_KEY_TAB;

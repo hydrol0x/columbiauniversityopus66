@@ -71,7 +71,7 @@ Add `--fullscreen` to fill the screen, or `--size 2560 1440` for a window of tha
 | **Left Alt** | Stroll |
 | **Z** | One gear faster, for crossing the map |
 | **F**, then **E** and **Q** | Fly, up and down |
-| **Tab** (**U** in a browser) | Jump to the next place: Low steps, Butler, the chapel, Broadway and more |
+| **Tab** (**Y** in a browser) | Jump to the next place: Low steps, Butler, the chapel, Broadway and more |
 | **C**, mouse wheel | The camera nearer, up to first person, and out again |
 | **G** or right mouse button, hold | Zoom in; the wheel goes closer or back |
 | **P** | Flag something wrong: aim, press, type a few words, Enter. Picture and exact place go into one zip per walk in `flags/`; **Shift P** shows it |
