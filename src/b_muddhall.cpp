@@ -4,6 +4,7 @@
 // storey 3.675, windows 1.60 wide a bay of 3.357, brick 20.8 x 6.35 cm with a header course every sixth, drum of radius 6.10 with bays 34.5 degrees
 // apart. The podium's wall on Amsterdam Avenue follows the October 2023 film (1068, 1070). Not seen in any film, so designed to match: the east
 // wall and the podium's windows and door on 120th Street.
+#include "wallfit.h"
 #include "metaldoor.h"
 #include "campus.h"
 #include "masonry.h"
@@ -305,8 +306,7 @@ void standpipe(World& w, Side& f, float u, float y) {      // two-headed hose in
     const vec3 p = f.at(u, -.4f, 0); const float z = w.groundZ(p.x, p.y) + .78f; MeshBuilder& m = f.m; const Tint BR{178, 140, 72}; f.box(u - .19f, u + .19f, y - .012f, y + .01f, z - .15f, z + .15f, M_SASH, BR, 8); f.on(BR); m.cyl({u, y, z}, {u, y - .12f, z}, .10f, .09f, 12, M_SASH); for (float s : {-1.f, 1.f}) { m.tint = BR; m.cyl({u + s * .03f, y - .07f, z}, {u + s * .13f, y - .22f, z}, .055f, .055f, 12, M_SASH); m.tint = {150, 34, 30}; m.cyl({u + s * .13f, y - .22f, z}, {u + s * .150f, y - .25f, z}, .064f, .060f, 12, M_SASH); } f.off(); f.box(u - .16f, u + .16f, y - .010f, y + .01f, z + .55f, z + .75f, M_SASH, {164, 32, 30}, 8); for (float zz : {z + .60f, z + .66f}) f.box(u - .12f, u + .12f, y - .014f, y - .008f, zz, zz + .03f, M_SASH, {236, 232, 226}, 8);
 }
 void louvres(Side& f, float a, float c, float z0, float z1, float y, Tint t) {      // slanting blades in a frame, dark behind
-    MeshBuilder& m = f.m; f.quad(a, c, z0, z1, y + .17f, M_DARK); const int n = int((z1 - z0) / .115f), k = std::max(1, int((c - a) / 1.55f + .5f)); f.on(t); for (int i = 0; i < n; i++) { const float z = z0 + (z1 - z0) * i / n; m.quad({a, y + .03f, z + .012f}, {c, y + .03f, z + .012f}, {c, y + .14f, z + .115f}, {a, y + .14f, z + .115f}, M_SASH); m.quad({a, y + .03f, z}, {c, y + .03f, z}, {c, y + .03f, z + .012f}, {a, y + .03f, z + .012f}, M_SASH); } f.off();
-    for (int i = 0; i <= k; i++) { const float x = a + (c - a) * i / k; f.box(std::max(a, x - .035f), std::min(c, x + .035f), y, y + .16f, z0, z1, M_SASH, t, 8 | 16 | 32); } for (float z : {z0, z1 - .06f}) f.box(a, c, y, y + .16f, z, z + .06f, M_SASH, t, 1 | 2 | 8);
+    wf::louvre(f.w, f.at((a + c) / 2, y, z0), f.yaw, c - a, z1 - z0, .110f, .16f, t, std::max(1, int((c - a) / 1.55f + .5f)), .06f);
 }
 void podium(World& w, Rng& g) {
     MeshBuilder& m = w.st; const Mat GRN = M_PINKGRANITE; const float PT = 46.27f; const float BP = 6.71f, SI[3] = {36.06f, 39.75f, 43.46f}, HI[3] = {2.35f, 2.35f, 1.88f}, HW = 1.95f; auto level = [&](Side& f, float u) { const vec3 p = f.at(u, -.5f, 0); return w.groundZ(p.x, p.y); };

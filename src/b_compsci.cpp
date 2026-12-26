@@ -2,6 +2,7 @@
 // Planes, roofs, parapets and terraces: the city's 2017 lidar and the aerial picture. The front on Amsterdam Avenue (seven bays of 6.00 m, two rows of
 // paired windows, a ribbon between stone fins under the ledge): film of October 2023 (1068, 1070) and the walk (1088, 1152), straightened onto the
 // planes. Seen in no film, so designed to match: street doors and louvres, the fronts towards court, terrace and yard, all interiors.
+#include "wallfit.h"
 #include "metaldoor.h"
 #include "campus.h"
 #include "masonry.h"
@@ -77,8 +78,7 @@ void wallpack(Side f, float u, float z, float y, bool lit) {      // cast housin
     for (float x : {a + .01f, c - .01f}) { std::vector<vec3> p{{x, yb, z + .01f}, {x, yf, z + .06f}, {x, yb, z + .23f}}; if (x < u) std::reverse(p.begin(), p.end()); m.poly(p, G); } f.off(); if (lit) light(f.w, f.at(u, y - .40f, z + .08f), {1.f, .50f, .16f}, 260, 6);
 }
 void louvres(Side& f, float a, float c, float z0, float z1, float y, Tint t) {      // slanting blades in a frame, dark behind
-    MeshBuilder& m = f.m; f.quad(a, c, z0, z1, y + .15f, M_DARK); const int n = int((z1 - z0) / .115f); f.on(t); for (int i = 0; i < n; i++) { const float z = z0 + (z1 - z0) * i / n; m.quad({a, y + .03f, z + .012f}, {c, y + .03f, z + .012f}, {c, y + .13f, z + .115f}, {a, y + .13f, z + .115f}, M_SASH); m.quad({a, y + .03f, z}, {c, y + .03f, z}, {c, y + .03f, z + .012f}, {a, y + .03f, z + .012f}, M_SASH); } f.off();
-    for (float x : {a, c - .05f}) f.box(x, x + .05f, y, y + .15f, z0, z1, M_SASH, t, 8 | 16 | 32); for (float z : {z0, z1 - .05f}) f.box(a + .05f, c - .05f, y, y + .15f, z, z + .05f, M_SASH, t, 1 | 2 | 8);
+    wf::louvre(f.w, f.at((a + c) / 2, y, z0), f.yaw, c - a, z1 - z0, .100f, .14f, t, std::max(1, int((c - a) / 1.5f + .4f)));
 }
 // a pair of lights in its deep recess: stone sill falling outwards, dark lining, a fin of the front's stone before the middle. a, c: ends of the recess; fin: x of the fin or -1
 void recess(Side& f, Rng& g, float a, float c, float z0, float z1, float fin, float shade, float lit) {

@@ -1,6 +1,7 @@
 // Wien Hall (Johnson Hall, 1925) and Faculty House (1923), McKim, Mead & White; one number in the survey. Storeys, bays and the porch of Wien's west and north sides were measured in
 // two frames of the drone film (270 and 276 s) whose cameras were solved on the city's shell and the 2017 lidar; its details and the north side of Faculty House come from the walk of October 2023
 // (826 to 882 s). The south and east sides of Faculty House and the lower part of Wien's east side are not shown anywhere: they are guesses in the manner of the other sides.
+#include "wallfit.h"
 #include "metaldoor.h"
 #include "campus.h"
 #include "wienkit.h"
@@ -127,7 +128,7 @@ void porch(World& w) {
     { std::vector<vec3> t; for (int k = 0; k <= N; k++) t.push_back(at(-am + 2 * am * k / N, PR, 1.15f)); t.push_back({c + hs, 1.15f, 50.4f}); t.push_back({c - hs, 1.15f, 50.4f}); b.tint = {190, 186, 178}; b.poly(t, LI); }
     b.tint = {214, 208, 196}; b.box({c - 1.30f, -.16f, 43.2f}, {c + 1.30f, .55f, ZP}, LI, 16);      // threshold, all but flush with the bricks
     // card reader post
-    b.tint = {46, 47, 50}; b.box({c + 1.42f, -.95f, 43.6f}, {c + 1.56f, -.81f, 44.78f}, M_PAINT); b.tint = {40, 86, 160}; b.box({c + 1.43f, -.955f, 44.58f}, {c + 1.55f, -.95f, 44.72f}, M_PAINT); done(w);
+    wf::post(w, fp(f, c + 1.49f, -.88f, 43.60f), f.yaw, false); frame(w, f); done(w);
     for (int s = -1; s <= 1; s += 2) { w.put("wn_lamp", fp(f, c + s * 1.98f, -.036f, 46.92f), f.yaw + (s > 0 ? 0.f : 0.f)); light(w, fp(f, c + s * 1.98f, -.42f, 47.52f), WARM, 200, 4); }
 }
 // ---- Wien Hall ------------------------------------------------------------------------------------------------------------------------------
@@ -180,7 +181,7 @@ void wien(World& w) {
       b.tint = {52, 53, 56}; b.box({x - hw, .28f, z0}, {x + hw, .34f, zh}, M_PAINT, 8); for (int c = -1; c <= 1; c += 2) for (vec2 p : {vec2{z0 + .28f, z0 + .92f}, vec2{z0 + 1.06f, z0 + 1.62f}, vec2{z0 + 1.76f, z0 + 2.24f}}) { b.tint = {40, 41, 44}; float xa = x + c * .215f - .145f, xe = xa + .29f; b.quad({xa, .279f, p.x}, {xe, .279f, p.x}, {xe, .279f, p.y}, {xa, .279f, p.y}, M_PAINT); b.tint = {62, 63, 66}; b.box({xa + .035f, .268f, p.x + .035f}, {xe - .035f, .28f, p.y - .035f}, M_PAINT, 8); } b.tint = {150, 150, 146}; b.box({x - hw + .02f, .272f, z0 + .02f}, {x + hw - .02f, .28f, z0 + .22f}, M_ALU, 8); b.box({x + hw - .13f, .22f, z0 + .98f}, {x + hw - .05f, .28f, z0 + 1.14f}, M_ALU);
       b.tint = {200, 194, 182}; b.box({x - .95f, -.55f, 43.2f}, {x + .95f, .45f, z0}, M_GRANITE_PALE, 16); b.box({x - 1.35f, -.98f, 43.1f}, {x + 1.35f, -.55f, z0 - .20f}, M_GRANITE_PALE, 16); b.box({x - 1.35f, -1.35f, 43.0f}, {x + 1.35f, -.98f, z0 - .39f}, M_GRANITE_PALE, 16);
       // wall furniture: reader, signs, siamese connection, meter box and conduit
-      b.tint = {40, 41, 44}; b.box({3.98f, -.13f, 45.15f}, {4.20f, -.0f, 45.48f}, M_PAINT); b.tint = {150, 112, 88}; b.box({4.30f, -.02f, 45.55f}, {4.62f, .0f, 46.05f}, M_PAINT, 8); b.tint = {112, 26, 34}; b.box({9.35f, -.02f, 44.92f}, {9.85f, .0f, 45.5f}, M_PAINT, 8); b.tint = {206, 176, 172}; for (int r = 0; r < 4; r++) for (int k = 0; k < 9; k++) { const float h = hashf(r * 9 + k, 5); if (h < .18f) continue; const float x = 9.41f + .043f * k, z = 45.36f - .10f * r; b.box({x, -.0215f, z}, {x + .018f + .016f * h, -.0195f, z + .042f}, M_PAINT, 8); } b.tint = {104, 24, 30}; b.cyl({9.6f, -.07f, 44.38f}, {9.6f, -.26f, 44.38f}, .085f, .085f, 10, M_PAINT); for (int s = -1; s <= 1; s += 2) { b.cyl({9.6f, -.24f, 44.38f}, {9.6f + s * .17f, -.40f, 44.33f}, .06f, .065f, 10, M_PAINT); b.cyl({9.6f + s * .17f, -.40f, 44.33f}, {9.6f + s * .19f, -.42f, 44.325f}, .08f, .08f, 10, M_PAINT); }
+      b.tint = {40, 41, 44}; b.box({3.98f, -.13f, 45.15f}, {4.20f, -.0f, 45.48f}, M_PAINT); b.tint = {150, 112, 88}; b.box({4.30f, -.02f, 45.55f}, {4.62f, .0f, 46.05f}, M_PAINT, 8); wf::hose(w, fp(f, 9.6f, 0, 44.42f), f.yaw, {112, 26, 34}, {176, 146, 84}, "SPRINKLER", "AUTO. SPRINKLER"); frame(w, f);
       b.tint = {176, 180, 182}; b.box({6.72f, -.26f, 44.30f}, {7.02f, -.08f, 44.72f}, M_PAINT); b.tint = {168, 170, 170}; b.cyl({6.62f, -.10f, 43.3f}, {6.62f, -.10f, 45.0f}, .022f, .022f, 6, M_ALU); done(w); w.put("wn_dh", fp(f, 0, .3f, 40), f.yaw, .01f, .01f); }
     { Face f = mk({X0, Y1}, {X0, Y0}); std::vector<Gw> g; for (float x : {2.7f, 5.7f, 8.7f}) { g.push_back({x, .5f, 48.0f, 49.66f, x > 8 ? 2 : 0}); g.push_back({x, .5f, 45.08f, 46.86f, x > 5 ? 2 : 0}); } ground(w, f, 42.9f, 44.90f, ZL0 + .22f, {{.0f, .62f}, {1.10f, 1.60f}, {3.95f, 4.50f}, {6.9f, 7.5f}, {9.85f, 10.45f}, {10.95f, 11.6f}}, g, {}, M_GRANITE, {196, 196, 194}); }
     { Face f = mk({X0, Y0}, {X2, Y0}); std::vector<Gw> g; for (float x : {2.8f, 5.5f, 8.05f, 10.55f, 13.2f}) { g.push_back({x, .5f, 48.0f, 49.66f, int(x * 10) % 3 == 1 ? 2 : 0}); g.push_back({x, .5f, 45.08f, 46.72f, 1 | (x < 6 ? 2 : 0)}); } ground(w, f, 41.8f, 44.90f, ZL0 + .22f, {{0, .95f}, {1.42f, 1.98f}, {3.85f, 4.45f}, {11.6f, 12.2f}, {14.2f, 14.78f}, {15.25f, 16.2f}}, g, {}, M_GRANITE, {196, 196, 194});

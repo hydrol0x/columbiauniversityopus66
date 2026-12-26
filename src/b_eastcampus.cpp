@@ -2,6 +2,7 @@
 // under the edge of Ancel Plaza. Planes, roofs, parapets, plant on the roof and levels: the city's 2017 lidar. Fronts towards the plaza: the walk
 // (1096, 1114 straightened onto the wall) and the first flight (248, 270). Lane and stair: film of October 2023 (852 to 930).
 // Seen in no film, so drawn after the west front: the fronts towards Morningside Drive, 118th Street and the court.
+#include "wallfit.h"
 #include "metaldoor.h"
 #include "campus.h"
 #include "bikes.h"
@@ -38,8 +39,7 @@ struct Side {
 };
 mas::Wall brick(Side& f, Tint t, float x0, float x1, float z0, float z1, float y = 0) { f.on(); mas::Wall W(f.m, EB, t, x0, x1, z0, z1, y); W.s = {.2032f, C4, .01f, 0, .2032f, C4}; return W; }
 void louvre(Side& f, float a, float c, float z0, float z1, float y, Tint t) {      // slanting blades in a frame, dark behind
-    MeshBuilder& m = f.m; f.quad(a, c, z0, z1, y + .16f, M_DARK); const int n = std::max(3, int((z1 - z0) / .105f)); f.on(t); for (int i = 0; i < n; i++) { const float z = z0 + (z1 - z0) * i / n; m.quad({a, y + .03f, z}, {c, y + .03f, z}, {c, y + .11f, z + .062f}, {a, y + .11f, z + .062f}, M_SASH); m.quad({a, y + .025f, z - .012f}, {c, y + .025f, z - .012f}, {c, y + .03f, z}, {a, y + .03f, z}, M_SASH); } f.off();
-    for (float x : {a, c - .05f}) f.box(x, x + .05f, y - .01f, y + .16f, z0, z1, M_SASH, t, 8 | 16 | 32); for (float z : {z0, z1 - .05f}) f.box(a + .05f, c - .05f, y - .01f, y + .16f, z, z + .05f, M_SASH, t, 1 | 2 | 8);
+    wf::louvre(f.w, f.at((a + c) / 2, y, z0), f.yaw, c - a, z1 - z0, .100f, .15f, t, std::max(1, int((c - a) / 1.5f + .4f)));
 }
 void tubeRail(World& w, const std::vector<vec3>& p, float h, Mat mt, Tint t, float post = 1.5f, bool two = true) {      // pipe rail on posts
     auto& m = w.st; m.frame({0, 0, 0}); m.tint = t; for (int k = 0; k < (two ? 2 : 1); k++) { std::vector<vec3> q; for (auto& a : p) q.push_back(a + vec3{0, 0, k ? h * .52f : h}); m.tube(q, k ? .016f : .022f, 7, mt); }

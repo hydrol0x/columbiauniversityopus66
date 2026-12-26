@@ -21,6 +21,11 @@ void pair(World& w, vec2 a, vec2 c) { Wall W(w, a, c); W.b.tint = BK; W.b.wall(0
 void flank(World& w, vec2 a, vec2 c, const std::vector<float>& cross, const std::vector<float>& studs, const std::vector<Opening>& op = {}, float rev = .3f) {
     Wall W(w, a, c); W.b.tint = BK; W.b.wall(0, W.f.len, ZP, ZB, op, rev, B); W.quad(0, W.f.len, ZF, ZQ, BKF, B); ornaments(W.b, cross, studs);
 }
+// a shallow blind light in the foot of the wall: a pale slab behind a raised flat border with a splayed inner edge, shade under its head and dust on its sill (tour 858); the wall behind it is whole
+void niche(Wall& W, float x0, float x1, float z0, float z1, float out = .055f) {
+    MeshBuilder& b = W.b; W.here(); b.tint = mas::shade(ST, .97f); surround(b, x0, x1, z0, z1, {{0, .008f}, {.012f, out - .006f}, {.018f, out}, {.085f, out}, {.092f, out - .008f}, {.092f, 0}}, L, true);
+    const int N = 6; for (int k = 0; k < N; k++) { const float a = mixf(z0, z1, float(k) / N), c = mixf(z0, z1, float(k + 1) / N); const size_t v0 = b.v.size(); b.tint = ST; b.quad({x0, -.008f, a}, {x1, -.008f, a}, {x1, -.008f, c}, {x0, -.008f, c}, L); for (size_t q = v0; q < b.v.size(); q++) { Vtx& v = b.v[q]; const float t = (v.p.z - z0) / (z1 - z0); const Tint u = mas::shade(ST, .80f - .20f * t * t - .12f * std::exp(-t * 7)); v.c[0] = u.r; v.c[1] = u.g; v.c[2] = u.b; } } b.tint = {};
+}
 // ---- repeated small parts -------------------------------------------------------------------------------------------
 void own(World& w, const char* n, float rad, std::vector<float> dist, std::vector<MeshBuilder> l) { Proto p; p.name = n; p.radius = rad; p.nlod = int(l.size()); for (size_t k = 0; k < l.size(); k++) { p.lod[k].v = std::move(l[k].v); p.lod[k].i = std::move(l[k].i); p.dist[k] = dist[k]; } w.addProto(std::move(p)); }
 void smallProtos(World& w) {
@@ -160,8 +165,8 @@ void transept(World& w, vec2 a, vec2 c, float gz) {
     for (int s = -1; s <= 1; s += 2) { float x0 = s < 0 ? 0 : m + R, x1 = s < 0 ? m - R : n; W.quad(x0, x1, ZF, ZQ, BKF, B, -.004f); ornaments(b, {(x0 + x1) / 2}, {}, -.004f); for (int e = -1; e <= 1; e += 2) littleCross(b, (x0 + x1) / 2 + e * .65f, 55.585f, -.004f); }
     gable(W, m, m + .48f, 62.04f, 64.61f, 4.2f, F);
     // foot: three wide lights under the memorial, a tall slot in each pier, and the balustraded area wall with its bench
-    for (int s = -1; s <= 1; s += 2) { W.box(m + s * 5.0f - .15f, m + s * 5.0f + .15f, 45.40f, 46.08f, .036f, {84, 78, 72}, L); }
-    for (vec2 q : {vec2{-2.76f, -1.58f}, vec2{-.64f, .64f}, vec2{1.58f, 2.76f}}) { W.box(m + q.x, m + q.y, 45.62f, 46.07f, .036f, DK, M_DARK); int k = int((q.y - q.x) / .13f); for (int i = 1; i < k; i++) W.box(m + q.x + i * .13f - .012f, m + q.x + i * .13f + .012f, 45.62f, 46.07f, .05f, {92, 92, 90}, M_IRON); }
+    for (int s = -1; s <= 1; s += 2) niche(W, m + s * 5.0f - .15f, m + s * 5.0f + .15f, 45.44f, 46.08f);
+    for (vec2 q : {vec2{-2.76f, -1.58f}, vec2{-.64f, .64f}, vec2{1.58f, 2.76f}}) { niche(W, m + q.x, m + q.y, 45.62f, 46.07f, .030f); const int k = int((q.y - q.x) / .13f); for (int i = 1; i < k; i++) { b.tint = {74, 74, 73}; b.cyl({m + q.x + i * .13f, -.030f, 45.62f}, {m + q.x + i * .13f, -.030f, 46.07f}, .0095f, .0095f, 8, M_IRON, false); } }
     { const float zg = gz, y0 = -1.46f, h = .15f, X = 3.66f, C = 1.54f; const Tint SB{206, 198, 186}; auto ring = [&](float x0, float x1, float yb, float yf, const mas::Mould& M, float z, Tint t = {206, 198, 186}) { const float xm = (x0 + x1) / 2; W.run({{xm, yb}, {x0, yb}, {x0, yf}, {x1, yf}, {x1, yb}, {xm, yb}}, M, z, t); };
         auto bx = [&](float x0, float x1, float yf, float yb, float z0, float z1, int skip = 0) { b.tint = SB; b.box({x0, yf, z0}, {x1, yb, z1}, L, skip); }; const auto cap = mas::Mould().out(.012f).up(.025f).out(.008f).ovolo(.03f, .035f, 4).up(.012f).out(.012f).up(.05f).ovolo(.0f, .012f, 2).slope(-.09f, .008f);
         // the solid middle with its sunk panel, moulded coping and raised top (936)
@@ -277,7 +282,7 @@ void build(World& w) {
     sideDoor(w, {xW, 9.12f}, {77.77f, 9.12f}, 80.54f - 79.42f, true, gN + .06f); sideDoor(w, {95.06f, 9.12f}, {xE, 9.12f}, 95.06f - 93.46f, false, gN); sideDoor(w, {77.83f, -9.58f}, {80.46f, -9.58f}, 79.42f - 77.83f, false, gS + .07f); sideDoor(w, {xE, -9.60f}, {95.03f, -9.60f}, 93.46f - xE, true, gS - .08f);
     apseCourtProtos(w); apseCourt(w);
     // cellar lights in the foot of the aisles
-    { Wall W(w, {77.14f, 7.90f}, {70.81f, 7.90f}); W.box(2.05f, 3.35f, 45.72f, 46.22f, .035f, DK, M_DARK); } { Wall W(w, {95.75f, -8.37f}, {102.74f, -8.37f}); W.box(2.2f, 3.4f, 45.92f, 46.30f, .035f, DK, M_DARK); W.box(4.4f, 5.6f, 45.92f, 46.30f, .035f, DK, M_DARK); }
+    { Wall W(w, {77.14f, 7.90f}, {70.81f, 7.90f}); niche(W, 2.05f, 3.35f, 45.72f, 46.22f); } { Wall W(w, {95.75f, -8.37f}, {102.74f, -8.37f}); niche(W, 2.2f, 3.4f, 45.92f, 46.30f); niche(W, 4.4f, 5.6f, 45.92f, 46.30f); }
     // upper walls of nave, crossing, transepts and choir; tiled eaves
     const float SW = 1.45f, SO = .08f; const std::vector<std::vector<vec2>> U{{{70.9f, -6.30f}, {77.1f, -6.30f}, {77.1f, -9.01f}, {77.83f, -9.58f}, {80.46f, -9.58f}, {80.46f, yS}, {80.46f + SW, yS}, {80.46f + SW, yS + SO}}, {{xE - SW, yS + SO}, {xE - SW, yS}, {xE, yS}, {xE, -9.60f}, {95.03f, -9.60f}, {95.75f, -8.95f}, {95.75f, -6.25f}, {102.75f + SO, -6.25f}, {102.75f + SO, -6.25f + SW}, {102.75f, -6.25f + SW}}, {{102.75f, 5.70f - SW}, {102.75f + SO, 5.70f - SW}, {102.75f + SO, 5.70f}, {95.80f, 5.70f}, {95.80f, 8.45f}, {95.06f, 9.12f}, {xE, 9.12f}, {xE, yN}, {xE - SW, yN}, {xE - SW, yN - SO}}, {{xW + SW, yN - SO}, {xW + SW, yN}, {xW, yN}, {xW, 9.12f}, {77.77f, 9.12f}, {77.14f, 8.48f}, {77.14f, 5.83f}, {69.33f - SO, 5.83f}, {69.33f - SO, 5.83f - SW}, {69.33f, 5.83f - SW}}, {{69.33f, -6.30f + SW}, {69.33f - SO, -6.30f + SW}, {69.33f - SO, -6.30f}, {70.95f, -6.30f}}};
     for (auto& p : U) { run(p, EAVE, EZ, STG); run(p, THIN, 61.22f, {165, 146, 140}); std::vector<vec2> g; bool f0 = false, f1 = false;

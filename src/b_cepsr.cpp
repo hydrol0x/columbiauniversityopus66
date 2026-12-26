@@ -5,6 +5,7 @@
 //   paving 47.25 | roll 47.95-48.25 | courses of .617 m | beam 53.1-53.85 | five storeys of 4.65 m, sills 55.59 to 74.17 | loggia 79.65-84.55 |
 //   cornice 86.25-87.15 | roof 88.4-96.85.   Wings: brick 54.4-72.8 and 74.2-78.5, parapet 80.2, bay thrown out 1.02 m
 // Joints are cut: every panel stands free of the groove round it (Wall::blocks)
+#include "wallfit.h"
 #include "metaldoor.h"
 #include "campus.h"
 namespace {
@@ -184,7 +185,7 @@ void porch(World& w, Wall& f, Rng& g, bool plaza) {
         for (size_t i = 0; i + 1 < e.size(); i++) { const float a = c + e[i] + .04f, b = c + e[i + 1] - .04f, x = (a + b) / 2, h = (b - a) / 2; f.win("cp_pane", x, yf + .045f, 48.07f, 51.07f, h, {}, roomSeed(g, 0)); if (s < 0) { const float drop = i == e.size() - 2 ? .985f : i % 3 == 1 ? .74f : .72f + .05f * float(i % 2); f.shade(x, yf + .040f, 51.06f - 2.98f * drop, 51.06f, h - .02f, plaza ? Tint{188, 240, 236} : Tint{136, 146, 140}, .4f); } } }
     entrance(f, g, yw + .60f, 2.99f, plaza);
     // a black box on the pier beside the doors, the push plate next to it (pushplates.cpp)
-    if (plaza) { Wall r = turn(f, .5f * SP - .49f, .895f, false); r.box(.30f, .40f, -.055f, 0, 48.27f, 48.40f, M_SASH, {24, 24, 26}, 8); r.box(.02f, .10f, -.018f, 0, 48.345f, 48.36f, M_SASH, {30, 30, 32}, 8); }
+    if (plaza) { Wall r = turn(f, .5f * SP - .49f, .895f, false); wf::reader(w, r.at(.35f, -.001f, 48.345f), r.yaw); const vec3 q = r.at(.35f, 0, 0), n = r.at(.35f, -1, 0) - q; auto T = [&](float o, float z) { return vec3{q.x + n.x * o, q.y + n.y * o, z}; }; m.frame({0, 0, 0}); m.tint = {34, 34, 36}; m.tube({T(.012f, 48.275f), T(.012f, w.groundZ(q.x + n.x * .1f, q.y + n.y * .1f) - .02f)}, .0085f, 8, M_PAINT); for (float z : {48.18f, 47.75f, 47.32f}) m.cyl(T(.012f, z - .007f), T(.012f, z + .007f), .0125f, .0125f, 8, M_PAINT, true); m.tint = {}; }
     // corner blocks: a tall slot in either wall, six courses, a stone roll at the foot; hollow behind
     for (float s : {-1.f, 1.f}) { const float a = s < 0 ? -SH : B, c = s < 0 ? -B : SH, x = s * EX; Wall r(w, f.o.x, f.o.y, f.yaw); r.cut.hm = .030f; const std::vector<Opening> q{{x, J(0), J(6), EW}}; const std::vector<VJ> v{{x - EW, J(6), BTOP}, {x + EW, J(6), BTOP}, {x - EW, SG - .1f, J(0)}, {x + EW, SG - .1f, J(0)}}; r.blocks(a, c, SG - .1f, BTOP, courses(0, 8), v, q, 0, 0, 0, PALE, s < 0 ? 1 | 2 : 2 | 1); r.cut.hm = .027f; slotJambs(r, x, EW, .97f);
         { Wall t = s < 0 ? turn(f, -B, 0, true) : turn(f, B, .97f, false); t.cut.hm = .030f; t.blocks(0, .97f, SG - .1f, zs, courses(-1, 8), {{.5f, SG - .1f, zs}}, {}, 0, 0, 0, PALE, 3); }      // the end of the wall towards the porch
