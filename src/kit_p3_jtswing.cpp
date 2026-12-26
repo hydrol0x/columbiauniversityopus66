@@ -10,7 +10,7 @@
 namespace p3 {
 using namespace un;
 namespace {
-const Tint BRK{186, 190, 236}, GRA{214, 212, 214}, BRZ{62, 57, 51}, COPE{150, 140, 132};
+const Tint BRK{196, 194, 204}, GRA{214, 212, 214}, BRZ{62, 57, 51}, COPE{150, 140, 132};
 float jt(int a, int b) { return float(hash2(a * 7 + 3, b * 13 + 5) % 101) / 101; }
 // long thin bricks: the bond of the pale brick drawn out along the wall
 void romanBrick(World& w, size_t v0) { for (size_t k = v0; k < w.st.v.size(); k++) if (w.st.v[k].mat == M_BRICK_BUFF) { w.st.v[k].u *= .52f; w.st.v[k].v *= 1.12f; } }

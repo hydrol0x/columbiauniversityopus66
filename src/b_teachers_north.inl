@@ -7,7 +7,7 @@ void parts(World& w) {
     parts121(w);
     auto mk = [&](std::vector<float> L, float M, std::vector<Rw> R, Tint st) { GW g; g.L = std::move(L); g.M = {M}; g.R = std::move(R); g.jamb = .14f; g.top = .26f; g.bot = .10f; g.tooth = 0; g.st = st; g.fr = {214, 206, 192}; g.d0 = 28; g.d1 = 80; return g; };
     G(w, "tn_1", mk({1.15f}, .2f, {{0, 2.05f}}, NST)); G(w, "tn_2", mk({.95f, .95f}, .2f, {{0, 2.05f}}, NST)); G(w, "tn_g", mk({.85f, .85f}, .2f, {{0, 1.75f}}, NST));
-    { auto g = mk({1.0f, 1.0f, 1.0f}, .07f, {{0, 1.72f}}, PALE2); g.fr = DARKF; g.jamb = .06f; g.top = .06f; g.bot = .05f; g.sash = 0; g.rev = .42f; g.yf = 0; g.sillOut = 0; G(w, "tn_t", g); }
+    { auto g = mk({1.0f, 1.0f, 1.0f}, .07f, {{0, 1.72f}}, {186, 181, 172}); g.fr = DARKF; g.jamb = .06f; g.top = .06f; g.bot = .05f; g.sash = 0; g.rev = .42f; g.yf = 0; g.sillOut = 0; G(w, "tn_t", g); }
     {   // tall panel of upright fins over the plant floor
         Part P; for (int l = 0; l < 3; l++) { MeshBuilder& b = P.k[l]; b.tint = {92, 86, 76}; b.quad({-1.7f, -.01f, 0}, {1.7f, -.01f, 0}, {1.7f, -.01f, 4.6f}, {-1.7f, -.01f, 4.6f}, M_PAINT); b.tint = {168, 156, 136}; int n = l == 2 ? 0 : 9; for (int k = 0; k < n; k++) { float x = -1.53f + 3.06f * k / 8; b.box({x - .10f, -.14f, 0}, {x + .10f, 0, 4.6f}, M_PAINT, NB | 16 | (l ? 3 : 0)); } if (l == 2) for (int k = 0; k < 5; k++) { float x = -1.36f + .68f * k; b.quad({x - .17f, -.02f, 0}, {x + .17f, -.02f, 0}, {x + .17f, -.02f, 4.6f}, {x - .17f, -.02f, 4.6f}, M_PAINT); } b.tint = {}; } reg3(w, "tn_fin", P, 90, 200, 1e9f, 3); }
 }
@@ -17,7 +17,7 @@ const std::vector<Prof> EV{{0, -.35f}, {.10f, -.26f}, {.10f, -.08f}, {.34f, .02f
 #include "b_teachers_121.inl"
 void dorm(World& w, Fr& F, float a, float h, float zk, float za, float zb, float deep) { Gb d{a, h, zb, zk, za}; d.m = BM; d.t = NB1; d.st = NST; d.roof = SLT; d.deep = deep; d.side = deep * .6f; Wn q{h > 2.2f ? "tn_2" : "tn_1", a, zb + .55f}; d.op = ops({q}, zb, za); gable(F, d); hang(F, {q}); }
 void macy(World& w) {
-    const float Y = 291.3f; const std::vector<float> Z{33.6f, 37.6f, 41.6f, 45.6f, 49.6f, 53.8f}; Fr N(w, 2, Y); macyStreet(w, N); N.slope(-37.6f, -2.0f, -.2f, 58.6f, 6.2f, 65.4f, M_SLATE, SLT);
+    const float Y = 291.3f; const std::vector<float> Z{33.6f, 37.6f, 41.6f, 45.6f, 49.6f, 53.8f}; Fr N(w, 2, Y); macyStreet(w, N); court121(w, N); N.slope(-37.6f, -2.0f, -.2f, 58.6f, 6.2f, 65.4f, M_SLATE, SLT);
     dorm(w, N, -33.3f, 3.3f, 60.4f, 64.4f, 57.6f, 5); dorm(w, N, -6.2f, 3.3f, 60.0f, 63.6f, 57.6f, 5); for (float x : {-26.6f, -20.6f, -14.5f}) dorm(w, N, x, 1.25f, 60.0f, 61.1f, 58.0f, 2.6f);
     q4(w, {-37.6f, 281.3f, 60.55f}, {-2.0f, 281.3f, 60.55f}, {-2.0f, 285.1f, 65.4f}, {-37.6f, 285.1f, 65.4f}, M_SLATE, SLG); ridge(w, {-37.6f, 285.1f, 65.42f}, {-2, 285.1f, 65.42f}, {122, 146, 134}); lid(w, {{-37.6f, 276.6f}, {0, 276.6f}, {0, 281.4f}, {-37.6f, 281.4f}}, 60.5f, M_ROOFTAR, {172, 172, 174});
     Fr E(w, 1, -2.0f); rows(E, 280.2f, Y, 58.5f, Z, 5, "tn_1", NB1); { Gb g{285.1f, 6.1f, 58.3f, 58.7f, 65.3f}; g.m = BM; g.t = NB1; g.st = NST; g.deep = 0; g.side = -1; gable(E, g); boxW(w, {-3.6f, 283.4f, 62}, {-2.0f, 286.6f, 67.0f}, BM, NB2, 16); } { Fr W(w, 3, -37.6f); Gb g{285.1f, 6.1f, 55, 58.7f, 65.3f}; g.m = BM; g.t = NB1; g.st = NST; g.deep = 0; gable(W, g); }

@@ -5,13 +5,14 @@
 #include "kit_p3_tc.h"
 #include "lettering.h"
 #include "metaldoor.h"
+#include "railkit.h"
 #include "signkit.h"
 #include "wallfit.h"
 void plainStep(MeshBuilder& b, size_t v0);      // stonework.cpp
 using namespace tc;
 namespace {
 const Mat BM = M_BRICK_RED;
-/* warmer in blue than read off the tour film: under cloud and in the shade brick and stone here are orange brown, never wine red (photographs of 2022 and 2025, docs/flags/P3.md no. 9) */ const Tint BK{240, 206, 178}, BKD{210, 183, 161}, SB{176, 147, 134}, SD{141, 119, 107}, SX{98, 83, 78}, SM1{149, 126, 116}, HB{244, 212, 178}, HBD{219, 189, 164}, HS{190, 162, 146}, HSD{118, 94, 84}, HSC{142, 107, 94}, HFR{158, 131, 119}, HSW{140, 130, 122}, PINK{205, 162, 156}, BOARD{192, 182, 195}, DI{216, 189, 177}, SLT{236, 242, 206}, SLG{204, 216, 184}, GUT{62, 54, 54}, LEAD{126, 134, 142}, GRN{150, 214, 188};
+/* warmer in blue than read off the tour film: under cloud and in the shade brick and stone here are orange brown, never wine red (photographs of 2022 and 2025, docs/flags/P3.md no. 9) */ const Tint BK{240, 206, 178}, BKD{210, 183, 161}, SB{176, 147, 134}, SD{141, 119, 107}, SX{98, 83, 78}, SM1{149, 126, 116}, HB{244, 212, 178}, HBD{219, 189, 164}, HS{190, 162, 146}, HSD{118, 94, 84}, HSC{142, 107, 94}, HFR{158, 131, 119}, HSW{140, 130, 122}, PINK{204, 166, 140}, BOARD{192, 182, 176}, DI{216, 189, 177}, SLT{236, 242, 206}, SLG{204, 216, 184}, GUT{62, 54, 54}, LEAD{126, 134, 142}, GRN{150, 214, 188};
 struct Ex { float X, z0, z1; }; std::map<std::string, Ex> ext;
 void G(World& w, const char* n, GW g) { if (g.fr.r == 255) g.fr = PINK; float W = 0; for (size_t i = 0; i < g.L.size(); i++) W += g.L[i] + (i ? (g.M.empty() ? .16f : g.M[std::min(i - 1, g.M.size() - 1)]) : 0); const Rw& r = g.R.back(); float zt = r.z1 + (r.k == 1 ? .5f * g.L[0] : r.r); ext[n] = {W / 2 + g.jamb, g.R[0].z0 - g.bot, zt + g.top}; gwin(w, n, g); }
 // wooden sashes: a transom bar at zt with a double-hung pair under it

@@ -5,7 +5,7 @@
 #include "union_roofs.h"
 namespace un {
 using namespace tc;
-const Tint SCH{216, 213, 204}, ST{222, 218, 210}, STD{204, 200, 192}, STL{234, 230, 221}, LEAD{99, 104, 109}, BROWN{88, 81, 82}, DK{46, 46, 44}, CREAM{196, 192, 180};
+const Tint SCH{222, 214, 198}, ST{222, 218, 210}, STD{204, 200, 192}, STL{234, 230, 221}, LEAD{99, 104, 109}, BROWN{88, 81, 82}, DK{46, 46, 44}, CREAM{196, 192, 180};
 struct Look { Mat m = M_SCHIST; Tint t = SCH; Tint st = ST; int seed = 1; float rev = 0; };
 struct WI { const char* n; float a, z; int lit = 0; };
 inline Op op(float a, float z0, float z1, float W, int k = 0, float r = 0) { return {a, z0, z1, W / 2, k, r}; }
