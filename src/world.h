@@ -65,6 +65,7 @@ struct Building {
     struct Surf { char t; std::vector<vec3> p; uint8_t tone[3] = {0, 0, 0}; /* flat roofs: square root of the measured albedo, 0 not known */ }; std::vector<Surf> surf;    // world coordinates
     vec3 lo, hi; bool hero = false;
 };
+const uint8_t SUNK = 251;      // ex[1] of limestone with ex[3] = 0: a face of the groove between two courses, which the wall shader draws as one even line (gbuffer.frag)
 // large faces of a furnished room (floor, ceiling, walls; M_SASH lit from inside, ex[2] = 0) made since vertex v0: shaders/palestone.glsl, indoors(), gives them tiles, panels and paint
 inline void roomSkin(MeshBuilder& b, size_t v0) { for (; v0 < b.v.size(); v0++) if (b.v[v0].mat == M_SASH && !b.v[v0].ex[2] && !b.v[v0].ex[3]) b.v[v0].ex[3] = 3; }
 uint8_t leanOf(vec2 p, float yaw, float most, vec2* L); void leanLast(MeshBuilder& b, size_t v0, size_t i0, float z, vec2 L);      // lean.cpp: posts that do not stand quite upright

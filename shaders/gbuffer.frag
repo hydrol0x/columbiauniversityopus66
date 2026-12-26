@@ -587,7 +587,13 @@ void main() {
             vec3 mortar = (vE.w > .7 ? .26 : 1.) * (vec3(.40, .285, .262) * mix(.36, 1., smoothstep(.080, .128, tint.r)) * red + vec3(.108, .096, .088) * pale + vec3(.104, .084, .076) * dark) * (.78 + .44 * vnoise(uv * vec2(4.3, 8.1))); if (abs(tint.r - .0723) < .0006) mortar = vec3(.088, .058, .054);      /* the tall red panels of the low block are laid in mortar of their own colour (sept 900, 904) */ mort = max(mort, j); alb = mix(alb, mortar, j * .94); rough = mix(rough * (.84 + .32 * h2.x), .92, j);
             vec2 nd = vec2(sign(fr.x - .5), sign(fr.y - .5)) * smoothstep(vec2(.0115), vec2(.0042), d) * clamp(.006 / fw, 0., 1.), tw = (h2 - .5) * vec2(.045, .040) * seen, e = (vec2(nd.x, nd.y) * .36 + tw) * (1. - j); if (end) e = e.yx; N = normalize(N + T * e.x + B * e.y); ao *= 1. - .18 * j;
         }
-        if (FLAG(1) && pale) { float hz = 99.;
+#ifndef INST
+        bool sunk = IS(LIMEST) && vE.w == 0. && abs(vE.y * 255. - 251.) < .5;      // the groove between two courses of channelled stone (SUNK in world.h): one even dark line. Soot, clouds and the tone of single stones broke it into dashes; under a pixel and a half it goes softer
+        if (sunk) alb = mix(alb, vec3(.41, .337, .25) * m0.rgb * tint, .7) * mix(gN.z > .7 ? .56 : .44, .74, smoothstep(1.5, .5, .025 * min(uProj[1][1], 1.664) * PIXH * .5 / dist));
+#else
+        const bool sunk = false;
+#endif
+        if (sunk) {} else if (FLAG(1) && pale) { float hz = 99.;
 #ifndef INST
             vec2 gu = (vP.xy + gN.xy * .7 - uGzR.xy) * uGzR.zw; if (dist < 160. && all(greaterThan(gu, vec2(0.))) && all(lessThan(gu, vec2(1.)))) hz = vP.z - textureLod(uGz, gu, 0.).r;
 #endif
@@ -620,7 +626,7 @@ void main() {
         if (IS(E_SOIL)) alb = mix(alb, textureLod(uAlb, vec3(st, m0.w), 8.).rgb * m0.rgb * tint, .85);      // no chips of wood in it
         closeUp(mat, st / inv, gx / inv, gy / inv, PM, T, B, mort, alb, N, rough);      // detail.glsl
 #if KIND == 0 && !defined(NOWEATHER)
-        if (weathered(mat) && !(vE.z < .002 && (abs(vE.w - .5) < .1 || IS(MARBLEM)))) {      // not in the rooms behind clear glass
+        if (!sunk && weathered(mat) && !(vE.z < .002 && (abs(vE.w - .5) < .1 || IS(MARBLEM)))) {      // not in the rooms behind clear glass
             float hz = 99.;
 #ifndef INST
             hz = heightAbove(gN, dist);
@@ -640,7 +646,7 @@ void main() {
         if (brk && level && !IS(TANPAVER)) trodden(vP.xy, pr, pk, epx, dist, alb); if (IS(HERRING) && level && !own) wornField(vP.xy, pr, alb); if (IS(LIMEST)) draggedShaft(gN, dist, alb, N);
 #endif
 #if KIND == 0 && !defined(NOWEATHER)
-        if (pale || bond || FLAG(1) || IS(KERB) || laid || step1) { if (broken > 0. && !bond) { alb *= 1.22; rough = min(1., rough + .1); } if (UPTO(26.) && !(SOFT && creep(mat) != 0)) knocks(vP, gN, T, B, epx, dist, bond, bid, bond ? smoothstep(.62, .30, c.a) : mort, ashlar && !IS(CATHST) ? jd : vec2(1.), bo, alb, N, rough, ao); }
+        if (!sunk && (pale || bond || FLAG(1) || IS(KERB) || laid || step1)) { if (broken > 0. && !bond) { alb *= 1.22; rough = min(1., rough + .1); } if (UPTO(26.) && !(SOFT && creep(mat) != 0)) knocks(vP, gN, T, B, epx, dist, bond, bid, bond ? smoothstep(.62, .30, c.a) : mort, ashlar && !IS(CATHST) ? jd : vec2(1.), bo, alb, N, rough, ao); }
         if (laid && UPTO(5.) && epx < .008) { if (step1) stepCrack(slab.x, uv.x - slab.x * 8. - 1., uv.y, vec2(vE.x * 5.1, vE.y * 2.04), T, epx, dist, alb, N, rough, ao); else copingCrack(slab.x, slab.y, vP, slT, epx, dist, alb, N, rough, ao); }
 #ifndef INST
         if ((IS(WALKM) || IS(SLABM) || IS(AGGR)) && LAYING && gN.z > .9 && UPTO(11.) && epx < .012) slabCracks(vP, gN, epx, dist, alb, N, rough, ao);
