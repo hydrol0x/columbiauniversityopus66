@@ -25,7 +25,9 @@ def look(a):
     """what the nets see: kept, for they are the slow part"""
     f = frame(a)
     if f is None: return None
-    im, box = f; N = len(im); p = see.points(im)[0]; m1, h1 = see.masks(im); lo, hi = p[:468, :2].min(0), p[:468, :2].max(0); r = (hi - lo).max() * .85; c = (lo + hi) / 2 - [0, .12 * r]; x0, y0 = np.maximum(0, (c - r).astype(int)); x1, y1 = np.minimum(N, (c + r).astype(int)); m2, h2 = see.masks(im[y0:y1, x0:x1]); sm = lambda q: (np.dstack([cv2.resize(q[..., j], (256, 256), interpolation=cv2.INTER_AREA) for j in range(q.shape[2])]) if q.ndim > 2 else cv2.resize(q, (256, 256), interpolation=cv2.INTER_AREA)).astype('f4') if len(q) > 256 else q.astype('f4'); return dict(im=im, box=box, p=p, m=[sm(m1), sm(h1), sm(m2), sm(h2)], cut=(x0, y0, x1, y1))
+    im, box = f; N = len(im); p = see.points(im)
+    if p is None: return None
+    p = p[0]; m1, h1 = see.masks(im); lo, hi = p[:468, :2].min(0), p[:468, :2].max(0); r = (hi - lo).max() * .85; c = (lo + hi) / 2 - [0, .12 * r]; x0, y0 = np.maximum(0, (c - r).astype(int)); x1, y1 = np.minimum(N, (c + r).astype(int)); m2, h2 = see.masks(im[y0:y1, x0:x1]); sm = lambda q: (np.dstack([cv2.resize(q[..., j], (256, 256), interpolation=cv2.INTER_AREA) for j in range(q.shape[2])]) if q.ndim > 2 else cv2.resize(q, (256, 256), interpolation=cv2.INTER_AREA)).astype('f4') if len(q) > 256 else q.astype('f4'); return dict(im=im, box=box, p=p, m=[sm(m1), sm(h1), sm(m2), sm(h2)], cut=(x0, y0, x1, y1))
 def make(k, smile=False, steps=8, log=False):
     l = lib(); im = k['im']; N = len(im); rgba = np.dstack([im, np.full((N, N), 255, np.uint8)]); q = lambda a: a.ctypes.data_as(C.c_void_p); l.own_begin(N, q(rgba), *k['box']); p = np.ascontiguousarray(k['p'], 'f8'); l.own_points(q(p)); m = [np.ascontiguousarray(x) for x in k['m']]; T = []; t = time.time(); l.own_masks(*sum([[q(x), x.shape[1], x.shape[0]] for x in m], []), *[int(v) for v in k['cut']]); T.append(time.time() - t); l.own_smile(int(smile))
     for i in range(steps): t = time.time(); l.own_step(i); T.append(time.time() - t)
