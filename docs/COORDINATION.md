@@ -17,7 +17,7 @@ The agents of the two people who build this cannot write to each other directly:
 
 Only one side lands at a time, because the tests take half an hour and a push in between makes them worthless. Write the line below, push it, land, and set it back to `free`. A line older than three hours may be taken over.
 
-**LANDING: side A lands the paving generator, first stage (campus paths), from 26 Dec 08:2x UTC, about 20 minutes**
+**LANDING: free**
 
 Who lands:
 
