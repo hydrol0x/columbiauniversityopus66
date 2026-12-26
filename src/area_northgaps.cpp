@@ -30,7 +30,8 @@ void faces(World& w) {
 }
 Own reg({}, faces, 0);
 }
-bool ownFloor(float x0, float y0, float x1, float y1) { const float x = (x0 + x1) / 2, y = (y0 + y1) / 2; const float tx = (x + 370.55f) * .99075f + (y - 459.1f) * .13572f, ty = (y - 459.1f) * .99075f - (x + 370.55f) * .13572f; if (std::fabs(tx) < 9.9f && ty > -31 && ty < -9) return true;      /* the steps and the porch of the tomb */ for (auto& b : BOX) if (x > b[0] && x < b[2] && y > b[1] && y < b[3]) return true; return false; }
+bool shopRoomAt(float x, float y);      // shops.cpp: the rooms behind the shop fronts have floors of their own
+bool ownFloor(float x0, float y0, float x1, float y1) { const float x = (x0 + x1) / 2, y = (y0 + y1) / 2; const float tx = (x + 370.55f) * .99075f + (y - 459.1f) * .13572f, ty = (y - 459.1f) * .99075f - (x + 370.55f) * .13572f; if (std::fabs(tx) < 9.9f && ty > -31 && ty < -9) return true;      /* the steps and the porch of the tomb */ for (auto& b : BOX) if (x > b[0] && x < b[2] && y > b[1] && y < b[3]) return true; return shopRoomAt(x, y); }
 void northGaps(World& w) {      // called by loadWorld when the other ground lies
     const vec2 c{-435.22f, 450.88f}, X{std::cos(1.4537f), std::sin(1.4537f)}, Y{-X.y, X.x}; auto l = [&](vec2 p) { const vec2 d = p - c; return vec2{d.x * X.x + d.y * X.y, d.x * Y.x + d.y * Y.y}; }; const vec4 box{-442.4f, 437.6f, -427.6f, 463.4f};
     fill(w, "rp_hex", box, [&](vec2 p) { return l(p).y < -4.0f; }); fill(w, "rp_grass", box, [&](vec2 p) { const vec2 q = l(p); return q.y >= -4.0f && (std::fabs(q.x) > 9.6f || q.y > 4.0f); });
