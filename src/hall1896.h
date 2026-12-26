@@ -8,6 +8,7 @@
 // cornice() and roof() run round the whole outline, which steps back between the end pavilions; porchDoric() is the campus
 // door. Window surrounds are instanced prototypes named h96_*, made once by kit().
 #pragma once
+#include "wallfit.h"
 #include "doorkit.h"
 #include "lettering.h"
 #include "rooms.h"
@@ -322,7 +323,7 @@ inline void porchDoric(World& w, const Spec& s, int k, float zGround) {
       b.tint = {30, 28, 27}; b.box({-dh, dy - .085f, top + .055f}, {dh, dy + .03f, dt}, M_PAINT, 8 | 32); ledge(b, -dh, dh, {{.0f, top + .050f}, {.012f, top + .056f}, {.020f, top + .070f}, {.046f, top + .086f}, {.050f, top + .098f}, {.0f, top + .106f}}, M_PAINT, dy - .085f); b.tint = st;
       w.put("notice_paper", fp(f, m - .385f, dy - .003f, s.zf + dt - 2.32f + .215f), f.yaw, 0, 0, {}, 1.f); w.put("notice_paper", fp(f, m + .36f, dy - .003f, s.zf + dt - 2.32f + .255f), f.yaw, 0, 0, {}, 1.25f); }
     b.box({-dh - .5f, by - .5f, low}, {dh + .5f, by + .5f, foot}, M_GRANITE, 8 | 16);      // one low sill
-    { const vec3 o{1.68f, -1.55f, zGround - s.zf}; b.tint = {26, 26, 27}; b.box({o.x - .075f, o.y - .075f, o.z - .1f}, {o.x + .075f, o.y + .075f, o.z + 1.22f}, M_PAINT, 16); b.box({o.x - .085f, o.y - .085f, o.z + 1.22f}, {o.x + .085f, o.y + .085f, o.z + 1.235f}, M_PAINT); b.tint = {120, 124, 128}; b.cyl({o.x - .075f, o.y, o.z + 1.03f}, {o.x - .083f, o.y, o.z + 1.03f}, .058f, .058f, 18, M_PAINT); b.tint = {34, 74, 190}; b.cyl({o.x - .083f, o.y, o.z + 1.03f}, {o.x - .092f, o.y, o.z + 1.03f}, .048f, .046f, 18, M_PAINT); b.tint = st; }      // the post with the blue button that opens the door (1446)
+    { const vec3 q = fp(f, m + 1.68f, -1.55f, zGround); wf::post(w, q, f.yaw - PI / 2, true); b.frame(fp(f, m, 0, s.zf), f.yaw); b.tint = st; }      // the post with the blue button that opens the door (1446)
     // entablature: straight over the block and brought forward over each column, then the balcony
     std::vector<vec2> P; auto pt = [&](float x, float y) { P.push_back({x, y}); }; float yo = cy - .36f, yi = by - .12f, r = .36f; pt(-bh, back + .04f); pt(-bh, yi); pt(-cu - r, yi); pt(-cu - r, yo); pt(-cu + r, yo); pt(-cu + r, yi); pt(cu - r, yi); pt(cu - r, yo); pt(cu + r, yo); pt(cu + r, yi); pt(bh, yi); pt(bh, back + .04f);
     run(b, P, false, {{-.02f, 4.47f}, {0, 4.47f}, {0, 4.60f}, {.025f, 4.61f}, {.025f, 4.76f}, {.055f, 4.77f}, {.055f, 4.83f}, {0, 4.84f}, {0, 5.40f}}, 0, L); std::vector<vec2> Q{{-bh, back + .04f}, {-bh, yi}, {-cu - r, yi}, {-cu - r, yo}, {cu + r, yo}, {cu + r, yi}, {bh, yi}, {bh, back + .04f}};

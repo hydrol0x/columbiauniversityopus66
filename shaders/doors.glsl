@@ -2,10 +2,11 @@
 // so the shader knows where hands reach (within a span of x = 0, at the height of a hand) and where shoes, mops and splashes do (the lowest hand's breadths).
 vec3 doorAt(vec3 l) { return l + vec3(0., 0., vI.y); }      // the stretched door of the kit has its origin in its middle, the others on the floor
 bool doorPart() { return vE.w > .9395 && vE.w < .9511; }
+bool metalPart() { return vE.w > .908 && vE.w < .919; }      // src/metaldoor.cpp: 232 stands, 233 lies, 234 an edge
 // p: place on the leaf, n: its normal there, both in the frame of the door. Leaves albedo, roughness, a tilt of the normal in that frame
 struct Skin { vec2 q; float along, across, lie, arris, hand, foot, px; };
 Skin skinOf(vec3 p, vec3 n) {
-    Skin s; float c = floor(vE.w * 255. + .5); s.lie = c == 241. ? 1. : 0.; s.arris = c == 242. ? 1. : 0.; vec3 a = abs(n); s.q = a.z > .72 ? p.xy : a.x > a.y ? p.yz : p.xz; s.px = length(fwidth(vP)) * .6 + 1e-5;
+    Skin s; float c = floor(vE.w * 255. + .5); s.lie = c == 241. || c == 233. ? 1. : 0.; s.arris = c == 242. || c == 234. ? 1. : 0.; vec3 a = abs(n); s.q = a.z > .72 ? p.xy : a.x > a.y ? p.yz : p.xz; s.px = length(fwidth(vP)) * .6 + 1e-5;
     s.along = s.lie > 0. ? s.q.x : s.q.y; s.across = s.lie > 0. ? s.q.y : s.q.x; float hx = p.x / .15, hz = (p.z - 1.13) / .30; s.hand = exp(-hx * hx - hz * hz) * (.45 + .75 * vnoise(s.q * vec2(11., 7.) + 5.));
     float e = p.z + .16 * (vnoise(s.q * vec2(9., 4.) + 31.) - .5); s.foot = smoothstep(.36, .0, e) * smoothstep(.36, .0, e); return s;
 }
@@ -45,4 +46,24 @@ void doorVarnish(vec3 p, vec3 n, float dist, inout vec3 alb, inout float rough, 
     float sm = vnoise(vec2(s.q.x * 22., s.q.y * 40.)); alb *= mix(1., .66 + .25 * sm, sat(s.hand) * near); rough = mix(rough, .30 + .22 * sm, .7 * sat(s.hand) * near);
     if (s.arris > 0. && dist < 14.) { float w = vnoise(s.q * 27.) * .6 + vnoise(s.q * 170.) * .4, bare = smoothstep(.56 - .2 * s.hand, .74, w); alb = mix(alb, alb * 1.7 + vec3(.020, .013, .007), bare * near); rough = mix(rough, .55, bare * near); }
     float dirt = s.foot * (.45 + .4 * vnoise(s.q * vec2(9., 11.))), sp = splashes(s, p.z) * step(p.z, .34) * sat(1.6 - s.px * 900.); alb = mix(alb, vec3(.115, .103, .088), sat(dirt * .40 + sp * .40 + sat(n.z * 1.6 - .5) * .30)); rough = clamp(rough + .28 * dirt + .2 * sp + .3 * sat(n.z), .2, .92); thinArris(s, rough, ao);
+}
+// Extruded aluminium, anodised or powder coated, and painted steel sheet: smooth and satin, hardly any line of the die along the member, and everything that people and weather leave on it. Pale metal goes grey under hands, dark metal greasy.
+void doorMetal(vec3 p, vec3 n, vec3 gN, vec3 tint, float dist, inout vec3 alb, inout float rough, inout float metal, inout vec3 N, inout float ao) {
+    Skin s = skinOf(p, n); float lum = dot(tint, vec3(.3, .59, .11)), pale = ramp(.05, .22, lum), near = ramp(11., 4., dist), hol = 1. - vE.z, side = step(abs(n.z), .5); metal = 0.;
+    vec2 w = floor(vP.xy * .5); float id = hash12(w + 5.); vec2 q = s.q + id * 7.; alb = tint * (.93 + .09 * vnoise(q * 1.3) + .05 * (vnoise(q * vec2(9., 3.)) - .5));
+    float f = sat(1.5 - s.px * 700.), g = sat(1.5 - s.px * 120.); vec2 b = vec2(s.across * 640. + id * 40., s.along * 1.1); float r0 = vnoise(b), d1 = vnoise(b + vec2(.6, 0.)) - r0; vec2 t = vec2(d1 * .022 * f, 0.); if (s.lie > 0.) t = t.yx; t += (vec2(vnoise(q * 3.1 + vec2(.4, 0.)), vnoise(q * 3.1 + vec2(0., .4))) - vnoise(q * 3.1)) * .010;      // sheet and sections are never quite flat: what they mirror wavers
+    rough = .37 + .05 * (r0 - .5) * f + .07 * (vnoise(q * vec2(5., 2.3)) - .5) + .03 * s.lie; ao *= mix(1., .50, hol * hol);
+    // rain that ran down with the dust of the wall in it: narrow, long, paler or darker than the metal
+    float run = smoothstep(.56, .86, vnoise(vec2(q.x * 41., q.y * .9))) * .6 + smoothstep(.62, .9, vnoise(vec2(q.x * 113., q.y * 1.7 + 3.))) * .4; run *= side * (.35 + .65 * vnoise(q * vec2(3., .8) + 11.)); alb = mix(alb, mix(alb + vec3(.020, .019, .017), alb * vec3(.80, .78, .74), pale), .42 * run * g); rough += .07 * run;
+    alb = mix(alb, mix(vec3(.050, .046, .040), vec3(.12, .108, .090), pale), .55 * smoothstep(.10, .60, hol) * (.45 + .55 * vnoise(q * 60.)));      // black dirt in the grooves
+    if (dist < 16.) {
+        float smear = vnoise(vec2(q.x * 26. + 4. * vnoise(q * 9.), q.y * 38.)), hand = sat(s.hand * (.5 + .9 * smear)) * near; alb = mix(alb, mix(alb + vec3(.012, .011, .009), alb * vec3(.66, .63, .58), pale), .62 * hand); rough = mix(rough, .29 + .24 * smear, .7 * hand);
+        // rubber of soles and wheels: short dark arcs, mostly within a foot of the floor
+        float low = smoothstep(.52, .06, p.z); vec2 c = floor(q / vec2(.085, .040)), h = hash22(c + 13.7); if (h.x < .05 + .34 * low) { vec2 v = q - (c + .5) * vec2(.085, .040); float bend = (h.y - .5) * 9., u = v.y - v.x * (h.y - .5) * 1.1 + bend * v.x * v.x - .008 * (h.y - .5), wd = mix(.0004, .0030, h.y * h.y); float k = clamp((wd - abs(u)) / max(s.px, .0004) + .5, 0., 1.) * min(1., 2. * wd / s.px) * smoothstep(.040, .012, abs(v.x)) * (.35 + .65 * vnoise(q * vec2(140., 60.))); alb = mix(alb, vec3(.030, .029, .028), .62 * k * near * low); }
+        c = floor(q / vec2(.11, .052)); h = hash22(c + 611.3); if (h.x < .07 + .18 * low + .20 * s.hand) { vec2 v = q - (c + .5) * vec2(.11, .052); float u = v.y - v.x * (h.y - .5) * 1.6, wd = .00018; alb += near * mix(.030, .10, pale) * clamp((wd + s.px * .5 - abs(u)) / s.px, 0., 1.) * min(1., 2. * wd / s.px) * smoothstep(.050, .018, abs(v.x)); }      // scratches
+        if (s.arris > 0.) { float e = vnoise(vec2(q.x + q.y, q.x - q.y) * 37.) * .6 + vnoise(q * 210.) * .4, bare = smoothstep(.70 - .22 * s.hand - .20 * low, .84 - .20 * s.hand - .16 * low, e); alb = mix(alb, vec3(.38, .38, .37), bare * .7 * near); rough = mix(rough, .36, bare); }
+        c = floor(q / .034); h = hash22(c + 301.7); vec2 k2 = hash22(c * 1.3 + 77.); if (h.x < .015 + .10 * low) { float R = mix(.0006, .0040, k2.y * k2.y), d = length(q - (c + mix(vec2(.2), vec2(.8), k2)) * .034) + (vnoise(q * 400.) - .5) * R; float chip = clamp((R - d) / max(s.px, .0003) + .5, 0., 1.) * min(1., R / s.px); alb = mix(alb, h.y < .6 ? vec3(.30, .30, .29) : vec3(.075, .070, .064), .7 * chip * near); }
+    }
+    float dirt = s.foot * (.35 + .55 * vnoise(q * vec2(12., 10.))) * (.6 + .7 * vnoise(q * 5.)), sp = splashes(s, p.z) * step(p.z, .34) * sat(1.6 - s.px * 900.); alb = mix(alb, vec3(.135, .120, .100), sat(dirt * .55 + sp * .34 + sat(n.z * 1.6 - .5) * .45)); rough = clamp(rough + .30 * dirt + .15 * sp + .3 * sat(n.z), .2, .9);
+    thinArris(s, rough, ao); N = normalize(gN + doorTurn(skinTilt(n, t)) * near);
 }

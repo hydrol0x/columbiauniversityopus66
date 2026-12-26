@@ -1,5 +1,6 @@
 // Alfred Lerner Hall and Carman Hall, the sloping passage between Lerner and Furnald, and what stands on it.
 // Sizes were measured on the walking tour (1792-1848 s entrance, 1950-2032 s glass wall) against the surveyed shells.
+#include "metaldoor.h"
 #include "rooms.h"
 #include "campus.h"
 #include "railkit.h"

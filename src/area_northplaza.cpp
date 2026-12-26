@@ -1,6 +1,8 @@
 // The plaza over the gymnasium, between Havemeyer, Uris, Schapiro and Pupin: planting beds behind broad granite kerbs, the lift house, the ramp and the sunken way
 // to the fitness centre, garden walls, furniture. Levels and outlines from the city's 2017 lidar and the leaf-off aerial, faces and colours from the walking tour
 // (seconds 464 to 540). Paving, soil and stairs are authored in tools/campus_layout.py.
+#include "wallfit.h"
+#include "metaldoor.h"
 #include "bend.h"
 #include "print.h"
 #include "railkit.h"
@@ -123,7 +125,12 @@ void liftHouse(World& w) {
     for (int c = 0; c < 9; c++) { const float z = 47.04f + c * .31f, zt = std::min(z + .31f, 49.9f); for (float u = c % 2 ? .31f : .62f; u < 4.5f; u += .62f) { if (u < x1 - x0 - .1f) quadW(w, {x0 + u, y0 - .003f, z}, {x0 + u + .009f, y0 - .003f, z}, {x0 + u + .009f, y0 - .003f, zt}, {x0 + u, y0 - .003f, zt}, M_SASH, {188, 188, 188}); quadW(w, {x1 + .003f, y0 + u, z}, {x1 + .003f, y0 + u + .009f, z}, {x1 + .003f, y0 + u + .009f, zt}, {x1 + .003f, y0 + u, zt}, M_SASH, {188, 188, 188}); } }
     boxW(w, {x0 - .05f, y0 - .10f, 49.90f}, {x1 + 1.0f, y1 + 1.0f, 50.17f}, M_PAINT, {44, 32, 30}); boxW(w, {x0 + .1f, y0 + .1f, 49.86f}, {x1 + .85f, y1 + .85f, 49.90f}, C, {120, 112, 108}); boxW(w, {x0, y0 + .02f, 50.17f}, {x1, y1, 51.42f}, M_BRICK_RED, MR, 16); boxW(w, {x0 - .03f, y0 - .02f, 51.42f}, {x1 + .03f, y1 + .03f, 51.52f}, M_SASH, {74, 56, 56});
     // its doors face the plaza on the north, under the canopy
-    boxW(w, {-61.6f, y1 - .02f, 47.05f}, {-59.6f, y1 + .03f, 49.35f}, M_ALU, {150, 152, 156}); boxW(w, {-60.62f, y1 + .02f, 47.05f}, {-60.58f, y1 + .04f, 49.35f}, M_DARK, {}); boxW(w, {-59.35f, y1, 48.0f}, {-59.2f, y1 + .03f, 48.3f}, M_ALU, {190, 192, 196}); boxW(w, {-60.8f, y1 + .4f, 49.84f}, {-60.4f, y1 + .7f, 49.87f}, M_LAMPGLOW, {}); light(w, {-60.6f, y1 + .55f, 49.7f}, WARM, 420, 5);
+    { md::Spec d; d.name = "np_lift"; d.w = 1.88f; d.h = 2.24f; d.frame = .06f; d.fy = .04f; d.fd = .05f; d.tint = {92, 95, 98}; d.trim = {84, 87, 90}; d.ware = md::LEVER; d.kick = .25f; d.drip = true; d.closer = false; md::put(w, d, {-60.6f, y1 + .012f, 47.045f}, PI); } wf::box(w, {-59.28f, y1, 48.15f}, PI, .17f, .30f, .085f, {150, 153, 155}, 1.0f); 
+    {   auto& m = w.st; m.frame({0, 0, 0}); const vec3 o{-60.6f, y1 + .55f, 0}; m.tint = {120, 122, 124}; m.lathe({{0, 49.862f}, {.128f, 49.862f}, {.128f, 49.838f}, {.150f, 49.830f}, {.154f, 49.842f}, {.154f, 49.862f}}, 28, o, M_ALU); m.lathe({{.154f, 49.861f}, {.154f, 49.842f}, {.150f, 49.830f}, {.128f, 49.838f}}, 28, o, M_ALU); m.tint = {}; m.lathe({{0, 49.826f}, {.070f, 49.829f}, {.118f, 49.838f}, {.128f, 49.846f}}, 28, o, M_LAMPGLOW);      // a flat round lamp with a rim
+        m.tint = {78, 62, 58}; for (int e = 0; e < 4; e++) { const float a0 = x0 - .05f, a1 = x1 + 1.0f, b0 = y0 - .10f, b1 = y1 + 1.0f, t = .012f; m.box({e == 1 ? a1 : a0 - t, e == 2 ? b1 : b0 - t, 50.10f}, {e == 3 ? a0 : a1 + t, e == 0 ? b0 : b1 + t, 50.185f}, M_PAINT); }      // the folded edge of the roof, a second shadow under it
+        m.tint = {34, 26, 25}; m.box({x0 + .02f, y1 + .84f, 49.872f}, {x1 + .84f, y1 + .85f, 49.90f}, M_PAINT); m.tint = {120, 122, 124}; m.box({x0 - .012f, y0 - .012f, 46.6f}, {x1 + .012f, y0, 47.14f}, M_ALU, 16); m.box({x1, y0 - .012f, 46.6f}, {x1 + .012f, y1, 47.14f}, M_ALU, 16);      // sheet metal round its foot
+        m.tint = {}; }
+    light(w, {-60.6f, y1 + .55f, 49.7f}, WARM, 420, 5);
 }
 // The equatorial sundial in the middle of the ring: half a cylinder of bronze whose axis points at the pole, a round arm from its noon line to the axis and a thin rod along it;
 // it stands with a flanged foot on a rough grey stone, and that on a drum of pink granite. Camera solved on the owner's photograph; heights and turn to 2 px of it, and against 516 and 518
