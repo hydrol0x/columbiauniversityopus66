@@ -82,7 +82,7 @@ bool loadWorld(World& w) {
     correctTrees(w.trees);
     auto& SR = w.feat["stairs"]; for (size_t k = 0; k < SR.size(); k++) { auto& q = SR[k]; World::StairR r; for (int i = 0; i < 4; i++) r.r[i] = q["r"][i].f(); r.d = q["d"].s[0]; for (int i = 0; i < 2; i++) { r.a[i] = q["a"][i].f(); r.b[i] = q["b"][i].f(); } w.stairR.push_back(r); }
     // the paving round John Jay Hall was drawn up to a metre too wide: bring its street edge, and the pavement below it, back to the walls
-    for (auto& kv : w.ground) for (auto& t : kv.second) for (vec3* p : {&t.a, &t.b, &t.c}) { if (std::fabs(p->y + 262) < .03f && p->x > 53.9f && p->x < 117.95f) p->y = -260.6f; if (std::fabs(p->x - 117.9f) < .03f && p->y > -262.1f && p->y < -237) p->x = 117.1f; if (std::fabs(p->x - 117.9f) < .03f && std::fabs(p->y - 135) < .1f && p->z > 45) p->x = 117.0f; if (std::fabs(p->x + 54.7f) < .02f && p->y > 101.f && p->y < 122.45f && p->z < 46.5f) p->x = -54.80f; }      // (the last: the edge of the campus floor stood out of the set-back foot of Computer Science)
+    for (auto& kv : w.ground) for (auto& t : kv.second) for (vec3* p : {&t.a, &t.b, &t.c}) { if (std::fabs(p->y + 262) < .03f && p->x > 53.9f && p->x < 117.95f) p->y = -260.6f; if (std::fabs(p->x - 117.9f) < .03f && p->y > -262.1f && p->y < -237) p->x = 117.1f; if (std::fabs(p->x - 117.9f) < .03f && std::fabs(p->y - 135) < .1f && p->z > 45) p->x = 117.0f; if (std::fabs(p->x + 54.7f) < .02f && p->y > 101.f && p->y < 122.45f && p->z < 46.5f) p->x = -54.80f; if (std::fabs(p->y - 8) < .01f && p->x > 72.85f && p->x < 102.05f && p->z > 45.2f && p->z < 46.2f) p->y = 7.55f; }      // (the floor of the chapel stood out ten centimetres before its north wall, with a face of brick; before that: the edge of the campus floor stood out of the set-back foot of Computer Science)
     riversideLoad(w); morningsideLoad(w); grantGround(w); sakuraGround(w); zebraGround(w);
     r = Reader(); if (!getenv("NOMEND") && readAny("mend", r.d)) for (int n = r.get<int>(); n-- > 0;) { auto& g = w.ground[r.str()]; for (int k = r.get<int>(); k-- > 0;) { SurfTri q; for (vec3* p : {&q.a, &q.b, &q.c}) *p = r.get<vec3>(); g.push_back(q); } }      // patches where two cooks leave a gap (tools/street_corners.py)
     if (const char* f = getenv("GROUNDDUMP")) if (FILE* o = fopen(f, "wb")) { for (auto& kv : w.ground) { fprintf(o, "%s %d\n", kv.first.c_str(), int(kv.second.size())); for (auto& t : kv.second) for (vec3 p : {t.a, t.b, t.c}) { const float v[3] = {p.x, p.y, p.z}; fwrite(v, 4, 3, o); } } fclose(o); }      // the finished ground of all cooks together, for tools/street_corners.py
@@ -147,15 +147,26 @@ void jointStyle(Mesh& m) {
     for (auto& v : m.v) if ((v.mat == M_LIMESTONE || v.mat == M_TERRACOTTA || v.mat == M_PALESTONE || v.mat == M_MARBLE) && v.ex[3] > 5) { bool o = false; for (auto& b : open) o |= v.p.x > b.x0 && v.p.x < b.x1 && v.p.y > b.y0 && v.p.y < b.y1 && v.p.z < b.z1; v.ex[1] = uint8_t((v.ex[1] & 254) | int(o)); }
 }
 // Copings and kerbs of granite are laid in long stones: note on every long narrow face which way it runs, so that the shader can joint it (slabAt in stone.glsl).
+// The code is found for a whole face, not for each triangle: the two halves of a coping with mitred ends have other longest sides, and between corners with different codes the joints ran askew.
 void longStones(Mesh& m) {
-    for (size_t k = 0; k + 2 < m.i.size(); k += 3) {
-        Vtx* t[3] = {&m.v[m.i[k]], &m.v[m.i[k + 1]], &m.v[m.i[k + 2]]}; if (t[0]->mat != M_GRANITE && t[0]->mat != M_PINKGRANITE && t[0]->mat != M_GRANITE_PALE) continue; if (t[0]->ex[3] || t[1]->ex[3] || t[2]->ex[3] || t[0]->ex[2] < 2 || t[0]->ex[1] == 255) continue;      // 255: the model draws its own joints
-        vec3 e[3] = {t[1]->p - t[0]->p, t[2]->p - t[1]->p, t[0]->p - t[2]->p}; int code = 0;
-        if (std::fabs(unpackN(t[0]->n).z) > .72f) {        // the longest edge of a halved rectangle is its diagonal: the next one runs along the stone
-            std::sort(e, e + 3, [](vec3 a, vec3 b) { return length(a) > length(b); }); float L = length(e[1]), s = length(e[2]); if (L > s * 2.2f && (L > 1.6f || s < .23f)) { float a = std::fmod(std::atan2(e[1].y, e[1].x) + PI * 2.25f, PI); code = 1 + int(a / PI * 253 + .5f); }
-        } else { float L = 0, h = 0; for (auto& q : e) L = std::max(L, length(vec2{q.x, q.y})), h = std::max(h, std::fabs(q.z)); if (h < 1.35f && (L > 1.6f || (h < .3f && L > .4f))) code = 128; }
-        if (code) for (auto* v : t) v->ex[1] = uint8_t(code);
+    size_t faces = 0; auto of = [&](size_t t, int c) -> Vtx& { return m.v[m.i[t * 3 + size_t(c)]]; }; std::vector<uint32_t> id; std::vector<std::pair<uint32_t, uint32_t>> ed;
+    for (size_t t = 0, n = m.i.size() / 3; t < n;) {
+        const int mat = of(t, 0).mat; if (mat != M_GRANITE && mat != M_PINKGRANITE && mat != M_GRANITE_PALE) { t++; continue; }
+        id.assign({m.i[t * 3], m.i[t * 3 + 1], m.i[t * 3 + 2]}); size_t e = t + 1; auto has = [&](uint32_t v) { return std::find(id.begin(), id.end(), v) != id.end(); }; const uint32_t nrm = of(t, 0).n;
+        for (; e < n && e - t < 64; e++) { bool share = false, flat = true; for (int c = 0; c < 3; c++) { share |= has(m.i[e * 3 + size_t(c)]); flat &= of(e, c).n == nrm && of(e, c).mat == mat; } if (!share || !flat) break; for (int c = 0; c < 3; c++) if (!has(m.i[e * 3 + size_t(c)])) id.push_back(m.i[e * 3 + size_t(c)]); }
+        bool free = true; for (uint32_t v : id) { const Vtx& q = m.v[v]; free &= !q.ex[3] && q.ex[2] >= 2 && q.ex[1] != 255; }      // 255: the model draws its own joints
+        if (free) {
+            ed.clear(); for (size_t k = t; k < e; k++) for (int c = 0; c < 3; c++) { const uint32_t a = m.i[k * 3 + size_t(c)], b = m.i[k * 3 + size_t((c + 1) % 3)]; auto r = std::find(ed.begin(), ed.end(), std::make_pair(b, a)); if (r != ed.end()) { *r = ed.back(); ed.pop_back(); } else ed.push_back({a, b}); }      // the outline
+            int code = 0; if (std::fabs(unpackN(nrm).z) > .72f) {
+                vec2 d{1, 0}; float best = 0; for (auto& q : ed) { const vec3 w = m.v[q.second].p - m.v[q.first].p; const float l = std::hypot(w.x, w.y); if (l > best) best = l, d = {w.x / l, w.y / l}; }
+                float a0 = 1e9f, a1 = -1e9f, b0 = 1e9f, b1 = -1e9f; for (uint32_t v : id) { const vec3& p = m.v[v].p; const float a = p.x * d.x + p.y * d.y, b = -p.x * d.y + p.y * d.x; a0 = std::min(a0, a); a1 = std::max(a1, a); b0 = std::min(b0, b); b1 = std::max(b1, b); }
+                const float L = a1 - a0, s = b1 - b0; if (L > s * 2.2f && (L > 1.6f || s < .23f)) { const float a = std::fmod(std::atan2(d.y, d.x) + PI * 2.25f, PI); code = 1 + int(a / PI * 253 + .5f); }
+            } else { float L = 0, h = 0; for (auto& q : ed) { const vec3 w = m.v[q.second].p - m.v[q.first].p; L = std::max(L, std::hypot(w.x, w.y)); h = std::max(h, std::fabs(w.z)); } if (h < 1.35f && (L > 1.6f || (h < .3f && L > .4f))) code = 128; }
+            if (code) { faces++; for (uint32_t v : id) m.v[v].ex[1] = uint8_t(code); }
+        }
+        t = e;
     }
+    fprintf(stderr, "long stones: %zu faces\n", faces);
 }
 // Riverside Park: everything between Riverside Drive's western sidewalk and the river, plus the green around Grant's Tomb
 static Mat parkland(float x, float y) {
@@ -193,10 +204,11 @@ static void streetFoot(World& w) {
     w.buildGroundIndex();
 }
 void groundPatches(World& w);                // area_patches.cpp
+void softEdges(World& w);                    // rounded corners and wandering lines between lawn, beds and earth (soft_edges.cpp)
 void edgingGround(World& w);                 // strips, kerbs and borders between the surfaces (area_edging.cpp)
 void buildGround(World& w) {
     streetFoot(w); groundPatches(w); subwayHoles(w); if (!gHoles.empty()) for (auto& kv : w.ground) { std::vector<SurfTri> o; o.reserve(kv.second.size()); for (auto& t : kv.second) { bool done = false; for (auto& h : gHoles) { if (std::fabs(t.a.x - h.c.x) > 60 || std::fabs(t.a.y - h.c.y) > 60) continue; bool hit; auto r = cutHole(h, {t.a, t.b, t.c}, hit); if (!hit) continue; for (auto& p : r) for (size_t i = 1; i + 1 < p.size(); i++) { SurfTri s = t; s.a = p[0]; s.b = p[i]; s.c = p[i + 1]; if (length(cross(s.b - s.a, s.c - s.a)) > 1e-4f) o.push_back(s); } done = true; break; } if (!done) o.push_back(t); } kv.second.swap(o); }
-    edgingGround(w); MeshBuilder& b = w.st; b.frame({0, 0, 0});
+    edgingGround(w); softEdges(w); MeshBuilder& b = w.st; b.frame({0, 0, 0});
     static const std::map<std::string, Mat> SM = {{"road", M_ASPHALT}, {"sidewalk", M_SIDEWALK}, {"curb", M_GRANITE}, {"brick", M_HERRINGBONE}, {"hex", M_HEX}, {"granite", M_GRANITE}, {"limestone", M_JURA}, {"pinkgranite", M_PINKGRANITE}, {"lawn", M_LAWN}, {"ivy", M_IVY}, {"mulch", M_MULCH}, {"gravel", M_GRAVEL},
         {"concrete", M_SLAB}, {"playcourt", M_ASPHALT}, {"courtslab", M_SLAB}, {"bedsoil", M_LITTER}, {"greywalk", M_AGGREGATE}, {"pupinpav", M_DECKBRICK}, {"deckew", M_ASPHBLOCK}, {"platex", M_ASPHBLOCK}, {"platey", M_ASPHBLOCK}, {"bluestone", M_PAVER}, {"flagstone", M_ASPHALT}, {"blacktop", M_ASPHALT}, {"panel", M_SLAB}, {"plaza", M_ASPHBLOCK}, {"parkgrass", M_LAWN}, {"parkpath", M_HEX}, {"hexpale", M_HEXPALE}, {"water", M_WATER}, {"yard", M_SLAB}, {"median", M_IVY}, {"crosswalk", M_ROADPAINT}, {"paint", M_ROADPAINT}, {"courtbrick", M_BRICK_HALL}, {"palestone", M_JURA}, {"deckbrick", M_DECKBRICK}, {"bandx", M_DECKBRICK}, {"bandy", M_DECKBRICK}, {"bandr", M_DECKBRICK}, {"sett", M_SETT}, {"tanpaver", M_TANPAVER}, {"aggregate", M_AGGREGATE}, {"plazabrick", M_PLAZABRICK}, {"leafbed", M_LEAFBED}, {"litter", M_LITTER}, {"closedrive", M_ASPHALT}, {"lanebrick", M_DECKBRICK}, {"courtpav", M_PAVER}};
     std::unordered_map<uint64_t, std::pair<int, std::pair<vec3, vec3>>> edge; std::vector<std::array<vec3, 4>> step, tall;      // step: an edge two surfaces share in plan but not in height, the upper one first
@@ -220,7 +232,7 @@ void buildGround(World& w) {
     b.tint = {};
     { void groundRims(World&, MeshBuilder&); groundRims(w, b); }
     { void streetKerbs(World&, MeshBuilder&); streetKerbs(w, b); }      // kerbstones.cpp
-    b.tint = {235, 232, 226}; for (auto& q : step) { vec2 d = normalize(vec2{q[1].x - q[0].x, q[1].y - q[0].y}); vec3 in{-d.y * .002f, d.x * .002f, 0}, dn{0, 0, -.10f}; b.quad(q[2] + in + dn, q[3] + in + dn, q[1] + in, q[0] + in, M_GRANITE); }
+    b.tint = {235, 232, 226}; for (auto& q : step) { vec2 d = normalize(vec2{q[1].x - q[0].x, q[1].y - q[0].y}); vec3 in{-d.y * .009f, d.x * .009f, 0}, dn{0, 0, -.10f}; b.quad(q[2] + in + dn, q[3] + in + dn, q[1] + in, q[0] + in, M_GRANITE); }
     // where the drop is higher there is nearly always a wall; behind it, or where it stops short, this face keeps the sky out. It leans, so that it lies in the plane of no wall
     for (auto& q : tall) { vec2 d = normalize(vec2{q[1].x - q[0].x, q[1].y - q[0].y}); { const float x = (q[0].x + q[1].x) / 2, y = (q[0].y + q[1].y) / 2; if (x > -55.4f && x < -54.2f && y > 98.7f && y < 123.f) continue; if (q[0].z > 45 && x > 30.35f && x < 118.6f && y > 197.8f && y < 199.2f) continue; /* they stood before the recessed windows and the door of Mudd on 120th Street */ }      /* cellar windows of Havemeyer's wing: its own wall goes down there */ if (overDeck((q[0].x + q[1].x) / 2, (q[0].y + q[1].y) / 2) || std::max(q[0].z - q[2].z, q[1].z - q[3].z) > 14) continue; vec3 in{-d.y * .03f, d.x * .03f, -.004f}, dn{-d.y * .004f, d.x * .004f, -.05f}; const size_t v0 = b.v.size(); b.quad(q[2] + dn, q[3] + dn, q[1] + in, q[0] + in, M_GRANITE); for (size_t v = v0; v < b.v.size(); v++) b.v[v].ex[3] = 60; }
     // terrace skirts: any campus paving edge standing above what lies just outside it becomes a stone face
@@ -230,7 +242,7 @@ void buildGround(World& w) {
         for (int i = 0; i < n; i++) {
             vec3 a = mix(A, B, float(i) / n), c = mix(A, B, float(i + 1) / n); float e0 = std::min(.03f, L * .2f); vec2 pa{a.x + o.x * .06f + d.x * e0, a.y + o.y * .06f + d.y * e0}, pc{c.x + o.x * .06f - d.x * e0, c.y + o.y * .06f - d.y * e0};
             float za = w.groundZ(pa.x, pa.y), zc = w.groundZ(pc.x, pc.y); if (a.x > -55.f && a.x < -48.9f && a.y > 99.1f && a.y < 122.4f && a.z < 47) continue;      /* the walls of the way to the fitness centre: area_dodgegym.cpp */ if (a.z > 45 && a.x > 30.35f && a.x < 118.6f && a.y > 197.8f && a.y < 199.2f && c.y > 197.8f) continue; /* the street front of Mudd: b_muddhall.cpp */ if (a.z > 47.5f && std::min(za, zc) < 44 && a.x > 116.3f && a.x < 148.7f && a.y > -71.5f && a.y < -12.9f) continue; if (a.z > 47.5f && a.z - za > 2.5f && a.y > -14.6f && a.y < 52.5f && a.x > 148 && a.x < (a.y > 23 ? 226.5f : 204.f)) continue; if (a.z > 47.5f && a.x > 214.2f && a.x < 281.5f && a.y > -33 && a.y < 36) continue; if (a.z > 47.9f && a.x > 148.4f && a.x < 208.9f && a.y > -90.2f && a.y < -28.7f && (a.x > 208.4f || a.y < -67)) continue;      /* walls of their own: b_eastcampus.cpp, b_law.cpp */ if (a.z - za < .035f && c.z - zc < .035f) continue; za = std::min(za, a.z); zc = std::min(zc, c.z); if (a.z - za > 14 || (a.x < -54.2f && a.x > -55.2f && c.x < -54.2f && std::max(a.y, c.y) > 101.f && std::max(a.y, c.y) < 119.05f)) continue; { bool owned(int); if (a.z > 45.9f && a.z < 46.5f && a.z - za > 2 && a.x > 31 && a.x < 118.6f && a.y > 173.1f && a.y < 199.1f && c.x > 31 && c.y > 173.1f && owned(1084474)) continue; }      // Mudd's podium has walls of its own, and a doorway in them
-            const vec3 in{-o.x * .002f, -o.y * .002f, 0};      // behind the edge by 2 mm: many a wall was built in just this plane, and hides it
+            const vec3 in{-o.x * .009f, -o.y * .009f, 0};      // behind the edge by 9 mm: many a wall was built in just this plane and hides it, and the split faces of the kerbs run in and out by 6 (2 mm let pale triangles show through them)
             b.quad(vec3{a.x, a.y, za - .06f} + in, vec3{c.x, c.y, zc - .06f} + in, c + in, a + in, M_GRANITE); if (std::max(a.z - za, c.z - zc) > 1.3f) for (size_t q = b.v.size() - 4; q < b.v.size(); q++) b.v[q].ex[3] = 60;      // coursed when tall
         }
     }

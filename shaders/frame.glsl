@@ -43,6 +43,8 @@ layout(std140) uniform Frame {
 #ifndef DMIN
 #define DMIN 0
 #endif
+// Through a long lens (zoom) things are treated as if one stood nearer by as much, so that fine wear shows; 1.664: the 62 degrees one walks with. src/render.cpp chooses the programs by the same measure.
+#define NEARER min(1., 1.664 / uProj[1][1])
 #if TIER < 1
 #define UPTO(d) (dist < d)      // a telephone draws near and far with one program, the one of the farthest band (stillProg in render.cpp): there DMIN only says that there is no relief
 #else

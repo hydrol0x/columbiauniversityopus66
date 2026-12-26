@@ -28,7 +28,6 @@ void siltOn(int mat, vec2 p, float px, float jt, bool laid, vec3 face, Foot f, i
         float lie2 = s.r * .55 + a * .52 + b * .34 + c * .14, full = smoothstep(.60, .86, lie2 - .06 * feet), pale = smoothstep(.60, .70, sn(p * .83 + 90.) * .62 + b * .20 + c * .18) * full, high = smoothstep(63., 60., abs(p.x + .5)) * (IS(PLAZAB) ? 0. : smoothstep(-64., -60., p.y)) * smoothstep(14., 6., p.y), dry = smoothstep(.62, .30, s.a), wet = smoothstep(.62, .90, s.a * .95 + (b - .5) * .7 + (c - .5) * .35 - .12 * feet), dirt = smoothstep(.40, .85, s.g + (c - .5) * .6);
         vec3 sand = mix(vec3(.225, .190, .148), vec3(.300, .265, .215), g) * (.72 + .56 * d), soil = vec3(.072, .055, .040) * (.6 + .8 * g), moss = mix(vec3(.040, .054, .018), vec3(.078, .096, .034), g) * (.6 + .8 * d);
         if (IS(HEXP) || IS(HEXPL)) pale = wet = 0.;      // the joints of the hexagons stay thin and dark, without moss (tour 52, 58, feb21 613)
-        else if (f.h > .04) pale = max(pale, .8 * smoothstep(.40, .22, f.d + .25 * (b - .5)));      // the border courses along a kerb are the ones filled with pale sand
         if (IS(PLAZAB)) pale = 0.;      // Low Plaza: dark joints between the slabs (sept 1806, kid 182 and 188)
         // the walks round Low, from the head of the steps on, were swept full of pale sand; it stays where the sky is open and is gone in the shade, where the joints are dark and damp (film of early autumn, 628, 660, 1716, 1780; dark: 308, 436, 1140, 1364, 1684)
         if (!(IS(HEXP) || IS(HEXPL))) { float swept = high * smoothstep(.22, .40, a * .5 + b * .3 + c * .2 + .25 * s.r); pale = max(pale, swept) * dry; full = max(full, swept * dry); alb *= 1. - .30 * jt * mid * (1. - dry) * (1. - wet); }
@@ -44,7 +43,7 @@ void siltOn(int mat, vec2 p, float px, float jt, bool laid, vec3 face, Foot f, i
     // earth and chips thrown out of the beds, sand grains where silt lies, gum and drips where people stand
     if (fine > 0.) {
         float e = s.g * s.g * (1. - .4 * feet); alb = mix(alb, mix(vec3(.060, .045, .033), vec3(.150, .112, .075), c) * (.6 + .8 * g), .8 * fine * crumbs(p + 5.3, .10 * e + .025 * s.r, px));
-        float gr = smoothstep(.70, .86, g) * veil * fine; alb = mix(alb, silt * 1.5, .35 * gr);
+        float gr = smoothstep(.70, .86, g) * veil * fine; alb = mix(alb, silt * (laid ? 1.15 : 1.5), (laid ? .12 : .35) * gr);
     }
     if (px < .03 && stand > 0.) { float w = spots(p + 1.7, .31, .009, .021, .55 * stand, px) * .34 + spots(p + 9.4, .57, .03, .10, .45 * stand, px) * .16; alb *= 1. - w; rough *= 1. - .3 * w; }
     // moss skin on ground that never dries
@@ -52,9 +51,9 @@ void siltOn(int mat, vec2 p, float px, float jt, bool laid, vec3 face, Foot f, i
     // salt from December to March, most in February: at the foot of walls and steps, in the joints of brick (feb21 759), as grains on it (419) and as a pale bloom in the middle of the hexagons (613)
     float day = uYear.x * 365., frost = (day > 200. ? .55 * smoothstep(338., 350., day) : (.55 + .45 * smoothstep(5., 30., day)) * (1. - smoothstep(68., 84., day))) * (1. - WET);
     if (frost > 0. && mid > 0.) {
-        float at = smoothstep(.40, .0, f.d) * step(.03, f.h) + smoothstep(.55, .95, s.r) * .5, z = smoothstep(.50, .72, a * .5 + b * .3 + c * .2), seam = (pour || stone) && f.h > .03 ? exp(-max(f.d - .006, 0.) * 70.) * smoothstep(.40, .62, sn(p * 1.1 + 5.) * .7 + c * .3) : 0.; vec3 SALT = vec3(.52, .52, .50);
-        alb = mix(alb, SALT, .55 * frost * mid * seam); alb = mix(alb, SALT, frost * mid * z * (at + .45) * (.62 * jt * (IS(HEXP) || IS(HEXPL) ? .1 : 1.) + .13 * smoothstep(.45, .8, d)));
-        if (px < .012) alb = mix(alb, SALT * 1.2, .8 * frost * spots(p + 3.9, .11, .0012, .0034, .9 * z * min(at + .6, 1.) * (road ? .3 : 1.), px));
+        float at = smoothstep(.40, .0, f.d) * step(.03, f.h) + smoothstep(.55, .95, s.r) * .5, z = smoothstep(laid ? .53 : .50, laid ? .80 : .72, a * .5 + b * .3 + c * .2), seam = (pour || stone) && f.h > .03 ? exp(-max(f.d - .006, 0.) * 70.) * smoothstep(.40, .62, sn(p * 1.1 + 5.) * .7 + c * .3) : 0.; vec3 SALT = vec3(.52, .52, .50);
+        alb = mix(alb, SALT, .55 * frost * mid * seam); alb = mix(alb, SALT, frost * mid * z * (at + .45) * (.20 * jt * (IS(HEXP) || IS(HEXPL) ? .1 : 1.) + (laid ? .040 * smoothstep(.30, .90, c * .5 + d * .3 + g * .2) : .10 * smoothstep(.30, .95, d * .8 + g * .2))));      // on the face of a brick a breath of white without an edge, on stone faint clouds
+        if (px < .012) alb = mix(alb, SALT * .62, (road ? .5 : .34) * frost * spots(p + 3.9, .11, .0010, .0028, .7 * z * min(at + .5, 1.) * (road ? .3 : 1.), px));      // grains of salt: pale, not white dots (they shone on the bricks near the camera)
         if (IS(HEXP) || IS(HEXPL)) alb = mix(alb, SALT * .75, .16 * frost * mid * (1. - jt) * smoothstep(.40, .70, a * .5 + b * .3 + d * .2));
     }
     ao = min(ao, 1.);

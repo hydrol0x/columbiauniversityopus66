@@ -1,5 +1,6 @@
 // What stands on and round the terrace of Butler Library. Every position was triangulated between the drone films (drone1 at 14 s, drone2 at 20 and 22 s)
 // and the walking tour (1734 to 1764 s), errors of 2 cm or less. The ground, the steps and the brick ramps are in tools/campus_layout.py.
+#include "lettering.h"
 #include "campus.h"
 #include "railkit.h"
 void butlerTerrace(World&);
@@ -28,7 +29,8 @@ void walls(World& w) {
     }
     MeshBuilder& m = w.st; const Tint V{116, 142, 128};                    // bronze tablet on the inner face of the east pier
     boxW(w, {4.895f, -202.60f, 41.62f}, {4.935f, -201.45f, 42.22f}, M_VERDIGRIS, V); for (float z : {41.62f, 42.19f}) boxW(w, {4.88f, -202.60f, z}, {4.90f, -201.45f, z + .03f}, M_VERDIGRIS, V); for (float y : {-202.60f, -201.48f}) boxW(w, {4.88f, y, 41.62f}, {4.90f, y + .03f, 42.22f}, M_VERDIGRIS, V);
-    for (int k = 0; k < 6; k++) boxW(w, {4.888f, -202.45f + .06f * (k & 1), 42.09f - .072f * k}, {4.90f, -201.60f - .05f * (k % 3), 42.115f - .072f * k}, M_VERDIGRIS, {150, 170, 158});
+    { if (w.proto("bt_words") < 0) signProto(w, "bt_words", {14, 45, 200}, [](MeshBuilder& b, int l) { const char* L[6] = {"THIS TERRACE", "WAS LAID ANEW FOR ALL", "WHO COME HERE TO READ", "AND FOR THOSE WHO ONLY", "WISH TO SIT DOWN", "MCMXCVIII"}; for (int k = 0; k < 6; k++) { Type t; t.face = T_ROMAN; t.cap = k ? .033f : .044f; t.ink = {150, 170, 158}; t.lod = l; t.m = M_VERDIGRIS; t.cut = RAISED; t.depth = .006f; type(b, ahead(0, -.0005f, .172f - .076f * k), L[k], t); } b.tint = {}; });
+      w.put("bt_words", {4.895f, -202.025f, 41.92f}, -PI / 2); }
     // step-free way up to the terrace beside the west pier: two kerbs, a smooth floor and black rails
     auto top = [&](float y) { return mixf(ZT, 40.71f, clampf((y + 202.0f) / 5.9f, 0, 1)); }; const float y0 = -202.0f, y1 = -196.1f; m.tint = {226, 212, 204}; for (int k = 0; k < 4; k++) { float a = mixf(y0, y1, k / 4.f), b = mixf(y0, y1, (k + 1) / 4.f) - .006f; m.quad({-5.68f, a, top(a) + .006f}, {-4.30f, a, top(a) + .006f}, {-4.30f, b, top(b) + .006f}, {-5.68f, b, top(b) + .006f}, M_GRANITE); }
     for (float a : {-5.95f, -4.30f}) { const float b = a + (a < -5 ? .27f : .29f); m.tint = {246, 230, 222}; for (int k = 0; k < 2; k++) { float c = mixf(-201.60f, y1, k / 2.f), d = mixf(-201.60f, y1, (k + 1) / 2.f) - (k ? 0 : .008f), zc = std::min(top(c) + .10f, 41.24f), zd = top(d) + .10f; if (a < -5) c = std::max(c, -201.09f); m.quad({a, c, zc}, {b, c, zc}, {b, d, zd}, {a, d, zd}, G); m.quad({b, c, 40}, {b, d, 40}, {b, d, zd}, {b, c, zc}, G); m.quad({a, d, 40}, {a, c, 40}, {a, c, zc}, {a, d, zd}, G); m.quad({b, d, 40}, {a, d, 40}, {a, d, zd}, {b, d, zd}, G); m.quad({a, c, 40}, {b, c, 40}, {b, c, zc}, {a, c, zc}, G); } }
