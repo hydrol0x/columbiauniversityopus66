@@ -4,7 +4,7 @@
 #include <unordered_set>
 #include "campus.h"
 int coverKind(float x, float y);      // cover.cpp
-float mulchR(const Tree& t) { Rng g(uint64_t(std::fabs(t.p.x * 91 + t.p.y * 37)) + 5); if (t.dbh > .5f && std::fabs(std::fabs(t.p.x) - 32.5f) < 6 && std::fabs(t.p.y - 52) < 9) return g.range(2.0f, 2.2f); /* the planes on the lawns before Uris (420) */ return g.range(.72f, 1.02f) * (t.dbh > .7f ? 1.2f : 1) * (std::fabs(t.p.x + 86.9f) < 1 && std::fabs(t.p.y + 158.4f) < 1 ? 1.75f : 1); }      // radius of the ring of bark round a trunk
+float mulchR(const Tree& t) { Rng g(uint64_t(std::fabs(t.p.x * 91 + t.p.y * 37)) + 5); if (t.dbh > .5f && std::fabs(std::fabs(t.p.x) - 32.5f) < 6 && std::fabs(t.p.y - 52) < 9) return g.range(2.0f, 2.2f); /* the planes on the lawns before Uris (420) */ return std::max(g.range(.72f, 1.02f), t.dbh > .55f ? t.dbh * .95f + g.range(.30f, .48f) : 0.f) /* the foot of an old elm is twice as wide as its trunk */ * (t.dbh > .7f && t.dbh < .75f ? 1.1f : 1) * (std::fabs(t.p.x + 86.9f) < 1 && std::fabs(t.p.y + 158.4f) < 1 ? 1.75f : 1); }      // radius of the ring of bark round a trunk
 void deadLeaves(Mesh& M, Rng& g, int n, float s0, float s1, float tilt, float lift, bool coarse); void fallenLeaf(Mesh& m, uint64_t seed, int kind, float R, int n, vec3 col, float curl, bool both, vec3 at, float turn);
 static std::vector<vec3> rims;      // bare earth: centre and radius
 struct Bed { vec2 c; float R, up; Tint t; Mat m; std::vector<float> rim; /* how far it reaches, all round */ std::vector<float> z; /* the ground under its rim */ float z0; /* and in the middle */ }; static std::vector<Bed> beds;      // the rings, for what gathers at the foot of the trunks

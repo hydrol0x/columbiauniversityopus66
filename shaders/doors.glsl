@@ -64,6 +64,7 @@ void doorMetal(vec3 p, vec3 n, vec3 gN, vec3 tint, float dist, inout vec3 alb, i
         if (s.arris > 0.) { float e = vnoise(vec2(q.x + q.y, q.x - q.y) * 37.) * .6 + vnoise(q * 210.) * .4, bare = smoothstep(.70 - .22 * s.hand - .20 * low, .84 - .20 * s.hand - .16 * low, e); alb = mix(alb, vec3(.38, .38, .37), bare * .7 * near); rough = mix(rough, .36, bare); }
         c = floor(q / .034); h = hash22(c + 301.7); vec2 k2 = hash22(c * 1.3 + 77.); if (h.x < .015 + .10 * low) { float R = mix(.0006, .0040, k2.y * k2.y), d = length(q - (c + mix(vec2(.2), vec2(.8), k2)) * .034) + (vnoise(q * 400.) - .5) * R; float chip = clamp((R - d) / max(s.px, .0003) + .5, 0., 1.) * min(1., R / s.px); alb = mix(alb, h.y < .6 ? vec3(.30, .30, .29) : vec3(.075, .070, .064), .7 * chip * near); }
     }
-    float dirt = s.foot * (.35 + .55 * vnoise(q * vec2(12., 10.))) * (.6 + .7 * vnoise(q * 5.)), sp = splashes(s, p.z) * step(p.z, .34) * sat(1.6 - s.px * 900.); alb = mix(alb, vec3(.135, .120, .100), sat(dirt * .55 + sp * .34 + sat(n.z * 1.6 - .5) * .45)); rough = clamp(rough + .30 * dirt + .15 * sp + .3 * sat(n.z), .2, .9);
+    float dirt = s.foot * (.35 + .55 * vnoise(q * vec2(12., 10.))) * (.6 + .7 * vnoise(q * 5.)), sp = splashes(s, p.z) * step(p.z, .34) * sat(1.6 - s.px * 900.); float mop = side * smoothstep(.16, .02, p.z + .05 * vnoise(q * vec2(17., 5.))) * (.35 + .65 * vnoise(q * vec2(23., 41.)));      /* the grey line that the mop leaves along the foot */
+    alb = mix(alb, vec3(.135, .120, .100), sat(dirt * .80 + .34 * mop + sp * .42 + sat(n.z * 1.6 - .5) * .45)); rough = clamp(rough + .30 * dirt + .2 * mop + .15 * sp + .3 * sat(n.z), .2, .9);
     thinArris(s, rough, ao); N = normalize(gN + doorTurn(skinTilt(n, t)) * near);
 }

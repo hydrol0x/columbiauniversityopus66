@@ -118,6 +118,9 @@ void stairFlight(MeshBuilder& b, float x0, float y0, float x1, float y1, char d,
         const float z = k == n - 1 ? top : top - (n - 1 - k) * r, y = k * run, ye = k == n - 1 ? L : y + run + .02f, ch = .012f;
         b.quad({0, y, z - r - .03f}, {w, y, z - r - .03f}, {w, y, z - ch}, {0, y, z - ch}, ms); b.quad({0, y, z - ch}, {w, y, z - ch}, {w, y + ch, z}, {0, y + ch, z}, ms); b.quad({0, y + ch, z}, {w, y + ch, z}, {w, ye, z}, {0, ye, z}, ms);
         const float zl = k ? z - r : bot - .3f; b.quad({0, L, zl}, {0, y, zl}, {0, y, z}, {0, L, z}, ms); b.quad({w, y, zl}, {w, L, zl}, {w, L, z}, {w, y, z}, ms);
+        // the last tread has a back, and a tongue that lies just under the paving behind it: where the paving ends short of the flight or below it one looked into the hollow steps (flag 60)
+        if (k == n - 1) { float e[2] = {z, z}; if (gw) for (int s = 0; s < 2; s++) for (float o : {.02f, .06f, .12f}) { const float u = s ? w - .05f : .05f; const vec2 p = d == 'N' ? vec2{x0 + u, y1 + o} : d == 'S' ? vec2{x1 - u, y0 - o} : d == 'E' ? vec2{x1 + o, y1 - u} : vec2{x0 - o, y0 + u}; const float g = gw->groundZ(p.x, p.y); if (g > z - .25f) e[s] = std::min(e[s], g); }
+            const float za = e[0] - .014f, zc = e[1] - .014f; b.quad({w, L, zc}, {0, L, za}, {0, L, z}, {w, L, z}, ms); b.quad({0, L - .01f, za}, {w, L - .01f, zc}, {w, L + .12f, zc}, {0, L + .12f, za}, ms); }
     }
     // the walked middle of a flight is darker and yellow-brown. Measured on Low's upper flight against its sides: 2.4 m between the rails (.95 .88 .65 in tour 232, .60 .50 .38 in the sun of feb21:300; laid between the two),
     // fading to the west; on the long steps below it comes in rusty patches some four metres to either side of the axis, where people pass Alma Mater. The edge of the band wanders from step to step

@@ -130,9 +130,9 @@ vec4 wear(int mat, vec2 p, float px) {
         vec2 q = p / 1.524, id = floor(q), f = fract(q), d = min(f, 1. - f) * 1.524, h, run; float near = clamp(1.6 - px * 90., 0., 1.), e, wide, lip = 1.; Slab sl;
         if (slabHere(p, sl)) { e = sl.d; wide = sl.wide; h = hash22(vec2(sl.n, 303.)); run = hash22(vec2(floor(sl.n * .25), 61.)); gTilt = slabTilt(sl.n) * .6; lip = slabLip(floor(sl.n * .25), floor(sl.nb * .25), sl.d, px); }      // laid by tools/paving.py: neighbours poured together share the upper bits of their number
         else { vec2 far = step(3.5, mod(id + step(.5, f) + .5, 4.)); e = min(d.x, d.y); wide = d.x < d.y ? far.x : far.y; h = hash22(id + 303.); run = hash22(vec2(floor(id.x * .5 + .5 * mod(floor(id.y / 3.), 2.)), floor(id.y / 3.)) + 61.); }
-        gJoint = e; float t = h.x * .28 + run.x * .72;
+        gJoint = e; float t = run.x * 2. - 1.; t = .26 * t * abs(t) + .07 * (h.x * 2. - 1.);      // one pour, one tone: most are near the middle, few stand out (every flag of its own tone read as a chessboard)
         if (p.x > 100.) a.rgb *= 1.38;      // the flags of Amsterdam Avenue are newer and paler than those of Broadway
-        a.rgb *= mix(.68, 1.32, t) * mix(vec3(1.06, 1., .90), vec3(.96, 1., 1.05), run.y); if (h.y > .93) a.rgb *= vec3(1.17, 1.18, 1.20); else if (h.y < .07) a.rgb *= .74;
+        a.rgb *= (1. + t) * mix(vec3(1.05, 1., .92), vec3(.965, 1., 1.04), run.y); if (h.y > .96) a.rgb *= vec3(1.14, 1.15, 1.17); else if (h.y < .05) a.rgb *= .80;
         a.rgb = mix(a.rgb, vec3(1.62, 1.63, 1.60) * (p.x > 100. ? 1.15 : 1.), .85 * step(.94, run.x) * step(.5, h.x));      // cast anew this year, one or a few together, still pale (oct23 640, 2290)
         float jl = line(e, mix(.009, .017, wide), px); a.rgb *= 1. - .62 * jl; a.rgb = mix(a.rgb, vec3(2.5), .75 * step(.55, run.y) * jl * wide * smoothstep(.35, .5, vnoise(p * 3.1))); a.rgb *= 1. + near * .07 * smoothstep(.050, .046, e) * step(.35, run.x) - .16 * exp(-e * 34.) - .05 * exp(-e * 7.); a.rgb *= lip;
         float s1 = vnoise(p * vec2(1.9, .55) + 31.), s2 = vnoise(p * 5.3 + 7.); a.rgb *= 1.06 - .17 * smoothstep(.42, .82, s1 * .7 + s2 * .3) - .10 * smoothstep(.35, .75, n);
@@ -155,7 +155,7 @@ vec4 wear(int mat, vec2 p, float px) {
         if (px > .2) return a;                               // too far for seams, cracks, oil and covers
         float sm = (fract(q.y / 3.35 + .21) - .5) * 3.35 + .05 * (vnoise(vec2(q.x * 1.3, 3.)) - .5); float seam = line(sm, .012, px) * smoothstep(.60, .72, vnoise(vec2(q.x * .33, floor(q.y / 3.35 + .21)))), hair = 0.; a.rgb *= 1. - .22 * seam;
         float ck = floor(q.x / 9.3), xc = (ck + .25 + .5 * hash11(ck + 17.)) * 9.3 - q.x + 1.7 * (vnoise(vec2(q.y * .38, ck)) - .5) + .30 * (vnoise(vec2(q.y * 2.3, ck)) - .5) + .05 * (vnoise(vec2(q.y * 13., ck)) - .5), here = smoothstep(.40, .46, vnoise(vec2(q.y * .21 + 5., ck * 3.7)));
-        float tar = hash11(ck + 53.) < .55 ? line(xc, .045 * (.4 + vnoise(q * 5.)), px) * here : 0.; a.rgb *= 1. - .62 * tar; a.w *= 1. - .3 * tar; if (hash11(ck + 91.) < .5) hair = line(xc + 2.9 + .5 * vnoise(vec2(q.y * .9, ck + 8.)) + .04 * vnoise(vec2(q.y * 19., ck)), .006, px) * smoothstep(.36, .44, vnoise(vec2(q.y * .33, ck * 5.1))); a.rgb *= 1. - .45 * hair; 
+        float tar = hash11(ck + 53.) < .55 ? line(xc, .045 * (.4 + vnoise(q * 5.)), px) * here : 0.; a.rgb *= 1. - .62 * tar; a.w *= 1. - .10 * tar; if (hash11(ck + 91.) < .5) hair = line(xc + 2.9 + .5 * vnoise(vec2(q.y * .9, ck + 8.)) + .04 * vnoise(vec2(q.y * 19., ck)), .006, px) * smoothstep(.36, .44, vnoise(vec2(q.y * .33, ck * 5.1))); a.rgb *= 1. - .45 * hair; 
         if (px < .035) { float al = smoothstep(.60, .70, vnoise(p * .13 + 71.) * .65 + vnoise(p * .47 + 7.) * .35); if (al > 0.) { al *= crazed(p, px) * (1. - smoothstep(.02, .035, px)); hair = max(hair, al); a.rgb *= 1. - .50 * al; } }      // tired asphalt breaks up into a net of fine cracks
         gCrack = max(max(tar, hair), seam * .5);      // cracks across the road, some run full of tar
         a.rgb *= 1. - .26 * spots(q, 1.9, .04, .22, .30, px) - .20 * spots(q + 3.7, .55, .008, .022, .25, px);
@@ -387,7 +387,7 @@ void main() {
 #endif
    else if (isMetal(mat) && !ONCAR) { metalwork(mat, gN, T, B, dist, tint, m0.rgb, vec2(abs(m1.y), m1.z), N, ao, alb, rough, metal); closeMetal(mat, alb, N, rough);
 #ifdef INST
-        if (IS(PAINTM) && doorPart()) doorPaint(doorAt(vL), vLN, gN, tint, dist, alb, rough, N, ao); if (IS(PAINTM) && metalPart()) doorMetal(doorAt(vL), vLN, gN, tint, dist, alb, rough, metal, N, ao); if (IS(ALUM) && abs(vE.w - .953) < .001) doorSteel(vL, vLN, dist, alb, rough);
+        if (IS(PAINTM) && doorPart()) doorPaint(doorAt(vL), vLN, gN, tint, dist, alb, rough, N, ao); if (IS(PAINTM) && metalPart()) doorMetal(doorAt(vL), vLN, gN, tint, dist, alb, rough, metal, N, ao); if (IS(ALUM) && abs(vE.w - .953) < .001) { doorSteel(vL, vLN, dist, alb, rough); metal = .40; }
 #endif
 #ifndef INST
         if (IS(SASHM) && vE.y > .3 && vE.y < .4 && vE.z > .01 && vE.w > .01) {      // bars (MeshBuilder::bars): gratings, louvres. How much of the pixel they cover is worked out, so they turn into an even tone with the distance; as geometry they flashed in black bands while one walked
@@ -526,9 +526,9 @@ void main() {
             if (IS(TANPAVER)) alb *= 1. + pk * (.20 * (pr.x - .5) - .20 * smoothstep(.90, .98, fract(pr.x * 7.31 + pr.y * 3.7)) - .34 * streak(pr) + (pr.y - .5) * vec3(.16, .03, -.12)); if (IS(TANPAVER)) alb = mix(alb, dot(alb, vec3(.3, .6, .1)) * vec3(.66, .78, .90), .70 * pk * step(.993, fract(pr.x * 3.17 + pr.y * 8.9)));      /* slate-blue units put in for lost ones (autumn film, 950) */ if (IS(TANPAVER)) clinker(PM * vP.xy, pr, length(fwidth(vP.xy)) * .7, pk, alb);                            // buff, pinkish and grey units mixed
             if (IS(DECKBRICK) && vP.y > 172.6 && vP.y < 184.5 && vP.x < -36.2 && vP.x > -89. && vE.y > .006 && vE.y < .010) {      // before Pupin's porch: mended over and over, orange, red and grey bricks in patches, most of the grey before the doors (kid 950 to 958)
                 vec2 q = vP.xy + gMid, k = vec2(q.x + .31 * floor(q.y / .413), q.y) / vec2(.62, .413), u = vec2(fract(pr.x * 7.3 + pr.y * 3.1), fract(pr.y * 9.7 + pr.x * 1.7));      // every brick has one colour: asked at its middle. The red ones were let in by the handful, a few courses at a time
-                float door = exp(-abs(q.x + 63.) * .30), sg = clamp(.10 + .40 * door + .9 * (vnoise(q * .9 + 5.) - .5), .02, .72), sr = hash12(floor(k) + 71.) < .06 + .12 * door ? .88 : .035, gr = mix(sg, step(u.x, sg) * (.55 + .45 * u.y), pk), rd = mix(sr, step(u.y, sr), pk);
+                float door = exp(-abs(q.x + 63.) * .30), sg = clamp(.10 + .40 * door + .9 * (vnoise(q * .9 + 5.) - .5), .02, .72), sr = hash12(floor(k) + 71.) < .06 + .12 * door ? .88 : .035, gr = mix(sg, step(u.x, sg) * (.55 + .45 * u.y), pk), rd = mix(sr, step(u.y, sr), pk); if (abs(q.x + 62.84) < .30 && q.y < 173.78) { gr = 0.; rd = 1.; }      // by the button post some thirty whole bricks of the red kind (kid 950)
                 alb *= vec3(1.08, .66, .46) * mix(mix(vec3(1.), vec3(.60, 1.34, 1.90), gr), vec3(.88, .56, .60), rd) * mix(1., .88 + .24 * fract(u.x * 5.1 + u.y), pk);
-                if (vP.x > -63.12 && vP.x < -62.56 && vP.y < 173.75) { alb = vec3(.108, .033, .025) * (.86 + .28 * vnoise(vP.xy * 7.)); N = normalize(mix(N, gN, .8)); } }      // a plain red plate let in by the button post, as dark as the red bricks beside it (kid 950)
+            }
             if (IS(DECKBRICK) && vP.x > 110. && UPTO(60.)) { float rs = resin(vP.xy) * smoothstep(60., 45., dist); alb = mix(alb, dot(alb, vec3(.3, .6, .1)) * vec3(.42, .45, .46), .92 * rs); rough = mix(rough, .72, rs); N = normalize(mix(N, gN, .7 * rs)); }      // lost bricks filled with resin (1010)
         }
 #ifdef INST

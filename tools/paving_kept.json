@@ -66,6 +66,7 @@
 [-15.6, -32.6, "not checked; a step begins or ends here", "jogs", "soft", 0.33],
 [-11.1, -191.1, "not checked", "jogs", "soft", 0.19],
 [-10.4, -191.1, "not checked", "jogs", "soft", 0.19],
+[-8.0, 152.7, "the arc of the slabs bends within two centimetres of the edge of the band", "stubs", "panel", 0.04],
 [-5.8, -201.2, "not checked", "jogs", "stone", 0.25],
 [-0.5, 36.3, "not checked", "jogs", "stone", 0.28],
 [4.8, 153.3, "looked at in the films, not readable there", "slants", "concrete", 1.42],
