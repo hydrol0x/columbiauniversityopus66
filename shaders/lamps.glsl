@@ -21,6 +21,8 @@ vec2 lampSeen(vec3 P, vec3 N, vec3 C, float reach, vec4 l2, float rnd, bool crow
     for (int i = 0; i < 4; i++) { if (i >= n2) break; float d = lampDepth(u + vogel(i, n2, rnd) * rad, tile, R, map), b = K / max(z0 - d, 1e-5); if (crown) { float in_ = w - .12 - b; if (in_ <= 0.) s += one; else thr += one * exp(-in_ * .9); } else s += b > w - .03 - w * w * .0012 ? one : 0.; }
     return mix(vec2(1., 0.), vec2(s, thr), l2.y);
 }
+// Green leaves and grass under warm lamps are a dull olive in the photographs of 4 and 5 December (turf under the strung trees 117 115 63), red as strong as green: what the colour of a green leaf is multiplied by
+vec3 lampLeaf(vec3 alb) { float k = smoothstep(1., 1.25, alb.g / max(alb.r, .001)), l = dot(alb, vec3(.3, .6, .1)); return mix(vec3(1.), mix(alb, l * vec3(1.02, 1., .55), .72) / max(alb, vec3(1e-4)) * 1.12, k); }
 vec3 lampLight(vec3 P, vec3 N, vec3 V, vec3 alb, vec3 T, vec3 f0, float a, float metal, int cls, bool crown, float ao, float rnd) {
     ivec2 G = ivec2(textureSize(uLG, 0).x / 7, textureSize(uLG, 0).y), cell = ivec2((P.xy - uGrid.xy) * uGrid.z); if (any(lessThan(cell, ivec2(0))) || any(greaterThanEqual(cell, G))) return vec3(0); bool old = uHour.w < .5; if (old) cell.x += G.x * 3; uvec4 A = texelFetch(uLG, cell, 0); if (A.x == 0u) return vec3(0); vec3 col = vec3(0);
     if (cls == 2 && !old) { float k = smoothstep(1., 1.25, alb.g / max(alb.r, .001)); alb *= mix(vec3(1), crown || N.z < .3 ? vec3(1.06, .88, 1.20) : vec3(1.30, 1.10, 1.75), k); T *= mix(vec3(1), vec3(1.05, .72, 1.), k); }      // green leaves under a lamp are a dull olive in the photographs (red about as strong as green), not lime; grass between the lamps of College Walk is a quarter lighter than that on 5 December, and less yellow
