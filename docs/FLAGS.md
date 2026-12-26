@@ -158,7 +158,7 @@ They are sorted by the fault behind them, so that a fault is mended at its cause
 | 19 | lamp post stands half on the kerb, no base or joint | mended on panes60, seen in a picture |
 | 69 | table and seats stand in the wall, bench placed wrongly | mended on panes60, seen in a picture |
 | 70 | lamp post floats beside its pier | mended on panes60, seen in a picture |
-| 72 | emblem in the floor flat and coarse | ribs and cut letters after the film tour:676, new picture to come |
+| 72 | emblem in the floor flat and coarse | mended on panes60, seen in a picture |
 | 78 | bin stands alone in the walk | mended on panes60, seen in a picture |
 | 88 | dark door off centre in its bay: check | mended on panes60, seen in a picture |
 | 92 | consoles below the sills coarse | mended on panes60, seen in a picture |
