@@ -66,7 +66,7 @@ runs the same without the step that draws the depth of nearby buildings first. T
 | O | Clothes of the walker: by season, summer, autumn, winter |
 | B, K | The walker's body on and off, their backpack on and off |
 | Gamepad | Left stick walks, right stick looks, A jumps, B crouches, right trigger jogs, left stick pressed sprints, Y changes the camera |
-| G | Jump between places: College Walk, Low steps, Alma Mater, Butler, the chapel, Broadway and so on |
+| Tab (in the browser U) | Jump between places: College Walk, Low steps, Alma Mater, Butler, the chapel, Broadway and so on |
 | 1 to 6 | Overcast December, golden hour in November, clear midday in September, dusk with lamps lit, June afternoon, blue hour after the overcast |
 | F, then E and Q | Fly, up and down |
 | T | Put on or take off the winter covers: film and burlap round the hedges and shrubs (off at the start) |
@@ -96,6 +96,10 @@ writes a scripted walk to a file, and beside it a list of what was to be heard, 
 `src/player.cpp` moves the walker in steps of 1/120 s, whatever the frame rate, and shows the state between the last two. A person of 1.75 m: walking 1.4 m/s, slower uphill and on stairs, a jump of 0.45 m under 9.81 m/s2. The eye follows the mean height of the ground over a pace, so a flight of steps feels like a ramp, and on stairs a foot comes down on every tread. `--walk FILE` walks scripted ways, then tries paces, jumps, stairs, fences and frame rates on a floor of its own (`src/movetest.cpp`); `--robot CSV` looks for places one gets into and not out of; `--film SCRIPT DIR` takes a scripted walk frame by frame.
 
 "Camera feel" in the menu (`src/camfeel.cpp`): Direct is the default, the picture goes with the mouse at once. Smooth lets it follow about a tenth of a second behind. Body camera is a small wide-angle camera worn on the body: it hangs back a few degrees, swings a little too far, leans into turns, and feels every heel. The walker always goes where the mouse points.
+
+Zoom (hold G or the right mouse button, wheel for nearer or back) narrows the angle of view in `update()`; the levels of detail follow the angle, the mouse turns more slowly to match. Fine wear that a shader fades out by distance alone still fades as if one stood where one stands.
+
+Flags (`src/flags.cpp`, key P) write `flags/flags-DATE-TIME.zip`, one for each run: a JPEG of each view without the letters over it, and `flags.txt`, which is a list for `--shots` with the notes as comments. `unzip` it and render the same views with `./build/morningside --shots flags.txt OUT`.
 
 ## Renderer
 

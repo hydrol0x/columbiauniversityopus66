@@ -152,3 +152,4 @@ IN PROGRESS: Claude (main session), 25 December, branches panes60, ground-dec25,
 - Low's dome: the conductor was a black pipe with a cut end; now a thin line down to the gutter. Fixed in panes60.
 - Things that stand in odd places: tables over steps, lamps beside the middle of their piers, benches askew, over the whole map (`--clips OUT.txt` lists those that touch, lines "over" those that reach across a step).
 - LATER, wanted by the owner: the bed at the round north end of Uris Hall is bare earth and in reality a planted garden (tour 530, 532: small green plants in rows, stakes, low brick wall with a pale cap).
+- 142 more places from a walk on the evening of 25 December, with views: [FLAGS.md](FLAGS.md).

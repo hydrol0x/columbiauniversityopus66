@@ -111,7 +111,7 @@ export async function boot({canvas, tier, share = 1, go = null, onProgress = () 
     let b = null; const f = rooms.get(n); if (f) try { b = (await part(index.sets.inside.parts[f[1]], () => {})).subarray(f[2], f[2] + f[3]); } catch (e) { if (e.gone) onNews(GONE, 'old'); console.warn(e.message); }
     const p = b ? Module._malloc(b.length) >>> 0 : 0; if (p) Module.HEAPU8.set(b, p); Module.ccall('on_inside', null, ['string', 'number', 'number'], [n, p, p ? b.length : 0]); if (p) Module._free(p);
   };
-  let light = null, want = null, loud = false; const Module = await create({at, pace: +new URLSearchParams(location.search).get('pace') || 0, needInside, canvas, wasmBinary: wasm, print: t => console.log(t), printErr: t => console.warn(t), has: n => pieces.has(n) ? piece(n) : files.has(n), file: n => files.file(n), taken: n => files.taken(n),
+  let light = null, want = null, loud = false; const Module = await create({at, program: index.engine.js, pace: +new URLSearchParams(location.search).get('pace') || 0, needInside, canvas, wasmBinary: wasm, print: t => console.log(t), printErr: t => console.warn(t), has: n => pieces.has(n) ? piece(n) : files.has(n), file: n => files.file(n), taken: n => files.taken(n),
     light: n => files.open.has(n) ? 2 : files.raw.has(n) ? files.prepare(n) ? 2 : 1 : 0,
     // the light of the grey looks, and that of another hour, is brought when it is first asked for: true means that the engine has to wait (web_light). quiet: the hour went on by itself, nobody is waiting
     needLight: () => { const n = index.later[tier][0]; return !have.has(n) && later([n], [], false); },

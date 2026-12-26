@@ -19,6 +19,7 @@ std::string momentName(const Moment& m) {
     static const char* M[12] = {"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"}; int d = std::max(1, std::min(365, int(m.day))), k = 0; while (d > kDays[k + 1]) k++; int t = int(m.hour * 60 + .5f) % 1440;
     char b[96]; snprintf(b, sizeof b, "%d %s, %d:%02d %s, %s", d - kDays[k], M[k], (t / 60 + 11) % 12 + 1, t % 60, t < 720 ? "am" : "pm", weatherName(m.weather)); return b;
 }
+std::string momentCode(const Moment& m) { int d = std::max(1, std::min(365, int(m.day))), k = 0; while (d > kDays[k + 1]) k++; const int t = int(m.hour * 60 + .5f) % 1440; char b[64]; snprintf(b, sizeof b, "at:%02d%02d-%02d%02d:%s", k + 1, d - kDays[k], t / 60, t % 60, kWx[std::max(0, std::min(W_COUNT - 1, m.weather))]); return b; }
 bool parseMoment(const char* s, Moment& m) {
     int md, hm; char w[16] = "clear"; if (sscanf(s, "at:%4d-%4d:%15s", &md, &hm, w) < 2) return false; int mo = md / 100, d = md % 100, id = weatherId(w); if (mo < 1 || mo > 12 || d < 1 || d > 31 || hm < 0 || hm > 2400 || id < 0) { fprintf(stderr, "%s: a moment is written at:MMDD-HHMM:weather, with clear, veil, fair, broken, overcast, wet, mist, fog, rain, pour, storm, flurry, snow or white\n", s); return false; }
     m.day = float(kDays[mo - 1] + d); m.hour = hm / 100 + (hm % 100) / 60.f; m.weather = id; return true;

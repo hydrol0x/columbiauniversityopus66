@@ -25,7 +25,7 @@ function fetchWorld() {
 const possible = async () => { if (!world) { fetchWorld(); await Promise.race([world, wait(1200)]); } };      // a device that cannot draw it says so at once: nobody is registered in vain
 
 function helpKeys() {
-  const rows = COARSE ? [['Left thumb', 'walk'], ['Right thumb', 'look around'], ['Two fingers', 'camera nearer, up to first person']] : [['W A S D', 'walk'], ['Mouse', 'look around'], ['Shift', 'run'], ['Space', 'jump'], ['Wheel or C', 'camera, up to first person'], ['Tab', 'who is here'], ['Esc', 'settings']];
+  const rows = COARSE ? [['Left thumb', 'walk'], ['Right thumb', 'look around'], ['Two fingers', 'camera nearer, up to first person']] : [['W A S D', 'walk'], ['Mouse', 'look around'], ['Shift', 'run'], ['Space', 'jump'], ['Wheel or C', 'camera, up to first person'], ['Hold G', 'zoom, nearer with the wheel'], ['P', 'report a fault: picture and place as a file'], ['Tab', 'who is here'], ['Esc', 'settings']];
   $('keys').replaceChildren(...rows.map(([k, v]) => { const d = document.createElement('div'), a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = k; b.textContent = v; d.append(a, b); return d; }));
 }
 
@@ -106,11 +106,12 @@ net.on('state', s => { if (s === 'trying') { tryingSince ||= Date.now(); setTime
 
 // ---- the keyboard. This listener is older than the engine's and hears everything first
 function keys() { const mine = must || stage !== 'campus' || (hud.open && !glance) || day.open || $('ask1').open; engine?._on_keys(mine ? 0 : 1); if (mine) { if (document.pointerLockElement) document.exitPointerLock(); touch.letGo(); } body.toggle('quiet', mine); }
-let glance = false, down = 0;
+let glance = false, down = 0; const writing = () => !!engine && engine.HEAPF32[(engine._on_state() >>> 2) + 11] > .5;
 function settings(on) { if (on) people(false); day.show(on); keys(); if (!on && stage === 'campus') canvas.focus(); }
 function people(on, held) { if (on) day.show(false); if (on === hud.open && !!held === glance) return; glance = !!held; hud.show(on, !held); keys(); if (on && !held) $('people').focus(); if (!on && stage === 'campus') { canvas.focus(); if (!held) lookSoon(); } }
 addEventListener('keydown', e => {
   if (stage !== 'campus' || $('ask1').open) { if (e.key === 'Escape' && stage === 'edit' && !$('ask1').open) menuCancel(); if (stage !== 'loading') e.stopImmediatePropagation(); return; }
+  if (writing()) return;      // the note of a flag has the keys, Tab and Esc too
   if (e.key === 'Tab' && !e.altKey && !e.ctrlKey && !e.metaKey) { e.preventDefault(); e.stopImmediatePropagation(); if (e.repeat) return; if (hud.open) { down = 0; people(false); } else { down = e.timeStamp; people(true, true); } return; }      // a tap opens the list, another closes it; held down it is only a glance, and one walks on meanwhile
   if (day.open) { e.stopImmediatePropagation(); if (e.key === 'Escape') { e.preventDefault(); settings(false); } return; }
   if (!hud.open || glance) return; e.stopImmediatePropagation();
