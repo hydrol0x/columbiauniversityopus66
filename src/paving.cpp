@@ -223,12 +223,15 @@ void pavingCovers(World& w) {
     m.tint = {};
 }
 #ifndef PAVING_CHECK
-// `morningside --floor OUT`: every face one walks on, on the campus and round it, with its material and colour, for tools/floor_check.py. Also what the paving check needs.
+// `morningside --floor OUT`: every face one walks on, on the campus and round it, with its material and colour, for tools/floor_check.cpp; with FLOORNEAR="x y z r ..." also all faces, upright ones too, round those places, as text in OUT.near. Also what the paving check needs.
 int floorDump(World& w, const std::string& out) {
     FILE* f = fopen(out.c_str(), "wb"); if (!f) return 1; int n = 0; auto put = [&](const Vtx& a, const Vtx& b, const Vtx& c) {
         const vec3 m = (a.p + b.p + c.p) * (1 / 3.f), q = cross(b.p - a.p, c.p - a.p); const float L = length(q); if (m.x < -140 || m.x > 240 || m.y < -280 || m.y > 220 || L < 1e-6f || q.z < .85f * L) return; const float g = w.groundZ(m.x, m.y); if (m.z < g - .10f || m.z > g + .22f) return;
         const float v[13] = {float(a.mat), float(a.c[0]), float(a.c[1]), float(a.c[2]), a.p.x, a.p.y, a.p.z, b.p.x, b.p.y, b.p.z, c.p.x, c.p.y, c.p.z}; fwrite(v, 4, 13, f); n++; };
     for (size_t k = 0; k + 2 < w.st.i.size(); k += 3) put(w.st.v[w.st.i[k]], w.st.v[w.st.i[k + 1]], w.st.v[w.st.i[k + 2]]);
-    fclose(f); PaveMap m; pavingMap(w, m); fprintf(stderr, "floor: %d faces\n", n); return 0;
+    fclose(f);
+    if (const char* e = getenv("FLOORNEAR")) if (FILE* q = fopen((out + ".near").c_str(), "w")) { float P[4]; int c = 0; while (sscanf(e, "%f %f %f %f%n", P, P + 1, P + 2, P + 3, &c) == 4) { e += c; const vec3 o{P[0], P[1], P[2]}; fprintf(q, "at %.2f %.2f %.2f\n", o.x, o.y, o.z); for (size_t k = 0; k + 2 < w.st.i.size(); k += 3) { const Vtx *a = &w.st.v[w.st.i[k]], *b = &w.st.v[w.st.i[k + 1]], *d = &w.st.v[w.st.i[k + 2]]; const vec3 lo = vmin(a->p, vmin(b->p, d->p)), hi = vmax(a->p, vmax(b->p, d->p)); if (lo.x > o.x + P[3] || hi.x < o.x - P[3] || lo.y > o.y + P[3] || hi.y < o.y - P[3] || lo.z > o.z + P[3] || hi.z < o.z - P[3]) continue;
+        const vec3 n = normalize(cross(b->p - a->p, d->p - a->p)); fprintf(q, "%zu mat %d tint %d %d %d  n %.2f %.2f %.2f  (%.3f %.3f %.3f) (%.3f %.3f %.3f) (%.3f %.3f %.3f)\n", k / 3, a->mat, a->c[0], a->c[1], a->c[2], n.x, n.y, n.z, a->p.x, a->p.y, a->p.z, b->p.x, b->p.y, b->p.z, d->p.x, d->p.y, d->p.z); } } fclose(q); }
+    PaveMap m; pavingMap(w, m); fprintf(stderr, "floor: %d faces\n", n); return 0;
 }
 #endif

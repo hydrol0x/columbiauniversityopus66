@@ -48,7 +48,7 @@ void groundPatches(World& w) {
     // Morningside Drive beside the look-out at 112th Street: three cells of the pavement fell two metres below their neighbours
     { const auto south = beside(0, 0); std::vector<float> lo, hi; const float x0 = 366.2f, x1 = 373.7f, y0 = -435.3f, y1 = -432.2f; const int n = 13; for (int i = 0; i <= n; i++) { const float x = mixf(x0, x1, float(i) / n); lo.push_back(south(x, y0 - .05f)); hi.push_back(south(x, y1 + .05f)); }
       patch("sidewalk", x0, y0, x1, y1, [=](float x, float y) { const float u = clampf((x - x0) / (x1 - x0) * n, 0, n - .001f); const int i = int(u); const size_t k = size_t(i); return mixf(mixf(lo[k], lo[k + 1], u - i), mixf(hi[k], hi[k + 1], u - i), (y - y0) / (y1 - y0)) - .06f; }, 1e9f, .9f); }
-    // --- scraps of one paving in another (owner's flags 59, 77, 79, 111 and what tools/floor_check.py lists beside them)
+    // --- scraps of one paving in another (owner's flags 59, 77, 79, 111 and what tools/floor_check.cpp lists beside them)
     struct M { const char *from, *to; float x0, y0, x1, y1; }; static const M SCRAPS[] = {
         {"brick", "aggregate", 58.8f, -14.6f, 59.3f, -13.4f}, {"brick", "aggregate", 61.6f, 11.9f, 62.4f, 12.7f}, {"brick", "concrete", 20.0f, 20.0f, 21.4f, 21.4f}, {"brick", "concrete", -101.8f, 134.4f, -99.4f, 135.1f}, {"brick", "concrete", -78.2f, 13.97f, -59.9f, 14.06f}, {"brick", "concrete", -54.1f, 124.1f, -53.6f, 124.3f},
         {"brick", "palestone", -78.9f, -145.52f, -76.9f, -145.43f}, {"brick", "palestone", -54.17f, 57.8f, -43.6f, 57.97f}, {"brick", "palestone", -54.17f, 57.8f, -54.03f, 61.9f}, {"palestone", "limestone", -94.4f, -144.57f, -72.9f, -144.48f}, {"palestone", "brick", -86.98f, 34.45f, -84.7f, 34.9f},
