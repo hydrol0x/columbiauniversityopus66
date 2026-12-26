@@ -183,7 +183,7 @@ void loadArray(GLuint& tex, const std::vector<std::string>& files, int size, boo
 }
 // ground height beside the buildings, for the splash and soot line at the foot of the walls
 void Renderer::loadGroundMap(World& w) {
-    const float x0 = -440, y0 = -560, s = 1.5f; const int W = 580, H = 860; std::vector<float> z;
+    const float x0 = -480.5f, y0 = -641, s = 1.5f; const int W = 628, H = 948;      /* as far as the silt map (silt.cpp): beyond it rain and snow found no ground; the squares over the campus are the same as before */ std::vector<float> z;
     kept::part("ground", [&] { z.assign(size_t(W) * H, 0); std::vector<uint8_t> ok(z.size()); parallelFor(H, [&](int j) { for (int i = 0; i < W; i++) { float x = x0 + (i + .5f) * s, y = y0 + (j + .5f) * s; size_t k = size_t(j) * W + i; z[k] = w.groundZ(x, y); ok[k] = z[k] != w.terrain.at(x, y); } });
     for (int it = 0; it < 3; it++) { auto z2 = z; auto k2 = ok; for (int j = 1; j < H - 1; j++) for (int i = 1; i < W - 1; i++) { size_t k = size_t(j) * W + i; if (ok[k]) continue; float a = 0; int n = 0; for (int d : {-1, 1, -W, W, -W - 1, -W + 1, W - 1, W + 1}) if (ok[k + d]) { a += z[k + d]; n++; } if (n) { z2[k] = a / n; k2[k] = 1; } } z.swap(z2); ok.swap(k2); }      // carry the paving a little way under the walls
     }, z);

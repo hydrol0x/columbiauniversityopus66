@@ -1,4 +1,4 @@
-// What gathers on the open ground, and where: one map of half a metre for the campus, worked out once from the finished ground (shaders/silt.glsl draws from it).
+// What gathers on the open ground, and where: one map of half a metre for all ground one can walk on, worked out once from the finished ground (shaders/silt.glsl draws from it).
 //   r  fine stuff left behind: hollows, the foot of slopes, stairs and ramps, where much water passes slowly, and corners where walls meet
 //   g  earth: how near a lawn or bed is, and what the rain carries from it down the slope
 //   b  feet: below .7 the walked middle of a path, above it the ground round bins, hydrants, tables and benches
@@ -7,11 +7,15 @@
 #include <cmath>
 #include "kept.h"
 #include "render.h"
-namespace { const float X0 = -300, Y0 = -440, S = .5f; const int GW = 1280, GH = 1680; const size_t N = size_t(GW) * GH; }
-void Renderer::loadSilt(World& w) {
-    double t0 = nowSeconds(); auto& V = w.st.v; auto& I = w.st.i; std::vector<float> z, lev; std::vector<uint8_t> m, kerb, px;
-    kept::part("silt", [&] { z.assign(N, -1e9f); m.assign(N, 255);
-    auto cellOf = [](float x, float y) { int i = int(std::floor((x - X0) / S)), j = int(std::floor((y - Y0) / S)); return i < 0 || j < 0 || i >= GW || j >= GH ? -1 : j * GW + i; };
+// Two sheets with the same squares: the campus, and round it everything as far as the walls of the walk, for beyond its edge a map only stretches its last row (snow hung in the air there, pavements stayed dry).
+// Rain runs down to the edge of its sheet, so the campus is worked out by itself, as it was before there was a wide sheet, and laid into it: its values do not depend on what stands in the streets around.
+namespace {
+const float S = .5f; struct Sheet { float X0, Y0; int GW, GH; size_t N() const { return size_t(GW) * GH; } }; const Sheet CAMPUS{-300, -440, 1280, 1680}, WIDE{-480, -640, 1880, 2840};
+struct Silt { std::vector<float> z, lev; std::vector<uint8_t> m, kerb, px; };
+void gather(World& w, const Sheet& sheet, const std::vector<uint8_t>& openData, vec4 opR, Silt& out) {
+    const float X0 = sheet.X0, Y0 = sheet.Y0; const int GW = sheet.GW, GH = sheet.GH, HI = int((X0 - CAMPUS.X0) / S), HJ = int((Y0 - CAMPUS.Y0) / S); const size_t N = sheet.N();
+    double t0 = nowSeconds(); auto& V = w.st.v; auto& I = w.st.i; auto &z = out.z, &lev = out.lev; auto &m = out.m, &kerb = out.kerb, &px = out.px; z.assign(N, -1e9f); m.assign(N, 255);
+    auto cellOf = [&](float x, float y) { int i = int(std::floor((x - X0) / S)), j = int(std::floor((y - Y0) / S)); return i < 0 || j < 0 || i >= GW || j >= GH ? -1 : j * GW + i; };
     for (size_t k = 0; k + 2 < I.size(); k += 3) {      // the highest ground at the middle of every square
         const Vtx &va = V[I[k]], &vb = V[I[k + 1]], &vc = V[I[k + 2]]; if (!groundMat(va.mat)) continue; const vec3 a = va.p, b = vb.p, c = vc.p; const float x0 = std::min({a.x, b.x, c.x}), x1 = std::max({a.x, b.x, c.x}), y0 = std::min({a.y, b.y, c.y}), y1 = std::max({a.y, b.y, c.y}); if (x1 < X0 || y1 < Y0 || x0 > X0 + GW * S || y0 > Y0 + GH * S) continue;
         const int i0 = std::max(0, int(std::ceil((x0 - X0) / S - .5f))), i1 = std::min(GW - 1, int(std::floor((x1 - X0) / S - .5f))), j0 = std::max(0, int(std::ceil((y0 - Y0) / S - .5f))), j1 = std::min(GH - 1, int(std::floor((y1 - Y0) / S - .5f))); if (i0 > i1 || j0 > j1) continue;
@@ -25,7 +29,7 @@ void Renderer::loadSilt(World& w) {
     const float zmin = 5, res = 400; const int NB = 32000; std::vector<int> head(NB, -1), tail(NB, -1), nxt(N, -1), par(N, -1); lev.assign(N, 0); std::vector<uint8_t> seen(N); std::vector<uint32_t> order; order.reserve(N);
     auto bucket = [&](float h) { return int(clampf((h - zmin) * res, 0, NB - 1)); }; auto push = [&](int c, int b) { nxt[size_t(c)] = -1; if (tail[size_t(b)] < 0) head[size_t(b)] = c; else nxt[size_t(tail[size_t(b)])] = c; tail[size_t(b)] = c; };
     auto flood = [&](int b0) { for (int b = b0; b < NB; b++) while (head[size_t(b)] >= 0) { const int c = head[size_t(b)]; head[size_t(b)] = nxt[size_t(c)]; if (head[size_t(b)] < 0) tail[size_t(b)] = -1; order.push_back(uint32_t(c)); const int ci = c % GW, cj = c / GW; static const int DI[8] = {1, 0, -1, 0, 1, -1, -1, 1}, DJ[8] = {0, 1, 0, -1, 1, 1, -1, -1};
-        for (int q = 0; q < 8; q++) { const int i = ci + DI[q], j = cj + DJ[q]; if (i < 0 || j < 0 || i >= GW || j >= GH) continue; const size_t e = size_t(j) * GW + i; if (seen[e] || (m[e] == 255 && !kerb[e])) continue; seen[e] = 1; par[e] = c; const float rough = float(hash2(i, j) & 255) * 1.2e-5f; lev[e] = std::max(lev[size_t(c)], z[e] + rough); push(int(e), std::max(b, bucket(lev[e]))); } } };
+        for (int q = 0; q < 8; q++) { const int i = ci + DI[q], j = cj + DJ[q]; if (i < 0 || j < 0 || i >= GW || j >= GH) continue; const size_t e = size_t(j) * GW + i; if (seen[e] || (m[e] == 255 && !kerb[e])) continue; seen[e] = 1; par[e] = c; const float rough = float(hash2(i + HI, j + HJ) & 255) * 1.2e-5f; lev[e] = std::max(lev[size_t(c)], z[e] + rough); push(int(e), std::max(b, bucket(lev[e]))); } } };
     for (int j = 0; j < GH; j++) for (int i = 0; i < GW; i++) { const size_t e = size_t(j) * GW + i; if (m[e] != 255 && (m[e] == M_ASPHALT || !i || !j || i == GW - 1 || j == GH - 1)) { seen[e] = 1; lev[e] = z[e]; push(int(e), bucket(z[e])); } } flood(0);
     { std::vector<int> st; std::vector<uint8_t> tag(N); for (size_t k = 0; k < N; k++) if (m[k] != 255 && !seen[k] && !tag[k]) { size_t low = k; st.assign(1, int(k)); tag[k] = 1; while (!st.empty()) { const int c = st.back(); st.pop_back(); if (z[size_t(c)] < z[low]) low = size_t(c); for (int d : {-1, 1, -GW, GW}) { const int e = c + d; if (e < 0 || e >= int(N) || tag[size_t(e)] || seen[size_t(e)] || m[size_t(e)] == 255) continue; tag[size_t(e)] = 1; st.push_back(e); } } seen[low] = 1; lev[low] = z[low]; const int b = bucket(z[low]); push(int(low), b); flood(b); } }
     std::vector<float> acc(N), soil(N); for (size_t k = 0; k < N; k++) { acc[k] = m[k] == 255 ? 0 : hard[k] ? .25f : .08f; soil[k] = m[k] == 255 || hard[k] || kerb[k] ? 0 : m[k] == M_LAWN ? .8f : 1; }
@@ -55,6 +59,14 @@ void Renderer::loadSilt(World& w) {
     } });
     px.assign(N * 4, 0); parallelFor(GH, [&](int j) { for (int i = 0; i < GW; i++) { const size_t k = size_t(j) * GW + i; for (int c = 0; c < 4; c++) { float a = 0, b = 0; for (int q = -1; q < 2; q++) for (int p = -1; p < 2; p++) { const int x = i + p, y = j + q; if (x < 0 || y < 0 || x >= GW || y >= GH) continue; const size_t e = size_t(y) * GW + x; if (m[e] == 255 && !kerb[e]) continue; const float g = (p ? 1.f : 2.f) * (q ? 1.f : 2.f); a += F[e * 4 + size_t(c)] * g; b += g; } px[k * 4 + size_t(c)] = uint8_t(b > 0 ? a / b * 255 + .5f : 0); } } });
     fprintf(stderr, "silt map: %zu squares of ground, %.2fs\n", order.size(), nowSeconds() - t0);
+}
+}
+void Renderer::loadSilt(World& w) {
+    const float X0 = WIDE.X0, Y0 = WIDE.Y0; const int GW = WIDE.GW, GH = WIDE.GH; Silt all; auto &z = all.z, &lev = all.lev; auto &m = all.m, &kerb = all.kerb, &px = all.px;
+    kept::part("silt", [&] {
+        gather(w, WIDE, openData, opR, all); Silt mid; gather(w, CAMPUS, openData, opR, mid);
+        const int I0 = int((CAMPUS.X0 - X0) / S), J0 = int((CAMPUS.Y0 - Y0) / S), IN = 20 /* the last 10 m of the campus sheet, all of it street, are the wide one's: there the edge itself was drawn */; auto lay = [&](auto& to, const auto& from, int per) { for (int j = IN; j < CAMPUS.GH - IN; j++) std::copy_n(from.begin() + (long(j) * CAMPUS.GW + IN) * per, (CAMPUS.GW - 2 * IN) * per, to.begin() + (long(j + J0) * GW + I0 + IN) * per); };
+        lay(z, mid.z, 1); lay(lev, mid.lev, 1); lay(m, mid.m, 1); lay(kerb, mid.kerb, 1); lay(px, mid.px, 4);
     }, z, lev, m, kerb, px);
     slR = {X0, Y0, 1 / (GW * S), 1 / (GH * S)}; glGenTextures(1, &texSilt); glBindTexture(GL_TEXTURE_2D, texSilt); glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, GW, GH, 0, GL_RGBA, GL_UNSIGNED_BYTE, px.data()); for (GLenum p : {GL_TEXTURE_MIN_FILTER, GL_TEXTURE_MAG_FILTER}) glTexParameteri(GL_TEXTURE_2D, p, GL_LINEAR); for (GLenum p : {GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T}) glTexParameteri(GL_TEXTURE_2D, p, GL_CLAMP_TO_EDGE);
     if (const char* f = getenv("SILTDUMP")) if (FILE* o = fopen(f, "wb")) { fprintf(o, "P6\n%d %d\n255\n", GW * 2, GH * 2); for (int j = GH * 2; j--;) for (int i = 0; i < GW * 2; i++) { const size_t k = (size_t(j % GH) * GW + size_t(i % GW)) * 4 + size_t((j < GH ? 2 : 0) + i / GW); fputc(px[k], o); fputc(px[k], o); fputc(m[(k) / 4] == 255 ? 90 : px[k], o); } fclose(o); }
