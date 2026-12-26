@@ -57,7 +57,7 @@ def build(verbose=1,d=.012):
     lt=q['lampT'](sd(0,1,60)); ls=[q['bonS'].f[::10],lt,ps0.f[::10],w(sd(0,j0,30)),be0(sd(0,be0.at(lambda P:P[:,1]-y1)))]; F=Field(ls,X,(14,12),d=(.86,-.10,.46),reg=1e-11,wp=WP,fair=FAIR); info['side lines, worst cm (bonS lampT pillarfoot screen belt)']=F.res; r=np.abs(((F.on(X)-X)*F.d).sum(1)); info['side sheet']=(np.median(r)*100,np.quantile(r,.95)*100); q['Fs']=F
     import car_panels_sedan as Zm; Fb,info['rear sheet']=flank(Zm,F); info['rear lines, worst cm (edge qwO belt bump arch seam bootS rgS lampT lampB R)']=Fb.res; F0=F; F=Blend(F0,Fb,-.15,.22); q['Fa']=F
     bS=F.on(q['bonS'].f[::6]); tp=F.on(lt); q['lampF']=lF=Cv(tp,4); ps=F.on(ps0.f); q['pseam']=Cv(np.r_[ps0.f[:1],ps[60:-60:20],ps0.f[-1:]],2); ps=F.on(q['pseam'].f[::10]); be=Cv(np.r_[[dc],F.on(be0(sd(.01,be0.at(lambda P:P[:,1]-y1))))],3)
-    bg=np.asarray(L['bumF']); bg=S.side(np.r_[[[-1.45,.50]],bg[:,1:],[[-1.955,.775]]]).f[::12]; bg=Cv(F.on(bg),2).f[::12]; lbl=q['lampB'](sd(1,.5,60)); 
+    bg=np.asarray(L['bumF']); bg=S.side(np.r_[[[-1.45,.50]],bg[:,1:],[[-1.955,.775]]]).f[::12]; bg=Cv(F.lay(bg),3).f[::12]; lbl=q['lampB'](sd(1,.5,60)); 
     k=np.argmin(np.linalg.norm(lbl[:,None]-bg[None],axis=2)); ib,ig=divmod(k,len(bg)); dl=np.r_[[[-.72,.283],[-.80,.2835],[-.840,.290],[-.868,.310],[-.887,.345]],[p for p in dF[:,1:][::-1] if p[1]>.385],[[dc[1],dc[2]]]]; dl=S.side(dl).f[::10]; 
     sj=S.side([[-.868,.312],[-.96,.322],[-1.10,.334]]).f[::20]; WING=np.r_[bS,F.on(w(sd(.0,j0,12))[1:]),ps,dl[dl[:,2]>.312][::-1],sj,[[.88,-1.45,.33]],bg[:ig+1],lbl[ib::-1],tp[::-1][:int((1-jb)*59)]]
     LO=S.side([(y,float(LOW(y))) for y in np.linspace(-2.02,1.0,50)],k=4); C0=None
@@ -74,7 +74,7 @@ def build(verbose=1,d=.012):
     Mb=mesh(seam(G,H,.080+.10*np.exp(-u*7),n=16)); Mb=trim(Mb,near(np.r_[fi.f,fo.f],GAP+R0),near(bSc,GAP+R0),near(q['cowl'],.004)); o.add(BODY,hem(Mb,R0,.022,half))
     th=sd(-.15*np.pi,1.15*np.pi,60); rl=.375; G=np.stack([np.stack([np.full(60,x),-1.3885+rl*np.cos(th),.367+rl*np.sin(th)],1) for x in sd(.55,.885,8)],1); G2=G*[1,-1,1]; xs=np.array([F.on(np.array([[.88,p[1],max(p[2],.25)]]))[0,0] for p in G[:,0]]); G[...,0]=np.minimum(G[...,0],xs[:,None]-.012); G2[...,0]=G[...,0]; [o.add(DARK,[mesh(g_),mesh(np.stack([g_[:,0],g_[:,0]*[1,0,0]+[0,y_,.30]],1))]) for g_,y_ in ((G,-1.3885),(G2,1.3885))]
     # ---- roof, rails, screen, side glass
-    Rl=q['R']; rr=sd(0,1,n(1.4)); e=Rl(rr); sil=np.array([[-.375,1.400],[-.27,1.4195],[-.16,1.4345],[-.054,1.4455],[.056,1.454],[.229,1.4625],[.45,1.4655],[.573,1.4645],[.743,1.457],[.913,1.444],[1.10,1.4215]]); cz=Cv(np.c_[np.zeros(len(sil)),sil],4); f=sd(0,1,34)
+    Rl=q['R']; rr=sd(0,1,n(1.4)); e=Rl(rr); sil=np.array([[-.375,1.400],[-.27,1.4195],[-.16,1.4345],[-.054,1.4455],[.056,1.454],[.229,1.4625],[.45,1.4655],[.573,1.4645],[.743,1.457],[.913,1.4425],[1.0,1.4305],[1.10,1.4110]]); cz=Cv(np.c_[np.zeros(len(sil)),sil],4); f=sd(0,1,34)
     hd=q['head']; Gr=[]
     for a,t in zip(e,sd(0,1,len(e))):      # rows across; the first is the header of the screen
         yy=hd(f)[:,1]*(1-t)**2+a[1]*(1-(1-t)**2)+.030*(1-f**2)*t**4; zc=np.interp(yy,cz.f[:,1],cz.f[:,2]); zz=a[2]+(zc-a[2])*(1-f**2.3); w0=(1-t)**8; zz=zz*(1-w0)+hd(f)[:,2]*w0; Gr.append(np.stack([f*a[0],yy,zz],1))
