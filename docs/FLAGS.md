@@ -18,7 +18,7 @@ They are sorted by the fault behind them, so that a fault is mended at its cause
 | 2 | border of the drain runs on as stubs across the field | right: the drain lies in the field without a border along its sides, one short course at its end; seen in a picture |
 | 3 | curved kerb with smeared joints, brick corner below it broken | mended on panes60, seen in a picture |
 | 5 | brick bonds and dividers do not meet at the crossing | right: borders close at the crossing; laid out by the paving generator (tools/paving_plan.py), seen in a picture |
-| 12 | square of a second granite in the kerb, black line in the border | right: three whole courses along the kerb, seen in a picture; the dirt that hides the outer one is thinned on branch next-dec26 |
+| 12 | square of a second granite in the kerb, black line in the border | right: three whole courses along the kerb, seen in a picture |
 | 21 | five kinds of paving run into each other, dark slab alone | right: each bond ends at a border; the dark slab course is real (seen in film), seen in a picture |
 | 22 | bars and stubs beside the concrete slab | mended on panes60, seen in a picture |
 | 25 | black bar into the kerb | mended on panes60, seen in a picture |
