@@ -35,7 +35,7 @@ static EM_BOOL onHidden(int, const EmscriptenVisibilityChangeEvent* e, void*) { 
 bool webCan() {
     const auto c = emscripten_webgl_get_current_context(); auto on = [&](const char* e) { return !EM_ASM_INT({ return Module.without && Module.without.includes(UTF8ToString($0)) ? 1 : 0; }, e) && emscripten_webgl_enable_extension(c, e); };      // Module.without: names left out, to try what a lesser device would do
     const bool half = on("EXT_color_buffer_half_float"); gCan.float32 = on("EXT_color_buffer_float"); gCan.parallel = on("KHR_parallel_shader_compile"); gCan.multi = emscripten_webgl_enable_WEBGL_multi_draw(c) && on("WEBGL_multi_draw"); gCan.timer = on("EXT_disjoint_timer_query_webgl2"); gCan.aniso = 0; if (on("EXT_texture_filter_anisotropic")) glGetFloatv(GL_MAX_TEXTURE_MAX_ANISOTROPY_EXT, &gCan.aniso);
-    gCan.shares = EM_ASM_INT({ if (Module.shares !== undefined) return Module.shares ? 1 : 0; const e = GLctx.getExtension('WEBGL_debug_renderer_info'); return /Direct3D/.test(String(GLctx.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : GLctx.RENDERER))) ? 1 : 0; });
+    gCan.shares = EM_ASM_INT({ if (Module.shares !== undefined) return Module.shares ? 1 : 0; const e = GLctx.getExtension('WEBGL_debug_renderer_info'); const n = String(GLctx.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : GLctx.RENDERER)); return /Direct3D/.test(n) || /Windows/.test(navigator.userAgent) && !/OpenGL|Vulkan/.test(n) ? 1 : 0; });      // the second: some browsers hide the name of the card
     emscripten_set_webglcontextlost_callback("#canvas", nullptr, EM_TRUE, onLost); emscripten_set_visibilitychange_callback(nullptr, EM_TRUE, onHidden); return gCan.float32 || half;
 }
 bool webReady() { return !gone; }

@@ -366,6 +366,8 @@ EMSCRIPTEN_KEEPALIVE int web_step() {
     if (last == 1) { static int waited = 0; if (!a.r.stepNearby(a.cam.p) && ++waited < 400) return 998; last = 2; tick(); return 999; } if (last == 2) { last = 3; webDone(); return 999; }      // what stands round the player comes first of all; the first picture is where drivers do the rest of their work: it is drawn behind the loading screen
     emscripten_set_main_loop(tick, 0, 0); gMore = gCook; gCook = nullptr; return 1000;
 }
+// In front of the door, when all the rest is done: on Windows the programs take their time, and may go on while somebody still types a name. In hundredths; 100: there is nothing to do.
+EMSCRIPTEN_KEEPALIVE int web_ahead() { return gCook && gCan.shares && gCan.parallel ? int(100 * A->r.compiled()) : 100; }
 // Afterwards, while one is walking already: what stands farther from the gate, block by block. 1000: all is there; -1: the next one has not come; below that it is damaged.
 EMSCRIPTEN_KEEPALIVE int web_more() {
     if (!gMore) return 1000; App& a = *A; Cook& c = *gMore; static const std::vector<int> want = c.lates(); static size_t at = 0; if (at == want.size()) { a.r.arrive(true); gMore = nullptr; return 1000; } const int k = want[at];

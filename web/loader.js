@@ -114,7 +114,7 @@ export async function boot({canvas, tier, share = 1, go = null, onProgress = () 
   for (let last = -1, was = '', came = ''; ;) {
     if (failed) throw failed; if (files.fault) throw files.fault; if (lost) throw lost;
     if (!entered) {      // in front of the door: not while something is typed, and nothing that would be drawn
-      if (last >= 990) { onProgress('Everything is here', .97); await files.news(); continue; }
+      if (last >= 990) { onProgress('Everything is here', .97); await ((Module._web_ahead?.() ?? 100) < 100 ? wait(200) : files.news()); continue; }
       if (performance.now() - touched < 600) { await wait(120); continue; }
     }
     const t = performance.now(); let s; try { s = Module._web_step(); } catch (e) { if (gl?.isContextLost()) over(trouble('lost', 'context lost, ' + e.message)); throw lost || told(e); } const ms = performance.now() - t; if (s < 0) throw lost || (s === -6 ? trouble('card', 'OUT_OF_MEMORY at the start') : Error('The campus arrived damaged (code ' + s + '). Please load the page again.'));
