@@ -16,6 +16,7 @@ inline float halfStoop(const Ent& e) { return e.k == 'G' ? 1.86f : e.k == 'P' ? 
 inline float halfFront(const Ent& e) { return e.k == 'H' ? 2.60f : 0; }
 void entrance(World& w, const Face& F, const Ent& e, float x, float dz, float zh, Tint stone);      // surround, lamps, leaves; the wall has an opening e.hw to both sides of x from dz to zh, .40 deep
 void msmPorch(World& w, const Face& F, float x, float zf, Tint stone);      // area_p2_msm122.cpp
+void bareGround(World& w); void ihouseTerrace(World& w);      // area_p2_ground.cpp
 void ihouseNorth(World& w);      // 524 Riverside Drive, area_p2_ihnorth.cpp
 void claremont100(World& w, const Face& F, float x, float zb, Tint stone);      // area_p2_claremont100.cpp
 void ihouseSide(World& w, const Face& F, float x, float z0, float z1);      // its door on Claremont Avenue, area_p2_ihouse.cpp
