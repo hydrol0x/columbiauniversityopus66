@@ -1,5 +1,5 @@
 // Hair for heads of players' own. A head of hair was made for one skull; here every corner of it keeps its height over the skull and gets the other skull under it. Both skulls are maps of how far the skin lies from the middle of the head, by direction.
-#include "ownhair.h"
+#include "headhair.h"
 #include <algorithm>
 #include <cmath>
 static const float LOW = -.52f, TOP = PI / 2;      // of the map, radians

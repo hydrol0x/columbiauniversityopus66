@@ -23,21 +23,22 @@ def srgb(l): l = np.clip(np.asarray(l, float), 0, 1); return np.round(np.where(l
 def jpeg(a, q=88, sub=0): from PIL import Image; b = io.BytesIO(); Image.fromarray(a).save(b, 'JPEG', quality=q, **({} if a.ndim == 2 else dict(subsampling=sub))); return b.getvalue()
 
 def move(p, m): return zlib.compress(planes(delta(np.round((p - m['r'][0]['v']['p']) / STEP).clip(-4000, 4000).astype('<i2'))), 9)
-def tone(five, pivot): return srgb(five).reshape(-1).tobytes() + b'\0' + np.asarray(pivot, '<f4').tobytes()
+def tone(six, pivot):      # skin, hair, brow, iris rim, iris middle, skin of neck, arms and hands (missing: the first)
+    six = np.asarray(six, float); six = six if len(six) == 6 else np.vstack([six, six[:1]]); return srgb(six).reshape(-1).tobytes() + b'\0\0' + np.asarray(pivot, '<f4').tobytes()
 def opened(x, m): return zlib.compress(planes((np.asarray(x, np.int16) - m['r'][0]['v']['x'][:, 1:3]).astype(np.uint8)), 9)      # two for each corner: how open to the sky, how thick the flesh
 def lids(shapes):      # {number of the shape: (corners, moves in metres added to it)}
     o = bytes([len(shapes)])
     for s, (at, d) in shapes.items(): step = max(1, int(np.ceil(np.abs(d).max() / 1e-5 / 127))); o += struct.pack('<BBH', s, step, len(at)) + np.asarray(at, '<u2').tobytes() + np.round(np.asarray(d) / (step * 1e-5)).astype(np.int8).tobytes()
     return zlib.compress(o, 9)
 def free(ranges, colour=None, cover=None, flags=0, kind=0, metal=0, tint=(255, 255, 255), lens=(0, 0, 0, 0)):
-    """ranges: three of dict(p, n, t, uv, on: corner of the skull, what, open, i); colour, cover: JPEGs; lens: density, then its colour"""
+    """ranges: three of dict(p, n, t, uv, on: corner of the skull, what, open, i, tint: 128 = 1, may be missing); colour, cover: JPEGs; lens: density, then its colour"""
     head = []; body = b''
     for r in ranges:
         k = len(r['p']); head += [k, len(np.ravel(r['i']))]; q = np.round((np.asarray(r['p'], float) - [0, 0, 1.6]) / STEP).clip(-32767, 32767).astype('<i2').reshape(-1, 3); uv = np.round(np.clip(np.asarray(r['uv'], float), 0, 1) * 65535).astype('<u2').reshape(-1, 2)
-        body += planes(delta(q)) + planes(oct8(r['n'])) + planes(oct8(r['t'])) + planes(delta(uv[:, :1])) + planes(delta(uv[:, 1:])) + planes(delta(np.asarray(r['on'], '<u2')[:, None])) + np.asarray(r['what'], np.uint8).tobytes() + np.asarray(r['open'], np.uint8).tobytes() + planes(delta(np.ravel(r['i']).astype('<u2')[:, None]))
+        body += planes(delta(q)) + planes(oct8(r['n'])) + planes(oct8(r['t'])) + planes(delta(uv[:, :1])) + planes(delta(uv[:, 1:])) + planes(delta(np.asarray(r['on'], '<u2')[:, None])) + np.asarray(r['what'], np.uint8).tobytes() + np.asarray(r['open'], np.uint8).tobytes() + b''.join(delta(np.asarray(r.get('tint', np.full((k, 3), 128)), np.uint8)[:, c]).tobytes() for c in range(3)) + planes(delta(np.ravel(r['i']).astype('<u2')[:, None]))
     raw = struct.pack('<6I', *head) + body; z = zlib.compress(raw, 9); colour, cover = colour or b'', cover or b''
     return struct.pack('<BBBB3BB3BB', 1, flags, kind, metal, *tint, *lens, 0) + struct.pack('<IIIII', len(raw), len(z), len(colour), len(cover), 0) + z + colour + cover
-def kind(ready=0, form=0, beard=0, glasses=0, more=b''): return bytes([ready, form, beard, glasses]) + more
+def kind(ready=255, build=0, beard=0, tall=1., wide=1., form=0, glasses=0): return bytes([1, ready, build, beard, round(tall * 100), round(wide * 100), form, glasses])
 def write(path, body, parts):
     parts = [(k, v) for k, v in parts.items() if v]; o = 8 + 12 * len(parts); h = b'HEAD' + struct.pack('<BBH', 2, body, len(parts)); d = b''
     for k, v in parts: h += k.encode() + struct.pack('<II', o + len(d), len(v)); d += v + bytes(-len(v) % 4)

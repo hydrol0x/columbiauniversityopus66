@@ -5,7 +5,7 @@ Goal, in the owner's words: "it needs to look almost 1:1 to the uploaded picture
 Two pieces of work at the same time, on branches of their own from `claude/own-heads`:
 
 - **page** (`claude/own-heads-page`): photograph -> head, in the browser, on the player's own device: `web/ownhead/*`, the door (`web/avatar.js`, `menu.js`, `portrait.js`), server (`server/src/check.js`: new format).
-- **engine** (`claude/own-heads-engine`): head -> picture on the campus, natively, in the browser, on Windows, see the end of this page: `src/ownhead.*`, `ownhair.*`, `ownskin.*`, `shaders/face.*`, `skinlight.glsl`, `ownscatter.frag`; and the head maths as one C++ file without GL (`src/headmath.*`) that the engine and a small wasm for the page both contain.
+- **engine** (`claude/own-heads-engine`): head -> picture on the campus, natively, in the browser, on Windows, see the end of this page: `src/ownhead.*`, `headhair.*`, `ownskin.*`, `shaders/face.*`, `skinlight.glsl`, `ownscatter.frag`; and the head maths as one C++ file without GL (`src/headmath.*`) that the engine and a small wasm for the page both contain.
 
 ## The file: "HEAD", version 2
 
@@ -16,14 +16,14 @@ Little endian. `"HEAD"`, u8 2, u8 body, u16 number of parts, then for each part:
 | Part | What | Bytes |
 |---|---|---|
 | `MOVE` | how far each corner lies from the mean head | packed; i16 x 3 in steps of .05 mm (at most 4000), differences, planes |
-| `TONE` | colours and the pivots of the eyes | u8 x 15 sRGB: skin (its middle, as arms and neck take it), hair, brow, iris at the rim, iris round the pupil; u8 0; f32 x 6: middle of the own left eyeball (y > 0), of the right one, metres. Without it: usual tones, pivots moved with the eyeballs |
+| `TONE` | colours and the pivots of the eyes | 44 bytes: u8 x 18 sRGB: skin in the middle of the face, hair, brows, iris at its rim, iris round the pupil, skin for neck, arms and hands; u16 0; f32 x 6: middle of the own left eyeball (y > 0), of the right one, metres |
 | `COLR` | colour of the skin without light, in side A's picture places | JPEG, 1024 (512 to 2048) |
 | `FOLD` | red and green: slope across and along, 128 flat; blue: gloss against the pores' own, 128 as they are | JPEG, 512 |
 | `THIN` | how much light goes through the skin (255 as thin as it is, 0 none) | JPEG, grey, 256; optional |
 | `OPEN` | how open to the sky each corner is, how thick the flesh is there (of 25 mm) | packed; u8 differences to the mean head's (wrapping), all of the first, then all of the second; optional |
 | `LIDS` | what this head's shapes need beside those of the mean head | packed; u8 how many; each: u8 number of the shape (as in `face.bin`: 0 eyeBlinkLeft, 1 eyeBlinkRight, 2, 3 mouthSmile, 4 jawOpen), u8 step in .01 mm, u16 n, n x u16 corner, n x i8 x 3 way, **added** to the mean head's shape. The two blinks are first multiplied by how wide this head's eyes stand open against the mean head's (`Head::lid`) |
 | `HAIR`, `BEAR`, `GLAS` | free corners, see below | |
-| `KIND` | for the choices by hand at the door and for far away | u8 which of the body's two ready heads of hair is nearest, u8 form (0 none or shaved, 1 short, 2 medium, 3 long, 4 round curls, 5 tied, 6 headscarf, 7 turban, 8 cap), u8 beard (0 none, 1 stubble, 2 short, 3 full), u8 glasses; more may follow |
+| `KIND` | for the choices by hand at the door and for far away | 8 bytes: u8 1; u8 nearest ready hair (0 to 63, the list HAIR in src/ownhair.h, 0 to 15 today; 255 none); u8 build (0 to 7, as `body`); u8 beard (0 none, 1 stubble, 2 moustache, 3 short, 4 full); u8 height x 100; u8 width x 100; u8 form of the hair (0 none or shaved, 1 short, 2 medium, 3 long, 4 round curls, 5 tied, 6 headscarf, 7 turban, 8 cap); u8 glasses 0 or 1 |
 
 **Free corners** (`HAIR`, `BEAR`, `GLAS`): 32 bytes, then the packed corners, the picture's colour (JPEG, up to 1024), its coverage (JPEG, grey, any size up to 1024).
 
@@ -33,9 +33,11 @@ Little endian. `"HEAD"`, u8 2, u8 body, u16 number of parts, then for each part:
 | 4 | u8 x 3 sRGB: colour of the frame; u8 density of the lenses (0 clear), u8 x 3 sRGB their colour; u8 0 |
 | 12 | u32 length of the corners unpacked, u32 packed, u32 of the colour, u32 of the coverage, u32 0 |
 
-Unpacked: u32 x 6: corners and indexes of the near range, the middle one, the far one (at most 22,000, 2,000 and 500 triangles, 65,535 corners a range; glasses 1,500, 200, 40). Then for each range: place i16 x 3 in steps of .05 mm from (0, 0, 1.6), differences, planes; slope i8 x 2 octahedral (all x, all y); the way the strand runs, the same; place in the picture u16 x 2 of 65,535 (u: differences, planes, then v); u16 corner of the finest range it grows from or lies on, differences, planes; u8 what it is (0 a shell, 1 a card of strands, 2 solid: the frame, 3 a lens); u8 how open to the sky (255 free: deep under other hair it is small, this makes the depth of the hair); then the indexes, u16, differences, planes.
+Unpacked: u32 x 6: corners and indexes of the near range, the middle one, the far one (at most 22,000, 2,000 and 500 triangles, 65,535 corners a range; glasses 1,500, 200, 40). Then for each range: place i16 x 3 in steps of .05 mm from (0, 0, 1.6), differences, planes; slope i8 x 2 octahedral (all x, all y); the way the strand runs, the same; place in the picture u16 x 2 of 65,535 (u: differences, planes, then v); u16 corner of the finest range it grows from or lies on, differences, planes; u8 what it is (0 a shell, 1 a card of strands, 2 solid: the frame, 3 a lens); u8 how open to the sky (255 free: deep under other hair it is small, this makes the depth of the hair); tint u8 x 3, all red, all green, all blue, each as the difference to the corner before: a factor on the picture's colour in linear light, 128 = 1 (each lock gets the colour the photograph has at its place; glasses: 128); then the indexes, u16, differences, planes.
 
-The colour of the hair's picture is the colour the hair is to have in even light, not the colour of a single fibre. A slope points away from the head, also on cards. What hangs below the jaw is moved by neck and chest and kept out of the clothes by the engine: the file gives the hair as it would hang without clothes.
+**Limits**, for the server too: at most 16 parts, none empty, no gaps (parts begin at a multiple of 4, up to 3 bytes of 0 before them) and no overlap, 512 KB in all, the numbers of corners and triangles above, pictures at most 1024 on a side (`COLR` 2048). Unknown parts are dropped, not refused.
+
+The colour of the hair's picture, times the tint, is the colour the hair is to have in even light, not the colour of a single fibre. A slope points away from the head, also on cards. What hangs below the jaw is moved by neck and chest and kept out of the clothes by the engine: the file gives the hair as it would hang without clothes.
 
 For the page: `tools/person/own/headmath.sh` builds `src/headmath.cpp` into a small wasm for its worker.
 
@@ -46,7 +48,7 @@ For the page: `tools/person/own/headmath.sh` builds `src/headmath.cpp` into a sm
 | `src/headmath.*` | reads the file, works out corners and slopes, closes the lids round the ball, makes the pictures ready (BC3, or plain where a card has no BC). No GL. In the engine on a thread, in a browser in the page's worker (`web/headworker.js`, `web/headcook.js`), at the door the same (`web/ownhead/headmath.*`, built by `tools/person/own/headmath.sh`) |
 | `src/ownhead.*` | the 40 places: what each holds on the card, what comes and goes, small life in the face (blinks, gaze, mouth), hair that swings, the draws. Lists of `--shots`: `own FILE [hair:BODY,WHICH] [look:LEFT,UP] [eyeBlinkLeft=1 ...]` after a `person` line |
 | `src/ownwear.*` | hair comes to lie on the clothes that are worn, and is drawn in under a cap |
-| `src/ownhair.*` | the bodies' ready hair laid over another skull, where a test asks for it |
+| `src/headhair.*` | the bodies' ready hair laid over another skull, where a test asks for it |
 | `src/ownonline.cpp` | which player has which place; `on_head(id, bytes, n)` and `head_cooked(place, bytes, n)` for the page |
 | `src/ownskin.cpp`, `shaders/skinlight.glsl`, `ownscatter.frag`, `ownsoft.frag` | light on and under the skin, on eyes and strands within 6.5 m, in the box round the faces only; strands that cover a pixel in part |
 | `shaders/face.*` | side A's, unchanged: skin, eyes, lashes, teeth up to 8 m |
@@ -55,8 +57,10 @@ For the page: `tools/person/own/headmath.sh` builds `src/headmath.cpp` into a sm
 
 **Distances** (times the zoom): to 2.4 m the finest range, to 4.2 m the large pictures (at most five heads at once have both), to 8 m the middle range and pictures of 256, to 32 m the coarsest with 128, beyond that the body's ready head and hair in this person's tones. What is large is fetched at 4.2 m and given back at 6.
 
+**Width**: a head keeps its own measures on a wide or narrow body (`Renderer::sendPeople`); its place goes with the body.
+
 **Arms and hands** take the tone of the face: `PersonDraw::skin` = wanted tone / tone of the arms in the body's picture (linear light): `own::arms()`, table in `src/ownhead.cpp`.
 
 **Marks in the third target** (`o2.b`): 102.25 a strand near by whose way stands in the roughness (.36 + .32 x angle / 180 degrees, about the slope, from the axis that `strand.frag` builds), 102.375 the same where it covers the pixel in part; for `light.frag` both are 102, hair.
 
-Who changes this page says so to the other through the lead.
+This page is changed on `claude/own-heads-engine` alone; wishes go through the lead.

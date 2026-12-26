@@ -3,6 +3,7 @@
 import sys
 import numpy as np
 from headfile import *
+from headfile import kind as headkind
 
 class Skull:      # how far the skin lies from the middle of the head, by direction, and which corner is there
     def __init__(s, p, k):
@@ -64,13 +65,13 @@ def glasses(p, piv, sk, n, lens=True):
         ear = np.array([-.004, sg * .082, z0 + .004]); o = ring[np.argmax(np.abs(ring[:, 1]))] + [0, 0, .008]; tube([o, [o[0] - .010, sg * .0715, z0 + .008], ear + [.02, -sg * .003, .003], ear, ear + [-.014, -sg * .002, -.012], ear + [-.022, -sg * .004, -.030]], (.0010, .0020), 4, False)
     y = np.linspace(-.0085, .0085, 5); tube(np.stack([x0 + .001 - y * 0, y, z0 + .006 + .003 * np.cos(y / .0085 * 1.4)], 1), (.0012, .0014), 4, False); c = np.concatenate; q = c(P); on = sk.t.query((q - sk.c) / np.linalg.norm(q - sk.c, axis=1, keepdims=True))[1]; return dict(p=q, n=c(N), t=np.tile([0, 1., 0], (len(q), 1)), uv=np.zeros((len(q), 2)), on=sk.id[on], what=c(W), open=np.full(len(q), 235), i=c(I))
 def add(parts, m, p, kind, want, colour, seed):
-    rng = np.random.default_rng(seed); v = m['r'][0]['v']; sk = Skull(p, v['x'][:, 0]); tris = m['r'][0]['i'][:m['r'][0]['solid']].reshape(-1, 3); curly = kind in ('curls', 'afro'); hexs = lambda c: tuple(int(c[k:k + 2], 16) for k in (0, 2, 4)); piv = np.frombuffer(parts['TONE'][16:40], '<f4').reshape(2, 3).astype(float)
+    rng = np.random.default_rng(seed); v = m['r'][0]['v']; sk = Skull(p, v['x'][:, 0]); tris = m['r'][0]['i'][:m['r'][0]['solid']].reshape(-1, 3); curly = kind in ('curls', 'afro'); hexs = lambda c: tuple(int(c[k:k + 2], 16) for k in (0, 2, 4)); piv = np.frombuffer(parts['TONE'][20:44], '<f4').reshape(2, 3).astype(float)
     if kind in ('scarf', 'cap'): n = 128; y, x = np.mgrid[:n, :n]; q = np.array(hexs(colour)) * (1 + .05 * rng.normal(size=(n, n, 1))) * (1 + .06 * np.sin(x * np.pi / 2))[..., None]; pc = jpeg(np.clip(q, 0, 255).astype(np.uint8), 90); parts['HAIR'] = free([cloth(sk, kind, *g) for g in ((96, 64), (32, 24), (16, 10))], pc, flags=1 | 2 | 4)
     elif kind != 'none': seg = dict(short=3, side=5, bob=8, long=11, curls=7, afro=4)[kind]; near = 15000 // (seg * 2); parts['HAIR'] = free([grow(sk, kind, rng, near, seg, (72, 22)), grow(sk, kind, rng, 1300 // (min(seg, 5) * 2), min(seg, 5), (32, 10)), grow(sk, kind, rng, 40, 3, (12, 6))], *pic(rng, colour, curly))
     if 'beard' in want: parts['BEAR'] = free([beard(p, v, tris, rng, 1500, .016), beard(p, v, tris, rng, 220, .015), beard(p, v, tris, rng, 40, .013)], *pic(rng, colour, True, 256))
     if 'glasses' in want or 'metal' in want: parts['GLAS'] = free([glasses(p, piv, sk, 32), glasses(p, piv, sk, 10), glasses(p, piv, sk, 6, False)], metal=255 if 'metal' in want else 0, tint=(190, 160, 110) if 'metal' in want else (24, 18, 16), lens=(10, 235, 240, 245))
     t = bytearray(parts['TONE']); 
     if kind not in ('scarf', 'cap'): t[3:6] = bytes(hexs(colour)); t[6:9] = bytes(int(c * .8) for c in hexs(colour))
-    parts['TONE'] = bytes(t); parts['KIND'] = bytes([0, dict(none=0, short=1, side=1, bob=2, long=3, curls=4, afro=4, scarf=6, cap=8)[kind], 3 if 'beard' in want else 0, int('glasses' in want or 'metal' in want)])
+    parts['TONE'] = bytes(t); parts['KIND'] = headkind(form=dict(none=0, short=1, side=1, bob=2, long=3, curls=4, afro=4, scarf=6, cap=8)[kind], beard=4 if 'beard' in want else 0, glasses=int('glasses' in want or 'metal' in want))
 if __name__ == '__main__':
     o = dict(a.split('=') for a in sys.argv[5:] if '=' in a); m, p, q = person(sys.argv[1], sys.argv[2]); add(q, m, p, sys.argv[4], sys.argv[5:], o.get('colour', '2a1a10'), int(o.get('seed', 1))); print(sys.argv[3], write(sys.argv[3], int(o.get('body', 0)), q), {k: len(v) for k, v in q.items()})

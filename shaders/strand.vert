@@ -1,10 +1,10 @@
-layout(location = 0) in vec3 aP; layout(location = 1) in vec4 aN; layout(location = 2) in vec4 aT; layout(location = 3) in vec2 aUV; layout(location = 4) in vec4 aW; layout(location = 5) in vec4 aX;
+layout(location = 0) in vec3 aP; layout(location = 1) in vec4 aN; layout(location = 2) in vec4 aT; layout(location = 3) in vec2 aUV; layout(location = 4) in vec4 aW; layout(location = 5) in vec4 aX; layout(location = 6) in vec4 aTint;
 // Hair, beard, headscarf and glasses of a head of somebody's own (src/ownhead.cpp, struct Free in headmath.h). aW: how much head, neck and chest move the corner (of 255), and what it is: 0 a shell, 1 a card of strands, 2 solid; aX: how open to the sky, how loosely it hangs (both of 255), -, which layer of the picture
 uniform highp sampler2D uBones; uniform int uRow; uniform vec3 uSwing;      // uSwing: how far the loose ends lag behind the head, metres in the world, now and in the last frame
 #ifdef SHADOW
 uniform mat4 uLVP;
 #else
-uniform vec3 uSwingWas; out vec3 vP; out vec3 vN; out vec3 vT; out vec4 vNow; out vec4 vWas; out float vOpen;
+uniform vec3 uSwingWas; out vec3 vP; out vec3 vN; out vec3 vT; out vec4 vNow; out vec4 vWas; out float vOpen; out vec3 vTint;
 #endif
 out vec3 vUV; out float vWhich;
 vec3 turned(int k, int off, vec3 v, float w) { return vec3(dot(texelFetch(uBones, ivec2(k * 3 + off, uRow), 0).xyz, v), dot(texelFetch(uBones, ivec2(k * 3 + off + 1, uRow), 0).xyz, v), dot(texelFetch(uBones, ivec2(k * 3 + off + 2, uRow), 0).xyz, v)) * w; }
@@ -14,6 +14,6 @@ void main() {
 #ifdef SHADOW
     gl_Position = uLVP * vec4(w, 1.);
 #else
-    vN = vT = vec3(0.); for (int k = 0; k < 3; k++) if (aW[k] > 0.) { vN += turned(5 - k, 0, aN.xyz, aW[k]); vT += turned(5 - k, 0, aT.xyz, aW[k]); } vP = w; vOpen = aX.x; vNow = uCurVP * vec4(w, 1.); vWas = uPrevVP * vec4(at + put(132, vec4(aP, 1.)) + uSwingWas * loose, 1.); gl_Position = seat(w, 0.);
+    vN = vT = vec3(0.); for (int k = 0; k < 3; k++) if (aW[k] > 0.) { vN += turned(5 - k, 0, aN.xyz, aW[k]); vT += turned(5 - k, 0, aT.xyz, aW[k]); } vP = w; vOpen = aX.x; vTint = aTint.rgb * (255. / 128.); vNow = uCurVP * vec4(w, 1.); vWas = uPrevVP * vec4(at + put(132, vec4(aP, 1.)) + uSwingWas * loose, 1.); gl_Position = seat(w, 0.);
 #endif
 }
