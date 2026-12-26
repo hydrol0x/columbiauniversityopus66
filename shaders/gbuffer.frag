@@ -388,7 +388,7 @@ void main() {
 #endif
    else if (isMetal(mat) && !ONCAR) { metalwork(mat, gN, T, B, dist, tint, m0.rgb, vec2(abs(m1.y), m1.z), N, ao, alb, rough, metal); closeMetal(mat, alb, N, rough);
 #ifdef INST
-        if (IS(PAINTM) && doorPart()) doorPaint(doorAt(vL), vLN, gN, tint, dist, alb, rough, N, ao); if (IS(ALUM) && abs(vE.w - .953) < .001) doorSteel(vL, vLN, dist, alb, rough);
+        if (IS(PAINTM) && doorPart()) doorPaint(doorAt(vL), vLN, gN, tint, dist, alb, rough, N, ao); if (IS(PAINTM) && metalPart()) doorMetal(doorAt(vL), vLN, gN, tint, dist, alb, rough, metal, N, ao); if (IS(ALUM) && abs(vE.w - .953) < .001) doorSteel(vL, vLN, dist, alb, rough);
 #endif
 #ifndef INST
         if (IS(SASHM) && vE.y > .3 && vE.y < .4 && vE.z > .01 && vE.w > .01) {      // bars (MeshBuilder::bars): gratings, louvres. How much of the pixel they cover is worked out, so they turn into an even tone with the distance; as geometry they flashed in black bands while one walked
@@ -529,7 +529,7 @@ void main() {
                 vec2 q = vP.xy + gMid, k = vec2(q.x + .31 * floor(q.y / .413), q.y) / vec2(.62, .413), u = vec2(fract(pr.x * 7.3 + pr.y * 3.1), fract(pr.y * 9.7 + pr.x * 1.7));      // every brick has one colour: asked at its middle. The red ones were let in by the handful, a few courses at a time
                 float door = exp(-abs(q.x + 63.) * .30), sg = clamp(.10 + .40 * door + .9 * (vnoise(q * .9 + 5.) - .5), .02, .72), sr = hash12(floor(k) + 71.) < .06 + .12 * door ? .88 : .035, gr = mix(sg, step(u.x, sg) * (.55 + .45 * u.y), pk), rd = mix(sr, step(u.y, sr), pk);
                 alb *= vec3(1.08, .66, .46) * mix(mix(vec3(1.), vec3(.60, 1.34, 1.90), gr), vec3(.88, .56, .60), rd) * mix(1., .88 + .24 * fract(u.x * 5.1 + u.y), pk);
-                if (vP.x > -63.15 && vP.x < -61.95 && vP.y < 174.1) alb = vec3(.235, .062, .040) * (.86 + .28 * vnoise(vP.xy * 7.)); }      // a plain red plate let in by the button post
+                if (vP.x > -63.12 && vP.x < -62.56 && vP.y < 173.75) { alb = vec3(.108, .033, .025) * (.86 + .28 * vnoise(vP.xy * 7.)); N = normalize(mix(N, gN, .8)); } }      // a plain red plate let in by the button post, as dark as the red bricks beside it (kid 950)
             if (IS(DECKBRICK) && vP.x > 110. && UPTO(60.)) { float rs = resin(vP.xy) * smoothstep(60., 45., dist); alb = mix(alb, dot(alb, vec3(.3, .6, .1)) * vec3(.42, .45, .46), .92 * rs); rough = mix(rough, .72, rs); N = normalize(mix(N, gN, .7 * rs)); }      // lost bricks filled with resin (1010)
         }
 #ifdef INST
