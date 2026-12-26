@@ -10,7 +10,7 @@ campus_layout.py says what lies where, measured piece by piece: edges that are o
     than THIN or smaller than SMALL goes to the neighbour it has most edge with;
  4. count() checks the result; every count must be 0 or stand in REAL with its reason.
 """
-import math, re, sys, os, collections
+import math, re, sys, os, json, collections
 import numpy as np
 import shapely, shapely.prepared
 from shapely import STRtree
@@ -589,6 +589,20 @@ if __name__ == "__main__":
     for q in BAD: print("FAULT", *q)
     for q in sorted(WIDTH, key=lambda q: -q[0]): print("width %5.1f m %-5s %.2f -> %.2f" % q[:4], [[round(float(v), 1) for v in c] for c in (q[4][0], q[4][-1])])
     print("scraps given to a neighbour:", n); log.sort(key=lambda q: -q[0]); print("moved: >5 cm %d, >15 cm %d, >25 cm %d of %d edges" % (*[sum(q[0] > l for q in log) for l in (.05, .15, .25)], len(log)))
+    # every place that is left stands in paving_kept.json with its reason; a new one is a fault of the plan
+    F = os.path.join(HERE, "paving_kept.json"); kept = json.load(open(F)) if os.path.exists(F) else []; new = []; places = []
+    for x, y, k, m in wb:
+        if any(abs(x - q[0]) < .6 and abs(y - q[1]) < .6 for q in places): continue
+        places.append((round(float(x), 1), round(float(y), 1)))
+        if not any(abs(x - q[0]) < .8 and abs(y - q[1]) < .8 for q in kept): new.append((round(float(x), 1), round(float(y), 1), k, m))
+    print("places left %d, of them known and kept %d, new: %s" % (len(places), len(places) - len(new), new))
+    if "--keep" in v:
+        ST = [box(*s["r"]) for s in C.STAIRS]; K2 = [(s, g) for m, s, g in b if m in ("kerb", "strip")]; out = []
+        for x, y in places:
+            p = Point(x, y); w = [s["w"] for s, g in K2 if g.distance(p) < .06]
+            why = "a step begins or ends here" if any(q.distance(p) < .45 for q in ST) else "two courses of different width meet, each as measured by hand" if len(w) > 1 and max(w) - min(w) > EVEN else "panels of the northwest plaza, as drawn" if y > 118 and -45 < x < 55 else "ends as drawn by hand; no film looked at for it"
+            out.append([x, y, next((q[2] for q in kept if abs(x - q[0]) < .8 and abs(y - q[1]) < .8), why)])
+        open(F, "w").write("[\n" + ",\n".join(json.dumps(q) for q in sorted(out)) + "\n]\n")
     if "--plan" in v:
         import cv2
         o = v[v.index("--plan") + 1]; ppm = float(v[v.index("--plan") + 2]) if len(v) > v.index("--plan") + 2 and v[v.index("--plan") + 2][0].isdigit() else 14; q = [draw(c, area, ppm, w) for c, w in ((a, wa), (b, wb))]; cv2.imwrite(o, np.hstack([q[0], np.full((q[0].shape[0], 12, 3), 255, np.uint8), q[1]]) if area[2] - area[0] < 1.4 * (area[3] - area[1]) else np.vstack([q[0], np.full((12, q[0].shape[1], 3), 255, np.uint8), q[1]]), [1, 88])
