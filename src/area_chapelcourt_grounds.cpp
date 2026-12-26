@@ -4,6 +4,7 @@
 #include "court_kit.h"
 #include "railkit.h"
 #include "masonry.h"
+void lidBins(World& w); void lidBin(World& w, vec3 at, float yaw, Tint body, Tint lid);      // area_bins.cpp
 void steelTub(MeshBuilder& m, float hx, float hy, float rim, float bark, int l);      // area_uppercampus.cpp
 namespace {
 const Tint STONE{226, 218, 200}, BLACK{26, 27, 28}, WALLT{170, 129, 135}, CLAY{222, 224, 232};
@@ -13,7 +14,7 @@ const float ZL = 46.1f, ZC = 46.85f, ZW = 47.30f, ZB = 46.55f, YC = 40.3f;      
 void furniture(World& w) {
     { Proto p; p.name = "box_planter"; p.collide = true; p.radius = .8f; p.nlod = 3; p.dist[0] = 14; p.dist[1] = 40; p.dist[2] = 200; for (int l = 0; l < 3; l++) { MeshBuilder m; steelTub(m, .44f, .44f, .82f, .77f, l); p.lod[l].v = m.v; p.lod[l].i = m.i; }
       w.addProto(std::move(p)); }
-    { MeshBuilder m; m.tint = {255, 255, 255}; m.lathe({{.24f, 0}, {.29f, .82f}, {.31f, .84f}, {.31f, .88f}, {.22f, .95f}, {0, .97f}}, 18, {0, 0, 0}, M_PAINT); m.tint = {30, 30, 30}; m.box({-.16f, -.315f, .72f}, {.16f, -.20f, .80f}, M_IRON); for (auto& v : m.v) v.ex[1] = 255; Proto p; p.name = "cart_bin"; p.collide = true; p.radius = .7f; p.dist[0] = 160; p.lod[0].v = m.v; p.lod[0].i = m.i; w.addProto(std::move(p)); }
+    lidBins(w);
     tubSlat(w);
 }
 }
@@ -71,7 +72,7 @@ void court(World& w) {
         MeshBuilder& m = w.st; m.tint = {135, 101, 106}; const float zs[6] = {46.05f, 46.21f, 46.37f, 46.53f, 46.69f, 46.85f}; for (int k = 0; k < 5; k++) { const float h = k < 2 ? 5.1f : 3.2f, y = Y(57.2f - 1.1f * k); m.frame({86.3f + s * h, y + s * .012f, 0}, s > 0 ? PI : 0); m.quad({0, 0, zs[k] - .03f}, {2 * h, 0, zs[k] - .03f}, {2 * h, 0, zs[k + 1] - .002f}, {0, 0, zs[k + 1] - .002f}, M_BRICK_HALL); } m.frame({0, 0, 0});
         const float ya = std::min(Y(43.0f), Y(44.55f)), yb = std::max(Y(43.0f), Y(44.55f)), yc = std::min(Y(43.0f), Y(46.98f)), yd = std::max(Y(43.0f), Y(46.98f)); m.tint = {135, 101, 106}; m.box({76.08f, yc, 46.0f}, {76.12f, yd, 46.496f}, M_BRICK_HALL, 16); m.tint = CLAY; m.box({76.1f, ya, 46.0f}, {76.4f, yb, 46.87f}, M_STACKBRICK, 16); m.box({72.6f, Y(43.0f) - .015f, 46.4f}, {76.4f, Y(43.0f) + .015f, 46.87f}, M_STACKBRICK, 16); m.tint = {};
         for (float x : {73.3f, 75.95f}) stairRail(w, {x, Y(46.2f), 46.5f}, {x, Y(47.1f), ZL + .05f}); }      // rails on the two steps up to the doors (800, 870)
-    w.put("cart_bin", {77.35f, 39.6f, ZC}, PI / 2, 0, 0, {12, 40, 24}); w.put("cart_bin", {77.35f, 40.35f, ZC}, PI / 2, 0, 0, {46, 50, 58}); w.put("cart_bin", {77.35f, 41.1f, ZC}, PI / 2, 0, 0, {12, 32, 90}); w.put("trash_campus", {77.0f, 43.2f, ZC}, 0); w.put("cart_bin", {89.0f, 45.8f, ZC}, 0, 0, 0, {24, 104, 56}, .95f);
+    lidBin(w, {77.33f, 39.60f, ZC}, PI / 2 + .1f, {58, 92, 70}, {104, 160, 104}); lidBin(w, {77.36f, 40.33f, ZC}, PI / 2 - .06f, {112, 124, 138}, {134, 146, 156}); lidBin(w, {77.34f, 41.07f, ZC}, PI / 2 + .04f, {40, 78, 176}, {62, 122, 200}); w.put("trash_campus", {77.0f, 43.2f, ZC}, 0); lidBin(w, {89.0f, 45.8f, ZC}, .5f, {58, 92, 70}, {104, 160, 104});
     for (float y : {38.35f, 40.3f, 42.25f}) stairRail(w, {91.75f, y, ZC}, {93.6f, y, w.groundZ(93.6f, y)});
     auto G = [&](float x, float y) { return w.groundZ(x, y); };
     skylight(w, 99.7f, 96.53f, 37.72f, 43.80f, ZL - .1f, 49.67f, false); railFence(w, {96.40f, 37.6f}, {96.40f, 43.94f}, G(96.f, 40.7f)); railFence(w, {96.42f, 43.94f}, {99.6f, 43.94f}, G(96.f, 43.9f)); railFence(w, {99.6f, 37.6f}, {96.42f, 37.6f}, G(96.f, 37.6f)); railFence(w, {99.55f, 32.5f}, {99.55f, 37.4f}, G(96.f, 35.f)); railFence(w, {99.55f, 44.1f}, {99.55f, 47.9f}, G(96.f, 46.f));
@@ -128,7 +129,7 @@ void lowSide(World& w) {
     // the bed at the low end of the stoop: lilyturf under the bare stems of a dogwood (878, 880)
     { Rng h(1130); for (float y = 7.75f; y < 12.2f; y += .80f) for (float x = y < 8.6f ? 55.0f : 53.8f; x < 58.2f; x += .84f) { const float px = x + h.range(-.14f, .14f), py = y + h.range(-.12f, .12f); plant(w, h.i(3) ? "yew" : "juniper", px, py, h.range(.50f, .66f), h.range(.42f, .60f), {150, 172, 156}); } }      // dark low yews and junipers grown together under the hornbeam north of the court (1080, 1126, 1130)
     lilyturf(w, {{70.55f, 15.1f}, {72.45f, 15.1f}, {72.45f, 16.5f}, {70.55f, 16.5f}}, .27f, {205, 225, 205}); plant(w, "open", 71.7f, 15.9f, 1.25f, 2.5f, {190, 142, 132});
-    lilyturf(w, {{59.9f, 11.45f}, {61.6f, 11.4f}, {61.65f, 12.7f}, {59.85f, 12.65f}}, .27f, {205, 225, 205}); m0(w, 60.5f, 12.1f); m0(w, 74.6f, 12.65f);
+    lilyturf(w, {{59.9f, 11.45f}, {61.6f, 11.4f}, {61.65f, 12.7f}, {59.85f, 12.65f}}, .27f, {205, 225, 205}); m0(w, 60.5f, 12.1f); m0(w, 74.6f, 12.65f); m0(w, -84.33f, 17.23f);
     // under the chapel's north wall: the young magnolia of 860 and 866 with low evergreens round it
     { auto P = [&](const char* n, float x, float y, float r, float h, Tint t = {255, 255, 255}) { plant(w, n, x, y, r, h, t); }; P("magnolia", 73.7f, 11.0f, 1.55f, 4.7f); const char* sp[6] = {"yew", "box", "laurel", "yew", "rhodo", "canes"}; for (int k = 0; k < 14; k++) { float x = 62.95f + k * .92f + g.range(-.2f, .2f), y = 10.25f + (k % 3) * .75f; if (std::fabs(x - 73.7f) > 1.5f) P(sp[(k * 5) % 6], x, y, g.range(.5f, .78f), g.range(.5f, .92f), k & 1 ? Tint{240, 245, 215} : Tint{215, 225, 210}); } P("rhodo", 71.2f, 11.6f, .52f, .72f, {200, 215, 200}); P("rhodo", 70.0f, 11.8f, .50f, .68f, {200, 215, 200}); P("euonymus", 74.0f, 10.6f, .55f, .62f); P("euonymus", 69.0f, 11.0f, .7f, .85f); P("yewcone", 71.9f, 10.2f, .62f, 1.9f, {250, 245, 200}); for (int k = 0; k < 16; k++) P("juniper", 62.9f + k * .72f, 11.72f + g.range(-.2f, .1f), .55f, .24f, {250, 245, 175}); }
     ironArch(w, 60.08f, 8.78f, -1); ironArch(w, 60.08f, -9.38f, -1);      // across the walks at both ends of the forecourt (882 to 902)
