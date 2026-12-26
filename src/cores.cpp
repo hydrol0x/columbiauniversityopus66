@@ -9,7 +9,7 @@ struct CV { float x, y, z, n; };
 struct Piece { uint32_t first = 0, count = 0; vec3 lo{1e9f, 1e9f, 1e9f}, hi{-1e9f, -1e9f, -1e9f}; };
 struct Set { std::vector<Piece> pc; } set[2];      // for an eye under a roof, for one outside
 GLuint vao = 0;
-const int BLOCK = 80;
+const int BLOCK = 160; const float FAR = 250;      // farther off a crack is less than a pixel
 }
 void Cores::load(const Occluder& o) {
     if (o.h.empty()) return; const int W = Occluder::GW, H = Occluder::GH; const float X = Occluder::OX, Y = Occluder::OY; std::vector<CV> v; std::vector<uint32_t> ix; const double t0 = nowSeconds();
@@ -27,6 +27,6 @@ void Cores::load(const Occluder& o) {
 }
 void Cores::draw(Renderer& r, const vec4 pl[6]) {
     if (!vao || !r.occOn || !r.occ.stands) return; static const bool off = getenv("NOCORES"), red = getenv("CORERED"); if (off) return;
-    static Renderer::Runs runs; runs.clear(); uint32_t n = 0; for (auto& p : set[r.occ.outside].pc) if (seen(pl, p.lo, p.hi) && !r.occ.hidden(p.lo, p.hi)) runs.add(Renderer::Range{p.first, p.count, p.lo, p.hi}), n += p.count; if (!n) return;
+    static Renderer::Runs runs; runs.clear(); uint32_t n = 0; for (auto& p : set[r.occ.outside].pc) if (boxDist(r.occ.eye, p.lo, p.hi) < FAR && seen(pl, p.lo, p.hi) && !r.occ.hidden(p.lo, p.hi)) runs.add(Renderer::Range{p.first, p.count, p.lo, p.hi}), n += p.count; static const bool say = getenv("SKYSTATS"); if (say) fprintf(stderr, "cores: %u tris in %zu pieces\n", n / 3, runs.n.size()); if (!n) return;
     static Renderer::Prog prog[2]; Renderer::Prog& p = prog[r.idPass]; if (!p.id) p = r.build("core.vert", "core.frag", r.idPass ? "#define MATID\n" : red ? "#define RED\n" : ""); glUseProgram(p.id); glBindVertexArray(vao); glDisable(GL_CULL_FACE); r.drawRuns(runs); glEnable(GL_CULL_FACE); r.stats[0] += int(n / 3);
 }
