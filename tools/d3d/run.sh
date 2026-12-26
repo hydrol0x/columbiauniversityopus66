@@ -15,4 +15,4 @@ win() { echo "Z:$1" | tr / '\\'; }
 for f in "$P"/*.fs; do n=$(basename "$f" .fs); q=; grep -q 'aP\b' "$P/$n.vs" || q=full_; echo "$q$(echo "$n" | sed 's/define/_/g' | cut -c1-110)|$(win "$P/$n.vs")|$(win "$f")"; done > "$O/list.txt"
 export WINEDLLOVERRIDES="d3dcompiler_47=n;libEGL=n;libGLESv2=n;winemenubuilder.exe=d" D3DC_DIR="$(win "$O")"; [ -d "$WINEPREFIX" ] || xvfb-run -a /usr/lib/wine/wine64 wineboot -i > /dev/null 2>&1 || true
 cd "$B"; xvfb-run -a -s "-screen 0 640x480x24" /usr/lib/wine/wine64 bench.exe "$(win "$O/list.txt")" "$@" 2>&1 | tee "$O/log.txt" | grep -v 'WARNING\|warning\|^X conn' || true
-echo; echo "refused:"; grep -c 'hr=8' "$O/calls.txt" || true; echo "slowest:"; sed -E 's/.* (ps|vs|gs)_5_0 .* ([0-9.]+)s hr=.*thread=[0-9]+ ([^ ]*).*/\2 s \1 \3/' "$O/calls.txt" | sort -rn | head -12
+echo; echo "refused:"; grep -c 'hr=8' "$O/calls.txt" || true; echo "cannot be drawn with:"; awk '/^(ok|BAD) /{n=$2} /^  draw/ && !/error 0 0/{print n; k++} END{print k+0}' "$O/log.txt"; echo "slowest:"; sed -E 's/.* (ps|vs|gs)_5_0 .* ([0-9.]+)s hr=.*thread=[0-9]+ ([^ ]*).*/\2 s \1 \3/' "$O/calls.txt" | sort -rn | head -12

@@ -165,8 +165,11 @@ bool warmMade(const char* vs, const char* fs, const std::string& def, Renderer::
 static std::string single(std::string s) {
     static const std::string OUT = "layout(location = 0) out vec4 o0; layout(location = 1) out vec4 o1; layout(location = 2) out vec4 o2;"; const size_t at = s.find(OUT); if (at == std::string::npos) return s;
     s.replace(at, OUT.size(), "layout(location = 0) out uvec4 oAll; vec4 o0, o1, o2;\nvoid allInOne() { uvec4 a = uvec4(clamp(o0, 0., 1.) * 255. + .5), b = uvec4(clamp(o1, 0., 1.) * vec4(1023., 1023., 1023., 3.) + .5); oAll = uvec4(a.x | a.y << 8 | a.z << 16 | a.w << 24, b.x | b.y << 10 | b.z << 20 | b.w << 30, packHalf2x16(o2.xy), packHalf2x16(o2.zw)); }\n");
-    size_t b = s.find('{', s.rfind("void main()")), e = b, d = 0; for (; e < s.size(); e++) if (s[e] == '{') d++; else if (s[e] == '}' && !--d) break;
-    std::string m = s.substr(b, e - b); for (size_t k = 0; (k = m.find("return;", k)) != std::string::npos; k += 27) m.replace(k, 7, "{ allInOne(); return; }    "); return s.substr(0, b) + m + " allInOne(); " + s.substr(e);
+    for (size_t from = at; (from = s.find("void main()", from)) != std::string::npos;) {      // a file may have several, one for each of its #ifs
+        const size_t b = s.find('{', from); size_t e = b, d = 0; for (; e < s.size(); e++) if (s[e] == '{') d++; else if (s[e] == '}' && !--d) break;
+        std::string m = s.substr(b, e - b); for (size_t k = 0; (k = m.find("return;", k)) != std::string::npos; k += 27) m.replace(k, 7, "{ allInOne(); return; }    "); m += " allInOne(); "; s = s.substr(0, b) + m + s.substr(e); from = b + m.size();
+    }
+    return s;
 }
 Renderer::Prog Renderer::build(const char* vs, const char* fs, const std::string& def, GLuint old) { Prog p; return !old && warmMade(vs, fs, def, p) ? p : make(vs, fs, def, old); }
 Renderer::Prog Renderer::make(const char* vs, const char* fs, const std::string& def, GLuint old) {
