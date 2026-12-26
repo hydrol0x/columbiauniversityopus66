@@ -18,11 +18,11 @@ They are sorted by the fault behind them, so that a fault is mended at its cause
 | 2 | border of the drain runs on as stubs across the field | |
 | 3 | curved kerb with smeared joints, brick corner below it broken | mended on panes60, seen in a picture |
 | 5 | brick bonds and dividers do not meet at the crossing | not right yet: the border follows a jog of the outline; comes with the new paving generator (branch paving-planner) |
-| 12 | square of a second granite in the kerb, black line in the border | |
-| 21 | five kinds of paving run into each other, dark slab alone | |
-| 22 | bars and stubs beside the concrete slab | |
-| 25 | black bar into the kerb | |
-| 27 | brick strip ends at the wall, bond cut askew | |
+| 12 | square of a second granite in the kerb, black line in the border | partly; comes with the new paving generator (branch paving-planner) |
+| 21 | five kinds of paving run into each other, dark slab alone | partly; comes with the new paving generator (branch paving-planner) |
+| 22 | bars and stubs beside the concrete slab | mended on panes60, seen in a picture |
+| 25 | black bar into the kerb | mended on panes60, seen in a picture |
+| 27 | brick strip ends at the wall, bond cut askew | partly; comes with the new paving generator (branch paving-planner) |
 | 31 | foot of the pier and kerb end cut into brick at random | |
 | 32 | double lines and black wedge along the kerb | |
 | 33 | kerb ends abruptly, brick corner broken | |
@@ -71,7 +71,7 @@ They are sorted by the fault behind them, so that a fault is mended at its cause
 | 13 | daylight through the joints of the wall | mended on panes60, seen in a picture |
 | 15 | moulding stops before the corner, thin sheet hangs there | mended on panes60, seen in a picture |
 | 16 | short lines on the wall that belong to nothing | mended on panes60, seen in a picture |
-| 24 | cellar grille stands in the brick | |
+| 24 | cellar grille stands in the brick | mended on panes60, seen in a picture |
 | 28 | plinth and garden wall meet without an end | |
 | 46 | two fence surfaces fight, wide white stripes | |
 | 50 | gap in the beam, louvres do not reach it | |
@@ -103,8 +103,8 @@ They are sorted by the fault behind them, so that a fault is mended at its cause
 
 | No. | What is wrong | State |
 |---|---|---|
-| 23 | post with the push plate is a plain box | |
-| 29 | porch steps are plain blocks | |
+| 23 | post with the push plate is a plain box | mended on panes60, seen in a picture |
+| 29 | porch steps are plain blocks | steps right, open gap at the plinth beside them |
 | 30 | doors with a stone frame that is only a box | |
 | 34 | portal of Havemeyer: flat mouldings, plain ceiling | |
 | 36 | blue sign with white lines | |
@@ -155,7 +155,7 @@ They are sorted by the fault behind them, so that a fault is mended at its cause
 
 | No. | What is wrong | State |
 |---|---|---|
-| 19 | lamp post stands half on the kerb, no base or joint | built on panes60, not yet seen in a picture |
+| 19 | lamp post stands half on the kerb, no base or joint | partly: the footing ring lies over the kerb and plants grow through it |
 | 69 | table and seats stand in the wall, bench placed wrongly | |
 | 70 | lamp post floats beside its pier | |
 | 72 | emblem in the floor flat and coarse | built on panes60, not yet seen in a picture |
@@ -202,7 +202,7 @@ They are sorted by the fault behind them, so that a fault is mended at its cause
 
 | No. | What is wrong | State |
 |---|---|---|
-| 17 | cellar windows on the south side of Mathematics Hall half in the lawn | built on panes60, not yet seen in a picture |
+| 17 | cellar windows on the south side of Mathematics Hall half in the lawn | mended on panes60, seen in a picture |
 | 76 | the noughts and ones are blue in reality | built on panes60, not yet seen in a picture |
 | 94 | a wall is missing between Avery and Fayerweather | built on panes60, not yet seen in a picture |
 | 113 | path beside the steps leads to nothing (paving helper) | |
