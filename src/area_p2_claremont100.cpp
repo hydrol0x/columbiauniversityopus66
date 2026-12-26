@@ -24,6 +24,6 @@ void claremont100(World& w, const Face& F, float x, float zb, Tint st) {
     for (float s : {-1.f, 1.f}) hallPane(w, fp(F, x + s * (lh + W) / 2, Y + .02f, (g + .24f + zd) / 2), F.yaw, (W - lh) / 2 - .05f, (zd - g - .24f) / 2, .67f); hallPane(w, fp(F, x, Y + .02f, (zd + ztop) / 2), F.yaw, W - .06f, (ztop - zd) / 2 - .05f, .67f);
     md::Spec q; q.name = "p2_cl100"; q.leaves = 2; q.w = 2 * lh; q.h = zd - g - .018f; q.frame = 0; q.stile = .085f; q.tint = BZ; q.ware = md::LONG; q.kick = .22f; q.rows = {{.26f, q.h - .10f, dk::PANE}}; md::put(w, q, fp(F, x, Y - .02f, g + .014f), F.yaw);
     on(BZ); const float zc = zd + .16f; m.box({x - 1.42f, -1.55f, zc}, {x + 1.58f, -.16f, zc + .11f}, M_BRONZE, 0); m.tint = {60, 48, 36}; m.box({x - 1.45f, -1.58f, zc + .085f}, {x + 1.45f, -.16f, zc + .125f}, M_BRONZE, 0); for (float u : {-.8f, 0.f, .8f}) { m.tint = {60, 0, 0}; m.lathe({{0, -.004f}, {.045f, -.004f}}, 12, {x + u, -1.0f, zc}, M_LAMPGLOW); w.lights.push_back({fp(F, x + u, -1.0f, zc - .1f), 5.f, {1.f, .86f, .66f}, 190, .02f}); } off();
-    wf::reader(w, fp(F, x + X + .38f, -.16f, g + 1.12f), F.yaw); wf::hose(w, fp(F, x + X + 2.3f, -.18f, gz(x + X + 2.3f) + .80f), F.yaw, {168, 168, 164}, {150, 146, 132}, "STANDPIPE", "FIRE DEPT. CONNECTION");
+    wf::reader(w, fp(F, x + X + .38f, -.16f, g + 1.12f), F.yaw); wf::hose(w, fp(F, x + X + 2.3f, -.18f, gz(x + X + 2.3f) + .80f), F.yaw, {168, 168, 164}, {150, 146, 132}, "STANDPIPE", "FIRE DEPT. CONNECTION", false);
 }
 }
