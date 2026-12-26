@@ -133,7 +133,7 @@ enum { STILL_V, STILL_E, STILL_I, THING_V, THING_I, GLASS_V, GLASS_I, STAIN_V, S
 static const char* kBig[KINDS] = {"still_v", "still_e", "still_i", "thing_v", "thing_i", "glass_v", "glass_i", "stain_v", "stain_i"}; static bool isIndex(int k) { return k == STILL_I || k == THING_I || k == GLASS_I || k == STAIN_I; }
 void vtxLayout(); void copyLayout();      // render.cpp
 struct Shape { std::vector<Vtx> v; std::vector<uint64_t> e; std::vector<uint32_t> i; }; static std::string gDir; static double gPieces = 0;      // while writing: where to, and how much has gone into files of pieces; below zero: one could not be written
-static Bvh gWalk[2];      // what one bumps into, made light, while a tier is written
+static std::vector<Bvh> gWalk(2);      // what one bumps into, made light, while a tier is written: round the gate, and the rest in some pieces, for each is unpacked for itself: all at once took eighty megabytes more for a moment, and a browser never gives back what it has once taken
 static uint64_t gNeed[KINDS];      // so many elements of each are wanted at the gate
 static std::vector<std::vector<Inst>> gFar;      // copies far from the gate
 static std::vector<uint8_t> gData[KINDS];      // while writing: the meshes as they are to be written; while reading: the nodes and triangles one walks on
@@ -157,6 +157,7 @@ void Cook::block(Ark& a, int k) {
         a(R.occ.h, R.occ.land); if (!a.out) R.occ.hz.assign(size_t(720) * Occluder::RINGS, -1e9f); say("occluder");
         if (!a.out && slice.empty()) arrays();
         return; }
+    if (k == WALKFAR && tier < 3) { uint32_t n = uint32_t(gWalk.size()) - 1; a(n); for (uint32_t q = 0; q < n && a.good; q++) walkArk(a, a.out ? gWalk[q + 1] : me.col, 1024.f); return; }
     if (k == WALK || k == WALKFAR) { walkArk(a, a.out && tier < 3 ? gWalk[k == WALKFAR] : a.out && k == WALKFAR ? gWalk[1] : me.col, tier > 2 ? 0 : 1024.f); return; }
     if (k == LIFE) { trafficArk(a); say("traffic"); soundArk(a, w, me.col); say("sound"); stringsArk(a); say("strings"); fountainsArk(a); if (tier > 2) sprigArk(a); a.rounded(R.canopy.crowns, 0); uint32_t n = uint32_t(R.canopy.forms.size()); a(n); if (!a.out) { R.canopy.forms.resize(n); R.canopy.world = &w; } for (auto& f : R.canopy.forms) a.rounded(f, tier > 2 ? 0 : 64); say("canopy"); return; }
     if (k == MAPS) {
@@ -164,7 +165,7 @@ void Cook::block(Ark& a, int k) {
         const vec4 br = R.brR; if (a.out && tier < 3) R.brR.z = 0; a(R.gzR, R.edR, R.mirR, R.slR, R.mkR, R.brR); if (a.out) R.brR = br; auto& T = R.turf; a.texture(GL_TEXTURE_2D, T.map); a(T.r); say("lawns"); return; }
     if (k == GRASS) { for (GLuint* t : {&R.texSilt, &R.texMarks, &R.texRoofC, &R.falls.thick}) a.texture(GL_TEXTURE_2D, *t); say("dirt");
         if (tier == 1 || tier == 2) { a.texture(GL_TEXTURE_2D, R.texEd[0]); a.texture(GL_TEXTURE_2D, R.texEd[1]); edgesArk(a, R.texEd[2]); a(R.brR); say("edges"); }      // telephones do without the dirt along the borders: twenty megabytes, and a search at every pixel
-        auto& T = R.turf; if (!a.out) { glGenVertexArrays(1, &T.vao); glGenBuffers(1, &T.dyn); glBindVertexArray(T.vao); } a(T.first, T.count); { auto patch = T.patch; if (a.out && tier < 3) for (auto& p : patch) p.z = std::round(p.z * 256) / 256; a(patch); if (!a.out) T.patch.swap(patch); } a(T.block, T.on); a.buffer(GL_ARRAY_BUFFER, T.vbo, 12); a.buffer(GL_ELEMENT_ARRAY_BUFFER, T.ibo, 4); if (!a.out) R.grassLayout(); say("turf");
+        auto& T = R.turf; if (!a.out) { glGenVertexArrays(1, &T.vao); glGenBuffers(1, &T.dyn); glBindVertexArray(T.vao); } a(T.first, T.count); { auto patch = T.patch; if (a.out && tier < 3) for (auto& p : patch) p.z = std::round(p.z * 256) / 256; a(patch); if (!a.out) T.patch.swap(patch); } a(T.block, T.on); if (!a.out && gPacked) R.foldGrass(); a.buffer(GL_ARRAY_BUFFER, T.vbo, 12); a.buffer(GL_ELEMENT_ARRAY_BUFFER, T.ibo, 4); if (!a.out) R.grassLayout(); say("turf");
         auto& C = R.cover; if (!a.out) { glGenVertexArrays(1, &C.vao); glGenBuffers(1, &C.dyn); glBindVertexArray(C.vao); } a.texture(GL_TEXTURE_2D_ARRAY, C.tex); a(C.first, C.count, C.patch, C.block); a.buffer(GL_ARRAY_BUFFER, C.vbo, 24); a.buffer(GL_ELEMENT_ARRAY_BUFFER, C.ibo, 4); if (!a.out) R.coverLayout(); glBindVertexArray(0); say("cover"); return; }
     if (k == LETTERS) { if (!a.out && R.web) R.printPictures(); auto g = R.print.g; std::vector<Ink> ink;      // letters: a quarter of a millimetre is enough for them, and those that no eye comes near enough to read stay at home
 #ifndef __EMSCRIPTEN__
@@ -356,7 +357,8 @@ static void lightWalk(const World& w, const Bvh& b, int tier) {
             if (f != FLOOR) fold(p, i, MOVE[tier][f]);
             if (i.empty()) continue; std::vector<uint32_t> o(i.size()); size_t n = meshopt_simplify(o.data(), i.data(), i.size(), &p[0].x, p.size(), 12, 0, MOVE[tier][f], meshopt_SimplifyErrorAbsolute, nullptr); i.assign(o.begin(), o.begin() + std::ptrdiff_t(n)); if (n) n = meshopt_simplifyPrune(o.data(), i.data(), n, &p[0].x, p.size(), 12, CRUMB[tier][f] / meshopt_simplifyScale(&p[0].x, p.size(), 12));
             auto& O = out[size_t(j)]; for (size_t k = 0; k < n; k++) { O.v.push_back(p[o[k]]); if (k % 3 == 2) O.id.push_back(mat[o[k]]); } } }, 1);
-    size_t all = 0; for (int f = 0; f < 2; f++) { std::vector<vec3> v; std::vector<uint32_t> id; for (size_t j = 0; j < out.size(); j++) if (gate[j] == !f) { auto& o = out[j]; v.insert(v.end(), o.v.begin(), o.v.end()); id.insert(id.end(), o.id.begin(), o.id.end()); o = {}; } gWalk[f] = Bvh(); gWalk[f].build(std::move(v), id, 6); all += gWalk[f].tris.size(); }      // round the gate, and the rest, which follows when one is in
+    size_t all = 0; std::vector<int> part(out.size(), 0); { std::vector<std::pair<float, size_t>> o[3]; for (size_t j = 0; j < out.size(); j++) if (!gate[j] && !out[j].v.empty()) o[0].push_back({out[j].v[0].x, j}); auto half = [&](std::vector<std::pair<float, size_t>>& q, auto f) { std::sort(q.begin(), q.end()); size_t sum = 0, n = 0; for (auto& x : q) sum += out[x.second].v.size(); for (auto& x : q) { f(x.second, n * 2 >= sum); n += out[x.second].v.size(); } }; half(o[0], [&](size_t j, bool b) { o[1 + b].push_back({out[j].v[0].y, j}); }); for (int h = 0; h < 2; h++) half(o[1 + h], [&](size_t j, bool b) { part[j] = 1 + h * 2 + b; }); }
+    gWalk.assign(5, Bvh()); for (int f = 0; f < 5; f++) { std::vector<vec3> v; std::vector<uint32_t> id; for (size_t j = 0; j < out.size(); j++) if (part[j] == f) { auto& o = out[j]; v.insert(v.end(), o.v.begin(), o.v.end()); id.insert(id.end(), o.id.begin(), o.id.end()); o = {}; } gWalk[size_t(f)].build(std::move(v), id, 6); all += gWalk[size_t(f)].tris.size(); }      // round the gate, and the rest, which follows when one is in
     fprintf(stderr, "cooked: what one bumps into: %zu triangles of %zu, %zu round the gate, %.1fs\n", all, b.tris.size(), gWalk[0].tris.size(), nowSeconds() - t0);
 }
 void Cook::readable(std::vector<Ink>& ink, std::vector<Renderer::PrintGroup>& g) {
