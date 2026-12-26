@@ -5,7 +5,7 @@
 bool groundAt(const World& w, float x, float y, float& z);      // world.cpp
 void riversideAdd(World& w, const char* name, const std::vector<SurfTri>& t);
 namespace {
-const float BOX[][4] = {{-442.5f, 437.5f, -427.5f, 463.5f}, {-270.f, 530.6f, -248.2f, 539.f}, {-73.f, 402.f, -57.f, 412.5f}, {-297.f, 391.9f, -262.f, 396.6f}, {-257.7f, 391.9f, -252.9f, 396.6f}, {238.2f, 424.f, 250.f, 446.f}, {-49.05f, 100.4f, -48.4f, 108.6f} /* in the parapet of the ramp to the north plaza */};      // here no plates of floors.txt lie
+const float BOX[][4] = {{-442.5f, 437.5f, -427.5f, 463.5f}, {-270.f, 530.6f, -248.2f, 539.f}, {-73.f, 402.f, -57.f, 412.5f}, {-297.f, 391.9f, -262.f, 396.6f}, {-257.7f, 391.9f, -252.9f, 396.6f}, {238.2f, 424.f, 250.f, 446.f}, {-49.1f, 100.2f, -48.3f, 125.f} /* the west parapet of the ramp to the plaza before Pupin: they ran through it and lay over its top as a brown lid with a dark end */, {-49.55f, 104.1f, -49.1f, 105.8f} /* the stair wall of the gym: one lay askew across its coping */};      // here no plates of floors.txt lie
 // lays the bare parts of a box: heights run from rim to rim, the nearest counting most; ground outside lo to hi belongs to another storey
 void fill(World& w, const char* name, vec4 b, const std::function<bool(vec2)>& in, float lo = -1e6f, float hi = 1e6f) {
     const float S = .35f; const int W = int((b.z - b.x) / S) + 1, H = int((b.w - b.y) / S) + 1; auto at = [&](int i, int j) { return vec2{b.x + i * S, b.y + j * S}; };

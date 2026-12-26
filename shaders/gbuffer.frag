@@ -60,9 +60,6 @@ uniform int uCar;
 #define ONCAR false
 #endif
 #include "lawn.glsl"
-// Fine twigs cover only part of a pixel. They are kept or dropped strand by strand (h, the same along a strand), so a far crown is drawn as fewer whole lines
-// instead of dots; a share k of the pixel noise softens them, more with distance.
-float strand(float h, float k) { float t = h + k * (ign(gl_FragCoord.xy + 5.588 * mod(FRAME, 64.)) - .5); t = abs(t); return 1. - abs(1. - t); }
 #include "twig.glsl"
 // Paving laid paver by paver (tools/cook_ground.py): which paver holds the point p (metres on the pattern), two random numbers of its own in r, and the
 // step to one of its twins elsewhere in the tile, which is shown instead so that the pattern never repeats.
@@ -129,14 +126,13 @@ vec4 wear(int mat, vec2 p, float px) {
     vec4 a = vec4(1); float n = vnoise(p * .31 + 3.) * .6 + vnoise(p * 1.13) * .4;
     if (IS(WALKM)) {                                      // cast flags of five feet, scored joints with a tooled border, many renewed in other mixes; every fourth joint is an open one; gum everywhere
         vec2 q = p / 1.524, id = floor(q), f = fract(q), d = min(f, 1. - f) * 1.524, h, run; float near = clamp(1.6 - px * 90., 0., 1.), e, wide, lip = 1.; Slab sl;
-        if (slabHere(p, sl)) { e = sl.d; wide = sl.wide; h = hash22(vec2(sl.n, 303.)); run = hash22(vec2(floor(sl.n * .25), 61.)); gTilt = slabTilt(sl.n) * .6; lip = slabLip(floor(sl.n * .25), floor(sl.nb * .25), sl.d, px); f = fract(p * mat2(.8, .6, -.6, .8) * .23 + h); }      // laid by tools/paving.py: neighbours poured together share the upper bits of their number
+        if (slabHere(p, sl)) { e = sl.d; wide = sl.wide; h = hash22(vec2(sl.n, 303.)); run = hash22(vec2(floor(sl.n * .25), 61.)); gTilt = slabTilt(sl.n) * .6; lip = slabLip(floor(sl.n * .25), floor(sl.nb * .25), sl.d, px); }      // laid by tools/paving.py: neighbours poured together share the upper bits of their number
         else { vec2 far = step(3.5, mod(id + step(.5, f) + .5, 4.)); e = min(d.x, d.y); wide = d.x < d.y ? far.x : far.y; h = hash22(id + 303.); run = hash22(vec2(floor(id.x * .5 + .5 * mod(floor(id.y / 3.), 2.)), floor(id.y / 3.)) + 61.); }
         gJoint = e; float t = h.x * .28 + run.x * .72;
         if (p.x > 100.) a.rgb *= 1.38;      // the flags of Amsterdam Avenue are newer and paler than those of Broadway
         a.rgb *= mix(.68, 1.32, t) * mix(vec3(1.06, 1., .90), vec3(.96, 1., 1.05), run.y); if (h.y > .93) a.rgb *= vec3(1.17, 1.18, 1.20); else if (h.y < .07) a.rgb *= .74;
         a.rgb = mix(a.rgb, vec3(1.62, 1.63, 1.60) * (p.x > 100. ? 1.15 : 1.), .85 * step(.94, run.x) * step(.5, h.x));      // cast anew this year, one or a few together, still pale (oct23 640, 2290)
         float jl = line(e, mix(.009, .017, wide), px); a.rgb *= 1. - .62 * jl; a.rgb = mix(a.rgb, vec3(2.5), .75 * step(.55, run.y) * jl * wide * smoothstep(.35, .5, vnoise(p * 3.1))); a.rgb *= 1. + near * .07 * smoothstep(.050, .046, e) * step(.35, run.x) - .16 * exp(-e * 34.) - .05 * exp(-e * 7.); a.rgb *= lip;
-        if (h.x * h.y > .62) { float ck = (f.y - mix(h.x, 1. - h.y, f.x)) * 1.3 + .22 * (vnoise(vec2(f.x * 4.1, h.x * 40.)) - .5) + .05 * (vnoise(vec2(f.x * 27., 3.)) - .5); a.rgb *= 1. - .55 * line(ck, .005, px); }
         float s1 = vnoise(p * vec2(1.9, .55) + 31.), s2 = vnoise(p * 5.3 + 7.); a.rgb *= 1.06 - .17 * smoothstep(.42, .82, s1 * .7 + s2 * .3) - .10 * smoothstep(.35, .75, n);
         if (px < .2) { a.rgb *= 1. - .50 * spots(p, .47, .011, .030, .60, px) - .42 * spots(p + 7.7, .21, .005, .013, .34, px); vec2 cv = cover(p + 3.1, 8.3, .21, .26, px); a.rgb *= (1. - cv.x) * (1. + .10 * cv.y); a.w = 1. - .25 * step(.4, cv.x); }
     } else if (IS(SLABM)) {                               // smooth poured concrete: slow clouds of tone, scored joints outside the engineering plaza, little gum, a run of dirt here and there
@@ -181,7 +177,7 @@ void stoneAt(int mat, vec2 p, out vec2 id, out vec2 f, out vec2 b) {
 // The surface of a lawn. Near by it is the lower storey between the blades (grass.vert): thatch and soil in their shade. Where the blades thin out it takes over their colour, shade and gloss.
 vec3 lawnSurface(vec4 c, float hgt, float dist, vec3 V, vec3 gN, vec3 tint, inout vec3 N, inout float rough, inout float ao, inout float sunVis) {
     vec2 p = vP.xy, ew = lawnEdge(p); Turf T = turf(p, ew); float de = dist * uGrass.x, w = uGrass.y * smoothstep(uGrass.z * .92, uGrass.z * .30, de) * (1. - T.bare), L = clamp(c.g / .098, .2, 2.4), old = c.r / max(c.g, 1e-3) - .80, look = sat(dot(V, gN));      // the scan gives each blade's brightness, and by its redness whether it is dead
-    float px = dist / (uProj[1][1] * PIXH * .5) / max(look, .06), g1 = 1. - smoothstep(.05, .30, px), g2 = 1. - smoothstep(.2, 1.2, px); float t1 = (vnoise(p * 7.3) - .5) * g1, t2 = (vnoise(p * vec2(1.9, 2.3) + 40.) - .5) * g2;
+    float px = dist / (min(uProj[1][1], 1.664) * PIXH * .5) / max(look, .06), g1 = 1. - smoothstep(.05, .30, px), g2 = 1. - smoothstep(.2, 1.2, px); float t1 = (vnoise(p * 7.3) - .5) * g1, t2 = (vnoise(p * vec2(1.9, 2.3) + 40.) - .5) * g2;
     vec3 near = mix(T.live * .80, T.straw * .62, sat(T.dry * .9 + .10 + old * 1.3)) * pow(L, .85) * 1.08;
     vec3 far = mix(T.live * 1.02, T.straw * .84, sat(T.dry * (.86 + .14 * look) + .25 * old * g1)) * pow(L, .45) * (1. + .34 * t1 + .30 * t2);
     float deep = w * (1. - .92 * smoothstep(1.1, 4.6, de)) * (1. - smoothstep(5., 10., de)); vec3 a = mix(far * (1. - .05 * w), near, deep); a = mix(a, SOIL * (.55 + .5 * L) * (1. + .3 * t1), T.bare * .85); a = mix(a, SOIL * .8, .7 * smoothstep(.045, .0, ew.x));
@@ -277,6 +273,18 @@ float swept(vec2 p, float d, float h) {
     return .03;
 #endif
 }
+#ifdef INST
+// a dead leaf on its curled sheet: cut to its outline, brown from the edge inwards, the ribs pale with a line of shade beside them, the blade puckered between them
+void fallenSheet(vec2 uv, float h, vec3 tint, float dist, inout vec3 alb, inout vec3 N, inout float rough) {
+    int kind = int(uv.x / 8. + .5) - 1; vec2 e = vec2(uv.x - 8. * float(kind + 1), uv.y); float w = max(fwidth(e.x) + fwidth(e.y), .002); if (kind > 4) h = fract(h + .381966 * float(kind - 4)); vec3 l = dryLeaf(e, kind, h); if (l.x > w * (ign(gl_FragCoord.xy + 5.588 * mod(FRAME, 64.)) - .5) * .7) discard;
+    float fine = smoothstep(.10, .03, w), spots = vnoise(e * 8. + h * 90.), old = hash11(h * 53. + 2.); alb = tint * (.80 + .36 * vnoise(e * 2.6 + h * 40.)); alb = mix(alb, alb * vec3(.56, .46, .42), smoothstep(-.24, -.01, l.x) * (.25 + .6 * old)); alb = mix(alb, alb * vec3(.50, .42, .40), smoothstep(.70, .86, spots) * .75 * fine);
+    alb *= 1. + fine * (.34 * l.y - .10 * (1. - l.y)); if (l.z > .5) alb = mix(alb, vec3(.17, .105, .050), .55); if (!gl_FrontFacing) alb = mix(alb, vec3(dot(alb, vec3(.4, .5, .1))) * vec3(1.08, 1., .90), .30) * 1.10; rough = .74;
+#ifndef GL_ES
+    if (dist < 7.)
+#endif
+    { float g = .0011 * (l.y + .7 * vnoise(e * 6. + h * 31.)) * fine; vec3 a = dFdx(vP), b = dFdy(vP), r1 = cross(b, N), r2 = cross(N, a); float k = dot(a, r1); vec3 G = sign(k) * (dFdx(g) * r1 + dFdy(g) * r2); N = normalize(abs(k) * N - G * .8); }
+}
+#endif
 void main() {
 #ifdef NO_SURFACE
     o0 = vec4(.4, .4, .4, vE.z); o1 = vec4(octEnc(normalize(vN)), .8, 0.); o2 = vec4(0., 0., 0., 1.); return;
@@ -291,22 +299,19 @@ void main() {
     }
 #endif
 #endif
-    float dist = length(uCam.xyz - vP); vec3 gN = N; int mat = vMat; vec3 emit = vec3(0); float ao = vE.z, cls = 0.; vec3 alb; float rough, metal = 0., sunVis = 1.;
+    float dist = length(uCam.xyz - vP) * NEARER; vec3 gN = N; int mat = vMat; vec3 emit = vec3(0); float ao = vE.z, cls = 0.; vec3 alb; float rough, metal = 0., sunVis = 1.;
     vec3 tint = vC.rgb * vC.rgb * (vC.rgb * .3 + .7);      // approx sRGB to linear
 #ifndef INST
     Rim rim; Foot foot; foot.d = 9.; foot.h = 0.; vec3 ex = dFdx(vP), ey = dFdy(vP); float epx = max(length(ex), length(ey)) * .7 + 1e-4; vec2 euv = vUV; bool level = gN.z > .8, edgy = BORDERS && DMIN < 90 && (level || abs(gN.z) < .4) && epx < .06 && UPTO(90.); if (edgy) { edgesAt(vP, mat, level, rim, foot); if (CSWAP > 0 && level) edgeSwap(mat, tint, euv, vP.xy, rim); edgy = min(rim.d, foot.d) < 1.; }      // edges.glsl
 #endif
     if (uKind == 1 && vC.a < 1.) { float e = floor(vE.x * 255. + .5); if ((e == 128. ? strand(.5, 1.) /* bulbs, stalks and the like have no rank: they fade */ : strand(clamp((e + .5) / 256., .004, .98), mix(.15, .6, smoothstep(.7, .2, vC.a)))) > vC.a) discard; }
     if (uKind == 2) {                                       // leaf cards
-        float layer = float(mat); vec4 t = texture(uLeaf, vec3(vUV, layer)); float a = t.a; vec2 ts = vUV * 1024., du = dFdx(vUV), dv = dFdy(vUV); vec3 dx = dFdx(vP), dy = dFdy(vP);      // taken before anything is discarded: afterwards they are undefined, and some drivers then draw leaves in blocks of two pixels
+        float layer = float(mat); vec2 ts = vUV * 1024., du = dFdx(vUV), dv = dFdy(vUV); bool twigs = mat == 8 || mat == 9; vec4 t = textureGrad(uLeaf, vec3(vUV, layer), du * (twigs ? .25 : 1.), dv * (twigs ? .25 : 1.)); float a = t.a; vec3 dx = dFdx(vP), dy = dFdy(vP);      // taken before anything is discarded: afterwards they are undefined, and some drivers then draw leaves in blocks of two pixels
         float lod = max(0., .5 * log2(max(dot(dFdx(ts), dFdx(ts)), dot(dFdy(ts), dFdy(ts))))); bool crown = mat < 3 || mat == 10 || (mat > 26 && mat < 33); a *= 1. + lod * .22; if (mat == 33 && vUV.y < .5) { t = textureGrad(uLeaf, vec3(vUV, layer), du * .5, dv * .5); a = t.a * (1. - .05 * min(lod, 4.)); }      // single shoots of yew keep their needles apart as long as a needle is as wide as a pixel
-        if (mat == 8 || mat == 9) {                                     // fine bare twigs: the picture's alpha is how much of the pixel they cover, so far crowns stay an even haze
-            float id = floor(vE.x * 255. + .5) + vI.z * 71., wu = length(vec2(du.x, dv.x)), wv = length(vec2(du.y, dv.y)), px = twigStep(dFdx(ts), dFdy(ts)), tone, h; vec4 q = twigAt(vec3(vUV, layer), px, tone); vec2 slope = vec2(dFdx(q.z), dFdy(q.z)); vec3 flat_ = normalize(cross(dx, dy));
-            float open = vE.w * smoothstep(.04, .22, abs(dot(flat_, V))) * (1. + 1.1 * smoothstep(2., 7., px) - .5 * smoothstep(8., 18., px));      // a card seen from its edge would be one dark line
-            if (px < 26.) { if (q.x * open <= strand(clamp(mix(q.y, fract(floor(q.y * 63. + .5) * .61803 + hash11(id * 1.7)), smoothstep(6., 16., px)), .004, .98) /* where no fork can be seen any more each stands or goes for itself, else the crowns would thin out */, mix(.12, .40, smoothstep(2., 20., px)))) discard; }      // whole shoots; the smaller they are, the more they fade instead of standing or falling
-            else { vec2 w = vec2(exp2(floor(log2(max(wu, .004)) + .4)), max(.36, 15. * wv)); float c = floor((vUV.x + .06 * sin(vUV.y * 6. + id)) / w.x); h = hash12(vec2(c + id * 3.7, floor(vUV.y / w.y + hash11(c + id) * 5.))); if (t.a * twigDense(layer) * open <= strand(h, 1.)) discard; tone = .5; }      // far, where a pixel holds many: streaks a pixel wide
-            if (q.w > .3 && dot(slope, slope) > 1e-6) { float s = min(q.z, .95); vec3 side = normalize(dx * slope.x + dy * slope.y); N = normalize(mix(N, normalize(side * s + V * sqrt(1. - s * s)), smoothstep(.3, .9, q.w))); }      // near by a twig is round
-            t.rgb = .35 * (.70 + .60 * tone) * vec3(1., .909, .872);
+        if (twigs) {                                     // the finest bare twigs: twig.glsl
+            float px = twigStep(dFdx(ts), dFdy(ts)); vec4 q = twigOf(t, layer, px); vec2 slope = vec2(dFdx(q.z), dFdy(q.z));
+            if (!twigStands(q, t.a, layer, px, vUV, vec2(length(vec2(du.x, dv.x)), length(vec2(du.y, dv.y))), floor(vE.x * 255. + .5) + vI.z * 71., vE.w * smoothstep(.04, .22, abs(dot(normalize(cross(dx, dy)), V))))) discard;      // a card seen from its edge would be one dark line
+            N = twigRound(N, V, dx * slope.x + dy * slope.y, q); t.rgb = twigTone(t.b);
             o0 = vec4(sqrt(sat3(pow(t.rgb, vec3(2.2)) * tint * 1.45)), ao); o1 = vec4(octEnc(N), .8, 0); o2 = vec4(0, 0, 0, .35); return;      // round shoots: most of what the eye sees of each lies in its own shade
         }
         float far = smoothstep(1.4, 3.4, lod); vec2 cell = floor(ts / exp2(floor(lod + .5))) + floor(vE.x * 255. + .5) * 3.7 + vI.z * 71.;       // crowns: a grain as large as the pixel and fixed to the spray decides where the picture blurs, so an outline breaks up into single leaves and keeps its density at every distance
@@ -379,7 +384,7 @@ void main() {
 #endif
    else if (isMetal(mat) && !ONCAR) { metalwork(mat, gN, T, B, dist, tint, m0.rgb, vec2(abs(m1.y), m1.z), N, ao, alb, rough, metal); closeMetal(mat, alb, N, rough);
 #ifdef INST
-        if (IS(PAINTM) && doorPart()) doorPaint(doorAt(vL), vLN, gN, tint, dist, alb, rough, N, ao); if (IS(ALUM) && abs(vE.w - .953) < .001) doorSteel(vL, vLN, dist, alb, rough);
+        if (IS(PAINTM) && doorPart()) doorPaint(doorAt(vL), vLN, gN, tint, dist, alb, rough, N, ao); if (IS(PAINTM) && metalPart()) doorMetal(doorAt(vL), vLN, gN, tint, dist, alb, rough, metal, N, ao); if (IS(ALUM) && abs(vE.w - .953) < .001) { doorSteel(vL, vLN, dist, alb, rough); metal = .40; }
 #endif
 #ifndef INST
         if (IS(SASHM) && vE.y > .3 && vE.y < .4 && vE.z > .01 && vE.w > .01) {      // bars (MeshBuilder::bars): gratings, louvres. How much of the pixel they cover is worked out, so they turn into an even tone with the distance; as geometry they flashed in black bands while one walked
@@ -394,7 +399,7 @@ void main() {
         if (IS(GLOBE)) { float glow = LAMPS * (vI.w > 8.5 && vI.w < 10.5 ? step(vI.w, 9.5) * step(.0135, SWITCH) : 1.);      // 9: switched on only when the light has gone, 10: burnt out
 #ifdef INST
             if (vC.b < .985 && vC.b > .90 && vC.r > .99) {      // the glass of the black campus lamps: tools/blender/b_posts.py
-                vec3 v = vec3(dot(V.xy, vYaw), V.y * vYaw.x - V.x * vYaw.y, V.z), d; bool big = vC.b < .94; float k = lampGlass(big ? (vL.z - 3.7548) / 1.06 : vL.z - 3.78, vL, vLN, v, vI.z, dist / (uProj[1][1] * PIXH * .5), smoothstep(11., 4., dist), alb, rough, d); N = normalize(N + vec3(d.x * vYaw.x - d.y * vYaw.y, d.x * vYaw.y + d.y * vYaw.x, d.z));
+                vec3 v = vec3(dot(V.xy, vYaw), V.y * vYaw.x - V.x * vYaw.y, V.z), d; bool big = vC.b < .94; float k = lampGlass(big ? (vL.z - 3.7548) / 1.06 : vL.z - 3.78, vL, vLN, v, vI.z, dist / (min(uProj[1][1], 1.664) * PIXH * .5), smoothstep(11., 4., dist), alb, rough, d); N = normalize(N + vec3(d.x * vYaw.x - d.y * vYaw.y, d.x * vYaw.y + d.y * vYaw.x, d.z));
                 emit = mix(vec3(1., .64, .12), mix(lampTone(vI.z) * vec3(.8, .67, .50), lampTone(vI.z), sat(k * 1.3 + .7 * smoothstep(11., 4., dist))), uHour.w) * glow * 2300. * settled(dist, .008, 5.) * k + alb * alb * dot(uFogCol.rgb, vec3(.33)) * .42; alb *= 1. - .95 * sat(glow * 1.2e4) * smoothstep(11., 4., dist);      /* the lamp stands inside its glass and would light it a second time */ } else      // by day the sky shines through it
             if (vC.b < .74 && vC.r > .99) {      // panes under the box lamps north of Uris: 185 one head, 175 two
                 vec3 v = vec3(dot(V.xy, vYaw), V.y * vYaw.x - V.x * vYaw.y, V.z); bool one = vC.b > .70; float c = sat(dot(N, V)), k = boxLens(one ? vec2(vL.x + .485, vL.y) : vec2(abs(vL.x) - .535, vL.y), one ? vec2(.236, .216) : vec2(.285, .240), v, vI.z, alb, rough);
@@ -411,6 +416,7 @@ void main() {
             t = smoothstep(4.30, 4.56, vL.z);
 #endif
             emit = mix(vec3(1., .80, .27) * .62, vec3(1., .94, .62), k * k * k) * mix(.50, 1.05, t) * LAMPS * 80.; }      // the frosted panes of the gate's lanterns: cream where one looks straight in, yellow to the sides and at the foot (tour 0, 4)
+        else if (IS(LAMPGLOW) && vC.g < .002 && vC.r > .004 && uKind != 1) { alb = vec3(.62, .60, .55); rough = .28; emit = mix(vec3(1., .62, .30), vec3(1., .80, .54), vC.r) * LAMPS * 60. * vC.r; }      // opal glass of the wall lamps (walllamp.cpp): red carries the light
         else if (IS(LAMPGLOW)) { if (uKind == 1) { alb = tint * .55; emit = vec3(1., .74, .42) * LAMPS * (uGrid.w > 0. ? 160. * vE.z : 0.); } else { emit = vec3(1., .72, .42) * LAMPS * 330.;
 #ifdef INST
             if (vL.z > 5. && uHour.w > .5) emit = vec3(1., .88, .72) * LAMPS * 800.;      // heads of the street lamps: LED of about 3500 K
@@ -419,10 +425,14 @@ void main() {
         else if (IS(HEADLT)) emit = vec3(1., .95, .85) * LAMPS * 40.; else if (IS(TAILLT)) emit = vec3(1., .05, .03) * LAMPS * 14.;
         else if (IS(SIGNM) && vE.w > .92 && vE.w < .96) { bool on = vE.x > .5; emit = on ? alb * (dot(uFogCol.rgb, vec3(.33)) * 2.4 + .02 + LAMPS * 260.) : vec3(0.); if (uHour.w > .5) { if (on) emit += (alb * 1.4 + .16) * LAMPS * 420.; else alb = alb * .055 + .006; } }      // lens of a traffic light: white-hot in the middle of its colour at dusk, a dead one next to black (25 Sep 2026)
         else if (IS(SIGNM)) { emit = alb * (vE.y > .9 ? vec3(.92, .97, 1.) : vE.y > .4 ? vec3(.17, .125, .075) : vec3(1., .82, .56)) * (LAMPS * 52. + .002); }      // vE.y: screen, poster (subwayPanel)
-        else if (IS(CARPAINT) || IS(CARGLASS)) { cls = 1.; if (IS(CARPAINT) && !ONCAR) roadDust(gN, dist, alb, rough); } else if (IS(LEAFM) && vE.x > .504) cls = 0.; else if (IS(LEAFM)) { cls = 2. / 3.; if (tint.g > tint.r * .6 && tint.b < tint.r * 1.05) { float h = dot(tint, vec3(4.)); alb = mix(alb, vec3(.150, .124, .046) * clamp(h, .5, 1.5), .86 * (1. - SEASON)); } }
-        else if (IS(FWATER)) { fountainWater(vL, int(vE.x * 255. + .5) / 16, uv, dist / (uProj[1][1] * PIXH * .5), alb, N, rough); }
+        else if (IS(CARPAINT) || IS(CARGLASS)) { cls = 1.; if (IS(CARPAINT) && !ONCAR) roadDust(gN, dist, alb, rough); }
+#ifdef INST
+        else if (IS(LEAFM) && vUV.x > 6.) { cls = 0.; fallenSheet(vUV, fract(vI.z * 7.31), tint, dist, alb, N, rough); }
+#endif
+        else if (IS(LEAFM) && vE.x > .504) cls = 0.; else if (IS(LEAFM)) { cls = 2. / 3.; if (tint.g > tint.r * .6 && tint.b < tint.r * 1.05) { float h = dot(tint, vec3(4.)); alb = mix(alb, vec3(.150, .124, .046) * clamp(h, .5, 1.5), .86 * (1. - SEASON)); } }
+        else if (IS(FWATER)) { fountainWater(vL, int(vE.x * 255. + .5) / 16, uv, dist / (min(uProj[1][1], 1.664) * PIXH * .5), alb, N, rough); }
         else if (IS(WATERM)) { cls = 1.; vec2 q = vP.xy * .35 + TIME * .05, q2 = vP.xy * .061 - TIME * .02; float fd = 1. / (1. + dist * .004); vec2 g = vec2(vnoise(q) - vnoise(q + vec2(.1, 0)), vnoise(q) - vnoise(q + vec2(0, .1))) * fd + .6 * vec2(vnoise(q2) - vnoise(q2 + vec2(.1, 0)), vnoise(q2) - vnoise(q2 + vec2(0, .1))); N = normalize(vec3(g, .9)); rough = mix(.10, .34, 1. - fd);
-            if (vE.y < .5) hudson(vP.xy, V, dist, dist / (uProj[1][1] * PIXH * .5) / sqrt(max(sat(V.z), .004)), alb, N, rough);
+            if (vE.y < .5) hudson(vP.xy, V, dist, dist / (min(uProj[1][1], 1.664) * PIXH * .5) / sqrt(max(sat(V.z), .004)), alb, N, rough);
             if (vE.y > .5) { cls = 0.; rough = .05; float s = vnoise(vP.xy * .23 + 3.) * .6 + vnoise(vP.xy * 1.7) * .25 + vnoise(vP.xy * 9.) * .15; N = normalize(vec3(g * .16, 1.)); alb = mix(vec3(.0050, .0055, .0032), vec3(.0056, .0068, .0032), GRASSY * smoothstep(.30, .80, s)); } }
         if (IS(LAMPGLOW) && uHour.w < .5 && vP.z > 77. && uKind != 1) emit = vec3(0.);      // the panes in St Paul's lantern stay dark in the fixed evening
         if (IS(GLOBE) && uHour.w > .5 && vI.w > 9.5 && vI.w < 10.5 && (vC.b < .74 || vC.b > .82)) { float k = sat(dot(N, V)); emit += mix(vec3(1., .70, .36) * .8, vec3(1., .84, .58), k) * LAMPS * 2300. * mix(.07, 1., k * k * k); }      // door and wall lamps that no night picture shows: taken to burn (area_nightlights.cpp)
@@ -485,7 +495,7 @@ void main() {
         }
 #endif
         if (bond) { float fine = fract(m2.w * .01) * 100. * max(length(gx), length(gy)); fine = 1. + 5. * smoothstep(.45, 1.4, fine); gx *= fine; gy *= fine; }      // bricks smaller than a pixel: each takes its own place of the sheet, so only the average may show, or far walls sparkle
-        float sl = bond ? seamLod(bid, gx, gy) : -1.; vec4 c, nt; if (brk) brickTex(vec3(st, m0.w), gx, gy, c, nt); else { c = sl < 0. ? textureGrad(uAlb, vec3(st, m0.w), gx, gy) : textureLod(uAlb, vec3(st, m0.w), sl); nt = sl < 0. ? nrmG(vec3(st, m0.w), gx, gy) : nrmL(vec3(st, m0.w), sl); }
+        float sl = bond ? seamLod(bid, gx, gy) : -1.; vec4 c, nt; if (brk) { brickTex(vec3(st, m0.w), gx, gy, c, nt); if (gap < .10) { float px = max(length(gx), length(gy)) * PT * .7 + 1e-4, j = sat((.0036 - gap) / px + .5) * min(1., .0072 / px); c = mix(c, vec4(textureLod(uAlb, vec3(st, m0.w), 9.).rgb * .09, .10), j); nt.xy = mix(nt.xy, vec2(.5), j); } /* where two bonds meet the bricks are cut: a joint like all the others, with the same sand or dirt in it */ } else { c = sl < 0. ? textureGrad(uAlb, vec3(st, m0.w), gx, gy) : textureLod(uAlb, vec3(st, m0.w), sl); nt = sl < 0. ? nrmG(vec3(st, m0.w), gx, gy) : nrmL(vec3(st, m0.w), sl); }
         if (bond && vE.w > 0. && vE.w < .02) sky = mix(1., sky, .25);      // paint fills the joints
         if (bond) ao *= BK_SKY > 0. ? mix(1. - .34 * sat(.83 - c.a), sky, skyN) : .84 + .16 * smoothstep(.2, .8, c.a);      // too far for the relief: the same shade from the height alone
         float mort = bond ? sat((.80 - c.a) * 2.8) : 0.;      // the share of mortar in this pixel: runs with the height, so it stays true in the coarser levels of the sheet
@@ -512,17 +522,17 @@ void main() {
             N = normalize(N + vec3(vnoise(vP.xy * 1.2 + 11.) - .5, vnoise(vP.xy * 1.2 + 53.) - .5, 0.) * .026 + (gN.z > .9 ? vec3(brickTilt(pr) * pk, 0.) : vec3(0.)));      // the bed has settled in long shallow waves; they show in the sheen
             if (IS(TANPAVER)) alb *= 1. + pk * (.20 * (pr.x - .5) - .20 * smoothstep(.90, .98, fract(pr.x * 7.31 + pr.y * 3.7)) - .34 * streak(pr) + (pr.y - .5) * vec3(.16, .03, -.12)); if (IS(TANPAVER)) alb = mix(alb, dot(alb, vec3(.3, .6, .1)) * vec3(.66, .78, .90), .70 * pk * step(.993, fract(pr.x * 3.17 + pr.y * 8.9)));      /* slate-blue units put in for lost ones (autumn film, 950) */ if (IS(TANPAVER)) clinker(PM * vP.xy, pr, length(fwidth(vP.xy)) * .7, pk, alb);                            // buff, pinkish and grey units mixed
             if (IS(DECKBRICK) && vP.y > 172.6 && vP.y < 184.5 && vP.x < -36.2 && vP.x > -89. && vE.y > .006 && vE.y < .010) {      // before Pupin's porch: mended over and over, orange, red and grey bricks in patches, most of the grey before the doors (kid 950 to 958)
-                float door = exp(-abs(vP.x + 63.) * .30), gr = smoothstep(.50, .56, vnoise(vP.xy * .9 + 5.) * .55 + .45 * mix(.5, pr.x, pk) + .17 * door), rd = smoothstep(.60, .64, vnoise(vP.xy * 1.7 + 60.) * .66 + .34 * mix(.5, pr.y, pk));
-                alb *= vec3(1.08, .66, .46) * mix(mix(vec3(1.), vec3(.60, 1.34, 1.90), gr), vec3(.84, .50, .52), rd);
-                if (vP.x > -63.15 && vP.x < -61.95 && vP.y < 174.1) alb = vec3(.235, .062, .040) * (.86 + .28 * vnoise(vP.xy * 7.)); }      // a plain red plate let in by the button post
+                vec2 q = vP.xy + gMid, k = vec2(q.x + .31 * floor(q.y / .413), q.y) / vec2(.62, .413), u = vec2(fract(pr.x * 7.3 + pr.y * 3.1), fract(pr.y * 9.7 + pr.x * 1.7));      // every brick has one colour: asked at its middle. The red ones were let in by the handful, a few courses at a time
+                float door = exp(-abs(q.x + 63.) * .30), sg = clamp(.10 + .40 * door + .9 * (vnoise(q * .9 + 5.) - .5), .02, .72), sr = hash12(floor(k) + 71.) < .06 + .12 * door ? .88 : .035, gr = mix(sg, step(u.x, sg) * (.55 + .45 * u.y), pk), rd = mix(sr, step(u.y, sr), pk); if (abs(q.x + 62.84) < .30 && q.y < 173.78) { gr = 0.; rd = 1.; }      // by the button post some thirty whole bricks of the red kind (kid 950)
+                alb *= vec3(1.08, .66, .46) * mix(mix(vec3(1.), vec3(.60, 1.34, 1.90), gr), vec3(.88, .56, .60), rd) * mix(1., .88 + .24 * fract(u.x * 5.1 + u.y), pk);
+            }
             if (IS(DECKBRICK) && vP.x > 110. && UPTO(60.)) { float rs = resin(vP.xy) * smoothstep(60., 45., dist); alb = mix(alb, dot(alb, vec3(.3, .6, .1)) * vec3(.42, .45, .46), .92 * rs); rough = mix(rough, .72, rs); N = normalize(mix(N, gN, .7 * rs)); }      // lost bricks filled with resin (1010)
-            float j = sat((.0042 - gap) / px + .5) * min(1., .0084 / px); alb *= 1. - .82 * j; ao *= 1. - .4 * j; rough = mix(rough, .95, j);
         }
 #ifdef INST
         if (wood) bark(mat, st, m0, gx, gy, c, tint, T, B, gN, dist, alb, N, rough, ao);
         if (IS(SUNDIALM)) { N = gN; sundial(m0, inv, tint, gN, dist, alb, N, rough, ao); }
 #if KIND == 0
-        if (IS(ALMAST)) { N = gN; almaStone(vL, normalize(vLN), dist / (uProj[1][1] * PIXH * .5) / max(sqrt(abs(dot(gN, V))), .3), int(vE.x * 255. + .5) / 16, vUV, vE.y * .05, alb, N, rough, ao); }
+        if (IS(ALMAST)) { N = gN; almaStone(vL, normalize(vLN), dist / (min(uProj[1][1], 1.664) * PIXH * .5) / max(sqrt(abs(dot(gN, V))), .3), int(vE.x * 255. + .5) / 16, vUV, vE.y * .05, alb, N, rough, ao); }
 #endif
 #endif
         if (IS(IVY) || IS(LEAFBED)) { float t = vnoise(vP.xy * 6.3) * .55 + vnoise(vP.xy * 2.3 + 4.) * .45; t = smoothstep(.25, .75, t); alb *= IS(IVY) ? mix(vec3(.80, .82, .88), vec3(1.16, 1.14, 1.10), t) : vec3(.84 + .32 * t) * mix(.84, 1.66, smoothstep(.36, .10, V.z)); }      // clumps of whorls stand taller and catch the light; seen flat, a leaf bed shows its upturned rims
@@ -618,7 +628,7 @@ void main() {
         }
 #endif
         if (FLAG(4)) { cls = 2. / 3.; if (IS(LAWN)) alb = lawnSurface(c, hgt, dist, V, gN, tint, N, rough, ao, sunVis); }
-        if (IS(ROCKM) && vE.x > .93 && vE.x < .95) schist(vP, gN, dist / (uProj[1][1] * PIXH * .5), alb, N, rough, ao);
+        if (IS(ROCKM) && vE.x > .93 && vE.x < .95) schist(vP, gN, dist / (min(uProj[1][1], 1.664) * PIXH * .5), alb, N, rough, ao);
 #ifndef INST
         if (IS(BANKM)) slopeGrass(vE.y, hgt, dist, V, gN, alb, ao, sunVis);
         if ((IS(CITYROOF) || IS(ROOFPALE)) && gN.z > .9) flatRoof(IS(ROOFPALE) ? tint * .72 : tint, gN, dist, alb, N, rough); else
@@ -627,7 +637,11 @@ void main() {
         if (brk && level && !IS(TANPAVER)) trodden(vP.xy, pr, pk, epx, dist, alb); if (IS(HERRING) && level && !own) wornField(vP.xy, pr, alb); if (IS(LIMEST)) draggedShaft(gN, dist, alb, N);
 #endif
 #if KIND == 0 && !defined(NOWEATHER)
-        if (pale || bond || FLAG(1) || IS(KERB) || laid || step1) { if (broken > 0. && !bond) { alb *= 1.22; rough = min(1., rough + .1); } if (UPTO(26.)) knocks(vP, gN, T, B, epx, dist, bond, bid, bond ? smoothstep(.62, .30, c.a) : mort, ashlar && !IS(CATHST) ? jd : vec2(1.), bo, alb, N, rough, ao); }
+        if (pale || bond || FLAG(1) || IS(KERB) || laid || step1) { if (broken > 0. && !bond) { alb *= 1.22; rough = min(1., rough + .1); } if (UPTO(26.) && !(SOFT && creep(mat) != 0)) knocks(vP, gN, T, B, epx, dist, bond, bid, bond ? smoothstep(.62, .30, c.a) : mort, ashlar && !IS(CATHST) ? jd : vec2(1.), bo, alb, N, rough, ao); }
+        if (laid && UPTO(5.) && epx < .008) { if (step1) stepCrack(slab.x, uv.x - slab.x * 8. - 1., uv.y, vec2(vE.x * 5.1, vE.y * 2.04), T, epx, dist, alb, N, rough, ao); else copingCrack(slab.x, slab.y, vP, slT, epx, dist, alb, N, rough, ao); }
+#ifndef INST
+        if ((IS(WALKM) || IS(SLABM) || IS(AGGR)) && LAYING && gN.z > .9 && UPTO(11.) && epx < .012) slabCracks(vP, gN, epx, dist, alb, N, rough, ao);
+#endif
 #endif
         if (edgy) edgeWear(mat, vP, epx, hgt, level, rim, foot, alb, rough, N, ao);
         if (SILT && !IS(WATERM) && level && !(IS(ABLOCK) && gN.z > .7) /* boards let the sand fall through */ && dist < 260. && !(SOFT && creep(mat) != 0) && cls < .1 && abs(vP.z - textureLod(uGz, (vP.xy - uGzR.xy) * uGzR.zw, 0.).r) < .75) { float jt = brk ? smoothstep(.62, .25, c.a) : hexa ? 1. - smoothstep(.46, .74, c.a) : 0.; siltOn(mat, vP.xy, epx, jt, brk || hexa || units, jt > 0. ? textureLod(uAlb, vec3(st, m0.w), 9.).rgb * m0.rgb * tint : vec3(0.), foot, alb, rough, N, ao); if (hexa || brk) rough = max(rough, IS(TANPAVER) ? .505 : .52); if (hexa) { alb = mix(alb, vec3(dot(alb, vec3(.3, .6, .1))), .6); hexRim(st * 1.4245, vP.xy, gN, epx, alb, N, ao, sunVis); } else if (brk) openJoint(sat((.76 - c.a) * (IS(DECKBRICK) ? .9 : 1.) * .85), gN, N, ao, sunVis); }      // silt.glsl, detail.glsl
@@ -637,11 +651,11 @@ void main() {
 #endif
         if (IS(BURLAP)) { float f0 = folds(uv), e = .006 + dist * .0012; vec2 dh = vec2(folds(uv + vec2(e, 0)), folds(uv + vec2(0, e))) - f0; N = normalize(gN - (T * dh.x + B * dh.y) / e); vec2 w = abs(fract(uv * 210.) - .5); alb *= (.80 + 22. * f0) * (1. - .35 * smoothstep(3., .8, dist) * smoothstep(.25, .5, max(w.x, w.y))) * (.9 + .2 * vnoise(uv * 1.7)); }
         if (IS(LEAFM)) cls = 2. / 3.;
-        if (IS(FOUNT)) fountainStone(vL, int(vE.x * 255. + .5) / 16, dist / (uProj[1][1] * PIXH * .5) / max(sqrt(abs(dot(gN, V))), .3), tint, alb, N, rough, ao);
+        if (IS(FOUNT)) fountainStone(vL, int(vE.x * 255. + .5) / 16, dist / (min(uProj[1][1], 1.664) * PIXH * .5) / max(sqrt(abs(dot(gN, V))), .3), tint, alb, N, rough, ao);
     }
 #ifndef INST
-    if (IS(SASHM) && vE.z < .002 && vE.w < .014 && vE.x > .002 && dist < 45.) indoors(gN, dist, dist / (uProj[1][1] * PIXH * .5) / max(sqrt(abs(dot(gN, V))), .3), vE.w > .008, alb, rough);
-    if (IS(FABRICM) && abs(vE.w * 255. - 242.) < .5) windscreen(vUV, vE.xy * 4., gN, T, B, V, dist, dist / (uProj[1][1] * PIXH * .5), alb, N, rough, ao);
+    if (IS(SASHM) && vE.z < .002 && vE.w < .014 && vE.x > .002 && dist < 45.) indoors(gN, dist, dist / (min(uProj[1][1], 1.664) * PIXH * .5) / max(sqrt(abs(dot(gN, V))), .3), vE.w > .008, alb, rough);
+    if (IS(FABRICM) && abs(vE.w * 255. - 242.) < .5) windscreen(vUV, vE.xy * 4., gN, T, B, V, dist, dist / (min(uProj[1][1], 1.664) * PIXH * .5), alb, N, rough, ao);
     if (vE.z < .002 && !IS(CITYWALL) && abs(vE.w - .25) < .01) { emit = alb * vE.y * vE.y * INTERIOR * .6 * vec3(1.22, .98, .80); ao = 0.; }      // the underside of a building over open ground: lit from below by the paving, in the sun as well as under cloud
     else if (vE.z < .002 && !IS(CITYWALL)) { bool dim = abs(vE.w - .5) < .1; emit = alb * (vec3(1., dim ? .77 : .82, dim ? .46 : .58) * (vE.x * vE.x * (1. + 7. * step(.99, vE.w)) * (dim ? .05 + LAMPS * 1900. * (1. - .92 * sat((.0134 - LAMPS) * 2500.)) : 2.6 + LAMPS * 680.)) + min(INTERIOR, .445 * dot(uSkySH[0].rgb + uSkySH[2].rgb + 2. * uSkySH[6].rgb, vec3(.2126, .7152, .0722)) + .008 * uSunCol.g) * vE.y * vE.y * .9 * vec3(.95, 1., 1.05)); ao = 0.; if (uSunCol.w > 0. && vP.y > 175.9 && vP.y < 181.2 && vP.x > -67.6 && vP.x < -51.9 && vP.z < 50.5) { emit *= .10; sunVis *= .1; } }      /* Pupin's lobby behind smoked glass: black beside a sunny wall (kid 950), lit on a dull day (tour 522) */   // rooms behind clear glass carry their own light, and by day what falls in from the sky and the sunny ground (INTERIOR counts the sun itself too, which seldom reaches the back of a room)
     if ((IS(MARBLEM) || IS(PINKGRAN) || IS(SASHM) || IS(BRONZE)) && vE.z < .002) tombHall(mat, alb, N, V, min(INTERIOR, .445 * dot(uSkySH[0].rgb + uSkySH[2].rgb + 2. * uSkySH[6].rgb, vec3(.2126, .7152, .0722)) + .008 * uSunCol.g), emit);

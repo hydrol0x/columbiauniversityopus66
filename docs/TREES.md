@@ -25,3 +25,30 @@ The still world is the same in both. There is no graphics card on the machine th
 | f121 | 2273762 | 2249990 | 531 | 532 |
 
 All models together: 37,147,200 triangles and 1773 MB before, 37,128,590 and 1771 MB after. No texture was added; the two twig sheets keep their size on the card.
+
+Counted on the state before the merge with side A's landing (commit 14077dc). Crown against an overcast sky, mean brightness of the same part of the crown at 10, 20, 40, 80 and 160 m (it should stay the same as one walks away): elm before .452 .394 .349 .361 .326, after .455 .411 .372 .389 .381; plane before .468 .459 .430 .451 .420, after .470 .464 .434 .454 .435. A twig pixel reads its sheet once, as before.
+
+## Photographs looked at for bark, twigs and buds
+
+From the open data of iNaturalist, winter, round New York. None of them is in this repository.
+
+- Ulmus americana, 2019-02-09, CC-BY-NC: https://www.inaturalist.org/photos/31227000
+- Ulmus americana, 2020-02-01, CC-BY-NC: https://www.inaturalist.org/photos/60647658
+- Ulmus americana, 2020-02-03, CC-BY-NC: https://www.inaturalist.org/photos/60842763
+- Ulmus americana, 2018-01-31, CC-BY-NC: https://www.inaturalist.org/photos/13269720
+- Platanus × hispanica, 2019-12-13, CC-BY-NC: https://www.inaturalist.org/photos/57956026
+- Platanus × hispanica, 2020-03-14, CC-BY-NC: https://www.inaturalist.org/photos/63472080
+- Platanus × hispanica, 2020-02-20, CC-BY-NC: https://www.inaturalist.org/photos/64251561
+- Platanus × hispanica, 2020-01-26, CC-BY-NC: https://www.inaturalist.org/photos/60329676
+- Quercus palustris, 2019-12-16, CC0: https://www.inaturalist.org/photos/58058040
+- Quercus palustris, 2020-02-12, CC-BY-NC: https://www.inaturalist.org/photos/61336680
+- Quercus palustris, 2015-12-12, CC-BY-NC: https://www.inaturalist.org/photos/47182398
+- Quercus palustris, 2019-12-15, CC-BY: https://www.inaturalist.org/photos/58028419
+- Magnolia × soulangeana, 2017-03-13, CC-BY-NC: https://www.inaturalist.org/photos/6564070
+- Magnolia × soulangeana, 2017-03-13, CC-BY-NC: https://www.inaturalist.org/photos/6564072
+- Magnolia stellata, 2018-12-27, CC-BY-NC: https://www.inaturalist.org/photos/29587901
+- Magnolia × soulangeana, 2020-03-12, CC-BY: https://www.inaturalist.org/photos/63334168
+- Prunus serrulata, 2019-02-14, CC-BY-NC: https://www.inaturalist.org/photos/31436447
+- Prunus serrulata, 2020-01-11, CC0: https://www.inaturalist.org/photos/59479063
+- Prunus serrulata, 2018-03-13, CC-BY-NC: https://www.inaturalist.org/photos/14125518
+- Prunus serrulata, 2020-02-21, CC-BY-NC: https://www.inaturalist.org/photos/61906248

@@ -197,7 +197,7 @@ void Renderer::loadOpenMap() {
 }
 // how the brick walks are laid (paving.cpp)
 void Renderer::loadPaving(World& w) {
-    double t0 = nowSeconds(); PaveMap m; kept::part("paving", [&] { pavingMap(w, m); slabCells(m); }, m.x0, m.y0, m.s, m.W, m.H, m.t); edR = {m.x0, m.y0, 1 / m.s, 0}; glGenTextures(1, &texEdge); glBindTexture(GL_TEXTURE_2D, texEdge); glPixelStorei(GL_UNPACK_ALIGNMENT, 1); glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA16UI, m.W, m.H, 0, GL_RGBA_INTEGER, GL_UNSIGNED_SHORT, m.t.data()); glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
+    double t0 = nowSeconds(); PaveMap m; kept::part("paving", [&] { pavingMap(w, m); slabCells(m); pavingStrips(m); }, m.x0, m.y0, m.s, m.W, m.H, m.t, m.rows); edR = {m.x0, m.y0, 1 / m.s, float(m.rows)}; glGenTextures(1, &texEdge); glBindTexture(GL_TEXTURE_2D, texEdge); glPixelStorei(GL_UNPACK_ALIGNMENT, 1); glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA16UI, m.W, m.H, 0, GL_RGBA_INTEGER, GL_UNSIGNED_SHORT, m.t.data()); glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
     for (GLenum p : {GL_TEXTURE_MIN_FILTER, GL_TEXTURE_MAG_FILTER}) glTexParameteri(GL_TEXTURE_2D, p, GL_NEAREST); for (GLenum p : {GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T}) glTexParameteri(GL_TEXTURE_2D, p, GL_CLAMP_TO_EDGE); fprintf(stderr, "paving %.2fs\n", nowSeconds() - t0);
 }
 void Renderer::loadMarks(World& w) {
@@ -254,7 +254,7 @@ void Renderer::warmStill(const Camera& cam) {
 // centimetres apart have the same depth and what is drawn later wins: there one program draws everything in the order it was built.
 void Renderer::drawStill(const std::vector<int>& show, const std::function<float(const Chunk&)>& away, const Camera& cam) {
     static std::vector<uint32_t> bin[NBAND - 1][NCLASS]; for (auto& b : bin) for (auto& l : b) l.clear(); const Prog* now = nullptr;
-    auto use = [&](Prog& p) { if (&p == now) return; drawRuns(runs); load::pump(); now = &p; glUseProgram(p.id); surface(p, cam); bound = true; /* the next programs read the same textures from the same units */ }; auto band = [&](const Chunk& c) { const float d = away(c); return d < 45 ? 0 : d < 90 ? 1 : 2; };
+    auto use = [&](Prog& p) { if (&p == now) return; drawRuns(runs); load::pump(); now = &p; glUseProgram(p.id); surface(p, cam); bound = true; /* the next programs read the same textures from the same units */ }; const float nearer = std::min(1.f, 1.664f * std::tan(cam.fov * PI / 360)); /* frame.glsl: NEARER */ auto band = [&](const Chunk& c) { const float d = away(c) * nearer; return d < 45 ? 0 : d < 90 ? 1 : 2; };
     for (int q : show) { auto& c = chunks[size_t(q)]; stats[0] += int(c.count / 3); if (!split) { use(stillProg(NCLASS - 1, band(c))); runs.add(c); } else if (const int k = band(c); k < NBAND - 1) for (uint32_t i = c.part; i < c.part + c.parts; i++) bin[k][parts[i].cls].push_back(i); }
     if (split) { for (int k = 0; k < NBAND - 1; k++) for (int o = 0; o < NCLASS; o++) { const int c = stillOrder(o); if (bin[k][c].empty()) continue; use(stillProg(c, k)); for (uint32_t i : bin[k][c]) runs.add(parts[i]); } for (int q : show) if (auto& c = chunks[size_t(q)]; band(c) == NBAND - 1) { use(stillProg(NCLASS - 1, NBAND - 1)); runs.add(c); } }
     drawRuns(runs); bound = false;

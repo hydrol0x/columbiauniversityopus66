@@ -298,7 +298,7 @@ void aged() {
 // ---- covers, drains and repairs ----------------------------------------------------------------------------------------
 void inTheRoad(World& w) {
     // Amsterdam Avenue and 116th Street, placed from the film (1040, 1042); drain by the gate on Broadway (16, 2184)
-    addCover(137.7f, -99.2f, .42f, 1, .62f, 1.75f); addCover(142.6f, -98.5f, .36f, 0); addCover(142.7f, -104.2f, .40f, 2, -.66f, .74f); addCover(140.4f, -108.8f, .38f, 0); addCover(146.2f, -109, .36f, 1); addCover(137.4f, -104.5f, .40f, 0, -.62f, 1.18f); addDrain(-125.9f, -89.4f, .275f, .31f);
+    addCover(137.7f, -99.2f, .42f, 1, .62f, 1.75f); addCover(142.6f, -98.5f, .36f, 0); addCover(142.7f, -104.2f, .40f, 2); addCover(140.4f, -108.8f, .38f, 0); addCover(146.2f, -109, .36f, 1); addCover(137.4f, -104.5f, .40f, 0); addDrain(-125.9f, -89.4f, .275f, .31f);      // the two under the yellow paint of 2026 (flag 137): it runs over their collars up to the iron
     addCrack({-133.9f, -111.2f}, {-132.6f, -112.9f}, .10f, .012f); addCrack({-130.0f, -117.7f}, {-128.6f, -119.7f}, .15f, .015f); addPatch(-127.72f, -114.40f, -125.6f, -114.14f, .97f, 0, true, .04f); addCrack({-128.3f, -112.2f}, {-127.7f, -114.9f}, .10f, .012f); addCrack({-134.2f, -99.2f}, {-128.6f, -96.3f}, .35f, .014f); addCrack({-133.1f, -96.4f}, {-131.f, -101.5f}, .30f, .012f); addCrack({-129.6f, -92.4f}, {-127.9f, -91.6f}, .08f, .008f);
     addPatch(132.9f, -463.3f, 138.6f, -457.2f, .96f);
     put({{136.52f, 21.4f}, normalize(vec2{.00242f, 1}), 2.02f, 108, PATCH, 0, {.50f, 0, .30f, 0}, {}, 0});      // a trench down the northbound lane, filled with new asphalt whose edges run ragged (September, 740 and 804 s)

@@ -5,6 +5,7 @@
 #include "campus.h"
 #include "railkit.h"
 #include "masonry.h"
+void airSpot(World& w, vec3 p, float yaw, float wide, float out);      // aircon.cpp
 namespace {
 const float XC = 58.1f, YC = -33.41f, ZG = 45.3f, ZB = 54.82f, ZC = 55.02f, ZD = 58.17f;                 // centre, below ground, top of brick, top of cornice, roof deck
 const float XW = 46.72f, XA = 49.03f, XB = 67.17f, XE = 69.85f, YS = -42.16f, YSB = -43.28f, YN = -24.84f, YNB = -23.50f, YA = -37.48f, YB = -29.34f, BX0 = 54.39f, BX1 = 61.77f;
@@ -126,11 +127,8 @@ void vent(World& w, vec3 c, vec3 s, float sl) {
     m.tint = CU; vec3 f = s * .10f - up * (.10f * sl), l = up * .035f; m.quad(B + f - t * (hw + .07f) + l, B + f + t * (hw + .07f) + l, B + t * (hw + .07f) + l * 1.6f, B - t * (hw + .07f) + l * 1.6f, M_COPPER); m.quad(B + f - t * (hw + .07f) - l, B + f + t * (hw + .07f) - l, B + f + t * (hw + .07f) + l, B + f - t * (hw + .07f) + l, M_COPPER);
     vec3 a = A + s * .10f + up * .012f, r = R + up * .02f; for (int e = -1; e <= 1; e += 2) { vec3 o = t * (e * .075f) - up * .05f; if (e > 0) m.quad(a, a + o, r + o, r, M_COPPER); else m.quad(a + o, a, r, r + o, M_COPPER); } m.tint = {};
 }
-// window air conditioner: pale case, dark grille, x its middle, z its foot
-void acUnit(World& w, const Face& f, float x, float z, float wd, float y = 0) {
-    MeshBuilder& b = w.st; b.frame({f.o.x, f.o.y, 0}, f.yaw); const float h = wd * .72f, d = wd * .72f, y0 = y - d; b.tint = {158, 156, 153}; b.box({x - wd / 2, y0, z}, {x + wd / 2, y + .1f, z + h}, M_PAINT); b.tint = {84, 86, 90}; b.box({x - wd / 2 + .04f, y0 - .012f, z + .04f}, {x + wd / 2 - .04f, y0, z + h - .05f}, M_PAINT, 8); b.tint = {150, 150, 148}; for (int k = 1; k < 6; k++) { float v = z + .04f + (h - .09f) * k / 6; b.box({x - wd / 2 + .05f, y0 - .018f, v - .004f}, {x + wd / 2 - .05f, y0 - .01f, v + .004f}, M_PAINT, 8); }
-    for (int s = -1; s <= 1; s += 2) for (int k = 0; k < 3; k++) { b.tint = {92, 94, 96}; float v = z + h * (.25f + .2f * k); b.box({x + s * wd / 2 - .006f, y0 + .06f, v}, {x + s * wd / 2 + .006f, y0 + d * .6f, v + h * .08f}, M_PAINT); } b.tint = {}; b.frame({0, 0, 0});
-}
+// window air conditioner, x its middle, z its foot (aircon.cpp)
+void acUnit(World& w, const Face& f, float x, float z, float wd, float y = 0) { airSpot(w, vec3{f.o.x, f.o.y, 0} + vec3{std::cos(f.yaw) * x - std::sin(f.yaw) * y, std::sin(f.yaw) * x + std::cos(f.yaw) * y, z}, f.yaw, wd, wd * .72f); w.st.tint = {}; w.st.frame({0, 0, 0}); }
 // a lit room behind clear glass: cream walls under a white ceiling with a few bulbs; vertices with zero ambient occlusion carry their own light
 void litRoom(World& w, const Face& f, float x, float hw, float z0, float z1, float g, bool hall) {
     MeshBuilder& b = w.st; b.frame({f.o.x, f.o.y, 0}, f.yaw); const float X0 = std::max(.1f, x - hw - (hall ? .5f : 1.1f)), X1 = std::min(f.len - .1f, x + hw + (hall ? .5f : 1.3f)), Y0 = .22f, Y1 = hall ? 4.5f : 3.4f, ZF = 46.75f, ZT = 50.6f;
@@ -262,7 +260,7 @@ void build(World& w) {
     { const Face& f = F[14]; float x = lx(f, 55.65f); acUnit(w, f, x, 51.62f, .52f);  const Face& g = F[16]; x = lx(g, 51.35f); bx(w, g, x - .22f, x + .22f, -.12f, .1f, 51.62f, 51.86f, M_PAINT, {70, 72, 74}); const Face& h = F[12]; x = lx(h, 64.35f); bx(w, h, x - .11f, x + .11f, -.10f, .02f, 46.88f, 47.12f, M_PAINT, {60, 54, 54}, 8); }
     fireStair(w);
     // ---- ramp to the north door, straight up from the walk, black pipe rails, paved with pebbles in cement (autumn film 1068)
-    { const float xa = 56.98f, xb = 58.75f, ya = -16.75f, yb = -22.0f, za = w.groundZ(57.8f, -16.4f) + .01f, zd = 46.72f; b.frame({0, 0, 0}); b.tint = {176, 170, 166}; b.quad({xb, ya, za}, {xa, ya, za}, {xa, yb, zd}, {xb, yb, zd}, M_GRAVEL); b.quad({xb, yb, zd}, {xa, yb, zd}, {xa, YNB + .02f, zd}, {xb, YNB + .02f, zd}, M_GRAVEL); b.box({xb, YNB, zd - .6f}, {59.0f, yb, zd}, M_CONCRETE, 8 | 16); b.box({xa - .45f, YNB, zd - .6f}, {xa, yb + .4f, zd}, M_CONCRETE, 8 | 16);
+    { const float xa = 56.98f, xb = 58.75f, ya = -16.75f, yb = -22.0f, za = w.groundZ(57.8f, -16.4f) + .01f, zd = 46.72f; b.frame({0, 0, 0}); b.tint = {176, 170, 166}; b.quad({xb, ya, w.groundZ(xb, ya) + .003f}, {xa, ya, w.groundZ(xa, ya) + .003f}, {xa, yb, zd}, {xb, yb, zd}, M_GRAVEL); /* its foot follows the walk, which falls six centimetres across it: laid level it stood over the slab on one side and one looked under it */ b.quad({xb, yb, zd}, {xa, yb, zd}, {xa, YNB + .02f, zd}, {xb, YNB + .02f, zd}, M_GRAVEL); b.box({xb, YNB, zd - .6f}, {59.0f, yb, zd}, M_CONCRETE, 8 | 16); b.box({xa - .45f, YNB, zd - .6f}, {xa, yb + .4f, zd}, M_CONCRETE, 8 | 16);
       b.tint = {176, 170, 156}; for (float x : {xa - .21f, xb}) { vec3 p{x, ya, za + .10f}, q{x, yb, zd + .10f}; const vec3 u{.21f, 0, 0}, d{0, 0, -.5f}; b.quad(p + u, p, q, q + u, M_LIMESTONE); b.quad(q + d, q, p, p + d, M_LIMESTONE); b.quad(p + u + d, p + u, q + u, q + u + d, M_LIMESTONE); b.quad(p + d, p, p + u, p + u + d, M_LIMESTONE); b.quad(p + d, p, q, q + d, M_LIMESTONE); b.quad(q + u + d, q + u, p + u, p + u + d, M_LIMESTONE); }
       b.tint = BLK; for (float x : {xa - .08f, xb + .08f}) { const float y0 = -15.9f, y1 = -22.6f; auto Zr = [&](float y) { return y > ya ? za : y < yb ? zd : mixf(za, zd, (ya - y) / (ya - yb)); }; rk::Rail r = rk::pipe({20, 20, 22}, .026f, M_SASH); r.h = .88f; r.ground = false; r.loop = .19f; r.ext = .04f; r.bend = .16f; r.mids = {.46f}; r.mid = rk::tube(.019f, 10); r.e1 = rk::FLUSH; std::vector<vec3> t; for (float y : {y0, ya, yb, y1}) t.push_back({x, y, Zr(y)}); std::vector<float> at; for (int k = 0; k <= 5; k++) at.push_back(.04f + (y0 - y1 - .08f) * k / 5); rk::rail(w, t, r, at); }
       b.box({56.78f, -22.62f, zd - .1f}, {56.94f, -22.46f, zd + 1.12f}, M_IRON, 16); b.tint = {150, 150, 150}; b.box({56.80f, -22.46f, zd + .80f}, {56.92f, -22.44f, zd + .95f}, M_PAINT); b.tint = {}; }

@@ -42,8 +42,8 @@ void brickWear(vec2 q, vec2 id, float tone, float gloss, float amt, float dist, 
     float nf = smoothstep(90., 55., dist); if (nf > 0.) {
         const vec2 cs = vec2(34., 19.); vec2 rc = floor(id / cs), h = hash22(rc + 57.), g = hash22(rc + 91.); if (h.x < .07) { vec2 d = abs(id + .5 - (rc + mix(vec2(.3), vec2(.7), g)) * cs) - vec2(3. + 6. * g.y, 1.5 + 3. * h.y); if (max(d.x, d.y) < 0.) alb *= mix(vec3(1.), h.y < .6 ? mix(vec3(1.), vec3(1.20, 1.10, 1.02), face) : vec3(.86, .87, .89), nf); }
         {   // joints raked out and filled anew, brick by brick up to a ragged edge: harder, paler and greyer than the old mortar, or sandier; the bricks between them were brushed clean
-            const vec2 rs = vec2(46., 34.); vec2 pc = floor(id / rs), a = hash22(pc + 23.), b = hash22(pc + 151.); if (a.x < .17) { vec2 e = (id + .5 - (pc + .32 + .36 * b) * rs) / mix(vec2(5., 4.), vec2(14., 10.), a.y); float in_ = step(length(e) + .7 * (vnoise(id * vec2(.23, .37) + 7.) - .5) + .22 * (hash12(id + 61.) - .5), 1.) * nf;
-                float l = dot(alb, vec3(.35, .5, .15)); alb = mix(alb, b.y < .65 ? vec3(.315, .305, .285) * (.86 + .28 * vnoise(q * 37.)) : vec3(.27, .215, .155) * (.86 + .28 * vnoise(q * 37.)), in_ * (1. - face) * .62); alb *= mix(1., 1.07, in_ * face); } }
+            const vec2 rs = vec2(46., 34.); vec2 pc = floor(id / rs), a = hash22(pc + 23.), b = hash22(pc + 151.); if (a.x < .085) { vec2 e = (id + .5 - (pc + .32 + .36 * b) * rs) / mix(vec2(5., 4.), vec2(14., 10.), a.y); float in_ = step(length(e) + .7 * (vnoise(id * vec2(.23, .37) + 7.) - .5) + .22 * (hash12(id + 61.) - .5), 1.) * nf;
+                float l = dot(alb, vec3(.35, .5, .15)); alb = mix(alb, b.y < .65 ? vec3(.315, .305, .285) * (.86 + .28 * vnoise(q * 37.)) : vec3(.27, .215, .155) * (.86 + .28 * vnoise(q * 37.)), in_ * (1. - face) * .21); alb *= mix(1., 1.03, in_ * face); } }
         float w = smoothstep(.45, .85, vnoise(q * vec2(7., 4.) + 5.) * .45 + vnoise(q * vec2(23., 13.)) * .35 + vnoise(q * vec2(71., 47.)) * .2) * smoothstep(.62, .92, vnoise(q * vec2(.33, .55) + 17.)); alb = mix(alb, vec3(.40, .375, .36), w * mix(.20, .10, face) * nf);
     }
 }
@@ -216,8 +216,10 @@ void shadeCityWall(inout vec3 N, vec3 V, vec3 T, vec3 B, vec2 uv, float dist, ve
     vec2 cell = floor(uv), f = uv - cell; vec2 fw = fwidth(uv); float bseed = floor(tint.r * 917. + tint.g * 311.); bool gf = cell.y < .5; vec2 half2 = vec2(.5 * min(1.25 / cellM.x, .62), .5 * min(1.75 / cellM.y, .66)); vec2 ctr = vec2(.5, .53);
     if (gf && shops) { half2 = vec2(.45, .36); ctr = vec2(.5, .40); }
     vec2 q = abs(f - ctr) - half2; vec2 aa = max(fw * .75, vec2(1e-4)); float in_ = sat(.5 - q.x / aa.x) * sat(.5 - q.y / aa.y);
-    vec2 qf = q * cellM; float trim = step(max(qf.x - .03, qf.y - .16), 0.) * (1. - in_) * step(.05, 1. - max(fw.x, fw.y)); alb = mix(alb, mix(alb, vec3(.25, .235, .205), .70), trim * sat(1.5 - fw.y * 8.));
-    float band = smoothstep(.06, .03, abs(f.y - .02) * cellM.y) * step(abs(mod(cell.y, 6.) - 1.), .1); alb = mix(alb, vec3(.24, .225, .20), band * .55);
+    vec2 qf = q * cellM; float trim = step(max(qf.x - .03, qf.y - .16), 0.) * (1. - in_) * step(.05, 1. - max(fw.x, fw.y)); trim *= sat(1.5 - fw.y * 8.);
+    vec3 cut = vec3(.215, .202, .177) * (.80 + .26 * vnoise(m * vec2(2.3, 7.) + bseed) + .14 * mix(.5, vnoise(m * 53.), sat(1.4 - dist * .06))) * (1. - .30 * smoothstep(.10, .0, abs(qf.y - .02)) * step(0., f.y - ctr.y));      // heads and sills are dressed stone: no brick shows through them; soot in the angle under a head
+    alb = mix(alb, cut, trim); N = normalize(mix(N, gN, .94 * trim)); rough = mix(rough, .86, trim);
+    float band = smoothstep(.06, .03, abs(f.y - .02) * cellM.y) * step(abs(mod(cell.y, 6.) - 1.), .1); alb = mix(alb, cut * .92, band * .75); N = normalize(mix(N, gN, .8 * band));
     if (gf && shops) { float sg = step(.80, f.y) * step(f.y, .97) * step(.05, f.x) * step(f.x, .95); float h = hash12(vec2(floor(cell.x * .5), bseed)); vec3 sc2 = h < .25 ? vec3(.35, .03, .03) : h < .45 ? vec3(.02, .1, .06) : h < .6 ? vec3(.02, .05, .16) : h < .8 ? vec3(.03) : vec3(.5, .4, .2); alb = mix(alb, sc2, sg); emit += sg * sc2 * LAMPS * 18.; }
     if (in_ > .003) {
         float seed = hash12(cell * 1.37 + bseed) * 911. + 1.; float dpt = .16; vec3 d = vec3(-dot(V, T), max(dot(V, gN), .02), -V.z); vec2 par = d.xz / d.y * dpt / cellM; vec2 f2 = f + par; vec2 q2 = abs(f2 - ctr) - half2; float jamb = step(0., max(q2.x, q2.y)) * step(max(fw.x, fw.y), .2);

@@ -8,7 +8,8 @@ const PushPlate kPushPlates[] = {
     {"push_butler", "butler_north", 0, {-1.92f, -209.70f, 41.18f}, PI, 3, -1, true}, {"push_johnjay", "johnjay_west", 0, {83.79f, -232.71f, 0}, PI, 0, -1, true}, {"push_furnald", "furnald_east", 1, {-98.62f, -167.25f, 40.05f}, PI / 2, 0, -1, true},
     {"push_hamilton_w", "hamilton_west", 2, {86.95f, -139.30f, 41.13f}, 0, 1, 0, false}, {"push_hamilton_e", "hamilton_middle", 2, {92.50f, -138.95f, 41.13f}, 0, 1, 0, false}, {"push_pulitzer_e", "pulitzer_middle", 1, {-79.895f, -139.10f, 41.27f}, 0, 1, 0, true}, {"push_pulitzer_w", "pulitzer_west", 3, {-84.015f, -139.81f, 41.18f}, 0, 3, 0, false},
     {"push_hamilton_n", "hamilton_north", 4, {53.60f, -122.90f, 42.675f}, PI, 0, -1, true},
-    {"push_cepsr", "cepsr_plaza", 5, {1.6465f, 161.24f, 48.355f}, -PI / 2, 0, -1, false}};
+    {"push_cepsr", "cepsr_plaza", 5, {1.6465f, 161.24f, 48.355f}, -PI / 2, 0, -1, false},
+    {"push_pupin_w", "pupin_porch", 5, {-65.12f, 174.244f, 47.70f}, 0, 0, -1, false}, {"push_pupin_e", "pupin_porch", 5, {-60.72f, 174.244f, 47.70f}, 0, 0, -1, false}};      // on the ends of the rails before the glass porch (kid 956)
 const int kPushPlateCount = int(sizeof kPushPlates / sizeof *kPushPlates);
 namespace {
 Type txt(float cap, Tint t, int f = T_GILLB) { Type y; y.face = f; y.cap = cap; y.ink = t; y.m = M_PAINT; return y; }
