@@ -14,7 +14,8 @@ void figure(MeshBuilder& b, int l, bool man, vec3 o, float k) {      // o: middl
 }
 void build(World& w) {
     int done = 0; for (const char* name : {"nyc_signal", "sig_ped"}) { const int id = w.proto(name); if (id < 0) continue; Proto& P = w.protos[size_t(id)]; const bool mast = name[0] == 'n';
-        for (int l = 0; l < P.nlod; l++) { auto& M = P.lod[l]; std::vector<uint32_t> keep; keep.reserve(M.i.size()); for (size_t k = 0; k + 2 < M.i.size(); k += 3) { const Vtx& v = M.v[M.i[k]]; if (v.mat == M_SIGN && v.ex[3] == 240 && (v.ex[0] == 4 || v.ex[0] == 5)) continue; keep.insert(keep.end(), {M.i[k], M.i[k + 1], M.i[k + 2]}); } M.i.swap(keep);      // the single figure goes
+        for (int l = 0; l < P.nlod; l++) { auto& M = P.lod[l]; std::vector<uint32_t> keep; keep.reserve(M.i.size()); for (size_t k = 0; k + 2 < M.i.size(); k += 3) { const Vtx& v = M.v[M.i[k]]; if (v.mat == M_SIGN && v.ex[3] == 240 && (v.ex[0] == 4 || v.ex[0] == 5)) continue; if (mast) { bool slat = true; for (size_t q = k; q < k + 3; q++) { const vec3 p = M.v[M.i[q]].p; slat = slat && p.y > -.386f && p.y < -.3185f && std::fabs(p.x) < .1895f && p.z > 2.555f && p.z < 2.945f; } if (slat) continue; }      // seven slats 6 cm deep hid the figure from everybody below it
+                keep.insert(keep.end(), {M.i[k], M.i[k + 1], M.i[k + 2]}); } M.i.swap(keep);      // the single figure goes
             MeshBuilder b; for (bool man : {false, true}) figure(b, l, man, mast ? vec3{0, -.3195f, 2.75f} : vec3{0, -.4495f, 3.31f}, mast ? 1.02f : 1.12f); const uint32_t v0 = uint32_t(M.v.size()); M.v.insert(M.v.end(), b.v.begin(), b.v.end()); for (uint32_t i : b.i) M.i.push_back(v0 + i); }
         done++; }
     fprintf(stderr, "walk signals: %d models with hand and walker\n", done);
