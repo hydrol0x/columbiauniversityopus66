@@ -27,6 +27,7 @@ void follow(vec3 feet, float dt);          // once a frame for the walker: fetch
 const Bvh* solid();                        // walls and furniture of the building one is near, or none: Bvh::also of the walker's mesh
 void settle(vec3 eye);                     // waits until everything near is there (stills and tests)
 bool heard(vec3 ear, vec3& door, float& open);      // is the ear inside, and where and how far open is the door by which sound comes in
+struct Leaf { int plan = -2 /* -1: hangs on no door */, gate = 0; float side = 1, turn[4] = {0, 0, 1, 0}; }; bool swung(vec3 lo, vec3 hi, Leaf& l);      // does something printed that lies there turn with an open leaf now? round which place and by how much (cosine, sine)
 void hold(float doors);                    // stills: how far the doors stand open, -1 by who is near
 // ---- the renderer's side
 float lit();                                             // 1: the eye is in a room, 0: it is not (gliding over)
