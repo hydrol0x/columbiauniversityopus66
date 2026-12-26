@@ -155,4 +155,4 @@ npx wrangler secret put TRY_KEY --config wrangler.try.toml      # 20 to 64 lette
 
 FOLDER is thought up when it is put online and written down nowhere in this repository. Away again: delete the folder, `npx wrangler delete --config wrangler.try.toml`.
 
-Tried here first: `node web/test/two.mjs DIR OUT --tiers 21 --photo FILE --config wrangler.try.toml --key SOME-KEY-OF-20-LETTERS` with `--server http://localhost:8791/`; the lock by itself: `server/test/key.test.mjs`.
+Tried here first: `node web/test/two.mjs DIR OUT --tiers 21 --photo FILE --config wrangler.try.toml --key SOME-KEY-OF-20-LETTERS` (whatever `--server` it was built with: the test puts its own in its place, so the very files that go online can be tried); the lock by itself: `server/test/key.test.mjs`.
