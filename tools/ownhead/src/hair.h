@@ -22,7 +22,7 @@ void shell(Person& s, Hair& o); void settle(Person& s, Hair& o); bool dress(Pers
 // hair_cloth.cpp
 bool isHood(const Person& s); void clothMask(const Person& s, Hair& o); void clothOn(const Hair& o, const Img& col, const Img& low, const Img& sure, Img& syn); void clothMesh(const Hair& o, Mesh& m); void hairUnder(Person& s, const Hair& o); bool peak(const Hair& o, Mesh& m, bool near);
 // hair_tied.cpp
-const int TIEDF = 13; double tiedBack(Person& s, const Hair& o, double* get);
+const int TIEDF = 14; double tiedBack(Person& s, const Hair& o, double* get);
 // hair_paint.cpp
 struct Path { Places p; Vec<V3> n, t; Vec<double> row, col; int size() const { return (int)p.size(); } }; bool follow(const Hair& o, double row, double col, double length, int seg, double spin, Path& q, bool free = false);      // down over the shell from a place, as hair grows there
 Img strandsOn(const Hair& o, Rng& rng); void strip(Hair& o, Rng& rng, Paint& out);
