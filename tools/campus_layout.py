@@ -870,7 +870,7 @@ def flat_kerbs():      # beside the narrow walks between Lewisohn, Low and Earl 
         e.update(w=.26, h=.04, r=.03, t=[190, 190, 183])
 flat_kerbs()
 # the film looks straight down on this court (sept 1576, 1580, 1582, counted in bricks): square stones of 1.25 m with the usual three courses round them, a drain without a border beside the middle one,
-# a band of three courses to the north and to the south of both, plain herringbone between
+# a band of three courses to the south of both, plain herringbone between; the band to the north and the size of the northern cell are assumed by symmetry, no film shows them from close by
 for x, y, w, h in ((-86.55, -34.01, 1.25, 1.25), (-86.55, -44.225, 1.25, 1.25), (-91.13, LA, 1.25, 1.25), (-95.54, LA, 1.22, 1.26)): strip(x - w / 2, y, x + w / 2, y, h, 9, t=[202, 202, 194]); EDGING[-1]["k"] = "slab"
 for e in (1, -1): band(-93.55, LY(1.45, e), -87.8, LY(1.45, e), "sSs"); band(-89.73, LY(.875, e), -89.73, LY(1.288, e), "S")
 for e in (1, -1): band(-98.95, LY(1.88, e), -94.6, LY(1.88, e), "Ss", at=-e)

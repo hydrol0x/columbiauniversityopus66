@@ -235,7 +235,7 @@ def _patches():
     for a, b in ((-40.2, -24.3), (24.7, 40.5)): P("concrete", a, 67.7, b, 67.8, ramp)
     # the head of the steps before Butler's west side and the pockets beside the lights at both ends of its long flight
     P("brick", -48, -120.65, -42.3, -120, north(-119.95)); P("brick", -23.6, -120.8, -23.2, -120, north(-119.95)); P("brick", 21.4, -120.8, 22.6, -120, north(-119.95))
-    P("brick", 35, 76.4, 35.1, 123.5, flat(47.785)); P("bandx", 47.9, 126.4, 48.115, 146.9, flat(46.265))      # joints between Uris's coping and its east terrace, and along the paving east of Fairchild
+    P("brick", 35, 76.4, 35.1, 123.5, flat(47.785)); P("bandx", 47.9, 126.4, 48.115, 146.9, flat(46.28))      # joints between Uris's coping and its east terrace, and along the paving east of Fairchild
     # the walk below the overhang of Fairchild, a hole in the city's plan: the slabs and bands of the plaza go on to a band of brick along the wall (tour 688, 704, kid 1176)
     P("panel", 49.15, 127.41, 51.15, 161.2, flat(46.28)); P("bandx", 51.15, 127.41, 52.4, 161.2, flat(46.28))
     for a, b in ((127.41, 128.45), (131.13, 132.16), (134.64, 135.67), (138.15, 139.18), (141.66, 142.69), (145.38, 146.41), (148.88, 149.92), (156.12, 157.15), (159.42, 160.45)): P("bandy", 48, a, 52.4, b, flat(46.28))
