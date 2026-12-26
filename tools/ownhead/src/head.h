@@ -48,7 +48,7 @@ struct Person {
     // what is on the head
     std::string what = "hair"; double crown[3] = {0, 0, 0}, top0 = 0, cutfrac = 0, hairarea = 0; Img bz, beard; double hang = 0, mou = 0, sure = 0 /* is there a beard: from 1.2 perhaps, from 2 surely */;
     // colour, in the picture places: logarithms of linear light
-    Img l, w, bU, hU, csU, seenU, lraw, scalpU; V3 tone /* of the skin, log */, toneSeen, gain, hgain, whiteOf; int whites = 0; double expo = 0; V3 iris[2], hairtone; bool gotHairtone = false; double gap = 0, toneSure = 1 /* how sure the tone is: low in hard, coloured or dim light */;
+    Img l, w, bU, hU, csU, seenU, lraw, scalpU; V3 tone /* of the skin, log */, toneSeen, gain, hgain, whiteOf; int whites = 0; double expo = 0; V3 iris[2], hairtone, browtone /* linear, of the hairs of the brows */; bool gotBrow = false; bool gotHairtone = false; double gap = 0, toneSure = 1 /* how sure the tone is: low in hard, coloured or dim light */;
     // out
     Places P /* engine, all corners */; V3 pivot[2]; View view; Vec<int16_t> move; Places lash; Vec<u8> lids;
     V3 pt(int k) const { return {p[k][0], p[k][1], p[k][2]}; } double wide() const; double tall() const;
