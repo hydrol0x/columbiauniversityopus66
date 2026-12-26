@@ -11,7 +11,7 @@
 #include <array>
 namespace {
 const int NOB = 8;
-const Tint FRAME{170, 171, 173}, METAL{212, 217, 224}, REVEAL{186, 188, 190}, BAND{200, 203, 207}, ALUM{150, 153, 156}, SOFF{176, 177, 175}, STONEW{184, 181, 176}, LINT{222, 220, 214}, UNDW{238, 224, 216}, DARKJ{40, 40, 41}, UPPER{206, 209, 207}, UNDER{230, 224, 226};      // UNDER: panes below a ceiling, which give back no sky (glass.frag)
+const Tint FRAME{170, 171, 173}, METAL{212, 217, 224}, REVEAL{186, 188, 190}, BAND{200, 203, 207}, ALUM{150, 153, 156}, SOFF{176, 177, 175}, STONEW{184, 181, 176}, LINT{222, 220, 214}, UNDW{196, 190, 187}, DARKJ{40, 40, 41}, UPPER{206, 209, 207}, UNDER{230, 224, 226};      // UNDER: panes below a ceiling, which give back no sky (glass.frag)
 const vec3 LAMP{1.f, .83f, .60f};
 const float XW = 47.55f, XE = 77.45f, YN = 168.71f, YS = 125.57f, YT = 117.87f, G = 46.2f, ST = 3.937f, Z0 = 53.83f;       // outer faces of the screens; storey height and first storey joint
 const float U[14] = {0, 2.90f, 6.71f, 9.61f, 13.42f, 16.32f, 20.13f, 23.02f, 26.83f, 29.73f, 33.54f, 36.43f, 40.24f, 43.14f};       // edges of the panels along the long screens: pier, bay, pier ...
@@ -75,7 +75,7 @@ void screen(World& w, Wall& f, bool west, Rng& g) {
     }
     // free ends, coping, underside and the brownish back that shows from below
     const float L = U[13]; f.box(.006f, 1.4f, .05f, .36f, 50.41f, 85.32f, M_SASH, REVEAL, 4 | 32); f.box(L - 1.4f, L - .006f, .05f, .36f, 50.41f, 85.32f, M_SASH, REVEAL, 4 | 32); f.box(-.01f, L + .01f, -.012f, .42f, 85.33f, 85.40f, M_SASH, ALUM, 0);
-    f.on(FRAME); f.m.quad({0, .30f, 50.40f}, {L, .30f, 50.40f}, {L, .05f, 50.40f}, {0, .05f, 50.40f}, M_SASH); f.on({150, 134, 120}); f.m.quad({L, .30f, 50.40f}, {0, .30f, 50.40f}, {0, .30f, 52.05f}, {L, .30f, 52.05f}, M_SASH); f.off();
+    f.on(FRAME); f.m.quad({0, .30f, 50.40f}, {L, .30f, 50.40f}, {L, .05f, 50.40f}, {0, .05f, 50.40f}, M_SASH); f.on({152, 151, 147}); f.m.quad({L, .30f, 50.40f}, {0, .30f, 50.40f}, {0, .30f, 52.05f}, {L, .30f, 52.05f}, M_SASH); f.off();
 }
 
 // ---- rooms behind clear glass: their vertices carry their own light ---------------------------------------------------
@@ -97,7 +97,10 @@ void soffit(World& w) {
     for (int k = 0; k < 2; k++) { m.tint = k ? SOFF : mul(SOFF, 1.1f); m.quad({P[k].x, y0, P[k].y}, {P[k].x, y1, P[k].y}, {P[k + 1].x, y1, P[k + 1].y}, {P[k + 1].x, y0, P[k + 1].y}, M_SASH); }
     // joints, drawn as dark fillets a few millimetres proud
     vec2 d = normalize(P[2] - P[1]), n{-d.y, d.x}; if (n.y > 0) n = n * -1.f; m.tint = {64, 61, 58}; auto strip = [&](vec3 a, vec3 b, vec3 side) { vec3 o{n.x * .004f, 0, n.y * .004f}; m.quad(a - side + o, b - side + o, b + side + o, a + side + o, M_SASH); };
-    { vec2 q = P[1] + d * 1.98f; strip({q.x, y0, q.y}, {q.x, y1, q.y}, {d.x * .007f, 0, d.y * .007f}); } for (int i = 1; i < 13; i++) { float y = YN - U[i]; if (y < y0 + .1f || y > y1 - .1f) continue; strip({P[1].x, y, P[1].y}, {P[2].x, y, P[2].y}, {0, .007f, 0}); } m.tint = {}; bounce(m, s0, 104);
+    { vec2 q = P[1] + d * 1.98f; strip({q.x, y0, q.y}, {q.x, y1, q.y}, {d.x * .007f, 0, d.y * .007f}); } for (int i = 1; i < 13; i++) { float y = YN - U[i]; if (y < y0 + .1f || y > y1 - .1f) continue; strip({P[1].x, y, P[1].y}, {P[2].x, y, P[2].y}, {0, .007f, 0}); }
+    // behind the hanging front the slope ends in a level panel: before, one looked from below into the slots of the front, past white ends of sheet and black holes
+    m.tint = SOFF; m.quad({48.15f, y0, 52.045f}, {48.15f, y1, 52.045f}, {49.378f, y1, 52.045f}, {49.378f, y0, 52.045f}, M_SASH); m.tint = {64, 61, 58}; for (int i = 1; i < 13; i++) { const float y = YN - U[i]; if (y < y0 + .1f || y > y1 - .1f) continue; m.quad({48.15f, y - .007f, 52.041f}, {48.15f, y + .007f, 52.041f}, {49.378f, y + .007f, 52.041f}, {49.378f, y - .007f, 52.041f}, M_SASH); m.quad({48.154f, y - .007f, 50.40f}, {48.154f, y + .007f, 50.40f}, {48.154f, y + .007f, 52.045f}, {48.154f, y - .007f, 52.045f}, M_SASH); }
+    m.tint = {}; bounce(m, s0, 104);
     // white cylinders with the lamp sunk in them
     const float Y[10] = {131.97f, 135.74f, 138.6f, 142.0f, 145.3f, 148.6f, 152.2f, 155.5f, 158.6f, 162.0f}; for (int k = 0; k < 10; k++) { float z = P[1].y + (50.2f - P[1].x) * d.y / d.x; m.tint = {150, 148, 143}; m.cyl({50.2f, Y[k], z + .03f}, {50.2f, Y[k], z - .100f}, .026f, .026f, 10, M_PAINT); m.box({50.13f, Y[k] - .06f, z - .062f}, {50.27f, Y[k] + .06f, z - .045f}, M_PAINT); m.tint = {}; wf::can(w, {50.2f, Y[k], z - .100f}, -PI / 2, .22f, {214, 212, 204});      /* they hang plumb from the slope, turned a little to the wall: level with it they were buried in it */ light(w, {50.2f, Y[k], z - 1.5f}, LAMP, 90, 7.5f); }
 }
@@ -105,12 +108,12 @@ void soffit(World& w) {
 // ---- the four cases for posters: a body and a hinged door of extruded aluminium, mitred, with a pane in it; the sheet hangs 2 cm behind the glass (feb21 726, tour 682, kid 1178) --------
 // The sheets are our own (tools/cook_bills.py), for lectures and events that never were.
 void posterCase(Wall& q, float u, float zc, int k) {
-    MeshBuilder& m = q.m; const float hw = .455f, hh = .78f, W = .389f, H = .714f, yf = -.050f, yp = -.0135f; static const Tint MET[4] = {{190, 192, 194}, {184, 186, 189}, {193, 194, 196}, {187, 190, 193}};
+    MeshBuilder& m = q.m; const float hw = .490f, hh = .765f, W = .424f, H = .699f /* 1.0 by 1.5 m in feb21 706 to 712 */, yf = -.050f, yp = -.0135f; static const Tint MET[4] = {{190, 192, 194}, {184, 186, 189}, {193, 194, 196}, {187, 190, 193}};
     q.on(MET[k]); auto sweep = [&](const std::vector<vec2>& P, Mat mt) { for (size_t n = 0; n + 1 < P.size(); n++) { auto c = [&](int e, const vec2& p) { const float x = hw - p.x, z = hh - p.x; return vec3{u + (e == 0 || e == 3 ? -x : x), p.y, zc + (e < 2 ? -z : z)}; }; for (int e = 0; e < 4; e++) m.quad(c(e, P[n]), c((e + 1) & 3, P[n]), c((e + 1) & 3, P[n + 1]), c(e, P[n + 1]), mt); } };      // x: in from the edge, y: depth
     m.tint = {34, 34, 36}; sweep({{.010f, .0f}, {.010f, -.008f}, {0, -.008f}}, M_SASH);      // it stands off the wall on a batten: a dark gap
     m.tint = MET[k]; sweep({{0, -.008f}, {0, -.0290f}}, M_SASH); m.tint = {22, 22, 24}; sweep({{0, -.0290f}, {.004f, -.0290f}, {.004f, -.0310f}, {0, -.0310f}}, M_SASH);      // joint between body and door
     m.tint = MET[k]; sweep({{0, -.0310f}, {0, yf + .0025f}}, M_SASH); sweep({{0, yf + .0025f}, {.0025f, yf}}, M_ALU); sweep({{.0025f, yf}, {.0440f, yf}}, M_SASH); sweep({{.0440f, yf}, {.0465f, yf + .0025f}}, M_ALU); sweep({{.0465f, yf + .0025f}, {.0580f, yf + .0065f}}, M_SASH); sweep({{.0580f, yf + .0065f}, {.0600f, yf + .0095f}}, M_ALU); /* satin anodised metal scatters like a pale paint and shines only softly; the narrow slopes are left as bare metal and catch the light */ m.tint = {28, 28, 30}; sweep({{.0600f, yf + .0095f}, {.0615f, yf + .0120f}}, M_RUBBER); m.tint = {96, 98, 100}; sweep({{.0600f, yf + .0120f}, {.0600f, yp + .002f}}, M_ALU);
-    m.tint = {52, 53, 55}; m.quad({u - .396f, yp + .002f, zc - .721f}, {u + .396f, yp + .002f, zc - .721f}, {u + .396f, yp + .002f, zc + .721f}, {u - .396f, yp + .002f, zc + .721f}, M_SASH);
+    m.tint = {52, 53, 55}; m.quad({u - W - .007f, yp + .002f, zc - H - .007f}, {u + W + .007f, yp + .002f, zc - H - .007f}, {u + W + .007f, yp + .002f, zc + H + .007f}, {u - W - .007f, yp + .002f, zc + H + .007f}, M_SASH);
     // hinges on the left, two locks on the right
     m.tint = mul(MET[k], .92f); for (float z : {-.58f, .0f, .58f}) m.cyl({u - hw - .0045f, -.0300f, zc + z - .038f}, {u - hw - .0045f, -.0300f, zc + z + .038f}, .0052f, .0052f, 8, M_ALU);
     for (float z : {-.42f, .42f}) { m.tint = {188, 188, 186}; const vec3 o{u + hw - .024f, yf, zc + z}; std::vector<vec3> a, b; for (int i = 0; i < 14; i++) { const float t = 2 * PI * i / 14; const vec3 d{std::cos(t), 0, std::sin(t)}; a.push_back(o + d * .0098f); b.push_back(o + d * .0086f + vec3{0, -.0028f, 0}); } for (size_t i = 0; i < 14; i++) { const size_t n = (i + 1) % 14; m.quad(a[i], a[n], b[n], b[i], M_SASH); } m.poly(b, M_SASH); }
@@ -162,9 +165,11 @@ void groundWest(World& w, Rng& g) {
             m.ink = print; f.off(); }
     }
     // north of the glass: a blank wall with four cases for posters and a vent
-    { Wall q(w, 51.90f, 167.62f, -PI / 2); auto V = [&](float y) { return 167.62f - y; }; const float L = V(YB) ; clad(q, {0, .62f, V(165.50f), V(163.96f), V(162.40f), L}, {46.70f, 48.95f, 50.42f}, 0, {{V(164.75f), V(164.0f), 49.10f, 49.85f}}, {140, 132, 120}, true, .005f); q.box(0, L, -.035f, .1f, 45.9f, 46.70f, M_PINKGRANITE, {236, 226, 222}, 1 | 2 | 8 | 16);
-      q.quad(V(164.75f), V(164.0f), 49.10f, 49.85f, .03f, M_SASH, {120, 118, 114}); for (int k = 0; k < 9; k++) q.box(V(164.72f), V(164.03f), -.004f, .03f, 49.13f + k * .078f, 49.17f + k * .078f, M_SASH, {158, 156, 151}, 1 | 2 | 8);
-      static const float Y[4] = {166.15f, 165.00f, 163.45f, 162.25f}; for (int k = 0; k < 4; k++) posterCase(q, V(Y[k]), 47.78f, k); }
+    { Wall q(w, 51.90f, 167.62f, -PI / 2); auto V = [&](float y) { return 167.62f - y; }; const float L = V(YB) ; clad(q, {0, .62f, V(165.60f), V(164.20f), V(162.89f), V(161.62f), L}, {46.70f, 48.88f, 49.95f, 50.42f}, 0, {}, {140, 132, 120}, true, .005f); q.box(0, L, -.035f, .1f, 45.9f, 46.70f, M_PINKGRANITE, {236, 226, 222}, 1 | 2 | 8 | 16);
+      // over them, as over the door beside it, a square of grey-green slate cut into four between two times three grooves; three more beside the pier; a card reader at the corner (feb21 706 to 712)
+      q.quad(V(164.56f), V(163.78f), 49.04f, 49.86f, -.0015f, M_SASH, {112, 117, 111}); for (float y : {164.17f}) q.quad(V(y) - .004f, V(y) + .004f, 49.04f, 49.86f, -.0025f, M_SASH, {66, 67, 63}); q.quad(V(164.56f), V(163.78f), 49.446f, 49.454f, -.0025f, M_SASH, {66, 67, 63});
+      for (float y : {165.43f, 165.12f, 164.82f, 163.53f, 163.27f, 163.01f}) q.quad(V(y) - .007f, V(y) + .007f, 48.90f, 49.93f, -.0015f, M_SASH, {74, 69, 61}); for (float y : {161.52f, 161.42f, 161.32f}) q.quad(V(y) - .007f, V(y) + .007f, 46.72f, 48.86f, -.0015f, M_SASH, {74, 69, 61}); wf::reader(w, q.at(V(167.24f), -.001f, 47.40f), q.yaw);
+      static const float Y[4] = {166.24f, 165.02f, 163.46f, 162.25f}; for (int k = 0; k < 4; k++) posterCase(q, V(Y[k]), 47.78f, k); }
 }
 
 // ---- the south tower -------------------------------------------------------------------------------------------------
