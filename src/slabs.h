@@ -34,7 +34,7 @@ struct Slabs {
     GLenum type(size_t slab) const { return of[slab].wide ? GL_UNSIGNED_INT : GL_UNSIGNED_SHORT; } size_t size(size_t slab) const { return of[slab].wide ? 4 : 2; }
     void draw(const std::vector<uint32_t>& first, const std::vector<GLsizei>& n);      // runs of triangles, slab by slab, in each in their order
     static constexpr int TABLE = 16, ROW = 512, SIDES = 2;                                  // the unit of the table: beyond those the fragment shaders use; rows of it in one line of the picture; for so many rows a slab has room for one of the second table
-    size_t bytes = 0 /* taken */, held = 0 /* of it in use */; bool sides = false; std::vector<Slab> of; Kind kind; uint32_t corners, indices, rows; bool wide;
+    size_t bytes = 0 /* taken */, held = 0 /* of it in use */; bool sides = false; std::vector<Slab> of; Kind kind; uint32_t corners, indices, rows; bool wide; uint32_t room(int shelf) const { return kind != THINGS ? indices : indices / 16 * (shelf == 0 ? 17 : (shelf & 3) == 1 ? 20 : (shelf & 3) == 2 ? 10 : 16); }      // of things: a trunk has 3.6 numbers for each corner, a sheet of leaves 1.6
     static size_t all();                                                        // bytes of all of them together
 private:
     size_t take(uint32_t nv, uint32_t ni, uint32_t rows, bool wide, int shelf); void give(size_t k);
