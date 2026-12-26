@@ -69,6 +69,27 @@ Fresh readers, a new one each time, got renderings and two photographs mixed, in
 
 The photographs got 9 and 10. Marks move by a point or two from reader to reader. The gain over the original single trees is clear; that this version is better than 80d45c4d is not shown. In the two courts the original is as good or slightly better. Still missing against the photographs: a taper through every order of branching, and small bends at each bud.
 
+## Lawns outside the campus in winter
+
+[Before and after](trees/winter_lawns.jpg): Morningside Gardens, Riverside Park, Morningside Park, one below the other, each pair with the old state above; from left to right 1 November, 26 December, 1 March, overcast.
+
+They stayed summer green until the middle of December. Now they turn from October on, are olive with tan patches at the end of December and yellowest at the beginning of March (`beyond`, `dormant` and `wintered` in `shaders/lawn.glsl`). Red against green of the plain lawn, linear light:
+
+| | 1 Nov | 26 Dec | 1 Mar |
+|---|---|---|---|
+| photographs, median (from, to) | .81 (.56, 1.14) | .94 (.75, 1.31) | 1.10 (.93, 1.30) |
+| Morningside Gardens, before, now | .49, .79 | .73, .93 | .73, .96 |
+| Riverside Park, before, now | 1.00, 1.20 | 1.09, 1.21 | 1.08, 1.22 |
+| Morningside Park, before, now | .50, .77 | .86, 1.00 | .85, 1.04 |
+
+Riverside Park was the brownest before and is now too brown at the beginning of November. The campus and Barnard's block keep their lawns: six pictures of the South Lawn and of Barnard's lawn on the three dates are the same to the last bit. The change lies on the asphalt of the streets between, where no lawn is; the nearest one inside is 8 m away.
+
+Photographs measured (iNaturalist open data, parks and house lawns between 77th and 125th Street; none is in this repository):
+
+- 2018-10-31, CC-BY-NC: https://www.inaturalist.org/photos/27502159; 2022-11-02, CC-BY-NC: https://www.inaturalist.org/photos/241223744; 2019-11-06, CC-BY-NC: https://www.inaturalist.org/photos/55786661; 2017-10-28, CC-BY-NC: https://www.inaturalist.org/photos/11478213; 2017-10-31, CC-BY-NC: https://www.inaturalist.org/photos/11551709; 2017-11-02, CC-BY-NC: https://www.inaturalist.org/photos/11588717; 2017-10-28, CC-BY-NC: https://www.inaturalist.org/photos/11478207; 2017-11-08, CC-BY-NC: https://www.inaturalist.org/photos/12192196; 2017-11-02, CC-BY-NC: https://www.inaturalist.org/photos/11601560; 2020-10-25, CC-BY-NC: https://www.inaturalist.org/photos/101970135
+- 2019-12-21, CC-BY-NC: https://www.inaturalist.org/photos/58307319; 2018-12-27, CC-BY-NC: https://www.inaturalist.org/photos/29836377; 2020-12-23, CC-BY-NC: https://www.inaturalist.org/photos/108123871; 2021-12-27, CC-BY-NC: https://www.inaturalist.org/photos/173780692; 2021-12-31, CC-BY-NC: https://www.inaturalist.org/photos/176257774; 2021-12-15, CC-BY-NC: https://www.inaturalist.org/photos/172594598; 2022-12-24, CC-BY-NC: https://www.inaturalist.org/photos/249020918
+- 2018-03-05, CC0: https://www.inaturalist.org/photos/13916448; 2023-02-24, CC-BY-NC: https://www.inaturalist.org/photos/258284679; 2021-02-24, CC-BY-NC: https://www.inaturalist.org/photos/113923100; 2023-02-23, CC-BY-NC: https://www.inaturalist.org/photos/257597686; 2023-02-23, CC-BY-NC: https://www.inaturalist.org/photos/257597757; 2017-03-08, CC-BY-NC: https://www.inaturalist.org/photos/6498676; 2023-02-20, CC-BY-NC: https://www.inaturalist.org/photos/257137964; 2023-02-23, CC-BY-NC: https://www.inaturalist.org/photos/257725660; 2023-03-06, CC-BY-NC: https://www.inaturalist.org/photos/259401460
+
 ## Photographs looked at for bark, twigs and buds
 
 From the open data of iNaturalist, winter, round New York. None of them is in this repository.

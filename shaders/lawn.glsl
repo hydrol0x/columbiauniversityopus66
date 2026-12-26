@@ -22,6 +22,18 @@ vec2 lawnEdge(vec2 p) { vec2 u = (p - uLawnR.xy) * uLawnR.zw; if (any(lessThan(u
 // Sunlight on turf seen from some way off, where one blade stands for many: a layer of leaves, not a flat sheet. Lommel and Seeliger's law for such layers (brighter than paint at flat angles,
 // darker from above), with the hot spot of leaves that hide their own shadows when the sun is behind the eye. V to the eye, U up from the ground; 1 = like a painted surface.
 float canopySun(vec3 V, vec3 U) { float s = max(dot(uSunDir.xyz, U), .06), v = max(dot(V, U), .06), g = acos(clamp(dot(V, uSunDir.xyz), -1., 1.)); float d = uHour.w * SUNNY * smoothstep(110., 130., DAY) * (1. - smoothstep(312., 326., DAY)), thick = mix(1., mix(.80, .77, smoothstep(205., 250., DAY)), d); /* thick summer grass: the far lawn hardly brighter than the near one (September 46 and 464, July 102 and 2216) */ return min(clamp(.80 / (s + v), mix(.62, .74, d), mix(mix(1.30, 1., uHour.w), .84, d)) * thick * /* between dense blades the sun is soon lost: a hundred views of each film, sun only */ (.90 + .55 * exp(-g * 2.6)), 1.45); }
+// Lawns outside the fences of the campus: 0 on the campus (114th to 120th Street, Broadway to Morningside Drive) and in Barnard's block, 1 beyond; it changes on the asphalt of the streets between, where no lawn lies.
+float beyond(vec2 p) {
+    vec2 a = vec2(max(-128. - p.x, p.x - 296. + .16 * max(0., p.y - 140.)), abs(p.y - 8.) - 252.), b = abs(p - vec2(-199., 52.)) - vec2(41., 162.); return smoothstep(-2.5, 2.5, min(max(a.x, a.y), max(b.x, b.y)));
+}
+// How far such a lawn has gone into winter. After dated photographs of parks and house lawns between 90th and 125th Street: green still at the beginning of November (red to green .8 in linear light), olive with tan patches
+// at the end of December (.9 to 1.2), yellowest at the beginning of March (1.1), and each lawn in its own way. They are neither watered nor sown anew: earth shows where people walk and under the trees.
+float dormant() { return DAY > 200. ? .40 * smoothstep(278., 306., DAY) + .38 * smoothstep(312., 356., DAY) : (.78 + .22 * smoothstep(10., 50., DAY)) * (1. - smoothstep(72., 102., DAY)); }
+void wintered(inout Turf t, vec2 p, vec2 ew, float o) {
+    float s = o * dormant(); if (s <= 0.) return; float lot = smoothstep(.30, .70, vnoise(p * .021 + 5.)), n = vnoise(p * .31 + 41.) * .5 + vnoise(p * 1.3 + 9.) * .3 + vnoise(p * 4.7 + 27.) * .2;      // lot: from lawn to lawn
+    float tan_ = clamp(s * (.70 + .34 * lot) + s * 1.9 * (n - .5), 0., .92); t.dry = max(t.dry, tan_); float l = dot(t.live, vec3(.2126, .7152, .0722)); t.live = mix(t.live, l * vec3(1.14, 1.01, .46), min(1., s * (.85 + .30 * lot)));
+    t.vig *= 1. - .22 * s; t.bare = max(t.bare, s * smoothstep(.60, .76, n + .16 * ew.y + .20 * smoothstep(.9, .1, ew.x)) * .8);
+}
 Turf turf(vec2 p, vec2 ew) {
     Turf t; vec2 q = p + 1.3 * (vec2(vnoise(p * .6 + 7.), vnoise(p * .6 + 31.)) - .5); float a = vnoise(q * .13 + 3.1), b = vnoise(q * vec2(.42, .55) + 11.), c = vnoise(q * 1.45 + 5.), d = vnoise(p * 5.3 + 2.);
     float m = a * .30 + b * .38 + c * .22 + d * .10, w = ew.y * (1. - .62 * uHour.w * smoothstep(128., 150., DAY) * (1. - smoothstep(292., 316., DAY))) /* watered and thick in the warm half: worn places show far less (July 2216, September 46) */ * (.55 + .9 * c) + .10 * smoothstep(.12, .0, ew.x);
@@ -41,7 +53,7 @@ Turf turf(vec2 p, vec2 ew) {
         // the first weeks of term wear the South Lawns down to the soil in places (22 September); they are sown again in October and even green by its end (28 October to 9 November)
         if (use > 0.) { float s = step(abs(p.x), 57.) * step(-204., p.y) * step(p.y, -118.) * use, k = s * smoothstep(.44, .60, vnoise(p * .052 + 40.) * .62 + vnoise(p * .21 + 8.) * .26 + d * .12); k *= .22; t.dry = max(t.dry, .82 * k); t.bare = max(t.bare, .52 * k); t.vig *= 1. - .5 * k; t.straw = mix(t.straw, vec3(.150, .108, .064), k); }      // seldom: the owner's walk late in September finds them whole, with a bald palm of earth here and there
         float ripe = smoothstep(214., 246., DAY) * (1. - smoothstep(284., 306., DAY)); t.live = mix(t.live, vec3(mix(t.live.r, t.live.g * .68, .8), t.live.g * .97, t.live.b * .80) * .91, ripe); t.live *= mix(vec3(1.), vec3(.96, 1., .80), smoothstep(150., 172., DAY) * (1. - smoothstep(214., 246., DAY)));      /* deep and full in July (2126, 2186) */ t.straw *= mix(1., .95, ripe);      // olive at the end of the summer (472, 1640), as bright beside the pale stone as in the walk of September (46, 1836, 1880)
-    } return t;      // fit: measured on 21 frames of the film
+    } float o = beyond(p); if (o > 0.) wintered(t, p, ew, o); return t;      // fit: measured on 21 frames of the film
 }
 // how much of the full stand of blades is drawn at a distance: in each patch the blades with a rank below this are, and they widen to make up for the others
 float stand(float de) { return pow(max(de, 1.), -1.5) * smoothstep(uGrass.z, uGrass.z * .72, de); }
