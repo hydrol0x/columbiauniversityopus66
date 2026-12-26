@@ -129,7 +129,7 @@ They are sorted by the fault behind them, so that a fault is mended at its cause
 | 84 | signs and room behind the glass door | mended on panes60, seen in a picture |
 | 85 | lamp or camera over the door | mended on panes60, seen in a picture |
 | 89 | glass door in the passage | mended on panes60, seen in a picture |
-| 90 | grille in the passage | grille slightly darker only, to be compared with the film |
+| 90 | grille in the passage | grille larger with pale slats, open gap below it (kid:1210), new picture to come |
 | 99 | door | |
 | 100 | chapel side door | |
 | 101 | black rectangle in the chapel plinth | |
@@ -163,7 +163,7 @@ They are sorted by the fault behind them, so that a fault is mended at its cause
 | 88 | dark door off centre in its bay: check | mended on panes60, seen in a picture |
 | 92 | consoles below the sills coarse | mended on panes60, seen in a picture |
 | 97 | green bin: plain, tag floats | lid lay beside the bin, mended, new picture to come |
-| 98 | row of bins plain | built on panes60, not yet seen in a picture |
+| 98 | row of bins plain | lids lay beside the bins, mended, new picture to come |
 | 107 | lamp stands before the tree in the middle of the walk | built on panes60, not yet seen in a picture |
 | 109 | ramp to the chapel | built on panes60, not yet seen in a picture |
 | 118 | railing of the steps to the bridge | built on panes60, not yet seen in a picture |
