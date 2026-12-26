@@ -12,18 +12,19 @@ Views: [h_views.txt](h_views.txt). Photographs were looked at and measured, none
 
 ## 91: the yard between Schermerhorn, its Extension and Fairchild
 
-Sources: Bwog, May 2026 (the whole yard from Mudd Hall), Bwog, September 2025 (ramp along the Extension), wikicu "The grove" (February 2012, the wall below our parapet). All rights reserved or unclear: look only.
+Sources: Bwog, May 2026 (the whole yard from Mudd Hall; camera solved on 11 points, 1 to 2.5 pixels), Bwog, September 2025 (ramp along the Extension), wikicu "The grove" (February 2012, the wall below our parapet). All rights reserved or unclear: look only.
 
-- Real: dark patched asphalt at about 37.5 with two strips of concrete; long dark green containers, open tubs, bags, cardboard, a small truck, yellow stops. The round room is brick only above a band of buff stone with a fat roll (47.7 to 46.0); below it grey-brown rock-faced stone on a granite foot (38.8), with one row of tall barred double windows (2.2 m wide, 39.1 to 43.8). The Extension stands on the same stone over a smooth granite storey, cages before its windows; along it steps, a sloping walk 1.3 m wide between black chain-link fences. Under our parapet a wall of buff glazed brick with a concrete coping, a row of plain windows, a driveway into the dark (clearance 12 ft 10 in), a grey door up six steps, a yellow pipe.
-- Ours: pale slabs whose joints stop half-way, nothing standing there, brick walls to the ground with two rows of small or blank windows.
-- To do: all of the above. Fairchild's south foot is on no picture: it stays as it is.
+- Real: one worn sheet of asphalt at about 37.5 with two strips of concrete; long dark green containers, open tubs, bags, cardboard, a small truck, yellow stops. The round room is brick only above a band of buff stone with a fat roll (47.7 to 46.0); below it long flat blocks of grey-brown stone on a granite foot, with one row of tall barred double windows. The Extension stands on the same stone over a smooth granite storey; along it steps and a sloping walk between black chain-link fences. Under our parapet a wall of buff glazed brick with a row of plain windows and a driveway into the dark. Fairchild's red tiles run down to the asphalt; the low wing is red brick over buff brick.
+- Built: all of it (`src/area_grove.cpp`, the yard sides of `src/b_schermerhorn.cpp`, `src/b_fairchild.cpp`, `src/b_compsci.cpp`). A block of concrete with a brick top, which stood before Fairchild and is in no photograph, is gone; nobody could reach its top.
+- Guess: Fairchild's south side (the same tiles), the driveway beyond its mouth, heights and steps of the sunken strip, two lamps, depth of the recess under the low wing, place of the wire store, all loose things.
 
 ## 93: blind arch, north end of Avery Hall
 
-Sources: Flickr 2749939014 (August 2008, all rights reserved): the two arches at the south end, the same design. No still of the north end was found; that its stones are darker comes from the film named in `src/b_avery.cpp`.
+Sources: Flickr 2749939014 (August 2008, all rights reserved): the arches at the south end, the same design. No still of the north end was found; that its stones are darker comes from the film named in `src/b_avery.cpp`.
 
-- Real: all brick, no niche and no statue. In the crown a round stone .70 m across with a raised rim and a carved relief that cannot be made out, bricks round it like rays; a tablet of 1.34 x .46 m in a thin raised frame, no lettering to be read; rows of bricks set back .90 m from the middle, on the jambs and on the wall outside; a speckled field in the middle between plainer strips.
-- Ours: right parts, but the disc empty, the tablet a blank bar, one bond throughout.
+- Real: all brick, no niche and no statue. In the crown a round pale stone .70 m across with a raised rim and a carved relief, bricks round it like rays; a tablet of 1.34 x .46 m in a raised frame, no lettering to be read; rows of bricks set back; an outer ring with a toothed edge of brick ends.
+- Built at both ends (`src/b_avery.cpp`).
+- Guess: the subject of the relief (a worn head in profile; no photograph shows it), the bookcases behind the windows.
 
 ## 120 and 123: Jerome Greene Hall
 
@@ -55,7 +56,7 @@ Sources: Commons "Columbia Law School ... (48170357816)", June 2019, CC BY 2.0 (
 
 ## New bake
 
-The baked light in the repository is older than these changes. It is out of date in the underpass (its east side is open now), in the yard behind Schermerhorn (new ground and walls), and under and round the canopy and the statue of the Law School (42 cm higher).
+The baked light in the repository is older than these changes. It is out of date in the underpass (its east side is open now), in the yard behind Schermerhorn (new ground, walls, a block gone), and under and round the canopy and the statue of the Law School (42 cm higher).
 
 ## For the rooms
 
