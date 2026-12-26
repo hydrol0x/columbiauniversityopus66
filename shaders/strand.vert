@@ -1,19 +1,19 @@
 layout(location = 0) in vec3 aP; layout(location = 1) in vec4 aN; layout(location = 2) in vec4 aT; layout(location = 3) in vec2 aUV; layout(location = 4) in vec4 aW; layout(location = 5) in vec4 aX; layout(location = 6) in vec4 aTint;
-// Hair, beard, headscarf and glasses of a head of somebody's own (src/ownhead.cpp, struct Free in headmath.h). aW: how much head, neck and chest move the corner (of 255), and what it is: 0 a shell, 1 a card of strands, 2 solid; aX: how open to the sky, how loosely it hangs (both of 255), -, which layer of the picture
+// Hair, beard, headscarf and glasses of a head of somebody's own (src/ownhead.cpp, struct Free in headmath.h). aW: how much head, neck and chest move the corner (of 255), and what it is: 0 a shell, 1 a card of strands, 2 solid, 4 a single hair; aX: how open to the sky, how loosely it hangs (both of 255), of a single hair which side of it and how thick, which layer of the picture
 uniform highp sampler2D uBones; uniform int uRow; uniform vec3 uSwing;      // uSwing: how far the loose ends lag behind the head, metres in the world, now and in the last frame
 #ifdef SHADOW
 uniform mat4 uLVP;
 #else
 uniform vec3 uSwingWas; out vec3 vP; out vec3 vN; out vec3 vT; out vec4 vNow; out vec4 vWas; out float vOpen; out vec3 vTint;
 #endif
-out vec3 vUV; out float vWhich;
+out vec3 vUV; out float vWhich; out float vThin;
 vec3 turned(int k, int off, vec3 v, float w) { return vec3(dot(texelFetch(uBones, ivec2(k * 3 + off, uRow), 0).xyz, v), dot(texelFetch(uBones, ivec2(k * 3 + off + 1, uRow), 0).xyz, v), dot(texelFetch(uBones, ivec2(k * 3 + off + 2, uRow), 0).xyz, v)) * w; }
 vec3 put(int off, vec4 p) { vec3 s = vec3(0.); for (int k = 0; k < 3; k++) if (aW[k] > 0.) { int b = (5 - k) * 3 + off; s += vec3(dot(texelFetch(uBones, ivec2(b, uRow), 0), p), dot(texelFetch(uBones, ivec2(b + 1, uRow), 0), p), dot(texelFetch(uBones, ivec2(b + 2, uRow), 0), p)) * aW[k]; } return s; }
 void main() {
     vec3 at = texelFetch(uBones, ivec2(264, uRow), 0).xyz; float loose = aX.y; loose *= loose; vec3 w = at + put(0, vec4(aP, 1.)) + uSwing * loose; vUV = vec3(aUV, floor(aX.w * 255. + .5)); vWhich = floor(aW.w * 255. + .5);
 #ifdef SHADOW
-    gl_Position = uLVP * vec4(w, 1.);
+    vThin = 1.; gl_Position = aW.w * 255. > 3.5 ? vec4(2., 2., 2., 1.) : uLVP * vec4(w, 1.);
 #else
-    vN = vT = vec3(0.); for (int k = 0; k < 3; k++) if (aW[k] > 0.) { vN += turned(5 - k, 0, aN.xyz, aW[k]); vT += turned(5 - k, 0, aT.xyz, aW[k]); } vP = w; vOpen = aX.x; vTint = aTint.rgb * (255. / 128.); vNow = uCurVP * vec4(w, 1.); vWas = uPrevVP * vec4(at + put(132, vec4(aP, 1.)) + uSwingWas * loose, 1.); gl_Position = seat(w, 0.);
+    vN = vT = vec3(0.); for (int k = 0; k < 3; k++) if (aW[k] > 0.) { vN += turned(5 - k, 0, aN.xyz, aW[k]); vT += turned(5 - k, 0, aT.xyz, aW[k]); } vThin = 1.; if (aW.w * 255. > 3.5) { vec3 e = w - uCam.xyz, side = normalize(cross(vT, e) + 1e-6); float pix = 2.6 * max(dot(e, vec3(uCurVP[0][3], uCurVP[1][3], uCurVP[2][3])), .05) / (uRes.y * length(vec3(uCurVP[0][1], uCurVP[1][1], uCurVP[2][1]))), half_ = (aX.z - .5) * 2.; w += side * sign(half_) * max(.00011, pix * .5); vThin = min(1., .00045 / pix) * (.45 + .55 * abs(half_)); }      /* a little over a pixel wide, and covered as far as a few hairs that cling together would */ vP = w; vOpen = aX.x; vTint = aTint.rgb * (255. / 128.); vNow = uCurVP * vec4(w, 1.); vWas = uPrevVP * vec4(at + put(132, vec4(aP, 1.)) + uSwingWas * loose, 1.); gl_Position = seat(w, 0.);
 #endif
 }
