@@ -52,14 +52,14 @@ export function createNet() {
 
   // ---- the engine
   let engine = null, decode = null; const given = new Map(), broken = new Set(); let fetching = 0, rest = -Infinity;
-  const bare = id => { given.delete(id); engine?._on_face(id, 0, 0); };
+  const bare = id => { given.delete(id); engine?._on_face(id, 0, 0); engine?._on_head?.(id, 0, 0); };
   const words = (f, id, look) => engine.ccall(f, null, ['number', 'string'], [id, JSON.stringify(look)]);
   const put = p => {      // one other person into the world, with all that is known
     if (!engine || p.id === net.me?.id) return; words('on_person', p.id, p.look);
     if (p.online) engine._on_move(p.id, net.now(), 0, 0, 0, p.h || 0, p.h || 0, p.x, p.y, p.z); else engine._on_away(p.id, p.since || net.now(), p.x, p.y, p.z, p.h || 0);
   };
-  net.giveFace = (id, f) => {      // f: {rgba, shape} of avatar.js, or {head: the bytes of a "HEAD" 2}: an engine that cannot read these yet shows the person as `look` describes them
-    if (!engine) return; if (f.head) { const p = engine._on_head ? engine._malloc(f.head.length) >>> 0 : 0; if (!p) return engine._on_face(id, 0, 0); engine.HEAPU8.set(f.head, p); engine._on_head(id, p, f.head.length); engine._free(p); return; } const a = engine._malloc(f.rgba.length) >>> 0, b = engine._malloc(f.shape.length) >>> 0;
+  net.giveFace = (id, f) => {      // f: {rgba, shape} of avatar.js, or {head}: the bytes of a whole head of their own (docs/OWNHEADS.md)
+    if (!engine) return; if (f.head) { const h = engine._malloc(f.head.length) >>> 0; if (h) { engine.HEAPU8.set(f.head, h); engine._on_head(id, h, f.head.length); engine._free(h); } return; } engine._on_head?.(id, 0, 0); const a = engine._malloc(f.rgba.length) >>> 0, b = engine._malloc(f.shape.length) >>> 0;
     if (a && b) { engine.HEAPU8.set(f.rgba, a); engine.HEAPU8.set(new Uint8Array(f.shape.buffer, f.shape.byteOffset, f.shape.length), b); engine._on_face(id, a, b); }
     engine._free(a); engine._free(b);
   };

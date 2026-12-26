@@ -5,7 +5,7 @@ Goal, in the owner's words: "it needs to look almost 1:1 to the uploaded picture
 Two pieces of work at the same time, on branches of their own from `claude/own-heads`:
 
 - **page** (`claude/own-heads-page`): photograph -> head, in the browser, on the player's own device: `web/ownhead/*`, the door (`web/avatar.js`, `menu.js`, `portrait.js`), server (`server/src/check.js`: new format).
-- **engine** (`claude/own-heads-engine`): head -> picture on the campus, natively, in the browser, on Windows: `src/ownhead.*`, `ownhair.*`, `ownskin.*`, `shaders/face.*`, `skinlight.glsl`, `ownscatter.frag`; and the head maths as one C++ file without GL (`src/headmath.*`) that the engine and a small wasm for the page both contain.
+- **engine** (`claude/own-heads-engine`): head -> picture on the campus, natively, in the browser, on Windows, see the end of this page: `src/ownhead.*`, `ownhair.*`, `ownskin.*`, `shaders/face.*`, `skinlight.glsl`, `ownscatter.frag`; and the head maths as one C++ file without GL (`src/headmath.*`) that the engine and a small wasm for the page both contain.
 
 ## The file: "HEAD", version 2
 
@@ -38,5 +38,25 @@ Unpacked: u32 x 6: corners and indexes of the near range, the middle one, the fa
 The colour of the hair's picture is the colour the hair is to have in even light, not the colour of a single fibre. A slope points away from the head, also on cards. What hangs below the jaw is moved by neck and chest and kept out of the clothes by the engine: the file gives the hair as it would hang without clothes.
 
 For the page: `tools/person/own/headmath.sh` builds `src/headmath.cpp` into a small wasm for its worker.
+
+## The engine's half: from the file to the picture
+
+| File | What it does |
+|---|---|
+| `src/headmath.*` | reads the file, works out corners and slopes, closes the lids round the ball, makes the pictures ready (BC3, or plain where a card has no BC). No GL. In the engine on a thread, in a browser in the page's worker (`web/headworker.js`, `web/headcook.js`), at the door the same (`web/ownhead/headmath.*`, built by `tools/person/own/headmath.sh`) |
+| `src/ownhead.*` | the 40 places: what each holds on the card, what comes and goes, small life in the face (blinks, gaze, mouth), hair that swings, the draws. Lists of `--shots`: `own FILE [hair:BODY,WHICH] [look:LEFT,UP] [eyeBlinkLeft=1 ...]` after a `person` line |
+| `src/ownwear.*` | hair comes to lie on the clothes that are worn, and is drawn in under a cap |
+| `src/ownhair.*` | the bodies' ready hair laid over another skull, where a test asks for it |
+| `src/ownonline.cpp` | which player has which place; `on_head(id, bytes, n)` and `head_cooked(place, bytes, n)` for the page |
+| `src/ownskin.cpp`, `shaders/skinlight.glsl`, `ownscatter.frag`, `ownsoft.frag` | light on and under the skin, on eyes and strands within 6.5 m, in the box round the faces only; strands that cover a pixel in part |
+| `shaders/face.*` | side A's, unchanged: skin, eyes, lashes, teeth up to 8 m |
+| `shaders/strand.*`, `ownlens.frag` | hair, beard, scarf, frame; the lenses |
+| `shaders/ownfar.*` | all heads from 8 to 32 m in two draws |
+
+**Distances** (times the zoom): to 2.4 m the finest range, to 4.2 m the large pictures (at most five heads at once have both), to 8 m the middle range and pictures of 256, to 32 m the coarsest with 128, beyond that the body's ready head and hair in this person's tones. What is large is fetched at 4.2 m and given back at 6.
+
+**Arms and hands** take the tone of the face: `PersonDraw::skin` = wanted tone / tone of the arms in the body's picture (linear light): `own::arms()`, table in `src/ownhead.cpp`.
+
+**Marks in the third target** (`o2.b`): 102.25 a strand near by whose way stands in the roughness (.36 + .32 x angle / 180 degrees, about the slope, from the axis that `strand.frag` builds), 102.375 the same where it covers the pixel in part; for `light.frag` both are 102, hair.
 
 Who changes this page says so to the other through the lead.

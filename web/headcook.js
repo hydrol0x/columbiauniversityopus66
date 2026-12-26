@@ -8,6 +8,7 @@ export function cooker() {      // -> { cook(file, { place, turn, near, bc, most
   const ask = (m, give) => new Promise((yes, no) => { wait.set(++id, [yes, no]); w.postMessage({ ...m, id }, give); }); let mean = null;
   return shared = { cook: (file, how = {}) => { const f = file instanceof ArrayBuffer ? file.slice(0) : new Uint8Array(file).slice().buffer; return ask({ place: 0, turn: 0, near: true, bc: false, most: 1024, ...how, file: f }, [f]); }, share: () => mean ||= ask({ share: true }).catch(e => { mean = null; throw e; }) };
 }
+export const headBytes = b => { const u = b instanceof Uint8Array ? b : b instanceof ArrayBuffer ? new Uint8Array(b) : null; return u && u[0] === 72 && u[1] === 69 && u[2] === 65 && u[3] === 68 && u[4] === 2 ? { head: u } : null; };      // a file "HEAD" 2, and not a "FACE" 1
 export function headCook(Module) {
   const c = cooker(); Module.headCook = (place, turn, near, bc, most, ptr, len) => { c.cook(Module.HEAPU8.slice(ptr, ptr + len), { turn, near: !!near, bc: !!bc, most }).catch(() => { const b = new ArrayBuffer(12); new Int32Array(b).set([turn, near ? 1 : 0, 5]); return b; }).then(b => { const p = Module._malloc(b.byteLength); if (!p) return; Module.HEAPU8.set(new Uint8Array(b), p); Module._head_cooked(place, p, b.byteLength); Module._free(p); }); }; return c;
 }

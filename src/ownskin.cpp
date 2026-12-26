@@ -4,11 +4,13 @@
 #include "quality.h"
 #include <cmath>
 #include <cstdlib>
+bool stillMaking(unsigned id);      // render.cpp
 struct OwnArt { using Prog = Renderer::Prog; };
 static OwnArt::Prog gLight, gFirst, gLast, gSoft;
+void Renderer::skinMake() { if (tierNow() < 1 || gLight.id) return; gLight = build("fs.vert", "light.frag", "#define SKIN\n"), gFirst = build("fs.vert", "ownscatter.frag", "#define FIRST\n"), gLast = build("fs.vert", "ownscatter.frag"), gSoft = build("fs.vert", "ownsoft.frag"); }
 bool Renderer::skinNear() {
     static const bool off = getenv("NOSCATTER") != nullptr; const bool on = skin.near && !off && tierNow() > 0; skin.near = false; if (!on) return false;
-    if (!gLight.id) gLight = build("fs.vert", "light.frag", "#define SKIN\n"), gFirst = build("fs.vert", "ownscatter.frag", "#define FIRST\n"), gLast = build("fs.vert", "ownscatter.frag"), gSoft = build("fs.vert", "ownsoft.frag");
+    skinMake(); for (const Prog* p : {&gLight, &gFirst, &gLast, &gSoft}) if (stillMaking(p->id)) { compiled(); return false; }      // until then the plain light has to do
     if (skin.mix.w != rw || skin.mix.h != rh) {      // made when the first face comes near
         for (Tex* t : {&skin.mix, &skin.half}) if (t->id) glDeleteTextures(1, &t->id); skin.mix = target(GL_RGBA32UI, rw, rh, GL_RGBA_INTEGER, GL_UNSIGNED_INT, false); owned.pop_back(); skin.half = target(GL_RGBA16F, rw, rh, GL_RGBA, GL_HALF_FLOAT, true); owned.pop_back();
         for (int k = 0; k < 2; k++) { GLuint& f = k ? skin.fHalf : skin.fMix; if (!f) glGenFramebuffers(1, &f); glBindFramebuffer(GL_FRAMEBUFFER, f); glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, (k ? skin.half : skin.mix).id, 0); const GLenum b = GL_COLOR_ATTACHMENT0; glDrawBuffers(1, &b); } bound = false; }

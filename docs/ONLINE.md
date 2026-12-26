@@ -80,6 +80,8 @@ C functions exported to the page (src/online.cpp); strings are UTF-8:
     on_move(int id, double t, int state, float pitch, float speed, float heading, float view, float x, float y, float z)
     on_away(int id, double since, float x, float y, float z, float heading)      logged out: walks on by itself
     on_gone(int id)
+    on_head(int id /* 0: mine */, const uint8_t* file, int n)      a whole head of their own, "HEAD" 2 of docs/OWNHEADS.md; n 0: none any more. Takes the place of on_face for that person
+    head_cooked(int place, const uint8_t* p, int n)      the answer of web/headworker.js, see web/headcook.js
     on_face(int id /* 0: mine */, const uint8_t* rgba /* 512*512*4 */, const int8_t* shape /* 48*48*3 */)
     on_input(float ahead, float aside, float turn, float tilt, int buttons)      touch: -1..1, held until the next call; radians since the last call, turn anticlockwise (to the left), tilt upwards; bits: 1 jog 2 sprint 4 jump 8 crouch (held), 16 sit down or get up (once each time it comes)
     on_zoom(float clicks); on_keys(int on)                  clicks of a wheel or parts of one, positive nearer, through to first person; 0: the page has the keyboard (menu, player list, typing)
