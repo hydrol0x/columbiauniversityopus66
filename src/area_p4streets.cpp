@@ -70,6 +70,13 @@ void carPark(World& w) {
 }
 // what the lists put into the mouths of the close's drives moves along the kerb to the pavement beside them
 void clearDrives(World& w) { static const vec2 D[] = {{-486.4f, -468.6f}, {-550.6f, -540.4f}}; for (size_t k = 0; k < w.protos.size(); k++) { const std::string& n = w.protos[k].name; if (n != "hydrant" && n != "muni_meter" && n != "mailbox" && n != "bike_rack" && n.rfind("parking_", 0) != 0) continue; for (auto& i : w.inst[k]) for (vec2 d : D) if (i.p.x > 140.9f && i.p.x < 150 && i.p.y > d.x && i.p.y < d.y) { const float y = i.p.y - d.x < d.y - i.p.y ? d.x - 1.1f : d.y + 1.1f; i.p.z += w.groundZ(i.p.x, y) - w.groundZ(i.p.x, i.p.y); i.p.y = y; } } }
-void all(World& w) { pits(w); carPark(w); clearDrives(w); }
+// posts of signals and lamps do not stand in the railing of a tree's pit: the frame is a smaller one, or a bare row of setts where that does not help either
+void postPits(World& w) {
+    std::vector<vec2> post; for (size_t k = 0; k < w.protos.size(); k++) { const std::string& n = w.protos[k].name; if (n.find("signal") == std::string::npos && n.rfind("nyc_lamp", 0) != 0) continue; for (auto& i : w.inst[k]) if (i.p.x > 115 && i.p.x < 400 && i.p.y > -600 && i.p.y < -100) post.push_back({i.p.x, i.p.y}); }
+    int n = 0; std::vector<vec4> bare; for (size_t k = 0; k < w.protos.size(); k++) if (w.protos[k].name.rfind("planter_tree_pit", 0) == 0) { auto& v = w.inst[k]; for (size_t j = 0; j < v.size();) { auto& i = v[j]; const vec2 u{std::cos(i.yaw), std::sin(i.yaw)}; auto hit = [&](float s) { for (vec2 q : post) { const vec2 d = q - vec2{i.p.x, i.p.y}; if (std::fabs(dot(d, u)) < 1.35f * s + .20f && std::fabs(d.x * -u.y + d.y * u.x) < .85f * s + .20f) return true; } return false; };
+        if (i.p.x < 115 || i.p.x > 400 || i.p.y < -600 || i.p.y > -100 || !hit(i.scale)) { j++; continue; } n++; float s = i.scale * .8f; while (s > .55f && hit(s)) s -= .05f; float trunk = .2f; for (auto& t : w.trees) if (length(vec2{t.p.x - i.p.x, t.p.y - i.p.y}) < .5f) trunk = t.dbh / 2; if (s > .55f && trunk < .85f * s - .18f) { i.scale = s; j++; continue; } bare.push_back({i.p.x, i.p.y, i.yaw, trunk}); v[j] = v.back(); v.pop_back(); } }
+    for (auto& b : bare) pit(w, {b.x, b.y}, b.z, std::min(.95f, b.w + .5f), std::min(.7f, b.w + .32f)); fprintf(stderr, "p4: %d pits beside posts, %zu of them without railing\n", n, bare.size());
+}
+void all(World& w) { pits(w); postPits(w); carPark(w); clearDrives(w); }
 }
 static Own reg({}, all, 2);

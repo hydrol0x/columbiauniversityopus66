@@ -1,0 +1,51 @@
+// Area P4 (docs/flags/P4.md), where soft ground meets paving and rock: kerbs of granite round the beds before the white houses at 113th Street, strips of steel round their lawn, crumbled schist and grass along the
+// foot of the bare rock of the close, leaves on its steep banks laid along the slope, undergrowth on the bank towards Morningside Drive. The lines are those of the ground itself; what the edges are made of is a guess.
+#include "kit_p4_cath.h"
+#include "tuft.h"
+std::vector<std::pair<vec3, vec3>> gCloseRim;      // edges where rock of the close meets softer ground (b_parkway110.cpp)
+static std::vector<SurfTri> gLeafSlope;            // beds of leaves too steep for a texture that lies in the plan
+bool leafSlope(const SurfTri& t) {                 // asked by world.cpp while the ground is drawn
+    const vec3 c = (t.a + t.b + t.c) * (1 / 3.f), n = cross(t.b - t.a, t.c - t.a); if (c.x < 330 || c.x > 372 || c.y < -478 || c.y > -386 || std::fabs(n.z) >= .985f * length(n)) return false; gLeafSlope.push_back(t); return true;
+}
+namespace {
+// stones of a kerb along a line, following the ground, each with a hair of its own height and tone
+void kerb(World& w, vec2 a, vec2 c, float wd, float up, Tint t, Mat m, float len, int seed) {
+    MeshBuilder& b = w.st; const float L = length(c - a); const vec2 d = (c - a) * (1 / L), o{-d.y, d.x}; const int n = std::max(1, int(L / len + .5f));
+    for (int k = 0; k < n; k++) { const float x0 = L * k / n + .003f, x1 = L * (k + 1) / n - .003f, j = .004f * (hashf(k, seed) - .5f), q = .92f + .14f * hashf(k * 7 + 1, seed), e = std::min(.012f, wd * .3f); const vec2 p = a + d * x0, r = a + d * x1;
+        auto z = [&](vec2 s) { const vec2 i = s + o * (wd * .5f); return w.groundZ(i.x, i.y); }; const float z0 = z(p) + up + j, z1 = z(r) + up + j; const uint8_t R = uint8_t(std::min(255.f, t.r * q)), G = uint8_t(std::min(255.f, t.g * q)), B = uint8_t(std::min(255.f, t.b * q)); b.frame({0, 0, 0}); b.tint = {R, G, B};
+        auto P = [&](bool far, float y, float h) { const vec2 s = (far ? r : p) + o * y; return vec3{s.x, s.y, (far ? z1 : z0) + h}; }; const float D = -up - .12f;
+        b.quad(P(0, 0, D), P(1, 0, D), P(1, 0, -e), P(0, 0, -e), m); b.quad(P(1, wd, D), P(0, wd, D), P(0, wd, -e), P(1, wd, -e), m); b.quad(P(0, 0, -e), P(1, 0, -e), P(1, e, 0), P(0, e, 0), m); b.quad(P(1, wd, -e), P(0, wd, -e), P(0, wd - e, 0), P(1, wd - e, 0), m);
+        b.quad(P(0, e, 0), P(1, e, 0), P(1, wd - e, 0), P(0, wd - e, 0), m); for (int f = 0; f < 2; f++) { const vec3 u = P(f, 0, D), v = P(f, wd, D), s = P(f, wd, -e), h = P(f, 0, -e); if (f) b.quad(u, v, s, h, m); else b.quad(v, u, h, s, m); } }
+    b.tint = {};
+}
+void ring(World& w, float x0, float y0, float x1, float y1, float wd, float up, Tint t, Mat m, float len, int seed) { const vec2 q[4] = {{x0, y0}, {x1, y0}, {x1, y1}, {x0, y1}}; for (int k = 0; k < 4; k++) { const vec2 a = q[k], c = q[(k + 1) & 3], d = normalize(c - a); kerb(w, a, c - d * wd, wd, up, t, m, len, seed + k); } }
+void enclaveBeds(World& w) {
+    const Tint GR{196, 194, 190}; ring(w, 144.7f, -390.3f, 149.2f, -362.7f, .15f, .10f, GR, M_GRANITE_PALE, 1.5f, 11); ring(w, 161.f, -390.5f, 165.1f, -364.f, .15f, .10f, GR, M_GRANITE_PALE, 1.5f, 21); ring(w, 153.4f, -390.3f, 158.1f, -363.3f, .10f, .025f, {178, 176, 170}, M_CONCRETE, 1.2f, 31);
+    // evergreen ground cover between the old oaks, thin near the trunks and along the pavement; leaves the wind has left in the corners
+    Rng g(1130); for (int k = 0; k < 150; k++) { const float x = g.range(145.2f, 148.7f), y = g.range(-389.8f, -363.2f); bool bad = false; for (vec2 q : {vec2{146.6f, -367.2f}, vec2{146.5f, -377.2f}, vec2{146.5f, -386.6f}}) bad |= length(q - vec2{x, y}) < 1.0f; if (bad || fbm2(x * .5f, y * .22f + 3, 2) < .46f) continue; plant(w, g.f() < .8f ? "lilyturf" : "euonymus", x, y, g.range(.16f, .26f), g.range(.22f, .34f)); }
+    const int lf = w.proto("leaf_drift"); if (lf >= 0) for (int k = 0; k < 70; k++) { const bool s = g.f() < .5f; const float x = s ? (g.f() < .5f ? g.range(144.9f, 145.3f) : g.range(148.6f, 149.f)) : g.range(144.9f, 149.f), y = s ? g.range(-390.f, -363.f) : (g.f() < .5f ? g.range(-390.1f, -389.6f) : g.range(-363.4f, -362.9f)); const uint8_t q = uint8_t(150 + g.i(80)); w.put(lf, {x, y, w.groundZ(x, y) + .004f}, g.f() * 6.283f, 0, 0, {q, uint8_t(q - 12), uint8_t(q - 24)}, g.range(.5f, 1.f), g.f()); }
+}
+// what lies and grows where the rock comes out of the ground, as along the rocks of the park (area_morningside_plant.cpp)
+void rim(World& w) {
+    const int id[3] = {w.proto("grass0"), w.proto("grass1"), w.proto("grass2")}; Rng g(1892); int n = 0, k = 0;
+    for (auto& e : gCloseRim) { const vec3 d = e.second - e.first; const float L = length(d); if (L < .02f) continue; const vec2 o = normalize(vec2{d.y, -d.x});
+        for (float s = g.f() * .3f; s < L; s += g.range(.12f, .34f)) { const float side = g.range(-.26f, .26f); const vec3 m = e.first + d * (s / L); vec3 p{m.x + o.x * side, m.y + o.y * side, 0}; p.z = w.groundZ(p.x, p.y); if (std::fabs(p.z - m.z) > .5f) continue; const float a = g.f() * 6.283f, c = g.f();
+            if (c < .52f) { if (id[0] >= 0) tuft(w, id[g.i(3)], p, lieOf(w, p.x, p.y), {uint8_t(150 + g.i(44)), uint8_t(150 + g.i(34)), uint8_t(130 + g.i(16))}, g.range(.9f, 1.9f), a, g.f()); n++; }
+            else if (c < .60f) plant(w, g.f() < .5f ? "grass" : "euonymus", p.x, p.y, g.range(.16f, .34f), g.range(.24f, .5f), {}, p.z - .04f);
+            else { const float r = .05f + .24f * g.f() * g.f(); const int q = 130 + g.i(70); if (w.proto("mp_rock_block0") >= 0) w.put("mp_rock_block" + std::to_string(g.i(6)), {p.x, p.y, p.z - .15f * r}, a, 0, 0, {uint8_t(q), uint8_t(q), uint8_t(q - 6)}, r, g.f()); k++; } } }
+    fprintf(stderr, "close: %zu edges of rock, %d tufts, %d stones\n", gCloseRim.size(), n, k); gCloseRim.clear();
+}
+// steep beds of leaves: the sheet follows the slope, not the plan, so that no leaf is drawn out
+void slopes(World& w) {
+    MeshBuilder& b = w.st; b.frame({0, 0, 0}); b.tint = {}; std::map<std::array<int, 3>, vec3> N; auto key = [](vec3 p) { return std::array<int, 3>{int(std::lround(p.x * 100)), int(std::lround(p.y * 100)), int(std::lround(p.z * 25))}; }; std::map<std::array<int, 3>, uint32_t> at; const vec2 d = normalize(vec2{.255f, -1}), up{d.y, -d.x};
+    for (auto& t : gLeafSlope) { vec3 n = cross(t.b - t.a, t.c - t.a); if (n.z < 0) { std::swap(t.b, t.c); n = -n; } for (vec3 p : {t.a, t.b, t.c}) N[key(p)] += n; }
+    for (auto& t : gLeafSlope) for (vec3 p : {t.a, t.b, t.c}) { auto k = key(p); auto f = at.find(k); if (f == at.end()) { const vec2 q{p.x, p.y}; f = at.emplace(k, b.vert(p, normalize(N[k]), dot(q, d), dot(q, up) + .8f * p.z, M_LEAFBED)).first; } b.i.push_back(f->second); }
+    fprintf(stderr, "close: %zu steep pieces of leaves\n", gLeafSlope.size());
+    // brush on the bank between the apse and the pavement (what grows there is a guess): in drifts, low towards the pavement
+    Rng g(1941); double A = 0; std::vector<double> cum; for (auto& t : gLeafSlope) cum.push_back(A += length(cross(t.b - t.a, t.c - t.a)) * .5); int n = 0; if (A > 0) for (int k = 0; k < int(A * 1.1); k++) { const auto& t = gLeafSlope[size_t(std::min<long>(long(cum.size()) - 1, std::lower_bound(cum.begin(), cum.end(), g.f() * A) - cum.begin()))]; float u = g.f(), v = g.f(); if (u + v > 1) u = 1 - u, v = 1 - v; const vec3 p = t.a + (t.b - t.a) * u + (t.c - t.a) * v;
+        const float f = fbm2(p.x * .16f + 9, p.y * .16f, 3); if (f < .50f) continue; const char* S[] = {"euonymus", "euonymus", "yew", "rhodo", "grass"}; const float r = g.range(.22f, .55f); plant(w, S[g.i(5)], p.x, p.y, r, r * g.range(.9f, 1.5f), {}, p.z - .05f); n++; }
+    fprintf(stderr, "close: %d shrubs on the banks\n", n); gLeafSlope.clear();
+}
+void all(World& w) { enclaveBeds(w); rim(w); slopes(w); }
+}
+static Own reg({}, all, 2);
