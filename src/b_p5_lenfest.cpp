@@ -11,7 +11,7 @@
 void lenfestHall(World& w, const Building& b); bool lenfestFace(const WallFace& q); bool lenfestRoof(const Building::Surf& s);      // called by area_amsterdam.cpp, which builds the school
 using namespace fk;
 namespace {
-const Tint LSAL{201, 165, 163}, LSALD{193, 135, 122}, LYEL{243, 244, 234}, LCRM{210, 196, 166}, LSTN{205, 196, 178}, LCAP{195, 187, 170}, LZN{138, 150, 162}, LZD{112, 124, 136}, LALU{170, 176, 180}, LGRL{104, 92, 84}, LGLZ{74, 78, 82}, LSEAM{74, 62, 56}, LPINK{216, 200, 192}, LSLAB{188, 184, 174};
+const Tint LSAL{201, 165, 163}, LSALD{193, 135, 122}, LYEL{243, 244, 234}, LCRM{210, 196, 166}, LSTN{205, 196, 178}, LCAP{195, 187, 170}, LZN{138, 150, 162}, LZD{112, 124, 136}, LALU{170, 176, 180}, LGRL{104, 92, 84}, LGLZ{74, 78, 82}, LSEAM{74, 62, 56}, LPINK{216, 200, 192}, LSLAB{188, 184, 174}, LPANE{178, 184, 184};      // LPANE: slightly grey glass; the photograph shows it dark, with the street in it
 // the cast stone is a shade lighter than the yellow brick beside it (photograph: 179, 180, 188 against 178, 171, 167), which the sheet of limestone cannot reach
 const Mat LBR = M_BRICK_BUFF /* the pale brick is blended half way to its mean by the shader and reads as render from the street */; const float LP = 2.905f, LH1 = 38.33f, LWH = 1.77f, LDROP = .7f, LCAPZ = 35.85f, LB0 = 33.95f, LB1 = 35.53f;      // storey, head of the first windows in brick, their height, drop of the roofs, top of the stone, sill and head of the barred windows
 float headOf(int k) { return LH1 + LP * float(k - 1); }
@@ -91,7 +91,7 @@ void yellow(World& w, Front& F, float z0, const std::vector<Col>& C, const std::
     if (bay) { F.box(g0, g1, -.02f, .30f, 53.5f, 53.62f, M_PAINT, LZD, 0); F.in(); w.st.tint = LZD; w.st.quad({g1, .28f, 52.2f}, {g0, .28f, 52.2f}, {g0, .28f, 53.55f}, {g1, .28f, 53.55f}, M_PAINT); F.out(); F.put("lf_rail", (g0 + g1) / 2, .20f, 54.05f, (g1 - g0) / 2, .43f, {200, 204, 208}); }
     if (side == 0) { eave(F, -.55f, .45f, g0 + .1f, g0 + .1f); eave(F, g1 - .1f, g1 - .1f, L + .55f, L - .45f); } else if (side == 3) eave(F, 0, 0, L + .55f, L - .45f); else eave(F, -.55f, .45f, L, L);
     // foot: ledge, band of louvres, polished granite in slabs
-    F.box(0, L, -.16f, .02f, 32.92f, 33.15f, M_PALESTONE, LCAP, 8);
+    if (side != 3) F.box(0, L, -.16f, .02f, 32.92f, 33.15f, M_PALESTONE, LCAP, 8);      // not over the entrance: the canopy closes against the wall there
 }
 void plinth(World& w, Front& F, float x0, float x1, float z0, int seed) {      // slabs of about 1.25 m, three courses, 20 cm before the wall
     const int n = std::max(1, int((x1 - x0) / 1.25f + .5f)); for (int k = 0; k < n; k++) { const float a = x0 + (x1 - x0) * k / n, c = x0 + (x1 - x0) * (k + 1) / n, g = std::min(F.ground(a, -.4f), F.ground(c, -.4f)) - .45f; const Tint t = mas::vary(LPINK, uint32_t(seed + k * 7), .09f); struct Q { float a, c; }; for (Q q : {Q{std::max(z0, g), 31.465f}, Q{31.485f, 31.665f}, Q{31.685f, 32.27f}}) if (q.c > q.a) F.box(a + .003f, c - .003f, -.20f, .02f, q.a, q.c, M_GRANITE_PALE, t, 8); F.box(a + (k ? 0 : .012f), c - (k + 1 < n ? 0 : .012f), -.19f, .02f, std::max(z0, g), 32.26f, M_GRANITE_PALE, {96, 88, 84}, 8); }
@@ -99,18 +99,18 @@ void plinth(World& w, Front& F, float x0, float x1, float z0, int seed) {      /
 // ---- the entrance -------------------------------------------------------------------------------------------------------------------
 float rampZ(float x) { return 29.61f + .0935f * (x - 181.0f); }      // the way in climbs with the street behind its wall
 // clear glass in a dark frame: the lobby behind it is really there
-void pane(Front& F, float x0, float x1, float z0, float z1, float y) { F.trim("lf_frame", {(x0 + x1) / 2, (x1 - x0) / 2, z0, z1}, LGLZ, y); const float e = .042f; md::clearPane(F.w, F.at(0, 0, 0), F.f.yaw, x0 + e, x1 - e, z0 + e, z1 - e, y, {206, 212, 212}, true); }
+void pane(Front& F, float x0, float x1, float z0, float z1, float y) { F.trim("lf_frame", {(x0 + x1) / 2, (x1 - x0) / 2, z0, z1}, LGLZ, y); const float e = .042f; md::clearPane(F.w, F.at(0, 0, 0), F.f.yaw, x0 + e, x1 - e, z0 + e, z1 - e, y, LPANE, true); }
 // The lobby: the glazed corner with the guard's desk opposite the door, and the hall behind it. Its surfaces carry their own light (as in b_fairchild.cpp). What stands in it is a guess, the photograph shows only dark glass
 struct Lobby {
     MeshBuilder& m; std::vector<vec4> lamps;
-    void lit(size_t v0) { for (size_t i = v0; i < m.v.size(); i++) { auto& v = m.v[i]; const vec3 n = unpackN(v.n); float e = .035f; for (vec4 l : lamps) { const vec3 d = vec3{l.x, l.y, l.z} - v.p; const float r2 = dot(d, d); e += l.w * std::max(.12f, dot(d, n) / std::sqrt(r2 + .01f)) / (r2 + .8f); } v.ex[0] = uint8_t(255 * std::sqrt(clampf(1 - std::exp(-e), 0, 1))); v.ex[1] = uint8_t(255 * std::sqrt(.07f)); v.ex[2] = v.ex[3] = 0; } }
+    void lit(size_t v0) { for (size_t i = v0; i < m.v.size(); i++) { auto& v = m.v[i]; const vec3 n = unpackN(v.n); float e = .010f; for (vec4 l : lamps) { const vec3 d = vec3{l.x, l.y, l.z} - v.p; const float r2 = dot(d, d); e += l.w * std::max(.12f, dot(d, n) / std::sqrt(r2 + .01f)) / (r2 + .8f); } v.ex[0] = uint8_t(255 * std::sqrt(clampf(1 - std::exp(-e), 0, 1))); v.ex[1] = uint8_t(255 * std::sqrt(.03f)); v.ex[2] = v.ex[3] = 0; } }
     void quad(vec3 a, vec3 b, vec3 c, vec3 d, Tint t, float cell = .8f) { const size_t v0 = m.v.size(); m.frame({0, 0, 0}); m.tint = t; const int nu = std::max(1, int(length(b - a) / cell + .5f)), nv = std::max(1, int(length(d - a) / cell + .5f)); auto P = [&](int i, int j) { const float u = float(i) / nu, q = float(j) / nv; return mix(mix(a, b, u), mix(d, c, u), q); }; for (int j = 0; j < nv; j++) for (int i = 0; i < nu; i++) m.quad(P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1), M_SASH); m.tint = {}; lit(v0); roomSkin(m, v0); }
     void box(vec3 a, vec3 b, Tint t, int skip = 16) { const size_t v0 = m.v.size(); m.frame({0, 0, 0}); m.tint = t; m.box(a, b, M_SASH, skip); m.tint = {}; lit(v0); }
-    void glow(vec3 a, vec3 b, Tint t = {255, 240, 214}) { const size_t v0 = m.v.size(); m.frame({0, 0, 0}); m.tint = t; m.box(a, b, M_SASH, 0); m.tint = {}; for (size_t i = v0; i < m.v.size(); i++) { auto& v = m.v[i]; v.ex[0] = 235; v.ex[1] = 0; v.ex[2] = 0; v.ex[3] = 255; } }
+    void glow(vec3 a, vec3 b, Tint t = {255, 240, 214}) { const size_t v0 = m.v.size(); m.frame({0, 0, 0}); m.tint = t; m.box(a, b, M_SASH, 0); m.tint = {}; for (size_t i = v0; i < m.v.size(); i++) { auto& v = m.v[i]; v.ex[0] = 170; v.ex[1] = 0; v.ex[2] = 0; v.ex[3] = 255; } }
 };
 void lobby(World& w) {
     const float f = 30.20f, c = 32.70f, X0 = 181.10f, XC = 186.61f, X1 = 189.57f, Y0 = 310.52f, YH = 314.07f, Y1 = 319.0f; const Tint FLR{186, 180, 168}, CEI{214, 212, 204}, WAL{208, 200, 184}, OAK{150, 108, 70}, OAKD{104, 74, 48}, STL{150, 152, 152}, DRK{44, 44, 46};
-    Lobby R{w.st, {}}; for (vec2 p : {vec2{187.4f, 311.2f}, vec2{187.4f, 312.9f}, vec2{188.9f, 312.0f}, vec2{182.8f, 316.0f}, vec2{185.2f, 316.0f}, vec2{187.6f, 316.0f}}) R.lamps.push_back({p.x, p.y, c - .25f, 1.15f});
+    Lobby R{w.st, {}}; for (vec2 p : {vec2{187.4f, 311.2f}, vec2{187.4f, 312.9f}, vec2{188.9f, 312.0f}, vec2{182.8f, 316.0f}, vec2{185.2f, 316.0f}, vec2{187.6f, 316.0f}}) R.lamps.push_back({p.x, p.y, c - .25f, .30f});
     // floor, ceiling, walls; the hall lies behind the wall of the tower, the corner before it
     R.quad({XC, Y0, f}, {X1, Y0, f}, {X1, YH, f}, {XC, YH, f}, FLR); R.quad({XC, YH, c}, {X1, YH, c}, {X1, Y0, c}, {XC, Y0, c}, CEI); R.quad({X1, YH, f}, {X1, Y0, f}, {X1, Y0, c}, {X1, YH, c}, WAL);
     R.quad({X0, YH, f}, {X1, YH, f}, {X1, Y1, f}, {X0, Y1, f}, FLR); R.quad({X0, Y1, c}, {X1, Y1, c}, {X1, YH, c}, {X0, YH, c}, CEI); R.quad({X0, Y1, f}, {X1, Y1, f}, {X1, Y1, c}, {X0, Y1, c}, WAL); R.quad({X0, YH, f}, {X0, Y1, f}, {X0, Y1, c}, {X0, YH, c}, WAL); R.quad({X1, Y1, f}, {X1, YH, f}, {X1, YH, c}, {X1, Y1, c}, WAL);
@@ -130,7 +130,7 @@ void lobby(World& w) {
     R.box({186.2f, Y1 - .03f, f + 1.0f}, {187.7f, Y1, f + 1.9f}, OAKD, 8); R.box({186.25f, Y1 - .034f, f + 1.05f}, {187.65f, Y1 - .02f, f + 1.85f}, {164, 132, 92}, 8); Rng g(425); for (int k = 0; k < 7; k++) { const float x = 186.34f + .185f * k, z = f + 1.12f + .32f * float(k % 2) + g.range(0, .06f); R.box({x, Y1 - .038f, z}, {x + .15f, Y1 - .03f, z + .21f}, k % 3 ? Tint{214, 212, 204} : Tint{196, 184, 140}, 8); }
     R.box({186.1f, Y1 - .50f, f + .40f}, {187.8f, Y1 - .08f, f + .46f}, OAK, 0); for (float x : {186.25f, 187.60f}) R.box({x, Y1 - .46f, f}, {x + .06f, Y1 - .12f, f + .40f}, DRK);
     // round lamps in the ceiling, each a ring and a disc
-    { MeshBuilder& m = w.st; for (vec4 l : R.lamps) { const size_t v0 = m.v.size(); m.frame({0, 0, 0}); m.tint = {255, 244, 224}; m.lathe({{0, c - .012f}, {.11f, c - .012f}}, 14, {l.x, l.y, 0}, M_SASH); for (size_t i = v0; i < m.v.size(); i++) { auto& v = m.v[i]; v.ex[0] = 235; v.ex[1] = 0; v.ex[2] = 0; v.ex[3] = 255; } const size_t v1 = m.v.size(); m.tint = STL; m.lathe({{.11f, c - .014f}, {.14f, c - .012f}, {.14f, c}}, 14, {l.x, l.y, 0}, M_SASH); m.tint = {}; R.lit(v1); } }
+    { MeshBuilder& m = w.st; for (vec4 l : R.lamps) { const size_t v0 = m.v.size(); m.frame({0, 0, 0}); m.tint = {255, 244, 224}; m.lathe({{0, c - .012f}, {.11f, c - .012f}}, 14, {l.x, l.y, 0}, M_SASH); for (size_t i = v0; i < m.v.size(); i++) { auto& v = m.v[i]; v.ex[0] = 170; v.ex[1] = 0; v.ex[2] = 0; v.ex[3] = 255; } const size_t v1 = m.v.size(); m.tint = STL; m.lathe({{.11f, c - .014f}, {.14f, c - .012f}, {.14f, c}}, 14, {l.x, l.y, 0}, M_SASH); m.tint = {}; R.lit(v1); } }
     light(w, {187.6f, 311.8f, 32.3f}, WARM, 900, 7); w.lights.back().from = .30f; light(w, {185.0f, 316.0f, 32.3f}, WARM, 900, 7); w.lights.back().from = .30f;
 }
 void entrance(World& w) {
@@ -138,7 +138,7 @@ void entrance(World& w) {
     { Front T(w, {180.0f, YT}, {189.6f, YT}, 40); const float M[5] = {1.0f, 2.34f, 3.72f, 5.10f, 6.55f}; for (int k = 0; k < 4; k++) { pane(T, M[k], M[k + 1], 30.2f, ZT, .14f); pane(T, M[k], M[k + 1], ZT, ZS, .14f); } }
     { Front G(w, {X1, YT}, {X1, YS}, 40); const float zf = rampZ(X1), L = G.len(), a = .93f, c = 2.79f; pane(G, 0, a, zf + .08f, ZT, 0); pane(G, c, L, zf + .08f, ZT, 0); pane(G, 0, a, ZT, ZS, 0); pane(G, a, c, ZT, ZS, 0); pane(G, c, L, ZT, ZS, 0); for (vec2 r : {vec2{-.02f, a}, vec2{c, L + .05f}}) G.box(r.x, r.y, -.05f, .12f, 28.6f, zf + .08f, M_CONCRETE, {150, 146, 138}, 16); G.box(a, c, .0f, .12f, 28.6f, zf + .008f, M_CONCRETE, {150, 146, 138}, 16);
       for (float x : {a, c}) G.box(x - .035f, x + .035f, -.06f, .09f, zf + .08f, ZT, M_SASH, LGLZ, 48);
-      md::Spec d; d.name = "lf_entrance"; d.w = c - a - .20f; d.h = ZT - zf - .015f - .07f; d.frame = .06f; d.stile = .10f; d.tint = {84, 88, 92}; d.ware = md::LONG; d.hz = 1.08f; d.glass = {206, 212, 212}; d.rows = {{.24f, d.h - .11f, dk::HOLE}}; md::put(w, d, G.at((a + c) / 2, 0, zf + .010f), G.f.yaw); }
+      md::Spec d; d.name = "lf_entrance"; d.w = c - a - .20f; d.h = ZT - zf - .015f - .07f; d.frame = .06f; d.stile = .10f; d.tint = {84, 88, 92}; d.ware = md::LONG; d.hz = 1.08f; d.glass = LPANE; d.rows = {{.24f, d.h - .11f, dk::HOLE}}; md::put(w, d, G.at((a + c) / 2, 0, zf + .010f), G.f.yaw); }
     { Front G(w, {X1, YS}, {XE, YS}, 40); const float L = G.len(), u = 1.62f; pane(G, 0, u, 30.36f, ZT, 0); pane(G, u, L, 30.42f, ZT, 0); pane(G, 0, u, ZT, ZS, 0); pane(G, u, L, ZT, ZS, 0); G.box(0, u, -.05f, .12f, 28.6f, 30.36f, M_CONCRETE, {150, 146, 138}, 16); G.box(u, L, -.05f, .12f, 28.6f, 30.42f, M_CONCRETE, {150, 146, 138}, 16); }
     boxW(w, {X1 - .075f, YS - .075f, 28.8f}, {X1 + .075f, YS + .075f, 32.76f}, M_PAINT, {96, 100, 104}, 48);
     lobby(w);
@@ -174,7 +174,7 @@ void lenfestHall(World& w, const Building& whole) {
             if (s == 0 && L > 15) { yellow(w, F, z0, {{1.68f, true}, {3.02f, false}, {5.15f, true}, {7.28f, true}, {12.0f, true}, {13.75f, true}, {15.75f, true}, {17.1f, false}, {19.4f, true}}, {1.26f, 2.65f, 4.94f, 7.09f, 8.61f, 10.28f, 11.68f, 13.6f, 15.5f, 17.3f, 19.45f}, 8.28f, 10.86f, 0, 0);
                 F.wall(0, L, z0, 32.92f, {{L / 2, L / 2 - .06f, 32.30f, 32.88f}}, M_CONCRETE, {150, 144, 134}, .16f); wf::louvre(w, F.at(L / 2, 0, 32.30f), F.f.yaw, L - .12f, .58f, .10f, .13f, {150, 154, 156}, 16); plinth(w, F, -.2f, L + .2f, z0, 60);
                 F.in(); Type t; t.face = T_GILL; t.cap = .15f; t.ink = {118, 74, 62}; t.m = M_PAINT; t.cut = RAISED; t.depth = .008f; type(m, ahead(1.05f, -.201f, 31.86f), "425", t); F.out(); wf::cover(w, F.at(1.95f, -.20f, 31.10f), F.f.yaw, .17f, .24f, {110, 108, 104}); }
-            else if (s == 3 && L > 3) { yellow(w, F, z0, {{2.61f, false}}, {2.43f}, 0, 0, .54f, 3); F.wall(0, L, z0, 32.92f, {}, M_CONCRETE, {150, 144, 134}, 0); plinth(w, F, 3.46f, L + .012f, z0, 91); wf::louvre(w, F.at((3.46f + L) / 2, -.06f, 32.30f), F.f.yaw, L - 3.5f, .58f, .10f, .05f, {150, 154, 156}, 1); }
+            else if (s == 3 && L > 3) { yellow(w, F, z0, {{2.61f, false}}, {2.43f}, 0, 0, .54f, 3); F.wall(0, L, z0, 33.15f, {}, M_CONCRETE, {112, 111, 108}, 0); plinth(w, F, 3.46f, L + .012f, z0, 91); wf::louvre(w, F.at((3.46f + L) / 2, -.06f, 32.30f), F.f.yaw, L - 3.5f, .58f, .10f, .05f, {150, 154, 156}, 1); }
             else if (s == 1 && L > 3) { yellow(w, F, z0, {{1.9f, false}}, {1.9f}, 0, 0, 0, 1); F.wall(0, L, z0, 32.92f, {}, M_PALESTONE, LSTN, 0); plinth(w, F, 0, L, z0, 120); }
             else { F.wall(0, L, z0, q.z1, {}, LBR, LYEL, 0); parapetTop(F, q.z1, LBR, LYEL); }
             continue; }
