@@ -33,7 +33,7 @@ def main():
     D['lm0'] = m.v0.astype('f4')
     z = np.load(L + 'w/noise_low.npz'); D['mu'] = z['mu'].astype('f4').reshape(-1, 3); s = np.abs(z['L']).max(1) / 127; D['Ld'] = np.round(z['L'] / s[:, None]).astype(np.int8); D['Lds'] = s.astype('f4'); D['dg'] = z['d'].astype('f4')
     # side A's finest range: the same corners out of this program at the mean head, so that only differences are written; lashes: what the dice said when they were put on
-    D['cid'] = np.where(c >= 0, new[np.maximum(c, 0)], -1).astype('i2'); D['ckind'] = v['x'][:, 0].astype('u1'); D['cp'] = v['p'].astype('f4'); D['la0'] = la0.astype('f4'); D['pivot'] = np.asarray(N.pivot, 'f4'); D['Vrest'] = V0[keep].astype('f4')
+    D['cid'] = np.where(c >= 0, new[np.maximum(c, 0)], -1).astype('i2'); D['ckind'] = v['x'][:, 0].astype('u1'); D['lite'] = v['x'][:, 2].astype('u1'); D['cp'] = v['p'].astype('f4'); D['la0'] = la0.astype('f4'); D['pivot'] = np.asarray(N.pivot, 'f4'); D['Vrest'] = V0[keep].astype('f4')
     r = np.random.default_rng(5); q = []
     for sd in (1, -1):
         for n in (26, 18): q += [r.uniform(-.006, .006, n), r.uniform(.88, 1.1, n), r.uniform(.9, 1.1, n)]; r.integers(0, 4, n); [r.random() for _ in range(n)]

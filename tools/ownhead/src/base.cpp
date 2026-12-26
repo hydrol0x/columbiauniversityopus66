@@ -6,7 +6,12 @@ static inline int mirror(int i, int n) { if (n == 1) return 0; while (i < 0 || i
 static inline int wrap(int i, int n) { i %= n; return i < 0 ? i + n : i; }
 
 // ---- blur. Down first (whole rows at a time, which the compiler makes wide), then across on the picture turned over
-static Img turned(const Img& a) { Img o(a.h, a.w, a.c); const int B = 32, c = a.c; for (int y = 0; y < a.h; y += B) for (int x = 0; x < a.w; x += B) for (int j = y; j < std::min(a.h, y + B); j++) for (int i = x; i < std::min(a.w, x + B); i++) for (int k = 0; k < c; k++) o.a[((size_t)i * a.h + j) * c + k] = a.a[((size_t)j * a.w + i) * c + k]; return o; }
+// eight by eight: more rows at once would push each other out of the cache, as a picture 1024 wide has them exactly 4 KB apart
+template<int c> static void turnIn(const float* a, int w, int h, float* o) { const int B = 8; for (int y = 0; y < h; y += B) for (int x = 0; x < w; x += B) { const int xe = std::min(w, x + B), ye = std::min(h, y + B); for (int j = y; j < ye; j++) { const float* p = a + ((size_t)j * w + x) * c; float* q = o + ((size_t)x * h + j) * c; for (int i = x; i < xe; i++, p += c, q += (size_t)h * c) for (int k = 0; k < c; k++) q[k] = p[k]; } } }
+static Img turned(const Img& a) {
+    Img o(a.h, a.w, a.c); const float* p = a.a.data(); float* q = o.a.data(); switch (a.c) { case 1: turnIn<1>(p, a.w, a.h, q); return o; case 2: turnIn<2>(p, a.w, a.h, q); return o; case 3: turnIn<3>(p, a.w, a.h, q); return o; case 4: turnIn<4>(p, a.w, a.h, q); return o; case 6: turnIn<6>(p, a.w, a.h, q); return o; }
+    for (int y = 0; y < a.h; y++) for (int x = 0; x < a.w; x++) for (int k = 0; k < a.c; k++) o.a[((size_t)x * a.h + y) * a.c + k] = a.a[((size_t)y * a.w + x) * a.c + k]; return o;
+}
 static Img down(const Img& a, const Vec<float>& k, bool round) {
     int r = (int)k.size() / 2; Img o(a.w, a.h, a.c); size_t n = (size_t)a.w * a.c;
     for (int y = 0; y < a.h; y++) { float* q = o.row(y); for (int j = 0; j <= r; j++) { const float* p0 = a.row(round ? wrap(y - j, a.h) : mirror(y - j, a.h)), *p1 = a.row(round ? wrap(y + j, a.h) : mirror(y + j, a.h)); float w = k[r + j]; if (!j) for (size_t i = 0; i < n; i++) q[i] = w * p0[i]; else for (size_t i = 0; i < n; i++) q[i] += w * (p0[i] + p1[i]); } } return o;
