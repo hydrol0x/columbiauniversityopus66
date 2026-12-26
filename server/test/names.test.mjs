@@ -21,6 +21,7 @@ test("looks are made whole", () => {
     assert.deepEqual([l.v, l.body, l.hair, l.height, l.wide, l.skin, l.top, l.cap, l.face], [1, 7, 0, 1.2, 1, "abcdef", "1a1b1e", 0, null]);
     assert.ok(!("style" in l) && !("denim" in l)); { const m = checkLook({ style: 99, over: 1, denim: 1, low: 6, wear: ["vest"] }); assert.deepEqual([m.style, m.over, m.denim, m.low, m.wear], [5, 3, 1, 6, ["vest"]]); }
     assert.deepEqual(l.wear, ["hood", "bag"]); assert.ok(!("evil" in l) && JSON.stringify(l).length < 2048);
+    { const m = checkLook({ hair: 13, glasses: 9, glassC: "C07A28" }), n = checkLook({ hair: 99, glassC: "red" }); assert.deepEqual([m.hair, m.glasses, m.glassC, n.hair, "glasses" in n, "glassC" in n], [13, 5, "c07a28", 15, false, false]); }      // hair of every kind on every body, glasses only where somebody has them
     for (const bad of [null, [], "x", 3, undefined]) assert.throws(() => checkLook(bad), { status: 400 });
     assert.equal(checkSchool("gs"), "gs"); for (const bad of ["yale", "", null, "__proto__", ["gs"]]) assert.throws(() => checkSchool(bad), { status: 400 });
 });

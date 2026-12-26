@@ -1,4 +1,10 @@
-layout(location = 0) in vec3 aP; layout(location = 1) in vec4 aN; layout(location = 2) in vec2 aUV; layout(location = 3) in vec4 aC; layout(location = 4) in vec4 aE;
+layout(location = 0) in vec3 aP; layout(location = 2) in vec2 aUV; layout(location = 3) in vec4 aC; layout(location = 4) in vec4 aE;
+#ifdef LIFTED      // in a browser: gl.h
+layout(location = 1) in vec4 aNup;
+#define aN max((floor(aNup * vec4(1023., 1023., 1023., 3.) + .5) - vec4(512., 512., 512., 2.)) / vec4(511., 511., 511., 1.), -1.)
+#else
+layout(location = 1) in vec4 aN;
+#endif
 // KIND: 0 kit part, 1 tree, 2 foliage cards, 3 vehicle; one program for each, so that none carries the others' code or values
 #ifdef INSTMAP
 // In a browser every call costs, and WebGL cannot begin with the nth copy: so the copies lie in a picture, three texels each (Renderer::send), and one call draws all things of a kind. uFirst: the first copy, or with MULTI where in the picture the first copies of all its draws are listed

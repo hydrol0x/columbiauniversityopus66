@@ -52,6 +52,25 @@ std::string kindLacks(const World& w, const std::vector<uint8_t>& kind, int k) {
     if (getenv("KINDLIST")) { std::string o = "    {"; for (int m = 0; m < M_COUNT; m++) if (s[size_t(m)]) o += std::string(o.size() > 5 ? ", M_" : "M_") + names[m]; fprintf(stderr, "%s},      // %d\n", o.c_str(), k); }
     std::string o; if (know.any()) for (int m = 0; m < M_COUNT; m++) if (s[size_t(m)] && !know[size_t(m)]) o += std::string(o.empty() ? "M_" : ", M_") + names[m]; return o;
 }
+// Edge and Chrome on Windows hand every program to a compiler of Microsoft's (ANGLE, Direct3D 11, FXC), and its time grows much faster than the program: the one that knows every material took it eleven minutes on one core of our
+// server, and as long again at the first picture, where the whole graphics process of the browser stands still and is ended for it. These shares take 1 to 40 seconds each, several beside each other. What a share does not know its
+// program leaves out (SHARE in gbuffer.frag), so a run of triangles is drawn once by each share that it has something of (shares.cpp), walls first and what is fixed to them later. Near a border grass and earth creep over the
+// neighbour (edges.glsl): what they cover is theirs, so theirs is the one share that also has to draw the ground beside them.
+struct Share { std::vector<int> mats; bool cut, swap; };
+static const std::vector<Share>& shares(bool thing) {
+    static const std::vector<Share> S[2] = {{
+        {{M_BRICK_HALL, M_BRICK_RED, M_BRICK_BUFF, M_BRICK_MIXED, M_BRICK_CHAPEL, M_BRICK_PALE, M_BRICK_WING, M_BRICK_PRESSED, M_SLATE}, true, true}, {{M_LIMESTONE, M_TERRACOTTA, M_PALESTONE, M_ASHLAR, M_MARBLE, M_JURA}, true, true},
+        {{M_GRANITE, M_PINKGRANITE, M_GRANITE_PALE, M_CONCRETE, M_PRECAST, M_ROOFTAR, M_ROOFPALE}, true, true}, {{M_STEP, M_STEPPINK, M_KERB, M_BLUESTONE, M_STONEWALL}, true, true}, {{M_SCHIST, M_STACKBRICK, M_QUARRY, M_ECBRICK, M_CATHSTONE, M_CITYROOF}, true, true},
+        {{M_ASPHALT, M_ROADPAINT}, false, true}, {{M_HEX, M_HEXPALE, M_SIDEWALK, M_SLAB}, true, true}, {{M_SETT, M_ASPHBLOCK}, true, true}, {{M_HERRINGBONE}, true, true}, {{M_PLAZABRICK, M_PAVER}, true, true}, {{M_DECKBRICK, M_TANPAVER, M_AGGREGATE}, true, true},
+        {{M_LAWN, M_IVY, M_LITTER, M_GRAVEL, M_BANK, M_LEAFBED, M_MULCH, M_SOIL, M_HEDGE}, false, true}, {{M_BARK_PLANE, M_BARK_ROUGH, M_BARK_SMOOTH, M_BARK_SHAG, M_BARK_SCALE, M_ROCK}, false, false}, {{M_CITYWALL}, false, false},
+        {{M_COPPER, M_COPPERDARK, M_BRONZE, M_VERDIGRIS, M_IRON, M_ALU, M_SASH}, false, false}, {{M_PAINT}, false, false}, {{}, false, false} /* all others: what is flat */, {{M_GLASS, M_LITROOM, M_CURTAINWALL}, false, false}}, {
+        {{M_BRICK_HALL, M_BRICK_RED, M_BRICK_BUFF, M_BRICK_CHAPEL, M_BRICK_PALE, M_BRICK_PRESSED, M_SLATE, M_LIMESTONE, M_TERRACOTTA, M_PALESTONE, M_JURA, M_MARBLE, M_GRANITE, M_PINKGRANITE, M_GRANITE_PALE, M_CONCRETE, M_STONEWALL, M_ROOFTAR, M_CATHSTONE}, false, false},
+        {{M_ALMASTONE, M_SUNDIAL}, false, false}, {{M_FOUNT, M_BARK_SMOOTH, M_LITTER, M_MULCH, M_SOIL, M_HEDGE, M_BURLAP, M_PLASTIC}, false, false}, {{M_IRON, M_ALU, M_SASH, M_BRONZE, M_COPPER, M_VERDIGRIS, M_COPPERDARK, M_CHROME}, false, false}, {{M_PAINT}, false, false}, {{M_WOOD, M_FABRIC, M_FROST}, false, false}, {{}, false, false}, {{M_GLASS}, false, false}}}; return S[thing];
+}
+const int kCreepShare = 11;
+static Set shareMats(bool thing, int g) { const auto& S = shares(thing); Set s; if (!S[size_t(g)].mats.empty()) { for (int m : S[size_t(g)].mats) s.set(size_t(m)); return s; } for (int m : kindList(thing ? 0 : 4)) s.set(size_t(m)); for (auto& o : S) for (int m : o.mats) s.reset(size_t(m)); return s; }
+uint32_t shareOf(bool thing, int m) { static const std::vector<uint32_t> T = [] { std::vector<uint32_t> t(2 * M_COUNT, 0); for (int k = 0; k < 2; k++) { uint32_t rest = 0; for (int g = 0; g < int(shares(k).size()); g++) { const Set s = shareMats(k, g); if (shares(k)[size_t(g)].mats.empty()) rest = 1u << g; for (int q = 0; q < M_COUNT; q++) if (s[size_t(q)]) t[size_t(k * M_COUNT + q)] = 1u << g; } for (int q = 0; q < M_COUNT; q++) if (!t[size_t(k * M_COUNT + q)]) t[size_t(k * M_COUNT + q)] = rest; } return t; }(); return m < 0 || m >= M_COUNT ? 0 : T[size_t(thing * M_COUNT + m)]; }
+std::string shareDefs(bool thing, int g) { static_assert(NSTILL <= 32 && NTHING <= 32, "a bit for each"); const auto& S = shares(thing); return defsOf({"", shareMats(thing, g), S[size_t(g)].cut, S[size_t(g)].swap}) + "#define SHARE\n"; }
 std::vector<uint8_t> cornerBits(const std::vector<uint64_t>& ed) {
     std::vector<uint8_t> b(ed.size()); parallelFor(int((ed.size() + 65535) / 65536), [&](int q) { for (size_t i = size_t(q) * 65536; i < std::min(ed.size(), size_t(q + 1) * 65536); i++) for (int k = 0; k < 4; k++) { const int c = int(ed[i] >> (16 * k) & 65535); b[i] |= uint8_t(c >= 32768 ? 16 << k : c && c < 15980 ? 1 << k : 0); } }); return b;      // 15980: .25 m and a little, see edgeOf in gbuffer.vert
 }

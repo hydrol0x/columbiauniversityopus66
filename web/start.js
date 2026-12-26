@@ -1,6 +1,7 @@
 // How the engine is started on this device, for the page (app.js) and for "Test this device" (check.js): which detail, what went wrong the last time, and an eye on how it runs.
 import * as tries from './tries.js';
-import { TIERS } from './config.js';
+import * as again from './again.js';
+import { SERVER, TIERS } from './config.js';
 const ask = new URLSearchParams(location.search), kept = () => { try { return localStorage.getItem('morningside.tier'); } catch { return null; } };
 export const plan = { tier: 1, share: 1, gpu: '', speed: null, hand: false, words: '' };      // what it was started with; words: a line for the player when less is drawn than last time
 let choosing = null, dead = false;
@@ -11,19 +12,36 @@ export function choose() {
     const T = await import('./tier.js'), fell = await tries.fallen(), guess = T.guessTier() || { tier: matchMedia('(pointer:coarse)').matches ? 0 : 1, most: 0, renderer: 'unknown' }, hand = ask.get('tier') || kept(); let want = null; if (ask.has('check') && !guess.soft) plan.speed = await T.trial();      // the test tells it in any case
     if (hand !== null && hand !== '') want = { tier: hand | 0, share: 1 }; else if (!(want = tries.good(guess.renderer))) { plan.speed ||= guess.soft ? null : await T.trial(); want = T.decide(guess, plan.speed, { width: innerWidth, height: innerHeight, ratio: devicePixelRatio || 1 }, TIERS); }
     want.tier = Math.max(TIERS[0], Math.min(TIERS.at(-1), want.tier)); const low = tries.low(); Object.assign(plan, tries.capped(want), { gpu: guess.renderer, hand: !!hand });
-    if (fell || low?.told === false) { tries.told(); plan.words = low?.deaths > 2 ? 'The campus has stopped on this device several times. Closing other tabs and apps can help; a computer will do in any case.' : 'The campus was a bit much for this device last time, so it now comes with a little less detail.'; }
+    if (fell || low?.told === false) { tries.told(); plan.words = low?.deaths > 2 ? 'The campus has stopped on this device several times. Closing other programs, tabs and apps that use much memory can help.' : 'The campus was a bit much for this device last time, so it now comes with a little less detail.'; }
     return plan;
   })();
 }
 
-// -> the engine's module. Once the graphics card has held some of the world a second start needs the page anew: `spent` says so.
+// -> the engine's module. Once the graphics card has held some of the world a second start needs the page anew: `spent` says so. What it throws, and what onLost is given later on, has a message for the player and in `why` the kind of trouble (loader.js)
 export const spent = () => dead;
+export const less = e => ['lost', 'card', 'memory'].includes(e?.why);      // would it be another thing with less detail?
 export async function start({ canvas, go, onProgress, onLost, onNews }) {
-  const [{ boot }] = await Promise.all([import('./loader.js'), choose()]); let far = ''; tries.begin({ tier: plan.tier, share: plan.share }); tries.running(plan); const t0 = performance.now();
+  const [{ boot, told }] = await Promise.all([import('./loader.js'), choose()]); let far = 'start'; tries.begin({ tier: plan.tier, share: plan.share }); tries.running(plan); const t0 = performance.now();
+  const failed = e => {      // written down for the next start, and for "Send what went wrong"
+    e = told(e); e.away = document.hidden; if (less(e)) dead = true; if (e.why === 'lost') tries.lost(); else if (less(e)) tries.down(plan);
+    again.note({ words: clean(e.raw || e.message, 200), stage: far, tier: plan.tier, share: plan.share, took: Math.round((performance.now() - t0) / 100) / 10 }); tries.end(); return e;
+  };
   try {
-    const engine = await boot({ canvas, tier: plan.tier, share: plan.share, go, onProgress, onNews, onStage(name) { tries.stage(far = name); }, onLost() { const away = document.hidden; dead = true; tries.lost(); onLost?.(away ? 'The graphics card has let go of the campus while the page was away.' : 'The campus was too much for the graphics of this device. It comes back with a little less detail.'); } });
-    tries.stage('walk'); engine.loadSeconds = (performance.now() - t0) / 1000; watch(engine); return engine;
-  } catch (e) { if (far && far !== 'download') dead = true; if (/graphics memory/.test(e.message)) { tries.down(plan); e = Error('The campus did not fit into the memory of this device. Please try again: it then comes with a little less detail.'); } tries.end(); throw e; }
+    const engine = await boot({ canvas, tier: plan.tier, share: plan.share, go, onProgress, onNews, onStage(name) { tries.stage(far = name); }, onLost(e) { dead = true; onLost?.(failed(e)); } });
+    tries.stage(far = 'walk'); engine.loadSeconds = (performance.now() - t0) / 1000; watch(engine); return engine;
+  } catch (e) { if (!['start', 'download'].includes(far)) dead = true; throw failed(e); }
+}
+
+// ---- "Send what went wrong": what the server is told, and only when the player presses the button. It must be exactly this (server/src/check.js)
+export const clean = (s, most = 160) => String(s).replace(/\b(https?|blob|file):\S+/g, 'address').replace(/[^\x20-\x7e]/g, '?').slice(0, most) || 'unknown';
+export function report() { return { v: 1, gpu: clean(plan.gpu), browser: browserKind(), faults: again.faults() }; }
+export async function send(what) {      // -> nothing; throws words for the player
+  const r = await fetch(SERVER + 'api/check', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(what) }).catch(() => { throw Error('The server cannot be reached at the moment. Please try again later.'); }), j = await r.json().catch(() => ({})); if (!r.ok) throw Error(j.error || 'The server did not take it. Please try again later.');
+}
+// What a browser calls itself, cut down to its family, its version and the kind of system
+export function browserKind(ua = navigator.userAgent, touch = navigator.maxTouchPoints > 1) {
+  const os = /iPhone|iPod/.test(ua) ? 'iPhone' : /iPad/.test(ua) || /Macintosh/.test(ua) && touch ? 'iPad' : /Android/.test(ua) ? 'Android' : /CrOS/.test(ua) ? 'ChromeOS' : /Windows/.test(ua) ? 'Windows' : /Macintosh/.test(ua) ? 'macOS' : /Linux/.test(ua) ? 'Linux' : 'other';
+  for (const [name, find] of [['Samsung Internet', /SamsungBrowser\/(\d+)/], ['Opera', /OPR\/(\d+)/], ['Edge', /Edg(?:A|iOS)?\/(\d+)/], ['Firefox', /(?:Firefox|FxiOS)\/(\d+)/], ['Chrome', /(?:Chrome|CriOS)\/(\d+)/], ['Safari', /Version\/(\d+)[.\d]* .*Safari/]]) { const m = find.exec(ua); if (m) return `${name} ${Math.min(999, +m[1])} on ${os}`; } return `Other 0 on ${os}`;
 }
 
 // What the engine says of itself (docs/ONLINE.md); null from an engine without it

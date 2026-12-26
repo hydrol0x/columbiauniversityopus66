@@ -18,6 +18,7 @@ void Renderer::arrive(bool shades) {      // shades: the maps of sun and lamps a
     if (shades) { shKey = -1; std::fill(shade.stale.begin(), shade.stale.end(), uint8_t(1)); }
     auto& N = nearby; N.fullCell.resize(cells.size(), 0); N.full.resize(pg.size() * 3); if (N.cell.size() == cells.size()) for (size_t c = 0; c < cells.size(); c++) if (!N.fullCell[c]) lightCell(N, cells, c);
     if (N.lod.size() == pg.size() * 3) for (size_t k = 0; k < pg.size(); k++) showThing(N, pg, k);
+    if (gCan.shares) settleShares();
 }
 // Metres from the eye until each piece is needed; below zero: it is
 void Renderer::askNearby(vec3 eye) {
@@ -38,11 +39,11 @@ bool Renderer::stepNearby(vec3 eye, int most) {
 #ifdef __EMSCRIPTEN__
             if (!EM_ASM_INT({ return Module.has(UTF8ToString($0)) ? 1 : 0; }, f.c_str())) { all &= !must; continue; }      // the page brings it
 #endif
-            if (most-- <= 0) return all && !must; Ark a; a.out = false; a.tier = webTier; std::vector<Vtx> v; std::vector<uint64_t> e; std::vector<uint32_t> i; if (readFile(f, a.d)) pieceArk(a, s, v, e, i); if (!a.good || v.size() != q.nv || i.size() != q.ni) { fprintf(stderr, "%s is missing or damaged\n", f.c_str()); q.ni = 0; continue; }
+            if (most-- <= 0) return all && !must; Ark a; a.out = false; a.tier = webTier; std::vector<Vtx> v; std::vector<uint64_t> e; std::vector<uint32_t> i; if (readFile(f, a.d)) pieceArk(a, s, v, e, i); if (!a.good || v.size() != q.nv || i.size() != q.ni) { fprintf(stderr, "%s is missing or damaged\n", f.c_str()); q.ni = 0; continue; } if (gCan.shares) sharePiece(s, q, v, i), turnTriangles(i.data(), i.size());
             std::vector<std::pair<uint32_t, uint32_t>> uv, ui; uint32_t v0 = ~0u, i0 = ~0u; for (;;) {      // room for it, if need be where the farthest one stands
                 uv.clear(); ui.clear(); int far = -1; float fd = w1.first; for (size_t k = 0; k < S.of.size(); k++) if (auto& o = S.of[k]; o.in) { uv.push_back({o.v0, o.nv}); ui.push_back({o.i0, o.ni}); if (D[k] > fd) fd = D[k], far = int(k); }
                 v0 = gap(uv, S.vRoom, q.nv); i0 = gap(ui, S.iRoom, q.ni); if ((v0 != ~0u && i0 != ~0u) || far < 0) break; light(S.of[size_t(far)]); }
-            if (v0 == ~0u || i0 == ~0u) break; for (uint32_t& x : i) x += S.vAt + v0;
+            if (v0 == ~0u || i0 == ~0u) break; for (uint32_t& x : i) x += S.vAt + v0; if (LIFT) for (Vtx& c : v) c.n ^= LIFT;
             glBindVertexArray(0); glBindBuffer(GL_ARRAY_BUFFER, s ? vboP : vboS); glBufferSubData(GL_ARRAY_BUFFER, GLintptr(S.vAt + v0) * 32, GLsizeiptr(v.size() * 32), v.data()); if (!s && vboE && e.size() == v.size()) { glBindBuffer(GL_ARRAY_BUFFER, vboE); glBufferSubData(GL_ARRAY_BUFFER, GLintptr(S.vAt + v0) * 8, GLsizeiptr(e.size() * 8), e.data()); }
             glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, s ? iboP : iboS); glBufferSubData(GL_ELEMENT_ARRAY_BUFFER, GLintptr(S.iAt + i0) * 4, GLsizeiptr(i.size() * 4), i.data()); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0); q.v0 = v0; q.i0 = i0; q.in = 1;
             if (!s) { uint32_t at = S.iAt + i0; for (int k = q.fine0; k < q.fine1; k++) { chunks[size_t(k)].first = at; at += chunks[size_t(k)].count; } N.fullCell[size_t(q.a)] = 1; cells[size_t(q.a)].first = q.fine0; cells[size_t(q.a)].last = q.fine1; }
