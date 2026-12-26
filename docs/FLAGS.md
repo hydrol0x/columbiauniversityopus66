@@ -84,13 +84,13 @@ They are sorted by the fault behind them, so that a fault is mended at its cause
 | 64 | coping runs through the louvre | mended on panes60, seen in a picture |
 | 86 | strut and stairs do not meet | mended on panes60, seen in a picture |
 | 87 | wall ends without a return | mended on panes60, seen in a picture |
-| 102 | balustrade and slabs beside the chapel overlap | openings right; dark jagged line along the coping still there |
+| 102 | balustrade and slabs beside the chapel overlap | line along the coping mended too, new picture to come |
 | 103 | lowest chapel steps are open sheets | mended on panes60, seen in a picture |
 | 104 | brick floor stands up as a wall beside the chapel | mended on panes60, seen in a picture |
 | 106 | plinth of the chapel hangs over the granite block | mended on panes60, seen in a picture |
 | 112 | ramp kerb and slab do not meet | mended on panes60, seen in a picture |
-| 116 | granite kerb runs into the steps | |
-| 117 | terrace of Philosophy Hall and Low: foot of the ramp | |
+| 116 | granite kerb runs into the steps | mended on panes60, seen in a picture |
+| 117 | terrace of Philosophy Hall and Low: foot of the ramp | mended on panes60, seen in a picture |
 | 128 | fins and hedge trough: open ends | |
 | 129 | white sliver at the round tower | |
 | 130 | same place from below | |
@@ -123,7 +123,7 @@ They are sorted by the fault behind them, so that a fault is mended at its cause
 | 73 | entrance of Mudd, posters | mended on panes60, seen in a picture |
 | 74 | sliding doors of Mudd | doors right, frames too white, in work |
 | 75 | lights and ceiling under the canopy of Mudd | lamps flush, to be compared with the film |
-| 81 | corner of the canopy | no change seen yet |
+| 81 | corner of the canopy | hollow closed, new picture to come |
 | 82 | plain grey wall | mended on panes60, seen in a picture |
 | 83 | notice with grey lines, bare wall | mended on panes60, seen in a picture |
 | 84 | signs and room behind the glass door | mended on panes60, seen in a picture |
@@ -166,8 +166,8 @@ They are sorted by the fault behind them, so that a fault is mended at its cause
 | 98 | row of bins plain | lids lay beside the bins, mended, new picture to come |
 | 107 | lamp stands before the tree in the middle of the walk | mended on panes60, seen in a picture (the lamp stands before the tree in life too: tour:880) |
 | 109 | ramp to the chapel | mended on panes60, seen in a picture |
-| 118 | railing of the steps to the bridge | built on panes60, not yet seen in a picture |
-| 119 | paper bags on the bin | built on panes60, not yet seen in a picture |
+| 118 | railing of the steps to the bridge | mended on panes60, seen in a picture |
+| 119 | paper bags on the bin | mended on panes60, seen in a picture |
 | 122 | granite bench plain | built on panes60, not yet seen in a picture |
 | 127 | tables of the terrace: boards nearly white | built on panes60, not yet seen in a picture |
 | 136 | hire bicycles | built on panes60, not yet seen in a picture |
