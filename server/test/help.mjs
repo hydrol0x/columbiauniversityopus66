@@ -30,7 +30,7 @@ export class Server {
         for (const s of [this.child.stdout, this.child.stderr]) s.on("data", d => this.log += d);
         for (let i = 0; i < 300; i++) {
             if (this.child.exitCode !== null) break;
-            try { if ((await fetch(this.url + "/api/world")).ok) return this; } catch { }
+            try { const r = await fetch(this.url + "/api/world"); if (r.ok || r.status === 401 /* locked: src/key.js */) return this; } catch { }
             await pause(100);
         }
         this.stop(); throw new Error("the server did not start:\n" + this.log);

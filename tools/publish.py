@@ -80,7 +80,7 @@ for f in (engine['js'], engine['wasm']): page[f] = read(f'{BUILT}/{f}')
 for f in ('face.bin', 'skin_n.jpg', 'fine_0eye_n.jpg', 'fine_1hair_n.jpg'):  # what all own heads share, made by tools/web_build.sh
     if os.path.exists(f'{BUILT}/ownhead/{f}'): page[f'ownhead/{f}'] = read(f'{BUILT}/ownhead/{f}')
 line = re.compile(r'^const BUILT = .*$', re.M); config = page['config.js'].decode(); assert len(line.findall(config)) == 1, 'web/config.js has no line to fill in'
-page['config.js'] = line.sub(lambda _: 'const BUILT = ' + json.dumps({'server': a.server, 'data': a.data, 'world': 'beside:' * bool(OVER) + a.page * a.list_beside + names['world'], 'vision': OVER + names['vision'], 'bodies': OVER + names['bodies'], **({'space': 'try'} if OVER else {}), 'packed': parcels, 'tiers': sorted(map(int, tiers)), 'phones': '0' in tiers and not a.phones_later, 'heads': not a.no_heads}) + ';', config).encode()
+page['config.js'] = line.sub(lambda _: 'const BUILT = ' + json.dumps({'server': a.server, 'data': a.data, 'world': 'beside:' * bool(OVER) + a.page * a.list_beside + names['world'], 'vision': OVER + names['vision'], 'bodies': OVER + names['bodies'], **({'space': 'try', 'locked': True} if OVER else {}), 'packed': parcels, 'tiers': sorted(map(int, tiers)), 'phones': '0' in tiers and not a.phones_later, 'heads': not a.no_heads}) + ';', config).encode()
 here, _ = folder('v/', page)
 for f, b in page.items(): lay(f'{SITE}/{here}/{f}', b)
 index = re.sub(r'\b(href|src)="([^"]+)"', lambda m: f'{m[1]}="{here}/{m[2]}"' if m[2] in page else m[0], index); index = re.sub(r'content="([^"]+)"', lambda m: f'content="{a.page}{here}/{m[1]}"' if m[1] in page else m[0], index)

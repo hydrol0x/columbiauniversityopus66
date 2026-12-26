@@ -3,6 +3,7 @@
 // in the key-value store WORLD, if there is one (docs/HOSTING.md: for an account that cannot take the assets), or it does not exist.
 import { HEAD_MOST } from "./check.js";
 import { household } from "./campus.js";
+import { fits, locked } from "./key.js";
 export { Campus } from "./campus.js";
 
 const FOREVER = "public, max-age=31536000, immutable", A_DAY = "public, max-age=86400", KEEPS = 5000, FACE_KEEPS = 60000, FACES = 32 << 20;      // ms, ms, bytes
@@ -42,17 +43,17 @@ async function answer(request, env, ctx, path) {
     if (+request.headers.get("Content-Length") > HEAD_MOST * 1.5 + 8192) return error(413, "That is too large.");
     if (path === "/api/world" && request.method === "GET") {
         if (!world || Date.now() - world.at > KEEPS) { const r = await campus(); if (!r.ok) return r; world = { text: await r.text(), at: Date.now() }; }
-        return new Response(world.text, { headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=5" } });
+        return new Response(world.text, { headers: { "Content-Type": "application/json", "Cache-Control": locked(env) ? "no-store" : "public, max-age=5" } });
     }
     if (path.startsWith("/api/face/") && request.method === "GET") {
         // The name of a face is the hash of its bytes, so a copy is never wrong. But a deleted face is to be gone: from here at once, elsewhere at Cloudflare within minutes, from the browsers after a day. (On workers.dev there is no cache behind caches.default; put and match do nothing there.)
         const key = "https://campus" + path, near = faces.get(path); let bytes = near && Date.now() - near.at < FACE_KEEPS ? near.bytes : null;
         if (!bytes) {
-            let r = await caches.default.match(key); const had = !!r; r ||= await campus(); if (!r.ok) return r;
+            let r = locked(env) ? null : await caches.default.match(key); const had = !!r; r ||= await campus(); if (!r.ok) return r;
             bytes = await r.arrayBuffer(); drop(path); faces.set(path, { at: Date.now(), bytes }); held += bytes.byteLength; while (held > FACES) drop(faces.keys().next().value);
-            if (!had) ctx.waitUntil(caches.default.put(key, new Response(bytes, { headers: { "Cache-Control": "public, max-age=300" } })));
+            if (!had && !locked(env)) ctx.waitUntil(caches.default.put(key, new Response(bytes, { headers: { "Cache-Control": "public, max-age=300" } })));
         }
-        return new Response(bytes, { headers: { "Content-Type": "application/octet-stream", "Cache-Control": A_DAY } });
+        return new Response(bytes, { headers: { "Content-Type": "application/octet-stream", "Cache-Control": locked(env) ? "private, max-age=86400" : A_DAY } });
     }
     if (path === "/api/ws") {
         if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") return error(426, "This address is for WebSockets.");
@@ -72,7 +73,8 @@ export default {
         }
         if (origin && !mayAsk(origin, env.ORIGINS, url.origin)) return error(403, "This page may not use the campus server.");
         let r;
-        if (request.method === "OPTIONS") r = new Response(null, { status: 204, headers: { "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE", "Access-Control-Allow-Headers": "Authorization, Content-Type", "Access-Control-Max-Age": "86400" } });
+        if (request.method === "OPTIONS") r = new Response(null, { status: 204, headers: { "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE", "Access-Control-Allow-Headers": "Authorization, Content-Type" + (locked(env) ? ", X-Try-Key" : ""), "Access-Control-Max-Age": "86400" } });
+        else if (!fits(env, request.headers.get("X-Try-Key")) && !(path === "/api/ws" && request.headers.get("Upgrade")?.toLowerCase() === "websocket" /* a browser cannot send a header with it: the key comes with the first word, campus.js */)) r = new Response(null, { status: 401, headers: { "Cache-Control": "no-store" } });
         else try { r = await answer(request, env, ctx, path); }
         catch (e) { console.error(e); r = error(503, "The campus cannot be reached at the moment. Please try again later."); }
         if (r.status === 101) return r;
