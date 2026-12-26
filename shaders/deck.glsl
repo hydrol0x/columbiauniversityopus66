@@ -3,8 +3,8 @@
 // filled dark. At the foot of the slopes grey ribbed plates, 55 cm wide (85 at the ramp to College Walk), 3.05 m long, scuffed pale along the ribs and stained dark.
 // k: 0 boards running uptown, 1 boards across, 2 plates across, 3 plates running uptown (world.cpp)
 void deckAt(vec2 p, int k, out vec2 id, out vec2 f, out vec2 b) {
-    bool ew = k == 1 || k == 2; float a = p.x > 100. ? p.x : k == 0 ? -36.81 - p.x : k == 1 ? p.y - 128.05 : k == 2 ? (p.y < 150. ? p.y - 127.2 : 173.2 - p.y) : p.x > -60. ? -36.26 - p.x : p.x + 94.55, x = ew ? p.x : p.y;
-    float w = k < 2 ? .1457 : k == 2 && p.y < 150. ? .85 : .55, l = k < 2 ? 3.66 : 3.05, v = a / w, r = floor(v); x = x / l + (k < 2 ? floor(hash11(r * 3.1 + 1.7) * 9.) / 9. : .37); float n = floor(x), c = (v - r) * 2. - 1.;      // the ends meet on the joists, 41 cm apart
+    bool ew = k == 1 || k == 2; float a = p.x > 100. ? p.x : k == 0 ? -36.81 - p.x : k == 1 ? p.y - (p.y < 150. ? 128.05 : p.y < 174. ? 171.45 : 175.70) : k == 2 ? (p.y < 150. ? p.y - 127.2 : 173.2 - p.y) : p.x > -60. ? -36.26 - p.x : p.x + 94.55, x = ew ? p.x : p.y;
+    float w = k == 1 ? (p.y < 150. ? .15083 : p.y < 174. ? .15 : .14375) /* whole boards between the plates and the field: a sliver was left (owner's flag 43) */ : k < 2 ? .1457 : k == 2 && p.y < 150. ? .85 : .55, l = k < 2 ? 3.66 : 3.05, v = a / w, r = floor(v); x = x / l + (k < 2 ? floor(hash11(r * 3.1 + 1.7) * 9.) / 9. : .37); float n = floor(x), c = (v - r) * 2. - 1.;      // the ends meet on the joists, 41 cm apart
     id = vec2(n, r + 700. * float(k)); f = vec2((x - n) * 2. - 1., ew ? c : -c); b = vec2(l, w) * .5;
 }
 void deckSkin(vec2 p, int k, vec2 id, vec2 sf, vec2 sb, vec3 gN, inout vec3 alb, inout vec3 N, inout float rough, inout float ao) {

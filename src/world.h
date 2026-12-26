@@ -90,6 +90,7 @@ struct World {
     std::vector<vec4> mirrorTree;                    // bare trees that stand in the clear glass opposite: foot, height
     std::vector<Proto> protos; std::vector<std::vector<Inst>> inst;
     std::vector<Light> lights; std::vector<Building> bld; std::vector<Tree> trees; Terrain terrain; Json feat;
+    std::vector<vec2> corners;      // middles of the bits of bed outside a rounded kerb that went over to the paving (area_edging.cpp): no border of bricks follows their outline
     std::map<std::string, std::vector<SurfTri>> ground; std::vector<vec3> curbFaces; std::vector<GroundEdge> edges;
     std::map<std::string, int> protoId; std::vector<vec3> colTri;            // extra collision triangles
     int proto(const std::string& n) const { auto it = protoId.find(n); return it == protoId.end() ? -1 : it->second; }
@@ -112,7 +113,7 @@ vec3 instN(const Inst& i, const Vtx& v);
 void loadModels(World& w);                   // Blender-built parts from assets/models
 bool loadWorld(World& w);                    // cooked data
 void buildGround(World& w);                  // surfaces, curbs, stairs, walls, hedges
-struct PaveMap { float x0, y0, s; int W, H; std::vector<uint16_t> t; }; void pavingMap(const World& w, PaveMap& m); void slabCells(PaveMap& m); void pavingCovers(World& w);      // nearest edges and the bond of the brick walks, paving.cpp
+struct PaveMap { float x0, y0, s; int W, H; std::vector<uint16_t> t, strip; int rows = 0; /* where the strips of the borders begin */ }; void pavingMap(const World& w, PaveMap& m); void slabCells(PaveMap& m); void pavingStrips(PaveMap& m); void pavingCovers(World& w);      // nearest edges and the bond of the brick walks, paving.cpp
 void buildKit(World& w);                     // window / ornament / prop prototypes
 void buildCity(World& w);                    // surrounding blocks and skyline
 void buildCampus(World& w);                  // hero buildings

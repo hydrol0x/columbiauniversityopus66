@@ -3,6 +3,8 @@
 // cycle posts and lamps, and the row of benches and tubs before Journalism. Levels, paving and hedges are authored in tools/campus_layout.py.
 // Read off seconds 74 to 100, 1304 to 1320 and 1868 to 1914 of the walk, the 2017 lidar and the leaf-off aerial.
 #include "campus.h"
+#include "signkit.h"
+#include "lettering.h"
 #include "railkit.h"
 Tint stoneTint(vec3 albedo); void paleStone(MeshBuilder& b, size_t v0, float top);      // stonework.cpp
 void smallGrating(World& w, vec2 c, float hx, float hy, bool dark = false); void walkLamp(World& w, vec2 c, float yaw);      // area_lowplaza.cpp
@@ -84,7 +86,11 @@ void walk(World& w) {
     MeshBuilder& b = w.st; auto g = [&](float x, float y) { return w.groundZ(x, y); };
     flagpole(w, -52.45f, -144.05f, 7.6f);
     for (float y : {-147.85f, -146.85f, -145.82f, -144.80f}) w.put(w.proto("bike_post") >= 0 ? "bike_post" : "sw_post", {-52.80f, y, g(-52.8f, y)}, .06f * std::sin(y * 9));
-    { const float x = -55.6f, y = -148.3f, z = g(x, y); b.frame({x, y, z}, .4f); b.tint = {222, 226, 228}; b.box({-.23f, -.14f, .32f}, {.23f, .14f, 1.02f}, M_PAINT); b.box({-.04f, -.04f, -.1f}, {.04f, .04f, .32f}, M_ALU, 16 | 32); b.frame({0, 0, 0}); b.tint = {}; w.put("bike_rack", {-53.9f, -149.3f, g(-53.9f, -149.3f)}, .5f); }      // white service cabinet by the gap in the hedge
+    if (w.proto("sw_cabinet") < 0) signProto(w, "sw_cabinet", {9, 40, 400}, [](MeshBuilder& m, int l) {      // tour 1880: a light grey case with a plain door on a pedestal, lock at the right, a stub of an aerial on its top
+        const Tint W{136, 137, 132}; size_t v0 = m.v.size(); auto skin = [&](int code) { for (size_t q = v0; q < m.v.size(); q++) if (m.v[q].mat == M_PAINT) { m.v[q].ex[2] = 255; m.v[q].ex[3] = uint8_t(code); m.v[q].u = m.v[q].v = 0; } v0 = m.v.size(); }; const float Z0 = .73f, Z1 = 1.28f;
+        m.tint = W; rbox(m, {-.232f, -.095f, -.35f}, {.232f, .105f, Z0 + .01f}, .005f, M_PAINT, l); rbox(m, {-.243f, -.095f, Z0}, {.243f, .115f, Z1 - .004f}, .006f, M_PAINT, l); rbox(m, {-.245f, -.114f, Z0 + .004f}, {.245f, -.097f, Z1 - .008f}, .005f, M_PAINT, l); rbox(m, {-.248f, -.118f, Z1 - .006f}, {.248f, .118f, Z1 + .006f}, .004f, M_PAINT, l); skin(232);
+        m.tint = {126, 130, 130}; m.cyl({-.07f, .01f, Z1}, {-.07f, .01f, Z1 + .125f}, .015f, .009f, l ? 6 : 12, M_PAINT, true); skin(232); if (!l) { m.cyl({-.07f, .01f, Z1 + .004f}, {-.07f, .01f, Z1 + .014f}, .026f, .024f, 12, M_ALU, true); m.tint = {60, 61, 62}; m.cyl({.165f, -.114f, 1.0f}, {.165f, -.119f, 1.0f}, .016f, .015f, 16, M_CHROME, true); m.tint = {30, 30, 31}; m.box({.163f, -.1196f, .993f}, {.167f, -.1188f, 1.007f}, M_RUBBER, 8); } m.tint = {}; }, false, true);
+    w.put("sw_cabinet", {-54.87f, -148.07f, 40.70f}, PI / 2); w.put("bike_rack", {-53.9f, -149.3f, g(-53.9f, -149.3f)}, .5f);      // place and top (41.98) from four pictures of two films, 6 cm apart; the hedge is cut back round it (trees.cpp)
     int k = 0; for (float x : {-58.12f, -61.75f, -65.42f, -68.85f, -72.45f}) { const float y = -145.82f, z = g(x, y); w.put("sw_tub", {x, y, z}, .02f * (k & 1 ? 1 : -1), 0, 0, {}, .98f); w.put(k & 1 ? "sw_magnolia1" : "sw_magnolia0", {x, y, z + .86f}, .6f * float(k), 0, 0, {}); if (k & 1) ivyTub(w, {x, y, z + .905f}, .02f, .50f, .50f, .05f, 3, 71 + uint64_t(k)); else ivyTub(w, {x, y, z + .905f}, -.02f, .56f, .56f, .62f, 12, 71 + uint64_t(k)); k++; }      // five black tubs with six benches between them (sept 106 to 118): every other one hidden under its ivy; summer planting: flora_plaza.cpp
     b.tint = BLACK; for (vec2 q : {vec2{-45.18f, -161.2f}, vec2{-44.05f, -161.2f}, vec2{-45.18f, -163.65f}, vec2{-44.05f, -163.65f}}) { const float z = g(q.x, q.y); b.box({q.x - .03f, q.y - .03f, z - .1f}, {q.x + .03f, q.y + .03f, z + 1.18f}, M_IRON); b.sphere({q.x, q.y, z + 1.21f}, {.045f, .045f, .045f}, 8, M_IRON); }      // iron posts closing the hedge ends at the gap into the lawn (seconds 1862, 1864)
     { const float z = g(-53.0f, -164.0f); b.cyl({-53.0f, -163.9f, z - .1f}, {-53.0f, -163.9f, z + .82f}, .045f, .045f, 10, M_IRON); b.cyl({-53.0f, -163.9f, z + .74f}, {-51.8f, -162.5f, z + .74f}, .025f, .025f, 8, M_IRON); } b.tint = {};

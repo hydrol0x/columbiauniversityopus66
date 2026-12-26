@@ -81,14 +81,14 @@ def end_outline():
     n = 8 if L.Q == 0 else 4; lo = arc(.075, .535, .066, -pi * .42, -pi * 1.5, n)[::-1]; lo = arc(.075, .535, .066, pi * .30, pi * 1.62, n * 2)          # low scroll, open towards the seat
     front = [(.050, 0), (.050, .05), (.070, .16), (.082, .28), (.072, .38), (.046, .445)]; hi = arc(.690, 1.070, .110, pi / 2, -pi * .62, n * 2)
     back = [(.716, .930), (.704, .700), (.692, .400), (.700, .150), (.722, 0)]
-    return front + arc(.075, .535, .066, pi * 1.28, pi * .28, n) + [(.108, .480)] + ES + hi[1:] + back
+    return front + arc(.075, .535, .066, pi * 1.28, -pi * .27, n * 2) + ES + hi[1:] + back      # the low scroll is a full roll, down to the crease where it lies on the band
 def rosette(b, m, r=.085):
     """five petals in a rim, facing +z of the local frame"""
-    b.tube([(r * cos(a), r * sin(a), .004) for a in [i * 2 * pi / 20 for i in range(20)]], r * .13, 5, m, closed=True)
+    b.tube([(r * cos(a), r * sin(a), .004) for a in [i * 2 * pi / 20 for i in range(36)]], r * .13, 6, m, closed=True)
     for k in range(5):
         a = k * 2 * pi / 5 + .3
-        with b.at(r * .52 * cos(a), r * .52 * sin(a), 0, rz=math.degrees(a), sc=(1, .86, .42)): b.ball((0, 0, 0), r * .36, 8, m, z0=0)
-    b.ball((0, 0, 0), r * .2, 8, m, rz=r * .14, z0=0)
+        with b.at(r * .52 * cos(a), r * .52 * sin(a), 0, rz=math.degrees(a), sc=(1, .86, .42)): b.ball((0, 0, 0), r * .36, 14, m, z0=0)
+    b.ball((0, 0, 0), r * .2, 12, m, rz=r * .14, z0=0)
 def end_piece(b, t, m, face, rose=True):
     """in the local frame x = d, y = z, extruded from z = 0 to t; `face`: +1 mouldings on top, -1 underneath, 0 both"""
     o = end_outline(); o = rdp(o + o[:1], (0, .006, .03)[L.Q])[:-1] if L.Q else o; b.plate(o, t, m, bev=.005)
@@ -98,11 +98,13 @@ def end_piece(b, t, m, face, rose=True):
         with b.at(0, 0, t if s > 0 else 0, sc=(1, 1, s)):
             P = [(p[0], p[1]) for p in ES]; N = []
             for i in range(len(P)): a, c = P[max(0, i - 1)], P[min(len(P) - 1, i + 1)]; l = hypot(c[0] - a[0], c[1] - a[1]); N.append(((c[1] - a[1]) / l, -(c[0] - a[0]) / l))
-            for e, r in ((.012, .0075), (.029, .0075), (.045, .006)): b.tube([(p[0] + q[0] * e, p[1] + q[1] * e, .001) for p, q in zip(P, N)][0:], r, 6, m, tol=0)
+            for k, (e, r) in enumerate(((.012, .0075), (.029, .0075), (.045, .006))):      # the three fillets of the band run on under the roll, up its front and in to the eye
+                x, y = P[0][0] + N[0][0] * e - .075, P[0][1] + N[0][1] * e - .535; r0, a0 = hypot(x, y), math.atan2(y, x); r1 = .056 - .011 * k; u1 = math.radians(135) + a0; n = 40; path, rr = [], []; end = u1 + (r1 - .020) / .033 * 2 * pi
+                for i in range(n + 1): u = end * (1 - i / n); t = min(1, u / u1); t = t * t * (3 - 2 * t); R_ = r0 + (r1 - r0) * t if u < u1 else r1 - .033 * (u - u1) / (2 * pi); path.append((.075 + R_ * cos(a0 - u), .535 + R_ * sin(a0 - u), .001)); rr.append(r + (.0042 - r) * t)
+                b.tube(path[:-1] + [(p[0] + q[0] * e, p[1] + q[1] * e, .001) for p, q in zip(P, N)], rr[:-1] + [r] * len(P), 6, m, tol=0)
             if rose:
                 with b.at(.690, 1.070, 0): rosette(b, m, .092)
             else: b.tube([(.690 + r_ * cos(a), 1.070 + r_ * sin(a), .001) for r_, a in [(.098 - .040 * i / 26, pi / 2 - i * pi / 13) for i in range(27)]], .010, 5, m); b.ball((.690, 1.070, 0), .040, 10, m, rz=.034, z0=0)
-            for r in (.054, .034): b.tube([(.075 + r * cos(a), .535 + r * sin(a), .001) for a in [i * 2 * pi / 16 for i in range(16)]], .007, 5, m, closed=True)
             b.ball((.075, .535, 0), .018, 8, m, rz=.012, z0=0)
 def back_at(v):
     """point (d, z) on the sloping back at height v along it"""
@@ -211,7 +213,7 @@ def exedra_paving():
     with b.at(0, 0, 0, sc=(.92, .92, 1)): exedra_floor(b)
     return b
 def exedra_floor(b):
-    R0, R1, R2, RS, Y0 = .90, 1.18, 3.0, 3.56, -.10; D = radians(15); TM = 1.5 * D; rng = np.random.default_rng(9)
+    R0, R1, R2, RS, Y0, XE = .90, 1.18, 3.0, 3.56, -.10, 4.20; D = radians(15); TM = 1.5 * D; rng = np.random.default_rng(9)
     rad = lambda th: R1 + (R2 - R1) * (max(0, th) / TM) ** (1 / 1.7); at = lambda r, a: (r * sin(a), r * cos(a)); N = (5, 2, 1)[L.Q]
     def tone(): c = rng.normal(0, 4); k = rng.random(); t = (232, 220, 220) if k < .34 else (222, 226, 226) if k < .6 else (231, 228, 222); return ("MARBLE", tuple(int(min(250, v + c)) for v in t))
     def lay(P, m=None):
@@ -221,7 +223,7 @@ def exedra_floor(b):
             if p[1] >= Y0: o.append(p)
             if (p[1] >= Y0) != (q[1] >= Y0): t = (Y0 - p[1]) / (q[1] - p[1]); o.append((p[0] + (q[0] - p[0]) * t, Y0))
         if len(o) > 2 and abs(L.area2(o)) > .004: o = o if L.area2(o) > 0 else o[::-1]; b.add([(x, y, 0) for x, y in o], [tuple(range(len(o)))], m or tone())
-    H = pi / 2 + .12; n = 40; b.add([(4.12, -.51, -.004), (4.12, Y0 + .02, -.004), (-4.12, Y0 + .02, -.004), (-4.12, -.51, -.004)], [(0, 1, 2, 3)], PJ); b.add([(RS * sin(-pi / 2 + pi * i / n), max(Y0, RS * cos(-pi / 2 + pi * i / n)), -.004) for i in range(n + 1)] + [(RS, Y0, -.004), (-RS, Y0, -.004)], [tuple(reversed(range(n + 3)))], PJ)
+    H = pi / 2 + .12; n = 40; b.add([(XE, -.51, -.004), (XE, .29, -.004), (-XE, .29, -.004), (-XE, -.51, -.004)], [(0, 1, 2, 3)], PJ); b.add([(RS * sin(-pi / 2 + pi * i / n), max(Y0, RS * cos(-pi / 2 + pi * i / n)), -.004) for i in range(n + 1)] + [(RS, Y0, -.004), (-RS, Y0, -.004)], [tuple(reversed(range(n + 3)))], PJ)
     if L.Q == 2: lay([at(RS, -H + 2 * H * i / 16) for i in range(17)], ("MARBLE", (228, 225, 222)))
     else:
         k = 36 // (L.Q + 1); lay([at(R0, -H - .2 + (2 * H + .4) * i / k) for i in range(k + 1)], ("MARBLE", (232, 220, 220)))
@@ -232,9 +234,11 @@ def exedra_floor(b):
             for t in (0, D / 2):      # diamonds: from their inner corner at t to the outer one at t + D
                 c = a + (0 if t == 0 else D / 2); lay(side(c - t, 1, t, t + D / 2) + side(c + t + D, -1, t + D / 2, t + D)[:0] + side(c - t - 0, 1, t + D / 2, t + D / 2)[:0] + side(c + t + D, -1, t + D / 2, t + D) + side(c - t - D, 1, t + D, t + D / 2) + side(c + t, -1, t + D / 2, t))
             c = a; lay(side(c - D, 1, D, TM) + [at(R2, c + D / 2)] + [at(RS, c + D / 2 - D * j / 4) for j in range(5)] + side(c + D, -1, TM, D))
-    x = -4.12
-    while x < 4.11:
-        l = min(4.12 - x, rng.uniform(1.0, 1.7)); l = 4.12 - x if 4.12 - x - l < .5 else l; b.add([(x + .002, -.51, 0), (x + l - .002, -.51, 0), (x + l - .002, Y0 - .0045, 0), (x + .002, Y0 - .0045, 0)], [(0, 1, 2, 3)], tone()); x += l
+    a1 = pi / 2 - .085; m = tone()
+    for s in (-1, 1): p = [(s * RS * sin(q), RS * cos(q)) for q in (pi / 2 + .028 - (pi / 2 + .028 - a1) * i / 4 for i in range(5))]; p = [(x + s * .0045, max(y, Y0)) for x, y in p] + [(s * XE, .29), (s * XE, Y0)]; b.add([(x, y, 0) for x, y in p], [tuple(range(7)) if s < 0 else tuple(range(6, -1, -1))], m)      # the plates the two ends of the seat stand on
+    x = -XE
+    while x < XE - .01:
+        l = min(XE - x, rng.uniform(1.0, 1.7)); l = XE - x if XE - x - l < .5 else l; b.add([(x + .002, -.51, 0), (x + l - .002, -.51, 0), (x + l - .002, Y0 - .0045, 0), (x + .002, Y0 - .0045, 0)], [(0, 1, 2, 3)], tone()); x += l
     return b
 
 # ---- black steel strap benches: round tube frame, flat upright straps that run from the back through the seat ---------------------------------------------
@@ -329,7 +333,7 @@ V = [dict(d=(-.6, -1, .45)), dict(d=(-1, -.12, .15))]
 T = {      # ao: how far the baked occlusion looks, in metres
     "cu_bench": dict(ao=0.4, fn=cu_bench, dist=(20, 60, 260), views=V + [dict(d=(-.8, -1, .25), look=(-.9, -.25, .3), r=.42)]), "cu_bench3": dict(ao=0.4, fn=cu_bench3, dist=(22, 65, 280), views=V),
     "cu_butler_bench": dict(ao=0.4, fn=butler_bench, dist=(18, 55, 220), views=V), "cu_slab_bench": dict(ao=0.4, fn=slab_bench, dist=(18, 55, 260), views=V),
-    "cu_wall_seat": dict(fn=wall_seat, dist=(20, 60, 260), views=V), "exedra_bench": dict(fn=exedra_bench, dist=(24, 70, 320), views=[dict(d=(-.25, -1, .42), res=(900, 600)), dict(d=(.5, -1, .3), look=(3.8, 0, .6), r=.9), dict(d=(0, -1, .1), look=(0, 3.9, .75), r=1.4, res=(900, 520))]),
+    "cu_wall_seat": dict(fn=wall_seat, dist=(20, 60, 260), views=V), "exedra_bench": dict(fn=exedra_bench, dist=(24, 70, 320), views=[dict(d=(-.25, -1, .42), res=(900, 600)), dict(d=(.5, -1, .3), look=(3.8, 0, .6), r=.9), dict(d=(.35, -.8, .75), look=(3.5, 0, .45), r=.62), dict(d=(0, -1, .1), look=(0, 3.9, .75), r=1.4, res=(900, 520))]),
     "cu_pew_s": dict(ao=0.7, fn=lambda: pew_bench(PEW[0]), dist=(22, 65, 280), views=V + [dict(d=(-1, -.6, .4), look=(-2.2, 0, .7), r=.8)]), "cu_pew_n": dict(ao=0.7, fn=lambda: pew_bench(PEW[1]), dist=(22, 65, 280), views=V),
     "exedra_paving": dict(ao=0.3, fn=exedra_paving, dist=(22, 65, 300), views=[dict(d=(0, -.35, 1), res=(1100, 800))]),
     "goetze_paving": dict(ao=0.3, fn=goetze_paving, dist=(22, 65, 300), views=[dict(d=(-.3, -1, .9), res=(900, 600))]),

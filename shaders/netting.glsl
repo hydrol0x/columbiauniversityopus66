@@ -22,9 +22,12 @@ void netCloth(vec3 V, vec3 N) {
 // Clear glass of a revolving door (revolver.cpp): vE.w = 6, vUV in metres on the sheet, vE.xy its size, vE.z a number of its own. The curved sheets carry round normals, so that what they mirror is drawn together as on a real drum;
 // unlike the plain panes it has no bloom of its own, for one looks through four or five sheets of it at a time.
 void doorGlass(vec3 V, vec3 N0) {
+    vec3 ddx = dFdx(vN), ddy = dFdy(vN), bend = dot(ddx, ddx) > dot(ddy, ddy) ? ddx : ddy; if (dot(N0, vN) < 0.) bend = -bend;
     vec3 T = normalize(vec3(-N0.y, N0.x, 0.)); float nv = sat(dot(N0, V)), dist = length(uCam.xyz - vP), px = dist * 1.1 / PIXH / max(nv, .15), id = vE.z * 37.; vec2 S = vE.xy * 10.2;
     float dirt = dist > 25. ? 0. : .35 * (1. - pow(1. - grime(vUV, S, .010, .1, id, .35, uPass == 0 ? max(px, .0199) : px), 1. / max(nv, .4))); float hand = dist > 9. ? 0. : .05 * smoothstep(.55, .85, vnoise(vUV * vec2(9., 7.) + id)) * smoothstep(.5, .9, vUV.y) * smoothstep(1.7, 1.2, vUV.y); dirt = sat(dirt + hand);
     float F = .058 + .942 * pow(1. - nv, 5.); F *= 1. - dirt; if (uPass == 0) { o = vec4(mix(vC.rgb * vC.rgb, vec3(.70, .86, .80) * vC.rgb * vC.rgb, pow(1. - nv, 3.)) * (1. - F) * (1. - dirt), 1.); return; }
     vec2 w = (vec2(vnoise(vUV * 1.9 + id), vnoise(vUV * 1.9 + id + 23.)) - .5) * .006; vec3 N = normalize(N0 + T * w.x + vec3(0., 0., w.y)), R = reflect(-V, N), sky; bool hit; float far; vec3 col = mirrorTrace(vP, N0, R, dist, hit, sky, far); col = lampsIn(col, vP, R, hit ? far : 1e4, dist);
+    // the drum squeezes half the campus into a hand's breadth: single rays pick needles out of it, so the bent sheets gather a few over the width of three pixels, as the unevenness of bent glass does
+    float cl = length(bend); if (cl > .0006) { vec3 B = bend * min(1., .16 / cl); float n = 1.; for (int k = 0; k < 4; k++) { float t = (float(k) - 1.5) * .8 + (k > 1 ? .4 : -.4); vec3 M = normalize(N + B * t), Q = reflect(-V, M), s2; bool h2; float f2; if (dot(M, V) < .02) continue; vec3 c = mirrorTrace(vP, N0, Q, dist, h2, s2, f2); col += min(lampsIn(c, vP, Q, h2 ? f2 : 1e4, dist), vec3(4000.)); n += 1.; } col /= n; }
     o = vec4(min(col * F + dirtLit(dirt, N0, dist), vec3(4000.)), 1.);
 }

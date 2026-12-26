@@ -12,6 +12,7 @@
 #include "ninekit.h"
 #include <cstring>
 #include <set>
+void openSashes(World& w);
 namespace {
 // ---- parts -----------------------------------------------------------------------------------------------------------------------
 const Tint IRON{44, 46, 48}; const Mat ST_ = M_LIMESTONE;
@@ -60,9 +61,7 @@ void parts(World& w) {
         if (l == 2) return; for (float s : {-1.f, 1.f}) k.bx({s, s * .30f - .10f}, {s, s * .30f + .10f}, {1, -.34f}, {1, .13f}, -.15f, .02f, ST_, 4); k.bx({0, -.17f}, {0, .17f}, {1, .06f}, {1, .58f}, -.26f, .02f, ST_); if (l == 0) for (float s : {-1.f, 1.f}) k.bx({s * .42f, -.14f}, {s * .42f, .14f}, {1, .27f}, {1, .42f}, -.14f, .02f, ST_); });
     // small round corbel under a cornice, top at z = 0
     part(w, "bk_corb", 2, 45, 420, 0, [](Kit& k, int l) { k.useInst = 1; const float y[5] = {-.10f, -.24f, -.33f, -.35f, -.30f}, z[5] = {-.36f, -.32f, -.22f, -.10f, 0}; int st = l ? 2 : 1; for (int q = 0; q + st < 5; q += st) { k.q4({{0, -.14f}, y[q], {0, z[q]}}, {{0, .14f}, y[q], {0, z[q]}}, {{0, .14f}, y[q + st], {0, z[q + st]}}, {{0, -.14f}, y[q + st], {0, z[q + st]}}, {0, -(z[q + st] - z[q]), y[q + st] - y[q]}, ST_); for (float s : {-1.f, 1.f}) k.q4({{0, s * .14f}, y[q], {0, z[q]}}, {{0, s * .14f}, .02f, {0, z[q]}}, {{0, s * .14f}, .02f, {0, z[q + st]}}, {{0, s * .14f}, y[q + st], {0, z[q + st]}}, {s, 0, 0}, ST_); } });
-    // hung sash with the lower half pushed up: a little, or as far as it goes; behind the gap a fly screen
-    for (int hi = 0; hi < 2; hi++) part(w, hi ? "bk_open2" : "bk_open1", 3, 30, 95, 520, [hi](Kit& k, int l) { k.useInst = 1; const float fr = .055f, r = hi ? .82f : .38f, y0 = -.05f; int sk = l ? 15 : 0; for (float s : {-1.f, 1.f}) k.bx({s, s < 0 ? 0 : -fr}, {s, s < 0 ? fr : 0}, {-1, 0}, {1, 0}, y0, .06f, M_SASH, sk); k.bx({-1, 0}, {1, 0}, {1, -fr}, {1, 0}, y0, .06f, M_SASH, sk); k.bx({-1, 0}, {1, 0}, {-1, 0}, {-1, .05f}, y0, .06f, M_SASH, sk); k.bx({-1, 0}, {1, 0}, {0, -.025f}, {0, .025f}, -.02f, .05f, M_SASH, sk); k.bx({-1, 0}, {1, 0}, {-1 + r, 0}, {-1 + r, .065f}, -.005f, .05f, M_SASH, sk); if (l < 2) k.bx({-1, 0}, {1, 0}, {r, -.03f}, {r, .02f}, .02f, .05f, M_SASH, l ? 15 : 0); k.useInst = 0;
-        k.q4({{-1, 0}, 0, {0, 0}}, {{1, 0}, 0, {0, 0}}, {{1, 0}, 0, {1, 0}}, {{-1, 0}, 0, {1, 0}}, {0, -1, 0}, M_GLASS); k.q4({{-1, 0}, .035f, {-1 + r, 0}}, {{1, 0}, .035f, {-1 + r, 0}}, {{1, 0}, .035f, {0, 0}}, {{-1, 0}, .035f, {0, 0}}, {0, -1, 0}, M_GLASS); k.q4({{-1, 0}, .055f, {-1, 0}}, {{1, 0}, .055f, {-1, 0}}, {{1, 0}, .055f, {-1 + r, 0}}, {{-1, 0}, .055f, {-1 + r, 0}}, {0, -1, 0}, M_DARK); });
+    openSashes(w);      // bk_open0, bk_open1, bk_open2 (opensash.cpp)
     // hung sash between two narrow side lights
     part(w, "bk_tri", 3, 30, 95, 520, [](Kit& k, int l) { k.useInst = 1; const float fr = .055f; int sk = l ? 15 : 0; float y0 = -.05f; k.bx({-1, 0}, {-1, fr}, {-1, 0}, {1, 0}, y0, .06f, M_SASH, sk); k.bx({1, -fr}, {1, 0}, {-1, 0}, {1, 0}, y0, .06f, M_SASH, sk); k.bx({-1, 0}, {1, 0}, {1, -fr}, {1, 0}, y0, .06f, M_SASH, sk); k.bx({-1, 0}, {1, 0}, {-1, 0}, {-1, .07f}, y0, .06f, M_SASH, sk); k.bx({-1, 0}, {1, 0}, {0, -.03f}, {0, .03f}, -.02f, .05f, M_SASH, sk); for (float s : {-1.f, 1.f}) k.bx({s * .52f, -.055f}, {s * .52f, .055f}, {-1, 0}, {1, 0}, y0 - .01f, .06f, M_SASH, l ? 15 : 12); k.useInst = 0;
         const float e[4] = {-1, -.52f, .52f, 1}; for (int q = 0; q < 3; q++) { k.q4({{e[q], 0}, 0, {0, 0}}, {{e[q + 1], 0}, 0, {0, 0}}, {{e[q + 1], 0}, 0, {1, 0}}, {{e[q], 0}, 0, {1, 0}}, {0, -1, 0}, M_GLASS); k.q4({{e[q], 0}, .035f, {-1, 0}}, {{e[q + 1], 0}, .035f, {-1, 0}}, {{e[q + 1], 0}, .035f, {0, 0}}, {{e[q], 0}, .035f, {0, 0}}, {0, -1, 0}, M_GLASS); } });
