@@ -20,6 +20,8 @@ struct Hair {
 struct Paint { Img tone, cover; };
 // hair.cpp
 void shell(Person& s, Hair& o); void settle(Person& s, Hair& o); bool dress(Person& s, Hair& o); void roots(Person& s, const Hair& o); void shorn(Person& s, Hair& o); void layOut(Hair& o); void earsOf(const Person& s, Hair& o); void inner(const Person& s, Hair& o, bool ears); void soften(Vec<double>& g, double sigma); Img whereItGrows(const Person& s, const Hair& o); void thinOut(Hair& o, Img& alpha, const Img* seen); void growFrom(Hair& o, const Img* seen, const Img* trust); Img flowing(const Hair& o, u32 seed, int reach);
+// hair_kind.cpp
+int hairKind(const Person& s, const Hair& o, double p[8]);      // which of Hair::sort it is, or -1; after shell()
 // hair_cloth.cpp
 bool isHood(const Person& s); void clothMask(const Person& s, Hair& o); void clothOn(const Hair& o, const Img& col, const Img& low, const Img& sure, Img& syn); void clothMesh(const Hair& o, Mesh& m); void hairUnder(Person& s, const Hair& o); bool peak(const Hair& o, Mesh& m, bool near);
 // hair_tied.cpp
