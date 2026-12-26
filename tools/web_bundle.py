@@ -120,7 +120,8 @@ for k in tiers:
     size = 512 if k == 0 else 1024; name = f'pictures{size}'; low = 'half' if k == 0 else 'full'
     if name not in sets: sets[f'base-{low}'] = write(base(k == 0)); sets[name] = write(pictures(size)); sets[f'overcast-{low}'] = write(light(OVERCAST, k == 0)); sets[f'sky-{low}'] = write([('assets/light/sun_cells.pak', sun['cells'])] + list(light(SKY, k == 0)))
     now, late, near = cooked(k); sets[f'tier{k}'] = write(blocks(k, now, True)); sets[f'more{k}'] = write(list(blocks(k, late)) + list(later(size))); sets[f'near{k}'] = write(blocks(k, near), True)
-    index['tiers'][k] = [f'tier{k}', f'base-{low}', name, f'sky-{low}']; index['later'][k] = [f'overcast-{low}']; index['hour'][k] = {'suns': 'suns', 'lamps': ['lamps-half'] + (['lamps-full'] if k else [])}
+    index['tiers'][k] = [f'tier{k}', f'base-{low}', name, f'sky-{low}']; gate = f'{W}/cooked{k}/gate.txt'; index.setdefault('gate', {})[k] = [f for f in (dict.fromkeys('cooked/' + n for n in open(gate).read().split()) if os.path.exists(gate) else ()) if f in {q[0] for q in sets[f'near{k}']['files']}];      # gate: of the pieces for those who come near, the ones that the first picture shows
+    index['later'][k] = [f'overcast-{low}']; index['hour'][k] = {'suns': 'suns', 'lamps': ['lamps-half'] + (['lamps-full'] if k else [])}
 # interiors: their plans are in the cooked world, their packs are brought when somebody comes near (needInside in web/loader.js)
 def pack(f): return lambda: (PLAIN, open(f'{R}/assets/inside/{f}', 'rb').read(), None, ONCE)
 sets['inside'] = write([(f'inside/{f[:-4]}', pack(f)) for f in sorted(os.listdir(f'{R}/assets/inside')) if f.endswith('.pak')], True)

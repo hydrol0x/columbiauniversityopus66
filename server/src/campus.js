@@ -8,7 +8,7 @@ import { Refusal, RESULT_MOST, checkFace, checkFault, checkLook, checkName, chec
 const OTHERS = 1500;                  // how many of those who are not here a newcomer is told of
 const WAITING = 500, WAITING_EACH = 150;     // sockets that have not said who they are, and how many of them from one address
 const BODY_MOST = 300 * 1024, TEXT_MOST = 2048, ANY_MOST = 65536;
-const START = [0, -98, 29.1, 1.5708];      // College Walk, looking at Low Library: where somebody is who never set foot on the campus
+const START = [0, -98, 41.6, 1.5708];      // College Walk, looking at Low Library: where somebody is who never set foot on the campus
 const ROOM = 4.5e9;                   // bytes; the free plan has 5 GB in all
 const DAY = 86400, STRANGERS = 2, A_WHILE = 30;      // days: after how many an account is forgotten that never came to the campus, and how long everybody is kept even when there is no room left
 

@@ -23,6 +23,7 @@ if [ -z "$SKIPCOOK" ]; then
   for t in ${TIERS:-0 1 2}; do build/morningside --tex 128 --cooked build-web/cooked3 --cook build-web/cooked "$t"; done      # one program after the other: none needs more than one tier takes
 fi
 for d in build-web/cooked[012]; do if [ -d $d ] && [ -f assets/world/seen.blk ]; then cp assets/world/seen.blk $d/; fi; done      # what can be seen from where: the same for all of them (src/sight.cpp)
+echo "gate golden 0 -98 1.7 90 2 62" > build-web/gate_view.txt; for t in 0 1 2; do d=build-web/cooked$t; if [ -d $d ] && { [ ! -f $d/gate.txt ] || [ $d/world.blk -nt $d/gate.txt ]; }; then NEARLIST=$d/gate.txt build/morningside --tier $t --cooked $d --tex 128 --size 320 180 --frames 2 --shots build-web/gate_view.txt build-web/gate_view > /dev/null; fi; done      # which pieces the first picture shows
 python3 tools/web_bundle.py
 tools/fetch_vision.sh web/vision; [ web/bodies/7.bin -nt assets/person/cast.bin ] && [ web/bodies/7.bin -nt tools/person/web_bodies.py ] || python3 tools/person/web_bodies.py web/bodies      # what avatar.js finds a face with, and the bodies for its portraits: both belong to web/ and are copied with it
 (cd web && tar cf - --exclude=./dev --exclude=./test .) | tar xf - -C build-web/site      # the page

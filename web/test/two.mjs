@@ -1,6 +1,6 @@
 // Two visitors in two browsers with the real engine and the real server, from the door to the end: each sees the other in the right place, one leaves and walks on as an NPC, comes back, the server goes away and returns, a character is deleted. Slow without a graphics card (ten to fifteen minutes) and it takes 7 GB: look at the pictures too.
 //   tools/publish.sh --out DIR --server http://localhost:8791/
-//   NODE_PATH=$(npm root -g) node web/test/two.mjs DIR OUT [--tiers 00] [--photo FILE] [--rooms]      --tiers: that of the first and of the second visitor; the second one makes a character from the photo; --rooms: they meet in Low Library instead, one goes out and comes back, leaves in there and is seen walking away from the door
+//   NODE_PATH=$(npm root -g) node web/test/two.mjs DIR OUT [--tiers 00] [--photo FILE] [--rooms]      --tiers: that of the first and of the second visitor; the second one makes a character from the photo; --houses low_in,kent_in: one visitor alone walks these ways of tests/walks.txt, in by the door, and is seen in the room (or `ten`); --rooms: they meet in Low Library instead, one goes out and comes back, leaves in there and is seen walking away from the door
 import { createRequire } from 'node:module'; import http from 'node:http'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { spawn } from 'node:child_process'; import { fileURLToPath } from 'node:url';
 const { chromium } = createRequire(path.join(process.env.NODE_PATH || '/usr/lib/node_modules', 'x.js'))('playwright'), args = process.argv.slice(2), value = (n, d) => { const i = args.indexOf('--' + n); return i < 0 ? d : args[i + 1]; }, [DIR, OUT] = args, TIERS = value('tiers', '00'), PHOTO = value('photo'), ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const t0 = Date.now(), say = (...a) => console.log(((Date.now() - t0) / 1000).toFixed(1).padStart(6), ...a.map(v => typeof v === 'string' ? v : JSON.stringify(v))), sleep = ms => new Promise(r => setTimeout(r, ms)); let good = 0, bad = 0; const ok = (is, what, ...more) => { is ? good++ : bad++; say(is ? 'ok  ' : 'FAIL', what, ...more); }; fs.mkdirSync(OUT, { recursive: true });
@@ -40,9 +40,23 @@ async function rooms(a, b) {      // Low Library: the floor of the vestibule at 
   await a.p.reload(); await a.p.waitForSelector('#back:not([hidden])'); await a.p.click('#reenter'); await a.on(); await a.frames(6); sa = await a.state(); ok(outside(sa), 'also after the page was loaded again', info(sa)); await a.shot('low-a-back'); ok(!await gl(a) && !await gl(b), 'no error of WebGL');
 }
 
+// one visitor goes into houses by their doors, along ways of tests/walks.txt, and stands in the room
+const TEN = 'low_in,butler_in,lerner_in,kent_in,chapel_in,ham_in+ham_stair,havemeyer_in+havemeyer_aisle,uris_in,riverside_in,pupin_hall';
+async function houses(a, which) {
+  const W = Object.fromEntries(fs.readFileSync(path.join(ROOT, 'tests/walks.txt'), 'utf8').split('\n').filter(l => l.startsWith('route ')).map(l => l.split(/\s+/)).map(q => [q[1], { from: q.slice(2, 5).map(Number), to: q.slice(5, 8).map(Number), legs: q.slice(8).filter(Boolean).map(l => l.split(':').map(Number)) }])); W.chapel_in ||= { from: [60.6, -.3, 46], to: [80, -.3, 46.55], legs: [[0, 19.4]] };
+  const said = []; a.p.on('console', m => { if (/^inside /.test(m.text())) said.push(m.text()); }); const heap = () => a.p.evaluate(() => Math.round(morningside.engine.HEAPU8.length / 1048576));
+  for (let k = 0; k < 20 && (await a.state()).camera > 0; k++) { await a.p.mouse.wheel(0, -120); await a.frames(1); }
+  for (const w of (which === 'ten' ? TEN : which).split(',')) { const t = Date.now(), ways = w.split('+').map(n => W[n]), [x, y] = ways[0].from, name = w.split('_')[0]; said.length = 0; try {
+      await a.p.evaluate(q => morningside.engine._web_pose(...q), [x, y, ways[0].legs[0][0]]); await a.look(ways[0].legs[0][0] * Math.PI / 180); for (let k = 0; k < 200 && !said.some(s => / ready/.test(s)); k++) { await a.frames(2); await sleep(400); } await a.frames(20); await a.shot(`${name}-door`);
+      let s = await a.state(); for (const q of ways) for (const [deg, far] of q.legs) { const r = deg * Math.PI / 180, s0 = await a.state(), on = v => (v.x - s0.x) * Math.cos(r) + (v.y - s0.y) * Math.sin(r); s = await walk(a, r, v => on(v) >= far - .12, 900); if (on(s) < far - .8) throw Error(`stuck on the way ${deg}:${far}, after ${on(s).toFixed(2)} m at ${s.x.toFixed(2)} ${s.y.toFixed(2)} ${s.z.toFixed(2)}`); }
+      await a.frames(30); s = await a.state(); await a.shot(`${name}-room`); await a.look(s.view + 2.2); await a.frames(12); await a.shot(`${name}-round`); const to = ways.at(-1).to; ok(Math.abs(s.z - to[2]) < .6 && Math.hypot(s.x - to[0], s.y - to[1]) < 2.5, `in by the door: ${w}`, { x: +s.x.toFixed(1), y: +s.y.toFixed(1), z: +s.z.toFixed(2) }, said.join(' | '), 'heap', await heap(), 'MB', Math.round((Date.now() - t) / 1000), 's');
+    } catch (e) { await a.shot(`${name}-stuck`); ok(false, w, e.message.slice(0, 200), said.join(' | ')); } }
+  ok(!await gl(a), 'no error of WebGL');
+}
+
 try {
   await up(); browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-gpu-watchdog', '--disable-background-timer-throttling', '--disable-renderer-backgrounding'] });
-  const a = await visitor('Alexander', 'cc', 'man', TIERS[0]); ok((await a.state()).camera > 2.5, 'one begins seeing oneself from outside'); const b = await visitor('Beatrice', 'barnard', PHOTO ? 'own' : 'woman', TIERS[1]);
+  const a = await visitor('Alexander', 'cc', 'man', TIERS[0]); ok((await a.state()).camera > 2.5, 'one begins seeing oneself from outside'); if (value('houses')) { await houses(a, value('houses')); throw null; } const b = await visitor('Beatrice', 'barnard', PHOTO ? 'own' : 'woman', TIERS[1]);
   if (args.includes('--rooms')) { await rooms(a, b); throw null; }
   // ---- face to face
   const sb = await b.state(); await a.p.evaluate(p => morningside.engine._web_pose(p.x + .5, p.y + 1.9, -105), sb); await a.frames(3); const sa = await a.state(); await b.look(Math.atan2(sa.y - sb.y, sa.x - sb.x)); await a.look(Math.atan2(sb.y - sa.y, sb.x - sa.x)); await a.frames(4); await b.frames(4);

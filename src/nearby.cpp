@@ -15,6 +15,7 @@
 void pieceArk(Ark& a, int shelf, std::vector<Vtx>& v, std::vector<uint64_t>& e, std::vector<uint32_t>& i);
 struct Rooms { size_t things, squares; };      // megabytes
 static const Rooms ROOM[3] = {{140, 110}, {260, 260}, {460, 520}};      // beyond them goes what is not needed at once
+static int shelfOf(uint8_t kind) { return kind >> 2 == 4 ? 0 : kind; }      // the few pieces cut out of shells lie with the parts that mix materials
 void Near::ark(Ark& a) { a(square, reach, thing, pack, serves); }
 // A cell shows its full version, or the light one, or nothing: then a far square stands there
 template <class C> static void showCell(const Near& N, C& cells, size_t c) { const int f = N.full[c], l = N.light[c], s = f >= 0 && N.have[0][size_t(f)] ? f : l >= 0 && N.have[0][size_t(l)] ? l : -1; cells[c].first = s < 0 ? 0 : N.square[size_t(s)].from; cells[c].last = s < 0 ? 0 : N.square[size_t(s)].to; }
@@ -70,6 +71,9 @@ static bool here([[maybe_unused]] const std::string& f) {      // in a browser t
     return true;
 #endif
 }
+// NEARLIST=FILE: which files the first picture waits for, one name a line, in the order in which they are read. tools/web_build.sh asks at the gate and lays the list beside the world, and web/loader.js fetches them right after what
+// everybody needs, instead of a few at a time as the engine comes to ask for them
+static void needed(int s, size_t k) { static const char* to = getenv("NEARLIST"); static FILE* f = to ? fopen(to, "w") : nullptr; if (f) fprintf(f, "%s\n", Near::name(s, k).c_str()), fflush(f); }
 // A version has come or gone: its model shows another one, and so does the one that this stands in for
 void Renderer::shown(size_t k) { showThing(nearby, pg, thingAt, seats, k); if (const int q = nearby.leads[k]; q >= 0) showThing(nearby, pg, thingAt, seats, size_t(q)); }
 void Renderer::letGo(int s, size_t k) {
@@ -89,7 +93,7 @@ bool Renderer::stepNearby(const Camera& c, int most) {
         const auto& D = N.away[0]; want.clear(); for (size_t k = 0; k < D.size(); k++) if (!N.have[0][k] && D[k] < Near::MORE && N.square[k].ni) want.push_back({D[k], int(k)}); std::sort(want.begin(), want.end());
         for (auto& w : want) {
             const size_t k = size_t(w.second); auto& q = N.square[k]; const std::string f = dir + Near::name(0, k); const bool must = q.light ? q.gate != 0 : w.first < 22 - N.reach;      // the others may be late: a far square stands there until then
-            if (!here(f)) { all &= !must; continue; } if (most-- <= 0) { all &= !must; break; }
+            if (!here(f)) { all &= !must; continue; } if (most-- <= 0) { all &= !must; break; } if (must) needed(0, k);
             Ark a; a.out = false; a.tier = webTier; v.clear(); e.clear(); i.clear(); if (readFile(f, a.d)) pieceArk(a, 0, v, e, i); if (!a.good || v.size() != q.nv || i.size() != q.ni) { fprintf(stderr, "%s is missing or damaged\n", f.c_str()); q.ni = 0; continue; }
             sortSquare(size_t(q.from), size_t(q.to), v, e, i); if (gCan.shares) shareSquare(size_t(q.from), size_t(q.to), v, i), settleShares(), turnTriangles(i.data(), i.size()); auto& at = squareAt[k]; at.clear(); bool well = true; size_t from = 0;
             for (int c0 = q.from, c1 = c0; c0 < q.to && well; c0 = c1) {      // of a square with very many corners a stretch of its runs at a time
@@ -111,10 +115,10 @@ bool Renderer::bringThings(vec3 eye, int most) {
         for (size_t t = 0; t < rank.size(); t++) if (!N.have[1][t] && N.thing[t].ni) { float& x = first[size_t(N.thing[t].pack)]; x = std::min(x, rank[t]); }
         want.clear(); for (size_t p = 0; p < first.size(); p++) if (first[p] < MARGIN[tierNow()].ask) want.push_back({first[p], int(p)}); std::sort(want.begin(), want.end());
         for (auto& w : want) {
-            const size_t p = size_t(w.second); const std::string f = dir + Near::name(1, p); if (!here(f)) { all &= !must[p]; continue; } if (most-- <= 0) { for (size_t q = size_t(&w - want.data()); q < want.size(); q++) all &= !must[size_t(want[q].second)]; return all; } std::vector<uint8_t> file; readFile(f, file);
+            const size_t p = size_t(w.second); const std::string f = dir + Near::name(1, p); if (!here(f)) { all &= !must[p]; continue; } if (most-- <= 0) { for (size_t q = size_t(&w - want.data()); q < want.size(); q++) all &= !must[size_t(want[q].second)]; return all; } if (must[p]) needed(1, p); std::vector<uint8_t> file; readFile(f, file);
             for (int t = N.pack[p].first; t < N.pack[p].second; t++) {
                 auto& T = N.thing[size_t(t)]; if (N.have[1][size_t(t)] || !T.ni || rank[size_t(t)] > MARGIN[tierNow()].ask + 5) continue; Ark a; a.out = false; a.tier = webTier; v.clear(); e.clear(); i.clear(); if (size_t(T.at) + T.size <= file.size()) a.d.assign(file.begin() + std::ptrdiff_t(T.at), file.begin() + std::ptrdiff_t(T.at + T.size)), pieceArk(a, 1, v, e, i); else a.good = false; if (!a.good || v.size() != T.nv || i.size() != T.ni) { fprintf(stderr, "%s is missing or damaged\n", f.c_str()); T.ni = 0; continue; }
-                const size_t k = size_t(T.k); const uint32_t had = pg[k].count[0] + pg[k].count[1] + pg[k].count[2]; if (gCan.shares) shareThing(k, v, i), turnTriangles(i.data(), i.size()); Slabs::things(v.data(), v.size(), mesh); if (!stock->put(thingAt[size_t(t)], mesh, i.data(), uint32_t(i.size()), kindP[k])) { fprintf(stderr, "no room for a thing\n"); return true; } seats[size_t(t)] = mesh.seat; N.have[1][size_t(t)] = 1; shown(k);
+                const size_t k = size_t(T.k); const uint32_t had = pg[k].count[0] + pg[k].count[1] + pg[k].count[2]; if (gCan.shares) shareThing(k, v, i), turnTriangles(i.data(), i.size()); Slabs::things(v.data(), v.size(), mesh); if (!stock->put(thingAt[size_t(t)], mesh, i.data(), uint32_t(i.size()), shelfOf(kindP[k]))) { fprintf(stderr, "no room for a thing\n"); return true; } seats[size_t(t)] = mesh.seat; N.have[1][size_t(t)] = 1; shown(k);
                 if (!had && world->protos[k].shadow) for (auto& r : pg[k].r) if (boxDist(eye, r.lo, r.hi) < 900) spoil(r.lo, r.hi); }      // nothing had cast a shadow there
         }
         // Meshes come and go in all sizes, and in time the slabs would be half empty: when there is nothing else to do what lies in the emptiest one is read once more into the others
@@ -123,6 +127,6 @@ bool Renderer::bringThings(vec3 eye, int most) {
             if (slab >= 0) { while (at < N.thing.size() && !(N.have[1][at] && int(Slabs::slabOf(thingAt[at].at)) == slab)) at++; if (at == N.thing.size()) { if (!moved) leave.resize(std::max(leave.size(), size_t(slab) + 1), 0), leave[size_t(slab)] = turn + 1800, slab = -1; at = 0; moved = 0; return all; }
                 const auto& P = N.pack[size_t(N.thing[at].pack)]; const std::string f = dir + Near::name(1, size_t(N.thing[at].pack)); if (!here(f)) return all; std::vector<uint8_t> file; readFile(f, file); at = size_t(P.second); stock->avoid = slab; for (int q = P.first; q < P.second; q++) {
                     const auto& T = N.thing[size_t(q)]; auto& was = thingAt[size_t(q)]; if (!N.have[1][size_t(q)] || int(Slabs::slabOf(was.at)) != slab || size_t(T.at) + T.size > file.size()) continue; Ark a; a.out = false; a.d.assign(file.begin() + std::ptrdiff_t(T.at), file.begin() + std::ptrdiff_t(T.at + T.size)); v.clear(); e.clear(); i.clear(); pieceArk(a, 1, v, e, i); if (!a.good || v.size() != T.nv || i.size() != T.ni) continue;
-                    if (gCan.shares) turnTriangles(i.data(), i.size()); Slabs::things(v.data(), v.size(), mesh); Slabs::Spot now; if (!stock->put(now, mesh, i.data(), uint32_t(i.size()), kindP[size_t(T.k)])) continue; stock->drop(was); was = now; seats[size_t(q)] = mesh.seat; shown(size_t(T.k)); moved++; } stock->avoid = -1; } }
+                    if (gCan.shares) turnTriangles(i.data(), i.size()); Slabs::things(v.data(), v.size(), mesh); Slabs::Spot now; if (!stock->put(now, mesh, i.data(), uint32_t(i.size()), shelfOf(kindP[size_t(T.k)]))) continue; stock->drop(was); was = now; seats[size_t(q)] = mesh.seat; shown(size_t(T.k)); moved++; } stock->avoid = -1; } }
         return all; }
 }
