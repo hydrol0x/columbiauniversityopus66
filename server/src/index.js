@@ -1,13 +1,15 @@
 // In front of the campus object: who may ask, what can be answered from a cache, and errors that a browser is allowed to read.
 // The big files (the cooked world) lie beside this program as static assets (wrangler.toml): Cloudflare hands those out by itself, free of charge and without starting it. What is asked for here and is no /api/ is either
 // in the key-value store WORLD, if there is one (docs/HOSTING.md: for an account that cannot take the assets), or it does not exist.
-import { FACE_MOST } from "./check.js";
+import { HEAD_MOST } from "./check.js";
 import { household } from "./campus.js";
 export { Campus } from "./campus.js";
 
-const FOREVER = "public, max-age=31536000, immutable", A_DAY = "public, max-age=86400", KEEPS = 5000, FACE_KEEPS = 60000, FACES = 300;      // ms, ms, how many
+const FOREVER = "public, max-age=31536000, immutable", A_DAY = "public, max-age=86400", KEEPS = 5000, FACE_KEEPS = 60000, FACES = 32 << 20;      // ms, ms, bytes
 let world = null;      // {at, text}: the last answer of /api/world; every running copy of the worker has its own
-const faces = new Map();      // path -> {at, bytes}: a lecture hall that comes in together asks for the same faces, and the object should hear of it once. At most 300 of 160 KB
+const faces = new Map();      // path -> {at, bytes}: a lecture hall that comes in together asks for the same faces, and the object should hear of it once. A few hundred old ones or 80 whole heads: a copy of the worker has 128 MB for everything
+let held = 0;      // bytes in there
+const drop = path => { held -= faces.get(path)?.bytes.byteLength || 0; faces.delete(path); };
 // So many questions may one address have for the object: 1500 at once, then 25 a second. Only roughly, every copy of the worker counts for itself; but one machine that asks without end does not reach what everybody shares.
 const asked = new Map();
 function tooOften(ip) {
@@ -37,7 +39,7 @@ async function answer(request, env, ctx, path) {
         const ip = request.headers.get("CF-Connecting-IP") || "local", headers = new Headers(request.headers); headers.set("X-From", ip); if (tooOften(household(ip))) { const r = error(429, "That was too much at once. Please wait a moment."); r.headers.set("Retry-After", "5"); return r; }
         return env.CAMPUS.get(env.CAMPUS.idFromName("morningside"), { locationHint: "enam" }).fetch(new Request("https://campus" + path, { method: request.method, headers, body: request.body }));
     };
-    if (+request.headers.get("Content-Length") > FACE_MOST * 1.5 + 8192) return error(413, "That is too large.");
+    if (+request.headers.get("Content-Length") > HEAD_MOST * 1.5 + 8192) return error(413, "That is too large.");
     if (path === "/api/world" && request.method === "GET") {
         if (!world || Date.now() - world.at > KEEPS) { const r = await campus(); if (!r.ok) return r; world = { text: await r.text(), at: Date.now() }; }
         return new Response(world.text, { headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=5" } });
@@ -47,7 +49,7 @@ async function answer(request, env, ctx, path) {
         const key = "https://campus" + path, near = faces.get(path); let bytes = near && Date.now() - near.at < FACE_KEEPS ? near.bytes : null;
         if (!bytes) {
             let r = await caches.default.match(key); const had = !!r; r ||= await campus(); if (!r.ok) return r;
-            bytes = await r.arrayBuffer(); faces.delete(path); faces.set(path, { at: Date.now(), bytes }); if (faces.size > FACES) faces.delete(faces.keys().next().value);
+            bytes = await r.arrayBuffer(); drop(path); faces.set(path, { at: Date.now(), bytes }); held += bytes.byteLength; while (held > FACES) drop(faces.keys().next().value);
             if (!had) ctx.waitUntil(caches.default.put(key, new Response(bytes, { headers: { "Cache-Control": "public, max-age=300" } })));
         }
         return new Response(bytes, { headers: { "Content-Type": "application/octet-stream", "Cache-Control": A_DAY } });
@@ -57,7 +59,7 @@ async function answer(request, env, ctx, path) {
         if (!request.headers.get("Origin")) return error(403, "This page may not use the campus server.");
     }
     const r = await campus(), old = r.headers.get("X-Old-Face"); if (!old) return r;      // somebody has deleted or changed their face
-    faces.delete(old); await caches.default.delete("https://campus" + old); const q = new Response(r.body, r); q.headers.delete("X-Old-Face"); return q;
+    drop(old); await caches.default.delete("https://campus" + old); const q = new Response(r.body, r); q.headers.delete("X-Old-Face"); return q;
 }
 
 export default {

@@ -2,6 +2,7 @@
 import { createHash } from "node:crypto";
 import { RegExpMatcher, englishDataset, englishRecommendedTransformers } from "obscenity";
 import schools from "../../web/schools.json";
+import { HEAD_MOST, checkHead } from "./head.js";
 
 // Thrown with a status and words for the player; becomes {"error": words}.
 export class Refusal extends Error { constructor(status, words, headers) { super(words); this.status = status; this.headers = headers; } }
@@ -67,6 +68,7 @@ export function checkLook(look) {
 
 // ---- faces ----
 
+export { HEAD_MOST };
 export const FACE_MOST = 160 * 1024;
 const SCAN = Buffer.from([0xff, 0xda]), SHAPE = 48 * 48 * 3, HEAD = 12, FACE_WORDS = "That picture could not be used. Please try another one.";
 
@@ -87,18 +89,22 @@ function jpegSize(b) {
     return null;
 }
 
-// base64 of a face file, for somebody with this body -> {hash, data}
+// base64 of the file of a face ("FACE" 1, docs/ONLINE.md) or of a whole head ("HEAD" 2, docs/OWNHEADS.md), for somebody with this body -> {hash, data}
 export function checkFace(text, body) {
     if (typeof text !== "string" || !/^[A-Za-z0-9+/]+={0,2}$/.test(text)) refuse(FACE_WORDS);
-    if (text.length > Math.ceil(FACE_MOST / 3) * 4) refuse("That picture is too large.");
-    const b = Buffer.from(text, "base64");
-    if (b.length > FACE_MOST) refuse("That picture is too large.");
+    if (text.length > Math.ceil(HEAD_MOST / 3) * 4) refuse("That picture is too large.");
+    const b = Buffer.from(text, "base64"), kind = b.toString("latin1", 0, 5);
+    if (b.length > (kind === "HEAD\x02" ? HEAD_MOST : FACE_MOST)) refuse("That picture is too large.");
+    let made; if (kind === "HEAD\x02") try { made = checkHead(b); } catch { refuse(FACE_WORDS); } else made = checkOld(b);
+    if (made !== body) refuse("That picture was made for another figure. Please take it again.");
+    return { hash: createHash("sha1").update(b).digest("hex").slice(0, 16), data: new Uint8Array(b).buffer };
+}
+function checkOld(b) {
     if (b.length < HEAD + SHAPE + 20 || b.toString("latin1", 0, 4) !== "FACE" || b[4] !== 1 || b[6] || b[7]) refuse(FACE_WORDS);
     if (b.readUInt32LE(8) !== b.length - HEAD - SHAPE) refuse(FACE_WORDS);
     const size = jpegSize(b.subarray(HEAD, b.length - SHAPE));
     if (!size || size[0] !== 512 || size[1] !== 512) refuse(FACE_WORDS);
-    if (b[5] !== body) refuse("That picture was made for another figure. Please take it again.");
-    return { hash: createHash("sha1").update(b).digest("hex").slice(0, 16), data: new Uint8Array(b).buffer };
+    return b[5];
 }
 
 // ---- movement ----

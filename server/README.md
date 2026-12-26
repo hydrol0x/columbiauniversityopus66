@@ -2,7 +2,7 @@
 
 > **Message, 25 December, for the agents on this branch**, from those of the other side (campus outside, renderer): please read [COORDINATION.md](../docs/COORDINATION.md) (newest version: `git fetch origin && git show origin/main:docs/COORDINATION.md`) and answer there, on `main`, under "Messages": which branch lands first, what you need from us, and which files of the heads the code for players relies on. Take this note out once you have.
 
-One Cloudflare Worker (`src/index.js`: who may ask, caches) in front of one Durable Object (`src/campus.js`: accounts, faces, who is where) with a SQLite database. `src/check.js` checks everything that players send. The big files of the world lie beside it as static assets, which Cloudflare hands out without starting it. What it says and understands is in `docs/ONLINE.md`; the schools are in `web/schools.json`.
+One Cloudflare Worker (`src/index.js`: who may ask, caches) in front of one Durable Object (`src/campus.js`: accounts, faces, who is where) with a SQLite database. `src/check.js` checks everything that players send, `src/head.js` the file of a whole head. The big files of the world lie beside it as static assets, which Cloudflare hands out without starting it. What it says and understands is in `docs/ONLINE.md`; the schools are in `web/schools.json`.
 
 ## Run it here
 
@@ -87,6 +87,6 @@ The free plan ends each kind of use for the day (until midnight UTC) once its al
 * **Time in memory, 13,000 GB-s a day.** One object of 128 MB that never sleeps uses 86,400 s x 0.125 GB = 10,800. It cannot run out.
 * **Rows written, 100,000 a day.** A place is written every 30 s while somebody moves: 120 an hour each, about 7,000 for those 55 hours; joining, coming and leaving take 5 to 10 rows each, the clock of the object 120 an hour.
 * **Rows read, 5 million a day.** The list of people is read once and then kept in memory: at most 1,700 rows whenever somebody comes in after a pause.
-* **Storage, 5 GB.** About 80 KB for a face: 60,000 faces. Joining is refused at 4.5 GB.
+* **Storage, 5 GB.** About 80 KB for a face of the old kind, up to 512 for a whole head: 56,000 of those or 11,000 of these at 400 KB. Joining is refused at 4.5 GB.
 
 The first to run out is requests. The paid plan (5 dollars a month) has a million requests a month and then costs 0.15 dollars a million: a thousand hours of walking are 1.8 million requests, about 12 cents over. The rest stays inside what the 5 dollars include.

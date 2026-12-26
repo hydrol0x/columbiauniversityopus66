@@ -78,16 +78,17 @@ export function formOut(name, ranges, { step = STEP, uvBits = 13 } = {}) {
     for (let c = 0; c < 3; c++, o += m * 2) out16(raw, o, m, tri, 3, c, 1);
   } return { raw, origin, step, corners, triangles };
 }
-export function formIn(raw, { corners, triangles, origin, step, size }) {
+// `bare`: only p, skull, piece and tri, which is all that the server looks at.
+export function formIn(raw, { corners, triangles, origin, step, size }, bare = false) {
   if (raw.length !== size) bad('corners'); let o = 0; const ranges = [];
   for (let k = 0; k < 3; k++) {
-    const n = corners[k], m = triangles[k], at = new Int16Array(n * 3), slope = new Int8Array(n * 2), uv16 = new Uint16Array(n * 2), skull = new Uint16Array(n), tint = new Uint8Array(n * 3), piece = new Uint8Array(n), tri = new Uint16Array(m * 3), p = new Float32Array(n * 3), nn = new Float32Array(n * 3), uv = new Float32Array(n * 2);
-    const get = (f, v, stride) => { const wide = f === in16 ? 2 : 1; for (let c = 0; c < stride; c++, o += n * wide) f(raw, o, n, v, stride, c, 2); };
+    const n = corners[k], m = triangles[k], full = bare ? 0 : n, at = new Int16Array(n * 3), slope = new Int8Array(full * 2), uv16 = new Uint16Array(full * 2), skull = new Uint16Array(n), tint = new Uint8Array(full * 3), piece = new Uint8Array(n), tri = new Uint16Array(m * 3), p = new Float32Array(n * 3), nn = new Float32Array(full * 3), uv = new Float32Array(full * 2);
+    const get = (f, v, stride) => { const wide = f === in16 ? 2 : 1; for (let c = 0; c < stride; c++, o += n * wide) if (v.length) f(raw, o, n, v, stride, c, 2); };
     get(in16, at, 3); get(in8, slope, 2); get(in16, uv16, 2); get(in16, skull, 1); get(in8, tint, 3); get(in8, piece, 1);
     for (let c = 0; c < 3; c++, o += m * 2) in16(raw, o, m, tri, 3, c, 1);
     for (let i = 0; i < tri.length; i++) if (tri[i] >= n) bad('triangles');
     for (let i = 0, j = 0; i < n; i++, j += 3) {
-      if (skull[i] >= CORNERS || piece[i] > 3) bad('corners'); p[j] = at[j] * step + origin[0]; p[j + 1] = at[j + 1] * step + origin[1]; p[j + 2] = at[j + 2] * step + origin[2]; uv[i * 2] = uv16[i * 2] / 65535; uv[i * 2 + 1] = uv16[i * 2 + 1] / 65535;
+      if (skull[i] >= CORNERS || piece[i] > 3) bad('corners'); p[j] = at[j] * step + origin[0]; p[j + 1] = at[j + 1] * step + origin[1]; p[j + 2] = at[j + 2] * step + origin[2]; if (bare) continue; uv[i * 2] = uv16[i * 2] / 65535; uv[i * 2 + 1] = uv16[i * 2 + 1] / 65535;
       let x = Math.max(-1, slope[i * 2] / 127), y = Math.max(-1, slope[i * 2 + 1] / 127); const z = 1 - Math.abs(x) - Math.abs(y); if (z < 0) { x += x < 0 ? -z : z; y += y < 0 ? -z : z; } const l = 1 / Math.sqrt(x * x + y * y + z * z); nn[j] = x * l; nn[j + 1] = y * l; nn[j + 2] = z * l;
     } ranges.push({ p, n: nn, uv, skull, tint, piece, tri });
   } return ranges;
