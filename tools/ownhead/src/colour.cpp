@@ -34,6 +34,7 @@ void colour(Person& s) {
     // which pixels of the photograph are skin
     Img sk(N, N), jump; { Img z0 = s.z; for (float& v : z0.a) if (v > 9) v = 0; Img a = dilate(s.z, 3, 3), b = erode(z0, 3, 3); jump = Img(N, N); for (size_t i = 0; i < jump.n(); i++) jump.a[i] = a.a[i] - b.a[i] > .010f; int r = std::max(2, (int)(W * .010)); jump = gauss(dilate(jump, 2 * r + 1, 2 * r + 1), r * .6); }
     Img brow = browMask(s); for (size_t i = 0; i < sk.n(); i++) { const float* m = &s.mask.a[i * 6]; float bz = s.bz.a[i]; sk.a[i] = bare ? clamp(m[3] + m[2] + m[1], 0.f, 1.f) : std::min(clamp(m[3] + m[2] + m[1] * bz - .5f * m[1] * (1 - bz), 0.f, 1.f), 1 - clamp(s.hair.a[i] * 1.2f - .15f, 0.f, 1.f) * (1 - std::max(brow.a[i], bz))); } { int r = std::max(3, (int)(W * .022)); sk = gauss(erodeRound(sk, r), r * .5); }
+    { Img g = glassMask(s); for (size_t i = 0; i < sk.n(); i++) sk.a[i] *= 1 - g.a[i]; }      // no frame, nor its shadow, nor what lenses mirror
     s.gap = std::hypot(s.p[13][0] - s.p[14][0], s.p[13][1] - s.p[14][1]) / W; if (s.gap > .012 && !s.smile) { Img mo = region(s, INNER, 20, false); int d = std::max(1, (int)(W * .012)); mo = gauss(dilate(mo, 2 * d + 1, 2 * d + 1), d * .5); for (size_t i = 0; i < sk.n(); i++) sk.a[i] = std::min(sk.a[i], 1 - mo.a[i]); }
     // the photograph in the picture places
     Img c(S, S, 3), cs(S, S), seen(S, S), sees(S, S), nc(S, S, 3); Vec<V3> U(n2); Img skj = sk; for (size_t i = 0; i < sk.n(); i++) skj.a[i] *= 1 - jump.a[i];

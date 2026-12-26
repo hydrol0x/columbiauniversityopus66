@@ -54,11 +54,11 @@ def bin_of(o):
 VT3 = '''#version 330
 in vec3 p,n; in vec2 u; in vec3 c; in float k; uniform mat4 M; out vec3 P,N,K; out vec2 U; flat out float I; void main(){ P=p; N=n; U=u; K=c; I=k; gl_Position=M*vec4(p,1.); }'''
 FT3 = '''#version 330
-in vec3 P,N,K; in vec2 U; flat in float I; uniform int mode; uniform sampler2D C,SH; uniform vec4 lens; uniform vec3 eye,Ld,Lc,sky,ground,fill,Fd; uniform mat4 LM; uniform float cloth; out vec4 o;
+in vec3 P,N,K; in vec2 U; flat in float I; uniform int mode; uniform sampler2D C,SH; uniform vec4 lens; uniform vec3 eye,Ld,Lc,sky,ground,fill,Fd; uniform mat4 LM; uniform float cloth,metal; out vec4 o;
 float ign(vec2 p){ return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715)))); }
 float shadow(vec3 p){ vec4 q=LM*vec4(p,1.); vec3 c=q.xyz*.5+.5; float s=0.; float a=ign(gl_FragCoord.yx)*6.283; for(int i=0;i<16;i++){ float r=sqrt((float(i)+.5)/16.)*.03,b=a+float(i)*2.39996; float z=texture(SH,c.xy+vec2(cos(b),sin(b))*r).r; s+=smoothstep(-.05,-.012,z-c.z); } return s/16.; }
-void main(){ int k=int(I+.5); vec4 c=texture(C,U); float a=k==1?min(1.,c.a*1.4):k==2?1.:c.a; if(k==3){ if(mode==2) discard; a=lens.a; } float cut=k==3?ign(gl_FragCoord.xy):.12+.76*ign(gl_FragCoord.xy); if(a<(mode==2?.5:cut)) discard; if(mode==2){ o=vec4(1); return; }
- vec3 n=normalize(N),v=normalize(eye-P); float in_=k<2&&dot(n,v)<-.12?.30:1.; if(dot(n,v)<0.) n=normalize(n-1.6*dot(n,v)*v); vec3 alb=pow(k==3?lens.rgb:c.rgb,vec3(2.2))*(k==3?vec3(1):K); float h=n.z*.5+.5; vec3 amb=mix(ground,sky,h)+fill*max(dot(n,Fd)*.6+.4,0.); float nl=k<2?clamp((dot(n,Ld)+.35)/1.35,0.,1.):max(dot(n,Ld),0.); vec3 r=alb*(amb+Lc*nl*mix(.45,1.,k<2?shadow(P+n*.004):1.))*in_; if(k<2) r+=(1.-cloth)*in_*.018*(Lc*pow(max(1.-abs(dot(normalize(cross(n,vec3(0,1,0))),normalize(v+Ld))),0.),12.))*.5; else { vec3 hh=normalize(v+Ld); r+=(.04+.4*pow(1.-max(dot(n,v),0.),5.))*(Lc*pow(max(dot(n,hh),0.),60.)*3.+mix(ground,sky,clamp(reflect(-v,n).z*.7+.5,0.,1.))*.5); } o=vec4(r,1.); }'''
+void main(){ int k=int(I+.5); vec4 c=texture(C,U); float a=k==1?min(1.,c.a*1.4):k==2?1.:c.a; if((k==3)!=(mode==4)) discard; float cut=.12+.76*ign(gl_FragCoord.xy); if(k==3) a=1.; if(a<(mode==2?.5:cut)) discard; if(mode==2){ o=vec4(1); return; }
+ vec3 n=normalize(N),v=normalize(eye-P); float in_=k<2&&dot(n,v)<-.12?.30:1.; if(dot(n,v)<0.) n=normalize(n-1.6*dot(n,v)*v); if(k==3){ float nv=max(dot(n,v),.02),F=.018+.98*pow(1.-nv,5.); vec3 hh=normalize(v+Ld); o=vec4(F*(mix(ground,sky,clamp(reflect(-v,n).z*.7+.5,0.,1.))+Lc*pow(max(dot(n,hh),0.),900.)*40.)+pow(lens.rgb,vec3(2.2))*lens.a*.02*sky,(1.-F)*exp(-lens.a*3.2/max(.35,nv))); return; } vec3 alb=pow(c.rgb,vec3(2.2))*K; float h=n.z*.5+.5; vec3 amb=mix(ground,sky,h)+fill*max(dot(n,Fd)*.6+.4,0.); float nl=k<2?clamp((dot(n,Ld)+.35)/1.35,0.,1.):max(dot(n,Ld),0.); vec3 r=alb*(amb+Lc*nl*mix(.45,1.,k<2?shadow(P+n*.004):1.))*in_; if(k<2) r+=(1.-cloth)*in_*.018*(Lc*pow(max(1.-abs(dot(normalize(cross(n,vec3(0,1,0))),normalize(v+Ld))),0.),12.))*.5; else { vec3 hh=normalize(v+Ld); r*=1.-.85*metal; r+=(mix(vec3(.04),alb,metal)+.4*pow(1.-max(dot(n,v),0.),5.))*(Lc*pow(max(dot(n,hh),0.),60.)*3.+mix(ground,sky,clamp(reflect(-v,n).z*.7+.5,0.,1.))*mix(.5,1.4,metal)); } o=vec4(r,1.); }'''
 _p3 = None
 class Thing:
     """HAIR, BEAR or GLAS as it goes into the file, drawn simply"""
@@ -66,7 +66,7 @@ class Thing:
         global _p3
         t = get('thing', 'f8', part); s.ok = len(t) > 0
         if not s.ok: return
-        s.kind, s.flags = int(t[0]), int(t[1]); s.lens = t[2:6] / 255; w, h = int(t[6]), int(t[7]); s.p = get('p', 'f4', part, rng).reshape(-1, 3); s.n = get('n', 'f4', part, rng).reshape(-1, 3); s.uv = get('uv', 'f4', part, rng).reshape(-1, 2); s.skull = get('skull', 'u2', part, rng); s.tint = get('tint', 'u1', part, rng).reshape(-1, 3); s.piece = get('piece', 'u1', part, rng); s.tri = get('tri', 'u4', part, rng).reshape(-1, 3); s.colour = get('colour', 'u1', part).reshape(h, w, 3); s.cover = get('cover', 'u1', part).reshape(h, w); s.tris = len(s.tri)
+        s.kind, s.flags = int(t[0]), int(t[1]); s.lens = t[2:6] / 255; s.metal = t[8] / 255 if len(t) > 8 else 0.; w, h = int(t[6]), int(t[7]); s.p = get('p', 'f4', part, rng).reshape(-1, 3); s.n = get('n', 'f4', part, rng).reshape(-1, 3); s.uv = get('uv', 'f4', part, rng).reshape(-1, 2); s.skull = get('skull', 'u2', part, rng); s.tint = get('tint', 'u1', part, rng).reshape(-1, 3); s.piece = get('piece', 'u1', part, rng); s.tri = get('tri', 'u4', part, rng).reshape(-1, 3); s.colour = get('colour', 'u1', part).reshape(h, w, 3); s.cover = get('cover', 'u1', part).reshape(h, w); s.tris = len(s.tri)
         if not len(s.tri): s.ok = False; return
         c = ctx()
         if _p3 is None: _p3 = c.program(vertex_shader=VT3, fragment_shader=FT3)
@@ -74,8 +74,9 @@ class Thing:
     def shadow(s, lm): s.C.use(8); [setu(_p3, k, v) for k, v in dict(LM=lm.T, M=lm.T, C=8, mode=2).items()]; s.va.render()
     def draw(s, M, eye, l, Ld, lm, tt):
         s.C.use(8); tt.use(5)
-        for k, v in dict(M=M.T, LM=lm.T, eye=eye, Ld=Ld, Lc=np.array(l['Lc']), sky=np.array(l['sky']), ground=np.array(l['ground']), fill=np.array(l['fill']), Fd=np.array(l['Fd'], float) / np.linalg.norm(l['Fd']), C=8, SH=5, cloth=float(s.flags & 1), mode=0, lens=tuple(float(x) for x in s.lens)).items(): setu(_p3, k, v)
+        for k, v in dict(M=M.T, LM=lm.T, eye=eye, Ld=Ld, Lc=np.array(l['Lc']), sky=np.array(l['sky']), ground=np.array(l['ground']), fill=np.array(l['fill']), Fd=np.array(l['Fd'], float) / np.linalg.norm(l['Fd']), C=8, SH=5, cloth=float(s.flags & 1), metal=float(s.metal), mode=0, lens=tuple(float(x) for x in s.lens)).items(): setu(_p3, k, v)
         s.va.render()
+        if (s.piece == 3).any(): c = ctx(); c.enable(moderngl.BLEND); c.blend_func = moderngl.ONE, moderngl.SRC_ALPHA; setu(_p3, 'mode', 4); s.va.render(); c.disable(moderngl.BLEND)      # lenses: what they mirror is added, what they swallow stands in the alpha, as in shaders/ownlens.frag
     def free(s): [q.release() for q in (s.va, s.vb, s.ib, s.C)]
 VIEWS = [(0, 4), (40, 4), (-90, 4), (180, 8)]
 def draws(o, size=420, views=VIEWS, light='neutral', ss=2, own=True, rng=0, zoom=.95):
