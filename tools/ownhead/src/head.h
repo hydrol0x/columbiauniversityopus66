@@ -35,15 +35,10 @@ struct Shell {      // round the head: rows from the crown down, columns round i
     double& R(int j, int i) { return r[(size_t)j * na + i]; } V3 at(int j, int i) const { return P[(size_t)j * na + i]; }
 };
 struct Specs {      // glasses as found: a plane before the eyes (y to the own left, z up, metres in the model's measure) and one lens in it, the other is its mirror
-    bool on = false, filled = false /* the lenses are dark */, metal = false; double side[2] = {0, 0}, mean = 0; V3 O, A, U, F; double d = 0, wrap = .8, yc = 0, zc = 0, roll = 0; double cy = 0, cz = 0; Vec<double> r /* middle of the rim, by angle from outside over above */, w /* how thick it is */; struct Bar { double z, bend, w; }; Vec<Bar> bars; double hinge = 0, arm = 0 /* how high the arms are */, out = 0 /* how far outside they begin */; Img E /* the net's word in the plane, own left as right half */; double lens[3] = {0, 0, 0}, dark = 0;
-    V3 at(double y, double z, double out = 0) const;
-};
-struct Specs {      // glasses as found: a plane before the eyes (y to the own left, z up, metres in the model's measure) and one lens in it, the other is its mirror
     bool on = false, filled = false /* the lenses are dark */, metal = false; double side[2] = {0, 0}, mean = 0; V3 O, A, U, F; double d = 0, wrap = .8, yc = 0, zc = 0, roll = 0; double cy = 0, cz = 0; Vec<double> r /* middle of the rim, by angle from outside over above */, w /* how thick it is */; struct Bar { double z, bend, w, ye /* how far to each side */; }; Vec<Bar> bars; double hinge = 0, arm = 0 /* how high the arms are */, out = 0 /* how far outside they begin */; Img E /* the net's word in the plane, own left as right half */; double lens[3] = {0, 0, 0}, dark = 0, nose = 0 /* the net's word over the nose */;
     V3 at(double y, double z, double out = 0) const;
 };
 struct Person {
-    Specs specs;
     Specs specs;
     // what came in
     int N = 0; Img lin /* the framed picture in linear light */, code /* as it is, 0..1 */, ins /* 1 inside of the photograph */, mask /* 6: background, hair, body, face, clothes, others */, hair /* of the six, by itself */; double p[478][3]; std::map<std::string, float> moods;
