@@ -1,5 +1,6 @@
 // See headmath.h. Kept apart from everything else on purpose: tools/person/own/headmath.sh compiles this one file (with stb.cpp for JPEG and deflate) for the page.
 #include "headmath.h"
+#include "owncurve.h"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -141,6 +142,17 @@ Levels levels(const Pic& p, int size, bool light, bool bc, bool cover) {
 // ---- all of it for the card
 // The hair near by, strand by strand: over the shell of the file (it stays below as the dark of the depth) lie locks of some nine strands each, which run as the shell says, rise out of it and end thin; curls are coils. A few leave the outline, and short ones lie across the hairline.
 // Each strand is bound to a corner of the shell (Cooked::tie), so that clothes move both. Colours: strand.vert, strand.frag
+// The colours in the file are those of a picture on a screen. What a surface must have so that the campus shows that picture: src/owncurve.h
+V3 turnedBack(V3 c) {
+    const auto code = [](float x) { x = clamp(x, 0, 1); return x < .0031308f ? x * 12.92f : 1.055f * std::pow(x, 1 / 2.4f) - .055f; }; const auto by = [](const float* m, V3 v) { return V3{m[0] * v.x + m[1] * v.y + m[2] * v.z, m[3] * v.x + m[4] * v.y + m[5] * v.z, m[6] * v.x + m[7] * v.y + m[8] * v.z}; }; const V3 p = by(TO_CURVE, {code(c.x), code(c.y), code(c.z)}); const float l = p.x * .2126f + p.y * .7152f + p.z * .0722f; V3 o{1, 1, 1};
+    for (const float* k : {CURVES[0], CURVES[1]}) { const auto un = [&](float x) { const float v = clamp((x - l) / k[2] + l, 1e-4f, .985f); return .18f * std::pow(v * k[1] / (1 - v), 1 / k[0]); }; const V3 q = by(FROM_CURVE, {un(p.x), un(p.y), un(p.z)}); o = {o.x * std::sqrt(std::max(q.x / k[3], 1e-4f)), o.y * std::sqrt(std::max(q.y / k[3], 1e-4f)), o.z * std::sqrt(std::max(q.z / k[3], 1e-4f))}; }
+    const float top = std::max(c.x, std::max(c.y, c.z)), k = 1 - .60f * smooth(.25f, .60f, top) - .40f * smooth(.62f, .85f, top) /* near white the curve is flat, and turned round so steep that a flush became an orange patch */; const auto part = [&](float to, float was) { was = std::max(was, 1e-4f); return was * std::pow(to / was, k); }; o = {part(o.x, c.x), part(o.y, c.y), part(o.z, c.z)};
+    const float most = std::max(o.x, std::max(o.y, o.z)); return most > .85f ? o * (.85f / most) : o;      // no skin gives back more
+}
+void turnBack(Pic& p) {      // a whole picture, by a table of 33 steps a channel
+    const int N = 33; static const std::vector<uint8_t> T = [] { std::vector<uint8_t> t(size_t(N * N * N) * 3); const auto light = [](int k) { const float v = float(k) / (N - 1); return v < .04045f ? v / 12.92f : std::pow((v + .055f) / 1.055f, 2.4f); }; const auto code = [](float x) { return uint8_t(std::lround(255 * (x < .0031308f ? x * 12.92f : 1.055f * std::pow(x, 1 / 2.4f) - .055f))); }; for (int r = 0; r < N; r++) for (int g = 0; g < N; g++) for (int b = 0; b < N; b++) { const V3 o = turnedBack({light(r), light(g), light(b)}); uint8_t* q = &t[size_t((r * N + g) * N + b) * 3]; q[0] = code(o.x); q[1] = code(o.y); q[2] = code(o.z); } return t; }();
+    for (size_t k = 0; k + 3 < p.px.size(); k += 4) { int at[3], f[3]; for (int e = 0; e < 3; e++) { const int v = p.px[k + size_t(e)] * (N - 1); at[e] = std::min(v / 255, N - 2); f[e] = v - at[e] * 255; } int s[3] = {0, 0, 0}; for (int c = 0; c < 8; c++) { const int w = ((c & 4 ? f[0] : 255 - f[0]) * (c & 2 ? f[1] : 255 - f[1]) + 127) / 255 * (c & 1 ? f[2] : 255 - f[2]); const uint8_t* q = &T[size_t(((at[0] + (c >> 2)) * N + at[1] + (c >> 1 & 1)) * N + at[2] + (c & 1)) * 3]; for (int e = 0; e < 3; e++) s[e] += w * q[e]; } for (int e = 0; e < 3; e++) p.px[k + size_t(e)] = uint8_t(std::min(255, (s[e] + 32512) / 65025)); }
+}
 struct Laid { std::vector<Free> v; std::vector<uint32_t> tie, i; };
 static float curlOf(const FreePart& f, int form) {      // how much its locks bend on their way: curls have no band of sheen
     float sum = 0, len = 0; for (size_t t = 0; t + 2 < f.i[0].size(); t += 3) for (int e = 0; e < 3; e++) { const Free &p = f.v[0][f.i[0][t + size_t(e)]], &q = f.v[0][f.i[0][t + size_t((e + 1) % 3)]]; if (p.what != 1) continue; const V3 d{p.p[0] - q.p[0], p.p[1] - q.p[1], p.p[2] - q.p[2]}; sum += std::acos(clamp(dot(un(p.t), un(q.t)), -1, 1)); len += std::sqrt(dot(d, d)); }
@@ -181,7 +193,7 @@ static void strands(const FreePart& f, bool beard, float curl, V3 face /* betwee
 void cook(const Mean& m, const Head& h, bool near, bool bc, int most, Cooked& o) {
     const bool rich = most & RICH; most &= RICH - 1; o = Cooked(); const int small = bc ? 256 : 128; o.near = near; o.body = h.body; o.ready = h.ready; o.form = h.form; o.beard = h.beard; o.flags = h.hair.flags; for (int k = 0; k < 2; k++) o.pivot[k] = h.pivot[k], o.lid[k] = h.lid[k]; for (int k = 0; k < 6; k++) o.tone[k] = h.tone[k]; o.metal = h.glass.metal; o.tint = {h.glass.tint[0], h.glass.tint[1], h.glass.tint[2]}; memcpy(o.lens, h.glass.lens, sizeof o.lens);
     { std::vector<Skin> s; corners(m, h, s); if (near) o.skin.assign(s.begin(), s.begin() + m.r[0].corners); else o.skin.assign(s.begin() + m.r[1].base, s.end()); } if (near) o.shape.assign(h.own.begin(), h.own.begin() + std::min(h.own.size(), size_t(m.r[0].corners) * 16));      // the two blinks, which come first; the others are those of the mean head
-    o.colour = levels(h.colour, near ? most : small, true, bc); o.fold = levels(h.fold, near ? (bc ? 512 : 256) : small / 2, false, bc);
+    for (int k : {0, 5}) o.tone[k] = turnedBack(h.tone[k]); { Pic skin = h.colour; turnBack(skin); o.colour = levels(skin, near ? most : small, true, bc); } o.fold = levels(h.fold, near ? (bc ? 512 : 256) : small / 2, false, bc);
     const FreePart* part[3] = {&h.hair, &h.chin, &h.glass}; int side = 0; for (int k = 0; k < 2; k++) side = std::max(side, std::min(part[k]->pic.size, near ? most : small));
     for (int k = 0; k < 2; k++) if (part[k]->on() && side) { Pic p = part[k]->pic; if (!p.size) p.size = 16, p.px.assign(1024, 255); while (p.size < side) { Pic q; q.size = p.size * 2; q.px.resize(size_t(q.size) * size_t(q.size) * 4); for (int y = 0; y < q.size; y++) for (int x = 0; x < q.size; x++) memcpy(&q.px[size_t(y * q.size + x) * 4], &p.px[size_t(y / 2 * p.size + x / 2) * 4], 4); p = std::move(q); } Levels l = levels(p, side, true, bc, true); if (!o.layers) o.hair = std::move(l); else for (auto& a : l.l) o.hair.l.push_back(std::move(a)); o.layers++; }
     const float curl = curlOf(h.hair, h.form); Laid laid; uint32_t corners_ = 0; if (near) for (const FreePart* q : part) corners_ += uint32_t(q->v[0].size());

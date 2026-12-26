@@ -1,0 +1,19 @@
+#!/usr/bin/env python3
+# Writes src/owncurve.h: the numbers with which src/headmath.cpp turns the colours of a player's photograph back through the camera of the campus, and says what comes of it on the screen. A photograph has been through a camera's curve already; sent through ours as it is
+# it is bent twice: light skin bleaches, dark skin sinks. Made from the matrices of shaders/camera.glsl and the two curves of lensOf() in src/render.cpp (open sky by day; closed sky): run again when either changes. Each colour gets the geometric mean of what the two ask for, light ones a part of it (turnedBack in src/headmath.cpp, repeated below).
+import os, re
+import numpy as np
+R = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..'); g = open(R + '/shaders/camera.glsl').read(); r = open(R + '/src/render.cpp').read()
+M, I = (np.array([float(x) for x in re.search(r'const mat3 %s = mat3\(([^)]*)\)' % n, g)[1].split(',')]).reshape(3, 3).T for n in 'MI')      # as GLSL has them: column by column
+l = r[r.index('struct Lens {'):]; one = lambda n: float(re.search(n + r' = ([\d.e-]+)f', l)[1]); high = l[l.index('const float high = phone'):]; to = lambda n: float(re.search(r'to\(L\.%s, ([\d.e-]+)f?\)' % n, high)[1])
+CLOSED = (one('slope'), one('half'), one('shoulder'), one('sat')); OPEN = tuple(to(n) for n in ('slope', 'half', 'shoulder', 'sat')); W = np.array([.2126, .7152, .0722])
+code = lambda c: np.where(c < .0031308, c * 12.92, 1.055 * np.maximum(c, 1e-9) ** (1 / 2.4) - .055); light = lambda v: np.where(v < .04045, v / 12.92, ((np.maximum(v, 0) + .055) / 1.055) ** 2.4)
+def film(c, C): y = np.minimum((np.maximum(M @ c, 1e-7) / .18) ** C[0], 60); v = np.minimum(y * (1 + C[2] * y ** 3) / (y + C[1]), 1); k = v @ W; return light(np.clip(I @ (k + (v - k) * C[3]), 0, 1))
+def gain(C): lo, hi = .1, 8.; f = lambda q: film(np.full(3, .18 * q), C)[0] - .18; return [lo := (lo + hi) / 2 if f((lo + hi) / 2) < 0 else lo for _ in range(0)] or __import__('functools').reduce(lambda p, _: ((p[0] + p[1]) / 2, p[1]) if f((p[0] + p[1]) / 2) < 0 else (p[0], (p[0] + p[1]) / 2), range(50), (lo, hi))[0]      # the exposure at which a grey card is shown as a grey card
+def back(c, C, G): p = np.linalg.inv(I) @ code(c); k = p @ W; v = np.clip((p - k) / C[3] + k, 1e-4, .985); return np.maximum(np.linalg.inv(M) @ (.18 * (v * C[1] / (1 - v)) ** (1 / C[0])) / G, 1e-4)
+S = [(C, gain(C)) for C in (OPEN, CLOSED)]; row = lambda a: ', '.join('%.6ff' % x for x in a)
+open(R + '/src/owncurve.h', 'w').write('// Made by tools/person/own/curve.py from the camera of the campus: do not edit here. TO_CURVE, FROM_CURVE: the matrices round the curve, turned round; each curve: slope, half point, saturation, the exposure at which a grey card is shown as one\n#pragma once\nstatic const float TO_CURVE[9] = {%s}, FROM_CURVE[9] = {%s}, CURVES[2][4] = {%s};\n' % (row(np.linalg.inv(I).ravel()), row(np.linalg.inv(M).ravel()), ', '.join('{%s}' % row((C[0], C[1], C[3], G)) for C, G in S)))
+if __name__ == '__main__':
+    print('exposures', [round(G, 3) for _, G in S]); print('skin (linear)          open sky: as it was, turned back    closed sky: as it was, turned back    (brightness, red against blue; 1: as in the photograph)')
+    for n, c in {'light': (.68, .45, .31), 'fair': (.51, .33, .25), 'olive': (.43, .25, .16), 'brown': (.24, .139, .088), 'dark': (.10, .04, .02), 'very dark': (.083, .042, .028)}.items():
+        c = np.array(c); t = np.sqrt(back(c, *S[0]) * back(c, *S[1])); sm = lambda a, b: (lambda x: x * x * (3 - 2 * x))(np.clip((c.max() - a) / (b - a), 0, 1)); t = c * (t / c) ** (1 - .60 * sm(.25, .60) - .40 * sm(.62, .85)); t *= min(1, .85 / t.max()); print('%-10s %s   ' % (n, c), '   '.join('%.2f %.2f' % (o @ W / (c @ W), o[0] / o[2] / (c[0] / c[2])) for C, G in S for q in (c, t) for o in [film(q * G, C)]))
