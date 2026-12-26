@@ -1,0 +1,22 @@
+# Views of docs/flags/P1.md (26 December 2026), Broadway from 110th to 125th Street
+p101 overcast -124 905 1.66 215 12 80
+p102 overcast -122.5 804 1.66 85 8 75
+p103 overcast -152 700 1.66 40 12 80
+p104 overcast -158.4 851 1.66 180 3 80
+p105 overcast -158.4 866 1.66 180 4 80
+p106 overcast -159.5 -557 1.66 180 6 75
+p107 overcast -159.5 -540 1.66 185 5 75
+p108 overcast -158.5 -521 1.66 180 6 80
+p109 overcast -159.5 -568 1.66 172 4 75
+p110 overcast -160 -318 1.66 180 3 75
+p111 overcast -158.4 -415 1.66 180 5 80
+p112 overcast -122 -392 1.66 5 5 80
+p113 overcast -158.4 -332 1.66 180 6 80
+p114 overcast -158.4 -392 1.66 180 6 80
+p115 overcast -158.4 -347 1.66 180 6 80
+p116 overcast -158.4 -167 1.66 180 5 80
+p117 overcast -158.4 716 1.66 180 3 80
+p118 overcast -158.4 731 1.66 180 3 80
+p119 overcast -158.4 -422 1.66 168 6 80
+p120 overcast -158.4 -392 1.66 192 6 80
+p121 overcast -158.4 611 1.66 180 3 80
