@@ -44,6 +44,7 @@ for f in lies(world):
     except OSError: shutil.copyfile(f'{BUILT}/{f}', f'{DATA}/{f}')
 engine = world['engine']; text = json.dumps(world, separators=(',', ':')).encode(); names = {'world': f'world-{sha(text)[:10]}.json'}; lay(f"{DATA}/{names['world']}", text)
 if a.list_beside: lay(f"{SITE}/{names['world']}", text)  # the list lies beside the page as well and is asked for there: when only the engine is new, nothing has to be brought to the store of the big files
+if not all(w in read(f'{WEB}/licences.txt').decode() for w in ('GNM Head', 'MediaPipe', 'Lee Perry-Smith', 'Version 2.0, January 2004')): sys.exit('web/licences.txt does not name everybody: tools/licences.sh makes it')
 # what the maker of heads fetches once somebody has chosen a photograph (web/ownhead/make.js): packed here, for not every host does it; what is packed already (model.bin, pictures) stays as it is. Beside vision/, so that it goes with it when a version is forgotten
 PACKED = ('vision/vision_wasm_module_internal.wasm', 'vision/face_landmarker.task', 'vision/selfie_multiclass_half.tflite', 'ownhead/own.wasm'); parcels = {}
 def parcel(f): z = zlib.compress(read(f'{WEB}/{f}'), 9); return f'{os.path.basename(f).split(".")[0]}-{sha(z)[:10]}.bin', z

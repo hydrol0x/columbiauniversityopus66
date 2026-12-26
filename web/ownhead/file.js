@@ -6,12 +6,10 @@
 //   COLR, FOLD, THIN  the bytes of a finished JPEG
 //   OPEN  Uint8Array, CORNERS x 2: how open, then how thick, less the mean head's
 //   HAIR, BEAR, GLAS  {flags: a sum of FLAG, kind, metal: 0 to 255, frame: [r, g, b], lens: [r, g, b, density], ranges: up to three of {p, n, way: Float32Array k x 3, uv: Float32Array k x 2, skull: Uint16Array k, piece: Uint8Array k (PIECE), open: Uint8Array k, tint: Uint8Array k x 3 (128 = 1), tri: Uint16Array m x 3}, colour, cover: the bytes of two JPEGs or undefined}. way, skull, piece, open and tint may be left out or empty
-//   KIND  {hair: 0 or 1, the nearer of the body's ready ones, form: a number of HAIRFORM, beard: 0 to 3, glasses, build, height, wide}
-export const CORNERS = 10679, STEP = 5e-5, MOST_PARTS = 16, MOST_STEPS = 4000, SHAPES = 5, FLAG = { cloth: 1, alone: 2 /* no cap or hood of the body goes over it */, stiff: 4 }, PIECE = { shell: 0, lock: 1, solid: 2, lens: 3 }, HAIRFORM = { none: 0, short: 1, medium: 2, long: 3, curls: 4, tied: 5, scarf: 6, turban: 7, cap: 8 };
+//   KIND  {hair: the nearest ready one (HAIR in web/portrait.js) or null, build, beard: a number of BEARD, height, wide, form: a number of HAIRFORM, glasses: 0 or 1}
+export const CORNERS = 10679, STEP = 5e-5, MOST_PARTS = 16, MOST_STEPS = 1600, SHAPES = 5, FLAG = { cloth: 1, alone: 2 /* no cap or hood of the body goes over it */, stiff: 4 }, PIECE = { shell: 0, lock: 1, solid: 2, lens: 3 }, HAIRFORM = { none: 0, short: 1, medium: 2, long: 3, curls: 4, tied: 5, scarf: 6, turban: 7, cap: 8 }, BEARD = { none: 0, stubble: 1, moustache: 2, short: 3, full: 4 };
 export const TRIANGLES = { HAIR: [22000, 2000, 500], BEAR: [22000, 2000, 500], GLAS: [1500, 200, 40] };      // the most in each range
-// What is still to come, switched here and nowhere else. Off: the file as src/headmath.cpp reads it today. The reader takes both; the writer writes, and the server lets through, only what is switched on.
-export const COMING = { limbs: false /* TONE of 44 bytes: a sixth colour, for neck, arms and hands */, more: false /* KIND of 8 bytes: build, height and width x 100, 0. Not agreed yet */, tint: true /* HAIR, BEAR, GLAS: three bytes a corner behind the openness */ };
-const MIDDLE = [0, 0, 1.6], LIDS_MOST = 1 << 18, MOVE_SIZE = CORNERS * 6, OPEN_SIZE = CORNERS * 2, FORM = 32, OF_CORNER = 18, OF_INDEX = 2, NAMES = ['MOVE', 'TONE', 'COLR', 'FOLD', 'THIN', 'OPEN', 'LIDS', 'HAIR', 'BEAR', 'GLAS', 'KIND'];
+const MIDDLE = [0, 0, 1.6], LIDS_MOST = 1 << 18, MOVE_SIZE = CORNERS * 6, OPEN_SIZE = CORNERS * 2, TONE_SIZE = 44, KIND_SIZE = 8, FORM = 32, OF_CORNER = 21, OF_INDEX = 2, NAMES = ['MOVE', 'TONE', 'COLR', 'FOLD', 'THIN', 'OPEN', 'LIDS', 'HAIR', 'BEAR', 'GLAS', 'KIND'];
 const bad = why => { throw new Error('not a head: ' + why); }, view = b => new DataView(b.buffer, b.byteOffset, b.byteLength), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), byte = x => clamp(Math.round(x), 0, 255);
 
 // ---- zlib
@@ -52,17 +50,16 @@ export function lid(shape, at, metres) { let most = 0; for (const x of metres) m
 // ---- TONE and KIND
 const TONES = ['skin', 'hair', 'brow', 'rim', 'iris', 'limbs'];
 export function toneOut(t) {
-  const n = COMING.limbs ? 6 : 5, o = n === 6 ? 20 : 16, b = new Uint8Array(o + 24), v = view(b); for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) b[i * 3 + j] = byte((t[TONES[i]] || t.skin)[j]);
-  for (let i = 0; i < 6; i++) { if (!Number.isFinite(t.eyes[i])) bad('eyes'); v.setFloat32(o + i * 4, t.eyes[i], true); } return b;
+  const b = new Uint8Array(TONE_SIZE), v = view(b); for (let i = 0; i < 6; i++) for (let j = 0; j < 3; j++) b[i * 3 + j] = byte((t[TONES[i]] || t.skin)[j]);
+  for (let i = 0; i < 6; i++) { if (!Number.isFinite(t.eyes[i])) bad('eyes'); v.setFloat32(20 + i * 4, t.eyes[i], true); } return b;
 }
-export function toneIn(b) { if (b.length !== 40 && b.length !== 44) bad('tone'); const n = b.length === 44 ? 6 : 5, o = b.length - 24, v = view(b), t = {}; TONES.forEach((k, i) => t[k] = [...b.subarray(i < n ? i * 3 : 0, i < n ? i * 3 + 3 : 3)]); t.eyes = Float32Array.from({ length: 6 }, (_, i) => v.getFloat32(o + i * 4, true)); if (!t.eyes.every(Number.isFinite)) bad('eyes'); return t; }
-export const kindOut = ({ hair = 0, form = 0, beard = 0, glasses = 0, build = 0, height = 1, wide = 1 }) => new Uint8Array([hair ? 1 : 0, form, beard, glasses ? 1 : 0, ...COMING.more ? [build, byte(height * 100), byte(wide * 100), 0] : []]);
-export function kindIn(b) { if (b.length < 4) bad('kind'); return { hair: b[0], form: b[1], beard: b[2], glasses: b[3], ...b.length >= 8 ? { build: b[4], height: b[5] / 100, wide: b[6] / 100 } : {} }; }
-export const kindSize = () => COMING.more ? 8 : 4;
+export function toneIn(b) { if (b.length !== TONE_SIZE) bad('tone'); const v = view(b), t = {}; TONES.forEach((k, i) => t[k] = [...b.subarray(i * 3, i * 3 + 3)]); t.eyes = Float32Array.from({ length: 6 }, (_, i) => v.getFloat32(20 + i * 4, true)); if (!t.eyes.every(Number.isFinite)) bad('eyes'); return t; }
+export const kindOut = ({ hair = null, build = 0, beard = 0, height = 1, wide = 1, form = 0, glasses = 0 }) => new Uint8Array([1, hair ?? 255, build, beard, byte(height * 100), byte(wide * 100), form, glasses ? 1 : 0]);
+export function kindIn(b) { if (b.length !== KIND_SIZE || b[0] !== 1) bad('kind'); return { hair: b[1] === 255 ? null : b[1], build: b[2], beard: b[3], height: b[4] / 100, wide: b[5] / 100, form: b[6], glasses: b[7] }; }
 
 // ---- HAIR, BEAR, GLAS
 const allowed = (name, corners, triangles) => { for (let k = 0; k < 3; k++) if (triangles[k] > TRIANGLES[name][k] || corners[k] > 65535) bad('too many corners'); };
-const sizeOf = (corners, triangles, tinted) => corners.reduce((n, k) => n + k * (OF_CORNER + (tinted ? 3 : 0)), 24) + triangles.reduce((n, k) => n + k * 3 * OF_INDEX, 0);
+const sizeOf = (corners, triangles) => corners.reduce((n, k) => n + k * OF_CORNER, 24) + triangles.reduce((n, k) => n + k * 3 * OF_INDEX, 0);
 // octahedron: the lower half is folded over the four sides of the upper one
 function slopesOut(to, at, n, v) {
   for (let i = 0, j = 0; i < n; i++, j += 3) { let x = v[j], y = v[j + 1]; const z = v[j + 2], l = Math.abs(x) + Math.abs(y) + Math.abs(z); if (!(l > 0 && l < Infinity)) continue; x /= l; y /= l; if (z < 0) { const q = x; x = (1 - Math.abs(y)) * (x < 0 ? -1 : 1); y = (1 - Math.abs(q)) * (y < 0 ? -1 : 1); } to[at + i] = Math.round(x * 127); to[at + n + i] = Math.round(y * 127); }
@@ -72,10 +69,16 @@ function slopesIn(b, at, n) {
 }
 // Where nobody says which way a strand runs: down along the surface
 export function falling(n) { const v = new Float32Array(n.length); for (let j = 0; j < n.length; j += 3) { const x = n[j], y = n[j + 1], z = n[j + 2], a = x * z, b = y * z, c = z * z - 1, l = Math.hypot(a, b, c); if (l > 1e-3) { v[j] = a / l; v[j + 1] = b / l; v[j + 2] = c / l; } else v[j] = 1; } return v; }
-// All corners and triangles of the three ranges, not packed yet. Places in the picture are kept to 1/8192 unless told otherwise: finer ones are only noise that cannot be packed.
-export function formOut(name, ranges, { uvBits = 13 } = {}) {
-  const tinted = COMING.tint, all = [0, 1, 2].map(k => ranges[k] || {}), corners = all.map(r => (r.p?.length || 0) / 3), triangles = all.map(r => (r.tri?.length || 0) / 3); allowed(name, corners, triangles); if ([...corners, ...triangles].some(n => n % 1)) bad('corners');
-  const raw = new Uint8Array(sizeOf(corners, triangles, tinted)), v = view(raw), fine = 1 << uvBits; let o = 24;
+// A whole lock hangs on the corner of the skull at its root, which is what "it grows from" means, and costs a tenth of a corner for each. What hangs together by its triangles is one lock; the way of the strand tells its two ends apart
+export function onRoots(r) {
+  const n = r.piece.length, of = Uint32Array.from({ length: n }, (_, i) => i), top = i => { while (of[i] !== i) i = of[i] = of[of[i]]; return i; }, skull = Uint16Array.from(r.skull), first = new Int32Array(n).fill(-1), last = new Int32Array(n); if (r.way?.length !== n * 3) return r;
+  for (let t = 0; t < r.tri.length; t += 3) { const a = top(r.tri[t]); of[top(r.tri[t + 1])] = a; of[top(r.tri[t + 2])] = a; } for (let i = 0; i < n; i++) { const k = top(i); if (first[k] < 0) first[k] = i; last[k] = i; }
+  for (let i = 0; i < n; i++) if (r.piece[i] === PIECE.lock) { const k = top(i), a = first[k], b = last[k]; let d = 0; for (let c = 0; c < 3; c++) d += (r.p[b * 3 + c] - r.p[a * 3 + c]) * (r.way[a * 3 + c] + r.way[b * 3 + c]); skull[i] = r.skull[d < 0 ? b : a]; } return { ...r, skull };
+}
+// All corners and triangles of the three ranges, not packed yet. Places in the picture are kept to 1/4096 (a quarter of a point of the largest picture) unless told otherwise: finer ones are only noise that cannot be packed.
+export function formOut(name, ranges, { uvBits = 12 } = {}) {
+  const all = [0, 1, 2].map(k => ranges[k] || {}), corners = all.map(r => (r.p?.length || 0) / 3), triangles = all.map(r => (r.tri?.length || 0) / 3); allowed(name, corners, triangles); if ([...corners, ...triangles].some(n => n % 1)) bad('corners');
+  const raw = new Uint8Array(sizeOf(corners, triangles)), v = view(raw), fine = 1 << uvBits; let o = 24;
   all.forEach((r, k) => {
     const n = corners[k], m = triangles[k] * 3; v.setUint32(k * 8, n, true); v.setUint32(k * 8 + 4, m, true); if (!n && !m) return; const { p, uv } = r, or = (v, usual) => v?.length ? v : usual(), skull = or(r.skull, () => new Uint16Array(n)), piece = or(r.piece, () => new Uint8Array(n)), open = or(r.open, () => new Uint8Array(n).fill(255)), tint = or(r.tint, () => new Uint8Array(n * 3).fill(128)), way = or(r.way, () => falling(r.n || p));
     if (r.n?.length !== n * 3 || way.length !== n * 3 || uv?.length !== n * 2 || skull.length !== n || piece.length !== n || open.length !== n || tint.length !== n * 3) bad('corners');
@@ -83,25 +86,25 @@ export function formOut(name, ranges, { uvBits = 13 } = {}) {
     for (let i = 0; i < n * 3; i++) { const q = Math.round((p[i] - MIDDLE[i % 3]) / STEP); if (!(q >= -32767 && q <= 32767)) bad('places'); at[i] = q; } for (let i = 0; i < n * 2; i++) uv16[i] = Math.round(Math.round(clamp(uv[i], 0, 1) * fine) / fine * 65535);
     for (let i = 0; i < n; i++) if (!(skull[i] < CORNERS && piece[i] < 4)) bad('corners'); for (let i = 0; i < m; i++) { if (!(r.tri[i] < n)) bad('triangles'); tri[i] = r.tri[i]; }
     for (let c = 0; c < 3; c++, o += n * 2) out16(raw, o, n, at, 3, c); slopesOut(raw, o, n, r.n); o += n * 2; slopesOut(raw, o, n, way); o += n * 2; for (let c = 0; c < 2; c++, o += n * 2) out16(raw, o, n, uv16, 2, c); out16(raw, o, n, skull, 1, 0); o += n * 2; raw.set(piece, o); o += n; raw.set(open, o); o += n;
-    if (tinted) for (let c = 0; c < 3; c++, o += n) for (let i = 0, was = 0; i < n; i++) { raw[o + i] = tint[i * 3 + c] - was; was = tint[i * 3 + c]; }
+    for (let c = 0; c < 3; c++, o += n) for (let i = 0, was = 0; i < n; i++) { raw[o + i] = tint[i * 3 + c] - was; was = tint[i * 3 + c]; }
     out16(raw, o, m, tri, 1, 0); o += m * 2;
   }); return raw;
 }
-// `bare`: only p, skull, piece and tri, which is all that the server looks at. -> the ranges; .tinted says whether the file brought tints
+// `bare`: only p, skull, piece and tri, which is all that the server looks at.
 export function formIn(name, raw, bare = false) {
   if (raw.length < 24) bad(name); const v = view(raw), corners = [], triangles = []; for (let k = 0; k < 3; k++) { corners.push(v.getUint32(k * 8, true)); triangles.push(v.getUint32(k * 8 + 4, true) / 3); } allowed(name, corners, triangles); if (triangles.some(m => m % 1)) bad('triangles');
-  const tinted = raw.length !== sizeOf(corners, triangles, false); if (raw.length !== sizeOf(corners, triangles, tinted)) bad('corners'); const ranges = []; let o = 24;
+  if (raw.length !== sizeOf(corners, triangles)) bad('corners'); const ranges = []; let o = 24;
   for (let k = 0; k < 3; k++) {
     const n = corners[k], m = triangles[k] * 3, at = new Int16Array(n * 3), p = new Float32Array(n * 3), skull = new Uint16Array(n), tri = new Uint16Array(m), r = { p, skull, tri }; for (let c = 0; c < 3; c++, o += n * 2) in16(raw, o, n, at, 3, c);
     for (let j = 0; j < p.length; j += 3) { p[j] = at[j] * STEP; p[j + 1] = at[j + 1] * STEP; p[j + 2] = at[j + 2] * STEP + 1.6; }
     if (!bare) { r.n = slopesIn(raw, o, n); r.way = slopesIn(raw, o + n * 2, n); const uv = new Uint16Array(n * 2), f = r.uv = new Float32Array(n * 2); for (let c = 0; c < 2; c++) in16(raw, o + n * (4 + 2 * c), n, uv, 2, c); for (let i = 0; i < f.length; i++) f[i] = uv[i] / 65535; } o += n * 8;
-    in16(raw, o, n, skull, 1, 0); o += n * 2; r.piece = raw.slice(o, o += n); if (bare) o += n; else r.open = raw.slice(o, o += n); if (tinted) { if (!bare) { const t = r.tint = new Uint8Array(n * 3); for (let c = 0; c < 3; c++) for (let i = 0, x = 0; i < n; i++) t[i * 3 + c] = x = x + raw[o + c * n + i]; } o += n * 3; } else if (!bare) r.tint = new Uint8Array(n * 3).fill(128);
+    in16(raw, o, n, skull, 1, 0); o += n * 2; r.piece = raw.slice(o, o += n); if (bare) o += n; else r.open = raw.slice(o, o += n); if (!bare) { const t = r.tint = new Uint8Array(n * 3); for (let c = 0; c < 3; c++) for (let i = 0, x = 0; i < n; i++) t[i * 3 + c] = x = x + raw[o + c * n + i]; } o += n * 3;
     in16(raw, o, m, tri, 1, 0); o += m * 2; for (let i = 0; i < n; i++) if (skull[i] >= CORNERS || r.piece[i] > 3) bad('corners'); for (let i = 0; i < m; i++) if (tri[i] >= n) bad('triangles'); ranges.push(r);
-  } ranges.tinted = tinted; return ranges;
+  } return ranges;
 }
 // The first 32 bytes of such a part. Nothing is unpacked before it is known that no more than is allowed can come of it: `size` is what the corners must have when unpacked.
 export function formHead(name, b) {
-  if (b.length < FORM || b[0] !== 1) bad(name); const v = view(b), [size, a, c, d] = [12, 16, 20, 24].map(o => v.getUint32(o, true)), T = TRIANGLES[name]; if (FORM + a + c + d !== b.length || size > sizeOf([65535, 65535, 65535], T, true) || size > 4 << 20) bad(name); let o = FORM; const cut = n => n ? b.subarray(o, o += n) : undefined;
+  if (b.length < FORM || b[0] !== 1) bad(name); const v = view(b), [size, a, c, d] = [12, 16, 20, 24].map(o => v.getUint32(o, true)); if (FORM + a + c + d !== b.length || size > 4 << 20) bad(name); let o = FORM; const cut = n => n ? b.subarray(o, o += n) : undefined;
   return { flags: b[1], kind: b[2], metal: b[3], frame: [b[4], b[5], b[6]], lens: [b[8], b[9], b[10], b[7]], size, packed: cut(a) || bad(name), colour: cut(c), cover: cut(d) };
 }
 async function pieceOut(name, h) {
@@ -111,10 +114,10 @@ async function pieceOut(name, h) {
 async function pieceIn(name, b) { const { packed, size, ...h } = formHead(name, b), raw = await unpack(packed, size); if (raw.length !== size) bad(name); return { ...h, ranges: formIn(name, raw) }; }
 
 // ---- the whole
-// ready parts [name, bytes] one behind the other, with their list before them
+// ready parts [name, bytes] one behind the other, each at a multiple of 4, with their list before them
 export function assemble(body, list) {
-  let o = 8 + list.length * 12; const b = new Uint8Array(list.reduce((n, [, p]) => n + p.length, o)), v = view(b), letters = (s, at) => { for (let i = 0; i < 4; i++) b[at + i] = s.charCodeAt(i); }; letters('HEAD', 0); b[4] = 2; b[5] = body; v.setUint16(6, list.length, true);
-  list.forEach(([name, p], i) => { const at = 8 + i * 12; letters(name, at); v.setUint32(at + 4, o, true); v.setUint32(at + 8, p.length, true); b.set(p, o); o += p.length; }); return b;
+  let o = 8 + list.length * 12; const even = n => n + 3 & ~3, b = new Uint8Array(list.reduce((n, [, p]) => even(n) + p.length, o)), v = view(b), letters = (s, at) => { for (let i = 0; i < 4; i++) b[at + i] = s.charCodeAt(i); }; letters('HEAD', 0); b[4] = 2; b[5] = body; v.setUint16(6, list.length, true);
+  list.forEach(([name, p], i) => { const at = 8 + i * 12; o = even(o); letters(name, at); v.setUint32(at + 4, o, true); v.setUint32(at + 8, p.length, true); b.set(p, o); o += p.length; }); return b;
 }
 export async function writeHead(parts, { body }) {
   const list = []; for (const name of NAMES) { const p = parts[name]; if (!p) continue; const b = name === 'MOVE' ? await pack(movesOut(p)) : name === 'OPEN' ? await pack(p.length === OPEN_SIZE ? p : bad(name)) : name === 'LIDS' ? await pack(lidsOut(p)) : name === 'TONE' ? toneOut(p) : name === 'KIND' ? kindOut(p) : name in TRIANGLES ? await pieceOut(name, p) : p; if (!b.length) bad(name + ' is empty'); list.push([name, b]); } return assemble(body, list);

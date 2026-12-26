@@ -1,0 +1,70 @@
+HEAD 2 body 2 parts 11
+PART MOVE 12663
+PART TONE 44
+PART COLR 9559
+PART FOLD 10566
+PART THIN 1100
+PART OPEN 43
+PART LIDS 1480
+PART HAIR 193408
+PART BEAR 14215
+PART GLAS 2668
+PART KIND 8
+MOVE at 0 0 13 10
+MOVE at 2669 0 0 0
+MOVE at 5339 1 -50 80
+MOVE at 8009 0 -34 78
+MOVE at 10678 0 -110 80
+MOVE sum 33254 -2233 788821
+TONE skin 196 142 112 hair 74 48 32 brow 60 40 28 rim 40 60 40 iris 96 128 80 limbs 190 138 110
+TONE left 79960 34936 1641030 right 80040 -34969 1640960
+LIDS 0 step 1 corners 200 sum 21 -175 -26
+LIDS 1 step 1 corners 200 sum 99 -113 63
+OPEN sum 0 0
+KIND 1 12 2 4 105 100 2 1
+HAIR flags 0 kind 0 metal 0 frame 255 255 255 lens 0 0 0 density 0
+HAIR range 0 corners 21201 indexes 65400
+HAIR range 0 first place 338 113 3454 slope 5 7 way 63 71 uv 0 0 skull 819 what 0 open 90 tint 128 128 128
+HAIR range 0 last place 217 1095 -1110 slope -77 126 way 51 -125 uv 16384 65535 skull 285 what 1 open 250 tint 144 144 144
+HAIR range 0 sum place -9364820 787108 22488621 slope -680719 49315 way -3022 20962 uv 692721995 960101784 skull 66136518 what 18700 open 3965090 tint 2714102 2714102 2714102 index 622375500
+HAIR range 1 corners 1725 indexes 5088
+HAIR range 1 first place 338 113 3454 slope 5 7 way 63 71 uv 0 0 skull 819 what 0 open 90 tint 128 128 128
+HAIR range 1 last place -1075 1967 1334 slope -43 77 way -120 122 uv 49151 65535 skull 1567 what 1 open 250 tint 146 146 146
+HAIR range 1 sum place -665800 -61334 1963161 slope -49979 -2240 way -8052 -2168 uv 53943559 74136480 skull 5622502 what 1400 open 309250 tint 221100 221100 221100 index 3722256
+HAIR range 2 corners 357 indexes 1056
+HAIR range 2 first place 338 113 3454 slope 5 7 way 63 71 uv 0 0 skull 819 what 0 open 90 tint 128 128 128
+HAIR range 2 last place -325 -1306 -990 slope -78 -109 way 74 104 uv 45055 65535 skull 4064 what 1 open 250 tint 113 113 113
+HAIR range 2 sum place -104030 12587 490273 slope -9781 971 way -892 2154 uv 11575137 13713248 skull 1152785 what 240 open 58530 tint 46146 46146 46146 index 146928
+BEAR flags 0 kind 0 metal 0 frame 255 255 255 lens 0 0 0 density 0
+BEAR range 0 corners 1800 indexes 3600
+BEAR range 0 first place 1925 521 -886 slope 86 41 way 127 127 uv 0 0 skull 2288 what 1 open 255 tint 128 128 128
+BEAR range 0 last place 2154 -349 -1390 slope 97 -30 way 127 127 uv 65535 65535 skull 4650 what 1 open 255 tint 128 128 128
+BEAR range 0 sum place 3466324 8439 -2072006 slope 154941 609 way 228600 228600 uv 58981500 58981800 skull 6526988 what 1800 open 459000 tint 230400 230400 230400 index 3238200
+BEAR range 1 corners 480 indexes 960
+BEAR range 1 first place 1981 -404 -632 slope 94 -33 way 127 127 uv 0 0 skull 4786 what 1 open 255 tint 128 128 128
+BEAR range 1 last place 2166 317 -1342 slope 100 27 way 127 127 uv 65535 65535 skull 1772 what 1 open 255 tint 128 128 128
+BEAR range 1 sum place 921527 -32748 -556928 slope 40743 -2439 way 60960 60960 uv 15728400 15728480 skull 1778732 what 480 open 122400 tint 61440 61440 61440 index 229920
+BEAR range 2 corners 120 indexes 240
+BEAR range 2 first place 1846 646 -1012 slope 78 49 way 127 127 uv 0 0 skull 2007 what 1 open 255 tint 128 128 128
+BEAR range 2 last place 1815 -816 -1301 slope 66 -61 way 127 127 uv 65535 65535 skull 4879 what 1 open 255 tint 128 128 128
+BEAR range 2 sum place 237346 9897 -134640 slope 11154 810 way 15240 15240 uv 3932100 3932120 skull 407160 what 120 open 30600 tint 15360 15360 15360 index 14280
+GLAS flags 0 kind 0 metal 200 frame 30 60 200 lens 120 120 124 density 40
+GLAS range 0 corners 690 indexes 3336
+GLAS range 0 first place 2160 1156 740 slope 0 127 way 127 127 uv 0 0 skull 9598 what 2 open 255 tint 128 128 128
+GLAS range 0 last place 2200 200 870 slope 127 0 way 127 127 uv 65535 65535 skull 664 what 2 open 255 tint 128 128 128
+GLAS range 0 sum place 1469200 8352 512800 slope 11704 -996 way 82550 85090 uv 22609588 22609613 skull 4609313 what 1446 open 175950 tint 88320 88320 88320 index 1109316
+GLAS range 1 corners 148 indexes 540
+GLAS range 1 first place 2160 1156 740 slope 0 127 way 127 127 uv 0 0 skull 9598 what 2 open 255 tint 128 128 128
+GLAS range 1 last place 2200 200 870 slope 127 0 way 127 127 uv 65535 65535 skull 664 what 2 open 255 tint 128 128 128
+GLAS range 1 sum place 306960 3752 110840 slope 4064 -368 way 15748 17272 uv 4849598 4849595 skull 911678 what 322 open 37740 tint 18944 18944 18944 index 37170
+GLAS range 2 corners 42 indexes 90
+GLAS range 2 first place 2160 1156 740 slope 0 127 way 127 127 uv 0 0 skull 9598 what 2 open 255 tint 128 128 128
+GLAS range 2 last place 2200 200 870 slope 127 0 way 127 127 uv 65535 65535 skull 664 what 2 open 255 tint 128 128 128
+GLAS range 2 sum place 82240 1984 31960 slope 1778 0 way 3302 4318 uv 1376240 1376238 skull 246897 what 94 open 10710 tint 5376 5376 5376 index 1729
+COLR bytes 9559 side 512 sum 1071425
+FOLD bytes 10566 side 512 sum 979937
+THIN bytes 1100 side 256 sum 113500
+HAIR colour bytes 2647 side 256 sum 287875
+HAIR cover bytes 6799 side 256 sum 997417
+BEAR colour bytes 488 side 64 sum 43527
+BEAR cover bytes 874 side 64 sum 105282

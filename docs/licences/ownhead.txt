@@ -2,11 +2,14 @@ What finds a face, hair, skin and cloth in a player's photograph (web/ownhead, a
 MediaPipe Tasks 1.5.0 (program) and the models beside it, Copyright Google LLC, licensed under the Apache License, Version 2.0 (below). https://github.com/google-ai-edge/mediapipe
 Looked up on 26 December 2026 in the model cards that Google publishes at storage.googleapis.com/mediapipe-assets:
 - face_landmarker.task: "BlazeFace (Short Range)", "MediaPipe Face Mesh V2", "Blendshape V2": each "Licensed under Apache License, Version 2.0"
+- hair_segmenter.tflite, for the older kind of face: the hair segmentation model of MediaPipe, published by Google under the same licence
 - selfie_multiclass_half.tflite, from selfie_multiclass_256x256.tflite, "Multiclass Segmentation", 10 May 2023: "Licensed under Apache License, Version 2.0". Changed by tools/ownhead/half.py: its weights are kept in 16 bits instead of 32.
 
 The head that a photograph is fitted to (assets/ownhead/model.bin)
 GNM Head (Generative aNthropometric Model), Copyright Google LLC, licensed under the Apache License, Version 2.0 (below). https://github.com/google/GNM
 Changed by tools/ownhead/pack.py: only the corners that can be seen are kept, 170 shapes of the head and 350 expressions in 8 bits. With it lies a statistic of the errors of MediaPipe's landmarks, measured on made-up heads of this model.
+The mean head that every such head is a change of (assets/person/face/face.bin, on the page ownhead/face.bin) is made from the same GNM Head and changed: only the skin that can be seen, the front of the eyes, teeth, gums and tongue are kept, in three ranges, the neck runs into that of our body, the places in the picture are stretched, lashes and brows are added, and the expressions are put together out of the model's own.
+The pores on it (skin_n.jpg on the page) come from the same skins under CC0 and the same scan by Lee Perry-Smith as the mean skin below, under CC BY 3.0, changed: mirrored and laid on this head.
 The mean skin (assets/ownhead/skin.jpg, pore.jpg, fold.jpg) is worked out from the skins of assets/person/face: works under CC0 of the MakeHuman community, and fine relief from "Infinite, 3D Head Scan" by Lee Perry-Smith (www.ir-ltd.net), based on a work at www.triplegangers.com, licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), changed.
 
 
