@@ -37,7 +37,7 @@ struct { bool tried = false, ok = false; head::Mean m; Place place[own::PLACES];
 struct Worker { std::mutex m; std::condition_variable come, gone; std::deque<Job> job; std::deque<Done> done; int busy = 0; bool stop = false; std::thread th; ~Worker() { { std::lock_guard<std::mutex> l(m); stop = true; } come.notify_all(); if (th.joinable()) th.join(); } } gWork;
 #endif
 }
-static bool readMean() { if (O.tried) return !O.m.v.empty(); O.tried = true; std::vector<uint8_t> f; if (!readFile(assetPath("assets/person/face/face.bin"), f) || !O.m.read(f.data(), f.size())) { fprintf(stderr, "no head\n"); O.m = head::Mean(); return false; } return true; }
+static bool readMean() { if (O.tried) return !O.m.v.empty(); O.tried = true; std::vector<uint8_t> f; if (!readFile(assetPath("assets/ownhead/shared/face.bin"), f) || !O.m.read(f.data(), f.size())) { fprintf(stderr, "no head\n"); O.m = head::Mean(); return false; } return true; }
 int headShape(const char* n) { return readMean() ? O.m.shape(n) : -1; }
 static const char* const WHY[] = {"", "not a head", "cut short", "no corners", "no colour", "a picture cannot be read", "too much in it"};
 static void make(const Job& j, Done& d) { d.place = j.place; d.turn = j.turn; d.near = j.near; head::Head h; const head::Err e = head::read(O.m, j.file->data(), j.file->size(), h); if (e) { fprintf(stderr, "head %d: %s\n", j.place, WHY[e]); d.good = false; return; } head::cook(O.m, h, j.near, O.bc, O.most, d.c); d.at = std::move(h.at); }
@@ -69,10 +69,12 @@ bool has(int k) { return k >= 0 && k < PLACES && O.place[k].file && !O.place[k].
 bool ready(int k) { return has(k) && O.place[k].b[0].on; }
 
 const vec3* tones(int k) { return has(k) && O.place[k].read ? (const vec3*)O.place[k].said.tone : nullptr; }
+static const float LIGHTER[8] = {1.48f, 1.75f, 1.55f, 1.34f, 1.16f, 1.75f, 1.22f, 1.15f}; /* how much lighter than the cheek these arms then stood there under a covered sky, measured in the engine at 3.2 m on heads with known tones; a tenth is left */
 // Arms and hands in the pictures of the eight bodies, linear light, measured where the light of the page and of the campus agrees: the tone that is wanted, divided by this, is what the picture is multiplied by
-vec3 arms(int build, vec3 t) { static const vec3 ARM[8] = {{.558f, .314f, .209f}, {.178f, .105f, .068f}, {.434f, .266f, .188f}, {.456f, .283f, .205f}, {.138f, .082f, .056f}, {.156f, .084f, .054f}, {.366f, .223f, .159f}, {.423f, .266f, .198f}}; const vec3 a = ARM[build & 7]; return {t.x / a.x, t.y / a.y, t.z / a.z}; }
+vec3 arms(int build, vec3 t) { static const vec3 ARM[8] = {{.558f, .314f, .209f}, {.178f, .105f, .068f}, {.434f, .266f, .188f}, {.456f, .283f, .205f}, {.138f, .082f, .056f}, {.156f, .084f, .054f}, {.366f, .223f, .159f}, {.423f, .266f, .198f}}; const vec3 a = ARM[build & 7] * LIGHTER[build & 7]; return {t.x / a.x, t.y / a.y, t.z / a.z}; }
 // A covered sky shows an upright cheek darker than a photograph does, as the exposure goes by the lit ground: so heads of their own and their arms get so much more under a covered sky, by the strength of the sun
 float lift(float sun) { return mixf(1.20f, 1, smoothstep(2, 14, sun)); }
+float limbs(int build, float sun) { return lift(sun) * std::pow(LIGHTER[build & 7], .5f * smoothstep(2, 14, sun)); }      // the light of arms and hands: in the sun half of that difference is gone
 void wait() {
 #ifndef __EMSCRIPTEN__
     std::unique_lock<std::mutex> l(gWork.m); gWork.gone.wait(l, [] { return gWork.job.empty() && !gWork.busy; });
@@ -82,7 +84,7 @@ void wait() {
 // face.vert takes numbers from 0 to 255 as they are. Given as bytes, Direct3D would have the program made a second time at the first picture (ANGLE guesses floats while linking), so they come as half floats
 static uint16_t halfNumber(int v) { if (!v) return 0; int e = 0; while (v >> (e + 1)) e++; return uint16_t((e + 15) << 10 | ((v << (10 - e)) & 0x3ff)); }
 void Renderer::headsLoad() {      // while loading, or with the first head
-    if (O.ok || !readMean()) return; const std::string at = "assets/person/face/"; const int q = tierNow() < 1 ? 4 : tierNow() < 2 || web ? 2 : 1; /* browsers: pores of 2048, 5.6 MB on the card and not 22 */ O.bc = bc && !gEtc; /* cards of telephones take another format, for which nothing here is quick enough: plain pictures of half the side */ O.most = tierNow() < 1 || !O.bc ? 512 : 1024; FAR_S = O.bc ? 128 : 64;
+    if (O.ok || !readMean()) return; const std::string at = "assets/ownhead/shared/"; const int q = tierNow() < 1 ? 4 : tierNow() < 2 || web ? 2 : 1; /* browsers: pores of 2048, 5.6 MB on the card and not 22 */ O.bc = bc && !gEtc; /* cards of telephones take another format, for which nothing here is quick enough: plain pictures of half the side */ O.most = tierNow() < 1 || !O.bc ? 512 : 1024; FAR_S = O.bc ? 128 : 64;
     loadArray(O.nrm, {assetPath(at + "skin_n.jpg")}, 4096 / q, bc, 1); loadArray(O.fine, {assetPath(at + "fine_0eye_n.jpg"), assetPath(at + "fine_1hair_n.jpg")}, 1024 / std::min(q, 2), bc, 1);
     O.p = build("face.vert", "face.frag"); O.sh = build("face.vert", "face.frag", "#define SHADOW\n"); O.hair = build("strand.vert", "strand.frag"); O.hairSh = build("strand.vert", "strand.frag", "#define SHADOW\n"); O.lens = build("strand.vert", "ownlens.frag"); O.farP = build("ownfar.vert", "ownfar.frag"); O.farSh = build("ownfar.vert", "ownfar.frag", "#define SHADOW\n");
     glBindVertexArray(0); glGenBuffers(1, &O.fixed); glBindBuffer(GL_ARRAY_BUFFER, O.fixed); glBufferData(GL_ARRAY_BUFFER, GLsizeiptr(O.m.v.size() * sizeof(head::MeanCorner)), O.m.v.data(), GL_STATIC_DRAW); glGenBuffers(2, O.index);

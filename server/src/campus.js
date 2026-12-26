@@ -3,11 +3,11 @@
 // about a socket is also written on the socket itself (its attachment), and the constructor puts the rest together again.
 import { DurableObject } from "cloudflare:workers";
 import { createHash, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
-import { Refusal, RESULT_MOST, checkFace, checkFault, checkLook, checkName, checkResult, checkSchool, isFault, readMove, withoutMove, writeMoves } from "./check.js";
+import { HEAD_MOST, Refusal, RESULT_MOST, checkFace, checkFault, checkLook, checkName, checkResult, checkSchool, isFault, readMove, withoutMove, writeMoves } from "./check.js";
 
 const OTHERS = 1500;                  // how many of those who are not here a newcomer is told of
 const WAITING = 500, WAITING_EACH = 150;     // sockets that have not said who they are, and how many of them from one address
-const BODY_MOST = 300 * 1024, TEXT_MOST = 2048, ANY_MOST = 65536;
+const BODY_MOST = HEAD_MOST * 4 / 3 + 8192 /* a whole head in base64 */, TEXT_MOST = 2048, ANY_MOST = 65536;
 const START = [0, -98, 29.1, 1.5708];      // College Walk, looking at Low Library: where somebody is who never set foot on the campus
 const ROOM = 4.5e9;                   // bytes; the free plan has 5 GB in all
 const DAY = 86400, STRANGERS = 2, A_WHILE = 30;      // days: after how many an account is forgotten that never came to the campus, and how long everybody is kept even when there is no room left
@@ -179,6 +179,7 @@ export class Campus extends DurableObject {
     }
     async join(request) {
         const from = this.from(request), b = await readJson(request);
+        if (b.face != null && this.quick("face:" + from, 300, 1)) throw new Refusal(429, "Many people have just joined from where you are. Please try again in a minute.", { "Retry-After": "5" });      // to look through a head takes this one object some milliseconds
         const name = checkName(b.name), school = checkSchool(b.school), look = checkLook(b.look), face = b.face == null ? null : checkFace(b.face, look.body);
         // The page asks again when an answer got lost on the way: the same `once` is the same character.
         const once = typeof b.once === "string" && /^[0-9a-f]{16,64}$/.test(b.once) ? sha(b.once) : null, [had] = once ? this.sql.exec("SELECT person FROM joins WHERE once = ?", once).toArray() : [];

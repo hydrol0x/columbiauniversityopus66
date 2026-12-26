@@ -1,10 +1,10 @@
 // The site on this computer:   node web/dev/serve.mjs [port] [--mock] [--site DIR]
-// Hands out web/ and keeps the accounts and positions in memory, by the letter of docs/ONLINE.md, so that several windows see each other. --mock: dev/mock.js and dev/avatar.js in place of the engine and of the maker of faces. --site build-web/site: the built one.
+// Hands out web/ and keeps the accounts and positions in memory, by the letter of docs/ONLINE.md, so that several windows see each other. --mock: dev/mock.js, dev/avatar.js and dev/makehead.js in place of the engine, of the maker of faces and of the maker of heads. --site build-web/site: the built one.
 // To try the page against another server: http://localhost:PORT/?server=http://localhost:8787/
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import crypto from 'node:crypto'; import { fileURLToPath } from 'node:url';
 const DEV = path.dirname(fileURLToPath(import.meta.url)), MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.wasm': 'application/wasm', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.png': 'image/png', '.woff2': 'font/woff2' };
 
-export function start({ port = 0, mock = false, site = path.join(DEV, '..') } = {}) {
+export function start({ port = 0, mock = false, site = path.join(DEV, '..'), heads = process.env.HEADS || path.join(DEV, '../../assets/ownhead/shared') } = {}) {      // heads: the folder of what all own heads share, which tools/web_build.sh puts into the site
   const acc = new Map(), tokens = new Map(), codes = new Map(), socks = new Map(), faces = new Map(), checks = [], faults = [], once = new Map(); let next = 1, down = false, over = false, lose = false; const unix = () => Date.now() / 1000;
   const pub = a => ({ id: a.id, name: a.name, school: a.school, look: a.look, online: socks.has(a.id), x: a.x, y: a.y, z: a.z, h: a.h, since: a.since }), all = (m, but) => { const s = JSON.stringify(m); for (const [id, w] of socks) if (id !== but) w.send(s); };
   const takeFace = (a, b64) => { if (b64 === undefined) return; if (b64 === null) { a.look = { ...a.look, face: null }; return; } const b = Buffer.from(b64, 'base64'), h = crypto.createHash('sha1').update(b).digest('hex').slice(0, 16); faces.set(h, b); a.look = { ...a.look, face: h }; };
@@ -23,8 +23,8 @@ export function start({ port = 0, mock = false, site = path.join(DEV, '..') } = 
   }
   const srv = http.createServer((q, r) => {
     const url = decodeURIComponent(q.url.split('?')[0]); if (url.includes('/api/')) { if (down) return q.socket.destroy(); if (over) { r.writeHead(429, { 'content-type': 'text/html' }); return r.end('<h1>Error 1027</h1>This website has been temporarily rate limited'); } const b = []; q.on('data', d => b.push(d)); q.on('end', () => { try { api(q, r, url, Buffer.concat(b)); } catch (e) { r.writeHead(400); r.end(JSON.stringify({ error: 'That was not understood.' })); } }); return; }
-    const rel = url.replace(/^\/columbia/, '').replace(/^\/+/, '') || 'index.html', tries = [path.join(site, rel)]; if (mock && rel === 'loader.js') tries.unshift(path.join(DEV, 'mock.js')); if (mock && rel === 'avatar.js') tries.unshift(path.join(DEV, 'avatar.js')); tries.push(path.join(DEV, 'standin', rel)); if (rel === 'avatar.js') tries.push(path.join(DEV, 'avatar.js'));
-    const f = tries.find(f => (f.startsWith(site) || f.startsWith(DEV)) && fs.existsSync(f) && fs.statSync(f).isFile()); if (!f) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream', 'cache-control': 'no-store' }); fs.createReadStream(f).pipe(r);
+    const rel = url.replace(/^\/columbia/, '').replace(/^\/+/, '') || 'index.html', tries = [path.join(site, rel)]; if (mock && rel === 'loader.js') tries.unshift(path.join(DEV, 'mock.js')); if (mock && rel === 'avatar.js') tries.unshift(path.join(DEV, 'avatar.js')); if (rel === 'ownhead/make.js') mock ? tries.unshift(path.join(DEV, 'makehead.js')) : tries.push(path.join(DEV, 'makehead.js')); tries.push(path.join(DEV, 'standin', rel)); if (/^ownhead\/(face\.bin|(skin|fine_0eye|fine_1hair)_n\.jpg)$/.test(rel)) tries.push(path.join(heads, path.basename(rel))); if (rel === 'avatar.js') tries.push(path.join(DEV, 'avatar.js'));
+    const f = tries.find(f => (f.startsWith(site) || f.startsWith(DEV) || f.startsWith(heads)) && fs.existsSync(f) && fs.statSync(f).isFile()); if (!f) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream', 'cache-control': 'no-store' }); fs.createReadStream(f).pipe(r);
   });
   // ---- WebSocket, as much of it as this needs
   const frame = (d, op) => { const n = d.length, h = n < 126 ? Buffer.from([128 | op, n]) : n < 65536 ? Buffer.from([128 | op, 126, n >> 8, n & 255]) : (() => { const b = Buffer.alloc(10); b[0] = 128 | op; b[1] = 127; b.writeBigUInt64BE(BigInt(n), 2); return b; })(); return Buffer.concat([h, d]); };
@@ -37,7 +37,7 @@ export function start({ port = 0, mock = false, site = path.join(DEV, '..') } = 
   });
   const beat = setInterval(() => { const m = [...acc.values()].filter(a => a.b && socks.has(a.id)); if (!m.length) return; const d = Buffer.alloc(12 + 24 * m.length); d[0] = 2; d.writeUInt16LE(m.length, 2); d.writeDoubleLE(unix(), 4); m.forEach((a, i) => { const o = 12 + 24 * i; d.writeUInt32LE(a.id, o); d[o + 4] = a.b[1]; d[o + 5] = a.b[2]; a.b.copy(d, o + 6, 4, 8); d[o + 10] = a.b[3]; a.b.copy(d, o + 12, 8, 20); a.b = null; }); for (const w of socks.values()) w.send(d); }, 100);
   return new Promise(yes => srv.listen(port, () => yes({
-    url: `http://localhost:${srv.address().port}/columbia/`, people: acc, online: socks, checks, faults, close() { clearInterval(beat); srv.closeAllConnections?.(); srv.close(); },
+    url: `http://localhost:${srv.address().port}/columbia/`, people: acc, online: socks, checks, faults, face: h => faces.get(h), keepFace(b) { const h = crypto.createHash('sha1').update(b).digest('hex').slice(0, 16); faces.set(h, b); return h; }, close() { clearInterval(beat); srv.closeAllConnections?.(); srv.close(); },
     usedUp(on) { over = on; if (on) for (const w of [...socks.values()]) w.end(); },      // as Cloudflare answers when the free allowance of the day is gone
     loseAnswer() { lose = true; },      // the next one who joins is registered, but the answer does not reach them
     down(on) { down = on; if (on) for (const w of [...socks.values()]) w.end(); },

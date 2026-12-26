@@ -9,5 +9,7 @@ export const DATA = slash(local && ask.get('data') || BUILT.data || here.href);
 export const WORLD = BUILT.world;
 export const TIERS = local && ask.get('tiers') ? [...ask.get('tiers')].map(Number) : BUILT.tiers;      // the details that this version has a world for, from the lightest on
 export const PHONES = BUILT.phones && TIERS.includes(0);      // false: telephones and tablets are told that their version comes later (web/gate.js)
+export const HEADS = BUILT.heads !== false && !(local && ask.get('heads') === '0');      // whole heads from a photograph (docs/OWNHEADS.md). false, by tools/publish.sh --no-heads: the door makes a face the older way, and who has such a head already is shown by their look
 export const big = name => new URL(name, DATA).href;      // the address of a big file
 export const file = name => { const m = /^(vision|bodies)\/(.*)$/.exec(name); return m ? big(BUILT[m[1]] + m[2]) : new URL(name, here).href; };      // the address of whatever belongs to the page
+export const parcel = name => { const p = BUILT.packed?.[name]; return p ? { url: big(p[0]), size: p[1] } : null; };      // a large file that lies there packed (zlib), and its size; null: it lies there as it is, under file(name)
