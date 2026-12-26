@@ -1,5 +1,5 @@
 // A head made of numbers only, nobody's: for trying readers of the file (docs/OWNHEADS.md) before the page can make real ones.
-//   node web/ownhead/test/sample.mjs OUT.head [path of assets/ownhead/shared/face.bin] [body]
+//   node web/ownhead/test/sample.mjs OUT.head [path of assets/ownhead/shared/face.bin] [body] [strands: hair and beard as guide strands]
 // With face.bin the head is wider, with a long nose, and each lock hangs on the nearest corner of the skin; without it MOVE is 0 and all hangs on corner 0. The hair is a brown dome with locks, the beard red cards, the glasses blue with grey lenses: every piece can be told from the others at a glance.
 import fs from 'node:fs'; import zlib from 'node:zlib'; import { pathToFileURL } from 'node:url'; import { CORNERS, HAIRFORM, PIECE, assemble, lid, toSteps, writeHead } from '../file.js';
 
@@ -60,9 +60,14 @@ export function sample({ seed = 1, places = null, side = 1024, noise = 6 } = {})
     GLAS: { metal: 200, frame: [30, 60, 200], lens: [120, 120, 124, 40], ranges: [glasses(near, 32, 8, 4), glasses(near, 12, 3, 2), glasses(near, 4, 1, 1)] }, KIND: { hair: 12, form: HAIRFORM.medium, beard: 4, glasses: 1, build: 2, height: 1.05 },
   };
 }
+// guide strands as HAIR and BEAR have them (docs/OWNHEADS.md, "Strands"): list of {type, wide, amp, wave (mm), p: [[x, y, z]...], c: [[r, g, b]...]}
+export function strandsOut(list) { const T = list.reduce((n, g) => n + g.p.length, 0), b = [list.length & 255, list.length >> 8, T & 255, T >> 8]; for (const f of [g => g.type, g => g.p.length, g => g.wide * 5, g => g.amp * 10, g => g.wave * 2]) for (const g of list) b.push(Math.round(f(g)) & 255);
+  for (let c = 0; c < 3; c++) { const lo = [], hi = []; let first = 0; for (const g of list) { let was = first; g.p.forEach((q, i) => { const x = Math.round((q[c] - (c === 2 ? 1.6 : 0)) / 5e-5), d = x - was; was = x; if (!i) first = x; lo.push(d & 255); hi.push(d >> 8 & 255); }); } b.push(...lo, ...hi); }
+  for (let c = 0; c < 3; c++) { let first = 0; for (const g of list) { let was = first; g.c.forEach((q, i) => { b.push(q[c] - was & 255); was = q[c]; if (!i) first = q[c]; }); } } return Uint8Array.from(b); }
+export const strands = (rnd, many, beard) => strandsOut(Array.from({ length: many }, (_, k) => { const az = beard ? (rnd() - .5) * 2 : .9 + rnd() * (2 * Math.PI - 1.8), up = beard ? -.5 - .3 * rnd() : 1.4 * rnd(), m = 3 + (k % 8), l = beard ? .02 : .05 + .10 * rnd(); return { type: beard ? 6 : k % 6, wide: 5 + k % 5, amp: 1 + k % 4, wave: 12 + k % 30, p: Array.from({ length: m }, (_, i) => { const h = i / (m - 1), g = onDome(az, up - h * l / R[2], .02 * Math.sqrt(h)); return g.p; }), c: Array.from({ length: m }, (_, i) => [90 + i * 6, 60 + i * 5, 40 + i * 4]) }; }));
 // a file put together from ready parts [name, bytes], right or wrong: for tests of what must be refused
 export const whole = (...list) => Buffer.from(assemble(0, list));
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const [, , out, face, body = 2] = process.argv; if (!out) { console.error('node web/ownhead/test/sample.mjs OUT.head [face.bin] [body]'); process.exit(1); }
-  const parts = sample({ places: face ? placesOf(face) : null }); parts.KIND.build = +body; const b = await writeHead(parts, { body: +body }); fs.writeFileSync(out, b); console.log(`${out}: ${(b.length / 1024).toFixed(1)} KB, triangles of the hair ${parts.HAIR.ranges.map(r => r.tri.length / 3)}`);
+  const [, , out, face, body = 2, grown = ''] = process.argv; if (!out) { console.error('node web/ownhead/test/sample.mjs OUT.head [face.bin] [body] [strands]'); process.exit(1); }
+  const parts = sample({ places: face ? placesOf(face) : null }); parts.KIND.build = +body; if (grown) { const rnd = dice(9); parts.HAIR = { flags: 2, kind: 3, grown: strands(rnd, 600) }; parts.BEAR = { kind: 3, grown: strands(rnd, 300, true) }; } const b = await writeHead(parts, { body: +body }); fs.writeFileSync(out, b); console.log(`${out}: ${(b.length / 1024).toFixed(1)} KB`);
 }

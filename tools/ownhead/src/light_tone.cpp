@@ -47,13 +47,14 @@ static double lightness(const Sense& o, double& sure) {
     if (o.teethN > .012 && lum(o.teeth) > -2) { double t = clamp(lum(o.teeth) - g, 0., 2.6); v = .35 * v + .65 * (-.70 - .95 * t); sure = std::max(sure, .85); }      // teeth are the best white there is
     return clamp(v, -3.45, -.95);
 }
+double reckon(const Sense& o) { double q; return o.skins < 50 ? -1.6 : lightness(o, q); }
 // shown, even: cheeks and forehead as the photograph has them and with the light taken out; mid: the middle of the face without light
 Tone weigh(const Sense& o, double lighter, V3 shown, V3 even, V3 mid) {
     Tone t; if (o.skins < 50) { t.skin = skinAt(-1.6); return t; } double g = lightness(o, t.sure); auto bright = [&](double x) { return lum(skinAt(x)); };
     // a face is shown as bright as the photograph shows it, whoever it is: cheeks and brow, but for a shade that lies on them alone and but for their glare: on dark skin it is much brighter than the face, and a head lifted to it is not this person any more
     double whole = lum(o.skin) - lum(mid), as = clamp(lum(shown) - lum(even), whole - .1, whole + mix(.2, .5, smooth(-2.15, -1.65, lum(o.skin)))), lift = bright(g) - lum(mid) - as;
     // it is lifted to the reckoned tone only as far as the whites of the eyes, or better the teeth, prove that the picture is dim: a dark skin is no proof
-    double white = 0, n = 0; for (int e = 0; e < 2; e++) if (o.eyes >> e & 1) white += o.eyeTop[e], n++; double dim = n ? smooth(-1.45, -2.2, white / n) : smooth(-1.6, -2.8, o.all[4]); if (o.teethN > .012) dim = std::min(dim + .15, smooth(-.85, -1.6, lum(o.teeth))); dim = std::max(dim, smooth(-1.1, -1.9, o.all[4])); dim = std::max(dim, smooth(.55, .75, o.hard) * smooth(-1.75, -1.45, g)) /* half of a pale face in the sun, half in shade: the shade is not its tone */; lift = std::max(0., lift) * dim * (o.brim ? .4 : 1) /* under a brim the eyes lie darker than the cheeks */; t.far = lift;
+    double white = 0, n = 0; for (int e = 0; e < 2; e++) if (o.eyes >> e & 1) white += o.eyeTop[e], n++; double dim = n ? smooth(-1.45, -2.2, white / n) : smooth(-1.6, -2.8, o.all[4]); if (o.teethN > .012) dim = std::min(dim + .15, smooth(-.85, -1.6, lum(o.teeth))); dim = std::max(dim, smooth(-1.1, -1.9, o.all[4])); dim = std::max(dim, smooth(.40, .56, o.hard) * smooth(-1.75, -1.45, g)) /* half of a pale face in the sun, half in shade: the shade is not its tone */; lift = std::max(0., lift) * dim * (o.brim ? .4 : 1) /* under a brim the eyes lie darker than the cheeks */; t.far = lift;
     tell("level: reckoned %.2f, shown %.2f (whole face %.2f), dim %.2f, lifted %.2f, white %.2f, light places %.2f", bright(g), lum(mid) + as, lum(o.skin), dim, lift, n ? white / n : 0, o.all[4]);
     double want = clamp(lum(mid) + as + lift, -3.5, -.40); for (int k = 0; k < 4; k++) g = clamp(g + want - bright(g), -3.7, -.45); double near = 1 - smooth(.15, .5, lift);
     V3 c = skinAt(g);

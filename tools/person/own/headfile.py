@@ -57,5 +57,5 @@ def person(folder, name, other=None, share=0., size=1024, warp=None, colour=None
 if __name__ == '__main__':
     if sys.argv[1] == 'say':
         b = open(sys.argv[2], 'rb').read(); print(len(b), 'bytes, body', b[5])
-        for k, v in parts(b).items(): print(k, len(v), dict(zip(('corners0', 'indexes0', 'corners1', 'indexes1', 'corners2', 'indexes2'), struct.unpack_from('<6I', zlib.decompress(v[32:32 + struct.unpack_from('<I', v, 16)[0]])))) if k in ('HAIR', 'BEAR', 'GLAS') else '')
+        for k, v in parts(b).items(): print(k, len(v), dict(zip(('corners0', 'indexes0', 'corners1', 'indexes1', 'corners2', 'indexes2'), struct.unpack_from('<6I', zlib.decompress(v[32:32 + struct.unpack_from('<I', v, 16)[0]])))) if k in ('HAIR', 'BEAR', 'GLAS') and v[0] == 1 else 'strands %d, points %d' % struct.unpack_from('<2H', zlib.decompress(v[32:])) if k in ('HAIR', 'BEAR') else '')
     else: m, p, q = person(sys.argv[2], sys.argv[3], *(sys.argv[5:6]), **(dict(share=float(sys.argv[6])) if len(sys.argv) > 6 else {})); print(write(sys.argv[4], 0, q), {k: len(v) for k, v in q.items()})

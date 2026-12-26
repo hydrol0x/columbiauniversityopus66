@@ -8,7 +8,7 @@ namespace head {
 struct V3 { float x = 0, y = 0, z = 0; };
 struct MeanCorner { float p[3]; uint32_t n, t; uint16_t uv[2]; uint8_t b[4], w[4], x[4]; };      // as in side A's face.bin
 struct Skin { float p[3]; uint32_t n, t; uint8_t x[4]; };      // what each head has for itself: place, slope and tangent (10 bits an axis), and x as in shaders/face.vert
-// A corner of what stands free: hair, beard, scarf, cap, glasses. what: 0 shell, 1 card (its picture's coverage counts), 2 solid (frame of glasses, plain cloth), 3 a lens, 4 a single hair (made here, not in the file; deep: which side of it and how thick, 128 none; of shells and cards how curly the hair is, 0 to 127, and 128 where strands lie over them). w: how much head, neck and chest move it; loose: how far it may swing
+// A corner of what stands free: hair, beard, scarf, cap, glasses. what: 0 shell, 1 card (its picture's coverage counts), 2 solid (frame of glasses, plain cloth), 3 a lens, 4 a single hair (made here, not in the file; deep: which side of it and how thick, 128 none; tint[3] 255: tint is the root of the colour itself). w: how much head, neck and chest move it; loose: how far it may swing
 struct Free { float p[3]; uint32_t n, t /* the way the strand runs */; uint16_t uv[2]; uint8_t w[3], what, open, loose, deep, more; uint8_t tint[4]; /* a factor on the picture's colour in linear light, 128: 1 */ };
 struct Reach { uint32_t base = 0, corners = 0, first = 0, count = 0, solid = 0, shapes = 0; std::vector<int16_t> shape; /* corners x 2 x 4 for each: way in steps of 2 micrometres, change of the slope */ };
 struct Mean {      // side A's face.bin, unpacked: what all heads share
@@ -16,7 +16,10 @@ struct Mean {      // side A's face.bin, unpacked: what all heads share
     bool read(const uint8_t* file, size_t n); int shape(const char* name) const;
 };
 struct Pic { int size = 0; std::vector<uint8_t> px; /* RGBA */ };
-struct FreePart { std::vector<Free> v[3]; std::vector<uint16_t> i[3]; uint8_t flags = 0, kind = 0; Pic pic; float tint[3] = {1, 1, 1}, metal = 0, lens[4] = {0, 0, 0, 0}; bool on() const { return !v[0].empty(); } };
+struct Grown { int type = 0 /* 0 a lock, 1 a corkscrew, 2 tight coils, 3 a loc, 4 a braid, 5 fine short hairs, 6 a beard's */; float wide = 0, amp = 0, wave = 0 /* metres: the lock, its bends and how long one is */; std::vector<V3> p, c /* root to tip: place, linear colour */; };      // a guide strand of the file: src/headgrow.cpp dresses it
+struct Dressed { std::vector<Free> v, hv /* single hairs */; std::vector<uint32_t> i, hi, tie /* corner of v that each of hv goes with */; };
+bool grownRead(const uint8_t* raw, size_t n, std::vector<Grown>& out); void dressHair(const std::vector<Grown>& g, bool beard, int range /* 0 near by to 2 far */, int most /* corners near by; farther off tenths of the triangles that a head may have */, V3 eyes, uint8_t flags, Dressed& o); const struct Pic& strandSheet();
+struct FreePart { std::vector<Grown> locks; std::vector<Free> v[3]; std::vector<uint16_t> i[3]; uint8_t flags = 0, kind = 0; Pic pic; float tint[3] = {1, 1, 1}, metal = 0, lens[4] = {0, 0, 0, 0}; bool on() const { return !v[0].empty() || !locks.empty(); } };
 enum { CLOTH = 1 /* a headscarf, turban or cap, not hair */, COVERS = 2 /* nothing of the ready hair or cap goes over it */, STIFF = 4 /* does not swing */ };
 struct Head {      // a file, read
     int body = 0, ready = 255 /* the nearest ready hair, 0 to 63, 255: none is named */, form = 0, beard = 0, glasses = 0; float tall = 1, wide = 1; V3 pivot[2], tone[6] /* skin in the middle of the face, hair, brow, iris at its rim and round the pupil, skin of neck, arms and hands: linear light */; float lid[2] = {1, 1} /* how wide the eyes stand open against the mean head: for the shared shapes of the coarser range */;
