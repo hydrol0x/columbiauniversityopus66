@@ -155,7 +155,7 @@ void groundWest(World& w, Rng& g) {
             Room r(w); const vec3 lo{XG + .08f, YB - b, 46.4f}, hi{XG + 5.6f, YB - a, 49.62f}; const float cy = (lo.y + hi.y) / 2; if (warm) { r.amb = .022f; r.day = .02f; for (float x : {53.3f, 55.6f}) for (float y : {-1.5f, 1.5f}) r.lamps.push_back({x, cy + y, 49.4f, .11f}); } else { r.amb = .004f; r.day = .008f; r.lamps.push_back({55.6f, cy + 1.6f, 49.4f, k == 3 ? .07f : .02f}); }
             r.shell(lo, hi, {96, 88, 80}, {206, 200, 188}, warm ? Tint{214, 196, 164} : Tint{150, 148, 146}); for (int q = 0; q < 3; q++) { float x = 53.0f + q * 1.6f; for (float y : {-1.5f, 1.5f}) if (warm || (k == 3 && q == 1)) r.glow({x - .09f, cy + y - .62f, 49.54f}, {x + .09f, cy + y + .62f, 49.60f}, warm ? Tint{255, 232, 186} : Tint{255, 244, 224}); }
             for (int q = 0; q < 4; q++) { float y = lo.y + .5f + q * 1.35f; r.box({53.1f, y, 46.4f}, {54.0f, y + 1.1f, 47.12f}, {120, 104, 86}, 16); r.box({53.45f, y + .3f, 47.12f}, {53.5f, y + .85f, 47.52f}, {24, 24, 26}, 16); } if (warm) r.box({57.0f, lo.y + .8f, 48.55f}, {57.6f, hi.y - .8f, 48.75f}, {150, 34, 40}); r.box({57.2f, lo.y + 1.2f, 46.4f}, {57.68f, hi.y - 2.f, 48.3f}, {110, 82, 56}, 16); }
-        for (int e = 0; e < 2; e++) numbers(f, e ? c + .03f : a + .06f, e ? b - .06f : c - .03f, zs, zt - .035f, .024f, shade ? Tint{170, 174, 173} : warm ? Tint{128, 110, 92} : Tint{68, 74, 76}, warm ? 74 : 0);      // white film with rows of 0 and 1 in all five bays (glass.frag)
+        for (int e = 0; e < 2; e++) numbers(f, e ? c + .03f : a + .06f, e ? b - .06f : c - .03f, zs, zt - .035f, .024f, shade ? Tint{120, 150, 194} : warm ? Tint{74, 112, 164} : Tint{52, 98, 166}, warm ? 74 : 0);      // white film with rows of 0 and 1, blue as in life (the owner), in all five bays (glass.frag)
         if (film) { const bool cs = k == 1 || k == 3; const Tint ink = shade ? INK : warm ? Tint{74, 62, 52} : Tint{30, 40, 70}; f.on(); auto* print = m.ink; m.ink = nullptr /* cut letters: print would lie on what stands behind the film */; Type t; t.face = T_ROMAN; t.ink = ink; t.m = M_SASH; t.align = -1; t.track = .035f; const float y = .018f, zb = 47.54f; // a word in small capitals, its left (e < 0) or right edge at x, stretched to the width L
             auto word = [&](const char* W, float x, int e, float C, float S, float L) { t.sx = 1; t.cap = C; const std::string a(1, W[0]); float wd = typeWidth(a.c_str(), t) + .012f; t.cap = S; wd += typeWidth(W + 1, t); if (L > 0) t.sx = L / wd; else L = wd; if (e > 0) x -= L; t.cap = C; type(m, ahead(x, y, zb), a.c_str(), t); x += typeWidth(a.c_str(), t) + .012f * t.sx; t.cap = S; type(m, ahead(x, y, zb), W + 1, t); };
             if (cs) { word("COMPUTER", c - .20f, 1, .25f, .225f, 0); word("SCIENCE", c + .18f, -1, .25f, .225f, 0); } else { word("COLUMBIA", c - .117f, 1, .30f, .235f, 1.92f); word("ENGINEERING", c + .183f, -1, .30f, .235f, 2.57f); Type s; s.face = T_SERIF; s.ink = ink; s.m = M_SASH; s.cap = .10f; s.align = -1; s.fit = 4.81f; s.lod = 1; type(m, ahead(c - 2.03f, y, 47.31f), "The Fu Foundation School of Engineering and Applied Science", s); f.off(); f.put("fc_crown", c - 2.616f, c - 2.158f, zb - .26f, zb + .325f, y, ink); }
@@ -165,12 +165,6 @@ void groundWest(World& w, Rng& g) {
     { Wall q(w, 51.90f, 167.62f, -PI / 2); auto V = [&](float y) { return 167.62f - y; }; const float L = V(YB) ; clad(q, {0, .62f, V(165.50f), V(163.96f), V(162.40f), L}, {46.70f, 48.95f, 50.42f}, 0, {{V(164.75f), V(164.0f), 49.10f, 49.85f}}, {140, 132, 120}, true, .005f); q.box(0, L, -.035f, .1f, 45.9f, 46.70f, M_PINKGRANITE, {236, 226, 222}, 1 | 2 | 8 | 16);
       q.quad(V(164.75f), V(164.0f), 49.10f, 49.85f, .03f, M_SASH, {120, 118, 114}); for (int k = 0; k < 9; k++) q.box(V(164.72f), V(164.03f), -.004f, .03f, 49.13f + k * .078f, 49.17f + k * .078f, M_SASH, {158, 156, 151}, 1 | 2 | 8);
       static const float Y[4] = {166.15f, 165.00f, 163.45f, 162.25f}; for (int k = 0; k < 4; k++) posterCase(q, V(Y[k]), 47.78f, k); }
-}
-
-// floor of the walk below the overhang (the city's plan leaves a hole there): slabs between brick bands that go on in line with those of the plaza
-void walkFloor(World& w) {
-    auto& m = w.st; m.frame({0, 0, 0}); m.tint = {}; const float z = 46.286f, x0 = 48.60f, x1 = 52.2f, y0 = 126.8f, y1 = 161.2f, a = 48.66f, b = 51.06f; auto flat = [&](float xa, float ya, float xb, float yb, float h, Mat k) { m.quad({xa, ya, h}, {xb, ya, h}, {xb, yb, h}, {xa, yb, h}, k); };
-    flat(x0, y0, x1, y1, z, M_HERRINGBONE); for (int k = 0; k < 10; k++) { const float c = std::max(y0, 124.98f + 3.6f * k), d = 127.78f + 3.6f * k; flat(a, c, b, d, z + .004f, M_SLAB); }
 }
 
 // ---- the south tower -------------------------------------------------------------------------------------------------
@@ -299,7 +293,7 @@ void plant(World& w) {
 void build(World& w) {
     if (Building* b = hero(w, 1089234)) b->hero = true;
     Rng g(1977); protos(w); { Wall f(w, XW, YN, -PI / 2); screen(w, f, true, g); } { Wall f(w, XE, YS, PI / 2); screen(w, f, false, g); }
-    soffit(w); groundWest(w, g); walkFloor(w); tower(w, g); passage(w, g); body(w, g); plant(w); w.st.frame({0, 0, 0}); w.st.tint = {};
+    soffit(w); groundWest(w, g); tower(w, g); passage(w, g); body(w, g); plant(w); w.st.frame({0, 0, 0}); w.st.tint = {};
 }
 }
 static Own reg({1089234}, build);

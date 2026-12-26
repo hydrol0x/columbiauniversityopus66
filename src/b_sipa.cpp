@@ -195,7 +195,7 @@ void aluRamp(World& w) {
     pipes(ya, .085f, xl, xa, zlow); pipes(yb, -.085f, xl, xa, zlow); pipes(yc, .085f, xl, xe - .2f, zup); pipes(yd, -.085f, xl, xc, zup); m.tint = {};
 }
 void entrance(World& w) {
-    auto& m = w.st; m.frame({0, 0, 0}); const Tint ST{232, 238, 255}; const float x0 = 181.5f, x1 = 197.6f, y0 = 17.1f, t = .28f, h = (ZP - D) / 8;
+    auto& m = w.st; m.frame({0, 0, 0}); const Tint ST = stoneTint({.350f, .342f, .322f}) /* pale and hardly warm: a little lighter than the wall behind them in the sun (sept 862, 868), never white or blue */; const float x0 = 181.5f, x1 = 197.6f, y0 = 17.1f, t = .28f, h = (ZP - D) / 8;
     // eight steps on three sides, mitred at the corners; pale granite washed nearly white
     for (int k = 0; k < 8; k++) { const float a = x0 + t * k, b = x1 - t * k, y = y0 + t * k, za = D + h * k, z = za + h, yb = 21.4f; m.tint = mas::vary(ST, uint32_t(k * 31 + 5), .03f); const float n = .32f;
         m.quad({a, y, za - .02f}, {b, y, za - .02f}, {b, y, z}, {a, y, z}, M_GRANITE_PALE); m.quad({b, y, za - .02f}, {b, yb, za - .02f}, {b, yb, z}, {b, y, z}, M_GRANITE_PALE); m.quad({a, yb, za - .02f}, {a, y, za - .02f}, {a, y, z}, {a, yb, z}, M_GRANITE_PALE);
