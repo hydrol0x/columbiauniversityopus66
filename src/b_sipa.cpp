@@ -102,7 +102,7 @@ void beam(Wall& f, const std::vector<float>& c, float x0, float x1, const std::v
     Rng g(uint64_t(x1 * 100) + c.size()); for (size_t k = 0; k + 1 < e.size(); k++) {      // dirt washed off the shelf: a thin dark lip, a few long runs; the strips under the mullions stay clean
         const float a = e[k] + .01f, b = e[k + 1] - .01f; const bool dry = (k & 1) || a < from || b > to; if (b - a < .5f) continue; const float wt = SHELF + .8f; (void)dry;
         for (float x = a; x < b - .1f;) { const float hw = std::min(g.range(.18f, .55f), (b - x) / 2); if (g.i(100) < 62) f.run(x + hw, hw, SHELF - .003f, g.i(4) ? g.range(.16f, .42f) : g.range(.7f, 1.6f), 0, g.i(100) < 7 ? vec3{.90f, .74f, .54f} : vec3{.58f, .55f, .53f} * g.range(.85f, 1.45f), wt); x += hw * 1.7f; } }
-    for (int k = 0; k < int((x1 - x0) / 6.5f); k++) { const float a = x0 + (x1 - x0) * g.range(.05f, .86f), wd = g.range(.5f, 1.5f), z = BEAM + g.range(.35f, .8f), h = g.range(.45f, 1.05f); f.m.tint = mas::vary({255, 252, 248}, uint32_t(k * 91), .05f); f.wet(a, std::min(a + wd, x1 - .1f), z, z + h, -.0015f, SHELF + .8f); }      // mended with a paler mix
+    for (int k = 0; k < int((x1 - x0) / 6.5f); k++) { const float a = x0 + (x1 - x0) * g.range(.05f, .86f), wd = g.range(.5f, 1.5f), z = BEAM + g.range(.35f, .8f), h = g.range(.45f, 1.05f); f.m.tint = mas::vary({255, 238, 254}, uint32_t(k * 91), .05f); f.wet(a, std::min(a + wd, x1 - .1f), z, z + h, -.0015f, SHELF + .8f); }      // mended with a paler mix
     f.m.tint = CON; for (float x : jt) f.vj(x, BEAM, SHELF, 0);
     f.m.tint = CON;
 }

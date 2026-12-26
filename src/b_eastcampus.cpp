@@ -258,7 +258,7 @@ void frontTurret(World& w, Rng& g) {      // the round stair on the plaza with a
     Side s(w, XR, a.y, -HP); { mas::Wall W = brick(s, SIGNB, 0, l, D - .25f, ZH); W.soldiers(0, l, lat(48.44f), 0, 0, PLUM); W.build(); s.off(); }
     // the board: white capitals on a blue head and a black field
     const float K = 1.276f; mainBoard(w, (l - .12f) / K); w.put("ec_board", s.at(l / 2 + .03f, 0, 50.685f), s.yaw, 0, 0, {}, K);
-    s.box(l * .55f, l * .55f + .20f, -.16f, .0f, 51.44f, 51.62f, M_SASH, {128, 126, 120}, 0); s.box(l * .55f + .02f, l * .55f + .18f, -.14f, -.02f, 51.43f, 51.442f, M_LAMPGLOW); light(w, s.at(l * .55f + .1f, -.2f, 51.40f), WARM, 520, 6); w.lights.back().from = .30f; s.box(l * .70f, l * .70f + .11f, -.02f, .0f, 52.02f, 52.08f, M_SASH, {176, 170, 160}, 0);
+    s.box(l * .55f, l * .55f + .20f, -.16f, .0f, 51.44f, 51.62f, M_SASH, {128, 126, 120}, 0); s.box(l * .55f + .02f, l * .55f + .18f, -.14f, -.02f, 51.43f, 51.442f, M_LAMPGLOW); light(w, s.at(l * .55f + .1f, -.62f, 51.30f), WARM, 170, 5); w.lights.back().from = .30f; s.box(l * .70f, l * .70f + .11f, -.02f, .0f, 52.02f, 52.08f, M_SASH, {176, 170, 160}, 0);
 }
 void courtTurrets(World& w, Rng& g) {
     for (float y : {26.7f, 15.0f, 3.6f, -8.0f}) for (int e = 0; e < 2; e++) { Turret t(w, {e ? 262.3f : 251.7f, y}, e ? PI : 0, 2.f, e ? XW - 262.3f + .02f : 251.7f - LE + .02f); std::vector<Hole> H; const float a = e ? t.L + PI * 2.f + .9f : .9f; const Hole d{a, a + 1.f, F, F + 2.25f}; H.push_back(d); const float q = t.L + PI; for (int k = 0; k < 3; k++) H.push_back({q - .29f, q + .29f, 51.92f + 2.7f * k - (k ? .0f : .0f), 53.3f + 2.7f * k});
