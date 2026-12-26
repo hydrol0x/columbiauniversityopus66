@@ -109,7 +109,7 @@ They are sorted by the fault behind them, so that a fault is mended at its cause
 | 34 | portal of Havemeyer: flat mouldings, plain ceiling | mended on panes60, seen in a picture |
 | 36 | blue sign with white lines | mended on panes60, seen in a picture |
 | 37 | louvre of the wall: flat grey, no wear | mended again on panes60, new picture to come |
-| 40 | little court: plain boards, white floor | floor right, walls beside it still too white |
+| 40 | little court: plain boards, white floor | mended on panes60, seen in a picture (the walls are painted white in life, kid:824) |
 | 41 | blank grey rectangles on the wall | mended again on panes60, new picture to come |
 | 45 | little house on the deck: door, switch box and shape too simple | mended on panes60, seen in a picture |
 | 47 | concrete house behind the fence: a box | mended again on panes60, new picture to come |
