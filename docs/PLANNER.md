@@ -18,6 +18,7 @@ Plans from above of the whole campus before/after, the 24 worst junctions (all o
 - The way west of the stair between Hamilton and Journalism (x 76.3 to 78, y -149.6 to -145.6): bricks run on into it without a band across, as the twin of the eastern one (feb21 1312).
 - East of that stair (x 94 to 104.5, y -146 to -144.5): no band either, so that the bricks run on out of the eastern way. No film shows the ground there.
 - Lewisohn's court, the drain near (-89.7, -39.2): its north side mirrors the south side, which sept 1576 shows.
+- The areaway between Havemeyer's north wing and the ramp to Dodge (x -54.8 to -53.3): its floor of concrete at z 37. The films show only its upper edge.
 - Every place in tools/paving_kept.json with the words "not checked" stands as it was drawn by hand; nobody has compared it with a film.
 
 LATER, after the campus: city pavements (three notes).
