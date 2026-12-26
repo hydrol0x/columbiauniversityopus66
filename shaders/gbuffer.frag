@@ -529,7 +529,7 @@ void main() {
                 float door = exp(-abs(q.x + 63.) * .30), sg = clamp(.10 + .40 * door + .9 * (vnoise(q * .9 + 5.) - .5), .02, .72), sr = hash12(floor(k) + 71.) < .06 + .12 * door ? .88 : .035, gr = mix(sg, step(u.x, sg) * (.55 + .45 * u.y), pk), rd = mix(sr, step(u.y, sr), pk); if (abs(q.x + 62.84) < .30 && q.y < 173.78) { gr = 0.; rd = 1.; }      // by the button post some thirty whole bricks of the red kind (kid 950)
                 alb *= vec3(1.08, .66, .46) * mix(mix(vec3(1.), vec3(.60, 1.34, 1.90), gr), vec3(.88, .56, .60), rd) * mix(1., .88 + .24 * fract(u.x * 5.1 + u.y), pk);
             }
-            if (IS(DECKBRICK) && vP.x > 110. && UPTO(60.)) { float rs = resin(vP.xy) * smoothstep(60., 45., dist); alb = mix(alb, dot(alb, vec3(.3, .6, .1)) * vec3(.42, .45, .46), .92 * rs); rough = mix(rough, .72, rs); N = normalize(mix(N, gN, .7 * rs)); }      // lost bricks filled with resin (1010)
+            if (IS(DECKBRICK) && vP.x > 110. && vP.z > 47.5 /* on the deck only, not in the lane under it */ && UPTO(60.)) { float rs = resin(vP.xy) * smoothstep(60., 45., dist); alb = mix(alb, dot(alb, vec3(.3, .6, .1)) * vec3(.42, .45, .46), .92 * rs); rough = mix(rough, .72, rs); N = normalize(mix(N, gN, .7 * rs)); }      // lost bricks filled with resin (1010)
         }
 #ifdef INST
         if (wood) bark(mat, st, m0, gx, gy, c, tint, T, B, gN, dist, alb, N, rough, ao);
