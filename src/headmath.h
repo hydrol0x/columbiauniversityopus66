@@ -8,7 +8,7 @@ namespace head {
 struct V3 { float x = 0, y = 0, z = 0; };
 struct MeanCorner { float p[3]; uint32_t n, t; uint16_t uv[2]; uint8_t b[4], w[4], x[4]; };      // as in side A's face.bin
 struct Skin { float p[3]; uint32_t n, t; uint8_t x[4]; };      // what each head has for itself: place, slope and tangent (10 bits an axis), and x as in shaders/face.vert
-// A corner of what stands free: hair, beard, scarf, cap, glasses. what: 0 shell, 1 card (its picture's coverage counts), 2 solid (frame of glasses, plain cloth), 3 a lens, 4 a single hair (made here, not in the file; deep: which side of it and how thick, 128 none). w: how much head, neck and chest move it; loose: how far it may swing
+// A corner of what stands free: hair, beard, scarf, cap, glasses. what: 0 shell, 1 card (its picture's coverage counts), 2 solid (frame of glasses, plain cloth), 3 a lens, 4 a single hair (made here, not in the file; deep: which side of it and how thick, 128 none; of shells and cards how curly the hair is, 0 to 127, and 128 where strands lie over them). w: how much head, neck and chest move it; loose: how far it may swing
 struct Free { float p[3]; uint32_t n, t /* the way the strand runs */; uint16_t uv[2]; uint8_t w[3], what, open, loose, deep, more; uint8_t tint[4]; /* a factor on the picture's colour in linear light, 128: 1 */ };
 struct Reach { uint32_t base = 0, corners = 0, first = 0, count = 0, solid = 0, shapes = 0; std::vector<int16_t> shape; /* corners x 2 x 4 for each: way in steps of 2 micrometres, change of the slope */ };
 struct Mean {      // side A's face.bin, unpacked: what all heads share
@@ -35,9 +35,10 @@ Levels levels(const Pic& p, int size, bool light, bool bc, bool cover = false /*
 // Everything that one state of a head takes on the card, worked out beside the picture (a thread; in a browser the worker web/headworker.js). near: the finest range and pictures of up to 1024; else the two coarser ones and small pictures
 struct Cooked {
     bool near = false; int body = 0, ready = 0, form = 0, beard = 0, flags = 0 /* of the hair */; V3 pivot[2], tone[6], tint; float lid[2] = {1, 1}, metal = 0, lens[4] = {0, 0, 0, 0}; std::vector<Skin> skin; std::vector<int16_t> shape;
-    std::vector<Free> v; std::vector<uint32_t> i; uint32_t at[2][5] = {{0, 0, 0, 0, 0}, {0, 0, 0, 0, 0}} /* of each range: where in i hair, beard, frame and lenses begin, and the end */; Levels colour, fold, hair; int layers = 0; /* hair's: that of the hair, that of the beard, all levels of one behind the other */
+    std::vector<Free> v; std::vector<uint32_t> i, tie; /* the last corners of v are single hairs: which corner of the shell each goes with */ uint32_t at[2][5] = {{0, 0, 0, 0, 0}, {0, 0, 0, 0, 0}} /* of each range: where in i hair, beard, frame and lenses begin, and the end */; Levels colour, fold, hair; int layers = 0; /* hair's: that of the hair, that of the beard, all levels of one behind the other */
     std::vector<uint8_t> bytes() const; bool from(const uint8_t* p, size_t n);      // to hand it from the worker to the engine
 };
+enum { RICH = 0x10000 /* added to most: 50,000 corners of strands instead of 17,000, for strong cards */ };
 void cook(const Mean& m, const Head& h, bool near, bool bc, int most /* 1024 or less: side of the largest picture near by */, Cooked& o);
 bool inflate(const uint8_t* p, size_t n, std::vector<uint8_t>& out, size_t most);
 }
