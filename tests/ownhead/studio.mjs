@@ -16,7 +16,7 @@ await p.evaluate(() => {
   setInterval(() => { const now = Date.now() / 1000; e._on_clock(now); if (stand) { const [i, x, y, z, h] = stand; e._on_move(i, now, 0, 0, 0, h, h, x, y, z); } }, 250); e._on_clock(Date.now() / 1000); wear(0, {}); e._on_spawn(0, -98, 90);
   let cooked = 0; const was = e.headCook; e.headCook = (...a) => { cooked++; return was(...a); }; const back = e._head_cooked; e._head_cooked = (...a) => { cooked--; return back(...a); };      // so many are being worked out
   window.settle = async n => { await tick(3); for (let k = 0; k < 40 && cooked > 0; k++) await tick(1); await tick(n); };
-  window.first = async want => { for (let k = 0; k < 40 && (state()[8] === 0) !== want; k++) { e._on_zoom(want ? 2 : -2); await tick(1); } };
+  window.first = async want => { for (let k = 0; k < 40 && (state()[8] === 0) !== want; k++) { if (want) e._on_zoom(2); else if (k % 8 === 0) e._on_camera() /* the key C: back to 3.2 m */; await tick(1); } };
   window.light = async name => { e.ccall('web_panel_set', null, ['string', 'string', 'number'], name); await tick(4); };
   window.shot = async (n, s) => {
     const rad = Math.PI / 180, other = s.see !== 'me', X = s.x ?? 0, Y = s.y ?? -98, yaw = (s.yaw ?? 90) * rad, key = [n, X, Y, yaw, JSON.stringify(s.look)].join(), bytes = async () => n == null ? null : new Uint8Array(await (await fetch('/h/' + n)).arrayBuffer());
@@ -26,7 +26,7 @@ await p.evaluate(() => {
     } else {
       if (stand) { e._on_head(stand[0], 0, 0); e._on_gone(stand[0]); stand = null; } e._web_pose(X, Y, yaw / rad); await window.first(false); wear(0, s.look || {}); give(0, await bytes());
       for (let k = 0; k < 8; k++) { const q = state(), to = q[3] + Math.PI + (s.turn || 0) * rad, d = Math.atan2(Math.sin(to - q[4]), Math.cos(to - q[4])), t = (s.tilt || 0) * rad - q[1]; if (Math.abs(d) < .02 && Math.abs(t) < .02) break; e._on_input(0, 0, d, t, 0); await tick(2); } }
-    if (!other) for (let k = 0; k < 40 && state()[8] < 3.15; k++) await tick(1);      // the camera glides back to its place
+    if (!other) { for (let k = 0; k < 30 && state()[8] < 3.1; k++) await tick(1); if (Math.abs(state()[8] - 3.2) > .45) throw new Error('the camera stands ' + state()[8].toFixed(2) + ' m away and not 3.2'); }      // it glides back to where the game has it
     await window.settle(s.frames ?? 10); return state();
   };
 });
