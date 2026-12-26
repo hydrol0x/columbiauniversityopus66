@@ -1,5 +1,5 @@
 // The way to the server (docs/ONLINE.md): accounts over HTTP, everybody else's whereabouts over one WebSocket, their faces when they come near.
-import { SERVER } from './config.js';
+import { SERVER, SPACE, key, withKey } from './config.js';
 
 const TURN = 65536 / (2 * Math.PI), DEG90 = Math.PI / 2;
 
@@ -7,8 +7,8 @@ const TURN = 65536 / (2 * Math.PI), DEG90 = Math.PI / 2;
 export class Refusal extends Error { constructor(words, status) { super(words); this.status = status; } }
 
 export const store = {      // private windows and strict settings throw on every access
-  get(k) { try { return localStorage.getItem('morningside.' + k); } catch { return null; } },
-  set(k, v) { try { v == null ? localStorage.removeItem('morningside.' + k) : localStorage.setItem('morningside.' + k, v); } catch { /* it is only not remembered */ } },
+  get(k) { try { return localStorage.getItem(SPACE + k); } catch { return null; } },
+  set(k, v) { try { v == null ? localStorage.removeItem(SPACE + k) : localStorage.setItem(SPACE + k, v); } catch { /* it is only not remembered */ } },
   json(k) { try { return JSON.parse(this.get(k)); } catch { return null; } },
 };
 
@@ -24,7 +24,7 @@ export function createNet() {
   async function api(method, path, body, wait = 12000) {
     const head = {}; if (net.token) head.Authorization = 'Bearer ' + net.token; if (body) head['Content-Type'] = 'application/json';
     const stop = new AbortController(), t = setTimeout(() => stop.abort(), wait); let r, j = null;
-    try { r = await fetch(SERVER + 'api/' + path, { method, headers: head, body: body && JSON.stringify(body), signal: stop.signal, cache: 'no-store', priority: 'high' }); try { j = await r.json(); } catch { /* no words came with it */ } }
+    try { r = await fetch(SERVER + 'api/' + path, { method, headers: withKey(head), body: body && JSON.stringify(body), signal: stop.signal, cache: 'no-store', priority: 'high' }); try { j = await r.json(); } catch { /* no words came with it */ } }
     catch { throw new Refusal('The server cannot be reached.', 0); } finally { clearTimeout(t); }
     // a refusal without words is not from our server: a host without it behind the page, or Cloudflare when the free allowance of the day is used up. Then one goes on alone, as when nothing answers
     if (!r.ok) throw new Refusal(j?.error || 'The server cannot be reached.', r.status >= 500 || !j?.error ? 0 : r.status);
@@ -41,7 +41,7 @@ export function createNet() {
   net.claim = code => api('POST', 'pair/claim', { code }).then(keep);
   net.forget = () => { net.leave(); net.token = null; net.me = null; people.clear(); store.set('token', null); store.set('me', null); store.set('picture', null); };
   net.erase = () => api('DELETE', 'me').catch(e => { if (e.status !== 401) throw e; /* it is gone already */ }).then(() => net.forget());
-  net.face = async p => { let r; try { r = await fetch(`${SERVER}api/face/${p.id}/${p.look.face}`); if (r.ok) return new Uint8Array(await r.arrayBuffer()); } catch { throw new Refusal('The server cannot be reached.', 0); } throw new Refusal('That face is not there.', r.status); };
+  net.face = async p => { let r; try { r = await fetch(`${SERVER}api/face/${p.id}/${p.look.face}`, { headers: withKey() }); if (r.ok) return new Uint8Array(await r.arrayBuffer()); } catch { throw new Refusal('The server cannot be reached.', 0); } throw new Refusal('That face is not there.', r.status); };
 
   // ---- the clock of the server: the answer that travelled the shortest is the most exact. An answer is wrong by half of its way at most: one that contradicts what we believed by more shows that our own clock has jumped
   let offset = 0, best = 1e9; const local = () => (performance.timeOrigin + performance.now()) / 1000, ahead = () => Date.now() / 1000 - local(); let was = ahead();
@@ -105,7 +105,7 @@ export function createNet() {
   function open() {
     clearTimeout(again); if (!want || !net.token || ws) return; setState('trying'); let s; try { s = ws = new WebSocket(SERVER.replace(/^http/, 'ws') + 'api/ws'); } catch { return later(); } s.binaryType = 'arraybuffer';
     let slow = setTimeout(() => { slow = setTimeout(() => s.close(), 2000); }, 9000);      // in two steps: where pictures take seconds the answer may be waiting behind this very timer
-    s.onopen = () => { asked = local(); s.send(JSON.stringify({ t: 'hello', token: net.token, seat, again: !byHand })); };
+    s.onopen = () => { asked = local(); s.send(JSON.stringify({ t: 'hello', token: net.token, seat, again: !byHand, ...(key ? { key } : {}) })); };
     s.onmessage = e => { if (s !== ws) return; heardAt = performance.now(); if (typeof e.data === 'string') { clearTimeout(slow); let m; try { m = JSON.parse(e.data); } catch { return; } on[m.t]?.(m); } else { const d = new DataView(e.data); if (d.byteLength >= 12 && d.getUint8(0) === 2) moved(d); } };
     s.onclose = () => { clearTimeout(slow); if (s !== ws) return; ws = null; if (want) { setState('trying'); later(); } };
   }

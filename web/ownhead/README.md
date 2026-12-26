@@ -5,6 +5,7 @@
 - Beside them at run time: `face.bin`, `skin_n.jpg`, `fine_0eye_n.jpg`, `fine_1hair_n.jpg` of `assets/ownhead/shared`. `tools/web_build.sh` puts them into the site, the pores at half their size; where they are missing `makeLook()` fails and `portrait.js` draws as before.
 - `door.js` is the door for a photograph (fetched only once one is chosen), `show.js` turns the head beside it, `ask.js` and `work.js` run the maker `make.js` in a worker, `change.js` changes a finished head without the photograph.
 - Two more photographs, half from each side, or a turn before the camera (`turn.js`) are offered once the character stands there; all of it stays on the device.
+- Where the maker is in doubt (`tell.doubts`) the door asks with small drawn heads (`doubts.js`); the answer goes back as `choices.hairKind`.
 - `web/test/look.mjs` draws files of heads on bodies and writes pictures.
 
 ## Hair: handed over on 26 December to `claude/own-heads-hair`
@@ -19,3 +20,10 @@ State 0d1c15b7. Numbers are the test people of `tools/person/own/tuned_on.txt`, 
 6. Address sanitizer on the last state: no error for 17 29 15 50 34 54 44 22 8 and ready styles 0 to 6; styles 7 to 9 were not reached, the run was stopped.
 7. I was about to look at all people once more from four sides at the last state. That was not finished: only 18 19 28 51 55 (before the very last changes) and 35 41 50 57 were looked at closely.
 8. Next I would have taken: 45's height, the notch of 19, ropes as a kind of their own, fewer cards where the engine grows strands. The pictures of the blind test stay unseen; what was used is in tools/person/own/tuned_on.txt.
+
+### Beards
+
+Works: which people have a beard (s.sure, findBeard), short beards kept in the skin's picture, full beards (s.hang > .13: 06, 09, 34) as a shell plus cards; since the last commit their upper edge follows the picture (Person::cheek, height for every 2 degrees), thins out over 15 mm by single hairs in the skin (beardEdge) and in the shell's coverage (makeBeard), and what the picture does not show beside it is clean skin. own_beard(0) before own_step(2) takes any beard out of skin and mesh (own_beard(1) puts it back).
+Does not: the cards of the full beard still look like flat bent bands at its foot and round the chin; 06: the strip before the ears is too even and lighter than the shell, greenish skin under the lip shows where the shell is thin; 09 without beard: lips stay dark because hair hides them; beards of 8 to 13 % hang and cheeks turned away on short beards (29) are untouched.
+Next: the engine's strands rooted where Person::cheek and s.bU say (density: smooth(line + .001, line - .015, z)), colours from o.steps in makeBeard; then the shell only as a dark ground below them and the cards go.
+Where: tools/ownhead/src/beard.cpp; findBeard is called in colour.cpp, beardEdge right after colour() in api.cpp.

@@ -2,7 +2,7 @@
 import argparse, hashlib, json, os, re, shutil, sys, zlib
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); BUILT = os.path.join(R, 'build-web', 'site'); WEB = os.path.join(R, 'web')
 MOST, FILES, STORE, PACK = 25 << 20, 20000, 1e9, 4 << 20  # Cloudflare: bytes of an asset, how many of them (free plan), bytes of a key-value store (free plan); bytes of what we put together for the store
-p = argparse.ArgumentParser(); p.add_argument('--server', default='https://campus.morningside.workers.dev/'); p.add_argument('--data', default=''); p.add_argument('--page', default='https://anish.bio/columbia/'); p.add_argument('--out', default=os.path.join(R, 'build-web', 'publish')); p.add_argument('--tiers', default='012'); p.add_argument('--keep', type=int, default=2); p.add_argument('--list-beside', action='store_true'); p.add_argument('--kv', action='store_true'); p.add_argument('--phones-later', action='store_true'); p.add_argument('--no-heads', action='store_true')
+p = argparse.ArgumentParser(); p.add_argument('--server', default='https://campus.morningside.workers.dev/'); p.add_argument('--data', default=''); p.add_argument('--page', default='https://anish.bio/columbia/'); p.add_argument('--out', default=os.path.join(R, 'build-web', 'publish')); p.add_argument('--tiers', default='012'); p.add_argument('--keep', type=int, default=2); p.add_argument('--list-beside', action='store_true'); p.add_argument('--kv', action='store_true'); p.add_argument('--phones-later', action='store_true'); p.add_argument('--no-heads', action='store_true'); p.add_argument('--over', default=''); p.add_argument('--itself', type=int, default=2)
 a = p.parse_args(); slash = lambda s: s if s.endswith('/') else s + '/'; a.server, a.page = slash(a.server), slash(a.page); a.data = slash(a.data or a.server); SITE, DATA = os.path.join(a.out, 'site'), os.path.join(a.out, 'data'); os.makedirs(SITE, exist_ok=True); os.makedirs(DATA, exist_ok=True)
 sha = lambda d: hashlib.sha1(d).hexdigest()
 def read(f):
@@ -19,7 +19,25 @@ def folder(d, files):  # the same for a whole folder: its name is made of all th
     name = f'{d}{h.hexdigest()[:10]}'; return name, files
 
 # ---- the big files
-world = json.loads(read(f'{BUILT}/world.json')); tiers = [t for t in world['tiers'] if t in a.tiers]
+world = json.loads(read(f'{BUILT}/world.json')); OVER = ''
+if a.over:  # the world stays the one of a version that is online (its list): only what the program needs anew lies beside the page, and nothing is brought to the store
+    if not a.data: sys.exit('--over needs --data: where the big files of that version are')
+    ours, world = world, json.loads(read(a.over)); OVER = 'beside:d/'; put = lambda d: (lay(f'{SITE}/d/w-{sha(d)[:12]}.bin', d), [f'{OVER}w-{sha(d)[:12]}.bin', len(d)])[1]; whole = lambda s, q: b''.join(read(f'{BUILT}/{c[0]}') for c in (q[2] if len(q) > 2 else [q]))
+    if set(ours['sets']) != set(world['sets']): sys.exit('that version has other sets of files: its world does not fit')
+    small = [s for s in ours['sets'] if s.startswith('base-')]; new = {}
+    for s in ours['sets']:  # what is there under one name only on one side
+        o, w = ({f[0]: f for f in v['sets'][s]['files']} for v in (ours, world)); gone = set(w) - set(o); fresh = set(o) - set(w)
+        if gone or (fresh and s not in small and not all(f.startswith('assets/ownhead/') for f in fresh)): sys.exit(f'{s}: {sorted(gone | fresh)[:5]} differ from that version: its world does not fit')
+        if s not in small: new |= {f: (s, o[f]) for f in fresh}
+    for s in small: world['sets'][s] = {'files': ours['sets'][s]['files'], 'parts': [put(whole(s, q)) for q in ours['sets'][s]['parts']]}  # shaders, letters, plans
+    d, files = bytearray(b'MORNINGSIDE PACK'), []
+    for f, (s, e) in new.items():
+        b = whole(s, ours['sets'][s]['parts'][e[1]]); q = [e[0], 0, len(d), *e[3:7]]; d += b[e[2]:e[2] + e[3]]
+        if len(e) > 7: q.append([len(d), e[7][1]]); d += b[e[7][0]:sum(e[7])]
+        files.append(q)
+    world['sets']['heads'] = {'files': files, 'parts': [put(bytes(d))]}; world['engine'] = ours['engine']
+    for t in world['tiers']: world['tiers'][t].append('heads')
+tiers = [t for t in world['tiers'] if t in a.tiers]
 if not tiers: sys.exit(f'build-web/site has no world for tier {a.tiers}')
 world['tiers'] = {t: world['tiers'][t] for t in tiers}; world['later'] = {t: world['later'][t] for t in tiers}; far = [k for t in tiers for k in (f'more{t}', f'near{t}')]
 used = {s for t in tiers for s in world['tiers'][t] + world['later'][t]} | set(far) | {s for s in ('sound', 'inside') if s in world['sets']}; world['sets'] = {k: v for k, v in world['sets'].items() if k in used}
@@ -38,11 +56,11 @@ if a.kv:  # small files put together, neighbours beside each other: [name, bytes
             run.append(q); size += q[1]
         close()
 def lies(w): return {f for s in w['sets'].values() for q in s['parts'] for f in ([c[0] for c in q[2]] if len(q) > 2 and isinstance(q[2], list) else [q[0]])}
-for f in lies(world):
+for f in () if OVER else lies(world):
     if f.startswith('p-') or os.path.exists(f'{DATA}/{f}'): continue
     try: os.link(f'{BUILT}/{f}', f'{DATA}/{f}')
     except OSError: shutil.copyfile(f'{BUILT}/{f}', f'{DATA}/{f}')
-engine = world['engine']; text = json.dumps(world, separators=(',', ':')).encode(); names = {'world': f'world-{sha(text)[:10]}.json'}; lay(f"{DATA}/{names['world']}", text)
+engine = world['engine']; text = json.dumps(world, separators=(',', ':')).encode(); names = {'world': f'world-{sha(text)[:10]}.json'}; lay(f"{SITE if OVER else DATA}/{names['world']}", text)
 if a.list_beside: lay(f"{SITE}/{names['world']}", text)  # the list lies beside the page as well and is asked for there: when only the engine is new, nothing has to be brought to the store of the big files
 if not all(w in read(f'{WEB}/licences.txt').decode() for w in ('GNM Head', 'MediaPipe', 'Lee Perry-Smith', 'Version 2.0, January 2004')): sys.exit('web/licences.txt does not name everybody: tools/licences.sh makes it')
 # what the maker of heads fetches once somebody has chosen a photograph (web/ownhead/make.js): packed here, for not every host does it; what is packed already (model.bin, pictures) stays as it is. Beside vision/, so that it goes with it when a version is forgotten
@@ -51,24 +69,32 @@ def parcel(f): z = zlib.compress(read(f'{WEB}/{f}'), 9); return f'{os.path.basen
 for d in ('vision', 'bodies'):
     more = {f: parcel(f) for f in PACKED if os.path.exists(f'{WEB}/{f}')} if d == 'vision' else {}
     if 'ownhead/own.wasm' in more and b'wasmBinary' not in read(f'{WEB}/ownhead/own.js').replace(b'wasmBinaryFile', b''): sys.exit('web/ownhead/own.js would fetch own.wasm by itself: build it with tools/ownhead/build.sh')
-    n, files = folder(d + '-', {f: read(f'{WEB}/{d}/{f}') for f in tree(f'{WEB}/{d}') if f != 'version' and f'{d}/{f}' not in PACKED} | dict(more.values())); names[d] = n + '/'; parcels |= {f: [f'{n}/{q}', len(z)] for f, (q, z) in more.items()}
-    for f, b in files.items(): lay(f'{DATA}/{n}/{f}', b)
+    n, files = folder(d + '-', {f: read(f'{WEB}/{d}/{f}') for f in tree(f'{WEB}/{d}') if f != 'version' and f'{d}/{f}' not in PACKED} | dict(more.values())); names[d] = n + '/'; files = {f[:-4] + '.js' if OVER and f.endswith('.mjs') else f: b for f, b in files.items()}; parcels |= {f: [f'{OVER}{n}/{q}', len(z)] for f, (q, z) in more.items()}
+    for f, b in files.items(): lay(f'{SITE}/d/{n}/{f}' if OVER else f'{DATA}/{n}/{f}', b)
 shutil.copyfile(f'{R}/server/headers.txt', f'{DATA}/_headers')
 
 # ---- the page
 page = {f: read(f'{WEB}/{f}') for f in tree(WEB) if f.split('/')[0] not in ('dev', 'test', 'bodies', 'vision') and '/test/' not in f and f not in parcels}; index = page.pop('index.html').decode()
+if OVER: page = {f: b.replace(b'vision_bundle.mjs', b'vision_bundle.js') if f.endswith('.js') else b for f, b in page.items()}  # the host of the page, not our store, hands it out now, and not every host knows what .mjs is
 for f in (engine['js'], engine['wasm']): page[f] = read(f'{BUILT}/{f}')
 for f in ('face.bin', 'skin_n.jpg', 'fine_0eye_n.jpg', 'fine_1hair_n.jpg'):  # what all own heads share, made by tools/web_build.sh
     if os.path.exists(f'{BUILT}/ownhead/{f}'): page[f'ownhead/{f}'] = read(f'{BUILT}/ownhead/{f}')
 line = re.compile(r'^const BUILT = .*$', re.M); config = page['config.js'].decode(); assert len(line.findall(config)) == 1, 'web/config.js has no line to fill in'
-page['config.js'] = line.sub(lambda _: 'const BUILT = ' + json.dumps({'server': a.server, 'data': a.data, 'world': a.page * a.list_beside + names['world'], 'vision': names['vision'], 'bodies': names['bodies'], 'packed': parcels, 'tiers': sorted(map(int, tiers)), 'phones': '0' in tiers and not a.phones_later, 'heads': not a.no_heads}) + ';', config).encode()
+page['config.js'] = line.sub(lambda _: 'const BUILT = ' + json.dumps({'server': a.server, 'data': a.data, 'world': 'beside:' * bool(OVER) + a.page * a.list_beside + names['world'], 'vision': OVER + names['vision'], 'bodies': OVER + names['bodies'], **({'space': 'try', 'locked': True} if OVER else {}), 'packed': parcels, 'tiers': sorted(map(int, tiers)), 'phones': '0' in tiers and not a.phones_later, 'heads': not a.no_heads, 'itself': a.itself}) + ';', config).encode()
 here, _ = folder('v/', page)
 for f, b in page.items(): lay(f'{SITE}/{here}/{f}', b)
 index = re.sub(r'\b(href|src)="([^"]+)"', lambda m: f'{m[1]}="{here}/{m[2]}"' if m[2] in page else m[0], index); index = re.sub(r'content="([^"]+)"', lambda m: f'content="{a.page}{here}/{m[1]}"' if m[1] in page else m[0], index)
 index = re.sub(r"'\./([\w.-]+)'", lambda m: f"'./{here}/{m[1]}'" if m[1] in page else m[0], index); origin = re.match(r'https?://[^/]+', a.data)[0]; index = index.replace('<link rel="icon"', f'<link rel="preconnect" href="{origin}" crossorigin><link rel="icon"', 1)
 for f in page:  # nothing may still point to where the files were
     if re.search(r'''["'](\./)?''' + re.escape(f) + r'''["']''', index): sys.exit(f'index.html still asks for {f}')
+if OVER: index = index.replace('<link rel="icon"', '<meta name="robots" content="noindex, nofollow, noarchive"><meta name="referrer" content="no-referrer"><link rel="icon"', 1)
 lay(f'{SITE}/index.html.new', index.encode()); os.replace(f'{SITE}/index.html.new', f'{SITE}/index.html')
+
+if OVER:
+    lay(f'{SITE}/v/versions.txt.new', here[2:].encode() + b'\n'); os.replace(f'{SITE}/v/versions.txt.new', f'{SITE}/v/versions.txt'); now = {'v/versions.txt', names['world']} | {q[0][len('beside:'):] for s in world['sets'].values() for q in s['parts'] if q[0].startswith(OVER)} | {f'd/{d}/{f}' for d in (names['vision'][:-1], names['bodies'][:-1]) for f in tree(f'{SITE}/d/{d}')} | {f'{here}/{f}' for f in page} | {'index.html'}
+    for f in tree(SITE):
+        if f not in now: os.remove(f'{SITE}/{f}')
+    big = max(now, key=lambda f: os.path.getsize(f'{SITE}/{f}')); all_ = sum(os.path.getsize(f'{SITE}/{f}') for f in now); print(f'site   {SITE}\n       {len(now)} files, {all_ / 1e6:.1f} MB; the largest is {big}, {os.path.getsize(f"{SITE}/{big}") / 1e6:.1f} MB\nA version for trying over the world of {os.path.basename(a.over)}: it asks {a.server} for people, {a.data} for the world, remembers under a name of its own, and search engines are told to pass it by. Nothing goes to the store.'); sys.exit(all_ > 150e6 or os.path.getsize(f'{SITE}/{big}') > 90e6)
 
 # ---- what older versions still need: people are walking while a new one comes, and a browser may keep an old index.html for ten minutes
 def remember(at, now):

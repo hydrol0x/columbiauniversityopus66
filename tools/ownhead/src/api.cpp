@@ -8,8 +8,9 @@
 #endif
 static Person* P = nullptr; static Thing hair_, beard_, glasses_; static Bytes colr, fold_; static Vec<float> keptF; static Vec<double> keptD; static Vec<u8> keptB;
 // the model, unpacked, and the three pictures of the mean skin: colour as RGB, pores as grey, folds as RGB, each 1024 x 1024
+OUT int own_set() { return SET; }
 OUT int own_load(const u8* model, int size, const u8* skin, const u8* pore, const u8* folds) {
-    if (!M.load(model, size)) return 0; const int S = 1024; M.a0 = Img(S, S, 3); M.pore = Img(S, S); M.fold = Img(S, S, 3); for (int i = 0; i < S * S; i++) { M.pore.a[i] = pore[i] / 255.f * .5f - .25f; for (int k = 0; k < 3; k++) { M.a0.a[i * 3 + k] = skin[i * 3 + k] / 255.f * 3.2f - 2.2f; M.fold.a[i * 3 + k] = folds[i * 3 + k] / 255.f; } } sheet(S); return 1;
+    if (!M.load(model, size)) return 0; if (M.set != SET) return -1; const int S = 1024; M.a0 = Img(S, S, 3); M.pore = Img(S, S); M.fold = Img(S, S, 3); for (int i = 0; i < S * S; i++) { M.pore.a[i] = pore[i] / 255.f * .5f - .25f; for (int k = 0; k < 3; k++) { M.a0.a[i * 3 + k] = skin[i * 3 + k] / 255.f * 3.2f - 2.2f; M.fold.a[i * 3 + k] = folds[i * 3 + k] / 255.f; } } sheet(S); return 1;
 }
 // a framed picture N x N, RGBA, of which x0..x1, y0..y1 lies inside of the photograph
 static Vec<u8> raw; OUT void own_begin(int N, const u8* rgba, double x0, double y0, double x1, double y1) {
@@ -20,14 +21,15 @@ OUT void own_points(const double* p) { memcpy(P->p, p, sizeof P->p); const int N
 static Img imgOf(const float* a, int w, int h, int c) { Img o(w, h, c); memcpy(o.a.data(), a, o.a.size() * 4); return o; }
 // what the segmenter saw in the whole frame and in the head alone (x0, y0 to x1, y1): 6 numbers a place
 OUT void own_masks(const float* m1, int w1, int h1, const float* m2, int w2, int h2, int x0, int y0, int x1, int y1) { segments(*P, imgOf(m1, w1, h1, 6), imgOf(m2, w2, h2, 6), x0, y0, x1, y1); }
+OUT void own_beard(int on) { P->shaven = !on; beard_ = Thing(); }      // 0: the beard off, in the skin's picture too
 OUT void own_smile(int on) { P->wish = on; P->smile = on < 0 ? smiles(*P) : on; }      // 1 the picture's smile with its teeth, 0 the lips closed, -1 (also if nobody asks) as the picture has it
 OUT void own_choose(double lighter, int style, int body, int tied, int sort) { P->body = body; P->wantSort = sort; P->wantTied = tied; P->lighter = clamp(lighter, -1., 1.); P->style = style; hair_ = beard_ = glasses_ = Thing(); }      // then the steps from the colour (2) on once more
 // further pictures: own_sides(0) before the first of them; for each as for the main one, then own_sides(1) and the steps 0 to 2. The main one comes last
-OUT int own_sides_many() { return sidesMany(); }
+OUT int own_sides_many() { return sidesMany(); } OUT int own_sides_how(int i) { return sidesHow(i); }      // after step 2: what became of each (sides.cpp)
 OUT int own_sides(int on) { if (!on) sidesNone(); else if (P) P->aside = true, P->wish = 0; return sidesMany(); }
 OUT int own_step(int k) {      // one after the other; 0 when there is none left
     Person& s = *P; switch (k) {
-    case 0: s.smile = s.wish < 0 ? smiles(s) : s.wish; jawToEdge(s); solveShape(s); return 1; case 1: warpFree(s); if (s.smile) mouthEven(s, s.V); findSkull(s); fitEars(s); return 1; case 2: colour(s); return 1; case 3: { bool on = s.smile; s.smile = false; atRest(s, smiles(s) ? .42 : .65); Vec<int16_t> rest = s.move; if (on) s.smile = true, atRest(s); lidsOf(s, rest); return 1; } case 4: s.fell = hairAsSeen(s, hair_); return 1; case 5: makeBeard(s, beard_); return 1; case 6: makeGlasses(s, glasses_); return 1; case 7: finish(s, colr, fold_); return 1; } return 0;
+    case 0: s.smile = s.wish < 0 ? smiles(s) : s.wish; jawToEdge(s); solveShape(s); return 1; case 1: warpFree(s); if (s.smile) mouthEven(s, s.V); findSkull(s); fitEars(s); return 1; case 2: colour(s); if (s.aside) return 1; beardEdge(s); return 1; case 3: { bool on = s.smile; s.smile = false; atRest(s, smiles(s) ? .42 : .65); Vec<int16_t> rest = s.move; if (on) s.smile = true, atRest(s); lidsOf(s, rest); teethLight(s); return 1; } case 4: s.fell = hairAsSeen(s, hair_); return 1; case 5: makeBeard(s, beard_); return 1; case 6: makeGlasses(s, glasses_); return 1; case 7: finish(s, colr, fold_); return 1; } return 0;
 }
 static int size_ = 0; OUT int own_size() { return size_; }      // of what own_get gave last, in bytes
 template<class T> static const void* give(const Vec<T>& v) { size_ = (int)(v.size() * sizeof(T)); return v.data(); }
@@ -36,12 +38,12 @@ static const void* give8(const Img& a, bool linear) { keptB.resize(a.a.size()); 
 // what: a name; part: 0 hair, 1 beard, 2 glasses; range: 0 near to 2 far
 OUT const void* own_get(const char* what, int part, int range) {
     std::string w = what; size_ = 0; if (!P) return nullptr; Person& s = *P; Thing& t = part == 0 ? hair_ : part == 1 ? beard_ : glasses_; Mesh& m = t.r[clamp(range, 0, 2)]; auto D = [&](std::initializer_list<double> l) { keptD.assign(l); return give(keptD); };
-    if (w == "move") return give(s.move); if (w == "colr") return give(colr.a); if (w == "fold") return give(fold_.a); if (w == "lids") return give(s.lids);
+    if (w == "move") return give(s.move); if (w == "colr") return give(colr.a); if (w == "fold") return give(fold_.a); if (w == "lids") return give(s.lids); if (w == "light") return give(s.light);
     if (w == "look") { Vec<double> q; for (V3 v : {V3(std::exp(s.tone.x), std::exp(s.tone.y), std::exp(s.tone.z)), s.hairtone, s.gotBrow ? s.browtone : s.hairtone, s.iris[0], s.iris[1], V3(std::exp(s.tone.x), std::exp(s.tone.y), std::exp(s.tone.z)), s.pivot[0], s.pivot[1]}) for (int k = 0; k < 3; k++) q.push_back(v[k]); keptD = q; return give(keptD); }
     if (w == "cam") { keptD.assign(&s.view.m[0][0], &s.view.m[0][0] + 16); for (int k = 0; k < 3; k++) keptD.push_back(s.view.eye[k]); return give(keptD); }
     if (w == "fit") return D({s.dist, s.cam.f, s.res, s.sizeId, s.sizeEx, s.open, s.nodded, s.top0, s.hairarea, s.crown[0], s.crown[1], s.crown[2], s.cutfrac, s.hang, s.mou, s.expo, s.gap, (double)s.whites, s.whiteOf.x, s.whiteOf.y, s.whiteOf.z, s.gz[0][0], s.gz[0][1], s.gz[1][0], s.gz[1][1], s.toneSure, (double)s.smile, s.tied, (double)s.fell, s.match});
     if (w == "match") return D({hairMatch(s, hair_)});
-    if (w == "sort") return D({(double)s.sort, s.sortSure}); if (w == "what") { keptB.assign(s.what.begin(), s.what.end()); return give(keptB); }
+    if (w == "sort") return D({(double)s.sort, s.sortSure, (double)s.sort2, s.sortSure2}); if (w == "what") { keptB.assign(s.what.begin(), s.what.end()); return give(keptB); }
     if (w == "seen") return giveF(s.V); if (w == "rest") return giveF(s.Vr); if (w == "engine") return giveF(s.P); if (w == "l") return give(s.l.a); if (w == "w") return give(s.w.a); if (w == "mask") return give(s.mask.a); if (w == "beardmask") return give(s.beard.a); if (w == "ci") return give(s.ci);
     if (!t.on) return nullptr; if (w == "grown") return give(t.grown); if (w == "thing") return D({(double)t.kind, (double)t.flags, (double)t.lens[0], (double)t.lens[1], (double)t.lens[2], (double)t.lens[3], (double)t.colour.w, (double)t.colour.h, (double)t.metal, (double)t.frame[0], (double)t.frame[1], (double)t.frame[2]}); if (w == "p") return giveF(m.p); if (w == "n") return giveF(m.n); if (w == "way") return giveF(m.way); if (w == "open") return give(m.open); if (w == "uv") return give(m.uv); if (w == "skull") return give(m.skull); if (w == "tint") return give(m.tint); if (w == "piece") return give(m.piece); if (w == "tri") return give(m.tri); if (w == "colour") return give8(t.colour, true); if (w == "cover") return give8(t.cover, false);
     return nullptr;
