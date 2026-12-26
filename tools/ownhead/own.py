@@ -21,11 +21,11 @@ def frame(a, big=1280):
     p = q[0][:468, :2] / k; c = (p.min(0) + p.max(0)) / 2; r = (p.max(0) - p.min(0)).max() * 1.35; x0, y0 = c - [r, r * 1.08]; n = 2 * r; s = min(1.6, big / n) if n < big else big / n; N = int(round(n * s)); M = np.array([[s, 0, -x0 * s], [0, s, -y0 * s]]); b = cv2.GaussianBlur(a, (0, 0), .45 / s) if s < .75 else a
     im = cv2.warpAffine(b, M, (N, N), flags=cv2.INTER_CUBIC if s > 1 else cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE); return im, (-x0 * s, -y0 * s, (a.shape[1] - x0) * s, (a.shape[0] - y0) * s)
 class Own: pass
-VIEWS = [(0, 0, 0), (1.70, 0, 0), (1.95, .03, 0), (2.25, -.03, 0), (1.80, 0, .16), (2.05, 0, -.16), (1.55, .02, .08), (2.5, 0, -.08), (2.1, -.05, .25)]
+LOOKS = [(0, 0, 0), (1.70, 0, 0), (1.95, .03, 0), (2.25, -.03, 0), (1.80, 0, .16), (2.05, 0, -.16), (1.55, .02, .08), (2.5, 0, -.08), (2.1, -.05, .25)]
 def sure(im):
     """the points that several looks at the face agree on, as sure() in make.js"""
     N = len(im); got = []; b = None
-    for v, (k, d, turn) in enumerate(VIEWS):
+    for v, (k, d, turn) in enumerate(LOOKS):
         if k: lo, hi = got[0][:468, :2].min(0), got[0][:468, :2].max(0); s = int(round((hi - lo).max() * k)); x, y = (lo + hi) / 2 - s / 2 + [d * s, 0]; co, si = np.cos(turn), np.sin(turn); R = np.array([[co, -si], [si, co]]); M = np.c_[R, s / 2 - R @ [x + s / 2, y + s / 2]]; q = see.points(cv2.warpAffine(im, M, (s, s), flags=cv2.INTER_LINEAR))
         else: q = see.points(im)
         if q is not None: p = q[0].copy(); p[:, :2] = (p[:, :2] - M[:, 2]) @ R if k else p[:, :2]; got.append(p)
