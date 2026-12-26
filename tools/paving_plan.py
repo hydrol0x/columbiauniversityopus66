@@ -191,9 +191,9 @@ def group(E, keep):
             a, b = root(i), root(j)
             if a == b: continue
             if max(hi[a], hi[b]) - min(lo[a], lo[b]) > REACH or (fx[a] is not None and fx[b] is not None and abs(fx[a] - fx[b]) > (.02 if hard[a] and hard[b] else .06)): continue
-            if (fx[a] is None) != (fx[b] is None):      # steps and walls hold what lies along them; they don't pull a long line over that only passes by
+            if (fx[a] is None) != (fx[b] is None):      # steps and walls hold what lies along them; they don't pull a long line over that only passes by. A low kerb of stone that ends where the line begins is one line with it (tour 402, sept 662)
                 h, m = (fx[a], b) if fx[a] is not None else (fx[b], a); f = F[i] if F[i].fixed else F[j]
-                if any(abs(F[x].o - h) > .12 and max(0, min(F[x].t, f.t) - max(F[x].s, f.s)) < .5 * F[x].vis for x in mem[m]): continue
+                if any(abs(F[x].o - h) > (.12 if f.fixed != "low" else .31) and max(0, min(F[x].t, f.t) - max(F[x].s, f.s)) < .5 * F[x].vis for x in mem[m]): continue
             if d > .004:
                 n = [(x, y) for x in mem[a] for y in mem[b] if max(F[x].s, F[y].s) - min(F[x].t, F[y].t) < JOIN]
                 if any(apart(F[x], F[y]) for x, y in n[:4000] if not (F[x].side and F[x].side == F[y].side and max(F[x].s, F[y].s) - min(F[x].t, F[y].t) > -.1)): continue
@@ -387,7 +387,7 @@ def snap(S, K, C, area, log=None):
         if q and sum(v > .3 for v in q) > max(1, .15 * len(q)): e.fixed = "step"; STEPS.append(e)
     for w in C.WALLS:
         g = LineString(w["p"]).buffer(w["t"] / 2, cap_style=2, join_style=2)
-        if g.intersects(box(*area).buffer(4)): FX += Path(g.exterior.coords, True, (0, "wall"), True).edges()
+        if g.intersects(box(*area).buffer(4)): FX += Path(g.exterior.coords, True, (0, "wall"), "low" if w["h"] <= .125 and w["t"] <= .41 else True).edges()
     for n, s in enumerate(K):
         if s["k"] == "kerb": continue
         e = Edge(*s["p"], None); s = K[n] = dict(s)
@@ -569,6 +569,12 @@ def clean(cells, keep=()):
                 n = d[2].intersection(b).area / .006
                 if n > best[0]: best = (n, d)
             if best[1] is not None: best[1][2] = unary_union([best[1][2], q.buffer(.0008, join_style=2)]); c[2] = c[2].difference(q); moved += 1
+    for c in C:      # no mason lays a strip of brick narrower than its border between two other floors: what lies beside it goes on
+        if c[0] != "brick": continue
+        for q in polys(c[2].difference(grow(grow(c[2], -.135), .137))):
+            if q.area < .06 or q.length < 1.2 or q.area < .6 * q.minimum_rotated_rectangle.area: continue
+            b = q.buffer(.006, join_style=2); n = [(d[2].intersection(b).area / .006, i) for i, d in enumerate(C) if d is not c and d[0] not in ("kerb", "strip") and d[2].intersects(b)]; n = max(n, default=(0, 0))
+            if n[0] > .3 * q.length / 2: d = C[n[1]]; d[2] = unary_union([d[2], q.buffer(.0008, join_style=2)]); c[2] = c[2].difference(q); moved += 1; NARROW.append([round(v, 2) for v in q.centroid.coords[0]] + [d[0], round(q.area, 2)])
     for _ in range(3):
         bits = []
         for c in C:
@@ -594,6 +600,7 @@ def clean(cells, keep=()):
     return [tuple(c) for c in C if not c[2].is_empty], moved
 KINDS = ("pieces", "small", "thin", "corners", "jogs", "stubs", "slants")
 ROUND = [None]
+NARROW = []      # strips of brick that went to what lies beside them
 def count(M, area, where=None, soft=False):
     """faults of the outlines, material by material"""
     A = box(*area); tot = dict.fromkeys(KINDS, 0); on = lambda P, a, b: any(k == "c" and LineString(c).buffer(.02).covers(Point((a + b) / 2)) for k, c in P.parts)
@@ -749,6 +756,7 @@ def write(C, b, S2, K2, area):
     same = lambda e: json.dumps([e["k"], e["p"], e["w"] if "w" in e else 0]); old = {same(json.loads(json.dumps(q))) for s in K2 for q in [s["e"], *s.get("more", [])]}; was = {same(e) for e in F["edging"]}
     miss = [q for q in old if q not in was]; keep = [e for e in F["edging"] if e["k"] not in ("strip", "slab", "kerb") or not LineString(e["p"] if e["k"] == "kerb" else [e["p"][:2], e["p"][2:]]).intersects(box(*area).buffer(4))]; IRON = ("grate", "drain", "cover", "slot", "band"); keep = [e for e in keep if not (e["k"] in IRON and box(*area).contains(Point(e["p"][:2])))] + [json.loads(json.dumps(e)) for e in C.EDGING if e["k"] in IRON and box(*area).contains(Point(e["p"][:2]))]; F["edging"] = keep + out
     here = {json.dumps([[round(float(c), 2) for c in q] for q in w["p"]]) for w in C.WALLS}; F["walls"] = [w for w in F["walls"] if json.dumps([[round(float(c), 2) for c in q] for q in w["p"]]) in here or not box(*area).contains(Point(w["p"][0]))]      # a wall the layout has struck out
+    has = {json.dumps([[round(float(c), 2) for c in q] for q in w["p"]]) for w in F["walls"]}; new = [json.loads(json.dumps(w)) for w in C.WALLS if box(*area).contains(Point(w["p"][0])) and json.dumps([[round(float(c), 2) for c in q] for q in w["p"]]) not in has]; F["walls"] += new; print("walls: %d new or moved" % len(new), [[round(float(c), 1) for c in w["p"][0]] for w in new])
     json.dump(F, open(W + "/features.json.n", "w"), separators=(",", ":")); os.replace(W + "/features.json.n", W + "/features.json"); print("edging: %d kept as they were, %d from the plan" % (len(keep), len(out)))
 if __name__ == "__main__":
     v = sys.argv; area = [float(q) for q in v[v.index("--area") + 1:v.index("--area") + 5]] if "--area" in v else [-126, -264, 120, 204]; log = []; C, a, b, n = plan(area, log); wa, wb = [], []
