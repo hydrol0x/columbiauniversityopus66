@@ -99,6 +99,10 @@ void main() {
     if (iE.z > 0. && p.z < 1.2) p.z += dot(p.xy, floor(iE.zw * 255. - 127.5) / 100.) * (1. - smoothstep(.05, 1.2, p.z));      // the roots of a tree on a slope lie on the slope (putTree)
   #endif
     p += iP.xyz; n = vec3(n.x * c - n.y * s, n.x * s + n.y * c, n.z);
+  #if KIND == 1
+    float left = 0.; if (mat == PLASTIC) {      // snow on a hedge near by (area_hedges.cpp; aE.x: how thick it fell). Once the snowfall is over it sinks, soonest at the rim and in some places, until the shoots stand through it
+        float t = aE.x * .1275, old = 1. - sat(SNOWFALL * 2.); vec2 q = p.xy; left = t - old * (.010 + .075 * smoothstep(.40, .74, vnoise(q * 1.9 + 3.) * .7 + .3 * vnoise(q * 6.))) - .12 * smoothstep(.10, .045, uFall.w); p -= n * (min(t - left, t + .03) * (1. + mix(iS.x, iS.y, abs(n.z))) * iS.z); }
+  #endif
   #if KIND == 0
     if (mat == FABRICM && aE.w > .861 && aE.w < .916) {      // aE.x: how loose; the valance of an awning, whose aE.x is taken, is quite loose
         vec3 n0 = n;
@@ -151,7 +155,11 @@ void main() {
   #ifndef INST
     vEd = edgeOf(aEd);
   #endif
-    vP = p; vN = n; vUV = uv; vC = vec4(col.rgb, cov); vMat = mat; vE = aE; if (lens >= 0.) vE.x = lens; float pl = place(p, n, mat); gl_Position = seat(p + n * (dot(n, uCam.xyz - p) < 0. ? -4e-5 : 4e-5) * pl, pl);      // a place is .04 mm thick as well: within 5 m of the eye two steps of depth are less than what the map's coordinates are rounded by; stains lie .8 mm before their walls
+    vP = p; vN = n; vUV = uv; vC = vec4(col.rgb, cov); vMat = mat; vE = aE;
+#if defined(INST) && KIND == 1
+    if (mat == PLASTIC) vE.y = left;
+#endif
+    if (lens >= 0.) vE.x = lens; float pl = place(p, n, mat); gl_Position = seat(p + n * (dot(n, uCam.xyz - p) < 0. ? -4e-5 : 4e-5) * pl, pl);      // a place is .04 mm thick as well: within 5 m of the eye two steps of depth are less than what the map's coordinates are rounded by; stains lie .8 mm before their walls
   #ifdef INST
     vL = L; vI = I; vIC = IC;
   #ifdef SPRIG
