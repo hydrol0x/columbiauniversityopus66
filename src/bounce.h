@@ -21,5 +21,5 @@ struct Bounce {
     bool on = false, busy = false;
 private:
     struct Part { std::vector<uint8_t> raw; std::vector<uint32_t> cell; int n[3] = {0, 0, 0}; size_t at = 0; } part[2]; int found = -1, place[4] = {-1, -1, -1, -1}, front = 0, at = 0, dim[2][3]; bool again = false, first = true;
-    GLuint sunB[2][4] = {}, sunD[2][4] = {}, still[2][2][2] = {} /* sky, lamps */, out[2][2][2] = {} /* pair, grid, light and lean */, fbo = 0, plain = 0 /* no leaves */; float share[4] = {0, 0, 0, 0}, wShare[4]; vec3 cSun, cSky, cLamps, wSun, wSky, wLamps; Moment mom; void begin(Renderer& R); void put(int slot, int place);
+    GLuint sunB[2][4] = {}, sunD[2][4] = {}, still[2][2][2] = {} /* sky, lamps */, out[2][2][2] = {} /* pair, grid, light and lean */, fbo = 0, plain = 0 /* no leaves */; float share[4] = {0, 0, 0, 0}, wShare[4]; vec3 cSun, cSky, cLamps, wSun, wSky, wLamps; Moment mom; double rest = 0; void begin(Renderer& R); void put(int slot, int place); void pair(int k, bool there);      // pair: one of the two is made or let go. While the light stands still only one of them is there
 };
