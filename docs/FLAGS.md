@@ -209,3 +209,27 @@ They are sorted by the fault behind them, so that a fault is mended at its cause
 | 137 | crossing at 116th Street: square left out of the yellow paint round the manhole (the paint itself is there in life) | built on panes60, not yet seen in a picture |
 | 140 | roof of the chapel far too green | built on panes60, not yet seen in a picture |
 | 141 | tiles of the chapel roof break up at the drum | built on panes60, not yet seen in a picture |
+
+## P. The same faults where the owner has not walked yet
+
+**FREE, offered to side B on 26 December.** The owner walked the campus only. What he flagged there comes from habits of the program and of the models, so the same faults stand in the streets round it. One agent takes one area and looks for all six faults in it; write `IN PROGRESS: name, date, branch` behind the area.
+
+| Area | Bounds | Files, mostly | Taken by |
+|---|---|---|---|
+| P1 Broadway | both sides, 110th to 125th Street, without Barnard Hall, Milbank, Milstein | `src/b_*.cpp` of the fronts, `src/facade.cpp`, `src/shops.cpp`, `src/area_clutter.cpp` | |
+| P2 Claremont Avenue and Riverside Drive | 116th to 125th Street, with Riverside Church, Interchurch Center, Grant's Tomb, Manhattan School of Music | `src/b_*.cpp`, `src/area_riverside.cpp` | |
+| P3 Teachers College, Jewish and Union Theological Seminaries | 120th to 123rd Street, outsides and courts | `src/b_teachers*.cpp`, `src/b_jts.cpp`, `src/b_union.cpp` | |
+| P4 Amsterdam Avenue and Morningside Drive, south | 110th to 116th Street, with the cathedral, its close and St. Luke's | `src/b_cathedral.cpp`, `src/b_close_houses.cpp`, `src/b_stlukes*.cpp`, `src/area_amsterdam.cpp` | |
+| P5 East of Amsterdam Avenue, 116th to 122nd Street | Law School, International Affairs, East Campus, Greene, Wien, Casa Italiana: with group H and what is left of the flags there (119, 122, 125 to 137) | `src/b_law.cpp`, `src/b_sipa.cpp`, `src/b_eastcampus.cpp`, `src/area_revson*.cpp` | |
+| P6 South of the campus | 110th to 114th Street, Broadway to Amsterdam Avenue: houses, fraternities, areaways | `src/area_blocks.cpp`, `src/facade.cpp`, `src/area_clutter.cpp` | |
+
+The six faults, each with places on campus where it can be seen before and after:
+
+1. **Doors that are a dark plate** (99, 100, 105, 88): a leaf needs frame, panels, hinges, lock, handle, sill, glass with a rebate. Kits: `src/metaldoor.h`, and for wood the leaves in `src/b_stpauls.cpp`.
+2. **Fittings and signs that are a plain box** (37, 41, 64, 82, 83, 85, 108): louvres, card readers, lamps, cameras, notices with grey bars for text. Kits: `src/wallfit.h`, `src/signkit.h`, `src/lettering.h`, `src/flyers.cpp`.
+3. **Profiles that stop in the air** (86, 87, 101, 103, 106): plinths, copings, kerbs and rails without a return, steps that are open sheets, two copings one inside the other, gaps with sky behind.
+4. **Paving and borders that do not meet** (5, 110, 111, 115): stubs, steps in an edge, small foreign patches. On the pavements by hand for now; our new paving generator covers the campus first.
+5. **Pale things without tone** (40, 125, 126, 131, 132): concrete, stone, steps and white paint that come out as flat white under cloud. Darken the tint after a photograph, add soiling; never the shared shaders.
+6. **Things that stand wrong** (19, 70, 97, 107): half on a kerb, in a wall, off their base, parts that hover. `--clips OUT.txt` finds many of them.
+
+How to look: walk the area with the flag key (P) or make a round of views at eye height every 15 m, compare with photographs of the place, write each find as a line with its view, mend by cause, take the picture again. A place counts as done only when somebody has looked at the new picture at full size.
