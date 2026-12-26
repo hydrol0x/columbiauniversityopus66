@@ -117,8 +117,15 @@ def tidy(M,small):
     e=np.r_[T[:,:2],T[:,1:]]; l=cc(coo_matrix((np.ones(len(e)),(e[:,0],e[:,1])),(len(X),)*2),False)[1][T[:,0]]; ar=.5*np.linalg.norm(np.cross(X[T[:,1]]-X[T[:,0]],X[T[:,2]]-X[T[:,0]]),axis=1); s=np.bincount(l,ar); return X,N,T[s[l]>max(small,.02*s.max())]
 class Field:
     """one smooth low-order surface over a slanted plane, through measured lines (strong) and the sheet (weak); panels are cut out of it"""
-    def __init__(s,lines,pts,deg=(5,4),d=(.72,-.69,0),reg=1e-5,wp=.5):
-        s.d=nm(A(d,float)); s.a=nm(np.array([-s.d[1],s.d[0],0])); s.v=np.cross(s.a,s.d); s.v*=np.sign(s.v[2]); P=np.r_[tuple(lines)+(pts,)]; w=np.r_[np.concatenate([np.full(len(l),1/len(l)**.5) for l in lines]),np.full(len(pts),wp/len(pts)**.5)]; q=s.uv(P); s.lo,s.hi=q.min(0),q.max(0); s.deg=deg; B=s.B(q)*w[:,None]; k=np.add.outer(np.arange(deg[0]+1),np.arange(deg[1]+1)).ravel(); s.c=np.linalg.solve(B.T@B+reg*np.diag(np.maximum(k-1,0)**4.),B.T@((P@s.d)*w)); r=s.B(q)@s.c-P@s.d; j=np.cumsum([0]+[len(l) for l in lines]); s.res=[round(float(np.abs(r[j[i]:j[i+1]]).max()*100),2) for i in range(len(lines))]
+    def __init__(s,lines,pts,deg=(5,4),d=(.72,-.69,0),reg=1e-5,wp=.5,fair=0.):
+        s.d=nm(A(d,float)); s.a=nm(np.array([-s.d[1],s.d[0],0])); s.v=np.cross(s.a,s.d); s.v*=np.sign(s.v[2]); P=np.r_[tuple(lines)+(pts,)]; w=np.r_[np.concatenate([np.full(len(l),1/len(l)**.5) for l in lines]),np.full(len(pts),wp/len(pts)**.5)]; q=s.uv(P); s.lo,s.hi=q.min(0),q.max(0); s.deg=deg; B=s.B(q)*w[:,None]; k=np.add.outer(np.arange(deg[0]+1),np.arange(deg[1]+1)).ravel(); M=B.T@B+reg*np.diag(np.maximum(k-1,0)**4.)+(fair*s.bend(q) if fair else 0); s.c=np.linalg.solve(M,B.T@((P@s.d)*w)); r=s.B(q)@s.c-P@s.d; j=np.cumsum([0]+[len(l) for l in lines]); s.res=[round(float(np.abs(r[j[i]:j[i+1]]).max()*100),2) for i in range(len(lines))]
+    def bend(s,q,m=44):
+        """how much the curvature changes over the surface (squares of the third derivatives, mean over the part that has data): kills ripples, keeps large soft forms"""
+        x,y=[a.ravel() for a in np.meshgrid(np.linspace(-1,1,m),np.linspace(-1,1,m),indexing='ij')]; x=np.sin(x*np.pi/2)*.999; y=np.sin(y*np.pi/2)*.999; g=np.stack([(x+1)/2*(s.hi[0]-s.lo[0])+s.lo[0],(y+1)/2*(s.hi[1]-s.lo[1])+s.lo[1]],1); k=cKDTree(q).query(g)[0]<.10; x,y=x[k],y[k]; from numpy.polynomial import legendre as L
+        def D(t,n,o): I=np.eye(n+1); return np.stack([L.legval(t,L.legder(I[i],o) if o else I[i]) for i in range(n+1)],1)
+        ku,kv=2/(s.hi-s.lo); R=0
+        for a,b,f in ((3,0,1),(2,1,3),(1,2,3),(0,3,1)): J=(D(x,s.deg[0],a)[:,:,None]*D(y,s.deg[1],b)[:,None,:]).reshape(len(x),-1)*ku**a*kv**b; R=R+f*J.T@J/len(x)
+        return R
     def uv(s,P): P=np.asarray(P,float); return np.stack([P@s.a,P@s.v],-1)
     def B(s,q):
         x=2*(q-s.lo)/(s.hi-s.lo)-1; L=np.polynomial.legendre.legvander; a,b=L(x[...,0],s.deg[0]),L(x[...,1],s.deg[1]); return (a[...,:,None]*b[...,None,:]).reshape(a.shape[:-1]+(-1,))
@@ -141,5 +148,11 @@ class Field:
         D=np.r_[L,L[:1]]; D=np.concatenate([np.linspace(a,b,max(2,int(np.linalg.norm(b-a)/.004)+1))[:-1] for a,b in zip(D[:-1],D[1:])]+[D[-1:]]); D=s.on(D); return lambda P:o*sg(s.uv(P))*dist(P,D)-w
     def mesh(s,q0,q1,d=.01):
         u=np.linspace(q0[0],q1[0],int((q1[0]-q0[0])/d)+2); v=np.linspace(q0[1],q1[1],int((q1[1]-q0[1])/d)+2); G=s.at(np.stack(np.meshgrid(u,v,indexing='ij'),-1)); X,N,T=mesh(G); N*=np.sign((N@s.d).sum()); return X,N,T
+def symfield(L,X,*a,zs=(.3,1.),**k):
+    """field over one half that crosses the middle of the car without a kink: the half beyond is refitted as the mirror image of this one"""
+    F=Field(L,X,*a,**k)
+    for _ in range(5):
+        x,z=[g.ravel() for g in np.meshgrid(np.linspace(0,.24,13),np.linspace(*zs,16))]; P=np.stack([x,np.full(len(x),2.3),z],1); P=F.lay(P,ax=1,most=.3); P=P[np.abs(P[:,1])>1.9]; F=Field(list(L)+[P*[-1,1,1]]*3,X,*a,**k)
+    F.res=F.res[:len(L)]; return F
 def merge(ms):
     X=np.concatenate([m[0] for m in ms]); N=np.concatenate([m[1] for m in ms]); o=np.cumsum([0]+[len(m[0]) for m in ms]); return X,N,np.concatenate([m[2]+k for m,k in zip(ms,o)]).astype(np.int32)

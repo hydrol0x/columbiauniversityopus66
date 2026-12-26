@@ -44,7 +44,7 @@ def near(c,w):      # keep what is further than w from a line
 def view(yz,keep,w=0.):
     """side view line; keep=+1 keeps what is left of its way (y to the right, z up)"""
     l=CS.Line(np.asarray(yz,float)); return lambda X:keep*l(X[:,1:])[0]-w
-GAP=.0022; R0=.0028      # half a gap of 4.4 mm; radius of the turned edge
+FAIR=4e-6; WP=.4; GAP=.0022; R0=.0028      # half a gap of 4.4 mm; radius of the turned edge
 def grids(u,v,p): return p.grid(u,v)
 def build(verbose=1,d=.012):
     o=Out(); q=Q; info=o.info; half=lambda P:P[:,0]<.0006
@@ -54,7 +54,7 @@ def build(verbose=1,d=.012):
     pm=(w(np.array([j0]))[0]+q['seam'](np.array([.03]))[0])/2+[.006,0,0]; ps0=Cv(CubicSpline([0,.5,1],[w(np.array([j0]))[0],pm,q['seam'](np.array([.03]))[0]])(sd(0,1)),2)
     # ---- the side is ONE surface from the bonnet crease to the sill, from the lamp to behind the front door; bonnet edge, wing, door and sill are cut out of it
     X=S.X; X=X[(X[:,0]>.33)&(X[:,1]>-2.24)&(X[:,1]<y1+.12)&(X[:,2]>.20)]; bx=np.interp(X[:,1],bc.f[:,1],bc.f[:,0]); bz=np.interp(X[:,1],bc.f[:,1],bc.f[:,2]); be0=q['belt']; zb=np.interp(X[:,1],be0.f[:,1],be0.f[:,2]); ok=np.where(X[:,1]<-1.13,X[:,0]>bx-.01,np.where(X[:,1]<-.98,(X[:,0]>.735)&(X[:,2]<1.05),X[:,2]<zb+.004)); ok&=~((np.hypot(X[:,1]+1.3885,X[:,2]-.36)<.375)|((np.abs(X[:,1]+1.3885)<.375)&(X[:,2]<.36))); ok&=~((X[:,1]<-1.72)&(X[:,2]<.60)); ok&=~((X[:,1]<-1.9)&(X[:,2]<.735)); X=X[ok]
-    lt=q['lampT'](sd(0,1,60)); ls=[q['bonS'].f[::10],lt,ps0.f[::10],w(sd(0,j0,30)),be0(sd(0,be0.at(lambda P:P[:,1]-y1)))]; F=Field(ls,X,(11,10),d=(.86,-.10,.46),reg=3e-8,wp=1.5); info['side lines, worst cm (bonS lampT pillarfoot screen belt)']=F.res; r=np.abs(((F.on(X)-X)*F.d).sum(1)); info['side sheet']=(np.median(r)*100,np.quantile(r,.95)*100); q['Fs']=F
+    lt=q['lampT'](sd(0,1,60)); ls=[q['bonS'].f[::10],lt,ps0.f[::10],w(sd(0,j0,30)),be0(sd(0,be0.at(lambda P:P[:,1]-y1)))]; F=Field(ls,X,(14,12),d=(.86,-.10,.46),reg=1e-11,wp=WP,fair=FAIR); info['side lines, worst cm (bonS lampT pillarfoot screen belt)']=F.res; r=np.abs(((F.on(X)-X)*F.d).sum(1)); info['side sheet']=(np.median(r)*100,np.quantile(r,.95)*100); q['Fs']=F
     import car_panels_sedan as Zm; Fb,info['rear sheet']=flank(Zm,F); info['rear lines, worst cm (edge qwO belt bump arch seam bootS rgS lampT lampB R)']=Fb.res; F0=F; F=Blend(F0,Fb,-.15,.22); q['Fa']=F
     bS=F.on(q['bonS'].f[::6]); tp=F.on(lt); q['lampF']=lF=Cv(tp,4); ps=F.on(ps0.f); q['pseam']=Cv(np.r_[ps0.f[:1],ps[60:-60:20],ps0.f[-1:]],2); ps=F.on(q['pseam'].f[::10]); be=Cv(np.r_[[dc],F.on(be0(sd(.01,be0.at(lambda P:P[:,1]-y1))))],3)
     bg=np.asarray(L['bumF']); bg=S.side(np.r_[[[-1.45,.50]],bg[:,1:],[[-1.955,.775]]]).f[::12]; bg=Cv(F.on(bg),2).f[::12]; lbl=q['lampB'](sd(1,.5,60)); 
@@ -87,10 +87,7 @@ def build(verbose=1,d=.012):
     gl=Patch(mir(w),w,full(q['gbot'],4),full(hd,4),None,mu=2,mv=2); 
     def screen(u,v): G=gl.grid(u,v); N=gnorm(G); N*=np.sign((N*[0,-1,1]).sum()); b=4*u*(1-u); return G+N*(.012*b[:,None]*(4*v*(1-v))[None])[...,None]-N*.003
     Gg=screen(sd(0,1,50),sd(.5,1,40)); Gg[:,0,0]=0; g=mesh(Gg,out=(0,0,.5)); o.add(GLASS,hem(trim(g,near(np.r_[w.f,hd.f],.0035),near(q['gbot'],.004)),.0015,.01,half))
-    wi=q['win']; wd=Cv(wi(sd(0,wi.at(lambda P:P[:,1]-y1))),5); s2=Cv(smL(sd(0,smL.at(lambda P:P[:,1]-y1))),6); fr=Patch(s2,wd,lin(s2.f[0],wd.f[0]),lin(s2.f[-1],wd.f[-1]),None,mu=2,mv=2); Gf=fr.grid(sd(0,1,n(1.5)),sd(0,1,5)); o.add(BAR,hem(trim(mesh(Gf,out=(0,-.2,.9)),near(s2,GAP+.001),near(be,.001),lambda P:np.interp(P[:,2],B['dB'][_i,2],B['dB'][_i,1])-GAP-P[:,1]),.002,.014))
-    bw=Cv(be(sd(.04,1)),2); q['be']=be; sg=Patch(wd,bw,lin(wd.f[0],bw.f[0]),lin(wd.f[-1],bw.f[-1]),None,mu=2,mv=2)
-    def sglass(u,v): G=sg.grid(u,v); N=gnorm(G); N*=np.sign((N*[1,0,.2]).sum()); return G+N*(.016*4*v*(1-v)*np.minimum(1,8*u)[:,None])[...,None]-N*.005
-    o.add(GLASS,hem(trim(mesh(sglass(sd(0,1,n(1.2)),sd(0,1,16)),out=(0,-.2,.9)),near(wd,.002),near(bw,.002),lambda P:np.interp(P[:,2],B['dB'][_i,2],B['dB'][_i,1])-.034-P[:,1]),.001,.01))
+    q['be']=be; q['smL']=smL
     front_end(o,pat,n,half,arc,aw,LO,C0); rear_end(o,n,half,M,F); return o
 def signed2(p,x): return CS.signed(np.asarray(p,float),np.asarray(x,float))
 LOW=lambda y:np.interp(y,[-2.6,-2.0,-1.8,-1.0,.5],[.212,.198,.205,.213,.211])
