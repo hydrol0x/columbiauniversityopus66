@@ -8,7 +8,7 @@ namespace head {
 struct V3 { float x = 0, y = 0, z = 0; };
 struct MeanCorner { float p[3]; uint32_t n, t; uint16_t uv[2]; uint8_t b[4], w[4], x[4]; };      // as in side A's face.bin
 struct Skin { float p[3]; uint32_t n, t; uint8_t x[4]; };      // what each head has for itself: place, slope and tangent (10 bits an axis), and x as in shaders/face.vert
-// A corner of what stands free: hair, beard, scarf, cap, glasses. what: 0 shell, 1 card (its picture's coverage counts), 2 solid (frame of glasses, plain cloth), 3 a lens, 4 a single hair (made here, not in the file; deep: which side of it and how thick, 128 none). w: how much head, neck and chest move it; loose: how far it may swing
+// A corner of what stands free: hair, beard, scarf, cap, glasses. what: 0 shell, 1 card (its picture's coverage counts), 2 solid (frame of glasses, plain cloth), 3 a lens, 4 a single hair (made here, not in the file; deep: which side of it and how thick, 128 none; of shells and cards how curly the hair is). w: how much head, neck and chest move it; loose: how far it may swing
 struct Free { float p[3]; uint32_t n, t /* the way the strand runs */; uint16_t uv[2]; uint8_t w[3], what, open, loose, deep, more; uint8_t tint[4]; /* a factor on the picture's colour in linear light, 128: 1 */ };
 struct Reach { uint32_t base = 0, corners = 0, first = 0, count = 0, solid = 0, shapes = 0; std::vector<int16_t> shape; /* corners x 2 x 4 for each: way in steps of 2 micrometres, change of the slope */ };
 struct Mean {      // side A's face.bin, unpacked: what all heads share
