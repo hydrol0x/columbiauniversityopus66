@@ -28,8 +28,8 @@ They are sorted by the fault behind them, so that a fault is mended at its cause
 | 33 | kerb ends abruptly, brick corner broken | mended on panes60, seen in a picture |
 | 42 | three concretes meet at odd angles | mended on panes60, seen in a picture |
 | 43 | boards of two directions meet without a trimmer | mended on panes60, seen in a picture |
-| 54 | thin strips and slabs before the glass front do not line up | slabs right; a dark rectangle of old shade on them, map being baked anew |
-| 56 | square of another brick in the court | mended again on panes60: whole red bricks as in the film, new picture to come |
+| 54 | thin strips and slabs before the glass front do not line up | mended on panes60, seen in a picture |
+| 56 | square of another brick in the court | mended on panes60, seen in a picture |
 | 59 | black strip lying on the slabs | mended on panes60, seen in a picture |
 | 61 | lilac square on the concrete | mended on panes60, seen in a picture |
 | 71 | lilac slab and red rectangle on the grey floor | mended on panes60, seen in a picture |
@@ -114,8 +114,8 @@ They are sorted by the fault behind them, so that a fault is mended at its cause
 | 45 | little house on the deck: door, switch box and shape too simple | mended on panes60, seen in a picture |
 | 47 | concrete house behind the fence: a box | mended on panes60, seen in a picture |
 | 48 | grey double door | mended on panes60, seen in a picture |
-| 49 | paper with grey lines, glass edge | mended again on panes60, new picture to come |
-| 52 | air conditioners from below | mended again on panes60, new picture to come |
+| 49 | paper with grey lines, glass edge | mended on panes60, seen in a picture |
+| 52 | air conditioners from below | mended on panes60, seen in a picture |
 | 55 | entrance of Pupin: plain frame, clean glass | mended on panes60, seen in a picture |
 | 63 | brick house with vents, yellow board | mended on panes60, seen in a picture |
 | 65 | glass porch of Uris | doors better, no more seen |
