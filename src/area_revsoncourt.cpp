@@ -80,7 +80,7 @@ void lane(World& w) {
     { Side f(w, {LX, LN}, {LX, LS_}); const float J = 6.02f; int n = 0;             // upper part of the wall flush, the footing below it a little back and paler
         for (float a = 0; a < f.L; a += J, n++) { const float b = std::min(f.L, a + J); const Tint t = mas::vary(WALL, uint32_t(n * 77 + 5), .05f); f.face(a, b, 47.14f, 48.42f, 0, t, 48.9f); f.face(a, b, LF - .02f, 47.14f, -.03f, mas::vary(FOOT, uint32_t(n * 31 + 9), .04f)); if (n) { f.vj(a, 47.14f, 48.42f, 0); f.vj(a, LF, 47.14f, -.03f); } }
         f.top(0, f.L, -.03f, 0, 47.14f, FOOT, M_PRECAST); f.hj(0, f.L, 48.285f, 0, .005f); f.top(0, f.L, 0, .14f, 48.42f, WALL);
-        m.tint = {64, 66, 68}; const float c = LN + 3.9f; m.box({c - .11f, -.10f, 46.93f}, {c + .11f, 0, 47.09f}, M_SASH, 8); m.tube({{c, -.05f, 47.09f}, {c, -.05f, 47.30f}, {c - .06f, -.03f, 47.36f}, {c - 2.2f, -.03f, 47.37f}}, .014f, 6, M_SASH); }
+        m.tint = {64, 66, 68}; const float c = LN + 3.9f; m.box({c - .11f, -.10f, 46.93f}, {c + .11f, 0, 47.09f}, M_SASH, 8); m.tube({{c, -.05f, 47.09f}, {c, -.05f, 47.30f}, {c - .02f, -.042f, 47.345f}, {c - .07f, -.03f, 47.365f}, {c - 2.14f, -.03f, 47.37f}, {c - 2.19f, -.024f, 47.37f}, {c - 2.215f, .03f, 47.37f}}, .014f, 8, M_SASH); for (float u : {.35f, 1.15f, 1.95f}) m.box({c - u - .012f, -.05f, 47.345f}, {c - u + .012f, .002f, 47.392f}, M_SASH, 8); m.cyl({c - 2.215f, -.012f, 47.37f}, {c - 2.215f, .002f, 47.37f}, .03f, .03f, 12, M_SASH); }      // the conduit is clipped to the wall and goes into it
     { Side f(w, {161.32f, LN}, {LX, LN}); f.face(0, f.L, LF - .02f, 48.36f, 0, WALL, 48.8f); f.vj(f.L / 2, LF, 48.36f, 0); f.face(0, f.L, 48.36f, 48.46f, -.04f, FOOT); f.under(0, f.L, -.04f, 0, 48.36f, FOOT); f.top(0, f.L, -.04f, .30f, 48.46f, FOOT); }
     { Side f(w, {LX, LS_}, {158.4f, LS_}); f.face(0, f.L, LF - .02f, 48.40f, 0, WALL, 48.8f); f.vj(f.L / 2, LF, 48.4f, 0); f.top(0, f.L, -.02f, .34f, 48.44f, {222, 214, 204}, M_GRANITE_PALE); f.face(0, f.L, 48.38f, 48.44f, -.02f, {222, 214, 204}, 0, M_GRANITE_PALE); }
     // the stair down from the plaza, its cheek and the wall beside its head
@@ -92,7 +92,7 @@ void lane(World& w) {
     // pots with clipped cones beside the wall, round balls behind the northern island, a white bench
     for (vec3 q : {vec3{167.05f, 1.55f, .38f}, vec3{167.0f, 7.2f, .34f}}) { m.tint = {168, 160, 156}; const float r = q.z; m.lathe({{r * .66f, 0}, {r * .92f, .42f}, {r, .43f}, {r, .52f}, {r * .88f, .52f}, {r * .84f, .47f}, {0, .47f}}, 20, {q.x, q.y, LF}, M_PRECAST); }
     for (vec2 q : {vec2{162.6f, 19.9f}, vec2{164.6f, 20.4f}, vec2{166.3f, 20.0f}}) { m.tint = {150, 118, 104}; m.lathe({{.20f, 0}, {.27f, .34f}, {.30f, .35f}, {.30f, .42f}, {.26f, .42f}, {.25f, .38f}, {0, .38f}}, 18, {q.x, q.y, LF}, M_TERRACOTTA); }
-    m.tint = {232, 230, 226}; m.box({166.95f, 4.6f, LF + .38f}, {167.4f, 6.1f, LF + .46f}, M_GRANITE_PALE); for (float y : {4.82f, 5.68f}) m.box({167.02f, y, LF}, {167.33f, y + .2f, LF + .38f}, M_GRANITE_PALE, 48); m.tint = {};
+    m.tint = {178, 173, 165}; m.box({166.95f, 4.6f, LF + .38f}, {167.4f, 6.1f, LF + .46f}, M_GRANITE_PALE); for (float y : {4.82f, 5.68f}) m.box({167.02f, y, LF}, {167.33f, y + .2f, LF + .38f}, M_GRANITE_PALE, 48); m.tint = {};
 }
 // ---- the court ------------------------------------------------------------------------------
 void railing(World& w, const std::vector<vec2>& p, float z, float H) {              // flat bar on square posts with a second bar at the foot (1098, drone 282)
