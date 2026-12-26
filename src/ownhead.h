@@ -1,12 +1,15 @@
-// A head of somebody's own: places and pictures that come while the game runs, on the corners that all heads of side A's model share (ownhead.cpp).
+// A player's own head (docs/OWNHEADS.md): one more head of the model that side A's people have, made of a file that comes while the game runs. headmath.* reads it, this draws it (ownhead.cpp, ownhair.cpp, ownskin.cpp).
 #pragma once
 #include "core.h"
+#include "headmath.h"
 #include "ownhair.h"
-struct HeadData {
-    int hair = -1; HairFit fit;                      // which of gHair lies on it, -1: none
-    int build = 0;                                   // whose body it stands on: PersonDraw::build
-    vec3 pivot[2], skin, strand /* the hair */, brow, iris[2];        // middles of the eyes; colours, linear light
-    std::vector<int16_t> move;                       // how far each corner of the finest range stands from the mean head, three numbers each, steps of .05 mm
-    std::vector<uint8_t> open;                       // of each corner of the finest range: how open to the sky, how thick the flesh; none: those of the mean head
-    int size = 0, fine = 0; std::vector<uint8_t> colour, own;      // RGBA pictures: colour of the skin and how much light goes through; slope across, slope along, gloss
-};
+#include <memory>
+namespace own {
+const int PLACES = 40;
+bool give(int place, const uint8_t* file, size_t n, int ready = -1 /* this one of gHair instead of the hair in the file, for tests */);      // the file is kept and read beside the picture; until it stands the body's own head is drawn. False: not such a file
+void cooked(int place, const uint8_t* p, size_t n);      // in a browser: what the worker has made of it (head::Cooked::bytes)
+void drop(int place); bool has(int place); bool ready(int place);
+const vec3* tones(int place);      // skin, hair, brow, iris at the rim and in the middle, linear light; null before it is read
+vec3 arms(int build, vec3 skin);      // what PersonDraw::skin has to be for arms and hands of that tone
+void wait();                       // until everything that was asked for is there: for lists of pictures
+}

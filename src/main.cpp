@@ -240,7 +240,7 @@ static bool act(App& a, const std::string& l, const std::string& dir, int W, int
         if (take) { char o[90]; snprintf(o, sizeof o, " %.2f:v%.1f p%.2f%s", t, a.me.s.speed, a.me.s.phase, a.me.s.onGround() ? "" : " air"); way += o; shot++; } t += dt; if (t > 60) break; }
     std::fill(gFake, gFake + 512, 0); gHeadless = a.me.set.third = false; a.r.people.clear(); fprintf(stderr, "act %s: soles slide %.1f cm a stance on average, %.1f at most (%d);%s\n", nm, stances ? sum / stances * 100 : 0, worst * 100, stances, way.c_str()); return true;
 }
-static int shots(App& a, const std::string& list, const std::string& dir, int W, int H, int frames) { birdsSet(false); { std::error_code ec; std::filesystem::create_directories(dir, ec); }
+static int shots(App& a, const std::string& list, const std::string& dir, int W, int H, int frames) { a.r.headsNow = true; birdsSet(false); { std::error_code ec; std::filesystem::create_directories(dir, ec); }
     std::istringstream file(list == "-" ? "" : readText(list)); std::istream& in = list == "-" ? std::cin : file; std::string l; bool steady = false; int clip = 0;
     while (std::getline(in, l)) {
         if (char nm[32]; true) { int on = 0; if (sscanf(l.c_str(), "set %31s %d", nm, &on) == 2) { if (!setSwitch(nm, on)) fprintf(stderr, "no switch %s\n", nm); steady = true; continue; } }

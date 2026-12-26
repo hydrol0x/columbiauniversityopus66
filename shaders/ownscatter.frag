@@ -1,5 +1,6 @@
 in vec2 vUV; layout(location = 0) out vec4 o; uniform usampler2D uMix; uniform sampler2D uTex, uG0, uG1; uniform vec2 uDir; uniform vec4 uK[13], uBox;
 // Light that has gone into skin comes out again some millimetres away, red the farthest: side A's shaders/scatter.frag (Jimenez and others 2015, Separable Subsurface Scattering) for the packed picture of skinlight.glsl. FIRST: across, out of the packed picture; else down, and all of it over the plain picture.
+#include "halves.glsl"
 #if TIER < 2
 const int TAPS = 8;      // every second of the thirteen
 #else
