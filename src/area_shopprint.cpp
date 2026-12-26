@@ -65,8 +65,8 @@ void canopyPrint(World& w, vec3 p, float yaw, float hw, const std::string& n, co
 }
 void chalk(MeshBuilder& b, float s, int v) {      // chalk on one side of the leaning board (sh_aframe): s -1 the front, 1 the back
     static const char* T[3][7] = {{"COFFEE", "drip  3", "cortado  4.50", "flat white  5", "cold brew  5.25", "oat milk + 1", "come in!"}, {"SOUP TODAY", "tomato and basil", "red lentil", "chicken noodle", "half sandwich", "and a cup  11.50", "until 3 pm"}, {"HAPPY HOUR", "4 to 7", "draft beer  6", "house wine  8", "fries  5", "wings  9", "every weekday"}}; const Tint W{206, 204, 190}, Y{216, 184, 92}, B{146, 186, 196};
-    const float L = std::sqrt(1 + .2255f * .2255f); Spot o; o.r = {-s, 0, 0}; o.u = {0, -s * .2255f / L, 1 / L}; o.n = {0, s / L, .2255f / L}; float z = .82f; for (int k = 0; k < 7; k++) { o.o = {0, s * (.03f + (1.02f - z) * .2255f + .0110f), z}; Type t = txt(k ? T_ROAD : T_GEO, k ? .038f : .062f, k == 0 ? Y : k == 6 ? B : W); if (const float f = typeWidth(T[v][k], t); f > .44f) t.fit = .44f; type(b, o, T[v][k], t); z -= k ? .098f : .120f; }
-    Coat c; c.k = K_GHOST; c.t = {120, 122, 118}; c.a = .20f; c.far = 12; o.o = {0, s * (.03f + .50f * .2255f + .0085f), .52f}; coat(b, o, .50f, .84f, c);
+    const float L = std::sqrt(1 + .2255f * .2255f); Spot o; o.r = {-s, 0, 0}; o.u = {0, -s * .2255f / L, 1 / L}; o.n = {0, s / L, .2255f / L}; float z = .82f; for (int k = 0; k < 7; k++) { o.o = {0, s * (.03f + (1.02f - z) * .2255f + .0085f), z}; Type t = txt(k ? T_ROAD : T_GEO, k ? .038f : .062f, k == 0 ? Y : k == 6 ? B : W); if (const float f = typeWidth(T[v][k], t); f > .44f) t.fit = .44f; type(b, o, T[v][k], t); z -= k ? .098f : .120f; }
+    Coat c; c.k = K_GHOST; c.t = {120, 122, 118}; c.a = .20f; c.far = 12; o.o = {0, s * (.03f + .50f * .2255f + .0072f), .52f}; coat(b, o, .50f, .84f, c);
 }
 void shopPrint(World& w) {
     for (int k = 0; k < 4; k++) signProto(w, "sh_paper" + std::to_string(k), {10, 50}, [k](MeshBuilder& b, int l) { sheet(b, l, k); }); for (int k = 0; k < 2; k++) signProto(w, "sh_lease" + std::to_string(k), {30, 90, 260}, [k](MeshBuilder& b, int l) { lease(b, l, k); });
