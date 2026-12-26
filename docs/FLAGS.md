@@ -26,7 +26,7 @@ They are sorted by the fault behind them, so that a fault is mended at its cause
 | 31 | foot of the pier and kerb end cut into brick at random | mended on panes60, seen in a picture |
 | 32 | double lines and black wedge along the kerb | mended on panes60, seen in a picture |
 | 33 | kerb ends abruptly, brick corner broken | mended on panes60, seen in a picture |
-| 42 | three concretes meet at odd angles | better, joints straight; two tones of concrete left |
+| 42 | three concretes meet at odd angles | mended on panes60, seen in a picture |
 | 43 | boards of two directions meet without a trimmer | mended on panes60, seen in a picture |
 | 54 | thin strips and slabs before the glass front do not line up | slabs right; a dark rectangle of old shade on them, map being baked anew |
 | 56 | square of another brick in the court | mended again on panes60: whole red bricks as in the film, new picture to come |
@@ -67,12 +67,12 @@ They are sorted by the fault behind them, so that a fault is mended at its cause
 | 8 | dark gaps along the wall beside the stairs | mended on panes60, seen in a picture |
 | 9 | slabs and earth poke through beside the wall of the stairs | mended on panes60, seen in a picture |
 | 10 | side of the porch is a hollow box | mended on panes60, seen in a picture |
-| 11 | wall joint runs askew above the granite blocks | |
+| 11 | wall joint runs askew above the granite blocks | mended on panes60, seen in a picture |
 | 13 | daylight through the joints of the wall | mended on panes60, seen in a picture |
 | 15 | moulding stops before the corner, thin sheet hangs there | mended on panes60, seen in a picture |
 | 16 | short lines on the wall that belong to nothing | mended on panes60, seen in a picture |
 | 24 | cellar grille stands in the brick | mended on panes60, seen in a picture |
-| 28 | plinth and garden wall meet without an end | |
+| 28 | plinth and garden wall meet without an end | mended on panes60, seen in a picture |
 | 46 | two fence surfaces fight, wide white stripes | better, gaps between the slats left |
 | 50 | gap in the beam, louvres do not reach it | mended on panes60, seen in a picture |
 | 51 | beam rests on the air conditioner, open end above the window | mended on panes60, seen in a picture |
@@ -105,12 +105,12 @@ They are sorted by the fault behind them, so that a fault is mended at its cause
 |---|---|---|
 | 23 | post with the push plate is a plain box | mended on panes60, seen in a picture |
 | 29 | porch steps are plain blocks | mended again on panes60, new picture to come |
-| 30 | doors with a stone frame that is only a box | mended again on panes60, new picture to come |
+| 30 | doors with a stone frame that is only a box | mended on panes60, seen in a picture |
 | 34 | portal of Havemeyer: flat mouldings, plain ceiling | mended on panes60, seen in a picture |
 | 36 | blue sign with white lines | mended on panes60, seen in a picture |
 | 37 | louvre of the wall: flat grey, no wear | mended again on panes60, new picture to come |
 | 40 | little court: plain boards, white floor | mended on panes60, seen in a picture (the walls are painted white in life, kid:824) |
-| 41 | blank grey rectangles on the wall | mended again on panes60, new picture to come |
+| 41 | blank grey rectangles on the wall | mended on panes60, seen in a picture |
 | 45 | little house on the deck: door, switch box and shape too simple | mended on panes60, seen in a picture |
 | 47 | concrete house behind the fence: a box | mended again on panes60, new picture to come |
 | 48 | grey double door | mended again on panes60, new picture to come |
@@ -155,7 +155,7 @@ They are sorted by the fault behind them, so that a fault is mended at its cause
 
 | No. | What is wrong | State |
 |---|---|---|
-| 19 | lamp post stands half on the kerb, no base or joint | lamp now behind the rail as in life, not yet seen in a picture |
+| 19 | lamp post stands half on the kerb, no base or joint | mended on panes60, seen in a picture |
 | 69 | table and seats stand in the wall, bench placed wrongly | mended on panes60, seen in a picture |
 | 70 | lamp post floats beside its pier | mended on panes60, seen in a picture |
 | 72 | emblem in the floor flat and coarse | ribs and cut letters after the film tour:676, new picture to come |
