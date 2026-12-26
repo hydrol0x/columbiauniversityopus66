@@ -518,8 +518,8 @@ add("mulch", "fivy", Polygon([(-92.2, -188.7), (-92.2, -185.1), (-80.95, -184.85
 MEM = Point(85.95, -191.02); PB = "concrete"
 def line(p, t=.32): return LineString(p).buffer(t / 2, cap_style=2, join_style=2)
 HLAWN = Polygon([(50.6, -144.3), (74.9, -144.3), (74.9, -185.2), (71.6, -188.9), (50.6, -188.9)]); SLAWN = Polygon([(50.6, -193.1), (71.8, -193.1), (74.9, -196.6), (74.9, -207.9), (50.6, -207.9)])
-add("ivy", "south", R(39.4, -258.2, 44.6, -211.4)); add("ivy", "south", R(42.9, -211.5, 44.6, -208.1)); add("ivy", "south", R(49.2, -224.6, 55.0, -207.9)); add("litter", "south", R(49.2, -254.6, 55.4, -227.9)); add("litter", "south", R(39.3, -211.4, 44.6, -208.4)); add("litter", "south", R(39.4, -223.4, 44.6, -211.3))
-add("concrete", "south", R(50.6, -254.6, 55.4, -248.6))
+add("ivy", "south", R(39.4, -258.2, 44.6, -211.4)); add("ivy", "south", R(42.9, -211.5, 44.6, -208.1)); add("ivy", "south", R(49.2, -224.6, 55.0, -207.9)); add("litter", "south", R(49.2, -254.6, 55.0, -227.9)); add("litter", "south", R(39.3, -211.4, 44.6, -208.4)); add("litter", "south", R(39.4, -223.4, 44.6, -211.3))
+add("concrete", "south", R(50.6, -254.6, 55.0, -248.6))
 add("lawn", "south", HLAWN); add("lawn", "south", SLAWN); add("mulch", "south", R(49.2, -143.45, 73.3, -145.0)); add("mulch", "south", R(49.2, -189.4, 50.7, -143.4)); add("mulch", "south", R(49.2, -208.0, 50.7, -192.7))
 add("mulch", "south", R(50.6, -189.4, 75.4, -188.2)); add("mulch", "south", R(50.6, -193.8, 75.4, -192.7)); add("mulch", "south", R(74.6, -185.2, 75.4, -149.0)); add("mulch", "south", R(74.6, -207.9, 75.4, -196.6))
 add("mulch", "south", Polygon([(71.2, -189.4), (75.4, -189.4), (75.4, -184.6)])); add("mulch", "south", Polygon([(71.4, -192.8), (75.4, -192.8), (75.4, -197.4)]))      # beds of lilyturf at the mouth of the cross walk
@@ -546,7 +546,7 @@ add("granite", "south", MEM.buffer(4.06, 48)); add("concrete", "south", R(81.0, 
 add("brick", "gate114", R(41.4, -262, 55.0, -259.55)); add("brick", "south", R(43.5, -260.75, 44.9, -259.3)); add("brick", "south", R(48.7, -260.75, 50.1, -259.3))     # the two gate piers stand on the upper level
 # before John Jay Hall
 JJL = Polygon([(58.5, -215.3), (73.7, -215.3), (73.7, -225.2), (58.5, -225.2)])
-add("brick", "jj", R(55.0, -262, 75.7, -211.4)); add("brick", "jj", R(54.5, -221.0, 55.1, -211.6)); add("litter", "jjbed", R(52.6, -224.2, 55.62, -221.0)); add("litter", "jjbed", R(53.7, -224.7, 55.62, -224.2)); add("mulch", "jjbed", R(53.7, -228.9, 55.62, -228.1)); add("lawn", "jjlawn", JJL.buffer(-.1, join_style=2)); add("lawn", "jjlawn", JJL.buffer(-1.6, join_style=2)); add("ivy", "jjlawn", R(55.4, -262, 73.9, -229.75)); add("mulch", "jjlawn", R(55.4, -231.4, 73.9, -229.75)); add(PB, "jjlawn", R(55.4, -229.75, 74.2, -229.45)); add(PB, "jjlawn", R(73.9, -236, 74.2, -229.45))
+add("brick", "jj", R(55.0, -262, 75.7, -211.4)); add("brick", "jj", R(54.5, -221.0, 55.1, -211.6)); add("litter", "jjbed", R(52.6, -224.2, 55.62, -221.0)); add("litter", "jjbed", R(53.7, -224.7, 55.62, -224.2)); add("mulch", "jjbed", R(53.7, -228.9, 55.62, -228.1)); add("lawn", "jjlawn", JJL.buffer(-.1, join_style=2)); add("lawn", "jjlawn", JJL.buffer(-1.6, join_style=2)); add("ivy", "jjlawn", R(55.0, -262, 73.9, -229.75)); add("mulch", "jjlawn", R(55.0, -231.4, 73.9, -229.75)); add("mulch", "jjlawn", R(55.0, -229.45, 55.62, -228.9)); add(PB, "jjlawn", R(55.0, -229.75, 74.2, -229.45)); add(PB, "jjlawn", R(73.9, -236, 74.2, -229.45))
 add("ivy", "jjb", R(70.1, -212.3, 75.4, -211.35)); add(PB, "jj", unary_union([R(70.1, -212.6, 75.65, -212.27), R(75.35, -212.6, 75.65, -211.35)]))      # the bed ends flush with the front of the wall bench, its kerb turns the corner square (sept 352 to 356)
 # Revson plaza over Amsterdam Avenue
 # (Revson Plaza and the East Campus terrace are paved, planted and furnished in src/area_revson.cpp)
@@ -874,7 +874,7 @@ flat_kerbs()
 for x, y, w, h in ((-86.55, -34.01, 1.25, 1.25), (-86.55, -44.225, 1.25, 1.25), (-91.13, LA, 1.25, 1.25), (-95.54, LA, 1.22, 1.26)): strip(x - w / 2, y, x + w / 2, y, h, 9, t=[202, 202, 194]); EDGING[-1]["k"] = "slab"
 for e in (1, -1): band(-93.55, LY(1.45, e), -87.8, LY(1.45, e), "sSs"); band(-89.73, LY(.875, e), -89.73, LY(1.288, e), "S")
 for e in (1, -1): band(-98.95, LY(1.88, e), -94.6, LY(1.88, e), "Ss", at=-e)
-iron("drain", -89.73, LA, .17, 1.75); EDGING[-1]["bare"] = 1; iron("grate", -85.77, -39.85, .28, .5); iron("grate", -84.81, -45.038, .28, .2065); iron("grate", -84.73, -43.412, .28, .2065); iron("grate", -87.338, -16.0, .2065, .28)      # 1542, 1582
+iron("drain", -89.73, LA, .17, 1.75); EDGING[-1]["bare"] = 1; iron("grate", -85.762, -39.85, .2065, .5); iron("grate", -84.81, -45.038, .28, .2065); iron("grate", -84.73, -43.452, .28, .2065); iron("grate", -87.338, -16.0, .2065, .28)      # 1542, 1582
 strip(43.4, 2.83, 56.95, 2.83, .16); strip(43.4, -3.53, 56.95, -3.53, .16); strip(56.87, 2.91, 56.87, 7.0, .16); strip(56.87, -3.61, 56.87, -8.2, .16); strip(56.95, 7.03, 58.5, 7.48, .16); strip(56.95, -8.28, 58.1, -8.68, .16); kerb_([(43.4, -13.75), (43.95, -14.25), (45.1, -14.5), (59.0, -14.5), (59.0, -10.7), (58.7, -10.2), (58.1, -9.8)], .16, .10)      # 310, 322
 def broad_kerbs():
     for q in [w for w in WALLS if w["t"] < .2 and w["h"] < .125 and len(w["p"]) > 2]:      # the ones of KERBS that the plan already gives as low walls

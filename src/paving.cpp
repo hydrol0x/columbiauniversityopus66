@@ -172,8 +172,11 @@ void pavingMap(const World& w, PaveMap& m) {
         }
     }
     // which way a walk goes: the longer of the two runs through each cell; scraps join their neighbour
-    std::vector<uint8_t> zone(cls.size(), 0); std::vector<int> rx(cls.size(), 0); for (int j = 0; j < H; j++) for (int i = 0; i < W;) { int c = cls[size_t(j) * W + i], e = i; while (e < W && cls[size_t(j) * W + e] == c) e++; for (int q = i; q < e; q++) rx[size_t(j) * W + q] = e - i; i = e; }
-    for (int i = 0; i < W; i++) for (int j = 0; j < H;) { int c = cls[size_t(j) * W + i], e = j; while (e < H && cls[size_t(e) * W + i] == c) e++; for (int q = j; q < e; q++) if (c) zone[size_t(q) * W + i] = e - j > rx[size_t(q) * W + i] ? 2 : 1; j = e; }
+    // the two ways beside the stair of Journalism leave hardly a metre of field between their borders: the bricks of the place run on into them, without a band across the mouth (the eastern one in feb21 1312, the western one is its twin)
+    std::vector<uint8_t> zone(cls.size(), 0), nook(cls.size(), 0); for (vec2 q : {vec2{94, 95.75f}, vec2{76.3f, 78}}) for (int j = 0; j < H; j++) for (int i = 0; i < W; i++) { const vec2 p{m.x0 + (i + .5f) * m.s, m.y0 + (j + .5f) * m.s}; if (p.x > q.x && p.x < q.y && p.y > -149.6f && p.y < -145.6f) nook[size_t(j) * W + i] = 1; }
+    auto same = [&](size_t a, size_t b) { return cls[a] == cls[b] && nook[a] == nook[b]; };
+    std::vector<int> rx(cls.size(), 0); for (int j = 0; j < H; j++) for (int i = 0; i < W;) { const size_t k = size_t(j) * W + i; int e = i; while (e < W && same(k, size_t(j) * W + e)) e++; for (int q = i; q < e; q++) rx[size_t(j) * W + q] = e - i; i = e; }
+    for (int i = 0; i < W; i++) for (int j = 0; j < H;) { const size_t k = size_t(j) * W + i; int e = j; while (e < H && same(k, size_t(e) * W + i)) e++; for (int q = j; q < e; q++) if (cls[k]) zone[size_t(q) * W + i] = e - j > rx[size_t(q) * W + i] ? 2 : 1; j = e; }
     auto places = [&](bool late) { for (auto& z : PLACES) if ((z[4] == 8) == late) for (int j = std::max(0, int((z[1] - m.y0) / m.s)); j < std::min(H, int((z[3] - m.y0) / m.s)); j++) for (int i = std::max(0, int((z[0] - m.x0) / m.s)); i < std::min(W, int((z[2] - m.x0) / m.s)); i++) if (auto& o = zone[size_t(j) * W + i]; cls[size_t(j) * W + i]) o = uint8_t(z[4] < 8 ? z[4] : 8 - std::clamp<int>(o, 1, 2)); }; places(false);
     for (int it = 0; it < 3; it++) { std::vector<uint8_t> z2 = zone; for (int j = 1; j < H - 1; j++) for (int i = 1; i < W - 1; i++) { size_t k = size_t(j) * W + i; if (!zone[k] || zone[k] > 2) continue; int n = 0, a = 0; for (int d : {-1, 1, -W, W, -W - 1, -W + 1, W - 1, W + 1}) if (cls[k + d] == cls[k] && zone[k + d] < 3) { n++; a += zone[k + d] != zone[k]; } if (a * 3 > n * 2) z2[k] = uint8_t(3 - zone[k]); } zone.swap(z2); }
     { std::vector<int> stack, part; std::vector<uint8_t> seen(cls.size(), 0); for (size_t k0 = 0; k0 < cls.size(); k0++) if (zone[k0] && zone[k0] < 3 && !seen[k0]) {
@@ -181,6 +184,7 @@ void pavingMap(const World& w, PaveMap& m) {
         if (part.size() < 70 && touch * 3 > int(std::sqrt(float(part.size())) * 4)) for (int k : part) zone[size_t(k)] = uint8_t(3 - zone[size_t(k)]); } }
     places(true);
     straighten(cls, zone, W, H);
+    for (int j = 0; j < H; j++) for (int i = 0; i < W; i++) { const size_t k = size_t(j) * W + i; const vec2 p{m.x0 + (i + .5f) * m.s, m.y0 + (j + .5f) * m.s}; if (cls[k] && (nook[k] || (p.x > 94 && p.x < 104.5f && p.y > -146 && p.y < -144.5f))) zone[k] = 1; }
     for (auto& g : seg) if (std::fabs(g.a.y + 48.5f) < .02f && std::fabs(g.b.y + 48.5f) < .02f && std::min(std::fabs(g.a.x), std::fabs(g.b.x)) > 21.5f && std::fabs(g.a.x) < 52) g.a.y = g.b.y = -48.70f;      // the brick runs to the broad step before the balustrade, not to the edge of the upper ground beneath it (sept 654)
     // the slab before Mathematics' door lies in the bricks without a border of its own (sept 1447); in that narrow court its border and those round the court cut each other
     seg.erase(std::remove_if(seg.begin(), seg.end(), [](const Seg& g) { auto on = [](vec2 p) { return std::fabs(p.x + 96.40f) < .76f && std::fabs(p.y - 40.65f) < .76f; }; return on(g.a) && on(g.b); }), seg.end());
