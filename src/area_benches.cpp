@@ -88,6 +88,10 @@ void benchGround(World& w) {
             for (const char* q : {"[[85.43,-58.85],[85.43,-45.02],[54.75,-45.02],[54.75,-61.1]],\"h\":0.19", "[[98.4,-45.0],[86.70,-45.0],[86.70,-58.85]],\"h\":0.17", "[[84.35,-59.45],[84.35,-58.80]],\"h\":0.12", "[[87.75,-58.80],[87.75,-59.45]],\"h\":0.12"}) A.push_back(Json::parse(std::string("{\"k\":\"kerb\",\"w\":0.15,\"r\":0.40,\"closed\":false,\"t\":[236,232,222],\"p\":") + q + "}")); } }
     // what lies between two lines of x and of y goes over to another kind of ground
     auto turn = [&](const char* from, const char* to, float x0, float x1, float y0, float y1) { std::vector<SurfTri> in = std::move(w.ground[from]), out; const float N[4][3] = {{-1, 0, -x0}, {1, 0, x1}, {0, -1, -y0}, {0, 1, y1}}; for (auto& e : N) { const vec2 n{e[0], e[1]}; un::cutTris(in, n, e[2]); std::vector<SurfTri> keep; for (auto& t : in) { const vec3 m = (t.a + t.b + t.c) * (1 / 3.f); (n.x * m.x + n.y * m.y > e[2] ? out : keep).push_back(t); } in.swap(keep); } auto& C = w.ground[to]; C.insert(C.end(), in.begin(), in.end()); w.ground[from].swap(out); };
+    // the flights on either side of Schapiro came without a colour and shone white: the same grey concrete as the walk and walls round them (drone2 326, 444)
+    for (auto& kv : w.feat.o) if (kv.first == "stairs") for (auto& q : kv.second.a) if (q["mat"].s == "concrete" && !q.has("tint") && q["r"][1].f() > 180) q.o.push_back({"tint", Json::parse("[206,199,188]")});
+    // a corner of the bed by Schapiro's lamp pier lay outside its wall and stood on the walk as a block (flag 62): it is paving
+    { std::vector<SurfTri> keep; keep.swap(w.ground["panel"]); turn("mulch", "panel", -27.45f, -26.65f, 147.0f, 149.2f); for (auto& t : w.ground["panel"]) t.a.z = t.b.z = t.c.z = 46.89f; keep.insert(keep.end(), w.ground["panel"].begin(), w.ground["panel"].end()); w.ground["panel"].swap(keep); }
     turn("lawn", "concrete", 84.35f, 85.44f, -59.46f, -58.85f); turn("lawn", "concrete", 86.69f, 87.75f, -59.46f, -58.85f);
     auto cut = [&](const std::vector<vec2>& p, float up) {      // convex, counter-clockwise
         std::vector<SurfTri> in = std::move(soil), out; soil.clear();
