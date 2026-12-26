@@ -1,5 +1,5 @@
 """See publish.sh. Every file but index.html lies under a name that says what is in it, or in a folder that does: a page always meets the files it was made with, old or new, and browsers never have to ask again."""
-import argparse, hashlib, json, os, re, shutil, sys
+import argparse, hashlib, json, os, re, shutil, sys, zlib
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); BUILT = os.path.join(R, 'build-web', 'site'); WEB = os.path.join(R, 'web')
 MOST, FILES, STORE, PACK = 25 << 20, 20000, 1e9, 4 << 20  # Cloudflare: bytes of an asset, how many of them (free plan), bytes of a key-value store (free plan); bytes of what we put together for the store
 p = argparse.ArgumentParser(); p.add_argument('--server', default='https://campus.morningside.workers.dev/'); p.add_argument('--data', default=''); p.add_argument('--page', default='https://anish.bio/columbia/'); p.add_argument('--out', default=os.path.join(R, 'build-web', 'publish')); p.add_argument('--tiers', default='012'); p.add_argument('--keep', type=int, default=2); p.add_argument('--kv', action='store_true'); p.add_argument('--phones-later', action='store_true')
@@ -43,16 +43,23 @@ for f in lies(world):
     try: os.link(f'{BUILT}/{f}', f'{DATA}/{f}')
     except OSError: shutil.copyfile(f'{BUILT}/{f}', f'{DATA}/{f}')
 engine = world['engine']; text = json.dumps(world, separators=(',', ':')).encode(); names = {'world': f'world-{sha(text)[:10]}.json'}; lay(f"{DATA}/{names['world']}", text)
+# what the maker of heads fetches once somebody has chosen a photograph (web/ownhead/make.js): packed here, for not every host does it; what is packed already (model.bin, pictures) stays as it is. Beside vision/, so that it goes with it when a version is forgotten
+PACKED = ('vision/vision_wasm_module_internal.wasm', 'vision/face_landmarker.task', 'vision/selfie_multiclass_half.tflite', 'ownhead/own.wasm'); parcels = {}
+def parcel(f): z = zlib.compress(read(f'{WEB}/{f}'), 9); return f'{os.path.basename(f).split(".")[0]}-{sha(z)[:10]}.bin', z
 for d in ('vision', 'bodies'):
-    n, files = folder(d + '-', {f: read(f'{WEB}/{d}/{f}') for f in tree(f'{WEB}/{d}') if f != 'version'}); names[d] = n + '/'
+    more = {f: parcel(f) for f in PACKED if os.path.exists(f'{WEB}/{f}')} if d == 'vision' else {}
+    if 'ownhead/own.wasm' in more and b'wasmBinary' not in read(f'{WEB}/ownhead/own.js').replace(b'wasmBinaryFile', b''): sys.exit('web/ownhead/own.js would fetch own.wasm by itself: build it with tools/ownhead/build.sh')
+    n, files = folder(d + '-', {f: read(f'{WEB}/{d}/{f}') for f in tree(f'{WEB}/{d}') if f != 'version' and f'{d}/{f}' not in PACKED} | dict(more.values())); names[d] = n + '/'; parcels |= {f: [f'{n}/{q}', len(z)] for f, (q, z) in more.items()}
     for f, b in files.items(): lay(f'{DATA}/{n}/{f}', b)
 shutil.copyfile(f'{R}/server/headers.txt', f'{DATA}/_headers')
 
 # ---- the page
-page = {f: read(f'{WEB}/{f}') for f in tree(WEB) if f.split('/')[0] not in ('dev', 'test', 'bodies', 'vision')}; index = page.pop('index.html').decode()
+page = {f: read(f'{WEB}/{f}') for f in tree(WEB) if f.split('/')[0] not in ('dev', 'test', 'bodies', 'vision') and '/test/' not in f and f not in parcels}; index = page.pop('index.html').decode()
 for f in (engine['js'], engine['wasm']): page[f] = read(f'{BUILT}/{f}')
+for f in ('face.bin', 'skin_n.jpg', 'fine_0eye_n.jpg', 'fine_1hair_n.jpg'):  # what all own heads share, made by tools/web_build.sh
+    if os.path.exists(f'{BUILT}/ownhead/{f}'): page[f'ownhead/{f}'] = read(f'{BUILT}/ownhead/{f}')
 line = re.compile(r'^const BUILT = .*$', re.M); config = page['config.js'].decode(); assert len(line.findall(config)) == 1, 'web/config.js has no line to fill in'
-page['config.js'] = line.sub(lambda _: 'const BUILT = ' + json.dumps({'server': a.server, 'data': a.data, 'world': names['world'], 'vision': names['vision'], 'bodies': names['bodies'], 'tiers': sorted(map(int, tiers)), 'phones': '0' in tiers and not a.phones_later}) + ';', config).encode()
+page['config.js'] = line.sub(lambda _: 'const BUILT = ' + json.dumps({'server': a.server, 'data': a.data, 'world': names['world'], 'vision': names['vision'], 'bodies': names['bodies'], 'packed': parcels, 'tiers': sorted(map(int, tiers)), 'phones': '0' in tiers and not a.phones_later}) + ';', config).encode()
 here, _ = folder('v/', page)
 for f, b in page.items(): lay(f'{SITE}/{here}/{f}', b)
 index = re.sub(r'\b(href|src)="([^"]+)"', lambda m: f'{m[1]}="{here}/{m[2]}"' if m[2] in page else m[0], index); index = re.sub(r'content="([^"]+)"', lambda m: f'content="{a.page}{here}/{m[1]}"' if m[1] in page else m[0], index)
@@ -81,6 +88,8 @@ print(f'site   {SITE}\n       {len(S)} files, {mb(size(SITE, S))}, of which this
 print(f'data   {DATA}\n       {len(D)} files, {mb(size(DATA, D))}, of which this version {len(now)} files, {mb(size(DATA, now))}; {len(older)} version(s); the largest has {os.path.getsize(f"{DATA}/{most}") / (1 << 20):.1f} MiB')
 part = lambda s: sum(q[1] for q in world['sets'][s]['parts'])
 for t in tiers: print(f'tier {t}: {mb(sum(part(s) for s in world["tiers"][t]) + engine["size"])} before one enters, {mb(part(f"more{t}"))} while one walks, {mb(part(f"near{t}"))} for who walks everywhere')
+if parcels:
+    made = [f"{DATA}/{names['vision']}{f}" for f in re.findall(r"'vision/([\w.]+)'", page['ownhead/make.js'].decode()) if f'vision/{f}' not in parcels]; many = sum(q[1] for q in parcels.values()) + sum(map(os.path.getsize, made)) + sum(len(b) for f, b in page.items() if f.startswith('ownhead/')); print(f'a head of one\'s own: {mb(many)} once somebody chooses a photograph'); bad |= many > 27e6
 if os.path.getsize(f'{DATA}/{most}') > MOST: bad = True; print(f'TOO LARGE: Cloudflare takes at most 25 MiB in one file, {most} has more')
 if a.kv: print(f'For the key-value store: {len(D)} keys (the free plan lets one write 1000 a day), {size(DATA, D) / STORE * 100:.0f} % of the free {STORE / 1e9:.0f} GB' + (': TOO MUCH, leave out a tier (--tiers) or older versions (--keep 0)' if size(DATA, D) > STORE else ''))
 elif len(D) > FILES: bad = True; print(f'TOO MANY: the free plan takes {FILES} files, the paid one 100000; --keep 0 leaves out the older versions')

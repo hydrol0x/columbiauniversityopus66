@@ -93,9 +93,9 @@ function jpegSize(b) {
 export function checkFace(text, body) {
     if (typeof text !== "string" || !/^[A-Za-z0-9+/]+={0,2}$/.test(text)) refuse(FACE_WORDS);
     if (text.length > Math.ceil(HEAD_MOST / 3) * 4) refuse("That picture is too large.");
-    const b = Buffer.from(text, "base64"), kind = b.toString("latin1", 0, 5);
+    let b = Buffer.from(text, "base64"); const kind = b.toString("latin1", 0, 5);
     if (b.length > (kind === "HEAD\x02" ? HEAD_MOST : FACE_MOST)) refuse("That picture is too large.");
-    let made; if (kind === "HEAD\x02") try { made = checkHead(b); } catch { refuse(FACE_WORDS); } else made = checkOld(b);
+    let made; if (kind === "HEAD\x02") try { ({ body: made, bytes: b } = checkHead(b)); } catch { refuse(FACE_WORDS); } else made = checkOld(b);
     if (made !== body) refuse("That picture was made for another figure. Please take it again.");
     return { hash: createHash("sha1").update(b).digest("hex").slice(0, 16), data: new Uint8Array(b).buffer };
 }

@@ -1,10 +1,10 @@
-// The file of a player's own head, "HEAD" 2 (docs/OWNHEADS.md), as a stranger sent it. Every browser and engine that meets this player reads it, so nothing is let through that is not wholly understood:
-// parts without a name in our list, gaps between the parts, bytes behind a picture or a zlib stream, all are refused. A page that writes something new needs a server that knows it first.
+// The file of a player's own head, "HEAD" 2 (docs/OWNHEADS.md), as a stranger sent it. Every browser and engine that meets this player reads it, so nothing goes on to them that is not wholly understood:
+// what we know is unpacked and looked through, and must be right; what we do not know (unknown parts, gaps, what lies behind) is left out, and the file is written anew without it.
 import { inflateSync } from "node:zlib";
-import { MOST_PARTS, SIZES, TRIANGLES, formHead, formIn, kindIn, lidsIn, movesIn, partsOf, toneIn } from "../../web/ownhead/file.js";
+import { COMING, MOST_STEPS, SIZES, TRIANGLES, assemble, formHead, formIn, kindIn, kindSize, lidsIn, movesIn, partsOf, toneIn } from "../../web/ownhead/file.js";
 
 export const HEAD_MOST = 512 * 1024;
-const REACH = 1600 /* steps of .05 mm: 8 cm */, FAR = .6 /* metres from here: */, MIDDLE = [0, 0, 1.6], SCANS = 24, BESIDE = 8192, MUST = ["MOVE", "COLR", "FOLD", "TONE"], KNOWN = new Set([...MUST, "LIDS", "HAIR", "BEAR", "GLAS", "KIND"]);
+const FAR = .6 /* metres from here: */, MIDDLE = [0, 0, 1.6], LID = 3000 /* .01 mm: so far a shape may move a corner farther than the mean head's */, SCANS = 24, BESIDE = 8192, MUST = ["MOVE", "COLR", "FOLD", "TONE"];
 const no = why => { throw new Error("not a head: " + why); };
 
 // zlib that may become so many bytes and no more, and is over where the part is over
@@ -29,28 +29,27 @@ export function wholeJpeg(b) {
     }
     return no("a strange picture");
 }
-const picture = (b, ...sides) => { const [w, h] = wholeJpeg(b); if (w !== h || !sides.includes(w)) no("a picture of another size"); };
+const picture = (b, least, most) => { const [w, h] = wholeJpeg(b); if (w !== h || w < least || w > most || w & w - 1) no("a picture of another size"); };
 const near = (x, y, z, far) => Math.abs(x - MIDDLE[0]) <= far && Math.abs(y - MIDDLE[1]) <= far && Math.abs(z - MIDDLE[2]) <= far;      // false for NaN too
 
 // one loop for all of it: it is quick from the first head on, because the moves have warmed it up
 function within(v, c, lo, hi) { for (let i = c; i < v.length; i += 3) if (!(v[i] >= lo && v[i] <= hi)) no("too far from the head"); }
 
 const PART = {
-    MOVE(b) { const v = movesIn(inflated(b, SIZES.MOVE)); for (let c = 0; c < 3; c++) within(v, c, -REACH, REACH); },
-    LIDS(b) { lidsIn(inflated(b, SIZES.LIDS)); },
-    TONE(b) { const { eyes: e } = toneIn(b); if (b[18] || b[19] || !near(e[0], e[1], e[2], .3) || !near(e[3], e[4], e[5], .3)) no("tone"); },
-    COLR(b) { picture(b, 1024, 512); }, FOLD(b) { picture(b, 512); },
-    KIND(b) { kindIn(b); if (b[1] > 63 && b[1] !== 255 || b[2] > 7 || b[3] > 3 || b[4] < 160 || b[4] > 240 || b[5] < 160 || b[6] || b[7]) no("kind"); },
+    MOVE(b) { const v = movesIn(inflated(b, SIZES.MOVE)); for (let c = 0; c < 3; c++) within(v, c, -MOST_STEPS, MOST_STEPS); },
+    OPEN(b) { if (inflated(b, SIZES.OPEN).length !== SIZES.OPEN) no("openness"); },
+    LIDS(b) { for (const { step, by } of lidsIn(inflated(b, SIZES.LIDS))) for (let i = 0; i < by.length; i++) if (by[i] * step > LID || by[i] * step < -LID) no("lids"); },
+    TONE(b) { const { eyes: e } = toneIn(b), o = b.length - 24; if (b.length !== (COMING.limbs ? 44 : 40) || b[o - 1] || COMING.limbs && b[o - 2] || !near(e[0], e[1], e[2], .3) || !near(e[3], e[4], e[5], .3)) no("tone"); },
+    COLR(b) { picture(b, 512, 2048); }, FOLD(b) { picture(b, 512, 512); }, THIN(b) { picture(b, 16, 256); },
+    KIND(b) { const k = kindIn(b); if (b.length < kindSize() || k.hair > 1 || k.form > 8 || k.beard > 3 || k.glasses > 1 || COMING.more && (k.build > 7 || k.height < .8 || k.height > 1.2 || k.wide < .8 || k.wide > 1.3 || b[7])) no("kind"); return b.length > kindSize() ? b.subarray(0, kindSize()) : b; },
     form(b, name) {
-        const h = formHead(name, b), { corners: n, triangles: m, origin: o } = h; if (b[3] || h.kind > (name === "HAIR" ? 4 : 0) || h.flags > 31 || h.step > 1e-4 || !near(...o, 2 * FAR)) no(name);
-        for (let k = 0; k < 3; k++) if (n[k] > 3 * m[k]) no("corners that nothing uses");
-        for (const { p } of formIn(inflated(h.packed, h.size), h, true)) for (let c = 0; c < 3; c++) within(p, c, MIDDLE[c] - FAR, MIDDLE[c] + FAR);
-        const [w, t] = wholeJpeg(h.colour), [a, c] = wholeJpeg(h.cover); if (w !== a || t !== c || !w || !t || w > 1024 || t > 1024) no("pictures of other sizes");
+        const h = formHead(name, b), raw = inflated(h.packed, h.size); if (raw.length !== h.size || b[11] || b[28] || b[29] || b[30] || b[31] || h.kind > 4 || h.flags > 7) no(name); const ranges = formIn(name, raw, true); if (raw.length > 24 && ranges.tinted !== COMING.tint) no("another form");
+        for (const { p, tri } of ranges) { if (p.length > 3 * tri.length) no("corners that nothing uses"); for (let c = 0; c < 3; c++) within(p, c, MIDDLE[c] - FAR, MIDDLE[c] + FAR); }
+        if (h.colour) picture(h.colour, 16, 1024); if (h.cover) { if (!h.colour) no("coverage of nothing"); picture(h.cover, 16, 1024); }
     },
 };
-// Throws when anything is wrong with it; gives the body that it was made for.
+// Throws when anything is wrong with it -> {body: whom it was made for, bytes: the file as it may go on to others}
 export function checkHead(b) {
-    const { body, parts } = partsOf(b); let size = 8 + 12 * parts.size; if (parts.size > MOST_PARTS || MUST.some(k => !parts.has(k))) no("something is missing");
-    for (const [name, p] of parts) { if (!KNOWN.has(name)) no("an unknown part"); size += p.length; } if (size !== b.length) no("something between the parts");      // they do not overlap (partsOf), so nothing is left over
-    for (const [name, p] of parts) (name in TRIANGLES ? PART.form : PART[name])(p, name); return body;
+    const { body, parts } = partsOf(b), list = []; if (MUST.some(k => !parts.has(k))) no("something is missing");
+    for (const [name, p] of parts) { const look = name in TRIANGLES ? PART.form : Object.hasOwn(PART, name) && name !== "form" ? PART[name] : null; if (look) list.push([name, look(p, name) || p]); } return { body, bytes: Buffer.from(assemble(body, list).buffer) };
 }

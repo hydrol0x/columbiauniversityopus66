@@ -1,7 +1,7 @@
 // A head made of numbers only, nobody's: for trying readers of the file (docs/OWNHEADS.md) before the page can make real ones.
 //   node web/ownhead/test/sample.mjs OUT.head [path of assets/person/face/face.bin] [body]
 // With face.bin the head is wider, with a long nose, and each lock hangs on the nearest corner of the skin; without it MOVE is 0 and all hangs on corner 0. The hair is a brown dome with locks, the beard red cards, the glasses blue with grey lenses: every piece can be told from the others at a glance.
-import fs from 'node:fs'; import zlib from 'node:zlib'; import { pathToFileURL } from 'node:url'; import { CORNERS, FLAG, PIECE, toSteps, writeHead } from '../file.js';
+import fs from 'node:fs'; import zlib from 'node:zlib'; import { pathToFileURL } from 'node:url'; import { CORNERS, HAIRFORM, PIECE, assemble, lid, toSteps, writeHead } from '../file.js';
 
 // ---- a small encoder: baseline JPEG, no thinning of the colours, the usual tables. dot(x, y) -> [r, g, b] or, where grey, a number
 const ZIG = [0, 1, 8, 16, 9, 2, 3, 10, 17, 24, 32, 25, 18, 11, 4, 5, 12, 19, 26, 33, 40, 48, 41, 34, 27, 20, 13, 6, 7, 14, 21, 28, 35, 42, 49, 56, 57, 50, 43, 36, 29, 22, 15, 23, 30, 37, 44, 51, 58, 59, 52, 45, 38, 31, 39, 46, 53, 60, 61, 54, 47, 55, 62, 63];
@@ -26,21 +26,21 @@ export function jpeg(w, h, dot, { quality = 85, grey = false } = {}) {
 
 // ---- shapes
 export const dice = s => () => { s = s + 0x6d2b79f5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-function build(near) { const a = { p: [], n: [], uv: [], skull: [], tint: [], piece: [], tri: [] }; return {
-  corner(p, n, uv, tint, piece) { a.p.push(...p); a.n.push(...n); a.uv.push(...uv); a.skull.push(near(p)); a.tint.push(...tint); a.piece.push(piece); return a.piece.length - 1; }, tri(...i) { a.tri.push(...i); },
-  grid(nu, nv, f, tint, piece) { const k = a.piece.length; for (let v = 0; v <= nv; v++) for (let u = 0; u <= nu; u++) { const { p, n, uv = [u / nu, v / nv] } = f(u / nu, v / nv); this.corner(p, n, uv, tint, piece); } for (let v = 0; v < nv; v++) for (let u = 0; u < nu; u++) { const q = k + v * (nu + 1) + u; a.tri.push(q, q + nu + 1, q + 1, q + 1, q + nu + 1, q + nu + 2); } },
-  done: () => ({ p: Float32Array.from(a.p), n: Float32Array.from(a.n), uv: Float32Array.from(a.uv), skull: Uint16Array.from(a.skull), tint: Uint8Array.from(a.tint), piece: Uint8Array.from(a.piece), tri: Uint16Array.from(a.tri) }) }; }
+function build(near) { const a = { p: [], n: [], way: [], uv: [], skull: [], tint: [], piece: [], open: [], tri: [] }; return {
+  corner(p, n, uv, tint, piece, way = [0, 0, -1], open = 255) { a.p.push(...p); a.n.push(...n); a.way.push(...way); a.open.push(open); a.uv.push(...uv); a.skull.push(near(p)); a.tint.push(...tint); a.piece.push(piece); return a.piece.length - 1; }, tri(...i) { a.tri.push(...i); },
+  grid(nu, nv, f, tint, piece) { const k = a.piece.length; for (let v = 0; v <= nv; v++) for (let u = 0; u <= nu; u++) { const { p, n, uv = [u / nu, v / nv], way, open } = f(u / nu, v / nv); this.corner(p, n, uv, tint, piece, way, open); } for (let v = 0; v < nv; v++) for (let u = 0; u < nu; u++) { const q = k + v * (nu + 1) + u; a.tri.push(q, q + nu + 1, q + 1, q + 1, q + nu + 1, q + nu + 2); } },
+  done: () => ({ p: Float32Array.from(a.p), n: Float32Array.from(a.n), way: Float32Array.from(a.way), uv: Float32Array.from(a.uv), open: Uint8Array.from(a.open), skull: Uint16Array.from(a.skull), tint: Uint8Array.from(a.tint), piece: Uint8Array.from(a.piece), tri: Uint16Array.from(a.tri) }) }; }
 const unit = v => { const l = Math.hypot(...v) || 1; return v.map(x => x / l); }, M = [.012, 0, 1.655], R = [.112, .102, .118];
-const onDome = (az, up, out = 0) => { const n = [Math.cos(up) * Math.cos(az), Math.cos(up) * Math.sin(az), Math.sin(up)]; return { p: n.map((x, c) => M[c] + x * (R[c] + out)), n: unit(n.map((x, c) => x / R[c])) }; };
+const onDome = (az, up, out = 0) => { const n = [Math.cos(up) * Math.cos(az), Math.cos(up) * Math.sin(az), Math.sin(up)]; return { p: n.map((x, c) => M[c] + x * (R[c] + out)), n: unit(n.map((x, c) => x / R[c])), way: unit([Math.sin(up) * Math.cos(az) * R[0], Math.sin(up) * Math.sin(az) * R[1], -Math.cos(up) * R[2]]) }; };
 // a dome over the skull, open in front, and locks: strips that stand on it and fall down
-const hair = (near, rnd, nu, nv, locks, bits) => { const b = build(near); b.grid(nu, nv, (u, v) => { const az = .9 + u * (2 * Math.PI - 1.8), g = onDome(az, 1.5 - 1.75 * v); return { ...g, uv: [u, v * .5] }; }, [128, 128, 128], PIECE.shell);
-  for (let k = 0; k < locks; k++) { const az = .9 + rnd() * (2 * Math.PI - 1.8), top = 1.2 * rnd(), len = .10 + .12 * rnd(), t = 96 + 64 * rnd() | 0, wide = .006 + .006 * rnd(), out = .004 + .012 * rnd(), u0 = Math.floor(rnd() * 16) / 16; b.grid(1, bits, (u, v) => { const g = onDome(az + (u - .5) * wide / R[0], top - v * len / R[2], out * Math.sqrt(v)); return { ...g, uv: [u0 + u / 16, .5 + v * .5] }; }, [t, t, t], PIECE.lock); } return b.done(); };
+const hair = (near, rnd, nu, nv, locks, bits) => { const b = build(near); b.grid(nu, nv, (u, v) => { const az = .9 + u * (2 * Math.PI - 1.8), g = onDome(az, 1.5 - 1.75 * v); return { ...g, uv: [u, v * .5], open: 90 }; }, [128, 128, 128], PIECE.shell);
+  for (let k = 0; k < locks; k++) { const az = .9 + rnd() * (2 * Math.PI - 1.8), top = 1.2 * rnd(), len = .10 + .12 * rnd(), t = 96 + 64 * rnd() | 0, wide = .006 + .006 * rnd(), out = .004 + .012 * rnd(), u0 = Math.floor(rnd() * 16) / 16; b.grid(1, bits, (u, v) => { const g = onDome(az + (u - .5) * wide / R[0], top - v * len / R[2], out * Math.sqrt(v)); return { ...g, uv: [u0 + u / 16, .5 + v * .5], open: 150 + 100 * v }; }, [t, t, t], PIECE.lock); } return b.done(); };
 const beard = (near, rnd, cards) => { const b = build(near); for (let k = 0; k < cards; k++) { const az = (rnd() - .5) * 2, z = 1.545 + .025 * rnd(), l = .02 + .02 * rnd(); b.grid(1, 2, (u, v) => { const a = az + (u - .5) * .08, n = [Math.cos(a), Math.sin(a), 0]; return { p: [.035 + n[0] * (.068 + .008 * v), n[1] * .06, z - l * v], n }; }, [128, 128, 128], PIECE.lock); } return b.done(); };
-const glasses = (near, nu, nv) => { const b = build(near); for (const s of [1, -1]) {
+const glasses = (near, nu, nv, arm) => { const b = build(near); for (const s of [1, -1]) {
   const c = [.108, s * .033, 1.637], r = .023, d = .0018; b.grid(nu, nv, (u, v) => { const a = u * 2 * Math.PI, q = v * 2 * Math.PI, w = r + d * Math.cos(q); return { p: [c[0] + d * Math.sin(q), c[1] + w * Math.cos(a), c[2] + w * Math.sin(a)], n: [Math.sin(q), Math.cos(q) * Math.cos(a), Math.cos(q) * Math.sin(a)] }; }, [128, 128, 128], PIECE.solid);
   const m = b.corner(c, [1, 0, 0], [.5, .5], [128, 128, 128], PIECE.lens), ring = Array.from({ length: nu }, (_, k) => { const a = k / nu * 2 * Math.PI, y = r * Math.cos(a), z = r * Math.sin(a); return b.corner([c[0], c[1] + y, c[2] + z], [1, 0, 0], [.5 + y / r / 2, .5 - z / r / 2], [128, 128, 128], PIECE.lens); }); ring.forEach((q, k) => b.tri(m, q, ring[(k + 1) % nu]));
-  b.grid(1, 4, (u, v) => ({ p: [.108 - .108 * v, s * (.057 + .028 * Math.min(1, v * 2)), 1.640 + (u - .5) * .004], n: [0, s, 0] }), [128, 128, 128], PIECE.solid); }
-  b.grid(4, 1, (u, v) => ({ p: [.110, (u - .5) * .02, 1.642 + (v - .5) * .003], n: [1, 0, 0] }), [128, 128, 128], PIECE.solid); return b.done(); };
+  b.grid(1, arm, (u, v) => ({ p: [.108 - .108 * v, s * (.057 + .028 * Math.min(1, v * 2)), 1.640 + (u - .5) * .004], n: [0, s, 0], way: [-1, 0, 0] }), [128, 128, 128], PIECE.solid); }
+  b.grid(arm, 1, (u, v) => ({ p: [.110, (u - .5) * .02, 1.642 + (v - .5) * .003], n: [1, 0, 0] }), [128, 128, 128], PIECE.solid); return b.done(); };
 
 // places of the finest range of face.bin (written by tools/person: u32 size, u32 width of a row, zlib of the planes of differences)
 export function placesOf(file) {
@@ -52,16 +52,16 @@ export function sample({ seed = 1, places = null, side = 1024, noise = 6 } = {})
   const rnd = dice(seed), near = places ? p => { let best = 0, d = 1e9; for (let i = 0; i < CORNERS; i++) { const x = places[i * 3] - p[0], y = places[i * 3 + 1] - p[1], z = places[i * 3 + 2] - p[2], q = x * x + y * y + z * z; if (q < d) d = q, best = i; } return best; } : () => 0;
   const dots = (r, g, b, n = noise) => () => { const k = (rnd() - .5) * n; return [r + k, g + k, b + k]; }, stripes = s => (x, y) => y < s / 2 ? 255 : 255 * Math.max(0, 1 - Math.abs((x % (s / 16)) / (s / 16) - .5) * 2.2 * (.5 + y / s)), all = () => 255;
   const moves = new Float32Array(CORNERS * 3); if (places) for (let i = 0; i < CORNERS; i++) { const [x, y, z] = places.subarray(i * 3, i * 3 + 3), q = Math.max(0, Math.min(1, (z - 1.50) / .06)), nose = Math.exp(-((y / .014) ** 2 + ((z - 1.603) / .018) ** 2)) * (x > .06 ? 1 : 0); moves[i * 3] = .012 * nose; moves[i * 3 + 1] = .10 * y * q; moves[i * 3 + 2] = .004 * q; }
-  const picture = (s, r, g, b) => jpeg(s, s, dots(r, g, b)), lids = [0, 1, 2, 3, 4].map(k => k < 2 ? { at: Uint16Array.from({ length: 200 }, (_, i) => i * 7 + k), by: new Int8Array(600) } : { at: new Uint16Array(0), by: new Int8Array(0) });
+  const picture = (s, r, g, b) => jpeg(s, s, dots(r, g, b)), lids = [0, 1].map(k => lid(k, Array.from({ length: 200 }, (_, i) => i * 7 + k), Array.from({ length: 600 }, () => (rnd() - .5) * 2e-4)));
   return {
-    MOVE: toSteps(moves), LIDS: lids, TONE: { skin: [196, 142, 112], hair: [74, 48, 32], brow: [60, 40, 28], rim: [40, 60, 40], iris: [96, 128, 80], limbs: [190, 138, 110], eyes: [.07996, .03176, 1.63703, .08004, -.03179, 1.63696].map((x, i) => !places ? x : i % 3 === 1 ? x * 1.1 : i % 3 ? x + .004 : x) }, COLR: picture(side, 196, 142, 112), FOLD: jpeg(512, 512, dots(128, 128, 150, 3)),
-    HAIR: { kind: 1, flags: FLAG.ears, ranges: [hair(near, rnd, 60, 40, 850, 10), hair(near, rnd, 24, 12, 140, 4), hair(near, rnd, 12, 8, 40, 2)], colour: picture(256, 74, 48, 32), cover: jpeg(256, 256, stripes(256), { grey: true }) },
+    MOVE: toSteps(moves), LIDS: lids, TONE: { skin: [196, 142, 112], hair: [74, 48, 32], brow: [60, 40, 28], rim: [40, 60, 40], iris: [96, 128, 80], limbs: [190, 138, 110], eyes: [.07996, .03176, 1.63703, .08004, -.03179, 1.63696].map((x, i) => !places ? x : i % 3 === 1 ? x * 1.1 : i % 3 ? x + .004 : x) }, COLR: picture(side, 196, 142, 112), FOLD: jpeg(512, 512, dots(128, 128, 128, 3)), THIN: jpeg(256, 256, () => 200, { grey: true }), OPEN: new Uint8Array(CORNERS * 2),
+    HAIR: { ranges: [hair(near, rnd, 60, 40, 850, 10), hair(near, rnd, 24, 12, 140, 4), hair(near, rnd, 12, 8, 40, 2)], colour: picture(256, 74, 48, 32), cover: jpeg(256, 256, stripes(256), { grey: true }) },
     BEAR: { ranges: [beard(near, rnd, 300), beard(near, rnd, 80), beard(near, rnd, 20)], colour: picture(64, 170, 40, 30), cover: jpeg(64, 64, stripes(64), { grey: true }) },
-    GLAS: { flags: FLAG.metal | FLAG.lenses, lens: [120, 120, 124, 40], ranges: [glasses(near, 48, 10), glasses(near, 16, 5), glasses(near, 8, 3)], colour: jpeg(8, 8, () => [30, 60, 200]), cover: jpeg(8, 8, all, { grey: true }) }, KIND: { hair: 3, build: 2, beard: 3, height: 1.05, wide: 1 },
+    GLAS: { metal: 200, frame: [30, 60, 200], lens: [120, 120, 124, 40], ranges: [glasses(near, 32, 8, 4), glasses(near, 12, 3, 2), glasses(near, 4, 1, 1)] }, KIND: { hair: 1, form: HAIRFORM.medium, beard: 3, glasses: 1, build: 2, height: 1.05 },
   };
 }
 // a file put together from ready parts [name, bytes], right or wrong: for tests of what must be refused
-export const whole = (...list) => { const n = 8 + list.length * 12, b = Buffer.alloc(n + list.reduce((s, [, p]) => s + p.length, 0)); b.write('HEAD'); b[4] = 2; b.writeUInt16LE(list.length, 6); let o = n; list.forEach(([k, p], i) => { b.write(k, 8 + i * 12, 'latin1'); b.writeUInt32LE(o, 12 + i * 12); b.writeUInt32LE(p.length, 16 + i * 12); Buffer.from(p).copy(b, o); o += p.length; }); return b; };
+export const whole = (...list) => Buffer.from(assemble(0, list));
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [, , out, face, body = 2] = process.argv; if (!out) { console.error('node web/ownhead/test/sample.mjs OUT.head [face.bin] [body]'); process.exit(1); }
   const parts = sample({ places: face ? placesOf(face) : null }); parts.KIND.build = +body; const b = await writeHead(parts, { body: +body }); fs.writeFileSync(out, b); console.log(`${out}: ${(b.length / 1024).toFixed(1)} KB, triangles of the hair ${parts.HAIR.ranges.map(r => r.tri.length / 3)}`);
