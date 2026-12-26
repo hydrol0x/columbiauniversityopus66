@@ -13,7 +13,7 @@ std::vector<At>& points() {
 }
 const Tint WHITE{226, 226, 220}, INKK{34, 36, 40}, CARD{206, 206, 200};
 Type txt(int f, float cap, Tint t, int al = 0, float fit = 0) { Type y; y.face = f; y.cap = cap; y.ink = t; y.m = M_PAINT; y.align = al; y.fit = fit; return y; }
-void paper(MeshBuilder& b, float hw, float hh, Tint t, int l) { b.tint = t; b.quad({-hw, -.001f, -hh}, {hw, -.001f, -hh}, {hw, -.001f, hh}, {-hw, -.001f, hh}, M_PAINT); b.tint = {}; if (l) return; Coat c; c.k = K_BOARD; c.t = t; c.gloss = .3f; c.wear = 50; coat(b, -hw, hw, -hh, hh, -.0014f, c); }
+void paper(MeshBuilder& b, float hw, float hh, Tint t, int l) { t = {uint8_t(t.r * .78f), uint8_t(t.g * .78f), uint8_t(t.b * .77f)};      /* behind glass, away from the sky, paper is grey */ b.tint = t; b.quad({-hw, -.001f, -hh}, {hw, -.001f, -hh}, {hw, -.001f, hh}, {-hw, -.001f, hh}, M_PAINT); b.tint = {}; if (l) return; Coat c; c.k = K_BOARD; c.t = t; c.gloss = .3f; c.wear = 50; coat(b, -hw, hw, -hh, hh, -.0014f, c); }
 void bar(MeshBuilder& b, float x0, float x1, float z0, float z1, Tint t) { Coat c; c.t = t; c.gloss = .3f; c.wear = 20; coat(b, x0, x1, z0, z1, -.0016f, c); }
 void hours(MeshBuilder& b, int l, int v) {      // 0 white film cut out and stuck on the glass, 1 a printed card, 2 a black plate with the days in a column
     const Tint t = v == 1 ? INKK : WHITE; if (v == 1) paper(b, .11f, .14f, CARD, l); if (v == 2) { b.tint = {24, 26, 30}; rplate(b, -.12f, .12f, -.16f, .16f, -.003f, 0, .008f, M_PAINT, l); b.tint = {}; } const float y = v == 2 ? -.0034f : v == 1 ? -.0022f : -.0010f;
