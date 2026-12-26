@@ -4,7 +4,7 @@
 #include "kit_p3_union.h"
 namespace {
 using namespace un;
-const float FH = 3.08f, Z0 = 36.4f; const Tint GRY{222, 230, 232}, LIM{204, 212, 220};
+const float FH = 3.08f, Z0 = 36.4f; const Tint GRY{226, 226, 222}, LIM{224, 218, 208};
 struct Col { float a; int kind; };       // 0 pair, 1 triple, 2 triple in a stone field
 void win(World& w, const char* n, int lights, float lw, float h, bool arch) {
     const float W = lights * lw + (lights - 1) * .07f, j = .20f; Part P; for (int l = 0; l < 3; l++) { MeshBuilder& b = P.k[l]; b.frame({0, 0, -h / 2}); const float o = W / 2 + j, y = -.05f, g = -.012f; b.tint = LIM;

@@ -70,7 +70,7 @@ void vandewater(World& w) {
     box(-41.0f, 392.5f, -1.6f, 449.9f, 27, 51.0f, 0); box(-41.0f, 404.0f, -6.0f, 426.4f, 51, 104.0f, 0, {411.0f, 421.8f, 40, 80}); box(-38.6f, 426.3f, -9.0f, 430.2f, 51, 111.5f, 0, {0, 0, 0, 0}, 1); box(-39.4f, 407.0f, -8.0f, 426.4f, 103.9f, 125.0f, 0); box(-38.4f, 407.4f, -9.4f, 421.6f, 124.9f, 134.8f, 0); box(-37.6f, 408.5f, -10.6f, 423.0f, 134.7f, 143.5f, 5.6f); box(-35.0f, 410.5f, -14.0f, 422.4f, 143.4f, 149.5f, 7);
 }
 void build(World& w) {
-    if (Building* b = hero(w, 1059669)) b->hero = true; K.m = M_BRICK_RED; K.t = RB; K.st = LM; K.rev = .22f; size_t t0 = w.st.i.size(); parts(w); wings(w); tower(w); library(w); size_t t1 = w.st.i.size(); vandewater(w); fprintf(stderr, "JTS: %zu static triangles, the Vandewater %zu\n", (t1 - t0) / 3, (w.st.i.size() - t1) / 3);
+    if (Building* b = hero(w, 1059669)) b->hero = true; K.m = M_BRICK_RED; K.t = RB; K.st = LM; K.rev = .22f; size_t t0 = w.st.i.size(); parts(w); wings(w); tower(w); coursed(w, t0, .56f); library(w); size_t t1 = w.st.i.size(); vandewater(w); fprintf(stderr, "JTS: %zu static triangles, the Vandewater %zu\n", (t1 - t0) / 3, (w.st.i.size() - t1) / 3);
 }
 }
 void p3Ground(World& w);      // area_p3ground.cpp
