@@ -95,7 +95,7 @@ They are sorted by the fault behind them, so that a fault is mended at its cause
 | 129 | white sliver at the round tower | open: a sheet of the roof sticks out through the tower; side B, `claude/streets-p5` |
 | 130 | same place from below | same as 129; side B, `claude/streets-p5` |
 | 133 | dark beam end sticks out of the wall | mended on panes60, seen in a picture |
-| 142 | coping jumps sideways, dark hole below, bars on the brick | |
+| 142 | coping jumps sideways, dark hole below, bars on the brick | mended on panes60, seen in a picture |
 
 ## D. Entrances, doors, grilles, small fittings and signs that are too simple
 
@@ -207,8 +207,8 @@ They are sorted by the fault behind them, so that a fault is mended at its cause
 | 94 | a wall is missing between Avery and Fayerweather | mended on panes60, seen in a picture |
 | 113 | path beside the steps leads to nothing (paving helper) | path gone, a kerb still runs into the lawn: in life it follows the edge of the walk (kid:1750, planner) |
 | 137 | crossing at 116th Street: square left out of the yellow paint round the manhole (the paint itself is there in life) | mended on panes60, seen in a picture |
-| 140 | roof of the chapel far too green | built on panes60, not yet seen in a picture |
-| 141 | tiles of the chapel roof break up at the drum | built on panes60, not yet seen in a picture |
+| 140 | roof of the chapel far too green | mended on panes60, seen in a picture |
+| 141 | tiles of the chapel roof break up at the drum | mended on panes60, seen in a picture |
 
 ## P. The same faults where the owner has not walked yet
 

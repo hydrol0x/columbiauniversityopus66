@@ -44,7 +44,7 @@ void smallProtos(World& w) {
 // up a little and shows its edge, which draws the rows across the roof (drone2 278 and 474). u: along the eave, n: out of the roof
 void rollAt(MeshBuilder& b, vec3 p, vec3 q, vec3 u, vec3 n, float r, uint32_t h) {
     if (p.z > q.z) std::swap(p, q);      // p: the lower end
-    const Tint t = mas::shade(mas::vary(TLG, h, .15f), hashf(int(h), 41) < .12f ? .80f : 1.f); const float up = r * .24f, ru = r * .86f; const vec3 a = p + n * up;
+    const Tint t = mas::shade(mas::vary(TLG, h, .07f), hashf(int(h), 41) < .06f ? .86f : 1.f); const float up = r * .24f, ru = r * .86f; const vec3 a = p + n * up;
     const vec3 A[4] = {a - u * r, a - u * (r * .5f) + n * (r * .82f), a + u * (r * .5f) + n * (r * .82f), a + u * r}, C[4] = {q - u * ru, q - u * (ru * .5f) + n * (ru * .82f), q + u * (ru * .5f) + n * (ru * .82f), q + u * ru};
     const bool f = dot(cross(A[1] - A[0], C[1] - A[1]), n - u) > 0; for (int k = 0; k < 3; k++) { b.tint = mas::shade(t, k == 1 ? 1.03f : .95f); if (f) b.quad(A[k], A[k + 1], C[k + 1], C[k], TILE); else b.quad(A[k + 1], A[k], C[k], C[k + 1], TILE); }
     b.tint = mas::shade(t, .55f); if (f) b.quad(A[3], A[2], A[1], A[0], TILE); else b.quad(A[0], A[1], A[2], A[3], TILE);
