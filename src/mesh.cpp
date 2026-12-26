@@ -89,12 +89,16 @@ void MeshBuilder::sphere(vec3 c, vec3 r, int seg, Mat m, float zmin) {
     }
     for (int j = 0; j < R; j++) for (int s = 0; s < seg; s++) { uint32_t a = base + j * (seg + 1) + s, b = a + seg + 1; i.insert(i.end(), {a, a + 1, b + 1, a, b + 1, b}); }
 }
-void MeshBuilder::sweep(const std::vector<vec2>& P, bool closed, const std::vector<Prof>& pr, float z, Mat m) {
+void MeshBuilder::sweep(const std::vector<vec2>& P, bool closed, const std::vector<Prof>& pr0, float z, Mat m) {
     int n = int(P.size()); if (n < 2) return; std::vector<vec2> mit(n); std::vector<float> along(n + 1, 0);
     auto nrm = [&](int a, int b) { vec2 d = normalize(P[b] - P[a]); return vec2{d.y, -d.x}; };
     for (int k = 0; k < n; k++) {
         vec2 a = closed || k ? nrm((k + n - 1) % n, k) : nrm(k, k + 1), b = closed || k + 1 < n ? nrm(k, (k + 1) % n) : a; vec2 h = normalize(a + b); float c = std::max(.3f, dot(h, a)); mit[k] = h * (1 / c);
     }
+    // A profile that reaches further in than the ring is deep would come out turned over on the other side (the underside of a coping laid on a narrow wall): it stops where its two sides meet. SWEEPCHECK lists such rings
+    float deep = 1e9f; if (closed) for (int k = 0; k < n; k++) { const int j = (k + 1) % n; const vec2 e = P[j] - P[k]; const float L = length(e); if (L < 1e-4f) continue; const float s = dot(mit[j] - mit[k], e) / L; if (s > 1e-3f) deep = std::min(deep, L / s); }
+    std::vector<Prof> held; for (auto& q : pr0) { held.push_back(q); if (-q.o > deep + 1e-4f) { held.back().o = -deep; if (getenv("SWEEPCHECK")) { const vec3 c = xf({P[0].x, P[0].y, z + q.z}); fprintf(stderr, "sweep: ring at %.2f %.2f %.2f reaches in %.3f, only %.3f deep\n", c.x, c.y, c.z, -q.o, deep); } } }
+    const std::vector<Prof>& pr = held;
     // Rolls and hollows are round: where two pieces of the profile meet at less than 35 degrees the light goes over from one to the other. A piece three times as long as its neighbour stays flat and the short one turns
     // towards it, so that a fascia keeps an even tone up to its edge. Edges cut at 45 degrees and more stay sharp.
     std::vector<vec2> sn, n0, n1; std::vector<float> sl; for (size_t q = 0; q + 1 < pr.size(); q++) { vec2 d{pr[q + 1].o - pr[q].o, pr[q + 1].z - pr[q].z}; sl.push_back(length(d)); sn.push_back(sl.back() < 1e-5f ? vec2{0, 0} : vec2{d.y / sl.back(), -d.x / sl.back()}); } n0 = n1 = sn;
