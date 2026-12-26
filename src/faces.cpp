@@ -18,8 +18,9 @@ void faceGround(std::vector<vec3>& out, const std::vector<std::array<float, 5>>&
             const auto q = [&](size_t a) { return c[t][a] * (1 - u - v) + c[t + 1][a] * u + c[t + 2][a] * v; }; out[size_t(j) * N + size_t(i)] = {q(2), q(3), q(4)}; }
     }
 }
+static std::vector<bool> pictured; bool facePictured(int slot) { return slot >= 0 && slot < int(pictured.size()) && pictured[size_t(slot)]; }
 void Renderer::setFace(int slot, const uint8_t* rgba, const int8_t* shape) {
-    auto& f = folk; if (!f.on || slot < 0 || slot >= faceSlots || !rgba) return; int levels = 1; while (FACE >> levels) levels++;
+    auto& f = folk; if (!f.on || slot < 0 || slot >= faceSlots || !rgba) return; if (pictured.size() <= size_t(slot)) pictured.resize(size_t(slot) + 1); pictured[size_t(slot)] = rgba[3] > 127; int levels = 1; while (FACE >> levels) levels++;
     if (!f.face) {      // nobody had one until now
         glGenTextures(1, &f.face); glBindTexture(GL_TEXTURE_2D_ARRAY, f.face); for (int l = 0; l < levels; l++) glTexImage3D(GL_TEXTURE_2D_ARRAY, l, 0x8C43 /* sRGB8_A8 */, FACE >> l, FACE >> l, faceSlots, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
         glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAX_LEVEL, levels - 1); glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR); glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAG_FILTER, GL_LINEAR);

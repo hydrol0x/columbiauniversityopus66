@@ -61,12 +61,22 @@
       </div>
       <div id="studio" hidden>
         <div id="room" hidden></div>
-        <div id="bustbox" hidden><canvas id="bust" width="480" height="576" role="img" aria-label="The character made from your photo"></canvas></div>
+        <div id="couple">
+          <figure id="given"><canvas id="shown" width="480" height="576" role="img" aria-label="Your photo"></canvas><figcaption>Your photo</figcaption></figure>
+          <figure><div id="bustbox"><canvas id="bust" width="480" height="576" role="img" aria-label="The character made from your photo"></canvas><div id="making" hidden><p id="makesay" role="status"></p><div class="bar"><i></i></div></div></div><figcaption>On campus</figcaption></figure>
+        </div>
         <div class="side">
-          <div id="ask"><p>From one picture of you we make a whole head: your face, your hair, your glasses.</p><ul><li>your whole head, with all of the hair</li><li>even light, not from one side</li><li>no hand before the face</li><li>look into the camera</li></ul></div>
+          <div id="ask"><p>A clear photo from the front works best.</p><ul><li>your whole head, with all of the hair</li><li>even light, not from one side</li><li>no hand before the face</li><li>look into the camera</li></ul></div>
           <div class="row"><button id="pick" type="button">Choose a photo</button><button id="shoot" type="button" hidden>Take a photo</button></div>
-          <label id="consentrow" class="check" hidden><input id="consent" type="checkbox"><span>This is me, or I may use this photo, and everyone may see the character made from it.</span></label>
-          <p class="small">The photo itself never leaves this device: the head is made from it right here. Only the finished head is sent, and everyone on campus can see it with your name.</p>
+          <p id="bodyask" class="small" hidden>Which body is yours? We do not guess it from a photo.</p><div id="bodies" role="radiogroup" aria-labelledby="bodyask" hidden></div>
+          <div id="tune" hidden>
+            <label for="hairpick">Hair<select id="hairpick"></select></label><label for="hairhue" class="hue">Colour<input id="hairhue" type="color"></label>
+            <label for="glasspick">Glasses<select id="glasspick"></select></label><label for="glasshue" class="hue">Colour<input id="glasshue" type="color"></label>
+            <label for="skinpick">Skin<input id="skinpick" type="range" min="-100" max="100" step="5" value="0" aria-valuetext="as in the photo"></label><label for="buildpick">Build<select id="buildpick"><option value="0.92">Slim</option><option value="1">Medium</option><option value="1.1">Broad</option></select></label>
+          </div>
+          <label id="consentrow" class="check" hidden><input id="consent" type="checkbox"><span>This is me, or I may use this photo, and everyone may see the face made from it.</span></label>
+          <p class="small">The photo itself never leaves this device: the face is made from it right here. Only that face is sent, and everyone on campus can see it with your name.</p>
+          <p class="small" id="alone" hidden>From this photo your whole head is made, with your hair and your glasses. The others get the finished head alone.</p>
         </div>
       </div>
       <p id="whoerr" class="err" role="alert"></p>
