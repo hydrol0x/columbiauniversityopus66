@@ -17,7 +17,7 @@ const float COPE = 91.05f, ENDS = 89.92f, ROOF = 89.98f, SHAFT = 94.05f, PENT = 
 const float XW = 160.45f, XE = 218.95f, YS = 27.35f, YC = 22.85f, YN = 45.35f, YT = 21.32f;     // outer faces: ledges of the end walls; mullions of the wings, the middle, the north; the shafts
 const float HF = .155f, HB = .255f, DP = .58f, SP = .08f, PNL = .27f;             // mullion: half its width in front and at the glass, depth of the glass, of the spandrels, of the panels at the corners
 const Mat PC = M_PRECAST, SA = M_SASH;
-const Tint CON{250, 230, 250}, BZ{74, 62, 54}, WOOD{50, 43, 40}, DARKJ{146, 140, 128}, BLIND{214, 212, 204}, TAN{226, 206, 232} /* darker and browner than the tower (2010, 2014) */, TERR{206, 200, 190};
+const Tint CON{249, 234, 252}, BZ{74, 62, 54}, WOOD{50, 43, 40}, DARKJ{146, 140, 128}, BLIND{214, 212, 204}, TAN{222, 207, 236} /* darker and browner than the tower (2010, 2014) */, TERR{206, 200, 190};
 Building* take(World& w, int bin) { Building* b = w.byBin(bin); if (b) b->hero = true; else fprintf(stderr, "sipa: missing BIN %d\n", bin); return b; }
 float roomSeed(Rng& g, int kind) {      // seed whose window shows: 0 nothing special, 1 a blind, 2 lamps on (the hashes of shadeGlass in facade.glsl)
     auto h = [](float p) { auto fr = [](float x) { return x - std::floor(x); }; p = fr(p * .1031f); p *= p + 33.33f; p *= p + p; return fr(p); };
@@ -102,7 +102,7 @@ void beam(Wall& f, const std::vector<float>& c, float x0, float x1, const std::v
     Rng g(uint64_t(x1 * 100) + c.size()); for (size_t k = 0; k + 1 < e.size(); k++) {      // dirt washed off the shelf: a thin dark lip, a few long runs; the strips under the mullions stay clean
         const float a = e[k] + .01f, b = e[k + 1] - .01f; const bool dry = (k & 1) || a < from || b > to; if (b - a < .5f) continue; const float wt = SHELF + .8f; (void)dry;
         for (float x = a; x < b - .1f;) { const float hw = std::min(g.range(.18f, .55f), (b - x) / 2); if (g.i(100) < 62) f.run(x + hw, hw, SHELF - .003f, g.i(4) ? g.range(.16f, .42f) : g.range(.7f, 1.6f), 0, g.i(100) < 7 ? vec3{.90f, .74f, .54f} : vec3{.58f, .55f, .53f} * g.range(.85f, 1.45f), wt); x += hw * 1.7f; } }
-    for (int k = 0; k < int((x1 - x0) / 6.5f); k++) { const float a = x0 + (x1 - x0) * g.range(.05f, .86f), wd = g.range(.5f, 1.5f), z = BEAM + g.range(.35f, .8f), h = g.range(.45f, 1.05f); f.m.tint = mas::vary({255, 238, 254}, uint32_t(k * 91), .05f); f.wet(a, std::min(a + wd, x1 - .1f), z, z + h, -.0015f, SHELF + .8f); }      // mended with a paler mix
+    for (int k = 0; k < int((x1 - x0) / 6.5f); k++) { const float a = x0 + (x1 - x0) * g.range(.05f, .86f), wd = g.range(.5f, 1.5f), z = BEAM + g.range(.35f, .8f), h = g.range(.45f, 1.05f); f.m.tint = mas::vary({255, 242, 255}, uint32_t(k * 91), .05f); f.wet(a, std::min(a + wd, x1 - .1f), z, z + h, -.0015f, SHELF + .8f); }      // mended with a paler mix
     f.m.tint = CON; for (float x : jt) f.vj(x, BEAM, SHELF, 0);
     f.m.tint = CON;
 }
