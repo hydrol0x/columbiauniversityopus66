@@ -6,7 +6,7 @@
 #include <utility>
 #include <vector>
 struct Near {
-    static constexpr float MORE[2] = {26, 9}, GATE[2] = {-.5f, -98};                     // so many metres before a square or a version of a thing is needed it is asked for; where everybody comes in
+    static constexpr float MORE = 26, GATE[2] = {-.5f, -98};                             // so many metres before a square is needed it is asked for (of things: MARGIN in nearby.cpp); where everybody comes in
     // One version of a square of 64 m. light: how it looks from afar, there from the start and for good, where no far square stands for it (distant.h); else it is there in full, for whoever is near. gate: the first picture shows it. from, to: its runs
     struct Square { uint32_t nv = 0, ni = 0; int32_t cell = 0, from = 0, to = 0; int32_t light = 0, gate = 0; }; std::vector<Square> square; float reach = 0;      // metres round the eye in which squares are there in full
     // Version l of a thing: where in the file of its pack it lies. always: it is light and stays; it stands in where a finer one has not come yet

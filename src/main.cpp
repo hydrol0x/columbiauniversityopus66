@@ -43,6 +43,7 @@
 #include "sound.h"
 #include "stb_image_write.h"
 #ifdef __EMSCRIPTEN__
+#include <malloc.h>
 #include <emscripten.h>
 #include <emscripten/html5.h>
 #endif
@@ -396,6 +397,7 @@ EMSCRIPTEN_KEEPALIVE int web_more() {
 // The rows of the menu for a page with controls of its own (web/day.js): panel.h says what is in them. No page and no name: what was changed is kept for the next visit.
 EMSCRIPTEN_KEEPALIVE const char* web_panel() { static std::string s; s = panel::rows(); return s.c_str(); }
 EMSCRIPTEN_KEEPALIVE void web_panel_set(const char* page, const char* name, float v) { if (*page) panel::press(page, name, v); else panel::save(); }
+EMSCRIPTEN_KEEPALIVE double web_heap() { return double(size_t(mallinfo().uordblks)); }      // bytes of the page's memory that the engine uses of those it has taken, for tests
 EMSCRIPTEN_KEEPALIVE void web_sound() { soundReady(); }      // the recordings have come
 EMSCRIPTEN_KEEPALIVE void web_light(int) { if (A) { if (A->want >= 0) choosePreset(*A, A->want); else setMoment(*A, A->wantAt); } }
 EMSCRIPTEN_KEEPALIVE void web_pose(float x, float y, float yawDeg) { if (A) teleport(*A, x, y, yawDeg); }

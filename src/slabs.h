@@ -5,6 +5,7 @@
 #include "gl.h"
 #include "world.h"
 #include <cstdint>
+#include <functional>
 #include <map>
 #include <string>
 #include <vector>
@@ -27,7 +28,7 @@ struct Slabs {
     Slabs(Kind kind, uint32_t corners, uint32_t indices, uint32_t rows, bool wide = false) : kind(kind), corners(corners), indices(indices), rows(rows), wide(wide) {}
     bool put(Spot& s, Mesh& m, const uint32_t* i, uint32_t ni, int shelf = 0);      // false: the card has no more room. shelf: only meshes of one shelf share a slab, for they are drawn together
     void drop(Spot& s); void clear();
-    int sparse() const;                                                         // a slab that holds so little that the others could take it in; -1: none
+    int sparse(const std::function<bool(int)>& leave = nullptr) const; bool thin(size_t slab) const;      // a slab that holds so little that the others could take it in, but none that is to be let be; -1: none
     int avoid = -1;                                                             // put() leaves this one alone and takes no new one: while it is being emptied
     void bind(size_t slab) const;                                              // its vertex array, and on the units TABLE and TABLE + 1 its tables
     void any();                                                                 // one of them, be it empty: to compile programs with
