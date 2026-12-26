@@ -224,7 +224,7 @@ void urisTerrace(World& w) {
     // iron-grey litter of the west side: stucco service lodge with a lit double door
     if (!owned(1084473)) { const Tint ST{218, 200, 176}; groundBox(w, {-43.1f, 82.3f, 46.0f}, {-39.8f, 86.4f, 48.45f}, C, ST, 16 | 1); groundBox(w, {-41.85f, 86.4f, 46.0f}, {-39.8f, 96.5f, 48.45f}, C, ST, 16); groundBox(w, {-43.25f, 82.15f, 48.35f}, {-39.6f, 86.5f, 48.66f}, C, WEATHER); groundBox(w, {-42.0f, 86.5f, 48.35f}, {-39.6f, 96.6f, 48.66f}, C, WEATHER);
       Wall f(w, -43.1f, 86.4f, -PI / 2); f.wall(0, 4.1f, 46.0f, 48.45f, {{1.55f, 46.1f, 48.3f, 1.05f}}, .75f, C, ST); for (float e : {-.5f, .5f}) { f.box(1.55f + e - .5f, 1.55f + e + .5f, .62f, .72f, 46.22f, 48.3f, M_SASH, {176, 156, 132}); f.win("win_fixed", 1.55f + e, .60f, 47.35f, 48.15f, .7f, {150, 132, 112}, .3f); f.win("win_fixed", 1.55f + e, .60f, 46.45f, 47.15f, .7f, {150, 132, 112}, .7f); } f.box(.6f, .75f, .30f, .40f, 47.75f, 47.92f, M_LAMPGLOW); f.box(3.1f, 3.32f, -.14f, 0, 47.75f, 47.95f, M_LAMPGLOW); lightAt(w, f.at(3.2f, -.4f, 47.8f), INDOOR, 900, 7); lightAt(w, f.at(1.5f, .25f, 48.0f), INDOOR, 700, 6);
-      Wall r(w, -41.86f, 96.5f, -PI / 2); for (float u : {2.6f, 6.4f}) { wf::louvre(w, r.at(u + .675f, -.018f, 46.875f), r.yaw, 2.70f, 1.35f, .078f, .10f, {198, 199, 195}, 2, .055f, true); }
+      Wall r(w, -41.86f, 96.5f, -PI / 2); for (float u : {2.6f, 6.4f}) { wf::louvre(w, r.at(u + .675f, -.018f, 46.875f), r.yaw, 2.70f, 1.35f, .078f, .10f, {184, 180, 169}, 2, .055f, true); }
       groundBox(w, {-41.0f, 73, 46.0f}, {-40.5f, 97, 46.27f}, C, COPE, 16); }
     // the ramp to the Pupin plaza, the sunken way to the fitness centre and all that stands on the plaza: area_northplaza.cpp
     const Tint BM{236, 236, 224};
