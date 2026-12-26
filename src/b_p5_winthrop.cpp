@@ -98,7 +98,7 @@ std::vector<vec3> flat(const Path& P, float z) { std::vector<vec3> r; for (auto&
 void roof(World& w, const Path& P, float z) { w.st.frame({0, 0, 0}); w.st.tint = {118, 116, 112}; w.st.poly(flat(P, z), M_CITYROOF); w.st.tint = {}; }
 void hut(World& w, float x0, float y0, float x1, float y1, float z0, float z1, Mat m, Tint t) { boxW(w, {x0, y0, z0 - .1f}, {x1, y1, z1}, m, t, 16 | 32); boxW(w, {x0 - .05f, y0 - .05f, z1 - .02f}, {x1 + .05f, y1 + .05f, z1 + .10f}, M_CONCRETE, {166, 160, 150}, 0); }
 // ==== 1059499, the Winthrop =======================================================================================================================
-const Tint WB{229, 223, 219}, WS{212, 206, 195}, WG{170, 164, 152}, WT{188, 170, 148}, WY{196, 170, 128}, GRN{27, 43, 44}, PINK{208, 194, 180}, COM{235, 188, 162}, COR{238, 204, 196}, STO{196, 190, 178}, TILE{150, 96, 78};
+const Tint WB{230, 221, 212}, WS{212, 206, 195}, WG{170, 164, 152}, WT{188, 170, 148}, WY{196, 170, 128}, GRN{27, 43, 44}, PINK{208, 194, 180}, COM{235, 188, 162}, COR{238, 204, 196}, STO{196, 190, 178}, TILE{150, 96, 78};
 const float R9 = 59.69f, T9 = 60.98f, B1 = 40.66f, B1T = 41.08f, SF = 41.30f, FR = 43.40f, L2 = 43.80f, HW = .47f;      // roof, top of the cornice, belt over the shops, where the shop floor ends, brown frieze, ledge
 const vec2 Z9[6] = {{41.48f, 43.40f}, {44.70f, 46.58f}, {47.82f, 49.70f}, {51.00f, 52.93f}, {54.13f, 56.05f}, {57.31f, 59.24f}};      // sill and head of the six upper storeys
 void upper(World& w, Front& F, const std::vector<float>& X, const std::vector<std::vector<int>>& groups, float gap0, float gap1, float e0, float e1, const Ops& door) {      // everything above the shops. gap: where the porch takes the place of the windows of the second storey; e: where the fire escape hangs
@@ -114,7 +114,10 @@ void upper(World& w, Front& F, const std::vector<float>& X, const std::vector<st
     Ops e = b; F.aged(e, 46.9f, .35f, {150, 142, 130}); F.aged(c, 57.0f, .40f, {156, 148, 136}); F.aged(a, FR - .1f, .30f, {150, 140, 126});
 }
 void base9(Front& F, float x0, float x1, float zt, const Ops& o) { F.wall(x0, x1, foot(F), zt, o, BP, sh(WB, .93f), .20f); }
-void stripes(Front& F, float x0, float x1) { for (vec2 z : {vec2{39.55f, 39.68f}, vec2{40.38f, 40.64f}}) if (z.y > std::min(F.ground(x0), F.ground(x1)) + .05f) F.box(x0, x1, -.014f, .01f, z.x, z.y, M_LIMESTONE, {150, 152, 142}, 8); }      // two greenish courses in the base
+// The two level courses of greyer stone in the base, plain to see in the picture of 2009 at the corner, where the rising pavement swallows the lower one: stones 1.2 m long with open joints, their edges taken off, 3 cm before the brick
+void stripes(Front& F, float x0, float x1) {
+    const float cz[2][2] = {{39.55f, 39.68f}, {40.42f, 40.655f}}; for (int e = 0; e < 2; e++) { const int n = std::max(1, int((x1 - x0) / 1.2f + .5f)); for (int k = 0; k < n; k++) { const float j = .22f * (hashf(k + 7 * e, 41) - .5f), j1 = .22f * (hashf(k + 1 + 7 * e, 41) - .5f), a = k ? mixf(x0, x1, float(k) / n) + j + .003f : x0, c = k + 1 < n ? mixf(x0, x1, float(k + 1) / n) + j1 - .003f : x1; if (std::min(F.ground(a, -.1f), F.ground(c, -.1f)) > cz[e][1]) continue;
+        F.in(); const size_t v0 = F.b.v.size(); F.b.tint = mas::vary({182, 181, 169}, hash2(k + 31 * e, int(F.f.o.y * 9)), .07f); mas::block(F.b, a, c, cz[e][0], cz[e][1], 0, .030f, .008f, PS); F.rain(v0); F.out(); } } }
 void porch(World& w, Front& S, float c, float H, float D) {      // between the leaves: rusticated piers and a lantern on either; opening and leaves guessed
     const float zd = S.ground(c, -D - .5f) + .17f, hw = .96f, h = 2.72f, g = foot(S); Front A(w, pt(S, c - H, -D), pt(S, c + H, -D), FR); const Tint T{206, 192, 172}; const Op o{H, hw, zd, zd + h}; grooved(A, 0, 2 * H, g, FR, {{H, hw, zd - .02f, zd + h}}, .38f, PS, T, D);
     for (int e = 0; e < 2; e++) { Front Q = e ? Front(w, pt(S, c + H, -D), pt(S, c + H, 0), FR) : Front(w, pt(S, c - H, 0), pt(S, c - H, -D), FR); grooved(Q, 0, D, g, FR, {}, .38f, PS, T, 0); }
@@ -123,7 +126,7 @@ void porch(World& w, Front& S, float c, float H, float D) {      // between the 
     for (float s : {-1.f, 1.f}) { A.put("sh_lant", H + s * 1.43f, 0, zd + 2.0f); light(w, A.at(H + s * 1.43f, -.4f, zd + 2.05f), WARM, 450, 6); } number(A, H + 1.43f, 0, zd + 1.38f, "423", .125f); S.put("cartouche", c, -.02f, L2 + .25f, 0, 0, sh(WS, .92f), .44f);      // something carved stands on the ledge in the picture
 }
 void winthrop(World& w) {
-    Count cn(w, "The Winthrop"); Building* b = hero(w, 1059499); if (!b) return; b->hero = true; blockParts(w); parts(w);
+    Count cn(w, "The Winthrop"); Building* b = hero(w, 1059499); if (!b) return; const size_t first = w.st.v.size(); b->hero = true; blockParts(w); parts(w);
     const vec2 NW{148.40f, 92.36f}, SW{148.52f, 69.47f}, SE{175.98f, 69.62f}; Front W(w, NW, SW, 59.8f), S(w, SW, SE, 59.8f); const float LW = W.len(), LS = S.len();
     const std::vector<float> XW{1.21f, 3.00f, 5.05f, 7.10f, 9.30f, 11.44f, 12.80f, 14.15f, 16.24f, 18.37f, 21.45f}, XS{1.49f, 4.00f, 6.32f, 7.67f, 9.90f, 11.69f, 13.46f, 15.28f, 17.13f, 18.98f, 20.33f, 23.16f, 25.99f}; const float C = 19.65f, H = 1.90f, D = .36f, zd = S.ground(C, -D - .5f) + .17f; const Ops dr{{C, .96f, zd - .02f, zd + 2.72f}};      // the porch: under the second pair, as the picture has it
     upper(w, W, XW, {{0}, {1}, {2}, {3}, {4}, {5, 6, 7}, {8}, {9}, {10}}, 99, 99, 1.6f, 10.2f, {}); upper(w, S, XS, {{0}, {1}, {2, 3}, {4}, {5}, {6}, {7}, {8}, {9, 10}, {11}, {12}}, C - H, C + H, 11.0f, 14.4f, dr);
@@ -133,7 +136,7 @@ void winthrop(World& w) {
       front(w, W, {8.12f, 14.43f, fb, hb, 13.43f, .34f, .30f, 1.5f, 2, .55f, {40, 41, 43}, {36, 36, 40}, &cl}); front(w, W, {15.55f, 21.78f, fc, hc, 17.28f, .60f, .34f, 1.7f, 4, 1.35f, {44, 48, 52}, {34, 66, 140}, nullptr, "VILLAGE COPIER", 3}); }
     const auto belt = lift(mas::profile("string", B1T - B1, .13f), B1); for (vec2 q : {vec2{0, 1.10f}, vec2{7.36f, 8.00f}, vec2{14.56f, 15.44f}}) { stripes(W, q.x, q.x + (q.y - q.x)); band(W, q.x, q.y, belt, PS, PINK); } stripes(W, 21.86f, LW); W.put("sh_lant", 7.68f, 0, 40.32f); W.put("sh_lant", 15.0f, 0, 40.32f);
     course(w, {pt(W, 21.86f, 0), SW, pt(S, C - H, 0)}, belt, PS, PINK); cut(W, 21.86f, -1, belt, PS, PINK); course(w, {pt(S, C + H, 0), SE}, belt, PS, PINK); cut(S, LS, 1, belt, PS, PINK);
-    base9(S, 0, LS, SF, dr); stripes(S, 0, C - H);
+    base9(S, 0, LS, SF, dr); stripes(S, -.03f, C - H);
     // courses that go round the corner, the ledge also round the porch
     const Path P{NW, SW, SE}, Q{NW, SW, pt(S, C - H, 0), pt(S, C - H, -D), pt(S, C + H, -D), pt(S, C + H, 0), SE}; auto both = [&](const Path& p, const std::vector<Prof>& pr, Mat m, Tint t) { course(w, p, pr, m, t); cut(W, 0, -1, pr, m, t); cut(S, LS, 1, pr, m, t); };
     both(Q, slab(FR, .42f, .02f), M_LIMESTONE, WT); both(Q, lift(mas::profile("string", .25f, .15f), L2), PS, WS); both(P, lift(mas::profile("sill", .11f, .07f), 44.57f), PS, sh(WS, .88f)); both(P, lift(mas::profile("string", .26f, .17f), 46.98f), PS, WG); both(P, lift(mas::profile("string", .24f, .13f), 57.08f), PS, sh(WS, .90f)); both(P, lift(mas::profile("torus", .14f, .10f), 59.50f), PS, WG);
@@ -149,6 +152,7 @@ void winthrop(World& w) {
     for (size_t k = 0; k + 1 < O.size(); k++) { Front F(w, O[k], O[k + 1], ZB); if (k == 0) { F.wall(0, .34f, foot(F), ZB, {}, BP, sh(WB, .97f), 0); plain(F, ZB, st, NB, COM, STO, {{3.0f, .47f}, {6.2f, .33f}, {9.6f, .47f}, {12.9f, .47f}}, .34f); } else if (k == 3) plain(F, ZB, st, NB, COM, STO, {{1.9f, .47f}, {4.6f, .47f}, {7.6f, .33f}, {10.4f, .47f}, {13.0f, .47f}, {15.9f, .47f}}); else plain(F, ZB, st, NB, COM, STO); cope(F, R9, ZB, NB, COM, M_TERRACOTTA, TILE, k + 2 < O.size() && turns(O[k], O[k + 1], O[k + 2])); }
     for (size_t k = 0; k < 4; k++) { Front F(w, I[k], I[(k + 1) % 4], ZB); plain(F, ZB, st, NB, sh(COM, .96f), STO); cope(F, R9, ZB, NB, COM, M_TERRACOTTA, TILE, true); } w.st.frame({0, 0, 0}); w.st.tint = {150, 146, 138}; w.st.poly({{158.4f, 76.7f, 39.30f}, {166.2f, 76.8f, 39.30f}, {166.1f, 85.0f, 39.30f}, {158.4f, 84.9f, 39.30f}}, M_CONCRETE); w.st.tint = {};
     roof(w, {SW, {166.28f, 69.56f}, I[3], I[0], I[1], I[2], {166.00f, 90.44f}, {157.66f, 90.41f}, {157.65f, 92.41f}, NW}, R9); roof(w, {{166.28f, 69.56f}, SE, {175.90f, 84.93f}, {175.19f, 84.93f}, {175.16f, 90.49f}, {166.00f, 90.44f}, I[2], I[3]}, R9); roofKit(w, *b, 0, 30); hut(w, 166.40f, 81.88f, 170.60f, 86.50f, R9, 62.62f, NB, COM);
+    for (size_t k = first; k < w.st.v.size(); k++) if (w.st.v[k].mat == BP && w.st.v[k].ex[3] < 6) w.st.v[k].ex[3] = 4;      // the tint goes over the mortar as well (gbuffer.frag, as in b_buell.cpp): grey buff joints, which come out pale blue otherwise
 }
 // ==== 1059522, 1241 Amsterdam Avenue ==============================================================================================================
 const Tint AB{255, 224, 206}, AS{216, 210, 198}, AC{212, 204, 184}, AW{214, 214, 208}, AR{236, 206, 190}; const float R2 = 48.78f, T2 = 49.45f, Q0 = 29.05f, Q1 = 31.95f, CF = 47.72f;      // roof, top, belt over the basement, belt over the first storey, foot of the cornice
