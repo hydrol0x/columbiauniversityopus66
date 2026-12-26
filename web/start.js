@@ -1,7 +1,7 @@
 // How the engine is started on this device, for the page (app.js) and for "Test this device" (check.js): which detail, what went wrong the last time, and an eye on how it runs.
 import * as tries from './tries.js';
 import * as again from './again.js';
-import { SERVER, SPACE, TIERS, withKey } from './config.js';
+import { ITSELF, SERVER, SPACE, TIERS, withKey } from './config.js';
 const ask = new URLSearchParams(location.search), kept = () => { try { return localStorage.getItem(SPACE + 'tier'); } catch { return null; } };
 export const plan = { tier: 1, share: 1, gpu: '', speed: null, hand: false, words: '' };      // what it was started with; words: a line for the player when less is drawn than last time
 let choosing = null, dead = false;
@@ -11,6 +11,7 @@ export function choose() {
   return choosing ||= (async () => {
     const T = await import('./tier.js'), fell = await tries.fallen(), guess = T.guessTier() || { tier: matchMedia('(pointer:coarse)').matches ? 0 : 1, most: 0, renderer: 'unknown' }, hand = ask.get('tier') || kept(); let want = null; if (ask.has('check') && !guess.soft) plan.speed = await T.trial();      // the test tells it in any case
     if (hand !== null && hand !== '') want = { tier: hand | 0, share: 1 }; else if (!(want = tries.good(guess.renderer))) { plan.speed ||= guess.soft ? null : await T.trial(); want = T.decide(guess, plan.speed, { width: innerWidth, height: innerHeight, ratio: devicePixelRatio || 1 }, TIERS); }
+    if (hand === null || hand === '') want.tier = Math.min(ITSELF, want.tier);
     want.tier = Math.max(TIERS[0], Math.min(TIERS.at(-1), want.tier)); const low = tries.low(); Object.assign(plan, tries.capped(want), { gpu: guess.renderer, hand: !!hand });
     if (fell || low?.told === false) { tries.told(); plan.words = low?.deaths > 2 ? 'The campus has stopped on this device several times. Closing other programs, tabs and apps that use much memory can help.' : 'The campus was a bit much for this device last time, so it now comes with a little less detail.'; }
     return plan;

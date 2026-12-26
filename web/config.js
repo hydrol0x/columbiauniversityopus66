@@ -9,6 +9,7 @@ export const DATA = slash(local && ask.get('data') || BUILT.data || here.href);
 export const WORLD = BUILT.world;
 export const TIERS = local && ask.get('tiers') ? [...ask.get('tiers')].map(Number) : BUILT.tiers;      // the details that this version has a world for, from the lightest on
 export const PHONES = BUILT.phones && TIERS.includes(0);      // false: telephones and tablets are told that their version comes later (web/gate.js)
+export const ITSELF = BUILT.itself ?? 2;      // no more detail than this unless somebody chooses it by hand (tools/publish.py --itself)
 export const HEADS = BUILT.heads !== false && !(local && ask.get('heads') === '0');      // whole heads from a photograph (docs/OWNHEADS.md). false, by tools/publish.sh --no-heads: the door makes a face the older way, and who has such a head already is shown by their look
 export const SPACE = 'morningside.' + (BUILT.space ? BUILT.space + '.' : '');      // under this the browser remembers who one is and what was fetched. A version for trying lies at the same host as the live one and must never touch its key (tools/publish.py --over)
 // A version for trying is locked: the key comes once in the address, behind the # (which no browser sends to anybody), is remembered and taken out of the address bar. `key` is asked by gate.js, before anything else of the page begins

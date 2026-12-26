@@ -142,7 +142,7 @@ Before everybody gets a new version, one person can try it beside the live one: 
 
 ```bash
 curl -o live.json https://anish.bio/columbia/world-....json      # the list of the live version: its name stands in the live page's config.js
-tools/publish.sh --over live.json --out build-web/try --tiers 12 --server https://campus-try.ACCOUNT.workers.dev/ --data https://campus.morningside.workers.dev/ --page https://anish.bio/columbia/FOLDER/
+tools/publish.sh --over live.json --out build-web/try --tiers 12 --itself 1 --server https://campus-try.ACCOUNT.workers.dev/ --data https://campus.morningside.workers.dev/ --page https://anish.bio/columbia/FOLDER/
 cd server && npx wrangler deploy --config wrangler.try.toml      # campus-try, without big files; it answers nobody yet
 npx wrangler secret put TRY_KEY --config wrangler.try.toml      # 20 to 64 letters, digits, - and _: the lock
 ```

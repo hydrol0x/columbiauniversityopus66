@@ -8,6 +8,7 @@
 #   --kv           for a key-value store in place of the assets: small files are put together, because there every one of them counts
 #   --list-beside  the list of the world's files lies beside the page: for a release that has new code only, and nothing new among the big files
 #   --over LIST   a version for trying, over the big files of a version that is online (its world-....json): only what is new lies beside the page. Needs --data
+#   --itself 1     nobody gets more detail than this by itself (1: Standard); more can still be chosen in the settings
 #   --no-heads     without whole heads from a photograph (docs/OWNHEADS.md): the way back if they go wrong
 #   --phones-later there is a world for telephones (0), but they are sent away all the same, with a small link to try it
 set -e
