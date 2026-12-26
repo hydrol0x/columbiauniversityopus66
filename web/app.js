@@ -30,8 +30,8 @@ const typed = () => $('ask1').open || !(menu.mode === 'back' || menu.mode === 'n
 const WHY = { lost: 'The graphics card has let go of the campus. It comes back with a little less detail.', card: 'The graphics card has little memory free at the moment. The campus comes back with a little less detail.', memory: 'There is little memory free at the moment. The campus comes back with a little less detail.' };
 const packed = () => waiting && { ...waiting, face: waiting.face && base64(waiting.face) };
 async function afresh(e, byHand) {
-  broken = e; if (stage === 'edit') return; /* enter() comes back to it */ if (stage === 'campus') { keys(); notes(); } const here = engine && net.here; while (document.hidden) await new Promise(r => document.addEventListener('visibilitychange', r, { once: true }));      // a page that nobody sees may lie as it is
-  const state = { why: e.why, words: e.away ? 'The graphics card has let go of the campus while you were away. It comes back.' : WHY[e.why], enter: stage !== 'door', fresh: fresh && !here, place: here ? { x: here.x, y: here.y, h: here.heading } : again.came?.place, waiting: packed() };
+  broken = e; if (stage === 'edit') return; /* enter() comes back to it */ if (stage === 'campus') { keys(); notes(); } const here = engine && !away && net.here; while (document.hidden) await new Promise(r => document.addEventListener('visibilitychange', r, { once: true }));      // a page that nobody sees may lie as it is
+  const state = { why: e.why, words: e.away ? 'The graphics card has let go of the campus while you were away. It comes back.' : WHY[e.why], enter: stage !== 'door', fresh: fresh && !here, place: here ? { x: here.x, y: here.y, h: here.heading } : engine ? null : again.came?.place, waiting: packed() };
   if ((byHand || again.may()) && again.go(state, byHand)) return; stopped(e);
 }
 function stopped(e) {
