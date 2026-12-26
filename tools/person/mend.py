@@ -105,6 +105,18 @@ def parts_of(b, o=0):
         for q in range(n): d = np.frombuffer(b, CORNER, s[2 * q], o); o += 32 * s[2 * q]; r.append((d, np.frombuffer(b, '<u4', s[2 * q + 1], o).reshape(-1, 3).astype(np.int64))); o += 4 * s[2 * q + 1]
         out[name] = r
     return out
+def unshade(P, name, axis, path):
+    """the shade that the old folds had thrown on the cloth at the collar is painted into its picture (_h, a grey): once they are out it stands there as a dark slit. Within 4 cm of the edge the outside gets no darker than .93; the rest of the picture keeps its values"""
+    from PIL import Image, ImageFilter
+    im = Image.open(path); h = np.asarray(im).astype(float); H, W = h.shape[:2]; E = edge(*P[name][0], axis); d, t = P[name][0]; p = d['p'].astype(float); uv = d['uv'].astype(float) / 65535 * [W, H]; x = np.arctan2(p[:, 1], p[:, 0] - axis); near = np.clip((.045 - np.linalg.norm(p - round_(E, x), axis=1)) / .008, 0, 1); m = np.zeros((H, W)); o = np.stack([np.cos(x), np.sin(x), 0 * x + .5], 1); out = (normals(d) * o).sum(1) > .15
+    for a in t[(near[t] > 0).any(1) & out[t].all(1)]:
+        q = uv[a]; x0, y0 = np.maximum(np.floor(q.min(0)).astype(int) - 1, 0); x1, y1 = np.minimum(np.ceil(q.max(0)).astype(int) + 1, [W - 1, H - 1]); gx, gy = np.meshgrid(np.arange(x0, x1 + 1) + .5, np.arange(y0, y1 + 1) + .5); D = (q[1, 0] - q[0, 0]) * (q[2, 1] - q[0, 1]) - (q[2, 0] - q[0, 0]) * (q[1, 1] - q[0, 1])
+        if abs(D) < 1e-9: continue
+        b = ((gx - q[0, 0]) * (q[2, 1] - q[0, 1]) - (q[2, 0] - q[0, 0]) * (gy - q[0, 1])) / D; c = ((q[1, 0] - q[0, 0]) * (gy - q[0, 1]) - (gx - q[0, 0]) * (q[1, 1] - q[0, 1])) / D; r = .06 + 1.5 / max(np.ptp(q, 0).max(), 1.5); k = (b > -r) & (c > -r) & (b + c < 1 + r); v = (near[a[0]] * (1 - b - c) + near[a[1]] * b + near[a[2]] * c).clip(0, 1); m[y0:y1 + 1, x0:x1 + 1] = np.maximum(m[y0:y1 + 1, x0:x1 + 1], v * k)
+    if h.ndim == 3: m = m[..., None]
+    new = h + (np.maximum(h, 237) - h) * m; far = np.abs(new - h).max(); share = (np.abs(new - h) > 2).mean()
+    if far > 2: Image.fromarray(np.round(new).astype(np.uint8)).save(path + '.t', 'JPEG', qtables=im.quantization, subsampling=0 if h.ndim == 2 else __import__('PIL.JpegImagePlugin', fromlist=['x']).get_sampling(im)); os.replace(path + '.t', path)
+    return far, share
 def person(name, P):
     d, t = P['hands'][0]; v = d['p'].astype(float); near = (v[t][:, :, 2] > 1.30).all(1); p, n, _, _ = cloud(v, t[near], 250000); skin = p, n; any_ = within(name, P) | mouth(name, P)
     before = P['top_autumn'][0][0]['p'].astype(float).copy() if name == 'player' else None
@@ -124,6 +136,8 @@ def put(path, data): open(path + '.t', 'wb').write(data); os.replace(path + '.t'
 if __name__ == '__main__':
     look = sys.argv[1:] == ['look']; a = bytearray(open(ROOT + '/body.bin', 'rb').read()); new = person(NAMES[0], parts_of(a, 4))
     if new and not look: put(ROOT + '/body.bin', bytes(a))
+    if not look:
+        for k, pic in zip(TOPS[:2], ('04_top_summer_h.jpg', '06_top_autumn_h.jpg')): far, share = unshade(parts_of(a, 4), k, AXIS, ROOT + '/' + pic); print('player  %-11s old shade at the collar taken out of the picture: %d of 255 at most, on %.2f %% of it' % (k, far, 100 * share))
     d = open(ROOT + '/cast.bin', 'rb').read(); size, st = struct.unpack_from('<II', d); raw = bytearray(np.cumsum(np.frombuffer(zlib.decompress(d[8:]), np.uint8).reshape(st, -1).T, axis=0, dtype=np.uint8).tobytes()); people, pics = struct.unpack_from('<HH', raw, 4); o = 8; new = False
     for _ in range(pics): o += 1 + raw[o]
     for k in range(people): l, = struct.unpack_from('<I', raw, o); new |= person(NAMES[k + 1], parts_of(raw, o + 8)); o += 4 + l
