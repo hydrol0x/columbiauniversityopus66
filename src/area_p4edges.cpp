@@ -7,6 +7,15 @@ static std::vector<SurfTri> gLeafSlope;            // beds of leaves too steep f
 bool leafSlope(const SurfTri& t) {                 // asked by world.cpp while the ground is drawn
     const vec3 c = (t.a + t.b + t.c) * (1 / 3.f), n = cross(t.b - t.a, t.c - t.a); if (c.x < 330 || c.x > 372 || c.y < -478 || c.y > -386 || std::fabs(n.z) >= .985f * length(n)) return false; gLeafSlope.push_back(t); return true;
 }
+void schist(World& w, std::array<vec3, 3> p, std::array<vec3, 3> n, std::array<float, 3> f, int depth = 0);
+// Bare schist along 110th Street, in ledges like the rock of the park (area_morningside.cpp); the sheet lies along the street over the whole of it, so that no facet turns its grain
+void schist(World& w, std::array<vec3, 3> p, std::array<vec3, 3> n, std::array<float, 3> f, int depth) {
+    int e = -1; float L = .42f; for (int k = 0; k < 3; k++) if (const float l = length(p[size_t(k + 1) % 3] - p[size_t(k)]); l > L) L = l, e = k;
+    if (e >= 0 && depth < 14) { const size_t a = size_t(e), b = (a + 1) % 3, c = (a + 2) % 3; const vec3 q = (p[a] + p[b]) * .5f, m = normalize(n[a] + n[b]); const float h = (f[a] + f[b]) * .5f; schist(w, {p[a], q, p[c]}, {n[a], m, n[c]}, {f[a], h, f[c]}, depth + 1); schist(w, {q, p[b], p[c]}, {m, n[b], n[c]}, {h, f[b], f[c]}, depth + 1); return; }
+    MeshBuilder& m = w.st; auto out = [&](size_t k) { const vec3 q = p[k]; const float h = q.x * .16f + q.z + .60f * (fbm2(q.x * .45f + q.z * .2f, q.y * .45f, 2) - .5f), s = h / .44f, u = s - std::floor(s), one = hashf(int(std::floor(s)), 77), led = smoothstep(0.f, .22f, u) * (1 - .85f * u); const vec3 o = normalize(vec3{n[k].x, n[k].y, .15f}); return q + o * (f[k] * (.08f + .28f * one + .10f * (fbm2(q.x * 1.7f, q.z * 1.7f + 5, 2) - .5f)) * led); };
+    const vec3 q[3] = {out(0), out(1), out(2)}; vec3 fn = cross(q[1] - q[0], q[2] - q[0]); if (length(fn) < 1e-7f) return; fn = normalize(fn); uint32_t t[3];
+    for (size_t k = 0; k < 3; k++) { const float g = .84f + .40f * fbm2(p[k].x * .4f + 7, p[k].z * 1.3f, 3); m.tint = {uint8_t(112 * g), uint8_t(109 * g), uint8_t(104 * g)}; t[k] = m.vert(q[k], normalize(fn * .8f + n[k]), q[k].x, q[k].z * .9f - q[k].y * .6f, M_BANK); m.v[t[k]].ex[0] = 240; m.v[t[k]].ex[1] = 0; } m.i.insert(m.i.end(), {t[0], t[1], t[2]}); m.tint = {};
+}
 namespace {
 // stones of a kerb along a line, following the ground, each with a hair of its own height and tone
 void kerb(World& w, vec2 a, vec2 c, float wd, float up, Tint t, Mat m, float len, int seed) {
@@ -46,6 +55,8 @@ void slopes(World& w) {
         const float f = fbm2(p.x * .16f + 9, p.y * .16f, 3); if (f < .50f) continue; const char* S[] = {"euonymus", "euonymus", "yew", "rhodo", "grass"}; const float r = g.range(.22f, .55f); plant(w, S[g.i(5)], p.x, p.y, r, r * g.range(.9f, 1.5f), {}, p.z - .05f); n++; }
     fprintf(stderr, "close: %d shrubs on the banks\n", n); gLeafSlope.clear();
 }
-void all(World& w) { enclaveBeds(w); rim(w); slopes(w); }
+// the railing of the close stopped at the corner of 110th Street with its last post in the lawn: it turns the corner and runs up to Synod House (a guess; no picture of this corner shows it clearly)
+void corner(World& w) { auto run = [&](vec2 a, vec2 c) { const vec2 d = c - a; const float L = length(d), y = std::atan2(d.y, d.x); const int n = std::max(1, int(L / 2.4f + .5f)); for (int k = 0; k < n; k++) { const vec2 p = a + d * (float(k) / n), q = a + d * (float(k + 1) / n); w.put("cl_fence", {p.x, p.y, std::max(w.groundZ(p.x, p.y), w.groundZ(q.x, q.y) - .06f) + .01f}, y, 0, 0, {}, L / n / 2.4f); } }; run({150.7f, -576.75f}, {150.7f, -574.5f}); run({150.7f, -576.75f}, {167.7f, -576.98f}); }
+void all(World& w) { corner(w); enclaveBeds(w); rim(w); slopes(w); }
 }
 static Own reg({}, all, 2);

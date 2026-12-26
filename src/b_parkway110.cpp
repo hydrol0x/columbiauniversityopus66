@@ -77,7 +77,7 @@ void parkwayGround(World& w) {      // called by closeGround()
         for (auto t : g) { for (vec3* p : {&t.a, &t.b, &t.c}) if (p->x > 291.95f && p->x < 349 && p->y < -570.3f) p->z = std::min(p->z, pave(p->x) + .15f); const vec3 c = (t.a + t.b + t.c) * (1 / 3.f); if (!strip(c)) { keep.push_back(t); continue; } if (s[0] == 'c' && s[1] == 'l') continue; for (vec3* p : {&t.a, &t.b, &t.c}) p->z = pave(p->x); flat.push_back(t); } g.swap(keep); }
     auto& c = w.ground["concrete"]; c.insert(c.end(), flat.begin(), flat.end()); fprintf(stderr, "110th Street: %zu pieces of ground laid level with the pavement\n", flat.size());
 }
-extern std::vector<std::pair<vec3, vec3>> gCloseRim;      // area_p4edges.cpp
+extern std::vector<std::pair<vec3, vec3>> gCloseRim; void schist(World& w, std::array<vec3, 3> p, std::array<vec3, 3> n, std::array<float, 3> f, int depth = 0);      // area_p4edges.cpp
 bool closeRock(const SurfTri& t, bool take) {      // asked for the beds and lawns of the close while the ground is drawn: too steep for soil?
     const vec3 c = (t.a + t.b + t.c) * (1 / 3.f); if (c.x < 196 || c.x > 372 || c.y < -590 || c.y > -470) return false; vec3 n = cross(t.b - t.a, t.c - t.a); const float l = length(n); if (l < 1e-6f) return false; const bool steep = std::fabs(n.z) < .88f * l;
     if (take) { if (steep) rocks.push_back({{t.a, t.b, t.c}}); else for (vec3 p : {t.a, t.b, t.c}) soft.push_back(p); } return steep;
@@ -99,7 +99,8 @@ void closeRocks(World& w) {
     for (auto& r : rocks) { vec3 n = cross(r.p[1] - r.p[0], r.p[2] - r.p[0]); if (n.z < 0) { std::swap(r.p[1], r.p[2]); n = -n; } for (auto& p : r.p) N[key(p)] += n; }
     std::map<std::pair<std::array<int, 3>, std::array<int, 3>>, int> sides; auto sideKey = [&](vec3 a, vec3 b) { auto A = key(a), B = key(b); return A < B ? std::make_pair(A, B) : std::make_pair(B, A); }; for (auto& r : rocks) for (size_t k = 0; k < 3; k++) sides[sideKey(r.p[k], r.p[(k + 1) % 3])]++;
     w.st.frame({0, 0, 0}); for (size_t i = 0; i < rocks.size(); i++) { auto& r = rocks[i]; std::array<vec3, 3> n; std::array<float, 3> f; for (size_t k = 0; k < 3; k++) { n[k] = normalize(N[key(r.p[k])]); f[k] = flat[i * 3 + k] ? .05f : S.count(key(r.p[k])) ? .15f : 1.f; }
-        // A face one triangle high has its three corners in the soft ground and came out as a smooth plate: halved, with the middle of every side that lies inside the rock standing out in full
-        std::array<vec3, 3> q, m; std::array<float, 3> h; for (size_t k = 0; k < 3; k++) { const size_t e = (k + 1) % 3; q[k] = (r.p[k] + r.p[e]) * .5f; m[k] = normalize(n[k] + n[e]); h[k] = flat[i * 3 + k] || flat[i * 3 + e] ? .05f : sides[sideKey(r.p[k], r.p[e])] > 1 ? 1.f : .15f; }
-        for (size_t k = 0; k < 3; k++) { const size_t e = (k + 2) % 3; rockFace(w, {r.p[k], q[k], q[e]}, {n[k], m[k], m[e]}, {f[k], h[k], h[e]}); } rockFace(w, q, m, h); } w.st.tint = {}; fprintf(stderr, "close: %zu steep pieces of ground as rock\n", rocks.size()); rocks.clear(); soft.clear();
+        const vec3 mid = (r.p[0] + r.p[1] + r.p[2]) * (1 / 3.f); if (mid.y > -577.f || mid.x > 292) { rockFace(w, r.p, n, f); continue; }
+        // Along 110th Street a face is one triangle high, has its three corners in soft ground and came out as a smooth plate: halved, with the middle of every side that lies inside the rock standing out in full
+        std::array<vec3, 3> q, m; std::array<float, 3> h; for (size_t k = 0; k < 3; k++) { const size_t e = (k + 1) % 3; q[k] = (r.p[k] + r.p[e]) * .5f; m[k] = normalize(n[k] + n[e]); h[k] = sides[sideKey(r.p[k], r.p[e])] > 1 ? 1.f : .15f; }
+        for (size_t k = 0; k < 3; k++) { const size_t e = (k + 2) % 3; schist(w, {r.p[k], q[k], q[e]}, {n[k], m[k], m[e]}, {f[k], h[k], h[e]}); } schist(w, q, m, h); } w.st.tint = {}; fprintf(stderr, "close: %zu steep pieces of ground as rock\n", rocks.size()); rocks.clear(); soft.clear();
 }
