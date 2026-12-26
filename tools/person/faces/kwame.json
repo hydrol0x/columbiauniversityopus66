@@ -65,6 +65,8 @@
   "arch": 0.2
  },
  "hair": {
+  "style": "coils",
+  "length": 0.042,
   "colour": "black",
   "mm": 2,
   "recede": -2

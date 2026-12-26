@@ -53,6 +53,8 @@
   "high": -0.5
  },
  "hair": {
+  "style": "straight",
+  "part": 0.022,
   "colour": "dark",
   "mm": 3.5,
   "recede": -1

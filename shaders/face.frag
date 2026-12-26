@@ -1,8 +1,14 @@
 #ifdef SHADOW
+#ifdef HAIR
+in vec2 vUV; flat in float vLock; uniform highp sampler2DArray uStrand;
+void main() { if (texture(uStrand, vec3(vUV, 0.)).a < .08 + .84 * fract(ign(gl_FragCoord.xy) + vLock * .618034)) discard; }
+#else
 void main() {}
+#endif
 #else
 in vec3 vP; in vec3 vN; in vec4 vT; in vec2 vUV; in vec4 vX; in vec4 vNow; in vec4 vWas; in vec3 vE; in vec3 vV; flat in mat3 vQ;
 uniform highp sampler2DArray uSkinC, uOwn, uSkinN, uFine; uniform int uTone; uniform vec3 uHair, uBrow, uIris[2]; uniform float uPupil;      // uTone: whose pictures, -1 plain grey; uSkinC: colour, uOwn: folds, marks and gloss of the person, uSkinN: the pores, one set for all; uFine: eye, hairs (tools/person/gnm_skin.py); uIris: colour at the rim and round the pupil; uPupil: its radius, mm
+uniform highp sampler2DArray uStrand; uniform vec3 uRoot, uTip; uniform float uGrey;      // hair: a sheet of strands (a: covered, g: how light the strand is, r: how far up it lies in its lock), its colour at the root and at the tip, how many are white
 layout(location = 0) out vec4 o0; layout(location = 1) out vec4 o1; layout(location = 2) out vec4 o2;
 void put(vec3 alb, float ao, vec3 N, float rough, float who) { o0 = vec4(sqrt(clamp(alb, vec3(0.), vec3(1.))), ao); o1 = vec4(octEnc(N), rough, 0.); o2 = moved(vNow, vWas, 1.); o2.b = who; }
 // The ball of the eye, millimetres, x ahead: white of radius 15 (the model's), the clear front a ball of 7.8 set into it, the iris a disc behind that. The look into it is bent at the front (n = 1.336)
@@ -16,8 +22,20 @@ void eye() {
     vec3 a = mix(iris, white, smoothstep(4.75, 6.75, r + .35 * (fib - .5)));      // the dark edge of the iris is soft: the white grows clear over a millimetre and more
     float lid = vX.y; lid = mix(.10, .74, smoothstep(.10, .85, lid)); float over = smoothstep(5.2, .5, p.z) * mix(1., .6, smoothstep(6.5, 11., abs(p.y))) * mix(1., .8, smoothstep(-3.5, -6., p.z)); a *= mix(.52, 1., over); lid *= mix(.50, 1., over); /* the upper lid and its lashes shade the ball below them, softly, the corners too */ put(a, lid, normalize(vQ * n), mix(.115, .07, clear_), 107.);
 }
+// A card of hair. What is written as normal is the way the lock as a whole looks, as roughness the angle of the strand round it; light.frag (who 9) works out the light on a fibre from both
+void hair() {
+    vec4 h = texture(uStrand, vec3(vUV, 0.)); float lock = vX.w * 255.; if (h.a < .04 + .92 * fract(ign(gl_FragCoord.xy + 5.588238 * mod(FRAME, 64.)) + lock * .618034)) discard;      // covered in part: by chance, another for every card, or all that lie behind each other would let the same pixel through. The mean of the picture's coarser steps is still how much is covered, so hair does not thin out far away
+    vec3 N = normalize(vN), T = normalize(vT.xyz); float along = vUV.y, own = hash11(lock + 3.), g = h.g, white = step(1. - uGrey, fract(g * 7.31 + own * 3.7));
+    vec3 c = mix(uRoot, uTip, smoothstep(.05, .95, along)) * (.55 + .90 * g) * (vUV.x > .75 ? 1.16 + .16 * own : .90 + .20 * own) * (vUV.x > .75 ? 1. : mix(.55, 1., smoothstep(0., .14, along))); c = mix(c, vec3(.33, .315, .29), white); c *= mix(vUV.x > .75 ? .22 : .45, 1.08, h.r);      // strand by strand, lock by lock; what lies deep in the lock is darker
+    if (vUV.x > .875) { float a = PI * fract(h.r * 2.7 + g * .35); T = normalize(T * cos(a) + cross(N, T) * sin(a)); } /* rings: every curl its own way */ else if (vUV.x > .75) T = normalize(T + cross(N, T) * (2.6 * (h.r - .55)));      // a curl winds: in front its hair runs across the lock one way, behind the other
+    float wisp = vUV.x * 40. + own * 61. + .8 * sin(along * 5. + own * 9.), wi = floor(wisp), tilt = mix(hash11(wi), hash11(wi + 1.), smoothstep(.15, .85, wisp - wi)) - .5;      // hairs run in wisps a millimetre or two wide: each has its gleam a little higher or lower, or it is one flat sheet with an edge
+    N = normalize(N + T * ((vUV.x > .75 ? .20 : .62) * (g - .5) + .16 * (h.r - .6) + (vUV.x > .75 ? 0. : .42 * tilt)));      // no two strands lie at quite the same slope: the gleam falls apart into threads
+    vec3 X = normalize(abs(N.z) < .95 ? cross(vec3(0., 0., 1.), N) : cross(vec3(1., 0., 0.), N)), Y = cross(N, X); float an = atan(dot(T, Y), dot(T, X)) / (2. * PI) + .5;
+    float deep = clamp((vUV.x > .75 ? vX.z * mix(.12, .44, h.r) : (.10 + .90 * vX.z) * mix(.75, 1., h.r)), 0., 1.); deep = floor(deep * 14. + ign(gl_FragCoord.yx + 5.588238 * mod(FRAME, 64.)) * .999) / 14.;
+    o0 = vec4(sqrt(clamp(c, vec3(0.), vec3(1.))), (vUV.x > .75 ? vX.y : .15 + .85 * vX.y) * mix(.72, 1., h.r)); o1 = vec4(octEnc(N), an, 0.); o2 = moved(vNow, vWas, 1.); o2.b = 108.5625 + .875 * min(deep, 1.);
+}
 void main() {
-    int kind = int(vX.x + .5); if (abs(vX.x - float(kind)) > 1e-4) kind = vX.x < 3.5 ? 0 : 5; /* between lip (0) and the mouth inside (5) one runs into the other: not over eyes, hair and teeth */ vec3 N = normalize(vN);
+    int kind = int(vX.x + .5); if (abs(vX.x - float(kind)) > 1e-4) kind = vX.x < 3.5 ? 0 : vX.x > 5.5 ? 6 : 5; if (kind == 6) { hair(); return; } /* between lip (0) and the mouth inside (5) one runs into the other: not over eyes, hair and teeth */ vec3 N = normalize(vN);
     if (uTone < 0) { if (kind == 2 || kind == 3) discard; put(vec3(.42), vX.y, N, .75, 105.); return; }
     if (kind == 1) { eye(); return; }
     if (kind == 2 || kind == 3) {
