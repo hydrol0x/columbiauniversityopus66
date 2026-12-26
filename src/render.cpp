@@ -26,6 +26,7 @@
 #include <chrono>
 #include <filesystem>
 #include "skyline.h"
+#include "cores.h"
 #include "chapel_inside.h"
 #include "stb_dxt.h"
 #include "stb_image.h"
@@ -281,7 +282,7 @@ bool Renderer::init(World& w) {
     for (int k = 0; k < 4; k++) { glGenFramebuffers(1, &shadowFbo[k]); glBindFramebuffer(GL_FRAMEBUFFER, shadowFbo[k]); glFramebufferTextureLayer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, shadowTex, 0, k); GLenum none = GL_NONE; glDrawBuffers(1, &none); }
     int fw, fh, fc; std::vector<uint8_t> file; if (readFile(assetPath("assets/ui/font.png"), file)) { uint8_t* px = stbi_load_from_memory(file.data(), int(file.size()), &fw, &fh, &fc, 1); if (px) { glGenTextures(1, &texFont); glBindTexture(GL_TEXTURE_2D, texFont); glPixelStorei(GL_UNPACK_ALIGNMENT, 1); glTexImage2D(GL_TEXTURE_2D, 0, GL_R8, fw, fh, 0, GL_RED, GL_UNSIGNED_BYTE, px); glPixelStorei(GL_UNPACK_ALIGNMENT, 4); glGenerateMipmap(GL_TEXTURE_2D); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR); stbi_image_free(px); } }
     rss("materials"); t1 = nowSeconds(); { load::Step now("Sowing the lawns"); markPanes(w); loadGrass(w); } rss("grass"); { load::Step now("Drawing the edges of the paths"); loadEdges(w); } rss("edges"); { load::Step now("Spreading dust and dry leaves"); loadSilt(w); load::pump(); loadMarks(w); loadPrint(w); load::pump(); loadCover(w); } rss("ground cover");
-    { load::Step now("Looking round corners"); occOn = !getenv("NOOCCLUDE"); double t2 = nowSeconds(); if (occOn) kept::part("occluder", [&] { occ.build(w); }, occ.h, occ.out, occ.land, occ.hz); fprintf(stderr, "occluder %.2fs\n", nowSeconds() - t2); }
+    { load::Step now("Looking round corners"); occOn = !getenv("NOOCCLUDE"); double t2 = nowSeconds(); if (occOn) kept::part("occluder", [&] { occ.build(w); }, occ.h, occ.out, occ.land, occ.hz), Cores::load(occ); fprintf(stderr, "occluder %.2fs\n", nowSeconds() - t2); }
     { load::Step now("Polishing the windows"); double t3 = nowSeconds(); MirrorMap M; kept::part(("mirror " + std::to_string(texSize) + (bc ? "" : " plain")).c_str(), [&] { M.build(w, gMean); }, M.hgt, M.wall, M.roof); mirR = M.rect(); auto mk = [&](GLuint& t, GLenum in, GLenum ty, const void* d) { glGenTextures(1, &t); glBindTexture(GL_TEXTURE_2D, t); glTexImage2D(GL_TEXTURE_2D, 0, in, M.nx(), M.ny(), 0, GL_RGBA, ty, d); for (GLenum p : {GL_TEXTURE_MIN_FILTER, GL_TEXTURE_MAG_FILTER}) glTexParameteri(GL_TEXTURE_2D, p, GL_LINEAR); clampOf(GL_TEXTURE_2D, GL_CLAMP_TO_EDGE); }; mk(texHgt, GL_RGBA16F, GL_FLOAT, M.hgt.data()); mk(texWallC, GL_RGBA8, GL_UNSIGNED_BYTE, M.wall.data()); mk(texRoofC, GL_RGBA8, GL_UNSIGNED_BYTE, M.roof.data()); fprintf(stderr, "mirror map %.2fs\n", nowSeconds() - t3); }
     rss("occluder, mirror"); { load::Step now("Carrying in the buildings"); uploadWorld(w); } rss("world uploaded"); fprintf(stderr, "gpu setup %.1fs (materials %.1fs)\n", nowSeconds() - t0, t1 - t0); return true;
 }
@@ -491,7 +492,7 @@ void Renderer::frame(const Camera& cam, float dt, GLuint outFbo) {
         if (!(skip & SKIP_STATIC)) for (auto& v : vis) { const bool ask = sw(SW_RUNS) && occOn; const vec2 band = ask ? occ.band(cells[v.second].lo, cells[v.second].hi) : vec2{}; for (int q = cells[v.second].first; q < cells[v.second].last; q++) if (seen(pl, chunks[q].lo, chunks[q].hi) && !front.hidden(chunks[q].lo, chunks[q].hi) && !(ask && boxDist(cam.p, chunks[q].lo, chunks[q].hi) > 200 && occ.hidden(chunks[q].lo, chunks[q].hi, band))) show.push_back(q); }      // runs: one tower above the roofs no longer brings all that stands in its cell, down to the ground. Nearer than 200 m a piece may show through an arcade or a crack of what hides it
         if (early) { glColorMask(0, 0, 0, 0); glEnable(GL_POLYGON_OFFSET_FILL); glPolygonOffset(1, 8); glUseProgram(pEarly.id); for (int q : show) if (early > 1 || boxDist(cam.p, chunks[q].lo, chunks[q].hi) < 45) runs.add(chunks[q]); drawRuns(runs); glDisable(GL_POLYGON_OFFSET_FILL); glColorMask(1, 1, 1, 1); }
         drawStill(show, [&](const Chunk& c) { return boxDist(cam.p, c.lo, c.hi); }, cam); front.on = false; tick("static"); glEnable(GL_CULL_FACE); if (!(skip & SKIP_INST)) { drawInst(seenList, pInst[idPass], [&](Prog& p) { surface(p, cam); }); drawSprigs(cam, pl); } if (!idPass) seePeople(cam, plAll), birdsSee(*this, cam, pl), dogsSee(*this, cam, pl), aloftSee(*this, cam, pl); }
-    if (!(skip & SKIP_STATIC)) { chapel::draw(*this, plAll, cam); Skyline::draw(*this, pl, cam); }
+    if (!(skip & SKIP_STATIC)) { chapel::draw(*this, plAll, cam); Skyline::draw(*this, pl, cam); Cores::draw(*this, pl); }
     static const bool dry = getenv("NOWEATHER"); if (nStain && !idPass && !dry) {      // leaks and runs on the walls multiply the colour that is there (up to twice as bright)
         Prog& p = pStain; glUseProgram(p.id); bind(0, GL_TEXTURE_2D_ARRAY, texAlb, p, "uAlb"); glDepthMask(GL_FALSE);
 #ifdef __EMSCRIPTEN__

@@ -3,7 +3,7 @@
 #include "render.h"
 #include <cstring>
 float roofAt(vec2 q, int skip);
-static const float OX = -470, OY = -780; static const int GW = 960, GH = 1761, AZ = 720;
+static const int AZ = 720;
 static float ringAt(int k) { return k < 90 ? 3.f + k * 1.5f : k < 170 ? 138.f + (k - 90) * 3.f : 378.f + (k - 170) * 6.f; }      // sample distances
 static int ringOf(float d) { return d < 138 ? int((d - 3.f) / 1.5f) : d < 378 ? 90 + int((d - 138.f) / 3.f) : 170 + int((d - 378.f) / 6.f); }  // last sample not beyond d
 void Occluder::build(const World& w) {
@@ -56,7 +56,6 @@ void Occluder::build(const World& w) {
             const float ref = base[q[0]]; uint64_t m = 0; float lo = 1e9f, hi = -1e9f; for (int a = 0; a < n; a++) { const int by = int((base[q[a]] - ref) * 4); const uint64_t c = shut[q[a]]; if (by > -64 && by < 64) m |= by >= 0 ? c << by : c >> -by; lo = std::min(lo, low[q[a]]); hi = std::max(hi, high[q[a]]); }
             for (float g : {lo, hi}) for (int b = 0; b < 8; b++) { const int z = int((g + 1.f + b * .25f - ref) * 4); if (z < 0 || z > 63 || !(m >> z & 1)) return false; } return true; };
         parallelFor(GH, [&](int j) { for (int i = 0; i < GW; i++) { const size_t k = size_t(j) * GW + i; if (!foot[k] || !open[k]) continue; bool see = false; for (int a = 0; a < N && !see; a++) { float x = i + .5f, y = j + .5f; size_t last[REACH], at[REACH]; int n = 0, gone = 0; for (size_t s = 0; s < 1200; s++) { x += dir[size_t(a)].x; y += dir[size_t(a)].y; const int u = int(x), v = int(y); if (x < 0 || y < 0 || u >= GW || v >= GH) { see = true; break; } const size_t q = size_t(v) * GW + u; if (shut[q] && !(n && last[n - 1] == q)) { int keep = 0; for (int b = 0; b < n; b++) if (s - at[b] < REACH) last[keep] = last[b], at[keep] = at[b], keep++; n = std::min(keep, REACH - 1); last[n] = q; at[n++] = s; if (closed(last, n)) break; } if (foot[q]) gone = 0; else if (++gone > 3) { see = true; break; } } } wide[k] = see;      /* the wall itself may lie in the first cells beyond the plan of the survey */ } }, 4);
-        if (getenv("OCCRAW")) { FILE* f = fopen(getenv("OCCRAW"), "wb"); fwrite(shut.data(), 8, shut.size(), f); fwrite(base.data(), 4, base.size(), f); fwrite(low.data(), 4, low.size(), f); fwrite(high.data(), 4, high.size(), f); fwrite(wide.data(), 1, wide.size(), f); fclose(f); }
         size_t more = 0; for (int j = 2; j < GH - 2; j++) for (int i = 2; i < GW - 2; i++) { float& o = out[size_t(j) * GW + i]; if (o > -1e8f) continue; float z = 1e9f; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { const int k = (j + y) * GW + i + x; if (!foot[k] || (open[k] && wide[k])) { z = -1e9f; break; } z = std::min(z, top[k]); } if (z > -1e8f) o = z - .4f, more++; }
         fprintf(stderr, "occluder: %.1f ha more hide from an eye outside\n", more / 1e4); }
     {   // a door stands at the end of a way in: from each one a lane is cleared outwards until it comes to open air, so that a deep porch or a passage with steps in it, which the search above took for solid, hides none (East Campus's passage)
@@ -66,6 +65,8 @@ void Occluder::build(const World& w) {
             if (!solid) continue; if (far < 0) { shut++; if (getenv("OCCDOORS")) fprintf(stderr, "occluder: door shut in at %.1f %.1f %.1f %s\n", i.p.x, i.p.y, i.p.z, w.protos[k].name.c_str()); continue; } freed++; if (getenv("OCCDOORS")) fprintf(stderr, "occluder: door freed at %.1f %.1f %.1f, %d m %s\n", i.p.x, i.p.y, i.p.z, far, w.protos[k].name.c_str());
             for (float d = 0; d <= far + 1.f; d += .5f) for (float e = -2.5f; e <= 2.5f; e += .5f) if (float* c = at(i.p.x + o.x * d + t.x * e, i.p.y + o.y * d + t.y * e)) *c = -1e9f, out[size_t(c - h.data())] = -1e9f; } }
         fprintf(stderr, "occluder: %d of %d doors stood in a way that counted as solid, %d are shut in\n", freed, doors, shut); }
+    for (const vec4 q : {vec4{228, 246, -17.85f, 2}, vec4{228, 246, -20.85f, 2}})      // East Campus: the steps and the stair beside the drum lead up under the house from an open porch. Their risers count as walls (blocks_east.inl)
+        for (int j = int(q.z - q.w - OY); j <= int(q.z + q.w - OY); j++) for (int i = int(q.x - OX); i <= int(q.y - OX); i++) h[size_t(j) * GW + i] = out[size_t(j) * GW + i] = -1e9f;
     {   // the ground itself: whoever stands in Manhattan Valley or down in the parks sees nothing of the streets on the heights. Lowest ground within 9 m, less a metre: no pit, cutting or stair is closed by it
         const int Q = 3, W = GW / Q, H = GH / Q; std::vector<float> a(size_t(W) * H), b(a.size()); parallelFor(H, [&](int j) { for (int i = 0; i < W; i++) { const float x = OX + (i + .5f) * Q, y = OY + (j + .5f) * Q; a[size_t(j) * W + i] = std::min({w.groundZ(x, y), w.streetZ(x, y), w.terrain.at(x, y)}); } }, 8);
         for (int pass = 0; pass < 2; pass++) { for (int j = 0; j < H; j++) for (int i = 0; i < W; i++) { float z = 1e9f; for (int d = -3; d <= 3; d++) { const int x = pass ? i : std::clamp(i + d, 0, W - 1), y = pass ? std::clamp(j + d, 0, H - 1) : j; z = std::min(z, a[size_t(y) * W + x]); } b[size_t(j) * W + i] = z; } a.swap(b); }
@@ -78,7 +79,7 @@ void Occluder::build(const World& w) {
     hz.assign(size_t(AZ) * RINGS, -1e9f); fprintf(stderr, "occluder: %.0f ha of solid building\n", n / 1e4);
 }
 void Occluder::look(vec3 e) {
-    if (h.empty() || (e.x == eye.x && e.y == eye.y && e.z == eye.z && on)) return; eye = e; int i = int(e.x - OX), j = int(e.y - OY); const std::vector<float>& h = i >= 0 && j >= 0 && i < GW && j < GH && (out[size_t(j) * GW + i] < -1.5e9f || out[size_t(j) * GW + i] > -1e8f) ? this->h : out; on = !(i >= 0 && j >= 0 && i < GW && j < GH && h[size_t(j) * GW + i] > e.z);
+    if (h.empty() || (e.x == eye.x && e.y == eye.y && e.z == eye.z && on)) return; eye = e; int i = int(e.x - OX), j = int(e.y - OY); outside = !(i >= 0 && j >= 0 && i < GW && j < GH && (out[size_t(j) * GW + i] < -1.5e9f || out[size_t(j) * GW + i] > -1e8f)); const std::vector<float>& h = outside ? out : this->h; static const bool bare = getenv("NOHIDE"); stands = !(i >= 0 && j >= 0 && i < GW && j < GH && h[size_t(j) * GW + i] > e.z); on = stands && !bare;      /* NOHIDE=1: the cores stand (cores.cpp), nothing is left out */
     parallelFor(AZ, [&](int a) { float t = (a + .5f) * 2 * PI / AZ, cx = std::cos(t), cy = std::sin(t), m = -1e9f; float* r = &hz[size_t(a) * RINGS]; for (int k = 0; k < RINGS; k++) { float d = ringAt(k); int i = int(std::floor(e.x + cx * d - OX)), j = int(std::floor(e.y + cy * d - OY)); if (i >= 0 && j >= 0 && i < GW && j < GH) { float z = h[size_t(j) * GW + i]; if (d > 60) z = std::max(z, land[size_t(j / 3) * size_t(GW / 3) + size_t(i / 3)]); m = std::max(m, (z - e.z) / d); } r[k] = m; } }, 90);
 }
 bool Occluder::hidden(vec3 lo, vec3 hi) const {
