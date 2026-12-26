@@ -54,11 +54,11 @@ Faces are not looked at by anybody before they are shown, so this is the remedy 
 curl -H "Authorization: Bearer $ADMIN_KEY" https://campus.<account>.workers.dev/api/checks
 ```
 
-gives what "Test this device" has sent, the newest first: graphics card, screen, browser, detail, how long the pictures took at four places, loading time. `docs/ONLINE.md` says what each value is.
+gives in `checks` what "Test this device" has sent, the newest first: graphics card, screen, browser, detail, how long the pictures took at four places, loading time; and in `faults` what "Send what went wrong" has sent: the words of the error, how far it had come, the detail, the time it took, graphics card and browser. `docs/ONLINE.md` says what each value is.
 
 ## What is kept
 
-Name, school, look, face (made from the photograph on the player's device; the photograph is never sent), last place and when they came or left. Of a login only its SHA-256. Of a test of a device what is listed in `docs/ONLINE.md` and the day, the newest 5,000, nothing about who sent it. No addresses: the limits on how often somebody may join or connect use a hash of the address that is another one every day and is deleted after a day.
+Name, school, look, face (made from the photograph on the player's device; the photograph is never sent), last place and when they came or left. Of a login only its SHA-256. Of a test of a device, and of something that went wrong there, what is listed in `docs/ONLINE.md` and the day, the newest 5,000 of each, nothing about who sent it. No addresses: the limits on how often somebody may join or connect use a hash of the address that is another one every day and is deleted after a day.
 
 Nothing is kept for ever. A character whose player has not been here for a year (`KEEP_DAYS` in `wrangler.toml`; the page tells people the same) is deleted with their face, an account that never came to the campus after two days. When the disk is 95 % full those who left longest ago go first, but nobody who was here in the last 30 days.
 
@@ -73,7 +73,7 @@ Nothing is kept for ever. A character whose player has not been here for a year 
 | anything that reaches the object, from one address | 1500 at once, then 25 a second |
 | changes of one account | 30 at once, then 3 a minute; from one address 300 at once, then one a second |
 | codes for another device | one valid at a time, ten minutes; 60 guesses from one address, then 2 a minute |
-| results of "Test this device" from one address | 20 at once, then one a minute; 2 KB each |
+| results of "Test this device" and "Send what went wrong" from one address | 20 at once, then one a minute; 2 KB each |
 | messages of one connection | 15 a second, in a crowd half as much again as the page sends (5 with 200 online); what is over is dropped, after 100 of those the connection ends; one of more than 64 KB ends it |
 | logged out for silence | after 75 s, noticed at the next half minute |
 

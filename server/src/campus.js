@@ -3,7 +3,7 @@
 // about a socket is also written on the socket itself (its attachment), and the constructor puts the rest together again.
 import { DurableObject } from "cloudflare:workers";
 import { createHash, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
-import { Refusal, RESULT_MOST, checkFace, checkLook, checkName, checkResult, checkSchool, readMove, withoutMove, writeMoves } from "./check.js";
+import { Refusal, RESULT_MOST, checkFace, checkFault, checkLook, checkName, checkResult, checkSchool, isFault, readMove, withoutMove, writeMoves } from "./check.js";
 
 const OTHERS = 1500;                  // how many of those who are not here a newcomer is told of
 const WAITING = 500, WAITING_EACH = 150;     // sockets that have not said who they are, and how many of them from one address
@@ -25,7 +25,8 @@ CREATE TABLE IF NOT EXISTS gates(k TEXT PRIMARY KEY, room REAL NOT NULL, at REAL
 CREATE TABLE IF NOT EXISTS counts(k TEXT PRIMARY KEY, n INTEGER NOT NULL) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS joins(once TEXT PRIMARY KEY, person INTEGER NOT NULL, at REAL NOT NULL) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS salts(day INTEGER PRIMARY KEY, salt TEXT NOT NULL);
-CREATE TABLE IF NOT EXISTS checks(id INTEGER PRIMARY KEY AUTOINCREMENT, day INTEGER NOT NULL, data TEXT NOT NULL);`;
+CREATE TABLE IF NOT EXISTS checks(id INTEGER PRIMARY KEY AUTOINCREMENT, day INTEGER NOT NULL, data TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS faults(id INTEGER PRIMARY KEY AUTOINCREMENT, day INTEGER NOT NULL, data TEXT NOT NULL);`;
 
 const sha = text => createHash("sha256").update(text).digest("hex");
 export const same = (a, b) => timingSafeEqual(createHash("sha256").update(a).digest(), createHash("sha256").update(b).digest());
@@ -152,7 +153,7 @@ export class Campus extends DurableObject {
             case "POST /api/pair": return this.pair(request);
             case "POST /api/pair/claim": return this.claim(request);
             case "POST /api/check": return this.result(request);
-            case "GET /api/checks": this.admin(request); return json(200, { checks: this.sql.exec("SELECT id, day, data FROM checks ORDER BY id DESC").toArray().map(r => ({ id: r.id, day: new Date(r.day * 86400000).toISOString().slice(0, 10), ...JSON.parse(r.data) })) });
+            case "GET /api/checks": this.admin(request); return json(200, { checks: this.received("checks"), faults: this.received("faults") });
             case "GET /api/world": return json(200, { online: this.here.size, all: this.all });      // for the door: a few bytes, and no row is read
             case "GET /api/people": this.admin(request); return json(200, { online: this.here.size, people: this.everybody() });
         }
@@ -168,11 +169,12 @@ export class Campus extends DurableObject {
     }
     delete({ id, look }) { this.remove(id); return json(200, { gone: id }, oldFace(id, look.face)); }
     admin(request) { const key = this.env.ADMIN_KEY || ""; if (key.length < 16 || !same(bearer(request), key)) throw new Refusal(403, "That is not allowed."); }
-    // How it ran on somebody's device: only what checkResult lets through, and the day. Nothing says who sent it.
+    // How it ran on somebody's device, or what went wrong there: only what checkResult and checkFault let through, and the day. Nothing says who sent it. Each has a table of its own, so that many of the one never push out the other.
+    received(table) { return this.sql.exec(`SELECT id, day, data FROM ${table} ORDER BY id DESC`).toArray().map(r => ({ id: r.id, day: new Date(r.day * 86400000).toISOString().slice(0, 10), ...JSON.parse(r.data) })); }
     async result(request) {
-        const from = this.from(request), data = JSON.stringify(checkResult(await readJson(request, RESULT_MOST)));
+        const from = this.from(request), b = await readJson(request, RESULT_MOST), table = isFault(b) ? "faults" : "checks", data = JSON.stringify(isFault(b) ? checkFault(b) : checkResult(b));
         this.gate("check:" + from, 20, 60, "Many results have just come from where you are. Please try again in a minute.");
-        this.ctx.storage.transactionSync(() => { const { id } = this.sql.exec("INSERT INTO checks(day, data) VALUES(?, ?) RETURNING id", Math.floor(seconds() / 86400), data).one(); this.sql.exec("DELETE FROM checks WHERE id <= ?", id - this.results); });
+        this.ctx.storage.transactionSync(() => { const { id } = this.sql.exec(`INSERT INTO ${table}(day, data) VALUES(?, ?) RETURNING id`, Math.floor(seconds() / 86400), data).one(); this.sql.exec(`DELETE FROM ${table} WHERE id <= ?`, id - this.results); });
         return json(201, { ok: true });
     }
     async join(request) {
