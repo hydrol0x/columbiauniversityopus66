@@ -38,10 +38,10 @@ They are sorted by the fault behind them, so that a fault is mended at its cause
 | 80 | black and grey bars before the window | mended on panes60, seen in a picture |
 | 95 | granite band ends in the brick | mended on panes60, seen in a picture |
 | 96 | granite slab under the planter wall changes colour | mended on panes60, seen in a picture |
-| 110 | grey bar, borders that cross each other | |
-| 111 | small patch of brick in the pebble concrete | |
-| 114 | purple slabs against pebble concrete, stepped edge | |
-| 115 | same, stepped edge along the hedge | |
+| 110 | grey bar, borders that cross each other | mended, but the corner is mitred: square corners butt in life (planner) |
+| 111 | small patch of brick in the pebble concrete | mended on panes60, seen in a picture |
+| 114 | purple slabs against pebble concrete, stepped edge | one concrete now; corner of the lawn to be compared with kid:1750 (planner) |
+| 115 | same, stepped edge along the hedge | mended on panes60, seen in a picture |
 | 134 | boards and brick meet without an edge | |
 
 ## B. Beds, mulch and lawn: ruler-straight or perfectly round edges, things growing through kerbs
@@ -84,11 +84,11 @@ They are sorted by the fault behind them, so that a fault is mended at its cause
 | 64 | coping runs through the louvre | mended on panes60, seen in a picture |
 | 86 | strut and stairs do not meet | mended on panes60, seen in a picture |
 | 87 | wall ends without a return | mended on panes60, seen in a picture |
-| 102 | balustrade and slabs beside the chapel overlap | |
-| 103 | lowest chapel steps are open sheets | |
-| 104 | brick floor stands up as a wall beside the chapel | |
-| 106 | plinth of the chapel hangs over the granite block | |
-| 112 | ramp kerb and slab do not meet | |
+| 102 | balustrade and slabs beside the chapel overlap | openings right; dark jagged line along the coping still there |
+| 103 | lowest chapel steps are open sheets | mended on panes60, seen in a picture |
+| 104 | brick floor stands up as a wall beside the chapel | mended on panes60, seen in a picture |
+| 106 | plinth of the chapel hangs over the granite block | mended on panes60, seen in a picture |
+| 112 | ramp kerb and slab do not meet | mended on panes60, seen in a picture |
 | 116 | granite kerb runs into the steps | |
 | 117 | terrace of Philosophy Hall and Low: foot of the ramp | |
 | 128 | fins and hedge trough: open ends | |
@@ -130,11 +130,11 @@ They are sorted by the fault behind them, so that a fault is mended at its cause
 | 85 | lamp or camera over the door | mended on panes60, seen in a picture |
 | 89 | glass door in the passage | mended on panes60, seen in a picture |
 | 90 | grille in the passage | grille larger with pale slats, open gap below it (kid:1210), new picture to come |
-| 99 | door | |
-| 100 | chapel side door | |
-| 101 | black rectangle in the chapel plinth | |
-| 105 | chapel cellar door | |
-| 108 | poster with a red triangle | |
+| 99 | door | mended on panes60, seen in a picture |
+| 100 | chapel side door | mended on panes60, seen in a picture |
+| 101 | black rectangle in the chapel plinth | mended on panes60, seen in a picture |
+| 105 | chapel cellar door | mended on panes60, seen in a picture |
+| 108 | poster with a red triangle | mended on panes60, seen in a picture |
 | 135 | entrance of Greene Hall, hose connection | |
 
 ## E. Pale concrete, stone and steps that look white or ice blue
@@ -164,8 +164,8 @@ They are sorted by the fault behind them, so that a fault is mended at its cause
 | 92 | consoles below the sills coarse | mended on panes60, seen in a picture |
 | 97 | green bin: plain, tag floats | lid lay beside the bin, mended, new picture to come |
 | 98 | row of bins plain | lids lay beside the bins, mended, new picture to come |
-| 107 | lamp stands before the tree in the middle of the walk | built on panes60, not yet seen in a picture |
-| 109 | ramp to the chapel | built on panes60, not yet seen in a picture |
+| 107 | lamp stands before the tree in the middle of the walk | mended on panes60, seen in a picture (the lamp stands before the tree in life too: tour:880) |
+| 109 | ramp to the chapel | mended on panes60, seen in a picture |
 | 118 | railing of the steps to the bridge | built on panes60, not yet seen in a picture |
 | 119 | paper bags on the bin | built on panes60, not yet seen in a picture |
 | 122 | granite bench plain | built on panes60, not yet seen in a picture |
@@ -205,7 +205,7 @@ They are sorted by the fault behind them, so that a fault is mended at its cause
 | 17 | cellar windows on the south side of Mathematics Hall half in the lawn | mended on panes60, seen in a picture |
 | 76 | the noughts and ones are blue in reality | mended on panes60, seen in a picture |
 | 94 | a wall is missing between Avery and Fayerweather | mended on panes60, seen in a picture |
-| 113 | path beside the steps leads to nothing (paving helper) | |
+| 113 | path beside the steps leads to nothing (paving helper) | path gone, a kerb still runs into the lawn: in life it follows the edge of the walk (kid:1750, planner) |
 | 137 | crossing at 116th Street: square left out of the yellow paint round the manhole (the paint itself is there in life) | built on panes60, not yet seen in a picture |
 | 140 | roof of the chapel far too green | built on panes60, not yet seen in a picture |
 | 141 | tiles of the chapel roof break up at the drum | built on panes60, not yet seen in a picture |
