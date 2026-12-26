@@ -28,7 +28,7 @@ They are sorted by the fault behind them, so that a fault is mended at its cause
 | 33 | kerb ends abruptly, brick corner broken | mended on panes60, seen in a picture |
 | 42 | three concretes meet at odd angles | better, joints straight; two tones of concrete left |
 | 43 | boards of two directions meet without a trimmer | mended on panes60, seen in a picture |
-| 54 | thin strips and slabs before the glass front do not line up | |
+| 54 | thin strips and slabs before the glass front do not line up | slabs right; a dark rectangle of old shade on them, map being baked anew |
 | 56 | square of another brick in the court | |
 | 59 | black strip lying on the slabs | |
 | 61 | lilac square on the concrete | |
@@ -75,7 +75,7 @@ They are sorted by the fault behind them, so that a fault is mended at its cause
 | 28 | plinth and garden wall meet without an end | |
 | 46 | two fence surfaces fight, wide white stripes | better, gaps between the slats left |
 | 50 | gap in the beam, louvres do not reach it | mended on panes60, seen in a picture |
-| 51 | beam rests on the air conditioner, open end above the window | |
+| 51 | beam rests on the air conditioner, open end above the window | mended on panes60, seen in a picture |
 | 53 | stairs beside the Northwest Corner Building: loose treads, no soffits | |
 | 57 | joints of the coping run askew | |
 | 58 | groove with rough filling, wall over the two doors | |
@@ -115,8 +115,8 @@ They are sorted by the fault behind them, so that a fault is mended at its cause
 | 47 | concrete house behind the fence: a box | |
 | 48 | grey double door | |
 | 49 | paper with grey lines, glass edge | mended on panes60, seen in a picture |
-| 52 | air conditioners from below | |
-| 55 | entrance of Pupin: plain frame, clean glass | |
+| 52 | air conditioners from below | no change to be seen yet |
+| 55 | entrance of Pupin: plain frame, clean glass | mended on panes60, seen in a picture |
 | 63 | brick house with vents, yellow board | |
 | 65 | glass porch of Uris | |
 | 66 | card reader | |
