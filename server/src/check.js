@@ -90,14 +90,14 @@ function jpegSize(b) {
     return null;
 }
 
-// base64 of the file of a face ("FACE" 1, docs/ONLINE.md) or of a whole head ("HEAD" 2, docs/OWNHEADS.md), for somebody with this body -> {hash, data}
+// base64 of the file of a face ("FACE" 1, docs/ONLINE.md) or of a whole head ("HEAD" 2, docs/OWNHEADS.md), for somebody with this body -> {hash, data}. A head sits on every body, an old face only on the one that it was made for
+export const isHead = data => Buffer.from(data).toString("latin1", 0, 5) === "HEAD\x02";
 export function checkFace(text, body) {
     if (typeof text !== "string" || !/^[A-Za-z0-9+/]+={0,2}$/.test(text)) refuse(FACE_WORDS);
     if (text.length > Math.ceil(HEAD_MOST / 3) * 4) refuse("That picture is too large.");
     let b = Buffer.from(text, "base64"); const kind = b.toString("latin1", 0, 5);
     if (b.length > (kind === "HEAD\x02" ? HEAD_MOST : FACE_MOST)) refuse("That picture is too large.");
-    let made; if (kind === "HEAD\x02") try { ({ body: made, bytes: b } = checkHead(b)); } catch { refuse(FACE_WORDS); } else made = checkOld(b);
-    if (made !== body) refuse("That picture was made for another figure. Please take it again.");
+    if (kind === "HEAD\x02") try { b = checkHead(b); } catch { refuse(FACE_WORDS); } else if (checkOld(b) !== body) refuse("That picture was made for another figure. Please take it again.");
     return { hash: createHash("sha1").update(b).digest("hex").slice(0, 16), data: new Uint8Array(b).buffer };
 }
 function checkOld(b) {

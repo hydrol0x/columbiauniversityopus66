@@ -1,7 +1,7 @@
 // The door: who one is (name, school, a head from a photo or one of three ready-made characters), and the way back in for those who have been here.
 import { list as schools } from './schools.js';
 import { store } from './net.js';
-import { HEADS, file } from './config.js';
+import { file, HEADS } from './config.js';
 
 const $ = i => document.getElementById(i), PHONE = matchMedia('(pointer:coarse)').matches;
 let avatar = null, room = null; export const faces = () => avatar ||= import('./avatar.js').catch(e => { avatar = null; throw e; });      // for the older kind of face ("FACE" 1): whoever has one, or meets one
@@ -25,7 +25,7 @@ export async function createMenu(net, { onEnter, onSave, onCancel }) {
   const who = () => form.elements.who.value, err = (id, words, field) => { $(id).textContent = words || ''; field?.toggleAttribute('aria-invalid', false); if (field) words ? field.setAttribute('aria-invalid', 'true') : field.removeAttribute('aria-invalid'); };
 
   // ---- the head. Everything that makes and shows it (web/ownhead, the bodies, the maker itself) is fetched when a photo has been chosen, or when somebody comes back with such a head; nobody else loads a byte of it
-  const bring = () => room ||= import('./ownhead/door.js').then(m => m.openRoom($('room'), { characters, neutral, onWrong(words, broken) { if (broken && own.file) return makeOld(own.file, own.base); own = {}; $('ownthumb').hidden = true; $('ownicon').style.display = ''; err('whoerr', words); studio(); }, onSaid(id) { own.base = id; }, onChange(got) { if (!own.file || own.old) return; own.look = got?.look || null; own.face = got?.face || null; own.busy = !got; if (got) thumb(got.picture); studio(); } })).catch(e => { room = null; throw e; });
+  const bring = () => room ||= import('./ownhead/door.js').then(m => m.openRoom($('room'), { characters, neutral, onWrong(words, broken) { if (broken && own.file) return makeOld(own.file, own.base); own = {}; $('ownthumb').hidden = true; $('ownicon').style.display = ''; err('whoerr', words); studio(); }, onSaid(id) { own.base = id; }, onChange(got) { if (!own.file && !own.whole || own.old) return; own.look = got?.look || null; own.face = got?.face || null; own.busy = !got; if (got) thumb(got.picture); studio(); } })).catch(e => { room = null; throw e; });
   async function bust(canvas, look, face) { stopBust?.(); stopBust = live = null; const no = ++turnNo, r = await (await faces()).portrait(canvas, look, face, { near: canvas.id === 'bust' }); const stop = typeof r === 'function' ? r : () => r?.stop?.(); if (no !== turnNo) stop(); else { stopBust = stop; live = r; } }
   const still = () => { turnNo++; stopBust?.(); stopBust = live = null; room?.then(r => r.stop(), () => {}); };
   // what the photo does not tell, or was read wrongly out of it: put right by hand, beside the photo
@@ -35,11 +35,12 @@ export async function createMenu(net, { onEnter, onSave, onCancel }) {
   function thumb(from) { const c = $('ownthumb'), g = c.getContext('2d'), k = Math.max(c.width / from.width, c.height / from.height); g.clearRect(0, 0, c.width, c.height); g.drawImage(from, (c.width - from.width * k) / 2, (c.height - from.height * k) / 2, from.width * k, from.height * k); c.hidden = false; $('ownicon').style.display = 'none'; }
   function studio() {
     const on = who() === 'own', large = on && !own.old && !!(own.file || own.whole), there = !!(own.look || own.busy), toggle = (e, c, is) => $(e).classList.toggle(c, is); $('studio').hidden = !on; toggle('panel', 'photo', on); toggle('panel', 'large', large); toggle('studio', 'large', large); toggle('studio', 'empty', !there); toggle('panel', 'made', on && !large && there); toggle('couple', 'one', !own.photo); tuner(); $('ask').hidden = there;
-    $('room').hidden = !large; $('bodies').hidden = $('bodyask').hidden = large || !own.file; $('consentrow').hidden = !own.file; $('alone').hidden = !large && there; $('pick').textContent = there ? 'Another photo' : 'Choose a photo'; $('shoot').hidden = !PHONE || there;
+    $('room').hidden = !large; $('bodies').hidden = $('bodyask').hidden = large || !own.file; $('consentrow').hidden = !own.file; $('pick').textContent = there ? 'Another photo' : 'Choose a photo'; $('shoot').hidden = !PHONE || there;
     if (on) for (const r of $('bodies').querySelectorAll('input')) r.checked = r.value === own.base;
   }
   // What a whole head needs (web/ownhead). Where that is missing, or its files do not come, the older way (avatar.js) still makes a face: fetched only then
   const able = HEADS && typeof OffscreenCanvas !== 'undefined' && typeof DecompressionStream !== 'undefined' && (() => { try { return WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11])); } catch { return false; } })();
+  $('heavy').hidden = !able;
   function make(file, base) {
     if (!able) return makeOld(file, base); still(); const me = own = { file, base, busy: true, look: null, face: null }; $('making').hidden = true; err('whoerr', ''); studio();
     bring().then(r => { if (own === me) r.make(file, base); }, e => { console.warn(e); if (own === me) makeOld(file, base); });
@@ -53,7 +54,7 @@ export async function createMenu(net, { onEnter, onSave, onCancel }) {
       finally { if (own === me || !own.file) { $('making').hidden = true; me.busy = null; studio(); } }
     })(); studio();
   }
-  const take = e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; form.elements.who.value = 'own'; $('consent').checked = false; make(f, own.base || ready(own.last)?.id || null); };
+  const take = e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; form.elements.who.value = 'own'; $('consent').checked = false; make(f, own.base || null); };
   $('file').addEventListener('change', take); $('camera').addEventListener('change', take); $('pick').onclick = () => $('file').click(); $('shoot').onclick = () => $('camera').click();
   $('tiles').addEventListener('change', () => { if (who() !== 'own') own.last = who(); err('whoerr', ''); studio(); });
   $('tiles').addEventListener('click', e => { if (e.target.value === 'own' && e.detail && !own.look && !own.busy) $('file').click(); });      // by hand only: the arrow keys pass over this choice too
@@ -66,15 +67,15 @@ export async function createMenu(net, { onEnter, onSave, onCancel }) {
   function check() {
     const n = clean(name.value); let first = null; const bad = (id, words, field) => { err(id, words, field); if (words) first ||= field; };
     bad('nameerr', !n ? 'Please enter your name.' : [...n].length < 2 || [...n].length > 24 ? 'A name has 2 to 24 characters.' : '', name); bad('schoolerr', school.value ? '' : 'Please choose your school. Guests choose “Visiting”.', school);
-    const w = who(); let words = '', at = form.elements.who[0]; if (!w) words = 'Please choose a character.'; else if (w === 'own' && !own.look) words = 'Choose a photo first, or pick one of the three characters.', at = $('pick'); else if (w === 'own' && own.file && !$('consent').checked) words = 'Please confirm that you may use this photo.', at = $('consent');
+    const w = who(); let words = '', at = form.elements.who[0]; if (!w) words = 'Please choose a character.'; else if (w === 'own' && !own.look) words = 'Choose a photo first, or pick one of the three characters.', at = $('pick'); else if (w === 'own' && own.file && !$('consent').checked) words = 'Please confirm this for your photo, or pick one of the three characters.', at = $('consent');
     err('whoerr', words); if (words) first ||= at; first?.focus(); first?.scrollIntoView({ block: 'nearest' }); return first ? null : { name: n, school: school.value };
   }
   const small = () => { try { const c = document.createElement('canvas'); c.width = 132; c.height = 176; const g = c.getContext('2d'); g.fillStyle = '#23394a'; g.fillRect(0, 0, 132, 176); g.drawImage($('ownthumb'), 0, 0, 132, 176); return c.toDataURL('image/jpeg', .82); } catch { return null; } };
   function busy(on, words) { const b = $('enter'); b.disabled = on; b.textContent = words || (mode === 'new' ? 'Enter campus' : 'Save'); }
   form.addEventListener('submit', async e => {
-    e.preventDefault(); err('formerr', ''); if (who() === 'own' && own.file) { busy(true, 'Making your character'); if (!own.old && room) try { await (await room).settled(); } catch { /* it has been told */ } if (own.old) await own.busy; busy(false); } const base = check(); if (!base) return;
+    e.preventDefault(); err('formerr', ''); if (who() === 'own' && own.file && !own.base) { err('whoerr', 'Please say which body is yours.'); if (own.old) $('bodies').querySelector('input').focus(); else (await room)?.ask(); return; } if (who() === 'own' && (own.file || own.whole)) { busy(true, 'Making your character'); if (!own.old && room) try { await (await room).settled(); } catch { /* it has been told */ } if (own.old) await own.busy; busy(false); } const base = check(); if (!base) return;
     const w = who(), mine = w === 'own', what = { ...base, look: mine ? own.look : ready(w).look }; if (mine ? own.file || own.face : mode !== 'new') what.face = mine ? own.face : null;
-    busy(true, mode === 'new' ? 'One moment' : 'Saving'); store.set('picture', mine ? own.file ? small() : store.get('picture') : null);
+    busy(true, mode === 'new' ? 'One moment' : 'Saving'); store.set('picture', mine ? own.file || own.face ? small() : store.get('picture') : null);
     try { if (mode === 'new') await onEnter(what); else await onSave(what); still(); } catch (e) { err('formerr', e.message || 'That did not work. Please try again.'); if (e.status === 400 && /name/i.test(e.message)) err('nameerr', '', name), name.setAttribute('aria-invalid', 'true'); } finally { busy(false); }
   });
   $('cancel').onclick = () => { still(); onCancel(); };

@@ -63,10 +63,10 @@
         <div id="room" hidden></div>
         <div id="couple">
           <figure id="given"><canvas id="shown" width="480" height="576" role="img" aria-label="Your photo"></canvas><figcaption>Your photo</figcaption></figure>
-          <figure><div id="bustbox"><canvas id="bust" width="480" height="576" role="img" aria-label="The character made from your photo"></canvas><div id="making" hidden><p id="makesay" role="status"></p><div class="bar"><i></i></div></div></div><figcaption>On campus</figcaption></figure>
+          <figure><div id="bustbox"><canvas id="bust" width="480" height="576" role="img" aria-label="The character made from your photo"></canvas><div id="making" hidden><p id="makesay" role="status"></p><div class="bar"><i></i></div></div></div><figcaption>Your character</figcaption></figure>
         </div>
         <div class="side">
-          <div id="ask"><p>A clear photo from the front works best.</p><ul><li>your whole head, with all of the hair</li><li>even light, not from one side</li><li>no hand before the face</li><li>look into the camera</li></ul></div>
+          <p id="ask">Best: your whole head with all your hair, from the front, even light, no glasses, mouth closed. <span class="small" id="heavy">Once, about 30 MB are fetched for it.</span></p>
           <div class="row"><button id="pick" type="button">Choose a photo</button><button id="shoot" type="button" hidden>Take a photo</button></div>
           <p id="bodyask" class="small" hidden>Which body is yours? We do not guess it from a photo.</p><div id="bodies" role="radiogroup" aria-labelledby="bodyask" hidden></div>
           <div id="tune" hidden>
@@ -74,9 +74,8 @@
             <label for="glasspick">Glasses<select id="glasspick"></select></label><label for="glasshue" class="hue">Colour<input id="glasshue" type="color"></label>
             <label for="skinpick">Skin<input id="skinpick" type="range" min="-100" max="100" step="5" value="0" aria-valuetext="as in the photo"></label><label for="buildpick">Build<select id="buildpick"><option value="0.92">Slim</option><option value="1">Medium</option><option value="1.1">Broad</option></select></label>
           </div>
-          <label id="consentrow" class="check" hidden><input id="consent" type="checkbox"><span>This is me, or I may use this photo, and everyone may see the face made from it.</span></label>
-          <p class="small">The photo itself never leaves this device: the face is made from it right here. Only that face is sent, and everyone on campus can see it with your name.</p>
-          <p class="small" id="alone" hidden>From this photo your whole head is made, with your hair and your glasses. The others get the finished head alone.</p>
+          <label id="consentrow" class="check" hidden><input id="consent" type="checkbox"><span>This is me, or I may use this photo. I agree that the shape and look of the face are stored with the character, only to show it on campus, until I delete it or have not been here for a year. I am 13 or older.</span></label>
+          <p class="small">The photo itself never leaves this device: your character is made from it right here. What is sent is the finished head, whose shape, skin and hair come from your photo and look like you. Everyone on campus sees it with your name. You can change or delete it at any time.</p>
         </div>
       </div>
       <p id="whoerr" class="err" role="alert"></p>
@@ -84,7 +83,7 @@
     <input id="file" type="file" accept="image/*" hidden><input id="camera" type="file" accept="image/*" capture="user" hidden>
     <div class="enter"><p id="formerr" class="err" role="alert"></p><button id="enter" class="go" type="submit">Enter campus</button><button id="cancel" class="plain" type="button" hidden>Cancel</button></div>
     <button id="have" class="plain" type="button">I already have a character</button>
-    <p id="kept" class="small">Everyone on campus sees your name, school and character. When you leave, it walks on by itself until you delete it, or until you have not been here for a year.</p>
+    <p id="kept" class="small">Everyone on campus sees your name, school and character. When you leave, it walks on by itself until you delete it, or until you have not been here for a year. <a id="licences" href="licences.txt" target="_blank" rel="noopener">Licences</a></p>
   </form>
 
   <section id="stopped" aria-labelledby="stoppedhead">
@@ -104,7 +103,7 @@
   <p id="loadsay" role="status"></p><div class="bar" id="loadbar"><i></i></div>
   <dl id="keys"></dl>
 </section>
-<small id="credit">Unofficial recreation, not affiliated with Columbia University. Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, NYC Open Data, New York State orthoimagery.</small>
+<small id="credit">Unofficial recreation, not affiliated with Columbia University. Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, NYC Open Data, New York State orthoimagery. <a href="licences.txt" target="_blank" rel="noopener">Licences</a></small>
 </div>
 
 <dialog id="ask1" aria-labelledby="askhead"><form method="dialog"><h2 id="askhead"></h2><p id="askwords"></p><output id="askcode" hidden></output><div class="field" id="askfield" hidden><label for="askinput">Code</label><input id="askinput" type="text" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="12"></div><p id="askerr" class="err" role="alert"></p><div class="row"><button id="askyes" value="yes"></button><button id="askno" class="plain" value="no" formnovalidate></button></div></form></dialog>
