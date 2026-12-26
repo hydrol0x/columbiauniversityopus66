@@ -36,5 +36,5 @@ bool ownFloor(float x0, float y0, float x1, float y1) { const float x = (x0 + x1
 void northGaps(World& w) {      // called by loadWorld when the other ground lies
     const vec2 c{-435.22f, 450.88f}, X{std::cos(1.4537f), std::sin(1.4537f)}, Y{-X.y, X.x}; auto l = [&](vec2 p) { const vec2 d = p - c; return vec2{d.x * X.x + d.y * X.y, d.x * Y.x + d.y * Y.y}; }; const vec4 box{-442.4f, 437.6f, -427.6f, 463.4f};
     fill(w, "rp_hex", box, [&](vec2 p) { return l(p).y < -4.0f; }); fill(w, "rp_grass", box, [&](vec2 p) { const vec2 q = l(p); return q.y >= -4.0f && (std::fabs(q.x) > 9.6f || q.y > 4.0f); });
-    fill(w, "bluestone", {-269.9f, 532.8f, -258.6f, 536.f}, [](vec2) { return true; }); fill(w, "yard", {-250.1f, 530.4f, -248.1f, 535.3f}, [](vec2 p) { return p.y > 532.6f || p.y < 531.f || p.x > -248.8f; }, 26, 30); fill(w, "yard", {-72.9f, 402.1f, -57.1f, 412.4f}, [](vec2) { return true; });
+    fill(w, "tanpaver", {-269.9f, 532.8f, -258.6f, 536.f}, [](vec2) { return true; }); fill(w, "yard", {-250.1f, 530.4f, -248.1f, 535.3f}, [](vec2 p) { return p.y > 532.6f || p.y < 531.f || p.x > -248.8f; }, 26, 30); fill(w, "yard", {-72.9f, 402.1f, -57.1f, 412.4f}, [](vec2) { return true; });
 }

@@ -19,10 +19,14 @@ void plate(MeshBuilder& m, int lod, float a, float b) {
         t = m.vert(at(x, y, THICK + H + .0006f), n, x, y, M_PAINT); for (int k = 0; k < S; k++) { const int e = (k + 1) % S; m.i.insert(m.i.end(), {v[k], v[e], v[e + 8], v[k], v[e + 8], v[k + 8], v[k + 8], v[e + 8], t}); }
     }
 }
+struct Ramp { vec2 o, in; };
+const std::vector<Ramp>& ramps() {
+    static const std::vector<Ramp> R = [] { std::vector<Ramp> r; std::vector<uint8_t> d; int n = 0; if (!readFile(assetPath("assets/world/ramps.bin"), d) || d.size() < 4) { fprintf(stderr, "missing assets/world/ramps.bin\n"); return r; } memcpy(&n, &d[0], 4); for (int k = 0; k < n && 20 + size_t(k) * 16 <= d.size(); k++) { float q[4]; memcpy(q, &d[4 + size_t(k) * 16], 16); r.push_back({{q[0], q[1]}, {q[2], q[3]}}); } return r; }(); return R;
+}
 void mats(World& w) {
-    std::vector<uint8_t> d; if (!readFile(assetPath("assets/world/ramps.bin"), d) || d.size() < 4) { fprintf(stderr, "missing assets/world/ramps.bin\n"); return; } int n, put = 0, made = 0; memcpy(&n, &d[0], 4); if (d.size() < 4 + size_t(n) * 16) return;
-    for (int k = 0; k < n; k++) {
-        float q[4]; memcpy(q, &d[4 + size_t(k) * 16], 16); const vec2 o{q[0], q[1]}, in{q[2], q[3]}, u{in.y, -in.x}; const float yaw = std::atan2(u.y, u.x);
+    const auto& R = ramps(); int put = 0, made = 0;
+    for (int k = 0; k < int(R.size()); k++) {
+        const vec2 o = R[size_t(k)].o, in = R[size_t(k)].in, u{in.y, -in.x}; const float yaw = std::atan2(u.y, u.x);
         const float lot = hashf(int(std::floor(o.x / 24)), int(std::floor(o.y / 24))), old = hashf(k * 7 + 3, 41); Tint t = lot < .72f ? Tint{158, 74, 58} : lot < .90f ? Tint{206, 160, 62} : Tint{112, 84, 70}; const float g = .86f + .22f * old; t = {uint8_t(t.r * g), uint8_t(t.g * g), uint8_t(t.b * g)};      // both ramps of a corner were laid together
         for (int i = -1; i <= 1; i++) {
             const vec2 c = o + in * (BACK + SIDE / 2) + u * (SIDE * i); const float e = .24f; float z, x0, x1, y0, y1; if (!groundAt(w, c.x, c.y, z) || !groundAt(w, c.x - u.x * e, c.y - u.y * e, x0) || !groundAt(w, c.x + u.x * e, c.y + u.y * e, x1) || !groundAt(w, c.x - in.x * e, c.y - in.y * e, y0) || !groundAt(w, c.x + in.x * e, c.y + in.y * e, y1)) continue;
@@ -32,7 +36,16 @@ void mats(World& w) {
             w.put(nm, {c.x, c.y, (x0 + x1 + y0 + y1 + 2 * z) / 6}, yaw, 0, 0, t); put++;
         }
     }
-    fprintf(stderr, "kerb ramps: %d, %d studded plates in %d slopes\n", n, put, made);
+    fprintf(stderr, "kerb ramps: %zu, %d studded plates in %d slopes\n", R.size(), put, made);
 }
-Own reg({}, mats, 0);
+// what the city's lists put on a ramp goes along the kerb to its nearer side
+void clear(World& w) {
+    int n = 0; const bool say = getenv("RAMPLIST") != nullptr;
+    for (size_t k = 0; k < w.protos.size(); k++) { const std::string& s = w.protos[k].name; const bool small = s == "hydrant" || s == "muni_meter" || s == "mailbox" || s == "newsbox" || s == "bike_rack" || s == "trash" || s.rfind("parking_", 0) == 0; if ((!small && !say) || s.rfind("studmat", 0) == 0) continue;
+        for (auto& i : w.inst[k]) for (auto& r : ramps()) { const vec2 d{i.p.x - r.o.x, i.p.y - r.o.y}, u{r.in.y, -r.in.x}; const float a = dot(d, u), b = dot(d, r.in); if (std::fabs(a) > 1.15f || b < -.1f || b > 1.9f) continue;
+            if (!small) { if (std::fabs(i.p.z - w.groundZ(i.p.x, i.p.y)) < .6f) fprintf(stderr, "on a ramp: %s at %.2f %.2f, %.2f along, %.2f in\n", s.c_str(), i.p.x, i.p.y, a, b); break; }
+            const vec2 q = r.o + u * ((a < 0 ? -1 : 1) * 1.55f) + r.in * std::max(b, .5f); i.p.z += w.groundZ(q.x, q.y) - w.groundZ(i.p.x, i.p.y); i.p.x = q.x; i.p.y = q.y; n++; break; } }
+    fprintf(stderr, "kerb ramps: %d things moved out of them\n", n);
+}
+Own reg({}, mats, 0); Own reg2({}, clear, 2);
 }

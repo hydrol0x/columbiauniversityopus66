@@ -172,7 +172,7 @@ void longStones(Mesh& m) {
 static Mat parkland(float x, float y) {
     static const float E[14][2] = {{-700, -324}, {-600, -330}, {-500, -342}, {-400, -355}, {-300, -361}, {-200, -362}, {-100, -342}, {200, -341}, {300, -373}, {400, -418}, {500, -430}, {600, -443}, {640, -446}, {900, -450}};
     float e = E[0][1]; for (int k = 1; k < 14; k++) if (y > E[k - 1][0]) e = mixf(E[k - 1][1], E[k][1], clampf((y - E[k - 1][0]) / (E[k][0] - E[k - 1][0]), 0, 1)); if (x < -518 && x > -546) return M_ASPHALT;      // Henry Hudson Parkway
-    if (x < e) return M_LAWN; if (y > 300 && x > e + 3.5f && x < e + 14.5f) return M_ASPHALT; if (y > 350 && x < -334 && x > e + 18 && (std::fabs(y - 459) > 48 || std::fabs(x + 370) > 26)) return M_LAWN; return M_SLAB;
+    if (x < e) return M_LAWN; if (y > 300 && x > e + 3.5f && x < e + 14.5f) return M_ASPHALT; if (y > 350 && x < -334 && x > e + 18 && (std::fabs(y - 459) > 48 || std::fabs(x + 370) > 26)) return M_LAWN; return M_SIDEWALK;      // yards go on with the flags of the pavement (tools/paving.py)
 }
 // openings cut through the pavement for the subway stairs (centre, axes, half-open model-space rectangle)
 struct Hole { vec2 c, ax, ay; float x0 = -.88f, x1 = .88f, y0 = -2.65f, y1 = 2.53f; };

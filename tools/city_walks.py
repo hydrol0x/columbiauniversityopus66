@@ -183,8 +183,29 @@ def surface(D, name):
     """one surface of all three files"""
     return np.concatenate([G[name] for G in (load("%s/%s.bin" % (D, f))[0] for f in FILES) if name in G])
 
+def drive(D):
+    """the houses' side of Riverside Drive north of 640: it came with the park, src/area_riverside.cpp lays it as pavement too"""
+    d = open(D + "/riverpark.bin", "rb").read(); n, = struct.unpack_from("<i", d); q = 4; o = []
+    for _ in range(n):
+        l = d[q]; s = d[q + 1:q + 1 + l].decode(); v, = struct.unpack_from("<i", d, q + 1 + l); q += 5 + l; V = np.frombuffer(d, "<f4", v * 3, q).reshape(-1, 3); q += v * 12; m, = struct.unpack_from("<i", d, q); T = V[np.frombuffer(d, "<u4", m, q + 4).reshape(-1, 3)]; q += 4 + m * 4; c = T.mean(1)
+        if s in ("rp_path", "rp_edge", "rp_grass"): o.append(T[(c[:, 0] > -311) & (c[:, 1] > 639.9) & (c[:, 1] < 700.1)])
+    return np.concatenate(o)
+
+def mend(D, old, R):
+    """the patches of tools/street_corners.py (mend.bin) go down with the ground they lie in"""
+    d = open(D + "/mend.bin", "rb").read(); n, = struct.unpack_from("<i", d); q = 4; o = [d[:4]]; P = STRtree([Point(*(x + e * .6)).buffer(REACH + .1) for x, e, _ in R]); names = ("curb", "sidewalk"); A = [Sheet(old[k]) for k in names]; B = [Sheet(surface(D, k)) for k in names]; m = 0
+    for _ in range(n):
+        l = d[q]; s = d[q + 1:q + 1 + l].decode(); t, = struct.unpack_from("<i", d, q + 1 + l); o.append(d[q:q + 5 + l]); q += 5 + l; T = np.frombuffer(d, "<f4", t * 9, q).reshape(-1, 3).copy(); q += t * 36
+        if s in names:
+            for i in np.unique(P.query(shapely.points(T[:, :2]), "intersects")[0]):
+                x, y, z = map(float, T[i]); a = [v.z(x, y, .06) for v in A]; b = [v.z(x, y, .06) for v in B]; k = [b[j] - a[j] for j in (0, 1) if a[j] is not None and b[j] is not None and abs(a[j] - z) < .8]      # the engine lifts some of this ground when it loads it, the patches were made after that
+                if k: T[i, 2] += k[0]; m += abs(k[0]) > .002
+        o.append(T.astype("<f4").tobytes())
+    with open(D + "/mend.bin.n", "wb") as f: f.write(b"".join(o))
+    os.rename(D + "/mend.bin.n", D + "/mend.bin"); print(m, "corners of patches moved with the ground")
+
 if __name__ == "__main__":
-    a = [q for q in sys.argv[1:] if not q.startswith("--")]; D = a[0] if a else os.path.join(HERE, "..", "assets", "world"); all_ = []; miss = None
+    a = [q for q in sys.argv[1:] if not q.startswith("--")]; D = a[0] if a else os.path.join(HERE, "..", "assets", "world"); all_ = []; miss = None; old = {k: surface(D, k) for k in ("sidewalk", "curb")}
     if "--write" in sys.argv and os.path.exists(D + "/ramps.bin") and "--again" not in sys.argv: sys.exit("ramps.bin is there: these files have their ramps already (--again only with files from before)")
     for f in FILES:
         G, F, tail = load("%s/%s.bin" % (D, f)); n0 = {k: len(G[k]) for k in ("sidewalk", "curb")}; walk, curb, road, R, no = build(G, F); all_ += R; at = {q[:2]: q[2] for q in no}; miss = at if miss is None else {k: v if at.get(k) == "no straight edge" else at[k] for k, v in miss.items() if k in at}
@@ -199,3 +220,4 @@ if __name__ == "__main__":
     if "--write" in sys.argv:
         with open(D + "/ramps.bin.n", "wb") as f: f.write(struct.pack("<i", len(all_)) + b"".join(struct.pack("<4f", *x, *d) for x, d, _ in all_))
         os.rename(D + "/ramps.bin.n", D + "/ramps.bin")
+        mend(D, old, all_)

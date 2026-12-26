@@ -36,7 +36,7 @@ Zone zone(vec2 q, std::string& n) {
     if (q.x < -311.6f && q.x > -320 && q.y > 397 && q.y < 531 && n == "sidewalk") n = "hexpale";
     if (q.x < -311.6f || q.x > -236 || q.y < 392.7f || q.y > 560) return KEEP;
     if (n == "parkpath") n = "hexpale";      // pavers as along the whole Drive: paler than the asphalt (street pictures of March 2024)
-    if (q.y > WN) { if (q.x > -269.2f && q.x < -248.9f && q.y < 534.5f) return DROP; if (q.x > -307 && q.x < -258 && q.y < 545) { n = "bluestone"; return PARK; } return KEEP; }
+    if (q.y > WN) { if (q.x > -269.2f && q.x < -248.9f && q.y < 534.5f) return DROP; if (q.x > -307 && q.x < -258 && q.y < 545) { n = "tanpaver" /* warm tan in the aerial of 2025 */; return PARK; } return KEEP; }
     if (q.x > WX) return inside(SEB, q) || inside(NEB, q) ? PARK : (q.y > 414 && q.y < 499.5f && q.x < LX) || (q.y > 511.2f && q.x < -249.4f) ? DROP : (n = n == "yard" || n == "parkgrass" || n == "lawn" ? "sidewalk" : n, KEEP);
     if (q.y < WS) {
         if (q.x < FX) { n = "hexpale"; return KEEP; } if (q.x > -296.6f && q.x < -291.3f) { n = "hexpale"; return q.y < 395.4f ? KEEP : DROP; }

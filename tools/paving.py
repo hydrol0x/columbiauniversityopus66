@@ -17,6 +17,7 @@ from shapely.prepared import prep
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import city_walks
 
+KERB = None      # the kerbs, as a tree of triangles: only what lies against one is a pavement beside a street
 RAMPS = ""      # ramps.bin of tools/city_walks.py, beside ground.bin
 polys = city_walks.polys
 CAMPUS = (-205, -275, 235, 215)
@@ -213,11 +214,36 @@ def blocks(P):
     if askew(P) < .16 and max(P.bounds[2] - P.bounds[0], P.bounds[3] - P.bounds[1]) < 340: return [P]
     Q = P.simplify(.7); J = []
     if Q.geom_type != "Polygon": return [P]
+    K = [(c[i], (c[(i + 1) % len(c)] - c[i])) for c in rings(P.simplify(.12)) for i in range(len(c))]; K = [(a, e / np.hypot(*e), np.hypot(*e)) for a, e in K if np.hypot(*e) > 14 and (KERB is None or len(KERB.query(Point(a + e / 2), 'dwithin', .5)))]
+    def along(p, d):      # does a joint this way follow a kerb? A long edge 1.5 to 10 m to the side, beside the first metres of it
+        for a, e, l in K:
+            q = p + d * 2 - a; s = q @ e; o = abs(q[0] * e[1] - q[1] * e[0])
+            if abs(d @ e) > .985 and 1.5 < o < 10 and 0 < s < l: return True
+        return False
+    # at the mouth of a path the pavement runs on straight along its kerb: the line of the wall goes on over the opening to where the wall begins again, and no joint crosses the pavement there
+    def kerbward(p, f):      # from the wall to the kerb it follows
+        n = np.array([-f[1], f[0]])
+        return n if any(abs(f @ e) > .985 and 1.5 < (a - p) @ n < 10 for a, e, l in K) else -n
+    V = []
+    for c in rings(P.simplify(.25)):
+        e = np.roll(c, -1, 0) - c; l = np.hypot(*e.T); n = len(c)
+        for i in range(n):
+            if l[i - 1] < .05 or l[i] < .05: continue
+            f, g = e[i - 1] / l[i - 1], e[i] / l[i]
+            if f[0] * g[1] - f[1] * g[0] < -.12: V += [(c[i], d) for d, m in ((f, l[i - 1]), (-g, l[i])) if m > 3 and along(c[i], d)]
+    shut = []
+    for p, d in V:
+        far = [(float((q - p) @ d), q) for q, _ in V if .3 < (q - p) @ d < 25 and abs((q - p) @ np.array([-d[1], d[0]])) < .6]
+        if far: h = min(far, key=lambda x: x[0])[1]; l = LineString([p, h])
+        else:
+            h = ray(P, P.boundary, p, d) or ray(P, P.boundary, p + d * .5, d); l = LineString([p - d * .8, h[0] + d * .05]) if h and h[1] < 25 else None
+        if l is not None and P.buffer(.7).covers(l): J.append(l); shut.append((l, d))
+    wall = unary_union([P.boundary] + [l for l, _ in shut])
     for p, u, v, t in corners(Q):
         if t < .9: continue
         for d in (u, v):
-            if d is None: continue
-            h = ray(P, P.boundary, p, d) or ray(P, P.boundary, p + d * .5, d)
+            if d is None or any(l.distance(Point(p)) < 2 and (abs(d @ f) > .9 or along(p + d * .5, f) and any(d @ x > .1 for x in (kerbward(p, f),))) for l, f in shut): continue
+            h = ray(P, wall, p, d) or ray(P, wall, p + d * .5, d)
             if h and h[1] < 11: J.append(LineString([p - d * .8, h[0] + d * .05]))
     out = []
     for q in split(P, [g for j in J for g in segs(j.intersection(P))]) if J else [P]: out += clean(q)
@@ -258,8 +284,8 @@ def bent(P):
             q = q.intersection(P); out += [g for g in getattr(q, "geoms", [q]) if g.geom_type == "Polygon" and g.area > 1e-3]
     u = unary_union([o.buffer(.001, join_style=2) for o in out]); rest = P.difference(u)
     rest = rest.buffer(-.004, join_style=2).buffer(.004, join_style=2); return out, [g for g in getattr(rest, "geoms", [rest]) if g.geom_type == "Polygon" and g.area > .01]
-def fronts(G, A, deep=5.0, thin=1.6):
-    """the ground between the pavement and the houses. The survey keeps it as another surface; on the street it is one with the pavement. Strips narrower than `thin` say where the house line is"""
+def fronts(G, A, deep=9.0, thin=1.6):
+    """the ground between the pavement and the houses. The survey keeps it as another surface; on the street it is one with the pavement. Strips narrower than `thin` that lie along it say where the house line is"""
     T = G.get("yard")
     if T is None or not len(T): return [], []
     tri = shapely.polygons(T[..., :2]); Y = regions(T[np.unique(STRtree(A).query(tri, "dwithin", deep)[0])], WALKS); t = STRtree(A); slim = []; wide = []
@@ -268,7 +294,7 @@ def fronts(G, A, deep=5.0, thin=1.6):
         if not len(k): continue
         near = unary_union([A[i].intersection(p.buffer(deep + 1)) for i in k]); q = p.intersection(near.buffer(deep, join_style=2)); core = q.buffer(-thin / 2, join_style=2).buffer(thin / 2 + .01, join_style=2)
         for g in polys(q.difference(core)):
-            (slim if g.area > .05 and g.buffer(.05).intersection(near).area / .05 > max(.5, .25 * g.area / thin) else wide).append(g)
+            (slim if g.area > .05 and g.buffer(.05).intersection(near).area / .05 > max(.5, .25 * g.length) else wide).append(g)
         wide += polys(q.intersection(core))
     return slim, [g for g in wide if g.area > .05]
 def walks(G):
@@ -280,7 +306,7 @@ def walks(G):
     S = STRtree(J); todo = [(-g.buffer(.05).intersection(J[k]).area, int(k), i) for i, g in enumerate(wide) for k in S.query(g, "dwithin", .05)]; left = dict(enumerate(wide)); add = {}
     for _, k, i in sorted(todo):
         if i not in left: continue
-        q = left[i].intersection(J[k].buffer(5.0, join_style=2)); left[i] = left[i].difference(q.buffer(.001)); add.setdefault(k, []).append(q)
+        q = left[i].intersection(J[k].buffer(9.0, join_style=2)); left[i] = left[i].difference(q.buffer(.001)); add.setdefault(k, []).append(q)
     for k, B in enumerate(J):
         E = unary_union([g.buffer(.02, join_style=2) for g in [B] + [p for q in add.get(k, ()) for p in polys(q) if p.area > .02]]).buffer(-.02, join_style=2) if k in add else None
         if askew(B) < .17: full, g, cut = flags(B, E); R.append((B if E is None else E, full, g, cut)); continue
@@ -416,7 +442,7 @@ def draw(out, x0, y0, x1, y1, s, R, G, walk=()):
     cv2.imwrite(out, im)
 
 if __name__ == "__main__":
-    a = sys.argv[1:]; d = a.pop(0) if a and not a[0].startswith("--") else "assets/world"; G = load(d + "/ground.bin"); G.update({k: city_walks.surface(d, k) for k in ("sidewalk", "yard")}); RAMPS = d + "/ramps.bin"; R = build(G); W = walks(G); bad = check(R, W)
+    a = sys.argv[1:]; d = a.pop(0) if a and not a[0].startswith("--") else "assets/world"; G = load(d + "/ground.bin"); G.update({k: city_walks.surface(d, k) for k in ("sidewalk", "yard")}); G["sidewalk"] = np.concatenate([G["sidewalk"], city_walks.drive(d)]); G["curb"] = city_walks.surface(d, "curb"); KERB = STRtree(shapely.polygons(G["curb"][..., :2])); RAMPS = d + "/ramps.bin"; R = build(G); W = walks(G); bad = check(R, W)
     for k, s, p, q in bad: print(f"{k:8s} {s:10s} at {p.x:8.2f} {p.y:8.2f}  {q:.3f} m2")
     print(f"{len(R)} regions, {sum(len(r[2]) for r in R)} slabs, {sum(len(w[1]) + len(w[3]) for w in W)} flags, {len(bad)} faults")
     if a and a[0] == "--plan": draw(a[1], *map(float, a[2:7]), R, G, W)
