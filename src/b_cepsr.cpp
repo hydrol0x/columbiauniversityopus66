@@ -10,7 +10,7 @@
 #include "campus.h"
 namespace {
 const float HP = PI / 2; const Mat ST = M_JURA, BK = M_BRICK_RED;
-const Tint PALE{249, 252, 243}, SHADE{222, 224, 220}, BRICK{246, 230, 206}, WHITE{214, 218, 217}, TEAL{58, 74, 72}, MULL{226, 228, 226}, LEDGE{202, 204, 200}, ROSE{190, 182, 178}, JFINE{96, 93, 87}, JMAIN{80, 76, 70}, STEEL{118, 109, 100}, STEELD{88, 82, 75};
+const Tint PALE{250, 244, 230}, SHADE{223, 219, 208}, BRICK{246, 230, 206}, WHITE{214, 218, 217}, TEAL{58, 74, 72}, MULL{226, 228, 226}, LEDGE{202, 204, 200}, ROSE{190, 182, 178}, JFINE{96, 93, 87}, JMAIN{80, 76, 70}, STEEL{118, 109, 100}, STEELD{88, 82, 75};
 const vec3 INDOOR{1.f, .86f, .66f};
 const float TE = 28.01f, TW = -27.31f;                              // the roll at the edge of the street terrace: its axis on the east and the west
 const float SC = .35f, SP = 3.573f, SH = 20.03f, SYS = 160.51f, SYN = 194.65f, S0 = 55.587f, FL = 4.6465f, SG = 47.25f, BEAM = 53.11f, BTOP = 53.85f, SZL = 79.65f, SZE = 86.25f, EX = 17.67f, EW = .868f;      // centre, bay, half width, walls, first sill, storey, paving, beam, loggia floor, cornice; windows of the corners
