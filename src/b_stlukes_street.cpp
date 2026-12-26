@@ -4,6 +4,7 @@
 #include "frontkit.h"
 #include "lettering.h"
 using namespace fk;
+void p4SinaiPlates(World& w);      // area_p4streets.cpp
 namespace {
 const Tint CONC{168, 163, 153}, CRIMSON{98, 14, 34}, WHITE{226, 226, 224}, ALU{150, 153, 156}, GRN{120, 119, 116};
 Tint scaled(Tint t, float k) { return {uint8_t(t.r * k), uint8_t(t.g * k), uint8_t(t.b * k)}; }
@@ -46,10 +47,10 @@ void storefront(Front& F, float x0, float x1, float z, float h, int leaves) {
     const float dh = 2.25f; F.box(x0, x1, -.05f, .02f, z, z + h, M_DARK, {}, 8); auto bar = [&](float a, float c, float z0, float z1) { F.box(a, c, -.13f, -.05f, z0, z1, M_ALU, ALU, 8); }; bar(x0, x1, z + h - .07f, z + h); bar(x0, x1, z + dh, z + dh + .08f); bar(x0, x0 + .07f, z, z + h); bar(x1 - .07f, x1, z, z + h);
     const float s = (x1 - x0) / (leaves + 2); for (int k = 1; k < leaves + 2; k++) bar(x0 + s * k - .035f, x0 + s * k + .035f, z, z + h); for (int k = 0; k < leaves + 2; k++) { F.win("win_fixed", {x0 + s * (k + .5f), s / 2 - .05f, z + .06f, z + dh}, -.09f, ALU); F.win("win_fixed", {x0 + s * (k + .5f), s / 2 - .05f, z + dh + .08f, z + h - .07f}, -.09f, ALU); if (k && k <= leaves) { bar(x0 + s * k + .035f, x0 + s * (k + 1) - .035f, z, z + .16f); const float hx = k & 1 ? x0 + s * (k + 1) - .16f : x0 + s * k + .12f; F.box(hx, hx + .04f, -.20f, -.15f, z + .85f, z + 1.35f, M_ALU, ALU, 0); } }
 }
-void avenue(World& w) {
+void avenue(World& w) { ::p4SinaiPlates(w);
     // canopy: a flat white slab the whole width of the tower, three round skylights in it
     boxW(w, {144.95f, -318.1f, 40.98f}, {148.f, -303.6f, 41.35f}, M_PAINT, {176, 173, 171}, 2); boxW(w, {145.1f, -317.95f, 40.95f}, {148.f, -303.75f, 40.98f}, M_PAINT, {168, 168, 164}, 2 | 32); MeshBuilder& b = w.st; b.frame({0, 0, 0}); for (float y : {-315.9f, -311.f, -306.1f}) { b.tint = {112, 101, 98}; b.lathe({{.68f, 0}, {.68f, .10f}, {.62f, .12f}, {.45f, .24f}, {.22f, .30f}, {0, .32f}}, 18, {146.95f, y, 41.35f}, M_PLASTIC); }
-    { Front F(w, {148.f, -303.2f}, {148.f, -318.1f}, 41); level(b, {144.93f, -310.85f, 41.07f}, {-1, 0}, "MOUNT SINAI MORNINGSIDE", .19f, {34, 40, 92}); const float z = std::max(F.ground(5.2f, -.5f), F.ground(9.8f, -.5f)) + .02f; storefront(F, 4.4f, 10.5f, z, 2.95f, 4); for (float x : {2.6f, 12.3f}) F.box(x - .3f, x + .3f, -.03f, .01f, z + 1.35f, z + 1.75f, M_SIGN, {46, 50, 96}); }
+    { Front F(w, {148.f, -303.2f}, {148.f, -318.1f}, 41); level(b, {144.93f, -310.85f, 41.07f}, {-1, 0}, "MOUNT SINAI MORNINGSIDE", .19f, {34, 40, 92}); const float z = std::max(F.ground(5.2f, -.5f), F.ground(9.8f, -.5f)) + .02f; storefront(F, 4.4f, 10.5f, z, 2.95f, 4); F.put("p4_sinai0", 2.6f, 0, z + 1.55f); F.put("p4_sinai1", 12.3f, 0, z + 1.55f); }
     parapet(w, {WX, -303.1f}, {WX, -279.7f}); parapet(w, {WX, -279.7f}, {157.2f, -279.7f}); parapet(w, {WX, -341.55f}, {WX, -318.2f}); parapet(w, {157.0f, -341.55f}, {WX, -341.55f});
     bed(w, WX + .15f, -303.f, 150.3f, -283.2f, 11); bed(w, 150.5f, -282.3f, 157.f, -279.9f, 12); bed(w, WX + .15f, -338.9f, 150.3f, -318.3f, 13); bed(w, 150.5f, -341.4f, 157.f, -338.8f, 14);
     pylons(w); for (float y : {-283.05f, -302.6f, -318.8f, -337.15f}) for (float z : {45.6f, 48.9f}) w.put("sl_arm", {150.35f, y, z}, -PI / 2); for (float y : {-286.1f, -290.4f, -294.7f, -299.4f, -322.f, -326.4f, -330.8f, -335.2f}) w.put("sl_downlight", {150.35f, y, 41.45f}, -PI / 2);
