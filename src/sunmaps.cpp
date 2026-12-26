@@ -47,8 +47,8 @@ void Renderer::placeKept(const Camera& cam) {
         F.shadow[c] = ortho(K.ox * step, (K.ox + G) * step, K.oy * step, (K.oy + G) * step, -TOWARDS, AWAY) * K.v; F.wrap[c] = {float(K.ox - down(K.ox, G) * G) / G, float(K.oy - down(K.oy, G) * G) / G, 2 * r / shadowSize, 0};
     }
 }
-void Renderer::spoil(vec3 lo, vec3 hi) {      // something else stands there now
-    const bool everywhere = lo.x < -1e8f; for (int c = 0; c < MAPS; c++) { auto& K = kept[c]; const float step = 2 * side(c) / G; vec2 a{-1e9f, -1e9f}, b{1e9f, 1e9f}; if (!everywhere) { a = {1e9f, 1e9f}; b = {-1e9f, -1e9f}; for (int k = 0; k < 8; k++) { const vec4 q = K.v * vec4{k & 1 ? hi.x : lo.x, k & 2 ? hi.y : lo.y, k & 4 ? hi.z : lo.z, 1}; a = {std::min(a.x, q.x), std::min(a.y, q.y)}; b = {std::max(b.x, q.x), std::max(b.y, q.y)}; } }
+void Renderer::spoil(vec3 lo, vec3 hi, int maps) {      // something else stands there now
+    const bool everywhere = lo.x < -1e8f; for (int c = 0; c < maps; c++) { auto& K = kept[c]; const float step = 2 * side(c) / G; vec2 a{-1e9f, -1e9f}, b{1e9f, 1e9f}; if (!everywhere) { a = {1e9f, 1e9f}; b = {-1e9f, -1e9f}; for (int k = 0; k < 8; k++) { const vec4 q = K.v * vec4{k & 1 ? hi.x : lo.x, k & 2 ? hi.y : lo.y, k & 4 ? hi.z : lo.z, 1}; a = {std::min(a.x, q.x), std::min(a.y, q.y)}; b = {std::max(b.x, q.x), std::max(b.y, q.y)}; } }
         for (auto& t : K.tile) if (t.ok && float(t.i + 1) * step > a.x && float(t.i) * step < b.x && float(t.j + 1) * step > a.y && float(t.j) * step < b.y) t.spoilt = true; }
 }
 // Placed things by squares of 64 m, those that are seen from farthest first; without vehicles, which move
@@ -58,11 +58,16 @@ void Renderer::keptIndex() {
     std::sort(v.begin(), v.end(), [](const At& a, const At& b) { return a.key != b.key ? a.key < b.key : a.o.reach != b.o.reach ? a.o.reach > b.o.reach : a.o.proto != b.o.proto ? a.o.proto < b.o.proto : a.o.range < b.o.range; });
     for (size_t k = 0; k < v.size(); k++) { const Range& r = pg[v[k].o.proto].r[v[k].o.range]; if (!k || v[k].key != v[k - 1].key) X.square.push_back({r.lo, r.hi, uint32_t(k), 0}); auto& s = X.square.back(); s.n++; s.lo = vmin(s.lo, r.lo); s.hi = vmax(s.hi, r.hi); X.of.push_back(v[k].o); }
 }
+float Renderer::mapSide(int c) { return side(c); }
+// The version of a thing that map c gets: made for the distance where the map begins to be read, or for a pixel as wide as its texel; -1: it casts nothing there
+int Renderer::castVersion(size_t k, int c) const {
+    auto& P = world->protos[k]; const int least = c ? std::max(P.shadowLod, P.wideLod) : P.shadowLod; const float by = instRange * gQ.detail, d = from(c), tx = 2 * side(c) / shadowSize, fit = c || tierNow() < 1 ? tx * FINE : 0; if (!P.shadow || least >= P.nlod || pg[k].R < SMALL[c] * tx) return -1;
+    int l = least; while (l < P.nlod && d > P.dist[l] * by) l++; if (l >= P.nlod) return -1; while (l < P.nlod - 1 && fit > P.dist[l]) l++; return l; }
 // What throws a shadow into a part of map c (pl: its planes; more: further ones). what: 0 all that stands, without the crowns that lie apart; 1 cars under way; 2 those crowns; 3 both
 void Renderer::casters(std::vector<Pick>& out, int c, const vec4 pl[6], const std::vector<vec4>& more, int what) const {
-    const bool apart = c < APART, melted = !what && c > 2 && Distant::on(); const float by = instRange * gQ.detail, d = from(c), tx = 2 * side(c) / shadowSize, fit = c || tierNow() < 1 ? tx * FINE : 0; static thread_local std::vector<int8_t> of; of.assign(pg.size(), -2);
-    auto version = [&](size_t k) { auto& P = world->protos[k]; const int least = c ? std::max(P.shadowLod, P.wideLod) : P.shadowLod; const bool plant = P.foliage || P.tree; if (!P.shadow || least >= P.nlod || !live[k] || pg[k].R < SMALL[c] * tx || (plant && (!crowns || (crowns > 1 && (P.radius > 2.f) != (crowns == 2)))) || (P.day && !showDay()) || (P.fair && showDay()) || (P.eve && !festoon()) || (!P.vehicle && (apart && plant && pg[k].R > SWAYS) != (what > 1))) return -1;
-        int l = least; while (l < P.nlod && d > P.dist[l] * by) l++; if (l >= P.nlod) return -1; while (l < P.nlod - 1 && fit > P.dist[l]) l++; return pg[k].count[l] ? l : -1; };
+    const bool apart = c < APART, melted = !what && c > 2 && Distant::on(); const float by = instRange * gQ.detail, d = from(c); static thread_local std::vector<int8_t> of; of.assign(pg.size(), -2);
+    auto version = [&](size_t k) { auto& P = world->protos[k]; const bool plant = P.foliage || P.tree; if (!live[k] || (plant && (!crowns || (crowns > 1 && (P.radius > 2.f) != (crowns == 2)))) || (P.day && !showDay()) || (P.fair && showDay()) || (P.eve && !festoon()) || (!P.vehicle && (apart && plant && pg[k].R > SWAYS) != (what > 1))) return -1;
+        const int l = castVersion(k, c); return l >= 0 && pg[k].count[l] ? l : -1; };
     auto ask = [&](const Placed& o) {
         const size_t k = o.proto; auto& g = pg[k]; if (o.range >= g.r.size()) return; auto& r = g.r[o.range]; if (!r.on || !seen(pl, r.lo, r.hi) || !over(more, r.lo, r.hi) || (melted && Distant::has(o.proto, o.range))) return; int8_t& l = of[k]; if (l == -2) l = int8_t(version(k)); if (l < 0) return; auto& P = world->protos[k]; const int as = l < P.nlod - 1 ? -1 : c > 3 ? P.shadeAs : P.farAs; const uint32_t mesh = as < 0 ? ~0u : uint32_t(as);
         if (r.on < 2 || g.count[l] / 3 * r.on < 900 || (more.empty() && within(pl, r.lo, r.hi))) { out.push_back({uint32_t(k), l, &r, r.first, r.on, mesh}); return; }

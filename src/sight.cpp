@@ -126,10 +126,6 @@ uint32_t Sight::turn() { return T.turn; }
 #include <array>
 #include <sstream>
 #include <thread>
-#if __has_include("nearby.h")
-#include "nearby.h"
-void pieceArk(Ark& a, int shelf, std::vector<Vtx>& v, std::vector<uint64_t>& e, std::vector<uint32_t>& i);      // cook.cpp
-#endif
 struct Sighter {      // sees what the renderer keeps to itself
     World& w; Player& me; Renderer& R;
     static constexpr int N = 768, T8 = N / 8, FACES = 6; static constexpr float NEAR = .1f;
@@ -252,11 +248,6 @@ bool Sighter::read(const std::string& dir) {
         for (int j = Cook::OWN; j < c.blocks(); j++) { const auto& s = c.slice[size_t(j - Cook::OWN)]; const auto& b = c.big[size_t(s.big)]; if (b.what != what) continue; const std::string f = dir + "/" + c.name(j) + ".blk"; Ark a; a.out = false; if (!readFile(f, a.d)) { fprintf(stderr, "%s is missing\n", f.c_str()); return false; } const size_t n = size_t(s.n);
             if (what == STILL_I) si.resize(size_t(b.n)), a.index(&si[s.from], n); else if (what == THING_I) { std::vector<uint32_t> t(n); a.index(t.data(), n); for (size_t k = 0; k < np; k++) if (held[k]) for (int l = 0; l < w.protos[k].nlod; l++) { const size_t f = R.pg[k].first[l], to = f + R.pg[k].count[l]; for (size_t q = std::max(f, size_t(s.from)); q < std::min(to, size_t(s.from) + n); q++) ti[form[k * 3 + size_t(l)].i0 + (q - f)] = t[q - s.from]; } } else { std::vector<Vtx> t(n); a.corners(t.data(), n, 0, 0, false); if (what == STILL_V) { sv.resize(size_t(b.n)); for (size_t k = 0; k < n; k++) sv[s.from + k] = t[k].p; } else
                 for (size_t k = 0; k < n; k++) if (s.from + k < need.size() && need[s.from + k]) tv[at[s.from + k]] = {t[k].p, t[k].u, t[k].v, (float(t[k].ex[0]) - 128) / 127.f}; } if (!a.good) { fprintf(stderr, "%s is damaged\n", f.c_str()); return false; } }
-#if __has_include("nearby.h")
-        if (what == STILL_V) for (size_t q = 0; q < R.nearby.square.of.size(); q++) {      // squares in full lie in files of their own
-            auto& z = R.nearby.square.of[q]; if (!z.ni) continue; Ark a; a.out = false; a.tier = c.tier; std::vector<Vtx> v; std::vector<uint64_t> e; std::vector<uint32_t> i; if (!readFile(dir + "/" + R.nearby.name(0, q), a.d)) { fprintf(stderr, "a square is missing in %s\n", dir.c_str()); return false; } pieceArk(a, 0, v, e, i); if (!a.good) return false;
-            const uint32_t v0 = uint32_t(sv.size()); uint32_t at1 = uint32_t(si.size()); for (auto& x : v) sv.push_back(x.p); for (uint32_t x : i) si.push_back(x + v0); for (int k = z.fine0; k < z.fine1; k++) R.chunks[size_t(k)].first = at1, at1 += R.chunks[size_t(k)].count; which.resize(R.chunks.size(), 0); for (int k = z.fine0; k < z.fine1; k++) which[size_t(k)] = 2, R.chunks[size_t(k)].cell = z.a; for (int k = R.cells[size_t(z.a)].first; k < R.cells[size_t(z.a)].last; k++) which[size_t(k)] = 1; }
-#endif
         if (what == STILL_I) { size_t top = 0; for (auto& h : R.chunks) top = std::max(top, size_t(h.first) + h.count); si.resize(std::min(si.size(), top)); si.shrink_to_fit(); } }
     if (!reaches(dir, c, body)) return false; gather(); stand(); size_t nc = 0; for (auto& q : copy) nc += q.size(); size_t nf = 0; for (uint8_t f : firm) nf += f; fprintf(stderr, "sight: %zu pieces of %zu triangles, %zu firm parts of %zu models, %zu groups with %zu copies\n", piece.size(), si.size() / 3, nf, np, thing.size(), nc); return true;
 }

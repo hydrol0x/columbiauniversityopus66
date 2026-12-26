@@ -6,7 +6,7 @@
 static constexpr float EYES = .755f, STAND = 1.63f, TAKES = 1.35f, RISES = .95f;      // height of the eyes over the seat and over the ground; seconds
 static float wrapped(float a) { return std::remainder(a, 2 * PI); }
 bool Player::perch(float yaw, Perch& best, const std::function<bool(vec3)>& taken) const {
-    if (s.flying || !s.onGround() || !col.nodes.size()) return false; const vec3 at = s.feet; float score = 1e9f; bool found = false; Bvh::Hit h;
+    if (s.flying || !s.onGround() || col.empty()) return false; const vec3 at = s.feet; float score = 1e9f; bool found = false; Bvh::Hit h;
     const auto top = [&](float x, float y, float z, float& out) { if (!col.trace({x, y, z + .20f}, {0, 0, -1}, .27f, h) || std::fabs(h.n.z) < .80f) return false; out = z + .20f - h.t; return std::fabs(out - z) < .045f; };
     for (float a : {0.f, .4f, -.4f, .85f, -.85f, 1.4f, -1.4f}) for (float r = .25f; r < 1.35f; r += .12f) {
         const vec3 q{at.x + std::cos(yaw + a) * r, at.y + std::sin(yaw + a) * r, at.z}; if (!col.trace({q.x, q.y, q.z + .95f}, {0, 0, -1}, .64f, h) || std::fabs(h.n.z) < .80f) continue; const float z = q.z + .95f - h.t;

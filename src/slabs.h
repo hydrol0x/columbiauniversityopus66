@@ -1,0 +1,41 @@
+// The meshes of a cooked world on the graphics card: in slabs of a few megabytes, taken when something needs room and given back when nothing lies in them any more. One large buffer had to be as large as the worst place asked for,
+// for good, and a driver may copy all of it whenever a piece is written into it while the card still reads.
+// Corners lie there in 24 bytes (things) or 16 (squares of the still world, near and far) instead of 32 or 40, and lose nothing that was in the files: places in the steps in which they were cooked, pictures' places too.
+#pragma once
+#include "gl.h"
+#include "world.h"
+#include <cstdint>
+#include <map>
+#include <string>
+#include <vector>
+extern bool gPacked;      // a cooked world is shown: its corners lie packed, and the programs that draw it know (Renderer::make)
+struct Slabs {
+    // A number says in which slab an index lies and which one it is there: so runs of the still world and versions of things go on being one number wherever they are listed
+    static constexpr int PLACE = 22; static constexpr uint32_t NONE = ~0u; static uint32_t slabOf(uint32_t first) { return first >> PLACE; } static uint32_t placeOf(uint32_t first) { return first & ((1u << PLACE) - 1); }
+    struct Spot { uint32_t at = NONE /* its first index */, ni = 0, v0 = 0, nv = 0, p0 = 0, np = 0 /* rows of the table */; bool in() const { return at != NONE; } };
+    enum Kind { THINGS, SQUARES, SHADES /* places alone, for shadow maps */ };
+    // where a thing's mesh has its corner and how wide its steps are: 1 / 4096 m, and `s` times as much on top where a mesh is wider than 16 m
+    struct Seat { int32_t o[3] = {0, 0, 0}; uint32_t s = 0; };
+    // What goes to the card. things: Corner24; squares: Corner16, whose colours, slopes and tiles lie in a table beside them, each kind once; sides: metres to the edges of the face (src/edges.cpp), tiers 1 and 2
+    struct Mesh { std::vector<uint8_t> v; std::vector<uint32_t> table /* four numbers a row */; const uint64_t* sides = nullptr; uint32_t nv = 0; Seat seat; };
+    struct Raw { int32_t p[3]; uint32_t n; int32_t uv[2]; uint8_t c[4], e[4]; };      // a corner in whole numbers: as Ark::corners has it, and the far squares
+    static void things(const Vtx* v, size_t n, Mesh& to); static void squares(const Raw* v, size_t n, bool far, Mesh& to); static void squares(const Vtx* v, size_t n, Mesh& to); struct Place { uint16_t x, y, z, tile; }; static Place place(int32_t x, int32_t y, int32_t z);      // of a far square, in its steps
+    struct Gaps {      // what is free, by where it begins
+        std::map<uint32_t, uint32_t> free; void give(uint32_t at, uint32_t n); bool take(uint32_t n, uint32_t& at); uint32_t most() const { uint32_t m = 0; for (auto& f : free) m = std::max(m, f.second); return m; } };
+    struct Slab { GLuint vao = 0, vb = 0, ib = 0, eb = 0, table = 0; int shelf = 0; bool wide = false /* indices of four bytes */; uint32_t nv = 0, ni = 0, rows = 0, used = 0; Gaps v, i, t; };
+
+    Slabs(Kind kind, uint32_t corners, uint32_t indices, uint32_t rows, bool wide = false) : kind(kind), corners(corners), indices(indices), rows(rows), wide(wide) {}
+    bool put(Spot& s, Mesh& m, const uint32_t* i, uint32_t ni, int shelf = 0);      // false: the card has no more room. shelf: only meshes of one shelf share a slab, for they are drawn together
+    void drop(Spot& s); void clear();
+    int sparse() const;                                                         // a slab that holds so little that the others could take it in; -1: none
+    int avoid = -1;                                                             // put() leaves this one alone and takes no new one: while it is being emptied
+    void bind(size_t slab) const;                                              // its vertex array, and on unit TABLE its table
+    void any();                                                                 // one of them, be it empty: to compile programs with
+    GLenum type(size_t slab) const { return of[slab].wide ? GL_UNSIGNED_INT : GL_UNSIGNED_SHORT; } size_t size(size_t slab) const { return of[slab].wide ? 4 : 2; }
+    void draw(const std::vector<uint32_t>& first, const std::vector<GLsizei>& n);      // runs of triangles, slab by slab, in each in their order
+    static constexpr int TABLE = 16, ROW = 512;                                  // the unit of the table: beyond those the fragment shaders use; rows of it in one line of the picture
+    size_t bytes = 0 /* taken */, held = 0 /* of it in use */; bool sides = false; std::vector<Slab> of; Kind kind; uint32_t corners, indices, rows; bool wide;
+    static size_t all();                                                        // bytes of all of them together
+private:
+    size_t take(uint32_t nv, uint32_t ni, uint32_t rows, bool wide, int shelf); void give(size_t k);
+};

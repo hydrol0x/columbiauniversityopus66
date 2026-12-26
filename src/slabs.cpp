@@ -1,0 +1,82 @@
+// See slabs.h. The other end of the corners is shaders/gbuffer.vert (CLOSE, GROUND).
+#include "slabs.h"
+#include "meter.h"
+#include "quality.h"
+#include <algorithm>
+#include <cmath>
+#include <cstring>
+#ifdef __EMSCRIPTEN__
+#include <webgl/webgl1_ext.h>
+#endif
+bool gPacked = false; static size_t gAll = 0; size_t Slabs::all() { return gAll; }
+struct Corner24 { uint16_t x, y, z; uint8_t uh, vh; uint32_t n; uint16_t u, v; uint8_t c[4], e[4]; }; static_assert(sizeof(Corner24) == 24, "as laid out in bind()");
+struct Corner16 { uint16_t x, y, z, row; uint32_t u, v; /* 28 bits each, below them more of the row */ }; static_assert(sizeof(Corner16) == 16, "as laid out in bind()");
+// ---- corners -------------------------------------------------------------------------------------------------------------------------------------------
+// Places in a picture are steps of 1 / 4096 in 24 bits, or whole numbers in which the leaves of a spray lie coded (season.glsl): the highest bit of the material says so
+void Slabs::things(const Vtx* v, size_t n, Mesh& to) {
+    const float K = 4096; to.nv = uint32_t(n); to.table.clear(); to.v.resize(n * sizeof(Corner24)); int32_t lo[3] = {INT32_MAX, INT32_MAX, INT32_MAX}, hi[3] = {INT32_MIN, INT32_MIN, INT32_MIN}; auto step = [&](float f) { return int32_t(std::lround(f * K)); };
+    for (size_t k = 0; k < n; k++) for (int j = 0; j < 3; j++) { const int32_t q = step((&v[k].p.x)[j]); lo[j] = std::min(lo[j], q); hi[j] = std::max(hi[j], q); } if (!n) return;
+    const int64_t wide = std::max({int64_t(hi[0]) - lo[0], int64_t(hi[1]) - lo[1], int64_t(hi[2]) - lo[2]}); const int64_t s = std::clamp<int64_t>((wide + 65534) / 65535, 1, 16), half = s / 2; for (int j = 0; j < 3; j++) to.seat.o[j] = lo[j]; to.seat.s = uint32_t(s - 1);
+    Corner24* o = reinterpret_cast<Corner24*>(to.v.data()); for (size_t k = 0; k < n; k++) {
+        const Vtx& q = v[k]; Corner24& c = o[k]; uint16_t* p = &c.x; for (int j = 0; j < 3; j++) p[j] = uint16_t(std::min<int64_t>(65535, (int64_t(step((&q.p.x)[j])) - lo[j] + half) / s)); c.n = q.n; memcpy(c.c, q.c, 3); c.c[3] = uint8_t(q.mat & 127); memcpy(c.e, q.ex, 4);
+        int32_t t[2]; const bool code = std::max(std::fabs(q.u), std::fabs(q.v)) >= 2047.9f; if (code) c.c[3] |= 128; for (int j = 0; j < 2; j++) { const float f = j ? q.v : q.u; t[j] = code ? int32_t(clampf(std::round(f), 0, 16777215.f)) : int32_t(std::lround(f * K)); } c.u = uint16_t(t[0]); c.v = uint16_t(t[1]); c.uh = uint8_t(t[0] >> 16); c.vh = uint8_t(t[1] >> 16); }
+}
+// Corners of a square share colour, spare bytes, slope and tile with some five others: each such set stands once in a table. A tile is 65536 steps wide: 32 m near by, 256 m along x and y and 128 m of height in the far squares
+void Slabs::squares(const Raw* v, size_t n, bool far, Mesh& to) {
+    to.nv = uint32_t(n); to.table.clear(); to.v.resize(n * sizeof(Corner16)); Corner16* o = reinterpret_cast<Corner16*>(to.v.data()); static thread_local std::vector<uint32_t> slot; size_t size = 64; while (size < n + n / 2) size *= 2; slot.assign(size, ~0u); const int more = far ? 4 : 0;      // the picture's places of the far squares are in 256ths
+    for (size_t k = 0; k < n; k++) {
+        const Raw& q = v[k]; Corner16& c = o[k]; uint32_t row[4]; memcpy(&row[0], q.c, 4); memcpy(&row[1], q.e, 4); row[2] = q.n; row[3] = 0; row[0] &= 0x7fffffffu; uint16_t* p = &c.x; for (int j = 0; j < 3; j++) { p[j] = uint16_t(q.p[j]); row[3] |= uint32_t(std::clamp((q.p[j] >> 16) + 512, 0, 1023)) << (10 * j); }
+        int64_t t[2] = {int64_t(q.uv[0]) << more, int64_t(q.uv[1]) << more}; if (std::max(std::llabs(t[0]), std::llabs(t[1])) >= 1 << 27) { row[0] |= 0x80000000u; for (int64_t& x : t) x = std::clamp<int64_t>((x + 8) >> 4, -(1 << 27), (1 << 27) - 1); }      // farther than 32 km, a code: in 256ths
+        uint32_t h = 2166136261u; for (uint32_t x : row) h = (h ^ x) * 16777619u, h ^= h >> 15; size_t at = h & (size - 1); while (slot[at] != ~0u && memcmp(&to.table[size_t(slot[at]) * 4], row, 16)) at = (at + 1) & (size - 1); if (slot[at] == ~0u) slot[at] = uint32_t(to.table.size() / 4), to.table.insert(to.table.end(), row, row + 4);
+        const uint32_t r = slot[at]; c.row = uint16_t(r); c.u = uint32_t(int32_t(t[0])) << 4 | (r >> 16 & 15); c.v = uint32_t(int32_t(t[1])) << 4 | (r >> 20 & 15); }
+}
+void Slabs::squares(const Vtx* v, size_t n, Mesh& to) {
+    static thread_local std::vector<Raw> r; r.resize(n); for (size_t k = 0; k < n; k++) { const Vtx& q = v[k]; Raw& o = r[k]; for (int j = 0; j < 3; j++) o.p[j] = int32_t(std::lround((&q.p.x)[j] * 2048)); o.n = q.n; for (int j = 0; j < 2; j++) o.uv[j] = int32_t(std::lround(clampf(j ? q.v : q.u, -500000, 500000) * 4096)); memcpy(o.c, q.c, 4); memcpy(o.e, q.ex, 4); } squares(r.data(), n, false, to); }
+Slabs::Place Slabs::place(int32_t x, int32_t y, int32_t z) { return {uint16_t(x), uint16_t(y), uint16_t(z), uint16_t(std::clamp((x >> 16) + 32, 0, 63) | std::clamp((y >> 16) + 16, 0, 63) << 6 | std::clamp((z >> 16) + 4, 0, 15) << 12)}; }
+// ---- room ----------------------------------------------------------------------------------------------------------------------------------------------
+void Slabs::Gaps::give(uint32_t at, uint32_t n) { if (!n) return; auto r = free.emplace(at, n).first; if (auto q = std::next(r); q != free.end() && r->first + r->second == q->first) r->second += q->second, free.erase(q); if (r != free.begin()) if (auto p = std::prev(r); p->first + p->second == r->first) p->second += r->second, free.erase(r); }
+bool Slabs::Gaps::take(uint32_t n, uint32_t& at) {      // where it fits best
+    if (!n) { at = 0; return true; } auto best = free.end(); for (auto f = free.begin(); f != free.end(); ++f) if (f->second >= n && (best == free.end() || f->second < best->second)) best = f; if (best == free.end()) return false; at = best->first; const uint32_t rest = best->second - n; free.erase(best); if (rest) free.emplace(at + n, rest); return true; }
+static int perCorner(Slabs::Kind k) { return k == Slabs::THINGS ? 24 : k == Slabs::SQUARES ? 16 : 8; }
+void Slabs::bind(size_t k) const { const Slab& s = of[k]; glBindVertexArray(s.vao); if (s.table) { glActiveTexture(GL_TEXTURE0 + TABLE); glBindTexture(GL_TEXTURE_2D, s.table); glActiveTexture(GL_TEXTURE0); } else if (!sides && kind == SQUARES) glVertexAttrib4f(5, 0, 0, 0, 0); }
+size_t Slabs::take(uint32_t nv, uint32_t ni, uint32_t nt, bool w, int shelf) {
+    size_t k = 0; while (k < of.size() && of[k].vao) k++; if (k == of.size()) of.emplace_back(); if (k >= size_t(1) << (32 - PLACE)) return ~size_t(0); Slab& s = of[k]; s = {}; s.shelf = shelf; s.wide = w; s.nv = nv; s.ni = ni; s.rows = nt; s.v.give(0, nv); s.i.give(0, ni); s.t.give(0, nt / ROW);
+    const int c = perCorner(kind); glGenVertexArrays(1, &s.vao); glBindVertexArray(s.vao); glGenBuffers(1, &s.vb); glBindBuffer(GL_ARRAY_BUFFER, s.vb); glBufferData(GL_ARRAY_BUFFER, GLsizeiptr(nv) * c, nullptr, GL_STATIC_DRAW); for (GLuint q = 0; q < (kind == THINGS ? 5u : kind == SQUARES ? 2u : 1u); q++) glEnableVertexAttribArray(q);
+    if (kind == THINGS) { glVertexAttribIPointer(0, 4, GL_UNSIGNED_SHORT, c, (void*)0); glVertexAttribIPointer(1, 1, GL_UNSIGNED_INT, c, (void*)8); /* taken apart in the shader: Direct3D has no slopes with a sign in ten bits, and a browser there would keep others beside them for all corners */ glVertexAttribIPointer(2, 2, GL_UNSIGNED_SHORT, c, (void*)12); glVertexAttribPointer(3, 4, GL_UNSIGNED_BYTE, 1, c, (void*)16); glVertexAttribPointer(4, 4, GL_UNSIGNED_BYTE, 1, c, (void*)20); }
+    else if (kind == SHADES) glVertexAttribIPointer(0, 4, GL_UNSIGNED_SHORT, c, (void*)0);
+    else { glVertexAttribIPointer(0, 4, GL_UNSIGNED_SHORT, c, (void*)0); glVertexAttribIPointer(1, 2, GL_UNSIGNED_INT, c, (void*)8); if (sides) { glGenBuffers(1, &s.eb); glBindBuffer(GL_ARRAY_BUFFER, s.eb); glBufferData(GL_ARRAY_BUFFER, GLsizeiptr(nv) * 8, nullptr, GL_STATIC_DRAW); glEnableVertexAttribArray(5); glVertexAttribPointer(5, 4, GL_UNSIGNED_SHORT, 1, 8, (void*)0); }
+        glGenTextures(1, &s.table); glActiveTexture(GL_TEXTURE0 + TABLE); glBindTexture(GL_TEXTURE_2D, s.table); glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA32UI, ROW, GLsizei(nt / ROW), 0, GL_RGBA_INTEGER, GL_UNSIGNED_INT, nullptr); for (GLenum p : {GL_TEXTURE_MIN_FILTER, GL_TEXTURE_MAG_FILTER}) glTexParameteri(GL_TEXTURE_2D, p, GL_NEAREST); for (GLenum p : {GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T}) glTexParameteri(GL_TEXTURE_2D, p, GL_CLAMP_TO_EDGE); glActiveTexture(GL_TEXTURE0); }
+    glGenBuffers(1, &s.ib); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, s.ib); glBufferData(GL_ELEMENT_ARRAY_BUFFER, GLsizeiptr(ni) * (w ? 4 : 2), nullptr, GL_STATIC_DRAW); glBindVertexArray(0); const size_t b = size_t(nv) * size_t(c + (s.eb ? 8 : 0)) + size_t(ni) * (w ? 4 : 2) + size_t(nt) * 16; bytes += b; gAll += b; return k;
+}
+void Slabs::give(size_t k) {
+    Slab& s = of[k]; if (!s.vao) return; const size_t b = size_t(s.nv) * size_t(perCorner(kind) + (s.eb ? 8 : 0)) + size_t(s.ni) * (s.wide ? 4 : 2) + size_t(s.rows) * 16; bytes -= b; gAll -= b; glBindVertexArray(0); glDeleteVertexArrays(1, &s.vao); for (GLuint* q : {&s.vb, &s.ib, &s.eb}) if (*q) glDeleteBuffers(1, q); if (s.table) glDeleteTextures(1, &s.table); s = {}; }
+void Slabs::any() { size_t k = 0; while (k < of.size() && !of[k].vao) k++; if (k == of.size()) k = take(kind == THINGS || !wide ? 65536 : corners, indices, rows, wide, 0); if (k < of.size()) bind(k); }
+void Slabs::clear() { for (size_t k = 0; k < of.size(); k++) give(k); of.clear(); held = 0; }
+bool Slabs::put(Spot& s, Mesh& m, const uint32_t* i, uint32_t ni, int shelf) {
+    const uint32_t nv = m.nv, np = uint32_t(m.table.size() / 4), lines = (np + ROW - 1) / ROW; size_t to = ~size_t(0); uint32_t v0 = 0, i0 = 0, t0 = 0; if (!nv || !ni) return false;
+    auto fits = [&](size_t k) { Slab& q = of[k]; if (!q.vao || q.shelf != shelf) return false; if (!q.v.take(nv, v0)) return false; if (!q.i.take(ni, i0)) { q.v.give(v0, nv); return false; } if (lines && !q.t.take(lines, t0)) { q.v.give(v0, nv); q.i.give(i0, ni); return false; } return true; };
+    // the fullest slab that has room, so that others can empty
+    std::vector<std::pair<uint32_t, size_t>> by; for (size_t k = 0; k < of.size(); k++) if (of[k].vao && of[k].shelf == shelf && int(k) != avoid) by.push_back({of[k].used, k}); std::sort(by.rbegin(), by.rend()); for (auto& b : by) if (fits(b.second)) { to = b.second; break; }
+    if (to == ~size_t(0) && avoid >= 0) return false;
+    if (to == ~size_t(0)) { const bool large = nv > corners || ni > indices || lines * ROW > rows, w = wide || nv > 65536; to = large ? take(nv, ni, kind == SQUARES ? std::max(1u, lines) * ROW : 0, w, shelf) : take(corners, indices, kind == SQUARES ? rows : 0, wide, shelf); if (to == ~size_t(0) || !fits(to)) return false; }      // one that is larger than a slab gets one of its own
+    Slab& q = of[to]; if (np && t0) { const uint32_t p0 = t0 * ROW; Corner16* c = reinterpret_cast<Corner16*>(m.v.data()); for (uint32_t k = 0; k < nv; k++) { const uint32_t r = (uint32_t(c[k].row) | (c[k].u & 15) << 16 | (c[k].v & 15) << 20) + p0; c[k].row = uint16_t(r); c[k].u = (c[k].u & ~15u) | (r >> 16 & 15); c[k].v = (c[k].v & ~15u) | (r >> 20 & 15); } }
+    const int c = perCorner(kind); glBindVertexArray(0); glBindBuffer(GL_ARRAY_BUFFER, q.vb); glBufferSubData(GL_ARRAY_BUFFER, GLintptr(v0) * c, GLsizeiptr(nv) * c, m.v.data()); if (q.eb && m.sides) { glBindBuffer(GL_ARRAY_BUFFER, q.eb); glBufferSubData(GL_ARRAY_BUFFER, GLintptr(v0) * 8, GLsizeiptr(nv) * 8, m.sides); }
+    if (np) { m.table.resize(size_t(lines) * ROW * 4); glActiveTexture(GL_TEXTURE0 + TABLE); glBindTexture(GL_TEXTURE_2D, q.table); glTexSubImage2D(GL_TEXTURE_2D, 0, 0, GLint(t0), ROW, GLsizei(lines), GL_RGBA_INTEGER, GL_UNSIGNED_INT, m.table.data()); glActiveTexture(GL_TEXTURE0); }
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, q.ib); if (q.wide) { static std::vector<uint32_t> t; t.resize(ni); for (uint32_t k = 0; k < ni; k++) t[k] = i[k] + v0; glBufferSubData(GL_ELEMENT_ARRAY_BUFFER, GLintptr(i0) * 4, GLsizeiptr(ni) * 4, t.data()); } else { static std::vector<uint16_t> t; t.resize(ni); for (uint32_t k = 0; k < ni; k++) t[k] = uint16_t(i[k] + v0); glBufferSubData(GL_ELEMENT_ARRAY_BUFFER, GLintptr(i0) * 2, GLsizeiptr(ni) * 2, t.data()); } glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
+    s = {uint32_t(to) << PLACE | i0, ni, v0, nv, t0, lines}; q.used += nv; held += size_t(nv) * size_t(c + (q.eb ? 8 : 0)) + size_t(ni) * (q.wide ? 4 : 2) + size_t(lines) * ROW * 16; return true;
+}
+int Slabs::sparse() const {
+    int best = -1; float least = .62f; for (size_t k = 0; k < of.size(); k++) { const Slab& s = of[k]; if (!s.vao || s.nv != corners && s.nv != 65536) continue; const float full = float(s.used) / float(s.nv); if (full >= least) continue; uint64_t room = 0; for (size_t j = 0; j < of.size(); j++) if (j != k && of[j].vao && of[j].shelf == s.shelf && of[j].nv == s.nv) room += of[j].nv - of[j].used; if (room > uint64_t(s.used) + s.nv / 4) least = full, best = int(k); } return best; }
+void Slabs::drop(Spot& s) {
+    if (!s.in()) return; const size_t k = slabOf(s.at); Slab& q = of[k]; held -= size_t(s.nv) * size_t(perCorner(kind) + (q.eb ? 8 : 0)) + size_t(s.ni) * (q.wide ? 4 : 2) + size_t(s.np) * ROW * 16; q.v.give(s.v0, s.nv); q.i.give(placeOf(s.at), s.ni); q.t.give(s.p0, s.np); q.used -= s.nv; s = {}; if (!q.used) give(k); }
+void Slabs::draw(const std::vector<uint32_t>& first, const std::vector<GLsizei>& n) {
+    static std::vector<uint32_t> from; static std::vector<GLsizei> cnt; static std::vector<const void*> at; from.assign(of.size() + 1, 0); for (uint32_t f : first) if (slabOf(f) < of.size()) from[slabOf(f) + 1]++; for (size_t k = 1; k < from.size(); k++) from[k] += from[k - 1]; cnt.resize(first.size()); at.resize(first.size());
+    { static std::vector<uint32_t> to; to.assign(from.begin(), from.end()); for (size_t k = 0; k < first.size(); k++) if (const size_t s = slabOf(first[k]); s < of.size()) { const uint32_t q = to[s]++; cnt[q] = n[k]; at[q] = (const void*)(size_t(placeOf(first[k])) * size(s)); } }
+    for (size_t s = 0; s < of.size(); s++) { const uint32_t a = from[s], b = from[s + 1]; if (a == b || !of[s].vao) continue; bind(s);
+#ifdef __EMSCRIPTEN__
+        if (gCan.multi && b - a > 1) glMultiDrawElementsWEBGL(GL_TRIANGLES, &cnt[a], type(s), &at[a], GLsizei(b - a)); else for (uint32_t k = a; k < b; k++) glDrawElements(GL_TRIANGLES, cnt[k], type(s), at[k]);
+#else
+        glMultiDrawElements(GL_TRIANGLES, &cnt[a], type(s), &at[a], GLsizei(b - a));
+#endif
+    }
+}

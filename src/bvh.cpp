@@ -37,12 +37,33 @@ void Bvh::build(const std::vector<vec3>& v, const std::vector<uint32_t>& ids, ui
 }
 static inline float slab(const Bvh::Node& n, vec3 o, vec3 inv, float tm) { float a = (n.lo.x - o.x) * inv.x, b = (n.hi.x - o.x) * inv.x, c = (n.lo.y - o.y) * inv.y, d = (n.hi.y - o.y) * inv.y, e = (n.lo.z - o.z) * inv.z, f = (n.hi.z - o.z) * inv.z; float t0 = std::max(std::max(std::min(a, b), std::min(c, d)), std::max(std::min(e, f), 0.f)), t1 = std::min(std::min(std::max(a, b), std::max(c, d)), std::min(std::max(e, f), tm)); return t0 <= t1 ? t0 : 1e30f; }
 static inline bool hitTri(const Bvh::Tri& t, vec3 o, vec3 d, float tm, float& out, float& det) { vec3 p = cross(d, t.e2); det = dot(t.e1, p); if (std::fabs(det) < 1e-12f) return false; float iv = 1 / det; vec3 s = o - t.a; float u = dot(s, p) * iv; if (u < 0 || u > 1) return false; vec3 q = cross(s, t.e1); float v = dot(d, q) * iv; if (v < 0 || u + v > 1) return false; out = dot(t.e2, q) * iv; return out > 1e-4f && out < tm; }
+static vec3 inverse(vec3 d) { return {1 / (std::fabs(d.x) < 1e-9f ? 1e-9f : d.x), 1 / (std::fabs(d.y) < 1e-9f ? 1e-9f : d.y), 1 / (std::fabs(d.z) < 1e-9f ? 1e-9f : d.z)}; }
+template <class N, class T> static bool nearest(size_t many, N node, T tri, vec3 o, vec3 d, vec3 inv, Bvh::Hit& h) {
+    if (!many || slab(node(0), o, inv, h.t) > 1e29f) return false; bool any = false; uint32_t st[64]; int s = 0; uint32_t c = 0;
+    while (true) { const Bvh::Node& n = node(c); if (n.count) { for (uint32_t i = n.first; i < n.first + n.count; i++) { float t, det; const Bvh::Tri& q = tri(i); if (hitTri(q, o, d, h.t, t, det)) { h.t = t; h.id = q.id; h.back = det < 0; h.n = cross(q.e1, q.e2); any = true; } } } else { float a = slab(node(n.first), o, inv, h.t), b = slab(node(n.first + 1), o, inv, h.t); uint32_t x = n.first, y = n.first + 1; if (b < a) { std::swap(a, b); std::swap(x, y); } if (a < 1e29f) { if (b < 1e29f && s < 63) st[s++] = y; c = x; continue; } } if (!s) break; c = st[--s]; }
+    return any;
+}
+template <class N, class T> static bool hidden(size_t many, N node, T tri, vec3 o, vec3 d, vec3 inv, float tm) {
+    if (!many) return false; uint32_t st[64]; int s = 0; st[s++] = 0;
+    while (s) { const Bvh::Node& n = node(st[--s]); if (slab(n, o, inv, tm) > 1e29f) continue; if (n.count) { for (uint32_t i = n.first; i < n.first + n.count; i++) { float t, det; if (hitTri(tri(i), o, d, tm, t, det)) return true; } } else if (s < 62) { st[s++] = n.first; st[s++] = n.first + 1; } } return false;
+}
 bool Bvh::trace(vec3 o, vec3 d, float tm, Hit& h) const {
-    if (nodes.empty()) return false; h.t = tm; bool any = false; vec3 inv{1 / (std::fabs(d.x) < 1e-9f ? 1e-9f : d.x), 1 / (std::fabs(d.y) < 1e-9f ? 1e-9f : d.y), 1 / (std::fabs(d.z) < 1e-9f ? 1e-9f : d.z)}; uint32_t st[64]; int s = 0; uint32_t c = 0; if (slab(nodes[0], o, inv, tm) > 1e29f) return false;
-    while (true) { const Node& n = nodes[c]; if (n.count) { for (uint32_t i = n.first; i < n.first + n.count; i++) { float t, det; if (hitTri(tris[i], o, d, h.t, t, det)) { h.t = t; h.id = tris[i].id; h.back = det < 0; h.n = cross(tris[i].e1, tris[i].e2); any = true; } } } else { float a = slab(nodes[n.first], o, inv, h.t), b = slab(nodes[n.first + 1], o, inv, h.t); uint32_t x = n.first, y = n.first + 1; if (b < a) { std::swap(a, b); std::swap(x, y); } if (a < 1e29f) { if (b < 1e29f && s < 63) st[s++] = y; c = x; continue; } } if (!s) break; c = st[--s]; }
-    if (any) h.n = normalize(h.n); return any;
+    if (empty()) return false; h.t = tm; const vec3 inv = inverse(d); bool any = nearest(nodes.size(), [&](uint32_t k) -> const Node& { return nodes[k]; }, [&](uint32_t k) -> const Tri& { return tris[k]; }, o, d, inv, h);
+    for (auto& l : light) any |= nearest(l.knots.size(), [&](uint32_t k) { return l.node(k); }, [&](uint32_t k) { return l.tri(k); }, o, d, inv, h); if (any) h.n = normalize(h.n); return any;
 }
 bool Bvh::occluded(vec3 o, vec3 d, float tm) const {
-    if (nodes.empty()) return false; vec3 inv{1 / (std::fabs(d.x) < 1e-9f ? 1e-9f : d.x), 1 / (std::fabs(d.y) < 1e-9f ? 1e-9f : d.y), 1 / (std::fabs(d.z) < 1e-9f ? 1e-9f : d.z)}; uint32_t st[64]; int s = 0; st[s++] = 0;
-    while (s) { const Node& n = nodes[st[--s]]; if (slab(n, o, inv, tm) > 1e29f) continue; if (n.count) { for (uint32_t i = n.first; i < n.first + n.count; i++) { float t, det; if (hitTri(tris[i], o, d, tm, t, det)) return true; } } else if (s < 62) { st[s++] = n.first; st[s++] = n.first + 1; } } return false;
+    const vec3 inv = inverse(d); if (hidden(nodes.size(), [&](uint32_t k) -> const Node& { return nodes[k]; }, [&](uint32_t k) -> const Tri& { return tris[k]; }, o, d, inv, tm)) return true;
+    for (auto& l : light) if (hidden(l.knots.size(), [&](uint32_t k) { return l.node(k); }, [&](uint32_t k) { return l.tri(k); }, o, d, inv, tm)) return true; return false;
+}
+size_t Bvh::bytes() const { size_t n = nodes.size() * sizeof(Node) + tris.size() * sizeof(Tri); for (auto& l : light) n += l.knots.size() * sizeof(Light::Knot) + l.places.size() * 8 + l.of.size() * 4; return n; }
+size_t Bvh::many() const { size_t n = tris.size(); for (auto& l : light) n += l.of.size() / 3; return n; }
+bool Bvh::Light::make(const std::vector<int32_t>& p, float steps, std::vector<uint32_t>& i, const std::vector<uint8_t>& id, const std::vector<uint32_t>& first, const std::vector<uint8_t>& count) {
+    const size_t np = p.size() / 3, nn = first.size(), nt = id.size(); if (!nn || np >= 1u << 24 || nn >= 1u << 28 || nt >= 1u << 28 || i.size() != nt * 3) return false; unit = 1 / steps; places.resize(np);
+    for (size_t k = 0; k < np; k++) { const int64_t x = int64_t(p[k * 3]) + (1 << 21), y = int64_t(p[k * 3 + 1]) + (1 << 21), z = int64_t(p[k * 3 + 2]) + (1 << 19); if (x < 0 || y < 0 || z < 0 || x >= 1 << 22 || y >= 1 << 22 || z >= 1 << 20) return false; places[k] = uint64_t(x) | uint64_t(y) << 22 | uint64_t(z) << 44; }
+    of.swap(i); auto no = [&] { i.swap(of); return false; };
+    // the boxes again, from the foot upwards, for every knot stands before its children: first in steps, then as shares of the whole
+    std::vector<std::array<int32_t, 6>> box(nn); for (size_t k = nn; k-- > 0;) { auto& b = box[k]; b = {INT32_MAX, INT32_MAX, INT32_MAX, INT32_MIN, INT32_MIN, INT32_MIN}; if (count[k] > 15) return no(); if (count[k]) { for (size_t t = first[k]; t < size_t(first[k]) + count[k] && t < nt; t++) for (int c = 0; c < 3; c++) { const uint32_t q = of[t * 3 + size_t(c)]; if (q >= np) return no(); for (int j = 0; j < 3; j++) b[size_t(j)] = std::min(b[size_t(j)], p[size_t(q) * 3 + size_t(j)]), b[size_t(j) + 3] = std::max(b[size_t(j) + 3], p[size_t(q) * 3 + size_t(j)]); } }
+        else for (size_t c = first[k]; c < size_t(first[k]) + 2; c++) { if (c >= nn || c <= k) return no(); for (size_t j = 0; j < 3; j++) b[j] = std::min(b[j], box[c][j]), b[j + 3] = std::max(b[j + 3], box[c][j + 3]); } }
+    float* o = &base.x; float* s = &step.x; for (int j = 0; j < 3; j++) { const float wide = float(std::max<int64_t>(1, int64_t(box[0][size_t(j) + 3]) - box[0][size_t(j)])) * unit; s[j] = wide * 1.0002f / 65533; o[j] = float(box[0][size_t(j)]) * unit - s[j] * 1.5f; }
+    knots.resize(nn); for (size_t k = 0; k < nn; k++) { auto& q = knots[k]; for (int j = 0; j < 3; j++) { q.lo[j] = uint16_t(clampf(std::floor((float(box[k][size_t(j)]) * unit - o[j]) / s[j] - .02f), 0, 65535)); q.hi[j] = uint16_t(clampf(std::ceil((float(box[k][size_t(j) + 3]) * unit - o[j]) / s[j] + .02f), 0, 65535)); } q.first = first[k] << 4 | count[k]; } for (size_t k = 0; k < nt; k++) of[k * 3] |= uint32_t(id[k]) << 24; return true;
 }

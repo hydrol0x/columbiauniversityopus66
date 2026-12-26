@@ -22,12 +22,13 @@
 Switch gSwitch[SW_COUNT] = {{"wedge", "nearest shadow map: only what can shade the view", 1}, {"farshade", "shadow maps: versions for the distance they serve", 0}, {"strips", "shadow maps: moved in steps of 16 texels", 0}, {"slim", "shadow maps: a corner once for all that share its place", 0}, {"blockers", "what near walls and ground hide is left out", 0}, {"twin", "two sets of pictures to draw into, by turns", 0}, {"skyline", "the city beyond the near blocks (put out: nothing stands there)", 1}, {"nearfirst", "trees and leaves: the near ones drawn first", 0}, {"order", "things: triangles in the order in which neighbours share corners", 0}, {"runs", "still world: each piece beyond 200 m is asked whether buildings hide it, not only its square of 64 m", 0}, {"coarse", "plainer versions of trees and things from two thirds of the usual distance on", 0},
     {"seen", "what no eye can see from this square of 16 m is left out (sight.cpp)", 1}, {"distant", "far squares of the still world, with the parts on them, as one coarse mesh (distant.cpp)", 1}, {"plants", "far trees and shrubs as pictures (plants.cpp)", 1}, {"kept", "shadow maps kept round the walker, what moves in a map of its own", 1}, {"slimtaa", "tiers 0 and 1: the picture is put together from fewer neighbours", 1}};
 bool setSwitch(const char* name, int on) { for (auto& s : gSwitch) if (!strcmp(s.name, name)) { s.on = on; return true; } return false; }
-void Renderer::drawRuns(Runs& r) {      // pieces of static geometry
-    long n = 0; for (GLsizei c : r.n) n += c / 3; gMeter.draws += long(r.n.size()); gMeter.tris += n;
+void Renderer::drawRuns(Runs& r, Slabs* of) {      // pieces of static geometry
+    long n = 0; for (GLsizei c : r.n) n += c / 3; gMeter.draws += long(r.n.size()); gMeter.tris += n; if (of) { of->draw(r.at, r.n); r.clear(); return; }
+    static std::vector<const void*> at; at.resize(r.at.size()); for (size_t k = 0; k < at.size(); k++) at[k] = (const void*)(size_t(r.at[k]) * 4);
 #ifdef __EMSCRIPTEN__
-    if (gCan.multi && r.n.size() > 1) glMultiDrawElementsWEBGL(GL_TRIANGLES, r.n.data(), GL_UNSIGNED_INT, r.at.data(), GLsizei(r.n.size())); else for (size_t k = 0; k < r.n.size(); k++) glDrawElements(GL_TRIANGLES, r.n[k], GL_UNSIGNED_INT, r.at[k]);
+    if (gCan.multi && r.n.size() > 1) glMultiDrawElementsWEBGL(GL_TRIANGLES, r.n.data(), GL_UNSIGNED_INT, at.data(), GLsizei(r.n.size())); else for (size_t k = 0; k < r.n.size(); k++) glDrawElements(GL_TRIANGLES, r.n[k], GL_UNSIGNED_INT, at[k]);
 #else
-    if (!r.n.empty()) glMultiDrawElements(GL_TRIANGLES, r.n.data(), GL_UNSIGNED_INT, r.at.data(), GLsizei(r.n.size()));
+    if (!r.n.empty()) glMultiDrawElements(GL_TRIANGLES, r.n.data(), GL_UNSIGNED_INT, at.data(), GLsizei(r.n.size()));
 #endif
     r.clear();
 }
@@ -59,7 +60,7 @@ void Renderer::choose(std::vector<Pick>& out, const vec4 pl[6], vec3 eye, float 
 void Renderer::arrange(List& l, const std::vector<Pick>& from, const vec4* pl, const vec3* eye) const {
     if (pl) { l.pick.clear(); for (auto& p : from) { if (!seen(pl, p.r->lo, p.r->hi, 4)) continue; if (whole || pg[p.proto].count[p.lod] / 3 * p.n < 1500 || p.n > 4096) { l.pick.push_back(p); continue; }
         for (uint32_t j = p.first; j < p.first + p.n; j++) { const Inst& i = world->inst[p.proto][j]; const float R = reach(p.proto, i); if (!seen(pl, i.p - vec3{R, R, R}, i.p + vec3{R, R, R}, 4)) continue; auto& o = l.pick; if (!o.empty() && o.back().proto == p.proto && o.back().lod == p.lod && o.back().first + o.back().n == j) o.back().n++; else o.push_back({p.proto, p.lod, p.r, j, 1, p.mesh}); } } }
-    static const int turn[4] = {0, 2, 3, 1}; auto key = [&](const Pick& p) { return uint64_t(turn[kindP[p.proto] & 3]) << 40 | uint64_t(kindP[p.proto] >> 2) << 36 | uint64_t(p.as()) << 8 | uint64_t(p.lod); }; std::stable_sort(l.pick.begin(), l.pick.end(), [&](const Pick& a, const Pick& b) { return key(a) < key(b); });
+    static const int turn[4] = {0, 2, 3, 1}; auto key = [&](const Pick& p) { return uint64_t(turn[kindP[p.proto] & 3]) << 46 | uint64_t(kindP[p.proto] >> 2) << 42 | (meshes ? uint64_t(Slabs::slabOf(pg[p.as()].first[p.lod])) << 30 : 0) /* what lies in one slab is drawn in one call */ | uint64_t(p.as()) << 8 | uint64_t(p.lod); }; std::stable_sort(l.pick.begin(), l.pick.end(), [&](const Pick& a, const Pick& b) { return key(a) < key(b); });
     if (eye && sw(SW_NEARFIRST)) {      // crowns hide crowns: of trees and leaves the near copies are drawn first, and the things whose nearest copy is nearer before the others
         struct Run { size_t a, b; int d, turn; }; static thread_local std::vector<Run> R; static thread_local std::vector<uint8_t> band; static thread_local std::vector<Pick> out; R.clear(); out.resize(l.pick.size()); band.resize(l.pick.size());      // kept from frame to frame: only this list comes here
         auto step = [&](const Pick& p) { vec3 d; if (p.n == 1) d = world->inst[p.proto][p.first].p - *eye; else for (int k = 0; k < 3; k++) (&d.x)[k] = std::max({(&p.r->lo.x)[k] - (&eye->x)[k], (&eye->x)[k] - (&p.r->hi.x)[k], 0.f}); return uint8_t(std::min(63.f, 2.9f * std::sqrt(std::sqrt(dot(d, d))))); };      // 64 steps, fine near by and coarse far off, so that counting does instead of sorting
@@ -72,6 +73,7 @@ void Renderer::arrange(List& l, const std::vector<Pick>& from, const vec4* pl, c
 }
 // The copies in a picture instead of a buffer (gbuffer.vert, INSTMAP): in browsers; natively with INSTMAP=1, for trying. Three pictures by turns, so that none is filled while the frame before still reads it.
 bool instMap() {
+    if (gPacked) return true;      // what a cooked world has packed is only read this way
 #ifdef __EMSCRIPTEN__
     return true;
 #else
@@ -84,7 +86,7 @@ void Renderer::send(List** l, size_t n, GLuint& to) {      // the copies of all 
     if (instMap()) {
         uint32_t at = 0, nd = 0; for (size_t k = 0; k < n; k++) { for (auto& d : l[k]->draws) d.first += at; at += l[k]->n; nd += uint32_t(l[k]->draws.size()); } if (!at) return; InstMap& M = gInst[&to == &dynPic]; M.turn = (M.turn + 1) % 3; const uint32_t rows = (at + IN_ROW - 1) / IN_ROW, all = rows + (nd + WIDE - 1) / WIDE; gTexels.resize(size_t(all) * WIDE * 4);
         for (size_t k = 0; k < n; k++) { auto& L = *l[k]; L.buf = M.tex[M.turn]; if (L.draws.empty()) continue; uint32_t i = L.draws[0].first; for (auto& p : L.pick) { const Inst* s = &world->inst[p.proto][p.first]; for (uint32_t q = 0; q < p.n; q++, i++) memcpy(&gTexels[(size_t(i / IN_ROW) * WIDE + i % IN_ROW * 3) * 4], s + q, sizeof(Inst)); } }
-        uint32_t t = rows * WIDE; for (size_t k = 0; k < n; k++) { l[k]->table = t; for (auto& d : l[k]->draws) gTexels[size_t(t++) * 4] = d.first; }
+        uint32_t t = rows * WIDE; for (size_t k = 0; k < n; k++) { l[k]->table = t; for (auto& d : l[k]->draws) { uint32_t* q = &gTexels[size_t(t++) * 4]; q[0] = d.first; if (meshes) { const auto& S = pg[size_t(d.proto)].seat[d.lod]; q[0] |= S.s << 28; memcpy(q + 1, S.o, 12); } } }
         GLuint& tex = M.tex[M.turn]; uint32_t& high = M.high[M.turn]; glActiveTexture(GL_TEXTURE0 + 11); if (!tex) { glGenTextures(1, &tex); glBindTexture(GL_TEXTURE_2D, tex); for (GLenum p : {GL_TEXTURE_MIN_FILTER, GL_TEXTURE_MAG_FILTER}) glTexParameteri(GL_TEXTURE_2D, p, GL_NEAREST); } else glBindTexture(GL_TEXTURE_2D, tex);
         if (all > high) { high = all + all / 4 + 8; glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA32UI, WIDE, GLsizei(high), 0, GL_RGBA_INTEGER, GL_UNSIGNED_INT, nullptr); } glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, WIDE, GLsizei(all), GL_RGBA_INTEGER, GL_UNSIGNED_INT, gTexels.data()); for (size_t k = 0; k < n; k++) l[k]->buf = tex; return;
     }
@@ -124,15 +126,16 @@ void Renderer::drawInst(List& list, Prog* kinds, const std::function<void(Prog&)
     static bool dbg = getenv("DRAWSTATS"); static const bool all = dbg && !strcmp(getenv("DRAWSTATS"), "all"); if (dbg) { std::vector<std::pair<size_t, std::string>> q; for (auto& d : draws) q.push_back({size_t(pg[d.proto].count[d.lod] / 3) * d.count, world->protos[d.proto].name + " lod " + std::to_string(d.lod) + "/" + std::to_string(world->protos[d.proto].nlod) + " x " + std::to_string(d.count)}); std::sort(q.rbegin(), q.rend()); if (all) fprintf(stderr, "list: %s\n", kinds == pShI ? "shadow" : "view"); for (size_t k = 0; k < q.size() && (all || k < 14); k++) fprintf(stderr, "%9zu %s\n", q[k].first, q[k].second.c_str()); dbg = all; }      // DRAWSTATS=all: every list of every picture
     if (instMap() && !draws.empty()) {
         static bool shut = false; if (!shut) { shut = true; for (GLuint v : {vaoP, vaoQ}) if (v) { glBindVertexArray(v); for (GLuint k = 5; k < 9; k++) glDisableVertexAttribArray(k); } }      // the copies come from the picture
-        glBindVertexArray(kinds == pShI && vaoQ && sw(SW_SLIM) ? vaoQ : vaoP); const uint32_t table = list.table; static std::vector<GLsizei> cnt, many; static std::vector<const void*> from; GLint uf = -1;
+        if (!meshes) glBindVertexArray(kinds == pShI && vaoQ && sw(SW_SLIM) ? vaoQ : vaoP); const uint32_t table = list.table; static std::vector<GLsizei> cnt, many; static std::vector<const void*> from; GLint uf = -1, us = -1; size_t in = ~size_t(0); GLenum type = GL_UNSIGNED_INT; auto slab = [&](const Draw& d) { return meshes ? size_t(Slabs::slabOf(pg[size_t(d.proto)].first[d.lod])) : 0; };
         for (size_t a = 0, b; a < draws.size(); a = b) {
-            const int kind = sortOf(kinds, size_t(draws[a].proto)); Prog& p = kinds[kind]; if (kind != now) { now = kind; glUseProgram(p.id); ready(p); bind(11, GL_TEXTURE_2D, list.buf, p, "uInst"); uf = p.u("uFirst"); if (kind == 2) { auto& t = leafTable(); glUniform4fv(p.u("uLeafT"), int(t.size()), &t[0].x); glUniform4uiv(p.u("uSpray"), 14, kSprayQuads[0]); } }
+            const int kind = sortOf(kinds, size_t(draws[a].proto)); Prog& p = kinds[kind]; if (kind != now) { now = kind; glUseProgram(p.id); ready(p); bind(11, GL_TEXTURE_2D, list.buf, p, "uInst"); uf = p.u("uFirst"); us = meshes ? p.u("uSeat") : -1; if (kind == 2) { auto& t = leafTable(); glUniform4fv(p.u("uLeafT"), int(t.size()), &t[0].x); glUniform4uiv(p.u("uSpray"), 14, kSprayQuads[0]); } }
+            const size_t s = slab(draws[a]); if (meshes && s != in) { in = s; meshes->bind(s); type = meshes->type(s); }
             const bool tree = world->protos[size_t(draws[a].proto)].tree; tree ? glEnable(GL_CULL_FACE) : glDisable(GL_CULL_FACE); cnt.clear(); many.clear(); from.clear();
-            for (b = a; b < draws.size() && sortOf(kinds, size_t(draws[b].proto)) == kind && world->protos[size_t(draws[b].proto)].tree == tree; b++) { auto& d = draws[b]; const GLsizei c = GLsizei(pg[d.proto].count[d.lod]); cnt.push_back(c); many.push_back(GLsizei(d.count)); from.push_back((const void*)((size_t(pg[d.proto].first[d.lod]) + (sw(SW_ORDER) ? ordered : 0)) * 4)); stats[1]++; stats[2] += c / 3 * int(d.count); gMeter.draws++; gMeter.tris += long(c / 3) * d.count; }
+            for (b = a; b < draws.size() && sortOf(kinds, size_t(draws[b].proto)) == kind && world->protos[size_t(draws[b].proto)].tree == tree && slab(draws[b]) == s; b++) { auto& d = draws[b]; const GLsizei c = GLsizei(pg[d.proto].count[d.lod]); cnt.push_back(c); many.push_back(GLsizei(d.count)); from.push_back(meshes ? (const void*)(size_t(Slabs::placeOf(pg[d.proto].first[d.lod])) * meshes->size(s)) : (const void*)((size_t(pg[d.proto].first[d.lod]) + (sw(SW_ORDER) ? ordered : 0)) * 4)); stats[1]++; stats[2] += c / 3 * int(d.count); gMeter.draws++; gMeter.tris += long(c / 3) * d.count; }
 #ifdef __EMSCRIPTEN__
-            if (gCan.multi && kind != 3) { glUniform1i(uf, int(table + a)); glMultiDrawElementsInstancedWEBGL(GL_TRIANGLES, cnt.data(), GL_UNSIGNED_INT, from.data(), many.data(), GLsizei(cnt.size())); continue; }
+            if (gCan.multi && kind != 3) { glUniform1i(uf, int(table + a)); glMultiDrawElementsInstancedWEBGL(GL_TRIANGLES, cnt.data(), type, from.data(), many.data(), GLsizei(cnt.size())); continue; }
 #endif
-            const GLint uc = kind == 3 ? p.u("uCar") : -1; for (size_t k = 0; k < cnt.size(); k++) { auto& d = draws[a + k]; if (uc >= 0) glUniform1i(uc, world->protos[size_t(d.proto)].vehicle); glUniform1i(uf, int(d.first)); glDrawElementsInstanced(GL_TRIANGLES, cnt[k], GL_UNSIGNED_INT, from[k], many[k]); } }
+            const GLint uc = kind == 3 ? p.u("uCar") : -1; for (size_t k = 0; k < cnt.size(); k++) { auto& d = draws[a + k]; if (uc >= 0) glUniform1i(uc, world->protos[size_t(d.proto)].vehicle); if (us >= 0) { const auto& S = pg[size_t(d.proto)].seat[d.lod]; glUniform4i(us, int(S.s << 28), S.o[0], S.o[1], S.o[2]); } glUniform1i(uf, int(d.first)); glDrawElementsInstanced(GL_TRIANGLES, cnt[k], type, from[k], many[k]); } }
         glEnable(GL_CULL_FACE); (void)table; return;
     }
     if (draws.empty()) return; glBindVertexArray(kinds == pShI && vaoQ && sw(SW_SLIM) ? vaoQ : vaoP); glBindBuffer(GL_ARRAY_BUFFER, list.buf); GLint uc = -1; int cull = 1; glEnable(GL_CULL_FACE);

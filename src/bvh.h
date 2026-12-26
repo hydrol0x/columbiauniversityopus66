@@ -6,12 +6,26 @@ struct Bvh {
     struct Tri { vec3 a, e1, e2; uint32_t id; };
     struct Hit { float t = 1e30f; uint32_t id = 0; vec3 n; bool back = false; };
     std::vector<Node> nodes; std::vector<Tri> tris;
+    // A finished tree in less than half the room, for a cooked world (walkArk in cook.cpp): places as whole steps, each once, boxes in 65535ths of the whole, rounded outwards. Such trees stand side by side, and beside the one above
+    struct Light {
+        struct Knot { uint16_t lo[3], hi[3]; uint32_t first; };                  // first: sixteen times the number of the first triangle or child, and how many triangles, 0 for a knot with two children
+        vec3 base, step; float unit = 1; std::vector<Knot> knots; std::vector<uint64_t> places /* 22 bits each along x and y, 20 of height, in units */; std::vector<uint32_t> of /* three for each triangle; the highest eight bits of the first say what it is made of */;
+        Node node(uint32_t k) const { const Knot& q = knots[k]; return {{base.x + step.x * q.lo[0], base.y + step.y * q.lo[1], base.z + step.z * q.lo[2]}, q.first >> 4, {base.x + step.x * q.hi[0], base.y + step.y * q.hi[1], base.z + step.z * q.hi[2]}, q.first & 15}; }
+        vec3 place(uint32_t k) const { const uint64_t q = places[k]; return {float(int32_t(q & 0x3fffff) - (1 << 21)) * unit, float(int32_t(q >> 22 & 0x3fffff) - (1 << 21)) * unit, float(int32_t(q >> 44) - (1 << 19)) * unit}; }
+        Tri tri(uint32_t k) const { const uint32_t* q = &of[size_t(k) * 3]; const vec3 a = place(q[0] & 0xffffff); return {a, place(q[1]) - a, place(q[2]) - a, q[0] >> 24}; }
+        bool make(const std::vector<int32_t>& p /* three for each place */, float steps, std::vector<uint32_t>& i, const std::vector<uint8_t>& id, const std::vector<uint32_t>& first, const std::vector<uint8_t>& count);      // false: it does not fit
+    }; std::vector<Light> light;
+    bool empty() const { return nodes.empty() && light.empty(); } size_t bytes() const; size_t many() const;
     void build(const std::vector<vec3>& v, const std::vector<uint32_t>& ids, uint32_t leaf = 3, std::vector<uint32_t>* order = nullptr);  // three vertices per triangle; so many of them share a box. order: which triangle of v stands where
     void fill(const std::vector<vec3>& v, const std::vector<uint32_t>& ids, const std::vector<uint32_t>& order);      // triangles and boxes, when only the tree itself stands (first and count of the nodes) and the order: the end of build(), and all that a kept one needs (player.cpp)
     bool trace(vec3 o, vec3 d, float tmax, Hit& h) const;                      // closest hit
     bool occluded(vec3 o, vec3 d, float tmax) const;
     template <class F> void query(vec3 lo, vec3 hi, F fn) const {
-        if (nodes.empty()) return; uint32_t st[64]; int s = 0; st[s++] = 0;
-        while (s) { const Node& n = nodes[st[--s]]; if (n.lo.x > hi.x || n.hi.x < lo.x || n.lo.y > hi.y || n.hi.y < lo.y || n.lo.z > hi.z || n.hi.z < lo.z) continue; if (n.count) { for (uint32_t i = n.first; i < n.first + n.count; i++) fn(tris[i]); } else { st[s++] = n.first; st[s++] = n.first + 1; } }
+        for (auto& l : light) walk(l.knots.size(), [&](uint32_t k) { return l.node(k); }, [&](uint32_t k) { return l.tri(k); }, lo, hi, fn);
+        walk(nodes.size(), [&](uint32_t k) -> const Node& { return nodes[k]; }, [&](uint32_t k) -> const Tri& { return tris[k]; }, lo, hi, fn); }
+private:
+    template <class N, class T, class F> static void walk(size_t many, N node, T tri, vec3 lo, vec3 hi, F& fn) {
+        if (!many) return; uint32_t st[64]; int s = 0; st[s++] = 0;
+        while (s) { const Node& n = node(st[--s]); if (n.lo.x > hi.x || n.hi.x < lo.x || n.lo.y > hi.y || n.hi.y < lo.y || n.lo.z > hi.z || n.hi.z < lo.z) continue; if (n.count) { for (uint32_t i = n.first; i < n.first + n.count; i++) fn(tri(i)); } else { st[s++] = n.first; st[s++] = n.first + 1; } }
     }
 };

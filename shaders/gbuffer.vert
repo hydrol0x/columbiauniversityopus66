@@ -1,14 +1,34 @@
-#ifdef FARV
-layout(location = 0) in uvec4 aF;      // of the far squares (src/distant.cpp): 4 mm along x and y in a tile of 256 m, 2 mm of height in a storey of 128 m; w: which tile and which storey
-#define aP vec3(vec2(ivec2(aF.w & 63u, aF.w >> 6u & 63u) - ivec2(32, 16)) * 256. + vec2(aF.xy) / 256., float(int(aF.w >> 12u) - 4) * 128. + float(aF.z) / 512.)
-#else
-layout(location = 0) in vec3 aP;
+// The corners of a cooked world lie packed on the card (src/slabs.h); corner() takes them apart, and from there on they are the same numbers as in the full world
+#if defined(GROUND) || defined(CLOSE)
+vec4 slopeOf(uint q) { ivec4 n = ivec4(int(q) << 22, int(q) << 12, int(q) << 2, int(q)) >> ivec4(22, 22, 22, 30); return vec4(max(vec3(n.xyz) / 511., -1.), max(float(n.w), -1.)); }
 #endif
-layout(location = 1) in vec4 aN; layout(location = 2) in vec2 aUV; layout(location = 3) in vec4 aC; layout(location = 4) in vec4 aE;
+#if defined(GROUND) && GROUND > 2
+// Far squares as they throw shadows: places alone, six bits of the last number say which tile along x, six along y, four how high
+layout(location = 0) in uvec4 aF; vec3 aP; const vec4 aN = vec4(0., 0., 1., 0.), aC = vec4(0.), aE = vec4(0.); const vec2 aUV = vec2(0.);
+void corner() { aP = vec3(vec2(ivec2(aF.w & 63u, aF.w >> 6u & 63u) - ivec2(32, 16)) * 256. + vec2(aF.xy) / 256., float(int(aF.w >> 12u) - 4) * 128. + float(aF.z) / 512.); }
+#elif defined(GROUND)
+// Squares of the still world: 1 near by, tiles of 32 m in steps of half a millimetre, 2 the far squares (src/distant.cpp), tiles of 256 m, 128 m high, in steps of 4 and 2 mm. What five corners share stands in a table: colour, spare bytes, slope, tile
+layout(location = 0) in uvec4 aF; layout(location = 1) in uvec2 aT; uniform usampler2D uTable; vec3 aP; vec4 aN, aC, aE; vec2 aUV;
+void corner() {
+    uint r = aF.w | (aT.x & 15u) << 16u | (aT.y & 15u) << 20u; uvec4 q = texelFetch(uTable, ivec2(r & 511u, r >> 9u), 0); ivec3 tile = ivec3(q.w & 1023u, q.w >> 10u & 1023u, q.w >> 20u & 1023u) - 512; const vec3 S = GROUND == 1 ? vec3(1. / 2048.) : vec3(1. / 256., 1. / 256., 1. / 512.);
+    aP = vec3(tile) * (65536. * S) + vec3(aF.xyz) * S; aUV = vec2(ivec2(aT) >> 4) * ((q.x & 0x80000000u) != 0u ? 1. / 256. : 1. / 4096.); aC = vec4(uvec4(q.x, q.x >> 8u, q.x >> 16u, q.x >> 24u & 127u) & 255u) / 255.; aE = vec4(uvec4(q.y, q.y >> 8u, q.y >> 16u, q.y >> 24u) & 255u) / 255.;
+    aN = slopeOf(q.z); }
+#elif defined(CLOSE)
+// Things: steps of 1 / 4096 m from a corner of the mesh (at.yzw), as many times wider as the highest four bits of at.x say; pictures' places in 24 bits
+layout(location = 0) in uvec4 aF; layout(location = 1) in uint aS; layout(location = 2) in uvec2 aT; layout(location = 3) in vec4 aM; layout(location = 4) in vec4 aE; vec3 aP; vec4 aN, aC; vec2 aUV;
+void corner(ivec4 at) {
+    aP = vec3(ivec3(aF.xyz) * ((at.x >> 28 & 15) + 1) + at.yzw) / 4096.; int m = int(aM.a * 255. + .5); uvec2 t = aT | uvec2(aF.w & 255u, aF.w >> 8u) << 16u; aUV = m > 127 ? vec2(t) : vec2(ivec2(t << 8u) >> 8) / 4096.; aC = vec4(aM.rgb, float(m & 127) / 255.); aN = slopeOf(aS); }
+#else
+layout(location = 0) in vec3 aP; layout(location = 1) in vec4 aN; layout(location = 2) in vec2 aUV; layout(location = 3) in vec4 aC; layout(location = 4) in vec4 aE;
+#endif
 // KIND: 0 kit part, 1 tree, 2 foliage cards, 3 vehicle; one program for each, so that none carries the others' code or values
 #ifdef INSTMAP
 // In a browser every call costs, and WebGL cannot begin with the nth copy: so the copies lie in a picture, three texels each (Renderer::send), and one call draws all things of a kind. uFirst: the first copy, or with MULTI where in the picture the first copies of all its draws are listed
-uniform usampler2D uInst; uniform int uFirst; vec4 iP, iS, iC, iE; const int WIDE = 2046;
+uniform usampler2D uInst; uniform int uFirst; vec4 iP, iS, iC, iE;
+#if defined(CLOSE) && !defined(MULTI)
+uniform ivec4 uSeat;      // for corner(); with MULTI it stands beside the number of the first copy
+#endif
+const int WIDE = 2046;
 void copyOf(int i) { ivec2 at = ivec2(i % (WIDE / 3) * 3, i / (WIDE / 3)); iP = uintBitsToFloat(texelFetch(uInst, at, 0)); iS = uintBitsToFloat(texelFetch(uInst, at + ivec2(1, 0), 0)); uvec4 c = texelFetch(uInst, at + ivec2(2, 0), 0); iC = vec4(uvec4(c.x, c.x >> 8, c.x >> 16, c.x >> 24) & 255u) / 255.; iE = vec4(uvec4(c.y, c.y >> 8, c.y >> 16, c.y >> 24) & 255u) / 255.; }
 #elif defined(INST)
 layout(location = 5) in vec4 iP; layout(location = 6) in vec4 iS; layout(location = 7) in vec4 iC; layout(location = 8) in vec4 iE;
@@ -72,10 +92,18 @@ float stirred(vec3 p, vec3 a, float v) {
 void main() {
 #ifdef INSTMAP
   #ifdef MULTI
-    int nth = uFirst + gl_DrawID; copyOf(int(texelFetch(uInst, ivec2(nth % WIDE, nth / WIDE), 0).x) + gl_InstanceID);
+    int nth = uFirst + gl_DrawID; ivec4 at = ivec4(texelFetch(uInst, ivec2(nth % WIDE, nth / WIDE), 0)); copyOf((at.x & 0xfffffff) + gl_InstanceID);
   #else
     copyOf(uFirst + gl_InstanceID);
   #endif
+  #if defined(CLOSE) && defined(MULTI)
+    corner(at);
+  #elif defined(CLOSE)
+    corner(uSeat);
+  #endif
+#endif
+#ifdef GROUND
+    corner();
 #endif
     int mat = int(aC.a * 255. + .5); vec3 p = aP, n = aN.xyz; vec2 uv = aUV; vec4 col = vec4(aC.rgb, 1.); vec3 L = aP; vec4 I = vec4(0); vec4 IC = vec4(1); vec3 ln = n; vec2 yw = vec2(1, 0); float keep = 1., lens = -1.; bool gone = false;
 #ifdef SPRIG

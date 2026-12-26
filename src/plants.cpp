@@ -15,9 +15,8 @@
 #ifdef __EMSCRIPTEN__
 #include <emscripten.h>
 #endif
-void vtxLayout(); bool instMap();
 struct Plants::All {
-    struct Model { std::string name; uint32_t first[3] = {0, 0, 0}, count[3] = {0, 0, 0}; int32_t from = 0 /* the first step that saves anything */; void ark(Ark& a) { a.one(name); a.raw(first, 12); a.raw(count, 12); a.one(from); } }; bool there = false; std::vector<int> of /* prototype: its model, or -1 */; std::vector<uint32_t> mine /* the prototypes that have one */; std::vector<Model> model; std::vector<Renderer::PG> pg; GLuint vao = 0, vb = 0, ib = 0, dyn = 0; Renderer::List list; float from[3] = {1e9f, 1e9f, 1e9f}, bias = 1; std::string later; };
+    struct Model { std::string name; uint32_t first[3] = {0, 0, 0}, count[3] = {0, 0, 0}; int32_t from = 0 /* the first step that saves anything */; void ark(Ark& a) { a.one(name); a.raw(first, 12); a.raw(count, 12); a.one(from); } }; bool there = false; std::vector<int> of /* prototype: its model, or -1 */; std::vector<uint32_t> mine /* the prototypes that have one */; std::vector<Model> model; std::vector<Renderer::PG> pg; std::unique_ptr<Slabs> slabs; GLuint dyn = 0; Renderer::List list; float from[3] = {1e9f, 1e9f, 1e9f}, bias = 1; std::string later; };
 static Plants::All L; static const float PIXEL[3] = {.05f, .12f, .30f}; static const uint32_t MARK = 0x544E4C50, VERSION = 1;
 static bool here([[maybe_unused]] const std::string& f) {      // in a browser the page brings a file when it is first asked for (web/loader.js)
 #ifdef __EMSCRIPTEN__
@@ -29,9 +28,12 @@ static bool here([[maybe_unused]] const std::string& f) {      // in a browser t
 bool Plants::load(Renderer& r, const std::string& file) {
     L.there = false; L.later.clear(); if (r.web && !here(file)) { L.later = file; return false; }      /* nobody waits for it at the start: look() asks again */ Ark a; a.out = false; if (!readFile(file, a.d)) return false; uint32_t mark = 0, version = 0, nv = 0; a(mark, version); if (mark != MARK || version != VERSION) { fprintf(stderr, "%s: not a file of lighter plants of this version\n", file.c_str()); return false; }
     a(L.model, nv); std::vector<Vtx> v(nv); std::vector<uint32_t> i; if (nv) a.corners(v.data(), nv, 1024, 4096, true); a.triangles(i); if (!a.good) { fprintf(stderr, "%s is damaged\n", file.c_str()); return false; }
-    L.of.assign(r.pg.size(), -1); L.mine.clear(); L.pg.assign(r.pg.size(), {}); size_t met = 0; for (size_t k = 0; k < L.model.size(); k++) if (auto it = r.world->protoId.find(L.model[k].name); it != r.world->protoId.end() && size_t(it->second) < r.pg.size()) { const size_t q = size_t(it->second); L.of[q] = int(k); L.mine.push_back(uint32_t(q)); for (int l = 0; l < 3; l++) L.pg[q].first[l] = L.model[k].first[l], L.pg[q].count[l] = L.model[k].count[l]; met++; }
-    if (!L.vao) glGenVertexArrays(1, &L.vao), glGenBuffers(1, &L.vb), glGenBuffers(1, &L.ib); glBindVertexArray(L.vao); glBindBuffer(GL_ARRAY_BUFFER, L.vb); glBufferData(GL_ARRAY_BUFFER, GLsizeiptr(v.size() * 32), v.data(), GL_STATIC_DRAW); vtxLayout(); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, L.ib); glBufferData(GL_ELEMENT_ARRAY_BUFFER, GLsizeiptr(i.size() * 4), i.data(), GL_STATIC_DRAW);
-    for (GLuint k = 5; k < 9; k++) if (!instMap()) { glEnableVertexAttribArray(k); glVertexAttribDivisor(k, 1); } glBindVertexArray(0); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0); fprintf(stderr, "lighter plants: %zu of %zu models, %.1f MB on the card\n", met, L.model.size(), double(v.size() * 32 + i.size() * 4) * 1e-6); return L.there = true;
+    if (L.slabs) L.slabs->clear(); else L.slabs = std::make_unique<Slabs>(Slabs::THINGS, 65536, 131072, 0); std::vector<uint32_t> to(nv, ~0u), t; std::vector<Vtx> q; Slabs::Mesh mesh; L.of.assign(r.pg.size(), -1); L.mine.clear(); L.pg.assign(r.pg.size(), {}); size_t met = 0;
+    for (size_t k = 0; k < L.model.size(); k++) if (auto it = r.world->protoId.find(L.model[k].name); it != r.world->protoId.end() && size_t(it->second) < r.pg.size()) {
+        const size_t p = size_t(it->second); auto &M = L.model[k]; auto& G = L.pg[p]; L.of[p] = int(k); L.mine.push_back(uint32_t(p)); met++;
+        for (int l = 0; l < 3; l++) { if (!M.count[l] || size_t(M.first[l]) + M.count[l] > i.size()) continue; q.clear(); t.clear(); for (uint32_t j = M.first[l]; j < M.first[l] + M.count[l]; j++) { const uint32_t c = i[j]; if (c >= nv) return false; if (to[c] == ~0u) to[c] = uint32_t(q.size()), q.push_back(v[c]); t.push_back(to[c]); } for (uint32_t j = M.first[l]; j < M.first[l] + M.count[l]; j++) to[i[j]] = ~0u;
+            Slabs::things(q.data(), q.size(), mesh); Slabs::Spot at; if (!L.slabs->put(at, mesh, t.data(), uint32_t(t.size()))) return false; G.first[l] = at.at; G.count[l] = at.ni; G.seat[l] = mesh.seat; } }
+    fprintf(stderr, "lighter plants: %zu of %zu models, %.1f MB on the card\n", met, L.model.size(), double(L.slabs->bytes) * 1e-6); return L.there = true;
 }
 bool Plants::on() { return L.there && sw(SW_PLANTS); }
 void Plants::look(Renderer& r, const Camera& c) {      // how wide a pixel is a metre away: from there on each version looks like the model
@@ -48,7 +50,7 @@ void Plants::draw(Renderer& r, const vec4 pl[6], const Camera& c) {
             const float near = boxDist(c.p, g.lo, g.hi); if (!g.on || near <= L.from[least] || near > reach || (ask && !Sight::group(k, uint32_t(e))) || !seen(pl, g.lo, g.hi) || (r.occOn && r.occ.hidden(g.lo, g.hi))) continue;      // the group changes hands as a whole (Renderer::choose), and goes as far as the full world shows it
             for (uint32_t j = g.first; j < g.first + g.on; j++) {      // from then on each plant for itself, one a little sooner than another
                 const Inst& i = W.inst[k][j]; const float e1 = length(i.p - c.p) * (.88f + .12f * hashf(int(i.p.x * 16), int(i.p.y * 16))); const int l = std::max(least, e1 > L.from[2] ? 2 : e1 > L.from[1] ? 1 : 0); if (!L.pg[k].count[l]) continue; if (!out.empty() && out.back().r == &g && out.back().lod == l && out.back().first + out.back().n == j) out.back().n++; else out.push_back({k, l, &g, j, 1}); } } }
-    if (out.empty()) return; r.pg.swap(L.pg); std::swap(r.vaoP, L.vao); r.arrange(L.list, out, nullptr); Renderer::List* one = &L.list; r.send(&one, 1, L.dyn); r.drawInst(L.list, r.pInst[0], [&](Renderer::Prog& p) { r.surface(p, c); }); std::swap(r.vaoP, L.vao); r.pg.swap(L.pg);      // the same lists and programs, only other meshes
+    if (out.empty()) return; r.pg.swap(L.pg); Slabs* const was = r.meshes; r.meshes = L.slabs.get(); r.arrange(L.list, out, nullptr); Renderer::List* one = &L.list; r.send(&one, 1, L.dyn); r.drawInst(L.list, r.pInst[0], [&](Renderer::Prog& p) { r.surface(p, c); }); r.meshes = was; r.pg.swap(L.pg);      // the same lists and programs, only other meshes
 }
 #ifndef __EMSCRIPTEN__
 #include "lookalike.h"

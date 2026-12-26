@@ -1,19 +1,24 @@
-// What of a cooked world (cook.cpp) is not there from the first moment: squares of the still world and things in full come when somebody gets near, everything far from the gate comes while one is walking already.
+// What of a cooked world (cook.cpp) is not there from the first moment. Everything that has corners lies in files of its own: the still world square by square, things in packs of those that stand together. Files come when somebody gets
+// near, and on the card lies of each only what is seen or casts a shadow from here: a version of a thing that no distance asks for any more makes room for others. Everything far from the gate comes while one is walking already.
 #pragma once
 #include <cstdint>
 #include <string>
 #include <utility>
 #include <vector>
 struct Near {
-    static constexpr float MORE[2] = {26, 6}, GATE[2] = {-.5f, -98};                     // so many metres before a square or a pack of things is needed it is asked for; where everybody comes in
-    // a file of its own: a square of 64 m, or some things that stand together. a: its cell; or its things from a to b. fine0, fine1: the runs of the square in full
-    struct Piece { uint32_t nv = 0, ni = 0, v0 = 0, i0 = 0; int a = 0, b = 0, fine0 = 0, fine1 = 0; int in = 0; };
-    struct Shelf { std::vector<Piece> of; uint32_t vRoom = 0, iRoom = 0, vAt = 0, iAt = 0; } square, pack;      // and the room for them behind everything else in the buffers
-    struct Thing { int k = 0, l = 0; uint32_t first = 0, count = 0; float range = 0; }; std::vector<Thing> thing;      // its version l is drawn within `range` metres
-    float reach = 0;                                                             // of the squares
-    static constexpr uint32_t NEVER = ~0u; struct Wait { uint32_t v = 0 /* NEVER: at this distance nothing is drawn, another thing takes over */, i = 0, a = 0, b = 0; }; std::vector<Wait> cell, lod;                         // a cell (runs a to b) or a version of a thing (first index, how many) may be drawn once the buffers hold so many corners and indices
-    uint64_t have[4] = {}; std::vector<uint8_t> fullCell; struct Full { uint32_t first = 0, count = 0; }; std::vector<Full> full;      // what they hold; which cells stand there in full, and where the versions of each thing lie that have come, three for each
-    std::string dir; std::string name(int shelf, size_t k) const { char b[32]; snprintf(b, sizeof b, shelf ? "pack%03d.blk" : "square%03d.blk", int(k)); return b; }
-    struct Spot { float x, y, range; }; std::vector<std::vector<Spot>> spot;      // where the things of a pack stand, to 4 m
-    std::vector<float> away[2];                                                  // metres until a piece is needed
+    static constexpr float MORE[2] = {26, 9}, GATE[2] = {-.5f, -98};                     // so many metres before a square or a version of a thing is needed it is asked for; where everybody comes in
+    // One version of a square of 64 m. light: how it looks from afar, there from the start and for good, where no far square stands for it (distant.h); else it is there in full, for whoever is near. gate: the first picture shows it. from, to: its runs
+    struct Square { uint32_t nv = 0, ni = 0; int32_t cell = 0, from = 0, to = 0; int32_t light = 0, gate = 0; }; std::vector<Square> square; float reach = 0;      // metres round the eye in which squares are there in full
+    // Version l of a thing: where in the file of its pack it lies. always: it is light, or drives about, and stays; it stands in where a finer one has not come yet
+    struct Thing { int32_t k = 0, l = 0, pack = 0, always = 0, gate = 0; uint32_t at = 0, size = 0, nv = 0, ni = 0; }; std::vector<Thing> thing;
+    std::vector<std::pair<int32_t, int32_t>> pack;                               // its things, from and to
+    std::vector<int32_t> serves;                                                 // three for each model: the thing that is drawn at that distance; -1: none, another model takes over
+    std::string dir; static std::string name(int shelf, size_t k) { char b[32]; snprintf(b, sizeof b, shelf ? "pack%03d.blk" : "square%03d.blk", int(k)); return b; }
+    void ark(struct Ark& a);
+    // ---- on this device
+    std::vector<uint8_t> have[2];                                                // squares and things that lie on the card
+    std::vector<int32_t> full, light /* of each cell: its two squares, -1: none */, stands /* of each model: the one that takes over from it farther off, or -1 */, leads /* and the other way round */, heavy /* models of which something comes and goes */;
+    std::vector<double> lent;                                                    // of each thing: until when a picture from another place wants it (pictures.cpp)
+    std::vector<float> away[2];                                                  // metres until each is needed; below zero: it is
+    bool none() const { return square.empty() && thing.empty(); }
 };
