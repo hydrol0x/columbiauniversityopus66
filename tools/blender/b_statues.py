@@ -584,11 +584,14 @@ def evened(G, o, m, long):
             else: i = next(i for i, v in enumerate(p) if v in (x, y, z) and v >= 0); p = p[i:] + p[:i]; out += [(p[0], p[t], p[t + 1]) for t in range(1, len(p) - 1)]
         T = np.array(out, np.int64)
     bpy.data.objects.remove(o); return mesh_obj("bel_0", P, T, m, normals=G.normal(P, 1.2 * G.h))
+def crusted(f):
+    """the figure over the Law School wears a dull mineral crust, no wax: a rough material without metal takes the colours; its sheet is darker than white, hence the factor"""
+    return lambda P, N, A: np.clip(f(P, N, A) * 2.05, 0, 1)
 def bellerophon(shot=None):
-    reset(); GRIDS.clear(); MARK.clear(); G = belle_volume(); GRIDS.append(G); m = mark("BRONZE", 1, painted(belle_colour))
+    reset(); GRIDS.clear(); MARK.clear(); G = belle_volume(); GRIDS.append(G); m = mark("CONCRETE", 1, crusted(belle_colour))
     near = lambda P: np.max([np.clip(1.3 - np.sqrt((((P - A(c)) / A(r)) ** 2).sum(1)), 0, 1) for c, r in (((.95, -2., 2.6), (.9, 1., .9)), ((.95, -1.2, 1.85), (.4, .4, .4)), ((.95, -.35, .1), (.35, .3, .2)))], axis=0)          # head, fist, toes
     L = G.mesh("bel", m, [43000, 11000, 2200], weight=lambda P: near(P) * .7 + .3 * np.clip(.65 - G.normal(P)[:, 1], 0, 1)); L[0] = evened(G, L[0], m, lambda P: np.where(G.normal(P, .05)[:, 1] < .45, .115, .30))
-    ship2("bellerophon", [[o] for o in L], (34, 110, 1e9), comb=lambda P, N, M: np.tile([[45., .75]], (len(P), 1))); return L[0]      # the coordinates call the marks of the tool in shaders/metal.glsl: a pitted skin finer than the triangles
+    ship2("bellerophon", [[o] for o in L], (34, 110, 1e9)); return L[0]
 
 # ---- Rodin, The Thinker (this cast 1930), before Philosophy Hall -----------------------------------------------------------------------------------
 def thinker_colour(P, N, A):
