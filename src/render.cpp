@@ -340,7 +340,7 @@ bool Renderer::init(World& w) {
     rss("occluder, mirror"); { load::Step now("Carrying in the buildings"); uploadWorld(w); } rss("world uploaded");
     fprintf(stderr, "gpu setup %.1fs (materials %.1fs)\n", nowSeconds() - t0, t1 - t0); return true;
 }
-void vtxLayout() { glEnableVertexAttribArray(0); glVertexAttribPointer(0, 3, GL_FLOAT, 0, 32, (void*)0); glEnableVertexAttribArray(1); glVertexAttribPointer(1, 4, GL_INT_2_10_10_10_REV, 1, 32, (void*)12); glEnableVertexAttribArray(2); glVertexAttribPointer(2, 2, GL_FLOAT, 0, 32, (void*)16); glEnableVertexAttribArray(3); glVertexAttribPointer(3, 4, GL_UNSIGNED_BYTE, 1, 32, (void*)24); glEnableVertexAttribArray(4); glVertexAttribPointer(4, 4, GL_UNSIGNED_BYTE, 1, 32, (void*)28); }
+void vtxLayout() { glEnableVertexAttribArray(0); glVertexAttribPointer(0, 3, GL_FLOAT, 0, 32, (void*)0); glEnableVertexAttribArray(1); glVertexAttribPointer(1, 4, LIFT ? GL_UNSIGNED_INT_2_10_10_10_REV : GL_INT_2_10_10_10_REV, 1, 32, (void*)12); glEnableVertexAttribArray(2); glVertexAttribPointer(2, 2, GL_FLOAT, 0, 32, (void*)16); glEnableVertexAttribArray(3); glVertexAttribPointer(3, 4, GL_UNSIGNED_BYTE, 1, 32, (void*)24); glEnableVertexAttribArray(4); glVertexAttribPointer(4, 4, GL_UNSIGNED_BYTE, 1, 32, (void*)28); }
 // how far a copy reaches from its foot, stretched as gbuffer.vert does it
 float Renderer::reach(size_t k, const Inst& i) const {
     const PG& G = pg[k]; const float R = G.R * i.scale, w = std::fabs((kindP[k] == 1 || kindP[k] == 2) && i.hw > 1.5f ? i.hw - 2 : i.hw), h = std::fabs(i.hh);      // a leaning tree, see gbuffer.vert

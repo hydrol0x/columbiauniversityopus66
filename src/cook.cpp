@@ -182,7 +182,7 @@ void Cook::block(Ark& a, int k) {
 #endif
     else { t.resize(n * z); q = t.data(); }
     if (isIndex(b.what)) a.index((uint32_t*)q, n); else if (b.what == STILL_V || b.what == THING_V || b.what == GLASS_V || b.what == STAIN_V) a.corners((Vtx*)q, n, tier > 2 ? 0 : b.what == THING_V ? 4096 : 2048, tier > 2 ? 0 : 4096, tier == 2); else a.row(q, n, z);
-    if (a.out || !a.good) return;
+    if (a.out || !a.good) return; if (LIFT && z == sizeof(Vtx)) for (size_t j = 0; j < n; j++) ((Vtx*)q)[j].n ^= LIFT;
     if (id.size() < big.size()) id.resize(big.size(), 0); glBindVertexArray(0); glBindBuffer(GL_ARRAY_BUFFER, 0); const GLenum to = isIndex(b.what) ? GL_ELEMENT_ARRAY_BUFFER : GL_ARRAY_BUFFER; if (!s.from) { glGenBuffers(1, &id[size_t(s.big)]); glBindBuffer(to, id[size_t(s.big)]); const auto& N = R.nearby; const uint64_t more = b.what == STILL_V || b.what == STILL_E ? N.square.vRoom : b.what == STILL_I ? N.square.iRoom : b.what == THING_V ? N.pack.vRoom : b.what == THING_I ? N.pack.iRoom : 0; glBufferData(to, GLsizeiptr((b.n + more) * uint64_t(b.size)), nullptr, GL_STATIC_DRAW); }
     glBindBuffer(to, id[size_t(s.big)]); glBufferSubData(to, GLintptr(s.from * b.size), GLsizeiptr(n * z), q); if (const int h = b.what == STILL_V ? 0 : b.what == STILL_I ? 1 : b.what == THING_V ? 2 : b.what == THING_I ? 3 : -1; h >= 0) R.nearby.have[h] = s.from + s.n;
     int must = 0; for (int j = OWN; j < blocks(); j++) must += !late(j); if (late(k)) { if (brought == must) R.arrive(k % 8 == 0); return; } if (++brought == must) arrays();
@@ -193,6 +193,10 @@ void Cook::arrays() {
     glGenVertexArrays(1, &R.vaoS); glBindVertexArray(R.vaoS); glBindBuffer(GL_ARRAY_BUFFER, R.vboS); vtxLayout(); if (of[STILL_E]) { glBindBuffer(GL_ARRAY_BUFFER, of[STILL_E]); glEnableVertexAttribArray(5); glVertexAttribPointer(5, 4, GL_UNSIGNED_SHORT, 1, 8, (void*)0); } else glVertexAttrib4f(5, 0, 0, 0, 0); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, R.iboS);
     glGenVertexArrays(1, &R.vaoP); glBindVertexArray(R.vaoP); glBindBuffer(GL_ARRAY_BUFFER, R.vboP); vtxLayout(); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, R.iboP); glGenBuffers(1, &R.dyn); for (GLuint j = 5; j < 9; j++) { glEnableVertexAttribArray(j); glVertexAttribDivisor(j, 1); }
     if (R.nGlass) { glGenVertexArrays(1, &R.vaoG); glBindVertexArray(R.vaoG); glBindBuffer(GL_ARRAY_BUFFER, of[GLASS_V]); vtxLayout(); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, of[GLASS_I]); } if (R.nStain) { glGenVertexArrays(1, &R.vaoSt); glBindVertexArray(R.vaoSt); glBindBuffer(GL_ARRAY_BUFFER, of[STAIN_V]); vtxLayout(); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, of[STAIN_I]); } glBindVertexArray(0); R.arrive();
+#ifdef __EMSCRIPTEN__
+    // Chrome and Edge keep as many zeros as the largest buffer had bytes when it was made empty (600 MB here), and let go of them after 64 smaller requests of the kind
+    GLuint b = 0; glGenBuffers(1, &b); glBindBuffer(GL_ARRAY_BUFFER, b); for (int k = 0; k < 80; k++) glBufferData(GL_ARRAY_BUFFER, 4, nullptr, GL_STREAM_DRAW); glBindBuffer(GL_ARRAY_BUFFER, 0); glDeleteBuffers(1, &b);
+#endif
 }
 // ---- on this device ----------------------------------------------------------------------------------------------------------------------------------
 // What the blocks do not hold: programs, pictures, people and animals. Step by step, so that a browser gets a breath between two; k = -1: how many steps there are. With `needs` nothing is done but to say which files
