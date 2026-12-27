@@ -189,7 +189,8 @@ def legs(G, pel, A, l1, l2, out=.5):
     H = rig.H
     for s in A:
         i, k_, a = ID['thigh' + s], ID['calf' + s], ID['foot' + s]; th = np.einsum('kij,j->ki', G[:, 0], H[i] - H[0]) + pel; fw = np.einsum('kij,j->ki', G[:, a], [1, 0, 0]) * out + np.einsum('kij,j->ki', G[:, 0], [1, 0, 0]) * (1 - out); kn, an = two(th, A[s], l1, l2, fw)
-        for q, u, e, v0, v1 in ((i, th, kn, H[i], H[k_]), (k_, kn, an, H[k_], H[a])): G[:, q] = basis(u - e, fw) @ basis(v0 - v1, np.array([1., 0, 0])).T
+        ax = (kn - th) / np.linalg.norm(kn - th, axis=1, keepdims=True); up = kn - an; up = up - (up * ax).sum(1, keepdims=True) * ax; back = ((up * fw).sum(1) < 0) & (np.linalg.norm(up, axis=1) > .25 * l2)      # a thigh that rises to the knee has its front where the shank does not go, not where the foot points
+        for q, u, e, v0, v1, f in ((i, th, kn, H[i], H[k_], np.where(back[:, None], -fw, fw)), (k_, kn, an, H[k_], H[a], fw)): G[:, q] = basis(u - e, f) @ basis(v0 - v1, np.array([1., 0, 0])).T
 def dress(G, curl):
     H = rig.H
     for s in ('_l', '_r'): fingers(G, s, curl); lo, ha = ID['lowerarm' + s], ID['hand' + s]; G[:, ID['upperarm_twist' + s]] = G[:, ID['upperarm' + s]]; G[:, ID['lowerarm_twist' + s]] = half(G[:, lo], G[:, ha], H[ha] - H[lo])

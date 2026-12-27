@@ -80,8 +80,9 @@ void parkwayGround(World& w) {      // called by closeGround()
 }
 extern std::vector<std::pair<vec3, vec3>> gCloseRim; // area_p4edges.cpp
 int ledgeRock(World& w, const std::vector<std::array<vec3, 3>>& T, vec2 org, vec2 L, vec2 O);      // area_p4rock.cpp
+bool bankPlace(vec3 c); void bankRock(World& w);      // area_bankrock.cpp
 bool closeRock(const SurfTri& t, bool take) {      // asked for the beds and lawns of the close while the ground is drawn: too steep for soil?
-    const vec3 c = (t.a + t.b + t.c) * (1 / 3.f); if (c.x < 196 || c.x > 372 || c.y < -590 || c.y > -470) return false; vec3 n = cross(t.b - t.a, t.c - t.a); const float l = length(n); if (l < 1e-6f) return false; const bool steep = std::fabs(n.z) < .88f * l;
+    const vec3 c = (t.a + t.b + t.c) * (1 / 3.f); if (c.x < 196 || c.x > 372 || c.y < -590 || c.y > -470 || bankPlace(c)) return false; vec3 n = cross(t.b - t.a, t.c - t.a); const float l = length(n); if (l < 1e-6f) return false; const bool steep = std::fabs(n.z) < .88f * l;
     if (take) { if (steep) rocks.push_back({{t.a, t.b, t.c}}); else for (vec3 p : {t.a, t.b, t.c}) soft.push_back(p); } return steep;
 }
 void closeRocks(World& w) {
@@ -102,5 +103,5 @@ void closeRocks(World& w) {
     for (auto& r : rocks) { vec3 n = cross(r.p[1] - r.p[0], r.p[2] - r.p[0]); if (n.z < 0) { std::swap(r.p[1], r.p[2]); n = -n; } for (auto& p : r.p) N[key(p)] += n; }
     std::vector<std::array<vec3, 3>> street, bank; w.st.frame({0, 0, 0}); for (size_t i = 0; i < rocks.size(); i++) { auto& r = rocks[i]; std::array<vec3, 3> n; std::array<float, 3> f; for (size_t k = 0; k < 3; k++) { n[k] = normalize(N[key(r.p[k])]); f[k] = flat[i * 3 + k] ? .05f : S.count(key(r.p[k])) ? .15f : 1.f; }
         const vec3 mid = (r.p[0] + r.p[1] + r.p[2]) * (1 / 3.f); if (mid.y < -574.f && mid.x < 292) street.push_back(r.p); else if (const vec3 fn = cross(r.p[1] - r.p[0], r.p[2] - r.p[0]); mid.x > 338 && mid.y < -466 && (fn.z > .82f * length(fn) || dot(vec2{fn.x, fn.y}, vec2{.966f, .2588f}) < .45f * length(vec2{fn.x, fn.y}))) leafPiece({r.p[0], r.p[1], r.p[2]}); /* gentle: earth and leaves lie on it */ else if (mid.x > 338 && mid.y < -466) { for (vec3& p : r.p) p = p - vec3{.966f, .2588f, 0} * .24f; bank.push_back(r.p); } else rockFace(w, r.p, n, f); }
-    { const int a = ledgeRock(w, street, {196, -577}, {1, 0}, {0, -1}), b = ledgeRock(w, bank, {357, -466}, {.2588f, -.966f}, {.966f, .2588f}); fprintf(stderr, "close: schist in %d blocks along 110th Street, %d above the Drive\n", a, b); } w.st.tint = {}; fprintf(stderr, "close: %zu steep pieces of ground as rock\n", rocks.size()); rocks.clear(); soft.clear();
+    { const int a = ledgeRock(w, street, {196, -577}, {1, 0}, {0, -1}), b = ledgeRock(w, bank, {357, -466}, {.2588f, -.966f}, {.966f, .2588f}); fprintf(stderr, "close: schist in %d blocks along 110th Street, %d above the Drive\n", a, b); } w.st.tint = {}; fprintf(stderr, "close: %zu steep pieces of ground as rock\n", rocks.size()); rocks.clear(); soft.clear(); bankRock(w);
 }

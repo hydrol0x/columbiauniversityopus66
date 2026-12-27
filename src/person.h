@@ -27,6 +27,7 @@ void personTote(Bones& b, int build, bool up = false); inline bool toteUp(uint32
 void personRide(Bones& out, int build, float crank, float lean);      // on the delivery bicycle "ebike": see person.cpp
 float personStride(float speed);                        // metres in two steps with which feet do not slide: phase += distance / stride
 void hairWear(PersonDraw& d, int style, vec3 colour, vec3 skin);      // the hair of a look (ownhair.h): d.build is set, colour and skin are linear
+vec2 personRim(int build, int cap);      // of a cap (PersonDraw::capOn) on a head of face.cpp: height of the rim at x = 0 and how much it rises for each metre ahead
 vec3 personSkin(int build);                              // what its skin is multiplied with
 int personOf(uint32_t id); void dress(PersonDraw& d, uint32_t id, float warmth, bool wet); float personStep(uint32_t id);      // how long its steps are against those of the clips      // src/wardrobe.cpp: who somebody of the crowd is and what they have on, always the same for the same number
 int faceOf(const char* who, vec3* skin = nullptr);      // number for PersonDraw::face of somebody by name (assets/person/face/people.txt), 0: nobody; and the colour of the skin, linear (face.cpp)
