@@ -4,13 +4,22 @@ in vec2 vUV; layout(location = 0) out vec4 o; uniform sampler2D uDepth, uG0, uG1
 #include "trace.glsl"
 void main() {
     vec4 g1 = texelFetch(uG1, ivec2(gl_FragCoord.xy), 0); if (g1.w < .9 || g1.z > .1) discard; float d = texelFetch(uDepth, ivec2(gl_FragCoord.xy), 0).r; if (d >= 1.) discard;
-    vec4 g0 = texelFetch(uG0, ivec2(gl_FragCoord.xy), 0); vec3 P = worldPos(vUV, d), N = octDec(g1.xy), V = uCam.xyz - P; float dist = length(V); V /= dist; float nv = sat(dot(N, V)); vec3 f0 = g1.z > .066 ? vec3(.045) : max(g0.rgb * g0.rgb, vec3(.003)); vec3 F = f0 + (1. - f0) * pow(1. - nv, g1.z > .066 ? 5. : 3.6);      // a pane has two faces: together they give back more at a slant than one (exact for glass of 1.52 to within .01)
+    vec4 g0 = texelFetch(uG0, ivec2(gl_FragCoord.xy), 0); vec3 P = worldPos(vUV, d), N = octDec(g1.xy), V = uCam.xyz - P; float dist = length(V); V /= dist; float nv = sat(dot(N, V)); vec3 f0 = g1.z > .066 ? vec3(.04) : max(g0.rgb * g0.rgb, vec3(.003)); vec3 F = f0 + (1. - f0) * pow(1. - nv, g1.z > .066 ? 5. : 3.6);      // a pane has two faces: together they give back more at a slant than one (exact for glass of 1.52 to within .01)
    
-    vec3 R = reflect(-V, N); if (g1.z > .066) { vec2 j = gl_FragCoord.xy + 5.588 * mod(FRAME, 64.); R = normalize(R + (vec3(ign(j), ign(j + 31.7), ign(j + 73.1)) - .5) * (.018 + max(0., g1.z - (g1.z > .0842 ? .0872 : .0717)) * 4.)); }      // road film softens what the paint mirrors: sharp where it is clean
-    vec3 sky; bool hit; float far; vec3 col = mirrorTrace(P, N, R, dist, hit, sky, far);
-    if (g0.a < 1. && g1.z < .066) col = mix(col, vec3(.20, .19, .175) * giE(giFetch(P + N * 1.6), N), 1. - g0.a);      // the reveal the pane stands in
-    if (hit && R.z < 0. && g1.z > .066) col *= mix(.22, 1., smoothstep(.2, 3.4, far));      // a car keeps the light off the ground it stands on
-    vec4 ss = texture(uSSR, vUV); if (gSeen) ss.a *= smoothstep(.88, .68, nv);      // the picture shows the far side of things, which the screen does not know; at a slant the screen has the wall's own ribs and jambs
-    if (g1.z < .066) col = lampsIn(col, P, R, hit ? far : 1e4, dist); if (hit || ss.a > .7) col = mix(col, ss.rgb, ss.a);
-    float h0 = uCam.z - uFog.z, dh = (P.z - uCam.z) * uFog.y, od = uFog.x * dist * exp(-max(h0, -20.) * uFog.y) * (abs(dh) > 1e-3 ? (1. - exp(-dh)) / dh : 1.); o = vec4(min(col * F * exp(-od) * (g1.z > .066 ? mix(1., g0.a, .3) : 1.), vec3(4000.)), 1.);
+    vec3 R = reflect(-V, N), sky, col; bool hit; float far; vec4 ss = texture(uSSR, vUV);
+    if (g1.z > .066) {      // road film softens what the paint mirrors, never quite sharp: a bonnet is hammered and dusty, and the 1 m map has hard squares for windows. A rounded edge narrower than a pixel mirrors all it turns past. Several looks, so that the edge of the ground is soft and not a saw
+        vec3 Q[4]; float bend = 0.; for (int i = 0; i < 4; i++) { vec4 q = texelFetch(uG1, ivec2(gl_FragCoord.xy) + ivec2(i < 2 ? i * 2 - 1 : 0, i < 2 ? 0 : i * 2 - 5), 0); Q[i] = q.w < .9 || q.z > .1 || q.z < .066 ? N : octDec(q.xy); if (dot(Q[i], N) < .5) Q[i] = N; Q[i] -= N; bend = max(bend, length(Q[i])); }      // the looks spread over the pixel: a fold in the steel would be a saw with one normal each (and dFdx knows only blocks of two)
+        float wide = mix(.085, .034, smoothstep(.04, .32, R.z)) + min(.12, .5 * bend) + max(0., g1.z - (g1.z > .0842 ? .0872 : .0717)) * 4.; vec3 R0 = R, sum = vec3(0); vec2 j = gl_FragCoord.xy + 5.588 * mod(FRAME, 64.), t = 1.25 / vec2(textureSize(uSSR, 0));
+        ss.rgb *= ss.a; for (int i = 0; i < 4; i++) { vec4 q = texture(uSSR, vUV + (vec2(i & 1, i >> 1) * 2. - 1.) * t); ss += vec4(q.rgb * q.a, q.a); } ss = vec4(ss.rgb / max(ss.a, 1e-4), ss.a * .2);
+        gWide = wide * .4; int looks = dist < 5. ? 6 : dist < 20. ? 4 : 2; for (int i = 0; i < looks; i++) {
+            vec3 x = fract(vec3(ign(j), ign(j + 31.7), ign(j + 73.1)) + float(i) * vec3(.8191725, .6710436, .5497005)) - .5; vec2 e = fract(vec2(ign(j + 11.3), ign(j + 53.9)) + float(i) * vec2(.7548777, .5698403)) * 1.6 - .8; R0 = reflect(-V, normalize(N + abs(e.x) * Q[e.x < 0. ? 0 : 1] + abs(e.y) * Q[e.y < 0. ? 2 : 3])); R = normalize(R0 + x * wide); float nr = dot(R, N); if (nr < .01) R = normalize(R + N * (.01 - nr)); col = mirrorTrace(P, N, R, dist, hit, sky, far);
+            if (hit) { col = mix(col, vec3(dot(col, vec3(.3, .6, .1))), .35); if (R.z < 0.) col *= mix(.22, 1., smoothstep(.2, 3.4, far)); }      // brick and stone in the lacquer: paler than the 1 m map has them; and a car keeps the light off the ground it stands on
+            sum += min(col, vec3(60.)); }
+        col = mix(sum / float(looks), ss.rgb, ss.a);
+    } else {
+        col = mirrorTrace(P, N, R, dist, hit, sky, far); if (g0.a < 1.) col = mix(col, vec3(.20, .19, .175) * giE(giFetch(P + N * 1.6), N), 1. - g0.a);      // the reveal the pane stands in
+        if (gSeen) ss.a *= smoothstep(.88, .68, nv);      // the picture shows the far side of things, which the screen does not know; at a slant the screen has the wall's own ribs and jambs
+        col = lampsIn(col, P, R, hit ? far : 1e4, dist); if (hit || ss.a > .7) col = mix(col, ss.rgb, ss.a); }
+    // paint that looks up and still sees little sky lies under something: the lip below a grille mirrors the dark of it
+    float h0 = uCam.z - uFog.z, dh = (P.z - uCam.z) * uFog.y, od = uFog.x * dist * exp(-max(h0, -20.) * uFog.y) * (abs(dh) > 1e-3 ? (1. - exp(-dh)) / dh : 1.); o = vec4(min(col * F * exp(-od) * (g1.z > .066 ? mix(1., g0.a, .3) * mix(1., smoothstep(.55, .80, g0.a), smoothstep(.05, .4, N.z)) : 1.), vec3(4000.)), 1.);
 }

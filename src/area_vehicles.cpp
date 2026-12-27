@@ -6,7 +6,7 @@
 #include <tuple>
 #include <unordered_map>
 float broadwayKerb(bool east, float y); bool onBroadway(float x, float y);      // area_broadway.cpp
-const Kind KIND_OF[KINDS] = {{"car_sedan", 2.44f, .93f, 1.44f, -1.39f, .345f}, {"car_suv", 2.32f, .93f, 1.375f, -1.315f, .366f}, {"car_hatch", 2.15f, .90f, 1.27f, -1.33f, .330f}, {"car_taxi", 2.32f, .93f, 1.375f, -1.315f, .366f}, {"van_delivery", 2.95f, 1.03f, 1.78f, -1.52f, .345f}, {"van_shuttle", 3.0f, 1.03f, 1.78f, -1.7f, .345f}, {"bus_mta", 6.15f, 1.29f, 3.86f, -3.34f, .485f}, {"car_suvl", 2.67f, 1.02f, 1.6f, -1.48f, .41f}, {"truck_box", 3.75f, 1.15f, 1.78f, -2.02f, .345f}, {"food_truck", 3.45f, 1.12f, 2.05f, -1.85f, .39f}, {"truck_kitchen", 3.75f, 1.15f, 1.78f, -2.02f, .345f},
+const Kind KIND_OF[KINDS] = {{"car_sedan", 2.44f, .93f, 1.3885f, -1.4185f, .3258f}, {"car_suv", 2.32f, .93f, 1.375f, -1.315f, .366f}, {"car_hatch", 2.15f, .90f, 1.27f, -1.33f, .330f}, {"car_taxi", 2.32f, .93f, 1.375f, -1.315f, .366f}, {"van_delivery", 2.95f, 1.03f, 1.78f, -1.52f, .345f}, {"van_shuttle", 3.0f, 1.03f, 1.78f, -1.7f, .345f}, {"bus_mta", 6.15f, 1.29f, 3.86f, -3.34f, .485f}, {"car_suvl", 2.67f, 1.02f, 1.6f, -1.48f, .41f}, {"truck_box", 3.75f, 1.15f, 1.78f, -2.02f, .345f}, {"food_truck", 3.45f, 1.12f, 2.05f, -1.85f, .39f}, {"truck_kitchen", 3.75f, 1.15f, 1.78f, -2.02f, .345f},
     {"car_sedan_b", 2.45f, .93f, 1.485f, -1.34f, .342f}, {"car_suv_b", 2.32f, .93f, 1.385f, -1.305f, .362f}, {"car_minivan", 2.57f, 1.0f, 1.56f, -1.50f, .355f}, {"car_pickup", 2.95f, 1.02f, 1.88f, -1.78f, .405f}, {"truck_refuse", 4.35f, 1.24f, 2.75f, -1.9f, .52f}, {"van_cargo", 2.84f, 1.0f, 1.96f, -1.47f, .365f}, {"bus_coach", 6.95f, 1.30f, 4.95f, -3.685f, .52f}, {"bus_school", 5.05f, 1.22f, 3.98f, -2.35f, .48f}, {"ebike_ride", .92f, .36f, .56f, -.54f, .30f}};
 std::vector<Spot> parkedAt;
 float driveDeck(float y);      // area_drive.cpp
@@ -25,7 +25,7 @@ void set(int k, vec2 p, vec2 d, Tint t, int sw = 0) {
     if (underLine(p.x, p.y)) return;
     k = fallback(k); d = normalize(d); float yaw = std::atan2(d.y, d.x) + PI / 2; vec2 l{-d.y, d.x}; float a = K[k].hl * .58f; auto z = [&](vec2 q) { return W->streetZ(q.x, q.y); }; float zf = z(p + d * a), zb = z(p - d * a), zl = z(p + l * .72f), zr = z(p - l * .72f);
     float sy = clampf((zb - zf) / (2 * a), -.14f, .14f), sx = clampf((zl - zr) / 1.44f, -.08f, .08f); W->put(K[k].n, {p.x, p.y, (zf + zb) * .5f}, yaw, sx, sy, t, sizeOf(k), -1, sw); { static Rng wheel(4711); const float q = wheel.f(); W->inst[size_t(W->proto(K[k].n))].back().c[3] = uint8_t(128 + int(clampf(wheel.gauss() * (q < .2f ? 60.f : 9.f), -100, 100))); } /* few leave their front wheels quite straight */ taken.push_back({p, d, K[k].hl}); if ((sw & LIGHTS) && !(sw & NOON) && std::fabs(p.x) < 420 && std::fabs(p.y) < 460) { vec2 q = p + d * (K[k].hl + 2.6f); W->lights.push_back({{q.x, q.y, z(q) + .9f}, 7.5f, {1.f, .95f, .86f}, 140, sw & DUSK ? .0135f : 0.f}); }      // the pool in front of the headlamps
-    if (dump) fprintf(dump, "%s %.2f %.2f %.4f %d %d,%d,%d\n", K[k].n, p.x, p.y, yaw, sw, t.r, t.g, t.b);
+    if (dump) fprintf(dump, "%s %.2f %.2f %.4f %d %d,%d,%d %.9g\n", K[k].n, p.x, p.y, yaw, sw, t.r, t.g, t.b, W->inst[size_t(W->proto(K[k].n))].back().seed);
 }
 // ---- kerbs ------------------------------------------------------------------------------
 struct Kerbs {

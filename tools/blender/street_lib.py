@@ -20,6 +20,8 @@ def mat(spec):
     m = mx.mat(name, tint); b = m.node_tree.nodes.get("Principled BSDF"); c = SHOW.get(name, (.6,) * 3)
     b.inputs["Base Color"].default_value = tuple(c[i] * (tint[i] / 255) ** 2.2 for i in range(3)) + (1,); b.inputs["Metallic"].default_value = 1 if name in ("ALU", "CHROME", "BRONZE") else 0; b.inputs["Roughness"].default_value = RGH.get(name, .5)
     if name == "CARPAINT": b.inputs["Coat Weight"].default_value = 1
+    if name == "CARPAINT" and os.environ.get("STREET_ZEBRA"):      # striped light tunnel mirrored in the skin: shows every dent and crease
+        nt = m.node_tree; tc = nt.nodes.new("ShaderNodeTexCoord"); sp = nt.nodes.new("ShaderNodeSeparateXYZ"); ma = [nt.nodes.new("ShaderNodeMath") for _ in range(3)]; em = nt.nodes.new("ShaderNodeEmission"); nt.links.new(tc.outputs["Reflection"], sp.inputs[0]); nt.links.new(sp.outputs[2], ma[0].inputs[0]); ma[0].operation = "ARCSINE"; ma[1].operation = "MULTIPLY"; ma[1].inputs[1].default_value = 5; ma[2].operation = "FRACT"; nt.links.new(ma[0].outputs[0], ma[1].inputs[0]); nt.links.new(ma[1].outputs[0], ma[2].inputs[0]); r = nt.nodes.new("ShaderNodeMath"); r.operation = "GREATER_THAN"; r.inputs[1].default_value = .5; nt.links.new(ma[2].outputs[0], r.inputs[0]); nt.links.new(r.outputs[0], em.inputs[0]); nt.links.new(em.outputs[0], nt.nodes["Material Output"].inputs[0])
     return m
 
 def seg(n, lo=4): return max(lo, int(round(n / (1, 1.9, 3.6)[Q])))

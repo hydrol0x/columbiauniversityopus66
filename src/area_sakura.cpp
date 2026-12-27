@@ -214,9 +214,10 @@ void street(World& w) {
             b.quad(V(a, 1, za - .1f), V(c, 1, zc - .1f), V(c, 1, zc + h), V(a, 1, za + h), G); b.quad(V(c, -1, zc - .1f), V(a, -1, za - .1f), V(a, -1, za + h), V(c, -1, zc + h), G); b.quad(V(a, 1, za + h), V(c, 1, zc + h), V(c, -1, zc + h), V(a, -1, za + h), G);
             if (w.proto("rp_iron") >= 0) w.put("rp_iron", {m.x, m.y, (za + zc) * .5f + h - .03f}, yaw, 0, 0, {}, s / 2.44f, .5f); const vec3 A{a.x, a.y, za}, B{c.x, c.y, zc}, U{0, 0, 1.45f}; for (vec3 v : {A, B, B + U, A, B + U, A + U}) w.colTri.push_back(v); } }
     b.tint = {};
-    auto bench = [&](float x, float yy, float yaw) { if (w.proto("wf_bench") >= 0) w.put("wf_bench", {x, yy, Z(x, yy)}, yaw, 0, 0, {}, 1, g.f()); };      // the bench looks to its -y
-    for (float s = 405.2f; s < 433; s += 1.98f) bench(FX + .62f, s, PI / 2);
-    for (float s = 408; s < 482; s += 13.6f) for (int k = 0; k < 3; k++) { bench(-290.75f, s + k * 1.98f, -PI / 2); if (s + 6 < 482) bench(-264.05f, s + 6.2f + k * 1.98f, PI / 2 * 1); bench(-257.0f, s + 2.5f + k * 1.98f, -PI / 2); }
+    static const vec2 LAMPS[] = {vec2{-298.5f, 409}, {-291.2f, 434.5f}, {-298.3f, 456}, {-291.0f, 478}, {-263.9f, 407}, {-257.2f, 432}, {-263.9f, 456}, {-257.3f, 480}, {-283.5f, 494.6f}, {-268.5f, 480.5f}, {-288.5f, 507.6f}, {-262.6f, 508.6f}, {-254.0f, 528.8f}};
+    auto bench = [&](float x, float yy, float yaw) { const float seed = g.f(); for (vec2 q : LAMPS) if (std::fabs(q.x - x) < .8f && std::fabs(q.y - yy) < 1.6f) return; /* a lamp has this place */ if (w.proto("wf_bench") >= 0) w.put("wf_bench", {x, yy, Z(x, yy)}, yaw, 0, 0, {}, 1, seed); };      // the bench looks to its -y; it is 2.44 m long
+    for (float s = 405.2f; s < 433; s += 2.52f) bench(FX + .62f, s, PI / 2); for (int k = 0; k < 3; k++) g.f();
+    for (float s = 408; s < 482; s += 13.6f) for (int k = 0; k < 3; k++) { bench(-290.75f, s + k * 2.52f, -PI / 2); if (s + 6 < 482) bench(-264.05f, s + 6.2f + k * 2.52f, PI / 2 * 1); bench(-257.0f, s + 2.5f + k * 2.52f, -PI / 2); }
     // the borders: rhododendrons and laurel behind the fence, low things on the ledge and in the planters
     auto row = [&](float x, float y0, float y1, float step, float r0, float r1, float h0, float h1) { for (float s = y0; s < y1; s += step * g.range(.8f, 1.15f)) { bool gate = false; for (vec2 q : GATE) gate |= s > q.x - .6f && s < q.y + .6f; if (gate) continue; const int k = g.i(10); plant(w, k < 6 ? "rhodo" : k < 8 ? "laurel" : k == 8 ? "yewloose" : "azalea", x + g.range(-.35f, .35f), s, g.range(r0, r1), g.range(h0, h1), {uint8_t(222 + g.i(30)), uint8_t(226 + g.i(28)), 226}); } };
     row(-308.1f, 437.6f, 512, 1.25f, .70f, 1.15f, 1.2f, 2.1f); row(-307.7f, 398, 403.6f, 1.2f, .6f, .9f, 1.0f, 1.5f); row(-251.7f, 415.5f, 497.8f, 1.7f, .55f, .85f, .8f, 1.35f);
@@ -224,7 +225,7 @@ void street(World& w) {
     for (float x = -290; x < -263; x += g.range(1.2f, 1.9f)) plant(w, g.i(3) ? "yewloose" : "azalea", x, 395.f + g.range(-.6f, .6f), g.range(.5f, .8f), g.range(.6f, 1.0f)); for (float x = -308; x < -297.5f; x += g.range(1.1f, 1.7f)) plant(w, g.i(2) ? "azalea" : "barberry", x, 395.f + g.range(-.5f, .5f), g.range(.4f, .65f), g.range(.5f, .8f)); for (float x = -257; x < -251.5f; x += 1.3f) plant(w, "yewloose", x, 394.9f, .7f, .9f);
     for (float s = 513.2f; s < 526.5f; s += .9f) plant(w, "yewloose", -253.95f, s, .42f, .7f);
     // lamps along the two walks and at the stairs
-    for (vec2 q : {vec2{-298.5f, 409}, {-291.2f, 434.5f}, {-298.3f, 456}, {-291.0f, 478}, {-263.9f, 407}, {-257.2f, 432}, {-263.9f, 456}, {-257.3f, 480}, {-283.5f, 494.6f}, {-268.5f, 480.5f}, {-288.5f, 507.6f}, {-262.6f, 508.6f}, {-254.0f, 528.8f}}) if (w.proto("rp_lamp") >= 0) { const float z = Z(q.x, q.y); w.put("rp_lamp", {q.x, q.y, z}, g.f() * 6.28f, 0, 0, {}, 1, .5f); w.lights.push_back({{q.x, q.y, z + 3.4f}, 15, {1.f, .76f, .48f}, 2400}); }
+    for (vec2 q : LAMPS) if (w.proto("rp_lamp") >= 0) { const float z = Z(q.x, q.y); w.put("rp_lamp", {q.x, q.y, z}, g.f() * 6.28f, 0, 0, {}, 1, .5f); w.lights.push_back({{q.x, q.y, z + 3.4f}, 15, {1.f, .76f, .48f}, 2400}); }
     if (w.proto("sakura_butterfield") >= 0) w.put("sakura_butterfield", {-254.55f, 407.95f, Z(-254.55f, 407.95f)}, -PI / 2, 0, 0, {216, 213, 205}, 1, .5f);
     if (w.proto("sakura_lantern") >= 0) w.put("sakura_lantern", {-273.0f, 516.3f, Z(-273.f, 516.3f)}, .3f, 0, 0, {186, 184, 174}, 1, .5f);
 }

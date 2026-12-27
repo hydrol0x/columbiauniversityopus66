@@ -54,6 +54,7 @@ uniform sampler2DArray uAlb, uNrm, uLeaf; uniform sampler2D uMat, uGz; uniform v
 #if KIND == 3
 uniform int uCar;
 #include "axles.glsl"
+#include "auto.glsl"
 #include "car.glsl"
 #define ONCAR (uCar > 0)
 #else
