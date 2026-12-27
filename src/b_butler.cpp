@@ -5,7 +5,7 @@
 #include <array>
 void butlerTerrace(World&);      // b_butler_terrace.cpp
 namespace {
-const Mat L = M_LIMESTONE, K = M_BRICK_BUFF; const Tint T{239, 236, 224}, TL{249, 248, 236}, TA{217, 214, 206}, BK{191, 166, 176}, SASHB{38, 38, 40}, CU{237, 251, 229};
+const Mat L = M_LIMESTONE, K = M_BRICK_BUFF; const Tint T{239, 236, 224}, TL{252, 246, 237}, TA{217, 214, 206}, BK{191, 166, 176}, SASHB{38, 38, 40}, CU{237, 251, 229};
 // Heights: read in the drone frames and raised by .20 m, which is where the sills stand above the terrace in the close views at 1760 and 1764 s.
 const float XC = -.37f, X0 = -30.2f, X1 = 29.5f, YF = -210.0f, YW = -210.9f, XW = -40.7f, XE = 39.5f, YS = -260.8f, YU = -218.2f, YUB = -254.f;   // centre line, front block, wings, upper block
 const float ZG = 39.0f, ZT = 41.18f, ZL = 47.55f, ZB = 48.48f, ZC = 59.68f, ZR = 60.60f, ZK = 61.62f, ZE = 62.65f, ZA = 67.07f;     // footing, terrace, ledge, colonnade floor, architrave, frieze, cornice, top of cornice, attic top
@@ -53,6 +53,15 @@ void window(World& w, const char* nm, std::vector<float> mull, float mw, bool hu
         q.inst = false; if (hung) { q.hall = shade ? 41 : dark ? 61 : 0; q.fc(A, B, {0, 0}, D, .0f, M_GLASS); q.hall = shade || dark ? 61 : 0; q.fc(A, B, C, {0, 0}, .045f, M_GLASS); } else q.fc(A, B, C, D, .02f, dark ? M_DARK : M_GLASS); q.inst = true; q.hall = 0;
     }
     addKit(w, nm, k, 3, 28, 90, 600);
+}
+// The solid console under the arm of a door lantern (sept 266): a cast plate that swings down from the drum to the foot of the wall plate, a thick rolled edge, two scrolls and a leaf in relief on either face.
+void lanternScroll(World& w, vec3 at) {
+    MeshBuilder& m = w.st; m.frame(at, PI); m.tint = {44, 47, 54}; const vec2 C[] = {{-.90f, .640f}, {-.84f, .585f}, {-.80f, .530f}, {-.745f, .520f}, {-.68f, .490f}, {-.61f, .440f}, {-.54f, .395f}, {-.47f, .362f}, {-.40f, .338f}, {-.335f, .320f}, {-.300f, .285f}, {-.275f, .235f}, {-.225f, .200f}, {-.195f, .150f}, {-.150f, .105f}, {-.03f, .095f}}; const int n = int(sizeof C / sizeof C[0]); const float h = .040f, zt = .70f;
+    for (int k = 0; k + 1 < n; k++) { const vec2 a = C[k], b = C[k + 1]; for (float s : {-1.f, 1.f}) { const vec3 p{s * h, a.x, a.y}, q{s * h, b.x, b.y}, r{s * h, b.x, zt}, t{s * h, a.x, zt}; if (s > 0) m.quad(p, q, r, t, M_PAINT); else m.quad(q, p, t, r, M_PAINT); } m.quad({h, a.x, a.y}, {-h, a.x, a.y}, {-h, b.x, b.y}, {h, b.x, b.y}, M_PAINT); }
+    for (float s : {-1.f, 1.f}) { std::vector<vec3> e; for (auto& c : C) e.push_back({s * h, c.x, c.y + .012f}); m.tint = {58, 60, 66}; m.tube(e, .019f, 6, M_PAINT);
+        auto curl = [&](vec2 c, float r, float turns, float a0, float dir) { std::vector<vec3> p; const int N = 22; for (int k = 0; k <= N; k++) { const float t = float(k) / N, a = a0 + dir * turns * 2 * PI * t, q = r * (1 - .82f * t); p.push_back({s * (h + .006f), c.x + q * std::cos(a), c.y + q * std::sin(a)}); } m.tube(p, .0135f, 5, M_PAINT); };
+        curl({-.24f, .50f}, .115f, 1.6f, -2.2f, 1); curl({-.60f, .575f}, .070f, 1.5f, -.8f, -1); curl({-.13f, .24f}, .062f, 1.4f, 1.6f, -1); m.tube({{s * (h + .004f), -.34f, .42f}, {s * (h + .010f), -.43f, .50f}, {s * (h + .004f), -.53f, .555f}}, .016f, 5, M_PAINT); }
+    m.sphere({0, -.80f, .535f}, {.052f, .030f, .030f}, 8, M_PAINT); m.sphere({0, -.285f, .262f}, {.050f, .026f, .026f}, 8, M_PAINT); m.frame({0, 0, 0}); m.tint = {};
 }
 void kit(World& w) {
     if (w.proto("butler_dh") >= 0) return;
@@ -223,7 +232,7 @@ void front(World& w, const Face& f) {      // the great front between the wings;
         const bool kick = v.mat == M_VERDIGRIS, brass = !kick && v.c[0] > 150; const Tint t = kick ? Tint{70, 92, 82} : brass ? Tint{170, 146, 100} : Tint{98, 92, 82}; const float k = brass || kick ? 1.f : clampf(v.c[0] / 112.f, .6f, 1.2f); v.mat = M_SASH; v.c[0] = uint8_t(t.r * k); v.c[1] = uint8_t(t.g * k); v.c[2] = uint8_t(t.b * k); } }
       w.put("butler_door", fp(f, xd, 0, ZT), PI, 0, 0, {250, 243, 231}); { Fr q(w, f, {104, 122, 140}); q.m.quad({xd - 1.27f, .46f, ZT + 3.47f}, {xd + 1.27f, .46f, ZT + 3.47f}, {xd + 1.27f, .46f, ZT + 4.74f}, {xd - 1.27f, .46f, ZT + 4.74f}, M_PAINT); }      /* the sky in the glass, a shade lighter than the dark scales before it (owner's film, 262) */ w.put("butler_door_name", fp(f, xd, .375f, ZT + 3.92f), PI); { Fr q(w, f, {58, 52, 50}); q.m.quad({xd - 1.30f, .62f, ZT}, {xd + 1.30f, .62f, ZT}, {xd + 1.30f, .62f, 45.95f}, {xd - 1.30f, .62f, 45.95f}, M_DARK); } w.put("butler_lobby", fp(f, xd, .455f, ZT + 1.42f), PI, .94f, 1.42f, {}, 1, .11f); w.put("notice_paper", fp(f, xd - .48f, .40f, ZT + 1.62f), PI); w.put("decal_aed", fp(f, xd + .42f, .40f, ZT + 1.36f), PI);      // the owner's film, 262
      
-      for (int s = -1; s <= 1; s += 2) { w.put("butler_console", fp(f, xd + s * 2.0f, 0, 45.72f), PI, 0, 0, {250, 243, 231}); w.put("butler_lantern", fp(f, xd + s * 3.79f, 0, 43.0f), PI, 0, 0, W0); for (int k = 0; k < 17; k++) w.put("butler_swag", fp(f, xd + s * (6.86f + 1.2115f * k), 0, 46.56f), PI, 0, 0, TL); for (float k : {-.5f, 16.5f}) w.put("butler_swagend", fp(f, xd + s * (6.86f + 1.2115f * k), .001f, 46.56f), PI, 0, 0, TL); }
+      for (int s = -1; s <= 1; s += 2) { w.put("butler_console", fp(f, xd + s * 2.0f, 0, 45.72f), PI, 0, 0, {250, 243, 231}); w.put("butler_lantern", fp(f, xd + s * 3.79f, 0, 43.0f), PI, 0, 0, W0); lanternScroll(w, fp(f, xd + s * 3.79f, 0, 43.0f)); for (int k = 0; k < 17; k++) w.put("butler_swag", fp(f, xd + s * (6.86f + 1.2115f * k), 0, 46.56f), PI, 0, 0, TL); for (float k : {-.5f, 16.5f}) w.put("butler_swagend", fp(f, xd + s * (6.86f + 1.2115f * k), .001f, 46.56f), PI, 0, 0, TL); }
       Fr q(w, f, {214, 212, 204}); q.m.box({xd + 2.40f, -.026f, 42.26f}, {xd + 2.86f, .02f, 42.54f}, M_LIMESTONE, 8); q.m.tint = {40, 40, 40}; q.m.box({xd + 2.45f, -.028f, 42.31f}, {xd + 2.81f, .02f, 42.52f}, M_DARK, 8); q.m.tint = {106, 116, 112}; for (int k = 0; k < 5; k++) q.m.box({xd + 2.45f, -.032f, 42.322f + .038f * k}, {xd + 2.81f, .0f, 42.336f + .038f * k}, M_SASH, 8); for (float x : {-7.80f, -7.0f, -6.18f, 8.39f, 9.18f, 9.99f}) w.put("trash_campus", fp(f, xd + x, -.55f, ZT), PI); }
     // the wall between belt and ledge is built of large smooth blocks that differ a little in tone, five courses to a window (1744 s)
     { Fr q(w, f, TL); const float ch = (45.957f - 43.17f) / 5; for (int c = 0; c < 8; c++) { const float z0 = 43.17f + ch * c, z1 = std::min(z0 + ch, ZL - .01f); float a = .02f - 1.3f * hash1(c * 5.1f); for (int k = 0; a < LN - .02f; k++) { const float b = a + .95f + .55f * hash1(k * 1.37f + c * 9.1f), h = hash1(k * 2.71f + c * 3.3f), t = h > .72f ? .028f : .015f * h; q.m.tint = {uint8_t(TL.r * (1 - t)), uint8_t(TL.g * (1 - t * 1.25f)), uint8_t(TL.b * (1 - t * 1.2f))};

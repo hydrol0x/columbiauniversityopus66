@@ -39,7 +39,7 @@ void posts(World& w, const std::vector<vec2>& p, bool lawn = false) {      // .8
     const float k = 1.f, e = .575f; vec3 last; for (size_t i = 0; i < p.size(); i++) { vec3 q{p[i].x, p[i].y, w.groundZ(p[i].x, p[i].y)}; w.put(lawn ? "chain_post" : "chain_bollard", q, 0, 0, 0, {}, k); if (i) chain(w, last + vec3{0, 0, e}, q + vec3{0, 0, e}, lawn ? .22f : .26f); last = q; }
 }
 // sloping glass lantern over the library extension, set against a hall's wall
-void skylight(World& w, float xw, float xf, float y0, float y1, float zb, float zt, bool) { ck::skylight(w, {xw, (y0 + y1) / 2}, xf > xw ? PI / 2 : -PI / 2, (y1 - y0) / 2, std::fabs(xf - xw), zb, 46.59f, zt, 1.37f); }
+void skylight(World& w, float xw, float xf, float y0, float y1, float zb, float zt, bool) { ck::skylight(w, {xw, (y0 + y1) / 2}, xf > xw ? PI / 2 : -PI / 2, (y1 - y0) / 2, std::fabs(xf - xw), zb, 46.59f, zt, 1.37f, true); }
 void railFence(World& w, vec2 a, vec2 b, float z, float h = 1.07f) { rk::Rail r = rk::pipe({34, 35, 38}, .0195f, M_SASH); r.h = h; r.ground = false; r.e0 = r.e1 = rk::FLUSH; r.pitch = 1.05f; r.footR = .05f; w.st.frame({0, 0, 0}); rk::rail(w, {{a.x, a.y, z}, {b.x, b.y, z}}, r); }      // one tube on posts bolted to the paving (834)
 // wrought-iron arch on granite blocks at the head of the chapel steps
 void ironArch(World& w, float xc, float y, float d) {      // wrought iron gate, its leaves standing open to the side d (+1 uptown); models from tools/blender/b_stpauls.py

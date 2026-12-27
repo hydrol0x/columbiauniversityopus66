@@ -217,13 +217,13 @@ IN PROGRESS: Claude (main session), 25 December, branches panes60, ground-dec25,
 - Seen by a sweep of 70 views beside the films, 27 December (side A); five are cured (Low's upper steps and side walls, leaf beds round Low in part, St Paul's porch, granite that looked like boards, the corner piers of Philosophy); open:
   - Leaf beds round Low: from 10 m on still a mottled sheet and not whole curled leaves; near part of the bed at (25..45, -35..-20) much darker than the far one, with a ragged edge.
   - St Paul's porch: thin joints between the drums and tooling on the shafts; cracks and veins in the marble floor.
-  - Lion's pedestal (-46.5, 60): red brown end panels too weak, long side too bright in sun; bronze base too even and too green.
-  - Butler, north front (0.2, -206): the lantern's bracket is a thin L, in life a solid scrolled console; green cast on the wall, no damp stains at its foot; terrace slabs bluish and even, in life warm, speckled, cracked.
-  - Wall at (75, -141.5): a fine woven pattern close up; the brown downpipe at its right is missing.
-  - Buell: slates of the gable bright blue under cloud. Booth at the Broadway gate (-122, -105): shiny pale roof, in life dull black. Glass pyramid by Avery's extension: opaque white, in life clear.
-  - Bridge by Philosophy (113, -57): in life an arched concrete hump with ribbed steel plates, ours flat slabs. Green lamp post in the middle of the path (96, 48): does it belong there?
+  - Lion's pedestal (-46.5, 60): recoloured by sweep 2 (27 December); the rough grain of the end panels is still only a tone.
+  - Butler, north front (0.2, -206): console and slabs done by sweep 2, the green cast of the wall in the shade only halved; damp stains at the wall's foot are still weaker than in life, the slabs less coarse.
+  - Wall at (75, -141.5): done by sweep 2 (the weave was the noise of the soft leaf shade, on every pale wall; the pipe stands). Its shade is still darker than in life.
+  - Green lamp post in the middle of the path (96, 48): does it belong there? (The arched bridge by Philosophy, at (118, -15) and not (113, -57), is done by sweep 2.)
   - Chapel's apse: the round lower windows look like barrel heads. Schapiro and the plaza before Mudd: concrete and stone too tan; plinths there and of the Moore bronze too yellow; kerb of the planters on Revson grey, in life red granite.
   - Brick of Philosophy, Avery and Schermerhorn more orange than the purple red of the films.
   - Cathedral, south side seen from (300, -490): rust runs down the wall from places where no metal is; the low house left of it is an even pinkish plaster.
   - Snow on a hedge close by, (25, -30): thin torn sheets stand off its corner.
 - Cars far off (side A): a faint weave of 2 x 2 dots on bonnets and flanks at 1600 x 1000 since the speckles went; hard patches of light at 38 m and more; faint teeth on the sedan's rear door in sun at 5 m; blocky edge of the band of sunlight on the road.
+- People in summer clothes, seen in a row before Low, 27 December (side A; after the rooms' landing, with `cast.bin`): shirts without sleeves end in torn black corners at the shoulder; legs have no knees and ankles to speak of (one tone from the picture of a forearm, helped in `person.frag`); two walkers side by side in the same outfit.

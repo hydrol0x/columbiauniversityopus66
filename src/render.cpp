@@ -316,6 +316,10 @@ void giveBack() {
 }
 // The meshes of all models go up one by one before anything else is loaded, and each is freed at once: textures and maps then fill the room that they leave. Only the coarsest version of a thing stays until the mirror map is made.
 void Renderer::sendModels(World& w) { fprintf(stderr, "models: %d are drawn as another one from afar\n", shareFar(w));
+    if (getenv("MODELSTATS")) {      // which models need the most memory
+        std::vector<std::pair<double, size_t>> q; for (size_t k = 0; k < w.protos.size(); k++) { double b = 0; for (auto& m : w.protos[k].lod) b += double(m.v.size()) * 32e-6 + double(m.i.size()) * 4e-6; q.push_back({b, k}); } std::sort(q.rbegin(), q.rend()); double all = 0; for (auto& e : q) all += e.first;
+        fprintf(stderr, "models: %zu, together %.0f MB\n", q.size(), all); for (size_t k = 0; k < q.size(); k++) fprintf(stderr, "  %6.1f MB %5zu placed  %s\n", q[k].first, w.inst[q[k].second].size(), w.protos[q[k].second].name.c_str());
+    }
     pg.assign(w.protos.size(), {}); kindP.clear(); for (auto& P : w.protos) kindP.push_back(P.foliage ? 2 : P.tree ? 1 : P.vehicle || P.veil ? 3 : 0);
     for (int k = 0; k < 5; k++) if (const std::string l = kindLacks(w, {kindP.begin(), kindP.end()}, k); !l.empty()) { fprintf(stderr, "%s %d are made of %s too, which src/kind_materials.inc does not know: the program is made anew with every material\n", k == 4 ? "the still world, list" : "placed things of kind", k, l.c_str()); known[k] = false; if (k == 4) { for (auto& p : pStill[NCLASS - 1]) if (p.id) glDeleteProgram(p.id), p = {}; continue; } glDeleteProgram(pInst[0][k].id); pInst[0][k] = compileInst(false, k); }
     size_t npv = 0, npi = 0; std::vector<uint8_t> need(w.protos.size()); for (size_t k = 0; k < need.size(); k++) need[k] = !w.inst[k].empty() || !w.protos[k].name.compare(0, 11, "fall_leaves") /* placed anew with every day: seasons.cpp */; for (size_t k = 0; k < need.size(); k++) if (need[k]) for (int l = 0; l < w.protos[k].nlod; l++) npv += w.protos[k].lod[l].v.size(), npi += w.protos[k].lod[l].i.size();
@@ -486,7 +490,8 @@ static void glareWeights(int rh, float w[6]) {
 void Renderer::surface(Prog& p, const Camera& cam) {      // what every program of the surface shader reads
     grassUniforms(p, cam, 5, false); edgeUniforms(p, 13); bind(7, GL_TEXTURE_2D, texMarks, p, "uMarks"); glUniform4f(p.u("uMarksR"), mkR.x, mkR.y, mkR.z, mkR.w); static const bool noSilt = getenv("NOSILT"); bind(9, GL_TEXTURE_2D, texSilt, p, "uSilt"); glUniform4f(p.u("uSiltR"), slR.x, slR.y, noSilt ? 0 : slR.z, slR.w); bind(0, GL_TEXTURE_2D_ARRAY, texAlb, p, "uAlb"); bind(1, GL_TEXTURE_2D_ARRAY, texNrm, p, "uNrm"); bind(2, GL_TEXTURE_2D_ARRAY, texLeaf, p, "uLeaf"); bind(3, GL_TEXTURE_2D, texMat, p, "uMat"); bind(10, GL_TEXTURE_2D_ARRAY, texRooms, p, "uRooms"); glUniform1i(p.u("uRoomRow"), roomRow); bind(4, GL_TEXTURE_2D, texGz, p, "uGz"); bind(6, GL_TEXTURE_2D, texEdge, p, "uEdge"); glUniform4f(p.u("uEdgeR"), edR.x, edR.y, edR.z, edR.w); glUniform4f(p.u("uGzR"), gzR.x, gzR.y, gzR.z, gzR.w); if (p.u("uCarN") >= 0) autoMaps(p);
 }
-void Renderer::frame(const Camera& cam, float dt, GLuint outFbo) {
+void cardStats();      // cardstats.cpp
+void Renderer::frame(const Camera& cam, float dt, GLuint outFbo) { cardStats();
     tick(nullptr);
     fallStep(*this, dt); day.step(*this, dt); tick("sky"); if (day.on) dayForced = std::floor(day.m.day); const Preset& P = look; const int skip = gMeter.skip; setDay(dayForced >= 0 ? dayForced : P.season ? kSummerDay : kWinterDay); canopy.show(*this, dayShown); stats[0] = stats[1] = stats[2] = 0; if (!paused) clock += dt; auto halton = [](int i, int b) { float f = 1, r = 0; while (i) { f /= b; r += f * (i % b); i /= b; } return r; };
     if (sw(SW_TWIN)) swapTargets();
