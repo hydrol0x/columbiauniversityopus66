@@ -17,6 +17,27 @@ float folds(vec3 p, float bend, float own) {
 }
 // what hangs free: long folds that begin at the hips and widen towards the hem
 float hung(vec3 p, float own) { return crease(vec2(atan(p.y, p.x + .02) * 5. + p.z * .8 + own * 9., p.z * 1.6 + own * 5.)) * smoothstep(1.02, .62, p.z) * .8; }
+// winter coats, all three out of one mesh (tools/person/winter.py). q: x how far to the left, y height against the throat, z how much of the sleeve; cut: 1 wool with lapels, 2 parka, 3 quilted; wide: a pixel in metres. -> height in the measure of folds(), whether buttons, a zip or snaps lie there, how deep in a seam it is, whether what is worn under it shows: those are thinner than a pixel, so they are made by shade and not by slope
+float dip(float d, float w) { return exp(-d * d / (w * w)); }
+vec4 greatcoat(vec3 p, vec3 q, int cut, float own, float wide) {
+    float front = smoothstep(.0, .03, p.x) * (1. - smoothstep(.3, .5, q.z)), trunk = 1. - smoothstep(.2, .5, q.z), h = 0., what = 0., y = abs(q.x), w = max(.0020, wide * .8), thin = .0020 / w, seam = 0., vee = 0.;
+    if (cut == 1) {
+        float open = q.y > -.05 ? mix(.050, .064, clamp((q.y + .05) / .06, 0., 1.)) : mix(.0, .050, clamp((q.y + .25) / .20, 0., 1.)); vee = front * smoothstep(-w, w, open - y) * smoothstep(-.25, -.24, q.y);
+        h -= .28 * front * smoothstep(-.004, .004, q.x - .018) * smoothstep(-.235, -.30, q.y) * exp(-max(q.x - .018, 0.) / .02); seam += .9 * front * dip(q.x - .018, w * 1.3) * step(q.y, -.235);      // the left half over the right
+        float f = (.012 - q.y) / .262, out_ = f < .17 ? mix(.098, .122, f / .17) : f < .24 ? mix(.122, .108, (f - .17) / .07) : f < .6 ? mix(.108, .066, (f - .24) / .36) : mix(.066, .015, (f - .6) / .4); seam += .75 * front * step(0., f) * step(f, 1.) * smoothstep(.014, .0, y - out_) * smoothstep(-.02, .0, y - out_);      // the shade that the lapel throws
+        for (int k = 0; k < 3; k++) { float r = length(vec2(q.x + .008, q.y + .275 + .115 * float(k))); what = max(what, front * smoothstep(.0125, .0110, r)); seam += .5 * front * dip(r - .013, .003); }
+        seam += .8 * dip(q.x, w) * step(p.x, -.05) * step(q.y, -.62) * trunk; h -= .22 * vee;
+    } else if (cut == 2) {
+        h += front * .14 * smoothstep(.037, .031, y); seam += front * (.7 * dip(y - .035, w) + .25 * dip(y - .027, w)); for (int k = 0; k < 5; k++) what = max(what, front * smoothstep(.0075, .0062, length(vec2(q.x - .020, q.y + .12 + .135 * float(k)))));
+        float s = q.y + .49; h -= trunk * dip(s, .045) * (.12 + .34 * vnoise(vec2(p.y * 70. + p.x * 50., p.z * 9.))); seam += .5 * trunk * dip(s, .005) * (.5 + .5 * vnoise(vec2(p.y * 60., own)));      // drawn in with a cord
+        float t = q.y + .64, side = front * smoothstep(.066, .070, y) * smoothstep(.184, .180, y); h += side * .16 * smoothstep(-.077, -.070, t) * smoothstep(.057, .050, t); seam += side * step(-.078, t) * step(t, .056) * (.7 * dip(t - .008, w) + .35 * dip(t - .054, w) + .5 * dip(t + .076, w) + .5 * (dip(y - .068, w) + dip(y - .182, w)));
+        seam += .4 * dip(q.y + .13 + .03 * step(p.x, 0.), w) * step(.036, y) * trunk;
+    } else {
+        float m = mix(p.z, p.z * .94 - abs(p.y) * .34, q.z) + .008 * sin(p.y * 23.) * (1. - q.z), a = abs(sin(3.14159265 * m / .098)), soft = clamp(wide * 30., .02, .5), round_ = sqrt(sqrt(a * a + soft * soft)), at = q.z > .5 ? atan(p.x + .02, abs(p.y) - .28 + (p.z - 1.12) * .3) * .06 : atan(p.y, p.x + .02) * .16;
+        h += .78 * round_ - .5 + (1. - a) * .30 * (vnoise(vec2(at * 95., floor(m / .098) * 7. + own * 9.)) - .5) + .16 * (vnoise(vec2(at * 30., m * 26.) + own * 5.) - .5); h -= front * .45 * dip(q.x, .011); what = front * smoothstep(.0050, .0036, y); seam = .6 * dip(a, max(.10, wide * 32.));
+    }
+    return vec4(h, what, min(seam * mix(1., thin, .7) * (cut == 3 ? 1. : .62), .9), vee);
+}
 #define WARM(l) (1.08 + smoothstep(.06, .30, l) * mix(mix(.20, .08, SUNNY), -.10, uHour.w * smoothstep(0., .01, LAMPS)))      // how much more colour skin gets than it has: a telephone balances the blue of a grey day for faces, our camera is set by the stone; by lamplight there is nothing to give back
 #if TIER < 1
 #define PATCHES(p) vnoise(p.yz * 62. + p.x * 41.)      // what the shade under the jaw costs a telephone is saved here
@@ -60,9 +81,15 @@ void main() {
         float l = max(length(px), length(py)), th = atan(abs(vR.y) - .095, vR.x + .02) * .085, a1 = smoothstep(.0060, .0020, l), a2 = smoothstep(.0020, .0006, l);
         if (a1 > 0.) alb *= 1. + a1 * .26 * (vnoise(vec2(th * 420., vR.z * 16.)) - .5) + a2 * (.38 * (vnoise(vec2(th * 1300., vR.z * 55.)) - .5) + .20 * (vnoise(vec2(th * 90., vR.z * 1200.)) - .5));
         float a3 = smoothstep(.00045, .0002, l); if (a3 > 0.) alb *= 1. + a3 * .22 * sin((th * 1.2 + vR.z) * 5200.); }
+    if (kind == 5 && vS > .5) rough = vS > 1.5 ? min(rough, .60) * .62 : max(rough, .80), N = normalize(mix(N, normalize(vN) * (gl_FrontFacing ? 1. : -1.), vS > 1.5 ? 0. : .30));      // padded jackets: glossy ones and matt ones
+    float laid = 0., seam = 0.; int cut = kind == 12 ? int(vS + .5) : 0; if (cut > 0) {
+        vec3 q = vec3(vR.y, (vUV.y - .05) / .40 - 1., clamp((vUV.x - .02) / .20, 0., 1.)); vec4 g = greatcoat(vR.xyz, q, cut, vF.x, max(length(px), length(py))); laid = g.x; seam = g.z; vec2 u = vec2(abs(vR.y) - abs(vR.x + .02), vR.z); float pix = max(length(px), length(py)), n = vnoise(u * 900.), m = vnoise(u * vec2(260., 190.)), near = smoothstep(.0016, .0005, pix), mid = smoothstep(.0060, .0018, pix);
+        rough = cut == 1 ? 1. : cut == 2 ? .80 : vF.x < .3 ? .62 : .76; if (cut == 1) { alb *= 1. + near * .45 * (n - .5) + mid * .42 * (m - .5) + .20 * (vnoise(u * 38.) - .5); alb += (.012 + alb * .7) * pow(1. - abs(dot(normalize(vN), normalize(uCam.xyz - vP))), 3.) /* the nap stands up and catches light at the edge */ * (1. - seam); laid += mid * .055 * (m - .5) + near * .02 * (n - .5); } else alb *= 1. + near * .10 * (n - .5);
+        alb = mix(alb, cut == 1 ? alb * .35 + .006 : cut == 2 ? vec3(.10, .095, .085) : alb * .5 + .004, g.y); rough = mix(rough, cut == 1 ? .42 : .62, g.y); if (g.w > 0.) { float o = fract(vF.x * 7.3); alb = mix(alb, o < .30 ? vec3(.50, .50, .49) : o < .62 ? vec3(.030) : o < .82 ? vec3(.17, .17, .175) : vec3(.030, .040, .070), g.w); rough = mix(rough, .92, g.w); } }
     if (sewn && vF.y > 0.) {
-        float l = max(length(px), length(py)), k = vF.y * (kind == 5 ? .4 : 1.) * smoothstep(.018, .005, l), h = kind == 6 ? hung(vR.xyz, vF.x) : folds(vR.xyz, vR.w, vF.x), hx = dFdx(h), hy = dFdy(h), det = dot(px, a); vec3 g = (a * hx + b * hy) * (det < 0. ? -1. : 1.) / max(abs(det), 1e-9) * .017 * k; float m = length(g); if (m > 1.1) g *= 1.1 / m; N = normalize(N - g);
-        dent = min(mix(1., .72 + .9 * h, .55 * k), 1.); }      // cloth is dyed evenly: a fold shows by the light on it, and a little by the sky it does not see
+        float l = max(length(px), length(py)), k = vF.y * (kind == 5 ? .4 : 1.) * smoothstep(.018, .005, l), h = kind == 6 ? hung(vR.xyz, vF.x) : cut > 0 ? mix(folds(vR.xyz, vR.w, vF.x) * (cut == 1 ? .55 : cut == 2 ? .95 : .15), hung(vR.xyz, vF.x) * (cut == 3 ? .1 : .5), smoothstep(1., .88, vR.z) * (1. - smoothstep(.0, .5, (vUV.x - .02) / .20))) + laid : folds(vR.xyz, vR.w, vF.x), hx = dFdx(h), hy = dFdy(h), det = dot(px, a); vec3 g = (a * hx + b * hy) * (det < 0. ? -1. : 1.) / max(abs(det), 1e-9) * .017 * k; float m = length(g); if (m > 1.1) g *= 1.1 / m; N = normalize(N - g);
+        dent = min(mix(1., .72 + .9 * h, .55 * k), 1.) * (1. - seam); alb *= 1. - .45 * seam; }      // cloth is dyed evenly: a fold shows by the light on it, and a little by the sky it does not see
+    if (cut > 0) { vec3 V = normalize(uCam.xyz - vP); float away = dot(N, V); if (away < .15) N = normalize(N + V * (.15 - away)); }      // in the folds under an arm the smooth normal looks away from who sees it, and such places shone white
     if (kind == 8 && vF.y > 0. && vR.z < .026 && vF.x < .72) alb = mix(alb, vec3(.42, .41, .38), smoothstep(.026, .023, vR.z));      // most have pale soles whatever the colour of the shoe
     o0 = vec4(sqrt(sat3(alb)), kind == 3 ? c.a : vUV.z * dent * (kind == 2 || flesh ? 1. : c.a)); o1 = vec4(octEnc(N), rough, 0.); o2 = moved(vNow, vWas, 1.); o2.b = flesh && own > .5 ? 102. : flesh ? 100.5625 + .875 * (1. - c.a) : kind == 1 ? 100.6875 : kind == 2 ? 102. : kind == 3 ? 106. : 105.;
 }
