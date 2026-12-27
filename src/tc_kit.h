@@ -64,7 +64,7 @@ inline void gwin(World& w, const std::string& name, GW g) {
     if (g.M.empty()) g.M.push_back(.16f); while (g.M.size() + 1 < g.L.size()) g.M.push_back(g.M.back()); float W = 0; for (size_t i = 0; i < g.L.size(); i++) W += g.L[i] + (i ? g.M[i - 1] : 0); auto topOf = [&](const Rw& r) { return r.z1 + (r.k == 1 ? .5f * g.L[0] : r.r); };
     float zt = topOf(g.R.back()), zb = g.R[0].z0, zc = (zb + zt) / 2, X = W / 2 + g.jamb, Z0 = zb - g.bot, Z1 = zt + g.top; Part P;
     for (int l = 0; l < 3; l++) {
-        MeshBuilder& b = P.k[l]; b.frame({0, 0, -zc}); int S = l == 0 ? 10 : l == 1 ? 8 : 4; float ch = l < 2 ? g.ch : 0; b.tint = g.st;
+        MeshBuilder& b = P.k[l]; b.frame({0, 0, -zc}); int S = l == 0 ? 18 : l == 1 ? 10 : 5; float ch = l < 2 ? g.ch : 0; b.tint = g.st;
         for (size_t q = 0; q < g.R.size(); q++) {
             const Rw& r = g.R[q]; float z0 = q ? (topOf(g.R[q - 1]) + r.z0) / 2 : Z0, z1 = q + 1 < g.R.size() ? (topOf(r) + g.R[q + 1].z0) / 2 : Z1; std::vector<Op> op; float x = -W / 2; for (size_t i = 0; i < g.L.size(); i++) { Op o{x + g.L[i] / 2, r.z0 - ch, r.z1 + (r.k % 10 ? 0 : ch), g.L[i] / 2 + ch, r.k < 10 ? r.k : 0, r.k == 1 ? 0 : r.k < 10 && r.k ? r.r + ch : 0}; op.push_back(o); x += g.L[i] + (i < g.M.size() ? g.M[i] : 0); } if (g.edit && l < 3) g.edit(op, int(q));
             b.tint = g.st; wallS(b, -X, X, z0, z1, op, SM, g.yf, S); float rev = r.k == PANEL ? g.yf + .07f : g.rev;

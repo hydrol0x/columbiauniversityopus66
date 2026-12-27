@@ -1,0 +1,35 @@
+# Views to look at before the next landing: tools/preview.sh
+01_low_plaza overcast -6 -78 1.7 84 7 72
+02_alma_mater golden 4.5 -60.5 1.7 121 14 50
+03_south_lawn_butler summer -14 -128 1.7 -72 5 74
+04_college_walk_dusk dusk -100 -104.7 1.7 0 4 70
+05_avery overcast 30 26 1.7 18 10 78
+06_st_pauls golden 47 -4 1.7 8 12 74
+07_revson_plaza clear 128 -20 1.7 -120 5 78
+08_broadway_gate dusk -146 -98 1.7 -28 6 72
+09_broadway golden -158 -140 1.7 82 5 72
+10_barnard overcast -148 -2 1.7 150 6 74
+11_grants_tomb clear -385 395 1.7 78 6 60
+12_aerial golden 40 -420 150 96 -14 62
+arm overcast -31.2 143.6 48.75 -20 -14 58
+t530 overcast -36.526 144.369 48.611 -80.49 8.676 55.5 0.347
+b19 overcast 27.384 158.761 48.131 2069.833 -29.371 31.275 0.000
+lerner overcast -47.9 -188.3 1.66 180 -30 60
+gnear overcast -28.6 146.9 48.5 6 -10 50
+gtop overcast -36 141.5 56 27 -32 34
+snown at:0120-1900:snow 0 -58 1.65 -90 6 62
+rainn at:1222-2100:rain 0 -40 1.65 90 6 70
+e2 overcast -78.1 -68.2 5 90 -70 70
+e8 overcast -20.6 145.6 2.0 40 -35 62
+ls1 overcast 25.3 -44.6 4.2 128 -48 60
+bed at:1026-1500:rain 25.3 -44.6 4.2 128 -48 60
+h70 overcast -70.45 -59.30 1.66 -99 -34 60
+h464 overcast 467.23 -58.75 1.66 -172 -24 60
+h50 overcast -49.38 -188.62 1.66 165 -55 60
+water 0 .85 0
+soakedwide at:0420-1500:overcast 0 -76 1.65 90 2 55
+water
+fogw at:1120-1530:fog 0 -58 1.65 -120 6 62
+foglawn at:1120-1530:fog 0 -140 1.65 -90 4 60
+snowsteps at:0120-1500:snow 0 -76 1.65 90 2 55
+drops at:0420-1500:rain 3 -64.5 1.65 90 -28 55

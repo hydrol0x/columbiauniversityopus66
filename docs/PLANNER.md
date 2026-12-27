@@ -26,3 +26,14 @@ LATER, after the campus: city pavements (three notes).
 - Film oct23 640, 2290: stretches of 10 to 30 flags poured at one time have one tone and joints that run through; beside them, with a straight cut, an older tan stretch. So: lay stretches (house front by house front, or the strip at the kerb for itself), one number for age and mix each, one joint grid through strip and field.
 - Broadway: the pink strip along the houses misses the joints of the grey field by 10 to 20 cm and stops in the middle of a slab; no kerb ramps with studs south of 114th (docs/flags/P1.md, p1_views.txt on origin/claude/streets-p1).
 - Riverside Drive (found by side B; views de+092_a, de+107_b, de+002_g in docs/flags/ on origin/claude/streets-p2): the strip at the houses and the pavement lie up to 20 cm apart in height; the step shows as a dark brown wedge under the fences. So strip and field take their height from one surface, and a step that is meant gets a stone. At 119th Street pale splinters stick out of the kerb (de+137_g).
+
+## Laying everything again: one command
+`bash tools/lay_walks.sh` runs, in this order, `tools/paving_plan.py --write` (campus), `tools/city_walks.py --write` (ramps at the crossings; only where `ramps.bin` is missing, that is after ground.bin was cooked anew), `tools/paving.py` (slabs and flags) and `tools/slab_check.cpp` (joints as the shader draws them). About five minutes, no graphics. On unchanged input `paving.bin` comes out the same byte for byte; `ground.bin` is cut into other triangles.
+
+Tree pits are not part of it. `src/props.cpp` sets each pit when the game loads, on flags that are already laid, so no step here reads them and no list of them is kept: when pits move, nothing has to be laid again. (For the same reason the grid does not take its cuts from the pits yet; whoever adds that must take the places from the program, not from a copy.)
+
+When claude/trees (d48735c88, pits keep 1.5 m from stoops, walls and fences) is merged: it changes the same place in `src/props.cpp` as the rule that no pit lies on the ramp of a crossing (`kerbRamps()`). Keep both, and let the ramp rule run AFTER theirs, or a pit that they push along the kerb can end on a ramp. "tree pits: N trees moved off the ramps of crossings, M still there" in the log must say 0 still there.
+
+## Left over
+- Mouths of the park walks on 123rd Street (82, 470) and (-61, 468): the walks have their own grid, turned against that of the pavement, and the two meet at a joint but at odd angles. The walks would have to be laid anew from the pavement's grid.
+- Driveways do not drop the kerb. No film within 60 m shows a studded plate; plates follow the standard of the city, not a picture.

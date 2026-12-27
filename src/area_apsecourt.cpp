@@ -42,7 +42,7 @@ void apseCourtGround(World& w) {
     // steps down to the street gate
     { const int n = 10; const float a = 112.0f, b = 117.2f, z1 = w.groundZ(118.5f, WY) + .02f; for (int k = 0; k < n; k++) { float u = mixf(a, b, float(k) / n), v = k == n - 1 ? 118.05f : mixf(a, b, float(k + 1) / n), z = mixf(ZW, z1, float(k + 1) / n); face({u, WY - 2.4f}, {u, WY + 2.4f}, z - .01f, mixf(ZW, z1, float(k) / n)); quad(P, {u, WY - 2.4f, z}, {v, WY - 2.4f, z}, {v, WY + 2.4f, z}, {u, WY + 2.4f, z}); } }
     face({102.03f, YN}, {102.03f, PY}, 42.5f, w.groundZ(101.8f, 12.5f));
-    quad(w.ground["concrete"], {95.85f, 7.8f, zn}, {103.f, 7.8f, zn}, {103.f, 8.12f, zn}, {95.85f, 8.12f, zn});
+    quad(w.ground["concrete"], {95.85f, 7.8f, zn}, {103.f, 7.8f, zn}, {103.f, 8.12f, zn}, {95.85f, 8.12f, zn}); quad(w.ground["concrete"], {102.7f, YS, zn}, {103.f, YS, zn}, {103.f, 7.8f, zn}, {102.7f, 7.8f, zn});      // the top step reaches the wall: a slot of seven centimetres was open there
     // areaway along Avery's podium, 42.6 at the west end; the podium itself; planted ledge under the stairs to Revson Plaza
     quad(P, {102, YN, 42.6f}, {104.5f, YN, 42.6f}, {104.5f, PY, 42.6f}, {102, PY, 42.6f}); quad(P, {104.5f, YN, 42.6f}, {107, YN, ZW}, {107, PY, ZW}, {104.5f, PY, 42.6f});
     quad(G, {100.2f, PY, PZ}, {118.1f, PY, PZ}, {118.1f, 17.3f, PZ}, {100.2f, 17.3f, PZ}); quad(I, {107.1f, YS - 1.5f, bedz(107.1f)}, {109.f, YS - 1.5f, 43.66f}, {109.f, YS, 43.66f}, {107.1f, YS, bedz(107.1f)}); quad(I, {109.f, YS - 1.5f, 43.66f}, {XE, YS - 1.5f, 43.3f}, {XE, YS, 43.3f}, {109.f, YS, 43.66f});

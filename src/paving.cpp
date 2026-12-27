@@ -22,6 +22,7 @@ const float PANELS[][6] = {{-.5f, 3.13f, -49.3f, -43, 0, 1}, {-.5f, 2.17f, -47.9
     {50.2f, 5.23f, -2.5f, 1.8f, 1, 1}, {50.2f, 6.25f, -3.5f, 2.8f, 0, 1}, {60.17f, 2.17f, -5.85f, 5.25f, 1, 2}, {60.17f, 3.3f, -6.85f, 6.25f, 3, 2},      // the walk to the chapel and the ground before its steps (1078, 1088, 1098, 1130, 1140)
     {-25.41f, .2655f, -207.6f, -204.1f, 0, 1}, {24.7f, .2655f, -207.6f, -204.1f, 0, 1},      // where the walk meets the stone court before Butler two borders lie back to back (236, 282)
     {80.83f, .5965f, -65.4465f, -64.2535f, 1, 2}, {86.02f, .5965f, -65.4465f, -64.2535f, 1, 2}, {91.3f, .5965f, -65.4465f, -64.2535f, 1, 2}, {107.9f, 1.15f, -70.9f, -61, 4, 2},
+    {-92.505f, 2.215f, 38.86f, 42.12f, 3, 1}, {-92.505f, 1.385f, 39.17f, 41.81f, 0, 1},      // the court before Mathematics: two bands across in line with the lamps' slabs, one down on either side of the slab in the middle (sept 1440; the western one lies in shade there and is taken from the eastern)
     {77.0f, 1.69f, -229.5f, -211, 5, 1}};      // the herringbone beside John Jay's lawn ends at the running bond of the great walk (winter film 1440, 1442); before Kent: a frame round each square cover, one band across east of the stone (690 to 698, 710)
 bool inside(const SurfTri& t, vec2 p, float z) {
     vec2 a{t.a.x, t.a.y}, b{t.b.x, t.b.y}, c{t.c.x, t.c.y}; float A = cross(b - a, c - a); if (std::fabs(A) < 1e-7f) return false; float u = cross(b - p, c - p) / A, v = cross(c - p, a - p) / A, q = 1 - u - v;

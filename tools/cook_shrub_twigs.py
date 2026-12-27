@@ -21,7 +21,7 @@ NEEDLE = lambda u: np.minimum(1, np.minimum(u * 9 + .30, (1 - u) * 7 + .02))
 class Twig:
     def __init__(s, size, seed): s.size = size; s.r = np.random.default_rng(seed); s.g = []
     def grid(s, P, C, close=False): s.g.append((P, np.clip(C, 0, 1), close))
-    def leaf(s, p, d, up, L, W, f, col, back=None, fold=.25, curl=.15, cup=0., twist=0., vein=.25, veins=0, edge=None, spines=0, rough=.40, tip=None, blot=.06, nu=12, wide=(-1, -.62, -.30, -.07, 0, .07, .30, .62, 1)):
+    def leaf(s, p, d, up, L, W, f, col, back=None, fold=.25, curl=.15, cup=0., twist=0., vein=.25, veins=0, edge=None, spines=0, rough=.40, tip=None, blot=.06, nu=12, rim=.55, wide=(-1, -.62, -.30, -.07, 0, .07, .30, .62, 1)):
         """one leaf from p along d, its upper face towards `up`; curl bends the tip away from the face, fold lifts the halves, col/back upper and lower face, edge a margin of another colour, spines the number of teeth per side"""
         r = s.r; d = unit(d); side = np.cross(d, up); side = unit(side if np.linalg.norm(side) > 1e-6 else np.cross(d, V(.3, .5, .8))); n = np.cross(side, d); w = np.array(wide); u = np.linspace(0, 1, nu + 1); hw = W / 2 * f(np.clip(u, 1e-4, 1 - 1e-4))
         if spines: z = (u * spines * .999) % 1; hw = hw * (1 + .34 * (z ** 3) * np.sin(math.pi * u) ** .3 - .10)
@@ -33,7 +33,7 @@ class Twig:
         if tip is not None and not flip: C[..., :3] = mix(C[..., :3], np.broadcast_to(np.asarray(tip, float), C[..., :3].shape), np.clip(t * 1.6 - .5, 0, 1))
         mid = np.exp(-(w / .09) ** 2)[None, :, None] * (1 - .6 * t); C[..., :3] = C[..., :3] * (1 + vein * mid) + vein * .10 * mid * V(1, 1, .6)
         if veins: C[..., :3] *= 1 + .05 * vein / .25 * (np.maximum(0, np.cos((u[:, None] * veins - np.abs(w[None]) * .9) * 2 * math.pi)) ** 4 - .3)[..., None]
-        if edge is not None: C[..., :3] = mix(C[..., :3], np.broadcast_to(np.asarray(edge, float), C[..., :3].shape), (np.abs(w) > .55)[None, :, None] * .85)
+        if edge is not None: C[..., :3] = mix(C[..., :3], np.broadcast_to(np.asarray(edge, float), C[..., :3].shape), (np.abs(w) > rim)[None, :, None] * .85)
         C[..., :3] *= (1 + r.normal(0, blot)) * (1 + r.normal(0, blot * .5, (nu + 1, len(w), 1))) * (.90 + .16 * t); C[..., 3] = min(1, rough * (1.35 if flip else 1) * r.uniform(.9, 1.12)); s.grid(P, C)
     def stem(s, pts, r0, r1, col, sides=6, rough=.75):
         pts = np.array(pts); n = len(pts); T = np.gradient(pts, axis=0); P = np.zeros((n, sides, 3)); C = np.ones((n, sides, 4))
@@ -259,14 +259,20 @@ def cedar(): return plume(.24, 51, (.13, .205, .15), (.23, .33, .22), (.40, .47,
 def cedartip(): return plume(.17, 53, (.15, .235, .165), (.27, .38, .24), (.46, .53, .28), .0085, .34, .9, .55)
 def seagreen(): return plume(.18, 55, (.13, .25, .14), (.25, .40, .21), (.42, .53, .27), .0078, .36, .15, .75, 1.1)      # the spreading juniper over the tiled wall (832)
 def variegated():
-    """long oval leaves with broad cream margins, standing round the ends of the shoots: pieris or osmanthus beside the garden (530, 1700)"""
-    t = Twig(.19, 57); r = t.r
-    def leaf(p, d, k, u):
-        if k >= 0 and u < .30: return
-        for q in ((0, 1) if k >= 0 else (0, 1, 2, 3)):
-            o = around(d, k * 2.0 + q * math.pi + r.normal(0, .25)) if k >= 0 else around(d, q * 1.57 + .4); L = r.uniform(.040, .060) * (1.08 - .28 * u); g = r.random(); pale = mix((.70, .82, .34), (.82, .90, .50), r.random()); mid = mix((.34, .50, .15), (.50, .66, .23), g)
-            t.leaf(p, o * (1.1 - .4 * u) + d * (.45 + .55 * u) - V(0, .15, 0), Z + d * .5 + r.normal(0, .3, 3), L, L * r.uniform(.30, .38), ELLIPTIC, mid, mix(mid, pale, .7), .18, r.normal(.5, .3), .05, r.normal(0, .25), .15, 0, pale, 0, .35, nu=14)
-    leafy(t, t.way(V(0, -.01, 0), V(0, 1, 0), .145, 12, .04), [(a, b, L * 1.35, z) for a, b, L, z in FAN[2:9]], leaf, .0085, (.45, .38, .24), .0018, .3); return t
+    """four small pictures in one: a rosette seen from above, two side shoots and a single leaf. Long oval leaves, dull green with a narrow cream margin, in whorls at the ends of the shoots (534, 530, 1700)"""
+    t = Twig(.32, 57); r = t.r
+    def one_leaf(p, d, up, L, k=.33, curl=.3, dim=1.):
+        g = r.random(); mid = mix((.30, .43, .15), (.42, .55, .21), g) * dim; pale = mix((.66, .74, .36), (.78, .83, .50), r.random()) * dim; t.leaf(p, d, up, L, L * r.uniform(k - .03, k + .05), ELLIPTIC, mid, mix(mid, (.62, .70, .42), .55), .16, curl, .05, r.normal(0, .22), .22, 0, pale, 0, .38, blot=.07, nu=16, rim=.75, wide=(-1, -.80, -.66, -.30, -.07, 0, .07, .30, .66, .80, 1))
+    def whorl(p, axis, up, L, n, lift, turn0):      # leaves all round the end of a shoot, the younger inside smaller and steeper
+        for ring, (m, k, l) in enumerate(((n, 1., lift), (max(3, n - 3), .72, lift + .55), (3, .42, lift + 1.1))):
+            for q in range(m): o = around(axis, turn0 + ring * .5 + q * 2 * math.pi / m + r.normal(0, .16)); one_leaf(p + axis * (.004 * ring), unit(o + axis * (l + r.normal(0, .10))), axis + r.normal(0, .12, 3), L * k * r.uniform(.84, 1.12), curl=r.uniform(.15, .55), dim=1. - .06 * (2 - ring))
+    whorl(V(-.080, .238, .0), unit(V(.10, -.12, 1)), Z, .068, 8, .10, .3)
+    for x, y, s, sd in ((.080, .163, 1., 1), (-.080, .003, 1., -1)):      # shoots from the side
+        w = t.way(V(x, y, 0), V(.10 * sd, 1, .10), .092, 9, .05, .03); t.stem(w, .0016, .0009, (.42, .38, .24))
+        for k, (p, d, u) in enumerate(t.along(w, .017, .30, .86)):
+            for q in (0, 1): o = around(d, k * 1.9 + q * math.pi + r.normal(0, .3)); one_leaf(p, unit(o * (1.1 - .3 * u) + d * .35 - V(0, .10, 0)), d + Z * .7, .050 * r.uniform(.8, 1.1), curl=.4, dim=.72 + .2 * u)
+        whorl(w[-1], unit(w[-1] - w[-2] + Z * .55), Z, .056, 7, .20, .8 * sd)
+    one_leaf(V(.080, .006, 0), V(0, 1, 0), Z, .148, .36, .10); return t
 def kale():
     """a bunch of curly leaves out of one crown: the rows of the kitchen garden (530)"""
     t = Twig(.24, 61); r = t.r

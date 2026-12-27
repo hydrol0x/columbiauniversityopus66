@@ -4,12 +4,13 @@
 #include "world.h"
 #include "core.h"
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstring>
 namespace {
 struct Slab { std::vector<vec2> p; std::vector<uint8_t> joint; vec2 lo, hi; uint8_t tone; };
 struct Line { float th, o, len, pos, neg; vec2 d, n; bool cross, open; };
-// the lines and stops of each cell are worked out below; kind says how they meet: 0 none, 1 one line, 2 two crossing, 3 the second only on the + side of the first, 4 only on the - side, 5 and 6 one line bent where the two meet (the greater or the lesser of the two distances), 7 nothing laid here
+// the lines and stops of each cell are worked out below; kind says how they meet: 0 none, 1 one line, 2 two crossing, 3 the second only on the + side of the first, 4 only on the - side, 5 and 6 one line bent where the two meet (the greater or the lesser of the two distances), 7 nothing laid here, or, with a number in the second word, a cell in sixteen parts
 const float TX0 = -760, TY0 = -1320, CS = .5f; const int TW = 195, TH = 315, TC = 16;      // as in shaders/paving.glsl
 bool inside(const Slab& s, vec2 q) { bool in = false; for (size_t i = 0, j = s.p.size() - 1; i < s.p.size(); j = i++) if ((s.p[i].y > q.y) != (s.p[j].y > q.y) && q.x < (s.p[j].x - s.p[i].x) * (q.y - s.p[i].y) / (s.p[j].y - s.p[i].y) + s.p[i].x) in = !in; return in; }
 bool clip(vec2& a, vec2& b, vec2 c, float h) {      // to the square of half side h round c
@@ -49,16 +50,16 @@ void slabCells(PaveMap& m) {
     for (size_t k = 0; k < S.size(); k++) { auto& s = S[k]; const float M = .14f, T = CS * TC; for (int j = std::max(0, int((s.lo.y - M - TY0) / T)); j <= std::min(TH - 1, int((s.hi.y + M - TY0) / T)); j++) for (int i = std::max(0, int((s.lo.x - M - TX0) / T)); i <= std::min(TW - 1, int((s.hi.x + M - TX0) / T)); i++) tile[size_t(j) * TW + i].push_back(int(k)); }
     std::vector<int> used; for (size_t t = 0; t < tile.size(); t++) if (!tile[t].empty()) used.push_back(int(t)); const int rows = int(used.size() + PER - 1) / PER; m.H = H0 + IR + rows * TC; m.t.resize(size_t(W) * m.H * 4, 0); uint16_t* T0 = &m.t[size_t(W) * H0 * 4];
     for (size_t n = 0; n < used.size(); n++) T0[used[n]] = uint16_t(n + 1);
-    std::vector<int> crowd(used.size(), 0);
+    std::vector<int> crowd(used.size(), 0); struct Fine { size_t at; std::array<uint16_t, 64> c; }; std::vector<std::vector<Fine>> fine(used.size());
     parallelFor(int(used.size()), [&](int n) {
-        const int t = used[size_t(n)], ti = t % TW, tj = t / TW; const auto& L = tile[size_t(t)]; std::vector<Line> ln; std::vector<int> here;
-        for (int cj = 0; cj < TC; cj++) for (int ci = 0; ci < TC; ci++) {
-            const vec2 c{TX0 + (ti * TC + ci + .5f) * CS, TY0 + (tj * TC + cj + .5f) * CS}; const float M = .12f, hs = CS / 2; ln.clear(); here.clear();
+        const int t = used[size_t(n)], ti = t % TW, tj = t / TW; const auto& L = tile[size_t(t)]; std::vector<Line> ln, laid; std::vector<int> here;
+        auto encode = [&](const vec2 c, const float hs, const float M, const bool sub, uint16_t* o) {      // one cell; returns the metres of joint in it that are drawn and not laid, or the other way round
+            ln.clear(); here.clear();
             for (int k : L) { auto& s = S[size_t(k)]; if (s.lo.x > c.x + hs + M || s.hi.x < c.x - hs - M || s.lo.y > c.y + hs + M || s.hi.y < c.y - hs - M) continue; here.push_back(k);
                 for (size_t i = 0; i < s.p.size(); i++) { if (!s.joint[i]) continue; vec2 a = s.p[i], b = s.p[(i + 1) % s.p.size()]; const vec2 d0 = normalize(b - a); if (!clip(a, b, c, hs + M)) continue; const float l = length(b - a); if (l < .012f) continue; float th = std::atan2(d0.y, d0.x); if (th < 0) th += PI; if (th >= PI - 1e-4f) th = 0; const vec2 d{std::cos(th), std::sin(th)}, nn{-d.y, d.x}; const float o = dot(c - a, nn); vec2 a1 = a, b1 = b; const bool cross = clip(a1, b1, c, hs + .012f);
                     bool same = false; for (auto& q : ln) { float dt = std::fabs(std::remainder(q.th - th, PI)); if (dt < .05f && std::fabs(dot(c + q.n * -q.o - a, q.n)) < .012f && std::fabs(dot(c + q.n * -q.o - b, q.n)) < .012f) { if (l > q.len) { q.th = th; q.o = o; q.d = d; q.n = nn; } q.len = std::max(q.len, l); q.cross |= cross; q.open |= s.joint[i] == 2; q.pos = std::max({q.pos, dot(a - c, q.d), dot(b - c, q.d)}); q.neg = std::min({q.neg, dot(a - c, q.d), dot(b - c, q.d)}); same = true; break; } }
                     if (!same) ln.push_back({th, o, l, std::max(dot(a - c, d), dot(b - c, d)), std::min(dot(a - c, d), dot(b - c, d)), d, nn, cross, s.joint[i] == 2}); } }
-            refit(ln, c); std::sort(ln.begin(), ln.end(), [](const Line& a, const Line& b) { return a.cross != b.cross ? a.cross : a.len > b.len; }); int nc = 0; for (auto& q : ln) nc += q.cross; if (ln.size() > 1 && ln[1].open && !ln[0].open && ln[1].cross) std::swap(ln[0], ln[1]); if (nc > 2) crowd[size_t(n)]++;
+            laid = ln; refit(ln, c); std::sort(ln.begin(), ln.end(), [](const Line& a, const Line& b) { return a.cross != b.cross ? a.cross : a.len > b.len; }); int nc = 0; for (auto& q : ln) nc += q.cross; if (ln.size() > 1 && ln[1].open && !ln[0].open && ln[1].cross) std::swap(ln[0], ln[1]); if (nc > 2 && sub) crowd[size_t(n)]++;
             // which of the two stops at the other
             int kind = std::min<int>(2, int(ln.size())); if (kind == 2) { auto sides = [&](const Line& a, const Line& b) { float lo = 0, hi = 0; for (int e = 0; e < 2; e++) { const vec2 p = c - a.n * a.o + a.d * (e ? a.neg : a.pos); /* foot of c on a is c - n*o */ const float s = dot(p - c, b.n) + b.o; lo = std::min(lo, s); hi = std::max(hi, s); } return vec2{lo, hi}; };
                 vec2 a = sides(ln[0], ln[1]), b = sides(ln[1], ln[0]); const float e = .02f; bool fa = a.x < -e && a.y > e, fb = b.x < -e && b.y > e; if (!fb && fa) kind = b.y > -b.x ? 3 : 4; else if (fb && !fa) { std::swap(ln[0], ln[1]); kind = a.y > -a.x ? 3 : 4; }
@@ -67,10 +68,23 @@ void slabCells(PaveMap& m) {
             if (kind > 0) code(ln[0], q, f[0]); if (kind > 1) code(ln[1], q2, f[1]); if ((kind == 3 || kind == 4) && f[0][0] * ln[0].n.x + f[0][1] * ln[0].n.y < 0) kind = 7 - kind;
             if (kind > 4) { const float g = f[0][0] * f[1][0] + f[0][1] * f[1][1] < 0 ? -1.f : 1.f; float v = 0; for (int k = 0; k < 2; k++) { const vec2 e = ln[size_t(k)].d * ((ln[size_t(k)].pos + ln[size_t(k)].neg) / 2) - ln[size_t(k)].n * ln[size_t(k)].o; v += k ? e.x * f[0][0] + e.y * f[0][1] + f[0][2] : g * (e.x * f[1][0] + e.y * f[1][1] + f[1][2]); } kind = v < 0 ? 5 : 6; }
             // what lies between the lines
-            int cnt[4][8] = {}, who[8]; const int nh = std::min<int>(8, int(here.size())); for (int k = 0; k < nh; k++) who[k] = here[size_t(k)]; for (int y = 0; y < 6; y++) for (int x = 0; x < 6; x++) { const vec2 e{(x + .5f) / 6 * CS - hs, (y + .5f) / 6 * CS - hs}; const float o1 = e.x * f[0][0] + e.y * f[0][1] + f[0][2], o2 = e.x * f[1][0] + e.y * f[1][1] + f[1][2]; const float o3 = f[0][0] * f[1][0] + f[0][1] * f[1][1] < 0 ? -o2 : o2; int r = kind > 0 && (kind == 5 ? std::max(o1, o3) : kind == 6 ? std::min(o1, o3) : o1) > 0; if (kind == 2 || (kind == 3 && o1 > 0) || (kind == 4 && o1 <= 0)) r |= o2 > 0 ? 2 : 0; for (int k = 0; k < nh; k++) if (inside(S[size_t(who[k])], c + e)) { cnt[r][k]++; break; } }
+            int cnt[4][8] = {}, who[8]; const int nh = std::min<int>(8, int(here.size())); for (int k = 0; k < nh; k++) who[k] = here[size_t(k)]; for (int y = 0; y < 6; y++) for (int x = 0; x < 6; x++) { const vec2 e{(x + .5f) / 6 * 2 * hs - hs, (y + .5f) / 6 * 2 * hs - hs}; const float o1 = e.x * f[0][0] + e.y * f[0][1] + f[0][2], o2 = e.x * f[1][0] + e.y * f[1][1] + f[1][2]; const float o3 = f[0][0] * f[1][0] + f[0][1] * f[1][1] < 0 ? -o2 : o2; int r = kind > 0 && (kind == 5 ? std::max(o1, o3) : kind == 6 ? std::min(o1, o3) : o1) > 0; if (kind == 2 || (kind == 3 && o1 > 0) || (kind == 4 && o1 <= 0)) r |= o2 > 0 ? 2 : 0; for (int k = 0; k < nh; k++) if (inside(S[size_t(who[k])], c + e)) { cnt[r][k]++; break; } }
             uint32_t tone[4]; int any = nh ? who[0] : 0; int bn = 0; for (int r = 0; r < 4; r++) for (int k = 0; k < nh; k++) if (cnt[r][k] > bn) { bn = cnt[r][k]; any = who[k]; } for (int r = 0; r < 4; r++) { int b = -1, bc = 0; for (int k = 0; k < nh; k++) if (cnt[r][k] > bc) { bc = cnt[r][k]; b = who[k]; } tone[r] = here.empty() ? 0 : S[size_t(b < 0 ? any : b)].tone; }
-            uint16_t* o = &m.t[(size_t(H0 + IR + n / PER * TC + cj) * W + size_t(n % PER * TC + ci)) * 4]; o[0] = uint16_t(q[0] | uint32_t(here.empty() ? 7 : kind) << 10 | (tone[0] & 7) << 13); o[1] = uint16_t(q[1] | tone[1] << 10 | (tone[0] >> 3 & 1) << 15); o[2] = uint16_t(q2[0] | tone[2] << 10 | (tone[0] >> 4) << 15); o[3] = uint16_t(q2[1] | tone[3] << 10 | uint32_t(kind > 0 && ln[0].open) << 15);
+            o[0] = uint16_t(q[0] | uint32_t(here.empty() ? 7 : kind) << 10 | (tone[0] & 7) << 13); o[1] = uint16_t(q[1] | tone[1] << 10 | (tone[0] >> 3 & 1) << 15); o[2] = uint16_t(q2[0] | tone[2] << 10 | (tone[0] >> 4) << 15); o[3] = uint16_t(q2[1] | tone[3] << 10 | uint32_t(kind > 0 && ln[0].open) << 15);
+            if (laid.size() < 2 && (laid.empty() || (laid[0].pos > hs && laid[0].neg < -hs))) return 0.f;
+            float bad = 0; const float st = hs / 12; auto shown = [&](vec2 e) { const float o1 = e.x * f[0][0] + e.y * f[0][1] + f[0][2], o2 = e.x * f[1][0] + e.y * f[1][1] + f[1][2]; if (kind > 4) { const float o3 = f[0][0] * f[1][0] + f[0][1] * f[1][1] < 0 ? -o2 : o2; return std::fabs(kind == 5 ? std::max(o1, o3) : std::min(o1, o3)); } return std::min(kind ? std::fabs(o1) : 9.f, kind == 2 || (kind == 3 && o1 > 0) || (kind == 4 && o1 <= 0) ? std::fabs(o2) : 9.f); };
+            auto off = [&](vec2 e) { float b = 9; for (auto& l : laid) { const vec2 q = e + l.n * l.o; const float u = clampf(dot(q, l.d), l.neg, l.pos); b = std::min(b, length(q - l.d * u)); } return b; };
+            for (int k = 0; k < std::min(kind, 2) + (kind > 2); k++) if (k < 2) { const vec2 nn{f[k][0], f[k][1]}, d{nn.y, -nn.x}, p = nn * -f[k][2]; for (float u = -1.42f * hs; u < 1.42f * hs; u += st) { const vec2 e = p + d * u; if (std::fabs(e.x) > hs || std::fabs(e.y) > hs || shown(e) > .004f || off(e) < .025f) continue; for (int h : here) if (inside(S[size_t(h)], c + e)) { bad += st; break; } } }
+            for (auto& l : laid) for (float u = l.neg; u < l.pos; u += st) { const vec2 e = l.d * u - l.n * l.o; if (std::fabs(e.x) < hs && std::fabs(e.y) < hs && shown(e) > .025f) bad += st; }
+            return bad;
+        };
+        for (int cj = 0; cj < TC; cj++) for (int ci = 0; ci < TC; ci++) {
+            const vec2 c{TX0 + (ti * TC + ci + .5f) * CS, TY0 + (tj * TC + cj + .5f) * CS}; const size_t at = (size_t(H0 + IR + n / PER * TC + cj) * W + size_t(n % PER * TC + ci)) * 4; if (encode(c, CS / 2, .12f, false, &m.t[at]) < .05f) continue;
+            // more joints meet here than one cell can hold, or they end at each other's ends: sixteen smaller ones in its place
+            Fine F; F.at = at; for (int y = 0; y < 4; y++) for (int x = 0; x < 4; x++) encode(c + vec2{(x - 1.5f) * CS / 4, (y - 1.5f) * CS / 4}, CS / 8, .03f, true, &F.c[size_t(y * 4 + x) * 4]); fine[size_t(n)].push_back(F);
         }
     });
-    int cr = 0; for (int k : crowd) cr += k; fprintf(stderr, "slabs: %zu, %zu tiles, %d cells with more than two joints, map %d x %d\n", S.size(), used.size(), cr, m.W, m.H);
+    size_t nf = 0; for (auto& v : fine) nf += v.size(); const int FB = W / 4, H1 = m.H; m.H += int((nf + size_t(FB)) / size_t(FB)) * 4; m.t.resize(size_t(W) * m.H * 4, 0); nf = 0;
+    for (auto& v : fine) for (auto& F : v) { for (int y = 0; y < 4; y++) memcpy(&m.t[((size_t(H1) + nf / size_t(FB) * 4 + size_t(y)) * W + nf % size_t(FB) * 4) * 4], &F.c[size_t(y) * 16], 32); uint16_t* o = &m.t[F.at]; o[0] = 7 << 10; o[1] = uint16_t(1 + nf / size_t(FB)); o[2] = uint16_t(nf % size_t(FB)); o[3] = uint16_t(H1); nf++; }      // which row of blocks (from 1), which block in it, where they begin
+    int cr = 0; for (int k : crowd) cr += k; fprintf(stderr, "slabs: %zu, %zu tiles, %zu cells in sixteen parts, %d of these with more than two joints, map %d x %d\n", S.size(), used.size(), nf, cr, m.W, m.H);
 }

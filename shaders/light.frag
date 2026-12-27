@@ -30,7 +30,7 @@ vec2 crownSun(vec3 P, float rnd) {
 }
 float contact(vec3 P, vec3 L, float z, float rnd) {
     float len = min(.5, .02 * z + .08); vec4 a = uVP * vec4(P, 1.), b = uVP * vec4(P + L * len, 1.); vec3 p0 = a.xyz / a.w * .5 + .5, p1 = b.xyz / b.w * .5 + .5; float o = 1., deep = .05 + .004 * z + .15 * abs(linZ(p1.z) - linZ(p0.z));      // how far behind a surface the ray may be and still count as inside the thing: one step and a little. More, and the leg of a bench threw a shade as broad as a hand on the ground far behind it
-    for (int i = 1; i <= 10; i++) { float t = (float(i) - 1. + rnd) / 10.; vec3 p = mix(p0, p1, t); if (any(lessThan(p.xy, vec2(0))) || any(greaterThan(p.xy, vec2(1)))) break; float d = textureLod(uDepth, p.xy, 0.).r; float zs = linZ(d), zr = linZ(p.z); float dz = zr - zs; if (dz > .004 * z + .004 && dz < deep) { o = smoothstep(.6, 1., t); break; } }
+    for (int i = 1; i <= 10; i++) { float t = (float(i) - 1. + rnd) / 10.; vec3 p = mix(p0, p1, t); if (any(lessThan(p.xy, vec2(0))) || any(greaterThan(p.xy, vec2(1)))) break; float d = textureLod(uDepth, p.xy, 0.).r; float zs = linZ(d), zr = linZ(p.z); float dz = zr - zs; if (dz > .004 * z + .004 && dz < deep) { float who = texelFetch(uG2, ivec2(p.xy * uRes.xy), 0).b; if (who > 102.1 && who < 102.5) { o *= .86; continue; } /* a single hair near by (strand.frag) is no wall: it takes a little and the ray goes on, or cloth under long hair is speckled; the locks as a whole throw their shade through sunShadow() */ o *= smoothstep(.6, 1., t); break; } }
     return o;
 }
 // light of the strings wound into a row of trees along College Walk, taken as one long lamp from x0 to x1 at the height z0 to z1

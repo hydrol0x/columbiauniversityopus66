@@ -10,7 +10,12 @@
 #include <cstring>
 #include <string>
 // All off until each is shown to save time, the processor's work included, and not only triangles. wedge: on since 24 December: 5 to 9 ms less a frame in three runs over the twelve places on a card shared with others, pictures equal to the bit.
-Switch gSwitch[SW_COUNT] = {{"wedge", "nearest shadow map: only what can shade the view", 1}, {"farshade", "shadow maps: versions for the distance they serve", 0}, {"strips", "shadow maps: moved in steps of 16 texels", 0}, {"slim", "shadow maps: a corner once for all that share its place", 0}, {"blockers", "what near walls and ground hide is left out", 0}, {"twin", "two sets of pictures to draw into, by turns", 0}, {"skyline", "the city beyond the near blocks (put out: nothing stands there)", 1}, {"nearfirst", "trees and leaves: the near ones drawn first", 0}, {"order", "things: triangles in the order in which neighbours share corners", 0}, {"runs", "still world: each piece beyond 200 m is asked whether buildings hide it, not only its square of 64 m", 0}, {"coarse", "plainer versions of trees and things from two thirds of the usual distance on", 0}};
+#ifdef __EMSCRIPTEN__
+static const int kFarWorld = 0;      // online squares come and go with the walker, and far ones have a plain form of their own
+#else
+static const int kFarWorld = 1;
+#endif
+Switch gSwitch[SW_COUNT] = {{"wedge", "nearest shadow map: only what can shade the view", 1}, {"farshade", "shadow maps: versions for the distance they serve", 0}, {"strips", "shadow maps: moved in steps of 16 texels", 0}, {"slim", "shadow maps: a corner once for all that share its place", 0}, {"blockers", "what near walls and ground hide is left out", 0}, {"twin", "two sets of pictures to draw into, by turns", 0}, {"skyline", "the city beyond the near blocks (put out: nothing stands there)", 1}, {"nearfirst", "trees and leaves: the near ones drawn first", 0}, {"order", "things: triangles in the order in which neighbours share corners", 0}, {"runs", "still world: each piece beyond 200 m is asked whether buildings hide it, not only its square of 64 m", 0}, {"coarse", "plainer versions of trees and things from two thirds of the usual distance on", 0}, {"farworld", "still world: coarser versions where nobody can tell them apart", kFarWorld}};
 bool setSwitch(const char* name, int on) { for (auto& s : gSwitch) if (!strcmp(s.name, name)) { s.on = on; return true; } return false; }
 void Renderer::drawRuns(Runs& r) {      // pieces of static geometry
     long n = 0; for (GLsizei c : r.n) n += c / 3; gMeter.draws += long(r.n.size()); gMeter.tris += n;
@@ -54,6 +59,9 @@ void Renderer::arrange(List& l, const std::vector<Pick>& from, const vec4* pl, c
         for (auto& r : R) { if (r.turn < 2 || r.b - r.a < 2) { for (size_t k = r.a; k < r.b; k++) out[to++] = l.pick[k]; continue; } size_t at[65] = {}; for (size_t k = r.a; k < r.b; k++) at[band[k] + 1]++; for (int k = 0; k < 64; k++) at[k + 1] += at[k]; for (size_t k = r.a; k < r.b; k++) out[to + at[band[k]]++] = l.pick[k]; to += r.b - r.a; }
         l.pick.swap(out);
     }
+    if (eye) for (size_t a = 0, b; a < l.pick.size(); a = b) {      // a thing that stands in view in two versions, the farther one a few times only: those are drawn in the finer one too, which spares a draw
+        for (b = a + 1; b < l.pick.size() && l.pick[b].as() == l.pick[a].as() && l.pick[b].mesh == l.pick[a].mesh; b++) {} if (kindP[l.pick[a].proto] != 0 || world->protos[l.pick[a].proto].body > 0) continue; /* plants would be seen to change when one turns */ size_t left = 15000; int now = l.pick[a].lod;
+        for (size_t c = a, e; c < b; c = e) { size_t n = 0; for (e = c; e < b && l.pick[e].lod == l.pick[c].lod; e++) n += l.pick[e].n; if (l.pick[c].lod == now) continue; const auto& G = pg[l.pick[a].as()]; const size_t more = n * (std::max(G.count[now], G.count[l.pick[c].lod]) - G.count[l.pick[c].lod]) / 3; if (more <= left) { left -= more; for (size_t q = c; q < e; q++) l.pick[q].lod = now; } else now = l.pick[c].lod; } }
     l.draws.clear(); l.n = 0; for (auto& p : l.pick) { if (l.draws.empty() || l.draws.back().proto != int(p.as()) || l.draws.back().lod != p.lod) l.draws.push_back({int(p.as()), p.lod, l.n, 0}); l.draws.back().count += p.n; l.n += p.n; }
 }
 void Renderer::send(List** l, size_t n, GLuint& to) {      // the copies of all lists, one behind the other

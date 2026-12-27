@@ -14,22 +14,22 @@ Flagged in build 630e6a50. Views of the same name in [flags_26dec.txt](flags_26d
 
 | View | What is wrong | Who | State |
 |---|---|---|---|
-| b01, b02 | foot of Low's steps: an open black strip with green blobs between the brick border and the lowest step | A, first | IN PROGRESS: side A, 26 December |
-| b03, b04 | lamps in the ground: one is a flat blue-grey disc, the other a proper lens (that one is right): all of them like the good one | A | IN PROGRESS: side A, 26 December |
-| b05 | hedge cut off at 45 degrees at its corner, a triangle of lawn stays bare | B (hedges on `claude/trees`) | open |
-| b06 | kerb corner by the lawn: black slit in the kerb, crack running into the brick | A | IN PROGRESS: side A, 26 December |
-| b07 | stone bench runs into the pier: two edges through each other, stub of moulding | A | IN PROGRESS: side A, 26 December |
-| b08, b09 | hedge and its kerb end in the middle of the brick; strip of brick between kerb and hedge lies too low | A (kerb, ground), B (end of the hedge) | IN PROGRESS: side A, 26 December |
-| b10 | branches of a tree go into the wall of the building; a limb is cut off bluntly, a twig hangs free | B: test all trees against all walls | open |
-| b11 | court with benches and lamps: dividers, slabs and brick fields still laid out wrongly | A | IN PROGRESS: side A, 26 December |
-| b12 | end of the lowest step in splinters, two pieces that do not belong together | A | IN PROGRESS: side A, 26 December |
-| b13 | foot of the wall: moulding ends in the brick, slab course lies too low, edge of the brick open | A | IN PROGRESS: side A, 26 December |
-| b14 | ground rises over the moulding and the granite edge; joints of the brick open to the left | A | IN PROGRESS: side A, 26 December |
-| b15 | joints of the coping run diagonally and cross each other | A | IN PROGRESS: side A, 26 December |
-| b16 | coping ends in a thin hanging flap; white line through the brick; foot of the lamp a flat white disc | A | IN PROGRESS: side A, 26 December |
-| b17 | joints of copings are flat bands without depth or grain: all copings | A | IN PROGRESS: side A, 26 December |
-| b18 | foot of the ramp: slabs of three tones over each other, corner sticks out | A | IN PROGRESS: side A, 26 December |
-| b19 | tablet of Fairchild: pieces of stone through each other below it, wall seen through a gap | A | IN PROGRESS: side A, 26 December |
+| b01, b02 | foot of Low's steps: an open black strip with green blobs between the brick border and the lowest step | A, first | right on `main`; `tools/feet_check.py` looks along the foot of all flights |
+| b03, b04 | lamps in the ground: one is a flat blue-grey disc, the other a proper lens (that one is right): all of them like the good one | A | right in the picture of 27 December |
+| b05 | hedge cut off at 45 degrees at its corner, a triangle of lawn stays bare | B (hedges on `claude/trees`) | done on `claude/trees` 94c25ae3, not on `main` yet |
+| b06 | kerb corner by the lawn: black slit in the kerb, crack running into the brick | A | right, 27 December |
+| b07 | stone bench runs into the pier: two edges through each other, stub of moulding | A | right, 27 December |
+| b08, b09 | hedge and its kerb end in the middle of the brick; strip of brick between kerb and hedge lies too low | A (kerb, ground), B (end of the hedge) | kerb, ground and end of the hedge right, 27 December |
+| b10 | branches of a tree go into the wall of the building; a limb is cut off bluntly, a twig hangs free | B: test all trees against all walls | done on `claude/trees` 94c25ae3, not on `main` yet |
+| b11 | court with benches and lamps: dividers, slabs and brick fields still laid out wrongly | A | right, 27 December: laid out by the paving planner after films |
+| b12 | end of the lowest step in splinters, two pieces that do not belong together | A | right, 27 December |
+| b13 | foot of the wall: moulding ends in the brick, slab course lies too low, edge of the brick open | A | right, 27 December |
+| b14 | ground rises over the moulding and the granite edge; joints of the brick open to the left | A | right, 27 December |
+| b15 | joints of the coping run diagonally and cross each other | A | right, 27 December |
+| b16 | coping ends in a thin hanging flap; white line through the brick; foot of the lamp a flat white disc | A | right, 27 December |
+| b17 | joints of copings are flat bands without depth or grain: all copings | A | right, 27 December; the faint diagonal was silt that stopped at a line |
+| b18 | foot of the ramp: slabs of three tones over each other, corner sticks out | A | right, 27 December |
+| b19 | tablet of Fairchild: pieces of stone through each other below it, wall seen through a gap | A | right but for a slit of 3.5 cm under the brick of the pier; closed in 8809dc235, not pictured yet |
 
 ## A. Paving: broken borders, stubs, black bars, slabs and brick bonds that meet wrongly
 
@@ -115,8 +115,8 @@ Flagged in build 630e6a50. Views of the same name in [flags_26dec.txt](flags_26d
 | 116 | granite kerb runs into the steps | mended on panes60, seen in a picture |
 | 117 | terrace of Philosophy Hall and Low: foot of the ramp | mended on panes60, seen in a picture |
 | 128 | fins and hedge trough: open ends | mended on panes60, seen in a picture |
-| 129 | white sliver at the round tower | open: a sheet of the roof sticks out through the tower; side B, `claude/streets-p5` |
-| 130 | same place from below | same as 129; side B, `claude/streets-p5` |
+| 129 | white sliver at the round tower | right, 27 December |
+| 130 | same place from below | right, 27 December |
 | 133 | dark beam end sticks out of the wall | mended on panes60, seen in a picture |
 | 142 | coping jumps sideways, dark hole below, bars on the brick | mended on panes60, seen in a picture |
 
@@ -170,8 +170,8 @@ Flagged in build 630e6a50. Views of the same name in [flags_26dec.txt](flags_26d
 | 39 | stairs of the gym: grey sheet at the wall, tones | mended on panes60, seen in a picture |
 | 125 | benches pure white, too simple | mended on panes60, seen in a picture |
 | 126 | steps of International Affairs white, ramp thin | mended on panes60, seen in a picture |
-| 131 | white steps, plain walls of East Campus | steps and walls right; open: hard dark shadow of the pillar from the lamp by the sign, too deep by day; side B, `claude/streets-p5` |
-| 132 | white steps and benches at the terrace, bar in the floor | steps and benches right; open: dark bar in the floor at the first bench; side B, `claude/streets-p5` |
+| 131 | white steps, plain walls of East Campus | right, 27 December |
+| 132 | white steps and benches at the terrace, bar in the floor | right, 27 December |
 ## F. Things that stand wrong: lamps, bins, tables, benches
 
 **NEXT** (16 places)
@@ -202,7 +202,7 @@ Flagged in build 630e6a50. Views of the same name in [flags_26dec.txt](flags_26d
 |---|---|---|
 | 35 | tub and clipped ball: coarse leaves | done by side B on claude/trees, not landed yet |
 | 44 | shrub with leaves in all colours, flat | mended on panes60, seen in a picture |
-| 67 | planter with yellow paper leaves, coarse grille | side B has made it anew on claude/trees and lands it; ours, darker, stands until then |
+| 67 | planter with yellow paper leaves, coarse grille | right, 27 December |
 | 121 | ground cover lime green | done by side B on claude/trees, not landed yet |
 
 ## H. Buildings and areas that need more shape
@@ -211,13 +211,13 @@ Flagged in build 630e6a50. Views of the same name in [flags_26dec.txt](flags_26d
 
 | No. | What is wrong | State |
 |---|---|---|
-| 91 | light well: find out what is really there | |
-| 93 | blind arch: niche, plaque | |
-| 120 | Law School: canopy, statue, front | |
-| 123 | Law School: front | |
-| 124 | terraces beside Greene Hall | |
-| 138 | underpass of Amsterdam Avenue: walls, columns | |
-| 139 | same: ceiling, lamps | |
+| 91 | light well: find out what is really there | right, 27 December: yard with cars, rubbish and rough stone walls |
+| 93 | blind arch: niche, plaque | right, 27 December |
+| 120 | Law School: canopy, statue, front | right, 27 December |
+| 123 | Law School: front | right, 27 December |
+| 124 | terraces beside Greene Hall | right, 27 December |
+| 138 | underpass of Amsterdam Avenue: walls, columns | right, 27 December |
+| 139 | same: ceiling, lamps | right, 27 December |
 
 ## O. Single faults
 
@@ -242,7 +242,7 @@ Flagged in build 630e6a50. Views of the same name in [flags_26dec.txt](flags_26d
 | P1 Broadway | both sides, 110th to 125th Street, without Barnard Hall, Milbank, Milstein | `src/b_*.cpp` of the fronts, `src/facade.cpp`, `src/shops.cpp`, `src/area_clutter.cpp` | IN PROGRESS: side B, 26 Dec, branch `claude/streets-p1` |
 | P2 Claremont Avenue and Riverside Drive | 116th to 125th Street, with Riverside Church, Interchurch Center, Grant's Tomb, Manhattan School of Music | `src/b_*.cpp`, `src/area_riverside.cpp` | IN PROGRESS: side B, 26 Dec, branch `claude/streets-p2` |
 | P3 Teachers College, Jewish and Union Theological Seminaries | 120th to 123rd Street, outsides and courts | `src/b_teachers*.cpp`, `src/b_jts.cpp`, `src/b_union.cpp` | IN PROGRESS: side B, 26 Dec, branch `claude/streets-p3` |
-| P4 Amsterdam Avenue and Morningside Drive, south | 110th to 116th Street, with the cathedral, its close and St. Luke's | `src/b_cathedral.cpp`, `src/b_close_houses.cpp`, `src/b_stlukes*.cpp`, `src/area_amsterdam.cpp` | IN PROGRESS: side B, 26 Dec, branch `claude/streets-p4` |
+| P4 Amsterdam Avenue and Morningside Drive, south | 110th to 116th Street, with the cathedral, its close and St. Luke's | `src/b_cathedral.cpp`, `src/b_close_houses.cpp`, `src/b_stlukes*.cpp`, `src/area_amsterdam.cpp` | IN PROGRESS: side B, 26 Dec, claude/streets-p4: two judges pass 27 of 63 finds, 14 have one of two, 22 fail ([P4.md](flags/P4.md)) |
 | P5 East of Amsterdam Avenue, 116th to 122nd Street | Law School, International Affairs, East Campus, Greene, Wien, Casa Italiana: with group H and what is left of the flags there (119, 122, 125 to 137) | `src/b_law.cpp`, `src/b_sipa.cpp`, `src/b_eastcampus.cpp`, `src/area_revson*.cpp` | IN PROGRESS: side B, 26 Dec, branch `claude/streets-p5` |
 | P6 South of the campus | 110th to 114th Street, Broadway to Amsterdam Avenue: houses, fraternities, areaways | `src/area_blocks.cpp`, `src/facade.cpp`, `src/area_clutter.cpp` | IN PROGRESS: side B, 26 Dec, branch `claude/streets-p6` |
 

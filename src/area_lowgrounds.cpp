@@ -80,7 +80,12 @@ struct Bush { const char* n; float x, y, s; Tint t; };
 void shrubs(World& w) {
     const Tint RED{206, 142, 118}, TAN{226, 196, 150}, GREEN{176, 188, 150}, LIME{206, 224, 140}; Rng g(2711);
     std::vector<Bush> B; auto both = [&](const char* n, float x, float y, float s, Tint t) { B.push_back({n, x, y, s, t}); B.push_back({n, -.3f - x, y, s, t}); };
-    // beside the great steps (274 to 278): red-brown twigs behind the wrapped box, low azaleas in the middle, a ring of low green round the hornbeam
+    // beside the great steps: a tight row of clipped box behind the high kerb, back round the recess with the bench and on round the corner, one tall ball behind the bench (September 2026, 626 to 632 and 1716 to
+    // 1722; the leaves behind them: flora_lawns.cpp). The twigs and azaleas that stood here before (274 to 278) are only counted, not set, so that every other bush keeps its place; a ring of low green round the hornbeam
+    { Rng q(632); const Tint BX{206, 220, 172}; auto ball = [&](float x, float y, float r, float h) { for (int e = 0; e < 2; e++) plant(w, "box", e ? -.3f - x : x, y + q.range(-.025f, .025f), r * q.range(.97f, 1.05f), h * q.range(.95f, 1.06f), BX); };
+      auto row = [&](float x0, float y0, float x1, float y1, int n) { for (int k = 0; k < n; k++) { const float t = float(k) / float(n - 1); ball(mixf(x0, x1, t), mixf(y0, y1, t), .33f, .60f); } };
+      row(15.62f, -42.70f, 17.38f, -42.70f, 4); row(21.32f, -42.70f, 23.18f, -42.70f, 4); row(17.38f, -42.08f, 17.38f, -41.48f, 2); row(21.32f, -42.08f, 21.32f, -41.48f, 2); row(17.98f, -41.12f, 20.74f, -41.12f, 5); row(23.18f, -42.08f, 23.18f, -40.10f, 4); ball(19.7f, -40.35f, .46f, .92f); }
+    auto gone = [](float x, float y) { const float a = x < 0 ? -.3f - x : x; return y < -38.5f && y > -43.5f && a > 15 && a < 24; };
     for (float x : {22.6f, 23.2f}) both("shrub_twig", x, -41.6f, 1.0f, RED); for (int k = 0; k < 14; k++) both("shrub_twig", 15.5f + .5f * (k % 7) + g.range(-.12f, .12f), k < 7 ? -41.7f : -40.8f, g.range(.95f, 1.15f), {220, 146, 116});
     for (vec2 q : {vec2{19.6f, -41.2f}, vec2{20.5f, -40.6f}, vec2{21.2f, -41.3f}, vec2{19.2f, -39.8f}, vec2{20.6f, -39.3f}}) both("shrub_low", q.x, q.y, 1.0f, GREEN);
     for (int k = 0; k < 9; k++) { const float a = k * .698f; both("shrub_low", 19.4f + 1.9f * std::cos(a), -35.6f + 1.9f * std::sin(a), .8f, GREEN); }
@@ -106,7 +111,7 @@ void shrubs(World& w) {
     for (int k = 0; k < 24; k++) for (int e = -1; e <= 1; e += 2) for (int r = 0; r < (k < 3 || k > 20 ? 2 : 1); r++) plant(w, "yew", e * (27.93f - .80f * r + g.range(-.05f, .05f)), 43.95f + .675f * k + g.range(-.06f, .06f), g.range(.50f, .60f), g.range(.52f, .66f), {uint8_t(190 + g.i(20)), 208, 186});      // two deep at the corners, where the bed comes forward before and behind the benches (lidar)
     rk::hoops(w, {{-38.4f, 60.46f}, {-26.7f, 60.46f}}, .48f, .235f, 0);      // low hoops along the north side of the western lawn of the planes, which has no kerb (418, 424); the southern ones: area_uppercampus.cpp
     // lawn before Philosophy: a dark red bush at its corner (drone2 316, 390)
-    for (auto& b : B) { std::string n = b.n; if (n == "shrub_twig") n += g.f() < .5f ? "0" : "1"; if (w.proto(n) >= 0) w.put(n, {b.x, b.y, w.groundZ(b.x, b.y) - .02f}, g.f() * 6.283f, 0, 0, b.t, b.s * g.range(.92f, 1.08f), g.f()); }
+    for (auto& b : B) { std::string n = b.n; if (n == "shrub_twig") n += g.f() < .5f ? "0" : "1"; const bool out = gone(b.x, b.y); const size_t had = w.proto(n) >= 0 ? w.inst[size_t(w.proto(n))].size() : 0; if (w.proto(n) >= 0) w.put(n, {b.x, b.y, w.groundZ(b.x, b.y) - .02f}, g.f() * 6.283f, 0, 0, b.t, b.s * g.range(.92f, 1.08f), g.f()); if (out && w.proto(n) >= 0) w.inst[size_t(w.proto(n))].resize(had); }
 }
 }  // namespace
 static Own reg({}, ironwork, 1), reg2({}, shrubs, 2);

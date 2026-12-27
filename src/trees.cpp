@@ -235,7 +235,7 @@ static void makeTree(World& w, const Habit& h, int var, const Shape* shape = nul
 }
 // Evergreens: open cones for the spruces. Yews, hollies and arborvitae are asked for by name and height and drawn by area_shrubs.cpp.
 struct Ever { const char* id; float h; };
-static const Ever kEver[] = {{"yew", 3.f}, {"holly", 3.4f}, {"arbor", 5.f}, {"hollytree", 6.3f}};
+static const Ever kEver[] = {{"yew", 3.f}, {"holly", 3.4f}, {"arbor", 5.f}, {"hollytree", 6.3f}, {"conifer_loose", 3.4f}};
 void coniferProtos(World& w);      // area_conifers.cpp
 // ---- hedges, ivy beds and lawn blades -------------------------------------------------
 // Clipped yew: a rounded, slightly uneven body carrying the shoot texture; the sprays that cover it come from area_shrubs.cpp, metre by metre.

@@ -5,8 +5,9 @@
 using namespace shrub;
 namespace {
 struct Needles { int layer, tile, tip; float L, perM, droop, roll; C3 in, side, top; float taper = .80f; };      // spray, its picture for the ends of boughs, length, sprays to a metre of bough, sag, how far sprays turn about their axis; colours inside, outside, on top
-const Needles CEDAR{L_CONIF, 0, 1, .40f, 13, .14f, .42f, {.62f, .52f, .40f}, {.80f, .86f, .84f}, {.98f, 1.f, .90f}}, ARBOR{L_CONIF, 1, 1, .22f, 26, .0f, 1.1f, {.50f, .46f, .34f}, {.62f, .70f, .60f}, {.80f, .86f, .66f}},
+const Needles CEDAR{L_CONIF, 0, 1, .34f, 17, .20f, .62f, {.60f, .48f, .36f}, {.72f, .74f, .60f}, {.92f, .90f, .70f}}, ARBOR{L_CONIF, 1, 1, .22f, 26, .0f, 1.1f, {.50f, .46f, .34f}, {.62f, .70f, .60f}, {.80f, .86f, .66f}},
     SEA{L_CONIF, 2, 2, .155f, 26, .16f, .80f, {.84f, .70f, .54f}, {1.f, .94f, .82f}, {1.f, .96f, .78f}}, HOLLYTWIG{L_EVER, 3, 3, .30f, 20, .10f, 1.0f, {.46f, .46f, .38f}, {.86f, .88f, .80f}, {1.f, 1.f, .94f}, .20f}, YEWTWIG{L_EVER, 0, 0, .21f, 22, .06f, .70f, {.50f, .48f, .44f}, {.78f, .80f, .76f}, {.98f, 1.f, .86f}}, HEMLOCK{L_CONIF, 0, 0, .21f, 27, .75f, .55f, {.50f, .46f, .40f}, {.80f, .84f, .78f}, {1.f, 1.f, .90f}};
+const Needles LOOSE{L_CONIF, 2, 2, .255f, 21, .26f, .95f, {.50f, .42f, .34f}, {.60f, .60f, .46f}, {.86f, .80f, .56f}, .35f};
 const float SC[3] = {1.f, 1.65f, 2.7f};
 // one bough: t its points; open(p) says how much light reaches a place and how far out it lies
 template <class Open> void bough(Mesh& m, Rng& g, int lod, const std::vector<vec3>& t, float r, const Needles& K, float from, const Open& open, float size = 1) {
@@ -48,7 +49,8 @@ void weep(Mesh& m, int lod, uint64_t seed, float R, float H, int boughs, const N
 }
 void coniferProtos(World& w) {
     auto put = [&](const char* n, const Fir& F, const Needles& K, uint64_t seed, float d0) { add(w, n, false, d0, d0 * 3.f, 700, [&](Mesh& m, int l) { fir(m, l, seed, F, K); }); };
-    put("conifer0", {5, 2.10f, 205, -.05f, .40f, .38f, -1, .015f, .30f, .055f}, CEDAR, 31, 20); put("conifer1", {5, 1.95f, 190, .02f, .45f, .36f, -1, .015f, .32f, .050f}, CEDAR, 37, 20);
+    put("conifer0", {5, 2.20f, 240, .10f, .55f, .30f, .80f, .0f, .52f, .055f}, CEDAR, 31, 20); put("conifer1", {5, 2.05f, 225, .14f, .60f, .28f, .74f, .0f, .54f, .050f}, CEDAR, 37, 20);
+    put("conifer_loose", {3.4f, .86f, 235, .42f, 1.05f, -.42f, .66f, -.01f, .46f, .036f}, LOOSE, 47, 18);      // the ragged one in the bed by the round end of Uris (534, 518)
     put("hollytree", {6.3f, 2.45f, 230, .22f, .80f, -.10f, .42f, .0f, .22f, .075f}, HOLLYTWIG, 43, 20);
 }
 void coniferSpecies(World& w) {

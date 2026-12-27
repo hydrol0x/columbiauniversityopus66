@@ -4,6 +4,7 @@
 #include <mutex>
 #include "kept.h"
 #include "render.h"
+#include "coarse.h"
 #include "birds.h"
 #include "dogs.h"
 #include "aloft.h"
@@ -26,6 +27,7 @@
 #include <chrono>
 #include <filesystem>
 #include "skyline.h"
+#include "cores.h"
 #include "chapel_inside.h"
 #include "stb_dxt.h"
 #include "stb_image.h"
@@ -183,7 +185,7 @@ void loadArray(GLuint& tex, const std::vector<std::string>& files, int size, boo
 }
 // ground height beside the buildings, for the splash and soot line at the foot of the walls
 void Renderer::loadGroundMap(World& w) {
-    const float x0 = -440, y0 = -560, s = 1.5f; const int W = 580, H = 860; std::vector<float> z;
+    const float x0 = -480.5f, y0 = -641, s = 1.5f; const int W = 628, H = 948;      /* as far as the silt map (silt.cpp): beyond it rain and snow found no ground; the squares over the campus are the same as before */ std::vector<float> z;
     kept::part("ground", [&] { z.assign(size_t(W) * H, 0); std::vector<uint8_t> ok(z.size()); parallelFor(H, [&](int j) { for (int i = 0; i < W; i++) { float x = x0 + (i + .5f) * s, y = y0 + (j + .5f) * s; size_t k = size_t(j) * W + i; z[k] = w.groundZ(x, y); ok[k] = z[k] != w.terrain.at(x, y); } });
     for (int it = 0; it < 3; it++) { auto z2 = z; auto k2 = ok; for (int j = 1; j < H - 1; j++) for (int i = 1; i < W - 1; i++) { size_t k = size_t(j) * W + i; if (ok[k]) continue; float a = 0; int n = 0; for (int d : {-1, 1, -W, W, -W - 1, -W + 1, W - 1, W + 1}) if (ok[k + d]) { a += z[k + d]; n++; } if (n) { z2[k] = a / n; k2[k] = 1; } } z.swap(z2); ok.swap(k2); }      // carry the paving a little way under the walls
     }, z);
@@ -252,11 +254,13 @@ void Renderer::warmStill(const Camera& cam) {
 }
 // Draws pieces of the still world, given nearest cell first. Up to 90 m class by class, so that programs change seldom; what can throw pixels away comes last: by then most of what hides it is there. Farther off surfaces a few
 // centimetres apart have the same depth and what is drawn later wins: there one program draws everything in the order it was built.
+static const size_t GAP = 256 * 3;      // a few hidden triangles between two pieces cost less than a draw of their own: they are drawn along
 void Renderer::drawStill(const std::vector<int>& show, const std::function<float(const Chunk&)>& away, const Camera& cam) {
-    static std::vector<uint32_t> bin[NBAND - 1][NCLASS]; for (auto& b : bin) for (auto& l : b) l.clear(); const Prog* now = nullptr;
+    static std::vector<std::pair<uint32_t, int>> bin[NBAND - 1][NCLASS]; for (auto& b : bin) for (auto& l : b) l.clear(); const Prog* now = nullptr;
     auto use = [&](Prog& p) { if (&p == now) return; drawRuns(runs); load::pump(); now = &p; glUseProgram(p.id); surface(p, cam); bound = true; /* the next programs read the same textures from the same units */ }; const float nearer = std::min(1.f, 1.664f * std::tan(cam.fov * PI / 360)); /* frame.glsl: NEARER */ auto band = [&](const Chunk& c) { const float d = away(c) * nearer; return d < 45 ? 0 : d < 90 ? 1 : 2; };
-    for (int q : show) { auto& c = chunks[size_t(q)]; stats[0] += int(c.count / 3); if (!split) { use(stillProg(NCLASS - 1, band(c))); runs.add(c); } else if (const int k = band(c); k < NBAND - 1) for (uint32_t i = c.part; i < c.part + c.parts; i++) bin[k][parts[i].cls].push_back(i); }
-    if (split) { for (int k = 0; k < NBAND - 1; k++) for (int o = 0; o < NCLASS; o++) { const int c = stillOrder(o); if (bin[k][c].empty()) continue; use(stillProg(c, k)); for (uint32_t i : bin[k][c]) runs.add(parts[i]); } for (int q : show) if (auto& c = chunks[size_t(q)]; band(c) == NBAND - 1) { use(stillProg(NCLASS - 1, NBAND - 1)); runs.add(c); } }
+    for (int q : show) { auto& c = chunks[size_t(q)]; stats[0] += int(c.count / 3); if (!split) { use(stillProg(NCLASS - 1, band(c))); runs.add(c); } else if (const int k = band(c); k < NBAND - 1) for (uint32_t i = c.part; i < c.part + c.parts; i++) bin[k][parts[i].cls].push_back({i, c.cell}); }
+    if (split) { for (int k = 0; k < NBAND - 1; k++) for (int o = 0; o < NCLASS; o++) { const int c = stillOrder(o); if (bin[k][c].empty()) continue; use(stillProg(c, k)); int cell = -1; for (auto& i : bin[k][c]) { stats[0] += int(runs.add(parts[i.first], i.second == cell ? GAP : 0) / 3); cell = i.second; } } int last = -2; const float pixels = float(rh) / (2 * std::tan(cam.fov * PI / 360)); auto version = [&](const Chunk& c) { int l = -1; if (sw(SW_FARWORLD) && !idPass) for (const float d = away(c); l + 1 < COARSE && COARSE_OFF[l + 1] * pixels < COARSE_PIXEL * d;) l++; return l; };
+        for (int q : show) if (auto& c = chunks[size_t(q)]; band(c) == NBAND - 1) { use(stillProg(NCLASS - 1, NBAND - 1)); const int l = version(c); const size_t gap = l == last ? GAP : 0; last = l; stats[0] -= int(c.count / 3); if (l < 0) stats[0] += int(runs.add(c, gap) / 3); else if (c.far[l][1]) stats[0] += int(runs.add(Part{c.far[l][0], c.far[l][1], 0}, gap) / 3); stats[0] += int((l < 0 ? c.count : c.far[l][1]) / 3); } }
     drawRuns(runs); bound = false;
 }
 // any day and hour (daylight.cpp); snap: for stills, the whole sky at once
@@ -281,7 +285,7 @@ bool Renderer::init(World& w) {
     for (int k = 0; k < 4; k++) { glGenFramebuffers(1, &shadowFbo[k]); glBindFramebuffer(GL_FRAMEBUFFER, shadowFbo[k]); glFramebufferTextureLayer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, shadowTex, 0, k); GLenum none = GL_NONE; glDrawBuffers(1, &none); }
     int fw, fh, fc; std::vector<uint8_t> file; if (readFile(assetPath("assets/ui/font.png"), file)) { uint8_t* px = stbi_load_from_memory(file.data(), int(file.size()), &fw, &fh, &fc, 1); if (px) { glGenTextures(1, &texFont); glBindTexture(GL_TEXTURE_2D, texFont); glPixelStorei(GL_UNPACK_ALIGNMENT, 1); glTexImage2D(GL_TEXTURE_2D, 0, GL_R8, fw, fh, 0, GL_RED, GL_UNSIGNED_BYTE, px); glPixelStorei(GL_UNPACK_ALIGNMENT, 4); glGenerateMipmap(GL_TEXTURE_2D); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR); stbi_image_free(px); } }
     rss("materials"); t1 = nowSeconds(); { load::Step now("Sowing the lawns"); markPanes(w); loadGrass(w); } rss("grass"); { load::Step now("Drawing the edges of the paths"); loadEdges(w); } rss("edges"); { load::Step now("Spreading dust and dry leaves"); loadSilt(w); load::pump(); loadMarks(w); loadPrint(w); load::pump(); loadCover(w); } rss("ground cover");
-    { load::Step now("Looking round corners"); occOn = !getenv("NOOCCLUDE"); double t2 = nowSeconds(); if (occOn) kept::part("occluder", [&] { occ.build(w); }, occ.h, occ.land, occ.hz); fprintf(stderr, "occluder %.2fs\n", nowSeconds() - t2); }
+    { load::Step now("Looking round corners"); occOn = !getenv("NOOCCLUDE"); double t2 = nowSeconds(); if (occOn) kept::part("occluder", [&] { occ.build(w); }, occ.h, occ.out, occ.land, occ.hz), Cores::load(occ); fprintf(stderr, "occluder %.2fs\n", nowSeconds() - t2); }
     { load::Step now("Polishing the windows"); double t3 = nowSeconds(); MirrorMap M; kept::part(("mirror " + std::to_string(texSize) + (bc ? "" : " plain")).c_str(), [&] { M.build(w, gMean); }, M.hgt, M.wall, M.roof); mirR = M.rect(); auto mk = [&](GLuint& t, GLenum in, GLenum ty, const void* d) { glGenTextures(1, &t); glBindTexture(GL_TEXTURE_2D, t); glTexImage2D(GL_TEXTURE_2D, 0, in, M.nx(), M.ny(), 0, GL_RGBA, ty, d); for (GLenum p : {GL_TEXTURE_MIN_FILTER, GL_TEXTURE_MAG_FILTER}) glTexParameteri(GL_TEXTURE_2D, p, GL_LINEAR); clampOf(GL_TEXTURE_2D, GL_CLAMP_TO_EDGE); }; mk(texHgt, GL_RGBA16F, GL_FLOAT, M.hgt.data()); mk(texWallC, GL_RGBA8, GL_UNSIGNED_BYTE, M.wall.data()); mk(texRoofC, GL_RGBA8, GL_UNSIGNED_BYTE, M.roof.data()); fprintf(stderr, "mirror map %.2fs\n", nowSeconds() - t3); }
     rss("occluder, mirror"); { load::Step now("Carrying in the buildings"); uploadWorld(w); } rss("world uploaded"); fprintf(stderr, "gpu setup %.1fs (materials %.1fs)\n", nowSeconds() - t0, t1 - t0); return true;
 }
@@ -305,7 +309,7 @@ void giveBack() {
 #endif
 }
 // The meshes of all models go up one by one before anything else is loaded, and each is freed at once: textures and maps then fill the room that they leave. Only the coarsest version of a thing stays until the mirror map is made.
-void Renderer::sendModels(World& w) {
+void Renderer::sendModels(World& w) { fprintf(stderr, "models: %d are drawn as another one from afar\n", shareFar(w));
     pg.assign(w.protos.size(), {}); kindP.clear(); for (auto& P : w.protos) kindP.push_back(P.foliage ? 2 : P.tree ? 1 : P.vehicle || P.veil ? 3 : 0);
     for (int k = 0; k < 5; k++) if (const std::string l = kindLacks(w, {kindP.begin(), kindP.end()}, k); !l.empty()) { fprintf(stderr, "%s %d are made of %s too, which src/kind_materials.inc does not know: the program is made anew with every material\n", k == 4 ? "the still world, list" : "placed things of kind", k, l.c_str()); known[k] = false; if (k == 4) { for (auto& p : pStill[NCLASS - 1]) if (p.id) glDeleteProgram(p.id), p = {}; continue; } glDeleteProgram(pInst[0][k].id); pInst[0][k] = compileInst(false, k); }
     size_t npv = 0, npi = 0; std::vector<uint8_t> need(w.protos.size()); for (size_t k = 0; k < need.size(); k++) need[k] = !w.inst[k].empty() || !w.protos[k].name.compare(0, 11, "fall_leaves") /* placed anew with every day: seasons.cpp */; for (size_t k = 0; k < need.size(); k++) if (need[k]) for (int l = 0; l < w.protos[k].nlod; l++) npv += w.protos[k].lod[l].v.size(), npi += w.protos[k].lod[l].i.size();
@@ -332,12 +336,12 @@ void Renderer::sendModels(World& w) {
 }
 void Renderer::sendCorners(World& w) {      // the search needs a gigabyte for a moment, so it comes while little else is there
     double t0 = nowSeconds(); static const bool off = getenv("NOCORNERS"); { std::vector<uint64_t> ed; auto& R = w.stains; const size_t nv = R.v.size(), ni = R.i.size(); std::vector<Vtx> rv; std::vector<uint32_t> ri;      // the search also adds what runs down under sills (weather.cpp)
-        kept::part(weldOn ? "corners welded" : "corners", [&] { ed = off ? std::vector<uint64_t>(w.st.v.size(), 0u) : findCorners(w); rv.assign(R.v.begin() + long(nv), R.v.end()); ri.assign(R.i.begin() + long(ni), R.i.end()); R.v.resize(nv); R.i.resize(ni); corner = cornerBits(ed); if (weldOn) { auto& V = w.st.v; same = alike(V.size(), [&](size_t i) { return hashOf(&ed[i], 8, hashOf(&V[i], 32)); }, [&](size_t a, size_t b) { return ed[a] == ed[b] && !memcmp(&V[a], &V[b], 32); }); } }, ed, corner, same, rv, ri); R.v.insert(R.v.end(), rv.begin(), rv.end()); R.i.insert(R.i.end(), ri.begin(), ri.end()); glGenVertexArrays(1, &vaoS); glBindVertexArray(vaoS); GLuint b; glGenBuffers(1, &b); glBindBuffer(GL_ARRAY_BUFFER, b); stillBuffer(GL_ARRAY_BUFFER, ed.size() * 8, ed.data()); glEnableVertexAttribArray(5); glVertexAttribPointer(5, 4, GL_UNSIGNED_SHORT, 1, 8, (void*)0); } giveBack(); fprintf(stderr, "corners %.2fs\n", nowSeconds() - t0);
+        kept::part(weldOn ? "corners welded" : "corners", [&] { ed = off ? std::vector<uint64_t>(w.st.v.size(), 0u) : findCorners(w); rv.assign(R.v.begin() + long(nv), R.v.end()); ri.assign(R.i.begin() + long(ni), R.i.end()); R.v.resize(nv); R.i.resize(ni); corner = cornerBits(ed); { auto& V = w.st.v; same = alike(V.size(), [&](size_t i) { return hashOf(&ed[i], 8, hashOf(&V[i], 32)); }, [&](size_t a, size_t b) { return ed[a] == ed[b] && !memcmp(&V[a], &V[b], 32); }); } }, ed, corner, same, rv, ri); R.v.insert(R.v.end(), rv.begin(), rv.end()); R.i.insert(R.i.end(), ri.begin(), ri.end()); glGenVertexArrays(1, &vaoS); glBindVertexArray(vaoS); GLuint b; glGenBuffers(1, &b); glBindBuffer(GL_ARRAY_BUFFER, b); stillBuffer(GL_ARRAY_BUFFER, ed.size() * 8, ed.data()); glEnableVertexAttribArray(5); glVertexAttribPointer(5, 4, GL_UNSIGNED_SHORT, 1, 8, (void*)0); sideOf.swap(ed); } giveBack(); fprintf(stderr, "corners %.2fs\n", nowSeconds() - t0);
 }
 void Renderer::uploadWorld(World& w) {
     size_t ni = 0; for (size_t k = 0; k < w.protos.size(); k++) { for (auto& l : w.protos[k].lod) drop(l); w.inst[k].shrink_to_fit(); group(k); if (!(k & 63)) load::pump(); ni += w.inst[k].size(); }
     auto& m = w.st; size_t nt = m.i.size() / 3; std::vector<uint32_t> idx, si; std::vector<vec3> P;
-    kept::part(weldOn ? "still welded" : "still", [&] { const double tc = nowSeconds(); std::vector<uint8_t> cls = classify(w, corner); std::vector<std::pair<uint64_t, uint32_t>> key(nt); fprintf(stderr, "classes of materials %.2fs\n", nowSeconds() - tc);
+    const bool plain = sw(SW_FARWORLD); kept::part(weldOn ? plain ? "still welded" : "still welded whole" : plain ? "still" : "still whole", [&] { const double tc = nowSeconds(); std::vector<uint8_t> cls = classify(w, corner); std::vector<std::pair<uint64_t, uint32_t>> key(nt); fprintf(stderr, "classes of materials %.2fs\n", nowSeconds() - tc);
     parallelFor(int((nt + 65535) / 65536), [&](int b) { for (size_t t = size_t(b) * 65536; t < std::min(nt, size_t(b + 1) * 65536); t++) { vec3 c = (m.v[m.i[t * 3]].p + m.v[m.i[t * 3 + 1]].p + m.v[m.i[t * 3 + 2]].p) * (1 / 3.f); bool nr = std::fabs(c.x) < 600 && std::fabs(c.y) < 800; float s = nr ? 64.f : 320.f; int i = int(std::floor(c.x / s)) + 2000, j = int(std::floor(c.y / s)) + 2000; key[t] = {uint64_t(nr) << 40 | uint64_t(i) << 20 | uint64_t(j), uint32_t(t)}; } });
     std::sort(key.begin(), key.end()); idx.assign(nt * 3, 0); chunks.clear(); std::vector<size_t> cell;
     // Every cell is cut into short runs, so that little is drawn that no pixel shows. The triangles keep their order: far away, surfaces a few centimetres apart have the same depth, and what is drawn later wins.
@@ -357,13 +361,22 @@ void Renderer::uploadWorld(World& w) {
         size_t at[NCLASS], to = idx.size() / 3; for (int k = 0; k < NCLASS; k++) { at[k] = to; if (near) to += sum[k]; } if (near && !one) idx.resize(to * 3);
         for (int q = o.first; q < o.last; q++) { auto& c = chunks[size_t(q)]; const size_t* m = &n[size_t(q - o.first) * NCLASS]; const size_t t0 = c.first / 3, t1 = t0 + c.count / 3; c.part = uint32_t(parts.size()); const bool whole = one || (!near && m[cls[key[t0].second]] == t1 - t0); size_t w[NCLASS]; if (!near && !whole) { size_t p = idx.size() / 3; for (int k = 0; k < NCLASS; k++) { at[k] = p; p += m[k]; } idx.resize(p * 3); }
             for (int k = 0; k < NCLASS; k++) { w[k] = at[k]; if (m[k]) parts.push_back({uint32_t((whole ? t0 : at[k]) * 3), uint32_t(m[k] * 3), uint32_t(k)}); if (!whole) at[k] += m[k]; } c.parts = uint32_t(parts.size()) - c.part; if (!whole) for (size_t t = t0; t < t1; t++) { const size_t p = w[cls[key[t].second]]++ * 3; for (size_t k = 0; k < 3; k++) idx[p + k] = idx[t * 3 + k]; } } }
+    if (!plain) for (auto& c : chunks) for (auto& f : c.far) f[0] = c.first, f[1] = c.count;
+    if (plain) {   // the coarser versions, cell by cell; they lie behind everything else, each version of a cell in one piece
+        const double t1 = nowSeconds(); const size_t nc = cell.size() - 1; std::vector<uint8_t> shared(m.v.size(), 0); { const std::vector<uint32_t> one = alike(m.v.size(), [&](size_t i) { return hashOf(&m.v[i].p, 12); }, [&](size_t a, size_t b) { return !memcmp(&m.v[a].p, &m.v[b].p, 12); }); std::vector<uint32_t> owner(m.v.size(), ~0u); std::vector<uint8_t> two(m.v.size(), 0); for (size_t q = 0; q < nc; q++) for (size_t k = cell[q] * 3; k < cell[q + 1] * 3; k++) { uint32_t& o = owner[one[idx[k]]]; if (o == ~0u) o = uint32_t(q); else if (o != uint32_t(q)) two[one[idx[k]]] = 1; } for (size_t i = 0; i < one.size(); i++) shared[i] = two[one[i]]; }
+        std::vector<std::array<CoarseList, COARSE>> made(nc); parallelFor(int(nc), [&](int q) { coarsen(m.v, sideOf, &idx[cell[size_t(q)] * 3], cell[size_t(q) + 1] - cell[size_t(q)], [&](uint32_t i) { return shared[i] != 0; }, made[size_t(q)].data()); });
+        size_t sum[COARSE] = {}, sent = 0; for (size_t q = 0; q < nc; q++) { size_t now = cell[q + 1] - cell[q]; for (int o = cells[q].first; o < cells[q].last; o++) { auto& c = chunks[size_t(o)]; for (auto& f : c.far) f[0] = c.first, f[1] = c.count; }      // until something plainer is there
+            for (int l = 0; l < COARSE; l++) { auto& L = made[q][size_t(l)]; if (float(L.tri.size()) < .85f * float(now)) {      // a version that spares less is not worth its memory: the one before it serves on
+                    now = L.tri.size(); size_t k = 0; for (int o = cells[q].first; o < cells[q].last; o++) { auto& c = chunks[size_t(o)]; const size_t end = (c.first + c.count) / 3 - cell[q], from = k; while (k < L.tri.size() && L.tri[k] < end) k++; for (int e = l; e < COARSE; e++) c.far[e][0] = uint32_t(idx.size() + from * 3), c.far[e][1] = uint32_t((k - from) * 3); }
+                    idx.insert(idx.end(), L.corner.begin(), L.corner.end()); sent += now; } sum[l] += now; L = {}; } }
+        fprintf(stderr, "coarser: %zu triangles, %zu and %zu left at %.0f and %.0f cm, %.0f MB, %.1fs\n", nt, sum[0], sum[1], COARSE_OFF[0] * 100, COARSE_OFF[1] * 100, double(sent) * 12e-6, nowSeconds() - t1); }
     fprintf(stderr, "classes: %zu runs in %zu parts, %.1f MB of indices more\n", chunks.size(), parts.size(), double(idx.size() - nt * 3) * 4e-6);
     
     if (weldOn) {      // for the shadow maps: places alone, each once, in the order of the triangles
         const double t1 = nowSeconds(); { const std::vector<uint32_t> front_(idx.begin(), idx.begin() + std::ptrdiff_t(nt * 3)); std::vector<uint8_t> u(m.v.size(), 0); size_t n = 0; for (uint32_t i : front_) n += !u[i], u[i] = 1; fprintf(stderr, "order: the still world needs %.2f corners for a triangle, %.2f if none were worked out twice\n", corners(front_, m.v.size(), 16), double(n) / double(nt)); }
         std::vector<uint32_t>().swap(same); std::vector<uint32_t> one = alike(m.v.size(), [&](size_t i) { return hashOf(&m.v[i].p, 12); }, [&](size_t a, size_t b) { return !memcmp(&m.v[a].p, &m.v[b].p, 12); }), id(m.v.size(), ~0u), left(nt * 3); si.swap(left); for (size_t k = 0; k < nt * 3; k++) { uint32_t& j = id[one[idx[k]]]; if (j == ~0u) { j = uint32_t(P.size()); P.push_back(m.v[idx[k]].p); } si[k] = j; }
         size_t used = 0; { std::vector<uint8_t> u(m.v.size(), 0); for (uint32_t i : idx) u[i] = 1; for (uint8_t x : u) used += x; } fprintf(stderr, "welded: %zu corners of %zu triangles, %zu differ, %zu places, %.0f MB more, %.2fs\n", m.v.size(), nt, used, P.size(), double(P.size() * 12 + si.size() * 4) * 1e-6, nowSeconds() - t1); }
-    }, idx, chunks, cells, parts, si, P); gCost[SW_COUNT] = double(idx.size() - nt * 3) * 4e-6; std::vector<uint8_t>().swap(corner); std::vector<uint32_t>().swap(same);
+    }, idx, chunks, cells, parts, si, P); gCost[SW_COUNT] = double(idx.size() - nt * 3) * 4e-6; std::vector<uint8_t>().swap(corner); std::vector<uint64_t>().swap(sideOf); std::vector<uint32_t>().swap(same);
     if (weldOn) {
         glGenVertexArrays(1, &vaoSS); glBindVertexArray(vaoSS); GLuint b[2]; glGenBuffers(2, b); glBindBuffer(GL_ARRAY_BUFFER, b[0]); stillBuffer(GL_ARRAY_BUFFER, P.size() * 12, P.data()); glEnableVertexAttribArray(0); glVertexAttribPointer(0, 3, GL_FLOAT, 0, 12, (void*)0); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, b[1]); stillBuffer(GL_ELEMENT_ARRAY_BUFFER, si.size() * 4, si.data()); gCost[SW_SLIM] += double(P.size() * 12 + si.size() * 4) * 1e-6;
         std::vector<uint32_t>().swap(si); std::vector<vec3>().swap(P); }
@@ -492,7 +505,7 @@ void Renderer::frame(const Camera& cam, float dt, GLuint outFbo) {
         if (!(skip & SKIP_STATIC)) for (auto& v : vis) { const bool ask = sw(SW_RUNS) && occOn; const vec2 band = ask ? occ.band(cells[v.second].lo, cells[v.second].hi) : vec2{}; for (int q = cells[v.second].first; q < cells[v.second].last; q++) if (seen(pl, chunks[q].lo, chunks[q].hi) && !front.hidden(chunks[q].lo, chunks[q].hi) && !(ask && boxDist(cam.p, chunks[q].lo, chunks[q].hi) > 200 && occ.hidden(chunks[q].lo, chunks[q].hi, band))) show.push_back(q); }      // runs: one tower above the roofs no longer brings all that stands in its cell, down to the ground. Nearer than 200 m a piece may show through an arcade or a crack of what hides it
         if (early) { glColorMask(0, 0, 0, 0); glEnable(GL_POLYGON_OFFSET_FILL); glPolygonOffset(1, 8); glUseProgram(pEarly.id); for (int q : show) if (early > 1 || boxDist(cam.p, chunks[q].lo, chunks[q].hi) < 45) runs.add(chunks[q]); drawRuns(runs); glDisable(GL_POLYGON_OFFSET_FILL); glColorMask(1, 1, 1, 1); }
         drawStill(show, [&](const Chunk& c) { return boxDist(cam.p, c.lo, c.hi); }, cam); front.on = false; tick("static"); glEnable(GL_CULL_FACE); if (!(skip & SKIP_INST)) { drawInst(seenList, pInst[idPass], [&](Prog& p) { surface(p, cam); }); drawSprigs(cam, pl); } if (!idPass) seePeople(cam, plAll), birdsSee(*this, cam, pl), dogsSee(*this, cam, pl), aloftSee(*this, cam, pl); }
-    if (!(skip & SKIP_STATIC)) { chapel::draw(*this, plAll, cam); Skyline::draw(*this, pl, cam); }
+    if (!(skip & SKIP_STATIC)) { chapel::draw(*this, plAll, cam); Skyline::draw(*this, pl, cam); Cores::draw(*this, pl); }
     static const bool dry = getenv("NOWEATHER"); if (nStain && !idPass && !dry) {      // leaks and runs on the walls multiply the colour that is there (up to twice as bright)
         Prog& p = pStain; glUseProgram(p.id); bind(0, GL_TEXTURE_2D_ARRAY, texAlb, p, "uAlb"); glDepthMask(GL_FALSE);
 #ifdef __EMSCRIPTEN__

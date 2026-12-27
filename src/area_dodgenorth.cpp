@@ -154,8 +154,9 @@ void edge(World& w) {
             for (int q = 0; q < 4; q++) { const float x0 = a + w0[q], x1 = a + w0[q + 1], y0 = b - w0[q], y1 = b - w0[q + 1]; const float vq = q ? ve : v; m.quad({x0, vq, zv + h0[q]}, {x0, u, zu + h0[q]}, {x1, u, zu + h0[q + 1]}, {x1, vq, zv + h0[q + 1]}, M_LIMESTONE); m.quad({y1, vq, zv + h0[q + 1]}, {y1, u, zu + h0[q + 1]}, {y0, u, zu + h0[q]}, {y0, vq, zv + h0[q]}, M_LIMESTONE); } m.quad({a + .110f, ve, zv}, {a + .110f, u, zu}, {b - .110f, u, zu}, {b - .110f, ve, zv}, M_LIMESTONE); }
         const float ye = Y[n - 1].x, zk = Y[n - 1].y, yc = ye - .05f; m.tint = LD; m.quad({b, ye, zl}, {a, ye, zl}, {a, ye, zk - ch}, {b, ye, zk - ch}, M_LIMESTONE); m.tint = LS; m.quad({b - .045f, yc, zk - ch}, {b, ye, zk - ch}, {a, ye, zk - ch}, {a + .045f, yc, zk - ch}, M_LIMESTONE); m.quad({b - .040f, yc, zk - ch}, {a + .040f, yc, zk - ch}, {a + .070f, yc, zk - .008f}, {b - .070f, yc, zk - .008f}, M_LIMESTONE); rk::strip(w, {{(a + b) / 2, yb + hd, 45.5f}, {(a + b) / 2, ye, 45.5f}}, 1.1f);
         rk::Rail r = rk::pipe({150, 156, 160}, .024f, M_ALU); r.h = .88f; r.post = rk::bar(.046f, .046f, .004f); r.foot = 2; r.footR = .046f; r.ground = true; r.pitch = .55f; r.e0 = r.e1 = rk::LEVEL; r.ext = .16f; const float x = s ? X1 - .15f : X0 + .17f; rk::rail(w, rk::stairLine(w, {x, -61.02f}, {x, -58.72f}), r); m.frame({0, 0, 0}); }
-    // stone edge behind the hedge east of the balustrade
-    m.tint = LD; m.box({-77.74f, -61.05f, 45.0f}, {-57.42f, -60.86f, 46.15f}, M_GRANITE, 16); m.tint = {};
+    // upright of the terrace behind the hedge east of the balustrade: flush with the pale band, whose edge is the border itself, and just under it
+    m.tint = LD; m.box({-77.74f, -61.05f, 45.0f}, {-55.6f, -60.918f, 46.12f}, M_GRANITE, 16);
+    m.tint = {};
     // litter bins along the balustrade (1620, 1640, 1646)
     if (w.proto("trash_campus") >= 0) for (float x : {-82.42f, -83.36f, -81.75f, -90.95f, -91.75f, -90.25f, -92.40f}) w.put("trash_campus", {x, yb - .62f, w.groundZ(x, yb - .62f)}, .16f * std::sin(x * 7));      // counted through the balusters (1620); area_signs.cpp gives them their words in this order: trash, metal and plastic, paper
 }

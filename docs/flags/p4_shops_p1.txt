@@ -1,0 +1,51 @@
+SHOPS, s00-s05 s08-s11 s17 s18 s20 (overcast), s21 s22 (26 Dec 19:00). Weight | picture (pixel) | what is wrong | should be
+3 | s10 (380-540,300-490), also s11 (345,390), s20 (1025,410) | CLEANERS is furnished as a cafe: red pendant lamps, dining table with two chairs, black menu board in the door, plant; no counter, no clothes | counter close behind the door, conveyor rail with garments in plastic film, till, price list
+3 | s20 (750-860,460) | white wedge under the roller shutter: the bottom rail is level, the pavement falls, one sees bright sky/nothing through the gap | shutter down to a sill or threshold that follows the slope, dark behind
+3 | s10 (28,522), s11 (278,434), s20 (935,438) | red fire-department connection sticks out of the middle of the roller shutter's slats | on the stone pier beside it, with plate and pipe
+3 | s04 (100-340,430-720), s09 (950-1280,410-600) | the gap between the houses is an open hall of pavement slabs: same pink slabs run in to the back wall, no gate, fence, drain, bins, step or change of material | fence or gate at the building line, poured grubby concrete, bins, pipes
+3 | s04 (0-400,0-430), s09 (930-1280,170-430), s20 (600-720,230-430) | side and court walls are one blotchy brown-grey cement skin with windows punched in at equal distance; no brick courses, hardly any pipes or wires | common brick with courses, patches, flues, cables, window guards
+3 | s22 (0-580,220-600), s21 (0-890,150-560) | evening: shops lit evenly without a source; pendant shades hang black with no bulb or glow, no pools of light on tables, hardly any light through the glass on the pavement; rooms look like flat drawings | bright bulbs and shades, falloff on walls, light spilling out on the slabs
+3 | s21 (0-180,505-640), s03 (792-887,475-565), small s05 (160,440), s02 (950,430) | tan-pink plate with a thin white cross leaning on POKE BOWLS: unreadable thing, flat, perfectly clean, stands in front of the window (probably flattened cartons with string) | brown corrugated cardboard, uneven edges, print, tape, thickness; at the kerb
+2 | s05 (520-800,350-530), s18 (520-650,405-465) | TRATTORIA is an empty room: chequered floor, a bare counter far back, blank pale menu boards, no table or chair visible | tables with cloths, chairs, bottles, lamps close to the window
+2 | s04 (450-790,330-440), s21 (985-1080,345-430) | PASTRY SHOP: no pastry anywhere; purple boxes (booths), blank cream menu boards, empty window | glass case with cakes, trays in the window, written menu
+2 | s08 (760-880,345-460), s09 (460-620,370-500) | DELI GROCERY: one or two shelves of coloured blocks in an otherwise empty pale room; window bare | shelves up to the glass, fridges, posters, lottery and beer signs, fruit stand
+2 | s08 (530-730,310-510), s20 (255-350,395-470) | NAILS: three lit mirrors and black hairdresser chairs, i.e. a barber's room | manicure tables, polish racks, pedicure chairs
+2 | s01 (700-1280,230-600), s02 (300-690,280-470), s03 (770-1280,250-590), s21 | furniture is bare boxes: square-legged tables and chairs in one flat colour, no shade beneath them, walls one flat tan tone in two halves; no people's clutter | contact shade, varied chairs, texture, wear
+2 | s02 (0-150,390-545), s22 (775-850,360-440) | DRY CLEANERS window: dresses/shelf behind smear into dotted ghosts; garments are thin flat strips; plant leaves are flat green shards, one stalk seems to float (110,470) | sharp picture, garments with folds and film covers
+2 | s02 (490-660,20-130), s17 (330,310; 690-790,310), s22 (565,50), s00 (993,235) | windows with flat salmon/orange rectangles as blinds, no fold, slat or shade | cloth or slats, muted, with shade of the reveal
+2 | s10 (285-655,290-560), s08 (525-885,265-480), s09 (255-620,470-515), s22 (775-965,420-460), s02 (0-175,540) | white shop frames: "dirt" is black dashes and broken pixel lines along every edge, flicker-like, same on all shops | continuous thin joints, soft grime in the corners
+2 | s01 (690-1280,215-275), s08 (525-740,285), s10 (290-665,225), s22 (0-590,215) | shutter housing: smooth pale half-tube with stray hair lines that begin and stop; no end plates; no guide rails down the sides seen on BAR and NAILS | box with end caps, visible slats at the slot, guides at both sides, dents, stains
+2 | s18 (843,275-303) | traffic light shows red and green at once | one lamp lit, the others dark
+2 | s00 (1045-1110,20-250), s22 (820-940,50-260) | side wall of the red house: out-of-focus grey clouds without brick or joints, beside sharp brick | sharp cement or common brick
+2 | s08 (688,430), s10 (595,440), s21 (500,460; 838,425), s22 (535,470; 687,435), s02 (120,490), s17 (930,430) | the same plant with stiff flat leaves in nearly every shop, always at the right end of the window; also the same skyline picture (s08 687,382; s21 75,380 and 830,378; s11 370,390) | different plants or none, other pictures
+2 | s09 (950-1280,535-655) | shelter bench: five pale slats without visible bracket, end or leg inside the picture, look like stripes hanging over the slabs (unsure, cut by the edge) | arms and brackets in view
+2 | s10 (660-840,190-480), s11 (390-520,200-490), s20 (1085-1190,320-440) | wide blank stone field beside CLEANERS: faint blocks only, no vent, pipe, light, sign or stain | joints with depth, standpipe, vents, light
+2 | s10 (0-185,30-110), s11 (225-300,300-320) | blank grey-beige panel in a sign frame above the shutter, no lettering or ghost of old letters | old sign or bare housing
+2 | s21 (900-990,180-440) | side wall of the pastry house: stone teeth and cement are only two tones on one flat plane, with grain like coarse dither | stone with edge and depth
+2 | s22, s21 whole walls and tree bark | evening light brown and even, with woven/dotted grain on stone, awning and white sills | pools from lamps, dark between, fine film grain
+2 | s18 (200-450,640-720), s20 (760-1000,600-700) | shade under the near cars is a dot screen | smooth shade
+1 | s01 (777,402; 800,390), s05 (580,404; 593,395) | notices hang across the thin glazing bars; white papers beside the A are empty or one grey line | notice within one pane, printed text
+1 | s02 (945,430), s03 (647,505), s04 (825,455), s05 (440,478) | sandwich boards: clean printed type in place of chalk, no hinge or chain | handwriting, smears, chain
+1 | s10 (605-785,502-555) | cellar hatch: leaf edge ragged against its frame, no handles or hinges readable, jet-black; s02 (440,590), s04 (570,550) also jet black without tread pattern or worn metal | diamond plate, worn grey, rust, set-in handles
+1 | s01 (955,75), s22 (315,70), s05 (685,165) | goose-neck lamps: no wall plate seen; lamps burn by day | round plate and conduit; off by day or dimmer
+1 | s01 (690-1280,30-260), s08 (0-185,50-215), s10 (295-665,75-250), s17 | sign panels absolutely clean; middle joint is a drawn hair line; no screws, no stain, no lit faces in the evening | streaks, screws, lit letters with glow
+1 | s10 (515,283) | house number on glass above the door is a pale unreadable outline | plain gold or white figures
+1 | s20 (745-755,460), s08 (250-470,555) | dotted line along foot of entrance door and of shutter | closed dark joint
+Good: awnings with sag and seams, stone beds under shop fronts, doors with hinges, handles and kick plates, entrance 1046 (s08), letters with depth.
+Nothing gives it away at first sight: s17, s11 (only at a second look).
+
+s00: FAIL - blurred grey cloud wall (1075,130); shops themselves hold at this distance
+s01: FAIL - box furniture without shade behind the BAR glass (800-1280,440-580); pale tube of a shutter housing with stray lines (960,240)
+s02: FAIL - smeared ghosts and flat garment strips in the cleaners' window (70,420); flat salmon panes above (520,60)
+s03: FAIL - tan-pink plate with white cross (840,520); flat box room of POKE BOWLS (1000-1280,330-560)
+s04: FAIL - paved open hall with cement walls (200,300; 220,560); pastry shop without pastry (620,390)
+s05: FAIL - TRATTORIA empty of furniture (740,460)
+s08: FAIL - bare grey rooms of NAILS and DELI (640,400; 820,400); dashed black "dirt" on white frames (630,270)
+s09: FAIL - endless slabbed court with cement walls (1100,450; 1180,250); slats of bench without support (1110,595)
+s10: FAIL - CLEANERS is a cafe with table and pendants (430,430); fire connection in the shutter (28,522)
+s11: PASS - narrowly; fire connection in the shutter (278,434) and blank stone field at a second look
+s17: PASS - narrowly; flat salmon panes (700,310) at a second look
+s18: FAIL - traffic light red and green together (843,290); dot-screen shade under the car (300,680)
+s20: FAIL - white gap under the shutter (800,460); fire connection in the slats (935,438)
+s21: FAIL - tan-pink plate with cross (90,570); lit rooms with black or unlit lamps, flat as drawings (230,320; 730,350)
+s22: FAIL - black pendants in an evenly lit BAR (320,340); smeared dresses (810,400), no light from shops on the pavement

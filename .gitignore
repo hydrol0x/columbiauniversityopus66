@@ -13,3 +13,6 @@ assets/cache/
 bench.txt
 crash.txt
 /flags/
+
+preview/
+preview-*.zip

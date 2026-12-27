@@ -11,7 +11,10 @@
 #endif
 vec4 gIn = vec4(99.);
 bool weathered(int m) { return m <= PINKGRAN || paleMat(m) || ISM(PALEGR) || ISM(CONCR) || ISM(PRECAST) || ISM(QUARRY) || ISM(CHAPELB) || ISM(WINGB) || ISM(PRESSB) || ISM(ECBRICK) || ISM(STACKB) || ISM(PALEBR) || ISM(SCHISTM) || ISM(RUBBLE) || ISM(ROCKM) || ISM(BLUEST) || ISM(STEPM) || ISM(STEPPINK); }      // walls, trim and bases; paving and metals have their own
-float heightAbove(vec3 gN, float dist) { vec2 gu = (vP.xy + gN.xy * .7 - uGzR.xy) * uGzR.zw; return dist < 160. && all(greaterThan(gu, vec2(0.))) && all(lessThan(gu, vec2(1.))) ? max(vP.z - textureLod(uGz, gu, 0.).r, -.2) : 99.; }
+float heightAbove(vec3 gN, float dist) {      // the map holds the topmost ground: beside a drop (the edge of a deck, a street under it) it climbs from one level to the other within a texel, and the foot of the wall would climb with it; what lies below a deck is not buried. An edge bends the ground or lifts it by far more than a slope does (.6 for one of forty in a hundred)
+    vec2 gu = (vP.xy + gN.xy * .7 - uGzR.xy) * uGzR.zw, t = vec2(-gN.y, gN.x) * 1.6 * uGzR.zw; if (dist >= 160. || any(lessThanEqual(gu, vec2(0.))) || any(greaterThanEqual(gu, vec2(1.)))) return 99.;
+    float g = textureLod(uGz, gu, 0.).r, a = textureLod(uGz, gu + t, 0.).r, b = textureLod(uGz, gu - t, 0.).r, h = vP.z - g; return mix(max(h, -.2), max(h, 2.), max(smoothstep(.9, 1.5, max(abs(a + b - 2. * g), .5 * abs(a - b))), smoothstep(-.6, -1.4, h)));
+}
 struct Wx { vec3 pat; float soot, run, wash, spk, edge, gain; };      // patches (lightness, pink against green, warm against blue), strength of soot, of runs, of green films, of specks, of pale arrises; gain keeps the mean colour
 Wx wxOf(int mat, bool brick, bool pale) {
     if (brick) return Wx(vec3(.22, .03, .05), .45, .45, .20, 0., 0., 1.03);

@@ -8,8 +8,10 @@ uniform vec3 uOff[4], uVel[4]; uniform sampler2D uLights; uniform highp usampler
 out vec2 vQ; flat out vec4 vC; flat out float vZ; flat out vec3 vR;
 vec3 hash3(float n) { vec3 p = fract(vec3(n) * vec3(.1031, .1030, .0973) + vec3(.11, .37, .73)); p += dot(p, p.yzx + 33.33); return fract((p.xxy + p.yzz) * p.zyx); }
 vec3 lampsAt(vec3 P) {
-    vec3 c = vec3(0.); if (LAMPS <= 0.) return c; ivec2 cell = ivec2((P.xy - uGrid.xy) * uGrid.z), n = textureSize(uLG, 0); if (cell.x < 0 || cell.y < 0 || cell.x >= n.x / 2 || cell.y >= n.y) return c; uvec4 A = texelFetch(uLG, cell, 0);
-    for (int i = 0; i < 4; i++) { uint id = A[i]; if (id == 0u) break; vec4 l0 = texelFetch(uLights, ivec2(0, int(id) - 1), 0), l1 = texelFetch(uLights, ivec2(1, int(id) - 1), 0); vec3 L = l0.xyz - P; float d2 = dot(L, L), w = d2 / (l0.w * l0.w); w = sat(1. - w * w); if (w <= 0. || l1.w > SWITCH) continue; float mu = dot(normalize(uCam.xyz - P), -L / sqrt(d2)); c += l1.rgb * w * w / max(d2, .25) * (uKind == 1 ? .09 : .05 + .5 * pow(sat(mu), 6.)); }      // rain throws the light of a lamp mostly onwards, snow to all sides
+    vec3 c = vec3(0.); if (LAMPS <= 0.) return c; ivec2 cell = ivec2((P.xy - uGrid.xy) * uGrid.z), n = textureSize(uLG, 0); if (cell.x < 0 || cell.y < 0 || cell.x >= n.x / 7 || cell.y >= n.y) return c; uvec4 A = texelFetch(uLG, cell, 0); bool night = uHour.w > .5; int most = uKind == 1 && night ? 8 : 4;
+    for (int i = 0; i < most; i++) { if (i == 4) A = texelFetch(uLG, cell + ivec2(n.x / 7, 0), 0); uint id = A[i & 3]; if (id == 0u) break; vec4 l0 = texelFetch(uLights, ivec2(0, int(id) - 1), 0), l1 = texelFetch(uLights, ivec2(1, int(id) - 1), 0); if (night) l0.w = texelFetch(uLights, ivec2(2, int(id) - 1), 0).w; vec3 L = l0.xyz - P; float d2 = dot(L, L), w = d2 / (l0.w * l0.w); w = sat(1. - w * w); if (w <= 0. || l1.w > SWITCH) continue; float mu = dot(normalize(uCam.xyz - P), -L / sqrt(d2)); c += l1.rgb * w * w / max(d2, .25) * (uKind == 1 ? .14 : .05 + .5 * pow(sat(mu), 6.)); }      // rain throws the light of a lamp mostly onwards, snow to all sides
+    // and all the lamps farther off, as lamps.glsl lays them on the ground: without them flakes fell as black specks before snow that these lamps had lit
+    if (night) { vec4 t = vec4(texelFetch(uLG, cell + ivec2(n.x / 7 * 2, 0), 0)); float H = t.y / 1024., h = P.z - (t.w / 128. - 100.); c += vec3(1., .92, .76) * (H * (1. + 3.2 * exp(-H / 12.)) * mix(1., .35, sat((h - 2.) / 12.)) * 2.4 * (uKind == 1 ? .21 : .05)); }
     return c * LAMPS;
 }
 void main() {

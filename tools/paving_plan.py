@@ -19,6 +19,7 @@ from shapely.ops import unary_union
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 
 REACH, JOIN, GAP, THIN, SMALL, EVEN = .36, .70, .62, .15, .10, .051      # EVEN: widths that differ by less are one width; more was measured (films: the band at 44.8, -230 is .36 to .40 wide, the kerb it goes on from .30)
+PATTERN = {"plazabrick"}      # laid by coordinates in shaders/plaza.glsl
 STONE = {"palestone", "limestone", "granite", "pinkgranite", "bandx", "bandy", "bandr", "platex", "platey", "deckew", "courtbrick"}      # narrow pieces of these are meant
 SOFT = {"lawn", "ivy", "mulch", "bedsoil", "leafbed", "litter", "gravel"}
 REAL = []      # x, y, why: a short jog that is there in life
@@ -380,7 +381,10 @@ def snap(S, K, C, area, log=None):
             if L0[i][2].contains(p): z = L0[i][1]; z = PATCH[z][5](x, y, lambda *q: np.nan) if isinstance(z, int) else C.ZF[z]; return float(z(x, y)) if callable(z) else float(z)
         return np.nan
     SB = unary_union([box(*s["r"]).boundary for s in C.STAIRS]).buffer(.012)
+    # a floor whose pattern stands at fixed places in the shader keeps its outline to the millimetre: drawn on to the step beside it, the frames of Low Plaza had a black strip without a brick (the strip of slab there is real: kid 190, 194)
+    PB = unary_union([g for m, _, g in L0 if m in PATTERN] or [Polygon()]).boundary; PB = PB.buffer(.012) if PB is not None else Polygon()
     for e in E:
+        if e.item[1] == "surf" and e.axis >= 0 and LineString([e.a, e.b]).intersection(PB).length > .5 * e.L: e.fixed = True; continue
         if e.item[1] != "surf" or e.axis < 0 or e.L < .5 or e.vis < .3: continue
         if LineString([e.a, e.b]).intersection(SB).length > .3 + .024: e.fixed = "step"; STEPS.append(e); continue      # the foot or the side of a flight
         n = np.array([-e.d[1], e.d[0]]) * .12; q = [abs(level(*(e.a + (e.b - e.a) * t + n)) - level(*(e.a + (e.b - e.a) * t - n))) for t in np.linspace(.06, .94, max(5, min(25, int(e.L))))]; q = [v for v in q if v == v]
@@ -485,7 +489,7 @@ def snap(S, K, C, area, log=None):
                 if np.hypot(*(e.b - f.a)) > GAP: continue
                 x = Line(e.a, e.d).meet(Line(f.a, f.d)); c = [x] if x is not None and max(np.hypot(*(x - e.b)), np.hypot(*(x - f.a))) < 1.6 * GAP and np.dot(x - e.a, e.d) > 0 and np.dot(f.b - x, f.d) > 0 else [e.b] if np.hypot(*(e.b - f.a)) < .06 and np.dot(e.d, f.d) > .98 else None
                 if c is None: continue
-                if abs(a["w"] - b["w"]) > .021:
+                if abs(a["w"] - b["w"]) > .021 or isinstance(a["e"].get("h"), (list, tuple)) or isinstance(b["e"].get("h"), (list, tuple)):      # nor do a level and a sloping kerb become one
                     a["p"][-1] = [float(v) for v in c[0]]; b["p"][0] = [float(v) for v in c[0]]
                     if x is not None and abs(turn(e.d, f.d)) > 10: a.setdefault("ends", {})[-1] = (.6, beyond(Line(f.a, f.d), b["w"], e.a)); b.setdefault("ends", {})[0] = (.6, beyond(Line(e.a, e.d), a["w"], f.b))
                     continue
@@ -535,6 +539,32 @@ def snap(S, K, C, area, log=None):
     K2 = [s for s in K2 if not s.get("gone")]
     T = STRtree([g for _, _, g in out]); U = unary_union([area_of(s) for s in K2])
     def on(q): n = [i for i in T.query(Point(q)) if out[i][2].contains(Point(q))]; return max(n) if n else -1
+    cut_ = []      # an end that sticks out a little way behind the stone it crosses, into open paving, stops at that stone's far side; two in one line that overlap meet
+    for s in K2:
+        if s["k"] != "strip" or len(s["p"]) != 2: continue
+        for i in (0, -1):
+            p, q = np.array(s["p"][i], float), np.array(s["p"][-1 - i], float); L = np.hypot(*(p - q))
+            if L < 1.5: continue
+            d = (p - q) / L; n = np.array([-d[1], d[0]]); best = line = 0; X = {}
+            for t in K2:
+                if t is s or t["k"] != "strip" or len(t["p"]) != 2: continue
+                a, b = np.array(t["p"][0], float), np.array(t["p"][1], float); m = b - a; l = np.hypot(*m)
+                if l < .3: continue
+                m /= l
+                if abs(m @ d) < .02:      # across
+                    u = sorted(((a - p) @ n, (b - p) @ n)); v = -((a - p) @ d) - t["w"] / 2      # how far its far side lies back from the end
+                    if u[0] < s["w"] / 2 + .1 and u[1] > -s["w"] / 2 - .1 and .02 < v < .9: q_ = X.setdefault(round(v, 1), [9, -9, v]); q_[0] = min(q_[0], u[0]); q_[1] = max(q_[1], u[1])      # it may come in two pieces, one from either side
+                elif abs(m @ d) > .9998 and abs((a - p) @ n) < .03 and abs(t["w"] - s["w"]) < .03:      # in line, the other one lies on it
+                    v = sorted(-((e - p) @ d) for e in (a, b))
+                    if v[0] < -.3 and .02 < v[1] < .9 and (l, tuple(t["p"][0])) > (L, tuple(s["p"][0])): line = max(line, v[1])
+            best = max([best] + [v for lo, hi, v in X.values() if lo < -s["w"] / 2 - .1 and hi > s["w"] / 2 + .1])
+            if not best and not line: continue
+            side = [on(tuple(p - d * best * .5 + n * c * (s["w"] / 2 + .06))) for c in (-1, 1)] + [on(tuple(p + d * .06))]
+            if any(j < 0 or out[j][0] in SOFT or out[j][0] in STONE for j in side) and best > .15: best = 0
+            best = max(best, line)
+            if not best: continue
+            e = p - d * best; s["p"][i] = [float(e[0]), float(e[1])]; cut_.append((round(float(p[0]), 1), round(float(p[1]), 1), round(float(best), 2)))
+    print("ends cut back to the stone they cross:", cut_)
     for s in K2:      # an end at the slanting or round edge of a surface is cut along it
         if s.get("closed") or s["k"] not in ("kerb", "strip"): continue
         for i, j in ((0, 1), (-1, -2)):
@@ -639,7 +669,7 @@ def areas(a, b, area):
         for q in polys(grow(n, -.21)):
             c = q.representative_point().coords[0]; out.append(("new", k, round(q.area, 2), [round(v, 1) for v in c]))
     return out
-COL = dict(brick=(74, 74, 178), hex=(160, 140, 140), plazabrick=(90, 90, 205), lawn=(70, 135, 75), ivy=(50, 105, 45), mulch=(45, 70, 95), bedsoil=(60, 90, 115), leafbed=(60, 100, 130), litter=(80, 110, 140), concrete=(196, 200, 200), panel=(200, 215, 205), aggregate=(170, 180, 195), greywalk=(180, 180, 180), courtslab=(205, 195, 170), palestone=(225, 190, 150), limestone=(215, 225, 235), granite=(190, 170, 200), strip=(150, 120, 90), kerb=(110, 90, 80), bandx=(60, 110, 200), bandy=(60, 130, 220), bandr=(60, 120, 210), plaza=(110, 110, 100), courtbrick=(80, 90, 150), deckew=(130, 130, 110), platex=(150, 150, 130), platey=(150, 150, 130), pupinpav=(70, 90, 170), flagstone=(120, 120, 120), chapelwalk=(185, 205, 215))
+COL = dict(bluestone=(112, 96, 84), brick=(74, 74, 178), hex=(160, 140, 140), plazabrick=(90, 90, 205), lawn=(70, 135, 75), ivy=(50, 105, 45), mulch=(45, 70, 95), bedsoil=(60, 90, 115), leafbed=(60, 100, 130), litter=(80, 110, 140), concrete=(196, 200, 200), panel=(200, 215, 205), aggregate=(170, 180, 195), greywalk=(180, 180, 180), courtslab=(205, 195, 170), palestone=(225, 190, 150), limestone=(215, 225, 235), granite=(190, 170, 200), strip=(150, 120, 90), kerb=(110, 90, 80), bandx=(60, 110, 200), bandy=(60, 130, 220), bandr=(60, 120, 210), plaza=(110, 110, 100), courtbrick=(80, 90, 150), deckew=(130, 130, 110), platex=(150, 150, 130), platey=(150, 150, 130), pupinpav=(70, 90, 170), flagstone=(120, 120, 120), chapelwalk=(185, 205, 215))
 def draw(cells, area, ppm, where=()):
     import cv2
     x0, y0, x1, y1 = area; im = np.full((round((y1 - y0) * ppm), round((x1 - x0) * ppm), 3), 25, np.uint8); f = lambda r: np.round(np.stack([(np.asarray(r.coords)[:, 0] - x0) * ppm, (y1 - np.asarray(r.coords)[:, 1]) * ppm], 1) * 16).astype(np.int32)
@@ -656,6 +686,40 @@ def plan(area, log=None):
     import campus_layout as C
     st = unary_union([box(*s["r"]) for s in C.STAIRS]); S, K = sources(C, area); ROUND[0] = None; S = S + [q for q in patches() if q[2].intersects(box(*area))]; a = paint(S, K, area, st); R = [c for L in ([r for _, _, g in S for q in polys(g) for r in [q.exterior, *q.interiors]],) for r in L for k, c in Path(r.coords, True, None).parts if k == "c" or c.axis < 0 and c.L > 1.5]; R = [LineString(c) if isinstance(c, list) else LineString([c.a, c.b]) for c in R] + [LineString(q) for s in K for q in (lambda g: [x for y in polys(g) for x in zip(y.exterior.coords, y.exterior.coords[1:])])(area_of(s)) if Edge(*q, None).axis < 0 and Edge(*q, None).L > 1.5]; ROUND[0] = shapely.prepared.prep(unary_union(R).buffer(.03)) if R else None; S2, K2 = snap(S, K, C, area, log); b, n = clean(paint(S2, K2, area, st)); LAST[:] = [S2, K2]; BAD[:] = [q for q in areas(a, b, area) if q[0] == "fat" or q[2] > .1]; return C, pour(a), pour(b), n
 LAST, BAD, UNDER, STEPS = [], [], [], []
+def weld(new, soft=(), least=.003, most=.13):
+    """One height where paved floors meet. Two floors of different zones follow two formulas and met with a crack of up to some centimetres along their border, into which one saw, and a kerb across it broke in two.
+    Corners at one place with heights nearer than MOST get their mean; a corner on the edge of another triangle is laid onto that edge. Steps, walls and beds (further apart, or soft) stay."""
+    N = [k for k in new if k not in soft and new[k]]; T = np.concatenate([np.array(new[k], float).reshape(-1, 3, 3) for k in N]); P = T.reshape(-1, 3); was = P[:, 2].copy(); pairs = laid = 0; big = []
+    for turn in range(4):
+        q = np.round(P[:, :2] / .002).astype(np.int64); _, at = np.unique(q, axis=0, return_inverse=True); at = at.ravel(); o = np.lexsort((P[:, 2], at)); z = P[o, 2]; a = at[o]
+        cut = np.r_[True, (a[1:] != a[:-1]) | (z[1:] - z[:-1] > most)]; g = np.cumsum(cut) - 1; lo = np.full(g[-1] + 1, np.inf); hi = -lo; np.minimum.at(lo, g, z); np.maximum.at(hi, g, z); d = hi - lo; one = d > least
+        if turn == 0: pairs = int(one.sum()); first = np.nonzero(cut)[0]; big += [(round(float(d[i]), 3), *np.round(P[o[first[i]], :2], 2).tolist()) for i in np.nonzero(d > .03)[0]]
+        m = (lo + hi) / 2; P[o, 2] = np.where(one[g], m[g], z); rep_ = o[np.nonzero(cut)[0]]; group = np.empty(len(P), int); group[o] = g
+        A = T[:, [0, 1, 2]].reshape(-1, 3); B = T[:, [1, 2, 0]].reshape(-1, 3); L = B[:, :2] - A[:, :2]; n = np.hypot(*L.T); tr = STRtree(shapely.linestrings(np.stack([A[:, :2], B[:, :2]], 1))); pt = P[rep_]
+        i, e = tr.query(shapely.points(pt[:, :2]), "dwithin", distance=.0015); t = np.einsum("ij,ij->i", pt[i, :2] - A[e, :2], L[e]) / np.maximum(n[e], 1e-9) ** 2; k = (t * n[e] > .004) & ((1 - t) * n[e] > .004); i, e, t = i[k], e[k], t[k]
+        h = A[e, 2] + (B[e, 2] - A[e, 2]) * t; d = h - pt[i, 2]; k = (abs(d) > least) & (abs(d) < most); i, h, d = i[k], h[k], d[k]; to = pt[:, 2].copy(); s_ = np.zeros(len(pt)); c = np.zeros(len(pt)); np.add.at(s_, i, h); np.add.at(c, i, 1); to[c > 0] = s_[c > 0] / c[c > 0]
+        if turn == 0: laid = int((c > 0).sum()); big += [(round(float(abs(v)), 3), *np.round(pt[j, :2], 2).tolist()) for j, v in zip(i, d) if abs(v) > .03]
+        if turn < 3: P[:, 2] = np.where((c > 0)[group], to[group], P[:, 2])
+    i = 0
+    for k in N: n = len(new[k]); new[k] = [tuple(v) for v in T[i:i + n].reshape(n, 9).tolist()]; i += n
+    big.sort(reverse=True); seen = []
+    for v in big:
+        if all(math.dist(v[1:], w[1:]) > 2 for w in seen): seen.append(v)
+    print("   most: ", seen[:24]); print("   moved by more than 5 cm: %d corners, most %.3f m" % ((abs(P[:, 2] - was) > .05).sum(), abs(P[:, 2] - was).max()))
+    return pairs, laid, len(big), int((c > 0).sum())
+def flush(new, soft, solid_, lo=.025, hi=.16):
+    """Grass and earth beside paving without a kerb between lie level with it, a finger's breadth lower. Where a raised kerb had been struck out the ground behind it kept its low height, and the strip stood over a black slit."""
+    N = [k for k in new if k not in soft and new[k]]; T = np.concatenate([np.array(new[k], float).reshape(-1, 3, 3) for k in N]); tr = STRtree(shapely.polygons(T[:, :, :2])); shapely.prepare(solid_); done = []
+    for k in soft:
+        if not new.get(k): continue
+        P = np.array(new[k], float).reshape(-1, 3); pt = shapely.points(P[:, :2]); i, t = tr.query(pt, "dwithin", distance=.004); A, B, C_ = T[t, 0], T[t, 1], T[t, 2]; q = P[i]
+        D = (B[:, 0] - A[:, 0]) * (C_[:, 1] - A[:, 1]) - (B[:, 1] - A[:, 1]) * (C_[:, 0] - A[:, 0]); ok = abs(D) > 1e-7; i, t, A, B, C_, q, D = i[ok], t[ok], A[ok], B[ok], C_[ok], q[ok], D[ok]
+        u = ((q[:, 0] - A[:, 0]) * (C_[:, 1] - A[:, 1]) - (q[:, 1] - A[:, 1]) * (C_[:, 0] - A[:, 0])) / D; v = ((B[:, 0] - A[:, 0]) * (q[:, 1] - A[:, 1]) - (B[:, 1] - A[:, 1]) * (q[:, 0] - A[:, 0])) / D; z = A[:, 2] + np.clip(u, 0, 1) * (B[:, 2] - A[:, 2]) + np.clip(v, 0, 1) * (C_[:, 2] - A[:, 2])
+        top = np.full(len(P), np.inf); np.minimum.at(top, i, z); d = top - P[:, 2]; m = (d > lo) & (d < hi); m[m] &= ~shapely.intersects(solid_, pt[m]); done += [(round(float(a), 3), round(float(x), 1), round(float(y), 1)) for a, x, y in zip(d[m], P[m, 0], P[m, 1])]; P[m, 2] = top[m] - .015; new[k] = [tuple(r) for r in P.reshape(-1, 9).tolist()]
+    done = sorted(set(done), reverse=True); seen = []
+    for v in done:
+        if all(math.dist(v[1:], w[1:]) > 4 for w in seen): seen.append(v)
+    print("grass and earth brought up to paving without a kerb: %d corners in %d places" % (len(done), len(seen)), seen[:40])
 def write(C, b, S2, K2, area):
     """the campus part of ground.bin and the edging of features.json, from the plan"""
     import struct, earcut
@@ -702,12 +766,14 @@ def write(C, b, S2, K2, area):
     def off(z, m, q):      # by how much the cooked ground lies beside the formula in the middle of a piece
         if isinstance(z, int): return 0
         c = q.representative_point(); w = z_at(z, c.x, c.y); n = [h - w for i, d, h in near(c.x, c.y, .001) if abs(h - w) < (.6 if of[i] == m else .25)]; return min(n, key=abs) if n else 0
+    exact = lambda x, y: any(a <= x <= c and b <= y <= d_ for a, b, c, d_ in C.EXACT)
     def height(z, x, y, bias, m):      # the ground keeps the height it was cooked with: that of the old triangle there, on the level the plan names
         if isinstance(z, int): return PATCH[z][5](x, y, ground)
         if 91 < x < 94.06 and -145.57 < y < -144: return 40.72 - .02 * (-144 - y)      # before the stair of Hamilton: level with its top as far as the pier; the cooked ground fell away in a slanting line before the last step
         if m in ("lawn", "ivy") and -78.75 < x < -71.95 and -150.05 < y < -146.9:      # the bank beside Furnald's lawn is one slope (feb21 1756); the cooked ground had a step across it, up to half a metre high
             s, n = max(39.53, 40.59 + .28 * (x + 72)), min(40.65, 40.51 + .14 * (x + 77)); return s + (n - s) * min(1, max(0, (y + 149.64) / 2.64))
         want = z_at(z, x, y); best = None
+        if exact(x, y): return want
         for i, d, h in near(x, y, .42):
             e = min(abs(h - want), abs(h - want - bias)); c = d + 4 * e + (of[i] != m) * .15      # its own ground before the neighbour's
             if e < .25 and (best is None or c < best[0]): best = (c, h)
@@ -722,7 +788,7 @@ def write(C, b, S2, K2, area):
                 k = (z, m, round(a, 4), round(c, 4))
                 if k not in cache: cache[k] = height(z, a, c, bias, m)
                 H.append(cache[k])
-            if s > .5 and not isinstance(z, int):
+            if s > .5 and not isinstance(z, int) and not exact(x + s / 2, y + s / 2):
                 for w in X:
                     a, c = (sum(V[i][k] for i in w) / 3 for k in (0, 1)); h = sum(H[i] for i in w) / 3; n = [abs(o - h) for i, d, o in near(a, c, .001) if of[i] == m and abs(o - h) < .3]
                     if n and min(n) > .025:
@@ -737,6 +803,8 @@ def write(C, b, S2, K2, area):
             x0, y0, x1, y1 = q.bounds; shapely.prepare(q)
             for i in range(math.floor(x0 / 3), math.ceil(x1 / 3)):
                 for j in range(math.floor(y0 / 3), math.ceil(y1 / 3)): lay(m, z, q, i * 3, j * 3, 3)
+    print("one height where paved floors meet: %d corners drawn together, %d laid onto the neighbour's edge, %d of them by more than 3 cm; still open %s" % weld(new, soft=SOFT))
+    flush(new, SOFT, unary_union([g.buffer(.06) for m, _, g in b if m == "kerb"] + [LineString(w["p"]).buffer(w.get("t", .3) / 2 + .1) for w in C.WALLS] + [box(*s["r"]).buffer(.1) for s in C.STAIRS]))
     names = [g[0] for g in G]; assert not set(new) - set(names), set(new) - set(names)
     with open(W + "/ground.bin.n", "wb") as f:
         f.write(struct.pack("<i", n))
@@ -757,6 +825,7 @@ def write(C, b, S2, K2, area):
     miss = [q for q in old if q not in was]; keep = [e for e in F["edging"] if e["k"] not in ("strip", "slab", "kerb") or not LineString(e["p"] if e["k"] == "kerb" else [e["p"][:2], e["p"][2:]]).intersects(box(*area).buffer(4))]; IRON = ("grate", "drain", "cover", "slot", "band"); keep = [e for e in keep if not (e["k"] in IRON and box(*area).contains(Point(e["p"][:2])))] + [json.loads(json.dumps(e)) for e in C.EDGING if e["k"] in IRON and box(*area).contains(Point(e["p"][:2]))]; F["edging"] = keep + out
     here = {json.dumps([[round(float(c), 2) for c in q] for q in w["p"]]) for w in C.WALLS}; F["walls"] = [w for w in F["walls"] if json.dumps([[round(float(c), 2) for c in q] for q in w["p"]]) in here or not box(*area).contains(Point(w["p"][0]))]      # a wall the layout has struck out
     has = {json.dumps([[round(float(c), 2) for c in q] for q in w["p"]]) for w in F["walls"]}; new = [json.loads(json.dumps(w)) for w in C.WALLS if box(*area).contains(Point(w["p"][0])) and json.dumps([[round(float(c), 2) for c in q] for q in w["p"]]) not in has]; F["walls"] += new; print("walls: %d new or moved" % len(new), [[round(float(c), 1) for c in w["p"][0]] for w in new])
+    F["hedges"] = json.loads(json.dumps(C.HEDGES))      # the beds move with the layout, so must what grows on their edge
     json.dump(F, open(W + "/features.json.n", "w"), separators=(",", ":")); os.replace(W + "/features.json.n", W + "/features.json"); print("edging: %d kept as they were, %d from the plan" % (len(keep), len(out)))
 if __name__ == "__main__":
     v = sys.argv; area = [float(q) for q in v[v.index("--area") + 1:v.index("--area") + 5]] if "--area" in v else [-126, -264, 120, 204]; log = []; C, a, b, n = plan(area, log); wa, wb = [], []
@@ -765,7 +834,7 @@ if __name__ == "__main__":
     for q in sorted(WIDTH, key=lambda q: -q[0]): print("width %5.1f m %-5s %.2f -> %.2f" % q[:4], [[round(float(v), 1) for v in c] for c in (q[4][0], q[4][-1])])
     print("scraps given to a neighbour:", n); log.sort(key=lambda q: -q[0]); print("moved: >5 cm %d, >15 cm %d, >25 cm %d of %d edges" % (*[sum(q[0] > l for q in log) for l in (.05, .15, .25)], len(log)))
     # every place that is left stands in paving_kept.json with its reason; a new one is a fault of the plan
-    F = os.path.join(HERE, "paving_kept.json"); kept = json.load(open(F)) if os.path.exists(F) else []; new = []; places = []
+    F = os.path.join(HERE, "paving_kept.json"); kept = json.load(open(F)) if os.path.exists(F) else []; ENDS = ("open", "short", "half", "under", "over", "sliver"); theirs = [q for q in kept if q[3] in ENDS]; kept = [q for q in kept if q[3] not in ENDS]; new = []; places = []      # what tools/ends_check.py keeps stands in the same file
     for x, y, k, m, _ in wb:
         if any(abs(x - q[0]) < .6 and abs(y - q[1]) < .6 for q in places): continue
         places.append((round(float(x), 1), round(float(y), 1)))
@@ -777,7 +846,7 @@ if __name__ == "__main__":
             p = Point(x, y); w = [s["w"] for s, g in K2 if g.distance(p) < .06]; near = [q for q in wb if abs(x - q[0]) < .6 and abs(y - q[1]) < .6]; size = max(q[4] for q in near)
             why = "not checked; a step begins or ends here" if any(q.distance(p) < .45 for q in ST) else "two courses of different width meet, each as measured by hand" if len(w) > 1 and max(w) - min(w) > EVEN else "not checked; panels of the northwest plaza" if y > 118 and -45 < x < 55 else "not checked"
             out.append([x, y, next((q[2] for q in kept if q[2] != "not checked" and abs(x - q[0]) < .8 and abs(y - q[1]) < .8), why)] + [near[0][2], near[0][3], round(size, 2)])
-        open(F, "w").write("[\n" + ",\n".join(json.dumps(q) for q in sorted(out)) + "\n]\n")
+        open(F, "w").write("[\n" + ",\n".join(json.dumps(q) for q in sorted(out + theirs)) + "\n]\n")
     if "--plan" in v:
         import cv2
         o = v[v.index("--plan") + 1]; ppm = float(v[v.index("--plan") + 2]) if len(v) > v.index("--plan") + 2 and v[v.index("--plan") + 2][0].isdigit() else 14; q = [draw(c, area, ppm, w) for c, w in ((a, wa), (b, wb))]; cv2.imwrite(o, np.hstack([q[0], np.full((q[0].shape[0], 12, 3), 255, np.uint8), q[1]]) if area[2] - area[0] < 1.4 * (area[3] - area[1]) else np.vstack([q[0], np.full((12, q[0].shape[1], 3), 255, np.uint8), q[1]]), [1, 88])
