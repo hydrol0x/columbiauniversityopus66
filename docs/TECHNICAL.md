@@ -122,6 +122,8 @@ Flags (`src/flags.cpp`, key P) write `flags/flags-DATE-TIME.zip`, one for each r
 
 A few hidden triangles between two visible pieces are drawn along, which spares a draw (`GAP` in `render.cpp`), and a thing that stands in view in two versions is drawn in the finer one alone where that adds fewer than 15,000 triangles (`arrange` in `lists.cpp`).
 
+Which of the 190,000 squares of placed things a frame draws is asked five times, for the picture and for each shadow map. `layNearby` in `lists.cpp` writes them all one behind the other, once, and sorts them into pieces of the city; from these arrays `lookNearby` keeps the quarter that is near enough to be drawn at all and looks anew when the eye has gone 8 m (.6 ms). `between` tests these several at a time, and all processors share the work. A lamp whose shadow map is made at night asks only the pieces of 24 m round it. The lists are the same, entry by entry, as without it (`OFF=nearby`), only made in 3 to 4 ms instead of 9 to 15 (six processors of a shared server). `PASSTIME=1` counts this as `lists`, apart from `shadows`. Whoever changes `pg[k].r` other than through `group()` has to set `nearby.ok = false`.
+
 ### The camera
 
 `shaders/post.frag` turns light into the picture; its numbers live in `kPresets`, `struct Lens` and `glareWeights` in `src/render.cpp`. They come from `tools/light_fit.py`, which compares distributions of colour (by hour, distance and material) in about 90 frames of the film with the same views rendered.

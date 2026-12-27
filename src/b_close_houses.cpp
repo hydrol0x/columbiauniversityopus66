@@ -204,6 +204,15 @@ void town(World& w) {                                      // Ithiel Town 1843: 
     W3({238.4f, -459.8f}, {238.4f, -481.3f}, {2.4f, 5.8f, 9.2f, 12.6f, 16.0f, 19.2f}); W3({238.4f, -481.3f}, {249.0f, -481.3f}, {2.0f, 5.3f, 8.6f}); W3({249.0f, -481.3f}, {249.0f, -476.4f}, {2.4f}); W3({249.0f, -476.4f}, {259.4f, -476.4f}, {2.2f, 5.2f, 8.2f}); W3({259.4f, -464.6f}, {249.0f, -464.6f}, {2.2f, 5.2f, 8.2f}); W3({249.0f, -464.6f}, {249.0f, -459.8f}, {2.4f}); W3({249.0f, -459.8f}, {238.4f, -459.8f}, {2.0f, 5.3f, 8.6f});
     roof(w, {238.4f, -481.3f, h}, {249.0f, -481.3f, h}, {249.0f, -459.8f, h}, {238.4f, -459.8f, h}, M_ROOFTAR, FLAT); roof(w, {249.0f, -476.4f, h}, {259.4f, -476.4f, h}, {259.4f, -464.6f, h}, {249.0f, -464.6f, h}, M_ROOFTAR, FLAT); b.tint = {30, 34, 46}; for (int k = 0; k < 7; k++) { float y = -478.6f + 2.35f * k; b.quad({240.2f, y, h + .15f}, {246.8f, y, h + .15f}, {246.8f, y + 1.5f, h + .55f}, {240.2f, y + 1.5f, h + .55f}, M_ALU); if (k > 1 && k < 6) b.quad({247.6f, y, h + .15f}, {255.0f, y, h + .15f}, {255.0f, y + 1.5f, h + .55f}, {247.6f, y + 1.5f, h + .55f}, M_ALU); } b.tint = {};
 }
-void build(World& w) { for (int b : {1089328, 1086189, 1086190, 1082828, 1089329}) if (Building* q = hero(w, b)) q->hero = true; protos(w); synod(w); cathedralHouse(w); deanery(w); school(w); diocesan(w); town(w); grounds(w); schoolBank(w); w.st.frame({0, 0, 0}); w.st.tint = {}; }
-static Own reg({1089328, 1086189, 1086190, 1082828, 1089329}, build);
+// The little house in the angle south of the crossing, one storey and flat (city survey, 1089652: 3.6 by 7.2 m, 3 m high; no picture of it is at hand). A guess: the squared stone of the other houses of the
+// close, a sill course, a coping, small windows
+void lodge(World& w) {
+    const float x0 = 291.f, x1 = 294.6f, y0 = -481.2f, y1 = -474.f, z0 = 37.3f, z1 = 41.35f; auto done = [&](Front& f) { f.band(39.25f, .16f, .06f); f.band(z1 - .05f, .26f, .12f); };
+    { Front f(w, {x0, y0}, {x1, y0}); f.wall(z0, z1, rows({}, SINGLE, {1.8f}, {39.55f}), RUBBLE, .24f, CS, Tint{}); done(f); } { Front f(w, {x1, y0}, {x1, y1}); f.wall(z0, z1, rows({}, PAIR, {2.0f, 5.2f}, {39.45f}), RUBBLE, .22f, CS, Tint{}); done(f); }
+    { Front f(w, {x1, y1}, {x0, y1}); f.wall(z0, z1, {}, RUBBLE, .30f, CS, Tint{}); done(f); } { Front f(w, {x0, y1}, {x0, y0}); f.wall(z0, z1, rows({}, SINGLE, {1.6f, 5.8f}, {39.55f}), RUBBLE, .26f, CS, Tint{}); done(f); }
+    { MeshBuilder& b = w.st; b.frame({0, 0, 0}); b.tint = {24, 25, 28}; b.box({x0 + .6f, y0 + .6f, z0}, {x1 - .6f, y1 - .6f, z1 - .12f}, M_PAINT); b.tint = {}; }      // unlit rooms: no daylight through two windows that face each other
+    roof(w, {x0, y0, z1}, {x1, y0, z1}, {x1, y1, z1}, {x0, y1, z1}, M_ROOFTAR, FLAT);
+}
+void build(World& w) { if (Building* q = hero(w, 1089652)) { q->hero = true; lodge(w); } for (int b : {1089328, 1086189, 1086190, 1082828, 1089329}) if (Building* q = hero(w, b)) q->hero = true; protos(w); synod(w); cathedralHouse(w); deanery(w); school(w); diocesan(w); town(w); grounds(w); schoolBank(w); w.st.frame({0, 0, 0}); w.st.tint = {}; }
+static Own reg({1089652, 1089328, 1086189, 1086190, 1082828, 1089329}, build);
 }
