@@ -73,8 +73,14 @@ void flatSides(World& w) {
     for (auto& m : w.protos[size_t(id)].lod) for (auto& v : m.v) { const float r = std::hypot(v.p.x, v.p.y); if (r < 1.10f || r > 1.27f || v.p.z < .20f) continue; const float a = std::atan2(v.p.y, v.p.x), s = PI / 12, q = a - PI / 2, d = q - s * std::floor(q / s + .5f), k = smoothstep(1.10f, 1.19f, r), f = 1 + (.9958f / std::cos(d) - 1) * k; v.p.x *= f; v.p.y *= f;
         vec3 n = unpackN(v.n); if (std::fabs(n.z) < .7f) { const float c = std::cos(-d * k), e = std::sin(-d * k); n = {n.x * c - n.y * e, n.x * e + n.y * c, n.z}; v.n = packN(n); } }
 }
+// The slab under the ring lies flush with the walk, and the walk falls: laid level, its corners towards Low lay under the bricks (film: whole square corners)
+void slabWithWalk(World& w) {
+    const int id = w.proto("sundial"); if (id < 0) return; const vec2 at{-.45f, -120.72f}; const float z0 = w.groundZ(at.x, -118.3f); float most = 0;
+    for (auto& m : w.protos[size_t(id)].lod) for (auto& v : m.v) { if (v.p.z < -.03f || v.p.z > .03f || std::hypot(v.p.x, v.p.y) < 1.50f || v.p.y < -.60f) continue; const float up = w.groundZ(at.x + v.p.x * 1.02f, at.y + v.p.y * 1.02f) - z0; if (up > -.03f && up < .12f) v.p.z += up + .013f, most = std::max(most, up); }
+    fprintf(stderr, "sundial: its slab raised by up to %.0f mm to lie flush with the walk\n", most * 1000);
+}
 void build(World& w) {
-    flatSides(w);
+    flatSides(w); slabWithWalk(w);
     w.put("inlay_college", {-.41f, -126.09f, w.groundZ(-.41f, -126.09f) + .004f}, PI);
     // in the soldier course before the stone, every 2.66 m, pairs round the band of brick beside the sundial and next to it (sept 60 to 64, 1880, 1882; the east half was only seen from far and is the mirror image)
     for (float x : {-21.69f, -19.04f, -16.39f, -13.72f, -11.04f, -8.39f, -7.42f, -5.79f, -4.82f, -2.62f}) for (float e : {x, -1.f - x}) w.put("step_light", {e, -119.66f, w.groundZ(e, -119.66f) + .004f}, hash2(int(e * 10), 3) % 7 * .9f);

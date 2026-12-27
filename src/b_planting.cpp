@@ -95,10 +95,10 @@ void ivyTub(World& w, vec3 p, float yaw, float hx, float hy, float hang, float d
 }
 // the beds of the old planes lie deep in their own leaves, thinner towards the bare earth round the trunk
 static void blown(World& w) {
-    Proto P; P.name = "leaf_drift"; P.tree = true; P.shadow = false; P.nlod = 2; P.dist[0] = 4.5f; P.dist[1] = 20; P.radius = .75f; { Rng g(31); deadLeaves(P.lod[0], g, 16, .045f, .092f, .55f, .022f, false); } { Rng g(31); deadLeaves(P.lod[1], g, 11, .06f, .10f, .45f, .022f, true); } w.addProto(std::move(P));
+    Proto P; P.name = "leaf_drift"; P.tree = true; P.shadow = false; P.nlod = 3; P.dist[0] = 4.5f; P.dist[1] = 22; P.dist[2] = 58; { Rng g(31); deadLeaves(P.lod[2], g, 5, .09f, .125f, .50f, .03f, true); } P.radius = .75f; { Rng g(31); deadLeaves(P.lod[0], g, 16, .045f, .092f, .55f, .022f, false); } { Rng g(31); deadLeaves(P.lod[1], g, 11, .06f, .10f, .45f, .022f, true); } w.addProto(std::move(P));
     Rng g(411); double carry = 0; auto it = w.ground.find("leafbed"); if (it != w.ground.end()) for (auto& t : it->second) {
-        if (closeRock(t, false)) continue; carry += length(cross(t.b - t.a, t.c - t.a)) * .5f * 10.f; int n = int(carry); carry -= n;
-        for (int k = 0; k < n; k++) { float u = g.f(), v = g.f(); if (u + v > 1) { u = 1 - u; v = 1 - v; } vec3 p = t.a + (t.b - t.a) * u + (t.c - t.a) * v; bool bare = false; for (auto& q : rims) bare |= length(vec2{p.x - q.x, p.y - q.y}) < q.z * 1.02f + .28f * g.f(); if (!bare) w.put("leaf_drift", {p.x, p.y, w.groundZ(p.x, p.y) + .004f}, g.f() * 6.28318f, 0, 0, {226, 208, 196} /* the film's beds are browner and redder than single leaves */, g.range(.9f, 1.1f)); }
+        if (closeRock(t, false)) continue; carry += length(cross(t.b - t.a, t.c - t.a)) * .5f * 14.f; int n = int(carry); carry -= n;
+        for (int k = 0; k < n; k++) { float u = g.f(), v = g.f(); if (u + v > 1) { u = 1 - u; v = 1 - v; } vec3 p = t.a + (t.b - t.a) * u + (t.c - t.a) * v; bool bare = false; for (auto& q : rims) bare |= length(vec2{p.x - q.x, p.y - q.y}) < q.z * 1.02f + .28f * g.f(); if (!bare) w.put("leaf_drift", {p.x, p.y, w.groundZ(p.x, p.y) + .004f}, g.f() * 6.28318f, 0, 0, {224, 180, 160} /* the film's beds are browner and redder than single leaves */, g.range(.9f, 1.1f)); }
     }
     rims.clear(); fprintf(stderr, "planting: %d drifts of leaves\n", int(w.inst[size_t(w.proto("leaf_drift"))].size()));
 }

@@ -190,9 +190,9 @@ static void vault(Wall& W, float u0, float a, float c, float y0, float y1) {
     b.tint = {150, 104, 64}; b.sphere({u0, yc, zs + R - .01f}, {.10f, .10f, .03f}, 12, M_SIGN); b.tint = {}; light(W.w, fp(W.f, u0, yc, zs + R - 1.1f), WARM, 26, 6);
 }
 static void medallion(MeshBuilder& b, float x, float y, float z) {      // inlaid marble before each door: a dark ring, two woven squares, in the middle a pale disc with a small cross
-    const Tint P{184, 172, 160}, G{104, 92, 92}, R{160, 148, 140}, Q{124, 120, 112}; auto disc = [&](float r0, float r1, Tint t, float h) { b.tint = t; b.lathe({{r1, 0}, {r0, 0}}, 40, {x, y, z + h}, M_MARBLE); }; disc(1.15f, 1.29f, P, .001f); disc(1.04f, 1.15f, G, .001f); disc(.0f, 1.04f, R, .001f);
+    const Tint P{176, 168, 156}, G{92, 74, 76}, R{168, 154, 144}, Q{116, 122, 114}; auto disc = [&](float r0, float r1, Tint t, float h) { b.tint = t; b.lathe({{r1, 0}, {r0, 0}}, 40, {x, y, z + h}, M_MARBLE); }; disc(1.15f, 1.29f, P, .001f); disc(1.04f, 1.15f, G, .001f); disc(.0f, 1.04f, R, .001f);
     for (int q = 0; q < 2; q++) for (int k = 0; k < 4; k++) { float a = (k + q * .5f) * PI / 2; vec2 d{std::cos(a), std::sin(a)}, n{-d.y, d.x}; float r = .70f, w = .045f, l = r + w; b.tint = q ? Q : G; vec2 o{x, y}; vec2 v[4] = {o + d * (r - w) - n * (l - 2 * w), o + d * (r + w) - n * l, o + d * (r + w) + n * l, o + d * (r - w) + n * (l - 2 * w)}; float h = z + .002f + q * .001f; b.quad({v[0].x, v[0].y, h}, {v[1].x, v[1].y, h}, {v[2].x, v[2].y, h}, {v[3].x, v[3].y, h}, M_MARBLE); }
-    disc(.0f, .54f, P, .0045f); for (int k = 0; k < 4; k++) { float a = k * PI / 2; vec2 d{std::cos(a), std::sin(a)}, n{-d.y, d.x}, o{x, y}, A = o + d * .02f, C = o + d * .38f; b.tint = G; vec2 v[4] = {A - n * .03f, C - n * .115f, C + n * .115f, A + n * .03f}; b.quad({v[0].x, v[0].y, z + .0065f}, {v[1].x, v[1].y, z + .0065f}, {v[2].x, v[2].y, z + .0065f}, {v[3].x, v[3].y, z + .0065f}, M_MARBLE); }
+    disc(.0f, .54f, P, .0045f); for (int k = 0; k < 4; k++) { float a = k * PI / 2; vec2 d{std::cos(a), std::sin(a)}, n{-d.y, d.x}, o{x, y}, A = o + d * .02f, C = o + d * .49f; b.tint = G; vec2 v[4] = {A - n * .045f, C - n * .19f, C + n * .19f, A + n * .045f}; b.quad({v[0].x, v[0].y, z + .0065f}, {v[1].x, v[1].y, z + .0065f}, {v[2].x, v[2].y, z + .0065f}, {v[3].x, v[3].y, z + .0065f}, M_MARBLE); }
 }
 // the black cabinet with the service times that stands in the northern bay, on two curved feet
 static void noticeBoard(MeshBuilder& b, vec2 at, float z, float yaw, bool green = false) {      // green: the southern one
@@ -204,7 +204,7 @@ static void noticeBoard(MeshBuilder& b, vec2 at, float z, float yaw, bool green 
     b.frame({0, 0, 0}); b.tint = {};
 }
 void porch(World& w) {
-    Wall W(w, {PX, PN}, {PX, PS}); MeshBuilder& b = W.b; const float n = W.f.len, u0 = PN - YC, a = u0 - PH, c = u0 + PH, D = PD, zf = 46.51f, LI = 1.0f, zs = 55.07f; const Tint SHAFT{175, 175, 170};
+    Wall W(w, {PX, PN}, {PX, PS}); MeshBuilder& b = W.b; const float n = W.f.len, u0 = PN - YC, a = u0 - PH, c = u0 + PH, D = PD, zf = 46.51f, LI = 1.0f, zs = 55.07f; const Tint SHAFT{200, 190, 178};
     pier(W, 0, a, 1.78f, 0); W.here(); pier(W, c, n, 16.42f, 1); W.here(); frieze(W, 0, a, 0); W.here(); frieze(W, c, n, 1); W.here(); for (int s = 0; s < 2; s++) lampPedestal(W, s ? 16.47f : 1.73f, s);
     size_t v0 = b.v.size();
     // lintel, set back from the piers: inscription, moulded underside between the capitals, and its short returns
@@ -218,7 +218,7 @@ void porch(World& w) {
         for (int k = 0; k < 7; k++) { float p = jt[k], q = k < 6 ? jt[k + 1] : 54.06f; b.tint = mas::vary(SHAFT, uint32_t(++id * 131), .022f); std::vector<vec2> pr; const float g = .0022f; if (k) { pr.push_back({rad(p) - .0016f, p}); pr.push_back({rad(p), p + g}); } for (int i = k ? 1 : 0; i <= 3; i++) { float z = mixf(p, q, i / 3.f); pr.push_back({rad(z), i == 3 && k < 6 ? z - g : z}); } if (k < 6) pr.push_back({rad(q) - .0016f, q}); b.lathe(pr, 32, o, L); }
         W.put("sp_cap", u0 + x, y, ZB, {214, 202, 194}); } }
     // floor: marble by the doors, grey stone in front; four steps running to the pedestals
-    b.tint = {184, 171, 148}; b.box({a, -.02f, ZG}, {c, 1.05f, zf}, M_JURA, 8 | 16 | 4); b.tint = {132, 142, 134}; b.box({a, 1.05f, ZG}, {c, D + .05f, zf}, M_MARBLE, 8 | 16 | 4); b.tint = {196, 182, 158}; b.box({a - .92f, -.66f, ZG}, {c + .92f, 0, zf}, M_JURA, 16);
+    b.tint = {184, 171, 148}; b.box({a, -.02f, ZG}, {c, 1.05f, zf}, M_JURA, 8 | 16 | 4); b.tint = {150, 138, 124}; b.box({a, 1.05f, ZG}, {c, D + .05f, zf}, M_MARBLE, 8 | 16 | 4); b.tint = {196, 182, 158}; b.box({a - .92f, -.66f, ZG}, {c + .92f, 0, zf}, M_JURA, 16);
     washed(b, v0); b.tint = {255, 245, 226}; stairFlight(b, PX - 2.31f, YC - PH - .92f, PX - .63f, YC + PH + .92f, 'E', zf - .46f, zf - .46f, zf, zf, M_GRANITE, .115f); b.frame(W.f.o, W.f.yaw); b.tint = {196, 182, 158};      // long blocks of cream granite with rough brown fronts (sept 1102)
     // brick inside: back wall with its pilasters, bands and blind arches, then the two side walls
     const float H = mas::sheet(B).course; const float C0 = std::round(51.71f / H) * H; auto bands = [&](mas::Wall& K, const std::vector<std::pair<float, float>>& xs, float dir) { for (auto& q : xs) { K.soldiers(q.first, q.second, C0 + 8 * H, 3 * H); int k = std::max(1, int(std::round((q.second - q.first) / .86f))); float s = (q.second - q.first) / k; for (int i = 0; i < k; i++) K.slant(q.first + i * s, q.first + (i + 1) * s, C0 + H, 5 * H, (i & 1) == (dir > 0) ? 60.f : 120.f); } };

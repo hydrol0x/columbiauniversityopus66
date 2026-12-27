@@ -103,8 +103,8 @@ inline void footing(World& w, const Path& B, const std::vector<vec2>& marks) {
 }
 // plain wall of long granite stones: courses given by their foot, top, length of the stones and shift of the joints
 struct Course { float z0, z1, len, off; };
-inline void granite(World& w, vec2 a, vec2 b, const std::vector<Course>& cs, Tint t) {
+inline void granite(World& w, vec2 a, vec2 b, const std::vector<Course>& cs, Tint t, float jh = .007f /* half a joint */, float vary = .10f) {
     MeshBuilder& m = w.st; vec2 d = b - a; float len = length(d); m.frame({a.x, a.y, 0}, std::atan2(d.y, d.x)); Rng g(uint64_t(std::fabs(a.x * 13 + b.y * 71)) + 9);
-    for (size_t k = 0; k < cs.size(); k++) { auto& c = cs[k]; float x = 0, n = c.off; while (x < len - .01f) { float e = n > len - .35f ? len : n; if (e <= x + .02f) { n += c.len; continue; } m.tint = mul(t, g.range(.90f, 1.03f)); rect(m, x, e, c.z0, c.z1, 0, GS); if (x > 0) jointV(m, x, c.z0, c.z1, {104, 110, 114}, .007f); x = e; n = e + c.len * g.range(.9f, 1.1f); } if (k) jointH(m, 0, len, c.z0, {104, 110, 114}, .007f); } m.tint = {}; m.frame({0, 0, 0});
+    for (size_t k = 0; k < cs.size(); k++) { auto& c = cs[k]; float x = 0, n = c.off; while (x < len - .01f) { float e = n > len - .35f ? len : n; if (e <= x + .02f) { n += c.len; continue; } m.tint = mul(t, g.range(1 - vary, 1.03f)); rect(m, x, e, c.z0, c.z1, 0, GS); if (x > 0) jointV(m, x, c.z0, c.z1, jh > .008f ? Tint{92, 92, 92} : Tint{104, 110, 114}, jh); x = e; n = e + c.len * g.range(.9f, 1.1f); } if (k) jointH(m, 0, len, c.z0, jh > .008f ? Tint{92, 92, 92} : Tint{104, 110, 114}, jh); } m.tint = {}; m.frame({0, 0, 0});
 }
 }  // namespace low
