@@ -3,6 +3,7 @@
 // its middle is the middle of the box round it, taken along its own axes. Larger patches are lawns and long beds: there the ring of bark counts, which b_planting.cpp lays about the trunk itself.
 #include <unordered_map>
 #include <map>
+#include "tree_walls.h"
 #include <array>
 #include "world.h"
 #include "union_kit.h"
@@ -17,7 +18,7 @@ void checkTreeBeds(const World& w) {
     auto wanted = [&](vec3 p) { return near.count(key(int(std::floor(p.x / G)), int(std::floor(p.y / G)))) > 0; };
     for (size_t i = 0; i + 2 < w.st.i.size(); i += 3) { const Vtx &a = w.st.v[w.st.i[i]], &b = w.st.v[w.st.i[i + 1]], &c = w.st.v[w.st.i[i + 2]]; if (wanted(a.p) || wanted(b.p) || wanted(c.p) || length(a.p - b.p) > G || length(a.p - c.p) > G) add(a.p, b.p, c.p, a.mat); }
     for (size_t k = 0; k < w.protos.size(); k++) { const Proto& P = w.protos[k]; if (P.tree || P.radius > 5 || w.inst[k].empty()) continue; const Mesh& M = P.lod[0]; std::vector<int> f; for (size_t i = 0; i + 2 < M.i.size(); i += 3) { const Vtx &a = M.v[M.i[i]], &b = M.v[M.i[i + 1]], &c = M.v[M.i[i + 2]]; if (std::max({a.p.z, b.p.z, c.p.z}) < .5f && std::fabs(normalize(cross(b.p - a.p, c.p - a.p)).z) > .8f) f.push_back(int(i)); } if (f.empty()) continue;
-        for (auto& I : w.inst[k]) { if (!wanted(I.p)) continue; const float c = std::cos(I.yaw), s = std::sin(I.yaw); auto at = [&](vec3 q) { const float x = q.x * I.scale * (1 + I.hw), y = q.y * I.scale * (1 + I.hw); return vec3{I.p.x + x * c - y * s, I.p.y + x * s + y * c, I.p.z + q.z * I.scale * (1 + I.hh)}; }; for (int i : f) add(at(M.v[M.i[size_t(i)]].p), at(M.v[M.i[size_t(i) + 1]].p), at(M.v[M.i[size_t(i) + 2]].p), M.v[M.i[size_t(i)]].mat); } }
+        for (auto& I : w.inst[k]) { if (!wanted(I.p)) continue; const float c = std::cos(I.yaw), s = std::sin(I.yaw); auto at = [&](vec3 q) { const float x = q.x * I.scale * (1 + I.hw), y = q.y * I.scale * (1 + I.hw); return vec3{I.p.x + x * c - y * s, I.p.y + x * s + y * c, I.p.z + q.z * I.scale * (1 + upBy(I))}; }; for (int i : f) add(at(M.v[M.i[size_t(i)]].p), at(M.v[M.i[size_t(i) + 1]].p), at(M.v[M.i[size_t(i) + 2]].p), M.v[M.i[size_t(i)]].mat); } }
     int own = 0, open = 0, none = 0, off = 0; std::map<std::string, int> by; std::vector<float> z(size_t(N) * N); std::vector<int> m(z.size()), st; std::vector<char> in(z.size());
     for (auto& t : trunk) {
         std::fill(z.begin(), z.end(), -1e9f); std::fill(m.begin(), m.end(), -1); std::fill(in.begin(), in.end(), 0); const float x0 = t.p.x - REACH, y0 = t.p.y - REACH;

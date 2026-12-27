@@ -23,19 +23,21 @@ def swept(H, r, h):
 def tied(H, r, h, tail):
     """combed back to one point: a bun or a tail"""
     from strands import along
-    mid = H.mid[0]; inside = smooth(-.001, .006, H.in_) * np.maximum(smooth(.010, .022, H.lobes.query(H.p)[0]), smooth(mid - .02, mid - .04, H.p[:, 0])); at = np.array([mid - .30, 0, EYE_E[2] + (h.get('high', .045))]); d, i = H.skin.query(at); d = np.linalg.norm((H.p - at) * [.6, 1, 1.6], axis=1); at = H.p[d.argmin()].copy(); at[1] = 0; out = H.n[d.argmin()].copy(); out[1] = 0; out = unit(out); knot = at + out * .012
+    mid = H.mid[0]; inside = (smooth(.003, .013, H.in_) if h.get('soft') else smooth(-.001, .006, H.in_)) * np.maximum(smooth(.010, .022, H.lobes.query(H.p)[0]), smooth(mid - .02, mid - .04, H.p[:, 0])); at = np.array([mid - .30, 0, EYE_E[2] + (h.get('high', .045))]); at = np.array([mid - .13, 0, EYE_E[2] + .30]) if h.get('top') else at; d, i = H.skin.query(at); d = np.linalg.norm((H.p - at) * [.6, 1, 1.6], axis=1); at = H.p[d.argmin()].copy(); at[1] = 0; out = H.n[d.argmin()].copy(); out[1] = 0; out = unit(out); knot = at + out * .012
     k = H.roots(r, h.get('locks', 260), inside * (1 + .8 * smooth(.012, .003, H.in_))); n = len(k); p = H.p[k]; m = 34; t = np.linspace(0, 1, m); tie = knot + (p - at) * .045 + r.normal(0, .0016, (n, 3)); P = p[:, None] * (1 - t[None, :, None]) + tie[:, None] * t[None, :, None]; sag = (.0018 + .0016 * r.random(n))[:, None] * h.get('loose', 1.)
     for _ in range(26):      # a taut thread over the head
         P[:, 1:-1] = P[:, 1:-1] * .4 + (P[:, :-2] + P[:, 2:]) * .3; hh, nn = H.off(P.reshape(-1, 3)); need = np.broadcast_to(sag * np.sin(np.pi * np.clip(t * 1.05, 0, 1))[None] ** .5 + .0005, (n, m)).ravel(); push = np.maximum(need - hh, 0).reshape(n, m); push[:, 0] = push[:, -1] = 0; P = P + nn.reshape(n, m, 3) * push[..., None]
     ear = smooth(.030, .010, H.lobes.query(P.reshape(-1, 3))[0]).reshape(n, m); P[:, 1:-1] += UP * (ear * .006)[:, 1:-1, None]
     sheaves = [dict(G=along(P, 15), dens=inside, count=7600, places=9, wide=.0008, hairs=6, subs=8, pull=.35, pull2=.45, even=.03, single=4, card=.0100)]; new = r.choice(np.nonzero((H.in_ > -.004) & (H.in_ < .006) & (np.abs(H.p[:, 1]) > .02) & (H.lobes.query(H.p)[0] > .022))[0], 9, replace=False)      # short new hairs along the forehead and at the temples
     G = lead(H, r, new, r.uniform(.010, .024, 9), lambda p, t: tie.mean(0) - p + UP * .02, .90, .002, .10, .08, fall=.1); sheaves.append(dict(own=G, places=5, wide=.0003, hairs=1, thick=.000045))
+    if h.get('wisps'):      # and longer ones that have come loose before the ears
+        new = r.choice(np.nonzero((H.in_ > -.001) & (H.in_ < .010) & (np.abs(H.p[:, 1]) > .050) & (H.p[:, 0] > mid + .015) & (H.p[:, 2] > EYE_E[2] - .005))[0], h['wisps']); G = lead(H, r, new, r.uniform(.030, .080, len(new)), lambda p, t: np.stack([.25 * (1 - 2 * t), 0 * t, -np.ones(len(t))], 1), .86, .004, .12, .10, fall=.4); sheaves.append(dict(own=G, places=9, wide=.0004, hairs=2, thick=.000060, cards=len(new)))
     if not tail:      # the bun: hair wound round and round, over and under
         R = h.get('bun', .027); c = knot + out * (R * .72); a = unit(np.cross(out, UP)); b = np.cross(a, out); n = 150; u = np.linspace(0, 1, 15)[None]; f0 = r.uniform(0, 6.283, n)[:, None]; turn = r.uniform(2.2, 4.2, n)[:, None]; tilt = r.uniform(0, 6.283, n)[:, None]; lay_ = np.sqrt(r.uniform(.30, 1, n))[:, None]; lat = r.uniform(-1., 1.25, n)[:, None]; f = f0 + turn * u; la = np.clip(lat + .28 * np.sin(2 * f + tilt), -1.2, 1.35); rr = R * lay_ * (1 + .07 * np.sin(f * 3 + tilt)); G = c + rr[..., None] * 1.12 * (np.cos(la)[..., None] * (np.cos(f)[..., None] * a + np.sin(f)[..., None] * b) + .82 * np.sin(la)[..., None] * out)
         sheaves.append(dict(G=G, free=.0042, dens=None, count=3000, places=12, wide=.0008, hairs=6, subs=8, pull=.25, pull2=.4, stray=.05, even=.02, single=0, card=.0105)); f = r.choice(150, 8); w = G[f] + r.normal(0, .0010, (8, 1, 3)) + unit(G[f] - c) * (np.linspace(0, 1, 15) ** 2)[None, :, None] * r.uniform(.002, .005, 8)[:, None, None]; sheaves.append(dict(own=w, places=10, wide=.0003, hairs=1, thick=.000065))
     else:
-        n = 90; L = h.get('tail', .24) * r.uniform(.72, 1.05, n); a = unit(np.cross(out, UP)); s0 = unit(r.normal(0, 1, (n, 3))) * (.0065 * r.random(n) ** .5)[:, None]; u = np.linspace(0, 1, 30); dir0 = unit(out + .25 * UP); d = np.repeat(dir0[None], n, 0); p = knot + s0; Q = [p]
-        for j in range(1, 30): step = (L / 29)[:, None]; g = u[j]; d = unit(d * .74 - UP * (.34 + .1 * g) + s0 * 1.6 + .02 * np.sin(g * 9 + s0[:, 1:2] * 900) * a); q = p + d * step; hh, nn = H.off(q); q = q + nn * np.maximum(.008 + .010 * r.random(n) * g - hh, 0)[:, None]; p = q; Q.append(p)
+        n = 90; L = h.get('tail', .24) * r.uniform(.72, 1.05, n); a = unit(np.cross(out, UP)); s0 = unit(r.normal(0, 1, (n, 3))) * (.0065 * r.random(n) ** .5)[:, None]; u = np.linspace(0, 1, 30); aside = h.get('aside', 0.) * np.array([0, 1., 0]); dir0 = unit(out * (1 - .5 * abs(h.get('aside', 0.))) + .25 * UP + aside); d = np.repeat(dir0[None], n, 0); p = knot + s0; Q = [p]
+        for j in range(1, 30): step = (L / 29)[:, None]; g = u[j]; d = unit(d * .74 + aside * .10 * (g < .45) + np.array([.12, 0, 0]) * abs(h.get('aside', 0.)) - UP * (.34 + .1 * g) + s0 * 1.6 + .02 * np.sin(g * 9 + s0[:, 1:2] * 900) * a); q = p + d * step; hh, nn = H.off(q); q = q + nn * np.maximum(.008 + .010 * r.random(n) * g - hh, 0)[:, None]; p = q; Q.append(p)
         G = np.stack(Q, 1); G[:, 2:-1] = G[:, 2:-1] * .5 + (G[:, 1:-2] + G[:, 3:]) * .25; sheaves.append(dict(G=along(G, 15), free=.0040, dens=None, count=3600, places=11, wide=.0008, hairs=6, subs=8, pull=.45, pull2=.55, even=.05, single=0, card=.0100))
     n = 26; f = np.linspace(0, 6.283, 15)[None] * .55 + r.uniform(0, 6.283, n)[:, None]; a = unit(np.cross(out, UP)); b = np.cross(a, out); G = knot + out * r.uniform(-.002, .006, n)[:, None, None] + .0098 * (np.cos(f)[..., None] * a + np.sin(f)[..., None] * b); sheaves.append(dict(G=G, free=.0016, dens=None, count=420, places=9, wide=.0007, subs=4, single=0, card=.0040)); return sheaves      # a strand of it hides the band
 def bun(H, r, h): return tied(H, r, h, False)
@@ -88,12 +90,12 @@ def cards(H, r, h, style):
         s = {**DEFAULT, **s}
         if 'own' in s:
             n = s.get('cards', 0); q = s['own']
-            if n: q = q[r.choice(len(q), n, replace=False)]; l = np.linalg.norm(np.diff(q, axis=1), axis=2).sum(1); C.add(H, r, q, l, 1 if l.mean() < .008 else 2, .0034, 3, .25, (1, .7), layer=0, lit=.6)
+            if n: q = q[r.choice(len(q), n, replace=False)]; l = np.linalg.norm(np.diff(q, axis=1), axis=2).sum(1); C.add(H, r, q, l, 1 if l.mean() < .008 else 2 if l.mean() < .03 else 6, .0034, 3, .25, (1, .7), layer=0, lit=.6)
             # single hairs have no card: a strip as wide as twenty of them looked like straw
             continue
         if 'fuzz' in s: continue
         G = s['G']; l = np.linalg.norm(np.diff(G, axis=1), axis=2).sum(1); seg = 4 if l.mean() < .06 else 7 if l.mean() < .16 else 9; w = s['card']
-        if 'twist' in s: C.add(H, r, G, l, 6, w, 6, .3, (1, .7), layer=1); C.add(H, r, G, l, 6, w * .9, 6, 1.6, (1, .7), layer=2); continue
+        if 'twist' in s: [C.add(H, r, G, l, 6, w * h.get('round', 1.), 6, a, (1, .7), layer=e, lit=h.get('lit', 1.)) for a, e in ((.3, 1), (1.6, 2)) + (((.95, 1), (2.2, 2)) if h.get('round') else ())]; continue
         C.add(H, r, G, l, seg, w * 1.35, 0 if s['lay'] < 3 else 3, .10, (1, .75), layer=0 if s['lay'] < 3 else 3)
         if s['lay'] > 2: continue
         for e, (part, wide, col) in enumerate(((1.4, .72, (0, 1)), (1.1, .52, (1, 2, 3)))):
@@ -101,5 +103,8 @@ def cards(H, r, h, style):
             if s['dens'] is None: f = r.integers(0, len(G), n); q = G[f] + unit(r.normal(0, 1, (n, 3)))[:, None] * s['free'] * .8
             else: a = pick(H, r, n, s['dens']); q, _ = gather(r, H.p[a], G, G[:, 0], np.ones(len(G)), s['pull'], .3, .2); q = cut(q, np.clip(1 - r.gamma(1.4, s['even'], n), .5, 1)); q = q + H.n[a][:, None] * (np.sin(np.linspace(0, 2.6, 15)) * .0012 * (e + 1))[None, :, None]
             C.add(H, r, q, np.linalg.norm(np.diff(q, axis=1), axis=2).sum(1), seg, w * wide, col, .28, (1, .6), layer=1 + e)
-        if s['dens'] is not None: edge = smooth(-.003, .003, H.in_) * smooth(.012, .005, H.in_); a = pick(H, r, 260, edge); q, _ = gather(r, H.p[a], G, G[:, 0], np.ones(len(G)), .3, .3, .2); q = cut(q, np.clip(r.uniform(.012, .035, 260) / l.mean(), .05, 1)); C.add(H, r, q, np.full(260, .02), 3, .0026, 3, .3, (1, .6), layer=2, sub=.25)
+        if s['dens'] is not None: edge = smooth(-.003, .003, H.in_) * smooth(.012, .005, H.in_); edge = edge * smooth(.014, .024, H.lobes.query(H.p)[0]) if h.get('soft') else edge; a = pick(H, r, 260, edge); q, _ = gather(r, H.p[a], G, G[:, 0], np.ones(len(G)), .3, .3, .2); q = cut(q, np.clip(r.uniform(.012, .035, 260) / l.mean(), .05, 1)); C.add(H, r, q, np.full(260, .02), 3, .0026, 3, .3, (1, .6), layer=2, sub=.25)
+        if s['dens'] is not None and h.get('soft'):      # short fine hairs of uneven length over the edge: without them the broad cards end in steps there
+            for k, wide, sub in ((700, .0020, .16), (400, .0030, .30)):
+                a = pick(H, r, k, smooth(-.0065, .003, H.in_) ** 1.5 * smooth(.020, .010, H.in_) * smooth(.014, .024, H.lobes.query(H.p)[0])); k = len(a); q, _ = gather(r, H.p[a], G, G[:, 0], np.ones(len(G)), .15, .3, .2); q = cut(q, np.clip(r.uniform(.007, .045, k) * smooth(-.008, .008, H.in_[a]) / l.mean(), .03, 1)); C.add(H, r, q, np.full(k, .02), 3, wide, 3, .3, (.8, .5), layer=2, sub=sub)
     return C

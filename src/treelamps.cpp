@@ -16,7 +16,7 @@ namespace {
 struct Lamp { vec3 p; int8_t d[3]; uint8_t kind; };      // 16 bytes: place, where it points, level of its limb (which gives to the wind, two bits) and how bright it is (six bits)
 static_assert(sizeof(Lamp) == 16, "layout of a lamp");
 struct Model { std::vector<Lamp> l; float glow = 0; uint32_t first = 0; vec3 lo{1e9f, 1e9f, 1e9f}, hi{-1e9f, -1e9f, -1e9f}; };
-struct Hung { int model; vec3 p; float yaw, k, seed; };
+struct Hung { int model; vec3 p; float yaw, k, seed, bend = 0; };
 std::map<std::string, int> names; std::vector<Model> models; std::vector<Hung> hung;
 void fields(kept::File& f, Model& m) { auto& [l, glow, first, lo, hi] = m; f(l, glow, first, lo, hi); }
 constexpr float kApart = .10f, kStand = .034f, kLumens = 1.6f;      // metres of wire from lamp to lamp; from the wire to where the light sits; of one lamp: chosen so that they look right
@@ -57,6 +57,7 @@ void windStrings(World& w, const std::string& tree, const std::vector<StringLimb
 // lumens to a metre of a row, for the light on what stands around (light.frag): the lamps that are there, less a seventh that their own shoots catch
 float stringLight() { static float all = 0; if (all == 0) { for (auto& h : hung) all += models[size_t(h.model)].glow; const char* e = getenv("STRINGLUM"); all *= kLumens * .86f / 250.f * (e ? float(atof(e)) : kGround); if (getenv("TREESTATS")) fprintf(stderr, "strings: %.0f lumens to a metre of each row\n", all); } return all; }
 void hangStrings(const std::string& tree, vec3 p, float yaw, float scale, float seed) { auto it = names.find(tree); if (it != names.end()) hung.push_back({it->second, p, yaw, scale, seed}); }
+void bendStrings(const std::function<float(vec3)>& of) { for (auto& h : hung) h.bend = of(h.p); }      // a tree that gives way to a house takes its lamps along (tree_walls.cpp)
 // the light of the lamps, after everything solid has been lit
 void Renderer::drawStrings(const vec4 pl[6], const Camera& cam) {
     if (hung.empty() || idPass || !festoon()) return; static const bool off = getenv("NOSTRINGS"); if (off) return; auto& S = strings;
@@ -76,7 +77,7 @@ void Renderer::drawStrings(const vec4 pl[6], const Camera& cam) {
 #endif
     const float full = clampf(float(H) / 720 * 24, 20, 40) * .52f / std::tan(cam.fov * PI / 360);      // so far every lamp is drawn
     static const float kPict = getenv("STRINGPICT") ? float(atof(getenv("STRINGPICT"))) : kLumens;
-    auto draw = [&](Prog& p, const Seen& t, float a, float b, float held, int n) { const Hung& h = *t.h; glUniform4f(p.u("uAt"), h.p.x, h.p.y, h.p.z, h.k); glUniform4f(p.u("uTurn"), std::cos(h.yaw), std::sin(h.yaw), h.seed, kPict / held); glUniform2f(p.u("uThin"), a, b); from(t.m->first); glDrawArrays(GL_POINTS, 0, n); gMeter.draws++; gMeter.tris += n; stats[1]++; };
+    auto draw = [&](Prog& p, const Seen& t, float a, float b, float held, int n) { const Hung& h = *t.h; glUniform4f(p.u("uAt"), h.p.x, h.p.y, h.p.z, h.k); glUniform1f(p.u("uBend"), h.bend); glUniform4f(p.u("uTurn"), std::cos(h.yaw), std::sin(h.yaw), h.seed, kPict / held); glUniform2f(p.u("uThin"), a, b); from(t.m->first); glDrawArrays(GL_POINTS, 0, n); gMeter.draws++; gMeter.tris += n; stats[1]++; };
     // within a few metres each lamp throws its own small pool of light on the bark
     bool near = false; for (auto& t : on) if (t.d < 4.5f) { if (!near) { near = true; glBindFramebuffer(GL_FRAMEBUFFER, fLit); glDisable(GL_DEPTH_TEST); glUseProgram(S.pool.id); bind(0, GL_TEXTURE_2D, depth.id, S.pool, "uDepth"); bind(1, GL_TEXTURE_2D, g0.id, S.pool, "uG0"); bind(2, GL_TEXTURE_2D, g1.id, S.pool, "uG1"); } const int n = int(t.m->l.size()); draw(S.pool, t, float(n), float(n) + 1, 1, n); }
     glBindFramebuffer(GL_FRAMEBUFFER, fGlass); glEnable(GL_DEPTH_TEST); glDepthMask(GL_FALSE); glUseProgram(S.p.id);

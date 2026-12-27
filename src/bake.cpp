@@ -1,6 +1,7 @@
 #include <atomic>
 #include <cstring>
 // Offline light bake: path-traced irradiance probes storing sky visibility and bounced light for every lighting preset at once.
+#include "tree_walls.h"
 #include "bake.h"
 #include "bvh.h"
 #include "stb_image.h"
@@ -224,7 +225,7 @@ static vec3 lightAt(const Ctx& C, const SkyLight& S, vec3 p, vec3 n, uint32_t& s
     }
 }
 void truthInit(World& w, const std::vector<vec2>& at) { gT = std::make_unique<Ctx>(); collect(w, *gT, 4000, at, {90, 90}); gLamp = lampCells(w); gLights = &w.lights;
-    std::vector<vec3> v; std::vector<uint32_t> id; gCrown.clear(); for (size_t k = 0; k < w.protos.size(); k++) { const Proto& P = w.protos[k]; if (P.name.rfind("leaf_", 0) != 0) continue; const Mesh& m = P.lod[1]; for (auto& i : w.inst[k]) { if (std::none_of(at.begin(), at.end(), [&](vec2 q) { return std::fabs(i.p.x - q.x) < 90 && std::fabs(i.p.y - q.y) < 90; })) continue; const float c = std::cos(i.yaw), n = std::sin(i.yaw), sx = (1 + i.hw) * i.scale, sz = (1 + i.hh) * i.scale; for (uint32_t q : m.i) { const vec3 p = m.v[q].p; v.push_back(i.p + vec3{(p.x * c - p.y * n) * sx, (p.x * n + p.y * c) * sx, p.z * sz}); } id.insert(id.end(), m.i.size() / 3, uint32_t(gCrown.size())); gCrown.push_back({0, i.p, c, n, sx, sz, i.ex[0], i.seed, vec3{i.c[0] / 255.f, i.c[1] / 255.f, i.c[2] / 255.f}}); } }
+    std::vector<vec3> v; std::vector<uint32_t> id; gCrown.clear(); for (size_t k = 0; k < w.protos.size(); k++) { const Proto& P = w.protos[k]; if (P.name.rfind("leaf_", 0) != 0) continue; const Mesh& m = P.lod[1]; for (auto& i : w.inst[k]) { if (std::none_of(at.begin(), at.end(), [&](vec2 q) { return std::fabs(i.p.x - q.x) < 90 && std::fabs(i.p.y - q.y) < 90; })) continue; const float c = std::cos(i.yaw), n = std::sin(i.yaw), sx = (1 + i.hw) * i.scale, sz = (1 + upBy(i)) * i.scale; for (uint32_t q : m.i) { const vec3 p = m.v[q].p; v.push_back(i.p + vec3{(p.x * c - p.y * n) * sx, (p.x * n + p.y * c) * sx, p.z * sz}); } id.insert(id.end(), m.i.size() / 3, uint32_t(gCrown.size())); gCrown.push_back({0, i.p, c, n, sx, sz, i.ex[0], i.seed, vec3{i.c[0] / 255.f, i.c[1] / 255.f, i.c[2] / 255.f}}); } }
     gLeaf.build(v, id); fprintf(stderr, "bake: %zu crowns of %zu triangles in leaf\n", gCrown.size(), id.size()); }
 void truth(const Preset& P, const Camera& c, int W, int H, int spp, std::vector<float>& out, const SkyMap* now, float day) {
     gLook.clear(); bool any = false; for (auto& q : gCrown) { const Foliage f = foliageOn(q.kind, day, q.seed); const float a = std::max(f.leaf, f.bloom); any |= a > .03f; gLook.push_back({a * .21f, leafColour(q, f)}); } if (!any || gLeaf.nodes.empty()) gLook.clear();

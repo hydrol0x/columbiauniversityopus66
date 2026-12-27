@@ -18,7 +18,7 @@ void barrelProto(World& w) {      // flat bars standing round a pail, flared out
     w.addProto(std::move(P));
 }
 void ballTub(World& w, vec3 p, float r, float h) { barrelProto(w); const float u = hashf(int(p.x * 31), int(p.y * 47)); w.put("fl_barrel_warm", p, u * 6, 0, 0, {}, 1, u); warmShrub(w, "box", u < .5f ? 0 : 1, u < .5f ? .45f : .75f, u < .5f ? .70f : 1.f, {p.x, p.y, p.z + .47f}, r, h, u * 9, {214, 232, 176}); }
-void cold(World& w, vec2 q, float r, std::initializer_list<const char*> L) { for (auto* n : L) { const int k = w.proto(n); if (k < 0) continue; bool any = false; for (auto& i : w.inst[size_t(k)]) any |= length(vec2{i.p.x - q.x, i.p.y - q.y}) < r; if (any) onlyIn(w, n, false, q.x, q.y, r); } }
+void cold(World& w, vec2 q, float r, std::initializer_list<const char*> L) { if (L.size() == 1 && !strcmp(*L.begin(), "shrub_hedge_0")) for (const char* e : {"shrub_hedge_end0", "shrub_hedge_end1", "shrub_hedge_end2"}) cold(w, q, r, {e}); for (auto* n : L) { const int k = w.proto(n); if (k < 0) continue; bool any = false; for (auto& i : w.inst[size_t(k)]) any |= length(vec2{i.p.x - q.x, i.p.y - q.y}) < r; if (any) onlyIn(w, n, false, q.x, q.y, r); } }
 }
 void floraDoors(World& w) {
     // Journalism: one at either side of the middle door, one farther along the wall

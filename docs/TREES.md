@@ -1,0 +1,240 @@
+# Trees and plants: before and after (26 December 2026)
+
+Before on the left, after on the right, same place, light and moment: [single bare trees](trees/winter_single.jpg) (plane at 7 and 20 m, elm at 7 and 20 m, honey locust, saucer magnolia, on an empty plate), [winter on the campus](trees/winter_campus.jpg), [flags 35, 67 and 121](trees/flags_35_67_121.jpg), [summer and autumn](trees/summer_autumn.jpg).
+
+How the twigs are drawn stands in [TECHNICAL.md](TECHNICAL.md).
+
+## Triangles and draws of one frame, 1280 x 800, default setting
+
+The still world is the same in both. There is no graphics card on the machine these were counted on: **the time for a frame has not been measured.**
+
+| View | placed triangles before | after | draws before | after |
+|---|---|---|---|---|
+| lowpl_win | 1775920 | 1765844 | 527 | 526 |
+| walk_win | 6385321 | 6315069 | 963 | 964 |
+| walk_dusk | 5351679 | 5298949 | 997 | 997 |
+| planes_low | 1690803 | 1688165 | 264 | 263 |
+| elm_jj | 2519784 | 2490268 | 427 | 427 |
+| avery_win | 1468818 | 1442518 | 292 | 289 |
+| hedge_2 | 4859224 | 4853336 | 498 | 495 |
+| snow | 1623257 | 1612299 | 443 | 443 |
+| summer | 2188025 | 2193181 | 457 | 457 |
+| autumn | 1645764 | 1622202 | 301 | 297 |
+| f035 | 5893254 | 5873810 | 266 | 264 |
+| f067 | 133880 | 144358 | 28 | 30 |
+| f121 | 2273762 | 2249990 | 531 | 532 |
+
+All models together: 37,147,200 triangles and 1773 MB before, 37,128,590 and 1771 MB after. No texture was added; the two twig sheets keep their size on the card.
+
+That table was counted before side A's landing was merged in, on commit 14077dc. After the merge the twigs were drawn anew. The merged state (commit 5502b7b1) against this one:
+
+| View | placed triangles 5502b7b1 | now | draws 5502b7b1 | now |
+|---|---|---|---|---|
+| walk_win | 6372017 | 6450035 | 1025 | 1027 |
+| planes_low | 1756523 | 1776695 | 321 | 321 |
+| elm_jj | 2518863 | 2513532 | 454 | 455 |
+| f035 | 5932897 | 5942857 | 285 | 286 |
+| f067 | 146658 | 153734 | 34 | 36 |
+| walk_dusk | 5318858 | 5382916 | 1060 | 1061 |
+| avery_win | 1648510 | 1656450 | 314 | 315 |
+| summer | 2198635 | 2198921 | 471 | 471 |
+| f121 | 2263012 | 2283196 | 593 | 592 |
+
+All models together 1805 MB on 5502b7b1, 1819 MB now. College Walk has one per cent more triangles than on 5502b7b1, which had one per cent fewer than the trees before this work; that the two cancel out is reckoned, not counted, because the old trees were never run on the merged state.
+
+## How much of the sky a crown covers
+
+One tree from one place, 80 m away, with fields of view that make a pixel as wide as at 10, 20, 40 and 80 m; share of the light of the overcast sky that the middle of the crown takes away, against the open sky in the same picture:
+
+| Tree | before | now |
+|---|---|---|
+| elm | .71 .77 .86 .85 | .67 .74 .77 .78 |
+| plane | .49 .51 .61 .60 | .43 .43 .47 .45 |
+| old linden of College Walk | .58 .62 .70 .71 | .50 .50 .56 .50 |
+
+So a crown keeps its darkness better than before as one walks away. An earlier table here was wrong: it zoomed in as it stepped back, so the coarser versions of the trees were never drawn, and what looked like an elm that darkens was only another angle of view.
+
+## Judged without knowing which is which
+
+Fresh readers, a new one each time, got renderings and two photographs mixed, in grey, and gave the fine twigs marks from 1 to 10. Two rounds, for the version before this one (commit 80d45c4d) and for this one:
+
+| Picture | original | 80d45c4d | original | now |
+|---|---|---|---|---|
+| plane, 7 m and 20 m | 2, 2 | 7, 6 | 2, 2 | 6, 5 |
+| elm, 7 m and 20 m | 2, 2 | 6, 5 | 2, 2 | 5, 3 |
+| honey locust, 20 m | 2 | 5 | 2 | 6 |
+| College Walk at dusk | 3 | 5 | 3 | 5 |
+| planes by the lawn | 6 | 6 | 5 | 5 |
+| elms by the south-east court | 7 | 7 | 6 | 5 |
+
+The photographs got 9 and 10. Marks move by a point or two from reader to reader. The gain over the original single trees is clear; that this version is better than 80d45c4d is not shown. In the two courts the original is as good or slightly better. Still missing against the photographs: a taper through every order of branching, and small bends at each bud.
+
+## Evergreens at arm's length
+
+[Before and after](trees/evergreens.jpg), two pictures each, old on the left: yew, clipped yew ball, rhododendron, cherry laurel, pieris, golden arborvitae. Rhododendrons, laurels and pieris carry their near leaves in whorls at the ends of the shoots, in two layers, tilted along the bush, of unequal length and hanging, with a bud in the middle (`shoots` in `src/area_shrubs.cpp`); before, the same leaves lay strewn over the bush. Laurels are now the narrow-leaved garden sort. The arborvitae has sprays of its own.
+
+Colour of the green parts against dated winter photographs, linear light, red and blue against green (photographs: median, middle half):
+
+| | photographs R/G | ours near, at 2 m | photographs B/G | ours near, at 2 m |
+|---|---|---|---|---|
+| rhododendron | .87 (.72 to .92) | .70, .63 | .68 (.54 to .75) | .55, .47 |
+| cherry laurel | .67 (.57 to .78) | .68, .58 | .61 (.55 to .67) | .65, .57 |
+| yew | .74 (.67 to .84) | .77, .69 | .64 (.50 to .75) | .61, .51 |
+| arborvitae | .90 (.76 to 1.01) | .88, .82 | .56 (.49 to .72) | .35, .32 |
+
+Rhododendrons stay a little greener than the photographs: at their median the leaves looked dead. The arborvitae is a golden sort, the photographs show mostly the common green one. The periwinkle and ivy beds stood almost white in the light of winter days and are dark green now; the ground cover of College Walk was measured too and left as it is (.68 against .69).
+
+Placed triangles, 1280 x 800, last state before the evergreens against now: hedges by the west lawns 4,850,858, 4,970,719 (+2.5 %); elm court 2,511,851, 2,506,481; ball in its tub 5,876,387, 5,868,619. Models 1833 MB. Side A's paving was merged in between as well.
+
+Photographs measured (iNaturalist open data; the nearest eight of each to the campus; none is in this repository):
+
+- Rhododendron maximum: 2019-12-05, CC-BY-NC: https://www.inaturalist.org/photos/57515497; 2023-03-05, CC-BY-NC: https://www.inaturalist.org/photos/259232146; 2019-12-05, CC-BY-NC: https://www.inaturalist.org/photos/57515474; 2021-12-12, CC-BY-NC: https://www.inaturalist.org/photos/172176972; 2019-12-21, CC-BY-NC: https://www.inaturalist.org/photos/58309137; 2020-03-12, CC-BY-NC: https://www.inaturalist.org/photos/63348924; 2019-12-25, CC-BY: https://www.inaturalist.org/photos/58492780; 2022-03-19, CC-BY-NC: https://www.inaturalist.org/photos/261637838
+- Prunus laurocerasus: , CC-BY-NC: https://www.inaturalist.org/photos/15821907; 2019-11-23, CC0: https://www.inaturalist.org/photos/56835734; 2022-03-17, CC-BY-NC: https://www.inaturalist.org/photos/183294440; 2023-01-14, CC-BY-NC: https://www.inaturalist.org/photos/251944026; 2020-11-24, CC-BY-NC: https://www.inaturalist.org/photos/105593068; 2021-12-28, CC-BY-NC: https://www.inaturalist.org/photos/173849912; 2017-12-12, CC-BY-NC: https://www.inaturalist.org/photos/12353877; 2019-12-18, CC-BY: https://www.inaturalist.org/photos/58177221
+- Taxus baccata: 2020-01-04, CC-BY-NC: https://www.inaturalist.org/photos/59068477; 2019-12-18, CC-BY-NC: https://www.inaturalist.org/photos/58195598; 2020-03-10, CC-BY-NC: https://www.inaturalist.org/photos/63208072; 2021-03-20, CC-BY-NC: https://www.inaturalist.org/photos/116663164; 2018-02-13, CC-BY-NC: https://www.inaturalist.org/photos/13489109; 2021-12-19, CC-BY-NC: https://www.inaturalist.org/photos/172902653; 2020-01-19, CC-BY-NC: https://www.inaturalist.org/photos/59953950; 2019-12-21, CC-BY-NC: https://www.inaturalist.org/photos/58308967
+- Thuja occidentalis: 2023-02-23, CC-BY-NC: https://www.inaturalist.org/photos/257595927; 2022-03-10, CC-BY-NC: https://www.inaturalist.org/photos/183384403; 2021-12-04, CC-BY-NC: https://www.inaturalist.org/photos/171334134; 2022-03-19, CC-BY-NC: https://www.inaturalist.org/photos/263644309; 2022-11-16, CC-BY-NC: https://www.inaturalist.org/photos/243704935; 2021-03-14, CC-BY-NC: https://www.inaturalist.org/photos/115957079; 2021-12-12, CC-BY-NC: https://www.inaturalist.org/photos/172250386; 2022-03-11, CC-BY-NC: https://www.inaturalist.org/photos/182471550
+
+## Lawns outside the campus in winter
+
+[Before and after](trees/winter_lawns.jpg): Morningside Gardens, Riverside Park, Morningside Park, one below the other, each pair with the old state above; from left to right 1 November, 26 December, 1 March, overcast.
+
+They stayed summer green until the middle of December. The lawns between the houses turn from October on, the parks later; at the end of December they are olive with straw patches paler than the green and yellowest at the beginning of March (`beyond`, `dormant` and `wintered` in `shaders/lawn.glsl`). Red against green of the plain lawn, linear light:
+
+| | 1 Nov | 26 Dec | 1 Mar |
+|---|---|---|---|
+| photographs, median (from, to) | .81 (.56, 1.14) | .94 (.75, 1.31) | 1.10 (.93, 1.30) |
+| Morningside Gardens, before, now | .49, .76 | .73, .89 | .73, .98 |
+| Riverside Park, before, now | 1.00, .91 | 1.09, 1.12 | 1.08, 1.15 |
+| Morningside Park, before, now | .50, .61 | .86, .96 | .85, 1.03 |
+
+The campus and Barnard's block keep their lawns: six pictures of the South Lawn and of Barnard's lawn on the three dates are the same to the last bit. The change lies on the asphalt of the streets between, where no lawn is; the nearest one inside is 8 m away.
+
+Photographs measured (iNaturalist open data, parks and house lawns between 77th and 125th Street; none is in this repository):
+
+- 2018-10-31, CC-BY-NC: https://www.inaturalist.org/photos/27502159; 2022-11-02, CC-BY-NC: https://www.inaturalist.org/photos/241223744; 2019-11-06, CC-BY-NC: https://www.inaturalist.org/photos/55786661; 2017-10-28, CC-BY-NC: https://www.inaturalist.org/photos/11478213; 2017-10-31, CC-BY-NC: https://www.inaturalist.org/photos/11551709; 2017-11-02, CC-BY-NC: https://www.inaturalist.org/photos/11588717; 2017-10-28, CC-BY-NC: https://www.inaturalist.org/photos/11478207; 2017-11-08, CC-BY-NC: https://www.inaturalist.org/photos/12192196; 2017-11-02, CC-BY-NC: https://www.inaturalist.org/photos/11601560; 2020-10-25, CC-BY-NC: https://www.inaturalist.org/photos/101970135
+- 2019-12-21, CC-BY-NC: https://www.inaturalist.org/photos/58307319; 2018-12-27, CC-BY-NC: https://www.inaturalist.org/photos/29836377; 2020-12-23, CC-BY-NC: https://www.inaturalist.org/photos/108123871; 2021-12-27, CC-BY-NC: https://www.inaturalist.org/photos/173780692; 2021-12-31, CC-BY-NC: https://www.inaturalist.org/photos/176257774; 2021-12-15, CC-BY-NC: https://www.inaturalist.org/photos/172594598; 2022-12-24, CC-BY-NC: https://www.inaturalist.org/photos/249020918
+- 2018-03-05, CC0: https://www.inaturalist.org/photos/13916448; 2023-02-24, CC-BY-NC: https://www.inaturalist.org/photos/258284679; 2021-02-24, CC-BY-NC: https://www.inaturalist.org/photos/113923100; 2023-02-23, CC-BY-NC: https://www.inaturalist.org/photos/257597686; 2023-02-23, CC-BY-NC: https://www.inaturalist.org/photos/257597757; 2017-03-08, CC-BY-NC: https://www.inaturalist.org/photos/6498676; 2023-02-20, CC-BY-NC: https://www.inaturalist.org/photos/257137964; 2023-02-23, CC-BY-NC: https://www.inaturalist.org/photos/257725660; 2023-03-06, CC-BY-NC: https://www.inaturalist.org/photos/259401460
+
+## Photographs looked at for bark, twigs and buds
+
+From the open data of iNaturalist, winter, round New York. None of them is in this repository.
+
+- Ulmus americana, 2019-02-09, CC-BY-NC: https://www.inaturalist.org/photos/31227000
+- Ulmus americana, 2020-02-01, CC-BY-NC: https://www.inaturalist.org/photos/60647658
+- Ulmus americana, 2020-02-03, CC-BY-NC: https://www.inaturalist.org/photos/60842763
+- Ulmus americana, 2018-01-31, CC-BY-NC: https://www.inaturalist.org/photos/13269720
+- Platanus × hispanica, 2019-12-13, CC-BY-NC: https://www.inaturalist.org/photos/57956026
+- Platanus × hispanica, 2020-03-14, CC-BY-NC: https://www.inaturalist.org/photos/63472080
+- Platanus × hispanica, 2020-02-20, CC-BY-NC: https://www.inaturalist.org/photos/64251561
+- Platanus × hispanica, 2020-01-26, CC-BY-NC: https://www.inaturalist.org/photos/60329676
+- Quercus palustris, 2019-12-16, CC0: https://www.inaturalist.org/photos/58058040
+- Quercus palustris, 2020-02-12, CC-BY-NC: https://www.inaturalist.org/photos/61336680
+- Quercus palustris, 2015-12-12, CC-BY-NC: https://www.inaturalist.org/photos/47182398
+- Quercus palustris, 2019-12-15, CC-BY: https://www.inaturalist.org/photos/58028419
+- Magnolia × soulangeana, 2017-03-13, CC-BY-NC: https://www.inaturalist.org/photos/6564070
+- Magnolia × soulangeana, 2017-03-13, CC-BY-NC: https://www.inaturalist.org/photos/6564072
+- Magnolia stellata, 2018-12-27, CC-BY-NC: https://www.inaturalist.org/photos/29587901
+- Magnolia × soulangeana, 2020-03-12, CC-BY: https://www.inaturalist.org/photos/63334168
+- Prunus serrulata, 2019-02-14, CC-BY-NC: https://www.inaturalist.org/photos/31436447
+- Prunus serrulata, 2020-01-11, CC0: https://www.inaturalist.org/photos/59479063
+- Prunus serrulata, 2018-03-13, CC-BY-NC: https://www.inaturalist.org/photos/14125518
+- Prunus serrulata, 2020-02-21, CC-BY-NC: https://www.inaturalist.org/photos/61906248
+
+## Dusk, night, rain and snow
+
+![Before and after: snow on elms, hedges and College Walk; elms at night](trees/night_snow.jpg)
+
+| What the photographs show | What was wrong | Where it is mended |
+|---|---|---|
+| By night a trunk is bright beside a lamp only, the crown is lost in the dark | every tree on sloping ground lit itself as if it wore a string of lamps | one line in `gbuffer.frag` |
+| After a snowfall a closed white ridge lies on every limb, twigs are white, trunks are plastered on the windward side | a rule for steep roofs took the snow off everything above 12 m, and twigs counted as a roof over the limbs | `onWood()` in `soak.frag`; limbs are marked by .985 in the last channel, only in wet or snow |
+| Hedges wear a smooth thick cap with a soft rim, ivy lies buried | white flakes with holes | up to 30 m a body of its own (`snowOn()` in `area_hedges.cpp`, `Proto::snowy`: drawn only above 4.5 cm of snow), farther off and on beds `capOf()` in `soak.frag` |
+| A day later twigs are bare, lawns and hedges still white | | all of it goes by `SNOWFALL`, which falls off after the snow has stopped; the cap sinks in `gbuffer.vert` |
+| Trees on lawns grow out of the grass | fenced pits on lawns | `area_pits.cpp` |
+
+The humps, hollows and bites of the cap come from the place in the world (`capLeft()` in `gbuffer.vert`), so that they run on over the joints of a row. Known: what the snow costs on a real graphics card is not measured. Dusk and rain were looked at and left as they are; there were few good photographs of rain.
+
+Photographs (Flickr, looked at only, none is in the repository):
+
+- the courts and College Walk in snow: https://live.staticflickr.com/395/32063822634_fb394cdb59.jpg https://live.staticflickr.com/504/32063812114_196f3071d0.jpg https://live.staticflickr.com/564/32063813604_6a163bc784.jpg https://live.staticflickr.com/3788/32063817894_54a19a3c03.jpg
+- a hedge after a snowfall: https://live.staticflickr.com/4119/4744437120_7c492beafc.jpg
+- a street in Brooklyn: https://live.staticflickr.com/3357/3209185705_2c70c5ab8f.jpg
+- College Walk at night: https://live.staticflickr.com/416/31444458530_e17c4c8b84.jpg
+- a park under lamps: https://live.staticflickr.com/7434/10880614716_c9e944719c.jpg
+
+## Trees and walls, corners of hedges
+
+- `src/tree_walls.cpp` counts at every start which trees reach into a house (outline of the survey; where that is larger than what is built, the walls that are drawn) and gives them one or two planes. `bent()` in `shaders/bent.glsl` lets limbs, twigs, leaves and strings of lamps come to rest softly before them, so that nothing is cut off or hangs free. `TREEWALLS=1` lists them, `NOTREEWALLS=1` leaves all as it was. 351 of 5902 trees reached into a house, 5 still do; two stood entirely inside one and are left out.
+- A corner of a hedge that the survey cut off by up to a metre is square again (`squared()` in `trees.cpp`); the end of a row is rounded by 27 cm.
+
+## Beds in autumn
+
+The leaves of the beds (layer 41) turn one by one from the rim and between the ribs and go brown at the edge at last (`gbuffer.frag`, from `vIC`); the stalks of hostas go limp meanwhile (`gbuffer.vert`). The dark inside of a bush (number 255 in `flora.cpp`) never turns: old wood and shade with gaps. Clearing a bed for the summer planting leaves the leaves of a hedge alone, and where a hedge is absent in summer the ends of its rows are, too.
+
+## Summer leaves
+
+![Before and after: pin oak and plane, half a metre to a few metres away, overcast July](trees/summer_leaves.jpg)
+
+- The oak had the round lobes of a white oak; the streets have pin and red oaks: lobes that point forward, bristles at their ends, round bays that reach far in. The plane has its few large teeth with hollow curves between them. Both as single leaves (`cook_near_leaves.py`) and in the sprays (`cook_tree_leaves.py`). The sprays cover as much of the sky as before (oak .42 instead of .44).
+- No spray hangs in the air: each is held by another one or by a bare twig from the wood that is drawn in summer (`trees.cpp`, `twigStem()`). About 1.5 % more triangles of plants, no draws.
+- Green crowns under a grey sky were neon green, for the colour of the leaf counted twice in the light between the leaves (`light.frag`): red against green .36 before, .50 now; ten photographs lie between .38 and .96.
+
+Photographs (looked at only, none is in the repository):
+
+- Quercus rubra, 2019-08-25, CC-BY-NC: https://www.inaturalist.org/photos/49287781
+- Quercus rubra, 2022-08-10, CC-BY-NC: https://www.inaturalist.org/photos/221540951
+- Quercus rubra, 2022-06-12, CC-BY-NC: https://www.inaturalist.org/photos/205612663
+- Quercus palustris, 2022-07-01, CC-BY-NC: https://www.inaturalist.org/photos/210655678
+- Platanus occidentalis, 2020-06-12, CC-BY-NC: https://www.inaturalist.org/photos/81045666
+- Platanus occidentalis, 2022-06-09, CC-BY-NC: https://www.inaturalist.org/photos/204632298
+- Platanus × hispanica, 2018-06-15, CC-BY-NC: https://www.inaturalist.org/photos/19754466
+- Platanus occidentalis, 2021-07-07, CC-BY-NC: https://www.inaturalist.org/photos/141698647
+- Ulmus americana, 2019-08-25, CC-BY-NC: https://www.inaturalist.org/photos/49286976
+- Ulmus americana, 2020-07-29, CC-BY-NC: https://www.inaturalist.org/photos/87257685
+- Ulmus americana, 2017-08-31, CC-BY-NC: https://www.inaturalist.org/photos/10144566
+- Ulmus americana, 2019-08-02, CC-BY-NC: https://www.inaturalist.org/photos/46943404
+
+![Before and after: folds, relief and light on cherry and plane](trees/summer_folds.jpg)
+
+- Elm, cherry and linden: teeth that point forward (double on the elm), a lopsided foot, a tip that is drawn out, ribs that end in the margin, the blade rising between them (`toothed()` in `cook_near_leaves.py`).
+- No single leaf is flat (`src/sprigs.cpp`): folded, arched, wavy at the margin, twisted, falling over at the tip, each by its own number; most of the curve lies in the normals, so that a cherry seen from inside its crown has 7 % more triangles, not 75. Against the sun the ribs are darker than the blade.
+
+![Before and after: College Walk looking up at noon on 1 June, elms at one o'clock on 4 July](trees/summer_light.jpg)
+
+- Crowns in the sun went pale mint, nearly white at the top of each spray. Taken apart in `light.frag`, it was not the gleam but the sun that comes through the leaves: up to five times as bright as the leaf itself, mixed with a bluish grey, and bleached by the curve of the camera. It is a third of that now and yellow-green (`FRESH_SUN`, `FRESH_RED`, `FRESH_TONE`). The gleam is that of single leaves close by and a wide faint sheen beyond some metres, where a point stands for many leaves.
+- Bright quarter of the crowns in six views, blue against green: .46 to .62 before, .25 to .50 now; ten photographs lie between .27 and .47. From 25 September on not one pixel is different.
+
+![Before and after: crowns 30 m and more away, noon on 1 June, enlarged](trees/summer_far.jpg)
+
+- From some 30 m on a crown was made of patches a metre wide, some of them pale grey: every bough had one light all over, and the sheen lay on it whole although the colour of far leaves is halved. Now each leaf takes its own light where it is about a pixel wide (`gbuffer.frag`), and the sheen falls with the distance (`sheen` in `light.frag`). Summer only: 30 September has not one different pixel. No triangles, no draws.
+- Still open: the crowns became a little darker, the tops in the sun are weaker than in photographs, and the clumps and gaps themselves are as they were.
+
+![Before and after: elms at one o'clock, College Walk at five, College Walk looking up](trees/summer_lime.jpg)
+
+- The first mend of the light left the elms lime. Bright quarter of the leaves, red against green and blue against green (middle of ten photographs about .8 and .37): elms at one .72 and .25 before, .76 and .35 now; trees of College Walk at one .69 and .25, now .76 and .35; the same at five .58 and .26, now .63 and .34; pin oak at five .71 and .34, hardly changed; elms at five .75 and .29, still a little too little blue.
+
+![Before and after: the trees of College Walk, looking up at noon and at one o'clock](trees/summer_walk.jpg)
+
+- The trees of College Walk had then gone too far back, their tops were greyish pale. For them alone (row 18 in `seasons.cpp`; `gbuffer.frag` marks them for `light.frag`) every value lies halfway between the first mend and the second: blue against green .30, red against green .73. Elms and oaks as before, 30 September the same to the pixel.
+
+## Trial: light and shade of each clump (not in the program)
+
+![Trial, before and after: pin oak, elms, a row 40 m away in June and July, College Walk on 30 September](trees/trial_clumps.jpg)
+
+- Every shoot is lighter or darker by where it lies in its own clump, and turned outwards from it: tops in the light, undersides in the shade. It would change September as well, so it waits for the word of both owners; the code is not in the repository.
+- Mean light of the leaves against today, eleven places in four views: oak -3.6 %, a row beside it +5.6, elms -4.3 to +5.4, rows farther off -2.8 to +2.8, College Walk in September -5.4 and +5.6. One number for each kind of tree cannot do better: more contrast makes the sunny side lighter and the shaded side darker. No more draws and no more triangles.
+- To compare, by eye only: https://live.staticflickr.com/65535/54755442185_fe30e8c921.jpg https://live.staticflickr.com/3389/5846564095_c31b154920.jpg https://live.staticflickr.com/392/20000273762_a1dba2af71.jpg (the last has strong colours of its own).
+
+![Trial at four places of the September film, before and after](trees/trial_clumps_film.jpg)
+
+Measured at four places of the September film (linear light of the leaves; the curve of the film's camera is in its numbers, so only ratios count). Leaves are told from the rest by a picture of the leaves alone; a first version of this table told them by colour and was wrong at 8 m. Each cell: film / today / clumps / second trial.
+
+| Place | upper half against lower half | brightest tenth against darkest | brightest tenth against middle |
+|---|---|---|---|
+| 8 m, young tree | .63 / 1.33 / .75 / 1.41 | 26 / 29 / 49 / 33 | 7.4 / 8.6 / 15 / 9.6 |
+| 35 m, clipped row | 2.1 / 1.22 / 1.36 / 1.50 | 64 / 124 / 156 / 107 | 5.7 / 17 / 20 / 15 |
+| 45 m, round crown | 1.40 / .70 / .75 / .83 | 7 / 42 / 52 / 41 | 2.8 / 7.9 / 9.2 / 8.9 |
+| 50 m, against the light | 2.7 / 1.24 / 1.55 / 1.48 | 8 / 80 / 86 / 59 | 3.7 / 19 / 21 / 17 |
+
+- **The trial of the clumps should not go in as it is.** Far crowns become a little lighter above than below, which is right, but the contrast, above that of the film already from 35 m on, rises everywhere. Near by it is right today.
+- Second trial, not in the program either: a slope of light from top to bottom of every crown, and beyond some metres the sun at .55 and the light of the sky at 1.7. The right way, but only part of it; at 45 m hardly anything changes.
+- Not exact: small gaps with what lies behind them, and dark wood, count as leaves; which part of the row or the crown the film's numbers were taken from is not known here.

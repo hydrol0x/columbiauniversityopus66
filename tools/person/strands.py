@@ -127,5 +127,10 @@ def main(at, *names):
     for n in names or open(at + '/people.txt').read().split():
         c = controls(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'faces', n + '.json')); h = c.get('hair', {})
         if h.get('style') not in STYLES: continue
-        H = Head(at, n, c, T); O = Out(); r = c['rng']('strands'); STYLES[h['style']](H, r, h, O); d = [H.off(g['P'][:, 1:].reshape(-1, 3))[0] * 1000 for g in O.g]; print('  inside skin or shirt: ' + ', '.join('%.1f %% (deepest %.0f mm)' % (100 * (q < -.3).mean(), -q.min()) for q in d)); write('%s/%s_strands.bin' % (at, n), O, H, r, h)
+        H = Head(at, n, c, T); O = Out(); r = c['rng']('strands'); STYLES[h['style']](H, r, h, O)
+        from scipy.spatial import cKDTree; bald = cKDTree(H.p)
+        for g in O.g if h.get('close') else ():      # hairs that dive into the forehead or lie flat on it, well before the hairline, look like scratches: left out
+            p = g['P'][:, 1:]; q = H.off(p.reshape(-1, 3))[0].reshape(p.shape[:2]); bare = H.in_[bald.query(p.reshape(-1, 3))[1]].reshape(q.shape) < -.008; bad = (((q < .0002) & (p[..., 0] > H.mid[0] + .035) | (q < .003) & bare & (p[..., 0] > H.mid[0] + .02)) & (np.abs(p[..., 1]) < .062) & (p[..., 2] > EYE_E[2] + .012)).any(1); print('  %d of %d left out, on or in the forehead' % (bad.sum(), len(bad)))
+            for k in g: g[k] = g[k][~bad] if np.ndim(g[k]) and len(g[k]) == len(bad) else g[k]
+        d = [H.off(g['P'][:, 1:].reshape(-1, 3))[0] * 1000 for g in O.g]; print('  inside skin or shirt: ' + ', '.join('%.1f %% (deepest %.0f mm)' % (100 * (q < -.3).mean(), -q.min()) for q in d)); write('%s/%s_strands.bin' % (at, n), O, H, r, h)
 if __name__ == '__main__': main(*sys.argv[1:])

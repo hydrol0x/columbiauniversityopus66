@@ -13,7 +13,7 @@ void drift(World& w, const char* sp, float x0, float y0, float x1, float y1, flo
 // shrubs that make way for the summer planting: evergreens are drawn in the cold half only, the summer leaves of the others go altogether
 void clear(World& w, float x0, float y0, float x1, float y1, std::initializer_list<const char*> keep = {}) {
     if (getenv("SHRUBAT")) for (size_t k = 0; k < w.protos.size(); k++) { int c = 0; for (auto& i : w.inst[k]) c += i.p.x > x0 && i.p.x < x1 && i.p.y > y0 && i.p.y < y1; if (c) fprintf(stderr, "cleared: %s %d\n", w.protos[k].name.c_str(), c); }
-    for (size_t k = 0; k < w.protos.size(); k++) { const std::string& n = w.protos[k].name; if (n.rfind("shrub_", 0) && n.rfind("leaf_shrub", 0)) continue; bool stay = false; for (auto* q : keep) stay |= n.find(q) != std::string::npos; if (stay) continue; auto& I = w.inst[k]; const bool leaf = n[0] == 'l'; if (leaf) I.erase(std::remove_if(I.begin(), I.end(), [&](const Inst& i) { return i.p.x > x0 && i.p.x < x1 && i.p.y > y0 && i.p.y < y1; }), I.end());
+    for (size_t k = 0; k < w.protos.size(); k++) { const std::string& n = w.protos[k].name; if ((n.rfind("shrub_", 0) && n.rfind("leaf_shrub", 0)) || n.rfind("shrub_hedge_", 0) == 0 /* the body of a hedge stays, so its leaves do */) continue; bool stay = false; for (auto* q : keep) stay |= n.find(q) != std::string::npos; if (stay) continue; auto& I = w.inst[k]; const bool leaf = n[0] == 'l'; if (leaf) I.erase(std::remove_if(I.begin(), I.end(), [&](const Inst& i) { return i.p.x > x0 && i.p.x < x1 && i.p.y > y0 && i.p.y < y1; }), I.end());
         else for (auto& i : I) if (i.p.x > x0 && i.p.x < x1 && i.p.y > y0 && i.p.y < y1) i.ex[3] = COLD_ONLY; }
 }
 // black iron hoops, one behind the other, that keep feet out of a bed

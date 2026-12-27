@@ -10,6 +10,22 @@ uniform vec2 uStone; /* fall.cpp: water left in the stone, share of the ground t
 float fb(vec2 p) { return vnoise(p) * .5 + vnoise(p * 2.13 + 7.) * .3 + vnoise(p * 4.7 + 3.) * .2; }
 // rings: in each cell of a grid a drop falls now and then, its ring runs outwards and dies
 vec2 rings(vec2 p, float px, float often) { vec2 g = vec2(0.); for (int l = 0; l < 2; l++) { float cell = l == 0 ? .16 : .27; vec2 q = p + float(l) * 3.7, c0 = floor(q / cell - .5); for (int k = 0; k < 4; k++) { vec2 c = c0 + vec2(k & 1, k >> 1); float t = TIME * 1.7 + hash12(c * 1.7 + 3.) * 9., n = floor(t); if (hash12(c + 7.1 * mod(n, 97.)) > often) continue; t = fract(t); vec2 d = q - (c + .5 + .5 * (hash22(c + 13. * mod(n, 61.)) - .5)) * cell; float r = length(d), w = r - t * .20; g += d / max(r, 1e-3) * cos(w * 520.) * exp(-w * w * 9000.) * (1. - t) * (1. - t); } } return g * smoothstep(.012, .003, px); }
+// Snow on trees and hedges, after photographs of the campus and of streets in Brooklyn: a closed ridge on every limb, plaster on the side of the trunk that the wind came from, twigs white all round; on hedges
+// a smooth cap over leaves and gaps alike. A bare crown keeps no snow off what stands under it: only roofs count for wood.
+float roofless(vec3 P, float rnd) { vec2 m = (P.xy + (vec2(fract(rnd * 7.31), fract(rnd * 13.7)) - .5) * 1.6 - uMap.xy) * uMap.zw; return any(lessThan(m, vec2(0.))) || any(greaterThan(m, vec2(1.))) ? 1. : step(textureLod(uHgt, m, 0.).r - 1.6, P.z); }
+float onWood(vec3 P, vec3 N, bool twig, float h, float fine, float grain, float rnd) {
+    float need = 1. - SNOW, fresh = sat(SNOWFALL * 2.), old = fb(P.xy * 1.1 + P.z * .8);      // a day later wind and sun have taken it from the twigs and from stretches of the limbs
+    if (twig) return smoothstep(-.45, .20, N.z + .5 * (fine - .5) - need * 1.6) * mix(.10 + .25 * smoothstep(.5, .6, old), .92, fresh) * roofless(P, rnd);
+    vec2 w = length(uDown.xy) > .02 ? -normalize(uDown.xy) : vec2(0.); float ridge = smoothstep(.12, .34, N.z + .30 * (fine - .5) + .12 * (grain - .5) - need * 1.1 - .10 * (1. - fresh)) * mix(smoothstep(.44, .52, old + .25 * N.z * N.z), 1., fresh);
+    float plaster = smoothstep(.55, .80, dot(N.xy, w) * .75 + N.z * .5 + .9 * (fb(vec2(dot(P.xy, vec2(w.y, -w.x)) * 3., P.z * 1.3)) - .5) + .3 * (grain - .5) - need) * mix(.0, 1., fresh);
+    return max(ridge, plaster) * roofless(P, rnd);
+}
+// 1: P belongs to the uppermost leaves of a hedge or a bed. What hangs more than 2.2 m over it is a bare crown, which counts for nothing; ivy is not in the map and stands a hand's breadth above it
+float capOf(vec3 P, float h, float dist, float rnd) {
+    vec3 u = (uRainM * vec4(P, 1.)).xyz * .5 + .5; if (any(lessThan(u.xy, vec2(.01))) || any(greaterThan(u.xy, vec2(.99)))) return 0.; float a = 0., n = .001;
+    int N = dist < 25. ? 8 : 2; for (int i = 0; i < N; i++) { float t = float(i) * 2.39996 + rnd * 6.2832, gap = (u.z - textureLod(uRain, u.xy + sqrt((float(i) + .5) / float(N)) * vec2(cos(t), sin(t)) * .12 / 96., 0.).r) * uDown.w; if (gap > 2.2) continue; n += 1.; a += smoothstep(.20, .09, gap < 0. ? -gap - (h < .35 ? .25 : 0.) : gap); }
+    return smoothstep(.34, .66, a / n) * mix(smoothstep(.40, .50, fb(P.xy * 1.3 + 5.)), 1., sat(SNOWFALL * 2.)) * roofless(P, rnd);
+}
 // the first drops on dry stone: single dark spots of one to two centimetres, more and more of them until they close. Far off only their share is seen
 float spots(vec2 p, float px, float n) {
     float a = 0.; for (int l = 0; l < 3; l++) { float cell = l == 0 ? .044 : l == 1 ? .030 : .019; vec2 q = p / cell + float(l) * 17.3, c = floor(q); float h = hash12(c + 5.1); vec2 d = q - c - .5 - .34 * (hash22(c + 9.) - .5); float r = .15 + .21 * fract(h * 37.); a = max(a, step(h, n * 1.05) * smoothstep(r + .05, r - .05, length(d) + .05 * (vnoise(p * 240.) - .5))); }
@@ -68,7 +84,8 @@ void main() {
             float lod = printLod(P.xy, px), f = printAt(P.xy, lod), e = mix(.004, .016, sat(lod)), T = clamp(uFall.w * .6, .004, .05), deep = smoothstep(.02, .06, uFall.w); trod = smoothstep(.35, .80, f + .16 * (vnoise(P.xy * 57.) - .5)); s = max(s, sat(-f) * .8 * step(.25, s)); float thin = .6 * vnoise(P.xy * 38. + 9.) + .4 * vnoise(P.xy * 91.) + .5 * (f - .9);
             s *= 1. - trod * mix(.45, 1., smoothstep(mix(.30, .70, deep), mix(.62, .84, deep), thin)) * mix(1., smoothstep(mix(.30, .66, deep), mix(.62, .80, deep), thin), deep); foot = -vec2(printHeight(printAt(P.xy + vec2(e, 0.), lod), T) - printHeight(printAt(P.xy - vec2(e, 0.), lod), T), printHeight(printAt(P.xy + vec2(0., e), lod), T) - printHeight(printAt(P.xy - vec2(0., e), lod), T)) / (4. * e); alb = mix(alb, pow(max(alb, vec3(1e-4)), vec3(1.2)) * .72, trod * open * level); rough = mix(rough, .42, .7 * trod * open * level);
             float shade = uSunCol.w > 0. ? 1. - smoothstep(.2, .7, printAt(P.xy + uSunDir.xy / max(uSunDir.z, .15) * T * .6, lod)) : .35; press = trod * mix(vec3(1.), mix(vec3(.80, .83, .87), vec3(.50, .56, .64), shade), deep) + 1. - trod; }      // the edge towards the sun throws its shade on the bottom
-       
+        if (!skin && cls == 0 && (abs(g2a - .985) < .002 || abs(g2a - .35) < .003)) s = onWood(P, g2a < .5 ? N : normalize(N + gN * 1.5), g2a < .5, h, fine, grain, rnd);
+        else if (cls == 2 && g2a < 1.5 && h > .02 && h < 9.) { float c = capOf(P, h, dist, rnd) * smoothstep(1.15, .75, need * 2. + .5 * (1. - lies)); s = max(s, c); if (c > .3) sN = normalize(mix(gN, vec3(0., 0., 1.), .9 * c)); }
         if (uShow == 2) { o0 = vec4(sqrt(sat3(vec3(s, face, open))), 1.); o1 = vec4(g1.xy, 1., 0.); return; }
         // where people walk. While it falls it is trodden to tracks and grey slush; afterwards the walks and steps are shovelled bare, and only a rim is left along the lawns (film of 20 February 2021)
         if (kind >= 2. && ground && !calm) {

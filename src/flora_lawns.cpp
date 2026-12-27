@@ -1,5 +1,6 @@
 // Low clipped box along the middle lawn and the beds between Hamilton, Lerner, Butler and Low in the warm half of the year (46, 176, 300, 436, 454, 570 and 1858 of the walk of early autumn)
 #include <array>
+#include <cstring>
 #include "campus.h"
 #include "flora.h"
 #include "railkit.h"
@@ -10,7 +11,7 @@ bool planted(World& w, float x, float y) {      // earth, mulch, ivy or gravel, 
     for (const char* n : {"mulch", "ivy", "soil", "bed", "gravel", "litter"}) { auto f = w.ground.find(n); if (f == w.ground.end()) continue; for (auto& t : f->second) { auto s = [&](const vec3& a, const vec3& b) { return (b.x - a.x) * (y - a.y) - (b.y - a.y) * (x - a.x); }; const float p = s(t.a, t.b), q = s(t.b, t.c), r = s(t.c, t.a); if ((p >= 0 && q >= 0 && r >= 0) || (p <= 0 && q <= 0 && r <= 0)) return true; } } return false;
 }
 void drift(World& w, const char* sp, float x0, float y0, float x1, float y1, float step, bool only, float h = 0, float r = 0, Tint t = {}) { int k = 0; for (float y = y0 + step * .5f; y < y1; y += step * .87f, k++) for (float x = x0 + step * (k & 1 ? .25f : .75f); x < x1; x += step) { const float u = hashf(int(x * 113), int(y * 127)), v = hashf(int(x * 71), int(y * 59)), X = x + (u - .5f) * step * .6f, Y = y + (v - .5f) * step * .6f; if (!only || planted(w, X, Y)) flora(w, sp, X, Y, h, r, t); } }
-void colder(World& w, vec2 q, float r, std::initializer_list<const char*> L) { for (auto* n : L) { const int k = w.proto(n); if (k < 0) continue; bool any = false; for (auto& i : w.inst[size_t(k)]) any |= length(vec2{i.p.x - q.x, i.p.y - q.y}) < r; if (any) onlyIn(w, n, false, q.x, q.y, r); } }
+void colder(World& w, vec2 q, float r, std::initializer_list<const char*> L) { if (L.size() == 1 && !strcmp(*L.begin(), "shrub_hedge_0")) for (const char* e : {"shrub_hedge_end0", "shrub_hedge_end1", "shrub_hedge_end2"}) colder(w, q, r, {e}); /* a hedge that is gone takes the ends of its row along */ for (auto* n : L) { const int k = w.proto(n); if (k < 0) continue; bool any = false; for (auto& i : w.inst[size_t(k)]) any |= length(vec2{i.p.x - q.x, i.p.y - q.y}) < r; if (any) onlyIn(w, n, false, q.x, q.y, r); } }
 }
 void floraLawns(World& w) {
     auto G = [&](float x, float y) { return vec3{x, y, w.groundZ(x, y)}; }; Rng g(1858); const Tint BX{206, 220, 172};

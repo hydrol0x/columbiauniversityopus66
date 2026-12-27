@@ -3,6 +3,7 @@
 #include <sstream>
 #include <thread>
 // Entry point: window, input, walking, HUD, and the headless --shots / --bake tools.
+#include "tree_walls.h"
 #include "bake.h"
 #include "bench.h"
 #include "crash.h"
@@ -84,7 +85,7 @@ static void roundPlants(World& w) {      // The corners of leaves, twigs and bla
 static bool atLow(vec3 p) { return std::fabs(p.x + (p.y > -125 && p.y < -80 ? 25 : 0)) < (p.y > -125 && p.y < -80 ? 87 : 62) && p.y > -150 && p.y < 45; }
 static void onlyLow(World& w) {
     const auto cut = [](Mesh& m) { std::vector<uint32_t> to(m.v.size(), ~0u), ix; std::vector<Vtx> v; for (size_t k = 0; k + 2 < m.i.size(); k += 3) { if (!atLow(m.v[m.i[k]].p)) continue; for (size_t c = 0; c < 3; c++) { uint32_t& t = to[m.i[k + c]]; if (t == ~0u) { t = uint32_t(v.size()); v.push_back(m.v[m.i[k + c]]); } ix.push_back(t); } } m.v.swap(v); m.i.swap(ix); };
-    cut(w.st); cut(w.gl); cut(w.stains); for (size_t k = 0; k < w.inst.size(); k++) { auto& q = w.inst[k]; q.erase(std::remove_if(q.begin(), q.end(), [&](const Inst& i) { return !atLow(i.p); }), q.end()); if (q.empty()) for (Mesh& m : w.protos[k].lod) m = {}; } w.ink.erase(std::remove_if(w.ink.begin(), w.ink.end(), [](const Ink& i) { return !atLow(i.o); }), w.ink.end());
+    cut(w.st); cut(w.gl); cut(w.stains); for (size_t k = 0; k < w.inst.size(); k++) { auto& q = w.inst[k]; q.erase(std::remove_if(q.begin(), q.end(), [&](const Inst& i) { return !atLow(i.p); keepOffWalls(w); }), q.end()); if (q.empty()) for (Mesh& m : w.protos[k].lod) m = {}; } w.ink.erase(std::remove_if(w.ink.begin(), w.ink.end(), [](const Ink& i) { return !atLow(i.o); }), w.ink.end());
     if (w.cityRadius < -2.5f) { w.st.frame({0, 0, 0}); w.st.tint = {150, 150, 150}; w.st.box({-210, -230, 30}, {60, -215, w.cityRadius < -3.5f ? 65.f : 74.f}, M_CONCRETE); w.st.tint = {}; if (w.cityRadius < -3.5f) { Rng g(5); for (int k = 0; k < 42000; k++) { const vec3 c{g.range(-95, -35), g.range(-217, -211), g.range(65, 77)}; const float a = g.range(0, 6.28f), r = g.range(.05f, .11f); const vec3 e{std::cos(a) * r, 0, std::sin(a) * r}, f{-std::sin(a) * r, 0, std::cos(a) * r}; w.st.quad(c - e, c - f, c + e, c + f, M_CONCRETE); } } }
 }
 static void buildAll(World& w, float cityRadius) {

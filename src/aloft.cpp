@@ -1,6 +1,7 @@
 // Leaves that come down one by one. How many a tree lets go follows from its calendar (seasons.cpp): the share of its foliage that is gone from one day to the next, spread over the day as the wind asks for it. Each is on its
 // way for some ten seconds, in one of three ways that real leaves have: it swings from side to side like a boat, turns over and over about its long axis, or spirals round its stalk. It lands on whatever is there and lies as
 // the painted litter does (litter.glsl), until the next gust picks it up again or nobody is near.
+#include "tree_walls.h"
 #include "aloft.h"
 #include "birds.h"
 #include "bvh.h"
@@ -108,7 +109,7 @@ struct Beds {
     bool pick(vec3 from, bool close, vec3& out, vec3* up = nullptr) {      // an open flower, of five the one that is highest and best seen; close: rather one by
         int good = 0; float best = 0; for (int t = 0; t < 24 && !near.empty(); t++) {
             const float u = g.f() * sum; const Here& h = *std::lower_bound(near.begin(), near.end(), u, [](const Here& a, float b) { return a.sum < b; }); const Plant1& P = plant[size_t(h.plant)]; const Sort& s = sort[size_t(P.sort)]; const Bloom& b = s.spot[size_t(g.i(int(s.spot.size())))]; if (b.id >= h.share * .97f) continue;
-            const float w = h.scale * (1 + P.i.hw), c = std::cos(P.i.yaw), e = std::sin(P.i.yaw), x = b.p.x * w, y = b.p.y * w; const vec3 q = P.i.p + vec3{x * c - y * e, x * e + y * c, b.p.z * h.scale * (1 + P.i.hh)}; if (close && length(q - from) > .5f + .1f * t) continue; const vec3 n{b.n.x * c - b.n.y * e, b.n.x * e + b.n.y * c, b.n.z}; const float s2 = q.z + .30f * dot(n, normalize(eye0 - q)) - .05f * length(eye0 - q); if (!good || s2 > best) { best = s2; out = q; if (up) *up = n; } if (++good == 5) break; }
+            const float w = h.scale * (1 + P.i.hw), c = std::cos(P.i.yaw), e = std::sin(P.i.yaw), x = b.p.x * w, y = b.p.y * w; const vec3 q = P.i.p + vec3{x * c - y * e, x * e + y * c, b.p.z * h.scale * (1 + upBy(P.i))}; if (close && length(q - from) > .5f + .1f * t) continue; const vec3 n{b.n.x * c - b.n.y * e, b.n.x * e + b.n.y * c, b.n.z}; const float s2 = q.z + .30f * dot(n, normalize(eye0 - q)) - .05f * length(eye0 - q); if (!good || s2 > best) { best = s2; out = q; if (up) *up = n; } if (++good == 5) break; }
         return good > 0;
     }
     void come(const Moment& m, bool bee, vec3 eye) {

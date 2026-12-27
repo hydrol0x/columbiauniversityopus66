@@ -59,6 +59,15 @@ float stirred(vec3 p, vec3 a, float v) {
     float k = smoothstep(.4, 9., v), up = step(.5, a.z), s = mix(dot(p.xy, vec2(-a.y, a.x)), dot(p.xy, vec2(.7)), up), z = mix(p.z, dot(p.xy, vec2(-.7, .7)), up);
     return .09 * k * mix(dot(uWind.xy, a.xy) / max(length(uWind.xy), .01), .25, up) + (.006 + .05 * k) * mix(1., .4, up) * (.65 * sin(s * 2.1 + z * 2.7 - WINDT * 4.1) + .35 * sin(s * 4.3 - z * 3.1 - WINDT * 7.3)); }
 #endif
+#if defined(INST) && KIND == 1
+// How thick the snow lies at the place q on a hedge where an even one would have the thickness t: humps and hollows of half a metre to a metre, bites where some has slid off. Once the snowfall is over it sinks, soonest in some places, until the shoots stand through it
+float capLeft(vec2 q, float t) {
+    float w = smoothstep(0., .072, t), a = vnoise(q * 1.45), b = vnoise(q * 3.3 + 7.), c = vnoise(q * 7.9 + 3.), old = 1. - sat(SNOWFALL * 2.);
+    return t + mix(.055 * (b - .5) + .030 * (c - .5), .150 * (a - .5) + .050 * (b - .5) + .014 * (c - .5), w) - .10 * smoothstep(.60, .82, vnoise(q * 1.15 + 23.) + .16 * (b - .5) + .07 * (c - .5)) - old * (.012 + .075 * smoothstep(.40, .74, vnoise(q * 1.9 + 3.) * .7 + .3 * c)) - .12 * smoothstep(.10, .045, uFall.w); }
+#endif
+#ifdef INST
+#include "bent.glsl"
+#endif
 void main() {
     int mat = int(aC.a * 255. + .5); vec3 p = aP, n = aN.xyz; vec2 uv = aUV; vec4 col = vec4(aC.rgb, 1.); vec3 L = aP; vec4 I = vec4(0); vec4 IC = vec4(1); vec3 ln = n; vec2 yw = vec2(1, 0); float keep = 1., lens = -1.; bool gone = false;
 #ifdef SPRIG
@@ -86,7 +95,7 @@ void main() {
   #if KIND == 2
         if (uv.y > 8e6) { vec3 e = uCam.xyz - iP.xyz; turnSpray(sprayCorner(mat, uv), p, uv, spray, vec3(e.x * c + e.y * s, e.y * c - e.x * s, e.z), iS.z, close, n); }
   #endif
-        bool leans = iS.x > 1.5; p *= vec3(vec2(leans ? 1. : 1. + iS.x), 1. + iS.y) * iS.z; if (leans) p.x += (iS.x - 2.) * p.z * max(.3, 1. - p.z * .03); L = p;      // a tree by the river leans along its own x (area_cherrywalk.cpp)
+        bool leans = iS.x > 1.5; p *= vec3(vec2(leans ? 1. : 1. + iS.x), iS.y < -1.5 ? 1. : 1. + iS.y) * iS.z; if (leans) p.x += (iS.x - 2.) * p.z * max(.3, 1. - p.z * .03); L = p;      // a tree by the river leans along its own x (area_cherrywalk.cpp)
         #if KIND == 2
         float wy = CE.y;
 #else
@@ -95,10 +104,17 @@ void main() {
         if (uKind == 1 && aE.x > .998) { float k = floor(aE.y * 255. + .5) - 128.; wy = 0.; if (k != 0.) { vec3 q = iP.xyz + vec3(p.x * c - p.y * s, p.x * s + p.y * c, p.z) - uCam.xyz; p -= n * k * (.045 / 127.) * iS.z * smoothstep(5., 8., length(q)); } }      // near trunks (src/trunk.h): the plates of the bark sink back into the trunk before the coarser mesh takes over, while the parallax of the sheet takes their place
         float wind = wy * (.018 + .05 * wy) * SWAY; vec3 w0 = iP.xyz + p * .35; p.xy += wind * vec2(sin(WINDT * 1.3 + w0.x + iS.w * 40.) + .5 * sin(WINDT * 2.9 + w0.y * 1.7), cos(WINDT * 1.1 + w0.y + iS.w * 17.)) * min(1., p.z * .12); }
     p = vec3(p.x * c - p.y * s, p.x * s + p.y * c, p.z);
+  #if KIND == 1 || KIND == 2
+    if (iS.y < -1.5) p.xy = bent(p.xy, iS.y);
+  #endif
   #if KIND == 1
     if (iE.z > 0. && p.z < 1.2) p.z += dot(p.xy, floor(iE.zw * 255. - 127.5) / 100.) * (1. - smoothstep(.05, 1.2, p.z));      // the roots of a tree on a slope lie on the slope (putTree)
   #endif
     p += iP.xyz; n = vec3(n.x * c - n.y * s, n.x * s + n.y * c, n.z);
+  #if KIND == 1
+    float left = 0.; if (mat == PLASTIC) {      // snow on a hedge near by (area_hedges.cpp; aE.x: how thick an even snow would lie)
+        float t = aE.x * .1275, k = (1. + mix(iS.x, iS.y, abs(n.z))) * iS.z; vec2 q = p.xy + p.z * vec2(.37, .29), e = vec2(.05, 0.); left = capLeft(q, t); vec2 g = vec2(capLeft(q + e.xy, t), capLeft(q + e.yx, t)) - left; p += n * (max(left - t, -t - .045) * k); n = normalize(n - vec3(g / e.x * k * max(n.z, 0.), 0.)); }
+  #endif
   #if KIND == 0
     if (mat == FABRICM && aE.w > .861 && aE.w < .916) {      // aE.x: how loose; the valance of an awning, whose aE.x is taken, is quite loose
         vec3 n0 = n;
@@ -116,8 +132,9 @@ void main() {
     if (uKind > 0) col.rgb *= iC.rgb;
   #if KIND == 2
     if (mat == 41) {      // plants of the beds (src/flora.cpp); iC: the colour their leaves turn, and how light this one is; iE: how far its flowers have aged, -, how far the leaves have turned, share of the flowers that are open
-        float id = aE.x, t = clamp(iE.z * 2.2 - id * 1.1, 0., 1.); IC = vec4(0); col.rgb = aC.rgb;
-        if (uv.y > .5) { gone = id >= iE.w; col.rgb *= mix(vec3(1.), vec3(.84, .72, .62), clamp(iE.x * 1.8 - id * .8, 0., 1.)); } else col.rgb = mix(aC.rgb, iC.rgb * (.55 + .5 * dot(aC.rgb, vec3(1.))), t) * (.76 + .48 * iC.w); }
+        float id = aE.x, t = clamp(iE.z * 1.55 - id * .55, 0., 1.); IC = vec4(0); col.rgb = aC.rgb;
+        if (max(uv.x, uv.y) < .25) p.z -= (p.z - iP.z) * .66 * smoothstep(.30, 1., iE.z) * (.55 + .45 * fract(id * 7.7));      // the stalks of a hosta go limp while its leaves turn
+        if (uv.y > .5) { gone = id >= iE.w; col.rgb *= mix(vec3(1.), vec3(.84, .72, .62), clamp(iE.x * 1.8 - id * .8, 0., 1.)); } else { col.rgb = aC.rgb * (.76 + .48 * iC.w); if (id > .998) IC.w = 2.; /* the dark inside of a bush */ else IC = vec4(iC.rgb * (.66 + .30 * fract(id * 5.3)), t); } }      // how each leaf turns, from its rim: gbuffer.frag
     else if (mat < 3 || mat == 10) { gone = !seasonCard(mat, uv, IC, L, keep);
     #ifdef SPRIG
         gone = gone || !close || mat > 2 || (aE.w > .75 && aE.x > keep); uv = aUV; mat = 39; } if (false) {
@@ -151,7 +168,11 @@ void main() {
   #ifndef INST
     vEd = edgeOf(aEd);
   #endif
-    vP = p; vN = n; vUV = uv; vC = vec4(col.rgb, cov); vMat = mat; vE = aE; if (lens >= 0.) vE.x = lens; float pl = place(p, n, mat); gl_Position = seat(p + n * (dot(n, uCam.xyz - p) < 0. ? -4e-5 : 4e-5) * pl, pl);      // a place is .04 mm thick as well: within 5 m of the eye two steps of depth are less than what the map's coordinates are rounded by; stains lie .8 mm before their walls
+    vP = p; vN = n; vUV = uv; vC = vec4(col.rgb, cov); vMat = mat; vE = aE;
+#if defined(INST) && KIND == 1
+    if (mat == PLASTIC) vE.y = left;
+#endif
+    if (lens >= 0.) vE.x = lens; float pl = place(p, n, mat); gl_Position = seat(p + n * (dot(n, uCam.xyz - p) < 0. ? -4e-5 : 4e-5) * pl, pl);      // a place is .04 mm thick as well: within 5 m of the eye two steps of depth are less than what the map's coordinates are rounded by; stains lie .8 mm before their walls
   #ifdef INST
     vL = L; vI = I; vIC = IC;
   #ifdef SPRIG

@@ -11,7 +11,7 @@ import cv2, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import cook_shrub_twigs as s
 from cook_shrub_twigs import V, Z, unit, mix, around, turn, OVAL, OBOVATE, ELLIPTIC, OUT, PX, KEEP
-from cook_near_leaves import CHERRY, LINDEN, OAK, POINTED, PLOBE as LOBE, NLOBE, MLOBE
+from cook_near_leaves import CHERRY, LINDEN, OAK, POINTED, TOOTHED as LOBE, OAKLOBE, NLOBE, MLOBE
 FAN = lambda u: np.where(u < .80, .06 + .94 * (u / .80) ** 1.15, np.sqrt(np.clip(1 - ((u - .80) / .20) ** 2, 0, 1)))
 PICS = ["plane", "jmaple", "maple", "elm", "cherry", "broad", "oak", "linden", "pinnate", "magnolia", "ginkgo"]
 class Twig(s.Twig):
@@ -64,6 +64,11 @@ def simple(pic, seed, size, L0, wide, f, n, reach, step, cols, order=1, spiral=F
             if not inside(t, q + g * L * .55, L): continue
             if stalk > .15: t.wood([p, mix(p, q, .5) + Z * .003, q], .0008, .0007, (.42, .46, .20), True)
             up = Z + e * droop * .9 + V(*r.normal(0, tilt, 3)); W1 = L * r.uniform(*wide); c = tone(r, *cols, u); fo, cu = max(.02, r.normal(fold, .1)), r.normal(curl, .22); t.one(pic, q, g, up - g * float(np.dot(up, g)), L, W1, fo, cu, c)
+            if pic == "oak":      # lobes that point forward, on a narrow blade
+                y = unit(up - g * float(np.dot(up, g))); t.leaf(q, g, y, L, W1 * .34, lambda u: np.interp(u, (0, .1, .5, .72, .84, 1), (.35, .9, .85, .62, 1., 0)), c, None, fo, cu, .1, 0, vein, 0, rough=rough, blot=.04, nu=12, wide=(-1, -.6, -.12, 0, .12, .6, 1))
+                for v0, a1, l1, w1 in ((.05, 1.28, .30, .16), (.24, .92, .49, .20), (.50, .86, .35, .145)):
+                    for m in (-1, 1): e1 = turn(g, y, m * a1); l1_ = L * l1 * (.5 + .5 * W1 / L / .76) * r.uniform(.92, 1.06); t.leaf(q + g * L * (v0 + (.02 if m > 0 else 0)) - y * L * cu * v0 * v0 * .5, unit(e1 + y * fo * .8 - y * cu * .5 * v0), y, l1_, L * w1, OAKLOBE, c, None, .06, cu * .7, .05, 0, vein, 3, rough=rough, blot=.02, nu=14, wide=(-1, -.5, -.1, .1, .5, 1))
+                continue
             t.leaf(q, g, up, L, W1, f, c, None, fo, cu, .1, r.normal(0, .3), vein, veins, rough=rough, blot=.04, nu=10 if f is not OAK else 22, wide=(-1, -.6, -.12, 0, .12, .6, 1))
     return t
 def locust(seed, size=.60):
