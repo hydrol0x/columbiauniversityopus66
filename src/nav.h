@@ -1,7 +1,7 @@
 // Where people can walk: a map of half-metre squares, on one or two storeys, and a net of ways laid over it. Made by `morningside --nav FILE` from the finished world and kept in assets/world/nav.bin.
 #pragma once
 #include "core.h"
-struct World; struct Player;
+struct World; struct Player; struct SurfTri;
 struct Nav {
     static constexpr float C = .5f, X0 = -640, Y0 = -760; static constexpr int T = 32, TW = 80, TH = 95;      // side of a square; squares to a tile, tiles across and along
     enum Kind : uint8_t { NONE, PAVED, LAWN, CROSS, STAIR, ROAD };      // ROAD: only on the way over a street where no stripes are
@@ -16,7 +16,7 @@ struct Nav {
     bool clear(vec3 a, vec3 b, float room, bool lawn) const;      // can one walk straight from a to b with so much space to either side, without treading on grass?
     int nearest(vec3 p, float r) const;      // node
     bool way(int a, int b, std::vector<vec3>& out, float lawn, uint32_t seed) const;      // from node to node; lawn: how much longer a way over grass feels; seed: everybody finds other ways a little shorter
-    bool load(const std::string& file); bool save(const std::string& file) const; void index();
+    bool load(const std::string& file); bool save(const std::string& file) const; void index(); void bar(const std::vector<SurfTri>& beds);      // nobody walks there: the beds, which maps made before 27 December 2026 took for paving
     std::vector<std::vector<int>> cells;      // nodes by squares of 16 m
 };
 void navBake(World& w, const Player& me, Nav& n);

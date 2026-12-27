@@ -3,7 +3,7 @@
 // passes close before the eye, which looks into the distance. Most drops are small and slow; they come in veils that drift with the wind. Snow: flakes of 2 to 10 mm that swing as they sink.
 // uKind 0 rain, 1 snow, 2 splashes
 uniform int uKind; uniform vec4 uBox; uniform vec3 uGo;      // size of the box in metres; how much each stands for; shutter in seconds; mm of rain an hour; uGo: how the eye moves, m/s
-uniform vec3 uOff[4], uVel[4]; uniform sampler2D uLights; uniform highp usampler2D uLG; uniform mat4 uRainI;
+uniform vec3 uOff[4], uVel[4]; uniform sampler2D uLights; uniform highp usampler2D uLG; uniform mat4 uRainI; uniform sampler2D uSky;
 #include "rainmap.glsl"
 out vec2 vQ; flat out vec4 vC; flat out float vZ; flat out vec3 vR;
 vec3 hash3(float n) { vec3 p = fract(vec3(n) * vec3(.1031, .1030, .0973) + vec3(.11, .37, .73)); p += dot(p, p.yzx + 33.33); return fract((p.xxy + p.yzz) * p.zyx); }
@@ -29,5 +29,6 @@ void main() {
         vec2 dr = p.xy - uVel[1].xy * TIME; float veil = mix(1., .25 + 1.5 * smoothstep(.25, .75, vnoise(dr * .11) * .65 + vnoise(dr * .37 + 9.) * .35), smoothstep(3., 12., vz) * smoothstep(1., 12., uBox.w));      // gusts drive it past in sheets
         vR = vec3(6.28 * k.z, 1.5 + 5. * k.x, .55 * k.y * smoothstep(9., 3., vz)); vC = vec4(sky * (.62 + .35 * k.y) + lampsAt(p), a * edge * veil * mix(.095, .15, smoothstep(2., 10., vz))); }
     else {
-        float mm = mix(.003, .012, k.x * k.x) * uBox.y, w = max(mm, pm * 1.3), a = min(1., 3. * mm * mm / (w * w)); vec4 v = uView * vec4(p, 1.); v.xy += vQ * w * .5 * vec2(1., .8 + .4 * k.y); gl_Position = uVP * vec4(p + (transpose(mat3(uView)) * vec3(vQ * w * .5 * vec2(1., .8 + .4 * k.y), 0.)), 1.); vZ = vz; vC = vec4(sky * .92 + lampsAt(p), a * edge * .92); }
+        float mm = mix(.003, .012, k.x * k.x) * uBox.y, w = max(mm, pm * 1.3), a = min(1., 3. * mm * mm / (w * w)); vec4 v = uView * vec4(p, 1.); v.xy += vQ * w * .5 * vec2(1., .8 + .4 * k.y); gl_Position = uVP * vec4(p + (transpose(mat3(uView)) * vec3(vQ * w * .5 * vec2(1., .8 + .4 * k.y), 0.)), 1.); vZ = vz; vec3 to = normalize(E); vec3 behind = textureLod(uSky, skyUV(normalize(vec3(to.xy, max(to.z, .04)))), 6. + uSkySH[3].w).rgb * mix(1., 1.6, uFogCol.w) * .80;      // ice lets the light through that comes from behind it: before a glowing night sky flakes stood as black dots
+        vC = vec4(mix(sky * .92, max(sky * .92, behind), .75) + lampsAt(p), a * edge * .92); }
 }

@@ -22,10 +22,10 @@ def source(f, d=0):
         if q and d < 4: o += source(q[1], d + 1) + ['#line %d "%s"' % (i + 1, f)]
         else: o.append(l)
     return o
-JOBS = [('soak.frag', ''), ('washing.frag', ''), ('washed.frag', ''), ('gear.frag', ''), ('gbuffer.frag', '#define SURFACE\n#define KIND 0\n#define DMIN 0\n')] + [('gbuffer.frag', '#define SURFACE\n#define INST\n#define DMIN 0\n#define KIND %d\n' % k) for k in range(4)] + [('sprig.frag', '#define INST\n#define SPRIG\n#define KIND 2\n'), ('glass.frag', '#define KIND 0\n'), ('mirror.frag', ''), ('light.frag', ''), ('post.frag', ''), ('grass.frag', '#define SURFACE\n'), ('cover.frag', '#define SURFACE\n'), ('person.frag', '#define SURFACE\n'), ('water.frag', ''), ('clouds.frag', ''), ('print.frag', '#define SURFACE\n'), ('lying.frag', ''), ('lying.frag', '#define PRINTS\n')]
+JOBS = [(f + e, d) for f, w in (('hairs', ('', '#define CARDS\n')), ('face', ('', '#define SHADOW\n', '#define SHADOW\n#define HAIR\n'))) for d in w for e in ('.vert', '.frag')] + [('soak.frag', ''), ('washing.frag', ''), ('washed.frag', ''), ('gear.frag', ''), ('gbuffer.frag', '#define SURFACE\n#define KIND 0\n#define DMIN 0\n')] + [('gbuffer.frag', '#define SURFACE\n#define INST\n#define DMIN 0\n#define KIND %d\n' % k) for k in range(4)] + [('sprig.frag', '#define INST\n#define SPRIG\n#define KIND 2\n'), ('glass.frag', '#define KIND 0\n'), ('mirror.frag', ''), ('light.frag', ''), ('post.frag', ''), ('grass.frag', '#define SURFACE\n'), ('cover.frag', '#define SURFACE\n'), ('person.frag', '#define SURFACE\n'), ('water.frag', ''), ('clouds.frag', ''), ('print.frag', '#define SURFACE\n'), ('lying.frag', ''), ('lying.frag', '#define PRINTS\n')]
 def one(j):
     f, d = j; t = '#version 410 core\n#define WEB 0\n#extension GL_GOOGLE_cpp_style_line_directive : enable\n' + d + ids + '\n'.join(source('frame.glsl') + source(f)) + '\n'
-    with tempfile.NamedTemporaryFile('w', suffix='.frag', delete=False) as q: q.write(t)
+    with tempfile.NamedTemporaryFile('w', suffix=os.path.splitext(f)[1], delete=False) as q: q.write(t)
     r = subprocess.run([gl, q.name], capture_output=True, text=True); os.unlink(q.name); return [l for l in r.stdout.split('\n') if l.startswith('ERROR')][:4], f, d.replace('#define ', '').replace('\n', ' ')
 bad = 0
 with ThreadPoolExecutor(3) as p:

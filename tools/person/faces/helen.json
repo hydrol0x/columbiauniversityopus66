@@ -1,0 +1,77 @@
+{
+ "about": "woman, 54, made by more_heads.py",
+ "seed": 9304,
+ "age": 54,
+ "weight": 0.27,
+ "asymmetry": 0.56,
+ "shape": {
+  "face_long": 1.2,
+  "chin_long": 0.14,
+  "head_wide": -0.15,
+  "jaw_wide": -0.8,
+  "cheekbones": -0.71,
+  "forehead_high": -0.52,
+  "head_deep": 0.01,
+  "brow_ridge": -0.84,
+  "forehead_steep": 0.18,
+  "nose_long": -1.38,
+  "nose_wide": -1.24,
+  "nose_out": -1.99,
+  "nose_root": 0.95,
+  "nose_hump": -0.41,
+  "nose_up": 0.28,
+  "eyes_apart": -0.32,
+  "eye_long": 0.71,
+  "eye_open": -1.09,
+  "eye_tilt": 0.33,
+  "eye_deep": -0.01,
+  "brow_high": -0.61,
+  "mouth_wide": -0.68,
+  "lip_up": 0.81,
+  "lip_low": -0.27,
+  "lips_out": 0.68,
+  "philtrum": -0.71,
+  "chin_out": -0.09,
+  "chin_wide": -0.67,
+  "ear_big": -0.5,
+  "ears_out": -0.21,
+  "neck_wide": -1.13
+ },
+ "skin": {
+  "from": "middleage_caucasian_female",
+  "tone": 1.4,
+  "undertone": -0.14,
+  "flush": 1.1,
+  "own": 0.3,
+  "freckles": 0,
+  "moles": 7,
+  "spots": 1,
+  "shine": 0.27
+ },
+ "eyes": {
+  "colour": "grey",
+  "droop": [
+   2.8,
+   2.3
+  ]
+ },
+ "brows": {
+  "colour": "greying",
+  "wide": 0.78,
+  "dense": 0.68,
+  "arch": -0.02,
+  "high": 0.05
+ },
+ "hair": {
+  "style": "straight",
+  "end": 1.5,
+  "part": -0.018,
+  "gap": 0.0017,
+  "length": 0.3999999999999999,
+  "mm": 3,
+  "colour": "grey",
+  "recede": -0.9
+ },
+ "lashes": 1.04,
+ "tired": 0.49
+}

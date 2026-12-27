@@ -1,0 +1,7 @@
+# the heads that people of the crowd wear: name, sex, age. Each body gets one of its own sex and, if there is one, of its time of life (from 45 on: older)
+tobin man 21
+samira woman 24
+jiwon woman 23
+kwame man 23
+rosa woman 61
+arjun man 28

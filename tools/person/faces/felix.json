@@ -1,0 +1,78 @@
+{
+ "about": "man, 20, made by more_heads.py",
+ "seed": 9372,
+ "age": 20,
+ "weight": -0.96,
+ "asymmetry": 0.54,
+ "shape": {
+  "face_long": 0.35,
+  "chin_long": 1.15,
+  "head_wide": 1.11,
+  "jaw_wide": 1.18,
+  "cheekbones": -1.51,
+  "forehead_high": 0.05,
+  "head_deep": 0.28,
+  "brow_ridge": 0.8,
+  "forehead_steep": 0.59,
+  "nose_long": 0.54,
+  "nose_wide": 0.52,
+  "nose_out": 1.05,
+  "nose_root": -1.17,
+  "nose_hump": -1.09,
+  "nose_up": 1.21,
+  "eyes_apart": -0.66,
+  "eye_long": -0.11,
+  "eye_open": -0.99,
+  "eye_tilt": 0.41,
+  "eye_deep": -0.94,
+  "brow_high": -0.71,
+  "mouth_wide": -1.38,
+  "lip_up": -0.17,
+  "lip_low": -0.63,
+  "lips_out": 0.13,
+  "philtrum": -0.55,
+  "chin_out": 0.08,
+  "chin_wide": -0.24,
+  "ear_big": 1.58,
+  "ears_out": -0.65,
+  "neck_wide": 0.48
+ },
+ "skin": {
+  "from": "young_caucasian_male",
+  "tone": 0.9,
+  "undertone": 0.06,
+  "flush": 1.09,
+  "own": 0.3,
+  "freckles": 0,
+  "moles": 5,
+  "spots": 3,
+  "shine": 0.39
+ },
+ "eyes": {
+  "colour": "blue",
+  "droop": [
+   1.4,
+   0.3
+  ]
+ },
+ "brows": {
+  "colour": "light",
+  "wide": 1.05,
+  "dense": 0.82,
+  "arch": 0.44,
+  "high": 0.28
+ },
+ "hair": {
+  "style": "swept",
+  "length": 0.09,
+  "mm": 3,
+  "colour": "light",
+  "recede": 2.1
+ },
+ "lashes": 0.81,
+ "tired": 0.25,
+ "facial_hair": {
+  "stubble": 0.17,
+  "mm": 0.8
+ }
+}

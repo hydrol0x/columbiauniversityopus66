@@ -1,6 +1,7 @@
 #include "drone.h"
 #include "board.h"
 #include "pogo.h"
+#include "sled.h"
 #include "player.h"
 #include "render.h"
 #include "things.h"
@@ -97,6 +98,6 @@ int test() {
 namespace gear {
 bool line(const std::string& l, const std::function<float(float, float)>& ground) {
     if (l.compare(0, 4, "gear")) return false; char n[32] = ""; vec3 p; float y = 0, t = 0, r = 0, s = 0; const int got = sscanf(l.c_str() + 4, "%31s %f %f %f %f %f %f %f", n, &p.x, &p.y, &p.z, &y, &t, &r, &s); if (got < 1) { gGear.clear(); return true; } if (got < 4) return false;
-    if (p.z < 10) p.z += ground(p.x, p.y); if (!strcmp(n, "drone")) drone::place(p, facing(y * PI / 180, t * PI / 180, r * PI / 180), s); else if (!strcmp(n, "pogo")) pogo::place(p, facing(y * PI / 180, t * PI / 180, r * PI / 180)); else if (!strcmp(n, "board")) board::place(p, facing(y * PI / 180, t * PI / 180, r * PI / 180)); else fprintf(stderr, "gear: no %s\n", n); return true;
+    if (p.z < 10) p.z += ground(p.x, p.y); if (!strcmp(n, "drone")) drone::place(p, facing(y * PI / 180, t * PI / 180, r * PI / 180), s); else if (!strcmp(n, "pogo")) pogo::place(p, facing(y * PI / 180, t * PI / 180, r * PI / 180)); else if (!strcmp(n, "board")) board::place(p, facing(y * PI / 180, t * PI / 180, r * PI / 180)); else if (!strcmp(n, "sled")) sled::place(p, facing(y * PI / 180, t * PI / 180, r * PI / 180)); else fprintf(stderr, "gear: no %s\n", n); return true;
 }
 }

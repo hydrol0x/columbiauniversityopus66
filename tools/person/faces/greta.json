@@ -1,0 +1,73 @@
+{
+ "about": "woman, 24, made by more_heads.py",
+ "seed": 9202,
+ "age": 24,
+ "weight": -0.65,
+ "asymmetry": 0.44,
+ "shape": {
+  "face_long": -1.09,
+  "chin_long": -0.4,
+  "head_wide": -0.35,
+  "jaw_wide": -1.81,
+  "cheekbones": 1.62,
+  "forehead_high": -0.16,
+  "head_deep": 0.28,
+  "brow_ridge": -0.5,
+  "forehead_steep": -0.11,
+  "nose_long": -1.8,
+  "nose_wide": 0.4,
+  "nose_out": -0.29,
+  "nose_root": -1.81,
+  "nose_hump": -0.44,
+  "nose_up": 0.56,
+  "eyes_apart": -0.42,
+  "eye_long": -0.17,
+  "eye_open": 0.43,
+  "eye_tilt": -0.42,
+  "eye_deep": -0.84,
+  "brow_high": 0.46,
+  "mouth_wide": 0.2,
+  "lip_up": 0.36,
+  "lip_low": -0.65,
+  "lips_out": 0.18,
+  "philtrum": 0.14,
+  "chin_out": 0.8,
+  "chin_wide": -1.01,
+  "ear_big": 0.03,
+  "ears_out": -0.0,
+  "neck_wide": -1.57
+ },
+ "skin": {
+  "from": "young_caucasian_female",
+  "tone": 0.6,
+  "undertone": 0.39,
+  "flush": 0.98,
+  "own": 0.3,
+  "freckles": 0.3,
+  "moles": 6,
+  "spots": 2,
+  "shine": 0.48
+ },
+ "eyes": {
+  "colour": "green",
+  "droop": [
+   0.7,
+   0.7
+  ]
+ },
+ "brows": {
+  "colour": "light",
+  "wide": 0.77,
+  "dense": 0.8,
+  "arch": 0.46,
+  "high": 0.62
+ },
+ "hair": {
+  "style": "tail",
+  "mm": 3,
+  "colour": "red",
+  "recede": -0.1
+ },
+ "lashes": 0.93,
+ "tired": 0.22
+}

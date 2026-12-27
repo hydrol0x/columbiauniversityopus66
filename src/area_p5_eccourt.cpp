@@ -23,7 +23,7 @@ void slabs(World& w) {
     auto hidden = [&](float a, float b, float c, float d) { const vec2 q[4] = {{a, c}, {b, c}, {b, d}, {a, d}}; for (auto& p : B) { bool all = true; for (vec2 e : q) all = all && inside(p, e); if (all) return true; } for (float y : {-8.f, 3.6f, 15.f, 26.7f}) if (c > y - 1.98f && d < y + 1.98f && (b < 251.68f || a > 262.32f)) return true; return false; };
     for (int i = 0; i < nx; i++) { const float a = X0 + dx * i, b = a + dx; for (int j = 0; j < 57; j++) { float c = YA + dy * (j - .5f * (i & 1)), d = c + dy; c = std::max(c, YA); d = std::min(d, YB); if (d - c < .06f) continue;
         if (a < LE - .3f) { bool in = false; for (auto& q : BAY) if (d > q[0] + .02f && c < q[1] - .02f) { c = std::max(c, q[0]); d = std::min(d, q[1]); in = true; break; } if (!in || d - c < .03f) continue; }
-        if (hidden(a, b, c, d)) continue; const int h = i * 71 + j; m.tint = mas::vary({177, 158, 167}, uint32_t(h * 13 + 7), .10f); const float z = F + .0015f * (hashf(h, 5) - .5f); m.quad({a + g, c + g, z}, {b - g, c + g, z}, {b - g, d - g, z}, {a + g, d - g, z}, M_PRECAST); } }
+        if (hidden(a, b, c, d)) continue; const int h = i * 71 + j; m.tint = mas::vary({177, 158, 167}, uint32_t(h * 13 + 7), .10f); const float z = F + .0035f + .0015f * (hashf(h, 5) - .5f); m.quad({a + g, c + g, z}, {b - g, c + g, z}, {b - g, d - g, z}, {a + g, d - g, z}, M_PRECAST); } }
     m.tint = {};
 }
 Tint tile(Tint t) { auto f = [](uint8_t c, float a) { return uint8_t(clampf(255 * std::pow(std::pow(c / 255.f, 2.2f) / a, 1 / 2.2f), 0, 255)); }; return {f(t.r, .1236f), f(t.g, .0519f), f(t.b, .0438f)}; }      // as tileTint in b_eastcampus.cpp

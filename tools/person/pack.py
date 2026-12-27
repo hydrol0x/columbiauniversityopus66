@@ -79,7 +79,7 @@ def write(path, joints, parts, sole=.022):
             print('%-10s layer %d %-7s %s triangles' % (name, layer, kind, [len(t) for _, t in out]))
     os.replace(path + '.new', path)
 def beneath(l, bag, joints, skin=None, deep=.020):
-    """cloth under the straps of the bag is pressed until it lies two millimetres beneath them, and is darker beside them; else it comes through their edges. l, bag: Lods"""
+    """cloth under the straps of the bag is pressed until it lies two millimetres beneath them; else it comes through their edges. It used to be made darker there, too, and whoever went without the bag had two grey bands on the chest, which looked like dirt on white. l, bag: Lods"""
     from scipy.spatial import cKDTree
     k = bag.w[:, ID['bag']] < .75; t = bag.tri[k[bag.tri].all(1)]; t = t[bag.v[t][:, :, 2].min(1) > 1.12]
     if not len(t): return 0
@@ -89,7 +89,7 @@ def beneath(l, bag, joints, skin=None, deep=.020):
         if m.any(): push[i] = np.clip(.002 - h[m].min(), 0, deep)
         near[i] = np.clip(1.4 - side.min() / .012, 0, 1) if h[np.argmin(side)] > -.03 else 0
     if skin is not None: e, j = cKDTree(skin.v).query(l.v); push = np.where(e < .05, np.minimum(push, np.clip(((l.v - skin.v[j]) * skin.n[j]).sum(1) - .004, 0, deep)), push)      # not into the shoulder
-    vec = -n * push[:, None]; o = np.nonzero(outer)[0]; e, j = cKDTree(l.v[o]).query(l.v); inner = ~outer & (e < .012); vec[inner] = vec[o[j[inner]]]; near[inner] = near[o[j[inner]]]; pl = places(l.v); l.v = l.v + together(*pl, vec); s = l.shade if l.shade is not None else np.ones(len(l.v)); l.shade = s * (1 - .38 * near); l.n = normals(l.v, l.tri); return int((push > 0).sum())
+    vec = -n * push[:, None]; o = np.nonzero(outer)[0]; e, j = cKDTree(l.v[o]).query(l.v); inner = ~outer & (e < .012); vec[inner] = vec[o[j[inner]]]; near[inner] = near[o[j[inner]]]; pl = places(l.v); l.v = l.v + together(*pl, vec); l.n = normals(l.v, l.tri); return int((push > 0).sum())
 def above(bag, l, joints):
     """and where the shoulder lets the cloth go no deeper the strap is lifted, both sides of it alike. bag, l: Lods"""
     from scipy.spatial import cKDTree

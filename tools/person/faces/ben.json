@@ -1,0 +1,79 @@
+{
+ "about": "man, 25, made by more_heads.py",
+ "seed": 9474,
+ "age": 25,
+ "weight": -0.04,
+ "asymmetry": 0.53,
+ "shape": {
+  "face_long": -0.77,
+  "chin_long": -0.06,
+  "head_wide": 0.06,
+  "jaw_wide": 0.89,
+  "cheekbones": 2.03,
+  "forehead_high": -0.59,
+  "head_deep": -0.61,
+  "brow_ridge": 0.36,
+  "forehead_steep": -0.12,
+  "nose_long": 0.01,
+  "nose_wide": -0.21,
+  "nose_out": -0.26,
+  "nose_root": -0.56,
+  "nose_hump": 0.81,
+  "nose_up": 0.03,
+  "eyes_apart": 1.39,
+  "eye_long": 0.46,
+  "eye_open": -0.01,
+  "eye_tilt": 0.69,
+  "eye_deep": -0.14,
+  "brow_high": -1.54,
+  "mouth_wide": -1.1,
+  "lip_up": -0.72,
+  "lip_low": -0.1,
+  "lips_out": 0.12,
+  "philtrum": 1.04,
+  "chin_out": -0.41,
+  "chin_wide": 1.45,
+  "ear_big": 0.86,
+  "ears_out": -0.25,
+  "neck_wide": 0.59
+ },
+ "skin": {
+  "from": "toigo_light_skin_male_freckles",
+  "tone": 1.1,
+  "undertone": 0.14,
+  "flush": 1.04,
+  "own": 0.3,
+  "freckles": 0.3,
+  "moles": 1,
+  "spots": 2,
+  "shine": 0.26
+ },
+ "eyes": {
+  "colour": "hazel",
+  "droop": [
+   1.5,
+   1.4
+  ]
+ },
+ "brows": {
+  "colour": "light",
+  "wide": 1.12,
+  "dense": 0.88,
+  "arch": -0.38,
+  "high": -0.42
+ },
+ "hair": {
+  "style": "swept",
+  "length": 0.06,
+  "mm": 3,
+  "colour": "red",
+  "recede": 2.6
+ },
+ "lashes": 0.82,
+ "tired": 0.27,
+ "facial_hair": {
+  "stubble": 0.75,
+  "mm": 0.8,
+  "beard": 0.01
+ }
+}

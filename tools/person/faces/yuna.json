@@ -1,0 +1,103 @@
+{
+ "about": "woman, 20, made by more_heads.py",
+ "seed": 9134,
+ "age": 20,
+ "weight": 0.43,
+ "asymmetry": 0.8,
+ "shape": {
+  "face_long": -0.01,
+  "chin_long": -0.38,
+  "head_wide": -0.43,
+  "jaw_wide": -1.12,
+  "cheekbones": 0.63,
+  "forehead_high": 1.21,
+  "head_deep": -2.2,
+  "brow_ridge": -1.93,
+  "forehead_steep": -0.44,
+  "nose_long": -0.36,
+  "nose_wide": 0.42,
+  "nose_out": -1.66,
+  "nose_root": -0.62,
+  "nose_hump": -0.61,
+  "nose_up": -0.1,
+  "eyes_apart": 1.02,
+  "eye_long": -0.1,
+  "eye_open": -0.36,
+  "eye_tilt": 1.61,
+  "eye_deep": -0.43,
+  "brow_high": -1.42,
+  "mouth_wide": 0.05,
+  "lip_up": -0.4,
+  "lip_low": -0.39,
+  "lips_out": -1.03,
+  "philtrum": -0.16,
+  "chin_out": 0.2,
+  "chin_wide": -1.66,
+  "ear_big": -0.64,
+  "ears_out": -0.4,
+  "neck_wide": -0.22
+ },
+ "skin": {
+  "from": "young_asian_female",
+  "tone": 1.6,
+  "undertone": 0.01,
+  "flush": 1.07,
+  "own": 0.3,
+  "freckles": 0,
+  "moles": 3,
+  "spots": 2,
+  "shine": 0.22,
+  "heal": [
+   [
+    668,
+    1412,
+    30,
+    26,
+    0,
+    1
+   ],
+   [
+    692,
+    1382,
+    34,
+    34,
+    0,
+    0.95
+   ],
+   [
+    1362,
+    1384,
+    38,
+    30,
+    0,
+    0.95
+   ]
+  ]
+ },
+ "eyes": {
+  "colour": "dark",
+  "droop": [
+   0.4,
+   1.8
+  ]
+ },
+ "brows": {
+  "colour": "black",
+  "wide": 0.89,
+  "dense": 1.02,
+  "arch": 0.75,
+  "high": -0.17
+ },
+ "hair": {
+  "style": "straight",
+  "end": 1.49,
+  "part": -0.024,
+  "gap": 0.0017,
+  "length": 0.4099999999999999,
+  "mm": 3,
+  "colour": "black",
+  "recede": -0.2
+ },
+ "lashes": 0.91,
+ "tired": 0.14
+}

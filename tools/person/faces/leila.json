@@ -1,0 +1,73 @@
+{
+ "about": "woman, 25, made by more_heads.py",
+ "seed": 9185,
+ "age": 25,
+ "weight": 0.6,
+ "asymmetry": 0.51,
+ "shape": {
+  "face_long": 1.08,
+  "chin_long": 0.64,
+  "head_wide": 0.46,
+  "jaw_wide": 0.06,
+  "cheekbones": -0.95,
+  "forehead_high": 0.25,
+  "head_deep": -1.12,
+  "brow_ridge": 0.79,
+  "forehead_steep": -0.11,
+  "nose_long": 0.99,
+  "nose_wide": -0.15,
+  "nose_out": 0.76,
+  "nose_root": -1.91,
+  "nose_hump": 1.5,
+  "nose_up": -0.23,
+  "eyes_apart": 0.4,
+  "eye_long": -0.9,
+  "eye_open": -1.23,
+  "eye_tilt": -0.44,
+  "eye_deep": -0.19,
+  "brow_high": -0.2,
+  "mouth_wide": 0.22,
+  "lip_up": 1.4,
+  "lip_low": 1.56,
+  "lips_out": -1.42,
+  "philtrum": 0.5,
+  "chin_out": 0.95,
+  "chin_wide": -1.03,
+  "ear_big": -0.11,
+  "ears_out": 0.39,
+  "neck_wide": -1.61
+ },
+ "skin": {
+  "from": "onlytheghosts_young_eurasian_female",
+  "tone": 4.4,
+  "undertone": -0.22,
+  "flush": 1.05,
+  "own": 0.3,
+  "freckles": 0,
+  "moles": 7,
+  "spots": 2,
+  "shine": 0.43
+ },
+ "eyes": {
+  "colour": "hazel",
+  "droop": [
+   1.1,
+   0.3
+  ]
+ },
+ "brows": {
+  "colour": "black",
+  "wide": 1.02,
+  "dense": 0.74,
+  "arch": -0.02,
+  "high": 0.56
+ },
+ "hair": {
+  "style": "tail",
+  "mm": 3,
+  "colour": "black",
+  "recede": -1.6
+ },
+ "lashes": 1.14,
+ "tired": 0.16
+}

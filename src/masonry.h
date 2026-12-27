@@ -15,7 +15,7 @@
 #include "world.h"
 #include <cfloat>
 Tint stoneTint(vec3 albedo);      // stonework.cpp
-void laidBlock(MeshBuilder& b, float L, float run, float z, float rise, vec3 alb, int seed, Mat m, bool first, bool last);
+void laidBlock(MeshBuilder& b, float L, float run, float z, float rise, vec3 alb, int seed, Mat m, bool first, bool last, bool faces = false);      // faces: close the free ends down to the foot
 namespace mas {
 struct Sheet { float pair, course, joint; int kind; float st, hd; };         // one brick sheet: length of a pair (Flemish) or a brick, course height, joint, bond 1 Flemish 2 running 3 common; stretcher and header with their joint
 inline Sheet sheet(Mat m) { const MatDef& d = kMat[m]; float bx = kBond[d.layer][0], by = kBond[d.layer][1]; if (bx <= 0) return {.3f, .3f, .005f, 0, .3f, .3f}; int k = int(by / 100); float p = d.scale / bx; return {p, d.scale / (by - k * 100), .008f, k, k == 1 ? p * 2 / 3 : p, k == 1 ? p / 3 : p / 2}; }

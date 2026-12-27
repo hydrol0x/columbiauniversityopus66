@@ -3,6 +3,7 @@
 #include <queue>
 #include "markings.h"
 #include "player.h"
+#include "world.h"
 bool packWrite(const std::string& path, const std::vector<uint8_t>& raw, int stride); bool packRead(const std::string& path, std::vector<uint8_t>& raw);
 static const int DX[8] = {1, 0, -1, 0, 1, -1, -1, 1}, DY[8] = {0, 1, 0, -1, 1, 1, -1, -1};
 bool Nav::clear(vec3 a, vec3 b, float room, bool lawn) const {
@@ -14,7 +15,17 @@ float Nav::height(vec3 p) const {
     const float u = (p.x - X0) / C - .5f, v = (p.y - Y0) / C - .5f; const int i = int(std::floor(u)), j = int(std::floor(v)); const float a = u - i, b = v - j; float s = 0, w = 0;
     for (int k = 0; k < 4; k++) { const float q = (k & 1 ? a : 1 - a) * (k & 2 ? b : 1 - b); const Cell* c = under({X0 + (i + (k & 1) + .5f) * C, Y0 + (j + (k >> 1) + .5f) * C, p.z}, .6f); if (c) { s += q * c->h(); w += q; } } return w > 1e-4f ? s / w : p.z;
 }
-void Nav::index() { cells.assign(80 * 95, {}); for (size_t k = 0; k < nodes.size(); k++) cells[size_t(int((nodes[k].p.y - Y0) / 16) * 80 + int((nodes[k].p.x - X0) / 16))].push_back(int(k)); }
+void Nav::bar(const std::vector<SurfTri>& beds) {
+    std::vector<uint8_t> in(size_t(T * TW) * T * TH); for (auto& t : beds) { const int i0 = std::max(0, ix(std::min({t.a.x, t.b.x, t.c.x}))), i1 = std::min(T * TW - 1, ix(std::max({t.a.x, t.b.x, t.c.x}))), j0 = std::max(0, iy(std::min({t.a.y, t.b.y, t.c.y}))), j1 = std::min(T * TH - 1, iy(std::max({t.a.y, t.b.y, t.c.y})));
+        for (int j = j0; j <= j1; j++) for (int i = i0; i <= i1; i++) { const vec2 p{X0 + (i + .5f) * C, Y0 + (j + .5f) * C}; auto s = [&](vec3 a, vec3 b) { return (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x); }; const float a = s(t.a, t.b), b = s(t.b, t.c), c = s(t.c, t.a); if (!((a >= 0 && b >= 0 && c >= 0) || (a <= 0 && b <= 0 && c <= 0))) continue;
+            const float z = (t.a.z + t.b.z + t.c.z) / 3; for (int k = 0; k < 2; k++) if (Cell* q = const_cast<Cell*>(at(i, j, k)); q && std::fabs(q->h() - z) < .8f) q->kind = NONE, in[size_t(j) * T * TW + i] = 1; } }
+    const auto bed = [&](vec3 p) { const int i = ix(p.x), j = iy(p.y); return i >= 0 && j >= 0 && i < T * TW && j < T * TH && in[size_t(j) * T * TW + i] && !under(p, .8f); }; for (auto& n : nodes) if (bed(n.p)) n.kind = NONE;
+    for (auto& n : nodes) for (int l = n.first; l < n.first + n.count; l++) { Link& s = links[size_t(l)]; const vec3 d = nodes[size_t(s.to)].p - n.p; const int m = std::max(1, int(length(d) / .4f)); bool hit = n.kind == NONE || nodes[size_t(s.to)].kind == NONE; for (int k = 1; k < m && !hit; k++) hit = bed(n.p + d * (float(k) / m)); if (hit) s.cost = 1e9f; }
+    // what is left within a bed, round a tree for instance, is an island: nobody gets there, and nobody shall stand there
+    std::vector<int> part(nodes.size(), -1); int isles = 0; for (size_t k = 0; k < nodes.size(); k++) if (part[k] < 0 && nodes[k].kind != NONE) { std::vector<int> g{int(k)}; part[k] = int(k); bool cut = false; for (size_t q = 0; q < g.size(); q++) { const Node& n = nodes[size_t(g[q])]; for (int l = n.first; l < n.first + n.count; l++) { const Link& s = links[size_t(l)]; if (s.cost > 1e8f) cut = true; else if (part[size_t(s.to)] < 0) part[size_t(s.to)] = int(k), g.push_back(s.to); } } if (cut && g.size() < 60) for (int q : g) nodes[size_t(q)].kind = NONE, isles++; }
+    int n = 0; for (auto& q : nodes) n += q.kind == NONE; fprintf(stderr, "map of ways: %d of %zu nodes lie in beds, %d of them on islands\n", n, nodes.size(), isles); index();
+}
+void Nav::index() { cells.assign(80 * 95, {}); for (size_t k = 0; k < nodes.size(); k++) if (nodes[k].kind != NONE) cells[size_t(int((nodes[k].p.y - Y0) / 16) * 80 + int((nodes[k].p.x - X0) / 16))].push_back(int(k)); }
 int Nav::nearest(vec3 p, float r) const {
     const int i = int((p.x - X0) / 16), j = int((p.y - Y0) / 16), n = int(r / 16) + 1; int best = -1; float d = r * r; for (int b = std::max(0, j - n); b <= std::min(94, j + n); b++) for (int a = std::max(0, i - n); a <= std::min(79, i + n); a++) for (int k : cells[size_t(b * 80 + a)]) { vec3 e = nodes[size_t(k)].p - p; e.z *= 3; const float q = dot(e, e); if (q < d) { d = q; best = k; } } return best;
 }
@@ -22,7 +33,7 @@ bool Nav::way(int a, int b, std::vector<vec3>& out, float lawn, uint32_t seed) c
     out.clear(); if (a < 0 || b < 0) return false; static thread_local std::vector<float> g; static thread_local std::vector<int> from, touched; if (g.size() != nodes.size()) { g.assign(nodes.size(), 1e9f); from.assign(nodes.size(), -1); touched.clear(); } for (int k : touched) { g[size_t(k)] = 1e9f; from[size_t(k)] = -1; } touched.clear();
     const vec3 e = nodes[size_t(b)].p; auto far = [&](int k) { const vec3 d = nodes[size_t(k)].p - e; return std::sqrt(d.x * d.x + d.y * d.y) * .92f; }; std::priority_queue<std::pair<float, int>> q; g[size_t(a)] = 0; touched.push_back(a); q.push({-far(a), a}); int left = 60000;
     while (!q.empty() && left--) { const int k = q.top().second; const float f = -q.top().first; q.pop(); if (k == b) break; if (f > g[size_t(k)] + far(k) + 1e-3f) continue; const Node& n = nodes[size_t(k)];
-        for (int l = n.first; l < n.first + n.count; l++) { const Link& s = links[size_t(l)]; const Node& m = nodes[size_t(s.to)]; const float own = .92f + .30f * hashf(s.to, int(seed)), c = g[size_t(k)] + s.cost * own * (n.kind == LAWN || m.kind == LAWN ? lawn : 1); if (c < g[size_t(s.to)]) { if (g[size_t(s.to)] > 1e8f) touched.push_back(s.to); g[size_t(s.to)] = c; from[size_t(s.to)] = k; q.push({-c - far(s.to), s.to}); } } }
+        for (int l = n.first; l < n.first + n.count; l++) { const Link& s = links[size_t(l)]; const Node& m = nodes[size_t(s.to)]; if (s.cost > 1e8f) continue; const float own = .92f + .30f * hashf(s.to, int(seed)), c = g[size_t(k)] + s.cost * own * (n.kind == LAWN || m.kind == LAWN ? lawn : 1); if (c < g[size_t(s.to)]) { if (g[size_t(s.to)] > 1e8f) touched.push_back(s.to); g[size_t(s.to)] = c; from[size_t(s.to)] = k; q.push({-c - far(s.to), s.to}); } } }
     if (from[size_t(b)] < 0 && a != b) return false; for (int k = b; k >= 0; k = from[size_t(k)]) out.push_back(nodes[size_t(k)].p); std::reverse(out.begin(), out.end()); return true;
 }
 bool Nav::save(const std::string& file) const {
@@ -54,7 +65,7 @@ void navBake(World& w, const Player& me, Nav& N) {
     parallelFor(H, [&](int j) { for (int i = 0; i < W; i++) {
         const float x = Nav::X0 + (i + .5f) * Nav::C, y = Nav::Y0 + (j + .5f) * Nav::C; if (std::fabs(x) > 636 || std::fabs(y) > 756) continue; const float top = w.groundZ(x, y) + 9; float z = top; auto& V = G[size_t(j) * W + i];
         for (int k = 0; k < 6 && V.size() < 4; k++) { Bvh::Hit h; if (!col.trace({x, y, z}, {0, 0, -1}, 40, h)) break; const float f = z - h.t; z = f - .02f; if (std::fabs(h.n.z) < .7f) continue; const int m = int(h.id); Raw r; r.z = f;
-            if (m == M_MULCH || m == M_SOIL || m == M_IVY || m == M_LEAFBED || m == M_HEDGE || m == M_WATER || m == M_FWATER || m == M_GLASS || m == M_BANK || m == M_COPPER || m == M_SLATE || m == M_ROOFTAR || m == M_CITYROOF || m == M_CARPAINT || m == M_CARGLASS || m == M_WOOD || m == M_IRON || m == M_BRONZE || m == M_BURLAP || m == M_BARK_PLANE || m == M_BARK_ROUGH || m == 255) continue;
+            if (m == M_MULCH || m == M_SOIL || m == M_IVY || m == M_LITTER /* the soil of the beds */ || m == M_LEAFBED || m == M_HEDGE || m == M_WATER || m == M_FWATER || m == M_GLASS || m == M_BANK || m == M_COPPER || m == M_SLATE || m == M_ROOFTAR || m == M_CITYROOF || m == M_CARPAINT || m == M_CARGLASS || m == M_WOOD || m == M_IRON || m == M_BRONZE || m == M_BURLAP || m == M_BARK_PLANE || m == M_BARK_ROUGH || m == 255) continue;
             Bvh::Hit up; if (col.trace({x, y, f + .25f}, {0, 0, 1}, 1.85f, up)) continue; bool ok = gap(col, {x, y, f + .42f}, .14f) >= .139f; for (float q : {.75f, 1.15f, 1.6f}) ok = ok && gap(col, {x, y, f + q}, .27f) >= .269f; if (!ok || me.shellAt({x, y, f}) || roomAt({x, y, f})) continue;
             const bool st = road[size_t(j) * W + i] && std::fabs(f - w.streetZ(x, y)) < .5f; r.kind = st ? zeb[size_t(j) * W + i] ? Nav::CROSS : Nav::ROAD : m == M_LAWN ? Nav::LAWN : Nav::PAVED; V.push_back(r); }
     } }, 4);

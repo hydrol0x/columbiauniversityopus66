@@ -1,0 +1,74 @@
+{
+ "about": "woman, 22, made by more_heads.py",
+ "seed": 9168,
+ "age": 22,
+ "weight": 0.17,
+ "asymmetry": 0.7,
+ "shape": {
+  "face_long": 0.1,
+  "chin_long": 1.1,
+  "head_wide": 1.43,
+  "jaw_wide": 0.22,
+  "cheekbones": 0.9,
+  "forehead_high": 0.32,
+  "head_deep": -1.08,
+  "brow_ridge": -1.5,
+  "forehead_steep": 0.69,
+  "nose_long": 0.64,
+  "nose_wide": -0.15,
+  "nose_out": -0.37,
+  "nose_root": 1.1,
+  "nose_hump": -0.82,
+  "nose_up": -0.42,
+  "eyes_apart": -1.33,
+  "eye_long": -1.12,
+  "eye_open": 1.03,
+  "eye_tilt": -0.99,
+  "eye_deep": -1.27,
+  "brow_high": 1.51,
+  "mouth_wide": -1.22,
+  "lip_up": 0.6,
+  "lip_low": 1.12,
+  "lips_out": 1.83,
+  "philtrum": -0.61,
+  "chin_out": -0.21,
+  "chin_wide": 0.44,
+  "ear_big": 0.94,
+  "ears_out": 1.38,
+  "neck_wide": -1.02
+ },
+ "skin": {
+  "from": "young_african_female",
+  "tone": 6.8,
+  "undertone": -0.06,
+  "flush": 0.91,
+  "own": 0.15,
+  "freckles": 0,
+  "moles": 3,
+  "spots": 1,
+  "shine": 0.22
+ },
+ "eyes": {
+  "colour": "dark",
+  "droop": [
+   1.7,
+   1.6
+  ]
+ },
+ "brows": {
+  "colour": "black",
+  "wide": 0.83,
+  "dense": 0.7,
+  "arch": -0.45,
+  "high": 0.34
+ },
+ "hair": {
+  "style": "coils",
+  "length": 0.062,
+  "mm": 3,
+  "colour": "black",
+  "recede": -1.7
+ },
+ "lashes": 0.97,
+ "tired": 0.07
+}

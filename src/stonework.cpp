@@ -141,11 +141,15 @@ static void slabRows(MeshBuilder& b, float x0, float y0, float x1, const std::ve
     b.tint = t0;
 }
 // one free-standing block of a step in the builder's present frame: x along it, y up the flight from the nosing at 0, tread at z (mas::stepRow)
-void laidBlock(MeshBuilder& b, float L, float run, float z, float rise, vec3 alb, int seed, Mat m, bool first, bool last) {
+void laidBlock(MeshBuilder& b, float L, float run, float z, float rise, vec3 alb, int seed, Mat m, bool first, bool last, bool faces) {
     Bond B{0, 0, 5, 0, 0, 0, 0, .009f, .007f, .004f, .0015f, 5, 0}; Rng g(uint64_t(seed) * 7919 + 3); b.tint = stoneTint(alb); const size_t v0 = b.v.size(); block(b, 0, L, 0, z, rise, run, 0, B, m, g, true, false, true); b.tint = {};
     // a free end shows stone, no joint: the grain runs on over the arris and down the skirt, 3 cm of stone are counted beyond it
     const size_t n = b.v.size(); size_t M = 0; auto along = [&](size_t v) { const float u = b.v[v].u; return u - 8 * std::floor(u / 8) - 1; }; while (v0 + M < n && along(v0 + M) < 1e-4f) M++; M /= 2; const float A = first ? .03f : 0, len = L + A + (last ? .03f : 0);
-    for (size_t v = v0; v < n; v++) { Vtx& q = b.v[v]; q.u += A + (first && v < v0 + M ? -.02f : last && v >= n - M ? .02f : 0); q.ex[0] = uint8_t(clampf(len / 5.1f * 255 + .5f, 1, 255)); } }
+    for (size_t v = v0; v < n; v++) { Vtx& q = b.v[v]; q.u += A + (first && v < v0 + M ? -.02f : last && v >= n - M ? .02f : 0); q.ex[0] = uint8_t(clampf(len / 5.1f * 255 + .5f, 1, 255)); }
+    // the whole upright face of a free end, where nothing stands behind the skirt: the section filled down to the foot, laid like a riser; its normals differ by a hair, or weather.cpp takes the plain face under a lip for the foot of a ledge
+    for (int e = 0; faces && e < 2; e++) if (e ? last : first) { const End& E = e ? endR : endL; const float d = e ? 1.f : -1.f, id = 8 * std::floor(b.v[v0].u / 8); b.tint = stoneTint(alb); const uint32_t f0 = uint32_t(b.v.size()); const int K = int(E.p.size()) - 1;
+        for (int k = 1; k <= K; k++) for (int r = 0; r < 3; r++) { vec3 p = E.p[size_t(k)]; p.z = mixf(z - rise, p.z, r / 2.f); const uint32_t q = b.vert(p, normalize(vec3{d, .010f * (k & 1 ? 1 : -1), .012f * (r - 1)}), id + 1.03f + std::max(0.f, p.y), clampf(p.z - z, -rise + .004f, -.003f), m); Vtx& x = b.v[q]; x.ex[0] = uint8_t(clampf((run + .06f) / 5.1f * 255 + .5f, 1, 255)); x.ex[1] = b.v[v0].ex[1]; x.ex[3] = b.v[v0].ex[3]; }
+        for (int k = 0; k + 1 < K; k++) for (int r = 0; r < 2; r++) { const uint32_t a = f0 + uint32_t(k * 3 + r), c = a + 3; if (e) b.i.insert(b.i.end(), {a, c, c + 1, a, c + 1, a + 1}); else b.i.insert(b.i.end(), {a, c + 1, c, a, a + 1, c + 1}); } b.tint = {}; } }
 // What lies between the flights: Low's landing and the border of its terrace, the pale strip at the foot of the pink steps;
 // and the block behind Alma Mater, whose sloping cheeks close the steps off on both sides (seconds 232, 240 and 266).
 Tint stoneTint(vec3 albedo) { return {enc(albedo.x), enc(albedo.y), enc(albedo.z)}; }      // the tint that gives M_STEP and M_GRANITE_PALE this colour

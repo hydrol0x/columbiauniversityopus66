@@ -319,7 +319,7 @@ void build(World& w) {
     for (int s = 0; s < 2; s++) { Side r = side(s ? XNR : xF, s ? YNC : YN, s ? PI / 2 : -PI / 2, YN - YNC, {}, {}, nullptr, 35.8f, 0); r.wall(0, YN - YNC, 35.8f, ZE, {}, 0, L, ST, 0, ZF, .48f); }
     // mouldings, all the way round
     const std::vector<vec2> P{{XA, YS}, {XB, YS}, {XB, YM}, {xE, YM}, {xE, YS}, {xD, YS}, {xD, YN}, {xF, YN}, {xF, YNC}, {XNR, YNC}, {XNR, YN}, {XA, YN}};
-    sweep(b, P, {{0, 47.42f}, {.15f, 47.44f}, {.20f, 47.50f}, {.20f, 47.6f}, {-.16f, 47.625f}}, L, ST);
+    sweep(b, P, {{0, 47.42f}, {.15f, 47.44f}, {.20f, 47.50f}, {.20f, 47.6f}, {-.20f, 47.650f}}, L, ST);
     sweep(b, P, {{0, 50.78f}, {.10f, 50.80f}, {.12f, 50.86f}, {.19f, 50.90f}, {.19f, 51.06f}, {.17f, 51.10f}, {-.16f, 51.125f}}, L, ST);
     sweep(b, P, {{0, 67.66f}, {.13f, 67.68f}, {.13f, 67.76f}, {.10f, 67.78f}, {.10f, 68.14f}, {.13f, 68.16f}, {.13f, 68.20f}, {.17f, 68.24f}, {.24f, 68.34f}, {.33f, 68.40f}, {.36f, 68.44f}, {.36f, 68.62f}, {.30f, 68.70f}, {.16f, 68.76f}, {-.16f, 68.91f}}, L, ST);
     sweep(b, P, {{0, 75.18f}, {.11f, 75.20f}, {.11f, 75.28f}, {.09f, 75.30f}, {.09f, 75.52f}, {.13f, 75.56f}, {.18f, 75.60f}, {.18f, 75.68f}, {.14f, 75.71f}, {-.16f, 75.725f}}, L, ST);

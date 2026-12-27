@@ -5,6 +5,7 @@
 #include <vector>
 // Somebody treads: the middle of the sole, where the shoe points (radians), 0 the left foot, 1 the right one (and two bits more, 2 and 4, for another pattern of sole), how hard (1 walking, more for running and landing). For passers-by and other players too; does nothing without snow or far from the eye. Gives a number for snowLift(), -1: no print.
 int snowStep(vec3 at, float yaw, int foot, float weight);
+void snowGroove(vec3 mid, float yaw, float length, float width);      // something was drawn over the snow, a runner: a groove as long as that
 void snowLift(int print, float toward);            // that foot leaves again, this way (radians): in deep snow the toe drags out a furrow
 float snowUnder(float x, float y, float ground);    // how high over the ground a shoe comes to stand there: snow that is pressed together under it. 0 on paving and in thin snow
 float snowSink(float x, float y, float ground);     // and how far it goes in for that, from the untouched top
