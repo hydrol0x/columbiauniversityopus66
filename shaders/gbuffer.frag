@@ -237,7 +237,7 @@ void slopeGrass(float g, float hgt, float dist, vec3 V, vec3 gN, inout vec3 alb,
     vec2 p = vP.xy; float tr = lawnEdge(p).y; if (tr > .2) { tr = smoothstep(.45, .85, tr + .40 * (vnoise(p * 3.1) - .5)) * smoothstep(.5, .7, gN.z); g *= 1. - tr; alb = mix(alb, SOIL * (1.25 + .5 * vnoise(p * 7.7)), .88 * tr); }      // a trodden side path
     g *= smoothstep(.48, .70, gN.z); float n = vnoise(p * .83 + 5.) * .40 + vnoise(p * 2.9 + 31.) * .34 + vnoise(p * 11.3) * .26, k = smoothstep(.0, .22, g * mix(.80, 1.15, GRASSY) - .10 - n * .62); if (k < .01) return;
     vec4 c = texture(uAlb, vec3(p * .59, 16.)); Turf T = turf(p, vec2(2., .30)); float L = clamp(c.g / .098, .3, 2.2), old = c.r / max(c.g, 1e-3) - .80;
-    vec3 a = mix(T.live * vec3(.96, .90, .94), T.straw * .84, sat(T.dry * .72 + .08 + .22 * old)) * pow(L, .55) * (1. + .34 * (vnoise(p * 7.3) - .5)); a = mix(a, SOIL * (.55 + .5 * L), T.bare * .6); alb = mix(alb, a, k * .94); ao = min(1., ao / mix(1., .45 + .55 * smoothstep(.05, .75, hgt), k * smoothstep(45., 22., dist))) /* the hollows between the leaves are full of grass */; sunVis = mix(sunVis, .88 * canopySun(V, gN), k);
+    vec3 a = mix(T.live * vec3(.96, .90, .94), T.straw * .84, sat(T.dry * .72 + .08 + .22 * old)) * pow(L, .55) * (1. + .34 * (vnoise(p * 7.3) - .5)); a = mix(a, SOIL * (.55 + .5 * L), T.bare * .6) * mix(.45, 1., GRASSY) /* flattened and full of shade in winter, no brighter than the mown grass beside it */; alb = mix(alb, a, k * .94); ao = min(1., ao / mix(1., .45 + .55 * smoothstep(.05, .75, hgt), k * smoothstep(45., 22., dist))) /* the hollows between the leaves are full of grass */; sunVis = mix(sunVis, .88 * canopySun(V, gN), k);
 }
 // A mason starts every course with a whole brick at the corner; the bond as laid by brickPick would end there in slivers. The last brick of a course runs from the first
 // joint at least 5 cm away up to the edge itself, takes the face of a stretcher or a header, whichever fits, and has no mortar on its outer end. Slim piers: whole bricks
@@ -687,7 +687,7 @@ void main() {
             if (ashlar) { vec2 fw = vec2(fwidth(q.x), fwidth(q.y)) + 1e-4, d = abs(jd), jw = vec2(IS(PALEGR) ? .008 : IS(GRANITEM) || IS(PINKGRAN) ? .005 : .0026), cov = clamp((jw - d) / fw + .5, 0., 1.) * min(jw * 2. / fw, 1.); float j = max(cov.x, cov.y); mort = max(mort, j); alb *= mix(vec3(.93, .92, .90), vec3(1.065, 1.07, 1.08), tone); if (IS(BLUEST)) alb *= (.87 + .22 * tone) * (1. - .14 * step(.9, fract(tone * 7.3))); alb *= 1. - (IS(PALEGR) ? .74 : .42) * j; if (jw.x > .003) alb *= .93 + .14 * hash11(tone * 91.); rough = min(1., rough + .1 * j); vec2 nd = sign(jd) * smoothstep(.009, .003, d) * step(fw, vec2(.010)); N = normalize(N + (T * nd.x + B * nd.y) * .35); }
         }
         if (IS(E_SOIL)) alb = mix(alb, textureLod(uAlb, vec3(st, m0.w), 8.).rgb * m0.rgb * tint, .85);      // no chips of wood in it
-        if (IS(E_SOIL)) { float n = vnoise(vP.xy * 43.) * .55 + vnoise(vP.yx * 97. + 5.) * .45, f = smoothstep(18., 6., dist); alb *= mix(1., .50 + 1.0 * n, f); alb = mix(alb, vec3(.26, .24, .22), .7 * f * smoothstep(.64, .78, n)); }      // dry grey crumbs, a pale chip among them
+        if (IS(E_SOIL)) { float n = vnoise(vP.xy * 43.) * .55 + vnoise(vP.yx * 97. + 5.) * .45, f = smoothstep(18., 6., dist); alb *= mix(1., .50 + 1.0 * n, f); float grey = smoothstep(.42, .74, tint.g); alb *= mix(vec3(1.30, 1.02, .78), vec3(1.), grey); alb = mix(alb, mix(alb * 1.7, vec3(.26, .24, .22), grey), (.25 + .45 * grey) * f * smoothstep(mix(.70, .64, grey), .78, n)); }      // dry grey crumbs, a pale chip among them
         closeUp(mat, st / inv, gx / inv, gy / inv, PM, T, B, mort, alb, N, rough);      // detail.glsl
 #if KIND == 0 && !defined(NOWEATHER)
         if (!sunk && weathered(mat) && !(vE.z < .002 && (abs(vE.w - .5) < .1 || IS(MARBLEM)))) {      // not in the rooms behind clear glass
@@ -749,7 +749,7 @@ void main() {
     vec3 dx = dFdx(N), dy = dFdy(N); float var = IS(GLASS) || IS(CURTAIN) || IS(LITROOM) ? 0. : .25 * (dot(dx, dx) + dot(dy, dy)); rough = sqrt(sqrt(sat(rough * rough * rough * rough + min(var, .18)))); 
     if (gWave != vec2(0) && was < .1) rough = was;      // drops and waves on a pane bend what it mirrors, they do not make it dull
 #if KIND == 3
-    bool fold = (uCar == 1 || uCar == 3) && int(vE.w * 255. + .5) == 1;      // dFdx knows only blocks of two by two: along every crease of the steel some blocks went over .25, lost their coat and stood there as a row of pale teeth. mirror.frag spreads its looks over a fold by itself
+    bool fold = uCar > 0 && uCar < 4 && int(vE.w * 255. + .5) == 1;      // dFdx knows only blocks of two by two: along every crease of the steel some blocks went over .25, lost their coat and stood there as a row of pale teeth. mirror.frag spreads its looks over a fold by itself
 #else
     const bool fold = false;
 #endif

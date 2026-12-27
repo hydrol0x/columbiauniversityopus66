@@ -1,5 +1,5 @@
 """The compact SUV: its finished shape (car_suv_shape.npz; our own drawing, metres), what is pressed into the skin, and which panels lie between the curves.
-python3 car_shell_suv.py out.pkl builds it; python3 car_check.py out.pkl suv builds and checks it. Stage 3: shape only, lamps without an inside, no cabin"""
+python3 car_shell_suv.py out.pkl builds it; python3 car_check.py out.pkl suv builds and checks it. car_near.py makes the versions for the game"""
 from car_body import *; from shapely.geometry import LineString
 HUB=(-1.365,1.355); HANDLES=((.105,.975),(.955,.990)); TRACK=(.8000,.8000); RIMS='five'; SHAPE=shape_of('car_suv_shape.npz'); WHEEL=(.362,1.127,1.06)      # height of the axle, wheel against the sedan's: radius, breadth
 MIDY=1.3      # middle of the round views from the front and from the rear
@@ -47,7 +47,7 @@ def panels(S,c,g,only=None):
     pan('bonnet',BODY,[s('bonF'),s('lampT',0,G.t1),s('bonS',0,G.tk),r(c['cowF']),r(c['m_bon'])]); pan('cowl panel',DARK,[s('cowF'),s('bonS',G.tk),r(c['cowl']),r(c['m_cow'])],sink=.004); pan('lamp',LAMP,[s('lampT'),r(c['lampB']),r(c['lampI'])],h=.009,flange=.005)
     pan('wing',BODY,[s('bonS'),s('wsS',0,G.tw),s('foot'),s('door',0,G.td5),s('sillJ'),r(c['archF'],G.ta6,G.ta1),r(c['bumF']),s('lampB',G.tl2),r(c['lampT'],None,G.t1)])
     pan('bumper front',BODY,[s('bonF'),s('lampI'),s('lampB',0,G.tl2),s('bumF'),r(c['archF'],G.ta1,G.tc1),r(c['lowS']),r(c['m_l1']),s('mouthB'),r(c['mouthS']),r(c['mouthT']),r(c['m_mid']),s('grB'),r(c['grS']),r(c['grT']),r(c['m_beam'])],holes=[[s('cornO'),r(c['cornI'])]])
-    pan('chin',DARK,[s('lowS'),r(c['archF'],G.tc1,0),r(c['lowF'],None,G.tsk),r(c['skid']),r(c['m_l2'])]); pan('skid',RIM,[s('skid'),r(c['lowF'],G.tsk,0),r(c['m_sk'])])
+    pan('chin',DARK,[s('lowS'),r(c['archF'],G.tc1,0),r(c['lowF'],None,G.tsk),r(c['skid']),r(c['m_l2'])]); pan('skid',STEEL,[s('skid'),r(c['lowF'],G.tsk,0),r(c['m_sk'])])
     pan('door front',BODY,[s('door',0,G.td7),r(c['pilB'],None,G.tpb),r(c['belt'],G.tbb,0)]); pan('door rear',BODY,[s('door',G.td7,G.td8),r(c['belt'],G.tb8,G.tbb),s('pilB',G.tpb)])
     pan('side',BODY,[r(c['foot']),s('wsS',G.tw),s('roofS'),s('boot',0,G.tg1),r(c['tailT'],G.tt1,0),s('tailB',0,G.t14),r(c['bump']),r(c['archR'],G.ta3,G.ts2),r(c['cladS']),r(c['archF'],G.ts1,G.ta6),r(c['sillJ']),s('door',G.td5,G.td8),r(c['dlo'])],holes=[c['flap']],tight={('bump','archR'):.012}); pan('flap',BODY,[c['flap']],h=.012)
     pan('roof',BODY,[s('head'),s('roofS'),r(c['hedR']),r(c['m_roof'])],h=.014); pan('screen',GLASS,[s('cowl'),s('wsS'),r(c['head']),r(c['m_scr'])],h=.016,sink=.0055,glass=Glass(both('cowl','wsS','head'),'mid',bow=.018))
@@ -68,12 +68,46 @@ def side_glass(S,c,g,pan,sail=((-.60,1.45),(-.585,1.25),(-.570,1.00))):
     p1=pane('glass front',[(s('belt',b2,G.tbb),w3),(r(c['pilB'],G.tpb,0),w2),(r(c['dlo'],G.to7,b1),w1),(Seg(sv,a0,a1),.010)]); p2=pane('glass rear',[(s('belt',G.tbb,G.tb8),w3),(s('door',G.td8),.030),(r(c['dlo'],G.to9,G.to7),w1),(s('pilB',0,G.tpb),w2)]); p3=pane('glass quarter',[(r(c['dlo'],None,G.to9),.020),(r(c['door'],None,G.td8),.026)])
     pan('frame front',DARK,[s('belt',0,G.tbb),r(c['pilB'],G.tpb,0),r(c['dlo'],G.to7,0)],holes=[p1],sink=.0015); pan('frame rear',DARK,[s('belt',G.tbb,G.tb8),s('door',G.td8),r(c['dlo'],G.to9,G.to7),s('pilB',0,G.tpb)],holes=[p2],sink=.0015); pan('frame quarter',DARK,[r(c['dlo'],None,G.to9),r(c['door'],None,G.td8)],holes=[p3],sink=.0015)
     [pan(x.name,GLASS,[x],sink=.0045,h=.012,glass=Glass(x.p(np.linspace(0,x.len,300)),'side')) for x in (p1,p2,p3)]
-def lamps(S,c,P): return []      # stage 5
+def lamps(S,c,P):
+    """what lies behind the lamp covers"""
+    from car_lamp import Room; from shapely.geometry import Polygon,box; D={p.name:p for p in P}; o=[]; near=lambda X,n:cKDTree(c[n].p(np.linspace(0,c[n].len,300))).query(X)[0]; soft=lambda g,r=.004:(lambda q:max(getattr(q,'geoms',[q]),key=lambda t:t.area))(g.buffer(-r).buffer(r)); ang=lambda X:np.degrees(np.arctan2(X[:,0],-(X[:,1]+MIDY)))
+    if 'lamp' in D:      # two projectors side by side, the turn light in the outer end, a bright line along the lower edge that climbs the inner end
+        R=Room(S,D['lamp']); G=S.G.reshape(-1,3); G=G[(G[:,1]<-1.3)&(G[:,0]>.05)]; a=ang(G); at=lambda u,z:G[np.hypot((a-u)*.013,G[:,2]-z).argmin()][[0,2]]; h1,m1=R.projector(*at(30.2,.9395),r=.0185,rim=.0060,depth=.036,back=.026); h2,m2=R.projector(*at(37.8,.9480),r=.0170,rim=.0055,depth=.036,back=.026)
+        q=np.asarray(R.poly.buffer(-.0215).exterior.segmentize(.002).coords); u=ang(R.at(q,0.)); t=soft(Polygon(q[(u>45.5)&(u<57)]).buffer(0),.004); W_=((0,.0040),(.0010,.0110),(.0024,.0125),(.0070,.0135),(.0084,.0165),(.0150,.0325),(.0165,.0340))
+        o+=m1+m2+R.reflector(t,depth=.036,deep=.034,shrink=.62,flute=.010,tag=STEEL,bulb=AMBER)+[R.housing([h1,h2,t],W_),R.guide(.0080,.0140,lambda X:(near(X,'lampB')<near(X,'lampT'))|(near(X,'lampI')<.014),r=.0036)]
+    if 'tail outer' in D:
+        R=Room(S,D['tail outer']); t=soft(R.poly.buffer(-.033),.008); o+=R.reflector(t,depth=.034,deep=.042,shrink=.60,tag=STEEL,bulb=GLOWRED)+[R.housing([t],((0,.0040),(.0015,.0110),(.0030,.0125),(.0090,.0135),(.0105,.0165),(.0220,.0330),(.0250,.0340))),R.guide(.0145,.0150,lambda X:near(X,'boot')>.018,tag=GLOWRED,r=.0052)]
+    if 'tail inner' in D:      # outer part red, inner end the white reversing light
+        R=Room(S,D['tail inner']); g=soft(R.poly.buffer(-.024),.006); b=np.asarray(g.exterior.coords); x=np.abs(R.at(b,0.)[:,0]); ax=1 if np.ptp(b[:,1])>np.ptp(b[:,0]) else 0; k=np.polyfit(b[:,ax],x,1); v=(.435-k[1])/k[0]; cut=lambda s_:g.intersection(box(-9,-9,9,v-s_) if ax and s_>0 else box(-9,v-s_,9,9) if ax else box(-9,-9,v-s_,9) if s_>0 else box(v-s_,-9,9,9)); two=[soft(cut(.005),.003),soft(cut(-.005),.003)]; two.sort(key=lambda q:np.abs(R.at(np.asarray(q.exterior.coords),0.)[:,0]).mean())
+        o+=R.reflector(two[1],depth=.034,deep=.034,shrink=.62,tag=STEEL,bulb=GLOWRED)+R.reflector(two[0],depth=.034,deep=.028,shrink=.70,tag=STEEL,bulb=GUIDE)+[R.housing(two,((0,.0040),(.0015,.0110),(.0030,.0125),(.0080,.0135),(.0095,.0165),(.0190,.0330),(.0220,.0340))),R.guide(.0125,.0150,lambda X:near(X,'boot')>.016,tag=GLOWRED,r=.0045)]
+    if 'reflector' in D: R=Room(S,D['reflector']); o.append(R.sheet(R.poly,lambda p:.0045+.0008*np.abs(np.sin(np.pi*p[:,0]/.004))+.0008*np.abs(np.sin(np.pi*p[:,1]/.004)),GLOWRED,h=.0012,step=.002))
+    return o
+BORDER={'screen':dict(low=.080,top=.045,side=.032,patch=(.105,.135)),'rear glass':dict(low=.045,top=.055,side=.050)}      # black border of the glass
+SUV=dict(seat=(.365,.12,.490),rear=(1.00,.500),screen=(-1.085,1.165),dash=(-.61,1.085),half=.705,floor=.300,wheel=(.365,-.35,1.070),shelf=(1.52,2.02,1.165),front=HUB[0],back=HUB[1],tail=2.26,nose=-2.15)
+FEW=dict(shell=dict(tol=.0030,etol=.0014),parts=dict(outside=(7600,.02),inside=(3900,.05),under=(560,.05)))      # near version: a little coarser than the smaller cars, or it would have more triangles than they
+def nets(c):
+    """the openings with a net behind their bars: (border, measures)"""
+    mouth=lambda a,s,l:np.r_[c[a].p(np.linspace(0,c[a].len,80)),c[s].p(np.linspace(0,c[s].len,30)),c[l].p(np.linspace(c[l].len,0,80))][:,[0,2]]
+    return [(mouth('grT','grS','grB'),dict(back=.055,cell=.0300,wall=.0046,grow=.006)),(mouth('mouthT','mouthS','mouthB'),dict(back=.045,cell=.0300,wall=.0046,grow=.006))]
+def fitted(S,c,g,P):
+    """glass borders, wipers, nets, trim, plates, roof rails, cabin and underside, by groups: {name: (pairs, single parts)}"""
+    from car_fit import Pane,wiper,honey,lining,plate_us,fin,seals,door_card; import car_inside as I; D={p.name:p for p in P}; K={}; o=[]
+    for n,b in BORDER.items(): q=Pane(S,D[n]); o+=[q.border(**b),q.dots(**b)]
+    K['border']=(o,[]); K['inner glass']=([Pane(S,D[n]).inner() for n in ('screen','rear glass','glass front','glass rear','glass quarter')],[]); K['small border']=([Pane(S,D['glass quarter']).border(.018,.018,.018,r=.010)],[])
+    class Turned:      # the rear glass runs downwards in its drawing: the same pane, seen the other way up
+        def __init__(s,p): s.p=p; s.m0=p.m0
+        def at(s,p,d,normal=False): return s.p.at(np.asarray(p,float)*[-1,1],d,normal)
+    def lower(W,sg): X=np.asarray(W.half.exterior.segmentize(.004).coords)*[sg,1]; b=np.linspace(W.m0,X[:,1].max(),60); lo=np.array([X[np.abs(X[:,1]-v)<.008][:,0].min() for v in b]); return lambda x:np.interp(x+W.m0,b,lo)
+    W=Pane(S,D['screen']); Q=Pane(S,D['rear glass']); down=Q.at([[Q.half.bounds[0]+.01,Q.m0]],0)[0,2]>Q.at([[Q.half.bounds[2]-.01,Q.m0]],0)[0,2]; w=Turned(Q) if down else Q
+    K['wipers']=([],wiper(W,.640,.000,(.020,.048),(.560,.012),lower(W,1))+wiper(W,-.050,-.600,(.048,.022),(.020,.012),lower(W,1))+wiper(w,.055,-.310,(.030,.045),(.030,.010),lower(Q,-1 if down else 1))); K['nets']=([honey(S,l,**k) for l,k in nets(c)],[])
+    zb=c['belt'].p(np.linspace(0,c['belt'].len,200)); belt=lambda y:np.interp(y,zb[:,1],zb[:,2]); K['trim']=(seals(S,c)+door_card(S,-.56,.20,belt)+door_card(S,.31,.95,belt)+[(PLASTIC,rbox([.775,.13,.372],[.15,1.72,.085],.25,12,48))]+lining(S,[D[n] for n in ('roof','side','door front','door rear','frame front','frame rear','frame quarter')],lambda X:.022+.045*ss((np.interp(X[:,1],zb[:,1],zb[:,2])-.012-X[:,2])/.10)*(np.abs(X[:,1]-.17)<1.12)),[])
+    q=S.find([[0,2.30,.863]],(0,2)); m,n=S.at(q)[0],S.nrm(q)[0]; f=S.at(S.find([[x,-2.30,z] for x in (0,.07,.145) for z in np.linspace(.525,.67,9)],(0,2)))[:,1].min()
+    K['plates']=(rail(S),plate_us(m+n*.0145,n)+plate_us(A([0,f-.012,.598]),[0,-1,.0])+[(DARK,rbox([0,f+.014,.598],[.26,.048,.11],.2)),fin(S,1.60),(GLOWRED,rbox([0,2.064,1.487],[.27,.020,.020],.3))]); K['cabin']=I.cabin(SUV); up=lambda o:[(t,(X+A([0,0,.045]),N,T)) for t,(X,N,T) in o]; K['under']=tuple(up(o) for o in I.under(SUV)); return K
+def fittings(S,c,g,P): K=fitted(S,c,g,P); return sum([a for a,_ in K.values()],[]),sum([b for _,b in K.values()],[])
 def rail(S,y0=-.20,y1=1.72,h=.032):
     """roof rail: a flat bar that stands on its two ends, which run down into the roof"""
     y=np.linspace(y0,y1,90); X=S.G.reshape(-1,3); X=X[X[:,2]>1.45]; ro=lambda x,y:(lambda P:S.at(S.find(P,(0,1))))(np.c_[x,y,X[cKDTree(X[:,:2]).query(np.c_[x,y])[1]][:,2]]); x=np.interp(y,[y0,.6,y1],[.545,.558,.540]); u=(y-y0)/(y1-y0); u=np.minimum(u,1-u)*(y1-y0); C=ro(x,y)+A([0,0,1.])*(h*(1-np.maximum(1-u/.17,0)**2.2)-.004)[:,None]; w=.0145*(.80+.20*ss(u/.2)); o=[(BAR,tube(C,w,16,flat=.62))]
     return o
-def fittings(S,c,g,P): return rail(S),[]
 def liner(O,n,y,z=.358):
     """the wheel house behind an arch"""
     c=O.c; P=c[n].p(np.linspace(0,c[n].len,90)); r=P-A([0,y,z]); r[:,0]=0; r=nm(r); r[P[:,2]<z]*=A([0,1,0]); r=nm(r); q=P+r*.010; q[:,2]=np.maximum(q[:,2],P[:,2].min()+.03); xs=np.linspace(0,1,8); W=np.stack([np.c_[(P[:,0]-.016)*(1-t)+.52*t,q[:,1:]] for t in xs],1); O.o.append((BLACK,grid_(W,inward=A([.7,y,z])))); cap=np.stack([W[:,-1],np.c_[np.full(90,.52),np.full(90,y),np.full(90,.32)]],1); O.o.append((BLACK,grid_(cap,inward=A([.7,y,z]))))

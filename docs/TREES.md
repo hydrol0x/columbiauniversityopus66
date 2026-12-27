@@ -226,15 +226,25 @@ Photographs (looked at only, none is in the repository):
 
 ![Trial at four places of the September film, before and after](trees/trial_clumps_film.jpg)
 
-Measured at four places of the September film (linear light of the leaves; the curve of the film's camera is in its numbers, so only ratios count). Leaves are told from the rest by a picture of the leaves alone; a first version of this table told them by colour and was wrong at 8 m. Each cell: film / today / clumps / second trial.
+**The trial of the clumps does not go in:** far crowns become a little lighter above than below, which is right, but the contrast, already above that of the film, rises everywhere.
 
-| Place | upper half against lower half | brightest tenth against darkest | brightest tenth against middle |
+A table that stood here compared four places with the film. Boxes round the crowns that the film's numbers were taken from showed that two of them (8 and 45 m) are other trees than ours, and in a third (50 m) the box holds several crowns, one behind the other. Only the crown at 35 m is surely the same, so only that one is used below.
+
+## Trial: light from the top of a crown to its bottom, and between its leaves (not in the program)
+
+![Trial, today on the left: four places on 25 September, one on 4 July, and one crown from five distances](trees/trial_crown_light.jpg)
+
+Three things together, from 4 m on and in full from 16 m: the leaves are lighter towards the top of a crown than at its foot; less direct sun (.58) and more light of the sky (1.45); and some green sunlight that has gone through several leaves, only where the sun reaches the crown at all. The last two only in autumn. The first is painted on the leaves and so holds for summer too, where one hardly sees it (last pair).
+
+Clipped row by Revson Plaza, 25 September, 35 m, linear light of what is green in the box:
+
+| | film | today | trial |
 |---|---|---|---|
-| 8 m, young tree | .63 / 1.33 / .75 / 1.41 | 26 / 29 / 49 / 33 | 7.4 / 8.6 / 15 / 9.6 |
-| 35 m, clipped row | 2.1 / 1.22 / 1.36 / 1.50 | 64 / 124 / 156 / 107 | 5.7 / 17 / 20 / 15 |
-| 45 m, round crown | 1.40 / .70 / .75 / .83 | 7 / 42 / 52 / 41 | 2.8 / 7.9 / 9.2 / 8.9 |
-| 50 m, against the light | 2.7 / 1.24 / 1.55 / 1.48 | 8 / 80 / 86 / 59 | 3.7 / 19 / 21 / 17 |
+| brightest tenth against darkest | 64 | 188 | 51 |
+| brightest tenth against middle | 5.7 | 12.7 | 5.9 |
+| upper half against lower half | 2.13 | 1.74 | 2.21 |
 
-- **The trial of the clumps should not go in as it is.** Far crowns become a little lighter above than below, which is right, but the contrast, above that of the film already from 35 m on, rises everywhere. Near by it is right today.
-- Second trial, not in the program either: a slope of light from top to bottom of every crown, and beyond some metres the sun at .55 and the light of the sky at 1.7. The right way, but only part of it; at 45 m hardly anything changes.
-- Not exact: small gaps with what lies behind them, and dark wood, count as leaves; which part of the row or the crown the film's numbers were taken from is not known here.
+- The same row from other distances, brightest against darkest tenth, today and trial: 16 m 130 and 143, 20 m 165 and 114, 24 m 156 and 61, 28 m 209 and 59, 32 m 213 and 60, 35 m 199 and 61 (a slightly other cut than above). So the contrast is too high today from 20 m on, not only far away. For nearer than 35 m there is no number of the film for this row.
+- Known faults: at 20 m the trial reaches only half way; and whoever walks towards the row sees it grow darker, from 35 to 24 m by 38 per cent (today 29).
+- No more triangles or draws. Time for a frame: not measured.
+- It changes September, so it waits for the word of both owners. The code is not in the repository.

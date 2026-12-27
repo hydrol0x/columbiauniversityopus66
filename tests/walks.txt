@@ -192,6 +192,8 @@ grant_hall -368.38 443.25 97.8 9 0 11.5
 grant_round -369.5 452.5 60 9 0 15.7
 grant_north -374.8 493.4 277.8 24 0 20.0
 grant_bench -352.9 460.0 7.8 6 0 6.0
+grant_west_up -402 404 7.8 20 0 37.9
+grant_west_down -380 406 187.8 18 0 23.9
 # Sakura Park and International House: from the Drive through a gate to the pavilion; up the stairs from Claremont Avenue; from the park to the doors of the House; then over the seam at y = 640, where the survey's 4 m heights begin
 sakura_gate    -312 487.4 0 20 0
 sakura_ne      -245 531.95 180 24 0

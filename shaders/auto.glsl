@@ -1,11 +1,11 @@
 // Cars that are modelled through and through (tools/blender/car_export.py): real lamps, cabin, brakes, gaps. vE.w names the part. uCarN: the normals of the fine body in the frame of the car (its left half; the right one is its
 // mirror image), laid on a square, one kind of car above the other; uCarT: above the tyre (two of its normal, light in the grooves), below it for each kind the black border of the panes with its rows of dots (alpha).
-#define AUTO(k) (k == 1 || k == 3)
+#define AUTO(k) (k > 0 && k < 4)
 uniform sampler2D uCarN;
 #if TIER > 1
 uniform sampler2D uCarT;
-vec3 tyreMap(vec2 u) { return texture(uCarT, vec2(u.x, u.y / 3.)).xyz; }
-float borderMap(vec2 u, int k) { return texture(uCarT, vec2(u.x, ((k == 3 ? 2. : 1.) + clamp(u.y, .004, .996)) / 3.)).a; }
+vec3 tyreMap(vec2 u) { return texture(uCarT, vec2(u.x, u.y * .25)).xyz; }
+float borderMap(vec2 u, int k) { return texture(uCarT, vec2(u.x, (float(k) + clamp(u.y, .004, .996)) * .25)).a; }
 #else
 vec3 tyreMap(vec2 u) { return vec3(.5, .5, .85); }
 float borderMap(vec2 u, int k) { return smoothstep(1., .44, u.y); }      // there one picture fewer is free (sixteen in all): plain tyres, and a border of the panes that fades instead of ending in dots
@@ -14,7 +14,7 @@ float borderMap(vec2 u, int k) { return smoothstep(1., .44, u.y); }      // ther
 const float SOLID = .070, FLAKES = .0855;
 const int A_BODY = 1, A_TYRE = 2, A_BORDER = 3, A_NET = 4, A_RIM = 5, A_STEEL = 6, A_SATIN = 7, A_BLACK = 8, A_CHROME = 9, A_CLOTH = 10, A_SOFT = 11, A_FRIT = 12, A_PLATE = 13, A_GUIDE = 14, A_AMBER = 15, A_GLOWS = 16, A_LINING = 17, A_MIRROR = 18, A_EDGE = 19;
 vec3 toWorld(vec3 n) { n.xy -= vI.xy * n.z; return normalize(vec3(n.x * vYaw.x - n.y * vYaw.y, n.x * vYaw.y + n.y * vYaw.x, n.z)); }
-vec3 bodyNormal(vec2 uv, float side, int k) { vec2 q = texture(uCarN, vec2(uv.x, (uv.y + (k == 3 ? 1. : 0.)) * .5)).rg; vec3 n = vec3(1. - abs(q.x) - abs(q.y), q); if (n.x < 0.) n.yz = (1. - abs(n.zy)) * vec2(n.y < 0. ? -1. : 1., n.z < 0. ? -1. : 1.); n = normalize(n); n.x *= side; return n; }
+vec3 bodyNormal(vec2 uv, float side, int k) { vec2 q = texture(uCarN, vec2(uv.x, (uv.y + float(k - 1)) / 3.)).rg; vec3 n = vec3(1. - abs(q.x) - abs(q.y), q); if (n.x < 0.) n.yz = (1. - abs(n.zy)) * vec2(n.y < 0. ? -1. : 1., n.z < 0. ? -1. : 1.); n = normalize(n); n.x *= side; return n; }
 // share of a pixel that the bars of the honeycomb cover: 18.5 mm from hole to hole, bars of 3.4 mm. u in cells
 float comb(vec2 u) {
     float px = max(length(dFdx(u)), length(dFdy(u))), d = 9.; u.y *= 1.7320508; for (int k = 0; k < 2; k++) { vec2 g = u + float(k) * vec2(.5, .8660254), q = abs(vec2(fract(g.x) - .5, (fract(g.y / 1.7320508) - .5) * 1.7320508)); d = min(d, max(q.x, q.x * .5 + q.y * .8660254)); }
@@ -23,7 +23,7 @@ float comb(vec2 u) {
 bool keepsOut(float a) { return a <= .004 || a < ign(gl_FragCoord.xy + 5.588 * mod(FRAME, 64.)); }
 // everything but the painted steel, the plates and what is seen through (carglass.frag). true: it keeps a clear coat
 bool autoPart(int part, int k, vec3 p, vec3 n, float seed, float film, vec3 dust, bool on, bool brake, int sw, float day, float dist, inout vec3 N, inout vec3 alb, inout float rough, inout vec3 emit) {
-    float px = dist * 1.4 / PIXH; vec2 wq = vec2(abs(p.y - CD[k].x) < abs(p.y - CD[k].y) ? p.y - CD[k].x : p.y - CD[k].y, p.z - CD[k].w); float r = length(wq);
+    float px = dist * 1.4 / PIXH; vec2 wq = vec2(abs(p.y - CD[k].x) < abs(p.y - CD[k].y) ? p.y - CD[k].x : p.y - CD[k].y, p.z - CD[k].w); float r = length(wq) * .3225 / CD[k].w;      // the wheel of the SUV is the common one made larger
     if (part == A_TYRE) {
         vec3 t = tyreMap(vUV); vec3 a = dFdx(vP), b = dFdy(vP); vec2 da = dFdx(vUV), db = dFdy(vUV); float D = da.x * db.y - da.y * db.x; vec2 m = t.xy * 2. - 1.;
         if (abs(D) > 1e-14 && abs(da.x) < .4 && abs(db.x) < .4) { vec3 T = (a * db.y - b * da.y) * sign(D), B = (b * da.x - a * db.x) * sign(D); T = normalize(T - N * dot(N, T)); B = normalize(B - N * dot(N, B)); N = normalize(N * sqrt(max(.05, 1. - dot(m, m))) + T * m.x + B * m.y); }
