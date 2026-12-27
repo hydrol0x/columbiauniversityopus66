@@ -86,6 +86,10 @@ void main() {
             float shade = uSunCol.w > 0. ? 1. - smoothstep(.2, .7, printAt(P.xy + uSunDir.xy / max(uSunDir.z, .15) * T * .6, lod)) : .35; press = trod * mix(vec3(1.), mix(vec3(.80, .83, .87), vec3(.50, .56, .64), shade), deep) + 1. - trod; }      // the edge towards the sun throws its shade on the bottom
         if (!skin && cls == 0 && (abs(g2a - .985) < .002 || abs(g2a - .35) < .003)) s = onWood(P, g2a < .5 ? N : normalize(N + gN * 1.5), g2a < .5, h, fine, grain, rnd);
         else if (cls == 2 && g2a < 1.5 && h > .02 && h < 9.) { float c = capOf(P, h, dist, rnd) * smoothstep(1.15, .75, need * 2. + .5 * (1. - lies)); s = max(s, c); if (c > .3) sN = normalize(mix(gN, vec3(0., 0., 1.), .9 * c)); }
+        if (cls == 0 && !skin && !ground && gN.z < .5 && abs(h) < .6 && uFall.w > .02 && SNOW > .5) {      // the snow on a step stands against the riser behind it: from below one sees hardly anything but risers, and they were bare over a white plaza
+            vec3 F = P + vec3(gN.xy / max(length(gN.xy), .1) * .11, 0.); vec3 gk = textureLod(uGround, (F.xy - uSiltR.xy) * uSiltR.zw, 0.).rgb; if (gk.b > .99) { vec3 u = (uRainM * vec4(F, 1.)).xyz * .5 + .5; float edge = min(uFall.w, .105) * (.80 + .45 * fine) * sat(2. * SNOW - 1.), c = gk.r * 255. > 2.5 && gk.r * 255. < 3.5 ? .62 : 0.;
+                if (all(greaterThan(u.xy, vec2(.01))) && all(lessThan(u.xy, vec2(.99)))) { float rise = (textureLod(uRain, u.xy, 0.).r - u.z) * uDown.w * -uDown.z; c = smoothstep(edge + max(.010, px), edge - max(.010, px), rise) * step(-.06, rise); }
+                s = max(s, c); if (c > .3) sN = normalize(mix(gN, vec3(0., 0., 1.), .55)); } }
         if (uShow == 2) { o0 = vec4(sqrt(sat3(vec3(s, face, open))), 1.); o1 = vec4(g1.xy, 1., 0.); return; }
         // where people walk. While it falls it is trodden to tracks and grey slush; afterwards the walks and steps are shovelled bare, and only a rim is left along the lawns (film of 20 February 2021)
         if (kind >= 2. && ground && !calm) {
