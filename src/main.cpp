@@ -452,6 +452,7 @@ static int doorTest(App& a) {
     printf("%d doors tried, %d without a way before them, %d bad\ndoor test %s\n", n, skipped, bad, bad ? "FAILED" : "passed"); return bad ? 1 : 0;
 }
 // --walk coffee: at every counter and cart: one stands before it, E gives a cup; at every bin the cup goes away again
+extern std::vector<std::array<float, 5>> gInHand;
 static float flat2(vec3 v) { return std::hypot(v.x, v.y); }
 static int coffeeTest(App& a) {
     gHeadless = true; a.me.build(a.w); use::begin(a.w); kept::end(); a.me.set.third = false; int bad = 0, n = 0; const auto go = [&](float s, bool e) { for (int f = 0; f < int(s * 60 + .5f); f++) { std::fill(gFake, gFake + 512, 0); gFake[GLFW_KEY_E] = e && f < 3; update(a, 1 / 60.f); } }; const auto things = use::things();
@@ -560,6 +561,10 @@ EMSCRIPTEN_KEEPALIVE int web_sound() { return soundReady(); }      // the record
 EMSCRIPTEN_KEEPALIVE void web_light() { if (A) { if (A->want >= 0) choosePreset(*A, A->want); else giveMoment(*A, A->wantAt); } }      // the light that was asked for is here
 EMSCRIPTEN_KEEPALIVE void web_hours() { if (A) A->r.bounce.arrived(A->r); }      // so is some that the present hour can do with
 EMSCRIPTEN_KEEPALIVE void web_pose(float x, float y, float yawDeg) { if (A) teleport(*A, x, y, yawDeg); }      // on the ground: in a room that comes afterwards one then stands up to the waist in its floor
+// trial only: which thing was drawn in the hand of somebody (0: the player), 1 telephone 2 cup 3 umbrella, times 100000, and its triangles; and what the player holds
+EMSCRIPTEN_KEEPALIVE int try_drawn(int id) { vec3 at = A->me.s.feet; if (id) { const auto g = gOthers.all.find(id); if (g == gOthers.all.end()) return -1; at = g->second.p; } for (auto& q : gInHand) if (std::hypot(q[0] - at.x, q[1] - at.y) < .4f) return int(q[3]) * 100000 + int(q[4]); return 0; }
+EMSCRIPTEN_KEEPALIVE void try_take(int what) { use::take(uint8_t(what)); }
+EMSCRIPTEN_KEEPALIVE float try_rain() { return weatherNow().rain; }
 EMSCRIPTEN_KEEPALIVE float web_door(float x, float y) { return inside::opened({x, y, 0}); }      // how far the outer door nearest to x, y stands open here, 0 to 1; -1: its house is not here
 EMSCRIPTEN_KEEPALIVE void web_stand(float x, float y, float yawDeg, float z) { if (A) { teleport(*A, x, y, yawDeg); A->me.teleport(x, y, yawDeg, z); } }      // on the floor of a room that is there; both are for tests
 }
@@ -577,6 +582,7 @@ int main(int argc, char** argv) { crashReports(); setvbuf(stdout, nullptr, _IOLB
     if (robotCsv != "?") { buildAll(a.w, city); return robotTest(a, robotCsv); }
     if (!listen.empty()) { fetch(); return soundListen(a.w, listen, listenTo); }
     if (getenv("PICSPOTS")) { void checkPictures(const World&); buildAll(a.w, city); checkPictures(a.w); return 0; }
+    if (getenv("RAINAT")) { for (double t = 1798309800; t < 1798309800 + 40 * 86400.; t += 1800) { const Moment m = slowMoment(t); if ((m.weather == W_RAIN || m.weather == W_POUR) && m.hour > 11 && m.hour < 14) printf("%.0f day %.0f hour %.2f weather %d\n", t, m.day, m.hour, m.weather); } return 0; }
     if (getenv("ONLINETEST")) return onlineTest();      // needs no world
     if (getenv("GESTURETEST")) return gesture::test(); if (getenv("USETEST")) return use::test(); if (getenv("PLACETEST")) { static World none; inside::open(none); return placeTest(); }      // neither do these
     if (getenv("TREEBEDS")) { buildAll(a.w, city); checkTreeBeds(a.w); return 0; }
