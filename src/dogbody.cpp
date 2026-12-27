@@ -7,6 +7,7 @@
 #include "stb_image.h"
 std::vector<DogDraw> gDogDraws;
 struct DogArt { using Prog = Renderer::Prog; static Prog build(Renderer& R, const char* v, const char* f, const char* d = "") { return R.build(v, f, d); } static void bind(Renderer& R, int unit, GLenum t, GLuint id, Prog& p, const char* n) { R.bind(unit, t, id, p, n); } };
+unsigned artProgram(Renderer& R, const char* v, const char* f, const char* d) { return DogArt::build(R, v, f, d).id; }      // for others who draw a few things of their own (gear.cpp)
 namespace {
 struct Corner { int16_t p[3]; uint16_t fur; int8_t n[3]; uint8_t kind; int8_t fl[3]; uint8_t pad; uint8_t mix[4], b[4], w[4]; }; static_assert(sizeof(Corner) == 28);
 struct Range { uint32_t first = 0, count = 0; };

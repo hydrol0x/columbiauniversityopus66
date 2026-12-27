@@ -92,7 +92,7 @@ void poll(GLFWwindow* w, float dt, int fbw, int fbh, bool free) {
 #ifndef __EMSCRIPTEN__
     { GLFWgamepadstate g; if (glfwJoystickIsGamepad(GLFW_JOYSTICK_1) && glfwGetGamepadState(GLFW_JOYSTICK_1, &g)) { start = g.buttons[GLFW_GAMEPAD_BUTTON_START]; if (s.halt || s.on) { const float ax = g.axes[GLFW_GAMEPAD_AXIS_LEFT_X], ay = g.axes[GLFW_GAMEPAD_AXIS_LEFT_Y]; if (g.buttons[GLFW_GAMEPAD_BUTTON_DPAD_UP] || ay < -.6f) now = GLFW_KEY_UP; if (g.buttons[GLFW_GAMEPAD_BUTTON_DPAD_DOWN] || ay > .6f) now = GLFW_KEY_DOWN; if (g.buttons[GLFW_GAMEPAD_BUTTON_DPAD_LEFT] || ax < -.6f) now = GLFW_KEY_LEFT; if (g.buttons[GLFW_GAMEPAD_BUTTON_DPAD_RIGHT] || ax > .6f) now = GLFW_KEY_RIGHT; if (g.buttons[GLFW_GAMEPAD_BUTTON_A]) now = GLFW_KEY_ENTER; if (g.buttons[GLFW_GAMEPAD_BUTTON_B]) back = true; } } }
 #endif
-    const int m = key(GLFW_KEY_M), e = key(GLFW_KEY_ESCAPE) || start; if (m && !s.lastM && !s.halt) show(!s.on); if (e && !s.lastE) { if (s.on) show(false); else pause(!s.halt); } s.lastM = m; s.lastE = e;
+    const int m = key(GLFW_KEY_T), e = key(GLFW_KEY_ESCAPE) || start; if (m && !s.lastM && !s.halt) show(!s.on); if (e && !s.lastE) { if (s.on) show(false); else pause(!s.halt); } s.lastM = m; s.lastE = e;
     s.in += ((open() ? 1.f : 0.f) - s.in) * (1 - std::exp(-dt * 16)); s.dim += ((s.halt ? 1.f : 0.f) - s.dim) * (1 - std::exp(-dt * 12)); if (!open()) { s.held = true; return; }      // held: the click that catches the mouse again is none of ours
     if (free) { double x, y; int ww, wh; glfwGetCursorPos(w, &x, &y); glfwGetWindowSize(w, &ww, &wh); const float nx = float(x) * fbw / std::max(1, ww), ny = float(y) * fbh / std::max(1, wh); if (std::fabs(nx - s.mx) + std::fabs(ny - s.my) > 1) s.usedKeys = false; s.mx = nx; s.my = ny; } else s.mx = s.my = -1;
     const bool b = free && glfwGetMouseButton(w, GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS;
@@ -180,6 +180,6 @@ void draw(std::vector<float>& v, int w, int h, Text text) {
                 const vec4 c = on ? ink : vec4{.95f, .96f, .97f, .88f}; if (ic > 0) pen.sky(i, x + 16 * k, yy + ch / 2, 10.5f * k); T(ic > 0 ? x + 6 * k + ic : x + (cw - wide(px, r.opt[i])) / 2, yy + (ch - px * k * 1.45f) / 2, px, r.opt[i], c); s.box.push_back({x, yy, x + cw, yy + ch, int(n), i}); } }
         y += hr;
     }
-    if (!s.halt) T(A, Y0 + H - 26 * k, 12, "M closes, Esc for all settings. Mouse or arrow keys", {1, 1, 1, .38f});
+    if (!s.halt) T(A, Y0 + H - 26 * k, 12, "T closes, Esc for all settings. Mouse or arrow keys", {1, 1, 1, .38f});
 }
 }

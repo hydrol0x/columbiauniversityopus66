@@ -4,7 +4,11 @@
 #include "world.h"
 #include <functional>
 struct Camera;
+struct Rider {      // somebody carried by a thing (board.cpp and others): where it holds feet, hips and hands. Everything in the world, metres and radians
+    bool on = false; vec3 hip /* over what point the hips are; z does not count */, sole[2] /* the middle of the left and the right shoe, at its sole */, hand[2]; float toe[2] = {0, 0} /* where the shoe points */, tip[2] = {0, 0} /* its toes down */, face = 0 /* where the hips point */, chest = 0 /* how much further the chest is turned, to the left */, fore = 0 /* bent forward */, side = 0 /* leaning to its left */, bend = 0 /* metres the hips are lower */, arms[2] = {0, 0} /* lifted to the side */; bool grip = false /* the hands hold on */;
+};
 struct Walker {
+    Rider ride; bool holds = false; vec3 hold[2];      // something in both hands while walking: where the left and the right palm are, in the world (washer.cpp)
     vec3 feet, vel;                      // where the soles are, in metres; how fast they go, metres a second (vel.z in the air)
     float heading = 0, view = 0, pitch = 0;      // radians, 0 looks along +X, anticlockwise: where the hips point, where the eyes look
     float speed = 0;                     // over the ground, metres a second
@@ -49,6 +53,7 @@ struct Player {
     void build(World& w);                                    // collision, from the finished world
     void teleport(float x, float y, float yawDeg, float z = -1e9f /* on the ground */);
     void fly(bool on);
+    void carry(vec3 feet, vec3 vel, bool ground, float duck, float yaw, float pitch, float dt);      // instead of update(): somebody else moves the walker (board.cpp). Whoever gets off goes on with the last speed
     void update(const Intent& in, float dt);                 // moves in steps of 1/120 s whatever the frame rate, and shows the state between the last two
     void look(Camera& c, float dt);                          // puts the camera where the eye is
     void zoom(float clicks);                                 // the wheel: away from the head, or back into it

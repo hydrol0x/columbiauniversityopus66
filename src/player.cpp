@@ -171,6 +171,10 @@ void Player::update(const Intent& in, float dt) {
     const float n = s.speed; s.jog = smoothstep(1.9f, 2.6f, n); s.sprint = smoothstep(3.8f, 5.4f, n); s.walk = smoothstep(.05f, .5f, n) * (1 - s.jog); s.jog *= 1 - s.sprint;
     if (ground) { Bvh::Hit h; if (col.trace({s.feet.x, s.feet.y, s.feet.z + .3f}, {0, 0, -1}, .8f, h)) { if (h.id < M_COUNT) s.mat = int(h.id); s.normal = h.n.z < 0 ? h.n * -1.f : h.n; } }
 }
+void Player::carry(vec3 feet, vec3 vel, bool on, float duck, float yaw, float pitch, float dt) {
+    s.jumped = s.landed = false; s.foot = -1; s.step = 0; s.view = yaw; s.pitch = pitch; s.first = !set.third; (void)dt; now = Pose(); now.p = feet; now.duck = duck; last = now; left = 0; v = {vel.x, vel.y, 0}; vz = vel.z; ground = on; good = feet;
+    s.feet = feet; s.ground = feet.z; s.vel = vel; s.speed = 0; s.walk = s.jog = s.sprint = 0; s.crouch = duck; s.stand = on ? Walker::GROUND : vel.z > 0 ? Walker::RISING : Walker::FALLING; s.snow = 0; s.climb = 0; s.sit = 0; eyeAt = feet + vec3{0, 0, mixf(EYE, LOW, duck)}; s.eye = eyeAt.z - feet.z; s.heading = s.ride.face;
+}
 // ---- the camera -----------------------------------------------------------------------------------------------------------------------
 // How far one sees along a ray. What nobody sees (fences for the walker under a handrail) hides nothing.
 float Player::sight(vec3 a, vec3 e, float far) const { float t = 0; for (int n = 0; n < 8 && t < far; n++) { Bvh::Hit h; if (!col.trace(a + e * t, e, far - t, h)) return far; t += h.t; if (h.id != 255) return t; t += .01f; } return std::min(t, far); }

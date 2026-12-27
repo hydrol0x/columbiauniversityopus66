@@ -141,7 +141,7 @@ static vec3 floorTilt(vec3 p, float yaw) {
     const vec3 F{std::cos(yaw), std::sin(yaw), 0}, L{-F.y, F.x, 0}; float z[4]; const vec3 q[4] = {p + F * .09f, p - F * .09f, p + L * .05f, p - L * .05f}; for (int k = 0; k < 4; k++) { z[k] = underShoe({q[k].x, q[k].y, p.z}, .3f, .3f); if (z[k] < -1e8f) return {0, 0, 1}; }
     const float a = (z[0] - z[1]) / .18f, b = (z[2] - z[3]) / .10f; if (std::fabs(a) > .4f || std::fabs(b) > .4f) return {0, 0, 1}; return normalize(vec3{0, 0, 1} - F * a - L * b);
 }
-static const int THIGH[2] = {30, 34}, ARM[2] = {7, 20}, HAND[2] = {11, 23};
+static const int THIGH[2] = {30, 34}, ARM[2] = {7, 19}, HAND[2] = {11, 23};
 static float dutyAt(float v) { static const float V[8] = {.5f, 1.3f, 2, 2.6f, 3.2f, 4.2f, 6, 8}, D[8] = {.68f, .62f, .58f, .40f, .35f, .30f, .24f, .21f}; int k = 0; while (k < 6 && v > V[k + 1]) k++; return mixf(D[k], D[k + 1], clampf((v - V[k]) / (V[k + 1] - V[k]), 0, 1)); }      // share of the stride for which a foot is down, the same as in tools/person/motion.py
 // sitting down and up (sit.cpp): the clip of those who sit on benches, more or less of it; its origin lies on the seat
 void Figure::seated(const Walker& w, float dt) {
@@ -149,9 +149,30 @@ void Figure::seated(const Walker& w, float dt) {
     const auto ease = [dt](float& a, float b, float r) { a += (b - a) * (1 - std::exp(-dt * r)); }; ease(lookYaw, clampf(wrap(w.view - w.heading), -1.25f, 1.25f), 10); ease(lookPitch, clampf(w.pitch, -.9f, .7f), 10); in.lookYaw = lookYaw; in.lookPitch = lookPitch * (w.first ? .4f : .8f); in.stoop = .55f * std::sin(PI * std::min(1.f, w.sit)); personPose(in, d.now);
     d.at = {w.feet.x, w.feet.y, mixf(w.feet.z, w.seat.z, w.sit)}; d.yaw = w.heading; d.at0 = fresh ? d.at : was.at; d.yaw0 = fresh ? d.yaw : was.yaw; d.before = fresh ? d.now : was.now; any = false; vel = {}; dressed(w); if (w.sit > .4f && d.bag) { d.bagDown = true; personBagDown(d.now, 0, -1, 7); personBagDown(d.before, 0, -1, 7); }
 }
+// carried by a thing: feet and hips where it wants them, the rest as one stands, with arms out for balance
+static void reachFor(Stand& s, const vec3 hand[2], vec3 at, float H, vec3 out) {
+    for (int k = 0; k < 2; k++) {      // upper arm and forearm so that the palm comes to the grip; elbows out and down
+        const int a = ARM[k], f = a + 2, hd = HAND[k]; const vec3 sh = s.p[a], to = spin(hand[k] - at, -H), d0 = to - sh; const float l1 = length(s.p[f] - s.p[a]), l2 = length(s.p[hd] - s.p[f]) + .07f, L = clampf(length(d0), .15f, (l1 + l2) * .998f); const vec3 u = d0 * (1 / std::max(1e-4f, length(d0))); vec3 e = vec3{out.x, k ? -out.y : out.y, out.z}; e = normalize(e - u * dot(e, u)); const float x = (l1 * l1 - l2 * l2 + L * L) / (2 * L), y = std::sqrt(std::max(0.f, l1 * l1 - x * x)); const vec3 el = sh + u * x + e * y;
+        const auto turnFrom = [&](int b, vec3 now, vec3 want) { const quat t = between(now, want); const vec3 c0 = s.p[b]; for (int j = b; j < int(sizeof s.q / sizeof s.q[0]); j++) { int q = j; while (q > b) q = S.parent[q]; if (q != b) continue; s.p[j] = c0 + rot(t, s.p[j] - c0); s.q[j] = norm(t * s.q[j]); } }; turnFrom(a, s.p[f] - sh, el - sh); turnFrom(f, s.p[hd] - s.p[f], sh + u * L - s.p[f]);
+    }
+}
+void Figure::riding(const Walker& w, float dt) {
+    const Rider& r = w.ride; hidden = false; dt = clampf(dt, 1e-4f, .05f); time += dt; const PersonDraw was = d; const bool fresh = !any || length(w.feet - was.at) > 2.5f; const float H = r.face; const auto ease = [dt](float& a, float b, float q) { a += (b - a) * (1 - std::exp(-dt * q)); };
+    if (w.landed) dipV += clampf(w.landSpeed, 0, 6) * 1.5f; for (int i = 0; i < 4; i++) { dipV += (-190 * dip - 19 * dipV) * dt / 4; dip = clampf(dip + dipV * dt / 4, -.05f, .40f); } const float bend = std::max(0.f, r.bend + dip), fold = bend * 1.0f + r.fore;
+    PersonIn in; in.time = time; Pose p; gaitPose(in, p); p.q[0] = about({0, 1, 0}, fold * .55f) * about({1, 0, 0}, -r.side * .8f) * p.q[0]; for (int k = 1; k < 4; k++) p.q[k] = yawq(r.chest / 3) * about({0, 1, 0}, fold * .16f) * about({1, 0, 0}, -r.side * .10f) * p.q[k];
+    for (int s = 0; s < 2; s++) { const float g = s ? -1.f : 1.f; p.q[ARM[s]] = about({1, 0, 0}, g * r.arms[s]) * about({0, 1, 0}, -fold * .7f) * p.q[ARM[s]]; p.q[ARM[s] + 2] = p.q[ARM[s] + 2] * about({0, 1, 0}, -.25f - .35f * std::min(1.f, r.arms[s])); }
+    ease(lookYaw, clampf(wrap(w.view - H - r.chest), -1.35f, 1.35f), 14); ease(lookPitch, clampf(w.pitch, -1.f, .8f), 14); look(p, lookYaw, lookPitch * (w.first ? .55f : .85f) + fold * .8f);
+    Stand s; p.hip.z -= bend; stand(p, s, S.cast[0]); vec3 at{r.hip.x, r.hip.y, w.feet.z}; if (w.first) { const vec3 e = spin((s.p[38] + s.p[39]) * .5f, H), f{std::cos(w.view), std::sin(w.view), 0}; at = w.feet - vec3{e.x, e.y, 0} - f * (.05f + .08f * smoothstep(.85f, 1.3f, -w.pitch)); at.z = w.feet.z; }
+    vec3 goal[2]; quat fq[2], bq[2]; float drop1 = 0; for (int k = 0; k < 2; k++) { const int th = THIGH[k]; fq[k] = yawq(wrap(r.toe[k] - H)) * about({0, 1, 0}, r.tip[k]); bq[k] = yawq(wrap(r.toe[k] - H)) * about({0, 1, 0}, std::min(0.f, r.tip[k])); goal[k] = spin(r.sole[k] - at, -H) + rot(fq[k], {-.055f, 0, S.rest[th + 2].z}); const float l = (length(S.rest[th + 1] - S.rest[th]) + length(S.rest[th + 2] - S.rest[th + 1])) * .995f; const vec3 h = s.p[th], q = goal[k]; drop1 = std::max(drop1, h.z - q.z - std::sqrt(std::max(.01f, l * l - (q.x - h.x) * (q.x - h.x) - (q.y - h.y) * (q.y - h.y)))); }
+    if (drop1 > drop || fresh) drop = drop1; else ease(drop, std::max(0.f, drop1), 9); for (auto& q : s.p) q.z -= drop; for (int k = 0; k < 2; k++) leg(s, THIGH[k], goal[k], fq[k], bq[k]);
+    if (r.grip) reachFor(s, r.hand, at, H, {-.35f, .75f, -.6f});
+    const auto swing = [&](Swing& g, int bone, vec3 arm, float k, float c, float most) { const vec3 home = at + spin(s.p[bone] + rot(s.q[bone], arm), H); if (!g.on || length(g.at - home) > .5f) g = {home, w.vel, true}; for (int i = 0; i < 4; i++) { const float h = dt / 4; g.v = g.v + ((home - g.at) * k - (g.v - w.vel) * c) * h; g.at = g.at + g.v * h; } vec3 e = spin(g.at - home, -H); const float l = length(e); if (l > most) e = e * (most / l); return e; };
+    { const vec3 a{-.05f, 0, -.34f}, e = swing(bag, PB_SPINE3, a, 420, 17, .05f), arm = rot(s.q[PB_SPINE3], a); s.q[40] = norm(between(arm, arm + e) * s.q[PB_SPINE3]); s.p[40] = s.p[PB_SPINE3] + rot(s.q[PB_SPINE3], S.rest[40] - S.rest[PB_SPINE3]); } { const vec3 a{0, 0, .22f}, e = swing(hair, PB_HEAD, a, 900, 26, .02f), arm = rot(s.q[PB_HEAD], a); s.q[41] = norm(between(arm, arm + e) * s.q[PB_HEAD]); }
+    matrices(s, d.now, S.cast[0]); d.at = at; d.yaw = H; d.at0 = fresh ? d.at : was.at; d.before = fresh ? d.now : was.now; d.yaw0 = fresh ? d.yaw : was.yaw; vel = w.vel; speed = 0; base = w.feet.z; eye = S.rest[38]; for (auto& f : foot) f = {}; dressed(w);
+}
 void Figure::step(const Walker& walker, float dt) {
     Walker w = walker; w.feet.z += w.snow; w.ground += w.snow;      // in deep snow one stands on what the shoes have pressed together
-    if (S.ok && !w.flying && w.sit > 0) return seated(w, dt); d.bagDown = false;
+    if (S.ok && !w.flying && w.sit > 0) return seated(w, dt); d.bagDown = false; if (S.ok && !w.flying && w.ride.on) return riding(w, dt);
     if (!S.ok || w.flying) { hidden = true; any = false; return; } hidden = false; dt = clampf(dt, 1e-4f, .05f); time += dt; const PersonDraw was = d; const bool fresh = !any || length(w.feet - was.at) > 2.5f; if (fresh) { any = false; speed = w.speed; dir = dip = dipV = air = drop = lean = bank = 0; base = w.feet.z; vel = {}; turn = 0; bag.on = hair.on = false; for (auto& f : foot) f = {}; }
     const auto ease = [dt](float& a, float b, float r) { a += (b - a) * (1 - std::exp(-dt * r)); }; const float v = length(vec2{w.vel.x, w.vel.y}), H = w.heading; ease(speed, std::min(v, w.onGround() ? w.speed + .4f : 99.f), v < speed - .8f ? 30 : 12);
     // which way it goes against the way the hips look: aside with the hips half turned, backwards with the walk played backwards
@@ -163,7 +184,7 @@ void Figure::step(const Walker& walker, float dt) {
     PersonIn in; in.speed = speed; in.phase = air > .3f && !ground ? airPhase : w.phase; in.time = time; in.back = back; Pose p; gaitPose(in, p); const float clipL = personStride(speed), reach = clampf(w.stride / std::max(.4f, clipL), .55f, 1.35f), moving = smoothstep(.12f, .5f, speed);
     // body: hips half into the way it goes, chest back to the front; leans with the push of the legs, and forward over bent knees
     const float fold = want * 1.05f + crouch * .10f, effort = smoothstep(2.5f, 5.5f, speed); ease(breath, effort, effort > breath ? .12f : .05f); const float br = std::sin(time * (1.5f + 2.6f * breath)) * (.010f + .022f * breath) * (1 - moving * .6f);
-    p.q[0] = yawq(hips) * about({0, 1, 0}, lean * .6f + fold * .45f) * about({1, 0, 0}, -bank * .7f) * p.q[0]; for (int k = 1; k < 4; k++) p.q[k] = yawq(-hips / 3) * about({0, 1, 0}, lean * .15f + fold * .30f + (k == 3 ? -br : 0)) * p.q[k];
+    p.q[0] = yawq(hips) * about({0, 1, 0}, lean * .6f + fold * .45f) * about({1, 0, 0}, -bank * .7f) * p.q[0]; for (int k = 1; k < 4; k++) p.q[k] = yawq(-hips / 3 + (w.holds ? clampf(wrap(w.view - H), -.9f, .9f) / 3 - .06f : 0.f)) * about({0, 1, 0}, lean * .15f + fold * .30f + (k == 3 ? -br : 0)) * p.q[k];
     // jump: arms go up and out, and are held out on the way down
     if (air > .01f) { const float up = w.stand == Walker::RISING ? 1.f : .55f; for (int s = 0; s < 2; s++) { const float g = s ? -1.f : 1.f; p.q[ARM[s]] = about({1, 0, 0}, g * air * (.55f * (1.4f - up) + .20f)) * about({0, 1, 0}, -air * up * .22f) * p.q[ARM[s]]; p.q[ARM[s] + 2] = p.q[ARM[s] + 2] * about({0, 1, 0}, -air * .45f); } }
     ease(climb, w.climb > 0 ? 1.f : 0.f, 16); if (climb > .01f) { const float c = w.climb > 0 ? w.climb : 1.f; for (int s = 0; s < 2; s++) { p.q[ARM[s]] = mixq(p.q[ARM[s]], about({0, 1, 0}, -mixf(2.0f, .25f, smoothstep(0, .8f, c))) * p.q[ARM[s]], climb); p.q[ARM[s] + 2] = mixq(p.q[ARM[s] + 2], p.q[ARM[s] + 2] * about({0, 1, 0}, -.9f * std::sin(PI * std::min(1.f, c * 1.2f))), climb); } }      // pulls itself up: hands on the edge, from above the head to beside the hips
@@ -220,6 +241,7 @@ void Figure::step(const Walker& walker, float dt) {
         if (length(goal[k] - h) > far + .004f && (level || foot[1 - k].down || length(foot[k].pull) > .33f)) foot[k].gone = true;      // out of reach even on its toes: it leaves the ground instead of being dragged
     }
     for (int k = 0; k < 2; k++) leg(s, THIGH[k], goal[k], fq[k], bq[k]); (void)still;
+    if (w.holds) reachFor(s, w.hold, at, H, {-.25f, .45f, -.85f});
     // what hangs on the body comes after it: bag and hair, each a weight on a spring
     const auto swing = [&](Swing& g, int bone, vec3 arm, float k, float c, float max) { const vec3 home = at + spin(s.p[bone] + rot(s.q[bone], arm), H); if (!g.on || length(g.at - home) > .5f) g = {home, w.vel, true}; for (int i = 0; i < 4; i++) { const float h = dt / 4; g.v = g.v + ((home - g.at) * k - (g.v - w.vel) * c + vec3{0, 0, 0}) * h; g.at = g.at + g.v * h; } vec3 e = spin(g.at - home, -H); const float l = length(e); if (l > max) e = e * (max / l); return e; };
     { const vec3 a{-.05f, 0, -.34f}, e = swing(bag, PB_SPINE3, a, 420, 17, .05f); const vec3 arm = rot(s.q[PB_SPINE3], a); s.q[40] = norm(between(arm, arm + e) * s.q[PB_SPINE3]); s.p[40] = s.p[PB_SPINE3] + rot(s.q[PB_SPINE3], S.rest[40] - S.rest[PB_SPINE3]) + vec3{0, 0, clampf(e.z, -.02f, .02f)}; }

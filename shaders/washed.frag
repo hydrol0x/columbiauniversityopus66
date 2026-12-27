@@ -1,0 +1,13 @@
+// Lays the pictures of src/washed.cpp over the world: washed stone is lighter and clearer, wet stone darker and glossy, chalk sits on the grain.
+layout(location = 0) out vec4 o0; layout(location = 1) out vec4 o1; uniform sampler2D uG0, uG1, uG2, uDepth, uTile; uniform vec4 uCell; uniform int uFace;
+float vn(vec2 p) { vec2 i = floor(p), f = p - i; f = f * f * (3. - 2. * f); return mix(mix(hash12(i), hash12(i + vec2(1., 0.)), f.x), mix(hash12(i + vec2(0., 1.)), hash12(i + vec2(1.)), f.x), f.y); }
+void main() {
+    ivec2 at = ivec2(gl_FragCoord.xy); float z = texelFetch(uDepth, at, 0).r; if (z >= 1.) discard; vec2 uv = gl_FragCoord.xy * uRes.zw; vec3 P = worldPos(uv, z), q = (P - uCell.xyz) / uCell.w; vec2 t = uFace < 2 ? q.yz : uFace < 4 ? q.xz : q.xy; vec2 gx = dFdx(t), gy = dFdy(t);
+    if (any(lessThan(q, vec3(-.0015))) || any(greaterThan(q, vec3(1.0015)))) discard; vec4 g1 = texelFetch(uG1, at, 0), g2 = texelFetch(uG2, at, 0); if (g2.a < -.5) discard; vec3 N = octDec(g1.xy), F = vec3(0.); F[uFace / 2] = (uFace & 1) == 0 ? 1. : -1.; if (dot(N, F) < .45) discard;
+    float most = .02; if (dot(gx, gx) > most) gx = vec2(0.); if (dot(gy, gy) > most) gy = vec2(0.);      // beyond an edge the neighbour is far away
+    vec4 m = textureGrad(uTile, t, gx, gy); if (m.r + m.g + m.b < .004) discard; vec4 g0 = texelFetch(uG0, at, 0); vec3 c = g0.rgb * g0.rgb; float rough = g1.z; bool green = c.g > c.r * 1.04 && c.g > c.b * 1.25, metal = g1.w > .5;
+    float w = green || metal ? 0. : m.r; float l = dot(c, vec3(.3, .6, .1)); vec3 clean = pow(max(c, vec3(1e-4)), vec3(.88)) * 1.05; clean = mix(vec3(dot(clean, vec3(.3, .6, .1))), clean, 1.12); c = mix(c, min(clean, vec3(.86)), w * (1. - .6 * m.g));
+    if (m.b > .004 && !green && !metal) { vec2 e = t * uCell.w; float grain = vn(e * 420.) * .55 + vn(e * 1100.) * .45, a = smoothstep(.98 - m.b * .92, 1.05 - m.b * .55, grain + .25 * l); int k = int(m.a * 8.); vec3 C = k == 0 ? vec3(.86, .86, .83) : k == 1 ? vec3(.82, .28, .36) : k == 2 ? vec3(.20, .46, .78) : k == 3 ? vec3(.86, .72, .18) : k == 4 ? vec3(.26, .62, .32) : k == 5 ? vec3(.84, .42, .12) : k == 6 ? vec3(.48, .30, .70) : vec3(.10, .10, .11); c = mix(c, C, a * .92); rough = mix(rough, .95, a); }
+    if (!metal) { float porous = smoothstep(.25, .6, rough), wet = m.g; c *= mix(1., mix(.88, .42, porous), wet); c = mix(vec3(dot(c, vec3(.3, .6, .1))), c, 1. + .18 * wet * porous); float pool = smoothstep(.55, 1.0, vn(t * uCell.w * 3.1) * .6 + vn(t * uCell.w * 9.) * .4); rough = mix(rough, mix(.34 + .24 * porous, .22, pool * smoothstep(.55, .95, wet)), smoothstep(.15, .85, wet)); }
+    o0 = vec4(sqrt(c), g0.a); o1 = vec4(g1.xy, rough, g1.w);
+}

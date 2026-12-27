@@ -1,0 +1,1 @@
+uniform vec4 uCell; void main() { int f = gl_VertexID / 6, k = gl_VertexID % 6; vec2 q = k == 0 || k == 3 ? vec2(0.) : k == 1 ? vec2(1., 0.) : k == 2 || k == 4 ? vec2(1.) : vec2(0., 1.); int a = f / 2; float s = float(f & 1); if (s < .5) q = q.yx; vec3 p = a == 0 ? vec3(s, q) : a == 1 ? vec3(q.y, s, q.x) : vec3(q, s); gl_Position = uCurVP * vec4(uCell.xyz + p * uCell.w, 1.); }

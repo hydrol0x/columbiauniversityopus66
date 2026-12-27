@@ -1,4 +1,4 @@
-// The pause menu (Esc: the world stands still) with its pages of settings, and the page "Day and weather" as a sheet beside the running picture (key M). Every switch of the program is a row here, made in one line, from
+// The pause menu (Esc: the world stands still) with its pages of settings, and the page "Day and weather" as a sheet beside the running picture (key T). Every switch of the program is a row here, made in one line, from
 // anywhere, before or after the start:
 //     panel::toggle("Graphics", "HDR", [] { return hdrOn(); }, [](bool on) { setHdr(on); }, "K");
 //     panel::slider("Sound", "Volume", [] { return volume(); }, [](float v) { setVolume(v); }, 0, 1, .05f, panel::percent);

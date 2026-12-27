@@ -73,7 +73,13 @@ Add `--fullscreen` to fill the screen, or `--size 2560 1440` for a window of tha
 | **F**, then **E** and **Q** | Fly, up and down |
 | **Tab** | Jump to the next place: Low steps, Butler, the chapel, Broadway and more |
 | **C**, mouse wheel | First or third person |
-| **G** or right mouse button, hold | Zoom in; the wheel goes closer or back |
+| Right mouse button or **U**, hold | Zoom in; the wheel goes closer or back |
+| **Q**, hold | The wheel of things to take: point with the mouse, let go. For now: the FPV drone, the skateboard, the pogo stick and the pressure washer; a short tap puts it away or takes the last thing again |
+| Drone | **W A S D** fly, **Space** up, **Ctrl** or **X** down, mouse turns and tilts the camera, **Shift** faster, **E** takes it up again; "Free (acro)" in the wheel flies like a racing drone, best with a gamepad |
+| Skateboard | **W** pushes, **S** brakes, **A D** lean into a turn, **Space** held and let go jumps, with **Shift** the board flips, **A D** in the air turn round, **E** gets off |
+| Pogo stick | It hops by itself; **W A S D** lean, **Space** held makes the next hop high, **E** gets off |
+| Pressure washer | **Left mouse button** held sprays; go near and sweep slowly over stone or brick: the dirt comes off, the ground darkens with water and dries again |
+| **M** | Map of the whole neighborhood: drag, zoom with the wheel, click a building or street and go there |
 | **P** | Flag something wrong: aim, press, type a few words, Enter. Picture and exact place go into one zip per walk in `flags/`; **Shift P** shows it |
 | **Esc** | Pause and settings: weather, graphics, sound, controls |
 
@@ -81,7 +87,7 @@ Add `--fullscreen` to fill the screen, or `--size 2560 1440` for a window of tha
 
 | Key | What it does |
 | --- | --- |
-| **M** | Pick the day, hour, weather and wind |
+| **T** | Pick the day, hour, weather and wind |
 | **1** to **6** | Ready-made looks: overcast December, golden hour, clear midday, dusk, June afternoon, blue hour |
 | **[** and **]**, hold | Turn the clock back and forward; with Shift, the date |
 | **V** | Next weather, from clear to thunderstorm and snow |

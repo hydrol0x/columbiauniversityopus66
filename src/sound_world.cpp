@@ -382,6 +382,15 @@ void soundStart(World& w, const Bvh& walls, bool device) {
 #endif
 }
 void soundFrame(const Walker& s, vec3 eye, float yaw, const Moment& m, float dt) { S.frame(s, eye, yaw, m, dt); }
+void soundRotors(float turns, float push) {
+    static int ticket = -1; Mixer& m = mixer(); if (!S.started) return; if (turns < 4) { if (ticket >= 0) m.stop(ticket, .15f), ticket = -1; return; }
+    Ears e; e.gl = e.gr = clampf(turns / 100, 0, 1.4f) * (.30f + .75f * push); e.rate = clampf(turns / 100, .08f, 2); e.cl = e.cr = 3500 + 9000 * push; e.send = .10f; if (ticket >= 0 && m.busy(ticket)) { m.set(ticket, e); return; } const auto& c = m.bank.of("rotors"); if (!c.empty()) ticket = m.play(c[0], e, .08f);
+}
+void soundLoop(const char* clip, float level, float rate, float cut) {
+    static std::map<std::string, int> ticket; if (!S.started) return; Mixer& m = mixer(); int& t = ticket.emplace(clip, -1).first->second; if (level <= 0) { if (t >= 0) m.stop(t, .08f), t = -1; return; }
+    Ears e; e.gl = e.gr = level * soundGet(SND_STEPS) / .3f; e.rate = clampf(rate, .1f, 3); e.cl = e.cr = cut; e.send = .15f; if (t >= 0 && m.busy(t)) { m.set(t, e); return; } const auto& c = m.bank.of(clip); if (!c.empty()) t = m.play(c[0], e, .05f, 0, true);
+}
+void soundHit(const char* clip, float level, float rate) { if (!S.started) return; Ears e; e.gl = e.gr = level * soundGet(SND_STEPS) / .3f; e.rate = rate; e.send = .25f; const auto& c = mixer().bank.of(clip); if (!c.empty()) mixer().play(c[0], e, 0, 0, true); }
 float birdVoice(int id) { return S.voiceOf(id); }
 void soundHush(float l) { hush = clampf(l, 0, 1); }
 void soundStop() { if (!S.started) return; S.quit = true; if (S.loader.joinable()) S.loader.join(); deviceClose(); S.started = false; }
