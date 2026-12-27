@@ -3,7 +3,6 @@
 // Wall planes, ridge, eaves, dormers, bulkheads, landing and ramp come from the city's 2017 lidar; window columns and storeys from eight solved
 // frames of the walking tour (1886 to 2016 s). The Broadway side is not in the footage, but its bays and sills show in the lidar.
 #include "campus.h"
-#include "seasons.h"
 #include "doorkit.h"
 #include "metaldoor.h"
 #include "railkit.h"
@@ -372,7 +371,7 @@ void foot(World& w) {
           b.tint = {96, 108, 100}; float hx = x + (s ? -.35f : .35f); vec3 T{hx, -145.55f, 41.50f}, F{hx, -149.25f, 40.44f}; b.tube({T + vec3{0, .1f, 0}, T, F, F + vec3{0, -.26f, 0}, F + vec3{0, -.30f, -.10f}}, .024f, 8, M_COPPERDARK); b.cyl({hx, -149.25f, 39.4f}, F, .022f, .022f, 8, M_COPPERDARK); }
       plant(w, "hollydome", -96.6f, -147.2f, 2.05f, 5.4f); plant(w, "hollydome", -74.95f, -146.5f, 1.75f, 5.3f);
       
-      putTree(w, "dmaple0", {-91.83f, -160.0f, g(-91.83f, -160.0f) + .82f}, 1.7f, {}, {255, 226, 176}, .95f, .37f, leafKind("late hornbeam"));      // the small tree in the tub, still in its tan leaves in December
+      /* the small tree in the tub: trees.cpp */
       auto P = [&](const char* n, float x, float y, float yaw) { if (w.proto(n) >= 0) w.put(n, {x, y, g(x, y)}, yaw, 0, 0, {}); }; P("fu_planter", -91.83f, -160.0f, .02f); for (int k = 0; k < 4; k++) for (vec2 o : {vec2{-91.83f, -160.0f}}) w.put("fu_bedcover", {o.x + (k & 1 ? .13f : -.13f), o.y + (k & 2 ? .13f : -.13f), g(o.x, o.y) + .84f}, k * 1.7f, 0, 0, {}, .62f);
       }
     b.tint = {};
