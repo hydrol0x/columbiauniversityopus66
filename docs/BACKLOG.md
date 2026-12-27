@@ -285,3 +285,4 @@ IN PROGRESS: Claude (main session), 25 December, branches panes60, ground-dec25,
 - Grant's Tomb: a hairline slit in the wall by the steps at (-372, 471), about 2 m up, through which the lit room shows as a dotted yellow line; only within 2 m.
 - Passage under Fairchild: the film has two small service carts parked there; there is no model of one yet.
 - Undersides marked as lit by the paving (`bounce(...)`, `src/b_fairchild.cpp`): the panel and the slab beneath Fairchild's glass lobby glowed white with the mark, by day and at night, as if they mirrored the room above; without it they are right. The bridge beside them carries the same mark and is well. Why is not known: look at it before the mark is used close to a lit room again.
+- Shrub with broad lobed leaves near (-60, 130) by Dodge's gym: in winter all its leaves are large, flat and of one pale yellow-green (view `overcast -60 130 1.65 -30 0 60`): veins, spread of tone, withered ones (plants, side B).
