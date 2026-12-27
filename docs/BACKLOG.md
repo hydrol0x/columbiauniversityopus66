@@ -255,3 +255,17 @@ IN PROGRESS: Claude (main session), 25 December, branches panes60, ground-dec25,
   - sept 1724: a big granite pedestal stands at the right, the film seems to show a round kerb there (a passer-by hides most of it).
   - With side B's session for trees: red leaves in winter on the tree before Pulitzer (feb21 1632, 1656); conifers and shrubs of the Law plaza far too large (kid 1918); ball on a stem by Low's steps where a holly grows from the ground (tour 214); mulch rings on the upper lawn too wide (tour 420). The DETOUR sign before Lerner is gone.
 - Shadows of the sun on cars (27 December, branch car-light, local, 48e9bc674): the wide shade of the rooms (`sunSoft`) used outdoors too cures the teeth at a car's shadow and the hard edge of a far roof's shade, and costs .6 to .8 ms at 3840 x 2160 on an RTX 4000. Not merged: first a fresh measurement on the owner's Mac. Edits: `sunShadow` returns `sunSoft` always; least width `mix(c == 0 ? 1.7 : .9, 1.9,`; looks spread within the square by `fract(rnd + float(i) * vec2(.7548777, .5698403)) - .5`. Open whatever is chosen: teeth on the sill of a car where the sun only grazes it; the dithered dark plate under cars leaves a lattice of dots on the road.
+- Sweep 6, 27 December (side A), ten views beside kid, feb21, tour and sept. Done: the kerb round the lawn before Pulitzer and Furnald (one plain granite stone up to the turf; before, a black strip of earth stood over it), the cheeks of Pulitzer's steps in the colour of the steps, a round table and three bins at Schermerhorn's west corner (kid 1242). Looked at and left: the steps look red brown in feb21 only because they are wet. Open:
+  - Pupin's porch glass is milky with streaks, dark and clear in the film (kid 956): waits for side B's rooms.
+  - Other raised lawns whose kerb is lower than the turf: give their item in features.json `"bed":true`, then the stone reaches up to the lawn.
+  - Avery's north-west corner: planters by the wall and a gap in the hedge that kid 1240 does not show. feb21 1656: the west gate is more amber. The joints of the hexagons near sept 88 are darker and wider than in the film.
+
+## The campus from above: what is still open (27 December 2026, branch from-above; seen beside drone1 and drone2)
+- Uris, pale low roofs: in drone2 304 and 324 the black growth lies in a few large fields at the ends and round the mends; ours is spread more evenly. The attic of the tower's north side was not looked at.
+- Milbank, east wing (drone2 110): the plant has the right place and mass, not the true run of every duct; the glass houses lack their upright front panes and are too bright.
+- The Diana's facade is more orange than in the films of December; Altschul's bands lack the darker weather marks of drone2 262.
+- Wien's two low tile roofs lie behind their balustrades in every film: their colour is a guess, now duller.
+- Pupin's plaza is bluish and dark where drone1 178 shows it brownish; the brick of East Campus and Wien is more orange than in drone1 244.
+- Copper roofs show single darker sheets by lot (Schermerhorn, Barnard), which the films do not have so sharply.
+- The white tower near 125th Street (b_tower125.cpp) is far too bright under a grey sky (drone2 262); St. John's and Riverside's walls are blotchy from the air.
+- John Jay, Hartley and Wallach, Pulitzer: the dark openings in the copper are real (light wells and dormers, drone1 142, 150); do not close them.

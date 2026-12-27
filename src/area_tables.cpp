@@ -20,7 +20,7 @@ void build(World& w) {
     // round tables with three strap seats
     for (At q : {
         At{-41.1f, 152.75f, 35}, {-41.2f, 143.55f, 75}, {-41.2f, 163.3f, 50}, {-58.75f, 152.8f, 10}, {-65.95f, 152.9f, 80}, {-60.2f, 164.3f, 30}, {-66.55f, 163.9f, 65}, {-84.95f, 153.3f, 40}, {-84.95f, 162.5f, 85}, {-71.0f, 173.5f, 20}, {-32.2f, 141.95f, 35},      // Pupin plaza: drone1:184 seen from straight above; tour 520, 526; kid 936, 942
-        {-58.85f, 71.95f, 12}, {-65.25f, 71.95f, 40}, {-71.75f, 71.95f, 70}, {-52.6f, 77.6f, 25}, {-52.4f, 85.5f, 80}, {53.55f, 81.4f, 10}, {53.5f, 87.6f, 55}, {53.6f, 94.0f, 95}, {-108.0f, 65.6f, 25}, {-112.8f, 71.6f, 70},                                                                                      // under the south front of Havemeyer: 430
+        {-58.85f, 71.95f, 12}, {-65.25f, 71.95f, 40}, {-71.75f, 71.95f, 70}, {-52.6f, 77.6f, 25}, {-52.4f, 85.5f, 80}, {55.0f, 77.9f, 40}, {53.55f, 81.4f, 10}, {53.5f, 87.6f, 55}, {53.6f, 94.0f, 95}, {-108.0f, 65.6f, 25}, {-112.8f, 71.6f, 70},                                                                                      // under the south front of Havemeyer: 430
         {-7.4f, 154.6f, 55}, {20.0f, 150.3f, 12},                                                                                                                  // north of Uris: 550, 568, kid 1138
         {35.2f, 184.1f, 78}, {35.6f, 180.4f, 30}, {35.6f, 176.0f, 62}, {32.72f, 171.6f, 90}, {38.9f, 129.8f, 20}, {38.75f, 133.9f, 45}, {38.8f, 138.4f, 75}, {46.76f, 133.9f, 95}, {46.75f, 129.3f, 65},          // engineering walk: 600, 636, 648, 704 to 708
         {60.3f, 65.0f, 100}, {67.8f, 64.9f, 40}, {60.4f, 71.9f, 0}, {67.6f, 71.8f, 65}, {108.5f, 71.5f, 25}, {116.5f, 71.9f, 80}, {116.5f, 65.9f, 10}, {105.0f, 65.4f, 55}, {74.5f, 58.2f, 100},      // between Avery and Schermerhorn: 744, 748, 798, 804, 826
@@ -41,6 +41,7 @@ void build(World& w) {
     // on the brick terrace west of Uris, with three of the ribbed bins along the wall (drone 442)
     cafe(w, -38.2f, 111.3f, 10, {{88, .10f}}); cafe(w, -38.2f, 108.6f, 40, {{95, .12f}}); cafe(w, -37.7f, 104.5f, 25, {{28, .42f}}); cafe(w, -37.6f, 101.85f, 60, {{48, .30f}}); cafe(w, -37.65f, 98.1f, 5, {{-86, .18f}}); cafe(w, -37.85f, 95.3f, 35, {{152, .22f}, {197, .40f}});
     if (w.proto("trash_campus") >= 0) for (vec2 q : {vec2{-34.62f, 116.8f}, vec2{-34.72f, 105.55f}, vec2{-34.55f, 94.2f}}) w.put("trash_campus", {q.x, q.y, w.groundZ(q.x, q.y)}, PI / 2);
+    if (w.proto("trash_campus") >= 0) for (vec2 q : {vec2{55.40f, 75.72f}, vec2{55.38f, 74.78f}, vec2{55.34f, 73.86f}}) w.put("trash_campus", {q.x, q.y, w.groundZ(q.x, q.y)}, PI / 2 + q.y);      // at the west corner of Schermerhorn (kid 1242)
     cafe(w, 150.4f, -53.2f, 30, {{-100, .12f}, {38, .2f}}); cafe(w, 150.8f, -43.3f, 10, {{80, .1f}}); cafe(w, 150.6f, -35.5f, 0, {{-104, .1f}, {74, .12f}, {-14, .3f}}); cafe(w, 151.0f, -28.9f, 70, {{6, .25f}}); cafe(w, 155.5f, -51.35f, 45, {{112, .16f}, {-78, .3f}});
     cafe(w, 77.8f, -151.6f, 20, {{160, .42f}, {62, .40f}});      // before the steps of Hamilton Hall (autumn 2026, 402)
     cafe(w, -80.75f, -156.6f, 20, {{8, .26f}, {93, .16f}}); cafe(w, -80.95f, -163.9f, 50, {{12, .24f}}); cafe(w, -81.0f, -169.0f, 75, {{25, .22f}}); cafe(w, -91.75f, -161.7f, 0, {{-128, .2f}, {168, .16f}}); 

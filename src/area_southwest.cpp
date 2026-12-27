@@ -159,7 +159,7 @@ void furnaldWalk(World& w) {
 }
 void build(World& w) { const size_t i0 = w.st.i.size(); protos(w); corner(w); ramp(w); lowWall(w, -42.2f, -23.75f, false); lowWall(w, 21.88f, 41.5f, true); walk(w); court(w); beds(w); cornerBed(w); furnaldWalk(w); for (vec2 q : {vec2{-63.1f, -142.5f}, vec2{-70.0f, -142.2f}, vec2{-78.15f, -143.0f}, vec2{-88.67f, -143.11f}}) smallGrating(w, q, .235f, .068f, true);      // in the brick before Journalism (owner's film, 114 to 142)
    
-    lip(w, {{-76.62f, -184.3f}, {-76.62f, -146.2f}}, .08f, .3f); lip(w, {{-91.3f, -155.4f}, {-91.3f, -179.6f}, {-89.4f, -181.6f}, {-83.2f, -181.6f}, {-81.6f, -180.0f}, {-81.6f, -155.2f}, {-83.1f, -153.6f}, {-89.6f, -153.6f}, {-91.3f, -155.4f}}, -.08f, .3f); fprintf(stderr, "south-west quad: %zuk static triangles\n", (w.st.i.size() - i0) / 3000); }
+    lip(w, {{-76.62f, -184.3f}, {-76.62f, -146.2f}}, .08f, .3f); fprintf(stderr, "south-west quad: %zuk static triangles\n", (w.st.i.size() - i0) / 3000); }
 void creepers(World& w) {      // after the trees, whose file makes the tufts
     { Rng r(11); for (float x = -91.85f; x < -80.9f; x += .37f) for (float y = -188.45f; y < -185.0f; y += .37f) { const vec2 q{x + r.range(-.12f, .12f), y + r.range(-.12f, .12f)}; ivyMat(w, {q.x, q.y, w.groundZ(q.x, q.y) - .02f}, r.range(1.0f, 1.3f), uint64_t(r.i(1 << 20)), .86f); }      // one flat dark carpet of ivy behind its hoops (176 to 180)
       for (float x = -77.45f; x < -74.f; x += .37f) for (float y = -188.4f; y < -185.7f; y += .37f) ivyMat(w, {x + r.range(-.1f, .1f), y + r.range(-.1f, .1f), 40.09f}, r.range(1.0f, 1.2f), uint64_t(r.i(1 << 20)), .78f); 
