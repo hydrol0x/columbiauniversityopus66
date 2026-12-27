@@ -84,3 +84,4 @@ void dogsCast(Renderer& R, const mat4& m, int map) {
     for (int k = 0; k < G.n; k++) { const DogDraw& d = gDogDraws[size_t(k)]; const float L = S.form[d.breed].withers * d.size, r = 1 + g * L * 1.4f, tx = L * g * float(R.shadowSize) * .5f; const vec4 q = m * vec4{d.at.x, d.at.y, d.at.z + L * .6f, 1}; if (std::fabs(q.x) > r || std::fabs(q.y) > r || tx < 3) continue; if (!any) { any = true; glUseProgram(G.sh.id); glUniformMatrix4fv(G.sh.u("uLVP"), 1, 0, m.m); glBindVertexArray(G.vao); DogArt::bind(R, 0, GL_TEXTURE_2D, G.bones, G.sh, "uBones"); } drawDog(R, G.sh, k, tx > 90 ? 1 : tx > 25 ? 2 : 3, 1); }
     if (any) glBindVertexArray(0); if (map == 0 && G.rope) { glUseProgram(G.rosh.id); glUniformMatrix4fv(G.rosh.u("uLVP"), 1, 0, m.m); drawRope(G.rosh); }
 }
+unsigned artProgram(Renderer& R, const char* v, const char* f, const char* d) { return DogArt::build(R, v, f, d).id; }

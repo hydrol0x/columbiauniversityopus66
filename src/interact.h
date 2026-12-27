@@ -10,6 +10,7 @@ enum Kind : uint8_t { NOTHING, SEAT, PLATE /* the button beside a door */, PERSO
 struct Thing { vec3 at; float yaw = 0 /* where its front looks */; uint8_t kind = NOTHING, state = 0; int16_t of = -1 /* the building it belongs to */; int gate = -1; };
 struct Keys { bool use = false /* pressed just now */, wave = false, point = false, clap = false, come = false /* down */; uint8_t pose = 0 /* a gesture taken from the wheel just now (gesture::Pose) */; };      // of this picture
 void begin(World& w);                                                                 // the things of the finished world; once
+void ridden(Player& me, float dt);                                                    // instead of step() while a thing carries the player (board, pogo stick): what is told to the others goes on
 void step(Player& me, Camera& aim, const Intent& in, const Keys& k, const std::vector<PersonDraw>& people, float dt);      // instead of Player::update(): sits, stands, walks, and uses what is there
 void mine(PersonDraw& d, const Walker& w, float dt);                                  // the player's own body, after Figure::step: what the hands do is laid over it
 void other(int id, PersonDraw& d, const Walker& w, float dt);                         // the same for somebody else, by their number

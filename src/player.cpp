@@ -215,3 +215,7 @@ int reachMap(Player& me, float x, float y, vec2 lo, vec2 hi, const char* file) {
         if (!ok || std::fabs(p.x - X) > .25f || std::fabs(p.y - Y) > .25f) continue; const uint64_t id = key(nx, ny, p.z); if (seen.count(id)) continue; seen[id] = 1; q.push_back({nx, ny, p.z}); }
     FILE* f = fopen(file, "w"); if (!f) return 1; for (auto& c : q) fprintf(f, "%.1f %.1f %.2f\n", c.x * S, c.y * S, c.z); fclose(f); printf("%zu places of %.0f cm can be walked to\n", q.size(), S * 100); return 0;
 }
+void Player::carry(vec3 feet, vec3 vel, bool on, float duck, float yaw, float pitch, float dt) {
+    s.jumped = s.landed = false; s.foot = -1; s.step = 0; s.view = yaw; s.pitch = pitch; s.first = !set.third; (void)dt; now = Pose(); now.p = feet; now.duck = duck; last = now; left = 0; v = {vel.x, vel.y, 0}; vz = vel.z; ground = on; good = feet;
+    s.feet = feet; s.ground = feet.z; s.vel = vel; s.speed = 0; s.walk = s.jog = s.sprint = 0; s.crouch = duck; s.stand = on ? Walker::GROUND : vel.z > 0 ? Walker::RISING : Walker::FALLING; s.climb = 0; s.sit = 0; eyeAt = feet + vec3{0, 0, mixf(EYE, LOW, duck)}; s.eye = eyeAt.z - feet.z; s.heading = s.ride.face;
+}

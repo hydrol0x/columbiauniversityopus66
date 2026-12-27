@@ -57,6 +57,12 @@
 #define GLFW_INCLUDE_NONE
 #include <GLFW/glfw3.h>
 #include "emotes.h"
+#include "gear.h"
+#include "things.h"
+#include "out.h"
+#include "board.h"
+#include "pogo.h"
+#include "drone.h"
 #include "ring.h"
 #include "flags.h"
 std::string momentCode(const Moment& m);      // daylight.cpp
@@ -196,6 +202,10 @@ static void padKeys(App& a, Intent& in, float dt) {
     const vec2 m = bend(p.lx, p.ly), t = bend(p.rx, p.ry); if (m.x != 0 || m.y != 0) { in.aside = m.x; in.ahead = -m.y; } const float turn = 2.6f * dt * a.me.set.mouse, q = std::sqrt(t.x * t.x + t.y * t.y); a.cam.yaw -= t.x * q * turn; a.cam.pitch = clampf(a.cam.pitch - t.y * q * turn * .7f * (a.me.set.flipY ? -1 : 1), -1.5f, 1.5f);
     static bool sprint = false; if (p.stick && !was.stick) sprint = true; if (m.x == 0 && m.y == 0) sprint = false; in.sprint |= sprint; in.fast |= p.fast; in.jump |= p.a; in.up += float(p.a) - float(p.b); if (p.b && !was.b) a.me.set.crouch = !a.me.set.crouch; if (p.y && !was.y) a.me.nearer(); was = p;
 }
+static int gTry = -1; extern "C" __attribute__((used,visibility("default"))) void try_gear(int k) { gTry = k; }      // trial: 2 board, 3 pogo stick, 0 away
+extern "C" __attribute__((used,visibility("default"))) const float* try_seen() {      // trial: how many things of others; of the first its kind, place, and how far it is from the feet of its owner; hands of that one
+    static float s[8]; s[0] = float(out::others().size()); s[1] = 0; if (!out::others().empty()) { const auto& o = out::others()[0]; s[1] = o.t.kind; s[2] = o.t.at.x; s[3] = o.t.at.y; s[4] = o.t.at.z; const auto g = gOthers.all.find(o.id); s[5] = g == gOthers.all.end() ? -1.f : length(vec2{g->second.p.x - o.t.at.x, g->second.p.y - o.t.at.y}); s[6] = float(use::inHand(o.id)); s[7] = g == gOthers.all.end() ? 0.f : g->second.is.speed; } return s;
+}
 static void update(App& a, float dt) {
     auto K = [&](int k) { return down(a, k); }; Camera& c = a.cam; float f = (K(GLFW_KEY_W) || (K(GLFW_KEY_UP) && !ring::open())) - (K(GLFW_KEY_S) || (K(GLFW_KEY_DOWN) && !ring::open())), s = (K(GLFW_KEY_D) || (K(GLFW_KEY_RIGHT) && !ring::open())) - (K(GLFW_KEY_A) || (K(GLFW_KEY_LEFT) && !ring::open())); bool run = K(GLFW_KEY_LEFT_SHIFT);
     for (int k = 0; k < kPresetCount; k++) if (pressed(a, GLFW_KEY_1 + k) && !ring::busy()) choosePreset(a, k); if (pressed(a, GLFW_KEY_F) && kAlone) { a.me.fly(!a.me.s.flying); } if (pressed(a, GLFW_KEY_H)) a.help = !a.help; if (pressed(a, GLFW_KEY_J)) hdrAsk(!hdrAsked()); if (pressed(a, GLFW_KEY_N)) soundSet(SND_MUTE, 1 - soundGet(SND_MUTE)); if (pressed(a, GLFW_KEY_T)) a.r.dayOn = !a.r.showDay(); if (pressed(a, kAlone ? GLFW_KEY_TAB : GLFW_KEY_Y /* there Tab is the page's list of people */)) { static int sp = 0; sp = (sp + 1) % int(sizeof(kSpots) / sizeof(kSpots[0])); teleport(a, kSpots[sp].x, kSpots[sp].y, kSpots[sp].yaw); a.placeName = kSpots[sp].n; a.place = 4; }
@@ -210,6 +220,8 @@ static void update(App& a, float dt) {
     in.duck = K(GLFW_KEY_LEFT_CONTROL);      // not in a browser, where Ctrl and W close the page
 #endif
     { static std::vector<inside::Goer> o; o.clear(); for (auto& q : gOthers.all) { const Others::Guest& g = q.second; if (g.d2 > 1e17f) continue; o.push_back(g.away ? inside::Goer{g.p, vec3{std::cos(g.yaw), std::sin(g.yaw), 0} * g.walk.v} : inside::Goer{g.p, g.is.v}); } inside::follow(a.me.s.feet, dt, o, a.me.s.vel); } a.me.col.also = inside::solid();
+    if (gTry >= 0) { if (board::on()) board::end(); if (pogo::on()) pogo::end(); if (gTry == 2) board::start(a.me, c.yaw); if (gTry == 3) pogo::start(a.me, c.yaw); gTry = -1; }
+    if (board::on() || pogo::on()) { if (board::on()) c.yaw += board::step(a.me, {in.ahead, in.aside, in.jump, false}, c.yaw, c.pitch, dt); else pogo::step(a.me, {in.ahead, in.aside, in.jump}, c.yaw, c.pitch, dt); use::ridden(a.me, dt); } else
     {      // E uses what is there (interact.h), X does on a gamepad; I, 7, 8 and 9 are one's own hands, there the left bumper, with the cross for the others
         static bool padWas = false, bump = false, cross = false; static float bumped = 0, waved = 0; Pad g; const bool pad = !gHeadless && !panel::paused() && readPad(g); use::Keys k; const bool x = pad && g.x; if (pad && g.any()) use::lastKey(true); else if (isE || f != 0 || s != 0) use::lastKey(false);
         k.use = nowE || (x && !padWas) || online::use(); padWas = x; const int h = online::hands(); k.wave = K(GLFW_KEY_I) || h & 1; const bool free = !ring::busy(); k.point = (free && K(GLFW_KEY_7)) || h & 2; k.clap = (free && K(GLFW_KEY_8)) || h & 4; k.come = (free && K(GLFW_KEY_9)) || h & 8; k.pose = emotes::taken(); k.use &= free;
@@ -269,7 +281,7 @@ static void tick() {
     campusTime(a, dt);
     dt *= ring::pace();      // behind the wheel the world goes on more slowly, online as ever
     a.r.paused = panel::paused() && !online::on(); if (!a.r.paused) {
-        update(a, dt); trafficStep(a.w, dt, a.me.s.flying ? a.cam.p : a.me.s.feet + vec3{0, 0, 1.6f}, !a.me.s.flying); a.body.day = a.r.dayShown; a.r.people.clear(); a.body.step(a.me.s, dt); if (a.body.seen(a.me.s)) { a.r.people.push_back(a.body.d); use::mine(a.r.people.back(), a.me.s, dt); } else if (!a.me.s.flying) { PersonDraw unseen = a.body.d; use::mine(unseen, a.me.s, dt); } online::frame(nowSeconds(), dt);      // people: the player first (person.h), then the others who play
+        update(a, dt); trafficStep(a.w, dt, a.me.s.flying ? a.cam.p : a.me.s.feet + vec3{0, 0, 1.6f}, !a.me.s.flying); a.body.day = a.r.dayShown; a.r.people.clear(); a.body.step(a.me.s, dt); if (a.body.seen(a.me.s)) { a.r.people.push_back(a.body.d); use::mine(a.r.people.back(), a.me.s, dt); } else if (!a.me.s.flying) { PersonDraw unseen = a.body.d; use::mine(unseen, a.me.s, dt); } gear::gGear.clear(); board::show(); pogo::show(); things::online(dt); online::frame(nowSeconds(), dt);      // people: the player first (person.h), then the others who play
         const Walker& s = a.me.s; gPeople.step(startMoment(a), a.cam.p, s.flying ? vec3{0, 0, -99} : s.feet, {s.vel.x, s.vel.y}, dt); gPeople.draw(a.shown, a.r.people); dogsStep(startMoment(a), a.cam.p, s.flying ? vec3{0, 0, -99} : s.feet, a.w, a.r.people, dt);      // the others, and the dogs of some of them
         birdsStep(startMoment(a), a.cam.p, s.flying ? vec3{0, 0, -99} : s.feet, {s.vel.x, s.vel.y}, dt);
     } else if (static int shown = -1; shown != gPeople.level() * 2 + gPeople.ready() || gPeople.placing() || gPeople.stale(startMoment(a))) {      // switched in the menu: seen behind it at once, or as soon as they are ready
@@ -445,7 +457,7 @@ static void enter(App& a, int preset, float scale) { a.r.dayForced = gDay; dropP
 #ifdef __EMSCRIPTEN__
     glfwSetKeyCallback(a.win, onKey); ring::keys = [](int k) { return isDown(A->win, k); };
 #endif
-    glfwSetCursorPosCallback(a.win, onMouse); glfwSetMouseButtonCallback(a.win, onButton); glfwSetScrollCallback(a.win, onWheel); glfwSetCharCallback(a.win, [](GLFWwindow*, unsigned c) { flags::letter(c); }); glfwSetInputMode(a.win, GLFW_STICKY_KEYS, 1); glfwSetInputMode(a.win, GLFW_STICKY_MOUSE_BUTTONS, 1);      /* a short tap counts even when pictures come slowly */ a.last = glfwGetTime(); use::begin(a.w); inside::automatic(false); settings(a); a.me.set.third = true;
+    glfwSetCursorPosCallback(a.win, onMouse); glfwSetMouseButtonCallback(a.win, onButton); glfwSetScrollCallback(a.win, onWheel); glfwSetCharCallback(a.win, [](GLFWwindow*, unsigned c) { flags::letter(c); }); glfwSetInputMode(a.win, GLFW_STICKY_KEYS, 1); glfwSetInputMode(a.win, GLFW_STICKY_MOUSE_BUTTONS, 1);      /* a short tap counts even when pictures come slowly */ a.last = glfwGetTime(); use::begin(a.w); board::begin(); pogo::begin(); inside::automatic(false); settings(a); a.me.set.third = true;
 #ifdef __EMSCRIPTEN__
     panel::dontKeep("Render scale");      // hold.cpp finds it anew at each visit: a size set once, or by a slip, on a screen that was perhaps another one, was kept for ever
 #endif

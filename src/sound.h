@@ -1,5 +1,6 @@
 // What the campus sounds like. soundStart once, when world and collision stand; soundFrame once a frame, after the walker has moved: it only counts and gives orders, all mixing happens on the sound card's thread.
 #pragma once
+inline void soundRotors(float, float) {} inline void soundHit(const char*, float, float) {} inline void soundLoop(const char*, float, float, float) {}
 #include <string>
 #include "moment.h"
 #include "core.h"

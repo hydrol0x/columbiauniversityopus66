@@ -130,6 +130,7 @@ void heard(const uint8_t* d, int n) {
 static void offer(Player& me, int id) {
     offered = id; offerEnds = now + ROW[PERSON].holds; sendUse(PERSON, 1, uint16_t(id), uint16_t(id >> 16)); pose(self(), gesture::OFFER, now, ROW[PERSON].holds); (void)me;
 }
+void ridden(Player& me, float dt) { now += dt; out::step(now, dt); gMe = &me; eyeAt = me.s.feet; Peer& I = self(); I.pose = I.seat = 0; if (seats.count(0)) seats.erase(0), sendUse(SEAT, 0); found.kind = NOTHING; said = ""; there = 0; tellHands(); }
 void step(Player& me, Camera& c, const Intent& in, const Keys& k, const std::vector<PersonDraw>& people, float dt) {
     now += dt; out::step(now, dt); gMe = &me; eyeAt = me.s.feet; Peer& I = self(); for (auto it = open_.begin(); it != open_.end();) it = it->second < now ? open_.erase(it) : std::next(it);
     for (size_t q = 0; q < later.size();) if (now >= later[q].t) { const Click c = later[q]; if (c.motor) { const Thing& t = all[size_t(c.k)]; if (t.of >= 0) { auto& G = inside::plans()[size_t(t.of)].gate[size_t(t.gate)]; soundAt("opener", G.to(0, G.in, G.leafH), 52); } later[q] = later.back(); later.pop_back(); } else { soundAt("plate", all[size_t(c.k)].at, 58); later[q] = {now + .18, c.k, true}; q++; } } else q++;

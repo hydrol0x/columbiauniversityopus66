@@ -4,7 +4,11 @@
 #include "world.h"
 #include <functional>
 struct Camera;
+struct Rider {      // somebody carried by a thing (board.cpp and others): where it holds feet, hips and hands. Everything in the world, metres and radians
+    bool on = false; vec3 hip /* over what point the hips are; z does not count */, sole[2] /* the middle of the left and the right shoe, at its sole */, hand[2]; float toe[2] = {0, 0} /* where the shoe points */, tip[2] = {0, 0} /* its toes down */, face = 0 /* where the hips point */, chest = 0 /* how much further the chest is turned, to the left */, fore = 0 /* bent forward */, side = 0 /* leaning to its left */, bend = 0 /* metres the hips are lower */, arms[2] = {0, 0} /* lifted to the side */; bool grip = false /* the hands hold on */;
+};
 struct Walker {
+    Rider ride; bool holds = false; vec3 hold[2];
     vec3 feet, vel;                      // where the soles are, in metres; how fast they go, metres a second (vel.z in the air)
     float heading = 0, view = 0, pitch = 0;      // radians, 0 looks along +X, anticlockwise: where the hips point, where the eyes look
     float speed = 0;                     // over the ground, metres a second
@@ -58,7 +62,7 @@ struct Player {
     void behind(bool third);                                 // the key: behind the shoulder, as far as the wheel last had it, or into the head
     bool cuts(const Camera& c) const;                        // would the near edge of its picture stand in a wall?
     bool perch(float yaw, Perch& best, const std::function<bool(vec3)>& taken = {}) const; bool perchStep(float yaw, Perch& best, const std::function<bool(vec3)>& taken = {}) const /* a step of the flight one stands on */; void recline(float how) /* 0..1: how far one who sits on steps leans back, for the eyes */ { sat.lean = how; }
-    void sitDown(const Perch& p); void getUp(); void stepBack() /* somebody else has that seat: back to where one stood, unless one sits already */; bool rising() const { return sat.on && sat.rise; } void face(float yaw, float dt) /* who stands turns there */; bool sitting(const Intent& in, float dt, float& turn); bool seated() const { return sat.on; }      // sit.cpp
+    void carry(vec3 feet, vec3 vel, bool ground, float duck, float yaw, float pitch, float dt); void sitDown(const Perch& p); void getUp(); void stepBack() /* somebody else has that seat: back to where one stood, unless one sits already */; bool rising() const { return sat.on && sat.rise; } void face(float yaw, float dt) /* who stands turns there */; bool sitting(const Intent& in, float dt, float& turn); bool seated() const { return sat.on; }      // sit.cpp
     float asked = 0;                                         // metres the walker would have covered with nothing in the way (tests)
     // the walker's own ground probe and pushing out of walls, also for the robot
     float floorAt(vec3 p, float up, float down) const; float ceilingOver(vec3 p) const; bool shellAt(vec3 p) const; vec3 slide(vec3 p, vec3 d, bool low = false) const; bool freeAt(vec3 p) const; bool openAt(vec3 p) const; bool edgeAhead(vec3 p, vec3 dir, float most, vec3& to) const; bool fenceAhead(vec3 p, vec3 dir, vec3& to) const;
