@@ -1,6 +1,7 @@
 // What stands in the light of the lamps at night: posts, trees, walls, benches throw shadows, and no lamp shines through a building.
 // While no sun is up its four shadow maps (light.frag, uSM) lie idle; they then hold the surroundings of the lamps nearest to the eye, six square pictures each, like the faces of a die: ten lamps with 256 texels a side in the first map,
 // 42 with 128 in each of the other three. A lamp keeps its place while one walks about, and only what is new is drawn, a lamp or two a frame. shaders/lamps.glsl reads them.
+#include "inside.h"
 #include "kept.h"
 #include "render.h"
 #include "lists.h"
@@ -67,6 +68,7 @@ void Renderer::lampGrid(const World& w) {
 // Head and tail lamps of the vehicles that drive and the light inside buses, straight to the light pass: three vectors each, the one that matters most to the eye first (carLight in shaders/lamps.glsl)
 void Renderer::sendCarLamps(Prog& p, vec3 eye) {
     static const bool off = getenv("NOCARLAMPS") != nullptr; vec4 b[48]; int n = 0;
+    if (F.misc.z > 0 && F.hour.w > .5f) for (auto& q : inside::spill(*this, eye)) { const float k = 1 / (4 * F.misc.z); b[n * 3] = {q.at.x, q.at.y, q.at.z, 1}; b[n * 3 + 1] = {q.way.x, q.way.y, q.way.z, q.half}; b[n * 3 + 2] = {q.power.x * k, q.power.y * k, q.power.z * k, 10}; n++; }      // out of a door, by the numbers of a tail lamp: strongest straight ahead
     if (!off && F.misc.z > 0 && F.hour.w > .5f) for (auto& c : carLamps(eye, 12)) {
         vec3 d = c.d; float lm = c.lm; if (c.kind == 2) lm *= .35f;      // so much gets out through the panes
         b[n * 3] = {c.p.x, c.p.y, c.p.z, float(c.kind)}; b[n * 3 + 1] = {d.x, d.y, d.z, c.half}; b[n * 3 + 2] = {c.c.x * lm, c.c.y * lm, c.c.z * lm, c.kind == 0 ? 40.f : c.kind == 1 ? 9.f : 13.f}; n++; }

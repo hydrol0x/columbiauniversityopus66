@@ -6,7 +6,7 @@
 struct Clip { int file = -1, first = 0, count = 0; bool loop = false; float add = 0; };                 // one sound in a file; add: decibels it lies under the level of its kind
 struct SoundFile { std::string name; std::vector<int16_t> s; int rate = 44100; std::atomic<bool> ready{false}; bool want = false, made = false /* worked out here, in no file */, gone = false; double last = -1e9; /* when it was last asked for */ };
 struct Bank {                                                                                         // assets/sound, read bit by bit
-    std::vector<Clip> clips; std::map<std::string, std::vector<int>> fam; std::vector<std::unique_ptr<SoundFile>> files; size_t next = 0; bool open(); bool step(double seconds);      // false when all is read
+    std::vector<Clip> clips; std::map<std::string, std::vector<int>> fam; std::vector<std::unique_ptr<SoundFile>> files; size_t next = 0; bool open(); bool windsBit(int samples) /* after open() with `later`: so much of the sounds that are worked out here; true: there is more */; bool later = false; bool step(double seconds);      // false when all is read
     // Unpacked, all recordings take 174 megabytes. In a browser only so much of them is held: what is asked for is unpacked within a second or so, and what nobody has asked for longest and no voice is playing goes. 0: all are kept
     size_t limit = 0, held = 0; std::function<bool(int file)> playing;
     const std::vector<int>& of(const std::string& n) const { static const std::vector<int> none; auto it = fam.find(n); return it == fam.end() ? none : it->second; }

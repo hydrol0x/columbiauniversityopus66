@@ -15,15 +15,17 @@ bool Bank::open() {
         char f[64], n[64]; Clip c; int lp = 0; if (l.empty() || l[0] == '#' || sscanf(l.c_str(), "%63s %63s %d %d %d %f", f, n, &c.first, &c.count, &lp, &c.add) != 6) continue; if (other) { have.insert(f); const std::string v = std::string("../sound_varied/") + n; snprintf(n, sizeof n, "%s", v.c_str()); } else if (have.count(f)) continue;
         auto it = id.find(n); if (it == id.end()) { it = id.emplace(n, int(files.size())).first; files.emplace_back(new SoundFile); files.back()->name = n; } c.file = it->second; c.loop = lp; fam[f].push_back(int(clips.size())); clips.push_back(c);
     } }
-    if (clips.empty()) return false;
+    if (clips.empty()) return false; if (!later) while (windsBit(1 << 30)) {} return true;
+}
+bool Bank::windsBit(int samples) {
     // computed here, because nobody can stand still enough to record them: wind in bare twigs, and what a wind does at the opening of the ear
-    const int R = 32000, N = 14 * R, X = R; Rng g(5); std::vector<float> a(size_t(N + X)), b(a.size()); float y1 = 0, y2 = 0, z1 = 0, z2 = 0, p1 = 0, p2 = 0, w1 = 0, w2 = 0;
-    for (int i = 0; i < N + X; i++) {
+    constexpr int R = 32000, N = 14 * R, X = R; struct Work { Rng g{5}; std::vector<float> a = std::vector<float>(size_t(N + X)), b = a; float y1 = 0, y2 = 0, z1 = 0, z2 = 0, p1 = 0, p2 = 0, w1 = 0, w2 = 0; int at = 0; }; static std::unique_ptr<Work> W; if (!W) W = std::make_unique<Work>(); auto& [g, a, b, y1, y2, z1, z2, p1, p2, w1, w2, at] = *W;
+    if (at < N + X) { const int to = samples < N + X - at ? at + samples : N + X; for (int i = at; i < to; i++) {
         const float t = float(i) / R, n1 = g.f() * 2 - 1, n2 = g.f() * 2 - 1, f1 = 520 + 260 * (fbm2(t * .9f, 3.5f, 3) - .5f) * 2, f2 = 1250 + 500 * (fbm2(t * 1.3f, 9.5f, 3) - .5f) * 2;
         auto band = [&](float x, float f, float q, float& s1, float& s2) { const float k = 2 * std::sin(PI * f / R); s2 += k * s1; const float h = x - s2 - q * s1; s1 += k * h; return s1; };
         a[size_t(i)] = band(n1, f1, .9f, y1, y2) + .45f * band(n2, f2, 1.1f, z1, z2);
         p1 += .012f * (n1 - p1); p2 += .030f * (n2 - p2); w1 += .02f * (p1 + .5f * p2 - w1); w2 += .0045f * (w1 - w2); const float fl = fbm2(t * 5.f, 20.5f, 3); b[size_t(i)] = (w1 - w2) * (.25f + 2.2f * fl * fl);
-    }
+    } at = to; return true; }
     for (auto* x : {&a, &b}) { for (int i = 0; i < X; i++) { const float u = float(i) / X * PI / 2; (*x)[size_t(i)] = (*x)[size_t(i)] * std::sin(u) + (*x)[size_t(N + i)] * std::cos(u); } x->resize(size_t(N)); double e = 0; for (float v : *x) e += double(v) * v; const float k = float(.05 / std::sqrt(e / N)); for (float& v : *x) v *= k; }
     made("wind_twigs", std::move(a), R, 0); made("wind_ear", std::move(b), R, 0);
     // the drone (drone.cpp) at 100 turns a second: each of four motors a little out of tune with the others, three blades a turn, the hum of the motor's seven pairs of poles, and air torn at the tips in time with the blades
@@ -39,7 +41,7 @@ bool Bank::open() {
       for (int i = 0; i < X / 4; i++) { const float u = float(i) / (X / 4) * PI / 2; c[size_t(i)] = c[size_t(i)] * std::sin(u) + c[size_t(M + i)] * std::cos(u); } c.resize(size_t(M)); double e = 0; for (float v : c) e += double(v) * v; const float k = float(.09 / std::sqrt(e / M)); for (float& v : c) v *= k; made("rolling", std::move(c), R, 0);
       std::vector<float> h(size_t(R / 3)); float z = 0; for (int i = 0; i < int(h.size()); i++) { const float t = float(i) / R, n = g.f() * 2 - 1; z += .35f * (n - z); h[size_t(i)] = z * std::exp(-t * 260) * 1.1f + .42f * std::exp(-t * 46) * std::sin(2 * PI * 412 * t) + .30f * std::exp(-t * 70) * std::sin(2 * PI * 957 * t + .6f) + .16f * std::exp(-t * 110) * std::sin(2 * PI * 2140 * t) + .22f * std::exp(-t * 30) * std::sin(2 * PI * 168 * t); h[size_t(i)] *= .62f * std::min(1.f, i / 12.f); } made("clack", std::move(h), R, 0, false);
       std::vector<float> s(size_t(R * 2 / 5)); float p = 0, y = 0; for (int i = 0; i < int(s.size()); i++) { const float t = float(i) / R, f = 118 + 60 * std::min(1.f, t / .13f), n = g.f() * 2 - 1; p += 2 * PI * f / R; y += .12f * (n - y); s[size_t(i)] = (std::exp(-t * 13) * (.34f * std::sin(p) + .17f * std::sin(p * 2.76f) + .09f * std::sin(p * 5.4f + .3f * std::sin(p))) + y * .30f * std::exp(-t * 22)) * std::min(1.f, i / 60.f); } made("spring", std::move(s), R, 0, false); }      // the spring of the pogo stick (pogo.cpp)
-    return true;
+    W.reset(); return false;
 }
 void Bank::made(const char* n, std::vector<float> x, int rate, float add, bool loop) {
     files.emplace_back(new SoundFile); auto& f = *files.back(); f.name = n; f.rate = rate; f.s.resize(x.size()); for (size_t i = 0; i < x.size(); i++) f.s[i] = int16_t(clampf(x[i], -1, 1) * 32767); f.made = true; f.ready.store(true, std::memory_order_release);

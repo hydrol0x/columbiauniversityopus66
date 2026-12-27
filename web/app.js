@@ -4,6 +4,7 @@ import { loadSchools } from './schools.js';
 import { base64, createNet, store } from './net.js';
 import { createMenu, faces, letFaces } from './menu.js';
 import { createHud } from './hud.js';
+import { createChat } from './chat.js';
 import { createDay } from './day.js';
 import { createTouch } from './touch.js';
 import * as again from './again.js';
@@ -12,7 +13,7 @@ import { choose, less, pick, plan, report, send, spent, start } from './start.js
 const $ = i => document.getElementById(i), body = document.body.classList, COARSE = matchMedia('(pointer:coarse)').matches, canvas = $('canvas');
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
-const net = createNet(), hud = createHud(net), day = createDay(), touch = createTouch(net);
+const net = createNet(), hud = createHud(net), day = createDay(), touch = createTouch(net), chat = createChat(net, hud, { ask: q => { people(false); ask(q); }, turned(on) { if (on) { day.show(false); people(false); } keys(); if (!on && stage === 'campus' && !$('ask1').open) { canvas.focus(); lookSoon(); } } });
 let stage = 'door', engine = null, broken = null, news = '', old = false, away = false, world = null, letIn, last = ['', 0], waiting = null;      // broken: the graphics card or the memory gave out, and the world is no longer there; waiting: who could not be registered yet because the server did not answer; news, old: what loader.js says while one walks; away: I have left, and my character walks by itself
 
 // ---- the campus is fetched while the form is being filled in
@@ -35,7 +36,7 @@ async function afresh(e, byHand) {
   if ((byHand || again.may()) && again.go(state, byHand)) return; stopped(e);
 }
 function stopped(e) {
-  const memory = e.why === 'memory'; stage = 'stopped'; body.add('at-door', 'quiet', 'stopped'); body.remove('loading', 'over'); $('hud').hidden = $('tags').hidden = true; $('door').hidden = false; $('loading').hidden = true; keys(); net.leave();
+  const memory = e.why === 'memory'; stage = 'stopped'; body.add('at-door', 'quiet', 'stopped'); body.remove('loading', 'over'); chat.show(false); $('hud').hidden = $('tags').hidden = true; $('door').hidden = false; $('loading').hidden = true; keys(); net.leave();
   $('stoppedhead').textContent = e.why === 'lost' ? 'The campus does not run at the moment' : 'The campus does not fit at the moment'; $('stoppedsay').textContent = memory ? 'The campus needs more memory than this computer has free at the moment.' : e.why === 'lost' ? 'The graphics card has let go of the campus several times. Mostly that means that too little of its memory is free.' : 'The campus needs more memory of the graphics card than is free at the moment.';
   $('stoppedhelp').textContent = memory ? 'It helps to close other programs, windows and tabs that use much memory. Then try again.' : 'It helps to close other programs that use the graphics card, such as games, video, 3D or AI programs, and other browser windows. Then try again.'; reportable(true); $('panel').scrollTop = 0; $('tryagain').focus();
 }
@@ -45,18 +46,18 @@ function reportable(on) { on = on && again.faults().length > 0; $('report').hidd
 $('reportsend').onclick = async () => { $('reportsend').disabled = true; $('reportsay').textContent = 'Sending.'; try { await send(report()); again.sent(); $('reportsend').hidden = $('reportall').hidden = true; $('reportsay').textContent = 'Sent. Thank you, this helps to mend it.'; } catch (e) { $('reportsend').disabled = false; $('reportsay').textContent = e.message; } };
 
 function helpKeys() {
-  const rows = COARSE ? [['Left thumb', 'walk'], ['Right thumb', 'look around'], ['Two fingers', 'camera nearer, up to first person']] : [['W A S D', 'walk'], ['Mouse', 'look around'], ['Shift', 'run'], ['Space', 'jump'], ['Wheel or C', 'camera, up to first person'], ['Hold G', 'zoom, nearer with the wheel'], ['P', 'report a fault: picture and place as a file'], ['Tab', 'who is here'], ['Esc', 'settings']];
+  const rows = COARSE ? [['Left thumb', 'walk'], ['Right thumb', 'look around'], ['Two fingers', 'camera nearer, up to first person'], ['The hand', 'wave; held: point, clap, come here']] : [['W A S D', 'walk'], ['Mouse', 'look around'], ['Shift', 'run'], ['Space', 'jump'], ['E', 'use what is before you, sit down'], ['I', 'wave'], ['7, 8, 9', 'point, clap, come here'], ['/', 'write to the others'], ['Wheel or C', 'camera, up to first person'], ['Hold G', 'zoom, nearer with the wheel'], ['P', 'report a fault: picture and place as a file'], ['Tab', 'who is here'], ['Esc', 'settings']];
   $('keys').replaceChildren(...rows.map(([k, v]) => { const d = document.createElement('div'), a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = k; b.textContent = v; d.append(a, b); return d; }));
 }
 
 // ---- stages
-function door(mode, over) { stage = over ? 'edit' : 'door'; body.toggle('at-door', !over); body.toggle('over', !!over); body.remove('loading'); body.add('quiet'); $('door').hidden = false; $('loading').hidden = true; $('panel').hidden = false; keys(); menu.show(mode, net.me || waiting || store.json('me')); $('panel').scrollTop = 0; if (over) $('name').focus(); }
+function door(mode, over) { chat.show(false); stage = over ? 'edit' : 'door'; body.toggle('at-door', !over); body.toggle('over', !!over); body.remove('loading'); body.add('quiet'); $('door').hidden = false; $('loading').hidden = true; $('panel').hidden = false; keys(); menu.show(mode, net.me || waiting || store.json('me')); $('panel').scrollTop = 0; if (over) $('name').focus(); }
 function onTheWay(words) { stage = 'loading'; body.add('at-door', 'loading'); body.remove('over'); $('door').hidden = $('loading').hidden = false; $('fetching').textContent = ''; reportable(false); $('calm').textContent = words || ''; $('calm').hidden = !words; $('loadsay').textContent = last[0]; $('loadbar').classList.add('busy'); }
 async function enter() {
   if (broken || !engine) onTheWay(broken ? WHY[broken.why] : again.came?.words); if (broken) return afresh(broken);
   if (!engine) {
     if (spent()) return again.go({ enter: true, fresh, waiting: packed() }, true); /* something else went wrong after the card had been given some of the world: that needs the page anew */ fetchWorld(); letIn();
-    try { engine = await world; } catch (e) { if (less(e)) return afresh(e); reportable(true); door(net.token && net.me && !waiting ? 'back' : menu.mode) /* whoever has just been registered is not registered again by the next try */; menu.mode === 'back' ? menu.say(e.message) : menu.warn(e.message); return; }
+    try { engine = await world; chat.start(); } catch (e) { if (less(e)) return afresh(e); reportable(true); door(net.token && net.me && !waiting ? 'back' : menu.mode) /* whoever has just been registered is not registered again by the next try */; menu.mode === 'back' ? menu.say(e.message) : menu.warn(e.message); return; }
     crowdFor(engine.tier ?? plan.tier); const decode = async b => (await faces()).decodeFace(b); hud.start(engine); day.start(engine); touch.start(engine); if (new URLSearchParams(location.search).get('fps')) import('./fps.js').then(m => m.show(engine)); dress(); spawn(); net.attach(engine, decode); letFaces()?.then(m => m.letGo?.(), () => {});
   } else { if (away && net.token) await Promise.race([net.whoAmI().catch(() => {}), wait(2500)]); dress(); if (away || waiting || !net.here) spawn(); }
   away = false;
@@ -68,7 +69,7 @@ function spawn() {      // where the character has walked to by itself since it 
   if (!fresh && !p.online && p.since && engine._on_wake) engine._on_wake(p.id, p.since, p.x, p.y, p.z, p.h || 0); else engine._on_spawn(p.x, p.y, (p.h || 0) * 180 / Math.PI); fresh = false;
 }
 let fresh = false, lookHint = false; function look() { if (lookHint || document.pointerLockElement) return; lookHint = true; notes(); addEventListener('mousedown', () => { lookHint = false; notes(); }, { once: true }); }      // the browser gives the mouse away only on a click
-const lookSoon = () => setTimeout(() => { if (stage === 'campus' && !hud.open && !day.open && !touch.on && !COARSE) look(); }, 500);      // the engine takes the mouse back by itself after a list or a question; where the browser refuses that, a click is needed again
+const lookSoon = () => setTimeout(() => { if (stage === 'campus' && !hud.open && !day.open && !chat.open && !touch.on && !COARSE) look(); }, 500);      // the engine takes the mouse back by itself after a list or a question; where the browser refuses that, a click is needed again
 document.addEventListener('pointerlockerror', lookSoon); document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement && lookHint) { lookHint = false; notes(); } });
 
 // ---- what I look like
@@ -105,12 +106,12 @@ $('have').onclick = () => ask({ head: 'Your character', words: 'On the device wh
 $('edit').onclick = () => { people(false); door('edit', true); };
 $('logout').onclick = () => { people(false); waiting = null; away = true; net.leave(); door(net.token ? 'back' : 'new'); crowd(); };
 $('pair').onclick = () => ask({ head: 'Use on another device', words: 'Open this page there, choose “I already have a character” and type this code. It works once, within ten minutes.', yes: 'Done', only: true, code: () => net.pair() });
-$('erase').onclick = $('backerase').onclick = () => ask({ head: 'Delete your character?', words: `${called()} disappears from campus, with the face and everything stored about it. This cannot be undone.`, yes: 'Delete', grave: true, async run() { if (net.token) await net.erase(); waiting = null; myFace = null; worn = ''; people(false); door('new'); crowd(); } });
+$('erase').onclick = $('backerase').onclick = () => ask({ head: 'Delete your character?', words: `${called()} disappears from campus, with the face and everything stored about it. Only a report that somebody has made stays, for 30 days at most. This cannot be undone.`, yes: 'Delete', grave: true, async run() { if (net.token) await net.erase(); waiting = null; myFace = null; worn = ''; people(false); door('new'); crowd(); } });
 
 // ---- a question. run: what "yes" does; its words are shown when it fails
-function ask({ head, words, yes, only, grave, field, code, run }) {
-  const d = $('ask1'), y = $('askyes'), err = w => $('askerr').textContent = w || ''; $('askhead').textContent = head; $('askwords').textContent = words; y.textContent = yes; y.classList.toggle('grave', !!grave); y.disabled = false; $('askno').hidden = !!only; $('askno').textContent = 'Cancel'; $('askfield').hidden = !field; $('askinput').value = ''; $('askcode').hidden = true; err('');
-  d.querySelector('form').onsubmit = async e => { if (e.submitter === $('askno') || !run) return; e.preventDefault(); if (field && !$('askinput').value.trim()) return err('Please type the code.'); y.disabled = true; err(''); try { await run($('askinput').value); d.close(); } catch (x) { err(x.message); } y.disabled = false; };
+function ask({ head, words, yes, only, grave, field, code, pick, run }) {      // pick: [[value, words], ...], of which one is chosen
+  const d = $('ask1'), y = $('askyes'), err = w => $('askerr').textContent = w || ''; $('askhead').textContent = head; $('askwords').textContent = words; y.textContent = yes; y.classList.toggle('grave', !!grave); y.disabled = false; $('askno').hidden = !!only; $('askno').textContent = 'Cancel'; $('askfield').hidden = !field; $('askinput').value = ''; $('askcode').hidden = true; err(''); $('askpick').hidden = !pick; $('askpick').replaceChildren(...(pick || []).map(([v, w], i) => { const l = document.createElement('label'), r = Object.assign(document.createElement('input'), { type: 'radio', name: 'pick', value: v, checked: !i }); l.append(r, ' ' + w); return l; }));
+  d.querySelector('form').onsubmit = async e => { if (e.submitter === $('askno') || !run) return; e.preventDefault(); if (field && !$('askinput').value.trim()) return err('Please type the code.'); y.disabled = true; err(''); try { await run(pick ? $('askpick').querySelector(':checked').value : $('askinput').value); d.close(); } catch (x) { err(x.message); } y.disabled = false; };
   d.showModal(); if (grave) $('askno').focus(); if (code) code().then(c => { $('askcode').hidden = false; $('askcode').textContent = c.replace(/^(.{4})(.{4})$/, '$1 $2'); }, e => err(e.message)); keys(); d.onclose = keys;
 }
 
@@ -127,24 +128,28 @@ function notes() {
 net.on('state', s => { if (s === 'trying') { tryingSince ||= Date.now(); setTimeout(notes, 2600); } else tryingSince = 0; notes(); }); net.on('me', () => { if (stage === 'campus') dress(); });
 
 // ---- the keyboard. This listener is older than the engine's and hears everything first
-function keys() { const mine = must || broken || stage !== 'campus' || (hud.open && !glance) || day.open || $('ask1').open; engine?._on_keys(mine ? 0 : 1); if (mine) { if (document.pointerLockElement) document.exitPointerLock(); touch.letGo(); } body.toggle('quiet', mine); }
+function keys() { const mine = must || broken || stage !== 'campus' || (hud.open && !glance) || day.open || chat.open || $('ask1').open; engine?._on_keys(mine ? 0 : 1); if (mine) { if (document.pointerLockElement) document.exitPointerLock(); touch.letGo(); } body.toggle('quiet', mine); }
 let glance = false, down = 0; const writing = () => !!engine && engine.HEAPF32[(engine._on_state() >>> 2) + 11] > .5;
-function settings(on) { if (on) people(false); day.show(on); keys(); if (!on && stage === 'campus') canvas.focus(); }
-function people(on, held) { if (on) day.show(false); if (on === hud.open && !!held === glance) return; glance = !!held; hud.show(on, !held); keys(); if (on && !held) $('people').focus(); if (!on && stage === 'campus') { canvas.focus(); if (!held) lookSoon(); } }
+function settings(on) { if (on) { people(false); chat.show(false); } day.show(on); keys(); if (!on && stage === 'campus') canvas.focus(); }
+function people(on, held) { if (on) { day.show(false); chat.show(false); } if (on === hud.open && !!held === glance) return; glance = !!held; hud.show(on, !held); keys(); if (on && !held) $('people').focus(); if (!on && stage === 'campus') { canvas.focus(); if (!held) lookSoon(); } }
 addEventListener('keydown', e => {
   if (stage !== 'campus' || $('ask1').open) { if (e.key === 'Escape' && stage === 'edit' && !$('ask1').open) menuCancel(); if (stage !== 'loading') e.stopImmediatePropagation(); return; }
+  if (chat.open) { e.stopImmediatePropagation(); chat.key(e); return; }      // whoever types does not walk
   if (writing()) return;      // the note of a flag has the keys, Tab and Esc too
   if (((e.metaKey || e.ctrlKey) && !/^(Meta|Control|Shift|Alt)$/.test(e.key)) || (e.altKey && /^(Equal|Minus|NumpadAdd|NumpadSubtract)$/.test(e.code))) { e.stopImmediatePropagation(); return; }      // the browser's own: larger and smaller, load again, the address. In the engine the same letters change how much is drawn, or stop holding the frame rate
+  if (e.key === '/' && !e.ctrlKey && !e.metaKey) { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat && !must && !broken && !hud.sheet) { down = 0; chat.show(true, true); } return; }      // Firefox would search the page; and where "/" is Shift and 7 the engine would point
+  if (e.key === 'Enter' && !e.repeat && !e.altKey && !must && !broken && !hud.sheet && !hud.open && !day.open && !document.activeElement?.closest?.('button,a,select,input,summary') && net.talks) { e.preventDefault(); e.stopImmediatePropagation(); chat.show(true); return; }
   if (e.key === 'Tab' && !e.altKey && !e.ctrlKey && !e.metaKey) { e.preventDefault(); e.stopImmediatePropagation(); if (e.repeat) return; if (hud.open) { down = 0; people(false); } else { down = e.timeStamp; people(true, true); } return; }      // a tap opens the list, another closes it; held down it is only a glance, and one walks on meanwhile
   if (day.open) { e.stopImmediatePropagation(); if (e.key === 'Escape') { e.preventDefault(); settings(false); } return; }
   if (!hud.open || glance) return; e.stopImmediatePropagation();
-  if (e.key === 'Escape') { e.preventDefault(); people(false); } else if (/^Arrow(Up|Down)$/.test(e.key)) { const all = [...$('people').querySelectorAll('button,summary')].filter(b => b.offsetParent), i = all.indexOf(document.activeElement); e.preventDefault(); all[(i + (e.key === 'ArrowDown' ? 1 : i < 0 ? 0 : -1) + all.length) % all.length].focus(); }
+  if (e.key === 'Escape') { e.preventDefault(); people(false); } else if (/^Arrow(Up|Down)$/.test(e.key)) { const all = [...$('people').querySelectorAll('button,summary')].filter(b => b.offsetParent && !b.closest('.acts') && !b.matches('.more')), i = all.indexOf(document.activeElement?.closest('li')?.querySelector('.who') || document.activeElement); e.preventDefault(); all[(i + (e.key === 'ArrowDown' ? 1 : i < 0 ? 0 : -1) + all.length) % all.length].focus(); }
+  else if (/^Arrow(Left|Right)$/.test(e.key)) { const all = [...document.activeElement?.closest?.('#people li')?.querySelectorAll('button') || []], i = all.indexOf(document.activeElement) + (e.key === 'ArrowRight' ? 1 : -1); if (all[i]) { e.preventDefault(); all[i].focus(); } }      // along one row: message, more, mute, report
 }, true);
 addEventListener('keyup', e => { if (e.key !== 'Tab' || !down) return; const long = e.timeStamp - down > 350; down = 0; if (glance) people(!long, false); }, true);
 addEventListener('blur', () => { if (glance) people(false); down = 0; });
 const menuCancel = () => $('cancel').click();
 $('pill').onclick = () => people(!hud.open); $('closepeople').onclick = () => people(false); $('dayopen').onclick = () => settings(!day.open); $('closeday').onclick = () => settings(false);
-for (const l of ['canvas', 'touch']) $(l).addEventListener('pointerdown', () => { if (hud.open && !glance) people(false); if (day.open) settings(false); }, true);
+for (const l of ['canvas', 'touch']) $(l).addEventListener('pointerdown', () => { if (hud.open && !glance) people(false); if (day.open) settings(false); if (chat.open) chat.show(false); }, true);
 for (const t of ['gesturestart', 'gesturechange']) document.addEventListener(t, e => e.preventDefault(), { passive: false });      // Safari zooms the page with two fingers otherwise
 
 // ---- how much is drawn. The world that was brought stays the one of its tier until the next visit; everything else changes at once
@@ -160,4 +165,4 @@ if (again.came?.enter && (net.token || again.came.waiting)) {      // the page h
   onTheWay(again.came.words); if (net.token) await Promise.race([net.whoAmI().catch(() => {}), wait(2500)]); enter();
 } else if (net.token) net.whoAmI().then(() => { if (stage === 'door' && menu.mode !== 'edit') door('back'); }, e => { if (e.status === 401 || e.status === 404) { const was = store.json('me'); net.forget(); if (stage === 'door') { store.set('me', was && JSON.stringify({ ...was, look: { ...was.look, face: null } })); door('new'); store.set('me', null); menu.warn('That character is no longer there. You can make a new one.'); } } });
 if (navigator.connection?.saveData) addEventListener('focusin', fetchWorld, { once: true }); else requestAnimationFrame(() => setTimeout(fetchWorld, 60));
-if (LOCAL) Object.assign(window, { morningside: { net, hud, SERVER, get engine() { return engine; }, get stage() { return stage; } } });      // for the tests
+if (LOCAL) Object.assign(window, { morningside: { net, hud, chat, SERVER, get engine() { return engine; }, get stage() { return stage; } } });      // for the tests

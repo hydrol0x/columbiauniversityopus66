@@ -103,6 +103,8 @@ void after(Renderer& r, double interval, double worked) {
     if (open) { glEndQuery(ELAPSED); put++; open = false; } if (!want) return;
     while (got < put) { GLuint ok = 0; glGetQueryObjectuiv(q[got % 4], GL_QUERY_RESULT_AVAILABLE, &ok); if (!ok) break; GLuint v = 0; glGetQueryObjectuiv(q[got % 4], GL_QUERY_RESULT, &v); got++; if (EM_ASM_INT({ return GLctx.getParameter(0x8FBB) ? 1 : 0; })) last = -1; else last = v ? float(v * 1e-6) : -1.f; }
     { static vec3 eye{0, 0, 0}, dir{1, 0, 0}; static float quiet = 9; const float s = std::max(1e-3f, float(interval)); quiet = length(r.lastEye - eye) > .3f * s || length(r.lastDir - dir) > .08f * s ? 0 : quiet + s; eye = r.lastEye; dir = r.lastDir; pilot.moving = quiet < .3f; }
+    // what the page has left of three quarters of the time for a picture may go into pieces near by that are missing, up to 12 ms. A page that has none brings one a picture, as ever
+    { static float busy = 30; const float own = std::max(0.f, float(worked * 1000) - r.tookPieces); busy = own > busy ? own : busy + (own - busy) * .1f; r.spare = lock > 0 ? 0 : clampf(750.f / float(pilot.goal) - busy, 0, 12); }
     if (r.paused || lock > 0) { pilot.n = 0; return; } if (!pilot.next(float(worked * 1000), last, float(interval * 1000))) return; ease(r, pilot.work);
     lower(r);
 }

@@ -1,0 +1,7 @@
+# Lehman Library beside its photograph (docs/interiors/international_affairs.md): name light x y z yaw pitch fov
+w1 overcast 185.2 .6 39.55 42 -16 72
+w2 overcast 187.0 -1.3 39.8 62 -20 70
+w3 overcast 184.2 2.6 39.55 25 -16 72
+w4 overcast 184.2 4.2 39.4 5 -20 74
+w5 overcast 196.0 5.0 39.3 180 -20 74
+l1 overcast 189.5 38.5 42.65 270 6 74

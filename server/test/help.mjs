@@ -25,7 +25,7 @@ export class Server {
     async start() {
         this.port ??= await freePort(); this.log = "";
         const args = ["dev", "--local", "--ip", "127.0.0.1", "--port", this.port, "--inspector-port", await freePort(), "--persist-to", this.dir, "--show-interactive-dev-session=false", "--log-level", "warn"];
-        args.push(...(this.kv ? ["-c", "wrangler.kv.toml"] : ["--assets", this.assets])); for (const [k, v] of Object.entries({ ADMIN_KEY: ADMIN, ...this.vars })) args.push("--var", `${k}:${v}`);
+        args.push(...(this.kv ? ["-c", "wrangler.kv.toml"] : ["--assets", this.assets])); for (const [k, v] of Object.entries({ ADMIN_KEY: ADMIN, NEW_WAIT: 0, ...this.vars })) args.push("--var", `${k}:${v}`);
         this.child = spawn("node_modules/.bin/wrangler", args.map(String), { cwd: HOME, detached: true, stdio: ["ignore", "pipe", "pipe"], env: ENV });
         for (const s of [this.child.stdout, this.child.stderr]) s.on("data", d => this.log += d);
         for (let i = 0; i < 300; i++) {
@@ -52,10 +52,11 @@ export class Server {
 }
 
 export class Client {
-    constructor(server, { origin = ORIGIN, ping = true, from } = {}) { this.ws = new WebSocket(server.url.replace("http", "ws") + "/api/ws", { origin, perMessageDeflate: false, headers: from ? { "CF-Connecting-IP": from } : {} }); /* from: as if from another address */ this.ping = ping; this.all = []; this.moves = []; this.waits = []; this.bytes = 0; this.closed = null; }
+    constructor(server, { origin = ORIGIN, ping = true, from } = {}) { this.ws = new WebSocket(server.url.replace("http", "ws") + "/api/ws", { origin, perMessageDeflate: false, headers: from ? { "CF-Connecting-IP": from } : {} }); /* from: as if from another address */ this.ping = ping; this.all = []; this.moves = []; this.uses = []; this.uwaits = []; this.waits = []; this.bytes = 0; this.closed = null; }
     open() {
         this.ws.on("message", (data, binary) => {
             this.bytes += data.length;
+            if (binary && data[0] > 2) { const m = readUses(data); this.uses.push(m); this.uwaits = this.uwaits.filter(w => !w(m)); return; }
             if (binary) { const m = readMoves(data); this.moves.push(m); this.onMoves?.(m); return; }
             const m = JSON.parse(data); if (m.t === "hi") this.hi = m; this.all.push(m); this.waits = this.waits.filter(w => !w(m));
         });
@@ -69,6 +70,13 @@ export class Client {
         const had = this.all.find(fits); if (had) return Promise.resolve(had);
         return new Promise((yes, no) => { const t = setTimeout(() => no(new Error("no such message: " + fits)), ms); this.waits.push(m => fits(m) && (clearTimeout(t), yes(m), true)); });
     }
+    // Hands and things: the first message, past (from place `from` on) or to come, with an entry that fits
+    nextUse(fits, ms = 3000) {
+        const at = this.uses.findIndex(m => m.some(fits)); if (at >= 0) return Promise.resolve(this.uses.splice(at, 1)[0].find(fits));
+        return new Promise((yes, no) => { const w = m => m.some(fits) && (clearTimeout(t), this.uses.splice(this.uses.indexOf(m), 1), yes(m.find(fits)), true), t = setTimeout(() => { this.uwaits = this.uwaits.filter(q => q !== w); no(new Error("no such use: " + fits)); }, ms); this.uwaits.push(w); });
+    }
+    hands(b) { this.send(new Uint8Array([3, b])); }
+    use(kind, state, a, b = 0, c = 0) { const q = new Uint8Array(8), v = new DataView(q.buffer); q[0] = 4; q[1] = kind << 4 | state; v.setUint16(2, a, true); v.setUint16(4, b, true); v.setUint16(6, c, true); this.send(q); }
     async gone(ms = 5000) { for (let i = 0; i < ms / 20 && !this.closed; i++) await pause(20); return this.closed; }
     move(m) { this.send(moveBytes(m)); }
     close() { this.ws.close(); return this.gone(); }
@@ -77,6 +85,11 @@ export class Client {
 export function moveBytes({ state = 0, pitch = 0, speed = 0, heading = 0, view = 0, x = 0, y = 0, z = 29 }) {
     const b = new Uint8Array(20), v = new DataView(b.buffer);
     v.setUint8(0, 1); v.setUint8(1, state); v.setInt8(2, pitch); v.setUint8(3, speed); v.setUint16(4, heading, true); v.setUint16(6, view, true); v.setFloat32(8, x, true); v.setFloat32(12, y, true); v.setFloat32(16, z, true); return b;
+}
+export function readUses(b) {      // what the hands do (3) and what is used (4), as a list
+    const v = new DataView(b.buffer, b.byteOffset, b.length), n = v.getUint16(2, true), size = b[0] === 3 ? 8 : 12, list = []; if (b[0] > 4 || b.length !== 4 + size * n || !n) throw new Error("a malformed message from the server");
+    for (let o = 4; o < b.length; o += size) list.push(b[0] === 3 ? { id: v.getUint32(o, true), hands: b[o + 4], age: b[o + 5] } : { kind: b[o] >> 4, state: b[o] & 15, age: b[o + 1], a: v.getUint16(o + 2, true), b: v.getUint16(o + 4, true), c: v.getUint16(o + 6, true), who: v.getUint32(o + 8, true) });
+    return list;
 }
 export function readMoves(b) {
     const v = new DataView(b.buffer, b.byteOffset, b.length), n = v.getUint16(2, true), list = [];

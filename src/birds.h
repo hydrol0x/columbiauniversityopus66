@@ -8,7 +8,7 @@ enum BirdKind { BIRD_STARLING, BIRD_SPARROW, BIRD_PIGEON, BIRD_CROW, BIRD_CARDIN
 struct BirdNow { int id; /* stays with the bird */ int kind; vec3 p, v; bool flying; int takeoffs; /* +1 each time it leaves the ground or perch */ bool male; bool wary; /* somebody close, or just startled */ };
 const std::vector<BirdNow>& birdsNow(); float birdVoice(int id);      // birdVoice: how wide the beak is open for its call, 0 .. 1 (sound)
 void birdsBuild(const World& w, const Bvh& col);      // before the meshes are given away: where birds may sit in trees and shrubs, and where they feed
-void birdsStep(const Moment& m, vec3 eye, vec3 feet, vec2 vel, float dt); void birdsStill();      // once a frame; feet, vel: of the player, below the ground: nobody.  still: nothing moves between two pictures
+void birdsStep(const Moment& m, vec3 eye, vec3 feet, vec2 vel, float dt); void birdsStill(); void birdsStartle(vec3 at, float far) /* a bang there: who is on the ground or a perch closer than so many metres flies up */;      // once a frame; feet, vel: of the player, below the ground: nobody.  still: nothing moves between two pictures
 bool birdsOn(); void birdsSet(bool on); void birdsFresh(); int birdsCount();      // fresh: all over again, always the same for the same place and moment
 // ---- the body
 enum { BB_BODY, BB_NECK1, BB_NECK2, BB_HEAD, BB_JAW, BB_TAILL, BB_TAILR, BB_LEG /* thigh, shank, foot, toes; left, then right */, BB_WING = BB_LEG + 8 /* arm, forearm, hand; left, then right */, BB_FOLD = BB_WING + 6, BIRD_BONES = BB_FOLD + 2 };

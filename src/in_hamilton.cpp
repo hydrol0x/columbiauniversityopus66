@@ -106,7 +106,7 @@ void rail(Kit& k, float x) {      // black rail across the steps: three posts, e
 }
 void lobby(Kit& k, int west, int east) {
     const int me = 0; k.in(me);
-    for (float x : DX) k.entrance({x, YOUT}, 0, DW, AF, AF + DH, 2, 2.55f, .22f, -2, 1.86f, .5f);
+    for (float x : DX) { k.entrance({x, YOUT}, 0, DW, AF, AF + DH, 2, 2.55f, .22f, -2, 1.86f, .5f); k.swings(-82); }
     const float ow = 2.70f, oy = (YB + AY1) / 2; k.opening({(X0 + KX1) / 2, oy}, PI / 2, ow, UF, FR0 - .11f, me, west, false, WHITEW); k.opening({(X1 + EX0) / 2, oy}, PI / 2, ow, UF, FR0 - .11f, me, east, false, WHITEW);
     for (int e = 0; e < 2; e++) { const float x = e ? X1 : X0; k.niche({x, WY}, e ? -PI / 2 : PI / 2, WW - .02f, AF, AF + WH, .42f, WHITEW.tint({246, 246, 242}), true); }
     for (float x : COLX) portal(k, x); DoorLook d; d.leaf = DOORW; d.casing = WHITEW; d.wide = .13f; d.panels = 3; d.knob = BRS; for (float x : {81.15f, 90.95f}) k.door({x, YB}, 0, .98f, UF, 2.36f, d); d.leaves = 2; k.door({XM, YB}, 0, 1.5f, UF, 2.36f, d);

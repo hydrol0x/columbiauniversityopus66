@@ -56,9 +56,23 @@ curl -H "Authorization: Bearer $ADMIN_KEY" https://campus.<account>.workers.dev/
 
 gives in `checks` what "Test this device" has sent, the newest first: graphics card, screen, browser, detail, how long the pictures took at four places, loading time; and in `faults` what "Send what went wrong" has sent: the words of the error, how far it had come, the detail, the time it took, graphics card and browser. `docs/ONLINE.md` says what each value is.
 
+## Chat
+
+What the owner can do, with `U=https://campus.<account>.workers.dev` and `H="Authorization: Bearer $ADMIN_KEY"`:
+
+```bash
+curl -s -H "$H" $U/api/reports | jq                                # what players have reported, the newest first
+curl -s -X DELETE -H "$H" $U/api/reports/12                        # done with it
+curl -s -H "$H" $U/api/lines | jq -c '.lines[]'                    # public lines of the last hour
+curl -s -X DELETE -H "$H" $U/api/lines/1766800000000               # take one away, on every screen
+curl -s -X POST -H "$H" -d '{"minutes":1440}' $U/api/silence/17    # somebody may not write for a day; -X DELETE takes it back
+```
+
+Nobody is told that a report has come: look now and then. In a report about a private conversation `theirs` is what the reporter's page sent, and could be made up. `node server/test/names-now.mjs` (how is written in it) says which names that are there already today's rules would refuse. The words that are stopped stand in rot13 in `src/words.js`.
+
 ## What is kept
 
-Name, school, look, face (made from the photograph on the player's device; the photograph is never sent), last place and when they came or left. Of a login only its SHA-256. Of a test of a device, and of something that went wrong there, what is listed in `docs/ONLINE.md` and the day, the newest 5,000 of each, nothing about who sent it. No addresses: the limits on how often somebody may join or connect use a hash of the address that is another one every day and is deleted after a day.
+Name, school, look, face (made from the photograph on the player's device; the photograph is never sent), last place and when they came or left. What is said to everybody for 59 minutes; what is said to one is not written down. Reports for 30 days, with the last 20 public lines or the private conversation that the reporter sent. Silence and its steps for a week, also those of a character that was deleted, for the next one from the same browser. Of a login only its SHA-256. Of a test of a device, and of something that went wrong there, what is listed in `docs/ONLINE.md` and the day, the newest 5,000 of each, nothing about who sent it. No addresses: the limits on how often somebody may join or connect use a hash of the address that is another one every day and is deleted after a day.
 
 Nothing is kept for ever. A character whose player has not been here for a year (`KEEP_DAYS` in `wrangler.toml`; the page tells people the same) is deleted with their face, an account that never came to the campus after two days. When the disk is 95 % full those who left longest ago go first, but nobody who was here in the last 30 days.
 
@@ -75,6 +89,8 @@ Nothing is kept for ever. A character whose player has not been here for a year 
 | codes for another device | one valid at a time, ten minutes; 60 guesses from one address, then 2 a minute |
 | results of "Test this device" and "Send what went wrong" from one address | 20 at once, then one a minute; 2 KB each |
 | messages of one connection | 15 a second, in a crowd half as much again as the page sends (5 with 200 online); what is over is dropped, after 100 of those the connection ends; one of more than 64 KB ends it |
+| chat, one account | nothing in the first minute of a new character; then 5 lines in 10 seconds, 200 characters each, one with a link a minute |
+| reports, one account | 5 at once, then one every five minutes; the newest 2000 are kept |
 | logged out for silence | after 75 s, noticed at the next half minute |
 
 Measured with `wrangler dev` on a busy machine with four cores: 60 people moving 10 times a second see each other after about 80 ms (99 % within 120 to 200) and receive 14 KB a second each; 200 people moving 3 times a second, 100 to 160 ms (99 % within 200 to 370), also 14 KB. Nearly all of the work is the runtime taking in a message, about half a millisecond whatever is done with it. That is why a crowd sends less often: at 5 times a second from each of 200 the same machine fell behind. The first message with 1,500 characters in it has 565 KB.
@@ -86,6 +102,7 @@ The free plan ends each kind of use for the day (until midnight UTC) once its al
 * **Requests, 100,000 a day.** Twenty incoming WebSocket messages count as one, outgoing ones are free. Somebody who moves all the time sends 10 messages a second = 36,000 an hour = 1,800 requests; the pings add 9. So a day has room for about **55 hours of walking**: 55 people for an hour. The page sends less when it can: one message every 5 s while nobody else is online (36 requests an hour), and with more than 60 people fewer from each, so that together they never send more than 600 a second = 108,000 requests an hour. Coming in takes about 3 requests and one for each face nearby.
 * **Time in memory, 13,000 GB-s a day.** One object of 128 MB that never sleeps uses 86,400 s x 0.125 GB = 10,800. It cannot run out.
 * **Rows written, 100,000 a day.** A place is written every 30 s while somebody moves: 120 an hour each, about 7,000 for those 55 hours; joining, coming and leaving take 5 to 10 rows each, the clock of the object 120 an hour.
+* **Chat.** Fifty people who each write a line a minute for three hours: 9,000 lines, that is 450 requests (20 messages are one) and 18,000 rows written (one when it is said, one when it goes). Sending it to the others costs nothing.
 * **Rows read, 5 million a day.** The list of people is read once and then kept in memory: at most 1,700 rows whenever somebody comes in after a pause.
 * **Storage, 5 GB.** About 80 KB for a face: 60,000 faces. Joining is refused at 4.5 GB.
 

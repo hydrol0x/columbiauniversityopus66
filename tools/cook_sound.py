@@ -49,6 +49,10 @@ def fade(x, a=.002, b=.04, fs=FS):
     if n: x[:n] *= .5 - .5 * np.cos(np.pi * np.arange(n) / n)
     if m: x[-m:] *= .5 + .5 * np.cos(np.pi * np.arange(m) / m)
     return x
+def opener(sec=2.6):
+    """an electric arm over a door: a small motor behind gears runs up, works, runs down"""
+    g = np.random.default_rng(11); n = int(sec * FS); t = np.arange(n) / FS; run = np.clip(t / .35, 0, 1) * np.clip((sec - t) / .55, 0, 1); run = run * run * (3 - 2 * run); f = 46 * (.35 + .65 * run) * (1 + .012 * np.sin(2 * np.pi * 2.1 * t) + .006 * np.cumsum(g.normal(0, 1, n)) / np.sqrt(n)); ph = 2 * np.pi * np.cumsum(f) / FS
+    x = sum(a * np.sin(k * ph + g.uniform(0, 6.28)) for k, a in ((1, .5), (2, .8), (3, .25), (4, .35), (9, .22), (18, .30), (27, .10), (36, .12))) * (1 + .18 * np.sin(ph / 4)); hiss = filt(g.normal(0, 1, n), 'band', (700, 3800)) * (.5 + .5 * np.sin(9 * ph) ** 2); x = filt(x * .5 + hiss * .28, 'low', 4200) * run; return fade(x, .02, .2)
 def onsets(x, gap=.22, thr=14):
     e = db(rms(filt(x, 'high', 80), 8, 2.5)); h = FS * 2.5 / 1000; pk, _ = sg.find_peaks(e, distance=int(gap / .0025), prominence=thr); out = []
     for p in pk:      # back to where the attack begins
@@ -134,6 +138,10 @@ F = {
   'heli':        lambda n: [cut(249568, n, .2, 19.3, fi=6, fo=7)],
   'plant':       lambda n: loop([(241701, .5, 14.5)], n, 1.5) + loop([(372548, .5, 14.5)], n, 1.5),
   'murmur':      lambda n: loop([(360702, .3, 11.1), (199340, .4, 25.2)], n, 2, hp=140, lp=2600),
+  'clap':        lambda n: [cut(399666, n, t - .012, t + .19, hp=120, clean=.6, fo=.10) for t in (.87, 1.12, 1.38, 1.62, 1.85, 2.08, 2.30, 2.54, 2.79, 3.04, 3.28, 3.51)],      # two hands: applause of one, taken apart
+  'five':        lambda n: [cut(412157, n, .385, .62, hp=90, clean=.5, fo=.14)],
+  'plate':       lambda n: [cut(414763, n, .135, .30, hp=90, lp=7000, clean=.3, fo=.06)],      # the button beside a door gives and clicks
+  'opener':      lambda n: [opener()],                                                                 # the motor over that door, computed
   'door':        lambda n: [cut(131991, n, .12, .74, hp=45, clean=.5, fo=.25), cut(421487, n, .28, 1.15, hp=45, clean=.5, fo=.3), cut(324504, n, 1.52, 2.35, hp=60, clean=.5, fo=.3), cut(406197, n, .30, 1.7, hp=60, lp=5000, clean=.5, fo=.7), cut(335737, n, 3.55, 5.0, hp=50, clean=.8, fo=.5)],
   'dog':         lambda n: [cut(398885, n, 1.65, 2.75, hp=200, clean=.8), cut(398885, n, 5.4, 5.7, hp=200, clean=.8), cut(398885, n, 8.4, 9.15, hp=200, clean=.8)],
   'ship':        lambda n: [cut(261846, n, 1.1, 5.2, hp=90, clean=.7, fi=.5, fo=1.0)],

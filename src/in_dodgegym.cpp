@@ -25,7 +25,7 @@ constexpr int PROWS = 10; constexpr float PRUN = .78f, PRISE = .37f, PX = -55.60
 // ---- Blue Gym: half a ring and two straight sides
 constexpr float GX = .26f, GY = 125.80f, RG = 18.60f, RC = 19.70f, RT = 22.20f, RO = 25.90f, GS = 109.0f, GB = 103.5f, GC = 46.92f; constexpr float PADT = 38.50f, STR = 38.95f, SILL3 = 40.82f, HEAD3 = 42.85f, SILL4 = 44.35f; constexpr int NS = 8, NA = 30, NR = NA + 2 * NS;
 // ---- surfaces
-const Look RIB{fin(F_RIBBED), {198, 191, 170}}, RIBC{fin(F_RIBBED), {202, 194, 172}, 44, 255}, CEI = look::CEILING.tint({234, 231, 222}), WHT = look::WHITE.tint({234, 234, 230}), MAPLEF = look::STRIPS.tint({222, 188, 138}).args(3, 57), QT = look::QUARRY.tint({118, 84, 70}), BRD = look::OAK.tint({176, 132, 92}).args(45, 1), BRDD = look::OAK.tint({126, 90, 62}).args(45, 1), NAVY = look::PLASTIC.tint({27, 38, 88}), PALE = look::PLASTIC.tint({116, 170, 214}), PADN = look::LEATHER.tint({30, 42, 112}), PADB = look::LEATHER.tint({26, 66, 178}), GRY = look::PAINTW.tint({196, 200, 204}).args(40, 0), DK = look::PAINTW.tint({34, 34, 36}).args(40, 0), STL = look::STEEL.tint({176, 178, 182}), BLUEP = look::PAINTW.tint({92, 142, 190}).args(50, 0), CONC{fin(F_CONCRETE), {190, 186, 176}}, WCON{fin(F_PLASTER), {226, 227, 226}, 60}, RUBG{fin(F_RUBBER), {74, 82, 94}, 14}, MONL{fin(F_LINO), {136, 154, 178}}, MOND{fin(F_LINO), {74, 84, 110}}, TROW = look::LINO.tint({196, 190, 176}).args(30, 0), PTILE{fin(F_TILE), {212, 208, 194}, 5, 0}, WLINE = look::PAINTW.tint({238, 238, 234}).args(60, 0), NLINE = look::PAINTW.tint({32, 40, 92}).args(70, 0), PLINE = look::PAINTW.tint({140, 184, 218}).args(70, 0);
+const Look RIB{fin(F_RIBBED), {136, 134, 116}}, RIBC{fin(F_RIBBED), {202, 194, 172}, 44, 255}, CEI = look::CEILING.tint({150, 146, 134}), WHT = look::WHITE.tint({234, 234, 230}), MAPLEF = look::STRIPS.tint({212, 174, 104}).args(3, 57), QT = look::QUARRY.tint({118, 84, 70}), BRD = look::OAK.tint({176, 132, 92}).args(45, 1), BRDD = look::OAK.tint({126, 90, 62}).args(45, 1), NAVY = look::PLASTIC.tint({12, 27, 66}), PALE = look::PLASTIC.tint({78, 134, 196}), PADN = look::LEATHER.tint({30, 42, 112}), PADB = look::LEATHER.tint({26, 66, 178}), GRY = look::PAINTW.tint({196, 200, 204}).args(40, 0), DK = look::PAINTW.tint({34, 34, 36}).args(40, 0), STL = look::STEEL.tint({176, 178, 182}), BLUEP = look::PAINTW.tint({92, 142, 190}).args(50, 0), CONC{fin(F_CONCRETE), {190, 186, 176}}, WCON{fin(F_PLASTER), {226, 227, 226}, 60}, RUBG{fin(F_RUBBER), {74, 82, 94}, 14}, MONL{fin(F_LINO), {86, 116, 166}}, MOND{fin(F_LINO), {50, 72, 112}}, TROW = look::LINO.tint({196, 190, 176}).args(30, 0), PTILE{fin(F_TILE), {212, 208, 194}, 5, 0}, WLINE = look::PAINTW.tint({238, 238, 234}).args(60, 0), NLINE = look::PAINTW.tint({32, 40, 92}).args(70, 0), PLINE = look::PAINTW.tint({140, 184, 218}).args(70, 0);
 float hsh(int a, int b) { return hashf(a * 37 + 23, b * 101 + 5); }
 typedef std::vector<vec2> Path;
 struct Dodge {
@@ -39,6 +39,7 @@ struct Dodge {
 #include "in_dodgegym_blue.inl"
     void all() { rooms(); entranceHall(); hallFour(); stairTower(); hallTwo(); levienGym(); poolCorridor(); poolHall(); wayToGym(); blueGym(); }
 };
-void build(Kit& k) { k.lampsByDay = 1; Dodge d(k); d.all(); }
+void build(Kit& k) {
+    k.plan.key = -.35f; /* stops: darker than the meter would have it */ k.lampsByDay = 1; Dodge d(k); d.all(); }
 Reg reg("dodgegym", "Dodge Fitness Center", build);
 }

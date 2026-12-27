@@ -4,12 +4,16 @@
 import { DurableObject } from "cloudflare:workers";
 import { createHash, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 import { Refusal, RESULT_MOST, checkFace, checkFault, checkLook, checkName, checkResult, checkSchool, isFault, readMove, withoutMove, writeMoves } from "./check.js";
+import { PERSON, placeOf, PLATE, readHands, readUse, SEAT, writeHands, writeUses } from "./use.js";
+import { PLATES } from "./things.js";
+import { Chat } from "./chat.js";
 
 const OTHERS = 1500;                  // how many of those who are not here a newcomer is told of
 const WAITING = 500, WAITING_EACH = 150;     // sockets that have not said who they are, and how many of them from one address
 const BODY_MOST = 300 * 1024, TEXT_MOST = 2048, ANY_MOST = 65536;
 const START = [0, -98, 41.6, 1.5708];      // College Walk, looking at Low Library: where somebody is who never set foot on the campus
 const ROOM = 4.5e9;                   // bytes; the free plan has 5 GB in all
+const REACH = 4, APART = .5, OPENS = 10000, WAITS = 5000;      // metres: from how far a thing may be used, and how near to each other two may sit; ms: how long a door button holds its door, and a raised hand waits for the other one
 const DAY = 86400, STRANGERS = 2, A_WHILE = 30;      // days: after how many an account is forgotten that never came to the campus, and how long everybody is kept even when there is no room left
 
 const SCHEMA = `
@@ -53,11 +57,12 @@ export class Campus extends DurableObject {
         this.here = new Map();         // id -> the same, of those who are online
         this.people = new Map();       // id -> person as in docs/ONLINE.md; all who are online, the others once somebody asks
         this.complete = false;         // whether the others are in there
-        this.moved = new Set(); this.timer = null; this.sent = 0; this.quicks = new Map();
-        this.sql.exec(SCHEMA); this.all = this.sql.exec("SELECT n FROM counts WHERE k = 'people'").toArray()[0]?.n ?? this.count();      // counted once in the life of the database: reading rows is what the free plan is strict about
+        this.moved = new Set(); this.timer = null; this.sent = 0; this.quicks = new Map(); this.pressed = new Map();      // pressed: what has been pressed and runs out by itself, by kind and place -> {kind, state, a, b, c, who, since}
+        this.handed = new Set(); this.hander = null;
+        this.sql.exec(SCHEMA); this.chat = new Chat(this); this.all = this.sql.exec("SELECT n FROM counts WHERE k = 'people'").toArray()[0]?.n ?? this.count();      // counted once in the life of the database: reading rows is what the free plan is strict about
         for (const ws of ctx.getWebSockets()) { const s = this.follow(ws, ws.deserializeAttachment()); if (s.id) this.here.set(s.id, s); }
         // Whoever is written down as online but has no socket was cut off when the object stopped: they are logged out now.
-        for (const p of this.load("WHERE online = 1")) { const s = this.here.get(p.id); if (!s) this.leave(p.id); else if (s.place) [p.x, p.y, p.z, p.h] = s.place; }
+        for (const p of this.load("WHERE online = 1")) { const s = this.here.get(p.id); if (!s) this.leave(p.id); else { if (s.place) [p.x, p.y, p.z, p.h] = s.place; if (s.find) p.find = true; } }
     }
 
     // ---- people ----
@@ -98,7 +103,7 @@ export class Campus extends DurableObject {
     remove(id) {
         this.ctx.storage.transactionSync(() => {
             for (const t of ["tokens", "codes", "faces", "joins"]) this.sql.exec(`DELETE FROM ${t} WHERE person = ?`, id);
-            if (this.sql.exec("DELETE FROM people WHERE id = ? RETURNING id", id).toArray().length) this.count(-1); this.sql.exec("DELETE FROM gates WHERE k IN (?, ?)", "me:" + id, "pair:" + id);
+            if (this.sql.exec("DELETE FROM people WHERE id = ? RETURNING id", id).toArray().length) this.count(-1); this.sql.exec("DELETE FROM gates WHERE k IN (?, ?, ?)", "me:" + id, "pair:" + id, "report:" + id); this.chat.remove(id);
         });
         const s = this.here.get(id); this.here.delete(id); this.people.delete(id); this.moved.delete(id);
         if (s) this.end(s, 4005, { t: "bye", why: "deleted" });
@@ -155,6 +160,10 @@ export class Campus extends DurableObject {
             case "POST /api/check": return this.result(request);
             case "GET /api/checks": this.admin(request); return json(200, { checks: this.received("checks"), faults: this.received("faults") });
             case "GET /api/world": return json(200, { online: this.here.size, all: this.all });      // for the door: a few bytes, and no row is read
+            case "POST /api/report": return json(201, await this.chat.report(this.me(request), () => readJson(request, 32768)));
+            case "GET /api/reports": this.admin(request); return json(200, { reports: this.chat.reports() });
+            case "DELETE /api/reports": this.admin(request); return json(200, this.chat.dropReports());
+            case "GET /api/lines": this.admin(request); return json(200, { lines: this.chat.kept() });
             case "GET /api/people": this.admin(request); return json(200, { online: this.here.size, people: this.everybody() });
         }
         if (request.method === "GET" && (m = /^\/api\/face\/(\d{1,12})\/([0-9a-f]{16})$/.exec(path))) {
@@ -164,6 +173,10 @@ export class Campus extends DurableObject {
         }
         if (request.method === "DELETE" && (m = /^\/api\/person\/(\d{1,12})$/.exec(path))) {
             this.admin(request); const p = this.person(+m[1]); if (!p) throw new Refusal(404, "There is nobody with this number."); return this.delete(p);
+        }
+        if ((m = /^(DELETE|POST) \/api\/(reports|lines|silence)\/(\d{1,16})$/.exec(what)) && (m[1] === "DELETE" || m[2] === "silence")) {      // the owner's tools
+            this.admin(request); const n = +m[3]; if (m[2] === "reports") return json(200, this.chat.dropReports(n)); if (m[2] === "lines") return json(200, this.chat.unsay(n));
+            if (!this.person(n)) throw new Refusal(404, "There is nobody with this number."); return json(200, m[1] === "POST" ? this.chat.silence(n, (await readJson(request, 1024)).minutes) : this.chat.unsilence(n));
         }
         throw new Refusal(404, "There is nothing here.");
     }
@@ -191,14 +204,14 @@ export class Campus extends DurableObject {
             const { id } = this.sql.exec("INSERT INTO people(name, school, look, since) VALUES(?, ?, ?, ?) RETURNING id", name, school, JSON.stringify(look), seconds()).one();
             if (face) this.keepFace(id, face); if (once) this.sql.exec("INSERT INTO joins(once, person, at) VALUES(?, ?, ?)", once, id, seconds());
             return { id, token: this.newToken(id) };
-        }); this.count(1);
+        }); this.count(1); this.chat.joined(id, b.mark);
         return json(201, { token, person: this.person(id) });
     }
     async change(request) {
         const { id } = this.me(request); if (this.quick("change:" + this.from(request), 300, 1)) throw new Refusal(429, "Many changes have just come from where you are. Please wait a moment.", { "Retry-After": "5" });      // everybody is told of each
         const b = await readJson(request), p = this.person(id);      // again: they may have been deleted while the rest was on its way
         if (!p) throw new Refusal(401, "We do not know this account any more. Please make a new one.");
-        const name = "name" in b ? checkName(b.name) : p.name, school = "school" in b ? checkSchool(b.school) : p.school, look = "look" in b ? checkLook(b.look) : { ...p.look };
+        const name = "name" in b && b.name !== p.name ? checkName(b.name) : p.name /* one they have already stays theirs, whatever the rules are today */, school = "school" in b ? checkSchool(b.school) : p.school, look = "look" in b ? checkLook(b.look) : { ...p.look };
         const face = b.face == null ? null : checkFace(b.face, look.body);
         this.gate("me:" + id, 30, 20, "That was a lot of changes. Please wait a moment.");
         if (face && this.sql.databaseSize > this.room) throw new Refusal(503, "The campus has no room for new pictures at the moment.");
@@ -230,10 +243,10 @@ export class Campus extends DurableObject {
     // ---- sockets ----
 
     follow(ws, attached) {
-        const s = { ws, id: 0, from: "", seat: "", heard: Date.now(), place: null, dirty: false, ...attached, room: 40, filled: Date.now(), over: 0, bad: 0, move: null, at: 0 };
+        const s = { ws, id: 0, from: "", seat: "", heard: Date.now(), place: null, dirty: false, use: false, hands: 0, since: 0, hold: null, find: false, chat: false, ...attached, room: 40, filled: Date.now(), over: 0, bad: 0, move: null, at: 0, presses: 5, pressed: Date.now(), offer: null };
         this.sockets.set(ws, s); return s;
     }
-    note(s) { try { s.ws.serializeAttachment({ id: s.id, from: s.from, seat: s.seat, heard: s.heard, place: s.place, dirty: s.dirty }); } catch { } }
+    note(s) { try { s.ws.serializeAttachment({ id: s.id, from: s.from, seat: s.seat, heard: s.heard, place: s.place, dirty: s.dirty, use: s.use, hands: s.hands, since: s.since, hold: s.hold, find: s.find, chat: s.chat }); } catch { } }
     say(s, message) { try { s.ws.send(typeof message === "string" || message instanceof Uint8Array ? message : JSON.stringify(message)); } catch { } }      // a dead one is noticed by its close or its silence
     tell(message, except) { message = JSON.stringify(message); for (const [id, s] of this.here) if (id !== except) this.say(s, message); }
     // Forgets the socket first, so that its closing is not taken for somebody logging out.
@@ -256,7 +269,9 @@ export class Campus extends DurableObject {
         s.room--; if (s.room > 30) s.over = 0;
         if (typeof data !== "string") {
             const m = s.id && data.byteLength === 20 ? readMove(data) : null;
-            if (m) this.move(s, m, now); else if (m === null) this.bad(s);
+            if (m) return this.move(s, m, now); if (m === false) return;
+            const hands = s.id && s.use ? readHands(data) : null, use = s.id && s.use && hands === null ? readUse(data) : null;
+            if (hands !== null) this.hands(s, hands, now); else if (use) this.uses(s, use, now); else this.bad(s);
             return;
         }
         let m; if (data.length <= TEXT_MOST) try { m = JSON.parse(data); } catch { }
@@ -264,7 +279,7 @@ export class Campus extends DurableObject {
         else if (m?.t === "ping") {
             if (s.id) { s.heard = now; this.note(s); }      // who has not said who they are does not stay by it
             this.say(s, { t: "pong", c: Number.isFinite(m.c) ? m.c : 0, now: now / 1000 });
-        } else this.bad(s);
+        } else if (m?.t === "find" && s.id && s.use) this.find(s, m.on === true); else if (s.id && (m?.t === "say" || m?.t === "dm") && s.chat) this.chat.say(s, m, now); else if (s.id && m?.t === "chat") this.chat.turn(s, m.on === true); else this.bad(s);
     }
     bad(s) { if (++s.bad > 20) this.shut(s, 1008, "nonsense"); }
     shut(s, code, why) { const id = s.id; this.end(s, code, { t: "bye", why }); if (id) this.leave(id, s); }
@@ -272,7 +287,7 @@ export class Campus extends DurableObject {
     webSocketError(ws) { this.closed(ws); }
     closed(ws) { const s = this.sockets.get(ws); this.sockets.delete(ws); if (s?.id && this.here.get(s.id) === s) this.leave(s.id, s); }
 
-    async hello(s, { token, seat, again }) {
+    async hello(s, { token, seat, again, use, find, chat }) {
         const p = this.whose(token), old = p && this.here.get(p.id);
         if (!p) return this.end(s, 4003, { t: "no", why: "account", error: "We do not know this account any more. Please make a new one." });
         if (this.quick("hello:" + p.id, 20, 3)) return this.end(s, 4004, { t: "bye", why: "flood" });      // each time costs a list of everybody
@@ -281,15 +296,15 @@ export class Campus extends DurableObject {
         if (!old && (this.here.size >= this.most || crowd)) return this.end(s, 4003, { t: "no", why: "full", error: `The campus is full: ${this.here.size} people are here right now. Please try again in a few minutes.` });
         s.seat = typeof seat === "string" ? seat.slice(0, 16) : "";      // which window it is. One that connects again by itself, after a sleep perhaps, does not throw out the one that its player uses now
         if (old && again === true && s.seat && old.seat && old.seat !== s.seat) return this.end(s, 4001, { t: "bye", why: "elsewhere" });
-        if (old) { s.place = old.place; s.dirty = old.dirty; this.moved.delete(p.id); this.end(old, 4001, { t: "bye", why: "elsewhere" }); }      // another window: they never left
-        s.id = p.id; s.heard = Date.now(); this.here.set(p.id, s); this.note(s);
+        if (old) { this.letGo(old); s.place = old.place; s.dirty = old.dirty; this.moved.delete(p.id); this.end(old, 4001, { t: "bye", why: "elsewhere" }); }      // another window: they never left
+        s.id = p.id; s.use = use === 1; s.chat = chat === 1; s.heard = Date.now(); s.find = s.use && find === true; if (s.find) p.find = true; else delete p.find; if (old?.hands) { s.hands = old.hands; this.hands(s, 0, Date.now()); } this.here.set(p.id, s); this.note(s);
         if (!old) { p.online = true; p.since = seconds(); this.sql.exec("UPDATE people SET online = 1, since = ? WHERE id = ?", p.since, p.id); }
-        this.say(s, { t: "hi", you: p, now: seconds(), people: this.everybody().filter(o => o !== p) });
-        if (!old) this.tell({ t: "in", p }, p.id);
+        this.say(s, { t: "hi", you: p, now: seconds(), people: this.everybody().filter(o => o !== p), use: 1, chat: 1 }); if (s.use) this.catchUp(s); if (s.chat) this.chat.past(s);
+        if (!old) this.tell({ t: "in", p }, p.id); else this.tellUsers(JSON.stringify({ t: "find", id: p.id, on: !!p.find }), p.id);
         await this.wake(this.beat);
     }
     leave(id, s) {
-        const p = this.person(id); this.here.delete(id); this.moved.delete(id); if (!p) return;
+        const p = this.person(id); this.here.delete(id); this.moved.delete(id); if (s) this.letGo(s, id); if (!p) return; delete p.find;
         if (s?.place) [p.x, p.y, p.z, p.h] = s.place;
         p.online = false; p.since = seconds();
         this.sql.exec("UPDATE people SET online = 0, since = ?, x = ?, y = ?, z = ?, h = ? WHERE id = ?", p.since, p.x, p.y, p.z, p.h, id);
@@ -304,6 +319,7 @@ export class Campus extends DurableObject {
         const p = this.person(s.id); if (!p) return;
         s.move = m; s.at = s.heard = now; s.dirty = true;
         s.place = [p.x, p.y, p.z, p.h] = [round(m.x), round(m.y), round(m.z), round(m.heading / 65536 * 2 * Math.PI)]; this.note(s);
+        if (s.hold && !(m.state & 16) && now - s.hold.since > 4000) this.letGo(s);      // walks about, and the word that they got up was lost
         this.moved.add(s.id); const wait = this.sent + this.every - now;
         if (this.timer === null) this.timer = setTimeout(() => this.pass(), Math.max(0, wait)); else if (wait < -50) this.pass();      // under load a timer comes late
     }
@@ -315,6 +331,39 @@ export class Campus extends DurableObject {
         for (const [id, s] of this.here) if (!at.has(id)) this.say(s, all); else if (list.length > 1) this.say(s, withoutMove(all, at.get(id)));
     }
 
+    // ---- hands and things (docs/ONLINE.md). Only pages that said `use` in their hello are told of any of it; nothing is written into the database ----
+
+    tellUsers(message, except) { for (const [id, s] of this.here) if (s.use && id !== except) this.say(s, message); }
+    now() { const t = Date.now(); for (const [k, u] of this.pressed) if (t - u.since > OPENS) this.pressed.delete(k); return t; }
+    catchUp(s) {      // what a newcomer has to know: whose hands do something, which seats are taken, what is still open
+        const now = this.now(), busy = [...this.here.values()].filter(o => o !== s && o.hands), held = [...this.here.values()].filter(o => o !== s && o.hold).map(o => ({ ...o.hold, kind: SEAT, state: 1, who: o.id }));
+        if (busy.length) this.say(s, writeHands(busy, now)); if (held.length || this.pressed.size) this.say(s, writeUses([...held, ...this.pressed.values()], now));
+    }
+    hands(s, byte, now) {      // everybody else hears of it within a tenth of a second, of all that changed in one message
+        if (s.hands === byte && (!byte || now - s.since < 8000)) return;      /* who goes on says so again now and then */ s.hands = byte; s.since = now; this.note(s); this.handed.add(s.id);
+        this.hander ??= setTimeout(() => { this.hander = null; const list = [...this.handed].map(id => this.here.get(id)).filter(Boolean); this.handed.clear(); if (!list.length) return; const t = Date.now(), all = writeHands(list, t); for (const [id, o] of this.here) { if (!o.use) continue; if (!list.includes(o)) this.say(o, all); else if (list.length > 1) this.say(o, writeHands(list.filter(q => q.id !== id), t)); } }, this.here.size > 30 ? 100 : 30);
+    }
+    often(s, now) { s.presses = Math.min(5, s.presses + (now - s.pressed) / 1000); s.pressed = now; if (s.presses < 1) return true; s.presses--; return false; }
+    uses(s, u, now) {
+        if (u.kind === SEAT && !u.state) return this.letGo(s);
+        const often = this.often(s, now);
+        const at = placeOf(u.a, u.b, u.c), far = s.place ? Math.hypot(at[0] - s.place[0], at[1] - s.place[1], at[2] - s.place[2]) : Infinity;
+        if (u.kind === SEAT) {      // whoever comes first has it; the other one is told whose it is, and has not sat down yet
+            const near = q => q && Math.hypot(at[0] - q[0], at[1] - q[1]) < APART && Math.abs(at[2] - q[2]) < 1, by = [...this.here.values()].find(o => o !== s && (o.hold ? near(placeOf(o.hold.a, o.hold.b, o.hold.c)) : !o.use && o.move && o.move.state & 16 && near(o.place)));      // pages of before do not say so, but one sees them sitting
+            if (often || far > REACH || by) return this.say(s, writeUses([{ ...u, state: by ? 1 : 0, who: by?.id ?? 0, since: now }], now));
+            this.letGo(s); s.hold = { a: u.a, b: u.b, c: u.c, since: now }; this.note(s); this.tellUsers(writeUses([{ ...u, who: s.id, since: now }], now));
+        } else if (u.kind === PLATE) {
+            if (often || far > REACH || !u.state || !PLATES.some(q => Math.hypot(at[0] - q[0], at[1] - q[1], at[2] - q[2]) < .3)) return;
+            this.now(); this.pressed.set(`${u.kind}:${u.a}:${u.b}:${u.c}`, { ...u, who: s.id, since: now }); this.tellUsers(writeUses([{ ...u, who: s.id, since: now }], now));
+        } else if (u.kind === PERSON) {      // a hand held up to somebody. They hold up theirs within five seconds, or nothing happens
+            const id = u.a + u.b * 65536, o = this.here.get(id); if (!u.state) { s.offer = null; return; } if (often || !o?.use || o === s || !o.place || !s.place || Math.hypot(...o.place.slice(0, 3).map((v, i) => v - s.place[i])) > REACH) return;
+            if (o.offer?.to === s.id && now - o.offer.at < WAITS) { s.offer = o.offer = null; return this.tellUsers(writeUses([{ ...u, state: 2, who: s.id, since: now }], now)); }
+            s.offer = { to: id, at: now }; this.say(o, writeUses([{ ...u, who: s.id, since: now }], now));
+        }
+    }
+    letGo(s, id = s.id) { if (!s.hold) return; const { a, b, c } = s.hold; s.hold = null; this.note(s); this.tellUsers(writeUses([{ kind: SEAT, state: 0, a, b, c, who: id, since: Date.now() }], Date.now()), s.id); }
+    find(s, on) { const p = this.person(s.id); if (!p || !!p.find === on || (on && this.often(s, Date.now()))) return; s.find = on; this.note(s); if (on) p.find = true; else delete p.find; this.tellUsers(JSON.stringify({ t: "find", id: s.id, on }), s.id); }      // may others read where they are? Known only while they are here
+
     // Every half minute while somebody is here: writes down where they are and lets go of sockets that died without a word.
     async alarm() {
         const now = Date.now();
@@ -324,7 +373,7 @@ export class Campus extends DurableObject {
             if (s.dirty) { s.dirty = false; this.note(s); this.sql.exec("UPDATE people SET x = ?, y = ?, z = ?, h = ? WHERE id = ?", ...s.place, s.id); }
         }
         for (const [k, q] of this.quicks) if (q.full < now / 1000) this.quicks.delete(k);
-        this.sql.exec("DELETE FROM codes WHERE until < ?", now / 1000); this.sql.exec("DELETE FROM joins WHERE at < ?", now / 1000 - 3600); this.salt(); if (now / 1000 - (this.forgot || 0) > this.day / 24) this.forget();
-        await this.ctx.storage.setAlarm(now + (this.sockets.size ? this.beat : 43200) * 1000);      // twice a day when nobody is here, for what is to be forgotten
+        this.sql.exec("DELETE FROM codes WHERE until < ?", now / 1000); this.sql.exec("DELETE FROM joins WHERE at < ?", now / 1000 - 3600); this.salt(); if (now / 1000 - (this.forgot || 0) > this.day / 24) { this.forget(); this.chat.forget(now); } this.chat.sweep(now);
+        await this.ctx.storage.setAlarm(Math.max(now + 1000, Math.min(now + (this.sockets.size ? this.beat : 43200) * 1000, this.chat.due)));      // twice a day when nobody is here, for what is to be forgotten
     }
 }

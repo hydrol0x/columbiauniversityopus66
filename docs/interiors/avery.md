@@ -10,6 +10,14 @@ Looked at: the library's plans of its levels 300, 200 and 100 (pdf), the reading
 - Entrance hall, stair up to 400 and down to 200 and 100: place from the plan [P], faces guessed [G].
 - Wood Auditorium: 250 seats rising, no windows [D]; NO photograph was found: walls, ceiling and colours are guesses [G].
 - Not built: level 200 beyond the landing, Ware Lounge, Brownie's Cafe. Paintings on the walls are own neutral canvases, no portrait is copied.
+- **Second look, 27 December 2026 (the lift of the house)** at the same three photographs of the reading room (bwog 2017 and 2021, WikiCU), the camera of the one of 2021 worked out: `v1_across` of `tests/inside_avery_photos.txt` stands where it stood (within 15 of 750 pixels).
+  - One ring lamp to each half, **on the axis of the middle window** (14.38 m from the door's axis), not two; a third in the middle of the house. Two dozen small bulbs on a ring of dark wood, a pointed bowl of milk glass in it, three chains.
+  - By day the lamps give next to nothing: piers and tables are dark against the windows. `lampsByDay` .42.
+  - Low cases of three shelves, 1.17 m high, with a panelled end; books of every height in muted bindings, some leaning, call numbers white at the foot. Chairs: captain's chairs with a bent rail and turned spindles. Wood nearer walnut than oak. Carpet blue violet, nearly black. Grilles high beside the windows.
+  - In the middle a temple of white plaster under a glass hood.
+  - Seen and not built: Brownie's Cafe (bwog 2017, Brownies_02: round white piers, brick-red tiles under gloss, white pin-up walls with spots, folding chairs, a stair at the end).
+  - Still guessed: entrance hall, winding stair, Wood Auditorium.
+  - **Still not like life after round 5** (blind reader, 5.5 to 6 of 10): light too even away from the sun, table tops too clean and of one tone, paper pure white, carpet without wear, ornament of coffers and capitals too shallow, everything tidy. Entrance hall, stair and Wood Auditorium were baked anew and not lifted.
 - Not reachable from here: magazine.columbia.edu, www.arch.columbia.edu, mcid.mcah.columbia.edu, blogs.library.columbia.edu, columbiaspectator.com.
 
 ## 1. Extents, floors, doors

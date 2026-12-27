@@ -1,6 +1,7 @@
 // What players send is checked here, before anything is kept or passed on. Nothing in this file knows of the network or the database.
 import { createHash } from "node:crypto";
 import { RegExpMatcher, englishDataset, englishRecommendedTransformers } from "obscenity";
+import { judge } from "./words.js";
 import schools from "../../web/schools.json";
 
 // Thrown with a status and words for the player; becomes {"error": words}.
@@ -39,12 +40,23 @@ export function checkName(name) {
     if (!/^[\p{L}\p{M}\p{Nd} .'-]+$/u.test(name) || FOREIGN.test(name) || /[\p{Default_Ignorable_Code_Point}\p{Me}\u2800]/u.test(name) || /\p{M}{4}|^\p{M}/u.test(name)) refuse("A name can have letters, digits, spaces, dots, apostrophes and hyphens.");
     if (!/\p{L}/u.test(name)) refuse("A name needs at least one letter.");
     if (name.split(/[ .'-]+/).some(w => ALIKE.filter(a => a.test(w)).length > 1)) refuse("Please write each word of your name in one alphabet.");
-    if (isRude(name)) refuse("Please choose another name.");
+    if (isRude(name) || judge(name, { name: true })) refuse("Please choose another name.");
     return name;
 }
 
 const schoolIds = new Set(schools.map(s => s.id));
 export function checkSchool(id) { if (!schoolIds.has(id)) refuse("Please choose your school from the list."); return id; }
+
+// ---- what is said ----
+
+export const LINE_MOST = 200;
+// A line as it is passed on: one line, without what cannot be seen or turns the writing round (the joiners of emoji and of Persian stay), and no piles of marks. Null when nothing is left.
+export function tidyLine(text) {
+    if (typeof text !== "string" || !text.isWellFormed()) return null;
+    text = text.normalize("NFC").replace(/[\p{Cc}\p{Zl}\p{Zp}]+/gu, " ").replace(/(?![\u200c\u200d\ufe0e\ufe0f\u{e0020}-\u{e007f}])[\p{Default_Ignorable_Code_Point}\p{Cf}\p{Co}\p{Cn}\u2800]/gu, "").replace(/(\p{M}{3})\p{M}+/gu, "$1").replace(/\s+/g, " ").trim();
+    return /[^\s\p{M}\p{Cf}]/u.test(text) ? text : null;
+}
+export const hasLink = text => /:\/\/|\bwww\.|[\p{L}\p{N}-]\.(?:com|org|net|edu|gov|io|gg|me|tv|co|app|dev|ly|xyz|info|link|shop|site|online|ru|cn|de|uk|be|to|cc|biz|club|live|top|vip)(?![\p{L}\p{N}])/iu.test(text);
 
 // ---- looks ----
 

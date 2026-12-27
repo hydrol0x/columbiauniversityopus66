@@ -23,7 +23,32 @@ bool Player::perch(float yaw, Perch& best, const std::function<bool(vec3)>& take
     }
     return found;
 }
-void Player::sitDown(const Perch& p) { if (sat.on || s.flying) return; sat.on = true; sat.rise = false; sat.t = 0; sat.p = p; sat.from = s.feet; sat.yaw = s.view; sat.gone = 0; v = {0, 0, 0}; vz = 0; }
+// Steps: the seat is the front edge of a tread, the feet stand on the second one below it, or on the next where treads are so deep that legs do not reach (Low Plaza: half a metre). It looks down the flight.
+static float topOf(const Bvh& c, float x, float y, float z, float up = .5f, float down = .7f) { Bvh::Hit h; return c.trace({x, y, z + up}, {0, 0, -1}, up + down, h) && std::fabs(h.n.z) > .8f ? z + up - h.t : -1e9f; }
+bool stepsAt(const Bvh& c, vec3 p, float yaw, Steps& s) {
+    const vec3 d{std::cos(yaw), std::sin(yaw), 0}; const auto at = [&](float r) { return topOf(c, p.x + d.x * r, p.y + d.y * r, p.z); }; const float here = at(0); if (std::fabs(here - p.z) > .06f) return false; float e1 = 0, e2 = 0, z1 = 0, z2 = 0;
+    int miss = 0; for (float r = .02f; r < 1.2f; r += .02f) { const float z = at(r); if (z < -1e8f) { if (++miss > 3) break; continue; } /* the rounded edge of a tread */ miss = 0; if (!e1) { if (p.z - z > .09f) { if (p.z - z > .22f || r > .50f) return false; e1 = r; z1 = z; } else if (z > p.z + .05f) return false; } else if (z1 - z > .09f) { if (z1 - z > .22f) break; e2 = r; z2 = z; break; } else if (z > z1 + .05f) return false; } if (!e1) return false;
+    if (e2 && e2 < .66f) s.foot = std::max(e2 + .075f, .58f), s.drop = p.z - z2; else if (e2 || at(e1 + .30f) > z1 - .05f) s.foot = std::min(e1 + .27f, .50f), s.drop = p.z - z1; else return false;      // the last two steps of a flight end on level ground
+    if (!e2 && e1 + .62f > .60f && at(.70f) > z1 - .05f && at(.70f) < z1 + .05f) s.foot = std::max(s.foot, std::min(.60f, e1 + .42f)); s.back = .6f; s.rise = 0; miss = 0; for (float r = .04f; r < .62f; r += .02f) { const float z = at(-r); if (z < -1e8f) { if (++miss > 3) break; continue; } miss = 0; if (z - p.z > .09f) { if (z - p.z < .24f) s.back = r, s.rise = z - p.z; break; } if (z < p.z - .06f) return false; } return true;
+}
+bool Player::perchStep(float yaw, Perch& best, const std::function<bool(vec3)>& taken) const {
+    if (s.flying || !s.onGround() || col.empty()) return false; const vec3 at = s.feet; float most = .10f, way = 0; bool any = false;
+    for (int k = 0; k < 16; k++) { const float w = k * PI / 8, c = std::cos(w), q = std::sin(w); const float a = topOf(col, at.x + c * .60f, at.y + q * .60f, at.z), b = topOf(col, at.x - c * .60f, at.y - q * .60f, at.z); if (a < -1e8f && b < -1e8f) continue; const float fall = a < -1e8f ? (b - at.z) * 2 : b < -1e8f ? (at.z - a) * 2 : b - a; if (fall > most) most = fall, way = w, any = true; } if (!any) return false;
+    // the exact way down is the one square to the edges: between the neighbours that fall as much
+    { float x = 0, y = 0; for (int k = -5; k <= 5; k++) { const float w = way + k * PI / 24, c = std::cos(w), q = std::sin(w), a = topOf(col, at.x + c * .60f, at.y + q * .60f, at.z), b = topOf(col, at.x - c * .60f, at.y - q * .60f, at.z); if (a > -1e8f && b > -1e8f && b - a > most - .04f) x += c, y += q; } if (x != 0 || y != 0) way = std::atan2(y, x);
+      for (int turn = 0; turn < 2; turn++) { const float c = std::cos(way), q = std::sin(way); float e[2]; bool ok = true; for (int k = 0; k < 2; k++) { const float w = k ? .22f : -.22f; const vec3 o{at.x - q * w, at.y + c * w, at.z}; const float z0 = topOf(col, o.x, o.y, at.z); float r = 0; while (r < .7f) { const float z = topOf(col, o.x + c * r, o.y + q * r, at.z); if (z > -1e8f && z < z0 - .09f) break; r += .01f; } e[k] = r; ok &= r < .7f && z0 > -1e8f && std::fabs(z0 - at.z) < .05f; } if (!ok || std::fabs(e[1] - e[0]) > .3f) break; way -= std::atan2(e[1] - e[0], .44f); } }
+    const vec3 d{std::cos(way), std::sin(way), 0}, sd{-d.y, d.x, 0}; float score = 1e9f; bool found = false; Bvh::Hit h;
+    for (float r : {0.f, .3f, .6f, .9f}) for (float g : {0.f, .35f, -.35f, .7f, -.7f}) {
+        if (r > 0 && g != 0) continue; vec3 q = at + vec3{std::cos(yaw), std::sin(yaw), 0} * r + sd * g; const float z = topOf(col, q.x, q.y, at.z, .75f, .6f); if (z < -1e8f || std::fabs(z - at.z) > .55f) continue; q.z = z; float e = 0; while (e < .55f) { const float t = topOf(col, q.x + d.x * (e + .02f), q.y + d.y * (e + .02f), z); if (t < z - .09f || t < -1e8f) break; e += .02f; } if (e >= .55f) continue;
+        for (float in : {.11f, .16f}) {
+            Perch p; p.p = {q.x + d.x * (e + .01f - in), q.y + d.y * (e + .01f - in), z}; p.yaw = way; if (std::fabs(topOf(col, p.p.x, p.p.y, z) - z) > .03f || !stepsAt(col, p.p, way, p.on)) continue; p.step = true; bool flat = true; for (float w : {-.22f, .22f}) for (float f : {0.f, p.on.foot}) { const float t = topOf(col, p.p.x + sd.x * w + d.x * f, p.p.y + sd.y * w + d.y * f, z); flat &= std::fabs(t - (f > 0 ? z - p.on.drop : z)) < .05f; } if (!flat) continue;
+            const vec3 f = p.p + d * (in + .20f); p.front = {f.x, f.y, topOf(col, f.x, f.y, z)}; if (p.front.z < -1e8f || !freeAt(p.front) || (taken && taken(p.p))) continue; if (col.occluded({p.p.x, p.p.y, z + .10f}, {0, 0, 1}, .92f) || col.occluded({p.p.x, p.p.y, z + .30f}, d, .75f) || col.occluded({p.p.x, p.p.y, z + .35f}, d * -1.f, .22f)) continue; bool tight = false; for (int w : {-1, 1}) tight |= col.occluded({p.p.x, p.p.y, z + .30f}, sd * float(w), .24f); if (tight) continue;
+            const float v = length(vec2{p.p.x - at.x, p.p.y - at.y}) + (r > 0 ? .1f : 0) + (std::fabs(p.on.foot - .64f) > .12f ? .1f : 0) + std::fabs(in - .16f); if (v < score) score = v, best = p, found = true; } }
+    (void)h; return found;
+}
+void Player::sitDown(const Perch& p) { if (sat.on || s.flying) return; sat.on = true; sat.rise = sat.off = false; sat.lean = 0; sat.t = 0; sat.p = p; sat.from = s.feet; sat.yaw = s.view; sat.gone = 0; v = {0, 0, 0}; vz = 0; }
+void Player::stepBack() { if (!sat.on || sat.rise) return; if (sat.t > .5f) return getUp(); sat.rise = sat.off = true; }
+void Player::face(float yaw, float dt) { if (!sat.on && s.onGround() && s.speed < .3f) tilt += clampf(wrapped(yaw - tilt) * std::min(1.f, dt * 7), -3.4f * dt, 3.4f * dt); }
 void Player::getUp() { if (sat.on && !sat.rise) { sat.rise = true; sat.from = sat.p.front; } }
 // one frame of it, instead of update(); false when one stands again
 bool Player::sitting(const Intent& in, float dt, float& turn) {
@@ -32,9 +57,9 @@ bool Player::sitting(const Intent& in, float dt, float& turn) {
     const float was = sat.t; sat.t = clampf(sat.t + (sat.rise ? -dt / RISES : dt / TAKES), 0, 1); const float u = smoothstep(.34f, 1, sat.t), go = smoothstep(0, .42f, sat.t);      // first to the edge of the seat and round, then down
     if (!sat.rise) { const float all = wrapped(sat.p.yaw - sat.yaw), g = smoothstep(0, .62f, sat.t), g0 = smoothstep(0, .62f, was); turn = all * (g - g0); }
     const vec3 a = mix(sat.from, sat.p.front, go); const float x = mixf(a.x, sat.p.p.x, u), y = mixf(a.y, sat.p.p.y, u), dive = std::sin(PI * u) * .13f;      // the chest goes forward on the way down and up
-    const float cy = std::cos(sat.p.yaw), sy = std::sin(sat.p.yaw), eyes = mixf(a.z + STAND * tall, sat.p.p.z + EYES * tall, u); now.p = {x + cy * (.09f * u + dive), y + sy * (.09f * u + dive), eyes - STAND * tall}; now.lift = now.dip = now.duck = now.amp = now.steep = 0; last = now; eyeAt = eye(now);
-    s.feet = {x, y, mixf(a.z, sat.p.front.z, u)}; s.ground = eyes - STAND * tall; s.eye = eyes - s.feet.z; s.vel = {0, 0, 0}; s.speed = s.walk = s.jog = s.sprint = s.crouch = s.air = s.climb = s.slope = 0; s.stand = Walker::GROUND; s.sit = std::max(u, 1e-3f); s.seat = sat.p.p; s.heading = sat.rise ? sat.p.yaw : sat.yaw + wrapped(sat.p.yaw - sat.yaw) * smoothstep(0, .62f, sat.t); left = 0;
-    if (sat.rise && sat.t <= 0) { const float w = s.view, p = s.pitch, t = sat.p.yaw; const vec3 f = sat.p.front; sat.on = false; teleport(f.x, f.y, w * 180 / PI, f.z); s.pitch = p; tilt = t; s.sit = 0; return false; }
+    const float cy = std::cos(sat.p.yaw), sy = std::sin(sat.p.yaw), lean = sat.lean * u, eyes = mixf(a.z + STAND * tall, sat.p.p.z + EYES * tall, u) - .13f * tall * lean, far = .09f * u + dive - .36f * tall * lean; now.p = {x + cy * far, y + sy * far, eyes - STAND * tall}; now.lift = now.dip = now.duck = now.amp = now.steep = 0; last = now; eyeAt = eye(now);
+    s.feet = {x, y, mixf(a.z, sat.p.front.z, u)}; s.ground = eyes - STAND * tall; s.eye = eyes - s.feet.z; s.vel = {0, 0, 0}; s.speed = s.walk = s.jog = s.sprint = s.crouch = s.air = s.climb = s.slope = 0; s.stand = Walker::GROUND; s.sit = std::max(u, 1e-3f); s.seat = sat.p.p; s.heading = sat.rise && !sat.off ? sat.p.yaw : sat.yaw + wrapped(sat.p.yaw - sat.yaw) * smoothstep(0, .62f, sat.t); left = 0;
+    if (sat.rise && sat.t <= 0) { const float w = s.view, p = s.pitch, t = sat.off ? s.heading : sat.p.yaw; const vec3 f = sat.off ? sat.from : sat.p.front; sat.on = false; teleport(f.x, f.y, w * 180 / PI, f.z); s.pitch = p; tilt = t; s.sit = 0; return false; }
     return true;
 }
 // A list for --walk that begins with "sit": goes up to every bench and chair of the map from its open sides, sits down, gets up, and tells of those on which one cannot sit or from which one does not get away.

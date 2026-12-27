@@ -1,0 +1,6 @@
+# Computer Science from the places of the photographs of 2026 (docs/interiors/compsci.md); draw at 800 x 600
+p1_stair overcast 99.3 142.7 47.95 17 5 60
+p2_board overcast 100.2 166.6 48.0 -52 -4 56
+p3_screen overcast 101.6 165.5 47.95 0 -2 56
+p4_corner overcast 101.5 149.6 51.45 47 -4 60
+p5_corridor overcast 107.45 141.0 51.5 270 -7 64

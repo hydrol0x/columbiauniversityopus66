@@ -66,6 +66,8 @@ Add `--fullscreen` to fill the screen, or `--size 2560 1440` for a window of tha
 | **W A S D**, mouse | Walk and look around (click the window first) |
 | **Shift** | Jog; press twice and hold to sprint |
 | **Space** | Jump, or climb onto a ledge or over a fence |
+| **E** | Use what is in front of you: sit down, press a door's button, a high five; again to get up, or on steps to lean back |
+| **I**, **7**, **8**, **9** | Wave, point, clap, come here |
 | **X** | Crouch |
 | **E** | Sit down on a bench or chair in front of you; again, or walk off, to get up |
 | **Left Alt** | Stroll |

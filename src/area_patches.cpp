@@ -62,6 +62,6 @@ void groundRims(World& w, MeshBuilder& b) {
     { b.frame({0, 0, 0}); b.tint = {150, 144, 134}; auto under = [&](float x0, float y0, float x1, float y1) { const vec2 c[4] = {{x0, y0}, {x1, y0}, {x1, y1}, {x0, y1}}; float z[4], lo = 1e9f; bool ok[4]; for (int k = 0; k < 4; k++) { ok[k] = groundAt(w, c[k].x, c[k].y, z[k]); if (ok[k]) lo = std::min(lo, z[k]); } if (lo > 1e8f) return; vec3 q[4]; for (int k = 0; k < 4; k++) q[k] = {c[k].x, c[k].y, (ok[k] && z[k] - lo < .4f ? z[k] : lo) - .045f}; b.quad(q[0], q[1], q[2], q[3], M_CONCRETE); };
       under(-249.75f, 530.95f, -248.75f, 531.30f); under(335.6f, 417.8f, 337.3f, 418.5f); under(392.3f, 348.0f, 394.6f, 349.9f);
       b.tint = {186, 182, 175}; b.quad({147.7f, 51.10f, 48.37f}, {226.f, 51.10f, 48.37f}, {226.f, 51.95f, 48.37f}, {147.7f, 51.95f, 48.37f}, M_SLAB); b.tint = {}; }      // between the roof and the parapet of the house east of the Law School's terrace
-    pitFloors(b); sunkWall(w, b); b.frame({0, 0, 0}); b.tint = {206, 200, 192}; b.box({-118.72f, -120.88f, 39.25f}, {-118.40f, -120.05f, 39.895f}, M_GRANITE); b.tint = {};      // the end of the granite band above the pavement of Broadway stood hollow
+    pitFloors(b); sunkWall(w, b);
     fprintf(stderr, "rims: %zu single edges, %zu faces\n", R.size(), n);
 }

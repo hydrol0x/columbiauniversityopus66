@@ -1,0 +1,9 @@
+# Starr Library beside photographs of 2008 to 2017 (docs/interiors/kent.md): name light x y z yaw pitch fov
+k1 overcast 100.6 -82.4 48.35 14 8 62
+k2 overcast 104.6 -83.2 48.5 46 10 66
+k3 overcast 97.9 -81.4 48.6 3 8 46
+k4 overcast 113.9 -85.0 51.1 64 -9 74
+k5 overcast 94.0 -81.9 48.2 -4 7 66
+k6 overcast 114.3 -84.9 51.0 48 0 78
+k7 overcast 100.4 -79.4 48.3 176 14 60
+k8 overcast 92.9 -72.6 48.6 200 4 78

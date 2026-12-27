@@ -52,6 +52,9 @@ Of mockingbird and yellowthroat there was no free recording: the mockingbird rep
 | 372548 | askeseverin | Loud air condition/ventilator | plant |
 | 199340 | s9ames | small crowd outside hot weather | murmur |
 | 360702 | eguobyte | Large_crowd_far_away_stereo.wav | murmur |
+| 399666 | SoundsForHim | Clapping.MP3 | clap |
+| 412157 | chancelombardo | High Five.m4a | five |
+| 414763 | michorvath | Click | plate |
 | 131991 | a-row | Doorslam.wav | door |
 | 324504 | Adam_N | Door int close.wav | door |
 | 335737 | cabled_mess | Door small hall 01 | door |

@@ -48,7 +48,12 @@ export function createHud(net) {
   // ---- the list
   const list = $('people'), here = $('here'), away = $('away'); let open = false, stale = true, drawn = 0;
   const order = (a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }) || a.id - b.id;
-  function row(p, mine) { const li = el('li', mine ? 'mine' : ''); li.append(el('b', '', p.name)); if (mine) li.append(el('em', '', 'you')); li.append(el('span', '', schools.short(p.school))); return li; }
+  // With a chat the name is a button that begins a private message, and the dots open what else one can do about somebody
+  let acts = null, spread = 0;
+  function row(p, mine) { const li = el('li', mine ? 'mine' : ''); const talks = acts && !mine && net.talks, name = el(talks ? 'button' : 'b', talks ? 'who' : '', p.name); li.append(name); if (talks) { name.type = 'button'; name.title = p.online ? 'Write a private message' : ''; name.onclick = () => acts.write(p.id); if (acts.muted(p.id)) li.append(el('i', 'where', 'muted')); } if (mine) li.append(el('em', '', 'you')); const at = mine || (p.online && p.find) ? net.where(mine ? net.here || {} : p) : ''; if (at) li.append(el('i', 'where', at)); li.append(el('span', '', schools.short(p.school)));
+    if (talks) { const more = el('button', 'more', '\u22ef'); more.type = 'button'; more.setAttribute('aria-label', `More about ${p.name}`); more.setAttribute('aria-expanded', spread === p.id); more.onclick = () => { spread = spread === p.id ? 0 : p.id; draw(); list.querySelector(`[data-id="${p.id}"] .more`)?.focus(); }; li.dataset.id = p.id; li.append(more);
+      if (spread === p.id) { const line = el('div', 'acts'); for (const [words, act] of [...p.online ? [['Message', () => acts.write(p.id)]] : [], [acts.muted(p.id) ? 'Unmute' : 'Mute', () => { acts.mute(p.id, !acts.muted(p.id)); draw(); }], ['Report', () => acts.report(p.id)]]) { const b = el('button', '', words); b.type = 'button'; b.onclick = act; line.append(b); } li.append(line); } }
+    return li; }
   const others = () => { const on = [], off = []; for (const p of net.people.values()) (p.online ? on : off).push(p); return [on.sort(order), off.sort(order)]; };
   const count = n => n.toLocaleString('en-US');
   function draw() {
@@ -59,8 +64,10 @@ export function createHud(net) {
     if (away.parentElement.open) away.replaceChildren(...off.slice(0, 1000).map(p => row(p)));
   }
   function pill() { const [on] = others(); $('pillcount').textContent = net.state === 'on' ? count(on.length + 1) : '1'; $('pill').setAttribute('aria-label', `People: ${$('pillcount').textContent} here. Open the list`); }
-  $('awayrow').addEventListener('toggle', () => draw());
-  let due = 0; const refresh = () => { stale = true; due ||= setTimeout(() => { due = 0; pill(); if (open) draw(); }, 120); };      // hundreds may come at once
+  $('awayrow').addEventListener('toggle', () => draw()); let pressed = false; list.addEventListener('pointerdown', () => pressed = true); for (const t of ['pointerup', 'pointercancel']) addEventListener(t, () => setTimeout(() => pressed = false)); const held = () => pressed || !!document.activeElement?.closest?.('#people li');      // nothing is drawn anew under a finger, or where the keys are
+  setInterval(() => { if (open && !held() && !document.hidden) { const top = list.querySelector('.scroll').scrollTop; draw(); list.querySelector('.scroll').scrollTop = top; } }, 3000);      // they walk on while one looks
+  $('findable').checked = net.findable; $('findable').onchange = () => net.setFindable($('findable').checked);
+  let due = 0; const refresh = () => { stale = true; due ||= setTimeout(() => { due = 0; pill(); if (open && !held()) draw(); }, 120); };      // hundreds may come at once
   net.on('people', refresh); net.on('me', refresh); net.on('state', refresh);
 
   // ---- when something is wrong
@@ -68,6 +75,7 @@ export function createHud(net) {
   function note(words, action, act) { const key = words + action; if (key === noteKey) return; noteKey = key; $('note').hidden = !words; $('notetext').textContent = words || ''; const b = $('noteact'); b.hidden = !action; b.textContent = action || ''; b.onclick = act || null; }
 
   return {
+    actions(a) { acts = a; }, get sheet() { return sheet; }, redraw: refresh,
     start(eng) { engine = eng; size(); pill(); requestAnimationFrame(frame); },
     note, size, get cost() { return cost; }, widths: () => [...live.values()].map(t => t.w),
     get open() { return open; },
