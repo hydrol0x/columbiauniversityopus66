@@ -368,7 +368,8 @@ void circulation(Kit& k, int hall) {
 // Behind the eastern of the two doors beside the desk: a dark way of a metre and a half that ends in black. Who stands in it with the door shut behind him is in the stacks (stacks.inl); its walls are those of in_stacks.cpp, with which it goes on
 void toStacks(Kit& k, int me) {
     k.in(me); const float x0 = XC + 9.0f - .70f, x1 = XC + 9.0f + .70f, y0 = -234.6f, y1 = -233.1f, h = 2.40f; const Look DK{fin(F_PLASTER), {92, 86, 74}, 60}, DF{fin(F_CONCRETE), {92, 86, 76}}, NONE{fin(F_PAINT), {3, 3, 3}, 1};
-    WallLook w; w.field = DK; w.dado = 0; w.base = 0; w.crown = 0; k.walls({{x1, y1}, {x1, y0}}, F3, F3 + h, w, false); k.walls({{x0, y0}, {x0, y1}}, F3, F3 + h, w, false); const auto o = rect(x0, y0, x1, y1); k.floor(o, F3, DF); k.ceiling(o, F3 + h, DK); w.field = NONE; k.walls({{x1, y0}, {x0, y0}}, F3, F3 + h, w, false);
+    WallLook w; w.field = DK; w.dado = 0; w.base = 0; w.crown = 0; k.walls({{x1, y1}, {x1, y0}}, F3, F3 + h, w, false); k.walls({{x0, y0}, {x0, y1}}, F3, F3 + h, w, false); const auto o = rect(x0, y0, x1, y1); k.floor(o, F3, DF); k.ceiling(o, F3 + h, DK); w.field = NONE; k.walls({{x1, y0}, {x0, y0}}, F3, F3 + h, w, false); k.soft(true);
+    for (float s : {-1.f, 1.f}) { const float a = XC + 9.0f + s * .70f, b = a + s * .08f; k.slab({std::min(a, b), y1 - .02f, F3}, {std::max(a, b), y1 + .098f, F3 + h + .06f}, STONE); } k.slab({x0, y1 - .02f, F3 + h}, {x1, y1 + .098f, F3 + h + .06f}, STONE); k.soft(false);      // the thickness of the wall between the two rooms
 }
 // ---- Room 209: white walls over oak shelves, bowls of glass in fours down the middle and single along the sides, a painted window lit from behind at its western end
 void milstein(Kit& k, int me) {

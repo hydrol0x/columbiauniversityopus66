@@ -48,10 +48,10 @@ void settle(World& w) {      // the last step of the building, so that the kept 
     if (getenv("NOTIES")) return; const double t = nowSeconds(); const size_t n = settleTies(w.st); fprintf(stderr, "ties: %zu triangles of the still world lie on others, %.2fs\n", n, nowSeconds() - t); settleModels(w);
 }
 // Depth is the coarser the nearer the picture begins: from .15 m on, one step at 200 m is 16 mm, from .35 m on it is 7. So where nothing stands close the picture begins farther out. Whoever looks down sees his own chest and arms.
-float gNearFixed = 0;
+float gNearFixed = 0; namespace inside { float leafNear(vec3 eye); }
 float nearPlane(const Bvh& col, vec3 eye, float pitch) {
     if (gNearFixed > 0) return gNearFixed;
-    const float LEAST = .15f, MOST = .35f, R = .62f; if (pitch < -.45f) return LEAST; float d2 = R * R;
+    const float LEAST = .15f, MOST = .35f, R = .62f; if (pitch < -.45f) return LEAST; float d2 = std::min(R, inside::leafNear(eye)); d2 *= d2;
     col.query(eye - vec3{R, R, R}, eye + vec3{R, R, R}, [&](const Bvh::Tri& t) {      // nearest point of the triangle (Ericson)
         const vec3 a = t.a - eye, ab = t.e1, ac = t.e2; const float d1 = -dot(ab, a), d3 = -dot(ac, a); vec3 q; if (d1 <= 0 && d3 <= 0) q = a; else { const vec3 b = a + ab, c = a + ac; const float d4 = -dot(ab, b), d5 = -dot(ac, b), d6 = -dot(ab, c), d7 = -dot(ac, c); const float vc = d1 * d5 - d4 * d3, vb = d6 * d3 - d1 * d7, va = d4 * d7 - d6 * d5;
             if (d4 >= 0 && d5 <= d4) q = b; else if (vc <= 0 && d1 >= 0 && d4 <= 0) q = a + ab * (d1 / std::max(d1 - d4, 1e-12f)); else if (d7 >= 0 && d6 <= d7) q = c; else if (vb <= 0 && d3 >= 0 && d7 <= 0) q = a + ac * (d3 / std::max(d3 - d7, 1e-12f)); else if (va <= 0 && d5 - d4 >= 0 && d6 - d7 >= 0) q = b + (c - b) * ((d5 - d4) / std::max(d5 - d4 + d6 - d7, 1e-12f)); else { const float s = 1 / std::max(va + vb + vc, 1e-20f); q = a + ab * (vb * s) + ac * (vc * s); } }
