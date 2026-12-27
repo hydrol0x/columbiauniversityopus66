@@ -58,10 +58,32 @@ Times on four cores with a card imitated in software; they say how the two compa
 
 ## Open
 
-- By day shop rooms are nearly black behind the glass. That is meant: in photographs of two shops the room has 5 to 7 % of the light of the wall beside it (P1.md, row 30). Goods are hard to see so; rooms and blinds are the next step after the landing.
-- East Campus: a round dark patch on the stairs under the hood (131), not from the baked light.
+- By day shop rooms are nearly black behind the glass. That is meant: in photographs of two shops the room has 5 to 7 % of the light of the wall beside it (P1.md, row 30). Beside a burning lamp a little more is seen since the change at the end of this page.
 - McGiffert Hall keeps P2's portal, after a photograph.
 - The buttress in the doorway on 122nd Street was mended twice; main's stands.
 - The brick of the walk by the Law School ("deckbrick" in `src/world.cpp`) is orange red on purpose, after photographs of 2022.
 - Pupin's screens (`pu_screen6`): move one side by 5 mm.
 - The tree pits that move with the trees need floors and paving made again.
+
+## After the landing: blinds, rooms and shops by day
+
+Before and after by day, in sun, at dusk and at night in rain: [join/blinds.jpg](join/blinds.jpg).
+
+| Cause | Change | Held against |
+|---|---|---|
+| The white blinds of the apartment houses are cloth models hung **before** their panes (`bk_shade`, `src/area_blocks.cpp`), so they took the whole daylight: 1.5 to 1.8 times the limestone beside them | what the glass takes from the light on its way in and out is taken in `drawnShade` (`shaders/facade.glsl`); the blinds that the glass shader draws itself come down too, in flats only, and by day a lamp behind them hardly shows | film feb21 at 1294 s, found by side A: one blind in the shade at .52 to .63 of its wall, cooler than the stone. Aim .7 on the average (one constant, `CLOTH`), about one household in eleven freshly white near 1 |
+| The cloth was one even area | slow waves across, darker under the head of the window, a bar in the hem | a guess, no photograph |
+| Lamps in flats dyed whole rooms orange at noon | by day the lamp loses .45 of its colour | a guess |
+| In shops by day the walls right beside a burning lamp were as dark as the rest | up to 2.2 times as light where the lamp's own pool lies. Behind the panes of a cafe, mirror picture included, the middle tone stays at .27 of the wall, the mean goes from .29 to .31 | a guess; the level of the rooms themselves is that of P1.md, row 30 |
+
+Measured under an overcast sky on 111th and 113th Street: white cloth 1.7 before, .67 to .73 now; slatted blinds 1.66 and .84. One kind of blind was salmon coloured; it is a greyish tan now. The campus windows keep their blinds: they were held against films. At night the cloth models are darker too, because the light of the street lamps goes through the same glass.
+
+Cost for browsers on Windows (`tools/d3d/run.sh` of `claude/interiors`, the longest program): fastest of four runs each, 85.9 s before and 86.2 s after; the compiled text grows by .17 %. Single runs of one and the same text took between 86 and 191 s on this machine, so only the fastest of several say anything. That script stops with "free(): invalid pointer" where `TMPDIR` is set; start it with `env -i PATH=... HOME=...`.
+
+Green glass: a merge of 24 December had left two statements of `facade.glsl` behind a `//`, so the tint of the Schapiro Center (coat 13) and of East Campus (coat 20) did nothing. Both work again, with side A's word (their film, tour 526 to 534): [join/green_glass.jpg](join/green_glass.jpg). After dark the tint is the square root of the day's: daylight goes in and out through the pane, the light of a lamp only out (a sum; no picture at night to compare with).
+
+## The second landing, on top of side A's of 27 December
+
+Main merged with side A's `assets/light/open.pak`. 130 views along the streets and on campus looked at: whole, the new paving meets the streets. One thing of ours no longer fitted and is gone: the filled joint on Morningside Drive before East Campus, which had covered the end of the old paving. `--walk` passes; `--holes quick` 27 to the sky; `--clips` 375, line for line the list of `main`; `--zfight-quick` 617 in a million; `--shimmer` on Amsterdam Avenue .046 and by East Campus .122 levels, as before; shaders and `check_mac` pass.
+
+Again on top of the trees, side A's second landing and the rooms (27 December, noon): `--walk` passes, `--holes quick` 24 to the sky and `--zfight-quick` 676 in a million, both the numbers of `main`; shaders and `check_mac` pass. 13 views beside a plain `main`: they differ in blinds, green glass, the light beside the lamps of a cafe and the joint, Low Plaza not at all.

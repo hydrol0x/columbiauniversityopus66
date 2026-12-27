@@ -725,6 +725,9 @@ void main() {
         if (IS(LEAFM)) cls = 2. / 3.;
         if (IS(FOUNT)) fountainStone(vL, int(vE.x * 255. + .5) / 16, dist / (min(uProj[1][1], 1.664) * PIXH * .5) / max(sqrt(abs(dot(gN, V))), .3), tint, alb, N, rough, ao);
     }
+#if defined(INST) && KIND == 0
+    if (IS(FABRICM) && abs(vE.w * 255. - 3.) < .5) drawnShade(vL.xz + vI.xy, vI.xy * 2., vI.w, dot(vP.xy, T.xy), vP.z, dist * 1.1 / PIXH, alb);
+#endif
 #ifndef INST
     if (IS(SASHM) && vE.z < .002 && vE.w < .014 && vE.x > .002 && dist < 45.) indoors(gN, dist, dist / (min(uProj[1][1], 1.664) * PIXH * .5) / max(sqrt(abs(dot(gN, V))), .3), vE.w > .008, alb, rough);
     if (IS(FABRICM) && abs(vE.w * 255. - 242.) < .5) windscreen(vUV, vE.xy * 4., gN, T, B, V, dist, dist / (min(uProj[1][1], 1.664) * PIXH * .5), alb, N, rough, ao);

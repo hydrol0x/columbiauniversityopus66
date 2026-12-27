@@ -173,8 +173,7 @@ void wienCourt(World& w) {
         auto c = [&](float t) { return uint8_t(clampf(t * k, 0, 255)); }; v.c[0] = c(240); v.c[1] = c(238 - 3 * warm); v.c[2] = c(234 - 14 * warm); }
     { MeshBuilder& b = w.st; b.frame({0, 0, 0}); b.tint = {62, 60, 56}; auto seam = [&](vec2 p, vec2 q) { const float L = length(q - p); const vec2 d = (q - p) * (1 / L), n{-d.y * .006f, d.x * .006f}; const int c = std::max(1, int(L / .45f + .5f)); auto at = [&](float u, float s) { const vec2 r = p + d * u + n * s; return vec3{r.x, r.y, w.groundZ(r.x, r.y) + .004f}; }; for (int k = 0; k < c; k++) { const float a = L * k / c, e = L * (k + 1) / c; b.quad(at(a, -1), at(e, -1), at(e, 1), at(a, 1), M_ROOFTAR); } };
       seam({211.08f, -49.8f}, {222.9f, -49.8f}); seam({211.08f, -58.66f}, {222.9f, -58.66f}); for (float y : {-70.42f, -71.42f}) seam({211.08f, y}, {218.3f, y}); seam({218.3f, -71.42f}, {218.3f, -70.42f});
-      // Morningside Drive before the lane and the tower: tools/paving.py laid its flags only as far as x = 286; what the lots add west of it (b_eastcampus.cpp, ground()) has a grid of its own. A filled expansion joint parts the two pours
-      for (float y = -28.40f; y < 51.9f; y += .8f) { const float e = std::min(y + .8f, 52.f); auto at = [&](float x, float v) { return vec3{x, v, w.groundZ(286.0f, v) + .004f}; }; b.quad(at(285.989f, y), at(286.011f, y), at(286.011f, e), at(285.989f, e), M_ROOFTAR); } done(w); }
+      done(w); }
     // edge of flat stones round the terrace of Faculty House and its path to the gate
     // (one line that follows the ground: p5::bedKerb, laid all but flush)
     { const Tint ET{150, 146, 138}; p5::bedKerb(w, {{285.62f, -61.7f}, {274.6f, -61.7f}, {274.6f, -55.0f}}, ET, .014f, .10f); p5::bedKerb(w, {{282.6f, -52.58f}, {282.6f, -60.3f}, {285.62f, -60.3f}}, ET, .014f, .10f); }
