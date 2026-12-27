@@ -175,7 +175,7 @@ void landingSlabs(const World& w, const std::function<void(float, float, float, 
 }
 // Flights that an area file builds stone by stone, where the plan drew flush strips on the treads: a strip ends at the lowest riser. Laid as planned, its bed ran down past the end of the lowest step like a ramp
 // and pale slabs lay on the treads (the steps to Havemeyer's west door, area_mathcourt.cpp)
-static const float gBuilt[][4] = {{-105.32f, 69.99f, -99.10f, 71.05f}};
+static const float gBuilt[][4] = {{-105.32f, 69.99f, -99.10f, 71.05f}, {-51.0f, -188.9f, -50.62f, -187.85f} /* the end of the raised bed before Lerner: the strip beside the walk climbed onto it as a hollow frame (area_sitwalls.cpp) */};
 bool builtSteps(float x, float y) { for (auto& r : gBuilt) if (x > r[0] && x < r[2] && y > r[1] && y < r[3]) return true; return false; }      // the plan's own treads there lay at the height of the stones and flickered through them: world.cpp does not draw them; one still walks on them
 void stripsOffSteps(World& w) {
     auto& R = gBuilt; int out = 0, cut = 0; Json* E = nullptr; for (auto& q : w.feat.o) if (q.first == "edging") E = &q.second; if (!E) return;
