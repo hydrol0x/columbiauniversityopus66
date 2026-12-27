@@ -40,7 +40,7 @@ void Others::move(int id, Sample s, double here) {
     if (g.woke >= 0) { if (at < g.woke + .5 && !g.way.empty()) { g.way.resize(1); s.t = std::max(s.t, g.woke + .45); s.leap = true; g.way.push_back(s); return; } g.woke = -1; }
     if (g.way.empty()) { g.off = {}; g.way.push_back(s); return; }
     // how late messages come tells how far behind the clock one has to stay
-    if (const float d = float(at - s.real); d > 0 && d < 1) { jitter = std::max(jitter, d); lateTo = clampf(.11f + jitter, .12f, .35f); }
+    if (const float d = float(at - s.real); d > 0 && d < 1) { took += (d - took) * .05f; jitter = std::max(jitter, d); lateTo = clampf(.11f + jitter, .12f, .35f); }
     const Sample l = g.way.back(); if (s.real <= l.real) { if (l.real - s.real < 2) return; g.way.clear(); g.way.push_back(s); return; }
     const vec3 was = between(g, T).p; const double gap = s.real - l.real; const float far = flat(s.p - l.p);
     if ((far > 8 && far > 16 * gap) || (gap > 1.2 && far > 2.5f)) s.leap = true;

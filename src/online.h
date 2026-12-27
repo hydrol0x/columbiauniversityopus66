@@ -35,9 +35,9 @@ struct Others {
     float hear(int id, float loud, vec3 ear, double here);      // this player speaks so loud. -> between(), a little old perhaps; -1 nobody of that number is here
     float between(vec3 ear, vec3 mouth) const;            // what a voice has to get through: 0 nothing .. .4 round a corner .. .7 one wall or a shut door .. 1 more than that
     float own = 0; double ownAt = -9;                     // the player's own voice
-    static Now between(const Guest& g, double t); Now shownNow(const Guest& g) const { return between(g, now - late); }
+    float behind() const { return std::max(.04f, std::min(.40f, late - took)); } /* so long after a message has come what it says is shown: out.h draws things of the same moment */ static Now between(const Guest& g, double t); Now shownNow(const Guest& g) const { return between(g, now - late); }
 private:
-    bool timed = false; double off_ = 0, aim_ = 0; float lateTo = .16f, jitter = .03f; int turn = 0; std::string navFile; std::unique_ptr<Nav> nav; std::vector<Figure> figs; std::vector<int> owner; std::vector<std::pair<float, Guest*>> order; std::vector<float> out; std::vector<int> drawnAs; struct Slot { int id = -1; }; std::vector<Slot> slots;
+    bool timed = false; double off_ = 0, aim_ = 0; float lateTo = .16f, jitter = .03f, took = .03f /* from the server's word to here, on the average */; int turn = 0; std::string navFile; std::unique_ptr<Nav> nav; std::vector<Figure> figs; std::vector<int> owner; std::vector<std::pair<float, Guest*>> order; std::vector<float> out; std::vector<int> drawnAs; struct Slot { int id = -1; }; std::vector<Slot> slots;
     void drive(Guest& g, const Now& n, float dt, bool first); void walkOn(Guest& g, bool plan, int& budget, float dt); bool free_(vec3 eye, vec3 p) const;
 };
 extern Others gOthers;

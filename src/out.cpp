@@ -11,9 +11,9 @@
 #endif
 namespace out {
 namespace {
-constexpr double EVERY = .1, STILL = 2, BEHIND = .2, LOST = 6; constexpr float TAU = 6.2831853f;
+constexpr double EVERY = .1, STILL = 2, LOST = 6; constexpr float TAU = 6.2831853f;
 struct Heard { double at; Thing t; }; struct Track { std::vector<Heard> h; };
-std::map<int, Track> tracks; std::vector<Theirs> now_; Thing own, sent; bool out_ = false, told = false; double now = 0, sentAt = -9;
+std::map<int, Track> tracks; std::vector<Theirs> now_; Thing own, sent; bool out_ = false, told = false; double now = 0, sentAt = -9, late = .2;
 float turned(float a) { return std::remainder(a, TAU); }
 void u16(uint8_t* p, int v) { p[0] = uint8_t(v); p[1] = uint8_t(unsigned(v) >> 8); }
 int part(float a) { return int(std::lround(turned(a) / TAU * 65536)); }      // of a turn; -32768 and 32768 are the same
@@ -28,10 +28,11 @@ Thing between(const Thing& a, const Thing& b, float t) { if (a.kind != b.kind ||
 }
 void mine(const Thing& t) { own = t; out_ = t.kind != NOTHING; if (!out_) away(); }
 void away() { out_ = false; if (told) told = false, send({}), sentAt = -9; }
+void behind(float s) { late += std::max(-.002, std::min(.002, double(s) - late)); }      // slowly: a leap in it would be one of the things
 void step(double t, float) {
     now = t; if (out_ && (now - sentAt >= STILL || (now - sentAt >= EVERY - .004 && !same(own, sent)))) send(own), sent = own, sentAt = now, told = true;
     now_.clear(); for (auto it = tracks.begin(); it != tracks.end();) {
-        auto& h = it->second.h; if (now - h.back().at > LOST) { it = tracks.erase(it); continue; } const double at = now - BEHIND; while (h.size() > 1 && h[1].at <= at) h.erase(h.begin());
+        auto& h = it->second.h; if (now - h.back().at > LOST) { it = tracks.erase(it); continue; } const double at = now - late; while (h.size() > 1 && h[1].at <= at) h.erase(h.begin());
         now_.push_back({it->first, h.size() < 2 ? h[0].t : between(h[0].t, h[1].t, float(std::max(0., std::min(1., (at - h[0].at) / std::max(1e-3, h[1].at - h[0].at)))))}); ++it; }
 }
 const std::vector<Theirs>& others() { return now_; }
@@ -44,7 +45,7 @@ void heard(const uint8_t* d, int n) {
         auto& h = tracks[int(id)].h; if (h.size() && now - h.back().at > 1) h.back().at = now - EVERY; /* it stood: it goes on from there, not in slow motion */ h.push_back({now, t}); if (h.size() > 8) h.erase(h.begin()); }
 }
 int test() {
-    int bad = 0; const auto ok = [&](bool is, const char* what, double a) { bad += !is; printf("out  %-44s %s %.3f\n", what, is ? "ok  " : "FAIL", a); }; const auto keep = use::say; std::vector<std::vector<uint8_t>> went; use::say = [&](const uint8_t* d, int n) { went.push_back({d, d + n}); }; forget(); double t = 100; const float dt = 1 / 60.f;
+    int bad = 0; const auto ok = [&](bool is, const char* what, double a) { bad += !is; printf("out  %-44s %s %.3f\n", what, is ? "ok  " : "FAIL", a); }; const auto keep = use::say; std::vector<std::vector<uint8_t>> went; use::say = [&](const uint8_t* d, int n) { went.push_back({d, d + n}); }; forget(); late = .2; double t = 100; const float dt = 1 / 60.f;
     // a drone in a curve: what others see, against where it was a fifth of a second ago
     std::vector<Thing> was; float off = 0, turn = 0, leap = 0; vec3 last; const auto pass = [&](size_t from) { for (size_t k = from; k < went.size(); k++) { const auto& s = went[k]; std::vector<uint8_t> b(32); b[0] = 5; b[2] = 1; b[4] = 9; b[8] = s[1]; b[9] = s[2]; b[10] = s[3]; memcpy(&b[12], &s[4], 6); memcpy(&b[20], &s[12], 12); heard(b.data(), 32); } };
     for (int f = 0; f < 600; f++, t += dt) { const float a = f * dt * 1.2f; Thing d; d.kind = DRONE; d.at = {10 * std::cos(a), 10 * std::sin(a), 60 + std::sin(a * 2)}; d.yaw = a + 1.5708f; d.pitch = -.2f; d.roll = .4f * std::sin(a); d.speed = 12; mine(d); was.push_back(d); const size_t k = went.size(); step(t, dt); pass(k); if (f > 60 && others().size() == 1) { const Thing& s = others()[0].t, & w = was[size_t(f - 12)]; off = std::max(off, length(s.at - w.at)); turn = std::max(turn, std::fabs(turned(s.yaw - w.yaw)) + std::fabs(turned(s.roll - w.roll))); if (f > 61) leap = std::max(leap, length(s.at - last) / dt); last = s.at; } }
