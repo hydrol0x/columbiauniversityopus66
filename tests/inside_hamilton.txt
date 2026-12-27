@@ -1,0 +1,17 @@
+# Hamilton Hall from within (src/in_hamilton.cpp): name light x y z yaw pitch fov; floors 41.15 lobby, 41.975 corridor, 50.15 third floor, 67.30 room 702
+l1_lobby_west overcast 92.75 -134.92 42.88 180 0 46
+l2_enter overcast 86.0 -138.0 42.85 90 3 70
+l3_steps overcast 81.2 -129.0 43.7 -42 -8 66
+l4_ceiling overcast 84.5 -136.6 42.8 35 40 70
+l5_window_near overcast 81.3 -135.9 42.9 180 6 60
+l6_floor overcast 88.0 -136.6 42.8 150 -40 60
+l7_column overcast 84.9 -133.2 43.5 100 4 50
+l8_portal overcast 84.0 -130.6 43.6 90 5 58
+k1_corridor overcast 78.0 -129.8 43.6 180 0 66
+s1_stair overcast 76.2 -129.0 43.6 -90 14 78
+s2_stair_up overcast 74.6 -129.0 51.8 -52 -18 78
+c1_seminar overcast 72.7 -131.0 51.8 212 -6 74
+c2_seminar_window overcast 66.0 -131.2 51.7 -48 -4 74
+c3_table overcast 68.0 -132.4 51.3 -40 -28 50
+h1_702 overcast 79.7 -129.9 69.0 0 -4 78
+h2_702_back overcast 93.6 -131.6 69.0 158 -4 74

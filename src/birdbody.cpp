@@ -5,7 +5,7 @@
 #include "gl.h"
 #include "meter.h"
 #include "stb_image.h"
-void loadArray(GLuint& tex, const std::vector<std::string>& files, int size, bool bc, int kind);      // render.cpp
+void loadLayers(GLuint& tex, const std::vector<std::string>& files, int size, bool bc, int kind, int first, int last); void loadArray(GLuint& tex, const std::vector<std::string>& files, int size, bool bc, int kind);      // render.cpp
 std::vector<BirdDraw> gBirdDraws; size_t gBirdsPlaced = 0;
 struct BirdArt { using Prog = Renderer::Prog; static Prog build(Renderer& R, const char* v, const char* f, const char* d = "") { return R.build(v, f, d); } static void bind(Renderer& R, int unit, GLenum t, GLuint id, Prog& p, const char* n) { R.bind(unit, t, id, p, n); } };      // what it needs of the renderer
 namespace {
@@ -63,8 +63,12 @@ void squirrelPose(const SquirrelPose& p, vec3 ahead, vec3 up, BirdBones& out) {
 }
 // ---- drawing ---------------------------------------------------------------------
 namespace { struct { BirdArt::Prog p, sh; GLuint vao = 0, row = 0, bones = 0, alb = 0, nrm = 0; int n = 0; bool on = false; } G; }
+static int gBit = 0;      // of the plumages: how many are in, of both kinds together
+static bool plumage(Renderer& R) {      // one of them; true: there are more
+    const int na = int(S.alb.size()), all = na + int(S.nrm.size()); if (gBit >= all) return false; const bool nrm = gBit >= na; std::vector<std::string> f; for (auto& q : nrm ? S.nrm : S.alb) f.push_back(assetPath(q)); const int k = gBit - (nrm ? na : 0); loadLayers(nrm ? G.nrm : G.alb, f, std::min(1024, R.texSize), R.bc, nrm, k, k + 1); return ++gBit < all; }
+bool birdsBit(Renderer& R) { static bool in = false; if (getenv("NOBIRDS")) return false; if (!in) { in = true; return load(); } return S.ok && plumage(R); }      // before birdsLoad: the same work a plumage at a time
 void birdsLoad(Renderer& R) {
-    if (getenv("NOBIRDS") || !load()) return; G.p = BirdArt::build(R, "bird.vert", "bird.frag"); G.sh = BirdArt::build(R, "bird.vert", "bird.frag", "#define SHADOW\n"); std::vector<std::string> a, n; for (auto& f : S.alb) a.push_back(assetPath(f)); for (auto& f : S.nrm) n.push_back(assetPath(f)); loadArray(G.alb, a, std::min(1024, R.texSize), R.bc, 0); loadArray(G.nrm, n, std::min(1024, R.texSize), R.bc, 1);
+    if (getenv("NOBIRDS") || !load()) return; G.p = BirdArt::build(R, "bird.vert", "bird.frag"); G.sh = BirdArt::build(R, "bird.vert", "bird.frag", "#define SHADOW\n"); if (!R.web) { std::vector<std::string> a, n; for (auto& f : S.alb) a.push_back(assetPath(f)); for (auto& f : S.nrm) n.push_back(assetPath(f)); loadArray(G.alb, a, std::min(1024, R.texSize), R.bc, 0); loadArray(G.nrm, n, std::min(1024, R.texSize), R.bc, 1); } else while (plumage(R)) {}
     glGenVertexArrays(1, &G.vao); glBindVertexArray(G.vao); GLuint b[3]; glGenBuffers(3, b); G.row = b[2]; glBindBuffer(GL_ARRAY_BUFFER, b[0]); glBufferData(GL_ARRAY_BUFFER, GLsizeiptr(S.v.size() * sizeof(Corner)), S.v.data(), GL_STATIC_DRAW); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, b[1]); glBufferData(GL_ELEMENT_ARRAY_BUFFER, GLsizeiptr(S.i.size() * 4), S.i.data(), GL_STATIC_DRAW);
     auto at = [](GLuint k, int n, GLenum t, bool nm, size_t o) { glEnableVertexAttribArray(k); glVertexAttribPointer(k, n, t, nm, sizeof(Corner), (void*)o); }; at(0, 4, GL_SHORT, 0, 0); at(1, 4, GL_INT_2_10_10_10_REV, 1, 8); at(2, 2, GL_UNSIGNED_SHORT, 1, 12); at(3, 4, GL_UNSIGNED_BYTE, 0, 16); at(4, 4, GL_UNSIGNED_BYTE, 1, 20);
     glBindBuffer(GL_ARRAY_BUFFER, G.row); glEnableVertexAttribArray(5); glVertexAttribPointer(5, 1, GL_FLOAT, 0, 4, (void*)0); glVertexAttribDivisor(5, 1); glBindVertexArray(0);

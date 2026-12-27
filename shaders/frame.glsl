@@ -1,14 +1,18 @@
+// TIER: the kind of device (src/quality.h), 0 a telephone, 1 an ordinary computer, 2 a strong one; SMN: texels along each side of a shadow map.
 layout(std140) uniform Frame {
     mat4 uVP, uInvVP, uPrevVP, uCurVP, uView, uProj;
-    mat4 uShadow[4];
+    mat4 uShadow[5];
     vec4 uCam, uRes, uSunDir, uSunCol;
     vec4 uSkySH[9];
     vec4 uV0a, uV0b, uV1a, uV1b;
     vec4 uFog, uFogCol, uMisc, uMisc2, uCascade, uJit, uGrid, uYear;
     vec4 uMoon, uDisc, uBounceK, uHour;      // moon: direction, brightness; the sun's disc as it is seen, w: how far earth stands in for the sky below the horizon; what the baked bounce light is multiplied by; hour: level the lamps are switched by, light of lit rooms, LODB, 1 = any hour (daylight.cpp)
-    vec4 uWrap[4];      // xy: where the corner of each shadow map's square lies in its texture
+    vec4 uWrap[5], uHeld[5], uMove[5];      // of each shadow map: where the corner of its square lies in its texture, metres a texel, a layer with crowns in the wind (0: none); from where to where in the square it may be read; where what moves lies (corner, share of the side, layer; 0: nothing there). uCascade.x: the share of the square over which a map passes into the next (sunmaps.cpp)
     vec4 uFall, uWind;      // fall.cpp: rain and snowfall in mm of water an hour, lying snow 0..1 and its depth in m; velocity of the wind in m/s, how far it bends things (1: a light breeze), seconds it has blown (runs faster in a storm)
     vec4 uSkyP[5];      // the sky of any hour as light (daylight.cpp): brightness by height a + b z + c z z (w: in use), the bright part round the sun (light on a surface facing it), its direction and how far shadows tell where it is hidden
+    vec4 uIn0, uIn1;      // the building the eye is in (inside.cpp), its corners; w of the first: over 0 if it is in one, 1 by day and at night the strength of its lamps in the units of the picture, by which limits against sparks have to grow. Its panes are left out, so that one sees out through them
+    vec4 uRoom[6];      // the largest of its rooms in sight, two corners each; w of the first: how many. No bough of a street tree reaches into them
+    vec4 uWinLo, uWinHi, uWin[64];      // windows of buildings nearby behind which the true room is drawn (inside.cpp): box round all, w of the first: how many vectors; two each: place and half breadth, direction (longer than 1 by how far its panes reach past it) and height, depth. Their dark panes are left out, clear ones are drawn over the lit picture
 };
 // A picture may be drawn with fewer pixels than it is shown with; taa.frag then puts it together from the pixels of many frames (render.cpp, resize). Surfaces are given the detail of the picture that is shown:
 #define PIXH uJit.z      // its height in pixels
@@ -41,7 +45,11 @@ layout(std140) uniform Frame {
 #endif
 // Through a long lens (zoom) things are treated as if one stood nearer by as much, so that fine wear shows; 1.664: the 62 degrees one walks with. src/render.cpp chooses the programs by the same measure.
 #define NEARER min(1., 1.664 / uProj[1][1])
+#if TIER < 1
+#define UPTO(d) (dist < d)      // a telephone draws near and far with one program, the one of the farthest band (stillProg in render.cpp): there DMIN only says that there is no relief
+#else
 #define UPTO(d) (float(DMIN) < d && dist < d)
+#endif
 #define IS(X) (HAS(X) && mat == (X))      // for the material of the surface itself; what lies beyond a border is asked for with ==
 #define ISM(X) (HAS(X) && m == (X))
 #define TIME uCam.w
@@ -71,6 +79,9 @@ float ign(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(.06711056, .0058
 // hash12 of the four corners at once: they share their sums, which is half the arithmetic
 #ifdef NO_NOISE
 float vnoise(vec2 p) { return .5; }      // NO_...: parts left out by the speed test (bench.cpp), never otherwise
+#elif defined(NOISEMAP)
+uniform sampler2D uNoise;      // the same noise read from a sheet of 256 x 256 chance numbers: one look instead of thirty sums, and the surface shader asks for it a hundred times
+float vnoise(vec2 p) { vec2 i = floor(p), f = p - i; return textureLod(uNoise, (i + f * f * (3. - 2. * f) + .5) * (1. / 256.), 0.).r; }
 #else
 float vnoise(vec2 p) { vec2 i = floor(p), f = p - i; f = f * f * (3. - 2. * f); vec2 a = fract(vec2(i.x, i.x + 1.) * .1031), b = fract(vec2(i.y, i.y + 1.) * .1031); vec4 A = a.xyxy, B = b.xxyy, D = A * (A + 2. * B + 66.66) + B * 33.33; A += D; vec4 h = fract((A + B + D) * A); vec2 g = mix(h.xy, h.zw, f.y); return mix(g.x, g.y, f.x); }
 #endif

@@ -1,0 +1,7 @@
+# The chapel's interior in its place on the campus: from the porch, and out by door and windows
+o1_porch overcast 62.0 -.3 48.2 0 8 66
+o2_out overcast 73.0 -.6 48.2 182 2 74
+o3_nave overcast 77.5 -1.3 48.2 4 10 76
+o4_sun at:0925-1000:clear 80.5 2.4 48.2 -32 18 80
+o5_transept_window at:0925-1500:fair 86.0 -5.0 48.2 92 20 70
+o6_night at:1222-1900:clear 77.5 -1.3 48.2 4 10 76

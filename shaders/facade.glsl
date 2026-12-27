@@ -7,7 +7,7 @@ vec2 brickId(vec2 st, vec2 bond) { float kd = floor(bond.y * .01), r = floor(st.
 // How a brick was set: back from the line of the wall (0 to 1), and leaning a little about both axes (-.5 to .5)
 vec3 brickSet(vec2 id) { return vec3(hash12(id + 43.1), hash22(id + 19.7) - .5); }
 // Relief of brickwork, all as shares of the depth of the joint or in radians
-const float BK_DEPTH = 1., BK_BACK = .30, BK_TILT = .035, BK_SKY = 1.;
+const float BK_DEPTH = 1., BK_BACK = .30, BK_TILT = .035, BK_SKY = TIER < 2 ? 0. : 1.;
 // Height of the sheet at q; single bricks lie back from the line of the wall. bw: the bond, and how far this pixel's face was moved on the sheet
 float relief(vec2 q, float layer, float lod, vec4 bw) { float h = textureLod(uAlb, vec3(q, layer), lod).a; return bw.x > 0. && BK_BACK > 0. ? h * (1. - BK_BACK * brickSet(brickId(q - bw.zw, bw.xy)).x) : h; }
 // How much of an overcast sky a point in a joint still sees. The brick above hides the high sky, which is the brightest: mortar is dark along its upper edge and light along the lower one.
@@ -105,8 +105,8 @@ void shadeGlass(int mat, vec3 N0, vec3 V, float dist, out vec3 alb, out float ro
     if (abs(vP.z - 52.) < 2.2 && vP.x > 155. && vP.x < 235. && vP.y < -14.) blindP = 0.;       // and no shades in its storey of glass (1080)
 #endif
     if (IS(LITROOM) || IS(CURTAIN)) blindP = 0.; else if (big) blindP = .22;   // shopfronts and studio glass are rarely covered
-    float lf = uHour.w > .5 && LAMPS > 0. && vP.y < -205. && vP.y > -225. && abs(vP.x) < 41. ? .92 : LITFRAC;      // Butler Library is open all night
-    float glare = ROOMS, lit = step(1. - lf * mix(.5, 1., smoothstep(.42, .6, lf)), hash11(seed * 1.93)) * (.5 + .8 * hash11(seed * 4.7)) * glare * (lf == .92 ? 2.4 : 1.); if (IS(LITROOM)) lit = kind == 0 ? (.8 + 1.0 * hash11(seed * 4.7)) * glare : kind == 1 ? (abs(N0.x) > .7 ? .10 : .38) * glare : .8 * glare;
+    float lf = uHour.w > .5 && LAMPS > 0. && vP.y < -205. && vP.y > -225. && abs(vP.x) < 41. ? (LOOK_EYE > 0 ? mix(LITFRAC, .92, sat(LAMPS * 1400.)) : .92) : LITFRAC;      // Butler Library is open all night; at dusk its windows light up one after the other
+    float glare = ROOMS, lit = step(1. - lf * mix(.5, 1., smoothstep(.42, .6, lf)), hash11(seed * 1.93)) * (.5 + .8 * hash11(seed * 4.7)) * glare * (lf > .919 ? 2.4 : 1.); if (IS(LITROOM)) lit = kind == 0 ? (.8 + 1.0 * hash11(seed * 4.7)) * glare : kind == 1 ? (abs(N0.x) > .7 ? .10 : .38) * glare : .8 * glare;
     float rs = IS(LITROOM) && kind > 0 ? 3. + float(kind) : seed;
 #ifdef INST
     float own = vI.w > 254.5 && !common_ ? floor(vI.w / 256.) : 0.; gHome = home && !big; if (gHome) { float h = hash11(seed * 7.3); lit *= step(.45, hash11(seed * 5.1)) * (.22 + 1.05 * h * h); }      // a lamp at the bed or on a desk in most rooms, the ceiling light in some

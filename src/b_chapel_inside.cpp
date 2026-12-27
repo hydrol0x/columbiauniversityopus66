@@ -6,7 +6,9 @@
 #include <array>
 #include <atomic>
 #include <cstring>
+#include <filesystem>
 #include <unordered_map>
+#include "cook.h"
 #include "bvh.h"
 #include "campus.h"
 #include "chapel_inside.h"
@@ -24,7 +26,7 @@ enum Kind { BRICK = 1, TILE, STONE, MARBLE, WOOD, FLOOR, METAL, GLOW, STAINED, C
 struct CV { vec3 p; int8_t n[4]; uint8_t c[4]; float u, v; uint16_t day[4], lamp[4]; };      // c.a: Kind; day.a: light from the open door
 static_assert(sizeof(CV) == 44, "chapel vertex");
 struct CI { float p[3], yaw; uint16_t day[4], lamp[4]; }; static_assert(sizeof(CI) == 32, "chair");
-struct Geo { std::vector<CV> v; std::vector<uint32_t> i; } room, chair, chairFar, leafOpen, leafShut;
+struct Geo { std::vector<CV> v; std::vector<uint32_t> i; void ark(Ark& a) { a(v, i); } } room, chair, chairFar, leafOpen, leafShut;
 std::vector<CI> seats; struct Lamp { vec3 p; float lm; float up = -1; /* 1 upward only, 0 all round */ }; std::vector<Lamp> lamps; const float LUX = 400;      // the largest value kept, lm/m2 / pi
 bool built = false; GLuint vao[3] = {0, 0, 0}, vaoFar = 0; GLsizei n0 = 0, nChair = 0, nFar = 0, nOpen = 0, nShut = 0, atShut = 0; bool open = true; vec3 LO, HI;
 void fields(kept::File& f, Geo& g) { f(g.v, g.i); }
@@ -108,6 +110,7 @@ void gallery(const Arm& a, float d, float y0, float y1, float z0, float z1, floa
     const vec3 lo = on(a, d - .07f, y0, z1 - .10f), hi = on(a, d + .20f, y1, z1); crate(lo, hi, W, {66, 44, 34}); crate(on(a, d + .13f, y0, z0), on(a, d + .16f, y1, z1 - .1f), W, WDK, 16 | 32); crate(on(a, d - .02f, y0, z0 - .17f), on(a, d + .12f, y1, z0 + .02f), W, WDK); (void)back;
 }
 void build(World& w) {
+    if (std::error_code ec; !getenv("NOINSIDE") && std::filesystem::exists(assetPath("assets/inside/chapel.plan"), ec)) { MeshBuilder d; leaves(d); for (auto& q : d.v) { q.p = q.p + vec3{CX - 16.10f, CY + DY, 0}; w.st.v.push_back(q); } const uint32_t o = uint32_t(w.st.v.size() - d.v.size()); for (uint32_t k : d.i) w.st.i.push_back(o + k); return; }      // in_chapel.cpp has the chapel to be walked now: only the leaves of its door are hung here, for inside.cpp to swing
     MeshBuilder b; mb = &b; go = &room; built = true; const vec2 O{0, 0};
     const Arm E{{1, 0}, {0, 1}, A, 9.65f}, WS{{-1, 0}, {0, 1}, A, 9.15f}, N{{0, 1}, {1, 0}, A, 9.40f}, S{{0, -1}, {1, 0}, A, 9.40f};
     for (auto& a : {E, WS, N, S}) greatArch(a);
@@ -243,7 +246,9 @@ void build(World& w) {
     else for (size_t k = 0; k < room.v.size() + seats.size(); k++) { uint16_t* d = k < room.v.size() ? room.v[k].day : seats[k - room.v.size()].day; uint16_t* l = k < room.v.size() ? room.v[k].lamp : seats[k - room.v.size()].lamp; for (int e = 0; e < 3; e++) d[e] = 9000, l[e] = 6000; d[3] = 2000; }
     fprintf(stderr, "chapel inside: %zu triangles, %zu corners%s, %zu chairs of %zu, %zu lamps\n", room.i.size() / 3, room.v.size(), lit ? "" : " WITHOUT their light (--chapellight)", seats.size(), chair.i.size() / 3, lamps.size());
 }
+#ifndef __EMSCRIPTEN__      // a browser builds nothing (cook.cpp)
 static Own reg({}, build);
+#endif
 }
 
 // ---- the light ------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -308,16 +313,19 @@ void narrow(const Camera& c, vec4 pl[6]) {
     if (!built || !within(c.p)) return; const vec3 e = c.p; const float x = CX + XD, y0 = CY + DY - 1.12f, y1 = CY + DY + 1.12f, z0 = FL - .05f, z1 = FL + 4.6f; if (e.x - x < .8f) return; const bool shut = !open || !seen(pl, {x, y0, z0}, {CX + X0, y1, z1});
     if (shut) { for (int k = 0; k < 4; k++) pl[k] = {0, 0, 0, -1}; return; } const vec3 q[4] = {{x, y0, z0}, {x, y1, z0}, {x, y1, z1}, {x, y0, z1}}; for (int k = 0; k < 4; k++) { vec3 n = normalize(cross(q[k] - e, q[(k + 1) % 4] - e)); if (dot(n, vec3{x, (y0 + y1) / 2, (z0 + z1) / 2} - e) < 0) n = -n; pl[k] = {n.x, n.y, n.z, -dot(n, e)}; }
 }
+static std::vector<GLuint> onCard;      // its buffers: thirteen megabytes, given back when one has left it far behind
+static void away() { if (!vao[0]) return; for (GLuint* a : {&vao[0], &vao[1], &vao[2], &vaoFar}) if (*a) glDeleteVertexArrays(1, a), *a = 0; glDeleteBuffers(GLsizei(onCard.size()), onCard.data()); onCard.clear(); }
 static void upload() {
-    auto A = [](GLuint k, int n, GLenum t, GLboolean norm, int st, size_t o, int div) { glEnableVertexAttribArray(k); glVertexAttribPointer(k, n, t, norm, st, (void*)o); glVertexAttribDivisor(k, GLuint(div)); }; auto geo = [&](GLuint& a, const Geo& g) { GLuint b[2]; glGenVertexArrays(1, &a); glBindVertexArray(a); glGenBuffers(2, b); glBindBuffer(GL_ARRAY_BUFFER, b[0]); glBufferData(GL_ARRAY_BUFFER, GLsizeiptr(g.v.size() * sizeof(CV)), g.v.data(), GL_STATIC_DRAW); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, b[1]); glBufferData(GL_ELEMENT_ARRAY_BUFFER, GLsizeiptr(g.i.size() * 4), g.i.data(), GL_STATIC_DRAW); A(0, 3, GL_FLOAT, 0, sizeof(CV), 0, 0); A(1, 4, GL_BYTE, 1, sizeof(CV), 12, 0); A(2, 4, GL_UNSIGNED_BYTE, 1, sizeof(CV), 16, 0); A(3, 2, GL_FLOAT, 0, sizeof(CV), 20, 0); };
-    geo(vao[0], room); A(4, 4, GL_UNSIGNED_SHORT, 1, sizeof(CV), 28, 0); A(5, 4, GL_UNSIGNED_SHORT, 1, sizeof(CV), 36, 0); n0 = GLsizei(room.i.size()); GLuint b; glGenBuffers(1, &b); glBindBuffer(GL_ARRAY_BUFFER, b); glBufferData(GL_ARRAY_BUFFER, GLsizeiptr(seats.size() * sizeof(CI)), seats.data(), GL_STATIC_DRAW); for (int k = 0; k < 2; k++) { GLuint& a = k ? vaoFar : vao[1]; geo(a, k ? chairFar : chair); glBindBuffer(GL_ARRAY_BUFFER, b); A(4, 4, GL_UNSIGNED_SHORT, 1, sizeof(CI), 16, 1); A(5, 4, GL_UNSIGNED_SHORT, 1, sizeof(CI), 24, 1); A(6, 4, GL_FLOAT, 0, sizeof(CI), 0, 1); } nChair = GLsizei(chair.i.size()); nFar = GLsizei(chairFar.i.size());
+    auto A = [](GLuint k, int n, GLenum t, GLboolean norm, int st, size_t o, int div) { glEnableVertexAttribArray(k); glVertexAttribPointer(k, n, t, norm, st, (void*)o); glVertexAttribDivisor(k, GLuint(div)); }; auto geo = [&](GLuint& a, const Geo& g) { GLuint b[2]; glGenVertexArrays(1, &a); glBindVertexArray(a); glGenBuffers(2, b); onCard.insert(onCard.end(), b, b + 2); glBindBuffer(GL_ARRAY_BUFFER, b[0]); glBufferData(GL_ARRAY_BUFFER, GLsizeiptr(g.v.size() * sizeof(CV)), g.v.data(), GL_STATIC_DRAW); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, b[1]); glBufferData(GL_ELEMENT_ARRAY_BUFFER, GLsizeiptr(g.i.size() * 4), g.i.data(), GL_STATIC_DRAW); A(0, 3, GL_FLOAT, 0, sizeof(CV), 0, 0); A(1, 4, GL_BYTE, 1, sizeof(CV), 12, 0); A(2, 4, GL_UNSIGNED_BYTE, 1, sizeof(CV), 16, 0); A(3, 2, GL_FLOAT, 0, sizeof(CV), 20, 0); };
+    geo(vao[0], room); A(4, 4, GL_UNSIGNED_SHORT, 1, sizeof(CV), 28, 0); A(5, 4, GL_UNSIGNED_SHORT, 1, sizeof(CV), 36, 0); n0 = GLsizei(room.i.size()); GLuint b; glGenBuffers(1, &b); onCard.push_back(b); glBindBuffer(GL_ARRAY_BUFFER, b); glBufferData(GL_ARRAY_BUFFER, GLsizeiptr(seats.size() * sizeof(CI)), seats.data(), GL_STATIC_DRAW); for (int k = 0; k < 2; k++) { GLuint& a = k ? vaoFar : vao[1]; geo(a, k ? chairFar : chair); glBindBuffer(GL_ARRAY_BUFFER, b); A(4, 4, GL_UNSIGNED_SHORT, 1, sizeof(CI), 16, 1); A(5, 4, GL_UNSIGNED_SHORT, 1, sizeof(CI), 24, 1); A(6, 4, GL_FLOAT, 0, sizeof(CI), 0, 1); } nChair = GLsizei(chair.i.size()); nFar = GLsizei(chairFar.i.size());
     Geo l = leafOpen; const uint32_t o = uint32_t(l.v.size()); nOpen = GLsizei(l.i.size()); atShut = nOpen; nShut = GLsizei(leafShut.i.size()); l.v.insert(l.v.end(), leafShut.v.begin(), leafShut.v.end()); for (uint32_t k : leafShut.i) l.i.push_back(o + k); geo(vao[2], l); A(4, 4, GL_UNSIGNED_SHORT, 1, sizeof(CV), 28, 0); A(5, 4, GL_UNSIGNED_SHORT, 1, sizeof(CV), 36, 0); glBindVertexArray(0);
 }
 void draw(Renderer& r, const vec4 pl[6], const Camera& c) {
-    const float hour = r.day.on ? r.day.m.hour : r.look.lamps > 0 ? 20.f : 15.f; open = hour >= 9 && hour < 17; if (getenv("CHAPELDOOR")) open = atoi(getenv("CHAPELDOOR")) > 0; if (!wanted(r, c, pl)) return; if (!vao[0]) upload(); static Renderer::Prog prog[3][2]; const bool in = within(c.p); const float far = length(c.p - vec3{CX + XD, CY + DY, 48});
+    const float hour = r.day.on ? r.day.m.hour : r.look.lamps > 0 ? 20.f : 15.f; open = hour >= 9 && hour < 17; if (getenv("CHAPELDOOR")) open = atoi(getenv("CHAPELDOOR")) > 0; if (!wanted(r, c, pl)) { if (vao[0] && length(c.p - D0) > 190) away(); return; } if (!vao[0]) upload(); static Renderer::Prog prog[3][2]; const bool in = within(c.p); const float far = length(c.p - vec3{CX + XD, CY + DY, 48});
     auto use = [&](int k) -> Renderer::Prog& { Renderer::Prog& p = prog[k][r.idPass]; if (!p.id) p = r.build("chapel.vert", "chapel.frag", std::string("#define SURFACE\n") + (k == 1 ? "#define SEAT\n" : k == 2 ? "#define DOORS\n" : "") + (r.idPass ? "#define MATID\n" : "")); glUseProgram(p.id); const float g = r.day.on ? std::exp2(r.day.dim()) : r.look.lamps > 0 ? r.look.lamps / 2.4e-4f : 1.f; const vec3 s = r.sky.avgE, S = r.F.sunDir.z > 0 ? r.look.sun : vec3{0, 0, 0}; const float d = lens(S, r.F.sunDir.z);
         glUniform3f(p.u("uAt"), CX, CY, 0); const float sl = s.x * .3f + s.y * .6f + s.z * .1f; glUniform3f(p.u("uDay"), (sl * 1.0f + d * .06f) * DAYIN, (sl * .99f + d * .06f) * DAYIN, (sl * 1.04f + d * .056f) * DAYIN); glUniform3f(p.u("uDoor"), open ? s.x * .20f + d * .012f : 0.f, open ? s.y * .20f + d * .012f : 0.f, open ? s.z * .20f + d * .012f : 0.f); glUniform2f(p.u("uLamp"), g * LUX * .001f * LAMPIN, g); return p; };
     glDisable(GL_CULL_FACE); if (in || open) { use(0); glBindVertexArray(vao[0]); glDrawElements(GL_TRIANGLES, n0, GL_UNSIGNED_INT, nullptr); gMeter.draws++; gMeter.tris += n0 / 3; r.stats[0] += n0 / 3; if (in || far < 45) { use(1); const bool fine = in || far < 9; glBindVertexArray(fine ? vao[1] : vaoFar); const GLsizei n = fine ? nChair : nFar; glDrawElementsInstanced(GL_TRIANGLES, n, GL_UNSIGNED_INT, nullptr, GLsizei(seats.size())); gMeter.draws++; gMeter.tris += long(n / 3) * long(seats.size()); r.stats[0] += int(n / 3 * GLsizei(seats.size())); } }
     use(2); glBindVertexArray(vao[2]); glDrawElements(GL_TRIANGLES, open ? nOpen : nShut, GL_UNSIGNED_INT, (void*)(open ? size_t(0) : size_t(atShut) * 4)); gMeter.draws++; gMeter.tris += (open ? nOpen : nShut) / 3; glEnable(GL_CULL_FACE); glBindVertexArray(0);
 }
+void ark(Ark& a) { a(room, chair, chairFar, leafOpen, leafShut, seats, built, LO, HI); }
 }

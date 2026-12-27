@@ -1,3 +1,4 @@
+#include "cook.h"
 #include "kept.h"
 #include "sprigs.h"
 #include "load.h"
@@ -55,7 +56,7 @@ bool sprigMeshes(std::vector<Vtx>& V, std::vector<uint32_t>& I, uint32_t first[k
 struct SprigCopy { Vtx card; Inst tree; }; static_assert(sizeof(SprigCopy) == 72, "sprig layout");
 void Renderer::loadSprigs() {
     std::vector<Vtx> v; std::vector<uint32_t> i; bool have = false; load::away([&] { have = sprigMeshes(v, i, spFirst, spCount); }); if (!have) { fprintf(stderr, "assets/world/sprigs.bin is missing: crowns stay flat near the eye\n"); return; }
-    glGenVertexArrays(1, &vaoSp); glBindVertexArray(vaoSp); GLuint b[2]; glGenBuffers(2, b); glBindBuffer(GL_ARRAY_BUFFER, b[0]); glBufferData(GL_ARRAY_BUFFER, GLsizeiptr(v.size() * 32), v.data(), GL_STATIC_DRAW); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, b[1]); glBufferData(GL_ELEMENT_ARRAY_BUFFER, GLsizeiptr(i.size() * 4), i.data(), GL_STATIC_DRAW);
+    if (LIFT) for (Vtx& c : v) c.n ^= LIFT; glGenVertexArrays(1, &vaoSp); glBindVertexArray(vaoSp); GLuint b[2]; glGenBuffers(2, b); glBindBuffer(GL_ARRAY_BUFFER, b[0]); glBufferData(GL_ARRAY_BUFFER, GLsizeiptr(v.size() * 32), v.data(), GL_STATIC_DRAW); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, b[1]); glBufferData(GL_ELEMENT_ARRAY_BUFFER, GLsizeiptr(i.size() * 4), i.data(), GL_STATIC_DRAW);
     vtxLayout(); glGenBuffers(1, &vboSp); for (int k = 5; k < 13; k++) { glEnableVertexAttribArray(GLuint(k)); glVertexAttribDivisor(GLuint(k), 1); } glBindVertexArray(0);
     size_t t[2] = {}, c = 0; for (int s = 0; s < kSprigs; s++) for (int l = 0; l < 2; l++) t[l] += spCount[s][l] / 3; for (auto& q : gCards) c += q.second.card.size(); fprintf(stderr, "sprigs: %zu and %zu triangles in all, %zu sprays may take their form\n", t[0], t[1], c);
 }
@@ -71,4 +72,10 @@ void Renderer::drawSprigs(const Camera& cam, const vec4 pl[6]) {
         glVertexAttribPointer(9, 3, GL_FLOAT, 0, 72, o); glVertexAttribPointer(10, 2, GL_FLOAT, 0, 72, o + 16); glVertexAttribPointer(11, 4, GL_UNSIGNED_BYTE, 1, 72, o + 24); glVertexAttribPointer(12, 4, GL_UNSIGNED_BYTE, 1, 72, o + 28); glVertexAttribPointer(5, 4, GL_FLOAT, 0, 72, o + 32); glVertexAttribPointer(6, 4, GL_FLOAT, 0, 72, o + 48); glVertexAttribPointer(7, 4, GL_UNSIGNED_BYTE, 1, 72, o + 64); glVertexAttribPointer(8, 4, GL_UNSIGNED_BYTE, 1, 72, o + 68);
         glDrawElementsInstanced(GL_TRIANGLES, int(spCount[s][l]), GL_UNSIGNED_INT, (void*)(size_t(spFirst[s][l]) * 4), int(n)); const long q = long(spCount[s][l] / 3 * n); tris += size_t(q); gMeter.draws++; gMeter.tris += q; stats[1]++; stats[2] += int(q); }
     glEnable(GL_CULL_FACE); static const bool say = getenv("DRAWSTATS"); if (say) fprintf(stderr, "sprigs: %zu sprays, %zuk triangles\n", all, tris / 1000);
+}
+void SprigCards::ark(Ark& a) { a(cells); uint32_t n = uint32_t(card.size()); a(n); if (!a.out) card.assign(n, {}); a.corners(card.data(), n, a.tier > 2 ? 0 : 1024, 1024, true); }
+// For the browser only the sprays that come near an eye on the ground: as high as eleven metres; none for telephones, whose crowns stay cards. Their places to a millimetre.
+void sprigArk(Ark& a) {
+    if (!a.out || a.tier > 2) { a(gCards); return; } std::map<int, SprigCards> G; if (a.tier) for (auto& [proto, S] : gCards) { SprigCards o; for (auto c : S.cells) { if (c.lo.z > 11) continue; const uint32_t f = uint32_t(o.card.size()); for (uint32_t k = c.first; k < c.first + c.n; k++) { Vtx v = S.card[k]; v.n = 0; for (float* q : {&v.p.x, &v.p.y, &v.p.z, &v.u, &v.v}) *q = std::round(*q * 1024) / 1024; o.card.push_back(v); } c.first = f; o.cells.push_back(c); } if (!o.cells.empty()) G[proto] = std::move(o); }
+    a(G);
 }

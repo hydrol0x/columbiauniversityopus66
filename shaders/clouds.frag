@@ -14,7 +14,7 @@ uniform float uHole;       // fair weather keeps the clouds away from the sun
 uniform vec3 uTint;        // a closed deck as the camera draws it
 uniform vec3 uCity;        // light of the city on the clouds from below
 uniform vec4 uStar[48]; uniform int uStarN;      // the few stars that show over a city: direction, light
-uniform vec4 uPick;        // of 16 pixels only this one is drawn (-1: all); size of a pixel (radians)
+uniform vec4 uPick;        // x -2: nothing is worked out, uAir is a finished sky that is laid over; y: size of a pixel (radians)
 const float RE = 6.36e6;
 float shell(float dz, float h) { float b = RE * dz; return -b + sqrt(b * b + 2. * RE * h + h * h); }
 float altOf(vec3 p) { return p.z + dot(p.xy, p.xy) / (2. * RE); }
@@ -51,7 +51,7 @@ float veil(vec3 d, float cone, out float dist) {      // optical depth of long s
     return uVeil[0].y * pow(max(0., (big - .5) * 1.7 + .42 + .62 * f - uVeil[0].z), 1.45);
 }
 void main() {
-    if (uPick.x >= 0.) { ivec2 c = ivec2(gl_FragCoord.xy) & 3; const int B[16] = int[16](0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5); if (B[c.y * 4 + c.x] != int(uPick.x)) discard; }
+    if (uPick.x < -1.5) { o = texelFetch(uAir, ivec2(gl_FragCoord.xy), 0); return; }
     float rnd = fract(ign(gl_FragCoord.xy) + uSee.x * .61803); vec3 d = skyDirOf(vUV); bool look = uSee.w > 0. && gl_FragCoord.y > uSee.w; if (look) { float a = gl_FragCoord.x * 2.39996, r = sqrt(gl_FragCoord.x / 64.) * .035; vec3 S = normalize(vec3(uSun.xy, max(uSun.z, .004))), X = normalize(vec3(-S.y, S.x, 0)), Y = cross(S, X); d = normalize(S + X * (cos(a) * r) + Y * (sin(a) * r)); d.z = max(d.z, .002); }
     else if (uMurk > 0.) { float z = min(sqrt(d.z * d.z + .0784 * uMurk * uMurk), 1.); d = vec3(normalize(d.xy + 1e-6) * sqrt(1. - z * z), z); }      // low down it is as grey as the clouds a hand's breadth higher: the clear air behind them put the yellow and green of a low sun into the fog over the lawns
     float night = smoothstep(-.06, -.15, uSun.z), deck = smoothstep(.5, .85, max(uLay[0].w, uLay[4].w)); vec3 city = uCity * mix(vec3(1.), mix(vec3(.80, .97, 1.30), vec3(.97, 1., .95), deck), night);      // lamps of all kinds together: under clouds nearly neutral (photographs of 9 September, 4 and 5 December: b* -5 to 1), not brown; a closed deck is a warm grey

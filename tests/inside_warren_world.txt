@@ -1,0 +1,5 @@
+# William and June Warren Hall in its place on the campus
+w1_avenue overcast 143.0 -166.4 42.4 0 4 64
+w2_out overcast 158.0 -166.2 42.3 180 0 76
+w3_seats at:0621-1700:clear 156.0 -164.0 42.3 160 0 80
+w4_night at:1222-1900:clear 141.0 -164.0 42.4 -10 6 70

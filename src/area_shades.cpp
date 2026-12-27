@@ -62,7 +62,9 @@ void build(World& w) {
                  {103.5f, -62.8f, false}, {109.1f, -63.1f, false}, {102.8f, -70.6f, false}}) {      // Kent, by the stairs to the bridge: 706 to 712
         const float u = hashf(int(q.x * 10), int(q.y * 10)), z = w.groundZ(q.x, q.y); if (q.table) w.put("tb_strap3_warm", {q.x, q.y, z}, u * 6.28f); const uint8_t v = uint8_t(236 + 19 * u); const bool jay = q.y < -230.f; for (const char* n : {jay ? "shade_domed" : "shade_open", "shade_shut"}) w.put(n, {q.x, q.y, z}, u * 6.28f, 0, 0, Tint{v, v, v}); }
 }
+#ifndef __EMSCRIPTEN__      // a browser builds nothing (cook.cpp)
 Own reg({}, build, 1);
+#endif
 }
 // put up from April to October, folded in rain, snow and wind; not in the pictures of the tour and the old presets, which are winter's
 void Renderer::shades(float day) {

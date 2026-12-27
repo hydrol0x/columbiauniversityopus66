@@ -1,0 +1,10 @@
+# John Jay Hall in its place (src/in_johnjay.cpp)
+w1_door_outside overcast 85.97 -228.6 41.2 270 5 66
+doors open
+w2_through_door overcast 85.97 -231.9 41.4 270 2 66
+w3_out_of_door overcast 86.0 -240.0 41.45 90 2 66
+w4_dining_west overcast 74.2 -249.2 41.6 180 6 84
+w5_dining_sun sun 57.4 -240.6 41.5 -38 2 84
+w6_window sun 57.4 -241.0 41.8 196 6 60
+w7_lounge_sun sun 100.6 -240.6 41.45 -28 4 80
+w8_dining_night night 66.2 -238.4 41.45 270 8 74

@@ -1,13 +1,62 @@
-layout(location = 0) in vec3 aP; layout(location = 1) in vec4 aN; layout(location = 2) in vec2 aUV; layout(location = 3) in vec4 aC; layout(location = 4) in vec4 aE;
+// The corners of a cooked world lie packed on the card (src/slabs.h); corner() takes them apart, and from there on they are the same numbers as in the full world
+#if defined(GROUND) || defined(CLOSE)
+vec4 slopeOf(uint q) { ivec4 n = ivec4(int(q) << 22, int(q) << 12, int(q) << 2, int(q)) >> ivec4(22, 22, 22, 30); return vec4(max(vec3(n.xyz) / 511., -1.), max(float(n.w), -1.)); }
+#endif
+#if defined(GROUND) && GROUND > 2
+// Far squares as they throw shadows: places alone, six bits of the last number say which tile along x, six along y, four how high
+layout(location = 0) in uvec4 aF; vec3 aP; const vec4 aN = vec4(0., 0., 1., 0.), aC = vec4(0.), aE = vec4(0.); const vec2 aUV = vec2(0.);
+void corner() { aP = vec3(vec2(ivec2(aF.w & 63u, aF.w >> 6u & 63u) - ivec2(32, 16)) * 256. + vec2(aF.xy) / 256., float(int(aF.w >> 12u) - 4) * 128. + float(aF.z) / 512.); }
+#elif defined(GROUND)
+// Squares of the still world: 1 near by, tiles of 32 m in steps of half a millimetre, 2 the far squares (src/distant.cpp), tiles of 256 m, 128 m high, in steps of 4 and 2 mm. What five corners share stands in a table: colour, spare bytes, slope, tile and how wide the steps of the picture are; the metres to the sides of the face stand in a second one
+layout(location = 0) in uvec4 aF; layout(location = 1) in uvec2 aT; uniform usampler2D uTable, uSides; uniform int uFar; /* 1: far squares, in the small programs for Windows, which draw both (shares.cpp) */ vec3 aP; vec4 aN, aC, aE; vec2 aUV;
+void corner() {
+    uvec4 q = texelFetch(uTable, ivec2(aF.w & 511u, aF.w >> 9u), 0); ivec3 tile = ivec3(q.w & 1023u, q.w >> 10u & 1023u, q.w >> 20u & 1023u) - 512; 
+#ifdef SHARE
+    vec3 S = uFar < 1 ? vec3(1. / 2048.) : vec3(1. / 256., 1. / 256., 1. / 512.);
+#else
+    const vec3 S = GROUND == 1 ? vec3(1. / 2048.) : vec3(1. / 256., 1. / 256., 1. / 512.);
+#endif
+   
+    aP = vec3(tile) * (65536. * S) + vec3(aF.xyz) * S; uint w = q.w >> 30u; aUV = w == 2u ? vec2(aT & 0xffffffu) / 128. : vec2(ivec2(aT << 8u) >> 8) * (w == 0u ? 1. / 4096. : w == 1u ? 1. / 256. : 1. / 16.); aC = vec4(uvec4(q.x, q.x >> 8u, q.x >> 16u, q.x >> 24u) & 255u) / 255.; aE = vec4(uvec4(q.y, q.y >> 8u, q.y >> 16u, q.y >> 24u) & 255u) / 255.;
+    aN = slopeOf(q.z); }
+#elif defined(CLOSE)
+// Things: steps of 1 / 4096 m from a corner of the mesh (at.yzw), as many times wider as the highest four bits of at.x say; pictures' places in 24 bits
+layout(location = 0) in uvec4 aF; layout(location = 1) in uint aS; layout(location = 2) in uvec2 aT; layout(location = 3) in vec4 aM; layout(location = 4) in vec4 aE; vec3 aP; vec4 aN, aC; vec2 aUV;
+void corner(ivec4 at) {
+    aP = vec3(ivec3(aF.xyz) * ((at.x >> 28 & 15) + 1) + at.yzw) / 4096.; int m = int(aM.a * 255. + .5); uvec2 t = aT | uvec2(aF.w & 255u, aF.w >> 8u) << 16u; aUV = m > 127 ? vec2(t) : vec2(ivec2(t << 8u) >> 8) / 4096.; aC = vec4(aM.rgb, float(m & 127) / 255.); aN = slopeOf(aS); }
+#else
+layout(location = 0) in vec3 aP; layout(location = 2) in vec2 aUV; layout(location = 3) in vec4 aC; layout(location = 4) in vec4 aE;
+#ifdef LIFTED      // in a browser: gl.h
+layout(location = 1) in vec4 aNup;
+#define aN max((floor(aNup * vec4(1023., 1023., 1023., 3.) + .5) - vec4(512., 512., 512., 2.)) / vec4(511., 511., 511., 1.), -1.)
+#else
+layout(location = 1) in vec4 aN;
+#endif
+#endif
 // KIND: 0 kit part, 1 tree, 2 foliage cards, 3 vehicle; one program for each, so that none carries the others' code or values
-#ifdef INST
+#ifdef INSTMAP
+// In a browser every call costs, and WebGL cannot begin with the nth copy: so the copies lie in a picture, three texels each (Renderer::send), and one call draws all things of a kind. uFirst: the first copy, or with MULTI where in the picture the first copies of all its draws are listed
+uniform usampler2D uInst; uniform int uFirst; vec4 iP, iS, iC, iE;
+#if defined(CLOSE) && !defined(MULTI)
+uniform ivec4 uSeat;      // for corner(); with MULTI it stands beside the number of the first copy
+#endif
+const int WIDE = 2046;
+void copyOf(int i) { ivec2 at = ivec2(i % (WIDE / 3) * 3, i / (WIDE / 3)); iP = uintBitsToFloat(texelFetch(uInst, at, 0)); iS = uintBitsToFloat(texelFetch(uInst, at + ivec2(1, 0), 0)); uvec4 c = texelFetch(uInst, at + ivec2(2, 0), 0); iC = vec4(uvec4(c.x, c.x >> 8, c.x >> 16, c.x >> 24) & 255u) / 255.; iE = vec4(uvec4(c.y, c.y >> 8, c.y >> 16, c.y >> 24) & 255u) / 255.; }
+#elif defined(INST)
 layout(location = 5) in vec4 iP; layout(location = 6) in vec4 iS; layout(location = 7) in vec4 iC; layout(location = 8) in vec4 iE;
 #endif
 #ifdef SPRIG
 layout(location = 9) in vec3 cP; layout(location = 10) in vec2 cUV; layout(location = 11) in vec4 cC; layout(location = 12) in vec4 cE;      // the card whose leaves these are, see src/sprigs.cpp
 #endif
 #if !defined(INST) && !defined(SHADOW)
-layout(location = 5) in vec4 aEd; out vec4 vEd;            // metres to the sides of the face: +T, -T, +B, -B (src/edges.cpp): 1000 nothing there, above zero an outside edge, below zero something stands out there (src/weather.cpp)
+#ifndef GROUND
+layout(location = 5) in vec4 aEd;
+#elif TIER < 1
+const vec4 aEd = vec4(0.);
+#else
+vec4 aEd;
+#endif
+out vec4 vEd;            // metres to the sides of the face: +T, -T, +B, -B (src/edges.cpp): 1000 nothing there, above zero an outside edge, below zero something stands out there (src/weather.cpp)
 vec4 edgeOf(vec4 a) { vec4 c = floor(a * 65535. + .5), in_ = step(32767.5, c); c -= in_ * 32768.; return mix(mix(.001 * exp2((c - 2.) / 2000.), vec4(0.), lessThan(c, vec4(1.5))) * (1. - 2. * in_) - in_ * 1e-5, vec4(1000.), lessThan(c, vec4(.5))); }
 #endif
 const int uKind = KIND == 3 ? 0 : KIND;
@@ -59,6 +108,8 @@ float stirred(vec3 p, vec3 a, float v) {
     float k = smoothstep(.4, 9., v), up = step(.5, a.z), s = mix(dot(p.xy, vec2(-a.y, a.x)), dot(p.xy, vec2(.7)), up), z = mix(p.z, dot(p.xy, vec2(-.7, .7)), up);
     return .09 * k * mix(dot(uWind.xy, a.xy) / max(length(uWind.xy), .01), .25, up) + (.006 + .05 * k) * mix(1., .4, up) * (.65 * sin(s * 2.1 + z * 2.7 - WINDT * 4.1) + .35 * sin(s * 4.3 - z * 3.1 - WINDT * 7.3)); }
 #endif
+// what lies in the opening of a window behind which the true room stands (inside.cpp): its dark pane, and what was behind it
+bool trueRoom(vec3 p, bool pane) { int n = int(uWinLo.w + .5); if (n == 0 || any(lessThan(p, uWinLo.xyz)) || any(greaterThan(p, uWinHi.xyz))) return false; for (int k = 0; k < 64; k += 2) { if (k >= n) break; vec3 d = p - uWin[k].xyz; vec4 e = uWin[k + 1]; float l = length(e.xy); e.xy /= l; float y = d.y * e.x - d.x * e.y; float m = pane ? l - 1. : -.004 /* the reveals stay */; if (abs(d.x * e.x + d.y * e.y) < uWin[k].w + m && y < e.w + .01 && y > (pane ? -.16 : .019) && d.z > -m && d.z < e.z + m) return true; } return false; }
 #if defined(INST) && KIND == 1
 // How thick the snow lies at the place q on a hedge where an even one would have the thickness t: humps and hollows of half a metre to a metre, bites where some has slid off. Once the snowfall is over it sinks, soonest in some places, until the shoots stand through it
 float capLeft(vec2 q, float t) {
@@ -69,6 +120,21 @@ float capLeft(vec2 q, float t) {
 #include "bent.glsl"
 #endif
 void main() {
+#ifdef INSTMAP
+  #ifdef MULTI
+    int nth = uFirst + gl_DrawID; ivec4 at = ivec4(texelFetch(uInst, ivec2(nth % WIDE, nth / WIDE), 0)); copyOf((at.x & 0xfffffff) + gl_InstanceID);
+  #else
+    copyOf(uFirst + gl_InstanceID);
+  #endif
+  #if defined(CLOSE) && defined(MULTI)
+    corner(at);
+  #elif defined(CLOSE)
+    corner(uSeat);
+  #endif
+#endif
+#ifdef GROUND
+    corner();
+#endif
     vec3 platePlace = vec3(0); bool crooked = false;
     int mat = int(aC.a * 255. + .5); vec3 p = aP, n = aN.xyz; vec2 uv = aUV; vec4 col = vec4(aC.rgb, 1.); vec3 L = aP; vec4 I = vec4(0); vec4 IC = vec4(1); vec3 ln = n; vec2 yw = vec2(1, 0); float keep = 1., lens = -1.; bool gone = false;
 #ifdef SPRIG
@@ -91,7 +157,7 @@ void main() {
     gone = uCar == 1 && aE.w > .1156 && aE.w < .14;
   #endif
     if (uCar > 0) { L = crooked ? platePlace : p; p *= iS.z; p.z += dot(p.xy, iS.xy); n = normalize(vec3(n.xy - iS.xy * n.z, n.z)); int sw = int(iE.x * 255. + .5); if ((sw & 4) != 0 && uMisc2.x < .5 || (sw & 8) != 0 && uMisc2.x > .5) p = vec3(0); }      // stands on the slope of the street; some are on their way only in the evening, others only by day
-    else if (uKind == 0) { bool lies = iS.x > 50.; vec2 st = lies ? vec2(0.) : iS.xy; p = vec3(p.x * iS.z + aUV.x * st.x, p.y * iS.z, p.z * iS.z + aUV.y * st.y + cy * st.x); L = p; if (lies) { st = vec2(iS.x - 100., iS.y); p.z += dot(p.xy, st); n = normalize(vec3(n.xy - st * n.z, n.z)); }      // a bench or a row of bins on sloping ground: moves.txt, settle.cpp
+    else if (uKind == 0) { bool lies = iS.x > 50.; vec2 st = lies ? vec2(0.) : iS.xy; p = vec3(p.x * iS.z + aUV.x * st.x, p.y * iS.z, p.z * iS.z + aUV.y * st.y + cy * st.x); L = p; if (mat == GLASS && abs(aE.x * 255. - 128.) < .5 && abs(aE.y * 255. - 20.) < .5) L.xz = aUV; /* a pane in the leaf of a door that swings (inside.cpp) */ if (lies) { st = vec2(iS.x - 100., iS.y); p.z += dot(p.xy, st); n = normalize(vec3(n.xy - st * n.z, n.z)); }      // a bench or a row of bins on sloping ground: moves.txt, settle.cpp
   #if KIND == 0
         if (iE.w > 0.) { int e = int(iE.w * 255. + .5); float d = float(e & 15) * .39269908, t = float(e >> 4) * .0034907; vec2 l = t * vec2(cos(d), sin(d)); p.xy += l * p.z; n = normalize(vec3(n.xy, n.z - dot(n.xy, l))); }      // out of plumb: src/lean.cpp
         if (mat == FABRICM && aE.w < .5 && aUV.y < -.5 && iS.x > .1 && iS.x < 50.) { vec2 h = fract(iS.w * vec2(73.17, 419.3) + iP.z * vec2(.37, .71) + dot(iP.xy, vec2(.113, .217))); p.z += p.x * (h.x < .35 ? (h.y - .5) * .044 : (h.y - .5) * .008); }      // the lower edge of a shade: one in three hangs crooked, by up to 1.3 degrees
@@ -163,6 +229,12 @@ void main() {
     vUV = uv; vMat = mat; vCa = mat < 3 || mat == 10 || (mat > 26 && mat < 33) ? keep : aE.w;
   #endif
     gl_Position = uLVP * vec4(p, 1.);
+  #if KIND == 0
+    if (trueRoom(p, mat == GLASS || mat == CURTAIN || mat == LITROOM)) gl_Position = vec4(2., 2., 2., 1.);
+  #endif
+  #ifndef INST
+    if ((uIn0.w > 0. || uIn1.w > 1.5) && aE.z < .002 && mat != CITYWALL && all(greaterThan(p, uIn0.xyz)) && all(lessThan(p, uIn1.xyz))) gl_Position = vec4(2., 2., 2., 1.);      // nor does a lit set shade the true rooms while they are shown
+  #endif
   #if defined(INST) && KIND == 3
     if (uCar > 0 && mat == RUBBERM && ln.z > .9 && L.z < .06) gl_Position = vec4(2., 2., 2., 1.);      // the dark patch painted on the road under a car (car.glsl) is no thing that could throw a shadow: it made a box of it
   #endif
@@ -175,13 +247,23 @@ void main() {
     }
   #endif
   #ifndef INST
+  #if defined(GROUND) && TIER > 0
+    { uint e = aT.x >> 24u | aT.y >> 24u << 8u; uvec2 q = texelFetch(uSides, ivec2(e & 511u, e >> 9u), 0).xy; aEd = vec4(uvec4(q.x, q.x >> 16u, q.y, q.y >> 16u) & 65535u) / 65535.; }
+  #endif
     vEd = edgeOf(aEd);
   #endif
     vP = p; vN = n; vUV = uv; vC = vec4(col.rgb, cov); vMat = mat; vE = aE;
 #if defined(INST) && KIND == 1
     if (mat == PLASTIC) vE.y = left;
 #endif
-    if (lens >= 0.) vE.x = lens; float pl = place(p, n, mat); gl_Position = seat(p + n * (dot(n, uCam.xyz - p) < 0. ? -4e-5 : 4e-5) * pl, pl);      // a place is .04 mm thick as well: within 5 m of the eye two steps of depth are less than what the map's coordinates are rounded by; stains lie .8 mm before their walls
+    if (lens >= 0.) vE.x = lens; float pl = place(p, n, mat);
+  #if defined(FARV) || (defined(SHARE) && defined(GROUND))
+    #ifdef SHARE
+    if (uFar > 0)
+    #endif
+    { vec3 e = p - uCam.xyz; float l = length(e); p += e / l * min(.0002 * l, .05); }      // a little farther from the eye, but at the same place in the picture: what is fixed to the walls stays before them although a far wall may stand a hair farther out (src/distant.cpp)
+  #endif
+    gl_Position = seat(p + n * (dot(n, uCam.xyz - p) < 0. ? -4e-5 : 4e-5) * pl, pl);      // a place is .04 mm thick as well: within 5 m of the eye two steps of depth are less than what the map's coordinates are rounded by; stains lie .8 mm before their walls
   #ifdef INST
     vL = L; vI = I; vIC = IC;
   #ifdef SPRIG
@@ -196,6 +278,15 @@ void main() {
     vLN = ln; vNow = vWas = vec4(0.);
     if (uCar > 0 && gone_ > 0.) { vec2 f = vec2(yw.y, -yw.x); float back = gone_, turn = gone_ * tan(steer) / max(ax.y - ax.x, 1.); vec2 r = p.xy - iP.xy; vec3 was = vec3(iP.xy - f * back + vec2(r.x + r.y * turn, r.y - r.x * turn), p.z); vNow = uCurVP * vec4(p, 1.); vWas = uPrevVP * vec4(was, 1.); }
   #endif
+  #endif
+#endif
+#ifndef SHADOW
+  #ifndef CLEARPANES      // the clear panes that take the place of the dark ones stay
+    if (trueRoom(p, mat == GLASS || mat == CURTAIN || mat == LITROOM)) gl_Position = vec4(2., 2., 2., 1.);
+  #endif
+    bool within = uIn0.w > 0. && all(greaterThan(p, uIn0.xyz)) && all(lessThan(p, uIn1.xyz)); if (within && (mat == GLASS || mat == CURTAIN || mat == LITROOM)) gl_Position = vec4(2., 2., 2., 1.);
+  #ifndef INST
+    bool shown = uIn1.w > 1.5 && all(greaterThan(p, uIn0.xyz)) && all(lessThan(p, uIn1.xyz)); if ((within || shown) && aE.z < .002 && mat != CITYWALL) gl_Position = vec4(2., 2., 2., 1.);      // what stands lit behind glass for those outside (it carries its own light, see gbuffer.frag): within, the interior stands in its place
   #endif
 #endif
 #ifdef INST

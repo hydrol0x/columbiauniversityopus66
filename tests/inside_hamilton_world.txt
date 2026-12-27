@@ -1,0 +1,11 @@
+# Hamilton Hall in its place (src/in_hamilton.cpp): the doors from outside, out of the doors, windows on the court
+w1_door_outside overcast 86.0 -143.2 42.5 90 4 60
+doors open
+w2_through_door overcast 86.0 -140.2 42.75 90 3 66
+w3_out_of_door overcast 85.0 -132.6 43.6 -78 -4 62
+w4_lobby_west overcast 92.75 -134.92 42.88 180 0 46
+w5_lobby_sun sun 92.4 -134.6 42.9 190 -4 62
+w6_seminar_sun sun 72.7 -131.0 51.8 212 -6 74
+w7_702_sun sun 79.7 -129.9 69.0 0 -4 78
+w8_lobby_night night 92.75 -134.92 42.88 180 0 60
+w9_outside_night night 86.0 -148 42.6 90 6 60

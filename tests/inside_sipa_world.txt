@@ -1,0 +1,6 @@
+# International Affairs in its place on the campus
+w1_court overcast 184.0 14.6 44.7 -62 0 74
+w2_court_back overcast 189.5 10.6 44.6 90 2 72
+w3_street_door overcast 179.6 47.0 42.6 88 0 66
+w4_windows overcast 189.0 40.0 42.7 75 14 74
+w5_south overcast 189.6 -5.6 44.7 90 2 70

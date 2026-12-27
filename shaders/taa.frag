@@ -1,7 +1,7 @@
 in vec2 vUV; layout(location = 0) out vec4 o; uniform sampler2D uCur, uHist, uDepth, uG2; uniform float uAccum; uniform vec2 uSwing;
 vec3 yc(vec3 c) { return vec3(dot(c, vec3(.25, .5, .25)), dot(c, vec3(.5, 0, -.5)), dot(c, vec3(-.25, .5, -.25))); } vec3 rg(vec3 c) { return vec3(c.x + c.y - c.z, c.x + c.z, c.x - c.y - c.z); }
 // Bright light is held back before pixels are put together, so that one glint does not flicker. Held at 1 it also darkens every pixel that is half twig, half sky to a quarter of what a camera would add up, and bare crowns stood navy before a blue sky; by day it sets in at uHold.
-uniform float uHold, uThin; vec3 tm(vec3 c) { return c / (1. + max(c.r, max(c.g, c.b)) / uHold); } vec3 itm(vec3 c) { return c / max(1e-4, 1. - max(c.r, max(c.g, c.b)) / uHold); }
+uniform float uHold, uHoldIn /* the same for a room seen through its window by night: no smaller; the street before it keeps its own */, uThin; float HOLD; vec3 tm(vec3 c) { return c / (1. + max(c.r, max(c.g, c.b)) / HOLD); } vec3 itm(vec3 c) { return c / max(1e-4, 1. - max(c.r, max(c.g, c.b)) / HOLD); }
 // Twigs, railings and wires before a bright sky: every frame hits them elsewhere, so the nine pixels round a point lie far apart. While one walks such a point may keep more of what the frames before found, or it sparkles (uThin, 0 to 1; by day, as uHold)
 float thin(float mean, float sd) { return uThin * smoothstep(.25, .7, sd / max(mean, 1e-3)); }
 vec4 catmull(sampler2D t, vec2 uv) { vec2 sz = vec2(textureSize(t, 0)), p = uv * sz, c = floor(p - .5) + .5, f = p - c; float C = uSwing.y; vec2 w0 = -C * f * (1. - f) * (1. - f), w3 = -C * f * f * (1. - f), w1 = 1. + f * f * (C - 3. + (2. - C) * f), w2 = 1. - w0 - w1 - w3, w12 = w1 + w2; vec2 t0 = (c - 1.) / sz, t3 = (c + 2.) / sz, t12 = (c + w2 / w12) / sz; vec4 r = texture(t, vec2(t12.x, t0.y)) * w12.x * w0.y + texture(t, vec2(t0.x, t12.y)) * w0.x * w12.y + texture(t, t12) * w12.x * w12.y + texture(t, vec2(t3.x, t12.y)) * w3.x * w12.y + texture(t, vec2(t12.x, t3.y)) * w12.x * w3.y; float w = w12.x * w0.y + w0.x * w12.y + w12.x * w12.y + w3.x * w12.y + w12.x * w3.y; return max(r / w, vec4(0)); }
@@ -9,7 +9,7 @@ vec4 catmull(sampler2D t, vec2 uv) { vec2 sz = vec2(textureSize(t, 0)), p = uv *
 // or crawls in bands. Such a point gives itself away: what is drawn there lies above the kept picture, then below it, and above again, while a real change stays on one side. s: how surely it does so (0 to 1), its sign the side of
 // the last frame; kept in the fourth channel. Where the picture runs past quickly (more than two pixels in a frame of a thousand rows) it counts for less and less: nobody sees a glitter there, but one would see a trail. The surer it is, the less the box may take away and the longer the old frames count. Things that move by themselves have no part in it, so they leave no trail.
 // The steps are judged as they would lie with bright light held back at 1, whatever uHold is
-float squash(float y) { y /= max(1e-3, 1. - y / uHold); return y / (1. + y); } float wider(float y) { y /= max(1e-3, 1. - y / uHold); y = (1. + y) / (1. + y / uHold); return y * y; }
+float squash(float y) { y /= max(1e-3, 1. - y / HOLD); return y / (1. + y); } float wider(float y) { y /= max(1e-3, 1. - y / HOLD); y = (1. + y) / (1. + y / HOLD); return y * y; }
 float swings(float s, float c, float h) { float y = squash(h), d = squash(c) - y; if (abs(d) < .010 + .04 * y) return s * .95; float f = abs(s); f = d * s < 0. ? f + .22 * (1. - f) : f * .86; return d < 0. ? -max(f, .07) : max(f, .07); }
 // The weight of what has come together in a pixel (0 to 21; both ways below write it, so that one can take over from the other when the number of drawn pixels changes) and what swings() keeps (sixteen steps) share the fourth channel: the half float holds just that much; what does not fit in is rounded up or down by chance
 float laidIn(float W, float s, bool goes) { float r = ign(gl_FragCoord.xy + 5.588238 * mod(FRAME, 64.)), n = min(7., floor(abs(s) * 7. + r)); return (goes ? 8. : n + (s < 0. && n > 0. ? 8. : 0.)) + min(floor(clamp(W, 0., 21.) / 21. * 127. + fract(r * 57.)), 126.) / 128.; }
@@ -50,4 +50,6 @@ void gather() {
 }
 #endif
 // Everything after this, and every frame to come, is made from this picture: one pixel that is no number would spread through glare and exposure and leave the screen black for good. It is left out here, whichever pass it came from.
-void main() { gather(); if (any(equal(floatBitsToUint(o) & uvec4(0x7f800000u), uvec4(0x7f800000u)))) o = vec4(0.); }
+void main() {
+    HOLD = uHold; if (uHoldIn > uHold) { ivec2 c = ivec2(vUV * uRes.xy), e = ivec2(uRes.xy) - 1; float r = 0.; for (int k = 0; k < 9; k++) r = max(r, texelFetch(uG2, clamp(c + ivec2(k % 3, k / 3) - 1, ivec2(0), e), 0).a); if (r > 12.) HOLD = uHoldIn; }      // inside.frag marks its pixels so
+    gather(); if (any(equal(floatBitsToUint(o) & uvec4(0x7f800000u), uvec4(0x7f800000u)))) o = vec4(0.); }

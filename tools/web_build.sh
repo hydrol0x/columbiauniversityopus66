@@ -1,15 +1,29 @@
 #!/bin/sh
-# Builds the browser version into build-web/site. Needs emscripten (3.1 or newer), Python with Pillow, and a finished native build in build/.
+# Builds the browser version into build-web/site: the engine without anything that builds the world, the world cooked for every tier by the finished native build in build/, and the page.
+# Needs emscripten (3.1.60 or newer), Python with Pillow and NumPy. Building the world and writing it down as it is (build-web/cooked3) takes a minute or two and 8 GB, each tier made from that three minutes and 4 GB; without a
+# graphics card start it with "xvfb-run -a". TIERS="0 1" cooks only these; KEEP3=1 takes the build-web/cooked3 that is there, with its far squares; SKIPCOOK=1 takes all blocks that are there.
 set -e
-cd "$(dirname "$0")/.."; mkdir -p build-web/site
+cd "$(dirname "$0")/.."; mkdir -p build-web/o build-web/site
 python3 tools/check_shaders.py
-for f in src/*.cpp; do o=build-web/$(basename "$f" .cpp).o; if [ ! -f "$o" ] || [ "$f" -nt "$o" ] || [ -n "$(find src -name '*.h' -newer "$o" | head -1)" ]; then echo "$f"; fi; done |
-  xargs -r -P "$(nproc)" -I{} sh -c 'em++ -std=c++17 -O2 -ffast-math -msimd128 -c -Isrc -Ithird_party -DASSET_ROOT="\"/\"" {} -o build-web/$(basename {} .cpp).o'
-# The linker would fold all that builds the world into one huge function; a browser then needs gigabytes for minutes to optimise it.
-em++ -O2 build-web/*.o -o build-web/site/engine.js -s BINARYEN_EXTRA_PASSES=--one-caller-inline-max-function-size=2000 -s USE_GLFW=3 -s MIN_WEBGL_VERSION=2 -s MAX_WEBGL_VERSION=2 -s ALLOW_MEMORY_GROWTH=1 -s MAXIMUM_MEMORY=4GB -s INITIAL_MEMORY=512MB -s FORCE_FILESYSTEM=1 \
-  -s EXPORTED_FUNCTIONS=_web_start,_web_light,_web_pose,_malloc,_free -s EXPORTED_RUNTIME_METHODS=FS,ccall -s INVOKE_RUN=0 -s MODULARIZE=1 -s EXPORT_NAME=createEngine -s ENVIRONMENT=web
-# Above 2 GB this emscripten hands buffer addresses to WebGL as negative numbers.
-sed -i -E 's/(HEAPU8,usage,)data,size\)/\1data>>>0,size>>>0)/; s/(bufferSubData\(target,offset,HEAPU8,)data,size\)/\1data>>>0,size>>>0)/; s/(border,HEAPU8,)data,imageSize\)/\1data>>>0,imageSize)/g' build-web/site/engine.js
-grep -q 'HEAPU8,usage,data>>>0' build-web/site/engine.js
+# what makes buildings, their rooms, trees and streets stays at home; of the files that are named so, these also take part in the walk
+KEEP="area_traffic area_vehicles area_riverside area_riders area_shades b_chapel_inside"
+LIST=$(for f in src/*.cpp third_party/meshoptimizer/*codec.cpp; do n=$(basename "$f" .cpp); case "$n" in b_*|area_*) case " $KEEP " in *" $n "*) echo "$f";; esac;; flora_lawns|masonry_test|pushplates|surface_test|in_*|inside_kit|inside_things|inside_bake) ;; *) echo "$f";; esac; done)
+CXX="em++"; command -v ccache > /dev/null && CXX="ccache em++"
+FLAGS="-std=c++17 -O3 -ffast-math -msimd128 -Isrc -Ithird_party"
+for f in $LIST; do o=build-web/o/$(basename "$f" .cpp).o; if [ ! -f "$o" ] || [ "$f" -nt "$o" ] || [ -n "$(find src third_party -name '*.h' -newer "$o" | head -1)" ]; then echo "$f"; fi; done |
+  xargs -r -P "${JOBS:-$(nproc)}" -I{} sh -c "$CXX $FLAGS -c {} -o build-web/o/\$(basename {} .cpp).o"
+O=$(for f in $LIST; do echo build-web/o/$(basename "$f" .cpp).o; done)
+em++ -O3 -msimd128 $O -o build-web/engine.js -Wl,--gc-sections -Wl,--wrap=stbi_load_from_memory -s USE_GLFW=3 -s MIN_WEBGL_VERSION=2 -s MAX_WEBGL_VERSION=2 -s ALLOW_MEMORY_GROWTH=1 -s MAXIMUM_MEMORY=2GB -s INITIAL_MEMORY=64MB -s MEMORY_GROWTH_GEOMETRIC_STEP=0.05 -s STACK_SIZE=1MB \
+  -s EXPORTED_FUNCTIONS=_malloc,_free -s EXPORTED_RUNTIME_METHODS=ccall,UTF8ToString,HEAPU8,HEAPF32 -s INVOKE_RUN=0 -s MODULARIZE=1 -s EXPORT_ES6=1 -s EXPORT_NAME=createEngine -s ENVIRONMENT=web -s INCOMING_MODULE_JS_API=canvas,wasmBinary,print,printErr,locateFile,onAbort -Wl,--error-limit=0 ${LINK:-}
+if [ -z "$SKIPCOOK" ]; then
+  export NOPICS=1; [ -n "$KEEP3" ] && [ -f build-web/cooked3/world.blk ] || build/morningside --cook build-web/cooked 3
+  # what stands farther off (docs/FAR.md), made from the same world: most of an hour the first time, later only what has changed (build-web/farkeep). Without it (NOFAR=1) every tier keeps light versions of the still world, half a gigabyte more on the graphics card
+  [ -n "$NOFAR" ] || [ -f build-web/cooked3/far.blk ] || { mkdir -p build-web/farkeep; FARKEEP=build-web/farkeep build/morningside --far build-web/cooked3 build-web/cooked3; build/morningside --plants build-web/cooked3 build-web/cooked3; }
+  [ ! -f build-web/cooked3/far.blk ] || [ -f build-web/cooked3/shade1.blk ] || build/morningside --shades build-web/cooked3 build-web/cooked3      # what throws the shadows of the far squares: some seconds
+  for t in ${TIERS:-0 1 2}; do build/morningside --tex 128 --cooked build-web/cooked3 --cook build-web/cooked "$t"; done      # one program after the other: none needs more than one tier takes
+fi
+for d in build-web/cooked[012]; do if [ -d $d ] && [ -f assets/world/seen.blk ]; then cp assets/world/seen.blk $d/; fi; done      # what can be seen from where: the same for all of them (src/sight.cpp)
+echo "gate golden 0 -98 1.7 90 2 62" > build-web/gate_view.txt; for t in 0 1 2; do d=build-web/cooked$t; if [ -d $d ] && { [ ! -f $d/gate.txt ] || [ $d/world.blk -nt $d/gate.txt ]; }; then NEARLIST=$d/gate.txt build/morningside --tier $t --cooked $d --tex 128 --size 320 180 --frames 2 --shots build-web/gate_view.txt build-web/gate_view > /dev/null; fi; done      # which pieces the first picture shows
 python3 tools/web_bundle.py
-cp web/index.html build-web/site/index.html
+tools/fetch_vision.sh web/vision; [ web/bodies/7.bin -nt assets/person/cast.bin ] && [ web/bodies/7.bin -nt tools/person/web_bodies.py ] || python3 tools/person/web_bodies.py web/bodies      # what avatar.js finds a face with, and the bodies for its portraits: both belong to web/ and are copied with it
+(cd web && tar cf - --exclude=./dev --exclude=./test .) | tar xf - -C build-web/site      # the page

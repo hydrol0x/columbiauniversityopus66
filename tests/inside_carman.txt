@@ -1,0 +1,11 @@
+# Carman Hall from within (src/in_carman.cpp): name light x y z yaw pitch fov; lobby 40.08, lounge 36.50
+a1_photo overcast -67.6 -250.9 38.1 8 6 74
+a2_lobby overcast -56.0 -250.9 41.7 165 0 78
+a3_lifts overcast -61.6 -246.0 41.7 196 0 70
+a4_out overcast -62.6 -247.6 41.7 -30 -4 76
+a5_well overcast -60.0 -249.4 41.7 215 -30 74
+b1_lounge overcast -66.6 -255.0 38.15 168 -2 80
+b2_back overcast -78.9 -248.0 38.15 -24 -2 78
+b3_kitchen overcast -67.4 -254.2 38.1 -28 -6 70
+b4_fern overcast -64.4 -249.4 38.6 -10 2 50
+b5_stair overcast -62.9 -253.9 39.9 100 -14 74

@@ -1,0 +1,16 @@
+# Jerome Greene Hall in its place on the campus
+w1_street overcast 173.1 -94.5 44.6 90 0 60
+w2_door overcast 173.1 -89.9 44.55 92 0 74
+w3_lobby_out overcast 182.4 -85.0 44.6 200 14 80
+w4_plaza_door overcast 159.0 -64.9 51.0 0 2 70
+w5_plaza_out overcast 172.0 -64.9 51.7 180 0 70
+w6_reading_out overcast 171.0 -40.0 51.7 200 4 74
+w7_lounge at:0621-1500:clear 160.9 -88.0 51.45 140 6 84
+w8_lounge_out overcast 153.5 -88.2 51.7 -80 -6 74
+w9_plaza_night at:1222-1900:clear 154.0 -48.0 50.1 -10 4 74
+w2_door overcast 173.1 -90.4 44.65 92 0 74
+w4_plaza_door overcast 161.6 -66.2 51.7 28 0 74
+w10_lobby_sun at:0621-1500:clear 187.4 -84.4 44.7 172 8 78
+w11_reading_sun at:0621-1700:clear 183.0 -30.0 51.75 222 4 80
+w12_lens_sun at:0621-1300:clear 154.6 -86.2 51.6 90 40 84
+w13_plaza_sun at:0621-1700:clear 181.0 -64.4 51.7 178 0 70

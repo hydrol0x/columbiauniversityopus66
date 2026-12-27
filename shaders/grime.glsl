@@ -36,6 +36,9 @@ float grubby(vec2 p, vec2 S, float rim, float drop, float seed, float px) {
 }
 // p: place on the pane from its lower left corner, S: its size (0: not known), rim: how much of its edge the frame covers, sill: height of its lower edge above the ground, old: 1 for a front that is seldom cleaned
 float grime(vec2 p, vec2 S, float rim, float sill, float seed, float old, float px) {
+#if TIER < 1
+    return 0.;      // clean panes: their dirt is seen from a few metres only
+#endif
 #ifdef NOGRIME
     return 0.;
 #endif
@@ -56,7 +59,11 @@ float scratches(vec2 p, float seed, float px) {
     if (px > .004) return .02; float o = .03 * vnoise(vec2(p.x * 90. + p.y * 40., p.y * 9. - p.x * 14.) + seed); for (int l = 0; l < 3; l++) { float G = l == 0 ? .11 : l == 1 ? .19 : .43; vec2 c = p / G + float(l) * 3.7, i = floor(c), r = hash22(i + seed), f = (c - i - .5) * G; float a = r.x * 6.283 + (vnoise(p * 6.) - .5) * .8, u = f.x * cos(a) + f.y * sin(a), v = f.y * cos(a) - f.x * sin(a) + (r.y - .5) * G * .3; o += lineAt(abs(v), .0004 + .0005 * r.y, px) * smoothstep(G * .48, G * .2, abs(u)) * step(.35, r.y) * .34; } return min(o, .5);
 }
 // How far old drawn glass is from flat: slopes along its two sides. It was pulled up out of the melt, so its waves are long one way and short the other; float glass hardly has any.
-vec2 waves(vec2 p, float seed, float old, float px) { vec2 q = fract(seed * 7.31) > .5 ? p : p.yx; q += seed; float a = (vnoise(vec2(q.x * 9., q.y * 1.3)) - .5) * .0085 * sat(1.5 - px * 18.) + (vnoise(vec2(q.x * 27., q.y * 3.1)) - .5) * .0032 * sat(1.5 - px * 54.), b = (vnoise(vec2(q.x * 3., q.y * 2.2) + 9.) - .5) * .0040; vec2 s = vec2(a, b) * old; return fract(seed * 7.31) > .5 ? s : s.yx; }
+vec2 waves(vec2 p, float seed, float old, float px) {
+#if TIER < 1
+    return vec2(0.);
+#endif
+    vec2 q = fract(seed * 7.31) > .5 ? p : p.yx; q += seed; float a = (vnoise(vec2(q.x * 9., q.y * 1.3)) - .5) * .0085 * sat(1.5 - px * 18.) + (vnoise(vec2(q.x * 27., q.y * 3.1)) - .5) * .0032 * sat(1.5 - px * 54.), b = (vnoise(vec2(q.x * 3., q.y * 2.2) + 9.) - .5) * .0040; vec2 s = vec2(a, b) * old; return fract(seed * 7.31) > .5 ? s : s.yx; }
 // No two panes of a front lie in one plane: each was bedded in its putty or gasket by hand, so what they mirror jumps from one to the next; a sealed double pane is also blown up or sucked in a little by the
 // weather, so that straight lines in its mirror bend towards the edges. q: 0 to 1 over the pane, lean, bulge: slopes (.004: 4 mm to the metre, twice that in the mirror)
 vec2 bedded(vec2 q, float id, float lean, float bulge) { vec2 h = hash22(vec2(id * 1.37, 71.3)) - .5; return h * abs(h) * 4. * lean + (q - .5) * bulge * (hash11(id * 2.9 + 3.) - .28); }

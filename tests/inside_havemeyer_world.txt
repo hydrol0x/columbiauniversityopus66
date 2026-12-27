@@ -1,0 +1,8 @@
+# Havemeyer Hall's interior in its place on the campus: from outside with the door shut and open, out through door and windows
+o1_door_far overcast -86.2 62 48.9 90 6 60
+o2_door_near overcast -86.255 73.6 48.7 90 0 74
+o3_from_hall at:0925-1230:clear -87.6 86.6 48.7 278 0 70
+o4_hall_sun at:0925-1430:clear -92.0 86.6 48.7 -52 2 76
+o5_corridor_end at:0925-1000:clear -62 86.3 48.7 0 0 60
+o6_309_night at:1222-1900:clear -86.675 106.6 52.53 -90 -28.6 59.2
+o7_402_window at:0925-1530:clear -108 127 53.6 200 -4 72

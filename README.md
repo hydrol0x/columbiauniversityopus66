@@ -71,8 +71,8 @@ Add `--fullscreen` to fill the screen, or `--size 2560 1440` for a window of tha
 | **Left Alt** | Stroll |
 | **Z** | One gear faster, for crossing the map |
 | **F**, then **E** and **Q** | Fly, up and down |
-| **Tab** | Jump to the next place: Low steps, Butler, the chapel, Broadway and more |
-| **C**, mouse wheel | First or third person |
+| **Tab** (**Y** in a browser) | Jump to the next place: Low steps, Butler, the chapel, Broadway and more |
+| **C**, mouse wheel | The camera nearer, up to first person, and out again |
 | Right mouse button or **U**, hold | Zoom in; the wheel goes closer or back |
 | **Q**, hold | The wheel of things to take: point with the mouse, let go. For now: the FPV drone, the skateboard, the pogo stick and the pressure washer; a short tap puts it away or takes the last thing again |
 | Drone | **W A S D** fly, **Space** up, **Ctrl** or **X** down, mouse turns and tilts the camera, **Shift** faster, **E** takes it up again; "Free (acro)" in the wheel flies like a racing drone, best with a gamepad |
@@ -109,6 +109,8 @@ Gamepads work too: left stick walks, right stick looks, A jumps, B crouches, the
 ## More
 
 - [Technical notes](docs/TECHNICAL.md): the engine, the world, tests and all sources
+- [In the browser, with others](docs/ONLINE.md): the page, accounts, faces from a photograph, the server, and which detail each device gets
+- [Putting it online](docs/HOSTING.md): where what lies, how to upload it, what it costs
 - [Work that is free to take](docs/PACKAGES.md) and [smaller things to fix](docs/BACKLOG.md), for people and their agents
 
 Map data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, ODbL. Buildings, trees and terrain from NYC Open Data. All sources and credits are in the [technical notes](docs/TECHNICAL.md#sources).

@@ -1,0 +1,12 @@
+# Wien Hall from within (src/in_wien.cpp): name light x y z yaw pitch fov; lounge 44.30, gallery 47.35, door 43.85
+a1_photo overcast 236.0 -72.6 49.05 38 -22 74
+a2_enter overcast 239.4 -64.3 46.0 -72 2 82
+a3_corner overcast 246.8 -77.2 46.0 140 4 80
+a4_hearth overcast 242.6 -71.6 45.9 8 -2 62
+a5_gallery overcast 234.6 -64.6 49.0 -78 -4 76
+a6_floor overcast 240.0 -74.2 45.8 60 -30 62
+a7_ceiling overcast 241.0 -75.0 46.0 80 44 74
+e1_hall overcast 233.6 -58.6 45.5 -4 2 82
+e2_out overcast 241.6 -60.8 45.95 170 0 78
+e3_upper overcast 233.7 -56.6 49.0 -35 -6 80
+e4_down overcast 236.2 -58.9 48.95 30 -22 74

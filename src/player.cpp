@@ -1,13 +1,16 @@
 // The walker (see player.h): collision, steps, jumps, and what others need to know to show and to hear a person walk.
+#include "cook.h"
 #include "kept.h"
 #include "player.h"
 #include "prints.h"
 #include "render.h"
 #include "robot.h"
 #include "chapel_inside.h"
+#include "inside.h"
 #include <unordered_map>
 #include "traffic.h"
 static const Bvh* gCol = nullptr;      // for floorUnder
+void floorOn(const Bvh& b) { gCol = &b; }
 // what a walker bumps into: the finest shape of a thing that is still cheap (a parked car is a plain body), nothing for what stands on roofs
 static int bodyLod(const Proto& P) { int l = P.nlod > 1 ? 1 : 0; if (P.tree) return l; while (l + 1 < P.nlod && P.lod[l].i.size() > 1500 && !P.lod[l + 1].i.empty()) l++; return l; }
 void Player::build(World& world) {
@@ -18,23 +21,25 @@ void Player::build(World& world) {
     for (int j = 0; j < HY; j++) for (int i = 0; i < HX; i++) { float z = -1e9f; for (int y = std::max(0, j - 1); y <= std::min(HY - 1, j + 1); y++) for (int x = std::max(0, i - 1); x <= std::min(HX - 1, i + 1); x++) z = std::max(z, top[size_t(y) * HX + x]); high[size_t(j) * HX + i] = z + 10; }
     auto far = [&](vec3 p, vec3 q, vec3 r) { const float z = std::min({p.z, q.z, r.z}); const int i = int((p.x + 672) / 4), j = int((p.y + 792) / 4); return i >= 0 && j >= 0 && i < HX && j < HY && z > high[size_t(j) * HX + i] && dot(q - p, q - p) < 1 && dot(r - p, r - p) < 1; };
     auto aloft = [&](const Inst& in) { return in.p.z > W.groundZ(in.p.x, in.p.y) + 6; };
+    auto inRoom = [](vec3 p, vec3 q, vec3 r) { const vec3 c = (p + q + r) * (1 / 3.f); if (inside::within(c)) return true; for (vec3 e : {p, q, r, (p + q) * .5f, (q + r) * .5f, (r + p) * .5f}) if (inside::within(e + (c - e) * .06f)) return true; return false; };      // any part of it: a wall of a set may reach from one room through the floor into another
     struct Some { std::vector<vec3> v; std::vector<uint32_t> id /* of each triangle: its material */; }; std::vector<std::function<void(Some&)>> work /* side by side, laid one after another in this order */; auto keep = [](vec3 p) { return std::fabs(p.x) < 640 && p.y > -760 && p.y < 1004; }; auto& m = W.st;
-    const size_t part = 3 << 16; for (size_t from = 0; from < m.i.size(); from += part) work.push_back([&, from](Some& o) { auto &v = o.v; auto& id = o.id; for (size_t i = from; i < from + part && i + 2 < m.i.size(); i += 3) { const Vtx &p = m.v[m.i[i]], &q = m.v[m.i[i + 1]], &r = m.v[m.i[i + 2]]; if (p.mat == M_ROADPAINT || (p.ex[1] == 77 && (p.mat == M_IRON || p.mat == M_BRONZE || p.mat == M_VERDIGRIS || p.mat == M_ALU || p.mat == M_CHROME || p.mat == M_PAINT || p.mat == M_SASH)) /* railings: railkit.cpp gives them a plain strip instead */ || !keep(p.p) || p.p.z > 120 || far(p.p, q.p, r.p)) continue; v.push_back(p.p); v.push_back(q.p); v.push_back(r.p); id.push_back(p.mat); } });
+    const size_t part = 3 << 16; for (size_t from = 0; from < m.i.size(); from += part) work.push_back([&, from](Some& o) { auto &v = o.v; auto& id = o.id; for (size_t i = from; i < from + part && i + 2 < m.i.size(); i += 3) { const Vtx &p = m.v[m.i[i]], &q = m.v[m.i[i + 1]], &r = m.v[m.i[i + 2]]; if (p.mat == M_ROADPAINT || (p.ex[1] == 77 && (p.mat == M_IRON || p.mat == M_BRONZE || p.mat == M_VERDIGRIS || p.mat == M_ALU || p.mat == M_CHROME || p.mat == M_PAINT || p.mat == M_SASH)) /* railings: railkit.cpp gives them a plain strip instead */ || !keep(p.p) || p.p.z > 120 || far(p.p, q.p, r.p) || (p.ex[2] == 0 && p.mat != M_CITYWALL && inRoom(p.p, q.p, r.p) && q.ex[2] == 0 && r.ex[2] == 0) /* a lit set behind glass, in whose place the interior stands (gbuffer.vert) */) continue; v.push_back(p.p); v.push_back(q.p); v.push_back(r.p); id.push_back(p.mat); } });
     for (size_t k = 0; k < W.protos.size(); k++) if (W.protos[k].collide) work.push_back([&, k](Some& o) { auto &v = o.v; auto& id = o.id; auto& P = W.protos[k]; const Mesh& g = P.lod[bodyLod(P)]; for (auto& in : W.inst[k]) if (keep(in.p) && !aloft(in) && !(P.vehicle && (in.ex[0] & 28))) for (size_t n = 0; n < g.i.size(); n++) { uint32_t i = g.i[n]; if (P.tree) { if (n % 3 == 0) { vec3 lo = g.v[g.i[n]].p, hi = lo; for (int e = 1; e < 3; e++) { vec3 q = g.v[g.i[n + e]].p; lo = {std::min(lo.x, q.x), std::min(lo.y, q.y), std::min(lo.z, q.z)}; hi = {std::max(hi.x, q.x), std::max(hi.y, q.y), std::max(hi.z, q.z)}; } vec3 m = (lo + hi) * (.5f * in.scale); if (lo.z * in.scale > 2.2f || m.x * m.x + m.y * m.y > 1.4f) { n += 2; continue; } } /* only the trunk stops a walker: one ducks under a limb and brushes twigs aside */ const Vtx& t = g.v[i]; vec3 q = t.p * in.scale; float c = std::cos(in.yaw), s = std::sin(in.yaw); v.push_back({in.p.x + q.x * c - q.y * s, in.p.y + q.x * s + q.y * c, in.p.z + q.z}); } else v.push_back(instXf(in, g.v[i])); if (n % 3 == 2) id.push_back(g.v[i].mat); } });
     std::vector<vec3> v; std::vector<uint32_t> id; { std::vector<Some> got(work.size()); parallelFor(int(work.size()), [&](int k) { work[size_t(k)](got[size_t(k)]); }); std::vector<size_t> at(got.size() + 1, 0); for (size_t k = 0; k < got.size(); k++) at[k + 1] = at[k] + got[k].id.size(); v.reserve(at.back() * 3 + W.colTri.size()); v.resize(at.back() * 3); id.resize(at.back());
         parallelFor(int(got.size()), [&](int k) { Some& o = got[size_t(k)]; std::copy(o.v.begin(), o.v.end(), v.begin() + long(at[size_t(k)] * 3)); std::copy(o.id.begin(), o.id.end(), id.begin() + long(at[size_t(k)])); o = {}; }); }
     if (getenv("PASSTIME")) { std::vector<std::pair<size_t, std::string>> top; for (size_t k = 0; k < W.protos.size(); k++) if (W.protos[k].collide) { auto& P = W.protos[k]; const Mesh& g = P.lod[bodyLod(P)]; size_t c = 0; for (auto& in : W.inst[k]) c += keep(in.p) && !aloft(in); top.push_back({c * g.i.size() / 3, P.name + (P.tree ? " (tree)" : "")}); } std::sort(top.rbegin(), top.rend()); fprintf(stderr, "collision: %zu triangles, %zu of them static\n", v.size() / 3, m.i.size() / 3); for (size_t i = 0; i < 25 && i < top.size(); i++) if (top[i].first) fprintf(stderr, "  %9zu %s\n", top[i].first, top[i].second.c_str()); }
-    v.insert(v.end(), W.colTri.begin(), W.colTri.end()); id.resize(v.size() / 3, 255);
+    for (size_t k = 0; k + 2 < W.colTri.size(); k += 3) { const vec3 &p = W.colTri[k], &q = W.colTri[k + 1], &r = W.colTri[k + 2]; bool open = false; /* a wall that closed a shell now open, at any height of it */ vec3 c = (p + q + r) * (1 / 3.f); const float hi = std::min(std::max({p.z, q.z, r.z}), 120.f); for (c.z = std::min({p.z, q.z, r.z}) + .5f; c.z < hi && !open; c.z += 1) open = inside::within(c); if (!open) v.insert(v.end(), {p, q, r}); } id.resize(v.size() / 3, 255);
     std::vector<uint32_t> order; std::vector<std::pair<uint32_t, uint32_t>> tree; col.nodes.clear(); col.tris.clear();      // kept are only the order and what hangs on what: the corners stand in the world already
     kept::part("walls", [&] { col.build(v, id, 6, &order); for (auto& n : col.nodes) tree.push_back({n.first, n.count}); }, order, tree);
     if (col.nodes.empty() && order.size() != id.size()) col.build(v, id, 6); else if (col.nodes.empty()) { col.nodes.resize(tree.size()); for (size_t k = 0; k < tree.size(); k++) col.nodes[k].first = tree[k].first, col.nodes[k].count = tree[k].second; col.fill(v, id, order); } kept::hash("walls: boxes", col.nodes.data(), col.nodes.size() * sizeof(Bvh::Node)); kept::hash("walls: triangles", col.tris.data(), col.tris.size() * sizeof(Bvh::Tri));
     gCol = &col; if (const char* e = getenv("HITAT")) { vec3 q; sscanf(e, "%f,%f,%f", &q.x, &q.y, &q.z); col.query(q - vec3{.4f, .4f, .5f}, q + vec3{.4f, .4f, .8f}, [&](const Bvh::Tri& t) { const vec3 b = t.a + t.e1, c = t.a + t.e2; fprintf(stderr, "hit: material %u  %.2f %.2f %.2f  %.2f %.2f %.2f  %.2f %.2f %.2f\n", t.id, t.a.x, t.a.y, t.a.z, b.x, b.y, b.z, c.x, c.y, c.z); }); }      // HITAT=x,y,z: what a walker would touch there
 }
+void Player::start(World& world) { w = &world; gCol = &col; }
 float Player::floorAt(vec3 p, float up, float down) const { Bvh::Hit h; float best = -1e9f; for (int k = 0; k < 5; k++) { vec3 o{p.x + (k == 1 ? .16f : k == 2 ? -.16f : 0), p.y + (k == 3 ? .16f : k == 4 ? -.16f : 0), p.z + up}; if (col.trace(o, {0, 0, -1}, up + down, h) && std::fabs(h.n.z) > .5f) best = std::max(best, o.z - h.t); } return best; }
 float floorUnder(vec3 p, float up, float down) { Bvh::Hit h; return gCol && gCol->trace({p.x, p.y, p.z + up}, {0, 0, -1}, up + down, h) ? p.z + up - h.t : -1e9f; }
 float Player::ceilingOver(vec3 p) const { Bvh::Hit h; return col.trace({p.x, p.y, p.z + 1.7f}, {0, 0, 1}, 200, h) ? h.t + 1.7f : 200; }
 // The inside of a building behind a door or a pane, empty up to the roof. Porches, arcades and lobbies have a ceiling: the highest, Low's, is 11 m up; no ceiling at all is a yard.
-bool Player::shellAt(vec3 p) const { if (!roomAt(p) || (p.x > 233 && p.x < 248 && p.y > -23 && p.y < -15) /* East Campus: an open stair in a tall shaft */ || length(vec2{p.x + 370.55f, p.y - 459.1f}) < 15 /* the hall of Grant's Tomb */) return false; const float c = ceilingOver(p); return c > 12.5f && c < 190; }
+bool Player::shellAt(vec3 p) const { if (const int h = inside::hollow(p)) return h < 0; if (!roomAt(p) || (p.x > 233 && p.x < 248 && p.y > -23 && p.y < -15) /* East Campus: an open stair in a tall shaft */ || length(vec2{p.x + 370.55f, p.y - 459.1f}) < 15 /* the hall of Grant's Tomb */) return false; const float c = ceilingOver(p); return c > 12.5f && c < 190; }
 vec3 Player::slide(vec3 p, vec3 d, bool low) const {            // push a vertical capsule out of walls; low: crouching
     const float R = .30f; vec3 q = p + d; for (int it = 0; it < 4; it++) { bool hit = false; for (float hz : {.73f, 1.1f, 1.55f}) { if (low && hz > 1) break; vec3 c{q.x, q.y, q.z + hz}; vec3 push{0, 0, 0}; float deep = 0; col.query(c - vec3{R, R, R}, c + vec3{R, R, R}, [&](const Bvh::Tri& t) {
         vec3 ab = t.e1, ac = t.e2, ap = c - t.a; float d1 = dot(ab, ap), d2 = dot(ac, ap); vec3 cp; vec3 b = t.a + ab, e = t.a + ac; vec3 bp = c - b, ep = c - e; float d3 = dot(ab, bp), d4 = dot(ac, bp), d5 = dot(ab, ep), d6 = dot(ac, ep), vc = d1 * d4 - d3 * d2, vb = d5 * d2 - d1 * d6, va = d3 * d6 - d5 * d4;
@@ -130,8 +135,8 @@ void Player::tick(const Intent& in, vec3 want, float along) {
     if (ground) { const float len = treads > 1 ? tread * (vn > 1.3f ? 2 : 1) : (.36f + .26f * vn) * (1 - .3f * now.duck), covered = std::min(.5f, length(vec3{p.x - x0, p.y - y0, 0})); s.stride += (2 * len - s.stride) * std::min(1.f, covered * 6);
         if (vn > .05f) { const float ease = clampf(fix, -covered * .3f, covered * .3f); fix -= ease; const float q = now.phase + covered / s.stride + ease; const int f = q >= 1 ? 0 : now.phase < .5f && q >= .5f ? 1 : -1; if (f >= 0) { footfall(f, v * (1 / vn), vn); snowV -= std::min(sinks, .1f) * (vn > 2 ? 2.6f : 2.f); } now.phase = q - std::floor(q); } }
     { const float to2 = ground ? smoothstep(.2f, 1.2f, vn) * (.010f + .0035f * std::min(vn, 6.f)) : 0; now.amp += clampf(to2 - now.amp, -H * .12f, H * .12f); }
-    // where the hips point: with the eyes; seen from outside, where one goes, and at rest only when the eyes have turned far
-    if (!set.third) { tilt = in.yaw; turning = false; } else if (vn > .25f) { const float d = turned(std::atan2(v.y, v.x) - tilt); tilt = turned(tilt + clampf(d, -8 * H, 8 * H)); turning = false; } else { const float d = turned(in.yaw - tilt); if (std::fabs(d) > 50 * PI / 180) turning = true; if (std::fabs(d) < .05f) turning = false; if (turning) tilt = turned(tilt + clampf(d, -4 * H, 4 * H)); }
+    // where the hips point: with the eyes; seen from outside, where one goes, and at rest they stay as they are: the camera goes round and sees the face
+    if (!set.third) { const float d = turned(in.yaw - tilt); tilt = cam < .25f || std::fabs(d) < 12 * H ? in.yaw : turned(tilt + clampf(d, -12 * H, 12 * H)); /* while the camera still comes in from behind, the body turns under it */ } else if (vn > .25f) { const float d = turned(std::atan2(v.y, v.x) - tilt); tilt = turned(tilt + clampf(d, -8 * H, 8 * H)); }
 }
 bool Player::climb(vec3 dir, float least) {
     vec3 to; const float most = std::min(1.4f, from + LEDGE + .05f - now.p.z); const vec3 q = slide(now.p, dir * .2f) - now.p; const bool shut = ground && dot(q, dir) < .1f; hump = 0;      // shut: something bars the way
@@ -151,23 +156,31 @@ void Player::footfall(int f, vec3 dir, float sp) {
 }
 // ---- one frame ------------------------------------------------------------------------------------------------------------------------
 void Player::teleport(float x, float y, float yawDeg, float at) {
+#ifdef __EMSCRIPTEN__
+    walkNear(col, {x, y, 0}, 40);      // the rest while he looks about
+#else
+    walkNear(col, {x, y, 0}, 1e9f);
+#endif
     sat.on = false; s.sit = 0;
-    const float z = at > -1e8f ? at : w->groundZ(x, y), yaw = yawDeg * PI / 180; now = {}; now.p = {x, y, z}; last = now; v = {0, 0, 0}; vz = left = air = tried = brisk = buffer = liftV = dipV = aim = rise = run = 0; treads = 0; from = z; stepped = now.p; fix = stood = 0; ground = true; leapt = dash = any = turning = false; tilt = yaw;
-    s.feet = now.p; s.vel = {0, 0, 0}; s.heading = s.view = yaw; s.pitch = s.speed = s.slope = s.jumpIn = s.air = 0; s.ground = z; s.stand = Walker::GROUND; s.phase = s.climb = 0; eyeAt = {x, y, z + EYE};
+    const float z = at > -1e8f ? at : w->groundZ(x, y), yaw = yawDeg * PI / 180; now = {}; now.p = {x, y, z}; last = now; v = {0, 0, 0}; vz = left = air = tried = brisk = buffer = liftV = dipV = aim = rise = run = 0; treads = 0; from = z; stepped = now.p; fix = stood = 0; ground = true; leapt = dash = any = tilt = yaw;
+    s.feet = now.p; s.vel = {0, 0, 0}; s.heading = s.view = yaw; s.pitch = s.speed = s.slope = s.jumpIn = s.air = 0; s.ground = z; s.stand = Walker::GROUND; s.phase = s.climb = 0; eyeAt = {x, y, z + EYE * tall};
 }
+void Player::shift(vec3 d) { for (vec3* p : {&now.p, &last.p, &good, &mark, &edge0, &edge1, &stepped, &sat.from, &sat.p.p, &sat.p.front, &s.feet, &s.seat, &s.fell.at, &s.hold[0], &s.hold[1], &eyeAt}) *p = *p + d; for (float* z : {&from, &stay, &s.ground}) *z += d.z; }
 void Player::fly(bool on) { sat.on = false; s.sit = 0; s.flying = on; s.climb = vz = 0; v = {0, 0, 0}; now.lift = liftV = now.dip = dipV = now.amp = 0; from = now.p.z; last = now; if (!on) { ground = false; air = 1; from = -1e9f; } }
 vec3 Player::eye(const Pose& q) const {      // the head sits on the neck: looking down it goes forward and down, walking it rises over the standing leg and leans to it
     const float a = q.amp * set.sway, up = -a * (1 + .35f * q.steep) * std::cos(4 * PI * (q.phase - .04f)), si = .6f * a * (1 + .35f * q.steep) * std::sin(2 * PI * (q.phase - .04f)), cp = std::cos(s.pitch), sp = std::sin(s.pitch), f = .08f * cp - .10f * sp, h = .10f * (cp - 1) + .08f * sp;
-    const float cy = std::cos(s.view), sy = std::sin(s.view); return {q.p.x + cy * f - sy * si, q.p.y + sy * f + cy * si, q.p.z + q.lift + q.snow + q.dip * .7f + mixf(EYE, LOW, smoothstep(0, 1, q.duck)) + up + h};
+    const float cy = std::cos(s.view), sy = std::sin(s.view); return {q.p.x + cy * f - sy * si, q.p.y + sy * f + cy * si, q.p.z + q.lift + q.snow + q.dip * .7f + tall * mixf(EYE, LOW, smoothstep(0, 1, q.duck)) + up + h};
 }
 void Player::update(const Intent& in, float dt) {
-    s.jumped = s.landed = false; s.foot = -1; s.step = 0; s.view = in.yaw; s.pitch = in.pitch; s.first = !set.third;
+    walkNear(col, s.feet, 12);
+    if (!whole && !s.flying && floorAt(now.p, .6f, 40) < -1e8f) { s.view = in.yaw; s.pitch = in.pitch; last = now; left = 0; return; }      // the ground under him is still on its way: he waits
+    s.jumped = s.landed = false; s.foot = -1; s.step = 0; s.view = in.yaw; s.pitch = in.pitch; s.first = !set.third && cam < .5f;
     const vec3 fw{std::cos(in.yaw), std::sin(in.yaw), 0}, rt{fw.y, -fw.x, 0}; vec3 want = fw * in.ahead + rt * in.aside; const float l = length(want); if (l > 1) want = want * (1 / l);
-    if (s.flying) { const vec3 d = vec3{std::cos(in.pitch) * fw.x, std::cos(in.pitch) * fw.y, std::sin(in.pitch)} * in.ahead + rt * in.aside + vec3{0, 0, in.up}; s.vel = mix(s.vel, d * (in.fast ? 60.f : 14.f), 1 - std::exp(-dt * 6)); eyeAt += s.vel * dt; now.p = eyeAt - vec3{0, 0, EYE}; last = now; s.feet = now.p; s.ground = now.p.z; s.speed = s.walk = s.jog = s.sprint = 0; jumpHeld = in.jump; return; }
+    if (s.flying) { const vec3 d = vec3{std::cos(in.pitch) * fw.x, std::cos(in.pitch) * fw.y, std::sin(in.pitch)} * in.ahead + rt * in.aside + vec3{0, 0, in.up}; s.vel = mix(s.vel, d * (in.fast ? 60.f : 14.f), 1 - std::exp(-dt * 6)); eyeAt += s.vel * dt; now.p = eyeAt - vec3{0, 0, EYE * tall}; last = now; s.feet = now.p; s.ground = now.p.z; s.speed = s.walk = s.jog = s.sprint = 0; jumpHeld = in.jump; return; }
     snowAt = snowUnder(now.p.x, now.p.y, now.p.z); sinks = snowAt > 0 ? snowSink(now.p.x, now.p.y, now.p.z) : 0;
     left += dt; const float along = l > .01f ? dot(want, fw) / length(want) : 1; while (left > H * .999f) { left -= H; tick(in, want, along); } const float t = clampf(left / H, 0, 1);
     Pose q = now; q.p = {mixf(last.p.x, now.p.x, t), mixf(last.p.y, now.p.y, t), mixf(last.p.z, now.p.z, t)}; q.lift = mixf(last.lift, now.lift, t); q.snow = mixf(last.snow, now.snow, t); s.snow = q.snow; q.dip = mixf(last.dip, now.dip, t); q.duck = mixf(last.duck, now.duck, t); q.amp = mixf(last.amp, now.amp, t); q.steep = mixf(last.steep, now.steep, t); { const float d = now.phase - last.phase; q.phase = last.phase + (d < -.5f ? d + 1 : d) * t; q.phase -= std::floor(q.phase); }
-    eyeAt = eye(q); s.eye = eyeAt.z - q.p.z - q.lift - q.snow; s.ground = q.p.z + q.lift; s.feet = q.p; if (ground) s.feet.z = now.p.z; s.phase = q.phase; s.crouch = smoothstep(0, 1, q.duck); s.vel = {v.x, v.y, ground ? 0 : vz}; s.speed = length(v); s.slope = rise; s.air = ground ? 0 : air; s.stand = ground ? Walker::GROUND : vz > 0 || s.climb > 0 ? Walker::RISING : Walker::FALLING; s.heading = set.third ? tilt : in.yaw; s.jumps += s.jumped; s.landings += s.landed;
+    eyeAt = eye(q); s.eye = eyeAt.z - q.p.z - q.lift - q.snow; s.ground = q.p.z + q.lift; s.feet = q.p; if (ground) s.feet.z = now.p.z; s.phase = q.phase; s.crouch = smoothstep(0, 1, q.duck); s.vel = {v.x, v.y, ground ? 0 : vz}; s.speed = length(v); s.slope = rise; s.air = ground ? 0 : air; s.stand = ground ? Walker::GROUND : vz > 0 || s.climb > 0 ? Walker::RISING : Walker::FALLING; s.heading = set.third || cam >= .25f ? tilt : in.yaw; s.jumps += s.jumped; s.landings += s.landed;
     const float n = s.speed; s.jog = smoothstep(1.9f, 2.6f, n); s.sprint = smoothstep(3.8f, 5.4f, n); s.walk = smoothstep(.05f, .5f, n) * (1 - s.jog); s.jog *= 1 - s.sprint;
     if (ground) { Bvh::Hit h; if (col.trace({s.feet.x, s.feet.y, s.feet.z + .3f}, {0, 0, -1}, .8f, h)) { if (h.id < M_COUNT) s.mat = int(h.id); s.normal = h.n.z < 0 ? h.n * -1.f : h.n; } }
 }
@@ -186,19 +199,22 @@ void Player::look(Camera& c, float dt) {
     c.p = eyeAt; const float wish = set.third && !s.flying ? set.far : 0; if (wish == 0 && cam < .25f) { cam = 0; s.camera = 0; return; }
     // a jump is seen from where one stands: the camera hardly rises with it, and follows a fall sooner
     if (cam == 0 || std::fabs(s.ground - stay) > 1.5f) stay = s.ground; stay = mixf(stay, s.ground, 1 - std::exp(-dt * (s.climb > 0 ? 7.f : ground ? 14.f : s.ground > stay ? 1.2f : 9.f))); stay = clampf(stay, s.ground - .5f, s.ground + .3f);
-    const vec3 d = c.dir() * -1.f, rt{std::sin(c.yaw), -std::cos(c.yaw), 0}, head{s.feet.x, s.feet.y, stay + mixf(EYE, LOW, s.crouch) - .05f}; const float in = std::min(1.f, cam), R = .2f;
+    const vec3 d = c.dir() * -1.f, rt{std::sin(c.yaw), -std::cos(c.yaw), 0}, head{s.feet.x, s.feet.y, stay + tall * mixf(EYE, LOW, s.crouch) - .05f}; const float in = std::min(1.f, cam), R = .2f;
     const float so = std::max(0.f, sight(head, rt, .36f + R) - R); shoulder = mixf(shoulder, so, 1 - std::exp(-dt * 10)); shoulder = std::min(shoulder, so); const vec3 pivot = head + rt * (shoulder * in) + vec3{0, 0, .04f * in};
     const float hard = std::max(0.f, clear(pivot, d, wish + R, .22f) - R), soft = std::max(0.f, clear(pivot, d, wish + .4f, .55f) - .4f);
     // where the camera will be in a quarter of a second: it starts to come in before the wall is there
     if (dt > 0) { const float q = 1 - std::exp(-dt * 12); yawV = mixf(yawV, clampf(turned(c.yaw - yawWas) / dt, -4, 4), q); pitchV = mixf(pitchV, clampf((c.pitch - pitchWas) / dt, -3, 3), q); } yawWas = c.yaw; pitchWas = c.pitch; float soon = wish;
     if (wish > 0) for (float a : {.13f, .28f}) { Camera n = c; n.yaw += yawV * a; n.pitch = clampf(c.pitch + pitchV * a, -1.5f, 1.5f); soon = std::min(soon, std::max(0.f, clear(pivot + vec3{s.vel.x, s.vel.y, 0} * a, n.dir() * -1.f, wish + R, .3f) - R)); }
     const float to = std::min({wish, std::max(soft, std::min(hard, .8f)), std::max(soon, .5f)});
-    cam = mixf(cam, to, 1 - std::exp(-dt * (to < cam ? 12.f : 3.f))); if (wish > 0) cam = std::min(cam, hard);
+    cam = mixf(cam, to, 1 - std::exp(-dt * (to >= cam ? 3.f : to < wish ? 12.f : 7.f /* nothing is in the way: the wheel or the key wanted it nearer */))); if (wish > 0) cam = std::min(cam, hard);
     for (int k = 0; k < 9; k++) { c.p = mix(eyeAt, pivot + d * cam, smoothstep(0, .5f, cam)); if (wish == 0 || !cuts(c)) break; cam = k == 8 ? 0 : cam * .84f; } if (cam == 0) c.p = eyeAt; s.camera = cam == 0 ? 0 : length(c.p - head);
 }
 void Player::zoom(float n) {
-    if (!set.third) { if (n < 0) { set.third = true; set.far = 1.3f; } return; } set.far *= std::pow(.86f, n); if (set.far < 1.1f) { set.third = false; set.far = 3.2f; } set.far = std::min(set.far, 7.f);
+    if (!set.third) { pull = n < 0 ? pull - n : 0; if (pull < .5f) return; pull = 0; set.third = true; set.far = 1.3f; return; } if (n < 0) pull = 0;
+    set.far = std::min(set.far * std::pow(.86f, n), 7.f); if (set.far < 1.1f) { set.third = false; set.far = back; pull = 0; } else if (set.far > 1.8f) back = set.far;
 }
+void Player::nearer() { if (!set.third) { set.third = true; set.far = back > 2.4f ? back : 3.2f; } else if (set.far > 2.4f) set.far = 1.7f; else behind(false); pull = 0; }
+void Player::behind(bool on) { if (on && !set.third) set.far = back; set.third = on; pull = 0; }
 // Every place that can be walked to from (x, y): "x y level" of the cells of a grid of 60 cm, one a line, into a text file. Climbing and jumping do not count.
 int reachMap(Player& me, float x, float y, vec2 lo, vec2 hi, const char* file) {
     const float S = .6f; struct C { int x, y; float z; }; std::unordered_map<uint64_t, char> seen; std::vector<C> q; auto key = [](int a, int b, float z) { return uint64_t(uint32_t(a + 4096)) << 32 | uint64_t(uint32_t(b + 4096)) << 8 | uint64_t(uint8_t(int(z / 1.6f))); };

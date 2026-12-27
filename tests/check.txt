@@ -1,0 +1,2 @@
+# --check DIR: the way of "Test this device" (src/check.h), a few pictures every half second, with the triangles, draws and choosing time of each place
+check .5

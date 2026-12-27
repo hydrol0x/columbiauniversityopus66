@@ -18,10 +18,10 @@ const float COPE = 91.05f, ENDS = 89.92f, ROOF = 89.98f, SHAFT = 94.05f, PENT = 
 const float XW = 160.45f, XE = 218.95f, YS = 27.35f, YC = 22.85f, YN = 45.35f, YT = 21.32f;     // outer faces: ledges of the end walls; mullions of the wings, the middle, the north; the shafts
 const float HF = .155f, HB = .255f, DP = .58f, SP = .08f, PNL = .27f;             // mullion: half its width in front and at the glass, depth of the glass, of the spandrels, of the panels at the corners
 const Mat PC = M_PRECAST, SA = M_SASH;
-const Tint CON{249, 234, 252}, BZ{74, 62, 54}, WOOD{50, 43, 40}, DARKJ{146, 140, 128}, BLIND{214, 212, 204}, TAN{222, 207, 236} /* darker and browner than the tower (2010, 2014) */, TERR{206, 200, 190};
+const Tint CON{208, 209, 244} /* weathered grey, not cream (tour 1086, 1106; sept 860, 948) */, BZ{74, 62, 54}, WOOD{50, 43, 40}, DARKJ{146, 140, 128}, BLIND{214, 212, 204}, TAN{222, 207, 236} /* darker and browner than the tower (2010, 2014) */, TERR{206, 200, 190};
 // No two pieces alike. Red and blue of CON stand at the top of their range: a piece made lighter grew only in green, so all are varied from a little below
 Tint tone(Tint t, uint32_t h, float amt) { return mas::vary(mas::shade(t, 1 - .4f * amt), h, amt); }
-const Tint CLEAN{255, 240, 255};      // the strips of the deep beam that no water reaches
+const Tint CLEAN{220, 219, 249};      // the strips of the deep beam that no water reaches
 Building* take(World& w, int bin) { Building* b = w.byBin(bin); if (b) b->hero = true; else fprintf(stderr, "sipa: missing BIN %d\n", bin); return b; }
 float roomSeed(Rng& g, int kind) {      // seed whose window shows: 0 nothing special, 1 a blind, 2 lamps on (the hashes of shadeGlass in facade.glsl)
     auto h = [](float p) { auto fr = [](float x) { return x - std::floor(x); }; p = fr(p * .1031f); p *= p + 33.33f; p *= p + p; return fr(p); };
@@ -211,7 +211,7 @@ void aluRamp(World& w) {
     pipes(ya, .085f, xl, xa, zlow); pipes(yb, -.085f, xl, xa, zlow); pipes(yc, .085f, xl, xe - .2f, zup); pipes(yd, -.085f, xl, xc, zup); m.tint = {};
 }
 void entrance(World& w) {
-    auto& m = w.st; m.frame({0, 0, 0}); const Tint ST = stoneTint({.360f, .313f, .255f}) /* warm and pale, a little darker than the wall behind them (July 2024) */; const float x0 = 181.5f, x1 = 197.6f, y0 = 17.1f, t = .28f, h = (ZP - D) / 8;
+    auto& m = w.st; m.frame({0, 0, 0}); const Tint ST = stoneTint({.318f, .325f, .370f}) /* pale grey (sept 860, 868) */; const float x0 = 181.5f, x1 = 197.6f, y0 = 17.1f, t = .28f, h = (ZP - D) / 8;
     // eight steps on three sides, mitred at the corners (the nosings can be counted at both ends in the photograph of 2024), laid in blocks of some 1.6 m. M_STEP: dirt in flecks, no streak that runs on from riser to riser
     for (int k = 0; k < 8; k++) { const float a = x0 + t * k, b = x1 - t * k, y = y0 + t * k, za = D + h * k, z = za + h, yb = 21.4f, n = .32f; const Tint JO{92, 80, 66};
         const int nb = 10; auto cut = [&](int i) { return i <= 0 ? a : i >= nb ? b : a + (b - a) * (i + .5f * (k & 1) - .25f + .24f * (hashf(k * 17 + i, 3) - .5f)) / nb; };

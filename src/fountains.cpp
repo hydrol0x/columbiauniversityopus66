@@ -2,6 +2,7 @@
 // middle; each is a string that waves, thins, tears about its highest point and comes down as drops. They strike the full bowl, which mirrors the sky, throw up beads and make bubbles. A little runs over the acorn and drips from its
 // cup, and only a few threads leave the rim of the bowl, most of them on its north side; the rest creeps along the underside. The basin below is a hand and a half deep, clear, full of small waves.
 // Every drop is a body of its own here: thrown, pulled down, held back by the air and carried by the wind (WeatherNow). The waves are the wave equation on a grid of 15 mm; what falls in pushes it down where it strikes.
+#include "cook.h"
 #include "fountains.h"
 #include "kept.h"
 #include "cascade.h"
@@ -146,3 +147,4 @@ void fountainsOpen(uint8_t* px, int w, int h, const vec4& r) {
         for (float y = -2.4f; y <= 2.4f; y += sy) for (float x = -2.4f; x <= 2.4f; x += sx) { const float d = std::hypot(x, y); uint8_t* q = at(c.x + x, c.y + y); if (!q || d > 2.35f) continue; const float t = d / 2.4f * (open.size() - 1); const size_t k = std::min(size_t(t), open.size() - 2); *q = uint8_t(clampf(mixf(open[k], open[k + 1], t - k) * round, 0, 255)); }
     }
 }
+void fountainsArk(Ark& a) { std::vector<vec4> f; for (auto& q : all()) f.push_back({q.foot.x, q.foot.y, q.foot.z, q.power}); a(f); if (!a.out) for (auto& q : f) addFountain({q.x, q.y, q.z}, q.w); }

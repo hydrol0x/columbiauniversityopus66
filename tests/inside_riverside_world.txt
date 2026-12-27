@@ -1,0 +1,8 @@
+# Riverside Church in its place
+w1_portal overcast -312.6 304.85 41.6 0 12 74
+w2_door overcast -309.4 306.33 42.5 0 0 70
+w3_out overcast -298.0 306.0 42.5 180 0 70
+w4_nave_sun at:0925-0930:clear -293.7 320.0 42.5 84 14 80
+w5_low_sun at:0620-1700:clear -288.5 345.0 42.5 235 16 80
+w6_night at:1222-1900:clear -292.4 321.0 42.5 95 14 80
+w7_apse overcast -293.7 345.5 42.5 90 26 80

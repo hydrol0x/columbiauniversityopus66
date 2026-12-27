@@ -1,6 +1,13 @@
 // Clear glass, drawn twice over the lit picture: first what it lets through (multiplied), then what it reflects (added).
 in vec3 vP; in vec3 vN; in vec2 vUV; in vec4 vC; in vec4 vE; layout(location = 0) out vec4 o;
-uniform int uPass, uTrees; uniform vec4 uTree[8];
+#ifdef PANES      // the compiler of Direct3D (matclass.cpp, shares) needs minutes for all this: 0 what every kind lets through; then what they reflect, 1 hung units, 2 doors, 3 plain panes, 4 wire cloth, nets and films
+const int uPass = PANES > 0 ? 1 : 0;
+#define KNOWN(k) (PANES == 0 || PANES == (k))
+#else
+uniform int uPass;
+#define KNOWN(k) true
+#endif
+uniform int uTrees; uniform vec4 uTree[8];
 #include "gi.glsl"
 #include "trace.glsl"
 // a bare tree seen edge on: folded branches, seven forks, stirred by noise so that the halves differ. p in units of the tree's height, px = size of a pixel
@@ -66,11 +73,12 @@ void numberFilm(vec3 V, vec3 N) {
 }
 #include "netting.glsl"
 void paneOf() {
-    if (abs(vE.w * 255. - 4.) < .5) { vec3 V = normalize(uCam.xyz - vP), N = normalize(vN); numberFilm(V, dot(N, V) < 0. ? -N : N); return; }
-    if (abs(vE.w * 255. - 5.) < .5) { vec3 V = normalize(uCam.xyz - vP), N = normalize(vN); netCloth(V, dot(N, V) < 0. ? -N : N); return; }
-    if (abs(vE.w * 255. - 6.) < .5) { vec3 V = normalize(uCam.xyz - vP), N = normalize(vN); doorGlass(V, dot(N, V) < 0. ? -N : N); return; }
-    if (abs(vE.w * 255. - 2.) < .5) { vec3 V = normalize(uCam.xyz - vP), N = normalize(vN); wireCloth(V, dot(N, V) < 0. ? -N : N); return; }
-    if (abs(vE.w * 255. - 1.) < .5) { vec3 V = normalize(uCam.xyz - vP), N = normalize(vN); unitPane(V, dot(N, V) < 0. ? -N : N); return; }
+    if (abs(vE.w * 255. - 4.) < .5) { if (!KNOWN(4)) discard; vec3 V = normalize(uCam.xyz - vP), N = normalize(vN); if (KNOWN(4)) numberFilm(V, dot(N, V) < 0. ? -N : N); return; }
+    if (abs(vE.w * 255. - 5.) < .5) { if (!KNOWN(4)) discard; vec3 V = normalize(uCam.xyz - vP), N = normalize(vN); if (KNOWN(4)) netCloth(V, dot(N, V) < 0. ? -N : N); return; }
+    if (abs(vE.w * 255. - 6.) < .5) { if (!KNOWN(2)) discard; vec3 V = normalize(uCam.xyz - vP), N = normalize(vN); if (KNOWN(2)) doorGlass(V, dot(N, V) < 0. ? -N : N); return; }
+    if (abs(vE.w * 255. - 2.) < .5) { if (!KNOWN(4)) discard; vec3 V = normalize(uCam.xyz - vP), N = normalize(vN); if (KNOWN(4)) wireCloth(V, dot(N, V) < 0. ? -N : N); return; }
+    if (abs(vE.w * 255. - 1.) < .5) { if (!KNOWN(1)) discard; vec3 V = normalize(uCam.xyz - vP), N = normalize(vN); if (KNOWN(1)) unitPane(V, dot(N, V) < 0. ? -N : N); return; }
+    if (!KNOWN(3)) discard; if (KNOWN(3)) {
     vec3 V = normalize(uCam.xyz - vP), N = normalize(vN); if (dot(N, V) < 0.) N = -N; float nv = sat(dot(N, V)); bool coat = vC.g > vC.b, rail = vC.r > vC.g && vC.b > vC.g && vC.r < vC.g + .01; float teal = smoothstep(.10, .12, vC.b - vC.r), F = coat ? .056 : .046 + teal * .42 * (vC.b - vC.r - .10); F += (1. - F) * pow(1. - nv, mix(3.6, 5., teal)) * (1. - .7 * teal); if (rail) F = min(F, .30);     // the hall's glass is coated and green, other panes are plain
     float dist = length(uCam.xyz - vP), dirt = dirtOn(N, nv, dist * NEARER, false, rail ? 1.5 : coat ? .6 : .55 + 1.1 * teal); if (rail && dist < 40.) { vec2 p = vE.w > .005 ? vUV : vec2(dot(vP.xy, normalize(vec2(-N.y, N.x) + 1e-5)), vP.z); dirt = min(.6, dirt + scratches(p, floor(vP.z * .2 + 3.), dist * 1.1 / PIXH / max(nv, .15))); } F *= 1. - dirt; if (uPass == 0) { o = vec4(vC.rgb * vC.rgb * (1. - F) * (1. - dirt) * (1. - .55 * gRain.z), 1.); return; }
     if (rail) { o = vec4(skyE(vec3(0, 0, 1)) * F * vec3(.045, .050, .041) + dirtLit(dirt, N, dist * NEARER), 1.); return; }      // panels in a railing: scratched, only a dull shine
@@ -85,12 +93,15 @@ void paneOf() {
     if (vP.y > 175.9 && vP.y < 180.7 && vP.x > -67.6 && vP.x < -51.9 && vP.z < 50.) dirt *= .60, col *= dot(N.xy, vP.xy - vec2(-60., 178.)) < 0. ? .03 : hit ? .40 : .22;      // Pupin's porch, smoked panes: from within they give back the dark room, from outside the shaded fronts that stand close on all sides (kid 950, 1060)
     if (teal > 0.) { float k = .16 * dot(skyE(vec3(0, 0, 1)), vec3(.3, .6, .1)), l = dot(col, vec3(.3, .6, .1)); col = mix(col, (col * min(1., (hit ? 1.35 : .44) * k / max(l, 1e-4)) + k * (.30 + .16 * vnoise(vP.xz * .9 + vP.y))) * vec3(.93, 1.08, 1.03), teal); }      // grey-green panes (Uris reading room): far, bright things stand muted in them, dark ones under a grey bloom
     float rh = max(length(R.xy), 1e-3), tr = 0.;      // the trees of the lawn in front stand in it branch by branch
+#if TIER > 0
     for (int i = 0; i < 8; i++) { if (i >= uTrees || gLeafy) break; vec2 d = uTree[i].xy - vP.xy, e = R.xy / rh; float t = dot(d, e); if (t < .5) continue; float h = uTree[i].w; vec2 q = vec2(d.x * e.y - d.y * e.x, vP.z + R.z * t / rh - uTree[i].z) / h; float px = (dist + t) * .0014 / h; tr = max(tr, max(bareTree(q, float(i) * 7.3, px), bareTree(vec2(q.x * -1.35, q.y * 1.12), float(i) * 7.3 + 31., px))); }
+#endif
     if (coat) col = mix(vec3(dot(col, vec3(.2126, .7152, .0722))), col, .58);      // the hall's front gives a grey picture back (sept 176)
     col = mix(col, skyE(vec3(0, 0, 1)) * .035, tr * .85) * mix(coat ? (vC.g - vC.b < .008 ? vec3(.70, .96, .98) : vec3(.68, .99, .94)) : vec3(1), vec3(1), pow(1. - nv, 5.));
     if (coat) col += skyE(vec3(0, 0, 1)) * vec3(.62, .98, 1.) * (.0030 + .0135 * pow(1. - nv, 1.5)) / F;      // dust and the second face: no part of the front is black
     col = lampsIn(col, vP, R, hit ? far : 1e4, dist);
     o = vec4(min(col * F + dirtLit(dirt, N, dist * NEARER), vec3(4000.)), 1.);
+    }
 }
 void main() {      // the fog before a pane is neither tinted by it nor hides what it mirrors any less than other things (as in mirror.frag)
     paneOf(); vec3 D = vP - uCam.xyz; float h0 = uCam.z - uFog.z, dh = D.z * uFog.y, T = exp(-uFog.x * length(D) * exp(-max(h0, -20.) * uFog.y) * (abs(dh) > 1e-3 ? (1. - exp(-dh)) / dh : 1.));

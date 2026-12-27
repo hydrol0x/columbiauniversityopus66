@@ -1,0 +1,9 @@
+# Furnald Hall from within (src/in_furnald.cpp): name light x y z yaw pitch fov; floor 40.06
+f1_enter overcast -102.4 -165.6 41.7 180 4 80
+f2_corner overcast -115.6 -170.2 41.7 34 5 74
+f3_window overcast -109.0 -164.0 41.6 -32 8 70
+f4_hearth overcast -110.0 -164.8 41.6 188 8 62
+f5_ceiling overcast -108.0 -167.0 41.5 60 58 70
+f6_floor overcast -106.6 -166.4 41.4 205 -26 64
+f7_wall overcast -108.4 -168.6 41.5 -90 4 56
+f8_porch overcast -107.0 -163.0 41.6 -25 3 60

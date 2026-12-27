@@ -1,0 +1,23 @@
+# Mudd from within (src/in_mudd.cpp): name light x y z yaw pitch fov, z as surveyed (floors: 46.335 campus level, 35.31 first floor, 34.02 hall on 120th Street)
+c1_photo_east overcast 54.0 179.9 47.95 193 -2 62
+c2_photo_north overcast 52.6 193.6 47.95 247 4 66
+c3_enter overcast 49.6 173.6 47.95 100 3 78
+c4_drum overcast 43.6 176.4 47.95 252 2 76
+c5_ceiling overcast 47.6 183.4 47.7 130 48 76
+c6_table overcast 46.2 182.1 47.35 62 -28 60
+c7_quiet overcast 45.6 188.6 47.95 128 0 72
+c8_plaza overcast 44.2 184.7 47.95 178 0 60
+c9_sun at:0925-1530:clear 52.6 185.6 47.95 196 -2 74
+c10_night at:1222-1900:clear 53.2 189.4 47.95 216 2 74
+c11_booth overcast 41.0 170.6 47.75 200 -12 70
+v1_vestibule overcast 49.6 167.7 47.95 88 2 76
+l1_lobby overcast 55.1 178.6 47.95 24 3 76
+l2_lifts overcast 63.0 183.4 47.95 -72 2 72
+d1_photo_counter overcast 57.2 185.0 47.95 55 4 72
+d2_counter_close overcast 58.9 186.3 47.75 105 -14 56
+s1_photo_stair overcast 61.7 175.0 47.95 185 6 74
+s2_stair_down overcast 61.4 176.8 47.95 215 -28 80
+g1_hall overcast 61.0 197.3 35.62 268 6 78
+g2_lounge overcast 57.9 189.4 36.95 48 2 78
+g3_lifts1 overcast 63.0 186.8 36.95 -72 2 72
+g4_window overcast 66.9 194.4 36.9 78 4 70

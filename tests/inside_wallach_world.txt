@@ -1,0 +1,5 @@
+# Wallach Hall with the whole campus: name light x y z yaw pitch fov
+doors open
+w1_out overcast 94.6 -216.6 41.0 0 6 66
+w2_through night 97.4 -216.3 41.7 0 4 66
+w3_west overcast 105.0 -214.6 41.7 185 2 70

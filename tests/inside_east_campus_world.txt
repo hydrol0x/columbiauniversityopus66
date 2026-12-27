@@ -1,0 +1,7 @@
+# East Campus with the whole campus: name light x y z yaw pitch fov
+doors open
+e1_west overcast 242.5 -18.6 51.2 0 0 70
+e2_court overcast 257.0 -6.0 51.2 270 2 66
+e3_lounge sun 250.9 -17.5 54.7 20 2 74
+e4_lobby overcast 256.6 -17.0 51.2 60 0 80
+e6_door overcast 262.4 -17.6 54.7 0 0 70

@@ -2,6 +2,7 @@
 // hidden (occlude.cpp) one saw the sky. So a dark core stands in every house, just where the hiding takes the house for solid: a metre inside its walls and a little under
 // its roof. What is left out for a house then stands behind something that is there. CORERED=1 paints the cores in a glaring colour: where that shows, a place one can look into counts as solid.
 #include "cores.h"
+#include "inside.h"
 #include "lists.h"
 #include "meter.h"
 namespace {
@@ -12,8 +13,8 @@ GLuint vao = 0;
 const int BLOCK = 160; const float FAR = 250;      // farther off a crack is less than a pixel
 }
 void Cores::load(const Occluder& o) {
-    if (o.h.empty()) return; const int W = Occluder::GW, H = Occluder::GH; const float X = Occluder::OX, Y = Occluder::OY; std::vector<CV> v; std::vector<uint32_t> ix; const double t0 = nowSeconds();
-    for (int s = 0; s < 2; s++) { const std::vector<float>& f = s ? o.out : o.h; auto at = [&](int i, int j) { return f[size_t(j) * W + i]; }; auto floorAt = [&](int i, int j) { return o.land[size_t(j / 3) * size_t(W / 3) + size_t(i / 3)] - 4; };
+    if (o.h.empty()) return; const int W = Occluder::GW, H = Occluder::GH; const float X = Occluder::OX, Y = Occluder::OY; std::vector<CV> v; std::vector<uint32_t> ix; std::vector<uint8_t> rooms(size_t(W) * H, 0); for (auto& p : inside::plans()) for (int j = std::max(0, int(p.all.lo.y - Y) - 1); j <= std::min(H - 1, int(p.all.hi.y - Y) + 1); j++) for (int i = std::max(0, int(p.all.lo.x - X) - 1); i <= std::min(W - 1, int(p.all.hi.x - X) + 1); i++) rooms[size_t(j) * W + i] = 1;      /* where one can walk in there are true rooms */ const double t0 = nowSeconds();
+    for (int s = 0; s < 2; s++) { const std::vector<float>& f = s ? o.out : o.h; if (f.empty()) continue; auto at = [&](int i, int j) { return rooms[size_t(j) * W + i] ? -1e9f : f[size_t(j) * W + i]; }; auto floorAt = [&](int i, int j) { return o.land[size_t(j / 3) * size_t(W / 3) + size_t(i / 3)] - 4; };
         for (int bj = 1; bj < H - 1; bj += BLOCK) for (int bi = 1; bi < W - 1; bi += BLOCK) { Piece P; P.first = uint32_t(ix.size()); const int ei = std::min(W - 1, bi + BLOCK), ej = std::min(H - 1, bj + BLOCK);
             for (int side = 0; side < 4; side++) { const int dx = side == 0 ? 1 : side == 1 ? -1 : 0, dy = side == 2 ? 1 : side == 3 ? -1 : 0; const bool alongY = side < 2; const int a0 = alongY ? bi : bj, a1 = alongY ? ei : ej, b0 = alongY ? bj : bi, b1 = alongY ? ej : ei;
                 for (int a = a0; a < a1; a++) { int from = -1; float top = 0, foot = 0; auto end = [&](int b) { if (from < 0) return; const float c = float(a + (dx + dy > 0)); vec3 p[4]; for (int k = 0; k < 4; k++) { const float t = float(k == 0 || k == 3 ? from : b), z = k < 2 ? foot : top; p[k] = alongY ? vec3{X + c, Y + t, z} : vec3{X + t, Y + c, z}; P.lo = vmin(P.lo, p[k]); P.hi = vmax(P.hi, p[k]); }

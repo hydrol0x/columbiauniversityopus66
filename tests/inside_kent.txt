@@ -1,0 +1,16 @@
+# Starr East Asian Library in Kent Hall from within (src/in_kent.cpp): name light x y z yaw pitch fov (floors: 46.98 reading room and lobby, 49.56 balconies)
+r1_window overcast 104.0 -80.0 48.45 -2 8 62
+r2_crossing overcast 100.5 -82.6 48.4 28 9 74
+r3_alcoves overcast 105.6 -83.2 48.5 48 12 74
+r4_from_balcony overcast 113.7 -76.3 51.15 -66 -16 78
+r5_vista overcast 113.0 -80.6 48.5 180 12 66
+r6_table overcast 107.3 -81.7 48.05 60 -14 50
+r7_vault overcast 98 -80.6 48.6 4 48 80
+r8_stair overcast 110.4 -79.6 48.6 72 8 60
+r9_desk overcast 87.6 -77.4 48.6 228 -2 74
+r10_gangway overcast 110.9 -73.7 51.15 198 -10 74
+l1_lobby overcast 92.9 -72.6 48.6 200 4 78
+l2_stair overcast 81.6 -73.2 48.6 190 8 76
+r11_shelves overcast 96.5 -82.3 48.5 52 6 70
+r12_sun at:0925-0930:clear 104.0 -80.0 48.45 -2 8 62
+r13_night at:1222-1900:clear 104.6 -82.9 48.4 32 10 74

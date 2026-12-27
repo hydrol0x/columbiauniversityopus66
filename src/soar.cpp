@@ -1,5 +1,6 @@
 // A red-tailed hawk that circles over campus, the cathedral and the two parks now and then on a dry day, and gulls over the Hudson. Neither ever comes near, so each is a light model whose corners carry the colours, made from the measures
 // of handbooks: red-tailed hawk 50 cm long, 1.22 m across; ring-billed gull 46 cm and 1.14 m, herring gull 60 cm and 1.4 m (the same outline, larger).
+#include "cook.h"
 #include "soar.h"
 #include "birds.h"
 #include "bvh.h"
@@ -111,3 +112,4 @@ void soarSee(Renderer& R, const Camera& cam, const vec4 pl[6]) {
     for (int f = 0; f < FORMS; f++) { const int n = to[f + 1] - to[f], c = G.first[f + 1] - G.first[f]; if (!n) continue; for (int q = 0; q < 5; q++) glVertexAttribPointer(GLuint(4 + q), 4, GL_FLOAT, 0, sizeof(Winged), (void*)(size_t(to[f]) * sizeof(Winged) + size_t(q) * 16)); glDrawArraysInstanced(GL_TRIANGLES, G.first[f], c, n); gMeter.draws++; gMeter.tris += c / 3 * n; R.stats[1]++; R.stats[2] += c / 3 * n; }
     glEnable(GL_CULL_FACE); glBindVertexArray(0);
 }
+void soarArk(Ark& a, const World& w, const Bvh& col) { if (!a.out) S.w = &w, S.col = &col; }

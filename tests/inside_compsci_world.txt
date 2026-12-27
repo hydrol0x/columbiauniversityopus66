@@ -1,0 +1,9 @@
+# Computer Science Building in its place on the campus
+w1_court overcast 90.3 170.5 47.8 200 2 74
+w2_lounge_out overcast 104.6 162.0 47.9 150 0 78
+w3_gallery_out overcast 79.2 164.5 47.9 0 0 74
+w4_corner overcast 103.9 149.4 51.6 140 2 80
+w5_terrace_door overcast 96.0 148.9 51.4 0 0 74
+w6_south_window overcast 86.0 148.3 47.9 -70 0 74
+w7_hall_sun at:0621-1700:clear 105.2 140.0 47.9 160 8 80
+w8_court_night at:1222-1900:clear 90.3 158.6 47.8 60 4 80

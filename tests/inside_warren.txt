@@ -1,0 +1,12 @@
+# William and June Warren Hall from within (src/in_warren.cpp), floor 40.67
+l1_enter overcast 150.0 -166.3 42.3 5 2 82
+l2_coffee overcast 152.6 -166.6 42.3 -58 0 78
+l3_out overcast 161.6 -161.0 42.3 212 0 80
+l4_lifts overcast 158.6 -166.0 42.3 112 2 76
+l5_counter overcast 155.0 -171.4 42.3 -50 -8 66
+k1_corridor overcast 163.6 -166.3 42.3 0 0 74
+r1_door overcast 165.0 -168.6 42.3 -50 0 84
+r2_back overcast 176.0 -176.4 43.0 168 -6 80
+r3_seat overcast 172.4 -171.0 42.3 205 -8 70
+l6_night at:1222-1900:clear 150.0 -166.3 42.3 5 2 82
+l7_sun at:0621-1700:clear 161.6 -161.0 42.3 212 0 80

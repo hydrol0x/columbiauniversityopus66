@@ -1,6 +1,12 @@
 // Cars that are modelled through and through (tools/blender/car_export.py): real lamps, cabin, brakes, gaps. vE.w names the part. uCarN: the normals of the fine body in the frame of the car (its left half; the right one is its
 // mirror image), laid on a square; uCarT: above the tyre (two of its normal, light in the grooves), below the black border of the panes with its rows of dots (alpha).
-uniform sampler2D uCarN, uCarT;
+uniform sampler2D uCarN;
+#if TIER > 1
+uniform sampler2D uCarT;
+vec4 carT(vec2 u) { return texture(uCarT, u); }
+#else
+vec4 carT(vec2 u) { return vec4(.5, .5, .85, smoothstep(1., .72, u.y)); }      // there one picture fewer is free (sixteen in all): plain tyres, and a border of the panes that fades instead of ending in dots
+#endif
 // roughness of a clear coat. Above .084 aluminium flakes lie under it: light.frag then lights the colour from where the paint looks
 const float SOLID = .070, FLAKES = .0855;
 const int A_BODY = 1, A_TYRE = 2, A_BORDER = 3, A_NET = 4, A_RIM = 5, A_STEEL = 6, A_SATIN = 7, A_BLACK = 8, A_CHROME = 9, A_CLOTH = 10, A_SOFT = 11, A_FRIT = 12, A_PLATE = 13, A_GUIDE = 14, A_AMBER = 15, A_GLOWS = 16, A_LINING = 17, A_MIRROR = 18, A_EDGE = 19;
@@ -16,7 +22,7 @@ bool keepsOut(float a) { return a <= .004 || a < ign(gl_FragCoord.xy + 5.588 * m
 bool autoPart(int part, vec3 p, vec3 n, float seed, float film, vec3 dust, bool on, bool brake, int sw, float day, float dist, inout vec3 N, inout vec3 alb, inout float rough, inout vec3 emit) {
     float px = dist * 1.4 / PIXH; vec2 wq = vec2(abs(p.y - CD[1].x) < abs(p.y - CD[1].y) ? p.y - CD[1].x : p.y - CD[1].y, p.z - CD[1].w); float r = length(wq);
     if (part == A_TYRE) {
-        vec4 t = texture(uCarT, vec2(vUV.x, vUV.y * .5)); vec3 a = dFdx(vP), b = dFdy(vP); vec2 da = dFdx(vUV), db = dFdy(vUV); float D = da.x * db.y - da.y * db.x; vec2 m = t.xy * 2. - 1.;
+        vec4 t = carT(vec2(vUV.x, vUV.y * .5)); vec3 a = dFdx(vP), b = dFdy(vP); vec2 da = dFdx(vUV), db = dFdy(vUV); float D = da.x * db.y - da.y * db.x; vec2 m = t.xy * 2. - 1.;
         if (abs(D) > 1e-14 && abs(da.x) < .4 && abs(db.x) < .4) { vec3 T = (a * db.y - b * da.y) * sign(D), B = (b * da.x - a * db.x) * sign(D); T = normalize(T - N * dot(N, T)); B = normalize(B - N * dot(N, B)); N = normalize(N * sqrt(max(.05, 1. - dot(m, m))) + T * m.x + B * m.y); }
         float g = vnoise(vec2(atan(wq.y, wq.x) * 5. + seed * 9., r * 40.)), out_ = smoothstep(.27, .315, r) * step(.6, abs(n.x)), run = smoothstep(.312, .320, r); alb = mix(vec3(.0150, .0146, .0142), vec3(.026, .025, .0235), g) * mix(.25, 1., t.z);
         alb = mix(alb, vec3(.16, .148, .130), sat(.05 + out_ * (.10 + .28 * g) + run * (.16 + .20 * g) * t.z) * (.35 + .9 * film) + .02); rough = .72; alb *= mix(1., .55, smoothstep(.1, .30, wq.y)); return false;
@@ -27,7 +33,7 @@ bool autoPart(int part, vec3 p, vec3 n, float seed, float film, vec3 dust, bool 
     if (part == A_STEEL) { if (r < .22) { float g = vnoise(p.yz * 60.), q = max(smoothstep(.088, .078, r) * (.6 + .4 * g), smoothstep(.128, .137, r) * smoothstep(.40, .65, g) * .8); alb = mix(vec3(.42, .41, .40), vec3(.10, .042, .018), q); rough = mix(.30, .7, q); } else { alb = vec3(.40, .39, .38); rough = .34; } return false; }
     if (part == A_CHROME) { alb = vec3(.80, .81, .82); rough = .10; return false; }
     if (part == A_NET) { if (keepsOut(comb(vUV))) discard; alb = mix(vec3(.013), dust, .10 * film); rough = .5; return false; }
-    if (part == A_BORDER) { vec2 u = vec2(vUV.x, .5 + .5 * clamp(vUV.y, .004, .996)); if (keepsOut(texture(uCarT, u).a)) discard; alb = vec3(.004); rough = .6; return false; }
+    if (part == A_BORDER) { vec2 u = vec2(vUV.x, .5 + .5 * clamp(vUV.y, .004, .996)); if (keepsOut(carT(u).a)) discard; alb = vec3(.004); rough = .6; return false; }
     if (part == A_FRIT) { alb = vec3(.004); rough = .55; return false; }
     if (part == A_BLACK) { alb = mix(vec3(.004), vIC.rgb * vIC.rgb * .30, .72 * smoothstep(.0032, .0105, px)); rough = .9; return false; }      // the bottom of a gap: narrower than a pixel it only dims the paint, or it would break into dots
     if (part == A_LINING) { alb = mix(vec3(.018), dust, .25 + .3 * film); rough = .95; return false; }

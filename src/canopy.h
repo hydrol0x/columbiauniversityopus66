@@ -14,5 +14,5 @@ struct Canopy {
     GLuint floor = 0; vec4 floorR;      // of the open sky over the ground, the share that the crowns leave (gtao.frag); where it lies: corner, 1 / size
     GLuint tex[2] = {0, 0};      // what the bounce needs to know: colour that the leaves add, share of the bounce that is left (bounce.frag)
 private:
-    struct Base { int nx = 0, ny = 0, nz = 0; vec3 org, cell; std::vector<uint8_t> S; } base[2]; float shown = -1; bool bare[2] = {true, true}; std::vector<float> ground[2]; const World* world = nullptr; float asked = -1; struct Made { std::vector<uint8_t> S, C, F; bool any = false; } made[2]; void work(float day); void send(Renderer& R); std::future<void> job;      // last, so that it ends before what it works on goes
+    friend struct Cook; struct Base { int nx = 0, ny = 0, nz = 0; vec3 org, cell; std::vector<uint8_t> S; } base[2]; float shown = -1; bool bare[2] = {true, true}; std::vector<float> ground[2]; const World* world = nullptr; float asked = -1; struct Made { std::vector<uint8_t> S, C, F; bool any = false; } made[2]; void work(float day); void send(Renderer& R); std::future<void> job;      // last, so that it ends before what it works on goes
 };

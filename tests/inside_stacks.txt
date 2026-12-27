@@ -1,0 +1,8 @@
+# The stacks that do not end (src/in_stacks.cpp): name light x y z(above the floor) yaw pitch fov; yaw -90 looks south
+1_door night 8.63 -234.4 1.63 -90 -3 74
+2_aisle night 7.27 -229.9 1.63 90 -4 70
+3_cross night 9.4 -237.65 1.63 6 -4 74
+4_shelf night 4.62 -233.6 1.50 196 -8 60
+6_dark night 13.6 -229.1 1.63 0 -3 70
+# with STACKAT=1,-1: a bay of books that show their pages
+5_odd night 11.62 -227.35 1.55 128 -6 62

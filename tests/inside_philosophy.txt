@@ -1,0 +1,11 @@
+# Philosophy Hall from within (src/in_philosophy.cpp): name light x y z yaw pitch fov (floor 46.27, mezzanine 50.33)
+l1_lobby overcast 101.3 -40.6 47.9 4 8 78
+l2_back overcast 113.8 -39.3 49.9 180 2 76
+l3_mezzanine overcast 104.0 -36.2 51.9 -30 -8 78
+g1_enter overcast 103.5 -30.6 47.9 62 6 80
+g2_lawn overcast 109.5 -21.0 47.9 196 4 78
+g3_counter overcast 107.0 -24.6 47.9 -62 2 72
+g4_ceiling overcast 107.0 -25.5 47.9 90 34 80
+g5_table overcast 102.9 -24.4 47.55 186 -14 56
+g6_night at:1222-1900:clear 103.5 -30.6 47.9 62 6 80
+g7_sun at:0925-1530:clear 111.0 -29.0 47.9 148 2 78

@@ -1,0 +1,14 @@
+# Engineering Terrace from within (src/in_engterrace.cpp), floor 38.72
+m1_door overcast 99.3 145.5 40.3 -20 0 82
+m2_north overcast 105.0 136.4 40.4 95 2 80
+m3_printers overcast 101.2 149.6 40.3 175 0 74
+m4_wood overcast 109.4 141.4 40.3 -25 -2 80
+m5_metal overcast 110.0 149.7 40.3 0 0 80
+m6_table overcast 103.4 139.2 40.2 235 -20 66
+m7_ceiling overcast 104.0 146.0 40.3 60 38 84
+c1_photo_corridor overcast 104.0 156.2 40.3 180 2 60
+c2_map overcast 98.4 156.0 40.3 80 4 60
+r1_253 overcast 97.8 154.0 40.3 215 -4 82
+r2_252 overcast 89.6 147.4 40.3 145 -4 82
+m8_night at:1222-1900:clear 99.3 145.5 40.3 -20 0 82
+m9_sun at:0621-1700:clear 109.0 146.0 40.3 190 -4 80

@@ -1,0 +1,9 @@
+# Barnard Hall in the campus, doors and windows included (src/in_barnardhall.cpp)
+o1_doors overcast -181.0 -1.6 43.8 152 6 76
+o2_lobby_am at:0925-1000:clear -195.6 -6.6 44.3 40 6 82
+o3_parlor_am at:0925-1000:clear -190.6 -20.4 53.8 82 4 80
+o4_james_am at:0925-1000:clear -198.0 8.4 59.3 62 6 84
+o5_lounge_pm at:0925-1530:clear -211.0 -3.4 44.3 170 2 78
+o6_window overcast -188.2 -14.6 53.9 20 0 70
+o7_parlor_night at:1222-1900:clear -188.0 -9.2 53.8 245 2 82
+o8_front_night at:1222-1900:clear -170.0 .6 43.6 180 10 80
