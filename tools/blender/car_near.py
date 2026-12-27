@@ -145,7 +145,10 @@ def own_map(P,O,size=1024,k=4):
         s,turn,off=pl[p.name]; a0=bx[p.name][0]; to=lambda f:((lambda q:q[:,::-1] if turn else q)((f-a0)*s)+off)*k; f=O[p.name][1]; T=O[p.name][0][2]; one=np.zeros((m,m),np.uint8)
         for t in to(f)[T]: cv2.fillConvexPoly(one,np.round((t-.5)*256).astype(np.int32),1,cv2.LINE_8,8)
         y,x=np.nonzero(one); q=LinearNDInterpolator(to(F[p.name]),p.N)(np.c_[x+.5,y+.5]); ok=np.isfinite(q[:,0]); n[y[ok],x[ok]]=nm(q[ok]); have[y[ok],x[ok]]=1
-    j=edt(have==0,return_distances=False,return_indices=True); n=cv2.GaussianBlur(n[j[0],j[1]],(0,0),.7*k,borderType=cv2.BORDER_REPLICATE); h=k//2; return nm(.25*(n[h-1::k,h-1::k]+n[h::k,h-1::k]+n[h-1::k,h::k]+n[h::k,h::k]).astype(float))
+    j=edt(have==0,return_distances=False,return_indices=True); n=cv2.GaussianBlur(n[j[0],j[1]],(0,0),.7*k,borderType=cv2.BORDER_REPLICATE); h=k//2; return calm(nm(.25*(n[h-1::k,h-1::k]+n[h::k,h-1::k]+n[h-1::k,h::k]+n[h::k,h::k]).astype(float)))
+def calm(n,s=1.,b=.10):
+    """creases only two dots wide are rounded by about one dot (4 mm): the card reads the map in straight lines from dot to dot, and across a sharper fold that draws teeth. b: how far the normal must turn from dot to dot"""
+    from scipy.ndimage import gaussian_filter as G; B=nm(np.stack([G(n[...,c],s) for c in range(3)],-1)); g=np.sqrt(sum(((np.roll(n,1,a)-np.roll(n,-1,a))**2).sum(-1) for a in (0,1)))/2; w=np.clip((G(g,1.)-b*.4)/(b*.6),0,1)[...,None]; return nm(n*(1-w)+B*w)
 def border_map(S,P,BORDER,size=(2048,1024)):
     """black border of the glass with its rows of dots as one picture (255: black); {panel: function from the drawing to uv}"""
     from car_fit import Pane; from PIL import Image,ImageDraw; D={p.name:p for p in P}; H,W=size[1]*2,size[0]*2; im=Image.new('L',(W,H),255); dr=ImageDraw.Draw(im); uv={}; x=0

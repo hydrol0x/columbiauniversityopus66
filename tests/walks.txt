@@ -119,7 +119,7 @@ into_the_fountain    -17.8 -71 180 8 0 2.9
 kent_lawn_steps      86.0 -56.5 270 7 0 13.1
 kent_balustrade      98.6 -65 90 6 0 3.1
 fairchild_front      50.6 128 90 16 0 28.8
-fairchild_passage    44.8 130 270 20 0 37.8
+fairchild_passage    45.9 128.2 270 20 0 37.8
 fairchild_to_wall    46.0 140 0 8 0 5.8
 noco_passage         -95.4 176 90 12 0
 noco_stair_down      -91.9 180 90 14 0

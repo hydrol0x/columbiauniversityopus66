@@ -748,7 +748,12 @@ void main() {
     float was = rough;
     vec3 dx = dFdx(N), dy = dFdy(N); float var = IS(GLASS) || IS(CURTAIN) || IS(LITROOM) ? 0. : .25 * (dot(dx, dx) + dot(dy, dy)); rough = sqrt(sqrt(sat(rough * rough * rough * rough + min(var, .18)))); 
     if (gWave != vec2(0) && was < .1) rough = was;      // drops and waves on a pane bend what it mirrors, they do not make it dull
-    if (cls > .99) { if (coat) rough = rough < .25 ? (was > .084 ? clamp(rough, .0855, .0995) : clamp(rough, .07, .0830)) : rough; else if (rough < .1) rough = IS(GLASS) || IS(CURTAIN) || IS(LITROOM) ? min(rough, .06) : .02; }      // light.frag tells a pane (.02, up to .06 with a shade drawn) from a clear coat (.085) by its roughness
+#if KIND == 3
+    bool fold = (uCar == 1 || uCar == 3) && int(vE.w * 255. + .5) == 1;      // dFdx knows only blocks of two by two: along every crease of the steel some blocks went over .25, lost their coat and stood there as a row of pale teeth. mirror.frag spreads its looks over a fold by itself
+#else
+    const bool fold = false;
+#endif
+    if (cls > .99) { if (coat) rough = rough < .25 || fold ? (was > .084 ? clamp(rough, .0855, .0995) : clamp(rough, .07, .0830)) : rough; else if (rough < .1) rough = IS(GLASS) || IS(CURTAIN) || IS(LITROOM) ? min(rough, .06) : .02; }      // light.frag tells a pane (.02, up to .06 with a shade drawn) from a clear coat (.085) by its roughness
 #if KIND == 3
     if (uCar > 0 && IS(CARGLASS) && rough < .22) rough = .05;
     bool goes = uCar > 0 && vNow.w > 0. && !(emit.g > emit.b * 6. && emit.g > emit.r * .2);      // it drives, and this is no amber lamp

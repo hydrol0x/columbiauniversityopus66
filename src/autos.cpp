@@ -2,9 +2,10 @@
 #include "render.h"
 bool packRead(const std::string& path, std::vector<uint8_t>& raw);
 void Renderer::loadAutos() {
-    const int N = 1024; std::vector<uint8_t> r; const size_t a = size_t(N) * N * 4, b = size_t(2048) * 1024 * 4; const bool ok = packRead(assetPath("assets/models/car_sedan.tex"), r) && r.size() >= a + b; if (!ok) { fprintf(stderr, "assets/models/car_sedan.tex missing: cars without their maps\n"); r.assign(a + b, 0); }
+    const int N = 1024; const size_t a = size_t(N) * N * 4, h = size_t(2048) * 512 * 4;      // of each kind the normals of its body and the border of its panes; the tyre, which they share, comes with the first
+    std::vector<uint8_t> nr(a * 2), r(h * 3); { std::vector<uint8_t> q; for (int k = 0; k < 2; k++) { const std::string f = k ? "assets/models/car_hatch.tex" : "assets/models/car_sedan.tex"; const size_t t = k ? h : h * 2; if (packRead(assetPath(f), q) && q.size() >= a + t) { memcpy(&nr[a * size_t(k)], q.data(), a); memcpy(&r[k ? h * 2 : 0], &q[a], t); } else fprintf(stderr, "%s missing: cars without their maps\n", f.c_str()); } }
     glActiveTexture(GL_TEXTURE0); auto mk = [&](GLuint& t, GLenum in, int w, int h, GLenum f, GLenum ty, const void* d, GLenum wrap, int most) { glGenTextures(1, &t); glBindTexture(GL_TEXTURE_2D, t); glTexImage2D(GL_TEXTURE_2D, 0, GLint(in), w, h, 0, f, ty, d); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, most); glGenerateMipmap(GL_TEXTURE_2D); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GLint(wrap)); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE); };
-    mk(texCarN, GL_RG16F, N, N, GL_RG, GL_HALF_FLOAT, r.data(), GL_CLAMP_TO_EDGE, 3); mk(texCarT, GL_RGBA8, 2048, 1024, GL_RGBA, GL_UNSIGNED_BYTE, r.data() + a, GL_REPEAT, 5);      // the panels lie 12 dots apart: coarser pictures would mix them
+    mk(texCarN, GL_RG16F, N, N * 2, GL_RG, GL_HALF_FLOAT, nr.data(), GL_CLAMP_TO_EDGE, 3); mk(texCarT, GL_RGBA8, 2048, 1536, GL_RGBA, GL_UNSIGNED_BYTE, r.data(), GL_REPEAT, 5);      // the panels lie 12 dots apart: coarser pictures would mix them
     pCarGlass[3] = build("gbuffer.vert", "carglass.frag", "#define INST\n#define CARPANE\n#define KIND 3\n");
 }
 // the surface shader has no leaves and no rooms on a car: their two units are free for its maps

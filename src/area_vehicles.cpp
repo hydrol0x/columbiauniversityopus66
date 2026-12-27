@@ -6,7 +6,7 @@
 #include <tuple>
 #include <unordered_map>
 float broadwayKerb(bool east, float y); bool onBroadway(float x, float y);      // area_broadway.cpp
-const Kind KIND_OF[KINDS] = {{"car_sedan", 2.44f, .93f, 1.3885f, -1.4185f, .3258f}, {"car_suv", 2.32f, .93f, 1.375f, -1.315f, .366f}, {"car_hatch", 2.15f, .90f, 1.27f, -1.33f, .330f}, {"car_taxi", 2.32f, .93f, 1.375f, -1.315f, .366f}, {"van_delivery", 2.95f, 1.03f, 1.78f, -1.52f, .345f}, {"van_shuttle", 3.0f, 1.03f, 1.78f, -1.7f, .345f}, {"bus_mta", 6.15f, 1.29f, 3.86f, -3.34f, .485f}, {"car_suvl", 2.67f, 1.02f, 1.6f, -1.48f, .41f}, {"truck_box", 3.75f, 1.15f, 1.78f, -2.02f, .345f}, {"food_truck", 3.45f, 1.12f, 2.05f, -1.85f, .39f}, {"truck_kitchen", 3.75f, 1.15f, 1.78f, -2.02f, .345f},
+const Kind KIND_OF[KINDS] = {{"car_sedan", 2.44f, .93f, 1.3885f, -1.4185f, .3258f}, {"car_suv", 2.32f, .93f, 1.375f, -1.315f, .366f}, {"car_hatch", 2.15f, .90f, 1.31f, -1.34f, .3258f}, {"car_taxi", 2.32f, .93f, 1.375f, -1.315f, .366f}, {"van_delivery", 2.95f, 1.03f, 1.78f, -1.52f, .345f}, {"van_shuttle", 3.0f, 1.03f, 1.78f, -1.7f, .345f}, {"bus_mta", 6.15f, 1.29f, 3.86f, -3.34f, .485f}, {"car_suvl", 2.67f, 1.02f, 1.6f, -1.48f, .41f}, {"truck_box", 3.75f, 1.15f, 1.78f, -2.02f, .345f}, {"food_truck", 3.45f, 1.12f, 2.05f, -1.85f, .39f}, {"truck_kitchen", 3.75f, 1.15f, 1.78f, -2.02f, .345f},
     {"car_sedan_b", 2.45f, .93f, 1.485f, -1.34f, .342f}, {"car_suv_b", 2.32f, .93f, 1.385f, -1.305f, .362f}, {"car_minivan", 2.57f, 1.0f, 1.56f, -1.50f, .355f}, {"car_pickup", 2.95f, 1.02f, 1.88f, -1.78f, .405f}, {"truck_refuse", 4.35f, 1.24f, 2.75f, -1.9f, .52f}, {"van_cargo", 2.84f, 1.0f, 1.96f, -1.47f, .365f}, {"bus_coach", 6.95f, 1.30f, 4.95f, -3.685f, .52f}, {"bus_school", 5.05f, 1.22f, 3.98f, -2.35f, .48f}, {"ebike_ride", .92f, .36f, .56f, -.54f, .30f}};
 std::vector<Spot> parkedAt;
 float driveDeck(float y);      // area_drive.cpp
@@ -21,9 +21,10 @@ bool freeAt(vec2 p, vec2 d, float hl, float gap = .45f) { for (auto& t : taken) 
 // models of one class differ by a hand's breadth in height and length
 float sizeOf(int k) { static Rng g(907); const float u = g.f(); return k == SUV || k == SUVB ? .965f + .075f * u : k == SEDAN || k == SEDANB || k == HATCH || k == SUVL ? .98f + .04f * u : 1; }
 // d: where the vehicle heads. The body follows the slope of the street: the vertex shader shears it by the two gradients stored in place of the size of a kit part
+bool offKerb(int k, vec2& p, vec2 d);
 void set(int k, vec2 p, vec2 d, Tint t, int sw = 0) {
     if (underLine(p.x, p.y)) return;
-    k = fallback(k); d = normalize(d); float yaw = std::atan2(d.y, d.x) + PI / 2; vec2 l{-d.y, d.x}; float a = K[k].hl * .58f; auto z = [&](vec2 q) { return W->streetZ(q.x, q.y); }; float zf = z(p + d * a), zb = z(p - d * a), zl = z(p + l * .72f), zr = z(p - l * .72f);
+    k = fallback(k); d = normalize(d); if (k != EBIKE && !offKerb(k, p, d)) return; float yaw = std::atan2(d.y, d.x) + PI / 2; vec2 l{-d.y, d.x}; float a = K[k].hl * .58f; auto z = [&](vec2 q) { return W->streetZ(q.x, q.y); }; float zf = z(p + d * a), zb = z(p - d * a), zl = z(p + l * .72f), zr = z(p - l * .72f);
     float sy = clampf((zb - zf) / (2 * a), -.14f, .14f), sx = clampf((zl - zr) / 1.44f, -.08f, .08f); W->put(K[k].n, {p.x, p.y, (zf + zb) * .5f}, yaw, sx, sy, t, sizeOf(k), -1, sw); { static Rng wheel(4711); const float q = wheel.f(); W->inst[size_t(W->proto(K[k].n))].back().c[3] = uint8_t(128 + int(clampf(wheel.gauss() * (q < .2f ? 60.f : 9.f), -100, 100))); } /* few leave their front wheels quite straight */ taken.push_back({p, d, K[k].hl}); if ((sw & LIGHTS) && !(sw & NOON) && std::fabs(p.x) < 420 && std::fabs(p.y) < 460) { vec2 q = p + d * (K[k].hl + 2.6f); W->lights.push_back({{q.x, q.y, z(q) + .9f}, 7.5f, {1.f, .95f, .86f}, 140, sw & DUSK ? .0135f : 0.f}); }      // the pool in front of the headlamps
     if (dump) fprintf(dump, "%s %.2f %.2f %.4f %d %d,%d,%d %.9g\n", K[k].n, p.x, p.y, yaw, sw, t.r, t.g, t.b, W->inst[size_t(W->proto(K[k].n))].back().seed);
 }
@@ -34,6 +35,20 @@ struct Kerbs {
     float hit(vec2 c, vec2 n, float far = 17) const { float best = 1e9f; int last = -1; for (float t = 0; t < far && t < best + 1; t += .5f) { int q = key(int(std::floor((c.x + n.x * t) / 4)), int(std::floor((c.y + n.y * t) / 4))); if (q == last) continue; last = q; auto it = g.find(q); if (it == g.end()) continue; for (int k : it->second) { vec2 a = at(k), e = at(k + 1) - a; float D = cross(n, e); if (std::fabs(D) < 1e-6f) continue; float s = cross(a - c, e) / D, u = cross(a - c, n) / D; if (s > .3f && u >= -.01f && u <= 1.01f) best = std::min(best, s); } } return best; }
 };
 Kerbs kerbs;
+// a kerb of the street that runs under the body, wheels on two levels
+bool astride(int k, vec2 p, vec2 d) {
+    const vec2 l{-d.y, d.x}; const float L = K[k].hl - .12f, H = K[k].hw - .08f, z = W->streetZ(p.x, p.y); const float r = L + H; int last = -1;
+    for (float x = p.x - r; x <= p.x + r + 2; x += 2) for (float y = p.y - r; y <= p.y + r + 2; y += 2) { const int q = Kerbs::key(int(std::floor(x / 4)), int(std::floor(y / 4))); if (q == last) continue; last = q; auto it = kerbs.g.find(q); if (it == kerbs.g.end()) continue;
+        for (int f : it->second) { float lo = 1e9f, hi = -1e9f, dz = 0; for (int m = 0; m < 4; m++) { const float v = W->curbFaces[size_t(f + m)].z; lo = std::min(lo, v); hi = std::max(hi, v); } dz = hi - lo; if (dz < .05f || std::fabs((lo + hi) * .5f - z) > .6f) continue;
+            const vec2 a = kerbs.at(f), b = kerbs.at(f + 1); const int n = 1 + int(length(b - a) / .2f); for (int m = 0; m <= n; m++) { const vec2 e = a + (b - a) * (float(m) / float(n)) - p; if (std::fabs(dot(e, d)) < L && std::fabs(dot(e, l)) < H) return true; } } }
+    return false;
+}
+// such a vehicle is moved sideways by as little as brings it onto the roadway; false: there is no room for it here
+bool offKerb(int k, vec2& p, vec2 d) {
+    if (!astride(k, p, d)) return true;
+    const vec2 l{-d.y, d.x}; for (float s = .1f; s < 2.6f; s += .1f) for (float g : {s, -s}) { const vec2 q = p + l * g; if (M.on(q.x, q.y) && !astride(k, q, d) && freeAt(q, d, K[k].hl)) { if (dump) fprintf(dump, "# off the kerb %s %.2f %.2f by %.1f\n", K[k].n, p.x, p.y, g); p = q; return true; } }
+    if (dump) fprintf(dump, "# no room %s %.2f %.2f\n", K[k].n, p.x, p.y); return false;
+}
 void init() {
     M.init(*W); kerbs.init(); bars.assign(M.b.size(), 0); zebras(*W, [](vec2 o, vec2 a, float hu, float hv) { for (float u = -hu; u <= hu; u += .25f) for (float v = -hv; v <= hv; v += .25f) { vec2 q = o + a * u + vec2{-a.y, a.x} * v; int i = int((q.x - M.x0) / M.st), j = int((q.y - M.y0) / M.st); if (i >= 0 && j >= 0 && i < M.w && j < M.h) bars[size_t(j) * M.w + i] = 1; } });
     auto& S = W->feat["street"]; for (size_t k = 0; k < S.size(); k++) { vec2 q{S[k][1].f(), S[k][2].f()}; const std::string& s = S[k][0].s; if (s == "hydrant") hyd.push_back(q); if (s == "busstop") stops.push_back(q); if (s == "signal") sig.push_back(q); }

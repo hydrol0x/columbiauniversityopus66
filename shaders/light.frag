@@ -9,6 +9,18 @@ layout(location = 1) out vec4 oSkin;
 #define WHO(k) (PART != 1 && who == k)
 uniform float uSkin, uShine; uniform vec4 uSkinBox;      /* how far skin is treated by scatter.frag, metres (0: not at all), and in which part of the picture, pixels; oSkin: its diffuse light by the root of its colour, and the distance; uShine: 1 for a trial that shows only what the surface of skin throws back, -1 only what comes from below it */
 uniform sampler2D uG0, uG1, uG2, uDepth, uAO, uSSR, uLights; uniform highp sampler2DArray uSM; uniform highp usampler2D uLG;
+// What this hour cannot need, known when the program is made (Renderer::lightFor)
+#ifdef OUTDOORS
+#define uIn0 vec4(0.)
+#endif
+#ifdef LAMPLESS
+#undef LAMPS
+#define LAMPS 0.
+#define uGrid vec4(0.)
+#endif
+#ifdef SUNLESS
+#define uSunCol vec4(0.)
+#endif
 #include "gi.glsl"
 // how many looks into the shadow maps: for what stands close before the sun and for what stands far away, for the edge of its shadow (and as many as that again on people), within crowns; steps of the short ray for near shadows. taa.frag evens out what fewer leave rough
 #if TIER < 1
@@ -205,7 +217,7 @@ void main() {
     // what near surfaces hide of the sky comes back as their own light (aob.gba); the wide probes know nothing of a recess a hand deep, so the bounce stands in there
     float sheen = crown ? mix(1., .30, (1. - LATE) * smoothstep(6., 30., dist)) : 1.;      /* leaves farther off shade each other, their gleam as well as their colour: left whole it lay over the summer crowns as pale grey patches */ float gold = crown ? max(1. - LATE, smoothstep(.70, 1.05, alb.r / max(alb.g, .001))) : 0.;      /* a green leaf has mostly dark leaves behind it, not open sky: under a grey sky such a crown is dark olive with black gaps (film of October 2023); yellow and red ones glow */ vec3 bn = aob.gba * g0.a; float ua = sat(1. - (1. - g0.a) * 1.); vec3 mb = max(vec3(ao), ((ao * (2.0404 * alb - .3324) + (-4.7951 * alb + .6417)) * ao + (2.7552 * alb + .6903)) * ao); if (crown) ao *= mix(mix(LEAF_IN, LEAF_IN + .05, gold), 1., ao); vec3 amb0 = haveBounce(aob) ? E * ao + bn : E * mb; float tired = crown ? LATE * smoothstep(1.30, .95, alb.r / max(alb.g, .001)) * (1. - TIRED_AIRY * sat(g2.a * 2. - 4.)) : 0.; if (crown) { float young = (1. - LATE) * smoothstep(1.05, .80, alb.r / max(alb.g, .001)); /* green crowns of summer: under a grey sky the leaf's colour was counted twice, red against green .36 where photographs have .5 to .8 */ vec3 w = min(alb + T * mix(.58, .75, gold), .86); w = mix(w, vec3(dot(w, vec3(.2126, .7152, .0722))), .55 * young); amb0 = max(amb0, E * ((ao * (2.0404 * w - .3324) + (-4.7951 * w + .6417)) * ao + (2.7552 * w + .6903)) * ao); amb0 *= mix(vec3(1.), T / max(dot(T, vec3(.2126, .7152, .0722)), 1e-4), LEAF_HUE * mix(1., .15, young) * smoothstep(1.25, .90, alb.r / max(alb.g, .001)) * (1. - .5 * tired)) * mix(1., TIRED_SHADE, tired) * mix(1., FRESH_SHADE, (1. - LATE) * smoothstep(1.15, .85, alb.r / max(alb.g, .001)) * smoothstep(.95, .75, alb.b / max(alb.g, .001))); }      /* against the light the green crowns of July stand nearly black before the halls (film: 2298, 2304, 1740) */      // leaves let through as much light as they throw back: what one takes from the next comes out again in its own colour, so the inside of a yellow crown glows where a wall would be dark (photographs of 2 and 3 November)
     if (WHO(1)) amb0 *= mix(mix(vec3(1.10, .985, .96), vec3(1.), ao), vec3(1.), deep);      // light wanders some millimetres through skin, red the farthest: it fills the creases
-    bool flake = coat && rough > .0842; if (flake) { vec3 f = normalize(N * .7 + reflect(-V, N)); amb0 = max(amb0 * .25, amb0 + (giE(g, f, seen) - E) * ao) * mix(.90, 1.14, smoothstep(-.3, .75, f.z)); }      // flakes of aluminium under the lacquer lie flat like little mirrors: the colour shines where the paint looks at the sky and is deep where it looks at the road
+    bool flake = coat && rough > .0842; if (flake) { vec3 f = normalize(N * .7 + reflect(-V, N)); amb0 = max(amb0 * .25, amb0 + (giE(g, f, seen) - E) * ao) * mix(.82, 1.14, smoothstep(-.3, .75, f.z)); } if (coat) { float nv = sat(dot(N, V)); amb0 *= (flake ? .76 : 1.) * (1. - (.04 + .96 * pow(1. - nv, 5.))); }      // flakes of aluminium under the lacquer lie flat like little mirrors: the colour shines where the paint looks at the sky and is deep where it looks at the road
     col = amb0 * alb * (WHO(2) ? 1.3 : WHO(9) ? 2. : WHO(10) ? 1.6 : 1.) /* light goes from hair to hair */ * (1. - metal) + Eb * T * (crown ? mix(LEAF_THRU, max(LEAF_THRU, .70), gold) * mix(1., TIRED_THRU, tired) * amb0 / max(E, vec3(1e-4)) : vec3(ao * .8)); if (deep > 0.) { dif = col, col = vec3(0.); if (thin > .05) dif += giE(g, -N) * sqrt(ao) * alb * through(-3.5 * log(max(thin, .02))) * (.8 * deep); /* a bright sky behind it shines through an ear too, faintly */ }
 #ifdef DBGE
     o = vec4(E, 1.); return;

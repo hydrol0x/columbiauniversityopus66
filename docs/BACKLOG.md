@@ -269,3 +269,18 @@ IN PROGRESS: Claude (main session), 25 December, branches panes60, ground-dec25,
 - Copper roofs show single darker sheets by lot (Schermerhorn, Barnard), which the films do not have so sharply.
 - The white tower near 125th Street (b_tower125.cpp) is far too bright under a grey sky (drone2 262); St. John's and Riverside's walls are blotchy from the air.
 - John Jay, Hartley and Wallach, Pulitzer: the dark openings in the copper are real (light wells and dormers, drone1 142, 150); do not close them.
+- Uris, black front roof: under a grey sky pale scaly flecks showed on it (drone2 304). The silt rim in shaders/deckroof.glsl was made fainter for that as the last step; no picture has been drawn since. Look there first.
+
+## Time on the graphics card: what is still open (27 December 2026, branch speed-7; numbers for an RTX 4000 at 2560x1600, see "Speed test" in TECHNICAL.md)
+
+- The surface shader is the largest item of every frame (3 to 4 ms of 11 to 13) and has no single heavy part: without the relief of joints and stones .1 to .2 ms less, without all that belongs to lamps, rain and snow nothing. What is left to look at are the fetches along slanting ground (16 times) and small triangles, whose pixels are worked out in fours.
+- The grey afternoon of the start has its lamps lit (`P.lamps` above zero), which costs about 1 ms of light for what little they add by day. If they were left out of the light there and only glowed themselves, the light on Broadway would be about 1 ms cheaper (tried by forcing the lamps off); the picture would change a little, so the owner has to say.
+- `light.frag`, parts that cost something: `rounded()` .3 to .4 ms, `contact()` .3, `giNear()` .3, `sunNear()` .2 (noon by the clock). Sines and cosines saved by turning one vector on and on gave nothing on this card.
+- Browsers still have the light in one program. Without lamps it would be a sixth cheaper there too, but every such program is a long wait for Microsoft's compiler: only for browsers that do not go through it.
+- Drawing the depth of all of the still world beforehand (`EARLY=2`) is .6 to 1.1 ms slower here. `EARLY=0` is the same as 1 here; on a Mac it was not measured for this: `EARLY=0 ./build/morningside --bench`.
+- College Walk, south side (sept 1888, 1894, 508): the flush stone at the mouth of the hexagons lies the length of a brick (15 to 20 cm) further back than the outer face of the lawns' kerbs; ours are in one line (`HEX_S` in tools/campus_layout.py; the paving must be laid again after it).
+- Plaza before Computer Science: in the summer film two round cream pots, about 1 m high, with clipped conical evergreens stand at the head of the steps (about (27,150) and (17,152)); both winter films lack them. Set them out from May to October only. (The jet of water in the same film is a broken sprinkler, not to be built.)
+- Fairchild, red tile panels: in life groups of three to eight tiles were replaced and stand out a shade darker or lighter (winter film of 2021, second 708); ours are all of one tone.
+- Union Seminary: the two walled terraces beside the refectory ((-204, 254) and (-181, 254), `src/b_union.cpp`, `court`) are bare sheets of bluestone: joints, a drain, traces of water. Seen only from the air and from windows.
+- Grant's Tomb: a hairline slit in the wall by the steps at (-372, 471), about 2 m up, through which the lit room shows as a dotted yellow line; only within 2 m.
+- Passage under Fairchild: the film has two small service carts parked there; there is no model of one yet.

@@ -402,8 +402,19 @@ void Renderer::drawPeople(Prog& p, const std::function<int(const PersonDraw&)>& 
 #endif
     glEnable(GL_CULL_FACE); glBindVertexArray(0);
 }
+// The part of the picture in which people can stand, pixels: a ball round every joint, seen from the eye. light.frag goes over the picture a second time for them, and as a rule it is only one's own body, out of sight below the picture.
+// The balls are far wider than the clothes on them; one's own, which is near the eye, are cut closer. Balls that hold the eye itself count for the whole picture
+void Renderer::peopleBox() {
+    float lo[2] = {1, 1}, hi[2] = {-1, -1}; const float* V = F.view.m; const float zoom[2] = {F.proj.at(0, 0), F.proj.at(1, 1)};
+    for (int k = 0; k < folk.n; k++) { const PersonDraw& d = people[size_t(k)]; const Body& B = S.cast[d.build < S.cast.size() ? d.build : 0]; const float c = std::cos(d.yaw), s = std::sin(d.yaw);
+        for (int j = 0; j < PB_BONES; j++) { if (d.noHead && j == PB_HEAD) continue; const int side = j < PB_LEFT ? -1 : (j - PB_LEFT) % (PB_RIGHT - PB_LEFT) /* 0: clavicle */; const float r = !d.noHead ? .8f : j == PB_NECK ? .17f : j < PB_SPINE3 ? .5f : side == 0 ? .22f : .37f; const float* m = d.now.m[j]; const vec3 q = B.rest[j]; const float x = m[0] * q.x + m[1] * q.y + m[2] * q.z + m[3], y = m[4] * q.x + m[5] * q.y + m[6] * q.z + m[7], z = m[8] * q.x + m[9] * q.y + m[10] * q.z + m[11];
+            const vec3 w = d.at + vec3{c * x - s * y, s * x + c * y, z} * d.height - vec3{F.cam.x, F.cam.y, F.cam.z}; const float e[2] = {V[0] * w.x + V[4] * w.y + V[8] * w.z, V[1] * w.x + V[5] * w.y + V[9] * w.z}, ahead = -(V[2] * w.x + V[6] * w.y + V[10] * w.z); if (ahead < -r) continue;
+            float a[2], b[2]; bool out = false; for (int i = 0; i < 2; i++) { const float l = std::sqrt(e[i] * e[i] + ahead * ahead); if (l <= r) { a[i] = -1; b[i] = 1; continue; } const float mid = std::atan2(e[i], ahead), wide = std::asin(r / l), most = 1.55f; if (mid - wide >= most || mid + wide <= -most) { out = true; break; } a[i] = std::tan(std::max(mid - wide, -most)) * zoom[i]; b[i] = std::tan(std::min(mid + wide, most)) * zoom[i]; if (a[i] >= 1 || b[i] <= -1) { out = true; break; } }
+            if (!out) for (int i = 0; i < 2; i++) lo[i] = std::min(lo[i], a[i]), hi[i] = std::max(hi[i], b[i]); } }
+    const int size[2] = {rw, rh}; for (int i = 0; i < 2; i++) { folk.box[i] = std::clamp(int((lo[i] * .5f + .5f) * float(size[i])) - 3, 0, size[i]); folk.box[i + 2] = std::clamp(int((hi[i] * .5f + .5f) * float(size[i])) + 4, 0, size[i]); }
+}
 void Renderer::seePeople(const Camera& cam, const vec4 pl[6]) {
-    if (!folk.n) return; glUseProgram(folk.p.id); const float k = std::tan(cam.fov * PI / 360) / .52f * gQ.people; drawPeople(folk.p, [&](const PersonDraw& d) { const vec3 c = d.at + vec3{0, 0, .95f}; for (int q = 0; q < 6; q++) if (pl[q].x * c.x + pl[q].y * c.y + pl[q].z * c.z + pl[q].w < -1.3f * length(vec3{pl[q].x, pl[q].y, pl[q].z})) return -1; const float z = length(c - cam.p) * k; return z < 4.5f ? 0 : z < 9.5f ? 1 : z < 26 ? 2 : 3; }, false); seeFaces(cam);
+    if (!folk.n) return; peopleBox(); glUseProgram(folk.p.id); const float k = std::tan(cam.fov * PI / 360) / .52f * gQ.people; drawPeople(folk.p, [&](const PersonDraw& d) { const vec3 c = d.at + vec3{0, 0, .95f}; for (int q = 0; q < 6; q++) if (pl[q].x * c.x + pl[q].y * c.y + pl[q].z * c.z + pl[q].w < -1.3f * length(vec3{pl[q].x, pl[q].y, pl[q].z})) return -1; const float z = length(c - cam.p) * k; return z < 4.5f ? 0 : z < 9.5f ? 1 : z < 26 ? 2 : 3; }, false); seeFaces(cam);
 }
 void Renderer::castPeople(const mat4& m, int map) {      // into the part of a shadow map that is being drawn; the farthest of the four maps has nothing of them
     if (!folk.n || map > (casting ? 3 : 2)) return; glUseProgram(folk.sh.id); glUniformMatrix4fv(folk.sh.u("uLVP"), 1, 0, m.m); const float r = 2.f * std::sqrt(m.m[0] * m.m[0] + m.m[4] * m.m[4] + m.m[8] * m.m[8]) + 1;

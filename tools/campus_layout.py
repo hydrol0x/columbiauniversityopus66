@@ -242,8 +242,8 @@ add("mulch", "garden", R(-28.5, 123.4, -20, 157.5).difference(Point(.27, 125.8).
 
 # ---- College Walk -----------------------------------------------------------
 add("hex", "walk", R(-125.46, -108, 124, -101.5))
-add("concrete", "walk", R(-125.46, -108.3, -117.0, -101.5)); LEAF = lambda y, s: Polygon([(-117.0, y)] + [(round(-117.0 + 2.9 * math.cos(a), 3), round(y + s * 2.45 * math.sin(a), 3)) for a in (k * math.pi / 32 for k in range(17))])      # drive crossing at the Broadway gate; within the gate the concrete ends in two arcs, as far as its leaves swing (drone1 56 to 62)
-add("concrete", "walk", unary_union([LEAF(-102.2, -1), LEAF(-107.6, 1), R(-117.0, -102.2, -114.1, -101.5), R(-117.0, -108.3, -114.1, -107.6)]))
+add("concrete", "walk", R(-125.46, -108.3, -117.0, -101.5)); GATE = lambda y: Point(-116.59, y).buffer(3.03, 32)      # drive crossing at the Broadway gate: within it the concrete goes as far as the leaves swing, two rounds about their hinges that meet in a point on the axis, with no hexagons between them (tour 30; measured on piers and leaves, hexagons begin at 2.9 to 3.2 m from the hinge)
+add("concrete", "walk", unary_union([GATE(-102.55), GATE(-107.91), R(-117.0, -108.3, -115.18, -101.5)]).intersection(R(-117.0, -108.3, -113.0, -101.5)))
 for y0, y1 in ((-121, -108.3), (-101.5, -88.9)): add("granite", "walk", R(-118.75, y0, -118.45, y1))
 CROSS = ((-49, -42.3), (41.2, 47.4), (-5.3, 4.3)); HEX_S, HEX_N = -114.6275, -94.8725      # the hexagons end in a flush granite strip, set back one brick from the outer face of the kerbs (tour 1290, 1304)
 for x0, x1 in CROSS: add("hex", "walk", R(x0, HEX_S, x1, HEX_N))
@@ -470,10 +470,14 @@ add("lawn", "garden", poly((17.9, 147.4), (18.4, 148.1), (19.5, 148.7), (21.3, 1
 add("limestone", "cepsr", poly((26.85, 149.75), (23.9, 149.8), (21.0, 150.0), (18.8, 149.9), (17.3, 149.3), (16.4, 148.7), (17.9, 147.4), (18.4, 148.1), (19.5, 148.7), (21.3, 148.9), (26.85, 148.7)))
 add("panel", "cepsr", R(-20.4, 164.3, -15.5, 165.9)); add("limestone", "cepsr", R(17.14, 159.5, 31.2, 162.6)); add("ivy", "cbed", unary_union([R(21, 161.7, 30.56, 164.4), R(27.6, 164.4, 30.56, 175.6)]))
 EGRID = R(28, 117.5, 47.6, 191).union(R(47, 128, 51.5, 174))
-EX = (34.13, 37.81, 41.41, 45.0, 48.6); EY = (128.0, 131.55, 135.1, 138.7, 142.25, 145.9, 149.5, 156.72, 160.0, 163.4, 167.0, 170.7, 174.3, 177.95, 181.6, 185.21)      # from 584, 650, 660 and 676 straightened, and the aerial
-for x in EX: add("bandx", "eng", R(bandc(x) - BW / 2, 126.4, bandc(x) + BW / 2, 185.7 if x < 40 else 168))
+EX = (34.13, 37.81, 41.20, 44.79, 48.6); EY = (128.0, 131.55, 135.1, 138.7, 142.25, 145.9, 149.5, 156.72, 160.0, 163.4, 167.0, 170.7, 174.3, 177.95, 181.6, 185.21)      # from 584, 650, 660 and 676 straightened, and the aerial
+for x in EX: add("bandx", "eng", R(bandc(x) - BW / 2, 126.4 if x < 40 else 124.95, bandc(x) + BW / 2, 185.7 if x < 40 else 168))
 for y in EY: add("bandy", "eng", R(31.2, bandc(y) - BW / 2, 52.4 if y < 172 else 37.5, bandc(y) + BW / 2))
-DRUM = Point(42.41, 170.72); add("bandr", "eng", DRUM.buffer(6.81, 48).difference(R(47.9, 160, 60, 190))); add("brick", "eng", R(41, 117, 78, 126.4))
+DRUM = Point(42.41, 170.72); add("bandr", "eng", DRUM.buffer(6.81, 48).difference(R(47.9, 160, 60, 190))); add("brick", "eng", unary_union([R(41, 117, 51.7, 123.6), R(51.7, 117, 78, 126.4)]))
+# the edge of the plaza at the passage below Fairchild: herringbone up to a row of pale slabs, a band of brick in line with the face of the pier, then at once a whole row of panels (tour 692, 696 and 700 solved together); and the
+# slabs that run along the foot of the wall under Uris's outside stair (tour 710 to 720 laid flat)
+add("bandy", "eng", R(41, 124.1, 51.7, 124.95)); add("limestone", "eng", R(41.6, 123.6, 51.7, 124.1)); add("panel", "eng", R(49.12, 124.95, 51.15, 127.45)); add("bandx", "eng", R(51.15, 124.95, 51.7, 127.45)); add("bandx", "eng", R(47.9, 124.95, 48.12, 126.4))
+add("limestone", "upper", R(44.2, 99.35, 44.8, 117.0)); add("limestone", "eng", R(44.2, 117.0, 44.8, 123.6))
 SEAL = R(34.64, 150.01, 40, 156.21).intersection(Point(35.2, 153).buffer(4.4, 32))
 add("panel", "eng", SEAL)
 add("lawn", "lawnbed", R(37.38, 146.7, 47.5, 159.42).difference(Point(36.30, 153.22).buffer(3.52, 32)))
@@ -939,7 +943,13 @@ strip(-87.11, 34.10, -85.0, 34.10, .28, 1.27, t=[148, 150, 152])      # across t
 strip(LX, -15.49, -85.6, -15.49, .18, 1.4, t=[214, 210, 200]); iron("drain", -90.2, 62.45, 17.3, .12); iron("grate", -96.2, 75.2, 7.2, 1.5); iron("grate", -74.02, 40.3, .34, 1.45)      # where the path meets the ring round the plane
 strip(-24.0, 36.95, 23.8, 36.95, 1.08, 1.5, t=[160, 155, 146])                         # flags between the beds north of Low and the brick walk; the benches stand on them (tour 394 to 398)
 for x0, x1 in CROSS: strip(x0, HEX_N, x1, HEX_N, .32, 1.27); strip(x1, HEX_S, x0, HEX_S, .32, 1.27)
-for x in (-49, -42.3, -18.1, -11.7, -5.3, 4.3, 10.7, 17.1, 41.2, 47.4): band(x, -115.34, x, -119.92)      # double band across the southern brick walk, in line with the corners of the beds (tour 1304), and every 6.4 m along the steps (sept 60; the east half mirrored)
+# Strips across the southern brick walk: along, across, along, a joint of dark metal 16 mm wide, and the same three mirrored. One in line with each corner of the hexagons, one on the axis (sept 1892), the
+# others between them every 6.4 m by the steps (sept 52, 504, 506) and every 6 m beside the hedges (tour 1304, 1306). They start behind the first two courses along the kerb (border() in src/paving.cpp); at the hexagons two more follow those (sept 1888, 1892)
+WALKX, WALKY = (-49, -42.3, -36.25, -30.2, -24.15, -18.1, -11.7, -5.3, -.5, 4.3, 10.7, 17.1, 23.1, 29.15, 35.2, 41.2, 47.4), -115.0
+for x in WALKX: y1 = -119.92 if -24 < x < 23.05 else -119.45; EDGING.append(dict(k="joint", p=[x, WALKY, x, y1], w=.016)); band(x - .008, WALKY - .2655, x - .008, y1, "sSs", at=-1); band(x + .008, WALKY - .2655, x + .008, y1, "sSs", at=1)
+for x0, x1 in CROSS:
+    q = [x for x in WALKX if x0 <= x <= x1]
+    for a, b in zip(q, q[1:]): band(a + .3325, WALKY - .2655, b - .3325, WALKY - .2655, "Ss", at=-1)
 band(-24.0, -119.86, 23.0, -119.86, "sSs", at=1)      # along the stone at the head of the steps; the round lights sit in its soldiers (sept 62)
 for x in (-25.6, -14.32, -13.50): band(x, 37.3, x, 43.4, "sSs")                    # the walk north of Low (tour 394, 402)
 for x in (-26.4, 26.35): iron("slot", x, 40.65, .12, 3.9)      # a slot drain across it at either end of the terrace (tour 402, drone2 390)
