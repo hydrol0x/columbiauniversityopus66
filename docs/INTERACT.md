@@ -16,14 +16,14 @@ The bold numbers are those of the table. The order is what we would try first wi
 - **9, 27 and 28: a seat in Butler 301.** You draw out a chair, switch on the lamp and open a book. *Two pieces of middle work and a small one; the lamp's light on the table costs more. Others see it.*
 - **17, only here: the owl in Alma Mater's robe.** Nothing tells you that it is there; you find it in the folds and lay a finger on it. *Small, once it is sculpted. Others see your hand.*
 
-Next in line: 83 (pogo stick) and 84 (a drone one flies with goggles), both wished for by one owner, 37 (bicycles for hire: the only thing here that takes friends across the map faster), 31 (piano), 22 (umbrella), 19 (bell rope, also only here), 59 (telescope). For the autumn: 7 (leaves).
+Next in line: 83 (pogo stick), 84 (a drone one flies with goggles) and 85 (a skateboard), all three wished for by one owner, 37 (bicycles for hire: the only thing here that takes friends across the map faster), 31 (piano), 22 (umbrella), 19 (bell rope, also only here), 59 (telescope). For the autumn: 7 (leaves).
 
 ## Three packets
 | Packet | In it | Work in all |
 |---|---|---|
 | 1. The way, and what friends do first | the one way for all, which is paid once; four repairs of what is wrong today (R1, R2, R3, R5, listed near the end); then 2, 3, 4, 6, 16, 79, 81 | 14 small, 3 small to middle, 2 middle |
 | 2. Something in the hand | **10 first**, then 24, 22, 8 with 50 and 80, 9 with 27 and 28, 17 | 4 small, 2 small to middle, 4 middle, and the owl to sculpt |
-| 3. The large ones, one at a time | 29, 15, 14, 37, 83, 84, in the order you like | 6 large |
+| 3. The large ones, one at a time | 29, 15, 14, 37, 83, 84, 85, in the order you like | 7 large |
 
 - We give no number of days. Nothing of this has been built yet, so it would be a guess. After packet 1 we can say.
 - Why the snowball is early: by the weather rule that all players share, the first snow falls on 7 January, and until 24 March there are 25 days on which snow falls or lies. A script worked this out from `src/campusday.cpp`; nobody has seen it in the game.
@@ -99,6 +99,7 @@ Say packets, or numbers from the table: "packet 1, then 10 and 24; 15 later; not
 | 37 | Bicycles for hire | 38 at 3 stations near the campus | take one out, ride; get off at the gates | a clunk, a green light, wind | back into a dock | large: a new way of moving | yes | 2 x 3 |
 | 83 | Pogo stick (wished for by an owner) | 1, leaning somewhere likely: by the bicycle racks or a wall of a dormitory (place still to choose) | take it, hop; push off in time to go higher, lean to steer, up and down kerbs and low steps | the spring gives and squeaks, the rubber foot thuds after the ground it lands on, both hands hold on; round holes in snow, a splash in puddles | one stumbles or gets off; it leans where one left it until 4 at night | large: a new way of moving, but simpler than 37 (no wheels, no stations); the camera follows the hop gently, strength in the settings; it must never land in the ground, a wall or a bench | yes | 2 x 3 |
 | 84 | FPV drone (wished for by an owner) | 1, in its case somewhere likely: on a table on Low Plaza or by the lawns (place still to choose) | put on the goggles, take off, fly: up, down, tilt and turn; take the goggles off to come back to oneself | the view leaves the body and shakes a little, four rotors whine higher with speed, the picture in the goggles has a slight grain; leaves and papers blow away below; one's own figure stands there with goggles on | land, or the battery is empty after some minutes; what hits a wall or a tree drops and lies there until 4 at night | large: a camera that flies by its own weight; walls, trees and wires that stop it; the city from above and at speed (roofs, far models, trees that change their step are made for people on foot: look first what shows there); more pieces to fetch online than for a walker | yes: everybody sees and hears the same one, one place and turn sent some ten times a second; it does not hover before windows or faces: it keeps 3 m from other players | 2 x 3 |
+| 85 | Skateboard (wished for by an owner) | 1 or 2, leaning by the skate park in Riverside Park or a dormitory's wall (place still to choose) | take it, step on, push; lean to steer, drag a foot to brake; a small jump over a kerb later | wheels rattle over the joints of slabs, hum on asphalt, bite on brick; the body sways, knees bend; stairs and grass stop it, and one steps off, running a few paces | leave it where one stands; back in its place at 4 at night | large: balance and rolling by the slope and the kind of ground, much of it shared with the pogo stick (83); a pose and a push for the body; faster than a runner, so more pieces to fetch | yes: board, stance and speed; it rolls round people, not into them, and slows down in a crowd | 2 x 3 |
 | 38 | Sledding on Low's steps | none yet; needs deeper snow than our 12 cm | sit on a tray, push off | hiss, bumps, a spray of snow | it runs out on the plaza | large | yes | 2 x 3; deep snow |
 
 ### Score 4 and 3: seldom passed, or a small thing
@@ -247,7 +248,7 @@ Say packets, or numbers from the table: "packet 1, then 10 and 24; 15 later; not
 |---|---|---|
 | 1 | steps of Low 2 (`src/sit.cpp`), the missing door leaves of 3 | the way itself, R1, R2, R3, R5; 3, 4, 6, 16, 79, 81 |
 | 2 | snowball 10, owl 17, the carts of 8 | 9, 22, 24, 27, 28, 50, 80, the cup and counters of 8; the messages of all |
-| 3 | tooth 29 (`src/area_revson.cpp`), washer 15 in the shaders | lifts 14, bicycles 37, pogo stick 83, drone 84; key, net and memory of the washer |
+| 3 | tooth 29 (`src/area_revson.cpp`), washer 15 in the shaders | lifts 14, bicycles 37, pogo stick 83, drone 84, skateboard 85; key, net and memory of the washer |
 | Any time after 1 | 18, 20 with R4, 55; leaves 7 (`src/aloft.cpp`) before September; footprints 11 after 15 | 19, 23, 30, 31, 59 |
 
 - Lifts, slates, rope and telescope change rooms. Bake each building once, with all its changes together: every pack stays in the history.
