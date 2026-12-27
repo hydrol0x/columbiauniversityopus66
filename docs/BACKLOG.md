@@ -183,8 +183,17 @@ IN PROGRESS: Claude (main session), 25 December, branches panes60, ground-dec25,
 ## Paving: what is still open (26 December 2026, branch paving-2)
 - Bounce light (`gi0_*`, `gi1_*`, `sun0`, `sun1`) was baked with the summer umbrellas and tables standing, so winter ground beside them is a little too dark. The bake leaves seasonal things out now (`src/bake.cpp`, `season`); the open sky has been made anew, the bounce light has not. Goes away with its next bake.
 - Sixteen ends of borders and dividers stand as "not checked" in `tools/paving_kept.json`: no film or aerial shows them (`python3 tools/ends_check.py --list`).
-- Slab faults from `tools/paving.py`: a gap of 2.3 m2 at (-328.0, 848.3), corners missed at (28.0, 157.4) and (31.2, 159.4), a scrap at (72.7, 17.7); the other 28 are scraps without area.
+- Slab faults from `tools/paving.py`: 7 left, scraps and corners missed (list: `python3 tools/paving.py assets/world`).
 - City pavements: pits are not cut into the grid of flags; driveways do not lower the kerb; metal plates are set without proof from film; the grid at (82, 466) and (-61, 464) does not follow the bend.
 - Low Library, bed west of the stairs' west bed (x -26): in September films it has a pale kerb .28 m high with a square end and a straight hedge; ours has none.
 - Stone, left over from the round of 27 December (side A unless said otherwise): Broadway kerb with a wedge near (-125, -88), one of some 164 like it; landing of Lerner's door (-55.3, -196.5); curved wall east of the chapel, gaps in its coping and a stub that comes through the end pier, near (112.8, 2.4); kerb steps of 2.7 cm at (74.9, -9.7) and 1.8 cm at (-45.3, -174); two ends of mouldings without a direction, one at (-62.9, -253.8, 86.2); thin slits in the copings of sitting walls; two hair cracks at (73.4, -186.9) and (73.4, -144.5).
 - Snow, small: along the kerbs of raised lawns, seen from near, a ragged dark strip where the deep snow ends before the stone (near (6, -100)).
+- After the plans of the whole campus (27 December, `--plain`; kerbs join by rule in `tools/campus_layout.py`, `join_kerbs`):
+  - Foot of the ramp by Journalism (-46, -121): ramp and brick lie at one height and flicker in stripes. Cause: the ground of zone `south` reaches under the stones that code lays there (`src/area_southwest.cpp`); it has to be cut out or lowered.
+  - Five slabs of dividers lie in the plane of their bed (`src/area_edging.cpp`, found by the check of stone).
+  - Amsterdam gate (114, -105): concrete still ends in a straight line; the Broadway gate has the two arcs of the swinging leaves. No film shows the inside from above.
+  - Sundial (1, -118.7): a corner is missing from the slab under the drum, in the model itself (`tools/cook_sundial.py`).
+  - Terrace of Dodge (-55 to -51, -62 to -88): patchwork of small fields; a tent covers it in every film.
+  - Amsterdam slope (116.6, -9 to 14): kerb 1.2 m inside the fence, film (tour 960) hints at the foot of the railing.
+  - Path to Earl Hall (-56.4, -43.2): kerb changes its width; one film (sept 1698) shows an even one.
+  - Path at Philosophy (55 to 85, -43.8 to -45.4): poured grey here, pebbly like the chapel path in one film (feb21 1132).

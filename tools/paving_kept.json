@@ -227,5 +227,9 @@
 [103.3, -16.8, "two beds, under bushes", "jogs", "soft", 0.16],
 [108.55, 64.2, "runs up to a house wall (aerial 2024)", "open", "", 0],
 [108.7, 8.0, "not checked", "jogs", "soft", 0.16],
-[117.9, -71.61, "not checked", "half", "", 0]
+[117.9, -71.61, "not checked", "half", "", 0],
+ [84.89, -58.85, "the kerbs stop before Kent's lowest step, where the concrete reaches out to either side (kid 1744 to 1750)", "gap", "", 0],
+ [87.22, -58.85, "the same on the other side of the steps", "gap", "", 0],
+ [47.0, -120.15, "the stone before the ramp beside John Jay: half its width runs on before the mouths of both ramps (feb21 1254)", "half", "", 0],
+ [-50.6, -187.8, "ends at the low wall round the raised bed, src/area_sitwalls.cpp (feb21 1602, 1606)", "open", "", 0]
 ]
