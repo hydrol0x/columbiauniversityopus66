@@ -86,7 +86,7 @@ bool Renderer::festoon() const { return dayForced < 0 ? preset == 3 : lightsUp(d
 void Renderer::setDay(float day) {
     F.grid.w = festoon() ? stringLight() : 0.f;      // lumens to a metre of each row of trees from their strings while these burn (light.frag, gbuffer.frag)
     if (day == dayShown) { shades(day); return; } dayShown = day; auto& W = *world; live.assign(W.protos.size(), 1);
-    for (size_t k = 0; k < W.protos.size(); k++) dayOf(k);
+    for (size_t k = 0; k < W.protos.size(); k++) dayOf(k), closeCopies(k);
     shades(day); layLitter(day);
 }
 // What the day that is shown makes of one model
@@ -103,7 +103,7 @@ void Renderer::dayOf(size_t k) {
             live[k] = any; return; }
         if (is("shrub_")) { const bool warm = day > 112 && day < 322; for (auto& r : pg[k].r) { auto b = W.inst[k].begin() + r.first; r.on = warm ? uint32_t(std::stable_partition(b, b + r.count, [](const Inst& i) { return i.ex[3] != COLD_ONLY; }) - b) : r.count; } return; }
         if (!coldTrees().empty() && (is("tree_") || is("trefar_") || is("bole_"))) { const bool warm = day > 112 && day < 322; for (auto& r : pg[k].r) { auto b = W.inst[k].begin() + r.first; if (std::any_of(b, b + r.count, [](const Inst& i) { return coldTree(i.p); })) r.on = warm ? uint32_t(std::stable_partition(b, b + r.count, [](const Inst& i) { return !coldTree(i.p); }) - b) : r.count; } return; }
-        const bool leaf = P.foliage && (is("leaf_") || is("leaffar_")), twig = (P.foliage && is("twig")) || is("shoot_"), dry = is("dry_"); if (!leaf && !twig && !dry && !twigs && !(blown && live[k])) return; const float lies = twigs ? twigsLie(day) : lain(day); auto& I = W.inst[k];
+        const bool leaf = P.foliage && (is("leaf_") || is("leaffar_")), twig = (P.foliage && is("twig")) || is("shoot_"), dry = is("dry_"); if (!leaf && !twig && !dry && !twigs && !(blown && live[k])) return; const float lies = twigs ? twigsLie(day) : lain(day); openCopies(k); auto& I = W.inst[k];
         parallelFor(int((pg[k].r.size() + 63) / 64), [&](int b) { for (size_t q = size_t(b) * 64; q < std::min(pg[k].r.size(), size_t(b + 1) * 64); q++) {
             auto& r = pg[k].r[q]; auto on = [&](Inst& i) { if (day > 112 && day < 322 && (leaf || twig) && coldTree(i.p)) return false; if (blown || twigs) return i.seed < lies; const Foliage f = foliageOn(i.ex[0], day, i.seed); if (leaf) { i.ex[1] = uint8_t(clampf(f.leaf * 255 + .5f, 0, 255)); i.ex[2] = f.turned > 0 ? uint8_t(128 + clampf(f.turned * 127 + .5f, 0, 127)) : uint8_t(clampf((1 - f.young) * 127 + .5f, 0, 127)); if (!f.turned && !f.young) i.ex[2] = 127; i.ex[3] = uint8_t(clampf(f.bloom * 255 + .5f, 0, 255)); return i.ex[1] > 3 || i.ex[3] > 3; } return twig ? f.leaf < .985f : f.leaf < .10f && !summer && (day > 335 || day < (clings(i.ex[0]) ? 85 : 25)); };
             auto a = I.begin() + r.first; r.on = uint32_t(std::stable_partition(a, a + r.count, on) - a); } });

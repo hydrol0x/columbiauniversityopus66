@@ -106,10 +106,10 @@ void nudge(World& w) {
 }
 static const float GX0 = -760, GY0 = -1320, GS = 6; static const int GW = 260, GH = 420;
 void indexGround(World& w) {      // which triangles of the ground touch each square of 6 m
-    auto& gIdx = w.gIdx; gIdx.assign(size_t(GW) * GH, {}); for (size_t k = 0; k < w.gAll.size(); k++) {
+    auto& gIdx = w.gIdx; gIdx.assign(size_t(GW) * GH, {}); std::vector<uint32_t> many(gIdx.size(), 0); for (int turn = 0; turn < 2; turn++) /* counted first: each list takes only the room it needs */ { if (turn) for (size_t q = 0; q < many.size(); q++) gIdx[q].reserve(many[q]); for (size_t k = 0; k < w.gAll.size(); k++) {
         const int id = int(k); const SurfTri t = w.gAll[k]; float x0 = std::min({t.a.x, t.b.x, t.c.x}), x1 = std::max({t.a.x, t.b.x, t.c.x}), y0 = std::min({t.a.y, t.b.y, t.c.y}), y1 = std::max({t.a.y, t.b.y, t.c.y});
-        for (int j = std::max(0, int((y0 - GY0) / GS)); j <= std::min(GH - 1, int((y1 - GY0) / GS)); j++) for (int i = std::max(0, int((x0 - GX0) / GS)); i <= std::min(GW - 1, int((x1 - GX0) / GS)); i++) gIdx[size_t(j) * GW + i].push_back(id);
-    }
+        for (int j = std::max(0, int((y0 - GY0) / GS)); j <= std::min(GH - 1, int((y1 - GY0) / GS)); j++) for (int i = std::max(0, int((x0 - GX0) / GS)); i <= std::min(GW - 1, int((x1 - GX0) / GS)); i++) if (turn) gIdx[size_t(j) * GW + i].push_back(id); else many[size_t(j) * GW + i]++;
+    } }
 }
 const std::vector<std::string>& World::leafy() { static const std::vector<std::string> k{"bedsoil" /* where nobody walks, on the whole map: people.cpp */, "brick", "courtbrick", "hex", "ivy", "lawn", "leafbed", "litter", "mulch", "paver", "plazabrick"}; return k; }
 std::vector<SurfTri> World::laid(const std::string& k) const {      // leaves are only thought of round the campus

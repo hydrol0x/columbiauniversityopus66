@@ -4,6 +4,7 @@
 #include "birds.h"
 #include "bvh.h"
 #include "people.h"
+#include "quality.h"
 #include <cstring>
 #include <map>
 namespace {
@@ -18,16 +19,19 @@ struct Squirrel {
     std::vector<Node> way, climbed /* from the ground to where it is in the tree */; float s = 0, v = 0, fast = 1, stride = .3f; Act then = LOOK; bool scared = false, nut = false; float calm = 0, flick = 0; SquirrelPose pose; BirdBones now, before; vec3 at0; bool shown = false, open0 = false; float look = 0, lookTo = 0;
 };
 struct Woods {
-    const World* w = nullptr; const Bvh* col = nullptr; std::map<int, Bvh> wood; std::vector<Tree> tree; std::vector<Squirrel> all; std::vector<int> homes; Moment m; bool fresh = true; float clock = 0; int budget = 0;
+    const World* w = nullptr; const Bvh* col = nullptr; mutable std::map<int, Bvh> wood; struct Shut { std::vector<uint8_t> d; float last = 0; bool open = false, stretch = false; int tier = 0; }; mutable std::map<int, Shut> shut; /* telephones: the bark of a kind of tree stays packed until a squirrel is at one, and is given back some seconds after (all of it: 31 MB) */ std::vector<Tree> tree; std::vector<Squirrel> all; std::vector<int> homes; Moment m; bool fresh = true; float clock = 0; int budget = 0;
     static bool lawn(int k) { return k == M_LAWN || k == M_LEAFBED; }      // litter on this campus is what lies under planted beds: one would not see them there
     static bool bark(int k) { return k == M_BARK_PLANE || k == M_BARK_ROUGH || k == M_BARK_SHAG || k == M_BARK_SMOOTH || k == M_BARK_SCALE; }
     static bool road(int k) { return k == M_ASPHALT || k == M_ROADPAINT || k == M_WATER || k == M_FWATER || k == M_GLASS || k == M_CARPAINT; }
     // ---- the surface: ground and walls, and the trees round here with all their bark
     struct Hit { vec3 p, n; float t = 1e9f; int mat = 0; bool wood = false; };
     bool atTree(vec3 p) const { for (auto& t : tree) { const float x = p.x - t.p.x, y = p.y - t.p.y; if (x * x + y * y < 1.7f) return true; } return false; }      // there a walker is stopped by plain posts that nobody sees
+    const Bvh* barkOf(int proto) const {
+        auto it = wood.find(proto); if (it == wood.end()) return nullptr; if (auto s = shut.find(proto); s != shut.end()) { s->second.last = clock; if (!s->second.open) { Ark a; a.out = false; a.tier = s->second.tier; a.stretch = s->second.stretch; a.d = s->second.d; walkArk(a, it->second, 2048.f); s->second.open = true; } } return &it->second; }
+    void shutBark() { for (auto& s : shut) if (s.second.open && clock - s.second.last > 5) wood[s.first] = Bvh(), s.second.open = false; }
     bool probe(vec3 o, vec3 d, float far, Hit& h) const {
         h.t = far; bool ok = false; Bvh::Hit q; vec3 from = o; float gone = 0; for (int k = 0; k < 4 && col->trace(from, d, far - gone, q); k++) { if (bark(int(q.id)) || (q.id == 255 && atTree(from + d * q.t))) { gone += q.t + .004f; from = o + d * gone; if (gone >= far) break; continue; } h.t = gone + q.t; h.n = q.n; h.mat = int(q.id); h.wood = false; ok = true; break; }      // the trunks a walker bumps into are coarser than those one sees
-        for (auto& t : tree) { const float x = o.x - t.p.x, y = o.y - t.p.y; if (x * x + y * y > 49 || o.z > t.p.z + 9.5f * t.scale) continue; auto it = wood.find(t.proto); if (it == wood.end()) continue; const float c = std::cos(t.yaw), s = std::sin(t.yaw), k = 1 / t.scale; const vec3 a{(x * c + y * s) * k, (-x * s + y * c) * k, (o.z - t.p.z) * k}, e{d.x * c + d.y * s, -d.x * s + d.y * c, d.z}; Bvh::Hit r; if (!it->second.trace(a, e, h.t * k, r) || r.t * t.scale >= h.t) continue; h.t = r.t * t.scale; h.n = {r.n.x * c - r.n.y * s, r.n.x * s + r.n.y * c, r.n.z}; h.wood = true; h.mat = 0; ok = true; }
+        for (auto& t : tree) { const float x = o.x - t.p.x, y = o.y - t.p.y; if (x * x + y * y > 49 || o.z > t.p.z + 9.5f * t.scale) continue; const Bvh* it = barkOf(t.proto); if (!it) continue; const float c = std::cos(t.yaw), s = std::sin(t.yaw), k = 1 / t.scale; const vec3 a{(x * c + y * s) * k, (-x * s + y * c) * k, (o.z - t.p.z) * k}, e{d.x * c + d.y * s, -d.x * s + d.y * c, d.z}; Bvh::Hit r; if (!it->trace(a, e, h.t * k, r) || r.t * t.scale >= h.t) continue; h.t = r.t * t.scale; h.n = {r.n.x * c - r.n.y * s, r.n.x * s + r.n.y * c, r.n.z}; h.wood = true; h.mat = 0; ok = true; }
         if (ok) { h.p = o + d * h.t; if (dot(h.n, d) > 0) h.n = h.n * -1.f; } return ok;
     }
     bool ground(float x, float y, float z, Hit& h) const { return probe({x, y, z + .5f}, {0, 0, -1}, 1.3f, h) && !h.wood && h.n.z > .75f; }
@@ -148,10 +152,10 @@ struct Woods {
     }
     void run(const Moment& q, vec3 eye, vec3 feet, float dt) {
         if (homes.empty()) return; const float jump = std::fabs(q.hour - m.hour); if (int(q.day) != int(m.day) || (jump > .35f && jump < 23.6f)) fresh = true; m = q; if (fresh) start(); clock += dt; budget = clock < .5f ? 99 : 2; const bool walker = feet.z > -50; std::vector<vec3> people; if (gPeople.ready() && gPeople.level()) for (auto& o : gPeople.all) if (o.on && o.d2 < 60 * 60) people.push_back(o.p);
-        const float now = about(); for (auto& b : all) {
+        shutBark(); const float now = about(); for (auto& b : all) {
             const vec3 d = b.at.p - eye; const float r = length(d); const bool want = b.u < now; if (!b.here) { b.shown = false; const vec3 h = home(b).p - eye; if (want && (clock < .5f || length(h) > 55) && budget > 0) { budget--; place(b); } if (!b.here) continue; } else if (!want && ((b.up && b.act != GO && r > 12) || r > 70)) { b.here = b.shown = false; continue; } else if (!want) b.next = std::min(b.next, 0.f);
-            if (r > 220) { b.shown = false; continue; } live(b, dt, feet, walker, people); if (r > 150) { b.shown = false; continue; }
-            const bool was = b.shown; b.before = b.now; vec3 a, n; hold(b, dt, a, n); squirrelPose(b.act == GO ? show : b.pose, a, n, b.now); const bool open = b.pose.mouth < .5f; if (!was || open != b.open0) { b.before = b.now; } if (!was) b.at0 = b.at.p; b.shown = true; BirdDraw o; o.at = b.at.p; o.at0 = b.at0; o.size = b.size; o.kind = SQUIRREL; o.plum = b.plum; o.open = open; o.now = b.now; o.before = b.before; gBirdDraws.push_back(o); b.at0 = b.at.p; b.open0 = open; }
+            if (r > (gPhone ? 150 : 220)) { b.shown = false; continue; } const bool rests = gPhone && r > 70 && b.shown; /* on a telephone three pixels: it stays as it is until one comes nearer, and its tree can stay packed */ if (!rests) live(b, dt, feet, walker, people); if (r > 150) { b.shown = false; continue; }
+            const bool was = b.shown; b.before = b.now; vec3 a, n; if (!rests) hold(b, dt, a, n), squirrelPose(b.act == GO ? show : b.pose, a, n, b.now); const bool open = b.pose.mouth < .5f; if (!was || open != b.open0) { b.before = b.now; } if (!was) b.at0 = b.at.p; b.shown = true; BirdDraw o; o.at = b.at.p; o.at0 = b.at0; o.size = b.size; o.kind = SQUIRREL; o.plum = b.plum; o.open = open; o.now = b.now; o.before = b.before; gBirdDraws.push_back(o); b.at0 = b.at.p; b.open0 = open; }
     }
 } W;
 }
@@ -163,4 +167,5 @@ void squirrelShow(const char* pose, float t, SquirrelPose& p, vec3& ahead, vec3&
     static const char* A[] = {"go", "stand", "forage", "sit", "alert", "cling", "rest"}; if (!strcmp(pose, "model")) return; Act a = LOOK; for (int k = 0; k < 7; k++) if (!strcmp(pose, A[k])) a = Act(k); (void)ahead; (void)up; p = Woods::still(a, a == SIT, false);
     if (a == GO) { Squirrel b; b.act = GO; b.at.n = {0, 0, 1}; b.at.d = {1, 0, 0}; const float hop = t < 1 ? .32f : .66f; for (int k = 0; k <= 60; k++) b.way.push_back({{k * .066f, 0, 0}, {0, 0, 1}, k * .066f}); b.stride = hop; b.s = hop * (2 + t - std::floor(t)); b.at = Woods::along(b.way, b.s); b.plum = 0; static Woods q; static Bvh none; q.col = &none; vec3 x, y; q.hold(b, 1 / 60.f, x, y); p = q.show; }
 }
-void squirrelsArk(Ark& a, const World& w, const Bvh& col) { std::vector<int> kinds; for (auto& q : W.wood) kinds.push_back(q.first); a(kinds, W.tree, W.homes); for (int k : kinds) walkArk(a, W.wood[k], a.tier > 2 ? 0 : 2048.f); if (!a.out) W.w = &w, W.col = &col; }
+void squirrelsArk(Ark& a, const World& w, const Bvh& col) { std::vector<int> kinds; for (auto& q : W.wood) kinds.push_back(q.first); a(kinds, W.tree, W.homes); for (int k : kinds) { if (a.out || !gPhone || a.tier > 2) { walkArk(a, W.wood[k], a.tier > 2 ? 0 : 2048.f); continue; }
+        const size_t from = a.at; Bvh once; walkArk(a, once, 2048.f); W.wood[k]; auto& s = W.shut[k]; s = {}; if (!a.good) return; s.d.assign(a.d.begin() + std::ptrdiff_t(from), a.d.begin() + std::ptrdiff_t(a.at)); s.stretch = a.stretch; s.tier = a.tier; static double all = 0, packed = 0; all += double(once.bytes()) * 1e-6; packed += double(s.d.size()) * 1e-6; if (getenv("SMALLTELL")) fprintf(stderr, "bark: kind %d, %.1f MB open, %.1f packed so far\n", k, all, packed); } if (!a.out) W.w = &w, W.col = &col; }
