@@ -16,7 +16,7 @@ pre{margin:0;padding:12px;background:#152733;font:13px/1.5 ui-monospace,Menlo,mo
 <h1 id="head">Test this telephone</h1><p id="words"></p>
 <div id="big" hidden></div><div class="bar" id="bar" hidden><i></i></div>
 <dl id="list" hidden></dl>
-<button id="go" type="button"></button><button id="again" class="plain" type="button" hidden>Test again</button>
+<button id="go" type="button"></button><button id="on" class="plain" type="button" hidden>Go on to the campus</button><button id="again" class="plain" type="button" hidden>Test again</button>
 <pre id="text" hidden></pre><p class="dim" id="small"></p>
 </main>
 <script>
@@ -85,14 +85,14 @@ async function part(name) {
 // ---- the page
 const NAME = { both: 'Campus and graphics together', card: 'Graphics alone', page: 'Page alone' }, gb = v => v >= 1000 ? `${(v / 1024).toFixed(1)} GB` : `${v} MB`, sum = (p, r) => p === 'page' ? r.page : p === 'card' ? r.card : r.page + r.card, whole = r => /held|time/.test(r.why);
 function show(name, mb, most, f) { const k = PARTS.indexOf(name); $('big').textContent = `${mb} MB`; $('bar').firstElementChild.style.transform = `scaleX(${(k + (f ?? (name === 'both' ? .15 + .85 * mb / most : mb / most))) / 3})`; $('words').textContent = `Part ${k + 1} of 3. Please keep this page in front.`; }
-function screenOf(o) { $('head').textContent = o.head; $('words').textContent = o.words || ''; $('small').textContent = o.small || ''; $('go').hidden = !o.go; if (o.go) { $('go').textContent = o.go; $('go').onclick = o.act; } $('big').hidden = $('bar').hidden = !o.busy; $('list').hidden = $('text').hidden = $('again').hidden = !o.done; }
+function screenOf(o) { $('head').textContent = o.head; $('words').textContent = o.words || ''; $('small').textContent = o.small || ''; $('go').hidden = !o.go; if (o.go) { $('go').textContent = o.go; $('go').onclick = o.act; } $('big').hidden = $('bar').hidden = !o.busy; $('list').hidden = $('text').hidden = $('again').hidden = !o.done; $('on').hidden = !(o.done && ask.has('campus')); }
 function asText() {
   const i = state.info || {}, q = v => v?.length ? v.slice().sort((a, b) => a - b) : [], mid = v => q(v)[v.length >> 1]; const L = ['Morningside telephone test, form 1', state.kind, `screen ${state.screen}, a picture every ${state.beat ?? '?'} ms, ${state.cores ?? '?'} cores${state.ram ? `, says ${state.ram} GB` : ''}`, `graphics ${i.gpu ?? 'unknown'}`];
   for (const p of PARTS) { const r = state.parts[p]; if (!r) { L.push(`${p}: not done`); continue; } L.push(`${p}: page ${r.page} MB, card ${r.card} MB; ${r.why}${r.ms?.length ? `; step ${mid(r.ms)} ms, longest ${q(r.ms).pop()}` : ''}`); if (r.grow?.length) L.push(`  growing, ms: ${r.grow.join(' ')}`); }
   if (i.gpu) L.push(`has ${i.has.join(', ')}`, `lacks ${i.lacks.join(', ') || 'nothing'}`, `draws into ${i.draws.join(', ')}${i.not.length ? `; not into ${i.not.join(', ')}` : ''}`, `limits ${i.size} wide, ${i.layers} layers, ${i.units} pictures, ${i.uniforms} uniforms, ${i.block} block`); return L.join('\n');
 }
 function finish() {
-  state.on = null; state.run = false; save(); const all = PARTS.every(p => state.parts[p]); screenOf({ head: 'Done, thank you', words: 'Copy the result and send it to whoever gave you this page. Please add which telephone it is.', go: 'Copy the result', act: copy, done: true, small: 'Nothing has been sent. The result holds only what you can read here.' }); $('go').dataset.done = all;
+  state.on = null; state.run = false; save(); const all = PARTS.every(p => state.parts[p]); screenOf({ head: 'Done, thank you', words: 'Copy the result and send it to whoever gave you this page. Please add which telephone it is.' + (ask.has('campus') ? ' Then go on to the campus.' : ''), go: 'Copy the result', act: copy, done: true, small: 'Nothing has been sent. The result holds only what you can read here.' }); $('go').dataset.done = all;
   $('list').replaceChildren(...PARTS.flatMap(p => { const r = state.parts[p]; if (!r) return []; const a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = NAME[p]; b.textContent = (whole(r) ? 'over ' : '') + gb(sum(p, r)); return [a, b]; })); $('text').textContent = asText();
 }
 async function copy() { const t = $('text').textContent; let ok = false; try { await navigator.clipboard.writeText(t); ok = true; } catch { const s = getSelection(), r = document.createRange(); r.selectNodeContents($('text')); s.removeAllRanges(); s.addRange(r); try { ok = document.execCommand('copy'); } catch { /* then by hand: it is marked */ } } $('go').textContent = ok ? 'Copied' : 'Hold the text below to copy it'; setTimeout(() => $('go').textContent = 'Copy the result', 2500); }
@@ -104,6 +104,7 @@ async function begin(first) {
 }
 let leaving = false; const away = () => { if (state?.on && !leaving) { stop = true; state.on.away = true; save(); } };
 document.addEventListener('visibilitychange', () => { if (document.hidden) away(); else if (stop) location.reload(); }); addEventListener('pagehide', away); addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
+$('on').onclick = () => { leaving = true; location.assign('./'); };      // ?campus: the page lies beside a trial of the campus (tools/publish.py --over), and leads there afterwards
 $('again').onclick = () => { localStorage.removeItem(KEY); leaving = true; location.reload(); };
 
 state = read(); const ended = state?.on;
