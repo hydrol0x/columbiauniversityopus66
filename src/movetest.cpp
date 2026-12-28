@@ -58,7 +58,7 @@ int moveTest(World& w) {
     return bad;
 }
 int cameraTest(Player& P) {
-    struct { float x, y, yaw; } S[] = {{-114, -104.7f, 0}, {-.5f, -84, 90}, {7, -58, 118}, {-.5f, -122, 270}, {47, 2, -4}, {9, 40, 110}, {30, 26, 18}, {78, -168, -120}, {150, -22, -140}, {-148, -96, -28}, {-158, -6, 160}, {128, -92, 100}, {41, 0, 0}, {-41.4f, 10, 90}, {-88, 40, 180}, {87, -40, 0}, {-46.6f, -124, 270}, {96, -14.7f, 0}, {146.2f, -76, 90}};
+    struct { float x, y, yaw; } S[] = {{-114, -104.7f, 0}, {-.5f, -84, 90}, {7, -58, 118}, {-.5f, -122, 270}, {47, 2, -4}, {9, 40, 110}, {30, 26, 18}, {78, -168, -120}, {150, -22, -140}, {-148, -96, -28}, {-158, -6, 160}, {128, -92, 100}, {41, 0, 0}, {-41.4f, 10, 90}, {-88, 40, 180}, {88.4f, -40, 0} /* a step before the Thinker, not against his plinth */, {-46.6f, -124, 270}, {96, -14.7f, 0}, {146.2f, -76, 90}};
     int frames = 0, through = 0, close = 0, jumps = 0, far = 0; double metres = 0; vec3 worst; Rng g(3); const float D = 1 / 60.f, near = .15f; Camera c; c.fov = 62;
     for (auto& s : S) { P.set = {}; P.set.third = true; P.teleport(s.x, s.y, s.yaw); Intent in; in.ahead = 1; in.yaw = s.yaw * PI / 180; float turn = 0, spin = 0; float camWas = 0; for (int k = 0; k < 60 * 40; k++) {
             if ((turn -= D) < 0) { turn = g.range(.5f, 3); spin = g.range(-1.6f, 1.6f); in.fast = g.f() < .4f; in.pitch = g.range(-.7f, .5f); } in.yaw += spin * D; P.update(in, D); c.yaw = in.yaw; c.pitch = in.pitch; P.look(c, D); if (k < 30) { camWas = P.s.camera; continue; }

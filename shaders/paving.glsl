@@ -76,7 +76,7 @@ void brickArea(vec2 p, bool deck, vec3 mean, float j, inout vec3 alb) {
     k = mix(k, vec3(1.05, 1.11, 1.17), zoneOf(p, vec4(-120., -46., -106., 60.))); k = mix(k, vec3(1.06, 1.03, 1.05), zoneOf(p, vec4(-120., 66., -265., -142.))); k = mix(k, vec3(.69, .87, 1.11), zoneOf(p, vec4(-120., -66., -166., -138.))); k = mix(k, vec3(.95, .80, .84), low);
     float south = smoothstep(3.0, 2.6, abs(p.y + 117.6)) * smoothstep(58., 52., abs(p.x + .8)); alb = mix(alb, mean, south * mix(.60, .34, j)); k *= mix(vec3(1.), vec3(1.07, .80, .75), south);      // the walk at the head of the steps to South Lawn: one even orange red, hardly a dark brick (sept 504 to 510, 1884 to 1896)
     if (up > 0.) {      // joints pinkish from the dust of the bricks, about every third stretch of a hand's length filled with it (film 1776, 570)
-        float s = smoothstep(.36, .60, vnoise(p * .37 + 5.) * .35 + vnoise(p * 1.9) * .25 + vnoise(p * 9.7) * .40); alb = mix(alb, mean, .74 * up * (1. - j)); alb = mix(alb, mix(mean * 1.12, vec3(.27, .215, .200), .22 + .78 * s), .88 * up * j);
+        float s = smoothstep(.36, .60, vnoise(p * .37 + 5.) * .35 + vnoise(p * 1.9) * .25 + vnoise(p * 9.7) * .40); alb = mix(alb, mean, .84 * up * (1. - j)); alb = mix(alb, mix(mean * 1.08, vec3(.250, .152, .146), .15 + .85 * s), .88 * up * j);
     } alb *= k;
 }
 bool gBorder = false;      // the brick belongs to the courses along a kerb

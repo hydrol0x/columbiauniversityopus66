@@ -363,7 +363,7 @@ route buell_out  58.07 -27.4 46.74  58.07 -20.8 46.4  90:6.6
 route buell_east  58.8 -27.4 46.74  63.6 -27.4 46.74  0:4.8
 route buell_ross  59.35 -27.4 46.74  59.35 -32.6 46.74  270:5.2
 route buell_south_door  58.1 -46 46.62  58.1 -41 46.74  90:5
-route buell_south_out  58.1 -41 46.74  58.1 -46 46.62  270:5
+route buell_south_out  58.1 -41 46.74  54.2 -44.8 46.22  270:3.8 180:3.9      # out, then along the path: straight on stands the kerb of the hedge
 route buell_stair  55.33 -25.3 46.74  63.4 -27.4 51.05  270:4.3 0:1.18 90:5 0:3 270:2.8 0:3.9
 route buell_stair_down  63.4 -27.4 51.05  55.33 -25.3 46.74  180:3.9 90:2.8 180:3 270:5 180:1.18 90:4.3
 route buell_dining  64.1 -36 51.05  64.1 -38.4 51.05  270:2.4
@@ -593,3 +593,12 @@ route milbank_glass_down  -196.85 187.4 59.60  -194.5 188.6 54.55  270:6.4 180:1
 route milbank_desert  -196.9 187.45 59.60  -205.0 187.45 59.60  180:8.1
 route milbank_cool  -196.0 187.45 59.60  -185.4 185.0 59.60  0:10.6 270:2.4
 route warren_in  147.3 -166.35 40.67  150.9 -166.35 40.67  0:3.6
+# the upper floors by their other ways, and down again, for the cooked worlds (--cooked DIR --walk): Butler's east stair, Lerner, Uris, the Northwest Corner
+route butler_east_up  -0.37 -208.6 41.18  -0.37 -219 47.90  270:15.3 0:9.75 270:5.5 180:9.75 90:10.4
+route butler_east_down  -0.37 -219 47.90  -0.37 -208.6 41.18  270:10.4 0:9.75 90:5.5 180:9.75 90:15.3
+route lerner_stair3_down  -99.3 -206.9 53.0  -74.4 -206.6 47.85  0:13.6 90:3.25 0:11.3 270:2.95 0:1.2
+route lerner_stair2_down  -99.3 -206.9 49.35  -74.4 -206.6 44.2  0:13.6 90:3.25 0:11.3 270:2.95 0:1.2
+route uris_stair_down  19.2 123.6 51.35  19.75 114.6 47.77  270:9.0
+route uris_floor2_down  13.4 84.0 51.55  8.2 84.0 47.77  90:5.4 180:2.6 270:5.4 180:2.6
+route noco_down  -104.7 196.6 39.90  -109.8 201 36.2  270:10.6 180:5.1 90:15
+route noco_upper_down  -106.7 150.0 53.75  -109.3 149.0 47.05  270:8.8 180:2.6 90:4.8 0:2.6 270:4.8 180:2.6 90:7.8

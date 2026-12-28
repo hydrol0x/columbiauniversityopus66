@@ -11,7 +11,7 @@ int picture(); void picture(int k);                        // 0 action camera, 1
 bool out(); bool free(); void start(const Player& me, float yaw, int kind); void end();      // out: it is in the air or lies somewhere, and one looks through it
 void turn(float dx, float dy);                            // the mouse, radians
 void step(const Player& me, const Stick& s, bool lift /* E: set it on its feet again, or take it up */, float dt);      // flies in steps of 1/480 s
-void look(Camera& c); void trouble(float& shake, float& weak);      // how much its camera trembles, how weak the radio is
+void look(Camera& c); void trouble(float& shake, float& weak, bool& still, float dt);      // how much its camera trembles, how weak the radio is, whether no new picture arrives at all
  const Craft& craft();
 void show();                                              // puts it into gear::gGear
 void draw(std::vector<float>& v, int w, int h, panel::Text text);      // the display over its picture

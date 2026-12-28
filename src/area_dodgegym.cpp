@@ -275,8 +275,8 @@ void ground(World& w) {
     for (int k = 0; k < 3; k++) w.put("trash_campus", {-52.42f + .02f * k, 114.35f + .78f * k, ZF}, PI / 2 + .3f * k);
 }
 void tubs(World& w) {      // two cream tubs with loose dark shrubs at the jambs (kid 820), in the warm half of the year
-    Proto t; t.name = "dg_tub"; t.nlod = 2; t.dist[0] = 18; t.dist[1] = 140; t.radius = .5f; t.fair = true; for (int l = 0; l < 2; l++) { MeshBuilder b; b.tint = {214, 209, 194}; b.lathe({{.205f, 0}, {.225f, .02f}, {.285f, .34f}, {.288f, .37f}, {.292f, .375f}, {.315f, .46f}, {.345f, .465f}, {.352f, .50f}, {.345f, .54f}, {.315f, .545f}, {.300f, .50f}}, l ? 14 : 32, {0, 0, 0}, M_SASH); b.tint = {58, 46, 36}; b.lathe({{.305f, 0}, {0, .015f}}, l ? 10 : 24, {0, 0, .50f}, M_SOIL); t.lod[l].v = b.v; t.lod[l].i = b.i; } w.addProto(std::move(t));
-    for (vec2 q : {vec2{-52.40f, 118.02f}, vec2{-49.72f, 118.02f}}) { w.put("dg_tub", {q.x, q.y, ZF}, q.x); plant(w, "fair:laurel", q.x, q.y, .56f, .92f, {176, 206, 160}, ZF + .44f); plant(w, "fair:laurel", q.x + .05f, q.y - .07f, .40f, 1.12f, {150, 186, 140}, ZF + .44f); }
+    Proto t; t.name = "dg_tub_warm"; t.nlod = 2; t.dist[0] = 18; t.dist[1] = 140; t.radius = .5f; for (int l = 0; l < 2; l++) { MeshBuilder b; b.tint = {214, 209, 194}; b.lathe({{.205f, 0}, {.225f, .02f}, {.285f, .34f}, {.288f, .37f}, {.292f, .375f}, {.315f, .46f}, {.345f, .465f}, {.352f, .50f}, {.345f, .54f}, {.315f, .545f}, {.300f, .50f}}, l ? 14 : 32, {0, 0, 0}, M_SASH); b.tint = {58, 46, 36}; b.lathe({{.305f, 0}, {0, .015f}}, l ? 10 : 24, {0, 0, .50f}, M_SOIL); t.lod[l].v = b.v; t.lod[l].i = b.i; } w.addProto(std::move(t));
+    for (vec2 q : {vec2{-52.40f, 118.02f}, vec2{-49.72f, 118.02f}}) { w.put("dg_tub_warm", {q.x, q.y, ZF}, q.x); plant(w, "fair:laurel", q.x, q.y, .56f, .92f, {176, 206, 160}, ZF + .44f); plant(w, "fair:laurel", q.x + .05f, q.y - .07f, .40f, 1.12f, {150, 186, 140}, ZF + .44f); }
 }
 void build(World& w) { stair(w); westWalls(w); eastWalls(w); portal(w); doors(w); lobby(w); ground(w); tubs(w); }
 Own reg({}, build);

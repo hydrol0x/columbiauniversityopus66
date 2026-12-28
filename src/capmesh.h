@@ -2,8 +2,10 @@
 // What the meshes of assets/person/cast.bin are given when they are read (personRead() in person.cpp), so that the 22 MB need not be made again.
 #include "core.h"
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstring>
+#include <map>
 #include <vector>
 
 // Bare legs and tights end above the ankle, and the shoes begin two to four centimetres lower: whoever wore shorts had a slit there through which the paving showed. The lowest ring goes down into the shoe, a little narrower, and moves with the foot.
@@ -16,6 +18,16 @@ template <class C> void intoTheShoe(C* v, size_t n, int footL, int footR) {
 // The skin of neck and shoulders lies just under a shirt, and came through it at the shoulder of a lifted arm: beside the neck it lies deeper.
 template <class C> void underTheShirt(C* v, size_t n) {
     for (size_t k = 0; k < n; k++) { const float y = std::fabs(v[k].p[1]), z = v[k].p[2]; if (z < 1.20f || z > 1.50f) continue; const float w = .016f * smoothstep(.075f, .110f, y); const auto s = [&](int b) { return float(int(v[k].n >> b << 22) >> 22) / 511.f; }; v[k].p[0] -= s(0) * w; v[k].p[1] -= s(10) * w; v[k].p[2] -= s(20) * w; }
+}
+
+// A bare arm ends in a torn edge under a shirt without sleeves, and where that edge fell short of the armhole one looked into the hollow arm: black nicks at the back of the shoulder. Every open edge up there goes on for five centimetres under the shirt, towards the shoulder and a little inwards.
+template <class C> void underTheArmhole(std::vector<C>& v, size_t base, std::vector<uint32_t>& idx, size_t first) {
+    std::map<std::array<int, 3>, uint32_t> at; const auto one = [&](uint32_t k) { std::array<int, 3> q; for (int e = 0; e < 3; e++) q[size_t(e)] = int(std::lround(v[k].p[e] * 4000)); return at.emplace(q, k).first->second; };
+    std::map<std::pair<uint32_t, uint32_t>, int> seen; struct Edge { uint32_t a, b, x, y; }; std::vector<Edge> all; float cx = 0, m = 0;
+    for (size_t j = first; j + 2 < idx.size(); j += 3) { uint32_t w[3]; for (size_t e = 0; e < 3; e++) w[e] = one(idx[j + e]); if (w[0] == w[1] || w[1] == w[2] || w[0] == w[2]) continue; for (size_t e = 0; e < 3; e++) { const size_t f = (e + 1) % 3; seen[std::minmax(w[e], w[f])]++; all.push_back({idx[j + e], idx[j + f], w[e], w[f]}); } }
+    for (size_t k = base; k < v.size(); k++) if (v[k].p[2] > 1.25f) cx += v[k].p[0], m += 1; if (m < 1) return; cx /= m;
+    std::map<uint32_t, uint32_t> on; const auto go = [&](uint32_t k, uint32_t w) { if (const auto it = on.find(w); it != on.end()) return it->second; C c = v[k]; const auto s = [&](int b) { return float(int(c.n >> b << 22) >> 22) / 511.f; }; const vec3 n{s(0), s(10), s(20)}, p{c.p[0], c.p[1], c.p[2]}; vec3 d = vec3{cx, p.y > 0 ? .125f : -.125f, 1.405f} - p; d = d - n * dot(d, n); const float l = std::max(length(d), 1e-6f); const vec3 q = p + d * (std::min(.05f, l) / l) - n * .0175f; c.p[0] = q.x; c.p[1] = q.y; c.p[2] = q.z; const uint32_t r = uint32_t(v.size()); v.push_back(c); on[w] = r; return r; };
+    for (const Edge& e : all) if (seen[std::minmax(e.x, e.y)] == 1 && v[e.a].p[2] > 1.16f && v[e.b].p[2] > 1.16f) { const uint32_t x = go(e.a, e.x), y = go(e.b, e.y); for (uint32_t k : {e.b, e.a, x, e.b, x, y}) idx.push_back(k); }
 }
 
 // The two coarser meshes of somebody were made thinner piece by piece, and what lies under a shirt came through it there: trousers at the waist as dark patches, skin at the nape. Nobody sees it, so it goes; what is left below the hem is narrower and ends there.

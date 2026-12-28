@@ -29,6 +29,9 @@ void main() {
         if (P.z > 1.625) P.x = .012 + (P.x + ahead - .012) * 1.05;
         else { vec2 c = vec2(texelFetch(uBones, ivec2(273, row), 0).w, 0.), d = P.xy - c; float base = texelFetch(uBones, ivec2(274, row), 0).w, r = max(length(d), .001), back = .5 - .5 * d.x / r; P = mix(P, vec3(vec2(-.018, 0.) + d / r * (r - mix(.002, .016, back)), P.z - .022 * back), smoothstep(base - .10, base - .055, P.z)); }      // the ring only, not the end that hangs down
     } }
+#ifdef SHADOW
+    if (aX.y == 9. || aX.y == 1.) P -= aN.xyz * .0025; else if (aX.y == 4. || aX.y == 5. || aX.y > 9.5) P -= aN.xyz * .005;      // who throws the shadow is a little slimmer than who is seen: the coarser mesh would shade the finer one's own skin and shirt in torn patches
+#endif
     vec3 at = texelFetch(uBones, ivec2(264, row), 0).xyz; vec4 p = vec4(P, 1.); float tint = gilet && aX.y == 10. ? 8. : aX.w, face = 0.; vec3 lean = vec3(0.);
     if (tint > 15.5) {      // head, eyes, brows
         tint -= 16.; face = texelFetch(uBones, ivec2(266, row), 0).w;
@@ -37,7 +40,7 @@ void main() {
 #ifndef SHADOW
     p.z = min(p.z, texelFetch(uBones, ivec2(265, row), 0).x);      // through its own eyes a person sees no collar: it is folded away under the camera
 #endif
-    vec3 w = at + vec3(dot(A, p), dot(B, p), dot(C, p)); vK = aX.xy; float worn = 0.; if (aX.y == 4. || aX.y > 9.5) { int s = int(texelFetch(uBones, ivec2(265, row), 0).w + .5); worn = float(aX.y == 4. ? s >> 8 & 1 : aX.y == 10. ? s & 15 : aX.y == 12. ? s >> 14 & 3 : s >> 4 & 15); if (aX.y < 11.5) vK.x += worn; } if (aX.y == 5. && aX.w == 2.) worn = float(cloth >> 16 & 3); vUV = vec3(aUV, aX.z / 255.);
+    vec3 w = at + vec3(dot(A, p), dot(B, p), dot(C, p)); vK = aX.xy; float worn = 0.; if (aX.y == 4. || aX.y > 9.5) { int s = int(texelFetch(uBones, ivec2(265, row), 0).w + .5); worn = float(aX.y == 4. ? s >> 8 & 1 : aX.y == 10. ? s & 15 : aX.y == 12. ? s >> 14 & 3 : s >> 4 & 15); if (aX.y < 11.5) vK.x += worn; if (aX.y == 10. && (s >> 19 & 1) == 1) worn = 9.; /* a striped T-shirt */ } if (aX.y == 5. && aX.w == 2.) worn = float(cloth >> 16 & 3); vUV = vec3(aUV, aX.z / 255.);
 #ifdef SHADOW
     gl_Position = uLVP * vec4(w, 1.);
 #else

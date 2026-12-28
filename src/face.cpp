@@ -71,6 +71,7 @@ void Renderer::loadFaces() {
     glGenVertexArrays(1, &FC.vao); glBindVertexArray(FC.vao); GLuint b[2]; glGenBuffers(2, b); glBindBuffer(GL_ARRAY_BUFFER, b[0]); glBufferData(GL_ARRAY_BUFFER, GLsizeiptr(v.size() * sizeof(Corner)), v.data(), GL_STATIC_DRAW); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, b[1]); glBufferData(GL_ELEMENT_ARRAY_BUFFER, GLsizeiptr(i.size() * 4), i.data(), GL_STATIC_DRAW);
     const auto at = [](GLuint k, int n, GLenum t, bool nm, size_t o) { glEnableVertexAttribArray(k); glVertexAttribPointer(k, n, t, nm, sizeof(Corner), (void*)o); }; at(0, 3, GL_FLOAT, 0, 0); at(1, 4, GL_INT_2_10_10_10_REV, 1, 12); at(2, 4, GL_INT_2_10_10_10_REV, 1, 16); at(3, 2, GL_UNSIGNED_SHORT, 1, 20); at(4, 4, GL_UNSIGNED_BYTE, 0, 24); at(5, 4, GL_UNSIGNED_BYTE, 1, 28); at(6, 4, GL_UNSIGNED_BYTE, 0, 32); glBindVertexArray(0); FC.ok = true;
 }
+Renderer::Prog* Renderer::faceProgram() { return FC.ok ? &FC.p : nullptr; }
 // range: which of the three meshes, and four times that of the hair, -1 not at all; a head at a time, there are few with one of their own
 void Renderer::drawFaces(Prog& p, const std::function<int(const PersonDraw&)>& range, bool shadow) {
     bool any = false; for (int k = 0; k < folk.n && !any; k++) any = people[size_t(k)].face && range(people[size_t(k)]) >= 0; if (!any || !FC.ok) return; folk.seen |= !shadow;
