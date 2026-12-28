@@ -46,12 +46,12 @@ static void relayDrive() {
     relay("rp_granite", "rp_hex", {{-410, 380}, {-335, 380}, {-335, 430}, {-410, 430}});      // round the plaza of Grant's Tomb lie the blocks of the walks, not one smooth sheet of stone (orthophoto)
 }
 // for the files that build a place inside the park with ground of their own (b_grant.cpp): take a convex polygon out of everything that is there, and lay triangles of one of our surfaces
-void riversideCut(World& w, const std::vector<vec2>& poly) {
+void riversideCut(World& w, const std::vector<vec2>& poly, bool sheets) {      // sheets: only those of the park, whoever calls has cut w.ground himself, and the smallest rest stays
     std::vector<std::array<vec2, 3>> T; for (size_t k = 1; k + 1 < poly.size(); k++) T.push_back({poly[0], poly[k], poly[k + 1]}); for (auto& t : T) if (cross(t[1] - t[0], t[2] - t[0]) < 0) std::swap(t[1], t[2]);
     vec2 lo{1e9f, 1e9f}, hi{-1e9f, -1e9f}; for (vec2 p : poly) { lo = {std::min(lo.x, p.x), std::min(lo.y, p.y)}; hi = {std::max(hi.x, p.x), std::max(hi.y, p.y)}; }
     auto cut = [&](vec3 a, vec3 b, vec3 c, std::vector<SurfTri>& o) { if (std::max({a.x, b.x, c.x}) < lo.x || std::min({a.x, b.x, c.x}) > hi.x || std::max({a.y, b.y, c.y}) < lo.y || std::min({a.y, b.y, c.y}) > hi.y) { o.push_back({a, b, c}); return; }
-        std::vector<std::vector<vec3>> cur{{a, b, c}}; for (auto& t : T) { std::vector<std::vector<vec3>> nx; for (auto& p : cur) subtract(p, t, nx); cur.swap(nx); } for (auto& p : cur) if (area2(p) > 4e-3f) for (size_t i = 1; i + 1 < p.size(); i++) if (length(cross(p[i] - p[0], p[i + 1] - p[0])) > 1e-4f) o.push_back({p[0], p[i], p[i + 1]}); };
-    for (auto& kv : w.ground) { std::vector<SurfTri> o; o.reserve(kv.second.size()); for (auto& t : kv.second) cut(t.a, t.b, t.c, o); kv.second.swap(o); }
+        std::vector<std::vector<vec3>> cur{{a, b, c}}; for (auto& t : T) { std::vector<std::vector<vec3>> nx; for (auto& p : cur) subtract(p, t, nx); cur.swap(nx); } for (auto& p : cur) if (area2(p) > (sheets ? 2e-6f : 4e-3f)) for (size_t i = 1; i + 1 < p.size(); i++) if (length(cross(p[i] - p[0], p[i + 1] - p[0])) > (sheets ? 1e-6f : 1e-4f)) o.push_back({p[0], p[i], p[i + 1]}); };
+    if (!sheets) for (auto& kv : w.ground) { std::vector<SurfTri> o; o.reserve(kv.second.size()); for (auto& t : kv.second) cut(t.a, t.b, t.c, o); kv.second.swap(o); }
     for (auto& kv : S) { auto& s = kv.second; Surf n; n.v = s.v; for (size_t k = 0; k + 2 < s.i.size(); k += 3) { vec3 a = s.v[s.i[k]], b = s.v[s.i[k + 1]], c = s.v[s.i[k + 2]]; std::vector<SurfTri> o; cut(a, b, c, o); if (o.size() == 1 && o[0].a.x == a.x && o[0].b.x == b.x && o[0].c.x == c.x && o[0].a.y == a.y && o[0].b.y == b.y && o[0].c.y == c.y) { n.i.insert(n.i.end(), {s.i[k], s.i[k + 1], s.i[k + 2]}); continue; } for (auto& t : o) for (vec3 p : {t.a, t.b, t.c}) { n.i.push_back(uint32_t(n.v.size())); n.v.push_back(p); } } s = std::move(n); }
 }
 void riversideAdd(World& w, const char* name, const std::vector<SurfTri>& t) { auto& s = S[name]; auto& g = w.ground[name]; for (auto& q : t) { g.push_back(q); for (vec3 p : {q.a, q.b, q.c}) { s.i.push_back(uint32_t(s.v.size())); s.v.push_back(p); } } }

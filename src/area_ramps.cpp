@@ -9,6 +9,7 @@
 #include <map>
 #include <string>
 bool groundAt(const World& w, float x, float y, float& z);      // world.cpp
+bool kerbJoined(vec2 p);      // area_kerbjoins.cpp
 namespace {
 const float SIDE = .61f, STEP = .061f, THICK = .007f, BACK = .31f;      // the mat begins behind the kerb stone
 // a plate that leans by a along x and by b along y (rise for each metre): the ground of no two ramps is alike, but one in seventy a hundredth apart serves them all
@@ -30,10 +31,14 @@ const std::vector<Ramp>& ramps() {
 void mats(World& w) {
     const auto& R = ramps(); int put = 0, made = 0;
     for (int k = 0; k < int(R.size()); k++) {
-        const vec2 o = R[size_t(k)].o, in = R[size_t(k)].in, u{in.y, -in.x}; const float yaw = std::atan2(u.y, u.x);
+        const vec2 in = R[size_t(k)].in, u{in.y, -in.x}; vec2 o = R[size_t(k)].o;
+        if (kerbJoined(o)) { float best = .7f, by = 0; for (size_t f = 0; f + 3 < w.curbFaces.size(); f += 4) { const vec3 &p = w.curbFaces[f], &q = w.curbFaces[f + 1]; const vec2 a{p.x - o.x, p.y - o.y}, d{q.x - p.x, q.y - p.y}; const float D = cross(d, in); if (std::fabs(D) < 1e-6f) continue; const float t = -cross(a, in) / D, s = dot(a + d * t, in); if (t < 0 || t > 1 || std::fabs(s) > best) continue; best = std::fabs(s); by = s; } o = o + in * (by + .03f); }      // the kerb was moved there: area_kerbjoins.cpp
+        const float yaw = std::atan2(u.y, u.x);
         const float lot = hashf(int(std::floor(o.x / 24)), int(std::floor(o.y / 24))), old = hashf(k * 7 + 3, 41); Tint t = lot < .72f ? Tint{158, 74, 58} : lot < .90f ? Tint{206, 160, 62} : Tint{112, 84, 70}; const float g = .86f + .22f * old; t = {uint8_t(t.r * g), uint8_t(t.g * g), uint8_t(t.b * g)};      // both ramps of a corner were laid together
         for (int i = -1; i <= 1; i++) {
-            const vec2 c = o + in * (BACK + SIDE / 2) + u * (SIDE * i); const float e = .24f; float z, x0, x1, y0, y1; if (!groundAt(w, c.x, c.y, z) || !groundAt(w, c.x - u.x * e, c.y - u.y * e, x0) || !groundAt(w, c.x + u.x * e, c.y + u.y * e, x1) || !groundAt(w, c.x - in.x * e, c.y - in.y * e, y0) || !groundAt(w, c.x + in.x * e, c.y + in.y * e, y1)) continue;
+            const vec2 c = o + in * (BACK + SIDE / 2) + u * (SIDE * i); const float e = .24f;
+            if (kerbJoined(c)) { bool on = false; for (float x : {-.5f, .5f}) { const vec2 q = c + u * (SIDE * x) - in * (SIDE / 2); for (size_t f = 0; f + 3 < w.curbFaces.size(); f += 4) { const vec3 &a = w.curbFaces[f], &b = w.curbFaces[f + 1]; if (std::fabs(a.x - q.x) > 3 || std::fabs(a.y - q.y) > 3) continue; const vec2 d{b.x - a.x, b.y - a.y}, r{q.x - a.x, q.y - a.y}; const float t = clampf(dot(r, d) / std::max(1e-6f, dot(d, d)), 0, 1); on = on || length(r - d * t) < .15f; } } if (on) continue; }      // the kerb bends away under it
+            float z, x0, x1, y0, y1; if (!groundAt(w, c.x, c.y, z) || !groundAt(w, c.x - u.x * e, c.y - u.y * e, x0) || !groundAt(w, c.x + u.x * e, c.y + u.y * e, x1) || !groundAt(w, c.x - in.x * e, c.y - in.y * e, y0) || !groundAt(w, c.x + in.x * e, c.y + in.y * e, y1)) continue;
             if (std::fabs(x1 - x0) > .10f || std::fabs(y1 - y0) > .14f || std::fabs(x0 + x1 + y0 + y1 - 4 * z) > .05f) continue;      // something else was built here
             const int a = int(std::lround((x1 - x0) / (2 * e) / .015f)), b = int(std::lround((y1 - y0) / (2 * e) / .015f)); char nm[32]; snprintf(nm, sizeof nm, "studmat_%d_%d", a, b);
             if (w.proto(nm) < 0) { const float A = a * .015f, B = b * .015f; Proto p; p.name = nm; p.nlod = 3; p.dist[0] = 11; p.dist[1] = 26; p.dist[2] = 160; p.radius = .5f; p.shadow = false; for (int l = 0; l < 3; l++) { MeshBuilder m; plate(m, l, A, B); for (auto& v : m.v) { v.ex[0] = 128; v.ex[1] = 255; } /* painted by the instance */ p.lod[l].v = m.v; p.lod[l].i = m.i; } w.addProto(std::move(p)); made++; }

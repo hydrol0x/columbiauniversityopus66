@@ -61,6 +61,7 @@ bool parkKerb(float x, float y);      // area_riverside.cpp: the brown old kerb 
 static bool readAny(const char* stem, std::vector<uint8_t>& d) { return readFile(assetPath(std::string("assets/world/") + stem + ".bin"), d); }
 static bool readWorld(const char* stem, std::vector<uint8_t>& d) { std::string p = assetPath(std::string("assets/world/") + stem); return readFile(p + ".bin", d) || packRead(p + ".pak", d); }      // the web bundle ships these packed
 bool leafSlope(const SurfTri& t);      // area_p4edges.cpp
+void kerbJoins(World& w);      // area_kerbjoins.cpp
 void northHeights(World& w); void driveGround(World& w); void driveLevel(World& w);      // area_north.cpp, area_drive.cpp, area_drivelevel.cpp
 bool loadWorld(World& w) {
     Reader r;
@@ -89,7 +90,9 @@ bool loadWorld(World& w) {
     for (auto& kv : w.ground) for (auto& t : kv.second) for (vec3* p : {&t.a, &t.b, &t.c}) { if (std::fabs(p->y + 262) < .03f && p->x > 53.9f && p->x < 117.95f) p->y = -260.6f; if (std::fabs(p->x - 117.9f) < .03f && p->y > -262.1f && p->y < -237) p->x = 117.1f; if (std::fabs(p->x - 117.9f) < .03f && std::fabs(p->y - 135) < .1f && p->z > 45) p->x = 117.0f; if (std::fabs(p->x + 54.7f) < .02f && p->y > 101.f && p->y < 122.45f && p->z < 46.5f) p->x = -54.80f; if (std::fabs(p->y - 8) < .01f && p->x > 72.85f && p->x < 102.05f && p->z > 45.2f && p->z < 46.2f) p->y = 7.55f; }      // (the floor of the chapel stood out ten centimetres before its north wall, with a face of brick; before that: the edge of the campus floor stood out of the set-back foot of Computer Science)
     riversideLoad(w); morningsideLoad(w); grantGround(w); sakuraGround(w); zebraGround(w);
     r = Reader(); if (!getenv("NOMEND") && readAny("mend", r.d)) for (int n = r.get<int>(); n-- > 0;) { auto& g = w.ground[r.str()]; for (int k = r.get<int>(); k-- > 0;) { SurfTri q; for (vec3* p : {&q.a, &q.b, &q.c}) *p = r.get<vec3>(); g.push_back(q); } }      // patches where two cooks leave a gap (tools/street_corners.py)
+    kerbJoins(w);
     if (const char* f = getenv("GROUNDDUMP")) if (FILE* o = fopen(f, "wb")) { for (auto& kv : w.ground) { fprintf(o, "%s %d\n", kv.first.c_str(), int(kv.second.size())); for (auto& t : kv.second) for (vec3 p : {t.a, t.b, t.c}) { const float v[3] = {p.x, p.y, p.z}; fwrite(v, 4, 3, o); } } fclose(o); }      // the finished ground of all cooks together, for tools/street_corners.py
+    if (const char* f = getenv("CURBDUMP")) if (FILE* o = fopen(f, "wb")) { fwrite(w.curbFaces.data(), 12, w.curbFaces.size(), o); fclose(o); }
     w.buildGroundIndex(); riversideStairs(w); morningsideStairs(w);
     // Barnard's lawn, walks and forecourt, traced from the aerial (the street data only knows this block as a yard)
     barnardGround(w); lernerGround(w); revsonGround(w); apseCourtGround(w); { void groveGround(World&); groveGround(w); } muddGround(w); cepsrGround(w); wienGround(w); closeGround(w); unionGround(w); dodgeGymGround(w); northGround(w); driveGround(w); viaductGround(w); gardenGround(w); seminaryGround(w); benchGround(w); driveLevel(w); w.buildGroundIndex(); northGaps(w); w.buildGroundIndex(); return true;

@@ -7,7 +7,7 @@
 #include "print.h"
 #include <array>
 #include <functional>
-void riversideCut(World& w, const std::vector<vec2>& poly); void riversideAdd(World& w, const char* name, const std::vector<SurfTri>& t);      // area_riverside.cpp
+void riversideCut(World& w, const std::vector<vec2>& poly, bool sheets = false); void riversideAdd(World& w, const char* name, const std::vector<SurfTri>& t);      // area_riverside.cpp
 namespace {
 const float GX = -370.55f, GY = 459.1f, GZ = 42.92f, GA = .13614f, HU = 13.65f, HV = 13.75f;      // half the body: 90'-3" by 89'-7"
 const float ZT = -2.97f;                                                                          // the terrace
