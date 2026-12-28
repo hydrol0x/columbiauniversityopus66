@@ -1,5 +1,5 @@
 // The page: the door first, the world behind it. menu.js is the door, net.js the way to the others, hud.js what lies over the picture, day.js the settings for thumbs, touch.js the thumbs, loader.js brings the engine.
-import { LOCAL, SERVER, TIERS } from './config.js';
+import { LOCAL, MEGABYTES, SERVER, TIERS } from './config.js';
 import { loadSchools } from './schools.js';
 import { base64, createNet, store } from './net.js';
 import { createMenu, faces, letFaces } from './menu.js';
@@ -9,6 +9,8 @@ import { createMic } from './mic.js';
 import { createDay } from './day.js';
 import { createTouch } from './touch.js'; import { createRing } from './ring.js'; import { createPhoto } from './photo.js';
 import * as again from './again.js';
+import { keep } from './back.js';
+import { awake } from './awake.js';
 import { choose, less, pick, plan, report, send, spent, start } from './start.js';
 
 const $ = i => document.getElementById(i), body = document.body.classList, COARSE = matchMedia('(pointer:coarse)').matches, canvas = $('canvas');
@@ -32,16 +34,17 @@ const typed = () => $('ask1').open || !(menu.mode === 'back' || menu.mode === 'n
 
 // ---- the graphics card has let go, or memory has run out (start.js has written it down, and the next start asks for less): the page begins again by itself and goes on where it was, at most twice in half an hour (again.js), then it says what helps
 const WHY = { lost: 'The graphics card has let go of the campus. It comes back with a little less detail.', card: 'The graphics card has little memory free at the moment. The campus comes back with a little less detail.', memory: 'There is little memory free at the moment. The campus comes back with a little less detail.' };
+if (COARSE) WHY.lost = WHY.card = WHY.memory;      // nobody thinks of a telephone as a graphics card
 const packed = () => waiting && { ...waiting, face: waiting.face && base64(waiting.face) };
 async function afresh(e, byHand) {
   broken = e; if (stage === 'edit') return; /* enter() comes back to it */ if (stage === 'campus') { keys(); notes(); } const here = engine && !away && net.here; while (document.hidden) await new Promise(r => document.addEventListener('visibilitychange', r, { once: true }));      // a page that nobody sees may lie as it is
-  const state = { why: e.why, words: e.away ? 'The graphics card has let go of the campus while you were away. It comes back.' : WHY[e.why], enter: stage !== 'door', fresh: fresh && !here, place: here ? { x: here.x, y: here.y, h: here.heading } : engine ? null : again.came?.place, waiting: packed() };
-  if ((byHand || again.may()) && again.go(state, byHand)) return; stopped(e);
+  const state = { why: e.why, words: e.away ? (COARSE ? 'The campus was cleared away while you were gone. It comes back.' : 'The graphics card has let go of the campus while you were away. It comes back.') : WHY[e.why], enter: stage !== 'door', fresh: fresh && !here, place: here ? { x: here.x, y: here.y, h: here.heading } : engine ? null : again.came?.place, waiting: packed() };
+  if ((byHand || e.away || again.may()) && again.go(state, byHand, e.away)) return; stopped(e);
 }
 function stopped(e) {
-  const memory = e.why === 'memory'; stage = 'stopped'; body.add('at-door', 'quiet', 'stopped'); body.remove('loading', 'over'); chat.show(false); $('hud').hidden = $('tags').hidden = true; $('door').hidden = false; $('loading').hidden = true; keys(); net.leave();
-  $('stoppedhead').textContent = e.why === 'lost' ? 'The campus does not run at the moment' : 'The campus does not fit at the moment'; $('stoppedsay').textContent = memory ? 'The campus needs more memory than this computer has free at the moment.' : e.why === 'lost' ? 'The graphics card has let go of the campus several times. Mostly that means that too little of its memory is free.' : 'The campus needs more memory of the graphics card than is free at the moment.';
-  $('stoppedhelp').textContent = memory ? 'It helps to close other programs, windows and tabs that use much memory. Then try again.' : 'It helps to close other programs that use the graphics card, such as games, video, 3D or AI programs, and other browser windows. Then try again.'; reportable(true); $('panel').scrollTop = 0; $('tryagain').focus();
+  const memory = COARSE || e.why === 'memory', it = COARSE ? 'device' : 'computer'; stage = 'stopped'; body.add('at-door', 'quiet', 'stopped'); body.remove('loading', 'over'); chat.show(false); $('hud').hidden = $('tags').hidden = true; $('door').hidden = false; $('loading').hidden = true; keys(); net.leave();
+  $('stoppedhead').textContent = e.why === 'lost' ? 'The campus does not run at the moment' : 'The campus does not fit at the moment'; $('stoppedsay').textContent = memory ? `The campus needs more memory than this ${it} has free at the moment.` : e.why === 'lost' ? 'The graphics card has let go of the campus several times. Mostly that means that too little of its memory is free.' : 'The campus needs more memory of the graphics card than is free at the moment.';
+  $('stoppedhelp').textContent = COARSE ? 'It helps to close other apps and tabs. Then try again.' : memory ? 'It helps to close other programs, windows and tabs that use much memory. Then try again.' : 'It helps to close other programs that use the graphics card, such as games, video, 3D or AI programs, and other browser windows. Then try again.'; reportable(true); $('panel').scrollTop = 0; $('tryagain').focus();
 }
 $('tryagain').onclick = () => { $('tryagain').disabled = true; stage = 'loading'; afresh(broken, true); };
 // "Send what went wrong": what is sent can be read before
@@ -49,7 +52,7 @@ function reportable(on) { on = on && again.faults().length > 0; $('report').hidd
 $('reportsend').onclick = async () => { $('reportsend').disabled = true; $('reportsay').textContent = 'Sending.'; try { await send(report()); again.sent(); $('reportsend').hidden = $('reportall').hidden = true; $('reportsay').textContent = 'Sent. Thank you, this helps to mend it.'; } catch (e) { $('reportsend').disabled = false; $('reportsay').textContent = e.message; } };
 
 function helpKeys() {
-  const rows = COARSE ? [['Left thumb', 'walk'], ['Right thumb', 'look around'], ['Two fingers', 'camera nearer, up to first person'], ['The hand, top right', 'gestures'], ['The telephone below it', 'a photograph']] : [['W A S D', 'walk'], ['Mouse', 'look around'], ['Shift', 'run'], ['Space', 'jump'], ['E', 'use what is before you, sit down'], ['Hold G', 'wheel of gestures'], ['I', 'wave'], ['0', 'your telephone: a photograph'], ['/', 'write to the others'], ['V', 'speak, once voice is on'], ['Wheel or C', 'camera, up to first person'], ['Right button', 'zoom, nearer with the wheel (or U)'], ['M', 'map, click a place to go there'], ['T', 'day, hour and weather'], ['P', 'report a fault: picture and place as a file'], ['Tab', 'who is here'], ['Esc', 'settings']];
+  const rows = COARSE ? [['Left thumb', 'walk'], ['Right thumb', 'look around'], ['Two fingers', 'camera nearer, up to first person'], ['The glass', 'look at something from nearer'], ['The hand, top right', 'gestures'], ['Below it', 'a photograph with your telephone, and the map: tap a place to go there']] : [['W A S D', 'walk'], ['Mouse', 'look around'], ['Shift', 'run'], ['Space', 'jump'], ['E', 'use what is before you, sit down'], ['Hold G', 'wheel of gestures'], ['I', 'wave'], ['0', 'your telephone: a photograph'], ['/', 'write to the others'], ['V', 'speak, once voice is on'], ['Wheel or C', 'camera, up to first person'], ['Right button', 'zoom, nearer with the wheel (or U)'], ['M', 'map, click a place to go there'], ['T', 'day, hour and weather'], ['P', 'report a fault: picture and place as a file'], ['Tab', 'who is here'], ['Esc', 'settings']];
   $('keys').replaceChildren(...rows.map(([k, v]) => { const d = document.createElement('div'), a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = k; b.textContent = v; d.append(a, b); return d; }));
 }
 
@@ -66,6 +69,7 @@ async function enter() {
   away = false;
   stage = 'campus'; body.remove('at-door', 'loading', 'over', 'quiet'); $('door').hidden = true; $('hud').hidden = false; must = false; keys(); canvas.focus(); if (net.token) net.enter(); else register(); notes(); if (!COARSE) look();
 }
+const here = () => { if (broken || away || !['campus', 'loading', 'edit'].includes(stage) || !(net.token || waiting)) return null; const p = stage !== 'loading' && engine ? net.here : again.came?.place; return { x: p?.x, y: p?.y, h: p?.heading ?? p?.h, waiting: packed(), tier: plan.tier, share: plan.share }; };      // for a page that is put away and comes back (back.js)
 const crowdFor = tier => { engine._on_crowd?.(...[[24, 3], [60, 6], [100, 8]][tier]); net.keep = [30, 60, 90][tier]; };      // how many of the others are drawn, how many of them with the full gait, how many faces are kept
 function spawn() {      // where the character has walked to by itself since it was left; somebody new at the start; and where one stood when the page began again by itself
   const p = net.me, was = again.came?.place; if (was && [was.x, was.y].every(Number.isFinite)) { again.came.place = null; engine._on_clock(net.now()); engine._on_spawn(was.x, was.y, (was.h || 0) * 180 / Math.PI); fresh = false; return; } if (!p || ![p.x, p.y].every(Number.isFinite)) return; engine._on_clock(net.now());
@@ -164,10 +168,11 @@ for (const o of [...$('detail').options]) if (o.value !== '' && !TIERS.includes(
 let asked = 0; async function crowd() { if (stage !== 'door' || document.hidden) return; try { const w = await net.world(), all = w.all; $('crowd').textContent = w.online > 1 ? `${w.online.toLocaleString('en-US')} people are there now.` : w.online === 1 ? 'One person is there now.' : all === 1 ? 'One character lives there.' : all ? `${all.toLocaleString('en-US')} characters live there.` : ''; } catch { $('crowd').textContent = ''; if (asked++ < 3) setTimeout(crowd, 4000); } }
 setInterval(crowd, 60000); document.addEventListener('visibilitychange', crowd);
 
+keep(here); if (COARSE) awake(() => stage === 'campus' || stage === 'loading');
 helpKeys(); door(net.token && store.json('me') ? 'back' : 'new'); crowd();
 if (again.came?.enter && (net.token || again.came.waiting)) {      // the page has begun again by itself, and nobody has to do anything
   const w = again.came.waiting; fresh = !!again.came.fresh; if (w) { waiting = { ...w, face: w.face ? Uint8Array.from(atob(w.face), c => c.charCodeAt(0)) : null }; myFace = waiting.face; wornFace = undefined; }
   onTheWay(again.came.words); if (net.token) await Promise.race([net.whoAmI().catch(() => {}), wait(2500)]); enter();
 } else if (net.token) net.whoAmI().then(() => { if (stage === 'door' && menu.mode !== 'edit') door('back'); }, e => { if (e.status === 401 || e.status === 404) { const was = store.json('me'); net.forget(); if (stage === 'door') { store.set('me', was && JSON.stringify({ ...was, look: { ...was.look, face: null } })); door('new'); store.set('me', null); menu.warn('That character is no longer there. You can make a new one.'); } } });
-if (navigator.connection?.saveData) addEventListener('focusin', fetchWorld, { once: true }); else requestAnimationFrame(() => setTimeout(fetchWorld, 60));
+const line1 = navigator.connection; if ((line1?.saveData || line1?.type === 'cellular') && !world) { if (MEGABYTES) $('fetching').textContent = `The campus is about ${MEGABYTES} MB. It is fetched when you begin.`; addEventListener('focusin', fetchWorld, { once: true }); } else requestAnimationFrame(() => setTimeout(fetchWorld, 60));
 if (LOCAL) Object.assign(window, { morningside: { net, hud, chat, mic, SERVER, get engine() { return engine; }, get stage() { return stage; } } });      // for the tests

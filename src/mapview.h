@@ -10,6 +10,8 @@ bool covers();                                    // it hides the whole picture:
 void show(bool on); void you(vec2 at, float yaw); void others(std::vector<Other> all);      // radians, 0 = east
 void poll(GLFWwindow* w, float dt, int fbw, int fbh);      // mouse, wheel, keys and gamepad
 bool wheel(float clicks);                         // true: it was for the map
+void fingers(float tall);                         // opened by a thumb: letters as large as on the page, which is so many of its pixels high
+void finger(vec2 at, int down);                   // where it is, 0 to 1 from the upper left corner; 1 it lies there, 0 lifted, 2 it means something else
 struct Goal { vec2 at, look; bool set = false /* at is a place found by hand: stand there */; std::string name; }; bool going(Goal& g);      // true once, after a place was chosen
 bool built(vec2 p);                               // is there a building on the map here?
 void draw(unsigned into, int w, int h, float dt, std::vector<float>& hud, panel::Text text);      // the flat colours into this framebuffer, names and marks as triangles for the HUD

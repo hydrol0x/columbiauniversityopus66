@@ -227,6 +227,8 @@ static void settings(App& a) {
 }
 static float penText(std::vector<float>& o, float x, float y, float px, const std::string& s, const float c[4], bool measure);
 static void lookRound(App& a, bool on) { a.grabbed = on; glfwSetInputMode(a.win, GLFW_CURSOR, on ? GLFW_CURSOR_DISABLED : GLFW_CURSOR_NORMAL); if (on) glfwGetCursorPos(a.win, &a.mx, &a.my); }      // the mouse belongs to the view, or to the panel
+// The view upright on a telephone: 62 degrees of height would leave 31 across, as through a long lens. It opens until there are 42 across, to 80 of height at most; lying, on tablets and on computers it is what the settings say.
+static float fovOf(const App& a) { const float f = a.me.set.fov; if (!online::thumbs() || a.r.W >= a.r.H || a.r.W < 1) return f; return std::max(f, std::min(80.f, 2 * std::atan(std::tan(21 * PI / 180) * float(a.r.H) / float(a.r.W)) * 180 / PI)); }
 // The gamepad: left stick to walk (as fast as it is pushed), right stick to look, A jump, B crouch, right trigger or bumper to jog, left stick pressed to sprint, Y the camera.
 static void padKeys(App& a, Intent& in, float dt) {
     Pad p; if (!readPad(p)) return; static Pad was; auto bend = [](float x, float y) { const float l = std::sqrt(x * x + y * y), k = l < .14f ? 0 : std::min(1.f, (l - .14f) / .8f) / l; return vec2{x * k, y * k}; };
@@ -252,7 +254,7 @@ static void update(App& a, float dt) {
     }
     if (!rides) {
     if (pressed(a, GLFW_KEY_0) && !ring::busy()) photo::ask(photo::TOGGLE); if (pressed(a, GLFW_KEY_C)) { if (photo::out()) photo::ask(photo::TURN); else a.me.nearer(); } if (pressed(a, GLFW_KEY_X)) a.me.set.crouch = !a.me.set.crouch; if (pressed(a, GLFW_KEY_Z) && kAlone) a.me.set.hurry = !a.me.set.hurry;
-    const bool nowE = pressed(a, GLFW_KEY_E), isE = a.keyPrev[GLFW_KEY_E]; /* asked once: a short tap is told only once */ Intent in; in.ahead = f; in.aside = s; in.fast = run; in.slow = K(GLFW_KEY_LEFT_ALT); in.jump = K(GLFW_KEY_SPACE); in.up = float(isE || in.jump) - float(K(GLFW_KEY_Q)); if (!gHeadless) { if (!panel::paused()) padKeys(a, in, dt); online::input(in, c, a.me.set.flipY); } in.yaw = c.yaw; in.pitch = c.pitch;
+    const bool nowE = pressed(a, GLFW_KEY_E), isE = a.keyPrev[GLFW_KEY_E]; /* asked once: a short tap is told only once */ Intent in; in.ahead = f; in.aside = s; in.fast = run; in.slow = K(GLFW_KEY_LEFT_ALT); in.jump = K(GLFW_KEY_SPACE); in.up = float(isE || in.jump) - float(K(GLFW_KEY_Q)); if (!gHeadless) { if (!panel::paused()) padKeys(a, in, dt); online::input(in, c, a.me.set.flipY, a.zoom); } in.yaw = c.yaw; in.pitch = c.pitch;
 #ifndef __EMSCRIPTEN__
     in.duck = K(GLFW_KEY_LEFT_CONTROL);      // not in a browser, where Ctrl and W close the page
 #endif
@@ -263,12 +265,13 @@ static void update(App& a, float dt) {
         waved -= dt; if (const bool b = pad && g.hand) { if (!bump) bumped = 0, cross = false; bumped += dt; k.point |= g.up; k.clap |= g.left; k.come |= g.right; cross |= g.up || g.left || g.right; k.wave |= !cross && bumped > .28f; bump = true; } else { if (bump && !cross && bumped <= .28f) waved = .1f; bump = false; } k.wave |= waved > 0;
         use::step(a.me, c, in, k, a.r.people, dt);
     } }
-    a.shown = c; a.shown.roll = 0; a.shown.fov = a.me.set.fov; a.feel.turn(a.shown, a.me.s, dt); a.me.look(a.shown, dt); { const vec3 at = a.shown.p; a.feel.shift(a.shown, a.me.s, dt); if (a.me.cuts(a.shown)) a.shown.p = at; } c.p = a.shown.p; a.r.lens = a.feel.lens();
+    a.shown = c; a.shown.roll = 0; a.shown.fov = fovOf(a); a.feel.turn(a.shown, a.me.s, dt); a.me.look(a.shown, dt); { const vec3 at = a.shown.p; a.feel.shift(a.shown, a.me.s, dt); if (a.me.cuts(a.shown)) a.shown.p = at; } c.p = a.shown.p; a.r.lens = a.feel.lens();
     { bool seam; if (const vec3 d = inside::stacksStep(a.me.s.feet, seam); dot(d, d) > 0) { a.me.shift(d); a.shown.p = a.shown.p + d; c.p = a.shown.p; if (seam) { a.body.shift(d); a.r.shift(d); } } }      // the stacks under Butler Library have no end (stacks.inl)
     { static bool held = true; const bool b = gHeadless ? gFake[500] : a.grabbed && !panel::open() && !flags::writing() && !mapview::open() && !ring::open() && !photo::out() /* there it takes the picture */ && glfwGetMouseButton(a.win, GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS; if (!kAlone || !b) held = false; else if (!washer::on() && !snowball::on() && !chalk::on()) held = true; Camera v = c; v.p = a.shown.p; washer::step(a.me, v, b && !held && washer::on(), dt); snowball::step(a.me, v, b && !held && snowball::on(), dt); chalk::step(a.me, v, b && !held && chalk::on(), dt); }      // whoever takes it with the button down lets go first
     if (photo::sees(a.shown, a.me, a.body.seen(a.me.s) && !a.r.people.empty() ? &a.r.people[0] : nullptr, float(a.r.W) / float(std::max(1, a.r.H)), dt)) { static int was = 0; if (was != photo::state()) a.r.forget(); was = photo::state(); a.r.lens = 0; }
     if (photo::turned()) a.zoom = 1; else {      // U or the right button: nearer, as through a long lens; the camera's own swaying is not made larger with it
-        const bool on = K(GLFW_KEY_U) || (!gHeadless && !ring::busy() && a.grabbed && !panel::open() && !flags::writing() && glfwGetMouseButton(a.win, GLFW_MOUSE_BUTTON_RIGHT) == GLFW_PRESS); if (!flags::writing()) a.zoom = std::exp(mixf(std::log(a.zoom), on ? std::log(a.zoomTo) : 0.f, 1 - std::exp(-dt * 14))); if (!on && a.zoom < 1.004f) a.zoom = 1;
+        if (const float q = online::pinch(); q != 0) a.zoomTo = clampf(a.zoomTo * std::exp(.13f * clampf(q, -3, 3)), 1.5f, 14);
+        const bool on = K(GLFW_KEY_U) || online::zooming() || (!gHeadless && !ring::busy() && a.grabbed && !panel::open() && !flags::writing() && glfwGetMouseButton(a.win, GLFW_MOUSE_BUTTON_RIGHT) == GLFW_PRESS); if (!flags::writing()) a.zoom = std::exp(mixf(std::log(a.zoom), on ? std::log(a.zoomTo) : 0.f, 1 - std::exp(-dt * 14))); if (!on && a.zoom < 1.004f) a.zoom = 1;
         if (a.zoom > 1) { const float q = 1 - 1 / a.zoom; a.shown.yaw += std::remainder(c.yaw - a.shown.yaw, 2 * PI) * q; a.shown.pitch += (c.pitch - a.shown.pitch) * q; a.shown.roll /= a.zoom; a.r.lens /= a.zoom; a.shown.fov = 2 * std::atan(std::tan(a.shown.fov * PI / 360) / a.zoom) * 180 / PI; }
     }
     c.fov = a.shown.fov;
@@ -313,10 +316,11 @@ static void drawHud(App& a, int w, int h, float dt, GLuint out = 0) {
 }
 // A place chosen on the map: the nearest spot to it under the open sky where one can stand and walk off, outside every house, with the place itself in view.
 // In a browser its file comes with the last ones, beside the game: whoever asks for the map before that gets it as soon as it is there
+static bool gMapThere = false, gMapAsked = false;      // asked: by the page's button, for thumbs have no key M
 static bool mapThere(GLFWwindow* w) {
 #ifdef __EMSCRIPTEN__
-    static bool there = false, asked = false; if (there) return true; asked |= glfwGetKey(w, GLFW_KEY_M) == GLFW_PRESS; if (!asked || !EM_ASM_INT({ return Module.has("assets/world/map.bin") ? 1 : 0; })) return false;
-    there = true; if (glfwGetKey(w, GLFW_KEY_M) != GLFW_PRESS) mapview::show(true);
+    static bool asked = false; if (gMapThere) return true; asked |= gMapAsked || glfwGetKey(w, GLFW_KEY_M) == GLFW_PRESS; if (!asked || !EM_ASM_INT({ return Module.has("assets/world/map.bin") ? 1 : 0; })) return false;
+    gMapThere = true; if (glfwGetKey(w, GLFW_KEY_M) != GLFW_PRESS) mapview::show(true);
 #endif
     return true;
 }
@@ -354,7 +358,7 @@ static void tick() {
         birdsStep(startMoment(a), a.cam.p, s.flying ? vec3{0, 0, -99} : s.feet, {s.vel.x, s.vel.y}, dt);
     } else if (static int shown = -1; shown != gPeople.level() * 2 + gPeople.ready() || gPeople.placing() || gPeople.stale(startMoment(a))) {      // switched in the menu: seen behind it at once, or as soon as they are ready
         shown = gPeople.level() * 2 + gPeople.ready(); beforePeople(a); a.r.people.clear(); if (a.body.seen(a.me.s)) a.r.people.push_back(a.body.d); gPeople.step(startMoment(a), a.shown.p, {0, 0, -99}, {0, 0}, 0); online::frame(nowSeconds(), 0, true); gPeople.draw(a.shown, a.r.people, true); dogsStep(startMoment(a), a.cam.p, {0, 0, -99}, a.w, a.r.people, 0);
-    } else { a.shown.fov = a.me.set.fov + (a.feel.lens() > 0 ? 12 * a.feel.strength : 0); for (auto& d : a.r.people) d.before = d.now, d.at0 = d.at, d.yaw0 = d.yaw; birdsStill(); dogsStill(); }
+    } else { a.shown.fov = fovOf(a) + (a.feel.lens() > 0 ? 12 * a.feel.strength : 0); for (auto& d : a.r.people) d.before = d.now, d.at0 = d.at, d.yaw0 = d.yaw; birdsStill(); dogsStill(); }
     soundHush(!glfwGetWindowAttrib(a.win, GLFW_FOCUSED) ? 0.f : a.r.paused ? .35f : 1.f); soundFrame(a.me.s, a.cam.p, a.cam.yaw, startMoment(a), dt);
     if (!check::on() && check::full(a.me, a.cam, a.shown, a.r, real)) {} else if (check::on()) check::step(a.me, a.cam, a.shown, a.r, real);      // a device is being tested: the camera goes its own way
     const GLuint out = hdrBegin(a.win, w, h, real); a.r.hdr = out ? hdrPeak() : 0; { std::string s; if (hdrNews(s)) { a.placeName = s; a.place = 4; } } const bool sheet = mapview::covers(); if (!sheet) { hold::before(a.r); a.r.nearZ = photo::ready() && photo::turned() ? .12f : nearPlane(a.me.col, a.shown.p, a.shown.pitch); a.r.frame(a.shown, dt, out); photo::take(w, h, out); if (const std::string s = photo::news(); !s.empty()) { a.placeName = s; a.place = 3; } } flags::take(a.r, a.w, a.shown, a.r.day.on ? momentCode(a.r.day.m) : a.r.look.id, w, h, out); if (const std::string s = flags::news(); !s.empty()) { a.placeName = s; a.place = 3; } if ((a.hud || flags::writing() || mapview::open() || ring::open()) && !check::on() && !check::busy()) drawHud(a, w, h, real, out); 
@@ -620,6 +624,9 @@ EMSCRIPTEN_KEEPALIVE int web_more() { if (!gMore) return 1000; const int m = mor
 // The rows of the menu for a page with controls of its own (web/day.js): panel.h says what is in them. No page and no name: what was changed is kept for the next visit.
 EMSCRIPTEN_KEEPALIVE const char* web_panel() { static std::string s; s = panel::rows(); return s.c_str(); }
 EMSCRIPTEN_KEEPALIVE void web_panel_set(const char* page, const char* name, float v) { if (*page) panel::press(page, name, v); else panel::save(); }
+// the map for thumbs (web/touch.js). on: 1 open it, 0 close it, below 0 only ask; tall: height of the picture in pixels of the page. -> is it open?
+EMSCRIPTEN_KEEPALIVE int web_map(int on, float tall) { if (!A || !A->win) return 0; if (on > 0) { mapview::fingers(tall); if (gMapThere) mapview::show(true); else gMapAsked = true; } else if (!on) { gMapAsked = false; mapview::show(false); } return mapview::open(); }
+EMSCRIPTEN_KEEPALIVE void web_map_at(float x, float y, int down) { mapview::finger({x, y}, down); }      // where the finger is, 0 to 1 from the upper left corner; down: 1 it lies there, 0 it was lifted, 2 it means something else (a second one has come)
 EMSCRIPTEN_KEEPALIVE int web_lacks() { return A && A->r.lacks; }      // something that shows from here is still on its way, for tests
 EMSCRIPTEN_KEEPALIVE double web_heap() { return double(size_t(mallinfo().uordblks)); }      // bytes of the page's memory that the engine uses of those it has taken, for tests
 EMSCRIPTEN_KEEPALIVE int web_sound() { return soundReady(); }      // the recordings have come; 1: call it again after the next picture

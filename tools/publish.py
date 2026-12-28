@@ -53,7 +53,11 @@ shutil.copyfile(f'{R}/server/headers.txt', f'{DATA}/_headers')
 page = {f: read(f'{WEB}/{f}') for f in tree(WEB) if f.split('/')[0] not in ('dev', 'test', 'bodies', 'vision')}; index = page.pop('index.html').decode()
 for f in (engine['js'], engine['wasm']): page[f] = read(f'{BUILT}/{f}')
 line = re.compile(r'^const BUILT = .*$', re.M); config = page['config.js'].decode(); assert len(line.findall(config)) == 1, 'web/config.js has no line to fill in'
-page['config.js'] = line.sub(lambda _: 'const BUILT = ' + json.dumps({'server': a.server, 'data': a.data, 'world': a.page * a.list_beside + names['world'], 'vision': names['vision'], 'bodies': names['bodies'], 'tiers': sorted(map(int, tiers)), 'phones': '0' in tiers and not a.phones_later}) + ';', config).encode()
+part = lambda s: sum(q[1] for q in world['sets'][s]['parts'])
+near = lambda t: (lambda s, at: sum(s["parts"][at[n]][1] for n in world.get("gate", {}).get(t, [])))(world["sets"][f"near{t}"], {f[0]: f[1] for f in world["sets"][f"near{t}"]["files"]})      # the pieces that the first picture shows
+before = lambda t: sum(part(s) for s in world['tiers'][t]) + engine['size'] + near(t)
+page['config.js'] = line.sub(lambda _: 'const BUILT = ' + json.dumps({'server': a.server, 'data': a.data, 'world': a.page * a.list_beside + names['world'], 'vision': names['vision'], 'bodies': names['bodies'], 'tiers': sorted(map(int, tiers)), 'phones': '0' in tiers and not a.phones_later, 'mb': round(before(tiers[0]) / 1e6)}) + ';', config).encode()
+page['app.webmanifest'] = page['app.webmanifest'].replace(b'"./"', b'"../../"')  # from its folder to the page itself, which stays where it is from version to version
 here, _ = folder('v/', page)
 for f, b in page.items(): lay(f'{SITE}/{here}/{f}', b)
 index = re.sub(r'\b(href|src)="([^"]+)"', lambda m: f'{m[1]}="{here}/{m[2]}"' if m[2] in page else m[0], index); index = re.sub(r'content="([^"]+)"', lambda m: f'content="{a.page}{here}/{m[1]}"' if m[1] in page else m[0], index)
@@ -80,9 +84,7 @@ for d in os.listdir(DATA):
 size = lambda d, fs: sum(os.path.getsize(f'{d}/{f}') for f in fs); mb = lambda n: f'{n / 1e6:.1f} MB'; S, D = tree(SITE), [f for f in tree(DATA) if f != '_headers']; most = max(D, key=lambda f: os.path.getsize(f'{DATA}/{f}')); bad = False
 print(f'site   {SITE}\n       {len(S)} files, {mb(size(SITE, S))}, of which this version ({here}) {len(page) + 1} files, {mb(sum(map(len, page.values())) + len(index))}; {len(kept)} version(s)')
 print(f'data   {DATA}\n       {len(D)} files, {mb(size(DATA, D))}, of which this version {len(now)} files, {mb(size(DATA, now))}; {len(older)} version(s); the largest has {os.path.getsize(f"{DATA}/{most}") / (1 << 20):.1f} MiB')
-part = lambda s: sum(q[1] for q in world['sets'][s]['parts'])
-near = lambda t: (lambda s, at: sum(s["parts"][at[n]][1] for n in world.get("gate", {}).get(t, [])))(world["sets"][f"near{t}"], {f[0]: f[1] for f in world["sets"][f"near{t}"]["files"]})      # the pieces that the first picture shows
-for t in tiers: print(f'tier {t}: {mb(sum(part(s) for s in world["tiers"][t]) + engine["size"] + near(t))} before one enters (the light of the hour comes to it), {mb(part(f"more{t}"))} while one walks, {mb(part(f"near{t}"))} for who walks everywhere')
+for t in tiers: print(f'tier {t}: {mb(before(t))} before one enters (the light of the hour comes to it), {mb(part(f"more{t}"))} while one walks, {mb(part(f"near{t}"))} for who walks everywhere')
 if os.path.getsize(f'{DATA}/{most}') > MOST: bad = True; print(f'TOO LARGE: Cloudflare takes at most 25 MiB in one file, {most} has more')
 if a.kv: print(f'For the key-value store: {len(D)} keys (the free plan lets one write 1000 a day), {size(DATA, D) / STORE * 100:.0f} % of the free {STORE / 1e9:.0f} GB' + (': TOO MUCH, leave out a tier (--tiers) or older versions (--keep 0)' if size(DATA, D) > STORE else ''))
 elif len(D) > FILES: bad = True; print(f'TOO MANY: the free plan takes {FILES} files, the paid one 100000; --keep 0 leaves out the older versions')

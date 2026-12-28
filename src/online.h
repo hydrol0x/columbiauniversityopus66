@@ -50,7 +50,8 @@ bool touched();                                          // fingers steer: the c
 bool thumbs();                                           // there is no keyboard: no words about keys on the picture, and the page has a button for what the key E does
 bool use();                                              // that button was pressed; tells it once
 int hands();                                             // the button of a hand that is down: 1 wave, 2 point, 4 clap, 8 come here
-void input(Intent& in, Camera& aim, bool flip);
+bool zooming(); float pinch();                           // the page's button for the long lens is on; two fingers since the last time, as clicks of a wheel
+void input(Intent& in, Camera& aim, bool flip, float zoom = 1);
 void frame(double here, float dt, bool still = false);   // after the walker, their body and the camera have moved and their body is in Renderer::people
 // for tests (online_test.cpp): others who are played by a script. They need the walls (Player::build), which a list with the word "act" has
 bool line(const std::string& l, Player& me, Figure& body);             // "online ..." in lists of --shots and scripts of --film
