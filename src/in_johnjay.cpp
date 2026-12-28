@@ -8,7 +8,7 @@ using namespace inside; using namespace halls_in;
 namespace {
 const float FL = 39.80f, CZ = 45.86f, DS = 39.61f;                    // floor of the storey, its ceiling
 // ---- dining hall
-const float DX0 = 55.60f, DX1 = 74.80f, DY0 = -260.60f, DY1 = -237.93f, XM = 66.30f, YM = -249.25f, DX2 = 75.42f;      // its walls (a hand's breadth outside of the dark sheet the shell has .55 m behind its faces, or it stands in the windows); the middle of the piers; back of the gallery
+const float DX0 = 55.55f, DX1 = 74.80f, DY0 = -260.60f, DY1 = -237.93f, XM = 66.30f, YM = -249.25f, DX2 = 75.42f;      // its walls (outside of the dark sheet the shell has .55 m behind its faces, which at the west leans from 55.65 to 55.57, or it stands in the windows); the middle of the piers; back of the gallery
 const float PX = 4.15f, PY = 5.62f, PW = .98f;           // half the distances of the piers, breadth of a pier
 const float SILL = 40.56f, CROWN = 45.25f, WW = 1.95f;   // windows (b_johnjay.cpp)
 const float PAN = FL + 4.24f, COR = CZ - .56f;           // head of the panels, foot of the cornice

@@ -42,7 +42,7 @@ bool heard(vec3 ear, vec3& door, float& open, float* deep = nullptr /* metres fr
 struct Leaf { int plan = -2 /* -1: hangs on no door */, gate = 0; float side = 1, turn[4] = {0, 0, 1, 0}; }; bool swung(vec3 lo, vec3 hi, Leaf& l);      // does something printed that lies there turn with an open leaf now? round which place and by how much (cosine, sine)
 void hold(float doors);                    // stills: how far the doors stand open, -1 by who is near
 // ---- the renderer's side
-vec2 half();                                             // for camera.glsl: how much less the meter makes up for a dark or light corner of a room (0 out of doors), and how light the room is on the whole
+vec2 half(); float quick();                               // for camera.glsl: how much less the meter makes up for a dark or light corner of a room (0 out of doors), and how light the room is on the whole
 float lit();                                             // 1: the eye is in a room, 0: it is not (gliding over)
 float held(float h);                                     // from which brightness on light is held back while frames are put together (taa.frag): higher in a room, where lamps make white paper far brighter than anything outside at night
 float bright();                                          // which share of the dimming that night has outside a room with burning lamps is spared, 0 to 1
@@ -50,7 +50,9 @@ float key();                                             // stops by which the m
 void begin(Renderer& r, const Camera& c, vec4 pl[6]);     // what can be seen; from within, the world outside is narrowed to what doors and windows show
 void cast(Renderer& r, const mat4& m, int map, const mat4* part = nullptr);           // into a shadow map
 void draw(Renderer& r, const Camera& c);
-void glass(Renderer& r);                                  // clear panes, over the lit picture
+bool calm();                                             // rays that look for what a floor of the room mirrors pass over its lamps (ssr.frag): the few that meet one make blots
+bool gleams();                                           // at the full setting the lamps of the room where the eye is are mirrored by a pass of their own (gleam.frag)
+void glass(Renderer& r);                                  // that, and clear panes, over the lit picture
 void windows();                                         // clear panes of windows that show the true room to those outside
 void end(Renderer& r);
 void tread(vec3 at, float yaw, int foot);      // somebody treads there: who comes in out of rain or snow leaves some wet prints behind the door

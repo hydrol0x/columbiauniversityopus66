@@ -4,14 +4,18 @@ layout(location = 0) in vec3 aP; layout(location = 1) in vec2 aM; layout(locatio
 layout(location = 11) in vec4 iP; layout(location = 12) in vec2 iS; layout(location = 13) in vec4 iC; uniform highp sampler2D uPutL;      // place and turn; size, row of its light; colour
 #endif
 uniform vec3 uAt; uniform float uUnit;
-#ifdef SHADOW
+#if defined(SHADOW) || defined(DEEP)
 uniform mat4 uLVP;
 void main() {
     vec3 p = aP * uUnit;
 #ifdef THING
     float c = cos(iP.w), s = sin(iP.w); p *= iS.x; p = vec3(p.x * c - p.y * s, p.x * s + p.y * c, p.z) + iP.xyz;
 #endif
+#ifdef DEEP
+    if (int(aM.x + .5) == F_CLEAR) gl_Position = vec4(2., 2., 2., 1.); else gl_Position = seat(p + uAt, 0.); }      // InsideArt::depths
+#else
     gl_Position = uLVP * vec4(p + uAt, 1.); }
+#endif
 #else
 uniform vec3 uDay, uLamp, uSunB; uniform vec4 uSunW0; uniform vec2 uSunW1; uniform float uSunP; uniform float uUp; uniform highp sampler2D uDim; uniform vec4 uDimA /* the endless stacks (stacks.inl): how bright the lamps of each place burn; z 0: not here */; out vec3 vP, vN, vE; out vec2 vUV; flat out vec4 vM; out vec3 vC; out vec4 vX;      // uUp: light that lying snow throws up through the windows; vM: material, its two numbers, how loose; vX: place in the thing itself, shade of its own parts
 vec3 lightOf(float l, vec2 q) { return l < .5 ? vec3(0.) : exp2(l / 64. - 17.) * vec3(q.x, max(0., 1. - q.x - q.y), q.y); }
@@ -19,6 +23,9 @@ vec3 lightOf(float l, vec2 q) { return l < .5 ? vec3(0.) : exp2(l / 64. - 17.) *
 uniform float uThing;      // one program for both here: every program costs Microsoft's compiler its time
 #endif
 void main() {
+#ifdef F_CLEAR
+    if (int(aM.x + .5) == F_CLEAR) { gl_Position = vec4(2., 2., 2., 1.); vP = vN = vE = vC = vec3(0.); vUV = vec2(0.); vM = vX = vec4(0.); return; }      // clear glass is clear.frag's. Not by a discard: with one in the program every hidden pixel would be reckoned before it is thrown away
+#endif
 #ifdef RSHARE
     { int k = int(aM.x + .5) - F_PLASTER; if (((k < 32 ? RM0 : RM1) >> uint(k & 31) & 1u) == 0u) { gl_Position = vec4(2., 2., 2., 1.); vP = vN = vE = vC = vec3(0.); vUV = vec2(0.); vM = vX = vec4(0.); return; } }      // another share's: all three corners of a triangle have the same finish (Pack), so it falls together outside the picture
 #endif

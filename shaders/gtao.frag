@@ -45,7 +45,7 @@ void main() {
     }
     float left = 1. - lost / float(SL) / max(E, 1e-5); vec3 fill = vec3(0);
     // In a room the light was traced past walls and large things, but a cup, the foot of a chair, a lamp on its table are not in it: what is close takes away more
-    if (uIn0.w > 0.) { vec3 W = worldPos(vUV, d0); if (all(greaterThan(W, uIn0.xyz)) && all(lessThan(W, uIn1.xyz))) left *= 1. - min(.85, NEARBY * max(0., close / float(SL) - .14)) /* mouldings keep to the shade they have: their little came out in beads */; }
+    if (uIn0.w > 0.) { vec3 W = worldPos(vUV, d0); if (all(greaterThan(W, uIn0.xyz)) && all(lessThan(W, uIn1.xyz))) left *= 1. - min(.85, NEARBY * smoothstep(.2, .7, wN.z) /* what stands on something; two walls that meet are in the bake already, and got a black band that grew as one came nearer */ * max(0., close / float(SL) - .14)) /* mouldings keep to the shade they have: their little came out in beads */; }
     if (uOpR.z > 0. && wN.z > .8) {
         vec3 W = worldPos(vUV, d0); bool in_ = uIn0.w > 0. && all(greaterThan(W, uIn0.xyz)) && all(lessThan(W, uIn1.xyz));      /* the floor of a room on the level of the ground has no sky to lose */ vec2 u = (W.xy - uOpR.xy) * uOpR.zw; vec2 e = min(u, 1. - u); float on = in_ ? 0. : smoothstep(0., .02, min(e.x, e.y)) * smoothstep(.8, .92, wN.z) * smoothstep(.17, .08, max(abs(W.z - textureLod(uGz, (W.xy - uGzR.xy) * uGzR.zw, 0.).r) - uFall.w * 1.4, 0.)) /* on top of deep snow too */;
         if (on > 0.) {

@@ -2,6 +2,7 @@
 // orange-red glass stand between clear ones; on Broadway the clear ones climb in a diagonal from the pavement at the south to the top floor, where
 // the stepped rooms lie one behind the other. Storeys, modules and the order of the panes were measured in the drone film (176-186 s, 20-40 px a metre).
 #include "barnard.h"
+#include "metaldoor.h"
 using namespace bc;
 namespace {
 const float ZB[6] = {40.95f, 45.05f, 49.0f, 53.05f, 57.0f, 61.0f}, ZT = 62.55f, BH = .15f;      // middle of the bands, roof edge, half a band
@@ -84,7 +85,9 @@ void build(World& w) {
     west(w, v, Lw, false, g); west(w, u, Lv, true, g); box(w, g); top(w, g);
 }
 // the paved terrace before the south front with its tables; laid after the lawn
-void terrace(World& w) { const float z = w.groundZ(-172, 78) + .02f; cafeTable(w, -171.9f, 77.6f, z, .3f); cafeTable(w, -168.2f, 76.4f, z, 1.1f); cafeTable(w, -175.4f, 76.0f, z, 2.0f);
+void terrace(World& w) {
+    { md::Spec d; d.name = "bc_dianadoor"; d.w = 1.34f; d.h = 2.31f; d.frame = .05f; d.fy = .02f; d.fd = .10f; d.stile = .085f; d.tint = {84, 62, 50}; d.ware = md::LONG; d.rows = {{.26f, d.h - .10f, dk::HOLE}}; md::put(w, d, {-170.26f, 81.61f, 41.08f}, 0); }      // the pair of glazed doors in the second bay of the south glass, for in_diana.cpp
+    const float z = w.groundZ(-172, 78) + .02f; cafeTable(w, -171.9f, 77.6f, z, .3f); cafeTable(w, -168.2f, 76.4f, z, 1.1f); cafeTable(w, -175.4f, 76.0f, z, 2.0f);
     if (w.proto("bush") >= 0) for (int k = 0; k < 3; k++) { const float x = -186.2f + 1.9f * k, y = 93.0f, h = w.groundZ(x, y); uris::body(w, x - .62f, x + .62f, y - .32f, y + .32f, h, h + .62f, M_TERRACOTTA, {150, 92, 78}, 16 | 32); uris::slab(w, x - .57f, y - .27f, x + .57f, y + .27f, h + .55f, M_MULCH); w.put("bush", {x, y, h + .5f}, 1.3f * k, 0, 0, {120, 126, 116}, .72f, .3f * k); w.put("bush_core", {x, y, h + .5f}, 1.3f * k, 0, 0, {110, 110, 110}, .72f, .3f * k); } }
 }
 void bc::cafeTable(World& w, float x, float y, float z, float yaw) {

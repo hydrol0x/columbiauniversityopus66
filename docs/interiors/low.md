@@ -99,3 +99,7 @@ LOC Detroit negatives of Low (2016803367, 2016804796, 2016809536, 2016811036, 20
 ## 5. Sources and doubts
 LPC LP-1118 (vestibule, passages, columns, dome, 73 ft), NPS nomination (105.5 ft, pier inscriptions, stencils, floor naming: NPS "main floor" = Columbia 2nd floor), eventmanagement.columbia.edu (room sizes), Columbia blogs and news as linked, Wikipedia "Low Memorial Library", daytoninmanhattan.blogspot.com/2010/08 (29 ft columns).
 Conflicts: granite or Connemara for the 16 columns (use green granite, near black-green with fine pale flecks); 73/75/85 ft across in old papers (short/long diameter); gallery and hall levels here are fitted between documented heights and the outer windows, not surveyed. Column positions, vestibule plan size, dome ring: estimates.
+
+## Through the day
+
+The Rotunda at eight moments, `docs/img/rooms/low_hours.jpg`: above with the meter that made every hour alike, below as it is: a storm is darker than a grey day, dusk is no longer a cellar, and no snow lies on the floor.

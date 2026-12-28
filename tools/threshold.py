@@ -26,6 +26,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LIGHTS = {"sun": "at:1003-1330:fair", "grey": "at:1226-1330:overcast", "dusk": "at:1101-1745:fair", "night": "at:1205-2200:fair"}
 # which door of a house (the how manieth to the outside), and metres to the side of its middle: a walker with one leaf before him
 DOOR = {"lerner": (2, 0.0)}
+DEEP = {"lerner": 5}      # metres behind the door at most: at 5.7 its screen wall hangs in the way, and the walk went through it
 CAMPUS = (60, -108, 180)      # College Walk: where from, and which way
 
 
@@ -51,9 +52,9 @@ def script(house, light, far, crowd):
         sx, sy = to(side, -far)
         head, up = math.degrees(G["yaw"]) + 90, f" {G['at'][2] + .05:.3f}"
     L = [f"name {name}_turn", f"light {LIGHTS[light]}", "third 0", "feel 0", "near 0", f"at {sx:.3f} {sy:.3f} {head:.2f} 0{up}", f"crowd {int(crowd)}", "wait 0.6"]
-    L += [f"name {name}_in", f"walk {2 * far}"]
+    L += [f"name {name}_in", f"walk {far + min(far, DEEP.get(house, far))}"]
     if house != "campus":
-        L += [f"name {name}_turn", "go 1 - 180", f"name {name}_out", f"walk {2 * far}"]
+        L += [f"name {name}_turn", "go 1 - 180", f"name {name}_out", f"walk {far + min(far, DEEP.get(house, far))}"]
     return L
 
 
