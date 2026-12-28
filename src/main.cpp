@@ -339,7 +339,7 @@ static void beforePeople(App& a) {
 static void tick() {
     App& a = *A; double t = glfwGetTime();
 #ifdef __EMSCRIPTEN__
-    if (!webReady() || a.r.making() || hold::rest(t)) return; const double began = emscripten_get_now();
+    hold::beat(t); if (!webReady() || a.r.making() || hold::rest(t)) return; const double began = emscripten_get_now();
 #endif
     float dt = float(std::min(.1, t - a.last)); a.last = t; a.fps = mixf(a.fps, dt > 0 ? 1 / dt : 60, .05f); glfwPollEvents();
 #ifdef __EMSCRIPTEN__
