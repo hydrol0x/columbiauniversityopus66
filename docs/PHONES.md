@@ -52,3 +52,12 @@ The owner has allowed a softer first 3 to 5 seconds (28 December). Of the 105 MB
 - `walk` within 90 m in place of 220 (`gWalk`), the rest in the parts of `walkfar`, which `walkNear` brings already.
 - Pictures of materials 256 wide first: `pictures(size)` once more with 256 as `pictures256` in `index['tiers'][0]`, `pictures512` in `index['later'][0]`; `loadLayers` with `GL_TEXTURE_BASE_LEVEL 1` until `loadLayerBit` has brought all layers.
 - The copies by squares of 128 m, for the memory (75 MB): `copies0` to `copies3` by square in place of by kind; `Renderer::group` and everything that walks through `world->inst[k]` then has to know that a range may be out. Of all this the largest work, and only worth it if the probe says that the page is the limit.
+
+## Is every wall still there after the thinning?
+
+The cook looks itself, at every tier (`gone()` in `src/cook.cpp`): places on each face of a square as it was are looked for in the lighter one, facing the same way and of the same material. What has gone, or lies farther off than it may, is held by its corners and the square is thinned again; if something is still missing in the end, the cook fails and names the square, and that world must not go out.
+
+- `COOKLOST=1` also prints what each square would have lost: square metres, how much of it is a hole (nothing within 15 cm), and the largest face with where it looks.
+- `COOKLOST=2` mends nothing, so it has to fail: that is how to see that the check still works. On 28 December: tier 1, 136 square versions, ended with code 1.
+
+Measured on `cooked3`: tier 0 had lost 366 m² in 149 square versions, of which 67 m² were holes; tier 1 482 m² in 136, of which 72 m² were holes, nearly all pieces of less than 1 m² in the outermost squares. The rest was ground that had moved a few centimetres more than it may. In 18 pictures at tier 1, five of them straight in front of the largest faces, no hole was to be seen before or after.
