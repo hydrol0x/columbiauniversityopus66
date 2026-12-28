@@ -1,1 +1,1 @@
-The engine of e56cebe1a built for the browser (tools/web_build.sh, no cook). For tests only; delete this branch afterwards.
+The engine of 2db6b9f1e built for the browser (tools/web_build.sh, no cook). For tests only; delete this branch afterwards.
