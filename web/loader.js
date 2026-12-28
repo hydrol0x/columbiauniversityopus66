@@ -159,6 +159,7 @@ export async function boot({canvas, tier, share = 1, phone = 0, go = null, onPro
         say(0); await Promise.all([...names.map(n => lamps(n, say)), ...suns.map(k => sun(k, say))]); if (want) continue; await files.until([...names.flatMap(n => index.sets[n].files.map(f => f[0])), ...suns.map(k => index.sets[hours.suns].files[k][0])].join()); setTimeout(short, 1500, true); } Module._web_light(); setTimeout(short, 1500, true); if (loud) onNews(''); }
       catch (e) { console.warn(e); if (loud) onNews(e.gone ? GONE : 'The light of that hour could not be fetched.', e.gone && 'old'); } light = null; want = null; loud = false; })(); return true;
   }
+  { const turn = t => { Module.turnAt = t; if (!lost) requestAnimationFrame(turn); }; requestAnimationFrame(turn); }      // the time of the screen's own turn, for the pace (hold::beat); asked for before the engine asks, so it comes first
   log.push(['engine', performance.now() - t0]); const box = canvas.getBoundingClientRect(), refused = (Module._web_phone?.(phone), Module._web_start(Math.max(16, Math.round(box.width || innerWidth)), Math.max(16, Math.round(box.height || innerHeight)), tier));
   if (!refused) gl = canvas.getContext('webgl2'); if (!refused && share < 1) Module._web_share?.(share); if (refused) throw Error(refused === -3 ? OLD : 'The graphics of this browser did not start (code ' + refused + '). Please close other tabs and load the page again, or try another browser.');
   let looked = performance.now();
