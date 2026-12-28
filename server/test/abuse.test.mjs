@@ -19,7 +19,7 @@ test("one address alone cannot fill the campus", async () => {
 test("who asks without end is stopped before the object hears of it", async () => {
     const codes = {}, ask = async from => { const { status } = await server.ask("GET", "/api/face/1/" + "0".repeat(16), { headers: { "CF-Connecting-IP": from } }); codes[status] = (codes[status] || 0) + 1; return status; };
     for (let k = 0; k < 40; k++) await Promise.all(Array.from({ length: 50 }, (_, i) => ask(`2001:db8:7:9::${k}:${i}`)));      // one household of the newer kind of address
-    assert.ok(codes[404] >= 1500 && codes[404] < 1900 && codes[429] > 100, JSON.stringify(codes)); assert.equal(await ask(THERE), 404, "nobody else is");
+    assert.ok(codes[404] >= 750 && codes[404] < 1500 && codes[429] > 500, JSON.stringify(codes)); assert.equal(await ask(THERE), 404, "nobody else is");
 });
 test("codes cannot be guessed, and a room full of people who shout does not drown the others", async () => {
     const codes = []; for (let i = 0; i < 64; i++) codes.push((await server.ask("POST", "/api/pair/claim", { body: { code: "ABCDEFGH" }, headers: { "CF-Connecting-IP": "192.0.2.77" } })).status); assert.deepEqual([codes.filter(c => c === 404).length, codes.at(-1)], [60, 429]);

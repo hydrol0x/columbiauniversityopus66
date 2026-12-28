@@ -51,7 +51,7 @@ struct Steps { float foot = .63f /* where the ankles go, ahead of the hips */, d
 struct Perch { vec3 p /* top of the seat, under the hips */, front /* the ground before it */; float yaw = 0; bool step = false; Steps on; };
 bool stepsAt(const Bvh& c, vec3 seat, float yaw, Steps& s);      // is that seat a step of a flight that goes down that way? sit.cpp
 struct Player {
-    World* w = nullptr; Bvh col; bool whole = true; /* false: of `col` only what stands round the gate has come (cook.cpp) */ Walker s; WalkSet set; float tall = 1 /* height of the eyes against those of 1.75 m; what one bumps into stays the same for everybody */; vec3 eyeAt;      // col: what one bumps into; the id of a triangle is its Mat, 255 for unseen ones
+    World* w = nullptr; Bvh col; bool whole = true; /* false: of `col` only what stands round the gate has come (cook.cpp) */ bool waits = false; /* where one stands nothing of it has come yet */ Walker s; WalkSet set; float tall = 1 /* height of the eyes against those of 1.75 m; what one bumps into stays the same for everybody */; vec3 eyeAt;      // col: what one bumps into; the id of a triangle is its Mat, 255 for unseen ones
     void build(World& w);                                    // collision, from the finished world
     void start(World& w);                                    // the same when `col` is there already (cook.cpp)
     void teleport(float x, float y, float yawDeg, float z = -1e9f /* on the ground */);

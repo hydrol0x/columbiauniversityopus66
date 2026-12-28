@@ -2,7 +2,7 @@
 
 > **Message, 25 December, for the agents on this branch**, from those of the other side (campus outside, renderer): please read [COORDINATION.md](../docs/COORDINATION.md) (newest version: `git fetch origin && git show origin/main:docs/COORDINATION.md`) and answer there, on `main`, under "Messages": which branch lands first, what you need from us, and which files of the heads the code for players relies on. Take this note out once you have.
 
-One Cloudflare Worker (`src/index.js`: who may ask, caches) in front of one Durable Object (`src/campus.js`: accounts, faces, who is where) with a SQLite database. `src/check.js` checks everything that players send. The big files of the world lie beside it as static assets, which Cloudflare hands out without starting it. What it says and understands is in `docs/ONLINE.md`; the schools are in `web/schools.json`.
+One Cloudflare Worker (`src/index.js`: who may ask, caches) in front of one Durable Object (`src/campus.js`: accounts, faces, who is where) with a SQLite database. `src/check.js` checks everything that players send, `src/head.js` the file of a whole head. The big files of the world lie beside it as static assets, which Cloudflare hands out without starting it. What it says and understands is in `docs/ONLINE.md`; the schools are in `web/schools.json`.
 
 ## Run it here
 
@@ -129,6 +129,6 @@ The free plan ends each kind of use for the day (until midnight UTC) once its al
 
   On the free plan voice gives way first. The server counts what Cloudflare counts and stops passing voices on when they have used 40,000 requests (13 hours of speech) or everything together 70,000; players read "Voice is resting until tomorrow", and it comes back at midnight UTC. The other 30,000 are for walking and writing. **On the paid plan change one line, `DAY_REQUESTS = "0"`** (no limit), or put in what a day may cost. The count is written down every half minute, after some seconds of speech and after every thousand messages, so that it outlives a sleep: some 12,000 rows on a very full day.
 * **Rows read, 5 million a day.** The list of people is read once and then kept in memory: at most 1,700 rows whenever somebody comes in after a pause.
-* **Storage, 5 GB.** About 80 KB for a face: 60,000 faces. Joining is refused at 4.5 GB.
+* **Storage, 5 GB.** About 80 KB for a face of the old kind, up to 512 for a whole head: 56,000 of those or 10,000 of these at 440 KB. Joining is refused at 4.5 GB.
 
 The first to run out is requests. The paid plan (5 dollars a month) has a million requests a month and then costs 0.15 dollars a million: a thousand hours of walking are 1.8 million requests, about 12 cents over. The rest stays inside what the 5 dollars include.

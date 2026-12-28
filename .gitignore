@@ -18,3 +18,5 @@ web/vision/
 
 preview/
 preview-*.zip
+web/ownhead/own.js
+web/ownhead/own.wasm

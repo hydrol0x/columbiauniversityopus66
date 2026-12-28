@@ -2,6 +2,7 @@
 // So whoever walks writes down where, in sessionStorage, which belongs to this one tab and outlives both. A page that is left or loaded again on purpose strikes the note out ('pagehide', which a page thrown away never hears).
 //   morningside.here   {id, at, away, x, y, h, waiting, tier, share}      away: nobody looked at the page when this was written
 // gate.js calls back() before anything else: it turns the note into the one of again.js, and app.js goes on from there as after a lost graphics card.
+import { SPACE } from './config.js';
 import { device } from './tier.js';
 const KEY = 'morningside.here', LONG = 12 * 36e5, id = Math.random().toString(36).slice(2), LOCK = KEY + '.' + id, read = k => { try { return JSON.parse(sessionStorage.getItem(k)); } catch { return null; } }, write = (k, v) => { try { v ? sessionStorage.setItem(k, JSON.stringify(v)) : sessionStorage.removeItem(k); } catch { /* then one comes back to the door */ } };
 let tell = null, held = false, gone = false; const put = () => { if (gone) return; const n = tell?.(); write(KEY, n && { ...n, id, at: Date.now(), away: document.hidden }); };
@@ -10,7 +11,7 @@ export function keep(f) {
   tell = f; if (!held) { held = true; navigator.locks?.request(LOCK, () => new Promise(() => {})).catch(() => {}); }      // held until this page is gone: a tab that was doubled finds the note of one that is still there
   put(); setInterval(() => { if (!document.hidden) put(); }, 2000); document.addEventListener('visibilitychange', put); addEventListener('pagehide', () => { gone = true; write(KEY, null); /* 'visibilitychange' may come after it */ }); addEventListener('pageshow', () => { gone = false; put(); });
 }
-const trying = () => { try { return Object.values(JSON.parse(localStorage.getItem('morningside.trying')) || {}).some(n => !n.away); } catch { return false; } };
+const trying = () => { try { return Object.values(JSON.parse(localStorage.getItem(SPACE + 'trying')) || {}).some(n => !n.away); } catch { return false; } };
 export async function back() {
   const n = read(KEY); if (!n) return; write(KEY, null); if (read('morningside.again') || !(Math.abs(Date.now() - n.at) < LONG)) return; const open = await navigator.locks?.query().then(q => q.held.map(l => l.name), () => []) || []; if (open.includes(KEY + '.' + n.id)) return;
   let words = ''; if (!n.away) {      // ended while somebody looked at it. On a telephone that means memory: it comes back with less, twice at most; a computer was more likely switched off, and begins at the door as ever

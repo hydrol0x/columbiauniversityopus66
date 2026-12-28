@@ -12,6 +12,7 @@
 #include "mapview.h"
 #include "sound.h"
 #include <algorithm>
+#include "ownhead.h"
 #include <cmath>
 #ifdef __EMSCRIPTEN__
 #include <emscripten.h>
@@ -53,7 +54,7 @@ void Others::move(int id, Sample s, double here) {
 void Others::away(int id, double since, vec3 p, float heading) {
     if (id <= 0 || !fine(p) || !(since > 1) || !(std::fabs(heading) < 100)) return; Guest& g = all[id]; g.id = id; if (g.away && g.who.since == since) return; use::left(id); g.away = true; g.who = {id, since, p, heading}; g.leg = {}; g.next = {}; g.way.clear(); g.off = g.woke < 0 && g.show && length(g.p - p) < 3 ? g.p - p : vec3{0, 0, 0}; g.woke = -1; g.dodge = {};
 }
-void Others::gone(int id) { use::gone(id); const auto it = all.find(id); if (it == all.end()) return; if (it->second.figure >= 0) owner[size_t(it->second.figure)] = -1; for (auto& s : slots) if (s.id == id) s.id = -1; all.erase(it); }
+void Others::gone(int id) { use::gone(id); own::forget(id); const auto it = all.find(id); if (it == all.end()) return; if (it->second.figure >= 0) owner[size_t(it->second.figure)] = -1; for (auto& s : slots) if (s.id == id) s.id = -1; all.erase(it); }
 void Others::giveFace(int id, const uint8_t* rgba, const int8_t* form) {
     const auto keep = [&](std::vector<uint8_t>& f, std::vector<int8_t>& s) { if (rgba && form) f.assign(rgba, rgba + 512 * 512 * 4), s.assign(form, form + 48 * 48 * 3); else f.clear(), s.clear(); };
     if (id == 0) { keep(face, shape); faceSent = false; return; } if (id < 0) return; Guest& g = all[id]; g.id = id; keep(g.face, g.shape); g.sent = false;
@@ -132,6 +133,7 @@ void Others::draw(const Camera& eye, float dt, std::vector<PersonDraw>& to, bool
             if (first || still || q.first < 60 || use::moves(id) || (turn + id) % 2 == 0) { personPose(in, d.now); if (d.tote) personTote(d.now, d.build, up); } else d.now = S.bones;
             if (sits) { static const int SIT = personClip("sit_bench_b"); PersonIn i; i.build = d.build; i.time = in.time; i.lookYaw = in.lookYaw; i.lookPitch = in.lookPitch; i.clip = SIT; i.phase = in.time / personClipTime(SIT); if (d.build) personManner(i, d, uint32_t(id)); d.tote = false; if (SIT >= 0) personPose(i, d.now); if (d.bag) d.bagDown = true, personBagDown(d.now, d.build, -1, 7); }
             d.at = sits ? g.p : vec3{g.p.x, g.p.y, g.w.feet.z + (g.p.z - g.w.feet.z) * (n.state & STAND ? 1.f : .5f)}; d.yaw = n.heading; d.noHead = false; if (sits && g.figure >= 0) figs[size_t(g.figure)].forget(); }
+        if (const int half = int(g.w.phase * 2) & 1; !still && !first && q.first < 80 && g.d2 < 14 * 14 && !sits && n.speed > .25f && !(n.state & STAND)) soundWalks(uint32_t(g.id), {g.p.x, g.p.y, g.w.feet.z}, n.speed, half == g.trod ? -1 : half), g.trod = half; else g.trod = half;      // a heel comes down at 0 and at .5 of the cycle
         g.w.sit = sits ? 1 : 0; g.w.seat = g.p; use::other(g.id, d, g.w, still ? 0 : dt);      // waves, points, leans back (interact.h)
         // from the one kind of movement into the other within a quarter of a second
         if (S.how && S.how != how) { S.from = S.bones; S.mix = 1; S.dz = clampf(S.at.z - d.at.z, -.4f, .4f); } S.how = how; if (S.mix > 0) { S.mix = std::max(0.f, S.mix - dt / .28f); const float k = smoothstep(0, 1, S.mix); for (int b = 0; b < PB_BONES; b++) for (int e = 0; e < 12; e++) d.now.m[b][e] += (S.from.m[b][e] - d.now.m[b][e]) * k; d.at.z += S.dz * k; }
@@ -210,7 +212,7 @@ void input(Intent& in, Camera& aim, bool flip, float zoom) {
 }
 static std::vector<float> told(1, 0.f); static int mineAt = -1;
 void frame(double here, float dt, bool still) {
-    auto& P = G.r->people; mineAt = P.empty() ? -1 : 0; if (!still) gOthers.step(here, dt, &G.me->s, *G.shown); if (gOthers.all.empty() && gOthers.face.empty()) return; gOthers.draw(*G.shown, still ? 0 : dt, P, still); gOthers.faces(*G.r, P, mineAt);
+    auto& P = G.r->people; mineAt = P.empty() ? -1 : 0; if (!still) gOthers.step(here, dt, &G.me->s, *G.shown); if (gOthers.all.empty() && gOthers.face.empty()) { own::wear(P, mineAt, {}, G.shown->p); return; } gOthers.draw(*G.shown, still ? 0 : dt, P, still); gOthers.faces(*G.r, P, mineAt); own::wear(P, mineAt, gOthers.drawn(), G.shown->p);
 }
 }
 extern "C" {

@@ -1,0 +1,44 @@
+How near the maker's heads come to the truth: tools/person/own/lab/truth.py on the state b0b84270, 26 December 2026. Root mean square in mm, mean over the heads.
+"seen": with the expression of the picture; "rest": without. "mean": what everybody would get with the average head.
+
+front, seed 4242: 60 heads, 0 not taken; root mean square in mm
+                            seen  mean, seen        rest  mean, rest
+whole face                  2.67        3.27        2.65        3.03
+jaw and chin                3.29        4.10        3.27        3.87
+cheeks                      2.61        3.06        2.59        2.87
+nose                        2.36        2.80        2.34        2.68
+lips                        2.02        2.96        2.10        2.24
+eyes                        1.98        2.65        1.96        2.52
+brow and forehead           3.00        3.40        2.92        3.25
+profile                     2.70        3.43        2.66        3.17
+turned, seed 4243: 40 heads, 0 not taken; root mean square in mm
+                            seen  mean, seen        rest  mean, rest
+whole face                  2.70        3.29        2.61        3.04
+jaw and chin                3.38        4.11        3.32        3.85
+cheeks                      2.62        3.10        2.55        2.96
+nose                        2.32        2.77        2.23        2.60
+lips                        2.10        2.81        1.90        2.09
+eyes                        2.03        2.75        1.92        2.56
+brow and forehead           2.96        3.49        2.88        3.32
+profile                     2.55        3.40        2.47        3.06
+webcam, seed 4244: 40 heads, 0 not taken; root mean square in mm
+                            seen  mean, seen        rest  mean, rest
+whole face                  2.67        3.24        2.62        3.05
+jaw and chin                3.28        4.11        3.17        3.86
+cheeks                      2.58        3.00        2.53        2.87
+nose                        2.42        2.96        2.37        2.87
+lips                        2.12        2.94        2.16        2.34
+eyes                        1.96        2.52        1.91        2.42
+brow and forehead           2.93        3.46        2.93        3.39
+profile                     2.76        3.50        2.72        3.27
+
+Further photographs (lab/multi.py make 30, lab/multi2.py 24; heads without expression, the lab's own fit). They do not go into the shape today:
+perfect points                           one picture            face 0.66 mm, whole skull 1.74, depth 0.46  (24 heads)
+perfect points                           front + both halves    face 0.38 mm, whole skull 1.26, depth 0.22  (24 heads)
+perfect points                           a turn (7 views)       face 0.31 mm, whole skull 1.08, depth 0.18  (24 heads)
+MediaPipe, error model of the front      one picture            face 2.19 mm, whole skull 4.16, depth 1.46  (24 heads)
+MediaPipe, error model of the front      front + both halves    face 2.14 mm, whole skull 4.02, depth 1.43  (24 heads)
+MediaPipe, error model of the front      a turn (7 views)       face 2.10 mm, whole skull 3.98, depth 1.42  (24 heads)
+MediaPipe, error model of each angle     one picture            face 2.18 mm, whole skull 4.10, depth 1.47  (24 heads)
+MediaPipe, error model of each angle     front + both halves    face 2.11 mm, whole skull 4.03, depth 1.41  (24 heads)
+MediaPipe, error model of each angle     a turn (7 views)       face 2.09 mm, whole skull 4.01, depth 1.41  (24 heads)

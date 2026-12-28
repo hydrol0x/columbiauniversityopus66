@@ -15,6 +15,8 @@ for f in $LIST; do o=build-web/o/$(basename "$f" .cpp).o; if [ ! -f "$o" ] || [ 
 O=$(for f in $LIST; do echo build-web/o/$(basename "$f" .cpp).o; done)
 em++ -O3 -msimd128 $O -o build-web/engine.js -Wl,--gc-sections -Wl,--wrap=stbi_load_from_memory -s USE_GLFW=3 -s MIN_WEBGL_VERSION=2 -s MAX_WEBGL_VERSION=2 -s ALLOW_MEMORY_GROWTH=1 -s MAXIMUM_MEMORY=2GB -s INITIAL_MEMORY=64MB -s MEMORY_GROWTH_GEOMETRIC_STEP=0.05 -s STACK_SIZE=1MB \
   -s EXPORTED_FUNCTIONS=_malloc,_free -s EXPORTED_RUNTIME_METHODS=ccall,UTF8ToString,HEAPU8,HEAPF32 -s INVOKE_RUN=0 -s MODULARIZE=1 -s EXPORT_ES6=1 -s EXPORT_NAME=createEngine -s ENVIRONMENT=web -s INCOMING_MODULE_JS_API=canvas,wasmBinary,print,printErr,locateFile,onAbort -Wl,--error-limit=0 ${LINK:-}
+# what the page's helpers do (src/press_module.cpp): the same files with the same flags, without a page's script of their own
+em++ $FLAGS -DPRESS_MODULE src/press_module.cpp build-web/o/press.o build-web/o/blocks4.o build-web/o/detail.o -o build-web/press.wasm --no-entry -s STANDALONE_WASM=1 -s ALLOW_MEMORY_GROWTH=1 -s MAXIMUM_MEMORY=256MB -s INITIAL_MEMORY=2MB -s STACK_SIZE=256KB -s FILESYSTEM=0
 if [ -z "$SKIPCOOK" ]; then
   export NOPICS=1; [ -n "$KEEP3" ] && [ -f build-web/cooked3/world.blk ] || build/morningside --cook build-web/cooked 3
   # what stands farther off (docs/FAR.md), made from the same world: most of an hour the first time, later only what has changed (build-web/farkeep). Without it (NOFAR=1) every tier keeps light versions of the still world, half a gigabyte more on the graphics card
@@ -26,4 +28,9 @@ for d in build-web/cooked[012]; do if [ -d $d ] && [ -f assets/world/seen.blk ];
 echo "gate golden 0 -98 1.7 90 2 62" > build-web/gate_view.txt; for t in 0 1 2; do d=build-web/cooked$t; if [ -d $d ] && { [ ! -f $d/gate.txt ] || [ $d/world.blk -nt $d/gate.txt ]; }; then NEARLIST=$d/gate.txt build/morningside --tier $t --cooked $d --tex 128 --size 320 180 --frames 2 --shots build-web/gate_view.txt build-web/gate_view > /dev/null; fi; done      # which pieces the first picture shows
 python3 tools/web_bundle.py
 tools/fetch_vision.sh web/vision; [ web/bodies/7.bin -nt assets/person/cast.bin ] && [ web/bodies/7.bin -nt tools/person/web_bodies.py ] || python3 tools/person/web_bodies.py web/bodies      # what avatar.js finds a face with, and the bodies for its portraits: both belong to web/ and are copied with it
-(cd web && tar cf - --exclude=./dev --exclude=./test .) | tar xf - -C build-web/site      # the page
+tools/ownhead/build.sh page build-web/ownhead; cp build-web/ownhead/own.js build-web/ownhead/own.wasm web/ownhead/      # the sums of the maker of heads
+tools/licences.sh; (cd web && tar cf - --exclude=./dev --exclude=./test .) | tar xf - -C build-web/site      # the page
+# players' own heads (web/ownhead/README.md): what all of them share (assets/ownhead/shared/README.md)
+FACE=assets/ownhead/shared; mkdir -p build-web/site/ownhead; cp $FACE/face.bin build-web/site/ownhead/; python3 -c "
+import sys; from PIL import Image
+for n, s in (('skin_n', 2048), ('fine_0eye_n', 1024), ('fine_1hair_n', 1024)): Image.open(f'{sys.argv[1]}/{n}.jpg').convert('RGB').resize((s, s), Image.LANCZOS).save(f'build-web/site/ownhead/{n}.jpg', quality=88)" $FACE

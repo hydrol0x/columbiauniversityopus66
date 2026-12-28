@@ -1,5 +1,5 @@
 // The way to the server (docs/ONLINE.md): accounts over HTTP, everybody else's whereabouts over one WebSocket, their faces when they come near.
-import { SERVER } from './config.js';
+import { SERVER, SPACE, key, withKey } from './config.js';
 
 const TURN = 65536 / (2 * Math.PI), DEG90 = Math.PI / 2;
 
@@ -7,8 +7,8 @@ const TURN = 65536 / (2 * Math.PI), DEG90 = Math.PI / 2;
 export class Refusal extends Error { constructor(words, status) { super(words); this.status = status; } }
 
 export const store = {      // private windows and strict settings throw on every access
-  get(k) { try { return localStorage.getItem('morningside.' + k); } catch { return null; } },
-  set(k, v) { try { v == null ? localStorage.removeItem('morningside.' + k) : localStorage.setItem('morningside.' + k, v); } catch { /* it is only not remembered */ } },
+  get(k) { try { return localStorage.getItem(SPACE + k); } catch { return null; } },
+  set(k, v) { try { v == null ? localStorage.removeItem(SPACE + k) : localStorage.setItem(SPACE + k, v); } catch { /* it is only not remembered */ } },
   json(k) { try { return JSON.parse(this.get(k)); } catch { return null; } },
 };
 
@@ -21,12 +21,14 @@ export function createNet() {
   const setState = s => { if (net.state !== s) { net.state = s; if (s !== 'on' && net.use) { net.use = false; server(); } tell('state', s); } };
 
   // ---- HTTP
-  async function api(method, path, body, wait = 12000) {
+  async function api(method, path, body, wait = 12000, again = 4) {
     const head = {}; if (net.token) head.Authorization = 'Bearer ' + net.token; if (body) head['Content-Type'] = 'application/json';
     const stop = new AbortController(), t = setTimeout(() => stop.abort(), wait); let r, j = null;
-    try { r = await fetch(SERVER + 'api/' + path, { method, headers: head, body: body && JSON.stringify(body), signal: stop.signal, cache: 'no-store', priority: 'high' }); try { j = await r.json(); } catch { /* no words came with it */ } }
+    try { r = await fetch(SERVER + 'api/' + path, { method, headers: withKey(head), body: body && JSON.stringify(body), signal: stop.signal, cache: 'no-store', priority: 'high' }); try { j = await r.json(); } catch { /* no words came with it */ } }
     catch { throw new Refusal('The server cannot be reached.', 0); } finally { clearTimeout(t); }
     // a refusal without words is not from our server: a host without it behind the page, or Cloudflare when the free allowance of the day is used up. Then one goes on alone, as when nothing answers
+    // many heads are coming in at this moment: a few seconds, not all of them the same, and it goes through
+    if ((r.status === 429 || r.status === 503) && j?.error && body?.face && again && +r.headers.get('Retry-After') === 5) { await new Promise(go => setTimeout(go, 3000 + Math.random() * 5000)); return api(method, path, body, wait, again - 1); }
     if (!r.ok) throw new Refusal(j?.error || 'The server cannot be reached.', r.status >= 500 || !j?.error ? 0 : r.status);
     if (!j && r.status !== 204) throw new Refusal('The server cannot be reached.', 0);
     return j;
@@ -34,14 +36,14 @@ export function createNet() {
   const mine = p => { net.me = p; store.set('me', JSON.stringify({ id: p.id, name: p.name, school: p.school, look: p.look })); tell('me', p); return p; };
   const keep = ({ token, person }) => { net.token = token; store.set('token', token); return mine(person); };
   net.world = () => api('GET', 'world', null, 6000);
-  net.join = who => api('POST', 'join', { once: who.once ||= [...crypto.getRandomValues(new Uint8Array(12))].map(b => b.toString(16).padStart(2, '0')).join('') /* asked again after an answer that got lost, the same character comes back and not a second one */, name: who.name, school: who.school, look: who.look, ...(store.get('mark') ? { mark: store.get('mark') } : {}), ...(who.face ? { face: base64(who.face) } : {}) }, who.face ? 20000 : 10000).then(keep);
+  net.join = who => api('POST', 'join', { once: who.once ||= [...crypto.getRandomValues(new Uint8Array(12))].map(b => b.toString(16).padStart(2, '0')).join('') /* asked again after an answer that got lost, the same character comes back and not a second one */, name: who.name, school: who.school, look: who.look, ...(store.get('mark') ? { mark: store.get('mark') } : {}), ...(who.face ? { face: base64(who.face) } : {}) }, who.face ? 90000 : 10000).then(keep);
   net.whoAmI = () => api('GET', 'me', null, 8000).then(j => mine(j.person));
-  net.change = what => api('PUT', 'me', 'face' in what && what.face ? { ...what, face: base64(what.face) } : what, 20000).then(j => mine(j.person));
+  net.change = what => api('PUT', 'me', 'face' in what && what.face ? { ...what, face: base64(what.face) } : what, what.face ? 90000 : 20000).then(j => mine(j.person));
   net.pair = () => api('POST', 'pair').then(j => j.code);
   net.claim = code => api('POST', 'pair/claim', { code }).then(keep);
   net.forget = () => { net.leave(); net.token = null; net.me = null; people.clear(); store.set('token', null); store.set('me', null); store.set('picture', null); };
   net.erase = () => api('DELETE', 'me').catch(e => { if (e.status !== 401) throw e; /* it is gone already */ }).then(() => net.forget());
-  net.face = async p => { let r; try { r = await fetch(`${SERVER}api/face/${p.id}/${p.look.face}`); if (r.ok) return new Uint8Array(await r.arrayBuffer()); } catch { throw new Refusal('The server cannot be reached.', 0); } throw new Refusal('That face is not there.', r.status); };
+  net.face = async p => { let r; try { r = await fetch(`${SERVER}api/face/${p.id}/${p.look.face}`, { headers: withKey() }); if (r.ok) return new Uint8Array(await r.arrayBuffer()); } catch { throw new Refusal('The server cannot be reached.', 0); } throw new Refusal('That face is not there.', r.status); };
 
   // ---- the clock of the server: the answer that travelled the shortest is the most exact. An answer is wrong by half of its way at most: one that contradicts what we believed by more shows that our own clock has jumped
   let offset = 0, best = 1e9; const local = () => (performance.timeOrigin + performance.now()) / 1000, ahead = () => Date.now() / 1000 - local(); let was = ahead();
@@ -52,14 +54,14 @@ export function createNet() {
 
   // ---- the engine
   let engine = null, decode = null; const given = new Map(), broken = new Set(); let fetching = 0, rest = -Infinity;
-  const bare = id => { given.delete(id); engine?._on_face(id, 0, 0); };
+  const bare = id => { given.delete(id); engine?._on_face(id, 0, 0); engine?._on_head?.(id, 0, 0); };
   const words = (f, id, look) => engine.ccall(f, null, ['number', 'string'], [id, JSON.stringify(look)]);
   const put = p => {      // one other person into the world, with all that is known
     if (!engine || p.id === net.me?.id) return; words('on_person', p.id, p.look);
     if (p.online) engine._on_move(p.id, net.now(), 0, 0, 0, p.h || 0, p.h || 0, p.x, p.y, p.z); else engine._on_away(p.id, p.since || net.now(), p.x, p.y, p.z, p.h || 0);
   };
-  net.giveFace = (id, f) => {      // f: {rgba, shape} of avatar.js
-    if (!engine) return; const a = engine._malloc(f.rgba.length) >>> 0, b = engine._malloc(f.shape.length) >>> 0;
+  net.giveFace = (id, f) => {      // f: {rgba, shape} of avatar.js, or {head}: the bytes of a whole head of their own (docs/OWNHEADS.md)
+    if (!engine) return; if (f.head) { const h = engine._malloc(f.head.length) >>> 0; if (h) { engine.HEAPU8.set(f.head, h); engine._on_head(id, h, f.head.length); engine._free(h); } return; } engine._on_head?.(id, 0, 0); const a = engine._malloc(f.rgba.length) >>> 0, b = engine._malloc(f.shape.length) >>> 0;
     if (a && b) { engine.HEAPU8.set(f.rgba, a); engine.HEAPU8.set(new Uint8Array(f.shape.buffer, f.shape.byteOffset, f.shape.length), b); engine._on_face(id, a, b); }
     engine._free(a); engine._free(b);
   };
@@ -120,7 +122,7 @@ export function createNet() {
   function open() {
     clearTimeout(again); if (!want || !net.token || ws) return; setState('trying'); let s; try { s = ws = new WebSocket(SERVER.replace(/^http/, 'ws') + 'api/ws'); } catch { return later(); } s.binaryType = 'arraybuffer';
     let slow = setTimeout(() => { slow = setTimeout(() => s.close(), 2000); }, 9000);      // in two steps: where pictures take seconds the answer may be waiting behind this very timer
-    s.onopen = () => { asked = local(); s.send(JSON.stringify({ t: 'hello', token: net.token, seat, again: !byHand, use: 1, out: 1, find: net.findable, chat: net.chat ? 1 : 0 })); };
+    s.onopen = () => { asked = local(); s.send(JSON.stringify({ t: 'hello', token: net.token, seat, again: !byHand, use: 1, out: 1, find: net.findable, chat: net.chat ? 1 : 0, ...(key ? { key } : {}) })); };
     s.onmessage = e => { if (s !== ws) return; heardAt = performance.now(); if (typeof e.data === 'string') { clearTimeout(slow); let m; try { m = JSON.parse(e.data); } catch { return; } on[m.t]?.(m); } else { const d = new DataView(e.data); const kind = d.byteLength ? d.getUint8(0) : 0; if (d.byteLength >= 12 && kind === 2) moved(d); else if ((kind >= 3 && kind <= 5) && (kind < 5 || engine)) used(new Uint8Array(e.data)); else if (kind === 7) net.heard?.(new Uint8Array(e.data)); } };
     s.onclose = () => { clearTimeout(slow); if (s !== ws) return; ws = null; if (want) { setState('trying'); later(); } };
   }

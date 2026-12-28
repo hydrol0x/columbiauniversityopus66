@@ -884,7 +884,7 @@ I read the open lists and diaries, the shaders and the engine at 4d1eb81e6. I lo
 | 1 | Same person again and again | at the entrance; at once | Three ready characters, no variation (web/characters.json). One sheet shows the same navy hood, jeans and black backpack on up to four people. | yes, free / yes |
 | 2 | Faces and hair of passers-by | whenever someone is nearer than about 8 m; at once | `faceFor` returns 0 in a browser (src/face.cpp:38-41), so nobody has the 24 new heads. A blind reader of our crowd said "hair like a helmet, waxy skin". | 12 heads fit the agreed purse / about 4 |
 | 3 | String lights | every night while hung, 12 of 30 minutes; at once | White cotton instead of points. The mend on interact-1 is better but still cotton; its .30 is called a guess. | yes / yes |
-| 4 | Bare twigs before a bright sky | most outdoor views from December to April | Crown pixels 17-27 % brighter than the sky beside them. Twigs marked 3-6 of 10 blind; photographs got 9-10. | yes / yes |
+| 4 | Bare twigs before a bright sky (settled: a fault of the yardstick, see realism 4) | most outdoor views from December to April | Said to be 17-27 % brighter than the sky beside them; true: 2 to 3 %, the brightest hundredth 4 to 6 %. Twigs marked 3-6 of 10 blind; photographs got 9-10. | yes / yes |
 | 5 | Dead faces | every meeting, every voice chat; at once near by | Nobody blinks; lips stay still while a voice is heard. | with the new heads / same |
 | 6 | Silence of people | always; at a second look | Passers-by and other players make no footsteps. | yes / yes |
 | 7 | Veil and broken clouds | those hours of weather; at once | A field of equal white popcorn. | yes, free / yes |
@@ -966,6 +966,8 @@ I read the open lists and diaries, the shaders and the engine at 4d1eb81e6. I lo
 - **Hours:** 8
 
 #### realism 4. Bare twigs may not outshine the sky behind them
+
+**Settled on 28 December: next to nothing to mend.** Measured against the same picture without the trees, pixel for pixel (Low from the plaza, 960 x 540, desktop program on claude/fast, two grey lights). The 17 to 27 per cent came from comparing with the sky BESIDE the crown: that sky is itself 7 to 20 per cent darker than the sky behind it, and two thirds of the brightest crown pixels are plain sky. True figures: the whole sky is 2 to 4 per cent brighter with the trees than without (dark trees open the exposure; beside the crown just as much). Over that, within two pixels of a twig: High, brightest tenth 2 per cent, brightest hundredth 4 to 5; Standard 2.5 to 2.8 and 5 to 6. Suspects off one at a time: sharpening is about 1 per cent of it; TAAHOLD=1, TAATHIN=0, no glare, no evening out of light and shade: nothing gained. The aim of 3 per cent is met for the tenth, not for the hundredth. Left as it is. Not measured: a real browser, sunshine. What follows is the proposal as it was.
 
 - **Where:** shaders/twig.glsl, shaders/light.frag (branches with cls 2 that are no leaves), shaders/taa.frag (uHold, `thin`), shaders/post.frag (sharpening)
 - **Change:** First find the cause at one view with the four suspects switched off one at a time: sharpening (LENS), TAAHOLD=1, TAATHIN=0, and the light on twigs alone. Then mend by cause. If it is the light: a thin branch under a closed sky gets at most its own tone times the sky's light over its upper half. If it is the putting together: limit the bright side to the brightest of the drawn neighbours.

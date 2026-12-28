@@ -2,6 +2,7 @@
 #include "hold.h"
 #include "meter.h"
 #include "moment.h"
+#include "ownhead.h"
 #include "people.h"
 #include "person.h"
 #include "player.h"
@@ -34,7 +35,10 @@ static float along(float t, float Key::* v) {
 }
 struct Walk { vec3 at; float yaw = 0, pace = 1.3f, phase = 0; uint32_t id = 0; Bones was; bool any = false; };
 static bool walking = false, fresh = false, quit = false, done = false, away = false /* the walker is on the way, not where the player left it */; static float now = 0; static std::vector<float> high /* the camera over the sea, every STEP seconds of the way */; static Walk folk[PLACES][EACH]; static struct { float x, y, yaw; } back; static double last = -1; static int skip = 0;
-struct Row { std::vector<float> ms; double lines = 0; int least = 0; }; static Row row[PLACES + 1];
+// Players' own heads: behind the way, if a file of one is there (heads()), the camera stands before twenty people on Low Plaza, of whom none, eight and all wear it. It counts for itself, not for the whole way
+static const int SETS = 3, CROWD = 20, WEAR[SETS] = {0, 8, 20}; static const char* const HEADS[SETS] = {"20 people near by", "8 of them with their own heads", "All with their own heads"}; static const float STAND = 10, SETTLE = 6 /* heads come one after the other; that is not counted */; static std::vector<uint8_t> head_; static int worn = 0;
+static bool also() { return !head_.empty() && own::there(); } static float all() { return LONG + (also() ? SETS * STAND : 0); } static int set(float t) { return t < LONG ? -1 : std::min(SETS - 1, int((t - LONG) / STAND)); } static void unwear() { for (int k = 0; k < worn; k++) own::drop(k); worn = 0; }
+struct Row { std::vector<float> ms; double lines = 0; int least = 0; }; static Row row[PLACES + 1 + SETS];
 static Camera camera(float t, float fov) { Camera c; c.yaw = along(t, &Key::yaw) * PI / 180; c.pitch = along(t, &Key::pitch) * PI / 180; c.fov = fov; const float f = clampf(t / STEP, 0, float(high.size() - 1)); const size_t i = std::min(size_t(f), high.size() - 2); c.p = {along(t, &Key::x), along(t, &Key::y), mixf(high[i], high[i + 1], f - float(i))}; return c; }
 static void begin(Player& me) {
     const World& w = *me.w; const bool solid = !me.col.empty(); std::vector<float> g; for (float t = 0; t <= LONG + STEP; t += STEP) g.push_back(w.groundZ(along(t, &Key::x), along(t, &Key::y)));
@@ -55,11 +59,18 @@ static void dozen(Player& me, Renderer& r, float dt) {
         personPose(in, d.now); if (d.tote) personTote(d.now, d.build); d.before = f.any ? f.was : d.now; f.was = d.now; f.any = true; d.at = at(now); d.at0 = at(now - dt); d.yaw = d.yaw0 = f.yaw; r.people.push_back(d);
     }
 }
+static Camera onPlaza(const World& w, float fov) { Camera c; c.p = {0, -100, w.groundZ(0, -100) + 1.62f}; c.yaw = PI / 2; c.pitch = 0; c.fov = fov; return c; }
+static void crowd(Player& me, Renderer& r, float dt, int n) {      // four rows that look at the camera, from 1.6 to 5.5 metres off; a head a picture is handed over
+    const Moment m = momentShown(); const float warm = People::warmth(m); r.people.clear(); while (worn < n) { own::give(worn, head_.data(), head_.size()); worn++; if (!r.headsNow) break; }
+    for (int i = 0; i < CROWD; i++) { const int line = i < 3 ? 0 : i < 8 ? 1 : i < 14 ? 2 : 3, first[4] = {0, 3, 8, 14}, many[4] = {3, 5, 6, 6}; PersonDraw d; dress(d, uint32_t(2900 + i), warm, false); PersonIn in; in.clip = personClip("idle"); in.phase = in.time = now + float(i) * 1.7f; in.build = d.build; personPose(in, d.now); d.before = d.now;
+        const float out = 1.6f + 1.3f * float(line); d.at = {(float(i - first[line]) - float(many[line] - 1) / 2) * (.72f + .10f * float(line)) + (line & 1 ? .15f : -.1f), -100 + out, 0}; d.at.z = me.w->groundZ(d.at.x, d.at.y); d.at0 = d.at; d.yaw = d.yaw0 = -PI / 2 - d.at.x * .12f; if (i < worn) { d.head = i + 1; if (const vec3* t = own::tones(i)) d.skin = own::arms(d.build, t[5]), d.hairC = t[1], d.face = -1; } r.people.push_back(d); }
+}
 bool on() { return walking; }
-static void stop(Player& me, Renderer& r) { walking = away = false; me.teleport(back.x, back.y, back.yaw); r.people.clear(); r.forget(); }
+static void stop(Player& me, Renderer& r) { unwear(); walking = away = false; me.teleport(back.x, back.y, back.yaw); r.people.clear(); r.forget(); }
 void step(Player& me, Camera& aim, Camera& shown, Renderer& r, float dt) {
     static float fov = 62; if (fresh) { if (!away) back = {me.s.feet.x, me.s.feet.y, me.s.view * 180 / PI}; away = true; fov = me.set.fov; begin(me); r.forget(); dt = 0; }
-    now += dt; if (quit || now >= LONG) { done = !quit; stop(me, r); return; }
+    now += dt; if (quit || now >= all()) { done = !quit; stop(me, r); return; }
+    if (const int k = set(now); k >= 0) { shown = onPlaza(*me.w, fov); aim = shown; me.teleport(shown.p.x, shown.p.y, 90); crowd(me, r, dt, WEAR[k]); return; }
     shown = camera(now, fov); aim = shown; me.teleport(shown.p.x, shown.p.y, shown.yaw * 180 / PI); dozen(me, r, dt);      // the walker comes along, so that cars, birds and sounds go by where the camera is
 }
 static float numbers[14];
@@ -90,9 +101,11 @@ void note(const Renderer& r, double worked) {
     const hold::Look h = hold::look(r); { static uint32_t n = 0; float* o = numbers; for (float v : {float(++n & 0xffffff), float(tierNow()), float(r.W), float(r.H), float(r.rw), float(r.rh), h.share, float(h.work), float(h.goal), float(gMeter.tris), float(gMeter.draws), float(worked * 1000), h.slower ? 1.f : 0.f, h.hz}) *o++ = v; if (!gMeter.on) gMeter.tris = gMeter.draws = 0; }
     mine(r, worked);
     if (!walking) return; const double t = nowSeconds(), d = last > 0 ? t - last : 0; last = t; if (skip > 0) { skip--; return; } if (d <= 0 || d > 2) return;      // longer than that: the page was hidden
-    const int p = placeAt(now), left = h.work + (h.slower ? 4 : 0); for (int k : {0, p}) { Row& q = row[k]; q.ms.push_back(float(d * 1000)); q.lines += h.share; q.least = std::max(q.least, left); if (!p) break; }
+    const int left = h.work + (h.slower ? 4 : 0), s = set(now); if (s >= 0) { if (now - LONG - float(s) * STAND < SETTLE) return; Row& q = row[PLACES + 1 + s]; q.ms.push_back(float(d * 1000)); q.lines += h.share; q.least = std::max(q.least, left); return; }
+    const int p = placeAt(now); for (int k : {0, p}) { Row& q = row[k]; q.ms.push_back(float(d * 1000)); q.lines += h.share; q.least = std::max(q.least, left); if (!p) break; }
 }
 static float share(std::vector<float>& v, float k) { if (v.empty()) return 0; const size_t n = std::min(v.size() - 1, size_t(k * float(v.size()))); std::nth_element(v.begin(), v.begin() + long(n), v.end()); return v[n]; }
+void heads(const uint8_t* f, size_t n) { if (!walking) head_.assign(f, f + n); }
 int run(Player& me, Renderer& r, World& w, const std::string& dir, float each) {
     struct Sum { double tris = 0, draws = 0, ms = 0; long mostT = 0, mostD = 0; double mostMs = 0; int n = 0; } sum[PLACES + 1]; back = {0, -98, 90}; if (!r.frameNo) r.setPreset(0); begin(me); r.forget(); r.accum = -1; int hits = 0, still = 0; const float dt = 1 / 30.f; FILE* o = fopen((dir + "/check.csv").c_str(), "wb"); if (o) fprintf(o, "seconds,x,y,z,yaw,place,triangles,draws,ms\n");
     for (float t = 0; t < LONG; t += each) {
@@ -103,6 +116,8 @@ int run(Player& me, Renderer& r, World& w, const std::string& dir, float each) {
         if (!me.col.empty()) { const Camera n = camera(std::min(LONG, t + each), 62); const vec3 d = n.p - c.p; const float L = length(d); if (L > .01f && me.col.occluded(c.p, d * (1 / L), L + .3f)) { fprintf(stderr, "check: something is in the way after %.1f s, at %.1f %.1f\n", t, c.p.x, c.p.y); hits++; } }
         if (t >= float(still) * 3) { std::vector<uint8_t> px; char n[40]; snprintf(n, sizeof n, "/check_%02d.jpg", int(t + .5f)); still++; if (r.capture(px)) stbi_write_jpg((dir + n).c_str(), r.W, r.H, 3, px.data(), 92); }
     }
+    if (also()) { r.headsNow = true; const Camera c = onPlaza(w, 62); printf("own heads, %zu KB each\n%-32s %18s %8s %14s %12s\n", head_.size() / 1024, "", "thousand triangles", "draws", "ms a picture", "MB on card"); for (int k = 0; k < SETS; k++) { r.forget(); std::vector<float> ms; const double end = nowSeconds() + 240; size_t held = 1; for (int f = 0, still_ = 0; still_ < 9 && nowSeconds() < end; f++) { now = LONG + float(f) * dt; crowd(me, r, dt, WEAR[k]); bool there = worn >= WEAR[k]; for (int q = 0; q < worn; q++) there = there && own::ready(q); const size_t bytes = r.headsBytes(); there = there && bytes == held; held = bytes; still_ = there && f > 12 ? still_ + 1 : 0; gMeter.tris = gMeter.draws = 0; glFinish(); const double t0 = nowSeconds(); r.frame(c, dt, 0); glFinish(); if (still_ > 1) ms.push_back(float((nowSeconds() - t0) * 1000)); }
+            printf("%-32s %18.0f %8ld %14.1f %12.1f\n", HEADS[k], double(gMeter.tris) / 1000, gMeter.draws, share(ms, .5f), double(r.headsBytes()) / 1048576); std::vector<uint8_t> px; char n[40]; snprintf(n, sizeof n, "/heads_%02d.jpg", WEAR[k]); if (r.capture(px)) stbi_write_jpg((dir + n).c_str(), r.W, r.H, 3, px.data(), 92); } unwear(); r.headsNow = false; }
     if (o) fclose(o); printf("%s\n%-15s %28s %20s %22s\n", tierOf(tierNow()).name, "", "thousand triangles, most", "draws, most", "ms for the lists, most"); for (int k = 0; k <= PLACES; k++) { const Sum& s = sum[k]; const double n = std::max(1, s.n); printf("%-15s %17.0f %10.0f %12.0f %7ld %14.2f %7.2f\n", NAME[k], s.tris / n / 1000, double(s.mostT) / 1000, s.draws / n, s.mostD, s.ms / n * 3, s.mostMs); }
     walking = false; printf(hits ? "the way of the test is blocked at %d places\n" : "the way of the test is free\n", hits); return hits != 0;
 }
@@ -119,9 +134,10 @@ EMSCRIPTEN_KEEPALIVE const float* check_more() {
     for (auto& k : atFull) { std::vector<float> v = k.ms; double s = 0; for (float x : v) s += x; const float n = float(std::max(1, k.n)); for (float q : {float(k.n), float(s) / n, share(v, .95f), float(k.page) / n, k.timed ? float(k.card) / float(k.timed) : -1.f, float(k.draws) / n, float(k.tris) / n, &k == atFull ? float(slowest) : float(&k - atFull)}) *p++ = q; } return o;
 }
 EMSCRIPTEN_KEEPALIVE void check_stop() { check::quit = true; }
-EMSCRIPTEN_KEEPALIVE const char* check_place(int k) { using namespace check; return k < 0 || k > PLACES ? "" : NAME[k]; }
+EMSCRIPTEN_KEEPALIVE const char* check_place(int k) { using namespace check; return k < 0 || k > PLACES + SETS ? "" : k > PLACES ? HEADS[k - PLACES - 1] : NAME[k]; }
+EMSCRIPTEN_KEEPALIVE void check_head(const uint8_t* f, int n) { check::heads(f, size_t(std::max(0, n))); }      // a file of an own head (docs/OWNHEADS.md), before check_start: the test goes on with people who wear it
 EMSCRIPTEN_KEEPALIVE const float* check_state() {
-    using namespace check; static const int WIDE = 8; static float o[6 + WIDE * (PLACES + 1)]; o[0] = walking ? 1.f : done ? 2.f : 0.f; o[1] = std::min(now, LONG); o[2] = LONG; o[3] = walking ? float(placeAt(now)) : 0; o[4] = PLACES; o[5] = WIDE; float* p = o + 6;
+    using namespace check; static const int WIDE = 8; static float o[6 + WIDE * (PLACES + 1 + SETS)]; o[0] = walking ? 1.f : done ? 2.f : 0.f; o[1] = std::min(now, all()); o[2] = all(); o[3] = !walking ? 0 : set(now) >= 0 ? float(PLACES + 1 + set(now)) : float(placeAt(now)); o[4] = float(PLACES + (also() ? SETS : 0)); o[5] = WIDE; float* p = o + 6;
     for (auto& q : row) { std::vector<float> v = q.ms; double sum = 0; float most = 0; for (float x : v) sum += x, most = std::max(most, x); const double n = double(std::max<size_t>(1, v.size())); *p++ = float(v.size()); *p++ = float(sum / n); for (float k : {.5f, .95f, .99f}) *p++ = share(v, k); *p++ = most; *p++ = float(q.lines / n); *p++ = float(q.least); } return o;
 }
 EMSCRIPTEN_KEEPALIVE const float* web_numbers() { return check::numbers; }

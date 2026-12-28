@@ -13,7 +13,7 @@ struct Others {
     struct Now { vec3 p, v; float heading = 0, view = 0, pitch = 0, speed = 0; uint8_t state = GROUND; };
     struct Shown { Bones bones, from; float mix = 0, dz = 0; int how = 0 /* 1 a Figure, 2 a pose of the clips */; int age = 0; vec3 at; float yaw = 0; bool still = false; float rest = 0, stood = 0 /* as in Figure */; };
     struct Guest {
-        int id = 0; PersonDraw look; bool dressed = false, away = false, tested = false; Stroll::Who who; Stroll::Leg leg, next; Stroll::At walk; std::vector<Sample> way; Now is; vec3 off /* what is left of a wrong guess */; double woke = -1; Walker w; vec3 p; float d2 = 1e18f, yaw = 99 /* not known yet */, glance = 0; vec2 dodge{0, 0}; int figure = -1; std::unique_ptr<Shown> show; float seen = 0 /* opacity of the tag before it fades with the way */; bool open = false /* the last look at them was free */; bool asked = false, drawn = false; vec3 top;
+        int id = 0; PersonDraw look; bool dressed = false, away = false, tested = false; Stroll::Who who; Stroll::Leg leg, next; Stroll::At walk; std::vector<Sample> way; Now is; vec3 off /* what is left of a wrong guess */; double woke = -1; Walker w; vec3 p; float d2 = 1e18f, yaw = 99 /* not known yet */, glance = 0; vec2 dodge{0, 0}; int figure = -1; std::unique_ptr<Shown> show; float seen = 0 /* opacity of the tag before it fades with the way */; bool open = false /* the last look at them was free */; bool asked = false, drawn = false; int trod = 0 /* the foot that came down last */; vec3 top;
         std::vector<uint8_t> face; std::vector<int8_t> shape; int slot = -1; bool sent = false;
         float voice = 0 /* how loud they speak at this moment, 0 .. 1; ask speaks() */, wall = -1 /* what stands between their mouth and my ear, see hear(); -1: not looked yet */; double voiceAt = -9, wallAt = -9;
     };
@@ -36,6 +36,7 @@ struct Others {
     float between(vec3 ear, vec3 mouth) const;            // what a voice has to get through: 0 nothing .. .4 round a corner .. .7 one wall or a shut door .. 1 more than that
     float own = 0; double ownAt = -9;                     // the player's own voice
     float behind() const { return std::max(.04f, std::min(.40f, late - took)); } /* so long after a message has come what it says is shown: out.h draws things of the same moment */ static Now between(const Guest& g, double t); Now shownNow(const Guest& g) const { return between(g, now - late); }
+    const std::vector<int>& drawn() const { return drawnAs; }
 private:
     bool timed = false; double off_ = 0, aim_ = 0; float lateTo = .16f, jitter = .03f, took = .03f /* from the server's word to here, on the average */; int turn = 0; std::string navFile; std::unique_ptr<Nav> own_; const Nav* nav = nullptr; std::vector<Figure> figs; std::vector<int> owner; std::vector<std::pair<float, Guest*>> order; std::vector<float> out; std::vector<int> drawnAs; struct Slot { int id = -1; }; std::vector<Slot> slots;
     void drive(Guest& g, const Now& n, float dt, bool first); void walkOn(Guest& g, bool plan, int& budget, float dt); bool free_(vec3 eye, vec3 p) const;

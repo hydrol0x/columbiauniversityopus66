@@ -1,0 +1,6 @@
+<!doctype html><meta charset="utf-8"><style>html,body{margin:0;background:#000}canvas{display:block;width:100vw;height:100vh}</style><canvas id="c" tabindex="0"></canvas>
+<script type="module">
+import { boot } from '../loader.js'; import { headCook } from '../headcook.js'; import { numbers } from '../start.js';
+const q = new URLSearchParams(location.search), log = window.said = []; window.numbers = () => numbers(window.engine);
+try { window.engine = await boot({ canvas: document.getElementById('c'), tier: +(q.get('tier') ?? 1), share: 1, onStage: s => log.push('stage ' + s), onNews: s => log.push('news ' + JSON.stringify(s)), onLost: e => log.push('lost ' + e) }); headCook(window.engine); window.stands = true; } catch (e) { window.failed = e.stack || String(e); }
+</script>
