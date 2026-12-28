@@ -24,3 +24,22 @@ Sorted by size and by how many people pass; the ring in the picture is where the
 | 11 | 469.83 328.75 8.77 | the end of a kerb is open | `h0031 overcast 471.43 329.25 1.66 -163 -46 60` |
 | 12 | -467.61 -447.57 7.52 | a park wall, a corner is missing | `h0008 overcast -468.49 -450.50 1.66 73 -19 60` |
 | 13 | -466.60 -454.65 7.46 | the same wall, seven metres on | `h0020 overcast -467.39 -455.89 1.66 57 -48 60` |
+
+## The check has learnt what is no hole (28 December, 13:00 UTC)
+
+- A view that gets under the ground counts only if the back of some floor lies above it there. Over a sunken court, cellar stairs or a ramp there is sky or a ceiling. A view that goes down and ends in the sky always counts.
+- An opening narrower than 2 cm is left out. The narrowest width in centimetres now stands in the list.
+- `HOLES_ALL=1` names everything, as before.
+
+At full density 72 places instead of 135: 31 to the sky (59) and 41 under the ground (76). All 14 real holes above are still named. Of the 16 places under the ground that were seen to be none, 4 are still named; of the 30 to the sky, 9, three of them the doubtful ones.
+
+**It still names too much under the ground.** 35 of the 41 were photographed: most are rocks before the wall of Morningside Park, the sunken car park at -100 480 and house walls below a slope. Three are places of the list above once more. Four look wrong and are worth a look by whoever has the street:
+
+![a to d](img/holes_maybe.jpg)
+
+| | place x y | what one sees |
+|---|---|---|
+| a | 149 -13 | an open joint of the wall by the underpass, a black panel stands out |
+| b | -208 150 | an upright gap in a stone wall, the pavement behind shows |
+| c | 469 79 | dark patches along the steps before a house |
+| d | -62 397 | a gap between a pier and a wall |
