@@ -10,7 +10,7 @@ namespace {
 const float D = 48.4f;                                          // level of Revson Plaza
 const float LX0 = 161.9f, LX1 = 191.35f, LY0 = -80.19f, LY1 = -24.64f;                      // faces of the fins
 const float FOOT = 52.95f, BAND = 54.42f, STOREY = 3.575f, TOP = 75.89f, HEAD = 2.42f, SOF = 53.22f, FL = 50.12f, GLS = .70f, GRD = .95f;      // (the feet of the fins hang 2.75 m over the lip of the ivy trough and 4.55 m over the paving: three photographs with solved cameras, +-7 cm; the door floor stays) foot of the fins, top of the lowest spandrel, roof edge, soffit, floor of the glass storey; glass behind the fin fronts: upper storeys, ground floor
-const Tint FIN{169, 160, 146}, CONC{198, 195, 188}, FRAME{46, 43, 54}, SILL{150, 154, 158}, SPAN{27, 48, 53}, SPANDREL{66, 74, 68}, PIER{63, 61, 60}, ZINC{150, 154, 166}, MAHO{140, 126, 120}, TANG{238, 204, 180};
+const Tint FIN{169, 160, 146}, CONC{198, 195, 188}, FRAME{46, 43, 54}, SILL{150, 154, 158}, SPAN{27, 48, 53}, SPANDREL{34, 45, 45}, PIER{63, 61, 60}, ZINC{150, 154, 166}, MAHO{140, 126, 120}, TANG{238, 204, 180};
 struct Frame { vec2 o; float yaw; vec3 at(float x, float y, float z) const { float c = std::cos(yaw), s = std::sin(yaw); return {o.x + x * c - y * s, o.y + x * s + y * c, z}; } void on(MeshBuilder& m, Tint t = {}) const { m.frame({o.x, o.y, 0}, yaw); m.tint = t; } };      // a wall seen from outside: x to the right, y into the building, z absolute
 void off(MeshBuilder& m) { m.frame({0, 0, 0}); m.tint = {}; }
 void own(World& w, const char* n, const std::function<void(MeshBuilder&, int)>& f, int nlod, float d0, float radius, bool shadow = true) { Proto p; p.name = n; p.nlod = nlod; p.dist[0] = d0; p.dist[1] = p.dist[2] = 1e9f; p.radius = radius; p.shadow = shadow; for (int l = 0; l < nlod; l++) { MeshBuilder m; m.tint = {}; f(m, l); p.lod[l].v = m.v; p.lod[l].i = m.i; } w.addProto(std::move(p)); }
@@ -66,7 +66,7 @@ struct Gal { int side; float x0, x1, z0, more; };               // reading galle
 const Gal GAL[2] = {{3, 8.80f, 25.45f, 53.57f, 0}, {1, 7.14f, 22.07f, 64.27f, .45f}};
 
 void tower(World& w) {
-    auto& m = w.st; Rng g(1076); static const Tint BLIND[6] = {{128, 122, 108}, {112, 128, 120}, {104, 118, 112}, {130, 142, 134}, {116, 128, 122}, {140, 146, 138}};
+    auto& m = w.st; Rng g(1076); static const Tint BLIND[6] = {{88, 88, 80}, {62, 80, 76}, {57, 73, 71}, {74, 94, 90}, {64, 80, 78}, {82, 100, 95}};      /* seen through teal glass a cloth is hardly lighter than the pane beside it (tour 984, 1012; sept 744) */
     for (int e = 0; e < 4; e++) { const Side& s = SIDE[e]; const float yaw = s.f.yaw;
         for (int k = 0; k < s.n; k++) { const float x = s.first + k * s.pitch; w.put(e == 3 && x > GAL[0].x0 + .2f && x < GAL[0].x1 - .2f ? std::string("law_finshort") : std::string("law_fin") + char('0' + hash2(k, e) % 3), s.f.at(x, 0, 64), yaw); }
         // lowest spandrel, a hand further out than the glass above; its ledge
@@ -83,7 +83,7 @@ void tower(World& w) {
             const float ho = hashf(k + e * 57, f * 13 + 2); if (f && cov < .5f && ho < .035f) { w.put("law_open", s.f.at(x, GLS, z0), yaw); continue; }
             if (f == 0 && ho < .72f) { const int q = ho < .36f ? 0 : ho < .60f ? 1 : 2; w.put("law_pane", s.f.at(x, GLS - .003f, (z0 + z1) / 2), yaw, hw, (z1 - z0) / 2, {}, 1, paneSeed(g, false)); w.put("law_slats" + std::string(1, char('0' + q)), s.f.at(x, GLS - .007f, (z0 + z1) / 2), yaw, hw, (z1 - z0) / 2, cloth(shade({116, 142, 134}, .86f + .2f * hashf(k / 5, e)))); continue; }
             const float zs = z1 - cov * (z1 - z0); if (cov > .01f) w.put("law_shade", s.f.at(x, GLS - .005f, (zs + z1) / 2), yaw, hw, (z1 - zs) / 2, cloth(shade(BLIND[g.f() < .07f ? 0 : 1 + g.i(5)], g.f() < .4f ? g.range(.84f, 1.02f) : g.range(.54f, .80f))));
-            if (cov < .99f) { const float room = hashf(k / 4 + e * 31, f * 17 + 5), floorRun = noise2(k * .11f + e * 5, f * 2.3f); const bool lit = room < .07f, late = !lit && room < .10f + .50f * smoothstep(.45f, .75f, floorRun); w.put(lit || late ? "law_lit" : hashf(k * 3 + e, f * 7 + 1) < .34f ? "law_clear" : "law_pane", s.f.at(x, GLS - .005f, (z0 + zs) / 2), yaw, hw, (zs - z0) / 2, {}, 1, paneSeed(g, lit || late, late ? .76f : .93f, late ? .93f : 1.1f)); } }      // rooms of four windows, whole runs of a storey light up in the evening (photograph at night)
+            if (cov < .99f) { const float room = hashf(k / 4 + e * 31, f * 17 + 5), floorRun = noise2(k * .11f + e * 5, f * 2.3f); const bool lit = room < .07f, late = !lit && room < .10f + .50f * smoothstep(.45f, .75f, floorRun); w.put(lit || late ? "law_lit" : hashf(k * 3 + e, f * 7 + 1) < .07f ? "law_clear" : "law_pane", s.f.at(x, GLS - .005f, (z0 + zs) / 2), yaw, hw, (zs - z0) / 2, {}, 1, paneSeed(g, lit || late, late ? .76f : .93f, late ? .93f : 1.1f)); } }      // rooms of four windows, whole runs of a storey light up in the evening (photograph at night)
     }
     m.tint = shade(CONC, .55f); m.quad({LX0 + .4f, LY1 - .4f, SOF}, {LX1 - .4f, LY1 - .4f, SOF}, {LX1 - .4f, LY0 + .4f, SOF}, {LX0 + .4f, LY0 + .4f, SOF}, M_CONCRETE); off(m);
 }

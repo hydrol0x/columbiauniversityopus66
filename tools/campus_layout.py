@@ -443,6 +443,7 @@ for (b, a, wd, m), g in zip(PBEDS, PSOIL): add("granite", "pkerb", R(*b)); add(m
 add("ivy", "wbed", WBED); add("ivy", "wbed", WBED.buffer(-.8)); add("ivy", "wbed", WBED.buffer(-1.8)); add("ivy", "pkerb", EBED)
 # Schapiro walk and the engineering plaza: brick bands framing pale concrete panels, 3.6 m grid
 WALK = R(-26.0, 141, 27.4, 164.6).difference(RC.buffer(27.0, 48))
+# (src/area_patches.cpp, pupinDeck, lays the ground before Pupin anew after the films from 2021: boards up to the wall, bricks only before the doors; it reads the sheets made here)
 # pale concrete along the foot of the Northwest Corner Building and round to Pupin, and the brick mat before Pupin's door, both edged with grey plates that src/area_northplaza.cpp lays (drone1:178 to 184)
 PB_ = unary_union([R(*b[0]) for b in PBEDS] + [R(-43.65, 125, -34.1, 129.85)]); lay = lambda m, z, g: add(m, z, g.difference(PB_))
 # the slopes at the edges of the deck, cut out so that their breaks are edges of the mesh: boards that follow the edge, and at the foot the grey ribbed plates, 55 cm wide (85 at the head of the ramp)

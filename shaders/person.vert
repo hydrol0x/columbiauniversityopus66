@@ -6,7 +6,7 @@ uniform mat4 uLVP;
 #else
 out vec3 vP; out vec3 vN; out vec4 vNow; out vec4 vWas; flat out vec4 vT; out vec4 vR; flat out vec3 vF; flat out vec3 vH; flat out float vS;      // vS: which of the pictures of its cut a piece of clothing has (TopStyle; trousers: 0 denim, 1 plain), of skin 1 on the head; vR: the place on the body as it was made, and how much the joints there are bent; vF: number of the person, depth of the folds (0: the player), on heads the face of their own and one more, 0 for none; vH: the colour of the hair
 #endif
-out vec3 vUV; flat out vec2 vK;
+out vec4 vUV; flat out vec2 vK;
 // the tubes of a long quilted coat, 0 at the seams to 1: across the trunk, on sleeves across the arm (u of tools/person/winter.py says which)
 float tubes(vec3 p, float arm) { return abs(sin(3.14159265 * (mix(p.z, p.z * .94 - abs(p.y) * .34, arm) + .008 * sin(p.y * 23.) * (1. - arm)) / .098)); }
 void main() {
@@ -40,7 +40,7 @@ void main() {
 #ifndef SHADOW
     p.z = min(p.z, texelFetch(uBones, ivec2(265, row), 0).x);      // through its own eyes a person sees no collar: it is folded away under the camera
 #endif
-    vec3 w = at + vec3(dot(A, p), dot(B, p), dot(C, p)); vK = aX.xy; float worn = 0.; if (aX.y == 4. || aX.y > 9.5) { int s = int(texelFetch(uBones, ivec2(265, row), 0).w + .5); worn = float(aX.y == 4. ? s >> 8 & 1 : aX.y == 10. ? s & 15 : aX.y == 12. ? s >> 14 & 3 : s >> 4 & 15); if (aX.y < 11.5) vK.x += worn; if (aX.y == 10. && (s >> 19 & 1) == 1) worn = 9.; /* a striped T-shirt */ } if (aX.y == 5. && aX.w == 2.) worn = float(cloth >> 16 & 3); vUV = vec3(aUV, aX.z / 255.);
+    vec3 w = at + vec3(dot(A, p), dot(B, p), dot(C, p)); vK = aX.xy; float worn = 0.; if (aX.y == 4. || aX.y > 9.5) { int s = int(texelFetch(uBones, ivec2(265, row), 0).w + .5); worn = float(aX.y == 4. ? s >> 8 & 1 : aX.y == 10. ? s & 15 : aX.y == 12. ? s >> 14 & 3 : s >> 4 & 15); if (aX.y < 11.5) vK.x += worn; if (aX.y == 10. && (s >> 19 & 1) == 1) worn = 9.; /* a striped T-shirt */ } if (aX.y == 5. && aX.w == 2.) worn = float(cloth >> 16 & 3); vUV = vec4(aUV, aX.z / 255., aX.y == 10. && aW.w == 0. && aB.w > 54.5 ? (255. - aB.w) * .0006 : .12) /* w: how far from the opening for the neck, metres (neckBand in capmesh.h) */;
 #ifdef SHADOW
     gl_Position = uLVP * vec4(w, 1.);
 #else

@@ -28,7 +28,8 @@ float lampGlass(float h, vec3 p, vec3 n, vec3 v, float seed, float px, float nea
 vec3 lampTone(float seed) { return mix(vec3(1., .79, .53), vec3(1., .97, .88), .5 - .5 * cos(seed * 31.4159)); }
 // The share of a lamp's light that reaches the eye as brightness of its glass. Seen from far off it is the whole; coming nearer the eye closes, as a telephone does, until close by the glass has form and only a thin halo.
 // (The light it throws on ground and walls is another matter, light.frag.)
-float settled(float dist, float low, float from) { return mix(mix(low, .30, smoothstep(from, 14., dist)), 1., smoothstep(22., 90., dist)); }
+// low belongs to full night (LAMPS .17). At dusk the eye stands open for less, so the glass may show more of its light: else a burning lamp looked switched off before an evening sky (tour 2120, 2152)
+float settled(float dist, float low, float from) { if (uHour.w > .5) low = clamp(low * .17 / max(LAMPS, 1e-4), low, .30); return mix(mix(low, .30, smoothstep(from, 14., dist)), 1., smoothstep(22., 90., dist)); }
 // A round globe of white opal glass: lit, it is one even ball, a little paler to the rim and brighter towards its foot, where the lamp sits; by day glossy, a grey film of rain dirt on its crown and in the ring of its holder.
 // up: how far the place looks up (-1 to 1). Returns its light with the same mean over the disc as before, .44.
 float globeGlass(float up, vec3 p, float seed, float k, out vec3 alb, out float rough) {

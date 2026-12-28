@@ -95,9 +95,11 @@ struct World {
     std::map<std::string, std::vector<SurfTri>> ground; std::vector<vec3> curbFaces; std::vector<GroundEdge> edges;
     std::map<std::string, int> protoId; std::vector<vec3> colTri;            // extra collision triangles
     int proto(const std::string& n) const { auto it = protoId.find(n); return it == protoId.end() ? -1 : it->second; }
-    int addProto(Proto p) { int k = int(protos.size()); protoId[p.name] = k; protos.push_back(std::move(p)); inst.emplace_back(); return k; }
+    // Things put up by name before their model is there wait for it here: houses are built in no set order, and what stood before its model was left out with a line in the log that nobody read
+    struct Owed { std::string n; vec3 p; float yaw, hw, hh; Tint t; float scale, seed; int e0, e1; }; std::vector<Owed> owed;
+    int addProto(Proto p) { int k = int(protos.size()); const std::string n = p.name; protoId[n] = k; protos.push_back(std::move(p)); inst.emplace_back(); for (size_t q = 0; q < owed.size();) if (owed[q].n == n) { const Owed o = owed[q]; owed.erase(owed.begin() + long(q)); put(k, o.p, o.yaw, o.hw, o.hh, o.t, o.scale, o.seed, o.e0, o.e1); } else q++; return k; }
     void put(int id, vec3 p, float yaw = 0, float hw = 0, float hh = 0, Tint t = {}, float scale = 1, float seed = -1, int e0 = 0, int e1 = 0);
-    void put(const std::string& n, vec3 p, float yaw = 0, float hw = 0, float hh = 0, Tint t = {}, float scale = 1, float seed = -1, int e0 = 0, int e1 = 0) { int k = proto(n); if (k >= 0) put(k, p, yaw, hw, hh, t, scale, seed, e0, e1); else fprintf(stderr, "no proto %s\n", n.c_str()); }
+    void put(const std::string& n, vec3 p, float yaw = 0, float hw = 0, float hh = 0, Tint t = {}, float scale = 1, float seed = -1, int e0 = 0, int e1 = 0) { int k = proto(n); if (k >= 0) put(k, p, yaw, hw, hh, t, scale, seed, e0, e1); else owed.push_back({n, p, yaw, hw, hh, t, scale, seed < 0 ? std::fabs(std::fmod(p.x * 7.31f + p.y * 3.17f + p.z * 5.03f, 1.f)) /* not from rng: whoever draws next must get what they always got */ : seed, e0, e1}); }
     // the window put last with this kit part looks into a room it shares with its neighbours: kind 0 office, 1 library, 2 studio, 3 lobby (roomBehind in facade.glsl)
     void commonRoom(const std::string& n, int kind, float floor, float high) { int k = proto(n); if (k < 0 || inst[size_t(k)].empty()) return; Inst& q = inst[size_t(k)].back(); q.ex[0] = uint8_t(kind + 1); q.ex[1] = uint8_t(clampf((q.p.z - floor) * 20 + .5f, 0, 255)); q.ex[2] = uint8_t(clampf(high * 20 + .5f, 0, 255)); }
     Building* byBin(int bin) { for (auto& b : bld) if (b.bin == bin) return &b; return nullptr; }

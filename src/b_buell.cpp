@@ -12,7 +12,7 @@ const float XC = 58.1f, YC = -33.41f, ZG = 45.3f, ZB = 54.82f, ZC = 55.02f, ZD =
 const float XW = 46.72f, XA = 49.03f, XB = 67.17f, XE = 69.85f, YS = -42.16f, YSB = -43.28f, YN = -24.84f, YNB = -23.50f, YA = -37.48f, YB = -29.34f, BX0 = 54.39f, BX1 = 61.77f;
 const Mat K = M_BRICK_MIXED, T = M_SASH, S = M_FABRIC;                     // old red brick in common bond with worn arrises; what is left of its paint tints it (the film of September 2025, 1062 to 1068)
 const Tint RED{168, 116, 106}, GREY{168, 140, 146}, MOSS{128, 124, 54}, MOSSD{92, 94, 46}, LINE{168, 121, 114}, PLINTH{145, 130, 113}, SILL{106, 91, 79}, TRIM{142, 133, 129}, SASHC{180, 175, 172}, CU{250, 234, 222}, BLK{34, 35, 37};
-const Tint SL{44, 48, 53}, SLB{44, 48, 55}, FLAT{108, 111, 113}, LEAD{88, 82, 82};      // slate, what lies under it, roof membrane, its metal edge
+const Tint SL{67, 69, 66}, SLB{62, 64, 63}, FLAT{108, 111, 113}, LEAD{88, 82, 82};      // slate: plain grey, about a quarter of the light of the flat roof beside it (drone1 160, drone2 276), what lies under it, roof membrane, its metal edge
 inline Tint br(Tint t) {      // the painted wall: the tint is the colour of the paint itself (gbuffer.frag, paintedBrick), the numbers below are three times lighter
     auto f = [](uint8_t c, float k) { const float x = c / 255.f, y = x * x * (.3f * x + .7f) * k; float a = 0, b = 1; for (int i = 0; i < 12; i++) { const float m = (a + b) / 2; (m * m * (.3f * m + .7f) < y ? a : b) = m; } return uint8_t(a * 255 + .5f); }; return {f(t.r, .32f), f(t.g, .268f), f(t.b, .222f)}; }
 struct Win { int face; float c, hw, z0, z1; char kind; int bl, br; };       // c along the wall in world coordinates; kind of sash; what is seen behind the left and right leaf
@@ -102,7 +102,7 @@ template <class H> void slates(MeshBuilder& b, const std::vector<vec3>& p, vec3 
             b.tint = mas::vary(t, uint32_t(j * 271 + k * 31 + int(o.x * 7) + 5000), am); vec3 A = o + u * a0 + down * vb, C = o + u * c0 + down * vb, D = o + u * c1 + down * vt, E = o + u * a1 + down * vt;
             const float lot = hashf(j * 131 + k * 7 + int(o.x * 13 + o.y * 5), 41), how = hashf(j * 17 + k * 211 + int(o.y * 11), 43); const bool whole = a0 == a && c0 == c && a1 == a && c1 == c && j > 0;      // a nail has rusted through: the slate has slid down, askew; others were put in anew and are still darker or bluer, some have lost a corner
             if (whole && lot < .011f) { const float s = .02f + .08f * how, tw = (how * 7 - std::floor(how * 7) - .5f) * .05f; const vec3 lift = n * .010f; A = A + down * (s + tw) + lift; C = C + down * (s - tw) + lift; D = D + down * (s - tw) + lift + u * tw; E = E + down * (s + tw) + lift + u * tw; }
-            else if (lot > .975f) b.tint = mas::vary(how < .5f ? Tint{34, 38, 44} : Tint{58, 62, 74}, uint32_t(k + 77), .05f);
+            else if (lot > .975f) b.tint = mas::vary(how < .5f ? Tint{54, 57, 56} : Tint{78, 81, 80}, uint32_t(k + 77), .05f);
             if (whole && lot > .93f && lot < .945f) { const float s = .04f + .06f * how; const vec3 A2 = how < .5f ? A + u * s : A - down * (s * .8f), C2 = how < .5f ? C - down * (s * .8f) : C - u * s; if (how < .5f) { b.poly({A + L0, C2 + u * 0.f - u * s + down * (s * .8f) + L0, C2 + L0, D + L1, E + L1}, S); } else b.poly({A2 + L0, A + u * s + L0, C + L0, D + L1, E + L1}, S); (void)C2; continue; }
             b.quad(A + L0, C + L0, D + L1, E + L1, S); b.tint = SLB; b.quad(A, C, C + L0, A + L0, S); } }
     b.tint = t0;

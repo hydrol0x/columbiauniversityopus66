@@ -8,7 +8,7 @@ void main() {}
 #else
 in vec3 vP; in vec3 vN; in vec4 vT; in vec2 vUV; in vec4 vX; in vec4 vNow; in vec4 vWas; in vec3 vE; in vec3 vV; flat in mat3 vQ;
 uniform highp sampler2DArray uSkinC, uOwn, uSkinN, uFine; uniform int uTone; uniform vec3 uHair, uBrow, uIris[2]; uniform float uPupil;      // uTone: whose pictures, -1 plain grey; uSkinC: colour, uOwn: folds, marks and gloss of the person, uSkinN: the pores, one set for all; uFine: eye, hairs (tools/person/gnm_skin.py); uIris: colour at the rim and round the pupil; uPupil: its radius, mm
-uniform highp sampler2DArray uStrand; uniform vec3 uRoot, uTip; uniform float uGrey;      // hair: a sheet of strands (a: covered, g: how light the strand is, r: how far up it lies in its lock), its colour at the root and at the tip, how many are white
+uniform highp sampler2DArray uStrand; uniform vec3 uRoot, uTip; uniform float uGrey, uScalp;      // hair: a sheet of strands (a: covered, g: how light the strand is, r: how far up it lies in its lock), its colour at the root and at the tip, how many are white
 layout(location = 0) out vec4 o0; layout(location = 1) out vec4 o1; layout(location = 2) out vec4 o2;
 void put(vec3 alb, float ao, vec3 N, float rough, float who) { o0 = vec4(sqrt(clamp(alb, vec3(0.), vec3(1.))), ao); o1 = vec4(octEnc(N), rough, 0.); o2 = moved(vNow, vWas, 1.); o2.b = who; }
 // The ball of the eye, millimetres, x ahead: white of radius 15 (the model's), the clear front a ball of 7.8 set into it, the iris a disc behind that. The look into it is bent at the front (n = 1.336)
@@ -49,6 +49,7 @@ void main() {
     N = normalize(T * g.x + B * g.y + N * sqrt(max(.04, 1. - dot(g, g)))); rough = clamp(rough, .12, .9); rough = sqrt(sqrt(rough * rough * rough * rough + .006 * vX.w * vX.w * far));
     if (vUV.y > .60 && vUV.y < .72 && abs(vUV.x - .5) > .035 && abs(vUV.x - .5) < .20) rough = mix(rough, max(rough, .50), smoothstep(.48, .36, rough) * smoothstep(1.38, 1.05, sin(vUV.x * 190. + float(uTone) * 2.1) + .6 * sin(vUV.x * 307. + 1.)));      // round the eyes only: the wet edge of the lower lid gleams in one or two short places, not as a thread
     float mm = vX.z * 25., thin = exp(-mm / 3.5) * c.a; thin = floor(clamp(thin, 0., 1.) * 14. + ign(gl_FragCoord.xy + 5.588238 * mod(FRAME, 64.)) * .999) / 14.;
+    if (uScalp > 0.) { float q = vnoise(vUV * vec2(520., 260.)), s = smoothstep(.25, .85, vT.w + .5 * (q - .5)); c.rgb = mix(c.rgb, min(c.rgb, uRoot * mix(1.05, .34 + .34 * vnoise(vUV * vec2(1100., 240.)), smoothstep(.55, 1., vT.w))), .86 * s); rough = mix(rough, .75, s); }      // between cards of hair: short hair and the roots, not bare skin
     put(c.rgb, vX.y, N, rough, 100.5625 + .875 * min(thin, 1.));
 }
 #endif
