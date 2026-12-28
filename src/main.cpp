@@ -675,7 +675,8 @@ int main(int argc, char** argv) { crashReports(); setvbuf(stdout, nullptr, _IOLB
     glfwMakeContextCurrent(a.win);
     if (!mapList.empty()) { if (!glLoad((void* (*)(const char*))glfwGetProcAddress)) return 1; return mapview::test(mapList, shotDir, W, H, a.win, penText); }
     if (!glLoad((void* (*)(const char*))glfwGetProcAddress)) return 1; sumsBegin(); glfwSwapInterval(1); if (walk) load::screen(a.win, penText);
-    gCan.shares = getenv("SHARES") != nullptr;
+    gCan.shares = getenv("SHARES") != nullptr; if (const char* e = getenv("PHONE")) gPhone = atoi(e);      // PHONE=1: far squares, floors and pixels as on a telephone, to compare
+   
     if (!cookTo.empty()) setLooks("all"), setSwitch("farworld", 0); if (!cooked.empty()) setSwitch("seen", 1); looks();      // what is cooked is for the browser (looks.h)
     { const char* v = (const char*)glGetString(GL_VENDOR); if (v && strstr(v, "Apple")) { setSwitch("twin", 1); setSwitch("blockers", 1); setSwitch("runs", 1); setSwitch("strips", 1); setSwitch("farshade", 1); if (!getenv("EARLY")) a.r.early = 0; } }      // measured on an M5 on 25 December, mean of 14 places at 29.8 ms: blockers -.7, wedge (on everywhere) -.8, strips -.4, farshade -.4 ms, the pictures the same; the depth laid down first costs .2 ms since each class of materials has its own program
     if (const char* e = getenv("OFF")) { std::istringstream in(e); for (std::string n; std::getline(in, n, ',');) if (!setSwitch(n.c_str(), 0)) fprintf(stderr, "no switch %s\n", n.c_str()); }      // OFF=wedge,strips: without these ways of saving work (switches.h); ON= likewise
