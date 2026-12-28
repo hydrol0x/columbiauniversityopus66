@@ -8,14 +8,14 @@ out vec3 vP; out vec3 vN; out vec4 vNow; out vec4 vWas; flat out vec4 vT; out ve
 #endif
 out vec4 vUV; flat out vec2 vK;
 // the tubes of a long quilted coat, 0 at the seams to 1: across the trunk, on sleeves across the arm (u of tools/person/winter.py says which)
-float tubes(vec3 p, float arm) { return abs(sin(3.14159265 * (mix(p.z, p.z * .94 - abs(p.y) * .34, arm) + .008 * sin(p.y * 23.) * (1. - arm)) / .098)); }
+float tubes(vec3 p, float arm) { return abs(sin(3.14159265 * (mix(p.z, p.z * .94 - abs(p.y) * .34, arm) + .0035 * sin(p.y * 23.) * (1. - arm)) / .076)); }
 void main() {
     int row = int(iRow + .5); ivec4 b = ivec4(aB + .5) * 3; if (aX.w > 4.5 && aX.w < 5.5 && texelFetch(uBones, ivec2(265, row), 0).w > 1048575.) b = ivec4(120);      /* the backpack stands beside who sits */ vec4 A = vec4(0), B = vec4(0), C = vec4(0);
     for (int k = 0; k < 4; k++) if (aW[k] > 0.) { A += texelFetch(uBones, ivec2(b[k], row), 0) * aW[k]; B += texelFetch(uBones, ivec2(b[k] + 1, row), 0) * aW[k]; C += texelFetch(uBones, ivec2(b[k] + 2, row), 0) * aW[k]; }
     vec3 P = aP; if (aX.y == 10. && (int(texelFetch(uBones, ivec2(265, row), 0).w + .5) & 4096) != 0) { float arm = 0.; for (int k = 0; k < 4; k++) { float q = float(b[k] / 3); if ((q > 6.5 && q < 11.5) || (q > 18.5 && q < 23.5)) arm += aW[k]; } P = mix(P - aN.xyz * .006, vec3(-.03, sign(aP.y) * .175, 1.36), smoothstep(.35, .6, arm)); }      // a shirt worn under a jacket lies closer, and its sleeves are drawn in to the shoulder: they came through those of the jacket
     int cloth = aX.y == 12. || ((aX.y == 5. || aX.y == 10.) && aX.w == 2.) ? int(texelFetch(uBones, ivec2(265, row), 0).w + .5) : 0; bool gilet = (cloth & 262144) != 0 && aX.y != 12.;
     if (aX.y == 12.) P -= aN.xyz * .009 * step(0., aP.x) * smoothstep(.19, .13, abs(aP.y)) * smoothstep(1., 1.06, aP.z) * smoothstep(1.24, 1.16, aP.z);      // the end of a scarf hangs there
-    if (aX.y == 12. && (cloth >> 14 & 3) == 3) P += aN.xyz * (.016 * sqrt(tubes(aP, smoothstep(.10, .20, aUV.x))) - mix(.011, .021, step(0., aP.x) * smoothstep(.17, .12, abs(aP.y)) * smoothstep(1., 1.08, aP.z))) * smoothstep(.0, .05, 1.47 - aP.z);
+    if (aX.y == 12. && (cloth >> 14 & 3) == 3) P += aN.xyz * (.011 * sqrt(tubes(aP, smoothstep(.10, .20, aUV.x))) - mix(.011, .021, step(0., aP.x) * smoothstep(.17, .12, abs(aP.y)) * smoothstep(.90, .98, aP.z))) * smoothstep(.0, .05, 1.47 - aP.z);
     if (aX.y == 12.) { float up = (cloth >> 14 & 3) == 1 ? .30 * fract(texelFetch(uBones, ivec2(265, row), 0).y * 5.7) : (cloth >> 14 & 3) == 2 ? .34 : .16; float low = max(1. - P.z, 0.); P.z += low * low / (low + .06) * up * smoothstep(.18, .12, aUV.x); }      // how long it is: a parka ends high on the thigh, a wool coat between there and the knee
     if (gilet) { float arm = 0.; for (int k = 0; k < 4; k++) { float q = float(b[k] / 3); if ((q > 6.5 && q < 11.5) || (q > 18.5 && q < 23.5)) arm += aW[k]; } if (aX.y == 10.) P = mix(P, vec3(P.xy * .62, max(P.z, 1.02)), smoothstep(1.24, 1.08, P.z) * (1. - smoothstep(.2, .5, arm))) /* its hem does not look out below */; P = aX.y == 5. ? mix(P, vec3(-.03, sign(aP.y) * .165, 1.37), smoothstep(.55, .80, arm)) : P - aN.xyz * mix(.018, .045, smoothstep(1.46, 1.36, P.z)) * (1. - smoothstep(.45, .85, arm)); }      // a padded jacket without sleeves: they are drawn in to the shoulder, and the pullover under it lies closer
 #if LOOK_PEOPLE > 0
@@ -24,6 +24,8 @@ void main() {
         P.x -= off * (1. - smoothstep(-.10, -.05, P.x));
     }
 #endif
+    if (aX.y == 6. && aX.w == 5. && aX.x > 10.5 && aX.x < 17.5 && P.x > -.13) {      // the straps of a backpack were laid on the pullover: over a jacket or a coat they lie as much farther out
+        int over = int(texelFetch(uBones, ivec2(265, row), 0).w + .5); vec3 out_ = P - vec3(-.012, P.y * .75, min(P.z, 1.36)); P += normalize(out_) * smoothstep(-.13, -.06, P.x) * ((over >> 14 & 3) != 0 ? .010 : (over & 4096) != 0 ? .012 : 0.); }
     if (aX.w > 5.5 && aX.w < 6.5 && P.z < 1.40 && (int(texelFetch(uBones, ivec2(265, row), 0).w + .5) >> 14 & 3) != 0) P.x += .014 * smoothstep(1.40, 1.25, P.z);      // the end of a scarf over a long coat, which moves a little otherwise than the pullover it was laid on
     if (aX.w > 5.5 && aX.w < 6.5) { float ahead = texelFetch(uBones, ivec2(272, row), 0).w; if (ahead != 0.) {      // cap or scarf over a head of face.cpp: skull and neck of those lie elsewhere than the body's own, round which both were made (hatsOf() in person.cpp)
         if (P.z > 1.625) P.x = .012 + (P.x + ahead - .012) * 1.05;
