@@ -21,6 +21,7 @@ bool bareBed(float x, float y); int coverKind(float x, float y) {
     if (x > -82.6f && x < -57.f && y > 5.2f && y < 14.2f) return CV_LOW;      // a low green carpet under the old crab north of Earl Hall: the same film, 1470 to 1482
     if (x > 79 && x < 93 && y < -152 && y > -227) return CV_PACHYSANDRA;      // the rims of the beds round the Van Amringe memorial (autumn 2026, 356 to 398)
     if (std::fabs(x + 49.4f) < 2.5f && std::fabs(y) > 4.4f && std::fabs(y) < 9.5f) return CV_PACHYSANDRA;      // round the two elms before Earl Hall (feb21 386, drone2 400)
+    if (x > -187 && x < -175 && y > -21 && y < 28) return x > -181 ? CV_PACHYSANDRA : CV_IVY;      // before Barnard Hall: fresh green along the walk, dark leaves under the windows (drone1 104 to 114)
     if (std::fabs(x) < 190 && std::fabs(y) < 330 && !bareBed(x, y)) return CV_VINCA;      // every other bed on the campus
     return CV_NONE;
 }
