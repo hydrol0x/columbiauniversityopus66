@@ -1,0 +1,33 @@
+tier 1, 50 Mbit/s, 70 ms, visit 1: form 0.7, Enter 0.7, last byte 17.1, IN THE WORLD 53.9, third picture 54.3 s; before the door 139.9 MB, over the line until then 310.3 MB
+the engine's musts at the door: 337 pieces, 58.8 MB, 167 of them not in the cook's list
+where the time goes, s: before the first step (page, list, engine) 1.9 | the engine works 10.6 | between two steps 3.7 | waits for the line 29.6 | waits for a helper 8.1
+longest waited for, s: line: cooked/shade.blk 13.9 | line: cooked/world.blk 4.3 | line: cooked/squarefar016.blk 4.3 | line: cooked/people.blk 4.0 | line: assets/person/00_head_c.jpg,assets/person/00_head_h.jpg 2.9 | unpack: assets/textures/05_granite_c.jpg,assets/textures/05_granite_h.jpg 0.4 | unpack: assets/person/00_head_c.jpg,assets/person/00_head_h.jpg 0.4 | unpack: cooked/world.blk 0.2 | unpack: assets/textures/rooms/* 0.2 | unpack: assets/textures/18_litter_n.jpg 0.2 | unpack: assets/person/cast/mei_head_c.jpg,assets/person/cast/mei_head_h.jpg 0.2 | unpack: assets/textures/19_gravel_c.jpg,assets/textures/19_gravel_h.jpg 0.2
+WebAssembly: compile 3 ms at 1.1, instantiate 19 ms at 1.8 | programs asked 53, seen ready 42 | helpers: 920 jobs, slowest 6 2991, 3 1737, 1 1653, 4 1629, 2 1421 ms
+    s  Mbit/s  jobs  thread%  card MB  asked made  what the engine says | waits for
+  0.0    24.9   0.1        1      0.0      0    0  Reading the maps | line: world.blk x1
+  2.0    53.4   3.2        5      0.6      3    0  Reading the maps, Preparing the light | line: world.blk x201
+  4.0    60.4   2.0        2      0.0      4    0  Preparing the light | line: world.blk x113
+  6.0    33.5   0.9       46     49.3     12    0  Preparing the light, Laying the ground | line: world.blk x20, unpack: world.blk x14, line: people.blk x4
+  8.0    58.2   0.0        3      0.0     17    0  Preparing the light | line: people.blk x116
+ 10.0    51.7   0.0        1      0.0      0    0  Preparing the light | line: people.blk x116
+ 12.0    46.9   0.9       43     48.3      5    0  Preparing the light, Laying the ground, Carrying in the buil | line: 00_head_h.jpg x13, unpack: people.blk x9, line: seen* x5
+ 14.0    59.1   0.0        0      0.0      0    0  Waking the people | line: 00_head_h.jpg x33
+ 16.0    40.7   4.8        9    551.8      0    0  Waking the people | unpack: mei_head_h.jpg x14, unpack: ines_head_h.jpg x11, unpack: 00_head_h.jpg x10
+ 18.0    49.7   5.4       23    738.4      1    0  Waking the people, Hanging the leaves, Laying the paving, We | unpack: walt_rest_h.jpg x15, unpack: 06_top_autumn_n.jpg x14, unpack: ines_rest_n.jpg x10
+ 20.0    49.9   5.3        7    641.3      0    0  Weathering brick and stone | unpack: 05_granite_h.jpg x27, unpack: 12_slate_h.jpg x13, unpack: 18_litter_h.jpg x12
+ 22.0    37.2   5.2       14    730.7      0    0  Weathering brick and stone | unpack: leaf0_plane.png x20, unpack: leaf7_ivy.png x17, unpack: leaf3_box.png x13
+ 24.0     0.0   3.1       52    434.4      0    1  Weathering brick and stone, Preparing the light | unpack: * x139, unpack: leaf40_near_n.png x14, unpack: leaf42_flora_n.png x8
+ 26.0     0.0   1.6       94     55.7      4   41  Preparing the light, Opening the gate | 
+ 28.0     4.0   1.4       25     39.4      0    0  Opening the gate | line: shade.blk x28, line: squarefar016.blk x19, unpack: pack1813.blk x2
+ 30.0     7.3   0.3       10      5.6      0    0  Opening the gate | line: shade.blk x37, line: squarefar016.blk x22
+ 32.0     9.8   0.0       10      6.8      0    0  Opening the gate | line: shade.blk x36, line: squarefar016.blk x23
+ 34.0     7.2   0.1       12      8.4      0    0  Opening the gate | line: shade.blk x37, line: squarefar016.blk x23
+ 36.0     5.9   0.1       10      4.9      0    0  Opening the gate | line: shade.blk x35, line: squarefar016.blk x22
+ 38.0     9.7   0.0       11      8.9      0    0  Opening the gate | line: shade.blk x38, line: squarefar016.blk x24
+ 40.0     6.6   0.1       13      6.2      0    0  Opening the gate | line: shade.blk x48, line: squarefar016.blk x23
+ 42.0    11.2   0.1       10      6.6      0    0  Opening the gate | line: shade.blk x37, line: squarefar016.blk x24
+ 44.0     3.7   0.0       10      6.8      0    0  Opening the gate | line: shade.blk x36, line: squarefar016.blk x25
+ 46.0     8.1   0.1       10      6.8      0    0  Opening the gate | line: shade.blk x40, line: squarefar016.blk x24
+ 48.0     6.3   0.1       14     38.9      0    0  Opening the gate | line: squarefar016.blk x24, line: shade.blk x18, unpack: shade.blk x2
+ 50.0    22.1   0.1       14     12.6      0    0  Opening the gate | line: squarefar016.blk x16
+ 52.0    14.7   5.2       78    105.1      7    0  Opening the gate | line: squarefar016.blk x1
