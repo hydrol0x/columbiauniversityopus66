@@ -1,0 +1,30 @@
+tier 1, 10 Mbit/s, 70 ms, visit 1: form 1.0, Enter 1.0, last byte 87.6, IN THE WORLD 136.0, third picture 136.3 s; before the door 91.7 MB, over the line until then 166.5 MB
+where the time goes, s: before the first step (page, list, engine) 11.6 | the engine works 50.5 | between two steps 1.4 | waits for the line 67.3 | waits for a helper 5.1
+longest waited for, s: line: cooked/rainmap.blk 18.6 | line: assets/person/00_head_c.jpg,assets/person/00_head_h.jpg 14.3 | line: cooked/people.blk 11.4 | line: cooked/seen* 7.5 | line: assets/light/* 6.0 | line: cooked/maps.blk 5.0 | line: assets/person/cast/ada_rest_c.jpg,assets/person/cast/ada_rest_h.jpg 2.1 | line: cooked/life.blk 1.3 | line: cooked/world.blk 1.3 | unpack: cooked/world.blk 0.3 | unpack: cooked/people.blk 0.2 | unpack: assets/textures/rooms/* 0.1
+WebAssembly: compile 1 ms at 3.2, instantiate 13 ms at 11.6 | programs asked 53, seen ready 42 | helpers: 692 jobs, slowest 6 2255, 4 1623, 1 1553, 3 1319, 2 1245 ms
+    s  Mbit/s  jobs  thread%  card MB  asked made  what the engine says | waits for
+  0.0     9.5   0.0        0      0.0      0    0   | 
+  5.5     9.1   0.0        0      0.0      0    0   | 
+ 11.0     9.9   1.9       16      0.6     10    0  Reading the maps, Preparing the light, Laying the ground | line: world.blk x177, line: life.blk x75, unpack: world.blk x20
+ 16.5    10.2   0.0        3     33.3     26    0  Preparing the light, Laying the ground | line: maps.blk x294, unpack: maps.blk x10, line: people.blk x10
+ 22.0     9.1   0.0        0      0.0      0    0  Laying the ground | line: people.blk x98
+ 27.5    10.7   0.0        0      0.0      0    0  Laying the ground | line: people.blk x98, unpack: people.blk x2
+ 33.0     9.5   0.1        2     10.6      0    0  Laying the ground, Carrying in the buildings | line: seen* x96, unpack: people.blk x3, line: stain_v000.blk x1
+ 38.5    10.5   0.2       13     49.2      5    0  Carrying in the buildings, Opening the view, Waking the peop | line: 00_head_h.jpg x41, line: seen* x38, unpack: seen* x2
+ 44.0    10.3   0.0        0      0.0      0    0  Waking the people | line: 00_head_h.jpg x92
+ 49.5    10.3   0.0        0      0.0      0    0  Waking the people | line: 00_head_h.jpg x94
+ 55.0     9.7   2.3       10   1324.4      1    0  Waking the people, Hanging the leaves, Laying the paving, We | line: ada_rest_h.jpg x35, line: 00_head_h.jpg x18, unpack: 10_cap_n.jpg x7
+ 60.5    10.3   2.8       20   1761.7      0    0  Weathering brick and stone | unpack: * x117, unpack: leaf42_flora_n.png x40, line: * x36
+ 66.0     9.2   0.1       24     10.3      4   42  Weathering brick and stone, Preparing the light, Opening the | line: * x78, line: rainmap.blk x77, line: nav.bin x20
+ 71.5    10.3   0.1       85      8.2      0    0  Opening the gate | line: rainmap.blk x2252
+ 77.0     9.0   0.1       86     18.8      0    0  Opening the gate | line: rainmap.blk x2069
+ 82.5    11.3   0.1       80     22.0      0    0  Opening the gate | line: rainmap.blk x2120
+ 88.0     8.4   0.0       69     40.4      0    0  Opening the gate | line: rainmap.blk x1672
+ 93.5     4.9   0.0       71      0.1      0    0  Opening the gate | line: rainmap.blk x2044
+ 99.0     2.8   0.1       74     23.6      0    0  Opening the gate | line: rainmap.blk x2003
+104.5     2.2   0.0       78      1.8      0    0  Opening the gate | line: rainmap.blk x2254
+110.0     3.6   0.0       64      2.2      0    0  Opening the gate | line: rainmap.blk x1906
+115.5     3.4   0.0       69     15.5      0    0  Opening the gate | line: rainmap.blk x2020
+121.0     1.6   0.0       64      8.9      0    0  Opening the gate | line: rainmap.blk x1912
+126.5     1.3   0.0       51      3.3      0    0  Opening the gate | line: rainmap.blk x1523
+132.0     1.8   0.0       34     19.7      7    0  Opening the gate | line: rainmap.blk x302

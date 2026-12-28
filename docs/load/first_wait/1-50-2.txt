@@ -1,0 +1,26 @@
+tier 1, 50 Mbit/s, 70 ms, visit 2: form 0.7, Enter 0.7, last byte 3.6, IN THE WORLD 30.4, third picture 31.2 s; before the door 91.7 MB, over the line until then 1.7 MB
+where the time goes, s: before the first step (page, list, engine) 3.4 | the engine works 12.0 | between two steps 7.0 | waits for a helper 7.8 | waits for the line 0.2
+longest waited for, s: unpack: cooked/world.blk 1.5 | unpack: cooked/grass.blk 0.5 | unpack: assets/person/00_head_c.jpg,assets/person/00_head_h.jpg 0.4 | unpack: cooked/maps.blk 0.3 | line: cooked/rainmap.blk 0.2 | unpack: assets/textures/rooms/* 0.2 | unpack: cooked/horizon.blk 0.1 | unpack: assets/person/cast/wide0_c.jpg,assets/person/cast/wide0_h.jpg 0.1 | unpack: cooked/walk.blk 0.1 | unpack: assets/textures/leaf9_branch.png 0.1 | unpack: cooked/seen* 0.1 | unpack: cooked/copies0.blk 0.1
+WebAssembly: compile 3 ms at 3.2, instantiate 24 ms at 3.3 | programs asked 54, seen ready 42 | helpers: 1573 jobs, slowest 6 2437, 4 1681, 1 1622, 2 1548, 0 1210 ms
+    s  Mbit/s  jobs  thread%  card MB  asked made  what the engine says | waits for
+  0.0     4.3   0.0        0      0.0      0    0   | 
+  1.5     1.1   0.0        0      0.0      0    0   | 
+  3.0     5.3   2.2        7      0.0      0    0  Reading the maps | unpack: world.blk x419
+  4.5     0.0   3.2       45      0.6      5    0  Reading the maps, Preparing the light, Laying the ground | unpack: world.blk x168, unpack: walk.blk x9
+  6.0     0.0   2.2       57     48.7     28    0  Preparing the light, Laying the ground, Carrying in the buil | unpack: maps.blk x6, unpack: stain_v000.blk x3, unpack: glass_i000.blk x1
+  7.5     0.0   3.9       45    193.5      8    0  Preparing the light, Opening the view, Waking the people | unpack: 00_head_h.jpg x15, unpack: seen* x8, unpack: 07_topb_autumn_h.jpg x1
+  9.0     0.0   5.5        9    954.4      0    0  Waking the people | unpack: wide0_h.jpg x5, unpack: ines_rest_h.jpg x5, unpack: 02_hair0_n.jpg x5
+ 10.5     0.0   5.0       14    832.3      1    0  Waking the people, Hanging the leaves, Laying the paving, We | unpack: 07_herringbone_n.jpg x6, unpack: 32_rock_h.jpg x5, unpack: jun_head_n.jpg x4
+ 12.0     0.0   5.4       17    969.4      0    0  Weathering brick and stone | unpack: 32_rock_n.jpg x7, unpack: 14_bark_rough_n.jpg x5, unpack: 21_schist_n.jpg x5
+ 13.5     0.0   1.7       74    180.9      0    6  Weathering brick and stone, Preparing the light | unpack: * x143, unpack: leaf40_near_n.png x12, unpack: leaf39_near.png x4
+ 15.0     0.0   0.5       41     46.3      0   36  Preparing the light, Opening the gate | unpack: grass.blk x9, unpack: horizon.blk x3, unpack: walkring.blk x2
+ 16.5     0.0   1.9       77     28.4      4    0  Opening the gate | unpack: copies0.blk x2, unpack: copies3.blk x2, unpack: copies1.blk x1
+ 18.0     0.0   4.6       92    155.0      0    0  Opening the gate | 
+ 19.5     1.5   1.6       79     80.8      0    0  Opening the gate | line: rainmap.blk x19
+ 21.0     4.1   2.1       75     92.3      0    0  Opening the gate | line: rainmap.blk x125
+ 22.5     3.5   0.6       24     45.8      0    0  Opening the gate | line: rainmap.blk x36, unpack: rainmap.blk x6, line: pack599.blk x2
+ 24.0     0.0   0.4       11      8.8      0    0  Opening the gate | line: squarefar000.blk x2, line: squarefar300.blk x1, line: pack800.blk x1
+ 25.5     0.0   0.4       21     35.4      0    0  Opening the gate | line: squarefar000.blk x3, line: pack800.blk x2, line: pack1707.blk x2
+ 27.0     0.0   0.2       16     22.2      0    0  Opening the gate | line: squarefar000.blk x1, line: pack600.blk x1
+ 28.5     0.0   0.1       70     18.9      1    0  Opening the gate | line: pack600.blk x1, line: pack602.blk x1
+ 30.0     0.0   0.0       22      0.7      7    0  Opening the gate | 
