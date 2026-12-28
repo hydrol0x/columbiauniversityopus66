@@ -1,7 +1,7 @@
 // Brings the engine and the cooked world (tools/web_bundle.py) to the page and starts it, step by step, so that the page stays alive and can show how far it is.
 //   import {boot} from './loader.js';
 //   const Module = await boot({canvas, tier, share, go, onProgress(text, fraction), onStage(name), onLost(error), onNews(text)});
-// tier: 0 telephones, 1 ordinary computers, 2 strong ones; share: of the lines drawn at most, to begin with (web/tier.js finds both). What boot throws has a message for the player, and in `why` what kind of trouble it is:
+// phone: 1 a telephone or tablet, which gets an even 30 pictures a second, 2 a quick one, which gets more pixels as well (web/start.js). tier: 0 telephones, 1 ordinary computers, 2 strong ones; share: of the lines drawn at most, to begin with (web/tier.js finds both). What boot throws has a message for the player, and in `why` what kind of trouble it is:
 //   'lost' the graphics card has let go of everything, 'card' it has no memory left, 'memory' the computer has none, 'kept' the browser keeps the card back for some minutes after it has let go twice, 'off' the browser has stopped using the card;
 //   anything else would be the same with less detail. `raw`: the words as the program said them, for "Send what went wrong". onLost brings the same kinds of errors while one walks.
 // Downloading begins at once. go: a promise that comes true when the player enters; until then the world is only put together while nobody types or points, and the first picture waits for it. onStage: 'download', 'world', 'programs', 'picture', for whoever writes down how far it came (web/tries.js). onNews(text, kind): while one walks. 'light': the light of another hour is on its way ('' without a kind when it has come); 'old': this version of the page is gone from the server.
@@ -104,7 +104,7 @@ class Files {
   taken(n) { const f = this.raw.get(n); if (f && !f.keep) this.drop(n); else if (f && f.keep === 1) this.shut(n); }
 }
 
-export async function boot({canvas, tier, share = 1, go = null, onProgress = () => {}, onStage = () => {}, onLost = () => {}, onNews = () => {}}) {
+export async function boot({canvas, tier, share = 1, phone = 0, go = null, onProgress = () => {}, onStage = () => {}, onLost = () => {}, onNews = () => {}}) {
   tier ??= guessTier()?.tier ?? 1; onStage('download'); for (const end = performance.now() + 15e4; ;) try { check(); break; } catch (e) { if (e.why !== 'kept' || performance.now() > end) throw e; onProgress('The browser lets the graphics card rest for up to two minutes. It goes on by itself', 0); await wait(3000); } onProgress('Asking for the world', 0);
   let index = null; for (let n = 1; !index; n++) { const r = await fetch(big(WORLD), {cache: WORLD === 'world.json' ? 'no-cache' : 'default'}).catch(() => null); if (r?.ok) index = await r.json().catch(() => null); if (!index && n === TRIES - 2) throw Error(r?.status === 404 ? GONE : 'The campus could not be fetched. Please check the connection and try again.'); if (!index) await wait(400 * 2 ** (n - 1)); }
   if (navigator.userActivation?.hasBeenActive) try { new AudioContext().close(); } catch { /* no sound here */ }      // the first one wakes the browser's sound up, which takes a moment: behind the loading picture and not while one walks
@@ -159,7 +159,7 @@ export async function boot({canvas, tier, share = 1, go = null, onProgress = () 
         say(0); await Promise.all([...names.map(n => lamps(n, say)), ...suns.map(k => sun(k, say))]); if (want) continue; await files.until([...names.flatMap(n => index.sets[n].files.map(f => f[0])), ...suns.map(k => index.sets[hours.suns].files[k][0])].join()); setTimeout(short, 1500, true); } Module._web_light(); setTimeout(short, 1500, true); if (loud) onNews(''); }
       catch (e) { console.warn(e); if (loud) onNews(e.gone ? GONE : 'The light of that hour could not be fetched.', e.gone && 'old'); } light = null; want = null; loud = false; })(); return true;
   }
-  log.push(['engine', performance.now() - t0]); const box = canvas.getBoundingClientRect(), refused = Module._web_start(Math.max(16, Math.round(box.width || innerWidth)), Math.max(16, Math.round(box.height || innerHeight)), tier);
+  log.push(['engine', performance.now() - t0]); const box = canvas.getBoundingClientRect(), refused = (Module._web_phone?.(phone), Module._web_start(Math.max(16, Math.round(box.width || innerWidth)), Math.max(16, Math.round(box.height || innerHeight)), tier));
   if (!refused) gl = canvas.getContext('webgl2'); if (!refused && share < 1) Module._web_share?.(share); if (refused) throw Error(refused === -3 ? OLD : 'The graphics of this browser did not start (code ' + refused + '). Please close other tabs and load the page again, or try another browser.');
   let looked = performance.now();
   for (let last = -1, was = '', came = ''; ;) {

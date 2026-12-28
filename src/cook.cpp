@@ -4,6 +4,7 @@
 #include "gear.h"
 #include "bvh.h"
 #include "player.h"
+#include "quality.h"
 #include "render.h"
 #include "birds.h"
 #include "dogs.h"
@@ -164,7 +165,7 @@ void walkArk(Ark& a, Bvh& b, float steps) {      // read into a tree that holds 
     if (n0) O[0] = {vmin(O[1].lo, O[2].lo), 1, vmax(O[1].hi, O[2].hi), 0};
 }
 void walkNear(Bvh& b, vec3 p, float now) {
-    if (b.parts.empty()) return; constexpr float IN = 230, OUT = 290;      // metres: birds look for a place within 205, name tags and sounds ask less far
+    if (b.parts.empty()) return; const float IN = gPhone ? 130 : 230, OUT = gPhone ? 175 : 290;      // metres: birds look for a place within 205, name tags and sounds ask less far. On a telephone the memory is worth more: birds farther off find no roof to sit on, only the ground
     auto away = [&](const Bvh::Part& q) { return std::hypot(std::max({q.lo.x - p.x, p.x - q.hi.x, 0.f}), std::max({q.lo.y - p.y, p.y - q.hi.y, 0.f})); };
     for (size_t k = 0; k < b.parts.size(); k++) if (auto& q = b.parts[k]; q.in && away(q) > OUT) { q.in = false; b.light.erase(std::remove_if(b.light.begin(), b.light.end(), [&](const Bvh::Light& l) { return l.part == int(k); }), b.light.end()); }
     for (;;) { size_t best = b.parts.size(); float d = IN; for (size_t k = 0; k < b.parts.size(); k++) if (const float e = away(b.parts[k]); !b.parts[k].in && e < d) d = e, best = k; if (best == b.parts.size()) return;

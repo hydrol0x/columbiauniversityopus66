@@ -8,7 +8,7 @@ export const SERVER = slash(local && ask.get('server') || BUILT.server || page.h
 export const DATA = slash(local && ask.get('data') || BUILT.data || here.href);
 export const WORLD = BUILT.world;
 export const TIERS = local && ask.get('tiers') ? [...ask.get('tiers')].map(Number) : BUILT.tiers;      // the details that this version has a world for, from the lightest on
-export const PHONES = BUILT.phones && TIERS.includes(0);      // false: telephones and tablets are told that their version comes later (web/gate.js)
+export const PHONES = !TIERS.includes(0) ? 0 : local && ask.get('open') ? +ask.get('open') : BUILT.phones === true ? 3 : +BUILT.phones;      // for whom of the small ones it is open (web/gate.js): 0 nobody, 1 tablets, 2 telephones that are quick enough too, 3 all of them
 // How long the day is that everybody shares: false, twenty-four hours, New York's own; true, half an hour (docs/ONLINE.md). ?day=30 and ?day=24 choose for one visitor alone. The server knows nothing of it and sends nothing for it
 export const SHORT_DAY = ask.has('day') ? ask.get('day') === '30' : true;
 export const MEGABYTES = BUILT.mb || 0;      // before one enters, with the lightest world; said before anything is fetched on a mobile line

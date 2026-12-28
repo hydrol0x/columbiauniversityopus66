@@ -68,6 +68,7 @@ int plainViews(World& w, const std::string& list, const std::string& dir, int W,
 #ifdef __EMSCRIPTEN__
 #include <malloc.h>
 #include <emscripten.h>
+#include <emscripten/heap.h>
 #include <emscripten/html5.h>
 #endif
 #define GLFW_INCLUDE_NONE
@@ -583,11 +584,18 @@ bool soundReady();      // sound_world.cpp
 int askedLeft();      // render.cpp: programs that the driver has not finished
 extern "C" {
 // The page (web/loader.js) calls web_start once and then web_step until it says 1000. tier: 0 telephones, 1 ordinary computers, 2 strong ones. Below zero: what is missing.
+static constexpr int HEAP_PHONE = 352;      // MB
 static Cook *gCook = nullptr, *gMore = nullptr /* the same when one is in: more is on its way */; static const char* gWords = "Reading the maps";
 EMSCRIPTEN_KEEPALIVE int web_start(int W, int H, int tier) {
     static App app; A = &app; App& a = app; setAssetRoot(""); if (!glfwInit()) return -1; glfwWindowHint(GLFW_CLIENT_API, GLFW_OPENGL_ES_API); glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3); glfwWindowHint(GLFW_ALPHA_BITS, 0); glfwWindowHint(GLFW_DEPTH_BITS, 0); glfwWindowHint(GLFW_STENCIL_BITS, 0); a.win = glfwCreateWindow(W, H, "Morningside", nullptr, nullptr); if (!a.win) return -2; glfwMakeContextCurrent(a.win);
     auto ctx = emscripten_webgl_get_current_context(); a.r.web = true; gShort = EM_ASM_INT({ return Module.day === 30 ? 1 : 0; }) != 0; if (gShort) a.r.sunSetsOut(); a.me.whole = false; if (!webCan()) return -3; tier = gCan.float32 ? std::max(0, std::min(2, tier)) : 0; a.r.webTier = tier; quality(a.r, tier); if (int pw = 0, ph = 0; webSize(0, pw, ph)) glfwSetWindowSize(a.win, pw, ph);      // how much of everything goes by the tier: quality.h
     a.r.bc = emscripten_webgl_enable_extension(ctx, "WEBGL_compressed_texture_s3tc") && emscripten_webgl_enable_extension(ctx, "WEBGL_compressed_texture_s3tc_srgb"); if (!a.r.bc && emscripten_webgl_enable_extension(ctx, "WEBGL_compressed_texture_etc")) a.r.bc = gEtc = true; a.r.texSize = tier ? 1024 : 512; inside::gLighter = tier ? tier == 1 ? 2 : 0 : inside::TELEPHONE; static Cook cook{a.w, a.me, a.r}; cook.tier = tier; gCook = &cook; return 0;
+}
+EMSCRIPTEN_KEEPALIVE void web_phone(int k) {      // before web_start (quality.h)
+    gPhone = std::max(0, std::min(3, k));
+#ifdef __EMSCRIPTEN__
+    if (k > 0) emscripten_resize_heap(size_t(HEAP_PHONE) << 20);      // what the world of a telephone takes, at once and while the page holds nothing else. It grew there in nineteen steps, and a browser that copies the old memory into the new one holds both for that moment. Refused, it grows as before
+#endif
 }
 EMSCRIPTEN_KEEPALIVE void web_tier(int k) { if (A && A->win && !gCook) quality(A->r, gCan.float32 ? std::max(0, std::min(2, k)) : 0); }      // another tier while one walks: programs and shadow maps are made anew, which takes some seconds; the world itself stays the one that was brought
 EMSCRIPTEN_KEEPALIVE const char* web_status() { static std::string s; if (!A || !A->win) return ""; char b[300]; const Renderer& r = A->r; snprintf(b, sizeof b, "%s; %d x %d shown, %.0f pictures a second, %d draws; %s", tierOf(tierNow()).name, r.W, r.H, A->fps, r.stats[1], hold::status(r).c_str()); s = b; return s.c_str(); }

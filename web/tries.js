@@ -28,7 +28,7 @@ export function down(tried) {
 export function told() { const l = note('low'); if (l) write('low', { ...l, told: true }); }      // the player has been told of it
 export function low() { const l = note('low'); return l && Date.now() - l.at < l.days * DAY ? l : null; }
 export const capped = want => { const l = low(); return l && less(l, want) ? { tier: l.tier, share: l.share } : want; };
-export const good = gpu => { const g = note('good'), l = note('low'); return g && g.gpu === gpu && Date.now() - g.at < 30 * DAY && !(l && !low() && !less(l, g)) ? { tier: g.tier, share: g.share } : null; };      // what ran well only because no more was allowed at that time does not count when more is allowed again
+export const good = gpu => { const g = note('good'), l = note('low'); return g && g.gpu === gpu && Date.now() - g.at < 30 * DAY && !(l && !low() && !less(l, g)) ? { tier: g.tier, share: g.share, fine: g.fine } : null; };      // what ran well only because no more was allowed at that time does not count when more is allowed again
 export const picked = () => { write('low', null); write('good', null); };      // the player has chosen by hand: a new beginning
 
 export function begin(what) { mine = { v: NOTES, ...what, stage: 'download', at: Date.now(), away: document.hidden }; save(); navigator.locks?.request(LOCK, () => new Promise(() => {})).catch(() => {}); }      // held until this page is gone, however it goes
