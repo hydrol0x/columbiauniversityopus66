@@ -230,21 +230,27 @@ Photographs (looked at only, none is in the repository):
 
 A table that stood here compared four places with the film. Boxes round the crowns that the film's numbers were taken from showed that two of them (8 and 45 m) are other trees than ours, and in a third (50 m) the box holds several crowns, one behind the other. Only the crown at 35 m is surely the same, so only that one is used below.
 
-## Trial: light from the top of a crown to its bottom, and between its leaves (not in the program)
+## Crowns in autumn light: from top to bottom, and between the leaves (in the program since 28 December, both owners said yes)
 
-![Trial, today on the left: four places on 25 September, one on 4 July, and one crown from five distances](trees/trial_crown_light.jpg)
+![Before on the left: four places on 25 September, one on 4 July, and one crown from five distances](trees/trial_crown_light.jpg)
 
-Three things together, from 4 m on and in full from 16 m: the leaves are lighter towards the top of a crown than at its foot; less direct sun (.58) and more light of the sky (1.45); and some green sunlight that has gone through several leaves, only where the sun reaches the crown at all. The last two only in autumn. The first is painted on the leaves and so holds for summer too, where one hardly sees it (last pair).
+Three things together, from 4 m on and in full from 10 m: the leaves are lighter towards the top of a crown than at its foot; less direct sun (.58) and more light of the sky (1.45); and some green sunlight that has gone through several leaves, only where the sun reaches the crown at all. The last two only in autumn: they come in September (`LATE`) and go between 20 November and 2 December, so evergreens in winter are as they were; and they hold only for leaves that are still green, as those of the film are: under them the red maple by St Paul's lost its light and shade and became one even orange. The first is painted on the leaves and so holds for summer too, where one hardly sees it.
 
-Clipped row by Revson Plaza, 25 September, 35 m, linear light of what is green in the box:
+Clipped row by Revson Plaza, 25 September, 35 m, linear light of what is green in the box, measured on the trial:
 
-| | film | today | trial |
+| | film | before | trial |
 |---|---|---|---|
 | brightest tenth against darkest | 64 | 188 | 51 |
 | brightest tenth against middle | 5.7 | 12.7 | 5.9 |
 | upper half against lower half | 2.13 | 1.74 | 2.21 |
 
-- The same row from other distances, brightest against darkest tenth, today and trial: 16 m 130 and 143, 20 m 165 and 114, 24 m 156 and 61, 28 m 209 and 59, 32 m 213 and 60, 35 m 199 and 61 (a slightly other cut than above). So the contrast is too high today from 20 m on, not only far away. For nearer than 35 m there is no number of the film for this row.
-- Known faults: at 20 m the trial reaches only half way; and whoever walks towards the row sees it grow darker, from 35 to 24 m by 38 per cent (today 29).
-- No more triangles or draws. Time for a frame: not measured.
-- It changes September, so it waits for the word of both owners. The code is not in the repository.
+Two faults of the trial are mended. Its leaves stand some 11 m nearer than the numbers of the views say, so at "20 m" the light had come in only half way; and single sprays, drawn near by, leave darker gaps than the boughs farther off, so the row grew darker as one walked towards it. Now it is there in full from 10 m, and somewhat stronger below 18 m (`FALL_NEAR`):
+
+| view at | trial: bright/dark, mean | now: bright/dark, mean |
+|---|---|---|
+| 20 m | 108, .064 | 50, .070 |
+| 24 m | 59, .054 | 29, .070 |
+| 28 m | 51, .061 | 45, .069 |
+| 35 m | 53, .078 | 53, .078 |
+
+From 35 m to 24 m the row lost 31 per cent of its light, now 11 at most. At 24 m the contrast is lower than the 64 which the film has at 35 m; nearer than that the film gives no number. No more triangles or draws. Time for a frame on a real card: not measured.

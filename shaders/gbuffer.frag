@@ -774,7 +774,8 @@ void main() {
 #if KIND == 1 && defined(INST)
     if (wood && WET + SNOW > 0.) sunVis = .985;      // a mark for soak.frag, only while something is wet or white: this is a limb
 #endif
-    o0 = vec4(sqrt(sat3(alb)), ao); o1 = vec4(octEnc(N), clamp(rough, .03, 1.), cl); o2 = vec4(emit, sunVis);
+    vec2 on = octEnc(N); if (IS(CARPAINT)) on += (vec2(hash12(gl_FragCoord.xy + FRAME * 7.13), hash12(gl_FragCoord.yx + FRAME * 3.77 + 91.)) - .5) / 1023.;      // ten bits are steps of a tenth of a degree, which drew fine ribs on dark doors under a street lamp
+    o0 = vec4(sqrt(sat3(alb)), ao); o1 = vec4(on, clamp(rough, .03, 1.), cl); o2 = vec4(emit, sunVis);
     if (gWave != vec2(0)) { vec2 j = gl_FragCoord.xy + 5.588 * mod(FRAME, 64.); o1.xy += (vec2(ign(j + 11.3), ign(j + 47.9)) - .5) / 1023.; }      // ten bits are too few for what a wavy pane mirrors: steps of a hand's breadth at thirty metres
 #if KIND == 3
     if (goes) { o2 = moved(vNow, vWas, max(sunVis, 0.)); o2.z = emit.r > emit.b * 4. ? -emit.r : dot(emit, vec3(.3, .5, .2)); }

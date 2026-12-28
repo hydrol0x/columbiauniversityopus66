@@ -19,17 +19,20 @@ static int shelfOf(uint8_t kind) { return kind >> 2 == 4 ? 0 : kind; }      // t
 void Near::ark(Ark& a) { a(square, reach, thing, pack, serves); }
 // A cell shows its full version, or the light one, or nothing: then a far square stands there
 template <class C> static void showCell(const Near& N, C& cells, size_t c) { const int f = N.full[c], l = N.light[c], s = f >= 0 && N.have[0][size_t(f)] ? f : l >= 0 && N.have[0][size_t(l)] ? l : -1; cells[c].first = s < 0 ? 0 : N.square[size_t(s)].from; cells[c].last = s < 0 ? 0 : N.square[size_t(s)].to; }
-// At each distance the version that was made for it; until it has come the next coarser one, or else a finer one; and where nothing is there yet, a tree seen from afar
+// Of a near tree the lower trunk is a model of its own. Whether it is needed here and none of it has come yet
+static bool lacksBole(const Near& N, size_t k) { const int b = N.bole[k]; if (b < 0 || N.away[1].size() != N.thing.size()) return false; bool needed = false; for (size_t q = 0; q < 3; q++) if (const int s = N.serves[size_t(b) * 3 + q]; s >= 0 && N.thing[size_t(s)].ni) { if (N.have[1][size_t(s)]) return false; needed |= N.away[1][size_t(s)] <= 0; } return needed; }
+// At each distance the version that was made for it; until it has come the next coarser one, or else a finer one; and where nothing is there yet, or the lower trunk is still missing, a tree seen from afar, which has its trunk
 template <class G> static void showThing(const Near& N, G& pg, const std::vector<Slabs::Spot>& at, const std::vector<Slabs::Seat>& seat, size_t k) {
-    static const int TURN[3][3] = {{0, 1, 2}, {1, 2, 0}, {2, 1, 0}}; for (size_t l = 0; l < 3; l++) {
+    static const int TURN[3][3] = {{0, 1, 2}, {1, 2, 0}, {2, 1, 0}}; const bool waits = N.stands[k] >= 0 && lacksBole(N, k); for (size_t l = 0; l < 3; l++) {
         pg[k].count[l] = 0; if (N.serves[k * 3 + l] < 0) continue; int t = -1; for (int q : TURN[l]) if (const int s = N.serves[k * 3 + size_t(q)]; s >= 0 && N.have[1][size_t(s)]) { t = s; break; }
-        if (const int f = N.stands[k]; t < 0 && f >= 0) for (size_t q = 0; q < 3 && t < 0; q++) if (const int s = N.serves[size_t(f) * 3 + q]; s >= 0 && N.have[1][size_t(s)]) t = s;
+        if (const int f = N.stands[k]; (t < 0 || waits) && f >= 0) for (size_t q = 0; q < 3; q++) if (const int s = N.serves[size_t(f) * 3 + q]; s >= 0 && N.have[1][size_t(s)]) { t = s; break; }
         if (t >= 0) pg[k].first[l] = at[size_t(t)].at, pg[k].count[l] = at[size_t(t)].ni, pg[k].seat[l] = seat[size_t(t)]; } }
 void Renderer::arrive(bool shades) {      // shades: the maps of sun and lamps are drawn anew
     if (shades) { if (sw(SW_KEPT)) spoil(); else shKey = -1; std::fill(shade.stale.begin(), shade.stale.end(), uint8_t(1)); }
     auto& N = nearby; if (N.none()) return; if (N.have[0].size() != N.square.size() || N.have[1].size() != N.thing.size() || N.full.size() != cells.size()) {
         N.have[0].assign(N.square.size(), 0); N.have[1].assign(N.thing.size(), 0); squareAt.assign(N.square.size(), {}); thingAt.assign(N.thing.size(), {}); seats.assign(N.thing.size(), {}); N.full.assign(cells.size(), -1); N.light = N.full; for (size_t k = 0; k < N.square.size(); k++) (N.square[k].light ? N.light : N.full)[size_t(N.square[k].cell)] = int(k);
         N.stands.assign(pg.size(), -1); N.leads = N.stands; for (size_t k = 0; k < pg.size(); k++) for (auto& q : {std::pair<const char*, const char*>{"tree_", "trefar_"}, {"leaf_", "leaffar_"}, {"twig_", "twigfar_"}}) if (const std::string& n = world->protos[k].name; n.rfind(q.first, 0) == 0) if (auto it = world->protoId.find(q.second + n.substr(strlen(q.first))); it != world->protoId.end()) N.stands[k] = it->second, N.leads[size_t(it->second)] = int(k);
+        N.bole.assign(pg.size(), -1); N.treeOf = N.bole; for (size_t k = 0; k < pg.size(); k++) if (const std::string& n = world->protos[k].name; n.rfind("tree_", 0) == 0) if (auto it = world->protoId.find("bole_" + n.substr(5)); it != world->protoId.end()) N.bole[k] = it->second, N.treeOf[size_t(it->second)] = int(k);
         N.heavy.clear(); for (size_t k = 0; k < pg.size(); k++) for (int l = 0; l < 3; l++) if (const int s = N.serves[k * 3 + size_t(l)]; s >= 0 && !N.thing[size_t(s)].always) { N.heavy.push_back(int(k)); break; } }
     for (size_t c = 0; c < cells.size(); c++) showCell(N, cells, c); for (size_t k = 0; k < pg.size(); k++) showThing(N, pg, thingAt, seats, k);
 }
@@ -76,7 +79,7 @@ static bool here([[maybe_unused]] const std::string& f) {      // in a browser t
 // everybody needs, instead of a few at a time as the engine comes to ask for them
 static void needed(int s, size_t k) { static const char* to = getenv("NEARLIST"); static FILE* f = to ? fopen(to, "w") : nullptr; if (f) fprintf(f, "%s\n", Near::name(s, k).c_str()), fflush(f); }
 // A version has come or gone: its model shows another one, and so does the one that this stands in for
-void Renderer::shown(size_t k) { showThing(nearby, pg, thingAt, seats, k); if (const int q = nearby.leads[k]; q >= 0) showThing(nearby, pg, thingAt, seats, size_t(q)); }
+void Renderer::shown(size_t k) { showThing(nearby, pg, thingAt, seats, k); for (int q : {nearby.leads[k], nearby.treeOf[k]}) if (q >= 0) showThing(nearby, pg, thingAt, seats, size_t(q)); }
 void Renderer::letGo(int s, size_t k) {
     auto& N = nearby; if (!N.have[s][k]) return; N.have[s][k] = 0; if (s) stock->drop(thingAt[k]); else { for (auto& q : squareAt[k]) squares->drop(q); squareAt[k].clear(); } if (!s) showCell(N, cells, size_t(N.square[k].cell)); else shown(size_t(N.thing[k].k)); }
 // Brings at most so many files; true: all that is needed at once is there
@@ -89,7 +92,8 @@ bool Renderer::stepNearby(const Camera& c, int most) {
     static vec3 was{1e9f, 0, 0}; static bool lit = false; static long groupsWere = -1; static float dayWas = -9, rangeWas = 0; static vec3 sunWas{0, 0, 0}; const vec3 sun = sunDirOf(look); static int turn = 0; if (!(turned || length(eye - was) > 12 || groupsWere != grouped || dayWas != dayShown || lit != festoon() || rangeWas != gQ.detail || dot(sun, sunWas) < .9996f)) { turn = (turn + 1) % 16; if (!turn) was = eye; askNearby(c, turn); } else { was = eye; fovWas = c.fov; dirWas = c.dir(); lit = festoon(); groupsWere = grouped; dayWas = dayShown; rangeWas = gQ.detail; sunWas = sun; askNearby(c); }
     bool all = true; const std::string dir = N.dir.empty() ? std::string("cooked/") : N.dir; static std::vector<std::pair<float, int>> want; Slabs::Mesh mesh; std::vector<Vtx> v; std::vector<uint64_t> e; std::vector<uint32_t> i;
     // what has been left far behind goes at once, what may be wanted again soon when room is short, the farthest first
-    auto stands = [&](size_t t) { for (int l = 0; l < 3; l++) if (const int q = N.serves[size_t(N.thing[t].k) * 3 + size_t(l)]; q >= 0 && !N.have[1][size_t(q)] && N.away[1][size_t(q)] <= 0 && N.thing[size_t(q)].ni) return true; return false; };      // in for another version that is still on its way
+    auto comes = [&](size_t k) { for (int l = 0; l < 3; l++) if (const int q = N.serves[k * 3 + size_t(l)]; q >= 0 && !N.have[1][size_t(q)] && N.away[1][size_t(q)] <= 0 && N.thing[size_t(q)].ni) return true; return false; };
+    auto stands = [&](size_t t) { const size_t k = size_t(N.thing[t].k); if (comes(k)) return true; const int n = N.leads[k]; if (n < 0) return false; if (lacksBole(N, size_t(n))) return true; for (int l = 0; l < 3; l++) if (const int q = N.serves[size_t(n) * 3 + size_t(l)]; q >= 0 && N.have[1][size_t(q)]) return false; return comes(size_t(n)); };      // in for another version that is still on its way, or a tree seen from afar for the near one or its trunk
     for (int s = 0; s < 2; s++) { const auto& D = N.away[s]; auto& S = *(s ? stock : squares); const size_t room = (s ? ROOM[tierNow()].things : ROOM[tierNow()].squares) << 20; const float far = s ? MARGIN[tierNow()].keep : MARGIN[tierNow()].square; int who = -1; float gone = (s ? MARGIN[tierNow()].ask : Near::MORE) + 2; for (size_t k = 0; k < D.size(); k++) if (N.have[s][k] && D[k] > gone && !(s && stands(k))) { if (D[k] > far) letGo(s, k); else gone = D[k], who = int(k); } if (S.bytes > room && who >= 0) letGo(s, size_t(who)); }
     {   // squares
         const auto& D = N.away[0]; want.clear(); for (size_t k = 0; k < D.size(); k++) if (!N.have[0][k] && D[k] < Near::MORE && N.square[k].ni) want.push_back({D[k], int(k)}); std::sort(want.begin(), want.end());
