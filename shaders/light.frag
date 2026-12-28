@@ -42,7 +42,7 @@ float shadowDepth(vec2 u, int c) { float h = .5 / float(textureSize(uSM, 0).x); 
 float shadowDepth(vec2 u, int c) { float h = .5 / float(textureSize(uSM, 0).x); u = clamp(u, h, 1. - h); float d = texture(uSM, vec3(u + uWrap[c].xy, float(c))).r; if (uMove[c].w > 0.) d = min(d, texture(uSM, vec3(u * uMove[c].z + uMove[c].xy, uMove[c].w)).r); if (uWrap[c].w > 0.) d = min(d, texture(uSM, vec3(u, uWrap[c].w)).r); return d; }      // what stands, what moves before it, and crowns in the wind
 #endif
 // is the map read there? Over the last of it every pixel ends at another place, so that no line shows where the next one takes over; m: what is wanted beside
-bool mapEnds(vec3 u, int c, float m, float rnd) { vec4 h = uHeld[c]; h += vec4(1., 1., -1., -1.) * (h.z - h.x) * uCascade.x * fract(rnd * 7.13); return any(lessThan(u.xy, max(h.xy, vec2(m)))) || any(greaterThan(u.xy, min(h.zw, vec2(1. - m)))) || u.z > 1.; }
+bool mapEnds(vec3 u, int c, float m, float rnd) { vec4 h = uHeld[c]; h += vec4(1., 1., -1., -1.) * (h.z - h.x) * uCascade.x * fract(rnd * 7.13); return any(lessThan(u.xy, max(h.xy, vec2(m)))) || any(greaterThan(u.xy, min(h.zw, vec2(1. - m)))) || u.z > 1. || u.z < 0.; }
 // What hides a part of the sun's disc lies within a cone round the ray to its middle: a leaf 100 m off half a metre aside, the arm of a lamp overhead two centimetres. So the looks reach out as far as the farthest things can count, and
 // each thing counts only within its own cone. What is near and what is far away are kept apart, each with the edge that belongs to its distance, and the two shares multiply: a bench under a tree throws a sharp shadow into soft spots.
 #if LOOK_SHADE > 0
@@ -52,7 +52,7 @@ float sunSoft(vec3 P, vec3 N, float z, vec2 rnd, int most) {
     const float WIDE = .9; float w = max(uSunDir.w, 1e-4);
     for (int m = 0; m < 5; m++) {
         int c = sunOf(m); float tx = uWrap[c].z; float slope = 1. - sat(dot(N, uSunDir.xyz)); vec3 q = P + N * tx * (1.2 + 2.5 * slope); vec4 s = uShadow[c] * vec4(q, 1.); vec3 u = s.xyz * .5 + .5; if (mapEnds(u, c, 0., rnd.x)) continue; underWay(q, m, u);
-        float range = abs(uMisc2.z); float bias = tx * .6 / range; u.z -= bias; float sizeM = tx * SMN, rn = max(.087, tx), gs = rn / w, reach = log2(max(WIDE / rn, 2.)); vec2 an = vec2(0.), af = vec2(0.);
+        float range = rangeOf(c); float bias = tx * .6 / range + HALFSTEP; u.z -= bias; float sizeM = tx * SMN, rn = max(.087, tx), gs = rn / w, reach = log2(max(WIDE / rn, 2.)); vec2 an = vec2(0.), af = vec2(0.);
         float over = 0.; for (int i = 0; i < CLOSE; i++) { float a = float(i) * 2.39996 + rnd.x * 6.2832, r = tx * .7 * pow(rn / tx * 1.43, (float(i) + rnd.y) / max(float(CLOSE), 2.)), g = (u.z - shadowDepth(u.xy + vec2(cos(a), sin(a)) * r / sizeM, c)) * range; if (g > gs) af += vec2(g, 1.), over += 1.; else if (g > max(0., 3. * (r - tx)) /* steeper than the surface itself may lie */) an += vec2(g, 1.); }
         for (int i = 0; i < FAR; i++) { float a = float(i) * 2.39996 + rnd.x * 6.2832 + 1.2, r = rn * exp2(reach * (float(i) + rnd.y) / float(FAR)), g = (u.z - shadowDepth(u.xy + vec2(cos(a), sin(a)) * r / sizeM, c)) * range; if (g > gs && g * w > r) af += vec2(g, 1.); }
         if (an.y + af.y < .5) return 1.; float least = tx * mix(.9, 1.9, smoothstep(.70, .90, slope)) /* a wall that the sun only grazes stretches every texel to a hand or an arm: the edge of the shadow under a ledge stood there in teeth */; int k = an.y < .5 ? 0 : af.y < .5 ? most : most / 2; float rN = clamp(an.x / max(an.y, 1.) * w, least, max(rn, least)), rF = clamp(af.x / max(af.y, 1.) * w, least, 1.6); vec2 hit = vec2(0.); float lost = 0., kept = 0.;
@@ -66,7 +66,7 @@ float sunSoft(vec3 P, vec3 N, float z, vec2 rnd, int most) {
 float sunPlain(vec3 P, vec3 N, float z, vec2 rnd) {      // turned and moved within the ring, as in bodyShadow: turned alone, the shade of leaves on a pale wall looked like woven cloth
     for (int c = 0; c < 5; c++) {
         float tx = uWrap[c].z; float slope = 1. - sat(dot(N, uSunDir.xyz)); vec3 q = P + N * tx * (1.2 + 2.5 * slope); vec4 s = uShadow[c] * vec4(q, 1.); vec3 u = s.xyz * .5 + .5; if (mapEnds(u, c, 0., rnd.x)) continue;
-        float range = abs(uMisc2.z); float bias = tx * .6 / range; u.z -= bias; float sizeM = tx * SMN; float search = clamp(uSunDir.w * 14., tx, 1.2) / sizeM; float b = 0., bn = 0.;
+        float range = rangeOf(c); float bias = tx * .6 / range + HALFSTEP; u.z -= bias; float sizeM = tx * SMN; float search = clamp(uSunDir.w * 14., tx, 1.2) / sizeM; float b = 0., bn = 0.;
         for (int i = 0; i < 8; i++) { float d = shadowDepth(u.xy + vogel(i, 8, rnd) * search, c); if (d < u.z) { b += d; bn += 1.; } }
         if (bn < .5) return 1.; float gap = (u.z - b / bn) * range; float rad = clamp(gap * uSunDir.w, tx * mix(.9, 1.9, smoothstep(.70, .90, slope)) /* a wall that the sun only grazes stretches every texel to a hand or an arm: the edge of the shadow under a ledge stood there in teeth */, 1.6) / sizeM; float s2 = 0.; for (int i = 0; i < 12; i++) s2 += step(u.z, shadowDepth(u.xy + vogel(i, 12, rnd + vec2(.37, 0.)) * rad, c)); return s2 / 12.;
     }
@@ -78,7 +78,7 @@ float sunShadow(vec3 P, vec3 N, float z, vec2 rnd, int most) { return uIn0.w > 0
 float sunNear(vec3 P, vec3 N, vec2 rnd) {
     vec3 T = normalize(abs(N.z) < .9 ? cross(N, vec3(0, 0, 1)) : vec3(1, 0, 0)), B = cross(N, T); for (int m0 = 1; m0 < 5; m0++) {
         int c = sunOf(m0); vec3 a = (uShadow[c] * vec4(P, 1.)).xyz * .5 + .5; float tx = uWrap[c].z, m = 4. / (tx * SMN) + .003; if (mapEnds(a, c, m, rnd.x)) continue; underWay(P, m0, a);
-        float s = 0.; for (int i = 0; i < 4; i++) { vec2 o = vogel(i, 4, rnd) * 2.4; vec3 u = (uShadow[c] * vec4(P + N * (.4 + tx) + T * o.x + B * o.y, 1.)).xyz * .5 + .5; s += step(u.z - tx / abs(uMisc2.z), shadowDepth(u.xy, c)); } return s * .25;
+        float s = 0., range = rangeOf(c); for (int i = 0; i < 4; i++) { vec2 o = vogel(i, 4, rnd) * 2.4; vec3 u = (uShadow[c] * vec4(P + N * (.4 + tx) + T * o.x + B * o.y, 1.)).xyz * .5 + .5; s += step(u.z - tx / range, shadowDepth(u.xy, c)); } return s * .25;
     }
     return 1.;
 }
@@ -86,7 +86,7 @@ float sunNear(vec3 P, vec3 N, vec2 rnd) {
 vec2 crownSun(vec3 P, vec2 rnd) {
     for (int m = 0; m < 5; m++) {
         int c = sunOf(m); float tx = uWrap[c].z; vec4 s = uShadow[c] * vec4(P + uSunDir.xyz * (tx * 1.5 + .03), 1.); vec3 u = s.xyz * .5 + .5; if (mapEnds(u, c, 0., rnd.x)) continue; underWay(P + uSunDir.xyz * (tx * 1.5 + .03), m, u);
-        float range = abs(uMisc2.z), rad = clamp(.04, tx, .4) / (tx * SMN), open = 0., thr = 0.; for (int i = 0; i < LEAFY; i++) { float d = shadowDepth(u.xy + vogel(i, LEAFY, rnd) * rad, c); if (d >= u.z) open += 1.; else thr += exp(min(0., (d - u.z) * range + tx * 1.5 + .2) * .55); } return vec2(open, thr) / float(LEAFY);
+        float range = rangeOf(c), rad = clamp(.04, tx, .4) / (tx * SMN), open = 0., thr = 0.; for (int i = 0; i < LEAFY; i++) { float d = shadowDepth(u.xy + vogel(i, LEAFY, rnd) * rad, c); if (d >= u.z) open += 1.; else thr += exp(min(0., (d - u.z) * range + tx * 1.5 + .2) * .55); } return vec2(open, thr) / float(LEAFY);
     }
     return vec2(1., 0.);
 }

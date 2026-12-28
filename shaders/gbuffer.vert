@@ -228,7 +228,7 @@ void main() {
   #if KIND == 2
     vUV = uv; vMat = mat; vCa = mat < 3 || mat == 10 || (mat > 26 && mat < 33) ? keep : aE.w;
   #endif
-    gl_Position = uLVP * vec4(p, 1.);
+    gl_Position = uLVP * vec4(p, 1.); LAID(uLVP)
   #if KIND == 0
     if (trueRoom(p, mat == GLASS || mat == CURTAIN || mat == LITROOM)) gl_Position = vec4(2., 2., 2., 1.);
   #endif

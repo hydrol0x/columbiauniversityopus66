@@ -21,7 +21,7 @@ void main() {
         A.w = B.w = C.w = 0.; for (int k = 0; k < 3; k++) { float m = dot(texelFetch(uBones, ivec2(HEAD + k, uRow), 0), vec4(pv, 1.)); if (k == 0) A.w = m; else if (k == 1) B.w = m; else C.w = m; } }
     vec3 w = at + put(A, B, C, vec4(p, 1.));
 #ifdef SHADOW
-    gl_Position = uLVP * vec4(w, 1.);
+    gl_Position = uLVP * vec4(w, 1.); LAID(uLVP)
 #ifdef HAIR
     vUV = aUV; vLock = aX.w;
 #endif

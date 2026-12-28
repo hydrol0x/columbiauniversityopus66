@@ -11,7 +11,7 @@ void main() {
     for (int k = 0; k < 4; k++) if (aW[k] > 0.) { A += texelFetch(uBones, ivec2(b[k], row), 0) * aW[k]; B += texelFetch(uBones, ivec2(b[k] + 1, row), 0) * aW[k]; C += texelFetch(uBones, ivec2(b[k] + 2, row), 0) * aW[k]; }
     vec3 at = texelFetch(uBones, ivec2(138, row), 0).xyz; vec4 p = vec4(aP.xyz * 2e-5, 1.), pic = texelFetch(uBones, ivec2(139, row), 0); float kind = floor(aP.w / 256. + .001), open = (aP.w - kind * 256.) / 255.; vec3 w = at + vec3(dot(A, p), dot(B, p), dot(C, p));
 #ifdef SHADOW
-    vUV = aUV; vK = vec3(pic.x, kind, 0.); gl_Position = uLVP * vec4(w, 1.);
+    vUV = aUV; vK = vec3(pic.x, kind, 0.); gl_Position = uLVP * vec4(w, 1.); LAID(uLVP)
 #else
     vK = vec4(pic.xyz, kind); vUV = vec3(aUV, open); vU = texelFetch(uBones, ivec2(140, row), 0); vN = vec3(dot(A.xyz, aN.xyz), dot(B.xyz, aN.xyz), dot(C.xyz, aN.xyz)); A = B = C = vec4(0);
     for (int k = 0; k < 4; k++) if (aW[k] > 0.) { A += texelFetch(uBones, ivec2(b[k] + 69, row), 0) * aW[k]; B += texelFetch(uBones, ivec2(b[k] + 70, row), 0) * aW[k]; C += texelFetch(uBones, ivec2(b[k] + 71, row), 0) * aW[k]; }

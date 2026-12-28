@@ -31,7 +31,7 @@ void main() {
 #endif
     vec3 w = at + vec3(dot(A, p), dot(B, p), dot(C, p)); vK = aX.xy; float worn = 0.; if (aX.y == 4. || aX.y > 9.5) { int s = int(texelFetch(uBones, ivec2(265, row), 0).w + .5); worn = float(aX.y == 4. ? s >> 8 & 1 : aX.y == 10. ? s & 15 : s >> 4 & 15); vK.x += worn; } vUV = vec3(aUV, aX.z / 255.);
 #ifdef SHADOW
-    gl_Position = uLVP * vec4(w, 1.);
+    gl_Position = uLVP * vec4(w, 1.); LAID(uLVP)
 #else
     { vec4 f = texelFetch(uBones, ivec2(265, row), 0), k = texelFetch(uBones, ivec2(264, row), 0); vF = vec3(f.yz, face); vS = aX.y > 8.5 && aX.y < 9.5 && aX.w > 15.5 ? 1. : worn; float l = dot(A.xyz, A.xyz) + dot(B.xyz, B.xyz) + dot(C.xyz, C.xyz); vR = vec4(aP, clamp((1. - l / (3. * k.w * k.w)) * 5., 0., 1.)); }      // matrices that disagree add up to a shorter one: here something is bent
     vec3 n = aN.xyz + lean; vN = vec3(dot(A.xyz, n), dot(B.xyz, n), dot(C.xyz, n)); A = B = C = vec4(0);
