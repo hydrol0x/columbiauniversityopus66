@@ -12,7 +12,7 @@ async function strong() {
 }
 const small = phone || tablet, late = small && PHONES < (phone ? 2 : 1), way = ask.has('anyway') && TIERS.includes(0);
 if (small && !way && (late || !await strong())) {
-  if (!late) { const it = phone ? 'phone' : 'tablet'; $('laterhead').textContent = `The campus is a little too much for this ${it}`; $('latersay').textContent = `It is drawn on your own device, and this one has too little memory or speed for a good picture.`; $('laterback').firstChild.data = `Please come with a newer ${it}, a laptop or a desktop: `; }
+  if (!late) { const it = phone ? 'phone' : 'tablet'; $('laterhead').textContent = `The campus is a little too much for this ${it}`; $('latersay').textContent = `It is drawn on your own device, and this one has too little memory or speed for a good picture.`; $('laterback').firstChild.data = 'Please come with a laptop or a desktop: '; }
   else if (PHONES) { $('laterhead').textContent = 'Phones come next'; $('latersay').textContent = 'The campus opens on laptops, desktop computers and tablets first. The version for phones follows soon.'; $('laterback').firstChild.data = 'Please come back with one of them: '; }
   $('address').textContent = location.host + location.pathname.replace(/\/(index\.html)?$/, ''); $('anyway').hidden = !TIERS.includes(0); $('later').hidden = false; document.body.classList.add('later');
   fetch(SERVER + 'api/world').then(r => r.json()).then(({ online: n }) => { if (n) $('crowd').textContent = n > 1 ? `${n.toLocaleString('en-US')} people are there now.` : 'One person is there now.'; }).catch(() => {});
