@@ -18,6 +18,14 @@ template <class C> void underTheShirt(C* v, size_t n) {
     for (size_t k = 0; k < n; k++) { const float y = std::fabs(v[k].p[1]), z = v[k].p[2]; if (z < 1.20f || z > 1.50f) continue; const float w = .016f * smoothstep(.075f, .110f, y); const auto s = [&](int b) { return float(int(v[k].n >> b << 22) >> 22) / 511.f; }; v[k].p[0] -= s(0) * w; v[k].p[1] -= s(10) * w; v[k].p[2] -= s(20) * w; }
 }
 
+// The two coarser meshes of somebody were made thinner piece by piece, and what lies under a shirt came through it there: trousers at the waist as dark patches, skin at the nape. Nobody sees it, so it goes; what is left below the hem is narrower and ends there.
+template <class C> void hiddenOff(C* v, size_t n, const C* all, std::vector<uint32_t>& idx, size_t first, int r, bool trousers) {
+    size_t o = first; for (size_t j = first; j + 2 < idx.size(); j += 3) { const float *a = all[idx[j]].p, *b = all[idx[j + 1]].p, *c = all[idx[j + 2]].p; const float lo = std::min({a[2], b[2], c[2]}), hi = std::max({a[2], b[2], c[2]});
+        const bool off = trousers ? lo > .885f && hi > .945f : a[0] + b[0] + c[0] < -.03f && lo > 1.20f && hi < 1.545f && a[2] + b[2] + c[2] < 3 * 1.48f && std::fabs(a[1] + b[1] + c[1]) < 3 * .17f; if (!off) { idx[o] = idx[j]; idx[o + 1] = idx[j + 1]; idx[o + 2] = idx[j + 2]; o += 3; } } idx.resize(o); if (!trousers) return;
+    float x0 = 9, x1 = -9; for (size_t k = 0; k < n; k++) if (v[k].p[2] > .90f && v[k].p[2] < 1.02f) x0 = std::min(x0, v[k].p[0]), x1 = std::max(x1, v[k].p[0]); if (x1 < x0) return; const float cx = (x0 + x1) / 2, f = r == 1 ? .20f : .30f;
+    for (size_t k = 0; k < n; k++) { const float w = f * smoothstep(.875f, .93f, v[k].p[2]); v[k].p[0] = cx + (v[k].p[0] - cx) * (1 - w); v[k].p[1] *= 1 - .7f * w; if (r > 1) v[k].p[2] = std::min(v[k].p[2], .93f); }
+}
+
 // The cap with a peak as it was measured round each skull is a smooth bowl, which reads as a helmet. Sewn again over the same rim: six panels that stand out a little between their seams, the two in front upright, a button on top, a peak with an edge that is bent down at its sides.
 template <class C> bool sewCap(const C* old, size_t n, std::vector<C>& v, std::vector<uint32_t>& t) {
     if (n < 100) return false; const C* up = old; for (size_t k = 0; k < n; k++) if (old[k].p[2] > up->p[2]) up = &old[k];

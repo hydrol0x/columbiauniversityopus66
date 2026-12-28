@@ -1,4 +1,5 @@
 // Heads made out of Google's GNM Head (tools/person/gnm.py): three ranges, expressions, skin and eyes, one file and three pictures for each of the people in assets/person/face/people.txt; and the light that spreads under skin near by (shaders/scatter.frag).
+#include <numeric>
 #include <algorithm>
 #include <cstring>
 #include <map>
@@ -37,7 +38,7 @@ int faceShape(const char* n) { readFaces(); for (size_t k = 0; k < FC.name.size(
 int faceOf(const char* who, vec3* skin) { readFaces(); for (size_t k = 1; k < FC.head.size(); k++) if (FC.head[k].who == who) { if (skin) *skin = FC.head[k].skin; return int(k) + 1; } return 0; }
 int faceFor(bool woman, bool old, uint32_t id, vec3* skin) {      // of the heads in crowd.txt one of the same sex, and of the same time of life if there is one
     struct Kind { int face; bool woman, old; }; static const std::vector<Kind> all = [] { std::vector<Kind> v; std::istringstream f(readText(assetPath("assets/person/face/crowd.txt"))); for (std::string l; std::getline(f, l);) { char n[64], s[16]; int age; if (l.empty() || l[0] == '#' || sscanf(l.c_str(), "%63s %15s %d", n, s, &age) != 3) continue; if (const int k = faceOf(n)) v.push_back({k, s[0] == 'w', age >= 45}); } return v; }();
-    for (int strict = 1; strict >= 0; strict--) { int n = 0; for (auto& k : all) n += k.woman == woman && (!strict || k.old == old); if (!n) continue; int j = int(hash2(int(id), 83) % uint32_t(n)); for (auto& k : all) if (k.woman == woman && (!strict || k.old == old) && !j--) { if (skin) *skin = FC.head[size_t(k.face - 1)].skin; return k.face; } } return 0;
+    for (int strict = 1; strict >= 0; strict--) { int n = 0; for (auto& k : all) n += k.woman == woman && (!strict || k.old == old); if (!n) continue; uint32_t step = std::max(1u, uint32_t(n * .618f)); while (std::gcd(step, uint32_t(n)) > 1) step++; int j = int((id % uint32_t(n) * step + hash2(int(id / uint32_t(n)), 83) % uint32_t(n)) % uint32_t(n));      /* dealt like cards: who comes soon after somebody has another face */ for (auto& k : all) if (k.woman == woman && (!strict || k.old == old) && !j--) { if (skin) *skin = FC.head[size_t(k.face - 1)].skin; return k.face; } } return 0;
 }
 // The cards of a head that has single hairs too get the light that these have at the same place (Corner::x[2], hairs.vert): their own is that of a plain shape, twice as much on curls and at the ends of long hair, which stood silver under a grey sky as soon as somebody was two metres off
 static void skyOnCards(Head& h, const std::vector<uint16_t>& t, std::vector<Corner>& v) {
