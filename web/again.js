@@ -8,7 +8,7 @@ const lately = () => { const t = read('times'); return Array.isArray(t) ? t.filt
 
 export const came = (() => { const n = read('again'); write('again', null); return n && Math.abs(Date.now() - n.at) < 3e5 ? n : null; })();      // from the page before this one, or null
 export const may = () => write('times', lately()) && lately().length < MOST;      // where nothing can be written down nobody could count, so it does not begin at all
-export function go(state, byHand) { const t = [...lately(), Date.now()]; if (byHand) write('times', null); else if (!write('times', t)) return false; write('again', { ...state, at: Date.now() }); location.reload(); return true; }      // byHand: the visitor has pressed a button, and counting begins anew
+export function go(state, byHand, free) { if (byHand) write('times', null); else if (!free && !write('times', [...lately(), Date.now()])) return false; if (!write('again', { ...state, at: Date.now() }) && !byHand) return false; location.reload(); return true; }      // byHand: the visitor has pressed a button, and counting begins anew; free: nothing is wrong with the campus, a telephone has cleared away a page that nobody saw, and that is not counted
 export const faults = () => { const f = read('faults'); return Array.isArray(f) ? f : []; };
 export function note(fault) { write('faults', [...faults(), fault].slice(-FAULTS)); }
 export const sent = () => write('faults', null);

@@ -611,7 +611,7 @@ std::vector<vec3> Renderer::viewFan(const Camera& cam, const mat4& m, float r, f
     return L;
 }
 void Renderer::placeShadows(const Camera& cam) {      // where the maps lie in this frame and which parts of them are drawn
-    if (keptWas != sw(SW_KEPT)) { if (keptWas >= 0 && shadowLayers < (sw(SW_KEPT) ? 9 : 4)) shadowMaps(); keptWas = sw(SW_KEPT); shKey = -1; for (auto& s : sm) s.ok = false; } if (keptWas) { placeKept(cam); return; }
+    if (keptWas != sw(SW_KEPT)) { if (keptWas >= 0) shadowMaps(); keptWas = sw(SW_KEPT); shKey = -1; for (auto& s : sm) s.ok = false; } if (keptWas) { placeKept(cam); return; }
     for (int c = 0; c < KEPT; c++) { const float m = 6.f / shadowSize; F.held[c] = c < 4 ? vec4{m, m, 1 - m, 1 - m} : vec4{2, 2, -1, -1}; F.move[c] = {0, 0, 0, 0}; } F.cascade = {0, 0, 0, 0}; F.turn = {0, 0, 0, 0};
     static const int test = getenv("SHADOWKEEP") ? atoi(getenv("SHADOWKEEP")) : 0;      // to compare: 1 stills keep the maps too, 2 and without the tiles, 3 the window draws everything as stills do
     const bool keep = test ? test < 3 : accum < 0; const vec3 now = sunDirOf(look); const float key = float(preset * 2 + showDay()) * 1000 + dayShown; const int N = shadowSize; static const float ends[5] = {0, 13, 44, 150, 620}; static const int grid[4] = {1, 2, 3, 4};

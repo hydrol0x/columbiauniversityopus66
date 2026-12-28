@@ -214,6 +214,7 @@ void Renderer::headsSee(const Camera& cam, const vec4 pl[6]) {
     headsDraw([&](const PersonDraw& d) { if (!seen(d)) return -1; const float z = length(d.at + vec3{0, 0, 1.6f * d.height} - cam.p) * k; return z < NEAR /* the same for all cards: how many heads have the finest range at all goes by the card, large() */ ? 0 : z * gQ.people < MIDDLE ? 1 : 2; }, false);
 }
 void Renderer::headsCast(const mat4& m, int map) { if (!O.ok) return; for (Prog* p : {&O.sh, &O.hairSh}) glUseProgram(p->id), glUniformMatrix4fv(p->u("uLVP"), 1, 0, m.m); const float r = std::sqrt(m.m[0] * m.m[0] + m.m[4] * m.m[4] + m.m[8] * m.m[8]) + 1; headsDraw([&](const PersonDraw& d) { const vec4 q = m * vec4{d.at.x, d.at.y, d.at.z + 1.6f, 1}; return std::fabs(q.x) < r && std::fabs(q.y) < r ? (map ? 2 : 1) : -1; }, true); }
+int Renderer::headsShown(bool fine) const { int n = 0; for (auto& d : people) if (d.headed && d.head > 0) n += !fine || O.place[d.head - 1].b[1].on; return n; }
 size_t Renderer::headsBytes() const { size_t n = 0; for (auto& p : O.place) for (auto& b : p.b) n += b.bytes; return n + size_t(FAR_W) * own::PLACES * 16 + size_t(FAR_S) * FAR_S * 4 / 3 * own::PLACES * 3 * (O.bc ? 1 : 4); }
 bool headLine(const std::string& l, Renderer& r) {      // in lists of --shots, for the last person named: own FILE [hair:BODY,WHICH] [look:LEFT,UP] [eyeBlinkLeft=1 ...]
     static int place = 0; if (l.rfind("own ", 0) || r.people.empty()) return false; PersonDraw& d = r.people.back(); char w[400]; int n = 0; bool first = true;

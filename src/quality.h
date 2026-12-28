@@ -26,6 +26,7 @@ struct Quality {
 };
 extern float gFolkMore;      // 0..1: how far beyond the tier's number of passers-by this device may go, which it earns by having time to spare (hold.cpp, in a browser)
 extern Quality gQ;           // in force; tier 2 is what it always was
+extern int gPhone;             // 1: a telephone or a tablet: an even 30 pictures a second, and what is left of the time goes into pixels, not into the reach of a tier whose pieces it could not hold; 2: a quick telephone, which shows and draws more of them, 3: a quick tablet. Set before quality()
 int tierNow(); const Quality& tierOf(int tier);
 void quality(Renderer& r, int tier);      // before init(), or at any time later: then the programs are made anew
 void shadowsOf(Renderer& r);              // texels along the sides of the shadow maps, by the tier and the switch "kept"

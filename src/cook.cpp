@@ -4,6 +4,7 @@
 #include "gear.h"
 #include "bvh.h"
 #include "player.h"
+#include "quality.h"
 #include "render.h"
 #include "birds.h"
 #include "dogs.h"
@@ -186,7 +187,7 @@ void walkArk(Ark& a, Bvh& b, float steps) {      // read into a tree that holds 
     if (n0) O[0] = {vmin(O[1].lo, O[2].lo), 1, vmax(O[1].hi, O[2].hi), 0};
 }
 void walkNear(Bvh& b, vec3 p, float now) {
-    if (b.parts.empty()) return; constexpr float IN = 230, OUT = 290;      // metres: birds look for a place within 205, name tags and sounds ask less far
+    if (b.parts.empty()) return; const float IN = gPhone ? 130 : 230, OUT = gPhone ? 175 : 290;      // metres: birds look for a place within 205, name tags and sounds ask less far. On a telephone the memory is worth more: birds farther off find no roof to sit on, only the ground
     auto away = [&](const Bvh::Part& q) { return std::hypot(std::max({q.lo.x - p.x, p.x - q.hi.x, 0.f}), std::max({q.lo.y - p.y, p.y - q.hi.y, 0.f})); };
     for (size_t k = 0; k < b.parts.size(); k++) if (auto& q = b.parts[k]; q.in && away(q) > OUT) { q.in = false; b.light.erase(std::remove_if(b.light.begin(), b.light.end(), [&](const Bvh::Light& l) { return l.part == int(k); }), b.light.end()); }
     for (;;) { size_t best = b.parts.size(); float d = IN; for (size_t k = 0; k < b.parts.size(); k++) if (const float e = away(b.parts[k]); !b.parts[k].in && e < d) d = e, best = k; if (best == b.parts.size()) return;
@@ -277,7 +278,7 @@ void Cook::block(Ark& a, int k) {
             a(g); if (!a.out) { R.print.g = g; glBindVertexArray(0); } a.buffer(GL_ARRAY_BUFFER, R.print.vbo, sizeof(Ink), a.out ? ink.data() : nullptr, ink.size()); say("print"); return; }
     if (k == HORIZON) { skylineArk(a); say("skyline"); glBindVertexArray(0); return; }
     if (k >= COPIES && k < COPIES + 4) { static std::vector<uint32_t> many; static std::vector<Inst> all; static size_t at = 0, j = 0; const size_t n = w.protos.size(), first = size_t(k - COPIES); if (bit > 0) goto rest; many.clear(); all.clear(); if (a.out) for (size_t q = first; q < n; q += 4) { const size_t c = q < gFar.size() ? gFar[q].size() : 0; many.push_back(uint32_t(c)); if (c) all.insert(all.end(), gFar[q].begin(), gFar[q].end()); } a(many); a.copies(all); if (a.out) return; at = j = 0; going = bit == 0; if (going) return;
-        rest:; const double until = nowSeconds() + (bit < 0 ? 1e9 : .008); for (; j < many.size() && first + j * 4 < n && at + many[j] <= all.size(); at += many[j++]) { if (many[j]) { auto& I = w.inst[first + j * 4]; I.insert(I.end(), all.begin() + std::ptrdiff_t(at), all.begin() + std::ptrdiff_t(at + many[j])); R.group(first + j * 4); if (R.dayShown >= 0) R.dayOf(first + j * 4); /* what the season asks of them */ if (nowSeconds() > until) { at += many[j++]; going = true; return; } } }
+        rest:; const double until = nowSeconds() + (bit < 0 ? 1e9 : .008); for (; j < many.size() && first + j * 4 < n && at + many[j] <= all.size(); at += many[j++]) { if (many[j]) { auto& I = w.inst[first + j * 4]; I.reserve(I.size() + many[j]); /* insert alone takes twice the room there was */ I.insert(I.end(), all.begin() + std::ptrdiff_t(at), all.begin() + std::ptrdiff_t(at + many[j])); R.group(first + j * 4); R.pg[first + j * 4].r.shrink_to_fit(); if (R.dayShown >= 0) R.dayOf(first + j * 4); /* what the season asks of them */ if (nowSeconds() > until) { at += many[j++]; going = true; return; } } }
         std::vector<uint32_t>().swap(many); std::vector<Inst>().swap(all); return; }
     if (k == BIRDS) { auto now = [&](int b) { return bit < 0 || bit == b; }; if (now(0)) { if (tier < 3) sprigArk(a); say("sprigs"); } if (now(1)) { birdsArk(a, w, me.col); say("birds"); } if (!a.out && R.web) { if (now(2)) birdsLoad(R); if (now(3)) dogsLoad(R), gear::load(R); if (now(4)) aloftLoad(R); } return; }
     if (k == CHAPEL) { chapel::ark(a); return; } if (k == PEOPLE) { personArk(a); return; }
@@ -533,7 +534,7 @@ void Cook::readable(std::vector<Ink>& ink, std::vector<Renderer::PrintGroup>& g)
     std::vector<Ink> o; std::vector<Renderer::PrintGroup> p; for (auto q : g) { const uint32_t f = uint32_t(o.size()); float far = 0; for (uint32_t k = q.first; k < q.first + q.count && k < ink.size(); k++) if (gStands->near(ink[k].o) < ink[k].far) o.push_back(ink[k]), far = std::max(far, ink[k].far); if (o.size() == f) continue; q.first = f; q.count = uint32_t(o.size()) - f; q.far = far; p.push_back(q); } fprintf(stderr, "cooked: %zu letters of %zu\n", o.size(), ink.size()); ink.swap(o); g.swap(p);
 }
 void Cook::prepare() {
-    Renderer& R = r; const std::string from = R.nearby.dir; R.nearby = {}; R.nearby.dir = from; size_t ni = 0; for (auto& c : R.chunks) ni += c.count; R.parts.assign(1, {0, uint32_t(ni), uint8_t(NCLASS - 1)}); for (auto& c : R.chunks) c.part = c.parts = 0; auto own = [&](int what, int size) { if (!gData[what].empty()) big.push_back({what, size, gData[what].size() / size_t(size), 0, gNeed[what]}); }; std::fill(gNeed, gNeed + KINDS, ~0ull);
+    Renderer& R = r; const std::string from = R.nearby.dir; R.nearby = {}; R.nearby.dir = from; size_t ni = 0; for (auto& c : R.chunks) ni += c.count; R.parts.assign(1, {0, uint32_t(ni), uint8_t(NCLASS - 1)}); for (auto& c : R.chunks) c.part = c.parts = 0; auto own = [&](int what, int size) { if (!gData[what].empty()) big.push_back({what, size, gData[what].size() / size_t(size), 0, 0, gNeed[what]}); }; std::fill(gNeed, gNeed + KINDS, ~0ull);
     auto whole = [&](int what, GLuint b, int size, size_t most = ~size_t(0)) { const size_t n = std::min(most, bytesOf(b)); if (n) big.push_back({what, size, n / size_t(size), b}); };
     if (R.nGlass) { whole(GLASS_V, behind(R.vaoG, 0), 32); whole(GLASS_I, behind(R.vaoG, ~0u), 4); } if (R.nStain) { whole(STAIN_V, behind(R.vaoSt, 0), 32); whole(STAIN_I, behind(R.vaoSt, ~0u), 4); }
     if (tier > 2) { whole(STILL_V, R.vboS, 32); whole(STILL_E, behind(R.vaoS, 5), 8); whole(STILL_I, R.iboS, 4, ni * 4); whole(THING_V, R.vboP, 32); whole(THING_I, R.iboP, 4); return; }      // everything as it is: to cook the tiers from, without building again

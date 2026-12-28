@@ -10,6 +10,7 @@
 #include "interact.h"
 #include "places.h"
 #include "panel.h"
+#include "mapview.h"
 #include "sound.h"
 #include <algorithm>
 #include "ownhead.h"
@@ -192,7 +193,7 @@ vec3 Others::spawn(const Player& me, float x, float y, bool spread) const {
 }
 // ---- the page ---------------------------------------------------------------------------------------------------------------
 namespace online {
-static Game G{}; static bool begun = false, keysOn = true; static double touch = -9; static struct { float ahead = 0, aside = 0, turn = 0, tilt = 0; int buttons = 0; } hand; static bool byThumb = false, used = false; static int tapped = 0; static struct { bool on = false, spread = false; float x = 0, y = 0, yaw = 90; } start; static std::string meLook;
+static Game G{}; static bool begun = false, keysOn = true; static double touch = -9; static struct { float ahead = 0, aside = 0, turn = 0, tilt = 0; int buttons = 0; } hand; static bool byThumb = false, used = false; static float pinched = 0; static int tapped = 0; static struct { bool on = false, spread = false; float x = 0, y = 0, yaw = 90; } start; static std::string meLook;
 static void wearMine() { PersonDraw d; if (meLook.empty() || !begun) return; personLoad(); if (!lookDraw(meLook, d)) return; G.body->wear(d); G.me->tall = clampf(d.height * personEye(d.build), .86f, 1.14f); }
 static void arrive() { if (!begun || !start.on) return; gPeople.arrived(); start.on = false; if (vec3 q{start.x, start.y, G.me->w ? G.me->w->groundZ(start.x, start.y) : 0}; !start.spread) { float yaw = start.yaw * PI / 180; if (inside::doorstep(q, &yaw)) { G.go(q.x, q.y, yaw * 180 / PI); G.me->teleport(q.x, q.y, yaw * 180 / PI, q.z + .05f); return; } } /* a doorstep may lie on a porch, above the ground of the survey */ const vec3 p = gOthers.spawn(*G.me, start.x, start.y, start.spread); G.go(p.x, p.y, start.yaw); }
 void begin(const Game& g) { G = g; begun = true; gOthers.begin(g.me->col, assetPath("assets/world/nav.bin"));
@@ -206,9 +207,11 @@ bool touched() { return nowSeconds() - touch < 1; }
 bool thumbs() { return byThumb; }
 bool use() { const bool u = used; used = false; return u; }
 int hands() { const int h = (hand.buttons | tapped) >> 5 & 15; tapped = 0; return h; }      // a tap may be over before the next picture
-void input(Intent& in, Camera& aim, bool flip) {
+bool zooming() { return byThumb && (hand.buttons & 512); }
+float pinch() { const float p = pinched; pinched = 0; return p; }
+void input(Intent& in, Camera& aim, bool flip, float zoom) {
     if (flags::writing()) hand = {}; if (hand.ahead != 0 || hand.aside != 0) { in.ahead = clampf(hand.ahead, -1, 1); in.aside = clampf(hand.aside, -1, 1); } in.fast |= (hand.buttons & 1) != 0; in.sprint |= (hand.buttons & 2) != 0; in.jump |= (hand.buttons & 4) != 0; in.duck |= (hand.buttons & 8) != 0;
-    aim.yaw += hand.turn; aim.pitch = clampf(aim.pitch + hand.tilt * (flip ? -1 : 1), -1.5f, 1.5f); hand.turn = hand.tilt = 0;
+    aim.yaw += hand.turn / zoom; aim.pitch = clampf(aim.pitch + hand.tilt / zoom * (flip ? -1 : 1), -1.5f, 1.5f); hand.turn = hand.tilt = 0;
 }
 static std::vector<float> told(1, 0.f); static int mineAt = -1;
 void frame(double here, float dt, bool still) {
@@ -245,7 +248,7 @@ EMSCRIPTEN_KEEPALIVE const float* on_voice(int id, float loud) {      // asked s
 }
 EMSCRIPTEN_KEEPALIVE void on_lips(int id, float loud, float low, float mid, float high) { const float b[4] = {loud, low, mid, high}; for (float v : b) if (!(std::fabs(v) < 100)) return; gOthers.sound(id, b, nowSeconds()); }      // every 21 ms while somebody is heard; id 0: the player
 EMSCRIPTEN_KEEPALIVE void on_thumbs(int yes) { byThumb = yes != 0; }
-EMSCRIPTEN_KEEPALIVE void on_zoom(float clicks) { if (begun && !flags::writing() && std::fabs(clicks) < 100) G.me->zoom(clicks); }
+EMSCRIPTEN_KEEPALIVE void on_zoom(float clicks) { if (!begun || flags::writing() || !(std::fabs(clicks) < 100) || mapview::wheel(clicks)) return; if (zooming()) pinched += clicks; else G.me->zoom(clicks); }
 EMSCRIPTEN_KEEPALIVE void on_camera() { if (begun && !flags::writing()) G.me->nearer(); }
 EMSCRIPTEN_KEEPALIVE void on_keys(int yes) {
     if (keysOn == (yes != 0)) return; keysOn = yes != 0; hand = {}; static bool held = false; if (begun && !keysOn) held = G.mouse(false); else if (begun && held) held = false, G.mouse(true);      // the page takes the mouse with the keys, and gives it back with them; were it still thought to be held, its being gone would open the menu

@@ -13,9 +13,9 @@ export function read(engine) {      // check_state(), see docs/ONLINE.md
   const p = engine._check_state() >>> 2, h = engine.HEAPF32, wide = h[p + 5], rows = []; for (let k = 0; k <= h[p + 4]; k++) { const o = p + 6 + k * wide; rows.push({ frames: h[o], mean: h[o + 1], middle: h[o + 2], late: h[o + 3], worst: h[o + 4], longest: h[o + 5], lines: h[o + 6], left: h[o + 7] }); }
   return { state: h[p], t: h[p + 1], all: h[p + 2], place: h[p + 3], rows };
 }
-// Smooth: 50 pictures a second or more, and 99 of 100 of them within a thirtieth of a second. Too slow: fewer than 24, or stutter that a walk is no pleasure with.
+// Smooth: 50 pictures a second or more, and 99 of 100 of them within a thirtieth of a second. A telephone is held at an even 30: 95 of 100 within 40 ms. Too slow: fewer than 24, or stutter that a walk is no pleasure with.
 export function verdict(rows) {
-  const w = rows[0], ok = w.mean <= 20 && w.worst <= 34.5, low = w.mean > 41 || w.worst > 120, four = rows.slice(1, PLACES.length), least = Math.min(...four.map(r => r.lines)), work = Math.max(...four.map(r => r.left));      // the people with their own heads behind the way stand in the table and count for themselves
+  const w = rows[0], ok = plan.phone ? w.mean <= 35 && w.late <= 40 && w.worst <= 67 : w.mean <= 20 && w.worst <= 34.5, low = w.mean > 41 || w.worst > 120, four = rows.slice(1, PLACES.length), least = Math.min(...four.map(r => r.lines)), work = Math.max(...four.map(r => r.left));      // the people with their own heads behind the way stand in the table and count for themselves
   return low ? 'slow' : ok && least > .84 && work === 0 ? 'smooth' : 'lowered';
 }
 const SAY = { smooth: ['Runs smoothly', 'This device keeps up with the campus at the detail it has chosen.'], lowered: ['Runs, with settings lowered', 'The campus drew fewer pixels or left out some detail to keep up. It stays the same place.'], slow: ['Too slow', 'This device does not keep up with the campus. Closing other tabs and apps, or plugging in the charger, can help.'] };
