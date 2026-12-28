@@ -429,7 +429,7 @@ void Renderer::castPeople(const mat4& m, int map) {      // into the part of a s
 // Everybody as the files have them, for the browser: places to an eighth of a millimetre, and for telephones without the finest of the three meshes, which is for whoever stands within arm's reach.
 void personArk(Ark& a) {
     const auto keep = S; if (a.out) {
-        S = decltype(S)(); personRead(); std::vector<Corner> v; std::vector<uint32_t> i; if (a.tier == 0) for (auto& p : S.part) if (p.ranges > 1) p.r[0] = p.r[1];
+        S = decltype(S)(); personRead(); std::vector<Corner> v; std::vector<uint32_t> i; if (a.tier == 0) for (auto& p : S.part) if (p.ranges > 1 && !(p.head && !p.what)) p.r[0] = p.r[1];      // telephones: the second mesh is their finest; but not of head, eyes and brows, where lips and lids are finer than that
         std::map<uint32_t, Piece::R> done; for (auto& p : S.part) for (int r = 0; r < p.ranges; r++) { const uint32_t was = p.r[r].first; if (auto f = done.find(was); f != done.end()) { p.r[r] = f->second; continue; } Piece::R n{uint32_t(i.size()), p.r[r].count, 0, p.r[r].neck}; std::vector<uint32_t> id(S.v.size() - p.r[r].base, ~0u); for (uint32_t k = 0; k < p.r[r].count; k++) { uint32_t& m = id[S.i[was + k] - p.r[r].base]; if (m == ~0u) { m = uint32_t(v.size()); Corner c = S.v[S.i[was + k]]; for (float& f : c.p) f = std::round(f * 8192) / 8192; v.push_back(c); } i.push_back(m); } n.base = 0;
 #ifndef __EMSCRIPTEN__
             if (a.tier == 1 && r == 0 && n.count > 3000) {      // the finest mesh to a millimetre
