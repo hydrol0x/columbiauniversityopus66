@@ -651,6 +651,7 @@ EMSCRIPTEN_KEEPALIVE void web_panel_set(const char* page, const char* name, floa
 EMSCRIPTEN_KEEPALIVE int web_map(int on, float tall) { if (!A || !A->win) return 0; if (on > 0) { mapview::fingers(tall); if (gMapThere) mapview::show(true); else gMapAsked = true; } else if (!on) { gMapAsked = false; mapview::show(false); } return mapview::open(); }
 EMSCRIPTEN_KEEPALIVE void web_map_at(float x, float y, int down) { mapview::finger({x, y}, down); }      // where the finger is, 0 to 1 from the upper left corner; down: 1 it lies there, 0 it was lifted, 2 it means something else (a second one has come)
 EMSCRIPTEN_KEEPALIVE int web_lacks() { return A && A->r.lacks; }      // something that shows from here is still on its way, for tests
+EMSCRIPTEN_KEEPALIVE double web_heads(int what) { return !A || !A->win ? 0 : what == 2 ? double(A->r.headsBytes()) : double(A->r.headsShown(what == 1)); }      // for tests: people with their own head on, those with its finest range, bytes on the card
 EMSCRIPTEN_KEEPALIVE double web_heap() { return double(size_t(mallinfo().uordblks)); }      // bytes of the page's memory that the engine uses of those it has taken, for tests
 EMSCRIPTEN_KEEPALIVE int web_sound() { return soundReady(); }      // the recordings have come; 1: call it again after the next picture
 EMSCRIPTEN_KEEPALIVE void web_light() { if (A) { if (A->want >= 0) choosePreset(*A, A->want); else giveMoment(*A, A->wantAt); } }      // the light that was asked for is here
