@@ -15,10 +15,6 @@ layout(std140) uniform Frame {
     vec4 uRoom[6];      // the largest of its rooms in sight, two corners each; w of the first: how many. No bough of a street tree reaches into them
     vec4 uWinLo, uWinHi, uWin[64];      // windows of buildings nearby behind which the true room is drawn (inside.cpp): box round all, w of the first: how many vectors; two each: place and half breadth, direction (longer than 1 by how far its panes reach past it) and height, depth. Their dark panes are left out, clear ones are drawn over the lit picture
 };
-// The maps of the sun: metres from one end to the other of the ruler of map c (sunmaps.cpp), and half of a step of its 16 bits. LAID: what stands before the near end is pressed onto it, for it shades all the same; not where a lamp looks (M is no parallel view then)
-float rangeOf(int c) { return 2. / length(vec3(uShadow[c][0].z, uShadow[c][1].z, uShadow[c][2].z)); }
-#define HALFSTEP 7.6e-6
-#define LAID(M) if (M[0].w == 0. && M[1].w == 0. && M[2].w == 0.) gl_Position.z = max(gl_Position.z, -gl_Position.w);
 // A picture may be drawn with fewer pixels than it is shown with; taa.frag then puts it together from the pixels of many frames (render.cpp, resize). Surfaces are given the detail of the picture that is shown:
 #define PIXH uJit.z      // its height in pixels
 #define LODB uHour.z      // log2 of drawn pixels per shown pixel, 0 at full scale

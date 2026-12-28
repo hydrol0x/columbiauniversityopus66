@@ -3,7 +3,7 @@
 #ifdef ROPE
 layout(location = 0) in vec3 aP; layout(location = 1) in vec3 aP0; layout(location = 2) in vec3 aN; layout(location = 3) in vec3 aC;
 #ifdef SHADOW
-uniform mat4 uLVP; void main() { gl_Position = uLVP * vec4(aP, 1.); LAID(uLVP) }
+uniform mat4 uLVP; void main() { gl_Position = uLVP * vec4(aP, 1.); }
 #else
 out vec3 vP; out vec3 vN; out vec3 vC; out vec4 vNow; out vec4 vWas;
 void main() { vP = aP; vN = aN; vC = aC; vNow = uCurVP * vec4(aP, 1.); vWas = uPrevVP * vec4(aP0, 1.); gl_Position = seat(aP, 0.); }
@@ -21,7 +21,7 @@ void main() {
     for (int k = 0; k < 4; k++) if (aW[k] > 0.) { A += texelFetch(uBones, ivec2(b[k], row), 0) * aW[k]; B += texelFetch(uBones, ivec2(b[k] + 1, row), 0) * aW[k]; C += texelFetch(uBones, ivec2(b[k] + 2, row), 0) * aW[k]; }
     vec4 at = texelFetch(uBones, ivec2(192, row), 0); float L = aFur * 2e-5, h = uDog.y < 1.5 ? .52 : 1. - float(gl_InstanceID) / (uDog.y - 1.);      /* the outermost first: what it hides need not be painted */ vec3 n = aN.xyz / 127., f = aFl.xyz / 127., p = aP * 5e-5; vec4 q = vec4(p + n * L * h * (1. - .42 * h) + f * L * h * h * .62, 1.); vec3 fall = vec3(0., 0., -3. * L * L * h * h * at.w), w = at.xyz + vec3(dot(A, q), dot(B, q), dot(C, q)) + fall;
 #ifdef SHADOW
-    gl_Position = uLVP * vec4(w, 1.); LAID(uLVP)
+    gl_Position = uLVP * vec4(w, 1.);
 #else
     vB = p; vMix = aMix; vH = vec2(h, L); vNose = aN.w > .5 && aN.w < 1.5 ? 1. : 0.; vKind = vec2(aN.w > 1.5 ? 2. : 0., uDog.y); vRow = row; vRidge = aFl.w / 127.; vN = vec3(dot(A.xyz, n), dot(B.xyz, n), dot(C.xyz, n)); vFw = vec3(dot(A.xyz, f), dot(B.xyz, f), dot(C.xyz, f)); vFl = f; A = B = C = vec4(0);
     for (int k = 0; k < 4; k++) if (aW[k] > 0.) { A += texelFetch(uBones, ivec2(b[k] + 96, row), 0) * aW[k]; B += texelFetch(uBones, ivec2(b[k] + 97, row), 0) * aW[k]; C += texelFetch(uBones, ivec2(b[k] + 98, row), 0) * aW[k]; }

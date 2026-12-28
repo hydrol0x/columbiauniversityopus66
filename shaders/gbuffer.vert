@@ -228,7 +228,7 @@ void main() {
   #if KIND == 2
     vUV = uv; vMat = mat; vCa = mat < 3 || mat == 10 || (mat > 26 && mat < 33) ? keep : aE.w;
   #endif
-    gl_Position = uLVP * vec4(p, 1.); LAID(uLVP)
+    gl_Position = uLVP * vec4(p, 1.); if (uLVP[0].w == 0. && uLVP[1].w == 0. && uLVP[2].w == 0.) gl_Position.z = max(gl_Position.z, -gl_Position.w);      // what stands before the near end of the ruler of a map of the sun (sunmaps.cpp) is pressed onto it, for it shades all the same; not where a lamp looks
   #if KIND == 0
     if (trueRoom(p, mat == GLASS || mat == CURTAIN || mat == LITROOM)) gl_Position = vec4(2., 2., 2., 1.);
   #endif
