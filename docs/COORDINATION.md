@@ -23,7 +23,7 @@ Who lands:
 
 - The side that wrote a branch merges it. First `main` into the branch, solve the conflicts there, test, then the branch into `main`.
 - Small finished pieces, often, rather than one large merge at the end.
-- Before the push: `python3 tools/check_shaders.py`, `python3 tools/compile_shaders.py`, `tools/check_mac.sh` (Apple's compiler is stricter than ours), a full build, `./build/morningside --walk tests/walks.txt`, `./build/morningside --holes quick`, some pictures from `tests/views.txt` compared with those before. If shaders or the renderer changed: `--bench`, and the browser build too.
+- Before the push: `python3 tools/check_shaders.py`, `python3 tools/compile_shaders.py`, `tools/check_mac.sh` (Apple's compiler is stricter than ours), a full build, `./build/morningside --walk tests/walks.txt`, `./build/morningside --holes quick`, some pictures from `tests/views.txt` compared with those before. If shaders or the renderer changed: `--bench`, and the browser build too. Whatever changed in `src/`: `em++` over the files of the browser on the very last commit, compiled and linked without cooking (`SKIPCOOK=1 tools/web_build.sh` as far as `engine.js`, emscripten 3.1.60 or newer, some minutes). On 28 December main did not compile for the browser because of one line that only prints for debugging.
 - The look with default settings and the time for a frame stay as they are unless the owner has asked for the change.
 
 ### Proposed order (side A, 25 December 2026)
