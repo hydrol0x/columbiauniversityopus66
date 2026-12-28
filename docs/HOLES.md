@@ -25,7 +25,7 @@ Sorted by size and by how many people pass; the ring in the picture is where the
 | 12 | -467.61 -447.57 7.52 | a park wall, a corner is missing | `h0008 overcast -468.49 -450.50 1.66 73 -19 60` |
 | 13 | -466.60 -454.65 7.46 | the same wall, seven metres on | `h0020 overcast -467.39 -455.89 1.66 57 -48 60` |
 
-## The check has learnt what is no hole (28 December, 13:00 UTC)
+## The check has learnt what is no hole (28 December, 12:30 UTC)
 
 - A view that gets under the ground counts only if the back of some floor lies above it there. Over a sunken court, cellar stairs or a ramp there is sky or a ceiling. A view that goes down and ends in the sky always counts.
 - An opening narrower than 2 cm is left out. The narrowest width in centimetres now stands in the list.
