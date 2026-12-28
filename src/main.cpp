@@ -584,7 +584,7 @@ bool soundReady();      // sound_world.cpp
 int askedLeft();      // render.cpp: programs that the driver has not finished
 extern "C" {
 // The page (web/loader.js) calls web_start once and then web_step until it says 1000. tier: 0 telephones, 1 ordinary computers, 2 strong ones. Below zero: what is missing.
-static constexpr int HEAP_PHONE = 352;      // MB
+static constexpr int HEAP_PHONE = 448;      // MB: 230 to 275 are in use at the gate, 411 to 418 once everything has come (web/test/phone.mjs, 28 December)
 static Cook *gCook = nullptr, *gMore = nullptr /* the same when one is in: more is on its way */; static const char* gWords = "Reading the maps";
 EMSCRIPTEN_KEEPALIVE int web_start(int W, int H, int tier) {
     static App app; A = &app; App& a = app; setAssetRoot(""); if (!glfwInit()) return -1; glfwWindowHint(GLFW_CLIENT_API, GLFW_OPENGL_ES_API); glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3); glfwWindowHint(GLFW_ALPHA_BITS, 0); glfwWindowHint(GLFW_DEPTH_BITS, 0); glfwWindowHint(GLFW_STENCIL_BITS, 0); a.win = glfwCreateWindow(W, H, "Morningside", nullptr, nullptr); if (!a.win) return -2; glfwMakeContextCurrent(a.win);

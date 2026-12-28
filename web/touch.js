@@ -44,7 +44,7 @@ export function createTouch(net) {
     map = { at: performance.now(), seen: false, down(e) { if (on.size > 1) return; on.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (on.size === 2) { two = true; wide = far(); say(mid(), 2); } else if (!two) say(mid(), 1); },
       move(e) { const p = on.get(e.pointerId); if (!p) return; p.x = e.clientX; p.y = e.clientY; if (on.size === 2) { const d = far(); say(mid(), 2); if (wide > 0 && d > 0) engine._on_zoom(Math.log(d / wide) / .16); wide = d; } else if (!two) say(p, 1); },
       up(e) { const p = on.get(e.pointerId); if (!p) return; on.delete(e.pointerId); if (!two) say(p, 0); if (!on.size) two = false; } };
-    engine._web_map(1, innerHeight); mapped.setAttribute('aria-expanded', 'true'); mapped.setAttribute('aria-label', 'Close the map'); document.body.classList.add('mapped'); requestAnimationFrame(watch);
+    map.seen = !!engine._web_map(1, innerHeight); mapped.setAttribute('aria-expanded', 'true'); mapped.setAttribute('aria-label', 'Close the map'); document.body.classList.add('mapped'); requestAnimationFrame(watch);
   }
   function shut() { if (!map) return; map = null; engine._web_map(0, 0); mapped.setAttribute('aria-expanded', 'false'); mapped.setAttribute('aria-label', 'Map'); document.body.classList.remove('mapped'); rest(); }
   mapped.addEventListener('click', () => map ? shut() : open());
