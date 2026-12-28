@@ -77,7 +77,7 @@ Add `--fullscreen` to fill the screen, or `--size 2560 1440` for a window of tha
 | **C**, mouse wheel | The camera nearer, up to first person, and out again |
 | Right mouse button or **U**, hold | Zoom in; the wheel goes closer or back |
 | **Q**, hold | The wheel of things to take: point with the mouse, let go. For now: the FPV drone, the skateboard, the pogo stick and the pressure washer; a short tap puts it away or takes the last thing again |
-| Drone | **W A S D** fly, **Space** up, **Ctrl** or **X** down, mouse turns and tilts the camera, **Shift** faster, **E** takes it up again; "Free (acro)" in the wheel flies like a racing drone, best with a gamepad |
+| Drone | Mouse steers, **W** drives, **Shift** full power, **Space** punches up, **X** drops, **S** brakes, **A D** slide, **C** flips (with W A S D held: that way), **F** changes the picture (action camera, analog goggles, film, clean), **E** takes it up again. In the wheel also a calm way that levels itself, and "Free (acro)", best with a gamepad |
 | Skateboard | **W** pushes, **S** brakes, **A D** lean into a turn, **Space** held and let go jumps, with **Shift** the board flips, **A D** in the air turn round, **E** gets off |
 | Pogo stick | It hops by itself; **W A S D** lean, **Space** held makes the next hop high, **E** gets off |
 | Pressure washer | **Left mouse button** held sprays; go near and sweep slowly over stone or brick: the dirt comes off, the ground darkens with water and dries again |
