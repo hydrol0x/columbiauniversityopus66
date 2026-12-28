@@ -589,6 +589,10 @@ void main() {
             N = normalize(N + vec3(vnoise(vP.xy * 1.2 + 11.) - .5, vnoise(vP.xy * 1.2 + 53.) - .5, 0.) * .026 + (gN.z > .9 ? vec3(brickTilt(pr) * pk, 0.) : vec3(0.)));      // the bed has settled in long shallow waves; they show in the sheen
             if (IS(TANPAVER)) alb *= 1. + pk * (.20 * (pr.x - .5) - .20 * smoothstep(.90, .98, fract(pr.x * 7.31 + pr.y * 3.7)) - .34 * streak(pr) + (pr.y - .5) * vec3(.16, .03, -.12)); if (IS(TANPAVER)) alb = mix(alb, dot(alb, vec3(.3, .6, .1)) * vec3(.66, .78, .90), .70 * pk * step(.993, fract(pr.x * 3.17 + pr.y * 8.9)));      /* slate-blue units put in for lost ones (autumn film, 950) */ if (IS(TANPAVER)) clinker(PM * vP.xy, pr, length(fwidth(vP.xy)) * .7, pk, alb);                            // buff, pinkish and grey units mixed
             if (IS(DECKBRICK) && vP.y > 173.3 && vP.y < 176.7 && vP.x < -58.1 && vP.x > -67.25) alb = vec3(.089, .035, .030) * (.80 + .40 * pr.x) * (1. + drift * .5) * mix(1., .62, open);      // the mat of new red bricks before Pupin's doors (drone1 186, 188, drone2 330)
+#if TIER > 0
+            if (IS(DECKBRICK) && vP.x > 125. && vP.x < 145. && vP.y > -69.6 && vP.y < -59.6 && vP.z > 48. && UPTO(45.)) deckLime(vP.xy, textureLod(uAlb, vec3(st, m0.w), 3.6).a - textureLod(uAlb, vec3(st, m0.w), 9.).a, pr, alb, rough);
+            if (IS(TANPAVER) && vP.x > 178. && vP.x < 202. && vP.y > 13. && UPTO(45.)) sipaFoot(vP.xy, textureLod(uAlb, vec3(st, m0.w), 3.6).a - textureLod(uAlb, vec3(st, m0.w), 9.).a, pr, max(length(dFdx(vP.xy)), length(dFdy(vP.xy))) + 1e-4, alb, rough);
+#endif
             if (IS(DECKBRICK) && vP.x > 110. && vP.z > 47.5 /* on the deck only, not in the lane under it */ && UPTO(60.)) { float rs = resin(vP.xy) * smoothstep(60., 45., dist); alb = mix(alb, dot(alb, vec3(.3, .6, .1)) * vec3(.42, .45, .46), .92 * rs); rough = mix(rough, .72, rs); N = normalize(mix(N, gN, .7 * rs)); }      // lost bricks filled with resin (1010)
         }
 #ifdef INST
@@ -627,6 +631,9 @@ void main() {
         else if (laid) { float u = dot(vP.xy, slT.xy); alb *= mix(vec3(.90, .89, .87), vec3(1.08, 1.08, 1.09), hash12(vec2(slab.x, 77.))); slabJoint(slab.y, .008, length(vec2(dFdx(u), dFdy(u))) * .7 + 1e-4, .8, slT, alb, N); }
 #ifndef INST
         if ((step1 && !laid) || ((IS(GRANITEM) || IS(PALEGR)))) agedGranite(vP, gN, T, dist, .85 - .45 * zoneOf(vP.xy, vec4(-46., 46., -106., -38.)), alb, rough, N);
+#endif
+#if TIER > 0
+        if (vP.x > 110. && vP.x < 200. && vP.z > 48.35 && vP.z < 49.65 && UPTO(45.)) { float rx = max(length(dFdx(vP)), length(dFdy(vP))) * .7 + 1e-4; if ((IS(STEPM) || IS(PALEGR)) && vP.x > 180. && vP.y > 17.) sipaSteps(vP, gN, rx, alb, N, rough, ao); else if (IS(GRANITEM) && vP.x < 168. && vP.y > -73. && vP.y < -12.) buffGranite(vP, gN, rx, alb, rough); }      // Revson Plaza (deck.glsl)
 #endif
         if (IS(STACKB) && abs(gN.z) < .5) {              // plaza walls: smooth clay units of 4 by 8 inches set upright, joint over joint
             const vec2 bs = vec2(.1016, .2134); vec2 q = vec2(uv.x, uv.y + vE.y * bs.y), id = floor(q / bs), fr = fract(q / bs), d = min(fr, 1. - fr) * bs, fw = vec2(fwidth(q.x), fwidth(q.y)) + 1e-4, h = hash22(id + 71.), cov = clamp((vec2(.0025) - d) / fw + .5, 0., 1.) * min(.0050 / fw, 1.); float j = max(cov.x * .55, cov.y), seen = clamp(1.4 - max(fw.x / bs.x, fw.y / bs.y) * 2., 0., 1.);
@@ -723,6 +730,9 @@ void main() {
         if (IS(LEAFM)) cls = 2. / 3.;
         if (IS(FOUNT)) fountainStone(vL, int(vE.x * 255. + .5) / 16, dist / (min(uProj[1][1], 1.664) * PIXH * .5) / max(sqrt(abs(dot(gN, V))), .3), tint, alb, N, rough, ao);
     }
+#ifndef INST
+    if (IS(FABRICM) && abs(vP.x) < 8. && abs(vP.y - 53.) < 7. && vE.w == 0.) { float d = vnoise(vP.xy * 2.3 + vP.z * 1.7) * .6 + vnoise(vP.xz * 9. + vP.y * 7.) * .4; alb = vec3(.0070, .0074, .0088) * (.85 + .3 * d) + vec3(.006, .0057, .005) * smoothstep(.35, 1., gN.z) * d; ao *= .72; rough = .36 + .10 * d + .08 * smoothstep(.4, 1., gN.z); N = normalize(gN + (N - gN) * .3); }      // Meadmore's Curl before Uris Hall: black satin paint, a long soft shine where it turns to the light (kid 1280 to 1284)
+#endif
 #if defined(INST) && KIND == 0
     if (IS(FABRICM) && abs(vE.w * 255. - 3.) < .5) drawnShade(vL.xz + vI.xy, vI.xy * 2., vI.w, dot(vP.xy, T.xy), vP.z, dist * 1.1 / PIXH, alb);
 #endif

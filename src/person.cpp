@@ -69,6 +69,10 @@ static void personRead() {
     for (auto& q : S.part) if (q.build && begins(q.name, "scarf")) for (int r = 0; r < q.ranges; r++) {      // the end of the scarf: single corners of it had sunk into the chest, and the coat came through the hole
         Corner* v = &S.v[q.r[r].base]; const size_t n = q.r[r].many; std::vector<float> x(n); const auto ahead = [](uint32_t c) { const int e = int(c & 1023); return e < 512; }; for (size_t k = 0; k < n; k++) x[k] = v[k].p[0];
         for (size_t k = 0; k < n; k++) { if (v[k].p[2] > 1.36f) continue; float most = -1; for (size_t j = 0; j < n; j++) if (std::fabs(v[j].p[2] - v[k].p[2]) < .02f) most = std::max(most, x[j]); const bool f = ahead(v[k].n); const float to = most - (f ? .008f : .017f); if (x[k] < to - .004f) { v[k].p[0] = to; if (f) v[k].n = (v[k].n & 0xc0000000u) | 511u; } }
+        for (size_t k = 0; k < n; k++) if (v[k].p[2] < 1.45f) v[k].p[0] += .013f * smoothstep(.045f, .080f, std::fabs(v[k].p[1]));      // its outer edge hangs over the strap of a backpack, which cut through it
+    }
+    for (auto& q : S.part) if (q.build == 1 && (q.name == "top_winter" || q.name == "top_autumn" || q.name == "jacket")) for (int r = 0; r < q.ranges; r++) {      // the slightest of the bodies: beside the collar the neck, one for all, stood up to 6 mm out of the cloth
+        Corner* v = &S.v[q.r[r].base]; for (uint32_t k = 0; k < q.r[r].many; k++) { const float y = std::fabs(v[k].p[1]); v[k].p[2] += .010f * smoothstep(.045f, .070f, y) * smoothstep(.155f, .115f, y) * smoothstep(1.43f, 1.46f, v[k].p[2]); }
     }
     for (auto& q : S.part) if (q.build && q.name == "collarfold" && !getenv("OLDCOLLAR")) { const auto fold = collarFold(&S.v[q.r[0].base], q.r[0].many); for (int r = 0; r < q.ranges; r++) collarLaid(&S.v[q.r[r].base], q.r[r].many, &S.i[q.r[r].first], q.r[r].count, q.r[r].base, fold, q.build < 5); }
     {   // the tops, each on a processor of its own: picture and cloth evened (capmesh.h). Not the coarsest meshes, nobody sees it on them
