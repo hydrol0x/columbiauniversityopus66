@@ -649,7 +649,7 @@ void main() {
         if (IS(ECBRICK) && abs(gN.z) < .5) {             // East Campus: smooth face brick of 4 by 8 inches in running bond, courses set on end (vE.w > 0); the tint is the brick, its mortar follows from it: pinkish with the red, umber with the white, violet grey with the plum
             bool end = vE.w > 0.; vec2 bs = end ? vec2(vE.y * .51, vE.w * .255) : vec2(.2032, .1016), q = end ? uv : uv / bs, fw = vec2(fwidth(q.x), fwidth(q.y)) * bs + 1e-4; if (!end) q.x += .5 * mod(floor(q.y), 2.); vec2 id = floor(q), fr = q - id, d = min(fr, 1. - fr) * bs, h = hash22(id + 29.), h2 = hash22(id * 1.3 + 7.);
             vec2 jw = vec2(.0098) + .0030 * (vec2(vnoise(uv * vec2(3.7, 19.)), vnoise(uv * vec2(19., 3.7) + 5.)) - .5), cov = clamp((jw * .5 - d) / fw + .5, 0., 1.) * min(jw / fw, 1.); float j = max(cov.x, cov.y), seen = clamp(1.4 - max(fw.x / bs.x, fw.y / bs.y) * 2., 0., 1.), pale = smoothstep(.13, .21, tint.g), dark = smoothstep(.085, .065, tint.r), red = (1. - pale) * (1. - dark);
-            alb = mix(alb, vec3(.487, .437, .333) * m0.rgb * tint, mix(.62, .84, pale)); vec3 v = mix(vec3(.80, .77, .82), vec3(1.20, 1.23, 1.17), h.x); if (h.y > .94) v *= vec3(1.14, 1.28, 1.12); if (h.y < .07) v *= vec3(.66, .76, .92); v = v * red + mix(vec3(.945, .945, .94), vec3(1.05, 1.05, 1.045), h.x) * pale + mix(vec3(.74), vec3(1.26, 1.22, 1.28), h.x) * dark; alb *= mix(vec3(1.), v, seen);
+            alb = mix(alb, vec3(.487, .437, .333) * m0.rgb * tint, mix(.62, .84, pale)); vec3 v = mix(vec3(.80, .77, .82), vec3(1.20, 1.23, 1.17), h.x); if (h.y > .97) v *= vec3(1.08, 1.12, 1.06); if (h.y < .07) v *= vec3(.80, .84, .92); v = v * red + mix(vec3(.945, .945, .94), vec3(1.05, 1.05, 1.045), h.x) * pale + mix(vec3(.74), vec3(1.26, 1.22, 1.28), h.x) * dark; alb *= mix(vec3(1.), v, seen);
             float bloom = vnoise(fr * vec2(3., 1.6) + h2 * 50.) * vnoise(uv * vec2(1.9, 3.3)); alb += (dark * .030 + red * .010) * smoothstep(.22, .6, bloom) * vec3(.9, .92, 1.1);      // lime bloom on the dark units
             vec3 mortar = (vE.w > .7 ? .26 : 1.) * (vec3(.40, .285, .262) * mix(.36, 1., smoothstep(.080, .128, tint.r)) * red + vec3(.108, .096, .088) * pale + vec3(.104, .084, .076) * dark) * (.78 + .44 * vnoise(uv * vec2(4.3, 8.1))); if (abs(tint.r - .0723) < .0006) mortar = vec3(.088, .058, .054);      /* the tall red panels of the low block are laid in mortar of their own colour (sept 900, 904) */ mort = max(mort, j); alb = mix(alb, mortar, j * .94); rough = mix(rough * (.84 + .32 * h2.x), .92, j);
             vec2 nd = vec2(sign(fr.x - .5), sign(fr.y - .5)) * smoothstep(vec2(.0115), vec2(.0042), d) * clamp(.006 / fw, 0., 1.), tw = (h2 - .5) * vec2(.045, .040) * seen, e = (vec2(nd.x, nd.y) * .36 + tw) * (1. - j); if (end) e = e.yx; N = normalize(N + T * e.x + B * e.y); ao *= 1. - .18 * j;
@@ -702,6 +702,9 @@ void main() {
             vec2 gu = (vP.xy - uGzR.xy) * uGzR.zw; if (dist < 160. && all(greaterThan(gu, vec2(0.))) && all(lessThan(gu, vec2(1.)))) hz = vP.z - textureLod(uGz, gu, 0.).r;
 #endif
             weather(mat, bond || IS(STACKB) || IS(QUARRY) || IS(ECBRICK), pale, gN, dist, hz, laid ? abs(slab.y) : ashlar ? abs(pale ? stn.jd.x : jd.x) : 9., vE.z, alb, rough);
+#ifndef INST
+            if (IS(PRECAST) && vP.x > 158. && vP.x < 222. && vP.y > 17. && vP.y < 48. && vP.z > 48. && vP.z < 61. && UPTO(90.)) sipaCast(vP, gN, alb, rough);      // deck.glsl
+#endif
         }
 #endif
         if (FLAG(4)) { cls = 2. / 3.; if (IS(LAWN)) alb = lawnSurface(c, hgt, dist, V, gN, tint, N, rough, ao, sunVis); }
@@ -731,7 +734,7 @@ void main() {
         if (IS(FOUNT)) fountainStone(vL, int(vE.x * 255. + .5) / 16, dist / (min(uProj[1][1], 1.664) * PIXH * .5) / max(sqrt(abs(dot(gN, V))), .3), tint, alb, N, rough, ao);
     }
 #ifndef INST
-    if (IS(FABRICM) && abs(vP.x) < 8. && abs(vP.y - 53.) < 7. && vE.w == 0.) { float d = vnoise(vP.xy * 2.3 + vP.z * 1.7) * .6 + vnoise(vP.xz * 9. + vP.y * 7.) * .4; alb = vec3(.0070, .0074, .0088) * (.85 + .3 * d) + vec3(.006, .0057, .005) * smoothstep(.35, 1., gN.z) * d; ao *= .72; rough = .36 + .10 * d + .08 * smoothstep(.4, 1., gN.z); N = normalize(gN + (N - gN) * .3); }      // Meadmore's Curl before Uris Hall: black satin paint, a long soft shine where it turns to the light (kid 1280 to 1284)
+    if (IS(FABRICM) && abs(vP.x) < 8. && abs(vP.y - 53.) < 7. && vE.w == 0.) { float d = vnoise(vP.xy * 2.3 + vP.z * 1.7) * .6 + vnoise(vP.xz * 9. + vP.y * 7.) * .4; alb = vec3(.0070, .0074, .0088) * (.85 + .3 * d) + vec3(.006, .0057, .005) * smoothstep(.35, 1., gN.z) * d; ao *= .72; rough = .17 + .06 * d + .06 * smoothstep(.4, 1., gN.z); N = normalize(gN + (N - gN) * .3); }      // Meadmore's Curl before Uris Hall: black gloss paint, a small bright shine where it turns to the light (kid 1280 to 1284)
 #endif
 #if defined(INST) && KIND == 0
     if (IS(FABRICM) && abs(vE.w * 255. - 3.) < .5) drawnShade(vL.xz + vI.xy, vI.xy * 2., vI.w, dot(vP.xy, T.xy), vP.z, dist * 1.1 / PIXH, alb);

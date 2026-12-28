@@ -69,3 +69,11 @@ void deckLime(vec2 p, float e, vec2 pr, inout vec3 alb, inout float rough) {
     float core = smoothstep(.22, .55, g) * h, ring = smoothstep(-.45, .10, g), line = ring * smoothstep(.02, -.16, e + .10 * (n3 - .5)), one = ring * .55 * smoothstep(.80, .92, pr.x);
     float k = clamp(max(core * (.40 + .50 * n4) * (.7 + .6 * n2), max(line * .60, one * n2)), 0., .86); alb = mix(alb, vec3(.178, .142, .126) * (.80 + .40 * n4), k); rough = mix(rough, .95, k);
 }
+// The cast concrete of International Affairs up to its first windows (25 September, 864 to 884): paler green than warm, clouded, black where water leaves the lip under the windows and creeps down the deep beam, grey tongues below; the storeys above stay clean
+void sipaCast(vec3 p, vec3 gN, inout vec3 alb, inout float rough) {
+    if (abs(gN.z) > .6) return; float low = smoothstep(61., 55.5, p.z), u = abs(gN.x) > abs(gN.y) ? p.y : p.x; float n1 = vnoise(vec2(u * .42 + 3., p.z * .55)), n2 = vnoise(vec2(u * 1.7, p.z * 1.1 + 5.)), n3 = vnoise(vec2(u * 6.3, p.z * 3.7)), n4 = vnoise(vec2(u * 31., p.z * 23.)), run = vnoise(vec2(u * 4.1 + 9., p.z * .33)), thin = vnoise(vec2(u * 17., p.z * .8));
+    alb *= mix(vec3(1.), vec3(.86, .925, .925), low) * (1. + low * (.34 * (n1 - .5) + .26 * (n2 - .5) + .14 * (n3 - .5))); alb = mix(alb, alb * vec3(.86, 1.02, .92), low * smoothstep(.52, .78, n2 * .6 + run * .4) * .7);
+    float d = 54.72 - p.z, reach = .07 + .55 * run * run + .22 * (n2 - .3), wide = smoothstep(.26, .52, n1 * .55 + run * .45); float lip = d > -.35 ? smoothstep(reach, reach * .25, d) * smoothstep(-.35, -.02, d) * mix(.35, 1., wide) : 0.; lip *= .72 + .5 * (n3 - .5) + .5 * (n4 - .5);
+    float tongue = d > 0. ? smoothstep(.55, .80, run * .7 + thin * .3) * smoothstep(1.9, .1, d) * .34 : 0.; float foot = smoothstep(.16, .0, abs(p.z - 52.69)) * (.30 + .5 * n3) * step(52.6, p.z);
+    float k = clamp(max(lip * .86, max(tongue, foot * .5)), 0., .9); alb = mix(alb, vec3(.052, .055, .046), k); rough = mix(rough, .93, k);
+}

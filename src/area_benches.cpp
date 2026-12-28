@@ -31,6 +31,8 @@ const Bench B[] = {
     {"cu_bench", 46.6f, 43.05f, 180},
     // on a pale slab in the lawn before the chapel (sept 1154 to 1158)
     {"cu_bench", 44.95f, 25.95f, -90},
+    // by the walk before Avery, on a slab of its own (sept 1194 to 1200)
+    {"cu_bench", 45.50f, 55.35f, -90},
     // Revson Plaza (sept 784 to 794)
     {"cu_slab_bench", 144.07f, -58.55f, 90}, {"cu_slab_bench", 144.07f, -53.50f, 90}, {"cu_slab_bench", 144.07f, -48.40f, 90}, {"cu_slab_bench", 144.07f, -43.35f, 90}, {"cu_slab_bench", 144.07f, -38.30f, 90}, {"cu_slab_bench", 144.07f, -33.25f, 90}, {"cu_slab_bench", 144.07f, -28.45f, 90}, {"cu_slab_bench", 144.07f, -23.15f, 90},
     // College Walk and the plaza's edges (100, 166, 1288, 1316)
@@ -57,7 +59,7 @@ void build(World& w) {
     if (const int id = w.proto("goetze_bench"); id >= 0) weather(w.protos[size_t(id)]);
     for (Proto& P : w.protos) if (P.name.compare(0, 8, "cu_bench") == 0) for (auto& l : P.lod) for (auto& v : l.v) { v.c[0] = uint8_t(v.c[0] * .905f); v.c[1] = uint8_t(v.c[1] * .872f); v.c[2] = uint8_t(v.c[2] * .880f); }      // models take their colour from their corners alone
     for (const Bench& b : B) { if (w.proto(b.n) < 0) continue; w.put(b.n, {b.x, b.y, b.z > 0 ? b.z : w.groundZ(b.x + (b.x == GZX ? .4f : b.x == 38.1f ? -.4f : 0), b.y)}, b.yaw * PI / 180, 0, 0, {}); }      /* the slabs a shade darker and pinker: sept 1492 reads 245, 232, 231 in full sun, ours was pure white */
-    { MeshBuilder& b = w.st; const size_t v0 = b.v.size(); const float x0 = 44.30f, x1 = 45.72f, y0 = 24.40f, y1 = 27.52f; auto z = [&](float x, float y) { return w.groundZ(x, y); }; for (int k = 0; k < 2; k++) { const float ya = mixf(y0, y1, k / 2.f) + .004f, yb = mixf(y0, y1, (k + 1) / 2.f) - .004f; b.tint = stoneTint(k ? vec3{.52f, .50f, .47f} : vec3{.48f, .465f, .435f}); const float t = .035f; const vec3 A{x0, ya, z(x0, ya)}, B{x1, ya, z(x1, ya)}, C{x1, yb, z(x1, yb)}, D{x0, yb, z(x0, yb)}, U{0, 0, t}, V{0, 0, -.1f}; b.quad(A + U, B + U, C + U, D + U, M_GRANITE_PALE); b.quad(A + V, B + V, B + U, A + U, M_GRANITE_PALE); b.quad(C + V, D + V, D + U, C + U, M_GRANITE_PALE); b.quad(D + V, A + V, A + U, D + U, M_GRANITE_PALE); b.quad(B + V, C + V, C + U, B + U, M_GRANITE_PALE); } for (size_t i = v0; i < b.v.size(); i++) { b.v[i].ex[0] = 127; b.v[i].ex[1] = 255; } b.tint = {}; }
+    for (const vec4 R : {vec4{44.30f, 45.72f, 24.40f, 27.52f}, vec4{44.75f, 46.30f, 53.72f, 57.00f}}) { MeshBuilder& b = w.st; const size_t v0 = b.v.size(); const float x0 = R.x, x1 = R.y, y0 = R.z, y1 = R.w; auto z = [&](float x, float y) { return w.groundZ(x, y); }; for (int k = 0; k < 2; k++) { const float ya = mixf(y0, y1, k / 2.f) + .004f, yb = mixf(y0, y1, (k + 1) / 2.f) - .004f; b.tint = stoneTint(k ? vec3{.52f, .50f, .47f} : vec3{.48f, .465f, .435f}); const float t = .035f; const vec3 A{x0, ya, z(x0, ya)}, B{x1, ya, z(x1, ya)}, C{x1, yb, z(x1, yb)}, D{x0, yb, z(x0, yb)}, U{0, 0, t}, V{0, 0, -.1f}; b.quad(A + U, B + U, C + U, D + U, M_GRANITE_PALE); b.quad(A + V, B + V, B + U, A + U, M_GRANITE_PALE); b.quad(C + V, D + V, D + U, C + U, M_GRANITE_PALE); b.quad(D + V, A + V, A + U, D + U, M_GRANITE_PALE); b.quad(B + V, C + V, C + U, B + U, M_GRANITE_PALE); } for (size_t i = v0; i < b.v.size(); i++) { b.v[i].ex[0] = 127; b.v[i].ex[1] = 255; } b.tint = {}; }
 }
 Own reg({}, build, 1);
 }
