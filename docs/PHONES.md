@@ -35,9 +35,11 @@ All of it hangs on `gPhone` (`web_phone`, called by `web/loader.js` before `web_
 
 `tools/publish.sh --open none|tablets|new|all` (`PHONES` in `web/config.js`, 0 to 3). `new` lets in telephones that are quick enough by the trial. From the stage that lets a device in, one that is too weak (no way to draw into light, 3 GB of memory or less where the browser tells it, fewer than 24 pictures a second by the trial) is told so before anything big is fetched, with "Try anyway". On a computer `?open=1` tries a stage.
 
-## Phones 4 and 5: the exact change, not made
+## Phones 4 and 5: the exact change, for the common cook
 
-Both make the first seconds plainer, which is the owner's to decide, and both need the cook that all share. What is there to be won: of the 105 MB before one enters, 41 are the pieces of the first picture and 64 the blocks.
+The owner has allowed a softer first 3 to 5 seconds (28 December). Of the 105 MB before one enters 41 are the pieces of the first picture. The largest blocks, MB to fetch: `world` 16.1, `maps` 8.8, pictures of materials 7.3, `people` 5.5, light of the sky 5.5, `life` 5.1, `walk` 3.5, `seen` 2.7, `plants` 2.7, `nav.bin` 2.1.
+
+**First what nobody sees.** The engine takes the lightest version of a thing first already, but the versions lie together in packs, and it waits for whole packs: in an upright view 51.2 MB unpacked, of which the first picture needs 19.2 (1979 versions). Laid into packs of their own that is some 16 MB to fetch with the squares, in place of 41 (reckoned from the measured share). `docs/img/phones_first_256_512.jpg`: materials 256 wide on the left, 512 on the right, the first view upright. With everything below it comes to about 43 MB, with brotli to about 37 (reckoned), not to 32.
 
 **4. The first picture.**
 - `tools/web_build.sh`, the line with `gate_view`: for tier 0 `--size 430 930` and a view of 80 degrees in place of `62` and `--size 320 180`. This half costs nothing that is seen, but who holds the telephone sideways waits a little for the sides. `faced()` in `src/nearby.cpp` takes everything within 75 degrees to either side (1.31): for an upright picture `min(1.31, half the width + .35)`, from the camera, both here and while the list is made.
