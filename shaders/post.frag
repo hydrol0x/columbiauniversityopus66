@@ -9,7 +9,7 @@ void main() {
     gUV = bulge(); vec2 px = 1. / vec2(textureSize(uTex, 0)); vec3 c = texture(uTex, vUV).rgb; float ev = exposure(c, vUV); c *= ev;
     {   // sharpen in a bounded range, less where the contrast is high already
         vec3 n = texture(uTex, vUV + vec2(0, px.y)).rgb * ev, s = texture(uTex, vUV - vec2(0, px.y)).rgb * ev, e = texture(uTex, vUV + vec2(px.x, 0)).rgb * ev, w = texture(uTex, vUV - vec2(px.x, 0)).rgb * ev; c /= 1. + c; n /= 1. + n; s /= 1. + s; e /= 1. + e; w /= 1. + w;
-        vec3 mn = min(c, min(min(n, s), min(e, w))), mx = max(c, max(max(n, s), max(e, w))), amt = sqrt(sat3(min(mn, 1. - mx) / max(mx, 1e-3))) * -uGrade.w; c = sat3((c + (n + s + e + w) * amt) / (1. + 4. * amt)); c /= max(1. - c, 1e-3);
+        vec3 mn = min(c, min(min(n, s), min(e, w))), mx = max(c, max(max(n, s), max(e, w))), amt = sqrt(sat3(min(mn, 1. - mx) / max(mx, 1e-3))) * -uGrade.w * mix(1., .4, sat(uHalf.x * 4.)) /* in a room less, coming on as its light does: dark edges had pale rims */; c = sat3((c + (n + s + e + w) * amt) / (1. + 4. * amt)); c /= max(1. - c, 1e-3);
     }
     c += texture(uBloom, vUV).rgb * ev; c *= through(vUV);
     // FILMCAM=1, for comparing with the film of the walk only, never for walking: its phone turns red towards purple. Measured on 264 patches of red brick, stone and paving against the colour four other

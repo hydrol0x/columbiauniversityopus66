@@ -14,11 +14,12 @@ def handle(S,y,z,L=.215,h=.034,n=64,m=36,lock=False):
     k=len(C)//3; p,nn=C[k],N[k]; p=S.at(S.find(p[None]))[0]; t=nm(np.cross(nn,[0,0,1.])); v=np.cross(t,nn); hgt=((c[0]-p)@nn)[np.linalg.norm((c[0]-p)-((c[0]-p)@nn)[:,None]*nn,axis=1)<.012].max(); a=np.linspace(0,2*np.pi,24,endpoint=False); ring=lambda r,d:p+nn*(hgt+d)+r*(np.cos(a)[:,None]*t+np.sin(a)[:,None]*v)
     slot=lambda s,d:p+nn*(hgt+d)+np.array([[-.0008,-.0032],[.0008,-.0032],[.0008,.0032],[-.0008,.0032]])@np.stack([t,v])*s
     return o,[(BLACK,closed(np.stack([ring(.0074,-.004),ring(.0074,.0002),ring(.0066,.0003)]),p)),(STEEL,closed(np.stack([ring(.0062,-.004),ring(.0062,.0006),ring(.0056,.0010),ring(.002,.0010)]),p)),(BLACK,closed(np.stack([slot(1,-.002),slot(1,.0012)]),p))]
-def mirror(S,foot,size=(.212,.140,.112),at=(.968,-.640,1.040),n=40,m=72):
+def mirror(S,foot,size=(.212,.140,.112),at=(.968,-.640,1.040),n=40,m=72,wedge=False):
     """door mirror. The shell in the colour of the car has a round front; behind a parting line follows a dark frame, the glass lies deep in it.
     The arm grows out of the dark corner panel of the window (foot: point on it)"""
     a=np.linspace(0,2*np.pi,m,endpoint=False); w,h,d=size; out=[]; al=.17; tilt=A([[np.cos(al),-np.sin(al),0],[np.sin(al),np.cos(al),0],[0,0,1]]); c,s_=np.cos(a),np.sin(a)
     ring=lambda k,e=0.:np.stack([(.5*w*k-e)*sq(c,.70),0*a,(.5*h*k-e)*sq(s_,.74)*(1-.17*c-.03*np.where(s_<0,c,0))],1)      # from behind; lower at the outer end
+    if wedge: ring=lambda k,e=0.:(lambda u,v:np.stack([(.5*w*k-e)*u,0*a,(.5*h*k-e)*v*(1-.24*u)-.10*h*k*np.where(v<0,1-u,0)*.5+.05*h*k*u],1))(sq(c,.50),sq(s_,.50))      # flat top, the lower edge climbing outwards, firm corners
     put=lambda W:(W@tilt.T)+A(at); prof=lambda s:np.sin(.5*np.pi*s)**.72; dep=lambda s:-d*(1-s**2.2)**.60 if s<1 else 0.
     def at_(s): k=max(prof(s),.012); return ring(k)+A([.016*(1-s)**1.5*-1,dep(s),.008*(1-s)])      # the nose sits a little inwards
     pl=.86; f=np.r_[np.linspace(0,pl,n)]; W=[at_(s) for s in f]; e=W[-1]; ctr=e.mean(0); sh=lambda r,w_,dy:r.mean(0)+(r-r.mean(0))*(1-w_/np.linalg.norm(r-r.mean(0),axis=1).mean())+A([0,dy,0]); W+=[sh(e,.0006,.0004),sh(e,.0030,.0006)]; out.append((BODY,closed(put(np.stack(W)),put(A([0,-d*.4,0.])))))

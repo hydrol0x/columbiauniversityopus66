@@ -129,12 +129,17 @@ export function createNet() {
       engine?._on_move(id, t - d.getUint8(o + 11) / 1000, d.getUint8(o + 4), d.getInt8(o + 5) / 127 * DEG90, d.getUint8(o + 10) / 20, p.h, d.getUint16(o + 8, true) / TURN, p.x, p.y, p.z);
     }
   }
+  // Waits so many ms, and so many pictures too: where a picture takes a second, an answer that is there already gets its turn only between two of them. A page that is not looked at shows none; after another minute it is over in any case. -> call it when the answer has come
+  function patience(ms, pictures, over) {
+    const end = performance.now() + ms; let n = 0, on = true; const count = () => { if (on) n++, requestAnimationFrame(count); }, stop = () => { on = false; clearInterval(k); }; requestAnimationFrame(count);
+    const k = setInterval(() => { const now = performance.now(); if (now < end || n < pictures && !document.hidden && now < end + 60000) return; stop(); over(); }, 500); return stop;
+  }
   function open() {
     clearTimeout(again); if (!want || !net.token || ws) return; setState('trying'); let s; try { s = ws = new WebSocket(SERVER.replace(/^http/, 'ws') + 'api/ws'); } catch { return later(); } s.binaryType = 'arraybuffer';
-    let slow = setTimeout(() => { slow = setTimeout(() => s.close(), 2000); }, 9000);      // in two steps: where pictures take seconds the answer may be waiting behind this very timer
+    const answered = patience(11000, 30, () => s.close());
     s.onopen = () => { asked = local(); s.send(JSON.stringify({ t: 'hello', token: net.token, seat, again: !byHand, use: 1, out: 1, find: net.findable, chat: net.chat ? 1 : 0, ...(key ? { key } : {}) })); };
-    s.onmessage = e => { if (s !== ws) return; heardAt = performance.now(); if (typeof e.data === 'string') { clearTimeout(slow); let m; try { m = JSON.parse(e.data); } catch { return; } on[m.t]?.(m); } else { const d = new DataView(e.data); const kind = d.byteLength ? d.getUint8(0) : 0; if (d.byteLength >= 12 && kind === 2) moved(d); else if ((kind >= 3 && kind <= 5) && (kind < 5 || engine)) used(new Uint8Array(e.data)); else if (kind === 7) net.heard?.(new Uint8Array(e.data)); } };
-    s.onclose = () => { clearTimeout(slow); if (s !== ws) return; ws = null; if (want) { setState('trying'); later(); } };
+    s.onmessage = e => { if (s !== ws) return; heardAt = performance.now(); if (typeof e.data === 'string') { answered(); let m; try { m = JSON.parse(e.data); } catch { return; } on[m.t]?.(m); } else { const d = new DataView(e.data); const kind = d.byteLength ? d.getUint8(0) : 0; if (d.byteLength >= 12 && kind === 2) moved(d); else if ((kind >= 3 && kind <= 5) && (kind < 5 || engine)) used(new Uint8Array(e.data)); else if (kind === 7) net.heard?.(new Uint8Array(e.data)); } };
+    s.onclose = () => { answered(); if (s !== ws) return; ws = null; if (want) { setState('trying'); later(); } };
   }
   const later = () => { clearTimeout(again); again = setTimeout(open, Math.min(30000, 700 * 2 ** tries++) * (.7 + Math.random() * .6)); };      // not everybody at the same moment after the server was away
   const soon = () => { if (want && !ws) { tries = 0; open(); } };

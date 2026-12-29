@@ -54,6 +54,9 @@ Caution: buildings.txt runs to x 247.6 because the survey counts East Campus's l
 - Not built: Kellogg Center (15), the cafe on 6, Harriman Institute (12).
 - **Second look, 25 December 2026**: panels of Altschul in calm maple, lighter ceilings, seats and banners in the lobby, tables in use, rugs and long tables with lamps in the library. The furniture is invented, only its kind follows the photographs.
 
+- **Third look, 27 December 2026**: only one usable photograph could be opened (the well of Lehman Library, library.columbia.edu and bwog.com 2017) [P]; four rounds on that view (tests/inside_sipa_photos.txt). Blue-grey carpet above, deep blue-green below, posts of board-marked concrete instead of travertine, dark square bars one sees across the well, warmer oak and walnut, stronger cold light from the skylight, longer low seats without rugs; the foyer behind the glass no longer burns out. The lobby, the galleries, the plaza floor and Altschul had no photograph: nothing changed there but a duller terrazzo.
+- **Still not like life** (blind reader, before bars, concrete and seats: old 4, new 5): even light, the skylight a white disc, the photograph has a dense lounge below; the edge of the well is still mottled like marble.
+
 ## 3 Ways in
 - 118th Street, main entrance [D]: doors.txt (179.3, 51.3). **b_sipa.cpp shows only grey steel doors there, x 178.6..181.0, z 41.02..43.3 (side in no film).** A public glazed entrance has to be opened; pavement z ~40.8. Suggest 6 m of glass centred on x 179.8 [E].
 - Plaza, floor 6: glazed double doors x 187.40..189.28 and 189.52..191.40, y 25.9, z 49.60, up eight steps from 48.4 [M]. Inside: hall, lifts or shaft stairs down to 4.
@@ -83,3 +86,7 @@ Caution: buildings.txt runs to x 247.6 because the survey counts East Campus's l
 
 ## 5 Sources
 wikicu.com/International_Affairs_Building, wikicu.com/Lehman_Library, library.columbia.edu/libraries/lehman/directions.html, library.columbia.edu/using-libraries/study-spaces.html, columbiaspectator.com/spectrum/2017/04/30/beyond-butler..., the pages above. Documented numbers: 400 seats, 4,500 sq ft, 141/70/40/70 at Kellogg, ~100 per table room, 8 per group room. All plan positions and library levels are estimates.
+
+## Joined state, 27 December 2026
+Baked on the joined kit and meter (2f422b14). `k.plan.key` -.45 stops, `k.lampsByDay` 3. Sheet: docs/img/rooms/sipa_final.jpg, before on the left, plain `overcast` light, nothing in it that is not on the branch. One blind reader for all seven houses together, old against new in mixed order (one or two views a house): old 4.5, new 5.5; over all 13 views 4.2 and 5.7, the new one ahead in each. The aim of 7 is not reached.
+Tune lamps by a real day (`at:1222-1200:overcast` in the list), not only by plain `overcast`: there lampsByDay is not applied and the lamps are some twelve times stronger beside the daylight.

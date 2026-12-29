@@ -77,7 +77,7 @@ void philosophy(World& w) {
 }
 
 // ---- St Paul's Chapel -------------------------------------------------------------------
-const Mat CB = M_BRICK_CHAPEL; const Tint CBT{198, 194, 200};
+const Mat CB = M_BRICK_CHAPEL; const Tint CBT{164, 161, 166};
 void crosses(World& w, const Face& f, float z) {       // terracotta crosses and bosses in the brick frieze
     int n = std::max(1, int(f.len / 1.9f + .3f)); if (f.len < 1.2f) return; on(w, f, {232, 222, 206}); MeshBuilder& b = w.st; for (int k = 0; k < n; k++) { float x = f.len * (k + .5f) / n; for (int s = 0; s < 4; s++) { float dx = (s & 1 ? 1 : -1) * .16f, dz = (s & 2 ? 1 : -1) * .16f; b.box({x + dx - .10f, -.045f, z + dz - .10f}, {x + dx + .10f, .01f, z + dz + .10f}, L, 8); } if (k + 1 < n) { float u = f.len * (k + 1) / n; b.box({u - .07f, -.045f, z - .07f}, {u + .07f, .01f, z + .07f}, L, 8); } } off(w);
 }
@@ -108,7 +108,7 @@ void chapel(World& w) {
     for (int k = 0; k < n; k++) {
         Face f = edge(lo[k], lo[(k + 1) % n], zg); if (isT(k)) { transept(w, f); continue; } if (isP(k)) continue; bool apse = lo[k].x > 103.1f && lo[(k + 1) % n].x > 103.1f; on(w, f, LS); b.quad({0, 0, zg}, {f.len, 0, zg}, {f.len, 0, zp}, {0, 0, zp}, L); b.tint = CBT;
         if (apse && f.len > .5f && (k % 3) == 1) { Opening o; o.x = f.len / 2; o.hw = .36f; o.z0 = 51.2f; o.z1 = 54.0f; o.arch = true; b.wall(0, f.len, zp, 54.62f, {o}, .25f, CB); b.quad({o.x - .4f, .24f, 51.2f}, {o.x + .4f, .24f, 51.2f}, {o.x + .4f, .24f, 54.f}, {o.x - .4f, .24f, 54.f}, M_GLASS); } else b.quad({0, 0, zp}, {f.len, 0, zp}, {f.len, 0, 54.62f}, {0, 0, 54.62f}, CB);
-        b.tint = {186, 180, 184}; b.quad({0, 0, 54.62f}, {f.len, 0, 54.62f}, {f.len, 0, apse ? 59.8f : zt}, {0, 0, apse ? 59.8f : zt}, CB); off(w); if (!apse) crosses(w, f, 55.72f); else if (k % 3 == 1) crosses(w, f, 55.72f);
+        b.tint = {154, 149, 153}; b.quad({0, 0, 54.62f}, {f.len, 0, 54.62f}, {f.len, 0, apse ? 59.8f : zt}, {0, 0, apse ? 59.8f : zt}, CB); off(w); if (!apse) crosses(w, f, 55.72f); else if (k % 3 == 1) crosses(w, f, 55.72f);
     }
     Path all{lo, true}; { std::vector<Path> run(1); for (int k = 0; k < n; k++) { if (isP(k) || isT(k)) { if (!run.back().p.empty()) run.push_back({}); continue; } if (run.back().p.empty()) run.back().p.push_back(lo[k]); run.back().p.push_back(lo[(k + 1) % n]); } for (auto& r : run) if (r.p.size() > 1) { r.closed = false; band(w, r, 54.62f, .53f, .10f, L, LS); cornice(w, r, zt, 1.15f, .55f, L, LS, CO_DENTIL); band(w, r, 46.55f, .30f, .13f, L, LS); } }
     // upper walls of nave, crossing, transepts and choir under a dentilled eave; tiled roofs from the survey

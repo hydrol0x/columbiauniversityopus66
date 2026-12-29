@@ -41,6 +41,9 @@ static void ground(float dt, const Feel& f) {
     // wet within half a minute, dry again within two and a half; snow lies after a minute and is deep after three, and melts in the sun or the rain
     { const float w = std::max(f.wet, std::min(1.f, N.rain * .5f)); if (N.wet < w) to(N.wet, w, 9); else N.wet = std::max(w, N.wet - dt / 150); }      /* evenly, for the picture dries in patches: open paving first, the hollows last */ if (N.snow >= gFresh) gFresh = N.snow; else { gFresh -= dt * (gFresh / 15 + .01f); gFresh = std::max(gFresh, N.snow); }
     if (N.depth < f.depth) N.depth = std::min(f.depth, N.depth + dt * f.depth * (f.snow > 0 ? .012f : .03f)); else if (N.depth > f.depth) N.depth = std::max(f.depth, N.depth - dt * (N.rain > 1 ? .0040f : M.was >= 0 && (M.day < 75 || M.day > 335) ? .0007f /* in the shared course it lies on under the next clouds, some three minutes */ : .0022f)); if (N.depth > 0 && f.depth == 0) N.wet = std::max(N.wet, .8f * std::min(1.f, N.depth * 40)); N.cover = coverOf(N.depth);
+    if (N.rain > .02f) { gStone.y = std::min(1.f, gStone.y + dt * (.012f + .012f * std::min(N.rain, 12.f))); if (gStone.y >= 1) gStone.x = 1; }      // a drizzle needs a minute to close, a downpour some seconds
+    else { if (gStone.y >= 1) gStone = {1, 0}; else gStone.y = std::max(0.f, gStone.y - dt / 90); gStone.x = std::max(0.f, gStone.x - dt / (M.weather <= W_BROKEN && M.hour > 7 && M.hour < 19 ? 540 : 900)); }      // steps dry in nine minutes under an open sky by day, in fifteen under cloud or at night (in life one to three hours)
+    if (f.wet > 0 || N.depth > 0) gStone.x = std::max(gStone.x, N.wet);
 }
 void fallBefore(double utc) {      // who comes into the shared course finds the ground as the last weathers have left it: puddles, snow that is still lying
     for (int k = 900; k >= 0; k--) { fallChoose(campusMoment(utc - k), k == 900); const Feel& f = kFeel[M.weather]; N.rain = f.rain; N.snow = f.snow; ground(1, f); }
@@ -51,9 +54,6 @@ void fallStep(Renderer& R, float dt) {
     auto fall = [&](float& a, float b, float s, float end, float least) { if (b >= a) to(a, b, s); else a = std::max(b, a - dt * ((a - b) / end + least)); }; fall(N.rain, f.rain, 2.5f, 1.1f, .35f); fall(N.snow, f.snow, 3, 1.3f, .06f); to(N.mean, gAsk >= 0 ? gAsk : f.wind, 2.5f); N.blow = turn(N.blow, f.blow * PI / 180, 1 - std::exp(-dt / 4));
     { const float t = gClock, g = .5f * std::sin(t * .31f + 1.7f * std::sin(t * .113f)) + .32f * std::sin(t * .83f + 2 * std::sin(t * .21f)) + .18f * std::sin(t * 2.1f + std::sin(t * .57f)); N.wind = R.still || R.accum >= 0 ? N.mean : std::max(0.f, N.mean * (1 + f.gust * g)); }
     ground(dt, f);
-    if (N.rain > .02f) { gStone.y = std::min(1.f, gStone.y + dt * (.012f + .012f * std::min(N.rain, 12.f))); if (gStone.y >= 1) gStone.x = 1; }      // a drizzle needs a minute to close, a downpour some seconds
-    else { if (gStone.y >= 1) gStone = {1, 0}; else gStone.y = std::max(0.f, gStone.y - dt / 90); gStone.x = std::max(0.f, gStone.x - dt / (M.weather <= W_BROKEN && M.hour > 7 && M.hour < 19 ? 540 : 900)); }      // steps dry in nine minutes under an open sky by day, in fifteen under cloud or at night (in life one to three hours)
-    if (f.wet > 0 || N.depth > 0) gStone.x = std::max(gStone.x, N.wet);
     // lightning: never more than two flashes a second, each rising in 60 ms and dying away over half a second
     N.boltAge += dt; if (f.bolt > 0 && gFlashes && !R.paused && N.rain > 8 && (gBolt -= dt) < 0) { gBolt = roll(.45f, 1.7f) * f.bolt; N.boltAge = 0; N.boltDist = roll(500, 2600) * roll(1, 2.4f); N.boltDir = roll(-PI, PI); gTwice = roll(0, 1) < .5f; }
     static const char* stay = getenv("BOLT"); if (stay && f.bolt > 0) { N.boltAge = .06f; N.boltDist = 900; N.boltDir = float(atof(stay)) * PI / 180; }

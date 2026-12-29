@@ -54,12 +54,15 @@ Look lifeAt(int who, double t, bool meets, vec2 them, bool speaks) {
 // Vowels open the mouth, what hisses hardly does, nor what lies low ("ee", "oo", "m"). Three bands hardly tell "oo" from "ee", so the lips grow round only where there is clearly nothing high: rather too seldom than wrongly
 void Lips::step(float loud, float low, float mid, float high, float dt) {
     const float sum = low + mid + high, l = sum > 1e-6f ? low / sum : 0, h = sum > 1e-6f ? high / sum : 0, to = smoothstep(.08f, .75f, loud) * .5f * (1 - .75f * smoothstep(.25f, .6f, h)) * (1 - .6f * smoothstep(.68f, .82f, l)), r = loud > .08f ? .8f * smoothstep(.68f, .80f, l) * (1 - smoothstep(.22f, .32f, high / std::max(mid + high, 1e-6f))) : 0;
-    jaw += (to - jaw) * (1 - std::exp(-dt / (to > jaw ? .025f : .060f))); round += (r - round) * (1 - std::exp(-dt / .07f)); if (loud <= 0 && jaw < .004f) jaw = 0; if (loud <= 0 && round < .01f) round = 0;
+    jaw += (to - jaw) * (1 - std::exp(-dt / (to > jaw ? .025f : .060f))); round += (r - round) * (1 - std::exp(-dt / .07f)); slow += (jaw - slow) * (1 - std::exp(-dt / .4f)); if (loud <= 0 && slow < .003f) slow = 0; if (loud <= 0 && jaw < .004f) jaw = 0; if (loud <= 0 && round < .01f) round = 0;
 }
-void lifeOn(PersonDraw& d, int who, double t, vec3 you, const Lips& lips) {
-    for (int k : {int(MIEN_SHUT_L), int(MIEN_SHUT_R), int(MIEN_JAW), int(MIEN_ROUND)}) d.mien[k] = 0; d.gaze = {0, 0}; d.lives = false; const vec3 to = you - (d.at + vec3{0, 0, 1.63f * d.height}); const float far = length(to); if (far > 9) return; d.lives = true;
-    const float c = std::cos(d.yaw), s = std::sin(d.yaw), *m = d.now.m[PB_HEAD]; const vec3 b{c * to.x + s * to.y, -s * to.x + c * to.y, to.z}, q{m[0] * b.x + m[4] * b.y + m[8] * b.z, m[1] * b.x + m[5] * b.y + m[9] * b.z, m[2] * b.x + m[6] * b.y + m[10] * b.z}; const vec2 them{std::atan2(q.y, q.x), std::atan2(q.z, std::hypot(q.x, q.y))};      // against the head as it is turned now
-    const Look l = lifeAt(who, std::fmod(t, 1e6), far > .3f && far < 5 && std::fabs(them.x) < .5f && std::fabs(them.y) < .32f, them, lips.jaw > 0); d.mien[MIEN_SHUT_L] = d.mien[MIEN_SHUT_R] = l.shut; d.gaze = l.gaze; d.mien[MIEN_JAW] = lips.jaw; d.mien[MIEN_ROUND] = lips.round;
+void Lips::lift(float to, float dt) { brow += (to - brow) * (1 - std::exp(-dt / .07f)); if (to <= 0 && brow < .01f) brow = 0; }
+void lifeOn(PersonDraw& d, int who, double t, vec3 you, const Lips& lips, vec3 at, float eyes) {
+    for (int k : {int(MIEN_SHUT_L), int(MIEN_SHUT_R), int(MIEN_JAW), int(MIEN_ROUND)}) d.mien[k] = 0; d.gaze = {0, 0}; d.brow = 0; d.lives = false; const vec3 to = you - (d.at + vec3{0, 0, 1.63f * d.height}); const float far = length(to); if (far > 9) return;
+    const float c = std::cos(d.yaw), s = std::sin(d.yaw), *m = d.now.m[PB_HEAD]; const auto seen = [&](vec3 e) { const vec3 b{c * e.x + s * e.y, -s * e.x + c * e.y, e.z}, q{m[0] * b.x + m[4] * b.y + m[8] * b.z, m[1] * b.x + m[5] * b.y + m[9] * b.z, m[2] * b.x + m[6] * b.y + m[10] * b.z}; return vec2{std::atan2(q.y, q.x), std::atan2(q.z, std::hypot(q.x, q.y))}; };      // against the head as it is turned now
+    const vec2 them = seen(to); Look l = lifeAt(who, std::fmod(t, 1e6), far > .3f && far < 5 && std::fabs(them.x) < .5f && std::fabs(them.y) < .32f, them, lips.jaw > 0);
+    if (eyes > 0) { const vec2 a = seen(at - (d.at + vec3{0, 0, 1.63f * d.height})); const int k = int(std::floor(std::fmod(t, 1e6) / .7)); const vec2 on{clampf(a.x + (hashf(who * 131 + k, 31) - .5f) * .05f, -.5f, .5f), clampf(a.y + (hashf(who * 131 + k, 32) - .5f) * .04f, -.35f, .3f)}; /* from one eye to the other and to the mouth */ l.gaze = l.gaze + (on - l.gaze) * eyes; }
+    d.lives = true; d.brow = lips.brow; d.mien[MIEN_SHUT_L] = d.mien[MIEN_SHUT_R] = l.shut; d.gaze = l.gaze; d.mien[MIEN_JAW] = lips.jaw; d.mien[MIEN_ROUND] = lips.round;
 }
 Lips prattle(int who, double t) {
     Lips o; const double B = 2.6; const int b = int(std::floor(t / B)); const float u = float(t - b * B), ends = 1.3f + 1.2f * hashf(who * 17 + b, 21); if (u > ends) return o; const double s = t * (4.2 + .8 * hashf(who, 22)); const int k = int(std::floor(s)); const float w = std::sin(PI * float(s - k)), size = hashf(who * 53 + k, 23);
@@ -67,4 +70,16 @@ Lips prattle(int who, double t) {
 }
 void lifeFolk(std::vector<PersonDraw>& people, double t, vec3 you) {
     for (auto& d : people) if (d.folk >= 0 && d.folk < int(gPeople.all.size())) { const Folk& f = gPeople.all[size_t(d.folk)]; const bool says = f.act == Folk::TALK && (f.pose == Folk::SPEAK || f.pose == Folk::SPEAK2) && f.fade > .5f; lifeOn(d, int(f.id & 0xffffff) + 5000, t, you, says ? prattle(int(f.id & 0xffff), t) : Lips()); }
+}
+bool looksAway(int who, double t, bool speaks) {
+    const double S = speaks ? 4 : 5; const int n = int(std::floor(t / S)); for (int k = n - 1; k <= n; k++) { const float q = float(t - (k + .4 * hashf(who * 71 + k, 41)) * S); if (q >= 0 && q < (speaks ? .9f : .5f) + .7f * hashf(who * 71 + k, 42)) return true; } return false;
+}
+vec2 headTalks(int who, double t, const Lips& lips) {
+    const float on = smoothstep(.01f, .08f, lips.slow), a = float(std::fmod(t, 3600.)), w = hashf(who, 43) * 6; return {on * (.022f * std::sin(a * 1.9f + w) + .014f * std::sin(a * 3.7f + 2 * w)), on * (.010f * std::sin(a * 1.3f + 3 * w) - .16f * clampf(lips.jaw - lips.slow, -.05f, .25f))};
+}
+float browTalks(int who, double t) {
+    const double S = 3.1; const int n = int(std::floor(t / S)); const float q = float(t - (n + .5 * hashf(who * 61 + n, 47)) * S), len = .5f + .8f * hashf(who * 61 + n, 48); return hashf(who * 61 + n, 49) < .7f && q > 0 && q < len ? 1.f : .25f;
+}
+float headNods(int who, double t) {
+    const double S = 9; const int n = int(std::floor(t / S)); const float q = float(t - (n + .7 * hashf(who * 37 + n, 44)) * S); if (hashf(who * 37 + n, 45) < .25f || q < 0 || q > .9f) return 0; return -.055f * std::sin(PI * q / .9f) * std::pow(std::sin(2 * PI * q / .9f), 2.f) * 1.5f;
 }

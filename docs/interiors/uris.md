@@ -60,3 +60,14 @@ No Wikimedia Commons interior was found.
 
 ## 5. Trust
 Documented: architects, half-round double-height room with gallery, ray-shaped fluorescent ceiling, seat numbers, 34 rooms, lounge and deli positions in words. From the engine: walls, heights, windows, red carpet, gallery level. Guessed: true lobby plan, stair, straight part of the library, levels 2-3.
+
+## 6 Kept from the rounds of 27 December 2026
+- Blind readers (old against new, mixed, marks out of 10 against the photographs): after round 3 4.5 to 5.0; after round 5 5.4 to 6.1, the new state better in 12 of 13 views and equal in one (the way into the library). No view reached 7; best 6.5 (hall, lifts, stair, table, cafe).
+- Chairs of the reading room have ladder backs and no arms, the carpet is dark violet grey, table tops are lighter than their legs; the tubes hang in white troughs with grey end plates (Flickr 15732564680, bwog 2025). The section above that speaks of armchairs is overruled.
+- The black marble is `F_MARBLE` with a0 7: a0 3 draws pale veins far larger than those of the photographs (2512992144, 7204211788).
+- Boards and screens carry strokes, no words, where nothing can be read on the photographs.
+- Guessed still: what stands behind the counter of the sub shop, blinds and their state, everything on the tables.
+- Walk `uris_out` leads down the plaza stair and only ends on the campus, not with `--insidewalk`; it failed there with the old pack too.
+- Floor of the hall: waxed terrazzo (a0 224). It mirrored the lamps as torn white patches until kit commit 2f422b14; now they are soft glows.
+- Handed in after that commit: 4.9 to 5.65 (another blind reader), better in 11 of 13, equal in two, worse in none; best 6. Sheet: docs/img/rooms/uris_final.jpg.
+- Brown smudges round the middle of the library's ceiling: not the bake, but our helping lamps. They shone up from 1.1 m under the plaster, so their pools ended 4 m from the middle; one lamp in the middle lit only the hub, and the ring between had nothing but light thrown back by the wood. Helping lamps now stand 2.2 m and lower and thin out to the middle. The photographs show the middle dimmer too, but evenly.

@@ -6,11 +6,13 @@
 struct Player; struct Ark;
 struct Cook {
     World& w; Player& me; Renderer& r; int tier = 2; bool last = false;      /* writing: no other tier follows, so what has been used can go */
-    enum { WORLD, WALK, LIFE, MAPS, CHAPEL, PEOPLE, WALKFAR, GRASS, LETTERS, HORIZON, BIRDS, COPIES, OWN = COPIES + 4 };      // blocks with a content of their own; the others are slices of meshes
+    enum { WORLD, WALK, LIFE, MAPS, CHAPEL, PEOPLE, WALKFAR, GRASS, LETTERS, HORIZON, BIRDS, TURF, WALKRING, CROWNS, RAINMAP, SNOWMAP, COPIES, OWN = COPIES + 4 };      // blocks with a content of their own; the others are slices of meshes
     int blocks() const;                          // how many there are; 1 until the first has been read, which knows
     std::string name(int k) const;
     bool late(int k) const; std::vector<int> lates() const;      // those that nobody has to wait for at the gate, in the order in which they are wanted
+    static bool asked(int k) { return k >= CROWNS && k <= SNOWMAP; } bool wished(int k) const;      // blocks that only some days need: the light under leaves, what rain and snow lie on. They are brought when the first such day is shown (main.cpp: wishes)
     bool bits(Ark& a, int k, int& at); int bit = -1; bool going = false;      // the same block bit by bit, for one that comes late
+    void turfArk(Ark& a, bool far); void coverArk(Ark& a, bool far);
     void block(Ark& a, int k);                   // writes or reads one of them, in their order
     int rest(int k, std::string* needs = nullptr, const char** words = nullptr);      // and what each device does for itself: programs, pictures, people
     int alone = 0;                               // so many of the first of those steps want no block of the world (known once rest was asked)

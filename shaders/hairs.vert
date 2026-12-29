@@ -2,7 +2,7 @@
 #ifdef CARDS
 layout(location = 0) in vec3 aP; layout(location = 1) in vec4 aN; layout(location = 2) in vec4 aT; layout(location = 3) in vec2 aUV; layout(location = 4) in vec4 aB; layout(location = 5) in vec4 aW; layout(location = 6) in vec4 aX;
 #else
-uniform highp usampler2D uPlaces; uniform vec3 uGroup; uniform vec3 uLo, uSpan;      // four numbers a place, 2048 in a row: where in the box, then ribbon's width (1e-5 m) x 256 + 16 x how high it lies among its neighbours + light from the sky, 0 to 15 both; uGroup: first place, places a line, first line
+uniform highp usampler2D uPlaces; uniform vec3 uGroup; uniform vec3 uLo, uSpan; uniform highp sampler2D uTint; uniform float uTinted; /* 1: every line has a colour of its own there, 2048 in a row, square roots of linear light, and in the fourth number how much of it */ flat out vec4 vTint;      // four numbers a place, 2048 in a row: where in the box, then ribbon's width (1e-5 m) x 256 + 16 x how high it lies among its neighbours + light from the sky, 0 to 15 both; uGroup: first place, places a line, first line
 #endif
 uniform highp sampler2D uBones; uniform int uRow;
 uniform highp sampler3D uCrossed; uniform vec4 uNet;      // how many hairs a line crosses from here outwards: log(1 + n), mean and slope along x, y, z; where the grid begins, one over its size below
@@ -15,6 +15,7 @@ void main() {
 #else
     int j = gl_VertexID / 2, m = int(uGroup.y), k = j % m, line = j / m; j += int(uGroup.x); ivec4 q = ivec4(texelFetch(uPlaces, ivec2(j & 2047, j >> 11), 0)); int j0 = j - int(k > 0), j1 = j + int(k < m - 1);
     vec3 p = uLo + uSpan * vec3(q.xyz) / 65535., t = uSpan * (vec3(texelFetch(uPlaces, ivec2(j1 & 2047, j1 >> 11), 0).xyz) - vec3(texelFetch(uPlaces, ivec2(j0 & 2047, j0 >> 11), 0).xyz)) + 1e-7;
+    vTint = uTinted > .5 ? texelFetch(uTint, ivec2((line + int(uGroup.z)) & 2047, (line + int(uGroup.z)) >> 11), 0) : vec4(0.);
     float f = smoothstep(1.535, 1.43, p.z) * .55; vec3 w = vec3(1. - f, f * .45, f * .55); ivec3 id = ivec3(5, 4, 3);      // head, neck, chest
 #endif
     for (int e = 0; e < 3; e++) if (w[e] > 0.) { int o = id[e] * 3; A += texelFetch(uBones, ivec2(o, uRow), 0) * w[e]; B += texelFetch(uBones, ivec2(o + 1, uRow), 0) * w[e]; C += texelFetch(uBones, ivec2(o + 2, uRow), 0) * w[e]; a += texelFetch(uBones, ivec2(o + 132, uRow), 0) * w[e]; b += texelFetch(uBones, ivec2(o + 133, uRow), 0) * w[e]; c += texelFetch(uBones, ivec2(o + 134, uRow), 0) * w[e]; }

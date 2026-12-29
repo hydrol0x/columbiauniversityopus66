@@ -12,6 +12,13 @@ Looked at: plans of levels 100 and 200 and the section of the Northwest Corner B
 - Heights: 43.20 entrance and track, 39.72 fitness ring, 36.25 gymnasiums, 31.95 deck of the pool (from the panes: 5.5 m over the deck on the photograph).
 - Guessed [G]: the radius of the glass front (18.6 round the middle of Uris's reading room, outer wall 25.9 = the 170 ft of 1896), the south side of the Blue Gym and the course of the track there (its middle line is 160 m long, as documented), colour of the track (red), hall of level 4, all pictures on the walls (painted by ourselves), cups, notices, times on the board; the lion of the athletics is left out. The two short stairs beside the desk end at shut doors. Not built: lockers, offices, squash courts, the training room behind the panes, training rooms.
 
+### Third look, 27 December 2026 (tests/inside_dodgegym_photos.txt; about seventy photographs on Flickr, 2008 to 2013, looked at, not copied; four rounds)
+- Levien [P]: benches of a stronger blue, seats nearly black-blue, ribbed blocks darker and browner, floor more golden, less light thrown back from the ceiling, so that the court is the bright place.
+- Blue Gym [P]: floor of a real blue with a dark border, the club's table-tennis tables with purple tops on red-brown legs.
+- Pool: no photograph found this time, nothing changed but the common finishes.
+- After the last blind reader (old 4.3, new 4.6): ceiling darker, blocks greyer, pads in flat broad sheets, seats bluer.
+- **Still not like life**: the ceiling of Levien is a bare sheet, without beams, rails and hoists; blue double doors in the wall behind the basket are missing; behind the panes of the Blue Gym one sees streaks instead of a furnished room; seats repeat too evenly.
+
 ## 1. Levels
 Order of floors [D Spectator 2022, 2021; PEREC]: 1 pool, lockers; 2 Levien Gymnasium AND Blue Gym; 3 squash courts, functional fitness; 4 running track, aerobics room 4. (Athletics says pool "via the second floor".)
 z values are inferred so that everything known fits:
@@ -57,3 +64,7 @@ z values are inferred so that everything known fits:
 
 ## 4. Sources and trust
 Athletics, PEREC, GSAS, operations.cufo.columbia.edu, Spectator, wikicu (Dodge Gym, Levien Gym, University Hall), Crimson 7 December 1896, Daily Pennsylvanian April 2025. Documented: seats, floor area, floor numbers, pool sizes, track length, architect, dates, west student stand, 126 ft span. Everything about coordinates except the lobby is inferred: the vertical fit (36.2 / 39.7 / 43.2) is good, the place of the pool is a guess. NOTE for the engine: Levien's box lies under the plaza beds and the Northwest Corner Building; it stays clear of Pupin (from y 179.8), of the yard ramp x -89.9..-83.4, y 133..139.6, of the lift house and of the lobby. The library's lower floor (z 44.25) is above its roof; the shop openings on Broadway (y 165.7..185, z 37.3..40.4) need a strip of 3 to 4 m behind the pavement, hence the west edge x -114. The Blue Gym lies under Uris: check against Uris's own basement walls (north walls y 117..123).
+
+## Joined state, 27 December 2026
+Baked on the joined kit and meter (2f422b14). `k.plan.key` -.35 stops, `k.lampsByDay` 1. Sheet: docs/img/rooms/dodgegym_final.jpg, before on the left, plain `overcast` light, nothing in it that is not on the branch. One blind reader for all seven houses together, old against new in mixed order (one or two views a house): old 4, 3, new 5, 4.5; over all 13 views 4.2 and 5.7, the new one ahead in each. The aim of 7 is not reached.
+Tune lamps by a real day (`at:1222-1200:overcast` in the list), not only by plain `overcast`: there lampsByDay is not applied and the lamps are some twelve times stronger beside the daylight.

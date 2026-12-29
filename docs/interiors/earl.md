@@ -11,6 +11,20 @@ McKim, Mead & White 1901-02, built for the students' YMCA; today religious life 
 - Guessed: furniture of the Dodge Room, doors along the halls, prints.
 - Second round: tables in use, prints and a poster at the foot of the stair and in the hall.
 
+## Second look, 27 December 2026
+Beside the photographs of the National Register form [P], from the same places (tests/inside_earl_photos.txt); four rounds.
+- By day the windows light the rooms and the lamps little; walls deeper cream; roller shades half down over the south windows; taller covers with a perforated panel over the radiators; heavier ironwork on the stair; tables of brown mahogany.
+- Hall of the first floor: large notice board and black Windsor chairs at the east end, polished mosaic (F_MOSAIC a1 20). The doors along it moved to make room [G].
+- Schiff Room: the tubes are off in every photograph, so they give no light; an abstract painting of our own over the mantel; dark blue armchairs.
+- Third floor: oak skirting in the vestibule; brick fireplace, dark window frames, a round blue rug with flowers. Auditorium: cooler white, curtain in uneven folds.
+- The print over the mantel is a drawing of our own; its lines are strokes, not letters.
+
+### What is still not like life (last blind reader: 4.5 old, 5.4 new)
+- Floors and table tops mirror the windows far too weakly; the small mosaic lies in blocks without joints.
+- Rooms are lit too evenly, without the fall of daylight towards the dark corners; stains and wear, switches, pipes and cables are missing.
+- Faint dark smudges round pictures and in corners come from the baked light, which is kept only at the corners of a wall.
+- Curtain, rug and door casings are simpler than the real ones.
+
 ## 1. Floors
 | floor | level | windows |
 |---|---|---|
@@ -51,3 +65,7 @@ Offices, staff rooms: left out.
 
 ## 5. Certainty
 Auditorium size D; it fills the middle block of the survey (17.2 m N-S, 16.1 m E-W outside the walls) well, so its place is near certain. Ceiling, stage, hall and stair: G. Floor levels M.
+
+## Joined state, 27 December 2026
+Baked on the joined kit and meter (2f422b14). `k.plan.key` -.35 stops, `k.lampsByDay` .6. Sheet: docs/img/rooms/earl_final.jpg, before on the left, plain `overcast` light, nothing in it that is not on the branch. One blind reader for all seven houses together, old against new in mixed order (one or two views a house): old 5, 4, new 5.5, 6; over all 13 views 4.2 and 5.7, the new one ahead in each. The aim of 7 is not reached.
+Tune lamps by a real day (`at:1222-1200:overcast` in the list), not only by plain `overcast`: there lampsByDay is not applied and the lamps are some twelve times stronger beside the daylight.

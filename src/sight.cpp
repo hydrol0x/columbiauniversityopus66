@@ -50,7 +50,7 @@ struct Box { vec3 lo, hi; };
 struct Answer { Set of; std::vector<uint64_t> place; std::vector<uint8_t> piece, group; std::vector<uint32_t> list, first; };      // for all these squares together. list: the groups of each model that are seen, first: where those of a model begin
 struct {
     Renderer* r = nullptr; std::vector<Block> block; std::vector<int> at; Answer a[2]; int now = 0; bool ok = false; uint32_t turn = 0;
-    std::vector<Body> body /* of each model */; std::vector<std::vector<Box>> box /* of each group of a model */, row /* of sixteen that follow each other */; std::vector<uint32_t> base /* first number of the groups of a model */, sent /* how many there were */; std::vector<uint8_t> loose /* they are laid anew with the day, or drive */; bool moved = false /* groups have come since */;
+    std::string rest /* a file with more of the blocks, that is still to come */; std::vector<Body> body /* of each model */; std::vector<std::vector<Box>> box /* of each group of a model */, row /* of sixteen that follow each other */; std::vector<uint32_t> base /* first number of the groups of a model */, sent /* how many there were */; std::vector<uint8_t> loose /* they are laid anew with the day, or drive */; bool moved = false /* groups have come since */;
     int stage = -1; size_t next = 0;      // how far the other answer is
     float far = 1; Set mine; std::vector<uint32_t> which; std::vector<vec2> other;      // the squares for whose eyes the horizon is mended now, its columns that are lower for them, and how high they were
 } T;
@@ -77,9 +77,19 @@ static void mended() {
     auto& O = T.r->occ; for (size_t k = 0; k < T.which.size(); k++) { const uint32_t c = T.which[k]; if (c < O.h.size()) { O.h[c] = T.other[k].x; if (!O.out.empty()) O.out[c] = T.other[k].y; } else O.land[c - O.h.size()] = T.other[k].x; O.raised(c, std::max(T.other[k].x, T.other[k].y)); } T.which.clear(); T.other.clear(); O.on = false; O.columns++; auto each = [&](auto&& fn) { for (int q = 0; q < of.n; q++) { const Lower& L = blockAt(of.c[q])->low; const uint16_t m = uint16_t(1 << inBlock(of.c[q])); for (size_t k = 0; k < L.at.size(); k++) if (L.who[k] & m) round9(O, L.at[k], [&](uint32_t k1) { if (column(O, k1)) fn(k1, float(L.to[k]) * .25f); }); } };
     each([&](uint32_t k, float) { T.which.push_back(k); }); std::sort(T.which.begin(), T.which.end()); T.which.erase(std::unique(T.which.begin(), T.which.end()), T.which.end()); for (uint32_t k : T.which) T.other.push_back(k < O.h.size() ? vec2{O.h[k], O.out.empty() ? -1e9f : O.out[k]} : vec2{O.land[k - O.h.size()], -1e9f}); each([&](uint32_t k, float to) { cutTo(O, k, to); });
 }
+std::string& cookedDir();      // cook.cpp
+static size_t laid() { T.at.assign(size_t(BX * BY), -1); size_t n = 0; for (size_t k = 0; k < T.block.size(); k++) { auto& b = T.block[k]; T.at[size_t(b.y * BX + b.x)] = int(k); for (int q = 0; q < 16; q++) n += b.hi[q] > b.lo[q]; } return n; }
+bool Sight::split(const std::string& dir, vec3 gate) {
+    Ark was; if (!readFile(cookedDir() + "seen.blk", was.d) && !readFile(assetPath("assets/world/seen.blk"), was.d)) return true; was.out = false; std::vector<Block> all, B[2]; std::vector<Body> M, none; blockArk(was, all, M); if (!was.good) return false; for (auto& b : all) { const float x = CX0 + float(b.x) * 4 * C, y = CY0 + float(b.y) * 4 * C; B[std::hypot(std::max({x - gate.x, gate.x - x - 4 * C, 0.f}), std::max({y - gate.y, gate.y - y - 4 * C, 0.f})) > 70].push_back(b); }
+    for (int k = 0; k < 2; k++) { Ark a; blockArk(a, B[k], k ? none : M); FILE* f = fopen((dir + (k ? "/seenrest.blk" : "/seen.blk")).c_str(), "wb"); if (!a.good || !f || fwrite(a.d.data(), 1, a.d.size(), f) != a.d.size() || fclose(f)) return false; } return true;
+}
+static void more() { const std::string f = T.rest; T.rest.clear(); Ark a; a.out = false; if (!readFile(f, a.d)) return; std::vector<Block> B; std::vector<Body> none; blockArk(a, B, none); if (!a.good) { fprintf(stderr, "%s is damaged\n", f.c_str()); return; } T.block.insert(T.block.end(), B.begin(), B.end()); laid(); }
 bool Sight::load(Renderer& r, const std::string& file) {
     T.block.clear(); T.ok = false; T.a[0] = T.a[1] = {}; T.stage = -1; Ark a; a.out = false; if (!readFile(file, a.d) && !readFile(assetPath("assets/world/seen.blk"), a.d)) return false; std::vector<Block> B; std::vector<Body> M; blockArk(a, B, M); if (!a.good) { fprintf(stderr, "%s is damaged\n", file.c_str()); return false; }
-    if (T.r) mended(); T.block.swap(B); T.at.assign(size_t(BX * BY), -1); size_t n = 0, p = 0; for (size_t k = 0; k < T.block.size(); k++) { auto& b = T.block[k]; T.at[size_t(b.y * BX + b.x)] = int(k); for (int q = 0; q < 16; q++) n += b.hi[q] > b.lo[q]; p += b.at.size(); }
+    if (T.r) mended(); T.block.swap(B); const size_t n = laid(); size_t p = 0; for (auto& b : T.block) p += b.at.size(); T.rest = file.substr(0, file.size() - 4) + "rest.blk";
+#ifndef __EMSCRIPTEN__
+    if (FILE* f = fopen(T.rest.c_str(), "rb")) fclose(f), more(); else T.rest.clear();
+#endif
     const size_t np1 = r.pg.size(); T.r = &r; T.loose.assign(np1, 0); T.body.assign(np1, {}); T.sent.assign(np1, 0); T.box.assign(np1, {}); T.row.assign(np1, {}); T.moved = true;
     for (size_t k = 0; k < np1; k++) { const Proto& P = r.world->protos[k]; T.loose[k] = P.vehicle || !P.name.compare(0, 11, "fall_leaves"); const uint32_t h = nameOf(P.name); const auto it = std::lower_bound(M.begin(), M.end(), h, [](const Body& b1, uint32_t x) { return b1.name < x; }); if (it != M.end() && it->name == h) T.body[k] = *it; } parallelFor(int(np1), [](int k) { grouped(uint32_t(k)); }, 16);
     fprintf(stderr, "sight: %zu squares of %.0f m are known, %zu places, %.1f MB\n", n, C, p, double(a.d.size()) * 1e-6); return true;
@@ -114,7 +124,7 @@ void Sight::tight(uint32_t p, uint32_t q, vec3& lo, vec3& hi) { if (T.ok && !T.l
 float Sight::reach() { return gPlain || !sw(SW_SEEN) ? 1.f : T.far; }
 // As far as something is saved, and no version changes at once: a hundredth more with every picture, or less where nothing is known. Tier 2 draws as many triangles with it as it did before, but none of them behind a wall; what telephones and laptops save goes into pixels first (quality.cpp)
 static void farther(vec3 eye) { static const float FAR[3] = {1, 1, Sight::MOST}; static vec3 was{1e9f, 0, 0}; const float to = T.ok ? FAR[tierNow()] : 1.f; T.far = length(eye - was) > 20 || !sw(SW_SEEN) ? to : clampf(to, T.far - .01f, T.far + .01f); was = eye; }
-void Sight::look(vec3 eye) { ask(eye); if (T.r) mended(), farther(eye); }
+void Sight::look(vec3 eye) { if (T.r && !T.rest.empty() && T.r->frameNo > 1 && cameHere(T.rest)) more(); /* not before one is in */ ask(eye); if (T.r) mended(), farther(eye); }
 uint32_t Sight::turn() { return T.turn; }
 #ifndef __EMSCRIPTEN__
 // ---- worked out beforehand ---------------------------------------------------------------------------------------------------------------------------

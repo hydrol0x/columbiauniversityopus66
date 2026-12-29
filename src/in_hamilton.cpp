@@ -106,7 +106,7 @@ void rail(Kit& k, float x) {      // black rail across the steps: three posts, e
 }
 void lobby(Kit& k, int west, int east) {
     const int me = 0; k.in(me);
-    for (float x : DX) k.entrance({x, YOUT}, 0, DW, AF, AF + DH, 2, 2.55f, .22f, -2, 1.86f, .5f);
+    for (float x : DX) { k.entrance({x, YOUT}, 0, DW, AF, AF + DH, 2, 2.55f, .22f, -2, 1.86f, .5f); k.swings(-82); }
     const float ow = 2.70f, oy = (YB + AY1) / 2; k.opening({(X0 + KX1) / 2, oy}, PI / 2, ow, UF, FR0 - .11f, me, west, false, WHITEW); k.opening({(X1 + EX0) / 2, oy}, PI / 2, ow, UF, FR0 - .11f, me, east, false, WHITEW);
     for (int e = 0; e < 2; e++) { const float x = e ? X1 : X0; k.niche({x, WY}, e ? -PI / 2 : PI / 2, WW - .02f, AF, AF + WH, .42f, WHITEW.tint({246, 246, 242}), true); }
     for (float x : COLX) portal(k, x); DoorLook d; d.leaf = DOORW; d.casing = WHITEW; d.wide = .13f; d.panels = 3; d.knob = BRS; for (float x : {81.15f, 90.95f}) k.door({x, YB}, 0, .98f, UF, 2.36f, d); d.leaves = 2; k.door({XM, YB}, 0, 1.5f, UF, 2.36f, d);
@@ -206,7 +206,7 @@ void lecture(Kit& k, int me) {
 void build(Kit& k) {
     k.lampsByDay = 1.f; const int lob = k.room("Lobby", {{{X0, YS, AF}, {X1, AY0, CZ}}, {{X0, AY0, AF}, {X1, YB, CZ}}}, {86.9f, -135.2f, AF + 1.7f}); (void)lob;
     const int west = k.room("West corridor", {{{KX0, AY1, UF}, {KX1, YB, CZ}}}), east = k.room("East corridor", {{{EX0, AY1, UF}, {EX1, YB, CZ}}}); const int st = k.room("West stair", {{{TX0, TY0, UF}, {TX1, TY1, 68.0f}}, {{TX0, TY1 - .8f, F[2] - .30f}, {TX1, YB, 70.25f}}}, {(TX0 + TX1) / 2, -132.6f, F[2] + 2.0f});
-    std::vector<Box> under{{{LX0, LY0, F[7]}, {LX1, LY1, LK}}, {{LX0, LY0, LK}, {81.55f, LY1, LC}}, {{84.15f, LY0, LK}, {88.05f, LY1, LC}}, {{90.5f, LY0, LK}, {LX1, LY1, LC}}}; for (int e = 0; e < 20; e++) { const float t = LSL * e / 20; under.push_back({{LX0, LY0 + t, LK - .05f}, {LX1, LY1 - t, std::min(LC, mixf(LK, LC, e / 20.f) + .16f)}}); }      // the air under the slope, in steps
+    std::vector<Box> under{{{LX0, LY0 - .03f, F[7]}, {LX1, LY1 + .03f, LK + .03f}}, {{LX0, LY0 - .03f, LK}, {81.55f, LY1 + .03f, LC + .04f}}, {{84.15f, LY0 - .03f, LK}, {88.05f, LY1 + .03f, LC + .04f}}, {{90.5f, LY0 - .03f, LK}, {LX1, LY1 + .03f, LC + .04f}}} /* a little roomier than the walls: slivers of the roof stood in the corners as lines of light */; for (int e = 0; e < 20; e++) { const float t = LSL * e / 20; under.push_back({{LX0, LY0 + t - .03f, LK - .05f}, {LX1, LY1 - t + .03f, std::min(LC + .04f, mixf(LK, LC, e / 20.f) + .19f)}}); }      // the air under the slope, in steps
     const int h3 = k.room("Third floor corridor", {{{RX0, -130.37f, F[3]}, {73.6f, YB, F[3] + RH - .3f}}}), r3 = k.room("Seminar room 311", {{{RX0, RY0, F[3]}, {RX1, RY1, F[3] + RH}}}, {70.9f, -132.0f, F[3] + 1.7f}), r7 = k.room("Room 702", under, {88.6f, -128.9f, F[7] + 1.7f});
     lobby(k, west, east); lobbyParts(k); corridor(k, west, true, st); corridor(k, east, false, -1); stairs(k, st, h3, r7); third(k, h3, r3, st); lecture(k, r7);
 }

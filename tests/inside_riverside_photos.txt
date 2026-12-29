@@ -1,0 +1,13 @@
+# Riverside Church beside photographs on Wikimedia Commons: ./build/morningside --inside riverside tests/inside_riverside_photos.txt OUT
+rv02 overcast -293.7 316.0 42.5 90 17 50
+rv01 overcast -293.7 325.0 42.6 90 8 40
+rv15 overcast -293.7 350.5 42.5 -90 20 56
+rv12 overcast -292.0 341.0 42.6 114 10 34
+rv13 overcast -293.7 352.9 42.9 90 10 28
+rv06 overcast -290.2 329.0 42.4 104 30 52
+aisle overcast -305.3 321.0 42.5 82 4 74
+nart overcast -303.6 304.8 42.5 -8 6 78
+sun at:0925-0930:clear -293.7 320.0 42.5 84 14 80
+night at:1222-1900:clear -292.4 321.0 42.5 95 14 80
+pew overcast -292.9 330.0 42.3 40 -18 66
+side overcast -290.0 338.0 42.5 215 22 80

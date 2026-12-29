@@ -1,0 +1,9 @@
+# Pupin beside photographs (docs/interiors/pupin.md): name light x y z yaw pitch fov
+h1 overcast -78.9 195.2 45.6 233 -20 52
+s2 overcast -68.75 188.05 80.05 268 -78 60
+o1 overcast -62.35 186.15 84.55 118 28 62
+o2 overcast -62.4 185.9 84.5 138 26 70
+l3 overcast -61.55 190.9 48.3 90 -1 66
+l1 overcast -62.9 184.0 48.6 90 2 76
+s3 overcast -67.6 184.2 59.9 130 6 80
+h4 overcast -84.6 181.5 41.6 70 8 82

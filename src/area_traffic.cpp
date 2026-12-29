@@ -158,6 +158,9 @@ const Start STARTS[] = {
 const std::vector<Moving>& movingCars() { return shown; } std::vector<Moving> shadowMovers(vec3 e, float far, size_t most) { std::vector<std::pair<float, const Moving*>> q; for (auto& m : shown) if (float l = length(m.p - e); m.v > .05f && l > 8 && l < far) q.push_back({l, &m}); std::sort(q.begin(), q.end()); std::vector<Moving> o; for (size_t k = 0; k < std::min(most, q.size()); k++) o.push_back(*q[k].second); return o; }
 double trafficTime() { return T; }
 void trafficLights(double utc) { double e = std::remainder(utc - T - shared, double(CYCLE)); if (std::fabs(e) < 3) e = std::max(-.01, std::min(.01, e)); shared += e; if (shared < 0) shared += CYCLE; }      // a page that was held up catches up by a hundredth of a second in a picture; one that was away at once
+float walkWait(vec2 c, vec2 d, float need, double utc) {
+    const int l = lightNear(c); if (l < 0) return -1; const bool ns = std::fabs(d.y) > std::fabs(d.x); const float a = (ns ? 0 : R1) + .5f, b = (ns ? G1 : G2) - std::max(need, 13.1f); float t = float(std::fmod(utc, double(CYCLE))) + shift[size_t(l)]; t -= std::floor(t / CYCLE) * CYCLE; return t >= a && t <= b ? 0 : t < a ? a - t : CYCLE - t + a;
+}
 int walkSign(vec2 c, vec2 d) { int l = lightNear(c); return l < 0 ? 2 : walkAt(l, std::fabs(d.y) > std::fabs(d.x)); } float walkLeft(vec2 c, vec2 d) { int l = lightNear(c); float q = 99; if (l >= 0) walkAt(l, std::fabs(d.y) > std::fabs(d.x), &q); return q; }
 namespace { void fields(kept::File& f, Way& y) { auto& [p, d, z, sx, sy, v, bend, stop, turn, bus, buses, broad, bike] = y; f(p, d, z, sx, sy, v, bend, stop, turn, bus, buses, broad, bike); } }
 void keepsTraffic(kept::File& f) { f(ways, cars, lights, shift, zebra, T, joins); }

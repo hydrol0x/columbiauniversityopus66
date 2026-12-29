@@ -2,6 +2,7 @@
 import { cooker, headCook, headBytes } from './headcook.js';
 import { HEADS, LOCAL, SERVER, TIERS } from './config.js';
 import { loadSchools } from './schools.js';
+import { givesWay } from './turn.js';
 import { base64, createNet, store } from './net.js';
 import { createMenu, faces, letFaces } from './menu.js';
 import { createHud } from './hud.js';
@@ -18,6 +19,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 const photo = createPhoto({ before() { people(false); chat.show(false); if (day.open) settings(false); }, after() { if (stage === 'campus') { canvas.focus(); lookSoon(); } } });
 const net = createNet(), hud = createHud(net), day = createDay(), touch = createTouch(net), ring = createRing({ before() { people(false); chat.show(false); if (day.open) settings(false); touch.letGo(); }, after() { if (stage === 'campus') { canvas.focus(); lookSoon(); } } }), chat = createChat(net, hud, { muting: () => mic.muted(), ask: q => { people(false); ask(q); }, turned(on) { if (on) { day.show(false); people(false); } keys(); if (!on && stage === 'campus' && !$('ask1').open) { canvas.focus(); lookSoon(); } } });
 const mic = createMic(net, hud, { store, say: w => chat.note(w), muted: () => chat.muted, ask: q => { people(false); ask(q); }, here: held => stage === 'campus' && !broken && !(held && (hud.sheet || document.body.classList.contains('quiet'))) });
+givesWay();      // before anything asks for a picture
 let stage = 'door', engine = null, broken = null, news = '', old = false, away = false, world = null, letIn, last = ['', 0], waiting = null;      // broken: the graphics card or the memory gave out, and the world is no longer there; waiting: who could not be registered yet because the server did not answer; news, old: what loader.js says while one walks; away: I have left, and my character walks by itself
 
 // ---- the campus is fetched while the form is being filled in

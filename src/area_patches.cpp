@@ -6,8 +6,39 @@
 #include <string>
 #include <cstdio>
 #include <cstdlib>
+#include <set>
 #include <unordered_map>
+// Before Pupin the paving plan has the old state (kid 940 to 1072): bricks along the whole front, the deck ending at a slope 10 m before the wall. The newer films (tour 522, feb21 586, drone1 186, drone2 330)
+// have boards up to the wall and only a mat of new red bricks before the doors, 8.95 x 3.4 m, with grey plates on three sides; the plates along the concrete before the Northwest Corner Building turn the corner and run up to the wall.
+static void pupinDeck(World& w) {
+    const float XW = -88.42f, XM = -83.3f, XE = -36.26f, YA = 171.45f, YB = 175.7f, YE = 184, P = .55f, AX0 = -67.15f, AX1 = -58.2f, AY0 = 173.4f, PY = 180.55f;
+    static const char* const S[] = {"plaza", "deckew", "platex", "platey", "pupinpav"}; std::vector<SurfTri> old; std::set<int> X, Y; auto mm = [](float v) { return int(std::lround(v * 1000)); };
+    auto inside = [&](float x, float y) { return x > XW && x < XE && y > (x < XM ? YB : YA) && y < YE; };
+    // every old triangle is cut along the two rectangles: the rest outside stays, what lies inside is laid anew
+    using Poly = std::vector<vec3>; auto halve = [](const Poly& p, int ax, float at, Poly& lo, Poly& hi) { auto g = [&](vec3 q) { return (ax ? q.y : q.x) - at; }; for (size_t i = 0; i < p.size(); i++) { const vec3 a = p[i], b = p[(i + 1) % p.size()]; const float u = g(a), v = g(b); if (u <= 0) lo.push_back(a); if (u >= 0) hi.push_back(a); if (u * v < 0) { const vec3 m = a + (b - a) * (u / (u - v)); lo.push_back(m); hi.push_back(m); } } };
+    auto fan = [](const Poly& p, std::vector<SurfTri>& o) { for (size_t i = 1; i + 1 < p.size(); i++) { const vec3 a = p[i] - p[0], b = p[i + 1] - p[0]; if (std::fabs(a.x * b.y - a.y * b.x) > 1e-6f) o.push_back({p[0], p[i], p[i + 1]}); } };
+    for (const char* n : S) { auto it = w.ground.find(n); if (it == w.ground.end()) continue; auto& v = it->second; std::vector<SurfTri> keep; keep.reserve(v.size()); for (auto& t : v) {
+            if (std::max({t.a.x, t.b.x, t.c.x}) <= XW || std::min({t.a.x, t.b.x, t.c.x}) >= XE || std::max({t.a.y, t.b.y, t.c.y}) <= YA || std::min({t.a.y, t.b.y, t.c.y}) >= YE || t.a.z < 46) { keep.push_back(t); continue; }
+            std::vector<Poly> now{{t.a, t.b, t.c}}; auto cut = [&](int ax, float at) { std::vector<Poly> o; for (auto& p : now) { Poly q[2]; halve(p, ax, at, q[0], q[1]); for (auto& r : q) if (r.size() > 2) o.push_back(r); } now.swap(o); }; cut(0, XW); cut(0, XM); cut(0, XE); cut(1, YA); cut(1, YB); cut(1, YE);
+            std::vector<SurfTri> out, in; for (auto& p : now) { vec3 c{0, 0, 0}; for (vec3 q : p) c = c + q; c = c * (1.f / p.size()); fan(p, inside(c.x, c.y) ? in : out); } if (in.empty()) { keep.push_back(t); continue; } keep.insert(keep.end(), out.begin(), out.end()); for (auto& q : in) { old.push_back(q); for (vec3 c : {q.a, q.b, q.c}) X.insert(mm(c.x)), Y.insert(mm(c.y)); } } v.swap(keep); }
+    if (old.size() < 50) { fprintf(stderr, "Pupin: the ground before it is not the one this was drawn for, left as it is\n"); auto& v = w.ground["pupinpav"]; v.insert(v.end(), old.begin(), old.end()); return; }
+    auto was = [&](float x, float y) { float best = 1e9f, z = 46.9f; for (auto& t : old) { const float d = (t.b.x - t.a.x) * (t.c.y - t.a.y) - (t.b.y - t.a.y) * (t.c.x - t.a.x); if (std::fabs(d) < 1e-7f) continue; const float u = ((x - t.a.x) * (t.c.y - t.a.y) - (y - t.a.y) * (t.c.x - t.a.x)) / d, v = ((t.b.x - t.a.x) * (y - t.a.y) - (t.b.y - t.a.y) * (x - t.a.x)) / d, o = std::max({-u, -v, u + v - 1, 0.f}); if (o < best) best = o, z = t.a.z + (t.b.z - t.a.z) * u + (t.c.z - t.a.z) * v; if (best == 0) break; } return vec2{z, best}; };
+    const auto deck = [&](float x) { return x < XM ? was(x, YB + .001f).x : was(x, YA + .001f).x; }; auto wall = [](float x) { return x < -77 || x > -48.7f ? 179.9f : 182.98f; }; auto porch = [](float x, float y) { return x > -67.4f && x < -52.1f && y > (x < -58.4f ? 176.05f : 177.55f); };
+    // up from the plates in two slopes, as at the other edges of the deck
+    auto rise = [](float z0, float d, float hi, float z1) { return d < .55f ? mixf(z0, z1, d / .55f) : mixf(z1, hi, clampf((d - .55f) / 1.15f, 0, 1)); };
+    auto level = [&](float x, float y, bool under) { if (under) return 46.90f; const float hi = deck(x); if (x < XM && y < 177.4f && x <= XW + .002f) return was(x, y).x; float z = hi; { const float dx = std::max(0.f, x - XW), dy = std::max(0.f, 177.4f - y), d = std::sqrt(dx * dx + dy * dy); z = std::min(z, rise(46.932f, d, hi, 46.943f)); }
+        { const float e = was(XE - .001f, std::min(y, 181.f)).x; z = std::min(z, rise(e, XE - x, hi, 46.915f)); } { const float dx = std::max({0.f, AX0 - x, x - AX1}), dy = std::max(0.f, AY0 - y), d = std::max(dx, dy); z = std::min(z, d <= 0 ? 46.90f : d < P ? mixf(46.90f, 46.955f, d / P) : mixf(46.955f, hi, clampf((d - P) / .75f, 0, 1))); } return z; };
+    for (float v : {XW, XW + P, XW + 1.7f, XM, AX0 - P - .75f, AX0 - P, AX0, AX1, AX1 + P, AX1 + P + .75f, XE - 1.7f, XE - P, XE, -77.f, -48.7f, -67.4f, -58.4f, -52.1f}) X.insert(mm(v)); for (float v : {YA, YB, YE, AY0 - P - .75f, AY0 - P, AY0, 176.85f, 177.4f, 179.9f, 182.98f, 176.05f, 177.55f}) Y.insert(mm(v));
+    auto cuts = [](const std::set<int>& in, int lo, int hi) { std::vector<float> o; int last = -1 << 30; for (int v : in) if (v >= lo && v <= hi) { if (v - last < 4 && !o.empty()) continue; if (!o.empty()) { const int n = (v - last) / 1300; for (int k = 1; k <= n; k++) o.push_back((last + (v - last) * float(k) / (n + 1)) * .001f); } o.push_back(v * .001f); last = v; } return o; };
+    const auto cx = cuts(X, mm(XW), mm(XE)), cy = cuts(Y, mm(YA), mm(YE)); int laid = 0;
+    for (size_t i = 0; i + 1 < cx.size(); i++) for (size_t j = 0; j + 1 < cy.size(); j++) { const float x0 = cx[i], x1 = cx[i + 1], y0 = cy[j], y1 = cy[j + 1], x = (x0 + x1) / 2, y = (y0 + y1) / 2; if (!inside(x, y) || was(x, y).y > 1e-4f) continue; const bool under = y > wall(x) || porch(x, y), mat = x > AX0 && x < AX1 && y > AY0;
+        const char* n = under || mat ? "pupinpav" : x > AX0 - P && x < AX1 + P && y > AY0 - P ? (y < AY0 ? "platex" : "platey") : x < XW + P && y > 177.4f - P && y < PY ? "platey" : x > XE - P ? "platey" : "plaza"; auto V = [&](float a, float b) { return vec3{a, b, level(a, b, under)}; }; auto& g = w.ground[n]; g.push_back({V(x0, y0), V(x1, y0), V(x1, y1)}); g.push_back({V(x0, y0), V(x1, y1), V(x0, y1)}); laid++; }
+    // the walk along the Northwest Corner Building is one pale sheet
+    { auto& c = w.ground["concrete"]; auto& p = w.ground["panel"]; std::vector<SurfTri> keep; keep.reserve(c.size()); for (auto& t : c) { const vec3 m = (t.a + t.b + t.c) * (1 / 3.f); (m.x > -98.5f && m.x < -88.3f && m.y > 139.3f && m.y < 185.5f && m.z > 46 ? p : keep).push_back(t); } c.swap(keep); }
+    fprintf(stderr, "Pupin: boards up to the wall, %d pieces\n", laid); w.buildGroundIndex();
+}
 void groundPatches(World& w) {
+    pupinDeck(w);
     typedef std::vector<vec3> Poly; auto cut = [](const Poly& t, float ax, float ay, float d, Poly& in, Poly& out) { in.clear(); out.clear(); for (size_t i = 0; i < t.size(); i++) { vec3 p = t[i], q = t[(i + 1) % t.size()]; float s = p.x * ax + p.y * ay - d, e = q.x * ax + q.y * ay - d; (s >= 0 ? out : in).push_back(p); if ((s >= 0) != (e >= 0)) { vec3 m = p + (q - p) * (s / (s - e)); in.push_back(m); out.push_back(m); } } };
     // floor of material `surf` over x0..x1, y0..y1, its height z(x, y); only ground lower than zTop is taken away. Laid in pieces of `st` metres
     auto patch = [&](const char* surf, float x0, float y0, float x1, float y1, const std::function<float(float, float)>& z, float zTop = 1e9f, float st = 3) {
@@ -39,12 +70,13 @@ void pitFloors(MeshBuilder& b) {
     flat(462.6f, -73.0f, 470.7f, -62.3f, 8.16f, 8.16f);      // light well south of the yard on Manhattan Avenue; its western wall: sunkWall
     flat(153.6f, 9.0f, 161.2f, 19.4f, 41.38f, 41.80f); flat(160.8f, 9.0f, 167.0f, 25.2f, 41.76f, 42.0f);      // between the Law School's terrace and the house east of it
     flat(-223.0f, 233.9f, -213.8f, 236.4f, 34.93f, 34.93f);      // areaway at the south-west corner of the seminary
-    b.tint = {152, 147, 140}; for (vec3 q : {vec3{-461.2f, -457.2f, 10.7f}, vec3{-457.2f, -455.2f, 10.0f}}) b.quad({-466.78f, q.x, 5.6f}, {-466.78f, q.y, 5.6f}, {-466.78f, q.y, q.z}, {-466.78f, q.x, q.z}, M_GRANITE); b.quad({-467.12f, -455.3f, 5.6f}, {-467.12f, -446.8f, 5.6f}, {-467.12f, -446.8f, 9.4f}, {-467.12f, -455.3f, 9.4f}, M_GRANITE);      // foot of the wall beside the steps at 108th Street
+    b.tint = {152, 147, 140}; for (vec3 q : {vec3{-461.2f, -457.2f, 10.7f}, vec3{-457.2f, -454.4f, 10.0f}}) b.quad({-466.78f, q.x, 5.6f}, {-466.78f, q.y, 5.6f}, {-466.78f, q.y, q.z}, {-466.78f, q.x, q.z}, M_GRANITE); b.quad({-467.12f, -455.9f, 5.6f}, {-467.12f, -444.6f, 5.6f}, {-467.12f, -444.6f, 9.4f}, {-467.12f, -455.9f, 9.4f}, M_GRANITE);      // foot of the wall beside the steps at 108th Street; the sheets lap, or one looks between them and past their end
     b.tint = {};
 }
 
 // Where two pieces of ground meet that were cooked apart (the park and the street, a walk and a yard) they seldom end on the same corners or at the same height, and one looks through the step between them.
 // Every edge that no second triangle shares gets a face down to the ground beside it, as far as that lies lower, or across a joint of up to two hands' width; one of 4 to 15 mm in a road shows as a bright line.
+bool kerbJoined(vec2 p);      // area_kerbjoins.cpp
 void groundRims(World& w, MeshBuilder& b) {
     bool groundAt(const World&, float, float, float&); bool overDeck(float, float); struct Rim { vec3 a, b, c; bool soft; int n = 0; }; std::vector<Rim> R; std::unordered_map<uint64_t, Rim> E; E.reserve(200000);
     auto key = [](vec3 p) { return uint64_t(uint32_t(int(std::lround(p.x * 50)) + 100000)) << 20 | uint32_t(int(std::lround(p.y * 50)) + 100000); };
@@ -52,8 +84,10 @@ void groundRims(World& w, MeshBuilder& b) {
         for (auto& t : kv.second) { if (t.a.x < -475 || t.a.x > 485 || t.a.y < -495 || t.a.y > 690) continue; const vec3 q[3] = {t.a, t.b, t.c}; for (int k = 0; k < 3; k++) { const vec3 A = q[k], B = q[(k + 1) % 3]; const uint64_t i = key(A), j = key(B); if (i == j) continue; auto& e = E[(i < j ? i : j) * 1000003u ^ (i < j ? j : i)]; if (!e.n++) { e.a = A, e.b = B, e.c = q[(k + 2) % 3], e.soft = soft; continue; }
                 if (A.x > -135 && A.x < 235 && A.y > -275 && A.y < 215) continue;      // there the plan's own steps are drawn (world.cpp)
                 const bool same = key(e.a) == i; if (std::fabs((same ? e.a.z : e.b.z) - A.z) > .012f || std::fabs((same ? e.b.z : e.a.z) - B.z) > .012f) { Rim o; o.a = A, o.b = B, o.c = q[(k + 2) % 3], o.soft = soft; R.push_back(o); R.push_back(e); } } } }
-    for (auto& e : E) if (e.second.n == 1) R.push_back(e.second); std::vector<std::vector<vec3>> out(R.size());
-    parallelFor(int(R.size()), [&](int r) { const Rim& e = R[size_t(r)]; const vec2 d{e.b.x - e.a.x, e.b.y - e.a.y}; const float L = length(d); if (L < .03f) return; vec2 n{d.y / L, -d.x / L}; if (n.x * (e.c.x - e.a.x) + n.y * (e.c.y - e.a.y) > 0) n = {-n.x, -n.y}; const int N = std::max(1, int(L / 2.5f + .5f));
+    for (auto& e : E) if (e.second.n == 1) R.push_back(e.second);
+    std::sort(R.begin(), R.end(), [](const Rim& p, const Rim& q) { const float a[9] = {p.a.x, p.a.y, p.a.z, p.b.x, p.b.y, p.b.z, p.c.x, p.c.y, p.c.z}, b[9] = {q.a.x, q.a.y, q.a.z, q.b.x, q.b.y, q.b.z, q.c.x, q.c.y, q.c.z}; return std::lexicographical_compare(a, a + 9, b, b + 9); });      // in the order of their places: the table's own order changes everywhere with anything that is laid anywhere (docs/COOKED_PIECES.md)
+    std::vector<std::vector<vec3>> out(R.size());
+    parallelFor(int(R.size()), [&](int r) { const Rim& e = R[size_t(r)]; const vec2 d{e.b.x - e.a.x, e.b.y - e.a.y}; const float L = length(d); if (L < .03f || (e.a.x < -310 && e.a.x > -345 && kerbJoined(vec2{(e.a.x + e.b.x) / 2, (e.a.y + e.b.y) / 2}))) return; vec2 n{d.y / L, -d.x / L}; if (n.x * (e.c.x - e.a.x) + n.y * (e.c.y - e.a.y) > 0) n = {-n.x, -n.y}; const int N = std::max(1, int(L / 2.5f + .5f));
         for (int i = 0; i < N; i++) { const vec3 A = e.a + (e.b - e.a) * (float(i) / N), B = e.a + (e.b - e.a) * (float(i + 1) / N); float dz[3], gap = 0; int hit = 0; bool deck = false; for (int k = 0; k < 3; k++) { const vec3 p = A + (B - A) * (.08f + .42f * k); dz[k] = -9; deck = deck || overDeck(p.x, p.y); for (float o : {.004f, .015f, .05f, .10f, .15f, .21f}) { float g; if (!groundAt(w, p.x + n.x * o, p.y + n.y * o, g)) continue; if (o > .11f && std::fabs(p.z - g) > .25f) break; dz[k] = p.z - g; if (o > .01f) gap = std::max(gap, o); hit++; break; } }
             if (deck || !hit) continue; float hi = std::max({dz[0], dz[1], dz[2]}), lo = 9; for (float z : dz) if (z > -8) lo = std::min(lo, z); if (hi > 1.5f || (hi < .012f && gap == 0) || hi < 0) continue; for (float& z : dz) if (z < -8) z = hi; const float da = std::max({dz[0], dz[0] * 1.2f - dz[1] * .2f, 0.f}) + .02f, db = std::max({dz[2], dz[2] * 1.2f - dz[1] * .2f, 0.f}) + .02f, m = dz[1] - (dz[0] + dz[2]) / 2 > .03f ? dz[1] - (dz[0] + dz[2]) / 2 : 0;
             const vec3 o{n.x * gap, n.y * gap, 0}; auto& v = out[size_t(r)]; const vec3 in{-n.x * .01f, -n.y * .01f, -.003f}; /* a finger behind a kerb that has its own face */ v.insert(v.end(), {A + in, A + o - vec3{0, 0, da + m}, B + o - vec3{0, 0, db + m}, B + in}); } }, 256);
@@ -62,6 +96,6 @@ void groundRims(World& w, MeshBuilder& b) {
     { b.frame({0, 0, 0}); b.tint = {150, 144, 134}; auto under = [&](float x0, float y0, float x1, float y1) { const vec2 c[4] = {{x0, y0}, {x1, y0}, {x1, y1}, {x0, y1}}; float z[4], lo = 1e9f; bool ok[4]; for (int k = 0; k < 4; k++) { ok[k] = groundAt(w, c[k].x, c[k].y, z[k]); if (ok[k]) lo = std::min(lo, z[k]); } if (lo > 1e8f) return; vec3 q[4]; for (int k = 0; k < 4; k++) q[k] = {c[k].x, c[k].y, (ok[k] && z[k] - lo < .4f ? z[k] : lo) - .045f}; b.quad(q[0], q[1], q[2], q[3], M_CONCRETE); };
       under(-249.75f, 530.95f, -248.75f, 531.30f); under(335.6f, 417.8f, 337.3f, 418.5f); under(392.3f, 348.0f, 394.6f, 349.9f);
       b.tint = {186, 182, 175}; b.quad({147.7f, 51.10f, 48.37f}, {226.f, 51.10f, 48.37f}, {226.f, 51.95f, 48.37f}, {147.7f, 51.95f, 48.37f}, M_SLAB); b.tint = {}; }      // between the roof and the parapet of the house east of the Law School's terrace
-    pitFloors(b); sunkWall(w, b); b.frame({0, 0, 0}); b.tint = {206, 200, 192}; b.box({-118.72f, -120.88f, 39.25f}, {-118.40f, -120.05f, 39.895f}, M_GRANITE); b.tint = {};      // the end of the granite band above the pavement of Broadway stood hollow
+    pitFloors(b); sunkWall(w, b);
     fprintf(stderr, "rims: %zu single edges, %zu faces\n", R.size(), n);
 }

@@ -1,0 +1,14 @@
+# Havemeyer 309 from the places of photographs (docs/interiors/havemeyer.md): draw square, cut to 3 : 2. name light x y z yaw pitch fov
+h1_back overcast -86.675 106.6 52.53 -90 -28.6 78
+h2_wing overcast -77.5 96.3 52.53 188 -23 72
+h3_far overcast -77.5 96.3 52.5 158 -18 72
+h4_table overcast -80.4 90.9 48.9 118 9 78
+h5_seat overcast -82.0 95.3 48.0 118 -4 62
+h6_ceiling overcast -88 96.5 49.2 70 58 80
+h7_door overcast -84 100 50.0 236 -6 70
+e1_enter overcast -86.255 78.3 48.7 90 0 74
+c1_corridor overcast -92.5 86.3 48.7 0 -2 70
+c3_floor overcast -89.5 85.5 48.6 -30 -48 60
+h8_night at:1222-1900:clear -86.675 106.6 52.53 -90 -28.6 78
+h9_board overcast -86.2 97.0 49.0 -90 4 60
+h10_close overcast -86.2 93.2 48.9 -90 0 50

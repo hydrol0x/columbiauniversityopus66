@@ -23,7 +23,7 @@ bool over(const Soft& s, vec2 p, float& z) { const vec2 a = flat(s.a), b = flat(
 float wander(vec2 p, float s, float o) { return noise2(p.x / s + o, p.y / s - o) * 2 - 1; }
 }
 void softEdges(World& w) {
-    static const char* NAME[] = {"lawn", "ivy", "mulch", "leafbed", "bedsoil", "litter"}; const int NK = 6; if (getenv("NOSOFTEDGES")) return;
+    static const char* NAME[] = {"lawn", "ivy", "mulch", "leafbed", "bedsoil", "litter", "blackmulch"}; const int NK = 7; if (getenv("NOSOFTEDGES")) return;
     std::vector<Soft> T; for (int k = 0; k < NK; k++) if (auto it = w.ground.find(NAME[k]); it != w.ground.end()) for (auto& t : it->second) if (std::fabs(t.a.x) < 260 && std::fabs(t.a.y) < 330) { Soft s{t.a, t.b, t.c, k}; const float A = side(flat(s.a), flat(s.b), flat(s.c)); if (std::fabs(A) < 1e-6f) continue; if (A < 0) std::swap(s.b, s.c); T.push_back(s); }
     std::unordered_map<uint64_t, std::vector<uint32_t>> at; auto g2 = [](float x) { return int(std::floor(x / 2)); }; for (size_t k = 0; k < T.size(); k++) { auto& t = T[k]; for (int j = g2(std::min({t.a.y, t.b.y, t.c.y})); j <= g2(std::max({t.a.y, t.b.y, t.c.y})); j++) for (int i = g2(std::min({t.a.x, t.b.x, t.c.x})); i <= g2(std::max({t.a.x, t.b.x, t.c.x})); i++) at[Marks::key(i, j)].push_back(uint32_t(k)); }
     // along every side of every triangle: what lies just beyond it?

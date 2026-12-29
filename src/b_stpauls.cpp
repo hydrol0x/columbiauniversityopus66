@@ -377,6 +377,8 @@ void build(World& w) {
     downpipe(w, 72.35f, 7.90f, 46.5f, 56.1f, {0, 1}); downpipe(w, 101.0f, 7.92f, 45.5f, 56.1f, {0, 1}); downpipe(w, 101.0f, -8.37f, 45.8f, 56.1f, {0, -1}); downpipe(w, 72.35f, -8.10f, 46.5f, 56.1f, {0, -1});
     for (int s = -1; s <= 1; s += 2) { const float y = s < 0 ? arc[0].y : arc.back().y; downpipe(w, 102.76f, y + s * .04f, 45.5f, 56.35f, {.7071f, s * .7071f}); b.frame({102.76f + .064f, y + s * .104f, 0}, std::atan2(.7071f, -s * .7071f)); b.tint = {86, 101, 86}; b.box({-.11f, -.10f, 56.30f}, {.11f, .09f, 57.62f}, M_FABRIC); b.box({-.085f, -.085f, 54.52f}, {.085f, .09f, 55.10f}, M_FABRIC); b.tint = {70, 34, 42}; b.box({-.055f, .0f, 57.6f}, {.055f, .12f, 59.62f}, M_PAINT); b.frame({0, 0, 0}); b.tint = {}; }
     washed(b, v00); lift(b, v00);
+    // the brick is two thirds as light as its sheet: against its own stone it stood twice too pale (tour 862, feb21 970, drone2 480, measured on 289 cameras)
+    deeper(w, v00, B, "sp_", .83f);
 }
 static Own reg({1084464}, build);
 }  // namespace chapel

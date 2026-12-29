@@ -145,7 +145,10 @@ def own_map(P,O,size=1024,k=4):
         s,turn,off=pl[p.name]; a0=bx[p.name][0]; to=lambda f:((lambda q:q[:,::-1] if turn else q)((f-a0)*s)+off)*k; f=O[p.name][1]; T=O[p.name][0][2]; one=np.zeros((m,m),np.uint8)
         for t in to(f)[T]: cv2.fillConvexPoly(one,np.round((t-.5)*256).astype(np.int32),1,cv2.LINE_8,8)
         y,x=np.nonzero(one); q=LinearNDInterpolator(to(F[p.name]),p.N)(np.c_[x+.5,y+.5]); ok=np.isfinite(q[:,0]); n[y[ok],x[ok]]=nm(q[ok]); have[y[ok],x[ok]]=1
-    j=edt(have==0,return_distances=False,return_indices=True); n=cv2.GaussianBlur(n[j[0],j[1]],(0,0),.7*k,borderType=cv2.BORDER_REPLICATE); h=k//2; return nm(.25*(n[h-1::k,h-1::k]+n[h::k,h-1::k]+n[h-1::k,h::k]+n[h::k,h::k]).astype(float))
+    j=edt(have==0,return_distances=False,return_indices=True); n=cv2.GaussianBlur(n[j[0],j[1]],(0,0),.7*k,borderType=cv2.BORDER_REPLICATE); h=k//2; return calm(nm(.25*(n[h-1::k,h-1::k]+n[h::k,h-1::k]+n[h-1::k,h::k]+n[h::k,h::k]).astype(float)))
+def calm(n,s=1.,b=.10):
+    """creases only two dots wide are rounded by about one dot (4 mm): the card reads the map in straight lines from dot to dot, and across a sharper fold that draws teeth. b: how far the normal must turn from dot to dot"""
+    from scipy.ndimage import gaussian_filter as G; B=nm(np.stack([G(n[...,c],s) for c in range(3)],-1)); g=np.sqrt(sum(((np.roll(n,1,a)-np.roll(n,-1,a))**2).sum(-1) for a in (0,1)))/2; w=np.clip((G(g,1.)-b*.4)/(b*.6),0,1)[...,None]; return nm(n*(1-w)+B*w)
 def border_map(S,P,BORDER,size=(2048,1024)):
     """black border of the glass with its rows of dots as one picture (255: black); {panel: function from the drawing to uv}"""
     from car_fit import Pane; from PIL import Image,ImageDraw; D={p.name:p for p in P}; H,W=size[1]*2,size[0]*2; im=Image.new('L',(W,H),255); dr=ImageDraw.Draw(im); uv={}; x=0
@@ -173,8 +176,8 @@ def octa(n):
     a=n/np.abs(n).sum(-1,keepdims=True); u,v=a[...,1],a[...,2]; back=a[...,0]<0; sg=lambda q:np.where(q<0,-1.,1.); return np.stack([np.where(back,(1-np.abs(v))*sg(u),u),np.where(back,(1-np.abs(u))*sg(v),v)],-1)
 def car(name,folder,far=False):
     """far: the version for 16 to 55 metres, a quarter of the triangles"""
-    global ROWS; ROWS=[0,5] if far else [0,4,5]; tol=dict(tol=.0075,etol=.0035,loops=4,slip=.0012) if far else {}
-    import importlib,cv2,car_wheel as K; M=importlib.import_module('car_shell_'+name); os.makedirs(folder,exist_ok=True); S,c,g,P,O,keep,G,miss=shell(M,**tol); D={p.name:p for p in P}; out=[]; cnt={}
+    global ROWS; ROWS=[0,5] if far else [0,4,5]; tol=dict(tol=.0075,etol=.0035,loops=4,slip=.0012) if far else None
+    import importlib,cv2,car_wheel as K; M=importlib.import_module('car_shell_'+name); os.makedirs(folder,exist_ok=True); few=getattr(M,'FEW',{}); tol=tol or few.get('shell',{}); S,c,g,P,O,keep,G,miss=shell(M,**tol); D={p.name:p for p in P}; out=[]; cnt={}
     def add(group,tag,m,copies=2,uv=None,tex=None): out.append((tag,np.asarray(m[0],np.float32),np.asarray(m[1],np.float32),np.asarray(m[2],np.int32),None if uv is None else np.asarray(uv,np.float32),tex,copies)); cnt[group]=cnt.get(group,0)+copies*len(m[2])
     img,UV,mm,own=bake(P,O); np.save(os.path.join(folder,'body_own.npy'),octa(own_map(P,O)).astype(np.float16)); cv2.imwrite(os.path.join(folder,'body_normal.png'),img[...,::-1])
     for p in P: f,_,st=O[p.name]; add('body faces',p.tag,f,uv=UV[p.name],tex='body'); add('body edges',p.tag,merge(st))
@@ -187,9 +190,12 @@ def car(name,folder,far=False):
         for back,tag in ((0,DARK),(.008,BLACK)): p,m=net_plane(S,l,**dict(k,back=k['back']+back)); add('nets',tag,m,uv=p/[h,h*np.sqrt(3)],tex='net')
     o,one=M.behind(S,c,g); o=o+M.lamps(S,c,P); W=[('outside',2,1.,t,m) for t,m in o]+[('outside',1,1.,t,m) for t,m in one]
     for n,grp,ease in (('small border','outside',1.),('wipers','outside',1.),('plates','outside',.7),('trim','inside',1.),('cabin','inside',1.),('under','under',1.)): W+=[(grp,2,ease,t,m) for t,m in Q[n][0]]+[(grp,1,ease,t,m) for t,m in Q[n][1]]
-    R_=thin([(a,b,e,m) for a,b,e,_,m in W],dict(outside=(2300,.05),inside=(1000,.08),under=(120,.08)) if far else dict(outside=(9000,.02),inside=(5000,.05),under=(700,.05)),folder)
+    R_=thin([(a,b,e,m) for a,b,e,_,m in W],dict(outside=(2300,.05),inside=(1000,.08),under=(120,.08)) if far else {**dict(outside=(9000,.02),inside=(5000,.05),under=(700,.05)),**few.get('parts',{})},folder)
     for (a,b,e,t,_),m in zip(W,R_): add(a,t,m,b)
     n,ao=K.tyre_maps(); cv2.imwrite(os.path.join(folder,'tyre_normal.png'),n[...,::-1]); cv2.imwrite(os.path.join(folder,'tyre_light.png'),ao); wh=dict(wheel=K.near_wheel(M.RIMS),front=K.near_brake(True),rear=K.near_brake(False),places=[('front',M.TRACK[0],M.HUB[0]),('rear',M.TRACK[1],M.HUB[1])],z=.3225)
+    z,k_,b_=getattr(M,'WHEEL',(.3225,1.,1.)); wh['z']=z      # a larger wheel is the common one made larger
+    if k_!=1:
+        for h in ('wheel','front','rear'): wh[h]=[(t,(X*[b_,k_,k_],nm(N/[b_,k_,k_]),T),uv) for t,(X,N,T),uv in wh[h]]
     if far:      # wheels: tyre with 20 sides, the rest thinned
         k=[(t,m) for t,m,_ in wh['wheel'] if t!=7]; q=thin([('w',1,1.,m) for _,m in k]+[('b',1,1.,m) for h in ('front','rear') for _,m,_ in wh[h]],dict(w=(520,.03),b=(90,.03)),folder); nb=[len(wh[h]) for h in ('front','rear')]; wh['wheel']=[(t,m,None) for (t,_),m in zip(k,q)]; b=q[len(k):]; wh['front'],wh['rear']=[(t,m,None) for (t,_,_),m in zip(wh['front'],b[:nb[0]])],[(t,m,None) for (t,_,_),m in zip(wh['rear'],b[nb[0]:])]
     cnt['wheels and brakes']=4*sum(len(q[1][2]) for q in wh['wheel'])+2*sum(len(q[1][2]) for k in ('front','rear') for q in wh[k]); pickle.dump((out,wh),open(os.path.join(folder,'near.pkl'),'wb'))

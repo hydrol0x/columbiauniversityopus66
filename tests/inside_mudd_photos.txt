@@ -1,0 +1,7 @@
+# Mudd from the places of the photographs of 2023 and 2026 (docs/interiors/mudd.md); draw at 800 x 600
+p1_north overcast 49.7 191.9 47.95 264 5 56
+p2_east overcast 55.5 181.45 47.95 197 0 56
+p3_stair overcast 62.0 174.75 47.6 183 8 66
+p4_bay overcast 64.1 175.0 51.6 84 2 58
+p5_down overcast 60.9 176.9 51.65 228 -36 66
+p6_corridor overcast 60.0 185.7 51.55 0 -6 66

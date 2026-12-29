@@ -24,13 +24,13 @@ void lattice(MeshBuilder& b, float hw, float zp, float dy, int lod) {
     const int T = int(std::round(zp / .41f)); const float h = (zp - .05f) / T; for (int t = 0; t < T; t++) { const float z = .05f + h * t; rbox(b, {-hw, -.016f, z - .016f}, {hw, .016f, z + .016f}, .003f, M_PAINT, lod, 3); if (lod > 1) continue; for (float x0 : {-hw, .0f}) { const float x1 = x0 + hw; b.tube({{x0 + .02f, -.0045f, z + .012f}, {x1 - .02f, -.0045f, z + h - .012f}}, .0095f, 4, M_PAINT); b.tube({{x1 - .02f, .0045f, z + .012f}, {x0 + .02f, .0045f, z + h - .012f}}, .0095f, 4, M_PAINT); } } if (lod < 2) rbox(b, {-.013f, -.013f, .04f}, {.013f, .013f, zp}, .003f, M_PAINT, lod, 48); (void)dy;
 }
 namespace {
-const Tint BLACK{18, 19, 22}, TAUPE{62, 55, 53}, SLATE{60, 78, 92}, BIRD{208, 207, 198}, DIRT{52, 48, 42}, WHITE{236, 238, 238}, STEEL{120, 122, 126};
+const Tint BLACK{18, 19, 22}, COAL{36, 36, 40}, TAUPE{62, 55, 53}, SLATE{60, 78, 92}, BIRD{208, 207, 198}, DIRT{52, 48, 42}, WHITE{236, 238, 238}, STEEL{120, 122, 126};
 // what the weather leaves on a board: dirt along the edges, a trace of rain, droppings from the top
 void wear(MeshBuilder& b, float x0, float x1, float z0, float z1, float y, float dirt = .5f, float runs = .3f) { Coat c; c.k = K_GRIME; c.t = DIRT; c.a = dirt; c.r = .009f; c.w = runs; coat(b, x0, x1, z0, z1, y, c); }
 void birds(MeshBuilder& b, float x0, float x1, float z0, float z1, float y, int amount, int seed) { Coat c; c.k = K_DROPS; c.t = BIRD; c.a = .34f; c.wear = amount; c.seed = seed; c.far = 34; coat(b, x0, x1, z0, z1, y, c); }
 // the frame the direction boards and the map stands share: deep square posts, a beam, a rail under the panel, crosses below; the panel hangs between them on short clips
 void stand(MeshBuilder& b, int l, float hw, float H, float zp, float pw, float p0, float p1, Tint panel, bool two, bool cross = true) {
-    const float wx = .025f, dy = .047f; b.tint = BLACK; legs(b, hw, H - .05f, wx, dy, l); rbox(b, {-hw - wx, -dy, H - .05f}, {hw + wx, dy, H}, .004f, M_PAINT, l); rbox(b, {-hw + wx, -dy, zp - .05f}, {hw - wx, dy, zp}, .004f, M_PAINT, l, 3); if (cross) lattice(b, hw - wx, zp - .05f, dy, l);
+    const float wx = .025f, dy = .047f; b.tint = COAL; legs(b, hw, H - .05f, wx, dy, l); rbox(b, {-hw - wx, -dy, H - .05f}, {hw + wx, dy, H}, .004f, M_PAINT, l); rbox(b, {-hw + wx, -dy, zp - .05f}, {hw - wx, dy, zp}, .004f, M_PAINT, l, 3); if (cross) lattice(b, hw - wx, zp - .05f, dy, l);
     if (!l) for (float s : {-1.f, 1.f}) { rbox(b, {s * (hw - wx) - (s > 0 ? .008f : 0), -.028f, zp}, {s * (hw - wx) + (s < 0 ? .008f : 0), .028f, H - .05f}, 0, M_PAINT, 1, 48); for (float z : {p0 + (p1 - p0) * .18f, p0 + (p1 - p0) * .82f}) rbox(b, {s > 0 ? pw : -hw + wx, -.012f, z - .02f}, {s > 0 ? hw - wx : -pw, .012f, z + .02f}, 0, M_PAINT, 1, 3); }
     if (!l) { rbox(b, {-.03f, -.012f, p1}, {.03f, .012f, H - .05f}, 0, M_PAINT, 1, 48); rbox(b, {-.03f, -.012f, zp}, {.03f, .012f, p0}, 0, M_PAINT, 1, 48); }
     b.tint = panel; rbox(b, {-pw, -.013f, p0}, {pw, .013f, p1}, .0025f, M_PAINT, l);
