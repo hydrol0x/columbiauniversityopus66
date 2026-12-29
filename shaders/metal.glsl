@@ -144,7 +144,7 @@ void metalwork(int mat, vec3 gN, vec3 T, vec3 B, float dist, vec3 tint, vec3 bas
 #ifdef INST
         if (vI.y > .05) dirt += .30 * ramp(.10, .0, abs(vL.z) > vI.y - .12 && vL.z < 0. ? vL.z + vI.y : 1.) + .22 * ramp(.05, .0, vI.x - abs(vL.x));      // it gathers on the bottom rail and against the reveal
 #endif
-        alb = mix(alb, alb * vec3(.52, .49, .44), sat(dirt) * (.35 + .65 * lightp)); alb = mix(alb, vec3(.12, .113, .10), (1. - lightp) * sat(sat(up * 1.4 - .3) * .5 + .05 * q.mot)); alb *= .95 + .10 * big;
+        alb = mix(alb, alb * vec3(.52, .49, .44), sat(dirt) * (.35 + .65 * lightp)); alb = mix(alb, vec3(.12, .113, .10), (1. - lightp) * sat(sat(up * 1.4 - .3) * .5 + .05 * q.mot) * (1. - step(.99, vE.w) * step(vE.z, .002)));      /* no street dust on a lobby's floor behind glass */ alb *= .95 + .10 * big;
         rough = (IS(SASHM) ? .50 : .46) + .26 * (q.rgh - .5) + .14 * sat(dirt); nk = .06;
     } else if (IS(ALUM)) { alb = base * tint; float d = q.run * steep * .35 + ramp(.45, .1, q.mot) * .25; alb *= 1. - .30 * d; rough = mr.x + .10 * (q.rgh - .5) + .16 * d + .05 * (q.mot - .5); metal = 1.; nk = .07;
         float br = ramp(.50, .36, tint.b / max(tint.r, 1e-3));      // brass out of doors: brown where nobody touches it, rubbed bright along the top of the rail where every hand slides

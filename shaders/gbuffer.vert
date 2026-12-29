@@ -235,7 +235,7 @@ void main() {
     if (trueRoom(p, mat)) gl_Position = vec4(2., 2., 2., 1.);
   #endif
   #ifndef INST
-    if ((uIn0.w > 0. || uIn1.w > 1.5) && aE.z < .002 && abs(aE.w - .25) > .01 && mat != CITYWALL && all(greaterThan(p, uIn0.xyz)) && all(lessThan(p, uIn1.xyz))) gl_Position = vec4(2., 2., 2., 1.);      // nor does a lit set shade the true rooms while they are shown
+    if ((uIn0.w > 0. || uIn1.w > 1.5) && aE.z < .002 && abs(aE.w - .25) > .01 && abs(aE.w * 255. - 254.) > .5 && mat != CITYWALL && all(greaterThan(p, uIn0.xyz)) && all(lessThan(p, uIn1.xyz))) gl_Position = vec4(2., 2., 2., 1.);      // nor does a lit set shade the true rooms while they are shown
   #endif
   #if defined(INST) && KIND == 3
     if (uCar > 0 && mat == RUBBERM && ln.z > .9 && L.z < .06) gl_Position = vec4(2., 2., 2., 1.);      // the dark patch painted on the road under a car (car.glsl) is no thing that could throw a shadow: it made a box of it
@@ -303,7 +303,7 @@ void main() {
   #endif
     bool within = uIn0.w > 0. && all(greaterThan(p, uIn0.xyz)) && all(lessThan(p, uIn1.xyz)); if (within && (mat == GLASS || mat == CURTAIN || mat == LITROOM)) gl_Position = vec4(2., 2., 2., 1.);
   #ifndef INST
-    bool shown = uIn1.w > 1.5 && all(greaterThan(p, uIn0.xyz)) && all(lessThan(p, uIn1.xyz)); if ((within || shown) && aE.z < .002 && abs(aE.w - .25) > .01 && mat != CITYWALL) gl_Position = vec4(2., 2., 2., 1.);      // what stands lit behind glass for those outside (it carries its own light, see gbuffer.frag): within, the interior stands in its place; .25 marks the underside of a building over open ground (Fairchild), which carries its light too but stands outside
+    bool shown = uIn1.w > 1.5 && all(greaterThan(p, uIn0.xyz)) && all(lessThan(p, uIn1.xyz)); if ((within || shown) && aE.z < .002 && abs(aE.w - .25) > .01 && abs(aE.w * 255. - 254.) > .5 && mat != CITYWALL) gl_Position = vec4(2., 2., 2., 1.);      // what stands lit behind glass for those outside (it carries its own light, see gbuffer.frag): within, the interior stands in its place; .25 marks the underside of a building over open ground (Fairchild), which carries its light too but stands outside; 254 what is seen beside a true room and stays (the bays beside Pupin's doors)
   #endif
 #endif
 #ifdef INST
