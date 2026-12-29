@@ -75,5 +75,6 @@ void carry(const Work& w, uint32_t who, uint8_t thing, vec3 at, float yaw) {
     gear::Draw c; c.model = CUP; c.now = {d.now.t, at + d.now.t * vec3{.075f, .155f, .008f}}; gear::Draw k; k.model = bread ? SANDWICH : FORK; if (bread) k.now = {d.now.t, at + d.now.t * vec3{-.03f, -.035f, .032f}}; else { k.now.t = {{0, 0, 1}, d.now.t.y, d.now.t.x * -1.f}; k.now.p = at + d.now.t * vec3{.075f, -.166f, .012f}; k.slid[1] = k.slidWas[1] = {0, 0, -9}; }
     gear::Draw* all[3] = {&c, &k, &d}; for (int i = 0; i < 3; i++) { all[i]->was = w.moved && length(all[i]->now.p - w.was[i].p) < .25f ? w.was[i] : all[i]->now; w.was[i] = all[i]->now; here.push_back(*all[i]); } w.moved = true;
 }
+void dark(uint32_t who) { if (const auto i = laid.find(who); i != laid.end()) for (auto& d : i->second) d.dark = true; }
 void show() { for (auto& q : laid) gear::gGear.insert(gear::gGear.end(), q.second.begin(), q.second.end()); laid.clear(); chews.clear(); }
 }

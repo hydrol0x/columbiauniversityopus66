@@ -5,7 +5,7 @@ layout(location = 11) in vec4 iP; layout(location = 12) in vec2 iS; layout(locat
 #endif
 uniform vec3 uAt; uniform float uUnit;
 #if defined(SHADOW) || defined(DEEP)
-uniform mat4 uLVP;
+uniform mat4 uLVP; uniform highp vec4 uLid; /* the tops of the room's hulls */ uniform float uLift;
 void main() {
     vec3 p = aP * uUnit;
 #ifdef THING
@@ -14,7 +14,11 @@ void main() {
 #ifdef DEEP
     if (int(aM.x + .5) == F_CLEAR) gl_Position = vec4(2., 2., 2., 1.); else gl_Position = seat(p + uAt, 0.); }      // InsideArt::depths
 #else
-    gl_Position = uLVP * vec4(p + uAt, 1.); }
+    p += uAt;
+#ifndef THING
+    if (octDec(aN * .5 + .5).z < -.7 && any(lessThan(abs(p.z + .4 - uLid), vec4(.5)))) p.z += uLift;      // a ceiling throws its shadow from a hand's breadth higher up: it is a thin sheet, and what hangs just under it (mouldings, the top of a wall) lay within the tolerance of the map and in the sun of the storey above, which has windows and no floor
+#endif
+    gl_Position = uLVP * vec4(p, 1.); }
 #endif
 #else
 uniform vec3 uDay, uLamp, uSunB; uniform vec4 uSunW0; uniform vec2 uSunW1; uniform float uSunP; uniform float uUp; uniform highp sampler2D uDim; uniform vec4 uDimA /* the endless stacks (stacks.inl): how bright the lamps of each place burn; z 0: not here */; out vec3 vP, vN, vE; out vec2 vUV; flat out vec4 vM; out vec3 vC; out vec4 vX;      // uUp: light that lying snow throws up through the windows; vM: material, its two numbers, how loose; vX: place in the thing itself, shade of its own parts

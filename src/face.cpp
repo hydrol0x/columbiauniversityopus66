@@ -9,6 +9,7 @@
 #include "load.h"
 #include "meter.h"
 #include "person.h"
+#include "switches.h"
 #include "render.h"
 bool packRead(const std::string& path, std::vector<uint8_t>& raw); void loadArray(GLuint& tex, const std::vector<std::string>& files, int size, bool bc, int kind);
 struct FaceArt { using Prog = Renderer::Prog;
@@ -234,7 +235,7 @@ void Renderer::hairDraw(int hair, int row, float z, float share, float thick) {
     bind(2, GL_TEXTURE_2D, H.places, p, "uPlaces"); glUniform3f(p.u("uLo"), H.lo.x, H.lo.y, H.lo.z); glUniform3f(p.u("uSpan"), H.span.x, H.span.y, H.span.z); glUniform3f(p.u("uShow"), 1 / thick, H.under <= 0 ? 1.f : 0.f, 0); for (auto& l : H.lines) { const float few = l.hairs < 1.5f ? 1 - .75f * smooth01(.9f, 1.9f, z) : 1;      /* what lies loose is not seen from afar: drawn a pixel wide it was a halo of fuzz */ const uint32_t n = uint32_t(float(l.n) * share * few) * (l.m - 1) * 6; if (!n) continue; glUniform3f(p.u("uGroup"), float(l.first), float(l.m), float(l.before)); glUniform1f(p.u("uThick"), l.thick); glUniform1f(p.u("uHairs"), l.hairs); glBindVertexArray(l.vao); glDrawElements(GL_TRIANGLES, GLsizei(n), GL_UNSIGNED_INT, nullptr); countHair(stats, n); }
 }
 void Renderer::drawHair(const std::function<float(const PersonDraw&)>& far) {
-    std::vector<std::pair<float, int>> who; for (int k = 0; k < folk.n; k++) { const PersonDraw& d = people[size_t(k)]; const size_t w = size_t((d.face & 127) - 1); if (d.face > 1 && d.face < 128 && !d.noHead && d.capOn != 3 && !d.shaven && w < FC.head.size() && !FC.head[w].lines.empty()) who.push_back({far(d) + (d.capOn ? 1000 : 0), k}); }      /* under a cap: only cards, and what the cap covers left out (a thousand metres: they do not count among the nearest) */ if (who.empty()) return;
+    std::vector<std::pair<float, int>> who; for (int k = 0; k < folk.n; k++) { const PersonDraw& d = people[size_t(k)]; const size_t w = size_t((d.face & 127) - 1); if (d.face > 1 && d.face < 128 && !d.noHead && d.capOn != 3 && !d.shaven && w < FC.head.size() && !FC.head[w].lines.empty()) if (const float z = far(d); z < 1e5f) who.push_back({z + (d.capOn ? 1000 : 0), k}); }      /* under a cap: only cards, and what the cap covers left out (a thousand metres: they do not count among the nearest) */ if (who.empty()) return;
     std::sort(who.begin(), who.end()); const float to = who.size() > 3 ? std::min(ONE_BY_ONE, who[3].first) : ONE_BY_ONE, all = who.size() > 2 ? std::min(ALL_OF_THEM, who[2].first) : ALL_OF_THEM; glDisable(GL_CULL_FACE);
     for (auto& [z_, k] : who) { const bool capped = z_ >= 1000; const float z = capped ? z_ - 1000 : z_; const Head& H = FC.head[size_t((people[size_t(k)].face & 127) - 1)]; const float one = capped ? 0 : 1 - smooth01(to * .77f, to, z), part = 1 - .70f * smooth01(all * .80f, all, z);      // one: how many of its hairs are there at all, by chance; part: farther off fewer are drawn, thicker by as much
         const auto both = [&](Prog& p) { FaceArt::tell(*this, p, H, k); };
@@ -244,13 +245,16 @@ void Renderer::drawHair(const std::function<float(const PersonDraw&)>& far) {
     glEnable(GL_CULL_FACE); glBindVertexArray(0);
 }
 static const float HAIR_NEAR = 1.6f, HAIR_MID = 6;      // metres, at a field of view of 55 degrees: from there on the hair is drawn in its second and third mesh
+// Is that head, with its hair, outside the picture?
+static bool headOut(const PersonDraw& d, const mat4& vp, const mat4& proj) { if (!(sw(SW_SITS) & 4)) return false; const vec3 p = personTop(d) - vec3{0, 0, .22f}; const vec4 c = vp * vec4{p.x, p.y, p.z, 1}; const float r = .62f; return c.w < -r || std::fabs(c.x) - c.w > r * std::sqrt(proj.at(0, 0) * proj.at(0, 0) + 1) || std::fabs(c.y) - c.w > r * std::sqrt(proj.at(1, 1) * proj.at(1, 1) + 1); }
 void Renderer::seeFaces(const Camera& cam) {
     bool any = false; for (auto& d : people) any |= d.face > 0; if (!any) return; if (!web) loadFaces(); const float k = std::tan(cam.fov * PI / 360) / .52f;
     int* b = skin.box; b[0] = rw; b[1] = rh; b[2] = b[3] = 0;      // where in the picture light is spread under the skin: round everybody near who has such a head
     for (auto& d : people) if (d.face > 1 && d.face < 128 && length(d.at + vec3{0, 0, 1.6f * d.height} - cam.p) < 6.5f) { bool behind = false; float q[4] = {1, 1, -1, -1}; for (int k_ = 0; k_ < 8; k_++) { const vec4 c = F.vp * vec4{d.at.x + (k_ & 1 ? .6f : -.6f), d.at.y + (k_ & 2 ? .6f : -.6f), d.at.z + (k_ & 4 ? 2.f : -.1f) * d.height, 1}; if (c.w < .05f) { behind = true; break; } q[0] = std::min(q[0], c.x / c.w); q[1] = std::min(q[1], c.y / c.w); q[2] = std::max(q[2], c.x / c.w); q[3] = std::max(q[3], c.y / c.w); }
         if (behind) q[0] = q[1] = -1, q[2] = q[3] = 1; b[0] = std::min(b[0], int((clampf(q[0], -1, 1) * .5f + .5f) * float(rw))); b[1] = std::min(b[1], int((clampf(q[1], -1, 1) * .5f + .5f) * float(rh))); b[2] = std::max(b[2], int((clampf(q[2], -1, 1) * .5f + .5f) * float(rw) + 1)); b[3] = std::max(b[3], int((clampf(q[3], -1, 1) * .5f + .5f) * float(rh) + 1)); }
     b[2] = std::min(b[2], rw); b[3] = std::min(b[3], rh); skin.near = b[2] > b[0] && b[3] > b[1];
-    drawFaces(FC.p, [&](const PersonDraw& d) { const float z = length(d.at + vec3{0, 0, 1.6f * d.height} - cam.p) * k; return (z < 2.4f ? 0 : z < 8 ? 1 : 2) + 4 * (z < HAIR_NEAR ? 0 : z < HAIR_MID ? 1 : 2); }, false);
-    drawHair([&](const PersonDraw& d) { return length(d.at + vec3{0, 0, 1.6f * d.height} - cam.p) * k; });
+    drawFaces(FC.p, [&](const PersonDraw& d) { if (headOut(d, F.vp, F.proj)) return -1; const float z = length(d.at + vec3{0, 0, 1.6f * d.height} - cam.p) * k; return (z < 2.4f ? 0 : z < 8 ? 1 : 2) + 4 * (z < HAIR_NEAR ? 0 : z < HAIR_MID ? 1 : 2); }, false);
+    drawHair([&](const PersonDraw& d) { return headOut(d, F.vp, F.proj) ? 1e6f : length(d.at + vec3{0, 0, 1.6f * d.height} - cam.p) * k; });
 }
-void Renderer::castFaces(const mat4& m, int map) { if (!FC.ok) return; glUseProgram(FC.sh.id); glUniformMatrix4fv(FC.sh.u("uLVP"), 1, 0, m.m); const vec3 eye{F.cam.x, F.cam.y, F.cam.z}; const auto range = [&](const PersonDraw& d) { const vec4 q = m * vec4{d.at.x, d.at.y, d.at.z + 1.6f, 1}; return std::fabs(q.x) > 1.05f || std::fabs(q.y) > 1.05f ? -1 : map || length(d.at - eye) > 8 ? 10 : 5; };      /* only who stands in this part of the map */ drawFaces(FC.sh, range, true); if (FC.strand) { glUseProgram(FC.hs.id); glUniformMatrix4fv(FC.hs.u("uLVP"), 1, 0, m.m); drawFaces(FC.hs, range, true); } }
+bool oldShade(const PersonDraw& d, int map);      // person.cpp: the body's old head throws the shadow
+void Renderer::castFaces(const mat4& m, int map) { if (!FC.ok) return; glUseProgram(FC.sh.id); glUniformMatrix4fv(FC.sh.u("uLVP"), 1, 0, m.m); const vec3 eye{F.cam.x, F.cam.y, F.cam.z}; const auto range = [&](const PersonDraw& d) { if ((d.dark && sw(SW_SITS) & 1) || oldShade(d, map)) return -1; const vec4 q = m * vec4{d.at.x, d.at.y, d.at.z + 1.6f, 1}; return std::fabs(q.x) > 1.05f || std::fabs(q.y) > 1.05f ? -1 : map || length(d.at - eye) > 8 ? 10 : 5; };      /* only who stands in this part of the map */ drawFaces(FC.sh, range, true); if (FC.strand) { glUseProgram(FC.hs.id); glUniformMatrix4fv(FC.hs.u("uLVP"), 1, 0, m.m); drawFaces(FC.hs, range, true); } }

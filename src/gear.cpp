@@ -1,4 +1,6 @@
 #include "gear.h"
+#include "switches.h"
+#include <algorithm>
 #include "gl.h"
 #include "meter.h"
 #include "render.h"
@@ -37,24 +39,34 @@ void Kit::plate(const std::vector<vec2>& o, float z0, float z1, float b) {
     for (size_t k = 0; k < n; k++) { const vec2 p = o[k], q = o[(k + 1) % n], pi = in(p), qi = in(q); quad({p.x, p.y, z0 + b}, {q.x, q.y, z0 + b}, {q.x, q.y, z1 - b}, {p.x, p.y, z1 - b}); if (b > 0) { quad({p.x, p.y, z1 - b}, {q.x, q.y, z1 - b}, {qi.x, qi.y, z1}, {pi.x, pi.y, z1}); quad({pi.x, pi.y, z0}, {qi.x, qi.y, z0}, {q.x, q.y, z0 + b}, {p.x, p.y, z0 + b}); } const vec3 up{0, 0, 1}, dn{0, 0, -1}; tri({m.x, m.y, z1}, {pi.x, pi.y, z1}, {qi.x, qi.y, z1}, up, up, up); tri({m.x, m.y, z0}, {qi.x, qi.y, z0}, {pi.x, pi.y, z0}, dn, dn, dn); }
 }
 // ---- drawing -------------------------------------------------------------------------
-namespace { struct Made { std::function<void(Kit&)> build; int first = 0, count = 0; float r = 0; bool done = false; }; std::vector<Made>& all() { static std::vector<Made> a; return a; } struct { Renderer* R = nullptr; GearArt::Prog p, sh; GLuint vao = 0, buf = 0; int n = 0; std::vector<Kit::Corner> v; } G; }
+namespace { struct Made { std::function<void(Kit&)> build; int first = 0, count = 0; float r = 0; bool done = false; }; std::vector<Made>& all() { static std::vector<Made> a; return a; } struct { Renderer* R = nullptr; GearArt::Prog p, sh, many, manySh; GLuint vao = 0, buf = 0, vaos = 0 /* with a row for each thing */, rows = 0; int n = 0; std::vector<Kit::Corner> v; } G; }
 int model(std::function<void(Kit&)> b) { all().push_back({std::move(b), 0, 0, 0, false}); return int(all().size()) - 1; }
-void load(Renderer& r) { G.R = &r; }
+void load(Renderer& r) { G.R = &r; if (!G.p.id) { G.p = GearArt::build(*G.R, ""); G.sh = GearArt::build(*G.R, "#define SHADOW\n"); G.many = GearArt::build(*G.R, "#define MANY\n"); G.manySh = GearArt::build(*G.R, "#define SHADOW\n#define MANY\n"); } }      // the programs with the others before the door: the first tray seen must not wait for them
 static bool ready(Made& m) {
-    if (m.done) return true; if (!G.R) return false; if (!G.vao) { G.p = GearArt::build(*G.R, ""); G.sh = GearArt::build(*G.R, "#define SHADOW\n"); glGenVertexArrays(1, &G.vao); glGenBuffers(1, &G.buf); }
-    Kit k; m.build(k); m.first = int(G.v.size()); m.count = int(k.v.size()); for (auto& c : k.v) m.r = std::max(m.r, length(c.p)); G.v.insert(G.v.end(), k.v.begin(), k.v.end()); glBindVertexArray(G.vao); glBindBuffer(GL_ARRAY_BUFFER, G.buf); glBufferData(GL_ARRAY_BUFFER, GLsizeiptr(G.v.size() * sizeof(Kit::Corner)), G.v.data(), GL_STATIC_DRAW); const int S = sizeof(Kit::Corner), n[4] = {3, 3, 3, 4}; size_t o = 0; for (GLuint a = 0; a < 4; a++) { glEnableVertexAttribArray(a); glVertexAttribPointer(a, n[a], GL_FLOAT, 0, S, (void*)o); o += size_t(n[a]) * 4; } glBindVertexArray(0); return m.done = true;
+    if (m.done) return true; if (!G.R) return false; if (!G.vao) { glGenVertexArrays(1, &G.vaos); glGenBuffers(1, &G.rows); glGenVertexArrays(1, &G.vao); glGenBuffers(1, &G.buf); }
+    Kit k; m.build(k); m.first = int(G.v.size()); m.count = int(k.v.size()); for (auto& c : k.v) m.r = std::max(m.r, length(c.p)); G.v.insert(G.v.end(), k.v.begin(), k.v.end()); glBindBuffer(GL_ARRAY_BUFFER, G.buf); glBufferData(GL_ARRAY_BUFFER, GLsizeiptr(G.v.size() * sizeof(Kit::Corner)), G.v.data(), GL_STATIC_DRAW); const int S = sizeof(Kit::Corner), n[4] = {3, 3, 3, 4}; for (GLuint v : {G.vao, G.vaos}) { glBindVertexArray(v); glBindBuffer(GL_ARRAY_BUFFER, G.buf); size_t o = 0; for (GLuint a = 0; a < 4; a++) { glEnableVertexAttribArray(a); glVertexAttribPointer(a, n[a], GL_FLOAT, 0, S, (void*)o); o += size_t(n[a]) * 4; } } for (GLuint a = 4; a < 11; a++) glEnableVertexAttribArray(a), glVertexAttribDivisor(a, 1); glBindVertexArray(0); return m.done = true;
 }
 void send(Renderer&) { G.n = int(gGear.size()); for (auto& d : gGear) ready(all()[size_t(d.model)]); }
 static void draw(GearArt::Prog& p, const Draw& d) {
     float m[60][4]; for (int w = 0; w < 2; w++) for (int k = 0; k < PARTS; k++) { const Frame& f = w ? d.was : d.now; const Turn& q = w ? d.partWas[k] : d.part[k]; const Turn t = k ? f.t * q : f.t; const vec3 o = k ? f.p + f.t * (d.pivot[k] - q * d.pivot[k] + (w ? d.slidWas[k] : d.slid[k])) : f.p; float (*r)[4] = &m[w * 30 + k * 3]; const float a[3][4] = {{t.x.x, t.y.x, t.z.x, o.x}, {t.x.y, t.y.y, t.z.y, o.y}, {t.x.z, t.y.z, t.z.z, o.z}}; memcpy(r, a, sizeof a); }
     const Made& M = all()[size_t(d.model)]; glUniform4fv(p.u("uM"), 60, m[0]); glUniform2f(p.u("uSpin"), d.spin, d.glow); glDrawArrays(GL_TRIANGLES, M.first, M.count); gMeter.draws++; gMeter.tris += M.count / 3;
 }
-void see(Renderer& R, const Camera& cam, const vec4 pl[6]) {
-    if (!G.n) return; bool any = false; for (int k = 0; k < G.n; k++) { const Draw& d = gGear[size_t(k)]; const float r = all()[size_t(d.model)].r; bool out = length(d.now.p - cam.p) > r * 900; for (int q = 0; q < 6; q++) out |= pl[q].x * d.now.p.x + pl[q].y * d.now.p.y + pl[q].z * d.now.p.z + pl[q].w < -r * length(vec3{pl[q].x, pl[q].y, pl[q].z}); if (out) continue; if (!any) { any = true; glUseProgram(G.p.id); glBindVertexArray(G.vao); glDisable(GL_CULL_FACE); } draw(G.p, d); R.stats[1]++; }
-    if (any) { glBindVertexArray(0); glEnable(GL_CULL_FACE); }
+// Cups, books and forks have no part that turns: all of one kind go in one draw. What has some, a drone or a washer, goes by itself as before
+static bool whole(const Draw& d) { const auto still = [](const Turn& t) { return t.x.x == 1 && t.y.y == 1 && t.z.z == 1; }; const auto stays = [](vec3 q) { return q.x == 0 && q.y == 0 && q.z == 0; }; for (int k = 1; k < PARTS; k++) if (!still(d.part[k]) || !still(d.partWas[k]) || !stays(d.slid[k]) || !stays(d.slidWas[k])) return false; return true; }
+static int drawAll(std::vector<int>& of, GearArt::Prog& one, GearArt::Prog& many, const mat4* light) {
+    if (of.empty()) return 0; int draws = 0; const auto cut = std::stable_partition(of.begin(), of.end(), [](int k) { return sw(SW_SITS) & 2 && whole(gGear[size_t(k)]); }); std::stable_sort(of.begin(), cut, [](int a, int b) { return gGear[size_t(a)].model < gGear[size_t(b)].model; }); const size_t n = size_t(cut - of.begin()); glDisable(GL_CULL_FACE);
+    if (n) { static std::vector<float> row; row.clear(); for (size_t i = 0; i < n; i++) { const Draw& d = gGear[size_t(of[i])]; for (const Frame* f : {&d.now, &d.was}) for (int a = 0; a < 3; a++) { const auto at = [a](vec3 q) { return a == 0 ? q.x : a == 1 ? q.y : q.z; }; row.insert(row.end(), {at(f->t.x), at(f->t.y), at(f->t.z), at(f->p)}); } row.insert(row.end(), {d.spin, d.glow}); }
+        glUseProgram(many.id); if (light) glUniformMatrix4fv(many.u("uLVP"), 1, 0, light->m); glBindVertexArray(G.vaos); glBindBuffer(GL_ARRAY_BUFFER, G.rows); glBufferData(GL_ARRAY_BUFFER, GLsizeiptr(row.size() * 4), row.data(), GL_STREAM_DRAW);
+        for (size_t i = 0; i < n;) { size_t e = i; const int m = gGear[size_t(of[i])].model; while (e < n && gGear[size_t(of[e])].model == m) e++; for (GLuint a = 0; a < 7; a++) glVertexAttribPointer(4 + a, a < 6 ? 4 : 2, GL_FLOAT, 0, 26 * 4, (void*)((i * 26 + a * 4) * 4)); const Made& M = all()[size_t(m)]; glDrawArraysInstanced(GL_TRIANGLES, M.first, M.count, GLsizei(e - i)); gMeter.draws++; gMeter.tris += M.count / 3 * long(e - i); draws++; i = e; } }
+    if (n < of.size()) { glUseProgram(one.id); if (light) glUniformMatrix4fv(one.u("uLVP"), 1, 0, light->m); glBindVertexArray(G.vao); for (size_t i = n; i < of.size(); i++) draw(one, gGear[size_t(of[i])]), draws++; }
+    glBindVertexArray(0); glEnable(GL_CULL_FACE); return draws;
 }
-void cast(Renderer&, const mat4& m, int map) {
-    if (!G.n || map > 1) return; bool any = false; for (int k = 0; k < G.n; k++) { const Draw& d = gGear[size_t(k)]; const vec4 q = m * vec4{d.now.p.x, d.now.p.y, d.now.p.z, 1}; if (std::fabs(q.x) > 1.05f || std::fabs(q.y) > 1.05f) continue; if (!any) { any = true; glUseProgram(G.sh.id); glUniformMatrix4fv(G.sh.u("uLVP"), 1, 0, m.m); glBindVertexArray(G.vao); glDisable(GL_CULL_FACE); } draw(G.sh, d); }
-    if (any) { glBindVertexArray(0); glEnable(GL_CULL_FACE); }
+void see(Renderer& R, const Camera& cam, const vec4 pl[6]) {
+    if (!G.n) return; static std::vector<int> of; of.clear(); const float seen = sw(SW_SITS) & 16 ? 420 : 900; for (int k = 0; k < G.n; k++) { const Draw& d = gGear[size_t(k)]; const float r = all()[size_t(d.model)].r; bool out = length(d.now.p - cam.p) > r * seen * .55f / std::tan(cam.fov * PI / 360); for (int q = 0; q < 6; q++) out |= pl[q].x * d.now.p.x + pl[q].y * d.now.p.y + pl[q].z * d.now.p.z + pl[q].w < -r * length(vec3{pl[q].x, pl[q].y, pl[q].z}); if (!out) of.push_back(k); }
+    R.stats[1] += drawAll(of, G.p, G.many, nullptr);
+}
+void cast(Renderer& R, const mat4& m, int map) {
+    if (!G.n || map > 1) return; static std::vector<int> of; of.clear(); for (int k = 0; k < G.n; k++) { const Draw& d = gGear[size_t(k)]; const vec4 q = m * vec4{d.now.p.x, d.now.p.y, d.now.p.z, 1}; if (std::fabs(q.x) > 1.05f || std::fabs(q.y) > 1.05f || (d.dark && sw(SW_SITS) & 1)) continue; of.push_back(k); }
+    R.stats[1] += drawAll(of, G.sh, G.manySh, &m);
 }
 }

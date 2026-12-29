@@ -21,7 +21,7 @@ struct Kit {      // metres
     void plate(const std::vector<vec2>& outline, float z0, float z1, float bevel = 0);      // a star-shaped outline round its middle, anticlockwise
 };
 int model(std::function<void(Kit&)> build);      // the number of the thing; built when it is first shown
-struct Draw { int model; Frame now, was; Turn part[PARTS]; vec3 pivot[PARTS] = {}; Turn partWas[PARTS]; vec3 slid[PARTS] = {}, slidWas[PARTS] = {}; float spin = 0 /* 0 blades stand, 1 they are a disc */, glow = 0; };      // part 0 is the body and does not turn; the others turn about their pivot and slide
+struct Draw { int model; Frame now, was; Turn part[PARTS]; vec3 pivot[PARTS] = {}; Turn partWas[PARTS]; vec3 slid[PARTS] = {}, slidWas[PARTS] = {}; float spin = 0 /* 0 blades stand, 1 they are a disc */, glow = 0; bool dark = false /* stands where no sun comes in: throws no shadow */; };      // part 0 is the body and does not turn; the others turn about their pivot and slide
 extern std::vector<Draw> gGear;      // who is there in this picture; emptied by whoever fills it
 bool line(const std::string& l, const std::function<float(float, float)>& ground);      // "gear drone x y z yaw pitch roll spin" in lists of --shots, degrees, z under 10 over the ground; "gear" alone: away with them
 void load(Renderer& r); void send(Renderer& r); void see(Renderer& r, const Camera& c, const vec4 pl[6]); void cast(Renderer& r, const mat4& m, int map);      // called by the renderer

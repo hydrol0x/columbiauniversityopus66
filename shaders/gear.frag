@@ -1,4 +1,11 @@
-in vec3 vB; flat in float vKind; uniform vec2 uSpin;      // blades 0 stand .. 1 a disc; the lamps
+in vec3 vB; flat in float vKind;
+#ifdef MANY
+flat in vec2 vSpin;
+#define uSpin vSpin
+#else
+uniform vec2 uSpin;
+#endif
+      // blades 0 stand .. 1 a disc; the lamps
 float sh(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); } float sn(vec2 p) { vec2 i = floor(p), f = p - i; f = f * f * (3. - 2. * f); return mix(mix(sh(i), sh(i + vec2(1., 0.)), f.x), mix(sh(i + vec2(0., 1.)), sh(i + vec2(1.)), f.x), f.y); }
 float water(int k) {      // how much of it is water: the fan of the pressure washer in streaks that run, the spray where it lands
     if (k == 6) { float d = max(vB.x, .004), a = vB.y / d / .22, t = TIME; float s = sn(vec2(a * 34., d * 3.4 - t * 27.)) * .6 + sn(vec2(a * 90., d * 8. - t * 60.)) * .4; return uSpin.x * smoothstep(1.02, .90, abs(a)) * (.75 * exp(-d * 5.) + (.34 * exp(-d * .55) + .02) * smoothstep(.30, .85, s) + .10 * smoothstep(.86, 1., abs(a))); }
