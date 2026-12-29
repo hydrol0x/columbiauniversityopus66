@@ -1,11 +1,12 @@
 # Vehicles: cabs one can see into, bodies with edges
 
-Left today, right with `car.patch` (shaders/car.glsl only). Not built in yet. Names under the pictures: d day, w wet, n night, the number is the distance in metres.
+Left before, right after 15c6d18ec (shaders/car.glsl only). Names under the pictures: d day, w wet, n night, the number is the distance in metres.
 
 - `vans.jpg`, `buses.jpg`: 3 m. `8m.jpg`: 8 m, of a state shortly before the last one (vans and trucks differ from it only in what is seen through the far side windows).
+- `bumpers.jpg`: the last state, in which the edge of the bumpers runs down in a curve towards the wheels.
 - Drawn natively at 960 x 640 without the pictures of windows in mirrored fronts. Not looked at in a browser, cost not measured.
 
-What the patch does:
+What it does:
 
 1. The cabin behind the panes got a tenth of the daylight and by night nothing. It now gets the light of the street, less towards the back, by night that of the lamps; where somebody drives, the instruments shine faintly.
 2. The wall behind the seats of vans and trucks had no colour set at all. It has one now, ribbed.
