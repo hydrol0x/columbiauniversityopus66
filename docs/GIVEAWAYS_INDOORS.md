@@ -43,6 +43,11 @@ The first ten, three cut-outs each, top to bottom: [indoors_ten.jpg](img/giveawa
 - **Gates of East Campus:** their panes were of `GLOBE`, the stuff of lamps; clear glass now.
 - Uris, Butler 209, parquet and panels keep their tone within 3 %. Looked at and left: the chapel's brick, Fayerweather's tiles. Not mended: rails of the panelling in Teachers College have their grain aslant (their texture coordinates, not the wood).
 
+Windows seen from outside, from the list of the day-cycle session: [before and after](img/giveaways/windows.jpg).
+
+- **Drips like chalk** (`trails` in `shaders/grime.glsl`), on every pane with dirt on it, wet or dry: a dried trail had a white core and a bead at its foot. Now two faint edges of dust, and a third fewer of them; the crusts on grubby windows are half as strong. The water that runs down in rain is `rainOn` and as it was.
+- **Half cream, half black:** the two old windows behind Pupin's glass porch were two plates; they have the sash and shade of the rest of the front.
+
 ## The pictures
 
 | | Where | Light | Tier | What was named, most first |
