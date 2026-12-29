@@ -82,7 +82,7 @@ A real graphics card; a real Windows PC; a Mac; Safari; a telephone or tablet in
 
 - In Butler and Kent three in four of the chairs with things before them seat one wrongly, on the back or the table top; E gets one up again. Live has the same rule for walls.
 - The letters are made a second time when they are first drawn: 1.9 s, once, soon after entering (the light's session, on the Direct3D path).
-- People in rooms by day are lit as on the live page: brighter than their chairs.
+- People in rooms by day are lit as on the live page: brighter than their chairs (`docs/img/people_lit_butler209.jpg`: on the left with the commit that was taken out, 49c3a3b13, on the right without; other clothes, the same place and hour).
 - One fingertip through the trousers of body 5, hands in pockets.
 - A white rim round branches for about a second when the sky changes quickly.
 
