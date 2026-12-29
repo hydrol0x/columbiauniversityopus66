@@ -31,10 +31,12 @@ def matte(im,m,w,p,no,oval,ins):
     for it in range(4):
         D=F-B; n2=(D**2).sum(2); t=((g-B)*D).sum(2)/np.maximum(n2,1e-4); off=np.sqrt(((g-B-D*np.clip(t,0,1)[...,None])**2).sum(2)); sure=np.clip((np.sqrt(n2)-.06)/.14,0,1)*np.clip(1.4-off/np.maximum(np.sqrt(n2),.05)*1.6,0,1)
         a=np.clip(t*1.12-.06,0,1); lid=np.clip(1.25*m+.75*(1-no),0,1); a=np.minimum(a,np.maximum(lid,0))*sure+m*(1-sure); a=np.where(inn>0,1,np.where(out>0,0,a)); f=(a>.93)&(d(inn,(2+3*it)*px)>0); b=(a<.05); F,_=push(g,np.maximum(inn,f).astype('f4'),ss); B,_=push(g,np.maximum(out,b).astype('f4'),ss)
+    skin=np.clip(G(no,4*px)*1.6-.2,0,1); a=a*(1-skin)+np.clip((a-.30)/.65,0,1)*skin      # over skin rather a little too little than a haze
+    open_=(inn+out<.5)&(near>0); trust=float((sure[open_].mean() if open_.sum()>50 else 0)*np.clip(1.25-((m>.15)&(m<.85)&(near>0)).sum()/max(1,(m>.5).sum()),.3,1)); matte.trust=trust      # how far to trust it, 0 to 1: how much of the edge was told by its colours, and how undecided the net was
     return a.astype('f4'),F,B,inn,out
 def alone(im,a,F,B):      # the hair's own colour where something shines through
     g=im; c=(g-B*(1-a)[...,None])/np.maximum(a,.15)[...,None]; k=np.clip((a-.25)/.5,0,1)[...,None]; c=lin(np.clip(c*k+F*(1-k),0,1)); Y=np.array([.2126,.7152,.0722]); l=np.maximum(c@Y,2e-4)[...,None]; f=lin(np.clip(F,0,1)); f=f/np.maximum(f@Y,2e-4)[...,None]
-    own=(c*(a>.97)[...,None]).sum((0,1)); own=own/(own@Y); dark=np.median(l[a>.97]); e=np.clip((a-.80)/.19,0,1)[...,None]; h=c/l*e+f*(1-e)      # at the edge the hue of the sure hair beside it: no skin, no leaves
+    own=(c*(a>.97)[...,None]).sum((0,1)); own=own/(own@Y); dark=np.median(l[a>.97]); e=np.clip((a-.80)/.19,0,1)[...,None]; h=c/l*e+f*(1-e); q=np.clip((l/dark-.2)/.55,0,1); q=q*q*(3-2*q); h=h*q+own/(own@Y)*(1-q)      # at the edge the hue of the sure hair beside it: no skin, no leaves
     warm=np.array([np.exp(.24),1,np.exp(-.2)]); warm/=warm@Y; rg=np.log(max(own[0],1e-4)/max(own[1],1e-4)); b=np.clip((.045-dark)/.03,0,1)*np.clip((.45-rg)/.1,0,1); h=h*(1-.85*b)+warm*.85*b      # black hair mirrors the sky: its own colour is a very dark brown
     return np.clip(srgb(h*l),0,1)
 def unlit(c,a,w,part=.65):
@@ -49,7 +51,7 @@ if __name__=='__main__':
     if sys.argv[1]=='measure': rd=lambda f:cv2.imread(f)[...,2::-1].astype('f4')/255; X=[float(v) for v in sys.argv[4:7]]; print('hair / forehead, 25 50 75 %:',np.round(drawn(rd(sys.argv[2]),rd(sys.argv[3]),X[:2],X[2]),3)); sys.exit()
     put_=sys.argv[1]=='files'; R=[]
     for n in sys.argv[3 if put_ else 2:]:
-        im,m,p,w,no,oval,ins=load(n); a,F,B,inn,out=matte(im,m,w,p,no,oval,ins); print(n,'photograph, hair / forehead',np.round(measure(im,a,p,w),3)); c=alone(im,a,F,B); u=unlit(c,a,w); N=len(im)
+        im,m,p,w,no,oval,ins=load(n); a,F,B,inn,out=matte(im,m,w,p,no,oval,ins); print(n,'photograph, hair / forehead',np.round(measure(im,a,p,w),3),'trust %.2f'%matte.trust); c=alone(im,a,F,B); u=unlit(c,a,w); N=len(im)
         if put_: name=n.split('/')[-1].split('.')[0]; [cv2.imwrite(f'{sys.argv[2]}/{name}_{k}.png',(np.dstack([v[...,::-1],a])*255+.5).astype('u1')) for k,v in (('seen',c),('even',u))]; continue
         ce=(p.min(0)+p.max(0))/2; h=w*1.05; x0=int(max(0,ce[0]-h)); y0=int(max(0,ce[1]-h*1.15)); s=slice(y0,int(min(N,y0+2.1*h))),slice(x0,int(min(N,x0+2*h))); t=lambda x:np.dstack([x]*3) if x.ndim==2 else x
         R.append(np.hstack([cv2.resize(np.clip(t(x)[s],0,1).astype('f4'),(460,483),interpolation=cv2.INTER_AREA) for x in (im,m,a,on(c,a,[.5]*3),on(c,a,[1,1,1]),on(u,a,[.5]*3))]))
