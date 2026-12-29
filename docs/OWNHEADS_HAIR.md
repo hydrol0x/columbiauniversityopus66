@@ -45,7 +45,42 @@ Long black hair (Hair Style 00), all hair above the brows against the forehead, 
 
 Strands that cross a bare forehead from temple to temple, and strands that stand off alone in an arch over the crown, are dropped (`grow.cpp`).
 
-## Hair from 4 m on
+## Trial, switched off: the photograph's own hair for the front
+
+`FRONT` in `grow.cpp` and in `strand.frag`, both off. A grid in the frame of the photograph is lifted onto the volume of the hair (`Seen::lift`); hair seen past a cheek is set behind it. On it lies the picture of the hair with a soft matte (guided filter on the net's mask), its wide light evened, dark places in the hue of the strands. The slope of each corner is the way to the photograph's camera: the shader shows the picture whole within 25 degrees of it and lets it go into the strands by 50, so nothing smears and there is no edge. It borrows the place of the beard in the file (form 1), so people with a beard go without. 53 to 71 KB a head, about a second of making, 2,200 corners. Better: short dark hair, fringes, two colours; hardly: locs; not yet: the edge of the cheek 20 to 30 degrees aside (where the hair turns away beside a face the picture already gives way, that made it smaller, not good). The matte of `tools/ownhead/matte.py` (page) is cleaner at the cheek than the one here.
+
+**Blind, 29 December: it loses.** Twelve people without beards, strands against strands with the photograph's hair (last state: sheet under the outermost strands, ending above the shoulders, its edge breaking up along the photograph's own strands), straight on and 27 degrees round, 1.2 and 2.4 m, two viewers with X and Y swapped, two control pairs each, all four seen as the same. More like the person: strands 19, photograph 4, same 1; more like a real person: 22 to 2. Alone (two viewers, 12 heads each way): same person 5.96 against 5.92, hair 5.6 against 5.0, real 3.9 against 3.2. It won with a smooth bob alone (Sx 41). Why it loses: a smooth cap or curtain with a cut edge at the cheek, scraps above the head, and hair that is another from the front than from the side; on dark hair the edge at the cheek is still a screen of dots. Stays off.
+
+What the viewers named with strands: flat strips that cross each other on the crown, a band along the hairline like a headband, bare temples with grey specks, ribbons too thick, black hair without strands.
+
+## The crown: one flow
+
+Strips lay across each other on the crown, and along the forehead they ran sideways like a headband. Three causes: strands traced one by one from the photograph and strands grown by rule each had a way of its own; the dark edge of a fringe and the band of gloss were read as strands; and what met the forehead slid round it, also where the photograph shows a fringe that ends there. Now, for **straight long hair seen from in front** (less than 25 degrees round; hair with a slight swing only if it has a fringe), `Flow` in `grow.cpp` takes one field of directions over the top of the head out of the photograph (light wider than 2 mm taken out, 6 mm at the edge left out, the rule as a weak guide) and
+
+- all strands above the brows grow along it, each with the colour of its place; traced ones stay below, as curtains;
+- a fringe is found where strands meet the hair's edge at a steep angle and the edge lies on the forehead; it is grown from its edge upwards, evenly, and other strands end there;
+- where the flow runs apart one more strand is laid through every place that has too few.
+
+Waves, curls and heads seen from the side keep their old way, to the byte: blind, waves lost 1 to 5 by it and the side view 0 to 2, straight hair and fringes won 8 to 0.
+
+## Temples, and the crown from behind
+
+- **Temples** of short hair. Two rules for looking along the side of a head (`trim`, and sliding a strand back to where hair grows) also took away hair that the photograph shows squarely before a temple; what is seen there now lies there, and one strand follows one rule. The shade that `roots()` paints under hair was lighter than the skin for fair hair, as grey specks; at the temples and the forehead no shade is lighter than what it falls on.
+- **From behind** all strands of long smooth hair burst from one point like a tied knot. 300 strands now run over the crown side by side, begun here and there up to 6 cm ahead of the whorl, 8 to 16 cm long, instead of a fan of 150.
+- **Corners where a lock bends** (`bends`, range 0, straight hair): the same number, but close over the crown and on the shoulders and wide apart where it hangs. Evenly spaced each lock was a bent wire.
+
+Blind, twelve heads not tuned on, two viewers: temples 10 to 2, from behind 9 to 0 and 3 the same; four of four control pairs seen as the same. Files 3.5 KB larger on average, corners unchanged.
+
+## Beards from 4 m on, and short curly ones
+
+- **Black clumps from 4 to 8 m** (middle version, and nearer for everybody but the three nearest). One card stood for some forty short hairs and covered all the skin they leave free. Cards for hairs under 2.4 cm now carry how much they cover (`Free::deep`, `headgrow.cpp`), and `strand.frag` lets the skin through. In the light copy the number travels in the byte that says shell or card: older readers take all of them for cards. Light copies made before keep their clumps until they are made anew.
+- **Gone from 8 m on** (far version): every grown beard on a head with hair, and on a bald one. `farRow` in `ownhead.cpp` sent beards to a second picture that is only there when hair and beard do not share the picture of strands; each corner says itself which it is (`more`).
+- **Short curly beards** (hair of coils, locs or braids, and less than 4 cm below the chin) were cords of up to 3 cm. The mass is now in the skin's picture, small dark curls over a grained ground; on it stand single hairs, each a little hook of a millimetre, and off the chin a few cards of curls. Tuned on one man alone (Hair Style 28), for there is no second one with coils and a beard among the 163; tried by force on four others. Longer ones stay strands: as curls they were bits in the air.
+
+Blind, ten bearded people at 2, 4, 6 and 10 m, two viewers: like the photograph 20 to 0, like a real beard 20 to 0, the same man's beard over all distances 20 to 0; four of four control pairs the same. Still wrong: the tip of a long grey beard is dark from 4 m on, a short beard is a little darker at 4 m than at 2, cheeks and jaw have less stubble than the photograph.
+
+## Length, and hair from 4 m on
 
 - **The middle version** (from 4 m on, and in a browser for everybody but the three nearest): the straight line between two corners of a lock cut through the skull by up to 5 mm, and hair combed flat was bald there. Corners on the skull are lifted by what the line sinks (`headgrow.cpp`). A group ends where its long strands end (the lowest sixth), not at their middle.
 - **The far version** (from 8 m on) ran out into a haze at the collar, for its few broad sheets were cut to the very tips of the strands' picture. They now end higher up in it (.44 to .68, each at a place of its own) and widen towards the ends, waved hair by .8, instead of tapering. Corners the same.
+- **Length.** The maker sees a frame round the head that stops at some 1.38 m, so everybody's long hair ended a hand below the shoulder. Smooth and waved hair that leaves the picture at its lower edge now goes on by 12.5 cm, half of the strands all the way, the others less; curls do not. Whoever has the whole photograph can say where the hair really ends: `own_ends(below)`, before step 4, how far below the chin in heights from the chin to point 9 of the forehead; 0 when it is not known or leaves the photograph too. The page does not call it yet.
