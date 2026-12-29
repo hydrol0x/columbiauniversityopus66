@@ -24,6 +24,7 @@ def shirts(names):
         for n in names:
             d, t = P[n]['r'][0]; _, same = np.unique(np.round(d['p'].astype(float), 4), axis=0, return_inverse=True); same = same.ravel(); g = coo_matrix((np.ones(2 * len(t)), (np.r_[same[t[:, 0]], same[t[:, 1]]], np.r_[same[t[:, 1]], same[t[:, 2]]])), (same.max() + 1,) * 2); lab = connected_components(g, False)[1][same[t[:, 0]]]; t = t[lab == np.bincount(lab).argmax()] if n[:3] == 'top' else t      # the shirt alone: no strings
             p = mend.cloud(d['p'].astype(float), t, 500000)[0]; p = p[(p > LO + CELL).all(1) & (p < HI - CELL).all(1)]; i = np.round((p - LO) / CELL).astype(int); one = np.zeros_like(full); one[i[:, 2], i[:, 1], i[:, 0]] = True; full |= np.stack([binary_fill_holes(f) for f in binary_closing(one, iterations=2)])
+    disc = np.hypot(*np.mgrid[-9:10, -9:10]) <= 9.2; full |= np.stack([binary_closing(np.pad(f, 12), disc)[12:-12, 12:-12] for f in full])      # cloth spans what is between arm and side
     return gaussian_filter((edt(~full) - edt(full)) * CELL + CELL / 2, 1.2)
 
 def skin(at, n):
@@ -88,7 +89,7 @@ def rest(P, order, B):
 def beneath(P, order):
     """what the last turn covers keeps below it: places of the reckoning lie farther apart than the cloth is thick, and here and there it came through"""
     for _ in range(3):
-        N = facing(P); N *= np.sign((N * (P - [-.03, 0, 1.50])).sum(2).mean()); top = order > 8.6; o, n = P[top].reshape(-1, 3), N[top].reshape(-1, 3); q = P[order < 8.1]; i = cKDTree(o).query(q, workers=-1)[1]; h = ((q - o[i]) * n[i]).sum(2); aside = np.linalg.norm(q - o[i] - n[i] * h[..., None], axis=2); push = np.maximum(h + .005, 0) * np.where(np.arange(NV)[None] < 6, smooth(.007, .003, aside), smooth(.018, .008, aside)) * (h < .06); push = np.maximum(gaussian_filter(push, 2.2), push); push = gaussian_filter(push, 1.); P[order < 8.1] = q - n[i] * push[..., None]
+        N = facing(P); N *= np.sign((N * (P - [-.03, 0, 1.50])).sum(2).mean()); top = order > 8.6; o, n = P[top].reshape(-1, 3), N[top].reshape(-1, 3); q = P[order < 8.1]; i = cKDTree(o).query(q, workers=-1)[1]; h = ((q - o[i]) * n[i]).sum(2); aside = np.linalg.norm(q - o[i] - n[i] * h[..., None], axis=2); push = np.maximum(h + .005, 0) * np.where(np.arange(NV)[None] < 6, smooth(.007, .003, aside), smooth(.018, .008, aside)) * (h < .06); push = np.maximum(gaussian_filter(push, 2.2), push); push = gaussian_filter(push, 1.); push *= 1 - smooth(1.500, 1.530, q[..., 2]) * smooth(11, 4, np.arange(NV))[None]; P[order < 8.1] = q - n[i] * push[..., None]
     return P
 def facing(P): return unit(np.cross(np.gradient(P, axis=0), np.gradient(P, axis=1)))
 def finer(P, k): a = np.arange(0, NU - 1 + 1e-6, 1 / k); b = np.arange(0, NV - 1 + 1e-6, 1 / k); A, C = np.meshgrid(a, b, indexing='ij'); return np.stack([map_coordinates(P[..., c], [A, C], order=1) for c in range(3)], -1)
@@ -112,7 +113,7 @@ def sheet(P, N, sky, vis, L, B, order):
     d['x'][..., 0] = 7; d['x'][..., 1] = np.round(np.clip(.12 + .95 * ao, 0, 1) * 255); d['x'][..., 2] = np.round(255 * smooth(1.56, 1.51, z)); d['x'][..., 3] = np.round(255 * under)      # how much it lies on shoulders and chest; the band below
     j = np.arange(q.shape[0] * q.shape[1]).reshape(q.shape[:2]); keep = v[:-1, :-1] | v[1:, :-1] | v[:-1, 1:] | v[1:, 1:]; keep[:, 1:2] &= m == 0; I = np.stack([j[:-1, :-1], j[1:, :-1], j[1:, 1:], j[:-1, :-1], j[1:, 1:], j[:-1, 1:]], 2)[keep].reshape(-1, 3); used, I = np.unique(I, return_inverse=True); return d.reshape(-1)[used], I.reshape(-1, 3)
 
-RANGES = (157, 40), (112, 29), (42, 12)
+RANGES = (157, 40), (98, 26), (36, 11)
 def write(at, n, shirt, tmp):
     B = Body(at, n, shirt[0]); raw = [struct.pack('<4sI', b'SCRF', 3)]; many = []
     for way in range(3):
