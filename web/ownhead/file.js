@@ -115,6 +115,13 @@ export function pointsOf(raw) { const n = raw[0] | raw[1] << 8, T = raw[2] | raw
 const colours = (raw, f) => { const n = raw[0] | raw[1] << 8, T = raw[2] | raw[3] << 8; for (let c = 0, o = 4 + n * 5 + T * 6; c < 3; c++, o += T) { let first = 0, at = 0; for (let k = 0; k < n; k++) for (let i = 0, x = first, m = raw[4 + n + k]; i < m; i++, at++) { x = f(o + at, at * 3 + c, x); if (!i) first = x; } } };
 export function coloursIn(raw) { const c = new Uint8Array((raw[2] | raw[3] << 8) * 3); colours(raw, (o, i, x) => c[i] = x + raw[o]); return c; }
 export function coloursOut(raw, c) { colours(raw, (o, i, x) => { raw[o] = c[i] - x; return c[i]; }); }
+// Every second strand of them, each half as broad again: for a file that has become too large (prove.js)
+export function thinner(raw) {
+  const n = raw[0] | raw[1] << 8, T = raw[2] | raw[3] << 8, places = pointsOf(raw), tones = coloursIn(raw), keep = [], from = []; for (let k = 0, at = 0; k < n; at += raw[4 + n + k++]) if (!(k & 1)) { keep.push(k); from.push(at); }
+  const m = keep.length, U = keep.reduce((s, k) => s + raw[4 + n + k], 0), b = new Uint8Array(4 + m * 5 + U * 9), c = new Uint8Array(U * 3); b.set([m, m >> 8, U, U >> 8]); keep.forEach((k, i) => { for (let q = 0; q < 5; q++) b[4 + q * m + i] = q === 2 ? Math.min(255, Math.round(raw[4 + q * n + k] * 1.5)) : raw[4 + q * n + k]; });
+  for (let x = 0, o = 4 + m * 5; x < 3; x++, o += U * 2) { let first = 0, at = 0; keep.forEach((k, i) => { for (let j = 0, was = first; j < raw[4 + n + k]; j++, at++) { const v = Math.round((places[(from[i] + j) * 3 + x] - MIDDLE[x]) / STEP), d = v - was; if (!j) first = v; was = v; b[o + at] = d; b[o + U + at] = d >> 8; } }); }
+  let at = 0; keep.forEach((k, i) => { for (let j = 0; j < raw[4 + n + k]; j++, at++) for (let x = 0; x < 3; x++) c[at * 3 + x] = tones[(from[i] + j) * 3 + x]; }); coloursOut(b, c); return b;
+}
 async function pieceOut(name, h) {
   const raw = h.grown || formOut(name, h.ranges, h), packed = await pack(raw), list = [packed, h.colour || [], h.cover || []], b = new Uint8Array(list.reduce((n, x) => n + x.length, FORM)), v = view(b), [r, g, u, density] = h.lens || [0, 0, 0, 0];
   b.set([h.grown ? 2 : 1, h.flags || 0, h.kind || 0, byte(h.metal || 0), ...(h.frame || [255, 255, 255]).map(byte), byte(density), byte(r), byte(g), byte(u)]); v.setUint32(12, raw.length, true); let o = FORM; list.forEach((x, i) => { v.setUint32(16 + i * 4, x.length, true); b.set(x, o); o += x.length; }); return b;

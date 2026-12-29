@@ -217,6 +217,28 @@ Derived by tools/person/gnm_skin.py from skins drawn for the MakeHuman body, all
 - light_skin_male_freckles by Toigo, young_eurasian_female by OnlyTheGhosts: packs skins01 and skins02 of the MakeHuman community (May 2023)
 Which one a person has says the file of the person, tools/person/faces/NAME.json ("from"). Changed: laid on to another head, the light in them divided out, painted hair taken out, set to the brightness and hue the file asks for. No credit is asked for; this is given gladly.
 
+Brotli (the unpacker in the page's helpers: third_party/brotli)
+
+Copyright (c) 2009, 2010, 2013-2016 by the Brotli Authors.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.  IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
 obscenity (npm, https://github.com/jo3-l/obscenity), part of the server at Cloudflare: finds swearing (server/src/words.js) and rude names (server/src/check.js). Its word list comes from cuss (https://github.com/words/cuss), Copyright (c) 2016 Titus Wormer, under the same licence.
 
 # The MIT License (MIT)

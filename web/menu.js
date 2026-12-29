@@ -43,7 +43,7 @@ export async function createMenu(net, { onEnter, onSave, onCancel }) {
   const able = HEADS && typeof OffscreenCanvas !== 'undefined' && typeof DecompressionStream !== 'undefined' && (() => { try { return WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11])); } catch { return false; } })();
   $('heavy').hidden = !able;
   function make(file, base) {
-    if (!able) return makeOld(file, base); still(); const me = own = { file, base, busy: true, look: null, face: null }; $('making').hidden = true; err('whoerr', ''); studio();
+    if (!able) return makeOld(file, base); still(); told++; $('better').hidden = true; const me = own = { file, base, busy: true, look: null, face: null }; $('making').hidden = true; err('whoerr', ''); studio();
     bring().then(r => { if (own === me) r.make(file, base); }, e => { console.warn(e); if (own === me) makeOld(file, base); });
   }
   function makeOld(file, base) {
@@ -81,6 +81,12 @@ export async function createMenu(net, { onEnter, onSave, onCancel }) {
   });
   $('cancel').onclick = () => { still(); onCancel(); };
 
+  // Hair is laid by the maker, so a whole head from before keeps the hair of its day: whoever has one is told, small, under their picture, until they put it away. Heads of today come with a light copy (look.lite), where the server knows of such (world.lite)
+  let told = 0; async function better(p) {
+    const no = ++told, line = $('better'); line.hidden = true; const id = p?.look?.face; if (!id || !able || p.look.lite || store.get('hair') === String(id)) return; if (mode === 'back') $('reenter').before(line); else $('tiles').after(line);
+    try { if (!(await net.world()).lite || !isHead(await net.face(p)) || no !== told || own.file) return; } catch { return; } line.hidden = false; $('betterno').onclick = () => { line.hidden = true; store.set('hair', String(id)); (mode === 'back' ? $('reenter') : $('pick')).focus(); };
+  }
+
   // ---- what the door shows
   function fill(p) {
     name.value = p?.name || ''; school.value = schools.has(p?.school) ? p.school : ''; school.classList.toggle('none', !school.value); own = {}; $('ownthumb').hidden = true; $('ownicon').style.display = ''; $('consent').checked = false; for (const [i, f] of [['nameerr', name], ['schoolerr', school], ['whoerr'], ['formerr']]) err(i, '', f);
@@ -92,7 +98,7 @@ export async function createMenu(net, { onEnter, onSave, onCancel }) {
     if (m === 'back') {
       $('backname').textContent = p.name; $('backschool').textContent = schools.short(p.school); const c = $('backface'), g = c.getContext('2d'), i = new Image(), pic = p.look?.face ? store.get('picture') : null; g.clearRect(0, 0, c.width, c.height); i.onload = () => { const k = Math.max(c.width / i.width, c.height / i.height); g.drawImage(i, (c.width - i.width * k) / 2, (c.height - i.height * k) / 2, i.width * k, i.height * k); };
       if (pic || !p.look?.face) { const k = known(p.look) || { c: characters[0], n: 0 }; i.src = pic || portrait(k.c, k.n); } else net.face(p).then(async b => { if (!isHead(b) || !HEADS) return bust(c, p.look, isHead(b) ? null : b); const m = await import('./ownhead/show.js'), s = await m.still(b, { look: p.look, width: c.width, height: c.height }).catch(async () => (await faces()).still(p.look, null, { width: c.width, height: c.height })); if (mode === 'back') g.drawImage(s, 0, 0); }).catch(() => {});
-    } else fill(p);
+    } else fill(p); better(p);
   }
   return { show, still, get own() { return own; }, get mode() { return mode; }, get empty() { return !name.value.trim() && !who() && !own.file; }, say: w => err('backsay', w), warn: w => err('formerr', w) };
 }

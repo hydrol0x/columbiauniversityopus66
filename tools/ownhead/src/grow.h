@@ -8,3 +8,4 @@ void even(Guide& g, int most, double step);                     // its points at
 Vec<u8> groomOut(const Groom& g);                               // the bytes of the file, not packed yet
 bool growBeard(Person& s, Thing& t, bool full, bool curled, double zb, const std::function<V3(double, double)>& body, double xb);
 bool growHair(Person& s, Hair& o, Groom& out);
+V3 ofItsOwn(const Person& s, V3 T, double& black);              // the colour of hair without the light it stood in; black: how surely it is black

@@ -25,7 +25,7 @@ if a.over:  # the world stays the one of a version that is online (its list): on
     ours, world = world, json.loads(read(a.over)); OVER = 'beside:d/'; put = lambda d: (lay(f'{SITE}/d/w-{sha(d)[:12]}.bin', d), [f'{OVER}w-{sha(d)[:12]}.bin', len(d)])[1]; whole = lambda s, q: b''.join(read(f'{BUILT}/{c[0]}') for c in (q[2] if len(q) > 2 else [q]))
     extra = [s for s in ours['sets'] if s not in world['sets']]; moved = {f[0] for s in extra for f in ours['sets'][s]['files']}  # sets that the program has since then: shaders and letters, never a piece of the world
     if set(world['sets']) - set(ours['sets']) or any(f.startswith('cooked/') for f in moved): sys.exit('that version has other sets of files: its world does not fit')
-    small = [s for s in ours['sets'] if s.startswith('base-')] + extra; new = {}
+    small = [s for s in ours['sets'] if s in extra or s.startswith('base-') or all(f[0].startswith(('shaders/', 'assets/ui/')) for f in ours['sets'][s]['files'])]; new = {}  # shaders and letters are the program's, in whatever set they lie: until 28 December 2026 only a set that the other version did not have was taken, and changed shaders stayed behind
     def packed(them):  # some files of ours as one pack: files and part, as tools/web_bundle.py writes them
         d, files = bytearray(b'MORNINGSIDE PACK'), []
         for f, (s, e) in them.items():

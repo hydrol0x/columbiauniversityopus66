@@ -21,14 +21,14 @@ export function choose() {
 // -> the engine's module. Once the graphics card has held some of the world a second start needs the page anew: `spent` says so. What it throws, and what onLost is given later on, has a message for the player and in `why` the kind of trouble (loader.js)
 export const spent = () => dead;
 export const less = e => ['lost', 'card', 'memory'].includes(e?.why);      // would it be another thing with less detail?
-export async function start({ canvas, go, onProgress, onLost, onNews }) {
+export async function start({ canvas, go, quiet, onProgress, onLost, onNews }) {
   const [{ boot, told }] = await Promise.all([import('./loader.js'), choose()]); let far = 'start'; tries.begin({ tier: plan.tier, share: plan.share }); tries.running(plan); const t0 = performance.now();
   const failed = e => {      // written down for the next start, and for "Send what went wrong"
     e = told(e); e.away = document.hidden; if (less(e)) dead = true; if (e.why === 'lost') tries.lost(); else if (less(e)) tries.down(plan);
     again.note({ words: clean(e.raw || e.message, 200), stage: far, tier: plan.tier, share: plan.share, took: Math.round((performance.now() - t0) / 100) / 10 }); tries.end(); return e;
   };
   try {
-    const engine = await boot({ canvas, tier: plan.tier, share: plan.share, go, onProgress, onNews, onStage(name) { tries.stage(far = name); }, onLost(e) { dead = true; onLost?.(failed(e)); } });
+    const engine = await boot({ canvas, tier: plan.tier, share: plan.share, go, quiet, onProgress, onNews, onStage(name) { tries.stage(far = name); }, onLost(e) { dead = true; onLost?.(failed(e)); } });
     tries.stage(far = 'walk'); engine.loadSeconds = (performance.now() - t0) / 1000; watch(engine); return engine;
   } catch (e) { if (!['start', 'download'].includes(far)) dead = true; throw failed(e); }
 }

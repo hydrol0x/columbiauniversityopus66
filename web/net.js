@@ -37,14 +37,14 @@ export function createNet() {
   const mine = p => { net.me = p; store.set('me', JSON.stringify({ id: p.id, name: p.name, school: p.school, look: p.look })); tell('me', p); return p; };
   const keep = ({ token, person }) => { net.token = token; store.set('token', token); return mine(person); };
   net.world = () => api('GET', 'world', null, 6000);
-  net.join = who => api('POST', 'join', { once: who.once ||= [...crypto.getRandomValues(new Uint8Array(12))].map(b => b.toString(16).padStart(2, '0')).join('') /* asked again after an answer that got lost, the same character comes back and not a second one */, name: who.name, school: who.school, look: who.look, ...(store.get('mark') ? { mark: store.get('mark') } : {}), ...(who.face ? { face: base64(who.face) } : {}) }, who.face ? 90000 : 10000).then(keep);
+  net.join = who => api('POST', 'join', { once: who.once ||= [...crypto.getRandomValues(new Uint8Array(12))].map(b => b.toString(16).padStart(2, '0')).join('') /* asked again after an answer that got lost, the same character comes back and not a second one */, name: who.name, school: who.school, look: who.look, ...(store.get('mark') ? { mark: store.get('mark') } : {}), ...(who.face ? { face: base64(who.face), ...(who.lite ? { lite: base64(who.lite) } : {}) } : {}) }, who.face ? 90000 : 10000).then(keep);
   net.whoAmI = () => api('GET', 'me', null, 8000).then(j => mine(j.person));
-  net.change = what => api('PUT', 'me', 'face' in what && what.face ? { ...what, face: base64(what.face) } : what, what.face ? 90000 : 20000).then(j => mine(j.person));
+  net.change = ({ lite, ...what }) => api('PUT', 'me', what.face ? { ...what, face: base64(what.face), ...(lite ? { lite: base64(lite) } : {}) } : what, what.face ? 90000 : 20000).then(j => mine(j.person));
   net.pair = () => api('POST', 'pair').then(j => j.code);
   net.claim = code => api('POST', 'pair/claim', { code }).then(keep);
   net.forget = () => { net.leave(); net.token = null; net.me = null; people.clear(); store.set('token', null); store.set('me', null); store.set('picture', null); };
   net.erase = () => api('DELETE', 'me').catch(e => { if (e.status !== 401) throw e; /* it is gone already */ }).then(() => net.forget());
-  net.face = async p => { let r; try { r = await fetch(`${SERVER}api/face/${p.id}/${p.look.face}`, { headers: withKey() }); if (r.ok) return new Uint8Array(await r.arrayBuffer()); } catch { throw new Refusal('The server cannot be reached.', 0); } throw new Refusal('That face is not there.', r.status); };
+  net.face = async (p, lite) => { let r; try { r = await fetch(`${SERVER}api/${lite ? 'lite' : 'face'}/${p.id}/${p.look[lite ? 'lite' : 'face']}`, { headers: withKey() }); if (r.ok) return new Uint8Array(await r.arrayBuffer()); } catch { throw new Refusal('The server cannot be reached.', 0); } throw new Refusal('That face is not there.', r.status); };
 
   // ---- the clock of the server: the answer that travelled the shortest is the most exact. An answer is wrong by half of its way at most: one that contradicts what we believed by more shows that our own clock has jumped
   let offset = 0, best = 1e9; const local = () => (performance.timeOrigin + performance.now()) / 1000, ahead = () => Date.now() / 1000 - local(); let was = ahead();
@@ -54,7 +54,7 @@ export function createNet() {
   const awake = () => { const d = ahead() - was; was += d; if (Math.abs(d) < 2) return; offset += d; best = 1e9; engine?._on_clock(net.now()); poke(); };
 
   // ---- the engine
-  let engine = null, decode = null; const given = new Map(), broken = new Set(); let fetching = 0, rest = -Infinity;
+  let engine = null, decode = null; const given = new Map() /* whose face the engine has, light or whole: id -> face */, broken = new Set(), dim = new Set() /* light copies that could not be had */; let fetching = 0, rest = -Infinity, whole = 0, asks = [], askedAt = 0; const taking = new Map() /* on their way: id -> whether it is the light one */;
   const bare = id => { given.delete(id); engine?._on_face(id, 0, 0); engine?._on_head?.(id, 0, 0); };
   const words = (f, id, look) => engine.ccall(f, null, ['number', 'string'], [id, JSON.stringify(look)]);
   // who leaves or comes back may have other clothes on from then on (looks.js): not before somebody's eyes, only once they are 40 m away or out of the picture
@@ -72,12 +72,17 @@ export function createNet() {
   };
   const far = p => { const s = net.here; return s ? Math.hypot(p.x - s.x, p.y - s.y) : 0; };
   net.near = null;      // set by the page: ids that have a name tag at the moment, with their distances (Map), so that wanderers count where they are now and not where they were left
-  async function faces() {      // the nearest first and one after the other: each is a picture to be unpacked
-    if (!engine || !decode || fetching || performance.now() < rest) return; const seen = net.near?.() || new Map(); if (given.size >= net.keep) for (const id of [...given.keys()]) { if (!seen.has(id)) bare(id); if (given.size < net.keep * .8) break; }
+  // Who has a light copy of their head (look.lite) is shown by it until they are some six metres away: the engine says for whom it wants the whole one, and gives that back by itself when they are farther off again. The browser keeps the files, so going to and fro costs no line
+  const light = p => p.look?.lite && engine._heads_near && !dim.has(p.look.lite), nearOnes = () => { if (!engine._heads_near) return []; const at = engine._heads_near() >>> 0; if (!at) return []; const h = new Int32Array(engine.HEAPU8.buffer, at); return [...h.subarray(1, 1 + h[0])]; };
+  async function take(p, lite) { const f = p.look.face; try { const got = await decode(await net.face(p, lite)); if (people.get(p.id)?.look.face === f) { net.giveFace(p.id, got); given.set(p.id, f); } } catch (e) { const gone = e.status === undefined || e.status === 404; if (!gone) rest = performance.now() + 5000; else if (lite) dim.add(p.look.lite); else broken.add(f); } }
+  const lastWhole = new Map() /* id -> when; an engine that cannot read a file would ask for it again and again */, nearer = () => {      // the whole head of the nearest who has it not, beside the light ones of others: somebody stands in front of them
+    const t = performance.now(); if (whole || t < rest) return; if (t - askedAt > 450) askedAt = t, asks = nearOnes(); const p = asks.map(id => people.get(id)).find(p => p && light(p) && !(t - lastWhole.get(p.id) < 5000) && given.get(p.id) === p.look.face && !broken.has(p.look.face)); if (!p) return; whole = 1; lastWhole.set(p.id, t); take(p, false).finally(() => { whole = 0; askedAt = 0; });
+  };
+  function faces() {      // the nearest first and one after the other: each is a picture to be unpacked. Of the light ones three are on their way at a time
+    if (!engine || !decode || performance.now() < rest) return; nearer(); if (fetching > 2 || taking.size && ![...taking.values()].every(Boolean)) return; const seen = net.near?.() || new Map(); if (given.size >= net.keep) for (const id of [...given.keys()]) { if (!seen.has(id)) bare(id); if (given.size < net.keep * .8) break; }
     let who = null, d0 = given.size < net.keep * .6 ? 140 : given.size < net.keep ? 60 : 0;
-    for (const p of people.values()) { const f = p.look?.face; if (!f || given.get(p.id) === f || broken.has(f)) continue; const d = seen.get(p.id) ?? (p.online ? far(p) : Infinity); if (d < d0) d0 = d, who = p; }
-    if (!who) return; fetching = 1; const f = who.look.face;
-    try { const got = await decode(await net.face(who)); if (people.get(who.id)?.look.face === f) { net.giveFace(who.id, got); given.set(who.id, f); } } catch (e) { if (e.status === undefined || e.status === 404) broken.add(f); else rest = performance.now() + 5000; } finally { fetching = 0; }
+    for (const p of people.values()) { const f = p.look?.face; if (!f || given.get(p.id) === f || broken.has(f) || taking.has(p.id)) continue; const d = seen.get(p.id) ?? (p.online ? far(p) : Infinity); if (d < d0) d0 = d, who = p; }
+    if (!who) return; const lite = !!light(who); if (!lite && fetching) return; fetching++; taking.set(who.id, lite); take(who, lite).finally(() => { fetching--; taking.delete(who.id); });
   }
   // ---- hands and things (docs/ONLINE.md): the engine writes and reads these messages itself, here they only pass through. A server of before does not know them: `use` in its "hi" says that it does
   net.use = net.out = false; let outAt = 0, early = []; const older = ([b, at]) => { const more = Math.round((performance.now() - at) / 100), size = b[0] === 3 ? 8 : 12, o = b[0] === 3 ? 5 : 1; for (let k = 4; k + size <= b.length; k += size) b[k + o] = Math.min(255, b[k + o] + more); return b; };      // what came while the engine was still loading has grown older meanwhile
@@ -101,7 +106,7 @@ export function createNet() {
   net.lost = false;      // since one asked to come in the line has been there, or a try has failed: only then is it true that the others cannot be reached
   let ws = null, want = false, tries = 0, again = 0, heardAt = 0, asked = 0, others = 0, byHand = true; const seat = Math.random().toString(36).slice(2, 12);      // seat: this window; byHand: the player has just asked to come in, it is not the page that connects again
   net.on('people', () => { others = 0; for (const p of people.values()) if (p.online) others++; });
-  const gone = id => { people.delete(id); given.delete(id); worn.delete(id); engine?._on_gone(id); };
+  const gone = id => { people.delete(id); given.delete(id); worn.delete(id); lastWhole.delete(id); engine?._on_gone(id); };
   const learn = p => { if (p.id === net.me?.id) return mine({ ...net.me, ...p }); const old = people.get(p.id); if (old && old.look?.face !== p.look?.face) bare(p.id); people.set(p.id, p); put(p); };
   const on = {
     hi(m) {

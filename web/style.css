@@ -84,7 +84,7 @@ select:invalid,select.none{color:var(--dim)}option{background:#152733;color:var(
 #back{display:grid;grid-template-columns:132px 1fr;gap:24px 22px;align-items:end;margin-top:14px}
 #back canvas{width:132px;height:176px;background:linear-gradient(#2c4557,#1a2d3a);border-radius:2px;object-fit:cover}
 #back h2{font-size:32px;overflow-wrap:anywhere;margin:2px 0 8px}#back p{color:var(--dim)}
-#back .go,#back .row,#back .err{grid-column:1/-1}#back .row{gap:0 26px;margin-top:-10px}#back .err{color:var(--bad)}
+#back .go,#back .row,#back .err,#better{grid-column:1/-1}#better{margin:0}#better[hidden]{display:none}#back #better{margin:-10px 0 -8px}#tiles+#better{margin-top:10px}#better .plain{display:inline;min-height:0;margin:0 0 0 6px;padding:0;font-size:inherit}#back .row{gap:0 26px;margin-top:-10px}#back .err{color:var(--bad)}
 #later{display:flex;flex-direction:column;gap:14px;margin-top:14px}#later h2{font-size:30px;text-wrap:balance}#later p{color:var(--dim);text-wrap:pretty}#later b{color:var(--ink);font-weight:500;white-space:nowrap}#later[hidden]{display:none}#later a{color:var(--blue)}
 /* the graphics card could not hold the campus, after two more tries with less */
 #stopped{display:none;flex-direction:column;gap:14px;margin-top:14px}#stopped h2{font-size:30px;text-wrap:balance}#stopped p{color:var(--dim);text-wrap:pretty}#stopped .go{margin-top:8px}

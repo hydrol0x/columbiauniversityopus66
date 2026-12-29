@@ -50,7 +50,7 @@ struct Box { vec3 lo, hi; };
 struct Answer { Set of; std::vector<uint64_t> place; std::vector<uint8_t> piece, group; std::vector<uint32_t> list, first; };      // for all these squares together. list: the groups of each model that are seen, first: where those of a model begin
 struct {
     Renderer* r = nullptr; std::vector<Block> block; std::vector<int> at; Answer a[2]; int now = 0; bool ok = false; uint32_t turn = 0;
-    std::string rest /* a file with more of the blocks, that is still to come */; std::vector<Body> body /* of each model */; std::vector<std::vector<Box>> box /* of each group of a model */, row /* of sixteen that follow each other */; std::vector<uint32_t> base /* first number of the groups of a model */, sent /* how many there were */; std::vector<uint8_t> loose /* they are laid anew with the day, or drive */; bool moved = false /* groups have come since */;
+    std::string rest /* a file with more of the blocks, that is still to come */; std::vector<Body> body /* of each model */; std::vector<std::vector<Box>> box /* of each group of a model */, row /* of sixteen that follow each other */; std::vector<uint32_t> base /* first number of the groups of a model */, sent /* how many there were */; std::vector<uint8_t> loose /* they are laid anew with the day, or drive */; bool moved = false /* groups have come since */; std::vector<uint8_t> anew /* of these models */;
     int stage = -1; size_t next = 0;      // how far the other answer is
     float far = 1; Set mine; std::vector<uint32_t> which; std::vector<vec2> other;      // the squares for whose eyes the horizon is mended now, its columns that are lower for them, and how high they were
 } T;
@@ -66,7 +66,7 @@ static float* other(Occluder& o, size_t k) { return k < o.h.size() && !o.out.emp
 static void cutTo(Occluder& o, size_t k, float to) { float& a = *column(o, k); a = std::min(a, to); if (float* b = other(o, k)) *b = std::min(*b, to); }
 // The copies of a model have been sorted into groups anew: at the start, and when more of them have come (cook.cpp)
 void Sight::grouped(uint32_t k) {
-    if (!T.r || k >= T.loose.size() || T.loose[k]) return; const auto& G = T.r->pg[k].r; auto &B = T.box[k], &Q = T.row[k]; B.resize(G.size()); Q.clear(); T.sent[k] = uint32_t(G.size()); T.moved = true;
+    if (!T.r || k >= T.loose.size() || T.loose[k]) return; const auto& G = T.r->pg[k].r; auto &B = T.box[k], &Q = T.row[k]; B.resize(G.size()); Q.clear(); T.sent[k] = uint32_t(G.size()); T.moved = true; T.anew[k] = 1;
     for (size_t j = 0; j < G.size(); j++) { const auto& g = G[j]; auto& o = B[j]; o = {g.lo, g.hi}; if (T.body[k].r >= 0) { vec3 a{1e9f, 1e9f, 1e9f}, b{-1e9f, -1e9f, -1e9f}, lo, hi; for (uint32_t i = g.first; i < g.first + g.count; i++) bodyBox(T.body[k], T.r->kindOf(k), T.r->world->inst[k][i], lo, hi), a = vmin(a, lo), b = vmax(b, hi); o = {vmax(a, g.lo), vmin(b, g.hi)}; } if (j % 16 == 0) Q.push_back(o); else Q.back() = {vmin(Q.back().lo, o.lo), vmax(Q.back().hi, o.hi)}; }
 }
 // The columns of the horizon as the squares that the answer holds want them; as they were where nothing is known
@@ -90,9 +90,20 @@ bool Sight::load(Renderer& r, const std::string& file) {
 #ifndef __EMSCRIPTEN__
     if (FILE* f = fopen(T.rest.c_str(), "rb")) fclose(f), more(); else T.rest.clear();
 #endif
-    const size_t np1 = r.pg.size(); T.r = &r; T.loose.assign(np1, 0); T.body.assign(np1, {}); T.sent.assign(np1, 0); T.box.assign(np1, {}); T.row.assign(np1, {}); T.moved = true;
+    const size_t np1 = r.pg.size(); T.r = &r; T.loose.assign(np1, 0); T.body.assign(np1, {}); T.sent.assign(np1, 0); T.box.assign(np1, {}); T.row.assign(np1, {}); T.anew.assign(np1, 1); T.moved = true;
     for (size_t k = 0; k < np1; k++) { const Proto& P = r.world->protos[k]; T.loose[k] = P.vehicle || !P.name.compare(0, 11, "fall_leaves"); const uint32_t h = nameOf(P.name); const auto it = std::lower_bound(M.begin(), M.end(), h, [](const Body& b1, uint32_t x) { return b1.name < x; }); if (it != M.end() && it->name == h) T.body[k] = *it; } parallelFor(int(np1), [](int k) { grouped(uint32_t(k)); }, 16);
     fprintf(stderr, "sight: %zu squares of %.0f m are known, %zu places, %.1f MB\n", n, C, p, double(a.d.size()) * 1e-6); return true;
+}
+// Which groups of model k can be seen; o: of each whether it can
+template <class Answer> static void groupsOf(Answer& A, size_t k, uint8_t* o) {
+    const size_t n = T.sent[k]; const auto &B = T.box[k], &W = T.row[k]; for (size_t q = 0; q < n; q += 16) { const size_t e = std::min(q + 16, n); if (const Box& m = W[q / 16]; e > q + 1 && !touches(A.place.data(), m.lo, m.hi)) { std::fill(o + q, o + e, uint8_t(0)); continue; } for (size_t j = q; j < e; j++) if ((o[j] = touches(A.place.data(), B[j].lo, B[j].hi))) A.list.push_back(uint32_t(j)); }
+}
+// More copies of a few models have come: what can be seen from these squares stays, and only the groups of those models are asked. What the other answer has of groups is begun again
+static void comeIn() {
+    const std::vector<uint32_t> was = T.base; T.base.assign(1, 0); for (uint32_t n : T.sent) T.base.push_back(T.base.back() + n); Answer &A = T.a[T.now], &B = T.a[1 - T.now]; Answer N; N.group.assign(T.base.back(), 1); N.first.assign(T.base.size(), 0); std::swap(N.place, A.place);
+    for (size_t k = 0; k < T.sent.size(); k++) { N.first[k] = uint32_t(N.list.size()); if (T.loose[k]) continue; uint8_t* o = &N.group[T.base[k]]; if (T.anew[k]) { groupsOf(N, k, o); continue; } std::copy(A.group.begin() + was[k], A.group.begin() + was[k + 1], o); N.list.insert(N.list.end(), A.list.begin() + A.first[k], A.list.begin() + A.first[k + 1]); }
+    N.first.back() = uint32_t(N.list.size()); std::swap(N.place, A.place); A.group.swap(N.group); A.list.swap(N.list); A.first.swap(N.first);
+    if (T.stage < 0) B.of = {}; else if (T.stage > 0) { B.group.assign(T.base.back(), 1); B.list.clear(); B.first.assign(T.base.size(), 0); if (T.stage == 2) T.next = 0; }
 }
 // One portion of the work on the answer for other squares; true: it is finished
 template <class Answer> bool Sight::work(Answer& A, size_t portion) {
@@ -101,7 +112,7 @@ template <class Answer> bool Sight::work(Answer& A, size_t portion) {
         A.place.assign(WORDS, 0); for (int q = 0; q < A.of.n; q++) { const Block& b = *blockAt(A.of.c[q]); const uint16_t m = uint16_t(1 << inBlock(A.of.c[q])); for (size_t k = 0; k < b.at.size(); k++) if (b.who[k] & m) mark(A.place.data(), b.at[k]); }
         A.piece.resize(np); A.group.assign(T.base.back(), 1); A.list.clear(); A.first.assign(T.base.size(), 0); T.stage = 1; T.next = 0; return false; }
     if (T.stage == 1) { const size_t e = std::min(np, T.next + portion); for (; T.next < e; T.next++) A.piece[T.next] = touches(A.place.data(), R.chunks[T.next].lo, R.chunks[T.next].hi); if (T.next == np) T.stage = 2, T.next = 0; return false; }
-    for (size_t left = portion; T.next < T.sent.size(); T.next++) { const size_t k = T.next; if (left == 0) return false; A.first[k] = uint32_t(A.list.size()); if (T.loose[k]) continue; const auto& G = R.pg[k].r; uint8_t* o = &A.group[T.base[k]]; const auto &B = T.box[k], &W = T.row[k]; for (size_t q = 0; q < G.size(); q += 16) { const size_t e = std::min(q + 16, G.size()); if (const Box& m = W[q / 16]; e > q + 1 && !touches(A.place.data(), m.lo, m.hi)) { std::fill(o + q, o + e, uint8_t(0)); continue; } for (size_t j = q; j < e; j++) if ((o[j] = touches(A.place.data(), B[j].lo, B[j].hi))) A.list.push_back(uint32_t(j)); } left -= std::min(left, G.size() + 1); }
+    for (size_t left = portion; T.next < T.sent.size(); T.next++) { const size_t k = T.next; if (left == 0) return false; A.first[k] = uint32_t(A.list.size()); if (T.loose[k]) continue; groupsOf(A, k, &A.group[T.base[k]]); left -= std::min(left, size_t(T.sent[k]) + 1); }
     A.first.back() = uint32_t(A.list.size()); T.stage = -1; return true;
 }
 static bool gPlain = false;      // tests: the same versions with and without
@@ -109,7 +120,7 @@ static bool gPlain = false;      // tests: the same versions with and without
 static bool walled(vec3 e) { const long k = columnAt(T.r->occ, e.x, e.y); if (k < 0) return false; const auto& O = T.r->occ; const bool u = !O.out.empty() && (O.out[size_t(k)] < -1.5e9f || O.out[size_t(k)] > -1e8f); float h = u || O.out.empty() ? O.h[size_t(k)] : O.out[size_t(k)]; { const auto it = std::lower_bound(T.which.begin(), T.which.end(), uint32_t(k)); if (it != T.which.end() && *it == uint32_t(k)) h = u || O.out.empty() ? T.other[size_t(it - T.which.begin())].x : T.other[size_t(it - T.which.begin())].y; } return h > e.z; }
 void Sight::ask(vec3 eye) {
     T.ok = false; if (T.block.empty() || !sw(SW_SEEN)) return; const int c = squareOf(eye.x, eye.y); if (c < 0 || !::known(c) || indoors(eye) || walled(eye)) return; { const Block& b = *blockAt(c); const int q = inBlock(c); if (eye.z < b.lo[q] || eye.z > b.hi[q]) return; }
-    if (T.moved) { T.moved = false; T.a[0].of = T.a[1].of = {}; T.stage = -1; T.base.assign(1, 0); for (uint32_t n : T.sent) T.base.push_back(T.base.back() + n); }
+    if (T.moved) { T.moved = false; if (const Answer& A1 = T.a[T.now]; A1.of.n && A1.first.size() == T.sent.size() + 1) comeIn(); else { T.a[0].of = T.a[1].of = {}; T.stage = -1; T.base.assign(1, 0); for (uint32_t n : T.sent) T.base.push_back(T.base.back() + n); } std::fill(T.anew.begin(), T.anew.end(), uint8_t(0)); }
     auto near = [&](float d) { Set w; w.c[w.n++] = c; for (float x : {-d, d}) for (float y : {-d, d}) { const int o = squareOf(eye.x + x, eye.y + y); if (o >= 0 && !w.has(o) && ::known(o)) w.c[w.n++] = o; } return w; };      // those next to it a few steps before they are entered, so that there is time
     const Set w = near(5); Answer& A = T.a[T.now]; if (A.of.holds(w) && near(7.5f).holds(A.of)) { T.ok = true; T.stage = -1; return; } Answer& B = T.a[1 - T.now]; if (T.stage < 0 || !B.of.holds(w) || !w.holds(B.of)) B.of = w, T.stage = 0;
     const bool all = !A.of.has(c); bool done = work(B, 16000); while (all && !done) done = work(B, ~size_t(0) >> 1); if (done) T.now = 1 - T.now, T.turn++; T.ok = true;

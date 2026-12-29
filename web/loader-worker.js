@@ -26,12 +26,24 @@ function press(d, high, [kind, gloss, size, bc, etc]) {
   if (d.width !== d.height) return pack(d); const w = d.width, h = high && high.width === w && high.height === w ? 1 : 0; room(0, d.data); done(d.data); if (h) room(1, high.data); if (high) done(high.data);
   P.press_layer(w, h, size, bc, etc, kind, gloss); const o = layer(0); P.press_done(); return o;
 }
+// What came in few bytes (src/tight.h; in one part, or in several, each packed for itself) becomes the file that the engine reads. The module may still be on its way
+let have, give = null; const module = new Promise(yes => { have = yes; });
+async function loose(parts) {
+  await module; let out = null, at = 0, how = 1; give = (d, n) => { out ||= new Uint8Array(P.loose_size()); out.set(new Uint8Array(P.memory.buffer, d, n), at); at += n; }; P.loose_begin(); const room = P.loose_room() >>> 0;
+  try { for (const b of parts) for (let k = 0; k < b.length; k += 65536) { const c = b.subarray(k, k + 65536); new Uint8Array(P.memory.buffer).set(c, room); if (!(how = P.loose_feed(c.length))) throw Error('damaged'); } } finally { give = null; P.loose_begin(); }
+  if (how !== 2) throw Error('not whole'); return out || new Uint8Array(0);
+}
+// What takes seconds and comes out the same at every visit, the sheets of fine grain, lies in the browser's store under a name of what it is made from (memo: [store, name]). It is looked for there first; if it is not whole there it is made as ever. It is laid there only when the page needs the helper no more
+const keep = []; const ready = async ([store, name]) => { try { const c = await caches.open(store), [a, b] = await Promise.all(['c', 'n'].map(k => c.match(name + k))); return a && b && await Promise.all([a, b].map(async r => new Uint8Array(await r.arrayBuffer()))); } catch { return null; } };
 onmessage = async e => {
-  if (e.data.press) { const none = () => 0, env = {}; for (const {module, name} of WebAssembly.Module.imports(e.data.press)) (env[module] ||= {})[name] = none; P = new WebAssembly.Instance(e.data.press, env).exports; P._initialize?.(); return; }
-  const {id, kind, bytes, more, high, how} = e.data; let out, slopes, error;
+  if (e.data.end) { try { for (const [store, name, c, n] of keep) { const s = await caches.open(store); await s.put(name + 'c', new Response(c)); await s.put(name + 'n', new Response(n)); } } catch { /* no room: made anew next time */ } return postMessage({ended: true}); }
+  if (e.data.press) { if (P) return; const none = () => 0, env = {env: {loose_give: (d, n) => give(d >>> 0, n)}}; for (const {module, name} of WebAssembly.Module.imports(e.data.press)) (env[module] ||= {})[name] ||= none; P = new WebAssembly.Instance(e.data.press, env).exports; P._initialize?.(); have(); return; }
+  const {id, kind, bytes, more, high, how, memo} = e.data; let out, slopes, error;
   try {
     if (kind === 1) out = await inflate(bytes);
     else if (kind === 3) out = await planes(bytes);      // numbers that lie in the file byte by byte, each as the difference to the one before (packWrite in render.cpp), several pieces one after the other
+    else if (kind === 10) out = await loose([bytes]);
+    else if (kind === 11) { out = await loose(bytes); for (const b of bytes) done(b); }
     else if (kind === 5) {      // in several parts, each packed for itself
       const all = []; for (const b of bytes) { all.push(await inflate(b)); done(b); } out = new Uint8Array(all.reduce((n, a) => n + a.length, 0)); let at = 0; for (const a of all) { out.set(a, at); at += a.length; done(a); }
     }
@@ -42,7 +54,9 @@ onmessage = async e => {
     else if (kind === 7) {      // the birds: packed once more inside; the first letter is small when it lies here as it is
       const z = await inflate(bytes), t = await inflate(z.subarray(8)); if (t.length !== new DataView(z.buffer).getUint32(4, true)) throw Error('damaged'); out = new Uint8Array(8 + t.length); out.set(z.subarray(0, 8)); out[0] |= 32; out.set(t, 8); done(z); done(t);
     }
-    else if (kind === 9) { P.press_grain(bytes[0], how[2], how[3], how[4]); out = layer(0); slopes = layer(1); P.press_done(); }
+    else if (kind === 9) {
+      const had = memo && await ready(memo); if (had && had[0].length && had[1].length) [out, slopes] = had;
+      else { P.press_grain(bytes[0], how[2], how[3], how[4]); out = layer(0); slopes = layer(1); P.press_done(); if (memo) keep.push([...memo, out.slice(), slopes.slice()]); } }
     else if (kind === 2) { const [d, h] = await Promise.all([pixels(bytes), high && pixels(high)]); out = how ? press(d, h, how) : pack(d); }
     else if (kind === 4) {      // colours in one picture, how opaque they are in a second: a canvas would spoil the colours of clear pixels
       const [a, b] = await Promise.all([pixels(bytes), pixels(more)]);
@@ -51,7 +65,7 @@ onmessage = async e => {
       out = how ? press(a, null, how) : pack(a);
     } else out = bytes;
   } catch (x) { error = String(x && x.message || x); }
-  if (kind === 5) return postMessage({id, out, error}, out ? [out.buffer] : []);
+  if (kind === 5 || kind === 11) return postMessage({id, out, error}, out ? [out.buffer] : []);
   if (out !== bytes) try { bytes.buffer.transfer?.(0); more?.buffer.transfer?.(0); high?.buffer.transfer?.(0); } catch { /* an older browser gives it back later */ }
   postMessage({id, out, slopes, error}, [out, slopes].filter(Boolean).map(o => o.buffer)); if (out !== bytes) done(bytes); if (more) done(more); if (high) done(high);
 };

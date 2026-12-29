@@ -1,0 +1,48 @@
+diff --git a/src/cook.cpp b/src/cook.cpp
+index 0d918def..815dc948 100644
+--- a/src/cook.cpp
++++ b/src/cook.cpp
+@@ -1,3 +1,4 @@
++#include <mutex>
+ // What stands when all the building is done, written down once by the native program (--cook DIR TIER) and read by the browser (or --cooked DIR) instead of building: see cook.h.
+ // It comes in blocks of a few megabytes, each read, unpacked, handed to the graphics card and let go of before the next: so little is held at a time. tools/web_bundle.py packs them for the way.
+ #include "cook.h"
+@@ -30,13 +31,14 @@ void Ark::raw(void* p, size_t n) {
+     if (!n) return; if (out) { d.insert(d.end(), (uint8_t*)p, (uint8_t*)p + n); return; } if (at + n > d.size()) { good = false; memset(p, 0, n); return; } memcpy(p, &d[at], n); at += n;
+ }
+ // Rows of equal things pack well when each byte of a thing is compared with the same byte of the one before: what meshoptimizer does for vertices serves for all of them. Bytes and pairs of bytes go four at a time.
++static FILE* dumpTo() { static FILE* f = getenv("DUMPROWS") ? fopen(getenv("DUMPROWS"), "wb") : nullptr; return f; } std::string gDumpName; static void dumpRow(char kind, const void* p, size_t n, size_t s, const uint8_t* e, uint32_t len) { FILE* f = dumpTo(); if (!f || gDumpName.empty()) return; static std::mutex m; std::lock_guard<std::mutex> g(m); uint32_t h[4] = {uint32_t(kind), uint32_t(n), uint32_t(s), len}; char nm[40] = {}; snprintf(nm, 40, "%s", gDumpName.c_str()); fwrite(nm, 1, 40, f); fwrite(h, 1, 16, f); fwrite(p, 1, n * s, f); fwrite(e, 1, len, f); }
+ void Ark::row(void* p, size_t n, size_t size) {
+     size_t s = size, c = n, rest = 0; if (size < 4) { s = 4; c = n * size / 4; rest = n * size - c * 4; } if (s % 4 || s > 256 || c < 16) { raw(p, n * size); return; }
+     // Long rows go in stretches that end where the things themselves say so: one more of them at the beginning then changes the bytes of its own stretch, and not of all that follow
+     const size_t LONG = 4096; const bool cut = stretch && c >= LONG; for (size_t from = 0; from < c;) {
+         uint8_t* q = (uint8_t*)p + from * s; uint32_t n1 = uint32_t(c - from), len = 0; if (cut) { if (out && n1 > LONG) { size_t k = 512; for (; k < LONG; k++) { uint32_t h = 2166136261u; const uint32_t* w = (const uint32_t*)(q + k * s); for (size_t j = 0; j < s / 4; j++) { uint32_t x; memcpy(&x, w + j, 4); h = (h ^ x) * 16777619u; h ^= h >> 15; } if ((h * 2654435761u) >> 22 == 0) break; } n1 = uint32_t(k); } raw(&n1, 4); if (!n1 || n1 > c - from) { good = false; memset(p, 0, n * size); return; } }
+         if (out) { std::vector<uint8_t> e(meshopt_encodeVertexBufferBound(n1, s)); len = uint32_t(meshopt_encodeVertexBufferLevel(e.data(), e.size(), q, n1, s, 3, 1)); raw(&len, 4); raw(e.data(), len); }
+-        else { raw(&len, 4); if (at + len > d.size() || meshopt_decodeVertexBuffer(q, n1, s, &d[at], len)) { good = false; memset(p, 0, n * size); return; } at += len; }
++        else { raw(&len, 4); if (at + len > d.size() || meshopt_decodeVertexBuffer(q, n1, s, &d[at], len)) { good = false; memset(p, 0, n * size); return; } dumpRow('r', q, n1, s, &d[at], len); at += len; }
+         from += n1; }
+     if (rest) raw((uint8_t*)p + c * 4, rest);
+ }
+@@ -58,7 +60,7 @@ void Ark::copies(std::vector<Inst>& v) {
+ void Ark::triangles(std::vector<uint32_t>& v) { uint32_t n = uint32_t(v.size()); raw(&n, 4); if (!out) v.assign(n, 0); if (n) index(v.data(), n); }
+ void Ark::index(uint32_t* p, size_t n) {
+     uint32_t len = 0; if (out) { std::vector<uint8_t> e(meshopt_encodeIndexBufferBound(n, size_t(1) << 31)); len = uint32_t(meshopt_encodeIndexBuffer(e.data(), e.size(), p, n)); raw(&len, 4); raw(e.data(), len); return; }
+-    raw(&len, 4); if (at + len > d.size() || meshopt_decodeIndexBuffer(p, n, 4, &d[at], len)) { good = false; memset(p, 0, n * 4); return; } at += len;
++    raw(&len, 4); if (at + len > d.size() || meshopt_decodeIndexBuffer(p, n, 4, &d[at], len)) { good = false; memset(p, 0, n * 4); return; } dumpRow('i', p, n, 4, &d[at], len); at += len;
+ }
+ void Ark::buffer(GLenum target, GLuint& id, size_t size, const void* data, size_t many) {
+     uint64_t n = 0; const size_t PART = 65535; std::vector<uint8_t> t; const auto pack = [&](void* p, size_t c) { if (target == GL_ELEMENT_ARRAY_BUFFER && size == 4 && n % 3 == 0) index((uint32_t*)p, c); else row(p, c, size); };      // whole triangles
+diff --git a/src/core.cpp b/src/core.cpp
+index aa9c3ecd..e7827509 100644
+--- a/src/core.cpp
++++ b/src/core.cpp
+@@ -81,7 +81,9 @@ std::string assetPath(const std::string& r) {      // working directory first (i
+     if (gRoot.empty()) { FILE* f = fopen("assets/world/terrain.bin", "rb"); gRoot = f ? "." : ASSET_ROOT; if (f) fclose(f); }
+     return gRoot + "/" + r;
+ }
++extern std::string gDumpName;
+ bool readFile(const std::string& path, std::vector<uint8_t>& out) {
++    if (const size_t q = path.rfind("cooked"); q != std::string::npos && path.size() > 4 && path.compare(path.size() - 4, 4, ".blk") == 0) gDumpName = path.substr(path.rfind('/') + 1); else gDumpName.clear();
+     FILE* f = fopen(path.c_str(), "rb"); if (!f) return false;
+     fseek(f, 0, SEEK_END); const long n = ftell(f); if (n < 0 || n == 0x7fffffffffffffffL) { fclose(f); return false; } /* a folder */ fseek(f, 0, SEEK_SET); out.resize(size_t(n)); size_t r = n ? fread(out.data(), 1, n, f) : 0; fclose(f); return r == size_t(n);
+ }

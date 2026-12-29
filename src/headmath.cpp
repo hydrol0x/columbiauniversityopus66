@@ -39,7 +39,7 @@ static void slopes(const Mean& m, const std::vector<V3>& at, std::vector<V3>& ou
     out.resize(at.size()); for (size_t k = 0; k < at.size(); k++) out[k] = unit(s[m.whole[k]]);
 }
 bool Mean::read(const uint8_t* file, size_t n) {
-    std::vector<uint8_t> a, raw; if (n < 16) return false; uint32_t total, wide; memcpy(&total, file, 4); memcpy(&wide, file + 4, 4); if (!memcmp(file, "FACE", 4)) raw.assign(file, file + n); else {      // packed as tools/person/pack.py does it: lines of so many bytes, the difference to the one before, column by column
+    std::vector<uint8_t> a, raw; if (n < 16) return false; uint32_t total, wide; memcpy(&total, file, 4); memcpy(&wide, file + 4, 4); if (!memcmp(file, "FACE", 4)) raw.assign(file, file + n); else if (wide >> 31) raw.assign(file + 8, file + n); /* a helper of the page has unpacked it (web/loader-worker.js, 6) */ else {      // packed as tools/person/pack.py does it: lines of so many bytes, the difference to the one before, column by column
         if (total > 1u << 24 || wide < 1 || wide > 256 || total % wide || !inflate(file + 8, n - 8, a, total) || a.size() != total) return false;
         raw.resize(total); const size_t rows = total / wide; for (size_t c = 0; c < wide; c++) { uint8_t s = 0; for (size_t r = 0; r < rows; r++) raw[r * wide + c] = s = uint8_t(s + a[c * rows + r]); } }
     if (raw.size() < 120 || memcmp(raw.data(), "FACE\2\0\0\0", 8)) return false;

@@ -1,0 +1,17 @@
+// The maker proves its own file (../prove.js): what is right goes through, and what is too large or broken is found, made once more coarser, or told in plain words.  node web/ownhead/test/prove.mjs
+import assert from 'node:assert/strict'; import { coloursIn, grownIn, pointsOf, thinner, writeHead } from '../file.js'; import { MOST, proven, wrongWith } from '../prove.js'; import { checkHead } from '../../../server/src/head.js'; import { dice, jpeg, sample, strands } from './sample.mjs';
+const parts = sample({ side: 512, noise: 2 }), write = (p = {}) => writeHead({ ...parts, ...p }, { body: 2 }), good = await write(), warn = console.warn, said = []; console.warn = w => said.push(w);
+assert.equal(await wrongWith(good), null); checkHead(Buffer.from(good));
+const rnd = dice(3), noisy = jpeg(1024, 1024, () => [rnd() * 255, rnd() * 255, rnd() * 255], { quality: 95 }), large = await write({ COLR: noisy }); assert.ok(large.length > MOST);
+// what the server refuses is found here too
+const cut = good.slice(0, good.length - 900), eyes = structuredClone(parts.TONE); eyes.eyes[0] = 2; const far = structuredClone(parts.GLAS); far.ranges[0].p[0] = 1.2; const { FOLD, ...less } = parts;
+for (const [why, b, is] of [['too large', large, /too large/], ['cut off', cut, /not a head/], ['a part missing', await writeHead(less, { body: 2 }), /FOLD is missing/], ['a picture broken off', await write({ COLR: parts.COLR.slice(0, 5000) }), /COLR/], ['eyes beside the head', await write({ TONE: eyes }), /eyes/], ['glasses far away', await write({ GLAS: far }), /GLAS/], ['a strange kind', await write({ KIND: { ...parts.KIND, height: 1.6 } }), /KIND/]]) { assert.match(await wrongWith(b) || 'nothing', is, why); assert.throws(() => checkHead(Buffer.from(b)), /not a head/, why + ', for the server'); }
+// a maker whose first file is too large: once more, coarser, without a word to anybody
+{ const asked = []; const b = await proven(async coarse => { asked.push(coarse); return coarse ? good : large; }); assert.equal(b, good); assert.deepEqual(asked, [false, true]); assert.equal(said.length, 1); }
+{ const asked = []; await proven(async coarse => { asked.push(coarse); return good; }); assert.deepEqual(asked, [false], 'a good one is made once'); }
+{ const asked = []; const b = await proven(async coarse => { asked.push(coarse); if (!coarse) throw new Error('not a head: corners'); return good; }); assert.equal(b, good, 'one that cannot even be written is made once more too'); }
+// one that is broken both times: a plain word
+await assert.rejects(proven(async () => cut), e => e.code === 'unsound' && /could not be finished/.test(e.message)); console.warn = warn;
+// half of the strands, each as it was but broader
+{ const raw = strands(dice(9), 601), t = grownIn('HAIR', thinner(raw)), n = 601, m = t[0] | t[1] << 8, P = pointsOf(raw), Q = pointsOf(t), C = coloursIn(raw), D = coloursIn(t); assert.equal(m, 301); let a = 0, b = 0; for (let k = 0; k < n; k++) { const many = raw[4 + n + k]; if (!(k & 1)) { const i = k / 2; assert.equal(t[4 + m + i], many); assert.equal(t[4 + i], raw[4 + k]); assert.equal(t[4 + 2 * m + i], Math.min(255, Math.round(raw[4 + 2 * n + k] * 1.5))); for (let j = 0; j < many * 3; j++) { assert.ok(Math.abs(P[a * 3 + j] - Q[b * 3 + j]) < 1e-6); assert.equal(C[a * 3 + j], D[b * 3 + j]); } b += many; } a += many; } assert.equal(b * 3, Q.length); checkHead(Buffer.from(await write({ HAIR: { kind: 3, flags: 2, grown: t } }))); }
+console.log('the maker proves its own file');

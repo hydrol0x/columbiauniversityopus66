@@ -16,6 +16,7 @@ float jaw(uint32_t who);      // of whom lay() has been called for in this pictu
 struct Pen { vec3 tip, up; }; Pen penAt(float time, float own, float on);      // the pen in the axes of the pad: up to HELD of the way it lies beside it and the hand comes for it, then they go to the paper together
 constexpr float HELD = .42f; float taken(float on);      // 0 lies, 1 writes
 vec3 tip(float time, float own);      // the pen: ahead of the middle of the page, to the left, up; metres
+void dark(uint32_t who);      // after lay(): no sun comes there
 void lay(const Work& w, uint32_t who, vec3 edge /* the middle of the edge before them */, float yaw, float time);      // it lies there in this picture
 void carry(const Work& w, uint32_t who, uint8_t thing, vec3 at, float yaw);      // MEAL or BREAD on its tray in somebody's hands; w only for what it remembers
 void show();      // after gear::gGear has been emptied

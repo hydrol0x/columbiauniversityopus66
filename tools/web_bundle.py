@@ -2,14 +2,14 @@
 
 A set is a list of files in parts of at most 8 MB, named by their content: hosts limit the size of a file, a part that has not changed is not downloaded twice, and a new version can be uploaded beside the running one, world.json last.
 A file of the world that is larger than that is a part of its own, cut into several files: [name, bytes, [[file, bytes], ...]]. tools/publish.sh makes of build-web/site what goes to the hosts."""
-import concurrent.futures, hashlib, io, json, os, struct, zlib
+import concurrent.futures, hashlib, io, json, os, struct, subprocess, zlib
 import pack_rooms
 import numpy as np
 from PIL import Image
 import crowd_fit
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); W = os.path.join(R, 'build-web'); O = os.path.join(W, 'site'); T = os.path.join(W, 'tmp'); os.makedirs(T, exist_ok=True); os.makedirs(O, exist_ok=True)
 PART = 8 << 20; HEAD = b'MORNINGSIDE PACK'  # A part must not begin with a picture's first bytes: hosts sniff them and refuse the file.
-PLAIN, DEFLATED, PICTURE, PLANES, WITHALPHA, PIECES, PAK, TWICE = range(8)  # what loader-worker.js does with a file; PAK, TWICE: also what the engine would unpack in the page's thread (packWrite in src/render.cpp; birds.bin)
+PLAIN, DEFLATED, PICTURE, PLANES, WITHALPHA, PIECES, PAK, TWICE = range(8); TIGHT, TIGHTPIECES = 10, 11  # what loader-worker.js does with a file; PAK, TWICE: also what the engine would unpack in the page's thread (packWrite in src/render.cpp, face.bin; birds.bin)
 ONCE, AGAIN, OPEN = range(3)  # the engine reads it once; it may ask again; the same, and it stays unpacked
 def cached(key, make):  # results of slow work, kept under a hash of what went in
     p = os.path.join(T, hashlib.sha1(repr(key).encode()).hexdigest())
@@ -39,6 +39,21 @@ def pieces(p, what, tight):      # each deflated for itself: that costs less tha
     raw = open(p, 'rb').read()
     if len(raw) < 3 << 19: return deflate(p, what, tight)
     return PIECES, [cached(('tight', bool(slowly), hashlib.sha1(r).hexdigest()), lambda: squeeze(r)) if tight else cached(('deflate', hashlib.sha1(r).hexdigest()), lambda: zlib.compress(r, 9)) for r in cuts(raw)], None, what
+# The blocks of the world in fewer bytes, bit for bit the same when they are there (src/tight.h): a seventh to a third less than deflate. TIGHT=0: without it, for a page that cannot read it; without the brotli module of Python there is only the old way (pip install brotli).
+# The first time that takes half an hour for each tier (QUICK=1: a tenth of that, for some percent more bytes), later only what has changed.
+try: import brotli
+except ImportError: brotli = None
+TOOL, QUICK = os.path.join(W, 'tight'), os.environ.get('QUICK') == '1'; tighter = brotli is not None and os.environ.get('TIGHT') != '0'
+if tighter and (not os.path.exists(TOOL) or os.path.getmtime(TOOL) < max(os.path.getmtime(os.path.join(R, f)) for f in ('src/tight.h', 'src/tight.cpp', 'tools/tight.cpp'))): subprocess.run([os.environ.get('CXX', 'c++'), '-std=c++17', '-O3', '-I' + os.path.join(R, 'src'), os.path.join(R, 'src/tight.cpp'), os.path.join(R, 'tools/tight.cpp'), '-o', TOOL], check=True)
+def tightly(raw, whole, window):      # the parts of a file, each packed for itself; none, if it does not come out the same (tools/tight.cpp)
+    def make():
+        r = subprocess.run([TOOL], input=raw, stdout=subprocess.PIPE); o = [brotli.compress(q, quality=9 if QUICK else 11, lgwin=window) for q in ([r.stdout] if whole else cuts(r.stdout, 1 << 20, 6 << 20, 20))] if r.returncode == 0 else []; return struct.pack(f'<{len(o) + 1}I', len(o), *map(len, o)) + b''.join(o)
+    d = cached(('tightly', whole, window, QUICK, hashlib.sha1(raw).hexdigest()), make); n = struct.unpack('<I', d[:4])[0]; at, o = 4 + 4 * n, []
+    for k in struct.unpack(f'<{n}I', d[4:at]): o.append(d[at:at + k]); at += k
+    return o
+def world(p, what, tight, tier, before=False):      # a block or a piece of the cooked world, whichever way is shorter. How far the unpacker looks back is the memory that it takes: a megabyte on telephones, four elsewhere, which the bodies of the people need (a tenth less)
+    whole = os.path.basename(p).startswith(('square', 'pack')) or os.path.getsize(p) < 3 << 19; raw = open(p, 'rb').read() if tighter and not before else b''; o = tightly(raw, whole, 20 if tier == 0 else 22) if raw else []
+    return (deflate if whole else pieces)(p, what, tight) if not o or sum(map(len, o)) > len(zlib.compress(raw, 6)) * .97 else (TIGHT, o[0], None, what) if whole else (TIGHTPIECES, o, None, what)
 def unpack(p): d = open(p, 'rb').read(); n, st = struct.unpack('<II', d[:8]); return np.cumsum(np.frombuffer(zlib.decompress(d[8:]), np.uint8).reshape(st, n // st), axis=1, dtype=np.uint8).T.reshape(-1), st
 def repack(raw, st): o = np.frombuffer(bytes(raw), np.uint8).reshape(-1, st).T; return struct.pack('<II', o.size, st) + squeeze(np.diff(o, axis=1, prepend=np.uint8(0)).astype(np.uint8).tobytes())      # as packWrite in render.cpp
 def again(p): return cached(('again', bool(slowly), stamp(p)), lambda: repack(*unpack(p)))      # the program itself packs in haste
@@ -73,7 +88,7 @@ def carMaps(p, low):  # the maps of the cars (src/autos.cpp): normals in half fl
         a = f(np.frombuffer(raw[:n].tobytes(), np.float16).reshape(1024, 1024, 2).astype(np.float32)).astype(np.float16); b = np.round(f(raw[n:].reshape(-1, 2048, 4).astype(np.float32))).astype(np.uint8); return repack(np.frombuffer(a.tobytes() + b.tobytes(), np.uint8), st)
     return PAK, cached(('cars', stamp(p)), make) if low else again(p), None, ONCE
 def heads(size):  # what players' own heads share (src/ownhead.cpp): nobody waits at the door for it, but it is the first thing behind it
-    for n, most in {'face.bin': 0, 'skin_n.jpg': min(4096, size * 2), 'fine_0eye_n.jpg': 1024, 'fine_1hair_n.jpg': 1024}.items(): f = f'assets/ownhead/shared/{n}'; yield f, lambda f=f, most=most: picture(f'{R}/{f}', most, 82) if most else deflate(f'{R}/{f}', ONCE)
+    for n, most in {'face.bin': 0, 'skin_n.jpg': min(4096, size * 2), 'fine_0eye_n.jpg': 1024, 'fine_1hair_n.jpg': 1024}.items(): f = f'assets/ownhead/shared/{n}'; yield f, lambda f=f, most=most: picture(f'{R}/{f}', most, 82) if most else (PAK, again(f'{R}/{f}'), None, ONCE)
 def pictures(size):
     d = 'assets/textures'
     for f in sorted(os.listdir(f'{R}/{d}')):
@@ -103,8 +118,8 @@ SOON = ['walkring', 'grass', 'horizon', 'copies0', 'copies1', 'copies2', 'copies
 def cooked(tier):  # names of the blocks: those one waits for, those that follow, pieces that come when somebody gets near
     d = os.path.join(W, f'cooked{tier}'); late = open(f'{d}/late.txt').read().split(); late.sort(key=lambda n: SOON.index(n) if n in SOON else len(SOON)); order = {'world.blk': 0, 'walk.blk': 1, 'life.blk': 2, 'maps.blk': 3, 'people.blk': 4, 'turf.blk': 5}; all = sorted((f for f in os.listdir(d) if f.endswith('.blk')), key=lambda f: (order.get(f, 9), f)); near = [f for f in all if f.startswith(('square', 'pack', 'crowns.', 'rainmap.', 'snowmap.', 'seenrest.'))]
     return [f for f in all if f[:-4] not in late and f not in near], [f'{n}.blk' for n in late], near
-def blocks(tier, names, tight=False):
-    for f in names: yield f'cooked/{f}', lambda f=f: (deflate if f.startswith(('square', 'pack')) else pieces)(f'{W}/cooked{tier}/{f}', ONCE, tight)
+def blocks(tier, names, tight=False, before=False):
+    for f in names: yield f'cooked/{f}', lambda f=f: world(f'{W}/cooked{tier}/{f}', ONCE, tight, tier, before)
 def later(size):  # letters, birds and dogs, the map (key M)
     yield 'assets/world/map.bin', lambda: deflate(f'{R}/assets/world/map.bin', ONCE)
     yield 'assets/birds/birds.bin', lambda: (lambda q: (TWICE if q[0] == DEFLATED else q[0], *q[1:]))(deflate(f'{R}/assets/birds/birds.bin', ONCE))
@@ -158,7 +173,7 @@ def inside(what):  # houses one can enter (docs/INTERIORS.md): the plans come wi
         if f.endswith(what): yield f'{d}/{f}', lambda f=f: deflate(f'{R}/{d}/{f}', OPEN) if what == '.plan' else (PLAIN, open(f'{R}/{d}/{f}', 'rb').read(), None, ONCE)
 def gates(k):      # the files that the first picture of a tier waits for, and for which dates (Renderer::gateLists)
     L = open(f'{W}/cooked{k}/gate.txt').read().split('\n'); return [int(d) for d in L[0].split()[1:]], [('cooked/' + q[0], q[1], int(q[2])) for q in (l.split() for l in L[1:]) if q]
-def write(items, alone=False):  # alone: a part for each file
+def write(items, alone=False, only=None):  # alone: a part for each file
     items = list(items); starts = set()
     if alone == 'group':      # a list for each part
         flat = []
@@ -168,13 +183,16 @@ def write(items, alone=False):  # alone: a part for each file
     with concurrent.futures.ThreadPoolExecutor(int(os.environ.get('JOBS', os.cpu_count() or 4))) as pool: made = list(pool.map(lambda f: f(), makes))
     def flush():
         if len(cur) == len(HEAD): return
-        def put(d): n = f'w-{hashlib.sha1(d).hexdigest()[:12]}.bin'; open(f'{O}/{n}', 'wb').write(d); return n
+        def put(d):
+            n = f'w-{hashlib.sha1(d).hexdigest()[:12]}.bin'
+            if only is None: open(f'{O}/{n}', 'wb').write(d)
+            return n
         if len(cur) <= PART * 5 // 4: parts.append([put(cur), len(cur)])
         else: size = -(-len(cur) // -(-len(cur) // PART)); cut = [cur[at:at + size] for at in range(0, len(cur), size)]; parts.append(['w-' + hashlib.sha1(cur).hexdigest()[:12], len(cur), [[put(c), len(c)] for c in cut]])
         cur[:] = HEAD
     ends = lambda path: zlib.crc32(path.encode()) % 4 == 0      # so that a thing more or less does not move the ends of all parts that follow
     for nth, (path, (kind, a, b, keep)) in enumerate(zip(names, made)):
-        if kind == PIECES:
+        if kind in (PIECES, TIGHTPIECES):
             at = []; flush()
             for q in a: at.append([len(parts), len(cur), len(q)]); cur.extend(q); flush()
             files.append([path, *at[0], kind, 0, keep, 0, at]); continue
@@ -201,6 +219,20 @@ for k in tiers:
     now, late, near = cooked(k); sets[f'tier{k}'] = write(blocks(k, now, True)); sets[f'more{k}'] = write(list(heads(size)) + list(blocks(k, late)) + list(later(size))); sets[f'near{k}'] = write(list(blocks(k, near)) + list(wanted(k == 0)), True)
     index['tiers'][k] = ['first', f'tier{k}', f'base-{low}', name, f'sky-{low}']; days, gate = gates(k); there = {q[0] for q in sets[f'near{k}']['files']}; index.setdefault('gate', {})[k] = [q for q in gate if q[0] in there]; index['days'] = days;      # gate: of the pieces for those who come near, the ones that the first picture shows
     index['later'][k] = [f'overcast-{low}']; index['hour'][k] = {'suns': 'suns', 'lamps': ['lamps-half'] + (['lamps-full'] if k else [])}
+# Whoever has been here has the blocks under the names that their old packing gave them. WAS=world-....json (of the version that is online; several with commas): the same blocks are packed the old way once more, and where that gives a part which that version had, its place there is told as well (known() in web/loader.js). Without it everybody fetches the whole world anew
+had = {q[3] if len(q) > 3 else q[0]: q for w in filter(None, os.environ.get('WAS', '').split(',')) for v in json.load(open(w))['sets'].values() for q in v['parts']}
+def before(name, items, alone=False):
+    o = write(items, alone, only=had); new = {f[0]: f for f in sets[name]['files']}; of = lambda f: [q[0] for q in f[8]] if len(f) > 8 and f[8] else [f[1]]; parts, at, files = [], {}, []
+    for f in o['files']:
+        if f[0] not in new or not all(o['parts'][k][0] in had for k in of(f)) or [o['parts'][k][0] for k in of(f)] == [sets[name]['parts'][k][0] for k in of(new[f[0]])]: continue
+        for k in of(f):
+            if k not in at: at[k] = len(parts); parts.append(had[o['parts'][k][0]])
+        g = list(f); g[1] = at[g[1]]
+        if len(g) > 8 and g[8]: g[8] = [[at[k], a, n] for k, a, n in g[8]]
+        files.append(g)
+    if files: sets[name]['was'] = {'files': files, 'parts': parts}
+if had and tighter:
+    for k in tiers: now, late, near = cooked(k); before(f'tier{k}', blocks(k, now, True, True)); before(f'more{k}', list(heads(512 if k == 0 else 1024)) + list(blocks(k, late, before=True)) + list(later(512 if k == 0 else 1024))); before(f'near{k}', list(blocks(k, near, before=True)) + list(wanted(k == 0)), True)
 # interiors: their plans are in the cooked world, their packs are brought when somebody comes near (needInside in web/loader.js)
 def pack(f):      # a fifth less to wait for at every door (pack_rooms.py)
     def make(): raw = open(f'{R}/assets/inside/{f}', 'rb').read(); return PLAIN, cached(('room', bool(slowly), hashlib.sha1(raw).hexdigest()), lambda: pack_rooms.tight(raw, squeeze if slowly else None)), None, ONCE
