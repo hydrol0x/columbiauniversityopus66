@@ -25,7 +25,14 @@ void Nav::bar(const std::vector<SurfTri>& beds) {
     for (auto& n : nodes) for (int l = n.first; l < n.first + n.count; l++) { Link& s = links[size_t(l)]; const vec3 d = nodes[size_t(s.to)].p - n.p; const int m = std::max(1, int(length(d) / .4f)); bool hit = n.kind == NONE || nodes[size_t(s.to)].kind == NONE; for (int k = 1; k < m && !hit; k++) hit = bed(n.p + d * (float(k) / m)); if (hit) s.cost = 1e9f; }
     // what is left within a bed, round a tree for instance, is an island: nobody gets there, and nobody shall stand there
     std::vector<int> part(nodes.size(), -1); int isles = 0; for (size_t k = 0; k < nodes.size(); k++) if (part[k] < 0 && nodes[k].kind != NONE) { std::vector<int> g{int(k)}; part[k] = int(k); bool cut = false; for (size_t q = 0; q < g.size(); q++) { const Node& n = nodes[size_t(g[q])]; for (int l = n.first; l < n.first + n.count; l++) { const Link& s = links[size_t(l)]; if (s.cost > 1e8f) cut = true; else if (part[size_t(s.to)] < 0) part[size_t(s.to)] = int(k), g.push_back(s.to); } } if (cut && g.size() < 60) for (int q : g) nodes[size_t(q)].kind = NONE, isles++; }
-    int n = 0; for (auto& q : nodes) n += q.kind == NONE; fprintf(stderr, "map of ways: %d of %zu nodes lie in beds, %d of them on islands\n", n, nodes.size(), isles); index();
+    int n = 0; for (auto& q : nodes) n += q.kind == NONE; fprintf(stderr, "map of ways: %d of %zu nodes lie in beds or under solid things, %d of them on islands\n", n, nodes.size(), isles); index();
+}
+const std::vector<Nav::Firm>& Nav::firm() {
+    static const std::vector<Firm> f{{"earl_col", 0.00f}, {"earl_lamp", 0.31f}, {"col_corinthian_barnard", 0.83f}, {"nd_col", 0.84f}, {"nd_fpier", 0.21f}, {"sp_gatepost", 0.44f}, {"rl_gatepier", 0.34f}, {"sk_post", 0.30f}, {"sk_post~1", 0.30f}, {"p6_newel", 0.07f}, {"ci_post", 0.19f}, {"yd_lamp", 0.39f}, {"plaza_globelamp", 0.23f}, {"tightrope_walker", 1.00f}, {"three_way_points", 1.20f}}; return f;
+}
+// a disc on the ground round each of them, as wide as somebody needs who walks past
+static void stand(const World& w, std::vector<SurfTri>& to) {
+    for (auto& f : Nav::firm()) if (const int k = w.proto(f.name); k >= 0) for (auto& i : w.inst[size_t(k)]) for (int s = 0; s < 12; s++) { const float r = (f.r > 0 ? f.r * i.scale : i.hw) + .22f, a = float(s) * PI / 6, b = a + PI / 6; to.push_back({i.p, i.p + vec3{std::cos(a), std::sin(a), 0} * r, i.p + vec3{std::cos(b), std::sin(b), 0} * r}); }
 }
 void Nav::index() { cells.assign(80 * 95, {}); for (size_t k = 0; k < nodes.size(); k++) if (nodes[k].kind != NONE) cells[size_t(int((nodes[k].p.y - Y0) / 16) * 80 + int((nodes[k].p.x - X0) / 16))].push_back(int(k)); }
 int Nav::nearest(vec3 p, float r) const {
@@ -45,7 +52,7 @@ bool Nav::save(const std::string& file) const {
 bool Nav::load(const std::string& file) {
     Reader r; if (!packRead(file, r.d) || r.d.size() < 16 || r.get<int32_t>() != 0x4e415631) return false; const int nt = r.get<int>(), nn = r.get<int>(), nl = r.get<int>(); for (int s = 0; s < 2; s++) { tile[s].resize(TW * TH); for (int& t : tile[s]) t = r.get<int>(); }
     if (r.p + size_t(nt) * sizeof(Tile) + size_t(nn) * 24 + size_t(nl) * 8 > r.d.size()) return false; tiles.resize(size_t(nt)); memcpy(tiles.data(), &r.d[r.p], tiles.size() * sizeof(Tile)); r.p += tiles.size() * sizeof(Tile); nodes.resize(size_t(nn)); int at = 0; for (auto& n : nodes) { n.p.x = r.get<float>(); n.p.y = r.get<float>(); n.p.z = r.get<float>(); n.room = r.get<float>(); n.kind = uint8_t(r.get<int>()); n.count = r.get<int>(); n.first = at; at += n.count; }
-    links.resize(size_t(nl)); if (nl) memcpy(links.data(), &r.d[r.p], size_t(nl) * 8); index(); if (at != nl) return false; if (world) if (const auto b = world->laid("bedsoil"); !b.empty()) bar(b); return true;
+    links.resize(size_t(nl)); if (nl) memcpy(links.data(), &r.d[r.p], size_t(nl) * 8); index(); if (at != nl) return false; if (world) { auto b = world->laid("bedsoil"); stand(*world, b); if (!b.empty()) bar(b); } return true;
 }
 // ---- made once, from the finished world -------------------------------------------------------------------------------
 namespace {

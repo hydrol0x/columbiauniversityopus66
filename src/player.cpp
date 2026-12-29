@@ -2,6 +2,7 @@
 #include "cook.h"
 #include "kept.h"
 #include "people.h"
+#include "nav.h"
 #include "player.h"
 #include "prints.h"
 #include "render.h"
@@ -17,7 +18,7 @@ void floorOn(const Bvh& b) { gCol = &b; }
 static int bodyLod(const Proto& P) { int l = P.nlod > 1 ? 1 : 0; if (P.tree) return l; while (l + 1 < P.nlod && P.lod[l].i.size() > 1500 && !P.lod[l + 1].i.empty()) l++; return l; }
 // Columns, piers, lamps and two sculptures that one could walk into: found by looking for a place to stand within each thing that is drawn
 static void solidToo(World& W) {
-    for (const char* n : {"earl_col", "earl_lamp", "col_corinthian_barnard", "nd_col", "nd_fpier", "sp_gatepost", "rl_gatepier", "sk_post", "p6_newel", "ci_post", "yd_lamp", "plaza_globelamp", "tightrope_walker", "three_way_points"}) if (const int k = W.proto(n); k >= 0) W.protos[size_t(k)].collide = true; else fprintf(stderr, "collision: there is no %s\n", n);
+    for (auto& f : Nav::firm()) if (const int k = W.proto(f.name); k >= 0) W.protos[size_t(k)].collide = true; else fprintf(stderr, "collision: there is no %s\n", f.name);
 }
 void Player::build(World& world) {
     w = &world; World& W = world;
