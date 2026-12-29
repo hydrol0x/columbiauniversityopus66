@@ -70,7 +70,7 @@ static const float SPENT = Sight::MOST;
 // Which copies of a group show: each asks whether a house hides it and whether an eye here can see it at all. Both answers stay until the horizon is a new one (after 30 cm of walking on the lower tiers), so they are kept, a bit for each copy,
 // and a group that stands wholly in the picture is then put on the list without a look at its copies. no: the number of the horizon and of what can be seen from here, 0: this model's copies stand elsewhere since (askAnew); left: how many have not been asked yet; shown: how many of the others show; bit: a word for every 64 copies, those that have been asked, and after them as many for those that show
 struct Sift { uint32_t no = 0, left = 0, shown = 0; std::vector<uint64_t> bit; }; static std::vector<std::vector<Sift>> gSift; static uint32_t gSiftNo = 0;
-void Renderer::askAnew(size_t k) { if (k < gSift.size()) for (auto& s : gSift[k]) s.no = 0; }
+void Renderer::askAnew(size_t k) { if (coming.k == k) coming = {}; /* half a row of them is worth nothing now */ if (k < gSift.size()) for (auto& s : gSift[k]) s.no = 0; }
 bool Renderer::sightServes(vec3 eye, float bias) const { auto& N = inSight; return N.ok && sw(SW_NEARBY) && N.grouped == grouped && N.turn == Sight::turn() && bias >= N.bias && N.range == farthest(instRange) * SPENT && length(eye - N.eye) <= ROAM; }
 void Renderer::lookSight(vec3 eye, float bias) {
     { static uint32_t was[2] = {~0u, 0}; const uint32_t now[2] = {occ.turn, Sight::turn()}; if (memcmp(was, now, sizeof now)) { memcpy(was, now, sizeof now); gSiftNo++; } }

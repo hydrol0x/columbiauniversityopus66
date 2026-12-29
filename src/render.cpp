@@ -487,9 +487,31 @@ static float sprayAt(const Vtx& v, vec3& c) {
     const vec3 u = normalize(cross(d, std::fabs(d.z) < .9f ? vec3{0, 0, 1} : vec3{1, 0, 0})), w = cross(d, u); const float r = float(a >> 13) / 512 * 2 * PI, L = float(b >> 13 & 1023) / 1023 * 4; const vec3 s = u * std::cos(r) + w * std::sin(r); c = v.p - (s * ((a & 1) - .5f) + d * (.5f - (b & 1))) * L; return .84f * L;
 }
 // the copies of one model, sorted into squares of 16 m (32 m for buildings), which are drawn or left out as one
+// The square a copy lies in
+static uint64_t squareOf(const Proto& P, const Inst& i) {
+    if (P.vehicle && (i.ex[0] & 16)) return uint64_t(1) << 62 | uint64_t(i.seed * 1024);      // one that drives is a group of its own, behind all others: movers()
+    const float cs = P.tree || P.foliage || P.vehicle ? 16.f : 32.f; return uint64_t(int(std::floor(i.p.x / cs)) + 4000) << 20 | uint64_t(int(std::floor(i.p.y / cs)) + 4000);
+}
+void Renderer::addTo(std::vector<Range>& to, size_t k, const Inst& i, uint32_t at, bool next) const { if (next) to.push_back({at, 0, {1e9f, 1e9f, 1e9f}, {-1e9f, -1e9f, -1e9f}}); auto& r = to.back(); r.on = ++r.count; const float R = reach(k, i); r.lo = vmin(r.lo, i.p - vec3{R, R, R}); r.hi = vmax(r.hi, i.p + vec3{R, R, R}); }
 void Renderer::group(size_t k) {
-    hood.ok = false; grouped++; askAnew(k); if (keptAt.made >= 0) keptAt.fresh.push_back(uint32_t(k)); auto& P = world->protos[k]; auto& I = world->inst[k]; pg[k].r.clear(); float cs = P.tree || P.foliage || P.vehicle ? 16.f : 32.f; auto kk = [&](const Inst& i) { if (P.vehicle && (i.ex[0] & 16)) return uint64_t(1) << 62 | uint64_t(i.seed * 1024); /* one that drives is a group of its own, behind all others: movers() */ return uint64_t(int(std::floor(i.p.x / cs)) + 4000) << 20 | uint64_t(int(std::floor(i.p.y / cs)) + 4000); }; { static std::vector<std::pair<uint64_t, uint32_t>> by; by.resize(I.size()); bool in = true; for (size_t j = 0; j < I.size(); j++) by[j] = {kk(I[j]), uint32_t(j)}, in &= !j || by[j - 1].first <= by[j].first; if (!in) { std::sort(by.begin(), by.end()); std::vector<Inst> to; to.reserve(I.size()); for (auto& q : by) to.push_back(I[q.second]); I.swap(to); } } /* what is alike stays in its order; every key is worked out once */ uint64_t last = ~0ull;
-    for (size_t j = 0; j < I.size(); j++) { uint64_t q = kk(I[j]); if (q != last) { pg[k].r.push_back({uint32_t(j), 0, {1e9f, 1e9f, 1e9f}, {-1e9f, -1e9f, -1e9f}}); last = q; } auto& r = pg[k].r.back(); r.on = ++r.count; const float R = reach(k, I[j]); r.lo = vmin(r.lo, I[j].p - vec3{R, R, R}); r.hi = vmax(r.hi, I[j].p + vec3{R, R, R}); }
+    auto& P = world->protos[k]; auto& I = world->inst[k]; pg[k].r.clear();
+    { static std::vector<std::pair<uint64_t, uint32_t>> by; by.resize(I.size()); bool in = true; for (size_t j = 0; j < I.size(); j++) by[j] = {squareOf(P, I[j]), uint32_t(j)}, in &= !j || by[j - 1].first <= by[j].first; if (!in) { std::sort(by.begin(), by.end()); std::vector<Inst> to; to.reserve(I.size()); for (auto& q : by) to.push_back(I[q.second]); I.swap(to); } } /* what is alike stays in its order; every key is worked out once */ uint64_t last = ~0ull;
+    for (size_t j = 0; j < I.size(); j++) { const uint64_t q = squareOf(P, I[j]); addTo(pg[k].r, k, I[j], uint32_t(j), q != last); last = q; }
+    grouping(k);
+}
+// More copies of a model come in: those that are there and the new ones both lie in order, so they are put into one row without sorting. false: the time is up, the next picture goes on; until the row is whole the old one stays as it was
+bool Renderer::takeIn(size_t k, const Inst* add, size_t n, double until) {
+    auto& P = world->protos[k]; auto& I = world->inst[k]; auto& C = coming; if (C.k != k || C.had != I.size()) { C = {}; C.k = k; C.had = I.size(); C.to.reserve(C.had + n); }
+    auto key = [&](size_t j, size_t end, const Inst* of) { return j < end ? squareOf(P, of[j]) : ~0ull; }; uint64_t x = key(C.a, C.had, I.data()), y = key(C.b, n, add);
+    while (C.a < C.had || C.b < n) {
+        if ((C.a + C.b) % 512 == 511 && nowSeconds() > until) { return false; }
+        const bool mine = x <= y; const uint64_t q = mine ? x : y; if (C.last != ~0ull && q < C.last) { C = {}; I.insert(I.end(), add, add + n); group(k); return true; }      // they do not lie in order
+        C.to.push_back(mine ? I[C.a] : add[C.b]); addTo(C.r, k, C.to.back(), uint32_t(C.to.size() - 1), q != C.last); C.last = q; if (mine) x = key(++C.a, C.had, I.data()); else y = key(++C.b, n, add); }
+    I.swap(C.to); pg[k].r.swap(C.r); C = {}; grouping(k); return true;
+}
+// A model's copies lie in new squares
+void Renderer::grouping(size_t k) {
+    hood.ok = false; grouped++; askAnew(k); if (keptAt.made >= 0) keptAt.fresh.push_back(uint32_t(k)); auto& I = world->inst[k];
     pg[k].lo = {1e9f, 1e9f, 1e9f}; pg[k].hi = {-1e9f, -1e9f, -1e9f}; for (auto& r : pg[k].r) { pg[k].lo = vmin(pg[k].lo, r.lo); pg[k].hi = vmax(pg[k].hi, r.hi); }
     // Dead leaves on a level bed above a wall (the beds round Low): from below nothing of them can be seen, and yet they were up to a fifth of all triangles of the view from the plaza to Low
     if (const std::string& n = world->protos[k].name; !world->protos[k].foliage && (n == "leaf_drift" || n.rfind("leaf_plane", 0) == 0)) for (auto& r : pg[k].r) { float lo = 1e9f, hi = -1e9f; for (uint32_t j = r.first; j < r.first + r.count; j++) lo = std::min(lo, I[j].p.z), hi = std::max(hi, I[j].p.z); if (hi - lo < .12f) r.under = lo - .5f; }
