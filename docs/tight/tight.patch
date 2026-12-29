@@ -1,5 +1,5 @@
 diff --git a/docs/ONLINE.md b/docs/ONLINE.md
-index 7876d50e..cc4a5ac1 100644
+index 316d4d4c..1332010d 100644
 --- a/docs/ONLINE.md
 +++ b/docs/ONLINE.md
 @@ -455,3 +455,9 @@ summer at:0628-1800:fair 0 -42 7 -90 -5 60
@@ -15018,10 +15018,10 @@ index 4c2602c6..e7146090 100755
    export NOPICS=1; [ -n "$KEEP3" ] && [ -f build-web/cooked3/world.blk ] || build/morningside --cook build-web/cooked 3
    # what stands farther off (docs/FAR.md), made from the same world: most of an hour the first time, later only what has changed (build-web/farkeep). Without it (NOFAR=1) every tier keeps light versions of the still world, half a gigabyte more on the graphics card
 diff --git a/tools/web_bundle.py b/tools/web_bundle.py
-index 97e06eb8..337eb545 100644
+index c1354672..2b021433 100644
 --- a/tools/web_bundle.py
 +++ b/tools/web_bundle.py
-@@ -2,13 +2,13 @@
+@@ -2,14 +2,14 @@
  
  A set is a list of files in parts of at most 8 MB, named by their content: hosts limit the size of a file, a part that has not changed is not downloaded twice, and a new version can be uploaded beside the running one, world.json last.
  A file of the world that is larger than that is a part of its own, cut into several files: [name, bytes, [[file, bytes], ...]]. tools/publish.sh makes of build-web/site what goes to the hosts."""
@@ -15030,14 +15030,15 @@ index 97e06eb8..337eb545 100644
  import pack_rooms
  import numpy as np
  from PIL import Image
+ import crowd_fit
  R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); W = os.path.join(R, 'build-web'); O = os.path.join(W, 'site'); T = os.path.join(W, 'tmp'); os.makedirs(T, exist_ok=True); os.makedirs(O, exist_ok=True)
  PART = 8 << 20; HEAD = b'MORNINGSIDE PACK'  # A part must not begin with a picture's first bytes: hosts sniff them and refuse the file.
--PLAIN, DEFLATED, PICTURE, _, WITHALPHA, PIECES, PAK, TWICE = range(8)  # what loader-worker.js does with a file; PAK, TWICE: also what the engine would unpack in the page's thread (packWrite in src/render.cpp; birds.bin)
-+PLAIN, DEFLATED, PICTURE, _, WITHALPHA, PIECES, PAK, TWICE = range(8); TIGHT, TIGHTPIECES = 10, 11  # what loader-worker.js does with a file; PAK, TWICE: also what the engine would unpack in the page's thread (packWrite in src/render.cpp; birds.bin)
+-PLAIN, DEFLATED, PICTURE, PLANES, WITHALPHA, PIECES = range(6)  # what loader-worker.js does with a file
++PLAIN, DEFLATED, PICTURE, PLANES, WITHALPHA, PIECES = range(6); TIGHT, TIGHTPIECES = 10, 11  # what loader-worker.js does with a file
  ONCE, AGAIN, OPEN = range(3)  # the engine reads it once; it may ask again; the same, and it stays unpacked
  def cached(key, make):  # results of slow work, kept under a hash of what went in
      p = os.path.join(T, hashlib.sha1(repr(key).encode()).hexdigest())
-@@ -38,6 +38,21 @@ def pieces(p, what, tight):      # each deflated for itself: that costs less tha
+@@ -39,6 +39,21 @@ def pieces(p, what, tight):      # each deflated for itself: that costs less tha
      raw = open(p, 'rb').read()
      if len(raw) < 3 << 19: return deflate(p, what, tight)
      return PIECES, [cached(('tight', bool(slowly), hashlib.sha1(r).hexdigest()), lambda: squeeze(r)) if tight else cached(('deflate', hashlib.sha1(r).hexdigest()), lambda: zlib.compress(r, 9)) for r in cuts(raw)], None, what
@@ -15059,7 +15060,7 @@ index 97e06eb8..337eb545 100644
  def unpack(p): d = open(p, 'rb').read(); n, st = struct.unpack('<II', d[:8]); return np.cumsum(np.frombuffer(zlib.decompress(d[8:]), np.uint8).reshape(st, n // st), axis=1, dtype=np.uint8).T.reshape(-1), st
  def repack(raw, st): o = np.frombuffer(bytes(raw), np.uint8).reshape(-1, st).T; return struct.pack('<II', o.size, st) + squeeze(np.diff(o, axis=1, prepend=np.uint8(0)).astype(np.uint8).tobytes())      # as packWrite in render.cpp
  def again(p): return cached(('again', bool(slowly), stamp(p)), lambda: repack(*unpack(p)))      # the program itself packs in haste
-@@ -102,8 +117,8 @@ SOON = ['walkring', 'grass', 'horizon', 'copies0', 'copies1', 'copies2', 'copies
+@@ -103,8 +118,8 @@ SOON = ['walkring', 'grass', 'horizon', 'copies0', 'copies1', 'copies2', 'copies
  def cooked(tier):  # names of the blocks: those one waits for, those that follow, pieces that come when somebody gets near
      d = os.path.join(W, f'cooked{tier}'); late = open(f'{d}/late.txt').read().split(); late.sort(key=lambda n: SOON.index(n) if n in SOON else len(SOON)); order = {'world.blk': 0, 'walk.blk': 1, 'life.blk': 2, 'maps.blk': 3, 'people.blk': 4, 'turf.blk': 5}; all = sorted((f for f in os.listdir(d) if f.endswith('.blk')), key=lambda f: (order.get(f, 9), f)); near = [f for f in all if f.startswith(('square', 'pack', 'crowns.', 'rainmap.', 'snowmap.', 'seenrest.'))]
      return [f for f in all if f[:-4] not in late and f not in near], [f'{n}.blk' for n in late], near
@@ -15069,14 +15070,17 @@ index 97e06eb8..337eb545 100644
 +    for f in names: yield f'cooked/{f}', lambda f=f: world(f'{W}/cooked{tier}/{f}', ONCE, tight, tier, before)
  def later(size):  # letters, birds and dogs, the map (key M)
      yield 'assets/world/map.bin', lambda: deflate(f'{R}/assets/world/map.bin', ONCE)
-     yield 'assets/birds/birds.bin', lambda: (lambda q: (TWICE if q[0] == DEFLATED else q[0], *q[1:]))(deflate(f'{R}/assets/birds/birds.bin', ONCE))
-@@ -122,18 +137,21 @@ def inside(what):  # houses one can enter (docs/INTERIORS.md): the plans come wi
+     for f in ('assets/birds/birds.bin', 'assets/dogs/dogs.bin'): yield f, lambda f=f: deflate(f'{R}/{f}', ONCE)
+@@ -152,7 +167,7 @@ def inside(what):  # houses one can enter (docs/INTERIORS.md): the plans come wi
          if f.endswith(what): yield f'{d}/{f}', lambda f=f: deflate(f'{R}/{d}/{f}', OPEN) if what == '.plan' else (PLAIN, open(f'{R}/{d}/{f}', 'rb').read(), None, ONCE)
  def gates(k):      # the files that the first picture of a tier waits for, and for which dates (Renderer::gateLists)
      L = open(f'{W}/cooked{k}/gate.txt').read().split('\n'); return [int(d) for d in L[0].split()[1:]], [('cooked/' + q[0], q[1], int(q[2])) for q in (l.split() for l in L[1:]) if q]
 -def write(items, alone=False):  # alone: a part for each file
 +def write(items, alone=False, only=None):  # alone: a part for each file
-     items = list(items); names, makes = zip(*items) if items else ((), ()); parts, files, cur = [], [], bytearray(HEAD)
+     items = list(items); starts = set()
+     if alone == 'group':      # a list for each part
+         flat = []
+@@ -162,13 +177,16 @@ def write(items, alone=False):  # alone: a part for each file
      with concurrent.futures.ThreadPoolExecutor(int(os.environ.get('JOBS', os.cpu_count() or 4))) as pool: made = list(pool.map(lambda f: f(), makes))
      def flush():
          if len(cur) == len(HEAD): return
@@ -15089,13 +15093,13 @@ index 97e06eb8..337eb545 100644
          else: size = -(-len(cur) // -(-len(cur) // PART)); cut = [cur[at:at + size] for at in range(0, len(cur), size)]; parts.append(['w-' + hashlib.sha1(cur).hexdigest()[:12], len(cur), [[put(c), len(c)] for c in cut]])
          cur[:] = HEAD
      ends = lambda path: zlib.crc32(path.encode()) % 4 == 0      # so that a thing more or less does not move the ends of all parts that follow
-     for path, (kind, a, b, keep) in zip(names, made):
+     for nth, (path, (kind, a, b, keep)) in enumerate(zip(names, made)):
 -        if kind == PIECES:
 +        if kind in (PIECES, TIGHTPIECES):
              at = []; flush()
              for q in a: at.append([len(parts), len(cur), len(q)]); cur.extend(q); flush()
              files.append([path, *at[0], kind, 0, keep, 0, at]); continue
-@@ -160,6 +178,20 @@ for k in tiers:
+@@ -195,6 +213,20 @@ for k in tiers:
      now, late, near = cooked(k); sets[f'tier{k}'] = write(blocks(k, now, True)); sets[f'more{k}'] = write(list(heads(size)) + list(blocks(k, late)) + list(later(size))); sets[f'near{k}'] = write(list(blocks(k, near)) + list(wanted(k == 0)), True)
      index['tiers'][k] = ['first', f'tier{k}', f'base-{low}', name, f'sky-{low}']; days, gate = gates(k); there = {q[0] for q in sets[f'near{k}']['files']}; index.setdefault('gate', {})[k] = [q for q in gate if q[0] in there]; index['days'] = days;      # gate: of the pieces for those who come near, the ones that the first picture shows
      index['later'][k] = [f'overcast-{low}']; index['hour'][k] = {'suns': 'suns', 'lamps': ['lamps-half'] + (['lamps-full'] if k else [])}
@@ -15116,11 +15120,44 @@ index 97e06eb8..337eb545 100644
  # interiors: their plans are in the cooked world, their packs are brought when somebody comes near (needInside in web/loader.js)
  def pack(f):      # a fifth less to wait for at every door (pack_rooms.py)
      def make(): raw = open(f'{R}/assets/inside/{f}', 'rb').read(); return PLAIN, cached(('room', bool(slowly), hashlib.sha1(raw).hexdigest()), lambda: pack_rooms.tight(raw, squeeze if slowly else None)), None, ONCE
+diff --git a/web/licences.txt b/web/licences.txt
+index f00f9223..bedfe97b 100644
+--- a/web/licences.txt
++++ b/web/licences.txt
+@@ -217,6 +217,28 @@ Derived by tools/person/gnm_skin.py from skins drawn for the MakeHuman body, all
+ - light_skin_male_freckles by Toigo, young_eurasian_female by OnlyTheGhosts: packs skins01 and skins02 of the MakeHuman community (May 2023)
+ Which one a person has says the file of the person, tools/person/faces/NAME.json ("from"). Changed: laid on to another head, the light in them divided out, painted hair taken out, set to the brightness and hue the file asks for. No credit is asked for; this is given gladly.
+ 
++Brotli (the unpacker in the page's helpers: third_party/brotli)
++
++Copyright (c) 2009, 2010, 2013-2016 by the Brotli Authors.
++
++Permission is hereby granted, free of charge, to any person obtaining a copy
++of this software and associated documentation files (the "Software"), to deal
++in the Software without restriction, including without limitation the rights
++to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
++copies of the Software, and to permit persons to whom the Software is
++furnished to do so, subject to the following conditions:
++
++The above copyright notice and this permission notice shall be included in
++all copies or substantial portions of the Software.
++
++THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
++IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
++FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.  IN NO EVENT SHALL THE
++AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
++LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
++OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
++THE SOFTWARE.
++
+ obscenity (npm, https://github.com/jo3-l/obscenity), part of the server at Cloudflare: finds swearing (server/src/words.js) and rude names (server/src/check.js). Its word list comes from cuss (https://github.com/words/cuss), Copyright (c) 2016 Titus Wormer, under the same licence.
+ 
+ # The MIT License (MIT)
 diff --git a/web/loader-worker.js b/web/loader-worker.js
-index 877a9db6..7aac5e87 100644
+index 79341c80..e9975f40 100644
 --- a/web/loader-worker.js
 +++ b/web/loader-worker.js
-@@ -21,11 +21,23 @@ function press(d, high, [kind, gloss, size, bc, etc]) {
+@@ -26,16 +26,30 @@ function press(d, high, [kind, gloss, size, bc, etc]) {
    if (d.width !== d.height) return pack(d); const w = d.width, h = high && high.width === w && high.height === w ? 1 : 0; room(0, d.data); done(d.data); if (h) room(1, high.data); if (high) done(high.data);
    P.press_layer(w, h, size, bc, etc, kind, gloss); const o = layer(0); P.press_done(); return o;
  }
@@ -15141,14 +15178,11 @@ index 877a9db6..7aac5e87 100644
 +  const {id, kind, bytes, more, high, how, memo} = e.data; let out, slopes, error;
    try {
      if (kind === 1) out = await inflate(bytes);
+     else if (kind === 3) out = await planes(bytes);      // numbers that lie in the file byte by byte, each as the difference to the one before (packWrite in render.cpp), several pieces one after the other
 +    else if (kind === 10) out = await loose([bytes]);
 +    else if (kind === 11) { out = await loose(bytes); for (const b of bytes) done(b); }
      else if (kind === 5) {      // in several parts, each packed for itself
        const all = []; for (const b of bytes) { all.push(await inflate(b)); done(b); } out = new Uint8Array(all.reduce((n, a) => n + a.length, 0)); let at = 0; for (const a of all) { out.set(a, at); at += a.length; done(a); }
-     }
-@@ -36,7 +48,9 @@ onmessage = async e => {
-     else if (kind === 7) {      // the birds: packed once more inside; the first letter is small when it lies here as it is
-       const z = await inflate(bytes), t = await inflate(z.subarray(8)); if (t.length !== new DataView(z.buffer).getUint32(4, true)) throw Error('damaged'); out = new Uint8Array(8 + t.length); out.set(z.subarray(0, 8)); out[0] |= 32; out.set(t, 8); done(z); done(t);
      }
 -    else if (kind === 9) { P.press_grain(bytes[0], how[2], how[3], how[4]); out = layer(0); slopes = layer(1); P.press_done(); }
 +    else if (kind === 9) {
@@ -15157,7 +15191,7 @@ index 877a9db6..7aac5e87 100644
      else if (kind === 2) { const [d, h] = await Promise.all([pixels(bytes), high && pixels(high)]); out = how ? press(d, h, how) : pack(d); }
      else if (kind === 4) {      // colours in one picture, how opaque they are in a second: a canvas would spoil the colours of clear pixels
        const [a, b] = await Promise.all([pixels(bytes), pixels(more)]);
-@@ -45,7 +59,7 @@ onmessage = async e => {
+@@ -44,7 +58,7 @@ onmessage = async e => {
        out = how ? press(a, null, how) : pack(a);
      } else out = bytes;
    } catch (x) { error = String(x && x.message || x); }
@@ -15167,10 +15201,10 @@ index 877a9db6..7aac5e87 100644
    postMessage({id, out, slopes, error}, [out, slopes].filter(Boolean).map(o => o.buffer)); if (out !== bytes) done(bytes); if (more) done(more); if (high) done(high);
  };
 diff --git a/web/loader.js b/web/loader.js
-index 12e6719d..e85644f3 100644
+index dd24edc7..cdf04ece 100644
 --- a/web/loader.js
 +++ b/web/loader.js
-@@ -32,12 +32,13 @@ const pace = {at: 0, sum: 0, best: 0, most: UNDERWAY}, came = n => { const now =
+@@ -32,12 +32,13 @@ const flow = {at: 0, sum: 0, best: 0, most: UNDERWAY}, came = n => { const now =
  let store;      // what was downloaded before; names say what is in a file, so an entry never goes stale
  async function cache() { if (store === undefined) { try { store = await caches.open(CACHE); } catch { store = null; } } return store; }
  const GONE = 'The campus has been renewed since this page was opened. Please load the page again.';
@@ -15194,7 +15228,19 @@ index 12e6719d..e85644f3 100644
    }
  }
  const lies = ([name, size, how, own], at = big) => Array.isArray(how) ? how.map(([n, s]) => [at(n), s]) : how >= 0 ? [[at(name) + `?from=${how}&size=${size}`, size, own && at(own)]] : [[at(name), size]];      // where a part of world.json lies: [address, bytes] of each of its files
-@@ -155,10 +156,11 @@ class Files {
+@@ -145,20 +146,21 @@ class Files {
+   start(n = Math.max(1, Math.min(3, (navigator.hardwareConcurrency || 2) - 1))) { for (let k = 0; k < n; k++) { const w = new Worker(new URL('loader-worker.js', here)); w.load = 0; w.onmessage = e => { w.load -= e.data.id === w.grain ? 2 : 1; if (e.data.id === w.grain) w.grain = 0; this.done(e.data); this.hand(); }; if (this.module) w.postMessage({press: this.module}); w.onerror = e => this.stop(e.message || 'the helper could not be started'); this.workers.push(w); } }
+   // Pictures are unpacked as soon as they are there, in the order in which the engine will read them, and not only when it is seven steps before them: the helpers stood idle while the files came, and then everything was wanted at once. Only what a helper without work can take, so that a part of the world never stands behind a row of pictures, and only so many bytes of finished ones lie about
+   early(names, most) {
+-    const at = n => { const c = n.endsWith('_c.jpg') ? 0 : 1, who = n.includes('/person/cast/') ? 1 : n.includes('/person/') ? 0 : -1; return who >= 0 ? who + 2 * c : /\/textures\/\d/.test(n) ? 4 + c : n.includes('/textures/leaf') ? 6 : 7; };
++    const at = n => { if (n.endsWith('.blk')) return 8; const c = n.endsWith('_c.jpg') ? 0 : 1, who = n.includes('/person/cast/') ? 1 : n.includes('/person/') ? 0 : -1; return who >= 0 ? who + 2 * c : /\/textures\/\d/.test(n) ? 4 + c : n.includes('/textures/leaf') ? 6 : 7; };
+     this.row = names.map((n, k) => [at(n), k, n]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]); this.most = most; this.lie = new Map(); this.held = 0; this.ahead();
+   }
+   ahead() {
+     if (!this.row || !this.recipes) return; this.hand(); /* what has been asked for, and the sheets, go before: they are sure to be wanted, and left to the end everything waited for them */ for (let k = 0; k < this.row.length && this.held < this.most && !this.waiting.some(j => !j.late) && this.workers.some(w => !w.load);) {
+-      const n = this.row[k]; if (this.open.has(n) || this.asked.has(n) || !this.raw.has(n) && !this.coming.has(n)) { this.row.splice(k, 1); continue; } if (!this.raw.has(n) || this.raw.get(n).more === undefined) { k++; continue; }
++      const n = this.row[k]; if (this.open.has(n) || this.asked.has(n) || !this.raw.has(n) && !this.coming.has(n)) { this.row.splice(k, 1); continue; } if (!this.raw.has(n) || this.raw.get(n).more === undefined && !this.raw.get(n).cut) { k++; continue; }
+       if (!this.prepare(n) && !this.asked.has(n)) { k++; continue; } this.row.splice(k, 1); this.lie.set(n, 4e6); this.held += 4e6; }      // so much until it is known
    }
    known(n, size) { if (!this.lie?.has(n)) return; this.held += size - this.lie.get(n); size ? this.lie.set(n, size) : this.lie.delete(n); }
    // The engine says which pictures become layers of what kind (web_press): a helper then finishes them (loader-worker.js), and makes the sheets of fine grain whenever it has nothing else to do
@@ -15202,9 +15248,9 @@ index 12e6719d..e85644f3 100644
 +  tool(module) { this.module = module; if (!module) return this.stop('the helper: no module'); for (const w of this.workers) w.postMessage({press: module}); }      // what the helpers unpack and press with, as soon as it is there: before the engine, for the first blocks of the world may be waiting for it
 +  pressing(text, ready) {      // ready: where the finished sheets lie in the store, on computers
      const [head, ...lines] = text.trim().split('\n'), [size, bc, etc, grains] = head.split(' ').map(Number), all = new Map(), some = []; for (const l of lines) { const [kind, gloss, size, name] = l.split(' '), how = [+kind, +gloss, +size, bc, etc]; if (name.includes('*')) some.push([...name.split('*'), how]); else all.set(name, how); }
--    this.recipes = n => all.get(n) || some.find(([a, b]) => n.startsWith(a) && n.endsWith(b))?.[2] || null; this.module = module; for (const w of this.workers) w.postMessage({press: module});
+-    this.recipes = n => all.get(n) || some.find(([a, b]) => n.startsWith(a) && n.endsWith(b) && !n.slice(a.length, n.length - b.length).includes('/') /* a star passes no folder: the heads of passers-by lie in one below */)?.[2] || null; this.module = module; for (const w of this.workers) w.postMessage({press: module});
 -    for (const k of [2, 6, 4, ...Array(grains).keys()].filter((k, i, a) => k < grains && a.indexOf(k) === i)) { /* the longest first */ this.coming.add(`gen/${k}_c`).add(`gen/${k}_n`); const id = ++this.ids; this.jobs.set(id, 'gen/' + k); this.waiting.push({late: true, m: {id, kind: 9, bytes: new Uint8Array([k]), how: [0, 0, size, bc, etc]}, give: []}); } this.hand();
-+    this.recipes = n => all.get(n) || some.find(([a, b]) => n.startsWith(a) && n.endsWith(b))?.[2] || null;
++    this.recipes = n => all.get(n) || some.find(([a, b]) => n.startsWith(a) && n.endsWith(b) && !n.slice(a.length, n.length - b.length).includes('/') /* a star passes no folder: the heads of passers-by lie in one below */)?.[2] || null;
 +    for (const k of [2, 6, 4, ...Array(grains).keys()].filter((k, i, a) => k < grains && a.indexOf(k) === i)) { /* the longest first */ this.coming.add(`gen/${k}_c`).add(`gen/${k}_n`); const id = ++this.ids; this.jobs.set(id, 'gen/' + k); this.waiting.push({late: true, m: {id, kind: 9, bytes: new Uint8Array([k]), how: [0, 0, size, bc, etc], memo: ready && [CACHE, `${ready}${size}-${bc}-${etc}-${k}`]}, give: []}); } this.hand();
    }
    hand() {      // two things for each helper, for a picture is unpacked beside it as well, or one sheet
@@ -15243,16 +15289,25 @@ index 12e6719d..e85644f3 100644
  let early = null, booted = false;
  export function ahead(tiers) {
    if (booted) return; const line = new Line(); early ||= {line, list: list().then(l => {
-@@ -231,7 +248,7 @@ export async function boot({canvas, tier, share = 1, go = null, quiet = () => fa
+@@ -231,13 +248,15 @@ export async function boot({canvas, tier, share = 1, go = null, quiet = () => fa
    const sun = (k, count, get = part) => once('sun' + k, async () => { const b = await get(sunPart(k), count); files.add(index.sets[hours.suns].files[k], b); files.ring(); }), lamps = (n, count, get = part) => once(n, () => bring(n, count, 2, get));
-   if (go) { const busy = () => { touched = performance.now(); }, on = ['keydown', 'input', 'pointerdown', 'pointermove', 'wheel', 'touchmove']; for (const e of on) addEventListener(e, busy, {capture: true, passive: true}); go.then(() => { entered = true; reached('enter'); line.hushed = brought > .1 * got; /* somebody waits now, and not everything lies in the store */ for (const e of on) removeEventListener(e, busy, {capture: true}); files.ring(); }); }
+   if (go) { const busy = e => { touched = performance.now(); if (e.type === 'pointerdown') finger = true; else if (e.type === 'pointerup' || e.type === 'pointercancel') finger = false; }, on = ['keydown', 'input', 'pointerdown', 'pointerup', 'pointercancel', 'pointermove', 'wheel', 'touchmove']; for (const e of on) addEventListener(e, busy, {capture: true, passive: true}); go.then(() => { entered = true; reached('enter'); line.hushed = brought > .1 * got; /* somebody waits now, and not everything lies in the store */ for (const e of on) removeEventListener(e, busy, {capture: true}); files.ring(); }); }
    const ask = canvas.getContext; canvas.getContext = (kind, how) => ask.call(canvas, kind, {...how, powerPreference: 'high-performance'});      // a computer with two graphics cards gives the lesser one otherwise
 -  for (const s of [...sets, 'more' + tier, 'sound']) for (const f of index.sets[s].files) files.coming.add(f[0]); for (const k of first) files.coming.add(index.sets[hours.suns].files[k][0]); files.start(); const helps = index.engine.press ? line.part(index.engine.press, tick, 0, beside).then(unpacked).then(b => WebAssembly.compile(b)).catch(e => { console.warn('helpers:', e.message); return null; }) : null; const engine = line.part([index.engine.wasm, index.engine.size], tick, 0, beside); engine.catch(() => {});
 +  for (const s of [...sets, 'more' + tier, 'sound']) for (const f of index.sets[s].files) files.coming.add(f[0]); for (const k of first) files.coming.add(index.sets[hours.suns].files[k][0]); files.start(); const helps = index.engine.press ? line.part(index.engine.press, tick, 0, beside).then(unpacked).then(b => WebAssembly.compile(b)).catch(e => { console.warn('helpers:', e.message); return null; }) : null; if (helps) helps.then(m => { if (m || !failed && sets.some(s => index.sets[s].files.some(f => f[4] === 10 || f[4] === 11))) files.tool(m); }); const engine = line.part([index.engine.wasm, index.engine.size], tick, 0, beside); engine.catch(() => {});
    const all = Promise.all([...sets.map((s, k) => bring(s, tick, Infinity, queued(1 + k))), ...first.map(k => sun(k, tick, queued(20)))]).then(() => { log.push(['last byte', performance.now() - t0]); reached('net'); files.ring(); }, e => { failed = e; line.stop(); files.ring(); });
    // The list of the first picture is only a guess of the cook's for one hour of one day: it is brought ahead, but it is the engine that says what the door waits for (piece). What fails here is asked for once more there
    // The squares farther off that show from the gate, in every season and on every tier the same: the worlds cooked up to 28 December do not have them on their list, and the door waited for 166 files one after the other
-@@ -280,7 +297,8 @@ export async function boot({canvas, tier, share = 1, go = null, quiet = () => fa
+   const beyond = (index.days || index.gate?.far ? [] : BEYOND).map(k => `cooked/squarefar${String(k).padStart(3, '0')}.blk`).filter(n => pieces.has(n) && !onWay.has(n)); for (const n of beyond) onWay.add(n);
+   for (const n of [...beyond, ...gate]) { const f = pieces.get(n); Promise.all(partsOf(f).map(async k => files.add(f, await queued(LIST, fits)(near.parts[k], tick), k))).then(() => { onWay.delete(n); files.ring(); }, e => { onWay.delete(n); if (e.gone && !walking) failed = e; files.ring(); }); }
+-  files.early(sets.flatMap(s => index.sets[s].files).filter(f => f[4] > 1 && !f[8] && !f[0].endsWith('_h.jpg')).map(f => f[0]), tier ? 12e7 : 3e7);
++  // and behind the pictures, on computers, what the engine takes next, where it was packed the tight way: it stood there and waited for the grass
++  const next10 = tier ? ['grass', 'walkring', 'horizon', 'copies0', 'copies1', 'copies2', 'copies3'].map(n => `cooked/${n}.blk`).filter(n => index.sets['more' + tier].files.some(f => f[0] === n && f[4] >= 10)) : [];
++  files.early(sets.flatMap(s => index.sets[s].files).filter(f => f[4] > 1 && f[4] < 10 && !f[8] && !f[0].endsWith('_h.jpg')).map(f => f[0]).concat(next10), tier ? 12e7 : 3e7);
+   line.settle();
+   // While Module.hush is a promise that has not come true, what is only wanted later (sounds, the light of other hours) stays away: check.js measures then
+   const hush = async () => { while (Module.hush) { const h = Module.hush; await h; if (Module.hush === h) Module.hush = null; } };
+@@ -285,7 +304,8 @@ export async function boot({canvas, tier, share = 1, go = null, quiet = () => fa
    log.push(['engine', performance.now() - t0]); const box = canvas.getBoundingClientRect(), refused = Module._web_start(Math.max(16, Math.round(box.width || innerWidth)), Math.max(16, Math.round(box.height || innerHeight)), tier);
    if (!refused) gl = canvas.getContext('webgl2'); if (!refused && share < 1) Module._web_share?.(share); { const z = new URLSearchParams(location.search).get('roomz'); if (!refused && z) Module._web_rooms_first?.(+z || 0); }      // ?roomz=0: rooms without their depth laid down first, the same picture, to time both
    if (refused) throw Error(refused === -3 ? OLD : 'The graphics of this browser did not start (code ' + refused + '). Please close other tabs and load the page again, or try another browser.');
@@ -15262,10 +15317,10 @@ index 12e6719d..e85644f3 100644
    let looked = performance.now();
    for (let last = -1, was = '', came = '', lastAsked = -1; ;) {
      if (SHORT_DAY && pace && hours && got >= total && performance.now() - looked > 15e3) { looked = performance.now(); const [day, h] = campus(0); Module.needAhead(day, [h, campus(75)[1], campus(150)[1]]); }      // whoever stands at the door for minutes comes in at another hour
-@@ -311,6 +329,6 @@ export async function boot({canvas, tier, share = 1, go = null, quiet = () => fa
-   })().catch(e => { if (e.why || starved(e)) return over(told(e)); console.warn('The far parts are missing:', e.message); if (e.gone) onNews(GONE, 'old'); });
-   Module.sound = Module.whole.then(hush).then(() => bring('sound', () => {}, 3, patient)).then(() => files.until('assets/sound*')).then(hush).then(async () => { while (Module._web_sound()) { await wait(16); await hush(); } }).catch(e => console.warn('no sound:', e.message)).then(() => files.rest());
-   if (hours) Module.light24 = Promise.all([thisHour, Module.sound]).then(async () => { const kept = await cache(); const today = SHORT_DAY ? dayNeeds(...campus(0)) : now.way; for (const [i, k] of today.entries()) { await hush(); if (kept && !have.has('sun' + k)) await patient(sunPart(k), () => {}); /* into the browser's store: needAhead takes from there what the clock comes to */ else await sun(k, () => {}, patient); if (i === Math.min(SHORT_DAY ? 3 : 6, today.length - 1)) for (const n of hours.lamps) { await lamps(n, () => {}, patient); await files.until(index.sets[n].files.map(f => f[0]).join()); await hush(); Module._web_hours(); } } Module._web_hours(); }).catch(e => console.warn('light of other hours:', e.message));
+@@ -318,6 +338,6 @@ export async function boot({canvas, tier, share = 1, go = null, quiet = () => fa
+   // faces of the crowd close by, when all the rest is there: a card or a line too weak for them does without
+   Module.heads = Module.sound.then(hush).then(async () => { if (!heads) return; for (let s; (s = Module._web_heads()) >= 0;) { if (lost) return; await (s ? wait(16) : Promise.race([files.news(), wait(500)])); await hush(); } short(true); }).catch(e => console.warn('no heads:', e.message)).then(() => files.rest());
+   if (hours) Module.light24 = Promise.all([thisHour, Module.heads]).then(async () => { const kept = await cache(); const today = SHORT_DAY ? dayNeeds(...campus(0)) : now.way; for (const [i, k] of today.entries()) { await hush(); if (kept && !have.has('sun' + k)) await patient(sunPart(k), () => {}); /* into the browser's store: needAhead takes from there what the clock comes to */ else await sun(k, () => {}, patient); if (i === Math.min(SHORT_DAY ? 3 : 6, today.length - 1)) for (const n of hours.lamps) { await lamps(n, () => {}, patient); await files.until(index.sets[n].files.map(f => f[0]).join()); await hush(); Module._web_hours(); } } Module._web_hours(); }).catch(e => console.warn('light of other hours:', e.message));
 -  if (await cache()) { const keep = new Set([beside(index.engine.wasm), ...index.engine.press ? [beside(index.engine.press[0])] : [], ...Object.values(index.sets).flatMap(s => s.parts.flatMap(p => lies(p).map(f => f[2] || f[0])))]); store.keys().then(k => { for (const q of k) if (!keep.has(q.url)) store.delete(q); }).catch(() => {}); }
 +  if (await cache()) { const keep = new Set([beside('held'), beside(index.engine.wasm), ...index.engine.press ? [beside(index.engine.press[0])] : [], ...Object.values(index.sets).flatMap(s => s.parts.flatMap(p => lies(p).map(f => f[2] || f[0])))]); store.keys().then(k => { for (const q of k) if (!keep.has(q.url) && !(tier && q.url.startsWith(ready))) store.delete(q); }).catch(() => {}); }
    return Module;
@@ -15309,7 +15364,7 @@ index 00000000..6abca448
 +ok(hurt[0] && hurt[2], `cut short or no such file: it says so (${hurt[0]}; ${hurt[2]})`); ok(hurt[1] !== undefined, `one byte wrong: ${hurt[1] || 'other bytes: the size alone cannot tell (names of files are sums of their content)'}`); ok(hurt[3], 'and the next file is well again');
 +console.log(`${good} good, ${bad} bad`); await browser.close(); server.close(); process.exit(bad ? 1 : 0);
 diff --git a/web/test/wait.mjs b/web/test/wait.mjs
-index bbe8570d..a4602119 100644
+index ffa3470f..25e57bc5 100644
 --- a/web/test/wait.mjs
 +++ b/web/test/wait.mjs
 @@ -1,5 +1,5 @@
@@ -15319,25 +15374,25 @@ index bbe8570d..a4602119 100644
  //   OUT: a folder for the lines; SITE: a site folder (build-web/site); PORT: a free one, and the next; TIER: 0, 1, 2; MBIT: the line; VISIT: 1 (nothing in the store) or 2 (the store is filled first, quickly); --type: so many seconds go by at the form before Enter is pressed
  // Writes OUT/wait-TIER-MBIT-VISIT.jsonl, one event a line {kind, name, start, end, bytes} in ms and bytes, and prints the table. All connections, those of helpers too, go through one brake in front of the server: the browser's own does not reach the helpers.
  // kind: net a file; unpack a helper's work, from handing it over to getting it back; step a call of the engine; wait: nothing was done, and `name` was the last thing that the engine asked for in vain (the ones before it are only asked for ahead); card bytes handed to WebGL; ask, made: a program asked for, seen to be ready; wasm; long: a long task; mark
-@@ -32,10 +32,10 @@ let most = 0; const weigh = () => { try { const L = execSync('ps -eo pid,ppid,rs
+@@ -31,10 +31,10 @@ await context.route('**/loader.js', async r => { const q = await r.fetch(); let
  const visit = async (first, write) => {
    const p = await context.newPage(); p.setDefaultTimeout(900000); p.on('pageerror', e => console.log('PAGE ERROR', e.message.slice(0, 300))); await p.goto(`https://localhost:${PORT}/columbia/?at=1798310500&tier=${TIER}`); const mark = n => p.evaluate(n => rec.add('mark', n, performance.now()), n);
    if (first) { await p.waitForSelector('#form:not([hidden])'); await mark('form'); await p.fill('#name', 'Ada'); await p.selectOption('#school', 'cc'); await p.evaluate(() => document.querySelector('input[name=who][value=man]').click()); if (TYPE) await sleep(1000 * TYPE); } else { await p.waitForSelector('#reenter:visible'); await mark('form'); if (TYPE) await sleep(1000 * TYPE); } await mark('enter'); await p.evaluate(id => document.querySelector(id).click(), first ? '#enter' : '#reenter');
 -  await p.waitForFunction(() => rec.total && window.morningside?.stage === 'campus'); if (!write) { await p.waitForFunction(() => morningside.engine.startLog?.some(l => l[0] === 'everything there')); await sleep(3000); await p.close(); return; }
-+  await p.waitForFunction(() => rec.total && window.morningside?.stage === 'campus'); if (!write) { await p.waitForFunction(() => morningside.engine.startLog?.some(l => l[0] === 'everything there')); await p.evaluate(() => morningside.engine.sound); /* only then do the helpers go, and lay down what is to be ready next time */ await sleep(3000); await p.close(); return; }
++  await p.waitForFunction(() => rec.total && window.morningside?.stage === 'campus'); if (!write) { await p.waitForFunction(() => morningside.engine.startLog?.some(l => l[0] === 'everything there')); await p.evaluate(() => morningside.engine.heads ?? morningside.engine.sound); /* only then do the helpers go, and lay down what is to be ready next time */ await sleep(3000); await p.close(); return; }
    const d = await p.evaluate(() => new Promise(r => { let k = 0; const f = () => { if (++k < 4) return requestAnimationFrame(f); rec.add('mark', 'third picture', performance.now()); for (const e of performance.getEntriesByType('resource')) rec.add('net', e.name.split('/').pop().split('?')[0], e.responseStart || e.startTime, e.responseEnd, e.encodedBodySize); const n = performance.getEntriesByType('navigation')[0]; rec.add('net', 'the page', n.requestStart, n.responseEnd, n.encodedBodySize); r({ musts: rec.musts, lines: rec.lines, total: rec.total, brought: rec.brought }); }; requestAnimationFrame(f); })); await p.close(); return d;
  };
--if (VISIT === '2') { await visit(true, false); await sleep(1000 * (+process.env.PAUSE || 0)); /* PAUSE=60: until the browser has written its store to the disk */ } brake.rate = MBIT * 125; brake.lat = LAT; const scale = setInterval(weigh, 400), d = await visit(VISIT !== '2', true); clearInterval(scale); await browser.close();
-+if (VISIT === '2') { await visit(true, false); await sleep(1000 * (+process.env.PAUSE || 0)); /* PAUSE=60: until the browser has written its store to the disk */ } if (value('then')) fs.copyFileSync(value('then'), path.join(SITE, 'world.json')); brake.rate = MBIT * 125; brake.lat = LAT; const scale = setInterval(weigh, 400), d = await visit(VISIT !== '2', true); clearInterval(scale); await browser.close();
+-if (VISIT === '2') await visit(true, false); brake.rate = MBIT * 125; brake.lat = LAT; const d = await visit(VISIT !== '2', true); await browser.close();
++if (VISIT === '2') { await visit(true, false); await sleep(1000 * (+process.env.PAUSE || 0)); /* PAUSE=60: until the browser has written its store to the disk */ } if (value('then')) fs.copyFileSync(value('then'), path.join(SITE, 'world.json')); brake.rate = MBIT * 125; brake.lat = LAT; const d = await visit(VISIT !== '2', true); await browser.close();
  const E = d.lines.map(([kind, name, start, end, bytes]) => ({ kind, name, start: Math.round(start * 10) / 10, end: Math.round(end * 10) / 10, bytes: Math.round(bytes) })).sort((a, b) => a.start - b.start); fs.writeFileSync(path.join(OUT, `wait-${TIER}-${MBIT}-${VISIT}.jsonl`), E.map(e => JSON.stringify(e)).join('\n') + '\n');
  // ---- the table
  const at = n => E.find(e => e.kind === 'mark' && e.name === n)?.start, T = at('in'), of = k => E.filter(e => e.kind === k && e.start < T), over = (l, a, b) => l.reduce((n, e) => n + Math.max(0, Math.min(b, e.end) - Math.max(a, e.start)), 0), f = (x, n, w) => x.toFixed(n).padStart(w), sec = x => (x / 1000).toFixed(1);
 diff --git a/web/test/was.mjs b/web/test/was.mjs
 new file mode 100644
-index 00000000..5718c288
+index 00000000..5248e33c
 --- /dev/null
 +++ b/web/test/was.mjs
-@@ -0,0 +1,11 @@
+@@ -0,0 +1,15 @@
 +// Who has the world in the old packing must not fetch it again in the new one (known() in web/loader.js). The real lists of two bundles of the same world, the store filled with the names of the old one: node web/test/was.mjs OLD/world.json NEW/world.json (made with WAS=OLD/world.json)
 +import fs from 'node:fs';
 +const [, , OLD, NEW] = process.argv, src = fs.readFileSync(new URL('../loader.js', import.meta.url), 'utf8'), cut = (from, to) => src.slice(src.indexOf(from), src.indexOf(to, src.indexOf(from))), one = from => { const a = src.indexOf(from); return src.slice(a, src.indexOf('\n', a)); }; let good = 0, bad = 0; const ok = (is, what) => { is ? good++ : bad++; console.log(`${is ? 'ok  ' : 'FAIL'} ${what}`); };
@@ -15348,4 +15403,8 @@ index 00000000..5718c288
 +let wrong = 0, n = 0; for (const [k, s] of Object.entries(a.sets)) { if (!fresh.sets[k].was) continue; const O = new Map(old.sets[k].files.map(f => [f[0], where(old.sets[k], f)])), N = new Map(fresh.sets[k].files.map(f => [f[0], where(fresh.sets[k], f)])); if (s.files.length !== fresh.sets[k].files.length) wrong++; for (const f of s.files) { n++; const w = where(s, f); if (w !== O.get(f[0]) && w !== N.get(f[0])) wrong++; } } ok(!wrong, `${n} files, each lies where one of the two bundles has it`);
 +note = null; const b = await run([]); note = null; ok(JSON.stringify(b.sets.near0?.parts ?? 0) === JSON.stringify(fresh.sets.near0?.parts ?? 0) && net(b, []) === net(fresh, []), 'an empty store: everything in the new packing'); const now = Object.values(fresh.sets).flatMap(names), c = await run([...all, ...now]); ok(net(c, now) === 0, 'both there: the new one is taken');
 +note = null; { await run(all); await new Promise(r => setTimeout(r, 20)); looked = 0; const t = performance.now(), e = await run(all); ok(!looked && net(e, all) < 1e5, `the next time the note serves, and the store is not read through (${(performance.now() - t).toFixed(0)} ms)`); } note = null;
-+const half = all.filter((_, k) => k % 2), t0 = performance.now(), d = await run(half); ok(net(d, half) < plain, `half of it there: ${mb(net(d, half))} MB, in ${(performance.now() - t0).toFixed(0)} ms with the reading of the list`); console.log(`${good} good, ${bad} bad`); process.exit(bad ? 1 : 0);
++const half = all.filter((_, k) => k % 2), t0 = performance.now(), d = await run(half); ok(net(d, half) < plain, `half of it there: ${mb(net(d, half))} MB, in ${(performance.now() - t0).toFixed(0)} ms with the reading of the list`); // a store of a world before that one: other names, but for what has stayed the same (here every seventh). Every name is the sum of what lies under it, so what is met there is the very thing; all else comes from the new bundle, and no file half from here and half from there
++{ note = null; const other = all.map((u, k) => k % 7 ? u.replace(/[0-9a-f]{12}/, h => [...h].reverse().join('') + 'x') : u), e = await run(other), H = new Set(other), from = (s, f) => (f[8] || [[f[1]]]).map(([k]) => names({ parts: [s.parts[k]] })).flat(); let half = 0, lost = 0, gone = 0; const live = new Set(now);
++  for (const [k, s] of Object.entries(e.sets)) for (const f of s.files) { const U = from(s, f), n = U.filter(u => live.has(u)).length; if (fresh.sets[k].was && n && n < U.length && !U.every(u => new Set(now).has(u) || H.has(u))) half++; for (const u of U) if (!live.has(u) && !H.has(u)) gone++; } for (const [k, s] of Object.entries(fresh.sets)) if (e.sets[k].files.length !== s.files.length) lost++;
++  ok(!half && !lost && !gone, `a store of an older world: ${mb(net(e, other))} MB to fetch, nothing asked for that neither the store nor the new bundle has`); }
++console.log(`${good} good, ${bad} bad`); process.exit(bad ? 1 : 0);
