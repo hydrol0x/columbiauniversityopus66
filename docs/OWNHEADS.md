@@ -60,6 +60,23 @@ The colour of the hair's picture, times the tint, is the colour the hair is to h
 
 For the page: `tools/person/own/headmath.sh` builds `src/headmath.cpp` into a small wasm for its worker.
 
+### The light head
+
+What is seen of somebody from some six metres on, in at most 50 KB (twelve test heads: 35 to 48, 42 on the average) instead of some 280. The door makes it on the player's own device out of the finished file (`hm.lite(file)` in `web/ownhead/headmath.js`, `src/headlite.cpp`; 25 to 80 ms native, 55 to 190 in a browser). It is a `HEAD` 2 like any other, without a range for near by (`Head::near` is never asked for: `Place::light` in `src/ownhead.cpp`):
+
+| Part | What | Bytes |
+|---|---|---|
+| `MOV1` | in the place of `MOVE`: how far the corners of the middle range lie from the mean head; the others go with the three nearest of their kind | packed; i16 x 3 in steps of .15 mm (at most 534), folded (2v, or -2v - 1 below nought), differences, planes |
+| `HAIR`, `BEAR` | u8 3 in front: not the locks but the very corners that the whole head's middle and far range have, dressed | places in millimetres, slopes and strands in 31 x 31 steps, colours 5 bits, openness 4: `hairs()` |
+| `LEAN` | slope and way of the strand of those corners of the two farther ranges for which what the triangles of the known corners give is wrong by some eight degrees or more (on the brow ridge up to 65) | packed; 10 bytes each, planes: u16 corner, counted from the first of the middle range, u32 slope, u32 way, as in `Skin` |
+| `HUNG` | the shade that long hair throws on neck and jaw, which is reckoned from the locks: `curtain()` | packed; u8 x 576: 24 rows of a centimetre from 1.40 m up, of 24 places round the neck |
+| `COLR` | 256 wide | JPEG |
+| `TONE`, `KIND`, `GLAS` | as in the whole head; glasses and cloth without their near range | |
+
+**When which** (`src/ownonline.cpp`): the page hands over either file with `_on_head(id, file, length)`; the light one first. Twice a second it asks `_heads_near()`, i32: how many, then the numbers of the players shown by a light copy who are nearer than 6 m, the nearest first, at most one more than are drawn from the whole file at once (1, 3, 4 by tier). For those it fetches the whole file and hands it over the same way. The engine keeps the light copy beside it, goes on showing what stands until the finest range is worked out, and beyond 9 m gives the whole file back by itself. A light copy that it has already is passed over; another one is another head. The player's own head is always the whole file. Who has only a whole file is shown as before.
+
+Shown in pairs to somebody who did not know which is which (28 December, eight heads, overcast, 900 lines): at 6 and at 10 m nothing was found in any of sixteen pairs, 7 guesses of 16 were right; at 3.4 m the face is the same, lids and all, but the hair tells (7 of 8): there the whole file has to be in. Against the whole head from six metres on: skin .3 to .6 mm off on the average, the same number of corners of hair, the same shade (at most 2 of 255 off, on one head three corners more).
+
 ## The engine's half: from the file to the picture
 
 | File | What it does |

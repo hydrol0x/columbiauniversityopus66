@@ -8,8 +8,10 @@ const server = new Server({ BEAT: 2, MOST_ONLINE: 40 }), HERE = "198.51.100.7", 
 test("sockets that never say who they are keep nobody out, whatever they send", async () => {
     const S = []; let refused = 0; for (let i = 0; i < 180; i++) { const c = new Client(server, { from: HERE }); try { await c.open(); S.push(c); } catch (e) { assert.match(e.message, /503/); refused++; } }
     assert.equal(S.length, 150, "one address has only so many of them"); assert.equal(refused, 30);
+    const slow = new Client(server, { from: THERE }), opened = Date.now(); await slow.open();
     const p = await server.join("Real"), P = await server.enter(p.token, { from: THERE }); assert.ok(P.hi, "others get in meanwhile"); await P.close();
-    await pause(12500); assert.equal(S.filter(c => !c.closed).length, 0, "their pings do not keep them"); const Q = await server.enter(p.token, { from: HERE }); assert.ok(Q.hi); await Q.close();
+    const late = await server.join("Late"); await pause(20000 - (Date.now() - opened)); assert.equal(slow.closed, null); slow.send({ t: "hello", token: late.token }); assert.ok(await slow.next(m => m.t === "hi"), "a slow machine says hello after twenty seconds and gets in");
+    await pause(34500 - (Date.now() - opened)); assert.equal(S.filter(c => !c.closed).length, 0, "their pings do not keep them"); assert.equal(slow.closed, null); await slow.close(); const Q = await server.enter(p.token, { from: HERE }); assert.ok(Q.hi); await Q.close();
 });
 test("one address alone cannot fill the campus", async () => {
     const people = await Promise.all(Array.from({ length: 42 }, (_, i) => server.join("Extra " + (i + 1)))), A = []; for (const p of people) A.push(await server.enter(p.token, { from: HERE }));

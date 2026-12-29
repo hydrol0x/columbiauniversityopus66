@@ -25,6 +25,7 @@ struct Quality {
     float crowd, reach; int folk;      // passers-by of the online game (people_clock.cpp): the part of those by the timetable, how far off they are still there, how many are drawn at most
 };
 extern float gFolkMore;      // 0..1: how far beyond the tier's number of passers-by this device may go, which it earns by having time to spare (hold.cpp, in a browser)
+extern float gCrowdLight; extern bool gCrowdLit;      // browser: how much of the light near by the heads of the crowd get, 0 to 1 (ownskin.cpp), and whether the last picture had any; the first thing to go when the card is late (hold.cpp)
 extern Quality gQ;           // in force; tier 2 is what it always was
 int tierNow(); const Quality& tierOf(int tier);
 void quality(Renderer& r, int tier);      // before init(), or at any time later: then the programs are made anew

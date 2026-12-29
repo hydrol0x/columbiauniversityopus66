@@ -8,6 +8,7 @@ struct PersonDraw;
 namespace own {
 const int PLACES = 40;
 bool give(int place, const uint8_t* file, size_t n, int ready = -1 /* this one of gHair instead of the hair in the file, for tests */);      // the file is kept and read beside the picture; until it stands the body's own head is drawn. False: not such a file
+bool light(const uint8_t* file, size_t n) /* the light copy (headlite.cpp) */; bool swap(int place, const uint8_t* file, size_t n) /* the other of the two files of the same head: nobody sees a change */; int finest() /* so many at once are drawn from the whole file */;
 void cooked(int place, const uint8_t* p, size_t n);      // in a browser: what the worker has made of it (head::Cooked::bytes)
 void drop(int place); bool has(int place); bool there(); /* the mean head is among the files */ bool ready(int place);
 const vec3* tones(int place);      // skin, hair, brow, iris at the rim and in the middle, arms and hands, linear light; null before it is read

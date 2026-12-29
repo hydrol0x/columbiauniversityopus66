@@ -19,6 +19,9 @@ void main() {
 #else
 uniform vec3 uDay, uLamp, uSunB; uniform vec4 uSunW0; uniform vec2 uSunW1; uniform float uSunP; uniform float uUp; uniform highp sampler2D uDim; uniform vec4 uDimA /* the endless stacks (stacks.inl): how bright the lamps of each place burn; z 0: not here */; out vec3 vP, vN, vE; out vec2 vUV; flat out vec4 vM; out vec3 vC; out vec4 vX;      // uUp: light that lying snow throws up through the windows; vM: material, its two numbers, how loose; vX: place in the thing itself, shade of its own parts
 vec3 lightOf(float l, vec2 q) { return l < .5 ? vec3(0.) : exp2(l / 64. - 17.) * vec3(q.x, max(0., 1. - q.x - q.y), q.y); }
+#ifdef MIRRORED
+uniform vec4 uPl;
+#endif
 #ifdef RSHARE
 uniform float uThing;      // one program for both here: every program costs Microsoft's compiler its time
 #endif
@@ -47,7 +50,11 @@ void main() {
 #ifdef RSHARE
     }
 #endif
-    vP = p + uAt; if (uDimA.z > 0.) { float b = textureLod(uDim, (vP.xy - uDimA.xy) * uDimA.zw, 0.).r; vE *= b;
+    vP = p + uAt;
+#ifdef MIRRORED
+    vP -= 2. * (dot(vP, uPl.xyz) - uPl.w) * uPl.xyz;      // behind the pane (InsideArt::reflect)
+#endif
+    if (uDimA.z > 0.) { float b = textureLod(uDim, (vP.xy - uDimA.xy) * uDimA.zw, 0.).r; vE *= b;
 #ifdef F_GLOW
         if (int(aM.x + .5) == F_GLOW) tint *= sqrt(b);
 #endif

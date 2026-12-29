@@ -14,6 +14,8 @@ struct Bvh {
         vec3 place(uint32_t k) const { const uint64_t q = places[k]; return {float(int32_t(q & 0x3fffff) - (1 << 21)) * unit, float(int32_t(q >> 22 & 0x3fffff) - (1 << 21)) * unit, float(int32_t(q >> 44) - (1 << 19)) * unit}; }
         Tri tri(uint32_t k) const { const uint32_t* q = &of[size_t(k) * 3]; const vec3 a = place(q[0] & 0xffffff); return {a, place(q[1]) - a, place(q[2]) - a, q[0] >> 24}; }
         bool make(const std::vector<int32_t>& p /* three for each place */, float steps, std::vector<uint32_t>& i, const std::vector<uint8_t>& id, const std::vector<uint32_t>& first, const std::vector<uint8_t>& count);      // false: it does not fit
+        struct Making { int step = 0; size_t k = 0; bool good = true; std::vector<std::array<int32_t, 6>> box; }; bool bit(Making& m, const std::vector<int32_t>& p, float steps, std::vector<uint32_t>& i, const std::vector<uint8_t>& id, const std::vector<uint32_t>& first, const std::vector<uint8_t>& count, double until /* nowSeconds() */);      // the same bit by bit; true: there is more. m.good: it fits, so far
+    private: bool put(const std::vector<int32_t>& p, size_t k);
     }; std::vector<Light> light;
     // What lies farther from the gate stays packed, in parts of some fifty thousand triangles each, and is there as a tree only round the walker (walkNear in cook.cpp): nobody asks for more, and all of it took eighty to a hundred megabytes of the page
     struct Part { vec2 lo, hi; uint32_t at, size; bool in = false; }; std::vector<Part> parts; std::vector<uint8_t> packed;

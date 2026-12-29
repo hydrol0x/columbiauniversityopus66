@@ -1,0 +1,77 @@
+// The light copy of a player's own head, for crowds: what is seen of it from some six metres on, in at most 50 KB instead of some 280 (docs/OWNHEADS.md, "The light head"). The door makes it out of the finished head, on the player's own device,
+// and headmath.cpp reads it as a head like any other: "HEAD" 2 with MOV1 in the place of MOVE, a small COLR, hair of form 3, the very corners that the whole head has farther off, and HUNG, the shade of that hair on the neck. So both look alike there. It has no range for near by.
+#include "headmath.h"
+#include <algorithm>
+#include <cmath>
+#include <cstring>
+#include "stb_image.h"
+#include "stb_image_write.h"
+extern "C" unsigned char* stbi_zlib_compress(unsigned char* data, int n, int* out, int quality);
+namespace head {
+static const float FINE = 1.5e-4f /* .15 mm: how far a corner of the face lies from the mean head's */, COARSE = 1e-3f /* a millimetre: hair, a pixel at 4 m is four */;
+static uint16_t fold(int v) { const int16_t s = int16_t(v); return uint16_t((uint16_t(s) << 1) ^ uint16_t(s >> 15)); }      // small numbers of either sign become small ones
+static int unfold(uint16_t v) { return int(v >> 1) ^ -int(v & 1); }
+static float clamp(float x, float a, float b) { return x < a ? a : x > b ? b : x; }
+static float smooth(float a, float b, float x) { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }
+static void to16(std::vector<uint8_t>& o, const std::vector<int>& v) { const size_t n = v.size(), at = o.size(); o.resize(at + n * 2); for (size_t k = 0; k < n; k++) { const uint16_t q = fold(v[k]); o[at + k] = uint8_t(q); o[at + n + k] = uint8_t(q >> 8); } }
+static void to8(std::vector<uint8_t>& o, const std::vector<int>& v) { for (int q : v) o.push_back(uint8_t(q)); }
+static std::vector<uint8_t> squeeze(std::vector<uint8_t> v) { int n = 0; uint8_t* p = stbi_zlib_compress(v.data(), int(v.size()), &n, 9); std::vector<uint8_t> o; if (p) o.assign(p, p + n), free(p); return o; }
+static std::vector<uint8_t> jpeg(const uint8_t* px, int size, int ways, int quality) { std::vector<uint8_t> o; stbi_write_jpg_to_func([](void* to, void* d, int n) { auto& v = *(std::vector<uint8_t>*)to; v.insert(v.end(), (uint8_t*)d, (uint8_t*)d + n); }, &o, size, size, ways, px, quality); return o; }
+static std::vector<uint8_t> smaller(const uint8_t* f, size_t n, int ways, int most, int quality) {      // a JPEG of the file again, at most so large
+    int w = 0, h = 0, c = 0; uint8_t* a = stbi_load_from_memory(f, int(n), &w, &h, &c, ways); if (!a) return {}; std::vector<uint8_t> p(a, a + size_t(w) * size_t(h) * size_t(ways)); stbi_image_free(a); if (w != h) return {};
+    static float lin[256]; static const bool made = [] { for (int k = 0; k < 256; k++) { const float s = float(k) / 255; lin[k] = s < .04045f ? s / 12.92f : std::pow((s + .055f) / 1.055f, 2.4f); } return true; }(); (void)made;
+    if (w > most) { const int s = w / most; std::vector<uint8_t> q(size_t(most) * size_t(most) * size_t(ways)); for (int y = 0; y < most; y++) for (int x = 0; x < most; x++) for (int e = 0; e < ways; e++) { float t = 0; for (int j = 0; j < s; j++) for (int i = 0; i < s; i++) { const uint8_t v = p[(size_t(y * s + j) * size_t(w) + size_t(x * s + i)) * size_t(ways) + size_t(e)]; t += ways > 1 ? lin[v] : float(v) / 255; } t /= float(s * s); q[(size_t(y) * size_t(most) + size_t(x)) * size_t(ways) + size_t(e)] = uint8_t(255 * (ways < 2 ? t : t < .0031308f ? t * 12.92f : 1.055f * std::pow(t, 1 / 2.4f) - .055f) + .5f); } p = std::move(q); w = most; }
+    return jpeg(p.data(), w, ways, quality);
+}
+static void oct(uint32_t v, int& a, int& b) { const auto f = [&](int s) { const int q = int(v >> s & 1023); return float(q > 511 ? q - 1024 : q) / 511; }; float x = f(0), y = f(10); const float z = f(20), s = std::fabs(x) + std::fabs(y) + std::fabs(z) + 1e-9f; x /= s; y /= s; if (z < 0) { const float u = (1 - std::fabs(y)) * (x < 0 ? -1.f : 1.f); y = (1 - std::fabs(x)) * (y < 0 ? -1.f : 1.f); x = u; } a = int(std::lround(x * 15)); b = int(std::lround(y * 15)); }
+static uint32_t unoct(int a, int b) { float x = float(a) / 15, y = float(b) / 15; const float z = 1 - std::fabs(x) - std::fabs(y); if (z < 0) { const float u = (1 - std::fabs(y)) * (x < 0 ? -1.f : 1.f); y = (1 - std::fabs(x)) * (y < 0 ? -1.f : 1.f); x = u; } const float l = std::sqrt(x * x + y * y + z * z) + 1e-9f; const auto p = [&](float v) { return uint32_t(int(std::lround(clamp(v / l, -1, 1) * 511)) & 1023); }; return p(x) | p(y) << 10 | p(z) << 20; }
+static size_t before(size_t k) { return k > 1 ? k - 2 : k; }      // hair is ribbons of two corners a row: each differs least from the one a row before
+
+// Hair or beard, dressed. For the two farther ranges: u32 corners, u32 indexes; then, each as the difference to the corner two before: place 3 x 16 bits in millimetres from (0, 0, 1.6), slope and strand in 31 x 31 steps, place in the picture u 16 bits, v 8, colour 3 x 5 bits, openness 4 bits, swing 5 bits, and what it is; indexes, less that six before
+static std::vector<uint8_t> hairs(const std::vector<Grown>& g, bool beard, bool both, V3 eyes, uint8_t flags) {
+    std::vector<uint8_t> o; for (int r = 1; r < 3; r++) { Dressed d; dressHair(g, beard, r, beard ? 3 : both ? 7 : 10, eyes, flags, d); const size_t n = d.v.size(); for (size_t w : {n, d.i.size()}) for (int k = 0; k < 4; k++) o.push_back(uint8_t(w >> (8 * k)));
+        const auto lay = [&](bool wide, auto of) { std::vector<int> a(n), b(n); for (size_t k = 0; k < n; k++) a[k] = of(d.v[k]); for (size_t k = 0; k < n; k++) b[k] = before(k) == k ? a[k] : a[k] - a[before(k)]; if (wide) to16(o, b); else to8(o, b); };
+        for (int c = 0; c < 3; c++) lay(true, [&](const Free& f) { return int(std::lround((f.p[c] - (c == 2 ? 1.6f : 0.f)) / COARSE)); }); for (int w = 0; w < 4; w++) lay(false, [&](const Free& f) { int a, b; oct(w < 2 ? f.n : f.t, a, b); return w & 1 ? b : a; });
+        lay(true, [](const Free& f) { return int(f.uv[0] >> 1); }); lay(false, [](const Free& f) { return int(f.uv[1] >> 8); }); for (int c = 0; c < 3; c++) lay(false, [&](const Free& f) { return (f.tint[c] * 31 + 127) / 255; }); lay(false, [](const Free& f) { return int(f.open >> 4); }); lay(false, [](const Free& f) { return int(f.loose >> 3); }); lay(false, [](const Free& f) { return int(f.what); });
+        std::vector<int> i(d.i.size()); for (size_t k = 0; k < i.size(); k++) i[k] = int(d.i[k]) - (k > 5 ? int(d.i[k - 6]) : 0); to16(o, i); }
+    return o;
+}
+bool liteHair(const uint8_t* q, size_t size, bool beard, FreePart& f) {
+    const uint8_t* end = q + size; for (int r = 1; r < 3; r++) { if (end - q < 8) return false; uint32_t n, m; memcpy(&n, q, 4); memcpy(&m, q + 4, 4); q += 8; if (n > 8000 || m > 9000 || m % 3 || size_t(end - q) < size_t(n) * 19 + size_t(m) * 2) return false; auto& v = f.v[r]; v.assign(n, Free());
+        std::vector<int> a(n); const auto lift = [&](bool wide) { for (size_t k = 0; k < n; k++) { const int x = wide ? unfold(uint16_t(q[k] | q[n + k] << 8)) : int(q[k]); a[k] = before(k) == k ? x : x + a[before(k)]; if (!wide) a[k] = int(int8_t(uint8_t(a[k]))); else a[k] = int(int16_t(uint16_t(a[k]))); } q += wide ? n * 2 : n; };
+        for (int c = 0; c < 3; c++) { lift(true); for (size_t k = 0; k < n; k++) v[k].p[c] = float(a[k]) * COARSE + (c == 2 ? 1.6f : 0.f); } for (int w = 0; w < 2; w++) { lift(false); const std::vector<int> x = a; lift(false); for (size_t k = 0; k < n; k++) (w ? v[k].t : v[k].n) = unoct(std::max(-15, std::min(15, x[k])), std::max(-15, std::min(15, a[k]))); }
+        lift(true); for (size_t k = 0; k < n; k++) v[k].uv[0] = uint16_t(uint16_t(a[k] & 32767) << 1); lift(false); for (size_t k = 0; k < n; k++) v[k].uv[1] = uint16_t(uint8_t(a[k]) * 257); for (int c = 0; c < 3; c++) { lift(false); for (size_t k = 0; k < n; k++) v[k].tint[c] = uint8_t((a[k] & 31) * 255 / 31); } lift(false); for (size_t k = 0; k < n; k++) v[k].open = uint8_t((a[k] & 15) * 17); lift(false); for (size_t k = 0; k < n; k++) v[k].loose = uint8_t((a[k] & 31) * 255 / 31); lift(false);
+        for (size_t k = 0; k < n; k++) { Free& c = v[k]; c.what = a[k] == 0 ? 0 : 1; c.deep = c.more = 0; c.tint[3] = 255; const float z = c.p[2], down = (f.flags & STIFF) || beard ? 0.f : smooth(1.55f, 1.475f, z), chest = smooth(1.525f, 1.435f, z) * down; c.w[2] = uint8_t(std::lround(255 * chest)); c.w[1] = uint8_t(std::lround(255 * (down - chest) * .6f)); c.w[0] = uint8_t(255 - c.w[1] - c.w[2]); }
+        f.i[r].resize(m); for (size_t k = 0; k < m; k++) { const int x = unfold(uint16_t(q[k] | q[m + k] << 8)) + (k > 5 ? int(f.i[r][k - 6]) : 0); if (x < 0 || x >= int(n)) return false; f.i[r][k] = uint16_t(x); } q += size_t(m) * 2; }
+    f.dressed = true; return q == end;
+}
+
+// How far each corner of the middle range moves; what lies between goes with the three nearest of its own kind
+bool liteMove(const Mean& m, const uint8_t* q, size_t size, std::vector<V3>& at) {
+    const size_t n = m.r[1].corners, all = m.r[0].corners; if (size != n * 6 || m.from[1].size() != n) return false; std::vector<V3> d(all); std::vector<uint8_t> has(all, 0); std::vector<uint32_t> know; int x[3] = {0, 0, 0};
+    for (size_t k = 0; k < n; k++) { for (size_t c = 0; c < 3; c++) x[c] += unfold(uint16_t(q[c * n * 2 + k] | q[c * n * 2 + n + k] << 8)); if (std::max({std::abs(x[0]), std::abs(x[1]), std::abs(x[2])}) > 534) return false; const uint32_t f = m.from[1][k]; d[f] = {float(x[0]) * FINE, float(x[1]) * FINE, float(x[2]) * FINE}; if (!has[f]) has[f] = 1, know.push_back(f); }
+    struct Way { uint32_t to[3]; float w[3]; }; static std::vector<Way> way; static const Mean* whose = nullptr; if (whose != &m || way.size() != all) { whose = &m; way.assign(all, {}); for (uint32_t k = 0; k < all; k++) if (!has[k]) { float b[3] = {1e9f, 1e9f, 1e9f}; Way& w = way[k]; const float* p = m.v[k].p; for (uint32_t e : know) { const float* s = m.v[e].p; const float dx = p[0] - s[0], dy = p[1] - s[1], dz = p[2] - s[2], l = (dx * dx + dy * dy + dz * dz) * (m.v[e].x[0] == m.v[k].x[0] ? 1.f : 9.f); if (l >= b[2]) continue; int at_ = 2; while (at_ && b[at_ - 1] > l) b[at_] = b[at_ - 1], w.to[at_] = w.to[at_ - 1], at_--; b[at_] = l; w.to[at_] = e; }
+        float s = 0; for (int e = 0; e < 3; e++) w.w[e] = 1 / (b[e] + 1e-9f), s += w.w[e]; for (float& e : w.w) e /= s; } }
+    at.resize(all); for (uint32_t k = 0; k < all; k++) { V3 g = d[k]; if (!has[k]) { const Way& w = way[k]; g = {}; for (int e = 0; e < 3; e++) { const V3& s = d[w.to[e]]; g.x += s.x * w.w[e]; g.y += s.y * w.w[e]; g.z += s.z * w.w[e]; } } at[k] = {m.v[k].p[0] + g.x, m.v[k].p[1] + g.y, m.v[k].p[2] + g.z}; } return true;
+}
+
+struct Section { char name[5]; std::vector<uint8_t> b; };
+std::vector<uint8_t> lite(const Mean& m, const uint8_t* f, size_t size, size_t most) {      // empty: it cannot be made
+    Head h; if (read(m, f, size, h, false) || h.at.size() != m.r[0].corners) return {}; const auto part = [&](const char* w, size_t& n) -> const uint8_t* { const int many = f[6] | f[7] << 8; for (int k = 0; k < many; k++) { const uint8_t* e = f + 8 + k * 12; uint32_t o, l; memcpy(&o, e + 4, 4); memcpy(&l, e + 8, 4); if (!memcmp(e, w, 4) && o <= size && l <= size - o) { n = l; return f + o; } } n = 0; return nullptr; };
+    std::vector<Section> s; { std::vector<uint8_t> b; std::vector<int> v[3]; int was[3] = {0, 0, 0}; for (uint32_t e : m.from[1]) { const float a[3] = {h.at[e].x, h.at[e].y, h.at[e].z}; for (int c = 0; c < 3; c++) { const int q = std::max(-534, std::min(534, int(std::lround((a[c] - m.v[e].p[c]) / FINE)))); v[c].push_back(q - was[c]); was[c] = q; } } for (auto& q : v) to16(b, q); s.push_back({"MOV1", squeeze(b)});
+        // where the slopes that can be reckoned from these corners differ by more than some eight degrees from those of the whole head, they are sent along
+        Head g; g.light = true; if (!liteMove(m, b.data(), b.size(), g.at)) return {}; std::vector<Skin> is, full; corners(m, g, is); corners(m, h, full); std::vector<uint8_t> l; const auto dot3 = [](uint32_t a, uint32_t b) { float d = 0, x = 0, y = 0; for (int e = 0; e < 3; e++) { const auto f = [&](uint32_t v) { const int q = int(v >> (10 * e) & 1023); return float(q > 511 ? q - 1024 : q); }; d += f(a) * f(b); x += f(a) * f(a); y += f(b) * f(b); } return d / std::sqrt(x * y + 1e-9f); };
+        for (size_t e = m.r[1].base; e < full.size(); e++) if (dot3(is[e].n, full[e].n) < .99f || dot3(is[e].t, full[e].t) < .985f) { const uint16_t k = uint16_t(e - m.r[1].base); uint8_t v[10]; memcpy(v, &k, 2); memcpy(v + 2, &full[e].n, 4); memcpy(v + 6, &full[e].t, 4); l.insert(l.end(), v, v + 10); }
+        if (const size_t w = l.size() / 10) { std::vector<uint8_t> o(l.size()); for (size_t k = 0; k < w; k++) for (size_t e = 0; e < 10; e++) o[e * w + k] = l[k * 10 + e]; s.push_back({"LEAN", squeeze(o)}); } }
+    size_t n; for (const char* w : {"TONE", "KIND"}) if (const uint8_t* p = part(w, n)) { Section q; memcpy(q.name, w, 5); q.b.assign(p, p + n); s.push_back(q); }
+    if (const std::vector<uint8_t> c = curtain(h); std::any_of(c.begin(), c.end(), [](uint8_t v) { return v > 0; })) s.push_back({"HUNG", squeeze(c)});
+    const V3 eyes{(h.pivot[0].x + h.pivot[1].x) * .5f, (h.pivot[0].y + h.pivot[1].y) * .5f, (h.pivot[0].z + h.pivot[1].z) * .5f}; const bool both = !h.chin.locks.empty();
+    for (const char* w : {"HAIR", "BEAR", "GLAS"}) { const uint8_t* p = part(w, n); if (!p || n < 32) continue; const FreePart& g = *w == 'H' ? h.hair : *w == 'B' ? h.chin : h.glass; Section q; memcpy(q.name, w, 5); q.b.assign(p, p + 32); std::vector<uint8_t> raw, colour, cover;
+        if (p[0] == 2) raw = hairs(g.locks, *w == 'B', both, eyes, g.flags), q.b[0] = 3; else if (p[0] == 1) {      // cloth and glasses: the two farther ranges as they are
+            uint32_t len, z, a, b; memcpy(&len, p + 12, 4); memcpy(&z, p + 16, 4); memcpy(&a, p + 20, 4); memcpy(&b, p + 24, 4); std::vector<uint8_t> t; if (size_t(z) + a + b > n - 32 || len < 24 || len > 4u << 20 || !inflate(p + 32, z, t, len)) return {}; uint32_t c[2]; memcpy(c, t.data(), 8); const size_t skip = size_t(c[0]) * 21 + size_t(c[1]) * 2; if (24 + skip > t.size()) return {}; memset(t.data(), 0, 8); t.erase(t.begin() + 24, t.begin() + 24 + long(skip)); raw = std::move(t); if (a) colour = smaller(p + 32 + z, a, 3, 256, 80); if (b) cover = smaller(p + 32 + z + a, b, 1, 256, 80); }
+        else continue; const uint32_t len = uint32_t(raw.size()); const std::vector<uint8_t> z = squeeze(raw); const uint32_t num[4] = {len, uint32_t(z.size()), uint32_t(colour.size()), uint32_t(cover.size())}; memcpy(&q.b[12], num, 16); for (auto* e : {&z, (const std::vector<uint8_t>*)&colour, (const std::vector<uint8_t>*)&cover}) q.b.insert(q.b.end(), e->begin(), e->end()); s.push_back(q); }
+    size_t cn; const uint8_t* cp = part("COLR", cn); if (!cp) return {}; for (int quality : {80, 65, 50}) { std::vector<Section> all = s; all.push_back({"COLR", smaller(cp, cn, 3, 256, quality)}); if (all.back().b.empty()) return {}; std::vector<uint8_t> o{'H', 'E', 'A', 'D', 2, f[5], uint8_t(all.size()), 0}; size_t at = 8 + all.size() * 12; const auto num = [&](size_t v) { for (int k = 0; k < 4; k++) o.push_back(uint8_t(v >> (8 * k))); };
+        for (auto& q : all) { o.insert(o.end(), q.name, q.name + 4); num(at); num(q.b.size()); at += (q.b.size() + 3) & ~size_t(3); } for (auto& q : all) { o.insert(o.end(), q.b.begin(), q.b.end()); while (o.size() & 3) o.push_back(0); } if (o.size() <= most) return o; }
+    return {};
+}
+}

@@ -4,7 +4,7 @@
 import { DurableObject } from "cloudflare:workers";
 import { createHash, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 import { fits, locked } from "./key.js";
-import { HEAD_MOST, Refusal, RESULT_MOST, checkFace, checkFault, checkLook, checkName, checkResult, checkSchool, isFault, isHead, readMove, withoutMove, writeMoves } from "./check.js";
+import { HEAD_MOST, LITE_MOST, Refusal, RESULT_MOST, checkFace, checkFault, checkLook, checkName, checkResult, checkSchool, isFault, isHead, liteOf, readMove, withoutMove, writeMoves } from "./check.js";
 import { readOut, writeOuts } from "./out.js";
 import { PERSON, placeOf, PLATE, readHands, readUse, SEAT, writeHands, writeUses } from "./use.js";
 import { PLATES } from "./things.js";
@@ -14,7 +14,8 @@ import { KIND as VOICE } from "../../web/packet.js";
 
 const OTHERS = 1500;                  // how many of those who are not here a newcomer is told of
 const WAITING = 500, WAITING_EACH = 150;     // sockets that have not said who they are, and how many of them from one address
-const BODY_MOST = HEAD_MOST * 4 / 3 + 8192 /* a whole head in base64 */, TEXT_MOST = 2048, ANY_MOST = 65536;
+const HELLO = 30;      // seconds they have for it. A slow machine that is still at its first pictures, of seconds each, comes to it late; with 9 it was thrown out again and again
+const BODY_MOST = (HEAD_MOST + LITE_MOST) * 4 / 3 + 8192 /* a whole head and its light copy in base64 */, TEXT_MOST = 2048, ANY_MOST = 65536;
 const START = [0, -98, 41.6, 1.5708];      // College Walk, looking at Low Library: where somebody is who never set foot on the campus
 const ROOM = 4.5e9;                   // bytes; the free plan has 5 GB in all
 const REACH = 4, APART = .5, OPENS = 10000, WAITS = 5000, FROM_ME = 300, SEEN = 250;      // metres: from how far a thing may be used, and how near to each other two may sit; ms: how long a door button holds its door, and a raised hand waits for the other one
@@ -39,7 +40,7 @@ CREATE TABLE IF NOT EXISTS faults(id INTEGER PRIMARY KEY AUTOINCREMENT, day INTE
 const sha = text => createHash("sha256").update(text).digest("hex");
 export const same = (a, b) => timingSafeEqual(createHash("sha256").update(a).digest(), createHash("sha256").update(b).digest());
 const json = (status, body, headers) => Response.json(body, { status, headers: { "Cache-Control": "no-store", ...headers } });
-const oldFace = (id, face) => face ? { "X-Old-Face": `/api/face/${id}/${face}` } : undefined;      // for src/index.js, which takes it out of the caches
+const oldFace = (id, { face, lite }, now = {}) => { const gone = [face && face !== now.face && `/api/face/${id}/${face}`, lite && lite !== now.lite && `/api/lite/${id}/${lite}`].filter(Boolean); return gone.length ? { "X-Old-Face": gone.join(" ") } : undefined; };      // for src/index.js, which takes them out of the caches
 const round = v => Math.round(v * 1000) / 1000, seconds = () => Date.now() / 1000;
 // The part of an address that says whose it is: one household has a whole /64 of the newer kind.
 export function household(ip) { if (!ip.includes(":")) return ip; const [a, b] = ip.split("::"), head = a.split(":"); if (b !== undefined) while (head.length < 4) head.push("0"); return head.slice(0, 4).join(":"); }
@@ -72,7 +73,7 @@ export class Campus extends DurableObject {
         this.complete = false;         // whether the others are in there
         this.moved = new Set(); this.outs = new Set(); this.timer = null; this.sent = 0; this.quicks = new Map(); this.pressed = new Map();      // pressed: what has been pressed and runs out by itself, by kind and place -> {kind, state, a, b, c, who, since}
         this.handed = new Set(); this.hander = null;
-        this.sql.exec(SCHEMA); this.chat = new Chat(this); this.voice = new Voice(this); this.all = this.sql.exec("SELECT n FROM counts WHERE k = 'people'").toArray()[0]?.n ?? this.count();      // counted once in the life of the database: reading rows is what the free plan is strict about
+        this.sql.exec(SCHEMA); this.widen(); this.chat = new Chat(this); this.voice = new Voice(this); this.all = this.sql.exec("SELECT n FROM counts WHERE k = 'people'").toArray()[0]?.n ?? this.count();      // counted once in the life of the database: reading rows is what the free plan is strict about
         for (const ws of ctx.getWebSockets()) { const s = this.follow(ws, ws.deserializeAttachment()); if (s.id) this.here.set(s.id, s); }
         // Whoever is written down as online but has no socket was cut off when the object stopped: they are logged out now.
         for (const p of this.load("WHERE online = 1")) { const s = this.here.get(p.id); if (!s) this.leave(p.id); else { if (s.place) [p.x, p.y, p.z, p.h] = s.place; if (s.find) p.find = true; } }
@@ -110,8 +111,11 @@ export class Campus extends DurableObject {
         this.sql.exec("DELETE FROM tokens WHERE person = ?1 AND hash NOT IN (SELECT hash FROM tokens WHERE person = ?1 ORDER BY made DESC LIMIT 10)", id);      // ten devices are enough
         return token;
     }
-    keepFace(id, face) {
-        if (face) this.sql.exec("INSERT OR REPLACE INTO faces(person, hash, data) VALUES(?, ?, ?)", id, face.hash, face.data); else this.sql.exec("DELETE FROM faces WHERE person = ?", id);
+    // The light copy lies in the same row as its head: there is no way to change or delete the one without the other, not even for a server from before that knows nothing of it. A table from before gets the two columns, and nothing in it changes
+    widen() { if (!this.sql.exec("SELECT 1 FROM pragma_table_info('faces') WHERE name = 'lite'").toArray().length) this.ctx.storage.transactionSync(() => { this.sql.exec("ALTER TABLE faces ADD COLUMN liteHash TEXT"); this.sql.exec("ALTER TABLE faces ADD COLUMN lite BLOB"); }); }
+    liteHash(id) { return this.sql.exec("SELECT liteHash FROM faces WHERE person = ?", id).toArray()[0]?.liteHash ?? null; }      // what the row says and not what the look says: a server from before may have written the one without the other
+    keepFace(id, face, lite) {
+        if (face) this.sql.exec("INSERT OR REPLACE INTO faces(person, hash, data, liteHash, lite) VALUES(?, ?, ?, ?, ?)", id, face.hash, face.data, lite?.hash ?? null, lite?.data ?? null); else this.sql.exec("DELETE FROM faces WHERE person = ?", id);
     }
     remove(id) {
         this.ctx.storage.transactionSync(() => {
@@ -172,7 +176,7 @@ export class Campus extends DurableObject {
             case "POST /api/pair/claim": return this.claim(request);
             case "POST /api/check": return this.result(request);
             case "GET /api/checks": this.admin(request); return json(200, { checks: this.received("checks"), faults: this.received("faults") });
-            case "GET /api/world": return json(200, { online: this.here.size, all: this.all });      // for the door: a few bytes, and no row is read
+            case "GET /api/world": return json(200, { online: this.here.size, all: this.all, lite: 1 /* it takes light copies of heads */ });      // for the door: a few bytes, and no row is read
             case "POST /api/report": return json(201, await this.chat.report(this.me(request), () => readJson(request, 32768)));
             case "GET /api/reports": this.admin(request); return json(200, { reports: this.chat.reports() });
             case "DELETE /api/reports": this.admin(request); return json(200, this.chat.dropReports());
@@ -180,8 +184,8 @@ export class Campus extends DurableObject {
             case "GET /api/lines": this.admin(request); return json(200, { lines: this.chat.kept() });
             case "GET /api/people": this.admin(request); return json(200, { online: this.here.size, people: this.everybody() });
         }
-        if (request.method === "GET" && (m = /^\/api\/face\/(\d{1,12})\/([0-9a-f]{16})$/.exec(path))) {
-            const [row] = this.sql.exec("SELECT data FROM faces WHERE person = ? AND hash = ?", +m[1], m[2]).toArray();
+        if (request.method === "GET" && (m = /^\/api\/(face|lite)\/([1-9]\d{0,11})\/([0-9a-f]{16})$/.exec(path))) {      /* one spelling for each: with noughts in front it would lie in the caches a second time, where nobody clears it */
+            const [row] = this.sql.exec(m[1] === "lite" ? "SELECT lite AS data FROM faces WHERE person = ? AND liteHash = ?" : "SELECT data FROM faces WHERE person = ? AND hash = ?", +m[2], m[3]).toArray();
             if (!row) throw new Refusal(404, "There is no such picture.");
             return new Response(row.data, { headers: { "Content-Type": "application/octet-stream" } });
         }
@@ -194,7 +198,7 @@ export class Campus extends DurableObject {
         }
         throw new Refusal(404, "There is nothing here.");
     }
-    delete({ id, look }) { this.remove(id); return json(200, { gone: id }, oldFace(id, look.face)); }
+    delete({ id, look }) { const lite = this.liteHash(id); this.remove(id); return json(200, { gone: id }, oldFace(id, { face: look.face, lite })); }
     admin(request) { const key = this.env.ADMIN_KEY || ""; if (key.length < 16 || !same(bearer(request), key)) throw new Refusal(403, "That is not allowed."); }
     // How it ran on somebody's device, or what went wrong there: only what checkResult and checkFault let through, and the day. Nothing says who sent it. Each has a table of its own, so that many of the one never push out the other.
     received(table) { return this.sql.exec(`SELECT id, day, data FROM ${table} ORDER BY id DESC`).toArray().map(r => ({ id: r.id, day: new Date(r.day * 86400000).toISOString().slice(0, 10), ...JSON.parse(r.data) })); }
@@ -219,10 +223,10 @@ export class Campus extends DurableObject {
         this.gate("join:" + from, 150, 15, "Many people have just joined from where you are. Please try again in a minute.");      // a lecture hall shares one address
         this.gate("joins:" + from, 600, this.day / 400, "Very many people have joined from where you are today. Please try again tomorrow.");
         if (this.sql.databaseSize > this.room) this.forget(); if (this.sql.databaseSize > this.room) throw new Refusal(503, "The campus has no room for new people at the moment.");
-        const face = b.face == null ? null : this.lookThrough(b.face, look.body, from); if (face) look.face = face.hash;
+        const face = b.face == null ? null : this.lookThrough(b.face, look.body, from), lite = liteOf(b.lite, face); if (face) look.face = face.hash; if (lite) look.lite = lite.hash;
         const { id, token } = this.ctx.storage.transactionSync(() => {
             const { id } = this.sql.exec("INSERT INTO people(name, school, look, since) VALUES(?, ?, ?, ?) RETURNING id", name, school, JSON.stringify(look), seconds()).one();
-            if (face) this.keepFace(id, face); if (once) this.sql.exec("INSERT INTO joins(once, person, at) VALUES(?, ?, ?)", once, id, seconds());
+            if (face) this.keepFace(id, face, lite); if (once) this.sql.exec("INSERT INTO joins(once, person, at) VALUES(?, ?, ?)", once, id, seconds());
             return { id, token: this.newToken(id) };
         }); this.count(1); this.chat.joined(id, b.mark);
         return json(201, { token, person: this.person(id) });
@@ -234,16 +238,16 @@ export class Campus extends DurableObject {
         const name = "name" in b && b.name !== p.name ? checkName(b.name) : p.name /* one they have already stays theirs, whatever the rules are today */, school = "school" in b ? checkSchool(b.school) : p.school, look = "look" in b ? checkLook(b.look) : { ...p.look };
         this.gate("me:" + id, 30, 20, "That was a lot of changes. Please wait a moment.");
         if (b.face != null && this.sql.databaseSize > this.room) throw new Refusal(503, "The campus has no room for new pictures at the moment.");
-        const face = b.face == null ? null : this.lookThrough(b.face, look.body, this.from(request));
+        const face = b.face == null ? null : this.lookThrough(b.face, look.body, this.from(request)), lite = liteOf(b.lite, face);
         // An old face fits one body only: with another body and no new face it goes. A whole head sits on all of them.
         const keep = !("face" in b) && (look.body === p.look.body || !!p.look.face && this.sql.exec("SELECT substr(data, 1, 5) AS kind FROM faces WHERE person = ?", id).toArray().some(r => isHead(r.kind)));
-        const old = p.look.face; look.face = face ? face.hash : keep ? old : null;
+        const old = { face: p.look.face, lite: this.liteHash(id) }; look.face = face ? face.hash : keep ? old.face : null; delete look.lite; const has = face ? lite?.hash : keep ? old.lite : null; if (has) look.lite = has;
         this.ctx.storage.transactionSync(() => {
-            if (!keep) this.keepFace(id, face);
+            if (!keep) this.keepFace(id, face, lite);
             this.sql.exec("UPDATE people SET name = ?, school = ?, look = ? WHERE id = ?", name, school, JSON.stringify(look), id);
         });
         Object.assign(p, { name, school, look }); this.tell({ t: "look", p }, id);
-        return json(200, { person: p }, old !== look.face ? oldFace(id, old) : undefined);
+        return json(200, { person: p }, oldFace(id, old, look));
     }
     pair(request) {
         const { id } = this.me(request); this.gate("pair:" + id, 10, 60, "Please wait a minute before you ask for another code.");
@@ -278,7 +282,7 @@ export class Campus extends DurableObject {
         const waiting = [...this.sockets.values()].filter(s => !s.id);
         if (waiting.length >= WAITING || waiting.filter(s => s.from === from).length >= WAITING_EACH) throw new Refusal(503, "The campus is very busy. Please try again in a moment.");
         const { 0: theirs, 1: ours } = new WebSocketPair(); this.ctx.acceptWebSocket(ours); this.note(this.follow(ours, { from }));
-        await this.wake(Math.min(10, this.beat)); return new Response(null, { status: 101, webSocket: theirs });
+        await this.wake(HELLO + .5); return new Response(null, { status: 101, webSocket: theirs });
     }
     async webSocketMessage(ws, data) {
         const s = this.sockets.get(ws), now = Date.now(); if (!s) return;
@@ -406,7 +410,7 @@ export class Campus extends DurableObject {
     async alarm() {
         const now = Date.now(); this.voice.count(false); this.voice.save();
         for (const s of [...this.sockets.values()]) {
-            if (!s.id) { if (now - s.heard > 9000) this.end(s, 4002); continue; }
+            if (!s.id) { if (now - s.heard > HELLO * 1000) this.end(s, 4002); continue; }
             if (now - s.heard > this.silence * 1000) { this.shut(s, 4004, "silent"); continue; }
             if (s.dirty) { s.dirty = false; this.note(s); this.sql.exec("UPDATE people SET x = ?, y = ?, z = ?, h = ? WHERE id = ?", ...s.place, s.id); }
         }

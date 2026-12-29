@@ -6,9 +6,10 @@ import concurrent.futures, hashlib, io, json, os, struct, zlib
 import pack_rooms
 import numpy as np
 from PIL import Image
+import crowd_fit
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); W = os.path.join(R, 'build-web'); O = os.path.join(W, 'site'); T = os.path.join(W, 'tmp'); os.makedirs(T, exist_ok=True); os.makedirs(O, exist_ok=True)
 PART = 8 << 20; HEAD = b'MORNINGSIDE PACK'  # A part must not begin with a picture's first bytes: hosts sniff them and refuse the file.
-PLAIN, DEFLATED, PICTURE, _, WITHALPHA, PIECES = range(6)  # what loader-worker.js does with a file
+PLAIN, DEFLATED, PICTURE, PLANES, WITHALPHA, PIECES, PAK, TWICE = range(8)  # what loader-worker.js does with a file; PAK, TWICE: also what the engine would unpack in the page's thread (packWrite in src/render.cpp; birds.bin)
 ONCE, AGAIN, OPEN = range(3)  # the engine reads it once; it may ask again; the same, and it stays unpacked
 def cached(key, make):  # results of slow work, kept under a hash of what went in
     p = os.path.join(T, hashlib.sha1(repr(key).encode()).hexdigest())
@@ -70,7 +71,7 @@ def carMaps(p, low):  # the maps of the cars (src/autos.cpp): normals in half fl
     def make():
         raw, st = unpack(p); n = 1024 * 1024 * 4; f = lambda v: (v[::2, ::2] + v[1::2, ::2] + v[::2, 1::2] + v[1::2, 1::2]) / 4
         a = f(np.frombuffer(raw[:n].tobytes(), np.float16).reshape(1024, 1024, 2).astype(np.float32)).astype(np.float16); b = np.round(f(raw[n:].reshape(-1, 2048, 4).astype(np.float32))).astype(np.uint8); return repack(np.frombuffer(a.tobytes() + b.tobytes(), np.uint8), st)
-    return PLAIN, cached(('cars', stamp(p)), make) if low else again(p), None, ONCE
+    return PAK, cached(('cars', stamp(p)), make) if low else again(p), None, ONCE
 def heads(size):  # what players' own heads share (src/ownhead.cpp): nobody waits at the door for it, but it is the first thing behind it
     for n, most in {'face.bin': 0, 'skin_n.jpg': min(4096, size * 2), 'fine_0eye_n.jpg': 1024, 'fine_1hair_n.jpg': 1024}.items(): f = f'assets/ownhead/shared/{n}'; yield f, lambda f=f, most=most: picture(f'{R}/{f}', most, 82) if most else deflate(f'{R}/{f}', ONCE)
 def pictures(size):
@@ -106,11 +107,47 @@ def blocks(tier, names, tight=False):
     for f in names: yield f'cooked/{f}', lambda f=f: (deflate if f.startswith(('square', 'pack')) else pieces)(f'{W}/cooked{tier}/{f}', ONCE, tight)
 def later(size):  # letters, birds and dogs, the map (key M)
     yield 'assets/world/map.bin', lambda: deflate(f'{R}/assets/world/map.bin', ONCE)
-    for f in ('assets/birds/birds.bin', 'assets/dogs/dogs.bin'): yield f, lambda f=f: deflate(f'{R}/{f}', ONCE)
+    yield 'assets/birds/birds.bin', lambda: (lambda q: (TWICE if q[0] == DEFLATED else q[0], *q[1:]))(deflate(f'{R}/assets/birds/birds.bin', ONCE))
+    yield 'assets/dogs/dogs.bin', lambda: deflate(f'{R}/assets/dogs/dogs.bin', ONCE)
     for f in sorted(os.listdir(f'{R}/assets/birds')):
         if f.endswith(('.jpg', '.png')): yield f'assets/birds/{f}', lambda f=f: (*picture(f'{R}/assets/birds/{f}', 4096 if f == 'wings.png' else 512, 74)[:3], OPEN if f.endswith('_h.jpg') else ONCE)      # _h: the plumages of one bird share a mask (render.cpp: loadLayers) and read it one after the other; those that came too late glittered all over
     for f in ('print.bin', 'art.txt'): yield f'assets/type/{f}', lambda f=f: deflate(f'{R}/assets/type/{f}', ONCE)
     for f in ['print.png'] + sorted(f for f in os.listdir(f'{R}/assets/type') if f.startswith('art') and f.endswith('.png')): yield f'assets/type/{f}', lambda f=f: exact(f'{R}/assets/type/{f}', 4096)
+# Heads for passers-by (src/face.cpp, headsBit): for each tier which, in the order in which they come, and how wide their pictures are: colour, own folds, pores, eyes and lashes, strands. The corners of the finest version only for a strong card;
+# hair without its finest and without single hairs. The order of the triangles is the same for all and lies in heads.idx. All files of one head in one part
+HEADS = {0: ('samira tobin jiwon kwame rosa', 512, 256, 512, 256, 512), 1: ('samira tobin jiwon kwame rosa hugo ife greta wei ravi clara ama felix nadia', 512, 256, 1024, 512, 1024), 2: ('samira tobin jiwon kwame rosa hugo ife greta wei ravi clara ama felix nadia arjun sofia', 1024, 512, 2048, 1024, 2048)}
+def crowd(k):
+    F = f'{R}/assets/person/face/'; who, col, own, pore, fine, strand = HEADS[k]; skip = 0 if k == 2 else 1; about = {l.split()[0]: l.strip() for l in open(F + 'crowd.txt') if l.strip() and l[0] != '#'}; who = who.split(); at = 'assets/person/face/'
+    fit = stamp(f'{R}/tools/crowd_fit.py')
+    def pic(n, w, q): return PICTURE, cached(('head', stamp(F + n), w, q, fit * n.endswith('_c.jpg')), lambda: webp((crowd_fit.fairer if n.endswith('_c.jpg') else Image.Image.copy)(Image.open(F + n).convert('RGB')).resize((w, w), Image.LANCZOS if Image.open(F + n).size[0] < w else Image.BOX), q)), None, ONCE
+    def apart(p):      # what is in NAME.bin
+        r = unpack(p)[0].tobytes(); at_ = 36
+        for _ in range(struct.unpack_from('<I', r, 32)[0]): at_ += 1 + r[at_]
+        at_ += 60; top, lod = r[8:at_], []
+        for _ in range(3): c, n, s, sh = struct.unpack_from('<4I', r, at_); a = at_ + 16; b = a + c * 36; d = b + n * 4; at_ = d + sh * c * 16; lod.append(((c, n, s, sh), r[a:b], r[b:d], r[d:at_]))
+        return top, lod
+    def pack(piece):      # pieces of numbers of so many bytes each
+        def one(raw, st): d = cached(('planes', bool(slowly), hashlib.sha1(raw).hexdigest(), st), lambda: repack(np.frombuffer(raw, np.uint8), st)); return struct.pack('<I', len(d) - 8) + d
+        return PLANES, b''.join(one(raw, st) for raw, st in piece if raw), None, ONCE
+    order = [i for _, _, i, _ in apart(F + who[0] + '.bin')[1]]
+    def skin(n):
+        top, lod = apart(F + n + '.bin'); assert [i for _, _, i, _ in lod] == order, n; top = crowd_fit.top(n, top); lod = crowd_fit.corners(n, lod); o = [(b'FACE\3\0\0\0' + top, 1)]
+        for j, ((c, m, s, sh), v, _, t) in enumerate(lod): o += [(struct.pack('<4I', c, m, s, sh), 4), (v, 36), (t, 8)] if j >= skip else [(struct.pack('<4I', 0, m, s, 0), 4)]
+        return pack(o)
+    def hair(n):
+        r = unpack(F + n + '_hair.bin')[0].tobytes(); a = 36; o = [(r[:36], 4)]
+        for j in range(3):
+            c, m, s = struct.unpack_from('<3I', r, a); e = a + 12 + c * 36 + m * 4; z = e + (s + 3 & ~3)
+            b = a + 12 + c * 36; o += [(r[a:a + 12], 4), (crowd_fit.hem(n, r[a + 12:b]), 36), (r[b:e], 4), (r[e:z], 1)] if j > 0 else [(struct.pack('<3I', 0, 0, s if j >= skip else 0), 4), (r[e:z] if j >= skip else b'', 1)]; a = z
+        return pack(o)
+    def beard(n):      # as the hair, and at its end how much of it is chin and lip (tools/person/beards.py)
+        r = unpack(F + n + '_beard.bin')[0].tobytes(); a = 36; o = [(r[:36], 4)]
+        for j in range(3):
+            c, m, s = struct.unpack_from('<3I', r, a); b = a + 12 + c * 36; e = b + m * 4; z = e + (s + 3 & ~3); o += [(r[a:a + 12], 4), (r[a + 12:b], 36), (r[b:e], 4), (r[e:z], 1)] if j > 0 else [(struct.pack('<3I', 0, 0, s if j >= skip else 0), 4), (r[e:z] if j >= skip else b'', 1)]; a = z
+        return pack(o + [(r[a:a + 12], 4)])
+    yield [(at + 'all.first', lambda: (PLAIN, b'heads', None, ONCE)), (at + 'heads.txt', lambda: (PLAIN, '\n'.join(about[n] for n in who).encode(), None, ONCE)), (at + 'heads.idx', lambda: pack([(b''.join(struct.pack('<I', len(i) // 4) + i for i in order), 4)])), (at + 'skin_n.jpg', lambda: pic('skin_n.jpg', pore, 90)), (at + 'fine_0eye_n.jpg', lambda: pic('fine_0eye_n.jpg', fine, 88)), (at + 'fine_1hair_n.jpg', lambda: pic('fine_1hair_n.jpg', fine, 88)), (at + 'hair_s.png', lambda: strands(F + 'hair_s.png', strand))]
+    for n in who: yield [(at + n + '.first', lambda: (PLAIN, b'head', None, ONCE)), (at + n + '.bin', lambda n=n: skin(n)), (at + n + '_hair.bin', lambda n=n: hair(n)), *([(at + n + '_beard.bin', lambda n=n: beard(n))] if os.path.exists(F + n + '_beard.bin') else []), (at + n + '_c.jpg', lambda n=n: pic(n + '_c.jpg', col, 90)), (at + n + '_h.jpg', lambda n=n: pic(n + '_h.jpg', col, 84)), (at + n + '_n.jpg', lambda n=n: pic(n + '_n.jpg', own, 92))]
+def strands(p, w): return picture(p, w, 78)
 def sounds():
     for d in ('assets/sound', 'assets/sound_varied'):
         for f in sorted(os.listdir(f'{R}/{d}')) if os.path.isdir(f'{R}/{d}') else []:
@@ -122,7 +159,12 @@ def inside(what):  # houses one can enter (docs/INTERIORS.md): the plans come wi
 def gates(k):      # the files that the first picture of a tier waits for, and for which dates (Renderer::gateLists)
     L = open(f'{W}/cooked{k}/gate.txt').read().split('\n'); return [int(d) for d in L[0].split()[1:]], [('cooked/' + q[0], q[1], int(q[2])) for q in (l.split() for l in L[1:]) if q]
 def write(items, alone=False):  # alone: a part for each file
-    items = list(items); names, makes = zip(*items) if items else ((), ()); parts, files, cur = [], [], bytearray(HEAD)
+    items = list(items); starts = set()
+    if alone == 'group':      # a list for each part
+        flat = []
+        for q in items: starts.add(len(flat)); flat += q
+        items = flat
+    names, makes = zip(*items) if items else ((), ()); parts, files, cur = [], [], bytearray(HEAD)
     with concurrent.futures.ThreadPoolExecutor(int(os.environ.get('JOBS', os.cpu_count() or 4))) as pool: made = list(pool.map(lambda f: f(), makes))
     def flush():
         if len(cur) == len(HEAD): return
@@ -131,12 +173,12 @@ def write(items, alone=False):  # alone: a part for each file
         else: size = -(-len(cur) // -(-len(cur) // PART)); cut = [cur[at:at + size] for at in range(0, len(cur), size)]; parts.append(['w-' + hashlib.sha1(cur).hexdigest()[:12], len(cur), [[put(c), len(c)] for c in cut]])
         cur[:] = HEAD
     ends = lambda path: zlib.crc32(path.encode()) % 4 == 0      # so that a thing more or less does not move the ends of all parts that follow
-    for path, (kind, a, b, keep) in zip(names, made):
+    for nth, (path, (kind, a, b, keep)) in enumerate(zip(names, made)):
         if kind == PIECES:
             at = []; flush()
             for q in a: at.append([len(parts), len(cur), len(q)]); cur.extend(q); flush()
             files.append([path, *at[0], kind, 0, keep, 0, at]); continue
-        if alone or len(cur) + len(a) + len(b or b'') > PART: flush()
+        if nth in starts or alone is True or alone != 'group' and len(cur) + len(a) + len(b or b'') > PART: flush()
         e = [path, len(parts), len(cur), len(a), kind, 0, keep]; cur.extend(a)
         if b: e.append([len(cur), len(b)]); cur.extend(b)
         files.append(e)
@@ -163,6 +205,7 @@ for k in tiers:
 def pack(f):      # a fifth less to wait for at every door (pack_rooms.py)
     def make(): raw = open(f'{R}/assets/inside/{f}', 'rb').read(); return PLAIN, cached(('room', bool(slowly), hashlib.sha1(raw).hexdigest()), lambda: pack_rooms.tight(raw, squeeze if slowly else None)), None, ONCE
     return make
+for k in tiers: sets[f'heads{k}'] = write(list(crowd(k)), 'group')
 sets['inside'] = write([(f'inside/{f[:-4]}', pack(f)) for f in sorted(os.listdir(f'{R}/assets/inside')) if f.endswith('.pak')], True)
 index['sets'] = sets
 def lay(d, ext): n = f'engine-{hashlib.sha1(d).hexdigest()[:12]}.{ext}'; open(f'{O}/{n}', 'wb').write(d); return n

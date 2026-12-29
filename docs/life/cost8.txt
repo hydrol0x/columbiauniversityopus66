@@ -1,0 +1,18 @@
+person off
+person -16.10 -100.00 270 wait 0.3 autumn0
+look {"v": 1, "body": 0, "hair": 0, "hairC": "17110f", "skin": "c9a084", "height": 1.0, "wide": 1.0, "cap": 0, "cut": 1, "top": "7a3b3b", "legs": "6a6a66", "shoes": "c9c6be", "bagC": "1b1c1f", "capC": "733042", "skirt": "8a3b3b", "face": null, "outfit": 1, "low": 0, "wear": []}
+person -15.50 -100.00 270 walk 0.3 autumn1
+look {"v": 1, "body": 1, "hair": 1, "hairC": "17110f", "skin": "c9a084", "height": 1.0, "wide": 1.0, "cap": 0, "cut": 2, "top": "5f6a7a", "legs": "6a6a66", "shoes": "c9c6be", "bagC": "1b1c1f", "capC": "733042", "skirt": "8a3b3b", "face": null, "outfit": 1, "low": 0, "wear": []}
+person -14.90 -100.00 270 wait 0.3 autumn2
+look {"v": 1, "body": 2, "hair": 0, "hairC": "17110f", "skin": "c9a084", "height": 1.0, "wide": 1.0, "cap": 0, "cut": 3, "top": "c9c6be", "legs": "6a6a66", "shoes": "c9c6be", "bagC": "1b1c1f", "capC": "733042", "skirt": "8a3b3b", "face": null, "outfit": 1, "low": 0, "wear": []}
+person -14.30 -100.00 270 walk 0.3 autumn3
+look {"v": 1, "body": 3, "hair": 1, "hairC": "17110f", "skin": "c9a084", "height": 1.0, "wide": 1.0, "cap": 0, "cut": 1, "top": "2c4a7a", "legs": "6a6a66", "shoes": "c9c6be", "bagC": "1b1c1f", "capC": "733042", "skirt": "8a3b3b", "face": null, "outfit": 1, "low": 0, "wear": []}
+person -13.70 -100.00 270 wait 0.3 autumn4
+look {"v": 1, "body": 4, "hair": 0, "hairC": "17110f", "skin": "c9a084", "height": 1.0, "wide": 1.0, "cap": 0, "cut": 2, "top": "5a5f52", "legs": "6a6a66", "shoes": "c9c6be", "bagC": "1b1c1f", "capC": "733042", "skirt": "8a3b3b", "face": null, "outfit": 1, "low": 0, "wear": []}
+person -13.10 -100.00 270 walk 0.3 autumn5
+look {"v": 1, "body": 5, "hair": 1, "hairC": "17110f", "skin": "c9a084", "height": 1.0, "wide": 1.0, "cap": 0, "cut": 3, "top": "8a6a3a", "legs": "6a6a66", "shoes": "c9c6be", "bagC": "1b1c1f", "capC": "733042", "skirt": "8a3b3b", "face": null, "outfit": 1, "low": 0, "wear": []}
+person -12.50 -100.00 270 wait 0.3 autumn6
+look {"v": 1, "body": 6, "hair": 0, "hairC": "17110f", "skin": "c9a084", "height": 1.0, "wide": 1.0, "cap": 0, "cut": 1, "top": "9d9d94", "legs": "6a6a66", "shoes": "c9c6be", "bagC": "1b1c1f", "capC": "733042", "skirt": "8a3b3b", "face": null, "outfit": 1, "low": 0, "wear": []}
+person -11.90 -100.00 270 walk 0.3 autumn7
+look {"v": 1, "body": 7, "hair": 1, "hairC": "17110f", "skin": "c9a084", "height": 1.0, "wide": 1.0, "cap": 0, "cut": 2, "top": "6b2f45", "legs": "6a6a66", "shoes": "c9c6be", "bagC": "1b1c1f", "capC": "733042", "skirt": "8a3b3b", "face": null, "outfit": 1, "low": 0, "wear": []}
+cost8 overcast -14.0 -102.0 1.62 90 -12 62

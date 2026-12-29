@@ -34,18 +34,21 @@ A *face* is made from the photograph on the player's own device; the photograph 
 
 In its place somebody can have a whole *head* of their own: `"HEAD"`, u8 version 2, u8 body, and parts for the shape, the skin, hair, beard and glasses, at most 512 KB (usually about 390, with full beard and glasses 470). The file is described to the byte in [OWNHEADS.md](OWNHEADS.md), `web/ownhead/file.js` reads and writes it. It is sent, kept, fetched and deleted like a face and stands in the same place (`face`, `/api/face/...`); one character can change from the one to the other, and which of the two it is only the first five bytes say. The server unpacks every part that it knows and refuses the file when one of them is not right; parts that it does not know, and whatever lies between or behind the parts, it leaves out, and writes the file anew without them. So `look.face` names the file as the server keeps it, not always the one that was sent, and a part that only a new page knows needs a new server before others see it. A page or program from before that only knows `"FACE"` refuses the file (`decodeFace` throws) and shows the person as `look` describes them, so `look` has to be whole with a head as well.
 
+With a whole head comes a *light copy* of it (`lite`, at most 50 KB, mostly 40; [OWNHEADS.md](OWNHEADS.md), "The light head"): what is seen of somebody some metres off. The page makes it on the player's own device when they enter or save, waits three seconds for it at most and goes without it otherwise. The server looks through it like the head (`checkLite` in server/src/head.js), keeps it in the same row as the head (table `faces`, columns `lite` and `liteHash`), so that neither can go without the other, and says in the look which one there is (`lite`: its hash; only the server says so). A wrong one is left out, and its owner comes in without. It comes, changes and goes together with the head in one step: with a new head, an old face, `face: null`, the deletion of the character by themselves, by the owner or by the yearly clearing. It goes out of the caches in the same step too, but for the yearly clearing, where copies in them run out within some six minutes, and but for a change made by the server from before, should it ever run again: that one clears only the address of the head, and Cloudflare's cache (which does nothing on workers.dev) keeps the light one for five minutes at most. Others fetch it first, and the whole head only when the engine asks for it (`heads_near`, nearer than six metres). Who has none, everybody of before, is shown by the whole head as ever; pages and servers of before know nothing of it and go on.
+
 web/avatar.js: `makeAvatar(file, {body, onProgress(0..1, words), onFound(canvas: the head in the photograph)}) -> {look, face: Uint8Array, preview: canvas}` (it may choose another body of the same kind than `body`; throws an Error with words for the player), `portrait(canvas, look, face|null, {body: true for the whole figure, near: true for the head alone}) -> {stop(), set(look, face)}`, `still(look, face, {width, height, yaw, body}) -> canvas`, `decodeFace(bytes) -> Promise of {body, rgba, shape}` for on_face. For an own picture without the 17 MB that look at photographs, web/portrait.js alone has the last three. Beside them: web/faces.json (tools/person/landmarks.py), web/bodies/ (tools/person/web_bodies.py) and web/vision/ (tools/fetch_vision.sh); the last two are made by tools/web_build.sh and not kept in git. In JSON it is sent as plain base64 of the whole file.
 
 ## HTTP (JSON unless said otherwise; errors are {"error": "words for the player"})
 
-    POST   /api/join            {name, school, look, face?: base64, once?: 16 to 64 hex digits}  -> 201 {token, person}      asked again within an hour with the same `once` (the answer got lost): the same person, no second one
+    POST   /api/join            {name, school, look, face?: base64, lite?: base64, once?: 16 to 64 hex digits}  -> 201 {token, person}      asked again within an hour with the same `once` (the answer got lost): the same person, no second one
     GET    /api/me              Bearer token -> {person}      401 when there is no such account
-    PUT    /api/me              any of {name, school, look, face|null} -> {person}
+    PUT    /api/me              any of {name, school, look, face|null, and with a face: lite} -> {person}
     DELETE /api/me              {gone: id}; removes the character and everything stored about it
     POST   /api/pair            Bearer -> {code}    8 letters, once, ten minutes: the same account on another device
     POST   /api/pair/claim      {code} -> {token, person}
     GET    /api/face/<id>/<face>   bytes; a browser may keep them for a day. After a deletion or a change the old one is a 404 at once (within five minutes if it was asked for in another place of Cloudflare)
-    GET    /api/world           {online: how many are here, all: how many characters there are}    up to 5 s old. Names, places and faces only go to those who have a character themselves ("hi")
+    GET    /api/lite/<id>/<lite>   the light copy of a whole head, in the same way
+    GET    /api/world           {online: how many are here, all: how many characters there are, lite: 1 where light copies of heads are taken}    up to 5 s old. Names, places and faces only go to those who have a character themselves ("hi")
     GET    /api/people          Bearer ADMIN_KEY -> {online, people: [person...]}, the same as in "hi"
     DELETE /api/person/<id>     Bearer ADMIN_KEY
     POST   /api/check           how it ran on a device, or what went wrong there (see below) -> 201 {ok: true}
@@ -60,7 +63,7 @@ Status: 400 something in it is wrong, 401 no such account, 403 a page or key tha
 
 Client: first message `{"t":"hello","token":...,"seat":"any 16 characters that are this window's","again":true when the page connects again by itself}`. `again` from another `seat` than the one that is in the world now gets "elsewhere": a laptop that wakes up does not throw out the telephone. Server: `{"t":"hi","you":person,"now":unix,"people":[person...]}` or `{"t":"no","why":"account"|"full","error":"words for the player"}` and closes ("account": the token is not valid any more, show the menu). `people`: everybody else who is online and the 1500 others who left last.
 Then server: `{"t":"in","p":person}` somebody came online (or is new), `{"t":"out","p":person}` logged out, `{"t":"look","p":person}` changed, `{"t":"gone","id":n}` deleted, `{"t":"pong","c":number sent,"now":unix}`, `{"t":"bye","why":"elsewhere"}` the same account came in from another window; `why` is "deleted" when the account was removed and "silent", "flood" or "nonsense" when the server gave up on the client. Only after "elsewhere", "deleted" and "account" should the page not connect again by itself.
-A socket that has not said hello within ten seconds is closed, whatever else it sends; so is one that sends a message of more than 64 KB. One address may have 150 such sockets waiting and opens 600 at once, then three a second (429); one account may say hello 20 times, then every 3 s ("flood"). The last quarter of the places is not given to addresses that already have a quarter of all.
+A socket that has not said hello within 30 seconds is closed at the next look (every `BEAT`, half a minute), whatever else it sends: a slow machine that is still at its first pictures comes to it late; so is one that sends a message of more than 64 KB. One address may have 150 such sockets waiting and opens 600 at once, then three a second (429); one account may say hello 20 times, then every 3 s ("flood"). The last quarter of the places is not given to addresses that already have a quarter of all.
 Client: `{"t":"ping","c":number}` every 20 s; who sends nothing for 75 s is logged out (a browser lets a hidden tab send only once a minute).
 Movement is binary, little endian. Client, at most 10 a second and only while something changes: u8 1, u8 state, i8 pitch (127 = 90 degrees), u8 speed (1/20 m/s), u16 heading, u16 view (65536 = full turn), f32 x, y, z (20 bytes). Places outside |x| < 700, |y| < 900, -20 < z < 300 are ignored. How often depends on how many are online, oneself included: one every max(100, 5/3 x online) ms (web/net.js counts), so that all together send at most 600 a second (one object at Cloudflare is good for about 1000); and with nobody else online one every 5 s, which is enough to know where somebody was and saves most of the free allowance.
 Server, at most 10 a second (5 with 200 online), only who moved and never oneself: u8 2, u8 0, u16 n, f64 unix time, then n times: u32 id, u8 state, i8 pitch, u16 heading, u16 view, u8 speed, u8 age, f32 x, y, z (24 bytes each). `age`: how many ms before the time of the message this place reached the server; time - age / 1000 is the steadier clock to interpolate with.
@@ -95,10 +98,11 @@ Whoever builds a thing takes its number from here and writes new ones in. Messag
 |---|---|---|---|
 | 1 the drone's control | 2 skateboard under the arm | 1 drone | 2 skateboard |
 | 3 pogo stick | 4 lance of the washer | 3 pogo stick | 4 bicycle |
-| 5 snowball | 6, 7 free | 5 to 15 free | |
+| 5 snowball | 6 a pad, 7 a laptop: on the table before who sits there | 5 to 15 free | |
 | 8 cup | 9 camera | | |
 | 10 book | 11 umbrella | | |
-| 12 to 15 free | | | |
+| 12 a tray with a meal | 13 one with a sandwich: carried, or on the table before who sits there | | |
+| 14, 15 free | | | |
 
 A page sends something in the hand only to a server that says `"out":1`; one of before throws out who does.
 
@@ -377,9 +381,12 @@ All is there about a second later for that. A trace of the browser (Playwright's
     const float* check_more()       0 not begun, 1 under way, 2 done; seconds gone; seconds in all; the place now; how many places; values in a row; then on the way, for the whole of it and each place:
                                     pictures, ms the page worked, ms the card worked (-1: this browser has no clock for it), share of the lines on the average, the most work left out (0 to 3), the lowest goal (pictures a second), draws, triangles;
                                     then a row for the few pixels and one for each place with everything: pictures, ms a picture, 95 of 100 sooner, ms the page worked, the card worked, draws, triangles, which place
+    void check_cost()               the third round, when the second is done: at each place the picture whole, then without one pass after the other; after each the page waits until the card has finished
+    const float* check_costs()      0 not begun, 1 under way, 2 done; how far, in places; how many places; how many ways; whether the near depth is usually laid down first; then for each place the ms of each way in the middle, -1: not measured
+    const char* check_way(int)      all, shadows, still, things, grass, shade, reflections, again (whole once more: how far the two are apart is how far the others can be trusted), light, panes, glass, smoothing, camera, depth (the near depth first, or not: the other way than usual), quarter (of the pixels)
     const char* check_place(int)    0 the whole way, then the places
-    void check_head(file, bytes)    before check_start, a file of an own head (web/check.head): behind the way the camera then stands before twenty people for 30 seconds, of whom none, eight and all wear it; three more places, which are shown and neither sent nor counted for the verdict
-    const float* web_numbers()      pictures so far, tier, width and height shown, drawn, share of the lines, work left out, pictures a second it tries to hold, triangles and draws of the last picture with all its shadows, ms the page itself worked
+    void check_head(file, bytes)    before check_start, a file of an own head (web/check.head, nobody's photograph: side A's invented head samira with hair grown by numbers, tools/person/own/testhair.py): behind the way the camera then stands before twenty people for 30 seconds, of whom none, eight and all wear it; three more places, which are shown and neither sent nor counted for the verdict
+    const float* web_numbers()      pictures so far, tier, width and height shown, drawn, share of the lines, work left out, pictures a second it tries to hold, triangles and draws of the last picture with all its shadows, ms the page itself worked, 1 when it holds fewer pictures a second than it began with, beats a second of the screen
     void web_share(float)           start with this share of the lines; right after web_start
 
 What is sent, and it must be exactly this (`v` 1 is what pages before 27 December send; the server takes both):
@@ -391,7 +398,16 @@ What is sent, and it must be exactly this (`v` 1 is what pages before 27 Decembe
      "full":{"avery":[average, 95 %, ms the page worked, ms the card worked or null, draws, thousand triangles], "low":[...], "lawn":[...], "broadway":[...]}, "few":["low", average] (the slowest place with a quarter of the pixels) or null}
     "places" may have three more, all or none: "heads0", "heads8", "heads20":[average, middle, 95 %, 99 %], twenty people of whom so many wear heads of their own. A server that does not know v 2 yet refuses it (400); the page then sends the same as v 1.
 
-At most 2 KB; from one address 20 at once, then one a minute. The server adds the day, keeps the newest 5000 and nothing about who sent it. To read them: `curl -H "Authorization: Bearer $ADMIN_KEY" https://.../api/checks`.
+    {"v":3, all of v 2, and what is not known is null:
+     "start":{"index", "net" (the last byte needed before one enters), "programs" (done, or their time is up), "world" (all blocks and pictures put together), "enter" (pressed), "seen" (first picture), "grass", "skyline", "all" (everything there): seconds since the page asked for the campus; "long": ms of the longest step of the engine until "seen" (not the browser's
+              long tasks, which Safari and Firefox do not tell); "fetched", "kept": MB from the net and out of the browser's store; "cores"} or null, from engine.stages of web/loader.js,
+     "cost":{"avery":[ms of the whole picture, without shadows, still world, things, grass, shade, reflections, whole once more, without light, panes, glass, smoothing, camera, with the near depth the other way, with a quarter of the pixels], "low":[...], "lawn":[...], "broadway":[...]} or null: page and card one after the other, no pictures a second,
+     "memory":{"heap", "used", "buffers", "textures", "most" in MB, "grows": how many times the engine's own memory grew}: the engine's own, then what was asked of the card (web/weigh.js counts it, only on this page; browser and driver take more), "can":{"half" (draws to 16-bit numbers only), "etc", "astc", "bc", "multi", "clock", "corner":0 no first corner, 1 there, 2 used, "size": largest texture, "layers": most layers of an array of them}, "beat": beats a second of the screen,
+     "phone": 0 a computer, 1 a telephone or tablet, 2 a quick telephone, 3 a quick tablet, null where the page does not say, "even": share of the pictures of the whole way that came within 40 ms,
+     "hour": which of the light programs draws at the end (0 the whole one, 1 without lamps, 2 without lamps and sun, 3 without a sun) and how many ms the longest picture took in which a shorter one came in, 0 while none has; on Windows the first is asked for only 120 seconds after the first picture, so a test says 0 there; null: an engine that does not tell,
+     "loops": 1 where the shaders go round in loops (Direct3D), 0 where not, null: an engine that does not tell}
+
+A server that does not know v 3 is sent v 2, then v 1. At most 4 KB; from one address 20 at once, then one a minute. The server adds the day, keeps the newest 5000 and nothing about who sent it. To read them: `curl -H "Authorization: Bearer $ADMIN_KEY" https://.../api/checks`.
 
 `node web/test/check.mjs` tries all of this in Chromium without the engine, by killing pages too.
 

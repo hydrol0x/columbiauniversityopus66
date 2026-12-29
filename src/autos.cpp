@@ -10,6 +10,18 @@ void Renderer::loadAutos(bool maps) {      // maps false: they come later, and u
     mk(texCarN, GL_RG16F, N >> less, (N >> less) * 3, GL_RG, GL_HALF_FLOAT, nr.data(), GL_CLAMP_TO_EDGE, 3 - less), mk(texCarT, GL_RGBA8, 2048 >> less, 2048 >> less, GL_RGBA, GL_UNSIGNED_BYTE, r.data(), GL_REPEAT, 5 - less);      // the panels lie 12 dots apart: coarser pictures would mix them
     if (!pCarGlass[3].id) pCarGlass[3] = build("gbuffer.vert", "carglass.frag", "#define INST\n#define CARPANE\n#define KIND 3\n");
 }
+// For the page, while somebody walks: 23 megabytes in strips of one, into pictures of their own that take the places of the old ones at the end. k: the car whose file is wanted next
+bool Renderer::carBit(int& k) {
+    static const char* const F[3] = {"car_sedan", "car_suv", "car_hatch"}; static std::vector<uint8_t> q; static GLuint n = 0, t = 0; static int less = 0, row = 0; static bool in = false; const size_t a = size_t(4) << 20, h = size_t(4) << 20; const int NW = 1024, TW = 2048;
+    if (!in) { const std::string f = std::string("assets/models/") + F[k] + ".tex"; const size_t both = a + (k ? h : h * 2); bool ok = packRead(assetPath(f), q); if (!k) less = ok && q.size() == both / 4; ok = ok && q.size() >= both >> (2 * less); if (!ok) { fprintf(stderr, "%s missing: cars without their maps\n", f.c_str()); q.assign(both >> (2 * less), 0); }
+        if (!k) { glActiveTexture(GL_TEXTURE0); auto mk = [](GLuint& x, GLenum in1, int w, int h1, GLenum f1, GLenum ty, GLenum wrap, int most) { glGenTextures(1, &x); glBindTexture(GL_TEXTURE_2D, x); glTexImage2D(GL_TEXTURE_2D, 0, GLint(in1), w, h1, 0, f1, ty, nullptr); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, most); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GLint(wrap)); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE); };
+            mk(n, GL_RG16F, NW >> less, (NW >> less) * 3, GL_RG, GL_HALF_FLOAT, GL_CLAMP_TO_EDGE, 3 - less); mk(t, GL_RGBA8, TW >> less, TW >> less, GL_RGBA, GL_UNSIGNED_BYTE, GL_REPEAT, 5 - less); }
+        in = true; row = 0; return true; }
+    const int nh = NW >> less, th = (k ? 512 : 1024) >> less, nw = nh, tw = TW >> less; glActiveTexture(GL_TEXTURE0);
+    if (row < nh) { const int m = std::min(256, nh - row); glBindTexture(GL_TEXTURE_2D, n); glTexSubImage2D(GL_TEXTURE_2D, 0, 0, nh * k + row, nw, m, GL_RG, GL_HALF_FLOAT, &q[size_t(row) * size_t(nw) * 4]); row += m; return true; }
+    if (row < nh + th) { const int at = row - nh, m = std::min(128, th - at); glBindTexture(GL_TEXTURE_2D, t); glTexSubImage2D(GL_TEXTURE_2D, 0, 0, (k ? (512 >> less) * (k + 1) : 0) + at, tw, m, GL_RGBA, GL_UNSIGNED_BYTE, &q[size_t(nh) * size_t(nw) * 4 + size_t(at) * size_t(tw) * 4]); row += m; return true; }
+    in = false; std::vector<uint8_t>().swap(q); if (++k < 3) return true; for (GLuint x : {n, t}) glBindTexture(GL_TEXTURE_2D, x), glGenerateMipmap(GL_TEXTURE_2D); for (GLuint* x : {&texCarN, &texCarT}) if (*x) glDeleteTextures(1, x); texCarN = n; texCarT = t; n = t = 0; return false;
+}
 // Units 13 and 14 belong to the borders of the still world, which no placed thing has. (With those of the leaves and the rooms, 2 and 10, browsers drew no car at all at High: the program for vehicles knows rooms too, and two kinds of texture may not share a unit)
 void Renderer::autoMaps(Prog& p) { bind(13, GL_TEXTURE_2D, texCarN, p, "uCarN"); bind(14, GL_TEXTURE_2D, texCarT, p, "uCarT"); }
 void Renderer::carGlass() {
