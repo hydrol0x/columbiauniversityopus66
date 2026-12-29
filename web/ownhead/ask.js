@@ -4,7 +4,7 @@ export class PhotoError extends Error { constructor(code, words) { super(words);
 let w = null, no = 0, here = null; const open = new Map();
 const wrong = q => q.words ? new PhotoError(q.code, q.words) : Object.assign(new Error('The maker of heads stopped: ' + q.why), { broken: true });
 function worker() {
-  if (w) return w; const mine = w = new Worker(new URL('./work.js', import.meta.url), { type: 'module', name: 'own head' }); let heard = false;
+  if (w) return w; const at = new URL('./work.js', import.meta.url); if (/[?&]say=1\b/.test(location.search)) at.search = 'say=1'; const mine = w = new Worker(at, { type: 'module', name: 'own head' }); let heard = false;
   w.onmessage = ({ data: q }) => { heard = true; const o = open.get(q.no); if (!o) return; if (q.words !== undefined || q.at !== undefined) return o.tell?.(q.at, q.words); open.delete(q.no); q.wrong ? o.no(wrong(q.wrong)) : o.yes(q.got); };
   w.onerror = e => { e.preventDefault?.(); if (w !== mine) return; w = null; const all = [...open.values()]; open.clear(); for (const o of all) if (heard) o.no(wrong({ why: e.message || 'the worker is gone' })); else inPage(o.q, o.tell).then(o.yes, o.no); if (!heard) here ||= import('./work.js'); }; return w;
 }

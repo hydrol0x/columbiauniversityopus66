@@ -23,10 +23,11 @@
 namespace chapel { inline bool within(vec3) { return false; } }
 #endif
 #include "traffic.h"
+int laterLeft();      // render.cpp
 #include <sstream>
 namespace {
 constexpr float FULL = 86, SHOT = -20, LOOP = -26;      // the levels to which tools/cook_sound.py brings every sound
-float hush = 1, spoken = 0, duck = 1 /* voices of other players (soundVoice) */; float row[SND_ROWS] = {.7f, .7f, .7f, .7f, .7f, .7f, 0}; float vol(int r) { return row[r] * row[r] / .49f; }
+float hush = 1, spoken = 0, duck = 1 /* voices of other players (soundVoice) */; float row[SND_ROWS] = {.7f, SND_FEET, .7f, .7f, .7f, .7f, 0}; float vol(int r) { return row[r] * row[r] / .49f; }
 float gainOf(float db) { return std::pow(10.f, db / 20); }
 float lg(float x) { return 10 * std::log10(std::max(x, 1e-6f)); }
 float fall(float hour, float a, float b, float soft = .5f) { const float h = hour < a - 12 ? hour + 24 : hour; return smoothstep(a - soft, a + soft, h) * (1 - smoothstep(b - soft, b + soft, h)); }      // 1 between two hours
@@ -180,7 +181,7 @@ struct Sound {
     }
     std::unordered_map<int, int> carDoors; std::unordered_map<int, float> carV; float driving = 0;      // doors and speeds as they were; how much of the street is played car by car
     template <class A, class O> void cars(A add, O one) {
-        const auto& C = movingCars(); struct N { float d; size_t i; }; std::vector<N> n; const float dt = std::max(frameDt, .001f);
+        if (laterLeft()) return; /* they are not to be seen yet */ const auto& C = movingCars(); struct N { float d; size_t i; }; std::vector<N> n; const float dt = std::max(frameDt, .001f);
         for (size_t i = 0; i < C.size(); i++) { const Moving& c = C[i]; const float d = length(c.p - ear); if (d > 110) continue; const vec3 door = c.p + vec3{c.d.y * c.hw, -c.d.x * c.hw, .9f} + vec3{c.d.x, c.d.y, 0} * (c.hl * .6f); n.push_back({d, i}); auto it = carDoors.find(c.id); if (it == carDoors.end()) { carDoors[c.id] = c.doors; carV[c.id] = c.v; continue; }
             if (c.doors != it->second) { it->second = c.doors; if (d < 70) shot("air", door, 80, {}, 0, 0, .3f, g.range(.95f, 1.05f)); } float& was2 = carV[c.id]; if (was2 > .5f && c.v <= .5f && c.hl > 4.5f && d < 80) shot("air", c.p + vec3{0, 0, .6f}, 85, {}, 0, 0, .3f, g.range(.8f, .9f)); was2 = c.v; }      // doors and brakes work with air
         std::sort(n.begin(), n.end(), [](const N& x, const N& y) { return x.d < y.d; }); if (n.size() > 7) n.resize(7); driving += ((n.empty() ? 0.f : 1.f) - driving) * std::min(1.f, dt / 2);
@@ -429,9 +430,9 @@ void soundRotors(float turns, float push) {
 }
 void soundLoop(const char* clip, float level, float rate, float cut) {
     static std::map<std::string, int> ticket; if (!S.started) return; Mixer& m = mixer(); int& t = ticket.emplace(clip, -1).first->second; if (level <= 0) { if (t >= 0) m.stop(t, .08f), t = -1; return; }
-    Ears e; e.gl = e.gr = level * soundGet(SND_STEPS) / .7f; e.rate = clampf(rate, .1f, 3); e.cl = e.cr = cut; e.send = .15f; if (t >= 0 && m.busy(t)) { m.set(t, e); return; } const auto& c = m.bank.of(clip); if (!c.empty()) t = m.play(c[0], e, .05f, 0, true);
+    Ears e; e.gl = e.gr = level * soundGet(SND_STEPS) / SND_FEET; e.rate = clampf(rate, .1f, 3); e.cl = e.cr = cut; e.send = .15f; if (t >= 0 && m.busy(t)) { m.set(t, e); return; } const auto& c = m.bank.of(clip); if (!c.empty()) t = m.play(c[0], e, .05f, 0, true);
 }
-void soundHit(const char* clip, float level, float rate) { if (!S.started) return; Ears e; e.gl = e.gr = level * soundGet(SND_STEPS) / .7f; e.rate = rate; e.send = .25f; const auto& c = mixer().bank.of(clip); if (!c.empty()) mixer().play(c[0], e, 0, 0, true); }
+void soundHit(const char* clip, float level, float rate) { if (!S.started) return; Ears e; e.gl = e.gr = level * soundGet(SND_STEPS) / SND_FEET; e.rate = rate; e.send = .25f; const auto& c = mixer().bank.of(clip); if (!c.empty()) mixer().play(c[0], e, 0, 0, true); }
 float birdVoice(int id) { return S.voiceOf(id); }
 void soundHush(float l) { hush = clampf(l, 0, 1); }
 void soundStop() { if (!S.started) return; S.quit = true; if (S.loader.joinable()) S.loader.join(); deviceClose(); S.started = false; }

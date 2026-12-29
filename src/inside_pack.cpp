@@ -123,17 +123,17 @@ void sunMix(vec3 d, float w[SUNP]) { float s = 0; for (int k = 0; k < SUNP; k++)
 // ---- the plan: lines of text
 std::string writePlan(const Plan& p) {
     std::string o = "# made by morningside --insidelight " + p.name + "\ntitle " + p.title + "\n"; char b[256]; if (p.key != 0) { snprintf(b, sizeof b, "key %.2f\n", p.key); o += b; }
-    for (size_t k = 0; k < p.room.size(); k++) { o += "room " + p.room[k].name + "\n"; for (auto& h : p.room[k].hull) { snprintf(b, sizeof b, "hull %.3f %.3f %.3f  %.3f %.3f %.3f\n", h.lo.x, h.lo.y, h.lo.z, h.hi.x, h.hi.y, h.hi.z); o += b; } }
+    for (size_t k = 0; k < p.room.size(); k++) { o += "room " + p.room[k].name + "\n"; for (auto& h : p.room[k].hull) { snprintf(b, sizeof b, "hull %.3f %.3f %.3f  %.3f %.3f %.3f\n", h.lo.x, h.lo.y, h.lo.z, h.hi.x, h.hi.y, h.hi.z); o += b; } } for (auto& h : p.yard) { snprintf(b, sizeof b, "yard %.3f %.3f %.3f  %.3f %.3f %.3f\n", h.lo.x, h.lo.y, h.lo.z, h.hi.x, h.hi.y, h.hi.z); o += b; }
     for (auto& g : p.gate) { snprintf(b, sizeof b, "gate %c %d %d  %.3f %.3f %.3f  %.5f  %.3f %.3f  %.3f %.3f  %d  %d %.3f %.3f %.1f  %.3f %.3f\n", g.kind, g.a, g.b, g.at.x, g.at.y, g.at.z, g.yaw, g.w, g.h, g.d0, g.d1, int(g.arch), g.leaves, g.leafH, g.in, g.swing, g.glass, g.lw); o += b; } for (auto& s : p.sun) { snprintf(b, sizeof b, "sun %.2f %.2f %.2f %.2f %.2f %.2f\n", s[0], s[1], s[2], s[3], s[4], s[5]); o += b; } return o;
 }
 bool readPlan(const std::string& t, Plan& p) {
     size_t a = 0; while (a < t.size()) { size_t e = t.find('\n', a); if (e == std::string::npos) e = t.size(); const std::string l = t.substr(a, e - a); a = e + 1; Box h; Gate g; int arch; std::array<float, SUNP> s;
-        if (l.rfind("title ", 0) == 0) p.title = l.substr(6); else if (sscanf(l.c_str(), "key %f", &p.key) == 1) continue; else if (l.rfind("room ", 0) == 0) p.room.push_back({l.substr(5), {}}); else if (sscanf(l.c_str(), "hull %f %f %f %f %f %f", &h.lo.x, &h.lo.y, &h.lo.z, &h.hi.x, &h.hi.y, &h.hi.z) == 6 && !p.room.empty()) p.room.back().hull.push_back(h);
+        if (l.rfind("title ", 0) == 0) p.title = l.substr(6); else if (sscanf(l.c_str(), "key %f", &p.key) == 1) continue; else if (l.rfind("room ", 0) == 0) p.room.push_back({l.substr(5), {}}); else if (sscanf(l.c_str(), "hull %f %f %f %f %f %f", &h.lo.x, &h.lo.y, &h.lo.z, &h.hi.x, &h.hi.y, &h.hi.z) == 6 && !p.room.empty()) p.room.back().hull.push_back(h); else if (sscanf(l.c_str(), "yard %f %f %f %f %f %f", &h.lo.x, &h.lo.y, &h.lo.z, &h.hi.x, &h.hi.y, &h.hi.z) == 6) p.yard.push_back(h);
         else if (sscanf(l.c_str(), "gate %c %d %d %f %f %f %f %f %f %f %f %d %d %f %f %f %f %f", &g.kind, &g.a, &g.b, &g.at.x, &g.at.y, &g.at.z, &g.yaw, &g.w, &g.h, &g.d0, &g.d1, &arch, &g.leaves, &g.leafH, &g.in, &g.swing, &g.glass, &g.lw) == 18) { g.arch = arch != 0; p.gate.push_back(g); } else if (sscanf(l.c_str(), "sun %f %f %f %f %f %f", &s[0], &s[1], &s[2], &s[3], &s[4], &s[5]) == 6) p.sun.push_back(s); } if (p.sun.size() != p.room.size()) p.sun.clear();
     p.all = {{1e9f, 1e9f, 1e9f}, {-1e9f, -1e9f, -1e9f}}; for (auto& r : p.room) for (auto& h : r.hull) p.all.lo = vmin(p.all.lo, h.lo), p.all.hi = vmax(p.all.hi, h.hi); for (auto& g : p.gate) if (g.b >= int(p.room.size()) || g.a >= int(p.room.size())) return false; return !p.room.empty();
 }
 int roomAt(const Plan& p, vec3 q, bool* sill) {
-    if (sill) *sill = false; if (!p.all.has(q, 3)) return OUT; for (size_t k = 0; k < p.room.size(); k++) for (auto& h : p.room[k].hull) if (h.has(q, .002f)) return int(k);
+    if (sill) *sill = false; if (!p.all.has(q, 3)) return OUT; for (auto& h : p.yard) if (h.has(q)) return OUT; for (size_t k = 0; k < p.room.size(); k++) for (auto& h : p.room[k].hull) if (h.has(q, .002f)) return int(k);
     for (auto& g : p.gate) if (g.kind != 'w') { const vec3 l = g.from(q); if (std::fabs(l.x) < g.w / 2 + .05f && l.z > -.3f && l.z < g.h + .05f && l.y >= std::min(g.d0, 0.f) - (g.kind == 'd' ? 0.f : .3f) && l.y <= g.d1 + .05f) { if (sill) *sill = true; return g.b; } } return OUT;
 }
 }

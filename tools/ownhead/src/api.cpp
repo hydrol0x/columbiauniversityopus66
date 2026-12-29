@@ -29,9 +29,16 @@ OUT void own_choose(double lighter, int style, int body, int tied, int sort) { P
 // further pictures: own_sides(0) before the first of them; for each as for the main one, then own_sides(1) and the steps 0 to 2. The main one comes last
 OUT int own_sides_many() { return sidesMany(); } OUT int own_sides_how(int i) { return sidesHow(i); }      // after step 2: what became of each (sides.cpp)
 OUT int own_sides(int on) { if (!on) sidesNone(); else if (P) P->aside = true, P->wish = 0; return sidesMany(); }
+// The skin is the longest step (4 of 11 s). Whoever chooses a body, hair, a beard or glasses by hand asks for the same skin again: it is kept as it was before the later steps painted on it
+static struct Kept {
+    bool on = false; double lighter = 0; bool shaven = false, smile = false; int wish = -1, sides = 0; Img l, bU, scalpU, beard; Vec<double> cheek; double sure = 0, hang = 0, mou = 0; bool gotHairtone = false; V3 hairtone, hgain;
+    bool same(const Person& s) const { return on && lighter == s.lighter && shaven == s.shaven && smile == s.smile && wish == s.wish && sides == sidesMany(); }
+    void take(const Person& s) { on = true; lighter = s.lighter; shaven = s.shaven; smile = s.smile; wish = s.wish; sides = sidesMany(); l = s.l; bU = s.bU; scalpU = s.scalpU; beard = s.beard; cheek = s.cheek; sure = s.sure; hang = s.hang; mou = s.mou; gotHairtone = s.gotHairtone; hairtone = s.hairtone; hgain = s.hgain; }
+    void give(Person& s) const { s.l = l; s.bU = bU; s.scalpU = scalpU; s.beard = beard; s.cheek = cheek; s.sure = sure; s.hang = hang; s.mou = mou; s.gotHairtone = gotHairtone; s.hairtone = hairtone; s.hgain = hgain; }
+} skin_;
 OUT int own_step(int k) {      // one after the other; 0 when there is none left
     Person& s = *P; switch (k) {
-    case 0: s.smile = s.wish < 0 ? smiles(s) : s.wish; jawToEdge(s); solveShape(s); return 1; case 1: placeShape(s); if (s.smile) mouthEven(s, s.V); findSkull(s); fitEars(s); return 1; case 2: colour(s); if (s.aside) return 1; beardEdge(s); return 1; case 3: { bool on = s.smile; s.smile = false; atRest(s, smiles(s) ? .42 : .65); Vec<int16_t> rest = s.move; if (on) s.smile = true, atRest(s); lidsOf(s, rest); teethLight(s); return 1; } case 4: s.fell = hairAsSeen(s, hair_); return 1; case 5: makeBeard(s, beard_); return 1; case 6: makeGlasses(s, glasses_); return 1; case 7: finish(s, colr, fold_); return 1; } return 0;
+    case 0: skin_ = Kept(); s.smile = s.wish < 0 ? smiles(s) : s.wish; jawToEdge(s); solveShape(s); return 1; case 1: placeShape(s); if (s.smile) mouthEven(s, s.V); findSkull(s); fitEars(s); return 1; case 2: if (!s.aside && skin_.same(s)) { skin_.give(s); return 1; } colour(s); if (s.aside) return 1; beardEdge(s); skin_.take(s); return 1; case 3: { bool on = s.smile; s.smile = false; atRest(s, smiles(s) ? .42 : .65); Vec<int16_t> rest = s.move; if (on) s.smile = true, atRest(s); lidsOf(s, rest); teethLight(s); return 1; } case 4: s.fell = hairAsSeen(s, hair_); return 1; case 5: makeBeard(s, beard_); return 1; case 6: makeGlasses(s, glasses_); return 1; case 7: finish(s, colr, fold_); return 1; } return 0;
 }
 static int size_ = 0; OUT int own_size() { return size_; }      // of what own_get gave last, in bytes
 template<class T> static const void* give(const Vec<T>& v) { size_ = (int)(v.size() * sizeof(T)); return v.data(); }

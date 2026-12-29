@@ -13,7 +13,7 @@ void begin(World& w);                                                           
 void ridden(Player& me, float dt);                                                    // instead of step() while a thing carries the player (board, pogo stick): what the others are told, and what one hears of them, goes on
 void step(Player& me, Camera& aim, const Intent& in, const Keys& k, const std::vector<PersonDraw>& people, float dt);      // instead of Player::update(): sits, stands, walks, and uses what is there
 void mine(PersonDraw& d, const Walker& w, float dt);                                  // the player's own body, after Figure::step: what the hands do is laid over it
-void other(int id, PersonDraw& d, const Walker& w, float dt);                         // the same for somebody else, by their number
+void other(int id, PersonDraw& d, const Walker& w, float dt, const stances::Stance* sits = nullptr);                         // the same for somebody else, by their number
 void gone(int id); void left(int id) /* logged out, and walks on */; bool moves(int id);      float lens(int id, vec3 feet, vec3& at, float dt) /* 0..1: he looks into the telephone that somebody holds up beside or before him, there */;                                                 // moves: their arms are at something
 void canopies(std::vector<vec3>& at);                                                  // the open umbrellas of all who play, the middle of the cloth
 void settings();                                                                      // its rows in the menu
@@ -30,6 +30,7 @@ extern std::function<void(const uint8_t*, int)> say;                            
 void take(uint8_t what); int inHand(int id);                                          // what is held (docs/ONLINE.md, the numbers), said to the others; what somebody else holds, 0: nothing. Drawing it is the thing's own affair
 bool keeps(vec3 seat);                                                                // has the server given that seat to a player, me included? (passers-by ask)
 bool opens(int id);                                                                    // has somebody else just set a door going
+bool onStep(int id) /* they sit on one, not on a bench */; bool leans(int id) /* and back on the elbows */; bool atTable(int id) /* on a chair there, with the knees under it */; bool waves(int id);                                                                    // is greeting with a raised arm at the moment; 0: I am
 uint8_t hands();                                                                      // the byte of my own hands
 // ---- doors (inside.cpp asks)
 float held(int plan, int gate);                                                       // 0, or the seconds for which the button beside this door still holds it open

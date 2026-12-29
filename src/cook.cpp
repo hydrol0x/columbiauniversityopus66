@@ -76,7 +76,7 @@ static const struct { GLenum in, f, t; int b; } kForms[] = {{GL_R8, GL_RED, GL_U
     {GL_R32UI, GL_RED_INTEGER, GL_UNSIGNED_INT, 4}, {GL_RG32UI, GL_RG_INTEGER, GL_UNSIGNED_INT, 8}, {GL_RGBA32UI, GL_RGBA_INTEGER, GL_UNSIGNED_INT, 16}, {GL_RGBA16UI, GL_RGBA_INTEGER, GL_UNSIGNED_SHORT, 8}};
 void Ark::texture(GLenum target, GLuint& id) {
     static const GLenum PAR[] = {GL_TEXTURE_MIN_FILTER, GL_TEXTURE_MAG_FILTER, GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T}; int32_t h[9] = {};      // internal format, width, height, layers (0: no texture), the four of PAR, levels made by the card itself
-    static struct { GLuint id = 0; int32_t h[9]; int l = 0; size_t y = 0; } part; const bool on = !out && more; const double until = slices ? nowSeconds() + .004 : 1e300; const bool flat = target == GL_TEXTURE_2D; glPixelStorei(GL_PACK_ALIGNMENT, 1); glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+    const bool on = !out && more; const double until = slices ? nowSeconds() + .004 : 1e300; const bool flat = target == GL_TEXTURE_2D; glPixelStorei(GL_PACK_ALIGNMENT, 1); glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
 #ifndef __EMSCRIPTEN__
     if (out) { if (id) { glBindTexture(target, id); glGetTexLevelParameteriv(target, 0, GL_TEXTURE_INTERNAL_FORMAT, &h[0]); glGetTexLevelParameteriv(target, 0, GL_TEXTURE_WIDTH, &h[1]); glGetTexLevelParameteriv(target, 0, GL_TEXTURE_HEIGHT, &h[2]); glGetTexLevelParameteriv(target, 0, GL_TEXTURE_DEPTH, &h[3]); for (int k = 0; k < 4; k++) glGetTexParameteriv(target, PAR[k], &h[4 + k]); GLint w1 = 0; glGetTexLevelParameteriv(target, 1, GL_TEXTURE_WIDTH, &w1); h[8] = w1 > 0 && h[4] != GL_LINEAR && h[4] != GL_NEAREST; } }
 #endif
@@ -233,7 +233,7 @@ void Cook::coverArk(Ark& a, bool far) {
     a(patch, block); if (!a.out) { for (auto& b : block) b.first += uint32_t(C.patch.size()); C.patch.insert(C.patch.end(), patch.begin(), patch.end()); C.block.insert(C.block.end(), block.begin(), block.end()); }
     if (far) return; a.buffer(GL_ARRAY_BUFFER, C.vbo, 24); a.buffer(GL_ELEMENT_ARRAY_BUFFER, C.ibo, 4); if (!a.out) R.coverLayout(); glBindVertexArray(0);
 }
-bool Cook::wished(int k) const { const auto& n = weatherNow(); return k == CROWNS ? r.canopy.wanted(r.day.on ? std::floor(r.day.m.day) : std::max(0.f, r.dayShown)) : k == RAINMAP ? n.wet > 0 || n.rain > 0 || n.snow > 0 || n.cover > 0 || n.depth > 0 : n.snow > 0 || n.cover > 0 || n.depth > 0; }
+bool Cook::wished(int k) const { const auto& n = weatherNow(); return k == CROWNS ? r.canopy.wanted(r.day.on ? std::floor(r.day.m.day) : std::max(0.f, r.dayShown)) : n.wet > 0 || n.rain > 0 || n.snow > 0 || n.cover > 0 || n.depth > 0; }      // rain needs the snow's map as well: the height of the ground is in it, and without that soak.frag finds no ground on which a puddle could stand
 bool cameHere([[maybe_unused]] const std::string& f) {
 #ifdef __EMSCRIPTEN__
     return EM_ASM_INT({ return Module.has(UTF8ToString($0)) ? 1 : 0; }, f.c_str()) != 0;

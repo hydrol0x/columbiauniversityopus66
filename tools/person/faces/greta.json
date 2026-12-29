@@ -71,6 +71,8 @@
   "high": 0.0,
   "aside": -0.8,
   "tail": 0.32,
+  "clear": 0.026,
+  "tip": [0.099, 0.036, 0.0143],
   "wisps": 30,
   "loose": 1.6,
   "colour": "red",

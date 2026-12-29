@@ -253,7 +253,7 @@ void main() {
     if (cls < 2 && !water && who == 0) N = rounded(N, P, d, dist);
     bool shell = uIn0.w > 0. && !room && cls != 2 && all(greaterThan(P, uIn0.xyz)) && all(lessThan(P, uIn1.xyz)); if (shell && dot(N, V) < 0.) { N = -N; aob = vec4(.85, 0., 0., 0.); ao = .85; }      // a door of the shell seen from the room behind it: it shows its back, and the shade of near things was reckoned for its front
     if (dot(N, V) < .02) N = normalize(N + V * (.02 - dot(N, V)));
-    GI g; if (cls == 2) g = giFetch(P + N * .35); else g = giNear(P, N); if (shell) { /* it hangs in the thickness of the wall, where the grid of the room is dark: its light comes from where the eye is */ vec3 way = normalize(N + V * 2.); for (int k = 1; k < 7; k++) { GI h = giFetch(P + way * min(.8 * float(k), dist * .95)); if (dot(skyMean(h, N) * h.a0 + max(vec3(0), h.b0), vec3(1.)) > dot(skyMean(g, N) * g.a0 + max(vec3(0), g.b0), vec3(1.))) g = h; /* all its light, the sky too: walls of a court between the wings of the same building turned black */ } } bool crown = cls == 2 && g2.a > 1.5; float walk = crown ? step(2.6, g2.a) : 0.; if (crown) { float fr = (1. - LATE) * smoothstep(1.15, .85, alb.r / max(alb.g, .001)) * smoothstep(.95, .75, alb.b / max(alb.g, .001)) * smoothstep(28., 8., dist); const vec3 Y = vec3(.2126, .7152, .0722); alb = mix(alb, vec3(dot(alb, Y)) * mix(FRESH_TONE, vec3(.985, 1., .59), walk), FRESH_GREY * fr); T = mix(T, vec3(dot(T, Y)) * mix(vec3(FRESH_RED, 1., .70), vec3(.78, 1., .49), walk), FRESH_DULL * fr); }      /* close by the crowns of July have half the colour their single leaves would give: a grey-green gloss lies on them (film 1260); purple ones and blossom keep theirs */ float seen = lobeSeen(g); 
+    GI g = giNear(P, N, cls == 2); if (shell) { /* it hangs in the thickness of the wall, where the grid of the room is dark: its light comes from where the eye is */ vec3 way = normalize(N + V * 2.); for (int k = 1; k < 7; k++) { GI h = giFetch(P + way * min(.8 * float(k), dist * .95)); if (dot(skyMean(h, N) * h.a0 + max(vec3(0), h.b0), vec3(1.)) > dot(skyMean(g, N) * g.a0 + max(vec3(0), g.b0), vec3(1.))) g = h; /* all its light, the sky too: walls of a court between the wings of the same building turned black */ } } bool crown = cls == 2 && g2.a > 1.5; float walk = crown ? step(2.6, g2.a) : 0.; if (crown) { float fr = (1. - LATE) * smoothstep(1.15, .85, alb.r / max(alb.g, .001)) * smoothstep(.95, .75, alb.b / max(alb.g, .001)) * smoothstep(28., 8., dist); const vec3 Y = vec3(.2126, .7152, .0722); alb = mix(alb, vec3(dot(alb, Y)) * mix(FRESH_TONE, vec3(.985, 1., .59), walk), FRESH_GREY * fr); T = mix(T, vec3(dot(T, Y)) * mix(vec3(FRESH_RED, 1., .70), vec3(.78, 1., .49), walk), FRESH_DULL * fr); }      /* close by the crowns of July have half the colour their single leaves would give: a grey-green gloss lies on them (film 1260); purple ones and blossom keep theirs */ float seen = lobeSeen(g); 
 #ifndef NOSUNNEAR
     if (uSunCol.w > 0. && uSkyP[0].w > .5 && cls != 2) seen = mix(seen, mix(.45 * seen, 1., sunNear(P, N, one2)), uSkyP[4].w);
 #endif
@@ -356,6 +356,19 @@ void main() {
     if (deep > 0. && LAMPS > 0.) { if (uHour.w > .5) dif += alb * (floods(P, N) + lampsFar(P, N) * sat((g.a0 + dot(g.a1, normalize(vec3(N.xy, max(N.z, .3))))) * 1.6)) * (LAMPS * ao / PI); dif += lampLight(P, N, V, alb, T, vec3(0.), 1., 0., cls, false, ao, rnd); alb = vec3(0.); }      // below only their gleam is added
     bool lacquer = coat && uHour.w > .5;      // the paint of a car: under lamps it was left out with the panes, and a dark car was a hole in the street
     if (LAMPS > 0. && !room && uHour.w > .5 && (!pane || lacquer) && metal < .5) col += (cls == 2 ? alb * lampLeaf(alb) : alb) * (floods(P, water ? vec3(0, 0, 1) : N) + lampsFar(P, water ? vec3(0, 0, 1) : N) * sat((g.a0 + dot(g.a1, normalize(vec3(N.xy, max(N.z, .3))))) * 1.6)) * (LAMPS * ao / PI);
+#ifdef ONCE
+    // The lamps are asked for up to three times, in one loop, because Microsoft's compiler writes a function out anew for each place that calls it (this one took it ten seconds each): 0 the stone under water, which lies level while only the mirror goes up and down, 1 what is seen,
+    // 2 what the paint of a car mirrors of the lit street: the road where the ray comes down, by its lamps and head lamps, or a front across the way
+    bool mir = TIER > 0 && LAMPS > 0. && lacquer; const vec3 up = vec3(0., 0., 1.); vec3 M = up, Q = P, q = vec3(0.); float far = 14.;
+    if (mir) { M = normalize(R + (vec3(rnd, fract(rnd * 17.3), fract(rnd * 31.7)) - .5) * .05); if (M.z < -.02) far = min(.75 / -M.z, 14.); Q = P + M * far; q = lampsFar(Q, M.z < -.02 ? up : normalize(vec3(-M.xy, .2))) * (LAMPS * (M.z < -.02 ? .12 : .25) / PI); }
+    for (int n = LAMPS > 0. && !room && (!pane || lacquer) ? water ? 0 : 1 : 2; n < (mir && M.z < -.02 ? 3 : 2); n++) {
+        vec3 p = P, m = N, v = V, al = alb, t = T, f = f0, sum = col; float r1 = max(a, glint), r2 = a, me = metal, o = ao; int c = cls; bool cr = crown;
+        if (n != 1) { m = up; f = vec3(0.); r1 = r2 = 1.; me = 0.; cr = false; } if (n > 1) { p = Q; v = up; al = vec3(.12); t = vec3(0.); o = 1.; c = 0; sum = q; }
+        sum += lampLight(p, m, v, al, t, f, r1, me, c, cr, o, rnd); if (n == 0) alb = vec3(0.); else if (uBeams > 0) { sum += carLight(p, m, v, al, t, f, r2, me, c, o); if (TIER > 0 && n == 1 && cls == 0 && a < .40 && N.z > .7) sum += carStreaks(P, N, V, f0, a); }
+        if (n < 2) col = sum; else q = sum * mix(.3, 1., smoothstep(.3, 2.5, far));
+    }
+    if (mir) col += q * (.045 + .955 * pow(1. - nv, 5.)) * smoothstep(.75, .35, M.z) * ao;
+#else
     if (LAMPS > 0. && !room && (!pane || lacquer)) { if (water) col += lampLight(P, vec3(0, 0, 1), V, alb, T, vec3(0), 1., 0., cls, false, ao, rnd), alb = vec3(0); col += lampLight(P, N, V, alb, T, f0, max(a, glint), metal, cls, crown, ao, rnd); if (uBeams > 0) { col += carLight(P, N, V, alb, T, f0, a, metal, cls, ao); if (TIER > 0 && cls == 0 && a < .40 && N.z > .7) col += carStreaks(P, N, V, f0, a); } }      // the stone under water lies level, only the mirror goes up and down
     if (TIER > 0 && LAMPS > 0. && lacquer) {      // and what it mirrors of the lit street: the road where the ray comes down, by its lamps and head lamps, or a front across the way
         vec3 M = normalize(R + (vec3(rnd, fract(rnd * 17.3), fract(rnd * 31.7)) - .5) * .05); const vec3 up = vec3(0., 0., 1.);
@@ -363,6 +376,7 @@ void main() {
         if (M.z < -.02) { q += lampLight(Q, up, up, vec3(.12), vec3(0.), vec3(0.), 1., 0., 0, false, 1., rnd); if (uBeams > 0) q += carLight(Q, up, up, vec3(.12), vec3(0.), vec3(0.), 1., 0., 0, 1.); q *= mix(.3, 1., smoothstep(.3, 2.5, far)); }
         col += q * (.045 + .955 * pow(1. - nv, 5.)) * smoothstep(.75, .35, M.z) * ao;
     }
+#endif
     if (pane && !coat) g2.rgb *= mix(vec3(1), E * aob.r * .80 / (uMisc2.w * mix(vec3(.58, .86, 1.32), vec3(.95, 1., 1.05), smoothstep(1.1, 1.6, uMisc2.w)) * .32), shadeShare(rough));      // a drawn shade is as bright as the daylight on its own wall (facade.glsl)
     if (room) g2.rgb *= (1. - glass_) * mix(1., aob.r, .72) + glass_ * (1. - ssr.a) * mix(1., aob.r, .5 + .4 * rough);      // things near by shade it; where the picture itself shows what is mirrored, that counts
     col += g2.rgb + DUST * dirt * E * aob.r;

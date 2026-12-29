@@ -7,6 +7,8 @@
 #include "halls_roof.h"
 #include "masonry.h"
 #include "weather.h"
+#include "kit_p1_front.h"
+#include "kit_p1_whole.h"
 #include <array>
 #include <functional>
 #include <type_traits>

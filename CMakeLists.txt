@@ -20,11 +20,15 @@ if(EMSCRIPTEN)
   set(CMAKE_EXECUTABLE_SUFFIX ".html")
 else()
   if(NOT MSVC)
-    # For whom the program is built. A world that is cooked for the browser should have the same bytes wherever it is made, or whoever came before fetches everything anew: -DARCH=x86-64-v3 takes no notice of the machine it is built on.
-    # Every world up to that of 28 December 2026 was cooked with "native"; the first one with a fixed ARCH is new for everybody once
-    set(ARCH "native" CACHE STRING "-march of the program: native, or x86-64-v3 for cooking")
-    set(CMAKE_CXX_FLAGS_RELEASE "-O3 -march=${ARCH} -ffast-math")
-    if(NOT ARCH STREQUAL "native")
+    # For whom the program is built. A world that is cooked for the browser should have the same bytes wherever it is made, or whoever came before fetches everything anew.
+    # -DARCH=morningside-1 is what every world since that of 28 December 2026 is cooked with: what "native" meant on the machine that made it, written out. It wants a processor with AVX-512 (and gcc 13)
+    set(ARCH "native" CACHE STRING "for whom the program is built: native, morningside-1 for cooking, or anything that -march knows")
+    set(ARCH_FLAGS "-march=${ARCH}")
+    if(ARCH STREQUAL "morningside-1")
+        set(ARCH_FLAGS "-march=rocketlake -mmmx -mpopcnt -msse -msse2 -msse3 -mssse3 -msse4.1 -msse4.2 -mavx -mavx2 -mno-sse4a -mno-fma4 -mno-xop -mfma -mavx512f -mbmi -mbmi2 -maes -mpclmul -mavx512vl -mavx512bw -mavx512dq -mavx512cd -mno-avx512er -mno-avx512pf -mavx512vbmi -mavx512ifma -mno-avx5124vnniw -mno-avx5124fmaps -mavx512vpopcntdq -mavx512vbmi2 -mgfni -mvpclmulqdq -mavx512vnni -mavx512bitalg -mavx512bf16 -mno-avx512vp2intersect -mno-3dnow -madx -mabm -mcldemote -mclflushopt -mclwb -mno-clzero -mcx16 -mno-enqcmd -mf16c -mfsgsbase -mfxsr -mhle -msahf -mno-lwp -mlzcnt -mmovbe -mmovdir64b -mmovdiri -mno-mwaitx -mno-pconfig -mpku -mno-prefetchwt1 -mprfchw -mno-ptwrite -mrdpid -mrdrnd -mrdseed -mrtm -mserialize -mno-sgx -msha -mno-shstk -mno-tbm -mtsxldtrk -mvaes -mno-waitpkg -mwbnoinvd -mxsave -mxsavec -mxsaveopt -mxsaves -mamx-tile -mamx-int8 -mamx-bf16 -mno-uintr -mno-hreset -mno-kl -mno-widekl -mavxvnni -mavx512fp16 -mno-avxifma -mno-avxvnniint8 -mno-avxneconvert -mno-cmpccxadd -mamx-fp16 -mprefetchi -mno-raoint -mno-amx-complex --param l1-cache-size=48 --param l1-cache-line-size=64 --param l2-cache-size=516096 -mtune=rocketlake")
+    endif()
+    set(CMAKE_CXX_FLAGS_RELEASE "-O3 ${ARCH_FLAGS} -ffast-math")
+    if(NOT ARCH STREQUAL "native" AND NOT ARCH STREQUAL "morningside-1")
       set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} -mtune=generic")
     endif()
     set_source_files_properties(src/cook.cpp PROPERTIES COMPILE_DEFINITIONS "COOK_ARCH=\"${ARCH}\"")      # written beside a cooked world

@@ -9,6 +9,8 @@
 #   --list-beside  the list of the world's files lies beside the page: for a release that has new code only, and nothing new among the big files
 #   --open WHO     none, tablets, new (telephones that are quick enough too) or all (what it is without a word)
 #   --over LIST   a version for trying, over the big files of a version that is online (its world-....json): only what is new lies beside the page. Needs --data
+#   --live         with --over: no version for trying but the page for everybody, whose world is in the store already. With --out the folder of last time, so that the versions before stay beside it (--keep)
+#   --code-only    with --over: the world cooked here is another than that of LIST and is not looked at; the one of LIST stays whole. Only for a program that can read it: whoever changed what is cooked must not
 #   --itself 1     nobody gets more detail than this by itself (1: Standard); more can still be chosen in the settings
 #   --no-heads     without whole heads from a photograph (docs/OWNHEADS.md): the way back if they go wrong
 #   --phones-later there is a world for telephones (0), but they are sent away all the same, with a small link to try it

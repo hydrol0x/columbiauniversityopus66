@@ -81,25 +81,44 @@ struct Work { std::vector<float> ms; double page = 0, card = 0, lines = 0, draws
 static const float READY = 4 /* seconds at most until nothing is made anew any more after the jump */, HOLD = 2, FEW = .5f; static Work onWay[PLACES + 1], atFull[PLACES + 1] /* 0: with few pixels */; static int part = -1 /* the places, then the one with few pixels */, slowest = 1; static float in = 0, from = -1 /* when the two seconds began */; static bool measured = false; static double before = -1;
 static void add(Work& k, const Renderer& r, double worked, double d) { const hold::Look h = hold::look(r); const float c = hold::card(); if (d > 0) k.ms.push_back(float(d * 1000)); k.page += worked * 1000; if (c >= 0) k.card += c, k.timed++; k.lines += h.share; k.left = std::max(k.left, h.work); k.goal = k.n ? std::min(k.goal, h.goal) : h.goal; k.draws += numbers[10]; k.tris += numbers[9]; k.n++; }
 // Before the way: the camera stands at its first place until what is only made once after a jump has been made (pieces near by, the inside of the house, programs): every picture of the last second about as quick as the others. `most` seconds at the longest
-static float settling = -1, most_ = 0; static std::vector<float> lately; static void settled(double worked) { if (settling < 0 && part < 0) return; lately.push_back(float(worked * 1000)); if (lately.size() > 40) lately.erase(lately.begin()); }
+static int cost = -1 /* the place whose passes are being timed, see below */; static float settling = -1, most_ = 0; static std::vector<float> lately; static void settled(double worked) { if (settling < 0 && part < 0 && cost < 0) return; lately.push_back(float(worked * 1000)); if (lately.size() > 40) lately.erase(lately.begin()); }
 static void mine(const Renderer& r, double worked) {
     settled(worked); const double t = nowSeconds(), d = before > 0 ? t - before : 0; before = t; if (d <= 0 || d > 2) return;
     if (part >= 0) { if (from >= 0 && in > from) add(atFull[part < PLACES ? part + 1 : 0], r, worked, d); return; } if (!walking || skip > 0 || now >= LONG) return; for (int p : {0, placeAt(now)}) { add(onWay[p], r, worked, 0); if (!placeAt(now)) break; }
 }
-bool busy() { return part >= 0 || settling >= 0; }
+// What each pass costs, without a clock in the card: at each place the picture is drawn whole, then without one pass after the other, and after each the page waits until the card has finished. The difference is what the pass costs beside the others; page and card do not work at the same time
+// here, so these are no pictures a second. In rounds, so that a card that gets warm or quicker in between does it to all alike; the first picture of each does not count.
+static const struct { int skip; const char* name; } WITHOUT[] = {{0, "all"}, {SKIP_SHADOWS, "shadows"}, {SKIP_STATIC, "still"}, {SKIP_INST, "things"}, {SKIP_GRASS, "grass"}, {SKIP_AO, "shade"}, {SKIP_SSR, "reflections"}, {0, "again"} /* whole once more, in the middle: how far two equal ones are apart is how far the others can be trusted */, {SKIP_LIGHT, "light"}, {SKIP_MIRROR, "panes"}, {SKIP_GLASS, "glass"}, {SKIP_TAA, "smoothing"}, {SKIP_POST, "camera"}, {-1, "depth"} /* the near depth laid down first, or not: the other way than usual */, {-2, "quarter"} /* a quarter of the pixels */};
+static const int WAYS = int(sizeof WITHOUT / sizeof *WITHOUT), ROUNDS = 4; static const float LONGEST = 5 /* seconds at a place */; static std::vector<float> took[PLACES][WAYS]; static int way = 0, picture = 0, round_ = 0, usual = -1 /* not yet known */; static float at = 0; static bool costed = false, fewNow = false;
+static void costEnd(Renderer& r) { gMeter.skip = 0; if (usual >= 0) r.early = usual; usual = -1; cost = -1; fewNow = false; }
+static void costNote(Renderer& r, double worked) {
+    if (cost < 0 || from < 0) return; const double t = nowSeconds();
+#ifdef __EMSCRIPTEN__
+    webDone();
+#else
+    glFinish();
+#endif
+    const double all = worked + nowSeconds() - t; at += float(all); if (picture++) took[cost][way].push_back(float(all * 1000)); if (picture < 3) return; picture = 0; const bool last = round_ + 1 >= ROUNDS || at > LONGEST;
+    do way++; while (way < WAYS && WITHOUT[way].skip == -2 && !last); if (way == WAYS) { way = 0; if (last) { cost++; round_ = 0; in = -1; at = 0; if (cost == PLACES) cost = -2; } else round_++; }
+    gMeter.skip = cost < 0 ? 0 : std::max(0, WITHOUT[way].skip); r.early = cost >= 0 && WITHOUT[way].skip == -1 ? !usual : usual; const bool few = cost >= 0 && WITHOUT[way].skip == -2; if (few != fewNow) fewNow = few, hold::full(r, few ? FEW : 1); }
+bool busy() { return part >= 0 || settling >= 0 || cost >= 0; }
 static bool quiet(const Renderer& r, float t, float most) { static size_t held = 0; static float since = 0; const size_t b = r.piecesHeld(); if (b != held) held = b, since = t; since = std::min(since, t); if (t > most) return true; if (t < .8f || t - since < .5f || warmLeft() || lately.size() < 40) return false; std::vector<float> v = lately; const float mid = share(v, .5f), top = *std::max_element(v.begin(), v.end()); return top < mid * 1.6f + 4; }
 static void end(Player& me, Renderer& r) { part = -1; away = false; hold::full(r, 0); me.teleport(back.x, back.y, back.yaw); r.people.clear(); r.forget(); }
 bool full(Player& me, Camera& aim, Camera& shown, Renderer& r, float dt) {
-    if (settling >= 0 && !walking) { if (!settling) { if (!away) back = {me.s.feet.x, me.s.feet.y, me.s.view * 180 / PI}; away = true; part = -1; hold::anew(true); begin(me); walking = false; r.forget(); lately.clear(); dt = 0; } settling += std::max(dt, 1e-4f); now = 0; shown = camera(0, me.set.fov); aim = shown; me.teleport(shown.p.x, shown.p.y, shown.yaw * 180 / PI); dozen(me, r, dt); if (quiet(r, settling, most_)) settling = -1, hold::anew(true); return true; }
+    if (settling >= 0 && !walking) { if (cost != -1) costEnd(r), hold::full(r, 0); /* somebody hid the page in the third round: nothing of it may stay in the walk that begins anew */ if (!settling) { if (!away) back = {me.s.feet.x, me.s.feet.y, me.s.view * 180 / PI}; away = true; part = -1; hold::anew(true); begin(me); walking = false; r.forget(); lately.clear(); dt = 0; } settling += std::max(dt, 1e-4f); now = 0; shown = camera(0, me.set.fov); aim = shown; me.teleport(shown.p.x, shown.p.y, shown.yaw * 180 / PI); dozen(me, r, dt); if (quiet(r, settling, most_)) settling = -1, hold::anew(true); return true; }
+    if (cost != -1 && !walking) {
+        if (cost < 0) { costed = cost == -2; costEnd(r); end(me, r); return false; } if (in < 0) { if (!cost) usual = r.early; in = 0; from = -1; lately.clear(); r.forget(); hold::full(r, 1); } else in += dt; if (from < 0 && quiet(r, in, READY)) from = in, picture = 0;
+        float t0 = 1e9f, t1 = 0; for (auto& k : K) if (k.place == cost + 1) t0 = std::min(t0, k.t), t1 = std::max(t1, k.t); now = (t0 + t1) / 2 + .3f * (float(round_) - 1.5f) + .02f * float(picture);      // the same views for every way of a round, else the difference would be that of the views
+        shown = camera(now, me.set.fov); aim = shown; me.teleport(shown.p.x, shown.p.y, shown.yaw * 180 / PI); dozen(me, r, dt); return true; }
     if (part < 0 || walking) return false; if (in < 0) { in = 0; from = -1; lately.clear(); r.forget(); hold::full(r, part < PLACES ? 1 : FEW); } else in += dt; if (from < 0 && quiet(r, in, READY)) from = in; if (from >= 0 && in > from + HOLD) {
         if (++part == PLACES) { float most = 0; for (int k = 1; k <= PLACES; k++) { double s = 0; for (float x : atFull[k].ms) s += x; if (const float a = float(s / double(std::max<size_t>(1, atFull[k].ms.size()))); a > most) most = a, slowest = k; } }
         if (part > PLACES) { end(me, r); measured = true; return false; } in = 0; from = -1; lately.clear(); r.forget(); hold::full(r, part < PLACES ? 1 : FEW); }
     const int p = part < PLACES ? part + 1 : slowest; float t0 = 1e9f, t1 = 0; for (auto& k : K) if (k.place == p) t0 = std::min(t0, k.t), t1 = std::max(t1, k.t); now = (t0 + t1) / 2 + clampf(from < 0 ? 0 : in - from, 0, HOLD) - HOLD / 2;      // two seconds from the middle of the place, as on the way
     shown = camera(now, me.set.fov); aim = shown; me.teleport(shown.p.x, shown.p.y, shown.yaw * 180 / PI); dozen(me, r, dt); return true;
 }
-void note(const Renderer& r, double worked) {
+void note(Renderer& r, double worked) {
     const hold::Look h = hold::look(r); { static uint32_t n = 0; float* o = numbers; for (float v : {float(++n & 0xffffff), float(tierNow()), float(r.W), float(r.H), float(r.rw), float(r.rh), h.share, float(h.work), float(h.goal), float(gMeter.tris), float(gMeter.draws), float(worked * 1000), h.slower ? 1.f : 0.f, h.hz}) *o++ = v; if (!gMeter.on) gMeter.tris = gMeter.draws = 0; }
-    mine(r, worked);
+    mine(r, worked); costNote(r, worked);
     if (!walking) return; const double t = nowSeconds(), d = last > 0 ? t - last : 0; last = t; if (skip > 0) { skip--; return; } if (d <= 0 || d > 2) return;      // longer than that: the page was hidden
     const int left = h.work + (h.slower ? 4 : 0), s = set(now); if (s >= 0) { if (now - LONG - float(s) * STAND < SETTLE) return; Row& q = row[PLACES + 1 + s]; q.ms.push_back(float(d * 1000)); q.lines += h.share; q.least = std::max(q.least, left); return; }
     const int p = placeAt(now); for (int k : {0, p}) { Row& q = row[k]; q.ms.push_back(float(d * 1000)); q.lines += h.share; q.least = std::max(q.least, left); if (!p) break; }
@@ -125,7 +144,7 @@ int run(Player& me, Renderer& r, World& w, const std::string& dir, float each) {
 // What the page asks for. The arrays stay where they are and are written anew by every call.
 extern "C" {
 EMSCRIPTEN_KEEPALIVE void check_start() { using namespace check; walking = fresh = true; done = quit = false; now = 0; }
-EMSCRIPTEN_KEEPALIVE void check_clear() { using namespace check; for (auto& k : onWay) k = {}; for (auto& k : atFull) k = {}; part = -1; settling = -1; measured = false; hold::anew(true); }      // before check_start
+EMSCRIPTEN_KEEPALIVE void check_clear() { using namespace check; for (auto& k : onWay) k = {}; for (auto& k : atFull) k = {}; part = -1; settling = -1; measured = costed = false; if (cost != -1) cost = -3; for (auto& p : took) for (auto& w : p) w.clear(); hold::anew(true); }      // before check_start
 EMSCRIPTEN_KEEPALIVE int check_ahead(float most) { using namespace check; if (most > 0) quit = walking, settling = 0, most_ = most; return settling >= 0; }      // most > 0: goes to the first place and waits there until nothing new comes; then asked with 0: is it still at that?
 EMSCRIPTEN_KEEPALIVE void check_full() { using namespace check; if (walking || high.empty()) return; away = true;      /* `back` holds where the player had left the walker */ for (auto& k : atFull) k = {}; part = 0; in = -1; measured = false; }
 EMSCRIPTEN_KEEPALIVE const float* check_more() {
@@ -133,6 +152,12 @@ EMSCRIPTEN_KEEPALIVE const float* check_more() {
     for (auto& k : onWay) { const float n = float(std::max(1, k.n)); for (float v : {float(k.n), float(k.page) / n, k.timed ? float(k.card) / float(k.timed) : -1.f, float(k.lines) / n, float(k.left), float(k.goal), float(k.draws) / n, float(k.tris) / n}) *p++ = v; }
     for (auto& k : atFull) { std::vector<float> v = k.ms; double s = 0; for (float x : v) s += x; const float n = float(std::max(1, k.n)); for (float q : {float(k.n), float(s) / n, share(v, .95f), float(k.page) / n, k.timed ? float(k.card) / float(k.timed) : -1.f, float(k.draws) / n, float(k.tris) / n, &k == atFull ? float(slowest) : float(&k - atFull)}) *p++ = q; } return o;
 }
+EMSCRIPTEN_KEEPALIVE void check_cost() { using namespace check; if (walking || part >= 0 || high.empty()) return; away = true; for (auto& p : took) for (auto& w : p) w.clear(); costed = false; cost = way = picture = round_ = 0; at = 0; in = -1; gMeter.skip = 0; }      // the third round, when the second is done; the walker is put back at its end
+EMSCRIPTEN_KEEPALIVE const float* check_costs() {
+    using namespace check; static float o[5 + PLACES * WAYS]; o[0] = costed ? 2.f : cost != -1 ? 1.f : 0.f; o[1] = cost >= 0 ? float(cost) + std::min(.95f, std::max(0.f, at) / (LONGEST + 1)) : costed ? float(PLACES) : 0; o[2] = float(PLACES); o[3] = float(WAYS); o[4] = float(usual); float* p = o + 5; for (auto& q : took) for (auto& w : q) { std::vector<float> v = w; std::sort(v.begin(), v.end()); const size_t n = v.size(); *p++ = n ? (v[(n - 1) / 2] + v[n / 2]) / 2 : -1; } return o;
+}
+EMSCRIPTEN_KEEPALIVE const char* check_way(int k) { using namespace check; return k < 0 || k >= WAYS ? "" : WITHOUT[k].name; }
+EMSCRIPTEN_KEEPALIVE float check_even(float ms) { const auto& v = check::row[0].ms; size_t n = 0; for (float x : v) n += x <= ms; return v.empty() ? 0 : float(n) / float(v.size()); }      // the share of the pictures of the way that came within so many ms
 EMSCRIPTEN_KEEPALIVE void check_stop() { check::quit = true; }
 EMSCRIPTEN_KEEPALIVE const char* check_place(int k) { using namespace check; return k < 0 || k > PLACES + SETS ? "" : k > PLACES ? HEADS[k - PLACES - 1] : NAME[k]; }
 EMSCRIPTEN_KEEPALIVE void check_head(const uint8_t* f, int n) { check::heads(f, size_t(std::max(0, n))); }      // a file of an own head (docs/OWNHEADS.md), before check_start: the test goes on with people who wear it

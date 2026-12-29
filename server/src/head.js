@@ -3,7 +3,7 @@
 import { inflateSync } from "node:zlib";
 import { MOST_STEPS, SIZES, TRIANGLES, assemble, formHead, formIn, grownIn, kindIn, lidsIn, movesIn, partsOf, pointsOf, toneIn } from "../../web/ownhead/file.js";
 
-export const HEAD_MOST = 512 * 1024;
+export const HEAD_MOST = 512 * 1024, LITE_MOST = 50 * 1024;
 const FAR = .6 /* metres from here: */, MIDDLE = [0, 0, 1.6], LID = 3000 /* .01 mm: so far a shape may move a corner farther than the mean head's */, SCANS = 24, BESIDE = 8192, MUST = ["MOVE", "COLR", "FOLD", "TONE"];
 const no = why => { throw new Error("not a head: " + why); };
 
@@ -58,9 +58,30 @@ const PART = {
         if (h.colour) picture(h.colour, 16, 1024); if (h.cover) { if (!h.colour) no("coverage of nothing"); picture(h.cover, 16, 1024); }
     },
 };
+// The light copy of a head, for whoever is some metres off (docs/OWNHEADS.md, "The light head"). MIDDLE_CORNERS, FAR_CORNERS: of the two farther ranges of the mean head
+const MIDDLE_CORNERS = 3485, FAR_CORNERS = 494, FINEST = 534 /* steps of .15 mm */, LITE_HAIR = 1 << 20, unfold = v => v >>> 1 ^ -(v & 1), word = (b, at, n) => b[at] | b[at + n] << 8;
+function dressed(b, name) {      // hair of form 3: for each of two ranges how many corners and how many indexes, then 19 bytes a corner and 2 an index
+    let o = 0; for (let r = 0; r < 2; r++) {
+        if (o + 8 > b.length) no(name); const n = b.readUInt32LE(o), m = b.readUInt32LE(o + 4); o += 8; if (n > 8000 || m > 9000 || m % 3 || n > m || o + n * 19 + m * 2 > b.length) no(name); const v = new Int32Array(Math.max(n, m));
+        for (let c = 0; c < 3; c++, o += n * 2) for (let k = 0; k < n; k++) { v[k] = unfold(word(b, o + k, n)) + (k > 1 ? v[k - 2] : 0) << 16 >> 16; if (Math.abs(v[k]) > FAR * 1000) no("too far from the head"); }
+        o += n * 13; for (let k = 0; k < m; k++) { v[k] = unfold(word(b, o + k, m)) + (k > 5 ? v[k - 6] : 0); if (v[k] < 0 || v[k] >= n) no(name); } o += m * 2;
+    } if (o !== b.length) no(name);
+}
+const LITE = {
+    MOV1(b) { const n = MIDDLE_CORNERS, v = inflated(b, n * 6); if (v.length !== n * 6) no("corners"); for (let c = 0; c < 3; c++) for (let k = 0, x = 0; k < n; k++) { x += unfold(word(v, c * n * 2 + k, n)); if (x > FINEST || x < -FINEST) no("too far from the head"); } },
+    LEAN(b) { const n = inflated(b, (MIDDLE_CORNERS + FAR_CORNERS) * 10).length; if (!n || n % 10) no("slopes"); }, HUNG(b) { if (inflated(b, 576).length !== 576) no("shade"); }, TONE: PART.TONE, KIND: PART.KIND, COLR(b) { picture(b, 64, 256); },
+    form(b, name) {
+        if (b[0] !== 3) { if (formHead(name, b).form !== 1) no(name); return PART.form(b, name); } if (name === "GLAS" || b.length < 33 || b[1] > 7 || b[2] > 4 || b[11] || b[28] || b[29] || b[30] || b[31]) no(name);
+        const size = b.readUInt32LE(12); if (size > LITE_HAIR || b.readUInt32LE(16) !== b.length - 32 || b.readUInt32LE(20) || b.readUInt32LE(24)) no(name); const raw = inflated(b.subarray(32), size); if (raw.length !== size) no(name); dressed(raw, name);
+    },
+};
+const looked = (parts, of) => { const list = []; for (const [name, p] of parts) { const look = name in TRIANGLES ? of.form : Object.hasOwn(of, name) && name !== "form" ? of[name] : null; if (look) look(p, name), list.push([name, PICTURES.has(name) ? bare(p) : p]); } return list; };
+export function checkLite(b) {
+    if (b.length > LITE_MOST) no("too large"); const { body, parts } = partsOf(b); if (["MOV1", "COLR", "TONE"].some(k => !parts.has(k))) no("something is missing"); if (body > 7) no("body");
+    const whole = Buffer.from(assemble(body, looked(parts, LITE)).buffer); if (whole.length > LITE_MOST) no("too large"); /* it grows a little when its parts are put at even places */ return whole;
+}
 // Throws when anything is wrong with it -> the file as it may go on to others. Its body says only whose neck it was made for: the engine sets it on any
 export function checkHead(b) {
-    const { body, parts } = partsOf(b), list = []; if (MUST.some(k => !parts.has(k))) no("something is missing");
-    for (const [name, p] of parts) { const look = name in TRIANGLES ? PART.form : Object.hasOwn(PART, name) && name !== "form" ? PART[name] : null; if (look) look(p, name), list.push([name, PICTURES.has(name) ? bare(p) : p]); } if (body > 7) no("body");
+    const { body, parts } = partsOf(b); if (MUST.some(k => !parts.has(k))) no("something is missing"); const list = looked(parts, PART); if (body > 7) no("body");
     const whole = Buffer.from(assemble(body, list).buffer); if (whole.length > HEAD_MOST) no("too large"); return whole;
 }

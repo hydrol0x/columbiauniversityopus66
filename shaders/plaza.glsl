@@ -11,29 +11,31 @@ Cell plazaCell(vec2 p) {
     return k;
 }
 float open(float a, float b, float r) { return min(a, b) + .0004 + .0026 * r; }      // joints worn wide and washed out: drawn as a dark line round every brick
-// a brick of the course that holds the point e metres in from an edge (C points inwards) and s metres along it; W: width of the course; on end: bricks set across, .10 deep, only their heads and tails left
-Brick course(float s, float e, vec2 C, float seed, float W) { float row = floor(e / W), u = s / PL + .5 * mod(row, 2.) + .16 * (hash11(row * 3.1 + seed) - .5); Brick b = single(vec2((fract(u) - .5) * PL, (row + .5) * W - e), vec2(-C.y, C.x), vec2(floor(u) + seed * 91., row), PW / W); b.gap = open(min(fract(u), 1. - fract(u)) * PL, min(fract(e / W), 1. - fract(e / W)) * W, b.r.x); return b; }
-Brick onEnd(float s, float e, vec2 C, float seed) { const float W = .0665; float u = s / W; Brick b = single(vec2(e < .05 ? e - .5 * PL : .5 * PL - .10 + e, (fract(u) - .5) * W), C, vec2(floor(u) + seed * 91., 700.), PW / W); b.gap = open(min(fract(u), 1. - fract(u)) * W, min(e, .10 - e), b.r.x); return b; }
-// The brick at p, fetched and turned as in paving.glsl.
+// Which brick is wanted is written down first and laid once, at the end (see lay() in paving.glsl): m 1 a brick of the course that holds the point e metres in from an edge (C points inwards) and s metres along it, W the width of the course;
+// 2 a brick on end: set across, .10 deep, only its head and tail left; 0 herringbone, found as in paving.glsl.
 Brick plazaBrick(vec2 p) {
-    Cell k = plazaCell(p); vec2 C = k.C; float s = k.s, e = k.e, B = 2. * PC, gap = 9., seed = k.c.x * 7. + k.c.y * 3. + 40.;
+    Cell k = plazaCell(p); vec2 C = k.C, l, d, id; float s = k.s, e = k.e, B = 2. * PC, gap = 9., seed = k.c.x * 7. + k.c.y * 3. + 40., W = PC; int m = 0;
     if (e > P1 + .1) {                                      // inner frame: nine courses between two rows on end
         e -= P2; bool far = e > .73, on = e < .10 || far; if (k.arc > 0.) s *= PR + P2 + (far ? .78 : on ? .05 : .135 + .07 * floor((e - .10) / .07));
-        if (on) return onEnd(s, clamp(far ? e - .73 : e, 0., .10), C, seed + (far ? .5 : 0.)); Brick b = course(s, e - .10, C, seed, .07); b.gap = min(b.gap, min(e - .10, .73 - e)); return b;
-    }
-    if (e > -.02) {                                         // outer frame: two courses along both edges
-        float o = P1 - e; bool in0 = o < e; e = max(min(e, o), 0.); if (e < B) { float m = PC * (floor(e / PC) + .5); if (k.arc > 0.) s *= PR + (in0 ? P1 - m : m); Brick b = course(in0 ? -s : s, e, in0 ? -C : C, seed + (in0 ? 2. : 0.), PC); b.gap = min(b.gap, min(e, B - e)); return b; } gap = e - B;
+        if (on) { m = 2; e = clamp(far ? e - .73 : e, 0., .10); seed += far ? .5 : 0.; W = .0665; } else { m = 1; gap = min(e - .10, .73 - e); e -= .10; W = .07; }
+    } else if (e > -.02) {                                  // outer frame: two courses along both edges
+        float o = P1 - e; bool in0 = o < e; e = max(min(e, o), 0.); if (e < B) { m = 1; float c = PC * (floor(e / PC) + .5); if (k.arc > 0.) s *= PR + (in0 ? P1 - c : c); if (in0) { s = -s; C = -C; seed += 2.; } gap = min(e, B - e); } else gap = e - B;
     } else {                                                // the bricks round the back of the fountain and beside the walk from there to the stair
         float x = p.x + .5, g = x < 0. ? -1. : 1., X = abs(x), h = p.y < PFY ? -1. : 1.; vec2 v = vec2(x - g * PFX, p.y - PFY); float R = length(v), a = abs(v.y); bool walk = v.x * g > 0.;
         float i1 = R - PR, i2 = walk ? a - .72 : 9., o1 = 4.89 - R, o2 = walk ? 2. - a : -9., e1 = X - 23.5, e2 = X < 31.5 ? 30.7 - X : X - 32.3; e = max(min(min(min(i1, i2), max(o1, o2)), min(e1, e2)), 0.);
         if (e < B) {
             C = e == i1 ? v / R : e == i2 ? vec2(0., h) : e == o1 ? -v / R : e == o2 ? vec2(0., -h) : vec2(e == e1 || X > 31.5 ? g : -g, 0.); s = e == i1 ? around(v, g) * (PR + PC) : e == o1 ? -around(v, g) * (4.89 - PC) : dot(p, vec2(-C.y, C.x));
-            Brick b = course(s, e, C, 90. + g, PC); b.gap = min(b.gap, min(e, B - e)); return b;
-        }
-        gap = e - B;
+            m = 1; seed = 90. + g; gap = min(e, B - e);
+        } else gap = e - B;
     }
-    const mat2 M = mat2(0., -1., 1., 0.); vec2 q = M * p; vec3 id = herring(q, PW); vec2 n = id.xy + vec2(0., id.z * 5000. + 911.); Brick b; b.r = hash22(n + 1031.); b.at = q + floor(hash22(n + 1007.) * vec2(14., 4.)) * vec2(PW, PL) * 1.41421356; b.M = M;
-    float a = (q.x + q.y) * .70710678 - id.y * PL, c = (q.y - q.x) * .70710678 - id.y * PL; vec2 l = id.z < .5 ? vec2(a - id.x * PW, c + id.x * PW) : vec2(c + id.x * PW, a - PL - id.x * PW); b.gap = min(gap, open(min(l.x, PL - l.x), min(l.y, PW - l.y), b.r.x)); return b;      // herringbone, rows along y in every square
+    if (m > 0) {
+        float row = floor(e / W), u = m > 1 ? s / W : s / PL + .5 * mod(row, 2.) + .16 * (hash11(row * 3.1 + seed) - .5), f = fract(u); vec2 j = min(f, 1. - f) * vec2(m > 1 ? W : PL, 0.);
+        if (m > 1) { l = vec2(e < .05 ? e - .5 * PL : .5 * PL - .10 + e, (f - .5) * W); d = C; id = vec2(floor(u) + seed * 91., 700.); j.y = min(e, .10 - e); }
+        else { l = vec2((f - .5) * PL, (row + .5) * W - e); d = vec2(-C.y, C.x); id = vec2(floor(u) + seed * 91., row); j.y = min(fract(e / W), 1. - fract(e / W)) * W; }
+        Brick b = single(l, d, id, PW / W); b.gap = min(open(j.x, j.y, b.r.x), gap); return b;
+    }
+    const mat2 M = mat2(0., -1., 1., 0.); vec2 q = M * p; vec3 h = herring(q, PW); vec2 n = h.xy + vec2(0., h.z * 5000. + 911.); Brick b; b.r = hash22(n + 1031.); b.at = q + floor(hash22(n + 1007.) * vec2(14., 4.)) * vec2(PW, PL) * 1.41421356; b.M = M;
+    float a = (q.x + q.y) * .70710678 - h.y * PL, c = (q.y - q.x) * .70710678 - h.y * PL; l = h.z < .5 ? vec2(a - h.x * PW, c + h.x * PW) : vec2(c + h.x * PW, a - PL - h.x * PW); b.gap = min(gap, open(min(l.x, PL - l.x), min(l.y, PW - l.y), b.r.x)); return b;      // herringbone, rows along y in every square
 }
 // one joint every L metres along s: distance to the nearest, number of the slab
 float cuts(float s, float L, out float n) { float t = s / L; n = floor(t); t -= n; return min(t, 1. - t) * L; }

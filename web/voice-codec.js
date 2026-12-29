@@ -40,10 +40,12 @@ export function createCodec({ send, bad }) {
 }
 
 // The same from the page's side: in a Worker if it can do there what it can do here. -> the functions of createCodec, and `apart`
+// A page that is busy with its first pictures hears the answer late: until then it does the work itself, one piece for each picture, and then hands it over. lost(other): go on with that one
 export async function startCodec({ send, bad, can, lost }) {
-  const here = () => Object.assign(createCodec({ send, bad }), { apart: false }); let w; try { w = new Worker(new URL('voice-codec.js', import.meta.url), { type: 'module' }); } catch { return here(); }
-  const there = await new Promise(r => { const t = setTimeout(() => r(null), 4000); w.onmessage = e => { clearTimeout(t); r(e.data); }; w.onerror = () => { clearTimeout(t); r(null); }; }); if (!there?.hears || can.speaks && !there.speaks) { w.terminate(); return here(); }
-  w.onmessage = ({ data: m }) => m.send ? send(m.send) : bad(m.bad); w.onerror = () => { w.terminate(); lost(here()); }; const tell = (f, a, move = []) => w.postMessage([f, ...a], move);
-  return { apart: true, open: (id, port) => tell('open', [id, port], [port]), drop: id => tell('drop', [id]), heard: (id, packets, ...more) => tell('heard', [id, packets.map(p => p.slice()), ...more]), mouth: (port, config) => tell('mouth', [port, config], [port]), quiet: () => tell('quiet', []), near: is => tell('near', [is]), close: () => w.terminate() };
+  const here = () => Object.assign(createCodec({ send, bad }), { apart: false }); let w, late = null; try { w = new Worker(new URL('voice-codec.js', import.meta.url), { type: 'module' }); } catch { return here(); }
+  const good = a => a?.hears && !(can.speaks && !a.speaks), tell = (f, a, move = []) => w.postMessage([f, ...a], move), theirs = { apart: true, open: (id, port) => tell('open', [id, port], [port]), drop: id => tell('drop', [id]), heard: (id, packets, ...more) => tell('heard', [id, packets.map(p => p.slice()), ...more]), mouth: (port, config) => tell('mouth', [port, config], [port]), quiet: () => tell('quiet', []), near: is => tell('near', [is]), close: () => w.terminate() };
+  const take = () => { w.onmessage = ({ data: m }) => m.send ? send(m.send) : bad(m.bad); w.onerror = () => { w.terminate(); lost(here()); }; return theirs; };
+  const there = await new Promise(r => { const t = setTimeout(() => r('late'), 4000), said = a => { clearTimeout(t); r(a); late?.(a); }; w.onmessage = e => said(e.data); w.onerror = () => said(null); }); if (good(there)) return take();
+  const mine = here(), close = mine.close.bind(mine); if (there !== 'late') { w.terminate(); return mine; } mine.close = () => { late = null; w.terminate(); close(); }; late = a => { late = null; if (!good(a)) return w.terminate(); lost(take()); close(); }; return mine;
 }
 if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope) { const c = createCodec({ send: b => self.postMessage({ send: b }, [b.buffer]), bad: id => self.postMessage({ bad: id }) }); self.onmessage = ({ data: [f, ...a] }) => c[f](...a); able().then(a => self.postMessage(a)); }
