@@ -2,7 +2,7 @@
 // what the surface throws back and how much of all this counts (it fades into the plain picture between 4.8 and 6 m), then the light that has gone into the skin by the root of its colour, and the distance.
 // After side A's branch of light.frag ("deep" and who == 7 there), with nothing of the other materials in it.
 #include "halves.glsl"
-layout(location = 0) out uvec4 oMix; uniform float uSkin, uLess /* 1: nothing of this light. It goes softly where the card has no time for it (hold.cpp) */; uniform vec2 uAt; /* the target is only as large as the box round the faces: where its corner lies in the picture */
+layout(location = 0) out uvec4 oMix; uniform float uFoot, uSkin, uLess /* 1: nothing of this light. It goes softly where the card has no time for it (hold.cpp) */; uniform vec2 uAt; /* the target is only as large as the box round the faces: where its corner lies in the picture */
 vec3 through(float d) { return .25 * exp(d * vec3(-1.25, -3.7, -7.4)) + .75 * exp(d * vec3(-.417, -1.23, -2.47)); }      // the same light as in src/ownskin.cpp, seen through d millimetres: a thin ear glows red
 vec4 shadeAt(vec3 P, vec3 N, float dist) {      // the shade is worked out at half size: of the four nearest values those count that lie in the plane of this point
     vec2 z = vec2(textureSize(uAO, 0)), q = vUV * z - .5, i = floor(q), f = q - i; vec4 s = vec4(0); float w = 0.;
@@ -39,7 +39,7 @@ void main() {
 #ifdef CROWD
     const bool skin = false;
 #else
-    bool skin = who == 1;
+    bool skin = who == 1; if (skin && uFoot > 0.) deep *= smoothstep(0., .25, gl_FragCoord.y * 2. * dist / (uProj[1][1] * uRes.y));      // the box round the heads ends across the upper arms: over its lowest 25 cm this light goes over into that of the rest of the arm, or there is a line
 #endif
     vec4 g0 = texelFetch(uG0, ivec2(gl_FragCoord.xy) + ivec2(uAt), 0), g1 = texelFetch(uG1, ivec2(gl_FragCoord.xy) + ivec2(uAt), 0); float thin = skin ? sat((g2.b - 100.5625) / .875) : 0., sun = -1. - g2.a; vec3 alb = g0.rgb * g0.rgb, N = octDec(g1.xy), col = vec3(0.), dif = vec3(0.); float rough = g1.z, a = max(rough * rough, .002); float pale = 1.; if (who == 7) { float l = dot(alb, vec3(.2126, .7152, .0722)); pale = smoothstep(.02, .10, l); alb *= mix(mix(.75, 1.08, pale), mix(2.1, 1.22, smoothstep(.12, .36, l)), smoothstep(.078, .108, rough)); } /* skin near by is lifted to what a camera shows, and the ball of the eye with it: the white most where dark skin has taken its light (on photographs of dark faces it is as light as the forehead), light eyes little, or they stare; brown irises stay brown */
     vec4 aob = shadeAt(P, N, dist); float ao = aob.r * g0.a; if (skin) { float one = min(aob.r, g0.a); ao = one / (1. - dot(alb, vec3(.35, .45, .2)) * (1. - one)); }      // a head near by knows what its own shape hides (gnm.py): that and the shade found in the picture are one and the same, not two

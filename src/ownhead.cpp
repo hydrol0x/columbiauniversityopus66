@@ -90,7 +90,7 @@ float lift(float sun) { return mixf(1.25f, 1, smoothstep(2, 14, sun)); }
 vec3 inSun(vec3 tone) { const head::V3 f = head::inSun({tone.x, tone.y, tone.z}); return {f.x, f.y, f.z}; }      // on places that face the sun the colours of the photograph are turned back a second time (head::inSun)
 float limbs(int build, float sun) { (void)build; return lift(sun); }
 // Arms and hands get in the sun what the face gets there (uSunlit in face.frag), place by place: three factors of 0 to 1.2 in one number, for which there is room beside the colour of the hair
-float limbsLit(float sun, vec3 tone) { const vec3 f = inSun(tone); const float s = smoothstep(2, 14, sun); const auto part = [&](float x) { return std::floor(clampf(mixf(1, x, s) / 1.2f, 0, 1) * 255 + .5f); }; return -(1 + part(f.x) + 256 * part(f.y) + 65536 * std::min(part(f.z), 254.f)); }
+float limbsLit(int build, float sun, vec3 tone) { const vec3 f = inSun(tone); const float s = smoothstep(2, 14, sun); const auto part = [&](float x) { return std::floor(clampf(mixf(1, x, s) / 1.2f, 0, 1) * 127 + .5f); }; return -(1 + part(f.x) + 128 * part(f.y) + 16384 * part(f.z) + 2097152 * float(build & 7)); }
 void wait() {
 #ifndef __EMSCRIPTEN__
     std::unique_lock<std::mutex> l(gWork.m); gWork.gone.wait(l, [] { return gWork.job.empty() && !gWork.busy; });
@@ -227,7 +227,7 @@ size_t Renderer::headsBytes() const { size_t n = 0; for (auto& p : O.place) for 
 bool headLine(const std::string& l, Renderer& r) {      // in lists of --shots, for the last person named: own FILE [hair:BODY,WHICH] [look:LEFT,UP] [eyeBlinkLeft=1 ...]
     static int place = 0; if (l.rfind("own ", 0) || r.people.empty()) return false; PersonDraw& d = r.people.back(); char w[400]; int n = 0; bool first = true;
     for (const char* c = l.c_str() + 4; sscanf(c, "%399s%n", w, &n) == 1; c += n, first = false) { if (first) { std::vector<uint8_t> f; int b = -1, s = 0; if (const char* q = strstr(l.c_str(), "hair:")) sscanf(q + 5, "%d,%d", &b, &s); if (!readFile(w, f) || !own::give(place, f.data(), f.size(), b < 0 ? -1 : b * 2 + s)) { fprintf(stderr, "not a head: %s\n", w); return true; }
-            head::Head h; if (const head::Err e = readMean() ? head::read(O.m, f.data(), f.size(), h, false) : head::NOT_A_HEAD) fprintf(stderr, "%s: %s\n", w, WHY[e]); else { d.head = place + 1; d.hairC = {h.tone[1].x, h.tone[1].y, h.tone[1].z}; d.skin = [&] { const head::V3 t = head::turnedBack(h.tone[5]); const head::V3 by = head::evened(h.tone[0]); return own::arms(d.build, {t.x * by.x, t.y * by.y, t.z * by.z}); }(); place = (place + 1) % own::PLACES; } }
+            head::Head h; if (const head::Err e = readMean() ? head::read(O.m, f.data(), f.size(), h) : head::NOT_A_HEAD) fprintf(stderr, "%s: %s\n", w, WHY[e]); else { d.head = place + 1; d.hairC = {h.tone[1].x, h.tone[1].y, h.tone[1].z}; d.skin = [&] { const head::V3 t = head::turnedBack(head::limbTone(h)); const head::V3 by = head::evened(h.tone[0]); return own::arms(d.build, {t.x * by.x, t.y * by.y, t.z * by.z}); }(); place = (place + 1) % own::PLACES; } }
         else if (!strncmp(w, "hair:", 5)) {} else if (sscanf(w, "look:%f,%f", &d.gaze.x, &d.gaze.y) == 2) {} else if (char* e = strchr(w, '=')) { *e = 0; if (const int k = headShape(w); k >= 0) d.mien[k] = float(atof(e + 1)); else fprintf(stderr, "no expression %s\n", w); } }
     return true;
 }
