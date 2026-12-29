@@ -27,7 +27,7 @@ std::vector<vec2> inset(const std::vector<vec2>& p, float d) { int n = int(p.siz
 // brick planter: walls down to the lower walk, soil just under the rim, recessed step lights
 void planter(World& w, const std::vector<vec2>& p, float zt, float zb) {
     MeshBuilder& m = w.st; m.frame({0, 0, 0}); m.tint = CLAY; const size_t v0 = m.v.size(); auto q = inset(p, .30f); int n = int(p.size()); for (int k = 0; k < n; k++) { vec2 a = p[k], b = p[(k + 1) % n], c = q[k], d = q[(k + 1) % n]; float L = length(b - a), yaw = std::atan2(b.y - a.y, b.x - a.x); m.frame({a.x, a.y, 0}, yaw); m.quad({0, 0, zb}, {L, 0, zb}, {L, 0, zt}, {0, 0, zt}, M_STACKBRICK); m.frame({0, 0, 0}); m.quad({d.x, d.y, zt - .25f}, {c.x, c.y, zt - .25f}, {c.x, c.y, zt}, {d.x, d.y, zt}, M_STACKBRICK); m.quad({a.x, a.y, zt}, {b.x, b.y, zt}, {d.x, d.y, zt}, {c.x, c.y, zt}, M_STACKBRICK); }
-    for (size_t k = v0; k < m.v.size(); k++) m.v[k].ex[1] = uint8_t(std::lround(255 * (std::ceil((zt - .33f) / .2134f) - (zt - .33f) / .2134f)));      // the first joint lies a unit and a half below the rim
+    for (size_t k = v0; k < m.v.size(); k++) m.v[k].ex[1] = uint8_t(std::lround(255 * (std::ceil((zt - .08f) / .2134f) - (zt - .08f) / .2134f)));      // the first joint lies 8 cm below the rim: a course laid flat closes the wall (tour 834)
     std::vector<vec3> s; for (auto& c : q) s.push_back({c.x, c.y, zt - .09f}); m.tint = {150, 130, 112}; m.poly(s, M_LITTER); m.tint = {};
 }
 void stepLight(World& w, vec2 p, float z, float yaw) {      // a cast frame of pale metal with four slats, 34 by 14 cm (806, 826, 870)

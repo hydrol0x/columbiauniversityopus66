@@ -46,7 +46,7 @@ void groundPatches(World& w) {
         for (auto& kv : w.ground) { if (kv.first == "paint" || kv.first == "crosswalk") continue; std::vector<SurfTri> keep; bool any = false; for (auto& t : kv.second) { const float ax = std::min({t.a.x, t.b.x, t.c.x}), bx = std::max({t.a.x, t.b.x, t.c.x}), ay = std::min({t.a.y, t.b.y, t.c.y}), by = std::max({t.a.y, t.b.y, t.c.y}); if (bx <= x0 + 1e-3f || ax >= x1 - 1e-3f || by <= y0 + 1e-3f || ay >= y1 - 1e-3f || std::min({t.a.z, t.b.z, t.c.z}) > zTop) { keep.push_back(t); continue; }
             Poly p{t.a, t.b, t.c}, in, out; std::vector<Poly> rest; for (auto& n : N) { cut(p, n[0], n[1], n[2], in, out); if (out.size() > 2) rest.push_back(out); p = in; if (p.size() < 3) break; } if (p.size() < 3) { keep.push_back(t); continue; } any = true;
             for (auto& r : rest) for (size_t i = 1; i + 1 < r.size(); i++) if (length(cross(r[i] - r[0], r[i + 1] - r[0])) > 1e-4f) keep.push_back({r[0], r[i], r[i + 1]}); } if (any) kv.second.swap(keep); }
-        auto& S = w.ground[surf]; const int nx = std::max(1, int((x1 - x0) / st + .5f)), ny = std::max(1, int((y1 - y0) / st + .5f)); auto P = [&](int i, int j) { const float x = mixf(x0, x1, float(i) / nx), y = mixf(y0, y1, float(j) / ny); return vec3{x, y, z(x, y)}; };
+        if (!surf) return; auto& S = w.ground[surf]; const int nx = std::max(1, int((x1 - x0) / st + .5f)), ny = std::max(1, int((y1 - y0) / st + .5f)); auto P = [&](int i, int j) { const float x = mixf(x0, x1, float(i) / nx), y = mixf(y0, y1, float(j) / ny); return vec3{x, y, z(x, y)}; };
         for (int i = 0; i < nx; i++) for (int j = 0; j < ny; j++) { S.push_back({P(i, j), P(i + 1, j), P(i + 1, j + 1)}); S.push_back({P(i, j), P(i + 1, j + 1), P(i, j + 1)}); }
     };
     auto beside = [&](float dx, float dy) { return [&w, dx, dy](float x, float y) { return w.groundZ(x + dx, y + dy); }; };      // as high as the ground a step to the side
@@ -55,6 +55,8 @@ void groundPatches(World& w) {
     // Morningside Drive beside the look-out at 112th Street: three cells of the pavement fell two metres below their neighbours
     { const auto south = beside(0, 0); std::vector<float> lo, hi; const float x0 = 366.2f, x1 = 373.7f, y0 = -435.3f, y1 = -432.2f; const int n = 13; for (int i = 0; i <= n; i++) { const float x = mixf(x0, x1, float(i) / n); lo.push_back(south(x, y0 - .05f)); hi.push_back(south(x, y1 + .05f)); }
       patch("sidewalk", x0, y0, x1, y1, [=](float x, float y) { const float u = clampf((x - x0) / (x1 - x0) * n, 0, n - .001f); const int i = int(u); const size_t k = size_t(i); return mixf(mixf(lo[k], lo[k + 1], u - i), mixf(hi[k], hi[k + 1], u - i), (y - y0) / (y1 - y0)) - .06f; }, 1e9f, .9f); }
+    // the steps behind the gate on 114th Street are five metres wide (area_southeast.cpp): the upper ground still ran along both sides of a narrower flight
+    for (vec2 x : {vec2{44.20f, 45.32f}, vec2{48.98f, 49.55f}}) patch(nullptr, x.x, -259.55f, x.y, -254.70f, [](float, float) { return 0.f; });
     w.buildGroundIndex();
 }
 // The sunk yard on Manhattan Avenue: one wall from the light well to its northern end, set where the upper yard really ends and running down past the floor of the lower one

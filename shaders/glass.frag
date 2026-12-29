@@ -97,9 +97,9 @@ void paneOf() {
 #if TIER > 0
     for (int i = 0; i < 8; i++) { if (i >= uTrees || gLeafy) break; vec2 d = uTree[i].xy - vP.xy, e = R.xy / rh; float t = dot(d, e); if (t < .5) continue; float h = uTree[i].w; vec2 q = vec2(d.x * e.y - d.y * e.x, vP.z + R.z * t / rh - uTree[i].z) / h; float px = (dist + t) * .0014 / h; tr = max(tr, max(bareTree(q, float(i) * 7.3, px), bareTree(vec2(q.x * -1.35, q.y * 1.12), float(i) * 7.3 + 31., px))); }
 #endif
-    if (coat) col = mix(vec3(dot(col, vec3(.2126, .7152, .0722))), col, .58);      // the hall's front gives a grey picture back (sept 176)
-    col = mix(col, skyE(vec3(0, 0, 1)) * .035, tr * .85) * mix(coat ? (vC.g - vC.b < .008 ? vec3(.70, .96, .98) : vec3(.68, .99, .94)) : vec3(1), vec3(1), pow(1. - nv, 5.));
-    if (coat) col += skyE(vec3(0, 0, 1)) * vec3(.62, .98, 1.) * (.0030 + .0135 * pow(1. - nv, 1.5)) / F;      // dust and the second face: no part of the front is black
+    if (coat) col = mix(vec3(dot(col, vec3(.2126, .7152, .0722))), col, .80);      // the hall's front gives a slightly greyed picture back (sept 176); near by the trees in it are green (sept 186)
+    col = mix(col, skyE(vec3(0, 0, 1)) * .035, tr * .85) * mix(coat ? (vC.g - vC.b < .008 ? vec3(.57, .93, .96) : vec3(.68, .99, .94)) : vec3(1), vec3(1), pow(1. - nv, 5.));
+    if (coat) col += skyE(vec3(0, 0, 1)) * vec3(.62, 1., .94) * (.0018 + .0066 * pow(1. - nv, 1.5)) / F;      // dust and the second face: no part of the front is black
     col = lampsIn(col, vP, R, hit ? far : 1e4, dist);
     o = vec4(min(col * F + dirtLit(dirt, N, dist * NEARER), vec3(4000.)), 1.);
     }
