@@ -9,12 +9,14 @@ namespace train {
 namespace {
 constexpr float PITCH = 15.65f, HL = 7.70f, W = 1.325f, DOOR = 4.95f, DW = .635f, TOP = 1.98f /* top edge of the doors */, EAVE = 2.12f, ROOF = 2.56f, SILL = -.24f /* lower edge of the steel */, NOSE = .20f /* so much further out than its corners is the middle of an end */; constexpr int CARS = 10;
 constexpr float ROUND = 105, AFTER = 55 /* the other side comes so much later */, SPEED = 13.5f, SLOW = 1.15f, GO = 1.05f, STAND = 17;
-float gT = getenv("TRAINAT") ? float(atof(getenv("TRAINAT"))) : 20;      // seconds of the round
+double gC = ROUND * 100. + (getenv("TRAINAT") ? atof(getenv("TRAINAT")) : 20);      // seconds; from a hundred rounds on, so that those before it can be counted too (platform.cpp)
 }
-void step(float dt) { static const bool held = getenv("TRAINHELD"); if (held) return; gT = std::fmod(gT + std::clamp(dt, 0.f, .25f), ROUND); }
-void set(float t) { gT = std::fmod(t, ROUND); }
+void step(float dt) { static const bool held = getenv("TRAINHELD"); if (held) return; gC += double(std::clamp(dt, 0.f, .25f)); }
+double clock() { return gC; }
+void sync(double s) { const double off = s - gC; gC = std::fabs(off) > 1.5 ? s : gC + off * .03; }      // small differences are walked off, nothing jumps
+void set(float t) { gC = ROUND * 100. + double(t); }
 Now now(int side) {
-    float t = std::fmod(gT + (side > 0 ? 0 : AFTER), ROUND); Now n; const float brake = SPEED / SLOW, far = 60 /* metres at full speed before it brakes */, t0 = far / SPEED, t1 = t0 + brake, t2 = t1 + STAND;
+    float t = float(std::fmod(gC + (side > 0 ? 0 : AFTER), double(ROUND))); Now n; const float brake = SPEED / SLOW, far = 60 /* metres at full speed before it brakes */, t0 = far / SPEED, t1 = t0 + brake, t2 = t1 + STAND;
     if (t < t0) n.v = SPEED, n.y = -(SPEED * SPEED / (2 * SLOW)) - (far - SPEED * t); else if (t < t1) { const float r = t1 - t; n.v = SLOW * r; n.y = -.5f * SLOW * r * r; } else if (t < t2) { const float s = t - t1; n.door = smoothstep(1.2f, 2.9f, s) * (1 - smoothstep(STAND - 3.4f, STAND - 1.6f, s)); } else { const float s = t - t2, a = std::min(s, SPEED / GO); n.v = GO * a; n.y = .5f * GO * a * a + SPEED * (s - a); }
     n.here = std::fabs(n.y) < 230; return n;
 }

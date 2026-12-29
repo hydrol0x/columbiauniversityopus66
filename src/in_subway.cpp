@@ -255,6 +255,6 @@ void near(std::vector<Vtx>& V, const std::vector<uint32_t>& I) {
         for (int c = 0; c < 3; c++) { const uint32_t q = I[t + size_t(c)]; if (done[q]) continue; done[q] = 1; auto& v = V[q]; const vec3 n = unpackN(v.n); vec2 e{1, 0}; const bool lies = std::fabs(n.z) > .72f; if (!lies) e = normalize(vec2{-n.y, n.x}); const float u = v.p.x * e.x + v.p.y * e.y, w = lies ? v.p.y : v.p.z; if (std::fabs(v.u - u) > .02f || std::fabs(v.v - w) > .02f) continue; v.u = u + dx * e.x + dy * e.y; if (lies) v.v = w + dy; const float k = v.mat == fin(F_TILE) ? .08f / (F / 4) : 1; if (k != 1 && !lies) v.u *= k, v.v = (v.v - P) * k; else if (k != 1) v.u *= .30f / F, v.v *= .30f / F; } }
 }
 void near(Kit& k) { for (auto& g : k.geo) near(g.m.v, g.m.i); near(k.v, k.i); }      // the room that is being built is not among the finished ones yet
-void build(Kit& k) { k.plan.key = 0; k.lampsByDay = 1; Station s(k); s.all(); near(k); }
+void build(Kit& k) { k.plan.key = .25f; k.lampsByDay = 1; Station s(k); s.all(); near(k); }
 Reg reg("subway", "116th Street-Columbia University station", build);
 }

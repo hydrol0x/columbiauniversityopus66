@@ -1,5 +1,6 @@
 # made by morningside --insidelight subway
 title 116th Street-Columbia University station
+key 0.25
 room station
 hull -153.820 -154.700 32.140  -130.180 -91.160 37.540
 hull -150.970 -237.000 32.140  -133.030 -154.700 37.330
