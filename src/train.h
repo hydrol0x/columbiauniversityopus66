@@ -5,7 +5,7 @@
 namespace inside { struct Kit; }
 namespace train {
 struct Now { float y = 0 /* how far the train is from where it stops, metres, in the way it goes (below 0: still to come) */, v = 0 /* metres a second */, door = 0 /* 0 shut .. 1 open */; bool here = false /* any of it between the ends of the tunnel */; };
-Now now(int side /* +1 uptown, the eastern track; -1 downtown */); void step(float dt); void set(float seconds /* where in its round the uptown train is; tests */);
+Now now(int side /* +1 uptown, the eastern track; -1 downtown */); void step(float dt); inline bool below(vec3 p) { return std::fabs(p.x + 142) < 14 && p.y > -230 && p.y < -40 && p.z < 37.2f; } /* is one on its platforms (the street lies higher) */ void set(float seconds /* where in its round the uptown train is; tests */);
 void cars(inside::Kit& k, float xc /* the middle of the station */, float track /* from there to the middle of a local track */, float platform /* height */, float front, float back /* the ends of a standing train: north, south */);
 bool moved(const std::string& thing, vec3& p, float xc = -142.f);      // the place of a part of a train at this moment; false: it is not to be seen
 bool part(const std::string& thing);
