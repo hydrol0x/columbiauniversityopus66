@@ -224,7 +224,7 @@ The campus online has people of its own beside the players: `src/timetable.*` sa
 Buildings one can enter (docs/INTERIORS.md) have a plan and a pack each. The plans are part of the first download; a pack (`inside/NAME-hash.pak`, .3 to 3 MB; `index.json` has the file under `inside.NAME`) is fetched when the player comes within 45 m of the building.
 
     Module.needInside(name)                                 the engine asks (a function the page gives to createEngine)
-    on_inside(const char* name, const uint8_t* data, int size)      the page hands it over, size 0 if it could not be had; the engine copies it, unpacks some milliseconds a frame and sends it to the graphics card 512 KB a frame
+    on_inside(const char* name, const uint8_t* data, int size)      the page hands it over, size 0 if it could not be had; the memory (from _malloc) is the engine's from then on, which frees it as it reads; it unpacks some milliseconds a frame and sends it to the graphics card 512 KB a frame
 
 The shells are cut for the doors by `inside::open(world)`, the last step of `buildAll`. A world that is cooked beforehand has to be cooked after that step, with the models named `in_...`, and `inside::open` has to be called once more when it has been loaded: it then only reads the plans and finds the pieces by their names.
 

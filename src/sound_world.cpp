@@ -402,7 +402,7 @@ struct Sound {
 float soundGet(int r) { return r >= 0 && r < SND_ROWS ? row[r] : 0; }
 void soundSet(int r, float v) { if (r >= 0 && r < SND_ROWS) row[r] = r == SND_MUTE ? float(v > .5f) : clampf(v, 0, 1); }
 const char* soundRowName(int r) { static const char* N[SND_ROWS] = {"Volume", "Footsteps", "Birds and insects", "City", "Weather", "Things", "Mute"}; return r >= 0 && r < SND_ROWS ? N[r] : ""; }
-[[maybe_unused]] static void some() { static const size_t MB[3] = {28, 44, 64}; Mixer& m = mixer(); m.bank.limit = (gPhone ? 20 : MB[tierNow()]) << 20; m.bank.playing = [&m](int f) { return m.plays(f); }; }      // in a browser: only so many megabytes of recordings are unpacked at a time
+[[maybe_unused]] static void some() { static const size_t MB[3] = {28, 44, 64}; Mixer& m = mixer(); m.bank.limit = (gPhone ? 12 : MB[tierNow()]) << 20; m.bank.playing = [&m](int f) { return m.plays(f); }; }      // in a browser: only so many megabytes of recordings are unpacked at a time
 static void menu() {
     static bool done = false; if (done) return; done = true; for (int k = 0; k < SND_MUTE; k++) panel::slider("Sound", soundRowName(k), [k] { return soundGet(k); }, [k](float v) { soundSet(k, v); }, 0, 1, .05f, panel::percent);
     panel::toggle("Sound", soundRowName(SND_MUTE), [] { return soundGet(SND_MUTE) > .5f; }, [](bool on) { soundSet(SND_MUTE, on); }, "N");

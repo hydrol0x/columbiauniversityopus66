@@ -26,6 +26,7 @@ struct Quality {
 };
 extern float gFolkMore;      // 0..1: how far beyond the tier's number of passers-by this device may go, which it earns by having time to spare (hold.cpp, in a browser)
 extern Quality gQ;           // in force; tier 2 is what it always was
+template <class V> void rest(V& v);      // a list that is kept to be filled again and again: a telephone gives its memory back in between
 extern int gPhone;             // 1: a telephone or a tablet: an even 30 pictures a second, and what is left of the time goes into pixels, not into the reach of a tier whose pieces it could not hold; 2: a quick telephone, which shows and draws more of them, 3: a quick tablet. Set before quality()
 int tierNow(); const Quality& tierOf(int tier);
 void quality(Renderer& r, int tier);      // before init(), or at any time later: then the programs are made anew
@@ -40,3 +41,4 @@ bool webReady();                               // false: the graphics card has g
 void webDone();                                // waits until the card has drawn what it was given
 bool webSize(double now, int& w, int& h);      // pixels of the canvas; false: its size is just changing
 #endif
+template <class V> void rest(V& v) { if (gPhone && v.capacity() * sizeof(v[0]) > 65536) V().swap(v); }

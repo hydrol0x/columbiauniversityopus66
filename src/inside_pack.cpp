@@ -8,8 +8,10 @@ extern "C" unsigned char* stbi_zlib_compress(unsigned char* data, int data_len, 
 namespace inside {
 namespace {
 struct EdgeMap {      // pairs of numbers to a number
-    std::vector<uint64_t> key; std::vector<uint32_t> val; size_t n = 0, mask = 0; explicit EdgeMap(size_t most) { size_t c = 64; while (c < most * 2) c *= 2; key.assign(c, ~0ull); val.resize(c); mask = c - 1; }
-    uint32_t* at(uint32_t a, uint32_t b, bool& fresh) { if (a > b) std::swap(a, b); const uint64_t k = uint64_t(a) << 32 | b; size_t h = size_t((k * 0x9E3779B97F4A7C15ull) >> 24) & mask; while (key[h] != ~0ull && key[h] != k) h = (h + 1) & mask; fresh = key[h] == ~0ull; key[h] = k; return &val[h]; }
+    std::vector<uint64_t> key; std::vector<uint32_t> val; size_t n = 0, mask = 0; explicit EdgeMap(size_t about) { size_t c = 64; while (c * 3 < about * 4) c *= 2; key.assign(c, ~0ull); val.resize(c); mask = c - 1; }      // three quarters full at most; it grows when there are more than was thought
+    void more() { std::vector<uint64_t> k0; std::vector<uint32_t> v0; k0.swap(key); v0.swap(val); const size_t c = k0.size() * 2; key.assign(c, ~0ull); val.resize(c); mask = c - 1; for (size_t j = 0; j < k0.size(); j++) if (k0[j] != ~0ull) { size_t h = spot(k0[j]); while (key[h] != ~0ull) h = (h + 1) & mask; key[h] = k0[j]; val[h] = v0[j]; } }
+    size_t spot(uint64_t k) const { return size_t((k * 0x9E3779B97F4A7C15ull) >> 24) & mask; }
+    uint32_t* at(uint32_t a, uint32_t b, bool& fresh) { if (a > b) std::swap(a, b); const uint64_t k = uint64_t(a) << 32 | b; if (n * 4 >= key.size() * 3) more(); size_t h = spot(k); while (key[h] != ~0ull && key[h] != k) h = (h + 1) & mask; fresh = key[h] == ~0ull; n += fresh; key[h] = k; return &val[h]; }
 };
 vec2 octOf(vec3 n) { const float s = std::fabs(n.x) + std::fabs(n.y) + std::fabs(n.z); vec2 e{n.x / s, n.y / s}; if (n.z < 0) e = {(1 - std::fabs(e.y)) * (e.x >= 0 ? 1.f : -1.f), (1 - std::fabs(e.x)) * (e.y >= 0 ? 1.f : -1.f)}; return e; }
 }
@@ -20,18 +22,19 @@ void places(Part& p) {
     for (uint32_t k = 0; k < p.v.size(); k++) { const int16_t* q = p.v[k].p; size_t h = size_t(((uint64_t(uint16_t(q[0])) << 32 | uint64_t(uint16_t(q[1])) << 16 | uint16_t(q[2])) * 0x9E3779B97F4A7C15ull) >> 20) & (c - 1); while (tab[h] != ~0u && memcmp(p.v[tab[h]].p, q, 6)) h = (h + 1) & (c - 1); if (tab[h] == ~0u) { tab[h] = k; p.pid[k] = n++; } else p.pid[k] = p.pid[tab[h]]; }
 }
 int divide(Part& p, const std::function<bool(uint32_t, uint32_t)>& want) {
-    const size_t nt = p.i.size() / 3; EdgeMap place(nt * 2 + 64), corner(nt * 2 + 64); std::vector<uint32_t> out; out.reserve(p.i.size() + p.i.size() / 2); uint32_t top = 0; for (uint32_t q : p.pid) top = std::max(top, q + 1); int cut = 0;
+    const size_t nt = p.i.size() / 3; EdgeMap place(nt + nt / 2), corner(nt / 4); const size_t n0 = p.v.size(), par0 = p.par.size(); std::vector<uint32_t> out; out.reserve(p.i.size() + p.i.size() / 2); uint32_t top = 0; for (uint32_t q : p.pid) top = std::max(top, q + 1); int cut = 0;
     for (size_t t = 0; t < nt; t++) {
         const uint32_t c[3] = {p.i[t * 3], p.i[t * 3 + 1], p.i[t * 3 + 2]}; uint32_t m[3] = {~0u, ~0u, ~0u}; int n = 0;
         for (int e = 0; e < 3; e++) {
             const uint32_t a = c[e], b = c[(e + 1) % 3]; if (p.pid[a] == p.pid[b]) continue; bool fresh; uint32_t* q = place.at(p.pid[a], p.pid[b], fresh); if (fresh) { const bool w = want(a, b); *q = w ? top++ : ~0u; cut += w; } if (*q == ~0u) continue;
-            const uint32_t id = *q; uint32_t* v = corner.at(a, b, fresh); if (fresh) { const GVtx &x = p.v[a], &y = p.v[b]; GVtx g = x; for (int k = 0; k < 3; k++) { g.p[k] = int16_t((int(x.p[k]) + y.p[k]) >> 1); g.c[k] = uint8_t((int(x.c[k]) + y.c[k] + 1) >> 1); } for (int k = 0; k < 2; k++) g.uv[k] = int16_t((int(x.uv[k]) + y.uv[k]) >> 1); if (memcmp(x.n, y.n, 4)) packDir(normalize(dirOf(x.n) + dirOf(y.n)), g.n); g.ao = uint8_t((int(x.ao) + y.ao + 1) >> 1);
-                *v = uint32_t(p.v.size()); p.v.push_back(g); p.pid.push_back(id); p.par.push_back({a, b}); } m[e] = *v; n++; }
+            const uint32_t id = *q; uint32_t* v = corner.at(a, b, fresh); if (fresh) { *v = uint32_t(n0 + p.par.size() - par0); p.pid.push_back(id); p.par.push_back({a, b}); } m[e] = *v; n++; }
         auto T = [&](uint32_t a, uint32_t b, uint32_t d) { out.push_back(a); out.push_back(b); out.push_back(d); };
         if (!n) T(c[0], c[1], c[2]); else if (n == 3) { T(c[0], m[0], m[2]); T(m[0], c[1], m[1]); T(m[2], m[1], c[2]); T(m[0], m[1], m[2]); }
         else if (n == 1) { const int k = m[0] != ~0u ? 0 : m[1] != ~0u ? 1 : 2; T(c[k], m[k], c[(k + 2) % 3]); T(m[k], c[(k + 1) % 3], c[(k + 2) % 3]); }
         else { const int k = m[0] == ~0u ? 0 : m[1] == ~0u ? 1 : 2, a = (k + 1) % 3, d = (k + 2) % 3; T(c[d], m[d], m[a]); T(c[k], c[a], m[a]); T(c[k], m[a], m[d]); } }
-    p.i.swap(out); return cut;
+    p.i.swap(out); std::vector<uint32_t>().swap(out); place = EdgeMap(0); corner = EdgeMap(0); p.v.reserve(n0 + p.par.size() - par0);      // the new corners once it is known how many there are: a list that grows by doubling lies there three times while it is copied
+    for (size_t j = par0; j < p.par.size(); j++) { const GVtx &x = p.v[p.par[j][0]], &y = p.v[p.par[j][1]]; GVtx g = x; for (int k = 0; k < 3; k++) { g.p[k] = int16_t((int(x.p[k]) + y.p[k]) >> 1); g.c[k] = uint8_t((int(x.c[k]) + y.c[k] + 1) >> 1); } for (int k = 0; k < 2; k++) g.uv[k] = int16_t((int(x.uv[k]) + y.uv[k]) >> 1); if (memcmp(x.n, y.n, 4)) packDir(normalize(dirOf(x.n) + dirOf(y.n)), g.n); g.ao = uint8_t((int(x.ao) + y.ao + 1) >> 1); p.v.push_back(g); }
+    return cut;
 }
 // ---- the file: numbers as they are, and streams of records of equal length: byte by byte in planes, each as the difference from the one before, deflated
 static const uint32_t MAGIC = 0x34534E49, MAGIC2 = MAGIC + 0x01000000;      // INS4
@@ -78,14 +81,14 @@ std::vector<uint8_t> writePack(const Pack& p, const std::vector<Made>& how) {
 }
 size_t cardBytes(const Pack& p) { size_t n = p.mirror.size() * size_t(envSize()) * 4 + (p.pic.empty() ? 0 : 1398101), most = 0, ti = 0; for (auto& a : p.part) n += a.v.size() * sizeof(GVtx) + a.i.size() * (a.v.size() <= 65536 ? 2 : 4); for (auto& t : p.thing) n += t.v.size() * sizeof(GVtx), ti += t.i.size(), most = std::max(most, t.v.size()); return n + ti * (most <= 65536 ? 2 : 4); }
 int gLighter = getenv("LIGHTER") ? atoi(getenv("LIGHTER")) : 0;
-bool Unpack::take(void* to, size_t n) { if (at + n > d.size()) { bad = true; memset(to, 0, n); return false; } memcpy(to, &d[at], n); at += n; return true; }
+bool Unpack::take(void* to, size_t n) { if (at + n > d.n) { bad = true; memset(to, 0, n); return false; } memcpy(to, d.p + at, n); at += n; return true; }
 bool Unpack::stream(std::vector<uint8_t>& o) {
-    uint32_t h[3]; if (!take(h, 12) || at + h[2] > d.size() || h[0] > 400u << 20) { bad = true; o.clear(); return false; } const uint32_t st = h[1] & 255; const bool diff = h[1] >> 8; o.resize(h[0]); if (!h[0]) return true; if (!st) { bad = true; return false; } tmp.resize(h[0]); if (stbi_zlib_decode_buffer((char*)tmp.data(), int(h[0]), (const char*)&d[at], int(h[2])) != int(h[0])) { bad = true; return false; } at += h[2]; const size_t n = h[0] / st;
-    for (uint32_t k = 0; k < st; k++) { uint8_t a = 0; const uint8_t* s = &tmp[k * n]; if (diff) for (size_t i = 0; i < n; i++) o[i * st + k] = a = uint8_t(a + s[i]); else for (size_t i = 0; i < n; i++) o[i * st + k] = s[i]; } return true;
+    uint32_t h[3]; if (!take(h, 12) || at + h[2] > d.n || h[0] > 400u << 20) { bad = true; o.clear(); return false; } const uint32_t st = h[1] & 255; const bool diff = h[1] >> 8; o.resize(h[0]); if (!h[0]) return true; if (!st) { bad = true; return false; } tmp.resize(h[0]); if (stbi_zlib_decode_buffer((char*)tmp.data(), int(h[0]), (const char*)d.p + at, int(h[2])) != int(h[0])) { bad = true; return false; } at += h[2]; const size_t n = h[0] / st;
+    for (uint32_t k = 0; k < st; k++) { uint8_t a = 0; const uint8_t* s = &tmp[k * n]; if (diff) for (size_t i = 0; i < n; i++) o[i * st + k] = a = uint8_t(a + s[i]); else for (size_t i = 0; i < n; i++) o[i * st + k] = s[i]; } if (gLighter > 1) std::vector<uint8_t>().swap(tmp); /* a telephone has no room for what is only kept to be used again */ return true;
 }
 static constexpr size_t LIT = 3000;      // so many corners get their light at a time: two or three milliseconds
 bool Unpack::step() {
-    if (bad) return false; std::vector<uint8_t> b;
+    if (bad) return false; std::vector<uint8_t> b; if (at > (1u << 20) /* a megabyte of the file has been read: it goes */) d.behind(at), at = 0;
     if (stage == 0) { uint32_t h[5]; take(h, 20); if (bad || (h[0] != MAGIC && h[0] != MAGIC2)) { bad = true; return false; } p.part.resize(h[1]); p.thing.resize(h[2]); p.put.resize(h[3]); p.mirror.resize(h[4]); take(&p.lampsByDay, 4); if (h[0] == MAGIC2) take(&p.sunK, 4); stage = 1; k = 0; return true; }
     if (stage == 1) { if (k >= int(p.part.size())) { stage = 4; k = 0; return true; } Part& a = p.part[size_t(k)]; take(&a.room, 4); take(&a.org, 12); take(&a.unit, 4); take(&how.v, 4); uint32_t all; take(&all, 4); take(&how.rounds, 4); Corners cs; if (!stream(cs.a) || !stream(cs.b) || cs.a.size() / 14 != cs.b.size() / 8) { bad = true; return false; } sumWords(cs.a, 7); if (!less) a.v.reserve(all); a.v.resize(cs.b.size() / 8); for (size_t j = 0; j < a.v.size(); j++) ofRec(cs.at(j), a.v[j]); if (a.v.size() != how.v) { bad = true; return false; } if (!less) a.par.reserve(all - how.v); stage = 20; return true; }
     if (stage == 20) { Part& a = p.part[size_t(k)]; if (!stream(b)) { bad = true; return false; } sumIndex(b, a.i); for (uint32_t q : a.i) if (q >= a.v.size()) { bad = true; return false; } stage = 21; return true; }
@@ -107,10 +110,10 @@ bool Unpack::step() {
         stage = 6; k = 0; return true; }
     if (stage == 6) { if (k >= int(p.mirror.size())) { stage = 7; return true; } Mirror& m = p.mirror[size_t(k++)]; take(&m.box, sizeof m.box); take(&m.at, 12); take(m.sun, sizeof m.sun); take(m.mean, 8); for (auto* v : {&m.day, &m.lamp}) { if (!stream(b)) return false; v->resize(b.size() / 4); if (!b.empty()) memcpy(v->data(), b.data(), b.size()); if (int(v->size()) != envSize()) { bad = true; return false; } } return true; }
     if (stage == 7) { take(&p.grid.org, 12); take(&p.grid.cell, 12); take(p.grid.n, 12); if (!stream(b)) return false; p.grid.c.resize(b.size() / sizeof(Grid::C)); if (!b.empty()) memcpy(p.grid.c.data(), b.data(), b.size()); if (p.grid.c.size() != size_t(p.grid.n[0]) * p.grid.n[1] * p.grid.n[2]) { bad = true; return false; } stage = 8; return true; }
-    if (stage == 8) { vec3 c; float u; take(&c, 12); take(&u, 4); if (!stream(b)) return false; p.colV.resize(b.size() / 6); for (size_t j = 0; j < p.colV.size(); j++) { int16_t q[3]; memcpy(q, &b[j * 6], 6); p.colV[j] = c + vec3{q[0] * u, q[1] * u, q[2] * u}; } if (!stream(b)) return false; p.colM.assign(b.begin(), b.end()); if (p.colM.size() * 3 != p.colV.size()) bad = true; p.pic.assign(d.begin() + long(std::min(at, d.size())), d.end()); stage = 9; std::vector<uint8_t>().swap(d); std::vector<uint8_t>().swap(tmp); return false; }
+    if (stage == 8) { vec3 c; float u; take(&c, 12); take(&u, 4); if (!stream(b)) return false; p.colV.resize(b.size() / 6); for (size_t j = 0; j < p.colV.size(); j++) { int16_t q[3]; memcpy(q, &b[j * 6], 6); p.colV[j] = c + vec3{q[0] * u, q[1] * u, q[2] * u}; } if (!stream(b)) return false; p.colM.assign(b.begin(), b.end()); if (p.colM.size() * 3 != p.colV.size()) bad = true; p.pic.assign(d.p + std::min(at, d.n), d.p + d.n); stage = 9; d.take(nullptr, 0); std::vector<uint8_t>().swap(tmp); return false; }
     return false;
 }
-bool readPack(const std::vector<uint8_t>& d, Pack& p) { Unpack u; u.d = d; while (u.step()) {} if (!u.bad) p = std::move(u.p); return !u.bad; }
+bool readPack(const std::vector<uint8_t>& d, Pack& p) { Unpack u; u.d.copy(d); while (u.step()) {} if (!u.bad) p = std::move(u.p); return !u.bad; }
 // ---- places of the sun: four on the mean course of the year, noon in summer and in winter
 }
 #include "moment.h"
