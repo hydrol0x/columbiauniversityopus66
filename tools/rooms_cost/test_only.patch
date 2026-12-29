@@ -1,0 +1,22 @@
+diff --git a/src/main.cpp b/src/main.cpp
+index 17875a33a..3ece88ed8 100644
+--- a/src/main.cpp
++++ b/src/main.cpp
+@@ -187,7 +187,7 @@ static void campusTime(App& a, float dt) {
+ static double peopleClock() { static const double at = EM_ASM_DOUBLE({ return Module.at || 0; }); const double t = gOthers.clocked() && gOthers.now > 1e9 ? gOthers.now : emscripten_date_now() * .001; return at > 0 ? at + std::fmod(t, 3600.) : t; }      // until the server has said its time, that of this computer: a second or two apart as a rule
+ static constexpr bool kAlone = false;      // others see how one goes: nobody flies or runs at the speed of a car
+ #else
+-static double peopleClock() { return gOthers.clocked() ? gOthers.now : nowSeconds(); }
++static double peopleClock() { static const char* fx = getenv("FIXCLOCK"); if (fx) return atof(fx); return gOthers.clocked() ? gOthers.now : nowSeconds(); }
+ static constexpr bool kAlone = true;
+ #endif
+ // The day by which the passers-by come and go: the short one or the long one, whichever this page shows. While ?at= holds the campus's clock or lets it run otherwise, theirs is what the campus has then
+@@ -488,7 +488,7 @@ static int shots(App& a, const std::string& list, const std::string& dir, int W,
+         if (gPeople.clocked()) { if (!(gPeople.ready() && gPeople.level())) a.r.people = placed; sitAbout(a, a.cam, 0, true); if (getenv("SITSAY")) fprintf(stderr, "%s: %s\n%s", nm, sitters::said().c_str(), sitters::who().c_str()); }
+         online::stage(a.r, a.cam, W, H, nm);
+         if (clip > 0) { a.r.forget(); a.r.accum = -1; std::vector<uint8_t> px; const bool folks = gPeople.ready() && gPeople.level(); for (int f = -40; f < clip; f++) { for (int k = 0; k < 2; k++) { trafficStep(a.w, 1 / 60.f, a.cam.p, false); if (f >= 0) { birdsFilm(1 / 60.f); dogsFilm(1 / 60.f); if (folks) { a.r.people = placed; gPeople.step(startMoment(a), a.cam.p, {0, 0, -99}, {0, 0}, 1 / 60.f); gPeople.draw(a.cam, a.r.people); dogsStep(startMoment(a), a.cam.p, {0, 0, -99}, a.w, a.r.people, 1 / 60.f); } } a.r.frame(a.cam, 1 / 60.f, 0); } if (f < 0) continue; a.r.capture(px); char n[96]; snprintf(n, sizeof n, "/%s_%03d.jpg", nm, f); stbi_write_jpg((dir + n).c_str(), W, H, 3, px.data(), 92); } fprintf(stderr, "%s filmed\n", nm); if (folks) a.r.people = placed; continue; } if (!gPeople.ready() || !gPeople.level()) { if (!online::on()) a.r.people = placed; ridersDraw(a.cam.p, People::warmth(startMoment(a)), false, true, a.r.people); }
+-        if (frames > 0) for (int k = 0; k < 2; k++) { const int n = a.r.frameNo; a.r.forget(); a.r.accum = 0; a.r.last = false; a.r.frame(a.cam, 0, 0); a.r.frameNo = n; }      // two pictures to throw away (the second knows how dark it is here, see eyeOnRooms), with all clocks held: what is mirrored and thrown back is taken from the picture before, and that one showed another place
++        if (frames != 0) for (int k = 0; k < (frames < 0 ? 4 : 2); k++) { const int n = a.r.frameNo; a.r.forget(); a.r.accum = 0; a.r.last = false; a.r.frame(a.cam, 0, 0); a.r.frameNo = n; }      // two pictures to throw away (the second knows how dark it is here, see eyeOnRooms), with all clocks held: what is mirrored and thrown back is taken from the picture before, and that one showed another place
+         a.r.accum = frames > 0 ? 0 : -1; for (int f = 0, n = std::max(1, std::abs(frames)); f < n; f++) { a.r.last = f == n - 1; a.r.frame(a.cam, .016f, 0); }
+         if (const char* e = getenv("HUDSHOT")) { a.clock = 3; if (strlen(e) > 1) { settings(a); if (strcmp(e, "sheet")) panel::pause(true, *e == '-' ? nullptr : e); else panel::show(true); a.clock = 0; panel::settle(); } drawHud(a, W, H, 0); } rss("frame drawn"); std::vector<uint8_t> px; if (!a.r.capture(px)) return 3; std::string out = dir + "/" + nm; stbi_write_jpg((out + ".jpg").c_str(), W, H, 3, px.data(), 93); if (getenv("LOSSLESS")) stbi_write_png((out + ".png").c_str(), W, H, 3, px.data(), W * 3); if (getenv("HDRSHOT")) hdrTest(a.r, a.cam, out);
+         if (const char* e = getenv("MEASURE")) if (*e == '2') { std::vector<float> v; a.r.linear(v); if (FILE* o = fopen((out + ".lin").c_str(), "wb")) { fwrite(v.data(), 4, v.size(), o); fclose(o); } }
