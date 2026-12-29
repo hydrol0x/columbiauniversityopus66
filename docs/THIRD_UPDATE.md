@@ -1,6 +1,6 @@
 # The third update: what is joined, and how
 
-**It stands on the NEW world (`claude/interact-1`, f78e43755) and can only go out after that world has.** Branch `claude/third`; no block changes here. Gains marked "maker" are measured by the part's own session and not again here.
+**It stands on a new world and can only go out with one or after it. Changed on 28 December, 21:40 UTC: the world of 118047543 (page f78e43755) does not go online; the one of `claude/interact-1-next` takes its place.** Branch `claude/third`; no block changes here. Gains marked "maker" are measured by the part's own session and not again here.
 
 | Part | Commit | Gain or cost | Clash and how it was solved | Not checked | Could go alone |
 |---|---|---|---|---|---|
@@ -24,8 +24,27 @@
 - `ONLINETEST=1` failed at "never too fast", 98.8 m/s: a logged-out walker shifted 4.9 m before setting off. It came with the base, not with a part; mended in ecb308747 (`src/stroll.cpp`: a way too long for its time).
 - The kept answers to what houses hide (6bd5844ef) were in for an hour and are taken back: no gain in a browser, says their maker.
 
-## For the last merge
+## The last merge (28 December, 23:25 UTC)
 
-- One merge of `claude/interact-1`'s number that the coordinator names (photo heads, page mends, the backpack 7724f7e71), and c182ffa56 with it. Then the line in `dress()` of `src/interact.cpp` that begins `if (desk && d.bag && d.bagDown)` has to go, or the backpack is lowered twice and stands under the floor. Pattern: `src/interact.cpp` at the tip of `claude/voice`.
-- Loading: c0587cb40 (tip of `claude/fast-load`), laid on f310cf7f9: the far city in time on slow devices, no false lack of memory at the door, the purse that grows with the picture. Merges without a clash in a trial. Not run by its maker: the engine on the new world, ui, two visitors.
-- Last pass: GL at two places, draws at three tiers and `--multi`, two visitors with a photo, ui, seated.
+In this order: `claude/interact-1-next` c0a6898bb (the new world, heads b7526e2f0, puddles, the backpack 7724f7e71, the door 1d5b3534c as one merge); light on Windows d6bcec9a3 as one merge; pools 66aa856d5; tables c182ffa56, without its line on `d.bagDown`; hands 20052730a and 1ab673ccc; grain sheets never on all helpers 26df3fdd7. To take one of the two merges out again: `git revert -m 1`.
+
+- Grain sheets from the first moment and pictures unpacked ahead: c8b9b5630 (loading session, `web/loader.js` alone, joined with the heads' files in parts, without the six helpers 708ef02d5). By its maker, new world, Standard, 50 Mbit, the same logic: first visit 26.1 s, second 17.6, against 70.6 and 25.7.
+- Last pass: GL at two places, a player indoors by day in Lerner (light on people, checked by its maker in Butler only), draws at three tiers and `--multi`, two visitors with a photo, ui, seated, late; rain beginning in the browser by day and by night; the light's 45 views to the byte and Microsoft's compiler once more (both the light's session).
+
+## After the last merge
+
+- 2a4555255 (loading, 21e99b086): messages get their turn between two long pictures. ui 474/0, loader 32/0, line 14/0, short 52/0.
+- 0739820ee (loading, 6a43425f9): the door; `src/main.cpp` one place, `web/loader.js`, `web/index.html`. loader 32/0, line 14/0, short 52/0; not yet built.
+- Blocks: the world cooked with this engine and with c0a6898bb: 13965 of 13971 files the same; tiers 0, 1 and 2 all the same. So this page goes over the blocks of c0a6898bb, as one set from one cook.
+- Microsoft's compiler on aa2527e5d (the light's session): Standard 109 programs, none refused, 365 s (ed2abea95: 410); High 109, none, 601 s (626).
+- Rain beginning by day in the browser: good, no GL error.
+- **Found:** from the gate one looks through Butler until the pieces of its front have come: from the first picture to the 50th or so (`docs/img/butler_front_series.jpg`, a picture every 7 or so). With the loading session.
+
+## Clashes with `claude/interact-1-next` (tried by the light's session at 034e6f758)
+
+- `src/interact.cpp`: Peer has both; `bagBeside` of theirs; `dress` with this branch's `sits`, and without the line on `d.bagDown` (see above).
+- `src/main.cpp`: `setMoment` theirs plus `m.run = -1`.
+- `src/person.cpp`: their two new loops stay, this branch's `beside(s)` stays.
+- `docs/ONLINE.md`: this branch's.
+- With light on Windows: `shaders/car.glsl`, main(), after `if (poly && !old)`: the light's line (`float eg = L[2], below = L[3] ...`), and in the line after it their `step(0., above)` for k == 8.
+- With light on Windows: `src/inside.cpp`, `depths()`: their `first()` and `const int how = first();`, `if (!how || r.idPass) return;`, then the light's `const bool one = r.madeYet(bare(r, 0)), two = r.madeYet(bare(r, 1)); if (!one || !two) return;`, then theirs up to `auto& p = bare(r, 0);`, then the light's `glUseProgram(p.id);`. `bare()` itself without `glUseProgram`.

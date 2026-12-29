@@ -1,16 +1,18 @@
 #include "desk.h"
 #include "core.h"
 #include <cmath>
+#include <map>
 namespace desk {
-static std::vector<gear::Draw> laid; static int asWay = -1, asThing = -1;
+static std::map<uint32_t, std::vector<gear::Draw>> laid; /* by who has them, for more than one picture may pass until they are drawn */ static std::map<int, uint8_t> chosen;
+void give(int id, uint8_t thing) { if (thing) chosen[id] = thing; else chosen.erase(id); } uint8_t has(int id) { const auto it = chosen.find(id); return it == chosen.end() ? uint8_t(NOTHING) : it->second; }
 static int spot(vec3 seat) { return int(std::lround(seat.x * 4)) * 31 + int(std::lround(seat.y * 4)) * 17; }
 uint8_t lot(int id, vec3 seat) { const float r = hashf(id * 7 + 3, spot(seat)); return r < .42f ? LAPTOP : r < .80f ? NOTES : NOTHING; }
 void step(Work& w, int id, vec3 seat, double t, float dt, bool hands, uint8_t thing, int build) {
-    if (asThing >= 0) thing = uint8_t(asThing); if (!w.dealt || w.thing != thing) { w = {}; w.dealt = true; w.thing = thing; w.left = thing == NOTES; } const bool chin = !w.left || (build > 0 && build < 5);
+    if (!w.dealt || w.thing != thing) { w = {}; w.dealt = true; w.thing = thing; w.left = thing == NOTES; } const bool chin = !w.left || (build > 0 && build < 5);
     const double P = 40 + 50 * hashf(id, 78), a = t / P + hashf(id, 79); const long beat = long(std::floor(a)); const double left = (1 - (a - double(beat))) * P; w.out = std::min(1.f, w.out + dt / 1.6f);
     if (w.beat != beat && w.on < .01f) {      // never the same twice, but for those who have only one
         const uint8_t was = w.beat < 0 ? uint8_t(WAYS) : w.way; static const float OFTEN[WAYS] = {.6f, 2.2f, .7f}; float best = -1; for (int k = 0; k < WAYS; k++) { if ((k == WORK && !thing) || (k == CHIN && !chin)) continue; const float f = OFTEN[k] * (.25f + hashf(id * 61 + int(beat % 100000) * 7, 80 + k)) * (k == was ? .02f : 1.f); if (f > best) best = f, w.way = uint8_t(k); } w.beat = beat; }
-    if (asWay >= 0) w.way = uint8_t(asWay), w.beat = beat; const bool on = w.way != REST && hands && w.beat == beat && (left > 1.2 || asWay >= 0) && (w.way != WORK || w.out > .9f); w.on = clampf(w.on + (on ? dt / 1.2f : -dt / 1.f), 0, 1);
+    const bool on = w.way != REST && hands && w.beat == beat && left > 1.2 && (w.way != WORK || w.out > .9f); w.on = clampf(w.on + (on ? dt / 1.2f : -dt / 1.f), 0, 1);
 }
 vec3 tip(float time, float own) {      // along a line, back, the next one; after some of them a pause with the pen lifted
     const float T = time + 40 * own, line = 4.2f + own, n = std::floor(T / line), f = T / line - n, k = std::fmod(n, 9.f), back = smoothstep(.86f, 1.f, f); const bool rests = k == 8; const float x = rests ? 0.f : std::min(1.f, f / .86f) * (1 - back), row = rests ? 8 * (1 - smoothstep(.2f, .8f, f)) : k + back, up = rests ? .012f * smoothstep(0, .12f, f) * (1 - smoothstep(.88f, 1.f, f)) : .006f * std::sin(PI * back);
@@ -30,10 +32,9 @@ void notes(gear::Kit& k) {      // a pad, the upper half written on
 void pen(gear::Kit& k) { k.part = 0; k.skin = {{.016f, .020f, .050f}, .35f, 0}; k.lathe({0, 0, 0}, {0, 0, 1}, {{.0004f, 0}, {.0035f, .012f}, {.0042f, .016f}, {.0042f, .128f}, {.0034f, .136f}, {0, .137f}}, 14); k.skin = {{.4f, .4f, .4f}, .3f, 1}; k.box({.0052f, 0, .112f}, {.0008f, .0018f, .018f}); }
 }
 void lay(const Work& w, uint32_t who, vec3 edge, float yaw, float time) {
-    if (!w.thing || w.out <= .02f) return; static const int M[3] = {0, gear::model(notes), gear::model(laptop)}, PEN = gear::model(pen); const vec3 f{std::cos(yaw), std::sin(yaw), 0}, l{-f.y, f.x, 0}; const float own = hashf(int(who), 77), in = smoothstep(0, .55f, w.out);
-    const bool lap = w.thing == LAPTOP; gear::Draw d; d.model = M[w.thing]; d.now.t = gear::facing(yaw + (lap ? 0.f : .20f)); d.now.p = edge + f * (mixf(.02f, lap ? .215f : .185f, in)) + l * (lap ? 0.f : -.035f) + vec3{0, 0, .001f}; if (lap) { d.pivot[1] = {.108f, 0, .014f}; d.part[1] = gear::about({0, 1, 0}, mixf(-1.52f, .33f, smoothstep(.45f, 1.f, w.out))); d.partWas[1] = d.part[1]; } d.was = d.now; laid.push_back(d); if (lap) return;
-    gear::Draw p; p.model = PEN; const float on = w.way == WORK ? w.on * w.on * (3 - 2 * w.on) : 0; const vec3 q = tip(time, own), paper = d.now.p + d.now.t * vec3{q.x, q.y, .0075f + q.z}, by = d.now.p + d.now.t * vec3{.02f, -.112f, .0045f}; p.now.p = by + (paper - by) * on + vec3{0, 0, .05f * std::sin(PI * on)}; const vec3 up = normalize(d.now.t.x * mixf(1, -.62f, on) + d.now.t.y * mixf(.05f, -.46f, on) + vec3{0, 0, on}); p.now.t.z = up; p.now.t.x = normalize(cross(vec3{0, 0, 1} * (on < .5f ? 1.f : 0.f) + l * (on < .5f ? 0.f : 1.f), up)); p.now.t.y = cross(up, p.now.t.x); p.was = p.now; laid.push_back(p);
+    auto& here = laid[who]; here.clear(); if (!w.thing || w.out <= .02f) return; static const int M[3] = {0, gear::model(notes), gear::model(laptop)}, PEN = gear::model(pen); const vec3 f{std::cos(yaw), std::sin(yaw), 0}, l{-f.y, f.x, 0}; const float own = hashf(int(who), 77), in = smoothstep(0, .55f, w.out);
+    const bool lap = w.thing == LAPTOP; gear::Draw d; d.model = M[w.thing]; d.now.t = gear::facing(yaw + (lap ? 0.f : .20f)); d.now.p = edge + f * (mixf(.02f, lap ? .215f : .185f, in)) + l * (lap ? 0.f : -.035f) + vec3{0, 0, .001f}; if (lap) { d.pivot[1] = {.108f, 0, .014f}; d.part[1] = gear::about({0, 1, 0}, mixf(-1.52f, .33f, smoothstep(.45f, 1.f, w.out))); d.partWas[1] = d.part[1]; } d.was = d.now; here.push_back(d); if (lap) return;
+    gear::Draw p; p.model = PEN; const float on = w.way == WORK ? w.on * w.on * (3 - 2 * w.on) : 0; const vec3 q = tip(time, own), paper = d.now.p + d.now.t * vec3{q.x, q.y, .0075f + q.z}, by = d.now.p + d.now.t * vec3{.02f, -.112f, .0045f}; p.now.p = by + (paper - by) * on + vec3{0, 0, .05f * std::sin(PI * on)}; const vec3 up = normalize(d.now.t.x * mixf(1, -.62f, on) + d.now.t.y * mixf(.05f, -.46f, on) + vec3{0, 0, on}); p.now.t.z = up; p.now.t.x = normalize(cross(vec3{0, 0, 1} * (on < .5f ? 1.f : 0.f) + l * (on < .5f ? 0.f : 1.f), up)); p.now.t.y = cross(up, p.now.t.x); p.was = p.now; here.push_back(p);
 }
-void show() { gear::gGear.insert(gear::gGear.end(), laid.begin(), laid.end()); laid.clear(); }
-bool line(const std::string& l) { if (l.rfind("desk ", 0)) return false; int a = 0, b = 0; sscanf(l.c_str(), "desk %d %d", &a, &b); asWay = a - 1; asThing = b - 1; return true; }
+void show() { for (auto& q : laid) gear::gGear.insert(gear::gGear.end(), q.second.begin(), q.second.end()); laid.clear(); }
 }

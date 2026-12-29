@@ -106,3 +106,23 @@ The 13 places of [HOLES.md](../HOLES.md), each from the same spot before and aft
 | 8 | a wall of East Campus hung a hand over the pavement | goes down into it |
 | 10 | no earth between the park steps and their wall | laid |
 | 12, 13 | the sheets behind the foot of the wall at 108th Street did not meet | they lap (`area_patches.cpp`) |
+
+Two more, left of the list ([join/holes_mended2.jpg](join/holes_mended2.jpg), before on the left):
+
+| | Cause | Mend |
+|---|---|---|
+| (149.0, 24 to 47) | the pavers of the plaza by the Law School began a third of a metre behind the coping: a slit along the whole railing | a margin of the coping's concrete, a hand lower (`b_sipa.cpp`; a guess) |
+| (171.1, -416.9) | the plates of `floors.txt` left out the corner by the lowest steps before the cathedral | laid (`area_northgaps.cpp`) |
+
+## The second list (28 December, afternoon)
+
+The four places a to d that the telephones' session had left as doubtful, and what else `--holes` still names after its new version (`ef3112feb`, taken over here). Before on the left: [join/holes_mended3.jpg](join/holes_mended3.jpg).
+
+| | Cause | Mend |
+|---|---|---|
+| a, 149 -13 | the ground's own skirt under the lower terrace beside Casa Italiana was a triangle | a wall of the concrete round it (`area_revsoncourt.cpp`; a guess) |
+| b, -208 150 | the planter before Milbank's court had no west end | closed in the same stone (`area_northgaps.cpp`) |
+| c, 469 79 | the survey's upper yard runs under the whole block and hung in the court at eye height; the floor below left out strips along the walls | sheet and stray plates taken out, floor laid from wall to wall (`area_northgaps.cpp`) |
+| 465 -64 | the same sheet over the light well further south | the same |
+| d, -62 397 and -50.2 412.3 | the rooms of the seminary cover the porch of 563 West 122nd Street and the court beside it: what is outdoors there went away as soon as the rooms were ready | from the pavement mended by `28e7c44b3` of `claude/interiors` (tried together); one step into the porch one still stands in the auditorium: `in_jts.cpp`, passed on. Here: sides and ceiling for the lobby (a guess), floor for the court |
+| 27 156, -84 -61, 360 -477 | slits of a few centimetres at steps and a tree pit | closed (`area_northgaps.cpp`) |

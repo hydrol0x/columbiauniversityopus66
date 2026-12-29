@@ -11,5 +11,5 @@ uint8_t lot(int id, vec3 seat);      // for other people: pad, laptop or nothing
 vec3 tip(float time, float own);      // the pen: ahead of the middle of the page, to the left, up; metres
 void lay(const Work& w, uint32_t who, vec3 edge /* the middle of the edge before them */, float yaw, float time);      // it lies there in this picture
 void show();      // after gear::gGear has been emptied
-bool line(const std::string& l);      // "desk WAY THING" in lists of --shots, for everybody at a table: 0 as dealt
+void give(int id, uint8_t thing); uint8_t has(int id);      // what a player has chosen to have before them; nothing until they do
 }

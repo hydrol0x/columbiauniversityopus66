@@ -232,7 +232,7 @@ void Cook::coverArk(Ark& a, bool far) {
     a(patch, block); if (!a.out) { for (auto& b : block) b.first += uint32_t(C.patch.size()); C.patch.insert(C.patch.end(), patch.begin(), patch.end()); C.block.insert(C.block.end(), block.begin(), block.end()); }
     if (far) return; a.buffer(GL_ARRAY_BUFFER, C.vbo, 24); a.buffer(GL_ELEMENT_ARRAY_BUFFER, C.ibo, 4); if (!a.out) R.coverLayout(); glBindVertexArray(0);
 }
-bool Cook::wished(int k) const { const auto& n = weatherNow(); return k == CROWNS ? r.canopy.wanted(r.day.on ? std::floor(r.day.m.day) : std::max(0.f, r.dayShown)) : k == RAINMAP ? n.wet > 0 || n.rain > 0 || n.snow > 0 || n.cover > 0 || n.depth > 0 : n.snow > 0 || n.cover > 0 || n.depth > 0; }
+bool Cook::wished(int k) const { const auto& n = weatherNow(); return k == CROWNS ? r.canopy.wanted(r.day.on ? std::floor(r.day.m.day) : std::max(0.f, r.dayShown)) : n.wet > 0 || n.rain > 0 || n.snow > 0 || n.cover > 0 || n.depth > 0; }      // rain needs the snow's map as well: the height of the ground is in it, and without that soak.frag finds no ground on which a puddle could stand
 bool cameHere([[maybe_unused]] const std::string& f) {
 #ifdef __EMSCRIPTEN__
     return EM_ASM_INT({ return Module.has(UTF8ToString($0)) ? 1 : 0; }, f.c_str()) != 0;

@@ -135,7 +135,7 @@ void Renderer::layLitter(float day) {
     // curled leaves to be seen from the side: handfuls of them on the ground near the eye, as thick as the map says
     int id[3]; for (int k = 0; k < 3; k++) { id[k] = W.proto("fall_leaves" + std::to_string(k)); if (id[k] < 0) return; W.inst[size_t(id[k])].clear(); pg[size_t(id[k])].r.clear(); }
     if (!D.empty()) for (const std::string& name : World::leafy()) {
-        const bool soft = name == "lawn" || name == "ivy" || name == "mulch" || name == "leafbed" || name == "litter"; if (!soft && name != "brick" && name != "hex" && name != "courtbrick" && name != "plazabrick" && name != "paver") continue; double carry = 0;
+        const bool soft = name == "lawn" || name == "ivy" || name == "mulch" || name == "leafbed" || name == "litter" || name == "blackmulch"; if (!soft && name != "brick" && name != "hex" && name != "courtbrick" && name != "plazabrick" && name != "paver" && name != "hallbrick") continue; double carry = 0;
         for (auto& t : W.laid(name)) {
             carry += length(cross(t.b - t.a, t.c - t.a)) * .5f * (name == "lawn" ? 5.f : soft ? 3.f : .10f);
             for (; carry >= 1; carry--) {
