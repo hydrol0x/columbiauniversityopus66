@@ -71,6 +71,14 @@ Waves, curls and heads seen from the side keep their old way, to the byte: blind
 
 Blind, twelve heads not tuned on, two viewers: temples 10 to 2, from behind 9 to 0 and 3 the same; four of four control pairs seen as the same. Files 3.5 KB larger on average, corners unchanged.
 
+## Beards from 4 m on, and short curly ones
+
+- **Black clumps from 4 to 8 m** (middle version, and nearer for everybody but the three nearest). One card stood for some forty short hairs and covered all the skin they leave free. Cards for hairs under 2.4 cm now carry how much they cover (`Free::deep`, `headgrow.cpp`), and `strand.frag` lets the skin through. In the light copy the number travels in the byte that says shell or card: older readers take all of them for cards. Light copies made before keep their clumps until they are made anew.
+- **Gone from 8 m on** (far version): every grown beard on a head with hair, and on a bald one. `farRow` in `ownhead.cpp` sent beards to a second picture that is only there when hair and beard do not share the picture of strands; each corner says itself which it is (`more`).
+- **Short curly beards** (hair of coils, locs or braids, and less than 4 cm below the chin) were cords of up to 3 cm. The mass is now in the skin's picture, small dark curls over a grained ground; on it stand single hairs, each a little hook of a millimetre, and off the chin a few cards of curls. Tuned on one man alone (Hair Style 28), for there is no second one with coils and a beard among the 163; tried by force on four others. Longer ones stay strands: as curls they were bits in the air.
+
+Blind, ten bearded people at 2, 4, 6 and 10 m, two viewers: like the photograph 20 to 0, like a real beard 20 to 0, the same man's beard over all distances 20 to 0; four of four control pairs the same. Still wrong: the tip of a long grey beard is dark from 4 m on, a short beard is a little darker at 4 m than at 2, cheeks and jaw have less stubble than the photograph.
+
 ## Length, and hair from 4 m on
 
 - **The middle version** (from 4 m on, and in a browser for everybody but the three nearest): the straight line between two corners of a lock cut through the skull by up to 5 mm, and hair combed flat was bald there. Corners on the skull are lifted by what the line sinks (`headgrow.cpp`). A group ends where its long strands end (the lowest sixth), not at their middle.
