@@ -122,3 +122,26 @@ What to learn from it: **finer and calmer wins every time** (five wisps, nine, f
 - **The knot** was a ring with a hole: its strands ended before the middle. Now they wind into it (`grow.cpp`; heads have to be made anew for that).
 - **Open: long hair over the shoulders** runs outward almost flat and turns down at a corner, below which it hangs clear of the back, worst over the winter jacket. Smoothing what clothes push out gave a bump. The upper back needs more corners there and a curve of its own.
 
+## Length, width and which side of the shoulder (29 December, late)
+
+Measured against the photograph. Half of the width at the height of the mouth, left and right, in metres, where the outermost strands (95 of 100) lie:
+
+| | photograph | before | now |
+|---|---|---|---|
+| Sx 15, grey mane | .202 .171 | .172 .148 | .186 .162 |
+| Hair Style x Sex 57, blue | .130 .132 | .116 .117 | .125 .128 |
+| HS 00, long black | .150 .101 | .133 .091 | .145 .098 |
+| Sx 33, long red | .164 .168 | .151 .147 | .165 .160 |
+| Sx 30, long fair | .118 .160 | .108 .141 | .118 .155 |
+
+Every long-haired head had lost 6 to 14 %. Where hair ends under the chin, read off a grid, in distances from the eyes to the chin (57: in widths of the face, it is seen from below): Sx 15 1.85 in the photograph, 1.55 before, 1.67 now; 57 1.86, 1.26, 1.70; HS 00 1.5, 1.5, 1.5. Only these three photographs show the whole hair.
+
+- **A face that looks up** (57, the camera 48 degrees below it): the outline over its brow is the crown behind it, and was taken for a quiff in front, which fell over the forehead as a fringe. From 18 degrees on the front is taken thinner (`below` in `hair.cpp`), and from 24 on, if the forehead is bare in the picture, no strand comes onto it (`May::brow`). Of my photographs only this one is seen so.
+- **Before or behind the shoulder**: all locks at the side fell behind. Now the maker looks whether the photograph shows hair or cloth before each shoulder; where a fifth to a half of the place is hair and more, the locks at the side go ahead, those farther back only onto the shoulder (all of them ahead bared the neck from the side).
+- **Length**: the page takes the lowest 2.5 % of the hair as strays and not 6 (on a broad mane that was several centimetres). The drop is counted from the chin itself, and more strands reach the end.
+- **Width**: the outer strands move to the outline that was measured.
+
+Blind, eight long-haired people, likeness, two viewers, four control pairs all called the same: **more like the photograph 16 to 0, length 9 to 0 (7 same), width and fullness 16 to 0, over the shoulders 16 to 0, faults 5 to 5 (6 same)**. The faults were the bare neck from the side and a long strand over the arm; both were mended after that and seen by me alone. Eleven short-haired heads come out the same to the byte.
+
+What is least like the photographs now, by both viewers: on the breast hair breaks up into single strings with the shirt between them, where photographs have a closed soft mass; large soft waves and curled ends are missing; length in part.
+
