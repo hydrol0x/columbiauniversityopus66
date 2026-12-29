@@ -172,6 +172,7 @@ int walkSign(vec2 c, vec2 d) { int l = lightNear(c); return l < 0 ? 2 : walkAt(l
 namespace { void fields(kept::File& f, Way& y) { auto& [p, d, z, sx, sy, v, bend, stop, turn, bus, buses, broad, bike] = y; f(p, d, z, sx, sy, v, bend, stop, turn, bus, buses, broad, bike); } }
 void keepsTraffic(kept::File& f) { f(ways, cars, lights, shift, zebra, T, joins); }
 void trafficStep(World& w, float dt, vec3 eye, bool walker) { if (cars.empty()) return; if (!found) find(w); dt = std::min(dt, .1f); const int n = dt > .035f ? 2 : 1; for (int k = 0; k < n; k++) step(dt / n, walker ? &eye : nullptr); write(w); }
+void trafficRest(World& w) { if (!cars.empty() && found) write(w); }      // while the game is held: nobody has come any way since the last picture, or the smoothing of pictures (taa.frag) would look for a standing car where it was before its last step
 void trafficAgain(World& w) { if (cars.empty()) return; if (!found) find(w); static std::vector<Car> first; static double t0 = 0; if (first.empty()) first = cars, t0 = T; else cars = first, T = t0; write(w); }
 const std::vector<Moving>& trafficNow() {
     static std::vector<Moving> still; if (shown.empty() && still.empty()) for (auto& c : cars) if (!c.gone) { const Kind& K = KIND_OF[c.kind]; const Way& y = ways[size_t(c.way)]; const size_t j = size_t(clampf(c.s, 0, y.len())); still.push_back({{c.p.x, c.p.y, y.z[j]}, c.d, c.v, K.hl, K.hw, c.kind, c.brake, int(&c - cars.data())}); }
