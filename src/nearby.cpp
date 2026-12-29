@@ -89,7 +89,7 @@ static std::map<std::pair<int, int>, std::pair<std::string, float>> gThings;    
 static size_t gDate = 0, gDates = 0; static std::vector<std::string>* gDry = nullptr;      // only what would be waited for is asked, and nothing brought (gateLists)
 static void needed(int s, size_t k) { if (gDry) { gDry->push_back(Near::name(s, k)); return; } static const char* to = getenv("NEARLIST"); static FILE* f = to ? fopen(to, "w") : nullptr; if (f) fprintf(f, "%s\n", Near::name(s, k).c_str()), fflush(f); }
 // A version has come or gone: its model shows another one, and so does the one that this stands in for
-void Renderer::shown(size_t k) { showThing(nearby, pg, thingAt, seats, k); for (int q : {nearby.leads[k], nearby.treeOf[k]}) if (q >= 0) showThing(nearby, pg, thingAt, seats, size_t(q)); }
+void Renderer::shown(size_t k) { versionsCame(); showThing(nearby, pg, thingAt, seats, k); for (int q : {nearby.leads[k], nearby.treeOf[k]}) if (q >= 0) showThing(nearby, pg, thingAt, seats, size_t(q)); }
 void Renderer::letGo(int s, size_t k) {
     auto& N = nearby; if (!N.have[s][k]) return; N.have[s][k] = 0; if (s) stock->drop(thingAt[k]); else { for (auto& q : squareAt[k]) squares->drop(q); squareAt[k].clear(); } if (!s) showCell(N, cells, size_t(N.square[k].cell)); else shown(size_t(N.thing[k].k)); }
 // The first picture waits for what stands before the eye, and for what is so near that its shadow falls there; the rest comes in the seconds after it, before anybody has turned round

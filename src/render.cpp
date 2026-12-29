@@ -501,12 +501,12 @@ void Renderer::group(size_t k) {
 }
 // More copies of a model come in: those that are there and the new ones both lie in order, so they are put into one row without sorting. false: the time is up, the next picture goes on; until the row is whole the old one stays as it was
 bool Renderer::takeIn(size_t k, const Inst* add, size_t n, double until) {
-    auto& P = world->protos[k]; auto& I = world->inst[k]; auto& C = coming; if (C.k != k || C.had != I.size()) { C = {}; C.k = k; C.had = I.size(); C.to.reserve(C.had + n); }
-    auto key = [&](size_t j, size_t end, const Inst* of) { return j < end ? squareOf(P, of[j]) : ~0ull; }; uint64_t x = key(C.a, C.had, I.data()), y = key(C.b, n, add);
+    auto& P = world->protos[k]; auto& I = world->inst[k]; auto& C = coming; const Inst* const old = asWas(k) /* the day is worked out anew for all of them */; if (C.k != k || C.had != I.size()) { C = {}; C.k = k; C.had = I.size(); C.to.reserve(C.had + n); }
+    auto key = [&](size_t j, size_t end, const Inst* of) { return j < end ? squareOf(P, of[j]) : ~0ull; }; uint64_t x = key(C.a, C.had, old), y = key(C.b, n, add);
     while (C.a < C.had || C.b < n) {
         if ((C.a + C.b) % 512 == 511 && nowSeconds() > until) { return false; }
-        const bool mine = x <= y; const uint64_t q = mine ? x : y; if (C.last != ~0ull && q < C.last) { C = {}; I.insert(I.end(), add, add + n); group(k); return true; }      // they do not lie in order
-        C.to.push_back(mine ? I[C.a] : add[C.b]); addTo(C.r, k, C.to.back(), uint32_t(C.to.size() - 1), q != C.last); C.last = q; if (mine) x = key(++C.a, C.had, I.data()); else y = key(++C.b, n, add); }
+        const bool mine = x <= y; const uint64_t q = mine ? x : y; if (C.last != ~0ull && q < C.last) { C = {}; if (old != I.data()) std::copy(old, old + I.size(), I.begin()); I.insert(I.end(), add, add + n); group(k); return true; }      // they do not lie in order
+        C.to.push_back(mine ? old[C.a] : add[C.b]); addTo(C.r, k, C.to.back(), uint32_t(C.to.size() - 1), q != C.last); C.last = q; if (mine) x = key(++C.a, C.had, old); else y = key(++C.b, n, add); }
     I.swap(C.to); pg[k].r.swap(C.r); C = {}; grouping(k); return true;
 }
 // A model's copies lie in new squares

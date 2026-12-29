@@ -89,6 +89,9 @@ void Renderer::setDay(float day) {
     for (size_t k = 0; k < W.protos.size(); k++) dayOf(k);
     shades(day); layLitter(day);
 }
+static std::map<size_t, std::vector<Inst>> gAsSet;      // the flowers (src/flora.cpp) as they were set, square by square
+// The copies of a model as they were set, where the day works on them; else as they are
+const Inst* Renderer::asWas(size_t k) const { const auto& I = world->inst[k]; const auto it = gAsSet.find(k); return it != gAsSet.end() && it->second.size() == I.size() ? it->second.data() : I.data(); }
 // What the day that is shown makes of one model
 void Renderer::dayOf(size_t k) {
     askAnew(k); const float day = dayShown; auto& W = *world; const bool summer = day > 125 && day < 310; {
@@ -98,7 +101,7 @@ void Renderer::dayOf(size_t k) {
             auto& i = W.inst[k][r.first + q]; const float v = 222 + 33 * i.seed, g = smoothstep(98, 116, day) * (1 - smoothstep(286, 312, day)), a = smoothstep(286, 312, day) * (1 - smoothstep(322, 345, day)), o = std::max(0.f, 1 - g - a); const vec3 c = vec3{.44f, .72f, .40f} * g + vec3{.66f, .36f, .42f} * a + vec3{1, 1, 1} * o; i.c[0] = uint8_t(v * c.x); i.c[1] = uint8_t(v * c.y); i.c[2] = uint8_t(v * c.z);
         }
         if (is("flora_")) {      // src/flora.cpp keeps its own calendar; every day is worked out anew from the plant as it was set
-            static std::map<std::string, std::vector<Inst>> asSet; auto& O = asSet[n]; auto& I = W.inst[k]; if (O.size() != I.size()) O = I; bool any = false;
+            auto& O = gAsSet[k]; auto& I = W.inst[k]; if (O.size() != I.size()) O = I; bool any = false;
             for (auto& r : pg[k].r) { std::vector<Inst> no; uint32_t c = 0; for (uint32_t q = 0; q < r.count; q++) { Inst i = O[r.first + q]; if (floraOn(n, day, i)) I[r.first + c++] = i; else no.push_back(i); } r.on = c; any |= c > 0; for (auto& i : no) I[r.first + c++] = i; }
             live[k] = any; return; }
         if (is("shrub_")) { const bool warm = day > 112 && day < 322; for (auto& r : pg[k].r) { auto b = W.inst[k].begin() + r.first; r.on = warm ? uint32_t(std::stable_partition(b, b + r.count, [](const Inst& i) { return i.ex[3] != COLD_ONLY; }) - b) : r.count; } return; }
