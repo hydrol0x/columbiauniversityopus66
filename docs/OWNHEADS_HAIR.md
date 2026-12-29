@@ -44,3 +44,8 @@ On `claude/own-heads-hair`; how strands work stands in [OWNHEADS.md](OWNHEADS.md
 Long black hair (Hair Style 00), all hair above the brows against the forehead, light undone, cloud, middle value: whole .024, without the sky's fill .014, **without the sky's sheen .003**, without the sun .024. So the sheen was the veil. On hair darker than .06 (and not deeply dyed) it is now a narrow band across the strands (`exp(-18 lie^2)`, a quarter of it elsewhere) and dies on the way in (`skinlight.glsl`): .010; the photograph has .014. In the long shadow .035 -> .023, in the noon sun .128 -> .096 (the forehead is in the shade there). Brown, gold, red, silver and dyed hair change by less than a tenth, black curls .006 -> .003.
 
 Strands that cross a bare forehead from temple to temple, and strands that stand off alone in an arch over the crown, are dropped (`grow.cpp`).
+
+## Hair from 4 m on
+
+- **The middle version** (from 4 m on, and in a browser for everybody but the three nearest): the straight line between two corners of a lock cut through the skull by up to 5 mm, and hair combed flat was bald there. Corners on the skull are lifted by what the line sinks (`headgrow.cpp`). A group ends where its long strands end (the lowest sixth), not at their middle.
+- **The far version** (from 8 m on) ran out into a haze at the collar, for its few broad sheets were cut to the very tips of the strands' picture. They now end higher up in it (.44 to .68, each at a place of its own) and widen towards the ends, waved hair by .8, instead of tapering. Corners the same.
