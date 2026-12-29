@@ -163,3 +163,15 @@ Blind, eight long-haired people, front, back and side at 1.5 to 1.7 m, photograp
 Without broader strips at the back the shirt came through below the nape; fanned out more than 2.6 times nothing more was won.
 
 Named worst now: ends like the teeth of a comb with a dotted fringe (straight dark hair most); wavy hair like ropes or noodles; the kink at the shoulder with a front and a back curtain and bare neck between.
+
+## Whorl, undergrowth, hair that falls to one side (29 December, night)
+
+- **The whorl winds.** All short hair ran straight out of one point: a wheel with scalp for a hub. Now the growth turns by up to 70 degrees at the whorl and less with every centimetre (`growFrom` in `hair.cpp`), and the short hairs that lie across it turn with it (`grow.cpp`).
+- **Undergrowth lies under.** The short dark tufts that close gaps guessed their height from the nearest roots; beside the whorl of long hair there are none, and they lay on top as a dark, matted patch. They stay under the lowest lock that passes (`beneath` in `headgrow.cpp`; stored heads have it too).
+- Where long hair runs apart strands are filled in on wavy hair too, and sooner (13 of a place, was 7).
+- **Hair that falls down one side and leaves the picture there** (at least 9 cm wide all the way) is long behind as well. It was cut to a bob, by a rule against scarves. Five of 187 heads change by it. One of them wears a tail over the shoulder and now has it open: long at least, not right yet.
+- **Loose bits below the nape**: a short strand that dives into the neck of a shirt or a collar ends there (`ownwear.cpp`).
+
+Blind, ten heads, two viewers, new : old : same: crown 18 : 2 : 0, length and shape against the photograph 5 : 0 : 15, faults 20 : 0 : 0; all four control pairs called the same (one of twelve answers strayed). The loose bits were mended after that and seen by the maker only. All 163 heads made anew within the limits.
+
+**Tried on the ends and lost**, so not taken: strips broad to the end, without dots (0 : 16; fine points win even where they are dotted); each strip of a lock with a length of its own and strands no finer than a drawn pixel (5 : 9, coverage 1 : 12). What dots there are come from drawing at 0.7 of the size and gathering the rest over several frames: at full size they are nearly gone.
