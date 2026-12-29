@@ -82,13 +82,15 @@ bool has(int k) { return k >= 0 && k < PLACES && O.place[k].file && !O.place[k].
 bool ready(int k) { return has(k) && O.place[k].b[0].on; }
 
 const vec3* tones(int k) { return has(k) && O.place[k].read ? (const vec3*)O.place[k].said.tone : nullptr; }
-static const float LIGHTER[8] = {1.48f, 1.75f, 1.55f, 1.34f, 1.16f, 1.75f, 1.22f, 1.15f}; /* how much lighter than the cheek these arms then stood there under a covered sky, measured in the engine at 3.2 m on heads with known tones; a tenth is left */
+static const float LIGHTER[8] = {1.48f, 1.42f, 1.55f, 1.34f, 1.16f, 1.75f, 1.22f, 1.15f}; /* how much lighter than the cheek these arms then stood there under a covered sky, measured in the engine at 3.2 m on heads with known tones; a tenth is left */
 // Arms and hands in the pictures of the eight bodies, linear light, measured where the light of the page and of the campus agrees: the tone that is wanted, divided by this, is what the picture is multiplied by
 vec3 arms(int build, vec3 t) { static const vec3 ARM[8] = {{.558f, .314f, .209f}, {.178f, .105f, .068f}, {.434f, .266f, .188f}, {.456f, .283f, .205f}, {.138f, .082f, .056f}, {.156f, .084f, .054f}, {.366f, .223f, .159f}, {.423f, .266f, .198f}}; const vec3 a = ARM[build & 7] * LIGHTER[build & 7]; return {t.x / a.x, t.y / a.y, t.z / a.z}; }
 // A covered sky shows an upright cheek darker than a photograph does, as the exposure goes by the lit ground: so heads of their own and their arms get so much more under a covered sky, by the strength of the sun
 float lift(float sun) { return mixf(1.25f, 1, smoothstep(2, 14, sun)); }
 vec3 inSun(vec3 tone) { const head::V3 f = head::inSun({tone.x, tone.y, tone.z}); return {f.x, f.y, f.z}; }      // on places that face the sun the colours of the photograph are turned back a second time (head::inSun)
-float limbs(int build, float sun, vec3 tone) { const vec3 f = inSun(tone); return lift(sun) * mixf(1, std::pow(f.x * .3f + f.y * .6f + f.z * .1f, .7f), smoothstep(2, 14, sun)) * std::pow(LIGHTER[build & 7], .5f * smoothstep(2, 14, sun)); }      // the light of arms and hands: one number for both sides of them; in the sun half of that difference is gone
+float limbs(int build, float sun) { (void)build; return lift(sun); }
+// Arms and hands get in the sun what the face gets there (uSunlit in face.frag), place by place: three factors of 0 to 1.2 in one number, for which there is room beside the colour of the hair
+float limbsLit(float sun, vec3 tone) { const vec3 f = inSun(tone); const float s = smoothstep(2, 14, sun); const auto part = [&](float x) { return std::floor(clampf(mixf(1, x, s) / 1.2f, 0, 1) * 255 + .5f); }; return -(1 + part(f.x) + 256 * part(f.y) + 65536 * std::min(part(f.z), 254.f)); }
 void wait() {
 #ifndef __EMSCRIPTEN__
     std::unique_lock<std::mutex> l(gWork.m); gWork.gone.wait(l, [] { return gWork.job.empty() && !gWork.busy; });

@@ -65,3 +65,10 @@
 - **Long loose hair was taken for tied** (l04: length read rightly, then "tied .81"): hair that ends below 1.475 m on both sides is not tied (`loose` in hair_tied.cpp). Of all others the lowest with tied hair ends at 1.50 and 1.53 (e09).
 - **Black beards** (grow_beard.cpp) take their hue and darkness as the hair does. The gain is small: t33's beard was black in the file already (.014 .011 .009); what looks grey on beards that hang is the gleam on straight strands, not their colour. Beards of people with coils should be coils there.
 - **Dark hair against the forehead** (finished pictures, light undone, middle value): photograph .009, door .019 (t28); .034 and .094 (hair00). Whether that is the door's light or the strands' own waits for the same measure on the campus.
+
+## 29 December: the body's skin is the face's skin
+
+- **What was wrong:** arms under a photo head went through the shader of the bodies' own skin, which adds blood and up to 28 % more colour; in the sun the face has a factor for each place, the arms had one number for all; TONE is a little less red than the cheeks; at the door the arms lacked the number for each body.
+- **Measured** on 12 made-up people from very fair to very dark, forearm against cheeks and brow in finished pictures, difference in Lab, before | after, mean (worst): sun 10.8 (16.1) | 4.4 (8.4), cloud 5.1 (12.4) | 2.1 (3.8), lobby of Butler under cloud 4.9 (8.6) | 3.5 (5.5) of which colour alone 3.5 | 1.6, the page's preview 11.1 (15.1) | 2.5 (3.9). What is left in the sun and in rooms is mostly brightness: an arm hangs otherwise in the light than a face.
+- Files of heads that exist are not touched; the engine's part helps them too (cloud 5.1 | 3.5), the measured tone only new ones.
+- **To take such pictures without a graphics card:** `BARE=1 NOOPEN=1 xvfb-run -a build/morningside --shots LIST OUT` with `person X Y YAW wait 0.2 summer2` and `own FILE` (4 minutes for 12 views); rooms with `--inside butler`. Compare two states from one folder: a second checkout does not find the baked light of rooms.

@@ -112,7 +112,7 @@ Shown in pairs to somebody who did not know which is which (28 December, eight h
 
 **Width**: a head keeps its own measures on a wide or narrow body (`Renderer::sendPeople`); its place goes with the body.
 
-**Arms and hands** take the tone of the face: `PersonDraw::skin` = wanted tone / tone of the arms in the body's picture (linear light): `own::arms()`, table in `src/ownhead.cpp`.
+**Arms and hands** take the tone of the face: `PersonDraw::skin` = wanted tone / tone of the arms in the body's picture (linear light): `own::arms()`, table in `src/ownhead.cpp`. The tone is the last of TONE: the maker measures it from the finished skin picture on cheeks and brow (`bodyTone` in `tools/ownhead/src/api.cpp`). In `person.frag` such arms (`vT.w` below 0) get none of the blood and colour that is added to the bodies' own skin, and in the sun, place by place, the factors of the face (`own::limbsLit`). The door has the same (`doorbody.frag`, `LIGHTER` in `look.js`).
 
 **Marks in the third target** (`o2.b`): 102.25 a strand near by whose way stands in the roughness (.36 + .32 x angle / 180 degrees, about the slope, from the axis that `strand.frag` builds), 102.375 the same where it covers the pixel in part; for `light.frag` both are 102, hair.
 
