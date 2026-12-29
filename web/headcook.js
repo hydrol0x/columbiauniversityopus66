@@ -2,11 +2,11 @@
 import { file as here } from './config.js';
 export const MEAN = 'ownhead/face.bin';      // side A's mean head, put there by tools/web_build.sh
 let shared = null;
-export function cooker() {      // -> { cook(file, { place, turn, near, bc, most }) -> Promise of an ArrayBuffer (turn, near, error, Cooked), share() -> Promise of the mean head }
+export function cooker() {      // -> { cook(file, { place, turn, near, bc, most }) -> Promise of an ArrayBuffer (turn, near, error, Cooked), share() -> Promise of the mean head, lite(file) -> Promise of the light copy of a whole head for whoever is some metres off, Uint8Array }
   if (shared) return shared; const w = new Worker(new URL('./headworker.js', import.meta.url), { type: 'module' }), wait = new Map(); let id = 0; w.postMessage({ mean: here(MEAN) });
   w.onmessage = ({ data: m }) => { if (m.id === -1) { console.warn('heads:', m.error); return; } const q = wait.get(m.id); wait.delete(m.id); if (!q) return; if (m.error) q[1](new Error(m.error)); else q[0](m.buffer || m.mean); }; w.onerror = e => { console.warn('heads:', e.message); for (const q of wait.values()) q[1](new Error('the worker for heads stopped')); wait.clear(); shared = null; };
   const ask = (m, give) => new Promise((yes, no) => { wait.set(++id, [yes, no]); w.postMessage({ ...m, id }, give); }); let mean = null;
-  return shared = { cook: (file, how = {}) => { const f = file instanceof ArrayBuffer ? file.slice(0) : new Uint8Array(file).slice().buffer; return ask({ place: 0, turn: 0, near: true, bc: false, most: 1024, ...how, file: f }, [f]); }, share: () => mean ||= ask({ share: true }).catch(e => { mean = null; throw e; }) };
+  return shared = { cook: (file, how = {}) => { const f = file instanceof ArrayBuffer ? file.slice(0) : new Uint8Array(file).slice().buffer; return ask({ place: 0, turn: 0, near: true, bc: false, most: 1024, ...how, file: f }, [f]); }, lite: file => { const f = new Uint8Array(file).slice().buffer; return ask({ lite: true, file: f }, [f]).then(b => new Uint8Array(b)); }, share: () => mean ||= ask({ share: true }).catch(e => { mean = null; throw e; }) };
 }
 export const headBytes = b => { const u = b instanceof Uint8Array ? b : b instanceof ArrayBuffer ? new Uint8Array(b) : null; return u && u[0] === 72 && u[1] === 69 && u[2] === 65 && u[3] === 68 && u[4] === 2 ? { head: u } : null; };      // a file "HEAD" 2, and not a "FACE" 1
 export function headCook(Module) {

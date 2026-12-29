@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { RegExpMatcher, englishDataset, englishRecommendedTransformers } from "obscenity";
 import { judge } from "./words.js";
 import schools from "../../web/schools.json";
-import { HEAD_MOST, checkHead } from "./head.js";
+import { HEAD_MOST, LITE_MOST, checkHead, checkLite } from "./head.js";
 
 // Thrown with a status and words for the player; becomes {"error": words}.
 export class Refusal extends Error { constructor(status, words, headers) { super(words); this.status = status; this.headers = headers; } }
@@ -81,7 +81,7 @@ export function checkLook(look) {
 
 // ---- faces ----
 
-export { HEAD_MOST };
+export { HEAD_MOST, LITE_MOST };
 export const FACE_MOST = 160 * 1024;
 const SCAN = Buffer.from([0xff, 0xda]), SHAPE = 48 * 48 * 3, HEAD = 12, FACE_WORDS = "That picture could not be used. Please try another one.";
 
@@ -110,7 +110,13 @@ export function checkFace(text, body) {
     let b = Buffer.from(text, "base64"); const kind = b.toString("latin1", 0, 5);
     if (b.length > (kind === "HEAD\x02" ? HEAD_MOST : FACE_MOST)) refuse("That picture is too large.");
     if (kind === "HEAD\x02") try { b = checkHead(b); } catch { refuse(FACE_WORDS); } else if (checkOld(b) !== body) refuse("That picture was made for another figure. Please take it again.");
-    return { hash: createHash("sha1").update(b).digest("hex").slice(0, 16), data: new Uint8Array(b).buffer };
+    return named(b);
+}
+const named = b => ({ hash: createHash("sha1").update(b).digest("hex").slice(0, 16), data: new Uint8Array(b).buffer });
+// The light copy that came with a whole head -> the same, or null: nobody is turned away for it, the whole head does its work
+export function liteOf(text, face) {
+    if (!face || !isHead(face.data) || typeof text !== "string" || text.length > Math.ceil(LITE_MOST / 3) * 4 || !/^[A-Za-z0-9+/]+={0,2}$/.test(text)) return null;
+    try { return named(checkLite(Buffer.from(text, "base64"))); } catch { return null; }
 }
 function checkOld(b) {
     if (b.length < HEAD + SHAPE + 20 || b.toString("latin1", 0, 4) !== "FACE" || b[4] !== 1 || b[6] || b[7]) refuse(FACE_WORDS);
@@ -156,18 +162,25 @@ export function withoutMove(b, i) {
 
 // What "Test this device" of the page sends when the player presses "Send result". It must be exactly this and nothing else: a longer list would be the way in which something about the person creeps in one day.
 // v 2 says for each place also what the page and the card worked there, how much was drawn, and how it went with nothing left out; pages from before send v 1.
-export const RESULT_MOST = 2048, PLACES = ["way", "avery", "low", "lawn", "broadway"], HEADS = ["heads0", "heads8", "heads20"] /* behind the way: twenty people of whom so many wear heads of their own; all three or none, only in v 2 */;
+// v 3 says beside all of v 2 how the start went, what each pass of a picture costs, how much memory was asked for and what this browser can do; null where it is not known.
+export const RESULT_MOST = 4096, PLACES = ["way", "avery", "low", "lawn", "broadway"], HEADS = ["heads0", "heads8", "heads20"] /* behind the way: twenty people of whom so many wear heads of their own; all three or none, only in v 2 */;
 const BROWSER = /^(Chrome|Edge|Firefox|Safari|Opera|Samsung Internet|Other) \d{1,3} on (Windows|macOS|Linux|ChromeOS|Android|iPhone|iPad|other)$/;
+const START = { index: 1, net: 1, programs: 1, enter: 1, seen: 1, all: 1, world: 1, grass: 1, skyline: 1, long: 0, fetched: 1, kept: 1, cores: 0 }, MEMORY = ["heap", "used", "buffers", "textures", "most", "grows"], CAN = ["half", "etc", "astc", "bc", "multi", "clock"], WAYS = 15;
 export function checkResult(b) {
     const words = "This result could not be read. Please test again.", no = () => refuse(words), only = (o, keys) => o !== null && typeof o === "object" && !Array.isArray(o) && Object.keys(o).length === keys.length && keys.every(k => Object.hasOwn(o, k)) || no();
     const num = (v, lo, hi, places) => typeof v === "number" && v >= lo && v <= hi ? +v.toFixed(places) : no(), whole = (v, lo, hi) => Number.isInteger(v) ? num(v, lo, hi, 0) : no(), row = (a, n, f) => Array.isArray(a) && a.length === n ? a.map(f) : no();
-    only(b, ["v", "gpu", "screen", "browser", "tier", "drawn", "lines", "left", "places", "load", "mb", "kept", "trial", ...b?.v === 2 ? ["full", "few"] : []]); const more = b.v === 2; if (b.v !== 1 && !more) no(); const heads = more && b.places !== null && typeof b.places === "object" && HEADS.some(p => Object.hasOwn(b.places, p)) ? HEADS : []; only(b.places, [...PLACES, ...heads]); if (more) only(b.full, PLACES.slice(1));
+    only(b, ["v", "gpu", "screen", "browser", "tier", "drawn", "lines", "left", "places", "load", "mb", "kept", "trial", ...b?.v === 2 || b?.v === 3 ? ["full", "few"] : [], ...b?.v === 3 ? ["start", "cost", "memory", "can", "beat", "phone", "even", "hour", "loops"] : []]); const most = b.v === 3, more = b.v === 2 || most; if (b.v !== 1 && !more) no(); const heads = more && b.places !== null && typeof b.places === "object" && HEADS.some(p => Object.hasOwn(b.places, p)) ? HEADS : []; only(b.places, [...PLACES, ...heads]); if (more) only(b.full, PLACES.slice(1)); if (most) { if (b.start !== null) only(b.start, Object.keys(START)); if (b.cost !== null) only(b.cost, PLACES.slice(1)); only(b.memory, MEMORY); only(b.can, [...CAN, "corner", "size", "layers"]); }
     const ms = v => num(v, 0, 60000, 1), maybe = v => v === null ? null : ms(v), AT = [maybe, v => num(v, 0, 1, 2), v => whole(v, 0, 3), v => whole(v, 1, 240), v => whole(v, 0, 1e6), v => whole(v, 0, 1e6)];      // the card (null: the browser has no clock for it), share of the lines, work left out, pictures a second aimed at, draws, thousand triangles
     if (typeof b.gpu !== "string" || !/^[\x20-\x7e]{1,160}$/.test(b.gpu) || typeof b.browser !== "string" || !BROWSER.test(b.browser) || typeof b.kept !== "boolean") no();
     return {
         v: b.v, gpu: b.gpu, screen: row(b.screen, 3, (v, i) => i < 2 ? whole(v, 100, 20000) : num(v, .25, 10, 2)), browser: b.browser, tier: whole(b.tier, 0, 2), drawn: row(b.drawn, 2, v => whole(v, 16, 20000)),
         lines: num(b.lines, 0, 1, 2), left: whole(b.left, 0, 7), places: Object.fromEntries([...PLACES, ...heads].map(p => [p, more && !heads.includes(p) ? row(b.places[p], 11, (v, i) => i < 5 ? ms(v) : AT[i - 5](v)) : row(b.places[p], 4, ms)])), load: num(b.load, 0, 7200, 1), mb: num(b.mb, 0, 4000, 1), kept: b.kept, trial: b.trial === null ? null : row(b.trial, 3, v => num(v, 0, 1e6, 1)),
         ...more ? { full: Object.fromEntries(PLACES.slice(1).map(p => [p, row(b.full[p], 6, (v, i) => i < 3 ? ms(v) : i === 3 ? maybe(v) : whole(v, 0, 1e6))])), few: b.few === null ? null : row(b.few, 2, (v, i) => i ? ms(v) : PLACES.indexOf(v) > 0 ? v : no()) } : {},
+        ...most ? {
+            start: b.start === null ? null : Object.fromEntries(Object.entries(START).map(([k, places]) => [k, b.start[k] === null ? null : num(b.start[k], 0, k === "long" ? 600000 : k === "cores" ? 1024 : 7200, places)])),
+            cost: b.cost === null ? null : Object.fromEntries(PLACES.slice(1).map(p => [p, row(b.cost[p], WAYS, maybe)])), memory: Object.fromEntries(MEMORY.map(k => [k, b.memory[k] === null ? null : num(b.memory[k], 0, 65536, 0)])),
+            can: { ...Object.fromEntries(CAN.map(k => [k, typeof b.can[k] === "boolean" ? b.can[k] : no()])), corner: whole(b.can.corner, 0, 2), size: whole(b.can.size, 1024, 65536), layers: whole(b.can.layers, 256, 65536) }, beat: whole(b.beat, 1, 1000), phone: b.phone === null ? null : whole(b.phone, 0, 3), even: num(b.even, 0, 1, 2), hour: b.hour === null ? null : row(b.hour, 2, (v, k) => k ? num(v, 0, 60000, 1) : whole(v, 0, 3)), loops: b.loops === null ? null : whole(b.loops, 0, 1),
+        } : {},
     };
 }
 

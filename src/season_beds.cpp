@@ -42,7 +42,7 @@ void seasonBeds(World& w) {
     // the two strips on either side of the walk, clear of the kerbs and of the bark round the trunks; the drifts have holes in them and periwinkle runs along their edge
     Rng g(841); auto put = [&](const char* n, float x, float y, float s, float free) { for (auto& t : w.trees) if (std::fabs(t.p.x - x) < free && std::fabs(t.p.y - y) < free) return; w.put(n, {x, y, w.groundZ(x, y) + .01f}, g.f() * 6.283f, 0, 0, {}, s, g.f()); };
     for (float x0 : {-112.4f, 48.1f}) for (float y0 : {-114.4f, -100.9f}) for (float x = x0; x < x0 + 64.3f; x += .52f) for (float y = y0; y < y0 + 5.8f; y += .52f) {
-        const float px = x + g.range(-.2f, .2f), py = y + g.range(-.2f, .2f), drift = noise2(px * .45f + 7, py * .60f + y0), road = std::fabs(py + 104.75f); const bool edge = road < 4.3f || road > 8.9f;
+        g = rngAt(841, x, y); const float px = x + g.range(-.2f, .2f), py = y + g.range(-.2f, .2f), drift = noise2(px * .45f + 7, py * .60f + y0), road = std::fabs(py + 104.75f); const bool edge = road < 4.3f || road > 8.9f;
         if (!edge && drift > .24f) put(g.f() < .5f ? "spring_narcissus0" : "spring_narcissus1", px, py, g.range(.9f, 1.1f), .8f); else if (g.f() < .55f) put("spring_periwinkle", px, py, g.range(.9f, 1.15f), 1.45f);
     }
     if (w.proto("leaf_azalea") >= 0) w.put("leaf_azalea", {-22.4f, 48.6f, w.groundZ(-22.4f, 48.6f)}, .7f, .18f, .32f, {}, 1.32f, .37f, leafKind("white azalea"));      // the great white dome of 29 April; the rest of the year it is the bush that stands there

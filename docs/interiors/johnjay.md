@@ -55,3 +55,15 @@ Ground-floor arches: west end x 55.1 at y -239.42 -242.60 -246.28 -249.48 -252.6
 
 ## 5 Certainty
 Documented: row of rooms, ceiling ornament, panelling, terrazzo, fireplace, motto, bust, capacity, renovation 2021. Measured: arches, doors, roof heights. Estimated: all boxes and the ceiling height. Guessed: which end the lounge is, columns, seat counts, JJ's plan.
+
+## 6 Kept from the rounds of 27 December 2026
+- Blind readers (old against new, mixed, marks out of 10 against the photographs): after round 3 4.0 to 4.6; after round 5 4.8 to 5.7, the new state better in all 14 views. Rounds 6 to 8 were made from that reader's list (chips of the floor, finer leading, coloured shields, moulded crosses, chair slats). Another reader after round 7 gave 4.75 to 5.7, again better in all 14: no gain on average over round 5. Best 6.5 (King's Table), weakest the lobby (4.5). 7 was not reached. Round 8 only dimmed the shields and was not marked.
+- Ceiling: between two crosses the ribs run straight for more than a third of the way and only then narrow to the point (EverGreene pictures 5 and 6); a coffer is a square with a notch in the middle of each side, not an octagon.
+- Wood is brown mahogany under varnish, tables and chairs one step more orange (EverGreene 1 and 4); telephones draw it redder (bwog 2025/03, "In defense of John Jay dining hall").
+- `behind()` takes the wall away behind door heads, the cause of the dark fans in the lounge.
+- Chairs: `bowChair` of in_halls.h, whose slats now turn with the rail and end inside it (before they came through as short black strokes).
+- In pictures of the lobby alone (`--inside`) black bars hang in the doorways: laths of the kit behind the joints of the entrance doors, which only the campus draws.
+- On the campus a black sheet fills the window at y -252.7 of the west wall and part of the wall beside it. It stood there with the old pack too; probably the dark sheet the shell has behind its faces, which is not cleared there. Not mended here.
+- Cost: the dining hall looking west draws 3.8 M triangles on the campus (3.7 M before; its rooms .75 M of them), over the guide of 3 M; 510 draws. The lounge .8 M, 136 draws.
+- Handed in after kit commit 2f422b14, with `k.plan.key = .35` (the new meter made the dining hall too dark at night, .7 burnt the lounge out by day): 4.8 to 5.8 (another blind reader), better in all 14; best 6.5 (tables, axis, King's Table). Sheet: docs/img/rooms/johnjay_final.jpg.
+- Wood after the second look: amber brown, not red (EverGreene 4 beside our picture): panels {116,62,26}, tables {198,114,44} with straight grain (a1 2), chairs {178,98,42}. Worn edges come from the kit by itself. This state and the last ones of Lerner and Uris were judged by eye only, not by a blind reader.

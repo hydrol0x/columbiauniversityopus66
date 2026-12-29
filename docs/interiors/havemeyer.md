@@ -8,6 +8,8 @@ McKim, Mead & White 1896-98; 8 storeys, 1897 (D, Columbia operations page). Engi
 - Pictures used: flickr 2985179587, 2985179757, 2985179651, 2986035104, 6232639794, 49603968743, and the round through old lecture halls on bwog. Column capitals, colours of the entrance hall and the stair to Chandler: guessed after the sister halls.
 - Second round: posters of research along the corridor to 402, sprinklers and switches; light worked out again.
 
+- **Third look, 27 December 2026 (the lift of 309)**, at the same six photographs and one on bwog (2018). Wood is dark red brown under gloss, the paddles a little lighter; many paddles stand turned up beside their seats, above all in the gallery. Slates grey green and full of quick writing (ours cannot be read, on purpose), table top black, blinds nearly black, walls and ceiling clean cream, floor even cream. Nine folding chairs with small desks stand before the table (Flickr 6232639794). Beside the screen are pale louvres, not dark panes. A blind reader gave the state of round 3 between 5 and 6 of 10 (before 4 to 5): wood too pale and matt, floor before the table too white, writing too small. Corridor and entrance: no photograph found, only baked anew.
+
 ## 1. Floors
 Rooms are numbered from the Broadway side, so the campus door is on floor 3 (rooms 3xx).
 | floor | level z | window sill..head (M, after squeeze) | note |

@@ -19,6 +19,7 @@ Plans from above of the whole campus before/after, the 24 worst junctions (all o
 - East of that stair (x 94 to 104.5, y -146 to -144.5): no band either, so that the bricks run on out of the eastern way. No film shows the ground there.
 - Lewisohn's court, the drain near (-89.7, -39.2): its north side mirrors the south side, which sept 1576 shows.
 - The areaway between Havemeyer's north wing and the ramp to Dodge (x -54.8 to -53.5): the footing of the wing below z 41.5 and the sides of the pit before the gate, plain concrete. The films show only its upper edge.
+- The southern walk of College Walk: strips every 6 m between x -42.3 and -18.1 mirror those of the eastern half (tour 1304, 1306); the double border at the western crossing (x -49 to -42.3) mirrors that at the eastern one. West of x -49 and east of 47.4 the walk has the border along the kerb, but no strips: no film shows the ground there.
 - Every place in tools/paving_kept.json with the words "not checked" stands as it was drawn by hand; nobody has compared it with a film.
 
 LATER, after the campus: city pavements (three notes).

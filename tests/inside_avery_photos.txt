@@ -1,0 +1,13 @@
+# Avery from the places of photographs (docs/interiors/avery.md, second look): draw square; v1 is cut to 5 : 4. name light x y z yaw pitch fov
+v1_across overcast 58.47 54.87 51.95 -0.6 -18.3 76.3
+v2_nave overcast 64.05 45.6 48.6 90 7 72
+v3_lamp overcast 62.6 49.0 48.2 40 6 62
+v4_ceiling overcast 63.2 52.0 48.6 60 40 78
+v5_middle overcast 61.3 44.8 48.6 -62 4 78
+v6_cases overcast 62.6 51.2 48.5 -52 -8 60
+v7_seat overcast 65.4 53.2 48.15 118 0 62
+v8_night at:1222-1900:clear 58.0 54.7 51.2 0 -9 74
+v9_sun at:0925-0930:clear 62.3 50.6 48.6 28 4 74
+l1_lobby overcast 56.5 40.8 48.6 10 3 78
+l2_stair overcast 59.4 42.2 48.6 100 14 80
+w1_wood overcast 78.0 40.2 43.6 8 -4 80

@@ -16,7 +16,7 @@ struct Stroll {
     int leg(const Who& w, double t) const;               // which one they are on at that time
     void plan(const Who& w, int no, Leg& out) const;     // finds the way: up to some milliseconds
     At at(const Leg& l, double t) const;
-    Stop stop(int id, int no) const;
+    int spot(int id, int no) const; Stop stop(int id, int no) const;
     static double begin(int id, int no);
     std::vector<std::vector<int>> spots;                 // nodes of the map, by places
 private:

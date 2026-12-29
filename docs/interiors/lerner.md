@@ -14,8 +14,15 @@ Looked at: Flickr 3164935574, 34067766043, 2250778801, 10578804165, 10578837916,
 - Roone Arledge Auditorium: stage at one end behind pale drapes, black legs, grid ceiling in black with lamps in pairs, truss with spots. Left of the house (looking to the stage) a band of glass in steel frames through which the hall is seen, under it leaves of pale wood with doorways to the light wood floor outside, over it panels. Right: a wall of pale blocks with ROONE ARLEDGE AUDITORIUM in dark letters, over it, hung forward, large panels of orange wood; two stout white columns. Balcony opposite the stage with a pale sill. Floor of pale strips, loose black chairs.
 - Cafe 212: dark ceiling with rows of light, a big blue screen by the way in, dark floor.
 - Ferris Booth Commons: the drum of glass is open through both floors, with rails of steel rods round the opening and lamps on rods.
+- Added 27 December 2026 (rounds 1 to 6): bwog 2026/10 "marry-me-ferris" (Ferris Booth Commons as it is now), 2014/09 "effects-of-razor-scootering" (rubber close by), Commons "2014 Columbia University Lerner Hall interior", Flickr 15734122487 and 15660785631 (night, steel lit violet).
+- Ferris Booth, October 2026: fields of pale terrazzo full of dark chips between bands of grey planks, every second row set off by half; stout round columns in dark blue-grey gloss paint; rafts of pale metal panels with large round lamps over the tables at the glass, black ceiling with ducts beyond; chairs of oak with bent backs; a wall of pale blocks with a white band; black posts with belts at the way in. The wood walls and the pale floor we had were wrong.
+- Rubber: nearly black, flecks of 3 to 8 mm in white and grey, polished: the glass front stands in it as a broad soft smear. Treads of the stairs black with a bright nosing, landings of perforated steel.
+- Steel at the glass mid grey, not white. Beams of smooth concrete with fine joints of the forms and tie holes. Galleries fall nearly to black on a bright day: the glass gives the light, lamps only touch the ceilings.
+- Auditorium: north wall over the glass band almost black, blocks of the south wall nearly square and of different tones, chairs black with a chrome sled frame and programmes on their seats.
+- Names on banners: only those a photograph lets one read (three); all others have forms and lines too small to read. No design is copied.
+- Lounge on the second floor: only described (navy couches, low round stools, study tables behind glass; renovation of 2018). Its colours, lamps and books, the lockers and doors of the west ends, Cafe 212 and the lobby but its doors are guesses.
 Consequence for the place of the auditorium: the glass band looks into the ramps, so it is the north wall, and the stage is in the EAST (x -80.4..-72.4), the balcony in the west; long side east to west, x -108.4..-72.4, y -234..-208.9, floor 38.0. Its doors lead to the lowest floor.
-Still guessed: heights inside the auditorium, everything about the lobby but its doors, furniture of lounge, cafe and commons, south half of the commons.
+Still guessed: heights inside the auditorium, everything about the lobby but its doors, furniture of lounge and cafe, upper floor and south half of the commons.
 
 ## 1 Floors: two blocks half a storey apart, joined by ramps
 | | East block (campus) x -69.75..-54.42 | West block (Broadway) x -118.1..-99.3 |
@@ -78,3 +85,13 @@ Also: Satow Room 29 x 49 ft (4th floor in the fact sheet, 5th in the wiki), Room
 
 ## 5 Certainty
 Documented: room sizes from the fact sheet, seats, screen, floors' names, 2023 and 2024 renovations. Measured: glass hall, ramps, levels, doors, windows. Estimated: boxes of the rooms, auditorium height. Guessed: stage end, wall colours, mailbox position, lounge layout, pavilion's place, box-office door.
+
+## 6 Kept from the nine rounds of 27 December 2026
+- Blind readers (new against old, mixed, marks out of 10 against the photographs): after round 3 4.7 to 5.5, after round 7 4.3 to 5.5 and after round 8 4.4 to 5.5; the new state better in 18, 19 and 19 of 19 views. Round 9 was not marked. The aim of 7 was not reached: best the auditorium and Ferris Booth (6 to 6.5), weakest night, landings, lounge and lobby (5).
+- `hollow()` in in_lerner.cpp takes a wall away where a slab or boards stand before it: that was the cause of the dark fans in this house.
+- The hall mirrors by a box of its own (`mirrorIn`), whose foot lies at the topmost floor: dust is drawn from 1.5 m over that foot and lay brown on every ramp before.
+- `cutaway()` takes the brick of the west wing from the topmost landing for eyes within; a hull there left a hole for eyes outside.
+- Judge the waxed floor with 28 pictures or more (`--frames 28`); with 12 its mirroring is grainy.
+- Walk: the mark of `lerner_cafe` in tests/walks.txt now stands at y -218.2, where the way really ends; 13 of 13.
+- Handed in after kit commit 2f422b14, with `k.plan.key = .35` (the new meter made the glass hall too dark in sun): 4.5 to 5.6 (another blind reader), better in 18 of 19, equal in one (the auditorium); best 6.5. Sheet: docs/img/rooms/lerner_final.jpg.
+- Under ramps and landings: joints of the casting boards, the sprinkler pipe through the beams, wire tubes at the lamps [G: their places]; treads with a pale nosing and a dark groove. No ducts: the photographs show none. The pack has 450,415 corners, at the bound of about 450,000 (docs/INTERIORS.md): whoever adds something must take something away.

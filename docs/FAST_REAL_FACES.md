@@ -577,7 +577,7 @@ Commit 4d1eb81e6. READ = from notes, docs or code; MEASURED = counted here from 
 - **Change:** Today each of the 18 small programs draws whole runs and throws away the pixels of all others with `discard`, after the slopes and borders have been worked out. sortSquare already sorts the triangles of a run into parts by class. Sort them by share as well (in their old order within a share), and let each program draw only its own parts. Program 11 (what creeps over its neighbours) also gets the ground of those runs, as now. Later the same for things.
 - **Effect:** ESTIMATE: the pass 'still world' 1.3 to 2 times quicker on Windows; it is the largest pass (3.8 of 11.8 ms on the RTX). For things, sorting would take back the measured +6 to +25 % triangles and +26 to +41 % draws.
 - **Evidence:** Code read: shareStill adds every run once for each share it has something of; the discard stands at gbuffer.frag:357 behind edgesAt. stats[0] counts each run once, so no log shows the repeats.
-- **Proof:** SHARES=1 natively: pictures equal to the bit at tiers 1 and 2; count triangles really handed over before and after; tools/d3d/run.sh.
+- **Proof:** ES=1 SHARES=1 natively (without ES=1 the small programs do not compile, and all walls are black): pictures equal to the bit at tiers 1 and 2; count triangles really handed over before and after; tools/d3d/run.sh.
 - **Risk:** A border where grass covers paving: the ground must still reach program 11. Sorting costs time when a square comes in (some tenths of a ms) and one part record for each share.
 - **Cost to the picture:** none
 - **Hours:** 14

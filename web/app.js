@@ -1,7 +1,8 @@
 // The page: the door first, the world behind it. menu.js is the door, net.js the way to the others, hud.js what lies over the picture, day.js the settings for thumbs, touch.js the thumbs, loader.js brings the engine.
-import { headCook, headBytes } from './headcook.js';
+import { cooker, headCook, headBytes } from './headcook.js';
 import { HEADS, LOCAL, SERVER, TIERS } from './config.js';
 import { loadSchools } from './schools.js';
+import { givesWay } from './turn.js';
 import { base64, createNet, store } from './net.js';
 import { createMenu, faces, letFaces } from './menu.js';
 import { createHud } from './hud.js';
@@ -18,6 +19,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 const photo = createPhoto({ before() { people(false); chat.show(false); if (day.open) settings(false); }, after() { if (stage === 'campus') { canvas.focus(); lookSoon(); } } });
 const net = createNet(), hud = createHud(net), day = createDay(), touch = createTouch(net), ring = createRing({ before() { people(false); chat.show(false); if (day.open) settings(false); touch.letGo(); }, after() { if (stage === 'campus') { canvas.focus(); lookSoon(); } } }), chat = createChat(net, hud, { muting: () => mic.muted(), ask: q => { people(false); ask(q); }, turned(on) { if (on) { day.show(false); people(false); } keys(); if (!on && stage === 'campus' && !$('ask1').open) { canvas.focus(); lookSoon(); } } });
 const mic = createMic(net, hud, { store, say: w => chat.note(w), muted: () => chat.muted, ask: q => { people(false); ask(q); }, here: held => stage === 'campus' && !broken && !(held && (hud.sheet || document.body.classList.contains('quiet'))) });
+givesWay();      // before anything asks for a picture
 let stage = 'door', engine = null, broken = null, news = '', old = false, away = false, world = null, letIn, last = ['', 0], waiting = null;      // broken: the graphics card or the memory gave out, and the world is no longer there; waiting: who could not be registered yet because the server did not answer; news, old: what loader.js says while one walks; away: I have left, and my character walks by itself
 
 // ---- the campus is fetched while the form is being filled in
@@ -28,7 +30,7 @@ function fetchWorld() {
   world = start({ canvas, onProgress: say, go, onLost: afresh, onNews: (words, kind) => { news = words; old ||= kind === 'old'; day.hold(kind === 'light'); notes(); } }); choose().then(() => { $('lighter').textContent = again.came?.enter ? '' : plan.words; $('lighter').hidden = !$('lighter').textContent; });
   world.catch(e => { console.warn(e); world = null; if (less(e)) broken = e; if (stage !== 'door') return void ($('fetching').textContent = ''); const again1 = less(e) && again.may(); reportable(!again1); $('fetching').textContent = again1 ? 'The campus comes with a little less detail.' : e.message; if (less(e) && !typed()) afresh(e); });
 }
-const possible = async () => { if (!world && !spent()) { fetchWorld(); await Promise.race([world, wait(1200)]); } };      // a device that cannot draw it says so at once: nobody is registered in vain
+const possible = async () => { if (!world && !spent()) { fetchWorld(); await Promise.race([world.catch(e => { if (!less(e)) throw e; }), wait(1200)]); } };      // a device that cannot draw it says so at once: nobody is registered in vain. But where memory gave out, enter() begins again by itself, and those words do not belong on the form
 const typed = () => $('ask1').open || !(menu.mode === 'back' || menu.mode === 'new' && menu.empty);      // does the door hold something that would be lost with the page?
 
 // ---- the graphics card has let go, or memory has run out (start.js has written it down, and the next start asks for less): the page begins again by itself and goes on where it was, at most twice in half an hour (again.js), then it says what helps
@@ -62,7 +64,7 @@ async function enter() {
   if (!engine) {
     if (spent()) return again.go({ enter: true, fresh, waiting: packed() }, true); /* something else went wrong after the card had been given some of the world: that needs the page anew */ fetchWorld(); letIn();
     try { engine = await world; chat.start(); } catch (e) { if (less(e)) return afresh(e); reportable(true); door(net.token && net.me && !waiting ? 'back' : menu.mode) /* whoever has just been registered is not registered again by the next try */; menu.mode === 'back' ? menu.say(e.message) : menu.warn(e.message); return; }
-    crowdFor(engine.tier ?? plan.tier); if (HEADS) headCook(engine); hud.start(engine); mic.start(engine); day.start(engine); touch.start(engine); ring.start(engine); photo.start(engine); if (new URLSearchParams(location.search).get('fps')) import('./fps.js').then(m => m.show(engine)); dress(); spawn(); net.attach(engine, decode); letFaces()?.then(m => m.letGo?.(), () => {});
+    crowdFor(engine.tier ?? plan.tier); if (HEADS) headCook(engine); else console.info('Heads made from photographs are switched off in this page (heads=0 in the address, or built with --no-heads): their owners are shown by their look.'); hud.start(engine); mic.start(engine); day.start(engine); touch.start(engine); ring.start(engine); photo.start(engine); if (new URLSearchParams(location.search).get('fps')) import('./fps.js').then(m => m.show(engine)); dress(); spawn(); net.attach(engine, decode); letFaces()?.then(m => m.letGo?.(), () => {});
   } else { if (away && net.token) await Promise.race([net.whoAmI().catch(() => {}), wait(2500)]); dress(); if (away || waiting || !net.here) spawn(); }
   away = false;
   stage = 'campus'; body.remove('at-door', 'loading', 'over', 'quiet'); $('door').hidden = true; $('hud').hidden = false; must = false; keys(); canvas.focus(); if (net.token) net.enter(); else register(); notes(); if (!COARSE) look();
@@ -78,6 +80,8 @@ document.addEventListener('pointerlockerror', lookSoon); document.addEventListen
 
 // ---- what I look like
 let worn = '', wornFace = null, myFace = null;      // wornFace: what the engine has, undefined: not known; myFace: the bytes, when the character was made on this device
+// Beside a new head goes its light copy (docs/OWNHEADS.md), 40 KB instead of 300, for all who are more than some metres off. It is made here, on the device, in a tenth of a second; where that does not work or takes long the head goes alone
+const withLite = async what => { if (!('face' in what)) return what; let lite = null; if (HEADS && what.face && headBytes(what.face)) lite = await Promise.race([cooker().lite(what.face), wait(3000)]).catch(e => { console.warn('no light head:', e.message); return null; }) || null; return { ...what, lite }; };
 const decode = async b => { const h = headBytes(b); if (h && !HEADS) throw new Error('whole heads are switched off'); return h || (await faces()).decodeFace(b); };      // the engine reads a whole head by itself; where they are off its owner is shown by their look
 async function dress() {
   const look = (net.me || waiting)?.look; if (!engine || !look) return; const j = JSON.stringify(look); if (j !== worn) { worn = j; engine.ccall('on_me', null, ['string'], [j]); }
@@ -94,11 +98,12 @@ async function register() {      // a new character whose server did not answer:
 }
 const menu = await loadSchools().then(() => createMenu(net, {
   async onEnter(what) {
-    await possible(); myFace = what.face || null; wornFace = undefined;
+    await possible(); what = await withLite(what); myFace = what.face || null; wornFace = undefined;
     try { await net.join(what); waiting = null; fresh = true; } catch (e) { if (e.status) throw e; waiting = what; }
     await enter();
   },
   async onSave(what) {
+    what = await withLite(what);
     if (waiting) { waiting = { ...waiting, ...what }; myFace = what.face || null; wornFace = undefined; } else { await net.change(what); if ('face' in what) { myFace = what.face; wornFace = undefined; } }
     store.set('me', JSON.stringify(waiting ? { name: waiting.name, school: waiting.school, look: waiting.look } : net.me)); if (engine && stage === 'edit') { if (!broken) await dress(); await enter(); } else door('back');
   },

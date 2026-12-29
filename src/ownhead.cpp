@@ -2,6 +2,7 @@
 // Each place holds the two coarser ranges and small pictures of its head all the time, and the finest one with large pictures while somebody stands near it. All of it is worked out beside the picture, natively by a thread, in a browser by the page's
 // worker, and goes to the card in pieces, one a frame. What never differs (places in the picture, bones, triangles, expressions, pores, eyes) is there once.
 #include <algorithm>
+#include "blocks4.h"
 #include <cstring>
 #include <deque>
 #include <map>
@@ -28,9 +29,9 @@ static const float NEAR = 4 /* the finest range of the skin: with less the lids 
 static const int PAD = 11264 /* corners: a shape of the finest range fills eleven whole rows of its picture */; static int large() { return tierNow() < 1 ? 1 : tierNow() < 2 ? LARGE - 1 : LARGE; }
 namespace {
 struct Body { int shelf = -1; /* where in the shapes of the finest range its own lids lie */ GLuint vao = 0, vbo = 0, colour = 0, fold = 0, hair = 0, fvao = 0, fvbo = 0, fibo = 0; GLenum wide = GL_UNSIGNED_SHORT; uint32_t at[2][5] = {{0, 0, 0, 0, 0}, {0, 0, 0, 0, 0}}; bool on = false; size_t bytes = 0; };
-struct Place { std::shared_ptr<std::vector<uint8_t>> file; int turn = 0 /* changes with every file: late work for the last one is thrown away */, wig = -1; bool asked[2] = {false, false}; Body b[2] /* small, large */; head::Cooked said; bool read = false, bad = false; float away = 1e9f; int seen = 0; int build = -1; uint32_t key = 0; PersonDraw wears; vec3 strands{1, 1, 1}; /* what the ready hair's picture is multiplied by */ uint32_t loose = 0; /* corners of hair, beard and frame far off */ vec3 sunlit{1, 1, 1};
+struct Place { std::shared_ptr<std::vector<uint8_t>> file; bool light = false /* the light copy for crowds (headlite.cpp): it has nothing for near by */; int turn = 0 /* changes with every file: late work for the last one is thrown away */, wig = -1; bool asked[2] = {false, false}; Body b[2] /* small, large */; head::Cooked said; bool read = false, bad = false; float away = 1e9f; int seen = 0; int build = -1; uint32_t key = 0; PersonDraw wears; vec3 strands{1, 1, 1}; /* what the ready hair's picture is multiplied by */ uint32_t loose = 0; /* corners of hair, beard and frame far off */ vec3 sunlit{1, 1, 1};
     GLuint hVao = 0, hv = 0, hi = 0; uint32_t hf[4] = {0, 0, 0, 0}; vec3 swing{0, 0, 0}, was{0, 0, 0}, fast{0, 0, 0}, top{0, 0, 0}, topV{0, 0, 0}; double when = 0; };
-struct Job { int place, turn; bool near; std::shared_ptr<std::vector<uint8_t>> file; };
+struct Job { int place, turn; bool near; std::shared_ptr<std::vector<uint8_t>> file; int most = 1024; };
 struct Done { int place, turn; bool near; head::Cooked c; std::vector<V3> at; int step = 0; Body b; bool good = true; };
 struct { bool tried = false, ok = false; head::Mean m; Place place[own::PLACES]; std::deque<Done> done; GLuint fixed = 0, bones = 0 /* of the same corners, as halves */, index[3] = {0, 0, 0}, shape[2] = {0, 0}, nrm = 0, fine = 0, blank = 0, far = 0, pics = 0, vaoFar = 0, vaoNone = 0; OwnArt::Prog farP, farSh, p, sh, hair, hairSh, lens; int most = 1024; bool bc = true; } O;
 #ifndef __EMSCRIPTEN__
@@ -46,14 +47,15 @@ static bool come() { return true; }
 static bool readMean() { if (O.tried) return !O.m.v.empty(); if (!come()) return false; O.tried = true; std::vector<uint8_t> f; if (!readFile(assetPath("assets/ownhead/shared/face.bin"), f) || !O.m.read(f.data(), f.size())) { fprintf(stderr, "no head\n"); O.m = head::Mean(); return false; } return true; }
 int headShape(const char* n) { return readMean() ? O.m.shape(n) : -1; }
 static const char* const WHY[] = {"", "not a head", "cut short", "no corners", "no colour", "a picture cannot be read", "too much in it"};
-static void make(const Job& j, Done& d) { d.place = j.place; d.turn = j.turn; d.near = j.near; head::Head h; const head::Err e = head::read(O.m, j.file->data(), j.file->size(), h); if (e) { fprintf(stderr, "head %d: %s\n", j.place, WHY[e]); d.good = false; return; } head::cook(O.m, h, j.near, O.bc, O.most, d.c); d.at = std::move(h.at); }
+static GLuint gSheet[2] = {0, 0};      // the drawn strands, small and large: one picture for all heads
+static void make(const Job& j, Done& d) { d.place = j.place; d.turn = j.turn; d.near = j.near; head::Head h; const head::Err e = head::read(O.m, j.file->data(), j.file->size(), h); if (e) { fprintf(stderr, "head %d: %s\n", j.place, WHY[e]); d.good = false; return; } head::cook(O.m, h, j.near, O.bc, j.most, d.c); d.at = std::move(h.at); }
 static void fetchHead(int k, bool near) {
-    Place& p = O.place[k]; if (p.asked[near] || p.bad || !p.file) return; p.asked[near] = true;
+    Place& p = O.place[k]; if (p.asked[near] || p.bad || !p.file || (near && p.light)) return; p.asked[near] = true; const int most = O.most + (near && gSheet[1] ? head::SHARED : 0);
 #ifdef __EMSCRIPTEN__
-    if (EM_ASM_INT({ return Module.headCook ? (Module.headCook($0, $1, $2, $3, $4, $5, $6), 1) : 0; }, k, p.turn, int(near), int(O.bc), O.most, p.file->data(), int(p.file->size()))) return; Done d; make({k, p.turn, near, p.file}, d); O.done.push_back(std::move(d));      // web/headworker.js; without it the head is made here, which holds the picture up for a fifth of a second
+    if (EM_ASM_INT({ return Module.headCook ? (Module.headCook($0, $1, $2, $3, $4, $5, $6), 1) : 0; }, k, p.turn, int(near), int(O.bc), most, p.file->data(), int(p.file->size()))) return; Done d; make({k, p.turn, near, p.file, most}, d); O.done.push_back(std::move(d));      // web/headworker.js; without it the head is made here, which holds the picture up for a fifth of a second
 #else
     std::lock_guard<std::mutex> l(gWork.m); if (!gWork.th.joinable()) gWork.th = std::thread([] { for (;;) { Job j; { std::unique_lock<std::mutex> l(gWork.m); gWork.come.wait(l, [] { return gWork.stop || !gWork.job.empty(); }); if (gWork.stop) return; j = std::move(gWork.job.front()); gWork.job.pop_front(); gWork.busy++; } Done d; make(j, d); { std::lock_guard<std::mutex> l(gWork.m); gWork.done.push_back(std::move(d)); gWork.busy--; } gWork.gone.notify_all(); } });
-    gWork.job.push_back({k, p.turn, near, p.file}); gWork.come.notify_one();
+    gWork.job.push_back({k, p.turn, near, p.file, most}); gWork.come.notify_one();
 #endif
 }
 static void take() {
@@ -62,12 +64,17 @@ static void take() {
 #endif
 }
 static bool gShelf[LARGE + 2] = {false};      // two more than heads that have them: one is being filled while another is still shown
-static void free(Body& b) { if (b.vao) glDeleteVertexArrays(1, &b.vao); if (b.fvao) glDeleteVertexArrays(1, &b.fvao); for (GLuint* q : {&b.vbo, &b.fvbo, &b.fibo}) if (*q) glDeleteBuffers(1, q); for (GLuint* q : {&b.colour, &b.fold, &b.hair}) if (*q) glDeleteTextures(1, q); if (b.shelf >= 0) gShelf[b.shelf] = false; b = Body(); }
+static void free(Body& b) { if (b.vao) glDeleteVertexArrays(1, &b.vao); if (b.fvao) glDeleteVertexArrays(1, &b.fvao); for (GLuint* q : {&b.vbo, &b.fvbo, &b.fibo}) if (*q) glDeleteBuffers(1, q); for (GLuint* q : {&b.colour, &b.fold, &b.hair}) if (*q && *q != gSheet[0] && *q != gSheet[1]) glDeleteTextures(1, q); if (b.shelf >= 0) gShelf[b.shelf] = false; b = Body(); }
 
 namespace own {
+bool light(const uint8_t* f, size_t n) { if (n < 8) return false; for (int e = 0, many = f[6] | f[7] << 8; e < many && 20 + size_t(e) * 12 <= n; e++) if (!memcmp(f + 8 + e * 12, "MOV1", 4)) return true; return false; }
 bool give(int k, const uint8_t* f, size_t n, int ready) {
-    if (k < 0 || k >= PLACES || n < 8 || memcmp(f, "HEAD\2", 5)) return false; const int turn = O.place[k].turn; drop(k); Place& p = O.place[k]; p.turn = turn + 1; p.file = std::make_shared<std::vector<uint8_t>>(f, f + n); p.wig = ready; return true;
+    if (k < 0 || k >= PLACES || n < 8 || memcmp(f, "HEAD\2", 5)) return false; const int turn = O.place[k].turn; drop(k); Place& p = O.place[k]; p.turn = turn + 1; p.file = std::make_shared<std::vector<uint8_t>>(f, f + n); p.light = light(f, n); p.wig = ready; return true;
 }
+bool swap(int k, const uint8_t* f, size_t n) {      // what stands goes on being shown, for it is the same face: only the finest range is made, or given back
+    if (!has(k) || !ready(k) || n < 8 || memcmp(f, "HEAD\2", 5)) return give(k, f, n); Place& p = O.place[k]; p.file = std::make_shared<std::vector<uint8_t>>(f, f + n); p.light = light(f, n); if (p.light) free(p.b[1]); p.asked[1] = false; return true;
+}
+int finest() { return large(); }
 void cooked(int k, const uint8_t* b, size_t n) { Done d; int32_t h[3]; if (n < 12) return; memcpy(h, b, 12); d.place = k; d.turn = h[0]; d.near = h[1]; d.good = h[2] == 0 && d.c.from(b + 12, n - 12); O.done.push_back(std::move(d)); }
 void drop(int k) { if (k < 0 || k >= PLACES) return; Place& p = O.place[k]; for (Body& b : p.b) free(b); if (p.hVao) glDeleteVertexArrays(1, &p.hVao), glDeleteBuffers(1, &p.hv), glDeleteBuffers(1, &p.hi); const int turn = p.turn + 1; p = Place(); p.turn = turn; }
 bool there() { return readMean(); }
@@ -91,7 +98,7 @@ void wait() {
 // face.vert takes numbers from 0 to 255 as they are. Given as bytes, Direct3D would have the program made a second time at the first picture (ANGLE guesses floats while linking), so they come as half floats
 static uint16_t halfNumber(int v) { if (!v) return 0; int e = 0; while (v >> (e + 1)) e++; return uint16_t((e + 15) << 10 | ((v << (10 - e)) & 0x3ff)); }
 void Renderer::headsLoad() {      // while loading, or with the first head
-    if (O.ok || !readMean()) return; const std::string at = "assets/ownhead/shared/"; const int q = tierNow() < 1 ? 4 : tierNow() < 2 || web ? 2 : 1; /* browsers: pores of 2048, 5.6 MB on the card and not 22 */ O.bc = bc && !gEtc; /* cards of telephones take another format, for which nothing here is quick enough: plain pictures of half the side */ O.most = (tierNow() < 1 || !O.bc ? 512 : 1024) + (tierNow() > 1 ? head::RICH : 0); FAR_S = O.bc ? 128 : 64;
+    if (O.ok || !readMean()) return; const std::string at = "assets/ownhead/shared/"; const int q = tierNow() < 1 ? 4 : tierNow() < 2 || web ? 2 : 1; /* browsers: pores of 2048, 5.6 MB on the card and not 22 */ O.bc = bc; O.most = (O.bc ? 1024 : 512) + (tierNow() > 1 ? head::RICH : tierNow() < 1 ? head::SMALL : 0) + (O.bc && gEtc ? head::TELE : 0); FAR_S = O.bc ? 128 : 64;
     loadArray(O.nrm, {assetPath(at + "skin_n.jpg")}, 4096 / q, bc, 1); loadArray(O.fine, {assetPath(at + "fine_0eye_n.jpg"), assetPath(at + "fine_1hair_n.jpg")}, 1024 / std::min(q, 2), bc, 1);
     O.p = build("face.vert", "face.frag", "#define OWNHEAD\n"); O.sh = build("face.vert", "face.frag", "#define OWNHEAD\n#define SHADOW\n"); O.hair = build("strand.vert", "strand.frag"); O.hairSh = build("strand.vert", "strand.frag", "#define SHADOW\n"); O.lens = build("strand.vert", "ownlens.frag"); O.farP = build("ownfar.vert", "ownfar.frag"); O.farSh = build("ownfar.vert", "ownfar.frag", "#define SHADOW\n");
     glBindVertexArray(0); glGenBuffers(1, &O.fixed); glBindBuffer(GL_ARRAY_BUFFER, O.fixed); glBufferData(GL_ARRAY_BUFFER, GLsizeiptr(O.m.v.size() * sizeof(head::MeanCorner)), O.m.v.data(), GL_STATIC_DRAW); glGenBuffers(2, O.index);
@@ -100,7 +107,7 @@ void Renderer::headsLoad() {      // while loading, or with the first head
     glGenTextures(1, &O.blank); glBindTexture(GL_TEXTURE_2D_ARRAY, O.blank); const uint32_t white = ~0u; glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_RGBA8, 1, 1, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, &white); for (GLenum w : {GL_TEXTURE_MIN_FILTER, GL_TEXTURE_MAG_FILTER}) glTexParameteri(GL_TEXTURE_2D_ARRAY, w, GL_NEAREST);
     // all heads far off: numbers in one texture, small pictures in one array
     glGenTextures(1, &O.far); glBindTexture(GL_TEXTURE_2D, O.far); glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA32UI, FAR_W, own::PLACES, 0, GL_RGBA_INTEGER, GL_UNSIGNED_INT, nullptr); for (GLenum w : {GL_TEXTURE_MIN_FILTER, GL_TEXTURE_MAG_FILTER}) glTexParameteri(GL_TEXTURE_2D, w, GL_NEAREST); for (GLenum w : {GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T}) glTexParameteri(GL_TEXTURE_2D, w, GL_CLAMP_TO_EDGE);
-    glGenTextures(1, &O.pics); glBindTexture(GL_TEXTURE_2D_ARRAY, O.pics); int l = 0; for (int s = FAR_S; s; s /= 2, l++) if (O.bc) { const std::vector<uint8_t> none(size_t((s + 3) / 4) * size_t((s + 3) / 4) * 16 * size_t(own::PLACES * 3), 0); glCompressedTexImage3D(GL_TEXTURE_2D_ARRAY, l, 0x8C4F, s, s, own::PLACES * 3, 0, GLsizei(none.size()), none.data()); } else glTexImage3D(GL_TEXTURE_2D_ARRAY, l, 0x8C43, s, s, own::PLACES * 3, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+    glGenTextures(1, &O.pics); glBindTexture(GL_TEXTURE_2D_ARRAY, O.pics); int l = 0; for (int s = FAR_S; s; s /= 2, l++) if (O.bc) { const std::vector<uint8_t> none(size_t((s + 3) / 4) * size_t((s + 3) / 4) * 16 * size_t(own::PLACES * 3), 0); glCompressedTexImage3D(GL_TEXTURE_2D_ARRAY, l, packedForm(true, true), s, s, own::PLACES * 3, 0, GLsizei(none.size()), none.data()); } else glTexImage3D(GL_TEXTURE_2D_ARRAY, l, 0x8C43, s, s, own::PLACES * 3, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
     glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAX_LEVEL, l - 1); glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR); glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAG_FILTER, GL_LINEAR); for (GLenum w : {GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T}) glTexParameteri(GL_TEXTURE_2D_ARRAY, w, GL_CLAMP_TO_EDGE);
     { glGenVertexArrays(1, &O.vaoNone); glGenVertexArrays(1, &O.vaoFar); glBindVertexArray(O.vaoFar); const size_t F = sizeof(head::MeanCorner), o = O.m.r[1].base * F; glBindBuffer(GL_ARRAY_BUFFER, O.fixed); const auto at = [&](GLuint k, int n, GLenum t, bool nm, size_t w) { glEnableVertexAttribArray(k); glVertexAttribPointer(k, n, t, nm, GLsizei(F), (void*)(o + w)); }; at(3, 2, GL_UNSIGNED_SHORT, true, 20); at(4, 4, GL_UNSIGNED_BYTE, true, 24); at(5, 4, GL_UNSIGNED_BYTE, true, 28); at(6, 4, GL_UNSIGNED_BYTE, true, 32); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, O.index[1]); glBindVertexArray(0); }
     O.ok = true; bound = false;
@@ -112,7 +119,7 @@ static void farRow(int place, Place& p, const head::Cooked& c) {      // what ow
     glBindTexture(GL_TEXTURE_2D, O.far); glTexSubImage2D(GL_TEXTURE_2D, 0, 0, place, FAR_W, 1, GL_RGBA_INTEGER, GL_UNSIGNED_INT, t.data());
 }
 static void farPicture(int layer, const head::Levels& p, int which, int layers) {
-    if (!p.size || p.l.empty()) return; const int n = int(p.l.size()) / layers; glBindTexture(GL_TEXTURE_2D_ARRAY, O.pics); glPixelStorei(GL_UNPACK_ALIGNMENT, 4); std::vector<uint8_t> grown; int l = 0, s = FAR_S; for (; s >= 1; s /= 2, l++) { int k = 0, w = p.size; while (w > s) w /= 2, k++; if (k >= n || w != s) continue; /* a smaller picture than this has nothing for the finest steps */ const auto& q = p.l[size_t(which * n + k)]; if (p.bc) glCompressedTexSubImage3D(GL_TEXTURE_2D_ARRAY, l, 0, 0, layer, s, s, 1, 0x8C4F, GLsizei(q.size()), q.data()); else glTexSubImage3D(GL_TEXTURE_2D_ARRAY, l, 0, 0, layer, s, s, 1, GL_RGBA, GL_UNSIGNED_BYTE, q.data()); }
+    if (!p.size || p.l.empty()) return; const int n = int(p.l.size()) / layers; glBindTexture(GL_TEXTURE_2D_ARRAY, O.pics); glPixelStorei(GL_UNPACK_ALIGNMENT, 4); std::vector<uint8_t> grown; int l = 0, s = FAR_S; for (; s >= 1; s /= 2, l++) { int k = 0, w = p.size; while (w > s) w /= 2, k++; if (k >= n || w != s) continue; /* a smaller picture than this has nothing for the finest steps */ const auto& q = p.l[size_t(which * n + k)]; if (p.bc) glCompressedTexSubImage3D(GL_TEXTURE_2D_ARRAY, l, 0, 0, layer, s, s, 1, packedForm(true, true), GLsizei(q.size()), q.data()); else glTexSubImage3D(GL_TEXTURE_2D_ARRAY, l, 0, 0, layer, s, s, 1, GL_RGBA, GL_UNSIGNED_BYTE, q.data()); }
 }
 static void shapes(int l, int shelf, const std::vector<int16_t>& s) {      // the expressions of a range; behind those of the finest one the two blinks of each head near by
     const bool fine = !l; const auto& r = O.m.r[l]; const size_t many = r.shapes, n = r.corners, pad = fine ? size_t(PAD) : n; GLuint& t = O.shape[l]; if (t && shelf < 0) return; glActiveTexture(GL_TEXTURE1); /* where uShapes is read: it is made in the middle of a pass, and on unit 0 it took the place of the bones for one draw */
@@ -120,7 +127,7 @@ static void shapes(int l, int shelf, const std::vector<int16_t>& s) {      // th
     if (shelf >= 0 && s.size() >= n * 16) { std::vector<int16_t> a(size_t(PAD) * 2 * 8, 0); for (size_t k = 0; k < 2; k++) memcpy(&a[k * size_t(PAD) * 8], &s[k * n * 8], n * 16); glBindTexture(GL_TEXTURE_2D, t); glTexSubImage2D(GL_TEXTURE_2D, 0, 0, int(many + size_t(shelf) * 2) * (PAD / 1024), 2048, 2 * (PAD / 1024), GL_RGBA_INTEGER, GL_SHORT, a.data()); }
 }
 static size_t picture(GLuint& t, const head::Levels& p, int layers, bool light) {      // an array, even of one layer: face.frag asks for a layer, and so each head may have pictures of its own size
-    if (!p.size || !layers || p.l.empty()) return 0; const int n = int(p.l.size()) / layers; if (!t) glGenTextures(1, &t); glBindTexture(GL_TEXTURE_2D_ARRAY, t); glPixelStorei(GL_UNPACK_ALIGNMENT, 4); const GLenum f = p.bc ? (light ? 0x8C4F : 0x83F3) : (light ? 0x8C43 : GL_RGBA8); size_t all = 0; std::vector<uint8_t> a;
+    if (!p.size || !layers || p.l.empty()) return 0; const int n = int(p.l.size()) / layers; if (!t) glGenTextures(1, &t); glBindTexture(GL_TEXTURE_2D_ARRAY, t); glPixelStorei(GL_UNPACK_ALIGNMENT, 4); const GLenum f = p.bc ? packedForm(light, p.bc == head::BC3 || p.bc == head::ETC) : (light ? 0x8C43 : GL_RGBA8); size_t all = 0; std::vector<uint8_t> a;
     for (int l = 0, s = p.size; l < n && s >= 1; l++, s /= 2) { a.clear(); for (int k = 0; k < layers; k++) { const auto& q = p.l[size_t(k * n + l)]; a.insert(a.end(), q.begin(), q.end()); } all += a.size(); if (p.bc) glCompressedTexImage3D(GL_TEXTURE_2D_ARRAY, l, f, s, s, layers, 0, GLsizei(a.size()), a.data()); else glTexImage3D(GL_TEXTURE_2D_ARRAY, l, GLint(f), s, s, layers, 0, GL_RGBA, GL_UNSIGNED_BYTE, a.data()); }
     glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAX_LEVEL, n - 1); glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR); glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAG_FILTER, GL_LINEAR); glTexParameterf(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAX_ANISOTROPY_EXT, 4); for (GLenum q : {GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T}) glTexParameteri(GL_TEXTURE_2D_ARRAY, q, GL_CLAMP_TO_EDGE); return all;
 }
@@ -137,7 +144,7 @@ static bool upload(Done& d, Place& p) {      const PersonDraw& w = p.wears; cons
         glGenVertexArrays(1, &b.fvao); glGenBuffers(1, &b.fvbo); glGenBuffers(1, &b.fibo); glBindVertexArray(b.fvao); const size_t S = sizeof(head::Free); glBindBuffer(GL_ARRAY_BUFFER, b.fvbo); glBufferData(GL_ARRAY_BUFFER, GLsizeiptr(c.v.size() * S), c.v.data(), GL_STATIC_DRAW); way(0, 3, GL_FLOAT, false, S, 0); way(1, 4, GL_INT_2_10_10_10_REV, true, S, 12); way(2, 4, GL_INT_2_10_10_10_REV, true, S, 16); way(3, 2, GL_UNSIGNED_SHORT, true, S, 20); way(4, 4, GL_UNSIGNED_BYTE, true, S, 24); way(5, 4, GL_UNSIGNED_BYTE, true, S, 28); way(6, 4, GL_UNSIGNED_BYTE, true, S, 32);
         glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, b.fibo); b.bytes += c.v.size() * S; if (c.v.size() < 65536) { std::vector<uint16_t> i(c.i.begin(), c.i.end()); glBufferData(GL_ELEMENT_ARRAY_BUFFER, GLsizeiptr(i.size() * 2), i.data(), GL_STATIC_DRAW); b.bytes += i.size() * 2; } else { b.wide = GL_UNSIGNED_INT; glBufferData(GL_ELEMENT_ARRAY_BUFFER, GLsizeiptr(c.i.size() * 4), c.i.data(), GL_STATIC_DRAW); b.bytes += c.i.size() * 4; } glBindVertexArray(0); memcpy(b.at, c.at, sizeof b.at); } return false;
     case 2: b.bytes += picture(b.colour, c.colour, 1, true); if (!d.near) { farPicture(d.place, c.colour, 0, 1); for (int k = 0; k < c.layers; k++) farPicture(own::PLACES * (1 + k) + d.place, c.hair, k, c.layers); } return false;
-    default: b.bytes += picture(b.fold, c.fold, 1, false); b.bytes += picture(b.hair, c.hair, c.layers, true); b.on = true; return true; }
+    default: b.bytes += picture(b.fold, c.fold, 1, false); if (c.flags & head::SHEET) { GLuint& s = gSheet[d.near]; if (!s && !c.hair.l.empty()) b.bytes += picture(s, c.hair, c.layers, true); b.hair = s; } else b.bytes += picture(b.hair, c.hair, c.layers, true); b.on = true; return true; }
 }
 // The loose ends of hair come after the head: a weight on a soft spring, pushed by the wind. top: a place at the back of the neck, in the world
 static void swings(Place& p, const PersonDraw& d, float dt, vec4 wind) {

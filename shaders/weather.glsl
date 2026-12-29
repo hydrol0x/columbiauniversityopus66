@@ -50,9 +50,16 @@ void weather(int mat, bool brick, bool pale, vec3 gN, float dist, float hz, floa
 #endif
     if (clean) W = Wx(vec3(.22, .040, .045), .5, 0., .35, 0., W.edge, 1.02);      // Butler: washed walls, soft grey clouds with the bedding of the stone in them, hardly any pink or green (tour 1764: a third of what stood here), tan at the foot (tour 1350, 1884)
     vec3 Px = dFdx(vP), Py = dFdy(vP); vec2 k = !wall ? vec2(.61) : clean ? vec2(.13, .62) : vec2(.74, .085); bool warp = wall && !clean; vec4 a, b; vec2 md; float turn = abs(gN.x) - abs(gN.y);      // seen along x or y; round shafts pass from one to the other
+#ifdef ONCE
+    for (int j = 0; j < (DMIN < 45 && wall && abs(turn) < .14 ? 2 : 1); j++) {      // wxRead() at one place: Microsoft's compiler writes a function out anew for each that calls it
+        bool yz = (turn > 0.) == (j == 0), lies = abs(gN.z) > .72; vec4 a2, b2; vec2 md2, at = q; if (j > 0) at = (yz ? vP.yz : vP.xz) + (q - (turn > 0. ? vP.yz : vP.xz));
+        wxRead(at, lies ? Px.xy : yz ? Px.yz : Px.xz, lies ? Py.xy : yz ? Py.yz : Py.xz, k, warp, a2, b2, md2); if (j == 0) { a = a2; b = b2; md = md2; } else { float t = .5 - .5 * abs(turn) / .14; a = mix(a, a2, t); b = mix(b, b2, t); md = mix(md, md2, t); }
+    }
+#else
     if (abs(gN.z) > .72) wxRead(q, Px.xy, Py.xy, k, warp, a, b, md); else if (turn > 0.) wxRead(q, Px.yz, Py.yz, k, warp, a, b, md); else wxRead(q, Px.xz, Py.xz, k, warp, a, b, md);
 #if DMIN < 45
     if (wall && abs(turn) < .14) { vec4 a2, b2; vec2 md2, o = q - (turn > 0. ? vP.yz : vP.xz); float t = .5 - .5 * abs(turn) / .14; if (turn > 0.) wxRead(vP.xz + o, Px.xz, Py.xz, k, warp, a2, b2, md2); else wxRead(vP.yz + o, Px.yz, Py.yz, k, warp, a2, b2, md2); a = mix(a, a2, t); b = mix(b, b2, t); md = mix(md, md2, t); }
+#endif
 #endif
     float m1 = md.x, m2 = md.y, n1 = b.r - .52, n2 = b.a - .31;
     if (wall && pale && !clean) n1 *= .4;

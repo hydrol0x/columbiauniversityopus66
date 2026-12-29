@@ -1,0 +1,21 @@
+# St Paul's Chapel from the places of the two panoramas (docs/interiors/st_pauls_chapel.md), squares of 90 degrees, and from nearer by: name light x y z yaw pitch fov
+p1w overcast 86.15 -.12 47.85 180 0 90
+p1s overcast 86.15 -.12 47.85 -90 0 90
+p1e overcast 86.15 -.12 47.85 0 0 90
+p1n overcast 86.15 -.12 47.85 90 0 90
+p1u overcast 86.15 -.12 47.85 0 89.9 90
+p1d overcast 86.15 -.12 47.85 0 -89.9 90
+p2n overcast 93.05 3.13 49.45 92 0 90
+p2w overcast 93.05 3.13 49.45 182 0 90
+p2s overcast 93.05 3.13 49.45 -88 0 90
+p2e overcast 93.05 3.13 49.45 2 0 90
+p2u overcast 93.05 3.13 49.45 2 89.9 90
+n1 overcast 83.4 -2.6 48.0 35 -14 60
+n2 overcast 88.6 -3.6 48.2 -62 20 55
+n3 overcast 90.4 1.2 48.2 42 6 60
+n4 overcast 90.6 -1.2 48.2 -40 -4 55
+n5 overcast 84.6 -3.0 49.0 -82 52 40
+n6 overcast 98.6 -.5 48.6 0 8 62
+n7 overcast 96.0 1.0 48.6 100 14 70
+n8 overcast 75.5 -.3 48.2 0 8 66
+n9 overcast 88.0 -5.2 48.2 -100 32 62

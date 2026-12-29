@@ -54,6 +54,9 @@ Storey 3.5 [C], clear height about 3.0-3.2 [E]. Floors 2-4 lie under the plaza o
 - Seen but not built: the sloped meeting room on 14 (globe lamps, long table). Not built: 329, 428, the Theory Center, the 120th Street door.
 - **Second look, 25 December 2026** [P]: the seats of 301 are old tablet chairs of dark reddish varnished wood: square flat backs and seats, a paddle that is broad towards the board and narrows into the back, black feet of cast iron; a coloured chart of the particles hangs over the west end of the long board, a cable down beside the first sliding board, a white pipe rail before the first row. In the dome the boards are a middle blue, the brick a darker glossy one; the mount of the reflector has round bearings, black coiled leads; an old stool with turned legs stands on the deck. All built so. What lies on seats, the board of names in the porch and the sheets in the corridors are invented.
 
+- **Third look, 27 December 2026** (tests/inside_pupin_photos.txt; Flickr and bwog.com 2020, looked at, not copied; five rounds) [P]: 301 with darker red-brown seats, black boards without streaks, all four sliding boards pushed up about alike and more writing on them (strokes, no words); treads of the stair plain dark olive-brown, bars nearly black; lift doors of warm cream in a deeper frame, the number of the storey on both sides and over the door, a bar of numbers above; floor of the halls dark speckled terrazzo as before the lift on 13; the dome more teal, its slit dark, ribs broader. Halls, porch and lobby have no photograph and got only this floor.
+- **Still not like life** (blind readers: old 4.2, new 4.7; the last touch to the seats not judged): light without direction, no deep shade in the stair well; varnish hardly mirrors; the reflector is plain beside the real one, without lettering and small parts; pulleys, rust and worn paint of the dome.
+
 ## 3. Ways in
 - Plaza: two pairs of glass doors at (-63.88, 176.05) and (-61.92, 176.05), sill 46.92 -> porch -> inner doors (-62.86, 178.65) -> lobby (floor 5). doors.txt: -64.0 183.0.
 - 120th Street: bronze door under a carved stone frame at (-62.85, 199.0), sill 36.1 -> floor 2 [C].
@@ -81,3 +84,7 @@ Storey 3.5 [C], clear height about 3.0-3.2 [E]. Floors 2-4 lie under the plaza o
 
 ## 5. Certainty
 Documented: storeys, floor 5 = plaza, stairs either side of the entrance, links, seat counts 272/105/147 (CUIT; the registrar's table seen through the search is shifted by a row and disagrees), wood floor in 329, plaque, Theory Center contents and area, observatory instruments. From the engine: every z of a window or door, porch, domes. Estimated: floor z (+-.15), wall thickness, stair and corridor boxes. Guessed: which room lies at which end on floors 3-4, row layouts, colours of halls A-C.
+
+## Joined state, 27 December 2026
+Baked on the joined kit and meter (2f422b14). `k.plan.key` -.4 stops, `k.lampsByDay` 3. Sheet: docs/img/rooms/pupin_final.jpg, before on the left, plain `overcast` light, nothing in it that is not on the branch. One blind reader for all seven houses together, old against new in mixed order (one or two views a house): old 5, 3.5, new 6, 5; over all 13 views 4.2 and 5.7, the new one ahead in each. The aim of 7 is not reached.
+Tune lamps by a real day (`at:1222-1200:overcast` in the list), not only by plain `overcast`: there lampsByDay is not applied and the lamps are some twelve times stronger beside the daylight.

@@ -55,6 +55,7 @@ static const Kind kKinds[] = {      // gbuffer.frag knows by the number of the r
 };
 constexpr int kKindCount = int(sizeof(kKinds) / sizeof(kKinds[0]));      static_assert(kKindCount * 5 <= 200, "uLeafT in season.glsl is too short");
 static int kindOf(const char* n) { for (int k = 0; k < kKindCount; k++) if (!strcmp(kKinds[k].name, n)) return k; return 0; }
+static bool clings(int kind) { static const std::vector<int> k{kindOf("red oak"), kindOf("late oak"), kindOf("pin oak"), kindOf("hornbeam"), kindOf("late hornbeam"), kindOf("copper beech"), kindOf("plane"), kindOf("late plane")}; return std::find(k.begin(), k.end(), kind) != k.end(); }      // oaks, beeches and hornbeams keep their withered leaves until the new ones push, planes their seed balls; maples and plums have lost the last by the end of January
 int shrubKind(const char* name) { return kindOf(name); }
 int leafKind(const std::string& species) {
     const size_t say = species.find('='); std::string s = say != std::string::npos ? species.substr(say + 1) : species.substr(0, species.find('|'));      // "Purple Plum|=Japanese Maple": looks like the first in winter, lives like the second
@@ -104,7 +105,7 @@ void Renderer::dayOf(size_t k) {
         if (!coldTrees().empty() && (is("tree_") || is("trefar_") || is("bole_"))) { const bool warm = day > 112 && day < 322; for (auto& r : pg[k].r) { auto b = W.inst[k].begin() + r.first; if (std::any_of(b, b + r.count, [](const Inst& i) { return coldTree(i.p); })) r.on = warm ? uint32_t(std::stable_partition(b, b + r.count, [](const Inst& i) { return !coldTree(i.p); }) - b) : r.count; } return; }
         const bool leaf = P.foliage && (is("leaf_") || is("leaffar_")), twig = (P.foliage && is("twig")) || is("shoot_"), dry = is("dry_"); if (!leaf && !twig && !dry && !twigs && !(blown && live[k])) return; const float lies = twigs ? twigsLie(day) : lain(day); auto& I = W.inst[k];
         parallelFor(int((pg[k].r.size() + 63) / 64), [&](int b) { for (size_t q = size_t(b) * 64; q < std::min(pg[k].r.size(), size_t(b + 1) * 64); q++) {
-            auto& r = pg[k].r[q]; auto on = [&](Inst& i) { if (day > 112 && day < 322 && (leaf || twig) && coldTree(i.p)) return false; if (blown || twigs) return i.seed < lies; const Foliage f = foliageOn(i.ex[0], day, i.seed); if (leaf) { i.ex[1] = uint8_t(clampf(f.leaf * 255 + .5f, 0, 255)); i.ex[2] = f.turned > 0 ? uint8_t(128 + clampf(f.turned * 127 + .5f, 0, 127)) : uint8_t(clampf((1 - f.young) * 127 + .5f, 0, 127)); if (!f.turned && !f.young) i.ex[2] = 127; i.ex[3] = uint8_t(clampf(f.bloom * 255 + .5f, 0, 255)); return i.ex[1] > 3 || i.ex[3] > 3; } return twig ? f.leaf < .985f : f.leaf < .10f && !summer && (day > 335 || day < 85); };
+            auto& r = pg[k].r[q]; auto on = [&](Inst& i) { if (day > 112 && day < 322 && (leaf || twig) && coldTree(i.p)) return false; if (blown || twigs) return i.seed < lies; const Foliage f = foliageOn(i.ex[0], day, i.seed); if (leaf) { i.ex[1] = uint8_t(clampf(f.leaf * 255 + .5f, 0, 255)); i.ex[2] = f.turned > 0 ? uint8_t(128 + clampf(f.turned * 127 + .5f, 0, 127)) : uint8_t(clampf((1 - f.young) * 127 + .5f, 0, 127)); if (!f.turned && !f.young) i.ex[2] = 127; i.ex[3] = uint8_t(clampf(f.bloom * 255 + .5f, 0, 255)); return i.ex[1] > 3 || i.ex[3] > 3; } return twig ? f.leaf < .985f : f.leaf < .10f && !summer && (day > 335 || day < (clings(i.ex[0]) ? 85 : 25)); };
             auto a = I.begin() + r.first; r.on = uint32_t(std::stable_partition(a, a + r.count, on) - a); } });
     }
 }
@@ -133,9 +134,9 @@ void Renderer::layLitter(float day) {
     }
     // curled leaves to be seen from the side: handfuls of them on the ground near the eye, as thick as the map says
     int id[3]; for (int k = 0; k < 3; k++) { id[k] = W.proto("fall_leaves" + std::to_string(k)); if (id[k] < 0) return; W.inst[size_t(id[k])].clear(); pg[size_t(id[k])].r.clear(); }
-    if (!D.empty()) for (auto& [name, tris] : W.ground) {
-        const bool soft = name == "lawn" || name == "ivy" || name == "mulch" || name == "leafbed" || name == "litter"; if (!soft && name != "brick" && name != "hex" && name != "courtbrick" && name != "plazabrick" && name != "paver") continue; double carry = 0;
-        for (auto& t : tris) {
+    if (!D.empty()) for (const std::string& name : World::leafy()) {
+        const bool soft = name == "lawn" || name == "ivy" || name == "mulch" || name == "leafbed" || name == "litter" || name == "blackmulch"; if (!soft && name != "brick" && name != "hex" && name != "courtbrick" && name != "plazabrick" && name != "paver" && name != "hallbrick") continue; double carry = 0;
+        for (auto& t : W.laid(name)) {
             carry += length(cross(t.b - t.a, t.c - t.a)) * .5f * (name == "lawn" ? 5.f : soft ? 3.f : .10f);
             for (; carry >= 1; carry--) {
                 float u = g.f(), v = g.f(); if (u + v > 1) { u = 1 - u; v = 1 - v; } const vec3 p = t.a + (t.b - t.a) * u + (t.c - t.a) * v; const int i = int((p.x - x0) / s), j = int((p.y - y0) / s); if (i < 0 || j < 0 || i >= NX || j >= NY) continue; const size_t q = size_t(j) * NX + i; const float keep = g.f(); if (px[q * 4 + 3] < 255 * .8f * keep + 2) continue;

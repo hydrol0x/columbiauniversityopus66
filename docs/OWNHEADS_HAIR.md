@@ -29,9 +29,18 @@ On `claude/own-heads-hair`; how strands work stands in [OWNHEADS.md](OWNHEADS.md
 
 - **Whorl.** All combed strands leave the whorl, so two centimetres of scalp lay bare there, pink under fair hair. 150 short strands from just ahead of it are combed back over it (`grow.cpp`, after `comb`).
 - **The far cheek.** Where a face is turned away, the photograph only grazes that cheek, and the hair *behind* its outline was laid *onto* it: black cords from eye to mouth. `May` now asks the other cheek wherever the picture sees a place at a worse slant than its mirror place, and a strand ends where it would lie on bare skin (`May::hidden`; smooth long hair alone, 47 of 163 heads).
-- **Fair hair in shade** was as light as a white jacket (1.00 and .92 of it, in the sun .69 and .58): the sky was let into the head from all sides at once. From a reflectance of .16 to .42 up to 55 % of the sheen and 30 % of the fill are held back (`skinlight.glsl`). Now .63 and .73 in shade. Dark, red and brown hair is under the threshold.
+- **Fair hair in shade** was as light as a white jacket (1.00 and .92 of it, in the sun .69 and .58): the sky was let into the head from all sides at once. From a reflectance of .16 to .42 part of the sheen and of the fill is held back (`skinlight.glsl`). That was .63 and .73 in shade, and seven viewers called gold dull and dusty: now 32 % and 16 %. Dark, red and brown hair is under the threshold.
 
 ## Ends and copper
 
 - **Ends** of combed hair hung by themselves like the teeth of a comb, and dark ones ran out into dots on a white coat. Now what hangs within one or two centimetres runs together to one tip (`points` in `grow.cpp`), lengths differ by 17 % at most instead of 30 %, behind there is one line, an end that stands off sideways is cut, and near its tip a wisp is there or it is not (`strand.frag`, vUV.y above .38).
 - **Copper.** Combing took the bright strands out of red hair. Against the cheek, red channel, under cloud: photograph .33, live .20, combed .13, now .23 (Hair Style x Sex 34); bright copper was right (.39 for .31) and stays. The step stands by itself after the block of the colour (`copper`).
+- **Combing is graded** (`force` in `grow.cpp`): straight hair 1, long waves .45, waved hair that ends above the shoulder 0 (tousled copper had become a smooth helmet). Colours of neighbours are shared less in light hair, for the light in gold is its strands.
+- **Hue** of long smooth hair under a grey sky, against the photographs: gold had r/g 1.55 for 1.75, now 1.74; pale copper came out salmon, now a deeper red; platinum lost its green.
+- **Forehead**: a short lock that lies for more than half on skin which the photograph shows bare is dropped.
+
+## Black hair, taken apart term by term
+
+Long black hair (Hair Style 00), all hair above the brows against the forehead, light undone, cloud, middle value: whole .024, without the sky's fill .014, **without the sky's sheen .003**, without the sun .024. So the sheen was the veil. On hair darker than .06 (and not deeply dyed) it is now a narrow band across the strands (`exp(-18 lie^2)`, a quarter of it elsewhere) and dies on the way in (`skinlight.glsl`): .010; the photograph has .014. In the long shadow .035 -> .023, in the noon sun .128 -> .096 (the forehead is in the shade there). Brown, gold, red, silver and dyed hair change by less than a tenth, black curls .006 -> .003.
+
+Strands that cross a bare forehead from temple to temple, and strands that stand off alone in an arch over the crown, are dropped (`grow.cpp`).

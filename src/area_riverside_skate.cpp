@@ -1,7 +1,7 @@
 // The skate park at 108th Street in Riverside Park: an oval bowl at the north end and a street plaza south of it. The outline of both is read off the city's aerial (riverside.json);
 // depth, ledges, rail and bank are the usual ones of such parks, not measured.
 #include "campus.h"
-void riversideCut(World& w, const std::vector<vec2>& poly); void riversideAdd(World& w, const char* name, const std::vector<SurfTri>& t);      // area_riverside.cpp
+void riversideCut(World& w, const std::vector<vec2>& poly, bool sheets = false); void riversideAdd(World& w, const char* name, const std::vector<SurfTri>& t);      // area_riverside.cpp
 namespace {
 float ss(float a, float b, float x) { x = clampf((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }
 const vec2 C{-473.4f, -628.4f}; const float RX = 9.2f, RY = 11.6f, BX0 = -488, BX1 = -463, BY0 = -712, BY1 = -709.6f, BY2 = -705.9f, BH = 1.05f; const int NA = 56, NR = 12; float zf = 5;

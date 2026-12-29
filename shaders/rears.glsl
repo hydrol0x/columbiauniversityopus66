@@ -30,7 +30,7 @@ void rearWall(int st, bool party, vec2 m, vec2 cellM, vec2 uv, vec3 gN, vec3 T, 
 }
 // a flat roof; tint: colour of the coat as it was laid. h: the seed of the house
 void flatRoof(vec3 tint, vec3 gN, float dist, inout vec3 alb, inout vec3 N, inout float rough) {
-    vec2 p = vP.xy; float s = hash12(tint.xy * 713. + tint.z * 91.), L = dot(tint, vec3(.3, .59, .11)), px = dist * .0011 + .002, a = .012 * (s - .5); p = vec2(p.x - a * p.y, p.y + a * p.x); if (s > .5) p = p.yx;
+    vec2 p = vP.xy; vec3 own = floor(vC.rgb * 255. + .5) / 255.; float s = hash12(own.xy * 713. + own.z * 91.) /* in whole steps: the colour handed over trembles in its last digit, and lines of the same roof took another number */, L = dot(tint, vec3(.3, .59, .11)), px = dist * .0011 + .002, a = .012 * (s - .5); p = vec2(p.x - a * p.y, p.y + a * p.x); if (s > .5) p = p.yx;
     float n0 = vnoise(p * .13 + s * 40.), n1 = vnoise(p * .47 + 7.), n2 = vnoise(p * 1.9 + 3.), n3 = mix(.5, vnoise(p * 11.), sat(1.4 - px * 9.)), n4 = mix(.5, vnoise(p * 47.), sat(1.4 - px * 34.)); vec3 felt = vec3(.052, .050, .049) * (.75 + .5 * n2) * (.8 + .4 * n3);
     float r = p.x / .92, ri = floor(r), rh = hash11(ri + s * 300.), sx = (fract(r) - .5) * .92, e = mod(p.y + rh * 9., 9.4) - 4.7;      // rolls, lapped, the joints at their ends staggered
     float seam = max(clamp((.035 - abs(abs(sx) - .44)) / px + .5, 0., 1.) * min(.07 / px, 1.), clamp((.04 - abs(e)) / px + .5, 0., 1.) * min(.08 / px, 1.)); vec3 c = tint * (1. + .16 * (rh - .5)) * (.84 + .22 * n0 + .10 * n2); 

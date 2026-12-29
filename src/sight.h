@@ -7,6 +7,7 @@
 struct Renderer; struct Inst;
 struct Sight {
     static bool load(Renderer& r, const std::string& file);      // false: there is none, and everything is as if nothing were known
+    static bool split(const std::string& dir, vec3 gate);        // while a tier is cooked: what is known round the gate into seen.blk, for whoever comes in, the rest into seenrest.blk, which look() takes in when it has come
     static void look(vec3 eye);                                  // once a frame, before all lists; works only when another square is entered
     static void grouped(uint32_t proto);                         // from Renderer::group: the groups of this model are new
     static bool known();                                         // something is known of the place where the eye is, and the switch "seen" is on

@@ -348,8 +348,8 @@ void newSlabs(World& w) {
     }
     b.tint = {};
 }
-void yew(World& w, vec2 c, float r, float h) {                            // a broad dark ball beside each urn, clipped lower by September 2026 than in the film of the tour (sept 532, 570)
-    float z = w.groundZ(c.x, c.y); plant(w, "yewball", c.x, c.y, r, h, {176, 178, 180}); const float o = c.x < 0 ? -1.f : 1.f; for (int k = 0; k < 9; k++) { const float x = c.x + o * (r * .75f + .30f * k), y = c.y - r * (.9f - .05f * k) + .55f * (k % 3); plant(w, k % 4 == 3 ? "juniper" : "lilyturf", x, y, .40f + .04f * (k % 3), .26f + .05f * (k & 1), {176, 190, 176}); }
+void yew(World& w, vec2 c, float r, float h) {                            // a holly beside each urn, clipped to an egg, its leaves down to the grass (tour 214); in the warm half of the year of 2026 it stands inside the broad dome it has become (flora_lawns.cpp)
+    float z = w.groundZ(c.x, c.y); plant(w, "hollyegg", c.x, c.y, r, h, {200, 210, 200}); const float o = c.x < 0 ? -1.f : 1.f; for (int k = 0; k < 9; k++) { const float x = c.x + o * (r * .75f + .30f * k), y = c.y - r * (.9f - .05f * k) + .55f * (k % 3); plant(w, k % 4 == 3 ? "juniper" : "lilyturf", x, y, .40f + .04f * (k % 3), .26f + .05f * (k & 1), {176, 190, 176}); }
     for (int k = 0; k < 8; k++) { float a = k * PI / 4, e = a + PI / 4; vec3 A{c.x + r * std::cos(a), c.y + r * std::sin(a), z}, B{c.x + r * std::cos(e), c.y + r * std::sin(e), z}, U{0, 0, 2.5f}; for (vec3 q : {A, B, B + U, A, B + U, A + U}) w.colTri.push_back(q); }
 }
 // the yard between the wall and Kent: paved like the terrace, shut off by an iron fence whose end fans out over the parapet (kid 2096 and 2100, tour 1252)
@@ -391,13 +391,11 @@ void build(World& w) {
     if (int id = w.proto("bike_post"); id >= 0) for (int s = 0; s < 2; s++) for (int k = 0; k < 5; k++) { float x = (s ? 44.7f : -47.8f) + .86f * k, y = s ? -83.4f : -83.0f; w.put(id, {x, y, w.groundZ(x, y)}, PI / 2); }
     // the steps down to South Lawn: a rail half a metre from the pier at either end (seconds 498 to 504 and 1910)
     for (float x : {-22.7f, 20.9f}) { std::vector<vec3> t, f; const float zt = w.groundZ(x, -119.9f), zb = w.groundZ(x, -123.9f); auto Z = [&](float y) { return std::min(zt, mixf(zb, zt, (y + 123.75f) / 2.95f)) + .90f; }; t = {{x, -120.70f, zt + .90f}, {x, -121.30f, zt + .90f}, {x, -123.72f, Z(-123.72f)}, {x, -123.80f, Z(-123.80f) - .005f}}; for (float y : {-120.76f, -121.69f, -122.61f, -123.52f}) f.push_back({x, y, w.groundZ(x, y) - .03f}); brass(w, t, f); }
-    // two gratings in the walk before the lawns (owner's film, 506 to 514 and 1880 to 1886)
-    { MeshBuilder& b = w.st; b.frame({0, 0, 0}); for (vec2 c : {vec2{-3.85f, -117.65f}}) smallGrating(w, c, .30f, .165f, false); b.tint = {}; }
     // College Walk steps: three brass rails, posts on the lower slab, on every second tread and on the landing, the rail curling over a hand before the lowest post (aerial of 2024; owner's film, 526 and 532)
     for (float x : {-33.0f, -.45f, 32.2f}) for (auto& s : w.stairR) if (s.d == 'N' && std::fabs(s.r[1] + 87.9f) < .1f && s.r[2] - s.r[0] > 60) {
         const float u = (x - s.r[0]) / (s.r[2] - s.r[0]), za = mixf(s.a[0], s.a[1], u), zb = mixf(s.b[0], s.b[1], u), run = (s.r[3] - s.r[1]) / 9, H = .96f; auto T = [&](int k) { return mixf(za, zb, k / 9.f); }; std::vector<vec3> t, f; f.push_back({x, -88.55f, w.groundZ(x, -88.55f)}); for (int k : {2, 4, 6, 8}) f.push_back({x, s.r[1] + run * (k - .5f), T(k)}); f.push_back({x, -83.95f, w.groundZ(x, -83.95f)});
         const float y1 = s.r[1] + run * 7.5f, z1 = T(8) + H, y0 = s.r[1] + run * .5f, z0 = T(1) + H; t = {{x, -83.70f, zb + H}, {x, y1 + run, zb + H}, {x, y0, z0}, {x, -88.45f, mixf(z0, z1, (-88.45f - y0) / (y1 - y0))}, {x, -88.92f, mixf(z0, z1, (-88.45f - y0) / (y1 - y0)) - .02f}}; brass(w, t, f); }
-    yew(w, {-23.75f, -51.95f}, 1.50f, 2.80f); yew(w, {22.75f, -51.95f}, 1.50f, 2.75f);      // 3.1 m broad, its top at 48.0 (owner's film, 570)
+    yew(w, {-23.75f, -51.95f}, 1.17f, 3.10f); yew(w, {22.75f, -51.95f}, 1.13f, 3.06f);      // 3.1 m tall, 2.2 to 2.4 m across (tour 214)
 }
 }  // namespace
 void walkLamp(World& w, vec2 c, float yaw) { lampProto(w, true); const float z = w.groundZ(c.x, c.y); w.put("walk_globelamp", {c.x, c.y, z}, yaw); light(w, {c.x, c.y, z + 3.45f}, WARM, 2600, 13); colBox(w, {c.x - .2f, c.y - .2f, z}, {c.x + .2f, c.y + .2f, z + 2}); }      // the dark bronze pair at the steps of Furnald's walk (area_southwest.cpp)

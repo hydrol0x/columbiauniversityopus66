@@ -27,7 +27,7 @@ void foot(World& w, const Face& F, float top, int seed) {
 }
 // The terrace between the two halls (lidar of 2017: floor 42.75, parapet to 43.65 with a step of 43.2 behind it, a bed of high evergreens at the inner end; aerial of 2025: grey slabs and four round tables)
 void terrace(World& w, float Y1) {      // Y1: the south end of Barnard Hall's back wing
-    const float X = -224.95f, Y0 = -28.96f; auto& m = w.st; m.frame({0, 0, 0}); auto bx = [&](vec3 a, vec3 b, Mat mt, Tint t, int skip = 0) { m.tint = t; m.box(a, b, mt, skip); m.tint = {}; };
+    const float X = -224.95f, Y0 = -29.10f /* a little behind the corner of Hewitt, or one sees the sky between them */; auto& m = w.st; m.frame({0, 0, 0}); auto bx = [&](vec3 a, vec3 b, Mat mt, Tint t, int skip = 0) { m.tint = t; m.box(a, b, mt, skip); m.tint = {}; };
     bx({X, Y0, 35.6f}, {-224.05f, Y1, 43.50f}, M_LIMESTONE, ST, 16 | 32); bx({X - .07f, Y0, 43.50f}, {-223.98f, Y1, 43.66f}, M_LIMESTONE, {206, 200, 188}, 16 | 32); bx({-224.05f, Y0, 42.4f}, {-223.62f, Y1, 43.20f}, M_LIMESTONE, ST, 16 | 32); foot(w, Face{{X, Y1, 36}, -PI / 2, Y1 - Y0}, 42.3f, 3);
     { const vec3 A{X, Y0, 35}, B{X, Y1, 35}, U{0, 0, 8.7f}, I{1.35f, 0, 0}; for (vec3 o : {vec3{0, 0, 0}, I}) for (vec3 q : {A, B, B + U, A, B + U, A + U}) w.colTri.push_back(q + o); }
     // the bed at the inner end: a stone rim, evergreens over a low cover

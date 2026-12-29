@@ -7,7 +7,7 @@
 #include "print.h"
 #include <array>
 #include <functional>
-void riversideCut(World& w, const std::vector<vec2>& poly); void riversideAdd(World& w, const char* name, const std::vector<SurfTri>& t);      // area_riverside.cpp
+void riversideCut(World& w, const std::vector<vec2>& poly, bool sheets = false); void riversideAdd(World& w, const char* name, const std::vector<SurfTri>& t);      // area_riverside.cpp
 namespace {
 const float GX = -370.55f, GY = 459.1f, GZ = 42.92f, GA = .13614f, HU = 13.65f, HV = 13.75f;      // half the body: 90'-3" by 89'-7"
 const float ZT = -2.97f;                                                                          // the terrace
@@ -240,9 +240,37 @@ void bed(World& w) {
     Rng g(1897); for (int k = 0; k < 15; k++) { const float a = 2 * PI * (k + g.f() * .5f) / 15, r = g.range(2.9f, 4.4f); if (k % 5 == 4) continue; plant(w, k % 3 == 1 ? "yewloose" : "hollymound", BED.x + r * std::cos(a), BED.y + r * std::sin(a), g.range(.75f, 1.05f), g.range(.9f, 1.35f), {205, 215, 205}); }
     b.tint = {};
 }
+// The broad flight from the Drive up to the plaza on its west side: eighteen steps (OpenStreetMap) in three flights, as wide as the plaza; the survey of 2017 falls evenly there from edge to edge, 2.7 m within eleven metres.
+// That they run the whole width and stand in three flights is read off the survey: no photograph at hand shows them.
+const float WX0 = -37.3f, WX1 = -31.6f, WT = .36f, WL = 2.8f; const int WN = 17; float westB[WN + 1];
+float westFoot(float y) { const float t = clampf((y - YS) / (YW - YS), 0, 1) * WN; const int k = std::min(int(t), WN - 1); return mixf(westB[k], westB[k + 1], t - float(k)); }
+float westZ(float y, int n) { return mixf(westFoot(y), plazaZ(y), float(n) / 18); }      // after n steps
+float westX(int n) { return WX1 + float(n / 6) * (5 * WT + WL) + float(n % 6) * WT; }      // where step n stands (0 to 17)
+void westGround(World& w) {
+    std::vector<SurfTri> near; const vec3 M = at(-29, -51, 0); for (auto& kv : w.ground) if (kv.first.compare(0, 3, "rp_") == 0) for (auto& t : kv.second) if (std::max({t.a.x, t.b.x, t.c.x}) > M.x - 16 && std::min({t.a.x, t.b.x, t.c.x}) < M.x + 16 && std::max({t.a.y, t.b.y, t.c.y}) > M.y - 16 && std::min({t.a.y, t.b.y, t.c.y}) < M.y + 16) near.push_back(t);
+    auto zAt = [&](vec2 p) { for (auto& t : near) { const vec2 a{t.a.x, t.a.y}, b{t.b.x, t.b.y}, c{t.c.x, t.c.y}; const float A = cross(b - a, c - a); if (std::fabs(A) < 1e-9f) continue; const float u = cross(b - p, c - p) / A, v = cross(c - p, a - p) / A, q = 1 - u - v; if (u > -1e-3f && v > -1e-3f && q > -1e-3f) return u * t.a.z + v * t.b.z + q * t.c.z; } return -1e9f; };
+    const int nx = 6; vec3 G2[nx + 1][WN + 1]; for (int i = 0; i <= nx; i++) { for (int j = 0; j <= WN; j++) { vec3 q = at(mixf(WX0, WX1, float(i) / nx), mixf(YS, YW, float(j) / WN), 0); q.z = zAt({q.x, q.y}); G2[i][j] = q; }
+        for (int j = 0; j <= WN; j++) if (G2[i][j].z < -1e8f) { int a = j, c = j; while (a > 0 && G2[i][a].z < -1e8f) a--; while (c < WN && G2[i][c].z < -1e8f) c++; const float za = G2[i][a].z, zc = G2[i][c].z; G2[i][j].z = za < -1e8f ? zc : zc < -1e8f ? za : mixf(za, zc, float(j - a) / float(c - a)); } }      // over the hole of the narrow stair that lay here
+    { float P[3][4] = {}; for (int j = 0; j <= WN; j++) { const float t = 2.f * j / WN - 1, q[3] = {1, t, t * t}; for (int a = 0; a < 3; a++) { for (int c = 0; c < 3; c++) P[a][c] += q[a] * q[c]; P[a][3] += q[a] * (G2[nx][j].z - GZ); } }      // the foot runs in one easy line: the survey's small bumps are not the mason's
+      for (int a = 0; a < 3; a++) for (int c = 0; c < 3; c++) if (c != a) { const float m = P[c][a] / P[a][a]; for (int e = a; e < 4; e++) P[c][e] -= m * P[a][e]; } for (int j = 0; j <= WN; j++) { const float t = 2.f * j / WN - 1; westB[j] = P[0][3] / P[0][0] + t * (P[1][3] / P[1][1] + t * P[2][3] / P[2][2]); G2[nx][j].z = westB[j] + GZ; } }
+    { std::vector<vec2> p; for (vec2 q : {vec2{WX0, YS}, vec2{-PX, YS}, vec2{-PX, YW}, vec2{WX0, YW}}) { const vec3 v = at(q.x, q.y, 0); p.push_back({v.x, v.y}); } riversideCut(w, p); }
+    std::vector<SurfTri> hex; for (int i = 0; i < nx; i++) for (int j = 0; j < WN; j++) { hex.push_back({G2[i][j], G2[i + 1][j], G2[i + 1][j + 1]}); hex.push_back({G2[i][j], G2[i + 1][j + 1], G2[i][j + 1]}); } riversideAdd(w, "rp_hex", hex);
+    auto& W = w.ground["rp_grantwalk"]; for (int n = 0; n < 18; n++) { const float a = westX(n), c = n < 17 ? westX(n + 1) : -PX; for (int j = 0; j < 9; j++) { const float e = mixf(YS, YW, j / 9.f), f = mixf(YS, YW, (j + 1) / 9.f), ze = westZ(e, n + 1), zf = westZ(f, n + 1); W.push_back({at(a, e, ze), at(c, e, ze), at(c, f, zf)}); W.push_back({at(a, e, ze), at(c, f, zf), at(a, f, zf)}); } }
+}
+void westSteps(World& w) {
+    K k(w); auto& b = w.st; k.side(0); const vec3 A = STEPA * .88f;
+    for (int n = 0; n < 18; n++) { const float a = westX(n), c = n < 17 ? westX(n + 1) : -PX; const bool land = c - a > 1; if (land) { b.tint = {96, 92, 80}; for (int j = 0; j < 6; j++) { const float e = mixf(YS, YW, j / 6.f), f = mixf(YS, YW, (j + 1) / 6.f); b.quad({a, e, westZ(e, n + 1) - .05f}, {c, e, westZ(e, n + 1) - .05f}, {c, f, westZ(f, n + 1) - .05f}, {a, f, westZ(f, n + 1) - .05f}, M_SOIL); } }
+        const int row = land ? 2 : 1; for (int r = 0; r < row; r++) { const float X0 = r ? mixf(a + .42f, c, float(r) / row) : a, X1 = r + 1 < row ? mixf(a + .42f, c, float(r + 1) / row) - .006f : c; float y = YS; for (int j = 0; y < YW - .01f; j++) { const float L = 1.55f + .75f * hashf(n * 31 + r * 7 + j, 5), e = y; float f = e + L; if (YW - f < .9f) f = YW; y = f; const float g = f < YW ? .004f : 0, ze = westZ(e, n + 1), zf = westZ(f - g, n + 1), le = westZ(e, n), lf = westZ(f - g, n);
+                b.tint = tone(A, 5200 + n * 41 + r * 17 + j, .09f); b.quad({X0, e, ze}, {X1, e, ze}, {X1, f - g, zf}, {X0, f - g, zf}, M_STEP); if (!r) { b.tint = tone(A * .90f, 5200 + n * 41 + j, .09f); b.quad({X0, f - g, lf - .05f}, {X0, e, le - .05f}, {X0, e, ze}, {X0, f - g, zf}, M_STEP); } } } }
+    // low granite cheeks that follow the flights
+    for (int e = 0; e < 2; e++) { const float y0 = e ? YW : YS - .50f, y1 = e ? YW + .50f : YS, ym = e ? YW : YS; std::vector<vec2> P{{WX1 - .45f, westZ(ym, 0) + .30f}}; for (int f = 0; f < 3; f++) { P.push_back({westX(f * 6) - .05f, westZ(ym, f * 6) + .30f}); P.push_back({westX(f * 6 + 5), westZ(ym, f * 6 + 6) + .24f}); } P.push_back({-PX, westZ(ym, 18) + .24f});
+        for (size_t q = 0; q + 1 < P.size(); q++) { const float L = P[q + 1].x - P[q].x; const int m = std::max(1, int(L / 1.9f + .5f)); for (int u = 0; u < m; u++) { const float a = P[q].x + L * u / m + .002f, c = P[q].x + L * (u + 1) / m - .002f, za = mixf(P[q].y, P[q + 1].y, float(u) / m), zc = mixf(P[q].y, P[q + 1].y, float(u + 1) / m), lo = std::min(za, zc) - 1.5f; b.tint = tone(BODY * .84f, 5900 + e * 97 + int(q) * 13 + u, .08f);
+            b.quad({a, y0, lo}, {c, y0, lo}, {c, y0, zc}, {a, y0, za}, G); b.quad({c, y1, lo}, {a, y1, lo}, {a, y1, za}, {c, y1, zc}, G); b.quad({a, y0, za}, {c, y0, zc}, {c, y1, zc}, {a, y1, za}, G); if (!q && !u) b.quad({a, y1, lo}, {a, y0, lo}, {a, y0, za}, {a, y1, za}, G); } } }
+    b.tint = {};
+}
 void ground(World& w) {
     auto cut = [&](float x0, float x1, float y0, float y1) { std::vector<vec2> p; for (vec2 q : {vec2{x0, y0}, vec2{x1, y0}, vec2{x1, y1}, vec2{x0, y1}}) { const vec3 v = at(q.x, q.y, 0); p.push_back({v.x, v.y}); } riversideCut(w, p); };
-    cut(-TX, TX, TS, TN); cut(-PX, PX, YS, TS); cut(-AX, AX, YA, YS); cut(-5.05f, 5.05f, TN, 30.75f);
+    westGround(w); cut(-TX, TX, TS, TN); cut(-PX, PX, YS, TS); cut(-AX, AX, YA, YS); cut(-5.05f, 5.05f, TN, 30.75f);
     std::vector<SurfTri> hex, walk; auto rect = [&](std::vector<SurfTri>& o, float x0, float x1, float y0, float y1, float dz = 0) { const int n = std::max(1, int(std::ceil((y1 - y0) / 6 - .01f))), m = std::max(1, int(std::ceil((x1 - x0) / 6 - .01f))); for (int j = 0; j < n; j++) for (int i = 0; i < m; i++) { const float a = mixf(x0, x1, float(i) / m), c = mixf(x0, x1, float(i + 1) / m), e = mixf(y0, y1, float(j) / n), f = mixf(y0, y1, float(j + 1) / n); const vec3 A = at(a, e, plazaZ(e) + dz), B = at(c, e, plazaZ(e) + dz), C = at(c, f, plazaZ(f) + dz), D = at(a, f, plazaZ(f) + dz); o.push_back({A, B, C}); o.push_back({A, C, D}); } };
     rect(hex, -TX, -HU, -HV, HV); rect(hex, HU, TX, -HV, HV); rect(hex, -TX, TX, HV, TN); rect(hex, -TX, -9.5f, TS, -HV); rect(hex, 9.5f, TX, TS, -HV); for (int e = 0; e < 2; e++) { rect(hex, e ? 9.5f : -PX, e ? PX : -9.5f, -32.45f, TS); rect(hex, e ? 14.9f : -PX, e ? PX : -14.9f, YW, -32.45f); }
     rect(hex, -9.6f, 9.6f, -32.5f, -31.0f, -.02f);
@@ -296,7 +324,7 @@ void terrace(World& w) {
     b.tint = {34, 36, 36}; for (float e : {-1.f, 1.f}) for (int q = 0; q < 4; q++) { const float x = e * (10.9f + q * 1.55f) + (q > 1 ? e * .9f : 0), y = -33.2f; if (std::fabs(std::fabs(x) - 14.25f) < 1.4f) continue; b.lathe({{.135f, -.1f}, {.135f, .035f}, {.125f, .05f}, {.105f, .06f}, {.098f, .10f}, {.085f, .13f}, {.083f, .70f}, {.096f, .715f}, {.096f, .745f}, {.083f, .76f}, {.083f, .80f}, {.100f, .82f}, {.100f, .85f}, {.085f, .89f}, {.045f, .925f}, {0, .935f}}, 20, {x, y, ZT}, M_IRON); }
     b.tint = {};
 }
-void build(World& w) { hero(w, 1057391)->hero = true; const size_t v0 = w.st.v.size(); size_t n0 = w.st.i.size(); body(w); attic(w); rotunda(w); portico(w); stairs(w, true); size_t n1 = w.st.i.size(); paving(w); terrace(w); bed(w); for (size_t v = v0; v < w.st.v.size(); v++) if (w.st.v[v].mat == M_GRANITE_PALE && unpackN(w.st.v[v].n).z < -.3f) w.st.v[v].ex[1] = 0; w.st.tint = {}; w.st.frame({0, 0, 0}); fprintf(stderr, "Grant's Tomb: %zuk static triangles, plaza %zuk\n", (n1 - n0) / 3000, (w.st.i.size() - n1) / 3000); }
+void build(World& w) { hero(w, 1057391)->hero = true; const size_t v0 = w.st.v.size(); size_t n0 = w.st.i.size(); body(w); attic(w); rotunda(w); portico(w); stairs(w, true); size_t n1 = w.st.i.size(); paving(w); westSteps(w); terrace(w); bed(w); for (size_t v = v0; v < w.st.v.size(); v++) if (w.st.v[v].mat == M_GRANITE_PALE && unpackN(w.st.v[v].n).z < -.3f) w.st.v[v].ex[1] = 0; w.st.tint = {}; w.st.frame({0, 0, 0}); fprintf(stderr, "Grant's Tomb: %zuk static triangles, plaza %zuk\n", (n1 - n0) / 3000, (w.st.i.size() - n1) / 3000); }
 Own reg({1057391}, build);
 }
 void grantGround(World& w) { if (!owned(1057391)) return; ground(w); stairs(w, false); void grantHallFloor(World&); grantHallFloor(w); }

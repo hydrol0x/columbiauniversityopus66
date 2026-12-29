@@ -4,20 +4,34 @@
 #include "render.h"
 #include <algorithm>
 #include <cmath>
+#include <functional>
 #include <unordered_map>
 #ifdef __EMSCRIPTEN__
 #include <emscripten.h>
 #endif
 bool groundMat(int m); bool softMat(int m);      // borders.cpp
 static struct { std::vector<uint8_t> floor; /* of each run, 1: ground that something may creep over, 2: something that creeps */ bool stale = false; } gShare;
-// The triangles of a square, run by run, or of one version of a thing, on their way into a slab: what they are made of
-void Renderer::shareSquare(size_t a, size_t b, const std::vector<Vtx>& v, const std::vector<uint32_t>& i) {
-    if (runShares.size() < chunks.size()) runShares.resize(chunks.size(), 0), gShare.floor.resize(chunks.size(), 0); size_t at = 0;
+// The triangles of a square, run by run, on their way into a slab: what they are made of. They are sorted by the program that draws them (Renderer::parts), so that each program gets its own alone and not the whole run once more. Within a program
+// they keep their order, for of two in one plane the later one shows. Where two runs meet lies what both have of one program, so that it is one drawing. LIE: some of these lie so flat that grass or earth may creep over them.
+enum { LIE = 32 };
+static int ownerOf(uint32_t bit) { int g = 0; while (g < NSTILL - 1 && !(bit >> g & 1)) g++; return g; }
+void Renderer::shareSquare(size_t a, size_t b, const std::vector<Vtx>& v, std::vector<uint32_t>& i) {
+    if (runShares.size() < chunks.size()) runShares.resize(chunks.size(), 0), gShare.floor.resize(chunks.size(), 0); if (partRoom.size() < chunks.size()) partRoom.resize(chunks.size(), 0); size_t at = 0; int link = -1; static std::vector<uint8_t> own; static std::vector<uint32_t> o; own.resize(i.size() / 3); o = i;
     for (size_t q = a; q < b && q < chunks.size(); q++) {
-        const size_t end = std::min(i.size(), at + chunks[q].count); uint32_t bits = 0; uint8_t low = 0; int was = -1;
-        for (size_t k = at; k + 2 < end; k += 3) { const int m = v[i[k + 2]].mat; if (m != was) bits |= shareOf(false, was = m); if (softMat(m)) low |= 2; else if (groundMat(m) && std::max({std::fabs(unpackN(v[i[k]].n).z), std::fabs(unpackN(v[i[k + 1]].n).z), std::fabs(unpackN(v[i[k + 2]].n).z)}) > .7f) low |= 1; }
-        if (bits & ~runShares[q] || low & ~gShare.floor[q]) runShares[q] |= bits, gShare.floor[q] |= low, gShare.stale = true; at = end; }
+        auto& c = chunks[q]; const size_t end = std::min(i.size(), at + c.count); uint32_t bits = 0, next = 0, lies = 0; uint8_t low = 0; int was = -1, g = 0; size_t many[NSTILL] = {}, to[NSTILL];
+        for (size_t k = at; k + 2 < end; k += 3) { const int m = v[i[k + 2]].mat; if (m != was) { const uint32_t s = shareOf(false, was = m); bits |= s; g = ownerOf(s); } own[k / 3] = uint8_t(g); many[g]++; const float up = std::max({std::fabs(unpackN(v[i[k]].n).z), std::fabs(unpackN(v[i[k + 1]].n).z), std::fabs(unpackN(v[i[k + 2]].n).z)}); if (up > .5f) lies |= 1u << g; if (softMat(m)) low |= 2; else if (groundMat(m) && up > .7f) low |= 1; }
+        if (bits & ~runShares[q] || low & ~gShare.floor[q]) runShares[q] |= bits, gShare.floor[q] |= low, gShare.stale = true;
+        if (q + 1 < b && q + 1 < chunks.size()) for (size_t k = end, e = std::min(i.size(), end + chunks[q + 1].count); k + 2 < e; k += 3) next |= shareOf(false, v[i[k + 2]].mat);
+        int first = link >= 0 && many[link] ? link : -1, last = -1, kinds = 0; for (int k = 0; k < NSTILL; k++) { kinds += many[k] > 0; if (k != first && many[k] && next >> k & 1 && (last < 0 || many[k] < many[last])) last = k; } if (last < 0 && kinds == 1) last = first; link = last;
+        if (partRoom[q] < kinds) { c.part = uint32_t(parts.size()); partRoom[q] = uint8_t(kinds); parts.resize(parts.size() + size_t(kinds)); } c.parts = 0; size_t n = at; auto lay = [&](int k) { to[k] = n; if (many[k]) parts[c.part + c.parts++] = {uint32_t(n), uint32_t(many[k] * 3), uint32_t(k) | (lies >> k & 1 ? uint32_t(LIE) : 0)}, n += many[k] * 3; };
+        if (first >= 0) lay(first); for (int k = 0; k < NSTILL; k++) if (k != first && k != last) lay(k); if (last >= 0 && last != first) lay(last);
+        for (size_t k = at; k + 2 < end; k += 3) { size_t& t = to[own[k / 3]]; for (size_t j = 0; j < 3; j++) o[t++] = i[k + j]; } at = end; }
+    i.swap(o);
 }
+// The same for a piece of a far square, `n` of them from `first` on; told are the stretches of each program. Nothing creeps there.
+void sharePiece(std::vector<uint32_t>& i, uint32_t first, uint32_t n, const std::function<int(uint32_t)>& mat, const std::function<void(uint32_t at, uint32_t n, int g)>& tell) {
+    static std::vector<uint32_t> own[NSTILL]; for (auto& l : own) l.clear(); int was = -1, g = 0; const uint32_t end = std::min(first + n, uint32_t(i.size())); for (uint32_t k = first; k + 2 < end; k += 3) { if (const int m = mat(i[k + 2]); m != was) g = ownerOf(shareOf(false, was = m)); own[g].insert(own[g].end(), {i[k], i[k + 1], i[k + 2]}); }
+    uint32_t at = first; for (g = 0; g < NSTILL; g++) if (!own[g].empty()) { std::copy(own[g].begin(), own[g].end(), i.begin() + std::ptrdiff_t(at)); tell(at, uint32_t(own[g].size()), g); at += uint32_t(own[g].size()); } }
 void Renderer::shareThing(size_t k, const std::vector<Vtx>& v, const std::vector<uint32_t>& i) {
     if (kindP[k] & 3) return; if (thingShares.size() < pg.size()) thingShares.resize(pg.size(), 0); int was = -1; for (size_t j = 2; j < i.size(); j += 3) if (const int m = v[i[j]].mat; m != was) thingShares[k] |= shareOf(true, was = m); }
 // Direct3D takes a value that is the same all over a triangle from its first corner, OpenGL from the last: to make up for that, ANGLE sends every triangle that has such a value through one more kind of program, a geometry shader.
@@ -39,9 +53,15 @@ void Renderer::settleShares() {      // ground beside grass or earth is drawn by
 void Renderer::shareList(List& l) const {
     std::vector<Draw> o; o.reserve(l.draws.size() * 2); for (int g = 0; g < NTHING; g++) for (auto& d : l.draws) if (!(kindP[size_t(d.proto)] & 3) && size_t(d.proto) < thingShares.size() && thingShares[size_t(d.proto)] >> g & 1) { o.push_back(d); o.back().share = g; } for (auto& d : l.draws) if (kindP[size_t(d.proto)] & 3) o.push_back(d); l.draws.swap(o);
 }
-void Renderer::shareStill(const std::vector<int>& show, const Camera& cam) {
-    firstCorner(true); for (int g = 0; g < NSTILL; g++) { Prog* p = nullptr; for (int q : show) { if (size_t(q) >= runShares.size() || !(runShares[size_t(q)] >> g & 1)) continue; if (!p) { p = &pShare[0][g]; glUseProgram(p->id); surface(*p, cam); glUniform1i(p->u("uFar"), 0); bound = true; } runs.add(chunks[size_t(q)]); } drawRuns(runs, squares.get()); }
-    firstCorner(false); for (int q : show) stats[0] += int(chunks[size_t(q)].count / 3); bound = false;
+// Each program with its own triangles. Between two of its stretches in the same run, or in two that follow each other, it draws up to OWNGAP corners that are not its own as well, as long as all of it is shown: gbuffer.frag throws them away before
+// anything is worked out for them, and one more drawing costs more. The program of what creeps gets the ground beside it too, up to 90 m, as far as borders are more than plain lines (UPTO in gbuffer.frag).
+void Renderer::shareStill(const std::vector<int>& show, const std::function<float(const Chunk&)>& away, const Camera& cam) {
+    const float nearer = std::min(1.f, 1.664f * std::tan(cam.fov * PI / 360)) /* frame.glsl: NEARER */; static Runs own[NSTILL]; int was[NSTILL], before = -2, line = 0 /* the first of the runs that lie in one piece up to here */; std::fill(was, was + NSTILL, -1); auto give = [&](uint32_t g, const Part& p, int q) { own[g].add(p, was[g] >= line ? OWNGAP : 0); was[g] = q; };
+    for (int n = 0; n < int(show.size()); n++) {
+        const int q = show[size_t(n)]; if (size_t(q) >= runShares.size()) continue; auto& c = chunks[size_t(q)]; stats[0] += int(c.count / 3); if (q != before + 1 || chunks[size_t(before)].first + chunks[size_t(before)].count != c.first) line = n; before = q;
+        const bool creeps = runShares[size_t(q)] >> kCreepShare & 1 && away(c) * nearer < 90.5f; for (uint32_t k = c.part; k < c.part + c.parts; k++) { const uint32_t g = parts[k].cls & 31; give(g, parts[k], n); if (creeps && g != uint32_t(kCreepShare) && parts[k].cls & LIE) give(uint32_t(kCreepShare), parts[k], n); } }
+    firstCorner(true); for (int g = 0; g < NSTILL; g++) { if (own[g].n.empty()) continue; Prog& p = pShare[0][g]; glUseProgram(p.id); surface(p, cam); glUniform1i(p.u("uFar"), 0); bound = true; drawRuns(own[g], squares.get()); }
+    firstCorner(false); bound = false;
 }
 // The three pictures of the surfaces out of the one target of these programs (Renderer::make)
 void Renderer::unpackSurfaces(GLuint from, GLuint to, int w, int h) { glUseProgram(pUnpack.id); bind(0, GL_TEXTURE_2D, from, pUnpack, "uP"); glDisable(GL_DEPTH_TEST); glDisable(GL_CULL_FACE); glDepthMask(GL_FALSE); pass(pUnpack, to, w, h); glDepthMask(GL_TRUE); glEnable(GL_DEPTH_TEST); glEnable(GL_CULL_FACE); }

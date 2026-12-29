@@ -10,6 +10,9 @@ const int SL = 2, ST = 6;
 #define DEPTHS(q, st, k) texelFetch(uThin, q, k).r
 #define COPY(st, k) textureSize(uThin, k)
 #endif
+#ifndef NEARBY
+#define NEARBY 2.6
+#endif
 in vec2 vUV; layout(location = 0) out vec4 o; uniform sampler2D uDepth, uThin, uG1, uPrev, uOpen, uGz; uniform vec4 uOpR, uGzR; uniform float uBounce; uniform sampler2D uFloor; uniform vec4 uFloorR;      // share of the open sky over the ground that the crowns leave (canopy.cpp)
 #include "gi.glsl"
 // horizon-based ambient occlusion integrating the visible cosine lobe per slice (GTAO). Every arc of sky that a nearby surface takes away is given back as
@@ -22,7 +25,7 @@ float leavesLeft(vec3 W) { vec2 q = (W.xy - uFloorR.xy) * uFloorR.zw; return uFl
 void main() {
     vec2 at = LOOK_SHADE < 1 && uIn0.w <= 0. ? vUV : (floor(vUV * uRes.xy + .25) + .5) * uRes.zw;      /* the middle of one pixel of the full picture: at half size vUV lies on the corner of four, which of them was read changed in stripes, and level ceilings shaded themselves */ float d0 = textureLod(uDepth, at, 0.).r; if (d0 >= 1.) { o = vec4(1, 0, 0, 0); return; } vec3 P = vp(at, d0); mat3 V3 = mat3(uView); vec3 wN = octDec(textureLod(uG1, at, 0.).xy), N = V3 * wN; P += N * (-P.z) * .0012; vec3 V = normalize(-P); float R = 1.7; float rpx = min(R * uProj[1][1] * .5 / -P.z, .22); if (rpx * uRes.y < 2.) { o = vec4(1, 0, 0, 0); return; } float skipped = uFall.z > 0. && (wN.z > .7 || abs(textureLod(uG1, at, 0.).z - .9) < .002) ? .16 * uFall.z : 0.;      // lying snow: joints and seams are filled with it, and prints bring a shade of their own
     GI gi = giNear(worldPos(vUV, d0), wN); const vec3 LM = vec3(.2126, .7152, .0722);
-    float Ls = dot(skyMean(gi, wN), LM), Lb = dot(gi.b0, LM), E = Ls * sat(gi.a0 + .667 * dot(gi.a1, wN)) + Lb * max(.12, 1. + .667 * dot(gi.d, wN)), lost = 0.; if (uSkyP[4].w > 0.) { float open = sat(gi.a0 + .667 * dot(gi.a1, wN)), b = dot(skyBroad(gi, wN), LM); E += b - Ls * open; Ls = b / max(open, .05); } vec3 sA = V3 * gi.a1, bA = V3 * gi.d, up3 = V3 * vec3(0, 0, 1);      // sky and bounce, seen in view space
+    float Ls = dot(skyMean(gi, wN), LM), Lb = dot(gi.b0, LM), E = Ls * sat(gi.a0 + .667 * dot(gi.a1, wN)) + Lb * max(.12, 1. + .667 * dot(gi.d, wN)), lost = 0., close = 0.; if (uSkyP[4].w > 0.) { float open = sat(gi.a0 + .667 * dot(gi.a1, wN)), b = dot(skyBroad(gi, wN), LM); E += b - Ls * open; Ls = b / max(open, .05); } vec3 sA = V3 * gi.a1, bA = V3 * gi.d, up3 = V3 * vec3(0, 0, 1);      // sky and bounce, seen in view space
     float r0 = ign(gl_FragCoord.xy + 5.588 * mod(FRAME, 64.)), r1 = fract(r0 * 7.13 + hash12(gl_FragCoord.xy) + FRAME * .618); vec3 bnc = vec3(0);
     for (int s = 0; s < SL; s++) {
         float ph = (float(s) + r0) * PI / float(SL); vec2 dir = vec2(cos(ph), sin(ph)); vec3 dv = vec3(dir, 0.); vec3 od = dv - dot(dv, V) * V; vec3 ax = cross(dv, V); vec3 pn = N - ax * dot(N, ax) / max(dot(ax, ax), 1e-5); float pl = length(pn); float sg = sign(dot(od, pn)); vec3 T = od / max(length(od), 1e-4); float cn = sat(dot(pn, V) / max(pl, 1e-5)); float n = sg * acos(cn), sn = sin(n);
@@ -33,13 +36,16 @@ void main() {
                 int k = int(clamp(log2(far * uRes.y) - 3.5, 0., 3.)), st = 2 << k; ivec2 q = min(ivec2(uv * uRes.xy) / st, COPY(st, k) - 1); uv = (vec2(q * st + st / 2) + .5) * uRes.zw;      // the farther away, the smaller the copy: neighbours read near each other, which is what a graphics card likes
                 vec3 Q = vp(uv, DEPTHS(q, st, k)), S = Q - P; float l = length(S); if (l < skipped) continue; float w = sat(1.4 - 1.4 * l / R); float c = mix(-1., dot(S / l, V), w); if (c <= ch) continue; ch = c;
                 float h = n + clamp(sd * acos(clamp(ch, -1., 1.)) - n, -PI * .5, PI * .5), a = cn + 2. * h * sn - cos(2. * h - n);
-                if (BACK) { vec4 pv = uPrevVP * vec4(uCam.xyz + Q * V3, 1.); vec2 pu = pv.xy / pv.w * .5 + .5; float face = dot(V3 * octDec(textureLod(uG1, uv, 0.).xy), -S / l); if (all(greaterThan(pu, vec2(0))) && all(lessThan(pu, vec2(1)))) bnc += pl * .25 * max(al - a, 0.) * smoothstep(-.05, .15, face) * min(textureLod(uPrev, pu, 1.).rgb, vec3(12. * max(1., uIn0.w))); }
+                if (BACK && al > a) { float face = smoothstep(-.05, .15, dot(V3 * octDec(textureLod(uG1, uv, 0.).xy), -S / l)); if (face > 0.) { vec4 pv = uPrevVP * vec4(uCam.xyz + Q * V3, 1.); vec2 pu = pv.xy / pv.w * .5 + .5; if (all(greaterThan(pu, vec2(0))) && all(lessThan(pu, vec2(1)))) bnc += pl * .25 * (al - a) * face * min(textureLod(uPrev, pu, 1.).rgb, vec3(12. * max(1., uIn0.w))); } }
                 float th = .5 * (hp + h); vec3 w3 = V * cos(th) + T * sin(th); lost += pl * .25 * max(al - a, 0.) * (Ls * sat(gi.a0 + dot(sA, w3)) * smoothstep(-.25, .15, dot(up3, w3)) /* no sky from below */ + Lb * max(0., 1. + dot(bA, w3)));
+                close += pl * .25 * max(al - a, 0.) * smoothstep(.55, .10, l);      // what stands within a hand's or a forearm's breadth
                 al = a; hp = h;
             }
         }
     }
     float left = 1. - lost / float(SL) / max(E, 1e-5); vec3 fill = vec3(0);
+    // In a room the light was traced past walls and large things, but a cup, the foot of a chair, a lamp on its table are not in it: what is close takes away more
+    if (uIn0.w > 0.) { vec3 W = worldPos(vUV, d0); if (all(greaterThan(W, uIn0.xyz)) && all(lessThan(W, uIn1.xyz))) left *= 1. - min(.85, NEARBY * smoothstep(.2, .7, wN.z) /* what stands on something; two walls that meet are in the bake already, and got a black band that grew as one came nearer */ * max(0., close / float(SL) - .14)) /* mouldings keep to the shade they have: their little came out in beads */; }
     if (uOpR.z > 0. && wN.z > .8) {
         vec3 W = worldPos(vUV, d0); bool in_ = uIn0.w > 0. && all(greaterThan(W, uIn0.xyz)) && all(lessThan(W, uIn1.xyz));      /* the floor of a room on the level of the ground has no sky to lose */ vec2 u = (W.xy - uOpR.xy) * uOpR.zw; vec2 e = min(u, 1. - u); float on = in_ ? 0. : smoothstep(0., .02, min(e.x, e.y)) * smoothstep(.8, .92, wN.z) * smoothstep(.17, .08, max(abs(W.z - textureLod(uGz, (W.xy - uGzR.xy) * uGzR.zw, 0.).r) - uFall.w * 1.4, 0.)) /* on top of deep snow too */;
         if (on > 0.) {

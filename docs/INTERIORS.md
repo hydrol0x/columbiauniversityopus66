@@ -165,11 +165,73 @@ Measured with cards of .80 and .18 (value of the white and the grey one, and the
 
 By night the lamps of a room are some hundred times brighter, in the units of the picture, than anything outside. Limits that were set for the campus cut that off: chalk vanished from blackboards, notices got black edges, floors mirrored next to nothing, and the meter took every room for brighter than it could count, so that white burnt out. In a room these limits now grow with its lamps (`uIn0.w`, `inside::held`), and the night mode of the telephone, which lifts all shadows, stays outside (`inside::lit`). By day the camera used to judge a room by the light outside as well and left dark ones too dark (the library of International Affairs had a mean of 82, Pupin's dome 74); within, it no longer does. An eye that stands outside in the dark sees the rooms at a sixth of their light (`InsideArt::abroad`), as bright as the painted ones round them.
 
+**The hour and the weather outside** (since 27 December 2026). A meter that brings every picture to the same middle tone gave noon, storm and night the same room. Now it leaves a part (`InsideArt::level`, `raise`): the light in the air of a room, read from its grid (`airOf`), is set against what the same room has on a clear December noon, and half of the difference stays, at most .9 stops, but hardly anything where its own lamps burn: a lit reading room looks bright by night too, and the hour is told by its colour, the dark panes and the corners. Clouds take off about .3 by day, heavy rain as much again; of dark and light corners a quarter stays (`uHalf` in `shaders/camera.glsl`). A room takes the colour and strength of the sky on the side to which its windows look (`sideOf`), snow outside lights its ceiling (`uUp`), lightning comes in by the windows. Butler 301 alone, without the campus, mean of the picture: December noon 100, grey 93, storm 78, late sun 73, dusk 64, night 70. `HALF=0` shows the old one, `METERDBG=1` the numbers. A house that is darker in life than this makes it gets a number of its own, in stops: `k.plan.key = -.7f`.
+
 If a white room still looks grey, it is the room: Mudd's white card was white all along, but its ceiling and floor were tinted darker than the photograph shows, and its lamps gave 20 to 30 in a hundred too little. To measure: `CARDS="x,y,z,degrees;..." ` before `--inside NAME` (with a pack older than the source) hangs the two cards 40 by 60 cm at a place; `PALE=0` shows the old meter, `TURNS=4` the old light, `LUXSTATS=1` prints for each room the lumens, the lux on floor, walls and ceiling and the mean reflectance. A modern room wants 200 to 400 lux on its floor and a third of that on its ceiling.
 
 ### Telephones
 
 A telephone reads the same pack and stops earlier: the four rounds in which surfaces were divided to follow their light are left out (`inside::gLighter`, `TELEPHONE`), and of things with more than 1000 triangles that stand there four times or more the closest version. At 844 by 390 the difference is about 1 of 255 on average; chairs and mouldings right before the eye are plainer. The browser does so when the graphics card has no S3TC textures, as nearly every telephone. `LIGHTER=4` before `--inside NAME` shows it, `./build/morningside --insidelight sizes` prints for every building the file, the corners and the megabytes on the card, whole and for a telephone. It presumes packs baked with even cells (25 December 2026 or later): older ones show their streaks again. Where that is still more than 19 MB on the card, more things give up their closest version, those that take most first; pictures, painted papers and sculpture keep theirs. All buildings are then under 21 MB but Low (23.6) and Riverside (23.0). Indices take two bytes in every room of at most 65536 corners, for everybody. The plainer versions of things are never darker than half in their own shade: it was traced against the closest version, and corners that lie a little within it came out black.
+
+### How a house is lifted
+
+Written after some eleven rounds with Room 301 of Butler, 27 December 2026. The new kit alone changes an old room only a little: Low, Lerner, the chapel, Hamilton and Avery, baked anew without a change to their own files, came out calmer in their stone, cleaner behind their cases and rounder at their edges, no more. What made 301 another room was looking at photographs and modelling what they show.
+
+**Order of work**
+
+1. *Photographs first.* One along the axis by day, one by night, some from a chair's distance. Take the newest where they differ. Crop them large: most of what was wrong in 301 (straight rows of black squares, pierced splats, grey table tops, windows between the cases) was wrong because nobody had looked closely.
+2. *The same camera.* Find eye, direction and lens until the horizon and one far and one near thing lie where the photograph has them; about 53 degrees upright is a telephone held level. Put both pictures into one, side by side, and write down every difference before mending any.
+3. *Mend by size in the picture*: light and tones, then what fills the foreground, then patterns, then small things. Lamps that burn out spoil every picture, so they come first.
+4. *Bake properly for every judgement.* The quick light of `--inside` with a newer source shows clouds and fans that are not there after `--insidelight NAME`. Six to ten views in one run cost little more than one.
+5. *Look from a chair as well as from the door*, and once in its place on the campus (`--shots`): what stands behind the windows changes a room more than anything in it.
+6. *A blind reader at the end*: somebody who has not worked on it gets the photographs and pairs of old and new without being told which is which, their order mixed from pair to pair, and says what still gives it away.
+
+**What costs what.** 301 near by went from 394 to 589 thousand triangles at its fullest place, its pack from 3.93 to about 4.2 MB. Finest versions of chairs reach 5.5 m, not 7: with thirty in sight that decides. A face of the room (`litTop` in `in_butler.cpp`) takes light corner by corner, a thing only from six sides; so tops of tables under lamps are worth being faces.
+
+**Traps**
+
+- A plain face behind a raised rim or grooves comes out black, for the shade of a thing is asked at its corners only: lay corners across it, or model rim and field as one skin.
+- Two faces less than a millimetre apart flicker or hide one another; corners of a large room lie on a grid of about .9 mm.
+- A thing is made once under its name: put every measure that changes its shape into the name, or the second size gets the first one's model (the frames of the portraits).
+- Things set on a table: check from above that they lie on it. Those of 301 hung before its edge for days.
+- Some parts of the kit (`letters`, `dentilRow`, `sheet`) set `k.frame` back to the origin. What is drawn after them without a new `frame` lies at the middle of the campus, and the floor of the room runs in stripes: the bake now says "lies far outside".
+- Repeats in the wood (large figure) betray panels; `args(gloss, 2)`.
+- Changes to `shaders/inside.frag` reach every house at once. Draw Lerner (floors below the box of the room) and the chapel (terrazzo) after each: the first scuffs covered whole walls there, the first polish made the floor a mirror.
+- `ASTRAY=1` for walls of one room that stand in another, before searching for smudges elsewhere.
+
+### What is near and what is worn
+
+Since 27 December 2026 the kit does by itself what used to make rooms look like models; Room 301 of Butler (`src/in_butler.cpp`) is the room to compare others with.
+
+- **Edges.** `k.slab` breaks its edges by up to 3.5 mm (`k.ease`: another measure, 0 sharp). The strip shares the corners of the faces beside it: no corners more, 44 triangles instead of 12, and only in the closest version of a thing and in what is fixed. Faces left out by `skip` keep their edges sharp, so pieces that go on into one another must say so, or a fine groove shows where they meet. `SHARP=1` turns it off.
+- **Panels** (`panelled`, `sunk`, doors) have a small moulding round the field. Lay them in front of the board behind by at least their depth, or the board shows instead of the field.
+- **Grain.** `k.sweep` and `k.moulding` run the grain along the piece; `k.board` is a face with mitred ends. `look::OAK.args(gloss, 2)` is quiet, straight-grained oak for panels and furniture; 0 has the large figure.
+- **Wear** is drawn by `shaders/inside.frag` without data: what turns round a few millimetres is an edge and is rubbed; wood, paint and plaster are scuffed up to about 20 cm over the floor of the room; dust lies on level faces over 1.5 m. Plaster has patches painted over later, and with `args(rough, age)` stains and mended cracks.
+- **Ceilings cast in relief**: patterns 12 to 15 of `F_ORNAMENT` (leaves in two colours or one, egg and dart, small blocks), colours 5 and 6; with colours 7 the patterns 1 to 7 are cast as well, a key for instance. They are heights (`high()` in `inside.frag`), lit from the middle of the room and shading themselves; a new pattern of this kind is one more case there. It needs no triangles, no bytes and no bake.
+- **Lamps** should be as bright as one sees them, not as they are: a bulb `GLOBE.args(30, 0)`, a disc in a ceiling 20, a cloth shade 1 outside and 3 inside, with a tint for each corner so that it is brightest at the height of its bulb (`parchment` in `in_butler.cpp`). What lights the room is `k.light`.
+
+- **Shade where things stand.** A thing gets its light by six sides, so nothing it stands on knows of it. `shaders/gtao.frag` therefore takes more light away in rooms where something stands within some 30 cm (`NEARBY`; little hollows such as mouldings are left alone). It costs no bytes and works for every room without a bake.
+- **Tops and floors under lamps.** A table top that is part of a thing cannot show the pool of its lamp. Lay the top as a face of the room, divided every 6 cm or so (`litTop` in `in_butler.cpp`); the same for the floor round a desk, every 20 cm, with a hole for it in the large floor. Such a net must differ from its neighbour in finish or tint by a hair, or the bake joins the two and divides them again coarsely. A lamp with a shade is three lights: a strong cone down, a weak one up, a little to all sides. This cost 301 some 0.23 MB.
+- **Large pieces built in.** `k.build(id, p, yaw)` instead of `k.put(id, p, yaw)` makes a thing part of the room: its light is traced corner by corner, so a lamp lights the shelf below it and a table has a dark side. One bumps into it as before. Every copy costs all its corners, there is no coarser version from afar and it takes no colour of its own: for desks, carrels, counters, not for chairs. In 301 the 16 carrels are built in: a reader found them nearer to life so, but liked the plain long tables better as things, for built in they lost the dark line round the top and the shade under it (narrow reveals are too fine for light traced at corners). Compare before you keep it. Woods tuned for the duller light of things come out too pale: darken them.
+- **Finishes added**: `F_STONE` with a1 200 to 255 is old limestone indoors with clouds of soot, stones (a1 - 200) x 10 cm long: `look::LIMESTONE.args(58, 212)` has courses of 58 cm and stones of 1.2 m. `F_LINO` with a1 = 2 is a table top rubbed smooth.
+
+**Books one by one.** `k.shelves(...)` is `k.bookcase(...)` with real books up to 11 m, then the painted row; `k.bookRow(kind, w, high)` is one shelf of them for cases of your own. Shelves whose widths round down to the same 4 cm share their books. In Butler this took 0.8 MB (some 2,000 shelves in the house). `k.oldPortrait(w, h, which, whole)` paints a dark old portrait of nobody: 1 a bust, 1.7 down to the knees. Both come from Avery and Low.
+
+**A dark table top** was a small thing standing on its exact middle: the light of a top is taken there. Since 27 December 2026 the bake looks for a free place on the top; packs baked before keep the fault until their next `--insidelight`.
+
+**Lamps of glass and carpets.** Round lamp glass (`F_GLOW`, and `F_SHADE` with a0 of 4 and more) with a radius of more than some 3 cm is held below the point where the picture burns to a white disc and falls off to its rim; bare bulbs, tubes and flat panels stay as they are, and what lights the room is `k.light` as before. Carpets have a pile that leans, seams every 3.66 m (tiles: a quarter turn) and paler places where many walk. Both are in `inside.frag` and need no bake.
+
+**The sun behind the neighbours.** The light of a house is traced without the campus round it, so the sun's bounce came into halls whose fronts stand in shade (Schapiro Center at two in the afternoon in December: from the plaza its ceiling was white). `./build/morningside --insideshade all` (or a name; a minute, 8 GB) sends rays from every window through the whole campus towards the six places of the sun, and writes for each room which share of its sun arrives (lines `sun` in the plans). Rooms without windows take that of their neighbours; trees do not count. Run it again when houses, porches or windows have changed; `--insidelight` keeps the lines while the number of rooms stays. `NOSUNSHADE=1` shows the light without it. Pairs: `docs/img/rooms/sunshade.jpg`.
+
+**Waxed floors and dust.** The mirror in the picture is sharp under a roughness of .08 and spread over it (`ssr.frag`): a finish whose roughness wavers across that value tears lamps into white blots. Keep it on one side. Dust lies only on plaster, paint, iron and wood of low gloss (a0 under 66), at no height on floors. Drawn alone (`--inside`) a room has no building round it: sun may shine in along coffers and pilasters; on the campus it does not.
+
+**Lamps in floors and varnish.** The room's own picture is too coarse for lamps, and single rays that meet one are sparks. So `InsideArt::gleam` (`shaders/gleam.frag`, only at the full setting: .65 ms at 2560 x 1600 on an RTX 4000 Ada) reckons them: when a house loads, everything of `GLOW` and `SHADE` within some .7 m becomes one ball (`glowOf`, no new bake needed), and of the room's balls the 32 that matter most are mirrored in every surface with a roughness of about .08 to .45, spread by it and drawn out towards the eye. What stands between is looked for in the picture for the strongest one only. Flat lamps that look down show nothing to the ceiling. Rays that meet a lamp are passed over at every setting (`inside::calm`): they left warm blots on the floor of Room 301. `GLEAM=0` leaves the reckoned lamps out, `GLEAM=-1` also brings those rays back, `INDBG=1` lists the balls. Clear glass does not have it: tried, and tubes came out as clouds, since a ball is too rough a shape for something that mirrors sharply.
+
+**Helping lamps under wide ceilings.** A lamp hidden to light a ceiling makes a round pool that ends about four times as far out as it hangs below: at 1 m the ceiling is brown between the pools, at 2.2 m, and with fewer lamps towards the middle, it is even. `lampsByDay` lowers what lamps give by day without touching the night.
+
+**Mirror of a room.** Reflections are looked up in the box of the hull that holds the mirror point. Where the hull is only a strip of the room, as in Lerner's glass hall, floors show a hard straight edge: name the true box with `k.mirrorIn(lo, hi)` after `k.room`, lo.z on the floor one walks on (scuffs and dust are measured from it; in a house of several levels the topmost, or upper ramps come out brown with dust). It needs a bake.
+
+**Dark clouds on lower walls** had two causes, both mended in the bake, so a house loses them with its next `--insidelight`: a wall that goes on behind panels or cases has corners there which no light reaches, and they drew fins up over the ledge; and walls of one room that stand in another take its light away, though nobody sees them there. The bake leaves such faces out and names them; `ASTRAY=1 ./build/morningside --insidelight NAME` only lists them. Where the hulls of two rooms overlap it cannot know which is right: `PROBE="x,y,z,nx,ny,nz"` before `--insidelight` tells what a place on a wall sees, of which room, and how many lamps.
 
 ### Things
 
@@ -191,6 +253,75 @@ Whatever stands about more than once is a *thing*: `int id = k.thing("my_stool",
 
 **Walking.** Triangles that are not soft, blocks of things and unseen fences along railings are a mesh of their own, asked beside the campus's (`Bvh::also`) by walker, camera and sound.
 
+## The threshold: in and out as one place
+
+A house is a part of the campus, and nothing in the picture may tell where its sill is. What used to jump there, and what does it now (`src/inside.cpp`):
+
+- **The leaf.** From outside, at a walk, it gives about 1.65 m before one is there (at 1.4 m/s) and is out of the way by then (`arrives`); from within as well. It used to follow the walker's chest at .54 m: a shut door filled the picture, then the room was there.
+- **Which way it opens:** outwards (`Gate::swing` below 0, 88 degrees), as doors by which people leave have to in New York: from outside one pulls, and it starts early; from within one pushes. Inwards, as their carved or iron leaves suggest, not proven by a photograph: St Paul's Chapel, Riverside Church, Union, Casa Italiana (95 in their plans; a new bake writes the default, so say it after `k.entrance`: `k.inwards()`). Inwards because something of the campus stands right before them: Computer Science (149, not the lower door), Engineering Terrace, Faculty House, Schapiro Hall. Less far, for the same reason (`k.swings`): CEPSR's lower doors 58, Law School's front doors 62, Hamilton 82. The line `doorroom` in a list of `--film` finds such places. The angle and the sign stand in the plan; ask `turnOf`, never `door[]` alone.
+- **The glass of the leaves** is clear as soon as the house is here (`leafPanes`, `leafAt`): dark panes are models of their own (`in_NAME_pane0a`), put away while the true hall is seen through them, and the clear ones turn with the leaf. Doors whose plan says less than .20 for `glass` stay dark. So are the panes over and beside such leaves (`Plan::light`): they kept a painted hall with another lamp until one stood under them.
+- **The camera** (`roomShare`, `raise`). `lit()` and `key()` go from the street's to the room's by seconds, about 1.5 into light and 3 into dark, and follow how much of what one looks at is room, from some 4 m before the door to 4 m behind it. An eye gets used to a hall 2.2 m before it stands in it, if it looks into it through an opening (`ahead`). Which lights and shadows a picture is made with (`deep`) changes .9 m behind the sill on the way in, and only at the sill on the way out: at .9 m it was seen on the open leaves and the papers on them. The room's own grid of light stays until .9 m before the sill as well (`roomLight`, `begin`): faded out from 2.9 m on, it left the inside of the chapel's door black just when it filled the picture.
+- **Out of a door at night** (`own`, `mine`, `quick`, `half`). How dim a lamplit room is taken to be belongs to the room and goes with it: left on the campus it made the first second outside nearly black. The eye is up to twice as quick once the room is out of the picture.
+- **A shut dark door by night** (`leafShare`, `raise`). The chapel's leaves filled the picture and the camera opened by a stop before they did, so the nave stood white in the gap. While an opaque leaf covers more than a tenth to under half of the picture the camera almost holds still, and is quicker once room is seen.
+- **The campus seen from within** keeps its fine grid of light: the room's grid takes the place of the first, and the campus's own moves into that of the coarse one until the picture is done (`begin`, `end`).
+- **Light through the door.** The day through the door's glass is in the bake. What the leaves keep out is added while they stand open (`doorDay`, `doorAt` in `shaders/inside.frag`); the sun comes in by the shadow maps. At night the hall's lamps light the step (`spill`, sent with the lamps of the cars); seen from within it is almost out, for the leaves have the light of the room already, and papers on them shone like lamps. It is a twentieth of what the size of the door would give (`spillK` .07): on the columns of Low and the chapel more of it was taken for the light of the campus, and everything behind them went black. `SPILLK`, `NOSPILL` in the environment try other values.
+- **Sound** (`heard`, `src/sound_world.cpp`): the street goes and the room begins to answer over the first 3.5 m, or as the leaf shuts.
+- **The pack** is asked for by where the walker will be in four seconds, besides where they are (`policy`, `SOON`).
+- **Wet prints** (`tread`): after rain or on snow the first nine or ten steps inside leave marks that dry within two minutes.
+
+**The test:** `python3 tools/threshold.py walk DIR`, then `measure DIR`; `strip` and `film` make pictures of a walk, or of two beside each other. It walks at 1.4 m/s from 8 m before the door to 8 m behind it and back, 30 pictures a second. `--quick --size 320 180` where the processor draws. One start of the engine does all walks; it needs 9 GB.
+
+What it measured on 27 December 2026, from 4 m before the door to 4 m behind it at 320 by 180, software drawing, before this work and with it. Of every two pictures that follow each other: how much the brightness of the whole picture changes at worst, and how much that of the things which stay in view (12 is the most it can say). The first cannot be small where a bright door leaves the picture or a dark leaf turns through it; the second is the eye's own doing.
+
+| walk | whole picture, in | in view, in | whole picture, out | in view, out |
+|---|---|---|---|---|
+| Butler, sun | 19.5 -> 10.2 % | 12 -> 2 % | 19.5 -> 5.0 % | 2 -> 1 % |
+| Low, sun | 17.4 -> 19.3 | 4 -> 3 | 7.0 -> 4.2 | 2 -> 1 |
+| Lerner, sun | 42.5 -> 10.0 | 12 -> 1 | 5.4 -> 5.9 | 1 -> 1 |
+| Butler, grey | 21.7 -> 10.1 | 12 -> 2 | 19.8 -> 5.6 | 2 -> 1 |
+| Low, grey | 23.2 -> 11.0 | 12 -> 2 | 13.1 -> 7.8 | 1 -> 1 |
+| Lerner, grey | 10.4 -> 11.8 | 11 -> 1 | 4.7 -> 7.5 | 1 -> 1 |
+| Butler, night | 17.4 -> 22.3 | 12 -> 4 | 56.8 -> 23.2 | 3 -> 4 |
+| Low, night | 96.5 -> 16.6 | 12 -> 3 | 23.5 -> 11.1 | 2 -> 8 |
+| Lerner, night | 31.6 -> 12.5 | 9 -> 1 | 48.2 -> 40.6 | 10 -> 6 |
+| the campus alone, sun / grey / night | 1.7 / 1.3 / 2.6 | 0 / 0 / 1 | | |
+
+Four metres were not enough: in Butler the passage ends 4.2 m behind the door, and with the room the whole picture jumped by 47 % in one step. The camera now goes from room to room by seconds as well (`raise`). Walks of 8 m after that, sun and night: in view 5 % at most (Butler at night, on the way in), elsewhere 1 to 4. With the rules of light changing at the sill on the way out, walks of 5 m: by day 1 to 3 %; at night 1 to 5 on the way in, 4 on the ways out of Low and Lerner, 7 on that of Butler, 1.2 to 1.4 m before the sill, where both leaves turn in the light of the hall and grow lighter. What still changes the whole picture there are leaves that swing past the eye, looked at one by one.
+
+The last build, walks of 5 m, Standard beside High (`--tier 1` and `2`; worst change between two pictures, what stays in view / the whole picture, in %):
+
+| | Standard | High |
+|---|---|---|
+| Butler, sun, in | 2 / 8.2 | 2 / 9.0 |
+| Butler, sun, out | 2 / 6.1 | 2 / 6.4 |
+| Low, sun, in | 2 / 14.0 | 3 / 14.4 |
+| Low, sun, out | 1 / 3.1 | 1 / 3.4 |
+| Butler, night, in | 5 / 23.8 | 5 / 22.5 |
+| Butler, night, out | 3 / 16.0 | 3 / 13.9 |
+| Low, night, in | 2 / 18.5 | 2 / 18.1 |
+| Low, night, out | 3 / 10.3 | 5 / 9.7 |
+
+The build of 28 December, walks of 6 m at 480 by 270 with passers-by, four houses (what stays in view / the whole picture, worst step in %), and the marks of a blind look, before -> after, out of ten. The look was taken by a fresh helper (a program, not a person) that did not know which row of pictures was which; a difference of one mark means little.
+
+| | in, % | in, marks | out, % | out, marks |
+|---|---|---|---|---|
+| Butler, sun | 2 / 10.3 | 3 -> 7 | 2 / 6.5 | 6 -> 7 |
+| Low, sun | 4 / 26.4 | 3 -> 6 | 1 / 3.3 | 8 -> 7 |
+| Lerner, sun | 1 / 9.5 | 3 -> 8 | 1 / 8.4 | 7 -> 7 |
+| Chapel, sun | 3 / 12.7 | 6 -> 6 | 3 / 16.4 | 6 -> 5 |
+| Butler, night | 3 / 13.8 | 2 -> 9 | 4 / 10.9 | 6 -> 6 |
+| Low, night | 2 / 9.4 | 2 -> 8 | 1 / 6.1 | 5 -> 8 |
+| Lerner, night | 1 / 8.8 | 2 -> 8 | 12 / 29.1 | 5 -> 5 |
+| Chapel, night | 9 / 11.5 | 3 -> 6 | 7 / 56.3 | 7 -> 6 |
+
+So the ways in are far better at three houses and at the chapel by night; the ways out are about as they were, but for Low at night. Lerner's walk goes 4.2 m deep, for a screen with notices stands 4.9 m behind its door. All four at night, before over after: `docs/img/threshold/four_houses_night.jpg`; the other pictures and the two films there are of Butler, Low and Lerner as they were on 27 December.
+
+Tested on that build together with `main` of 28 December, 13:20 UTC: walks, 95 doors, flicker (560 of a million pixels), the Mac check, all programs in WebGL2 at Standard (79) and High (80). The walks at night were filmed again on it and give the same numbers; the walks by day and the marks are from the build of the same morning.
+
+By day the aim of 2 to 3 % in what stays in view is met but for Low's way in (4); at night it is not everywhere (Butler's and Lerner's ways out, and the chapel both ways).
+
+**Not proven:** the cost of a picture and its smoothness on a graphics card or in a real browser (the shaders do compile in Chromium's WebGL2, both tiers); how early a pack is there at a run (only calculated); sound by ear; lightning, wet prints and E at a door that opens outwards, none of them seen on the campus. **Still to be seen:** the first steps out at night are very dark (Lerner most of all, in the old version too); the panes over and beside Lerner's doors do not show the hall behind them; the gap of the chapel's doors is over-bright as they open at night, and it grows darker for some steps after; by day its first view out is glaring; Low's hall is very dark at first by day; speckle and dotted streaks at the edges of swinging leaves; ragged patches on Lerner's door posts; notices on Butler's doors are blank from behind.
+
 ## Stacks
 
 Behind the oak door in Butler's circulation hall the stacks go on for ever. `src/in_stacks.cpp` builds one repeat of shelves, aisles and cross aisles (16.32 by 15.21 m, measures in `src/stacks.h`) and round it a rim of the next ones, which only throws light on it and stops the walker at the seam; the rim's walls and things are left out of the pack. It lies 200 m under the hall.
@@ -199,7 +330,9 @@ Behind the oak door in Butler's circulation hall the stacks go on for ever. `src
 
 **Light.** The bake burns all lamps. A small picture seen from above (`uDim` in `inside.vert`, five by five repeats) says how bright those near each place burn at the moment, and is multiplied with it: a little over half of them burn, some flicker, none burns further than 23 m off, and now and then the last one behind the walker goes out for a while. Nothing is drawn beyond 27 m, where it is black. The light in the air (`Grid`) is one mean value for the whole place, for the grid of one repeat would end somewhere and show at the seam. The meter is held at -1.9 stops (`STACKKEY=` tries another).
 
-**The way in and out.** Whoever comes from the hall to y -234.15 in the dark room (7.93 to 9.33 m east, floor 47.90) is put 200 m down, if the pack is there; whoever goes back to y -233.75 is put up again. The door that leads out stands open in the repeat one came in by and in about a quarter of all others, with a lamp over it and a sign; in the rest it is shut.
+**The way in and out.** The eastern of the two oak doors beside the desk (8.63 m east, 233.0 south, floor 47.90) opens with E. Behind it lies `Way to the stacks`, a room of Butler: a metre and a half of dark passage that ends in black. Who stands in it has the door fall shut behind him, and when it is shut he is put 200 m down, to the same place in the same passage, if the pack is there; with him the light goes up and the steel door at the far end swings open (`endlessWake`, 1.8 s). Somebody else can hold the oak door open for six seconds, no longer. Whoever goes back to y -234.2 is put up again and stands before the shut oak leaves. The steel door that leads out stands open in the repeat one came in by and in about a quarter of all others, with a lamp over it and a sign; in the rest it is shut. How light the dark passage is follows the oak door (`stackDark`).
+
+**Doors between rooms.** `Kit::hinged(look)` right after `opening()` hangs two leaves in it, which are opened by hand like those to the street, swing to the side of its first room, hide the room behind them while they are shut (`flood`) and stop the walker (`barred`). They are things of the pack (`swing_..`), so they take the light of the room; the bake leaves them out, as if the door stood open.
 
 **Tests.** `--inside stacks tests/inside_stacks.txt OUT`, `--insidewalk stacks tests/inside_stacks_walk.txt`. `STACKAT=3,-2` begins in another repeat. `STACKNOWRAP=1` never puts the walker back: a `--film` with and without it has to give the same pictures (as far as the rim reaches, 2.6 m east and 4 m north).
 
@@ -214,6 +347,8 @@ Shadow maps that are kept from picture to picture (`src/sunmaps.cpp`) hold the r
 Nobody arrives in a room: who left in one comes back before its nearest door (`inside::doorstep`, in `on_spawn`, `on_wake` and `on_away` of `src/online.cpp`), and everybody sees their character walk away from there.
 
 **What rooms cost.** `INCOST=1` prints, for every picture, triangles, draws and pixels of the rooms (`rooms` from within, `abroad` through windows and doors), of the panes before true rooms and of clear glass within; `INDBG=1` names the windows and says which room costs what. At 960 by 540, cooked world, thousands of triangles / draws / thousands of pixels:
+
+**The depth first.** Surfaces of rooms are dear, and in a hall desks, shelves, books and walls stand behind each other: Room 301 reckoned 1.9 times as many pixels as one sees. So `InsideArt::depths` lays down the depth of the walls and of everything larger than .35 m before (`deep.frag`, empty), and the surfaces after it come to 1.05 times; the picture is the same to the bit (`ROOMZ=0` leaves it out, `ROOMZ=2` takes the small things too, which gains nothing). For the same reason `inside.frag` has no `discard`: clear glass is left out in `inside.vert`. Grain that distance has faded to nothing is not reckoned (`vn`, `if (f > 0.)`): keep to that in new finishes. Below the full setting the noise comes from a sheet, as for the campus (`NOISEMAP`).
 
 | view | telephone, whole picture | rooms | glass | laptop, whole picture | rooms | glass |
 |---|---|---|---|---|---|---|

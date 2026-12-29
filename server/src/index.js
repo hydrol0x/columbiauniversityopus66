@@ -1,7 +1,7 @@
 // In front of the campus object: who may ask, what can be answered from a cache, and errors that a browser is allowed to read.
 // The big files (the cooked world) lie beside this program as static assets (wrangler.toml): Cloudflare hands those out by itself, free of charge and without starting it. What is asked for here and is no /api/ is either
 // in the key-value store WORLD, if there is one (docs/HOSTING.md: for an account that cannot take the assets), or it does not exist.
-import { HEAD_MOST } from "./check.js";
+import { HEAD_MOST, LITE_MOST } from "./check.js";
 import { household } from "./campus.js";
 import { fits, locked } from "./key.js";
 export { Campus } from "./campus.js";
@@ -41,12 +41,12 @@ async function answer(request, env, ctx, path) {
         const headers = new Headers(request.headers); headers.set("X-From", ip); if (face ? often() : tooOften(household(ip))) { const r = error(429, "That was too much at once. Please wait a moment."); r.headers.set("Retry-After", "5"); return r; }
         return env.CAMPUS.get(env.CAMPUS.idFromName("morningside"), { locationHint: "enam" }).fetch(new Request("https://campus" + path, { method: request.method, headers, body: request.body }));
     };
-    if (+request.headers.get("Content-Length") > HEAD_MOST * 1.5 + 8192) return error(413, "That is too large.");
+    if (+request.headers.get("Content-Length") > (HEAD_MOST + LITE_MOST) * 1.5 + 8192) return error(413, "That is too large.");
     if (path === "/api/world" && request.method === "GET") {
         if (!world || Date.now() - world.at > KEEPS) { const r = await campus(); if (!r.ok) return r; world = { text: await r.text(), at: Date.now() }; }
         return new Response(world.text, { headers: { "Content-Type": "application/json", "Cache-Control": locked(env) ? "no-store" : "public, max-age=5" } });
     }
-    if (path.startsWith("/api/face/") && request.method === "GET") {
+    if ((path.startsWith("/api/face/") || path.startsWith("/api/lite/") /* its light copy */) && request.method === "GET") {
         // The name of a face is the hash of its bytes, so a copy is never wrong. But a deleted face is to be gone: from here at once, elsewhere at Cloudflare within minutes, from the browsers after a day. (On workers.dev there is no cache behind caches.default; put and match do nothing there.)
         const key = "https://campus" + path, near = faces.get(path); let bytes = near && Date.now() - near.at < FACE_KEEPS ? near.bytes : null; if (bytes) faces.delete(path), faces.set(path, near);
         if (!bytes) {
@@ -61,7 +61,7 @@ async function answer(request, env, ctx, path) {
         if (!request.headers.get("Origin")) return error(403, "This page may not use the campus server.");
     }
     const r = await campus(), old = r.headers.get("X-Old-Face"); if (!old) return r;      // somebody has deleted or changed their face
-    drop(old); await caches.default.delete("https://campus" + old); const q = new Response(r.body, r); q.headers.delete("X-Old-Face"); return q;
+    for (const o of old.split(" ")) { drop(o); await caches.default.delete("https://campus" + o); } const q = new Response(r.body, r); q.headers.delete("X-Old-Face"); return q;
 }
 
 export default {

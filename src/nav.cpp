@@ -45,7 +45,7 @@ bool Nav::save(const std::string& file) const {
 bool Nav::load(const std::string& file) {
     Reader r; if (!packRead(file, r.d) || r.d.size() < 16 || r.get<int32_t>() != 0x4e415631) return false; const int nt = r.get<int>(), nn = r.get<int>(), nl = r.get<int>(); for (int s = 0; s < 2; s++) { tile[s].resize(TW * TH); for (int& t : tile[s]) t = r.get<int>(); }
     if (r.p + size_t(nt) * sizeof(Tile) + size_t(nn) * 24 + size_t(nl) * 8 > r.d.size()) return false; tiles.resize(size_t(nt)); memcpy(tiles.data(), &r.d[r.p], tiles.size() * sizeof(Tile)); r.p += tiles.size() * sizeof(Tile); nodes.resize(size_t(nn)); int at = 0; for (auto& n : nodes) { n.p.x = r.get<float>(); n.p.y = r.get<float>(); n.p.z = r.get<float>(); n.room = r.get<float>(); n.kind = uint8_t(r.get<int>()); n.count = r.get<int>(); n.first = at; at += n.count; }
-    links.resize(size_t(nl)); if (nl) memcpy(links.data(), &r.d[r.p], size_t(nl) * 8); index(); if (at != nl) return false; if (world) if (auto b = world->ground.find("bedsoil"); b != world->ground.end()) bar(b->second); return true;
+    links.resize(size_t(nl)); if (nl) memcpy(links.data(), &r.d[r.p], size_t(nl) * 8); index(); if (at != nl) return false; if (world) if (const auto b = world->laid("bedsoil"); !b.empty()) bar(b); return true;
 }
 // ---- made once, from the finished world -------------------------------------------------------------------------------
 namespace {

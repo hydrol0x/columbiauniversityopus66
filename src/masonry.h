@@ -315,3 +315,9 @@ inline void leaf(MeshBuilder& b, vec2 p, float ang, float len, float wd, float h
 inline void roll(MeshBuilder& b, float x, float z, float r, float d, int n, Mat m) { b.cyl({x, 0, z}, {x, -d, z}, r, r * .97f, n, m); ell(b, x, z, r, r, {{.97f, d}, {.97f, d + .02f}, {.74f, d + .02f}, {.70f, d - .01f}, {.46f, d - .01f}, {.42f, d + .03f}, {0, d + .045f}}, n, m); }      // the eye of a scroll
 inline void cord(MeshBuilder& b, const std::vector<vec3>& p, float r0, float r1, int n, Mat m) { for (size_t k = 0; k + 1 < p.size(); k++) { float t0 = float(k) / (p.size() - 1), t1 = float(k + 1) / (p.size() - 1); auto R = [&](float t) { return r0 + (r1 - r0) * std::sin(PI * t); }; b.cyl(p[k], p[k + 1], R(t0), R(t1), n, m, false); } }      // garland or tendril: r0 at the ends, r1 in the middle
 }
+// every brick of one house a shade deeper: what its build has laid since v0, and its own parts
+inline void deeper(World& w, size_t v0, Mat m, const char* parts, float k) {
+    auto f = [&](Vtx& v) { if (v.mat == m) for (int e = 0; e < 3; e++) v.c[e] = uint8_t(v.c[e] * k + .5f); };
+    for (size_t i = v0; i < w.st.v.size(); i++) f(w.st.v[i]);
+    for (auto& p : w.protos) if (p.name.rfind(parts, 0) == 0) for (int l = 0; l < p.nlod; l++) for (auto& v : p.lod[l].v) f(v);
+}

@@ -56,5 +56,5 @@ def build(M,out=None):
         if x.gap>0 and not x.mid: m+=pair(BLACK,channel(x,skip=.007 if n=='lampB' else 0.))
     o,one=M.behind(S,c,g); o+=M.lamps(S,c,P); a,b=M.fittings(S,c,g,P); o+=a; one+=b
     for t_,a in o: m+=pair(t_,a)
-    import car_wheel as K; wheels=dict(wheel=K.wheel(M.RIMS),front=K.brake(True),rear=K.brake(False),places=[('front',M.TRACK[0],M.HUB[0]),('rear',M.TRACK[1],M.HUB[1])],z=.3225)
+    import car_wheel as K; z,k,b=getattr(M,'WHEEL',(.3225,1.,1.)); big=lambda o:o if k==b==1 else [(t_,(X*[b,k,k],nm(N/[b,k,k]),T)) for t_,(X,N,T) in o]; wheels=dict(wheel=big(K.wheel(M.RIMS)),front=big(K.brake(True)),rear=big(K.brake(False)),places=[('front',M.TRACK[0],M.HUB[0]),('rear',M.TRACK[1],M.HUB[1])],z=z)      # WHEEL: height of the axle, size against the common wheel (radius, breadth)
     print('panels',len(P),'triangles',sum(len(x[1][2]) for x in m),'%.0f s'%(time.time()-t)); out and pickle.dump((m,one,wheels),open(out,'wb')); return S,c,g,P,m

@@ -23,6 +23,21 @@ Box x 55.1..117.7, y -88.9..-68.3, z 39.9..71.8; brick planes x 55.1..117.7, y -
 - Desk 42 ft = 12.8 m on the axis of the entry (2009) [D]; lacquer cabinet of the 1893 fair near the entrance [D]; their exact places [G].
 - Closed for work on ceiling and lamps until June 2027 [D].
 
+## 2b. Second look, 27 December 2026 (holds where a line above says otherwise)
+Seven photographs of the reading room and one of the window [P: library.columbia.edu, wikicu.com, bwog.com 2017, Flickr], beside our pictures from the same places (tests/inside_kent_photos.txt); looked at, not copied. Five rounds.
+- By day the end window is the light of the room: its panes are nearly white behind dark lead, shields and figure in deep red, amber, blue and green; lamps give small warm pools. The oak is dark brown under varnish, casings of the windows almost black, carpet darker.
+- Plaster of the vault: the octagons are faint, the ring round each rosette is what one sees. Those of the cross vaults are now part of the room, lit corner by corner.
+- Strips of light over the shelves hang under thin dark covers. Plants before the window are taller than a person.
+- Lobby and stair stay guessed: again no photograph found.
+
+### What is still not like life (last blind reader: 4.6 old, 5.4 new)
+- On the campus the lobby seen towards the stair draws 3.8 million triangles (3.7 before this round): most of it stands outside its open door and windows.
+- By a grey or blue sky the oak turns a little purple.
+- The window is simpler than the real one: larger figure, fewer and plainer shields, a grid instead of the fine pattern of octagons.
+- Lamps: domes and bowls are flat white; the real ones shade from cream to amber. Brass stems do not shine enough.
+- Light is even: no deep shade under balconies; the varnish does not mirror the window.
+- Table ends lack the dense carving, books are too much alike, the wood has a grain that is too large on the columns.
+
 ## 3. Lobby and stair [G but for doors and windows]
 No photograph was found. x 73.1..94.0, y -76.65..-71.75, terrazzo, cream plaster, stone dado; stair in two flights before the arched window at x 75.82 to a landing with a shut door.
 
@@ -35,3 +50,7 @@ Refused or not reachable: capjeff.com, architizer.com, blogs.library.columbia.ed
 
 ## 6. Still guessed
 Lobby and stair; how the middle part looks behind its panels; places of desk and cabinet; the west wing as reopened in 2022 (built like the east end).
+
+## Joined state, 27 December 2026
+Baked on the joined kit and meter (2f422b14). `k.plan.key` -.35 stops, `k.lampsByDay` 6. Sheet: docs/img/rooms/kent_final.jpg, before on the left, plain `overcast` light, nothing in it that is not on the branch. One blind reader for all seven houses together, old against new in mixed order (one or two views a house): old 5, 5, new 6, 6.5; over all 13 views 4.2 and 5.7, the new one ahead in each. The aim of 7 is not reached.
+Tune lamps by a real day (`at:1222-1200:overcast` in the list), not only by plain `overcast`: there lampsByDay is not applied and the lamps are some twelve times stronger beside the daylight.

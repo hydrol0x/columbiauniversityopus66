@@ -1,0 +1,10 @@
+# Dodge Fitness Center beside photographs (docs/interiors/dodge_gym.md): name light x y z yaw pitch fov
+g1 overcast -96.0 152.5 37.9 165 11 50
+g2 overcast -87.9 160.0 37.9 90 4 46
+g3 overcast -96.5 157.0 37.6 0 11 40
+g4 overcast -98.5 166.0 38.0 -152 10 56
+b1 overcast 2.0 120.0 37.7 96 9 52
+b3 overcast 5.0 124.5 37.7 55 0 58
+b2 overcast -8.0 125.0 38.0 -30 8 70
+g6 overcast -60.6 152.0 42.8 160 -14 70
+p1 overcast -49.0 152.0 33.6 60 4 76

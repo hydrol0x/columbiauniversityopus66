@@ -226,15 +226,74 @@ Photographs (looked at only, none is in the repository):
 
 ![Trial at four places of the September film, before and after](trees/trial_clumps_film.jpg)
 
-Measured at four places of the September film (linear light of the leaves; the curve of the film's camera is in its numbers, so only ratios count). Leaves are told from the rest by a picture of the leaves alone; a first version of this table told them by colour and was wrong at 8 m. Each cell: film / today / clumps / second trial.
+**The trial of the clumps does not go in:** far crowns become a little lighter above than below, which is right, but the contrast, already above that of the film, rises everywhere.
 
-| Place | upper half against lower half | brightest tenth against darkest | brightest tenth against middle |
+A table that stood here compared four places with the film. Boxes round the crowns that the film's numbers were taken from showed that two of them (8 and 45 m) are other trees than ours, and in a third (50 m) the box holds several crowns, one behind the other. Only the crown at 35 m is surely the same, so only that one is used below.
+
+## Crowns in autumn light: from top to bottom, and between the leaves (in the program since 28 December, both owners said yes)
+
+![Before on the left: four places on 25 September, one on 4 July, and one crown from five distances](trees/trial_crown_light.jpg)
+
+Three things together, from 4 m on and in full from 10 m: the leaves are lighter towards the top of a crown than at its foot; less direct sun (.58) and more light of the sky (1.45); and some green sunlight that has gone through several leaves, only where the sun reaches the crown at all. The last two only in autumn: they come in September (`LATE`) and go between 20 November and 2 December, so evergreens in winter are as they were; and they hold only for leaves that are still green, as those of the film are: under them the red maple by St Paul's lost its light and shade and became one even orange. The first is painted on the leaves and so holds for summer too, where one hardly sees it.
+
+Clipped row by Revson Plaza, 25 September, 35 m, linear light of what is green in the box, measured on the trial:
+
+| | film | before | trial |
 |---|---|---|---|
-| 8 m, young tree | .63 / 1.33 / .75 / 1.41 | 26 / 29 / 49 / 33 | 7.4 / 8.6 / 15 / 9.6 |
-| 35 m, clipped row | 2.1 / 1.22 / 1.36 / 1.50 | 64 / 124 / 156 / 107 | 5.7 / 17 / 20 / 15 |
-| 45 m, round crown | 1.40 / .70 / .75 / .83 | 7 / 42 / 52 / 41 | 2.8 / 7.9 / 9.2 / 8.9 |
-| 50 m, against the light | 2.7 / 1.24 / 1.55 / 1.48 | 8 / 80 / 86 / 59 | 3.7 / 19 / 21 / 17 |
+| brightest tenth against darkest | 64 | 188 | 51 |
+| brightest tenth against middle | 5.7 | 12.7 | 5.9 |
+| upper half against lower half | 2.13 | 1.74 | 2.21 |
 
-- **The trial of the clumps should not go in as it is.** Far crowns become a little lighter above than below, which is right, but the contrast, above that of the film already from 35 m on, rises everywhere. Near by it is right today.
-- Second trial, not in the program either: a slope of light from top to bottom of every crown, and beyond some metres the sun at .55 and the light of the sky at 1.7. The right way, but only part of it; at 45 m hardly anything changes.
-- Not exact: small gaps with what lies behind them, and dark wood, count as leaves; which part of the row or the crown the film's numbers were taken from is not known here.
+Two faults of the trial are mended. Its leaves stand some 11 m nearer than the numbers of the views say, so at "20 m" the light had come in only half way; and single sprays, drawn near by, leave darker gaps than the boughs farther off, so the row grew darker as one walked towards it. Now it is there in full from 10 m, and somewhat stronger below 18 m (`FALL_NEAR`):
+
+| view at | trial: bright/dark, mean | now: bright/dark, mean |
+|---|---|---|
+| 20 m | 108, .064 | 50, .070 |
+| 24 m | 59, .054 | 29, .070 |
+| 28 m | 51, .061 | 45, .069 |
+| 35 m | 53, .078 | 53, .078 |
+
+From 35 m to 24 m the row lost 31 per cent of its light, now 11 at most. At 24 m the contrast is lower than the 64 which the film has at 35 m; nearer than that the film gives no number. No more triangles or draws. Time for a frame on a real card: not measured.
+
+## Lawns that stay grass beyond the blades (28 December)
+
+`docs/trees/lawns.jpg`: eight places, before and after, default setting. How uneven a lawn is, measured the way the other side measured the films (three metres square laid flat, deviation over mean in linear green; as drawn / blurred to 10 cm / to 40 cm):
+
+| | film | before | now |
+|---|---|---|---|
+| July, 8 m | .43 .13 .06 | .10 .05 .04 | .19 .13 .08 |
+| September, 8 m | .29 .12 .075 | .09 .06 .05 | .17 .12 .075 |
+| September, 15 m | .16 .12 .085 | .05 .05 .035 | .12 .10 .06 |
+| December, grey, 8 m | .21 .13 .10 | .11 .08 .05 | .15 .11 .08 |
+
+- `turf()` (lawn.glsl), shared by blades and ground: clumps of a hand's breadth, light and dark, all summer. They differ in brightness, not in the share of straw: with straw between them it looked like a sick lawn. A few worn spots along the stone.
+- `tufts()` (gbuffer.frag): beyond the blades a tuft is drawn as high as it stands, not painted on the ground.
+- The blades no longer end on a line (grass.vert).
+- No stripes of the mower: no film shows any.
+- Cost on the software renderer at High (three views): pass "grass" 4 % less, "static" the same within chance. Flicker while walking: at most .06 levels of 255 on the lawn (.03 before).
+- Not reached: the finest grain (single blades in the sun, first number) is half the film's, part of which is the sharpening of the camera. At the lowest setting one still sees at 6 m, faintly, where the blades end.
+
+## Clipped evergreens under a grey winter sky (28 December)
+
+`docs/trees/evergreens_grey.jpg`. The other side found the blocks and yews of the court between Avery and Fayerweather nearly black at 872 s of the film. Two causes, both in the leaf cards of gbuffer.frag: the shade baked into the leaves had light only from above and none from leaf to leaf, and the leaves of the broad-leaved sorts on top were as dark as those on the sides. sRGB, middle value, 27 December 16:50; ours from another place than the film's, paving here (79,56,60), in the film (93,73,80):
+
+| | film | before | now |
+|---|---|---|---|
+| top of a clipped block | 70 85 40, 61 71 36 | 21 33 19, 16 26 15 | 37 49 25, 33 47 20 |
+| its side | 24 27 16, 24 26 17 | 10 16 10, 8 14 8 | 14 21 12, 12 19 10 |
+| round yew | 22 19 19 | 13 20 11 | 17 24 13 |
+| yew hedge at Revson, noon | (not measured) | 10 16 8 | 21 29 14 |
+
+- Holds for all evergreens but the long clipped hedges of `area_hedges.cpp`, which agree with the films, and only in winter: the summer numbers were fitted to the summer films. Red-leaved shrubs keep their colour.
+- The tops stay below the film. Lighter ones were tried (`alb` times 4.5): right at dusk, but at noon they glowed yellow.
+- Cost: nothing that can be told from chance.
+
+## What can go without being seen (28 December)
+
+Counted on the desktop program at Standard, 1600 x 900, which has neither the browser's store of what is seen from where (sight.h) nor its lighter plants (plants.h): in a browser the shares will be smaller, nobody has counted them there yet. Placed things only.
+
+- **Done: dead leaves on level beds are left out for an eye half a metre or more below them** (`Range::under`). The beds round Low lie on a wall above the plaza. Seven views, all identical to the bit: from the plaza to Low 12 and 9 per cent fewer triangles, from the steps 13, elsewhere none. Before that the leaves were painted magenta: 57,277 pixels from above, none from ten places below.
+- **SEENQ=1** tells for every draw how many pixels are its own. In ten views 26 to 51 per cent of the triangles of placed things and 51 to 74 per cent of the draws had not a single one. Plants: .09 to 1.09 million triangles a view, most in winter: shoots and lamp wires of trees whose twigs all stand outside the picture, leaves and shrubs behind walls.
+- **Tried and dropped:** simpler wood for far trees from 110 m instead of 170 (2 per cent; limbs in the winter picture grew thicker), shrubs and shoots simpler sooner (all of it together 4 per cent before Earl Hall, 2 or less elsewhere; there the difference rose above chance), wires of the lamps simpler above 8 m (2 per cent of one winter view, needs a new cook).
+- The wires are 1.18 of 6.4 million triangles on College Walk in winter. A tree is one piece: whoever stands under its crown gets the finest wire up to its top.
+

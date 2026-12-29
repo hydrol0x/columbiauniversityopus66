@@ -25,7 +25,7 @@ if a.over:  # the world stays the one of a version that is online (its list): on
     ours, world = world, json.loads(read(a.over)); OVER = 'beside:d/'; put = lambda d: (lay(f'{SITE}/d/w-{sha(d)[:12]}.bin', d), [f'{OVER}w-{sha(d)[:12]}.bin', len(d)])[1]; whole = lambda s, q: b''.join(read(f'{BUILT}/{c[0]}') for c in (q[2] if len(q) > 2 else [q]))
     extra = [s for s in ours['sets'] if s not in world['sets']]; moved = {f[0] for s in extra for f in ours['sets'][s]['files']}  # sets that the program has since then: shaders and letters, never a piece of the world
     if set(world['sets']) - set(ours['sets']) or any(f.startswith('cooked/') for f in moved): sys.exit('that version has other sets of files: its world does not fit')
-    small = [s for s in ours['sets'] if s.startswith('base-')] + extra; new = {}
+    small = [s for s in ours['sets'] if s in extra or s.startswith('base-') or all(f[0].startswith(('shaders/', 'assets/ui/')) for f in ours['sets'][s]['files'])]; new = {}  # shaders and letters are the program's, in whatever set they lie: until 28 December 2026 only a set that the other version did not have was taken, and changed shaders stayed behind
     def packed(them):  # some files of ours as one pack: files and part, as tools/web_bundle.py writes them
         d, files = bytearray(b'MORNINGSIDE PACK'), []
         for f, (s, e) in them.items():
@@ -49,14 +49,14 @@ tiers = [t for t in world['tiers'] if t in a.tiers]
 if not tiers: sys.exit(f'build-web/site has no world for tier {a.tiers}')
 world['tiers'] = {t: world['tiers'][t] for t in tiers}; world['later'] = {t: world['later'][t] for t in tiers}; world['hour'] = {t: world['hour'][t] for t in tiers}; far = [k for t in tiers for k in (f'more{t}', f'near{t}')]
 used = {s for t in tiers for s in world['tiers'][t] + world['later'][t] + [world['hour'][t]['suns']] + world['hour'][t]['lamps']} | set(far) | {s for s in ('sound', 'inside') if s in world['sets']}; world['sets'] = {k: v for k, v in world['sets'].items() if k in used}
-if a.kv:  # small files put together, neighbours beside each other: [name, bytes, where it begins]
+if a.kv:  # small files put together, neighbours beside each other: [name, bytes, where it begins, the name of its own content]
     for s in world['sets'].values():
         run, size = [], 0
         def close():
             global run, size
             if len(run) > 1:
                 d = b''.join(read(f'{BUILT}/{q[0]}') for q in run); n = f'p-{sha(d)[:12]}.bin'; lay(f'{DATA}/{n}', d); at = 0
-                for q in run: q[0] = n; q.append(at); at += q[1]
+                for q in run: own = q[0]; q[0] = n; q += [at, own]; at += q[1]      # own: under that name the browser keeps it, for the name of the whole changes with each of them
             run, size = [], 0
         for q in s['parts']:
             if len(q) > 2 or q[1] > PACK // 2: continue
@@ -124,7 +124,15 @@ size = lambda d, fs: sum(os.path.getsize(f'{d}/{f}') for f in fs); mb = lambda n
 print(f'site   {SITE}\n       {len(S)} files, {mb(size(SITE, S))}, of which this version ({here}) {len(page) + 1} files, {mb(sum(map(len, page.values())) + len(index))}; {len(kept)} version(s)')
 print(f'data   {DATA}\n       {len(D)} files, {mb(size(DATA, D))}, of which this version {len(now)} files, {mb(size(DATA, now))}; {len(older)} version(s); the largest has {os.path.getsize(f"{DATA}/{most}") / (1 << 20):.1f} MiB')
 part = lambda s: sum(q[1] for q in world['sets'][s]['parts'])
-near = lambda t: (lambda s, at: sum(s["parts"][at[n]][1] for n in world.get("gate", {}).get(t, [])))(world["sets"][f"near{t}"], {f[0]: f[1] for f in world["sets"][f"near{t}"]["files"]})      # the pieces that the first picture shows
+def near(t):      # the pieces that the first picture shows, on the date that needs most
+    s = world["sets"][f"near{t}"]; at = {f[0]: f for f in s["files"]}; days = {}
+    for q in world.get("gate", {}).get(t, []):
+        n, on = (q, "1") if isinstance(q, str) else (q[0], q[1])
+        if n in at:
+            f = at[n]; own = {x[0] for x in f[8]} if len(f) > 8 and f[8] else {f[1]}
+            for k, c in enumerate(on):
+                if c == "1": days.setdefault(k, set()).update(own)
+    return max((sum(s["parts"][p][1] for p in o) for o in days.values()), default=0)
 for t in tiers: print(f'tier {t}: {mb(sum(part(s) for s in world["tiers"][t]) + engine["size"] + near(t))} before one enters (the light of the hour comes to it), {mb(part(f"more{t}"))} while one walks, {mb(part(f"near{t}"))} for who walks everywhere')
 if parcels:
     made = [f"{DATA}/{names['vision']}{f}" for f in re.findall(r"'vision/([\w.]+)'", page['ownhead/make.js'].decode()) if f'vision/{f}' not in parcels]; many = sum(q[1] for q in parcels.values()) + sum(map(os.path.getsize, made)) + sum(len(b) for f, b in page.items() if f.startswith('ownhead/')); print(f'a head of one\'s own: {mb(many)} once somebody chooses a photograph'); bad |= many > 27e6
