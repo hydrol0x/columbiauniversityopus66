@@ -108,6 +108,8 @@ float stirred(vec3 p, vec3 a, float v) {
     float k = smoothstep(.4, 9., v), up = step(.5, a.z), s = mix(dot(p.xy, vec2(-a.y, a.x)), dot(p.xy, vec2(.7)), up), z = mix(p.z, dot(p.xy, vec2(-.7, .7)), up);
     return .09 * k * mix(dot(uWind.xy, a.xy) / max(length(uWind.xy), .01), .25, up) + (.006 + .05 * k) * mix(1., .4, up) * (.65 * sin(s * 2.1 + z * 2.7 - WINDT * 4.1) + .35 * sin(s * 4.3 - z * 3.1 - WINDT * 7.3)); }
 #endif
+// The underside of a building over open ground carries its own light like a lit set, but it is no set: it stays when the rooms of the house come (Fairchild's walk: ex[3] 64; CEPSR's porch: no lamp, 148, 3)
+bool underside(vec4 e) { return abs(e.w * 255. - 64.) < .5 || (e.x < .002 && abs(e.y * 255. - 148.) < .5 && abs(e.w * 255. - 3.) < .5); }
 // what lies in the opening of a window behind which the true room stands (inside.cpp): its dark pane, and what was behind it
 bool trueRoom(vec3 p, bool pane) { int n = int(uWinLo.w + .5); if (n == 0 || any(lessThan(p, uWinLo.xyz)) || any(greaterThan(p, uWinHi.xyz))) return false; for (int k = 0; k < 64; k += 2) { if (k >= n) break; vec3 d = p - uWin[k].xyz; vec4 e = uWin[k + 1]; float l = length(e.xy); e.xy /= l; float y = d.y * e.x - d.x * e.y; float m = pane ? l - 1. : -.004 /* the reveals stay */; if (abs(d.x * e.x + d.y * e.y) < uWin[k].w + m && y < e.w + .01 && y > (pane ? -.16 : .019) && d.z > -m && d.z < e.z + m) return true; } return false; }
 #if defined(INST) && KIND == 1
@@ -236,7 +238,7 @@ void main() {
     if (trueRoom(p, mat == GLASS || mat == CURTAIN || mat == LITROOM)) gl_Position = vec4(2., 2., 2., 1.);
   #endif
   #ifndef INST
-    if ((uIn0.w > 0. || uIn1.w > 1.5) && aE.z < .002 && mat != CITYWALL && all(greaterThan(p, uIn0.xyz)) && all(lessThan(p, uIn1.xyz))) gl_Position = vec4(2., 2., 2., 1.);      // nor does a lit set shade the true rooms while they are shown
+    if ((uIn0.w > 0. || uIn1.w > 1.5) && aE.z < .002 && mat != CITYWALL && !underside(aE) && all(greaterThan(p, uIn0.xyz)) && all(lessThan(p, uIn1.xyz))) gl_Position = vec4(2., 2., 2., 1.);      // nor does a lit set shade the true rooms while they are shown
   #endif
   #if defined(INST) && KIND == 3
     if (uCar > 0 && mat == RUBBERM && ln.z > .9 && L.z < .06) gl_Position = vec4(2., 2., 2., 1.);      // the dark patch painted on the road under a car (car.glsl) is no thing that could throw a shadow: it made a box of it
@@ -289,7 +291,7 @@ void main() {
   #endif
     bool within = uIn0.w > 0. && all(greaterThan(p, uIn0.xyz)) && all(lessThan(p, uIn1.xyz)); if (within && (mat == GLASS || mat == CURTAIN || mat == LITROOM)) gl_Position = vec4(2., 2., 2., 1.);
   #ifndef INST
-    bool shown = uIn1.w > 1.5 && all(greaterThan(p, uIn0.xyz)) && all(lessThan(p, uIn1.xyz)); if ((within || shown) && aE.z < .002 && mat != CITYWALL) gl_Position = vec4(2., 2., 2., 1.);      // what stands lit behind glass for those outside (it carries its own light, see gbuffer.frag): within, the interior stands in its place
+    bool shown = uIn1.w > 1.5 && all(greaterThan(p, uIn0.xyz)) && all(lessThan(p, uIn1.xyz)); if ((within || shown) && aE.z < .002 && mat != CITYWALL && !underside(aE)) gl_Position = vec4(2., 2., 2., 1.);      // what stands lit behind glass for those outside (it carries its own light, see gbuffer.frag): within, the interior stands in its place
   #endif
 #endif
 #ifdef INST
