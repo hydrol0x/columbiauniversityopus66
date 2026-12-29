@@ -79,6 +79,30 @@ void brickArea(vec2 p, bool deck, vec3 mean, float j, inout vec3 alb) {
         float s = smoothstep(.36, .60, vnoise(p * .37 + 5.) * .35 + vnoise(p * 1.9) * .25 + vnoise(p * 9.7) * .40); alb = mix(alb, mean, .84 * up * (1. - j)); alb = mix(alb, mix(mean * 1.08, vec3(.250, .152, .146), .15 + .85 * s), .88 * up * j);
     } alb *= k;
 }
+// The oldest brick of the campus, the strip between the steps of Low Plaza and the lawns of College Walk: carts have driven over it for decades. Its courses wander, most bricks lie joint to joint, pale mortar shows in stretches,
+// corners are broken off and filled, here and there mortar was spread over several bricks, single bricks are plum-coloured (sept 528 to 534, kid 142 to 150)
+float gOld = 0.;
+float oldHere(vec2 p) {
+#if TIER < 1
+    return 0.;
+#endif
+    vec2 d = min(p - vec2(-63., -99.), vec2(63., -84.) - p); return smoothstep(0., .4, min(d.x, d.y));
+}
+void oldBrick(vec2 p, vec2 r, float j, float px, float pk, vec3 mean, inout vec3 alb, inout float rough, inout float ao) {
+    if (gOld <= 0.) return; vec2 h = hash22(r * 391. + 5.), g = hash22(r * 173. + 31.); float n37 = vnoise(p * 37.), n9 = vnoise(p * 9.), n83 = vnoise(p * 83.); vec3 lime = vec3(.350, .272, .252) * (.72 + .56 * n37), base = mean * vec3(.88, .92, 1.10);
+    // crimson and even; from one brick to the next a tenth, a dozen in a hundred are plum, one or two nearly slate
+    float v = vnoise(p * .55 + 3.) * .55 + vnoise(p * 2.3 + 9.) * .25 + .30 * r.x; alb = mix(alb, base * (.88 + .24 * r.y), .72 * (1. - j)); alb *= mix(vec3(1.), mix(vec3(1.05, .97, .92), vec3(.90, .90, 1.10), smoothstep(.38, .72, v)), 1. - j); alb *= mix(vec3(1.), h.x > .985 ? vec3(.42, .72, .86) : vec3(.70, .76, .92), pk * step(.90, h.x) * (1. - j));
+    alb *= 1. + .16 * (n37 - .5) + .14 * (n9 - .5);
+    float f = vnoise(p * .62 + 71.) * .46 + vnoise(p * 2.7 + 13.) * .30 + n9 * .24, pale = smoothstep(.43, .55, f); alb = mix(alb, base * .40, .50 * j * (1. - pale)); float fill = pale * j; alb = mix(alb, lime, .90 * fill);
+    if (pk > 0.) {
+        // the joint itself: a line of mortar as wide as the brick is worn, thicker where two corners meet, broken off here and there; without mortar an open dark slit
+        vec2 q = abs(gBrk) - vec2(PL, PW) * .5 + .011; float d = length(max(q, vec2(0.))) + min(max(q.x, q.y), 0.) - .011 + (n83 - .5) * .0045 + (n37 - .5) * .004, w = mix(.0008, .0052, pale * smoothstep(.22, .55, n9 * .6 + .4 * g.y)), m = pk * smoothstep(-w - px, -w + px, d) * min(1., 2.4 * w / px); alb = mix(alb, lime, .93 * m * pale); alb = mix(alb, base * .20, .85 * pk * smoothstep(-.0022 - px, -.0022 + px, d) * min(1., .006 / px) * (1. - pale) * smoothstep(.35, .60, n9 * .5 + .5 * h.y)); fill = max(fill, m * pale);
+        if (g.x < .16) { vec2 e = vec2(PL, PW) * .5 - gBrk * (sign(h - .5) + step(abs(h - .5), vec2(0.))); float big = .008 + .026 * g.y * g.y, c = e.x * .62 + e.y + (n83 - .5) * .014 + (n37 - .5) * .022; m = pk * smoothstep(big + px, big - px, c); alb = mix(alb, pale > .35 ? lime * .90 : base * .34, .90 * m); fill = max(fill, m * step(.35, pale)); }      // a corner gone, filled with mortar where there is any, else with dirt
+        vec2 s = p / 1.7, c = floor(s); for (int k = 0; k < 4; k++) { vec2 n = c + vec2(k & 1, k >> 1) - step(fract(s), vec2(.5)), o = hash22(n + 233.); if (hash12(n + 19.) > .30) continue; vec2 d = p - (n + .5 + (o - .5) * .6) * 1.7; d = mat2(.8, .6, -.6, .8) * d; float m = 1. - length(d * vec2(1., 1.7 + o.y)) / (.10 + .20 * o.x); if (m <= 0.) continue;
+            m = smoothstep(.10, .20, m * .55 + .62 * (vnoise(p * 11. + 3.) * .4 + vnoise(p * 47.) * .6) - .34 + .10 * j); alb = mix(alb, lime * 1.06, .86 * m); fill = max(fill, m); }      // mortar spread over several bricks and worn through again
+    }
+    ao = mix(ao, 1., .55 * fill); rough = mix(rough, .93, fill);
+}
 bool gBorder = false;      // the brick belongs to the courses along a kerb
 // Where most people walk the field of two paths is worn to a grey-brown, while the courses along the kerb keep their red: from John Jay north nearly to Hamilton (film of early autumn, 352 to 396) and the one past Lewisohn to Dodge (1544, 1552), not its neighbour down to Broadway, which is evenly red (1542); before John Jay's doors and round the temple the brick stayed red (336, 346, 368). Lightness stays.
 void wornField(vec2 p, vec2 unit, inout vec3 alb) {
@@ -123,7 +147,11 @@ Brick pave(vec2 p, int kind) {
         if (h.z > .5) b = single(vec2(c - .5 * PL, PL + .5 * FW - a), vec2(-R2, -R2), vec2(h.x, h.y + 5000.), PW / FW); else b = single(vec2(a - .5 * PL, c - .5 * FW), vec2(-R2, R2), h.xy, PW / FW); b.gap = gap; return b;
     }
     if (zone > 2) { float W = zone > 4 ? FW : PW; Brick b; if (zone < 5 && p.y < -184. && p.x > 70.) gBorder = true; /* the eight narrow courses along the court before John Jay */ if (zone == 3 || zone == 6) b = running(p.x, p.y, vec2(1, 0), 3., W); else b = running(p.y, -p.x, vec2(0, 1), 4., W); b.gap = gap; return b; }
-    bool ns = zone == 2; mat2 M = ns ? mat2(0., -1., 1., 0.) : mat2(1., 0., 0., 1.); vec2 q = M * p; vec3 id = herring(q, PW); vec2 k = id.xy + vec2(0., id.z * 5000. + (ns ? 911. : 0.)); Brick b; b.r = hash22(k + 1031.); b.at = q + floor(hash22(k + 1007.) * vec2(14., 4.)) * vec2(PW, PL) * 1.41421356; b.M = M; b.gap = gap; return b;
+    bool ns = zone == 2; mat2 M = ns ? mat2(0., -1., 1., 0.) : mat2(1., 0., 0., 1.); vec2 q = M * p; gOld = kind == 0 ? oldHere(p) : 0.; if (gOld > 0.) q += gOld * ((vec2(vnoise(p * .83 + 3.), vnoise(p * .83 + 57.)) - .5) * .056 + (vec2(vnoise(p * 2.6 + 17.), vnoise(p * 2.6 + 91.)) - .5) * .016); vec3 id = herring(q, PW); vec2 k = id.xy + vec2(0., id.z * 5000. + (ns ? 911. : 0.)); Brick b; b.r = hash22(k + 1031.);
+    if (gOld > 0.) {      // place in the brick; it is turned by up to two degrees, pushed by some millimetres and its joints are closed more or less
+        const float R2 = .70710678; float a = (q.x + q.y) * R2 - id.y * PL - id.x * PW, c = (q.y - q.x) * R2 - id.y * PL + id.x * PW; bool z = id.z > .5; vec2 u = z ? vec2(-R2, R2) : vec2(R2, R2), w = z ? vec2(R2, R2) : vec2(-R2, R2), l = z ? vec2(c - .5 * PL, a - PL - .5 * PW) : vec2(a - .5 * PL, c - .5 * PW), h = hash22(k + 67.) - .5, g = hash22(k + 401.); gBrk = l;
+        float t = h.x * .062, tight = mix(1., .885, smoothstep(.28, .52, vnoise(p * 1.1 + 29.) * .5 + g.x * .5)); vec2 n = (l + t * vec2(-l.y, l.x)) * vec2(mix(1., tight, .35), tight) + vec2(h.y, g.y - .5) * .004; q += gOld * (u * (n.x - l.x) + w * (n.y - l.y)); }
+    b.at = q + floor(hash22(k + 1007.) * vec2(14., 4.)) * vec2(PW, PL) * 1.41421356; b.M = M; b.gap = gap; return b;
 }
 // anisotropic filtering by hand: where bricks fetched from different places meet, some drivers take the footprint from the jump instead of the given gradients and dot the joint
 void brickTex(vec3 st, vec2 gx, vec2 gy, out vec4 c, out vec4 n) {
