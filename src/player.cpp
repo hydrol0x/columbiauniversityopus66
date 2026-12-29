@@ -15,9 +15,13 @@ static const Bvh* gCol = nullptr;      // for floorUnder
 void floorOn(const Bvh& b) { gCol = &b; }
 // what a walker bumps into: the finest shape of a thing that is still cheap (a parked car is a plain body), nothing for what stands on roofs
 static int bodyLod(const Proto& P) { int l = P.nlod > 1 ? 1 : 0; if (P.tree) return l; while (l + 1 < P.nlod && P.lod[l].i.size() > 1500 && !P.lod[l + 1].i.empty()) l++; return l; }
+// Columns, piers, lamps and two sculptures that one could walk into: found by looking for a place to stand within each thing that is drawn
+static void solidToo(World& W) {
+    for (const char* n : {"earl_col", "earl_lamp", "col_corinthian_barnard", "nd_col", "nd_fpier", "sp_gatepost", "rl_gatepier", "sk_post", "p6_newel", "ci_post", "yd_lamp", "plaza_globelamp", "tightrope_walker", "three_way_points"}) if (const int k = W.proto(n); k >= 0) W.protos[size_t(k)].collide = true; else fprintf(stderr, "collision: there is no %s\n", n);
+}
 void Player::build(World& world) {
     w = &world; World& W = world;
-    findRooms(); shut::make(W);
+    solidToo(W); findRooms(); shut::make(W);
     // small pieces high up on the walls stop nobody: the highest ground within some metres, and what is tiny and well above it is left out
     const int HX = 336, HY = 396; std::vector<float> top(size_t(HX) * HY, -1e9f), high(top.size()); parallelFor(HY, [&](int j) { for (int i = 0; i < HX; i++) for (float u : {.5f, 2.f, 3.5f}) for (float v : {.5f, 2.f, 3.5f}) top[size_t(j) * HX + i] = std::max(top[size_t(j) * HX + i], W.groundZ(-672 + i * 4 + u, -792 + j * 4 + v)); });
     for (int j = 0; j < HY; j++) for (int i = 0; i < HX; i++) { float z = -1e9f; for (int y = std::max(0, j - 1); y <= std::min(HY - 1, j + 1); y++) for (int x = std::max(0, i - 1); x <= std::min(HX - 1, i + 1); x++) z = std::max(z, top[size_t(y) * HX + x]); high[size_t(j) * HX + i] = z + 10; }
