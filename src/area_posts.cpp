@@ -1,6 +1,8 @@
 // Posts of the campus that belong to no building: emergency telephones, camera poles, bicycle bollards, direction boards, small signs, floodlights in the beds.
 // Models: tools/blender/b_posts.py. Places and heights were triangulated in the walking tour (the second stands beside each).
 #include "campus.h"
+#include "bays.h"
+#include <algorithm>
 namespace {
 bool has(World& w, const char* n) { return w.proto(n) >= 0; }
 void put(World& w, const char* n, float x, float y, float deg = 0, Tint t = {}, float s = 1) { if (has(w, n)) w.put(n, {x, y, w.groundZ(x, y)}, deg * PI / 180, 0, 0, t, s); }
@@ -56,8 +58,9 @@ void build(World& w) {
     if (has(w, "map_stand")) { w.put("map_stand", {130.25f, -24.2f, 48.52f}, -PI / 2); w.put("map_stand", {93.0f, -18.8f, 45.2f}, -87 * PI / 180); } put(w, "map_stand", -44.0f, 151.9f, 45, {}, .78f); put(w, "map_stand", 35.95f, 44.45f, 27);      // 984, 516, 362, 936
     put(w, "arrow_stand", 87.75f, -139.95f, -20); put(w, "arrow_stand", 92.7f, -141.9f, -12); put(w, "cone_sign", -96.2f, -143.65f, 37);      // 944, 896, 1410, 1920; the posts that open the doors: pushplates.cpp
     for (auto& P : w.protos) if (P.name == "bus_shelter") for (auto& l : P.lod) for (auto& v : l.v) if (v.c[0] == 188 && v.p.z > 2.6f) v.ex[2] = unpackN(v.n).z < -.5f ? 170 : 250;      // frosted glass of the roof: its baked shade was that of the closed box
-    // floodlights on stakes at the feet of the old trees of College Walk (1290 to 1300)
-    for (auto& t : w.trees) if (t.dbh > .33f && std::fabs(t.p.x) > 47 && std::fabs(t.p.x) < 113 && (std::fabs(t.p.y + 98) < 3.6f || std::fabs(t.p.y + 111.5f) < 3.6f)) { const float s = t.p.y > -104.7f ? -1.f : 1.f, y = t.p.y + s * 1.25f; put(w, "tree_spot", t.p.x + .35f, y, s > 0 ? 0.f : 180.f); }
+    // black floodlights on stakes at every second tree of College Walk's beds (photographs of November and December 2026)
+    { std::vector<vec3> t[4]; for (auto& q : w.trees) if (std::fabs(q.p.x) > 47 && std::fabs(q.p.x) < 113 && (std::fabs(q.p.y + 98) < 3.6f || std::fabs(q.p.y + 111.5f) < 3.6f)) t[(q.p.x > 0) + 2 * (q.p.y > -104.7f)].push_back(q.p);
+      for (int k = 0; k < 4; k++) { std::sort(t[k].begin(), t[k].end(), [](const vec3& a, const vec3& b) { return a.x < b.x; }); for (size_t i = 0; i < t[k].size(); i += 2) { const float s = k > 1 ? 1.f : -1.f, x = t[k][i].x + .35f, y = t[k][i].y + s * 1.05f; if (!walkbay::in(x, y, .5f)) put(w, "tree_spot", x, y, s > 0 ? 180.f : 0.f); } } }      // on the side of the walk
 }
 static Own reg({}, build, 1);
 }  // namespace

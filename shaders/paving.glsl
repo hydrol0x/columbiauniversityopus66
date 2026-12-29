@@ -91,7 +91,7 @@ float oldHere(vec2 p) {
     vec2 d = min(p - vec2(-63., -99.), vec2(63., -84.) - p); return smoothstep(0., .4, min(d.x, d.y));
 }
 void oldBrick(vec2 p, vec2 r, float j, float px, float pk, vec3 mean, inout vec3 alb, inout float rough, inout float ao) {
-    if (gOld <= 0.) return; vec2 h = hash22(r * 391. + 5.), g = hash22(r * 173. + 31.); float n37 = vnoise(p * 37.), n9 = vnoise(p * 9.), n83 = vnoise(p * 83.); vec3 lime = vec3(.262, .182, .168) * (.66 + .68 * n37), base = mean * vec3(1.13, .94, 1.15);
+    if (gOld <= 0.) return; vec3 was = alb; vec2 h = hash22(r * 391. + 5.), g = hash22(r * 173. + 31.); float n37 = vnoise(p * 37.), n9 = vnoise(p * 9.), n83 = vnoise(p * 83.); vec3 lime = vec3(.262, .182, .168) * (.66 + .68 * n37), base = mean * vec3(1.13, .94, 1.15);
     // crimson and even; from one brick to the next a tenth, a dozen in a hundred are plum, one or two nearly slate
     float v = vnoise(p * .55 + 3.) * .55 + vnoise(p * 2.3 + 9.) * .25 + .30 * r.x; alb = mix(alb, base * (.94 + .12 * r.y), .90 * (1. - j)); alb *= mix(vec3(1.), mix(vec3(1.03, .985, .96), vec3(.95, .95, 1.05), smoothstep(.38, .72, v)), 1. - j); alb *= mix(vec3(1.), h.x > .993 ? vec3(.46, .76, .84) : vec3(.74, .78, .90), pk * step(.965, h.x) * (1. - j));
     alb *= 1. + .16 * (n37 - .5) + .14 * (n9 - .5);
@@ -104,6 +104,7 @@ void oldBrick(vec2 p, vec2 r, float j, float px, float pk, vec3 mean, inout vec3
         vec2 s = p / 1.7, c = floor(s); for (int k = 0; k < 4; k++) { vec2 n = c + vec2(k & 1, k >> 1) - step(fract(s), vec2(.5)), o = hash22(n + 233.); if (hash12(n + 19.) > .16 || pale <= 0.) continue; vec2 d = p - (n + .5 + (o - .5) * .6) * 1.7; d = mat2(.8, .6, -.6, .8) * d; float m = 1. - length(d * vec2(1., 1.7 + o.y)) / (.10 + .20 * o.x); if (m <= 0.) continue;
             m = smoothstep(.10, .20, m * .55 + .80 * (vnoise(p * 11. + 3.) * .35 + vnoise(p * 41.) * .65) - .43 + .10 * j) * pale; alb = mix(alb, lime * 1.05, .80 * m); fill = max(fill, m); }      // mortar spread over several bricks and worn through again
     }
+    float end = smoothstep(62., 49., abs(p.x)); end = mix(end, step(hash12(r * 57. + 3.), end), .6 * pk * (1. - j)); alb = mix(was, alb, end); fill *= end;      // past the ends of the steps the old brick gives way to the younger one brick by brick; it stopped at a straight line across the walk
     ao = mix(ao, 1., .55 * fill); rough = mix(rough, .93, fill);
 }
 bool gBorder = false;      // the brick belongs to the courses along a kerb

@@ -1,6 +1,7 @@
 // Ground that the plan (tools/campus_layout.py) leaves out or lays at the wrong level, where one looked into a trench or saw the sky through it; found with `--holes` (holes.cpp).
 // Those on the campus stand in tools/paving_plan.py, which makes the plan of the campus; here are the few beyond it. Each patch cuts what lies in its rectangle out of the ground and lays a new floor there. Faces between levels are drawn by buildGround().
 #include "world.h"
+#include "bays.h"
 #include <algorithm>
 #include <cmath>
 #include <string>
@@ -54,6 +55,7 @@ void groundPatches(World& w) {
     { const float z = w.groundZ(86.2f, -50.f); auto Z = [z](float, float) { return z; }; auto C = [&](float a, float b, float c, float d) { patch("concrete", a, b, c, d, Z, z + .3f); };
       C(85.2f, -58.6f, 87.15f, -45.6f); C(84.3f, -59.45f, 87.95f, -58.5f); C(87.15f, -56.7f, 87.6f, -56.2f); C(83.85f, -53.5f, 85.2f, -50.3f); C(87.15f, -53.5f, 88.45f, -50.3f); C(89.65f, -46.9f, 92.85f, -45.6f);
       for (int i = 0; i < 5; i++) { const float a = .08f * i, d = .4f - std::sqrt(.16f - (.36f - a) * (.36f - a)); C(85.2f - a - .08f, -45.6f - d, 85.2f - a, -45.6f); C(87.15f + a, -45.6f - d, 87.15f + a + .08f, -45.6f); } }      // outside the rounded corners
+    for (float x : walkbay::X) for (int s = 0; s < 2; s++) { const float y = s ? walkbay::YS : walkbay::YN, o = s ? -.35f : .35f, d = s ? walkbay::DEEP : -walkbay::DEEP; patch("brick", x - walkbay::HALF, std::min(y, y + d), x + walkbay::HALF, std::max(y, y + d), [&w, y, o](float a, float) { return w.groundZ(a, y + o); }); }      // the floors of College Walk's benches: they fall with the walk
     // before Havemeyer: brick up to the pale border, which follows the steps round their corners (sept 1370); the slabs stand in features.json
     { const float z = w.groundZ(-86.f, 71.f); auto Z = [z](float, float) { return z; }; patch("brick", -92.32f, 72.17f, -80.38f, 76.2f, Z, z + .3f); for (vec4 q : {vec4{-91.51f, 72.55f, -81.f, 73.3f}, vec4{-91.51f, 73.3f, -90.8f, 75.1f}, vec4{-81.7f, 73.3f, -81.f, 75.1f}, vec4{-92.32f, 74.4f, -91.51f, 75.1f}, vec4{-81.f, 74.4f, -80.38f, 75.1f}}) patch("palestone", q.x, q.y, q.z, q.w, Z, z + .3f); }
     // the strip between 116th Street's paving and the Law School's wall, open above the pit

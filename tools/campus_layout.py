@@ -249,6 +249,7 @@ CROSS = ((-49, -42.3), (41.2, 47.4), (-5.3, 4.3)); HEX_S, HEX_N = -114.6275, -94
 for x0, x1 in CROSS: add("hex", "walk", R(x0, HEX_S, x1, HEX_N))
 for y0, y1 in ((-101.5, -94.5), (-115, -108)):
     add("ivy", "walk", R(-113, y0, -49, y1)); add("ivy", "walk", R(47.4, y0, 113, y1))
+    for x in (-101.3, -89.6, -77.9, -66.2, -54.5, 52.9, 64.6, 76.3, 88.0, 99.7): add("brick", "walk", R(x - 1.95, y1 - 1.5, x + 1.95, y1) if y0 > -110 else R(x - 1.95, y0, x + 1.95, y0 + 1.5))      # floors of the benches (src/bays.h, src/area_patches.cpp)
     add("lawn", "walk", R(-42.3, y0, -5.3, y1)); add("lawn", "walk", R(4.3, y0, 41.2, y1))
 
 # ---- Low Plaza --------------------------------------------------------------
@@ -693,8 +694,8 @@ pt("reclining", -69.1, 58.3, 0)
 # fluted casing with a collar at its foot (everywhere in the autumn film of 2026, the upper campus included); t="c" a vase foot (Schapiro). s: scale, top: level of the tip.
 for x, y in ((-37.15, -100.35), (-23.45, -95.83), (-10.0, -100.0), (-37.25, -113.85), (-23.6, -109.3), (-9.95, -114.05), (9.4, -96.05), (23.0, -100.15), (9.32, -109.41), (23.28, -114.08), (36.6, -109.3)): pt("lamp", x, y)      # lawns of Low Plaza
 pt("lamp", 36.6, -95.95, off=1)                      # dark at 1284 while all the others burn
-for x, y in ((-54.0, -108.6), (-65.6, -114.9), (-67.8, -97.9), (-71.5, -102.3), (-81.4, -94.6), (-82.0, -114.7), (-93.0, -109.4), (-98.1, -94.6), (-98.8, -114.4), (-110.9, -101.2)): pt("lamp", x, y)      # the Broadway half, each measured
-for x, y in ((67.0, -95.6), (74.3, -100.4), (81.5, -95.6), (88.6, -100.4), (96.0, -95.6), (103.2, -100.4), (55.0, -109.3), (67.1, -114.05), (82.0, -114.3), (96.3, -114.3), (103.2, -109.3)): pt("lamp", x, y)      # the Amsterdam half, from seconds 1290 to 1300 only
+for x, y in ((-54.0, -108.6), (-63.2, -114.3), (-67.8, -97.9), (-71.5, -102.3), (-81.4, -94.6), (-82.0, -114.7), (-93.0, -109.4), (-98.1, -94.6), (-98.6, -114.4), (-110.9, -101.2)): pt("lamp", x, y)      # the Broadway half, each measured
+for x, y in ((67.3, -95.6), (74.3, -100.4), (81.5, -95.6), (88.6, -100.4), (96.0, -95.6), (103.2, -100.4), (55.0, -109.3), (67.3, -114.05), (82.0, -114.3), (96.3, -114.3), (103.2, -109.3)): pt("lamp", x, y)      # the Amsterdam half, from seconds 1290 to 1300 only
 for x, y in ((-90.1, -58.15), (-82.95, -58.15), (-70.3, -61.75), (-115.3, -69.5)): pt("lamp", x, y)      # beside the steps to Dodge's terrace and on it (1612, 1620, 1640, 1646)
 for x in (-31.93, -20.71, 20.27, 31.5): pt("lamp", x, -128.05)      # South Field: along the north hedge (1868, 1878)
 for y in (-129.35, -144.5, -159.9, -175.1, -190.3): pt("lamp", -10.2, y); pt("lamp", 9.5, y)      # both sides of the middle walk, 15.3 m apart
@@ -739,12 +740,12 @@ for x in (-9.36, 8.5):
         n = max(1, round((y1 - y0) / 2.45))
         for i in range(n): pt("burlap", x, round(y0 + (y1 - y0) * (i + .5) / n, 2), 90, s=round((y1 - y0) / n / 2.6, 3))
 # College Walk: two rows in each ivy bed, trunks triangulated from the tour's frames 36 to 74 on the Broadway half (x, trunk diameter in inches);
-# "old" are the dark, forked, twisted ones, "young" the slim ones with fine rising crowns planted between them. The Amsterdam half is only seen from far away and follows the same rhythm.
+# On the side of the walk only those by the gates are left: in 2026 benches and evergreens stand there (photographs of April, November and December). "old" are the dark, forked, twisted ones, "young" the slim ones with fine rising crowns planted between them. The Amsterdam half is only seen from far away and follows the same rhythm.
 TREES = []
-for y, row in ((-95.3, "-111.6 17, -106.6 15, -100.9 20, -95.5 17, -89.7 18, -84 14, -77 18, -70.8 8y, -65.3 22, -60 8y, -55 20, -49.7 10y, 53.6 18, 59.2 17, 65.4 9y, 72.1 18, 78.6 10y, 85.3 17, 92 10y, 98.8 18, 105.3 20, 110.9 16"),
+for y, row in ((-95.3, "-111.6 17, -106.6 15, -49.7 10y, 105.3 20, 110.9 16"),
                (-99.1, "-111.4 25, -105.5 24, -101.2 33, -94.6 13, -88.2 11y, -82.6 11y, -76.6 11y, -71.2 11y, -66.2 11y, -61.1 11y, -55.8 11y, -50.6 17, 52.8 11y, 57.2 10y, 61.7 11y, 67.8 10y, 73.9 11y, 80.4 10y, 86.7 11y, 93.1 13, 99.4 11y, 105.9 21, 111.2 24"),
                (-109.7, "-111.9 28, -105.6 17, -99.6 11y, -93.8 10y, -88 14, -82.7 10y, -76.7 13, -71.6 14, -67.2 10y, -62.8 12, -58.9 15, -52.6 11y, 50.8 10y, 56.6 14, 62.4 10y, 68.1 11y, 74 13, 80.3 10y, 86.2 13, 92.3 10y, 98.1 11y, 104.3 16, 110.3 24"),
-               (-114.3, "-111.1 13, -105.5 23, -99.8 6y, -94.6 17, -89 8y, -83.2 19, -77.3 22, -71.8 9y, -66.1 20, -61.6 18, -56.8 18, -51.5 20, 53.4 16, 59.8 9y, 66.2 18, 72.5 16, 79 17, 85.4 9y, 91.8 18, 98.5 16, 104.8 17")):
+               (-114.3, "-111.1 13, -105.5 23, 104.8 17")):
     for q in row.split(","): x, d = q.split(); TREES.append((float(x), y, int(d.rstrip("y")), "Young Walk tree" if d[-1] == "y" else "Old Walk tree"))
 # specimen trees: trunks from the solved frames of the tour, checked against the ends of their shadows on the leaf-off aerial: x, y, trunk diameter (in), species
 TREES += [(-65.6, -54.4, 37, "American Elm|=Late Oak"), (-56.5, -36.3, 49, "London Planetree"), (-58.2, -24.3, 48, "London Planetree"), (-90.0, -27.1, 42, "American Elm"), (-93.0, -50.5, 37, "Pin Oak"), (-97.2, -44.1, 9, "Dogwood|h5.2 =Norway Maple"), (-97.3, -34.2, 9, "Dogwood|h4.9 =Norway Maple"),      # lawn below Lewisohn, seen over the steps at 188 s

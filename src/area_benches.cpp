@@ -2,6 +2,7 @@
 // the places are fits of each model's box to the films through the solved cameras, the tour of December 2021 first. Yaw in degrees: 0 faces south, 90 east.
 // The park and street benches stand where their own files put them (area_broadway.cpp, area_riverside.cpp, props.cpp).
 #include "campus.h"
+#include "bays.h"
 #include <cstring>
 #include "union_kit.h"
 Tint stoneTint(vec3 albedo);      // stonework.cpp
@@ -35,7 +36,7 @@ const Bench B[] = {
     {"cu_bench", 45.50f, 55.35f, -90},
     // Revson Plaza (sept 784 to 794)
     {"cu_slab_bench", 144.07f, -58.55f, 90}, {"cu_slab_bench", 144.07f, -53.50f, 90}, {"cu_slab_bench", 144.07f, -48.40f, 90}, {"cu_slab_bench", 144.07f, -43.35f, 90}, {"cu_slab_bench", 144.07f, -38.30f, 90}, {"cu_slab_bench", 144.07f, -33.25f, 90}, {"cu_slab_bench", 144.07f, -28.45f, 90}, {"cu_slab_bench", 144.07f, -23.15f, 90},
-    // College Walk and the plaza's edges (100, 166, 1288, 1316)
+    // College Walk and the plaza's edges (100, 166, 1288, 1316); those in the beds stand in bays.h
     {"cu_bench", 47.0f, -97.9f, -90}, {"cu_bench", 47.0f, -111.3f, -90}, {"cu_bench", -48.6f, -97.6f, 90}, {"cu_bench", -27.4f, -119.95f, 180}, {"cu_bench", -37.3f, -120.1f, 180}, {"cu_bench", 36.8f, -120.1f, 180}, {"cu_bench", 25.1f, -120.1f, 180},
     {"cu_bench", -37.2f, -127.05f, 0}, {"cu_bench", -30.75f, -127.05f, 0}, {"cu_bench", -22.95f, -127.05f, 0}, {"cu_bench", 22.5f, -127.05f, 0}, {"cu_bench", 30.3f, -127.05f, 0}, {"cu_bench", 37.0f, -127.05f, 0},      /* three on either side, against the kerb (owner's film, 22 and 78 to 90) */
     // the middle walks of the south lawns
@@ -59,6 +60,7 @@ void build(World& w) {
     if (const int id = w.proto("goetze_bench"); id >= 0) weather(w.protos[size_t(id)]);
     for (Proto& P : w.protos) if (P.name.compare(0, 8, "cu_bench") == 0) for (auto& l : P.lod) for (auto& v : l.v) { v.c[0] = uint8_t(v.c[0] * .905f); v.c[1] = uint8_t(v.c[1] * .872f); v.c[2] = uint8_t(v.c[2] * .880f); }      // models take their colour from their corners alone
     for (const Bench& b : B) { if (w.proto(b.n) < 0) continue; w.put(b.n, {b.x, b.y, b.z > 0 ? b.z : w.groundZ(b.x + (b.x == GZX ? .4f : b.x == 38.1f ? -.4f : 0), b.y)}, b.yaw * PI / 180, 0, 0, {}); }      /* the slabs a shade darker and pinker: sept 1492 reads 245, 232, 231 in full sun, ours was pure white */
+    for (float x : walkbay::X) for (int s = 0; s < 2; s++) { const float y = s ? walkbay::YS + walkbay::DEEP - .77f : walkbay::YN - walkbay::DEEP + .77f; if (w.proto("cu_bench") >= 0) w.put("cu_bench", {x, y, w.groundZ(x, y)}, s ? 0 : PI, 0, 0, {}); }      // in the middle of the bay, a hand and a half before the kerb behind it (16 April 2026)
     for (const vec4 R : {vec4{44.30f, 45.72f, 24.40f, 27.52f}, vec4{44.75f, 46.30f, 53.72f, 57.00f}}) { MeshBuilder& b = w.st; const size_t v0 = b.v.size(); const float x0 = R.x, x1 = R.y, y0 = R.z, y1 = R.w; auto z = [&](float x, float y) { return w.groundZ(x, y); }; for (int k = 0; k < 2; k++) { const float ya = mixf(y0, y1, k / 2.f) + .004f, yb = mixf(y0, y1, (k + 1) / 2.f) - .004f; b.tint = stoneTint(k ? vec3{.52f, .50f, .47f} : vec3{.48f, .465f, .435f}); const float t = .035f; const vec3 A{x0, ya, z(x0, ya)}, B{x1, ya, z(x1, ya)}, C{x1, yb, z(x1, yb)}, D{x0, yb, z(x0, yb)}, U{0, 0, t}, V{0, 0, -.1f}; b.quad(A + U, B + U, C + U, D + U, M_GRANITE_PALE); b.quad(A + V, B + V, B + U, A + U, M_GRANITE_PALE); b.quad(C + V, D + V, D + U, C + U, M_GRANITE_PALE); b.quad(D + V, A + V, A + U, D + U, M_GRANITE_PALE); b.quad(B + V, C + V, C + U, B + U, M_GRANITE_PALE); } for (size_t i = v0; i < b.v.size(); i++) { b.v[i].ex[0] = 127; b.v[i].ex[1] = 255; } b.tint = {}; }
 }
 Own reg({}, build, 1);

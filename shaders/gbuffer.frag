@@ -140,8 +140,10 @@ void edgeStone(vec3 p, float h, float px, vec3 gN, vec3 mean, inout vec3 alb, in
     if (h > 1.5) alb = mix(alb, mean, .35) * vec3(1.86, 1.99, 1.95);      // the near white bands before Avery, in its court and before Havemeyer (area_edging.cpp)
     if (h < .33) {
         float e = h + (b - .5) * .05 + (c - .5) * .02, side = smoothstep(.8, .3, gN.z), foot = smoothstep(.055, -.01, e); alb *= mix(vec3(1.), vec3(1.45, 1.44, 1.42), side); alb *= mix(vec3(1.), vec3(.90, .88, .84), foot);
-        float moss = smoothstep(.50, .72, vnoise(q * .47 + 40.) * .62 + b * .25 + c * .13) * smoothstep(.10, .0, e); alb = mix(alb, vec3(.052, .064, .026), moss * .75); ao *= 1. - .15 * foot;
-        float ar = smoothstep(.25, .5, gN.z) * smoothstep(.985, .85, gN.z), chip = smoothstep(.60, .74, vnoise(q * 17. + 1.) * .6 + c * .4) * ar * near; alb *= 1. - .28 * chip; N = normalize(N + vec3(c - .5, b - .5, 0.) * chip * .9 + near * .30 * vec3(vnoise(q * 37. + 3.) - .5, vnoise(q * 37. + 71.) - .5, vnoise(vec2(p.z, q.x + q.y) * 37.) - .5));
+        float moss = smoothstep(.50, .72, vnoise(q * .47 + 40.) * .62 + b * .25 + c * .13) * smoothstep(.10, .0, e); bool split = vE.y > .7 && vE.y < .9; /* the young kerbs of College Walk, their faces split and left rough: coarse grains, light and dark, no moss yet (April 2026) */ if (split) { vec2 s = vec2(p.x + p.y, p.z); float g = vnoise(s * 160.) * .5 + vnoise(s * 71. + 9.) * .5; moss *= .12; alb *= mix(1., .55 + .90 * g, near) * (.90 + .2 * vnoise(s * vec2(9., 23.))); }
+        alb = mix(alb, vec3(.052, .064, .026), moss * .75); ao *= 1. - .15 * foot;
+        float ar = smoothstep(.25, .5, gN.z) * smoothstep(.985, .85, gN.z), chip = smoothstep(.60, .74, vnoise(q * 17. + 1.) * .6 + c * .4) * ar * near; alb *= 1. - .28 * chip; N = normalize(N + vec3(c - .5, b - .5, 0.) * chip * .9 + (split ? .0 : near * .30) * vec3(vnoise(q * 37. + 3.) - .5, vnoise(q * 37. + 71.) - .5, vnoise(vec2(p.z, q.x + q.y) * 37.) - .5));
+        if (split) { vec2 s = vec2(p.x + p.y, p.z) * 210.; N = normalize(N + .15 * near * vec3(vnoise(s) - .5, vnoise(s + 71.) - .5, vnoise(s.yx + 37.) - .5)); }      // grains of half a centimetre, no broad bumps: a low sun made dark blots of those
     }
     rough = min(1., rough + .06);
 }

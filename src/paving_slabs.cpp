@@ -45,8 +45,28 @@ bool readSlabs(std::vector<Slab>& S) {
     return true;
 }
 }
+// Sidewalk laid while the world is built (the strip before Lerner Hall along 114th Street, 2.8 m deep) is not in tools/paving.py's table: the tones there followed another grid, and where the two met a tone
+// changed without a joint. From every open side of a slab the pavement is followed outward: up to .8 m more belong to the slab itself, up to 3.2 m are filled with rows of their own, beyond that a joint is drawn.
+static void onward(std::vector<Slab>& S, const World& w) {
+    auto it = w.ground.find("sidewalk"); if (it == w.ground.end() || S.empty()) return; const float G = 2; const int GW = int(TW * TC * CS / G) + 1, GH = int(TH * TC * CS / G) + 1; auto cx = [&](float x) { return std::clamp(int((x - TX0) / G), 0, GW - 1); }; auto cy = [&](float y) { return std::clamp(int((y - TY0) / G), 0, GH - 1); };
+    std::vector<std::vector<int>> gt(size_t(GW) * GH), gs(size_t(GW) * GH); auto put = [&](std::vector<std::vector<int>>& g, vec2 lo, vec2 hi, int k) { for (int j = cy(lo.y); j <= cy(hi.y); j++) for (int i = cx(lo.x); i <= cx(hi.x); i++) g[size_t(j) * GW + i].push_back(k); };
+    for (size_t k = 0; k < S.size(); k++) put(gs, S[k].lo, S[k].hi, int(k));
+    const auto& T = it->second; for (size_t k = 0; k < T.size(); k++) { auto& t = T[k]; const vec2 lo{std::min({t.a.x, t.b.x, t.c.x}), std::min({t.a.y, t.b.y, t.c.y})}, hi{std::max({t.a.x, t.b.x, t.c.x}), std::max({t.a.y, t.b.y, t.c.y})}; if (hi.x > TX0 && hi.y > TY0 && lo.x < TX0 + GW * G && lo.y < TY0 + GH * G) put(gt, lo, hi, int(k)); }
+    auto open = [&](vec2 q) { const size_t c = size_t(cy(q.y)) * GW + cx(q.x); bool on = false; for (int k : gt[c]) { auto& t = T[size_t(k)]; const vec2 a{t.a.x, t.a.y}, b{t.b.x, t.b.y}, d{t.c.x, t.c.y}; const float u = cross(b - a, q - a), v = cross(d - b, q - b), z = cross(a - d, q - d); if ((u >= 0 && v >= 0 && z >= 0) || (u <= 0 && v <= 0 && z <= 0)) { on = true; break; } } if (!on) return false; for (int k : gs[c]) if (inside(S[size_t(k)], q)) return false; return true; };
+    auto far = [&](vec2 q, vec2 n) { if (!open(q + n * .05f)) return 0.f; float s = .05f; while (s < 3.3f && open(q + n * (s + .1f))) s += .1f; float lo = s, hi = s + .1f; for (int k = 0; k < 5; k++) { const float m = (lo + hi) / 2; (open(q + n * m) ? lo : hi) = m; } return lo; };
+    int grown = 0, rows = 0, shut = 0; const size_t n0 = S.size();
+    for (size_t k = 0; k < n0; k++) for (size_t i = 0; i < S[k].joint.size(); i++) {
+        if (S[k].joint[i]) continue; const size_t j = (i + 1) % S[k].p.size(); const vec2 a = S[k].p[i], b = S[k].p[j]; const float l = length(b - a); if (l < .3f) continue; float A = 0; for (size_t q = 0; q < S[k].p.size(); q++) A += cross(S[k].p[q], S[k].p[(q + 1) % S[k].p.size()]); const vec2 d = (b - a) * (1 / l), n = A > 0 ? vec2{d.y, -d.x} : vec2{-d.y, d.x};
+        float D = 9; for (float t : {.12f, .5f, .88f}) D = std::min(D, far(a + (b - a) * t, n)); if (D < .06f) continue;
+        if (D < .8f) { Slab& s = S[k]; s.p[i] = a + n * D; s.p[j] = b + n * D; for (vec2 p : {s.p[i], s.p[j]}) { s.lo = {std::min(s.lo.x, p.x), std::min(s.lo.y, p.y)}; s.hi = {std::max(s.hi.x, p.x), std::max(s.hi.y, p.y)}; } put(gs, s.lo, s.hi, int(k)); grown++; continue; }
+        S[k].joint[i] = 1; shut++; if (D > 3.2f || l > 3.2f) continue; const int N = std::max(1, int(std::lround(D / 1.524f)));
+        for (int r = 0; r < N; r++) { const float h0 = D * r / N, h1 = D * (r + 1) / N; Slab s; s.p = {a + n * h0, b + n * h0, b + n * h1, a + n * h1}; s.joint = {1, 1, uint8_t(r + 1 < N), 1}; s.lo = {1e9f, 1e9f}; s.hi = {-1e9f, -1e9f}; for (vec2 p : s.p) { s.lo = {std::min(s.lo.x, p.x), std::min(s.lo.y, p.y)}; s.hi = {std::max(s.hi.x, p.x), std::max(s.hi.y, p.y)}; }
+            uint32_t h = uint32_t(int(s.p[0].x * 100) * 73856093) ^ uint32_t(int(s.p[0].y * 100) * 19349663); h = (h ^ h >> 15) * 2654435761u; s.tone = uint8_t(h >> 27); put(gs, s.lo, s.hi, int(S.size())); S.push_back(std::move(s)); rows++; } }
+    fprintf(stderr, "slabs: pavement beyond the table: %d slabs widened, %d added, %d sides closed with a joint\n", grown, rows, shut);
+}
+static const World* gOnward = nullptr; void slabGround(const World* w) { gOnward = w; }
 void slabCells(PaveMap& m) {
-    const int W = m.W, H0 = m.H, IR = (TW * TH / 4 + W) / W, PER = W / TC; std::vector<Slab> S; if (!readSlabs(S)) S.clear(); std::vector<std::vector<int>> tile(size_t(TW) * TH);
+    const int W = m.W, H0 = m.H, IR = (TW * TH / 4 + W) / W, PER = W / TC; std::vector<Slab> S; if (!readSlabs(S)) S.clear(); if (gOnward) onward(S, *gOnward); std::vector<std::vector<int>> tile(size_t(TW) * TH);
     for (size_t k = 0; k < S.size(); k++) { auto& s = S[k]; const float M = .14f, T = CS * TC; for (int j = std::max(0, int((s.lo.y - M - TY0) / T)); j <= std::min(TH - 1, int((s.hi.y + M - TY0) / T)); j++) for (int i = std::max(0, int((s.lo.x - M - TX0) / T)); i <= std::min(TW - 1, int((s.hi.x + M - TX0) / T)); i++) tile[size_t(j) * TW + i].push_back(int(k)); }
     std::vector<int> used; for (size_t t = 0; t < tile.size(); t++) if (!tile[t].empty()) used.push_back(int(t)); const int rows = int(used.size() + PER - 1) / PER; m.H = H0 + IR + rows * TC; m.t.resize(size_t(W) * m.H * 4, 0); uint16_t* T0 = &m.t[size_t(W) * H0 * 4];
     for (size_t n = 0; n < used.size(); n++) T0[used[n]] = uint16_t(n + 1);
