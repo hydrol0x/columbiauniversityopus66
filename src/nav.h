@@ -16,7 +16,7 @@ struct Nav {
     bool clear(vec3 a, vec3 b, float room, bool lawn) const;      // can one walk straight from a to b with so much space to either side, without treading on grass?
     int nearest(vec3 p, float r) const;      // node
     bool way(int a, int b, std::vector<vec3>& out, float lawn, uint32_t seed) const;      // from node to node; lawn: how much longer a way over grass feels; seed: everybody finds other ways a little shorter
-    bool load(const std::string& file); bool save(const std::string& file) const; void index(); void bar(const std::vector<SurfTri>& beds);      // nobody walks there: the beds, which maps made before 27 December 2026 took for paving
+    bool load(const std::string& file); bool save(const std::string& file) const; void index(); bool barred = false; static const World* world /* whose beds load() closes, set before anybody reads the map: who has no passers-by must find the same ways for the characters of those who are gone (stroll.cpp) as who has them */; void bar(const std::vector<SurfTri>& beds);      // nobody walks there: the beds, which maps made before 27 December 2026 took for paving
     std::vector<std::vector<int>> cells;      // nodes by squares of 16 m
 };
 void navBake(World& w, const Player& me, Nav& n);

@@ -1,0 +1,16 @@
+// Faces that live. The bodies' own heads have neither shapes nor bones for lids and jaw: when they are loaded, lifeOf() works out from the mesh how far each corner goes with them. (Heads of face.cpp and those made from a photograph have shapes; all are told by the same PersonDraw::mien and gaze.)
+#pragma once
+#include "core.h"
+enum { MIEN_SHUT_L = 0, MIEN_SHUT_R = 1, MIEN_JAW = 4, MIEN_ROUND = 5 };      // places in PersonDraw::mien, as assets/person/face has them (faceShape); 5, lips made round, only the bodies' own heads know
+struct LifePart { std::vector<vec3> p; std::vector<uint32_t> tri; /* three numbers of p each */ std::vector<std::array<uint8_t, 3>> b; };      // b: what person.vert reads. 0: with the lid, 128 stays, 127 steps are .8 radians round the middle of the eye, up is more; 1: with the jaw, 0 to 255; 2: how deep inside the mouth, 255 the edge of the mesh, which goes back when it opens
+bool lifeOf(const std::vector<vec3>& eyes /* corners of both balls */, LifePart* head, int heads /* the finest first */, LifePart* lash, int lashes, vec3& eye /* middle of the left ball */, vec2& lips /* where they meet: how far ahead, how high */);      // false: this mesh has no lids or lips that one could find
+struct Look { float shut = 0 /* both lids */; vec2 gaze{0, 0} /* against the head, radians, left and up */; };
+Look lifeAt(int who, double t, bool meets = false, vec2 them = {0, 0} /* somebody stands before them, there against the head */, bool speaks = false);      // the same for everybody who asks at the same time: from the number of the person and the clock alone
+struct Lips { float jaw = 0, round = 0, slow = 0 /* the mean of the last moments: over it lie the loud syllables */, brow = 0; void step(float loud, float low, float mid, float high, float dt); void lift(float to, float dt); /* the brows go there within a fifth of a second */ };      // from how loud the voice is (0 to 1) and how it is shared out: below 500 Hz, to 2 kHz, above
+struct PersonDraw; void lifeOn(PersonDraw& d, int who, double t, vec3 you /* the eyes they may find */, const Lips& lips, vec3 at = {0, 0, 0}, float eyes = 0 /* 0 to 1: they are on that place, as far as they reach */);      // sets mien and gaze for this picture; after the pose, for it needs to know where the head looks. Nothing beyond 9 m: nobody could see it
+Lips prattle(int who, double t);      // of somebody who seems to speak and has no voice: syllables of uneven size, four or five a second, with a pause after some
+void lifeFolk(std::vector<PersonDraw>& people, double t, vec3 you);      // the passers-by among them (people.h); who stands there talking moves the lips
+bool looksAway(int who, double t, bool speaks);      // nobody stares: every three to seven seconds the eyes leave who is looked at for a moment; who speaks looks away longer
+vec2 headTalks(int who, double t, const Lips& lips);      // how the head goes along with one's own words, radians to the left and up: down a little on loud syllables, and slowly to and fro
+float browTalks(int who, double t);      // of who speaks: a little up, and now and then for a second all the way; never with the syllables
+float headNods(int who, double t);      // of who listens: now and then two small nods, radians up

@@ -15,7 +15,9 @@ float Nav::height(vec3 p) const {
     const float u = (p.x - X0) / C - .5f, v = (p.y - Y0) / C - .5f; const int i = int(std::floor(u)), j = int(std::floor(v)); const float a = u - i, b = v - j; float s = 0, w = 0;
     for (int k = 0; k < 4; k++) { const float q = (k & 1 ? a : 1 - a) * (k & 2 ? b : 1 - b); const Cell* c = under({X0 + (i + (k & 1) + .5f) * C, Y0 + (j + (k >> 1) + .5f) * C, p.z}, .6f); if (c) { s += q * c->h(); w += q; } } return w > 1e-4f ? s / w : p.z;
 }
+const World* Nav::world = nullptr;
 void Nav::bar(const std::vector<SurfTri>& beds) {
+    barred = true;
     std::vector<uint8_t> in(size_t(T * TW) * T * TH); for (auto& t : beds) { const int i0 = std::max(0, ix(std::min({t.a.x, t.b.x, t.c.x}))), i1 = std::min(T * TW - 1, ix(std::max({t.a.x, t.b.x, t.c.x}))), j0 = std::max(0, iy(std::min({t.a.y, t.b.y, t.c.y}))), j1 = std::min(T * TH - 1, iy(std::max({t.a.y, t.b.y, t.c.y})));
         for (int j = j0; j <= j1; j++) for (int i = i0; i <= i1; i++) { const vec2 p{X0 + (i + .5f) * C, Y0 + (j + .5f) * C}; auto s = [&](vec3 a, vec3 b) { return (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x); }; const float a = s(t.a, t.b), b = s(t.b, t.c), c = s(t.c, t.a); if (!((a >= 0 && b >= 0 && c >= 0) || (a <= 0 && b <= 0 && c <= 0))) continue;
             const float z = (t.a.z + t.b.z + t.c.z) / 3; for (int k = 0; k < 2; k++) if (Cell* q = const_cast<Cell*>(at(i, j, k)); q && std::fabs(q->h() - z) < .8f) q->kind = NONE, in[size_t(j) * T * TW + i] = 1; } }
@@ -43,7 +45,7 @@ bool Nav::save(const std::string& file) const {
 bool Nav::load(const std::string& file) {
     Reader r; if (!packRead(file, r.d) || r.d.size() < 16 || r.get<int32_t>() != 0x4e415631) return false; const int nt = r.get<int>(), nn = r.get<int>(), nl = r.get<int>(); for (int s = 0; s < 2; s++) { tile[s].resize(TW * TH); for (int& t : tile[s]) t = r.get<int>(); }
     if (r.p + size_t(nt) * sizeof(Tile) + size_t(nn) * 24 + size_t(nl) * 8 > r.d.size()) return false; tiles.resize(size_t(nt)); memcpy(tiles.data(), &r.d[r.p], tiles.size() * sizeof(Tile)); r.p += tiles.size() * sizeof(Tile); nodes.resize(size_t(nn)); int at = 0; for (auto& n : nodes) { n.p.x = r.get<float>(); n.p.y = r.get<float>(); n.p.z = r.get<float>(); n.room = r.get<float>(); n.kind = uint8_t(r.get<int>()); n.count = r.get<int>(); n.first = at; at += n.count; }
-    links.resize(size_t(nl)); if (nl) memcpy(links.data(), &r.d[r.p], size_t(nl) * 8); index(); return at == nl;
+    links.resize(size_t(nl)); if (nl) memcpy(links.data(), &r.d[r.p], size_t(nl) * 8); index(); if (at != nl) return false; if (world) if (const auto b = world->laid("bedsoil"); !b.empty()) bar(b); return true;
 }
 // ---- made once, from the finished world -------------------------------------------------------------------------------
 namespace {

@@ -1,0 +1,12 @@
+# a list with the word act has the walls. Voices through real walls and doors (Others::between in src/online.cpp): NOPICS=1 xvfb-run -a ./build/morningside --shots tests/hear.txt OUT --size 320 180 --tex 128
+# before the door of Avery Hall and in its lobby: .7 with shut doors, 0 with open ones
+doors shut
+online hear 53 40.3 48.5 58 40.3 48.5
+doors open
+online hear 53 40.3 48.5 58 40.3 48.5
+# straight through a window, then through its outside wall beside one: .7 or 1; from the lobby round into the reading room: .4 or more; two on College Walk: 0
+online hear 53 30.5 48.5 58.5 30.5 48.5
+online hear 53 28 48.5 58.5 28 48.5
+online hear 53 36 48.5 58.5 30 48.5
+online hear 58 40.3 48.5 63 30 48.5
+online hear -5 -98 30.5 5 -98 30.5

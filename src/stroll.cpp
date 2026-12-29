@@ -13,13 +13,18 @@ bool Stroll::open(const Nav& n) {
     static const float P[][4] = {{-40, 40, -94, -64}, {-100, 100, -111, -98}, {-46, 46, -200, -184}, {-20, 36, 24, 62}, {-64, 64, -182, -113}, {28, 74, 14, 60}, {-34, 34, -66, -50}, {132, 186, -58, 10}, {34, 66, -22, 14}, {60, 104, -190, -140}}; static const int TURN[12] = {0, 4, 3, 1, 5, 2, 0, 7, 1, 8, 6, 9};
     nav = nullptr; spots.clear(); if (n.nodes.empty()) return false; const int home = n.nearest({-.5f, -98, 29}, 30) >= 0 ? n.nearest({-.5f, -98, 29}, 30) : n.nearest({-.5f, -98, 42}, 30); if (home < 0) return false;
     // only where one can really get from the middle of College Walk without crossing a carriageway
-    std::vector<uint8_t> in(n.nodes.size()); std::vector<int> q{home}; in[size_t(home)] = 1; for (size_t k = 0; k < q.size(); k++) { const Nav::Node& a = n.nodes[size_t(q[k])]; for (int l = a.first; l < a.first + a.count; l++) { const int b = n.links[size_t(l)].to; const Nav::Node& m = n.nodes[size_t(b)]; if (in[size_t(b)] || m.kind == Nav::CROSS || m.kind == Nav::ROAD || m.p.x < -122 || m.p.x > 215 || m.p.y < -215 || m.p.y > 215) continue; in[size_t(b)] = 1; q.push_back(b); } }
+    std::vector<uint8_t> in(n.nodes.size()); std::vector<int> q{home}; in[size_t(home)] = 1; for (size_t k = 0; k < q.size(); k++) { const Nav::Node& a = n.nodes[size_t(q[k])]; for (int l = a.first; l < a.first + a.count; l++) { const int b = n.links[size_t(l)].to; if (n.links[size_t(l)].cost > 1e8f) continue; /* closed by a bed: Nav::bar */ const Nav::Node& m = n.nodes[size_t(b)]; if (in[size_t(b)] || m.kind == Nav::CROSS || m.kind == Nav::ROAD || m.p.x < -122 || m.p.x > 215 || m.p.y < -215 || m.p.y > 215) continue; in[size_t(b)] = 1; q.push_back(b); } }
     std::vector<std::vector<int>> all; for (auto& r : P) { std::vector<int> v; for (size_t k = 0; k < n.nodes.size(); k++) { const Nav::Node& a = n.nodes[k]; if (in[k] && a.kind == Nav::PAVED && a.room > 1.3f && a.p.x > r[0] && a.p.x < r[1] && a.p.y > r[2] && a.p.y < r[3]) v.push_back(int(k)); } all.push_back(std::move(v)); }
     for (int t : TURN) if (!all[size_t(t)].empty()) spots.push_back(all[size_t(t)]); if (spots.empty()) return false; nav = &n; return true;
 }
-Stroll::Stop Stroll::stop(int id, int no) const {
+// Which node of its place the leg goes to. The four short legs of a slot have a hundred seconds: along the whole of College Walk that is too little, and who had so far to go stood five metres on at once when the leg began. So they go to one that is near the last
+int Stroll::spot(int id, int no) const {
     const int k = no / LEGS, n = int(spots.size()); static const int STEP[4] = {1, 5, 7, 11}; int step = STEP[hash2(id, 12) & 3]; if (n != 12) step = 1; const auto& S = spots[size_t((int64_t(hash2(id, 13) >> 4) + int64_t(k) * step) % n)];      // everybody comes round to every place, each in an order of their own
-    Stop s; s.node = S[dice(id, no, 1) % uint32_t(S.size())]; const Nav::Node& a = nav->nodes[size_t(s.node)]; s.p = a.p; s.yaw = part(id, no, 2) * 2 * PI - PI; const float room = std::min(a.room - .6f, 2.2f);
+    int to = S[dice(id, no, 1) % uint32_t(S.size())]; if (no % LEGS == 0) return to; const vec3 from = nav->nodes[size_t(spot(id, no - 1))].p; const auto far = [&](int q) { const vec3 d = nav->nodes[size_t(q)].p - from; return length(vec2{d.x, d.y}); };
+    for (int j = 1; j < 16 && far(to) > 105; j++) if (const int q = S[dice(id, no, 40 + j) % uint32_t(S.size())]; far(q) < far(to)) to = q; return to;
+}
+Stroll::Stop Stroll::stop(int id, int no) const {
+    Stop s; s.node = spot(id, no); const Nav::Node& a = nav->nodes[size_t(s.node)]; s.p = a.p; s.yaw = part(id, no, 2) * 2 * PI - PI; const float room = std::min(a.room - .6f, 2.2f);
     for (int j = 0; j < 4; j++) { const float r = room * std::sqrt(part(id, no, 3 + j * 2)), t = part(id, no, 4 + j * 2) * 2 * PI; const vec3 q{a.p.x + std::cos(t) * r, a.p.y + std::sin(t) * r, a.p.z}; const Nav::Cell* c = nav->under(q, .4f); if (c && (c->kind == Nav::PAVED) && c->room > 5 && nav->clear(a.p, q, .55f, false)) { s.p = {q.x, q.y, nav->height({q.x, q.y, c->h()})}; break; } }
     return s;
 }

@@ -1,6 +1,7 @@
 // The walker (see player.h): collision, steps, jumps, and what others need to know to show and to hear a person walk.
 #include "cook.h"
 #include "kept.h"
+#include "people.h"
 #include "player.h"
 #include "prints.h"
 #include "render.h"
@@ -21,14 +22,14 @@ void Player::build(World& world) {
     for (int j = 0; j < HY; j++) for (int i = 0; i < HX; i++) { float z = -1e9f; for (int y = std::max(0, j - 1); y <= std::min(HY - 1, j + 1); y++) for (int x = std::max(0, i - 1); x <= std::min(HX - 1, i + 1); x++) z = std::max(z, top[size_t(y) * HX + x]); high[size_t(j) * HX + i] = z + 10; }
     auto far = [&](vec3 p, vec3 q, vec3 r) { const float z = std::min({p.z, q.z, r.z}); const int i = int((p.x + 672) / 4), j = int((p.y + 792) / 4); return i >= 0 && j >= 0 && i < HX && j < HY && z > high[size_t(j) * HX + i] && dot(q - p, q - p) < 1 && dot(r - p, r - p) < 1; };
     auto aloft = [&](const Inst& in) { return in.p.z > W.groundZ(in.p.x, in.p.y) + 6; };
-    auto inRoom = [](vec3 p, vec3 q, vec3 r) { const vec3 c = (p + q + r) * (1 / 3.f); if (inside::within(c)) return true; for (vec3 e : {p, q, r, (p + q) * .5f, (q + r) * .5f, (r + p) * .5f}) if (inside::within(e + (c - e) * .06f)) return true; return false; };      // any part of it: a wall of a set may reach from one room through the floor into another
+    auto inRoom = [](vec3 p, vec3 q, vec3 r) { const vec3 c = (p + q + r) * (1 / 3.f); if (inside::yard(c)) return false; if (inside::within(c)) return true; for (vec3 e : {p, q, r, (p + q) * .5f, (q + r) * .5f, (r + p) * .5f}) if (inside::within(e + (c - e) * .06f)) return true; return false; };      // any part of it: a wall of a set may reach from one room through the floor into another
     struct Some { std::vector<vec3> v; std::vector<uint32_t> id /* of each triangle: its material */; }; std::vector<std::function<void(Some&)>> work /* side by side, laid one after another in this order */; auto keep = [](vec3 p) { return std::fabs(p.x) < 640 && p.y > -760 && p.y < 1004; }; auto& m = W.st;
     const size_t part = 3 << 16; for (size_t from = 0; from < m.i.size(); from += part) work.push_back([&, from](Some& o) { auto &v = o.v; auto& id = o.id; for (size_t i = from; i < from + part && i + 2 < m.i.size(); i += 3) { const Vtx &p = m.v[m.i[i]], &q = m.v[m.i[i + 1]], &r = m.v[m.i[i + 2]]; if (p.mat == M_ROADPAINT || (p.ex[1] == 77 && (p.mat == M_IRON || p.mat == M_BRONZE || p.mat == M_VERDIGRIS || p.mat == M_ALU || p.mat == M_CHROME || p.mat == M_PAINT || p.mat == M_SASH)) /* railings: railkit.cpp gives them a plain strip instead */ || !keep(p.p) || p.p.z > 120 || far(p.p, q.p, r.p) || (p.ex[2] == 0 && p.mat != M_CITYWALL && inRoom(p.p, q.p, r.p) && q.ex[2] == 0 && r.ex[2] == 0) /* a lit set behind glass, in whose place the interior stands (gbuffer.vert) */) continue; v.push_back(p.p); v.push_back(q.p); v.push_back(r.p); id.push_back(p.mat); } });
     for (size_t k = 0; k < W.protos.size(); k++) if (W.protos[k].collide) work.push_back([&, k](Some& o) { auto &v = o.v; auto& id = o.id; auto& P = W.protos[k]; const Mesh& g = P.lod[bodyLod(P)]; for (auto& in : W.inst[k]) if (keep(in.p) && !aloft(in) && !(P.vehicle && (in.ex[0] & 28))) for (size_t n = 0; n < g.i.size(); n++) { uint32_t i = g.i[n]; if (P.tree) { if (n % 3 == 0) { vec3 lo = g.v[g.i[n]].p, hi = lo; for (int e = 1; e < 3; e++) { vec3 q = g.v[g.i[n + e]].p; lo = {std::min(lo.x, q.x), std::min(lo.y, q.y), std::min(lo.z, q.z)}; hi = {std::max(hi.x, q.x), std::max(hi.y, q.y), std::max(hi.z, q.z)}; } vec3 m = (lo + hi) * (.5f * in.scale); if (lo.z * in.scale > 2.2f || m.x * m.x + m.y * m.y > 1.4f) { n += 2; continue; } } /* only the trunk stops a walker: one ducks under a limb and brushes twigs aside */ const Vtx& t = g.v[i]; vec3 q = t.p * in.scale; float c = std::cos(in.yaw), s = std::sin(in.yaw); v.push_back({in.p.x + q.x * c - q.y * s, in.p.y + q.x * s + q.y * c, in.p.z + q.z}); } else v.push_back(instXf(in, g.v[i])); if (n % 3 == 2) id.push_back(g.v[i].mat); } });
     std::vector<vec3> v; std::vector<uint32_t> id; { std::vector<Some> got(work.size()); parallelFor(int(work.size()), [&](int k) { work[size_t(k)](got[size_t(k)]); }); std::vector<size_t> at(got.size() + 1, 0); for (size_t k = 0; k < got.size(); k++) at[k + 1] = at[k] + got[k].id.size(); v.reserve(at.back() * 3 + W.colTri.size()); v.resize(at.back() * 3); id.resize(at.back());
         parallelFor(int(got.size()), [&](int k) { Some& o = got[size_t(k)]; std::copy(o.v.begin(), o.v.end(), v.begin() + long(at[size_t(k)] * 3)); std::copy(o.id.begin(), o.id.end(), id.begin() + long(at[size_t(k)])); o = {}; }); }
     if (getenv("PASSTIME")) { std::vector<std::pair<size_t, std::string>> top; for (size_t k = 0; k < W.protos.size(); k++) if (W.protos[k].collide) { auto& P = W.protos[k]; const Mesh& g = P.lod[bodyLod(P)]; size_t c = 0; for (auto& in : W.inst[k]) c += keep(in.p) && !aloft(in); top.push_back({c * g.i.size() / 3, P.name + (P.tree ? " (tree)" : "")}); } std::sort(top.rbegin(), top.rend()); fprintf(stderr, "collision: %zu triangles, %zu of them static\n", v.size() / 3, m.i.size() / 3); for (size_t i = 0; i < 25 && i < top.size(); i++) if (top[i].first) fprintf(stderr, "  %9zu %s\n", top[i].first, top[i].second.c_str()); }
-    for (size_t k = 0; k + 2 < W.colTri.size(); k += 3) { const vec3 &p = W.colTri[k], &q = W.colTri[k + 1], &r = W.colTri[k + 2]; bool open = false; /* a wall that closed a shell now open, at any height of it */ vec3 c = (p + q + r) * (1 / 3.f); const float hi = std::min(std::max({p.z, q.z, r.z}), 120.f); for (c.z = std::min({p.z, q.z, r.z}) + .5f; c.z < hi && !open; c.z += 1) open = inside::within(c); if (!open) v.insert(v.end(), {p, q, r}); } id.resize(v.size() / 3, 255);
+    for (size_t k = 0; k + 2 < W.colTri.size(); k += 3) { const vec3 &p = W.colTri[k], &q = W.colTri[k + 1], &r = W.colTri[k + 2]; bool open = false; /* a wall that closed a shell now open, at any height of it */ vec3 c = (p + q + r) * (1 / 3.f); if (inside::yard(c)) { v.insert(v.end(), {p, q, r}); continue; } const float hi = std::min(std::max({p.z, q.z, r.z}), 120.f); for (c.z = std::min({p.z, q.z, r.z}) + .5f; c.z < hi && !open; c.z += 1) open = inside::within(c); if (!open) v.insert(v.end(), {p, q, r}); } id.resize(v.size() / 3, 255);
     std::vector<uint32_t> order; std::vector<std::pair<uint32_t, uint32_t>> tree; col.nodes.clear(); col.tris.clear();      // kept are only the order and what hangs on what: the corners stand in the world already
     kept::part("walls", [&] { col.build(v, id, 6, &order); for (auto& n : col.nodes) tree.push_back({n.first, n.count}); }, order, tree);
     if (col.nodes.empty() && order.size() != id.size()) col.build(v, id, 6); else if (col.nodes.empty()) { col.nodes.resize(tree.size()); for (size_t k = 0; k < tree.size(); k++) col.nodes[k].first = tree[k].first, col.nodes[k].count = tree[k].second; col.fill(v, id, order); } kept::hash("walls: boxes", col.nodes.data(), col.nodes.size() * sizeof(Bvh::Node)); kept::hash("walls: triangles", col.tris.data(), col.tris.size() * sizeof(Bvh::Tri));
@@ -69,7 +70,7 @@ bool Player::step(vec3 d) {
 void Player::unwedge(float gone, bool trying) {
     vec3& p = now.p; const float far = length(p - good); if (!trying || !ground || length(p - mark) > .25f) { mark = p; tried = 0; } else tried += H; if (any && far > 6) any = false;
     if ((!any || far > 1.2f) && ground && gone > .06f * H && openAt(p)) { good = p; any = true; }
-    if (tried <= 1) return; tried = 0; if (openAt(p)) return; vec3 to = any ? good : p;
+    if (tried <= 1) return; tried = 0; if (openAt(p) || inside::shutBy(p, {std::cos(tilt), std::sin(tilt), 0}) /* he pushes against a door that waits for his hand */) return; vec3 to = any ? good : p;
     for (int k = 0; !any && k < 96; k++) { const float r = .5f * (1 + k / 12), t = k * PI / 6; vec3 q{p.x + r * std::cos(t), p.y + r * std::sin(t), p.z}; const float g = floorAt(q, .55f, 2); if (g > p.z - 1 && g < p.z + UP) { q.z = g; if (openAt(q)) { to = q; break; } } }
     p = to; v = {0, 0, 0}; now.lift = liftV = 0; last = now;
 }
@@ -113,7 +114,7 @@ void Player::tick(const Intent& in, vec3 want, float along) {
     // over the ground
     bool down = false; const float z0 = p.z, x0 = p.x, y0 = p.y, sp = length(v); if (ground) from = p.z;
     if (sp > 1e-4f || !ground || amount > .01f) {
-        if (!step(v * H)) v = {0, 0, 0}; { vec2 q{p.x, p.y}; trafficPush(q, .32f, p.z); if (q.x != p.x || q.y != p.y) { const vec3 o = slide(p, {q.x - p.x, q.y - p.y, 0}, now.duck > .5f); p.x = o.x; p.y = o.y; } } if (!ground && amount > .3f && sp > .1f && length(vec3{p.x - x0, p.y - y0, 0}) < .7f * sp * H && climb(want * (1 / amount), UP)) return; float g = floorAt(p, .55f, 200); if (g < -1e8f) g = w->terrain.at(p.x, p.y);
+        if (!step(v * H)) v = {0, 0, 0}; { vec2 q{p.x, p.y}; trafficPush(q, .32f, p.z); gPeople.push(q, .22f, p.z); if (q.x != p.x || q.y != p.y) { const vec3 o = slide(p, {q.x - p.x, q.y - p.y, 0}, now.duck > .5f); p.x = o.x; p.y = o.y; } } if (!ground && amount > .3f && sp > .1f && length(vec3{p.x - x0, p.y - y0, 0}) < .7f * sp * H && climb(want * (1 / amount), UP)) return; float g = floorAt(p, .55f, 200); if (g < -1e8f) g = w->terrain.at(p.x, p.y);
         if (ground && g < p.z - DOWN) { ground = false; vz = 0; air = 0; }
         if (ground) p.z = g; else {
             air += H; p.z += vz * H - .5f * G * H * H; vz -= G * H; if (vz > 0) { Bvh::Hit h; if (col.trace({p.x, p.y, p.z + 1}, {0, 0, 1}, .8f, h)) vz = 0; }
@@ -173,7 +174,7 @@ vec3 Player::eye(const Pose& q) const {      // the head sits on the neck: looki
 }
 void Player::update(const Intent& in, float dt) {
     walkNear(col, s.feet, 12);
-    if (!whole && !s.flying && floorAt(now.p, .6f, 40) < -1e8f) { s.view = in.yaw; s.pitch = in.pitch; last = now; left = 0; return; }      // the ground under him is still on its way: he waits
+    waits = !s.flying && (held || (!whole && floorAt(now.p, .6f, 40) < -1e8f)); if (waits) { s.view = in.yaw; s.pitch = in.pitch; last = now; left = 0; return; }      // the ground under him is still on its way, or a car beside him whose program is still being made: he waits
     s.jumped = s.landed = false; s.foot = -1; s.step = 0; s.view = in.yaw; s.pitch = in.pitch; s.first = !set.third && cam < .5f;
     const vec3 fw{std::cos(in.yaw), std::sin(in.yaw), 0}, rt{fw.y, -fw.x, 0}; vec3 want = fw * in.ahead + rt * in.aside; const float l = length(want); if (l > 1) want = want * (1 / l);
     if (s.flying) { const vec3 d = vec3{std::cos(in.pitch) * fw.x, std::cos(in.pitch) * fw.y, std::sin(in.pitch)} * in.ahead + rt * in.aside + vec3{0, 0, in.up}; s.vel = mix(s.vel, d * (in.fast ? 60.f : 14.f), 1 - std::exp(-dt * 6)); eyeAt += s.vel * dt; now.p = eyeAt - vec3{0, 0, EYE * tall}; last = now; s.feet = now.p; s.ground = now.p.z; s.speed = s.walk = s.jog = s.sprint = 0; jumpHeld = in.jump; return; }
@@ -189,13 +190,16 @@ void Player::carry(vec3 feet, vec3 vel, bool on, float duck, float yaw, float pi
     s.feet = feet; s.ground = feet.z; s.vel = vel; s.speed = 0; s.walk = s.jog = s.sprint = 0; s.crouch = duck; s.stand = on ? Walker::GROUND : vel.z > 0 ? Walker::RISING : Walker::FALLING; s.snow = 0; s.climb = 0; s.sit = 0; eyeAt = feet + vec3{0, 0, mixf(EYE, LOW, duck)}; s.eye = eyeAt.z - feet.z; s.heading = s.ride.face;
 }
 // ---- the camera -----------------------------------------------------------------------------------------------------------------------
-// How far one sees along a ray. What nobody sees (fences for the walker under a handrail) hides nothing.
-float Player::sight(vec3 a, vec3 e, float far) const { float t = 0; for (int n = 0; n < 8 && t < far; n++) { Bvh::Hit h; if (!col.trace(a + e * t, e, far - t, h)) return far; t += h.t; if (h.id != 255) return t; t += .01f; } return std::min(t, far); }
+// How far one sees along a ray. What nobody sees (fences for the walker under a handrail, curtains along a railing) hides nothing, unless it reaches well over one's head and there is a roof on one side of it:
+// the panes of the shops, the shells of houses and the walls of the chapel stand only so among what one bumps into, and the camera went through them.
+bool Player::housed(vec3 p, vec3 e, const Bvh::Hit& h) const { if (h.top < foot + 2.f) return false; for (float q : {.5f, -.5f}) { Bvh::Hit r; if (col.trace(p + e * q, {0, 0, 1}, 200, r)) return true; } return false; }
+float Player::sight(vec3 a, vec3 e, float far) const { float t = 0; for (int n = 0; n < 8 && t < far; n++) { Bvh::Hit h; if (!col.trace(a + e * t, e, far - t, h)) return far; t += h.t; if (h.id != 255 || housed(a + e * t, e, h)) return t; t += .01f; } return std::min(t, far); }
 // The same for a camera: three rays r apart, of which the middle one counts, so that a lamp post or a thin trunk passes through the picture and does not draw the camera in.
 float Player::clear(vec3 a, vec3 d, float far, float r) const { const vec3 x = normalize(vec3{-d.y, d.x, 0} + vec3{1e-6f, 0, 0}) * r; float s[3]; for (int k = 0; k < 3; k++) { const vec3 to = d * far + x * float(k - 1); const float l = length(to); s[k] = sight(a, to * (1 / l), l); } return std::min(far, std::max(std::min(s[0], s[1]), std::min(std::max(s[0], s[1]), s[2]))); }
 // would the near edge of the picture cut into something?
 bool Player::cuts(const Camera& c) const { const vec3 f = c.dir(), r{std::sin(c.yaw), -std::cos(c.yaw), 0}, u = cross(r, f); const float ty = std::tan(c.fov * PI / 360) * .16f, tx = ty * 1.8f; for (int q = 0; q < 4; q++) { const vec3 e = f * .16f + r * (q & 1 ? tx : -tx) + u * (q & 2 ? ty : -ty); const float l = length(e); if (sight(c.p, e * (1 / l), l) < l) return true; } return false; }
 void Player::look(Camera& c, float dt) {
+    foot = s.onGround() ? s.feet.z : std::min(foot, s.feet.z);
     c.p = eyeAt; const float wish = set.third && !s.flying ? set.far : 0; if (wish == 0 && cam < .25f) { cam = 0; s.camera = 0; return; }
     // a jump is seen from where one stands: the camera hardly rises with it, and follows a fall sooner
     if (cam == 0 || std::fabs(s.ground - stay) > 1.5f) stay = s.ground; stay = mixf(stay, s.ground, 1 - std::exp(-dt * (s.climb > 0 ? 7.f : ground ? 14.f : s.ground > stay ? 1.2f : 9.f))); stay = clampf(stay, s.ground - .5f, s.ground + .3f);
@@ -209,11 +213,11 @@ void Player::look(Camera& c, float dt) {
     cam = mixf(cam, to, 1 - std::exp(-dt * (to >= cam ? 3.f : to < wish ? 12.f : 7.f /* nothing is in the way: the wheel or the key wanted it nearer */))); if (wish > 0) cam = std::min(cam, hard);
     for (int k = 0; k < 9; k++) { c.p = mix(eyeAt, pivot + d * cam, smoothstep(0, .5f, cam)); if (wish == 0 || !cuts(c)) break; cam = k == 8 ? 0 : cam * .84f; } if (cam == 0) c.p = eyeAt; s.camera = cam == 0 ? 0 : length(c.p - head);
 }
-void Player::zoom(float n) {
+void Player::zoom(float n) { if (set.fixed) return;
     if (!set.third) { pull = n < 0 ? pull - n : 0; if (pull < .5f) return; pull = 0; set.third = true; set.far = 1.3f; return; } if (n < 0) pull = 0;
     set.far = std::min(set.far * std::pow(.86f, n), 7.f); if (set.far < 1.1f) { set.third = false; set.far = back; pull = 0; } else if (set.far > 1.8f) back = set.far;
 }
-void Player::nearer() { if (!set.third) { set.third = true; set.far = back > 2.4f ? back : 3.2f; } else if (set.far > 2.4f) set.far = 1.7f; else behind(false); pull = 0; }
+void Player::nearer() { if (set.fixed) return; if (!set.third) { set.third = true; set.far = back > 2.4f ? back : 3.2f; } else if (set.far > 2.4f) set.far = 1.7f; else behind(false); pull = 0; }
 void Player::behind(bool on) { if (on && !set.third) set.far = back; set.third = on; pull = 0; }
 // Every place that can be walked to from (x, y): "x y level" of the cells of a grid of 60 cm, one a line, into a text file. Climbing and jumping do not count.
 int reachMap(Player& me, float x, float y, vec2 lo, vec2 hi, const char* file) {

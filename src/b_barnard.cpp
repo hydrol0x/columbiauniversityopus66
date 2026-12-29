@@ -4,6 +4,7 @@
 // Front: 4 + 3 + 4 bays, the three in the middle behind four smooth Corinthian columns. Ends: 3 bays. Limestone piers on the four corners.
 // The survey in assets/world has the ground here up to 1.7 m too low; barnardGround() lifts it to the lidar before the paving is laid.
 #include <map>
+#include "lettering.h"
 #include "campus.h"
 namespace {
 const float X1 = -186.0f, X0 = -202.7f, Y0 = -22.75f, Y1 = 23.95f, YC = .60f, L = Y1 - Y0, D = X1 - X0;       // brick faces
@@ -169,7 +170,15 @@ void ledge(World& w, int e) {
 void apron(World& w) {                                                    // the survey leaves a slit of nothing between the paving and the walls: a narrow strip of paving closes it
     MeshBuilder& b = w.st; b.frame({0, 0, 0}); b.tint = {222, 219, 212}; const vec2 c[4] = {{X0, Y0}, {X1, Y0}, {X1, Y1}, {X0, Y1}}, n[4] = {{0, -1}, {1, 0}, {0, 1}, {-1, 0}}; for (int e = 0; e < 4; e++) { vec2 p = c[e], q = c[(e + 1) % 4]; float len = std::hypot(q.x - p.x, q.y - p.y); int k = int(len / 2) + 1; if (e < 3) { ledge(w, e); continue; } for (int i = 0; i < k; i++) { vec2 u = p + (q - p) * (float(i) / k), v = p + (q - p) * (float(i + 1) / k); auto P = [&](vec2 a, float d, float z) { vec2 o = a + n[e] * d; return vec3{o.x, o.y, z}; }; float zu = w.groundZ(u.x + n[e].x * .9f, u.y + n[e].y * .9f) + .012f, zv = w.groundZ(v.x + n[e].x * .9f, v.y + n[e].y * .9f) + .012f; b.quad(P(u, -.2f, zu), P(u, .55f, zu), P(v, .55f, zv), P(v, -.2f, zv), M_CONCRETE); } } b.tint = {};
 }
-void build(World& w) { pane(w); apron(w); fenceParts(w); gate(w); }
+// a ring of letters let into the red brick just inside the gate, two shades darker than it (film 1, 108 s: the ring and its place are measured, the words cannot be read there and are ours)
+void ringOfLetters(World& w) {
+    const vec2 C{-170.1f, .33f}; MeshBuilder& b = w.st; const size_t v0 = b.v.size(); b.frame({0, 0, 0}); const Tint DK{150, 106, 96};
+    auto hoop = [&](float r, float t) { const int n = 64; b.tint = DK; for (int k = 0; k < n; k++) { const float p = 2 * PI * k / n, q = 2 * PI * (k + 1) / n; auto P = [&](float a, float d) { return vec3{C.x + std::cos(a) * d, C.y + std::sin(a) * d, 0}; }; b.quad(P(p, r), P(p, r + t), P(q, r + t), P(q, r), M_GRANITE); } };
+    hoop(1.07f, .035f); hoop(.72f, .028f); b.tint = {134, 96, 88}; b.quad({C.x - .27f, C.y - .14f, 0}, {C.x + .27f, C.y - .14f, 0}, {C.x + .27f, C.y + .14f, 0}, {C.x - .27f, C.y + .14f, 0}, M_GRANITE);
+    Type t; t.cap = .19f; t.ink = DK; t.m = M_GRANITE; t.glows = false; t.cut = RAISED; t.depth = .001f; typeRing(b, lying(C.x, C.y, 0, PI / 2), "BARNARD COLLEGE", t, .80f, PI / 2); typeRing(b, lying(C.x, C.y, 0, PI / 2), "NEW YORK", t, .80f, -PI / 2);
+    for (size_t k = v0; k < b.v.size(); k++) b.v[k].p.z += w.groundZ(b.v[k].p.x, b.v[k].p.y) + .004f;      // it lies on a slope
+}
+void build(World& w) { pane(w); apron(w); fenceParts(w); gate(w); ringOfLetters(w); }
 }
 static Own reg({1082351}, build);
 namespace {

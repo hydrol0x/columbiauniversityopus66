@@ -17,7 +17,8 @@ std::vector<Way> ways; std::vector<Car> cars; std::vector<Moving> shown; std::ve
 const float CYCLE = 90, G1 = 44, Y1 = 47.5f, R1 = 50.5f, G2 = 83.5f, Y2 = 87;      // green, amber and red for the avenues, then for the side streets
 // ---- lights ------------------------------------------------------------------------------
 int lightNear(vec2 p, float far = 27) { int b = -1; for (size_t k = 0; k < lights.size(); k++) if (float l = length(lights[k] - p); l < far) far = l, b = int(k); return b; }
-float phaseOf(int l) { float t = float(std::fmod(T, double(CYCLE))) + shift[size_t(l)]; return t - std::floor(t / CYCLE) * CYCLE; }
+double shared = 0;      // how far the clock that all share is ahead of T, for the lights alone
+float phaseOf(int l) { float t = float(std::fmod(T + shared, double(CYCLE))) + shift[size_t(l)]; return t - std::floor(t / CYCLE) * CYCLE; }
 int colourAt(int l, bool ns, float* left = nullptr) { const float t = phaseOf(l); float q = 0; int c; if (ns) { c = t < G1 ? 2 : t < Y1 ? 1 : 0; q = c == 2 ? G1 - t : c == 1 ? Y1 - t : CYCLE - t; } else { c = t >= R1 && t < G2 ? 2 : t >= G2 && t < Y2 ? 1 : 0; q = c == 2 ? G2 - t : c == 1 ? Y2 - t : t < R1 ? R1 - t : CYCLE - t + R1; } if (left) *left = q; return c; }      // 0 red, 1 amber, 2 green
 int walkAt(int l, bool ns, float* left = nullptr) { const float t = phaseOf(l), a = ns ? 0 : R1, b = ns ? G1 : G2; if (t < a + .5f || t >= b) { if (left) *left = 0; return 0; } if (left) *left = b - t; return b - t > 13 ? 2 : 1; }
 // ---- ways through the streets ------------------------------------------------------------
@@ -156,6 +157,10 @@ const Start STARTS[] = {
 }
 const std::vector<Moving>& movingCars() { return shown; } std::vector<Moving> shadowMovers(vec3 e, float far, size_t most) { std::vector<std::pair<float, const Moving*>> q; for (auto& m : shown) if (float l = length(m.p - e); m.v > .05f && l > 8 && l < far) q.push_back({l, &m}); std::sort(q.begin(), q.end()); std::vector<Moving> o; for (size_t k = 0; k < std::min(most, q.size()); k++) o.push_back(*q[k].second); return o; }
 double trafficTime() { return T; }
+void trafficLights(double utc) { double e = std::remainder(utc - T - shared, double(CYCLE)); if (std::fabs(e) < 3) e = std::max(-.01, std::min(.01, e)); shared += e; if (shared < 0) shared += CYCLE; }      // a page that was held up catches up by a hundredth of a second in a picture; one that was away at once
+float walkWait(vec2 c, vec2 d, float need, double utc) {
+    const int l = lightNear(c); if (l < 0) return -1; const bool ns = std::fabs(d.y) > std::fabs(d.x); const float a = (ns ? 0 : R1) + .5f, b = (ns ? G1 : G2) - std::max(need, 13.1f); float t = float(std::fmod(utc, double(CYCLE))) + shift[size_t(l)]; t -= std::floor(t / CYCLE) * CYCLE; return t >= a && t <= b ? 0 : t < a ? a - t : CYCLE - t + a;
+}
 int walkSign(vec2 c, vec2 d) { int l = lightNear(c); return l < 0 ? 2 : walkAt(l, std::fabs(d.y) > std::fabs(d.x)); } float walkLeft(vec2 c, vec2 d) { int l = lightNear(c); float q = 99; if (l >= 0) walkAt(l, std::fabs(d.y) > std::fabs(d.x), &q); return q; }
 namespace { void fields(kept::File& f, Way& y) { auto& [p, d, z, sx, sy, v, bend, stop, turn, bus, buses, broad, bike] = y; f(p, d, z, sx, sy, v, bend, stop, turn, bus, buses, broad, bike); } }
 void keepsTraffic(kept::File& f) { f(ways, cars, lights, shift, zebra, T, joins); }

@@ -1,0 +1,61 @@
+Who the numbers of the page's half are, so that all speak of the same people (none of them exists).
+Sheets of github.com/SelfishGene/SFHQ-T2I-dataset, figures/textual_search_2_<sheet>_top_N_matches.jpg; row and column from 0, written together. Without the pictures themselves.
+
+t01 | Face Pose | 00 | bald, grey beard
+t02 | Face Pose | 04 | locs, glasses
+t03 | Face Pose | 05 | curly dark woman
+t04 | Face Pose | 07 | cropped
+t05 | Face Pose | 08 | fair, short
+t06 | Facial Hair | 00 | long red beard
+t07 | Facial Hair | 07 | glasses and beard
+t08 | Facial Hair | 10 | moustache
+t09 | Facial Hair | 21 | white beard
+t10 | Glasses Style | 01 | round glasses
+t11 | Glasses Style | 02 | glasses, stubble
+t12 | Glasses Style | 17 | square glasses
+t13 | Glasses Style | 21 | glasses, dark
+t14 | Glasses Style | 30 | glasses woman
+t15 | Glasses Style | 33 | locs, glasses
+t16 | Hair Style x Sex | 05 | short fair hair
+t17 | Hair Style x Sex | 18 | long fair hair
+t18 | Hair Style x Sex | 27 | short red hair
+t19 | Hair Style x Sex | 34 | long red hair
+t20 | Hair Style x Sex | 44 | short black hair
+t21 | Hair Style x Sex | 53 | long black hair
+t22 | Hair Style | 11 | curly, long
+t23 | Hair Style | 13 | curly, dark light
+t24 | Hair Style | 21 | high top
+t25 | Hair Style | 33 | bob
+t26 | Hair Style | 35 | bob with fringe
+t27 | Hair Style | 40 | grey afro
+t28 | Hair Style | 41 | afro
+t29 | Hair Style | 44 | afro, beard
+t30 | Ethnicity | 02 | asian woman, 50
+t31 | Ethnicity | 05 | young asian man
+t32 | Ethnicity | 21 | short locs
+t33 | Ethnicity | 26 | locs, very dark
+t34 | Ethnicity | 34 | turban, beard
+t35 | Ethnicity | 25 | headwrap
+t36 | Facial Features | 21 | bald, smile
+t37 | Facial Features | 25 | bald, young
+t38 | Hair_Color | 06 | white curls
+t39 | Hair_Color | 07 | grey braids
+t40 | Hair_Color | 49 | pink hair
+t41 | Hats | 00 | cap
+t42 | Hats | 21 | beanie, smile
+t43 | Eye Gaze | 04 | beard, very dark
+t44 | Eye Gaze | 05 | hair cut off by the picture
+t45 | Expression_x_Sex | 20 | laughing
+t46 | Expression_x_Sex | 22 | smile, grey
+t47 | Expression_x_Sex | 31 | locs, dark light
+t48 | Background Color | 47 | red and blue light
+t49 | Background Color | 42 | old woman
+t50 | Accessories | 51 | headscarf
+t51 | Accessories | 06 | older woman, earrings
+t52 | Ethnicity x Age 2 | 23 | locs, dark
+t53 | Ethnicity x Age 2 | 05 | asian man
+t54 | Eye Color | 51 | shorn
+t55 | Expression | 25 | smile, long hair
+t56 | Expression | 27 | smile, wavy
+t57 | Age_x_Ethnicity x Sex 2 | 51 | very old, dark
+t58 | Jewelry | 11 | pearls, grey

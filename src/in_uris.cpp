@@ -15,7 +15,7 @@ const float XW0 = -22.85f, XE1 = 23.35f, YS = 104.70f;       // west, east, sout
 const float YC = 112.60f, YG = 109.60f, XC0 = -6.95f, XC1 = 7.45f, XGW = -18.40f;      // gallery on the south side: front of its middle, of its wings; east edge of the way along the west wall
 const float EX0 = -12.0f, EX1 = -2.0f, EY0 = 98.90f;         // the low hall one comes in by
 // ---- surfaces
-const Look ORW{WOOD, {150, 82, 48}, 54, 2}, ORWD{WOOD, {124, 66, 38}, 54, 2}, WAL{WOOD, {98, 64, 46}, 48, 1}, WALD{WOOD, {74, 46, 34}, 50, 1}, FASC = look::GREYP.tint({208, 206, 201}), CEILG = look::GREYP.tint({186, 184, 185}), WHT = look::WHITE.tint({226, 224, 217}), PILE = look::CARPET.tint({59, 56, 60}), FRM = look::PAINTW.tint({206, 207, 206}).args(50, 0), RAILS = look::PAINTW.tint({138, 141, 146}).args(55, 0), BRUSHF = look::STEEL.tint({120, 122, 126});
+const Look ORW{WOOD, {150, 82, 48}, 54, 2}, ORWD{WOOD, {124, 66, 38}, 54, 2}, WAL{WOOD, {98, 64, 46}, 48, 1}, WALD{WOOD, {74, 46, 34}, 50, 1}, FASC = look::GREYP.tint({208, 206, 201}), CEILG = look::GREYP.tint({187, 186, 181}), WHT = look::WHITE.tint({226, 224, 217}), PILE = look::CARPET.tint({60, 59, 56}), FRM = look::PAINTW.tint({206, 207, 206}).args(50, 0), RAILS = look::PAINTW.tint({138, 141, 146}).args(55, 0), BRUSHF = look::STEEL.tint({120, 122, 126});
 float hsh(int a, int b) { return hashf(a * 37 + 5, b * 101 + 3); }
 struct Uris {
     Kit& k; int lib = 0, hall = 0, stairs = 0, cafe = 0, vest = 0, pass = 0; explicit Uris(Kit& q) : k(q) {}

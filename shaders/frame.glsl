@@ -1,13 +1,14 @@
 // TIER: the kind of device (src/quality.h), 0 a telephone, 1 an ordinary computer, 2 a strong one; SMN: texels along each side of a shadow map.
 layout(std140) uniform Frame {
     mat4 uVP, uInvVP, uPrevVP, uCurVP, uView, uProj;
-    mat4 uShadow[5];
+    mat4 uShadow[15];      // 0 to 4 the five maps round the eye; 5 to 8 the nearest four once more for another place of the sun, 9 to 13 what moves in each and 14 the crowns in the wind of the second, for the sun as it stands (only while the clock runs: uCascade.y)
     vec4 uCam, uRes, uSunDir, uSunCol;
     vec4 uSkySH[9];
     vec4 uV0a, uV0b, uV1a, uV1b;
     vec4 uFog, uFogCol, uMisc, uMisc2, uCascade, uJit, uGrid, uYear;
     vec4 uMoon, uDisc, uBounceK, uHour;      // moon: direction, brightness; the sun's disc as it is seen, w: how far earth stands in for the sky below the horizon; what the baked bounce light is multiplied by; hour: level the lamps are switched by, light of lit rooms, LODB, 1 = any hour (daylight.cpp)
-    vec4 uWrap[5], uHeld[5], uMove[5];      // of each shadow map: where the corner of its square lies in its texture, metres a texel, a layer with crowns in the wind (0: none); from where to where in the square it may be read; where what moves lies (corner, share of the side, layer; 0: nothing there). uCascade.x: the share of the square over which a map passes into the next (sunmaps.cpp)
+    vec4 uSunWay;      // a sun under way (sunmaps.cpp): share of the pixels that read map 5, 6, 7, 8 instead of 0, 1, 2, 3
+    vec4 uWrap[9], uHeld[9], uMove[5];      // of each shadow map: where the corner of its square lies in its texture, metres a texel, a layer with crowns in the wind (0: none); from where to where in the square it may be read; where what moves lies (corner, share of the side, layer; 0: nothing there). uCascade.x: the share of the square over which a map passes into the next (sunmaps.cpp)
     vec4 uFall, uWind;      // fall.cpp: rain and snowfall in mm of water an hour, lying snow 0..1 and its depth in m; velocity of the wind in m/s, how far it bends things (1: a light breeze), seconds it has blown (runs faster in a storm)
     vec4 uSkyP[5];      // the sky of any hour as light (daylight.cpp): brightness by height a + b z + c z z (w: in use), the bright part round the sun (light on a surface facing it), its direction and how far shadows tell where it is hidden
     vec4 uIn0, uIn1;      // the building the eye is in (inside.cpp), its corners; w of the first: over 0 if it is in one, 1 by day and at night the strength of its lamps in the units of the picture, by which limits against sparks have to grow. Its panes are left out, so that one sees out through them

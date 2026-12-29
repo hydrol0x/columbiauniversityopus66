@@ -108,14 +108,19 @@ struct World {
     // campus surface height from the cooked ground triangles (built on first use)
     float groundZ(float x, float y) const; float streetZ(float x, float y) const;   // walkable top surface; carriageway level (differs under the Revson deck)
     struct StairR { float r[4]; char d; float a[2], b[2]; }; std::vector<StairR> stairR;
-    std::vector<std::vector<int>> gIdx; struct Laid { std::vector<SurfTri> own; std::vector<vec3> place; std::vector<uint32_t> of; /* of a cooked world each corner once, and three numbers for a triangle */ size_t size() const { return own.size() + of.size() / 3; } SurfTri operator[](size_t k) const { if (!own.empty()) return own[k]; const uint32_t* q = &of[k * 3]; return {place[q[0]], place[q[1]], place[q[2]]}; } } gAll; void buildGroundIndex();
+    std::vector<std::vector<int>> gIdx; struct Laid { std::vector<SurfTri> own; std::vector<vec3> place; std::vector<uint32_t> of; /* of a cooked world each corner once, and three numbers for a triangle */ size_t size() const { return own.size() + of.size() / 3; } SurfTri operator[](size_t k) const { if (!own.empty()) return own[k]; const uint32_t* q = &of[k * 3]; return {place[q[0]], place[q[1]], place[q[2]]}; }
+        std::map<std::string, std::pair<std::vector<uint32_t>, std::vector<SurfTri>>> kind; /* of a cooked world: where each kind of ground lies in it, in stretches from one triangle to another, and those that do not */ } gAll; void buildGroundIndex();
+    static const std::vector<std::string>& leafy();                // kinds of ground on which leaves come to lie, and the beds, by name
+    std::vector<SurfTri> laid(const std::string& kind) const;      // the triangles of one kind: `ground`, or for a cooked world, which has no such list, what gAll holds of it
 };
+void nudge(World& w);                       // world.cpp: a small change, for tests
 vec3 instXf(const Inst& i, const Vtx& v);    // CPU version of the instance vertex shader
 vec3 instN(const Inst& i, const Vtx& v);
 
 void loadModels(World& w);                   // Blender-built parts from assets/models
 bool loadWorld(World& w);                    // cooked data
 void buildGround(World& w);                  // surfaces, curbs, stairs, walls, hedges
+const vec2 PAVE_FROM{0, -98};      // from here outwards the tiles of slabs are numbered
 struct PaveMap { float x0, y0, s; int W, H; std::vector<uint16_t> t, strip; int rows = 0; /* where the strips of the borders begin */ }; void pavingMap(const World& w, PaveMap& m); void slabCells(PaveMap& m); void pavingStrips(PaveMap& m); void pavingCovers(World& w);      // nearest edges and the bond of the brick walks, paving.cpp
 void buildKit(World& w);                     // window / ornament / prop prototypes
 void buildCity(World& w);                    // surrounding blocks and skyline

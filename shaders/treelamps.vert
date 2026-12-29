@@ -13,7 +13,8 @@ void main() {
     gl_PointSize = min(2. * REACH * px + 2., 400.); vC = vec4(LAMPCOL * (lit * LAMPS * far * smoothstep(1., .92, max(e.x, e.y))), 1.); if (far <= 0. || dot(d, v) < -.6 || lit <= 0.) gl_Position = vec4(2., 2., 2., 1.);
 #else
     p += v * min(.016, dist * .2); gl_Position = seat(p, 0.); float z = max(gl_Position.w, .05), px = uProj[1][1] * uRes.y * .5 / z, see = mix(.55, 1.45, clamp(dot(d, v) * .5 + .5, 0., 1.));      // a metre there is px pixels; brightest towards its tip
-    float R = sqrt(1.55 * 1.55 + px * px * .0032 * .0032), I = lit * keep * see * LAMPS * px * px, top = 3. * I / (3.1416 * R * R); gl_PointSize = 2. * R + 1.; vC = vec4(LAMPCOL * min(top, 1400. * LAMPS), R);
+    // Farther off the spots, never narrower than the pixels, run together and the light of a whole row adds up in each: it was one white patch (docs/interact/strings_afar.jpg). So the fewer pixels a metre has, the more is held back; the light on the ground is reckoned elsewhere (stringLight)
+    float R = sqrt(1.55 * 1.55 + px * px * .0032 * .0032), I = lit * keep * see * LAMPS * px * px * mix(.02, .30, smoothstep(0., 1., clamp(log2(px * .25) * .20, 0., 1.))), top = 3. * I / (3.1416 * R * R); gl_PointSize = 2. * R + 1.; vC = vec4(LAMPCOL * min(top, 1400. * LAMPS), R);
     if (keep <= 0. || lit <= 0.) gl_Position = vec4(2., 2., 2., 1.);
 #endif
 }

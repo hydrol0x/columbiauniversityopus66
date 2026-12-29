@@ -22,15 +22,17 @@ struct Quality {
     int animals;             // 0 none, 1 birds, squirrels and dogs, 2 and falling leaves and insects
     float aniso;             // of the textures
     int sky;                 // width of the picture of the sky
+    float crowd, reach; int folk;      // passers-by of the online game (people_clock.cpp): the part of those by the timetable, how far off they are still there, how many are drawn at most
 };
+extern float gFolkMore;      // 0..1: how far beyond the tier's number of passers-by this device may go, which it earns by having time to spare (hold.cpp, in a browser)
 extern Quality gQ;           // in force; tier 2 is what it always was
 int tierNow(); const Quality& tierOf(int tier);
 void quality(Renderer& r, int tier);      // before init(), or at any time later: then the programs are made anew
 void shadowsOf(Renderer& r);              // texels along the sides of the shadow maps, by the tier and the switch "kept"
 void ease(Renderer& r, int step);         // hold.cpp: 1 to 3, work left out for the time being because the frame rate cannot be held otherwise; -1 to -3, by thirds to the reach of the next tier because there is time (its shaders and the size of the shadow maps stay)
 float shownScale(int w, int h, float ratio);      // pixels to show for each pixel of the page
-struct GlCan { bool float32 = true /* draws to 32-bit and R11G11B10 numbers, not only to 16-bit ones */, parallel = false, multi = false, timer = false; float aniso = 16; bool shares = false; };      // what WebGL has here; natively all that is asked for. shares: Direct3D 11 draws for the browser, as it does on Windows: small programs, each for its share of the materials, and one target (matclass.cpp; natively with SHARES=1 and --cooked, for trying)
-extern GlCan gCan;
+struct GlCan { bool float32 = true /* draws to 32-bit and R11G11B10 numbers, not only to 16-bit ones */, parallel = false, multi = false, timer = false; float aniso = 16; bool shares = false, once = false /* large functions of the shaders are called at one place, in a loop: for Microsoft's compiler alone (ONCE) */, clamps = true /* what lies before the near end of a map is pressed onto it: GL_DEPTH_CLAMP */, half = false /* the kept shadow maps have 16 bits and a depth range each (sunmaps.cpp): in a browser; natively with HALFDEPTH=1 */;  bool first = false /* a triangle's flat values come from its first corner, without small programs: for Macs (shares.cpp: firstCorner) */; };      // what WebGL has here; natively all that is asked for. shares: Direct3D 11 draws for the browser, as it does on Windows: small programs, each for its share of the materials, and one target (matclass.cpp; natively with SHARES=1 and --cooked, for trying)
+extern GlCan gCan; inline std::string pressed() { return gCan.half && !gCan.clamps ? "#define PRESS\n" : ""; }      // for the programs that draw shadow maps: gbuffer.vert
 #ifdef __EMSCRIPTEN__
 bool webCan();                                 // asks this browser what it has; false: it cannot draw light brighter than white, and nothing can be done
 bool webReady();                               // false: the graphics card has gone away

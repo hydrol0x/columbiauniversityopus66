@@ -37,7 +37,7 @@ export function dressed(look) {
   d.tint = [skin ? skin.map((v, k) => clamp(v / FACE[b][k], .08, 9)) : plain, c('hairC', [.0052, .0037, .0028]), cloth(c('top', [.42, .40, .37])), !b ? [legs[0] / .088, legs[1] / .106, legs[2] / .150] : d.denim ? legs.map(v => v * 1.29) : legs, cloth(c('shoes', [.5, .49, .46])), cloth(c('bagC', [.02, .02, .025])), cloth(c('capC', [.17, .03, .05])), [1, 1, 1], cloth(c('skirt', [.015, .015, .018])), c('glassC', [.02, .02, .022])]; d.glasses = GLASSES[look.glasses | 0] ? look.glasses | 0 : 0;
   { const k = d.wig?.bare === 2 ? 0 : .55, s = skin || FACE[b]; d.scalp = d.wig?.bare ? d.tint[1].map((v, i) => s[i] * .80 / [.52, .46, .39][i] * (1 - k) + v * k) : d.tint[1]; } d.strands = d.wig?.bare || !d.wig && !b && d.hair ? null : hairTint(d.wig ? d.wig.of : [b, d.hair], d.tint[1]); return d;
 }
-function wears(n, d, capped) {
+export function wears(n, d, capped) {
   const season = n.includes('_summer') ? 0 : n.includes('_autumn') ? 1 : n.includes('_winter') ? 2 : -1, is = w => n.startsWith(w), low = { legs: 1, legsshort: 2, legswide: 32, legsfit: 64, bare: 6, tights: 24, skirt: 12, skirtlong: 16, shoes: 127 }[n], longHair = d.long;
   if (n === 'top_under') return d.jacket; if (n === 'top_summer' && d.jacket) return false;      // the same shirt, made to lie under a jacket (web_bodies.py)
   if (n === 'top_autumn' && d.coat || (n === 'top_summer' || n === 'hands_summer') && d.vest) return false; if (season >= 0 && season !== (d.jacket && (is('bag') || is('sling')) ? 1 : d.outfit)) return false; if (low && !(low >> d.low & 1)) return false;
@@ -49,7 +49,7 @@ function wears(n, d, capped) {
 }
 
 // which picture of its cut a piece of the cast's clothes has, and what is sewn or printed on it: 1 stitches and metal, 2 letters (person.vert, loadPeople() in src/person.cpp)
-function cut(p, d) {
+export function cut(p, d) {
   const n = p.name, is = w => n.startsWith(w); if (!d.body || is('topb') || n === 'top_winter' || !/[a-z]0$/.test(p.pic)) return [p.pic, 0]; const of = k => p.pic.slice(0, -1) + k;
   if (is('jacket') || is('jcollar')) return [of(d.over), 1]; if (is('legs')) return [of(d.denim ? 0 : 1), 1]; if (is('top') || n === 'coatup' || is('collar') && n !== 'collarwinter') { const s = d.outfit === 2 || d.coat ? 0 : d.outfit === 0 ? Math.min(d.style, 2) : d.style; return [of(s), s === 3 ? 1 : 2]; } return [p.pic, 0];
 }

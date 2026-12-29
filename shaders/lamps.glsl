@@ -17,7 +17,7 @@ vec2 lampSeen(vec3 P, vec3 N, vec3 C, float reach, vec4 l2, float rnd, bool crow
     float w, c; vec2 u; if (A.z >= A.x && A.z >= A.y) { w = A.z; c = D.z > 0. ? 4. : 5.; u = vec2(D.z > 0. ? -D.x : D.x, D.y); } else if (A.x >= A.y) { w = A.x; c = D.x > 0. ? 0. : 1.; u = vec2(D.x > 0. ? -D.y : D.y, D.z); } else { w = A.y; c = D.y > 0. ? 2. : 3.; u = vec2(D.y > 0. ? D.x : -D.x, D.z); }
     const float n = .36; if (w < n + .02) return vec2(1., 0.); float f = reach + 1.; u = u / (w * 1.06) * .5 + .5; float t = first + c, row = SMN / R; vec2 tile = vec2(mod(t, row), floor(t / row)); float s = 0., thr = 0.;
     float rad = (map < .5 ? 2.2 : 1.1) / R, K = f * n / (f - n), z0 = f / (f - n);      // depth = z0 - K / w
-    int n2 = TIER > 0 ? map < .5 && dot(P - C, P - C) < 81. ? 4 : 2 : 1; float one = 1. / float(n2);      /* with two looks the edges of shadows broke up into black grains while one walked; a lamp more than nine metres away is too weak for its grain to be seen, and gets two */
+    int n2 = TIER < 1 ? 1 : map < .5 && dot(P - C, P - C) < 81. ? 4 : 2; float one = 1. / float(n2);      /* with two looks the edges of shadows broke up into black grains while one walked; a lamp more than nine metres away is too weak for its grain to be seen, and gets two */
     for (int i = 0; i < 4; i++) { if (i >= n2) break; float d = lampDepth(u + vogel(i, n2, rnd) * rad, tile, R, map), b = K / max(z0 - d, 1e-5); if (crown) { float in_ = w - .12 - b; if (in_ <= 0.) s += one; else thr += one * exp(-in_ * .9); } else s += b > w - .03 - w * w * .0012 ? one : 0.; }
     return mix(vec2(1., 0.), vec2(s, thr), l2.y);
 }
@@ -54,14 +54,16 @@ vec3 carLight(vec3 P, vec3 N, vec3 V, vec3 alb, vec3 T, vec3 f0, float a, float 
     vec3 col = vec3(0.); gSun = 1.;
     for (int i = 0; i < (TIER < 1 ? 5 : 16); i++) {
         if (i >= uBeams) break; vec4 b0 = uBeam[i * 3]; vec3 D = P - b0.xyz; vec4 b2 = uBeam[i * 3 + 2]; float d2 = dot(D, D); if (d2 > b2.w * b2.w) continue; vec4 b1 = uBeam[i * 3 + 1]; float w = 1. - d2 / (b2.w * b2.w); w *= w;
-        if (b0.w > 1.5) { vec3 L = b1.xyz * clamp(dot(D, b1.xyz), -5., 5.) - D; float d = length(L), h = length(L.xy); if (h < b1.w) continue; L /= d; float up = smoothstep(-1.5, -.9, D.z * b1.w / h); if (up > 0.) col += brdf(N, V, L, alb, f0, min(1., a + .3), metal, cls == 2, T * .5) * b2.rgb * (w * up * .5 / (d * (d + 5.)) * mix(1., ao, .6)); continue; }
-        if (dot(D, b1.xyz) < -.3) continue; vec3 side = normalize(vec3(-b1.y, b1.x, 0.));
-        bool one = d2 > 64. && a > .2;      // far off on dry ground the two are one
+        bool bus = b0.w > 1.5; vec3 L = vec3(0.); float g = 0., a1 = 0.; if (bus) { L = b1.xyz * clamp(dot(D, b1.xyz), -5., 5.) - D; float d = length(L), h = length(L.xy); if (h < b1.w) continue; L /= d; float up = smoothstep(-1.5, -.9, D.z * b1.w / h); if (up <= 0.) continue; g = w * up * .5 / (d * (d + 5.)); a1 = min(1., a + .3); }
+        else if (dot(D, b1.xyz) < -.3) continue; vec3 side = normalize(vec3(-b1.y, b1.x, 0.));
+        bool one = bus || (d2 > 64. && a > .2);      // far off on dry ground the two are one
         for (float s = one ? 0. : -1.; s < (one ? .5 : 2.); s += 2.) {
-            vec3 q = D - side * (s * b1.w); float f = dot(q, b1.xyz); if (f < .03) continue; float r2 = dot(q, q), r = sqrt(r2), g;
+            if (!bus) {      // brdf() stands here once for all: Microsoft's compiler writes it out for each place
+            vec3 q = D - side * (s * b1.w); float f = dot(q, b1.xyz); if (f < .03) continue; float r2 = dot(q, q), r = sqrt(r2);
             if (b0.w > .5) g = 4. * f / r; else { float x = dot(q, side) / f, y = (q.z - b1.z * f) / f; g = 119. * exp(-x * x * 6.4 - y * y * 34.7) * smoothstep(.022, -.006, y) + .10 * f / r; }
             g *= (one ? 1. : .5) * w / max(r2, .04); if (g * b2.r < .5 || (cls != 2 && dot(N, q) >= 0.)) continue;      // less than a twentieth of a lux
-            col += brdf(N, V, -q / r, alb, f0, min(1., max(a, .10) + .10 / r), metal, cls == 2, T * .5) * b2.rgb * (g * mix(1., ao, .6));
+            L = -q / r; a1 = min(1., max(a, .10) + .10 / r); }
+            col += brdf(N, V, L, alb, f0, a1, metal, cls == 2, T * .5) * b2.rgb * (g * mix(1., ao, .6));
         }
     }
     gSun = 0.; return col * LAMPS;

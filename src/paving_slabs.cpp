@@ -48,7 +48,7 @@ bool readSlabs(std::vector<Slab>& S) {
 void slabCells(PaveMap& m) {
     const int W = m.W, H0 = m.H, IR = (TW * TH / 4 + W) / W, PER = W / TC; std::vector<Slab> S; if (!readSlabs(S)) S.clear(); std::vector<std::vector<int>> tile(size_t(TW) * TH);
     for (size_t k = 0; k < S.size(); k++) { auto& s = S[k]; const float M = .14f, T = CS * TC; for (int j = std::max(0, int((s.lo.y - M - TY0) / T)); j <= std::min(TH - 1, int((s.hi.y + M - TY0) / T)); j++) for (int i = std::max(0, int((s.lo.x - M - TX0) / T)); i <= std::min(TW - 1, int((s.hi.x + M - TX0) / T)); i++) tile[size_t(j) * TW + i].push_back(int(k)); }
-    std::vector<int> used; for (size_t t = 0; t < tile.size(); t++) if (!tile[t].empty()) used.push_back(int(t)); const int rows = int(used.size() + PER - 1) / PER; m.H = H0 + IR + rows * TC; m.t.resize(size_t(W) * m.H * 4, 0); uint16_t* T0 = &m.t[size_t(W) * H0 * 4];
+    std::vector<int> used; for (size_t t = 0; t < tile.size(); t++) if (!tile[t].empty()) used.push_back(int(t)); { auto far = [](int t) { const vec2 d = vec2{TX0 + (t % TW + .5f) * TC * CS, TY0 + (t / TW + .5f) * TC * CS} - PAVE_FROM; return dot(d, d); }; std::stable_sort(used.begin(), used.end(), [&](int a, int b) { return far(a) < far(b); }); } /* the nearest to the place where one enters first: a browser gets those before the others (cook.cpp) */ const int rows = int(used.size() + PER - 1) / PER; m.H = H0 + IR + rows * TC; m.t.resize(size_t(W) * m.H * 4, 0); uint16_t* T0 = &m.t[size_t(W) * H0 * 4];
     for (size_t n = 0; n < used.size(); n++) T0[used[n]] = uint16_t(n + 1);
     std::vector<int> crowd(used.size(), 0); struct Fine { size_t at; std::array<uint16_t, 64> c; }; std::vector<std::vector<Fine>> fine(used.size());
     parallelFor(int(used.size()), [&](int n) {

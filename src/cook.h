@@ -12,15 +12,26 @@
 #include <unordered_map>
 #include <vector>
 template <class T> inline constexpr bool plainCook = std::is_trivially_copyable_v<T>; template <class A, class B> inline constexpr bool plainCook<std::pair<A, B>> = false;      // libraries disagree on pairs (Emscripten 4 calls them plain, GCC does not), and rows of plain things are packed in another way: both must read what the other wrote
+// Between the members of a thing lie bytes that belong to none of them and hold whatever was there before: two cooks of the same world differed in thirteen of them, and everybody fetched the world again
+#if defined(__has_builtin) && !defined(__clang__)
+#if __has_builtin(__builtin_clear_padding)
+#define CLEARS_PADDING
+#endif
+#endif
+template <class T> inline void clean([[maybe_unused]] T& x) {
+#ifdef CLEARS_PADDING
+    if constexpr (!std::is_arithmetic_v<T> && !std::is_enum_v<T>) __builtin_clear_padding(&x);
+#endif
+}
 struct Ark {
-    bool out = true, good = true; int tier = 2; bool rounded8 = false; /* a cook of format 4, whose seeds were rounded to an 8192nd */ std::vector<uint8_t> d; size_t at = 0;      // out: writes; d: the block that is being written or read
+    bool out = true, good = true; int tier = 2; bool rounded8 = false; /* a cook of format 4, whose seeds were rounded to an 8192nd */ std::vector<uint8_t> d; size_t at = 0; bool stretch = false; /* long rows in stretches (row()): the blocks of the world, not the pieces, which keep their names while they stay the same */ bool slices = false, more = false; /* texture() may stop after some milliseconds: then `more` is true, and the same call goes on */ struct { uint32_t id = 0; int32_t h[9] = {}; int l = 0; size_t y = 0; } part; /* where it stopped. Each block has its own: the map of the rain and the ground go in side by side, and with one for all of them each went on in the other's picture */      // out: writes; d: the block that is being written or read
     void raw(void* p, size_t n);                                                   // so many bytes as they are
     void row(void* p, size_t n, size_t size);                                      // n values of `size` bytes in a row, packed (meshoptimizer's codec)
-    template <class T> void one(T& x) { if constexpr (std::is_trivially_copyable_v<T>) raw(&x, sizeof x); else x.ark(*this); }      // what is no plain value says itself what of it is kept
+    template <class T> void one(T& x) { if constexpr (std::is_trivially_copyable_v<T>) { if (out) clean(x); raw(&x, sizeof x); } else x.ark(*this); }      // what is no plain value says itself what of it is kept
     void one(std::string& s) { uint32_t n = uint32_t(s.size()); raw(&n, 4); if (!out) s.assign(have(n) ? n : 0, 0); if (!s.empty()) raw(&s[0], s.size()); }
     template <class A, class B> void one(std::pair<A, B>& p) { one(p.first); one(p.second); }
     template <class T> void one(std::vector<T>& v) {
-        uint32_t n = uint32_t(v.size()); raw(&n, 4); if constexpr (plainCook<T>) { if (!out && double(n) * sizeof(T) > 2e9) good = false, n = 0; /* no such thing is in any file: it is damaged, or another version's */ if (!out) std::vector<T>(n).swap(v); if (n) row(v.data(), n, sizeof(T)); } else { if (!out) { v.clear(); v.resize(have(n) ? n : 0); } for (auto& x : v) one(x); } }
+        uint32_t n = uint32_t(v.size()); raw(&n, 4); if constexpr (plainCook<T>) { if (!out && double(n) * sizeof(T) > 2e9) good = false, n = 0; /* no such thing is in any file: it is damaged, or another version's */ if (!out) std::vector<T>(n).swap(v); if (out) for (auto& x : v) clean(x); if (n) row(v.data(), n, sizeof(T)); } else { if (!out) { v.clear(); v.resize(have(n) ? n : 0); } for (auto& x : v) one(x); } }
     template <class K, class V> void one(std::map<K, V>& m) { table(m); } template <class K, class V> void one(std::unordered_map<K, V>& m) { table(m); }
     template <class T, class... R> void operator()(T& a, R&... r) { one(a); (one(r), ...); }
     // the same, but the numbers that start each thing (so many floats of it) only as fine as `steps` to one: what nobody sees need not travel. steps 0: as they are
@@ -34,6 +45,7 @@ private:
     bool have(size_t n) { if (at + n > d.size()) good = false; return good; }      // at least a byte for each is still to come
     template <class M> void table(M& m) { uint32_t n = uint32_t(m.size()); raw(&n, 4); if (out) for (auto& q : m) { auto k = q.first; one(k); one(q.second); } else { m.clear(); for (uint32_t i = 0; i < n && good; i++) { typename M::key_type k{}; one(k); one(m[k]); } } }
 };
+bool cameHere(const std::string& file);      // in a browser: it has been brought and can be read; asks for it if it is one of those that come when they are wanted. Else true
 size_t bytesOf(GLuint buffer); void bytesFrom(GLuint buffer, void* to, size_t n);      // what lies in a buffer of the card (cook.cpp, native only)
 struct Player; struct Renderer;
 // what each part keeps

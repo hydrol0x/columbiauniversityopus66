@@ -53,15 +53,25 @@ Brick single(vec2 l, vec2 d, vec2 id, float k) {
     if (k < 1.) { float H = .5 * PW / k, t = abs(l.y); k = t > H - J ? 1. : (.5 * PW - J) / (H - J); l.y = sign(l.y) * (k == 1. ? t - H + .5 * PW : t * k) / k; }
     mat2 A = mat2(vec2(s, s) * e.x, vec2(-s, s) * e.y * k); b.at = vec2(ca - cb, ca + cb) * s + A * l; b.M = A * transpose(mat2(d, vec2(-d.y, d.x))); b.gap = 9.; return b;
 }
-Brick running(float u, float v, vec2 d, float seed, float W) { float row = floor(v / W), x = u / PL + .5 * mod(row, 2.) + .06 * (hash11(row * 1.7 + seed) - .5); return single(vec2((fract(x) - .5) * PL, v - (row + .5) * W), d, vec2(floor(x) + seed * 13., row), PW / W); }
+// Microsoft's compiler writes a function out anew for each place that calls it, and its time grows faster than the text. So whoever may need one of many bricks only writes down which, and calls single() once at the end.
+// run: a running bond along d instead, with l the place along and across its rows, id.x its seed and k the width of a row
+Brick lay(bool run, vec2 l, vec2 d, vec2 id, float k) {
+    if (run) { float row = floor(l.y / k), x = l.x / PL + .5 * mod(row, 2.) + .06 * (hash11(row * 1.7 + id.x) - .5); l = vec2((fract(x) - .5) * PL, l.y - (row + .5) * k); id = vec2(floor(x) + id.x * 13., row); k = PW / k; }
+    return single(l, d, id, k);
+}
 // the bands between the slabs of the north plaza, five flat bricks wide: 1 bricks along x, 2 along y; 3 rings of headers round the foot of Mudd's drum (650), 4 round the sundial, a ring of headers outside and inside; 5 as 1 with a course along either edge
 Brick band(vec2 p, int k) {
-    const float B = 5. * PL; if (k == 2 && p.x < 0. && p.x > -36.3) { const int K[10] = int[10](688, 705, 722, 757, 773, 790, 808, 825, 842, 859); for (int i = 0; i < 10; i++) { float e = p.y - float(K[i]) * PL; if (e > 0. && e < B) { if (e < FW) return running(p.x, e, vec2(1, 0), 5., FW); if (e > B - FW) return running(p.x, e, vec2(1, 0), 6., FW); return running(e - FW, -p.x, vec2(0, 1), 4., FW); } } }      // beside the deck: a course along either edge here too
-    if (k == 2) return running(p.y, -p.x, vec2(0, 1), 4., FW); if (k < 2) return running(p.x, p.y, vec2(1, 0), 3., FW);
-    if (k == 5) { float e = p.x + (p.x < -31.5 ? 33.866 : 30.3555); if (e < FW) return running(p.y, e, vec2(0, 1), 5., FW); if (e > B - FW) return running(p.y, e, vec2(0, 1), 6., FW); return running(e - FW, p.y, vec2(1, 0), 3., FW); }
-    vec2 q = p - (k == 4 ? vec2(-33.35, 153.21) : vec2(42.41, 170.72)); float r = length(q), a = atan(-q.y, -q.x), R = k == 4 ? 2.52 : 6.81, v = R - r, row = k == 3 ? floor(v / PL) : v < PL ? 0. : v > 1.033 - PL ? (1.033 / PL - 1.) : 9.; vec2 n = q / r;
-    if (row < 9.) { float m = R - (row + .5) * PL, u = a * m / FW + .37 * row, i = floor(u); return single(vec2(v - (row + .5) * PL, (i + .5 - u) * FW), -n, vec2(i, row + 40.), PW / FW); }
-    return running(p.x, p.y, vec2(1, 0), 7., FW);      // between the two rings of headers the bricks lie straight, cut to the curve
+    const float B = 5. * PL; const vec2 X = vec2(1., 0.), Y = vec2(0., 1.); bool run = true; vec2 l = p, d = X, id = vec2(3., 0.); float w = FW; int by = -1;
+    if (k == 2 && p.x < 0. && p.x > -36.3) { const int K[10] = int[10](688, 705, 722, 757, 773, 790, 808, 825, 842, 859); for (int i = 0; i < 10; i++) { float e = p.y - float(K[i]) * PL; if (e > 0. && e < B) { by = i; l.y = e; break; } } }
+    if (by >= 0) { if (l.y < FW) id.x = 5.; else if (l.y > B - FW) id.x = 6.; else { l = vec2(l.y - FW, -p.x); d = Y; id.x = 4.; } }      // beside the deck: a course along either edge here too
+    else if (k == 2) { l = vec2(p.y, -p.x); d = Y; id.x = 4.; }
+    else if (k == 5) { float e = p.x + (p.x < -31.5 ? 33.866 : 30.3555); if (e < FW) { l = vec2(p.y, e); d = Y; id.x = 5.; } else if (e > B - FW) { l = vec2(p.y, e); d = Y; id.x = 6.; } else l = vec2(e - FW, p.y); }
+    else if (k > 2) {
+        vec2 q = p - (k == 4 ? vec2(-33.35, 153.21) : vec2(42.41, 170.72)); float r = length(q), a = atan(-q.y, -q.x), R = k == 4 ? 2.52 : 6.81, v = R - r, row = k == 3 ? floor(v / PL) : v < PL ? 0. : v > 1.033 - PL ? (1.033 / PL - 1.) : 9.; vec2 n = q / r;
+        if (row < 9.) { float m = R - (row + .5) * PL, u = a * m / FW + .37 * row, i = floor(u); run = false; l = vec2(v - (row + .5) * PL, (i + .5 - u) * FW); d = -n; id = vec2(i, row + 40.); w = PW / FW; }
+        else id.x = 7.;      // between the two rings of headers the bricks lie straight, cut to the curve
+    }
+    return lay(run, l, d, id, w);
 }
 float zoneOf(vec2 p, vec4 r) { vec2 d = min(p - r.xz, r.yw - p); return smoothstep(-2., 2., min(d.x, d.y)); }      // r: x0 x1 y0 y1, soft over four metres
 // The paving was laid and mended at different times, and its red differs from court to court: measured on the autumn film in sun and shade, area by area. Low Plaza is an even crimson with fine pale joints; along College Walk and to the north it is greyer.
@@ -88,7 +98,7 @@ void wornField(vec2 p, vec2 unit, inout vec3 alb) {
 // kind 0: the walks; 1: Revson's bridge, bricks laid flat in basket weave (978 to 1200), 2: the plaza by the Law School, rows of 21 cm along x, the pavers nearly square (autumn film 944 to 964)
 // zones of the walks: 1, 2 herringbone of bricks on edge, rows along x or y; 3, 4 running bond of the same; 5 herringbone of bricks laid flat, rows along y; 6, 7 running bond of flat bricks along x or y
 Brick pave(vec2 p, int kind) {
-    ivec2 c = ivec2(floor((p - uEdgeR.xy) * uEdgeR.z)); uvec4 e = uvec4(32u, 0u, 0u, 0u); if (all(greaterThanEqual(c, ivec2(0))) && all(lessThan(c, EDGEN))) e = texelFetch(uEdge, c, 0); int zone = int(e.x >> 4u & 7u), n = int(e.x & 15u), k0 = int(e.y | e.z << 16u); float gap = 9.;
+    ivec2 c = ivec2(floor((p - uEdgeR.xy) * uEdgeR.z)); uvec4 e = uvec4(32u, 0u, 0u, 0u); if (all(greaterThanEqual(c, ivec2(0))) && all(lessThan(c, EDGEN))) e = texelFetch(uEdge, c, 0); int zone = int(e.x >> 4u & 7u), n = int(e.x & 15u), k0 = int(e.y | e.z << 16u); float gap = 9., k = 1.; bool run = false, set = false; vec2 l = p, d = vec2(1., 0.), id = vec2(0.);      // set: the brick is found
     if (n > 0) {
         // the strips of border that touch this cell (Strips in src/paving.cpp), each with its own two ends. A border along a kerb runs through and bands end at it; where two bands meet the one running uptown goes through
         const float WIDE[8] = float[8](0., .0590, .2065, .3245, .2655, .2655, .1770, .10325); vec2 f = p - (vec2(c) + .5) / uEdgeR.z - uEdgeR.xy, D = vec2(1., 0.); float best = 9e3, near = 9., side = 0., O = 0., cut = 9., under = 9.; int prof = 0, ph = 0, by = 0;
@@ -104,26 +114,26 @@ Brick pave(vec2 p, int kind) {
         if (by > 0) zone = by;
         if (best > 9.) gap = min(gap, under);      // a band ends at the border: its lines do not run on through it
         if (prof > 0) {      // 1 one along, 2 one across, 3 a course set across between two along; 4, 5 one across and one along, that on the field or on the kerb; 6 three along; 7 one along of bricks laid flat. On a curve the bricks are counted along it
-            gBorder = true; Brick b; float B = WIDE[prof], u = dot(p, D) + (ph > 0 ? float(ph - 1) * .0142414 : 0.), l = prof == 3 || prof == 5 ? O - PW : prof == 2 || prof == 4 ? O : -1.; bool across = l >= 0. && l < PL;
-            if (across) { float k = floor(u / PW); b = single(vec2(l - .5 * PL, (k + .5) * PW - u), vec2(-D.y, D.x), vec2(k, 60.), 1.); } else b = running(u, l >= PL ? l - PL + PW : O, D, 3., prof == 7 ? FW : PW);
-            b.gap = min(min(gap, cut), min(O > -.004 ? abs(O) : 9., min(B - O, l > -1. ? min(abs(l), abs(l - PL)) : 9.))); return b;
+            gBorder = set = true; float B = WIDE[prof], u = dot(p, D) + (ph > 0 ? float(ph - 1) * .0142414 : 0.), h = prof == 3 || prof == 5 ? O - PW : prof == 2 || prof == 4 ? O : -1.; bool across = h >= 0. && h < PL;
+            if (across) { float i = floor(u / PW); l = vec2(h - .5 * PL, (i + .5) * PW - u); d = vec2(-D.y, D.x); id = vec2(i, 60.); } else { run = true; l = vec2(u, h >= PL ? h - PL + PW : O); d = D; id = vec2(3., 0.); k = prof == 7 ? FW : PW; }
+            gap = min(min(gap, cut), min(O > -.004 ? abs(O) : 9., min(B - O, h > -1. ? min(abs(h), abs(h - PL)) : 9.)));
         }
     }
-    if (kind == 2) {
+    if (set) {} else if (kind == 2) {
         const float LS = .217; float row = floor(p.y / PL), x = p.x / LS + hash11(row * 1.7 + 3.), i = floor(x); vec4 e = i + vec4(-1., 0., 1., 2.); e.x += .14 * (hash12(vec2(e.x, row)) - .5); e.y += .14 * (hash12(vec2(e.y, row)) - .5); e.z += .14 * (hash12(vec2(e.z, row)) - .5); e.w += .14 * (hash12(vec2(e.w, row)) - .5);      // where the joints of this row fall
         if (x < e.y) { e.z = e.y; e.y = e.x; i -= 1.; } else if (x > e.z) { e.y = e.z; e.z = e.w; i += 1.; } float h = .5 * LS * (e.z - e.y), a = LS * (x - .5 * (e.y + e.z)), t = h - abs(a); a = sign(a) * (t < .012 ? .5 * PL - t : abs(a) * (.5 * PL - .012) / (h - .012));
-        Brick b = single(vec2(a, p.y - (row + .5) * PL), vec2(1, 0), vec2(i, row), PW / PL); b.gap = gap; return b;
+        set = true; l = vec2(a, p.y - (row + .5) * PL); id = vec2(i, row); k = PW / PL;
     }
-    if (kind == 1) { vec2 c = floor(p / PL), l = (fract(p / PL) - .5) * PL; Brick b;
-        if (mod(c.x + c.y, 2.) < .5) { float r = floor(l.y / FW); b = single(vec2(l.x, l.y - (r + .5) * FW), vec2(1, 0), c * vec2(1., 2.) + vec2(0., r), PW / FW); } else { float r = floor(-l.x / FW); b = single(vec2(l.y, -l.x - (r + .5) * FW), vec2(0, 1), c * vec2(1., 2.) + vec2(700., r), PW / FW); }
-        b.gap = gap; return b;
+    else if (kind == 1) { vec2 c = floor(p / PL), m = (fract(p / PL) - .5) * PL; set = true; k = PW / FW;
+        if (mod(c.x + c.y, 2.) < .5) { float r = floor(m.y / FW); l = vec2(m.x, m.y - (r + .5) * FW); id = c * vec2(1., 2.) + vec2(0., r); } else { float r = floor(-m.x / FW); l = vec2(m.y, -m.x - (r + .5) * FW); d = vec2(0., 1.); id = c * vec2(1., 2.) + vec2(700., r); }
     }
-    if (zone == 5 && kind == 0) {
-        const float R2 = .70710678; vec2 q = vec2(p.y, -p.x); vec3 h = herring(q, FW); float a = (q.x + q.y) * R2 - h.y * PL - h.x * FW, c = (q.y - q.x) * R2 - h.y * PL + h.x * FW; Brick b;
-        if (h.z > .5) b = single(vec2(c - .5 * PL, PL + .5 * FW - a), vec2(-R2, -R2), vec2(h.x, h.y + 5000.), PW / FW); else b = single(vec2(a - .5 * PL, c - .5 * FW), vec2(-R2, R2), h.xy, PW / FW); b.gap = gap; return b;
+    else if (zone == 5) {
+        const float R2 = .70710678; vec2 q = vec2(p.y, -p.x); vec3 h = herring(q, FW); float a = (q.x + q.y) * R2 - h.y * PL - h.x * FW, c = (q.y - q.x) * R2 - h.y * PL + h.x * FW; set = true; k = PW / FW;
+        if (h.z > .5) { l = vec2(c - .5 * PL, PL + .5 * FW - a); d = vec2(-R2, -R2); id = vec2(h.x, h.y + 5000.); } else { l = vec2(a - .5 * PL, c - .5 * FW); d = vec2(-R2, R2); id = h.xy; }
     }
-    if (zone > 2) { float W = zone > 4 ? FW : PW; Brick b; if (zone < 5 && p.y < -184. && p.x > 70.) gBorder = true; /* the eight narrow courses along the court before John Jay */ if (zone == 3 || zone == 6) b = running(p.x, p.y, vec2(1, 0), 3., W); else b = running(p.y, -p.x, vec2(0, 1), 4., W); b.gap = gap; return b; }
-    bool ns = zone == 2; mat2 M = ns ? mat2(0., -1., 1., 0.) : mat2(1., 0., 0., 1.); vec2 q = M * p; vec3 id = herring(q, PW); vec2 k = id.xy + vec2(0., id.z * 5000. + (ns ? 911. : 0.)); Brick b; b.r = hash22(k + 1031.); b.at = q + floor(hash22(k + 1007.) * vec2(14., 4.)) * vec2(PW, PL) * 1.41421356; b.M = M; b.gap = gap; return b;
+    else if (zone > 2) { set = run = true; k = zone > 4 ? FW : PW; if (zone < 5 && p.y < -184. && p.x > 70.) gBorder = true; /* the eight narrow courses along the court before John Jay */ if (zone == 3 || zone == 6) id.x = 3.; else { l = vec2(p.y, -p.x); d = vec2(0., 1.); id.x = 4.; } }
+    if (set) { Brick b = lay(run, l, d, id, k); b.gap = gap; return b; }
+    bool ns = zone == 2; mat2 M = ns ? mat2(0., -1., 1., 0.) : mat2(1., 0., 0., 1.); vec2 q = M * p; vec3 h = herring(q, PW); id = h.xy + vec2(0., h.z * 5000. + (ns ? 911. : 0.)); Brick b; b.r = hash22(id + 1031.); b.at = q + floor(hash22(id + 1007.) * vec2(14., 4.)) * vec2(PW, PL) * 1.41421356; b.M = M; b.gap = gap; return b;
 }
 // anisotropic filtering by hand: where bricks fetched from different places meet, some drivers take the footprint from the jump instead of the given gradients and dot the joint
 void brickTex(vec3 st, vec2 gx, vec2 gy, out vec4 c, out vec4 n) {

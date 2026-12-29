@@ -6,7 +6,7 @@ export function show(engine) {
   let was = null, at = 0, slow = 0, last = 0; const each = t => { if (last) slow = Math.max(slow, t - last); last = t; requestAnimationFrame(each); }; requestAnimationFrame(each);
   setInterval(() => {
     if (document.hidden) { was = null; last = 0; return; } const n = numbers(engine), t = performance.now(); if (!n) { box.textContent = 'this engine tells nothing'; return; }
-    if (was) { const f = (n.frames - was.frames) * 1000 / (t - at); box.textContent = `${f.toFixed(0).padStart(3)} pictures a second, longest wait ${slow.toFixed(0)} ms\n${NAMES[n.tier] || n.tier}: ${n.drawn.join(' x ')} drawn, ${n.shown.join(' x ')} shown (${Math.round(n.share * 100)} %)${n.work ? ', detail -' + n.work : ''}${n.goal < 60 ? ', holds 30' : ''}\n${(n.triangles / 1e6).toFixed(2)} million triangles, ${n.draws} draws, page ${n.ms.toFixed(1)} ms`; } was = n; at = t; slow = 0;
+    if (was) { const f = (n.frames - was.frames) * 1000 / (t - at); box.textContent = `${f.toFixed(0).padStart(3)} pictures a second, longest wait ${slow.toFixed(0)} ms\n${NAMES[n.tier] || n.tier}: ${n.drawn.join(' x ')} drawn, ${n.shown.join(' x ')} shown (${Math.round(n.share * 100)} %)${n.work ? ', detail -' + n.work : ''}${n.slower ? `, holds ${n.goal}` : ''}\n${(n.triangles / 1e6).toFixed(2)} million triangles, ${n.draws} draws, page ${n.ms.toFixed(1)} ms`; } was = n; at = t; slow = 0;
   }, 1000);
   return box;
 }

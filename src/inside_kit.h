@@ -42,6 +42,7 @@ struct Kit : MeshBuilder {
     // ---- rooms and the ways between them. What is drawn belongs to the room that was named last
     int room(const std::string& name, std::vector<Box> hull, vec3 mirror = {0, 0, -1e9f} /* where its reflections are taken, else its middle 1.7 m up */); void in(int r); int here() const { return cur; }
     void build(int id, vec3 p, float yaw, int lod = 0);      // instead of put, for large pieces one stands before: the thing becomes part of the room and its light is traced corner by corner. Costs all its corners once for every copy, and it has no coarser version from afar
+    void yard(vec3 lo, vec3 hi) { plan.yard.push_back({vmin(lo, hi), vmax(lo, hi)}); }      // a porch or a court of the true house that lies in the hull of a hall: from outside it stays whole and one stands in the open there. Keep it above the heads of those in the hall
     void mirrorIn(vec3 lo, vec3 hi) { mirrorBox[size_t(cur)] = {vmin(lo, hi), vmax(lo, hi)}; }      // walls, floor and ceiling as the reflections of the room one is in should see them, where its hull is only a strip of it. lo.z is taken for the floor by scuffs and dust: put it on the floor one walks on
     // Openings stand where the wall is. Say them before the walls: walls() cuts itself at every opening that lies in or behind it, whichever room named it.
     void swings(float degrees) { ways.back().g.swing = degrees; } void inwards() { swings(95); }      // right after entrance(): this door opens inwards; all others open outwards (Gate::swing)

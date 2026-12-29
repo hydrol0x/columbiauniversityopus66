@@ -73,9 +73,10 @@ std::vector<uint8_t> writePack(const Pack& p, const std::vector<Made>& how) {
     for (auto& m : p.mirror) { o.num(m.box); o.num(m.at); o.put(m.sun, sizeof m.sun); o.put(m.mean, 8); o.stream(m.day.data(), m.day.size() * 4, 4, true); o.stream(m.lamp.data(), m.lamp.size() * 4, 4, true); }
     o.num(p.grid.org); o.num(p.grid.cell); o.put(p.grid.n, 12); o.stream(p.grid.c.data(), p.grid.c.size() * sizeof(Grid::C), sizeof(Grid::C), true);
     { Box b{{1e9f, 1e9f, 1e9f}, {-1e9f, -1e9f, -1e9f}}; for (auto& v : p.colV) b.lo = vmin(b.lo, v), b.hi = vmax(b.hi, v); const vec3 c = (b.lo + b.hi) * .5f, d = b.hi - b.lo; const float u = p.colV.empty() ? 1 : std::max(d.x, std::max(d.y, d.z)) / 65000; o.num(c); o.num(u); std::vector<int16_t> q; for (auto& v : p.colV) for (float x : {(v.x - c.x) / u, (v.y - c.y) / u, (v.z - c.z) / u}) q.push_back(int16_t(std::lround(clampf(x, -32700, 32700)))); o.stream(q.data(), q.size() * 2, 18, true); std::vector<uint8_t> m; for (uint32_t x : p.colM) m.push_back(uint8_t(x)); o.stream(m.data(), m.size(), 1, true); }
+    o.put(p.pic.data(), p.pic.size()); /* to the end of the file: who does not know of it reads the rest all the same */
     return std::move(o.o);
 }
-size_t cardBytes(const Pack& p) { size_t n = p.mirror.size() * size_t(envSize()) * 4, most = 0, ti = 0; for (auto& a : p.part) n += a.v.size() * sizeof(GVtx) + a.i.size() * (a.v.size() <= 65536 ? 2 : 4); for (auto& t : p.thing) n += t.v.size() * sizeof(GVtx), ti += t.i.size(), most = std::max(most, t.v.size()); return n + ti * (most <= 65536 ? 2 : 4); }
+size_t cardBytes(const Pack& p) { size_t n = p.mirror.size() * size_t(envSize()) * 4 + (p.pic.empty() ? 0 : 1398101), most = 0, ti = 0; for (auto& a : p.part) n += a.v.size() * sizeof(GVtx) + a.i.size() * (a.v.size() <= 65536 ? 2 : 4); for (auto& t : p.thing) n += t.v.size() * sizeof(GVtx), ti += t.i.size(), most = std::max(most, t.v.size()); return n + ti * (most <= 65536 ? 2 : 4); }
 int gLighter = getenv("LIGHTER") ? atoi(getenv("LIGHTER")) : 0;
 bool Unpack::take(void* to, size_t n) { if (at + n > d.size()) { bad = true; memset(to, 0, n); return false; } memcpy(to, &d[at], n); at += n; return true; }
 bool Unpack::stream(std::vector<uint8_t>& o) {
@@ -106,7 +107,7 @@ bool Unpack::step() {
         stage = 6; k = 0; return true; }
     if (stage == 6) { if (k >= int(p.mirror.size())) { stage = 7; return true; } Mirror& m = p.mirror[size_t(k++)]; take(&m.box, sizeof m.box); take(&m.at, 12); take(m.sun, sizeof m.sun); take(m.mean, 8); for (auto* v : {&m.day, &m.lamp}) { if (!stream(b)) return false; v->resize(b.size() / 4); if (!b.empty()) memcpy(v->data(), b.data(), b.size()); if (int(v->size()) != envSize()) { bad = true; return false; } } return true; }
     if (stage == 7) { take(&p.grid.org, 12); take(&p.grid.cell, 12); take(p.grid.n, 12); if (!stream(b)) return false; p.grid.c.resize(b.size() / sizeof(Grid::C)); if (!b.empty()) memcpy(p.grid.c.data(), b.data(), b.size()); if (p.grid.c.size() != size_t(p.grid.n[0]) * p.grid.n[1] * p.grid.n[2]) { bad = true; return false; } stage = 8; return true; }
-    if (stage == 8) { vec3 c; float u; take(&c, 12); take(&u, 4); if (!stream(b)) return false; p.colV.resize(b.size() / 6); for (size_t j = 0; j < p.colV.size(); j++) { int16_t q[3]; memcpy(q, &b[j * 6], 6); p.colV[j] = c + vec3{q[0] * u, q[1] * u, q[2] * u}; } if (!stream(b)) return false; p.colM.assign(b.begin(), b.end()); if (p.colM.size() * 3 != p.colV.size()) bad = true; stage = 9; std::vector<uint8_t>().swap(d); std::vector<uint8_t>().swap(tmp); return false; }
+    if (stage == 8) { vec3 c; float u; take(&c, 12); take(&u, 4); if (!stream(b)) return false; p.colV.resize(b.size() / 6); for (size_t j = 0; j < p.colV.size(); j++) { int16_t q[3]; memcpy(q, &b[j * 6], 6); p.colV[j] = c + vec3{q[0] * u, q[1] * u, q[2] * u}; } if (!stream(b)) return false; p.colM.assign(b.begin(), b.end()); if (p.colM.size() * 3 != p.colV.size()) bad = true; p.pic.assign(d.begin() + long(std::min(at, d.size())), d.end()); stage = 9; std::vector<uint8_t>().swap(d); std::vector<uint8_t>().swap(tmp); return false; }
     return false;
 }
 bool readPack(const std::vector<uint8_t>& d, Pack& p) { Unpack u; u.d = d; while (u.step()) {} if (!u.bad) p = std::move(u.p); return !u.bad; }
@@ -119,17 +120,17 @@ void sunMix(vec3 d, float w[SUNP]) { float s = 0; for (int k = 0; k < SUNP; k++)
 // ---- the plan: lines of text
 std::string writePlan(const Plan& p) {
     std::string o = "# made by morningside --insidelight " + p.name + "\ntitle " + p.title + "\n"; char b[256]; if (p.key != 0) { snprintf(b, sizeof b, "key %.2f\n", p.key); o += b; }
-    for (size_t k = 0; k < p.room.size(); k++) { o += "room " + p.room[k].name + "\n"; for (auto& h : p.room[k].hull) { snprintf(b, sizeof b, "hull %.3f %.3f %.3f  %.3f %.3f %.3f\n", h.lo.x, h.lo.y, h.lo.z, h.hi.x, h.hi.y, h.hi.z); o += b; } }
+    for (size_t k = 0; k < p.room.size(); k++) { o += "room " + p.room[k].name + "\n"; for (auto& h : p.room[k].hull) { snprintf(b, sizeof b, "hull %.3f %.3f %.3f  %.3f %.3f %.3f\n", h.lo.x, h.lo.y, h.lo.z, h.hi.x, h.hi.y, h.hi.z); o += b; } } for (auto& h : p.yard) { snprintf(b, sizeof b, "yard %.3f %.3f %.3f  %.3f %.3f %.3f\n", h.lo.x, h.lo.y, h.lo.z, h.hi.x, h.hi.y, h.hi.z); o += b; }
     for (auto& g : p.gate) { snprintf(b, sizeof b, "gate %c %d %d  %.3f %.3f %.3f  %.5f  %.3f %.3f  %.3f %.3f  %d  %d %.3f %.3f %.1f  %.3f %.3f\n", g.kind, g.a, g.b, g.at.x, g.at.y, g.at.z, g.yaw, g.w, g.h, g.d0, g.d1, int(g.arch), g.leaves, g.leafH, g.in, g.swing, g.glass, g.lw); o += b; } for (auto& s : p.sun) { snprintf(b, sizeof b, "sun %.2f %.2f %.2f %.2f %.2f %.2f\n", s[0], s[1], s[2], s[3], s[4], s[5]); o += b; } return o;
 }
 bool readPlan(const std::string& t, Plan& p) {
     size_t a = 0; while (a < t.size()) { size_t e = t.find('\n', a); if (e == std::string::npos) e = t.size(); const std::string l = t.substr(a, e - a); a = e + 1; Box h; Gate g; int arch; std::array<float, SUNP> s;
-        if (l.rfind("title ", 0) == 0) p.title = l.substr(6); else if (sscanf(l.c_str(), "key %f", &p.key) == 1) continue; else if (l.rfind("room ", 0) == 0) p.room.push_back({l.substr(5), {}}); else if (sscanf(l.c_str(), "hull %f %f %f %f %f %f", &h.lo.x, &h.lo.y, &h.lo.z, &h.hi.x, &h.hi.y, &h.hi.z) == 6 && !p.room.empty()) p.room.back().hull.push_back(h);
+        if (l.rfind("title ", 0) == 0) p.title = l.substr(6); else if (sscanf(l.c_str(), "key %f", &p.key) == 1) continue; else if (l.rfind("room ", 0) == 0) p.room.push_back({l.substr(5), {}}); else if (sscanf(l.c_str(), "hull %f %f %f %f %f %f", &h.lo.x, &h.lo.y, &h.lo.z, &h.hi.x, &h.hi.y, &h.hi.z) == 6 && !p.room.empty()) p.room.back().hull.push_back(h); else if (sscanf(l.c_str(), "yard %f %f %f %f %f %f", &h.lo.x, &h.lo.y, &h.lo.z, &h.hi.x, &h.hi.y, &h.hi.z) == 6) p.yard.push_back(h);
         else if (sscanf(l.c_str(), "gate %c %d %d %f %f %f %f %f %f %f %f %d %d %f %f %f %f %f", &g.kind, &g.a, &g.b, &g.at.x, &g.at.y, &g.at.z, &g.yaw, &g.w, &g.h, &g.d0, &g.d1, &arch, &g.leaves, &g.leafH, &g.in, &g.swing, &g.glass, &g.lw) == 18) { g.arch = arch != 0; p.gate.push_back(g); } else if (sscanf(l.c_str(), "sun %f %f %f %f %f %f", &s[0], &s[1], &s[2], &s[3], &s[4], &s[5]) == 6) p.sun.push_back(s); } if (p.sun.size() != p.room.size()) p.sun.clear();
     p.all = {{1e9f, 1e9f, 1e9f}, {-1e9f, -1e9f, -1e9f}}; for (auto& r : p.room) for (auto& h : r.hull) p.all.lo = vmin(p.all.lo, h.lo), p.all.hi = vmax(p.all.hi, h.hi); for (auto& g : p.gate) if (g.b >= int(p.room.size()) || g.a >= int(p.room.size())) return false; return !p.room.empty();
 }
 int roomAt(const Plan& p, vec3 q, bool* sill) {
-    if (sill) *sill = false; if (!p.all.has(q, 3)) return OUT; for (size_t k = 0; k < p.room.size(); k++) for (auto& h : p.room[k].hull) if (h.has(q, .002f)) return int(k);
+    if (sill) *sill = false; if (!p.all.has(q, 3)) return OUT; for (auto& h : p.yard) if (h.has(q)) return OUT; for (size_t k = 0; k < p.room.size(); k++) for (auto& h : p.room[k].hull) if (h.has(q, .002f)) return int(k);
     for (auto& g : p.gate) if (g.kind != 'w') { const vec3 l = g.from(q); if (std::fabs(l.x) < g.w / 2 + .05f && l.z > -.3f && l.z < g.h + .05f && l.y >= std::min(g.d0, 0.f) - (g.kind == 'd' ? 0.f : .3f) && l.y <= g.d1 + .05f) { if (sill) *sill = true; return g.b; } } return OUT;
 }
 }

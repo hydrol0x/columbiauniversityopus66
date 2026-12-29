@@ -91,7 +91,7 @@ void Renderer::setDay(float day) {
 }
 // What the day that is shown makes of one model
 void Renderer::dayOf(size_t k) {
-    const float day = dayShown; auto& W = *world; const bool summer = day > 125 && day < 310; {
+    shifted++; const float day = dayShown; auto& W = *world; const bool summer = day > 125 && day < 310; {
         auto& P = W.protos[k]; const std::string& n = P.name; auto is = [&](const char* s) { return n.rfind(s, 0) == 0; }; auto ends = [&](const char* s) { return n.size() > 5 && n.compare(n.size() - 5, 5, s) == 0; };
         const bool blown = is("wind_plane") || is("wind_oak") || is("wind_oval"), twigs = is("fallen_twig"); if (is("twig_shrub_")) live[k] = day < 85 || day > 318; else if (is("turf_leaf") || is("fu_redleaf") || is("fu_tanleaf") /* dead leaves that hung on at Furnald on 27 December */) live[k] = day > 318 || day < 85; else if (blown) live[k] = lain(day) > .01f; else if (is("hedge_fallen_")) live[k] = day > 288 && day < 345; else if (is("snowcap_")) live[k] = day > 300 || day < 105 /* in summer some hedges are taller, others not there */; else if (is("yule_")) live[k] = day > 334 || day < 7; else if (is("wire_")) live[k] = wireUp(day); else if (is("spring_")) live[k] = day > 93 && day < (is("spring_pansy") ? 165 : 124); else if (ends("_warm")) live[k] = warmHalf(day); else if (ends("_cold")) live[k] = !warmHalf(day); else if (is("garden_")) live[k] = day > 132 && day < 298 /* the kitchen garden before Schapiro: up from the middle of May, cleared in October (area_beds.cpp) */; else if (P.leafy) live[k] = day > 118 && day < 318;
         if (is("pale_hydr") && day != kWinterDay) for (auto& r : pg[k].r) for (uint32_t q = 0; q < r.count; q++) {      // oak-leaved hydrangeas: fresh green in the photograph of 29 April, wine-red in November, pale all winter
@@ -134,9 +134,9 @@ void Renderer::layLitter(float day) {
     }
     // curled leaves to be seen from the side: handfuls of them on the ground near the eye, as thick as the map says
     int id[3]; for (int k = 0; k < 3; k++) { id[k] = W.proto("fall_leaves" + std::to_string(k)); if (id[k] < 0) return; W.inst[size_t(id[k])].clear(); pg[size_t(id[k])].r.clear(); }
-    if (!D.empty()) for (auto& [name, tris] : W.ground) {
+    if (!D.empty()) for (const std::string& name : World::leafy()) {
         const bool soft = name == "lawn" || name == "ivy" || name == "mulch" || name == "leafbed" || name == "litter" || name == "blackmulch"; if (!soft && name != "brick" && name != "hex" && name != "courtbrick" && name != "plazabrick" && name != "paver" && name != "hallbrick") continue; double carry = 0;
-        for (auto& t : tris) {
+        for (auto& t : W.laid(name)) {
             carry += length(cross(t.b - t.a, t.c - t.a)) * .5f * (name == "lawn" ? 5.f : soft ? 3.f : .10f);
             for (; carry >= 1; carry--) {
                 float u = g.f(), v = g.f(); if (u + v > 1) { u = 1 - u; v = 1 - v; } const vec3 p = t.a + (t.b - t.a) * u + (t.c - t.a) * v; const int i = int((p.x - x0) / s), j = int((p.y - y0) / s); if (i < 0 || j < 0 || i >= NX || j >= NY) continue; const size_t q = size_t(j) * NX + i; const float keep = g.f(); if (px[q * 4 + 3] < 255 * .8f * keep + 2) continue;

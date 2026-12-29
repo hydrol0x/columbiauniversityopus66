@@ -10,7 +10,7 @@ struct Canopy {
     std::vector<std::vector<Card>> forms; std::vector<Crown> crowns; void build(const World& w);
     struct Net { int nx = 0, ny = 0, nz = 0; vec3 org, cell; std::vector<float> dense; std::vector<vec3> col; std::vector<int> top, low; };      // leaf area that a ray meets to the metre, colour of the leaves, highest and lowest layer of each column that holds any
     bool fill(Net& n, float day) const;
-    void keep(int g, const struct Volume& v); void show(Renderer& R, float day);      // the volumes as they were baked; what the trees leave of them on this day
+    void keep(int g, const struct Volume& v); void show(Renderer& R, float day); std::vector<uint8_t> green; /* of each day of the year, from 1 on: does any tree have leaves or blossoms? Of a cooked world, whose crowns come only when they are needed */ bool wanted(float day) const { return green.empty() || day < 1 || day + 1 >= float(green.size()) || green[size_t(day)] || green[size_t(day) + 1]; }      // the volumes as they were baked; what the trees leave of them on this day
     GLuint floor = 0; vec4 floorR;      // of the open sky over the ground, the share that the crowns leave (gtao.frag); where it lies: corner, 1 / size
     GLuint tex[2] = {0, 0};      // what the bounce needs to know: colour that the leaves add, share of the bounce that is left (bounce.frag)
 private:

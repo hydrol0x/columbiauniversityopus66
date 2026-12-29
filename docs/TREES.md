@@ -254,3 +254,46 @@ Two faults of the trial are mended. Its leaves stand some 11 m nearer than the n
 | 35 m | 53, .078 | 53, .078 |
 
 From 35 m to 24 m the row lost 31 per cent of its light, now 11 at most. At 24 m the contrast is lower than the 64 which the film has at 35 m; nearer than that the film gives no number. No more triangles or draws. Time for a frame on a real card: not measured.
+
+## Lawns that stay grass beyond the blades (28 December)
+
+`docs/trees/lawns.jpg`: eight places, before and after, default setting. How uneven a lawn is, measured the way the other side measured the films (three metres square laid flat, deviation over mean in linear green; as drawn / blurred to 10 cm / to 40 cm):
+
+| | film | before | now |
+|---|---|---|---|
+| July, 8 m | .43 .13 .06 | .10 .05 .04 | .19 .13 .08 |
+| September, 8 m | .29 .12 .075 | .09 .06 .05 | .17 .12 .075 |
+| September, 15 m | .16 .12 .085 | .05 .05 .035 | .12 .10 .06 |
+| December, grey, 8 m | .21 .13 .10 | .11 .08 .05 | .15 .11 .08 |
+
+- `turf()` (lawn.glsl), shared by blades and ground: clumps of a hand's breadth, light and dark, all summer. They differ in brightness, not in the share of straw: with straw between them it looked like a sick lawn. A few worn spots along the stone.
+- `tufts()` (gbuffer.frag): beyond the blades a tuft is drawn as high as it stands, not painted on the ground.
+- The blades no longer end on a line (grass.vert).
+- No stripes of the mower: no film shows any.
+- Cost on the software renderer at High (three views): pass "grass" 4 % less, "static" the same within chance. Flicker while walking: at most .06 levels of 255 on the lawn (.03 before).
+- Not reached: the finest grain (single blades in the sun, first number) is half the film's, part of which is the sharpening of the camera. At the lowest setting one still sees at 6 m, faintly, where the blades end.
+
+## Clipped evergreens under a grey winter sky (28 December)
+
+`docs/trees/evergreens_grey.jpg`. The other side found the blocks and yews of the court between Avery and Fayerweather nearly black at 872 s of the film. Two causes, both in the leaf cards of gbuffer.frag: the shade baked into the leaves had light only from above and none from leaf to leaf, and the leaves of the broad-leaved sorts on top were as dark as those on the sides. sRGB, middle value, 27 December 16:50; ours from another place than the film's, paving here (79,56,60), in the film (93,73,80):
+
+| | film | before | now |
+|---|---|---|---|
+| top of a clipped block | 70 85 40, 61 71 36 | 21 33 19, 16 26 15 | 37 49 25, 33 47 20 |
+| its side | 24 27 16, 24 26 17 | 10 16 10, 8 14 8 | 14 21 12, 12 19 10 |
+| round yew | 22 19 19 | 13 20 11 | 17 24 13 |
+| yew hedge at Revson, noon | (not measured) | 10 16 8 | 21 29 14 |
+
+- Holds for all evergreens but the long clipped hedges of `area_hedges.cpp`, which agree with the films, and only in winter: the summer numbers were fitted to the summer films. Red-leaved shrubs keep their colour.
+- The tops stay below the film. Lighter ones were tried (`alb` times 4.5): right at dusk, but at noon they glowed yellow.
+- Cost: nothing that can be told from chance.
+
+## What can go without being seen (28 December)
+
+Counted on the desktop program at Standard, 1600 x 900, which has neither the browser's store of what is seen from where (sight.h) nor its lighter plants (plants.h): in a browser the shares will be smaller, nobody has counted them there yet. Placed things only.
+
+- **Done: dead leaves on level beds are left out for an eye half a metre or more below them** (`Range::under`). The beds round Low lie on a wall above the plaza. Seven views, all identical to the bit: from the plaza to Low 12 and 9 per cent fewer triangles, from the steps 13, elsewhere none. Before that the leaves were painted magenta: 57,277 pixels from above, none from ten places below.
+- **SEENQ=1** tells for every draw how many pixels are its own. In ten views 26 to 51 per cent of the triangles of placed things and 51 to 74 per cent of the draws had not a single one. Plants: .09 to 1.09 million triangles a view, most in winter: shoots and lamp wires of trees whose twigs all stand outside the picture, leaves and shrubs behind walls.
+- **Tried and dropped:** simpler wood for far trees from 110 m instead of 170 (2 per cent; limbs in the winter picture grew thicker), shrubs and shoots simpler sooner (all of it together 4 per cent before Earl Hall, 2 or less elsewhere; there the difference rose above chance), wires of the lamps simpler above 8 m (2 per cent of one winter view, needs a new cook).
+- The wires are 1.18 of 6.4 million triangles on College Walk in winter. A tree is one piece: whoever stands under its crown gets the finest wire up to its top.
+

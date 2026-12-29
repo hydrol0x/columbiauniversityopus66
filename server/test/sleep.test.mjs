@@ -14,3 +14,7 @@ test("sleeping with open sockets", async () => {
     await A.close(); const out = await C.next(m => m.t === "out" && m.p.id === a.person.id); assert.deepEqual([out.p.x, out.p.y, out.p.z], [11, 22, 30]); assert.ok(!C.all.some(m => m.t === "out" && m.p.id === b.person.id));
     await Promise.all([B, C].map(s => s.close()));
 });
+test("what the object forgets of voice while it sleeps", { timeout: 60000 }, async () => {      // that somebody has it on it knows again; whom they have muted it asks, and passes nothing on until it is told
+    const [a, b] = await Promise.all(["Dora", "Emil"].map(n => server.join(n))), quiet = { ping: false }, A = await server.enter(a.token, quiet), B = await server.enter(b.token, quiet); A.move({ x: 1 }); B.move({ x: 2 }); for (const c of [A, B]) c.send({ t: "voice", on: true, mute: [] }); await pause(200); A.speak(); await pause(200); assert.equal(B.voice.length, 1); await pause(23000);
+    A.speak(); await B.next(m => m.t === "voice" && m.why === "again"); assert.equal(B.voice.length, 1); B.send({ t: "voice", on: true, mute: [a.person.id] }); await pause(150); A.speak(); await pause(150); assert.equal(B.voice.length, 1); B.send({ t: "voice", on: true, mute: [] }); await pause(150); A.speak(); await pause(150); assert.equal(B.voice.length, 2); await Promise.all([A, B].map(s => s.close()));
+});

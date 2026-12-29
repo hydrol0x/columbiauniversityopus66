@@ -45,7 +45,8 @@ void streetMarks(vec2 p, vec2 ex, vec2 ey, float g, vec3 gN, inout vec3 alb, ino
             uint two = i < 2 ? ids.x : i < 4 ? ids.y : i < 6 ? ids.z : ids.w; int id = int((i & 1) == 0 ? two & 65535u : two >> 16u); if (id == 0) break; int at = (id - 1) * 4;
             vec4 A = markTexel(at), B = markTexel(at + 1), C = markTexel(at + 2), D = markTexel(at + 3); vec2 q = p - A.xy, d = A.zw, r = vec2(d.y, -d.x); q = vec2(dot(q, r), dot(q, d));
             if (max(abs(q.x) - B.x, abs(q.y) - B.y - (B.z < .5 && C.x == 0. ? abs(C.w) * B.x : 0.)) > px + .6) continue;
-            vec2 qx = vec2(dot(ex, r), dot(ex, d)), qy = vec2(dot(ey, r), dot(ey, d)), f = min(vec2(length(vec2(qx.x, qy.x)), length(vec2(qx.y, qy.y))) * .8 + 1e-4, vec2(2.)); int kind = int(B.z + .5); float cov = 0., w = D.x, tone = D.z, rim = 0.;
+            vec2 qx = vec2(dot(ex, r), dot(ex, d)), qy = vec2(dot(ey, r), dot(ey, d)), f = min(vec2(length(vec2(qx.x, qy.x)), length(vec2(qx.y, qy.y))) * .8 + 1e-4, vec2(2.)); int kind = int(B.z + .5); float cov = 0., w = D.x, tone = D.z, rim = 0., under = 0.;      // under: of an older coat
+           
             if (kind == 0) {                                // a line or bar, broken (C.x: every so many metres, C.y half the length of a dash, C.z where) or slanting (C.w; C.y and C.z: how the ends at +x and -x lean)
                 float y = q.y - C.w * q.x, fy = length(vec2(qx.y - C.w * qx.x, qy.y - C.w * qy.x)) * .8 + 1e-4, k = 0.; q.x += .006 * (vnoise(vec2(q.y * 3.1, B.w)) - .5) * clamp(1.5 - px * 90., 0., 1.);
                 float cut = C.x > 0. ? 0. : q.x > 0. ? C.y : C.z; cov = seg(q.x - cut * y, B.x, f.x + abs(cut) * min(fy, 2.)); if (C.x > 0.) { cov *= bars(y - C.z, C.x, C.y, min(fy, 2.)) * seg(q.y, B.y, f.y); k = floor((y - C.z) / C.x + .5); } else cov *= seg(y, B.y, min(fy, 2.));
@@ -54,7 +55,7 @@ void streetMarks(vec2 p, vec2 ex, vec2 ey, float g, vec3 gN, inout vec3 alb, ino
                 float x = q.x + B.x, k = clamp(floor(x / C.x), 0., floor(B.x * 2. / C.x + .5) - 1.), near = clamp(1.6 - f.x / C.x * 2.6, 0., 1.); int n = int(k); vec4 T = markTexel(int(C.z) + n / 4); float own = (n & 3) == 0 ? T.x : (n & 3) == 1 ? T.y : (n & 3) == 2 ? T.z : T.w;
                 vec2 h = hash22(vec2(k + 3., B.w)), h2 = hash22(vec2(k + 71., B.w)); x -= (k + .5) * C.x; float xb = x + near * (q.y * (h.x - .5) * .014 + (h2.x - .5) * .03 + .004 * (vnoise(vec2(q.y * 7., k + B.w)) - .5)), hy = B.y + near * ((q.y > 0. ? h.y : h2.y) - .5) * .12;
                 cov = mix(bars(q.x + B.x - .5 * C.x, C.x, C.y, f.x) * seg(q.x, B.x, f.x), seg(xb, C.y, f.x), near) * seg(q.y, hy, f.y); w = mix(D.x, floor(own) / 100., near); tone = mix(D.z, fract(own), near); w += .30 * smoothstep(B.y * .55, B.y, abs(q.y)) * w * near; rim = near * max(smoothstep(C.y - .055, C.y - .02, abs(xb)), smoothstep(hy - .07, hy - .02, abs(q.y)));
-                if (C.w != 0. && near > 0.) { float old = seg(xb - C.w, C.y, f.x) * seg(q.y + .12, hy, f.y) * near, l = old * paintLeft(p + 3.3, .80, g, 0., px); alb = mix(alb, vec3(.30, .295, .28), l * .8); }
+                if (C.w != 0. && near > 0.) under = seg(xb - C.w, C.y, f.x) * seg(q.y + .12, hy, f.y) * near;
             } else if (kind == 2) cov = signStrokes(q, qx, qy, int(C.x), int(C.y));
             else if (kind == 3) {                           // cast cover: radius C.x, pattern C.y, and round it a collar of newer paving C.z wide (square when negative), tone C.w
                 float l = length(q), R = C.x, near = clamp(1.6 - px * 60., 0., 1.), col = C.z < 0. ? min(seg(q.x, -C.z, f.x), seg(q.y, -C.z, f.y)) : seg(l, C.z, px); vec3 mend = base * C.w * mix(.93, 1.07, vnoise(p * 23.)); if (C.z != 0.) { alb = mix(alb, mend, col); float e = C.z < 0. ? max(abs(q.x), abs(q.y)) + C.z : l - C.z; alb *= 1. - .45 * line(e, .014, px); }
@@ -74,9 +75,15 @@ void streetMarks(vec2 p, vec2 ex, vec2 ey, float g, vec3 gN, inout vec3 alb, ino
                 float n = C.z * (vnoise(p * 2.3 + B.w) - .5) * 2. + C.z * .5 * (vnoise(p * 9.1) - .5); vec2 e = abs(q) - B.xy + n; float o = max(e.x, e.y), in_ = clamp(.5 - o / (max(f.x, f.y) + .004), 0., 1.), tar = line(o, C.y * (.5 + vnoise(p * 6.1 + 9.)), max(f.x, f.y)) * step(.001, C.y);
                 vec3 fill = base * C.x * (1. + .14 * (vnoise(p * 31.) - .5)); base = mix(base, fill, in_); alb = mix(alb, C.w > .5 ? fill : base, in_); alb = mix(alb, vec3(.022), tar * .85); rough = mix(rough, .50, tar); H += tar * .002; continue;
             }
+            float left = 0.;
+#ifdef ONCE
+            for (int n = under > 0. ? 0 : 1; n < (cov < .002 ? 1 : 2); n++) { left = paintLeft(n < 1 ? p + 3.3 : p + B.w * .37, n < 1 ? .80 : clamp(w, 0., 1.), g, n < 1 ? 0. : rim, px); if (n < 1) alb = mix(alb, vec3(.30, .295, .28), under * left * .8); }      // paintLeft() at one place: Microsoft's compiler writes it out for each
+#else
+            if (under > 0.) alb = mix(alb, vec3(.30, .295, .28), under * paintLeft(p + 3.3, .80, g, 0., px) * .8); if (cov >= .002) left = paintLeft(p + B.w * .37, clamp(w, 0., 1.), g, rim, px);
+#endif
             if (cov < .002) continue;
             // paint: white from a dull warm grey (0) over a clean white (.6) to the greenish grey of the plastic laid last (1), yellow, green of the bicycle lanes; dulled by rubber, broken by the cracks of the asphalt under it
-            float left = paintLeft(p + B.w * .37, clamp(w, 0., 1.), g, rim, px) * (1. - iron); if (tone > 2.5) left *= mix(.45, smoothstep(.42, .60, vnoise(p * 83.) * .6 + vnoise(p * 37. + 5.) * .4), clamp(1.6 - px * 60., 0., 1.)); vec3 col = tone < .6 ? mix(vec3(.320, .310, .288), vec3(.475, .465, .455), tone / .6) : tone < 1. ? mix(vec3(.475, .465, .455), vec3(.392, .412, .362), tone * 2.5 - 1.5) : tone < 2. ? mix(vec3(.345, .188, .040), vec3(.465, .243, .028), tone - 1.) : tone < 3. ? vec3(.11, .24, .13) : vec3(.078, .100, .085);      // and last the bleached green line of a park walk
+            left *= 1. - iron; if (tone > 2.5) left *= mix(.45, smoothstep(.42, .60, vnoise(p * 83.) * .6 + vnoise(p * 37. + 5.) * .4), clamp(1.6 - px * 60., 0., 1.)); vec3 col = tone < .6 ? mix(vec3(.320, .310, .288), vec3(.475, .465, .455), tone / .6) : tone < 1. ? mix(vec3(.475, .465, .455), vec3(.392, .412, .362), tone * 2.5 - 1.5) : tone < 2. ? mix(vec3(.345, .188, .040), vec3(.465, .243, .028), tone - 1.) : tone < 3. ? vec3(.11, .24, .13) : vec3(.078, .100, .085);      // and last the bleached green line of a park walk
            
             float s = vnoise(vec2(q.x * 7., q.y * .7) + B.w) * .5 + dirt * .5; col *= mix(1.04, .74, smoothstep(.35, .80, s) * (.35 + .65 * clamp(w * 1.6, 0., 1.))); col *= .96 + .08 * vnoise(p * 57.); col *= 1. - .80 * crack;
             float l = cov * left; alb = mix(alb, col, l); rough = mix(rough, mix(.70, .47, clamp(1.1 - w * 2., 0., 1.) * step(tone, 1.99)), l); N = normalize(mix(N, gN, l * .45)); H = mix(H, .0022, l);

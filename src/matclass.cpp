@@ -85,7 +85,9 @@ std::string shareLacks(const World& w, const std::vector<uint8_t>& kind) {      
     }; Set s[2], know[2]; for (int k = 0; k < 2; k++) for (int g = 0; g < int(shares(k).size()); g++) know[k] |= shareMats(k, g); for (uint32_t i : w.st.i) s[0].set(size_t(w.st.v[i].mat)); for (size_t p = 0; p < w.protos.size() && p < kind.size(); p++) if (!(kind[p] & 3)) for (int l = 0; l < std::min(3, int(w.protos[p].nlod)); l++) for (auto& v : w.protos[p].lod[l].v) s[1].set(size_t(v.mat));
     std::string o; for (int k = 0; k < 2; k++) for (int m = 0; m < M_COUNT; m++) if (s[k][size_t(m)] && !know[k][size_t(m)]) o += std::string(k ? " things: M_" : " still: M_") + names[m]; return o;
 }
-std::string shareDefs(bool thing, int g) { static_assert(NSTILL <= 32 && NTHING <= 32, "a bit for each"); const auto& S = shares(thing); return defsOf({"", shareMats(thing, g), S[size_t(g)].cut, S[size_t(g)].swap}) + "#define SHARE\n"; }
+// Seconds that Microsoft's compiler took for each on one core of our server (tools/d3d/run.sh, tier 1): what takes longest is handed over first (handSome in render.cpp). Only the order hangs on it.
+static const int TAKES[2][18] = {{7, 9, 9, 10, 9, 15, 10, 6, 10, 11, 30, 9, 5, 10, 10, 4, 6, 5}, {5, 7, 4, 4, 6, 2, 2, 11, 10, 16, 7}}; static_assert(NSTILL == 18 && NTHING == 11, "a number for each");
+std::string shareDefs(bool thing, int g) { static_assert(NSTILL <= 32 && NTHING <= 32, "a bit for each"); const auto& S = shares(thing); return defsOf({"", shareMats(thing, g), S[size_t(g)].cut, S[size_t(g)].swap}) + "#define SHARE\n#define TAKES " + std::to_string(TAKES[thing][g]) + "\n"; }
 std::vector<uint8_t> cornerBits(const std::vector<uint64_t>& ed) {
     std::vector<uint8_t> b(ed.size()); parallelFor(int((ed.size() + 65535) / 65536), [&](int q) { for (size_t i = size_t(q) * 65536; i < std::min(ed.size(), size_t(q + 1) * 65536); i++) for (int k = 0; k < 4; k++) { const int c = int(ed[i] >> (16 * k) & 65535); b[i] |= uint8_t(c >= 32768 ? 16 << k : c && c < 15980 ? 1 << k : 0); } }); return b;      // 15980: .25 m and a little, see edgeOf in gbuffer.vert
 }

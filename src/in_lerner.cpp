@@ -25,7 +25,9 @@ const Look RUB{fin(F_RUBBER), {31, 33, 38}, 152, 0}, RUBG = RUB.args(152, 30), C
 const Look MET = look::PAINTW.tint({136, 142, 147}).args(58, 0), METD = look::PAINTW.tint({98, 103, 108}).args(55, 0), STAIN = look::STEEL.tint({188, 190, 192}), TREAD{fin(F_RUBBER), {15, 16, 18}, 12, 0}, PERFS = look::STEEL.tint({128, 131, 135}).args(13, 0), PLY{WOOD, {214, 176, 130}, 48, 1}, PLYD{WOOD, {194, 148, 102}, 48, 1}, BLK = look::PLASTIC.tint({30, 31, 34}), SLEEVE = look::PAINTW.tint({132, 82, 72}).args(35, 0), DECKU{fin(F_STAINED), {124, 154, 151}};
 const float LIGHTONLY = -.12f;                             // Frame::at of a window that gives light and is looked through, but takes nothing out of the shell (what carries its own light would turn black, see madeProto in inside.cpp)
 float lerp3(float a, float b, float x, float x0, float x1) { return mixf(a, b, clampf((x - x0) / (x1 - x0), 0, 1)); }
-float ramp(int k, float x) { return lerp3(LE[k], LW[k], x, XB, XG); }      // floors of the ramps at the back, climbing to the west
+// from the level floor of the lobby a ramp sets out in a curve of 1.4 m, as rubber is laid over a change of slope; in a sharp edge all that the floor mirrors was cut off
+const float EASE = 1.4f; float eased(float z0, float z1, float t /* metres from the level floor */, float L) { const float s = (z1 - z0) / (L - EASE / 2); return t <= 0 ? z0 : t < EASE ? z0 + s * t * t / (2 * EASE) : z0 + s * (t - EASE / 2); }
+float ramp(int k, float x) { return x <= XG ? LW[k] : eased(LE[k], LW[k], XB - x, XB - XG); }      // floors of the ramps at the back, climbing to the west
 float ztop(float x) { return 53.15f + .057f * (x + 99.3f); } float zridge(float x) { return 55.74f + .055f * (XB - x); }      // head of the glass; roof
 // ---- the steel at the glass, as it is modelled for the campus
 struct Set {
@@ -36,7 +38,7 @@ struct Set {
 };
 struct Lerner {
     Kit& k; int hall = 0, lobby = 0, cafe = 0, aud = 0, ferris = 0; explicit Lerner(Kit& q) : k(q) {}
-    static float walk(float x) { return x < -95 ? lerp3(ZF, 38.515f, x, -102.5f, -95) : lerp3(38.515f, LEV, x, -95, XB) ; }      // floor of the walk along the glass, falling to Broadway
+    static float walk(float x) { return x < -95 ? lerp3(ZF, 38.515f, x, -102.5f, -95) : eased(LEV, 38.515f, XB - x, XB + 95); }      // floor of the walk along the glass, falling to Broadway
     static float front(int r, float x) { return Set::hz(Set::fh(r), x); }      // decks at the glass, climbing to the east
     typedef std::function<float(float)> F;
     // ---- what is closed for eyes outside only (without giving light); who stands where no hull may be
@@ -47,6 +49,7 @@ struct Lerner {
     void quad(vec3 a, vec3 b, vec3 c, vec3 d, const Look& l) { const Mat m = k.use(l); k.quad(a, b, c, d, m); }
     void strip(float x0, float x1, float cell, const std::function<void(float, float)>& f) { const int n = std::max(1, int((x1 - x0) / cell + .5f)); for (int e = 0; e < n; e++) f(mixf(x0, x1, float(e) / n), mixf(x0, x1, float(e + 1) / n)); }
     void top(float x0, float x1, float y0, float y1, const F& z, const Look& l) { const int n = std::max(1, int((y1 - y0) / 2.2f + .5f)); strip(x0, x1, 2.2f, [&](float a, float b) { for (int e = 0; e < n; e++) { const float p = mixf(y0, y1, float(e) / n), q = mixf(y0, y1, float(e + 1) / n); quad({a, p, z(a)}, {b, p, z(b)}, {b, q, z(b)}, {a, q, z(a)}, l); } }); }
+    void onto(float x0, float x1, float y0, float y1, const F& z, const Look& l) { const int n = 7; top(x0, x1 - EASE, y0, y1, z, l); for (int e = 0; e < n; e++) top(x1 - EASE + EASE * e / n, x1 - EASE + EASE * (e + 1) / n, y0, y1, z, l); }      // a ramp up to the level floor at x1
     void under(float x0, float x1, float y0, float y1, const F& z, const Look& l) { const int n = std::max(1, int((y1 - y0) / 2.2f + .5f)); strip(x0, x1, 2.2f, [&](float a, float b) { for (int e = 0; e < n; e++) { const float p = mixf(y0, y1, float(e) / n), q = mixf(y0, y1, float(e + 1) / n); quad({a, q, z(a)}, {b, q, z(b)}, {b, p, z(b)}, {a, p, z(a)}, l); } }); }
     void northFace(float x0, float x1, float y, const F& lo, const F& hi, const Look& l) { strip(x0, x1, 2.2f, [&](float a, float b) { quad({b, y, lo(b)}, {a, y, lo(a)}, {a, y, hi(a)}, {b, y, hi(b)}, l); }); }
     void southFace(float x0, float x1, float y, const F& lo, const F& hi, const Look& l) { strip(x0, x1, 2.2f, [&](float a, float b) { quad({a, y, lo(a)}, {b, y, lo(b)}, {b, y, hi(b)}, {a, y, hi(a)}, l); }); }
