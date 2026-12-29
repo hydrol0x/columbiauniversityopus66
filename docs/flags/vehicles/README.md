@@ -1,0 +1,15 @@
+# Vehicles: cabs one can see into, bodies with edges
+
+Left today, right with `car.patch` (shaders/car.glsl only). Not built in yet. Names under the pictures: d day, w wet, n night, the number is the distance in metres.
+
+- `vans.jpg`, `buses.jpg`: 3 m. `8m.jpg`: 8 m, of a state shortly before the last one (vans and trucks differ from it only in what is seen through the far side windows).
+- Drawn natively at 960 x 640 without the pictures of windows in mirrored fronts. Not looked at in a browser, cost not measured.
+
+What the patch does:
+
+1. The cabin behind the panes got a tenth of the daylight and by night nothing. It now gets the light of the street, less towards the back, by night that of the lamps; where somebody drives, the instruments shine faintly.
+2. The wall behind the seats of vans and trucks had no colour set at all. It has one now, ribbed.
+3. Through the far windows one sees road, fronts and sky by the direction of the look, instead of nearly nothing. In a lit bus this street no longer shines with the lamps of the bus.
+4. Vans and box trucks: panels pressed into doors and flanks, a black strip along them, bumpers of black plastic. Where exactly the panels lie is a guess, after vans of this kind in general.
+
+Weak still: the coach by night (the ceiling somewhat too light), the bright far windows of the school bus by day. The cars that are modelled whole (carglass.frag) are not touched.
