@@ -6,7 +6,7 @@
 #else
 #define OUT extern "C" __attribute__((visibility("default")))
 #endif
-static Person* P = nullptr; static Thing hair_, beard_, glasses_; static Bytes colr, fold_; static Vec<float> keptF; static Vec<double> keptD; static Vec<u8> keptB;
+extern Thing front_; static Person* P = nullptr; static Thing hair_, beard_, glasses_; static Bytes colr, fold_; static Vec<float> keptF; static Vec<double> keptD; static Vec<u8> keptB;
 // the model, unpacked, and the three pictures of the mean skin: colour as RGB, pores as grey, folds as RGB, each 1024 x 1024
 OUT int own_set() { return SET; }
 OUT int own_load(const u8* model, int size, const u8* skin, const u8* pore, const u8* folds) {
@@ -43,7 +43,7 @@ static struct Kept {
 } skin_;
 OUT int own_step(int k) {      // one after the other; 0 when there is none left
     Person& s = *P; switch (k) {
-    case 0: skin_ = Kept(); s.smile = s.wish < 0 ? smiles(s) : s.wish; jawToEdge(s); solveShape(s); return 1; case 1: placeShape(s); if (s.smile) mouthEven(s, s.V); findSkull(s); fitEars(s); return 1; case 2: if (!s.aside && skin_.same(s)) { skin_.give(s); return 1; } colour(s); if (s.aside) return 1; beardEdge(s); skin_.take(s); return 1; case 3: { bool on = s.smile; s.smile = false; atRest(s, smiles(s) ? .42 : .65); Vec<int16_t> rest = s.move; if (on) s.smile = true, atRest(s); lidsOf(s, rest); teethLight(s); return 1; } case 4: s.fell = hairAsSeen(s, hair_); return 1; case 5: makeBeard(s, beard_); return 1; case 6: makeGlasses(s, glasses_); return 1; case 7: finish(s, colr, fold_); return 1; } return 0;
+    case 0: skin_ = Kept(); s.smile = s.wish < 0 ? smiles(s) : s.wish; jawToEdge(s); solveShape(s); return 1; case 1: placeShape(s); if (s.smile) mouthEven(s, s.V); findSkull(s); fitEars(s); return 1; case 2: if (!s.aside && skin_.same(s)) { skin_.give(s); return 1; } colour(s); if (s.aside) return 1; beardEdge(s); skin_.take(s); return 1; case 3: { bool on = s.smile; s.smile = false; atRest(s, smiles(s) ? .42 : .65); Vec<int16_t> rest = s.move; if (on) s.smile = true, atRest(s); lidsOf(s, rest); teethLight(s); return 1; } case 4: s.fell = hairAsSeen(s, hair_); return 1; case 5: makeBeard(s, beard_); if (!beard_.on && front_.on) beard_ = front_; return 1; case 6: makeGlasses(s, glasses_); return 1; case 7: finish(s, colr, fold_); return 1; } return 0;
 }
 static int size_ = 0; OUT int own_size() { return size_; }      // of what own_get gave last, in bytes
 template<class T> static const void* give(const Vec<T>& v) { size_ = (int)(v.size() * sizeof(T)); return v.data(); }
