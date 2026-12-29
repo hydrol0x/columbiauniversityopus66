@@ -17,6 +17,7 @@ struct Nav {
     int nearest(vec3 p, float r) const;      // node
     bool way(int a, int b, std::vector<vec3>& out, float lawn, uint32_t seed) const;      // from node to node; lawn: how much longer a way over grass feels; seed: everybody finds other ways a little shorter
     bool load(const std::string& file); bool save(const std::string& file) const; void index(); bool barred = false; static const World* world /* whose beds load() closes, set before anybody reads the map: who has no passers-by must find the same ways for the characters of those who are gone (stroll.cpp) as who has them */; void bar(const std::vector<SurfTri>& beds);      // nobody walks there: the beds, which maps made before 27 December 2026 took for paving
+    struct Firm { const char* name; float r; }; static const std::vector<Firm>& firm();      // things that became solid after the map was made, and how far they reach from their middle: Player::build makes them solid, load() bars the squares round them
     std::vector<std::vector<int>> cells;      // nodes by squares of 16 m
 };
 void navBake(World& w, const Player& me, Nav& n);
