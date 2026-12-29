@@ -13,9 +13,9 @@
 | Side A's clothes and hands (47f3daaab); who sits at a table; a guard for lists of pictures | 42c7b76e2, 12e2b8440, 1fa856260 | Look | joined by the voice session: three lines met in the four files, both sides kept | in the browser, by day and night, somebody sitting 2 m away | no: goes with the voice line |
 | Logged-out walkers reach their stops in time; necklines at Standard | claude/interact-1 6349b0b89 | Mends two faults. Pages with and without it show logged-out characters at different places: everybody has to get it at once | none | in the browser | with the page for all |
 | The grid behind walkers; tests on a real OpenGL | d377a1009, 4dcc1f651, 0e09c03e8, fc1c9786c | No grid behind who walks past; edges of standing people move 1.3 % more (maker) | none; Microsoft's compiler and leaves before the sky are through (maker) | in the browser together | yes, engine and shaders |
-| **For the next number:** pace | 89dc234fe, 5016fa0f8, c3c1f3a9d, 4ee6128cf | came after the contents were fixed (28 December, 19:27 UTC) | | | |
-| **For the next number:** pads and laptops on tables | c182ffa56 | the same | | | |
-| **For the next number:** check v 3, first corner; light on Windows; loading's engine half; pools | waiting | | | | |
+| Pace; form 3 of the device test | 00d160eed (small 3, live since 02:02 on 29 December) | Steps between the pictures on quick screens | none | see below | it is live |
+| Pads and laptops on tables; pools; light on Windows; grain sheets | c182ffa56, 66aa856d5, d6bcec9a3, 26df3fdd7 | came with the last merge | see "The last merge" | see below | see there |
+| **For the next number:** first corner; the chairs of Butler and Kent; people lit by their room | | | | | |
 
 "Could go alone" is judged from the files each part changes, not tried.
 
@@ -31,14 +31,60 @@ In this order: `claude/interact-1-next` c0a6898bb (the new world, heads b7526e2f
 - Grain sheets from the first moment and pictures unpacked ahead: c8b9b5630 (loading session, `web/loader.js` alone, joined with the heads' files in parts, without the six helpers 708ef02d5). By its maker, new world, Standard, 50 Mbit, the same logic: first visit 26.1 s, second 17.6, against 70.6 and 25.7.
 - Last pass: GL at two places, a player indoors by day in Lerner (light on people, checked by its maker in Butler only), draws at three tiers and `--multi`, two visitors with a photo, ui, seated, late; rain beginning in the browser by day and by night; the light's 45 views to the byte and Microsoft's compiler once more (both the light's session).
 
-## After the last merge
+## After the last merge (29 December)
 
-- 2a4555255 (loading, 21e99b086): messages get their turn between two long pictures. ui 474/0, loader 32/0, line 14/0, short 52/0.
-- 0739820ee (loading, 6a43425f9): the door; `src/main.cpp` one place, `web/loader.js`, `web/index.html`. loader 32/0, line 14/0, short 52/0; not yet built.
-- Blocks: the world cooked with this engine and with c0a6898bb: 13965 of 13971 files the same; tiers 0, 1 and 2 all the same. So this page goes over the blocks of c0a6898bb, as one set from one cook.
-- Microsoft's compiler on aa2527e5d (the light's session): Standard 109 programs, none refused, 365 s (ed2abea95: 410); High 109, none, 601 s (626).
-- Rain beginning by day in the browser: good, no GL error.
-- **Found:** from the gate one looks through Butler until the pieces of its front have come: from the first picture to the 50th or so (`docs/img/butler_front_series.jpg`, a picture every 7 or so). With the loading session.
+| Commit | What | Why |
+|---|---|---|
+| 2a4555255 | Messages get their turn between two long pictures (loading, 21e99b086) | one visitor in three was unseen for minutes on a slow card |
+| 0739820ee | The door asks for its own pieces first (loading, 6a43425f9) | a first visit took 54 s where live takes 31 |
+| 61275a30b | The day is set before the first pieces are asked for (cccfe98f8) | the door waited in December for the leaves of summer. Clash in one line of `src/main.cpp`, both kept |
+| b33ba503c | Each block remembers by itself where its big map stopped (`src/cook.*`) | found by the pool walk: the maps of rain and ground went on in each other's picture when it was wet on entering |
+| 5d53344a0 | At the door everything is there that shows from it, on all sides (loading, 0d4af8f17) | one looked through Butler for the first 50 pictures (`docs/img/butler_front_series.jpg`) |
+| 71088de0a | **Out again:** people lit by the room they are in (49c3a3b13) | men stood too dark in Butler's lobby; for the fourth |
+| 95ca9c01f, 00d160eed, a4b053db5 | Small 3, which is live, and a merge that records it, with this branch's own `main.cpp`, `render.h`, `loader.js` | else the third would have taken it away again |
+| 3733f831e | No new program in every picture | `clear()` in `src/inside.cpp` made one each time a house's rooms were shown and never gave it back. It came from this session's own room commit cc5894412 |
+
+**The third update is 3733f831e.** It goes over the blocks of c0a6898bb, as one set from one cook: tiers 0, 1 and 2 cooked here are the same to the byte (13965 of 13971 files; the others are four notes on the cook, one point of `thing_v408.blk` in tier 3, and `seen.blk`, which was not made here), with the lists of the first picture from `docs/world/gate_034e6f758`.
+
+## What was tested, and on which commit
+
+Everything in a browser without a graphics card unless it says otherwise.
+
+| Test | Commit | Result |
+|---|---|---|
+| ONLINETEST, USETEST, GESTURETEST (native) | a4b053db5 | pass |
+| --holdtest (native) | 3733f831e | pass |
+| `ui.mjs`, `check.mjs`, `loader.mjs`, `line.mjs`, `short.mjs` | web/ of 3733f831e | 474, 71, 32, 14, 52 good, 0 bad |
+| `two.mjs`, a photo, tiers 1 and 1; `--doors` | a4b053db5 | 18 and 6 good, 0 bad |
+| Server | a4b053db5 | 120 of 120 on a quiet machine; the first of `abuse.test.mjs` fails beside other work, it waits by the clock |
+| `grow.mjs`, new | 3733f831e | nothing left over; on a4b053db5 one program a picture |
+| `wet.mjs`, new: evening, noon, slow line | 61f1b7678 | good; on 2a4555255 `rainmap.blk is damaged` |
+| Butler's front from the first picture | 61f1b7678 | whole from the first look on |
+| `late.mjs` | 2a4555255 | good |
+| Rain beginning, by day and at night | 2a4555255 | good, no GL error |
+| Microsoft's compiler (the light's session) | aa2527e5d | Standard 109 programs, none refused, 365 s (ed2abea95: 410); High 109, none, 601 s (626) |
+| 45 views with and without light on Windows (the light's session) | aa2527e5d | the same to the byte |
+| The page's own work a picture, against live (the coordinating session) | a4b053db5 | College Walk 17.4 ms (live 18.7), Low Plaza walking 13.6 (15.1), standing 13.0 (15.0) |
+| GL errors, and the pictures looked at: College Walk, Broadway, Revson, Avery | 3733f831e | Standard by day and at night, telephone tier by day: 0 at all four. High: College Walk alone, by day and at night: 0 |
+| South Lawn at noon, 27 December and July | 3733f831e | 0 errors, brown and green |
+| South Lawn, 27 December, broken clouds, overcast, after rain, by hand | 3733f831e | not green: red to green 1.12, 1.02, 1.09 |
+| "Clear" by hand and back, twelve times | 3733f831e | right each time, but at one hour of one night: the clock stood still in this walk |
+| `draws.mjs`: is every drawing taken? | 3733f831e | Standard, Standard `--multi`, High, telephone: all, at five places |
+| `seated.mjs`: the bench on College Walk, a table in Butler 209, by day and at night | 3733f831e | good; by day in the room much brighter than chair and table, as on live |
+| Lerner by day, hall and lobby | 3733f831e | no GL error, lit like the room |
+| The shared pool at 19:30 on Low Plaza | 71088de0a | one of two views, no error; the second was broken off for want of memory |
+
+## Not tested
+
+A real graphics card; a real Windows PC; a Mac; Safari; a telephone or tablet in the hand. Pictures a second on any of them. High at Broadway, Revson and Avery (`draws.mjs` was there, the look was not). "Clear" chosen in the middle of a change of weather or by day. People indoors other than in Butler 209 and Lerner. Whole pictures a second against live: the page's own work alone was compared. The new blocks of 9c7decdac (the floors behind the doors of the Law School, Uris, Earl Hall and others): the coordinating session makes the short round with this engine on them.
+
+## Known, and left for the fourth
+
+- In Butler and Kent three in four of the chairs with things before them seat one wrongly, on the back or the table top; E gets one up again. Live has the same rule for walls.
+- The letters are made a second time when they are first drawn: 1.9 s, once, soon after entering (the light's session, on the Direct3D path).
+- People in rooms by day are lit as on the live page: brighter than their chairs.
+- One fingertip through the trousers of body 5, hands in pockets.
+- A white rim round branches for about a second when the sky changes quickly.
 
 ## Clashes with `claude/interact-1-next` (tried by the light's session at 034e6f758)
 
