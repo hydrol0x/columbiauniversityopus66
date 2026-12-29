@@ -61,11 +61,11 @@ struct Spill { vec3 at, way, power; /* radiance times area, in the units of the 
 int bakeOne(const std::string& name, const std::string& dir);      // --insidelight NAME: traces the light and writes plan and pack
 int shadeAll(const Bvh& campus, const std::string& dir, const std::string& only);      // --insideshade NAME or all: which part of the sun comes past the campus to the windows of each room, written into the plans
 int sizes();      // --insidelight sizes: how large every pack is, whole and as a telephone reads it
-bool prepare(World& w, const std::string& name);      // --inside NAME VIEWS DIR: the interior alone on a bare plain, without the campus; traced roughly unless its pack is newer than its source (RAYS=fine: as for the pack)
+bool drawing(World& w, const std::string& name); bool prepare(World& w, const std::string& name);      // --inside NAME VIEWS DIR: the interior alone on a bare plain, without the campus; traced roughly unless its pack is newer than its source (RAYS=fine: as for the pack)
 // ---- the pack
 struct GVtx { int16_t p[3]; uint8_t mat, a0; int16_t n[2], uv[2]; uint8_t c[3], a1; uint16_t dayL; uint8_t dayC[2]; uint16_t lampL; uint8_t lampC[2]; uint8_t sun[SUNP]; uint8_t ao, a2; }; static_assert(sizeof(GVtx) == 36, "interior vertex");
 struct Part { int room = 0; vec3 org; float unit = 0; std::vector<GVtx> v; std::vector<uint32_t> i; std::vector<uint32_t> pid; std::vector<std::array<uint32_t, 2>> par; };      // fixed things of a room, light in every corner; pid, par: while it is being divided (inside_pack.cpp)
-struct Thing { std::string name; float reach[3] = {9, 25, 1e9f}; float R = 1; float unit = 0; std::vector<GVtx> v; std::vector<uint32_t> i; uint32_t first[3] = {}, count[3] = {}; int nlod = 1; };
+struct Thing { std::string name; float reach[3] = {9, 25, 1e9f}; float R = 1; float unit = 0; std::vector<GVtx> v; std::vector<uint32_t> i; uint32_t first[3] = {}, count[3] = {}; int nlod = 1; bool moves = false; /* a part of a train (train.h): told by its name, not written */ };
 struct Put { int thing = 0, room = 0; vec3 p; float yaw = 0, scale = 1; uint8_t c[4] = {255, 255, 255, 0}; uint32_t day[12] = {}, lamp[12] = {}; uint8_t sun[SUNP] = {}; };      // light on six sides, at two heights
 constexpr int ENV = 64, ENVL = 5; constexpr int envSize() { int n = 0; for (int l = 0; l < ENVL; l++) n += (ENV >> l) * (ENV >> l); return n; }
 struct Mirror { Box box; vec3 at; float sunPart = 0 /* the sun's bounce as a share of the daylight, by place */; float sun[SUNP] = {}; float mean[2] = {1, 1}; std::vector<uint32_t> day, lamp; };      // what a room looks like from its middle, blurred level by level, octahedral

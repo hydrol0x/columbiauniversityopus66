@@ -1,0 +1,12 @@
+# Walks in the station (--insidewalk subway): east is the uptown side
+# from the south-eastern stair through a turnstile and down the first flight to the uptown platform
+route lobby_to_uptown -123.85 -77.6 36.79 -131.2 -99.8 33.70 90:4.6 180:11.21 -90:10 0:3.86 -90:16.8
+route west_lobby_to_downtown -158.4 -77.6 36.79 -152.8 -95.2 33.70 90:4.6 0:9.46 -90:10 180:3.86 -90:12.2
+route platform_north -133.0 -100 33.70 -133.0 -150 33.70 -90:50
+route up_first_stair -131.2 -96 33.70 -131.2 -84 36.79 90:12
+route up_second_stair -131.2 -85.5 33.70 -131.2 -75 36.79 90:10.5
+route west_first_stair -152.8 -95 33.70 -152.8 -84 36.79 90:11
+route west_second_stair -152.8 -85.5 33.70 -152.8 -75 36.79 90:10.5
+route exit115 -134.5 -166.4 33.70 -123.85 -160.1 35.10 0:3.4 -90:.9 0:7.25 90:7.2
+route north_lobby -123.85 -73 36.79 -123.85 -69.6 37.08 90:3.4
+route north_lobby_west -158.4 -73 36.79 -158.4 -69.6 37.08 90:3.4

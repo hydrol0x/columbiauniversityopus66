@@ -319,6 +319,16 @@ Behind the oak door in Butler's circulation hall the stacks go on for ever. `src
 
 **Tests.** `--inside stacks tests/inside_stacks.txt OUT`, `--insidewalk stacks tests/inside_stacks_walk.txt`. `STACKAT=3,-2` begins in another repeat. `STACKNOWRAP=1` never puts the walker back: a `--film` with and without it has to give the same pictures (as far as the rim reaches, 2.6 m east and 4 m north).
 
+## The subway station
+
+116th Street-Columbia University on the 1 (`src/in_subway.cpp`, 28 December 2026), under Broadway from 114th to 118th Street: two platforms with three tracks between them, a mezzanine with turnstiles that joins both pavements, four stairs from the street at 116th and a long way out at 115th. Shapes and measures after photographs, the landmarks report and the survey drawings; mosaics, frieze and advertisements are drawings of our own.
+
+- **Gates.** The stairs and their walls belong to the street (`subwayHoles` in `src/world.cpp`, models from `tools/blender/street_nyc.py`); the room begins at the foot of each. Its gates have no leaves (kind `d`, leaves 0, glass .25): such an opening always counts as open, from however far one looks (`ajar`, `heard` in `src/inside.cpp`).
+- **The shaft of a stair** gets a little light of the station (`STAIRLIGHT` in `shaders/gbuffer.frag`, only for copies placed with `ex[0]` 116), for the wide probes outdoors know nothing of a hole two metres broad.
+- **The train** (`src/train.*`): ten cars a side, built with the room as things named `lampcar_...`; what is named so throws no baked shade, moves by the clock in `train::now`, and is left out while it is away. Every 105 seconds on each track: it brakes in, stands 17 seconds, opens its doors on the side of the platform and goes. Its inside shines by itself. `TRAINAT=seconds` starts the clock elsewhere (20: the uptown train stands with open doors), `NOTRAIN=1` leaves it out of the bake. One cannot get in: a fence for walkers runs along the edge. Its sound keeps to it (`src/sound_world.cpp`).
+- **Tests:** `--insidewalk subway tests/inside_subway_walk.txt` (ten ways, five seconds), `tests/inside_subway.txt` (rooms), `tests/inside_subway_world.txt` (from the street), seven routes `subway_...` in `tests/walks.txt`.
+- **`--insideplain NAME LIST DIR`** draws a room straight from its source, flat and in a second or two, without a bake or a graphics card: use it until the shapes are right, and only then bake.
+
 ## In the online game
 
 A cooked world (`src/cook.cpp`, docs/ONLINE.md) has no meshes to look at, so `inside::ark` writes down what `inside::open` found out from them: the plans, which triangles of the sheet of clear glass are panes in doors, and the panes of windows that show the true room. It takes the place of `inside::open`; the pieces cut out of the shells (`in_NAME_plug`, `_dark`, `_leaf0a` ...) are models like others, and their copies stay in the first block, for doors have to swing. The packs are the set `inside` of `world.json`; the engine asks for one with `needInside`, web/loader.js brings it and hands it to `on_inside`. A browser holds one building at a time. Tier 0 leaves out four rounds of light, tier 1 two (`gLighter`), tier 2 none.

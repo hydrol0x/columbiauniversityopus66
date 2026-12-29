@@ -1,4 +1,5 @@
 // The file of an interior (inside.h): written by the bake, read bit by bit while one walks up to the door.
+#include "train.h"
 #include "inside.h"
 #include "inside_mats.h"
 #include "render.h"
@@ -94,7 +95,7 @@ bool Unpack::step() {
     if (stage == 30) { Part& a = p.part[size_t(k)]; if (!stream(late) || (less ? late.size() < (a.v.size() - how.v) * LREC : late.size() != (a.v.size() - how.v) * LREC)) { bad = true; return false; } next = how.v; stage = 31; return true; }
     if (stage == 31) { Part& a = p.part[size_t(k)]; LightRec l; const size_t end = std::min(a.v.size(), next + LIT); for (size_t j = next; j < end; j++) { memcpy(&l, &late[(j - how.v) * LREC], LREC); l.dl = zag(l.dl); l.ll = zag(l.ll); const auto& q = a.par[j - how.v]; setLight(a.v[j], sum(l, between(lightRec(a.v[q[0]]), lightRec(a.v[q[1]])), 1)); }
         next = end; if (next < a.v.size()) return true; std::vector<uint8_t>().swap(late); std::vector<uint32_t>().swap(a.pid); std::vector<std::array<uint32_t, 2>>().swap(a.par); k++; stage = 1; return true; }
-    if (stage == 4) { if (k >= int(p.thing.size())) { stage = 5; return true; } Thing& t = p.thing[size_t(k++)]; uint8_t n; take(&n, 1); t.name.resize(n); take(t.name.data(), n); take(t.reach, 12); take(&t.R, 4); take(&t.unit, 4); take(&t.nlod, 4); take(t.first, 12); take(t.count, 12); Corners cs; if (!stream(cs.a) || !stream(cs.b) || cs.a.size() / 14 != cs.b.size() / 8) { bad = true; return false; } sumWords(cs.a, 7); t.v.resize(cs.b.size() / 8); for (size_t j = 0; j < t.v.size(); j++) ofRec(cs.at(j), t.v[j]); if (!stream(b)) return false; sumIndex(b, t.i); for (uint32_t q : t.i) if (q >= t.v.size()) { bad = true; return false; } 
+    if (stage == 4) { if (k >= int(p.thing.size())) { stage = 5; return true; } Thing& t = p.thing[size_t(k++)]; uint8_t n; take(&n, 1); t.name.resize(n); take(t.name.data(), n); t.moves = train::part(t.name); take(t.reach, 12); take(&t.R, 4); take(&t.unit, 4); take(&t.nlod, 4); take(t.first, 12); take(t.count, 12); Corners cs; if (!stream(cs.a) || !stream(cs.b) || cs.a.size() / 14 != cs.b.size() / 8) { bad = true; return false; } sumWords(cs.a, 7); t.v.resize(cs.b.size() / 8); for (size_t j = 0; j < t.v.size(); j++) ofRec(cs.at(j), t.v[j]); if (!stream(b)) return false; sumIndex(b, t.i); for (uint32_t q : t.i) if (q >= t.v.size()) { bad = true; return false; } 
         if (t.nlod > 1) {      // the shade of the parts of a thing on each other was traced against its finest version: corners of the plainer ones lie a little within it and came out black, painted flowers and marble curls alike
             std::vector<uint8_t> fine(t.v.size(), 0); for (uint32_t q = 0; q < t.count[0]; q++) fine[t.i[t.first[0] + q]] = 1; for (size_t q = 0; q < t.v.size(); q++) if (!fine[q]) t.v[q].ao = std::max<uint8_t>(t.v[q].ao, 130); }
         return true; }

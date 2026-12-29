@@ -302,3 +302,4 @@ IN PROGRESS: Claude (main session), 25 December, branches panes60, ground-dec25,
 - Barnard's forecourt: DONE 28 December (side A): garden, court, steps, ramp and arcade of Sulzberger Hall (`src/b_barnard.cpp`, `src/b_southquad.cpp`). Left: the sign at (-172.7, 4.5) and the lamp at (-173.8, 6.4), two blue bins at (-178, 10.4), manhole lids.
 - Miller Theatre: the lettering of its sign is thinner and brighter in the film, a run of rust stands above the arch.
 - Butler's east door (tour 1594 to 1682): the black modular ramp stood there in the winter of 2021 only, the film of September shows the steps free, so it is not built. Left to look at: the doorway lit warm from inside at dusk.
+- Umbrellas in low sun: the edge of their shade on the ground is still slightly toothed, fainter than before.
