@@ -26,7 +26,7 @@ namespace chapel { inline bool within(vec3) { return false; } }
 #include <sstream>
 namespace {
 constexpr float FULL = 86, SHOT = -20, LOOP = -26;      // the levels to which tools/cook_sound.py brings every sound
-float hush = 1; float row[SND_ROWS] = {.7f, .3f, .7f, .7f, .7f, .7f, 0}; float vol(int r) { return row[r] * row[r] / .49f; }
+float hush = 1; float row[SND_ROWS] = {.7f, SND_FEET, .7f, .7f, .7f, .7f, 0}; float vol(int r) { return row[r] * row[r] / .49f; }
 float gainOf(float db) { return std::pow(10.f, db / 20); }
 float lg(float x) { return 10 * std::log10(std::max(x, 1e-6f)); }
 float fall(float hour, float a, float b, float soft = .5f) { const float h = hour < a - 12 ? hour + 24 : hour; return smoothstep(a - soft, a + soft, h) * (1 - smoothstep(b - soft, b + soft, h)); }      // 1 between two hours
@@ -405,9 +405,9 @@ void soundRotors(float turns, float push) {
 }
 void soundLoop(const char* clip, float level, float rate, float cut) {
     static std::map<std::string, int> ticket; if (!S.started) return; Mixer& m = mixer(); int& t = ticket.emplace(clip, -1).first->second; if (level <= 0) { if (t >= 0) m.stop(t, .08f), t = -1; return; }
-    Ears e; e.gl = e.gr = level * soundGet(SND_STEPS) / .3f; e.rate = clampf(rate, .1f, 3); e.cl = e.cr = cut; e.send = .15f; if (t >= 0 && m.busy(t)) { m.set(t, e); return; } const auto& c = m.bank.of(clip); if (!c.empty()) t = m.play(c[0], e, .05f, 0, true);
+    Ears e; e.gl = e.gr = level * soundGet(SND_STEPS) / SND_FEET; e.rate = clampf(rate, .1f, 3); e.cl = e.cr = cut; e.send = .15f; if (t >= 0 && m.busy(t)) { m.set(t, e); return; } const auto& c = m.bank.of(clip); if (!c.empty()) t = m.play(c[0], e, .05f, 0, true);
 }
-void soundHit(const char* clip, float level, float rate) { if (!S.started) return; Ears e; e.gl = e.gr = level * soundGet(SND_STEPS) / .3f; e.rate = rate; e.send = .25f; const auto& c = mixer().bank.of(clip); if (!c.empty()) mixer().play(c[0], e, 0, 0, true); }
+void soundHit(const char* clip, float level, float rate) { if (!S.started) return; Ears e; e.gl = e.gr = level * soundGet(SND_STEPS) / SND_FEET; e.rate = rate; e.send = .25f; const auto& c = mixer().bank.of(clip); if (!c.empty()) mixer().play(c[0], e, 0, 0, true); }
 float birdVoice(int id) { return S.voiceOf(id); }
 void soundHush(float l) { hush = clampf(l, 0, 1); }
 void soundStop() { if (!S.started) return; S.quit = true; if (S.loader.joinable()) S.loader.join(); deviceClose(); S.started = false; }

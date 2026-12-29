@@ -290,3 +290,7 @@ summer at:0628-1800:fair 0 -42 7 -90 -5 60
 | tier 1 | 169.9 to 171.8 | 172.2 | 175.9 |
 
 `tools/web_bundle.py` packs what is waited for once more and tighter, without loss; with `pip install zopfli` one or two percent tighter still (the numbers above), which takes some minutes the first time.
+
+## Who a passer-by is
+
+Page and engine work out by themselves which of the seven bodies a passer-by or a player without a look of their own has: `personOf(number)` in `src/wardrobe.cpp`. Everybody has to come to the same answer, for nothing about it is sent. Since the ages were set anew (75 of 100 young, 17 in the middle of life, 8 old) an older page answers otherwise: as long as pages of both kinds are open together, two players see two different people in the same passer-by. So a change there goes online with a number that every page gets within minutes, and never by itself in one of the two.

@@ -41,6 +41,8 @@ void Plants::look(Renderer& r, const Camera& c) {      // how wide a pixel is a 
     L.bias = c.fov / 62; const float wide = 2 * std::tan(c.fov * PI / 360) / float(std::max(1, r.hh)); for (int s = 0; s < 3; s++) L.from[s] = on() && !r.idPass ? std::max(40.f, PIXEL[s] / wide) : 1e9f;
 }
 float Plants::from(uint32_t k) { return on() && k < L.of.size() && L.of[k] >= 0 ? L.from[L.model[size_t(L.of[k])].from] * L.bias : 1e9f; }
+// their finest twigs over the lit picture, from the list that draw() has made for this picture
+void Plants::veil(Renderer& r, const Camera& c) { if (!on() || L.from[0] > 1e8f || L.list.pick.empty()) return; r.pg.swap(L.pg); Slabs* const was = r.meshes; r.meshes = L.slabs.get(); r.sortTwigs(L.list, c); r.drawVeil(L.list, c); r.meshes = was; r.pg.swap(L.pg); }
 void Plants::draw(Renderer& r, const vec4 pl[6], const Camera& c) {
     if (!on() || L.from[0] > 1e8f) return; const bool ask = Sight::known(); auto& W = *r.world; auto& out = L.list.pick; out.clear();
     for (uint32_t k : L.mine) {

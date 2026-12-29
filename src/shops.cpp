@@ -11,6 +11,7 @@
 #include "kit_p1_front.h"
 #include "kit_p1_inside.h"
 #include "kit_p1_whole.h"
+void fireWalls(World& w);      // area_firepipes.cpp
 namespace {
 const Tint IRON{44, 46, 48}, BLACK{34, 35, 38}, ALU{186, 188, 190}, BRONZE{66, 56, 48}, WHITE{224, 224, 219}, CREAM{226, 216, 194};
 enum { BLADE = 1, BOARD = 2, HATCH = 4, LAMPS = 8, PAPER = 16, GATE = 32, RECESS = 64, SHUT = 128, STRIP = 256, BARE = 512 /* glass up to the lintel, no sign */, STONE = 1024 /* bulkhead and posts of polished granite */ };
@@ -144,7 +145,8 @@ int clearStrip(World& w, int bin, const Face& F, float& ia, float& ie, float D, 
 }
 struct ShutAt { vec2 o, d; float L; }; std::vector<ShutAt> gShut;
 void clearFronts(World& w) {      // after the street has its lamps, posts and pipes: a fire connection sits on the pier, not in the slats of a shutter; the posts of a canopy step back towards the house where a lamp, a tree or a hydrant stands
-    int a = 0, b = 0; if (const int id = w.proto("cl_siamese"); id >= 0) for (Inst& i : w.inst[size_t(id)]) for (auto& s : gShut) { const vec2 q{i.p.x - s.o.x, i.p.y - s.o.y}; const float u = dot(q, s.d), v = -q.x * s.d.y + q.y * s.d.x; if (u < -.12f || u > s.L + .12f || std::fabs(v) > .5f) continue; const float to = u < s.L / 2 ? -.24f : s.L + .24f; i.p.x += s.d.x * (to - u); i.p.y += s.d.y * (to - u); a++; break; }
+    int a = 0, b = 0; for (const char* fc : {"cl_siamese", "cl_siamese_s"}) if (const int id = w.proto(fc); id >= 0) for (Inst& i : w.inst[size_t(id)]) for (auto& s : gShut) { const vec2 q{i.p.x - s.o.x, i.p.y - s.o.y}; const float u = dot(q, s.d), v = -q.x * s.d.y + q.y * s.d.x; if (u < -.12f || u > s.L + .12f || std::fabs(v) > .5f) continue; const float to = u < s.L / 2 ? -.24f : s.L + .24f; i.p.x += s.d.x * (to - u); i.p.y += s.d.y * (to - u); a++; break; }
+    fireWalls(w);
     std::vector<vec3> in; for (auto& t : w.trees) in.push_back({t.p.x, t.p.y, .45f}); for (size_t k = 0; k < w.protos.size(); k++) { const std::string& n = w.protos[k].name; float r = 0; for (const char* q : {"nyc_lamp", "nyc_signal", "street_pole", "hydrant", "mailbox", "muni_meter", "stop_", "parking_", "planter_tree_pit", "ped_", "cl_bike", "bike"}) if (n.rfind(q, 0) == 0) r = q[0] == 'p' && q[1] == 'l' ? .85f : .42f; if (r > 0) for (auto& i : w.inst[k]) in.push_back({i.p.x, i.p.y, r}); }
     if (const int id = w.proto("p1_cpost"); id >= 0) for (Inst& i : w.inst[size_t(id)]) { const vec2 back{-std::sin(i.yaw), std::cos(i.yaw)}; vec2 p{i.p.x, i.p.y}; auto free = [&](vec2 q) { for (auto& o : in) if (length(vec2{o.x, o.y} - q) < o.z + .10f) return false; return true; }; if (free(p)) continue; for (int k = 1; k < 9; k++) if (const vec2 q = p + back * (.25f * k); free(q)) { const float z = i.p.z, g = w.groundZ(q.x, q.y); i.scale *= (z + 2.82f * i.scale - g) / (2.82f * i.scale); i.p = {q.x, q.y, g}; b++; break; } }
     fprintf(stderr, "shops: %d fire connections moved out of shutters, %d posts of canopies out of the way\n", a, b);

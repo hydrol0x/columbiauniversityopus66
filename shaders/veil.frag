@@ -1,0 +1,17 @@
+// The haze of a bare crown: twigs thinner than a pixel. The surface buffers can only say yes or no to a pixel, so such twigs fell apart into black dots and gaps; here they are laid over the lit picture, each pixel covered by the share
+// of it that the twig takes. gbuffer.frag leaves out as much as this adds (twigVeil in twig.glsl). In the film a crown hides .53 to .61 of the sky from 10 to 100 m, an even grey veil that follows the boughs.
+in vec3 vP; in vec3 vN; in vec2 vUV; in vec4 vC; flat in int vMat; in vec4 vE; in vec3 vL; flat in vec4 vI; flat in vec4 vIC;
+layout(location = 0) out vec4 o; uniform sampler2DArray uLeaf; uniform float uVeil; uniform vec2 uSoft; uniform float uFine;      // uFine: .5 where this is drawn with half the lines
+
+#include "twig.glsl"
+// The sheet holds the shoots down to some two millimetres; the last ones between them are missing, on some kinds of tree more than on others (row in seasons.cpp): planes, elms and oaks most, none on hornbeams, which are dense as they are
+float MORE(int k) { return k == 1 || k == 2 ? 1.2 : k == 3 || k == 4 || k == 12 ? 1. : k == 6 || k == 7 || k == 11 ? 1. : k == 25 || k == 26 || k > 31 ? 0. : k == 18 ? .8 : .7; }
+// they are drawn as the sheet once more, three times as fine
+float grain(float px) { vec2 tile = floor(vUV * 2.) * .5, l = fract((vUV - tile) * 2. * 3.); vec4 t = textureLod(uLeaf, vec3(tile + .004 + l * .492, 9.), max(0., log2(px * 3.) - 1.)); return .55 + 1.25 * smoothstep(.40, .95, t.b); }
+void main() {
+    vec2 ts = vUV * 1024., du = dFdx(vUV), dv = dFdy(vUV); float px = twigStep(dFdx(ts), dFdy(ts)), layer = float(vMat); vec3 dx = dFdx(vP), dy = dFdy(vP), way = uCam.xyz - vP; if (vMat != 8 && vMat != 9) discard; float share = twigVeil(layer, px); if (share < .01) discard;
+    bool few = twigFar(layer, px, .5); if (few) layer = 9.; vec4 t = textureLod(uLeaf, vec3(vUV, layer), max(0., log2(px) - 2.)); float d = twigDist(t, layer, few); vec4 q = twigOf(t, layer, few, d, px, px);
+    int kind = int(vIC.x * 255. + .5); float dist = length(way), near = sat(few || layer > 8.5 ? t.b : t.a), rim = smoothstep(.72, .98, vE.z), net = max(SUNNY, uFall.z), soft = uSoft.x * MORE(kind) * mix(mix(.55, 1.45, rim) /* the last twigs close to one outline round the crown */, mix(.40, .16, rim), net) * mix(1., .34, (1. - net) * smoothstep(55., 25., dist)) /* and close by, where one looks through several crowns at once */ * (kind == 1 || kind == 2 ? mix(mix(.55, .42, rim) * (few ? smoothstep(46., 12., d) : 1.) /* planes: open crowns, no tone beyond the last twig that is drawn */, 1., net) : 1.) /* in the sun and over snow a fine net that the sky shows through (film of February) */ * pow(near, uSoft.y) * mix(.45, 1., smoothstep(.05, .45, t.r)) /* thinner towards the tip */; if (soft > .03) { float own = .30 + 1.3 * hash12(floor(vUV * 1024. / exp2(floor(log2(px) + .5))) + floor(vE.x * 255. + .5) * 3.7) /* a grain as wide as a pixel, fixed to the card */; soft *= px * uFine < 6. ? mix(grain(px), own, smoothstep(3.5, 6., px * uFine)) : own; } else if (q.x < .02 && soft < .02) discard;
+    q.x *= mix(1., .8, net); float a = (1. - pow(1. - min(.98, q.x), uVeil) * (1. - soft)) * share * vE.w * smoothstep(.04, .22, abs(dot(normalize(cross(dx, dy)), way / dist))); if (a < .012) discard; a = min(a, .97);
+    float tone = few ? 1.07 : .78 + .44 * fract(q.y * 37.3); o = vec4((vC.rgb * tone * tone + vN) * a, a);
+}

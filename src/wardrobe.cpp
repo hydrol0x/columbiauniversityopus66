@@ -7,7 +7,8 @@
 static vec3 rgb(uint32_t c) { auto l = [](uint32_t v) { return std::pow(float(v) / 255, 2.2f); }; return {l(c >> 16 & 255), l(c >> 8 & 255), l(c & 255)}; }
 struct Dye { float share; uint32_t c; };
 template <int N> static vec3 pick(const Dye (&d)[N], float f) { float s = 0; for (auto& q : d) s += q.share; f *= s; for (auto& q : d) if ((f -= q.share) <= 0) return rgb(q.c); return rgb(d[N - 1].c); }
-int personOf(uint32_t id) { static const int n = personBuilds(); if (n != 8) return n > 1 ? 1 + int(hash2(int(id), 77) % uint32_t(n - 1)) : 0; static const int WHO_[25] = {1, 2, 3, 5, 6, 1, 2, 3, 5, 6, 1, 2, 3, 5, 6, 1, 2, 3, 5, 6, 1, 5, 6, 4, 7}; return WHO_[hash2(int(id), 77) % 25]; }      // a campus: most are students, two in twenty-five of the two older bodies (4, 7)
+// Which body somebody has. A campus is young: three quarters are students, one in six or so is in the middle of life, one in twelve old; 55 women to 45 men or so. Everybody online has to come to the same person by the same number, so page and engine change this together
+int personOf(uint32_t id) { static const int n = personBuilds(); if (n != 8) return n > 1 ? 1 + int(hash2(int(id), 77) % uint32_t(n - 1)) : 0; static const uint8_t SHARE[7][2] = {{22, 1}, {44, 2}, {75, 5}, {83, 3}, {92, 6}, {96, 4}, {100, 7}}; const uint32_t f = hash2(int(id), 77) % 100; for (auto& q : SHARE) if (f < q[0]) return q[1]; return 1; }
 // how tall somebody is and how broad for that height: the bodies are those of 1.75 m, and clothes that hang loosely make women a little too broad in them
 static vec2 frame(uint32_t id) { static const float TALL[8] = {1, .945f, .925f, .94f, .915f, 1.02f, .975f, 1}; const int b = personOf(id) & 7; Rng r(id * 131 + 7); const float h = clampf(TALL[b] * (1 + .042f * r.gauss()), .84f, 1.15f); return {h, clampf((b > 0 && b < 5 ? .955f : .985f) * (1 + .035f * r.gauss()), .88f, 1.08f)}; }
 float personStep(uint32_t id) { const vec2 f = frame(id); return f.x * f.y; }

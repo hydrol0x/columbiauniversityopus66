@@ -39,7 +39,11 @@ static bool readFaces() {
 }
 int faceShape(const char* n) { readFaces(); for (size_t k = 0; k < FC.name.size(); k++) if (FC.name[k] == n) return int(k); return -1; }
 int faceOf(const char* who, vec3* skin) { readFaces(); for (size_t k = 1; k < FC.head.size(); k++) if (FC.head[k].who == who) { if (skin) *skin = FC.head[k].skin; return int(k) + 1; } return 0; }
-int faceFor(bool woman, bool old, uint32_t id, vec3* skin) {      // of the heads in crowd.txt one of the same sex, and of the same time of life if there is one
+int faceFor(bool woman, bool old, uint32_t id, vec3* skin) {
+#ifdef __EMSCRIPTEN__
+    return 0;      // no browser has them yet: they are not in the bundle, and light.frag leaves out their part (HEADS)
+#endif
+         // of the heads in crowd.txt one of the same sex, and of the same time of life if there is one
     struct Kind { int face; bool woman, old; }; static const std::vector<Kind> all = [] { std::vector<Kind> v; std::istringstream f(readText(assetPath("assets/person/face/crowd.txt"))); for (std::string l; std::getline(f, l);) { char n[64], s[16]; int age; if (l.empty() || l[0] == '#' || sscanf(l.c_str(), "%63s %15s %d", n, s, &age) != 3) continue; if (const int k = faceOf(n)) v.push_back({k, s[0] == 'w', age >= 45}); } return v; }();
     for (int strict = 1; strict >= 0; strict--) { int n = 0; for (auto& k : all) n += k.woman == woman && (!strict || k.old == old); if (!n) continue; uint32_t step = std::max(1u, uint32_t(n * .618f)); while (std::gcd(step, uint32_t(n)) > 1) step++; int j = int((id % uint32_t(n) * step + hash2(int(id / uint32_t(n)), 83) % uint32_t(n)) % uint32_t(n));      /* dealt like cards: who comes soon after somebody has another face */ for (auto& k : all) if (k.woman == woman && (!strict || k.old == old) && !j--) { if (skin) *skin = FC.head[size_t(k.face - 1)].skin; return k.face; } } return 0;
 }

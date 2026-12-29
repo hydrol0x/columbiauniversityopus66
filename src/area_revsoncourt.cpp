@@ -87,7 +87,8 @@ void lane(World& w) {
     m.tint = {150, 146, 138}; stairFlight(m, 158.4f, LS_ + .05f, 162.4f, -12.60f, 'W', LF, LF, D, D, M_STEP, .163f); m.frame({0, 0, 0}); m.tint = WALL; m.poly({{158.4f, -12.596f, LF}, {158.4f, -12.596f, D}, {162.4f, -12.596f, LF}}, M_PRECAST);
     { Side f(w, {158.4f, -12.60f}, {158.4f, -10.3f}); f.face(0, f.L, LF, 48.42f, 0, WALL, 48.8f); f.top(0, f.L, 0, .3f, 48.42f, WALL); }
     // the area before Casa's front, west of its door: older and deeper
-    m.tint = WALL; m.box({158.10f, -14.5f, 44.9f}, {158.4f, -10.3f, D + .02f}, M_PRECAST, 2 | 16); m.box({153.8f, -14.5f, 44.9f}, {154.2f, -10.3f, D + .02f}, M_PRECAST, 16); m.box({149, -14.7f, 44.9f}, {153.9f, -14.4f, D + .10f}, M_PRECAST, 16); m.tint = {};
+    m.tint = WALL; m.box({158.10f, -14.5f, 44.9f}, {158.4f, -10.3f, D + .02f}, M_PRECAST, 2 | 16); m.box({153.8f, -14.5f, 44.9f}, {154.2f, -10.3f, D + .02f}, M_PRECAST, 16); m.box({149, -14.7f, 44.9f}, {153.9f, -14.4f, D + .10f}, M_PRECAST, 16);
+    m.box({148.985f, -14.45f, 41.9f}, {149.07f, -10.2f, 44.99f}, M_PRECAST, 16); m.tint = {};      // the west side of the lower terrace beside Casa Italiana: the ground's own skirt was a triangle there
     for (auto& s : ISLE) { island(w, s); w.lights.push_back({{s.cx + 1.6f, .5f * (s.p.y0 + s.p.y1) - 3.2f, LF + 2.6f}, 8, {1.f, .80f, .56f}, 34, 0, 5}); w.lights.push_back({{s.cx + 1.6f, .5f * (s.p.y0 + s.p.y1) + 3.2f, LF + 2.6f}, 8, {1.f, .80f, .56f}, 34, 0, 5}); }      // what the long pale wall throws back of the lanterns' light
     // pots with clipped cones beside the wall, round balls behind the northern island, a white bench
     for (vec3 q : {vec3{167.05f, 1.55f, .38f}, vec3{167.0f, 7.2f, .34f}}) { m.tint = {168, 160, 156}; const float r = q.z; m.lathe({{r * .66f, 0}, {r * .92f, .42f}, {r, .43f}, {r, .52f}, {r * .88f, .52f}, {r * .84f, .47f}, {0, .47f}}, 20, {q.x, q.y, LF}, M_PRECAST); }

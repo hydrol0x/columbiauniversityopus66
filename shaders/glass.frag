@@ -67,9 +67,10 @@ void numberFilm(vec3 V, vec3 N) {
         vec2 c = p / .31 + seed, i = floor(c), h = hash22(i), g = hash22(i + 31.), q = (c - i - .15 - .7 * h) * .31; float k = sat(1.6 - px * 500.), r = .0018 + .0052 * g.x * g.x, d = length(q * vec2(1., .8 + .4 * g.y)); if (g.y < .42) rim *= 1. + k * (.30 * smoothstep(.0011, .0, abs(d - r)) - .16 * smoothstep(r, r * .5, d));
         if (h.x > .72) { float a = h.y * 6.283, v = q.x * cos(a) + q.y * sin(a), u = q.y * cos(a) - q.x * sin(a) + .003 * sin(v * 40.); open = max(open, k * .8 * sat((.0003 + .5 * px - abs(u)) / px) * min(1., .0006 / px) * smoothstep(.045, .02, abs(v)) * step(.42, vnoise(vec2(v * 160., h.x * 90.)))); } }
     float film = sat(1. - open) * rim, tone = .95 + .10 * vnoise(p * 1.4 + seed) + .05 * (vnoise(vec2(p.x * 9., p.y * .7) + seed) - .5); vec3 white = vC.rgb * vC.rgb * tone; float hold = .16 + .62 * dot(white, vec3(.33));      // a thin film scatters little and lets most of it pass
-    if (uPass == 0) { o = vec4(mix(vec3(.80, .83, .82), vec3(1. - hold) * .82, sat(film)), 1.); return; }
+    if (uPass == 0) { o = vec4(mix(vec3(.17, .29, .60) * rim + vec3(.80, .83, .82) * (1. - rim), vec3(1. - hold) * .82, sat(film)), 1.); return; }
     vec3 E = giE(giFetch(vP + N * .5), N); float nl = dot(N, uSunDir.xyz); if (nl > 0. && uSunCol.w > 0. && sunny(vP + N * .1, N)) E += uSunCol.rgb * nl / PI;
-    o = vec4(white * film * (E + vec3(1., .82, .58) * vE.z * vE.z * (2.6 + LAMPS * 680.)), 1.);
+    vec3 blue = vec3(.022, .062, .185) * (.55 + 1.3 * dot(white, vec3(.33))) * sat(open) * rim;      // the figures are printed in a clear blue (the owner), the sheet between them is white: from afar a grey veil with a breath of blue
+    o = vec4((white * film + blue) * (E + vec3(1., .82, .58) * vE.z * vE.z * (2.6 + LAMPS * 680.)), 1.);
 }
 #include "netting.glsl"
 void paneOf() {

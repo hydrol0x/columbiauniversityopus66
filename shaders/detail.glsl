@@ -35,8 +35,8 @@ vec3 hexEdge(vec2 q) {
 }
 // blocks worn round: the joint between them a finger wide and dark, the rim sloping into it, dirt on it over patches of some metres
 void hexRim(vec2 q, vec2 p, vec3 gN, float px, inout vec3 alb, inout vec3 N, inout float ao, inout float sunVis) {
-    vec3 e = hexEdge(q); float n = px < .02 ? vnoise(q * 90.) - .5 : 0., b = vnoise(p * 9.) * .6 + vnoise(p * 2.7 + 40.) * .4, w = .0008 + .0020 * b * b, d = e.x + n * .003, jt = clamp((w - d) / px + .5, 0., 1.) * min(1., 2. * w / px), near = 1. - smoothstep(.012, .05, px), dirty = smoothstep(.36, .68, vnoise(p * .37 + 5.) * .7 + vnoise(p * 1.9) * .3);
-    float rim = (1. - smoothstep(.0015, .011 + .030 * b * dirty + .010 * n, d)) * near; alb *= 1. - rim * (.05 + .42 * dirty); alb = mix(alb, vec3(.030, .028, .027), .62 * jt); N = normalize(N + vec3(e.yz, 0.) * .26 * (1. - smoothstep(.003, .014, d)) * near); openJoint(jt * .35, gN, N, ao, sunVis);
+    vec3 e = hexEdge(q); float n = px < .02 ? vnoise(q * 90.) - .5 : 0., b = vnoise(p * 9.) * .6 + vnoise(p * 2.7 + 40.) * .4, shut = smoothstep(.40, .62, vnoise(p * .23 + 61.) * .7 + vnoise(p * 1.3 + 8.) * .3), w = (.0008 + .0013 * b * b) * (1. - .75 * shut), d = e.x + n * .003, jt = clamp((w - d) / px + .5, 0., 1.) * min(1., 2. * w / px), near = 1. - smoothstep(.012, .05, px), dirty = smoothstep(.36, .68, vnoise(p * .37 + 5.) * .7 + vnoise(p * 1.9) * .3);
+    float rim = (1. - smoothstep(.0015, .0055 + .009 * b * dirty + .008 * n, d)) * near; alb *= 1. - rim * (.03 + .20 * dirty) * (1. - .7 * shut); alb = mix(alb, vec3(.020, .019, .019), mix(.84, .36, shut) * jt); N = normalize(N + vec3(e.yz, 0.) * .26 * (1. - smoothstep(.003, .014, d)) * near); openJoint(jt * .35, gN, N, ao, sunVis);
 }
 // washed concrete: single dark stones among the pale gravel (kid 182)
 void pebbles(vec2 p, float px, inout vec3 alb) { if (px < .02) alb *= 1. - .55 * spots(p + 6.1, .055, .003, .008, .55, px) - .45 * spots(p + 2.7, .31, .007, .017, .6, px); }

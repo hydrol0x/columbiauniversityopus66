@@ -1,3 +1,4 @@
+uniform float uVeilV;      // over 0: veil.frag draws the twigs that are thinner than a pixel
 // The corners of a cooked world lie packed on the card (src/slabs.h); corner() takes them apart, and from there on they are the same numbers as in the full world
 #if defined(GROUND) || defined(CLOSE)
 vec4 slopeOf(uint q) { ivec4 n = ivec4(int(q) << 22, int(q) << 12, int(q) << 2, int(q)) >> ivec4(22, 22, 22, 30); return vec4(max(vec3(n.xyz) / 511., -1.), max(float(n.w), -1.)); }
@@ -266,6 +267,21 @@ void main() {
     gl_Position = seat(p + n * (dot(n, uCam.xyz - p) < 0. ? -4e-5 : 4e-5) * pl, pl);      // a place is .04 mm thick as well: within 5 m of the eye two steps of depth are less than what the map's coordinates are rounded by; stains lie .8 mm before their walls
   #ifdef INST
     vL = L; vI = I; vIC = IC;
+  #if KIND == 2 && !defined(SPRIG)
+    #ifdef VEIL
+    vIC = iE;
+    #endif
+    if (uVeilV != 0. && (mat == 8 || mat == 9)) { float wide = (length(uCam.xyz - iP.xyz) - 10. * iS.z) * 2. / (uProj[1][1] * uRes.y * iS.z); bool all = wide > .0153, far = wide > .30;      // all: so far off that veil.frag draws all twigs of this tree: twigVeil() is 1 on the largest of its cards. far: a pixel there is wider than a hand, half the lines do
+        if (uVeilV > 0. ? all : far == (uVeilV > -1.5)) gl_Position = vec4(2., 2., 2., 1.); }      // 1: the surfaces, -1: the haze but for the far trees, -2: the far ones
+    #ifdef VEIL
+    {   // Under a grey sky a warm grey brown on planes, no darker than the boughs they grow on; in the sun and over snow a pale grey tan, lighter on the side of the crown that the sun shines on
+        int kind = int(iE.x * 255. + .5); vec3 tint = vC.rgb * vC.rgb * (vC.rgb * .3 + .7), up = vP - uCam.xyz; float dist = length(up), side = .5 + .5 * dot(normalize(vec3(p.xy - iP.xy, 2. * iS.z)), uSunDir.xyz), s = SUNNY; bool plane = kind == 1 || kind == 2;
+        float bright = max(s, uFall.z); vec3 c = tint * (plane ? vec3(.275, .243, .222) : vec3(.158, .119, .100)); vec3 grey = plane ? dot(tint, vec3(.3, .6, .1)) * vec3(.60, .53, .45) /* the pale bark of the kind */ : c; c = mix(grey, mix(c, vec3(dot(c, vec3(.3, .6, .1))) * vec3(1.12, 1., .86) * (plane ? 1.25 : 1.9), .7), bright); c = mix(c, vec3(.72), .05 * uFall.z) /* a little snow: most falls through, the boughs carry it */;
+        c *= vE.z * (uSkySH[0].rgb * .8 + uSunCol.rgb * (uSunCol.w * mix(.32, mix(.12, .62, side * side), s)));      // light from all sides; of the sun a good part, its neighbours stand before it
+        c = max(c, uFogCol.rgb * vec3(1., .90, .80) * (.032 * smoothstep(65., 25., dist) * smoothstep(.12, .45, up.z / dist)));      // where several crowns lie behind each other close by, their sum comes to this and not to black
+        float dh = (vP.z - uCam.z) * uFog.y, f = 1. - exp(-uFog.x * dist * exp(-max(uCam.z - uFog.z, -20.) * uFog.y) * (abs(dh) > 1e-3 ? (1. - exp(-dh)) / dh : 1.)); vC.rgb = c * (1. - f); vN = uFogCol.rgb * f; }      // worked out for the corners: a haze changes slowly
+    #endif
+  #endif
   #ifdef SPRIG
     vI.rgb = pow(aC.rgb, vec3(2.2)); vE = vec4(aE.x, cE.y, cE.z, aE.w);
   #endif

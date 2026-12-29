@@ -70,7 +70,7 @@ void pitFloors(MeshBuilder& b) {
     flat(462.6f, -73.0f, 470.7f, -62.3f, 8.16f, 8.16f);      // light well south of the yard on Manhattan Avenue; its western wall: sunkWall
     flat(153.6f, 9.0f, 161.2f, 19.4f, 41.38f, 41.80f); flat(160.8f, 9.0f, 167.0f, 25.2f, 41.76f, 42.0f);      // between the Law School's terrace and the house east of it
     flat(-223.0f, 233.9f, -213.8f, 236.4f, 34.93f, 34.93f);      // areaway at the south-west corner of the seminary
-    b.tint = {152, 147, 140}; for (vec3 q : {vec3{-461.2f, -457.2f, 10.7f}, vec3{-457.2f, -455.2f, 10.0f}}) b.quad({-466.78f, q.x, 5.6f}, {-466.78f, q.y, 5.6f}, {-466.78f, q.y, q.z}, {-466.78f, q.x, q.z}, M_GRANITE); b.quad({-467.12f, -455.3f, 5.6f}, {-467.12f, -446.8f, 5.6f}, {-467.12f, -446.8f, 9.4f}, {-467.12f, -455.3f, 9.4f}, M_GRANITE);      // foot of the wall beside the steps at 108th Street
+    b.tint = {152, 147, 140}; for (vec3 q : {vec3{-461.2f, -457.2f, 10.7f}, vec3{-457.2f, -454.4f, 10.0f}}) b.quad({-466.78f, q.x, 5.6f}, {-466.78f, q.y, 5.6f}, {-466.78f, q.y, q.z}, {-466.78f, q.x, q.z}, M_GRANITE); b.quad({-467.12f, -455.9f, 5.6f}, {-467.12f, -444.6f, 5.6f}, {-467.12f, -444.6f, 9.4f}, {-467.12f, -455.9f, 9.4f}, M_GRANITE);      // foot of the wall beside the steps at 108th Street; the sheets lap, or one looks between them and past their end
     b.tint = {};
 }
 
