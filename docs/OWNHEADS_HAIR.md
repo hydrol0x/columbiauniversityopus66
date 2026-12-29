@@ -153,3 +153,13 @@ On Standard only the three nearest heads get the finest hair; a fourth, even at 
 Blind, eight heads as the fourth at 2 m beside their own finest version, two viewers, new : old : same: nearer to the finest 9 : 0 : 7, more like real hair 10 : 0 : 6, fewer faults 9 : 0 : 7; all four control pairs called the same. The quiet swing on the face came after that and was only looked at by the maker. No more corners in the finest version, light copies as before, Microsoft's compiler 4.6 s, eight heads in view 1 % slower or less (software renderer, within its noise).
 
 Still told apart from the finest: blunt, comb-like ends, broad flat patches on the crown, a corner at the shoulder.
+
+## Closed on the breast
+
+Every lock had the same number of strips, those that lie five deep at the back of the head and those that hang alone before a white shirt; and towards its ends each drew together to six tenths and thinned to a point over its last third. Now (`headgrow.cpp`, near version, so heads that are stored already have it too): what hangs ahead of the shoulder gets 2.4 times as many strips, all others so many fewer that the sum stays, and each of those broader by as much; hair that hangs free fans out towards its ends and does not draw together, and only the last tenth is a point.
+
+Blind, eight long-haired people, front, back and side at 1.5 to 1.7 m, photograph beside them, two viewers, new : old : same: **more like the photograph 16 : 0 : 0, on the breast 16 : 0 : 0, from behind and from the side 13 : 0 : 3, fewer faults 16 : 0 : 0**; the four control pairs all called the same. Marks for how real the hair is: 4.5 and 5 of 10 (single ones to 6). As many corners as before, eight heads in view no slower.
+
+Without broader strips at the back the shirt came through below the nape; fanned out more than 2.6 times nothing more was won.
+
+Named worst now: ends like the teeth of a comb with a dotted fringe (straight dark hair most); wavy hair like ropes or noodles; the kink at the shoulder with a front and a back curtain and bare neck between.
