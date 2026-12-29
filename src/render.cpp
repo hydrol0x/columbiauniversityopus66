@@ -101,7 +101,15 @@ void lightOf(const uint8_t* b, size_t n, Volume& v) {
 // ---- setup -----------------------------------------------------------------------
 void markPanes(World& w);      // panes.cpp
 std::string gShaderDir;      // instead of shaders/, with the line "shaders DIR" of a film
-std::string Renderer::source(const std::string& f, int depth) { static const char* const other = getenv("SHADERS"); if (other && gShaderDir.empty()) gShaderDir = other; /* a copy to try things out in, with the line "reload" */ std::string s = readText(!gShaderDir.empty() && std::filesystem::exists(gShaderDir + "/" + f) ? gShaderDir + "/" + f : assetPath("shaders/" + f)), o; size_t p = 0; if (s.empty()) fprintf(stderr, "missing shader %s\n", f.c_str()); if (f == "grime.glsl" && getenv("NOGRIME")) o = "#define NOGRIME\n"; if (f == "grime.glsl" && getenv("TESTRAIN")) o += "#define RAIN " + std::string(getenv("TESTRAIN")) + "\n"; while (p < s.size()) { size_t e = s.find('\n', p); if (e == std::string::npos) e = s.size(); std::string l = s.substr(p, e - p); if (l.rfind("#include \"", 0) == 0 && depth < 4) o += source(l.substr(10, l.rfind('"') - 10), depth + 1); else {
+std::set<std::string> gShadersRead;      // since the last "shaders FOLDER" of a list
+#ifndef __EMSCRIPTEN__
+static std::mutex gReadDoor;
+#endif
+std::string Renderer::source(const std::string& f, int depth) {
+#ifndef __EMSCRIPTEN__
+    { std::lock_guard<std::mutex> l(gReadDoor); gShadersRead.insert(f); }
+#endif
+    static const char* const other = getenv("SHADERS"); if (other && gShaderDir.empty()) gShaderDir = other; /* a copy to try things out in, with the line "reload" */ std::string s = readText(!gShaderDir.empty() && std::filesystem::exists(gShaderDir + "/" + f) ? gShaderDir + "/" + f : assetPath("shaders/" + f)), o; size_t p = 0; if (s.empty()) fprintf(stderr, "missing shader %s\n", f.c_str()); if (f == "grime.glsl" && getenv("NOGRIME")) o = "#define NOGRIME\n"; if (f == "grime.glsl" && getenv("TESTRAIN")) o += "#define RAIN " + std::string(getenv("TESTRAIN")) + "\n"; while (p < s.size()) { size_t e = s.find('\n', p); if (e == std::string::npos) e = s.size(); std::string l = s.substr(p, e - p); if (l.rfind("#include \"", 0) == 0 && depth < 4) o += source(l.substr(10, l.rfind('"') - 10), depth + 1); else {
 #ifdef __EMSCRIPTEN__
         l.erase(std::min(l.size(), l.find("//")));      // notes are for people: the driver of a browser reads the whole text again and again
 #endif
