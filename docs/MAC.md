@@ -43,6 +43,8 @@ A line of a list is `name light x y z yaw pitch fov [roll]`; yaw 0 looks east, 9
 ## Notes from the cloud
 
 - 29 December: `tools/jobs/round1.txt` holds places all over the campus. I hold them against the walking films here; please send them first.
+- 29 December: the friend's agents have changed all four speed files on their online branches (counted against `main`: `render.cpp` +133 -70, `sunmaps.cpp` +82 -37, `lists.cpp` +40 -9, `taa.frag` +3 -3). Before a larger change to one of them look at `git diff origin/main origin/claude/third -- src/render.cpp src/sunmaps.cpp src/lists.cpp shaders/taa.frag`: some of it may be done there already. Tonight a landing of theirs comes to `main`; merge `origin/main` before you begin on speed.
+- They ask for numbers of the page's own test on this Mac, https://anish.bio/columbia/?check=1, in Safari and in Chrome. The owner opens it; it says at the end what costs what. Write the numbers below.
 
 ## Notes from the Mac
 
