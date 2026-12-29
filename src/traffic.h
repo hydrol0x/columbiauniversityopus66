@@ -11,7 +11,7 @@ int walkSign(vec2 crossing, vec2 dir);        // for someone who walks along dir
 float walkLeft(vec2 crossing, vec2 dir);      // seconds until it is 0
 float walkWait(vec2 crossing, vec2 dir, float need, double utc);      // seconds from that time of the shared clock (trafficLights) until it is 2 and stays so for `need` seconds; below 0: no lights there
 extern bool (*peopleNear)(vec2 p, float r);   // set by whoever moves people: cars stop for them. null: nobody
-void trafficStep(World& w, float dt, vec3 eye, bool walker = true);      // once a frame, before the picture is drawn; walker: somebody stands at eye, for whom cars stop
+void trafficSame(); /* a test */ void trafficStep(World& w, float dt, vec3 eye, bool walker = true);      // once a frame, before the picture is drawn; walker: somebody stands at eye, for whom cars stop
 void trafficAgain(World& w);      // all vehicles and lights as at the first call: for pictures that are compared
 void trafficPush(vec2& p, float r, float z);  // moves a circle at height z out of the vehicles that drive
 double trafficTime(); void trafficLights(double utc);      // the signals go by this clock from now on, the same for everybody online; not called: by their own, as natively

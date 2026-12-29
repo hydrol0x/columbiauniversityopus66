@@ -98,13 +98,14 @@ export function createNet() {
 
   // ---- the WebSocket
   let full = ''; Object.defineProperty(net, 'full', { get: () => full });      // the server's words while there is no room
+  net.lost = false;      // since one asked to come in the line has been there, or a try has failed: only then is it true that the others cannot be reached
   let ws = null, want = false, tries = 0, again = 0, heardAt = 0, asked = 0, others = 0, byHand = true; const seat = Math.random().toString(36).slice(2, 12);      // seat: this window; byHand: the player has just asked to come in, it is not the page that connects again
   net.on('people', () => { others = 0; for (const p of people.values()) if (p.online) others++; });
   const gone = id => { people.delete(id); given.delete(id); worn.delete(id); engine?._on_gone(id); };
   const learn = p => { if (p.id === net.me?.id) return mine({ ...net.me, ...p }); const old = people.get(p.id); if (old && old.look?.face !== p.look?.face) bare(p.id); people.set(p.id, p); put(p); };
   const on = {
     hi(m) {
-      clock(m.now, local() - asked); byHand = false; mine(m.you); tries = 0; full = ''; const now = new Set(m.people.map(p => p.id)); for (const id of [...people.keys()]) if (!now.has(id)) gone(id);
+      clock(m.now, local() - asked); byHand = false; net.lost = true; mine(m.you); tries = 0; full = ''; const now = new Set(m.people.map(p => p.id)); for (const id of [...people.keys()]) if (!now.has(id)) gone(id);
       for (const p of m.people) if (p.id !== m.you.id) learn(p); people.delete(m.you.id); sent = null; net.use = m.use === 1; net.out = net.use && m.out === 1; net.talks = m.chat === 1; net.hears = m.voice === 1; early = []; setState('on'); if (engine) move(true); server(); tell('people'); ping(); setTimeout(ping, 1500);
     },
     in(m) { learn(m.p); if (sent && sent[0] & 20) sent = null; /* whoever comes in is told where I am and not that I sit or crouch: said once more */ tell('people'); }, out(m) { learn(m.p); tell('people'); },
@@ -130,15 +131,15 @@ export function createNet() {
     const k = setInterval(() => { const now = performance.now(); if (now < end || n < pictures && !document.hidden && now < end + 60000) return; stop(); over(); }, 500); return stop;
   }
   function open() {
-    clearTimeout(again); if (!want || !net.token || ws) return; setState('trying'); let s; try { s = ws = new WebSocket(SERVER.replace(/^http/, 'ws') + 'api/ws'); } catch { return later(); } s.binaryType = 'arraybuffer';
+    clearTimeout(again); if (!want || !net.token || ws) return; setState('trying'); let s; try { s = ws = new WebSocket(SERVER.replace(/^http/, 'ws') + 'api/ws'); } catch { net.lost = true; return later(); } s.binaryType = 'arraybuffer';
     const answered = patience(11000, 30, () => s.close());
     s.onopen = () => { asked = local(); s.send(JSON.stringify({ t: 'hello', token: net.token, seat, again: !byHand, use: 1, out: 1, find: net.findable, chat: net.chat ? 1 : 0, ...(key ? { key } : {}) })); };
     s.onmessage = e => { if (s !== ws) return; heardAt = performance.now(); if (typeof e.data === 'string') { answered(); let m; try { m = JSON.parse(e.data); } catch { return; } on[m.t]?.(m); } else { const d = new DataView(e.data); const kind = d.byteLength ? d.getUint8(0) : 0; if (d.byteLength >= 12 && kind === 2) moved(d); else if ((kind >= 3 && kind <= 5) && (kind < 5 || engine)) used(new Uint8Array(e.data)); else if (kind === 7) net.heard?.(new Uint8Array(e.data)); } };
-    s.onclose = () => { answered(); if (s !== ws) return; ws = null; if (want) { setState('trying'); later(); } };
+    s.onclose = () => { answered(); if (s !== ws) return; ws = null; if (want) { const first = !net.lost; net.lost = true; if (first) tell('state', net.state); setState('trying'); later(); } };
   }
   const later = () => { clearTimeout(again); again = setTimeout(open, Math.min(30000, 700 * 2 ** tries++) * (.7 + Math.random() * .6)); };      // not everybody at the same moment after the server was away
   const soon = () => { if (want && !ws) { tries = 0; open(); } };
-  net.enter = () => { want = byHand = true; tries = 0; soon(); };
+  net.enter = () => { want = byHand = true; net.lost = false; tries = 0; soon(); };
   net.leave = () => { want = false; clearTimeout(again); if (engine) move(true); const s = ws; ws = null; s?.close(1000); setState('off'); };
   addEventListener('online', soon); addEventListener('pagehide', () => { if (engine) move(true); ws?.close(1000); }); addEventListener('pageshow', e => { if (e.persisted) soon(); }); document.addEventListener('visibilitychange', () => { if (!document.hidden) { awake(); soon(); poke(); } });
   const ping = () => { if (ws?.readyState === 1) ws.send(JSON.stringify({ t: 'ping', c: local() })); };

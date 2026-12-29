@@ -2,7 +2,7 @@
 // what the surface throws back and how much of all this counts (it fades into the plain picture between 4.8 and 6 m), then the light that has gone into the skin by the root of its colour, and the distance.
 // After side A's branch of light.frag ("deep" and who == 7 there), with nothing of the other materials in it.
 #include "halves.glsl"
-layout(location = 0) out uvec4 oMix; uniform float uSkin; uniform vec2 uAt; /* the target is only as large as the box round the faces: where its corner lies in the picture */
+layout(location = 0) out uvec4 oMix; uniform float uSkin, uLess /* 1: nothing of this light. It goes softly where the card has no time for it (hold.cpp) */; uniform vec2 uAt; /* the target is only as large as the box round the faces: where its corner lies in the picture */
 vec3 through(float d) { return .25 * exp(d * vec3(-1.25, -3.7, -7.4)) + .75 * exp(d * vec3(-.417, -1.23, -2.47)); }      // the same light as in src/ownskin.cpp, seen through d millimetres: a thin ear glows red
 vec4 shadeAt(vec3 P, vec3 N, float dist) {      // the shade is worked out at half size: of the four nearest values those count that lie in the plane of this point
     vec2 z = vec2(textureSize(uAO, 0)), q = vUV * z - .5, i = floor(q), f = q - i; vec4 s = vec4(0); float w = 0.;
@@ -18,18 +18,57 @@ vec3 strand(vec3 T, vec3 N, vec3 V, vec3 L, vec3 alb, float r, float back) {
     { float q = .0465 + .9535 * pow(1. - cd * .5, 5.); s += bell(max(.05, r * 2.), sl + sv - .14) * exp(17. * cp - 16.78) * (1. - q) * (1. - q) * q * pow(body, vec3(.8 / cd)) * 1.6; }
     return s;
 }
+#ifdef CROWD      /* the hair of side A's heads (face.cpp): their sums, light.frag */
+float glance(float c) { float q = 1. - sat(c), q2 = q * q; return .0465 + .9535 * q2 * q2 * q; }
+vec3 fibre(vec3 T, vec3 L, vec3 V, vec3 c, float b, float back, float gloss) {
+    float sl = clamp(dot(T, L), -.999, .999), sv = clamp(dot(T, V), -.999, .999), at = sl + sv, vl = dot(V, L), cd = max(cos(.5 * abs(asin(sv) - asin(sl))), .15); vec3 Lp = L - sl * T, Vp = V - sv * T; float cp = dot(Lp, Vp) * inversesqrt(dot(Lp, Lp) * dot(Vp, Vp) + 1e-4), ch = sqrt(sat(.5 + .5 * cp));
+    vec3 s = vec3(bell(b, at + .07) * .25 * ch * glance(sqrt(sat(.5 + .5 * vl))) * gloss);      // gloss: not all of it on a card, where hairs of a lock shade one another unseen
+   
+    float a = 1. / (1.19 / cd + .36 * cd), h = sat(ch * (1. + a * (.6 - .8 * cp))), f = glance(cd * sqrt(sat(1. - h * h))); s += pow(c, vec3(.5 * sqrt(1. - h * h * a * a) / cd)) * (bell(b * .5, at - .035) * (1. - f) * (1. - f) * exp(-3.65 * cp - 3.98) * back);
+    f = glance(cd * .5); s += pow(c, vec3(.8 / cd)) * (bell(b * 2., at - .14) * (1. - f) * (1. - f) * f * exp(17. * cp - 16.78)); return s;
+}
+#endif
 void main() {
-    vec4 g2 = texelFetch(uG2, ivec2(gl_FragCoord.xy) + ivec2(uAt), 0); int who = g2.a < 0. && g2.b > 50. ? int(g2.b - 99.5) : 0; bool hair = who == 2 && g2.b > 102.1; if (who != 1 && who != 7 && !hair) discard;
-    float d = texelFetch(uDepth, ivec2(gl_FragCoord.xy) + ivec2(uAt), 0).r; vec3 P = worldPos(vUV, d), V = uCam.xyz - P; float dist = length(V); V /= dist; float deep = smoothstep(uSkin, uSkin * .8, dist); if (deep <= 0.) discard; bool skin = who == 1;
+    vec4 g2 = texelFetch(uG2, ivec2(gl_FragCoord.xy) + ivec2(uAt), 0); int who = g2.a < 0. && g2.b > 50. ? int(g2.b - 99.5) : 0;
+#ifdef CROWD      /* a program of its own for the hair of side A's heads: their skin and eyes are lit by the plain one */
+    if (who != 9) discard; const bool hair = true;      // hair in cards: a browser has no single hairs
+#else
+    bool hair = who == 2 && g2.b > 102.1; if (who != 1 && who != 7 && !hair) discard;
+#endif
+    float d = texelFetch(uDepth, ivec2(gl_FragCoord.xy) + ivec2(uAt), 0).r; vec3 P = worldPos(vUV, d), V = uCam.xyz - P; float dist = length(V); V /= dist; float deep = (1. - uLess) * smoothstep(uSkin, uSkin * .8, dist); if (deep <= 0.) discard; 
+#ifdef CROWD
+    const bool skin = false;
+#else
+    bool skin = who == 1;
+#endif
     vec4 g0 = texelFetch(uG0, ivec2(gl_FragCoord.xy) + ivec2(uAt), 0), g1 = texelFetch(uG1, ivec2(gl_FragCoord.xy) + ivec2(uAt), 0); float thin = skin ? sat((g2.b - 100.5625) / .875) : 0., sun = -1. - g2.a; vec3 alb = g0.rgb * g0.rgb, N = octDec(g1.xy), col = vec3(0.), dif = vec3(0.); float rough = g1.z, a = max(rough * rough, .002); float pale = 1.; if (who == 7) { float l = dot(alb, vec3(.2126, .7152, .0722)); pale = smoothstep(.02, .10, l); alb *= mix(mix(.75, 1.08, pale), mix(2.1, 1.22, smoothstep(.12, .36, l)), smoothstep(.078, .108, rough)); } /* skin near by is lifted to what a camera shows, and the ball of the eye with it: the white most where dark skin has taken its light (on photographs of dark faces it is as light as the forehead), light eyes little, or they stare; brown irises stay brown */
     vec4 aob = shadeAt(P, N, dist); float ao = aob.r * g0.a; if (skin) { float one = min(aob.r, g0.a); ao = one / (1. - dot(alb, vec3(.35, .45, .2)) * (1. - one)); }      // a head near by knows what its own shape hides (gnm.py): that and the shade found in the picture are one and the same, not two
     float rnd = ign(gl_FragCoord.xy + 5.588238 * mod(FRAME, 64.)); vec2 two = chance(); if (dot(N, V) < .02) N = normalize(N + V * (.02 - dot(N, V)));
     vec3 T = vec3(0.); if (hair) { vec3 a = abs(N.z) < .9 ? normalize(cross(vec3(0., 0., 1.), N)) : normalize(cross(vec3(1., 0., 0.), N)); float t = (g1.z - .36) / .32 * PI; T = a * cos(t) + cross(N, a) * sin(t); rough = .42; }
+#ifdef CROWD
+    float deepAt = 0.; { vec3 M = octDec(g1.xy) /* not turned towards the eye */, X = normalize(abs(M.z) < .95 ? cross(vec3(0., 0., 1.), M) : cross(vec3(1., 0., 0.), M)); float an = (g1.z * 2. - 1.) * PI; deepAt = sat((g2.b - 108.5625) / .875); T = X * cos(an) + cross(M, X) * sin(an); }
+#endif
     GI g = giNear(P, N); float seen = lobeSeen(g); vec3 E = max(giE(g, N, seen), .80 * (skyMean(g, N) * g.a0 + max(vec3(0), g.b0)));
     vec3 bn = aob.gba * g0.a, mb = max(vec3(ao), ((ao * (2.0404 * alb - .3324) + (-4.7951 * alb + .6417)) * ao + (2.7552 * alb + .6903)) * ao), amb0 = haveBounce(aob) ? E * ao + bn : E * mb; vec3 light = amb0 * alb; if (skin) { dif = light * mix(vec3(1.), vec3(.82, 1.02, 1.22), smoothstep(.15, .75, thin)) /* from fold to fold of an ear light grows redder than photographs show it: 1.9 times against the cheek where the skin itself has 1.2 to 1.3 */; if (thin > .05) dif += giE(g, -N) * sqrt(ao) * alb * through(-3.5 * log(max(thin, .02))) * .13; } else col = light;
     vec3 lampD = vec3(0.), lampS = vec3(0.); if (LAMPS > 0.) for (int q = hair ? 1 : 0; q < 2; q++) { bool d = q == 0; vec3 l = lampLight(P, N, V, d || hair ? alb : vec3(0.), vec3(0.), vec3(d ? 0. : hair ? .035 : .028), d ? 1. : hair ? .30 : a, 0., 0, false, ao, rnd); if (d) lampD = l; else lampS = l; }      // what goes in and what is thrown back (of hair both at once), by one call in a loop: Microsoft's compiler lays every call of it out by itself, some three seconds each
+    vec3 OUT = (N + uSunDir.xyz) * .012 + uSunDir.xyz * .10;
+#ifdef CROWD
+    OUT = uSunDir.xyz * .022;
+#define LOOK bodyShadow
+#else
+#define LOOK sunShadow
+#endif
     vec2 lit = vec2(0.); { float nl = dot(N, uSunDir.xyz); bool ear = skin && thin > .05 && nl < .10; if (uSunCol.w > 0.) for (int q = 0; q < (skin || hair ? 1 : 2); q++) if (q == 0 ? hair || nl > 0. || ear : dot(V, uSunDir.xyz) > -.3)
-        lit[q] = sun * sunShadow(P + (q == 1 ? V * .035 + uSunDir.xyz * .03 : hair ? (N + uSunDir.xyz) * .012 + uSunDir.xyz * .10 : skin ? (N + uSunDir.xyz) * (nl < .3 ? .012 : 0.) + uSunDir.xyz * (ear ? .06 : 0.) : vec3(0.)), q == 1 ? V : hair ? normalize(V + uSunDir.xyz) : N, dist, two, q == 0 ? MORE : EDGE); }      // the sun on hair, skin or eye, and what the eye mirrors of it: one call for all, as with the lamps
+        lit[q] = sun * LOOK(P + (q == 1 ? V * .035 + uSunDir.xyz * .03 : hair ? OUT : skin ? (N + uSunDir.xyz) * (nl < .3 ? .012 : 0.) + uSunDir.xyz * (ear ? .06 : 0.) : vec3(0.)), q == 1 ? V : hair ? normalize(V + uSunDir.xyz) : N, dist, two, q == 0 ? MORE : EDGE); }      // the sun on hair, skin or eye, and what the eye mirrors of it: one call for all, as with the lamps
+#ifdef CROWD
+    {      // as in light.frag for 9
+        E = max(giE(g, N, seen), .80 * (skyMean(g, N) * g.a0 * mix(.30, 1., smoothstep(-.95, .25, N.z)) + max(vec3(0), g.b0))); amb0 = haveBounce(aob) ? E * ao + bn : E * mb;
+        col = amb0 * alb * 2.; vec3 M = normalize(V - T * dot(V, T)), L = uSunDir.xyz, to[2], by[2]; vec4 how[2]; float s = lit.x;      // each light on a strand: whence, how much; how wide, how much goes through, how much gleams. One call of fibre() in a loop: Microsoft's compiler lays out every call by itself
+        vec3 e = max(giE(g, M, seen), .5 * giE(g, normalize(M + vec3(0., 0., 1.)), seen)); e = mix(e, vec3(dot(e, vec3(.2126, .7152, .0722))), .5); float in_ = mix(.22, 1., deepAt) * mix(1., ao, .5); to[0] = M; to[1] = L; how[0] = vec4(.30, 0., .45, 0.); how[1] = vec4(.070, 1.4 * deepAt, .45, 0.); by[0] = e * (PI * 1.3 * ao); by[1] = uSunCol.rgb * s * mix(vec3(1.), alb / max(max(alb.r, max(alb.g, alb.b)), 1e-3), .60) * .30 * in_; if (s > 0.) col += uSunCol.rgb * s * alb * (sat(.75 * dot(N, L) + .25) * 1.15 * in_ / PI);
+        for (int k = 0; k < 2; k++) if (dot(by[k], vec3(1.)) > 0.) col += by[k] * fibre(T, to[k], V, alb, how[k].x, how[k].y, how[k].z);
+        if (LAMPS > 0.) { if (uHour.w > .5) col += alb * (floods(P, N) + lampsFar(P, N) * sat((g.a0 + dot(g.a1, normalize(vec3(N.xy, max(N.z, .3))))) * 1.6)) * (LAMPS * ao / PI); col += lampD + lampS; }
+        col = min(col, vec3(4000.)); oMix = uvec4(packHalf2x16(col.rg), packHalf2x16(vec2(col.b, deep)), 0u, 0u); }
+#else
     if (hair) {      // each lobe by itself; what light does from strand to strand is in the colour that was asked for
         float matt = g2.b < 102.22 ? .25 : 1., deepIn = ao * mix(ao, 1., .55), nl = dot(N, uSunDir.xyz); col = E * alb * mix(ao, 1., .30) + bn * alb; /* strands hand light on to those below them: what lies deep is dimmer, never a hole */ vec3 F = normalize(V - T * dot(V, T) + N * .6), R = reflect(-V, normalize(mix(N, F, .35))); vec3 sky = skyShed(skyL(vec3(R.xy, max(R.z, .02)), 5.2)); float open = sat((g.a0 + dot(g.a1, R)) * 1.7 - .35) * smoothstep(-.25, .45, R.z); float lie = dot(T, normalize(vec3(0., 0., 1.) + V)), along = exp(-lie * lie * 5.);
         vec3 own = alb / max(max(alb.r, alb.g), max(alb.b, .004)); own = mix(vec3(1.), own, .55 + .35 * smoothstep(.01, .08, alb.r)); own *= .40 * mix(.30, 1., smoothstep(.006, .11, dot(alb, vec3(.2126, .7152, .0722)))) /* black hair stays black under a white sky */;      /* what comes back out of a strand has its colour: only black hair mirrors the grey of the sky as it is */
@@ -50,4 +89,5 @@ void main() {
     }
     if (LAMPS > 0.) { if (uHour.w > .5) light = alb * (floods(P, N) + lampsFar(P, N) * sat((g.a0 + dot(g.a1, normalize(vec3(N.xy, max(N.z, .3))))) * 1.6)) * (LAMPS * ao / PI); else light = vec3(0.); if (skin) dif += light + lampD; else col += light + lampD; col += lampS; }
     dif = skin ? min(dif / pow(max(g0.rgb, .02), vec3(1.7)) /* seventeen twentieths of its colour (g0 is the root of it) stay out of the spreading: ownscatter.frag */, vec3(4000.)) : vec3(0.); col = min(col, vec3(4000.)); oMix = uvec4(packHalf2x16(col.rg), packHalf2x16(vec2(col.b, deep)), packHalf2x16(dif.rg), packHalf2x16(vec2(dif.b, skin ? dist : 0.)));
+#endif
 }

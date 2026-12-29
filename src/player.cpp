@@ -204,14 +204,22 @@ void Player::look(Camera& c, float dt) {
     // a jump is seen from where one stands: the camera hardly rises with it, and follows a fall sooner
     if (cam == 0 || std::fabs(s.ground - stay) > 1.5f) stay = s.ground; stay = mixf(stay, s.ground, 1 - std::exp(-dt * (s.climb > 0 ? 7.f : ground ? 14.f : s.ground > stay ? 1.2f : 9.f))); stay = clampf(stay, s.ground - .5f, s.ground + .3f);
     const vec3 d = c.dir() * -1.f, rt{std::sin(c.yaw), -std::cos(c.yaw), 0}, head{s.feet.x, s.feet.y, stay + tall * mixf(EYE, LOW, s.crouch) - .05f}; const float in = std::min(1.f, cam), R = .2f;
-    const float so = std::max(0.f, sight(head, rt, .36f + R) - R); shoulder = mixf(shoulder, so, 1 - std::exp(-dt * 10)); shoulder = std::min(shoulder, so); const vec3 pivot = head + rt * (shoulder * in) + vec3{0, 0, .04f * in};
+    const float side = std::max(0.f, sight(head, rt, .36f + R) - R); float so = side;
+    // nobody walks through a leaf that is still shut, nor through the jamb he brushes: only as far ahead as there is room
+    const float fast = std::hypot(s.vel.x, s.vel.y); const vec3 go = fast > .1f ? vec3{s.vel.x, s.vel.y, 0} * (1 / fast) : vec3{1, 0, 0}; const float room = wish > 0 && fast > .1f ? std::max(0.f, sight(head, go, fast * .28f + .3f) - .3f) / fast : 0;
+    if (room > 0 && so > .1f) so = std::min(so, std::max(0.f, sight(head + go * (fast * std::min(.28f, room)), rt, .36f + R) - R));
+    // beside a jamb the wall soon stands behind the shoulder while the way behind the head is free: the camera moves over in time
+    if (wish > 0 && so > .1f) { float best = 0, at = so; for (float k : {1.f, .4f, 0.f}) { const vec3 p = head + rt * (so * k); const float f = std::min(clear(p, d, wish, .22f), clear(p + go * (fast * std::min(.28f, room)), d, wish, .22f)); if (f > best + .4f) best = f, at = so * k; if (best > wish - .4f) break; } if (at < so) aside = 0; else aside += dt; so = at < so ? at : aside < .3f ? std::min(so, shoulder) : so; }
+    shoulder = mixf(shoulder, so, 1 - std::exp(-dt * (so < shoulder ? 12.f : 4.f))); shoulder = std::min(shoulder, side); const vec3 pivot = head + rt * (shoulder * in) + vec3{0, 0, .04f * in};
     const float hard = std::max(0.f, clear(pivot, d, wish + R, .22f) - R), soft = std::max(0.f, clear(pivot, d, wish + .4f, .55f) - .4f);
     // where the camera will be in a quarter of a second: it starts to come in before the wall is there
     if (dt > 0) { const float q = 1 - std::exp(-dt * 12); yawV = mixf(yawV, clampf(turned(c.yaw - yawWas) / dt, -4, 4), q); pitchV = mixf(pitchV, clampf((c.pitch - pitchWas) / dt, -3, 3), q); } yawWas = c.yaw; pitchWas = c.pitch; float soon = wish;
-    if (wish > 0) for (float a : {.13f, .28f}) { Camera n = c; n.yaw += yawV * a; n.pitch = clampf(c.pitch + pitchV * a, -1.5f, 1.5f); soon = std::min(soon, std::max(0.f, clear(pivot + vec3{s.vel.x, s.vel.y, 0} * a, n.dir() * -1.f, wish + R, .3f) - R)); }
+    if (wish > 0) for (float a : {.13f, .28f}) { Camera n = c; n.yaw += yawV * a; n.pitch = clampf(c.pitch + pitchV * a, -1.5f, 1.5f); soon = std::min(soon, std::max(0.f, clear(pivot + vec3{s.vel.x, s.vel.y, 0} * std::min(a, room), n.dir() * -1.f, wish + R, .3f) - R)); }
     const float to = std::min({wish, std::max(soft, std::min(hard, .8f)), std::max(soon, .5f)});
-    cam = mixf(cam, to, 1 - std::exp(-dt * (to >= cam ? 3.f : to < wish ? 12.f : 7.f /* nothing is in the way: the wheel or the key wanted it nearer */))); if (wish > 0) cam = std::min(cam, hard);
-    for (int k = 0; k < 9; k++) { c.p = mix(eyeAt, pivot + d * cam, smoothstep(0, .5f, cam)); if (wish == 0 || !cuts(c)) break; cam = k == 8 ? 0 : cam * .84f; } if (cam == 0) c.p = eyeAt; s.camera = cam == 0 ? 0 : length(c.p - head);
+    // nearer at once; out again only when the way has been free for a while, and not in a leap: in a doorway leaf, jamb and wall take turns
+    const float was = cam; if (to < cam - .02f) ajar = 0; else ajar += dt; if (to < cam) cam = mixf(cam, to, 1 - std::exp(-dt * (to < wish ? 12.f : 7.f /* nothing is in the way: the wheel or the key wanted it nearer */))); else if (ajar > .3f || was == 0) cam += std::min((to - cam) * (1 - std::exp(-dt * 3)), dt * 3.5f);
+    if (wish > 0) cam = std::min(cam, hard);
+    for (int k = 0; k < 14; k++) { c.p = mix(eyeAt, pivot + d * cam, smoothstep(0, .5f, cam)); if (wish == 0 || !cuts(c)) break; ajar = 0; cam = k == 13 ? 0 : cam > was ? was /* here it stood well */ : cam * .88f; } if (cam == 0) c.p = eyeAt; s.camera = cam == 0 ? 0 : length(c.p - head);
 }
 void Player::zoom(float n) { if (set.fixed) return;
     if (!set.third) { pull = n < 0 ? pull - n : 0; if (pull < .5f) return; pull = 0; set.third = true; set.far = 1.3f; return; } if (n < 0) pull = 0;

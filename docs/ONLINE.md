@@ -63,7 +63,7 @@ Status: 400 something in it is wrong, 401 no such account, 403 a page or key tha
 
 Client: first message `{"t":"hello","token":...,"seat":"any 16 characters that are this window's","again":true when the page connects again by itself}`. `again` from another `seat` than the one that is in the world now gets "elsewhere": a laptop that wakes up does not throw out the telephone. Server: `{"t":"hi","you":person,"now":unix,"people":[person...]}` or `{"t":"no","why":"account"|"full","error":"words for the player"}` and closes ("account": the token is not valid any more, show the menu). `people`: everybody else who is online and the 1500 others who left last.
 Then server: `{"t":"in","p":person}` somebody came online (or is new), `{"t":"out","p":person}` logged out, `{"t":"look","p":person}` changed, `{"t":"gone","id":n}` deleted, `{"t":"pong","c":number sent,"now":unix}`, `{"t":"bye","why":"elsewhere"}` the same account came in from another window; `why` is "deleted" when the account was removed and "silent", "flood" or "nonsense" when the server gave up on the client. Only after "elsewhere", "deleted" and "account" should the page not connect again by itself.
-A socket that has not said hello within ten seconds is closed, whatever else it sends; so is one that sends a message of more than 64 KB. One address may have 150 such sockets waiting and opens 600 at once, then three a second (429); one account may say hello 20 times, then every 3 s ("flood"). The last quarter of the places is not given to addresses that already have a quarter of all.
+A socket that has not said hello within 30 seconds is closed at the next look (every `BEAT`, half a minute), whatever else it sends: a slow machine that is still at its first pictures comes to it late; so is one that sends a message of more than 64 KB. One address may have 150 such sockets waiting and opens 600 at once, then three a second (429); one account may say hello 20 times, then every 3 s ("flood"). The last quarter of the places is not given to addresses that already have a quarter of all.
 Client: `{"t":"ping","c":number}` every 20 s; who sends nothing for 75 s is logged out (a browser lets a hidden tab send only once a minute).
 Movement is binary, little endian. Client, at most 10 a second and only while something changes: u8 1, u8 state, i8 pitch (127 = 90 degrees), u8 speed (1/20 m/s), u16 heading, u16 view (65536 = full turn), f32 x, y, z (20 bytes). Places outside |x| < 700, |y| < 900, -20 < z < 300 are ignored. How often depends on how many are online, oneself included: one every max(100, 5/3 x online) ms (web/net.js counts), so that all together send at most 600 a second (one object at Cloudflare is good for about 1000); and with nobody else online one every 5 s, which is enough to know where somebody was and saves most of the free allowance.
 Server, at most 10 a second (5 with 200 online), only who moved and never oneself: u8 2, u8 0, u16 n, f64 unix time, then n times: u32 id, u8 state, i8 pitch, u16 heading, u16 view, u8 speed, u8 age, f32 x, y, z (24 bytes each). `age`: how many ms before the time of the message this place reached the server; time - age / 1000 is the steadier clock to interpolate with.
@@ -98,10 +98,11 @@ Whoever builds a thing takes its number from here and writes new ones in. Messag
 |---|---|---|---|
 | 1 the drone's control | 2 skateboard under the arm | 1 drone | 2 skateboard |
 | 3 pogo stick | 4 lance of the washer | 3 pogo stick | 4 bicycle |
-| 5 snowball | 6, 7 free | 5 to 15 free | |
+| 5 snowball | 6 a pad, 7 a laptop: on the table before who sits there | 5 to 15 free | |
 | 8 cup | 9 camera | | |
 | 10 book | 11 umbrella | | |
-| 12 to 15 free | | | |
+| 12 a tray with a meal | 13 one with a sandwich: carried, or on the table before who sits there | | |
+| 14, 15 free | | | |
 
 A page sends something in the hand only to a server that says `"out":1`; one of before throws out who does.
 
@@ -384,7 +385,7 @@ All is there about a second later for that. A trace of the browser (Playwright's
     const float* check_costs()      0 not begun, 1 under way, 2 done; how far, in places; how many places; how many ways; whether the near depth is usually laid down first; then for each place the ms of each way in the middle, -1: not measured
     const char* check_way(int)      all, shadows, still, things, grass, shade, reflections, again (whole once more: how far the two are apart is how far the others can be trusted), light, panes, glass, smoothing, camera, depth (the near depth first, or not: the other way than usual), quarter (of the pixels)
     const char* check_place(int)    0 the whole way, then the places
-    void check_head(file, bytes)    before check_start, a file of an own head (web/check.head): behind the way the camera then stands before twenty people for 30 seconds, of whom none, eight and all wear it; three more places, which are shown and neither sent nor counted for the verdict
+    void check_head(file, bytes)    before check_start, a file of an own head (web/check.head, nobody's photograph: side A's invented head samira with hair grown by numbers, tools/person/own/testhair.py): behind the way the camera then stands before twenty people for 30 seconds, of whom none, eight and all wear it; three more places, which are shown and neither sent nor counted for the verdict
     const float* web_numbers()      pictures so far, tier, width and height shown, drawn, share of the lines, work left out, pictures a second it tries to hold, triangles and draws of the last picture with all its shadows, ms the page itself worked, 1 when it holds fewer pictures a second than it began with, beats a second of the screen
     void web_share(float)           start with this share of the lines; right after web_start
 

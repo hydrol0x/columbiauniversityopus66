@@ -9,6 +9,7 @@
 #include "inside.h"
 #include "people.h"
 #include "interact.h"
+#include "desk.h"
 #include "places.h"
 #include "panel.h"
 #include "sound.h"
@@ -21,6 +22,7 @@
 Others gOthers;
 static float turned(float a) { return std::remainder(a, 2 * PI); }
 static void speakOn(Lips& l, const float* b, bool on, float dt, int id, float talks, double now) { static const float none[4] = {0}; if (!on) b = none; l.step(b[0], b[1], b[2], b[3], dt); l.lift(std::max(talks > .01f ? talks * browTalks(id, now) : 0.f, use::waves(id) ? 1.f : 0.f), dt); }
+static Lips chewing(Lips l, int id) { l.jaw = std::max(l.jaw, desk::jaw(uint32_t(id))); return l; }      // who eats
 static float flat(vec3 a) { return std::sqrt(a.x * a.x + a.y * a.y); }
 static bool fine(vec3 p) { return std::fabs(p.x) < 5000 && std::fabs(p.y) < 5000 && std::fabs(p.z) < 2000; }      // no other number, "not a number" included, may come near the walls
 // ---- what the server tells ------------------------------------------------------------------------------------------------
@@ -166,7 +168,7 @@ void Others::draw(const Camera& eye, float dt, std::vector<PersonDraw>& to, bool
         g.w.sit = sits ? 1 : 0; g.w.seat = g.p; use::other(g.id, d, g.w, still ? 0 : dt, sits ? &S.sat : nullptr);      // waves, points, leans back (interact.h)
         // from the one kind of movement into the other within a quarter of a second
         if (S.how && S.how != how) { S.from = S.bones; S.mix = 1; S.dz = clampf(S.at.z - d.at.z, -.4f, .4f); } S.how = how; if (S.mix > 0) { S.mix = std::max(0.f, S.mix - dt / .28f); const float k = smoothstep(0, 1, S.mix); for (int b = 0; b < PB_BONES; b++) for (int e = 0; e < 12; e++) d.now.m[b][e] += (S.from.m[b][e] - d.now.m[b][e]) * k; d.at.z += S.dz * k; }
-        const bool jump = first || still || length(S.at - d.at) > 2.5f; d.before = jump ? d.now : S.bones; d.at0 = jump ? d.at : S.at; d.yaw0 = jump ? d.yaw : S.yaw; d.folk = -1; S.bones = d.now; S.at = d.at; S.yaw = d.yaw; S.age = turn; g.drawn = true; g.top = personTop(d); if (!still && q.first < 70) speakOn(g.lips, g.told.most, !g.away && g.told.on(nowSeconds()), dt, g.id, g.talks, now), lifeOn(d, g.id, now, mine.z > -90 ? mine : eye.p, g.lips, g.heed.at, g.heed.eyes); drawnAs.push_back(g.id); to.push_back(d); }
+        const bool jump = first || still || length(S.at - d.at) > 2.5f; d.before = jump ? d.now : S.bones; d.at0 = jump ? d.at : S.at; d.yaw0 = jump ? d.yaw : S.yaw; d.folk = -1; S.bones = d.now; S.at = d.at; S.yaw = d.yaw; S.age = turn; g.drawn = true; g.top = personTop(d); if (!still && q.first < 70) speakOn(g.lips, g.told.most, !g.away && g.told.on(nowSeconds()), dt, g.id, g.talks, now), lifeOn(d, g.id, now, mine.z > -90 ? mine : eye.p, chewing(g.lips, g.id), g.heed.at, g.heed.eyes); drawnAs.push_back(g.id); to.push_back(d); }
     if (!still) { ownTold.taken(); for (auto& q : all) q.second.told.taken(); }
 }
 // The pictures of faces: written against Renderer::setFace(slot, rgba, shape), Renderer::faceSlots and PersonDraw::face, and doing nothing where a build has none of them.
@@ -241,7 +243,7 @@ void input(Intent& in, Camera& aim, bool flip) {
 }
 static std::vector<float> told(1, 0.f); static int mineAt = -1;
 void frame(double here, float dt, bool still) {
-    auto& P = G.r->people; mineAt = P.empty() ? -1 : 0; const Walker& me_ = G.me->s; gOthers.ownYaw = me_.heading; gOthers.mine = me_.flying ? vec3{0, 0, -99} : me_.sit > .5f ? me_.seat + vec3{0, 0, .75f} : me_.feet + vec3{0, 0, me_.eye}; if (!still && !P.empty() && !me_.first) speakOn(gOthers.ownLips, gOthers.ownTold.most, gOthers.ownTold.on(nowSeconds()), dt, 0, gOthers.ownTalks, gOthers.clocked() ? gOthers.now : here), lifeOn(P[0], 1 << 20, gOthers.clocked() ? gOthers.now : here, G.shown->p, gOthers.ownLips, gOthers.ownHeed.at, gOthers.ownHeed.eyes); if (!still) gOthers.step(here, dt, &G.me->s, *G.shown); if (gOthers.all.empty() && gOthers.face.empty()) { gOthers.ownTold.taken(); own::wear(P, mineAt, {}, G.shown->p); return; } gOthers.draw(*G.shown, still ? 0 : dt, P, still); gOthers.faces(*G.r, P, mineAt); own::wear(P, mineAt, gOthers.drawn(), G.shown->p);
+    auto& P = G.r->people; mineAt = P.empty() ? -1 : 0; const Walker& me_ = G.me->s; gOthers.ownYaw = me_.heading; gOthers.mine = me_.flying ? vec3{0, 0, -99} : me_.sit > .5f ? me_.seat + vec3{0, 0, .75f} : me_.feet + vec3{0, 0, me_.eye}; if (!still && !P.empty() && !me_.first) speakOn(gOthers.ownLips, gOthers.ownTold.most, gOthers.ownTold.on(nowSeconds()), dt, 0, gOthers.ownTalks, gOthers.clocked() ? gOthers.now : here), lifeOn(P[0], 1 << 20, gOthers.clocked() ? gOthers.now : here, G.shown->p, chewing(gOthers.ownLips, 0), gOthers.ownHeed.at, gOthers.ownHeed.eyes); if (!still) gOthers.step(here, dt, &G.me->s, *G.shown); if (gOthers.all.empty() && gOthers.face.empty()) { gOthers.ownTold.taken(); own::wear(P, mineAt, {}, G.shown->p); return; } gOthers.draw(*G.shown, still ? 0 : dt, P, still); gOthers.faces(*G.r, P, mineAt); own::wear(P, mineAt, gOthers.drawn(), G.shown->p);
 }
 }
 extern "C" {

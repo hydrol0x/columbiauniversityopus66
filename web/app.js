@@ -130,9 +130,9 @@ function notes() {
   if (stage === 'door' || stage === 'loading' || stage === 'stopped') return; const s = net.state; if (broken) return line('The campus is coming back.'); if (old) return line(news, 'Load again', () => location.reload());
   if (s === 'elsewhere') return demand('You went to campus in another window.', 'Come back here', () => net.enter()); if (s === 'refused') return demand('This character is no longer there.', 'Make a new one', () => { net.forget(); door('new', true); });
   if (net.full && s !== 'on') return line(net.full + ' You can walk on alone; we keep trying.');
-  if (waiting || s === 'trying' && Date.now() - tryingSince > 2500) return line('The others cannot be reached at the moment. You can walk on; we keep trying.'); line(news || (lookHint ? 'Click to look around' : ''));
+  const since = s === 'trying' ? Date.now() - tryingSince : 0; if (waiting || since > (net.lost ? 2500 : 30000)) return line('The others cannot be reached at the moment. You can walk on; we keep trying.'); if (since > 5000) return line('Connecting you with the others.'); /* the first try, which has not failed: a slow machine takes a while */ line(news || (lookHint ? 'Click to look around' : ''));
 }
-net.on('state', s => { if (s === 'trying') { tryingSince ||= Date.now(); setTimeout(notes, 2600); } else tryingSince = 0; notes(); }); net.on('me', () => { if (stage === 'campus') dress(); });
+net.on('state', s => { if (s === 'trying') { tryingSince ||= Date.now(); for (const t of [2600, 5100, 30100]) setTimeout(notes, t); } else tryingSince = 0; notes(); }); net.on('me', () => { if (stage === 'campus') dress(); });
 
 // ---- the keyboard. This listener is older than the engine's and hears everything first
 function keys() { const mine = must || broken || stage !== 'campus' || (hud.open && !glance) || day.open || chat.open || $('ask1').open; engine?._on_keys(mine ? 0 : 1); if (mine) { if (document.pointerLockElement) document.exitPointerLock(); touch.letGo(); } body.toggle('quiet', mine); mine ? mic.rest() : mic.show(); }

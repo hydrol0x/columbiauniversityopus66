@@ -15,6 +15,11 @@ function pack(d) {
   const o = new Uint8Array(12 + d.data.length), v = new DataView(o.buffer);
   o.set([80, 88, 76, 83]); v.setInt32(4, d.width, true); v.setInt32(8, d.height, true); o.set(d.data, 12); done(d.data); return o;
 }
+async function planes(bytes) {      // each piece: how long it is packed, how long it will be, how many bytes a number has
+  const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.length), piece = []; let all = 0; for (let at = 0; at < bytes.length;) { const long = v.getUint32(at, true); piece.push([at + 12, long, v.getUint32(at + 4, true), v.getUint32(at + 8, true)]); all += piece.at(-1)[2]; at += 12 + long; }
+  const o = new Uint8Array(all); let to = 0; for (const [at, long, size, step] of piece) { const t = await inflate(bytes.subarray(at, at + long)), n = size / step; for (let s = 0; s < step; s++) for (let k = 0, a = 0, i = to + s, j = s * n; k < n; k++, i += step) o[i] = a = a + t[j++] & 255; done(t); to += size; }
+  return o;
+}
 // Pictures become the layers that the card reads, and the sheets of fine grain are made, here and not in the page's thread: src/press_module.cpp, the same text as in the engine. `how`: [colours 0, slopes 1, leaves 2; relief comes back as roughness; size; DXT or ETC2 and not plain; ETC2]
 let P = null; const room = (k, d) => { const at = P.press_room(k, d.length) >>> 0; new Uint8Array(P.memory.buffer).set(d, at); }, layer = k => { const at = P.press_out(k) >>> 0; return new Uint8Array(P.memory.buffer).slice(at, at + P.press_bytes(k)); };
 function press(d, high, [kind, gloss, size, bc, etc]) {
@@ -26,8 +31,16 @@ onmessage = async e => {
   const {id, kind, bytes, more, high, how} = e.data; let out, slopes, error;
   try {
     if (kind === 1) out = await inflate(bytes);
+    else if (kind === 3) out = await planes(bytes);      // numbers that lie in the file byte by byte, each as the difference to the one before (packWrite in render.cpp), several pieces one after the other
     else if (kind === 5) {      // in several parts, each packed for itself
       const all = []; for (const b of bytes) { all.push(await inflate(b)); done(b); } out = new Uint8Array(all.reduce((n, a) => n + a.length, 0)); let at = 0; for (const a of all) { out.set(a, at); at += a.length; done(a); }
+    }
+    else if (kind === 6) {      // packWrite in src/render.cpp: how much, in steps of how many bytes, then packed the first bytes of all steps, each less the one before, then all second bytes; the highest bit of the second number says that it lies here as it is
+      const v = new DataView(bytes.buffer, bytes.byteOffset), n = v.getUint32(0, true), by = v.getUint32(4, true), t = await inflate(bytes.subarray(8)), m = n / by; if (t.length !== n) throw Error('damaged'); out = new Uint8Array(8 + n); const o = new DataView(out.buffer); o.setUint32(0, n, true); o.setUint32(4, (by | 0x80000000) >>> 0, true);
+      for (let k = 0, q = 0; k < by; k++) for (let a = 0, i = 0, at = 8 + k; i < m; i++, at += by) out[at] = a = a + t[q++] & 255; done(t);
+    }
+    else if (kind === 7) {      // the birds: packed once more inside; the first letter is small when it lies here as it is
+      const z = await inflate(bytes), t = await inflate(z.subarray(8)); if (t.length !== new DataView(z.buffer).getUint32(4, true)) throw Error('damaged'); out = new Uint8Array(8 + t.length); out.set(z.subarray(0, 8)); out[0] |= 32; out.set(t, 8); done(z); done(t);
     }
     else if (kind === 9) { P.press_grain(bytes[0], how[2], how[3], how[4]); out = layer(0); slopes = layer(1); P.press_done(); }
     else if (kind === 2) { const [d, h] = await Promise.all([pixels(bytes), high && pixels(high)]); out = how ? press(d, h, how) : pack(d); }

@@ -8,6 +8,10 @@ uniform int uPass;
 #define KNOWN(k) true
 #endif
 uniform int uTrees; uniform vec4 uTree[8];
+#if !defined(PANES) || PANES == 3
+#include "roompane.glsl"      // the room one stands in, mirrored
+#define ROOMPANE
+#endif
 #include "gi.glsl"
 #include "trace.glsl"
 // a bare tree seen edge on: folded branches, seven forks, stirred by noise so that the halves differ. p in units of the tree's height, px = size of a pixel
@@ -82,6 +86,9 @@ void paneOf() {
     vec3 V = normalize(uCam.xyz - vP), N = normalize(vN); if (dot(N, V) < 0.) N = -N; float nv = sat(dot(N, V)); bool coat = vC.g > vC.b, rail = vC.r > vC.g && vC.b > vC.g && vC.r < vC.g + .01; float teal = smoothstep(.10, .12, vC.b - vC.r), F = coat ? .056 : .046 + teal * .42 * (vC.b - vC.r - .10); F += (1. - F) * pow(1. - nv, mix(3.6, 5., teal)) * (1. - .7 * teal); if (rail) F = min(F, .30);     // the hall's glass is coated and green, other panes are plain
     float dist = length(uCam.xyz - vP), dirt = dirtOn(N, nv, dist * NEARER, false, rail ? 1.5 : coat ? .6 : .55 + 1.1 * teal); if (rail && dist < 40.) { vec2 p = vE.w > .005 ? vUV : vec2(dot(vP.xy, normalize(vec2(-N.y, N.x) + 1e-5)), vP.z); dirt = min(.6, dirt + scratches(p, floor(vP.z * .2 + 3.), dist * 1.1 / PIXH / max(nv, .15))); } F *= 1. - dirt; if (uPass == 0) { o = vec4(vC.rgb * vC.rgb * (1. - F) * (1. - dirt) * (1. - .55 * gRain.z), 1.); return; }
     if (rail) { o = vec4(skyE(vec3(0, 0, 1)) * F * vec3(.045, .050, .041) + dirtLit(dirt, N, dist * NEARER), 1.); return; }      // panels in a railing: scratched, only a dull shine
+#ifdef ROOMPANE
+    if (inPane(vP, N)) { vec4 m = roomPane(gl_FragCoord.xy * uRes.zw); if (m.a > .99) { o = vec4(m.rgb * F + dirtLit(dirt, N, dist * NEARER), 1.); return; } }
+#endif
     vec2 pane = floor(vec2(dot(vP.xy, vec2(-N.y, N.x)) / 1.738, vP.z / 2.72));
     if (teal > 0.) {      // the reading room's panes: each hangs a little out of line and bulges, and none is quite flat, so that what they mirror breaks at the bars and swims (kid 1106, feb21 664)
         vec3 T = vec3(-N.y, N.x, 0.); bool sized = vE.w > .005; vec2 S = sized ? paneSize(vE.xy) : vec2(2.), p = sized ? vUV : vec2(dot(vP.xy, T.xy), vP.z), id = floor(vP.xy - T.xy * p.x + .5) + floor(vP.z - p.y + .213) * vec2(3.1, 7.7), h = hash22(id * .37 + 4.) - .5, q = p / S - .5; float px = dist * 1.1 / PIXH / max(nv, .15);

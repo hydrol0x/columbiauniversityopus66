@@ -14,6 +14,7 @@ import { KIND as VOICE } from "../../web/packet.js";
 
 const OTHERS = 1500;                  // how many of those who are not here a newcomer is told of
 const WAITING = 500, WAITING_EACH = 150;     // sockets that have not said who they are, and how many of them from one address
+const HELLO = 30;      // seconds they have for it. A slow machine that is still at its first pictures, of seconds each, comes to it late; with 9 it was thrown out again and again
 const BODY_MOST = (HEAD_MOST + LITE_MOST) * 4 / 3 + 8192 /* a whole head and its light copy in base64 */, TEXT_MOST = 2048, ANY_MOST = 65536;
 const START = [0, -98, 41.6, 1.5708];      // College Walk, looking at Low Library: where somebody is who never set foot on the campus
 const ROOM = 4.5e9;                   // bytes; the free plan has 5 GB in all
@@ -281,7 +282,7 @@ export class Campus extends DurableObject {
         const waiting = [...this.sockets.values()].filter(s => !s.id);
         if (waiting.length >= WAITING || waiting.filter(s => s.from === from).length >= WAITING_EACH) throw new Refusal(503, "The campus is very busy. Please try again in a moment.");
         const { 0: theirs, 1: ours } = new WebSocketPair(); this.ctx.acceptWebSocket(ours); this.note(this.follow(ours, { from }));
-        await this.wake(Math.min(10, this.beat)); return new Response(null, { status: 101, webSocket: theirs });
+        await this.wake(HELLO + .5); return new Response(null, { status: 101, webSocket: theirs });
     }
     async webSocketMessage(ws, data) {
         const s = this.sockets.get(ws), now = Date.now(); if (!s) return;
@@ -409,7 +410,7 @@ export class Campus extends DurableObject {
     async alarm() {
         const now = Date.now(); this.voice.count(false); this.voice.save();
         for (const s of [...this.sockets.values()]) {
-            if (!s.id) { if (now - s.heard > 9000) this.end(s, 4002); continue; }
+            if (!s.id) { if (now - s.heard > HELLO * 1000) this.end(s, 4002); continue; }
             if (now - s.heard > this.silence * 1000) { this.shut(s, 4004, "silent"); continue; }
             if (s.dirty) { s.dirty = false; this.note(s); this.sql.exec("UPDATE people SET x = ?, y = ?, z = ?, h = ? WHERE id = ?", ...s.place, s.id); }
         }

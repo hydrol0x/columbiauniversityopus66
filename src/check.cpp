@@ -124,7 +124,7 @@ void note(Renderer& r, double worked) {
     const int p = placeAt(now); for (int k : {0, p}) { Row& q = row[k]; q.ms.push_back(float(d * 1000)); q.lines += h.share; q.least = std::max(q.least, left); if (!p) break; }
 }
 static float share(std::vector<float>& v, float k) { if (v.empty()) return 0; const size_t n = std::min(v.size() - 1, size_t(k * float(v.size()))); std::nth_element(v.begin(), v.begin() + long(n), v.end()); return v[n]; }
-void heads(const uint8_t* f, size_t n) { if (!walking) head_.assign(f, f + n); }
+void heads(const uint8_t* f, size_t n) { if (!walking) head_.assign(f, f + n), own::there(); /* what they need is fetched now */ }
 int run(Player& me, Renderer& r, World& w, const std::string& dir, float each) {
     struct Sum { double tris = 0, draws = 0, ms = 0; long mostT = 0, mostD = 0; double mostMs = 0; int n = 0; } sum[PLACES + 1]; back = {0, -98, 90}; if (!r.frameNo) r.setPreset(0); begin(me); r.forget(); r.accum = -1; int hits = 0, still = 0; const float dt = 1 / 30.f; FILE* o = fopen((dir + "/check.csv").c_str(), "wb"); if (o) fprintf(o, "seconds,x,y,z,yaw,place,triangles,draws,ms\n");
     for (float t = 0; t < LONG; t += each) {

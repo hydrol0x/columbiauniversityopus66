@@ -10,6 +10,7 @@ vec3 Timetable::Way::at(float sec, float* gone) const {
     if (p.empty()) return {}; if (sec <= 0 || p.size() < 2) { if (gone) *gone = 0; return p[0]; } if (sec >= t.back()) { if (gone) *gone = s.back(); return p.back(); }
     const size_t k = size_t(std::upper_bound(t.begin(), t.end(), sec) - t.begin()); const float u = (sec - t[k - 1]) / std::max(1e-4f, t[k] - t[k - 1]); if (gone) *gone = mixf(s[k - 1], s[k], u); return mix(p[k - 1], p[k], u);
 }
+vec3 Timetable::Way::along(float m) const { if (p.empty()) return {}; if (m <= 0 || p.size() < 2) return p[0]; if (m >= s.back()) return p.back(); const size_t k = size_t(std::upper_bound(s.begin(), s.end(), m) - s.begin()); return mix(p[k - 1], p[k], (m - s[k - 1]) / std::max(1e-4f, s[k] - s[k - 1])); }
 void Timetable::set(const Nav& n, std::vector<Goal> g, std::vector<Seat> s) { nav = &n; goals = std::move(g); seats = std::move(s); sum.clear(); float t = 0; for (auto& q : goals) sum.push_back(t += q.kind < 3 ? q.w : 0); spots.clear();
     static const float MEET[][3] = {{-122, -105, 26}, {-150, -118, 34}, {-58, -105, 24}, {0, -92, 40}, {0, -122, 26}, {58, -105, 24}, {128, -103, 28}, {0, -196, 26}, {-20, -40, 24}, {-160, -60, 24}};      // where people meet: x, y and how far round: the gate on Broadway and the pavement south of it, College Walk, the plaza, the sundial, the gate on Amsterdam Avenue, before Butler, beside Low, Broadway farther north
     const auto meet = [](vec3 p) { for (auto& m : MEET) if (length(vec2{p.x - m[0], p.y - m[1]}) < m[2]) return true; return false; };

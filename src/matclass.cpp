@@ -101,11 +101,12 @@ static bool near(const vec2 t[3], vec2 a, vec2 b, float r) {      // does the li
 struct Quick { uint8_t of[256][2]; Quick() { auto& C = classes(); for (int k = 0; k < 256; k++) for (int c = 0; c < 2; c++) { of[k][c] = NCLASS - 1; if (k < M_COUNT) for (int q = NCLASS - 1; q >= 0; q--) if (C[size_t(q)].mats[size_t(k)] && C[size_t(q)].cut >= bool(c)) of[k][c] = uint8_t(q); } } };
 static const int GROUND = 9;      // "ground" in the list of classes
 int classNow(uint8_t c, int tier) { int k = c & 15; if ((c & LEVEL) && tier > 0) k = c & STRANGE ? NCLASS - 1 : GROUND; return tier < 2 && k < 6 ? k & ~1 : k; }      // corners are cut round on strong devices only
-std::vector<uint8_t> classLater(const std::vector<Vtx>& v, const std::vector<uint64_t>& ed, const std::vector<uint32_t>& i, uint32_t base) {
-    static const Quick quick; const std::vector<uint8_t> bits = cornerBits(ed); const size_t nt = i.size() / 3; std::vector<uint8_t> out(nt); uint8_t strange = 0; auto& G = classes()[GROUND].mats;
-    for (size_t t = 0; t < nt; t++) { const uint32_t a = i[t * 3] - base, b = i[t * 3 + 1] - base, c = i[t * 3 + 2] - base; const int mat = v[c].mat; bool cut = false; if (!bits.empty()) cut = ((bits[a] | bits[b] | bits[c]) & 15) || ((bits[a] ^ bits[b]) | (bits[a] ^ bits[c])) >> 4; out[t] = quick.of[mat][cut];
+std::vector<uint8_t> classLater(const std::vector<Vtx>& v, const std::vector<uint64_t>& ed, const std::vector<uint32_t>& i, uint32_t base) { ClassIn c; while (classBit(c, v, ed, i, base, i.size())) {} return std::move(c.out); }
+bool classBit(ClassIn& c1, const std::vector<Vtx>& v, const std::vector<uint64_t>& ed, const std::vector<uint32_t>& i, uint32_t base, size_t most) {
+    static const Quick quick; const size_t nt = i.size() / 3; auto &bits = c1.bits, &out = c1.out; uint8_t& strange = c1.strange; if (!c1.begun) { c1.begun = true; bits = cornerBits(ed); out.assign(nt, 0); c1.at = 0; strange = 0; return true; } auto& G = classes()[GROUND].mats;
+    const size_t end = std::min(nt, c1.at + most); for (size_t t = c1.at; t < end; t++) { const uint32_t a = i[t * 3] - base, b = i[t * 3 + 1] - base, c = i[t * 3 + 2] - base; const int mat = v[c].mat; bool cut = false; if (!bits.empty()) cut = ((bits[a] | bits[b] | bits[c]) & 15) || ((bits[a] ^ bits[b]) | (bits[a] ^ bits[c])) >> 4; out[t] = quick.of[mat][cut];
         if (groundMat(mat) && std::max({std::fabs(unpackN(v[a].n).z), std::fabs(unpackN(v[b].n).z), std::fabs(unpackN(v[c].n).z)}) > .77f) { out[t] |= LEVEL; if (mat >= M_COUNT || !G[size_t(mat)]) strange = STRANGE; } }
-    if (strange) for (auto& c : out) if (c & LEVEL) c |= strange; return out;
+    c1.at = end; if (end < nt) return true; if (strange) for (auto& c : out) if (c & LEVEL) c |= strange; return false;
 }
 std::vector<uint8_t> classify(const World& w, const std::vector<uint8_t>& bits) {
     auto& m = w.st; const size_t nt = m.i.size() / 3; std::vector<uint8_t> out(nt, NCLASS - 1); if (getenv("NOCLASS")) return out; const float R = .18f, S = 2; std::vector<int> E; std::unordered_map<uint64_t, std::vector<int>> at; auto cell = [&](float x) { return int(std::floor(x / S)); }; auto key = [](int i, int j) { return uint64_t(uint32_t(i)) << 32 | uint32_t(j); };

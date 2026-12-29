@@ -6,7 +6,7 @@
 #include <functional>
 struct Others;
 namespace use {
-enum Kind : uint8_t { NOTHING, SEAT, PLATE /* the button beside a door */, PERSON /* a high five */, DOOR /* a shut leaf; the server knows nothing of it, nor of the rest */, COFFEE, BIN, DRINK /* what one has in the hand */, READ /* at a table */, KINDS };      // the first three have the same numbers in server/src/use.js
+enum Kind : uint8_t { NOTHING, SEAT, PLATE /* the button beside a door */, PERSON /* a high five */, DOOR /* a shut leaf; the server knows nothing of it, nor of the rest */, COFFEE, BIN, DRINK /* what one has in the hand */, READ /* at a table */, TRAY /* with food, at a counter */, KINDS };      // the first three have the same numbers in server/src/use.js
 struct Thing { vec3 at; float yaw = 0 /* where its front looks */; uint8_t kind = NOTHING, state = 0; int16_t of = -1 /* the building it belongs to */; int gate = -1; };
 struct Keys { bool use = false /* pressed just now */, wave = false, point = false, clap = false, come = false /* down */; uint8_t pose = 0 /* a gesture taken from the wheel just now (gesture::Pose) */, holds = 0 /* the same, for as long as it is said: the telephone */; };      // of this picture
 void begin(World& w);                                                                 // the things of the finished world; once

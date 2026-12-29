@@ -158,9 +158,19 @@ float high(vec2 p, int k, out float leaf) {
     if (l2 > r) H = mix(H, .66 + .26 * abs(sin(a * 4.)), smoothstep(0., .03, l2 - r)); return max(H, 1.05 * sqrt(sat(1. - r * r / .0036))); }
 vec3 relief(vec2 uv, vec3 base, int k, int s, float wd) {
     vec2 p = uv / wd; float w = gPx / wd, f = sat(1.6 - w * (k > 13 ? 5. : 9.)), leaf, x, deep = k > 13 ? .22 : k < 8 ? .05 : .11, e = max(.012, w * .7); gBent = .07 * (vec2(vnoise(p * 2.7), vnoise(p * 2.7 + 7.)) - .5);
-    float h = high(p, k, leaf); vec3 c = base * (k > 13 || k < 8 ? .95 : s == 5 ? .50 : .74); if (leaf >= 0.) c = s == 5 ? (leaf > .5 ? vec3(.385, .230, .125) : vec3(.270, .235, .140)) : base * (leaf > .5 ? 1.10 : .97);
+#ifdef ONCE      /* the ten heights in one loop: Microsoft's compiler writes a function out anew wherever it is called, and this one took it from 5 s to 20 */
+    float h = 0., free = 1., c4 = 0.; vec2 g = vec2(0.), l = gLit; for (int i = 0; i < 10; i++) { float t = (1. - h) * deep * float(i - 2) * .3; vec2 o = i < 1 ? vec2(0.) : i < 3 ? (i < 2 ? vec2(e, 0.) : vec2(0., e)) : i < 6 ? l * t : vec2(i == 6 || i == 8 ? .06 : -.06, i == 6 || i == 9 ? .06 : -.06);
+        float y = high(p + o, k, x); if (i < 1) { h = y; leaf = x; } else if (i < 2) g.x = y; else if (i < 3) g.y = y; else if (i < 6) free = min(free, 1. - smoothstep(0., .35 * deep, y * deep - h * deep - t)); else c4 += y; }
+    g = (g - h) / e * deep; c4 *= .25; float lit = max(0., 1. - dot(g, l)) / sqrt(1. + dot(g, g));
+#else
+    float h = high(p, k, leaf);
+#endif
+    vec3 c = base * (k > 13 || k < 8 ? .95 : s == 5 ? .50 : .74); if (leaf >= 0.) c = s == 5 ? (leaf > .5 ? vec3(.385, .230, .125) : vec3(.270, .235, .140)) : base * (leaf > .5 ? 1.10 : .97);
+#ifndef ONCE
     vec2 g = (vec2(high(p + vec2(e, 0.), k, x), high(p + vec2(0., e), k, x)) - h) / e * deep, l = gLit; float lit = max(0., 1. - dot(g, l)) / sqrt(1. + dot(g, g)), free = 1.; for (int i = 1; i < 4; i++) { float t = (1. - h) * deep * float(i) * .3; free = min(free, 1. - smoothstep(0., .35 * deep, high(p + l * t, k, x) * deep - h * deep - t)); }
-    float c4 = .25 * (high(p + .06, k, x) + high(p - .06, k, x) + high(p + vec2(.06, -.06), k, x) + high(p + vec2(-.06, .06), k, x)), hollow = 1. - .75 * sat(c4 - h) - .28 * (1. - h);
+    float c4 = .25 * (high(p + .06, k, x) + high(p - .06, k, x) + high(p + vec2(.06, -.06), k, x) + high(p + vec2(-.06, .06), k, x));
+#endif
+    float hollow = 1. - .75 * sat(c4 - h) - .28 * (1. - h);
     return c * mix(.80, min(1.35, hollow * (.42 + .70 * lit * free)), f) * (.92 + .16 * vnoise(uv * 23.)); }
 vec3 painted(vec2 uv, vec3 base, int a, float wd, out float rough) {
     if ((a & 15) > 11 || (a >> 4) == 7 && (a & 15) > 0 && (a & 15) < 8) { rough = .70; return relief(uv, base, a & 15, a >> 4, wd) * (.88 + .24 * fbm(uv * .8 + 4.)); }
