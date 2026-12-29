@@ -55,9 +55,9 @@ def cap(tris):
 def shaft(lod):
     b = Build(); b.mat(mat("LIMESTONE", LS)); r0, r1 = .560, .505; pr, zb = columns.attic(r0, lod); b.lathe([(r, z) for r, z in pr], (72, 32, 14)[lod]); columns.shaft(b, r0, r1, zb, 9.17, True, lod); return b.obj("shaft", 40)
 def rust(P, N, ao):
-    """ochre rain runs in the flutes, every flute its own, here and there one nearly black brown; the fillets stay pale (winter film 1352 s)"""
+    """ochre rain runs over broad sides of the shaft, strongest in the flutes, a little different from flute to flute, the darkest brown towards the head; the fillets take half of it (winter film 1352 s)"""
     t = np.degrees(np.arctan2(P[:, 1], P[:, 0])) / 15.; i = np.mod(np.round(t), 24).astype(int); z = P[:, 2]; r = np.hypot(P[:, 0], P[:, 1]); R = .560 - .055 * np.clip(((z - .3) / 8.87 - .25) / .75, 0, 1) ** 1.55; d = np.clip((R - r) / .016, 0, 1) * ((z > .42) & (z < 9.1))
-    g = np.random.RandomState(11); a, b, h, q = g.uniform(.15, 1., 24), g.uniform(0, 1, 24), g.uniform(0, 6, 24), g.uniform(0, 1, 24); a = np.where(q > .55, a * .55 + .45, a * .6)[i]; k = a * (.72 + .28 * np.sin(z * .9 + h[i])) * d; o = (b[i] > .80) * d * (.45 + .4 * np.sin(z * .55 + h[i]) ** 2); f = (.10 * np.sin(z * 1.7 + 3 * h[i]) + .06) * (1 - d) * (z > .42)
+    g = np.random.RandomState(11); a, b, h, q = g.uniform(.15, 1., 24), g.uniform(0, 1, 24), g.uniform(0, 6, 24), g.uniform(0, 1, 24); ring = lambda v, w: sum(np.roll(v, j) * x for j, x in zip(range(-3, 4), w)) / sum(w); B = lambda v: np.interp(np.mod(t, 24), np.arange(25), np.append(v, v[0])); wide = .5 + .5 * np.sin(np.radians(t * 15) * 2 + .6); a = B(ring(a, (0, .2, .7, 1, .7, .2, 0))) * .75 + B(a) * .20 + .30 * wide; e = .30 + .70 * d; e = e * ((z > .42) & (z < 9.1)); k = np.clip(a, 0, 1) * (.80 + .20 * np.sin(z * .9 + 2 * np.sin(np.radians(t * 15)))) * e; o = np.clip(B(ring((b > .80) * 1., (.3, .7, 1, 1, 1, .7, .3))) * 2.2, 0, 1) * e * (.12 + .50 * np.clip((z - 2) / 7, 0, 1) ** 1.5); f = (.10 * np.sin(z * 1.7 + 3 * h[i]) + .06) * (1 - d) * (z > .42)
     c = 1 - k[:, None] * (1 - A([.90, .775, .575])); c = c * (1 - o[:, None] * (1 - A([.66, .56, .46]))); c = c * (1 - np.clip(f, 0, 1)[:, None] * A([.6, 1., 1.6])); low = np.clip((.42 - z) / .1, 0, 1)[:, None]; return c * (1 - low * (.5 + .5 * np.sin(t * 2.3 + 1) * np.sin(t * .9))[:, None] * A([.05, .10, .20]))
 def curls(G, pts, r, k=.004, y=-.05):
     for i, (x, z, t, s) in enumerate(pts): a = np.linspace(0, 1, 7) * t; q = r * (1 - .10 * a); G.tube([(x + s * b * math.sin(g), y - .010 * math.sin(g), z - b * math.cos(g)) for b, g in zip(q, a)], [.019, .020, .020, .018, .016, .013, .008], k, sp=3, flat=(Y, 1.1))
@@ -153,11 +153,11 @@ def rays(G, x, z, r0, r1, n, a0, a1, y):
     for i in range(n): a = math.radians(a0 + (a1 - a0) * i / (n - 1)); q = r1 * (1 if i % 2 else .80); G.tube([(x + r0 * math.cos(a), y, z + r0 * math.sin(a)), (x + q * math.cos(a), y, z + q * math.sin(a))], [.0055, .0022], .001, sp=2)
 def letters_on(b, txt, cap, way, y, depth=.004, wide=1.):
     """capitals set along a line: way(t) -> (x, z, angle of the foot line in degrees), t in metres from its middle"""
-    adv = {" ": .42, "·": .42, "I": .46, "M": 1.04, "N": .92, "O": .98, "G": .92, "C": .86, "V": .84, "A": .86, "R": .78, "L": .66, "E": .64, "S": .62, "T": .76, "B": .70, "D": .92, "U": .88}; w = [adv.get(c, .8) * cap * 1.12 * wide for c in txt]; t = -sum(w) / 2
+    adv = {" ": .42, "·": .42, "I": .46, "M": 1.04, "N": .92, "O": .98, "G": .92, "C": .86, "V": .84, "A": .86, "R": .78, "L": .66, "E": .64, "S": .62, "T": .76, "B": .70, "D": .92, "U": .88, "P": .72, "&": .95, "1": .46, "2": .70}; w = [adv.get(c, .8) * cap * 1.12 * wide for c in txt]; t = -sum(w) / 2
     for c, k in zip(txt, w):
         x, z, a = way(t + k / 2); t += k
         if c == " ": continue
-        b.at(rot(Y, -a), (x, y, z)); d = {"·": (.16, .16), "I": (.13, 1.), "M": (.92, 1.), "O": (.88, 1.), "N": (.76, 1.), "G": (.80, 1.), "C": (.74, 1.), "V": (.76, 1.), "A": (.76, 1.), "R": (.64, 1.), "L": (.54, 1.), "E": (.50, 1.), "S": (.48, 1.), "T": (.66, 1.), "B": (.56, 1.), "D": (.78, 1.), "U": (.72, 1.)}[c]; b.text(c, 1, (0, 0, 0), depth, 1., (d[0] * cap, d[1] * cap), res=1)
+        b.at(rot(Y, -a), (x, y(x, z) if callable(y) else y, z)); d = {"·": (.16, .16), "I": (.13, 1.), "M": (.92, 1.), "O": (.88, 1.), "N": (.76, 1.), "G": (.80, 1.), "C": (.74, 1.), "V": (.76, 1.), "A": (.76, 1.), "R": (.64, 1.), "L": (.54, 1.), "E": (.50, 1.), "S": (.48, 1.), "T": (.66, 1.), "B": (.56, 1.), "D": (.78, 1.), "U": (.72, 1.), "P": (.56, 1.), "&": (.80, 1.), "1": (.22, 1.), "2": (.52, 1.)}[c]; b.text(c, 1, (0, 0, 0), depth, 1., (d[0] * cap, d[1] * cap), res=1)
     b.at()
 def bbox(G): return G.lo + .02, G.lo + G.h * (G.n - 1) - .02
 def seal(tris, top, foot):
@@ -188,28 +188,32 @@ def seal(tris, top, foot):
     G.rough(.0007, 60, 9); L = G.mesh("seal", m, tris); t = Build(); t.mat(m); R = .366; arc = lambda c, r, up: (lambda t: (r * math.sin(math.radians(c) + t / r), r * math.cos(math.radians(c) + t / r), -c - math.degrees(t / r)))
     letters_on(t, top, .050, arc(-72, R, 1), -.028); letters_on(t, foot, .050, arc(98, R, 1), -.028); return [[L[0], t.obj("words")], [L[1]], [L[2]]]
 def oval(tris):
-    """origin on the wall at the middle of the oval opening"""
-    G = Grid((-.68, -.21, -.70), (.68, .03, 1.02), .0066); m = mat("LIMESTONE", LS); rx, rz = .345, .525; b = bbox(G); el = lambda P, a, c: (np.sqrt((P[0] / a) ** 2 + (P[2] / c) ** 2) - 1) * a * c / np.sqrt((c * P[0] / np.maximum(np.hypot(P[0], P[2]), 1e-4)) ** 2 * 1. + (a * P[2] / np.maximum(np.hypot(P[0], P[2]), 1e-4)) ** 2) * .85
-    edge = lambda P: np.where(P[2] < 0, el(P, .440, .625), np.maximum(np.hypot(P[0] - .62, P[2] - .02) - 1.060, np.hypot(P[0] + .62, P[2] - .02) - 1.060)); frame_ = lambda P: np.maximum(edge(P), np.abs(P[1] + .035) - .045)      # half an oval below, a pointed arch above
-    G.apply(*b, .004, frame_); G.apply(*b, .003, lambda P: np.hypot(edge(P) + .020, P[1] + .080) - .022); G.apply(*b, .003, lambda P: np.maximum(el(P, rx, rz), P[1] + .022), cut=True); G.apply(*b, .002, lambda P: np.hypot(el(P, rx + .014, rz + .014), (P[1] + .078) * .8) - .016)
-    G.apply(*b, .002, lambda P: np.maximum(np.abs(el(P, rx - .086, rz - .086)) - .007, np.abs(P[1] + .024) - .012))
-    alma(G, -.115, 1.0, -.016); rays(G, 0, .330, .035, .115, 15, -170, -10, -.022); G.ell((0, -.022, .345), (.045, .012, .028), .003); rays(G, .20, .12, .02, .07, 9, 0, 360, -.022);
+    """origin on the wall at the middle of the oval opening: a thick shield that stands out before the cap of the wall by D, its field a little domed, a sloping band with the large letters round it; the torches stay on the wall (winter film 1332, 1348)"""
+    D = .115; G = Grid((-.68, -.21 - D, -.70), (.68, .03, 1.02), .0070); m = mat("LIMESTONE", LS); rx, rz = .345, .525; b = bbox(G); el = lambda P, a, c: (np.sqrt((P[0] / a) ** 2 + (P[2] / c) ** 2) - 1) * a * c / np.sqrt((c * P[0] / np.maximum(np.hypot(P[0], P[2]), 1e-4)) ** 2 * 1. + (a * P[2] / np.maximum(np.hypot(P[0], P[2]), 1e-4)) ** 2) * .85
+    edge = lambda P: np.where(P[2] < 0, el(P, .440, .625), np.hypot(np.abs(P[0]) + .20, np.maximum(P[2] - .21, 0)) - .640); frame_ = lambda P: np.maximum(edge(P), np.abs(P[1] + .035 + D / 2) - .045 - D / 2)      # half an oval below, a pointed arch above
+    G.apply(*b, .004, frame_); G.apply(*b, .003, lambda P: np.hypot(edge(P) + .020, P[1] + .080 + D) - .022); G.apply(*b, .003, lambda P: np.hypot(edge(P) + .008, P[1] + .045 + D) - .010, cut=True); deep = lambda P: D + .020 + .020 * np.clip(1 - (P[0] / .275) ** 2 - (P[2] / .455) ** 2, 0, 1) + .044 * np.clip((el(P, rx, rz) + .070) / .070, 0, 1); floor = lambda P: P[1] + deep(P); G.apply(*b, .003, lambda P: np.maximum(el(P, rx, rz), floor(P)), cut=True); G.apply(*b, .002, lambda P: np.hypot(el(P, rx + .014, rz + .014), (P[1] + .078 + D) * .8) - .016)
+    G.apply(*b, .002, lambda P: np.maximum(np.abs(el(P, rx - .072, rz - .072)) - .004, np.abs(P[1] + .024 + D) - .010))
+    alma(G, -.095, .86, -.041 - D); G.ell((0, -.074 - D, .205), (.029, .026, .036), .006); rays(G, 0, .385, .030, .130, 13, -172, -8, -.032 - D); G.ell((0, -.026 - D, .385), (.050, .012, .022), .003); G.tube([(-.215, -.030 - D, -.255), (-.10, -.038 - D, -.232), (.03, -.040 - D, -.222), (.13, -.037 - D, -.228), (.225, -.030 - D, -.215)], [.013, .015, .016, .015, .013], .004, sp=4); rays(G, .180, -.200, .030, .062, 7, 0, 180, -.034 - D);
     # the head of the frame: an open book between two scrolls, a roundel with a cross on either side, leaves down the shoulders, a palmette on the point
-    G.box((0, -.095, .720), (.100, .030, .125), .008, .006); G.tube([(0, -.128, .600), (0, -.128, .840)], [.008, .008], .003, cut=True)
+    G.box((0, -.085 - D, .675), (.108, .020, .085), .008, .006); [G.tube([(x, y - D, .592), (x, y - D, .758)], [.031, .031], .003, flat=(Y, 1.2)) for x, y in ((-.084, -.098), (-.029, -.112), (.029, -.112), (.084, -.098))]
     for s in (1, -1):
-        for i in range(4): G.tube([(s * .022, -.126, .650 + .045 * i), (s * .085, -.124, .650 + .045 * i)], [.0035, .0035], .001, cut=True)
-        volute(G, s * .130, .845, .034, -.130, 1.1, s, 0.); volute(G, s * .150, .590, .034, -.125, 1.1, -s, 0.); G.tube([(s * .128, -.105, .815), (s * .120, -.105, .72), (s * .145, -.105, .620)], [.013, .015, .013], .004, sp=4)
-        drum(G, s * .215, .650, .052, -.105, -.05, .004); drum(G, s * .215, .650, .040, -.12, -.092, .002, True); G.tube([(s * .215 - .036, -.098, .650), (s * .215 + .036, -.098, .650)], [.008] * 2, .002); G.tube([(s * .215, -.098, .614), (s * .215, -.098, .686)], [.008] * 2, .002)
-        for x, z, a, l in ((.16, .77, -40, .10), (.27, .59, -62, .13), (.285, .56, -95, .13), (.33, .47, -72, .14), (.37, .36, -80, .14), (.30, .50, -112, .10)): leaf(G, (s * x, z), a if s > 0 else 180 - a, l, .052, .030, -.080)
+        volute(G, s * .150, .728, .025, -.130 - D, 1.1, s, 0.); volute(G, s * .150, .590, .028, -.125 - D, 1.1, -s, 0.); G.tube([(s * .128, -.105 - D, .735), (s * .132, -.105 - D, .68), (s * .138, -.105 - D, .620)], [.013, .015, .013], .004, sp=4)
+        drum(G, s * .215, .650, .052, -.105 - D, -.05 - D, .004); drum(G, s * .215, .650, .040, -.12 - D, -.092 - D, .002, True); G.tube([(s * .215 - .036, -.098 - D, .650), (s * .215 + .036, -.098 - D, .650)], [.008] * 2, .002); G.tube([(s * .215, -.098 - D, .614), (s * .215, -.098 - D, .686)], [.008] * 2, .002)
+        for x, z, a, l in ((.27, .59, -62, .13), (.285, .56, -95, .13), (.33, .47, -72, .14), (.37, .36, -80, .14), (.30, .50, -112, .10)): leaf(G, (s * (x - .022), z - .010), a if s > 0 else 180 - a, l * .92, .052, .030, -.080 - D)
         torch(G, s, .545, -.565, .40)
-        for x, z, a in ((.10, -.640, 8), (.22, -.605, 22), (.33, -.545, 40), (.41, -.465, 56), (.46, -.370, 72)):
+        for x, z, a in ((.33, -.545, 40), (.41, -.465, 56), (.46, -.370, 72)):
             for da in (24, -22): g = a + da; leaf(G, (s * x, z), g if s > 0 else 180 - g, .110, .038, .022, -.004)
-    for i in range(5): a = 90 + (i - 2) * 38.; leaf(G, (0, .860), a, .125 - .012 * abs(i - 2), .058, .034, -.050)
-    G.ell((0, -.075, .865), (.030, .026, .022), .004); G.rough(.0008, 55, 6); L = G.mesh("oval", m, tris); t = Build(); t.mat(m); th = np.linspace(0, 2 * PI, 721); q = np.stack([.300 * np.sin(th), .480 * np.cos(th)], 1); D = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))])
-    def way(c):      # along the band, clockwise from the top
-        def f(u): v = (D[-1] * c + u) % D[-1]; i = min(int(np.searchsorted(D, v, side="right")) - 1, 719); g = q[i + 1] - q[i]; return q[i][0], q[i][1], math.degrees(math.atan2(g[1], g[0]))
+    for i in range(5): a = 90 + (i - 2) * 38.; leaf(G, (0, .800), a, .150 - .012 * abs(i - 2), .058, .034, -.050 - D * .8)
+    G.ell((0, -.075 - D * .8, .812), (.030, .026, .022), .004); G.rough(.0008, 55, 6); L = G.mesh("oval", m, tris); t = Build(); t.mat(m); 
+    def way(c, rx, rz):      # along an oval, clockwise from the top
+        th = np.linspace(0, 2 * PI, 721); q = np.stack([rx * np.sin(th), rz * np.cos(th)], 1); W = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))])
+        def f(u): v = (W[-1] * c + u) % W[-1]; i = min(int(np.searchsorted(W, v, side="right")) - 1, 719); g = q[i + 1] - q[i]; return q[i][0], q[i][1], math.degrees(math.atan2(g[1], g[0]))
         return f
-    letters_on(t, "IN·LUMINE·TUO", .052, way(.80), -.024); letters_on(t, "VIDEBIMUS·LUMEN", .052, way(.215), -.024); return [[L[0], t.obj("words")], [L[1]], [L[2]]]
+    on = lambda up: lambda x, z: -float(deep([np.array(x), 0, np.array(z)])) - up      # letters lie on the curved field
+    letters_on(t, "IN·LUMINE·TUO", .034, way(.862, .245, .425), on(.008)); letters_on(t, "VIDEBIMUS·LUMEN", .034, way(.152, .245, .425), on(.008))
+    for x, c in (("EBORACI", .800), ("IN·AMERICA", .175), ("SIGILLVM", .375), ("COLLEGII", .490), ("NOVI", .610)): letters_on(t, x, .046, way(c, .300, .480), on(.010))
+    for x, z, h in (("I·PET·II·1·2", -.318, .034), ("&C", -.375, .034)): letters_on(t, x, h, lambda u, z=z: (u, z, 0.), on(.008))
+    return [[L[0], t.obj("words")], [L[1]], [L[2]]]
 def crust(k0, k1, hollow=.35, up=.12):
     """black crust in the hollows and on undersides, paler where rain runs over; k0, k1: how dark the deepest and the freest places are"""
     def f(P, N, ao): a = np.asarray(ao, float).reshape(-1) if np.ndim(ao) else np.ones(len(P)); n = noise(P, 7.); k = k0 + (k1 - k0) * np.clip((a - hollow) / (1 - hollow), 0, 1) ** 1.3 * (.80 + .35 * n) + up * np.clip(N[:, 2], 0, 1) - .10 * np.clip(-N[:, 2], 0, 1); return np.clip(k, .16, 1.05)[:, None] * A([1., .985, .96])
@@ -220,7 +224,9 @@ M = {"ham_cap": (lambda: cap([15000, 3600, 800]), (17, 55, 400), dict(ao=.8, pai
      "ham_seal_l": (lambda: seal([15000, 3600, 700], "IN AMERICA", "SIGILLVM · COLLEGII · REGALIS"), (15, 45, 350), dict(ao=.45, paint=crust(.50, 1.05))), "ham_seal_r": (lambda: seal([15000, 3600, 700], "NOVI   EBORACI", "SIGILLVM · COLLEGII · COLVMBIAE"), (15, 45, 350), dict(ao=.45, paint=crust(.50, 1.05))), "ham_seal_m": (lambda: oval([16000, 3900, 800]), (15, 45, 350), dict(ao=.45, paint=None))}
 def leafy(P, N, ao): q = np.hypot(P[:, 0], P[:, 2]); c = crust(.26, .50)(P, N, ao); return np.where((q < .33)[:, None], np.where((q < .125)[:, None], c * 1.1, A([.95, .93, .90])), np.where((np.abs(P[:, 1] + .009) < .004)[:, None], c * 1.35, c))
 def ovaled(P, N, ao):
-    q = np.sqrt((P[:, 0] / .35) ** 2 + (P[:, 2] / .53) ** 2); c = crust(.40, .75)(P, N, ao); d = crust(.50, 1.05)(P, N, ao); return np.where((q < 1.)[:, None], d, np.where((np.abs(P[:, 0]) > .455)[:, None], d * .85, c))
+    q = np.sqrt((P[:, 0] / .345) ** 2 + (P[:, 2] / .525) ** 2); g = np.sqrt((P[:, 0] / .275) ** 2 + (P[:, 2] / .455) ** 2); c = crust(.40, .75)(P, N, ao); n = noise(P, 9.)[:, None]
+    field = crust(.62, 1.05)(P, N, ao) * A([1., .955, .86]); band = crust(.30, .62)(P, N, ao) * (.72 + .5 * n); t = np.clip((g - .97) / .06, 0, 1)[:, None]      # the pale field, yellowed; soot lies in the sloping band
+    return np.where((q < 1.)[:, None], field * (1 - t) + band * t, np.where((np.abs(P[:, 0]) > .455)[:, None], crust(.50, 1.05)(P, N, ao) * .85, c))
 M["ham_roundel"][2]["paint"] = leafy; M["ham_seal_m"][2]["paint"] = ovaled
 if __name__ == "__main__":
     want, shot = args()
