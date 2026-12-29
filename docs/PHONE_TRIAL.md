@@ -21,7 +21,7 @@ Light, sounds, the insides of the houses and the pictures of 512 dots (97 files,
 
 1. Close all other apps. Charger out, sound on.
 2. Open the address you were given; it ends in `probe.html?campus#...`. Press "Start the test". One minute. The page may vanish or load again by itself: that belongs to it. Come back to it if it does.
-3. Press "Copy the result" and send it to yourself, with the name of the telephone.
+3. Press "Send the result", with the name of the telephone. It is one line.
 4. Press "Go on to the campus". Choose a name, go in. Walk two minutes: College Walk, up the steps to Low, into Low, out again.
 5. Open the same address with `?check=1` in place of `probe.html?campus`. It flies past the heavy places by itself, one to two minutes. Press "Send result".
 6. If the telephone is hot, or it got slower towards the end, or it broke off: write down where.
@@ -41,3 +41,12 @@ Light, sounds, the insides of the houses and the pictures of 512 dots (97 files,
 - "Low Power Mode" holds iPhones at 30 pictures a second: switch it off for the trial.
 
 The probe comes first for that reason: if it gives less than about 450 MB for the page or 900 for the card, walking on is not worth the 90 MB.
+
+## The probe alone
+
+One file, `web/dev/probe.html`, 18 kB; it needs no other file, no server and no key, and may lie under any name on any page (`tools/publish.py` lays it at `probe.html`). It downloads nothing and sends nothing. Three stairs of 32 MB, each in a fresh page: 448 MB of page and then graphics on top, graphics alone, page alone, each up to 1,408 MB in all; about half a minute on a computer.
+
+- **Whether the browser is about to end the page cannot be known beforehand**: none tells. So every step is written down before it is taken, and a page that was ended says on reopening where it had been and goes on with the next part.
+- **The result, one line, holds:** iPhone, iPad or Android and the number of its system; the browser and its number; the name that the browser gives the graphics; the megabytes of the three parts and how each ended; whether the graphics can draw into half numbers and read ETC2 pictures, without which the campus does not run. No name, no place, no address, nothing else.
+- **On the telephone** stays nothing: the note goes when the result is sent or copied, when the page is left, or when it is opened a day later.
+- Tried in Chromium pretending to be a telephone, with a page killed and one reloaded by hand (`web/test/probe.mjs`); on no real telephone.
