@@ -214,10 +214,11 @@ void Player::look(Camera& c, float dt) {
     const float hard = std::max(0.f, clear(pivot, d, wish + R, .22f) - R), soft = std::max(0.f, clear(pivot, d, wish + .4f, .55f) - .4f);
     // where the camera will be in a quarter of a second: it starts to come in before the wall is there
     if (dt > 0) { const float q = 1 - std::exp(-dt * 12); yawV = mixf(yawV, clampf(turned(c.yaw - yawWas) / dt, -4, 4), q); pitchV = mixf(pitchV, clampf((c.pitch - pitchWas) / dt, -3, 3), q); } yawWas = c.yaw; pitchWas = c.pitch; float soon = wish;
-    if (wish > 0) for (float a : {.13f, .28f}) { Camera n = c; n.yaw += yawV * a; n.pitch = clampf(c.pitch + pitchV * a, -1.5f, 1.5f); soon = std::min(soon, std::max(0.f, clear(pivot + vec3{s.vel.x, s.vel.y, 0} * std::min(a, room), n.dir() * -1.f, wish + R, .3f) - R)); }
+    const vec3 then = head + rt * (std::min(shoulder, so) * in) + vec3{0, 0, .04f * in}; const float way = room > 0 ? std::min(room, std::max(0.f, sight(then, go, fast * .28f + .3f) - .3f) / fast) : 0;      // and from over the shoulder it is another way than from the head: the jamb can stand in it
+    if (wish > 0) for (float a : {.13f, .28f}) { Camera n = c; n.yaw += yawV * a; n.pitch = clampf(c.pitch + pitchV * a, -1.5f, 1.5f); soon = std::min(soon, std::max(0.f, clear(then + vec3{s.vel.x, s.vel.y, 0} * std::min(a, way), n.dir() * -1.f, wish + R, .3f) - R)); }
     const float to = std::min({wish, std::max(soft, std::min(hard, .8f)), std::max(soon, .5f)});
     // nearer at once; out again only when the way has been free for a while, and not in a leap: in a doorway leaf, jamb and wall take turns
-    const float was = cam; if (to < cam - .02f) ajar = 0; else ajar += dt; if (to < cam) cam = mixf(cam, to, 1 - std::exp(-dt * (to < wish ? 12.f : 7.f /* nothing is in the way: the wheel or the key wanted it nearer */))); else if (ajar > .3f || was == 0) cam += std::min((to - cam) * (1 - std::exp(-dt * 3)), dt * 3.5f);
+    const float was = cam; if (cam == 0) ajar = 1; if (to < cam - .02f) ajar = 0; else ajar += dt; if (to < cam) cam = mixf(cam, to, 1 - std::exp(-dt * (to < wish ? 12.f : 7.f /* nothing is in the way: the wheel or the key wanted it nearer */))); else if (ajar > .3f || was == 0) cam += std::min((to - cam) * (1 - std::exp(-dt * 3)), dt * 3.5f);
     if (wish > 0) cam = std::min(cam, hard);
     for (int k = 0; k < 14; k++) { c.p = mix(eyeAt, pivot + d * cam, smoothstep(0, .5f, cam)); if (wish == 0 || !cuts(c)) break; ajar = 0; cam = k == 13 ? 0 : cam > was ? was /* here it stood well */ : cam * .88f; } if (cam == 0) c.p = eyeAt; s.camera = cam == 0 ? 0 : length(c.p - head);
 }

@@ -79,11 +79,19 @@ void Renderer::spoil(vec3 lo, vec3 hi, int maps) {      // something else stands
         for (auto& t : K.tile) if (t.ok && float(t.i + 1) * step > a.x && float(t.i) * step < b.x && float(t.j + 1) * step > a.y && float(t.j) * step < b.y) t.spoilt = true; }
 }
 // Placed things by squares of 64 m, those that are seen from farthest first; without vehicles, which move
-void Renderer::keptIndex() {
-    auto& X = keptAt; X.made = grouped; X.square.clear(); X.of.clear(); X.crown.clear(); struct At { uint64_t key; Placed o; }; std::vector<At> v; const auto& P = world->protos;
-    for (size_t k = 0; k < pg.size(); k++) if (P[k].shadow && !P[k].vehicle) for (size_t j = 0; j < pg[k].r.size(); j++) if (auto& r = pg[k].r[j]; r.count) { const vec3 c = (r.lo + r.hi) * .5f; v.push_back({uint64_t(int(std::floor(c.x / 64)) + 4000) << 20 | uint64_t(int(std::floor(c.y / 64)) + 4000), {P[k].dist[P[k].nlod - 1], uint32_t(k), uint32_t(j)}}); }
-    std::sort(v.begin(), v.end(), [](const At& a, const At& b) { return a.key != b.key ? a.key < b.key : a.o.reach != b.o.reach ? a.o.reach > b.o.reach : a.o.proto != b.o.proto ? a.o.proto < b.o.proto : a.o.range < b.o.range; });
-    for (size_t k = 0; k < v.size(); k++) { const Range& r = pg[v[k].o.proto].r[v[k].o.range]; if (!k || v[k].key != v[k - 1].key) X.square.push_back({r.lo, r.hi, uint32_t(k), 0, uint32_t(X.crown.size()), 0}); auto& s = X.square.back(); s.n++; s.lo = vmin(s.lo, r.lo); s.hi = vmax(s.hi, r.hi); X.of.push_back(v[k].o); if (const auto& p = P[v[k].o.proto]; (p.foliage || p.tree) && pg[v[k].o.proto].R > SWAYS) { X.crown.push_back(v[k].o); s.crowns++; } }
+void Renderer::keptIndex() {      // where only a few kinds have been grouped anew, as while copies still come in, the others stay as they lie, and with them the squares in which none of those stands
+    static KeptAt old; auto& X = keptAt; const auto& P = world->protos; const bool all = X.made < 0 || X.square.empty(); std::vector<uint8_t> anew(pg.size(), all); for (uint32_t k : X.fresh) anew[k] = 1; X.fresh.clear(); if (all) X.square.clear(), X.of.clear();
+    struct At { uint64_t key; Placed o; }; std::vector<At> v; auto before = [](const Placed& a, const Placed& b) { return a.reach != b.reach ? a.reach > b.reach : a.proto != b.proto ? a.proto < b.proto : a.range < b.range; };
+    for (size_t k = 0; k < pg.size(); k++) if (anew[k] && P[k].shadow && !P[k].vehicle) for (size_t j = 0; j < pg[k].r.size(); j++) if (auto& r = pg[k].r[j]; r.count) { const vec3 c = (r.lo + r.hi) * .5f; v.push_back({uint64_t(int(std::floor(c.x / 64)) + 4000) << 20 | uint64_t(int(std::floor(c.y / 64)) + 4000), {P[k].dist[P[k].nlod - 1], uint32_t(k), uint32_t(j)}}); }
+    std::sort(v.begin(), v.end(), [&](const At& a, const At& b) { return a.key != b.key ? a.key < b.key : before(a.o, b.o); });
+    std::swap(X, old); X.made = grouped; X.square.clear(); X.of.clear(); X.crown.clear(); X.of.reserve(old.of.size() + v.size());
+    for (size_t a = 0, b = 0; a < old.square.size() || b < v.size();) {
+        const KeptAt::Square* o = a < old.square.size() && (b == v.size() || old.square[a].key <= v[b].key) ? &old.square[a] : nullptr; const uint64_t key = o ? o->key : v[b].key; const uint32_t at = uint32_t(X.of.size()); const size_t b0 = b; bool gone = false; KeptAt::Square s{{1e9f, 1e9f, 1e9f}, {-1e9f, -1e9f, -1e9f}, at, 0, uint32_t(X.crown.size()), 0, key};
+        auto put = [&](const Placed& q) { X.of.push_back(q); if (const auto& p = P[q.proto]; (p.foliage || p.tree) && pg[q.proto].R > SWAYS) X.crown.push_back(q); }; auto more = [&] { return b < v.size() && v[b].key == key; };
+        if (o) { a++; for (uint32_t k = o->first; k < o->first + o->n; k++) { const Placed& q = old.of[k]; if (anew[q.proto]) { gone = true; continue; } while (more() && before(v[b].o, q)) put(v[b++].o); put(q); } } while (more()) put(v[b++].o);
+        s.n = uint32_t(X.of.size()) - at; s.crowns = uint32_t(X.crown.size()) - s.crown; if (!s.n) continue;
+        if (o && !gone && b == b0) s.lo = o->lo, s.hi = o->hi; else for (uint32_t k = at; k < at + s.n; k++) { const Range& r = pg[X.of[k].proto].r[X.of[k].range]; s.lo = vmin(s.lo, r.lo); s.hi = vmax(s.hi, r.hi); }
+        X.square.push_back(s); }
 }
 float Renderer::mapSide(int c) { return side(c); }
 // The version of a thing that map c gets: made for the distance where the map begins to be read, or for a pixel as wide as its texel; -1: it casts nothing there
