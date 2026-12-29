@@ -65,9 +65,10 @@ void sipaFoot(vec2 p, float e, vec2 pr, float px, inout vec3 alb, inout float ro
 void deckLime(vec2 p, float e, vec2 pr, inout vec3 alb, inout float rough) {
     const vec4 AT[6] = vec4[6](vec4(127.15, -67.35, 1.10, 1.00), vec4(127.95, -65.60, .45, 1.90), vec4(141.10, -63.40, 1.05, .75), vec4(140.70, -65.30, 1.15, .70), vec4(142.75, -60.55, 1.45, .42), vec4(143.45, -62.25, .95, .60)); const float HOW[6] = float[6](1., .45, .95, .55, 1., .85);
     float f = -9., h = 0.; for (int i = 0; i < 6; i++) { float q = 1. - length((p - AT[i].xy) / AT[i].zw); if (q > f) f = q, h = HOW[i]; } if (f < -.9) return;
-    float n1 = vnoise(p * 2.3 + 7.), n2 = vnoise(p * 6.1), n3 = vnoise(p * 19.), n4 = vnoise(p * 57.), g = f + .95 * (n1 - .5) + .55 * (n2 - .5) + .30 * (n3 - .5);
+    float n1 = vnoise(p * vec2(3.6, 1.5) + 7.), n2 = vnoise(p * vec2(9.5, 4.2)), n3 = vnoise(p * 19.), n4 = vnoise(p * 57.), g = f + 1.25 * (n1 - .5) + .75 * (n2 - .5) + .30 * (n3 - .5);
     float core = smoothstep(.22, .55, g) * h, ring = smoothstep(-.45, .10, g), line = ring * smoothstep(.02, -.16, e + .10 * (n3 - .5)), one = ring * .55 * smoothstep(.80, .92, pr.x);
-    float k = clamp(max(core * (.40 + .50 * n4) * (.7 + .6 * n2), max(line * .60, one * n2)), 0., .86); alb = mix(alb, vec3(.178, .142, .126) * (.80 + .40 * n4), k); rough = mix(rough, .95, k);
+    float each = fract(pr.x * 7.31), bare = mix(.30, 1., smoothstep(.12, .55, each + .5 * (n2 - .5)));      // some bricks have been walked clean, others keep the whole of it
+    float k = clamp(max(core * (.62 + .26 * n4) * (.6 + .6 * n3) * bare, max(line * .55, one * n2 * .8)), 0., .80); alb = mix(alb, vec3(.128, .106, .098) * (.84 + .32 * n4), k); rough = mix(rough, .95, k);
 }
 // The cast concrete of International Affairs up to its first windows (25 September, 864 to 884): paler green than warm, clouded, black where water leaves the lip under the windows and creeps down the deep beam, grey tongues below; the storeys above stay clean
 void sipaCast(vec3 p, vec3 gN, inout vec3 alb, inout float rough) {

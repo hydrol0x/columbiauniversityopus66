@@ -4,7 +4,7 @@
 #include "person.h"
 #include "player.h"
 namespace gesture {
-enum Pose : uint8_t { NONE, WAVE, POINT, CLAP, COME, OFFER /* a hand held up for a high five */, STEPS /* sits on a step, not on a bench */, BACK /* there, leaning back on the elbows */, POSES }; constexpr uint8_t OPENS = 14 /* in the byte of the hands only: has just set a door going (inside::opens) */;      // the lower half of the byte for hands and pose in docs/ONLINE.md; the upper half is what the hand holds, nothing yet
+enum Pose : uint8_t { NONE, WAVE, POINT, CLAP, COME, OFFER /* a hand held up for a high five */, STEPS /* sits on a step, not on a bench */, BACK /* there, leaning back on the elbows */, THUMB, SHRUG, CHEER, BOW /* these four only online yet */, PHOTO /* holds a telephone before the eyes */, SELFIE /* and at arm's length, looking back */, POSES }; inline bool seated(uint8_t p) { return p == STEPS || p == BACK; } constexpr uint8_t OPENS = 14 /* in the byte of the hands only: has just set a door going (inside::opens) */;      // the lower half of the byte for hands and pose in docs/ONLINE.md; the upper half is what the hand holds, nothing yet
 constexpr float MEET = .66f;      // seconds from the word of the server until two palms meet
 struct Reach { vec3 at; vec3 way{0, 0, 1} /* where the fingers point */, palm{1, 0, 0} /* where the palm looks */; float grip = .12f /* 0 open .. 1 fist */; bool on = false; };      // a hand that goes to a place in the world: a door, a plate
 struct Arms {      // what is kept of one person from picture to picture

@@ -2,6 +2,7 @@
 // round it one keeps to the right, makes room for whoever comes the other way, waits at a kerb for the light. Who is far from the camera is moved seldom and looks at nobody.
 #include "prints.h"
 #include "people.h"
+#include "scenes.h"
 #include "world.h"
 #include "person.h"
 #include "render.h"
@@ -61,7 +62,7 @@ void People::build(const World& w, const Bvh& c) {
     // as in the film of 23 October (--crowd counts them): College Walk between the station at 116th Street and Amsterdam Avenue is full, the paths by the lawns less, the streets north of it nearly empty
     for (vec2 v : {vec2{131, -92}, vec2{131, -117}}) if (const int n = nav.nearest({v.x, v.y, w.groundZ(v.x, v.y)}, 8); n >= 0) goals.push_back({nav.nodes[size_t(n)].p, 26, n, 1});      // buses, and the Law School over the way
     for (auto& q : goals) { const bool in = q.p.x > -112 && q.p.x < 122 && q.p.y > -205 && q.p.y < 200; if (q.kind == 0 && q.w > 5 && q.p.y > -100) q.w = 24; else if (in) q.w *= q.kind == 0 ? 3.6f : 2.2f; }
-    sum.clear(); float t = 0; for (auto& q : goals) sum.push_back(t += q.w); fprintf(stderr, "people: %zu ways, %zu goals, %zu seats, read in %.0f ms\n", nav.nodes.size(), goals.size(), seats.size(), (nowSeconds() - began) * 1e3); built = true;
+    sum.clear(); float t = 0; for (auto& q : goals) sum.push_back(t += q.w); fprintf(stderr, "people: %zu ways, %zu goals, %zu seats, read in %.0f ms\n", nav.nodes.size(), goals.size(), seats.size(), (nowSeconds() - began) * 1e3); scenes::build(nav); built = true;
 }
 bool People::seen(vec3 p, float r) const { const vec3 d = p + vec3{0, 0, 1.2f} - eye; const float L = length(d); if (L > r) return false; return L < 3 || !col || !col->occluded(eye, d * (1 / L), L - .5f); }
 bool People::atEye(vec3 p, float r) const { const vec2 d{p.x - eye.x, p.y - eye.y}, q{p.x - feet.x, p.y - feet.y}; return (dot(d, d) < r * r && std::fabs(eye.z - 1.65f - p.z) < 2) || (dot(q, q) < r * r && std::fabs(feet.z - p.z) < 2); }      // on the ground the camera stands on, and near it: there nobody is put
@@ -152,6 +153,7 @@ vec2 People::avoid(Folk& f, vec2 d, float& slow, float dt) {
     };
     const int k0 = key(f.p.x, f.p.y); for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { auto it = cell.find(k0 + j * 512 + i); if (it == cell.end()) continue; for (int o : it->second) if (o != me) { const Folk& q = all[size_t(o)]; other({q.p.x, q.p.y}, {std::cos(q.yaw) * q.v, std::sin(q.yaw) * q.v}, f.stuck > 2 ? .42f : .78f, q.lead == me || f.lead == o || (q.lead >= 0 && q.lead == f.lead), q.v < .1f); if (q.beside == 4) other({q.p.x + std::sin(q.yaw) * .6f, q.p.y - std::cos(q.yaw) * .6f}, {std::cos(q.yaw) * q.v, std::sin(q.yaw) * q.v}, .72f, false, q.v < .1f); /* the dog */ } }
     if (std::fabs(feet.z - f.p.z) < 1.5f) other({feet.x, feet.y}, pv, f.stuck > 2 ? .70f : 2.1f, false, length(pv) < .1f, true);
+    for (auto& b : scenes::bodies()) if (std::fabs(b.p.z - f.p.z) < 1.5f) other({b.p.x, b.p.y}, b.v, b.r, false, length(b.v) < .1f);      // visitors and their guide (scenes.h): round the whole ring, not through it
     const float al = length(apart); if (al > 1e-4f) step(f, apart * (1 / al), std::min(al * 3 * dt, .02f)); return push;      // too close already: a little apart, whoever one is
 }
 // which way a crossing leads: it is longer than it is wide
