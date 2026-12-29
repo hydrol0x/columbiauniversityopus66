@@ -50,7 +50,8 @@ The last column is reckoned from numbers that a search engine showed of the Comm
 2. **Six of side A's finished heads more at Standard** (wei, ravi, felix, clara, ama, nadia): 14 of 60 with a head of their own; about 2.6 MB more after the gate, nothing before, some 20 MB more on the card. To be weighed on a real card; one after the other as today, so a weak line simply has fewer.
 3. **The same head on two people**, if they are more than 40 m apart and differ in hair colour, clothes and later glasses: nearly doubles it and costs nothing. Not where both are in one look.
 4. **Glasses** for one in four: done, five frames, per person and not per head ([picture](glasses.jpg); a crowd in the browser at noon, by low sun and at night: [crowd_browser.jpg](crowd_browser.jpg)). Then beards: done, one man with a new head in three, full or on chin and lip ([beards.jpg](beards.jpg)).
-5. Shaved heads: done, one young man in twenty-five, one in ten of the older ([shaved.jpg](shaved.jpg)). Headscarves are next.
+5. Shaved heads: done, one young man in twenty-five, one in ten of the older ([shaved.jpg](shaved.jpg)).
+6. Headscarves: done, one woman in twenty, two ways of wearing one and a third with its ends inside a collar, ten plain colours ([scarves.jpg](scarves.jpg)). The share is a guess, to be put right in one place (`dress`, `src/wardrobe.cpp`).
 6. Children and wheelchairs: a decision of the owner's, as each is a piece of work of its own.
 
 Numbers by search: [Common Data Set 2023-24](https://opir.columbia.edu/sites/default/files/content/Common%20Data%20Set/2023-24_Columbia_College_and_Columbia_Engineering_CDS.pdf), [enrolment by gender](https://opir.columbia.edu/sites/default/files/content/Statistical%20Abstract/opir_enrollment_gender.pdf), [glasses by age](https://statista.com/statistics/734775/adult-wearing-eyeglasses-age-group), [beards by age](https://statista.com/statistics/725045/men-wearing-beards-us-age).
