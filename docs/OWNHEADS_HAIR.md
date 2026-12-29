@@ -145,3 +145,11 @@ Blind, eight long-haired people, likeness, two viewers, four control pairs all c
 
 What is least like the photographs now, by both viewers: on the breast hair breaks up into single strings with the shirt between them, where photographs have a closed soft mass; large soft waves and curled ends are missing; length in part.
 
+
+## Waves of the middle version (the fourth head)
+
+On Standard only the three nearest heads get the finest hair; a fourth, even at two metres, wears the middle version of some 2,200 triangles. With two corners to a wave its waves were a zigzag. Now it spends no corners on them: the lock is straight and wider, and the picture of its strands swings on it (`uWaves` in `strand.frag`; how far, against the width of the lock, stands in the fourth byte of the corner's tint, where near by stands how calm the hair lies). On the face the swing is a fifth, else a scalloped flap lay over the eye.
+
+Blind, eight heads as the fourth at 2 m beside their own finest version, two viewers, new : old : same: nearer to the finest 9 : 0 : 7, more like real hair 10 : 0 : 6, fewer faults 9 : 0 : 7; all four control pairs called the same. The quiet swing on the face came after that and was only looked at by the maker. No more corners in the finest version, light copies as before, Microsoft's compiler 4.6 s, eight heads in view 1 % slower or less (software renderer, within its noise).
+
+Still told apart from the finest: blunt, comb-like ends, broad flat patches on the crown, a corner at the shoulder.
