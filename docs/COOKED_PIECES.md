@@ -17,7 +17,7 @@ Whoever comes back to the page fetches only what has changed: every file carries
 
 ## Trying it
 
-`NUDGE=tree:0,-140,1.5`, `NUDGE=lamp:30,-140` or `NUDGE=front:-62.2,-20,52,0` before `--cook DIR 3` makes a world with one small change. `python3 tools/cook_diff.py OLD NEW` says block by block what is new. `COPIESTO=FILE` writes down all copies of things, `python3 tools/copies_diff.py A B` says which of them moved, and how far from the change: when that is farther than a crown is wide, something goes by a common stream or by an order.
+`NUDGE=tree:0,-140,1.5`, `NUDGE=lamp:30,-140`, `NUDGE=bench:-20,-150,.1` or `NUDGE=front:-62.2,-20,52,0` before `--cook DIR 3` makes a world with one small change. `python3 tools/cook_diff.py OLD NEW` says block by block what is new. `COPIESTO=FILE` writes down all copies of things, `python3 tools/copies_diff.py A B` says which of them moved, and how far from the change: when that is farther than a crown is wide, something goes by a common stream or by an order.
 
 ## What it came to (28 December, world of 118047543)
 
