@@ -53,6 +53,16 @@ Strands that cross a bare forehead from temple to temple, and strands that stand
 
 What the viewers named with strands: flat strips that cross each other on the crown, a band along the hairline like a headband, bare temples with grey specks, ribbons too thick, black hair without strands.
 
+## The crown: one flow
+
+Strips lay across each other on the crown, and along the forehead they ran sideways like a headband. Three causes: strands traced one by one from the photograph and strands grown by rule each had a way of its own; the dark edge of a fringe and the band of gloss were read as strands; and what met the forehead slid round it, also where the photograph shows a fringe that ends there. Now, for **straight long hair seen from in front** (less than 25 degrees round; hair with a slight swing only if it has a fringe), `Flow` in `grow.cpp` takes one field of directions over the top of the head out of the photograph (light wider than 2 mm taken out, 6 mm at the edge left out, the rule as a weak guide) and
+
+- all strands above the brows grow along it, each with the colour of its place; traced ones stay below, as curtains;
+- a fringe is found where strands meet the hair's edge at a steep angle and the edge lies on the forehead; it is grown from its edge upwards, evenly, and other strands end there;
+- where the flow runs apart one more strand is laid through every place that has too few.
+
+Waves, curls and heads seen from the side keep their old way, to the byte: blind, waves lost 1 to 5 by it and the side view 0 to 2, straight hair and fringes won 8 to 0.
+
 ## Length, and hair from 4 m on
 
 - **The middle version** (from 4 m on, and in a browser for everybody but the three nearest): the straight line between two corners of a lock cut through the skull by up to 5 mm, and hair combed flat was bald there. Corners on the skull are lifted by what the line sinks (`headgrow.cpp`). A group ends where its long strands end (the lowest sixth), not at their middle.
