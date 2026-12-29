@@ -30,6 +30,7 @@ OUT void own_beard(int on) { P->shaven = !on; beard_ = Thing(); }      // 0: the
 OUT void own_smile(int on) { P->wish = on; P->smile = on < 0 ? smiles(*P) : on; }      // 1 the picture's smile with its teeth, 0 the lips closed, -1 (also if nobody asks) as the picture has it
 OUT int own_finer(const double* p, int n) { if (n != M.finer.n) return 0; P->finer.assign(p, p + (size_t)n * 3); return 1; }      // points of another net, before step 0: x and y in the framed picture and how far off they may be, pixels each. The shape then comes from them; everything else keeps the 478
 OUT void own_lens(double focal, double least) { P->lens = focal; P->least = least; }      // before step 0, in pixels of the framed picture; 0: not known
+OUT void own_ends(double below) { if (P) P->ends = below; }      // before step 4, see Person::ends
 OUT void own_choose(double lighter, int style, int body, int tied, int sort) { P->body = body; P->wantSort = sort; P->wantTied = tied; P->lighter = clamp(lighter, -1., 1.); P->style = style; hair_ = beard_ = glasses_ = Thing(); }      // then the steps from the colour (2) on once more
 // further pictures: own_sides(0) before the first of them; for each as for the main one, then own_sides(1) and the steps 0 to 2. The main one comes last
 OUT int own_sides_many() { return sidesMany(); } OUT int own_sides_how(int i) { return sidesHow(i); }      // after step 2: what became of each (sides.cpp)
