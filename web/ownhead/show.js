@@ -12,7 +12,7 @@ const WHOLE = { yaw: .45, pitch: .05, roll: 0, fov: .40, distance: 5, at: [0, 0,
 
 // ---- the card: one for all pictures, given back half a minute after the last one, or at once when the walk begins
 let G = null, users = 0, rest = 0; const use = () => { users++; clearTimeout(rest); }, unuse = () => { if (!--users) rest = setTimeout(letGo, 3e4); };
-export function letGo() { clearTimeout(rest); if (users || !G) return; const g = G; G = null; g.then(({ look, gl, canvas }) => { look.free(); gl.getExtension('WEBGL_lose_context')?.loseContext(); canvas.width = canvas.height = 1; }, () => {}); }
+export function letGo() { clearTimeout(rest); if (users || !G) return; const g = G; G = null; spare = null; g.then(({ look, gl, canvas }) => { look.free(); gl.getExtension('WEBGL_lose_context')?.loseContext(); canvas.width = canvas.height = 1; }, () => {}); }
 async function card() {
   if (G) { const g = await G; if (!g.gl.isContextLost()) return g; G = null; }
   return G ||= (async () => {
@@ -20,7 +20,10 @@ async function card() {
     const name = gl.getExtension('WEBGL_debug_renderer_info')?.UNMASKED_RENDERER_WEBGL; return { canvas, gl, look: await makeLook(gl), soft: /swiftshader|llvmpipe|software|basic render/i.test(gl.getParameter(name ?? gl.RENDERER)) };
   })().catch(e => { G = null; throw e; });
 }
+// The small picture of a new head is followed at once by the large one: what was made ready for the first is kept for the second, once
+let spare = null; const lay = (g, head, look, s) => { spare?.s.free(); spare = { g, head, look: JSON.stringify(look), s }; }, taken = (g, head, look) => { const p = spare; if (!p) return null; spare = null; if (p.g === g && p.head === head && p.look === JSON.stringify(look) && !g.gl.isContextLost()) return p.s; p.s.free(); return null; };
 async function prepare(g, head, look) {
+  const had = taken(g, head, look); if (had) return had;
   const who = await g.look.dress(look), own = [], h = await g.look.head(head, who.body).then(async h => { const w = await ready(g, head, look, who, own).catch(e => { console.warn('ready hair:', e); return []; }); who.jobs.push(...w); return h; }).catch(e => { who.free(); throw e; });
   return { who, near: { ...who, jobs: who.jobs.filter(j => !/^(bag|sling|tote|muffs)/.test(j.name)) } /* from near by straps and headphones are in the way */, head: h, free() { if (g.gl.isContextLost()) return; for (const [f, o] of own) g.gl[f](o); who.jobs = who.jobs.filter(j => !j.wig); who.free(); h.free(); } };
 }
@@ -34,17 +37,25 @@ async function ready({ gl }, head, look, who, own) {
   }));
 }
 
+// The first picture of all may keep a slow computer busy for ten seconds, and whoever fetches it before it is there has the whole page stand still for so long. So it is asked for in single pictures, and the page goes on until the card says that each is there. One after the other: they share a canvas
+const there = async gl => { const f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); if (!f) return; while (!gl.isContextLost() && gl.getSyncParameter(f, gl.SYNC_STATUS) !== gl.SIGNALED) await new Promise(r => setTimeout(r, 12)); gl.deleteSync(f); };
+const inTurn = (g, f) => { g.busy = (g.busy || 0) + 1; const p = (g.turn || Promise.resolve()).then(f).finally(() => { g.busy--; }); g.turn = p.catch(() => {}); return p; };
+function softly(g, s, g2, w, h, k, v, pose, frames, more, wanted = () => true) {      // paint() without holding the page up -> how many are laid together, 0 if it is wanted no longer
+  return inTurn(g, async () => { let laid = 0, quick = false; for (let n = 0, many = 1; n < frames; n += many, many = quick ? frames - n : 1) { if (!wanted()) return 0; const t = performance.now(); laid = paint(g, s, null, w, h, k, v, pose, many, more || n > 0, true); await there(g.gl); quick = performance.now() - t < 60; } if (!wanted()) return 0; fetched(g, g2, w, h, k); return laid; });
+}
+const fetched = (g, g2, w, h, k) => { const pw = Math.max(8, Math.round(w * k)), ph = Math.max(8, Math.round(h * k)); g2.clearRect(0, 0, w, h); g2.imageSmoothingQuality = 'high'; g2.drawImage(g.canvas, 0, g.canvas.height - ph, pw, ph, 0, 0, w, h); };
+
 // One picture of w x h into canvas g2, painted with k times as many pixels across. The person turns, light and camera stand still, as in a studio; more: laid on top of the last one, which was the same
-function paint(g, s, g2, w, h, k, v, pose, frames, more) {
+function paint(g, s, g2, w, h, k, v, pose, frames, more, later = false) {
   const who = pose.far > 0 ? s.who : s.near, H = who.height, W = H * who.wide, m = STAND[who.body].m[HEAD], go = STAND[who.body].go[HEAD], turn = -v.yaw, c = Math.cos(turn), n = Math.sin(turn), sway = 1 - pose.far, p = v.at.map((x, a) => x + go[a] * sway), q = [0, 1, 2].map(r => mix(v.at[r], m[r * 4] * p[0] + m[r * 4 + 1] * p[1] + m[r * 4 + 2] * p[2] + m[r * 4 + 3], sway)), at = [(q[0] * c - q[1] * n) * W, (q[0] * n + q[1] * c) * W, q[2] * H], far = v.distance * H;      // `at` lies on the head, wherever this body carries it
   const pw = Math.max(8, Math.round(w * k)), ph = Math.max(8, Math.round(h * k)), { canvas, gl } = g; if (canvas.width < pw || canvas.height < ph) { canvas.width = Math.max(canvas.width, pw); canvas.height = Math.max(canvas.height, ph); }
   gl.bindFramebuffer(gl.FRAMEBUFFER, null); const laid = g.look.draw({ who, head: s.head, width: pw, height: ph, yaw: turn, whole: pose.far > 0, frames, more, target: null, bright: BRIGHT, camera: { eye: [at[0] + far * Math.cos(v.pitch), at[1], at[2] + far * Math.sin(v.pitch)], at, fov: v.fov * 180 / Math.PI, roll: -v.roll }, mien: pose.shut ? { eyeBlinkLeft: pose.shut, eyeBlinkRight: pose.shut } : {}, gaze: pose.gaze });
-  g2.clearRect(0, 0, w, h); g2.imageSmoothingQuality = 'high'; g2.drawImage(canvas, 0, canvas.height - ph, pw, ph, 0, 0, w, h); return laid;
+  if (!later) fetched(g, g2, w, h, k); return laid;
 }
 const gazeTo = v => { const y = wrap(v.yaw), k = Math.exp(-((Math.max(0, Math.abs(y) - .45) / .35) ** 2)); return [clamp(y, -.42, .42) * k * .85, clamp(v.pitch, -.2, .2) * .7 * k]; };      // they look at who looks at them, as far as eyes turn without the head
 
 export async function still(head, { look, camera = null, width = 480, height = 640, frames = 16, whole = false } = {}) {
-  use(); try { const g = await card(), s = await prepare(g, head, look), v = { ...VIEW, at: AT, ...(whole ? WHOLE : null), ...camera }, o = document.createElement('canvas'); o.width = width; o.height = height; paint(g, s, o.getContext('2d'), width, height, 1, v, { shut: 0, gaze: gazeTo(v), far: whole ? 1 : 0 }, g.soft ? Math.min(frames, 4) : frames, false); s.free(); return o; } finally { unuse(); }
+  use(); try { const g = await card(), s = await prepare(g, head, look), v = { ...VIEW, at: AT, ...(whole ? WHOLE : null), ...camera }, o = document.createElement('canvas'); o.width = width; o.height = height; await softly(g, s, o.getContext('2d'), width, height, 1, v, { shut: 0, gaze: gazeTo(v), far: whole ? 1 : 0 }, g.soft ? Math.min(frames, 4) : frames, false); lay(g, head, look, s); return o; } finally { unuse(); }
 }
 
 // What a card is asked for while the picture moves: how many pixels (across, of those of the screen) and how many pictures laid together
@@ -56,17 +67,21 @@ export async function show(canvas, head, { look, camera = null } = {}) {
   const move = e => { if (!held || e.pointerId !== held[4]) return; const r = canvas.getBoundingClientRect(), dx = e.clientX - held[0], dy = e.clientY - held[1]; if (Math.hypot(dx, dy) > 4) canvas.setPointerCapture?.(e.pointerId); yaw = held[2] - dx / r.width * 3.4; pitch = clamp(held[3] + dy / r.height * 1.4, -.35, .75); wait(4000); };
   const keys = q => { const e = q.detail?.key ? q.detail : q, d = { ArrowLeft: [-.2, 0], ArrowRight: [.2, 0], ArrowUp: [0, .1], ArrowDown: [0, -.1], Home: 0 }[e.key]; if (d === undefined) return; e.preventDefault(); wait(6000); if (d) { yaw -= d[0]; pitch = clamp(pitch + d[1], -.35, .75); } else { yaw = home.yaw; pitch = home.pitch; } turned(); };      // app.js catches keys on their way, to keep them from the engine, and hands them on as "key"
   const heard = [['pointerdown', down], ['pointermove', move], ['pointerup', up], ['pointercancel', up], ['keydown', keys], ['key', keys]]; for (const [n, f] of heard) canvas.addEventListener(n, f);
+  const easier = took => { cost = took; slow = mix(slow, took > 30 ? 1 : 0, .15); quick = took < 20 ? quick + 1 : 0; if (step && (took > 150 || slow > .75)) { step = took > 150 ? Math.max(0, step - 2) : step - 1; slow = 0; } else if (quick > 25 && step < STEPS.length - 1) { step++; quick = 0; } if (took > 140 && !step) spin = false; };      // the card gets as much to do as it can; where not even the least is quick enough it does not turn by itself, but still when dragged
+  const arrived = () => { if (first) { first = false; canvas.dispatchEvent(new Event('drawn')); } };
   const picture = now => {
-    if (!on || !canvas.isConnected && last) return; requestAnimationFrame(picture); if (!canvas.clientWidth || document.hidden) { last = now; drawn = 0; return; } const took = now - last, dt = Math.min(.1, took / 1000); if (took < 15) return; last = now;
-    if (drawn === 1) { cost = took; slow = mix(slow, took > 30 ? 1 : 0, .15); quick = took < 20 ? quick + 1 : 0; if (step && (took > 150 || slow > .75)) { step = took > 150 ? Math.max(0, step - 2) : step - 1; slow = 0; } else if (quick > 25 && step < STEPS.length - 1) { step++; quick = 0; } if (took > 140 && !step) spin = false; } drawn = 0;      // the card gets as much to do as it can; where not even the least is quick enough it does not turn by itself, but still when dragged
+    if (!on || !canvas.isConnected && last) return; requestAnimationFrame(picture); if (!canvas.clientWidth || document.hidden || g.busy) { last = now; drawn = 0; return; } const took = now - last, dt = Math.min(.1, took / 1000); if (took < 15) return; last = now;
+    if (drawn === 1) easier(took); drawn = 0;
     const dpr = Math.min(2, devicePixelRatio || 1), w = Math.round(canvas.clientWidth * dpr), h = Math.round(canvas.clientHeight * dpr); if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; was = ''; }
     if (seek !== null) { const d = wrap(seek - yaw), a = quiet ? 1 : Math.min(1, dt * 4); yaw += d * a; pitch = mix(pitch, home.pitch, a); if (Math.abs(d) < .004) { yaw = seek; seek = null; } } else if (!quiet && spin && !held && now > hold) { yaw += dt * Math.min(1, (now - hold) / 1500) * (.36 - .20 * Math.cos(yaw)); pitch = mix(pitch, whole ? .05 : .04, Math.min(1, dt * .5)); }      // slowly before the face, quicker behind
     const to = whole ? 1 : 0; far = quiet || Math.abs(far - to) < .002 ? to : mix(far, to, Math.min(1, dt * 5));
     let shut = 0; { const t = (now - blink) / 1000; if (t > .32) blink = now + 1800 + Math.random() * 4200; else if (t > 0 && !quiet && cost < 90) { shut = t < .09 ? t / .09 : t < .13 ? 1 : 1 - (t - .13) / .19; shut = shut * shut * (3 - 2 * shut); } }
     const off = clamp(wrap(yaw - home.yaw) ** 2 * 3, 0, 1), e = far * far * (3 - 2 * far), v = { yaw, pitch }; for (const k of ['roll', 'fov']) v[k] = mix(mix(home[k], VIEW[k], off), WHOLE[k], e); const near = mix(home.distance, VIEW.distance, off); v.distance = near * (WHOLE.distance / near) ** e; v.at = home.at.map((x, i) => mix(mix(x, AT[i], off), WHOLE.at[i], e));      // the photograph's own camera, until it turns
     const same = [order, w, h, ...Object.values(v).flat(), shut, far].map(x => +(+x).toFixed(5)).join(), more = same === was; if (more && laid >= MOST) return; was = same;
+    if (first || g.soft || cost > 100) {      // slowly, or not known yet how quickly: without holding the page up
+      const [part, n] = STEPS[step], began = performance.now(), mine = s, k = !more || cost / n / part ** 2 >= 1200 ? part : 1, many = more ? cost > 60 ? 1 : 4 : n; return void softly(g, s, g2, w, h, k, v, { shut, gaze: gazeTo(v), far }, many, more && laid > 0, () => on && s === mine).then(l => { if (!l) { was = ''; return; } if (!more && !first) easier(performance.now() - began); laid = more ? l : 0; arrived(); }, e => { on = false; console.warn(e); }); }
     try { if (more) { const [part, n] = STEPS[step], k = cost / n / part ** 2 < 1200 ? 1 : part;      // it always ends with every pixel of the screen, however few there were while it turned: one picture at a time, a standing one may take its while
-      laid = paint(g, s, g2, w, h, k, v, { shut, gaze: gazeTo(v), far }, cost > 60 ? 1 : 4, laid > 0); drawn = 2; } else { const [k, n] = STEPS[step]; paint(g, s, g2, w, h, k, v, { shut, gaze: gazeTo(v), far }, n, false); laid = 0; drawn = first ? 2 : 1; } if (first) { first = false; canvas.dispatchEvent(new Event('drawn')); } } catch (e) { on = false; console.warn(e); }      // what stands still gets more and more pictures laid together, until nothing in it shimmers
+      laid = paint(g, s, g2, w, h, k, v, { shut, gaze: gazeTo(v), far }, cost > 60 ? 1 : 4, laid > 0); drawn = 2; } else { const [k, n] = STEPS[step]; paint(g, s, g2, w, h, k, v, { shut, gaze: gazeTo(v), far }, n, false); laid = 0; drawn = 1; } } catch (e) { on = false; console.warn(e); }      // what stands still gets more and more pictures laid together, until nothing in it shimmers
   }; let first = true; requestAnimationFrame(picture);
   let done = false; return {
     async set(head, look) { const mine = ++order, n = await prepare(g, head, look); if (done || mine !== order) return n.free(); s.free(); s = n; was = ''; }, first(c) { home = { ...VIEW, at: AT, ...c }; whole = false; seek = home.yaw; hold = performance.now() + 4200; }, whole(yes) { if (yes && !whole) { seek = WHOLE.yaw; hold = performance.now() + 2600; } whole = !!yes; }, turned: () => Math.round(wrap(yaw) * 180 / Math.PI) + 0,
