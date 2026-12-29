@@ -17,6 +17,7 @@ float heightAbove(vec3 gN, float dist) {      // the map holds the topmost groun
 }
 struct Wx { vec3 pat; float soot, run, wash, spk, edge, gain; };      // patches (lightness, pink against green, warm against blue), strength of soot, of runs, of green films, of specks, of pale arrises; gain keeps the mean colour
 Wx wxOf(int mat, bool brick, bool pale) {
+    if (IS(QUARRY)) return Wx(vec3(.05, .008, .012), .20, .22, .06, 0., 0., 1.);      // smooth pressed tiles hold no clouds of dirt: across a whole panel the films show one red (feb21 698: spread .06, here it was .22)
     if (brick) return Wx(vec3(.22, .03, .05), .45, .45, .20, 0., 0., 1.03);
     if (pale) return Wx(vec3(.24, .022, .065), .85, .22, .45, 0., .6, 1.04);
     if (IS(STEPM) || IS(STEPPINK)) return Wx(vec3(.15, .05, .07), .75, .12, .5, .5, .3, 1.04);      // risers show dark flecks and dirt under the nosing, no runs (tour 240); stonework.cpp gives each block its tone

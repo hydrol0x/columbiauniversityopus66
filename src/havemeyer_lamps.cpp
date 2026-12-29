@@ -1,5 +1,5 @@
 // The two bronze lamps before Havemeyer's door, green with age: three lion's paws under a swag with rosettes, a turned plate, a knob of leaves folded over, a fluted post with a ring at a third
-// of its height, dish, white globe, crown and an eagle with its wings raised. Measured in the film of September 2025 (seconds 1363 to 1366): globe .47 across, 4.8 m to the wing tips.
+// of its height, dish, white globe, crown and an eagle with its wings raised. Measured in the autumn film (seconds 1363 to 1366): globe .47 across, 4.8 m to the wing tips.
 #include "campus.h"
 #include "lists.h"
 namespace {

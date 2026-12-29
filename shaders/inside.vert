@@ -17,7 +17,7 @@ void main() {
     gl_Position = uLVP * vec4(p + uAt, 1.); }
 #endif
 #else
-uniform vec3 uDay, uLamp, uSunB; uniform vec4 uSunW0; uniform vec2 uSunW1; uniform float uSunP; uniform float uUp; uniform highp sampler2D uDim; uniform vec4 uDimA /* the endless stacks (stacks.inl): how bright the lamps of each place burn; z 0: not here */; out vec3 vP, vN, vE; out vec2 vUV; flat out vec4 vM; out vec3 vC; out vec4 vX;      // uUp: light that lying snow throws up through the windows; vM: material, its two numbers, how loose; vX: place in the thing itself, shade of its own parts
+uniform vec3 uDay, uLamp, uSunB; uniform vec4 uSunW0; uniform vec2 uSunW1; uniform float uSunP; uniform float uUp, uRest /* how much of a thing's light is gone, in a room that does not burn at this hour (src/burning.inl) */; uniform highp sampler2D uDim; uniform vec4 uDimA /* the endless stacks (stacks.inl): how bright the lamps of each place burn; z 0: not here */; out vec3 vP, vN, vE; out vec2 vUV; flat out vec4 vM; out vec3 vC; out vec4 vX;      // uUp: light that lying snow throws up through the windows; vM: material, its two numbers, how loose; vX: place in the thing itself, shade of its own parts
 vec3 lightOf(float l, vec2 q) { return l < .5 ? vec3(0.) : exp2(l / 64. - 17.) * vec3(q.x, max(0., 1. - q.x - q.y), q.y); }
 #ifdef RSHARE
 uniform float uThing;      // one program for both here: every program costs Microsoft's compiler its time
@@ -36,7 +36,7 @@ void main() {
 #ifdef THING
     float c = cos(iP.w), s = sin(iP.w), h = clamp(p.z / max(iC.a * 5.1, .05), 0., 1.); p *= iS.x; p = vec3(p.x * c - p.y * s, p.x * s + p.y * c, p.z) + iP.xyz; n = vec3(n.x * c - n.y * s, n.x * s + n.y * c, n.z); if (aC.a > .99) tint *= iC.rgb; else tint = tint;
     vec3 q = n * n, lo = vec3(0.), hi = vec3(0.); ivec3 k = ivec3(n.x < 0. ? 1 : 0, n.y < 0. ? 3 : 2, n.z < 0. ? 5 : 4); int row = int(iS.y + .5); for (int e = 0; e < 3; e++) { lo += q[e] * texelFetch(uPutL, ivec2(k[e], row), 0).rgb; hi += q[e] * texelFetch(uPutL, ivec2(k[e] + 6, row), 0).rgb; }      // light from six sides, near its foot and near its top
-    vE = mix(lo, hi, smoothstep(.15, .85, h)) * (.05 + .95 * aS1.z);
+    vE = mix(lo, hi, smoothstep(.15, .85, h)) * (.05 + .95 * aS1.z) * (1. - uRest);
 #endif
 #ifdef RSHARE
     } else {

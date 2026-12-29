@@ -1,4 +1,4 @@
-// St Paul's Chapel (Howells & Stokes, 1904 to 1907) from within, to be walked. The shell is the one of src/b_chapel_inside.cpp, measured in the owner's film of September 2025 with the sixteen windows of the drum as known points, and carried over as
+// St Paul's Chapel (Howells & Stokes, 1904 to 1907) from within, to be walked. The shell is the one of src/b_chapel_inside.cpp, measured in the owner's autumn film with the sixteen windows of the drum as known points, and carried over as
 // it stood there: four round arches on slanting piers, true pendentives, a ring with forty-eight little openings and the dome, Guastavino's tiles in herringbone between paler ribs, long buff bricks below, organ, stalls, pulpit, bronze crowns.
 // New here: windows that let in light, sun and the sight of what stands outside, leaded glass in the apse, the light of the kit, the floor, chairs, books and candles. The glass of the apse is a composition of our own (the real one is John La Farge's).
 // Lengths are from the middle of the crossing, x to the apse, y to the north; z as surveyed. docs/interiors/st_pauls_chapel.md says what is known and what is guessed.

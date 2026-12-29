@@ -8,6 +8,6 @@ struct Room {
 };
 extern std::vector<Room> gRooms;                  // number 0 is nobody's
 float roomBusy(RoomUse use, float hour);          // share of such rooms with a light on
-vec3 roomLamp(const Room& r, size_t id, bool dated, float hour, float lit);      // colour and strength of its lamps, black if they are off. An ordinary office has 1
+vec3 roomLamp(const Room& r, size_t id, bool dated, float hour, float lit, int plan = -1 /* of a house one can walk into: 1 it burns, 0 it is dark (burning.inl) */);      // colour and strength of its lamps, black if they are off. An ordinary office has 1
 void hallPane(World& w, vec3 p, float yaw, float hw, float hh, float seed = .31f);      // a pane in a door (middle, half width and height): the building's hall is seen behind it (rooms.cpp). Lights over a pair of leaves: one for each leaf
 void assignRooms(World& w);                       // call when all windows stand

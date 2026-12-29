@@ -98,10 +98,10 @@ float place(vec3 p, vec3 n, int mat) {      // of surfaces in one plane: 0, 1, 2
     return k; }
 #endif
 #if defined(INST) && KIND == 0
-// A flag (src/area_flags.cpp): q metres along the fly and down the hoist. In calm air the cloth hangs from its upper corner as a narrow bundle of folds, wind opens it like a fan, and waves run out along it.
+// A flag (src/area_flags.cpp): q metres along the fly and down the hoist. Two broad folds, none at the free corner (which lies at about one radian in every flag): the cloth ends in a point (feb21 1274, 1278). In calm air the cloth hangs from its upper corner as a narrow bundle of folds, wind opens it like a fan, and waves run out along it.
 vec3 flagAt(vec2 q, float sd) {
     float v = length(uWind.xy) * (.5 + vnoise(vec2(WINDT * .35, sd))), k = .10 + .86 * smoothstep(.6, 7.5, v), r = length(q), f = atan(q.x, q.y + 1e-4), g = f * k;
-    float side = min(.26, .085 * r) * sqrt(1. - k) * sin(f * 13. + r * .7 + sd + .5 * sin(WINDT * .9 + sd)) + r * .05 * (1. - .6 * k) * sin(WINDT * .8 + sd) + min(.17, .09 * q.x) * k * 1.3 * (sin(q.x * 3.4 - WINDT * 6.5 + q.y * .9 + sd) + .3 * sin(q.x * 6.1 - WINDT * 9.7 - q.y * 1.6));
+    float side = min(.26, .085 * r) * sqrt(1. - k) * (fract(sd * .5) < .5 ? -1. : 1.) * sin((f - 1.) * (7.4 + 2.2 * fract(sd * .37) + .5 * sin(WINDT * .9 + sd))) + r * .05 * (1. - .6 * k) * sin(WINDT * .8 + sd) + min(.17, .09 * q.x) * k * 1.3 * (sin(q.x * 3.4 - WINDT * 6.5 + q.y * .9 + sd) + .3 * sin(q.x * 6.1 - WINDT * 9.7 - q.y * 1.6));
     return vec3(r * sin(g), side, .03 * k * q.x * sin(q.x * 2. - WINDT * 5.) - r * cos(g));
 }
 // Banners and umbrellas (src/area_cloth.cpp): how far the cloth at place p of the world gives way along a, in metres, where it is quite loose. The wind bellies it out and runs over it in waves

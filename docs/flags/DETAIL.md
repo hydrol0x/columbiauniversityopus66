@@ -33,3 +33,38 @@ Not seen well enough to be marked: cameras, speed signs.
 - **Letter box, street poles, bus poles, map stands, air units on roofs** (`src/area_streetsigns.cpp`): the shade baked into these models left 8 per cent of the light on their open outside; they stood nearly black. Stickers of the letter box lie on its door now.
 
 Pictures, before left and after right: [street_iron.jpg](join/street_iron.jpg).
+- **Delivery bicycles** (`delivery()` in `src/bikes.cpp`): three makes instead of one: black bag, orange bag, crate. Battery, motor in the hub, disc brakes, padded covers for the hands, bag with zip and straps, chain in its sleeve about the seat post. Nobody's name on them.
+- **Motor scooters** (`scooter()`, same file): were faceted boxes, 112 of them; now lofted covers with seams, cast wheels, silencer, spring, mirrors, number plate; with a case or a rail, in six colours.
+- **Hire docks** (`cl_dock` in `src/area_clutter.cpp`): door at the back, pad with slot, button and lamps on the cap, a label with a bicycle and an arrow, dirt from the ground up. The wheels of the hired bicycles came out through the back of the posts; they stand 5.5 cm further out now.
+- **Pay station** (`payFront()` in `src/area_streetsigns.cpp`): screen with words, 36 keys, coins, cards, receipt.
+- **Plain drum, cup, floodlight in the beds** (`src/area_kerbkit.cpp`): dents and a bag over the rim; lid and sleeve, and no longer glowing; fins, hood, yoke and cable.
+- **Tap for a hose** (`src/area_firepipes.cpp`): comes out of the wall through a plate and stands on the face of its wall; those with no wall behind them are left out.
+- **Black planter by Furnald and Lerner** (`bin_square`, now in `src/area_kerbkit.cpp`): was closed with a lid and the twigs came through it. Slats on a frame with feet, open, earth with leaves on it.
+- **Rubbish bags, wheeled bins, what lies in the wire basket, door bells** (same file): film with creases, neck and knot; pressed panels, hinges, wheels; cups, paper, a bottle in a clear bag; numbers of flats on the strips of the bells.
+- **Bicycle hoops** (`bike_rack`): bent tube with flanges, bolts and chipped paint. They stood across the kerb, one foot in the roadway; they stand along it now, 62 cm behind it (`src/props.cpp`; this is the usual way in the city as far as we know, no source at hand). Six bicycles that ran into bins or boxes are taken out.
+- **Steel barriers, chain posts, foot of the lamp posts** (`src/area_kerbkit.cpp`): bent feet, hooks and rust; cap, eyes and mortar; door with its seam, bolts, dirt. Pictures: [street_things3.jpg](join/street_things3.jpg).
+
+That these things have these parts is common knowledge; their arrangement, wording and wear are a guess, for want of free photographs. Pictures, before left and after right: [street_things.jpg](join/street_things.jpg), [street_things2.jpg](join/street_things2.jpg) (its last pair: the scooter with 46,000 triangles and with 22,000).
+
+Triangles from close by, in the middle distance and far off:
+
+| Thing | near | middle | far |
+|---|---|---|---|
+| `bk_ebike` | 20912 | 6590 | 1328 |
+| `bk_share` | 14950 | 4778 | 1210 |
+| `bk_ebike_c` | 15756 | 5790 | 998 |
+| `bk_scooter` | 21704 | 10522 | 1660 |
+| `bk_scooter_b` | 20746 | 10286 | 1512 |
+| `bw_drum` | 18376 | 2396 | 396 |
+| `cl_cup` | 2612 | 360 | 0 |
+| `tree_spot` | 4612 | 1416 | 580 |
+| `cl_toter` | 14500 | 2102 | 448 |
+| `cl_bag0` | 8608 | 1040 | 192 |
+| `cl_bag1` | 8608 | 1040 | 192 |
+| `cl_bag2` | 8608 | 1040 | 192 |
+| `bin_square` | 5530 | 674 | 196 |
+| `p6_bells0` | 376 | 42 | 20 |
+| `p6_bells1` | 2600 | 256 | 20 |
+| `bike_rack` | 9080 | 648 | 160 |
+| `cl_barrier` | 9724 | 1488 | 202 |
+| `chain_bollard` | 7528 | 504 | 96 |

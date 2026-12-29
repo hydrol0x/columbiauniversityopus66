@@ -10,7 +10,7 @@ void airSpot(World& w, vec3 p, float yaw, float wide, float out);      // aircon
 namespace {
 const float XC = 58.1f, YC = -33.41f, ZG = 45.3f, ZB = 54.82f, ZC = 55.02f, ZD = 58.17f;                 // centre, below ground, top of brick, top of cornice, roof deck
 const float XW = 46.72f, XA = 49.03f, XB = 67.17f, XE = 69.85f, YS = -42.16f, YSB = -43.28f, YN = -24.84f, YNB = -23.50f, YA = -37.48f, YB = -29.34f, BX0 = 54.39f, BX1 = 61.77f;
-const Mat K = M_BRICK_MIXED, T = M_SASH, S = M_FABRIC;                     // old red brick in common bond with worn arrises; what is left of its paint tints it (the film of September 2025, 1062 to 1068)
+const Mat K = M_BRICK_MIXED, T = M_SASH, S = M_FABRIC;                     // old red brick in common bond with worn arrises; what is left of its paint tints it (the autumn film, 1062 to 1068)
 const Tint RED{168, 116, 106}, GREY{168, 140, 146}, MOSS{128, 124, 54}, MOSSD{92, 94, 46}, LINE{168, 121, 114}, PLINTH{145, 130, 113}, SILL{106, 91, 79}, TRIM{142, 133, 129}, SASHC{180, 175, 172}, CU{250, 234, 222}, BLK{34, 35, 37};
 const Tint SL{67, 69, 66}, SLB{62, 64, 63}, FLAT{108, 111, 113}, LEAD{88, 82, 82};      // slate: plain grey, about a quarter of the light of the flat roof beside it (drone1 160, drone2 276), what lies under it, roof membrane, its metal edge
 inline Tint br(Tint t) {      // the painted wall: the tint is the colour of the paint itself (gbuffer.frag, paintedBrick), the numbers below are three times lighter

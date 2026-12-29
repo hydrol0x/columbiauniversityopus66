@@ -40,7 +40,7 @@ float corner(vec3 P, vec3 n) {
 #if TIER > 0
 // Where a band of brick has settled a little: one shallow place in half of the squares of 13 m, one and a half to three metres long, lying as the bands lie and ending at the joint where the slabs begin. x: above 0 inside, 1 in the middle, below 0 outside; y: over 0 on the side away from the eye.
 // z: how thinly it lies; on one side or two it runs a hand's breadth over the joint. College Walk is higher in the middle: none there
-float brickAt(vec3 a) { return smoothstep(1.30, 1.55, a.r / max(a.g, .01)); }
+float brickAt(vec3 a) { return smoothstep(1.66, 1.88, a.r / max(a.g, .01)); }      // brick has twice as much red as green and more, the pink granite of the steps up to 1.6 times, slabs 1.1
 float brickBehind(vec3 P, vec2 o) { vec4 c = uVP * vec4(P.xy - o, P.z, 1.); vec2 q = c.xy / c.w * .5 + .5; if (any(lessThan(q, vec2(0.))) || any(greaterThan(q, vec2(1.)))) return 0.; vec3 a = textureLod(uG0, q, 0.).rgb; return brickAt(a * a); }
 bool slab(vec3 P, vec2 o, vec2 on) { return max(brickBehind(P, -o), brickBehind(P, -o - on * .05)) < .5; }      // two looks, for one alone may meet the mortar between two bricks
 vec4 sunk(vec3 P, float brick, float ao, float px, float rnd) { vec2 p = P.xy;

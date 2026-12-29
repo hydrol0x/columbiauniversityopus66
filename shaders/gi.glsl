@@ -1,7 +1,9 @@
 uniform sampler3D uS0, uB0, uD0, uS1, uB1, uD1; uniform sampler2D uSky;
 struct GI { float a0; vec3 a1; vec3 b0; vec3 d; };
+// how much of the first grid counts at p. While the eye is still in the doorway of a house whose grid that is, people may stand in it already (InsideArt::begin): uV0b.w over 5: ten more than the direction of the door, inwards; uV1b.w: how far along it the door lies
+float gridOne(vec3 p) { return uV0b.w > 5. ? max(uV0a.w, smoothstep(.15, 1., dot(p.xy, vec2(cos(uV0b.w - 10.), sin(uV0b.w - 10.))) - uV1b.w)) : uV0a.w; }
 GI giFetch(vec3 p) {
-    GI g; vec3 q = (p - uV0a.xyz) * uV0b.xyz, r = (p - uV1a.xyz) * uV1b.xyz; vec3 e = min(q, 1. - q); float w0 = uV0a.w * smoothstep(0., .04, min(e.x, min(e.y, e.z * 2.))); vec3 e1 = min(r, 1. - r); float w1 = uV1a.w * smoothstep(0., .04, min(e1.x, min(e1.y, e1.z * 2.)));
+    GI g; vec3 q = (p - uV0a.xyz) * uV0b.xyz, r = (p - uV1a.xyz) * uV1b.xyz; vec3 e = min(q, 1. - q); float w0 = gridOne(p) * smoothstep(0., .04, min(e.x, min(e.y, e.z * 2.))); vec3 e1 = min(r, 1. - r); float w1 = uV1a.w * smoothstep(0., .04, min(e1.x, min(e1.y, e1.z * 2.)));
     vec4 S = vec4(.5, .5, .5, .82), D = vec4(.5, .5, .42, 0.); vec3 b = uFogCol.rgb * .32;
     if (w1 > 0. && w0 < 1.) { S = mix(S, texture(uS1, r), w1); b = mix(b, texture(uB1, r).rgb, w1); D = mix(D, texture(uD1, r), w1); }
     if (w0 > 0.) { S = mix(S, texture(uS0, q), w0); b = mix(b, texture(uB0, q).rgb, w0); D = mix(D, texture(uD0, q), w0); }
@@ -11,7 +13,7 @@ vec3 skyE(vec3 n) { return max(vec3(0), uSkySH[0].rgb + uSkySH[1].rgb * n.y + uS
 // The same for a surface at P facing N, looking up the eight nearest probes by hand: one that stands behind the surface does not count. Plain interpolation lets the sky above a roof shine through the ceiling under it,
 // up to six times too bright in the chapel's porch against a traced picture.
 GI giNear(vec3 P, vec3 N) {
-    vec3 q = (P + N * .6 - uV0a.xyz) * uV0b.xyz, e = min(q, 1. - q); float w0 = uV0a.w * smoothstep(0., .04, min(e.x, min(e.y, e.z * 2.))); if (w0 <= 0.) return giFetch(P + N * .9);
+    vec3 q = (P + N * .6 - uV0a.xyz) * uV0b.xyz, e = min(q, 1. - q); float w0 = gridOne(P) * smoothstep(0., .04, min(e.x, min(e.y, e.z * 2.))); if (w0 <= 0.) return giFetch(P + N * .9);
     ivec3 n = textureSize(uS0, 0); vec3 cell = 1. / (uV0b.xyz * vec3(n)), f = q * vec3(n) - .5; ivec3 i0 = ivec3(floor(f)); vec3 a = f - vec3(i0); vec4 S = vec4(0), D = vec4(0); vec3 b = vec3(0); float sum = 0.;
     for (int c = 0; c < 8; c++) {
         ivec3 o = ivec3(c & 1, c >> 1 & 1, c >> 2); vec3 t = mix(1. - a, a, vec3(o)); vec3 x = uV0a.xyz + (vec3(i0 + o) + .5) * cell; float w = t.x * t.y * t.z * max(.004, smoothstep(-.1, .3, dot(x - P, N))); if (w < .0004) continue;

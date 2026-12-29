@@ -290,7 +290,7 @@ add("leafbed", "upper", curved(BEDS_E[5], .35).intersection(R(18, 19, 25, 32.3))
 LOWPATH = unary_union([R(-31.7, -18.9, 31.4, 18.9), R(-19.2, -31.6, 19.0, 32.4), Polygon([(19.0, 22.2), (22.3, 18.9), (19, 18.5), (18.5, 19)]), Polygon([(-19.2, 22.2), (-22.5, 18.9), (-19, 18.5), (-18.5, 19)])]).difference(R(-20, -50, 20, -29.7))
 add("concrete", "lowpath", LOWPATH)
 # the front ends of the two beds beside the great steps, rebuilt since the tour: a pale granite kerb .30 high, set back round the bench, which stands on the brick; round the corner one stone of full height and
-# one that slopes down to the old low kerb (September 2026, 626 to 632 and 1716 to 1722; the places from the 2024 aerial, which has the recess already)
+# one that slopes down to the old low kerb (autumn film, 626 to 632 and 1716 to 1722; the places from the 2024 aerial, which has the recess already)
 LSREC = R(17.95, -44, 20.75, -41.75); LSFRONT = R(15.3, -43.3, 23.75, -39.2).difference(LSREC); LSKERB = [[(15.05, -43.3), (17.95, -43.3), (17.95, -41.75), (20.75, -41.75), (20.75, -43.3), (23.75, -43.3), (23.75, -42.4)], [(23.75, -42.4), (23.75, -41.2)]]
 for f in (lambda q: q, west):
     g = Polygon(f(list(LSREC.exterior.coords)[:-1])); add("brick", "upper", g); add("leafbed", "lsbed", Polygon(f(list(LSFRONT.exterior.coords)[:-1])))
@@ -952,6 +952,7 @@ for x in WALKX: y1 = -119.92 if -24 < x < 23.05 else -119.45; EDGING.append(dict
 for x0, x1 in CROSS:
     q = [x for x in WALKX if x0 <= x <= x1]
     for a, b in zip(q, q[1:]): band(a + .3325, WALKY - .2655, b - .3325, WALKY - .2655, "Ss", at=-1)
+band(-49.3, -138.3, -42.55, -138.3, "S")      # one row across the walk before Journalism, from the corner of the bed to the hedge (sept 98 to 104)
 band(-24.0, -119.86, 23.0, -119.86, "sSs", at=1)      # along the stone at the head of the steps; the round lights sit in its soldiers (sept 62)
 for x in (-25.6, -14.32, -13.50): band(x, 37.3, x, 43.4, "sSs")                    # the walk north of Low (tour 394, 402)
 for x in (-26.4, 26.35): iron("slot", x, 40.65, .12, 3.9)      # a slot drain across it at either end of the terrace (tour 402, drone2 390)
@@ -995,6 +996,9 @@ def tidy(p):      # a kerb whose line has hooks at its ends or a notch on its wa
     return [list(q) for q in p]
 def last_look():
     mid = lambda e, x, y: abs((e["p"][0] + e["p"][2]) / 2 - x) < .06 and abs((e["p"][1] + e["p"][3]) / 2 - y) < .06
+    for e in EDGING:      # before Havemeyer the pale border follows the narrower steps round their corners (sept 1370)
+        if e["k"] == "strip" and mid(e, -86.35, 72.57): e.update(p=[-91.51, 72.9, -81.0, 72.9], w=.7)
+    for q, w in (((-91.185, 73.25, -91.185, 75.04), .65), ((-81.325, 73.25, -81.325, 75.04), .65), ((-92.32, 74.72, -91.51, 74.72), .64), ((-81.0, 74.72, -80.38, 74.72), .64)): strip(*q, w, 1.0)
     for e in EDGING:
         if e["k"] == "kerb":
             if e.get("closed"):
@@ -1005,6 +1009,8 @@ def last_look():
         elif e["k"] == "strip":
             # the slabs before Philosophy are cast concrete with single joints, no granite (kid 1736, 1746, 1750); across the walk before Mathematics lies one strip, not two (sept 1430)
             if any(x0 < (e["p"][0] + e["p"][2]) / 2 < x1 and y0 < (e["p"][1] + e["p"][3]) / 2 < y1 for x0, x1, y0, y1 in ((69, 100.5, -45.3, -42.9), (84.3, 87.8, -59.5, -58.8))): e["dead"] = True
+            if mid(e, -52.697, -138.575): e["dead"] = True      # a raised kerb stands there (below)
+            if mid(e, -50.0, -138.1): e.update(p=[-49.25, -137.905, -50.75, -137.905], w=.29)      # level with the bricks round the corner, a small grate before it (sept 102, tour 1882)
             if mid(e, 63.825, 63.6): e.update(rows=1, l=1.6)      # one row of slabs along the foot of Avery
             if mid(e, 86.5, 60.9): e.update(rows=1)      # and one row beside the drain along the court (feb21 830)
             if mid(e, 51.425, -70.25): e["p"] = [51.425, -66.4, 51.425, -68.75]      # as far as the landing slab of the stair (stonework.cpp)
@@ -1023,6 +1029,7 @@ def last_look():
     for e in EDGING:
         if e["k"] == "kerb" and e["p"][0] == [-55.3, 14.0]: e["p"] = [[-55.3, 8.9], [-55.3, -13.9]]      # the hedge at the corner of the walk to Earl Hall stands behind a kerb (sept 1488)
         if e["k"] == "kerb" and abs(e["p"][0][0] + 76.608) < .05 and abs(e["p"][0][1] + 168.35) < .05 and e["p"][1][1] < -185.1: e["p"] = [[-76.608, -168.35], [-76.62, -185.1]]      # no kerb before the sitting wall
+    kerb_([[-54.944, -138.74], [-50.39, -138.74]], w=.5, h=.11, r=.02); iron("grate", -50.045, -138.2, .41, .27)      # the bed south of Journalism (sept 102, tour 1882)
     kerb_([[-98.7, -157.4], [-95.2, -157.4], [-95.2, -149.61]], h=.07, r=.05)      # low stone edge under the hedge by Furnald's wall, its two benches before it (tour 1934, kid 2690)
     EDGING[:] = [e for e in EDGING if not (e["k"] == "kerb" and e["p"][0] == [55.608, -229.45])]      # John Jay's coping runs up to the cheek of the steps (sept 318)
     kerb_([(-43.95, 14.05), (-55.3, 14.05), (-55.3, 8.9)], .14, .09, .03); EDGING[-1]["t"] = [196, 195, 188]

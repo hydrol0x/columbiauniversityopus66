@@ -54,7 +54,10 @@ void groundPatches(World& w) {
     { const float z = w.groundZ(86.2f, -50.f); auto Z = [z](float, float) { return z; }; auto C = [&](float a, float b, float c, float d) { patch("concrete", a, b, c, d, Z, z + .3f); };
       C(85.2f, -58.6f, 87.15f, -45.6f); C(84.3f, -59.45f, 87.95f, -58.5f); C(87.15f, -56.7f, 87.6f, -56.2f); C(83.85f, -53.5f, 85.2f, -50.3f); C(87.15f, -53.5f, 88.45f, -50.3f); C(89.65f, -46.9f, 92.85f, -45.6f);
       for (int i = 0; i < 5; i++) { const float a = .08f * i, d = .4f - std::sqrt(.16f - (.36f - a) * (.36f - a)); C(85.2f - a - .08f, -45.6f - d, 85.2f - a, -45.6f); C(87.15f + a, -45.6f - d, 87.15f + a + .08f, -45.6f); } }      // outside the rounded corners
+    // before Havemeyer: brick up to the pale border, which follows the steps round their corners (sept 1370); the slabs stand in features.json
+    { const float z = w.groundZ(-86.f, 71.f); auto Z = [z](float, float) { return z; }; patch("brick", -92.32f, 72.17f, -80.38f, 76.2f, Z, z + .3f); for (vec4 q : {vec4{-91.51f, 72.55f, -81.f, 73.3f}, vec4{-91.51f, 73.3f, -90.8f, 75.1f}, vec4{-81.7f, 73.3f, -81.f, 75.1f}, vec4{-92.32f, 74.4f, -91.51f, 75.1f}, vec4{-81.f, 74.4f, -80.38f, 75.1f}}) patch("palestone", q.x, q.y, q.z, q.w, Z, z + .3f); }
     // the strip between 116th Street's paving and the Law School's wall, open above the pit
+    for (vec4 q : {vec4{-54.94f, -138.87f, -50.45f, -138.72f}, vec4{-50.45f, -138.31f, -49.25f, -138.05f}}) { const float z = w.groundZ(-48.f, -138.f); patch("brick", q.x, q.y, q.z, q.w, [z](float, float) { return z; }, z + .3f); }      // bed south of Journalism
     patch("yard", 150.2f, 20.0f, 163.4f, 23.2f, [](float x, float) { return 41.38f + .051f * (x - 154); }, 41.8f);
     // Morningside Drive beside the look-out at 112th Street: three cells of the pavement fell two metres below their neighbours
     { const auto south = beside(0, 0); std::vector<float> lo, hi; const float x0 = 366.2f, x1 = 373.7f, y0 = -435.3f, y1 = -432.2f; const int n = 13; for (int i = 0; i <= n; i++) { const float x = mixf(x0, x1, float(i) / n); lo.push_back(south(x, y0 - .05f)); hi.push_back(south(x, y1 + .05f)); }

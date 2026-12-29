@@ -45,6 +45,7 @@ void hold(float doors);                    // stills: how far the doors stand op
 vec2 half(); float quick();                               // for camera.glsl: how much less the meter makes up for a dark or light corner of a room (0 out of doors), and how light the room is on the whole
 float lit();                                             // 1: the eye is in a room, 0: it is not (gliding over)
 float held(float h);                                     // from which brightness on light is held back while frames are put together (taa.frag): higher in a room, where lamps make white paper far brighter than anything outside at night
+bool rests(float hour, float el, float day); void markPanes(const World& w); int burnsPane(size_t id, float hour, float el, float day);      // burning.inl: 1 the room behind that pane (rooms.h) burns after dark, 0 it does not, -1 as it comes
 float bright();                                          // which share of the dimming that night has outside a room with burning lamps is spared, 0 to 1
 float key();                                             // stops by which the meter of the camera is raised in the room where the eye is: a white room is not to come out as grey as a dark one
 void begin(Renderer& r, const Camera& c, vec4 pl[6]);     // what can be seen; from within, the world outside is narrowed to what doors and windows show

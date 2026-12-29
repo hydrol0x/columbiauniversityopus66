@@ -2,6 +2,7 @@
 // Models: tools/blender/street_cars.py. How they are painted, dirtied, lit and seen into: shaders/car.glsl (vertex tilt: gbuffer.vert). VEHDUMP=file writes a list of all of them.
 #include "markings.h"
 #include "campus.h"
+#include "bikes.h"
 #include "vehicles.h"
 #include <tuple>
 #include <unordered_map>
@@ -77,7 +78,7 @@ void lotRow(vec2 a, vec2 b, float fill, Rng& g) { const vec2 e = normalize(b - a
 void lots() { Rng g(1133); lotRow({210, -203}, {247, -203}, .85f, g); lotRow({210, -215.6f}, {246, -215.6f}, .8f, g); lotRow({-80, 619.4f}, {57, 619.4f}, .62f, g); lotRow({8, 606.6f}, {55, 606.6f}, .5f, g); lotRow({246.4f, 613.6f}, {253.5f, 622.2f}, 1, g); lotRow({251.6f, 609.4f}, {258.8f, 618}, 1, g); lotRow({258, 632}, {279, 609}, .6f, g); }
 // two to four mopeds and delivery bicycles in a gap of the row, noses to the street or to the kerb, none quite straight
 float twoWheels(vec2 c, vec2 d, vec2 n, float h, Rng& g) {
-    const int m = 2 + g.i(3); static const char* const NAME[] = {"moped", "moped_b", "ebike", "ebike"}; const float turn = g.range(-.5f, .5f); for (int i = 0; i < m; i++) { const vec2 p = c + d * (.5f + i * .78f + g.gauss() * .05f) + n * (h - 1.12f + g.gauss() * .06f); const float yaw = std::atan2(-n.y, -n.x) + PI / 2 + turn + g.gauss() * .09f + (g.f() < .2f ? PI : 0); W->put(NAME[g.i(4)], {p.x, p.y, W->streetZ(p.x, p.y)}, yaw); }
+    const int m = 2 + g.i(3); const float turn = g.range(-.5f, .5f); for (int i = 0; i < m; i++) { const vec2 p = c + d * (.5f + i * .78f + g.gauss() * .05f) + n * (h - 1.12f + g.gauss() * .06f); const float yaw = std::atan2(-n.y, -n.x) + PI / 2 + turn + g.gauss() * .09f + (g.f() < .2f ? PI : 0); const int q = g.i(4); const vec3 at{p.x, p.y, W->streetZ(p.x, p.y)}; const uint32_t e = uint32_t(hashf(int(p.x * 10), int(p.y * 10)) * 1000); if (q < 2) { static const Tint S[] = {{150, 20, 20}, {30, 62, 128}, {34, 35, 38}, {196, 196, 190}, {96, 100, 104}, {64, 100, 92}}; parkBike(*W, e % 10 < 6 ? BK_SCOOTER : BK_SCOOTER_RAIL, at, yaw - PI / 2, S[e / 10 % 6]); continue; } static const Tint C[] = {{30, 31, 33}, {30, 31, 33}, {58, 60, 63}, {34, 40, 62}, {108, 22, 24}}; parkBike(*W, e % 10 < 4 ? BK_EBIKE : e % 10 < 7 ? BK_EBIKE_ORANGE : BK_EBIKE_CRATE, at, yaw - PI / 2, C[e / 10 % 5]); }
     const float l = m * .78f + .3f; taken.push_back({c + d * (l * .5f) + n * (h - 1.12f), d, l * .5f}); return l + .5f;
 }
 void row(const Rd& r, const Way& w, float side, Rng& g) {

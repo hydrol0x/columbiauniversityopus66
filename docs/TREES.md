@@ -254,3 +254,122 @@ Two faults of the trial are mended. Its leaves stand some 11 m nearer than the n
 | 35 m | 53, .078 | 53, .078 |
 
 From 35 m to 24 m the row lost 31 per cent of its light, now 11 at most. At 24 m the contrast is lower than the 64 which the film has at 35 m; nearer than that the film gives no number. No more triangles or draws. Time for a frame on a real card: not measured.
+
+## Lawns that stay grass beyond the blades (28 December)
+
+`docs/trees/lawns.jpg`: eight places, before and after, default setting. How uneven a lawn is, measured the way the other side measured the films (three metres square laid flat, deviation over mean in linear green; as drawn / blurred to 10 cm / to 40 cm):
+
+| | film | before | now |
+|---|---|---|---|
+| July, 8 m | .43 .13 .06 | .10 .05 .04 | .19 .13 .08 |
+| September, 8 m | .29 .12 .075 | .09 .06 .05 | .17 .12 .075 |
+| September, 15 m | .16 .12 .085 | .05 .05 .035 | .12 .10 .06 |
+| December, grey, 8 m | .21 .13 .10 | .11 .08 .05 | .15 .11 .08 |
+
+- `turf()` (lawn.glsl), shared by blades and ground: clumps of a hand's breadth, light and dark, all summer. They differ in brightness, not in the share of straw: with straw between them it looked like a sick lawn. A few worn spots along the stone.
+- `tufts()` (gbuffer.frag): beyond the blades a tuft is drawn as high as it stands, not painted on the ground.
+- The blades no longer end on a line (grass.vert).
+- No stripes of the mower: no film shows any.
+- Cost on the software renderer at High (three views): pass "grass" 4 % less, "static" the same within chance. Flicker while walking: at most .06 levels of 255 on the lawn (.03 before).
+- Not reached: the finest grain (single blades in the sun, first number) is half the film's, part of which is the sharpening of the camera. At the lowest setting one still sees at 6 m, faintly, where the blades end.
+
+## Clipped evergreens under a grey winter sky (28 December)
+
+`docs/trees/evergreens_grey.jpg`. The other side found the blocks and yews of the court between Avery and Fayerweather nearly black at 872 s of the film. Two causes, both in the leaf cards of gbuffer.frag: the shade baked into the leaves had light only from above and none from leaf to leaf, and the leaves of the broad-leaved sorts on top were as dark as those on the sides. sRGB, middle value, 27 December 16:50; ours from another place than the film's, paving here (79,56,60), in the film (93,73,80):
+
+| | film | before | now |
+|---|---|---|---|
+| top of a clipped block | 70 85 40, 61 71 36 | 21 33 19, 16 26 15 | 37 49 25, 33 47 20 |
+| its side | 24 27 16, 24 26 17 | 10 16 10, 8 14 8 | 14 21 12, 12 19 10 |
+| round yew | 22 19 19 | 13 20 11 | 17 24 13 |
+| yew hedge at Revson, noon | (not measured) | 10 16 8 | 21 29 14 |
+
+- Holds for all evergreens but the long clipped hedges of `area_hedges.cpp`, which agree with the films, and only in winter: the summer numbers were fitted to the summer films. Red-leaved shrubs keep their colour.
+- The tops stay below the film. Lighter ones were tried (`alb` times 4.5): right at dusk, but at noon they glowed yellow.
+- Cost: nothing that can be told from chance.
+
+## What can go without being seen (28 December)
+
+Counted on the desktop program at Standard, 1600 x 900, which has neither the browser's store of what is seen from where (sight.h) nor its lighter plants (plants.h): in a browser the shares will be smaller, nobody has counted them there yet. Placed things only.
+
+- **Done: dead leaves on level beds are left out for an eye half a metre or more below them** (`Range::under`). The beds round Low lie on a wall above the plaza. Seven views, all identical to the bit: from the plaza to Low 12 and 9 per cent fewer triangles, from the steps 13, elsewhere none. Before that the leaves were painted magenta: 57,277 pixels from above, none from ten places below.
+- **SEENQ=1** tells for every draw how many pixels are its own. In ten views 26 to 51 per cent of the triangles of placed things and 51 to 74 per cent of the draws had not a single one. Plants: .09 to 1.09 million triangles a view, most in winter: shoots and lamp wires of trees whose twigs all stand outside the picture, leaves and shrubs behind walls.
+- **Tried and dropped:** simpler wood for far trees from 110 m instead of 170 (2 per cent; limbs in the winter picture grew thicker), shrubs and shoots simpler sooner (all of it together 4 per cent before Earl Hall, 2 or less elsewhere; there the difference rose above chance), wires of the lamps simpler above 8 m (2 per cent of one winter view, needs a new cook).
+- The wires are 1.18 of 6.4 million triangles on College Walk in winter. A tree is one piece: whoever stands under its crown gets the finest wire up to its top.
+
+## The haze of bare crowns (28 December)
+
+`docs/trees/haze.jpg`: before and after, Standard: the row of College Walk, the wide view, Low, sun, lying snow. Twigs thinner than a pixel fell apart into black dots, because the surface buffers can only say yes or no. `veil.frag` lays them over the lit picture, each pixel covered by the twig's share of it; `gbuffer.frag` leaves out as much as that adds. The finest twigs are not in the sheet at all, so the sheet is drawn once more, three times as fine, close round each shoot, by kind of tree (`MORE`). `NOVEIL=1` switches it off, `WIREBOX=1` tells the wires of the lamps as before.
+
+- **By weather, after the films of the other side:** under a grey sky an even warm grey, denser towards the outline; in the sun and over snow a fine pale net that the sky shows through, thinnest at the rim, lighter on the sunny side of the crown. Close by (within some 40 m, grey sky) a third as strong, and never quite black, or crowns behind one another gather into smudges.
+- **Planes** under a grey sky are pale as their own bark, half as strong and thinner towards the rim, and no tone lies beyond the last twig that is drawn; a grain one pixel wide keeps every haze from turning into dabs (`docs/trees/haze_low.jpg`: Low from the plaza, enlarged, before and after).
+- **Cost, software renderer, whole frame, five winter views, before and after one behind the other:** Standard .935 (median; .80 to .99), High 1.003 (.98 to 1.03; the dearest are the two views of Low's planes). The haze itself takes 22 to 197 ms there. What pays for it: the wires of the tree lamps are told by the distance to the trunk, not to the edge of the crown, so a tree overhead no longer draws all of them; draws that show nothing in a pass are left out; only crowns some 180 m off and more are laid on at half the lines (at 75 m the twigs were lost and the haze stood in dabs). Not measured on a card.
+- Flicker on a walk towards the trees west of Low, Standard: .052 levels before, .048 now. WebGL and Microsoft's compiler refuse none; veil.frag .30 s.
+- **Did not work:** a plain soft tone, and half the lines near by (smoke); every second far card twice as strong (the crowns fell into tufts); much snow on the twigs (cherry blossom); a quarter of the sky's light as the darkest tone close by (hoar frost before the walls).
+- **Open:** the browser's lighter plants are wired in (`Plants::veil`) but not seen yet; telephones as such; bark darker and browner under a grey sky.
+- Share of sky covered in fixed boxes that also hold open sky, so not the film's measure: plane near .27 before, .35 now; near row of College Walk .32, .37.
+
+## Light in leaves (28 December)
+
+`docs/trees/leaf_light.jpg` (before and after: hedge before Hamilton on 8 July, box balls before Butler on 15 July, College Walk against the light on 15 July, trees by Pulitzer on 25 September) (`gbuffer.frag`, `light.frag`; a few multiplications, no reads). Measured in the cameras of the films, sRGB, middle of a patch:
+
+| | film | before | now |
+|---|---|---|---|
+| hedge in the July sun, top | 100 136 41 | 67 84 39 | 101 132 39 |
+| the same, a tenth of its pixels above green | 163 | 133 | 174 |
+| its right flank | 50 76 18, tenth 136 | 20 27 11, tenth 76 | 37 53 17, tenth 116 |
+| hedge in full shade | 0 8 3 | 8 9 7 | 7 8 5 |
+| trees by Pulitzer, 25 September, share of the light they had | .42 .45 .51 | 1 | .42 .49 .52 |
+
+- **Why the hedges were black in the sun:** one factor on their colour made them dark enough for the shade and took the sun with it. Now the colour is three to four times lighter and the light of the sky that reaches it as much less: shade as it was, sun as in the film. From June to August; September keeps its own factor, no film shows such a hedge in the sun then.
+- **Trees of College Walk, July:** a little more red and less blue in the leaf, and the inside of every summer crown darker (the darkest tenth from green 40 to 27; the film has 11 in another tree). Before, the shade in a crown was as green as its sunny side, which made it look poisonous.
+- **The same trees late in September:** half as light, until they turn in the last days of October.
+- The flank of the hedge is still a third darker than the film in its middle tone.
+
+## Beds for the next cook (29 December)
+
+`docs/trees/beds_next_cook.jpg`: the hydrangeas by the lift house before and after; the same in July and November; ivy on the tubs of Revson Plaza before and after; box balls before Butler before and after.
+
+- Oak-leaved hydrangeas: leaves are opaque now (material class, `ivyLeaf(…, pale)`), or the shader made all pale winter leaves straw and let green light through the red ones. A third of the leaves is wine-red; film 99 94 81 in the middle, 50 37 36 in the dark.
+- Ivy of the tubs and rims: olive instead of mint (film, in the sun, 119 125 86; ours had 132 173 112).
+- `SHRUBWALLS=1` lists shrubs nearer to a wall than half their radius: 173 of 14391. When the world is built 110 of them are moved free, 40 cm at most, and the earth test runs after that (1035 plants moved to earth, 1033 before; 188 taken out, as before). 121 stay on the list: low carpets, plants cut to a wall on purpose, and some that have a wall on either side.
+
+## Late September beside Low (29 December)
+
+`docs/trees/september_low.jpg`, before and after, 25 September, 14:50: the planes from the plaza and the elm south-west of Low.
+
+- Planes begin to turn on day 250 (215 before) and lose an eighth of their leaves singly at the end of August (two fifths before); elms begin on day 275 (254). An elm lets the sun through close by only, from some 30 m on it is a dark roof.
+- Planes divided by the sunlit stone of Low, linear: film .12 to .21 with as much red as green; ours .33 .27 .12 in the middle before (red to green 1.20), .15 .16 .08 now (1.01). The other side also measured 62 to 67 per cent of the sky covered where the film has 80; I have not measured that again, clouds stand behind them in this picture.
+- All of it in the program (`src/seasons.cpp`, one line in `gbuffer.frag`): no cook.
+
+## A grain in the lawns at every distance (29 December)
+
+`docs/trees/lawn_grain.jpg`, Standard, before and after: July at 3, 8 and 20 m from an eye at 1.6 m, then the cameras of the July film at 2318 and 2300.
+
+- From some 3 m on the drawn blades took one mean tone, or they would have speckled, and the painted lawn behind them was drawn too coarse: a smooth mat. Now tufts of one to four centimetres are light and dark in the blades (`grass.vert`), fixed to the ground, and `lawnSurface()` goes on with a grain that is always as fine as the picture can hold. No edge shows where the blades end, no tile, so nothing repeats from above.
+- By season (`TUFTY` in `lawn.glsl`): full in July, .65 in September, .35 in winter.
+- The first form was twice as strong and coarser. By number it was nearer to the film (finest contrast at 8 m in July .40 of the mean, film .43, now .28, .25 before all this), to the eye it was clover. The film has that contrast in single blades, which are finer than a pixel here.
+- July a little paler and yellower. Beside the film's 121 160 100 (behind the hedge before Hamilton) the green is still deeper: more of it turned minty.
+- Cost: none that can be told from the drift of the machine.
+
+## Bark under a grey sky
+
+`docs/trees/bark_grey.jpg`. Trunks of College Walk were slate; the film of the walk has them brown (46 s, linear .027 .023 .021). One line in `bark.glsl`, by day and without sun only: .030 .032 .033 before, .028 .023 .022 now. Planes are left out. In the sun nothing changes.
+
+## Colours of late September and December (29 December)
+
+`docs/trees/colours_sept_dec.jpg`, before and after, in the cameras of the films: September 1140, 1702 and 150, tour 1720. Middle tones, sRGB:
+
+| | film | before | now |
+|---|---|---|---|
+| dogwood right of the curved bench (1140) | 79 72 58 | 107 117 67 | 89 89 57 |
+| its dark tenth | 23 16 8 | 39 43 25 | 29 29 18 |
+| red Japanese maple by Butler, shaded side (150) | 41 44 43 | 29 21 21 | 31 30 27 |
+| October maple before Butler (150) | 61 87 69 | 92 98 64 | 81 95 64 |
+| pear at Kent's bridge (738) | 65 66 51 | 56 59 33 | 57 59 33 |
+| red leucothoe at dusk (tour 1720) | 32 29 29 | 18 8 5 | 20 18 15 |
+
+- All small trees with thin leaves glowed like lemons late in September; now they are a tired green with a first brown, from the end of August until they turn (`gbuffer.frag`, one place, by kind). Red Japanese maples are brown-green in those weeks. No cook.
+- `docs/trees/court_avery.jpg` (tour 834, needs a cook): the round yews before Avery 33 39 22 in the middle (film 38 43 35, before 14 20 10), and a juniper that leans over the front corner of the planter.
+- Still off: the October maple is yellower than the film, and lit leaves at the rim of the dogwood are too warm.
+

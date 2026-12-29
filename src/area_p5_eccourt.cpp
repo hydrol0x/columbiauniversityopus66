@@ -1,5 +1,5 @@
 // The court between the townhouses of East Campus: large pale slabs, four planters of upright brown tiles under a pale coping, wooden benches with their backs to them, low lights with a white dome, post lamps, bins; and before the west wing,
-// on Ancel Plaza, the four posts for bicycles. The white bench of April 2025 beside the round stair has given way to the tables of the film of September 2026.
+// on Ancel Plaza, the four posts for bicycles. The tables are those of the autumn film, which is OLDER (2024 or before) than the white bench that a photograph of April 2025 has beside the round stair: see docs/BACKLOG.md.
 // Sources: photographs of the court of March 2014, April 2017 and March 2018 (night), of the plaza of February 2024 and April 2025. Seen there: kinds of things, their forms, the bond of the slabs. Guess: places and numbers in the court,
 // where no camera could be solved. Walls, doors and ground under the slabs: b_eastcampus.cpp.
 #include "campus.h"
