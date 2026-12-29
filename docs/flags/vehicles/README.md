@@ -14,3 +14,7 @@ What it does:
 4. Vans and box trucks: panels pressed into doors and flanks, a black strip along them, bumpers of black plastic. Where exactly the panels lie is a guess, after vans of this kind in general.
 
 Weak still: the coach by night (the ceiling somewhat too light), the bright far windows of the school bus by day. The cars that are modelled whole (carglass.frag) are not touched.
+
+## Paint by night
+
+`paint.jpg` (left today, right with `paint.patch`, shaders/car.glsl only; not built in yet): under the street lamps deep paint shone as if lit from within, a navy car stood royal blue. By night it now loses some of its colour and light, the more the darker it is; what it mirrors stays. It sets in with the lamps' share of the light, so nothing jumps at dusk. Yellow cabs and working vehicles are left out. The same patch dims the street seen through the far windows of vans, trucks and the older cars. How dark is a guess: no photograph was at hand to measure against.
