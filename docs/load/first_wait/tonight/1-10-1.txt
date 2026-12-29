@@ -1,0 +1,32 @@
+tier 1, 10 Mbit/s, 70 ms, visit 1: form 1.1, Enter 1.1, last byte 68.5, IN THE WORLD 205.4, third picture 205.8 s; before the door 108.9 MB, over the line until then 252.7 MB
+the engine's musts at the door: 271 pieces, 41.7 MB, 108 of them not in the cook's list
+highest memory of the page's process until then: 1285 MB
+where the time goes, s: before the first step (page, list, engine) 10.2 | the engine works 65.6 | between two steps 1.3 | waits for the line 125.0 | waits for a helper 3.3
+longest waited for, s: line: cooked/pack1829.blk 43.6 | line: assets/person/00_head_c.jpg,assets/person/00_head_h.jpg 14.7 | line: cooked/snowmap.blk 13.6 | line: cooked/people.blk 10.9 | line: cooked/pack093.blk 10.5 | line: assets/light/* 7.1 | line: cooked/shade.blk 6.5 | line: cooked/seen* 6.2 | line: cooked/maps.blk 4.0 | line: cooked/world.blk 2.9 | line: assets/person/cast/ada_rest_c.jpg,assets/person/cast/ada_rest_h.jpg 2.3 | line: assets/person/03_eyes_c.jpg,assets/person/03_eyes_h.jpg 1.2
+WebAssembly: compile 1 ms at 2.8, instantiate 14 ms at 10.1 | programs asked 55, seen ready 42 | helpers: 852 jobs, slowest 6 2614, 1 1945, 0 1536, 2 1383, 4 1277 ms
+    s  Mbit/s  jobs  thread%  card MB  asked made  what the engine says | waits for
+  0.0     9.4   0.0        0      0.0      0    0   | 
+  8.5     9.7   1.3       11      0.6     36    0  Reading the maps, Preparing the light, Laying the ground | line: world.blk x314, line: maps.blk x85, line: life.blk x53
+ 17.0    10.0   0.0        2     33.3      0    0  Preparing the light, Laying the ground | line: maps.blk x168, line: people.blk x99, unpack: maps.blk x10
+ 25.5     9.9   0.0        2      9.7      0    0  Laying the ground | line: people.blk x96, line: seen* x49, unpack: people.blk x4
+ 34.0     9.9   0.6       11     50.1      5    0  Laying the ground, Carrying in the buildings, Opening the vi | line: 00_head_h.jpg x80, line: seen* x64, line: stain_v000.blk x1
+ 42.5    10.1   1.0        0      0.0      0    0  Waking the people | line: 00_head_h.jpg x176
+ 51.0     9.6   1.2        8   1996.9      1    0  Waking the people, Hanging the leaves, Laying the paving, We | line: crowns.blk x47, line: ada_rest_h.jpg x40, line: 00_head_h.jpg x35
+ 59.5    10.5   0.6       13   1089.2      0    0  Weathering brick and stone | unpack: * x143, line: * x115, line: crowns.blk x35
+ 68.0     9.8   0.1       69     23.6      4   42  Weathering brick and stone, Preparing the light, Opening the | line: snowmap.blk x2282, line: nav.bin x18, line: * x8
+ 76.5    10.0   0.0       53     36.5      0    0  Opening the gate | line: snowmap.blk x2212
+ 85.0    10.0   0.1       47     44.1      0    0  Opening the gate | line: snowmap.blk x1864
+ 93.5     8.1   0.0       58     16.4      0    0  Opening the gate | line: snowmap.blk x2173, line: pack093.blk x267, unpack: snowmap.blk x9
+102.0     2.3   0.0       42      7.3      0    0  Opening the gate | line: pack093.blk x1930
+110.5     2.3   0.0       53      7.2      0    0  Opening the gate | line: pack093.blk x2344
+119.0     2.4   0.0       27     10.1      0    0  Opening the gate | line: shade.blk x966, line: pack093.blk x178, line: squarefar016.blk x79
+127.5     2.7   0.1       57     10.5      0    0  Opening the gate | line: pack1829.blk x2047, line: shade.blk x157, line: squarefar016.blk x28
+136.0     6.3   0.0       59     32.2      0    0  Opening the gate | line: pack1829.blk x2104
+144.5     6.4   0.1       47     27.3      0    0  Opening the gate | line: pack1829.blk x1936
+153.0     5.5   0.0       42     21.0      0    0  Opening the gate | line: pack1829.blk x1751
+161.5     3.1   0.0       34      9.2      0    0  Opening the gate | line: pack1829.blk x1479
+170.0     3.5   0.0       33     10.3      0    0  Opening the gate | line: pack1829.blk x1386
+178.5     1.3   0.0       32      3.8      0    0  Opening the gate | line: pack1829.blk x1423
+187.0     3.4   0.0       30     11.6      0    0  Opening the gate | line: pack1829.blk x1316
+195.5     3.6   0.0       26      6.1      0    0  Opening the gate | line: pack1829.blk x1132
+204.0     0.0   0.1       15     17.0      9    0  Opening the gate | 
