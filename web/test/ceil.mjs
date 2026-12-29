@@ -1,0 +1,17 @@
+import { createRequire } from 'node:module'; import fs from 'node:fs'; import path from 'node:path'; import { start } from '../dev/serve.mjs';
+const { chromium } = createRequire(path.join(process.env.NODE_PATH, 'x.js'))('playwright'), [SITE, OUT] = process.argv.slice(2); fs.mkdirSync(OUT, { recursive: true });
+const t0 = Date.now(), say = (...a) => console.log(((Date.now() - t0) / 1000).toFixed(0).padStart(5), ...a); let bad = 0; const ready = new Set(), no = (...a) => { bad++; say('BAD', ...a); };
+const s = await start({ port: 0, site: path.resolve(SITE) }), b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-gpu-watchdog'] }), p = await b.newPage({ viewport: { width: 960, height: 600 } }); p.setDefaultTimeout(1500000);
+p.on('console', m => { const t = m.text(), q = /^inside (\w+): ready/.exec(t); if (q) { ready.add(q[1]); say('rooms of', q[1]); } if (/is damaged|is missing|not enough memory|another version|GL_INVALID|INVALID_|rror/.test(t)) no(t.slice(0, 200)); }); p.on('pageerror', e => no(e.message.slice(0, 200)));
+await p.addInitScript(() => { window.pics = 0; const raf = requestAnimationFrame; window.requestAnimationFrame = f => raf.call(window, t => { const a = performance.now(), r = f(t); if (performance.now() - a > 5) pics++; return r; }); });
+const more = async n => { const f = await p.evaluate(() => pics); await p.waitForFunction(q => pics >= q, f + n, { polling: 200 }); };
+try {
+  await p.goto(`${s.url}?at=1791993600&day=24&tier=1`); await p.waitForSelector('#form:not([hidden])'); await p.fill('#name', 'Ada'); await p.selectOption('#school', 'cc'); await p.locator('label:has(input[name=who][value=man])').first().click(); await p.click('#enter'); await p.waitForFunction(() => window.morningside?.stage === 'campus'); say('in the campus');
+  await p.evaluate(() => { morningside.engine.ccall('web_panel_set', null, ['string', 'string', 'number'], ['Weather', 'Same as everybody', 0]); morningside.engine.ccall('web_panel_set', null, ['string', 'string', 'number'], ['Weather', 'Weather', 0]); }); await p.keyboard.press('h');
+  for (const [n, house, x, y, w] of [['mudd', 'mudd', 49.61, 160.5, 90], ['fairchild', 'fairchild', 49.61, 134, 90], ['cepsr', 'cepsr', 0.35, 159.5, 90]]) {
+    await p.evaluate(v => morningside.engine._web_pose(...v), [x, y, w]); for (let k = 0; k < 400 && !ready.has(house); k++) await new Promise(r => setTimeout(r, 1000)); if (!ready.has(house)) no(house, 'did not come'); await p.evaluate(v => morningside.engine._web_pose(...v), [x, y, w]); await more(12);
+    await p.mouse.click(480, 300); await more(2); say('locked', await p.evaluate(() => !!document.pointerLockElement)); await p.evaluate(() => { const c = document.getElementById('canvas'); for (let k = 0; k < 8; k++) c.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, movementX: 0, movementY: -28, clientX: 480, clientY: 300 })); });
+    for (const [k, h] of [['noon', 13], ['evening', 19]]) { await p.evaluate(h => morningside.engine.ccall('web_panel_set', null, ['string', 'string', 'number'], ['Weather', 'Time of day', h]), h); await more(22); await p.screenshot({ path: `${OUT}/${n}_${k}.png` }); say(n, k); }
+  }
+} catch (e) { no(e.message.split('\n')[0]); }
+await b.close(); s.close(); say(bad ? bad + ' bad' : 'nothing bad by itself'); process.exit(bad ? 1 : 0);
