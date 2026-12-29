@@ -124,6 +124,7 @@ bool Distant::ready(Renderer& r, const Camera& c) {
     if (!D.later.empty() && here(D.later)) { const std::string f = D.later; load(r, f); } if (!on()) return D.later.empty(); r.occ.look(c.p); Sight::look(c.p);
     const double t = nowSeconds(); do D.busy = false, look(r, c); while (D.busy && nowSeconds() - t < .01); r.occ.look(c.p);      // as much as fits into one step: after a short one the page waits for news (web/loader.js), and one turn is short
     for (size_t k = 0; k < D.sq.size(); k++) if (const auto& s = D.of[k]; !s.none && s.bare && s.step < 0 && D.wait[0][k] < 1e17 && s.shows) return false; return true; }
+void Distant::places(FILE* f) { for (size_t k = 0; k < D.sq.size(); k++) { const auto& q = D.sq[k]; fprintf(f, "squarefar %zu %.1f %.1f %.1f %.1f %.1f %.1f\n", k, q.lo.x, q.lo.y, q.lo.z, q.hi.x, q.hi.y, q.hi.z); } }
 void Distant::gate(Renderer& r, const Camera& c, std::vector<std::string>& files) {
     if (!on()) return; static const bool first = ready(r, c); (void)first; Sight::look(c.p); /* a page has no more than this to go by (occOn is off there): what houses hide besides is asked for all the same */ for (size_t k = 0; k < D.sq.size(); k++) { const auto& s = D.of[k]; const auto& q = D.sq[k]; if (!s.none /* not `bare`: here the full squares are in already, at the door they are not */ && D.wait[0][k] < 1e17 && Sight::box(q.lo, q.hi)) files.push_back(nameOf(int(k), false).substr(D.dir.size())); } }
 bool Distant::around(Renderer& r, const vec4 pl[6], vec3 eye, bool atOnce) {
