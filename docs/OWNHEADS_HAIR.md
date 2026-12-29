@@ -63,6 +63,14 @@ Strips lay across each other on the crown, and along the forehead they ran sidew
 
 Waves, curls and heads seen from the side keep their old way, to the byte: blind, waves lost 1 to 5 by it and the side view 0 to 2, straight hair and fringes won 8 to 0.
 
+## Temples, and the crown from behind
+
+- **Temples** of short hair. Two rules for looking along the side of a head (`trim`, and sliding a strand back to where hair grows) also took away hair that the photograph shows squarely before a temple; what is seen there now lies there, and one strand follows one rule. The shade that `roots()` paints under hair was lighter than the skin for fair hair, as grey specks; at the temples and the forehead no shade is lighter than what it falls on.
+- **From behind** all strands of long smooth hair burst from one point like a tied knot. 300 strands now run over the crown side by side, begun here and there up to 6 cm ahead of the whorl, 8 to 16 cm long, instead of a fan of 150.
+- **Corners where a lock bends** (`bends`, range 0, straight hair): the same number, but close over the crown and on the shoulders and wide apart where it hangs. Evenly spaced each lock was a bent wire.
+
+Blind, twelve heads not tuned on, two viewers: temples 10 to 2, from behind 9 to 0 and 3 the same; four of four control pairs seen as the same. Files 3.5 KB larger on average, corners unchanged.
+
 ## Length, and hair from 4 m on
 
 - **The middle version** (from 4 m on, and in a browser for everybody but the three nearest): the straight line between two corners of a lock cut through the skull by up to 5 mm, and hair combed flat was bald there. Corners on the skull are lifted by what the line sinks (`headgrow.cpp`). A group ends where its long strands end (the lowest sixth), not at their middle.
