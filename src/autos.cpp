@@ -8,11 +8,11 @@ void Renderer::loadAutos() {
     mk(texCarN, GL_RG16F, N, N * 3, GL_RG, GL_HALF_FLOAT, nr.data(), GL_CLAMP_TO_EDGE, 3); mk(texCarT, GL_RGBA8, 2048, 2048, GL_RGBA, GL_UNSIGNED_BYTE, r.data(), GL_REPEAT, 5);      // the panels lie 12 dots apart: coarser pictures would mix them
     pCarGlass[3] = build("gbuffer.vert", "carglass.frag", "#define INST\n#define CARPANE\n#define KIND 3\n");
 }
-// the surface shader has no leaves and no rooms on a car: their two units are free for its maps
-void Renderer::autoMaps(Prog& p) { bind(2, GL_TEXTURE_2D, texCarN, p, "uCarN"); bind(10, GL_TEXTURE_2D, texCarT, p, "uCarT"); }
+// Units 13 and 14 belong to the borders of the still world, which no placed thing has. (With those of the leaves and the rooms, 2 and 10, browsers, and it seems Macs, drew no body of a car, only the panes over it: the program for vehicles knows rooms too, and two kinds of texture may not share a unit)
+void Renderer::autoMaps(Prog& p) { bind(13, GL_TEXTURE_2D, texCarN, p, "uCarN"); bind(14, GL_TEXTURE_2D, texCarT, p, "uCarT"); }
 void Renderer::carGlass() {
     static const bool off = getenv("NOCARGLASS"); if (off || !pCarGlass[3].id) return; panes.draws.clear(); for (auto& d : seenList.draws) if (world->protos[size_t(d.proto)].clear && d.lod < 2) panes.draws.push_back(d); if (panes.draws.empty()) return; panes.buf = seenList.buf;
     glBindFramebuffer(GL_FRAMEBUFFER, fGlass); glViewport(0, 0, rw, rh); glEnable(GL_DEPTH_TEST); glDepthMask(GL_FALSE); glEnable(GL_BLEND);
-    for (int k = 0; k < 2; k++) { k ? glBlendFunc(GL_ONE, GL_ONE) : glBlendFunc(GL_ZERO, GL_SRC_COLOR); drawInst(panes, pCarGlass, [&](Prog& p) { const char* vn[6] = {"uS0", "uB0", "uD0", "uS1", "uB1", "uD1"}; for (int j = 0; j < 6; j++) bind(j, GL_TEXTURE_3D, vol[j], p, vn[j]); bind(6, GL_TEXTURE_2D, day.on ? day.tex() : texSky, p, "uSky"); mirrorMaps(p, 7); bind(12, GL_TEXTURE_2D, texCarN, p, "uCarN"); glUniform1i(p.u("uPass"), k); }); }
+    for (int k = 0; k < 2; k++) { k ? glBlendFunc(GL_ONE, GL_ONE) : glBlendFunc(GL_ZERO, GL_SRC_COLOR); drawInst(panes, pCarGlass, [&](Prog& p) { const char* vn[6] = {"uS0", "uB0", "uD0", "uS1", "uB1", "uD1"}; for (int j = 0; j < 6; j++) bind(j, GL_TEXTURE_3D, vol[j], p, vn[j]); mirrorMaps(p, 6); /* 6 to 10. Unit 11 has the copies, where they are read from a picture (lists.cpp: drawInst): the last of the mirror's lay there too, and a browser drew no pane of a car at High */ bind(12, GL_TEXTURE_2D, day.on ? day.tex() : texSky, p, "uSky"); bind(13, GL_TEXTURE_2D, texCarN, p, "uCarN"); glUniform1i(p.u("uPass"), k); }); }
     glDisable(GL_BLEND); glDepthMask(GL_TRUE); glDisable(GL_DEPTH_TEST);
 }
