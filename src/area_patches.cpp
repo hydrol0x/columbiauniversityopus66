@@ -50,6 +50,10 @@ void groundPatches(World& w) {
         for (int i = 0; i < nx; i++) for (int j = 0; j < ny; j++) { S.push_back({P(i, j), P(i + 1, j), P(i + 1, j + 1)}); S.push_back({P(i, j), P(i + 1, j + 1), P(i, j + 1)}); }
     };
     auto beside = [&](float dx, float dy) { return [&w, dx, dy](float x, float y) { return w.groundZ(x + dx, y + dy); }; };      // as high as the ground a step to the side
+    // the walk to Kent's steps is 1.95 m wide and spreads before the lowest step; its marble benches, and the one before Philosophy, stand on pads of the same concrete (kid 1742, 1772, 1776; drone2 362). The stone edges stand in features.json
+    { const float z = w.groundZ(86.2f, -50.f); auto Z = [z](float, float) { return z; }; auto C = [&](float a, float b, float c, float d) { patch("concrete", a, b, c, d, Z, z + .3f); };
+      C(85.2f, -58.1f, 87.15f, -45.6f); C(84.3f, -59.45f, 88.05f, -58.f); C(83.85f, -53.5f, 85.2f, -50.3f); C(87.15f, -53.5f, 88.45f, -50.3f); C(89.65f, -46.9f, 92.85f, -45.6f);
+      for (int i = 0; i < 5; i++) { const float a = .08f * i, d = .4f - std::sqrt(.16f - (.36f - a) * (.36f - a)); C(85.2f - a - .08f, -45.6f - d, 85.2f - a, -45.6f); C(87.15f + a, -45.6f - d, 87.15f + a + .08f, -45.6f); } }      // outside the rounded corners
     // the strip between 116th Street's paving and the Law School's wall, open above the pit
     patch("yard", 150.2f, 20.0f, 163.4f, 23.2f, [](float x, float) { return 41.38f + .051f * (x - 154); }, 41.8f);
     // Morningside Drive beside the look-out at 112th Street: three cells of the pavement fell two metres below their neighbours

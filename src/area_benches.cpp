@@ -26,7 +26,7 @@ const Bench B[] = {
     // court behind the chapel (804, 844 to 872)
     {"cu_bench", 79.95f, 22.7f, 0}, {"cu_bench", 92.7f, 22.7f, 0}, {"cu_bench", 79.9f, 58.1f, 0}, {"cu_bench", 92.65f, 58.1f, 0}, {"cu_strap_long", 84.3f, 32.25f, 180, 46.85f}, {"cu_strap_long", 88.4f, 32.25f, 180, 46.85f}, {"cu_strap_long", 84.1f, 48.35f, 0, 46.85f}, {"cu_strap_long", 88.2f, 48.35f, 0, 46.85f},
     // Philosophy's walk (938), the lawns before Kent (kid 1724 to 1780) and the long three-legged slabs by the lawns of the lower plaza (1256, 1272)
-    {"cu_bench", 96.5f, -20.35f, 90}, {"cu_bench", 96.5f, -26.6f, 90}, {"cu_bench", 96.45f, -32.95f, 90}, {"cu_bench", 84.8f, -51.9f, 90}, {"cu_bench", 88.4f, -51.8f, -90}, {"cu_bench", 91.05f, -46.8f, 180}, {"cu_bench3", -32.45f, -59.75f, 0}, {"cu_bench3", 31.6f, -59.4f, 0}, {"cu_bench3", 27.9f, -81.4f, 0},
+    {"cu_bench", 96.5f, -20.35f, 90}, {"cu_bench", 96.5f, -26.6f, 90}, {"cu_bench", 96.45f, -32.95f, 90}, {"cu_bench", 84.45f, -51.9f, 90}, {"cu_bench", 87.93f, -51.9f, -90}, {"cu_bench", 91.25f, -46.42f, 180}, {"cu_bench3", -32.45f, -59.75f, 0}, {"cu_bench3", 31.6f, -59.4f, 0}, {"cu_bench3", 27.9f, -81.4f, 0},
     // left of Avery's steps (sept 1178, 1184)
     {"cu_bench", 46.6f, 43.05f, 180},
     // on a pale slab in the lawn before the chapel (sept 1154 to 1158)

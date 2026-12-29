@@ -644,7 +644,7 @@ hedge([[44.0, -230.6], [44.0, -254.2]], 1.2, 1.03)      # both sides of the walk
 hedge([[49.85, -230.6], [49.85, -247.7], [53.4, -247.7]], .85, 1.0); hedge([[53.9, -229.2], [55.0, -229.2]], .8, .9); hedge([[50.0, -223.9], [50.0, -209.0]], 1.0, 1.05); hedge([[51.0, -223.9], [53.6, -223.9]], .85, .98)
 hedge([[55.7, -230.62], [73.35, -230.62], [73.35, -234.6]], .98, 1.14)
 hedge([[-70.5, -187.95], [-55.0, -187.95]], 1.8, 1.2); hedge([[-54.5, -188.5], [-50.45, -188.5]], 1.9, 1.25); hedge([[-51.3, -187.6], [-51.3, -164.1]], 1.2, 1.1); hedge([[-51.3, -162.9], [-51.3, -148.4]], 1.2, 1.08);      # the hedges of this quarter: ends, widths and tops from the 2017 lidar
-hedge([[-54.1, -137.4], [-52.0, -137.4]], 1.2, .8); hedge([[-54.35, -148.4], [-54.35, -145.1], [-53.6, -144.0], [-50.7, -144.0]], 1.4, .97); hedge([[-73.2, -147.8], [-55.0, -147.8]], 2.1, 1.05); hedge([[-97.15, -157.0], [-97.15, -149.9]], 1.9, .98); 
+hedge([[-54.1, -137.4], [-52.0, -137.4]], 1.2, .8); hedge([[-54.35, -148.4], [-54.35, -145.1], [-53.6, -144.0], [-50.7, -144.0]], 1.4, .97); hedge([[-73.2, -147.8], [-55.0, -147.8]], 2.1, 1.05); hedge([[-96.5, -157.2], [-96.5, -149.9]], 2.5, .98); 
 hedge([[49.95, -188.9], [49.95, -160.3]], 1.05, 1.02); hedge([[49.95, -158.7], [49.95, -144.1], [72.6, -144.1]], 1.2, .97)          # Hamilton's lawn, cut across at the corner by the cross walk
 hedge([[75.2, -149.4], [75.2, -171.5]], .9, 1.05); hedge([[75.2, -173.2], [75.2, -184.6]], .9, 1.05); hedge([[74.75, -185.0], [71.9, -188.3]], .95, 1.0); hedge([[70.8, -188.85], [51.2, -188.85]], .85, .97)
 hedge([[50.0, -193.4], [50.0, -207.6]], 1.2, 1.02); hedge([[51.2, -193.2], [70.9, -193.2]], .8, .95); hedge([[72.0, -193.6], [74.75, -196.9]], .95, 1.0); hedge([[75.15, -197.4], [75.15, -207.7]], .9, 1.0); hedge([[97.65, -195.1], [97.65, -205.9]], .95, .74)      # the last one before Wallach (1508)
@@ -672,7 +672,7 @@ hedge([[43.98, -3.8], [43.98, -13.3], [44.75, -13.85], [58.6, -13.85]], .95, .84
 hedge([[44.1, 33.0], [44.1, 17.7], [44.85, 16.9], [44.9, 15.85], [56.7, 15.8]], 1.15, .92); hedge([[44.75, 36.3], [50.6, 36.3]], 1.9, 1.12); hedge([[44.75, 42.95], [44.75, 45.5]], 1.3, 1.1); hedge([[53.6, 38.2], [53.6, 33.6]], 1.1, .8); hedge([[49.4, 43.95], [51.7, 43.95]], .95, .9); hedge([[45.0, 58.9], [49.4, 62.6]], .9, .72); hedge([[45.15, 59.35], [47.9, 59.35]], .9, .72); hedge([[51.2, 62.8], [54.0, 62.8]], 1.3, .95)       # before Avery
 hedge([[44.05, -36.0], [44.05, -42.4]], 1.15, 1.0)
 hedge([[61.35, -9.8], [61.35, -13.05], [74.5, -13.05], [74.5, -9.9]], .55, .40)
-hedge([[72.0, -46.4], [56.1, -46.4], [55.6, -46.9], [55.6, -60.0], [56.1, -60.5], [71.6, -60.5]], 1.1, 1.07); hedge([[95.9, -46.2], [95.9, -58.0]], 1.2, .8); hedge([[75.4, -42.3], [92.8, -42.3]], 1.45, 1.10)
+hedge([[83.3, -46.4], [56.1, -46.4], [55.6, -46.9], [55.6, -60.0], [56.1, -60.5], [71.6, -60.5]], 1.1, 1.07); hedge([[95.9, -46.2], [95.9, -58.0]], 1.2, .8); hedge([[76.15, -42.3], [92.8, -42.3]], 1.45, 1.10)
 
 for q in HEDGES[HU:]:      # the yew stands a sixth higher than its nominal height, and in 2021 they were clipped lower than in 2017 (286, 348: 1.2 and 1.1 m above the walk); f: height the black film is cut to, as before
     if q["h"] >= .8 and q["w"] < 1.3: q["f"] = q["h"]; q["h"] = round(q["h"] * (.94 if q["w"] == 1.25 else .84), 2)      # along the west walk they are taller (414)
@@ -685,7 +685,7 @@ def pt(kind, x, y, h=0, zone=None, both=False, **k):
 pt("alma_mater", XC, -52.645); pt("sundial", -.65, -120.7); pt("lion", -48.64, 60.98, 90)
 pt("fountain", -23.75, -71.25, both=True); pt("jefferson", -86.32, -145.44, 0)
 pt("tempietto", 85.95, -191.02); pt("urn", -22.6, -48.9, both=True); pt("flagpole", 41.2, -46.3); pt("flagpole", -41.2, -46.5)
-pt("bronzelamp", -17.0, -42.0, both=True); pt("thinker", 86.2, -39.8, -90);
+pt("bronzelamp", -17.0, -42.0, both=True); pt("thinker", 86.54, -39.85, -90);
 pt("reclining", -69.1, 58.3, 0)
 # lamp posts along the walks (positions of the shadows in the aerial)
 # Positions and heights from the city's lidar survey (every free-standing lamp leaves 1 to 14 returns at its top, 4.0 to 4.3 m above the ground), checked
@@ -935,6 +935,7 @@ band(78.2, -144.93, 93.7, -144.93, "sSs", at=1); band(91.8, -140.91, 78.65, -140
 strip(75.5, -211.35, 75.5, -212.27, .30, 1.25, t=[196, 195, 191]); band(79.1, -223.65, 79.1, -201.95, "ssssssss", at=1)      # red courses along the kerb of John Jay's court, eight bricks on edge (sept 346 to 364); the gully at their end and the steel hatch are in src/area_clutter.cpp
 band(LX, -59.0, LX, -55.9, "Ss", at=-1); band(-85.6, -59.0, -85.6, -55.9, "Ss", at=1)      # the border of the walk runs on over Dodge's landing
 iron("drain", 44.32, -206.3, .34, 3.4)      # in the mouth of the path (tour 1700)
+iron("slot", 56.02, -226.4, .30, 4.2); EDGING[-1]["dark"] = 1; iron("slot", 57.335, -224.45, 2.33, .30); EDGING[-1]["dark"] = 1      # blue-black bars at the foot of the steps to John Jay, turning to the kerb of its lawn (tour 1592)
 for x0, x1 in ((1.90, .15), (.15, -1.33), (-1.33, -2.72)): strip(x0, -126.09, x1, -126.09, .70, 3.0, t=[238, 236, 233])      # the stone with letters south of the sundial, one slab to each word (sept 20 to 28); src/area_fittings.cpp letters it
 for e in EDGING:      # the court of Mathematics: its stones are paler than the usual strips
     if e["k"] == "strip" and -99.5 < min(e["p"][0], e["p"][2]) and max(e["p"][0], e["p"][2]) < -84.6 and 34.4 < min(e["p"][1], e["p"][3]) and max(e["p"][1], e["p"][3]) < 47: e["t"] = [174, 174, 168] if .2 < e["w"] < .3 else [192, 186, 174]      # the two across the walk weathered to a plain light grey (1438)
@@ -962,7 +963,7 @@ for x, y, w, d in ((45.19, -241.9, .40, .38), (48.74, -241.95, .40, .38), (85.9,
 iron("cover", 39.0, -119.15, .66, .6)      # the narrow grating at the foot of the ramp beside Hamilton Hall belongs to the ramp (b_hamilton.cpp)
 for x, y, w, d in ((43.8, -142.1, .6, .45), (80.83, -64.85, .66, .66), (86.02, -64.85, .66, .66), (91.3, -64.85, .66, .66)): iron("cover", x, y, w, d)
 for x in (81.2, 86.37, 91.65): iron("grate", x, -63.7, .38, .38)      # before Kent (sept 690 to 698)
-for y in (60.9, 64.1): iron("drain", 86.5, y, 27.4, .13)
+for y in (61.2, 64.1): iron("slot", 86.5, y, 27.4, .165)      # long steel bars (February film, 830)
 for a, b in ((72.8, 81.0), (82.05, 84.0), (88.4, 90.65), (91.6, 99.9)): iron("drain", (a + b) / 2, 20.15, b - a, .19)                                               # inside the pale band at the south end of Avery court (tour 868)
 # the pale bands of Revson Plaza (src/area_revson.cpp lays their ground): slabs with joints, no border of brick (tour 1160, 1186, 1194)
 DECK = [(121.3, -70.2, 121.9, -14.65, 0), (121.9, -70.2, 144.4, -69.7, 0), (120.3, -14.65, 150, -14.15, 4), (121.9, -21.6, 144.4, -21.0, 0), (144.9, -21.0, 145.4, -14.65, 0),
@@ -1005,6 +1006,7 @@ def last_look():
             # the slabs before Philosophy are cast concrete with single joints, no granite (kid 1736, 1746, 1750); across the walk before Mathematics lies one strip, not two (sept 1430)
             if any(x0 < (e["p"][0] + e["p"][2]) / 2 < x1 and y0 < (e["p"][1] + e["p"][3]) / 2 < y1 for x0, x1, y0, y1 in ((69, 100.5, -45.3, -42.9), (84.3, 87.8, -59.5, -58.8))): e["dead"] = True
             if mid(e, 63.825, 63.6): e.update(rows=1, l=1.6)      # one row of slabs along the foot of Avery
+            if mid(e, 86.5, 60.9): e.update(rows=1)      # and one row beside the drain along the court (feb21 830)
             if mid(e, 51.425, -70.25): e["p"] = [51.425, -66.4, 51.425, -68.75]      # as far as the landing slab of the stair (stonework.cpp)
             if mid(e, 52.725, -74.25): e.update(p=[50.85, -74.15, 54.6, -74.15], w=.7)      # and the row south of it up to that slab
             if e["p"][1] == 60.2 and e["p"][0] == e["p"][2]: e["p"][1] = 60.42      # up to the band across, no bricks between the two (feb21 832)
@@ -1013,10 +1015,14 @@ def last_look():
     # the walk from Kent's steps to the door of Philosophy (kid 1744 to 1782): poured concrete from kerb to kerb. The kerbs, a hand high, stop 60 cm before Kent's lowest step; there the concrete reaches a metre to either side, held by a short kerb at
     # each end. Beside the steps of Philosophy the walk ends in a corner with a kerb nearly level with it; beyond, along the wall, lie lawn and bushes without any kerb (kid 1750)
     WALLS[:] = [w for w in WALLS if list(w["p"][0]) not in ([54.86, -61.1], [86.78, -59.45])]
-    for p, h, a in (([(85.43, -58.85), (85.43, -45.62), (54.75, -45.62), (54.75, -61.1)], .19, .40), ([(96.15, -44.19), (96.15, -45.6), (94.0, -45.6)], .04, .03), ([(94.0, -45.6), (86.70, -45.6), (86.70, -58.85)], [.04, .17], .40), ([(84.35, -59.45), (84.35, -58.80)], .12, .03), ([(87.75, -58.80), (87.75, -59.45)], .12, .03)): kerb_(p, .15, h, a); EDGING[-1]["t"] = [236, 232, 222]
+    # 1.95 m wide between x 85.2 and 87.15 (kid 1742, 1772, 1776 and the drone, drone2 362); each of its three marble benches stands on a pad of the same concrete with a low stone edge at its ends and back. src/area_patches.cpp lays the concrete
+    for p, w, h, a in (([(85.2, -50.3), (85.2, -45.62), (54.75, -45.62), (54.75, -61.2), (71.9, -61.2)], .15, .13, .40), ([(84.3, -59.5), (84.3, -58.0), (85.2, -58.0), (85.2, -53.5)], .15, .12, .03), ([(85.2, -53.5), (83.85, -53.5), (83.85, -50.3), (85.2, -50.3)], .10, .07, .02),
+                       ([(96.15, -44.0), (96.15, -45.62), (94.0, -45.62)], .15, .04, .03), ([(94.0, -45.62), (92.85, -45.62)], .15, [.04, .05], .03), ([(92.85, -45.62), (92.85, -46.9), (89.65, -46.9), (89.65, -45.62)], .10, .07, .02), ([(89.65, -45.62), (87.15, -45.62), (87.15, -50.3)], .15, [.09, .06], .40),
+                       ([(87.15, -50.3), (88.45, -50.3), (88.45, -53.5), (87.15, -53.5)], .10, .07, .02), ([(87.15, -53.5), (87.15, -58.0), (88.05, -58.0), (88.05, -59.5)], .15, [.06, .12], .03)): kerb_(p, w, h, a); EDGING[-1]["t"] = [236, 232, 222]
     for e in EDGING:
         if e["k"] == "kerb" and e["p"][0] == [-55.3, 14.0]: e["p"] = [[-55.3, 8.9], [-55.3, -13.9]]      # the hedge at the corner of the walk to Earl Hall stands behind a kerb (sept 1488)
         if e["k"] == "kerb" and abs(e["p"][0][0] + 76.608) < .05 and abs(e["p"][0][1] + 168.35) < .05 and e["p"][1][1] < -185.1: e["p"] = [[-76.608, -168.35], [-76.62, -185.1]]      # no kerb before the sitting wall
+    kerb_([[-98.7, -157.4], [-95.2, -157.4], [-95.2, -149.61]], h=.07, r=.05)      # low stone edge under the hedge by Furnald's wall, its two benches before it (tour 1934, kid 2690)
     EDGING[:] = [e for e in EDGING if not (e["k"] == "kerb" and e["p"][0] == [55.608, -229.45])]      # John Jay's coping runs up to the cheek of the steps (sept 318)
     kerb_([(-43.95, 14.05), (-55.3, 14.05), (-55.3, 8.9)], .14, .09, .03); EDGING[-1]["t"] = [196, 195, 188]
 last_look()

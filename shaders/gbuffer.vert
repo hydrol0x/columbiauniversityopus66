@@ -110,7 +110,8 @@ float stirred(vec3 p, vec3 a, float v) {
     return .09 * k * mix(dot(uWind.xy, a.xy) / max(length(uWind.xy), .01), .25, up) + (.006 + .05 * k) * mix(1., .4, up) * (.65 * sin(s * 2.1 + z * 2.7 - WINDT * 4.1) + .35 * sin(s * 4.3 - z * 3.1 - WINDT * 7.3)); }
 #endif
 // what lies in the opening of a window behind which the true room stands (inside.cpp): its dark pane, and what was behind it
-bool trueRoom(vec3 p, bool pane) { int n = int(uWinLo.w + .5); if (n == 0 || any(lessThan(p, uWinLo.xyz)) || any(greaterThan(p, uWinHi.xyz))) return false; for (int k = 0; k < 64; k += 2) { if (k >= n) break; vec3 d = p - uWin[k].xyz; vec4 e = uWin[k + 1]; float l = length(e.xy); e.xy /= l; float y = d.y * e.x - d.x * e.y; float m = pane ? l - 1. : -.004 /* the reveals stay */; if (abs(d.x * e.x + d.y * e.y) < uWin[k].w + m && y < e.w + .01 && y > (pane ? -.16 : .019) && d.z > -m && d.z < e.z + m) return true; } return false; }
+// (a bar of the window itself stays to the depth of its frame: without its sashes a window was one bare sheet as soon as its room was shown)
+bool trueRoom(vec3 p, int mat) { bool pane = mat == GLASS || mat == CURTAIN || mat == LITROOM, bar = mat == SASHM || mat == ALUM || mat == BRONZE || mat == IRONM || mat == WOOD; int n = int(uWinLo.w + .5); if (n == 0 || any(lessThan(p, uWinLo.xyz)) || any(greaterThan(p, uWinHi.xyz))) return false; for (int k = 0; k < 64; k += 2) { if (k >= n) break; vec3 d = p - uWin[k].xyz; vec4 e = uWin[k + 1]; float l = length(e.xy); e.xy /= l; float y = d.y * e.x - d.x * e.y; float m = pane ? l - 1. : -.004 /* the reveals stay */; if (abs(d.x * e.x + d.y * e.y) < uWin[k].w + m && y < e.w + .01 && y > (pane ? -.16 : bar ? .34 : .019) && d.z > -m && d.z < e.z + m) return true; } return false; }
 #if defined(INST) && KIND == 1
 // How thick the snow lies at the place q on a hedge where an even one would have the thickness t: humps and hollows of half a metre to a metre, bites where some has slid off. Once the snowfall is over it sinks, soonest in some places, until the shoots stand through it
 float capLeft(vec2 q, float t) {
@@ -231,7 +232,7 @@ void main() {
   #endif
     gl_Position = uLVP * vec4(p, 1.);
   #if KIND == 0
-    if (trueRoom(p, mat == GLASS || mat == CURTAIN || mat == LITROOM)) gl_Position = vec4(2., 2., 2., 1.);
+    if (trueRoom(p, mat)) gl_Position = vec4(2., 2., 2., 1.);
   #endif
   #ifndef INST
     if ((uIn0.w > 0. || uIn1.w > 1.5) && aE.z < .002 && abs(aE.w - .25) > .01 && mat != CITYWALL && all(greaterThan(p, uIn0.xyz)) && all(lessThan(p, uIn1.xyz))) gl_Position = vec4(2., 2., 2., 1.);      // nor does a lit set shade the true rooms while they are shown
@@ -298,7 +299,7 @@ void main() {
 #endif
 #ifndef SHADOW
   #ifndef CLEARPANES      // the clear panes that take the place of the dark ones stay
-    if (trueRoom(p, mat == GLASS || mat == CURTAIN || mat == LITROOM)) gl_Position = vec4(2., 2., 2., 1.);
+    if (trueRoom(p, mat)) gl_Position = vec4(2., 2., 2., 1.);
   #endif
     bool within = uIn0.w > 0. && all(greaterThan(p, uIn0.xyz)) && all(lessThan(p, uIn1.xyz)); if (within && (mat == GLASS || mat == CURTAIN || mat == LITROOM)) gl_Position = vec4(2., 2., 2., 1.);
   #ifndef INST

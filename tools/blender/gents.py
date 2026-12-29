@@ -12,21 +12,22 @@ def limbs(G, W, br):
         hp, kn, an = V(*hp), V(*kn), V(*an); fr = unit(V(*fr)); leg(G, hp, kn, an, fr, .85); wrap(G, hp, lerp(hp, kn, 1.04), (.156, .118, .086), .005, 3.2, fr, (.5, 1.3), 3 + s, .03, .7); u = unit(an - kn); o = np.cross(u, fr) * s
         G.tube([kn + u * .035 - o * .02, kn + u * .035 + o * .02], .079, .005, flat=(fr, 1.10)); G.tube([lerp(kn, an, .12), lerp(kn, an, .16)], .076, .012); G.box(kn + u * .035 + o * .090, (.008, .022, .018), .004, .004)
         creases(G, [[lerp(hp, kn, t) + fr * .10 * (1.2 - t) + o * a, lerp(hp, kn, t + .12) + fr * (.125 - .04 * t), lerp(hp, kn, t + .20) + fr * .085 - o * .06] for t, a in ((.30, .09), (.52, .08), (.72, .06))], .009, .022)
-        shoe(G, an, V(*toe), .43, s)
+        shoe(G, an, V(*toe), W.get('shoe', .43), s)
 def dress(G, p):
     """waistcoat and coat; p: numbers of the figure"""
     body = [(1.16, 0, .01, .240, .180), (1.36, 0, .005, .232, .176), (1.58, 0, .0, .205, .158), (1.80, 0, -.012, .230, .172), (1.99, 0, .005, .222, .145), (2.09, 0, .03, .155, .105), (2.20, 0, .04, .09, .085)]; sh = p["lean"]; body = [(z, x + sh(z)[0], y + sh(z)[1], a, b) for z, x, y, a, b in body]
     cloth(G, body[1:], lambda th, z: .006 * np.sin(z * 34 + 1.5 * np.cos(th * 2)) * np.exp(-((z - 1.55) / .10) ** 2)); low = [(z, x, y, a + .008, b + .010) for z, x, y, a, b in body[:4]]
-    cloth(G, low, None, lambda z: (np.clip((1.45 - z) * 1.5, 0, 2), np.full_like(z, 1.9)), .05, lambda th: .10 * np.clip(np.abs(np.abs(th) - .45) / .5, 0, 1.2)); edge(G, [(z, x, y, a + .004, b + .004) for z, x, y, a, b in low], lambda z: max(0, (1.45 - z) * 1.5) + .03, 1.20, 1.45, .0050)
+    if p.get('low', True): cloth(G, low, None, lambda z: (np.clip((1.45 - z) * 1.5, 0, 2), np.full_like(z, 1.9)), .05, lambda th: .10 * np.clip(np.abs(np.abs(th) - .45) / .5, 0, 1.2))
+    if p.get('low', True): edge(G, [(z, x, y, a + .004, b + .004) for z, x, y, a, b in low], lambda z: max(0, (1.45 - z) * 1.5) + .03, 1.20, 1.45, .0050)
     c = lambda z: sh(z); q = [V(c(z)[0], -.21 + c(z)[1], z) for z in (1.45, 1.60, 1.78, 1.96)]; pts, ok = G.hit(np.array([V(a[0], -1, a[2]) for a in q]), (0, 1, 0)); G.tube(pts, .0045, .010, cut=True, sp=3)
     for i in range(9): z = 1.40 + i * .062; h, ok = G.hit(V(c(z)[0] + .018, -1, z), (0, 1, 0)); G.ell(h[0], (.0125, .008, .0125), .002)
-    for s in (1, -1): h, ok = G.hit(V(c(1.34)[0] + s * .125, -1, 1.335), (0, 1, 0)); G.box(h[0], (.058, .012, .022), .004, .004, R=rot((0, 0, 1), s * 38) @ rot((0, 1, 0), s * 6))
+    for s in (1, -1) if p.get('low', True) else (): h, ok = G.hit(V(c(1.34)[0] + s * .125, -1, 1.335), (0, 1, 0)); G.box(h[0], (.058, .012, .022), .004, .004, R=rot((0, 0, 1), s * 38) @ rot((0, 1, 0), s * 6))
     coat = [(z, x + sh(z)[0] * f, y + sh(z)[1] * f, a, b) for z, x, y, a, b, f in p["coat"]]; op = p["open"]; hem = coat[0][0]; pl = p["pleats"]
     def cf(th, z):
         q = np.clip((np.abs(th) - op(z)) / .5, 0, 1); bk = np.minimum(np.abs(th - PI), np.abs(th + PI)); w = np.clip((1.42 - z) / .12, 0, 1)
         return pl(th, z) * (.30 + .70 * q) - .034 * np.exp(-(bk / .05) ** 2) * w + .010 * np.exp(-((np.abs(np.abs(th) - 2.35) / .10) ** 2)) * np.clip((z - 1.42) / .05, 0, 1) - .005 * np.exp(-((z - 1.44) / .010) ** 2) * (np.abs(th) > 1.6)       # vent, back seams, seam of the waist
     e_ = rag(5, p["rag"], 4); cloth(G, coat, cf, lambda z: (op(z), np.full_like(z, 9.)), .030, e_); edge(G, coat, lambda z: float(op(z)) + .02, hem + .02, 1.95, .0070, 20, .001)
-    for s in (1, -1):                                                                                                            # flaps of the pockets, three buttons each; arm holes
+    for s in (1, -1) if p.get('low', True) else ():                                                                                                            # flaps of the pockets, three buttons each; arm holes
         R = rot((0, 0, 1), s * 72) @ rot((0, 1, 0), s * 7); h, ok = G.hit(V(s * 1.5 + c(1.30)[0], -.40, 1.295), unit(V(-s, .27, 0))); G.box(h[0] + V(s * .004, 0, 0), (.090, .011, .034), .004, .004, R=R)
         for i in (-1, 0, 1): G.ell(h[0] + R @ V(i * .058, -.012, -.044), .0115, .003)
     lap = p["lapel"]
