@@ -28,7 +28,7 @@ struct Head {      // a file, read
 };
 enum Err { OK = 0, NOT_A_HEAD, CUT_SHORT, NO_CORNERS, NO_COLOUR, BAD_PICTURE, TOO_MUCH };
 Err read(const Mean& m, const uint8_t* file, size_t n, Head& h, bool pictures = true);
-V3 limbTone(const Head& h);      // of arms and hands, as in the file, linear: measured on the cheeks and brow of its picture
+V3 evenedOf(const Head& h, bool door = false); V3 limbTone(const Head& h);      // of arms and hands, as in the file, linear: measured on the cheeks and brow of its picture
 std::vector<uint8_t> curtain(const Head& h);      // how much long hair hangs in front of neck and jaw: 24 rows from 1.40 m up, a centimetre each, of 24 places round the neck
 void corners(const Mean& m, const Head& h, std::vector<Skin>& out);      // of all three ranges, on the walker's body, for whom the neck was made
 // On another body: go: how far each of the 44 bones lies there from where the walker has it. base, n: which corners of the mean head these are
