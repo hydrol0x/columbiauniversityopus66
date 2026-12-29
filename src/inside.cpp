@@ -455,7 +455,7 @@ struct InsideArt {      // what may look into the renderer
     static std::string shareDefs(int g) { uint32_t w[2] = {0, 0}; for (int m = F_FIRST; m < F_LAST; m++) if (shareOf(m) == g && m != F_CLEAR) w[(m - F_FIRST) >> 5] |= 1u << ((m - F_FIRST) & 31); static_assert(F_LAST - F_FIRST <= 64, "two words"); return "#define THING\n#define RSHARE\n#define RM0 " + std::to_string(w[0]) + "u\n#define RM1 " + std::to_string(w[1]) + "u\n"; }
     static bool inShares(const Renderer& r) { return gCan.shares && !r.idPass; }
     static Renderer::Prog& share(Renderer& r, int g) { auto& p = some[g]; if (!p.id) p = r.build("inside.vert", "inside.frag", defs() + shareDefs(g)); return p; }      // whoever draws with it puts it to use himself: that waits until it is finished
-    static Renderer::Prog& clear(Renderer& r) { static Renderer::Prog p; if (!p.id) p = r.build("inside.vert", "clear.frag", ""); r.build("spot.vert", "spot.frag", ""); return p; }
+    static Renderer::Prog& clear(Renderer& r) { static Renderer::Prog p; if (!p.id) p = r.build("inside.vert", "clear.frag", ""); return p; }
     // All of them are asked for with the first picture, not before the first door. In a browser they are made beside it, and no room is shown before they are finished: whoever draws with one that is not holds up all graphics.
     static constexpr int GLEAMS = 32; /* half of uGl in the shader */
     // Lamps mirrored in waxed floors, varnish and polish: for each room in the picture those of its lamps that matter most (shaders/gleam.frag). The last of them come in from nothing as one walks, so none springs up
