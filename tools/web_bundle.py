@@ -2,7 +2,7 @@
 
 A set is a list of files in parts of at most 8 MB, named by their content: hosts limit the size of a file, a part that has not changed is not downloaded twice, and a new version can be uploaded beside the running one, world.json last.
 A file of the world that is larger than that is a part of its own, cut into several files: [name, bytes, [[file, bytes], ...]]. tools/publish.sh makes of build-web/site what goes to the hosts."""
-import concurrent.futures, hashlib, io, json, os, struct, zlib
+import concurrent.futures, hashlib, io, json, os, re, struct, zlib
 import pack_rooms
 import numpy as np
 from PIL import Image
@@ -145,13 +145,14 @@ def crowd(k):
             c, m, s = struct.unpack_from('<3I', r, a); b = a + 12 + c * 36; e = b + m * 4; z = e + (s + 3 & ~3); o += [(r[a:a + 12], 4), (r[a + 12:b], 36), (r[b:e], 4), (r[e:z], 1)] if j > 0 else [(struct.pack('<3I', 0, 0, s if j >= skip else 0), 4), (r[e:z] if j >= skip else b'', 1)]; a = z
         return pack(o + [(r[a:a + 12], 4)])
     def coarse(v): v = np.frombuffer(v, np.uint8).reshape(-1, 36).copy(); p = v[:, :12].copy().view('<f4'); v[:, :12] = (np.round(p * 8192) / 8192).astype('<f4').view(np.uint8); n = v[:, 12:16].copy().view('<u4'); v[:, 12:16] = (n & 0x3f8fe3f8).view(np.uint8); return v.tobytes()      # places to an eighth of a millimetre, normals to a degree
+    scarves = float(re.search(r'HEADSCARVES = ([\d.]+)', open(f'{R}/src/person.h').read())[1]) > 0      # 0: held back
     def scarf(n):      # three ways of wearing it, three ranges each (tools/person/scarves.py)
         r = unpack(F + n + '_scarf.bin')[0].tobytes(); a = 8; o = [(r[:8], 4)]
         for way in range(3):
             for j in range(3): c, m = struct.unpack_from('<2I', r, a); b = a + 8 + c * 36; e = b + m * 4; o += [(r[a:a + 8], 4), (coarse(r[a + 8:b]), 36), (r[b:e], 4)] if j > 0 else [(struct.pack('<2I', 0, 0), 4)]; a = e
         assert len(r) - 36 < a <= len(r), n; return pack(o)
     yield [(at + 'all.first', lambda: (PLAIN, b'heads', None, ONCE)), (at + 'heads.txt', lambda: (PLAIN, '\n'.join(about[n] for n in who).encode(), None, ONCE)), (at + 'heads.idx', lambda: pack([(b''.join(struct.pack('<I', len(i) // 4) + i for i in order), 4)])), (at + 'skin_n.jpg', lambda: pic('skin_n.jpg', pore, 90)), (at + 'fine_0eye_n.jpg', lambda: pic('fine_0eye_n.jpg', fine, 88)), (at + 'fine_1hair_n.jpg', lambda: pic('fine_1hair_n.jpg', fine, 88)), (at + 'hair_s.png', lambda: strands(F + 'hair_s.png', strand))]
-    for n in who: yield [(at + n + '.first', lambda: (PLAIN, b'head', None, ONCE)), (at + n + '.bin', lambda n=n: skin(n)), (at + n + '_hair.bin', lambda n=n: hair(n)), *([(at + n + '_beard.bin', lambda n=n: beard(n))] if os.path.exists(F + n + '_beard.bin') else []), *([(at + n + '_scarf.bin', lambda n=n: scarf(n))] if os.path.exists(F + n + '_scarf.bin') else []), (at + n + '_c.jpg', lambda n=n: pic(n + '_c.jpg', col, 90)), (at + n + '_h.jpg', lambda n=n: pic(n + '_h.jpg', col, 84)), (at + n + '_n.jpg', lambda n=n: pic(n + '_n.jpg', own, 92))]
+    for n in who: yield [(at + n + '.first', lambda: (PLAIN, b'head', None, ONCE)), (at + n + '.bin', lambda n=n: skin(n)), (at + n + '_hair.bin', lambda n=n: hair(n)), *([(at + n + '_beard.bin', lambda n=n: beard(n))] if os.path.exists(F + n + '_beard.bin') else []), *([(at + n + '_scarf.bin', lambda n=n: scarf(n))] if scarves and os.path.exists(F + n + '_scarf.bin') else []), (at + n + '_c.jpg', lambda n=n: pic(n + '_c.jpg', col, 90)), (at + n + '_h.jpg', lambda n=n: pic(n + '_h.jpg', col, 84)), (at + n + '_n.jpg', lambda n=n: pic(n + '_n.jpg', own, 92))]
 def strands(p, w): return picture(p, w, 78)
 def sounds():
     for d in ('assets/sound', 'assets/sound_varied'):

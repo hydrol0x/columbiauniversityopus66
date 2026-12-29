@@ -9,6 +9,8 @@ struct Bones { float m[PB_BONES][12]; };                // each bone's matrix, t
 enum PersonPart { PP_SUMMER, PP_AUTUMN, PP_WINTER };    // what somebody wears
 enum TopStyle : uint8_t { TEE_PLAIN = 0, TEE_PRINT, TEE_STRIPES, TOP_CREW = 0, TOP_LETTERS, TOP_HOODIE, TOP_DENIM, TOP_CHECK, TOP_ZIP };      // pictures of the cast's tops, in the order of tools/person/wear.py
 enum CoatCut : uint8_t { COAT_BELT = 0, COAT_WOOL, COAT_PARKA, COAT_QUILT };
+constexpr float HEADSCARVES = 0;      // how many women in one wear a headscarf. Held back until somebody who wears one has looked at them; .05 was meant, a guess and nobody's count. At 0 they are neither packed (tools/web_bundle.py reads this line) nor loaded nor drawn; SCARVES=1 loads them all the same, for a shot list
+bool headscarves();      // whether they are there: face.cpp
 struct PersonDraw {
     vec3 at, at0; float yaw = 0, yaw0 = 0;              // the point between the feet and where the body looks, now and in the frame before
     Bones now, before; float height = 1;                // height: 1 is 1.75 m
