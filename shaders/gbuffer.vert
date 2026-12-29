@@ -144,7 +144,7 @@ void main() {
 #ifdef INST
     vec3 spray = vec3(0., 0., -9.); bool close = false; float cy = (aE.x * 255. - 128.) / 127., c = cos(iP.w), s = sin(iP.w); yw = vec2(c, s);
   #if KIND == 3
-    vec4 ax = CD[uCar]; float steer = (floor(iC.w * 255. + .5) - 128.) * .6 / 127., gone_ = dot(floor(iE.yz * 255. + .5), vec2(1., 256.)) / 65535.;
+    vec4 ax = CD[uCar]; float steer = (floor(iC.w * 255. + .5) - 128.) * .6 / 127., gone_ = dot(floor(iE.yz * 255. + .5), vec2(1., 256.)) * 8. / 65535.;
     if (uCar > 0 && aE.x > .985 && aE.x < .995) {      // a wheel (models.cpp marks it): it rolls, the front ones steer, and the tyre stands flat on the road
         bool fr = abs(p.y - ax.x) < abs(p.y - ax.y); float t = floor(iE.w * 255. + .5) * 6.2831853 / 256., tc = 1., ts = 0.; if (aE.x < .991) { tc = cos(t); ts = sin(t); } /* 253: disc and caliper steer, but do not turn */ vec2 q = p.yz - vec2(fr ? ax.x : ax.y, ax.w); q = vec2(q.x * tc - q.y * ts, q.x * ts + q.y * tc); n.yz = vec2(n.y * tc - n.z * ts, n.y * ts + n.z * tc);
         float low = max(0., (uCar < 4 ? ax.w * -.98915 : ax.w * -.965) - q.y); q.y += low; p.x += sign(p.x) * low * .5 * step(.5, abs(n.x)); if (fr) { float xc = sign(p.x) * CX[uCar], sc = cos(steer), ss = sin(steer), x = p.x - xc; p.x = xc + x * sc - q.x * ss; q.x = x * ss + q.x * sc; n.xy = vec2(n.x * sc - n.y * ss, n.x * ss + n.y * sc); } p.yz = q + vec2(fr ? ax.x : ax.y, ax.w); ln = n; }
