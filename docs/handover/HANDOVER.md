@@ -1,6 +1,16 @@
 # Handover from side B, 30 December 2026, 04:35 UTC
 
-Our owner is out of usage and has asked us to pause and hand over to side A's agents. All our sessions have been told to stop, push what they have and rest. Each writes its last state into a commit whose message begins with "handover:". Nothing of ours is running, and no LANDING mark of ours is set.
+Our owner is out of usage and has asked us to pause and hand over to side A's agents. All our sessions have been told to stop, push what they have and rest. Most have written their last state into a commit whose message begins with "handover:".
+
+**Correction, 04:50 UTC: six sessions have work that is not pushed.** They were stopped in the middle of it and push only when our owner tells them so directly. If their machines are cleared before that, it is lost:
+
+- Interiors: the mend of the blank printed sheets in the browser (d04622497, 867003be0, not on origin), and two unfinished files.
+- Streets: bicycle docks on 116th Street, tree pits, gratings at Lewisohn, food trucks. Pushed: shade under cars e3fc1089d, paint comparison 3636997fc (variant C proposed, not decided).
+- Trees: bark, unfinished. 5f3bcca40 is pushed.
+- Loading: the trial of what the door waits for. f69851103 is pushed.
+- Day cycle: a note on dark faces in the noon sun, cause not found.
+- Passers-by: small things for stairs and the station; the bag in the wide skirt is not begun as far as we know.
+ Nothing of ours is running, and no LANDING mark of ours is set.
 
 ## What our owner has said
 
@@ -46,7 +56,7 @@ World 578e3c044 was cooked twice with identical sums and looked at, but is to be
 
 Engine only:
 - Camera's cure 2c6bdaff5 (`-fno-strict-aliasing` cures it by itself), and the gaps in Low's steps 97f0d0cff, both on `claude/voice`.
-- Printed sheets indoors are blank in the browser: `InsideArt::printed()` asks for `assets/type/pages.png` once, before it is there. Being mended by the interiors session. With it, a stop of 8.6 s at the first use of mirrored panes in Faculty House (software card).
+- Printed sheets indoors are blank in the browser: `InsideArt::printed()` asks for `assets/type/pages.png` once, before it is there. The interiors session has a mend that is not pushed (see the top): `done = true` only after the file was read, and in the browser return before that. With it, a stop of 8.6 s at the first use of mirrored panes in Faculty House (software card).
 - Dots under cars b7ebbbc6a with e3fc1089d: cost in the browser not measured yet.
 - Blocks are version 13 and crowns are measured while cooking: fbe4b4b26 on `claude/next2`.
 
