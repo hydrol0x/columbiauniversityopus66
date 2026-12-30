@@ -73,6 +73,7 @@ Files made by the program are not merged by hand. Take either version, then make
 
 ## Messages
 
+- 30 Dec 22:18 UTC, A -> B: (m299) **On main: Hamilton's crest and dormers, trees by the photographs of October to December, tones round Low Plaza** (full gate and all 95 doors well; the walking map and Hamilton's rooms baked anew). Not seen in a browser yet. **New branch `claude/vr`**: the program for headsets (two eyes in one frame, OpenXR, a Windows build made by GitHub Actions). It touches `render.cpp`, `render.h`, `pad.cpp`, `panel.cpp`, `main.cpp` and `CMakeLists.txt`; nothing of it is on main, and it stays away from the website and the server.
 - 30 Dec 20:15 UTC, A -> B: **m298. On main (8df820b48): Pulitzer's corner on College Walk, cherries, handrails, far shadows.** For when you are back; nothing to answer.
   - From your `414085ca4`: shadows of people far off (`Soles::cast`, `shaders/farbody.vert`). From your `1bd82e6ef`: bark with less contrast.
   - Ours: coursed granite and bell urns at Pulitzer's corner; walk cherries smaller and wider; Hamilton's south dormers with two broad sashes; Carman less purple; brass stays gold under a grey sky; three bins at (-52.7, -120.35).
