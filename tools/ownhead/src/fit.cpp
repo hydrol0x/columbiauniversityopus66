@@ -92,4 +92,14 @@ void solveShape(Person& s, const double*) {
 }
 
 // The head as the numbers give it. There was a free bending onto the 468 points here: the points are off by more than the shape is, and on heads of known shape every kind of it made faces worse (2.5 mm without, 3.1 with, 4.0 turned), on pictured people none made them more alike; nor did taking only the colours from the bent places
-void placeShape(Person& s) { s.V = shapeOf(s.ci, &s.ce); }
+// The fit weighs what the points say against what faces are like, and points along a jaw are held for uncertain: so of what makes a lower face lean or broad it keeps two thirds at the corners of the jaw and half at the chin (202 people from in front), where nose and cheekbones keep nine tenths. For the smallest error that is right, for a likeness it is not: lean faces came out broad and broad ones narrow, and that is what viewers named most. So each lower face gets its own back: sideways only, outside of mouth and nose, against what the fit gives as a rule (USUAL)
+static void ownJaw(Person& s) {
+    static const int N = 5, A[N][2] = {{123, 352}, {58, 288}, {172, 397}, {150, 379}, {148, 377}}; static const double USUAL[N] = {-.023, .056, .045, .016, .032}; static const double PART = 0 /* SWITCHED OFF, not proven: .85 had 9 for it, 3 against, 12 the same, see docs/OWNHEADS_HANDOVER.md */;
+    const double yaw = std::atan2(s.p[454][2] - s.p[234][2], s.p[454][0] - s.p[234][0]), sure = PART * smooth(rad(25), rad(12), std::abs(yaw)); if (sure <= 0) return; const Places o = atPoints(s.V); const double hp = len(s.pt(9) - s.pt(152)), ho = len(o[9] - o[152]); double e[N], y[N], half[N], k[N], back = 0;
+    for (int i = 0; i < N; i++) { const V3 a = o[A[i][0]], b = o[A[i][1]]; e[i] = std::log(len(s.pt(A[i][0]) - s.pt(A[i][1])) / hp / (len(a - b) / ho)) + USUAL[i]; y[i] = (a.y + b.y) / 2; half[i] = std::abs(a.x - b.x) / 2; } back = (o[58].z + o[288].z) / 2; const double mid = (o[9].x + o[152].x) / 2, top = (o[33].y + o[263].y) / 2;
+    for (int i = 0; i < N; i++) k[i] = clamp(sure * (2 * e[i] + e[std::max(0, i - 1)] + e[std::min(N - 1, i + 1)]) / 4, -.10, .10);
+    for (V3& v : s.V) { if (v.y > top || v.y < y[N - 1] - .03) continue; double a, h; if (v.y >= y[0]) a = k[0] * smooth(top, y[0], v.y), h = half[0]; else if (v.y <= y[N - 1]) a = k[N - 1] * smooth(y[N - 1] - .03, y[N - 1], v.y), h = half[N - 1]; else { int i = 0; while (i < N - 2 && v.y < y[i + 1]) i++; const double t = clamp((y[i] - v.y) / std::max(1e-6, y[i] - y[i + 1]), 0., 1.); a = mix(k[i], k[i + 1], t); h = mix(half[i], half[i + 1], t); }
+        const double x = v.x - mid; v.x = mid + x * std::exp(a * smooth(.35, .90, std::abs(x) / h) * smooth(back - .045, back - .005, v.z)); }
+    tell("lower face: %+.1f %% at the cheeks, %+.1f %+.1f at the jaw, %+.1f, chin %+.1f", 100 * k[0], 100 * k[1], 100 * k[2], 100 * k[3], 100 * k[4]);
+}
+void placeShape(Person& s) { s.V = shapeOf(s.ci, &s.ce); ownJaw(s); }
