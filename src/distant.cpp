@@ -18,6 +18,7 @@
 #ifdef __EMSCRIPTEN__
 #include <emscripten.h>
 #endif
+bool sparedAtDoor(const std::string& f);      // nearby.cpp
 namespace {
 struct Square { int32_t i = 0, j = 0, wide = 64, first = 0 /* the finest step there is: 0 for the campus and the streets round it, 1 for the neighbourhood, for the wide squares beyond it only the coarsest */; vec3 lo, hi; uint32_t nv[3] = {0, 0, 0} /* corners that the steps up to this one need */, ni[3] = {0, 0, 0}, piece[3] = {0, 0, 0}, pieces[3] = {0, 0, 0}; uint32_t at[4] = {0, 0, 0, 0} /* while they are made: where the parts for the steps 2, 1, 0 begin and the end; in the file: how long the first of its files is, and where in the second the parts for the steps 1 and 0 end */; };
 struct Piece { uint32_t first, count; vec3 lo, hi; };
@@ -44,6 +45,8 @@ bool here([[maybe_unused]] const std::string& f) {
     return true;
 #endif
 }
+std::string nameOf(int k, bool fine);
+bool spared(size_t k) { static std::vector<int8_t> is; if (is.size() <= k) is.resize(k + 1, -1); if (is[k] < 0) is[k] = sparedAtDoor(nameOf(int(k), false)); return is[k]; }
 std::string nameOf(int k, bool fine) { char b[24]; snprintf(b, sizeof b, fine ? "squarefine%03d.blk" : "squarefar%03d.blk", k); return D.dir + b; }
 // A square on its way to the card, in turns of a millisecond or two: a frame does one of them, so that nobody feels it. What stood there before stays until the new one is complete
 enum { GOING, DONE, LATER, FULL };
@@ -108,7 +111,7 @@ void Distant::look(Renderer& r, const Camera& c) {
     auto came = [&](int k, int had) { const auto& q = D.sq[size_t(k)]; const auto& o = D.of[size_t(k)]; const bool first = had < 0; if (!o.bare || (!first && o.step >= had)) return; if (first) r.spoil(q.lo, q.hi, D.shaded ? 3 : Renderer::KEPT), r.falls.ok = false; r.lampsAnew(q.lo, q.hi); };      // the maps of sun, rain and lamps were drawn without it, and nothing else stood there; a lamp stands close to its wall and wants it where the finer step has it
     auto turn = [&] { D.busy = true; const int k = gLoad1.k, had = D.of[size_t(k)].step, how = go(gLoad1); if (how == DONE) came(k, had); else if (how == FULL) D.wait[0][size_t(k)] = now + 5; }; if (!leap && gLoad1.k >= 0) { turn(); return; } gLoad1.k = -1;
     for (auto& w : want) {
-        const size_t k = size_t(w.second); auto& s = D.of[k]; int need = s.need; if (D.door) { if (s.step >= 0 || !s.shows) continue; need = STEPS - 1; } /* `ready` waits for these and no others, and any step will do */ if (need < STEPS - 1 && D.wait[1][k] > now) { if (s.step >= 0) continue; need = STEPS - 1; } if (D.wait[0][k] > now) continue;      // on its way: until it has come the coarse one stands there, or the full world
+        const size_t k = size_t(w.second); auto& s = D.of[k]; int need = s.need; if (D.door) { if (s.step >= 0 || !s.shows || spared(k)) continue; need = STEPS - 1; } /* `ready` waits for these and no others, and any step will do */ if (need < STEPS - 1 && D.wait[1][k] > now) { if (s.step >= 0) continue; need = STEPS - 1; } if (D.wait[0][k] > now) continue;      // on its way: until it has come the coarse one stands there, or the full world
         if (!leap) { if (begin(gLoad1, w.second, need) == GOING) { turn(); return; } continue; } const int had = s.step; int how = whole(w.second, need); if (how == LATER && need < STEPS - 1 && s.step < 0 && D.wait[0][k] <= now) how = whole(w.second, STEPS - 1); if (how == DONE) came(w.second, had); if (how == FULL) return; }
     // nothing is wanted: the farthest square that is finer than it has to be goes back to a coarser step, so that there is room when one walks on
     if (leap || gLoad1.k >= 0 || !want.empty()) return; int who = -1; float most = 0; for (size_t k = 0; k < D.sq.size(); k++) { const auto& s = D.of[k]; if (!s.none && s.step >= 0 && s.step < STEPS - 1 && s.d > most && s.d * .8f > std::max(D.from[s.step + 1], EARLY) && D.wait[0][k] <= now) most = s.d, who = int(k); }
@@ -124,7 +127,7 @@ bool Distant::has(uint32_t, uint32_t) { return false; }      // parts are drawn 
 bool Distant::ready(Renderer& r, const Camera& c) {
     if (!D.later.empty() && here(D.later)) { const std::string f = D.later; load(r, f); } if (!on()) return D.later.empty(); r.occ.look(c.p); Sight::look(c.p);
     const double t = nowSeconds(); do D.busy = false, look(r, c); while (D.busy && nowSeconds() - t < .01); r.occ.look(c.p);      // as much as fits into one step: after a short one the page waits for news (web/loader.js), and one turn is short
-    for (size_t k = 0; k < D.sq.size(); k++) if (const auto& s = D.of[k]; !s.none && s.bare && s.step < 0 && D.wait[0][k] < 1e17 && s.shows) return false; return true; }
+    for (size_t k = 0; k < D.sq.size(); k++) if (const auto& s = D.of[k]; !s.none && s.bare && s.step < 0 && D.wait[0][k] < 1e17 && s.shows && !spared(k)) return false; return true; }
 void Distant::gate(Renderer& r, const Camera& c, std::vector<std::string>& files) {
     if (!on()) return; static const bool first = ready(r, c); (void)first; Sight::look(c.p); /* a page has no more than this to go by (occOn is off there): what houses hide besides is asked for all the same */ for (size_t k = 0; k < D.sq.size(); k++) { const auto& s = D.of[k]; const auto& q = D.sq[k]; if (!s.none /* not `bare`: here the full squares are in already, at the door they are not */ && D.wait[0][k] < 1e17 && Sight::box(q.lo, q.hi)) files.push_back(nameOf(int(k), false).substr(D.dir.size())); } }
 bool Distant::around(Renderer& r, const vec4 pl[6], vec3 eye, bool atOnce) {
