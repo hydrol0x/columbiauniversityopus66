@@ -17,13 +17,15 @@ bool seasonCard(inout int mat, inout vec2 uv, out vec4 tone, out vec3 full, out 
 #endif
     if ((mat < 3 || big) && (int(CE.w * 255. + .5) & 1) == 1 && fract(own * .38197 + iS.w * 5.3) * .98 < LATE * thrown - .01) return false;      // full and closed until the end of August; by the end of September these have gone (trees.cpp)
 #ifdef SHADOW
+    if (big && CE.y > .725 && CE.y < .7425) return false;      // the boughs that close the gaps of July (trees.cpp): in seven shadow maps they cost a tenth of the picture, and the ground has shade enough without them
     if ((mat < 3 || big) && fract(own * .23607 + iS.w * 11.9) > (plane ? mix(uLeafT[k + 3].w, 1., LATE) : uLeafT[k + 3].w)) return false;      // the sun finds more ways through a crown than flat boughs leave it: these throw no shade (shares of sunny ground, films of July and September)
 #endif
     vec2 l = (uv - floor(uv * 2.) * .5 - .002) / .496; int pic = -1;
     if (g < iE.w) { int f = int(uLeafT[k + 1].w + .5); mat = big ? 29 : f == 4 ? 28 : 27; pic = big ? (f == 0 ? 0 : 1) : f == 4 ? 3 : f; full = uLeafT[k + 4].rgb; tone.w = 9.;      // 9: a flower
         float thick = uLeafT[k + 4].w; if (thick < .99) { if (mix(fract(h * 7.31 + g * 3.7), pl, .4) > .35 + .85 * thick) return false; keep = clamp(thick * mix(.65, 1.45, fract(h * 5.3)), 0., 1.); } }      // the crowns of April are open: whole boughs flower late or not at all, and between the clusters twigs and sky show
     else {
-        float share = min(1., leaf * 1.45); if (min(.995, mix(h, pl, .35 * patchy)) > share || leaf < .012) return false; keep = leaf / share;
+        bool seeds = (k == 15 || k == 60) && age < 1. && leaf < .26;      // elms before their leaves: a thin green over all the fine twigs of the crown, none in the shade within it or along the trunk
+        float share = min(1., leaf * (seeds ? 3.3 : 1.45)); if (min(.995, mix(h, pl, seeds ? 0. : .35 * patchy)) > share || leaf < .012 || (seeds && CE.z < .42 + .16 * g)) return false; keep = leaf / share;
         if (age < 126.5) { float y = 1. - age / 127.; tone = vec4(uLeafT[k].rgb, -y); if (h * .98 < y) { int s = int(uLeafT[k].w + .5); mat = big ? 29 : 28; pic = big ? (s == 0 ? 3 : 2) : s; tone.w = -1. - y; } }
         else if (age > 128.5) { float t = (age - 128.) / 127., w = (.28 + .47 * patchy) * (.48 * (1. - pl) + .32 * (1. - CE.z) + .20 * g); tone = vec4(uLeafT[k + 1].rgb, max(.001, (t - w) / (1. - w)) + .30 * smoothstep(.75, .15, leaf));      // the sunny top turns first, the skirts and the inside stay green for longer, all end together; the last leaves are the brownest
             full = mix(uLeafT[k + 2].rgb, uLeafT[k + 3].rgb, smoothstep(.15, .85, .55 * fract(iS.w * 7.7) + .45 * pl)); }

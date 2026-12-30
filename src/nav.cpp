@@ -15,15 +15,22 @@ float Nav::height(vec3 p) const {
     const float u = (p.x - X0) / C - .5f, v = (p.y - Y0) / C - .5f; const int i = int(std::floor(u)), j = int(std::floor(v)); const float a = u - i, b = v - j; float s = 0, w = 0;
     for (int k = 0; k < 4; k++) { const float q = (k & 1 ? a : 1 - a) * (k & 2 ? b : 1 - b); const Cell* c = under({X0 + (i + (k & 1) + .5f) * C, Y0 + (j + (k >> 1) + .5f) * C, p.z}, .6f); if (c) { s += q * c->h(); w += q; } } return w > 1e-4f ? s / w : p.z;
 }
-void Nav::bar(const std::vector<SurfTri>& beds) {
+void Nav::bar(const std::vector<SurfTri>& beds, size_t discs) {
     std::vector<uint8_t> in(size_t(T * TW) * T * TH); for (auto& t : beds) { const int i0 = std::max(0, ix(std::min({t.a.x, t.b.x, t.c.x}))), i1 = std::min(T * TW - 1, ix(std::max({t.a.x, t.b.x, t.c.x}))), j0 = std::max(0, iy(std::min({t.a.y, t.b.y, t.c.y}))), j1 = std::min(T * TH - 1, iy(std::max({t.a.y, t.b.y, t.c.y})));
         for (int j = j0; j <= j1; j++) for (int i = i0; i <= i1; i++) { const vec2 p{X0 + (i + .5f) * C, Y0 + (j + .5f) * C}; auto s = [&](vec3 a, vec3 b) { return (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x); }; const float a = s(t.a, t.b), b = s(t.b, t.c), c = s(t.c, t.a); if (!((a >= 0 && b >= 0 && c >= 0) || (a <= 0 && b <= 0 && c <= 0))) continue;
-            const float z = (t.a.z + t.b.z + t.c.z) / 3; for (int k = 0; k < 2; k++) if (Cell* q = const_cast<Cell*>(at(i, j, k)); q && std::fabs(q->h() - z) < .8f) q->kind = NONE, in[size_t(j) * T * TW + i] = 1; } }
+            const float z = (t.a.z + t.b.z + t.c.z) / 3; for (int k = 0; k < 2; k++) if (Cell* q = const_cast<Cell*>(at(i, j, k)); q && std::fabs(q->h() - z) < .8f) q->kind = NONE, in[size_t(j) * T * TW + i] = 1; if (size_t(&t - beds.data()) >= discs) in[size_t(j) * T * TW + i] = 1; /* also where the map has no square: a way may lead over it all the same */ } }
     const auto bed = [&](vec3 p) { const int i = ix(p.x), j = iy(p.y); return i >= 0 && j >= 0 && i < T * TW && j < T * TH && in[size_t(j) * T * TW + i] && !under(p, .8f); }; for (auto& n : nodes) if (bed(n.p)) n.kind = NONE;
-    for (auto& n : nodes) for (int l = n.first; l < n.first + n.count; l++) { Link& s = links[size_t(l)]; const vec3 d = nodes[size_t(s.to)].p - n.p; const int m = std::max(1, int(length(d) / .4f)); bool hit = n.kind == NONE || nodes[size_t(s.to)].kind == NONE; for (int k = 1; k < m && !hit; k++) hit = bed(n.p + d * (float(k) / m)); if (hit) s.cost = 1e9f; }
+    for (auto& n : nodes) for (int l = n.first; l < n.first + n.count; l++) { Link& s = links[size_t(l)]; const vec3 d = nodes[size_t(s.to)].p - n.p; const int m = std::max(1, int(length(d) / .2f)); bool hit = n.kind == NONE || nodes[size_t(s.to)].kind == NONE; for (int k = 1; k < m && !hit; k++) hit = bed(n.p + d * (float(k) / m)); if (hit) s.cost = 1e9f; }
     // what is left within a bed, round a tree for instance, is an island: nobody gets there, and nobody shall stand there
     std::vector<int> part(nodes.size(), -1); int isles = 0; for (size_t k = 0; k < nodes.size(); k++) if (part[k] < 0 && nodes[k].kind != NONE) { std::vector<int> g{int(k)}; part[k] = int(k); bool cut = false; for (size_t q = 0; q < g.size(); q++) { const Node& n = nodes[size_t(g[q])]; for (int l = n.first; l < n.first + n.count; l++) { const Link& s = links[size_t(l)]; if (s.cost > 1e8f) cut = true; else if (part[size_t(s.to)] < 0) part[size_t(s.to)] = int(k), g.push_back(s.to); } } if (cut && g.size() < 60) for (int q : g) nodes[size_t(q)].kind = NONE, isles++; }
-    int n = 0; for (auto& q : nodes) n += q.kind == NONE; fprintf(stderr, "map of ways: %d of %zu nodes lie in beds, %d of them on islands\n", n, nodes.size(), isles); index();
+    int n = 0; for (auto& q : nodes) n += q.kind == NONE; fprintf(stderr, "map of ways: %d of %zu nodes lie in beds or under solid things, %d of them on islands\n", n, nodes.size(), isles); index();
+}
+const std::vector<Nav::Firm>& Nav::firm() {
+    static const std::vector<Firm> f{{"earl_col", 0.00f}, {"earl_lamp", 0.31f}, {"col_corinthian_barnard", 0.83f}, {"nd_col", 0.84f}, {"nd_fpier", 0.21f}, {"sp_gatepost", 0.44f}, {"rl_gatepier", 0.34f}, {"sk_post", 0.30f}, {"sk_post~1", 0.30f}, {"p6_newel", 0.07f}, {"ci_post", 0.19f}, {"yd_lamp", 0.39f}, {"plaza_globelamp", 0.23f}, {"tightrope_walker", 1.00f}, {"three_way_points", 1.20f}}; return f;
+}
+// a disc on the ground round each of them, as wide as somebody needs who walks past
+void Nav::stand(const World& w, std::vector<SurfTri>& to) {
+    for (auto& f : Nav::firm()) if (const int k = w.proto(f.name); k >= 0) for (auto& i : w.inst[size_t(k)]) for (int s = 0; s < 12; s++) { const float r = std::max(.36f /* no less than from the corner of a square to its middle, or a thin post bars none */, (f.r > 0 ? f.r * i.scale : i.hw) + .22f), a = float(s) * PI / 6, b = a + PI / 6; to.push_back({i.p, i.p + vec3{std::cos(a), std::sin(a), 0} * r, i.p + vec3{std::cos(b), std::sin(b), 0} * r}); }
 }
 void Nav::index() { cells.assign(80 * 95, {}); for (size_t k = 0; k < nodes.size(); k++) if (nodes[k].kind != NONE) cells[size_t(int((nodes[k].p.y - Y0) / 16) * 80 + int((nodes[k].p.x - X0) / 16))].push_back(int(k)); }
 int Nav::nearest(vec3 p, float r) const {

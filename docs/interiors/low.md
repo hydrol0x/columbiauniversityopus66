@@ -54,6 +54,7 @@ Outside wall line [M]: arms half width 16.75, south wall at y -29.45 (portico ba
 ### 2.2 VESTIBULE / entrance hall - build first
 - Box: x -4.7..4.4, y -26.7..-17.4, z 50.35..~60.5 (two storeys: its columns are "two-story") [E size from the 3x3 coffers; D the rest].
 - **Floor: marble in an octagonal pattern of red, rust, beige and gray panels; twelve bronze zodiac signs in low relief (G. W. Maynard, 1897) on eight marble panels** [D].
+  - As built: the twelve signs are our own drawings in low relief (tools/cook_figures.cpp, assets/pictures/low.pic, one picture with its height in the alpha, no triangles), not Maynard's; worn bright where they stand out, brown in the hollows.
 - Centre: **white marble bust of Pallas Athena** (after the Minerve du Collier in the Louvre), helmeted, on a tall pedestal (~1.4 m [G]); a **bronze lantern hangs from the central coffer exactly above it** [D].
 - Walls: plaster panels bordered in acanthus, painted **green and gold, with a band of Greek fret** [D]. Ceiling: **nine square caissons** with foliate ornament, divided by laurel boughs with corner medallions [D].
 - Corners: **wrought-iron lamp posts with glass globes** [D]. Entrance: bronze-and-glass double doors, **bronze busts of Zeus and Apollo either side** [D].

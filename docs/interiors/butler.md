@@ -37,6 +37,7 @@ Front wall of 301 at y -211.45, .6 thick; fifteen window bays, centres x = -.37 
 ### 2.2 ENTRANCE LOBBY and MURAL - build first
 - Box: x -7.0..6.3, y -222.0..-210.7, z 41.18..~47.2 [E]. Front door in the middle of the north wall.
 - **Eugene Savage's mural "Videbimus Lumen" (1934) on the SOUTH wall, facing you as you enter** [D]: Athena in white, central, driving off two green demons (ignorance, greed/disorder), flying figures for divinity, the sciences and the arts, a crowd with hammer and sickle below, the **New York skyline behind** [D]. Tall panel, say 3.4 x 4.3 m [G].
+  - As built: that mural is not copied. The panel shows a composition of our own (tools/cook_figures.cpp, assets/pictures/butler.pic, one picture in the pack of the house, hung as two triangles): a woman on the steps hands on a lamp and a book; teacher, fiddler, mason, one who measures the sky, gardener, chemist, and people who read; nobody is portrayed. `tools/cook_figures.cpp` says in its head how to build and run it.
 - **Wrought-iron gates by Samuel Yellin on either side (east and west) of the lobby** [D]; ironwork signs and lamps from the same shop. Guard desk and card turnstiles [G].
 - Marble floor and pale stone walls [G]; **main stair straight ahead, one flight up to the third floor** [D], **black marble steps worn near the rail**, bronze rails [D: "trace" blog]. Suggested: stair rises beside/behind the mural wall in two arms from y -222 to -229, z 41.18 to 47.9, 42 risers [G].
 ### 2.3 CIRCULATION HALL, third floor

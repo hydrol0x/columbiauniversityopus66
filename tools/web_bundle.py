@@ -3,6 +3,7 @@
 A set is a list of files in parts of at most 8 MB, named by their content: hosts limit the size of a file, a part that has not changed is not downloaded twice, and a new version can be uploaded beside the running one, world.json last.
 A file of the world that is larger than that is a part of its own, cut into several files: [name, bytes, [[file, bytes], ...]]. tools/publish.sh makes of build-web/site what goes to the hosts."""
 import concurrent.futures, hashlib, io, json, os, struct, zlib
+import pack_rooms
 import numpy as np
 from PIL import Image
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); W = os.path.join(R, 'build-web'); O = os.path.join(W, 'site'); T = os.path.join(W, 'tmp'); os.makedirs(T, exist_ok=True); os.makedirs(O, exist_ok=True)
@@ -82,7 +83,7 @@ def later(size):  # letters, birds and dogs
     for f in sorted(os.listdir(f'{R}/assets/birds')):
         if f.endswith(('.jpg', '.png')): yield f'assets/birds/{f}', lambda f=f: (*picture(f'{R}/assets/birds/{f}', 4096 if f == 'wings.png' else 512, 74)[:3], OPEN if f.endswith('_h.jpg') else ONCE)      # _h: the plumages of one bird share a mask (render.cpp: loadLayers) and read it one after the other; those that came too late glittered all over
     for f in ('print.bin', 'art.txt'): yield f'assets/type/{f}', lambda f=f: deflate(f'{R}/assets/type/{f}', ONCE)
-    for f in ['print.png'] + sorted(f for f in os.listdir(f'{R}/assets/type') if f.startswith('art') and f.endswith('.png')): yield f'assets/type/{f}', lambda f=f: exact(f'{R}/assets/type/{f}', 4096)
+    for f in ['print.png'] + sorted(f for f in os.listdir(f'{R}/assets/type') if f.startswith(('art', 'pages')) and f.endswith('.png')): yield f'assets/type/{f}', lambda f=f: exact(f'{R}/assets/type/{f}', 4096)
 def sounds():
     for d in ('assets/sound', 'assets/sound_varied'):
         for f in sorted(os.listdir(f'{R}/{d}')) if os.path.isdir(f'{R}/{d}') else []:
@@ -124,7 +125,9 @@ for k in tiers:
     index['tiers'][k] = [f'tier{k}', f'base-{low}', name, f'sky-{low}']; gate = f'{W}/cooked{k}/gate.txt'; index.setdefault('gate', {})[k] = [f for f in (dict.fromkeys('cooked/' + n for n in open(gate).read().split()) if os.path.exists(gate) else ()) if f in {q[0] for q in sets[f'near{k}']['files']}];      # gate: of the pieces for those who come near, the ones that the first picture shows
     index['later'][k] = [f'overcast-{low}']; index['hour'][k] = {'suns': 'suns', 'lamps': ['lamps-half'] + (['lamps-full'] if k else [])}
 # interiors: their plans are in the cooked world, their packs are brought when somebody comes near (needInside in web/loader.js)
-def pack(f): return lambda: (PLAIN, open(f'{R}/assets/inside/{f}', 'rb').read(), None, ONCE)
+def pack(f):      # a fifth less to wait for at every door (pack_rooms.py)
+    def make(): raw = open(f'{R}/assets/inside/{f}', 'rb').read(); return PLAIN, cached(('room', bool(slowly), hashlib.sha1(raw).hexdigest()), lambda: pack_rooms.tight(raw, squeeze if slowly else None)), None, ONCE
+    return make
 sets['inside'] = write([(f'inside/{f[:-4]}', pack(f)) for f in sorted(os.listdir(f'{R}/assets/inside')) if f.endswith('.pak')], True)
 index['sets'] = sets
 def lay(d, ext): n = f'engine-{hashlib.sha1(d).hexdigest()[:12]}.{ext}'; open(f'{O}/{n}', 'wb').write(d); return n

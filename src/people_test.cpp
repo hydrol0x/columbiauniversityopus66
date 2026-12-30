@@ -1,4 +1,5 @@
 // morningside --crowd OUT.ppm: lets everybody walk about for some minutes without a picture, draws their tracks over the map and counts what goes wrong.
+#include "scenes.h"
 #include "people.h"
 #include <map>
 #include "person.h"
@@ -6,7 +7,7 @@
 #include "traffic.h"
 static double own() { timespec t; clock_gettime(CLOCK_THREAD_CPUTIME_ID, &t); return double(t.tv_sec) + t.tv_nsec * 1e-9; }      // the time this thread really ran
 int crowdTest(const std::string& out, World& w) {
-    People& P = gPeople; Moment m; m.day = 288; m.hour = 12.95f; m.weather = W_FAIR; if (const char* e = getenv("AT")) sscanf(e, "%f,%f,%d", &m.day, &m.hour, &m.weather); P.set(getenv("FEW") ? People::FEW : People::FILMED); const vec3 eye{-.5f, -98, 45}; const int W = 1400, H = 1400; const float X0 = -190, Y0 = -270, S = .25f; std::vector<uint8_t> px(size_t(W) * H * 3); const Nav& n = P.map();
+    People& P = gPeople; Moment m; m.day = 288; m.hour = 12.95f; m.weather = W_FAIR; if (const char* e = getenv("AT")) sscanf(e, "%f,%f,%d", &m.day, &m.hour, &m.weather); P.set(getenv("FEW") ? People::FEW : People::FILMED); const vec3 eye{-.5f, -98, 45}; const int W = 1400, H = 1400; const float X0 = -190, Y0 = -270, S = .25f; std::vector<uint8_t> px(size_t(W) * H * 3); const Nav& n = P.map(); printf("the parties on this map, with beds and solid things closed:\n"); scenes::barred(n);
     for (int j = 0; j < H; j++) for (int i = 0; i < W; i++) { const Nav::Cell* c = n.at(Nav::ix(X0 + i * S), Nav::iy(Y0 + j * S), 0); uint8_t* o = &px[(size_t(H - 1 - j) * W + i) * 3]; o[0] = o[1] = o[2] = c ? 70 : 20; if (c && c->kind == Nav::LAWN) o[1] = 100; if (c && c->kind == Nav::CROSS) o[0] = o[1] = 110; if (c && c->kind == Nav::STAIR) o[2] = 120; }
     { double e = 0; int c = 0, off = 0; for (auto& q : n.nodes) { if (q.p.x < -110 || q.p.x > 120 || q.p.y < -200 || q.p.y > 200) continue; const float d = q.p.z - w.groundZ(q.p.x, q.p.y); e += d; c++; if (std::fabs(d) > .1f && off++ < 6) printf("  map %.2f, ground %.2f at %.1f %.1f\n", q.p.z, w.groundZ(q.p.x, q.p.y), q.p.x, q.p.y); } printf("the map lies %.3f m over the ground on the average of %d places on the campus, %d of them more than 10 cm off\n", e / std::max(1, c), c, off); }
     { personLoad(); Bones b; PersonIn in; printf("lowest point of the soles over the point between the feet:"); for (float v : {0.f, 1.3f}) for (int k = 0; k < 4; k++) { in.speed = v; in.phase = k * .25f; in.time = k * 2.f; personPose(in, b); Figure f; f.d.now = b; f.d.at = {0, 0, 0}; printf(" %.3f", std::min(std::min(f.sole(0, false).z, f.sole(0, true).z), std::min(f.sole(1, false).z, f.sole(1, true).z))); } printf("\n"); }

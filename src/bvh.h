@@ -4,7 +4,7 @@
 struct Bvh {
     struct Node { vec3 lo; uint32_t first; vec3 hi; uint32_t count; };       // count == 0: inner node, children at first, first + 1
     struct Tri { vec3 a, e1, e2; uint32_t id; };
-    struct Hit { float t = 1e30f; uint32_t id = 0; vec3 n; bool back = false; };
+    struct Hit { float t = 1e30f; uint32_t id = 0; vec3 n; bool back = false; float top = 0 /* how high the triangle reaches */; };
     std::vector<Node> nodes; std::vector<Tri> tris; const Bvh* also = nullptr;      // a second mesh that counts as part of this one: the interior one is in (inside.cpp)
     // A finished tree in less than half the room, for a cooked world (walkArk in cook.cpp): places as whole steps, each once, boxes in 65535ths of the whole, rounded outwards. Such trees stand side by side, and beside the one above
     struct Light {

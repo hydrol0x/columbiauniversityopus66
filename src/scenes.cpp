@@ -146,8 +146,11 @@ void draw(const Camera& cam, vec3 feet, const Moment& m, int level, bool still, 
     if (turn % 600 == 0) for (auto i = last.begin(); i != last.end();) i = i->second.seen < turn - 600 ? last.erase(i) : std::next(i);
 }
 bool line(const std::string& l) { return l.rfind("scene ", 0) == 0 && (gWhich = 0, sscanf(l.c_str(), "scene %u %lf", &gWhich, &gHeld), true); }
-int test() {
-    personLoad(); Nav nav; if (!nav.load(assetPath("assets/world/nav.bin"))) { printf("no map\n"); return 1; } nav.index(); make(nav); int bad = 0; for (auto& p : all) {
+static int check(const Nav& nav);
+int test() { personLoad(); Nav nav; if (!nav.load(assetPath("assets/world/nav.bin"))) { printf("no map\n"); return 1; } nav.index(); make(nav); return check(nav); }
+int barred(const Nav& nav) { personLoad(); if (!made) make(nav); return check(nav); }
+int check(const Nav& nav) {
+    int bad = 0; for (auto& p : all) {
         int hits = 0, off = 0, stood = 0; float jump = 0, fall = 0, still_ = 0; std::vector<State> was; std::vector<vec3> spots; for (double t = 0; t < p.round; t += 1 / 30.) { const std::vector<State> s = together(p, t); for (int i = 0; i < p.n; i++) { if (!was.empty()) { const vec3 e = s[size_t(i)].p - was[size_t(i)].p; jump = std::max(jump, length(vec2{e.x, e.y})); fall = std::max(fall, std::fabs(e.z)); } vec3 g = s[size_t(i)].p; if (!ground(nav, g, .5f)) { off++; if (off % 90 == 1 && spots.size() < 4) spots.push_back(g); } for (int j = 0; j < i; j++) { const vec3 e = s[size_t(i)].p - s[size_t(j)].p; if (length(e) < .42f) hits++, stood += s[size_t(i)].v + s[size_t(j)].v < .05f; } still_ += s[size_t(i)].v < .05f; } was = s; }
         printf("%u %-8s %2d people, round %5.0f s, stands %2.0f %%, brushes %.1f s (standing %.1f), off the ground %.1f s, largest step %.3f m, height %.3f m\n", p.id, p.name, p.n, double(p.round), double(still_ / (p.round * 30 * p.n) * 100), hits / 30., stood / 30., off / 30., double(jump), double(fall)); for (auto& g : spots) printf("    no ground at %.1f %.1f %.2f\n", double(g.x), double(g.y), double(g.z)); for (size_t k = 0; k < p.stops.size(); k++) printf("    stop %zu at %.1f %.1f %.2f, second %.0f, %zu m on\n", k, double(p.stops[k].c.x), double(p.stops[k].c.y), double(p.stops[k].z), double(p.begins[k]), size_t(p.legs[k][0].w.all())); bad += jump > .12f || fall > .12f || off > 30 * 12 || hits > 30 * 25; }
     if (getenv("SPOTS")) for (auto& p : all) for (auto& q : p.stops) for (auto& a : q.at) printf("spot %.2f,%.2f of %u\n", double(a.p.x), double(a.p.y), p.id);      // to be laid beside the ground sheets

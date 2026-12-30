@@ -52,8 +52,8 @@ void dress(PersonDraw& d, uint32_t id, float T, bool wet) {
 }
 bool personTwins(uint32_t a, uint32_t b, float T, bool wet) {
     PersonDraw p, q; dress(p, a, T, wet); dress(q, b, T, wet); if (p.face == q.face && (p.face || p.build == q.build)) return true;
-    const auto near = [](vec3 u, vec3 v) { return length(u - v) < .10f + .12f * (length(u) + length(v)); }; const auto over = [](const PersonDraw& d) { return d.coat || d.gilet || d.jacket; };
-    return p.outfit == q.outfit && over(p) == over(q) && p.low == q.low && near(p.top, q.top) && near(p.legs, q.legs);
+    const auto near = [](vec3 u, vec3 v) { return length(u - v) < .10f + .12f * (length(u) + length(v)); }; const auto seen = [](const PersonDraw& d) { return d.jacket ? d.skirt : d.top; };      // the colour that shows above, of a jacket or of what is worn
+    return near(seen(p), seen(q)) && near(p.legs, q.legs);      // whatever it is: a denim jacket beside a pullover of the same blue, over the same trousers, look like twins
 }
 void personManner(PersonIn& in, const PersonDraw& d, uint32_t id) {      // everybody a little different, the same person always the same; numbers from 60 on are used for nothing else
     const auto h = [&](int k) { return hashf(int(id), 160 + k); }; const int b = d.build & 7; const bool woman = b > 0 && b < 5, old = b == 4 || b == 7, thick = d.outfit == PP_WINTER || d.coat; const bool still = in.clip >= 0;

@@ -1,3 +1,10 @@
+#ifdef VEIL
+uniform highp sampler2DArray uSM;
+float veilSun(vec3 q) {      // the first shadow map, from the second on, that reaches here: read once
+    for (int c = 1; c < 5; c++) { vec4 h = uHeld[c]; vec3 u = (uShadow[c] * vec4(q, 1.)).xyz * .5 + .5; if (u.x < h.x + .01 || u.y < h.y + .01 || u.x > h.z - .01 || u.y > h.w - .01 || u.z > 1.) continue; return smoothstep(.0, .6, (textureLod(uSM, vec3(u.xy + uWrap[c].xy, float(c)), 0.).r - u.z) * abs(uMisc2.z) + 1.); }
+    return 1.;
+}
+#endif
 uniform float uVeilV;      // over 0: veil.frag draws the twigs that are thinner than a pixel
 // The corners of a cooked world lie packed on the card (src/slabs.h); corner() takes them apart, and from there on they are the same numbers as in the full world
 #if defined(GROUND) || defined(CLOSE)
@@ -109,6 +116,8 @@ float stirred(vec3 p, vec3 a, float v) {
     float k = smoothstep(.4, 9., v), up = step(.5, a.z), s = mix(dot(p.xy, vec2(-a.y, a.x)), dot(p.xy, vec2(.7)), up), z = mix(p.z, dot(p.xy, vec2(-.7, .7)), up);
     return .09 * k * mix(dot(uWind.xy, a.xy) / max(length(uWind.xy), .01), .25, up) + (.006 + .05 * k) * mix(1., .4, up) * (.65 * sin(s * 2.1 + z * 2.7 - WINDT * 4.1) + .35 * sin(s * 4.3 - z * 3.1 - WINDT * 7.3)); }
 #endif
+// The underside of a building over open ground carries its own light like a lit set, but it is no set: it stays when the rooms of the house come (Fairchild's walk: ex[3] 64; CEPSR's porch: no lamp, 148, 3)
+bool underside(vec4 e) { return abs(e.w * 255. - 64.) < .5 || (e.x < .002 && abs(e.y * 255. - 148.) < .5 && abs(e.w * 255. - 3.) < .5); }
 // what lies in the opening of a window behind which the true room stands (inside.cpp): its dark pane, and what was behind it
 // (a bar of the window itself stays to the depth of its frame: without its sashes a window was one bare sheet as soon as its room was shown)
 bool trueRoom(vec3 p, int mat) { bool pane = mat == GLASS || mat == CURTAIN || mat == LITROOM, bar = mat == SASHM || mat == ALUM || mat == BRONZE || mat == IRONM || mat == WOOD; int n = int(uWinLo.w + .5); if (n == 0 || any(lessThan(p, uWinLo.xyz)) || any(greaterThan(p, uWinHi.xyz))) return false; for (int k = 0; k < 64; k += 2) { if (k >= n) break; vec3 d = p - uWin[k].xyz; vec4 e = uWin[k + 1]; float l = length(e.xy); e.xy /= l; float y = d.y * e.x - d.x * e.y; float m = pane ? l - 1. : -.004 /* the reveals stay */; if (abs(d.x * e.x + d.y * e.y) < uWin[k].w + m && y < e.w + .01 && y > (pane ? -.16 : bar ? .34 : .019) && d.z > -m && d.z < e.z + m) return true; } return false; }
@@ -235,7 +244,7 @@ void main() {
     if (trueRoom(p, mat)) gl_Position = vec4(2., 2., 2., 1.);
   #endif
   #ifndef INST
-    if ((uIn0.w > 0. || uIn1.w > 1.5) && aE.z < .002 && abs(aE.w - .25) > .01 && abs(aE.w * 255. - 254.) > .5 && mat != CITYWALL && all(greaterThan(p, uIn0.xyz)) && all(lessThan(p, uIn1.xyz))) gl_Position = vec4(2., 2., 2., 1.);      // nor does a lit set shade the true rooms while they are shown
+    if ((uIn0.w > 0. || uIn1.w > 1.5) && aE.z < .002 && abs(aE.w * 255. - 254.) > .5 && mat != CITYWALL && !underside(aE) && all(greaterThan(p, uIn0.xyz)) && all(lessThan(p, uIn1.xyz))) gl_Position = vec4(2., 2., 2., 1.);      // nor does a lit set shade the true rooms while they are shown
   #endif
   #if defined(INST) && KIND == 3
     if (uCar > 0 && mat == RUBBERM && ln.z > .9 && L.z < .06) gl_Position = vec4(2., 2., 2., 1.);      // the dark patch painted on the road under a car (car.glsl) is no thing that could throw a shadow: it made a box of it
@@ -278,7 +287,8 @@ void main() {
     {   // Under a grey sky a warm grey brown on planes, no darker than the boughs they grow on; in the sun and over snow a pale grey tan, lighter on the side of the crown that the sun shines on
         int kind = int(iE.x * 255. + .5); vec3 tint = vC.rgb * vC.rgb * (vC.rgb * .3 + .7), up = vP - uCam.xyz; float dist = length(up), side = .5 + .5 * dot(normalize(vec3(p.xy - iP.xy, 2. * iS.z)), uSunDir.xyz), s = SUNNY; bool plane = kind == 1 || kind == 2;
         float bright = max(s, uFall.z); vec3 c = tint * (plane ? vec3(.275, .243, .222) : vec3(.158, .119, .100)); vec3 grey = plane ? dot(tint, vec3(.3, .6, .1)) * vec3(.60, .53, .45) /* the pale bark of the kind */ : c; c = mix(grey, mix(c, vec3(dot(c, vec3(.3, .6, .1))) * vec3(1.12, 1., .86) * (plane ? 1.25 : 1.9), .7), bright); c = mix(c, vec3(.72), .05 * uFall.z) /* a little snow: most falls through, the boughs carry it */;
-        c *= vE.z * (uSkySH[0].rgb * .8 + uSunCol.rgb * (uSunCol.w * mix(.32, mix(.12, .62, side * side), s)));      // light from all sides; of the sun a good part, its neighbours stand before it
+        float lit = 1.; if (uSunCol.w > 0.) lit = .5 * (veilSun(p + uSunDir.xyz * 1.5) + veilSun(iP.xyz + vec3(0., 0., 5. * iS.z) + (p - iP.xyz) * .25 + uSunDir.xyz * 3. * iS.z));      // does the sun come here at all: once at this corner, once for the tree as a whole, both a little towards the sun, clear of its own twigs. In the shade of the houses the haze shone sandy yellow
+        c *= vE.z * (uSkySH[0].rgb * .8 + uSunCol.rgb * (uSunCol.w * lit * mix(.32, mix(.12, .62, side * side), s)));      // light from all sides; of the sun a good part, its neighbours stand before it
         c = max(c, uFogCol.rgb * vec3(1., .90, .80) * (.032 * smoothstep(65., 25., dist) * smoothstep(.12, .45, up.z / dist)));      // where several crowns lie behind each other close by, their sum comes to this and not to black
         float dh = (vP.z - uCam.z) * uFog.y, f = 1. - exp(-uFog.x * dist * exp(-max(uCam.z - uFog.z, -20.) * uFog.y) * (abs(dh) > 1e-3 ? (1. - exp(-dh)) / dh : 1.)); vC.rgb = c * (1. - f); vN = uFogCol.rgb * f; }      // worked out for the corners: a haze changes slowly
     #endif
@@ -303,7 +313,7 @@ void main() {
   #endif
     bool within = uIn0.w > 0. && all(greaterThan(p, uIn0.xyz)) && all(lessThan(p, uIn1.xyz)); if (within && (mat == GLASS || mat == CURTAIN || mat == LITROOM)) gl_Position = vec4(2., 2., 2., 1.);
   #ifndef INST
-    bool shown = uIn1.w > 1.5 && all(greaterThan(p, uIn0.xyz)) && all(lessThan(p, uIn1.xyz)); if ((within || shown) && aE.z < .002 && abs(aE.w - .25) > .01 && abs(aE.w * 255. - 254.) > .5 && mat != CITYWALL) gl_Position = vec4(2., 2., 2., 1.);      // what stands lit behind glass for those outside (it carries its own light, see gbuffer.frag): within, the interior stands in its place; .25 marks the underside of a building over open ground (Fairchild), which carries its light too but stands outside; 254 what is seen beside a true room and stays (the bays beside Pupin's doors)
+    bool shown = uIn1.w > 1.5 && all(greaterThan(p, uIn0.xyz)) && all(lessThan(p, uIn1.xyz)); if ((within || shown) && aE.z < .002 && abs(aE.w * 255. - 254.) > .5 && mat != CITYWALL && !underside(aE)) gl_Position = vec4(2., 2., 2., 1.);      // what stands lit behind glass for those outside (it carries its own light, see gbuffer.frag): within, the interior stands in its place; 254 what is seen beside a true room and stays (the bays beside Pupin's doors)
   #endif
 #endif
 #ifdef INST
