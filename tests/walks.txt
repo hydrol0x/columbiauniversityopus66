@@ -144,7 +144,7 @@ avery_south_walk     44.5 14.2 0 18 0 34
 # the Law School: from the plaza up its two flights to the glass doors; along the wing on 116th Street past the street doors; into the portal
 law_plaza_doors      148 -66.6 0 12 0 14.5
 law_116th_front      152 -92.2 0 40 0 75.8
-law_street_doors     171.9 -93 90 6 0 8.0      # the door opens; to the wall across the lobby
+law_street_doors     175.0 -93 90 6 0 8.0      # the door opens; to the wall across the lobby
 # the terrace before Schapiro: up both flights of steps, down the east ramp, up the west one; against the round bench of the engineering terrace
 schapiro_steps_up    34.0 152.9 180 9 0 16.9
 schapiro_ramp_down   15.5 158.4 0 14 0 21.3
@@ -446,7 +446,7 @@ route lewisohn_down  -109.3 -36.1 58.0  -107.8 -39.16 46.9  180:6.7 270:3.05 0:6
 route lewisohn_lounge  -108.45 -39.16 46.9  -106.7 -25.0 46.9  90:14.1 0:1.7
 route lewisohn_seminar  -108.45 -39.16 46.9  -105.9 -53.3 46.9  270:14.1 0:2.5
 # Jerome Greene Hall: in from 116th Street, round the desk, up the wide stair, through the plaza lobby into the library and up to its gallery; into the tiered classroom and down to its front; from the landing into the lounge; in from Revson Plaza (src/in_law.cpp)
-route law_library  171.7 -91.5 43.07  187.5 -56.7 53.7  90:5.7 0:12.9 90:6.0 180:20 90:3.6 0:7.3 90:19.4 0:15.6
+route law_library  175.0 -91.5 43.07  187.5 -56.7 53.7  90:5.7 0:9.6 90:6.0 180:20 90:3.6 0:7.3 90:19.4 0:15.6
 route law_class  171.7 -85.9 43.05  178.6 -77.8 42.15  0:16.9 90:8.1 180:10
 route law_lounge  164.6 -80 50.12  158.7 -84 50.12  270:4 180:5.9
 route law_plaza  158.6 -64.9 49.0  167 -64.9 50.12  0:8.4

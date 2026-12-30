@@ -99,6 +99,8 @@ static void inGround() {
     // areaway gratings along Lewisohn and Dodge (2226, 2236, 2244), vents of the subway in the median south of 116th Street
     for (float y : {-53.4f, -45.6f, -38.4f, -31.8f, -25.0f}) grating(-118.95f, y - 1.25f, -117.75f, y + 1.25f, true);
     for (int k = 0; k < 5; k++) grating(-143.2f, -141.8f + k * 4.9f, -139.9f, -137.5f + k * 4.9f, true);
+    // vents in the sidewalk of 116th Street before the Law School: three rows of two, a bar of pavement between them (drone1 246)
+    for (vec4 q : {vec4{191.0f, -94.36f, 194.18f, -93.50f}, {194.40f, -94.36f, 197.42f, -93.50f}, {200.72f, -94.32f, 201.82f, -93.50f}, {202.02f, -94.36f, 204.93f, -93.50f}, {207.12f, -91.92f, 209.20f, -91.05f}, {209.38f, -91.92f, 211.60f, -91.05f}}) grating(q.x, q.y, q.z, q.w, false);
 }
 // ---- the median ----------------------------------------------------------------------------
 static bool medianAt(const std::vector<SurfTri>& T, float y, float& lo, float& hi) {

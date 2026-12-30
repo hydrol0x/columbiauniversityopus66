@@ -48,6 +48,7 @@ inline float glyph(char c, std::vector<Stroke>& s) {
     case 'C': s = {{M, false, {{.76f, .82f}, {.62f, .95f}, {.44f, 1}, {.24f, .93f}, {.10f, .73f}, {.06f, .5f}, {.10f, .27f}, {.24f, .07f}, {.44f, 0}, {.62f, .05f}, {.77f, .19f}}}}; return .84f;
     case 'D': s = {{K, true, {{.12f, 0}, {.12f, 1}}}, {M, false, {{.12f, 1}, {.40f, 1}, {.60f, .91f}, {.72f, .72f}, {.75f, .5f}, {.72f, .28f}, {.60f, .09f}, {.40f, 0}, {.12f, 0}}}}; return .84f;
     case 'E': s = {{K, true, {{.12f, 0}, {.12f, 1}}}, {H, false, {{.12f, .97f}, {.52f, .97f}, {.52f, .87f}}}, {H, false, {{.12f, .52f}, {.44f, .52f}}}, {H, false, {{.12f, .03f}, {.54f, .03f}, {.56f, .14f}}}}; return .62f;
+    case 'G': s = {{M, false, {{.76f, .82f}, {.62f, .95f}, {.44f, 1}, {.24f, .93f}, {.10f, .73f}, {.06f, .5f}, {.10f, .27f}, {.24f, .07f}, {.44f, 0}, {.62f, .04f}, {.76f, .14f}}}, {K, false, {{.74f, .0f}, {.74f, .44f}}}, {H, false, {{.60f, .45f}, {.86f, .45f}}}}; return .92f;
     case 'H': s = {{K, true, {{.13f, 0}, {.13f, 1}}}, {K, true, {{.71f, 0}, {.71f, 1}}}, {H, false, {{.13f, .52f}, {.71f, .52f}}}}; return .86f;
     case 'I': s = {{K, true, {{.15f, 0}, {.15f, 1}}}}; return .32f;
     case 'J': s = {{K, true, {{.20f, 1}, {.20f, .10f}, {.13f, -.12f}, {.0f, -.20f}}}}; return .36f;
@@ -58,6 +59,7 @@ inline float glyph(char c, std::vector<Stroke>& s) {
     case 'R': s = {{K, true, {{.12f, 0}, {.12f, 1}}}, {M, false, bowl}, {K, true, {{.34f, .52f}, {.68f, 0}}}}; return .72f;
     case 'S': s = {{M, false, {{.47f, .85f}, {.36f, .97f}, {.22f, .98f}, {.11f, .87f}, {.12f, .69f}, {.27f, .56f}, {.42f, .43f}, {.48f, .27f}, {.43f, .09f}, {.29f, .0f}, {.15f, .03f}, {.06f, .16f}}}}; return .56f;
     case 'T': s = {{K, true, {{.35f, 0}, {.35f, 1}}}, {H, false, {{.04f, .86f}, {.05f, .97f}, {.65f, .97f}, {.66f, .86f}}}}; return .70f;
+    case 'U': s = {{K, false, {{.13f, 1}, {.13f, .30f}, {.20f, .09f}, {.40f, .0f}, {.58f, .08f}, {.67f, .30f}}}, {H, true, {{.67f, .28f}, {.67f, 1}}}, {H, false, {{.02f, .982f}, {.24f, .982f}}}}; return .80f;
     case 'V': s = {{K, true, {{.07f, 1}, {.42f, 0}}}, {H, true, {{.42f, 0}, {.75f, 1}}}}; return .82f;
     case 'W': s = {{K, true, {{.07f, 1}, {.36f, 0}}}, {H, false, {{.36f, 0}, {.60f, .96f}}}, {K, false, {{.60f, .96f}, {.86f, 0}}}, {H, true, {{.86f, 0}, {1.12f, 1}}}}; return 1.18f;
     case 'F': s = {{K, true, {{.12f, 0}, {.12f, 1}}}, {H, false, {{.12f, .97f}, {.52f, .97f}, {.52f, .87f}}}, {H, false, {{.12f, .52f}, {.44f, .52f}}}}; return .56f;

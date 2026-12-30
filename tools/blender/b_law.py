@@ -13,3 +13,4 @@ name("txt_law_school", ["COLUMBIA LAW SCHOOL"], "Cinzel-SemiBold.ttf", 1.10, 1.5
 name("txt_law_greene", ["JEROME L. GREENE HALL"], "Cabin-Bold.woff2", 1.14, 2.20, .160, .27, .012, ("SASH", (232, 228, 214)), 90)
 name("txt_law_door", ["JEROME L. GREENE HALL"], "Cabin-Bold.woff2", 1.16, 4.05, .29, .3, .035, ("SASH", (106, 134, 122)), 90)
 name("txt_law_library", ["ARTHUR W. DIAMOND LAW LIBRARY"], "Oswald-Medium.ttf", 1.1, 2.15, .10, .2, .008, ("SASH", (34, 36, 44)), 60)
+name("txt_law_name", ["COLUMBIA LAW SCHOOL"], "Cinzel-SemiBold.ttf", 1.10, 1.12, .080, .2, .008, ("SASH", (232, 228, 214)), 50)

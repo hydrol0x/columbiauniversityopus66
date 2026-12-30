@@ -27,6 +27,24 @@ void lawnPost(World& w) {
     rk::sweep(m, {{x, y, z + 1.0f}, {x, y - .75f, z + 1.0f}}, rk::tube(.017f, 8), M_IRON, 0); const float L = .75f, H = .92f; for (int s = 0; s < 2; s++) for (float u = -H; u < L; u += .0707f) { const float a = std::max(u, 0.f), c = std::min(u + H, L); if (c - a < .01f) continue; auto Q = [&](float v) { return vec3{x + s * .003f, y - (s ? L - v : v), z + .06f + v - u}; }; m.tube({Q(a), Q(c)}, .0018f, 3, M_IRON); }
     rk::quiet(m, v0); m.tint = {}; rk::strip(w, {{x, y, z}, {x, y - .75f, z}}, 1.1f);
 }
+// The gate of Hamilton's lawn on the cross walk, slid open by half: a stout post at each side of the way, a leaf of wire, behind it the leaf's tail of bare pipes with a black plate laced to its top,
+// a white wheel under the middle. Places by the owner's photograph of 2 November 2026 (camera fitted to Wallach Hall and the walk, some 5 cm)
+void walkGate(World& w) {
+    MeshBuilder& m = w.st; m.frame({0, 0, 0}); m.tint = {255, 255, 255}; const size_t v0 = m.v.size(); const float y = -188.5f, H = 1.09f, X0 = 53.58f, X1 = 55.16f, X2 = 56.60f; auto G = [&](float x) { return w.groundZ(x, y); };
+    for (float x : {53.36f, 55.30f, 56.74f}) m.lathe({{.037f, -.1f}, {.037f, 1.13f}, {.0405f, 1.133f}, {.0405f, 1.155f}, {.036f, 1.172f}, {.022f, 1.186f}, {0, 1.192f}}, 16, {x, x < 54 ? y : y - .085f, G(x)}, M_IRON);
+    const float za = G(X0), zb = G(X2); auto P = [&](float x, float h) { return vec3{x, y, mix(vec3{za, 0, 0}, vec3{zb, 0, 0}, (x - X0) / (X2 - X0)).x + h}; };
+    for (float h : {.13f, H - .02f}) rk::sweep(m, {P(X0, h), P(X2, h)}, rk::tube(.021f, 12), M_IRON); rk::sweep(m, {P(X1, .58f), P(X2, .58f)}, rk::tube(.017f, 10), M_IRON, 0); for (float x : {X0, X1, 55.62f, 56.10f, X2}) rk::sweep(m, {P(x, .13f), P(x, H - .02f)}, rk::tube(x > X1 + .1f && x < X2 - .1f ? .017f : .021f, 10), M_IRON, 0);
+    { const float g0 = .15f, h1 = H - .04f, L = X1 - X0, h = h1 - g0; for (int s = 0; s < 2; s++) for (float u = -h; u < L; u += .0707f) { const float a = std::max(u, 0.f), c = std::min(u + h, L); if (c - a < .01f) continue; auto Q = [&](float v) { return P(X0 + (s ? L - v : v), g0 + v - u) + vec3{0, s * .004f, 0}; }; m.tube({Q(a), Q(c)}, .0018f, 3, M_IRON); } }
+    m.box(P(X1 + .02f, H - .20f) + vec3{0, -.050f, 0}, P(X2 + .02f, H + .03f) + vec3{0, -.022f, 0}, M_IRON); for (float x : {X1 + .12f, 55.88f, X2 - .10f}) for (float h : {H - .16f, H - .01f}) m.box(P(x - .012f, h - .012f) + vec3{0, -.054f, 0}, P(x + .012f, h + .012f) + vec3{0, .024f, 0}, M_IRON);
+    m.box(P(55.44f, .06f) + vec3{0, -.030f, 0}, P(55.52f, .15f) + vec3{0, .030f, 0}, M_IRON); m.tint = {112, 110, 104}; m.cyl(P(55.48f, .085f) + vec3{0, -.018f, 0}, P(55.48f, .085f) + vec3{0, .018f, 0}, .085f, .085f, 22, M_PAINT); m.tint = {150, 150, 148}; m.cyl(P(55.48f, .085f) + vec3{0, -.030f, 0}, P(55.48f, .085f) + vec3{0, .030f, 0}, .018f, .018f, 10, M_ALU); m.tint = {255, 255, 255};
+    { const vec3 a = P(X0 - .05f, .72f); m.box(a + vec3{-.12f, -.012f, -.012f}, a + vec3{.06f, .012f, .012f}, M_IRON); m.cyl(a + vec3{-.17f, 0, -.05f}, a + vec3{-.17f, 0, .05f}, .043f, .043f, 14, M_IRON); }      // the latch and its cup on the post
+    rk::quiet(m, v0); m.tint = {}; rk::strip(w, {{53.36f, y, G(53.36f)}, {56.74f, y, G(56.74f)}}, 1.1f);
+}
+void hallLawns(World& w) {      // chain-link round both lawns before Hartley and Wallach, inside the tall hedges and in the open along the cross walk, where only knee-high box stands before it
+    const float a = -188.5f, b = -193.45f, E = 74.66f, W = 50.57f;
+    rk::meshFence(w, {{W, -160.3f}, {W, -187.75f}, {51.2f, a}, {53.22f, a}}, 1.09f, 2.35f); rk::meshFence(w, {{56.90f, a}, {71.0f, a}, {E, -185.35f}, {E, -173.60f}}, 1.09f, 2.35f); rk::meshFence(w, {{E, -170.35f}, {E, -149.7f}}, 1.09f, 2.35f); walkGate(w);
+    rk::meshFence(w, {{W + .1f, -207.3f}, {W + .1f, -194.05f}, {51.1f, b}, {71.0f, b}, {E, -196.6f}, {E, -207.55f}, {51.0f, -207.55f}}, 1.02f, 2.95f);
+}
 void lawns(World& w) {
     for (int s = 0; s < 2; s++) { auto X = [&](float x) { return s ? -1 - x : x; }; rk::meshFence(w, {{X(24.4f), -202.72f}, {X(42.72f), -202.72f}, {X(42.72f), -196.f}}, 1.12f, 2.55f); rk::meshFence(w, {{X(13.45f), -194.0f}, {X(13.45f), -186.8f}}, 1.12f, 2.5f); }      // behind the bins by the apron (1780, 1788), and black chain-link inside the hedges by the library's ramps (1692, 1704, 1716, 1812; October film 1802)
     // black chain-link under two rails inside the hedges along the middle walks, open at the two gaps; at the northern ones a narrow leaf stands folded back into the lawn (owner's film, 46, 1858 and 1874)
@@ -35,7 +53,7 @@ void lawns(World& w) {
     slidingGate(w, {74.25f, -170.65f}, {0, -1}, {-1, 0}, 2.75f, false); rk::strip(w, {{74.25f, -173.3f, w.groundZ(74.25f, -173.3f)}, {74.25f, -170.6f, w.groundZ(74.25f, -170.6f)}}, 1.2f);      // shut across the gap in the hedge before Hartley (sept 382 to 386)
     // two green steel cabinets in the line of the hedge by the flagpole (owner's film, 466, 468; form after 476)
     { MeshBuilder& m = w.st; const float y0 = -129.60f, y1 = -128.95f; for (int k = 0; k < 2; k++) { const float x0 = 36.55f + 1.16f * k, x1 = x0 + 1.14f, z = w.groundZ(x0 + .5f, y0 - .1f), H = .84f; m.frame({0, 0, 0}); m.tint = {40, 44, 30}; m.box({x0, y0, z + .03f}, {x1, y1, z + H}, M_PAINT); m.box({x0 + .012f, y0 - .012f, z + .06f}, {x1 - .012f, y0, z + H - .02f}, M_PAINT); m.tint = {52, 56, 40}; m.box({x0 - .008f, y0 - .022f, z + H}, {x1 + .008f, y1 + .012f, z + H + .016f}, M_PAINT); m.tint = {196, 196, 188}; m.box({x0 + .54f, y1 - .06f, z + H + .016f}, {x0 + .59f, y1 - .03f, z + H + .065f}, M_ALU); m.tint = {150, 150, 146}; m.box({x0 - .04f, y0 - .06f, z - .1f}, {x1 + .04f, y1 + .04f, z + .03f}, M_CONCRETE); m.tint = {}; } rk::strip(w, {{36.5f, y0, w.groundZ(36.5f, y0)}, {38.9f, y0, w.groundZ(38.9f, y0)}}, 1.3f); }
-    lawnPost(w);
+    lawnPost(w); hallLawns(w);
     rk::chainLoop(w, {{56.6f, -16.25f}, {45.75f, -16.25f}, {43.8f, -18.4f}, {43.8f, -35.4f}}, false, 1.84f);      // the lawn west of Buell Hall is open since 2026, only a chain runs round it (sept 1064, 1070)
     // College Walk: four lawns by the plaza; the long tree beds have a chain for a few weeks of spring only (there on 16 April 2026, gone on 19 November and 4 December)
     for (float y : {-101.14f, -114.64f}) for (auto e : {vec2{-41.94f, -5.66f}, vec2{4.66f, 40.84f}}) rk::chainLoop(w, {{e.x, y}, {e.y, y}, {e.y, y + 6.28f}, {e.x, y + 6.28f}}, true, 1.86f);      // just inside the kerbs of gate.cpp
