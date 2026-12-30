@@ -31,7 +31,7 @@ struct Slabs {
     int sparse(const std::function<bool(int)>& leave = nullptr) const; bool thin(size_t slab) const;      // a slab that holds so little that the others could take it in, but none that is to be let be; -1: none
     int avoid = -1;                                                             // put() leaves this one alone and takes no new one: while it is being emptied
     void bind(size_t slab) const;                                              // its vertex array, and on the units TABLE and TABLE + 1 its tables
-    void any();                                                                 // one of them, be it empty: to compile programs with
+    GLenum any();                                                               // one of them, be it empty: to compile programs with; says how wide its indices are
     GLenum type(size_t slab) const { return of[slab].wide ? GL_UNSIGNED_INT : GL_UNSIGNED_SHORT; } size_t size(size_t slab) const { return of[slab].wide ? 4 : 2; }
     void draw(const std::vector<uint32_t>& first, const std::vector<GLsizei>& n);      // runs of triangles, slab by slab, in each in their order
     static constexpr int TABLE = 16, ROW = 512, SIDES = 2;                                  // the unit of the table: beyond those the fragment shaders use; rows of it in one line of the picture; for so many rows a slab has room for one of the second table

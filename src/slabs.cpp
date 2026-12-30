@@ -53,7 +53,7 @@ size_t Slabs::take(uint32_t nv, uint32_t ni, uint32_t nt, bool w, int shelf) {
 }
 void Slabs::give(size_t k) {
     Slab& s = of[k]; if (!s.vao) return; const size_t b = sizeOf(s, kind); bytes -= b; gAll -= b; glBindVertexArray(0); glDeleteVertexArrays(1, &s.vao); for (GLuint* q : {&s.vb, &s.ib}) if (*q) glDeleteBuffers(1, q); for (GLuint* q : {&s.table, &s.side}) if (*q) glDeleteTextures(1, q); s = {}; }
-void Slabs::any() { size_t k = 0; while (k < of.size() && !of[k].vao) k++; if (k == of.size()) k = take(kind == THINGS || !wide ? 65536 : corners, indices, rows, wide, 0); if (k < of.size()) bind(k); }
+GLenum Slabs::any() { size_t k = 0; while (k < of.size() && !of[k].vao) k++; if (k == of.size()) k = take(kind == THINGS || !wide ? 65536 : corners, indices, rows, wide, 0); if (k >= of.size()) return GL_UNSIGNED_INT; bind(k); return type(k); }
 void Slabs::clear() { for (size_t k = 0; k < of.size(); k++) give(k); of.clear(); held = 0; }
 bool Slabs::put(Spot& s, Mesh& m, const uint32_t* i, uint32_t ni, int shelf) {
     const uint32_t nv = m.nv, np = uint32_t(m.table.size() / 4), lines = (np + ROW - 1) / ROW, ns = uint32_t(m.sides.size()), lines2 = (ns + ROW - 1) / ROW; size_t to = ~size_t(0); uint32_t v0 = 0, i0 = 0, t0 = 0, s0 = 0; if (!nv || !ni) return false;

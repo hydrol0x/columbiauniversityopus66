@@ -335,10 +335,12 @@ float swept(vec2 p, float d, float h) {
     return .03;
 #endif
 }
+// What is cut away is thrown away at the end of main, unless nothing below asks how far neighbouring pixels differ (dFdx, fwidth, texture): after a discard the answer is undefined, and some drivers draw a rim of wrong pixels in blocks of two
+bool gone = false;
 #ifdef INST
 // a dead leaf on its curled sheet: cut to its outline, brown from the edge inwards, the ribs pale with a line of shade beside them, the blade puckered between them
 void fallenSheet(vec2 uv, float h, vec3 tint, float dist, inout vec3 alb, inout vec3 N, inout float rough) {
-    int kind = int(uv.x / 8. + .5) - 1; vec2 e = vec2(uv.x - 8. * float(kind + 1), uv.y); float w = max(fwidth(e.x) + fwidth(e.y), .002); if (kind > 4) h = fract(h + .381966 * float(kind - 4)); vec3 l = dryLeaf(e, kind, h); /* the relief is measured before anything is cut away: after a discard the differences between pixels are undefined, and the leaves near by came out dark and in blocks */ float fine = smoothstep(.10, .03, w), g = .0011 * (l.y + .7 * vnoise(e * 6. + h * 31.)) * fine; vec3 a = dFdx(vP), b = dFdy(vP), r1 = cross(b, N), r2 = cross(N, a); float k = dot(a, r1); vec3 G = sign(k) * (dFdx(g) * r1 + dFdy(g) * r2); if (l.x > w * (ign(gl_FragCoord.xy + 5.588 * mod(FRAME, 64.)) - .5) * .7) discard;
+    int kind = int(uv.x / 8. + .5) - 1; vec2 e = vec2(uv.x - 8. * float(kind + 1), uv.y); float w = max(fwidth(e.x) + fwidth(e.y), .002); if (kind > 4) h = fract(h + .381966 * float(kind - 4)); vec3 l = dryLeaf(e, kind, h); /* the relief is measured before anything is cut away: after a discard the differences between pixels are undefined, and the leaves near by came out dark and in blocks */ float fine = smoothstep(.10, .03, w), g = .0011 * (l.y + .7 * vnoise(e * 6. + h * 31.)) * fine; vec3 a = dFdx(vP), b = dFdy(vP), r1 = cross(b, N), r2 = cross(N, a); float k = dot(a, r1); vec3 G = sign(k) * (dFdx(g) * r1 + dFdy(g) * r2); if (l.x > w * (ign(gl_FragCoord.xy + 5.588 * mod(FRAME, 64.)) - .5) * .7) gone = true;
     float spots = vnoise(e * 8. + h * 90.), old = hash11(h * 53. + 2.); alb = tint * (.80 + .36 * vnoise(e * 2.6 + h * 40.)); alb = mix(alb, alb * vec3(.56, .46, .42), smoothstep(-.24, -.01, l.x) * (.25 + .6 * old)); alb = mix(alb, alb * vec3(.50, .42, .40), smoothstep(.70, .86, spots) * .75 * fine);
     alb *= 1. + fine * (.46 * l.y - .13 * (1. - l.y)); alb *= mix(vec3(1.), mix(vec3(.74, .66, .60), vec3(1.14, 1.10, 1.), vnoise(e * 4.3 + h * 71.)), .6 * fine); if (l.z > .5) alb = mix(alb, vec3(.17, .105, .050), .55); if (!gl_FrontFacing) alb = mix(alb, vec3(dot(alb, vec3(.4, .5, .1))) * vec3(1.08, 1., .90), .30) * 1.10; rough = .74;
     N = normalize(abs(k) * N - G * .8);
@@ -354,7 +356,7 @@ void main() {
 #if DMIN < 34 && CCUT && !defined(NO_CORNERS)
     if (back) {      // seen through the strip that cornerCut took off the edge of its neighbour, the inside of this face would draw a black line along every arris: there it is taken off too
         vec4 q = mix(vEd, vec4(1000.), inner); float e = min(min(q.x, q.y), min(q.z, q.w)); if (e < .07 && gl_FragCoord.w > 1. / 34.) {
-            vec3 n0 = normalize(vN), T = abs(n0.z) > .72 ? normalize(vec3(1, 0, 0) - n0 * n0.x) : normalize(vec3(-n0.y, n0.x, 0.)), B = cross(n0, T); if (n0.z < -.72) B = -B; bool tb = min(q.x, q.y) > min(q.z, q.w); vec3 d = tb ? T : B, E = vP + (tb ? B * (q.z < q.w ? q.z : -q.w) : T * (q.x < q.y ? q.x : -q.y)); d *= dot(d, vec3(.61, .53, .59)) < 0. ? -1. : 1.; float al = dot(E, d); if (e < max(.015, vMat == STEPM || vMat == STEPPINK ? 0. : 1.1 * biteOf(al, dot(floor((E - d * al) * 3. + .013), vec3(1., 7., 13.))))) discard; }
+            vec3 n0 = normalize(vN), T = abs(n0.z) > .72 ? normalize(vec3(1, 0, 0) - n0 * n0.x) : normalize(vec3(-n0.y, n0.x, 0.)), B = cross(n0, T); if (n0.z < -.72) B = -B; bool tb = min(q.x, q.y) > min(q.z, q.w); vec3 d = tb ? T : B, E = vP + (tb ? B * (q.z < q.w ? q.z : -q.w) : T * (q.x < q.y ? q.x : -q.y)); d *= dot(d, vec3(.61, .53, .59)) < 0. ? -1. : 1.; float al = dot(E, d); if (e < max(.015, vMat == STEPM || vMat == STEPPINK ? 0. : 1.1 * biteOf(al, dot(floor((E - d * al) * 3. + .013), vec3(1., 7., 13.))))) gone = true; }
     }
 #endif
 #endif
@@ -371,20 +373,19 @@ void main() {
 #ifdef SHARE      // one of several programs that draw the same thing: what the others know is theirs (matclass.cpp, shares)
     if (((mat < 32 ? CM0 : mat < 64 ? CM1 : mat < 96 ? CM2 : CM3) >> uint(mat & 31) & 1u) == 0u) discard;
 #endif
-    if (uKind == 1 && inRoom(vP)) discard;
+    if (uKind == 1 && inRoom(vP)) gone = true;
     if (uKind == 1 && vC.a < 1.) { float e = floor(vE.x * 255. + .5); if ((e == 128. ? strand(.5, 1.) /* bulbs, stalks and the like have no rank: they fade */ : strand(clamp((e + .5) / 256., .004, .98), mix(.15, .6, smoothstep(.7, .2, vC.a)))) > vC.a) discard; }
     if (uKind == 2) {                                       // leaf cards
         float layer = float(mat); vec2 ts = vUV * 1024., du = dFdx(vUV), dv = dFdy(vUV); float layer0 = layer; bool twigs = mat == 8 || mat == 9, few = false; float px = 1.; if (twigs) { px = twigStep(dFdx(ts), dFdy(ts)); few = twigFar(layer, px, ign(floor(gl_FragCoord.xy * .5) + 5.588 * mod(FRAME, 64.))); if (few) layer = 9.; } vec4 t = textureGrad(uLeaf, vec3(vUV, layer), du * (twigs ? .25 : 1.), dv * (twigs ? .25 : 1.)); float a = t.a; vec3 dx = dFdx(vP), dy = dFdy(vP);      // taken before anything is discarded: afterwards they are undefined, and some drivers then draw leaves in blocks of two pixels
         float lod = max(0., .5 * log2(max(dot(dFdx(ts), dFdx(ts)), dot(dFdy(ts), dFdy(ts))))); bool crown = mat < 3 || mat == 10 || (mat > 26 && mat < 33); a *= 1. + lod * .22; if (mat == 33 && vUV.y < .5) { t = textureGrad(uLeaf, vec3(vUV, layer), du * .5, dv * .5); a = t.a * (1. - .05 * min(lod, 4.)); }      // single shoots of yew keep their needles apart as long as a needle is as wide as a pixel
-        if (inRoom(vP)) discard;
         if (twigs) {                                     // the finest bare twigs: twig.glsl
-            float d = twigDist(t, layer, few); vec4 q = twigOf(t, layer, few, d, px, twigAcross(d, dFdx(d), dFdy(d), dFdx(ts), dFdy(ts))); vec2 slope = vec2(dFdx(q.z), dFdy(q.z));
+            float d = twigDist(t, layer, few); vec4 q = twigOf(t, layer, few, d, px, twigAcross(d, dFdx(d), dFdy(d), dFdx(ts), dFdy(ts))); vec2 slope = vec2(dFdx(q.z), dFdy(q.z)); if (inRoom(vP)) discard;
             if (uVeil > 0.) q.x *= 1. - twigVeil(layer0, px); else if (few) { vec4 c0 = uPrevVP * vec4(vP, 1.), c1 = uCurVP * vec4(vP, 1.); q.x *= twigCards(layer, px, vE.x, length((c1.xy / c1.w - c0.xy / c0.w) * uRes.xy) * .5); }
             if (!twigStands(q, vE.w * smoothstep(.04, .22, abs(dot(normalize(cross(dx, dy)), V))), fract(ign(gl_FragCoord.xy) + .618034 * mod(FRAME, 64.)))) discard;      // the noise runs through evenly at every pixel, or pale tips show it as a net; a card seen from its edge would be one dark line
             N = twigRound(N, V, dx * slope.x + dy * slope.y, q); t.rgb = twigTone(q.y);
             o0 = vec4(sqrt(sat3(pow(t.rgb, vec3(2.2)) * tint * 1.45)), ao); o1 = vec4(octEnc(N), .8, 0); o2 = vec4(0, 0, 0, .35); return;      // round shoots: most of what the eye sees of each lies in its own shade
         }
-        float far = smoothstep(1.4, 3.4, lod); vec2 cell = floor(ts / exp2(floor(lod + .5))) + floor(vE.x * 255. + .5) * 3.7 + vI.z * 71.;       // crowns: a grain as large as the pixel and fixed to the spray decides where the picture blurs, so an outline breaks up into single leaves and keeps its density at every distance
+        if (inRoom(vP)) discard; float far = smoothstep(1.4, 3.4, lod); vec2 cell = floor(ts / exp2(floor(lod + .5))) + floor(vE.x * 255. + .5) * 3.7 + vI.z * 71.;       // crowns: a grain as large as the pixel and fixed to the spray decides where the picture blurs, so an outline breaks up into single leaves and keeps its density at every distance
         if (mat == 10) t.a *= 1. + .35 * far;      // far boughs cover more than their picture does: a quarter fewer cards for the same crown
         if (crown ? t.a <= mix(.45, strand(hash12(cell), .45), far) : a < mix(.32, .62, ign(gl_FragCoord.xy + 5.588 * mod(FRAME, 64.)))) discard;
         if (crown || mat == 5) { if (abs(dot(normalize(cross(dx, dy)), V)) < (crown ? mix(.05, .16, far) + mix(.12, .20, far) * (lod > 1.5 ? strand(hash12(cell + 5.7), .6) : ign(gl_FragCoord.yx + 5.588 * mod(FRAME, 64.) + 17.)) : .04 + .34 * ign(gl_FragCoord.yx + 5.588 * mod(FRAME, 64.) + 17.))) discard;      // a card seen from its edge shows leaves drawn out to needles: it fades
@@ -568,8 +569,8 @@ void main() {
         vec3 cutN = vec3(0.); bool cut = false; float broken = 0.;      // broken: inside a chip
 #if !defined(INST) && DMIN < 34 && CCUT && !defined(NO_CORNERS)
         float fe = smoothstep(34., 17., dist); if (!brk && fe > .02 && min(min(gEd.x, gEd.y), min(gEd.z, gEd.w)) < .25) {
-            Cut c; c.o = vec2(0.); if (!cornerCut(st, inv, m0.w, laid ? 0. : m2.y, fe, T, B, gN, vec3(dot(V, T), dot(V, B), dot(V, gN)), jd, ashlar, ign(gl_FragCoord.xy + 5.588 * mod(FRAME, 64.)), bond ? .55 : IS(CITYROOF) ? 0. : 1., c, cut)) discard;
-            if (cut) { st += c.o; hgt = c.h; cutN = c.N; if (c.b > .004 && dot(cutN, cutN) > .1) { broken = 1.; cutN = normalize(cutN + (vec3(vnoise(vP.yz * 170.), vnoise(vP.zx * 170. + 5.), vnoise(vP.xy * 170. + 9.)) - .5) * .7); } ao *= mix(1., .55, smoothstep(.001, .008, c.p)); }
+            Cut c; c.o = vec2(0.); if (!cornerCut(st, inv, m0.w, laid ? 0. : m2.y, fe, T, B, gN, vec3(dot(V, T), dot(V, B), dot(V, gN)), jd, ashlar, ign(gl_FragCoord.xy + 5.588 * mod(FRAME, 64.)), bond ? .55 : IS(CITYROOF) ? 0. : 1., c, cut)) gone = true;
+            else if (cut) { st += c.o; hgt = c.h; cutN = c.N; if (c.b > .004 && dot(cutN, cutN) > .1) { broken = 1.; cutN = normalize(cutN + (vec3(vnoise(vP.yz * 170.), vnoise(vP.zx * 170. + 5.), vnoise(vP.xy * 170. + 9.)) - .5) * .7); } ao *= mix(1., .55, smoothstep(.001, .008, c.p)); }
         }
 #endif
         float thin = bond ? 1. - smoothstep(.0015, .0042, max(length(gx), length(gy)) / inv) : 1.;      // brick joints are 6 to 10 mm wide and 3 deep: once a pixel is half as wide, shifting them only frays their edges
@@ -812,7 +813,7 @@ void main() {
 #if KIND == 1 && defined(INST)
     if (wood && WET + SNOW > 0.) sunVis = .985;      // a mark for soak.frag, only while something is wet or white: this is a limb
 #endif
-    vec2 on = octEnc(N); if (IS(CARPAINT)) on += (vec2(hash12(gl_FragCoord.xy + FRAME * 7.13), hash12(gl_FragCoord.yx + FRAME * 3.77 + 91.)) - .5) / 1023.;      // ten bits are steps of a tenth of a degree, which drew fine ribs on dark doors under a street lamp
+    if (gone) discard; vec2 on = octEnc(N); if (IS(CARPAINT)) on += (vec2(hash12(gl_FragCoord.xy + FRAME * 7.13), hash12(gl_FragCoord.yx + FRAME * 3.77 + 91.)) - .5) / 1023.;      // ten bits are steps of a tenth of a degree, which drew fine ribs on dark doors under a street lamp
     o0 = vec4(sqrt(sat3(alb)), ao); o1 = vec4(on, clamp(rough, .03, 1.), cl); o2 = vec4(emit, sunVis);
     if (gWave != vec2(0)) { vec2 j = gl_FragCoord.xy + 5.588 * mod(FRAME, 64.); o1.xy += (vec2(ign(j + 11.3), ign(j + 47.9)) - .5) / 1023.; }      // ten bits are too few for what a wavy pane mirrors: steps of a hand's breadth at thirty metres
 #if KIND == 3

@@ -6,9 +6,14 @@
 //   paving at kerb, step, wall  an open black joint 5 to 15 mm wide, dirt in the angle that fans out to 5 to 12 cm in places, green where it stays damp (48, 192, 744, 1848 s)
 //   foot of the stone           brown or green to 2 to 15 cm, darkest in the last two (744, 876, 996 s)
 //   gutter                      grit and sand, 5 to 30 cm (oct23:3400)
+#ifndef INST
 uniform usampler2D uEdC, uEdI, uEdS; uniform vec4 uEdR;      // squares (first << 8 | how many; lowest | highest << 16 in steps of 2 cm), lists, lines; corner and size of the table
+#endif
 struct Rim { float d, dz; int o; vec3 tint; };               // nearest border on this level: distance, how much higher the other side is, its material (-1: none) and tint
 struct Foot { float d, h; vec2 n; float fall; };                         // nearest upright face: distance from its foot (on the ground) or height above it (on the face), direction towards it, dead leaves that gather there (0 to about 1.5)
+#ifdef INST      // copies ask for no borders; and the vehicles' own two maps (auto.glsl) lie where these lists do: a driver that counts what a program only names refuses to draw it, and the cars are not there
+void edgesAt(vec3 p, int mat, bool ground, out Rim r, out Foot f) { r = Rim(9., 0., -1, vec3(1)); f = Foot(9., 9., vec2(1, 0), 0.); }
+#else
 void edgesAt(vec3 p, int mat, bool ground, out Rim r, out Foot f) {
     r = Rim(9., 0., -1, vec3(1)); f = Foot(9., 9., vec2(1, 0), 0.); ivec2 c = ivec2(floor(p.xy - uEdR.xy)); if (any(lessThan(c, ivec2(0))) || any(greaterThanEqual(c, ivec2(uEdR.zw)))) return;
     uvec2 q = texelFetch(uEdC, c, 0).rg; int n = int(q.r & 255u), k0 = int(q.r >> 8); float h = (p.z + 200.) * 50.; if (n == 0 || h < float(q.g & 65535u) || h > float(q.g >> 16)) return;      // nothing here, or far above or below it
@@ -26,6 +31,7 @@ void edgesAt(vec3 p, int mat, bool ground, out Rim r, out Foot f) {
         if (d < r.d) { r.d = d; r.dz = up; r.o = left ? mr : ml; uint tc = left ? b.w >> 16 : b.w & 65535u; vec3 g = vec3(float(tc >> 11), float(tc >> 5 & 63u), float(tc & 31u)) / vec3(31., 63., 31.); r.tint = g * g * (g * .3 + .7); }
     }
 }
+#endif
 // which of two neighbours grows, blows or crumbles over the other
 int creep(int m) { return m == LAWN ? 4 : m == IVY ? 5 : m == E_GRAVEL ? 3 : m == LITTERM || m == LEAFBED ? 2 : m == E_MULCH || m == E_SOIL || m == BANKM ? 1 : 0; }
 const bool SOFT = HAS(LAWN) || HAS(IVY) || HAS(E_GRAVEL) || HAS(LITTERM) || HAS(LEAFBED) || HAS(E_MULCH) || HAS(E_SOIL) || HAS(BANKM);      // something here creeps
