@@ -2,6 +2,7 @@
 #include "mapview.h"
 #define GLFW_INCLUDE_NONE
 #include <GLFW/glfw3.h>
+bool padState(GLFWgamepadstate& g);      // pad.cpp
 #include <algorithm>
 #include <cmath>
 #include <cstring>
@@ -143,7 +144,7 @@ bool built(vec2 p) { auto& s = S(); int n = 0; for (auto& r : s.rings) if (insid
 void poll(GLFWwindow* w, float dt, int fbw, int fbh) {
     auto& s = S(); auto key = [&](int q) { return glfwGetKey(w, q) == GLFW_PRESS; }; bool pad = false, padA = false, padB = false; float px = 0, py = 0, pz = 0;
 #ifndef __EMSCRIPTEN__
-    { GLFWgamepadstate g; if (glfwJoystickIsGamepad(GLFW_JOYSTICK_1) && glfwGetGamepadState(GLFW_JOYSTICK_1, &g)) { pad = g.buttons[GLFW_GAMEPAD_BUTTON_BACK]; padA = g.buttons[GLFW_GAMEPAD_BUTTON_A]; padB = g.buttons[GLFW_GAMEPAD_BUTTON_B]; auto ax = [&](int q) { const float v = g.axes[q]; return std::fabs(v) < .16f ? 0.f : v; }; px = ax(GLFW_GAMEPAD_AXIS_LEFT_X); py = ax(GLFW_GAMEPAD_AXIS_LEFT_Y); pz = std::max(0.f, g.axes[GLFW_GAMEPAD_AXIS_RIGHT_TRIGGER] + 1) - std::max(0.f, g.axes[GLFW_GAMEPAD_AXIS_LEFT_TRIGGER] + 1); } }
+    { GLFWgamepadstate g; if (padState(g)) { pad = g.buttons[GLFW_GAMEPAD_BUTTON_BACK]; padA = g.buttons[GLFW_GAMEPAD_BUTTON_A]; padB = g.buttons[GLFW_GAMEPAD_BUTTON_B]; auto ax = [&](int q) { const float v = g.axes[q]; return std::fabs(v) < .16f ? 0.f : v; }; px = ax(GLFW_GAMEPAD_AXIS_LEFT_X); py = ax(GLFW_GAMEPAD_AXIS_LEFT_Y); pz = std::max(0.f, g.axes[GLFW_GAMEPAD_AXIS_RIGHT_TRIGGER] + 1) - std::max(0.f, g.axes[GLFW_GAMEPAD_AXIS_LEFT_TRIGGER] + 1); } }
 #endif
     const bool now[8] = {key(GLFW_KEY_M) || pad, key(GLFW_KEY_ESCAPE) || padB, key(GLFW_KEY_ENTER) || padA, key(GLFW_KEY_SPACE), false, false, false, false}; bool hit[8]; for (int q = 0; q < 8; q++) { hit[q] = now[q] && !s.keys[q]; s.keys[q] = now[q]; }
     if (s.close && !now[0] && !now[1] && !now[2] && glfwGetMouseButton(w, GLFW_MOUSE_BUTTON_LEFT) != GLFW_PRESS) s.close = false; if (!s.on) { if (hit[0] && !s.close) show(true); return; } if (hit[0] || (hit[1] && !s.pin)) { show(false); return; } if (hit[1]) s.pin = false;

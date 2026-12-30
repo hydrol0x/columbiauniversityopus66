@@ -1,6 +1,7 @@
 #include "ring.h"
 #define GLFW_INCLUDE_NONE
 #include <GLFW/glfw3.h>
+bool padState(GLFWgamepadstate& g);      // pad.cpp
 namespace ring {
 namespace {
 struct Wheel { std::string name; int key, button; bool stays = false; std::vector<Row> rows; std::vector<int> kind; int held = -1, last = -1; };
@@ -39,7 +40,7 @@ void row(int k, Row r) { auto& w = S().all[k]; if (w.rows.size() < 12) { w.rows.
 void poll(GLFWwindow* win, float dt, bool free) {
     auto& s = S(); if ((!win && !keys) || s.still) return; const auto K = [&](int k) { return keys ? keys(k) : glfwGetKey(win, k) == GLFW_PRESS; }; GLFWgamepadstate g{}; bool pad = false;
 #ifndef __EMSCRIPTEN__
-    pad = !keys && glfwGetGamepadState(GLFW_JOYSTICK_1, &g);
+    pad = !keys && padState(g);
 #endif
     const auto want = [&](const Wheel& w) { return K(w.key) || (pad && w.button >= 0 && g.buttons[w.button]); };
     if (s.shut) { bool any = K(GLFW_KEY_ESCAPE) || K(GLFW_KEY_ENTER); for (auto& w : s.all) any |= want(w); s.on = -1; if (!any) s.shut = false; return; }

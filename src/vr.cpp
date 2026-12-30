@@ -1,0 +1,190 @@
+#include "vr.h"
+#include "panel.h"
+#include "quality.h"
+#include "stb_image_write.h"
+#include <algorithm>
+#include <cmath>
+#include <cstdarg>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <memory>
+#define GLFW_INCLUDE_NONE
+#include <GLFW/glfw3.h>
+#ifdef __EMSCRIPTEN__
+namespace vr { const char* const VERSION = ""; bool on() { return false; } void touch(GLFWgamepadstate&) {} void centre() {} }
+#else
+#ifdef WITH_OPENXR
+#ifdef _WIN32
+#include <windows.h>
+#define GLFW_EXPOSE_NATIVE_WIN32
+#define GLFW_EXPOSE_NATIVE_WGL
+#include <GLFW/glfw3native.h>
+#define XR_USE_PLATFORM_WIN32
+#define XR_USE_GRAPHICS_API_OPENGL
+#include <openxr/openxr.h>
+#include <openxr/openxr_platform.h>
+// a laptop has two graphics cards; these two names in the program ask for the stronger one
+extern "C" { __declspec(dllexport) unsigned long NvOptimusEnablement = 1; __declspec(dllexport) int AmdPowerXpressRequestHighPerformance = 1; }
+#undef near
+#undef far
+#else
+#undef WITH_OPENXR      // the binding to the window system is written for Windows only
+#endif
+#endif
+namespace vr {
+const char* const VERSION = "VR 0.1";
+namespace {
+struct Pose { vec3 p{0, 0, 0}; float x = 0, y = 0, z = 0, w = 1; };      // as the headset tells it: x right, y up, z back; metres
+struct Fov { float l, r, u, d; };      // tangents
+vec3 turn(const Pose& q, vec3 v) { const vec3 u{q.x, q.y, q.z}; return u * (2 * dot(u, v)) + v * (q.w * q.w - dot(u, u)) + cross(u, v) * (2 * q.w); }
+struct Headset {      // what the rest needs of one, real or made up
+    virtual ~Headset() {} virtual bool wait(bool& look) = 0 /* false: no frame now */; virtual bool views(Pose p[2], Fov f[2]) = 0; virtual GLuint eye(int k) = 0; virtual GLuint sheet() = 0;
+    virtual void end(bool drawn, bool sheet, const Pose& at, float wide, float high) = 0; virtual void touch(GLFWgamepadstate&) {} virtual bool focused() = 0; virtual bool moved() { return false; /* the player has centred the view in the headset's own menu */ }
+    bool over = false; int W = 0, H = 0 /* the largest picture of an eye */; double hz = 72;
+};
+std::unique_ptr<Headset> gSet; GLFWwindow* gWin = nullptr; int gSize = 1 /* row of WIDE */, gTurn = 0; const int WIDE[5] = {960, 1216, 1440, 1664, 1832}; const int SW = 1600, SH = 1100;
+float gBody = 0 /* where the walker's body faces: the world turns round this */, gGiven = 0, gHeadYaw = 0, gMid = 0 /* heading of the head that counts as ahead */; vec3 gMidAt{0, 0, 0}; bool gCentred = false, gAsk = false; double gFar = 0; Pose gHead, gEye[2], gSheetAt; Fov gFov[2]; bool gSeen = false, gShown = false, gLook = false; float gMs = 0; FILE* gLog = nullptr;
+float heading(const Pose& q) { const vec3 f = turn(q, {0, 0, -1}), u = turn(q, {0, 1, 0}); const vec3 v = std::fabs(f.y) < .8f ? f : u * (f.y > 0 ? -1.f : 1.f); return std::atan2(-v.x, -v.z); }      // to the left, as in the game; looking straight up or down the crown of the head tells it
+void takeCentre() { gMid = heading(gHead); gMidAt = gHead.p; gCentred = true; gAsk = false; gFar = 0; gShown = false; }
+// from the room of the headset into the world: ahead of the centred head is where the body faces
+vec3 toWorld(vec3 v) { const float a = -gMid, c = std::cos(a), s = std::sin(a); const vec3 q{c * v.x + s * v.z, v.y, -s * v.x + c * v.z}; const vec3 fw{std::cos(gBody), std::sin(gBody), 0}, rt{std::sin(gBody), -std::cos(gBody), 0}; return rt * q.x + vec3{0, 0, 1} * q.y - fw * q.z; }
+GLuint picture(int w, int h, GLuint& fbo) { GLuint t = 0; glGenTextures(1, &t); glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, t); glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR); glGenFramebuffers(1, &fbo); glBindFramebuffer(GL_FRAMEBUFFER, fbo); glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, t, 0); return t; }
+// ---- the made-up one: put on crooked, a third of a metre aside of where it was at first
+struct Fake : Headset {
+    std::string dir; int n = -1; GLuint f[3] = {0, 0, 0}; int every;
+    explicit Fake(const char* d) : dir(d) { W = 1832; H = 1920; const char* e = getenv("VRFRAMES"); every = e ? std::max(2, atoi(e)) : 24; }
+    struct Act { const char* name; float yaw, pitch, roll; vec3 p; }; static const Act& act(int k) { static const Act A[] = {{"ahead", 0, 0, 0, {0, 0, 0}}, {"right90", -90, 0, 0, {0, 0, 0}}, {"behind", 180, 0, 0, {0, 0, 0}}, {"down", 0, -65, 0, {0, 0, 0}}, {"tilted", 20, 10, 25, {0, 0, 0}}, {"leaning", 0, 0, 0, {.25f, -.05f, -.1f}}, {"menu", 0, 0, 0, {0, 0, 0}}}; return A[std::clamp(k, 0, 6)]; }
+    bool wait(bool& look) override { n++; look = true; if (n / every > 6) over = true; return !over; }
+    bool views(Pose p[2], Fov v[2]) override {
+        const Act& a = act(n / every); const float D = PI / 180, y = (a.yaw + 40) * D / 2, x = a.pitch * D / 2, z = -a.roll * D / 2; Pose q; { const float cy = std::cos(y), sy = std::sin(y), cx = std::cos(x), sx = std::sin(x), cz = std::cos(z), sz = std::sin(z); q.w = cy * cx * cz + sy * sx * sz; q.x = cy * sx * cz + sy * cx * sz; q.y = sy * cx * cz - cy * sx * sz; q.z = cy * cx * sz - sy * sx * cz; }
+        const float c = std::cos(40 * D), s = std::sin(40 * D); q.p = vec3{.31f, 1.21f, .12f} + vec3{c * a.p.x + s * a.p.z, a.p.y, -s * a.p.x + c * a.p.z}; for (int k = 0; k < 2; k++) { p[k] = q; p[k].p = q.p + turn(q, {k ? .032f : -.032f, 0, 0}); v[k] = k ? Fov{-.93f, 1.28f, .97f, -1.19f} : Fov{-1.28f, .93f, .97f, -1.19f}; } return true;
+    }
+    GLuint eye(int k) override { if (!f[k]) picture(W, H, f[k]); return f[k]; } GLuint sheet() override { if (!f[2]) picture(SW, SH, f[2]); return f[2]; } bool focused() override { return n > 0; }
+    static void keep(const std::string& to, GLuint f, int w, int h, int parts) { std::vector<uint8_t> t(size_t(w) * h * parts); glBindFramebuffer(GL_READ_FRAMEBUFFER, f); glReadBuffer(GL_COLOR_ATTACHMENT0); glPixelStorei(GL_PACK_ALIGNMENT, 1); glReadPixels(0, 0, w, h, parts == 4 ? GL_RGBA : GL_RGB, GL_UNSIGNED_BYTE, t.data()); stbi_flip_vertically_on_write(1); if (parts == 4) stbi_write_png(to.c_str(), w, h, 4, t.data(), w * 4); else stbi_write_jpg(to.c_str(), w, h, 3, t.data(), 90); stbi_flip_vertically_on_write(0); }
+    void end(bool drawn, bool sheet, const Pose& at, float wide, float) override {
+        if (n % every == every - 2 && act(n / every).name == std::string("leaning")) panel::pause(true); if (n % every != every - 1) return; int w, h; eyeSize(w, h); const std::string s = dir + "/" + act(n / every).name; if (drawn) keep(s + "_left.jpg", f[0], w, h, 3), keep(s + "_right.jpg", f[1], w, h, 3); if (sheet) keep(s + "_sheet.png", f[2], SW, SH, 4), printf("%s: a sheet %.2f m wide at %.2f %.2f %.2f, the head at %.2f %.2f %.2f\n", s.c_str(), wide, at.p.x, at.p.y, at.p.z, gHead.p.x, gHead.p.y, gHead.p.z); }
+};
+#ifdef WITH_OPENXR
+bool gBad = false; XrInstance gInst = XR_NULL_HANDLE; XrSystemId gSys = 0; std::string gRuntime, gDevice;
+const char* wordFor(XrResult r) { static char b[XR_MAX_RESULT_STRING_SIZE]; if (!gInst || XR_FAILED(xrResultToString(gInst, r, b))) snprintf(b, sizeof b, "%d", int(r)); return b; }
+bool ok(XrResult r, const char* what) { if (XR_SUCCEEDED(r)) return true; static int told = 0; if (told++ < 40) say("%s: %s", what, wordFor(r)); return false; }
+template <class T> T made(XrStructureType t) { T x{}; x.type = t; return x; }
+struct Real : Headset {
+    XrSession ses = XR_NULL_HANDLE; XrSpace room = XR_NULL_HANDLE; XrSessionState state = XR_SESSION_STATE_UNKNOWN; bool runs = false, again = false; XrTime at = 0;
+    struct Chain { XrSwapchain c = XR_NULL_HANDLE; int w = 0, h = 0; std::vector<XrSwapchainImageOpenGLKHR> im; std::vector<GLuint> f; bool held = false; } eyes[2], page; XrView v[2]{}; bool seen = false;
+    XrActionSet set = XR_NULL_HANDLE; enum { LSTICK, RSTICK, LTRIG, RTRIG, LGRIP, RGRIP, BA, BB, BX, BY, BMENU, LCLICK, RCLICK, ACTS }; XrAction act[ACTS]{};
+    bool chain(Chain& c, int w, int h, int64_t form) {
+        auto i = made<XrSwapchainCreateInfo>(XR_TYPE_SWAPCHAIN_CREATE_INFO); i.usageFlags = XR_SWAPCHAIN_USAGE_COLOR_ATTACHMENT_BIT | XR_SWAPCHAIN_USAGE_SAMPLED_BIT; i.format = form; i.sampleCount = 1; i.width = uint32_t(w); i.height = uint32_t(h); i.faceCount = i.arraySize = i.mipCount = 1; if (!ok(xrCreateSwapchain(ses, &i, &c.c), "a picture for the headset")) return false;
+        uint32_t n = 0; xrEnumerateSwapchainImages(c.c, 0, &n, nullptr); c.im.assign(n, made<XrSwapchainImageOpenGLKHR>(XR_TYPE_SWAPCHAIN_IMAGE_OPENGL_KHR)); if (!ok(xrEnumerateSwapchainImages(c.c, n, &n, reinterpret_cast<XrSwapchainImageBaseHeader*>(c.im.data())), "its images")) return false; c.w = w; c.h = h;
+        c.f.assign(n, 0); glGenFramebuffers(int(n), c.f.data()); for (uint32_t k = 0; k < n; k++) { glBindFramebuffer(GL_FRAMEBUFFER, c.f[k]); glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, c.im[k].image, 0); } glBindFramebuffer(GL_FRAMEBUFFER, 0); return true;
+    }
+    GLuint take(Chain& c) { uint32_t k = 0; if (!ok(xrAcquireSwapchainImage(c.c, nullptr, &k), "the next image")) return 0; auto w = made<XrSwapchainImageWaitInfo>(XR_TYPE_SWAPCHAIN_IMAGE_WAIT_INFO); w.timeout = XR_INFINITE_DURATION; if (!ok(xrWaitSwapchainImage(c.c, &w), "waiting for an image")) return 0; c.held = true; return c.f[k]; }
+    void give(Chain& c) { if (c.held) xrReleaseSwapchainImage(c.c, nullptr); c.held = false; }
+    bool open(std::string& why) {
+        auto q = made<XrGraphicsRequirementsOpenGLKHR>(XR_TYPE_GRAPHICS_REQUIREMENTS_OPENGL_KHR); PFN_xrGetOpenGLGraphicsRequirementsKHR need = nullptr; xrGetInstanceProcAddr(gInst, "xrGetOpenGLGraphicsRequirementsKHR", reinterpret_cast<PFN_xrVoidFunction*>(&need)); if (!need || !ok(need(gInst, gSys, &q), "what the headset wants of OpenGL")) { why = "The VR software does not work with OpenGL."; return false; }
+        say("Graphics card: %s, %s", (const char*)glGetString(GL_RENDERER), (const char*)glGetString(GL_VERSION)); auto g = made<XrGraphicsBindingOpenGLWin32KHR>(XR_TYPE_GRAPHICS_BINDING_OPENGL_WIN32_KHR); g.hDC = wglGetCurrentDC(); g.hGLRC = wglGetCurrentContext(); auto s = made<XrSessionCreateInfo>(XR_TYPE_SESSION_CREATE_INFO); s.next = &g; s.systemId = gSys;
+        const XrResult r = xrCreateSession(gInst, &s, &ses); if (!ok(r, "Starting in the headset")) { why = std::string("The headset did not take the picture (") + wordFor(r) + ").\nOn a laptop: Windows Settings, Display, Graphics, add morningside.exe there and choose High performance."; return false; }
+        glfwMakeContextCurrent(gWin); space(); uint32_t n = 0; xrEnumerateSwapchainFormats(ses, 0, &n, nullptr); std::vector<int64_t> f(n); xrEnumerateSwapchainFormats(ses, n, &n, f.data()); int64_t form = n ? f[0] : GL_RGBA8; for (int64_t want : {int64_t(GL_RGBA8), int64_t(GL_SRGB8_ALPHA8)}) if (std::find(f.begin(), f.end(), want) != f.end()) form = want;      // the picture is ready for a screen already, and in the second kind it is known to be so
+        n = 0; XrViewConfigurationView c[2] = {made<XrViewConfigurationView>(XR_TYPE_VIEW_CONFIGURATION_VIEW), made<XrViewConfigurationView>(XR_TYPE_VIEW_CONFIGURATION_VIEW)}; if (!ok(xrEnumerateViewConfigurationViews(gInst, gSys, XR_VIEW_CONFIGURATION_TYPE_PRIMARY_STEREO, 2, &n, c), "its eyes")) { why = "The headset did not say how large its pictures are."; return false; }
+        W = std::min<int>(WIDE[4], int(c[0].maxImageRectWidth)); H = std::min<int>(int(W * double(c[0].recommendedImageRectHeight) / c[0].recommendedImageRectWidth) / 8 * 8, int(c[0].maxImageRectHeight)); say("The headset suggests %u x %u for each eye; pictures up to %d x %d are made ready, form %llx", c[0].recommendedImageRectWidth, c[0].recommendedImageRectHeight, W, H, (unsigned long long)form);
+        for (auto& e : eyes) if (!chain(e, W, H, form)) { why = "No memory for the pictures of the headset."; return false; } if (!chain(page, SW, SH, form)) { why = "No memory for the menu."; return false; } actions(); return true;
+    }
+    void space() { if (room) xrDestroySpace(room); auto s = made<XrReferenceSpaceCreateInfo>(XR_TYPE_REFERENCE_SPACE_CREATE_INFO); s.referenceSpaceType = XR_REFERENCE_SPACE_TYPE_LOCAL; s.poseInReferenceSpace.orientation.w = 1; ok(xrCreateReferenceSpace(ses, &s, &room), "the room"); }
+    void actions() {
+        auto s = made<XrActionSetCreateInfo>(XR_TYPE_ACTION_SET_CREATE_INFO); strcpy(s.actionSetName, "walk"); strcpy(s.localizedActionSetName, "Walking"); if (!ok(xrCreateActionSet(gInst, &s, &set), "controls")) return;
+        static const struct { const char *id, *name, *path; XrActionType t; } A[ACTS] = {{"walk", "Walk", "left/input/thumbstick", XR_ACTION_TYPE_VECTOR2F_INPUT}, {"turn", "Turn", "right/input/thumbstick", XR_ACTION_TYPE_VECTOR2F_INPUT}, {"lt", "Left trigger", "left/input/trigger/value", XR_ACTION_TYPE_FLOAT_INPUT}, {"rt", "Walk faster", "right/input/trigger/value", XR_ACTION_TYPE_FLOAT_INPUT}, {"lg", "Wave", "left/input/squeeze/value", XR_ACTION_TYPE_FLOAT_INPUT}, {"rg", "Right grip", "right/input/squeeze/value", XR_ACTION_TYPE_FLOAT_INPUT}, {"a", "Jump, choose", "right/input/a/click", XR_ACTION_TYPE_BOOLEAN_INPUT}, {"b", "Crouch, back", "right/input/b/click", XR_ACTION_TYPE_BOOLEAN_INPUT}, {"x", "Use", "left/input/x/click", XR_ACTION_TYPE_BOOLEAN_INPUT}, {"y", "Centre view", "left/input/y/click", XR_ACTION_TYPE_BOOLEAN_INPUT}, {"menu", "Menu", "left/input/menu/click", XR_ACTION_TYPE_BOOLEAN_INPUT}, {"lc", "Sprint", "left/input/thumbstick/click", XR_ACTION_TYPE_BOOLEAN_INPUT}, {"rc", "Map", "right/input/thumbstick/click", XR_ACTION_TYPE_BOOLEAN_INPUT}};
+        std::vector<XrActionSuggestedBinding> b; for (int k = 0; k < ACTS; k++) { auto i = made<XrActionCreateInfo>(XR_TYPE_ACTION_CREATE_INFO); i.actionType = A[k].t; strcpy(i.actionName, A[k].id); strcpy(i.localizedActionName, A[k].name); if (!ok(xrCreateAction(set, &i, &act[k]), A[k].name)) continue; XrPath p; if (XR_SUCCEEDED(xrStringToPath(gInst, (std::string("/user/hand/") + A[k].path).c_str(), &p))) b.push_back({act[k], p}); }
+        auto g = made<XrInteractionProfileSuggestedBinding>(XR_TYPE_INTERACTION_PROFILE_SUGGESTED_BINDING); xrStringToPath(gInst, "/interaction_profiles/oculus/touch_controller", &g.interactionProfile); g.suggestedBindings = b.data(); g.countSuggestedBindings = uint32_t(b.size()); ok(xrSuggestInteractionProfileBindings(gInst, &g), "Touch controllers"); auto a = made<XrSessionActionSetsAttachInfo>(XR_TYPE_SESSION_ACTION_SETS_ATTACH_INFO); a.countActionSets = 1; a.actionSets = &set; ok(xrAttachSessionActionSets(ses, &a), "controls of the headset");
+    }
+    void events() {
+        for (;;) { auto e = made<XrEventDataBuffer>(XR_TYPE_EVENT_DATA_BUFFER); const XrResult r = xrPollEvent(gInst, &e); if (r != XR_SUCCESS) { if (XR_FAILED(r) && !gBad) { gBad = over = true; ok(r, "The headset"); } return; }
+            if (e.type == XR_TYPE_EVENT_DATA_INSTANCE_LOSS_PENDING) { say("The VR software is closing"); over = true; } if (e.type == XR_TYPE_EVENT_DATA_REFERENCE_SPACE_CHANGE_PENDING) { say("The view was centred in the headset's own menu"); again = true; }
+            if (e.type != XR_TYPE_EVENT_DATA_SESSION_STATE_CHANGED) continue; state = reinterpret_cast<XrEventDataSessionStateChanged*>(&e)->state; static const char* N[] = {"unknown", "idle", "ready", "synchronized", "visible", "focused", "stopping", "loss pending", "exiting"}; say("Headset: %s", int(state) < 9 ? N[state] : "?");
+            if (state == XR_SESSION_STATE_READY) { auto b = made<XrSessionBeginInfo>(XR_TYPE_SESSION_BEGIN_INFO); b.primaryViewConfigurationType = XR_VIEW_CONFIGURATION_TYPE_PRIMARY_STEREO; runs = ok(xrBeginSession(ses, &b), "beginning"); } if (state == XR_SESSION_STATE_STOPPING) { runs = false; ok(xrEndSession(ses), "ending"); } if (state == XR_SESSION_STATE_EXITING || state == XR_SESSION_STATE_LOSS_PENDING) over = true; }
+    }
+    bool wait(bool& look) override {
+        events(); if (over || !runs) return false; auto s = made<XrFrameState>(XR_TYPE_FRAME_STATE); if (!ok(xrWaitFrame(ses, nullptr, &s), "waiting for the headset")) return false; if (!ok(xrBeginFrame(ses, nullptr), "beginning a picture")) return false; at = s.predictedDisplayTime; if (s.predictedDisplayPeriod > 0) hz = 1e9 / double(s.predictedDisplayPeriod); look = s.shouldRender;
+        if (set && state == XR_SESSION_STATE_FOCUSED) { XrActiveActionSet a{set, XR_NULL_PATH}; auto y = made<XrActionsSyncInfo>(XR_TYPE_ACTIONS_SYNC_INFO); y.countActiveActionSets = 1; y.activeActionSets = &a; ok(xrSyncActions(ses, &y), "reading the controllers"); } return true;
+    }
+    bool views(Pose p[2], Fov f[2]) override {
+        auto i = made<XrViewLocateInfo>(XR_TYPE_VIEW_LOCATE_INFO); i.viewConfigurationType = XR_VIEW_CONFIGURATION_TYPE_PRIMARY_STEREO; i.displayTime = at; i.space = room; auto s = made<XrViewState>(XR_TYPE_VIEW_STATE); uint32_t n = 0; for (auto& q : v) q = made<XrView>(XR_TYPE_VIEW); if (!ok(xrLocateViews(ses, &i, &s, 2, &n, v), "where the head is") || n < 2 || !(s.viewStateFlags & XR_VIEW_STATE_ORIENTATION_VALID_BIT)) return seen = false;
+        for (int k = 0; k < 2; k++) { const auto& q = v[k].pose; p[k] = {{q.position.x, q.position.y, q.position.z}, q.orientation.x, q.orientation.y, q.orientation.z, q.orientation.w}; if (!(s.viewStateFlags & XR_VIEW_STATE_POSITION_VALID_BIT)) p[k].p = {k ? .032f : -.032f, 0, 0}; f[k] = {std::tan(v[k].fov.angleLeft), std::tan(v[k].fov.angleRight), std::tan(v[k].fov.angleUp), std::tan(v[k].fov.angleDown)}; } return seen = true;
+    }
+    GLuint eye(int k) override { return take(eyes[k]); } GLuint sheet() override { return take(page); } bool focused() override { return state == XR_SESSION_STATE_FOCUSED; } bool moved() override { const bool m = again; again = false; return m; }
+    void end(bool drawn, bool shown, const Pose& at2, float wide, float high) override {
+        glFlush(); for (auto& e : eyes) give(e); give(page); int w, h; eyeSize(w, h); XrCompositionLayerProjectionView pv[2]; for (int k = 0; k < 2; k++) { pv[k] = made<XrCompositionLayerProjectionView>(XR_TYPE_COMPOSITION_LAYER_PROJECTION_VIEW); pv[k].pose = v[k].pose; pv[k].fov = v[k].fov; pv[k].subImage.swapchain = eyes[k].c; pv[k].subImage.imageRect = {{0, 0}, {w, h}}; }
+        auto L = made<XrCompositionLayerProjection>(XR_TYPE_COMPOSITION_LAYER_PROJECTION); L.space = room; L.viewCount = 2; L.views = pv; auto Q = made<XrCompositionLayerQuad>(XR_TYPE_COMPOSITION_LAYER_QUAD); Q.layerFlags = XR_COMPOSITION_LAYER_BLEND_TEXTURE_SOURCE_ALPHA_BIT; Q.space = room; Q.eyeVisibility = XR_EYE_VISIBILITY_BOTH; Q.subImage.swapchain = page.c; Q.subImage.imageRect = {{0, 0}, {SW, SH}}; Q.pose = {{at2.x, at2.y, at2.z, at2.w}, {at2.p.x, at2.p.y, at2.p.z}}; Q.size = {wide, high};
+        const XrCompositionLayerBaseHeader* all[2]; auto e = made<XrFrameEndInfo>(XR_TYPE_FRAME_END_INFO); e.displayTime = at; e.environmentBlendMode = XR_ENVIRONMENT_BLEND_MODE_OPAQUE; if (drawn && seen) { all[e.layerCount++] = reinterpret_cast<XrCompositionLayerBaseHeader*>(&L); if (shown) all[e.layerCount++] = reinterpret_cast<XrCompositionLayerBaseHeader*>(&Q); } e.layers = all; ok(xrEndFrame(ses, &e), "showing a picture");
+        if (wglGetCurrentContext() != glfwGetWGLContext(gWin)) glfwMakeContextCurrent(gWin);      // some headsets' software leaves another one behind
+    }
+    void touch(GLFWgamepadstate& g) override {
+        if (!set || !focused()) return; auto get = [&](int k) { auto i = made<XrActionStateGetInfo>(XR_TYPE_ACTION_STATE_GET_INFO); i.action = act[k]; return i; };
+        auto stick = [&](int k, int x, int y) { auto i = get(k); auto s = made<XrActionStateVector2f>(XR_TYPE_ACTION_STATE_VECTOR2F); if (XR_SUCCEEDED(xrGetActionStateVector2f(ses, &i, &s)) && s.isActive) { if (std::fabs(s.currentState.x) > std::fabs(g.axes[x])) g.axes[x] = s.currentState.x; if (std::fabs(s.currentState.y) > std::fabs(g.axes[y])) g.axes[y] = -s.currentState.y; } };
+        auto pull = [&](int k) { auto i = get(k); auto s = made<XrActionStateFloat>(XR_TYPE_ACTION_STATE_FLOAT); return XR_SUCCEEDED(xrGetActionStateFloat(ses, &i, &s)) && s.isActive ? s.currentState : 0.f; }; auto press = [&](int k, int b) { auto i = get(k); auto s = made<XrActionStateBoolean>(XR_TYPE_ACTION_STATE_BOOLEAN); if (XR_SUCCEEDED(xrGetActionStateBoolean(ses, &i, &s)) && s.isActive && s.currentState) g.buttons[b] = GLFW_PRESS; };
+        stick(LSTICK, GLFW_GAMEPAD_AXIS_LEFT_X, GLFW_GAMEPAD_AXIS_LEFT_Y); stick(RSTICK, GLFW_GAMEPAD_AXIS_RIGHT_X, GLFW_GAMEPAD_AXIS_RIGHT_Y); g.axes[GLFW_GAMEPAD_AXIS_LEFT_TRIGGER] = std::max(g.axes[GLFW_GAMEPAD_AXIS_LEFT_TRIGGER], pull(LTRIG) * 2 - 1); g.axes[GLFW_GAMEPAD_AXIS_RIGHT_TRIGGER] = std::max(g.axes[GLFW_GAMEPAD_AXIS_RIGHT_TRIGGER], pull(RTRIG) * 2 - 1); if (pull(LGRIP) > .6f) g.buttons[GLFW_GAMEPAD_BUTTON_LEFT_BUMPER] = GLFW_PRESS; if (pull(RGRIP) > .6f) g.buttons[GLFW_GAMEPAD_BUTTON_RIGHT_BUMPER] = GLFW_PRESS;
+        press(BA, GLFW_GAMEPAD_BUTTON_A); press(BB, GLFW_GAMEPAD_BUTTON_B); press(BX, GLFW_GAMEPAD_BUTTON_X); press(BY, GLFW_GAMEPAD_BUTTON_Y); press(BMENU, GLFW_GAMEPAD_BUTTON_START); press(LCLICK, GLFW_GAMEPAD_BUTTON_LEFT_THUMB); press(RCLICK, GLFW_GAMEPAD_BUTTON_BACK);
+    }
+    ~Real() override { for (Chain* c : {&eyes[0], &eyes[1], &page}) if (c->c) xrDestroySwapchain(c->c); if (room) xrDestroySpace(room); if (ses) xrDestroySession(ses); }
+};
+#endif
+}
+void say(const char* f, ...) { char b[1024]; va_list a; va_start(a, f); vsnprintf(b, sizeof b, f, a); va_end(a); printf("%s\n", b); fflush(stdout); if (!gLog && !getenv("VRFAKE")) gLog = fopen("vr-log.txt", "w"); if (gLog) fprintf(gLog, "%s\n", b), fflush(gLog); }
+bool ready(std::string& why) {
+    say("Morningside %s", VERSION); if (getenv("VRFAKE")) return true;
+#ifdef WITH_OPENXR
+    uint32_t n = 0; xrEnumerateInstanceExtensionProperties(nullptr, 0, &n, nullptr); std::vector<XrExtensionProperties> x(n, made<XrExtensionProperties>(XR_TYPE_EXTENSION_PROPERTIES)); if (XR_FAILED(xrEnumerateInstanceExtensionProperties(nullptr, n, &n, x.data()))) { why = "No VR software was found.\nInstall Meta Quest Link, open its Settings, General, and press \"Set Meta Quest Link as active\" beside OpenXR Runtime."; return false; }
+    if (std::none_of(x.begin(), x.end(), [](const XrExtensionProperties& p) { return !strcmp(p.extensionName, XR_KHR_OPENGL_ENABLE_EXTENSION_NAME); })) { why = "The VR software on this PC does not work with OpenGL."; return false; }
+    auto i = made<XrInstanceCreateInfo>(XR_TYPE_INSTANCE_CREATE_INFO); strcpy(i.applicationInfo.applicationName, "Morningside"); strcpy(i.applicationInfo.engineName, "Morningside"); i.applicationInfo.applicationVersion = 1; i.applicationInfo.apiVersion = XR_API_VERSION_1_0; const char* ext[] = {XR_KHR_OPENGL_ENABLE_EXTENSION_NAME}; i.enabledExtensionCount = 1; i.enabledExtensionNames = ext;
+    if (!ok(xrCreateInstance(&i, &gInst), "Starting the VR software")) { why = "The VR software did not start.\nStart Quest Link in the headset, then start this program again."; return false; } auto p = made<XrInstanceProperties>(XR_TYPE_INSTANCE_PROPERTIES); if (XR_SUCCEEDED(xrGetInstanceProperties(gInst, &p))) say("VR software: %s %u.%u.%u", p.runtimeName, unsigned(XR_VERSION_MAJOR(p.runtimeVersion)), unsigned(XR_VERSION_MINOR(p.runtimeVersion)), unsigned(XR_VERSION_PATCH(p.runtimeVersion)));
+    auto g = made<XrSystemGetInfo>(XR_TYPE_SYSTEM_GET_INFO); g.formFactor = XR_FORM_FACTOR_HEAD_MOUNTED_DISPLAY; if (!ok(xrGetSystem(gInst, &g, &gSys), "Looking for the headset")) { why = "No headset was found.\nPut it on, start Quest Link in it, then start this program again."; return false; } auto s = made<XrSystemProperties>(XR_TYPE_SYSTEM_PROPERTIES); if (XR_SUCCEEDED(xrGetSystemProperties(gInst, gSys, &s))) say("Headset: %s", s.systemName); return true;
+#else
+    why = "This program was built without VR."; return false;
+#endif
+}
+bool start(GLFWwindow* w, std::string& why) {
+    gWin = w; if (const char* f = getenv("VRFAKE")) gSet.reset(new Fake(f)); else {
+#ifdef WITH_OPENXR
+        std::unique_ptr<Real> r(new Real); if (!r->open(why)) return false; gSet = std::move(r);
+#else
+        why = "This program was built without VR."; return false;
+#endif
+    } gCentred = false; glfwSwapInterval(0); return true;
+}
+bool on() { return gSet != nullptr; } bool focused() { return gSet && gSet->focused(); } bool over() { return gSet && gSet->over; } void centre() { gAsk = true; }
+void stop() {
+    gSet.reset();
+#ifdef WITH_OPENXR
+    if (gInst) xrDestroyInstance(gInst); gInst = XR_NULL_HANDLE;
+#endif
+}
+void eyeSize(int& w, int& h) { w = std::min(WIDE[gSize], gSet->W); h = int(double(gSet->H) * w / gSet->W) / 2 * 2; } void sheetSize(int& w, int& h) { w = SW; h = SH; }
+bool begin(float& yaw, float& pitch) {
+    if (!gSet->wait(gLook)) return false; static bool first = true; if (first) { first = false; gBody = yaw; } else gBody += yaw - gGiven;
+    const bool was = gSeen; gSeen = gSet->views(gEye, gFov); if (gSeen) { gHead = gEye[0]; gHead.p = (gEye[0].p + gEye[1].p) * .5f; }
+    static double last = 0; const double now = glfwGetTime(), dt = std::clamp(now - last, 0., .1); last = now;
+    // Centred when the headset is really being worn, not when the program starts; again after the player has done so in the headset's menu, by hand, or has sat down somewhere else
+    static bool wasFocused = false; const bool f = gSet->focused(); if (gSet->moved()) gAsk = true; if (gSeen && f && (!gCentred || gAsk || !wasFocused)) { takeCentre(); say("View centred"); } wasFocused = f; (void)was;
+    if (gSeen && gCentred) { gFar = length(gHead.p - gMidAt) > .5f ? gFar + dt : 0; if (gFar > 2) takeCentre(), say("View centred: the head was somewhere else"); }
+    GLFWgamepadstate g; const bool pad = padState(g); static bool turned = false, wasY = false; const float x = pad ? g.axes[GLFW_GAMEPAD_AXIS_RIGHT_X] : 0; if (!panel::open()) { if (gTurn == 2) { if (std::fabs(x) > .2f) gBody -= (x - .2f * (x > 0 ? 1 : -1)) * float(dt) * 1.9f; } else if (std::fabs(x) > .6f) { if (!turned) gBody -= (x > 0 ? 1 : -1) * (gTurn ? 45 : 30) * PI / 180; turned = true; } else if (std::fabs(x) < .35f) turned = false; }
+    const bool y = (pad && g.buttons[GLFW_GAMEPAD_BUTTON_Y]) || glfwGetKey(gWin, GLFW_KEY_C) == GLFW_PRESS || glfwGetKey(gWin, GLFW_KEY_HOME) == GLFW_PRESS; if (y && !wasY) gAsk = true; wasY = y;
+    if (gSeen) { gHeadYaw = heading(gHead) - gMid; pitch = std::asin(clampf(turn(gHead, {0, 0, -1}).y, -1, 1)); } yaw = gGiven = gBody + gHeadYaw; return true;
+}
+bool eyes(vec3 at, EyeView e[2], Camera& head, GLuint out[2]) {
+    if (!gLook || !gSeen) return false; for (int k = 0; k < 2; k++) { const Pose& q = gEye[k]; e[k] = {at + toWorld(q.p - gMidAt), toWorld(turn(q, {0, 0, -1})), toWorld(turn(q, {0, 1, 0})), gFov[k].l, gFov[k].r, gFov[k].u, gFov[k].d}; out[k] = gSet->eye(k); if (!out[k]) return false; }
+    const vec3 f = toWorld(turn(gHead, {0, 0, -1})), u = toWorld(turn(gHead, {0, 1, 0})); head = Camera{}; head.p = at + toWorld(gHead.p - gMidAt); head.yaw = gGiven; head.pitch = std::asin(clampf(f.z, -1, 1)); const vec3 side{std::sin(gGiven), -std::cos(gGiven), 0}; head.roll = std::atan2(dot(u, side), dot(u, cross(side, f))); return true;
+}
+GLuint sheet() { const GLuint f = gSet->sheet(); if (!f) return 0; glBindFramebuffer(GL_FRAMEBUFFER, f); glViewport(0, 0, SW, SH); const float no[4] = {0, 0, 0, 0}; glClearBufferfv(GL_COLOR, 0, no); return f; }
+void end(bool shown) {
+    if (shown && !gShown) { const float a = heading(gHead); gSheetAt.p = gHead.p + vec3{-std::sin(a), 0, -std::cos(a)} * 1.7f + vec3{0, -.06f, 0}; gSheetAt.y = std::sin(a / 2); gSheetAt.w = std::cos(a / 2); gSheetAt.x = gSheetAt.z = 0; } gShown = shown;      // 1.7 m before the eyes, upright, and there it stays
+    gSet->end(gLook && gSeen, shown, gSheetAt, 2.3f, 2.3f * SH / SW); static double last = 0, sum = 0; static int n = 0, slow = 0; const double now = glfwGetTime(); if (last > 0) { sum += now - last; n++; slow += now - last > 1.5 / gSet->hz; } last = now;
+    if (n && sum > 10) { int w, h; eyeSize(w, h); say("%.1f pictures a second of %.0f, %d of %d late, %d x %d for each eye, quality %s", n / sum, gSet->hz, slow, n, w, h, tierOf(tierNow()).name); sum = 0; n = slow = 0; } if (n) gMs = float(sum / n * 1000);
+}
+void touch(GLFWgamepadstate& g) { if (gSet) gSet->touch(g); }
+void settings(Renderer& r) {
+    panel::button("VR", "Centre view", centre, "Y or C"); panel::choice("VR", "Sharpness", {"960", "1216", "1440", "1664", "1832"}, [] { return gSize; }, [](int k) { gSize = std::clamp(k, 0, 4); }, "", 5);
+    panel::choice("VR", "Quality", {"Low", "Medium", "High"}, [] { return tierNow(); }, [&r](int k) { if (k != tierNow()) quality(r, k); }, "", 3); panel::choice("VR", "Turning", {"30 degrees", "45 degrees", "Smooth"}, [] { return gTurn; }, [](int k) { gTurn = k; }, "", 3);
+    panel::note("VR", [] { char b[160]; snprintf(b, sizeof b, "%.0f pictures a second, the headset shows %.0f. Sharpness is the width of one eye's picture. %s", gMs > 0 ? 1000 / gMs : 0., gSet ? gSet->hz : 0., VERSION); return std::string(b); });
+}
+}
+#endif

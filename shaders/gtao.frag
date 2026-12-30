@@ -19,7 +19,7 @@ in vec2 vUV; layout(location = 0) out vec4 o; uniform sampler2D uDepth, uThin, u
 // the light that surface sent out in the last frame, so that brick tints the stone beside it and corners are neither black nor glowing. What an arc takes away is counted by the light that comes from there: pavement at
 // the foot of a wall hides no sky, only the dimmer ground that the probes had put in its place. On the ground a baked map of the open sky (bakeOpen) adds what the screen cannot know: the shade under a bench, a table,
 // a car. r: share of the probes' light that is left, gba: bounce
-vec3 vp(vec2 uv, float d) { float z = linZ(d); vec2 n = uv * 2. - 1.; return vec3((n.x + uJit.x) * z / uProj[0][0], (n.y + uJit.y) * z / uProj[1][1], -z); }
+vec3 vp(vec2 uv, float d) { float z = linZ(d); vec2 n = uv * 2. - 1.; return vec3((n.x + uJit.x + uProj[2][0]) * z / uProj[0][0], (n.y + uJit.y + uProj[2][1]) * z / uProj[1][1], -z); }
 // The baked map knows no trees, the probes do: compared with each other as they are, the ground under a tree would come out more open than the probes say, and brighter.
 float leavesLeft(vec3 W) { vec2 q = (W.xy - uFloorR.xy) * uFloorR.zw; return uFloorR.z <= 0. || any(lessThan(q, vec2(0))) || any(greaterThan(q, vec2(1))) ? 1. : textureLod(uFloor, q, 0.).r; }
 void main() {

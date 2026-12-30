@@ -3,6 +3,7 @@
 #include "moment.h"
 #define GLFW_INCLUDE_NONE
 #include <GLFW/glfw3.h>
+bool padState(GLFWgamepadstate& g);      // pad.cpp
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
@@ -45,13 +46,14 @@ void hint(const char* tab, const char* key, const char* what) { Row r = make(HIN
 void dontKeep(const char* name) { S().loose.push_back(name); for (auto& t : S().tabs) for (auto& r : t.rows) if (r.name == name) r.keep = false; }
 void onQuit(std::function<void()> f) { S().quit = std::move(f); }
 // ---- kept between starts: lines "page/row=number"
+static std::string gKeepAs; void keepAs(const char* what) { gKeepAs = std::string("-") + what; }
 static std::string keepFile() {
 #if defined(__APPLE__)
-    const char* h = getenv("HOME"); return h ? std::string(h) + "/Library/Application Support/Morningside/settings.txt" : "";
+    const char* h = getenv("HOME"); return h ? std::string(h) + "/Library/Application Support/Morningside/settings" + gKeepAs + ".txt" : "";
 #elif defined(_WIN32)
-    const char* h = getenv("APPDATA"); return h ? std::string(h) + "/Morningside/settings.txt" : "";
+    const char* h = getenv("APPDATA"); return h ? std::string(h) + "/Morningside/settings" + gKeepAs + ".txt" : "";
 #else
-    if (const char* x = getenv("XDG_CONFIG_HOME")) if (*x) return std::string(x) + "/morningside/settings.txt"; const char* h = getenv("HOME"); return h ? std::string(h) + "/.config/morningside/settings.txt" : "";
+    if (const char* x = getenv("XDG_CONFIG_HOME")) if (*x) return std::string(x) + "/morningside/settings" + gKeepAs + ".txt"; const char* h = getenv("HOME"); return h ? std::string(h) + "/.config/morningside/settings" + gKeepAs + ".txt" : "";
 #endif
 }
 void load() {
@@ -96,7 +98,7 @@ static void enter(int what, bool keys) { auto& s = S(); if (what == -1) pause(fa
 void poll(GLFWwindow* w, float dt, int fbw, int fbh, bool free) {
     auto& s = S(); int now = 0; bool start = false, back = false; auto key = [&](int k) { return glfwGetKey(w, k) == GLFW_PRESS; }; for (int k : {GLFW_KEY_UP, GLFW_KEY_DOWN, GLFW_KEY_LEFT, GLFW_KEY_RIGHT, GLFW_KEY_ENTER}) if (key(k)) now = k; if (s.halt && key(GLFW_KEY_SPACE)) now = GLFW_KEY_ENTER; if (s.halt && key(GLFW_KEY_BACKSPACE)) back = true;
 #ifndef __EMSCRIPTEN__
-    { GLFWgamepadstate g; if (glfwJoystickIsGamepad(GLFW_JOYSTICK_1) && glfwGetGamepadState(GLFW_JOYSTICK_1, &g)) { start = g.buttons[GLFW_GAMEPAD_BUTTON_START]; if (s.halt || s.on) { const float ax = g.axes[GLFW_GAMEPAD_AXIS_LEFT_X], ay = g.axes[GLFW_GAMEPAD_AXIS_LEFT_Y]; if (g.buttons[GLFW_GAMEPAD_BUTTON_DPAD_UP] || ay < -.6f) now = GLFW_KEY_UP; if (g.buttons[GLFW_GAMEPAD_BUTTON_DPAD_DOWN] || ay > .6f) now = GLFW_KEY_DOWN; if (g.buttons[GLFW_GAMEPAD_BUTTON_DPAD_LEFT] || ax < -.6f) now = GLFW_KEY_LEFT; if (g.buttons[GLFW_GAMEPAD_BUTTON_DPAD_RIGHT] || ax > .6f) now = GLFW_KEY_RIGHT; if (g.buttons[GLFW_GAMEPAD_BUTTON_A]) now = GLFW_KEY_ENTER; if (g.buttons[GLFW_GAMEPAD_BUTTON_B]) back = true; } } }
+    { GLFWgamepadstate g; if (padState(g)) { start = g.buttons[GLFW_GAMEPAD_BUTTON_START]; if (s.halt || s.on) { const float ax = g.axes[GLFW_GAMEPAD_AXIS_LEFT_X], ay = g.axes[GLFW_GAMEPAD_AXIS_LEFT_Y]; if (g.buttons[GLFW_GAMEPAD_BUTTON_DPAD_UP] || ay < -.6f) now = GLFW_KEY_UP; if (g.buttons[GLFW_GAMEPAD_BUTTON_DPAD_DOWN] || ay > .6f) now = GLFW_KEY_DOWN; if (g.buttons[GLFW_GAMEPAD_BUTTON_DPAD_LEFT] || ax < -.6f) now = GLFW_KEY_LEFT; if (g.buttons[GLFW_GAMEPAD_BUTTON_DPAD_RIGHT] || ax > .6f) now = GLFW_KEY_RIGHT; if (g.buttons[GLFW_GAMEPAD_BUTTON_A]) now = GLFW_KEY_ENTER; if (g.buttons[GLFW_GAMEPAD_BUTTON_B]) back = true; } } }
 #endif
     const int m = key(GLFW_KEY_T), e = key(GLFW_KEY_ESCAPE) || start; if (m && !s.lastM && !s.halt) show(!s.on); if (e && !s.lastE) { if (s.on) show(false); else pause(!s.halt); } s.lastM = m; s.lastE = e;
     s.in += ((open() ? 1.f : 0.f) - s.in) * (1 - std::exp(-dt * 16)); s.dim += ((s.halt ? 1.f : 0.f) - s.dim) * (1 - std::exp(-dt * 12)); if (!open()) { s.held = true; return; }      // held: the click that catches the mouse again is none of ours
