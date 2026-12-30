@@ -8,7 +8,7 @@ void Renderer::loadAutos(bool maps) {      // maps false: they come later, and u
     glActiveTexture(GL_TEXTURE0); auto mk = [&](GLuint& t, GLenum in, int w, int h, GLenum f, GLenum ty, const void* d, GLenum wrap, int most) { if (t) glDeleteTextures(1, &t); glGenTextures(1, &t); glBindTexture(GL_TEXTURE_2D, t); glTexImage2D(GL_TEXTURE_2D, 0, GLint(in), w, h, 0, f, ty, d); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, most); glGenerateMipmap(GL_TEXTURE_2D); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GLint(wrap)); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE); };
     if (!maps) mk(texCarN, GL_RG16F, 1, 1, GL_RG, GL_HALF_FLOAT, nr.data(), GL_CLAMP_TO_EDGE, 0), mk(texCarT, GL_RGBA8, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, r.data(), GL_REPEAT, 0); else
     mk(texCarN, GL_RG16F, N >> less, (N >> less) * 3, GL_RG, GL_HALF_FLOAT, nr.data(), GL_CLAMP_TO_EDGE, 3 - less), mk(texCarT, GL_RGBA8, 2048 >> less, 2048 >> less, GL_RGBA, GL_UNSIGNED_BYTE, r.data(), GL_REPEAT, 5 - less);      // the panels lie 12 dots apart: coarser pictures would mix them
-    if (!pCarGlass[3].id) pCarGlass[3] = build("gbuffer.vert", "carglass.frag", "#define INST\n#define CARPANE\n#define KIND 3\n");
+    if (!pCarGlass[3].id) pCarGlass[3] = build("gbuffer.vert", "carglass.frag", "#define INST\n#define CARPANE\n#define KIND 3\n"), pCarShade[3] = build("gbuffer.vert", "carshade.frag", std::string("#define INST\n#define CARSHADE\n#define KIND 3\n") + (web || getenv("STAINALL") ? "#define ALLOUT\n" : ""));
 }
 // For the page, while somebody walks: 23 megabytes in strips of one, into pictures of their own that take the places of the old ones at the end. k: the car whose file is wanted next
 bool Renderer::carBit(int& k) {
@@ -24,6 +24,17 @@ bool Renderer::carBit(int& k) {
 }
 // Units 13 and 14 belong to the borders of the still world, which no placed thing has. (With those of the leaves and the rooms, 2 and 10, browsers drew no car at all at High: the program for vehicles knows rooms too, and two kinds of texture may not share a unit)
 void Renderer::autoMaps(Prog& p) { bind(13, GL_TEXTURE_2D, texCarN, p, "uCarN"); bind(14, GL_TEXTURE_2D, texCarT, p, "uCarT"); }
+// The dark under the vehicles: a square under each, multiplied onto the finished ground as leaks are onto walls (render.cpp), before it is lit
+void Renderer::carShade() {
+    if (!pCarShade[3].id) return; under.draws.clear(); for (auto& d : seenList.draws) { const Proto& P = world->protos[size_t(d.proto)]; if (P.vehicle && P.vehicle < 20) under.draws.push_back(d); } if (under.draws.empty()) return; under.buf = seenList.buf; under.table = seenList.table;
+    glDepthMask(GL_FALSE);
+#ifdef __EMSCRIPTEN__
+    glEnable(GL_BLEND);
+#else
+    static const bool all3 = getenv("STAINALL") != nullptr; if (all3) glEnable(GL_BLEND); else { for (int k = 1; k < 3; k++) glColorMaski(GLuint(k), 0, 0, 0, 0); glEnablei(GL_BLEND, 0); }
+#endif
+    glBlendFuncSeparate(GL_DST_COLOR, GL_SRC_COLOR, GL_ZERO, GL_ONE); glEnable(GL_POLYGON_OFFSET_FILL); glPolygonOffset(-1, -6); drawInst(under, pCarShade, [](Prog&) {}, true); glDisable(GL_POLYGON_OFFSET_FILL); glDisable(GL_BLEND); glColorMask(1, 1, 1, 1); glDepthMask(GL_TRUE);
+}
 void Renderer::carGlass() {
     static const bool off = getenv("NOCARGLASS"); if (off || !pCarGlass[3].id) return; panes.draws.clear(); for (auto& d : seenList.draws) if (world->protos[size_t(d.proto)].clear && d.lod < 2) panes.draws.push_back(d); if (panes.draws.empty()) return; panes.buf = seenList.buf;
     glBindFramebuffer(GL_FRAMEBUFFER, fGlass); glViewport(0, 0, rw, rh); glEnable(GL_DEPTH_TEST); glDepthMask(GL_FALSE); glEnable(GL_BLEND);

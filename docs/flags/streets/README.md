@@ -16,3 +16,5 @@ Twelve pictures (`sheet.jpg`, drawn again by `views.txt`), natively, High, 1440 
 Named once: car edges that sparkle (03), the broken shadow of a guard (08). Convincing: lamp posts, parking signs, distant rows of cars, road markings, the long shadow of a tree.
 
 With care: four places stood in three lights each, so 3 is often one object seen three times; one viewer, a language model, not a person. The table counts only what was among the first three of a picture.
+
+**3 is cured** in b7ebbbc6a: `dots.jpg`, left before, right after.

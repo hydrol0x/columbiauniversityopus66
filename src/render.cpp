@@ -162,7 +162,7 @@ static int takes(const char* fs, const std::string& def) {
     if (const size_t at = def.find("#define TAKES "); at != std::string::npos) return atoi(def.c_str() + at + 14); for (auto& t : T) if (!strcmp(t.fs, fs) && def.find(t.def) != std::string::npos) return t.s; return 0;
 }
 // Vehicles take the longest but two, and at the gate none is in sight: their programs come last, one enters without them, and until they are made drawInst leaves out what they draw. Only for Direct3D, where the driver says when it is done.
-static bool mayWait(const char* fs, const std::string& def) { return gCan.shares && gCan.parallel && def.find("#define KIND 3\n") != std::string::npos && (!strcmp(fs, "gbuffer.frag") || !strcmp(fs, "carglass.frag")); }
+static bool mayWait(const char* fs, const std::string& def) { return gCan.shares && gCan.parallel && def.find("#define KIND 3\n") != std::string::npos && (!strcmp(fs, "gbuffer.frag") || !strcmp(fs, "carglass.frag") || !strcmp(fs, "carshade.frag")); }
 static void handSome() {
     static size_t most = 0; if (!most) {
 #ifdef __EMSCRIPTEN__
@@ -762,6 +762,7 @@ void Renderer::frame(const Camera& cam, float dt, GLuint outFbo) { cardStats();
         glBlendFuncSeparate(GL_DST_COLOR, GL_SRC_COLOR, GL_ZERO, GL_ONE); glEnable(GL_POLYGON_OFFSET_FILL); glPolygonOffset(-1, -6); glEnable(GL_CULL_FACE);
         glBindVertexArray(vaoSt); glDrawElements(GL_TRIANGLES, nStain, GL_UNSIGNED_INT, nullptr); glDisable(GL_POLYGON_OFFSET_FILL); glDisable(GL_BLEND); glColorMask(1, 1, 1, 1); glDepthMask(GL_TRUE); gMeter.draws++; gMeter.tris += nStain / 3;
     }
+    if (!idPass && !(skip & SKIP_INST)) carShade();
     drawPrint(pl, cam);
     tick("things"); Waters::surface(*this); tick("water"); if (!idPass) washed::draw(*this, cam, dt); soak(); if (falls.on) tick("soak");
     glDisable(GL_DEPTH_TEST); glDisable(GL_CULL_FACE); int w2 = ao.w, h2 = ao.h;
