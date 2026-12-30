@@ -1,0 +1,10 @@
+@echo off
+cd /d "%~dp0"
+echo Start Quest Link in the headset first, then press a key.
+pause >nul
+morningside.exe --vr
+if errorlevel 1 (
+  echo.
+  echo The program ended with a fault. The reason is above and in vr-log.txt in this folder.
+  pause
+)

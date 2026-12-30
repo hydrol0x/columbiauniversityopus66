@@ -15,12 +15,21 @@ if(EXISTS ${CMAKE_SOURCE_DIR}/src/chapel_inside.h)
 endif()
 add_executable(morningside ${SRC})
 target_include_directories(morningside PRIVATE src third_party)
-set_source_files_properties(src/core.cpp PROPERTIES COMPILE_DEFINITIONS "ASSET_ROOT=\"${CMAKE_SOURCE_DIR}\"")      # only the file that needs it: all others compile alike in every copy of the tree
+if(NOT WIN32)      # there the program travels in a folder of its own, with all it needs beside it
+  set_source_files_properties(src/core.cpp PROPERTIES COMPILE_DEFINITIONS "ASSET_ROOT=\"${CMAKE_SOURCE_DIR}\"")
+endif()      # only the file that needs it: all others compile alike in every copy of the tree
 if(EMSCRIPTEN)
   set(CMAKE_EXECUTABLE_SUFFIX ".html")
 else()
   if(NOT MSVC)
-    set(CMAKE_CXX_FLAGS_RELEASE "-O3 -march=native -ffast-math -fno-strict-aliasing")      # y and z are read past x in many places: (&v.x)[c]
+    set(MACHINE native)
+    if(WIN32)      # built on one machine and run on others: every Intel and AMD processor since about 2015
+      set(MACHINE x86-64-v3)
+      target_compile_options(morningside PRIVATE -Wa,-mbig-obj)
+      target_compile_definitions(morningside PRIVATE __USE_MINGW_ANSI_STDIO=1 NOMINMAX WIN32_LEAN_AND_MEAN _USE_MATH_DEFINES)
+      target_link_options(morningside PRIVATE -static -Wl,--stack,67108864)      # no other files needed; the builders want a large stack
+    endif()
+    set(CMAKE_CXX_FLAGS_RELEASE "-O3 -march=${MACHINE} -ffast-math -fno-strict-aliasing")      # y and z are read past x in many places: (&v.x)[c]
     # the buildings run once, at the start: compiling them quickly matters more than their speed
     file(GLOB ONCE CONFIGURE_DEPENDS src/b_*.cpp src/area_*.cpp src/in_*.cpp)
     set_source_files_properties(${ONCE} PROPERTIES COMPILE_OPTIONS "$<$<CONFIG:Release>:-O1>")
@@ -36,6 +45,18 @@ else()
     FetchContent_MakeAvailable(glfw)
   endif()
   target_link_libraries(morningside PRIVATE glfw Threads::Threads ${CMAKE_DL_LIBS})
+  option(MORNINGSIDE_VR "With OpenXR, for headsets (docs/VR.md)" OFF)
+  if(MORNINGSIDE_VR)
+    include(FetchContent)
+    set(DYNAMIC_LOADER OFF CACHE BOOL "" FORCE)
+    set(BUILD_TESTS OFF CACHE BOOL "" FORCE)
+    set(BUILD_API_LAYERS OFF CACHE BOOL "" FORCE)
+    set(BUILD_CONFORMANCE_TESTS OFF CACHE BOOL "" FORCE)
+    FetchContent_Declare(openxr URL https://github.com/KhronosGroup/OpenXR-SDK/archive/refs/tags/release-1.1.43.tar.gz)
+    FetchContent_MakeAvailable(openxr)
+    target_link_libraries(morningside PRIVATE OpenXR::openxr_loader OpenXR::headers)
+    target_compile_definitions(morningside PRIVATE WITH_OPENXR)
+  endif()
   if(APPLE)      # light above paper white (docs/HDR.md). Tried out first: a Mac on which this one file does not compile gets the program without HDR.
     configure_file(src/hdr_mac.mm ${CMAKE_BINARY_DIR}/hdr/hdr_mac.cpp COPYONLY)      # Objective-C++ for the C++ compiler, which goes by the flag below and not by the ending
     set(HDR_FLAGS -xobjective-c++ -fno-objc-arc)

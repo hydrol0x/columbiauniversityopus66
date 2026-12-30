@@ -1,0 +1,30 @@
+# The Windows program, with VR (OpenXR), as one folder that runs as it is. Runs for this branch only.
+name: windows-vr
+on:
+  push:
+    branches: [claude/vr]
+    paths: ['src/**', 'shaders/**', 'third_party/**', 'CMakeLists.txt', 'dist/windows/**', '.github/workflows/windows-vr.yml']
+  workflow_dispatch:
+concurrency: { group: windows-vr, cancel-in-progress: true }
+permissions: { contents: read }
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 90
+    defaults: { run: { shell: bash } }
+    steps:
+      - run: git config --global core.autocrlf false && git config --global core.eol lf
+      - uses: actions/checkout@v4
+      - name: Which compiler
+        run: which g++ cmake ninja; g++ --version | head -1; cmake --version | head -1
+      - name: Prepare
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=g++ -DCMAKE_C_COMPILER=gcc -DMORNINGSIDE_VR=ON
+      - name: Build
+        run: cmake --build build -- -k 0 2>&1 | tee build.log | grep -E "error|Error|FAILED|undefined|^ninja|warning: format" | head -150; test -f build/morningside.exe
+      - name: The program starts and answers
+        run: |
+          mkdir -p Columbia && cp build/morningside.exe Columbia/ && cp -r assets shaders tests Columbia/ && cp dist/windows/* Columbia/ && cp LICENSE* README.md Columbia/ 2>/dev/null || true
+          objdump -p Columbia/morningside.exe | grep "DLL Name"
+          cd Columbia && ./morningside.exe --drone-test | tail -5
+      - uses: actions/upload-artifact@v4
+        with: { name: Columbia-Windows-VR, path: Columbia, compression-level: 1, retention-days: 14 }
