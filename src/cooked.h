@@ -21,5 +21,6 @@ struct Cook {
     struct Big { int what = 0, size = 0; uint64_t n = 0; unsigned from = 0; /* while writing: the buffer of the card that holds it, if it is written as it is */; uint64_t need = ~0ull; /* so much of it before one enters */ }; std::vector<Big> big; struct Slice { int big; uint64_t from, n; }; std::vector<Slice> slice; void cut(); std::vector<unsigned> id; int brought = 0; uint32_t format = 5; /* of the folder that is read */
 };
 int cookWrite(World& w, Player& me, Renderer& r, const std::string& dir, const std::string& tiers);      // --cook DIR 012: writes DIR0, DIR1, DIR2
+void crownsWhole(const World& w);      // measured when a world is built (Renderer::build); cookWrite refuses one whose far crowns are narrower than the near ones
 std::string& cookedDir();      // where the blocks of this world lie, with the last slash
 bool cookRead(World& w, Player& me, Renderer& r, const std::string& dir, bool toCook = false);                // --cooked DIR

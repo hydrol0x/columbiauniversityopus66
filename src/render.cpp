@@ -1,4 +1,5 @@
 #ifdef __linux__
+#include "cooked.h"
 #include <malloc.h>
 #endif
 #ifdef __EMSCRIPTEN__
@@ -539,7 +540,7 @@ void Renderer::sendModels(World& w) {
         std::vector<std::pair<double, size_t>> q; for (size_t k = 0; k < w.protos.size(); k++) { double b = 0; for (auto& m : w.protos[k].lod) b += double(m.v.size()) * 32e-6 + double(m.i.size()) * 4e-6; q.push_back({b, k}); } std::sort(q.rbegin(), q.rend()); double all = 0; for (auto& e : q) all += e.first;
         fprintf(stderr, "models: %zu, together %.0f MB\n", q.size(), all); for (size_t k = 0; k < q.size(); k++) fprintf(stderr, "  %6.1f MB %5zu placed  %s\n", q[k].first, w.inst[q[k].second].size(), w.protos[q[k].second].name.c_str());
     }
-hasTwigs.assign(w.protos.size(), 0); for (size_t k = 0; k < w.protos.size(); k++) if (w.protos[k].foliage) { bool any = false, all = true; for (auto& l : w.protos[k].lod) for (auto& v : l.v) (v.mat == 8 || v.mat == 9 ? any : all) = v.mat == 8 || v.mat == 9; hasTwigs[k] = any ? all ? 2 : 1 : 0; }
+crownsWhole(w); /* while the meshes are here */ hasTwigs.assign(w.protos.size(), 0); for (size_t k = 0; k < w.protos.size(); k++) if (w.protos[k].foliage) { bool any = false, all = true; for (auto& l : w.protos[k].lod) for (auto& v : l.v) (v.mat == 8 || v.mat == 9 ? any : all) = v.mat == 8 || v.mat == 9; hasTwigs[k] = any ? all ? 2 : 1 : 0; }
     veiled = !getenv("NOVEIL");
     pg.assign(w.protos.size(), {}); kindP.clear(); for (auto& P : w.protos) kindP.push_back(P.foliage ? 2 : P.tree ? 1 : P.vehicle || P.veil ? 3 : 0);
     for (size_t k = 0; k < w.protos.size(); k++) if (!kindP[k]) { std::bitset<128> m; for (auto& l : w.protos[k].lod) for (size_t t = 2; t < l.i.size(); t += 3) m.set(l.v[l.i[t]].mat & 127); kindP[k] |= uint8_t(m.any() ? stuffOf(m) << 2 : 0); }
