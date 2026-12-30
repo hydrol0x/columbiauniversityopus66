@@ -46,9 +46,9 @@ void knocks(vec3 p, vec3 gN, vec3 T, vec3 B, float px, float dist, bool brick, v
         }
     }
     if (px < .012 && !bent && max(abs(jd.x), abs(jd.y)) < .34) {      // corners of the blocks: each of the four has a lot of its own
-        vec2 s = sign(jd), a = abs(jd), h = hash22(block * 91.7 + s * vec2(3.1, 7.7) + 11.); if (h.x < .06) {      // knocked off along a rough slope that falls towards the joint
-            float R = .024 + .095 * h.y * h.y, d = a.x * mix(1.5, .75, fract(h.y * 7.)) + a.y * mix(.75, 1.5, fract(h.y * 7.)) + R * .75 * (vnoise(q * 1.1 / R + 5.) - .5) + R * .28 * (vnoise(q * 4.7 / R) - .5), k = smoothstep(R * .5 + px, R * .5 - px, d * .5) * fade, rim = smoothstep(.0045 + px, 0., abs(d - R) * .5) * fade; 
-            alb *= 1. + k * (.10 + .20 * s.y + .34 * (vnoise(q * 190.) - .5)) - .30 * rim * (1. - k * .4); N = normalize(N + ((T * s.x + B * s.y) * .55 + T * (vnoise(q * 64.) - .5) * .7 + B * (vnoise(q * 64. + 9.) - .5) * .7) * k); rough = min(1., rough + .15 * k); ao *= 1. - .12 * k - .20 * rim;
+        vec2 s = sign(jd), a = abs(jd), h = hash22(block * 91.7 + s * vec2(3.1, 7.7) + 11.); if (h.x < (s.y > 0. ? .045 : .016)) {      // knocked off along a rough slope that falls towards the joint; the lower corners are sheltered by the bed, so few go there
+            float R = .018 + .080 * h.y * h.y * h.y, d = a.x * mix(1.5, .75, fract(h.y * 7.)) + a.y * mix(.75, 1.5, fract(h.y * 7.)) + R * .75 * (vnoise(q * 1.1 / R + 5.) - .5) + R * .28 * (vnoise(q * 4.7 / R) - .5), k = smoothstep(R * .5 + px, R * .5 - px, d * .5) * fade, rim = smoothstep(.0045 + px, 0., abs(d - R) * .5) * fade; 
+            alb *= 1. + k * (.20 + .10 * s.y + .34 * (vnoise(q * 190.) - .5)) - (s.y > 0. ? .30 : .12) * rim * (1. - k * .4); N = normalize(N + ((T * s.x + B * max(s.y, -.25)) * .55 + T * (vnoise(q * 64.) - .5) * .7 + B * (vnoise(q * 64. + 9.) - .5) * .7) * k); rough = min(1., rough + .15 * k); ao *= 1. - .10 * k - .12 * rim;
         } else if (h.x > .985) {      // mended: the corner was cut square and a piece of other stone let in, its joint as fine as a pencil line
             vec2 e = vec2(.09 + .16 * h.y, .06 + .10 * fract(h.y * 13.)) - a; float m = min(e.x, e.y), k = clamp(m / px + .5, 0., 1.) * fade, w = .0012; alb *= mix(vec3(1.), mix(vec3(1.13, 1.12, 1.09), vec3(.84, .85, .88), step(.5, fract(h.y * 29.))), k); alb *= 1. - .50 * clamp((w - abs(m)) / px + .5, 0., 1.) * min(1., 2. * w / px) * step(-w - px, m) * fade; }
     }
