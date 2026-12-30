@@ -20,7 +20,11 @@ jobs:
       - name: Prepare
         run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=g++ -DCMAKE_C_COMPILER=gcc -DMORNINGSIDE_VR=ON
       - name: Build
-        run: cmake --build build -- -k 0 2>&1 | tee build.log | grep -E "error|Error|FAILED|undefined|^ninja|warning: format" | head -150; test -f build/morningside.exe
+        run: |
+          cmake --build build -- -k 0 > build.log 2>&1 || true
+          grep -E "error|FAILED|undefined|^ninja" build.log | cut -c1-400 | head -150 || true
+          tail -3 build.log | cut -c1-400
+          test -f build/morningside.exe
       - name: The program starts and answers
         run: |
           mkdir -p Columbia && cp build/morningside.exe Columbia/ && cp -r assets shaders tests Columbia/ && cp dist/windows/* Columbia/ && cp LICENSE* README.md Columbia/ 2>/dev/null || true
