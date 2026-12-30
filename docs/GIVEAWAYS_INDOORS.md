@@ -105,3 +105,13 @@ g22 at:1203-1502:clear 241.79 -58.90 49.00 91.5 -3 62
 g23 at:1203-1333:overcast 104.05 51.22 48.01 256.6 -3 62
 g24 at:1203-1349:fair 252.21 -15.73 51.20 19.3 -3 62
 ```
+
+## Doors that stayed black at night (30 December)
+
+85 outer doors looked at natively at Standard, 19:00, from 3.6 m. Pictures, before on the left: [black_doors.jpg](img/giveaways/black_doors.jpg).
+
+- Law, street doors: a dark board ran behind both pairs, part of neither. Now one for each pair (`src/b_law.cpp`, one line).
+- Law, East Campus, Milstein, Lewisohn, Kent's west door: painted panes in leaves which the plan called clear (.60 and more), so they were never taken away. The plans say .59 now.
+- CEPSR, north door: three painted offices stood across the hall. The porch has the lobby of the south one (`src/b_cepsr.cpp`).
+- Pulitzer, two front doors: no glass in the leaves, a painted lobby behind them that is black at night. A sheet of glass in each leaf (`leafPanes()` in `src/inside.cpp`), so the true hall is seen.
+- Left: Fairchild's side panes and the lights over its lower door go black when the rooms come ([lit_sets_fairchild.jpg](img/giveaways/lit_sets_fairchild.jpg), left with rooms, right without). They are lit sets beside our rooms.
