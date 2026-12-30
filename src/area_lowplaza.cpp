@@ -11,7 +11,7 @@
 #include <array>
 namespace {
 const Mat G = M_JURA, V = M_VERDIGRIS;                                  // fine grey-pink granite: no speckle to be seen from a step away
-const Tint WT{250, 235, 231}, CT{250, 236, 231}, VT{190, 242, 212};
+const Tint WT{250, 239, 226}, CT{250, 240, 227}, VT{190, 242, 212};
 float h1(int a, int b = 0) { return hash2(a * 7 + 3, b * 13 + 5) % 1000 / 999.f; }
 }  // namespace
 Tint stoneTint(vec3 albedo);      // stonework.cpp
@@ -380,7 +380,7 @@ void build(World& w) {
       b.tint = {}; b.frame({0, 0, 0}); }
     // the lawns lie open since the plaza was laid anew in the summer of 2026: no stakes, no cords, no bins by the fountains (owner's photographs of 25 September, 3 and 23 November and 10 December 2026)
     { int id = w.proto("trash_campus"); if (id >= 0) for (vec2 q : {vec2{-9.72f, -129.84f}, {-10.02f, -129.02f}, {-10.62f, -128.42f}, {-51.0f, -89.75f}, {-50.25f, -89.75f}, {-49.5f, -89.75f}}) w.put(id, {q.x, q.y, w.groundZ(q.x, q.y)}, q.x); }      // round the lamp at the corner of the south lawn (tour 158) and by the pier at the foot of Dodge (48, 194); none stand on College Walk's brick (86, 184, 188, 194, 196)
-    if (int id = w.proto("bike_post"); id >= 0) for (int s = 0; s < 2; s++) for (int k = 0; k < 5; k++) { float x = (s ? 44.7f : -47.8f) + .86f * k, y = s ? -83.4f : -83.0f; w.put(id, {x, y, w.groundZ(x, y)}, PI / 2); }
+    if (int id = w.proto("bike_post"); id >= 0) for (int k = 0; k < 5; k++) { float x = 44.7f + .86f * k, y = -83.4f; w.put(id, {x, y, w.groundZ(x, y)}, PI / 2); }      // the five at the west side are gone since the plaza was laid anew (23 November 2026)
     // the steps down to South Lawn: a rail half a metre from the pier at either end (seconds 498 to 504 and 1910)
     for (float x : {-22.7f, 20.9f}) { std::vector<vec3> t, f; const float zt = w.groundZ(x, -119.9f), zb = w.groundZ(x, -123.9f); auto Z = [&](float y) { return std::min(zt, mixf(zb, zt, (y + 123.75f) / 2.95f)) + .90f; }; t = {{x, -120.70f, zt + .90f}, {x, -121.30f, zt + .90f}, {x, -123.72f, Z(-123.72f)}, {x, -123.80f, Z(-123.80f) - .005f}}; for (float y : {-120.76f, -121.69f, -122.61f, -123.52f}) f.push_back({x, y, w.groundZ(x, y) - .03f}); brass(w, t, f); }
     // College Walk steps: three brass rails, posts on the lower slab, on every second tread and on the landing, the rail curling over a hand before the lowest post (aerial of 2024; owner's film, 526 and 532)

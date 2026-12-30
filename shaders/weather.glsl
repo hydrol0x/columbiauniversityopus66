@@ -99,6 +99,7 @@ void weather(int mat, bool brick, bool pale, vec3 gN, float dist, float hz, floa
     float e = min(min(gEd.x, gEd.y), min(gEd.z, gEd.w)); if (e < .04 && near > 0.) rub = W.edge * near * smoothstep(.022, .004, e + .025 * n1) * smoothstep(3.2, 1.6, hz);
 #endif
     if (IS(GRANITEM) || IS(PALEGR) || IS(PINKGRAN)) r *= .35;      // dense stone: few runs
+    if (IS(E_JURA) && abs(vP.x) < 56. && abs(vP.y + 68.) < 23. && vP.z < 47.9) { r *= .25; s *= .30; }      // the terrace walls round Low Plaza: grey clouds at the joints, no black runs (photograph of 23 November 2026)
     s = min(s * W.soot, 1.); r = min(r * W.run, 1.) * (1. - rub * .7) * (clean ? .45 : 1.); g = min(g * W.wash, 1.) * (1. - .6 * s);
     vec3 film = clean ? vec3(.70, .70, .68) : vec3(.66, .73, .55), streak = clean ? vec3(.53, .52, .51) : vec3(.50, .52, .45);      // Butler is stained grey, not green (sept 240, 272)
     alb *= W.gain * mix(vec3(1.), vec3(.30, .285, .255), s * .85) * mix(vec3(1.), mix(IS(PINKGRAN) ? vec3(.56, .50, .47) : streak, clean ? streak : vec3(.55, .48, .39), smoothstep(.40, .64, a.r + .5 * n2)), r * .85) * mix(vec3(1.), film, g * .8) * mix(vec3(1.), vec3(.965, .815, .715), h) * mix(vec3(1.), vec3(.33, .36, .21), min(moss, 1.) * (pale ? .85 : .45)) * (1. + vec3(.17, .16, .14) * rub); rough = min(1., rough + .08 * (s + r + g));

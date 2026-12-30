@@ -14,15 +14,15 @@ static Kind kKinds[] = {      // gbuffer.frag knows by the number of the row whi
     {"none", 0, 0, 0, 0, 0, 1, 900, 901, 900, 901, FRESH, OLIVE, OLIVE, OLIVE, {1, 1, 1}, 0, 1, 0, 1},
     {"plane", 0, 0, 0, 0, 110, 136, 250, 318, 292, 326, LIME, {.62f, .57f, .22f}, {.71f, .66f, .43f}, {.65f, .57f, .40f}, {1, 1, 1}, 0, 0, 0, .7f},      // olive and nearly closed on 25 September (beside Low: red as much as green, 80 per cent of the sky covered); tan and thin on 17 November 2026 (green to red .8, blue half), never orange
     {"late plane", 0, 0, 0, 0, 105, 134, 220, 346, 314, 366, LIME, {.62f, .60f, .27f}, {.70f, .57f, .27f}, {.60f, .46f, .28f}, {1, 1, 1}, 0, 0, 0, .9f},      // the old plane between Lewisohn, Mathematics and Earl still hangs full of green and yellow on 4 December
-    {"elm", 0, 0, 0, 0, 100, 126, 275, 309, 295, 325, LIME, {.67f, .65f, .22f}, {.86f, .83f, .21f}, {.80f, .75f, .21f}, {1, 1, 1}, 0, 1, 0, .9f},      // lemon, not bronze: three photographs of 3 Nov 2026
+    {"elm", 0, 0, 0, 0, 100, 126, 275, 309, 295, 325, LIME, {.67f, .65f, .22f}, {.71f, .655f, .37f}, {.66f, .60f, .36f}, {1, 1, 1}, 0, 1, 0, .9f}, /* a dusty gold on 28 October */      // lemon, not bronze: three photographs of 3 Nov 2026
     {"zelkova", 0, 0, 0, 0, 99, 126, 280, 305, 302, 326, LIME, {.72f, .60f, .25f}, {.76f, .46f, .20f}, {.62f, .33f, .20f}, {1, 1, 1}, 0, 1, 0, .9f},
     {"locust", 0, 0, 0, 0, 115, 136, 279, 300, 298, 317, LIME, {.70f, .64f, .22f}, {.93f, .75f, .17f}, {.88f, .67f, .18f}, {1, 1, 1}, 0, 2, 0, .7f},
     {"pin oak", 0, 0, 0, 0, 110, 134, 292, 322, 318, 344, LIME, {.63f, .52f, .24f}, {.62f, .32f, .18f}, {.66f, .40f, .22f}, {1, 1, 1}, 0, 1, 0, .8f},
     {"red oak", 0, 0, 0, 0, 112, 134, 290, 316, 314, 338, LIME, {.62f, .48f, .23f}, {.62f, .26f, .15f}, {.55f, .30f, .17f}, {1, 1, 1}, 0, 1, 0, .8f},
     {"linden", 0, 0, 0, 0, 105, 126, 279, 308, 299, 320, LIME, {.69f, .62f, .22f}, {.89f, .71f, .18f}, {.80f, .59f, .20f}, {1, 1, 1}, 0, 1, 0, .8f},
     {"red maple", 0, 0, 0, 0, 104, 126, 281, 310, 304, 325, {.66f, .52f, .27f}, {.72f, .48f, .27f}, {.84f, .42f, .31f}, {.68f, .30f, .25f}, {1, 1, 1}, 0, 0, 0, 1},
-    {"october maple", 0, 0, 0, 0, 106, 128, 296, 323, 330, 339 /* those before Lerner are full on 23 November and bare on 10 December 2026 */, {.66f, .52f, .27f}, {.38f, .16f, .15f} /* a dark maroon on 3 November 2026 */, {.93f, .27f, .22f}, {.86f, .30f, .25f}, {1, 1, 1}, 0, 0, 0, 1},
-    {"late oak", 0, 0, 0, 0, 114, 136, 308, 334, 326, 350, LIME, {.46f, .42f, .22f}, {.66f, .36f, .21f}, {.58f, .33f, .21f}, {1, 1, 1}, 0, 1, 0, 1},
+    {"october maple", 0, 0, 0, 0, 106, 128, 288, 316, 332, 339 /* those before Lerner are red on 9 November, full on 23 November and bare on 10 December 2026 */, {.66f, .52f, .27f}, {.38f, .16f, .15f} /* a dark maroon on 3 November 2026 */, {.98f, .365f, .315f}, {.93f, .395f, .35f}, {1, 1, 1}, 0, 0, 0, 1},
+    {"late oak", 0, 0, 0, 0, 114, 136, 308, 334, 326, 350, LIME, {.46f, .42f, .22f}, {.60f, .395f, .30f}, {.53f, .35f, .285f} /* chestnut, not orange: the great oak on 23 November 2026 */, {1, 1, 1}, 0, 1, 0, 1},
     {"late elm", 0, 0, 0, 0, 100, 124, 300, 322, 292, 330, LIME, {.41f, .41f, .26f}, {.46f, .41f, .27f}, {.43f, .37f, .26f}, {1, 1, 1}, 0, 1, 0, .9f},
     {"norway maple", 0, 0, 0, 0, 102, 122, 289, 309, 306, 326, LIME, {.66f, .62f, .23f}, {.88f, .70f, .18f}, {.84f, .58f, .18f}, {1, 1, 1}, 0, 0, 0, .9f},
     {"japanese maple", 0, 0, 0, 0, 84, 106, 296, 322, 336, 347, {.285f, .178f, .183f}, {.44f, .18f, .19f}, {.56f, .17f, .21f}, {.64f, .21f, .22f}, {1, 1, 1}, 0, 0, 0, .7f},
@@ -34,7 +34,7 @@ static Kind kKinds[] = {      // gbuffer.frag knows by the number of the row whi
     {"crab-apple", 98, 104, 113, 122, 102, 126, 285, 308, 301, 325, FRESH, {.74f, .62f, .24f}, {.80f, .50f, .20f}, {.66f, .36f, .20f}, {1, .84f, .93f}, 1, 1, .66f, 1, .60f},
     {"magnolia", 88, 95, 102, 111, 104, 128, 294, 314, 308, 326, FRESH, {.70f, .64f, .25f}, {.72f, .55f, .22f}, {.55f, .38f, .20f}, {1, 1, 1}, 3, 1, .75f, .9f},
     {"dogwood", 108, 116, 130, 142, 107, 130, 246, 306, 299, 321, FRESH, {.62f, .50f, .42f}, {.50f, .20f, .17f}, {.42f, .19f, .17f}, {1, 1, 1}, 4, 1, .55f, 1, .75f},
-    {"purple plum", 90, 95, 101, 109, 98, 118, 300, 326, 316, 336, {.58f, .28f, .24f}, {.36f, .26f, .23f}, {.36f, .24f, .20f}, {.40f, .24f, .20f}, {1, .97f, .98f}, 1, 1, .7f, .8f, .8f},      // the pair before Butler: dark purple brown in July 2021 and still on 3 November 2026
+    {"purple plum", 90, 95, 101, 109, 98, 118, 300, 326, 316, 336, {.58f, .28f, .24f}, {.31f, .215f, .225f}, {.31f, .205f, .215f}, {.35f, .215f, .215f}, {1, .97f, .98f}, 1, 1, .7f, .8f, .8f},      // the pair before Butler: dark purple brown in July 2021 and still on 3 November 2026
     {"copper beech", 0, 0, 0, 0, 112, 132, 300, 320, 316, 338, {.60f, .30f, .24f}, {.54f, .30f, .20f}, {.66f, .38f, .20f}, {.58f, .30f, .18f}, {1, 1, 1}, 0, 1, 0, .8f},
     {"late hornbeam", 0, 0, 0, 0, 104, 124, 298, 340, 330, 392, LIME, {.54f, .47f, .22f}, {.57f, .42f, .20f}, {.51f, .38f, .20f}, {1, 1, 1}, 0, 1, 0, .8f},      // the two columns before Low are olive and brown on 17 November
     {"hornbeam", 0, 0, 0, 0, 104, 124, 287, 310, 312, 342, LIME, {.74f, .58f, .23f}, {.80f, .50f, .18f}, {.70f, .42f, .20f}, {1, 1, 1}, 0, 1, 0, .9f},
