@@ -127,7 +127,7 @@ def later(size):  # letters, birds and dogs, the map (key M)
     for f in sorted(os.listdir(f'{R}/assets/birds')):
         if f.endswith(('.jpg', '.png')): yield f'assets/birds/{f}', lambda f=f: (*picture(f'{R}/assets/birds/{f}', 4096 if f == 'wings.png' else 512, 74)[:3], OPEN if f.endswith('_h.jpg') else ONCE)      # _h: the plumages of one bird share a mask (render.cpp: loadLayers) and read it one after the other; those that came too late glittered all over
     for f in ('print.bin', 'art.txt'): yield f'assets/type/{f}', lambda f=f: deflate(f'{R}/assets/type/{f}', ONCE)
-    for f in ['print.png'] + sorted(f for f in os.listdir(f'{R}/assets/type') if f.startswith('art') and f.endswith('.png')): yield f'assets/type/{f}', lambda f=f: exact(f'{R}/assets/type/{f}', 4096)
+    for f in ['print.png'] + sorted(f for f in os.listdir(f'{R}/assets/type') if f.startswith(('art', 'pages')) and f.endswith('.png')): yield f'assets/type/{f}', lambda f=f: exact(f'{R}/assets/type/{f}', 4096)
 # Heads for passers-by (src/face.cpp, headsBit): for each tier which, in the order in which they come, and how wide their pictures are: colour, own folds, pores, eyes and lashes, strands. The corners of the finest version only for a strong card;
 # hair without its finest and without single hairs. The order of the triangles is the same for all and lies in heads.idx. All files of one head in one part
 HEADS = {0: ('samira tobin jiwon kwame rosa', 512, 256, 512, 256, 512), 1: ('samira tobin jiwon kwame rosa hugo ife greta wei ravi clara ama felix nadia', 512, 256, 1024, 512, 1024), 2: ('samira tobin jiwon kwame rosa hugo ife greta wei ravi clara ama felix nadia arjun sofia', 1024, 512, 2048, 1024, 2048)}

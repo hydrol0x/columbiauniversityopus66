@@ -1,4 +1,4 @@
-// The black tubs round the sunken court and on the terrace between International Affairs and East Campus, as the film of September 2026 has them (848 to 856, 886 to 912, 942 to 954).
+// The black tubs round the sunken court and on the terrace between International Affairs and East Campus, as the autumn film (2024 or before) has them (848 to 856, 886 to 912, 942 to 954).
 // On the open terrace they stand in rows nine metres apart; places from the feet of the tubs, good to about .3 m. Used by area_revsoncourt.cpp (the tubs, the bare twigs) and flora_plaza.cpp (what grows there in the warm half).
 #pragma once
 struct RevsonTub { float x, y, deg; bool purple; float h, r; bool ivy; };      // deg: turn of the long side from the x axis; h, r: height and half width of what grows in it

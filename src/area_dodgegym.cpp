@@ -17,7 +17,7 @@ const float LW0 = -53.28f, LW1 = -52.80f, HX = -48.96f, PX = -48.68f;           
 const float YP = 118.72f, YD = 119.55f, OX0 = -52.95f, OX1 = -49.20f, ZS = 46.32f;      // portal: its face, the door plane, the opening
 const V2 TOPW{{99.36f, 47.38f}, {99.80f, 47.38f}, {102.05f, 45.80f}, {102.55f, 45.82f}, {103.45f, 46.00f}, {106.0f, 44.46f}}, TOPE{{98.45f, 47.40f}, {99.45f, 47.40f}, {102.15f, 45.75f}, {102.75f, 45.77f}, {103.55f, 45.88f}, {106.45f, 44.34f}, {YP, 44.42f}},
     TOPH{{98.45f, 47.40f}, {100.f, 47.41f}, {104.f, 47.61f}, {110.f, 47.82f}, {116.f, 47.99f}, {YP, 48.05f}};
-const Tint WHITE{182, 187, 181}, GREY{214, 208, 194}, BZ{124, 100, 60}, FRAME{88, 78, 66}, BLK{20, 21, 24};
+const Tint WHITE{182, 187, 181}, GREY{214, 208, 194}, BZ{62, 54, 46}, FRAME{186, 192, 196}, BLK{20, 21, 24};
 Tint mix3(Tint a, Tint b, float t) { auto f = [&](uint8_t x, uint8_t y) { return uint8_t(mixf(float(x), float(y), t)); }; return {f(a.r, b.r), f(a.g, b.g), f(a.b, b.b)}; }
 Tint mul(Tint t, float k) { auto f = [&](uint8_t c) { return uint8_t(clampf(c * k, 0, 255)); }; return {f(t.r), f(t.g), f(t.b)}; }
 float h2(int x, int y) { uint32_t q = uint32_t(x) * 374761393u + uint32_t(y) * 668265263u; q = (q ^ (q >> 13)) * 1274126177u; return float((q ^ (q >> 16)) & 0xffff) / 65535.f; }
@@ -199,9 +199,8 @@ void portal(World& w) {
     { Rng g(474); for (int k = 0; k < 76; k++) { const float x = g.range(-52.7f, -49.4f), z0 = g.f() < .62f ? 47.47f : 47.70f, l = g.range(.05f, z0 < 47.5f ? .24f : .10f), h = g.range(.003f, .009f); quadW(w, {x - h * .4f, YP - .0025f, z0 - l}, {x + h * .4f, YP - .0025f, z0 - l}, {x + h, YP - .0025f, z0}, {x - h, YP - .0025f, z0}, C, g.f() < .5f ? Tint{146, 138, 126} : Tint{164, 165, 160}); } }
     signProto(w, "dg_name", {24, 80, 420}, [](MeshBuilder& b, int l) { for (int e = 0; e < 2; e++) { Type t; t.face = T_ROMAN; t.cap = .172f; t.ink = {92, 86, 77}; t.lod = l; t.m = M_PAINT; t.cut = INCISED; t.depth = .010f; t.fit = e ? 3.03f : 3.20f; type(b, ahead(0, -.002f, e ? 0 : .238f), e ? "PHYSICAL FITNESS CENTER" : "MARCELLUS HARTLEY DODGE", t); } b.tint = {}; });
     w.put("dg_name", {-51.06f, YP, 47.475f}, 0);
-    // long display under the name: a black tray, a dark maroon screen in three parts
-    { const float x0 = -52.82f, x1 = -49.37f, z0 = 46.48f, z1 = 47.22f, y0 = YP - .13f, f = .045f; boxW(w, {x0, y0, z0}, {x1, YP, z0 + f}, M_SASH, BLK, 8); boxW(w, {x0, y0, z1 - f}, {x1, YP, z1}, M_SASH, BLK, 8); boxW(w, {x0, y0, z0 + f}, {x0 + f, YP, z1 - f}, M_SASH, BLK, 8 | 16 | 32); boxW(w, {x1 - f, y0, z0 + f}, {x1, YP, z1 - f}, M_SASH, BLK, 8 | 16 | 32); quadW(w, {x0 + f, y0 + .018f, z0 + f}, {x1 - f, y0 + .018f, z0 + f}, {x1 - f, y0 + .018f, z1 - f}, {x0 + f, y0 + .018f, z1 - f}, M_SASH, {52, 27, 32});
-      for (int k = 1; k < 3; k++) { const float x = mixf(x0, x1, k / 3.f); quadW(w, {x - .002f, y0 + .0165f, z0 + f}, {x + .002f, y0 + .0165f, z0 + f}, {x + .002f, y0 + .0165f, z1 - f}, {x - .002f, y0 + .0165f, z1 - f}, M_PAINT, {14, 10, 12}); } quadW(w, {x1 - .30f, y0 - .001f, z0 + .016f}, {x1 - .10f, y0 - .001f, z0 + .016f}, {x1 - .10f, y0 - .001f, z0 + .028f}, {x1 - .30f, y0 - .001f, z0 + .028f}, M_PAINT, {190, 190, 190}); }
+    // the long display that hung under the name in 2021 is gone: bare wall, one small grey box with a lamp (photograph of 6 November 2026)
+    boxW(w, {-52.50f, YP - .055f, 46.44f}, {-52.29f, YP, 46.55f}, M_SASH, {118, 120, 120}, 8); boxW(w, {-52.485f, YP - .058f, 46.452f}, {-52.305f, YP - .055f, 46.50f}, M_SASH, {196, 198, 196}, 8);
 }
 // surfaces of the rooms behind the glass carry their own light (gbuffer.frag: no ambient occlusion, lamp light and daylight in the vertex)
 struct Room {
@@ -217,7 +216,7 @@ void pane(World& w, vec3 a, vec3 b, float z0, float z1, bool under = true) { w.g
 void colQuad(World& w, vec2 a, vec2 b, float z0, float z1) { const vec3 p{a.x, a.y, z0}, q{b.x, b.y, z0}, r{b.x, b.y, z1}, s{a.x, a.y, z1}; for (vec3 v : {p, q, r, p, r, s}) w.colTri.push_back(v); }
 // a black door leaf, drawn from its hinge along +x; wide rails, glass above and below the middle rail
 void leaf(World& w, vec2 hinge, float yaw, float W) {
-    md::Spec d; d.name = "dg_leaf"; d.leaves = 1; d.hand = -1; d.w = W; d.h = 2.40f; d.frame = 0; d.stile = .115f; d.tint = {27, 28, 29}; d.glass = {214, 217, 220}; d.ware = md::LEVER; d.kick = .21f; d.hz = 1.05f; d.twin = true; d.saddle = false; d.rows = {{.26f, .86f, dk::HOLE}, {.98f, 2.27f, dk::HOLE}}; const vec2 u{std::cos(yaw), std::sin(yaw)}; const float T = d.thick / 2;
+    md::Spec d; d.name = "dg_leaf"; d.leaves = 1; d.hand = -1; d.w = W; d.h = 2.40f; d.frame = 0; d.stile = .115f; d.tint = {188, 194, 198}; d.glass = {214, 217, 220}; d.ware = md::LEVER; d.kick = .21f; d.hz = 1.05f; d.twin = true; d.saddle = false; d.rows = {{.26f, .86f, dk::HOLE}, {.98f, 2.27f, dk::HOLE}}; const vec2 u{std::cos(yaw), std::sin(yaw)}; const float T = d.thick / 2;
     md::put(w, d, {hinge.x + u.x * W / 2 + u.y * T, hinge.y + u.y * W / 2 - u.x * T, ZF}, yaw); colQuad(w, hinge, hinge + u * W, ZF, ZF + d.h);
 }
 void doors(World& w) {

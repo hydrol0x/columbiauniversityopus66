@@ -58,8 +58,9 @@ vec3 roomPicture(vec3 o, vec3 d, vec3 S, float pic, vec3 tint, vec3 lamp, float 
     lamp *= min(1., 2.7 * eyeKeeps());      // after dark, near a lit window on a dark wall, the eye gets used to the window too (Renderer::eyeOnRooms)
     return pt * (lit * (1. - shine) * lamp * (lv.x * .0195) + B.rgb * info.z * day * INTERIOR * (lv.y * .036) * dayTint()) + A * shine * lamp * (.50 * mix(lv.x, 1., .4));
 }
+float gByHour = 0.;      // 1 after roomOf: a room of a house one can walk into. After dark the hour alone says whether it burns, as it does in the true room (src/burning.inl)
 // The room of a window that src/rooms.cpp has given one: its number stands in the instance. False if the pane does not lie in the wall the room belongs to.
 bool roomOf(float id, vec3 N0, vec3 wp, out vec3 o, out vec3 S, out float pic, out vec3 tint, out vec3 lamp, out float day) {
     int k = int(id + .5); ivec2 at = ivec2((k % ROOMPER) * 3, ROOMPICS + 1 + k / ROOMPER); vec4 a = texelFetch(uMat, at, 0), b = texelFetch(uMat, at + ivec2(1, 0), 0), c = texelFetch(uMat, at + ivec2(2, 0), 0);
-    o = vec3(dot(wp.xy, b.zw) - a.x, 0., wp.z - a.z); S = vec3(a.y, b.y, a.w); pic = b.x; tint = c.rgb; day = c.a; lamp = texelFetch(uMat, ivec2(k % ROOMW, uRoomRow + k / ROOMW), 0).rgb; return dot(N0.xy, vec2(b.w, -b.z)) > .9;
+    o = vec3(dot(wp.xy, b.zw) - a.x, 0., wp.z - a.z); S = vec3(a.y, b.y, a.w); pic = b.x; tint = c.rgb; day = c.a; vec4 l = texelFetch(uMat, ivec2(k % ROOMW, uRoomRow + k / ROOMW), 0); lamp = l.rgb; gByHour = step(1.5, l.a); return dot(N0.xy, vec2(b.w, -b.z)) > .9;
 }

@@ -27,6 +27,7 @@ def gsmooth(a, s):
         for j, w in enumerate(k): d = j - r; lo, hi = max(0, d), min(len(b), len(b) + d); o[lo - d:hi - d] += w * b[lo:hi] if hi > lo else 0
         a = np.moveaxis(o, 0, ax)
     return a
+def smooth01(x): x = np.clip(x, 0, 1); return x * x * (3 - 2 * x)
 def redist(f, h, r=7):
     """the volume with honest distances within r samples of the surface (blends only write near themselves)"""
     d = np.where(f < 0, 0, np.minimum(np.maximum(f, 0), 1e3)).astype(np.float32)
@@ -623,13 +624,8 @@ TH = dict(pel=(-.03, .165, 1.00), che=(-.035, .000, 1.375), nec=(-.02, -.150, 1.
 def thinker_volume(h=.0085):
     from figurelib import torso, limb, leg, arm, foot, hand, head, SOFT
     G = Vol((-.66, -.86, -.02), (.66, .98, 1.94), h); SOFT[0] = .50; J = {k: V(*v) for k, v in TH.items()}; pel, che, nec, shL, shR, hipL, hipR, knL, knR, anL, anR, elR, wrR, elL, wrL = [J[k] for k in ("pel", "che", "nec", "shL", "shR", "hipL", "hipR", "knL", "knR", "anL", "anR", "elR", "wrR", "elL", "wrL")]
-    # rock: flat seat, steep back that flares into a wide foot, a cloth thrown over it, ledge under the feet
-    G.box((-.02, .20, .42), (.27, .23, .43), .07, .05, R=rot((0, 0, 1), -6) @ rot((1, 0, 0), 7)); G.box((.0, .36, .30), (.29, .20, .34), .08, .08, R=rot((1, 0, 0), 16)); G.ell((.02, .02, .02), (.40, .44, .11), .08); G.ell((.02, .32, .03), (.40, .36, .16), .10); G.box((.03, -.08, .10), (.19, .22, .12), .06, .08); G.ell((-.19, -.27, .05), (.16, .20, .10), .06); G.ell((.07, -.20, .13), (.14, .16, .07), .05)
-    rs = np.random.RandomState(11)
-    for i in range(15): a = rs.uniform(-.15, 1.15) * PI; e = rs.uniform(-.15, .35); d = unit(V(math.cos(a), math.sin(a), e)); c = V(0, .24, rs.uniform(.15, .65)); r = rs.uniform(.30, .36) + .10 * max(0, .45 - c[2]); G.box(c + d * (r + .30), (.30, .5, .5), 0, .035, R=frame(V(0, 0, 1), d), cut=True)          # hewn faces
-    G.f = redist(G.f, G.h); G.rough(.010, 6, 3, hi=(.66, .98, .92), lo=(-.66, -.86, 0)); G.f = redist(G.f, G.h); press(G, lambda P: (P[:, 2] < .92) * (.014 * (1 - 2.2 * np.abs(2 * fbm(P, (7, 7, 5), 2, 41) - 1)) + .008 * (1 - 2.2 * np.abs(2 * fbm(P, (19, 19, 14), 2, 43) - 1))), .05); G.f = redist(G.f, G.h); G.box((0, 0, -.06), (2, 2, .06), 0, .004, cut=True)
     # trunk: massive, sunk forward and turned to his left thigh, the back one great arch
-    torso(G, pel, che, nec, shL, shR, hipL, hipR, (.12, -.80, -.60), 1.35); G.tube([(-.07, .255, .97), (-.075, .285, 1.14), (-.07, .215, 1.36), (-.050, .085, 1.51), (-.030, -.03, 1.595), (-.020, -.14, 1.650), (-.010, -.26, 1.730), (-.008, -.33, 1.765)], [.140, .130, .134, .134, .128, .116, .108, .095], .10, flat=((1, -.45, 0), 1.25), sp=3); G.ell((-.03, .06, 1.17), (.185, .150, .17), .08); G.ell((-.15, .06, 1.11), (.10, .13, .13), .06)
+    torso(G, pel, che, nec, shL, shR, hipL, hipR, (.12, -.80, -.60), 1.35); G.tube([(-.07, .255, .97), (-.075, .285, 1.14), (-.07, .215, 1.36), (-.050, .085, 1.51), (-.030, -.03, 1.595), (-.020, -.14, 1.650), (-.010, -.26, 1.705), (-.008, -.36, 1.715)], [.140, .130, .134, .134, .128, .116, .100, .080], .10, flat=((1, -.45, 0), 1.25), sp=3); G.ell((-.03, .06, 1.17), (.185, .150, .17), .08); G.ell((-.15, .06, 1.11), (.10, .13, .13), .06)
     lat = unit(V(.92, -.36, .08))
     for s, sh in ((1, shL), (-1, shR)):
         o = lambda a, y, z: V(-.060, y - .045, z) + lat * (s * a)
@@ -648,35 +644,69 @@ def thinker_volume(h=.0085):
     G.f = redist(G.f, G.h); arm(G, shR, elR, wrR, 1.45, inner=(.55, -.55, .6)); arm(G, shL, elL, wrL, 1.38, inner=(-.3, -.6, .6))
     for sh, el, wr in ((shR, elR, wrR), (shL, elL, wrL)):
         d = unit(el - sh); u = unit(wr - el); n = unit(np.cross(d, u)); G.tube([el, lerp(el, wr, .30), lerp(el, wr, .65), wr], [.054, .066, .055, .044], .03); G.ell(el - u * .030 + d * .015, (.036, .036, .040), .02); G.tube([el + n * .035 - d * .05, el + u * .08 + n * .038, el + u * .20 + n * .016], [.030, .038, .018], .018, sp=3); G.tube([el - n * .030, el + u * .10 - n * .036, el + u * .22 - n * .014], [.030, .034, .016], .018, sp=3)
-    G.f = redist(G.f, G.h); G.f = G.f + (gsmooth(np.clip(G.f, -.1, .1), .007 / G.h) - G.f) * (np.abs(G.f) < .06); G.f = redist(G.f, G.h); G.rough(.0016, 11, 3); press(G, lambda P: (fbm(P, 21, 2, 47) - .5) * .009, .03); G.f = redist(G.f, G.h)          # Rodin's skin is never smooth: thumbed lumps all over
+    G.f = redist(G.f, G.h); G.f = G.f + (gsmooth(np.clip(G.f, -.1, .1), .007 / G.h) - G.f) * (np.abs(G.f) < .06); G.f = redist(G.f, G.h)
+    for s_, k_, m_ in ((.045, .70, .014), (.020, .70, .007)): f = np.clip(G.f, -.12, .12); G.f = np.where(np.abs(G.f) < .06, G.f + np.clip((f - gsmooth(f, s_ / G.h)) * k_, -m_, m_), G.f); G.f = redist(G.f, G.h)          # the modelling deepened: ribs, blades and sinews stand out as in the film, hollows lie deeper
+    B_ = [(shL, elL), (elL, wrL), (shR, elR), (elR, wrR), (hipL, knL), (knL, anL), (hipR, knR), (knR, anR), (V(.05, .33, 1.00), V(.16, .06, 1.50)), (V(-.10, .33, 1.00), V(-.22, .02, 1.45)), (V(.10, .05, 1.02), V(.17, -.10, 1.36)), (V(-.16, .05, 1.02), V(-.22, -.14, 1.32))]          # sinews and strings of muscle run along the limbs and fan out over the back
+    def strung(P):
+        D = np.stack([np.linalg.norm(P - a - np.clip(((P - a) @ (b - a)) / ((b - a) @ (b - a)), 0, 1)[:, None] * (b - a), axis=1) for a, b in B_], 1); w = np.exp(-(D - D.min(1, keepdims=True)) / .025); d = w @ A([unit(b - a) for a, b in B_]); d /= np.linalg.norm(d, axis=1)[:, None] + 1e-6
+        s1 = streaks(P + .02 * np.stack([vnoise(P, 7, 91), vnoise(P, 7, 92), vnoise(P, 7, 93)], 1), d, 14, .085, 5); s2 = streaks(P, d, 34, .050, 8); return (.027 * (smooth01(s1) - .5) + .009 * (s2 - .5)) * smooth01((P[:, 2] - .30) / .2)
+    press(G, strung, .035); G.f = redist(G.f, G.h)
+    G.rough(.0016, 11, 3); press(G, lambda P: (fbm(P, 21, 2, 47) - .5) * .009, .03); G.f = redist(G.f, G.h)          # Rodin's skin is never smooth: thumbed lumps all over
     SOFT[0] = 1.; G.tube([(-.02, -.04, 1.60), (-.015, -.17, 1.655), (-.010, -.26, 1.70)], [.130, .118, .108], .06, sp=3); [G.tube([(-.02 + s * .15, -.03, 1.60), (-.015 + s * .088, -.14, 1.650), (-.010 + s * .080, -.25, 1.70)], [.045, .052, .045], .035, sp=3) for s in (1, -1)]                                       # bull neck
     return G, (nec, wrR, wrL)
+# the rock under him, carved from its outline in six views round the statue (February film, 1036 to 1062 s): height, middle and the way out in 24 directions in mm; origin the middle of the block's top, he faces -y
+TROCK = [(0, -24, 104, [532,516,512,544,552,516,496,516,548,516,512,492,504,512,524,524,532,548,524,540,540,488,472,496]),
+         (0.05, -25, 110, [532,512,508,536,544,508,492,508,540,508,508,488,500,512,524,520,528,532,512,524,540,488,476,496]),
+         (0.1, -25, 112, [512,500,492,524,524,504,488,508,504,476,480,484,496,508,520,516,516,504,488,500,532,484,468,488]),
+         (0.16, 22, 165, [440,408,404,416,420,400,408,452,460,432,436,476,496,436,376,352,352,376,440,480,500,452,440,444]),
+         (0.23, 49, 203, [352,324,316,324,332,336,344,376,436,412,412,448,416,324,280,264,264,288,340,436,472,428,416,396]),
+         (0.31, 59, 244, [288,268,264,272,284,288,292,320,384,384,384,416,336,264,228,216,220,236,280,368,416,412,384,340]),
+         (0.4, 71, 267, [252,232,228,228,236,248,256,280,336,368,372,380,264,212,188,180,184,204,244,332,384,384,352,292]),
+         (0.5, 60, 252, [216,200,200,212,228,232,240,264,316,360,360,332,228,184,164,156,160,180,216,304,372,376,332,252]),
+         (0.6, 54, 218, [236,220,220,232,256,256,256,280,336,364,368,340,244,200,180,176,184,204,252,360,392,356,324,276]),
+         (0.68, 41, 198, [260,240,240,256,272,276,280,308,364,360,360,368,272,224,200,196,204,228,280,396,392,356,320,296]),
+         (0.74, 27, 178, [276,252,248,248,268,296,304,332,376,356,356,356,284,236,212,208,216,244,300,416,388,352,320,296]),
+         (0.78, 3, 162, [236,228,236,244,264,292,308,348,352,332,336,336,276,228,208,200,208,236,292,400,396,352,304,260]),
+         (0.81, -76, 171, [160,160,168,188,232,256,284,296,264,248,248,224,204,188,176,172,180,204,248,336,316,256,204,176]),
+         (0.83, -105, 181, [136,132,140,160,204,232,264,256,224,212,196,168,156,156,160,164,172,192,236,304,252,204,172,148])]
+def thinker_stone(h=.0085):
+    """nearly plumb block with a flat, tilted top, folds at its foot that run out over the plinth"""
+    G = Vol((-.64, -.64, -.03), (.64, .72, .92), h); n = G.f.shape; x, y, z = (G.lo[a] + G.h * np.arange(n[a]) for a in range(3)); zz = A([r[0] for r in TROCK]); cx = np.interp(z, zz, [r[1] / 1000 for r in TROCK]); cy = np.interp(z, zz, [r[2] / 1000 for r in TROCK]); RR = A([r[3] for r in TROCK], float) / 1000; RR = np.concatenate([RR, RR[:, :1]], 1)
+    for k in range(n[2]):
+        X, Y = np.meshgrid(x - cx[k], y - cy[k], indexing="ij"); a = (np.arctan2(Y, X) / (PI / 12)) % 24; i = np.minimum(a.astype(int), 23); t = a - i; row = A([np.interp(z[k], zz, RR[:, j]) for j in range(25)]); r = row[i] * (1 - t) + row[i + 1] * t; G.f[:, :, k] = np.maximum.reduce([(np.hypot(X, Y) - r) * .86, np.full(X.shape, z[k] - .845), np.abs(X + cx[k]) - .515, np.abs(Y + cy[k]) - .525])
+    G.f = redist(G.f, G.h)
+    G.tube([(.115, -.06, .20), (.03, -.22, .125), (-.055, -.37, .055)], [.095, .10, .085], .05); G.tube([(-.27, -.12, .19), (-.27, -.25, .10), (-.25, -.385, .025)], [.09, .095, .08], .05); G.ell((-.12, -.26, .02), (.30, .22, .10), .05)          # the clay he sets his feet on; under snow in the film
+    G.f = redist(G.f, G.h); G.box((-.075, -.06, .36), (.135, .165, .37), .07, .06)          # it reaches forward to his calves (1040, 1054)
+    G.f = redist(G.f, G.h); G.f = gsmooth(G.f, .012 / G.h); G.f = redist(G.f, G.h); G.rough(.006, 6, 3); G.f = redist(G.f, G.h); G.box((0, 0, -.06), (2, 2, .06), 0, .004, cut=True); return G
 def thinker_hands(h=.0048):
     from figurelib import hand
-    wrR, wrL = V(*TH["wrR"]), V(*TH["wrL"]); M1 = Vol(wrR - .27, wrR + .27, h); hand(M1, wrR, (-.30, -.20, .93), (-.52, .84, .05), .300, (.95, 1.0, 1.05, 1.1), .02, (.25, .6), -1, wrist=.115, fat=1.48); M2 = Vol(wrL - .28, wrL + .28, h); hand(M2, wrL, (-.62, -.40, -.68), (-.28, .62, -.45), .305, (.25, .32, .38, .48), .06, (.3, .25), 1, wrist=.115, fat=1.18); return M1, M2
+    wrR, wrL = V(*TH["wrR"]), V(*TH["wrL"]); M1 = Vol(wrR - .27, wrR + .27, h); hand(M1, wrR + V(0, .012, .022), (.02, .90, -.40), (-.10, -.40, -.90), .345, (.62, .70, .80, .90), .02, (.15, .5), -1, wrist=.118, fat=1.40)          # bent sharply at the wrist: his mouth rests on the back of it, the fingers hang towards the breast (1054, 1062)
+    M2 = Vol(wrL - .28, wrL + .28, h); hand(M2, wrL, (-.62, -.40, -.68), (-.28, .62, -.45), .305, (.25, .32, .38, .48), .06, (.3, .25), 1, wrist=.115, fat=1.18); return M1, M2
 def thinker_head(h=.0040):
     from figurelib import head
-    hd = V(-.005, -.432, 1.503); Rh = rot((0, 0, 1), 7) @ rot((0, 1, 0), 3) @ rot((1, 0, 0), 36); k = .345; H = Vol(hd + V(-.24, -.40, -.15), hd + V(.24, .36, .42), h); head(H, Rh, hd, k, fem=0, age=1., eyes=1, es=.95, bl=.045, deep=.025, neck=False, jaw=1.08); H.local(Rh, hd, k)
+    hd = V(-.005, -.408, 1.444); Rh = rot((0, 0, 1), 7) @ rot((0, 1, 0), 3) @ rot((1, 0, 0), 36); k = .380; H = Vol(hd + V(-.27, -.46, -.18), hd + V(.27, .42, .50), h); head(H, Rh, hd, k, fem=0, age=1., eyes=1, es=.95, bl=.045, deep=.025, neck=False, jaw=1.08); H.local(Rh, hd, k)
     for s in (1, -1): H.tube([(s * .02, -.350, .565), (s * .10, -.366, .575), (s * .19, -.314, .560), (s * .245, -.21, .52)], [.022, .034, .031, .016], .02, sp=3); H.tube([(s * .035, -.350, .635), (s * .12, -.335, .650), (s * .20, -.27, .635)], [.008, .013, .008], .02, sp=3)                          # knotted brow
-    H.ell((0, .07, .700), (.322, .402, .312), .015); H.tube([(.29, -.02, .60), (.250, -.17, .645), (.15, -.292, .680), (0, -.338, .690), (-.15, -.292, .680), (-.250, -.17, .645), (-.29, -.02, .60)], [.030, .034, .036, .036, .036, .034, .030], .020, sp=3)                                     # short hair lying on the skull like a cap, its edge low over the forehead
-    H.tube([(.29, -.02, .66), (.335, .0, .56), (.345, .06, .44), (.31, .13, .36)], [.040, .055, .055, .035], .03, sp=3); H.ell((0, .15, .58), (.312, .335, .30), .03)                                                                                       # locks over the ears
+    H.ell((0, .085, .705), (.330, .415, .322), .03); H.ell((0, .30, .50), (.285, .235, .34), .08); H.tube([(.30, -.03, .66), (.255, -.18, .70), (.15, -.300, .735), (0, -.345, .745), (-.15, -.300, .735), (-.255, -.18, .70), (-.30, -.03, .66)], .045, .03, sp=3)          # a heavy cap of tousled hair, down over the nape
     rs = np.random.RandomState(7)
-    for i in range(130):
-        a = rs.uniform(-PI, PI); e = rs.uniform(-.45, 1.45); d = V(math.sin(a) * math.cos(e), -math.cos(a) * math.cos(e), math.sin(e)); p = V(0, .07, .70) + d * V(.324, .404, .314)
-        if p[1] < -.10 and p[2] < .71 or p[1] < .10 and p[2] < .60 or p[2] < .36: continue
-        f = V(d[0] * .3, 0, 0) + (V(0, -1, .25) if p[1] < .05 else V(0, .5, -1)); f -= d * (f @ d); f = unit(f); H.tube([p - f * .070, p - d * .003, p + f * .08], [.009, .015, .006], .018, sp=3)
-    H.tube([(0, .12, .30), (0, .22, .05), (0, .34, -.15)], [.27, .30, .32], .06); H.world(); return H, hd
+    for i in range(150):
+        a = rs.uniform(-PI, PI); e = rs.uniform(-.75, 1.45); d = V(math.sin(a) * math.cos(e), -math.cos(a) * math.cos(e), math.sin(e)); p = V(0, .10, .68) + d * V(.335, .420, .330 if e > 0 else .46)
+        if p[1] < .16 and p[2] < .74 - .30 * max(0, p[1] + .10): continue
+        w = rs.normal(0, .5, 3); f = V(d[0] * .3, 0, 0) + (V(0, -1, .1) if p[1] < .0 else V(0, .4, -1)) + w; f -= d * (f @ d); f = unit(f); b = np.cross(d, f) * rs.uniform(-.05, .05); q = rs.uniform(.8, 1.3); H.tube([p - f * .095 * q - d * .012, p - f * .03 + b + d * .014, p + f * .05 * q + b + d * .012, p + f * .115 * q - d * .010], [.016 * q, .036 * q, .032 * q, .010], .012, sp=3)
+    for s in (1, -1): [H.tube([(s * x, y, z), (s * (x + .02), y - .03, z - .06), (s * (x + .01), y - .02, z - .13)], [.034, .032, .012], .015, sp=3) for x, y, z in ((.07, -.335, .74), (.165, -.285, .74), (.245, -.18, .71), (.295, -.06, .68))]          # locks over the forehead and the temples
+    H.tube([(0, .16, .32), (0, .29, .12), (0, .42, -.02)], [.235, .235, .245], .06); H.world(); return H, hd
 def thinker(shot=None):
     """heroic seated nude, 1.86 m with its rock (Musee Rodin gives 1.89 x .98 x 1.40 for the large model), on a plain granite block"""
     from figurelib import hand
     reset(); GRIDS.clear(); MARK.clear(); G, (nec, wrR, wrL) = thinker_volume(.0075); H, hd = thinker_head(); a = mark("BRONZE", 1, painted(lambda P, N, A: thinker_colour(P, N, A) * V(.58, .66, .66))); o = [[], [], []]
     M1, M2 = thinker_hands()
-    for g, n, q, w in ((G, "body", [27000, 7000, 1500], None), (H, "head", [6500, 1500, 300], lambda p: .2 + .4 * (p[:, 1] < hd[1] + .10)), (M1, "hr", [2600, 600, 120], None), (M2, "hl", [2600, 600, 120], None)):
+    K = mark("BRONZE", 2, painted(lambda P, N, A: np.zeros((len(P), 3)) + V(0, .5, .5))); Q = thinker_stone(.0080)          # its paint is the sign by which thinker_rock.py knows the rock
+    [o[i].append(m) for i, m in enumerate(Q.mesh("rock", K, [9000, 2600, 700]))]
+    for g, n, q, w in ((G, "body", [46000, 7500, 1400], None), (H, "head", [6500, 1500, 300], lambda p: .2 + .4 * (p[:, 1] < hd[1] + .10)), (M1, "hr", [2600, 600, 120], None), (M2, "hl", [2600, 600, 120], None)):
         g.rough(.0016, 40, 5); g.f = redist(g.f, g.h); [o[i].append(m) for i, m in enumerate(g.mesh(n, a, q, weight=w) if w else g.mesh(n, a, q))]
     import mathutils; [m.data.transform(mathutils.Matrix.Translation((0, 0, THZ))) for l in o for m in l]; GRIDS.append(H); GRIDS.append(G)
     for g in GRIDS: g.lo = g.lo + V(0, 0, THZ)
     st = mat("GRANITE", (160, 158, 144))                # coarse pale grey granite, stained; darker than the wall behind it in the film (928 s)
-    for i in range(3): b = Build(); b.mat(st).rect([(.215, -.55), (.215, -.040), (.205, -.030), (.115, .012), (.115, .042), (.100, .050), (.100, .080), (.080, .090), (.066, .112), (.040, .132), (.030, .150), (.026, .30), (.004, 1.297), (-.001, 1.300), (-.001, 1.304), (.003, 1.307), (.001, 1.378), (-.011, 1.39)][:: 1 if i < 2 else 17], .47, .67, (0, .06, 0)); o[i].append(b.obj("block", 40))
+    for i in range(3): b = Build(); b.mat(st).rect([(.215, -.55), (.215, -.040), (.205, -.030), (.115, .012), (.115, .042), (.100, .050), (.100, .080), (.080, .090), (.066, .112), (.040, .132), (.030, .150), (.026, .30), (.004, 1.297), (-.001, 1.300), (-.001, 1.304), (.003, 1.307), (.001, 1.378), (-.011, 1.39)][:: 1 if i < 2 else 17], .555, .565, (0, 0, 0)); o[i].append(b.obj("block", 40))
     ship2("thinker", o, (18, 55, 220), collide=True, stone=.3); return o[0]
 # ---- Hamilton (W. O. Partridge, 1908) and Jefferson (the same, 1914): the figures come from statues.py, here they get their weathering ----------------
 def weathered(dark, mid, high, brown, k=1.):
@@ -690,17 +720,35 @@ def stained(P, N, A):
     n = fbm(P, 2.6, 4, 2); v = fbm(P, (9, 9, .8), 3, 5); up = N[:, 2]; c = mix(rgb(255, 236, 212), rgb(240, 220, 198), (n - .36) * 3); cap = np.clip((P[:, 2] - 1.38) / .03, 0, 1); c = mix(c, rgb(196, 212, 200), cap * np.clip(.25 + (v - .4) * 3, 0, .8)); c = mix(c, rgb(190, 206, 192), (1 - cap) * np.clip((v - .60) * 5, 0, .5) * (P[:, 2] < 1.3)); c = mix(c, rgb(206, 178, 150), np.clip((fbm(P, 3.7, 3, 8) - .55) * 4, 0, .5) * (P[:, 2] > 1.19) * (P[:, 2] < 1.33)); s = fbm(P, (15, 15, 1.1), 3, 12); z = P[:, 2]
     c = mix(c, rgb(150, 132, 114), np.clip((s - .54) * 4., 0, .34) * np.clip((z - .35) / .6, 0, 1) * (1 - cap) * (1 - np.abs(up))); c = mix(c, rgb(128, 112, 96), np.clip((1.20 - A) * 1.0 - .55, 0, .30) * (1 - cap)); c = mix(c, rgb(120, 104, 88), np.clip((fbm(P, 11, 3, 5) - .60) * 4, 0, .30) * (1 - cap)); c = mix(c, rgb(112, 100, 86), np.clip(up, 0, 1) * (1 - cap) * .4)      # soot under the cap and in the mouldings, brown runs down the die, dirt on every ledge (tour 1374)
     return mix(c, rgb(146, 130, 112), np.clip((.26 - z) * 3 + (n - .5) * 1.4, 0, .55))
-def gentleman_(who, colour):
-    import statues as st, sculptlib
-    reset(); GRIDS.clear(); MARK.clear(); reg = []
-    class Kept(sculptlib.Grid):
-        def __init__(s, *a, **q): super().__init__(*a, **q); reg.append(s)
-    st.Grid = Kept; S = st.statue_on_block(who); P0 = reg[0].nets(2)[0]; o = [o for o in S.l[0] if o.name.startswith("coat")][0]; dz = min(v.co.z for v in o.data.vertices) - P0[:, 2].min(); print("figure lifted", round(float(dz), 3))
-    for g in reg: g.world(); g.f = redist(g.f, g.h); g.lo = g.lo + V(0, 0, dz); GRIDS.append(g)
-    MARK[(246, 240, 230)] = lambda P, N, A: stained(P, N, A)
-    MARK[st.BLACKENED if who == "jefferson" else st.DARK] = colour; ship2(who, S.l, (26, 80, 1e9), stone=.5); return S.l[0]
-def jefferson(shot=None): return gentleman_("jefferson", painted(weathered((32, 33, 34), (43, 46, 48), (76, 90, 94), (42, 33, 29), .8)))
-def hamilton(shot=None): return gentleman_("hamilton", painted(weathered((31, 32, 32), (41, 43, 44), (72, 80, 80), (28, 26, 24), .8)))
+def modelled(P, N, seed=0):
+    """what thumb and tool left in the clay: flat dabs and short strokes, never quite smooth"""
+    return .0042 * (np.abs(2 * fbm(P, (13, 13, 9), 2, 3 + seed) - 1) - .22) + .0030 * (np.abs(2 * fbm(P + V(.3, .1, .5) * P[:, 2:3], (34, 34, 22), 2, 9 + seed) - 1) - .22)
+def pulled(P, who='jefferson'):
+    """folds where the cloth is drawn: fine slanting ones on the thighs, strongest below the seat and round the knee, long upright ones in the greatcoat, rings of them in the crook of the sleeves"""
+    ridge = lambda q, sd: 1 - np.abs(2 * fbm(q, (1, 1, 1), 2, sd) - 1); up = lambda r, a: np.clip((r - a) / (1 - a), 0, 1) ** 1.4; x, y, z = P.T
+    if who == 'hamilton':
+        arm = np.clip((np.abs(x) - .275) / .03, 0, 1) * np.interp(z, [1.25, 1.33, 1.93, 2.02], [0, 1, .8, 0]); q = np.stack([x * 5, y * 6, (z - np.abs(x) * .6) * 20], 1); a = arm * .014 * (up(ridge(q, 41), .66) - .1); q = np.stack([x * 4, y * 4, (z + .15 * x) * 15], 1); f = np.clip((-y - .10) / .05, 0, 1) * (1 - arm)
+        q = np.stack([x * 3, y * 3, (z + .25 * x) * 9], 1); a = a + f * np.interp(z, [.86, .95, 1.9, 2.05], [0, 1, .8, 0]) * .0075 * up(ridge(q, 52), .60); q = np.stack([x * 6, y * 6, (z + .5 * np.abs(x)) * 17], 1); return a + .006 * np.interp(z, [.66, .72, .82, .95], [0, .9, .9, 0]) * up(ridge(q, 21), .74)
+    s = np.where(x < .06, 1., -1.); q = np.stack([x * 6, y * 6, (z + s * .75 * x + .35 * y) * 17], 1); a = .0070 * np.interp(z, [.66, .72, .82, .95, 1.15, 1.34, 1.42], [0, .9, .9, .20, .30, .9, 0]) * (x < .30) * up(ridge(q, 21), .74)
+    w = np.clip((x - .29) / .03, 0, 1) * np.interp(z, [.36, .46, 1.60, 1.72], [.3, 1, 1, 0]); q = np.stack([(x + .10 * z) * 10, y * 10, z * 1.3], 1); a = a + w * (.006 * (up(ridge(q, 33), .60) - .16) + .003 * up(ridge(q * (2.3, 2.3, 3.), 35), .70))
+    c = np.exp(-((z - 1.60) / .11) ** 2) * (y < 0) * np.clip((.30 - np.abs(x - .09)) / .05, 0, 1); q = np.stack([x * 6 + 2, y * 6, (z - .30 * np.abs(x - .08)) * 20], 1); a = a + c * .011 * up(ridge(q, 51), .72)
+    w = np.where(x < 0, np.clip((-.165 - x) / .03, 0, 1), np.clip((x - .335) / .03, 0, 1)) * np.interp(z, [1.60, 1.68, 1.95, 2.02], [0, 1, .7, 0]); t = np.where(x < 0, z - .5 * y, z - .5 * y); q = np.stack([x * 5, y * 6, t * 21 + 4 * x], 1); return a + w * .014 * (up(ridge(q, 41), .66) - .1)
+def gent2(who, fig, colour, base, sc=1., turn=0.):
+    """a new figure on the block and stone of statues.py"""
+    import statues as st, mathutils
+    reset(); GRIDS.clear(); MARK.clear(); parts = []; fig(parts); Q = np.asarray(rot((0, 0, 1), turn)); a = mark("BRONZE", 1, painted(lambda P, N, A: colour(P @ Q, N @ Q, A))); o = [[], [], []]          # the figure is coloured in the frame it was made in
+    for g, n, q, w, *part in parts:
+        if os.environ.get('ONLY') and n not in os.environ['ONLY'].split(','): continue
+        part = part[0] if part else None
+        if n in ("coat", "head"): g.f = redist(g.f, g.h); press(g, (lambda P: modelled(P, None) + pulled(P, who)) if n == "coat" else (lambda P: .25 * modelled(P * 1.6, None, 4)), .04); g.f = redist(g.f, g.h)
+        g.rough(.0012, 46, 5); [o[i].append(m) for i, m in enumerate(g.coarse(n, a, q[1], part) if q[0] == 'coarse' else g.mesh(n, a, list(q), weight=w, part=part))]; g.lo = g.lo * sc + V(0, 0, base); g.h *= sc; g.f = g.f * np.float32(sc); GRIDS.append(g)
+    [m.data.transform(mathutils.Matrix.Translation((0, 0, base)) @ mathutils.Matrix.Rotation(math.radians(turn), 4, 'Z') @ mathutils.Matrix.Scale(sc, 4)) for l in o for m in l]
+    S = st.Set(); S.l = [[], [], []]; g = mat("LIMESTONE", (246, 240, 230)); MARK[(246, 240, 230)] = lambda P, N, A: stained(P, N, A); br = mark("BRONZE", 1, painted(colour)); S.poly(st.block([(.02, 0), (.02, .035), (.005, .04), (.005, .07), (-.01, .075), (-.01, .105)], .40, .40, br)); S.up(1.50); st.pier(S, g, who.upper())
+    [o[i].extend(l) for i, l in enumerate(S.l)]; ship2(who, o, (20, 60, 1e9), stone=.5); return o[0]
+def jefferson(shot=None):
+    import gents2; return gent2("jefferson", gents2.jefferson2, weathered((21, 20, 20), (29, 27, 26), (50, 49, 47), (26, 21, 18), .55), 1.603)
+def hamilton(shot=None):
+    import gents2; return gent2("hamilton", gents2.hamilton2, weathered((24, 24, 22), (33, 33, 30), (56, 58, 52), (28, 23, 19), .55), 1.603, .865, 20)
 # ---- George Grey Barnard, The Great God Pan (1899), on the lawn west of Low ------------------------------------------------------------------------
 PZ = .82                                           # top of the bronze plinth above the gravel; the knee stands 1.96 m high in the lidar and in the picture
 def pan_volume(h=.009):

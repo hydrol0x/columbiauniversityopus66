@@ -67,6 +67,27 @@ void dining(World& w) {
     }
     addKit(w, "jj_dining", k, 3, 45, 160, 1200);
 }
+// the same towards the green (feb21 1434 to 1442, sept 320): no bars in the round head, a frame in three steps, and close behind the outer glass an inner sash leaded in curved lozenges.
+// The lead lies just before the glass, which is a closed surface; thin ribbons, near by only
+void green(World& w) {
+    const int id = w.proto("jj_dining"); if (id < 0 || w.proto("jj_green") >= 0) return; Kt k[3]; const Mat F = M_SASH; const Pt A{-1, 0}, B{1, 0}, C{-1, 0}, D{1, 0}; const float R = .975f, H = 4.055f;
+    for (int l = 0; l < 3; l++) {
+        Kt& q = k[l]; const bool e = l < 2; const int S = l == 0 ? 24 : l == 1 ? 14 : 8; auto bar = [&](Pt x0, Pt x1, Pt z0, Pt z1, float y0, float y1, bool ends) { if (e) q.bx(x0, x1, z0, z1, y0, y1, F, ends); else q.fc(x0, x1, z0, z1, y0, F); };
+        const float W[3] = {.045f, .080f, .115f}, Y[3] = {-.085f, -.050f, -.015f}; const uint8_t G[3] = {255, 236, 246};
+        for (int s = 0; s < (e ? 3 : 1); s++) { const float a = s ? W[s - 1] : 0, b = e ? W[s] : W[2]; q.tint = {G[s], G[s], G[s]}; bar({-1, a}, {-1, b}, C, D, Y[s], .08f, false); bar({1, -b}, {1, -a}, C, D, Y[s], .08f, false); }
+        q.tint = {}; bar({0, -.034f}, {0, .034f}, C, {1, -.20f}, -.060f, .08f, false); q.tint = {238, 238, 238}; bar({0, -.058f}, {0, -.034f}, C, {1, -.20f}, -.030f, .08f, false); bar({0, .034f}, {0, .058f}, C, {1, -.20f}, -.030f, .08f, false);
+        q.tint = {}; bar({-1, .045f}, {1, -.045f}, {1, -.20f}, {1, -.075f}, -.075f, .08f, true); q.tint = {232, 232, 232}; bar({-1, .08f}, {1, -.08f}, {1, -.075f}, {1, -.02f}, -.045f, .08f, true); bar({-1, .08f}, {1, -.08f}, {1, -.245f}, {1, -.20f}, -.045f, .08f, true);
+        for (int s = 0; s < 2; s++) { const Pt a = s ? Pt{0, .058f} : Pt{-1, .115f}, b = s ? Pt{1, -.115f} : Pt{0, -.058f}; q.tint = {248, 248, 248}; bar(a, b, C, {-1, .13f}, -.02f, .05f, true); bar(a, b, {-1, .93f}, {-1, .985f}, -.03f, .05f, true); }
+        q.spring(0); for (int s = 0; s < (e ? 3 : 1); s++) { q.tint = {G[s], G[s], G[s]}; q.ring(1, e ? -W[s] : -W[2], s ? -W[s - 1] : 0, Y[s], .08f, F, S, e); } q.tint = {};
+        if (l == 0) {      // lead: neighbours swing against each other, so that long and short lozenges take turns
+            q.tint = {150, 148, 140}; const float P = .098f, HT = .250f, w2 = .0042f, y = .013f; const vec3 n{0, -1, 0}; const int m = 8;
+            auto line = [&](float x, float sg, float z0, float z1, bool head) { const int N = std::max(2, int((z1 - z0) / HT * m + .5f)); uint32_t a0 = 0, b0 = 0; for (int i = 0; i <= N; i++) { const float z = mixf(z0, z1, i / float(N)), g = x + sg * .41f * P * std::cos(2 * PI * z / HT), sl = -sg * .41f * P * 2 * PI / HT * std::sin(2 * PI * z / HT), h = w2 * std::sqrt(1 + sl * sl); const Pt Z = head ? Pt{1, z} : Pt{-1, z}; const float cy = head ? -1.f : 0.f; const uint32_t a = q.kv({0, g - h}, y, Z, n, F, cy), b = q.kv({0, g + h}, y, Z, n, F, cy); if (i) q.q4(a0, b0, b, a); a0 = a; b0 = b; } };
+            for (int t = -10; t < 10; t++) { const float x = (t + .5f) * P, sg = t & 1 ? 1.f : -1.f; if (std::fabs(x) + .45f * P < R - .11f && std::fabs(x) - .45f * P > .055f) { line(x, sg, .13f, .93f, false); line(x, sg, .985f, H - .245f, false); } const float ri = R - .115f, top = ri * ri - x * x; if (top > .01f) line(x, sg, -.02f, std::sqrt(top), true); }
+            q.tint = {}; }
+        const size_t g0 = q.v.size(); q.inst = false; q.fc(A, B, C, {1, -.2f}, .02f, M_GLASS); q.fc(A, B, {1, -.2f}, D, .02f, M_GLASS); q.spring(g0); q.lunette(.02f, M_GLASS, S); q.inst = true;
+    }
+    addKit(w, "jj_green", k, 3, 34, 95, 1200);
+}
 // one storey of a pier: nine courses with open joints
 void pier(World& w) {
     Kt k[3]; const Pt A{-1, 0}, B{1, 0}; const int n = 9; const float d = .075f, g = .007f;
@@ -119,9 +140,9 @@ void tower(World& w, const Side& s, float z0, bool mezz) {
 }
 void plinth(World& w, const Face& f, float x0, float x1) { const size_t v0 = w.st.v.size(); bar(w, f, x0, x1, -.08f, ZB, 40.28f, L, TD, 8 | 16); ashlar(w.st, v0, .66f, 40.28f); bar(w, f, x0, x1, -.16f, 40.28f, 40.40f, L, TD); bar(w, f, x0, x1, -.11f, 40.40f, 40.54f, L, T, 8 | 32); }      // street sides: smooth plinth with a moulded cap under the sills
 // limestone base with round-headed windows; x-ranges of blank wall are simply left without centres
-struct Base { std::vector<float> arches; float z0 = ZB, z1 = ZL, aw = 1.95f, sill = 40.22f, top = 45.25f; int panels = 0; bool street = false; Tint fr = FRM; };
+struct Base { std::vector<float> arches; float z0 = ZB, z1 = ZL, aw = 1.95f, sill = 40.22f, top = 45.25f; int panels = 0; bool street = false; Tint fr = FRM; const char* win = "jj_dining"; };
 void base(World& w, Face f, const Base& q) {
-    f.o.z = q.z0; FacadeSpec S; S.sash = q.fr; S.seedBase = 77; S.centers = q.arches; std::vector<std::pair<float, Row>> lv; lv.push_back({40.12f, R(L, q.street ? TD : T)}); lv.push_back({45.45f, R(L, T, "jj_dining", q.aw, q.top - q.sill, q.sill, nullptr, true, .36f)}); lv.push_back({q.z1, R(L, T)}); S.rows = levels(q.z0, lv); facade(w, f, S); if (q.street) plinth(w, f, 0, f.len);
+    f.o.z = q.z0; FacadeSpec S; S.sash = q.fr; S.seedBase = 77; S.centers = q.arches; std::vector<std::pair<float, Row>> lv; lv.push_back({40.12f, R(L, q.street ? TD : T)}); lv.push_back({45.45f, R(L, T, q.win, q.aw, q.top - q.sill, q.sill, nullptr, true, .36f)}); lv.push_back({q.z1, R(L, T)}); S.rows = levels(q.z0, lv); facade(w, f, S); if (q.street) plinth(w, f, 0, f.len);
 }
 const std::vector<Prof> MOULD{{0, 0}, {.05f, 0}, {.07f, .07f}, {.12f, .10f}, {.20f, .13f}, {.34f, .15f}, {.36f, .17f}, {.36f, .30f}, {.31f, .34f}, {.06f, .40f}, {0, .41f}}, LEDGE{{0, -.10f}, {.05f, -.08f}, {.09f, -.02f}, {.16f, 0}, {.17f, .02f}, {.17f, .12f}, {.02f, .19f}, {0, .20f}};
 void ring(World& w, const std::vector<vec2>& p, bool closed, const std::vector<Prof>& pr, float z, Mat m, Tint t) { MeshBuilder& b = w.st; b.frame({0, 0, 0}); b.tint = t; b.sweep(p, closed, pr, z, m); b.tint = {}; }
@@ -154,6 +175,7 @@ void doorUnit(World& w, const char* nm, float hw, float lf, float h) {
 void protos2(World& w) {
     if (w.proto("jj_door3") >= 0) return; doorUnit(w, "jj_door3", 1.325f, .80f, 3.28f);
     {   Kt k[2]; for (int l = 0; l < 2; l++) { Kt& q = k[l]; q.inst = false; q.tint = {}; q.fc({-1, 0}, {1, 0}, {-1, 0}, {1, 0}, 0, M_GLASS); q.spring(0); q.lunette(0, M_GLASS, l ? 10 : 20); } addKit(w, "jj_fanglass", k, 2, 60, 900, 0); }
+    {   Kt k[1]; k[0].inst = false; k[0].tint = {}; k[0].fc({-1, 0}, {1, 0}, {-1, 0}, {1, 0}, 0, M_GLASS); addKit(w, "jj_pane", k, 1, 900, 0, 0); }
     {   MeshBuilder m[3]; for (int l = 0; l < 3; l++) { MeshBuilder& b = m[l]; b.tint = {}; std::vector<vec2> pr{{.13f, .07f}, {.10f, .10f}, {.085f, .16f}, {.15f, .32f}, {.155f, .40f}, {.13f, .52f}, {.085f, .74f}, {.08f, .80f}, {.12f, .86f}, {.12f, .90f}}; if (l == 1) pr = {{.12f, .07f}, {.085f, .16f}, {.155f, .36f}, {.08f, .80f}, {.12f, .92f}}; if (l == 2) pr = {{.10f, .0f}, {.155f, .36f}, {.08f, .80f}, {.10f, 1}}; b.lathe(pr, l == 0 ? 12 : l == 1 ? 8 : 5, {0, 0, 0}, L); if (l < 2) { b.box({-.15f, -.15f, 0}, {.15f, .15f, .07f}, L, 16); b.box({-.14f, -.14f, .90f}, {.14f, .14f, 1}, L, 32); } }
         Proto p; p.name = "jj_balus"; p.nlod = 3; p.dist[0] = 16; p.dist[1] = 45; p.dist[2] = 260; p.radius = .6f; for (int l = 0; l < 3; l++) { p.lod[l].v = m[l].v; p.lod[l].i = m[l].i; } w.addProto(std::move(p)); }
     {   MeshBuilder m; m.tint = {216, 220, 220}; for (int k = 0; k < 7; k++) m.box({(k - 3) * .075f - .025f, -.014f, -.15f}, {(k - 3) * .075f + .025f, .01f, .15f}, L, 8); Proto p; p.name = "jj_flutes"; p.nlod = 1; p.dist[0] = 180; p.radius = .4f; p.shadow = false; p.lod[0].v = m.v; p.lod[0].i = m.i; w.addProto(std::move(p)); }
@@ -279,7 +301,7 @@ void streetDoor(World& w, const Face& f, float x) {
     for (int s = -1; s <= 1; s += 2) lamp(w, f, x + s * 1.74f, 41.45f, 1.0f, 3); w.put("jj_key3", fp(f, x, 0, top - .05f), f.yaw, 0, 0, {}, .48f);
 }
 void build(World& w) {
-    Building* b = hero(w, 1083301); if (!b) return; b->hero = true; const size_t first = w.st.v.size(); protos(w); protos2(w); halls::Panes gt(w, "jj_dh");
+    Building* b = hero(w, 1083301); if (!b) return; b->hero = true; const size_t first = w.st.v.size(); protos(w); protos2(w); green(w); halls::Panes gt(w, "jj_dh");
     // tower: groups of 6, 3, 4, 3 and 6 windows between the piers on the campus side
     Side N; N.f = mk(A6, A7, ZT - .1f); const float ax = 31.07f; for (float o : {-27.45f, -25.10f, -22.76f, -20.41f, -17.97f, -15.56f, -11.21f, -8.79f, -6.36f, -3.65f, -1.18f, 1.18f, 3.65f, 6.36f, 8.79f, 11.21f, 15.56f, 17.97f, 20.41f, 22.76f, 25.10f, 27.45f}) N.c.push_back(ax + o); N.piers = {ax - 12.99f, ax - 5.0f, ax + 5.0f, ax + 12.99f}; N.balc = {ax - 21.585f, ax, ax + 21.585f}; N.ew0 = N.ew1 = 1.25f; N.dark = 6; N.rail = ax; const size_t n0 = w.st.v.size(); tower(w, N, ZT - .12f, true); for (size_t i = n0; i < w.st.v.size(); i++) if (auto& v = w.st.v[i]; v.mat == L) { v.c[0] = uint8_t(v.c[0] * .80f); v.c[1] = uint8_t(v.c[1] * .81f); v.c[2] = uint8_t(v.c[2] * .78f); }      // the north side has gone grey (1440, 1442 s)
    
@@ -289,15 +311,15 @@ void build(World& w) {
     for (int k = 0; k < 2; k++) { Side s; s.f = k ? mk(A3, A4, ZL) : mk(A1, A2, ZL); s.c = {s.f.len / 2}; tower(w, s, 46.9f, true); }
     std::vector<vec2> R0{A0, A1, A2, A3, A4, A5, A6, A7}; Path P{R0, true}; cornice(w, P, ZA, .74f, .50f, L, {196, 198, 184}, 0); cornice(w, P, ZE, .92f, .80f, L, {176, 182, 170}, CO_COPPER | CO_CREST); roof(w);
     entrance(w);
-    halls::Panes gd(w, "jj_dining"); gt.set(.10f, .45f, .05f, 3);
+    halls::Panes gd(w, "jj_dining"), gg(w, "jj_green"); gt.set(.10f, .45f, .05f, 3);
     // base: west end of the dining hall, 114th Street front, Amsterdam Avenue end
     Base q; { Face f = mk(B5, A0, ZB); for (float t : {2.02f, 5.2f, 8.88f, 12.08f, 15.28f, 18.48f, 21.68f}) q.arches.push_back(t); base(w, f, q); }
     // the front towards the green (feb21 1438 to 1446, drone1 76): five windows, the second and the third farther apart, and at the entrance block a black door with two lanterns and a small window with a cooler over it
-    { const Face g = mk(B4, B5, ZB); const float cut = B4.x - 72.90f; Face f = g; f.o = fp(g, cut, 0, ZB); f.len = g.len - cut; q.arches.clear(); for (float X : {70.71f, 67.75f, 63.75f, 60.87f, 57.87f}) q.arches.push_back(72.90f - X); base(w, f, q);
-      f = g; f.len = cut; const float xd = B4.x - 75.71f, xw = B4.x - 75.80f; FacadeSpec S; S.sash = WH; S.seedBase = 6; S.centers = {xd}; S.rows = levels(ZB, {{39.70f, R(L, T)}, {42.9f, R(L, T, "", 1.62f, 2.44f, 39.78f, nullptr, false, .24f)}, {45.45f, R(L, T, "", 1.08f, 1.48f, 43.66f, nullptr, false, .20f)}, {ZL, R(L, T)}}); S.mod = [&](const Face&, int, int, int, Row&) {}; MeshBuilder& b = w.st; const size_t v0 = b.v.size(); facade(w, f, S); ashlar(b, v0, .545f, 40.47f); b.frame({f.o.x, f.o.y, 0}, f.yaw);
+    { const Face g = mk(B4, B5, ZB); const float cut = B4.x - 72.90f; Face f = g; f.o = fp(g, cut, 0, ZB); f.len = g.len - cut; q.arches.clear(); for (float X : {70.71f, 67.75f, 63.75f, 60.87f, 57.87f}) q.arches.push_back(72.90f - X); q.win = "jj_green"; base(w, f, q); q.win = "jj_dining";
+      f = g; f.len = cut; const float xd = B4.x - 75.71f, xw = xd;      /* one above the other: feb21 1436, 1442 */ FacadeSpec S; S.sash = WH; S.seedBase = 6; S.centers = {xd}; S.rows = levels(ZB, {{39.70f, R(L, T)}, {42.9f, R(L, T, "", 1.62f, 2.44f, 39.78f, nullptr, false, .24f)}, {45.45f, R(L, T, "", 1.08f, 1.48f, 43.66f, nullptr, false, .20f)}, {ZL, R(L, T)}}); S.mod = [&](const Face&, int, int, int, Row&) {}; MeshBuilder& b = w.st; const size_t v0 = b.v.size(); facade(w, f, S); ashlar(b, v0, .545f, 40.47f); b.frame({f.o.x, f.o.y, 0}, f.yaw);
       auto bx = [&](float x0, float x1, float y0, float y1, float z0, float z1, Tint c, Mat m = M_SASH, int sk = 8) { b.tint = c; b.box({x0, y0, z0}, {x1, y1, z1}, m, sk); };
       { dk::Spec d; d.name = "jj_greendoor"; d.w = 1.50f; d.h = 2.36f; d.frame = .06f; d.fy = .055f; d.tint = {33, 32, 32}; d.steel = true; d.ware = dk::NONE; d.kick = 0; d.hz = 1.05f; dk::put(w, d, fp(f, xd, .10f, 39.78f), f.yaw); bx(xd - .012f, xd + .012f, .070f, .100f, 39.80f, 42.12f, {150, 150, 148}, M_ALU); bx(xd - .86f, xd + .86f, -.42f, .20f, 39.2f, 39.78f, {170, 166, 160}, M_GRANITE, 8 | 16); }      // two plain leaves, a bright strip where they meet
-      { const float x = xw, z0 = 43.66f, z1 = 45.14f, zm = 44.41f; bx(x - .53f, x - .46f, .08f, .19f, z0, z1, WH); bx(x + .46f, x + .53f, .08f, .19f, z0, z1, WH); bx(x - .46f, x + .46f, .08f, .19f, z1 - .07f, z1, WH); bx(x - .46f, x + .46f, .09f, .15f, zm - .025f, zm + .025f, WH); w.put("jj_fanglass", fp(f, x, .155f, (z0 + z1) / 2), f.yaw, .46f, (z1 - z0) / 2, Tint{205, 200, 190}, 1, .5349f); bx(x - .46f, x + .46f, .12f, .16f, z0, zm - .025f, {30, 31, 32}, M_PAINT); bx(x - .60f, x + .60f, -.045f, .10f, z0 - .07f, z0, T, L); airSpot(w, fp(f, x, .10f, z0 + .03f), f.yaw, .74f, .30f); }
+      { const float x = xw, z0 = 43.66f, z1 = 45.14f, zm = 44.41f; bx(x - .53f, x - .46f, .08f, .19f, z0, z1, WH); bx(x + .46f, x + .53f, .08f, .19f, z0, z1, WH); bx(x - .46f, x + .46f, .08f, .19f, z1 - .07f, z1, WH); bx(x - .46f, x + .46f, .09f, .15f, zm - .025f, zm + .025f, WH); w.put("jj_pane", fp(f, x, .155f, (z0 + z1) / 2), f.yaw, .46f, (z1 - z0) / 2, Tint{205, 200, 190}, 1, .5349f); bx(x - .46f, x + .46f, .12f, .16f, z0, zm - .025f, {30, 31, 32}, M_PAINT); bx(x - .60f, x + .60f, -.045f, .10f, z0 - .07f, z0, T, L); airSpot(w, fp(f, x, .10f, z0 + .03f), f.yaw, .74f, .30f); }
       bx(B4.x - 74.90f, B4.x - 74.72f, -.004f, .01f, 40.72f, 41.12f, {188, 184, 176}, L, 8); b.tint = {}; b.frame({0, 0, 0}); for (float X : {76.98f, 74.45f}) lamp(w, f, B4.x - X, 41.24f, .42f, 2);
       // balusters all the way, a pier over every space between two windows
       std::vector<vec2> o; for (vec2 a : {vec2{77.61f, 73.78f}, vec2{73.22f, 69.59f}, vec2{69.21f, 66.06f}, vec2{65.72f, 62.64f}, vec2{62.31f, 59.68f}, vec2{59.35f, 56.20f}}) o.push_back({B4.x - (a.x + a.y) / 2, a.x - a.y}); parapet(w, g, 0, g.len, 47.03f, 1.05f, o); }
@@ -326,7 +348,7 @@ void build(World& w) {
         dk::put(w, d, fp(f, xd, .16f, z0), f.yaw, [&](MeshBuilder& m, int l) { if (l > 1) return; m.tint = {176, 178, 180}; dk::Kit k{m, l, M_ALU, {176, 178, 180}}; k.upright(.0065f, .03f, d.h - .006f, {{-.021f, -.001f}, {-.020f, -.0102f}, {-.018f, -.0118f}, {.018f, -.0118f}, {.020f, -.0102f}, {.021f, -.001f}}); for (auto& v : m.v) if (v.mat == M_ALU) v.ex[3] = 243; m.tint = dw::tone(.5f); const size_t v0 = m.v.size(); dw::plate(m, -.125f, -.030f, d.hz - .20f, d.hz + .06f, 0, .003f, 3, 6, [](float, float) { return .5f; }); dw::screws(m, {{-.113f, d.hz - .188f}, {-.042f, d.hz - .188f}, {-.113f, d.hz + .048f}, {-.042f, d.hz + .048f}}, -.003f); dk::steelOf(m, v0); });
         bx(a - .05f, e + .05f, -.45f, .24f, ZB + 1, z0 + .0f, {170, 166, 160}, M_GRANITE, 8 | 16); }
       b.tint = {}; b.frame({0, 0, 0}); for (float x : {97.48f, 95.02f}) lamp(w, f, X0 - x, 41.72f, .42f, 2); bar(w, f, X0 - 95.0f, f.len, -.45f, ZB, 40.18f, L, TD, 8 | 16); bar(w, f, 0, xd - .80f, -.06f, ZB, 40.50f, L, TP, 8 | 16); bar(w, f, xd + .80f, f.len, -.06f, ZB, 40.50f, L, TP, 8 | 16); const std::vector<vec2> q{{fp(f, 0, 0, 0).x, fp(f, 0, 0, 0).y}, B1}; ring(w, q, false, {{0, 0}, {.03f, .01f}, {.04f, .06f}, {.08f, .09f}, {.10f, .14f}, {.17f, .17f}, {.18f, .19f}, {.18f, .25f}, {.15f, .29f}, {.03f, .31f}, {0, .32f}}, 45.92f, L, TS); ring(w, q, false, {{0, -.06f}, {.05f, -.05f}, {.09f, -.01f}, {.10f, .02f}, {.10f, .09f}, {.02f, .12f}, {-.3f, .13f}}, 46.90f, L, TS); b.frame({f.o.x, f.o.y, 0}, f.yaw); b.tint = {164, 162, 160}; b.quad({0, -.004f, 46.23f}, {f.len, -.004f, 46.23f}, {f.len, -.004f, 46.85f}, {0, -.004f, 46.85f}, L); b.tint = {}; b.frame({0, 0, 0}); parapet(w, f, 0, f.len, 47.0f, .97f, {{1.05f, 1.75f}, {3.05f, 1.75f}}); }
-    gd.set(.0f, .12f, .0f, 5); blinds(w);
+    gd.set(.0f, .12f, .0f, 5); gg.set(.0f, .12f, .0f, 5); blinds(w);
     // the openings are drawn by instanced parts, which nobody bumps into: close the whole outline for the walker
     { const vec2 o[] = {B0, B1, B2, B3, B4, B5, A0, A5}; for (int k = 0; k < 8; k++) { Face f = mk(o[k], o[(k + 1) % 8], 36); vec3 a = fp(f, 0, .05f, 36), c = fp(f, f.len, .05f, 36), u{0, 0, 11}; for (vec3 q : {a, c, c + u, a, c + u, a + u}) w.colTri.push_back(q); } }
     // flat roofs: wing and block towards the campus, light court towards 114th Street. The street side is paved in pale slabs with a border (ortho), the campus side lies in shadow there: same membrane guessed

@@ -79,7 +79,7 @@ void lowWall(World& w, float xa, float xb, bool east) {
 }
 // ---- the walk south, the cycle stand and the row before Journalism ----------------------------------------------
 void flagpole(World& w, float x, float y, float h) {      // white tapering pole standing in the hedge, a camera near its top (its flag: area_flags.cpp)
-    MeshBuilder& b = w.st; const float z = w.groundZ(x, y); b.frame({x, y, z}); b.tint = {158, 161, 166}; b.lathe({{.16f, -.05f}, {.16f, .04f}, {.12f, .10f}, {.092f, .12f}, {.088f, h * .35f}, {.05f, h - .16f}, {.065f, h - .14f}, {.03f, h - .10f}}, 16, {0, 0, 0}, M_PAINT); b.sphere({0, 0, h - .04f}, {.085f, .085f, .085f}, 12, M_PAINT); b.tint = {}; b.frame({0, 0, 0});
+    MeshBuilder& b = w.st; const float z = w.groundZ(x, y); b.frame({x, y, z}); b.tint = {158, 161, 166}; b.lathe({{.16f, -.05f}, {.16f, .04f}, {.12f, .10f}, {.092f, .12f}, {.088f, h * .35f}, {.05f, h - .19f}, {.030f, h - .188f}, {.030f, h - .168f}, {.097f, h - .167f}, {.099f, h - .16f}, {.099f, h + .028f}, {.092f, h + .038f}, {0, h + .044f}}, 18, {0, 0, 0}, M_PAINT); b.tint = {}; b.frame({0, 0, 0});
     b.tint = {214, 216, 218}; b.box({x + .06f, y - .22f, z + h - 2.05f}, {x + .20f, y - .06f, z + h - 1.93f}, M_PAINT); b.tint = {}; 
 }
 void walk(World& w) {
@@ -115,7 +115,6 @@ void beds(World& w) { middleBeds(w);
     MeshBuilder& b = w.st; auto g = [&](float x, float y) { return w.groundZ(x, y); }; Rng r(63); auto put = [&](const char* n, float x, float y, float s, Tint t) { if (w.proto(n) >= 0) w.put(n, {x, y, g(x, y) - .05f}, r.f() * 6.28f, 0, 0, t, s, r.f()); };
     // the thicket before the windows, the sacking round it and the plants behind the two balustrades: area_beds.cpp
     put("shrub_dome", -53.1f, -125.9f, 1.3f, {170, 200, 160}); put("shrub_loose", -53.9f, -124.3f, 1.5f, {190, 200, 180}); put("shrub_loose", -52.6f, -123.6f, 1.2f, {200, 205, 185});
-    { const float z = g(-52, -138.4f), h = .13f; b.frame({0, 0, 0}); b.tint = GRA; b.box({-54.95f, -138.66f, z - .2f}, {-49.30f, -138.36f, z + h}, LIM, 16); b.box({-49.60f, -138.36f, z - .2f}, {-49.30f, -129.35f, z + h}, LIM, 16 | 4); b.tint = {}; }      // its stone kerb
     b.tint = {128, 96, 84}; for (int k = 0; k < 64; k++) { const bool n = k < 42; float t = r.f(), x = n ? mixf(-54.8f, -51.4f, t) : -50.86f, y = n ? -122.09f : mixf(-125.4f, -122.5f, t), z = 41.0f, top = z + r.range(2.2f, 5.4f); vec3 p{x, y, z}; float lean = r.range(-.12f, .12f); while (p.z < top) { vec3 q = p + vec3{n ? lean + r.range(-.10f, .10f) : 0, n ? 0 : lean + r.range(-.10f, .10f), r.range(.28f, .42f)}; const float R = .010f * (1.15f - (p.z - z) / 6.f); b.cyl(p, q, R, R * .9f, 4, M_BARK_SMOOTH, false); if (r.f() < .55f) { vec3 e = p + vec3{n ? r.range(-.4f, .4f) : 0, n ? 0 : r.range(-.4f, .4f), r.range(.15f, .4f)}; b.cyl(p, e, .006f, .003f, 3, M_BARK_SMOOTH, false); } p = q; } } b.tint = {};
 }
 // The raised bed where the court's east path meets the lane north of Lerner (seconds 1972, 2010, 2012): pale walls to the path and the lane, their top level with the soil

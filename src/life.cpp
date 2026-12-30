@@ -57,10 +57,10 @@ void Lips::step(float loud, float low, float mid, float high, float dt) {
     jaw += (to - jaw) * (1 - std::exp(-dt / (to > jaw ? .025f : .060f))); round += (r - round) * (1 - std::exp(-dt / .07f)); slow += (jaw - slow) * (1 - std::exp(-dt / .4f)); if (loud <= 0 && slow < .003f) slow = 0; if (loud <= 0 && jaw < .004f) jaw = 0; if (loud <= 0 && round < .01f) round = 0;
 }
 void Lips::lift(float to, float dt) { brow += (to - brow) * (1 - std::exp(-dt / .07f)); if (to <= 0 && brow < .01f) brow = 0; }
-void lifeOn(PersonDraw& d, int who, double t, vec3 you, const Lips& lips, vec3 at, float eyes) {
+void lifeOn(PersonDraw& d, int who, double t, vec3 you, const Lips& lips, vec3 at, float eyes, bool meets) {
     for (int k : {int(MIEN_SHUT_L), int(MIEN_SHUT_R), int(MIEN_JAW), int(MIEN_ROUND)}) d.mien[k] = 0; d.gaze = {0, 0}; d.brow = 0; d.lives = false; const vec3 to = you - (d.at + vec3{0, 0, 1.63f * d.height}); const float far = length(to); if (far > 9) return;
     const float c = std::cos(d.yaw), s = std::sin(d.yaw), *m = d.now.m[PB_HEAD]; const auto seen = [&](vec3 e) { const vec3 b{c * e.x + s * e.y, -s * e.x + c * e.y, e.z}, q{m[0] * b.x + m[4] * b.y + m[8] * b.z, m[1] * b.x + m[5] * b.y + m[9] * b.z, m[2] * b.x + m[6] * b.y + m[10] * b.z}; return vec2{std::atan2(q.y, q.x), std::atan2(q.z, std::hypot(q.x, q.y))}; };      // against the head as it is turned now
-    const vec2 them = seen(to); Look l = lifeAt(who, std::fmod(t, 1e6), far > .3f && far < 5 && std::fabs(them.x) < .5f && std::fabs(them.y) < .32f, them, lips.jaw > 0);
+    const vec2 them = seen(to); Look l = lifeAt(who, std::fmod(t, 1e6), meets && far > .3f && far < 5 && std::fabs(them.x) < .5f && std::fabs(them.y) < .32f, them, lips.jaw > 0);
     if (eyes > 0) { const vec2 a = seen(at - (d.at + vec3{0, 0, 1.63f * d.height})); const int k = int(std::floor(std::fmod(t, 1e6) / .7)); const vec2 on{clampf(a.x + (hashf(who * 131 + k, 31) - .5f) * .05f, -.5f, .5f), clampf(a.y + (hashf(who * 131 + k, 32) - .5f) * .04f, -.35f, .3f)}; /* from one eye to the other and to the mouth */ l.gaze = l.gaze + (on - l.gaze) * eyes; }
     d.lives = true; d.brow = lips.brow; d.mien[MIEN_SHUT_L] = d.mien[MIEN_SHUT_R] = l.shut; d.gaze = l.gaze; d.mien[MIEN_JAW] = lips.jaw; d.mien[MIEN_ROUND] = lips.round;
 }
@@ -69,7 +69,7 @@ Lips prattle(int who, double t) {
     const float in = w * w * smoothstep(0, .12f, u) * smoothstep(0, .12f, ends - u); o.jaw = in * (.08f + .34f * size); o.round = hashf(who * 53 + k, 24) < .2f ? .7f * in : 0; return o;
 }
 void lifeFolk(std::vector<PersonDraw>& people, double t, vec3 you) {
-    for (auto& d : people) if (d.folk >= 0 && d.folk < int(gPeople.all.size())) { const Folk& f = gPeople.all[size_t(d.folk)]; const bool says = f.act == Folk::TALK && (f.pose == Folk::SPEAK || f.pose == Folk::SPEAK2) && f.fade > .5f; lifeOn(d, int(f.id & 0xffffff) + 5000, t, you, says ? prattle(int(f.id & 0xffff), t) : Lips()); }
+    for (auto& d : people) if (d.folk >= 0 && d.folk < int(gPeople.all.size())) { const Folk& f = gPeople.all[size_t(d.folk)]; const bool says = f.act == Folk::TALK && (f.pose == Folk::SPEAK || f.pose == Folk::SPEAK2) && f.fade > .5f || (f.act == Folk::SIT && f.says); Lips lips = says ? prattle(int(f.id & 0xffff), t) : Lips(); if (f.laugh > 0) { lips.jaw = std::max(lips.jaw, f.laugh * (.20f + .06f * float(std::sin(std::fmod(t, 600.) * 27 + f.id % 7)))); lips.brow = std::max(lips.brow, .5f * f.laugh); } lifeOn(d, int(f.id & 0xffffff) + 5000, t, you, lips, f.to, f.with == 2 ? .95f : 0, !f.with); if (d.lives && f.laugh > 0) { static const int S[4] = {faceShape("mouthSmileLeft"), faceShape("mouthSmileRight"), faceShape("cheekSquintLeft"), faceShape("cheekSquintRight")}; for (int k = 0; k < 4; k++) if (S[k] >= 0) d.mien[S[k]] = f.laugh * (k < 2 ? .75f : .5f); } }      // who talks to friends looks at them: their eyes found whoever came by more than half of the time, past the friend
 }
 bool looksAway(int who, double t, bool speaks) {
     const double S = speaks ? 4 : 5; const int n = int(std::floor(t / S)); for (int k = n - 1; k <= n; k++) { const float q = float(t - (k + .4 * hashf(who * 71 + k, 41)) * S); if (q >= 0 && q < (speaks ? .9f : .5f) + .7f * hashf(who * 71 + k, 42)) return true; } return false;

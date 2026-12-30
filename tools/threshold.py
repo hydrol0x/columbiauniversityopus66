@@ -23,9 +23,9 @@ from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from PIL import Image, ImageDraw
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-LIGHTS = {"sun": "at:1003-1330:fair", "grey": "at:1226-1330:overcast", "dusk": "at:1101-1745:fair", "night": "at:1205-2200:fair"}
+LIGHTS = {"sun": "at:1003-1330:fair", "grey": "at:1226-1330:overcast", "dusk": "at:1101-1745:fair", "night": "at:1205-2200:fair", "late": "at:1229-0200:fair"}
 # which door of a house (the how manieth to the outside), and metres to the side of its middle: a walker with one leaf before him
-DOOR = {"lerner": (2, 0.0)}
+DOOR = {"mudd": (2, 0.0), "lerner": (2, 0.0)}
 DEEP = {"lerner": 4.2}      # metres behind the door at most: at 4.9 its screen hangs in the way, and the walk went into it
 CAMPUS = (60, -108, 180)      # College Walk: where from, and which way
 

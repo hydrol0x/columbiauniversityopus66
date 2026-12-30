@@ -1,7 +1,7 @@
 // One lamp of the strings in the trees of College Walk: a point as wide as its glass, and never narrower than the pixels can show without flicker (src/treelamps.cpp).
 // POOL: the light that it throws on what lies within a hand's breadth of it, for trees close by.
 layout(location = 0) in vec3 aP; layout(location = 1) in vec3 aD; layout(location = 2) in float aK; uniform vec4 uAt, uTurn /* turn, seed, lumens */; uniform vec2 uThin; flat out vec4 vC; flat out vec3 vAt;
-const float REACH = .085; const vec3 LAMPCOL = vec3(1., .84, .50);      // warm white, as a telephone shows it at night
+const float REACH = .085; const vec3 LAMPCOL = vec3(1., .76, .38);      // warm white, as a telephone shows it at night
 uniform float uBend;
 #include "bent.glsl"
 void main() {

@@ -1,10 +1,13 @@
 // What stands when all the building is done, written down once by the native program (--cook DIR TIER) and read by the browser (or --cooked DIR) instead of building: see cook.h.
 // It comes in blocks of a few megabytes, each read, unpacked, handed to the graphics card and let go of before the next: so little is held at a time. tools/web_bundle.py packs them for the way.
+#include "shut.h"
 #include "cook.h"
 #include "gear.h"
 #include "bvh.h"
 #include "player.h"
 #include "render.h"
+#include "switches.h"
+#include "soles.h"
 #include "birds.h"
 #include "dogs.h"
 #include "aloft.h"
@@ -170,7 +173,7 @@ static void worldArk(Ark& a, World& w) {
     uint32_t n = uint32_t(w.protos.size()); a(n); if (!a.out) { w.protos.resize(n); w.inst.resize(n); } for (uint32_t k = 0; k < n; k++) { protoArk(a, w.protos[k]); if (!a.out) w.protoId[w.protos[k].name] = int(k); }
     // all copies in one row, so that they pack well
     std::vector<uint32_t> many; std::vector<Inst> all; if (a.out) for (auto& v : w.inst) { many.push_back(uint32_t(v.size())); all.insert(all.end(), v.begin(), v.end()); } a(many); a.copies(all); if (!a.out && many.size() == n) { size_t at = 0; for (uint32_t k = 0; k < n && at + many[k] <= all.size(); k++) { w.inst[k].assign(all.begin() + std::ptrdiff_t(at), all.begin() + std::ptrdiff_t(at + many[k])); at += many[k]; } }
-    a(w.lights, w.mirrorTree, w.stairR, w.cityRadius); groundArk(a, w); for (auto* g : {&w.terrain.nearG, &w.terrain.farG, &w.terrain.parkG, &w.terrain.parkM}) a(g->x0, g->y0, g->st, g->w, g->h, g->z);
+    shut::ark(a); a(w.lights, w.mirrorTree, w.stairR, w.cityRadius); groundArk(a, w); for (auto* g : {&w.terrain.nearG, &w.terrain.farG, &w.terrain.parkG, &w.terrain.parkM}) a(g->x0, g->y0, g->st, g->w, g->h, g->z);
     if (a.out && getenv("COOKLIST")) fprintf(stderr, "    copies, ground index %.2f MB\n", double(a.d.size()) * 1e-6);
     // trees and ground for the leaves that fall (seasons.cpp): only where they lie
     std::vector<vec4> t; std::vector<std::string> s; std::vector<uint16_t> of; if (a.out) { std::map<std::string, uint16_t> id; for (auto& q : w.trees) { auto it = id.find(q.species); if (it == id.end()) { it = id.emplace(q.species, uint16_t(s.size())).first; s.push_back(q.species); } t.push_back({q.p.x, q.p.y, q.p.z, q.dbh}); of.push_back(it->second); } }
@@ -276,9 +279,12 @@ bool cameHere([[maybe_unused]] const std::string& f) {
 void Cook::block(Ark& a, int k) {
     Renderer& R = r; a.tier = tier; a.stretch = tier < 3; a.rounded8 = !a.out && format < 5; size_t was = 0; static const bool tell = getenv("COOKLIST") != nullptr; auto say = [&](const char* s) { if (tell && a.out) fprintf(stderr, "    %-14s %8.2f MB\n", s, double(a.d.size() - was) * 1e-6), was = a.d.size(); };      // COOKLIST=1: how much each of them takes
     if (k == 0) {
-        uint32_t mark = 0x4B4F4F43, version = 11; a(mark, version, tier, big); if (!a.out) format = version; a.rounded8 = format < 5; if (mark != 0x4B4F4F43 || version != 11) { if (mark == 0x4B4F4F43) fprintf(stderr, "this world was cooked by another version of the program\n"); a.good = false; return; } if (!a.out) cut(), gPacked = tier < 3; a.stretch = tier < 3;      // from here on every program that draws the world reads packed corners (Renderer::make)
+        uint32_t mark = 0x4B4F4F43, version = 12; a(mark, version, tier, big); if (!a.out) format = version; a.rounded8 = format < 5; if (mark != 0x4B4F4F43 || version != 12) { if (mark == 0x4B4F4F43) fprintf(stderr, "this world was cooked by another version of the program\n"); a.good = false; return; } if (!a.out) cut(), gPacked = tier < 3; a.stretch = tier < 3;      // from here on every program that draws the world reads packed corners (Renderer::make)
         worldArk(a, w); say("world"); if (!a.out) R.world = &w; inside::ark(a, w); say("inside"); indoorsArk(a); say("indoors"); a(coldTrees()); roomsArk(a); say("rooms");
-        uint32_t n = uint32_t(R.pg.size()); a(n); if (!a.out) R.pg.resize(n); for (auto& g : R.pg) a(g.first, g.count, g.lo, g.hi, g.r, g.R, g.A, g.W, g.Z0, g.Z1); a(R.kindP, R.chunks, R.cells, R.parts, R.nGlass, R.nStain, R.F.grid); if (format < 6 && !a.out) { std::vector<uint32_t> none; uint32_t n4[4]; float reach; for (int s = 0; s < 2; s++) a(none, n4); a(none, reach, none, none); } else a(R.nearby); say("runs, groups");
+        uint32_t n = uint32_t(R.pg.size()); a(n); if (!a.out) R.pg.resize(n); for (auto& g : R.pg) a(g.first, g.count, g.lo, g.hi, g.r, g.R, g.A, g.W, g.Z0, g.Z1); a(R.kindP, R.hasTwigs /* told from the finished meshes, and here they come later */, R.chunks, R.cells, R.parts, R.nGlass, R.nStain, R.F.grid);
+        // What the engine tells from the finished meshes while a world is built has to stand here too, or it looks into an empty list later, at the first thing of that kind: so it is asked for at once and by name (tools/check_cooked.sh finds what is not in this row)
+        for (const auto& [what, many] : {std::pair<const char*, size_t>{"kindP", R.kindP.size()}, {"hasTwigs", R.hasTwigs.size()}, {"pg", R.pg.size()}}) if (many != w.protos.size()) { fprintf(stderr, "%s a world without a whole Renderer::%s: %zu of %zu models (Cook::block, k == 0)\n", a.out ? "cooking" : "this is", what, many, w.protos.size()); a.good = false; return; }
+        if (format < 6 && !a.out) { std::vector<uint32_t> none; uint32_t n4[4]; float reach; for (int s = 0; s < 2; s++) a(none, n4); a(none, reach, none, none); } else a(R.nearby); say("runs, groups");
         a(R.occ.h, R.occ.land); /* without what hides from outside only: seven megabytes, and the answer of sight.cpp is exact there */ if (!a.out) R.occ.hz.assign(size_t(720) * Occluder::RINGS, -1e9f); say("occluder");
         if (!a.out && slice.empty()) arrays();
         return; }
@@ -312,7 +318,7 @@ void Cook::block(Ark& a, int k) {
     if (k >= COPIES && k < COPIES + 4) { static std::vector<uint32_t> many; static std::vector<Inst> all; static size_t at = 0, j = 0; const size_t n = w.protos.size(), first = size_t(k - COPIES); if (!a.out && a.more) goto again; if (bit > 0) goto rest; many.clear(); all.clear(); if (a.out) for (size_t q = first; q < n; q += 4) { const size_t c = q < gFar.size() ? gFar[q].size() : 0; many.push_back(uint32_t(c)); if (c) all.insert(all.end(), gFar[q].begin(), gFar[q].end()); } a(many); again:; a.copies(all); if (a.more) { going = true; return; } if (a.out) return; at = j = 0; going = bit == 0; if (going) return;
         rest:; const double until = nowSeconds() + (bit < 0 ? 1e9 : .008); for (; j < many.size() && first + j * 4 < n && at + many[j] <= all.size(); at += many[j++]) { if (many[j]) { if (!R.takeIn(first + j * 4, &all[at], many[j], until)) { going = true; return; } if (R.dayShown >= 0) R.dayOf(first + j * 4); /* what the season asks of them */ if (nowSeconds() > until) { at += many[j++]; going = true; return; } } }
         std::vector<uint32_t>().swap(many); std::vector<Inst>().swap(all); return; }
-    if (k == BIRDS) { auto now = [&](int b) { return bit < 0 || bit == b; }; if (now(0)) { if (tier < 3) sprigArk(a); say("sprigs"); } if (now(1)) { birdsArk(a, w, me.col); say("birds"); } if (!a.out && R.web) { if (now(2)) birdsLoad(R); if (now(3)) dogsLoad(R), gear::load(R); if (now(4)) aloftLoad(R); } return; }
+    if (k == BIRDS) { auto now = [&](int b) { return bit < 0 || bit == b; }; if (now(0)) { if (tier < 3) sprigArk(a); say("sprigs"); } if (now(1)) { birdsArk(a, w, me.col); say("birds"); } if (!a.out && R.web) { if (now(2)) birdsLoad(R); if (now(3)) dogsLoad(R), gear::load(R), Soles::load(R); if (now(4)) aloftLoad(R); } return; }
     if (k == CHAPEL) { chapel::ark(a); return; } if (k == PEOPLE) { personArk(a); return; }
     if (size_t(k - OWN) >= slice.size()) { a.good = false; return; } const Slice& s = slice[size_t(k - OWN)]; const Big& b = big[size_t(s.big)]; const size_t z = size_t(b.size), n = size_t(s.n); std::vector<uint8_t> t; uint8_t* q;
     if (a.out && !gData[b.what].empty()) q = &gData[b.what][size_t(s.from) * z];
@@ -351,13 +357,13 @@ int Cook::rest(int k, std::string* needs, const char** words) {
     for (int j = 0, m = R.programs(-1); j < m; j++) if (step("Preparing the light", "")) R.programs(j);
     for (int j = 0; j < (gCan.shares ? NSTILL + NTHING + 1 : 0); j++) if (step("Preparing the light", "")) R.shareProgram(j);
     for (int j = 0; j < NBAND && (!R.split || R.web) && !gCan.shares; j++) if (step("Preparing the light", "")) R.stillProg(NCLASS - 1, j);
-    if (step("Preparing the light", "")) { R.turf.p = R.build("grass.vert", "grass.frag"); R.cover.p = R.build("cover.vert", "cover.frag"); if (R.web && gCan.shares) R.print.p = R.build("print.vert", "print.frag"); /* print.cpp: lettersFirst */ }
+    if (step("Preparing the light", "")) { if (sw(SW_VEIL)) R.veilMake(); R.turf.p = R.build("grass.vert", "grass.frag"); R.cover.p = R.build("cover.vert", "cover.frag"); if (R.web && gCan.shares) R.print.p = R.build("print.vert", "print.frag"); /* print.cpp: lettersFirst */ }
     alone = n;      // so far nothing has asked for the world: the text of these programs is the same before the first block of it and after it
     if (R.web && R.split && !gCan.shares && step("Preparing the light", "")) R.warmLater();      // the driver makes those for classes of materials while the pictures are unpacked
     if (!R.web && step("Setting the signs", "assets/type/*")) R.printPictures();      /* in a browser with the letters, later */
     if (step("Opening the view", "cooked/seen*")) Sight::load(R, cookedDir() + "seen.blk");      // a star: what a tier does not have is not waited for
     if (step("Opening the view", "")) { Distant::load(R, cookedDir() + "far.blk"); Plants::load(R, cookedDir() + "plants.blk"); }      // in a browser each asks for its file while one is walking already
-    if (step("Waking the people", R.web ? "" /* the heads of players come behind the door: moreBit in main.cpp */ : "assets/person/*,assets/ownhead/shared/*")) R.loadPeople(); for (int j = 0, m = R.web ? R.peoplePictures() : 0; j < m; j++) if (n++ == k) { if (words) *words = "Waking the people"; if (needs) needs->clear(); R.peoplePicture(j, needs); } /* how many there are is known once the step before is done */ if (!R.web && step("Waking the birds", "assets/birds/*,assets/dogs/*")) birdsLoad(R), dogsLoad(R), gear::load(R), aloftLoad(R); if (step("Hanging the leaves", "assets/world/sprigs.bin")) R.loadSprigs(); if (step("Laying the paving", "assets/light/open.pak,assets/world/doors.txt" /* the doors for the passers-by, who are read once the last step is done */)) { R.loadOpenMap(); std::vector<uint8_t>().swap(R.openData); R.loadAutos(!R.web); }
+    if (step("Waking the people", R.web ? "" /* the heads of players come behind the door: moreBit in main.cpp */ : "assets/person/*,assets/ownhead/shared/*")) R.loadPeople(); for (int j = 0, m = R.web ? R.peoplePictures() : 0; j < m; j++) if (n++ == k) { if (words) *words = "Waking the people"; if (needs) needs->clear(); R.peoplePicture(j, needs); } /* how many there are is known once the step before is done */ if (!R.web && step("Waking the birds", "assets/birds/*,assets/dogs/*")) birdsLoad(R), dogsLoad(R), gear::load(R), Soles::load(R), aloftLoad(R); if (step("Hanging the leaves", "assets/world/sprigs.bin")) R.loadSprigs(); if (step("Laying the paving", "assets/light/open.pak,assets/world/doors.txt" /* the doors for the passers-by, who are read once the last step is done */)) { R.loadOpenMap(); std::vector<uint8_t>().swap(R.openData); R.loadAutos(!R.web); }
     for (int j = 0, m = R.materials(-1); j < m; j++) if (n++ == k) { if (words) *words = "Weathering brick and stone"; R.materials(j, needs); }
     return n;
 }

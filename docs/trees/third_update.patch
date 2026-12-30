@@ -1,0 +1,114 @@
+From 2ecb7e64b8d045fcc241acc0374a63ed0e3f69e8 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 28 Dec 2026 17:22:04 +0000
+Subject: [PATCH] Lawns that stay grass beyond the blades; clipped evergreens
+ no longer black under a grey winter sky
+
+lawn.glsl: this one. It is main's of 28 December (7eaac4c80, side A's olive by place) with the clumps of claude/trees,
+and the olive lawns kept olive under a grey sky (red to green on the eastern South Lawn .76 before, 1.02 to 1.04 now, film 1.00 to 1.07).
+The rest from 6027af7c0 and 79ce79f81 of claude/trees. Shaders only, no new cook.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01W6xdUb8ubYVgS5F6EA8Hpn
+---
+ shaders/gbuffer.frag | 17 ++++++++++++++---
+ shaders/grass.vert   |  2 +-
+ shaders/lawn.glsl    | 19 ++++++++++++-------
+ 3 files changed, 27 insertions(+), 11 deletions(-)
+
+diff --git a/shaders/gbuffer.frag b/shaders/gbuffer.frag
+index 0508d95de..2c8effba5 100644
+--- a/shaders/gbuffer.frag
++++ b/shaders/gbuffer.frag
+@@ -221,11 +221,19 @@ void stoneAt(int mat, vec2 p, out vec2 id, out vec2 f, out vec2 b) {
+     id = vec2(k, r); f = vec2((x - e0) / (1. + e1 - e0), y - r) * 2. - 1.; b = vec2(L * (1. + e1 - e0), H) * .5;
+ }
+ // The surface of a lawn. Near by it is the lower storey between the blades (grass.vert): thatch and soil in their shade. Where the blades thin out it takes over their colour, shade and gloss.
++// Tufts stand up: seen at a flat angle each still shows, as long in depth as its height is seen, where anything painted on the ground is blurred to a smear. So this pattern is drawn out along the line of sight,
++// in cells of half a metre that keep their place, each about its own middle: it turns with whoever walks by, but does not swim. v: level direction to the eye, k: how much shorter a tuft is across than in depth,
++// F: fine and coarse tufts to a metre, a: how strong each is
++float tufts(vec2 p, vec2 v, float k, vec2 F, vec2 a) {
++    float s = 0., m = 0.; for (int i = 0; i < 2; i++) { vec2 g = p * 1.9 + .5 * float(i), c = floor(g), l = (g - c - .5) / 1.9, h = hash22(c + 37. * float(i)) * 61.; float w = (.5 - abs(l.x) * 1.9) * (.5 - abs(l.y) * 1.9) + 1e-4; w *= w; l = vec2(dot(l, vec2(-v.y, v.x)), dot(l, v) * k); s += w * dot(a, vec2(vnoise(l * F.x + h), vnoise(l * F.y + h.yx)) - .5); m += w; }
++    return s / m;
++}
+ vec3 lawnSurface(vec4 c, float hgt, float dist, vec3 V, vec3 gN, vec3 tint, inout vec3 N, inout float rough, inout float ao, inout float sunVis) {
+-    vec2 p = vP.xy, ew = lawnEdge(p); Turf T = turf(p, ew); float de = lawnFar(dist), w = uGrass.y * smoothstep(uGrass.z * .92, uGrass.z * .30, de) * (1. - T.bare), L = clamp(c.g / .098, .2, 2.4), old = c.r / max(c.g, 1e-3) - .80, look = sat(dot(V, gN));      // the scan gives each blade's brightness, and by its redness whether it is dead
+-    float px = dist / (min(uProj[1][1], 1.664) * PIXH * .5) / max(look, .06), g1 = 1. - smoothstep(.05, .30, px), g2 = 1. - smoothstep(.2, 1.2, px); float t1 = (vnoise(p * 7.3) - .5) * g1, t2 = (vnoise(p * vec2(1.9, 2.3) + 40.) - .5) * g2;
++    vec2 p = vP.xy, ew = lawnEdge(p); Turf T = turf(p, ew); float de = lawnFar(dist), w = uGrass.y * smoothstep(uGrass.z * .80, uGrass.z * .30, de) * (1. - T.bare), L = clamp(c.g / .098, .2, 2.4), old = c.r / max(c.g, 1e-3) - .80, look = sat(dot(V, gN));      // the scan gives each blade's brightness, and by its redness whether it is dead
++    float px = dist / (min(uProj[1][1], 1.664) * PIXH * .5) / max(look, .06), g1 = 1. - smoothstep(.05, .30, px), g2 = 1. - smoothstep(.2, 1.2, px); float t1 = (vnoise(p * 7.3) - .5) * g1, t2 = (vnoise(p * vec2(1.9, 2.3) + 40.) - .5) * g2, up = 0.;
++    float side = px * max(look, .06); if (w < .97 && side < .056) { const vec2 F = vec2(27., 11.); up = (1. - w) * mix(.45, 1., smoothstep(4., 14., dist)) * tufts(p, normalize(V.xy + 1e-5), look / (look + .80), F, vec2(.75, .45) * (1. - smoothstep(vec2(.30), vec2(.62), side * F))); }      // side: how wide a pixel is there, across; near by, where the blades have only just ended, no stronger than they are
+     vec3 near = mix(T.live * .80, T.straw * .62, sat(T.dry * .9 + .10 + old * 1.3)) * pow(L, .85) * 1.08;
+-    vec3 far = mix(T.live * 1.02, T.straw * .84, sat(T.dry * (.86 + .14 * look) + .25 * old * g1)) * pow(L, .45) * (1. + .34 * t1 + .30 * t2);
++    vec3 far = mix(T.live * 1.02, T.straw * .84, sat(T.dry * (.86 + .14 * look) + .25 * old * g1)) * pow(L, .45) * (1. + .28 * t1 + .22 * t2 + up);
+     float deep = w * (1. - .92 * smoothstep(1.1, 4.6, de)) * (1. - smoothstep(5., 10., de)); vec3 a = mix(far * (1. - .05 * w), near, deep); a = mix(a, SOIL * (.55 + .5 * L) * (1. + .3 * t1), T.bare * .85); a = mix(a, SOIL * .8, .7 * smoothstep(.045, .0, ew.x));
+     N = normalize(mix(N, gN, .55 * (1. - w))); rough = mix(.80, .92, w); ao *= mix(mix(.72, .95, w), .62 + .25 * T.dry, deep); sunVis *= mix(mix(.88, .56, w) * canopySun(V, gN), .34 + .35 * T.dry, deep); return a * mix(vec3(dot(tint, vec3(.3, .6, .1))), tint, .6);
+ }
+@@ -392,6 +400,9 @@ void main() {
+             alb = leafYear(alb, pic, pow(dot(pic, vec3(.35, .5, .15)), 2.2) * (mat > 26 ? 6.6 : mat == 11 ? 3.2 : mat == 14 ? 5. : 14.), mix(own, hash12(cell + 2.9), far), mix(fract(own * 7.31 + .17), hash12(cell + 6.7), far), vIC, vL, mat > 26 ? .55 : 1.);
+         }
+         if (crown) alb *= leafOwn(mix(own, hash12(cell + 4.1), far), mix(fract(own * 13.7), hash12(cell + 8.3), far), vIC.w, smoothstep(12., 45., dist)) * mix(.62, 1.06, smoothstep(.10, .85, vE.z));      // no two leaves are alike, and those inside the crown see little but other leaves
++        // Evergreens in winter stood nearly black under a grey sky, a clipped block with a quarter of the film's value on top (court between Avery and Fayerweather, 872 s). Leaves pass light on to one another, so their depth is never that dark, and the tops of the broad-leaved ones
++        // are yellow-green, three times as light as the sides. Not the clipped hedges of area_hedges.cpp (vIC.w 0), which agree with the films, nor red-leaved shrubs
++        bool broad = mat == 16 || mat == 18; if (broad || ((mat == 15 || mat == 33 || mat == 34) && vIC.w != 0.)) { float on = (1. - SEASON) * smoothstep(1.05, .80, alb.r / max(alb.g, 1e-4)), top = broad ? smoothstep(.45, .90, vE.z) * smoothstep(.30, .95, vN.z) : 0.; alb *= mix(vec3(1.), vec3(1.35, 1.15, 1.10) * mix(vec3(1.), mix(vec3(3.9, 3.7, 2.1), vec3(3.5, 3.6, 2.9), smoothstep(.0, .25, uSunDir.z)) /* by day less yellow than at dusk */, top), on); ao = mix(ao, 1., .75 * on); }
+         alb *= mat == 7 || mat > 10 ? 1. : .80 + .4 * hash11(floor(vI.z * 91.) + (mat == 3 || mat == 6 ? floor(vL.z * 2.) : 0.)); o0 = vec4(sqrt(sat3(alb)), ao); o1 = vec4(octEnc(N), mat == 5 ? .86 : gloss, 2. / 3.); 
+         if (mat == 41) { bool petal = vUV.y > .5; if (petal) alb /= 1. + 1.9 * max(alb.r, max(alb.g, alb.b)); else if (vIC.w > 1.5) {      // the inside of a bush: no lump but old wood and shade, with gaps
+                 float a = vnoise(vL.xy * 41. + vL.z * vec2(23., 37.)), b = vnoise(vL.zx * vec2(17., 90.) + vL.y * 60.), c = vnoise(vL.zy * vec2(15., 84.) + 9.); if (a * .5 + b * .25 + c * .25 > .56) discard; alb = mix(vec3(.010, .010, .006), vec3(.060, .042, .026), smoothstep(.60, .85, max(b, c))); ao *= .45; rough = .95; N = normalize(N + .9 * (vec3(a, b, c) - .5)); lets = 0.;
+diff --git a/shaders/grass.vert b/shaders/grass.vert
+index 66f3600f5..cf6f9ecf4 100644
+--- a/shaders/grass.vert
++++ b/shaders/grass.vert
+@@ -14,7 +14,7 @@ out vec3 vN; out vec3 vCol; out vec4 vM; out vec2 vS;
+ void main() {
+     gl_Position = vec4(2., 2., 2., 1.); vN = vec3(0, 0, 1); vCol = vec3(0); vM = vec4(0); vS = vec2(0); const float S = .5;
+     float sd = iT.a * 255.; vec2 h0 = hash22(vec2(sd, sd * 1.7 + 3.)), q = fract(aA.xy + h0); if (h0.x > .5) q = q.yx; vec2 o = (q - .5) * S, sl = iG * 2., root = iP.xy + o; ivec2 rc = ivec2(clamp((o / S + .5) * 8., 0., 7.)); int rb = rc.y * 8 + rc.x; if ((((rb < 32 ? iR.x : iR.y) >> uint(rb & 31)) & 1u) == 0u) return; vec3 P0 = vec3(root, iP.z + dot(sl, o)), V = uCam.xyz - P0; float d = length(V), de = lawnFar(d); V /= d;
+-    float f = stand(de), grow = clamp((f - aA.z) / max(.35 * f, 1e-5), 0., 1.); if (grow <= 0.) return; vec2 ew = lawnEdge(root); if (ew.x < .006) return; Turf T = turf(root, ew);
++    float f = stand(de) * smoothstep(uGrass.z, uGrass.z * .72, de * (.90 + .50 * vnoise(root * 1.9 + 3.))) /* they do not end on a line */, grow = clamp((f - aA.z) / max(.35 * f, 1e-5), 0., 1.); if (grow <= 0.) return; vec2 ew = lawnEdge(root); if (ew.x < .006) return; Turf T = turf(root, ew);
+     vec3 r = fract(vec3(aA.w, aB.zw) + iT.a * vec3(7.13, 11.7, 5.3)); float r4 = fract(r.x * 17. + r.y * 5.), r5 = fract(r.y * 23. + r.z * 3.); if (r4 < T.bare * 1.15) return;
+     // farther off a blade stands for many: it takes their mean colour, light and shade, or the turf speckles
+     float avg = smoothstep(1.1, 4.6, de);
+diff --git a/shaders/lawn.glsl b/shaders/lawn.glsl
+index d23c43581..b67eceac3 100644
+--- a/shaders/lawn.glsl
++++ b/shaders/lawn.glsl
+@@ -4,13 +4,14 @@ uniform vec4 uGrass;                               // x: factor on distances (sm
+ // Grass keeps a calendar of its own: green from the first days of April, long before the trees, and until the first hard frosts after the middle of December (photographs of 16 April, 23 November and 10 December).
+ #define DAY (uYear.x * 365.)
+ #define GRASSY (smoothstep(74., 100., DAY) * (1. - smoothstep(344., 358., DAY)))
+-const vec3 STRAW = vec3(.270, .226, .122), SOIL = vec3(.082, .060, .040);
++const vec3 STRAW = vec3(.238, .198, .098), SOIL = vec3(.082, .060, .040);
+ struct Turf { float dry, vig, bare; vec3 live, straw; };  // share of dead leaves, vigour (1 is ordinary), bare soil, colour of the living and of the dead leaves
+-// How far a lawn has gone into winter, from the 4K film of 27 December 2021: x olive to straw (1: College Walk, Low Plaza and the lawns before Butler, 86 to 204 s: (90,86,56) in sRGB; half: Revson,
++// How far a lawn has gone into winter, from the 4K film of 27 December 2021: x olive to straw (1: College Walk, Low Plaza and the strip in the middle before Butler, 86 to 204 s: (90,86,56) in sRGB; half: Revson,
+ // 984 to 1056 s: (83,89,52)), y still fresh (Avery court, 684 s: (98,126,58)). The upper campus lies between (420 s: (70,91,54)).
+ vec2 winter(vec2 p) {
+-    float south = smoothstep(58., 54., abs(p.x)) * smoothstep(-206., -202., p.y) * smoothstep(-40., -44., p.y), revson = smoothstep(112., 116., p.x) * smoothstep(210., 206., p.x) * smoothstep(-94., -90., p.y) * smoothstep(28., 24., p.y);
+-    float park = smoothstep(218., 230., max(abs(p.x), abs(p.y) - 130.)), avery = smoothstep(30., 34., p.x) * smoothstep(104., 100., p.x) * smoothstep(118., 122., p.y) * smoothstep(182., 178., p.y); return vec2(max(max(south, .52 * revson), .45 * park), avery) * (1. - GRASSY);
++    float hedged = mix(.66, 1., smoothstep(8., -8., p.x)) * mix(.62, 1., smoothstep(-202., -184., p.y)) * smoothstep(47., 43., abs(p.x));      // the two big lawns are as olive as the strip between them, the western one more than the eastern, both fresher towards Butler; only the small lawns beside John Jay and Hartley stay green (red to green in linear light by squares of 9 by 12 m, 60 frames of three films: west 1.0 to 1.15, east .92, before Butler .75 to .85, beside John Jay .45 to .7)
++    float south = smoothstep(58., 54., abs(p.x)) * mix(smoothstep(-206., -202., p.y), max(smoothstep(-127., -124., p.y), hedged * smoothstep(-210., -207., p.y)), smoothstep(8., 12., abs(p.x))) * smoothstep(-40., -44., p.y) * mix(1., .58, max(smoothstep(-108., -106., p.y) * smoothstep(-88., -90., p.y), smoothstep(8., 12., p.x) * smoothstep(-90., -88., p.y)))      /* greener: the northern lawns of College Walk (red to green .83 to 1.0, the southern ones 1.05 to 1.15) and those east of Low Plaza (.8 to .97, west of it 1.1) */ , revson = smoothstep(112., 116., p.x) * smoothstep(210., 206., p.x) * smoothstep(-94., -90., p.y) * smoothstep(28., 24., p.y);
++    float park = smoothstep(218., 230., max(abs(p.x), abs(p.y) - 130.)), avery = smoothstep(30., 34., p.x) * smoothstep(104., 100., p.x) * smoothstep(118., 122., p.y) * smoothstep(182., 178., p.y); avery = max(avery, .60 * smoothstep(46., 49., p.x) * smoothstep(62., 58., p.x) * smoothstep(-206., -202., p.y) * smoothstep(-124., -128., p.y)); /* the small lawn between the hedges by John Jay, fresh as well (1458: (70,103,70)) */ return vec2(max(max(south, .52 * revson), .45 * park), avery) * (1. - GRASSY);
+ }
+ // The turf does not end on a drawn line: it laps over the stone by a finger's breadth here and falls short of it there.
+ // Long stretches run nearly clean, others are worn or overgrown, and no two tufts are of a size: the noise is turned out of the walks' directions and its cells are pulled about.
+@@ -43,12 +44,16 @@ Turf turf(vec2 p, vec2 ew) {
+     t.bare = smoothstep(.56, .86, w + .40 * (d - .5) + .34 * smoothstep(.68, .84, m) * (1. - GRASSY)); t.vig = (.72 + .56 * vnoise(q * .8 + 17.)) * (1. - .45 * w) * mix(1., 1.12, smoothstep(.55, .3, m));
+     vec3 g0 = mix(vec3(.042, .080, .0190), vec3(.080, .114, .023), smoothstep(.25, .75, vnoise(q * .29 + 23.) * .65 + d * .35)); t.live = mix(g0, mix(vec3(.045, .099, .023), vec3(.080, .136, .032), d * .4 + .6 * b), GRASSY);
+     // hand-sized clumps: deep green and high where the grass is thick, pale, thin and full of straw between (the film at 172, 204 and 420 s has twice the colour of an even mat at 5 to 40 cm)
+-    float amp = uHour.w > .5 ? mix(.95, .42, smoothstep(95., 125., DAY) * (1. - smoothstep(262., 300., DAY))) : 1.4; vec2 pw = p + .16 * (vec2(vnoise(p * 4.1 + 3.), vnoise(p * 4.1 + 47.)) - .5); float lush = .5 + (smoothstep(.28, .72, c * .20 + vnoise(pw * 6.7 + 2.) * .30 + vnoise(pw * 13.1 + 13.) * .28 + vnoise(pw * 25. + 71.) * .22) - .5) * amp;      // evener in the growing season
++    float amp = uHour.w > .5 ? mix(.95, 1.25, smoothstep(236., 256., DAY) * (1. - smoothstep(284., 306., DAY))) : 1.4; vec2 pw = p + .16 * (vec2(vnoise(p * 4.1 + 3.), vnoise(p * 4.1 + 47.)) - .5); float lush = .5 + (smoothstep(.28, .72, c * .20 + vnoise(pw * 6.7 + 2.) * .30 + vnoise(pw * 13.1 + 13.) * .28 + vnoise(pw * 25. + 71.) * .22) - .5) * amp;      // most uneven after the summer
+     if (uHour.w < .5) t.bare = max(t.bare, .55 * smoothstep(.60, .74, vnoise(p * vec2(1.7, 2.9) + 77.) * .55 + vnoise(p * 6.1 + 5.) * .45));      // earth showing in palm-sized patches (420 s)
+-    t.dry = clamp(t.dry + (.44 - lush) * .34, .03, .85); t.vig *= mix(.80, 1.16, lush); t.live *= mix(vec3(1.22, 1.15, 1.06), vec3(.66, .86, .60), lush);
+-    vec2 wi = winter(p); t.dry = mix(mix(t.dry * mix(.62, 1., GRASSY), clamp(t.dry * 1.25 + .26, 0., .85), wi.x), t.dry * .5, wi.y); t.live *= mix(vec3(mix(.86, 1., GRASSY)), vec3(1.90, 1.38, 1.60), wi.x) * mix(vec3(1), vec3(1.90, 1.95, 1.45), wi.y); t.live *= mix(vec3(1), vec3(.86, .66, .60), wi.y * smoothstep(62., 58., p.x));      /* Marteleur's lawn is browner than Avery's (drone2 346) */ t.straw = STRAW * mix(1., 1.13, wi.x); vec3 fit = mix(vec3(.90, .88, .85), vec3(1), GRASSY); t.live *= fit; t.straw *= fit;
++    t.dry = clamp(t.dry + (.44 - lush) * mix(.34, .10, GRASSY), .03, .85); t.vig *= mix(.80, 1.16, lush); t.live *= mix(mix(vec3(1.22, 1.15, 1.06), vec3(.66, .86, .60), lush), mix(vec3(1.06, 1.03, .98) * 1.3, vec3(.94, 1., .92) * .66, lush), GRASSY);
++    float heap = mix(1., mix(1.45, .55, lush), GRASSY);      // in the growing season the clumps differ in brightness, not in how much is withered: straw between them would look like a sick lawn (summer film at 8 m: .13 of the mean at 10 cm, .06 at 40 cm)
++    vec2 wi = winter(p); t.dry = mix(mix(t.dry * mix(.62, 1., GRASSY), clamp(t.dry * 1.25 + .26, 0., .85), wi.x), t.dry * .5, wi.y); t.live *= mix(vec3(mix(.86, 1., GRASSY)), vec3(1.90, 1.38, 1.60), wi.x) * mix(vec3(1), vec3(1.90, 1.95, 1.45), wi.y); t.live *= mix(vec3(1), vec3(.86, .66, .60), wi.y * smoothstep(62., 58., p.x));      /* Marteleur's lawn is browner than Avery's (drone2 346) */ t.straw = STRAW * mix(1., 1.13, wi.x) * heap; vec3 fit = mix(vec3(.90, .88, .85), vec3(1), GRASSY); t.live *= fit; t.straw *= fit;
++    if (uHour.w < .5) { vec3 k = mix(mix(vec3(.60, .60, .66), vec3(.62, .52, .66), wi.x), vec3(1), GRASSY); t.live *= k; t.straw *= mix(k, vec3(dot(k, vec3(.333))), .5); }      // the walk of December, measured again beside paving and walls (150, 172, 420, 1458 s): duller, half as bright
++    if (ew.x < .6) t.dry = max(t.dry, .80 * GRASSY * smoothstep(.62, .16, ew.x + .3 * (d - .5)) * smoothstep(.60, .74, vnoise(p * 2.7 + 83.)));      // a few worn, straw-coloured spots of 20 to 50 cm along the stone (summer film)
+     if (uHour.w > .5) {      // any hour, from dated photographs: less yellow-green than the film of the walk made of it, darker under a high sun that shines down between the blades than under a low one, and patchy
+         float sun = SUNNY, sap = smoothstep(56., 82., DAY) * (1. - smoothstep(128., 160., DAY)), mar = sap * (1. - GRASSY); vec3 k = mix(mix(vec3(.44, .45, .55), vec3(.39, .33, .19) * mix(1., 1.7, smoothstep(272., 318., DAY)), GRASSY), vec3(.84, .86, 1.05) * mix(.42, .33, smoothstep(.40, .85, uSunDir.z)) * mix(vec3(1.), vec3(.86, .73, 1.02), sap), sun) * exp2((.20 + .80 * sap) * (vnoise(q * 1.05 + 51.) - .5) + (.15 + .75 * sap) * (vnoise(p * 3.1 + 13.) - .5) + .9 * sap * (vnoise(p * 11. + 29.) - .5)) * mix(1., .42, mar); t.dry = mix(t.dry, mix(.12, .80, smoothstep(.46, .62, vnoise(q * .35 + 61.) * .6 + vnoise(q * 1.3 + 19.) * .4)), .8 * mar);      /* March: green coming through, sandy patches between */
++        k *= mix(vec3(1.), vec3(1.28, .88, 1.), (1. - sun) * (1. - GRASSY) * smoothstep(.46, .66, wi.x));      // under a grey sky the olive lawns stay olive (27 December, beside grey paving: red to green 1.0 to 1.07 on the eastern South Lawn; ours had .76)
+         t.live *= k; t.straw *= sqrt(k) * mix(1., .50, sap); t.dry *= mix(1., .40, sap * smoothstep(74., 98., DAY)); }      // sap: the thick young grass of spring, deep green down between its blades (photographs of 26 March, 13 and 16 April)
+     if (abs(DAY - 172.) > .5 && GRASSY > 0.) {
+         float spring = smoothstep(84., 104., DAY) * (1. - smoothstep(128., 160., DAY)), late = smoothstep(272., 318., DAY), use = smoothstep(236., 256., DAY) * (1. - smoothstep(268., 292., DAY)); t.live *= mix(vec3(1.), vec3(.94, .92, .62), spring) * mix(vec3(1.), vec3(.95, .90, .82), late);
+-- 
+2.43.0
+

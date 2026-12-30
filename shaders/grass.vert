@@ -11,6 +11,11 @@ layout(location = 5) in uvec2 iR;     // where a blade may root: 8 x 8 cells
 #include "lawn.glsl"
 #include "litter.glsl"
 out vec3 vN; out vec3 vCol; out vec4 vM; out vec2 vS;
+#if defined(TIER) && TIER > 1
+#define TUFT(p) (1.05 * vnoise(p * 70.) + .55 * vnoise(p * 31. + 5.) - .80)
+#else
+#define TUFT(p) (1.30 * vnoise(p * 58.) - .65)      // one noise does where every blade counts
+#endif
 void main() {
     gl_Position = vec4(2., 2., 2., 1.); vN = vec3(0, 0, 1); vCol = vec3(0); vM = vec4(0); vS = vec2(0); const float S = .5;
     float sd = iT.a * 255.; vec2 h0 = hash22(vec2(sd, sd * 1.7 + 3.)), q = fract(aA.xy + h0); if (h0.x > .5) q = q.yx; vec2 o = (q - .5) * S, sl = iG * 2., root = iP.xy + o; ivec2 rc = ivec2(clamp((o / S + .5) * 8., 0., 7.)); int rb = rc.y * 8 + rc.x; if ((((rb < 32 ? iR.x : iR.y) >> uint(rb & 31)) & 1u) == 0u) return; vec3 P0 = vec3(root, iP.z + dot(sl, o)), V = uCam.xyz - P0; float d = length(V), de = lawnFar(d); V /= d;
@@ -34,6 +39,7 @@ void main() {
     // colour: pale sheath at the foot, the clump's own green, withered tips, dead leaves of last summer between them
     vec3 live = T.live * mix(1., mix(.78, 1.26, hc.y), 1. - .5 * far) * mix(vec3(.82, .96, 1.10), vec3(1.18, 1.05, .88), mix(r.y, .5, .75 * avg)) * mix(mix(.85, 1.15, mix(r4, .5, .85 * avg)), mix(.60, 1.32, mix(r4, .5, .45 * avg + .35 * far)) + .55 * smoothstep(.88, .98, r4) * (1. - far), step(.5, uHour.w)); vec3 st = T.straw * mix(mix(.42, 1.02, r4), .70, avg * .85) * mix(vec3(1.), vec3(.86, .80, .74), r.x); vec3 g = mix(live, st, mix(dead, T.dry, .8 * avg)); g = mix(g, st, (1. - dead) * smoothstep(.62, 1., t) * step(r.z, mix(.38, .06, GRASSY)) * (.85 - .6 * far)); g = mix(g, mix(T.straw, live, .55) * .75, (1. - dead) * smoothstep(.34, .0, t) * .6 * (1. - avg));
     g = mix(g, mix(T.live, T.straw * .74, T.dry), .6 * far);
+    g *= exp(TUFTY * TUFT(root) * smoothstep(.8, 3.5, de));      // tufts of one to four centimetres, light and dark: where single blades cannot be told apart any more the turf had one tone (film: .43 of the mean at 3 cm, .13 at 10). lawnSurface() goes on with it where the blades end
     // light: the sun falls off down through the blades (Beer's law, quicker when it is low) and shines yellow-green through them against the eye
     float up = max(dot(uSunDir.xyz, U), .06), fw = smoothstep(.1, -.85, dot(V, uSunDir.xyz)) * min(uSunCol.w, 1.) * smoothstep(.02, .15, uSunDir.z); g *= 1. + fw * vec3(.17, .20, -.08) * mix(smoothstep(.2, .9, t), .5, avg);      // a far blade stands for many
     float under = lying(root); if (under > .01) { vec2 lc = floor(root / .05); if (hash12(lc + 17.) < drift(root, under) * .29 * heaps(root, 0.)) { vec3 lf = pow(texelFetch(uLitter, ivec2((root + (hash22(lc) - .5) * 1.2 - uLitterR.xy) * uLitterR.zw * vec2(textureSize(uLitter, 0))), 0).rgb, vec3(2.2)); if (lf.r > .001) g = mix(g, lf * .75, .95 * smoothstep(3., 9., de)); } }      // leaves lie on the blades

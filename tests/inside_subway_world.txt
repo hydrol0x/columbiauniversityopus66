@@ -1,0 +1,8 @@
+# 116th Street-Columbia University station in its place under Broadway: down a stair from the pavement, and the lengthened way out by 115th Street
+people off
+w1_head at:0925-1230:clear -123.85 -84.6 41.7 90 -24 62
+w2_down at:0925-1230:clear -123.85 -81.4 40.4 90 -22 66
+w4_back at:0925-1230:clear -123.95 -74.6 38.4 -90 10 66
+w6_exit at:0925-1230:clear -124.35 -152.9 40.0 -90 -24 62
+w8_night at:1227-2000:clear -123.85 -86.0 41.7 90 -20 62
+w9_wet overcast -158.4 -84.6 41.7 90 -24 62

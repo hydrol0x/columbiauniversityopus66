@@ -71,9 +71,10 @@ void numberFilm(vec3 V, vec3 N) {
         vec2 c = p / .31 + seed, i = floor(c), h = hash22(i), g = hash22(i + 31.), q = (c - i - .15 - .7 * h) * .31; float k = sat(1.6 - px * 500.), r = .0018 + .0052 * g.x * g.x, d = length(q * vec2(1., .8 + .4 * g.y)); if (g.y < .42) rim *= 1. + k * (.30 * smoothstep(.0011, .0, abs(d - r)) - .16 * smoothstep(r, r * .5, d));
         if (h.x > .72) { float a = h.y * 6.283, v = q.x * cos(a) + q.y * sin(a), u = q.y * cos(a) - q.x * sin(a) + .003 * sin(v * 40.); open = max(open, k * .8 * sat((.0003 + .5 * px - abs(u)) / px) * min(1., .0006 / px) * smoothstep(.045, .02, abs(v)) * step(.42, vnoise(vec2(v * 160., h.x * 90.)))); } }
     float film = sat(1. - open) * rim, tone = .95 + .10 * vnoise(p * 1.4 + seed) + .05 * (vnoise(vec2(p.x * 9., p.y * .7) + seed) - .5); vec3 white = vC.rgb * vC.rgb * tone; float hold = .16 + .62 * dot(white, vec3(.33));      // a thin film scatters little and lets most of it pass
-    if (uPass == 0) { o = vec4(mix(vec3(.80, .83, .82), vec3(1. - hold) * .82, sat(film)), 1.); return; }
+    if (uPass == 0) { o = vec4(mix(vec3(.17, .29, .60) * rim + vec3(.80, .83, .82) * (1. - rim), vec3(1. - hold) * .82, sat(film)), 1.); return; }
     vec3 E = giE(giFetch(vP + N * .5), N); float nl = dot(N, uSunDir.xyz); if (nl > 0. && uSunCol.w > 0. && sunny(vP + N * .1, N)) E += uSunCol.rgb * nl / PI;
-    o = vec4(white * film * (E + vec3(1., .82, .58) * vE.z * vE.z * (2.6 + LAMPS * 680.)), 1.);
+    vec3 blue = vec3(.022, .062, .185) * (.55 + 1.3 * dot(white, vec3(.33))) * sat(open) * rim;      // the figures are printed in a clear blue (the owner), the sheet between them is white: from afar a grey veil with a breath of blue
+    o = vec4((white * film + blue) * (E + vec3(1., .82, .58) * vE.z * vE.z * (2.6 + LAMPS * 680.)), 1.);
 }
 #include "netting.glsl"
 void paneOf() {
@@ -103,9 +104,9 @@ void paneOf() {
 #if TIER > 0
     for (int i = 0; i < 8; i++) { if (i >= uTrees || gLeafy) break; vec2 d = uTree[i].xy - vP.xy, e = R.xy / rh; float t = dot(d, e); if (t < .5) continue; float h = uTree[i].w; vec2 q = vec2(d.x * e.y - d.y * e.x, vP.z + R.z * t / rh - uTree[i].z) / h; float px = (dist + t) * .0014 / h; tr = max(tr, max(bareTree(q, float(i) * 7.3, px), bareTree(vec2(q.x * -1.35, q.y * 1.12), float(i) * 7.3 + 31., px))); }
 #endif
-    if (coat) col = mix(vec3(dot(col, vec3(.2126, .7152, .0722))), col, .58);      // the hall's front gives a grey picture back (sept 176)
-    col = mix(col, skyE(vec3(0, 0, 1)) * .035, tr * .85) * mix(coat ? (vC.g - vC.b < .008 ? vec3(.70, .96, .98) : vec3(.68, .99, .94)) : vec3(1), vec3(1), pow(1. - nv, 5.));
-    if (coat) col += skyE(vec3(0, 0, 1)) * vec3(.62, .98, 1.) * (.0030 + .0135 * pow(1. - nv, 1.5)) / F;      // dust and the second face: no part of the front is black
+    if (coat) col = mix(vec3(dot(col, vec3(.2126, .7152, .0722))), col, .80);      // the hall's front gives a slightly greyed picture back (sept 176); near by the trees in it are green (sept 186)
+    col = mix(col, skyE(vec3(0, 0, 1)) * .035, tr * .85) * mix(coat ? (vC.g - vC.b < .008 ? vec3(.57, .93, .96) : vec3(.68, .99, .94)) : vec3(1), vec3(1), pow(1. - nv, 5.));
+    if (coat) col += skyE(vec3(0, 0, 1)) * vec3(.62, 1., .94) * (.0018 + .0066 * pow(1. - nv, 1.5)) / F;      // dust and the second face: no part of the front is black
     col = lampsIn(col, vP, R, hit ? far : 1e4, dist);
     o = vec4(min(col * F + dirtLit(dirt, N, dist * NEARER), vec3(4000.)), 1.);
     }

@@ -26,6 +26,8 @@ vec4 twigLook(vec3 uv, float px, float n, out vec4 t) { bool far = twigFar(uv.z,
 // Far off pale lines on every card would stand like frost before the black wood. So some of the cards are left out, evenly over the crown (id: a number of the card, 0 to 1), and the others are drawn darker: together they cover the same.
 // Pale lines are dots that come together over the frames. Where the picture runs past (speed: pixels a frame) they have no time to, and more cards make room for firm lines.
 float twigCards(float layer, float px, float id, float speed) { float p = pow(min(1., twigWide(layer) / (.22 * .62 * px)), mix(.25, .85, smoothstep(.2, 1.4, speed))); return (1. - smoothstep(p - .06, p + .06, id * .88 + .06)) / p; }
+// The share of a twig that veil.frag draws: none while it is as wide as a pixel, all of it once it is thinner than half of one
+float twigVeil(float layer, float px) { return smoothstep(.7, 1.2, px / (2. * twigWide(layer))); }
 bool twigStands(vec4 q, float open, float n) { return q.x * open > n; }      // open: share of the card that is there at all
 vec3 twigRound(vec3 N, vec3 V, vec3 side, vec4 q) { float l = dot(side, side), s = min(q.z, .95); return l < 1e-12 ? N : normalize(mix(N, normalize(side * inversesqrt(l) * s + V * sqrt(1. - s * s)), smoothstep(.3, .9, q.w))); }      // near by a twig is round; side: the way in which q.z grows
 vec3 twigTone(float rank) { return .35 * (.78 + .44 * fract(rank * 37.3)) * vec3(1., .909, .872); }

@@ -53,7 +53,7 @@ void bricksRound(World& w, vec2 c, float hx, float hy, const char* rows, uint64_
             const int n = std::max(1, int(L / (so ? BW : BL) + .5f)); const float step = L / n; for (int k = 0; k < n; k++) one(o + d * (step * k), d, step, h, !so); } v += h; }
     m.tint = {};
 }
-// gully under a pressed steel sheet with round holes, galvanised, in a raised frame of the same steel, a row of bricks round it (film of September 2026, 688 and 692)
+// gully under a pressed steel sheet with round holes, galvanised, in a raised frame of the same steel, a row of bricks round it (autumn film, 688 and 692)
 void sieve(World& w, float x, float y) {
     const float hx = .235f, hy = .285f; if (w.proto("gully_sieve") < 0) signProto(w, "gully_sieve", {7, 16, 90}, [=](MeshBuilder& b, int l) {
         const Tint Z{146, 156, 158}, D{104, 111, 113}; b.tint = {20, 20, 21}; b.quad({-hx - .012f, -hy - .012f, .003f}, {hx + .012f, -hy - .012f, .003f}, {hx + .012f, hy + .012f, .003f}, {-hx - .012f, hy + .012f, .003f}, M_DARK);
@@ -80,7 +80,7 @@ struct Bush { const char* n; float x, y, s; Tint t; };
 void shrubs(World& w) {
     const Tint RED{206, 142, 118}, TAN{226, 196, 150}, GREEN{176, 188, 150}, LIME{206, 224, 140}; Rng g(2711);
     std::vector<Bush> B; auto both = [&](const char* n, float x, float y, float s, Tint t) { B.push_back({n, x, y, s, t}); B.push_back({n, -.3f - x, y, s, t}); };
-    // beside the great steps: a tight row of clipped box behind the high kerb, back round the recess with the bench and on round the corner, one tall ball behind the bench (September 2026, 626 to 632 and 1716 to
+    // beside the great steps: a tight row of clipped box behind the high kerb, back round the recess with the bench and on round the corner, one tall ball behind the bench (autumn film, 626 to 632 and 1716 to
     // 1722; the leaves behind them: flora_lawns.cpp). The twigs and azaleas that stood here before (274 to 278) are only counted, not set, so that every other bush keeps its place; a ring of low green round the hornbeam
     { Rng q(632); const Tint BX{206, 220, 172}; auto ball = [&](float x, float y, float r, float h) { for (int e = 0; e < 2; e++) plant(w, "box", e ? -.3f - x : x, y + q.range(-.025f, .025f), r * q.range(.97f, 1.05f), h * q.range(.95f, 1.06f), BX); };
       auto row = [&](float x0, float y0, float x1, float y1, int n) { for (int k = 0; k < n; k++) { const float t = float(k) / float(n - 1); ball(mixf(x0, x1, t), mixf(y0, y1, t), .33f, .60f); } };

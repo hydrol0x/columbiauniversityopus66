@@ -17,7 +17,14 @@ revson_stairs        96 -14.7 0 30 0
 law_stairs           104 -68.7 0 20 0
 tree_trunk           -101 -99 0 12 0
 fall_off_nothing     300 -300 45 20 1
-subway_down -124.27 -92 90 4.5 0 8
+# 116th Street station (src/in_subway.cpp): from the pavement of Broadway down each stair, through a turnstile and to the trains; up again; and the way out by 115th Street
+route subway_southeast_uptown -123.85 -86.0 40.12 -131.2 -99.8 33.70 90:13 180:11.21 -90:10 0:3.86 -90:16.8
+route subway_southwest_downtown -158.4 -84.6 40.15 -152.8 -95.2 33.70 90:11.6 0:9.46 -90:10 180:3.86 -90:12.2
+route subway_northeast_down -123.85 -61.6 40.49 -123.85 -73.0 36.79 -90:11.4
+route subway_northwest_down -158.4 -61.6 40.47 -158.4 -73.0 36.79 -90:11.4
+route subway_southeast_up -123.85 -73.0 36.79 -123.85 -86.0 40.12 -90:13
+route subway_northwest_up -158.4 -73.0 36.79 -158.4 -61.6 40.47 90:11.4
+route subway_115_out -134.5 -166.4 33.70 -124.35 -152.4 38.51 0:3.4 -90:.9 0:6.75 90:14.9
 furnald_court        -94.1 -141 270 34 0
 furnald_door         -89 -166.2 180 10 0
 furnald_ramp         -98.4 -178.6 90 14 0
@@ -102,6 +109,9 @@ pupin_boards_w      -80 170 90 9 0 9.3
 pupin_boards_e      -45 170 90 9 0 9.3
 forecourt_steps      50.5 -226.4 0 10 0
 gate114_steps        47.6 -263.2 90 10 0
+gate114_steps_w      45.6 -263.2 90 10 0
+gate114_steps_down   48.4 -252.4 270 10 0
+gate114_leaf_side    44.2 -262.4 90 4 0 1.3
 alley_pavilion       102.5 -141.8 0 8 0
 court_terrace        85.0 -150.2 270 14 0
 cross_walk_east      70 -191.1 0 9 0
@@ -263,6 +273,10 @@ route lerner_ramp_down  -100.8 -204.9 42.22  -66 -204.9 40.17  0:34.8
 route lerner_stair1  -74.2 -203.65 40.5  -99.6 -206.9 45.75  180:12.6 270:3.25 180:13.8
 route lerner_stair2  -74.4 -206.6 44.2  -99.3 -206.9 49.35  180:1.3 90:2.95 180:11.3 270:3.25 180:13.6
 route lerner_deck  -68.5 -200.35 40.17  -64.8 -198 43.95  180:10 90:2.35 0:13.7
+# between the drapes of the stage and the wall, and across it: the drapes stop walker and camera
+route lerner_wing  -79.6 -231.15 39.05  -73.4 -231.15 39.05  0:6.2
+route lerner_wing_n  -79.6 -211.7 39.05  -73.4 -211.7 39.05  0:6.2
+route lerner_stage  -76.0 -227.0 39.05  -76.0 -216.0 39.05  90:11
 route lerner_ferris  -66.6 -200 43.95  -60 -206.3 43.95  270:6.3 0:6.6
 route lerner_ferris_up  -62.48 -197.0 43.95  -62.48 -207 47.62  270:10
 route lerner_arledge  -101 -203.8 38  -97.2 -212 38  0:3.8 270:8.2

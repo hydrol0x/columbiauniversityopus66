@@ -1,7 +1,7 @@
 // Dodge Hall's north front and the terrace before it: black doors with ball lamps on either side of a brass revolving door, the lit rooms behind them and behind the arches, granite steps,
 // the ramp with its black railing; then the terrace itself, level at 46.2, with its balustrades and the four steps down to the lawn. The ground (herringbone, pale bands, square slabs, steps) is
 // cooked: zone "dterr" in tools/campus_layout.py. The arches, columns and pedestals are in b_dodge.cpp.
-// Measured in the walk of September 2025 (1620 to 1646 s, four cameras solved together) and in the lidar of 2017, which gives all levels.
+// Measured in the autumn film (1620 to 1646 s, four cameras solved together) and in the lidar of 2017, which gives all levels.
 #include "metaldoor.h"
 #include "campus.h"
 #include "railkit.h"

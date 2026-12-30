@@ -394,7 +394,7 @@ void build(World& w) {
     // College Walk steps: three brass rails, posts on the lower slab, on every second tread and on the landing, the rail curling over a hand before the lowest post (aerial of 2024; owner's film, 526 and 532)
     for (float x : {-33.0f, -.45f, 32.2f}) for (auto& s : w.stairR) if (s.d == 'N' && std::fabs(s.r[1] + 87.9f) < .1f && s.r[2] - s.r[0] > 60) {
         const float u = (x - s.r[0]) / (s.r[2] - s.r[0]), za = mixf(s.a[0], s.a[1], u), zb = mixf(s.b[0], s.b[1], u), run = (s.r[3] - s.r[1]) / 9, H = .96f; auto T = [&](int k) { return mixf(za, zb, k / 9.f); }; std::vector<vec3> t, f; f.push_back({x, -88.55f, w.groundZ(x, -88.55f)}); for (int k : {2, 4, 6, 8}) f.push_back({x, s.r[1] + run * (k - .5f), T(k)}); f.push_back({x, -83.95f, w.groundZ(x, -83.95f)});
-        const float y1 = s.r[1] + run * 7.5f, z1 = T(8) + H, y0 = s.r[1] + run * .5f, z0 = T(1) + H; t = {{x, -83.70f, zb + H}, {x, y1 + run, zb + H}, {x, y0, z0}, {x, -88.45f, mixf(z0, z1, (-88.45f - y0) / (y1 - y0))}, {x, -88.92f, mixf(z0, z1, (-88.45f - y0) / (y1 - y0)) - .02f}}; brass(w, t, f); }
+        const float y1 = s.r[1] + run * 7.5f, z1 = T(8) + H, y0 = s.r[1] + run * .5f, z0 = T(1) + H; t = {{x, -83.70f, zb + H}, {x, y1 + run, zb + H}, {x, y0, z0}, {x, -88.82f, mixf(z0, z1, (-88.82f - y0) / (y1 - y0))}, {x, -88.875f, mixf(z0, z1, (-88.82f - y0) / (y1 - y0)) - .016f}}; brass(w, t, f); }      // the rail runs down over its last post without a bend and ends in a small curl (sept 532)
     yew(w, {-23.75f, -51.95f}, 1.17f, 3.10f); yew(w, {22.75f, -51.95f}, 1.13f, 3.06f);      // 3.1 m tall, 2.2 to 2.4 m across (tour 214)
 }
 }  // namespace

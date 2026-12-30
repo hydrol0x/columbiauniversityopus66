@@ -1,6 +1,8 @@
 // Posts of the campus that belong to no building: emergency telephones, camera poles, bicycle bollards, direction boards, small signs, floodlights in the beds.
 // Models: tools/blender/b_posts.py. Places and heights were triangulated in the walking tour (the second stands beside each).
 #include "campus.h"
+#include "bays.h"
+#include <algorithm>
 namespace {
 bool has(World& w, const char* n) { return w.proto(n) >= 0; }
 void put(World& w, const char* n, float x, float y, float deg = 0, Tint t = {}, float s = 1) { if (has(w, n)) w.put(n, {x, y, w.groundZ(x, y)}, deg * PI / 180, 0, 0, t, s); }
@@ -40,6 +42,7 @@ void build(World& w) {
     put(w, "call_post", 91.7f, -67.25f, 180); phone(w, 91.7f, -67.25f, 180, nullptr, 0, false);                // 1216, sept 700: at the end of Kent's area rail, cameras and lamp on the post's head
     put(w, "camera_pole", -97.45f, -185.35f, 90); phone(w, -97.45f, -185.35f, 90, nullptr, -.05f);    // 1964: Furnald's south-east corner
     if (has(w, "camera_tree")) { w.put("camera_tree", {-54.46f, 99.97f, 46.2f}, 40 * PI / 180); MeshBuilder& b = w.st; b.tint = {52, 54, 58}; b.cyl({-54.46f, 99.97f, 43.9f}, {-54.46f, 99.97f, 46.25f}, .055f, .055f, 12, M_IRON); b.tint = {}; } put(w, "camera_tree", 38.3f, -122.8f, 100);       // 476: beside the stair down to the loading way; 1318: in the bed below the Low Plaza wall
+    { MeshBuilder& b = w.st; const vec2 q{12.05f, 59.0f}; const float z = w.groundZ(q.x, q.y); b.tint = {24, 26, 28}; b.lathe({{.057f, -.10f}, {.057f, .715f}, {.050f, .742f}, {.030f, .757f}, {.0f, .762f}}, 20, {q.x, q.y, z}, M_PAINT); b.tint = {}; }      // one short round post of black steel in the lawn before Uris (sept 1224, 1226)
     // bicycle bollards
     for (float x : {-22.35f, -21.23f, -20.12f, -19.0f, 18.3f, 19.35f, 20.4f, 21.45f}) put(w, "bike_post", x, -202.94f, 0);      // 236, 274; kid 2270, 2588: close along the parapet of the library's terrace, at both its ends
     for (float y : {80.15f, 78.8f, 77.5f, 76.2f}) { MeshBuilder& b = w.st; const float z = w.groundZ(-42.1f, y); b.tint = {214, 212, 204}; b.box({-42.42f, y - .30f, z - .05f}, {-41.82f, y + .30f, z + .012f}, M_CONCRETE, 16); b.tint = {}; put(w, "bike_post", -42.1f, y, 90); w.inst[size_t(w.proto("bike_post"))].back().p.z = z + .012f; }      // 464, 466: on small pads of new concrete before the door in Uris's west wall
@@ -55,8 +58,9 @@ void build(World& w) {
     if (has(w, "map_stand")) { w.put("map_stand", {130.25f, -24.2f, 48.52f}, -PI / 2); w.put("map_stand", {93.0f, -18.8f, 45.2f}, -87 * PI / 180); } put(w, "map_stand", -44.0f, 151.9f, 45, {}, .78f); put(w, "map_stand", 35.95f, 44.45f, 27);      // 984, 516, 362, 936
     put(w, "arrow_stand", 87.75f, -139.95f, -20); put(w, "arrow_stand", 92.7f, -141.9f, -12); put(w, "cone_sign", -96.2f, -143.65f, 37);      // 944, 896, 1410, 1920; the posts that open the doors: pushplates.cpp
     for (auto& P : w.protos) if (P.name == "bus_shelter") for (auto& l : P.lod) for (auto& v : l.v) if (v.c[0] == 188 && v.p.z > 2.6f) v.ex[2] = unpackN(v.n).z < -.5f ? 170 : 250;      // frosted glass of the roof: its baked shade was that of the closed box
-    // floodlights on stakes at the feet of the old trees of College Walk (1290 to 1300)
-    for (auto& t : w.trees) if (t.dbh > .33f && std::fabs(t.p.x) > 47 && std::fabs(t.p.x) < 113 && (std::fabs(t.p.y + 98) < 3.6f || std::fabs(t.p.y + 111.5f) < 3.6f)) { const float s = t.p.y > -104.7f ? -1.f : 1.f, y = t.p.y + s * 1.25f; put(w, "tree_spot", t.p.x + .35f, y, s > 0 ? 0.f : 180.f); }
+    // black floodlights on stakes at every second tree of College Walk's beds (photographs of November and December 2026)
+    { std::vector<vec3> t[4]; for (auto& q : w.trees) if (std::fabs(q.p.x) > 47 && std::fabs(q.p.x) < 113 && (std::fabs(q.p.y + 98) < 3.6f || std::fabs(q.p.y + 111.5f) < 3.6f)) t[(q.p.x > 0) + 2 * (q.p.y > -104.7f)].push_back(q.p);
+      for (int k = 0; k < 4; k++) { std::sort(t[k].begin(), t[k].end(), [](const vec3& a, const vec3& b) { return a.x < b.x; }); for (size_t i = 0; i < t[k].size(); i += 2) { const float s = k > 1 ? 1.f : -1.f, x = t[k][i].x + .35f, y = t[k][i].y + s * 1.05f; if (!walkbay::in(x, y, .5f)) put(w, "tree_spot", x, y, s > 0 ? 180.f : 0.f); } } }      // on the side of the walk
 }
 static Own reg({}, build, 1);
 }  // namespace

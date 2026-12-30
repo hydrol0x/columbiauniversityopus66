@@ -22,6 +22,7 @@ Things to be worked on, most visible first within each part. "Film 900" is the s
 15. The eye adapting from deep shade to sun as in the film, a little slower, without pumping.
 16. Aeroplanes with thin trails high up, now and then a helicopter over the river.
 17. Steam from street covers on cold mornings.
+- Light thrown back live from the patch of sun as it lies at the moment. The sun's bounce is stored for 21 places of the sun and blended: right at a stored place, but where a patch comes and goes within minutes it shows the mean (pillars under the bridge over Amsterdam Avenue, 18 October 14:30: traced .008, ours .107; numbers in [WALK.md](flags/WALK.md)). More stored places do not cure it. Engine work of days, with a cost in every picture.
 
 ## Glass
 18. Lerner's front: a mirror of the trees and Furnald in front, ramps and people-height rails behind, slightly uneven panes (film 176).
@@ -302,3 +303,6 @@ IN PROGRESS: Claude (main session), 25 December, branches panes60, ground-dec25,
 - Barnard's forecourt: DONE 28 December (side A): garden, court, steps, ramp and arcade of Sulzberger Hall (`src/b_barnard.cpp`, `src/b_southquad.cpp`). Left: the sign at (-172.7, 4.5) and the lamp at (-173.8, 6.4), two blue bins at (-178, 10.4), manhole lids.
 - Miller Theatre: the lettering of its sign is thinner and brighter in the film, a run of rust stands above the arch.
 - Butler's east door (tour 1594 to 1682): the black modular ramp stood there in the winter of 2021 only, the film of September shows the steps free, so it is not built. Left to look at: the doorway lit warm from inside at dusk.
+- Umbrellas in low sun: the edge of their shade on the ground is still slightly toothed, fainter than before.
+- College Walk and the engineering plaza against the films: DONE 29 December (side A): orange and grey blocks of the lower steps, aged brass rails, the old brick by the steps, brick walks of one tone, hexagons darker against the sun and lighter with it (`gbuffer.frag` at `hexa`), service covers, the Computer Science windows, vermilion tiles of Fairchild, the seal, the hedge behind the round bench, the stained stone and dark plates of the sundial. Left: Mudd's lobby seen from outside by day is burnt out white where the film (tour 676, 684) shows dark panes; the stone kerbs of the lawns are more orange than in the September film.
+- **The long autumn film ("sept") is from 2024 or before**, not from September 2026 as we believed until 29 December: a photograph dated 22 September 2025 shows College Walk without the tall trees that stand in the film. A photograph with a date of 2025 or 2026 counts before any film. To look at again for that reason: the drums at the wall of East Campus near (230, 5) (photographs of 2024 and 2025 show none); the tables by the round stair on Ancel Plaza (a photograph of April 2025 has a white bench there); benches beside Pulitzer Hall where trees were taken out in 2025.

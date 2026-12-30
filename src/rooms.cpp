@@ -3,6 +3,7 @@
 #include "rooms.h"
 #include "kept.h"
 #include "render.h"
+#include "inside.h"
 #include "stb_image.h"
 #include "stb_dxt.h"
 #include <algorithm>
@@ -45,10 +46,10 @@ float roomBusy(RoomUse u, float h) {
     h = std::fmod(h + 24, 24.f); auto& t = T[u]; for (int k = 1; k < 9; k++) if (h <= t[k][0]) return t[k][0] > t[k - 1][0] ? mixf(t[k - 1][1], t[k][1], (h - t[k - 1][0]) / (t[k][0] - t[k - 1][0])) : t[k][1]; return t[8][1];
 }
 static vec3 homeLamp(float s) { return s < .52f ? mix(vec3{1, .60f, .27f}, vec3{1, .72f, .42f}, s / .52f) : s < .82f ? mix(vec3{1, .78f, .52f}, vec3{1, .88f, .70f}, (s - .52f) / .30f) : vec3{.90f, .97f, 1}; }      // bulbs of 2700 K, warm white, a few cold tubes or screens; as in shaders/facade.glsl
-vec3 roomLamp(const Room& r, size_t id, bool dated, float hour, float lit) {
+vec3 roomLamp(const Room& r, size_t id, bool dated, float hour, float lit, int plan) {
     const float e = r.seed * 911 + 1; const bool home = r.use == R_HOME || r.use == R_DORM; float on, lum = 1;
     if (!dated && r.film) { const float t = smoothstep(.42f, .6f, lit); on = hash11(e * 1.93f) >= 1 - lit * mixf(.5f, 1, t) && (!home || hash11(e * 5.1f) >= .45f) ? 1.f : 0.f; lum = .5f + .8f * hash11(e * 4.7f); }      // as the films had it: buildings were given seeds for that
-    else { const float busy = roomBusy(r.use, hour + (u01(id, 2) - .5f)), own = u01(id, 1), all = u01(size_t(r.storey), 11); on = r.always || (r.storey ? (all < busy ? own < .86f : own < .10f) : own < busy) ? 1.f : 0.f; const float v = u01(id, 3); lum = home ? .13f + 1.2f * v * v * v : r.use == R_STAIR ? .55f + .3f * v : r.use == R_LOBBY ? .72f + .2f * v : .34f + .42f * v * v; if (r.use == R_OFFICE && u01(id, 4) < .18f) lum *= .28f; }      // a desk lamp only
+    else { const float busy = roomBusy(r.use, hour + (u01(id, 2) - .5f)), own = u01(id, 1), all = u01(size_t(r.storey), 11); on = r.always || (r.storey ? (all < busy ? own < .86f : own < .10f) : own < busy) ? 1.f : 0.f; if (plan >= 0) on = float(plan); const float v = u01(id, 3); lum = home ? .13f + 1.2f * v * v * v : r.use == R_STAIR ? .55f + .3f * v : r.use == R_LOBBY ? .72f + .2f * v : .34f + .42f * v * v; if (r.use == R_OFFICE && u01(id, 4) < .18f) lum *= .28f; }      // a desk lamp only
     if (on < .5f) return {0, 0, 0}; const float c = u01(id, 5); vec3 t = home ? homeLamp(r.use == R_DORM ? c : c * .9f) : c < .35f ? vec3{1, .92f, .82f} : c < .85f ? vec3{1, .97f, .92f} : vec3{.93f, .99f, 1.06f}; if (r.use == R_LOBBY) t = {.97f, .98f, 1}; return t * lum;      // 2700 K at home, 3500 to 4000 K at work, as an eye used to about 4300 K sees them
 }
 void assignRooms(World& w) {
@@ -150,8 +151,9 @@ void Renderer::loadRooms(std::vector<float>& m, int& rows) {
 }
 // Lamps go on and off room by room as the clock moves: one row of the table in every frame, all of them after a jump.
 void Renderer::stepRooms(bool dated, float hour, float lit) {
-    const int n = int(gRooms.size()), rows = (n + TW - 1) / TW; if (n < 2 || !texMat) return; const float key = dated ? hour : -1 - lit; const bool jump = roomKey < -1e8f || (key < 0) != (roomKey < 0) || std::fabs(key - roomKey) > .1f; if (!jump && !dated) return;
-    static std::vector<float> v; const int a = jump ? 0 : roomNext % rows, c = jump ? rows : 1; roomNext = a + 1; roomKey = jump ? key : roomKey + (key - roomKey) * .1f; v.assign(size_t(c) * TW * 4, 0); for (int k = a * TW; k < std::min(n, (a + c) * TW); k++) { const vec3 l = roomLamp(gRooms[size_t(k)], size_t(k), dated, hour, lit); float* q = &v[size_t(k - a * TW) * 4]; q[0] = l.x; q[1] = l.y; q[2] = l.z; q[3] = 1; }
+    const int n = int(gRooms.size()), rows = (n + TW - 1) / TW; if (n < 2 || !texMat) return; const float key = dated ? hour : -1 - lit; const bool jump = roomKey < -1e8f || (key < 0) != (roomKey < 0) || std::fabs(key - roomKey) > .1f; if (!jump && !dated) return; if (dated && world) inside::markPanes(*world);
+    static std::vector<float> v; const int a = jump ? 0 : roomNext % rows, c = jump ? rows : 1; roomNext = a + 1; roomKey = jump ? key : roomKey + (key - roomKey) * .1f; v.assign(size_t(c) * TW * 4, 0); for (int k = a * TW; k < std::min(n, (a + c) * TW); k++) { const int plan = dated && world ? inside::burnsPane(size_t(k), hour, look.el, day.m.day) : -1; const vec3 l = roomLamp(gRooms[size_t(k)], size_t(k), dated, hour, lit, plan); float* q = &v[size_t(k - a * TW) * 4]; q[0] = l.x; q[1] = l.y; q[2] = l.z; q[3] = plan < 0 ? 1 : 2; }      // 2: facade.glsl does not draw again whether somebody is in
+   
     glBindTexture(GL_TEXTURE_2D, texMat); glTexSubImage2D(GL_TEXTURE_2D, 0, 0, roomRow + a, TW, c, GL_RGBA, GL_FLOAT, v.data());
 }
 // How bright the picture was (lum.frag, log2) is laid into a free cell of the table that the shader of the rooms reads (eyeKeeps in rooms.glsl). After dark the eye opens before a wall that no lamp reaches, and a lit window in it would burn white: there the rooms are seen dimmer, as they are when one stands before them.

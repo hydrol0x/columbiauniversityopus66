@@ -13,24 +13,30 @@ struct Corner24 { uint16_t x, y, z; uint8_t uh, vh; uint32_t n; uint16_t u, v; u
 struct Corner16 { uint16_t x, y, z, row; uint32_t u, v; /* 24 bits each, above them the row of the second table */ }; static_assert(sizeof(Corner16) == 16, "as laid out in bind()");
 // ---- corners -------------------------------------------------------------------------------------------------------------------------------------------
 // Places in a picture are steps of 1 / 4096 in 24 bits, or whole numbers in which the leaves of a spray lie coded (season.glsl): the highest bit of the material says so
-void Slabs::things(const Vtx* v, size_t n, Mesh& to) {
-    const float K = 4096; to.nv = uint32_t(n); to.table.clear(); to.v.resize(n * sizeof(Corner24)); int32_t lo[3] = {INT32_MAX, INT32_MAX, INT32_MAX}, hi[3] = {INT32_MIN, INT32_MIN, INT32_MIN}; auto step = [&](float f) { return int32_t(std::lround(f * K)); };
-    for (size_t k = 0; k < n; k++) for (int j = 0; j < 3; j++) { const int32_t q = step((&v[k].p.x)[j]); lo[j] = std::min(lo[j], q); hi[j] = std::max(hi[j], q); } if (!n) return;
-    const int64_t wide = std::max({int64_t(hi[0]) - lo[0], int64_t(hi[1]) - lo[1], int64_t(hi[2]) - lo[2]}); const int64_t s = std::clamp<int64_t>((wide + 65534) / 65535, 1, 16), half = s / 2; for (int j = 0; j < 3; j++) to.seat.o[j] = lo[j]; to.seat.s = uint32_t(s - 1);
-    Corner24* o = reinterpret_cast<Corner24*>(to.v.data()); for (size_t k = 0; k < n; k++) {
-        const Vtx& q = v[k]; Corner24& c = o[k]; uint16_t* p = &c.x; for (int j = 0; j < 3; j++) p[j] = uint16_t(std::min<int64_t>(65535, (int64_t(step((&q.p.x)[j])) - lo[j] + half) / s)); c.n = q.n; memcpy(c.c, q.c, 3); c.c[3] = uint8_t(q.mat & 127); memcpy(c.e, q.ex, 4);
+void Slabs::things(const Vtx* v, size_t n, Mesh& to) { ThingsIn p; while (thingsBit(v, n, to, p, n)) {} }
+bool Slabs::thingsBit(const Vtx* v, size_t n, Mesh& to, ThingsIn& p, size_t many) {      // first how large it is, then the corners
+    const float K = 4096; auto step = [&](float f) { return int32_t(std::lround(f * K)); }; if (!p.step) { to.nv = uint32_t(n); to.table.clear(); to.v.resize(n * sizeof(Corner24)); for (int j = 0; j < 3; j++) p.lo[j] = INT32_MAX, p.hi[j] = INT32_MIN; if (!n) return false; p.step = 1; }
+    auto &lo = p.lo, &hi = p.hi; const size_t end = std::min(n, p.from + many);
+    if (p.step == 1) { for (size_t k = p.from; k < end; k++) for (int j = 0; j < 3; j++) { const int32_t q = step((&v[k].p.x)[j]); lo[j] = std::min(lo[j], q); hi[j] = std::max(hi[j], q); } p.from = end; if (end < n) return true;
+        const int64_t wide = std::max({int64_t(hi[0]) - lo[0], int64_t(hi[1]) - lo[1], int64_t(hi[2]) - lo[2]}); p.s = std::clamp<int64_t>((wide + 65534) / 65535, 1, 16); for (int j = 0; j < 3; j++) to.seat.o[j] = lo[j]; to.seat.s = uint32_t(p.s - 1); p.from = 0; p.step = 2; return true; }
+    const int64_t s = p.s, half = s / 2; Corner24* o = reinterpret_cast<Corner24*>(to.v.data()); for (size_t k = p.from; k < end; k++) {
+        const Vtx& q = v[k]; Corner24& c = o[k]; uint16_t* w = &c.x; for (int j = 0; j < 3; j++) w[j] = uint16_t(std::min<int64_t>(65535, (int64_t(step((&q.p.x)[j])) - lo[j] + half) / s)); c.n = q.n; memcpy(c.c, q.c, 3); c.c[3] = uint8_t(q.mat & 127); memcpy(c.e, q.ex, 4);
         int32_t t[2]; const bool code = std::max(std::fabs(q.u), std::fabs(q.v)) >= 2047.9f; if (code) c.c[3] |= 128; for (int j = 0; j < 2; j++) { const float f = j ? q.v : q.u; t[j] = code ? int32_t(clampf(std::round(f), 0, 16777215.f)) : int32_t(std::lround(f * K)); } c.u = uint16_t(t[0]); c.v = uint16_t(t[1]); c.uh = uint8_t(t[0] >> 16); c.vh = uint8_t(t[1] >> 16); }
+    p.from = end; return end < n;
 }
 // Corners of a square share colour, spare bytes, slope and tile with some five others: each such set stands once in a table. A tile is 65536 steps wide: 32 m near by, 256 m along x and y and 128 m of height in the far squares
 template <class T, int N> static uint32_t once(std::vector<T>& table, std::vector<uint32_t>& slot, const T* row) {      // the number of this row, new if it has not been there
     uint32_t w[sizeof(T) * N / 4], h = 2166136261u; memcpy(w, row, sizeof w); for (uint32_t x : w) h = (h ^ x) * 16777619u, h ^= h >> 15; const size_t size = slot.size(); size_t at = h & (size - 1); while (slot[at] != ~0u && memcmp(&table[size_t(slot[at]) * N], row, sizeof(T) * N)) at = (at + 1) & (size - 1);
     if (slot[at] == ~0u) slot[at] = uint32_t(table.size() / N), table.insert(table.end(), row, row + N); return slot[at]; }
-void Slabs::squares(const Raw* v, const uint64_t* sides, size_t n, bool far, Mesh& to) {
-    to.nv = uint32_t(n); to.table.clear(); to.sides.clear(); to.v.resize(n * sizeof(Corner16)); Corner16* o = reinterpret_cast<Corner16*>(to.v.data()); static thread_local std::vector<uint32_t> slot, slot2; size_t size = 64; while (size < n + n / 2) size *= 2; slot.assign(size, ~0u); slot2.assign(sides ? size : 0, ~0u); const int more = far ? 4 : 0;      // the picture's places of the far squares are in 256ths
-    for (size_t k = 0; k < n; k++) {
+void Slabs::squares(const Raw* v, const uint64_t* sides, size_t n, bool far, Mesh& to) { static thread_local SquaresIn p; p.from = 0; squaresBit(v, sides, n, far, to, p, n); }
+bool Slabs::squaresBit(const Raw* v, const uint64_t* sides, size_t n, bool far, Mesh& to, SquaresIn& in, size_t many) {
+    auto &slot = in.slot, &slot2 = in.slot2; if (!in.from) { to.nv = uint32_t(n); to.table.clear(); to.sides.clear(); to.v.resize(n * sizeof(Corner16)); size_t size = 64; while (size < n + n / 2) size *= 2; slot.assign(size, ~0u); slot2.assign(sides ? size : 0, ~0u); }
+    Corner16* o = reinterpret_cast<Corner16*>(to.v.data()); const int more = far ? 4 : 0;      // the picture's places of the far squares are in 256ths
+    const size_t end = std::min(n, in.from + many); for (size_t k = in.from; k < end; k++) {
         const Raw& q = v[k]; Corner16& c = o[k]; uint32_t row[4]; memcpy(&row[0], q.c, 4); memcpy(&row[1], q.e, 4); row[2] = q.n; row[3] = 0; uint16_t* p = &c.x; for (int j = 0; j < 3; j++) { p[j] = uint16_t(q.p[j]); row[3] |= uint32_t(std::clamp((q.p[j] >> 16) + 512, 0, 1023)) << (10 * j); }
         int64_t t[2] = {int64_t(q.uv[0]) << more, int64_t(q.uv[1]) << more}; static const int OFF[4] = {0, 4, 5, 8}; const int64_t top = std::max(std::llabs(t[0]), std::llabs(t[1])); const bool plus = t[0] >= 0 && t[1] >= 0; uint32_t wide = 0; while (wide < 3 && (wide == 2 ? !plus || top >> OFF[2] >= (1 << 24) - 1 : top >> OFF[wide] >= (1 << 23) - 1)) wide++; for (int64_t& x : t) x = (x + (1 << OFF[wide] >> 1)) >> OFF[wide]; row[3] |= wide << 30; if (wide != 2) for (int64_t& x : t) x = std::clamp<int64_t>(x, -(1 << 23), (1 << 23) - 1);      // steps of 1 / 4096; farther than 2 km, a code or a wall that is told from others that way, of 1 / 256, 1 / 128 (these without a sign, up to 131 km) or 1 / 16
         c.row = uint16_t(once<uint32_t, 4>(to.table, slot, row)); const uint32_t e = sides ? once<uint64_t, 1>(to.sides, slot2, &sides[k]) : 0; c.u = (uint32_t(int32_t(t[0])) & 0xffffff) | (e & 255) << 24; c.v = (uint32_t(int32_t(t[1])) & 0xffffff) | (e >> 8 & 255) << 24; }
+    in.from = end; return end < n;
 }
 void Slabs::squares(const Vtx* v, const uint64_t* sides, size_t n, Mesh& to) {
     static thread_local std::vector<Raw> r; r.resize(n); for (size_t k = 0; k < n; k++) { const Vtx& q = v[k]; Raw& o = r[k]; for (int j = 0; j < 3; j++) o.p[j] = int32_t(std::lround((&q.p.x)[j] * 2048)); o.n = q.n; for (int j = 0; j < 2; j++) o.uv[j] = int32_t(std::lround(clampf(j ? q.v : q.u, -500000, 500000) * 4096)); memcpy(o.c, q.c, 4); memcpy(o.e, q.ex, 4); } squares(r.data(), sides, n, false, to); }

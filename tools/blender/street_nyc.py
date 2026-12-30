@@ -274,7 +274,10 @@ def stop_name(t):
 def subway_110():
     """the same stair at 110th Street under its own name"""
     return subway_entrance(("Cathedral Pkwy", "(110 St) Station"))
-def subway_entrance(name=("116 Street Station", "Columbia University")):
+def subway_115():
+    """the way out of the uptown platform by 115th Street: red globes, and nobody goes in here"""
+    return subway_entrance(way_in=False)
+def subway_entrance(name=("116 Street Station", "Columbia University"), way_in=True):
     """116 Street kiosk-less stair: opening 1.76 x 4.95 m (x -0.88..0.88, y -2.65..2.53); street end at -y; needs a hole in the pavement"""
     b = B(40); c = B(30); C = ("SASH", (31, 73, 63)); CB = ("SASH", (44, 44, 46)); W, D = 2.2, 5.5; xr = W / 2 - .11; y0, y1 = -D / 2 + .11, D / 2 - .11; q0 = L.Q == 0
     # dark stone curb on three sides
@@ -291,6 +294,8 @@ def subway_entrance(name=("116 Street Station", "Columbia University")):
         L_ = hypot(d[0], d[1]); a = math.degrees(atan2(d[1], d[0]))
         with b.at(p[0], p[1], 0, rz=a):
             e = .09; b.box((e, -.06, 1.34), (L_ - e, .06, 1.4), C, .012); b.box((e, -.03, 1.25), (L_ - e, .03, 1.34), C, .004); b.box((e, -.035, .26), (L_ - e, .035, .34), C, .006)
+            if q0 and L_ < 2:      # short teeth on the rail, so that nobody sits there
+                for i in range(int(L_ / .115)): x = (i + .5) * L_ / int(L_ / .115); b.add([(x - .017, -.017, 1.4), (x + .017, -.017, 1.4), (x + .017, .017, 1.4), (x - .017, .017, 1.4), (x, 0, 1.437)], [(0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4)], C)
             for i in range(n): x = e + (L_ - 2 * e) * (i + .5) / n; b.box((x - .009, -.009, .33), (x + .009, .009, 1.26), C, skip="-z+z")
     for s in (-1, 1):
         for a, d in zip(ys, ys[1:]): panel((s * xr, a), (0, d - a), (10, 6, 3)[L.Q])
@@ -305,6 +310,30 @@ def subway_entrance(name=("116 Street Station", "Columbia University")):
             if bullet:
                 with b.at(*bullet[:2]): disc(b, bullet[2], (22, 14, 8)[L.Q], ("SIGN", (238, 53, 46)), .0015); b.text("1", bullet[2] * 1.5, "SIGN", z=.003, bold=True)
     with b.at(0, D / 2 - .01, 0, rz=180): sign(1.72, .84, .42, ((name[0], .165, -.8, .2), (name[1], .165, -.8, .02)), (-.7, -.24, .105))
+    if q0:      # paint has come off the edges down to the red primer, most of all round the closed end
+        g = np.random.default_rng(116 if way_in else 115)
+        def chip(x, z, r): n = 6; a = g.random() * 6; quads = [(x + r * (.5 + .8 * g.random()) * 1.7 * cos(a + i * 2 * pi / n), z + r * (.4 + .7 * g.random()) * sin(a + i * 2 * pi / n)) for i in range(n)]; b.face(quads, ("SASH", ((150, 66, 44), (126, 52, 40), (170, 172, 160))[int(g.random() * 2.3)]), .0012)
+        with b.at(0, y1 + .06, 0, rz=180):
+            with b.at(0, 0, 0, rx=90):
+                for _ in range(34): chip(g.uniform(-.85, .85), 1.345 + .05 * g.random(), .006 + .016 * g.random() ** 2)
+        with b.at(0, y1 + .035, 0, rz=180):
+            with b.at(0, 0, 0, rx=90):
+                for _ in range(26): chip(g.uniform(-.85, .85), .27 + .06 * g.random(), .005 + .014 * g.random() ** 2)
+        for s in (-1, 1):
+            with b.at(s * (xr + .06), 0, 0, rz=90 * s):
+                with b.at(0, 0, 0, rx=90):
+                    for _ in range(40): t = g.uniform(y0 + .15, y1 - .15) * s; near_post = min(abs(t * s - q) for q in ys) < .13; near_post or chip(t, 1.35 + .04 * g.random(), .004 + .012 * g.random() ** 2)
+    if way_in:      # and the same on the inner side, for those who come down (film: read between the globes from the corner of 116th Street)
+        with b.at(0, D / 2 - .19, 0): sign(1.72, .84, .42, ((name[0], .165, -.8, .2), (name[1], .165, -.8, .02)), (-.7, -.24, .105))
+    if not way_in:      # to those who come from the street: not here
+        with b.at(0, D / 2 - .19, 0):
+            b.box((-.86, -.012, .42), (.86, .012, 1.24), ("SIGN", (22, 22, 24)), .003)
+            with b.at(0, -.012, .83, rx=90):
+                quad(b, -.84, .35, .84, .358, "SIGN")
+                if L.Q < 2:
+                    with b.at(-.62, .13): disc(b, .135, (24, 16, 8)[L.Q], ("SIGN", (238, 53, 46)), .0015); quad(b, -.095, -.024, .095, .024, "SIGN", .003)
+                    for t, sz, x, y in (("No entry", .19, -.40, .10), ("Use entrance at", .125, -.40, -.09), ("116 St & Broadway", .125, -.40, -.23)):
+                        with b.at(x, y): b.text(t, sz, "SIGN", align="LEFT")
     for s in (-1, 1):
         with b.at(s * (xr + .05), ys[2] + (ys[3] - ys[2]) / 2, 0, rz=90 * s): sign(.9, .3, .93, (("Subway", .17, -.36, -.012),))
     # globe standards at the street end
@@ -312,7 +341,7 @@ def subway_entrance(name=("116 Street Station", "Columbia University")):
         with c.at(s * xr, y0, .24):
             k = B(40); k.T = c.T.copy(); k.lathe([(.07, 1.23), (.085, 1.25), (.085, 1.29), (.06, 1.33), (.052, 1.38), (.045, 1.42), (.04, 2.72), (.05, 2.735), (.062, 2.75), (.062, 2.775), (.05, 2.79), (.055, 2.83), (.088, 2.865), (.098, 2.88), (.098, 2.905), (.085, 2.915), (0, 2.915)], 18, C)
             globes.append(k); z, R = 3.105, .2
-            k.ball((0, 0, z), R, 22, "GLOBE", z1=0); k.ball((0, 0, z), R, 22, ("SASH", (28, 92, 60)), z0=0); k.lathe([(R + .001, z - .012), (R + .007, z - .01), (R + .007, z + .01), (R + .001, z + .012)], 22, C)
+            k.ball((0, 0, z), R, 22, "GLOBE", z1=0); k.ball((0, 0, z), R, 22, ("SASH", (28, 92, 60) if way_in else (168, 40, 34)), z0=0); k.lathe([(R + .001, z - .012), (R + .007, z - .01), (R + .007, z + .01), (R + .001, z + .012)], 22, C)
             if q0: k.lathe([(.03, z + R - .004), (.034, z + R + .004), (.02, z + R + .02), (0, z + R + .035)], 10, C)
     # digital panel standing on the closed end
     with b.at(0, D / 2 - .16, 0):
@@ -324,13 +353,19 @@ def subway_entrance(name=("116 Street Station", "Columbia University")):
                     quad(b, -1.04, -.52, 1.04, .52, ("SASH", (16, 16, 18)), .001); quad(b, -.92, -.49, .92, .49, ("SIGN", (250, 250, 246)), .002)
                     if L.Q < 2: b.face([(.2, .49), (.3, .3), (.55, .16), (.92, .08), (.92, .16), (.62, .24), (.42, .36), (.36, .49)], ("SIGN", (238, 190, 60)), .004); b.face([(.3, -.2), (.92, -.24), (.92, -.17), (.3, -.14)], ("SIGN", (232, 200, 80)), .004); quad(b, -.92, -.49, -.87, .49, ("SIGN", (238, 190, 60)), .004)
     # stairwell: tiled walls, treads with metal nosings, handrails
-    n = 20; run_ = (4.75) / n; rise = .17; X = W / 2 - .22; yb = -D / 2 + .1; T = ("SASH", (128, 112, 88)); zb = -n * rise
+    n = 20; run_ = (4.75) / n; rise = .17; X = W / 2 - .22; yb = -D / 2 + .1; T = ("BRICK_PALE", (246, 244, 238)); zb = -n * rise
     for i in range(n if L.Q < 2 else 0):
         y = yb + i * run_; z = -(i + 1) * rise; b.add([(-X, y, z + rise), (X, y, z + rise), (X, y, z), (-X, y, z), (-X, y + run_, z), (X, y + run_, z)], [(0, 1, 2, 3), (3, 2, 5, 4)], ("CONCRETE", (110, 104, 94)))
-        if q0: b.add([(-X, y + .001, z + rise + .0015), (X, y + .001, z + rise + .0015), (X, y - .04, z + rise + .0015), (-X, y - .04, z + rise + .0015)], [(3, 2, 1, 0)], ("SASH", (188, 160, 60)))
+        if q0: b.add([(-X, y + .001, z + rise + .0015), (X, y + .001, z + rise + .0015), (X, y - .04, z + rise + .0015), (-X, y - .04, z + rise + .0015)], [(3, 2, 1, 0)], ("SASH", (188, 160, 60) if i in (0, n - 1) else (132, 130, 124)))
     if L.Q == 2: b.add([(-X, yb, 0), (X, yb, 0), (X, yb + n * run_, zb), (-X, yb + n * run_, zb)], [(0, 1, 2, 3)], ("CONCRETE", (90, 90, 90)))
     ye = D / 2 - .22; zd = zb - .02
-    b.add([(-X, yb, 0), (-X, ye, 0), (-X, ye, zd), (-X, yb, zd)], [(3, 2, 1, 0)], T); b.add([(X, yb, 0), (X, yb, zd), (X, ye, zd), (X, ye, 0)], [(3, 2, 1, 0)], T); b.add([(-X, ye, 0), (X, ye, 0), (X, ye, -1.1), (-X, ye, -1.1)], [(3, 2, 1, 0)], T); b.add([(-X, ye, -1.1), (X, ye, -1.1), (X, ye, zd), (-X, ye, zd)], [(3, 2, 1, 0)], "DARK")
+    zl = -1.30      # the ceiling of the passage begins here; below it one walks on into the station (src/in_subway.cpp)
+    for s in (-1, 1):
+        o = [(3, 2, 1, 0)] if s < 0 else [(0, 1, 2, 3)]; x = s * X
+        b.add([(x, yb, -.34), (x, ye, -.34), (x, ye, zd), (x, yb, zd)], o, T); b.add([(x - s * .012, yb, 0), (x - s * .012, ye, 0), (x - s * .012, ye, -.34), (x - s * .012, yb, -.34)], o, CB); b.add([(x - s * .012, yb, -.34), (x - s * .012, ye, -.34), (x, ye, -.34), (x, yb, -.34)], [(3, 2, 1, 0)] if s > 0 else [(0, 1, 2, 3)], CB)
+        if L.Q < 2: b.add([(x - s * .006, yb, .16), (x - s * .006, yb + n * run_, zb + .16), (x - s * .006, yb + n * run_, zb - .1), (x - s * .006, yb, -.1)], o, ("CONCRETE", (104, 100, 94)))
+    b.add([(-X, ye, 0), (X, ye, 0), (X, ye, zl), (-X, ye, zl)], [(3, 2, 1, 0)], CB); b.box((-X, ye - .05, zl), (X, ye + .02, zl + .22), C, .006)
+    b.box((-.62, ye - .13, -.30), (.62, ye - .01, -.17), ("SASH", (176, 178, 176)), .008); b.box((-.58, ye - .125, -.312), (.58, ye - .03, -.30), "LAMPGLOW")
     b.add([(-X, yb + n * run_, zb), (X, yb + n * run_, zb), (X, ye, zb), (-X, ye, zb)], [(0, 1, 2, 3)], ("CONCRETE", (120, 120, 118)))
     if L.Q < 2:
         for s in (-1, 1): b.tube([(s * (X - .07), yb - .02, .9), (s * (X - .07), yb + .25, .86), (s * (X - .07), yb + n * run_, zb + .92)], .021, 8, "CHROME"); [b.tube([(s * X, yb + n * run_ * u, zb * u + .82), (s * (X - .07), yb + n * run_ * u, zb * u + .9)], .009, 5, "CHROME") for u in (.12, .4, .7)]
@@ -470,6 +505,7 @@ T = dict(
     trash_nyc=dict(fn=trash_nyc, dist=(14, 45, 240), views=[{}, {"d": (.4, -1, 1.)}]),
     bus_shelter=dict(fn=bus_shelter, dist=(30, 90, 400), views=[{}, {"d": (.7, -1, .1)}, {"d": (.8, .7, .2)}]),
     subway_entrance=dict(fn=subway_entrance, dist=(28, 85, 400), ao=2., views=[{"d": (-.8, -1, .5), "nog": True, "r": 3.6, "look": (0, 0, .9)}, {"d": (.6, 1, .3), "nog": True, "r": 3.2, "look": (0, .6, 1.)}, {"d": (0, -1, .9), "nog": True, "r": 2.6, "look": (0, -.6, .0)}]),
+    subway_115=dict(fn=subway_115, dist=(28, 85, 400), ao=2., views=[{"d": (0, -1, .5), "nog": True, "r": 2.6, "look": (0, 0, .3)}, {"d": (.6, 1, .3), "nog": True, "r": 2.2, "look": (0, .6, 1.)}]),
     subway_110=dict(fn=subway_110, dist=(28, 85, 400), ao=2., views=[{}]),
     newsbox=dict(fn=newsbox, dist=(18, 50, 220), views=[{}, {"d": (.6, -1, .6)}]),
     planter_tree_pit=dict(fn=planter_tree_pit, dist=(20, 55, 260), views=[{}]),

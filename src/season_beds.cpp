@@ -2,6 +2,7 @@
 // Each is a clump half a metre wide, drawn only in its weeks (Renderer::setDay looks at the name).
 #include "world.h"
 #include "seasons.h"
+#include "bays.h"
 namespace {
 struct Clump {
     Mesh& m; Rng& g;
@@ -28,8 +29,8 @@ void seasonBeds(World& w) {
     const vec3 GREEN0{.30f, .38f, .22f}, GREEN1{.44f, .55f, .30f}, CREAM{1.f, .99f, .92f}, CUP{.95f, .80f, .30f}, VINCA{.42f, .43f, .82f};
     for (int k = 0; k < 2; k++) add(w, "spring_narcissus" + std::to_string(k), 7, 20, 90, [&](Clump& c, int l) {
         Rng& g = c.g; for (int j = 0; j < 9; j++) {
-            const float a = g.f() * 6.283f, q = .28f * std::sqrt((j + .5f) / 9), b = j * 2.4f + a * .2f, h = g.range(.30f, .42f), f = g.range(-1.2f, 1.2f), tilt = g.range(-.15f, .35f); const vec3 p{q * std::cos(b), q * std::sin(b), 0}, d{std::cos(a), std::sin(a), 0}; Rng own(uint64_t(j * 31 + k * 7 + 5));
-            const int leaves = l == 0 ? 4 : l == 1 ? 2 : 1; for (int i = 0; i < leaves; i++) { const float e = own.f() * 6.283f; c.strap(p + vec3{std::cos(e), std::sin(e), 0} * .018f, {std::cos(e), std::sin(e), 0}, h * own.range(.70f, 1.f), own.range(.02f, .10f), l == 0 ? .013f : l == 1 ? .022f : .05f, l == 0 ? 3 : 1, GREEN0, GREEN1); }
+            const float a = g.f() * 6.283f, q = .28f * std::sqrt((j + .5f) / 9), b = j * 2.4f + a * .2f, h = g.range(.24f, .34f), f = g.range(-1.2f, 1.2f), tilt = g.range(-.15f, .35f); const vec3 p{q * std::cos(b), q * std::sin(b), 0}, d{std::cos(a), std::sin(a), 0}; Rng own(uint64_t(j * 31 + k * 7 + 5));
+            const int leaves = l == 0 ? 4 : l == 1 ? 2 : 1; for (int i = 0; i < leaves; i++) { const float e = own.f() * 6.283f; c.strap(p + vec3{std::cos(e), std::sin(e), 0} * .018f, {std::cos(e), std::sin(e), 0}, h * own.range(.78f, 1.08f), own.range(.02f, .10f), l == 0 ? .020f : l == 1 ? .032f : .06f, l == 0 ? 3 : 1, GREEN0, GREEN1); }
             if (l < 2) c.strap(p, d, h, .02f, .006f, 1, GREEN1, GREEN1); const vec3 top = p + d * .03f + vec3{0, 0, h}, n = normalize(vec3{std::cos(a + f), std::sin(a + f), tilt}); const float r = l == 2 ? .040f : .036f; c.g = own; c.flower(top, n, r, 6, .10f, CREAM * own.range(.94f, 1.f), l == 2 ? CREAM : CUP * .8f, l == 2); c.g = own; if (l == 0) c.flower(top + n * .001f, n, .013f, 5, 1.05f, CUP, CUP * .7f, false); else if (l == 1) c.flower(top + n * .002f, n, .014f, 4, .8f, CUP, CUP * .8f, true);
         }
         if (l < 2) for (int j = 0; j < 9; j++) { const float a = j * 2.4f + 1, q = .34f * std::sqrt((j + .5f) / 9); c.flower({q * std::cos(a), q * std::sin(a), g.range(.12f, .18f)}, normalize(vec3{g.gauss() * .4f, g.gauss() * .4f, 1}), .015f, 5, .1f, VINCA * g.range(.9f, 1.1f), {.80f, .80f, .92f}, l > 0); }
@@ -42,8 +43,8 @@ void seasonBeds(World& w) {
     // the two strips on either side of the walk, clear of the kerbs and of the bark round the trunks; the drifts have holes in them and periwinkle runs along their edge
     Rng g(841); auto put = [&](const char* n, float x, float y, float s, float free) { for (auto& t : w.trees) if (std::fabs(t.p.x - x) < free && std::fabs(t.p.y - y) < free) return; w.put(n, {x, y, w.groundZ(x, y) + .01f}, g.f() * 6.283f, 0, 0, {}, s, g.f()); };
     for (float x0 : {-112.4f, 48.1f}) for (float y0 : {-114.4f, -100.9f}) for (float x = x0; x < x0 + 64.3f; x += .52f) for (float y = y0; y < y0 + 5.8f; y += .52f) {
-        g = rngAt(841, x, y); const float px = x + g.range(-.2f, .2f), py = y + g.range(-.2f, .2f), drift = noise2(px * .45f + 7, py * .60f + y0), road = std::fabs(py + 104.75f); const bool edge = road < 4.3f || road > 8.9f;
-        if (!edge && drift > .24f) put(g.f() < .5f ? "spring_narcissus0" : "spring_narcissus1", px, py, g.range(.9f, 1.1f), .8f); else if (g.f() < .55f) put("spring_periwinkle", px, py, g.range(.9f, 1.15f), 1.45f);
+        g = rngAt(841, x, y); const float px = x + g.range(-.2f, .2f), py = y + g.range(-.2f, .2f); if (walkbay::in(px, py, .42f)) continue; const float drift = noise2(px * .45f + 7, py * .60f + y0), road = std::fabs(py + 104.75f); const bool band = !walkCherries() || road < 5.7f, edge = road < (walkCherries() ? 3.8f : 4.3f) || road > 8.9f || !band;      /* since 2025 the daffodils stand in one broad band beside the drive (16 April 2026) */
+        if (!edge && drift > (walkCherries() ? .10f : .24f)) put(g.f() < .5f ? "spring_narcissus0" : "spring_narcissus1", px, py, g.range(.9f, 1.1f), .8f); else if (g.f() < .55f) put("spring_periwinkle", px, py, g.range(.9f, 1.15f), 1.45f);
     }
     if (w.proto("leaf_azalea") >= 0) w.put("leaf_azalea", {-22.4f, 48.6f, w.groundZ(-22.4f, 48.6f)}, .7f, .18f, .32f, {}, 1.32f, .37f, leafKind("white azalea"));      // the great white dome of 29 April; the rest of the year it is the bush that stands there
     for (int k = 0; k < 20; k++) { const float a = k * 2.4f, q = std::sqrt((k + .5f) / 20); const float x = -20.6f + 1.25f * q * std::cos(a), y = 46.3f + .62f * q * std::sin(a); w.put("spring_pansy", {x, y, w.groundZ(x, y) + .01f}, a, 0, 0, {}, g.range(.9f, 1.1f), g.f()); }

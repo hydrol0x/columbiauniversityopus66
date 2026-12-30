@@ -10,6 +10,8 @@ float crownLit(vec3 W) {
 void main() {
     vec3 q = vec3(vUV, uSlice), p = min(q * uFit, vec3(1)), B = vec3(0), D = vec3(0), b; float L = 0., l; const vec3 W = vec3(.2126, .7152, .0722);
 #define ADD(T, U, at, c) b = texture(T, at).rgb * (c); l = dot(b, W); B += b; D += (texture(U, at).rgb * 4. - 2.) * l; L += l;
+    // The sun's part lies in layers three metres high: a place close under a roof took a share of the layer over it, ten to twenty times as bright. The lawn and the brick of the deck across Amsterdam Avenue shone green and red through its concrete.
+    if (uMap.z > 0.) { vec3 at = uOrg + q * uSize; float h = textureLod(uHgt, (at.xy - uMap.xy) * uMap.zw, 0.).r, n = float(textureSize(uB0, 0).z), top = (max(floor((h - uOrg.z) * uFit.z / uSize.z * n - .5), 0.) + .5) / n; p.z = mix(p.z, min(p.z, top), smoothstep(.6, 1.2, h - at.z)); }
     ADD(uB0, uD0, p, uSunC * uShare.x) ADD(uB1, uD1, p, uSunC * uShare.y) ADD(uB2, uD2, p, uSunC * uShare.z) ADD(uB3, uD3, p, uSunC * uShare.w) ADD(uBS, uDS, q, uSkyC) ADD(uBL, uDL, vec3(q.xy * uLampFit, q.z), uLampC)
     vec4 c = texture(uLeaves, q); B *= c.a; D *= c.a; L *= c.a; // What the leaves send down of the sun that falls on them, by its height and only where no house shades them: traced on shaded ground under trees it was .4 to .7 of the sun's part where the crowns stood in the sun and next to none in the shade of John Jay; one number for all, .30, was wrong for both.
     b = c.rgb * c.rgb; if (b.r + b.g + b.b > 0.) b *= uSunC * (uLit < 0. ? .30 : mix(.30, uLit * uToSun.z * crownLit(uOrg + q * uSize), smoothstep(0., .06, uToSun.z))) + uSkyC * .35; l = dot(b, W); B += b; D += vec3(0., 0., 1.4) * l; L += l;

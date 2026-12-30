@@ -1,6 +1,7 @@
 // The plaza between the International Affairs building, East Campus and the Law School in the warm half of the year: what grows in the black tubs.
 // Tables and tubs themselves stand the same all year, where the newest film has them (area_tables.cpp, revson_tubs.h).
 #include "flora.h"
+#include "seasons.h"
 #include "campus.h"
 #include "revson_tubs.h"
 void greenTub(World& w, vec3 p, uint64_t seed, float s);      // area_revsoncourt.cpp
@@ -12,12 +13,15 @@ const std::initializer_list<const char*> TUB{"rv_planter", "rv_run0", "rv_run1",
 }
 void ivy(World& w, vec3 p, float s, Rng& g) { const uint8_t v = uint8_t(205 + g.i(50)); w.put(g.i(2) ? "rv_mat0_warm" : "rv_mat1_warm", p, g.f() * 6.283f, 0, 0, {uint8_t(v * .96f), v, uint8_t(v * .86f)}, s, g.f()); }
 void sparse(World& w, vec2 p, Rng& g) { for (int k = 0; k < 2; k++) ivy(w, {p.x + g.range(-.28f, .28f), p.y + g.range(-.28f, .28f), D + .74f}, g.range(.45f, .65f), g); }
+void putTree(World& w, const std::string& n, vec3 p, float yaw, Tint wood, Tint leaf, float k, float sd, int kind);      // trees.cpp
 void floraPlaza(World& w) {
     Rng g(850); for (const char* n : {"rv_mat0", "rv_mat1"}) if (const int k = w.proto(n); k >= 0 && w.proto(std::string(n) + "_warm") < 0) { Proto q = w.protos[size_t(k)]; q.name = std::string(n) + "_warm"; w.addProto(std::move(q)); }
     // what grows in the tubs of the plaza (revson_tubs.h); ivy only in some, thin mats of it in the others
     for (auto& t : REVSON_TUBS) { clearBed(w, t.x - .8f, t.y - .8f, t.x + .8f, t.y + .8f); flora(w, t.purple ? "purplevase" : "greenvase", t.x, t.y, t.h, t.r, {}, D + .73f); if (!t.ivy) sparse(w, {t.x, t.y}, g); }
     // the row on the south side of Pulitzer's walk: loose green shrubs in the tubs under ivy, dark purple ones in the others (sept 108 to 118)
-    { int k = 0; for (float x : {-58.12f, -61.75f, -65.42f, -68.85f, -72.45f}) { both(w, false, {x, -145.82f}, .5f, {"sw_magnolia0", "sw_magnolia1"}); const float z = w.groundZ(x, -145.82f) + .84f; flora(w, k & 1 ? "purplevase" : "greenvase", x, -145.82f, k == 1 ? 1.95f : 1.6f + .1f * float(k % 3), k == 1 ? 1.05f : .80f + .06f * float(k % 3), {}, z); k++; } }
+    // the bare many-stemmed magnolias in these tubs and in Furnald's planter are trees of the library, small: so they flower early in April before their leaves. From the end of April the summer planting takes their place
+    for (int v = 0; v < 2; v++) if (const int id = w.proto(v ? "sw_magnolia1" : "sw_magnolia0"); id >= 0) { std::vector<Inst> was; was.swap(w.inst[size_t(id)]); int n = 0; for (auto& i : was) { putTree(w, v ? "magnolia1" : "magnolia0", i.p, i.yaw, {232, 226, 220}, {250, 255, 240}, .52f + .04f * float(n % 3), std::fmod(.31f * float(n) + .17f + .4f * float(v), 1.f), leafKind("magnolia")); coldTrees().push_back({i.p.x, i.p.y, .45f}); n++; } }
+    { int k = 0; for (float x : {-58.12f, -61.75f, -65.42f, -68.85f, -72.45f}) { const float z = w.groundZ(x, -145.82f) + .84f; flora(w, k & 1 ? "purplevase" : "greenvase", x, -145.82f, k == 1 ? 1.95f : 1.6f + .1f * float(k % 3), k == 1 ? 1.05f : .80f + .06f * float(k % 3), {}, z); k++; } }
     // round tables at the rail beside Casa Italiana: there in December, gone in both films of the warm half (kid 1930, 1986; sept 830 to 838)
     for (vec2 q : {vec2{151.0f, -16.4f}, vec2{160.3f, -16.1f}, vec2{165.9f, -16.1f}}) both(w, false, q, .6f, {"tb_strap3"}); for (vec2 q : {vec2{163.4f, -17.4f}, vec2{155.0f, -15.6f}}) { both(w, false, q, .9f, TUB); clearBed(w, q.x - .7f, q.y - .7f, q.x + .7f, q.y + .7f); }
     both(w, false, {182.8f, -4.45f}, 1.4f, CAFE); both(w, false, {196.9f, -4.45f}, 1.4f, CAFE);

@@ -1,4 +1,4 @@
-// St Paul's Chapel from within (Howells & Stokes, 1907), after the owner's film of September 2025 (seconds 1105 to 1120): camera of second 1117 solved from the sixteen windows of the drum, which are known from outside; heights and
+// St Paul's Chapel from within (Howells & Stokes, 1907), after the owner's autumn film (seconds 1105 to 1120): camera of second 1117 solved from the sixteen windows of the drum, which are known from outside; heights and
 // widths measured with it. Four round arches on slanting piers carry true pendentives, a ring with forty-eight little openings and the dome; Guastavino's tiles lie in herringbone between ribs of paler ones; long buff bricks below.
 // What the film does not show (the west wall, the inside of the galleries) is a guess that keeps to the same parts.
 // Everything is in metres from the middle of the crossing, x to the apse, y to the north, z as surveyed. The room is one mesh with a shader of its own: nothing of it is drawn, asked for or uploaded before the door comes into view.

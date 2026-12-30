@@ -286,7 +286,7 @@ def gatepost(lod):
     b = Build().mat(mat("GRANITE", (116, 108, 90))); b.box((-.31, -.31, -.3), (.31, .31, .60), "td"); b.rect([(0, .60), (-.02, .62)], .31, .31); b.mat(mat("IRON", (138, 141, 150))); z0 = .62; k = (5, 4, 3)[lod]; q0 = lod == 0; W = .148
     for sx in (-1, 1):
         for sy in (-1, 1): b.box((sx * W - .021, sy * W - .021, z0), (sx * W + .021, sy * W + .021, z0 + 1.40), "d"); b.rect([(0, 1.40), (.012, 1.41), (.012, 1.43), (-.004, 1.45)] if lod < 2 else [(0, 1.40), (-.01, 1.45)], .02, .02, (sx * W, sy * W, z0)); T = .098; b.tube([(sx * .118, sy * .118, z0 + 1.34), (sx * T, sy * T, z0 + 1.80), (sx * .074, sy * .074, z0 + 2.34)], (.024, .022, .019), 4)
-    for z, h, w in ((.05, .022, W), (.21, .018, W), (.80, .026, W + .008), (.98, .016, W), (1.17, .016, W), (1.33, .022, W + .012), (1.80, .032, .118), (2.33, .04, .098)): b.box((-w - .018, -w - .018, z0 + z), (w + .018, w + .018, z0 + z + h)) if (lod == 2 or w < .13) else [b.box(l, m) for l, m in (((-w, -w - .016, z0 + z), (w, -w + .016, z0 + z + h)), ((-w, w - .016, z0 + z), (w, w + .016, z0 + z + h)), ((-w - .016, -w, z0 + z), (-w + .016, w, z0 + z + h)), ((w - .016, -w, z0 + z), (w + .016, w, z0 + z + h)))]
+    for z, h, w in ((.05, .022, W), (.21, .018, W), (.80, .026, W + .008), (.98, .016, W), (1.17, .016, W), (1.33, .022, W + .012), (1.80, .032, .118), (2.33, .013, .082)): b.box((-w - .018, -w - .018, z0 + z), (w + .018, w + .018, z0 + z + h)) if (lod == 2 or w < .13) else [b.box(l, m) for l, m in (((-w, -w - .016, z0 + z), (w, -w + .016, z0 + z + h)), ((-w, w - .016, z0 + z), (w, w + .016, z0 + z + h)), ((-w - .016, -w, z0 + z), (-w + .016, w, z0 + z + h)), ((w - .016, -w, z0 + z), (w + .016, w, z0 + z + h)))]
     if lod == 2:
         for s in (-1, 1): b.box((-.06, s * W - .006, z0 + .2), (-.03, s * W + .006, z0 + 1.0)); b.box((.03, s * W - .006, z0 + .2), (.06, s * W + .006, z0 + 1.0)); b.box((s * W - .006, -.05, z0 + .2), (s * W + .006, -.02, z0 + 1.0)); b.box((s * W - .006, .02, z0 + .2), (s * W + .006, .05, z0 + 1.0))
         b.box((-.05, -.05, z0 + 1.35), (.05, .05, z0 + 2.3)); return b.obj("gp", 35)
@@ -301,30 +301,53 @@ def gatepost(lod):
         for i in range(n):
             t = (i + .5) / n; z = z0 + 1.38 + .90 * t; w = .112 - .040 * t; q0 and b.tube([(w * .62 * math.cos(a), -w - .004, z + .075 * math.sin(a)) for a in np.linspace(0, 2 * PI, 11)], .011, 4, caps=False); b.tube([(-w * .9, -w, z - .45 / n), (w * .9, -w, z + .45 / n)], .010, 4); b.tube([(w * .9, -w, z - .45 / n), (-w * .9, -w, z + .45 / n)], .010, 4)
     b.xf = None; return b.obj("gp", 35)
-def gatearch(lod, span=2.82, rise=.70):
-    """overthrow of the gate: two bars .15 apart on either face, S-scrolls in pairs between them, two crest scrolls that stop short of each other; origin on the ground midway between the piers, whose cages end at 2.98 (860)"""
-    b = IR(); k = (5, 4, 3)[lod]; h = span / 2; z0 = 2.96; n = (24, 12, 6)[lod]
-    def P(t, d): a = PI * t; e = .62; c = math.cos(a); s = math.sin(a); x = -math.copysign(abs(c) ** e, c) * (h + d); z = z0 + (rise - .075 + d) * abs(s) ** .72; return x, z
-    for y in (-.055, .055):
-        for d in (-.07, .07): b.tube([(P(t, d)[0], y, P(t, d)[1]) for t in .5 - .5 * np.cos(PI * np.linspace(0, 1, n + 1))], .017, k)
-    if lod < 2:
-        for t0, t1 in ((.012, .060), (.075, .150), (.165, .26), (.28, .39), (.61, .72), (.74, .835), (.85, .925), (.94, .988)):
-            u = 1 if t0 < .5 else -1; ts = np.linspace(t0, t1, 9 if lod == 0 else 5); b.tube([(P(q, .042 * math.cos(PI * w) * u)[0], 0, P(q, .042 * math.cos(PI * w) * u)[1]) for q, w in zip(ts, np.linspace(0, 1, len(ts)))], .009, 4)
-            for q, d, a in ((t0, .010 * u, 1.2), (t1, -.010 * u, 4.3)): x, z = P(q, d); spiral(b, (x, 0, z), .045, a, 1.5, .009, 4, u, n=11 if lod == 0 else 5)
+OUTER = [(1.500, 2.90), (1.495, 3.10), (1.472, 3.22), (1.412, 3.33), (1.31, 3.43), (1.15, 3.525), (.90, 3.60), (.50, 3.655), (0, 3.685)]      # the two bars of the arch, triangulated from
+INNER = [(1.345, 2.90), (1.340, 3.08), (1.312, 3.18), (1.24, 3.28), (1.10, 3.375), (.85, 3.475), (.50, 3.562), (.25, 3.602), (0, 3.618)]      # feb21 886 and tour 864: .15 apart on the piers, .07 at the crown
+def along(q, n):
+    """a smooth line through the points q, cut into n equal lengths"""
+    r = A([(x, 0, z) for x, z in q]); r = A(spline([tuple(v) for v in r], 8)); d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(r, axis=0), axis=1))]; t = np.linspace(0, d[-1], n); return np.stack([np.interp(t, d, r[:, k]) for k in range(3)], 1)
+def gatearch(lod):
+    """overthrow of the gate: one flat arch of two bars in the plane of the gate, a running band of C-scrolls between them, each springing from one bar and curling up against the other; a knot of four curls at the crown between
+    two flaring stays; on top two large scrolls that rise from a curl on the bar and turn down and in; two spears either side fill the gap to the hinges. Origin on the ground midway between the piers (feb21 884 to 890, tour 858 to 864)"""
+    b = IR(); k = (6, 4, 3)[lod]; N = (34, 16, 7)[lod]; m = (18, 9, 5)[lod]
     for s in (-1, 1):
-        zc = z0 + rise; b.tube(spline([(s * .86, 0, zc - .07), (s * .68, 0, zc + .03), (s * .44, 0, zc + .22), (s * .28, 0, zc + .305), (s * .18, 0, zc + .30)], (4, 3, 1)[lod]), .013, k)
-        if lod < 2: q = 16 if lod == 0 else 8; spiral(b, (s * .205, 0, zc + .365), .066, -PI / 2, 1.5, .011, k, -s, n=q); spiral(b, (s * .81, 0, zc - .01), .060, -PI / 2, 1.4, .010, k, s, n=q); spiral(b, (s * .31, 0, zc + .105), .115, PI / 2, 1.7, .011, k, s, n=q + 4); b.tube([(s * .165, 0, zc + .24), (s * .160, 0, zc - .01)], .011, k); b.box((s * .17 - .034, -.03, zc + .215), (s * .17 + .034, .03, zc + .275))
+        F = V(s, 1, 1); O, I = along(OUTER, 161), along(INNER, 161); pick = np.linspace(0, 160, N).astype(int); b.tube([tuple(q * F) for q in O[pick]], .0205, k); b.tube([tuple(q * F) for q in I[pick]], .0190, k)
+        def at(t, u): i = min(160, max(0, int(round(t * 160)))); return (O[i] * (1 + u) + I[i] * (1 - u)) / 2      # u = 1 on the outer bar, -1 on the inner one
+        def curl(c, r, a0, turns, w, dirn, stem=()):      # a bar that comes along the points of stem and rolls up round c
+            t = np.linspace(0, 1, m); q = [V(c[0] + r * (1 - .80 * g ** .85) * math.cos(a0 + dirn * 2 * PI * turns * g), 0, c[2] + r * (1 - .80 * g ** .85) * math.sin(a0 + dirn * 2 * PI * turns * g)) for g in t]
+            pts = [V(*p) for p in stem]; pts = [V(*p) for p in spline([tuple(p) for p in pts + q[:1]], (5, 3, 2)[lod])][:-1] if pts else []; b.tube([tuple(p * F) for p in pts + q], np.r_[np.full(len(pts), w), np.linspace(w, w * .85, m)], 4 if lod else 5)
+            if lod == 0: b.ball(tuple(q[-1] * F), (w * 1.9, w * 1.5, w * 1.9), 6, 4)
+        if lod < 2:
+            n = 9
+            for i in range(n):      # the running band, from the pier to the knot
+                t0, t1 = .055 + .80 * i / n, .055 + .80 * (i + 1) / n; u = -1 if i % 2 else 1; tc = t0 + (t1 - t0) * .70; c = at(tc, -u * .22); w = np.linalg.norm(at(tc, 1) - at(tc, -1)); r = w * .33; fw = at(tc + .02, 0) - at(tc - .02, 0); no = at(tc, 1) - at(tc, -1)
+                a = math.atan2(no[2] * u, no[0] * u); cr = fw[0] * no[2] - fw[2] * no[0]; d = -u if cr > 0 else u      # it arrives over the back of the curl and rolls on towards the other bar
+                curl(c, r, a, 1.35, .0105, d, [at(t0 - .012, u * .94), at(t0 + (tc - t0) * .45, u * .72)])
+            for z in (3.02, 3.13): curl((1.375 + (.004 if z > 3.1 else 0), 0, z - .06), .026, 0, 1.2, .009, 1); curl((1.462, 0, z - .06), .026, PI, 1.2, .009, -1)
+            b.tube([(s * 1.335, 0, 2.965), (s * 1.505, 0, 2.965)], .012, 4)
+            for zc, sg in ((3.752, 1), (3.548, -1)): curl((.053, 0, zc), .046, -sg * PI / 2 + .3, 1.35, .013, sg, [(.40, 0, 3.645 - .004 * sg), (.20, 0, zc - sg * .052)])      # four curls of the knot
+            for sg in (1, -1): b.tube([(0, 0, 3.652 + sg * .012), (s * .24, 0, 3.652 + sg * .020), (s * .47, 0, 3.63 + sg * .034)], .010, 4)
+            curl((.245, 0, 3.530), .036, PI / 2, 1.25, .010, 1, [(.06, 0, 3.60), (.16, 0, 3.572)]); curl((.47, 0, 3.718), .028, -PI / 2, 1.1, .010, 1); b.lathe([(.030, 3.600), (.048, 3.622), (.048, 3.680), (.030, 3.702)], k + 2, (s * .03, 0, 0))
+        curl((.845, 0, 3.708), .060, -PI / 2 - .5, 1.40, .0150, -1, [(.66, 0, 3.680), (.735, 0, 3.655)] if lod < 2 else [(.70, 0, 3.66)])      # curl at the foot of the crest scroll
+        curl((.372, 0, 3.800), .108, -PI / 2, 1.45, .0150, -1, [(.70, 0, 3.668), (.60, 0, 3.780), (.48, 0, 3.915), (.365, 0, 3.975), (.250, 0, 3.965), (.180, 0, 3.890), (.185, 0, 3.780), (.265, 0, 3.700)])
+        if lod < 2: curl((.215, 0, 4.075), .046, -PI / 2, 1.35, .0125, 1, [(.42, 0, 3.965), (.32, 0, 4.005)]); b.tube([(s * .245, 0, 4.022), (s * .185, 0, 3.985), (s * .165, 0, 3.90)], .012, 4); b.tube([(s * .30, 0, 4.005), (s * .215, 0, 3.96)], .010, 4); curl((.158, 0, 3.985), .024, 0, 1.0, .010, 1)
+        # the fixed piece between pier and hinge: a rail and two pointed bars, on the side the leaves are hung (y = -.45)
+        e0, e1 = V(s * 1.285, -.16, 0), V(s * 1.085, -.44, 0)
+        for z in (.18, 1.66): b.tube([e0 + V(0, 0, z), e1 + V(0, 0, z)], .015, 4)
+        for g, h in ((.36, 1.90), (.70, 1.85)): q = e0 * (1 - g) + e1 * g; b.tube([q + V(0, 0, .09), q + V(0, 0, h - .13), q + V(0, 0, h)], (.0115, .0115, .002), 4)
+    if lod < 2:      # the one dark plate, on the west leaf as it stands open
+        f = lambda t, z: (-1.35 + .289 * t + .026, .54 - .957 * t + .008, z); Q = A([[f(t, z) for z in (1.27, 1.415)] for t in (.33, .60)]); b.grid(Q); b.grid(Q - V(.007, .002, 0), flip=True)
     return b.obj("ga", 40)
 def gateleaf(lod):
-    """one leaf, .92 wide, hinged at x = 0 and running to +X: spear bars between two stiles, a top rail falling in a quarter curve from the hinge, a latch rail, a bar sweeping down from the hinge to the foot of the free stile (860, 862)"""
-    b = IR(); k = (6, 4, 3)[lod]; L = .92; top = lambda x: 1.60 + .26 * math.sqrt(max(0, 1 - (x / L) ** 2)); br = lambda x: 1.32 - 1.0 * (x / L) ** 1.25
-    b.box((-.022, -.022, .02), (.022, .022, 1.93)); b.ball((0, 0, 1.95), (.030, .030, .032), 7, 4); b.box((L - .019, -.019, .05), (L + .019, .019, 1.62))
-    for z in (.075, 1.52): b.box((0, -.013, z - .019), (L, .013, z + .019))
-    b.tube([(L * math.sin(a), 0, 1.60 + .26 * math.cos(a)) for a in np.linspace(.03, PI / 2, (13, 8, 4)[lod])], .017, k); b.tube([(x, -.004, br(x)) for x in np.linspace(.015, L, (12, 7, 4)[lod])], .019, k)
-    for i in range(1, 9):
-        x = L * i / 9; t = top(x) + .07; b.tube([(x, 0, .07), (x, 0, t)], .0125, k)
+    """one leaf, 1.02 wide: x = 0 is its free edge, the highest, x = 1.02 the hinge. Spear bars between two stiles, a top rail that falls in an arc to the latch rail at the hinge, a brace sweeping from the free edge down to the foot of the hinge (feb21 884 to 890 shut, tour 858 to 864 open)"""
+    b = IR(); k = (6, 4, 3)[lod]; L = 1.02; top = lambda x: 1.60 + .29 * math.sqrt(max(0, 1 - (x / L) ** 2)); br = lambda x: .06 + 1.47 * (1 - (x / L) ** .62)
+    b.box((-.022, -.022, .02), (.022, .022, 1.915)); b.box((L - .019, -.019, .05), (L + .019, .019, 1.61))
+    for z in (.075, 1.59): b.box((0, -.013, z - .019), (L, .013, z + .019))
+    b.tube([(L * math.sin(a), 0, 1.60 + .29 * math.cos(a)) for a in np.linspace(.03, PI / 2, (13, 8, 4)[lod])], .017, k); b.tube([(x, -.004, br(x)) for x in np.linspace(.004, L - .01, (12, 7, 4)[lod])], .019, k)
+    for i in range(1, 10):
+        x = L * i / 10 if i < 10 else L; t = top(x) + .07; b.tube([(x, 0, .07), (x, 0, t)], .0125, k)
         if lod < 2: b.lathe([(.012, t - .035), (.023, t - .025), (.023, t - .010), (.012, t), (.018, t + .025), (.013, t + .05), (0, t + .09)], k, (x, 0, 0))
-    if lod == 0: b.box((.30, -.024, 1.10), (.52, -.017, 1.26))
+    if lod == 0: b.tube([(-.05, -.03, 1.545), (.30, -.03, 1.545)], .017, 7); b.ball((.30, -.03, 1.545), (.024,) * 3, 7, 4); [b.box((x - .02, -.034, 1.50), (x + .02, .012, 1.575)) for x in (.03, .20)]
     return b.obj("gl", 40)
 def bracket(lod):
     """long fluted bracket of the marble memorials: a shaft that swells out under the shelf, a ball and a drop at its foot; .80 high, .19 wide, origin at the wall under the drop"""

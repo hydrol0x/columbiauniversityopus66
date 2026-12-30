@@ -11,6 +11,9 @@ void main() {
 #ifdef THING
     float c = cos(iP.w), s = sin(iP.w); p *= iS.x; p = vec3(p.x * c - p.y * s, p.x * s + p.y * c, p.z) + iP.xyz;
 #endif
+#ifdef NOCLEAR
+    if (int(aM.x + .5) == NOCLEAR) { gl_Position = vec4(2., 2., 2., 1.); return; }
+#endif
 #ifdef DEEP
     if (int(aM.x + .5) == F_CLEAR) gl_Position = vec4(2., 2., 2., 1.); else gl_Position = seat(p + uAt, 0.); }      // InsideArt::depths
 #else
@@ -21,15 +24,21 @@ void main() {
     gl_Position = uLVP * vec4(p, 1.); }
 #endif
 #else
-uniform vec3 uDay, uLamp, uSunB; uniform vec4 uSunW0; uniform vec2 uSunW1; uniform float uSunP; uniform float uUp; uniform highp sampler2D uDim; uniform vec4 uDimA /* the endless stacks (stacks.inl): how bright the lamps of each place burn; z 0: not here */; out vec3 vP, vN, vE; out vec2 vUV; flat out vec4 vM; out vec3 vC; out vec4 vX;      // uUp: light that lying snow throws up through the windows; vM: material, its two numbers, how loose; vX: place in the thing itself, shade of its own parts
+uniform vec3 uDay, uLamp, uSunB; uniform vec4 uSunW0; uniform vec2 uSunW1; uniform float uSunP; uniform float uUp, uRest /* how much of a thing's light is gone, in a room that does not burn at this hour (src/burning.inl) */; uniform highp sampler2D uDim; uniform vec4 uDimA /* the endless stacks (stacks.inl): how bright the lamps of each place burn; z 0: not here */; out vec3 vP, vN, vE; out vec2 vUV; flat out vec4 vM; out vec3 vC; out vec4 vX;      // uUp: light that lying snow throws up through the windows; vM: material, its two numbers, how loose; vX: place in the thing itself, shade of its own parts
 vec3 lightOf(float l, vec2 q) { return l < .5 ? vec3(0.) : exp2(l / 64. - 17.) * vec3(q.x, max(0., 1. - q.x - q.y), q.y); }
 #ifdef MIRRORED
 uniform vec4 uPl;
+#endif
+#ifdef ONLYCLEAR
+uniform float uHue;
 #endif
 #ifdef RSHARE
 uniform float uThing;      // one program for both here: every program costs Microsoft's compiler its time
 #endif
 void main() {
+#ifdef ONLYCLEAR
+    if (int(aM.x + .5) != ONLYCLEAR || (uHue > .5 && max(aC.r, max(aC.g, aC.b)) - min(aC.r, min(aC.g, aC.b)) < .075) /* the colour of a glass is a pass of its own, and most have none */) { gl_Position = vec4(2., 2., 2., 1.); vP = vN = vE = vC = vec3(0.); vUV = vec2(0.); vM = vX = vec4(0.); return; }
+#endif
 #ifdef F_CLEAR
     if (int(aM.x + .5) == F_CLEAR) { gl_Position = vec4(2., 2., 2., 1.); vP = vN = vE = vC = vec3(0.); vUV = vec2(0.); vM = vX = vec4(0.); return; }      // clear glass is clear.frag's. Not by a discard: with one in the program every hidden pixel would be reckoned before it is thrown away
 #endif
@@ -43,7 +52,7 @@ void main() {
 #ifdef THING
     float c = cos(iP.w), s = sin(iP.w), h = clamp(p.z / max(iC.a * 5.1, .05), 0., 1.); p *= iS.x; p = vec3(p.x * c - p.y * s, p.x * s + p.y * c, p.z) + iP.xyz; n = vec3(n.x * c - n.y * s, n.x * s + n.y * c, n.z); if (aC.a > .99) tint *= iC.rgb; else tint = tint;
     vec3 q = n * n, lo = vec3(0.), hi = vec3(0.); ivec3 k = ivec3(n.x < 0. ? 1 : 0, n.y < 0. ? 3 : 2, n.z < 0. ? 5 : 4); int row = int(iS.y + .5); for (int e = 0; e < 3; e++) { lo += q[e] * texelFetch(uPutL, ivec2(k[e], row), 0).rgb; hi += q[e] * texelFetch(uPutL, ivec2(k[e] + 6, row), 0).rgb; }      // light from six sides, near its foot and near its top
-    vE = mix(lo, hi, smoothstep(.15, .85, h)) * (.05 + .95 * aS1.z);
+    vE = mix(lo, hi, smoothstep(.15, .85, h)) * (.05 + .95 * aS1.z) * (1. - uRest);
 #endif
 #ifdef RSHARE
     } else {
@@ -62,6 +71,13 @@ void main() {
 #ifdef F_GLOW
         if (int(aM.x + .5) == F_GLOW) tint *= sqrt(b);
 #endif
-    } vN = n; vUV = aUV / 512.; vC = tint; vM = vec4(aM, floor(aC.a * 255. + .5), floor(aS1.w * 255. + .5)); gl_Position = seat(vP, 0.);
+    } vN = n; vUV = aUV / 512.;
+#if defined(THING) && defined(F_WOOD)
+#ifdef RSHARE
+    if (uThing > .5)
+#endif
+    if (int(aM.x + .5) == F_WOOD) vUV += 1.25 * fract(vec2(dot(iP.xy, vec2(1.37, .73)), dot(iP.xy, vec2(.59, 1.91))));      // every copy is cut from another place of the board: a hundred seats had one and the same figure
+#endif
+    vC = tint; vM = vec4(aM, floor(aC.a * 255. + .5), floor(aS1.w * 255. + .5)); gl_Position = seat(vP, 0.);
 }
 #endif

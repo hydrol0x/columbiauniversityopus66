@@ -45,15 +45,24 @@ def fan(l):
         b.ball((0, -.01, .02), (.10, .05, .10), 12, 5, 0)
     return b.obj("fan", 35)
 
-def key(l):
-    """keystone of the great arches: a scrolled console standing out from the ring, with a moulded cap that touches the band. .66 high, foot at z = 0"""
-    b = new(); H = .50; m = (14, 7, 3)[l]; z = np.linspace(0, H, m + 1); t = z / H; y = -(.09 + .10 * np.exp(-((t - .86) / .20) ** 2) + .05 * np.exp(-((t - .08) / .12) ** 2)); nx = (18, 8, 2)[l]; u = np.linspace(-1, 1, nx + 1); rib = .018 * np.cos(u * 2.5 * PI) ** 2 * (np.abs(u) < .98); hw = .15 + .07 * t
-    b.grid(np.stack([u[:, None] * hw, y[None] - rib[:, None], z[None] + 0 * u[:, None]], 2))
-    for s in (0, -1): X = u[s] * hw; b.grid(np.stack([np.stack([X, y, z], 1), np.stack([X, 0 * y, z], 1)], 0), flip=s == 0)
-    b.box((-.15, -.13, -.001), (.15, 0, .001), "")
-    for d, z0, z1 in ((.20, .50, .54), (.25, .54, .62), (.22, .62, .66)): b.box((-hw[-1] - d + .16, -d - .02, z0), (hw[-1] + d - .16, 0, z1), "b")
-    return b.obj("key", 40)
-
+def key(tris=(9000, 2200, 420)):
+    """keystone of the great arches (winter film 1106): a tapered stone with a sunk channel down its face, narrow fillets at the sides, a moulded cap and a crest of two small gable scrolls with a palmette. Foot at z = 0 on the crown of the opening, .83 high, wall at y = 0"""
+    G = Grid((-.30, -.36, -.02), (.30, .02, .86), .0052); Y = (0, 1, 0); hw = lambda z: .125 + .080 * z / .53; fr = lambda z: .150 + .050 * z / .53
+    G.apply(V(-.24, -.22, 0), V(.24, .02, .54), 0, lambda P: np.maximum(np.maximum((np.abs(P[0]) - hw(P[2]) - .030) * .98, -P[1] - fr(P[2]) + .045), np.abs(P[2] - .27) - .27))      # fillets set back at either side
+    G.apply(V(-.24, -.22, 0), V(.24, .02, .54), .002, lambda P: np.maximum(np.maximum((np.abs(P[0]) - hw(P[2])) * .98, -P[1] - fr(P[2])), np.abs(P[2] - .27) - .27))
+    G.apply(V(-.1, -.24, .03), V(.1, -.1, .49), .004, lambda P: np.maximum(np.maximum(np.abs(P[0]) - .078 + .030 * P[2] / .53, P[1] + fr(P[2]) - .040), np.abs(P[2] - .255) - .225), cut=True)      # the channel
+    def pr(z): return np.interp(z, [.52, .535, .54, .560, .565, .60, .615, .62, .635], [.212, .222, .232, .236, .228, .250, .262, .268, .268])
+    G.apply(V(-.29, -.30, .52), V(.29, .02, .635), 0, lambda P: np.maximum(np.maximum(np.abs(P[0]) - pr(P[2]), -P[1] - pr(P[2]) - .008) * .75, np.abs(P[2] - .5775) - .0575))
+    for q in (-1, 1):
+        G.apply(V(-.27, -.27, .62), V(.27, .02, .76), .003, lambda P, q=q: np.maximum(np.maximum(-q * P[0], P[2] - .640 - .085 * np.clip(1 - q * P[0] / .235, 0, 1) ** .8) * .8, np.maximum(-P[1] - .225, np.maximum(q * P[0] - .245, .60 - P[2]))))      # half of the gable
+        G.tube([(q * .055, -.238, .728), (q * .13, -.242, .690), (q * .20, -.242, .662), (q * .236, -.242, .668), (q * .252, -.242, .692), (q * .240, -.242, .712), (q * .222, -.242, .704)], [.013, .015, .016, .017, .016, .013, .010], .003, sp=4)
+        for r, k in ((.042, 1.),): t = np.linspace(0, 2.6 * PI, 15); G.tube([(q * (.062 - (r - .0042 * a) * math.cos(a)), -.246, .706 + (r - .0042 * a) * math.sin(a)) for a in t], .0085, .002, sp=2)
+    for a in (-58, -30, 0, 30, 58): b = math.radians(a); l = .120 - .035 * abs(a) / 58; G.tube([(0, -.215, .715), (l * .6 * math.sin(b), -.242, .715 + l * .6 * math.cos(b)), (l * math.sin(b), -.222, .715 + l * math.cos(b))], [.008, .017, .009], .002, sp=3)
+    G.apply(V(-.075, -.21, .70), V(.075, .0, .835), .004, lambda P: np.maximum(np.sqrt((P[0] / .068) ** 2 + ((P[2] - .745) / .090) ** 2) * .068 - .068, np.abs(P[1] + .10) - .095)); G.rough(.0010, 45, 6)
+    return G.mesh("key", mat(LIME, (255, 255, 255)), list(tris))
+def keysoot(P, N, ao):
+    """black where the cap keeps the rain off: the head of the channel, the hollows of the crest, runs down the middle"""
+    a = np.asarray(ao, float).reshape(-1) if np.ndim(ao) else np.ones(len(P)); x, z = P[:, 0], P[:, 2]; ch = (np.abs(x) < .075) & (z < .52) & (z > .02); n = .5 + .5 * np.sin(x * 90 + 2 * np.sin(z * 17)); k = np.clip(.42 + .60 * np.clip((a - .22) / .6, 0, 1), 0, 1); k = np.where(ch, k * (1 - .50 * np.clip((z - .22) / .28, 0, 1) * (.55 + .45 * n)), k); k = np.where((z > .70) & (np.abs(x) < .06) & (a < .75), k * .62, k); return np.clip(k - .15 * np.clip(-N[:, 2], 0, 1), .2, 1)[:, None] * A([1., .985, .955])
 def words(name, items, depth, m):
     """items (string, cap height, x, z, width to fit or None, angle)"""
     P = []
@@ -67,7 +76,7 @@ SERIF, SANS = "Cinzel-SemiBold.ttf", "Oswald-Medium.ttf"
 def arc(s, cap, r, a0, step, top): return [(ch, cap, r * math.cos(a), r * math.sin(a), None, a - PI / 2 if top else a + PI / 2, SANS) for ch, a in zip(s, [a0 + (-step if top else step) * i for i in range(len(s))])]
 M = {
     "kt_column": (lambda: three(shaft_), (30, 120, 1e9), dict(ao=.8)),
-    "kt_gate": (lambda: three(gate), (16, 50, 1e9), dict(ao=0, ground=False)), "kt_fan": (lambda: three(fan), (18, 60, 1e9), dict(ao=0, ground=False)), "kt_key": (lambda: three(key), (25, 80, 1e9), dict(ao=.3, ground=False)),
+    "kt_gate": (lambda: three(gate), (16, 50, 1e9), dict(ao=0, ground=False)), "kt_fan": (lambda: three(fan), (18, 60, 1e9), dict(ao=0, ground=False)), "kt_key": (key, (20, 60, 400), dict(ao=.3, ground=False, paint=keysoot)),
     "txt_kt_name": (lambda: [words("n", [("KENT", .34, -1.16, 0, 1.86, 0, SERIF), ("HALL", .34, 1.20, 0, 1.78, 0, SERIF)], .003, ("LIMESTONE", (176, 168, 158)))], (90,), dict(ao=0, shadow=False, ground=False)),
     "txt_kt_ius": (lambda: [words("i", [("IVS EST ARS BONI", .17, -.98, 0, 1.46, 0, SERIF), ("ET AEQVI", .17, .72, 0, .92, 0, SERIF)], .003, ("LIMESTONE", (150, 142, 132)))], (45,), dict(ao=0, shadow=False, ground=False)),
     "txt_kt_return": (lambda: [words("r", arc("LIBRARY", .085, .325, PI / 2 + .84, .28, True) + arc("RETURN", .085, .325, -PI / 2 - .70, .28, False), .002, ("PAINT", (26, 28, 34)))], (40,), dict(ao=0, shadow=False, ground=False)),
