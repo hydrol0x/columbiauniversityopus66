@@ -96,8 +96,7 @@ static void inGround() {
     addPatch(-146.f, -110.2f, -125.9f, -108.8f, .60f, .02f, false, .075f); addPatch(-128.9f, -20.4f, -127.0f, -18.2f, .66f, .03f);
     for (int k = 0; k < 34; k++) { float y = -275 + 19.6f * k + g.range(-5, 5), x = (k & 1 ? -132.6f : -150.f) + g.range(-3.2f, 3.2f), wd = g.f() < .4f ? 1.f : g.range(1.3f, 2.6f), len = wd < 1.1f ? g.range(7, 16) : g.range(1.6f, 4.5f); float t = g.f() < .7f ? g.range(.56f, .80f) : 1.16f; bool cross = false; for (auto& j : J) for (float c : {j.s0, j.n0}) cross |= y < c + 6.5f && y + len > c - 4; if (cross || (y < 5 && y + len > -9)) continue; addPatch(x - wd / 2, y, x + wd / 2, y + len, t, g.range(.02f, .045f), g.f() < .5f); }
     for (float y : {-250.f, -160.f, -22.f, 40.f, 128.f, 196.f, 286.f}) for (int s = 0; s < 2; s++) { float x = s ? kerbE(y) : kerbW(y); grating(s ? x - .52f : x + .04f, y - .38f, s ? x - .04f : x + .52f, y + .38f, false); }       // storm drains at the kerb
-    // areaway gratings along Lewisohn and Dodge (2226, 2236, 2244), vents of the subway in the median south of 116th Street
-    for (float y : {-53.4f, -45.6f, -38.4f, -31.8f, -25.0f}) grating(-118.95f, y - 1.25f, -117.75f, y + 1.25f, true);
+    // (the areaway gratings along Lewisohn are in b_lewisohn.cpp) vents of the subway in the median south of 116th Street
     for (int k = 0; k < 5; k++) grating(-143.2f, -141.8f + k * 4.9f, -139.9f, -137.5f + k * 4.9f, true);
 }
 // ---- the median ----------------------------------------------------------------------------
