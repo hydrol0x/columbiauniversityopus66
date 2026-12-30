@@ -456,6 +456,30 @@ Until now the Walk had two rows of tall trees that were lindens in July and cher
 - Big trees have some two thirds of their leaf at first, three quarters on 10 May, and close at the end of the month; the young leaf is lighter and yellower (`seasons.cpp`). No picture proves these steps, they are general knowledge. An elm's leaf has the dull skin of the linden's.
 - The bed has two broad clipped mounds at its southern end, anemones behind them, a tall white rose of Sharon, a shrub with yellow margins, and greener lilyturf hanging over the kerb (the undated autumn film, 98 to 106). In winter it is the bed that stood there before.
 
+## Handover (30 December): where the trees stand, and what is unfinished
+
+**5f3bcca40 is the last tested state** (70 programs linked, none refused by WebGL or the Microsoft compiler, 16 textures) and the one named for the cook of that night. The commit that brings this note adds one unfinished change on top, the bark. Whoever wants none of it takes 5f3bcca40, or puts `shaders/bark.glsl` back to it.
+
+**Unfinished: bark (`shaders/bark.glsl`). This form has not been drawn or compiled, only `tools/check_shaders.py` has been over it.**
+
+- Why: under dated clouds bark is far too dark, .03 of the asphalt beside it on College Walk where the film of the tour has .15; and from some 3 m on the furrows run together.
+- First form: .09 on College Walk. The elm on Morningside Drive (301 -57) looked right; the trunks by John Jay (78 -153) turned pale and blotchy.
+- This form is meant to cure that: only dark bark is lifted, and the sharper furrows fade between 9 and 20 m. To be looked at: those two places and College Walk under `at:1204-1300:overcast`, a trunk in the sun near and at 3.5 m, one by John Jay in July.
+- It reads the sheet of bark once more per pixel on rough trunks beyond 2.5 m. Not timed.
+
+**The haze of bare crowns, its cost** (with it against `NOVEIL=1`, by turns, two whole rounds of four planned, three readings each, software renderer, 640 x 360, Standard): College Walk on 4 December, cloudy, 625 and 647 ms; on 10 December, clear, 941 and 938. The rounds differ by more than that among themselves (0 and -7 per cent in the first place, +2 and -1 in the second), so no cost can be seen, and none is proved absent. It says nothing about a browser on a card. The page keeps it off until it is measured there.
+
+**Far crowns are whole** (e4c2f517a, the loading session's cure): width of the farthest version against the nearest, July: 76 of 131 kinds narrower than eight tenths before, 3 now; October 85 of 130 and 8. Not looked at: the shadows by themselves, and the change from near to far while walking.
+
+**Mulch round the cherries** has side A's old dark brown (84 68 55 in the sun of 16 April 2026), not measured in ours. The orange ring in December is fallen leaves lying on it.
+
+**Not begun**
+
+- Open tree pits on 116th Street before the Law School, after side A: x 175.3 to 179.3 and 190.6 to 194.5, y -97.4 to -96.0, black mulch, a pale stone edge on the two sides away from the kerb. Look first whether the docks for bicycles stand in the way.
+- Daffodils all alike and evenly set, their fallen petals too large.
+- Sunny tops of hedges darker than the film; one ball of box in the south beds too green in November.
+- Nothing since 48b6f957c has been seen in the browser.
+
 ## A fresh look, and what came of it (30 December, partly needs a cook)
 
 Twelve pictures (South Lawn, College Walk, Low's north side, Morningside Drive; 29 April, 6 November, 4 December), two viewers who did not know of each other: "what tells you that this is not a photograph? The plants only." Pictures of twelve in which each named it:
