@@ -183,3 +183,24 @@ How much of the breast hair covers (1.32 to 1.45 m high, 38 cm wide, eight peopl
 Blind, eight people at 8.2 m beside themselves near by, new : old : same: more like the near one 14 : 1 : 1, more like real hair 15 : 1 : 0, fewer faults 12 : 1 : 3; control pairs called the same.
 
 The light copy had lost the round waves of the middle version (how far the strands swing was not in it) and turned grey hair pink and green in places (red, green and blue rounded each by itself to 32 steps). The swing now stands in the upper half of the byte of the openness, which older readers leave out; red and blue are rounded by what they differ from green. Copies from before can still be read, and old readers can read the new ones. A light copy has to be made anew to gain by it.
+
+## How much it waves is read off the photograph (30 December)
+
+Two viewers called our long hair too wavy against the photographs. It had its waves of a class: "wavy" gave 4.5 to 8.5 mm to either side at 58 to 84 mm, begun 3 cm from the skin, to nearly straight hair too. Now the maker follows the strands of the photograph down from the height of the eyes (`swingOf` in `grow.cpp`) and takes from their slant its mean and its bend; what is left is the swing. Three side by side taken together tell waves from loose hairs: **every straight head has 6.4 degrees or less, every wavy one 8.3 or more**.
+
+| | together, degrees | turns in 10 cm | the class said | before: mm to a side / length | now |
+|---|---|---|---|---|---|
+| HairStylexSex 10, big waves | 8.3 | 1.3 | .12 | 1.3 to 2.4 / 71 | 4.7 / 97 |
+| Hair Color 47, big waves | 8.6 | 1.4 | .23 | 1.6 to 3.0 / 71 | 5.0 / 103 |
+| Sx 17, big waves | 13.8 | 1.3 | .44 | 2.7 to 5.2 / 71 | 7.0 / 96 |
+| Sx 13, crimped | 10.2 | 2.0 | .58 | 3.5 to 6.5 / 71 | 3.7 / 56 |
+| Sx 39 | 15.1 | 2.8 | 1.03 | 4.5 to 8.5 / 71 | 4.2 / 50 |
+| Sx 33, a loose bend | 11.7 | 2.3 | .72 | 4.2 to 8.0 / 71 | 4.5 / 68 |
+| Sx 30, nearly straight | 6.3 | 2.6 | .49 | 2.9 to 5.5 / 71 | 0.7 / 50 |
+| HairStylexSex 12, blown about | 6.2 | 2.6 | .80 | 4.4 to 8.4 / 71 | 0.8 / 50 |
+
+(Turns of nearly straight hair are its noise. The length laid is 1.25 of the one read, for the strands that can be followed are short.) The engine takes the length from the file (it had one of its own), and waves begin by the eyes: over the crown the hair of all eight lies smooth. Only a mane that stands off the head (a quarter of its locks 12.6 to 13.2 cm and more from the middle of the head) has them from the root.
+
+Blind, nine people, two viewers, new : old : same: less like ropes 13 : 4 : 1, more like the photograph 13 : 4 : 1, faults 11 : 5 : 2; control pairs called the same. Four of the "old" are the mane, which had been smoothed too; mended after that and seen by the maker only. Larger waves for everybody (without the measuring) had lost in likeness, 6 : 8.
+
+Tried and without effect: the strips of a lock spread three times as wide. Named worst now: light and dark from strand to strand with hard edges; the kink at the shoulder with a bare gap at the neck; stubs at the crown.
