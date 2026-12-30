@@ -1,0 +1,29 @@
+people filmed
+person 6 -80 90 1.4 .15 autumn:5
+person 7 -80.5 200 idle+arm_phone 0 autumn:17
+person 8 -80 200 idle+arm_umbrella 0 winter:9
+face walker:9 beard:1
+a_plaza at:1015-1300:clear 6 -84 1.7 60 -10 62
+a_face at:1015-1300:clear 7 -82 1.7 85 0 30
+a_low at:0925-1745:clear 0 -150 1.7 60 0 62
+a_rain at:1015-1300:rain 0 -98 1.7 0 -5 62
+a_storm at:0715-2200:storm 0 -98 1.7 0 5 62
+a_snow at:0210-1300:snow 0 -98 1.7 0 -5 62
+a_white at:0210-1300:white 0 -98 1.7 90 -5 62
+a_fog at:1015-0800:fog 0 -98 1.7 90 5 62
+a_night at:1015-2100:clear -40 -104.7 1.7 0 3 62
+a_dusk at:1015-1815:fair -112 -98 1.7 200 0 62
+a_bway at:1015-1300:clear -118 -60 1.7 100 0 62
+a_bwayn at:1015-2100:rain -118 -60 1.7 100 0 62
+a_lawn at:0621-1500:clear 0 -178 1.7 90 -20 62
+a_upper at:0410-1500:fair 0 60 1.7 80 0 70
+a_low_in overcast -6.2 5.0 52.6 -42 18 84
+a_lown at:1015-2100:clear -6.2 5.0 52.6 -42 18 84
+a_butler at:1015-1300:clear -1 -253.2 42.8 196 -14 60
+a_johnjay at:1015-2000:clear 74.2 -246 41.6 180 -12 60
+a_river at:1015-1300:clear -330 0 30 180 -10 62
+a_high at:1015-1300:fair 0 -300 200 90 -30 62
+move 6,.1,0,0
+b_plaza at:1015-1300:clear 6 -84 1.7 60 -10 62
+b_night at:1015-2100:rain -118 -60 1.7 100 0 62
+b_in at:1015-1300:clear -1 -253.2 42.8 196 -14 60
