@@ -17,6 +17,7 @@ GLuint sheet();      // to draw the menu into, emptied
 void end(bool shown /* the sheet has something on it */);
 void centre();      // what is straight ahead now is ahead
 void touch(GLFWgamepadstate& g);      // the headset's own controllers, added to what the gamepads say
+void sorry(const std::string& why);      // tells the player why it did not start, in a window of its own
 void settings(Renderer& r);      // the page of the menu
 void say(const char* form, ...);      // into the log file and the terminal
 }

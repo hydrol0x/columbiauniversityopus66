@@ -605,7 +605,7 @@ int main(int argc, char** argv) { crashReports(); setvbuf(stdout, nullptr, _IOLB
     if (!walkFile.empty() && !insideOf.empty()) { gHeadless = true; a.me.build(a.w); std::istringstream f(readText(walkFile)); int bad = 0, n = 0; for (std::string l; std::getline(f, l);) if (l.rfind("route ", 0) == 0) bad += route(a, l), n++; printf("%d of %d ways\n", n - bad, n); return bad; }      // --insidewalk NAME FILE: only the interior, without the campus
     if (!walkFile.empty() && cooked.empty()) { fetch(); if (load::table) load::done(); return walkFile == "doors" ? doorTest(a) : walkFile == "doorway" ? doorwayTest(a) : walkTest(a, walkFile); }
     if (!bakeId.empty()) { World w; if (bakeId.compare(0, 3, "sky")) buildAll(w, 1e9f); return bake(w, bakeId); }
-    const auto sorry = [&](const std::string& why) { vr::say("%s", why.c_str()); return 1; }; if (asVr) { std::string why; if (!vr::ready(why)) return sorry(why); W = 1280; H = 720; panel::keepAs("vr"); if (tex == 2048) tex = 1024; }      // asked before the long wait
+    const auto sorry = [&](const std::string& why) { vr::sorry(why); return 1; }; if (asVr) { std::string why; if (!vr::ready(why)) return sorry(why); W = 1280; H = 720; panel::keepAs("vr"); if (tex == 2048) tex = 1024; }      // asked before the long wait
     if (!glfwInit()) { fprintf(stderr, "could not start the window system\n"); return 1; }
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 4); glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 1); glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE); glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, 1);
     glfwWindowHint(GLFW_DEPTH_BITS, 0); glfwWindowHint(GLFW_STENCIL_BITS, 0);      // the window only receives the finished picture

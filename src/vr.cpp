@@ -17,6 +17,7 @@ namespace vr { const char* const VERSION = ""; bool on() { return false; } void 
 #ifdef WITH_OPENXR
 #ifdef _WIN32
 #include <windows.h>
+#include <unknwn.h>
 #define GLFW_EXPOSE_NATIVE_WIN32
 #define GLFW_EXPOSE_NATIVE_WGL
 #include <GLFW/glfw3native.h>
@@ -28,6 +29,7 @@ namespace vr { const char* const VERSION = ""; bool on() { return false; } void 
 extern "C" { __declspec(dllexport) unsigned long NvOptimusEnablement = 1; __declspec(dllexport) int AmdPowerXpressRequestHighPerformance = 1; }
 #undef near
 #undef far
+#undef small
 #else
 #undef WITH_OPENXR      // the binding to the window system is written for Windows only
 #endif
@@ -130,6 +132,12 @@ struct Real : Headset {
 #endif
 }
 void say(const char* f, ...) { char b[1024]; va_list a; va_start(a, f); vsnprintf(b, sizeof b, f, a); va_end(a); printf("%s\n", b); fflush(stdout); if (!gLog && !getenv("VRFAKE")) gLog = fopen("vr-log.txt", "w"); if (gLog) fprintf(gLog, "%s\n", b), fflush(gLog); }
+void sorry(const std::string& why) {
+    say("%s", why.c_str());
+#if defined(_WIN32) && defined(WITH_OPENXR)
+    MessageBoxA(nullptr, why.c_str(), "Morningside in VR", MB_OK | MB_ICONINFORMATION | MB_SETFOREGROUND);
+#endif
+}
 bool ready(std::string& why) {
     say("Morningside %s", VERSION); if (getenv("VRFAKE")) return true;
 #ifdef WITH_OPENXR
@@ -161,10 +169,10 @@ void stop() {
 void eyeSize(int& w, int& h) { w = std::min(WIDE[gSize], gSet->W); h = int(double(gSet->H) * w / gSet->W) / 2 * 2; } void sheetSize(int& w, int& h) { w = SW; h = SH; }
 bool begin(float& yaw, float& pitch) {
     if (!gSet->wait(gLook)) return false; static bool first = true; if (first) { first = false; gBody = yaw; } else gBody += yaw - gGiven;
-    const bool was = gSeen; gSeen = gSet->views(gEye, gFov); if (gSeen) { gHead = gEye[0]; gHead.p = (gEye[0].p + gEye[1].p) * .5f; }
+    gSeen = gSet->views(gEye, gFov); if (gSeen) { gHead = gEye[0]; gHead.p = (gEye[0].p + gEye[1].p) * .5f; }
     static double last = 0; const double now = glfwGetTime(), dt = std::clamp(now - last, 0., .1); last = now;
     // Centred when the headset is really being worn, not when the program starts; again after the player has done so in the headset's menu, by hand, or has sat down somewhere else
-    static bool wasFocused = false; const bool f = gSet->focused(); if (gSet->moved()) gAsk = true; if (gSeen && f && (!gCentred || gAsk || !wasFocused)) { takeCentre(); say("View centred"); } wasFocused = f; (void)was;
+    static double seenAt = 0 /* the headset's own menu closes again: that is no new seat */; const bool f = gSet->focused(), wasFocused = now - seenAt < 20; if (gSet->moved()) gAsk = true; if (gSeen && f && (!gCentred || gAsk || !wasFocused)) { takeCentre(); say("View centred"); } if (f) seenAt = now;
     if (gSeen && gCentred) { gFar = length(gHead.p - gMidAt) > .5f ? gFar + dt : 0; if (gFar > 2) takeCentre(), say("View centred: the head was somewhere else"); }
     GLFWgamepadstate g; const bool pad = padState(g); static bool turned = false, wasY = false; const float x = pad ? g.axes[GLFW_GAMEPAD_AXIS_RIGHT_X] : 0; if (!panel::open()) { if (gTurn == 2) { if (std::fabs(x) > .2f) gBody -= (x - .2f * (x > 0 ? 1 : -1)) * float(dt) * 1.9f; } else if (std::fabs(x) > .6f) { if (!turned) gBody -= (x > 0 ? 1 : -1) * (gTurn ? 45 : 30) * PI / 180; turned = true; } else if (std::fabs(x) < .35f) turned = false; }
     const bool y = (pad && (g.buttons[GLFW_GAMEPAD_BUTTON_Y] || g.buttons[GLFW_GAMEPAD_BUTTON_RIGHT_THUMB])) || glfwGetKey(gWin, GLFW_KEY_C) == GLFW_PRESS || glfwGetKey(gWin, GLFW_KEY_HOME) == GLFW_PRESS; if (y && !wasY) gAsk = true; wasY = y;
