@@ -33,8 +33,8 @@ void build(World& w) {
         {-52.0f, -202.5f, 20}, {-51.75f, -208.3f, 80}, {-51.45f, -214.2f, 40}, {-51.4f, -220.2f, 0}, {-51.5f, -226.0f, 60},                         // before Lerner Hall, in a row (210 to 220)
         {-58.7f, -139.0f, 30}, {-63.4f, -138.85f, 70}, {-68.1f, -138.65f, 10}}) put(w, "tb_strap3", q.x, q.y, q.deg);      // 1880: under the south wall of Pulitzer Hall
     // boards on black frames: Pupin plaza (536), Revson plaza (size and places fitted to 978, 980, 984, 986, 1000, 1008, 1180, 1184)
-    for (At q : {At{-33.1f, 162.9f, 90}, {-33.1f, 167.8f, 91}, {-33.2f, 172.8f, 89},
-        {123.12f, -22.9f, 91}, {123.16f, -28.0f, 89.3f}, {123.2f, -34.5f, 90.3f}, {122.90f, -39.33f, 90}, {124.90f, -39.36f, 90}, {124.0f, -47.65f, 93}}) picnic(w, q.x, q.y, q.deg, .70f /* nearer than that the ends of a bench stood in the legs of the table */, q.y > 100 ? Tint{255, 232, 212} : Tint{206, 209, 216});      // the boards of Pupin plaza are younger, still warm (536)
+    for (At q : {At{-52.4f, 167.75f, 90}, {-46.6f, 167.9f, 90} /* 27 April 2026, when the second lamp of this row was gone */, {-33.1f, 162.9f, 90}, {-33.1f, 167.8f, 91}, {-33.2f, 172.8f, 89},
+        {123.12f, -22.9f, 91}, {123.16f, -28.0f, 89.3f}, {123.2f, -34.5f, 90.3f}, {122.90f, -39.33f, 90}, {124.90f, -39.36f, 90}, {124.0f, -47.65f, 93}}) picnic(w, q.x, q.y, q.deg, .70f /* nearer than that the ends of a bench stood in the legs of the table */, q.y > 100 ? Tint{196, 198, 202} : Tint{206, 209, 216});      // the boards of Pupin plaza, warm in the film of 2021 (536), had weathered to a dark grey by April 2026
     for (At q : {At{123.4f, -55.25f, 0}, {133.6f, -68.65f, -1.6f}}) picnic(w, q.x, q.y, q.deg, .75f, {206, 209, 216});      // only one stands east of the lawn's corner in the autumn film (744 to 756)
     put(w, "tb_chair", -31.6f, 166.4f, -80);      // one left beside them (520, 536)
     // round tables with loose armchairs: setts before Greene Hall (1072 to 1088, 1144), Furnald's garden (1912), the glass link (1920)

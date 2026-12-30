@@ -105,10 +105,9 @@ void court(World& w) {
 }
 // Planting: the bed between Journalism's east windows and the walk (clipped box at the corner, a thicket of dark red twigs, an evergreen and bare climbers on the wall
 // by the pier; seconds 1876 to 1882), and the beds behind the two balustraded walls (the spruces at their ends are among CONIFERS in the layout; clumps of yellow-green bushes; seconds 94 to 100, 1308, 1878).
-// lilyturf along the kerbs of the middle walks and in front of the hedges south of the walk under College Walk; red twigs at the feet of its lamps (tour 146 to 162, 1316)
+// lilyturf in front of the hedges south of the walk under College Walk; red twigs at the feet of its lamps (tour 146 to 162, 1316)
 void middleBeds(World& w) {
     const Tint T{200, 220, 200}; auto rect = [&](float x0, float y0, float x1, float y1) { lilyturf(w, {{x0, y0}, {x1, y0}, {x1, y1}, {x0, y1}}, .28f, T); };
-    for (auto& q : {vec2{-191.0f, -184.0f}, vec2{-181.2f, -168.7f}, vec2{-165.9f, -161.4f}, vec2{-159.3f, -153.7f}, vec2{-150.9f, -138.4f}, vec2{-135.6f, -133.8f}, vec2{-131.8f, -129.6f}}) { rect(-9.45f, q.x, -8.92f, q.y); rect(8.02f, q.x, 8.95f, q.y); }
     rect(-41.8f, -128.2f, -10.9f, -127.55f); rect(10.0f, -128.35f, 40.9f, -127.55f);
 }
 void beds(World& w) { middleBeds(w);

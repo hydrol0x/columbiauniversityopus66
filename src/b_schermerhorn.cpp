@@ -14,7 +14,7 @@ void groveRound(World& w); void groveWall(World& w, vec2 o, float yaw, float len
 namespace {
 using h96::Op; using h96::prism; using h96::frameOf; using h96::ringOf; using h96::ledge; using h96::archi; using h96::proto; using h96::run;
 const Mat L = M_PALESTONE, K = M_BRICK_HALL, C = M_COPPER;
-const Tint BK{237, 226, 230}, ST{218, 208, 192}, OLD{203, 188, 166}, DK{118, 119, 112}, CU{239, 235, 225}, SA{92, 112, 108}, PG{206, 204, 196}, SN{62, 84, 80}, DOOR{143, 163, 132}, CREST{222, 255, 236};
+const Tint BK{174, 163, 156}, ST{218, 208, 192}, OLD{203, 188, 166}, DK{118, 119, 112}, CU{239, 235, 225}, SA{92, 112, 108}, PG{206, 204, 196}, SN{62, 84, 80}, DOOR{143, 163, 132}, CREST{222, 255, 236};
 const float ZF = 47.70f, RV = .40f, XC = 86.78f, BELT = 15.62f, ATT = 16.36f, EAVE = 18.87f, CR = 19.70f, FLOOR = -.92f;   // floor line, depth of the windows, middle of the south front, belt, attic, cornice (foot and top), entrance floor
 const float SL[4] = {0, 6.07f, 11.52f, 16.40f}, HT[4] = {3.66f, 3.45f, 3.10f, 2.15f};                                     // sills and heights of the window openings
 const float WW[4] = {1.01f, .92f, .84f, .775f}, WN[4] = {.755f, .755f, .755f, .75f};                                     // half widths: broad and narrow windows

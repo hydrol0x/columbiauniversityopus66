@@ -12,10 +12,10 @@ import cv2, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import cook_shrub_twigs as s, cook_tree_leaves as T
 from cook_shrub_twigs import V, Z, unit, mix, around, turn, OVAL, OBOVATE, ELLIPTIC, OUT, PX, KEEP
-class Twig(s.Twig):
+class Twig(T.Twig):
     """a twig that remembers which leaf every piece belongs to"""
     def __init__(t, size, seed): super().__init__(size, seed); t.ids = []; t.q = np.random.default_rng(seed + 9000); t.own = 0.; t.held = None
-    def grid(t, P, C, close=False): super().grid(P, C, close); t.ids.append(t.own)
+    def grid(t, P, C, close=False): s.Twig.grid(t, P, C, close); t.ids.append(t.own)
     def leaf(t, *a, **k): t.own = t.held if t.held is not None else t.q.uniform(.07, 1); super().leaf(*a, **k); t.own = 0.
 class Held:
     """all pieces drawn inside belong to one leaf or flower"""
@@ -45,18 +45,19 @@ def flower(t, p, d, R, n, light, deep, heart, wide=.80, cup=-.25):
 def small_leaf(t, p, e, L, col, w=.45):
     r = t.r; t.leaf(p, e, Z + V(*r.normal(0, .35, 3)), L, L * w * r.uniform(.9, 1.1), T.POINTED, col, None, r.normal(.35, .1), r.normal(.35, .25), .1, r.normal(0, .3), .2, 8, None, 0, .42, blot=.04, nu=8, wide=(-1, -.55, -.1, .1, .55, 1))
 BRONZE, FRESH, WOOD = ((.40, .26, .14), (.52, .42, .18)), ((.36, .46, .14), (.52, .60, .22)), (.27, .21, .18)
-def cherry(seed, size=.60, n=9, step=.052, R=.026, petals=17, order=1, reach=.25, leaves=.95, many=(3, 6), deep=.05):
-    t = Twig(size, seed); r = t.r; W = T.ways(t, size * .84, n, reach, .75, order, .06, deep); T.woods(t, W, .0040 * size / .6, WOOD); light, dark = V(.945, .775, .835), V(.80, .49, .60)
+def cherry(seed, size=.60, n=9, step=.088, R=.026, petals=17, order=1, reach=.25, leaves=.95, many=(4, 8), deep=.05):
+    """Kwanzan: each bud gives one tight ball of flowers as large as a fist, hung under a tuft of bronze leaves; between the balls wood and air (photographs of 13 and 16 April 2026)"""
+    t = Twig(size, seed); r = t.r; W = T.ways(t, size * .84, n, reach, .75, order, .06, deep); T.woods(t, W, .0040 * size / .6, WOOD); light, dark = V(.935, .680, .770), V(.78, .40, .53)
     for w, o in W:
-        for p, d, u in t.along(w, step, .10 if o else .04, 1.):
-            q = unit(around(d, r.uniform(0, 6.28)) + d * .3); foot = p + q * .012
+        for p, d, u in t.along(w, step * (1 if o else 1.3), .16 if o else .10, 1.):
+            q = unit(around(d, r.uniform(0, 6.28)) + d * .3); foot = p + (q * .026 + V(0, -.012, .010)) * (R / .026)
             with Held(t):
                 for j in range(int(r.integers(*many))):
-                    e = unit(q * .9 + V(*r.normal(0, .75, 3)) + V(0, -.25, .35)); c = foot + e * r.uniform(.022, .045) * (R / .026)
+                    e = unit(V(*r.normal(0, 1, 3)) + V(0, -.15, .55)); c = foot + e * r.uniform(.016, .030) * (R / .026)
                     if not T.inside(t, c, R * 1.3): continue
                     t.stem([foot, mix(foot, c, .5) + V(0, .003, 0), c], .0008, .0007, (.45, .42, .20), 4); pompon(t, c, unit(e + Z * .8), R * r.uniform(.72, 1.1), petals, light, dark)
-            if r.random() < leaves * (.25 + u):      # new shoots at the ends of the twigs
-                for j in range(int(r.integers(2, 4))): L = r.uniform(.030, .055); e = unit(d * .8 + around(d, r.uniform(0, 6.28)) * .7 + Z * .2); small_leaf(t, p, e, L, mix(*BRONZE, r.random()), .42) if T.inside(t, p + e * L, L * .5) else None
+            if r.random() < leaves:      # the leaves come with the flowers, most of them above each ball and at the ends of the twigs
+                for j in range(int(r.integers(2, 4 if u < .7 else 6))): L = r.uniform(.036, .070) * (R / .026) ** .6; e = unit(d * .7 + around(d, r.uniform(0, 6.28)) * .8 + V(0, .45, .25)); small_leaf(t, p, e, L, mix(*BRONZE, r.random()), .42) if T.inside(t, p + e * L, L * .5) else None
     return t
 def single(seed, size=.58, n=10, step=.044, R=.017, order=1, reach=.22, leaves=.45, many=(4, 7), light=(.985, .900, .925), dark=(.90, .55, .68), heart=(.80, .74, .36), bud=.22, petals=5, green=FRESH, deep=.05, stalk=.024):
     t = Twig(size, seed); r = t.r; W = T.ways(t, size * .84, n, reach, .80, order, .06, deep); T.woods(t, W, .0034 * size / .58, WOOD); light, dark, heart = V(*light), V(*dark), V(*heart)
@@ -124,7 +125,7 @@ def feathered(seed, size=.60):
     return t
 TILES = {"cherry": lambda: cherry(3), "single": lambda: single(5), "umbels": lambda: umbels(7), "magnolia": lambda: magnolia(4),
     "lobed": lambda: lobed(12), "budding": lambda: budding(14), "feathered": lambda: feathered(16), "dogwood": lambda: dogwood(18),
-    "far_cherry": lambda: cherry(21, 1.3, 11, .082, .030, 9, 2, .48, .80, (3, 6), .12), "far_single": lambda: single(23, 1.3, 11, .080, .020, 2, .48, .55, (5, 9), deep=.12, stalk=.034), "far_budding": lambda: budding(25, 1.3, 12, .046, 2, .50, (.024, .050), .50, .12, (2, 4)), "far_lobed": lambda: lobed(27, 1.5, 10, .105, 2, .58, (.036, .075), .14)}
+    "far_cherry": lambda: cherry(21, 1.3, 11, .135, .030, 9, 2, .48, .80, (4, 7), .12), "far_single": lambda: single(23, 1.3, 11, .080, .020, 2, .48, .55, (5, 9), deep=.12, stalk=.034), "far_budding": lambda: budding(25, 1.3, 12, .046, 2, .50, (.024, .050), .50, .12, (2, 4)), "far_lobed": lambda: lobed(27, 1.5, 10, .105, 2, .58, (.036, .075), .14)}
 SETS = {"bloom": ("leaf27_bloom", "leaf30_bloom_n", ("cherry", "single", "umbels", "magnolia")), "spring": ("leaf28_spring", "leaf31_spring_n", ("lobed", "budding", "feathered", "dogwood")), "far": ("leaf29_far", "leaf32_far_n", ("far_cherry", "far_single", "far_budding", "far_lobed"))}
 def quarter(i): return slice((i >> 1) * KEEP, (i >> 1) * KEEP + KEEP), slice((i & 1) * KEEP, (i & 1) * KEEP + KEEP)
 B8 = lambda q: (np.clip(q, 0, 1) * 255 + .5).astype(np.uint8)

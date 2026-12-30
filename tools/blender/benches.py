@@ -39,6 +39,13 @@ def cu_bench(W=2.44, legs=(-.74, .74), D=.705, H=.49, deep=.65):
     with b.at(0, 0, H - .10): loft(b, W, D, SLAB, CAST)
     for x in legs: scroll_leg(b, x, H - .10 + .001, deep)
     return b
+# The benches in the bays of College Walk, 16 April 2026: a slab half as thick again, its nose round, a wide hollow under it and a plain band below; plinth and volutes stand out farther
+SLAB4 = [(.104, 0), (.100, .003), (.100, .046), (.096, .050), (.089, .052), (.088, .058), (.080, .066), (.066, .075), (.048, .083), (.030, .092), (.016, .099), (.007, .105), (.001, .114), (0, .124), (.003, .134), (.010, .143), (.022, .149), (.036, .151)]
+def cu_bench4():
+    b = B(41); H, W, D = .50, 2.44, .80
+    with b.at(0, 0, H - .151): loft(b, W, D, SLAB4, CAST)
+    for x in (-.80, .80): scroll_leg(b, x, H - .151 + .001, .80, .19)
+    return b
 def cu_bench3(): return cu_bench(3.2, (-1.18, 0, 1.18), .93, .47, .80)      # the white ones round Low Plaza since the summer of 2026, from three dated photographs
 
 # ---- polished granite against Butler's front: bullnosed slab, three console legs ---------------------------------------------------------------------------
@@ -331,7 +338,7 @@ def settee_long(): return settee_bench(5.0, (-2.40, -1.2, 0, 1.2, 2.40))
 
 V = [dict(d=(-.6, -1, .45)), dict(d=(-1, -.12, .15))]
 T = {      # ao: how far the baked occlusion looks, in metres
-    "cu_bench": dict(ao=0.4, fn=cu_bench, dist=(20, 60, 260), views=V + [dict(d=(-.8, -1, .25), look=(-.9, -.25, .3), r=.42)]), "cu_bench3": dict(ao=0.4, fn=cu_bench3, dist=(22, 65, 280), views=V),
+    "cu_bench": dict(ao=0.4, fn=cu_bench, dist=(20, 60, 260), views=V + [dict(d=(-.8, -1, .25), look=(-.9, -.25, .3), r=.42)]), "cu_bench3": dict(ao=0.4, fn=cu_bench3, dist=(22, 65, 280), views=V), "cu_bench4": dict(ao=0.4, fn=cu_bench4, dist=(22, 65, 280), views=V),
     "cu_butler_bench": dict(ao=0.4, fn=butler_bench, dist=(18, 55, 220), views=V), "cu_slab_bench": dict(ao=0.4, fn=slab_bench, dist=(18, 55, 260), views=V),
     "cu_wall_seat": dict(fn=wall_seat, dist=(20, 60, 260), views=V), "exedra_bench": dict(fn=exedra_bench, dist=(24, 70, 320), views=[dict(d=(-.25, -1, .42), res=(900, 600)), dict(d=(.5, -1, .3), look=(3.8, 0, .6), r=.9), dict(d=(.35, -.8, .75), look=(3.5, 0, .45), r=.62), dict(d=(0, -1, .1), look=(0, 3.9, .75), r=1.4, res=(900, 520))]),
     "cu_pew_s": dict(ao=0.7, fn=lambda: pew_bench(PEW[0]), dist=(22, 65, 280), views=V + [dict(d=(-1, -.6, .4), look=(-2.2, 0, .7), r=.8)]), "cu_pew_n": dict(ao=0.7, fn=lambda: pew_bench(PEW[1]), dist=(22, 65, 280), views=V),

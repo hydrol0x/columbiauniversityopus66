@@ -25,7 +25,7 @@ struct Tone { float share; vec3 a; };
 // albedo of the kinds of granite, most common first
 const Tone TONE[17][5] = {
     {{1.f, {.415f, .408f, .408f}}, {.17f, {.415f, .400f, .388f}}, {.12f, {.400f, .390f, .394f}}, {.045f, {.345f, .355f, .374f}}, {.06f, {.450f, .444f, .438f}}},      // Low's lower flights: grey-white in the sun (sept 550 to 600, 1736 to 1794)
-    {{1.f, {.219f, .130f, .114f}}, {.24f, {.224f, .140f, .114f}}, {.20f, {.200f, .115f, .102f}}, {.06f, {.224f, .152f, .142f}}, {.05f, {.180f, .134f, .132f}}},      // warm buff-pink, one tone from end to end (sept 510, 532; as light as the grey blocks beside it in red, .7 in green, .57 in blue)
+    {{1.f, {.222f, .154f, .136f}}, {.24f, {.227f, .164f, .136f}}, {.20f, {.205f, .138f, .122f}}, {.06f, {.226f, .170f, .158f}}, {.05f, {.186f, .150f, .146f}}},      // a paler buff since the photograph of 17 November 2026; warm buff-pink, one tone from end to end (sept 510, 532; as light as the grey blocks beside it in red, .7 in green, .57 in blue)
     {{1.f, {.253f, .227f, .228f}}, {.18f, {.257f, .214f, .217f}}, {.09f, {.231f, .234f, .249f}}, {.10f, {.217f, .148f, .129f}}, {.06f, {.276f, .263f, .266f}}},      // pale grey-pink (sept 20, 498; laid beside Low and the brick in 500)
     {{1.f, {.243f, .173f, .176f}}, {.20f, {.221f, .157f, .163f}}, {.18f, {.258f, .190f, .188f}}, {.06f, {.227f, .182f, .186f}}, {0, {}}},
     {{1.f, {.315f, .238f, .196f}}, {.18f, {.300f, .234f, .200f}}, {.15f, {.335f, .250f, .200f}}, {.05f, {.300f, .222f, .176f}}, {0, {}}},

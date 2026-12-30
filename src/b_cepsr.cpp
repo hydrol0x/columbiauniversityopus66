@@ -10,7 +10,7 @@
 #include "campus.h"
 namespace {
 const float HP = PI / 2; const Mat ST = M_JURA, BK = M_BRICK_RED;
-const Tint PALE{250, 244, 230}, SHADE{223, 219, 208}, BRICK{246, 230, 206}, WHITE{214, 218, 217}, TEAL{58, 74, 72}, MULL{226, 228, 226}, LEDGE{202, 204, 200}, ROSE{190, 182, 178}, JFINE{96, 93, 87}, JMAIN{80, 76, 70}, STEEL{118, 109, 100}, STEELD{88, 82, 75};
+const Tint PALE{250, 244, 230}, SHADE{223, 219, 208}, BRICK{246, 230, 206}, WHITE{214, 218, 217}, TEAL{58, 74, 72}, MULL{226, 228, 226}, LEDGE{202, 204, 200}, ROSE{190, 182, 178}, JFINE{58, 57, 56}, JMAIN{46, 45, 44}, STEEL{118, 109, 100}, STEELD{88, 82, 75};
 const vec3 INDOOR{1.f, .86f, .66f};
 const float TE = 28.01f, TW = -27.31f;                              // the roll at the edge of the street terrace: its axis on the east and the west
 const float SC = .35f, SP = 3.573f, SH = 20.03f, SYS = 160.51f, SYN = 194.65f, S0 = 55.587f, FL = 4.6465f, SG = 47.25f, BEAM = 53.11f, BTOP = 53.85f, SZL = 79.65f, SZE = 86.25f, EX = 17.67f, EW = .868f;      // centre, bay, half width, walls, first sill, storey, paving, beam, loggia floor, cornice; windows of the corners
@@ -39,7 +39,7 @@ struct Wall {
     // Precast panels with cut joints. Level and upright joints divide the wall; every panel stands free of the groove round it, with its own sides
     // going back into the wall and its own grey; the floor of the groove is dark sealant. Openings are cut out with their reveals.
     // `ends`: 1, 2: the left, right end is an outside corner, where the grooves of two walls meet
-    struct Cut { float hm = .027f, dm = .028f, hf = .020f, df = .020f, hv = .016f, dv = .020f; } cut;
+    struct Cut { float hm = .027f, dm = .028f, hf = .022f, df = .020f, hv = .022f, dv = .020f; } cut;
     void blocks(float x0, float x1, float z0, float z1, const std::vector<HJ>& hj, const std::vector<VJ>& vj, const std::vector<Opening>& op = {}, float rev = 0, float y = 0, float eave = 0, Tint t = PALE, int ends = 0) {
         const float e = .004f; std::vector<float> X{x0, x1}, Z{z0, z1}; auto addX = [&](float v) { if (v > x0 + e && v < x1 - e) X.push_back(v); }; auto addZ = [&](float v) { if (v > z0 + e && v < z1 - e) Z.push_back(v); };
         for (auto& q : op) { addX(q.x - q.hw); addX(q.x + q.hw); addZ(q.z0); addZ(q.z1); } for (auto& v : vj) { addX(v.x); addZ(v.z0); addZ(v.z1); } for (auto& h : hj) { addZ(h.z); addX(h.a); addX(h.b); }

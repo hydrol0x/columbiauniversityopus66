@@ -13,7 +13,7 @@ namespace {
 const float XW = -117.65f, XR = -105.71f, XP = -99.04f, YN = -144.85f, YA = -156.65f, YB = -174.87f, YS = -186.68f, YC = -165.78f;   // west wall, recess, pavilion, north end, wing sides, south end, axis
 const float XN = -99.05f, XS = -99.10f;                                       // east ends of the two wings
 const float PJ = .18f, XNL = XN + PJ, XSL = XS + PJ, YSL = YS - PJ, YNL = YN + PJ;      // the two lowest storeys stand this far in front of the brick
-const Tint WHT{238, 238, 234}, CREAM{188, 187, 180}, BLK{30, 32, 34}, DOORB{36, 36, 38}, FRP{196, 202, 206}, RG{66, 73, 70}, IRON{46, 47, 47}, STN{244, 245, 240}, PVT{252, 249, 242}, ARC{255, 249, 237}, SOOT{150, 153, 154}, BRF{219, 168, 178}, CU{255, 251, 232};   // tints fitted to the footage: grey weathered stone, crimson brick
+const Tint WHT{238, 238, 234}, CREAM{188, 187, 180}, BLK{30, 32, 34}, DOORB{36, 36, 38}, FRP{196, 202, 206}, RG{66, 73, 70}, IRON{46, 47, 47}, STN{244, 245, 240}, PVT{252, 249, 242}, ARC{255, 249, 237}, SOOT{150, 153, 154}, BRF{180, 148, 150}, CU{255, 251, 232};   // tints fitted to the footage: grey weathered stone, crimson brick
 // Broadway side, from the lidar and two street photographs of 2024 (loc.gov, C. J. Vergara) solved on the window grid: basement and two storeys are one granite wall in courses of .70 m, running on over the café between the halls
 const float XWL = -118.38f, XWP = -118.64f, YL1 = -136.35f, YL0 = -136.98f, CW = .70f, CS = .57f; const Mat MGR = M_LIMESTONE; const Tint GRN{247, 242, 235};      // its plane, the plinth's, its north end, the café's, course heights
 struct Lv { float a, b; };                                                    // sill and head of every storey, NAVD88

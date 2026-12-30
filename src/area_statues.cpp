@@ -105,6 +105,8 @@ void build(World& w) {
       for (auto& v : m.v) { float a = std::atan2(v.p.y, v.p.x); if (v.p.z > .59f) v.p.z += .008f * std::sin(a * 11); } m.tint = {60, 52, 44}; m.lathe({{.36f, .61f}, {.02f, .63f}}, 20, {0, 0, 0}, M_LITTER);
       size_t v0 = m.v.size(); m.tint = {86, 98, 70}; m.sphere({0, 0, .84f}, {.40f, .40f, .37f}, 20, M_HEDGE, -.6f); for (size_t i = v0; i < m.v.size(); i++) { auto& p = m.v[i].p; float n = 1 + .035f * std::sin(p.x * 23 + 1.3f) * std::sin(p.y * 19) * std::sin(p.z * 21); p.x *= n; p.y *= n; } addProto(w, "st_tub", m, 180, true); }
     lionCourt(w);
+    // cleaned and waxed since the films: a dark, nearly black bronze, green only on the scroll of its plinth, on a block of warm brown granite (11 April 2026)
+    if (const int k = w.proto("great_pan"); k >= 0) for (int l = 0; l < w.protos[size_t(k)].nlod; l++) for (auto& v : w.protos[size_t(k)].lod[l].v) { if (v.mat == M_PINKGRANITE) { v.c[0] = 186; v.c[1] = 150; v.c[2] = 116; } else if (v.p.z > .83f) for (int e = 0; e < 3; e++) v.c[e] = uint8_t(v.c[e] * (e == 0 ? .62f : e == 1 ? .50f : .50f)); }
     if (w.proto("great_pan") >= 0) w.put("great_pan", {-55.0f, -30.35f, w.groundZ(-55.0f, -30.35f)}, -PI / 2);      // Barnard's Great God Pan west of Low, looking towards Lewisohn: base 2.9 x 1.15 m and knee 1.95 m high in the 2017 lidar
     { const float g = w.groundZ(-58.6f, -30.3f); slab(w, {-58.65f, -32.9f, g - .1f}, {-58.3f, -27.7f, g + .03f}, M_SETT, {200, 190, 176}); }      // rim of cobbles along the gravel
     if (w.proto("marteleur") >= 0) w.put("marteleur", {45.21f, 152.99f, 46.68f});      // Meunier's hammerman on the lawn before the computer science floor

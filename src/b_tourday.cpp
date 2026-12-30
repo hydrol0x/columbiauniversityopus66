@@ -15,6 +15,6 @@ static MeshBuilder burlap(int lod) {
 }
 static void build(World& w) {
     day(w, "burlap_box", burlap, 2, 22, 0);
-    auto& P = w.feat["points"]; for (size_t k = 0; k < P.size(); k++) if (P[k]["k"].s == "burlap") { float x = P[k]["x"].f(), y = P[k]["y"].f(), h = P[k]["h"].f() * PI / 180; w.put("burlap_box", {x, y, w.groundZ(x, y) - .01f}, h, 0, 0, {}, .92f + .16f * float((k * 7) % 5) / 4); }
+    auto& P = w.feat["points"]; for (size_t k = 0; k < P.size(); k++) if (P[k]["k"].s == "burlap") { float x = P[k]["x"].f(), y = P[k]["y"].f(), h = P[k]["h"].f() * PI / 180; if (std::fabs(x) < 10 && y < -130) continue; /* the middle path has its yews since 2026: area_walktoday.cpp */ w.put("burlap_box", {x, y, w.groundZ(x, y) - .01f}, h, 0, 0, {}, .92f + .16f * float((k * 7) % 5) / 4); }
 }
 static Own reg({}, build, 1);

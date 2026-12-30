@@ -21,7 +21,7 @@ bool seasonCard(inout int mat, inout vec2 uv, out vec4 tone, out vec3 full, out 
     if ((mat < 3 || big) && fract(own * .23607 + iS.w * 11.9) > (plane ? mix(uLeafT[k + 3].w, 1., LATE) : uLeafT[k + 3].w)) return false;      // the sun finds more ways through a crown than flat boughs leave it: these throw no shade (shares of sunny ground, films of July and September)
 #endif
     vec2 l = (uv - floor(uv * 2.) * .5 - .002) / .496; int pic = -1;
-    if (g < iE.w) { int f = int(uLeafT[k + 1].w + .5); mat = big ? 29 : f == 4 ? 28 : 27; pic = big ? (f == 0 ? 0 : 1) : f == 4 ? 3 : f; full = uLeafT[k + 4].rgb; tone.w = 9.;      // 9: a flower
+    if (g < iE.w * (int(uLeafT[k + 1].w + .5) == 0 ? 1. - .42 * smoothstep(.70, .97, CE.z) : 1.) /* double cherries: at the ends of the shoots the bronze leaves stand over the flowers (April 2026) */) { int f = int(uLeafT[k + 1].w + .5); mat = big ? 29 : f == 4 ? 28 : 27; pic = big ? (f == 0 ? 0 : 1) : f == 4 ? 3 : f; full = uLeafT[k + 4].rgb * (big ? f == 2 ? vec3(1.28, 2.06, 1.70) : f == 3 ? vec3(.83, .77, .79) : f == 4 ? vec3(1., 1.42, 1.13) : vec3(1.) : vec3(1.)) /* of the far pictures there are two, both pink: white flowers stay white from across the lawn */; tone.w = 9.;      // 9: a flower
         float thick = uLeafT[k + 4].w; if (thick < .99) { if (mix(fract(h * 7.31 + g * 3.7), pl, .4) > .35 + .85 * thick) return false; keep = clamp(thick * mix(.65, 1.45, fract(h * 5.3)), 0., 1.); } }      // the crowns of April are open: whole boughs flower late or not at all, and between the clusters twigs and sky show
     else {
         bool seeds = (k == 15 || k == 60) && age < 1. && leaf < .26;      // elms before their leaves: a thin green over all the fine twigs of the crown, none in the shade within it or along the trunk
@@ -30,6 +30,7 @@ bool seasonCard(inout int mat, inout vec2 uv, out vec4 tone, out vec3 full, out 
         else if (age > 128.5) { float t = (age - 128.) / 127., w = (.28 + .47 * patchy) * (.48 * (1. - pl) + .32 * (1. - CE.z) + .20 * g); tone = vec4(uLeafT[k + 1].rgb, max(.001, (t - w) / (1. - w)) + .30 * smoothstep(.75, .15, leaf));      // the sunny top turns first, the skirts and the inside stay green for longer, all end together; the last leaves are the brownest
             full = mix(uLeafT[k + 2].rgb, uLeafT[k + 3].rgb, smoothstep(.15, .85, .55 * fract(iS.w * 7.7) + .45 * pl)); }
     }
+    if (tone.w <= 0.) { int n = k / 5; full = vec3(n == 14 || (n > 15 && n < 21) || n == 23 || n == 24 ? 0. : 1. + min(tone.w, 0.)); }      // how much of the light green of May this leaf may show (gbuffer.frag): cherries, pears and crab-apples are full and dark by the end of April (27 April 2026), red leaves never have it, and what is only unfolding has colours of its own
     if (pic >= 0) uv = vec2(pic & 1, pic >> 1) * .5 + .002 + l * .496; return true;
 }
 // Leaf sprays of a crown are flat pictures. Seen from their edge they would be streaks, where the real spray has depth: they turn towards the eye, so far that hardly one is ever seen from its edge, but never jump.

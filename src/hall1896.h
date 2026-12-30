@@ -34,7 +34,7 @@ struct Spec {
     std::vector<Bay> pavBays{{3.30f, 'W'}, {7.62f, 'W'}}, linkBays{{1.55f, 'N'}, {4.23f, 'P'}, {6.90f, 'N'}}, endBays{{3.30f, 'W'}, {5.90f, 'N'}, {8.575f, 'P'}, {11.25f, 'N'}, {13.85f, 'W'}};
     float sill[4] = {0, 5.80f, 11.14f, 16.07f}, high[4] = {3.54f, 3.27f, 2.89f, 1.98f}, wide[4] = {1.71f, 1.60f, 1.49f, 1.30f}, thin[4] = {1.03f, 1.03f, 1.03f, 1.03f};
     float joint0 = .315f, course = .5f, wallTop = 14.82f, attic = 15.95f, eave = 18.46f;           // first joint and course height of the stone, brick top, attic floor, underside of the cornice
-    Tint brick{238, 233, 229}, stone{235, 219, 205}, blind{136, 156, 158}, copper{216, 218, 222}, slope{246, 255, 236}, sash{52, 50, 46};      // brick to stone to copper as in the footage
+    Tint brick{190, 179, 168}, stone{235, 219, 205}, blind{136, 156, 158}, copper{216, 218, 222}, slope{246, 255, 236}, sash{52, 50, 46};      // brick to stone to copper as in the footage
     std::vector<Sash> rooms[4];                                           // rooms[side]
 };
 constexpr int S = 0, E = 1, N = 2, WE = 3;

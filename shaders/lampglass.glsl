@@ -15,7 +15,7 @@ float lampGlass(float h, vec3 p, vec3 n, vec3 v, float seed, float px, float nea
     // moulded prisms: upright ribs on the bowl, rings on the rest
     float near_ = sat(1.6 - px / .0022), ribs = cos(a * 90.) * (1. - lid), rings = sin(h * 6.2832 / .0068) * mix(.55, .25, lid) * (1. - knob);
     dn = near_ * (vec3(-p.y, p.x, 0.) / max(r, .01) * ribs * .10 + vec3(0., 0., rings * .09));
-    vec3 milk = mix(vec3(.74, .715, .66), vec3(.60, .63, .64), lid); milk = mix(milk, vec3(.46, .49, .51), knob); milk *= 1. + near_ * .022 * (ribs + rings) + .05 * (wob - .5); milk += vec3(.05, .045, .03) * exp(-u * u / .0018) * (1. - lid);
+    vec3 milk = mix(vec3(.74, .715, .66), vec3(.60, .63, .64), lid); milk = mix(milk, vec3(.46, .49, .51), knob); milk *= mix(1., .28, SUNNY * uHour.w); /* clear pressed glass: the sun goes through it, and before trees and walls it stands a dull grey, not white (3 and 17 November 2026) */ milk *= 1. + near_ * .022 * (ribs + rings) + .05 * (wob - .5); milk += vec3(.05, .045, .03) * exp(-u * u / .0018) * (1. - lid);
     alb = mix(milk, vec3(.085, .072, .056), sat(max(max(band, veil), max(step_, pile * .80)))); alb = mix(alb, vec3(.16, .15, .14), holder * (1. - pile)); rough = mix(.30, .14, lid) + .4 * max(band, .6 * veil);
     float k = u / max(r, .03), bowl = mix(.34, 1.90, smoothstep(.045, .125, mix(h, z, .4))) * (1. - .30 * k * k * k * k), top = mix(.085, .040, smoothstep(.24, .30, h)) + .025 * knob * smoothstep(.55, .0, abs(k));
     float heart = exp(-u * u / .0036 - (z - .122) * (z - .122) / .0066), cut = 1. + near_ * (.17 * ribs * (1. - .5 * heart) + .10 * rings);      // each rib is a small lens: bright line, dark line

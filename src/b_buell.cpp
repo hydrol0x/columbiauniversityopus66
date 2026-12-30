@@ -12,7 +12,7 @@ const float XC = 58.1f, YC = -33.41f, ZG = 45.3f, ZB = 54.82f, ZC = 55.02f, ZD =
 const float XW = 46.72f, XA = 49.03f, XB = 67.17f, XE = 69.85f, YS = -42.16f, YSB = -43.28f, YN = -24.84f, YNB = -23.50f, YA = -37.48f, YB = -29.34f, BX0 = 54.39f, BX1 = 61.77f;
 const Mat K = M_BRICK_MIXED, T = M_SASH, S = M_FABRIC;                     // old red brick in common bond with worn arrises; what is left of its paint tints it (the autumn film, 1062 to 1068)
 const Tint RED{168, 116, 106}, GREY{168, 140, 146}, MOSS{128, 124, 54}, MOSSD{92, 94, 46}, LINE{168, 121, 114}, PLINTH{145, 130, 113}, SILL{106, 91, 79}, TRIM{142, 133, 129}, SASHC{180, 175, 172}, CU{250, 234, 222}, BLK{34, 35, 37};
-const Tint SL{67, 69, 66}, SLB{62, 64, 63}, FLAT{108, 111, 113}, LEAD{88, 82, 82};      // slate: plain grey, about a quarter of the light of the flat roof beside it (drone1 160, drone2 276), what lies under it, roof membrane, its metal edge
+const Tint SL{55, 59, 70}, SLB{50, 54, 64}, FLAT{108, 111, 113}, LEAD{88, 82, 82};      // slate: plain grey, about a quarter of the light of the flat roof beside it (drone1 160, drone2 276), what lies under it, roof membrane, its metal edge
 inline Tint br(Tint t) {      // the painted wall: the tint is the colour of the paint itself (gbuffer.frag, paintedBrick), the numbers below are three times lighter
     auto f = [](uint8_t c, float k) { const float x = c / 255.f, y = x * x * (.3f * x + .7f) * k; float a = 0, b = 1; for (int i = 0; i < 12; i++) { const float m = (a + b) / 2; (m * m * (.3f * m + .7f) < y ? a : b) = m; } return uint8_t(a * 255 + .5f); }; return {f(t.r, .32f), f(t.g, .268f), f(t.b, .222f)}; }
 struct Win { int face; float c, hw, z0, z1; char kind; int bl, br; };       // c along the wall in world coordinates; kind of sash; what is seen behind the left and right leaf
@@ -96,15 +96,16 @@ void rake(World& w, const Face& f, float xc, float hw, float zr, float th, float
 template <class H> void slates(MeshBuilder& b, const std::vector<vec3>& p, vec3 down, vec3 n, float ex, float wd, H hid, Tint t = SL, float am = .045f) {
     const vec3 u = cross(-down, n), o = p[0]; float v0 = 1e9f, v1 = -1e9f; for (auto& q : p) { float s = dot(q - o, down); v0 = std::min(v0, s); v1 = std::max(v1, s); }
     auto span = [&](float v, float& l, float& r) { l = 1e9f; r = -1e9f; for (size_t k = 0; k < p.size(); k++) { vec3 A = p[k] - o, C = p[(k + 1) % p.size()] - o; float a = dot(A, down) - v, c = dot(C, down) - v; if ((a < 0) == (c < 0)) continue; float x = dot(A + (C - A) * (a / (a - c)), u); l = std::min(l, x); r = std::max(r, x); } return r > l; };
-    const Tint t0 = b.tint; const int N = std::max(1, int((v1 - v0) / ex + .5f)); ex = (v1 - v0) / N; const vec3 L0 = n * .020f, L1 = n * .006f;
+    const Tint t0 = b.tint; const size_t first = b.v.size(); const int N = std::max(1, int((v1 - v0) / ex + .5f)); ex = (v1 - v0) / N; const vec3 L0 = n * .020f, L1 = n * .006f;
     for (int j = 0; j < N; j++) { const float vb = v1 - j * ex, vt = vb - ex; float l0, r0, l1, r1; if (!span(vb - .002f, l0, r0)) continue; if (!span(vt + .002f, l1, r1)) l1 = r1 = (l0 + r0) / 2; const float x0 = std::min(l0, l1), x1 = std::max(r0, r1), off = (j & 1) * .5f + .2f * hashf(j, 3);
         for (int k = int(std::floor(x0 / wd - off)) - 1; (k + off) * wd < x1; k++) { float a = (k + off) * wd + .003f, c = a + wd - .006f, a0 = clampf(a, l0, r0), c0 = clampf(c, l0, r0), a1 = clampf(a, l1, r1), c1 = clampf(c, l1, r1); if (c0 - a0 < .01f && c1 - a1 < .01f) continue; if (hid(o + u * ((a0 + c0 + a1 + c1) / 4) + down * ((vb + vt) / 2))) continue;
             b.tint = mas::vary(t, uint32_t(j * 271 + k * 31 + int(o.x * 7) + 5000), am); vec3 A = o + u * a0 + down * vb, C = o + u * c0 + down * vb, D = o + u * c1 + down * vt, E = o + u * a1 + down * vt;
             const float lot = hashf(j * 131 + k * 7 + int(o.x * 13 + o.y * 5), 41), how = hashf(j * 17 + k * 211 + int(o.y * 11), 43); const bool whole = a0 == a && c0 == c && a1 == a && c1 == c && j > 0;      // a nail has rusted through: the slate has slid down, askew; others were put in anew and are still darker or bluer, some have lost a corner
             if (whole && lot < .011f) { const float s = .02f + .08f * how, tw = (how * 7 - std::floor(how * 7) - .5f) * .05f; const vec3 lift = n * .010f; A = A + down * (s + tw) + lift; C = C + down * (s - tw) + lift; D = D + down * (s - tw) + lift + u * tw; E = E + down * (s + tw) + lift + u * tw; }
-            else if (lot > .975f) b.tint = mas::vary(how < .5f ? Tint{54, 57, 56} : Tint{78, 81, 80}, uint32_t(k + 77), .05f);
+            else if (lot > .975f) b.tint = mas::vary(how < .5f ? Tint{44, 47, 54} : Tint{66, 70, 80}, uint32_t(k + 77), .05f);
             if (whole && lot > .93f && lot < .945f) { const float s = .04f + .06f * how; const vec3 A2 = how < .5f ? A + u * s : A - down * (s * .8f), C2 = how < .5f ? C - down * (s * .8f) : C - u * s; if (how < .5f) { b.poly({A + L0, C2 + u * 0.f - u * s + down * (s * .8f) + L0, C2 + L0, D + L1, E + L1}, S); } else b.poly({A2 + L0, A + u * s + L0, C + L0, D + L1, E + L1}, S); (void)C2; continue; }
             b.quad(A + L0, C + L0, D + L1, E + L1, S); b.tint = SLB; b.quad(A, C, C + L0, A + L0, S); } }
+    for (size_t q = first; q < b.v.size(); q++) b.v[q].ex[1] = 61;      // split slate: gbuffer.frag gives it its sheen
     b.tint = t0;
 }
 const float RX = 59.50f, RY = 59.38f, HW = 4.36f, HB = 3.98f;      // the two crossing roofs: ridges and half widths

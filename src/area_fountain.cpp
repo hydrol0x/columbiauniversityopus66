@@ -37,7 +37,7 @@ void fountain(World& w, const char* name, vec2 at, bool west) {
     const float z0 = [&] { float s = 0; for (int k = 0; k < 16; k++) s += w.groundZ(at.x + 3 * std::cos(k * PI / 8), at.y + 3 * std::sin(k * PI / 8)); return s / 16; }(); const float off = west ? 0 : 40.f;
 
     // colours of the stone since it was cleaned in the summer of 2026: a pale granite between rose and tan, whitest on the lips (owner's photograph of 10 December, against the slabs beside it)
-    const Tint wall{162, 143, 127}, lip{183, 171, 160}, dish{164, 142, 120}, floorT{166, 149, 127}, drum{162, 142, 125}, shaft{156, 134, 115}, neck{162, 139, 120}, under{166, 140, 118}, rim{183, 169, 157}, in{183, 169, 154}, fin{170, 148, 131}, corn{174, 158, 146};
+    const Tint wall{162, 143, 127}, lip{183, 171, 160}, dish{164, 142, 120}, floorT{166, 149, 127}, drum{162, 142, 125}, shaft{150, 125, 103}, neck{162, 139, 120}, under{156, 129, 107}, rim{183, 169, 157}, in{183, 169, 154}, fin{160, 134, 111}, corn{164, 142, 124};
     Proto P; P.name = name; P.nlod = 3; P.dist[0] = 9; P.dist[1] = 42; P.dist[2] = 700; P.radius = 3.8f; P.collide = true;
     for (int l = 0; l < 3; l++) { MeshBuilder b; const float st = l == 0 ? .030f : l == 1 ? .06f : .16f; auto sm = [&](std::vector<Pt> p) { return smooth(p, st); };
         auto worn = [&, off](float k) { return Relief([=](float a, float s, float r) { vec3 q{r * std::cos(a) + off, r * std::sin(a), s}; return l == 2 ? 0 : k * ((noise3(q * 1.7f) - .5f) * .010f + (noise3(q * 5.3f) - .5f) * .005f + (l ? 0 : (noise3(q * 17.f) - .5f) * .0022f)); }); };      // two hundred thousand hands and as many frosts

@@ -15,7 +15,7 @@ const Mat B = M_BRICK_HALL, L = M_LIMESTONE, C = M_COPPER, BR = M_TERRACOTTA;   
 const float XC = -62.85f, XA = -90.65f, XB = -77.0f, YS = 179.82f, YM = 182.90f, YN = 199.15f, YNC = 198.75f, XNR = -76.5f;       // west half; the east is its mirror image about XC
 const float ZP = 47.6f, ZB = 51.1f, ZM = 67.7f, ZA = 68.9f, ZT = 75.2f, ZF = 78.05f, ZE = 79.42f, QW = 1.28f, QI = 1.35f;      // levels; widths of the stone strips at the outer and the inner corners
 const float ROW[5] = {51.1f, 54.62f, 58.12f, 61.62f, 65.1f}, WH = 2.27f, HW = .76f, AW = .75f;
-const Tint BK{208, 198, 195}, ST{224, 214, 199}, STD{198, 187, 170}, WHT{226, 214, 200}, CU{170, 177, 176}, CREAM{214, 206, 186}, WS{244, 234, 217}, DKC{241, 225, 212}, MINT{132, 160, 143}, MORT{194, 167, 166}, BD{245, 235, 219};      // BD: the darker bricks set upright in the borders
+const Tint BK{195, 189, 178}, ST{222, 216, 202}, STD{196, 189, 173}, WHT{226, 214, 200}, CU{170, 177, 176}, CREAM{214, 206, 186}, WS{244, 234, 217}, DKC{241, 225, 212}, MINT{132, 160, 143}, MORT{194, 167, 166}, BD{245, 235, 219};      // BD: the darker bricks set upright in the borders
 float mir(float x) { return 2 * XC - x; }
 
 // ---- parts ---------------------------------------------------------------------------
@@ -254,8 +254,9 @@ void attic(World& w, Rng& g) {
 
 // ---- the glass porch on the plaza: grey bronze fascia and frames, smoked glass (kid 940 to 958), lit lobby with four doors under a little canopy, a dark wing to the east ----
 void porch(World& w) {
-    MeshBuilder& b = w.st; const Tint F{76, 77, 76}, FA{70, 72, 72}; const float zf = 46.92f, zc = 49.88f, zt = 50.55f, x0 = -67.4f, x1 = -58.4f, x2 = -52.1f, y0 = 176.05f, y1 = YM, y2 = 177.55f, y3 = 180.5f, xl = -64.9f, xr = -60.92f; b.frame({0, 0, 0});
-    auto fascia = [&](float ax, float ay, float bx, float by, int skip) { b.tint = FA; b.box({ax, ay, zc}, {bx, by, zt}, M_SASH, skip | 16 | 32); b.tint = {128, 136, 150}; b.box({ax - .04f, ay - .04f, zt - .07f}, {bx + .04f, by, zt + .03f}, M_SASH, skip | 32); flat(b, ax, ay, bx, by, zt + .035f, M_SASH, {204, 206, 208}); }; fascia(x0, y0, x1, y1, 8); fascia(x1, y2, x2, y3, 1);
+    MeshBuilder& b = w.st; const Tint F{76, 77, 76}, FA{196, 204, 209} /* fascia, frames and canopy are painted a pale cool grey: 27 April 2026. In the films until 2022 they were grey bronze */; const float zf = 46.92f, zc = 49.88f, zt = 50.55f, x0 = -67.4f, x1 = -58.4f, x2 = -52.1f, y0 = 176.05f, y1 = YM, y2 = 177.55f, y3 = 180.5f, xl = -64.9f, xr = -60.92f; b.frame({0, 0, 0});
+    auto fascia = [&](float ax, float ay, float bx, float by, int skip) { b.tint = FA; b.box({ax, ay, zc}, {bx, by, zt}, M_SASH, skip | 16 | 32); b.tint = {204, 212, 217}; b.box({ax - .012f, ay - .012f, zt - .035f}, {bx + .012f, by, zt + .03f}, M_SASH, skip | 32); flat(b, ax, ay, bx, by, zt + .035f, M_SASH, {204, 206, 208}); }; fascia(x0, y0, x1, y1, 8); fascia(x1, y2, x2, y3, 1);
+    b.tint = {52, 55, 57}; for (vec3 q : {vec3{x0 + .42f, y0, .004f}, vec3{-64.4f, y0, .004f}, vec3{-61.4f, y0, .004f}, vec3{x1 - .42f, y0, .011f}, vec3{-55.55f, y2, .005f}, vec3{x2 - .36f, y2, .004f}}) b.box({q.x - q.z, q.y - .0015f, zc}, {q.x + q.z, q.y, zt - .035f}, M_SASH, 1 | 2 | 8 | 16 | 32);      // where two sheets of the fascia meet; by the corner the sealant has torn
     // The lobby (kid 944 to 958 by day, tour 522 to 526 lit): plastered walls with the pools of six small lamps on them, a second pair of doors to the corridor, left of it a bay
     // open to the old brick front with one of its windows, right of it a wall with the board of names; in the dark east wing the brick front again.
     const float yb = y0 + 2.6f, zi = zc - .02f, yd = yb + 3.1f; const std::vector<vec3> lamps{{-66.2f, y0 + 1.5f, zi}, {-66.2f, y0 + 4.6f, zi}, {-64.1f, y0 + 1.35f, zi}, {-61.7f, y0 + 1.35f, zi}, {-59.55f, y0 + .32f, zi}, {-62.9f, yb + 1.6f, zi}};
@@ -282,7 +283,7 @@ void porch(World& w) {
     for (vec3 l : lamps) { const uint32_t v0 = uint32_t(b.v.size()); b.tint = {255, 240, 206}; for (int k = 0; k < 10; k++) { const float a = 2 * PI * k / 10; b.vert({l.x + .085f * std::cos(a), l.y + .085f * std::sin(a), zi - .012f}, {0, 0, -1}, 0, 0, M_SASH); auto& v = b.v.back(); v.ex[0] = 255; v.ex[1] = 0; v.ex[2] = 0; v.ex[3] = l.x < xl ? 254 : 255; } for (uint32_t k = 1; k < 9; k++) b.i.insert(b.i.end(), {v0, v0 + k + 1, v0 + k}); }
     light(w, {-63.1f, 174.6f, 48.9f}, {1.f, .82f, .56f}, 900, 9); light(w, {-59.4f, 175.2f, 48.9f}, {1.f, .82f, .56f}, 300, 6); b.frame({0, 0, 0});
     // every bay between two posts is a light of its own with beads and a gasket; a hairline is left where two of them meet (kid 956)
-    const Tint METAL{70, 74, 72}, LEAF{80, 78, 74}; int nscr = 0; auto screen = [&](vec2 p, vec2 q, std::vector<float> posts, float pw, float rail, bool dark, bool shut = false, float foot = 0) {
+    const Tint METAL{190, 198, 203}, LEAF{182, 189, 194}; int nscr = 0; auto screen = [&](vec2 p, vec2 q, std::vector<float> posts, float pw, float rail, bool dark, bool shut = false, float foot = 0) {
         const vec2 d = q - p; const float len = length(d), yaw = std::atan2(d.y, d.x), H = zc - zf; if (posts.empty() || posts.front() > .2f) posts.insert(posts.begin(), 0.f); else posts.front() = 0; if (posts.back() < len - .2f) posts.push_back(len); else posts.back() = len;
         md::Spec s; s.name = "pu_screen" + std::to_string(nscr++); s.tint = METAL; s.glass = shut ? Tint{58, 59, 61} : dark ? Tint{132, 133, 134} : Tint{106, 107, 108}; std::vector<md::Light> L; for (size_t i = 0; i + 1 < posts.size(); i++) { md::Light g; g.x0 = posts[i]; g.x1 = posts[i + 1]; g.z0 = foot; g.z1 = H; g.rails = {rail - zf}; g.y = -.05f; g.stile = pw; g.sill = .18f; g.head = .10f; g.bar = .09f; g.thick = .12f; L.push_back(g); }
         md::front(w, s.name, s, {p.x, p.y, zf}, yaw, L);

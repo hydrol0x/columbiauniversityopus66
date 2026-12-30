@@ -142,6 +142,7 @@ tb_plank
 tb_pbench
 cu_bench
 cu_bench3
+cu_bench4
 cu_butler_bench
 cu_slab_bench
 cu_wall_seat
