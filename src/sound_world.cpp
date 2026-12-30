@@ -107,7 +107,7 @@ struct Sound {
         for (vec2 p : {vec2{92, -150}, vec2{70, -172}, vec2{60, 88}, vec2{-72, -20}, vec2{-76, 30}, vec2{62, 22}, vec2{-186, -30}, vec2{158, -60}, vec2{-88, -166}, vec2{-60, 150}}) { const vec3 o{p.x, p.y, W.groundZ(p.x, p.y) + 3.4f}; float bd = 40; vec3 bp; for (int k = 0; k < ND; k++) { const vec3 d{std::cos(2 * PI * k / ND), std::sin(2 * PI * k / ND), 0}; Bvh::Hit h; if (walls->trace(o, d, 40, h) && !h.back && h.t < bd) { bd = h.t; bp = o + d * (h.t - .4f); } } if (bd < 40) site(bp, COOLER, 52, 1.5f); }
         { std::istringstream in(readText(assetPath("assets/world/doors.txt"))); float x, y, v; std::string k; while (in >> x >> y >> v >> k) if (k != "subway") doors.push_back({x, y, W.groundZ(x, y) + 1.2f}); }
         for (const char* n : {"subway_entrance", "subway_110", "subway_115"}) if (const int k = W.proto(n); k >= 0) for (auto& i : W.inst[size_t(k)]) shafts.push_back(i.p); for (float y = -560; y < 100; y += 42) { const vec2 c = along(ways, "Broadway", {-141, y}); shafts.push_back({-141, c.y, W.streetZ(-141, c.y)}); }      // the stairs, and gratings along the strip in the middle
-        poles = {{-41.5f, -46.3f, 0}, {41.5f, -46.4f, 0}, {-52.45f, -144.05f, 0}}; for (auto& p : poles) p.z = W.groundZ(p.x, p.y);
+        poles = {{-37.45f, -41.f, 0}, {37.65f, -41.f, 0}, {-52.45f, -144.05f, 0}}; for (auto& p : poles) p.z = W.groundZ(p.x, p.y);
     }
     int many(int k) const { int n = 0; for (auto& q : sites) n += q.kind == k; return n; }
     float traffic() const { const float h = m.hour; return h < 3 ? mixf(-6, -11, h / 3) : h < 5 ? -11 : h < 8 ? mixf(-11, 0, (h - 5) / 3) : h < 19 ? 0 : h < 24 ? mixf(0, -6, (h - 19) / 5) : -6; }      // decibels; as loud as at noon from eight to seven

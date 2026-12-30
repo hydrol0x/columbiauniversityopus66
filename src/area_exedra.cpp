@@ -4,7 +4,7 @@
 #include "masonry.h"
 Tint stoneTint(vec3 albedo); void paleStone(MeshBuilder& b, size_t v0, float top);      // stonework.cpp
 namespace {
-const Mat G = M_GRANITE_PALE; const vec3 STONE{.45f, .395f, .34f};
+const Mat G = M_GRANITE_PALE; const vec3 STONE{.32f, .285f, .25f};
 Tint tone(float k) { return stoneTint(STONE * k); }
 // a block with its edges rounded off, r wide
 void block(MeshBuilder& m, vec3 a, vec3 c, float r, Tint t) {

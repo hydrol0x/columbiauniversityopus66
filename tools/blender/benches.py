@@ -34,12 +34,12 @@ def scroll_leg(b, x, h, d, t=.165):
     side = q([(.292, .070), (.292, .094), (.284, .098)] + bez([(.262, .106), (.243, .132), (.236, .165), (.241, .200), (.262, .235), (.294, .264), (.322, .292), (.335, .324), (.328, .357), (.306, .381), (.284, .392)], 3)[1:])
     side = [(y, z * h / .392) for y, z in side]; side = rdp(side, (.0012, .008, .03)[L.Q]); prism(b, mirror(side), x - t / 2, x + t / 2, LEG, .005)
     b.box((x - t / 2 - .006, -d / 2, 0), (x + t / 2 + .006, d / 2, .071), LEG, .007)
-def cu_bench(W=2.44, legs=(-.74, .74), D=.705, H=.49):
+def cu_bench(W=2.44, legs=(-.74, .74), D=.705, H=.49, deep=.65):
     b = B(38)
     with b.at(0, 0, H - .10): loft(b, W, D, SLAB, CAST)
-    for x in legs: scroll_leg(b, x, H - .10 + .001, .65)
+    for x in legs: scroll_leg(b, x, H - .10 + .001, deep)
     return b
-def cu_bench3(): return cu_bench(4.0, (-1.42, 0, 1.42))
+def cu_bench3(): return cu_bench(3.2, (-1.18, 0, 1.18), .93, .47, .80)      # the white ones round Low Plaza since the summer of 2026, from three dated photographs
 
 # ---- polished granite against Butler's front: bullnosed slab, three console legs ---------------------------------------------------------------------------
 BGR, BGL = ("GRANITE", (208, 180, 157)), ("GRANITE", (196, 170, 146))

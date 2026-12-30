@@ -18,3 +18,6 @@ web/vision/
 
 preview/
 preview-*.zip
+# the two rooms the kit is tried in stand nowhere on the campus
+assets/inside/testroom.*
+assets/inside/furniture.*

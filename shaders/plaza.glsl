@@ -1,5 +1,7 @@
 // The floor of Low Plaza, laid out in tools/campus_layout.py: ten squares, each of two brick frames set in slabs of old concrete, cut round the two fountains. The outer frames and the walks
 // to the side stairs are herringbone between two courses of stretchers; the inner frames are nine courses that follow the edge, mitred at the corners, between two rows of bricks on end.
+// The whole floor was taken up and laid again between March and September 2026, to the old plan: near-white slabs in place of the tan concrete, new red bricks, and a small square stone at every
+// corner where brick and slab meet, so that no brick is cut to a point (the owner's photographs of 25 September, 3 and 23 November and 10 December 2026; widths of the courses from the last).
 // Everything is found from the place on the ground. x is counted from the axis (-.5).
 const float P1 = 1.16, P2 = 1.95, P3 = 2.78, PR = 3.73, PFX = 23.05, PFY = -71., PC = .0706;      // edges of the bands from the outside in, radius of the fountains' ring, the fountains, width of a course
 struct Cell { vec2 c, q, C; float e, s, arc; };      // square, place in it, direction inwards from the nearest edge, metres in from that edge, metres along it (angle on an arc) in the direction of C turned left, radius on an arc
@@ -13,13 +15,13 @@ Cell plazaCell(vec2 p) {
 float open(float a, float b, float r) { return min(a, b) + .0004 + .0026 * r; }      // joints worn wide and washed out: drawn as a dark line round every brick
 // a brick of the course that holds the point e metres in from an edge (C points inwards) and s metres along it; W: width of the course; on end: bricks set across, .10 deep, only their heads and tails left
 Brick course(float s, float e, vec2 C, float seed, float W) { float row = floor(e / W), u = s / PL + .5 * mod(row, 2.) + .16 * (hash11(row * 3.1 + seed) - .5); Brick b = single(vec2((fract(u) - .5) * PL, (row + .5) * W - e), vec2(-C.y, C.x), vec2(floor(u) + seed * 91., row), PW / W); b.gap = open(min(fract(u), 1. - fract(u)) * PL, min(fract(e / W), 1. - fract(e / W)) * W, b.r.x); return b; }
-Brick onEnd(float s, float e, vec2 C, float seed) { const float W = .0665; float u = s / W; Brick b = single(vec2(e < .05 ? e - .5 * PL : .5 * PL - .10 + e, (fract(u) - .5) * W), C, vec2(floor(u) + seed * 91., 700.), PW / W); b.gap = open(min(fract(u), 1. - fract(u)) * W, min(e, .10 - e), b.r.x); return b; }
+Brick onEnd(float s, float e, vec2 C, float seed) { const float W = .0670; float u = s / W; Brick b = single(vec2(e < .0675 ? e - .5 * PL : .5 * PL - .135 + e, (fract(u) - .5) * W), C, vec2(floor(u) + seed * 91., 700.), PW / W); b.gap = open(min(fract(u), 1. - fract(u)) * W, min(e, .135 - e), b.r.x); return b; }
 // The brick at p, fetched and turned as in paving.glsl.
 Brick plazaBrick(vec2 p) {
     Cell k = plazaCell(p); vec2 C = k.C; float s = k.s, e = k.e, B = 2. * PC, gap = 9., seed = k.c.x * 7. + k.c.y * 3. + 40.;
     if (e > P1 + .1) {                                      // inner frame: nine courses between two rows on end
-        e -= P2; bool far = e > .73, on = e < .10 || far; if (k.arc > 0.) s *= PR + P2 + (far ? .78 : on ? .05 : .135 + .07 * floor((e - .10) / .07));
-        if (on) return onEnd(s, clamp(far ? e - .73 : e, 0., .10), C, seed + (far ? .5 : 0.)); Brick b = course(s, e - .10, C, seed, .07); b.gap = min(b.gap, min(e - .10, .73 - e)); return b;
+        e -= P2; bool far = e > .695, on = e < .135 || far; if (k.arc > 0.) s *= PR + P2 + (far ? .76 : on ? .07 : .166 + .0622 * floor((e - .135) / .0622));
+        if (on) return onEnd(s, clamp(far ? e - .695 : e, 0., .135), C, seed + (far ? .5 : 0.)); Brick b = course(s, e - .135, C, seed, .0622); b.gap = min(b.gap, min(e - .135, .695 - e)); return b;
     }
     if (e > -.02) {                                         // outer frame: two courses along both edges
         float o = P1 - e; bool in0 = o < e; e = max(min(e, o), 0.); if (e < B) { float m = PC * (floor(e / PC) + .5); if (k.arc > 0.) s *= PR + (in0 ? P1 - m : m); Brick b = course(in0 ? -s : s, e, in0 ? -C : C, seed + (in0 ? 2. : 0.), PC); b.gap = min(b.gap, min(e, B - e)); return b; } gap = e - B;
@@ -35,6 +37,24 @@ Brick plazaBrick(vec2 p) {
     const mat2 M = mat2(0., -1., 1., 0.); vec2 q = M * p; vec3 id = herring(q, PW); vec2 n = id.xy + vec2(0., id.z * 5000. + 911.); Brick b; b.r = hash22(n + 1031.); b.at = q + floor(hash22(n + 1007.) * vec2(14., 4.)) * vec2(PW, PL) * 1.41421356; b.M = M;
     float a = (q.x + q.y) * .70710678 - id.y * PL, c = (q.y - q.x) * .70710678 - id.y * PL; vec2 l = id.z < .5 ? vec2(a - id.x * PW, c + id.x * PW) : vec2(c + id.x * PW, a - PL - id.x * PW); b.gap = min(gap, open(min(l.x, PL - l.x), min(l.y, PW - l.y), b.r.x)); return b;      // herringbone, rows along y in every square
 }
+// The small square stones, 12 cm wide, that stand in the brick at the corners of every band. The result is the distance in from the edge of the nearest one, below 0 outside.
+float keySquare(vec2 p, vec2 c, vec2 to) { vec2 d = abs(p - c - .06 * to); return .06 - max(d.x, d.y); }
+float cornerStone(vec2 p) {
+    Cell k = plazaCell(p); float x = p.x + .5, m = -9.; bool cut = abs(k.c.x) > 1.5; vec2 H = vec2(3.88, 4.35), q = k.q;
+    if (k.e > -.02) {
+        if (cut) q = vec2(k.q.x * sign(k.c.x), k.c.y < .5 ? k.q.y : -k.q.y); vec2 F = vec2(PFX - 18.32, k.c.y < .5 ? 5.35 : 4.75);      // turned so that the fountain lies to the upper right
+        for (int i = 0; i < 4; i++) {
+            float P = i == 0 ? 0. : i == 1 ? P1 : i == 2 ? P2 : P3, o = i == 1 || i == 3 ? 1. : -1.; vec2 h = H - P, g = vec2(q.x < 0. ? -1. : 1., q.y < 0. ? -1. : 1.);
+            if (cut && g.x > 0. && g.y > 0.) { float R = PR + P; vec2 a = F - h, b = sqrt(max(vec2(0.), R * R - a.yx * a.yx)); m = max(m, max(keySquare(q, vec2(F.x - b.x, h.y), vec2(o)), keySquare(q, vec2(h.x, F.y - b.y), vec2(o)))); }
+            else m = max(m, keySquare(q, h * g, o * g));
+        }
+        return m;
+    }
+    vec2 v = vec2(abs(x) - PFX, abs(p.y - PFY));      // round the back of the fountain
+    m = max(keySquare(v, vec2(.45, 3.703), vec2(1.)), keySquare(v, vec2(.45, 4.869), vec2(1., -1.))); m = max(m, max(keySquare(v, vec2(3.660, .72), vec2(1.)), keySquare(v, vec2(4.462, 2.), vec2(1., -1.))));
+    m = max(m, max(keySquare(v, vec2(30.7 - PFX, .72), vec2(-1., 1.)), keySquare(v, vec2(30.7 - PFX, 2.), vec2(-1.)))); return max(m, max(keySquare(v, vec2(32.3 - PFX, .72), vec2(1.)), keySquare(v, vec2(32.3 - PFX, 2.), vec2(1., -1.))));
+}
+vec4 gFresh = vec4(0.);      // colour of the new stone and 1 where it lies
 // one joint every L metres along s: distance to the nearest, number of the slab
 float cuts(float s, float L, out float n) { float t = s / L; n = floor(t); t -= n; return min(t, 1. - t) * L; }
 // The slabs: tan concrete with its fine gravel laid bare by eighty years of feet. Multiplies the albedo, w the roughness.
@@ -68,6 +88,9 @@ vec4 plazaSlab(vec2 p, float px) {
     id += n * vec2(1.7, 5.3); jd = abs(jd + wob); gJoint = jd; vec2 h = hash22(id + 11.), g = hash22(id * 1.3 + 47.); float m1 = vnoise(p * .73 + 5.), m2 = vnoise(p * 2.9 + 11.), m3 = mix(.5, vnoise(p * 13.), clamp(1.5 - px * 14., 0., 1.));
     a.rgb *= mix(.84, 1.10, h.x) * mix(vec3(1.05, 1., .89), vec3(.985, 1., 1.03), h.y); if (g.x > .93) a.rgb *= vec3(1.22, 1.25, 1.30); else if (g.x < .07) a.rgb *= vec3(.90, .91, .93); if (grey) a.rgb *= mix(vec3(.80, .83, .94), vec3(.98, 1.02, 1.10), g.y);
     a.rgb *= 1.06 - .13 * smoothstep(.35, .80, m1 * .6 + m2 * .4) - .07 * smoothstep(.45, .75, m3); a.rgb *= 1. - .14 * smoothstep(.56, .80, vnoise(p * vec2(.41, .57) + 31.)) * (.6 + .8 * m2);      // slow clouds, a few darker stains
+    if (!flag && !grey && X < 51. && p.y > -82. && p.y < -38.) {      // the floor of 2026: saw cuts filled with grey mortar, a thin shadow where the slab meets the brick
+        vec3 c = freshStone(p, id, px); c *= 1. - .05 * exp(-jd * 26.) - .06 * exp(-max(ed, 0.) * 22.) * (.5 + m2); c = mix(c, vec3(.300, .292, .270) * (.85 + .3 * m2), .82 * line(jd * 2., .016, px)); c *= 1. - .35 * line(ed, .005, px); gFresh = vec4(c, 1.); return vec4(1., 1., 1., .97);
+    }
     if (h.x * h.y > .74) { float c = dot(p, normalize(g - .5 + .01)) + .16 * (vnoise(p * 1.9 + 7.) - .5) + .035 * (vnoise(p * 11.) - .5); c = (fract(c / 3.1 + g.x) - .5) * 3.1; a.rgb *= 1. - .50 * line(c, .0045, px) * smoothstep(.35, .5, vnoise(p * .9 + 2.)); }
     if (flag) { a.rgb = mix(a.rgb * mix(vec3(1.26, 1.03, 1.06), vec3(1.16, 1.05, 1.06), smoothstep(.3, .7, vnoise(p * .8 + 40.))) * (1. - .12 * exp(-jd * 30.)), vec3(1.42, 1.46, 1.62), .9 * line(jd * 2., .027, px)); jd = 9.; }
     a.rgb *= 1. - .11 * exp(-jd * 22.) - .17 * exp(-max(ed, 0.) * 16.) * (.5 + m2); a.rgb *= 1. - .66 * max(line(jd * 2., .021, px) * .8, line(ed, .016, px));      // dirt drawn to the joints and to the bricks

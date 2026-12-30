@@ -146,8 +146,9 @@ void verdigris(World& w, vec2 A, vec2 B) {      // 1254, 1262, 1266: panels ever
 
 // ---- chains ---------------------------------------------------------------------------------------------------------------------------------------
 // A span is one instance: the prototype for its number of links is stretched to the exact length (hw) and sheared to the fall of the ground (hh).
+static bool lentNow = false;
 static int span(World& w, int N, float sagOverL) {
-    char nm[24]; snprintf(nm, sizeof nm, "rk_chain%d_%d", N, int(sagOverL * 100 + .5f)); int id = w.proto(nm); if (id >= 0) return id;
+    char nm[32]; snprintf(nm, sizeof nm, lentNow ? "lent_chain%d_%d" : "rk_chain%d_%d", N, int(sagOverL * 100 + .5f)); int id = w.proto(nm); if (id >= 0) return id;
     Proto P; P.name = nm; P.nlod = 3; P.dist[0] = 5; P.dist[1] = 24; P.dist[2] = 130; P.shadow = true; const float pit = .0380f, L0 = N * pit * .93f, wire = .0042f; P.radius = L0 * .6f;
     auto z = [&](float t) { return -sagOverL * L0 * (1 - t * t); }; auto dz = [&](float t) { return 2 * sagOverL * L0 * t / (L0 / 2); };      // t runs -1 .. 1 from post to post
     for (int l = 0; l < 3; l++) { Mesh& M = P.lod[l]; auto put = [&](vec3 p, vec3 nr, float t) { Vtx v{}; v.p = p; v.n = packN(normalize(nr)); v.u = t; v.v = t; v.c[0] = v.c[1] = v.c[2] = 255; v.mat = M_IRON; v.ex[0] = 128; v.ex[1] = 0; v.ex[2] = 255; M.v.push_back(v); return uint32_t(M.v.size() - 1); };
@@ -170,11 +171,12 @@ static void postProto(World& w) {
     w.addProto(std::move(P));
 }
 void chainLoop(World& w, const std::vector<vec2>& p, bool closed, float pitch, const ChainPost& c) {
-    postProto(w); int id = w.proto(c.model); if (id < 0) id = w.proto("rk_post"); std::vector<vec2> q; const size_t m = p.size(), segs = closed ? m : m - 1; for (size_t k = 0; k < segs; k++) { vec2 a = p[k], b = p[(k + 1) % m]; int n = std::max(1, int(length(b - a) / pitch + .5f)); for (int j = 0; j < n; j++) q.push_back(a + (b - a) * (float(j) / n)); } if (!closed) q.push_back(p.back());
+    postProto(w); int id = w.proto(c.model); if (id < 0) id = w.proto("rk_post"); const bool coats = id == w.proto("rk_post"); lentNow = c.lent; if (c.lent && (id = w.proto("lent_post")) < 0) { Proto P = w.protos[size_t(w.proto("rk_post"))]; P.name = "lent_post"; P.collide = false; id = w.addProto(std::move(P)); } std::vector<vec2> q; const size_t m = p.size(), segs = closed ? m : m - 1; for (size_t k = 0; k < segs; k++) { vec2 a = p[k], b = p[(k + 1) % m]; int n = std::max(1, int(length(b - a) / pitch + .5f)); for (int j = 0; j < n; j++) q.push_back(a + (b - a) * (float(j) / n)); } if (!closed) q.push_back(p.back());
     const size_t N = q.size(); Rng g(int(p[0].x * 13 + p[0].y * 7) & 0xffff); std::vector<vec3> f; for (auto& t : q) f.push_back({t.x, t.y, w.groundZ(t.x, t.y)});
-    const float k = c.h / .92f; for (size_t j = 0; j < N; j++) { vec2 d = j + 1 < N ? q[j + 1] - q[j] : closed ? q[0] - q[j] : q[j] - q[j - 1]; w.put(id, f[j], std::atan2(d.y, d.x), 0, 0, id == w.proto("rk_post") ? Tint{255, 252, 240} : Tint{}, k, .5f); }      // this tint tells the shader of the paint of lamp posts: many smooth coats that show the sky (kid, 2150 s)
+    const float k = c.h / .92f; for (size_t j = 0; j < N; j++) { vec2 d = j + 1 < N ? q[j + 1] - q[j] : closed ? q[0] - q[j] : q[j] - q[j - 1]; w.put(id, f[j], std::atan2(d.y, d.x), 0, 0, coats ? Tint{255, 252, 240} : Tint{}, k, .5f); }      // this tint tells the shader of the paint of lamp posts: many smooth coats that show the sky (kid, 2150 s)
     for (size_t j = 0; j + 1 < N + (closed ? 1 : 0); j++) { vec3 a = f[j], b = f[(j + 1) % N]; vec2 d = normalize(vec2{b.x - a.x, b.y - a.y}); vec3 o{d.x * c.r * 1.45f, d.y * c.r * 1.45f, 0}, up{0, 0, c.h - c.hook}; const float hk = g.f(), sag = std::clamp(c.sag * (hk < .10f ? .62f : hk > .88f ? 1.34f : 1.f) + g.gauss() * .022f, .06f, c.h * .55f);      /* one in ten is hooked some links short, one in eight hangs deep */ chain(w, a + o + up, b - o + up, sag);
         if (g.f() < .34f) { const vec3 A = a + o + up, B = b - o + up; const float L = length(vec2{B.x - A.x, B.y - A.y}), t = .135f / L, u = 1 - 2 * t; if (L > .9f) chain(w, A, A + (B - A) * t - vec3{0, 0, sag * (1 - u * u)}, .055f + .02f * g.f()); } }      // the end that was left over hangs hooked back into the chain
+    lentNow = false;
 }
 
 }  // namespace rk

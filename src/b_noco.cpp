@@ -80,7 +80,7 @@ void louvres(Mesh& M, int m) {
 void kit(World& w) {
     auto glass = [&](const char* n, int code) { Proto q; q.name = n; q.dist[0] = 1e9f; q.radius = 4; q.shadow = false; MeshBuilder b; b.quad({-1, 0, -1}, {1, 0, -1}, {1, 0, 1}, {-1, 0, 1}, M_GLASS); for (auto& v : b.v) { v.u = v.p.x; v.v = v.p.z; v.p = {}; v.ex[0] = 128; v.ex[1] = 0; v.ex[3] = uint8_t(code); } q.lod[0].v = b.v; q.lod[0].i = b.i; w.addProto(std::move(q)); };
     glass("nc_tint", 22); glass("nc_cloth", 21); glass("nc_dim", 16); glass("nc_room", 19);       // what stands behind the pane is one colour (the tint), an unlit room, a room chosen by the seed
-    for (int v = 0; v < 4; v++) { Proto q; q.name = std::string(v & 2 ? "nc_open_" : "nc_fins_") + "ZN"[v & 1]; q.nlod = 3; q.dist[0] = 125; q.dist[1] = 260; q.dist[2] = 1e9f; q.radius = 5; q.shadow = false; for (int l = 0; l < 3; l++) fins(q.lod[l], l + 1, v & 1, v & 2); w.addProto(std::move(q)); }
+    for (int v = 0; v < 4; v++) { Proto q; q.name = std::string(v & 2 ? "nc_open_" : "nc_fins_") + "ZN"[v & 1]; q.nlod = 3; q.dist[0] = 420; q.dist[1] = 800; /* from College Walk through a long lens every third fin stood out as a stripe */ q.dist[2] = 1e9f; q.radius = 5; q.shadow = false; for (int l = 0; l < 3; l++) fins(q.lod[l], l + 1, v & 1, v & 2); w.addProto(std::move(q)); }
     Proto q; q.name = "nc_louv"; q.nlod = 3; q.dist[0] = 70; q.dist[1] = 180; q.dist[2] = 1e9f; q.radius = 5; q.shadow = false; for (int l = 0; l < 3; l++) louvres(q.lod[l], 1 << l); w.addProto(std::move(q));
 }
 // ---- one wall of the truss: rows from the top storey down, columns left to right. Z N: brace rising to the right or to the left; w o: louvres and strip window, dark or lamp-lit; n: N whose far third is glass

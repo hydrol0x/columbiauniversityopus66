@@ -2,7 +2,7 @@
 #pragma once
 #include "render.h"
 void addFountain(vec3 foot, float power);      // while the world is built; foot: on its axis, level with the paving. power: how high the outer jets stand
-bool fountainsRun(float day);                  // drained from the middle of November to the end of April
+bool fountainsRun(float day);                  // drained from the end of October to the end of April
 struct Waters {
     static void step(Renderer& R, const Camera& cam, const vec4 pl[6], float dt);      // once a frame
     static void surface(Renderer& R);                                                  // the water in the bowls, into the G-buffer

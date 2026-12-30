@@ -19,11 +19,12 @@ int cloth(World& w, const char* name, float l, float h, int nx, int ny, const st
 void build(World& w) {
     if (getenv("NOFLAGS")) return;      // for timing
     const Tint red{168, 28, 44}, white{226, 224, 218}, navy{34, 40, 84}, blue{84, 131, 184}, seam{74, 118, 168};
-    const int us = cloth(w, "flag_us", 3.66f, 2.44f, 20, 13, [&](int i, int j, int mx, int) { return j < 7 && i * 5 < mx * 2 ? navy : j & 1 ? white : red; }, true);
+    const int us = cloth(w, "flag_us", 3.66f, 2.44f, 20, 13, [&](int i, int j, int mx, int) { return j < 7 && i * 5 < mx * 2 ? navy : j & 1 ? white : red; }, true), uss = cloth(w, "flag_us_s", 1.52f, .91f, 20, 13, [&](int i, int j, int mx, int) { return j < 7 && i * 5 < mx * 2 ? navy : j & 1 ? white : red; });
     auto plain = [&](Tint t, Tint edge) { return [t, edge](int i, int j, int mx, int my) { (void)j; (void)my; return i == mx - 1 ? edge : t; }; };
     const int cu = cloth(w, "flag_blue_l", 3.66f, 2.44f, 18, 12, plain(blue, seam)), cs = cloth(w, "flag_blue", 2.44f, 1.52f, 16, 10, plain(blue, seam)), gr = cloth(w, "flag_green", 1.52f, .91f, 14, 8, plain({26, 88, 58}, {22, 76, 50})), rd = cloth(w, "flag_red", 1.52f, .91f, 14, 8, plain({168, 32, 38}, {148, 26, 32})), nv = cloth(w, "flag_navy", 1.52f, .91f, 14, 8, plain({34, 58, 110}, {28, 50, 96}));
     // pole's radius up there, height of the cloth's upper edge over the ground
-    struct At { int id; float x, y, r, up, seed; }; for (auto& a : {At{us, -41.5f, -46.3f, .16f, 23.1f, .21f}, At{cu, 41.5f, -46.4f, .16f, 23.1f, .67f}, At{gr, 39.8f, -129.95f, .07f, 7.35f, .13f}, At{rd, 53.6f, -145.8f, .07f, 7.35f, .82f}, At{nv, -52.45f, -144.05f, .07f, 7.2f, .44f}}) w.put(a.id, {a.x, a.y, w.groundZ(a.x, a.y) + a.up}, 0, a.r, 0, {}, 1, a.seed);
+    if (getenv("TALLPOLES")) { w.put(us, {-41.5f, -46.3f, w.groundZ(-41.5f, -46.3f) + 23.1f}, 0, .16f, 0, {}, 1, .21f); w.put(cu, {41.5f, -46.4f, w.groundZ(41.5f, -46.4f) + 23.1f}, 0, .16f, 0, {}, 1, .67f); }
+    struct At { int id; float x, y, r, up, seed; }; for (auto& a : {At{uss, -37.45f, -41.f, .05f, 10.75f, .21f}, At{gr, 39.8f, -129.95f, .07f, 7.35f, .13f}, At{rd, 53.6f, -145.8f, .07f, 7.35f, .82f}, At{rd, -40.3f, -136.2f, .07f, 7.35f, .37f}, At{nv, -52.45f, -144.05f, .07f, 7.2f, .44f}}) w.put(a.id, {a.x, a.y, w.groundZ(a.x, a.y) + a.up}, 0, a.r, 0, {}, 1, a.seed);
     w.put(cs, {36.0f, 158.0f, w.groundZ(36, 158) + 5.62f}, 0, .062f, 0, {}, 1, .58f);      // before Fairchild, let down to half the pole (drone2 350)
     int k = 0; for (float y : {-162.5f, -166.55f, -170.4f}) w.put(cs, {k == 1 ? 50.75f : 50.7f, y, 47.62f}, 0, .075f, 0, {}, 1, .09f + .31f * float(k)), k++;
 }

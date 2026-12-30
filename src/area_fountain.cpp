@@ -36,8 +36,8 @@ const int EGGS = 68;
 void fountain(World& w, const char* name, vec2 at, bool west) {
     const float z0 = [&] { float s = 0; for (int k = 0; k < 16; k++) s += w.groundZ(at.x + 3 * std::cos(k * PI / 8), at.y + 3 * std::sin(k * PI / 8)); return s / 16; }(); const float off = west ? 0 : 40.f;
 
-    // colours of the stone, bottom to top: tan and ochre in the basin, rose in the pedestal, brick red where the water ran longest
-    const Tint wall{159, 139, 116}, lip{150, 130, 103}, dish{135, 108, 82}, floorT{145, 127, 107}, drum{141, 117, 93}, shaft{114, 91, 71}, neck{149, 105, 90}, under{158, 108, 93}, rim{148, 107, 80}, in{182, 137, 98}, fin{136, 81, 68}, corn{132, 74, 58};
+    // colours of the stone since it was cleaned in the summer of 2026: a pale granite between rose and tan, whitest on the lips (owner's photograph of 10 December, against the slabs beside it)
+    const Tint wall{162, 143, 127}, lip{183, 171, 160}, dish{164, 142, 120}, floorT{166, 149, 127}, drum{162, 142, 125}, shaft{156, 134, 115}, neck{162, 139, 120}, under{166, 140, 118}, rim{183, 169, 157}, in{183, 169, 154}, fin{170, 148, 131}, corn{174, 158, 146};
     Proto P; P.name = name; P.nlod = 3; P.dist[0] = 9; P.dist[1] = 42; P.dist[2] = 700; P.radius = 3.8f; P.collide = true;
     for (int l = 0; l < 3; l++) { MeshBuilder b; const float st = l == 0 ? .030f : l == 1 ? .06f : .16f; auto sm = [&](std::vector<Pt> p) { return smooth(p, st); };
         auto worn = [&, off](float k) { return Relief([=](float a, float s, float r) { vec3 q{r * std::cos(a) + off, r * std::sin(a), s}; return l == 2 ? 0 : k * ((noise3(q * 1.7f) - .5f) * .010f + (noise3(q * 5.3f) - .5f) * .005f + (l ? 0 : (noise3(q * 17.f) - .5f) * .0022f)); }); };      // two hundred thousand hands and as many frosts

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""The printed pages of the rooms (F_PAPER in shaders/inside.frag) -> assets/type/pages.png, 2048 x 2048: 5 by 4 sheets of letter format, 408 by 512 texels each, 396 of them printed.
-Two inks and no paper: red is how much of the black one covers, green how much of the coloured one; paper and colours come from the shader, so one drawing hangs in many colours. The last sheet holds eight labels.
+"""The printed pages of the rooms (F_PAPER in shaders/inside.frag) -> assets/type/pages.png, 2048 x 2560: 5 by 5 sheets of letter format, 408 by 512 texels each, 396 of them printed.
+Two inks and no paper: red is how much of the black one covers, green how much of the coloured one; paper and colours come from the shader, so one drawing hangs in many colours. The twentieth sheet holds eight labels, the one after it twelve for bottles; four are free.
 Everything is our own and plain: what is true of any house (how to use an extinguisher, what goes into which bin), talks and clubs without names of people, no mark of anybody. Fonts: tools/fonts.
   python3 tools/cook_pages.py [--look FILE]      the second form also writes a picture with colours, to look at"""
 import math, os, random, sys, textwrap
@@ -247,13 +247,33 @@ def labels():      # eight at 198 by 128: 0 band of an extinguisher, 1 its tag, 
     def h(q): q.box(0, 0, 198, 128, 1, r=10); q.disc(46, 58, 28, 1, 0, line=4); q.disc(50, 32, 6, 1, 0); q.line([(50, 40), (51, 58), (66, 58), (74, 78)], 6, 1, 0); q.text(130, 54, 'PUSH', 'v', 27, cut=True, al='c'); q.text(130, 78, 'TO OPEN', 'v', 20, cut=True, al='c'); q.text(99, 114, 'the door opens by itself', 'C', 13, cut=True, al='c')
     for k, f in enumerate((a, b, c, d, bin_('PAPER', 'and flat cardboard'), bin_('BOTTLES', 'glass, tins, plastic'), bin_('THE REST', 'what fits nowhere else'), h)): sub(k, f)
     return S
-SHEETS = [extinguisher, exitplan, hands, quiet, recycle, hours, booking, concert, film, tutor, lost, talks, tandem, calendar, printing, door, measured, prose, plots, labels]
+def bottles():      # twelve at 132 by 128, what is in the bottle and no maker: 0 red, 1 white, 2 sparkling, 3 port, 4 whiskey, 5 gin, 6 rum, 7 vodka, 8 vermouth, 9 orange liqueur, 10 tequila, 11 cordial
+    S = Page()
+    def frame(q, line=1.2, twice=True, r=0): q.box(5, 5, 127, 123, 1, line=line, r=r); twice and q.box(9, 9, 123, 119, 1, line=.6, r=r)
+    def vine(q, y): q.line([(34 + e * 2, y + 3 * math.sin(e * .42)) for e in range(33)], 1, 1); [q.disc(38 + e * 9.4, y + (5 if e % 2 else -5), 2.6, 1) for e in range(7)]
+    def hill(q, y): [q.line([(20 + e * 2, y - h * math.exp(-((e - c) / w) ** 2)) for e in range(47)], 1, 1) for h, c, w in ((26, 14, 9), (19, 31, 11), (8, 24, 20))]; [q.line([(22 + e * 11, y + 8), (30 + e * 9.2, y)], .7, 1) for e in range(9)]; q.line([(20, y), (112, y)], .9, 1)
+    def small(q, a, b='750 ml', y=114): q.text(16, y, a, 'c', 8.6); q.text(116, y, b, 'c', 8.6, al='r')
+    def red(q): frame(q); hill(q, 46); q.text(66, 72, 'RED WINE', 'z', 17, al='c', fit=104); q.text(66, 88, 'dry, from old vines', 'g', 12, al='c'); q.line([(40, 96), (92, 96)], .8, 1); small(q, '13% vol')
+    def white(q): q.box(0, 0, 132, 12, 1); q.box(0, 116, 132, 128, 1); vine(q, 30); q.text(66, 66, 'White Wine', 'g', 24, al='c', fit=112); q.text(66, 84, 'cool slopes, picked late', 'g', 11, al='c'); small(q, '12% vol', y=108)
+    def spark(q): q.disc(66, 60, 50, 1, line=1.6); q.disc(66, 60, 45, 1, line=.7); q.text(66, 58, 'BRUT', 'z', 27, al='c'); q.text(66, 74, 'sparkling wine', 'g', 13, al='c'); [q.disc(46 + e * 8, 22 + 4 * ((e * 7) % 3), 1.2 + .5 * (e % 3), 1) for e in range(6)]; q.text(66, 90, '12% vol', 'c', 8.6, al='c'); q.text(66, 122, '750 ml', 'c', 9, al='c')
+    def port(q): q.box(0, 0, 132, 128, 1); q.box(7, 7, 125, 121, 1, 0, line=1.2); q.text(66, 56, 'TAWNY', 'z', 27, cut=True, al='c', fit=108); q.text(66, 78, 'PORT', 'z', 20, cut=True, al='c'); q.text(66, 98, 'ten years in wood', 'g', 13, cut=True, al='c'); q.text(66, 114, '20% vol  750 ml', 'c', 8.6, cut=True, al='c')
+    def rye(q): frame(q, 2, True, 6); q.text(66, 30, 'STRAIGHT', 'v', 11, 1, al='c'); q.box(5, 38, 127, 74, 0); q.text(66, 65, 'RYE', 'M', 30, cut=True, al='c'); q.text(66, 90, 'WHISKEY', 'v', 17, al='c'); q.text(66, 103, 'four years in new oak', 'g', 10.5, al='c'); small(q, '45% vol', y=115)
+    def gin(q): [q.line([(66, 40), (66 + 30 * math.cos(a * math.pi / 8), 40 + 30 * math.sin(a * math.pi / 8))], 1, 1) for a in range(16)]; q.disc(66, 40, 17, 1); q.disc(66, 40, 14, 1, 0); q.text(66, 45, 'dry', 'g', 16, al='c'); q.text(66, 101, 'GIN', 'o', 34, al='c'); small(q, '43% vol', y=118)
+    def rum(q): q.box(0, 0, 132, 128, 0); q.box(6, 6, 126, 122, 0, 0, line=1); q.text(66, 48, 'DARK', 'v', 23, cut=True, al='c'); q.box(16, 57, 116, 60, 0, 0); q.text(66, 96, 'RUM', 'M', 38, cut=True, al='c'); q.text(66, 114, 'of molasses, 40% vol', 'c', 9.5, cut=True, al='c')
+    def vodka(q): q.text(66, 62, 'VODKA', 'm', 31, al='c', fit=112); q.box(12, 72, 120, 76, 1); q.text(66, 92, 'of wheat, filtered twice', 'c', 10, al='c'); small(q, '40% vol', '1 l')
+    def verm(q): q.box(0, 0, 132, 40, 1); q.text(66, 29, 'Vermouth', 'g', 25, cut=True, al='c'); [q.line([(66 + (e - 2.5) * 6, 89), (66 + (e - 2.5) * 15, 58 - 4 * (e % 2))], 1.2, 1) for e in range(6)]; [q.disc(66 + (e - 2.5) * 15, 56 - 4 * (e % 2), 4, e % 2) for e in range(6)]; q.text(66, 103, 'EXTRA DRY', 'v', 14, al='c'); small(q, '18% vol', y=118)
+    def orange(q): q.disc(66, 46, 32, 1); q.disc(66, 46, 28, 1, 0, 1.4); [q.line([(66, 46), (66 + 26 * math.cos(a * math.pi / 5), 46 + 26 * math.sin(a * math.pi / 5))], 1.6, 1, 0) for a in range(10)]; q.text(66, 98, 'ORANGE', 'M', 20, al='c', fit=112); q.text(66, 113, 'liqueur of the peel, 40% vol', 'c', 8.6, al='c')
+    def tequila(q): [q.poly([(66 + 4 * math.sin(a), 66), (66 + 44 * math.sin(a), 66 - 52 * math.cos(a)), (66 + 9 * math.sin(a + .5), 66)], e % 2 if e % 2 == 0 else 1) for e, a in enumerate([-1.25, -.85, -.45, 0, .45, .85, 1.25])]; q.text(66, 91, 'TEQUILA', 'v', 21, al='c'); q.text(66, 104, 'rested, all agave', 'g', 11, al='c'); small(q, '40% vol', y=118)
+    def cordial(q): frame(q, 1.6, False, 10); vine(q, 28); q.text(66, 60, 'Elderflower', 'g', 20, 1, al='c', fit=104); q.text(66, 76, 'CORDIAL', 'v', 13, al='c'); vine(q, 92); small(q, 'no alcohol', '500 ml', 114)
+    for k, f in enumerate((red, white, spark, port, rye, gin, rum, vodka, verm, orange, tequila, cordial)): q = Page(132, 128); f(q); [S.im[i].paste(q.im[i], ((k % 3) * 132 * K, (k // 3) * 128 * K)) for i in range(2)]
+    return S
+SHEETS = [extinguisher, exitplan, hands, quiet, recycle, hours, booking, concert, film, tutor, lost, talks, tandem, calendar, printing, door, measured, prose, plots, labels, bottles]
 def main():
-    o = np.zeros((2048, 2048, 3), np.uint8)
+    o = np.zeros((2560, 2048, 3), np.uint8)
     for k, f in enumerate(SHEETS): x, y = (k % 5) * 408 + 6, (k // 5) * 512; q = f().out(); o[y:y + H, x:x + W, 0], o[y:y + H, x:x + W, 1] = np.asarray(q[0]), np.asarray(q[1])
     Image.fromarray(o).save(f'{R}/assets/type/pages.png', optimize=True); print('pages.png', os.path.getsize(f'{R}/assets/type/pages.png') / 1e6, 'MB')
     if '--look' in sys.argv:
-        a, b = o[..., 0:1] / 255., o[..., 1:2] / 255.; C = np.zeros((2048, 2048, 3)); P = [(30, 70, 140), (170, 40, 36), (30, 110, 84), (190, 110, 20), (90, 50, 120)]
-        for k in range(20): C[(k // 5) * 512:(k // 5) * 512 + 512, (k % 5) * 408:(k % 5) * 408 + 408] = P[(k * 3) % 5]
+        a, b = o[..., 0:1] / 255., o[..., 1:2] / 255.; C = np.zeros((2560, 2048, 3)); P = [(30, 70, 140), (170, 40, 36), (30, 110, 84), (190, 110, 20), (90, 50, 120)]
+        for k in range(25): C[(k // 5) * 512:(k // 5) * 512 + 512, (k % 5) * 408:(k % 5) * 408 + 408] = P[(k * 3) % 5]
         c = 246 * (1 - b) + C * b; c = c * (1 - a) + 24 * a; Image.fromarray(np.clip(c, 0, 255).astype(np.uint8)).save(sys.argv[sys.argv.index('--look') + 1])
 main()

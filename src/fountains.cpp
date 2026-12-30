@@ -98,7 +98,7 @@ struct { GLuint vao = 0, vbo = 0, vaoS = 0; std::vector<Shot> s; std::vector<int
 }  // namespace
 void addFountain(vec3 foot, float power) { Fountain f; f.foot = foot; f.power = power; all().push_back(std::move(f)); }
 void keepsFountains(kept::File& f) { std::vector<vec4> at; for (auto& q : all()) at.push_back({q.foot.x, q.foot.y, q.foot.z, q.power}); f(at); if (f.writing) return; all().clear(); for (auto& q : at) addFountain({q.x, q.y, q.z}, q.w); }      // all that the building says of them; the water makes itself
-bool fountainsRun(float day) { return yearAt(day).y > .5f; }
+bool fountainsRun(float day) { return yearAt(day).y > .5f && day < 301.5f; }      // dry on 3 November 2026
 void Waters::step(Renderer& R, const Camera& cam, const vec4 pl[6], float dt) {
     D.near.clear(); D.seen.clear(); D.s.clear(); static const bool off = getenv("NOFOUNTAIN");
     if (!R.idPass && !off) cascadeDrops(cam.p, R.F.cam.w, 2 * std::tan(cam.fov * PI / 360) / R.hh, R.F.sunCol.w > 0 && R.F.sunCol.y > 3 ? 1 / 500.f : 1 / 160.f, [](vec3 p, float r, vec3 a, float c) { D.s.push_back({{p.x, p.y, p.z, r}, {a.x, a.y, a.z, float(THREAD) + clampf(c, .01f, .99f)}}); });

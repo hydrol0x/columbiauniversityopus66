@@ -56,7 +56,8 @@ void lawns(World& w) {
     lawnPost(w); hallLawns(w);
     rk::chainLoop(w, {{56.6f, -16.25f}, {45.75f, -16.25f}, {43.8f, -18.4f}, {43.8f, -35.4f}}, false, 1.84f);      // the lawn west of Buell Hall is open since 2026, only a chain runs round it (sept 1064, 1070)
     // College Walk: four lawns by the plaza; the long tree beds have a chain for a few weeks of spring only (there on 16 April 2026, gone on 19 November and 4 December)
-    for (float y : {-101.14f, -114.64f}) for (auto e : {vec2{-41.94f, -5.66f}, vec2{4.66f, 40.84f}}) rk::chainLoop(w, {{e.x, y}, {e.y, y}, {e.y, y + 6.28f}, {e.x, y + 6.28f}}, true, 1.86f);      // just inside the kerbs of gate.cpp
+    rk::ChainPost lent; lent.lent = true;      // there on 30 March and in September 2026, gone on 3 November, 23 November and 10 December
+    for (float y : {-101.14f, -114.64f}) for (auto e : {vec2{-41.94f, -5.66f}, vec2{4.66f, 40.84f}}) rk::chainLoop(w, {{e.x, y}, {e.y, y}, {e.y, y + 6.28f}, {e.x, y + 6.28f}}, true, 1.86f, lent);      // just inside the kerbs of gate.cpp
 }
 // ---- garden gates before Butler's east door (1602, 1686): square openwork piers under a caged finial, leaves whose head sweeps up to the middle ----
 int put3(World& w, const char* name, float d0, float d1, float d2, float rad, const std::function<void(MeshBuilder&, int)>& f) { Proto P; P.name = name; P.nlod = 3; P.dist[0] = d0; P.dist[1] = d1; P.dist[2] = d2; P.radius = rad; for (int l = 0; l < 3; l++) { MeshBuilder m; f(m, l); rk::quiet(m, 0); P.lod[l].v = std::move(m.v); P.lod[l].i = std::move(m.i); } return w.addProto(std::move(P)); }

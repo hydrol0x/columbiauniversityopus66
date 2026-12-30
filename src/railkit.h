@@ -50,7 +50,7 @@ void brassStair(World& w, vec2 a, vec2 b);                         // that rail 
 void verdigris(World& w, vec2 foot, vec2 top);                     // cast railing of the stairs from Low Plaza to Dodge and Kent: arched bars, scroll panels, broad moulded cap
 
 void chain(World& w, vec3 a, vec3 b, float sag);                   // real links between two eyes
-struct ChainPost { float h = .92f, r = .030f; float hook = .065f, sag = .24f; const char* model = "rk_post"; };
+struct ChainPost { float h = .92f, r = .030f; float hook = .065f, sag = .24f; const char* model = "rk_post"; bool lent = false; };      // lent: put out in March and taken in at the end of October (seasons.cpp)
 void chainLoop(World& w, const std::vector<vec2>& p, bool closed, float pitch = 1.829f, const ChainPost& c = {});      // posts on the ground along a line, corners always have one
 void hoops(World& w, const std::vector<vec2>& p, float h = .46f, float pitch = .20f, float lift = 0);      // low edging of overlapping hoops
 void meshFence(World& w, const std::vector<vec2>& p, float h, float pitch = 2.4f, float lift = 0);      // chain-link with tube posts and top rail

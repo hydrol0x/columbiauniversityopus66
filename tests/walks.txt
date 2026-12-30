@@ -273,6 +273,10 @@ route lerner_ramp_down  -100.8 -204.9 42.22  -66 -204.9 40.17  0:34.8
 route lerner_stair1  -74.2 -203.65 40.5  -99.6 -206.9 45.75  180:12.6 270:3.25 180:13.8
 route lerner_stair2  -74.4 -206.6 44.2  -99.3 -206.9 49.35  180:1.3 90:2.95 180:11.3 270:3.25 180:13.6
 route lerner_deck  -68.5 -200.35 40.17  -64.8 -198 43.95  180:10 90:2.35 0:13.7
+# between the drapes of the stage and the wall, and across it: the drapes stop walker and camera
+route lerner_wing  -79.6 -231.15 39.05  -73.4 -231.15 39.05  0:6.2
+route lerner_wing_n  -79.6 -211.7 39.05  -73.4 -211.7 39.05  0:6.2
+route lerner_stage  -76.0 -227.0 39.05  -76.0 -216.0 39.05  90:11
 route lerner_ferris  -66.6 -200 43.95  -60 -206.3 43.95  270:6.3 0:6.6
 route lerner_ferris_up  -62.48 -197.0 43.95  -62.48 -207 47.62  270:10
 route lerner_arledge  -101 -203.8 38  -97.2 -212 38  0:3.8 270:8.2

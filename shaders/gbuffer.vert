@@ -226,7 +226,7 @@ void main() {
   #if KIND == 2
     if (mat == 41) {      // plants of the beds (src/flora.cpp); iC: the colour their leaves turn, and how light this one is; iE: how far its flowers have aged, -, how far the leaves have turned, share of the flowers that are open
         float id = aE.x, t = clamp(iE.z * 1.55 - id * .55, 0., 1.); IC = vec4(0); col.rgb = aC.rgb;
-        if (max(uv.x, uv.y) < .25) p.z -= (p.z - iP.z) * .66 * smoothstep(.30, 1., iE.z) * (.55 + .45 * fract(id * 7.7));      // the stalks of a hosta go limp while its leaves turn
+        if (max(uv.x, uv.y) < .25 && id < .998) p.z -= (p.z - iP.z) * .66 * smoothstep(.30, 1., iE.z) * (.55 + .45 * fract(id * 7.7));      // the stalks of a hosta go limp while its leaves turn
         if (uv.y > .5) { gone = id >= iE.w; col.rgb *= mix(vec3(1.), vec3(.84, .72, .62), clamp(iE.x * 1.8 - id * .8, 0., 1.)); } else { col.rgb = aC.rgb * (.76 + .48 * iC.w); if (id > .998) IC.w = 2.; /* the dark inside of a bush */ else IC = vec4(iC.rgb * (.66 + .30 * fract(id * 5.3)), t); } }      // how each leaf turns, from its rim: gbuffer.frag
     else if (mat < 3 || mat == 10) { gone = !seasonCard(mat, uv, IC, L, keep);
     #ifdef SPRIG
@@ -248,7 +248,7 @@ void main() {
   #endif
     gl_Position = uLVP * vec4(p, 1.);
   #if KIND == 0
-    if (trueRoom(p, mat)) gl_Position = vec4(2., 2., 2., 1.);
+    if (trueRoom(p, mat == PAINTM && aE.y > .99 ? SASHM : mat /* a sash in the colour of its copy */)) gl_Position = vec4(2., 2., 2., 1.);
   #endif
   #ifndef INST
     if ((uIn0.w > 0. || uIn1.w > 1.5) && aE.z < .002 && abs(aE.w * 255. - 254.) > .5 && mat != CITYWALL && !underside(aE) && all(greaterThan(p, uIn0.xyz)) && all(lessThan(p, uIn1.xyz))) gl_Position = vec4(2., 2., 2., 1.);      // nor does a lit set shade the true rooms while they are shown
@@ -316,7 +316,7 @@ void main() {
 #endif
 #ifndef SHADOW
   #ifndef CLEARPANES      // the clear panes that take the place of the dark ones stay
-    if (trueRoom(p, mat)) gl_Position = vec4(2., 2., 2., 1.);
+    if (trueRoom(p, mat == PAINTM && aE.y > .99 ? SASHM : mat /* a sash in the colour of its copy */)) gl_Position = vec4(2., 2., 2., 1.);
   #endif
     bool within = uIn0.w > 0. && all(greaterThan(p, uIn0.xyz)) && all(lessThan(p, uIn1.xyz)); if (within && (mat == GLASS || mat == CURTAIN || mat == LITROOM)) gl_Position = vec4(2., 2., 2., 1.);
   #ifndef INST
