@@ -1,0 +1,3 @@
+// Someone far off in a shadow map whose points are wider than a body: an upright box, turned so that its broad side faces the sun, at least a point wide (src/soles.cpp)
+layout(location = 0) in vec4 aA; layout(location = 1) in vec4 aB; uniform mat4 uLVP;      // the middle of the feet, height; half the width across the sunlight, half the depth, which way the sunlight goes over the ground
+void main() { int f = gl_VertexID / 6, c = int[6](0, 1, 2, 2, 1, 3)[gl_VertexID % 6]; vec3 p = vec3(float(c & 1), float(c >> 1), float(f & 1)); p = f < 2 ? p : f < 4 ? p.zxy : p.yzx; vec2 q = (p.xy * 2. - 1.) * aB.xy; gl_Position = uLVP * vec4(aA.xy + vec2(-aB.w, aB.z) * q.x + aB.zw * q.y, aA.z + p.z * aA.w, 1.); }
