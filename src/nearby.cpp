@@ -143,6 +143,12 @@ struct ThingIn {
         if (step == 1) { if (gCan.shares) r.shareThing(k, v, i), turnTriangles(i.data(), i.size()); step = 2; return GOING; }
         if (step == 2) { if (!Slabs::thingsBit(v.data(), v.size(), mesh, q, MANY)) step = 3; return GOING; } return DONE; }
 }; static ThingIn gOne; void squaresNew() { gIn.done(); gOne.done(); }      // the slabs are made anew (cook.cpp)
+// How many of the things within so many metres stand there in the version made for that distance, and how many there are: for the test of a device (check.cpp)
+void Renderer::inOwnForm(vec3 eye, float within, int& own, int& all) const {
+    const auto& N = nearby; own = all = 0; if (N.away[1].size() != N.thing.size()) return; const float by = instRange * gQ.detail, fine = std::max(1.f, lodPx); for (size_t k = 0; k < pg.size(); k++) {
+        const Proto& P = world->protos[k]; if (N.serves[k * 3] < 0 && N.serves[k * 3 + 1] < 0 && N.serves[k * 3 + 2] < 0) continue; for (auto& r : pg[k].r) { if (!r.on || boxDist(eye, r.lo, r.hi) > within) continue; for (uint32_t j = r.first; j < r.first + r.on; j++) {
+            const Inst& i = world->inst[k][j]; const float d = std::max(0.f, length(i.p - eye) - (P.body > 0 ? P.body * i.scale : reach(k, i))); if (d > within) continue; int l = 0; while (l < P.nlod && d > P.dist[l] * by / (l < P.nlod - 1 ? fine : 1.f)) l++; if (l >= P.nlod) continue;
+            if (const int t = N.serves[k * 3 + size_t(l)]; t >= 0 && N.thing[size_t(t)].ni && N.away[1][size_t(t)] <= 0) all++, own += N.have[1][size_t(t)]; } } } }
 bool Renderer::stepNearby(const Camera& c, int most) {
     const double begun = nowSeconds(); until = most != 1 ? 0 : begun + std::max(lacks && spare > 0 ? spare : 0.f, web && purse > 16 ? purse : 0.f) * .001; tellPiece(0); struct Took { Renderer& r; double t; ~Took() { tellPiece(0); r.tookPieces = float((nowSeconds() - t) * 1000); } } took{*this, begun};      // while something that shows is missing, more than one as long as the page has time to spare (hold.cpp)
     const vec3 eye = c.p; { const vec3 f = c.dir(); if (const float l = std::hypot(f.x, f.y); l > .05f) gAhead = {f.x / l, f.y / l}; gAside = std::min(1.31f, std::atan(std::tan(c.fov * PI / 360) * float(W) / float(std::max(1, H))) + .35f); } static float fovWas = 0; static vec3 dirWas{0, 0, 0}; const bool turned = std::fabs(c.fov - fovWas) > 2 || (c.fov < 46 && dot(dirWas, c.dir()) < .9986f);

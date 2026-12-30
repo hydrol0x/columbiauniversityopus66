@@ -34,7 +34,7 @@ static float along(float t, float Key::* v) {
     const float h = K[k + 1].t - K[k].t, u = clampf((t - K[k].t) / h, 0, 1), u2 = u * u, u3 = u2 * u; return (2 * u3 - 3 * u2 + 1) * K[k].*v + (u3 - 2 * u2 + u) * h * tan(k) + (3 * u2 - 2 * u3) * K[k + 1].*v + (u3 - u2) * h * tan(k + 1);
 }
 struct Walk { vec3 at; float yaw = 0, pace = 1.3f, phase = 0; uint32_t id = 0; Bones was; bool any = false; };
-static bool walking = false, fresh = false, quit = false, done = false, away = false /* the walker is on the way, not where the player left it */; static float now = 0; static std::vector<float> high /* the camera over the sea, every STEP seconds of the way */; static Walk folk[PLACES][EACH]; static struct { float x, y, yaw; } back; static double last = -1; static int skip = 0;
+static bool walking = false, fresh = false, quit = false, done = false, away = false /* the walker is on the way, not where the player left it */; static float now = 0; static std::vector<float> high /* the camera over the sea, every STEP seconds of the way */; static Walk folk[PLACES][EACH]; static struct { float x, y, yaw; } back; static double last = -1; static int skip = 0; static double ownSum = 0; static int ownTimes = 0;
 // Players' own heads: behind the way, if a file of one is there (heads()), the camera stands before twenty people on Low Plaza, of whom none, eight and all wear it. It counts for itself, not for the whole way
 static const int SETS = 3, CROWD = 20, WEAR[SETS] = {0, 8, 20}; static const char* const HEADS[SETS] = {"20 people near by", "8 of them with their own heads", "All with their own heads"}; static const float STAND = 10, SETTLE = 6 /* heads come one after the other; that is not counted */; static std::vector<uint8_t> head_; static int worn = 0;
 static bool also() { return !head_.empty() && own::there(); } static float all() { return LONG + (also() ? SETS * STAND : 0); } static int set(float t) { return t < LONG ? -1 : std::min(SETS - 1, int((t - LONG) / STAND)); } static void unwear() { for (int k = 0; k < worn; k++) own::drop(k); worn = 0; }
@@ -50,7 +50,7 @@ static void begin(Player& me) {
                 const Camera c = camera(mixf(t0, t1, r.f()), 62); const float d = 4 + 20 * r.f() * r.f(), s = (r.f() - .5f) * (3 + d); const vec3 h{std::cos(c.yaw), std::sin(c.yaw), 0}; f.at = c.p + h * d + vec3{h.y, -h.x, 0} * s; f.yaw = c.yaw + (r.f() < .5f ? 0 : PI) + (r.f() - .5f) * 1.4f; f.pace = r.range(1.1f, 1.5f); f.phase = r.f(); f.at.z = w.groundZ(f.at.x, f.at.y);
                 bool free = true; const vec3 to{std::cos(f.yaw), std::sin(f.yaw), 0}; float was = f.at.z; for (int k = -5; k <= 5 && free; k++) { vec3 q = f.at + to * (float(k) * 1.1f); q.z = w.groundZ(q.x, q.y); free = std::fabs(q.z - was) < .35f || k == -5; was = q.z; if (free && solid) free = me.openAt(q) && (k == 5 || (!me.col.occluded(q + vec3{0, 0, .7f}, to, 1.1f) && !me.col.occluded(q + vec3{0, 0, .3f}, to, 1.1f) /* hedges */)); }
                 for (int j = 0; j < i && free; j++) free = length(folk[p][j].at - f.at) > 1.6f; if (free) break; } } }
-    for (auto& q : row) q = {}; now = 0; last = -1; skip = 3; fresh = quit = done = false; walking = true;      // the first pictures after a jump make much anew
+    for (auto& q : row) q = {}; now = 0; last = -1; skip = 3; ownSum = ownTimes = 0; fresh = quit = done = false; walking = true;      // the first pictures after a jump make much anew
 }
 static void dozen(Player& me, Renderer& r, float dt) {
     const int p = nearest(now); float t0 = 1e9f, t1 = 0; for (auto& k : K) if (k.place == p + 1) t0 = std::min(t0, k.t), t1 = std::max(t1, k.t); const Moment m = momentShown(); const float warm = People::warmth(m); r.people.clear();
@@ -71,7 +71,8 @@ void step(Player& me, Camera& aim, Camera& shown, Renderer& r, float dt) {
     static float fov = 62; if (fresh) { if (!away) back = {me.s.feet.x, me.s.feet.y, me.s.view * 180 / PI}; away = true; fov = me.set.fov; begin(me); r.forget(); dt = 0; }
     now += dt; if (quit || now >= all()) { done = !quit; stop(me, r); return; }
     if (const int k = set(now); k >= 0) { shown = onPlaza(*me.w, fov); aim = shown; me.teleport(shown.p.x, shown.p.y, 90); crowd(me, r, dt, WEAR[k]); return; }
-    shown = camera(now, fov); aim = shown; me.teleport(shown.p.x, shown.p.y, shown.yaw * 180 / PI); dozen(me, r, dt);      // the walker comes along, so that cars, birds and sounds go by where the camera is
+    shown = camera(now, fov); aim = shown; if (static float then = 0; now - then > .5f || now < then) { then = now; int own = 0, all = 0; r.inOwnForm(shown.p, 10, own, all); if (all) ownSum += double(own) / all, ownTimes++; }      // twice a second
+    me.teleport(shown.p.x, shown.p.y, shown.yaw * 180 / PI); dozen(me, r, dt);      // the walker comes along, so that cars, birds and sounds go by where the camera is
 }
 static float numbers[14];
 static float share(std::vector<float>& v, float k);
@@ -157,6 +158,7 @@ EMSCRIPTEN_KEEPALIVE const float* check_costs() {
     using namespace check; static float o[5 + PLACES * WAYS]; o[0] = costed ? 2.f : cost != -1 ? 1.f : 0.f; o[1] = cost >= 0 ? float(cost) + std::min(.95f, std::max(0.f, at) / (LONGEST + 1)) : costed ? float(PLACES) : 0; o[2] = float(PLACES); o[3] = float(WAYS); o[4] = float(usual); float* p = o + 5; for (auto& q : took) for (auto& w : q) { std::vector<float> v = w; std::sort(v.begin(), v.end()); const size_t n = v.size(); *p++ = n ? (v[(n - 1) / 2] + v[n / 2]) / 2 : -1; } return o;
 }
 EMSCRIPTEN_KEEPALIVE const char* check_way(int k) { using namespace check; return k < 0 || k >= WAYS ? "" : WITHOUT[k].name; }
+EMSCRIPTEN_KEEPALIVE float check_near() { return check::ownTimes ? float(check::ownSum / check::ownTimes) : -1; }      // of the things within 10 m, the share that stood in their own version, in the mean of the way
 EMSCRIPTEN_KEEPALIVE float check_even(float ms) { const auto& v = check::row[0].ms; size_t n = 0; for (float x : v) n += x <= ms; return v.empty() ? 0 : float(n) / float(v.size()); }      // the share of the pictures of the way that came within so many ms
 EMSCRIPTEN_KEEPALIVE void check_stop() { check::quit = true; }
 EMSCRIPTEN_KEEPALIVE const char* check_place(int k) { using namespace check; return k < 0 || k > PLACES + SETS ? "" : k > PLACES ? HEADS[k - PLACES - 1] : NAME[k]; }
