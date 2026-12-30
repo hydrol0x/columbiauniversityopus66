@@ -45,7 +45,9 @@ struct Headset {      // what the rest needs of one, real or made up
     virtual void end(bool drawn, bool sheet, const Pose& at, float wide, float high) = 0; virtual void touch(GLFWgamepadstate&) {} virtual bool focused() = 0; virtual bool moved() { return false; /* the player has centred the view in the headset's own menu */ }
     bool over = false; int W = 0, H = 0 /* the largest picture of an eye */; double hz = 72;
 };
-std::unique_ptr<Headset> gSet; GLFWwindow* gWin = nullptr; int gSize = 1 /* row of WIDE */, gTurn = 0; const int WIDE[5] = {960, 1216, 1440, 1664, 1832}; const int SW = 1600, SH = 1100;
+std::unique_ptr<Headset> gSet; GLFWwindow* gWin = nullptr; int gSize = 0 /* 0: by itself, else a row of WIDE */, gStep = 0, gTurn = 0; const int WIDE[6] = {1216, 960, 1216, 1440, 1664, 1832}; Renderer* gDraws = nullptr;
+// By itself: too many pictures late for some seconds, and it goes one row down. It never goes up again alone: a picture that changes to and fro is worse than one a little less sharp.
+struct Step { int wide, ease; }; const Step LADDER[6] = {{1216, 0}, {1216, 1}, {1088, 2}, {960, 2}, {960, 3}, {832, 3}}; const int SW = 1600, SH = 1100;
 float gBody = 0 /* where the walker's body faces: the world turns round this */, gGiven = 0, gHeadYaw = 0, gMid = 0 /* heading of the head that counts as ahead */; vec3 gMidAt{0, 0, 0}; bool gCentred = false, gAsk = false; double gFar = 0; Pose gHead, gEye[2], gSheetAt; Fov gFov[2]; bool gSeen = false, gShown = false, gLook = false; float gMs = 0; FILE* gLog = nullptr;
 float heading(const Pose& q) { const vec3 f = turn(q, {0, 0, -1}), u = turn(q, {0, 1, 0}); const vec3 v = std::fabs(f.y) < .8f ? f : u * (f.y > 0 ? -1.f : 1.f); return std::atan2(-v.x, -v.z); }      // to the left, as in the game; looking straight up or down the crown of the head tells it
 void takeCentre() { gMid = heading(gHead); gMidAt = gHead.p; gCentred = true; gAsk = false; gFar = 0; gShown = false; }
@@ -89,7 +91,7 @@ struct Real : Headset {
         const XrResult r = xrCreateSession(gInst, &s, &ses); if (!ok(r, "Starting in the headset")) { why = std::string("The headset did not take the picture (") + wordFor(r) + ").\nOn a laptop: Windows Settings, Display, Graphics, add morningside.exe there and choose High performance."; return false; }
         glfwMakeContextCurrent(gWin); space(); uint32_t n = 0; xrEnumerateSwapchainFormats(ses, 0, &n, nullptr); std::vector<int64_t> f(n); xrEnumerateSwapchainFormats(ses, n, &n, f.data()); int64_t form = n ? f[0] : GL_RGBA8; for (int64_t want : {int64_t(GL_RGBA8), int64_t(GL_SRGB8_ALPHA8)}) if (std::find(f.begin(), f.end(), want) != f.end()) form = want;      // the picture is ready for a screen already, and in the second kind it is known to be so
         n = 0; XrViewConfigurationView c[2] = {made<XrViewConfigurationView>(XR_TYPE_VIEW_CONFIGURATION_VIEW), made<XrViewConfigurationView>(XR_TYPE_VIEW_CONFIGURATION_VIEW)}; if (!ok(xrEnumerateViewConfigurationViews(gInst, gSys, XR_VIEW_CONFIGURATION_TYPE_PRIMARY_STEREO, 2, &n, c), "its eyes")) { why = "The headset did not say how large its pictures are."; return false; }
-        W = std::min<int>(WIDE[4], int(c[0].maxImageRectWidth)); H = std::min<int>(int(W * double(c[0].recommendedImageRectHeight) / c[0].recommendedImageRectWidth) / 8 * 8, int(c[0].maxImageRectHeight)); say("The headset suggests %u x %u for each eye; pictures up to %d x %d are made ready, form %llx", c[0].recommendedImageRectWidth, c[0].recommendedImageRectHeight, W, H, (unsigned long long)form);
+        W = std::min<int>(WIDE[5], int(c[0].maxImageRectWidth)); H = std::min<int>(int(W * double(c[0].recommendedImageRectHeight) / c[0].recommendedImageRectWidth) / 8 * 8, int(c[0].maxImageRectHeight)); say("The headset suggests %u x %u for each eye; pictures up to %d x %d are made ready, form %llx", c[0].recommendedImageRectWidth, c[0].recommendedImageRectHeight, W, H, (unsigned long long)form);
         for (auto& e : eyes) if (!chain(e, W, H, form)) { why = "No memory for the pictures of the headset."; return false; } if (!chain(page, SW, SH, form)) { why = "No memory for the menu."; return false; } actions(); return true;
     }
     void space() { if (room) xrDestroySpace(room); auto s = made<XrReferenceSpaceCreateInfo>(XR_TYPE_REFERENCE_SPACE_CREATE_INFO); s.referenceSpaceType = XR_REFERENCE_SPACE_TYPE_LOCAL; s.poseInReferenceSpace.orientation.w = 1; ok(xrCreateReferenceSpace(ses, &s, &room), "the room"); }
@@ -166,7 +168,7 @@ void stop() {
     if (gInst) xrDestroyInstance(gInst); gInst = XR_NULL_HANDLE;
 #endif
 }
-void eyeSize(int& w, int& h) { w = std::min(WIDE[gSize], gSet->W); h = int(double(gSet->H) * w / gSet->W) / 2 * 2; } void sheetSize(int& w, int& h) { w = SW; h = SH; }
+void eyeSize(int& w, int& h) { w = std::min(gSize ? WIDE[gSize] : LADDER[gStep].wide, gSet->W); h = int(double(gSet->H) * w / gSet->W) / 2 * 2; } void sheetSize(int& w, int& h) { w = SW; h = SH; }
 bool begin(float& yaw, float& pitch) {
     if (!gSet->wait(gLook)) return false; static bool first = true; if (first) { first = false; gBody = yaw; } else gBody += yaw - gGiven;
     gSeen = gSet->views(gEye, gFov); if (gSeen) { gHead = gEye[0]; gHead.p = (gEye[0].p + gEye[1].p) * .5f; }
@@ -185,14 +187,16 @@ bool eyes(vec3 at, EyeView e[2], Camera& head, GLuint out[2]) {
 GLuint sheet() { const GLuint f = gSet->sheet(); if (!f) return 0; glBindFramebuffer(GL_FRAMEBUFFER, f); glViewport(0, 0, SW, SH); const float no[4] = {0, 0, 0, 0}; glClearBufferfv(GL_COLOR, 0, no); return f; }
 void end(bool shown) {
     if (shown && !gShown) { const float a = heading(gHead); gSheetAt.p = gHead.p + vec3{-std::sin(a), 0, -std::cos(a)} * 1.7f + vec3{0, -.06f, 0}; gSheetAt.y = std::sin(a / 2); gSheetAt.w = std::cos(a / 2); gSheetAt.x = gSheetAt.z = 0; } gShown = shown;      // 1.7 m before the eyes, upright, and there it stays
-    gSet->end(gLook && gSeen, shown, gSheetAt, 2.3f, 2.3f * SH / SW); static double last = 0, sum = 0; static int n = 0, slow = 0; const double now = glfwGetTime(); if (last > 0) { sum += now - last; n++; slow += now - last > 1.5 / gSet->hz; } last = now;
+    gSet->end(gLook && gSeen, shown, gSheetAt, 2.3f, 2.3f * SH / SW); static double last = 0, sum = 0; static int n = 0, slow = 0; const double now = glfwGetTime(), was = last > 0 ? last : now; if (last > 0) { sum += now - last; n++; slow += now - last > 1.5 / gSet->hz; } last = now;
+    static double from = 0, until = 0; static int all = 0, missed = 0; if (!gSet->focused() || panel::open() || from <= 0) { from = now + 6; all = missed = 0; } else if (now > from) {      // the first seconds after the start or a menu say nothing: programs and textures are still coming
+        if (!all) until = now + 5; all++; missed += now - was > 1.5 / gSet->hz; if (now > until) { if (gSize == 0 && gDraws && all > (gLog ? 20 : 3) && missed * 10 > all * 3 && gStep < 5) { gStep++; ease(*gDraws, LADDER[gStep].ease); say("Too slow (%d of %d late): %d pixels wide, step %d", missed, all, LADDER[gStep].wide, gStep); from = now + 3; } all = missed = 0; } }
     if (n && sum > 10) { int w, h; eyeSize(w, h); say("%.1f pictures a second of %.0f, %d of %d late, %d x %d for each eye, quality %s", n / sum, gSet->hz, slow, n, w, h, tierOf(tierNow()).name); sum = 0; n = slow = 0; } if (n) gMs = float(sum / n * 1000);
 }
 void touch(GLFWgamepadstate& g) { if (gSet) gSet->touch(g); }
 void settings(Renderer& r) {
-    panel::button("VR", "Centre view", centre, "Y or C"); panel::choice("VR", "Sharpness", {"960", "1216", "1440", "1664", "1832"}, [] { return gSize; }, [](int k) { gSize = std::clamp(k, 0, 4); }, "", 5);
+    panel::button("VR", "Centre view", centre, "Y or C"); gDraws = &r; panel::choice("VR", "Sharpness", {"Auto", "960", "1216", "1440", "1664", "1832"}, [] { return gSize; }, [&r](int k) { gSize = std::clamp(k, 0, 5); gStep = 0; ease(r, 0); }, "", 6);
     panel::choice("VR", "Quality", {"Low", "Medium", "High"}, [] { return tierNow(); }, [&r](int k) { if (k != tierNow()) quality(r, k); }, "", 3); panel::choice("VR", "Turning", {"30 degrees", "45 degrees", "Smooth"}, [] { return gTurn; }, [](int k) { gTurn = k; }, "", 3);
-    panel::note("VR", [] { char b[160]; snprintf(b, sizeof b, "%.0f pictures a second, the headset shows %.0f. Sharpness is the width of one eye's picture. %s", gMs > 0 ? 1000 / gMs : 0., gSet ? gSet->hz : 0., VERSION); return std::string(b); });
+    panel::note("VR", [] { char b[200]; int w = 0, h = 0; if (gSet) eyeSize(w, h); snprintf(b, sizeof b, "%.0f pictures a second, the headset shows %.0f. Sharpness is the width of one eye's picture, now %d. %s", gMs > 0 ? 1000 / gMs : 0., gSet ? gSet->hz : 0., w, VERSION); return std::string(b); });
 }
 }
 #endif
