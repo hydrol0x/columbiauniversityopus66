@@ -9,7 +9,7 @@ concurrency: { group: windows-vr, cancel-in-progress: true }
 permissions: { contents: read }
 jobs:
   build:
-    runs-on: windows-2022
+    runs-on: windows-latest
     timeout-minutes: 90
     defaults: { run: { shell: bash } }
     steps:
