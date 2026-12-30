@@ -175,3 +175,11 @@ Named worst now: ends like the teeth of a comb with a dotted fringe (straight da
 Blind, ten heads, two viewers, new : old : same: crown 18 : 2 : 0, length and shape against the photograph 5 : 0 : 15, faults 20 : 0 : 0; all four control pairs called the same (one of twelve answers strayed). The loose bits were mended after that and seen by the maker only. All 163 heads made anew within the limits.
 
 **Tried on the ends and lost**, so not taken: strips broad to the end, without dots (0 : 16; fine points win even where they are dotted); each strip of a lock with a length of its own and strands no finer than a drawn pixel (5 : 9, coverage 1 : 12). What dots there are come from drawing at 0.7 of the size and gathering the rest over several frames: at full size they are nearly gone.
+
+## From afar, and in the light copy (30 December)
+
+How much of the breast hair covers (1.32 to 1.45 m high, 38 cm wide, eight people, mean): near by .43, middle .38, far .22; on the back .54, .59, .55. The light copy has the same at each distance (.42 and .21). So far off half of the hair on the breast was missing, for everybody. Now its locks are 1.4 times as broad there: .33. With 1.75 it was .42, but thin front locks grew into a curtain (both viewers against it). Long hair also ended in one straight cut from eight metres on; now each lock stops at a height of its own and narrower. No triangle more.
+
+Blind, eight people at 8.2 m beside themselves near by, new : old : same: more like the near one 14 : 1 : 1, more like real hair 15 : 1 : 0, fewer faults 12 : 1 : 3; control pairs called the same.
+
+The light copy had lost the round waves of the middle version (how far the strands swing was not in it) and turned grey hair pink and green in places (red, green and blue rounded each by itself to 32 steps). The swing now stands in the upper half of the byte of the openness, which older readers leave out; red and blue are rounded by what they differ from green. Copies from before can still be read, and old readers can read the new ones. A light copy has to be made anew to gain by it.
