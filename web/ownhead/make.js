@@ -83,7 +83,7 @@ function endsOf(net, from, seen, b, x, y, side, seenHair) {
   const top = Math.max(0, chin | 0), far = 1.5 * b.most / s * S, add = (i, j) => { if (i < 0 || j < 0 || i >= S || j >= T || on[j * S + i] || Math.abs(i - S / 2) > far || !hair(i, j)) return; on[j * S + i] = 1; todo.push(i, j); };      // only what hangs together with the hair beside the face: not a neighbour's, nor fur on a collar
   for (let i = 0; i < S; i++) add(i, top); while (todo.length) { const j = todo.pop(), i = todo.pop(); add(i - 1, j); add(i + 1, j); add(i, j + 1); if (j > top) add(i, j - 1); }
   const rows = []; let all = 0; for (let j = top; j < T; j++) { let c = 0; for (let i = 0; i < S; i++) c += on[j * S + i]; rows.push(c); all += c; } if (!all) return 0; if (Math.max(...rows.slice(-Math.max(2, T * .02 | 0))) > S * .01) return 0;      // it reaches the lower edge of the photograph
-  let sum = 0, j = rows.length; while (j > 0 && sum < all * .06) sum += rows[--j]; const o = (top + j + .5 - chin) / T * s / high; return o > 0 ? o : 0;
+  let sum = 0, j = rows.length; while (j > 0 && sum < all * .025) sum += rows[--j]; const o = (top + j + .5 - chin) / T * s / high; return o > 0 ? o : 0;
 }
 
 // ---- one photograph after the other
