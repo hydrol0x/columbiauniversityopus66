@@ -138,6 +138,10 @@ Brick pave(vec2 p, int kind) {
         }
     }
     if (kind == 2) {
+#if TIER > 0
+        vec2 j = p - vec2(218.40, -19.20); bool ew = abs(j.y) < PL && p.x > 203.7 && p.x < 239.9, ns = abs(j.x) < PL && p.y > -24. && p.y < 13.; if (ew || ns) {      // rows of half pavers on either side of the two expansion joints (photograph of 30 November 2026)
+            if (ew && ns) ew = abs(j.y) < abs(j.x); float a = ew ? j.y : j.x, u = ew ? p.x : p.y, side = a < 0. ? 0. : 1., i = floor(u / FW + side * .37); vec2 d = ew ? vec2(0., 1.) : vec2(1., 0.); float v = u - (i + .5 - side * .37) * FW; Brick b = single(vec2(a - (side - .5) * PL, ew ? -v : v), d, vec2(i, 90. + side + (ew ? 0. : 7.)), PW / FW); b.gap = min(gap, abs(abs(a) - PL)); return b; }
+#endif
         const float LS = .217; float row = floor(p.y / PL), x = p.x / LS + hash11(row * 1.7 + 3.), i = floor(x); vec4 e = i + vec4(-1., 0., 1., 2.); e.x += .14 * (hash12(vec2(e.x, row)) - .5); e.y += .14 * (hash12(vec2(e.y, row)) - .5); e.z += .14 * (hash12(vec2(e.z, row)) - .5); e.w += .14 * (hash12(vec2(e.w, row)) - .5);      // where the joints of this row fall
         if (x < e.y) { e.z = e.y; e.y = e.x; i -= 1.; } else if (x > e.z) { e.y = e.z; e.z = e.w; i += 1.; } float h = .5 * LS * (e.z - e.y), a = LS * (x - .5 * (e.y + e.z)), t = h - abs(a); a = sign(a) * (t < .012 ? .5 * PL - t : abs(a) * (.5 * PL - .012) / (h - .012));
         Brick b = single(vec2(a, p.y - (row + .5) * PL), vec2(1, 0), vec2(i, row), PW / PL); b.gap = gap; return b;
