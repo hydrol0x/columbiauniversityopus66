@@ -1,0 +1,56 @@
+--- a/web/loader.js
++++ b/web/loader.js
+@@ -163,7 +163,7 @@
+     for (const k of [2, 6, 4, ...Array(grains).keys()].filter((k, i, a) => k < grains && a.indexOf(k) === i)) { /* the longest first */ this.coming.add(`gen/${k}_c`).add(`gen/${k}_n`); const id = ++this.ids; this.jobs.set(id, 'gen/' + k); this.waiting.push({late: true, m: {id, kind: 9, bytes: new Uint8Array([k]), how: [0, 0, size, bc, etc]}, give: []}); } this.hand();
+   }
+   hand() {      // two things for each helper, for a picture is unpacked beside it as well, or one sheet
+-    for (;;) { let k = this.waiting.findIndex(j => !j.late); const sheet = k < 0; if (sheet) k = 0; const w = this.workers.reduce((a, b) => !a || b.load < a.load ? b : a, null); if (!this.waiting.length || !w || w.load > (sheet ? 0 : 1) || sheet && this.workers.length > 1 && this.row?.length && this.workers.filter(w => w.grain).length > this.workers.length - 2) return; /* sheets take seconds: one helper stays free of them for the blocks of the world and for pictures, as long as there are any to unpack */ const [j] = this.waiting.splice(k, 1); w.load += sheet ? 2 : 1; if (sheet) w.grain = j.m.id; w.postMessage(j.m, j.give); }
++    for (;;) { let k = this.waiting.findIndex(j => !j.late); const sheet = k < 0; if (sheet) k = 0; const w = this.workers.reduce((a, b) => !a || b.load < a.load ? b : a, null); if (!this.waiting.length || !w || w.load > (sheet ? 0 : 1) || sheet && this.workers.length > 1 && this.row?.length && this.workers.filter(w => w.grain).length > this.workers.length - 2) return; /* sheets take seconds: one helper stays free of them for the blocks of the world and for pictures, as long as there are any to unpack */ const [j] = this.waiting.splice(k, 1); w.load += sheet ? 2 : 1; if (sheet) w.grain = j.m.id; { const n = this.jobs.get(j.m.id); if (MEMO && !this.quiet && !globalThis.memoOver && n) { const f = this.raw.get(n); (globalThis.memoLog ||= new Map()).set(n, {kind: j.m.kind, how: j.m.how, grain: j.m.kind === 9 ? j.m.bytes[0] : null}); if (MEMO[0] === '2' && (MEMO.length < 2 || MEMO.includes(n.startsWith('gen/') ? 'g' : n.endsWith('.blk') ? 'b' : 'p'))) j.m.memo = ['morningside-ready', new URL('ready/' + encodeURIComponent(n), here).href]; } } w.postMessage(j.m, j.give); }
+   }
+   sheet(path, out, slopes) { for (const [n, b] of [['_c', out], ['_n', slopes]]) { this.coming.delete(path + n); if (b) this.open.set(path + n, b); } this.ring(); if (this.quiet && !this.jobs.size) this.rest(); }      // without one the engine makes it itself
+   stop(text) { this.fault = starved({message: text.replace(/^.*?: /, '')}) ? trouble('memory', text) : Object.assign(Error('The campus could not be unpacked. Please load the page again.'), {raw: text}); this.ring(); }
+@@ -211,7 +211,7 @@
+ }
+ // The list of it all, and what a device needs in any case: begun while start.js still finds out how much this one can be asked to draw, half a second at a first visit. tiers: those that it may come to
+ const list = async () => { const r = await fetch(big(WORLD), {cache: WORLD === 'world.json' ? 'no-cache' : 'default'}).catch(() => null); const index = r?.ok ? await r.json().catch(() => null) : null; return {status: r?.status, index: index && await known(index)}; };
+-let early = null, booted = false;
++let early = null, booted = false; const MEMO = new URLSearchParams(location.search).get('memo');
+ export function ahead(tiers) {
+   if (booted) return; const line = new Line(); early ||= {line, list: list().then(l => {
+     const T = tiers.map(t => l.index?.tiers[t]).filter(Boolean); if (!T.length) return l; line.before([l.index.engine.wasm, l.index.engine.size], 0, beside); if (l.index.engine.press) line.before(l.index.engine.press, 0, beside); let turn = 1;
+@@ -326,6 +326,11 @@
+   })().catch(e => { if (e.why || starved(e)) return over(told(e)); console.warn('The far parts are missing:', e.message); if (e.gone) onNews(GONE, 'old'); });
+   Module.sound = Module.whole.then(hush).then(() => bring('sound', () => {}, 3, patient)).then(() => files.until('assets/sound*')).then(hush).then(async () => { while (Module._web_sound()) { await wait(16); await hush(); } }).catch(e => console.warn('no sound:', e.message)).then(() => files.rest());
+   if (hours) Module.light24 = Promise.all([thisHour, Module.sound]).then(async () => { const kept = await cache(); const today = SHORT_DAY ? dayNeeds(...campus(0)) : now.way; for (const [i, k] of today.entries()) { await hush(); if (kept && !have.has('sun' + k)) await patient(sunPart(k), () => {}); /* into the browser's store: needAhead takes from there what the clock comes to */ else await sun(k, () => {}, patient); if (i === Math.min(SHORT_DAY ? 3 : 6, today.length - 1)) for (const n of hours.lamps) { await lamps(n, () => {}, patient); await files.until(index.sets[n].files.map(f => f[0]).join()); await hush(); Module._web_hours(); } } Module._web_hours(); }).catch(e => console.warn('light of other hours:', e.message));
++  globalThis.memoOver = true; if (MEMO === '1') Module.memo = (async () => { await Module.sound; const t = performance.now(), w = new Worker(new URL('loader-worker.js', here)), tell = {}; w.postMessage({press: await helps}); const where = new Map(); for (const s of [...sets, 'near' + tier]) for (const f of index.sets[s].files) where.set(f[0], [index.sets[s], f]); let id = 0;
++      const load = async f => { const [s, e] = where.get(f), cut = e[8] ? e[8] : [[e[1], e[2], e[3]]], o = []; for (const [k, at, size] of cut) o.push((await part(s.parts[k], () => {})).slice(at, at + size)); let more = null; if (e[7]) { const b = await part(s.parts[e[1]], () => {}); more = b.slice(e[7][0], e[7][0] + e[7][1]); } return [e[8] ? o : o[0], more]; };
++      for (const [n, j] of globalThis.memoLog) { if (n.startsWith('assets/light') || (!where.has(n) && j.kind !== 9)) continue; let bytes = null, more = null, h = null; if (j.kind === 9) bytes = new Uint8Array([j.grain]); else { [bytes, more] = await load(n); if (j.how?.[0] === 0 && where.has(high(n))) h = (await load(high(n)))[0]; }
++        const d = await new Promise(y => { w.onmessage = e => y(e.data); w.postMessage({id: ++id, kind: j.kind, bytes, more, high: h, how: j.how, write: true, memo: ['morningside-ready', new URL('ready/' + encodeURIComponent(n), here).href]}); }); if (d.error) console.warn('memo', n, d.error); const k = n.startsWith('gen/') ? 'grain' : n.endsWith('.blk') ? 'blocks' : 'pictures'; (tell[k] ||= [0, 0]); tell[k][0]++; tell[k][1] += d.size || 0; }
++      w.terminate(); console.log('MEMO ' + JSON.stringify(tell) + ' ' + Math.round(performance.now() - t) + ' ms'); return tell; })();
+   if (await cache()) { const keep = new Set([beside('held'), beside(index.engine.wasm), ...index.engine.press ? [beside(index.engine.press[0])] : [], ...Object.values(index.sets).flatMap(s => s.parts.flatMap(p => lies(p).map(f => f[2] || f[0])))]); store.keys().then(k => { for (const q of k) if (!keep.has(q.url)) store.delete(q); }).catch(() => {}); }
+   return Module;
+ }
+--- a/web/loader-worker.js
++++ b/web/loader-worker.js
+@@ -28,10 +28,12 @@
+   try { for (const b of parts) for (let k = 0; k < b.length; k += 65536) { const c = b.subarray(k, k + 65536); new Uint8Array(P.memory.buffer).set(c, room); if (!(how = P.loose_feed(c.length))) throw Error('damaged'); } } finally { give = null; P.loose_begin(); }
+   if (how !== 2) throw Error('not whole'); return out || new Uint8Array(0);
+ }
++let kept = null;
+ onmessage = async e => {
+   if (e.data.press) { if (P) return; const none = () => 0, env = {env: {loose_give: (d, n) => give(d >>> 0, n)}}; for (const {module, name} of WebAssembly.Module.imports(e.data.press)) (env[module] ||= {})[name] ||= none; P = new WebAssembly.Instance(e.data.press, env).exports; P._initialize?.(); have(); return; }
+-  const {id, kind, bytes, more, high, how} = e.data; let out, slopes, error;
++  const {id, kind, bytes, more, high, how, memo, write} = e.data; let out, slopes, error;
+   try {
++    if (memo && !write) { kept ||= caches.open(memo[0]); const c = await kept, [a, b] = await Promise.all([c.match(memo[1]), kind === 9 ? c.match(memo[1] + '_n') : null]); if (a && (kind !== 9 || b)) { out = new Uint8Array(await a.arrayBuffer()); if (b) slopes = new Uint8Array(await b.arrayBuffer()); return postMessage({id, out, slopes, memo: true}, [out, slopes].filter(Boolean).map(o => o.buffer)); } }
+     if (kind === 1) out = await inflate(bytes);
+     else if (kind === 10) out = await loose([bytes]);
+     else if (kind === 11) { out = await loose(bytes); for (const b of bytes) done(b); }
+@@ -47,6 +49,7 @@
+       out = how ? press(a, null, how) : pack(a);
+     } else out = bytes;
+   } catch (x) { error = String(x && x.message || x); }
++  if (write) { let size = 0; if (out && !error) try { const c = await caches.open(memo[0]); await c.put(memo[1], new Response(out)); size += out.length; if (slopes) { await c.put(memo[1] + '_n', new Response(slopes)); size += slopes.length; } } catch (x) { error = String(x); } return postMessage({id, size, error}); }
+   if (kind === 5 || kind === 11) return postMessage({id, out, error}, out ? [out.buffer] : []);
+   if (out !== bytes) try { bytes.buffer.transfer?.(0); more?.buffer.transfer?.(0); high?.buffer.transfer?.(0); } catch { /* an older browser gives it back later */ }
+   postMessage({id, out, slopes, error}, [out, slopes].filter(Boolean).map(o => o.buffer)); if (out !== bytes) done(bytes); if (more) done(more); if (high) done(high);
