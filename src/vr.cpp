@@ -167,7 +167,7 @@ bool begin(float& yaw, float& pitch) {
     static bool wasFocused = false; const bool f = gSet->focused(); if (gSet->moved()) gAsk = true; if (gSeen && f && (!gCentred || gAsk || !wasFocused)) { takeCentre(); say("View centred"); } wasFocused = f; (void)was;
     if (gSeen && gCentred) { gFar = length(gHead.p - gMidAt) > .5f ? gFar + dt : 0; if (gFar > 2) takeCentre(), say("View centred: the head was somewhere else"); }
     GLFWgamepadstate g; const bool pad = padState(g); static bool turned = false, wasY = false; const float x = pad ? g.axes[GLFW_GAMEPAD_AXIS_RIGHT_X] : 0; if (!panel::open()) { if (gTurn == 2) { if (std::fabs(x) > .2f) gBody -= (x - .2f * (x > 0 ? 1 : -1)) * float(dt) * 1.9f; } else if (std::fabs(x) > .6f) { if (!turned) gBody -= (x > 0 ? 1 : -1) * (gTurn ? 45 : 30) * PI / 180; turned = true; } else if (std::fabs(x) < .35f) turned = false; }
-    const bool y = (pad && g.buttons[GLFW_GAMEPAD_BUTTON_Y]) || glfwGetKey(gWin, GLFW_KEY_C) == GLFW_PRESS || glfwGetKey(gWin, GLFW_KEY_HOME) == GLFW_PRESS; if (y && !wasY) gAsk = true; wasY = y;
+    const bool y = (pad && (g.buttons[GLFW_GAMEPAD_BUTTON_Y] || g.buttons[GLFW_GAMEPAD_BUTTON_RIGHT_THUMB])) || glfwGetKey(gWin, GLFW_KEY_C) == GLFW_PRESS || glfwGetKey(gWin, GLFW_KEY_HOME) == GLFW_PRESS; if (y && !wasY) gAsk = true; wasY = y;
     if (gSeen) { gHeadYaw = heading(gHead) - gMid; pitch = std::asin(clampf(turn(gHead, {0, 0, -1}).y, -1, 1)); } yaw = gGiven = gBody + gHeadYaw; return true;
 }
 bool eyes(vec3 at, EyeView e[2], Camera& head, GLuint out[2]) {
