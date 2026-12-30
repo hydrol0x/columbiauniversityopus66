@@ -1,0 +1,17 @@
+// Whole photographs through the page's own door, as a player does it: chosen, body said, waited for, the head taken out of the page. The engine alone is a stand-in (web/dev/mock.js), nets and maker are the real ones.
+//   NODE_PATH=$(npm root -g) node tests/ownhead/door.mjs OUT PICTURE...      before it: tools/fetch_vision.sh and tools/ownhead/build.sh page web/ownhead
+// Writes OUT/NAME.head and pictures of the page. Prints how far under the chin the hair was seen to end (endsOf in web/ownhead/make.js, in heights from chin to forehead; 0: nothing was to be seen of it), as the maker was told. Pictures and what is made of them never go into the repository.
+import { createRequire } from 'node:module'; import path from 'node:path'; import fs from 'node:fs'; import { start } from '../../web/dev/serve.mjs';
+const { chromium } = createRequire(path.join(process.env.NODE_PATH || '/usr/lib/node_modules', 'x.js'))('playwright'), [OUT, ...pictures] = process.argv.slice(2), WEB = new URL('../../web/', import.meta.url); fs.mkdirSync(OUT, { recursive: true });
+const site = await start(), browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }); let bad = 0;
+for (const f of pictures) {
+  const name = path.basename(f).replace(/\.\w+$/, ''), c = await browser.newContext({ viewport: { width: 1440, height: 900 } }), p = await c.newPage(), wrong = []; let ends = null; p.setDefaultTimeout(240000); p.on('pageerror', e => wrong.push(e.message)); p.on('console', m => { const q = /^ENDS (.*)/.exec(m.text()); if (q) ends = q[1]; });
+  for (const n of ['loader.js', 'avatar.js']) await c.route('**/' + n, r => r.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(new URL('dev/' + (n === 'loader.js' ? 'mock.js' : n), WEB)) }));
+  await c.route('**/ownhead/own.js', r => r.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(new URL('ownhead/own.js', WEB), 'utf8') + '\n' }));
+  await c.route('**/ownhead/make.js', r => r.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(new URL('ownhead/make.js', WEB), 'utf8').replace('own._own_ends?.(', 'own._own_ends?.((v => (console.log("ENDS " + v), v))(').replace('m[0])); own._own_masks', 'm[0]))); own._own_masks') }));
+  await p.goto(site.url); await p.waitForSelector('#form:not([hidden])'); await p.check('input[name=who][value=own]', { force: true }); const t = Date.now(); await p.setInputFiles('#file', f);
+  await p.click('#headbodies label:first-child'); await p.waitForFunction(() => !document.getElementById('ownthumb').hidden && document.getElementById('making').hidden || document.getElementById('whoerr')?.textContent); const why = await p.textContent('#whoerr');
+  const face = why ? null : await p.evaluate(() => { const b = morningside.menu.own.face; let s = ''; for (const q of b) s += String.fromCharCode(q); return btoa(s); }); await p.waitForFunction(() => !document.getElementById('headview')?.hasAttribute('aria-busy')); await p.waitForTimeout(1500); await p.screenshot({ path: path.join(OUT, name + '.png') });
+  if (face) fs.writeFileSync(path.join(OUT, name + '.head'), Buffer.from(face, 'base64')); else bad++; console.log(name + ':', why || `${face.length * .75 >> 10} KB in ${((Date.now() - t) / 1000).toFixed(0)} s`, 'hair ends', ends, 'told:', (await p.textContent('#tell').catch(() => '')).trim().slice(0, 200), wrong.length ? 'FAULTS ' + wrong.join(' | ') : ''); await c.close();
+}
+await browser.close(); process.exit(bad ? 1 : 0);

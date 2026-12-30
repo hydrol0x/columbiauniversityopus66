@@ -45,7 +45,121 @@ Long black hair (Hair Style 00), all hair above the brows against the forehead, 
 
 Strands that cross a bare forehead from temple to temple, and strands that stand off alone in an arch over the crown, are dropped (`grow.cpp`).
 
-## Hair from 4 m on
+## Trial, switched off: the photograph's own hair for the front
+
+`FRONT` in `grow.cpp` and in `strand.frag`, both off. A grid in the frame of the photograph is lifted onto the volume of the hair (`Seen::lift`); hair seen past a cheek is set behind it. On it lies the picture of the hair with a soft matte (guided filter on the net's mask), its wide light evened, dark places in the hue of the strands. The slope of each corner is the way to the photograph's camera: the shader shows the picture whole within 25 degrees of it and lets it go into the strands by 50, so nothing smears and there is no edge. It borrows the place of the beard in the file (form 1), so people with a beard go without. 53 to 71 KB a head, about a second of making, 2,200 corners. Better: short dark hair, fringes, two colours; hardly: locs; not yet: the edge of the cheek 20 to 30 degrees aside (where the hair turns away beside a face the picture already gives way, that made it smaller, not good). The matte of `tools/ownhead/matte.py` (page) is cleaner at the cheek than the one here.
+
+**Blind, 29 December: it loses.** Twelve people without beards, strands against strands with the photograph's hair (last state: sheet under the outermost strands, ending above the shoulders, its edge breaking up along the photograph's own strands), straight on and 27 degrees round, 1.2 and 2.4 m, two viewers with X and Y swapped, two control pairs each, all four seen as the same. More like the person: strands 19, photograph 4, same 1; more like a real person: 22 to 2. Alone (two viewers, 12 heads each way): same person 5.96 against 5.92, hair 5.6 against 5.0, real 3.9 against 3.2. It won with a smooth bob alone (Sx 41). Why it loses: a smooth cap or curtain with a cut edge at the cheek, scraps above the head, and hair that is another from the front than from the side; on dark hair the edge at the cheek is still a screen of dots. Stays off.
+
+What the viewers named with strands: flat strips that cross each other on the crown, a band along the hairline like a headband, bare temples with grey specks, ribbons too thick, black hair without strands.
+
+## The crown: one flow
+
+Strips lay across each other on the crown, and along the forehead they ran sideways like a headband. Three causes: strands traced one by one from the photograph and strands grown by rule each had a way of its own; the dark edge of a fringe and the band of gloss were read as strands; and what met the forehead slid round it, also where the photograph shows a fringe that ends there. Now, for **straight long hair seen from in front** (less than 25 degrees round; hair with a slight swing only if it has a fringe), `Flow` in `grow.cpp` takes one field of directions over the top of the head out of the photograph (light wider than 2 mm taken out, 6 mm at the edge left out, the rule as a weak guide) and
+
+- all strands above the brows grow along it, each with the colour of its place; traced ones stay below, as curtains;
+- a fringe is found where strands meet the hair's edge at a steep angle and the edge lies on the forehead; it is grown from its edge upwards, evenly, and other strands end there;
+- where the flow runs apart one more strand is laid through every place that has too few.
+
+Waves, curls and heads seen from the side keep their old way, to the byte: blind, waves lost 1 to 5 by it and the side view 0 to 2, straight hair and fringes won 8 to 0.
+
+## Temples, and the crown from behind
+
+- **Temples** of short hair. Two rules for looking along the side of a head (`trim`, and sliding a strand back to where hair grows) also took away hair that the photograph shows squarely before a temple; what is seen there now lies there, and one strand follows one rule. The shade that `roots()` paints under hair was lighter than the skin for fair hair, as grey specks; at the temples and the forehead no shade is lighter than what it falls on.
+- **From behind** all strands of long smooth hair burst from one point like a tied knot. 300 strands now run over the crown side by side, begun here and there up to 6 cm ahead of the whorl, 8 to 16 cm long, instead of a fan of 150.
+- **Corners where a lock bends** (`bends`, range 0, straight hair): the same number, but close over the crown and on the shoulders and wide apart where it hangs. Evenly spaced each lock was a bent wire.
+
+Blind, twelve heads not tuned on, two viewers: temples 10 to 2, from behind 9 to 0 and 3 the same; four of four control pairs seen as the same. Files 3.5 KB larger on average, corners unchanged.
+
+## Beards from 4 m on, and short curly ones
+
+- **Black clumps from 4 to 8 m** (middle version, and nearer for everybody but the three nearest). One card stood for some forty short hairs and covered all the skin they leave free. Cards for hairs under 2.4 cm now carry how much they cover (`Free::deep`, `headgrow.cpp`), and `strand.frag` lets the skin through. In the light copy the number travels in the byte that says shell or card: older readers take all of them for cards. Light copies made before keep their clumps until they are made anew.
+- **Gone from 8 m on** (far version): every grown beard on a head with hair, and on a bald one. `farRow` in `ownhead.cpp` sent beards to a second picture that is only there when hair and beard do not share the picture of strands; each corner says itself which it is (`more`).
+- **Short curly beards** (hair of coils, locs or braids, and less than 4 cm below the chin) were cords of up to 3 cm. The mass is now in the skin's picture, small dark curls over a grained ground; on it stand single hairs, each a little hook of a millimetre, and off the chin a few cards of curls. Tuned on one man alone (Hair Style 28), for there is no second one with coils and a beard among the 163; tried by force on four others. Longer ones stay strands: as curls they were bits in the air.
+
+Blind, ten bearded people at 2, 4, 6 and 10 m, two viewers: like the photograph 20 to 0, like a real beard 20 to 0, the same man's beard over all distances 20 to 0; four of four control pairs the same. Still wrong: the tip of a long grey beard is dark from 4 m on, a short beard is a little darker at 4 m than at 2, cheeks and jaw have less stubble than the photograph.
+
+## Length, and hair from 4 m on
 
 - **The middle version** (from 4 m on, and in a browser for everybody but the three nearest): the straight line between two corners of a lock cut through the skull by up to 5 mm, and hair combed flat was bald there. Corners on the skull are lifted by what the line sinks (`headgrow.cpp`). A group ends where its long strands end (the lowest sixth), not at their middle.
 - **The far version** (from 8 m on) ran out into a haze at the collar, for its few broad sheets were cut to the very tips of the strands' picture. They now end higher up in it (.44 to .68, each at a place of its own) and widen towards the ends, waved hair by .8, instead of tapering. Corners the same.
+- **Length.** The maker sees a frame round the head that stops at some 1.38 m, so everybody's long hair ended a hand below the shoulder. Smooth and waved hair that leaves the picture at its lower edge now goes on by 12.5 cm, half of the strands all the way, the others less; curls do not. Whoever has the whole photograph can say where the hair really ends: `own_ends(below)`, before step 4, how far below the chin in heights from the chin to point 9 of the forehead; 0 when it is not known or leaves the photograph too. The page does not call it yet.
+
+## Finer strands, waves, black hair (29 December, evening)
+
+Each step was shown to two new viewers against the state before it, X and Y swapped between them, two control pairs each; every control pair was called the same.
+
+- **Finer strands** (`draw()` in `headgrow.cpp`). The shared picture has nine wisps in a dense column and seven in a loose one, with less between light and dark (it had five and four). Long locks run out in a point (`whole`), and a straight fringe too (`fringe_`: it uses less of the thin tip of the picture, else it ended higher than before and the painted hair showed under it). Eight people: more real 12 to 3, more like the photograph 12 to 1. Short hair does not take part, there it had made the fringe heavy.
+- **Waves without corners.** A lock had some four corners to a wave, evenly spaced: a zigzag. Now they stand where it turns (as in straight hair), and locks that are seen get more of them than those below. As many triangles as before, the same time. A ribbon is measured across its own way, so that it is not thinner on a slope. Eight people: more real 14 to 2, bends more naturally 14 to 2.
+- **Black hair, first try: lost.** More of the sky's sheen on the strands that catch it: 5 to 9, and greyer in 13 of 16. *More light on black hair is grey hair.*
+- **Black hair, as it is now** (`strand.frag`): on long dark hair some strands catch the sky as before and those beside them less, and their ways are scattered less (`stray`). 8 better, none worse, 8 the same. How far hair is long and lies side by side comes with the corner (`tint[3]`: 255 not at all, 155 wholly; from 128 up it means grown hair as before). Curls, crops, ropes and beards are the same to the pixel.
+- **The sun on black hair** (`skinlight.glsl`): its gleam is .20 rough and not .30, so a narrow band with black beside it, where it was a broad dull patch that looked like dust. It widens again from one metre to three (.34): a pixel holds many strands there, and the narrow band was a torn white line (seen in the browser at 532 lines, the pairs had been closer). Here curls take part. 8 to 0. Mean brightness in the sun 33 to 86 (before: 35 to 88).
+
+- **Long hair behind, from three metres on, tucked into a T-shirt** (`ownwear.cpp`; older than this day, Sx 34 showed it). Whether a collar stands off the nape is voted by the corners there. Hoods and stiff collars get 38 to 100 % (six heads), a T-shirt 4 % near by, but 24 % in the middle version with its few corners, and the limit was 25 %. Farther off it is now 40 %.
+- **Ends in the middle version**: all long hair stopped at one height, a block. Long points for all of them were a comb on black hair (blind 5 to 3, but less like the photograph, 1 to 10). Now locks longer than 24 cm are full nearly to the end, run out by different amounts, and end a little higher or lower: natural ends 7 to 1, more real 5 to 3, four people. Bobs as they were.
+
+`tests/ownhead/door.mjs` takes whole photographs through the page's own door. Hair Style x Sex 57, Sx 15 and HS 00 show where the hair ends: the maker is told 2.34, 1.36 and 1.16 heights of the face under the chin, and it ends there on the campus.
+
+What the viewers still name, in this order: locks are flat ribbons with evenly spaced grooves; long hair breaks at one height on the shoulders and runs on sideways; locks that begin or end bluntly in the middle of the back; the knot is a ring with a hole; in the sun single cards of black curls light up as hatched patches; black hair in photographs shines cool, here warm.
+
+In the browser (Standard, software drawing, slow clock of 1/60 s a frame): four people walk towards the eye from 4.6 m, past it, away from it, and come from 11.5 m: no fault of WebGL, no hair left behind. That was before the last two points above and the widening gleam, which have been seen in the engine alone. While somebody moves, the edge of black hair is loose dots.
+
+## Ribbons with grooves (29 December, night)
+
+Viewers name them first: "one solid cap", "flat ribbons with evenly spaced grooves". Eight people each time, two new viewers, sides swapped, all control pairs called the same. New to old to same, "more like real hair":
+
+| what was tried | result |
+|---|---|
+| Soft valleys between bundles, one shade for all locks by where they hang, together with wisps of different width | **3 to 13**, out |
+| Wisps of different width and spacing alone | **0 to 16**, out |
+| Each lock's colour drawn six tenths towards the mean of those rooted beside it | 9 to 1 to 6, in |
+| Fifteen wisps a column (twelve in the loose ones) and not nine (seven) | 11 to 2 to 3, in (like the photograph 11 to 0) |
+| The bend over the shoulders rounded by smoothing in `ownwear.cpp` | 3 to 5, out |
+
+What to learn from it: **finer and calmer wins every time** (five wisps, nine, fifteen), and a difference of tone from lock to lock is what makes a ribbon. Measuring led astray here. On photographs light and dark from one to five millimetres is stronger than ours (.14 to .18 against .09 to .11, natural logarithm) and dark places are deeper (1.34 against .88 under the middle), but putting that onto locks as they are makes stripes. It would have to come from the shape of the hair and its shadow. The viewers' marks stay between 4 and 6 of 10.
+
+- **White specks** on shaved backs of heads in the sun: single short tufts stood on the painted skin, each lit up all over. Hair shorter than 4 cm (coils: 3) gleams a quarter as much (`tint[3]` 135, mark 102.125: `matt` .5 in `skinlight.glsl`). Quite matt, they were dark flakes on lighter skin. Single hairs of a shaved head stay as they were.
+- **The knot** was a ring with a hole: its strands ended before the middle. Now they wind into it (`grow.cpp`; heads have to be made anew for that).
+- **Open: long hair over the shoulders** runs outward almost flat and turns down at a corner, below which it hangs clear of the back, worst over the winter jacket. Smoothing what clothes push out gave a bump. The upper back needs more corners there and a curve of its own.
+
+## Length, width and which side of the shoulder (29 December, late)
+
+Measured against the photograph. Half of the width at the height of the mouth, left and right, in metres, where the outermost strands (95 of 100) lie:
+
+| | photograph | before | now |
+|---|---|---|---|
+| Sx 15, grey mane | .202 .171 | .172 .148 | .186 .162 |
+| Hair Style x Sex 57, blue | .130 .132 | .116 .117 | .125 .128 |
+| HS 00, long black | .150 .101 | .133 .091 | .145 .098 |
+| Sx 33, long red | .164 .168 | .151 .147 | .165 .160 |
+| Sx 30, long fair | .118 .160 | .108 .141 | .118 .155 |
+
+Every long-haired head had lost 6 to 14 %. Where hair ends under the chin, read off a grid, in distances from the eyes to the chin (57: in widths of the face, it is seen from below): Sx 15 1.85 in the photograph, 1.55 before, 1.67 now; 57 1.86, 1.26, 1.70; HS 00 1.5, 1.5, 1.5. Only these three photographs show the whole hair.
+
+- **A face that looks up** (57, the camera 48 degrees below it): the outline over its brow is the crown behind it, and was taken for a quiff in front, which fell over the forehead as a fringe. From 18 degrees on the front is taken thinner (`below` in `hair.cpp`), and from 24 on, if the forehead is bare in the picture, no strand comes onto it (`May::brow`). Of my photographs only this one is seen so.
+- **Before or behind the shoulder**: all locks at the side fell behind. Now the maker looks whether the photograph shows hair or cloth before each shoulder; where a fifth to a half of the place is hair and more, the locks at the side go ahead, those farther back only onto the shoulder (all of them ahead bared the neck from the side).
+- **Length**: the page takes the lowest 2.5 % of the hair as strays and not 6 (on a broad mane that was several centimetres). The drop is counted from the chin itself, and more strands reach the end.
+- **Width**: the outer strands move to the outline that was measured.
+
+Blind, eight long-haired people, likeness, two viewers, four control pairs all called the same: **more like the photograph 16 to 0, length 9 to 0 (7 same), width and fullness 16 to 0, over the shoulders 16 to 0, faults 5 to 5 (6 same)**. The faults were the bare neck from the side and a long strand over the arm; both were mended after that and seen by me alone. Eleven short-haired heads come out the same to the byte.
+
+What is least like the photographs now, by both viewers: on the breast hair breaks up into single strings with the shirt between them, where photographs have a closed soft mass; large soft waves and curled ends are missing; length in part.
+
+
+## Waves of the middle version (the fourth head)
+
+On Standard only the three nearest heads get the finest hair; a fourth, even at two metres, wears the middle version of some 2,200 triangles. With two corners to a wave its waves were a zigzag. Now it spends no corners on them: the lock is straight and wider, and the picture of its strands swings on it (`uWaves` in `strand.frag`; how far, against the width of the lock, stands in the fourth byte of the corner's tint, where near by stands how calm the hair lies). On the face the swing is a fifth, else a scalloped flap lay over the eye.
+
+Blind, eight heads as the fourth at 2 m beside their own finest version, two viewers, new : old : same: nearer to the finest 9 : 0 : 7, more like real hair 10 : 0 : 6, fewer faults 9 : 0 : 7; all four control pairs called the same. The quiet swing on the face came after that and was only looked at by the maker. No more corners in the finest version, light copies as before, Microsoft's compiler 4.6 s, eight heads in view 1 % slower or less (software renderer, within its noise).
+
+Still told apart from the finest: blunt, comb-like ends, broad flat patches on the crown, a corner at the shoulder.
+
+## Closed on the breast
+
+Every lock had the same number of strips, those that lie five deep at the back of the head and those that hang alone before a white shirt; and towards its ends each drew together to six tenths and thinned to a point over its last third. Now (`headgrow.cpp`, near version, so heads that are stored already have it too): what hangs ahead of the shoulder gets 2.4 times as many strips, all others so many fewer that the sum stays, and each of those broader by as much; hair that hangs free fans out towards its ends and does not draw together, and only the last tenth is a point.
+
+Blind, eight long-haired people, front, back and side at 1.5 to 1.7 m, photograph beside them, two viewers, new : old : same: **more like the photograph 16 : 0 : 0, on the breast 16 : 0 : 0, from behind and from the side 13 : 0 : 3, fewer faults 16 : 0 : 0**; the four control pairs all called the same. Marks for how real the hair is: 4.5 and 5 of 10 (single ones to 6). As many corners as before, eight heads in view no slower.
+
+Without broader strips at the back the shirt came through below the nape; fanned out more than 2.6 times nothing more was won.
+
+Named worst now: ends like the teeth of a comb with a dotted fringe (straight dark hair most); wavy hair like ropes or noodles; the kink at the shoulder with a front and a back curtain and bare neck between.
