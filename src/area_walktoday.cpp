@@ -11,7 +11,7 @@ void build(World& w) {
     for (int north = 0; north < 2; north++) for (int east = 0; east < 2; east++) {
         const float y = north ? walkbay::YN - 1.25f : walkbay::YS + 1.25f, first = walkbay::X[east ? 5 : 4], s = east ? 1.f : -1.f;
         for (int k = 0; k < 5; k++) {
-            const float x = first + s * STEP * k; for (float e : {-1.f, 1.f}) { const float px = x + e * (BAY / 2 + OUT) + g.range(-.12f, .12f), h = g.range(2.05f, 2.75f); if (std::fabs(px) > 48.6f) plant(w, "youngholly", px, y + g.range(-.1f, .1f), g.range(.56f, .70f), h, {uint8_t(178 + g.i(22)), uint8_t(180 + g.i(20)), uint8_t(152 + g.i(16))}); }
+            const float x = first + s * STEP * k; for (float e : {-1.f, 1.f}) { const float px = x + e * (BAY / 2 + OUT) + g.range(-.12f, .12f), h = g.range(2.05f, 2.75f); const float dy = g.range(-.1f, .1f), r = g.range(.56f, .70f); const Tint leaf{uint8_t(114 + g.i(14)), uint8_t(126 + g.i(14)), uint8_t(116 + g.i(12))}; if (std::fabs(px) > 48.6f && (east || e < 0) /* on the west side one to a bay: 10 December 2026 */) plant(w, "youngholly", px, y + dy, r, east ? h : h * .86f, leaf); }
             if (k < 4) { const float a = x + s * (BAY / 2 + OUT + .85f), L = STEP - BAY - 2 * (OUT + .85f); hedgeRow({s > 0 ? a : a - L, y}, {1, 0}, L, .75f, .52f, 3); }
         } }
     if (const float x = 59.4f, y = -99.7f; w.proto("hydrant") >= 0) w.put("hydrant", {x, y, w.groundZ(x, y) - .06f}, -PI / 2 - .35f, 0, 0, {46, 47, 51}, .92f, .3f);      // sunk a little and turned from the drive: photograph of 19 November 2026

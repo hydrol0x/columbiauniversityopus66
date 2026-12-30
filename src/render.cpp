@@ -611,7 +611,7 @@ void Renderer::shadows() {
         if (!t.list.runs.n.empty()) { glUseProgram(pShS.id); glUniformMatrix4fv(pShS.u("uLVP"), 1, 0, m); glUniform1i(pShS.u("uTable"), Slabs::TABLE); glDisable(GL_CULL_FACE); glBindVertexArray(vaoSS && sw(SW_SLIM) ? vaoSS : vaoS); drawRuns(t.list.runs, squares.get()); }
         drawInst(t.list, pShI, [&](Prog& p) { glUniformMatrix4fv(p.u("uLVP"), 1, 0, m); if (&p == &pShI[2]) bind(0, GL_TEXTURE_2D_ARRAY, texLeaf, p, "uLeaf"); });
         if (t.squares) { vec4 q[6]; frustum(t.part, q); Distant::cast(*this, m, q, t.lamp < 0 && keptDue ? t.map - 3 : -1); } if (t.lamp < 0 && keptDue && !t.moves) inside::cast(*this, F.shadow[t.map], t.map, &t.part); if (t.ready && (!t.moves || !t.people)) continue; casting = t.moves ? &t : nullptr;      // what moves has a layer of its own (sunmaps.cpp)
-        castPeople(F.shadow[t.map], t.map); if (gQ.animals) birdsCast(*this, F.shadow[t.map], t.map), dogsCast(*this, F.shadow[t.map], t.map); gear::cast(*this, F.shadow[t.map], t.map); casting = nullptr; if (t.lamp < 0 && !keptDue) inside::cast(*this, F.shadow[t.map], t.map);
+        if (!Soles::cast(*this, F.shadow[t.map], t.map)) castPeople(F.shadow[t.map], t.map); if (gQ.animals) birdsCast(*this, F.shadow[t.map], t.map), dogsCast(*this, F.shadow[t.map], t.map); gear::cast(*this, F.shadow[t.map], t.map); casting = nullptr; if (t.lamp < 0 && !keptDue) inside::cast(*this, F.shadow[t.map], t.map);
     }
     glDisable(GL_SCISSOR_TEST); glDisable(GL_POLYGON_OFFSET_FILL); glEnable(GL_CULL_FACE);
 }

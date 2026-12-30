@@ -146,7 +146,7 @@ void metalwork(int mat, vec3 gN, vec3 T, vec3 B, float dist, vec3 tint, vec3 bas
 #endif
         alb = mix(alb, alb * vec3(.52, .49, .44), sat(dirt) * (.35 + .65 * lightp)); alb = mix(alb, vec3(.12, .113, .10), (1. - lightp) * sat(sat(up * 1.4 - .3) * .5 + .05 * q.mot) * (1. - step(.99, vE.w) * step(vE.z, .002)));      /* no street dust on a lobby's floor behind glass */ alb *= .95 + .10 * big;
         rough = (IS(SASHM) ? .50 : .46) + .26 * (q.rgh - .5) + .14 * sat(dirt); nk = .06;
-    } else if (IS(ALUM)) { alb = base * tint; float d = q.run * steep * .35 + ramp(.45, .1, q.mot) * .25; alb *= 1. - .30 * d; rough = mr.x + .10 * (q.rgh - .5) + .16 * d + .05 * (q.mot - .5); metal = 1.; nk = .07;
+    } else if (IS(ALUM)) { alb = base * tint; float d = q.run * steep * .35 + ramp(.45, .1, q.mot) * .25; alb *= 1. - .30 * d; rough = mr.x + .10 * (q.rgh - .5) + .16 * d + .05 * (q.mot - .5); metal = tint.r > tint.b * 2. ? .40 : 1.; /* satin brass gone dull: as a mirror it was black under a grey sky, in life it stays gold (10 December 2026) */ nk = .07;
         float br = ramp(.50, .36, tint.b / max(tint.r, 1e-3));      // brass out of doors: brown where nobody touches it, rubbed bright along the top of the rail where every hand slides
         if (br > 0.) { float hand = sat(up * 1.7 - .25), tar = br * (.45 + .55 * ramp(.72, .30, q.mot + .30 * (big - .5) - .12 * q.run * steep)) * (1. - .85 * hand); alb = mix(alb, alb * vec3(.42, .36, .29), tar); rough = mix(rough + .16 * tar, .20 + .16 * (q.rgh - .5) + .10 * ramp(.5, .2, q.mot), br * hand * .75); } }
     else if (IS(CHROME)) { alb = base * tint; rough = mr.x + .10 * ramp(.6, .2, q.mot) + .05 * q.run; metal = 1.; nk = .06; }
