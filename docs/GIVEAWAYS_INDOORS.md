@@ -115,3 +115,11 @@ g24 at:1203-1349:fair 252.21 -15.73 51.20 19.3 -3 62
 - CEPSR, north door: three painted offices stood across the hall. The porch has the lobby of the south one (`src/b_cepsr.cpp`).
 - Pulitzer, two front doors: no glass in the leaves, a painted lobby behind them that is black at night. A sheet of glass in each leaf (`leafPanes()` in `src/inside.cpp`), so the true hall is seen.
 - Left: Fairchild's side panes and the lights over its lower door go black when the rooms come ([lit_sets_fairchild.jpg](img/giveaways/lit_sets_fairchild.jpg), left with rooms, right without). They are lit sets beside our rooms.
+
+## Windows that went black when the rooms came (30 December)
+
+Pictures: [clear_windows.jpg](img/giveaways/clear_windows.jpg). First two rows before and after, third row with rooms and without.
+
+- Fairchild, lower door: the strip over it at .85 (below .80 a window does not count as clear) and a gate for each narrow light beside the doors.
+- Law, plaza side: the ten west windows of the lobby and the library at .85.
+- Left, side A's: Law's green panel with the library's name (third row) goes with the lit sets, and one sees a sofa in the dark; it wants the mark 254.
