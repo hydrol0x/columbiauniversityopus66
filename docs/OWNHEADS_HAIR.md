@@ -206,3 +206,22 @@ Blind, nine people, two viewers, new : old : same: less like ropes 13 : 4 : 1, m
 Tried and without effect: the strips of a lock spread three times as wide. Named worst now: light and dark from strand to strand with hard edges; the kink at the shoulder with a bare gap at the neck; stubs at the crown.
 
 **The kink at the shoulder: two tries, neither taken.** Clothes push a lock out, and what hangs above follows less with every centimetre (`lay` in `ownwear.cpp`, .55 of the way). Letting it reach far up behind made a hump at the back of the head (blind 5 : 6, more like hair 4 : 6). Letting it reach to the nape only gave an even slope from the head to the back: 5 : 5, 4 : 4, faults 2 : 0; one viewer likes the slope, the other the curve of the nape. The shelf itself both still see, and the bare neck between what hangs ahead and what hangs behind. At the sides a longer reach parts the two still more. What would help is hair that lies on top of the shoulder between them; that needs strands of its own there, not another curve.
+
+## What holds the marks down (30 December, night)
+
+Every pair was won and the marks for how real hair looks stayed at 4 to 4.5 of 10. So each source of light and dark was taken away by itself, on the same heads (local contrast, logarithm, 1 to 7 pixels; mane, red hair):
+
+| taken away | contrast |
+|---|---|
+| nothing | .283, .229 |
+| the tone of each strip and its neighbours' colours | .277, .236 |
+| the shade in the depth of strips | .273, .238 |
+| the slope of each strip | .283, .230 |
+| all colour (light alone) | .191, .187 |
+| **the black of the closed body under the locks** | **.221, .147** |
+
+- **The body under the locks** was darkened twice (.70 of the colour, .30 open) and stood between long locks as black stripes. Now .82 and .50 under long hair. As light as the locks (.92, .70) depth was missed on short and red hair.
+- **A line across the gleam.** The second light of the sheen came from "up, across the strand", which turns from outside to inside where a strand stands upright: at the widest place of the head all gleam was cut off along a level line, in all weathers. With half of the slope in it, it is gone (`skinlight.glsl`).
+- Both together, the lighter body: more real 6 : 2 : 8, like the photograph 2 : 4 : 10, faults 6 : 0 : 10; marks 4.34 before, 4.53 after. The body half as light, as it is now, was not judged again.
+
+**After that light and colour are not what is left.** Soft sides for the strips, tips in the place of cuts, each lock as light as the mean of its height, and all of it at once: one sees no difference. What viewers call ribbons is the breadth of a strip, 5 to 8 mm, and that is the budget. The same heads with the corners of High (up to 60,000 for 30,000), at the same size, blind, six people, High : Standard : same: more real 12 : 0 : 0, more like the photograph 12 : 0 : 0, faults 11 : 0 : 1; **marks 3.92 on Standard, 4.75 on High** (the rest of the picture differs between the two as well; the viewers were told to leave light and background out). No other step of these days moved the marks so far. On High the same three faults stay: hard edges of strips, the bend at the shoulder with bare neck, crown and hairline.
