@@ -116,7 +116,7 @@ void platformDraw(const Camera& cam, vec3 feet, const PlatformSky& sky, int leve
 #ifdef __EMSCRIPTEN__
         l.face = headLater(d, id, l.face, w.p + vec3{0, 0, 1}, eye, q.far < 40, fresh);      // in a browser the heads come one by one
 #endif
-        d.at = w.p; if (came) d.yaw = from.yaw; else if (fresh) d.yaw = w.yaw; else d.yaw = l.d.yaw + turned(w.yaw - l.d.yaw) * (1 - std::exp(-dt * 8)); d.at0 = fresh ? d.at : l.d.at; d.yaw0 = fresh ? d.yaw : l.d.yaw; d.before = fresh ? d.now : l.d.now; const float own = d.own; d.own = look + 4; l.d = d; l.seen = turn; d.own = own; lifeOn(d, int(id), train::clock(), feet + vec3{0, 0, 1.6f}, Lips()); to.push_back(d); if (gWho.size() < 256) gWho.push_back({id, w.rides});
+        d.at = w.p; { static const bool OLD = std::getenv("STATIONSUN"); d.dark = !OLD && w.p.z < 37; } if (came) d.yaw = from.yaw; else if (fresh) d.yaw = w.yaw; else d.yaw = l.d.yaw + turned(w.yaw - l.d.yaw) * (1 - std::exp(-dt * 8)); d.at0 = fresh ? d.at : l.d.at; d.yaw0 = fresh ? d.yaw : l.d.yaw; d.before = fresh ? d.now : l.d.now; const float own = d.own; d.own = look + 4; l.d = d; l.seen = turn; d.own = own; lifeOn(d, int(id), train::clock(), feet + vec3{0, 0, 1.6f}, Lips()); to.push_back(d); if (gWho.size() < 256) gWho.push_back({id, w.rides});
     }
     if (turn % 600 == 0) for (auto i = last.begin(); i != last.end();) i = i->second.seen < turn - 600 ? last.erase(i) : std::next(i);
 }
