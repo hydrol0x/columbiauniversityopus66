@@ -123,3 +123,71 @@ Pictures: [clear_windows.jpg](img/giveaways/clear_windows.jpg). First two rows b
 - Fairchild, lower door: the strip over it at .85 (below .80 a window does not count as clear) and a gate for each narrow light beside the doors.
 - Law, plaza side: the ten west windows of the lobby and the library at .85.
 - Left, side A's: Law's green panel with the library's name (third row) goes with the lit sets, and one sees a sofa in the dark; it wants the mark 254.
+
+## Handover of claude/threshold (30 December, 04:30 UTC)
+
+**Finished and checked** (walks; 95 doors, 0 bad; WebGL tier 1 and 2, 0 bad; Mac). Not proven for any of it: High by eye, a real browser, frame time.
+- `99dec4ad0`: fainter runs on dirty windows (`shaders/grime.glsl`), a single commit.
+- `7748b9150`: doors at night. `git diff a2aabbddc 7748b9150`; pack changed: cepsr. Side A has said yes to the lines in `b_law.cpp` and `b_cepsr.cpp`.
+- `f5347a8ed`: Law's plaza windows and Fairchild's lower door. `git diff 7748b9150 f5347a8ed`; packs changed: law, fairchild.
+
+**On trial, not finished**: `1fa2e909b`, one line in `abroad()` in `src/inside.cpp`. By day a hall keeps its share of light from 7 m to 2 m before its door. Looked at on about 50 doors at noon: Law, Mudd and East Campus no longer brighter than their fronts. Lower shares (`DAYIN=.15`) change hardly anything. NOT checked: whether it flashes on the way in (`tools/threshold.py walk` and `measure`, sun, houses law, uris, schapiro_hall, against the state before), walks, doors, WebGL.
+
+**Next**
+1. That walk, then keep or drop the trial.
+2. One commit for main in place of the series, on top of the rooms' glass (claude/interiors `3bbdbffbd`) and of claude/next4 once it has landed: Law and CEPSR have to be baked again there. Law's part may be left out and come with 3.
+3. Law's front on 116th Street: side A rebuilds it, the doors stand 3.6 m farther east. When their numbers are there: gates, porch and lobby in `src/in_law.cpp`, its pack, walks, doors. Until then nothing more on its street doors.
+4. Windows one story up: which look painted? 48 pictures are made ([windows_one_up.jpg](img/giveaways/windows_one_up.jpg); n near, f far), NOT looked at yet, by nobody. A fresh viewer first, then the five named most. The views (`--shots`, Standard):
+
+After a bake with `--insidelight NAME` run `--insideshade NAME`, or the plan loses its `sun` lines. One engine at a time on 16 GB.
+
+```
+hamilton_n_1230 at:1118-1230:clear 86 -149 42.7 90 10 60
+hamilton_n_1830 at:1118-1830:clear 86 -149 42.7 90 10 60
+hamilton_f_1230 at:1118-1230:clear 90 -164 42.7 95 10 60
+hamilton_f_1830 at:1118-1830:clear 90 -164 42.7 95 10 60
+kent_n_1230 at:1118-1230:clear 64 -61.5 48.6 270 8 60
+kent_n_1830 at:1118-1830:clear 64 -61.5 48.6 270 8 60
+kent_f_1230 at:1118-1230:clear 66 -46 48.6 270 6 60
+kent_f_1830 at:1118-1830:clear 66 -46 48.6 270 6 60
+philosophy_n_1230 at:1118-1230:clear 90 -30 47.9 0 8 60
+philosophy_n_1830 at:1118-1830:clear 90 -30 47.9 0 8 60
+philosophy_f_1230 at:1118-1230:clear 76 -32 47.9 0 6 60
+philosophy_f_1830 at:1118-1830:clear 76 -32 47.9 0 6 60
+avery_n_1230 at:1118-1230:clear 45.5 30.5 48.6 0 8 60
+avery_n_1830 at:1118-1830:clear 45.5 30.5 48.6 0 8 60
+avery_f_1230 at:1118-1230:clear 32 32 48.6 0 7 60
+avery_f_1830 at:1118-1830:clear 32 32 48.6 0 7 60
+dodge_n_1230 at:1118-1230:clear -75 -61.5 48.5 270 8 60
+dodge_n_1830 at:1118-1830:clear -75 -61.5 48.5 270 8 60
+dodge_f_1230 at:1118-1230:clear -78 -46 48.5 270 6 60
+dodge_f_1830 at:1118-1830:clear -78 -46 48.5 270 6 60
+pulitzer_n_1230 at:1118-1230:clear -91 -149 42.9 90 12 60
+pulitzer_n_1830 at:1118-1830:clear -91 -149 42.9 90 12 60
+pulitzer_f_1230 at:1118-1230:clear -80 -163 42.9 100 9 60
+pulitzer_f_1830 at:1118-1830:clear -80 -163 42.9 100 9 60
+butler_n_1230 at:1118-1230:clear -15 -199.5 42.8 270 12 60
+butler_n_1830 at:1118-1830:clear -15 -199.5 42.8 270 12 60
+butler_f_1230 at:1118-1230:clear -12 -184 42.8 270 9 60
+butler_f_1830 at:1118-1830:clear -12 -184 42.8 270 9 60
+johnjay_n_1230 at:1118-1230:clear 62 -227 41.2 270 6 60
+johnjay_n_1830 at:1118-1830:clear 62 -227 41.2 270 6 60
+johnjay_f_1230 at:1118-1230:clear 70 -212 41.2 262 6 60
+johnjay_f_1830 at:1118-1830:clear 70 -212 41.2 262 6 60
+lerner_n_1230 at:1118-1230:clear -46 -206 41.8 180 10 60
+lerner_n_1830 at:1118-1830:clear -46 -206 41.8 180 10 60
+lerner_f_1230 at:1118-1230:clear -30 -212 41.8 175 7 60
+lerner_f_1830 at:1118-1830:clear -30 -212 41.8 175 7 60
+furnald_n_1230 at:1118-1230:clear -89 -164 41.7 180 9 60
+furnald_n_1830 at:1118-1830:clear -89 -164 41.7 180 9 60
+furnald_f_1230 at:1118-1230:clear -74 -168 41.7 178 7 60
+furnald_f_1830 at:1118-1830:clear -74 -168 41.7 178 7 60
+hartley_n_1230 at:1118-1230:clear 88.5 -168 41.7 0 9 60
+hartley_n_1830 at:1118-1830:clear 88.5 -168 41.7 0 9 60
+hartley_f_1230 at:1118-1230:clear 74 -164 41.7 -2 7 60
+hartley_f_1830 at:1118-1830:clear 74 -164 41.7 -2 7 60
+wallach_n_1230 at:1118-1230:clear 88.5 -214 41.7 0 9 60
+wallach_n_1830 at:1118-1830:clear 88.5 -214 41.7 0 9 60
+wallach_f_1230 at:1118-1230:clear 74 -218 41.7 2 7 60
+wallach_f_1830 at:1118-1830:clear 74 -218 41.7 2 7 60
+```
