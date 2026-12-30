@@ -227,3 +227,18 @@ Every pair was won and the marks for how real hair looks stayed at 4 to 4.5 of 1
 **After that light and colour are not what is left.** Soft sides for the strips, tips in the place of cuts, each lock as light as the mean of its height, and all of it at once: one sees no difference. What viewers call ribbons is the breadth of a strip, 5 to 8 mm, and that is the budget. The same heads with the corners of High (up to 60,000 for 30,000), at the same size, blind, six people, High : Standard : same: more real 12 : 0 : 0, more like the photograph 12 : 0 : 0, faults 11 : 0 : 1; **marks 3.92 on Standard, 4.75 on High** (the rest of the picture differs between the two as well; the viewers were told to leave light and background out). No other step of these days moved the marks so far. On High the same three faults stay: hard edges of strips, the bend at the shoulder with bare neck, crown and hairline.
 
 **Long hair in the collar of a T-shirt.** Whether hair is tucked in is voted by the corners at the nape that stand off the cloth. Sixteen long-haired heads on three bodies: over a T-shirt at most .36 of them (.49 of the few there are farther off), over a hood all. The line stood at a quarter, and seven of the sixteen were tucked into the T-shirt of the second body, from near by. It stands at two thirds now. My tests had only ever worn the first body: `summer1`, `summer2` belong among them.
+
+## HANDOVER (30 December, 04:40 UTC): the nearest head gets more strands on ordinary computers
+
+Asked for by the lead, **built, natively tried, not finished**. `headsStep` in `ownhead.cpp`: on Standard, while at most two own heads are near, the nearest is made with 36,000 corners of strands for 27,500 (`head::FIRST` in `headmath.h`), out of the file as it is stored; a third one near takes it back. A change waits 1.5 s, stays with its head until another is clearly nearer, and the old version goes over into the new one in .4 s.
+
+- Blind, six people, two viewers, 40,000 against 27,500: more real 11 : 1 : 0, like the photograph 8 : 1 : 3, faults 10 : 1 : 1, marks 3.88 to 4.46. (54,500 against 40,000: 8 : 0 : 4, marks 3.92 to 4.25.) The 36,000 that stand there now were not judged.
+- Time on the software card, CPU, 40,000, three rounds: 1.5 m from behind + 2.7 % (single rounds .9 to 4.6), 3 m - .4 %. The condition was 2 %, therefore 36,000; not measured again.
+- Memory of that head's near version 2.80 MB, others 2.41 to 2.49. File and light copy unchanged, telephones untouched.
+- Tried with 1, 2, 3 and 4 heads side by side: one fine, one fine, none, none.
+
+**Not done**: the going over in .4 s was never seen (pictures for tests change at once); no run in a browser or on a graphics card, of this or of anything since 4df4f3a90; time with 36,000; the body under long hair at .82 and .50 was not judged blind.
+
+**Next, in this order**: hard edges of strips, the shoulder (strands of its own between front and back), crown and hairline, all named by both viewers even with the most strands; a blunt strand under the ear and one too light strand on the mane (Sx 15), which come with more strands; beards, stubble first; white specks on the joining session's s07; one last try on dotted ends (thinner than a drawn pixel: wider and fainter by as much); the edge at the forehead; a tail over the shoulder (HairStylexSex 51 has it open).
+
+**For tests**: all three bodies (`summer`, `summer1`, `summer2`), a hat and a headscarf at 5 to 6 m, marks from 0 to 10 for each row and not only which is better: pairs were won all night while the marks stood still.
