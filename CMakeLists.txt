@@ -25,7 +25,7 @@ else()
     set(MACHINE native)
     if(WIN32)      # built on one machine and run on others: every Intel and AMD processor since about 2015
       set(MACHINE x86-64-v3)
-      target_compile_options(morningside PRIVATE -Wa,-mbig-obj)
+      target_compile_options(morningside PRIVATE -Wa,-mbig-obj -Wa,-muse-unaligned-vector-move "SHELL:-include \"${CMAKE_SOURCE_DIR}/src/winport.h\"")      # GCC does not keep the stack of Windows on 32 bytes, so no moves that ask for it
       target_compile_definitions(morningside PRIVATE __USE_MINGW_ANSI_STDIO=1 NOMINMAX WIN32_LEAN_AND_MEAN _USE_MATH_DEFINES)
       target_link_options(morningside PRIVATE -static -Wl,--stack,67108864)      # no other files needed; the builders want a large stack
     endif()

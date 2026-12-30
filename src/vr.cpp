@@ -16,6 +16,7 @@ namespace vr { const char* const VERSION = ""; bool on() { return false; } void 
 #else
 #ifdef WITH_OPENXR
 #ifdef _WIN32
+#undef APIENTRY
 #include <windows.h>
 #include <unknwn.h>
 #define GLFW_EXPOSE_NATIVE_WIN32

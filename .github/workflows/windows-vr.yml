@@ -22,7 +22,7 @@ jobs:
       - name: Build
         run: |
           cmake --build build -- -k 0 > build.log 2>&1 || true
-          grep -E "error|FAILED|undefined|^ninja" build.log | cut -c1-400 | head -150 || true
+          grep -E "error:|undefined reference|multiple definition|^ninja" build.log | sed 's/.*columbiauniversityopus66.//' | awk '{ split($0, a, ":"); if (n[a[1]]++ < 5) print }' | cut -c1-330 | head -400 || true
           tail -3 build.log | cut -c1-400
           test -f build/morningside.exe
       - name: The program starts and answers
