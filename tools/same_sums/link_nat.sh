@@ -1,0 +1,1 @@
+OBJ=$(ls build/CMakeFiles/morningside.dir/src/*.o build/CMakeFiles/morningside.dir/third_party/meshoptimizer/*.o | grep -v "/main.cpp.o"); g++ /tmp/claude-0/s/550364771436/scratchpad/sums/nat/*.o $OBJ -Wl,--allow-multiple-definition -o /tmp/claude-0/s/550364771436/scratchpad/sums/same_nat -lglfw -lpthread -ldl

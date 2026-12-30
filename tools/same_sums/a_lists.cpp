@@ -1,0 +1,4 @@
+#include "same.h"
+#include "lists.cpp"
+void a_lists() { Rng g(29); std::vector<float> box[6], far; for (int k = 0; k < 20000; k++) { const vec3 p = any(g, 300), s{g.range(.1f, 9), g.range(.1f, 9), g.range(.1f, 9)}, lo = p - s, hi = p + s; box[0].push_back(lo.x); box[1].push_back(lo.y); box[2].push_back(lo.z); box[3].push_back(hi.x); box[4].push_back(hi.y); box[5].push_back(hi.z); far.push_back(g.range(20, 400)); } std::vector<uint32_t> out;
+    for (int k = 0; k < 300; k++) { const vec3 e = any(g, 100), f = normalize(any(g, 1)); const mat4 m = perspective(1, 1.6f, .1f, 900) * lookDir(e, f, {0, 0, 1}); vec4 pl[6]; frustum(m, pl); std::vector<vec4> more; between(box, far, e, g.range(.3f, 2), 500, 0, far.size(), pl, -1, more, out); double s = 0; for (uint32_t i : out) s += i; say("culling", k, {double(out.size()), s}); say("planes", k, {pl[0].x, pl[1].y, pl[2].z, pl[3].w, pl[4].w, pl[5].x}); } }

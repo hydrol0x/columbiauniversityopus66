@@ -1,0 +1,3 @@
+#include "same.h"
+#include "sunmaps.cpp"
+void a_sun() { Rng g(31); for (int k = 0; k < MANY; k++) { const vec3 a = normalize(vec3{g.range(-1, 1), g.range(-1, 1), g.range(.05f, 1)}), b = normalize(a + any(g, .02f)), p = any(g, 200); const mat4 m = about(p, a, b); say("sun turn", k, {m.m[0], m.m[1], m.m[2], m.m[5], m.m[10], m.m[12], m.m[13], m.m[14]}); const mat4 v = allOf(ortho(-30, 30, -30, 30, -200, 400) * lookDir(p, a, {0, 0, 1}), k % 5); say("sun map", k, {v.m[0], v.m[5], v.m[10], v.m[12], v.m[13], v.m[14]}); const long i = long(g.range(-9000, 9000)), j = long(g.range(-9000, 9000)); say("tile", k, {double(slot(i, j)), double(down(i, 16))}); } }
