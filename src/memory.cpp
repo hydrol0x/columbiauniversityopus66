@@ -6,7 +6,7 @@
 #include <mach/mach.h>
 #include <sys/resource.h>
 #endif
-std::vector<Mark> gMarks; const double gBegun = nowSeconds(); double gCost[24] = {};
+std::vector<Mark> gMarks; const double gBegun = nowSeconds(); double gCost[32] = {};
 long heldMB(long* most) {
     long now = 0, top = 0;
 #if defined(__APPLE__)

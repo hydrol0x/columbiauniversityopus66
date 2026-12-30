@@ -9,7 +9,7 @@ python3 tools/check_shaders.py
 KEEP="area_traffic area_vehicles area_riverside area_riders area_shades b_chapel_inside"
 LIST=$(for f in src/*.cpp third_party/meshoptimizer/*codec.cpp; do n=$(basename "$f" .cpp); case "$n" in b_*|area_*) case " $KEEP " in *" $n "*) echo "$f";; esac;; flora_lawns|masonry_test|pushplates|surface_test|in_*|inside_kit|inside_things|inside_bake) ;; *) echo "$f";; esac; done)
 CXX="em++"; command -v ccache > /dev/null && CXX="ccache em++"
-FLAGS="-std=c++17 -O3 -ffast-math -msimd128 -Isrc -Ithird_party"
+FLAGS="-std=c++17 -O3 -ffast-math -fno-strict-aliasing -msimd128 -Isrc -Ithird_party"      # no-strict-aliasing: in some twenty places y and z are read past x ((&v.x)[c]); clang made wrong code of one of them, and the camera sat in the head (shut.cpp)
 for f in $LIST; do o=build-web/o/$(basename "$f" .cpp).o; if [ ! -f "$o" ] || [ "$f" -nt "$o" ] || [ -n "$(find src third_party -name '*.h' -newer "$o" | head -1)" ]; then echo "$f"; fi; done |
   xargs -r -P "${JOBS:-$(nproc)}" -I{} sh -c "$CXX $FLAGS -c {} -o build-web/o/\$(basename {} .cpp).o"
 O=$(for f in $LIST; do echo build-web/o/$(basename "$f" .cpp).o; done)
