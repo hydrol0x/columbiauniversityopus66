@@ -633,7 +633,7 @@ int main(int argc, char** argv) { crashReports(); setvbuf(stdout, nullptr, _IOLB
     if (!shimmerList.empty()) { dropPlans(a.w); a.r.resize(W, H, scale > 0 ? scale : 1); return shimmer(a.r, a.w, shimmerList, shotDir, W, H); }
     if (!filmList.empty()) { dropPlans(a.w); a.r.resize(W, H, scale > 0 ? scale : tierNow() < 2 ? 0.f : 1.f); const int c = film(a, filmList, shotDir, W, H); soundStop(); return c; }
     if (speed) { dropPlans(a.w); int fw, fh; glfwGetFramebufferSize(a.win, &fw, &fh); a.r.resize(fw, fh, scale); a.r.setPreset(0); return bench(a.r, a.w, a.win); }
-    { load::Step now("Opening the gate"); warmWait(); enter(a, preset, scale); load::pump(); tick(); } load::done(); a.last = glfwGetTime(); glfwSwapInterval(a.vsync); if (asVr) { std::string why; vr::settings(a.r); a.r.pair.kept = true; if (tierNow() == 2) quality(a.r, 1); if (!vr::start(a.win, why)) return sorry(why); lookRound(a, true); a.me.behind(false); a.limit = 0; }
+    { load::Step now("Opening the gate"); warmWait(); enter(a, preset, scale); load::pump(); tick(); } load::done(); a.last = glfwGetTime(); glfwSwapInterval(a.vsync); if (asVr) { std::string why; vr::settings(a.r); a.r.pair.kept = true; a.r.ssrOn = false; if (tierNow() == 2) quality(a.r, 1); if (!vr::start(a.win, why)) return sorry(why); lookRound(a, true); a.me.behind(false); a.limit = 0; }
       while (!glfwWindowShouldClose(a.win)) tick(); panel::save(); if (asVr) vr::stop();
     warmEnd(); soundStop(); glfwTerminate(); return 0;
 }

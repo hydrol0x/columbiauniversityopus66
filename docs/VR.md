@@ -1,0 +1,32 @@
+# The walk in a headset
+
+Branch `claude/vr`; `main` has none of it. For a Windows PC with an NVIDIA or AMD card and a headset that is driven by the PC (Quest over Link, or any other with OpenXR). Nothing is installed on the headset.
+
+## For the player
+1. Unpack the zip into a folder of its own (about 1.6 GB).
+2. In the headset: start Quest Link. On the PC, once: Meta Quest Link, Settings, General, OpenXR Runtime, "Set as active".
+3. Start `Play in VR.bat`. The start takes a minute or more; the headset shows its own waiting room until the campus stands.
+
+| | Joy-Cons, other gamepads | Touch | Keyboard |
+|---|---|---|---|
+| Walk where one looks | left stick | left stick | W A S D |
+| Turn | right stick | right stick | mouse |
+| Walk faster | R or ZR | right trigger or grip | Shift |
+| Jump, choose in the menu | A | A | Space, Enter |
+| Crouch, back in the menu | B | B | X |
+| Use a door, a bench | X | X | E |
+| Centre the view | Y, or press the right stick | Y | C or Home |
+| Menu | + | menu button | Esc |
+| Map | - | press the right stick | M |
+
+If something goes wrong: `vr-log.txt` in the folder says which card and which VR software were found, how large the pictures are, and every ten seconds how many were drawn.
+
+## How it works
+- `src/vr.*`: the headset (OpenXR, through the window's own OpenGL), centring, turning, the sheet with menu, map and words 1.7 m ahead. A made-up headset takes its place with `VRFAKE=folder`: its head goes through a script (ahead, to the right, behind, down, tilted, leaning, menu) and what both eyes saw is written into the folder; `VRFRAMES` pictures for each step. So it can be tried where there is no headset.
+- `Renderer::frameEyes`: the world moves once; shadows, lamps, people and the lists of what is seen are made once, for a view that holds both eyes; surfaces, light and glass are drawn for each eye. Each eye keeps a history of its own for the smoothing of edges; both get used to the light together.
+- Only the head moves the picture: no swaying, no zoom, no view from behind. What is taken from the wheel (drone, skateboard and so on) is left out, because it shows one from outside.
+- Built by `.github/workflows/windows-vr.yml` with `-DMORNINGSIDE_VR=ON`; OpenXR and SDL (gamepads) are fetched while it builds.
+
+## Open
+- Speed on a real card: aim is 11 ms for both eyes at 1216 pixels each.
+- A room of our own in the headset while the campus is loading; a faster second start (the kept world is not ported to Windows).
