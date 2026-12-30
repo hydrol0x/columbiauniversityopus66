@@ -49,3 +49,7 @@ A look counts once for each thing it names, however many people show it. What be
 ## Named in the same pictures, not people
 
 Joints and evenness of the bricks (9, 8, 4, 11), black hedges without leaves (20), the lawn that changes from blades to a smear along a line (3, 9, 10, 15), glowing yellow wires of the low fence and a puddle like a sticker (5), steps that merge into a ramp (4), a pink blanket with grass through it (10), the red walk at night without pools of lamplight (7), leaves all of one shape (14, 17), a sign that is an empty frame (16).
+
+## To take such pictures again
+
+[giveaways_lot.patch](giveaways_lot.patch) (for `src/main.cpp`, at `bcc3cf605`) gives lists for `--shots` a line `lot NAME METRES walk|stand|sit|talk 0|1 SEED` (1: December). The list has to begin with `people shared 1796083200`; without `--city`, or half of the campus is missing; `NOSTRANDS=1` for hair as in browsers.
