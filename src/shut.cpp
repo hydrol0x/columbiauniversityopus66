@@ -33,12 +33,18 @@ void shut::make(const World& w) {
 }
 void shut::ark(Ark& a) { a(gShut); gAt = {1e9f, 0, 0}; }
 void shut::round(const World& w, vec3 feet, vec3 head) {
+    shutWorld(&w);
     const bool leap = length(feet - gAt) > 12; if (leap) gNext.clear(), gS = gJ = 0; size_t left = leap ? ~size_t(0) : 5000;      // a hundred and forty thousand copies are looked through, some in each picture, round and round; after a leap all at once
     while (left && gS < gShut.size()) { const uint32_t k = gShut[gS].k; if (k >= w.inst.size() || gJ >= w.inst[k].size()) { gS++; gJ = 0; continue; } const auto& I = w.inst[k]; const size_t to = std::min(I.size(), gJ + std::min(left, I.size())); left -= to - gJ; for (; gJ < to; gJ++) if (const vec3 p = I[gJ].p; std::fabs(p.x - feet.x) < REACH && std::fabs(p.y - feet.y) < REACH && std::fabs(p.z - feet.z) < REACH) { Box b{}; b.s = uint32_t(gS); b.j = uint32_t(gJ); b.p = p; gNext.push_back(b); } }
     if (gS >= gShut.size()) gNear.swap(gNext), gNext.clear(), gS = gJ = 0, gAt = feet;
     for (auto& b : gNear) b.off = !put(w, b) || holds(b, head, .02f);      // doors turn
 }
+bool shut::off = false; static const World* gW = nullptr;
+void shut::tell(vec3 a, vec3 e, float most) { for (auto& b : gNear) { const vec3 q = inside(b, a); const bool in0 = holds(b, a, .03f); float best = 1e9f; for (float u = 0; u <= most; u += .02f) if (holds(b, a + e * u, .22f)) { best = u; break; } if (in0 || best < most) printf("      %s%s box %.2f..%.2f %.2f..%.2f %.2f..%.2f, head at %.2f %.2f %.2f, met after %.2f%s\n", gW ? gW->protos[gShut[b.s].k].name.c_str() : "?", b.slim ? " (slim)" : "", b.lo.x, b.hi.x, b.lo.y, b.hi.y, b.lo.z, b.hi.z, q.x, q.y, q.z, best, b.off ? ", off" : ""); } }
 float shut::before(vec3 a, vec3 e, float most, bool slim) {
+    if (off) return most;
     for (auto& b : gNear) { if (b.off || (b.slim && !slim)) continue; const vec3 o = inside(b, a), d{e.x * b.c + e.y * b.n, e.y * b.c - e.x * b.n, e.z}; float t0 = 0, t1 = most; bool from = true; for (int c = 0; c < 3 && t0 <= t1; c++) { const float q = (&o.x)[c], v = (&d.x)[c], lo = (&b.lo.x)[c], hi = (&b.hi.x)[c]; if (std::fabs(v) < 1e-7f) { if (q < lo || q > hi) t1 = -1; continue; } float u0 = (lo - q) / v, u1 = (hi - q) / v; if (u0 > u1) std::swap(u0, u1); if (u0 > t0) t0 = u0, from = false; t1 = std::min(t1, u1); } if (t0 <= t1 && !from) most = t0; }
     return most; }
-bool shut::in(vec3 p) { for (auto& b : gNear) if (!b.off && holds(b, p, .03f)) return true; return false; }
+bool shut::in(vec3 p) { if (off) return false; for (auto& b : gNear) if (!b.off && holds(b, p, .03f)) return true; return false; }
+
+void shut::shutWorld(const World* w) { gW = w; }
