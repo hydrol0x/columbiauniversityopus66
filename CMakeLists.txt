@@ -20,7 +20,7 @@ if(EMSCRIPTEN)
   set(CMAKE_EXECUTABLE_SUFFIX ".html")
 else()
   if(NOT MSVC)
-    set(CMAKE_CXX_FLAGS_RELEASE "-O3 -march=native -ffast-math")
+    set(CMAKE_CXX_FLAGS_RELEASE "-O3 -march=native -ffast-math -fno-strict-aliasing")      # y and z are read past x in many places: (&v.x)[c]
     # the buildings run once, at the start: compiling them quickly matters more than their speed
     file(GLOB ONCE CONFIGURE_DEPENDS src/b_*.cpp src/area_*.cpp src/in_*.cpp)
     set_source_files_properties(${ONCE} PROPERTIES COMPILE_OPTIONS "$<$<CONFIG:Release>:-O1>")

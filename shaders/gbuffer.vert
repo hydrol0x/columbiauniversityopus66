@@ -71,6 +71,9 @@ const int uKind = KIND == 3 ? 0 : KIND;
 #if KIND == 3
 uniform int uCar;             // kind of vehicle
 #include "axles.glsl"
+#ifdef CARSHADE
+#include "car_kinds.glsl"
+#endif
 #else
 const int uCar = 0;
 #endif
@@ -154,18 +157,22 @@ void main() {
 #ifdef INST
     vec3 spray = vec3(0., 0., -9.); bool close = false; float cy = (aE.x * 255. - 128.) / 127., c = cos(iP.w), s = sin(iP.w); yw = vec2(c, s);
   #if KIND == 3
-    vec4 ax = CD[uCar]; float steer = (floor(iC.w * 255. + .5) - 128.) * .6 / 127., gone_ = dot(floor(iE.yz * 255. + .5), vec2(1., 256.)) / 65535.;
+    vec4 ax = CD[uCar]; float steer = (floor(iC.w * 255. + .5) - 128.) * .6 / 127., gone_ = dot(floor(iE.yz * 255. + .5), vec2(1., 256.)) * 8. / 65535.;
+  #ifdef CARSHADE      // no corners of its own: a square on the ground under each copy, half a metre wider than the vehicle (carshade.frag)
+    { int e = gl_VertexID % 6; vec3 F = CF[uCar]; p = vec3((e == 1 || e == 2 || e == 4 ? 1. : -1.) * (F.z + .45), (F.x + F.y) * .5 + (e == 2 || e == 4 || e == 5 ? 1. : -1.) * ((F.y - F.x) * .5 + .45), .03); n = ln = vec3(0., 0., 1.); mat = RUBBERM; L = p; }
+  #else
     if (uCar > 0 && aE.x > .985 && aE.x < .995) {      // a wheel (models.cpp marks it): it rolls, the front ones steer, and the tyre stands flat on the road
         bool fr = abs(p.y - ax.x) < abs(p.y - ax.y); float t = floor(iE.w * 255. + .5) * 6.2831853 / 256., tc = 1., ts = 0.; if (aE.x < .991) { tc = cos(t); ts = sin(t); } /* 253: disc and caliper steer, but do not turn */ vec2 q = p.yz - vec2(fr ? ax.x : ax.y, ax.w); q = vec2(q.x * tc - q.y * ts, q.x * ts + q.y * tc); n.yz = vec2(n.y * tc - n.z * ts, n.y * ts + n.z * tc);
         float low = max(0., (uCar < 4 ? ax.w * -.98915 : ax.w * -.965) - q.y); q.y += low; p.x += sign(p.x) * low * .5 * step(.5, abs(n.x)); if (fr) { float xc = sign(p.x) * CX[uCar], sc = cos(steer), ss = sin(steer), x = p.x - xc; p.x = xc + x * sc - q.x * ss; q.x = x * ss + q.x * sc; n.xy = vec2(n.x * sc - n.y * ss, n.x * ss + n.y * sc); } p.yz = q + vec2(fr ? ax.x : ax.y, ax.w); ln = n; }
   #endif
-  #if KIND == 3
+  #endif
+  #if KIND == 3 && !defined(CARSHADE)
     if (mat == SIGNM && uCar > 0 && aE.w < .002) { bool fr = p.y < 0.; vec2 c = fr ? vec2(0., PN[uCar].x) : vec2(PN[uCar].z, PN[uCar].y), q = p.xz - c; if (c.y < 3. && abs(q.x) < .165 && abs(q.y) < .085) { L = p; float h = fract(iS.w * (fr ? 71.37 : 53.91)), g = fract(iS.w * (fr ? 913.7 : 641.3)) * 2. - 1., a = g * (h < .10 ? .11 : h < .35 ? .035 : .010); if (h < .10) q += vec2(.13, .06); q = vec2(q.x * cos(a) - q.y * sin(a), q.x * sin(a) + q.y * cos(a)); if (h < .10) q -= vec2(.13, .06); p.xz = c + q; p.y += (fr ? -1. : 1.) * .010 * step(h, .10) * (q.y < 0. ? 1. : 0.); platePlace = L; crooked = true; } }      // few plates hang quite level; one in ten has lost a screw
   #endif
   #ifdef CARPANE
     gone = aE.w < .1156;      // carglass.frag draws the panes and covers alone (parts 30 and more), every other picture leaves them out
-  #elif KIND == 3
-    gone = uCar > 0 && uCar < 4 && aE.w > .1156 && aE.w < .14;
+  #elif KIND == 3 && !defined(CARSHADE)
+    gone = uCar > 0 && (uCar < 4 && aE.w > .1156 && aE.w < .14 || mat == RUBBERM && aN.z > .9 && aP.z > .02 && aP.z < .04);      // and the flat square under it: carshade.frag lays its shade on the ground
   #endif
     if (uCar > 0) { L = crooked ? platePlace : p; p *= iS.z; p.z += dot(p.xy, iS.xy); n = normalize(vec3(n.xy - iS.xy * n.z, n.z)); int sw = int(iE.x * 255. + .5); if ((sw & 4) != 0 && uMisc2.x < .5 || (sw & 8) != 0 && uMisc2.x > .5) p = vec3(0); }      // stands on the slope of the street; some are on their way only in the evening, others only by day
     else if (uKind == 0) { bool lies = iS.x > 50.; vec2 st = lies ? vec2(0.) : iS.xy; p = vec3(p.x * iS.z + aUV.x * st.x, p.y * iS.z, p.z * iS.z + aUV.y * st.y + cy * st.x); L = p; if (mat == GLASS && abs(aE.x * 255. - 128.) < .5 && abs(aE.y * 255. - 20.) < .5) L.xz = aUV; /* a pane in the leaf of a door that swings (inside.cpp) */ if (lies) { st = vec2(iS.x - 100., iS.y); p.z += dot(p.xy, st); n = normalize(vec3(n.xy - st * n.z, n.z)); }      // a bench or a row of bins on sloping ground: moves.txt, settle.cpp

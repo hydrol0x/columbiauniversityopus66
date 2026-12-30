@@ -14,7 +14,7 @@ static Kind kKinds[] = {      // gbuffer.frag knows by the number of the row whi
     {"none", 0, 0, 0, 0, 0, 1, 900, 901, 900, 901, FRESH, OLIVE, OLIVE, OLIVE, {1, 1, 1}, 0, 1, 0, 1},
     {"plane", 0, 0, 0, 0, 110, 136, 250, 318, 292, 330, LIME, {.60f, .55f, .22f}, {.68f, .53f, .22f}, {.58f, .42f, .24f}, {1, 1, 1}, 0, 0, 0, .7f},      // olive and nearly closed on 25 September (beside Low: red as much as green, 80 per cent of the sky covered)
     {"late plane", 0, 0, 0, 0, 102, 132, 220, 346, 314, 366, LIME, {.62f, .60f, .27f}, {.70f, .57f, .27f}, {.60f, .46f, .28f}, {1, 1, 1}, 0, 0, 0, .9f},      // the old plane between Lewisohn, Mathematics and Earl still hangs full of green and yellow on 4 December
-    {"elm", 0, 0, 0, 0, 100, 126, 275, 312, 301, 326, LIME, {.67f, .65f, .22f}, {.90f, .73f, .18f}, {.84f, .65f, .18f}, {1, 1, 1}, 0, 1, 0, .9f},
+    {"elm", 0, 0, 0, 0, 100, 126, 275, 309, 295, 325, LIME, {.67f, .65f, .22f}, {.87f, .79f, .20f}, {.81f, .71f, .20f}, {1, 1, 1}, 0, 1, 0, .9f},      // lemon, not bronze: three photographs of 3 Nov 2026
     {"zelkova", 0, 0, 0, 0, 99, 126, 280, 305, 302, 326, LIME, {.72f, .60f, .25f}, {.76f, .46f, .20f}, {.62f, .33f, .20f}, {1, 1, 1}, 0, 1, 0, .9f},
     {"locust", 0, 0, 0, 0, 115, 136, 279, 300, 298, 317, LIME, {.70f, .64f, .22f}, {.93f, .75f, .17f}, {.88f, .67f, .18f}, {1, 1, 1}, 0, 2, 0, .7f},
     {"pin oak", 0, 0, 0, 0, 110, 134, 292, 322, 318, 344, LIME, {.63f, .52f, .24f}, {.62f, .32f, .18f}, {.66f, .40f, .22f}, {1, 1, 1}, 0, 1, 0, .8f},
@@ -40,7 +40,7 @@ static Kind kKinds[] = {      // gbuffer.frag knows by the number of the row whi
     {"hornbeam", 0, 0, 0, 0, 104, 124, 287, 310, 312, 342, LIME, {.74f, .58f, .23f}, {.80f, .50f, .18f}, {.70f, .42f, .20f}, {1, 1, 1}, 0, 1, 0, .9f},
     {"redbud", 98, 106, 116, 124, 114, 134, 288, 308, 303, 320, FRESH, {.76f, .70f, .27f}, {.86f, .72f, .24f}, {.76f, .62f, .24f}, {.86f, .45f, .75f}, 1, 1, .8f, .8f, .62f},
     {"sweetgum", 0, 0, 0, 0, 108, 130, 290, 318, 314, 336, LIME, {.76f, .60f, .22f}, {.70f, .22f, .16f}, {.84f, .52f, .18f}, {1, 1, 1}, 0, 0, 0, 1},
-    {"yellow", 0, 0, 0, 0, 110, 132, 279, 307, 299, 320, LIME, {.71f, .64f, .22f}, {.92f, .73f, .17f}, {.84f, .63f, .19f}, {1, 1, 1}, 0, 1, 0, .9f},
+    {"yellow", 0, 0, 0, 0, 110, 132, 279, 307, 299, 320, LIME, {.71f, .64f, .22f}, {.88f, .79f, .19f}, {.81f, .69f, .20f}, {1, 1, 1}, 0, 1, 0, .9f},
     {"redwood", 0, 0, 0, 0, 102, 126, 298, 322, 320, 340, LIME, {.66f, .52f, .24f}, {.66f, .36f, .20f}, {.58f, .32f, .20f}, {1, 1, 1}, 0, 2, 0, .5f},
     {"hawthorn", 120, 127, 136, 144, 104, 126, 285, 308, 303, 322, FRESH, {.70f, .56f, .23f}, {.72f, .36f, .18f}, {.70f, .48f, .20f}, {1, 1, 1}, 2, 1, .5f, 1},
     // shrubs (area_shrubs.cpp); the last two are nothing but the flowers of evergreen azaleas
@@ -54,7 +54,7 @@ static Kind kKinds[] = {      // gbuffer.frag knows by the number of the row whi
     {"pink azalea", 106, 114, 126, 136, 800, 801, 900, 901, -2, -1, FRESH, OLIVE, OLIVE, OLIVE, {1, .74f, .92f}, 0, 1, .80f, 1},
 };
 // College Walk of today: Kwanzan. The dates are those of the photographs (pink on 16 April, green to orange on 19 November, bare on 4 December); bronze leaves beside the flowers
-static const bool kWalkSet = [] { if (walkCherries()) for (auto& k : kKinds) if (!strcmp(k.name, "walk cherry")) k = {"walk cherry", 96, 102, 112, 120, 102, 124, 314, 331, 322, 333, {.50f, .43f, .24f}, {.64f, .50f, .22f}, {.72f, .41f, .18f}, {.62f, .34f, .17f}, {.85f, .80f, .85f}, 0, 1, .86f, .8f, .74f}; return true; }();
+static const bool kWalkSet = [] { if (walkCherries()) for (auto& k : kKinds) if (!strcmp(k.name, "walk cherry")) k = {"walk cherry", 96, 102, 112, 120, 102, 124, 314, 331, 307, 334, {.50f, .43f, .24f}, {.64f, .50f, .22f}, {.59f, .40f, .25f}, {.51f, .36f, .23f}, {.85f, .80f, .85f}, 0, 1, .86f, .8f, .74f}; return true; }();
 constexpr int kKindCount = int(sizeof(kKinds) / sizeof(kKinds[0]));      static_assert(kKindCount * 5 <= 200, "uLeafT in season.glsl is too short");
 static int kindOf(const char* n) { for (int k = 0; k < kKindCount; k++) if (!strcmp(kKinds[k].name, n)) return k; return 0; }
 static const int JMAPLE = kindOf("japanese maple");      // the red ones before Avery: wine red late in December, hardly thinned, bare on 21 February
@@ -129,7 +129,7 @@ void Renderer::layLitter(float day) {
             const vec3 pet = petals ? K.flower == 0 ? vec3{.93f, .72f, .80f} : K.flower == 1 ? vec3{.96f, .86f, .89f} * vec3{1, K.petal.y, 1} : vec3{.95f, .94f, .92f} : vec3{}; const int form = petals ? 3 : K.sprout == 0 ? 1 : K.sprout == 2 ? 2 : 0;
             for (int j = j0; j <= j1; j++) for (int i = i0; i <= i1; i++) {
                 const float dx = x0 + (i + .5f) * s - cx, dy = y0 + (j + .5f) * s - cy, r = std::sqrt(dx * dx + dy * dy) / R, w = thick * (r < .75f ? 1.f : std::max(std::exp(-(r - .75f) * (r - .75f) * 3.2f), petals ? 0.f : .20f * std::exp(-(r - .75f) * 1.1f))); if (r > (petals ? 2.3f : 3.4f) || w < .003f) continue; const size_t q = size_t(j) * NX + i; D[q] += w;
-                if (g.f() * D[q] > w) continue; const float u = g.f(), v = g.f(); vec3 c = petals ? pet * g.range(.94f, 1.03f) : v < .22f ? K.early : mix(K.full, K.full2, u); if (!petals) c = mix(c, vec3{.52f, .38f, .24f}, clampf((age - 1 + 5 * (g.f() - .5f)) / 11, 0, .9f)); px[q * 4] = bitTo(c.x, form & 1); px[q * 4 + 1] = bitTo(c.y, form >> 1); px[q * 4 + 2] = bitTo(c.z, 0);
+                if (g.f() * D[q] > w) continue; const float u = g.f(), v = g.f(); vec3 c = petals ? pet * g.range(.94f, 1.03f) : v < .22f ? K.early : mix(K.full, K.full2, u); if (!petals) c = mix(c, vec3{.52f, .38f, .24f}, clampf((age - 1 + 6 * (g.f() - .5f)) / 8, 0, .9f)) * vec3{1, .90f, 1.06f} /* off the twig the green goes first: 3 November 2026, green to red .8 */; px[q * 4] = bitTo(c.x, form & 1); px[q * 4 + 1] = bitTo(c.y, form >> 1); px[q * 4 + 2] = bitTo(c.z, 0);
             }
         }
     }
@@ -143,7 +143,7 @@ void Renderer::layLitter(float day) {
     if (!D.empty()) for (auto& [name, tris] : W.ground) {
         const bool soft = name == "lawn" || name == "ivy" || name == "mulch" || name == "leafbed" || name == "litter" || name == "blackmulch"; if (!soft && name != "brick" && name != "hex" && name != "courtbrick" && name != "plazabrick" && name != "paver" && name != "hallbrick") continue; double carry = 0;
         for (auto& t : tris) {
-            carry += length(cross(t.b - t.a, t.c - t.a)) * .5f * (name == "lawn" ? 5.f : soft ? 3.f : .10f);
+            carry += length(cross(t.b - t.a, t.c - t.a)) * .5f * (name == "lawn" ? 5.f : soft ? 3.f : .45f);
             for (; carry >= 1; carry--) {
                 float u = g.f(), v = g.f(); if (u + v > 1) { u = 1 - u; v = 1 - v; } const vec3 p = t.a + (t.b - t.a) * u + (t.c - t.a) * v; const int i = int((p.x - x0) / s), j = int((p.y - y0) / s); if (i < 0 || j < 0 || i >= NX || j >= NY) continue; const size_t q = size_t(j) * NX + i; const float keep = g.f(); if (px[q * 4 + 3] < 255 * .8f * keep + 2) continue;
                 if ((px[q * 4] & 1) && (px[q * 4 + 1] & 1)) continue;      // petals lie flat

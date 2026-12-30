@@ -1,0 +1,9 @@
+// The share of the open sky that is left (gtao.frag, smoothed) is multiplied by this, so it takes nothing from the sun. That pass finds the shade of the whole figure, down to a half beside the sole; what it cannot find is the crack under the
+// rounded edge, a finger wide and nearly black, and that the edge of a white sole gets dark towards the ground: without them everybody seemed to float
+flat in vec4 vA, vB; flat in float vFar; in vec3 vE; layout(location = 0) out vec4 o; uniform sampler2D uDepth;
+void main() {
+    vec2 at = (floor(gl_FragCoord.xy * 2. + .25) - .5) * uRes.zw;      /* the point of the full picture that gtao.frag took for this one */ float z = textureLod(uDepth, at, 0.).r; o = vec4(1.); if (z >= 1.) return;
+    vec3 P = vE * (linZ(z) / linZ(gl_FragCoord.z)); vec2 a = vB.xy - vA.xy; float l = max(length(a), 1e-3), k = vA.w; a /= l; vec2 q = P.xy - vA.xy; q = vec2(dot(q, a), abs(dot(q, vec2(-a.y, a.x))));      // along the shoe and across
+    float e = l + .040 * k, t = clamp((q.x - .012 * k) / (e - .012 * k), 0., 1.), d = length(q - vec2(mix(.012 * k, e, t), 0.)) - mix(.030, .045, t) * k, line = mix(vA.z, vB.z, clamp(q.x / l, 0., 1.)), tilt = line - min(vA.z, vB.z), up = P.z - line, px = vFar * uRes.w * 2.4, fade = smoothstep(25., 18., vFar);
+    if (up > .008 + .001 * vFar - .6 * tilt) { if (d > .014 + px) return; o = vec4(1. - .68 * fade * smoothstep(.045, .0, up) * exp(-max(vB.w + tilt, 0.) * 25.)); return; }      // the shoe itself, where it is down: under a heel that lifts, what lies nearer to the sole than to the ground is the sole
+    float gap = max(-up, 0.), wide = .015 + .6 * gap, seen = max(wide, px), low = fade / (1. + gap * gap * 900.); o = vec4((1. - .80 * low * (wide / seen) * exp(-max(d, 0.) / seen)) * (1. - .30 * low * exp(-max(d, 0.) / .06))); }      // the ground: the crack, which is spread over a point of the picture where it is thinner than that, and a soft rim

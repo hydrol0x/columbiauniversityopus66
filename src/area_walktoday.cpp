@@ -14,6 +14,7 @@ void build(World& w) {
             const float x = first + s * STEP * k; for (float e : {-1.f, 1.f}) { const float px = x + e * (BAY / 2 + OUT) + g.range(-.12f, .12f), h = g.range(2.05f, 2.75f); if (std::fabs(px) > 48.6f) plant(w, "holly", px, y + g.range(-.1f, .1f), g.range(.56f, .64f), h, {uint8_t(138 + g.i(18)), uint8_t(150 + g.i(18)), uint8_t(142 + g.i(14))}); }
             if (k < 4) { const float a = x + s * (BAY / 2 + OUT + .85f), L = STEP - BAY - 2 * (OUT + .85f); hedgeRow({s > 0 ? a : a - L, y}, {1, 0}, L, .75f, .52f, 3); }
         } }
+    if (const float x = 59.4f, y = -99.7f; w.proto("hydrant") >= 0) w.put("hydrant", {x, y, w.groundZ(x, y) - .06f}, -PI / 2 - .35f, 0, 0, {46, 47, 51}, .92f, .3f);      // sunk a little and turned from the drive: photograph of 19 November 2026
 }
 Own reg({}, build, 2);
 }

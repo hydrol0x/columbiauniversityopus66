@@ -61,9 +61,14 @@ Turf turf(vec2 p, vec2 ew) {
         // the first weeks of term wear the South Lawns down to the soil in places (22 September); they are sown again in October and even green by its end (28 October to 9 November)
         if (use > 0.) { float s = step(abs(p.x), 57.) * step(-204., p.y) * step(p.y, -118.) * use, k = s * smoothstep(.44, .60, vnoise(p * .052 + 40.) * .62 + vnoise(p * .21 + 8.) * .26 + d * .12); k *= .22; t.dry = max(t.dry, .82 * k); t.bare = max(t.bare, .52 * k); t.vig *= 1. - .5 * k; t.straw = mix(t.straw, vec3(.150, .108, .064), k); }      // seldom: the owner's walk late in September finds them whole, with a bald palm of earth here and there
         float ripe = smoothstep(214., 246., DAY) * (1. - smoothstep(284., 306., DAY)); t.live = mix(t.live, vec3(mix(t.live.r, t.live.g * .68, .8), t.live.g * .97, t.live.b * .80) * .91, ripe); t.live *= mix(vec3(1.), vec3(1.44, 1.36, 1.22), smoothstep(150., 172., DAY) * (1. - smoothstep(214., 246., DAY)));      /* July: paler than ours was (121 160 100 behind the hedge before Hamilton, 2318) */ t.straw *= mix(1., .95, ripe);      // olive at the end of the summer (472, 1640), as bright beside the pale stone as in the walk of September (46, 1836, 1880)
-    } float o = beyond(p); if (o > 0.) wintered(t, p, ew, o); return t;      // fit: measured on 21 frames of the film
+    }
+    // The end of the year before the hard frost, after dated photographs of 2026. Under a grey sky beside white paving a lawn stands at .077 of it on 23 November, still green, and at .071 on 10 December, duller and a little brown, with thin yellowish places
+    // since the first days of the month, but no straw (ours stood at .12 to .16 and as pure as in May); in the sun of 17 November it is lighter than ours was. Not all at once: what is thin and trodden goes first.
+    if (uHour.w > .5 && DAY > 284.) { float own = vnoise(p * .19 + 83.) * .5 + vnoise(q * .9 + 37.) * .5, late = smoothstep(290., 318., DAY) * GRASSY, wane = smoothstep(320., 344., DAY + 20. * (own - .5) + 8. * w), l = dot(t.live, vec3(.2126, .7152, .0722));
+        t.live = mix(t.live, l * mix(vec3(.84, 1.12, .27), vec3(.93, 1.085, .40), wane) * .67, late * (1. - SUNNY)); t.live = mix(t.live, mix(t.live, l * vec3(.94, 1.08, .30), .5 * wane) * vec3(1.30, 1.32, 1.10), late * SUNNY); t.straw *= mix(1., .72, late * (1. - SUNNY)); t.dry = max(t.dry, .22 * late * wane * smoothstep(.45, .75, own)); }
+    float o = beyond(p); if (o > 0.) wintered(t, p, ew, o); return t;      // fit: measured on 21 frames of the film
 }
 // how much of the full stand of blades is drawn at a distance: in each patch the blades with a rank below this are, and they widen to make up for the others
 uniform float uFeet;      // near one's feet the factor is this many times smaller (grass.cpp)
 float lawnFar(float d) { return d * uGrass.x * mix(uFeet, 1., smoothstep(1.8, 5.5, d)); }
-float stand(float de) { return pow(max(de, 1.), -1.5) * smoothstep(uGrass.z, uGrass.z * .72, de); }
+float stand(float de) { return pow(max(de, 1.), -1.5) * smoothstep(uGrass.z, uGrass.z * .45, de); }

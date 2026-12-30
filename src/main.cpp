@@ -298,7 +298,7 @@ static void tick() {
 #ifdef __EMSCRIPTEN__
     campusTime(a, dt);
 #endif
-    a.r.paused = (panel::paused() || mapview::open()) && !online::on(); if (!a.r.paused) {
+    a.r.paused = (panel::paused() || mapview::open()) && !online::on(); if (a.r.paused) trafficRest(a.w); if (!a.r.paused) {
         update(a, dt); trafficStep(a.w, dt, a.me.s.flying ? a.cam.p : a.me.s.feet + vec3{0, 0, 1.6f}, !a.me.s.flying); a.body.day = a.r.dayShown; a.r.people.clear(); a.body.step(a.me.s, dt); if (a.body.seen(a.me.s)) { a.r.people.push_back(a.body.d); use::mine(a.r.people.back(), a.me.s, dt); } else if (!a.me.s.flying) { PersonDraw unseen = a.body.d; use::mine(unseen, a.me.s, dt); } gear::gGear.clear(); drone::show(); board::show(); pogo::show(); washer::show(); sled::show(); snowball::show(); chalk::show(); things::online(dt); online::frame(nowSeconds(), dt);      // people: the player first (person.h), then the others who play
         const Walker& s = a.me.s; gPeople.step(startMoment(a), a.cam.p, s.flying ? vec3{0, 0, -99} : s.feet, {s.vel.x, s.vel.y}, dt); platformDraw(a.shown, s.flying ? vec3{0, 0, -99} : s.feet, stationSky(a), gPeople.level(), false, a.r.people); scenes::draw(a.shown, s.flying ? vec3{0, 0, -99} : s.feet, startMoment(a), gPeople.level(), false, a.r.people); gPeople.under = train::below(a.shown.p); gPeople.draw(a.shown, a.r.people); dogsStep(startMoment(a), a.cam.p, s.flying ? vec3{0, 0, -99} : s.feet, a.w, a.r.people, dt);      // the others, and the dogs of some of them
         birdsStep(startMoment(a), a.cam.p, s.flying ? vec3{0, 0, -99} : s.feet, {s.vel.x, s.vel.y}, dt);
