@@ -21,7 +21,7 @@ void can(Kit& k, vec3 p, float lm, vec3 c = NEUTRALC, float r = .09f) { const in
 Frame blades(int nx, float bar = .05f) { Frame f; f.nx = nx; f.ny = 1; f.sash = FRAMEG; f.wide = 0; f.sill = false; f.reveal = WALLW; f.bar = bar; f.at = .12f; return f; }
 // ---- the lobby on 116th Street ---------------------------------------------------------------------------------------------------------------------------------------------
 void lobby(Kit& k, int me) {
-    k.in(me); k.lampsByDay = .8f; for (float x : {171.685f, 174.515f}) { k.entrance({x, -88.95f}, 0, 1.94f, Z1, Z1 + 2.52f, 2, 2.50f, .13f, -2, 1.94f, .62f); k.swings(-62); }
+    k.in(me); k.lampsByDay = .8f; for (float x : {171.685f, 174.515f}) { k.entrance({x, -88.95f}, 0, 1.94f, Z1, Z1 + 2.52f, 2, 2.50f, .13f, -2, 1.94f, .59f /* painted panes: they go while the true hall is seen */); k.swings(-62); }
     for (float x : {165.665f, 172.775f, 179.885f, 186.60f}) k.window({x, -89.66f}, 0, x > 186 ? 5.9f : 6.65f, 46.50f, 52.45f, blades(3), false, .55f);
     for (vec2 p : {vec2{163.6f, 0}, vec2{165.2f, 0}}) k.door({p.x, AY1}, 0, 1.0f, Z1, 2.15f, oakDoor(false, 1, OAKT)); k.door({AX0, -86.4f}, PI / 2, 1.0f, Z1, 2.15f, oakDoor(false, 1, OAKT));
     WallLook lo = plainWall(LIME.args(92, 18), .12f, look::GRANITE.tint({70, 68, 66})), up = plainWall(WALLW, 0); k.walls(rect(AX0, AY0, AX1, AY1), Z1, LEDGE, lo); k.walls(rect(AX0, AYU, AX1, AY1), LEDGE, CA, up); k.slab({AX0, AYU, LEDGE - .06f}, {AX1, AY0 + .02f, LEDGE}, look::GRANITE.tint({96, 94, 92}), 1 | 2 | 8);

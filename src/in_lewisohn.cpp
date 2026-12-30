@@ -35,7 +35,7 @@ void vitrine(Kit& k, vec3 p, float yaw, float w, int seed) {      // a table wit
 }
 // ================ hall and stair
 void hall(Kit& k, int me) {
-    k.in(me); k.entrance({-99.23f, YC}, PI / 2, 1.91f, Z0, 49.28f, 2, 2.275f, .17f, -2, 1.80f, .6f); { Frame f = win(); k.window({-117.35f, YC}, -PI / 2, 2.64f, 47.22f, 49.38f, f); k.window({-117.35f, YC}, -PI / 2, 2.64f, 50.91f, 52.44f, f); f.casing = TRIMC; f.ny = 2; f.fan = 2; k.window({-117.35f, YC}, -PI / 2, 2.64f, 55.37f, 61.98f, f, true); f.fan = 0; k.window({-100.25f, YC}, PI / 2, 1.86f, 53.50f, 56.75f, f); }
+    k.in(me); k.entrance({-99.23f, YC}, PI / 2, 1.91f, Z0, 49.28f, 2, 2.275f, .17f, -2, 1.80f, .59f /* painted panes: they go while the true hall is seen */); { Frame f = win(); k.window({-117.35f, YC}, -PI / 2, 2.64f, 47.22f, 49.38f, f); k.window({-117.35f, YC}, -PI / 2, 2.64f, 50.91f, 52.44f, f); f.casing = TRIMC; f.ny = 2; f.fan = 2; k.window({-117.35f, YC}, -PI / 2, 2.64f, 55.37f, 61.98f, f, true); f.fan = 0; k.window({-100.25f, YC}, PI / 2, 1.86f, 53.50f, 56.75f, f); }
     WallLook w; w.field = WALLC; w.dado = 1.30f; w.panel = 0; w.dadoLook = MARB.args(0, 10); w.base = .22f; w.torus = true; w.baseLook = GREYM; w.crown = .46f; w.crownKind = 2; w.crownLook = TRIMC; DoorLook d; d.leaf = OAKD; d.casing = OAKD; d.light = true; d.transom = .5f; d.wide = .14f; const float y0 = YC - HW, y1 = YC + HW, v0 = YC - VW, v1 = YC + VW;
     for (float s : {-1.f, 1.f}) k.door({-105.9f - .55f, YC + s * HW}, s > 0 ? 0 : PI, .95f, F3, 2.2f, d);
     // the lower part before the steps, narrower than the hall; the hall, open to the stair
