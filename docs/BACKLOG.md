@@ -22,6 +22,7 @@ Things to be worked on, most visible first within each part. "Film 900" is the s
 15. The eye adapting from deep shade to sun as in the film, a little slower, without pumping.
 16. Aeroplanes with thin trails high up, now and then a helicopter over the river.
 17. Steam from street covers on cold mornings.
+- **The glare round bright things (bloom) was too strong everywhere** (the owner, 30 December). DONE: a good third of what it was, by day and at night.
 - Light thrown back live from the patch of sun as it lies at the moment. The sun's bounce is stored for 21 places of the sun and blended: right at a stored place, but where a patch comes and goes within minutes it shows the mean (pillars under the bridge over Amsterdam Avenue, 18 October 14:30: traced .008, ours .107; numbers in [WALK.md](flags/WALK.md)). More stored places do not cure it. Engine work of days, with a cost in every picture.
 
 ## Glass
