@@ -21,7 +21,7 @@ bool readPad(Pad& p) {
 #include <map>
 #include <mutex>
 #include <thread>
-static Held gSeen; static int gSeenNo = 0;      // of the thread that reads them
+static Held& gSeen = *new Held; /* never taken down, like the thread itself */ static int gSeenNo = 0;      // of the thread that reads them
 
 static bool sdlPads(GLFWgamepadstate& o) {      // buttons go by the letter that is printed on them: Nintendo's A sits where others have B
     static bool there = false, tried = false; static auto& open = *new std::map<SDL_JoystickID, SDL_Gamepad*>; /* never taken down: the thread goes on until the program is gone */ static double last = -9;
