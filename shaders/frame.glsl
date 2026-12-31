@@ -82,6 +82,9 @@ vec3 hash33(vec3 p) { p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yx
 float ign(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }
 #ifdef STEADY
 #define ign(p) .5
+#define dots(p) .5
+#else
+#define dots(p) hash12(p)      // a number of chance for a place on the screen
 #endif
 // hash12 of the four corners at once: they share their sums, which is half the arithmetic
 #ifdef NO_NOISE

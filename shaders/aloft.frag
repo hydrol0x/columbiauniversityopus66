@@ -6,7 +6,7 @@ void insect() {      // light.frag: 103 loose hair, light reaches round it; 104 
     if (vForm > 7.) {
         if (vE.z > 3.5) { bool up = dot(N, V) > 0.; if (!up) N = -N; vec2 t = vec2(vE.x * .992 + .004, vE.y * .992 + .004); vec4 c = textureGrad(uWings, vec2((t.x + vForm - 8.) / 5., (t.y + (up ? 0. : 1.)) * .5), dFdx(t) * vec2(.2, .5), dFdy(t) * vec2(.2, .5)); if (c.a < .5) discard; a = c.rgb * (vForm < 8.5 ? .47 : .60); who = 104.; }
         else a = vForm < 8.5 ? vec3(.16, .16, .15) : vForm > 9.5 && vForm < 10.5 ? mix(vec3(.02), vec3(.55, .42, .08), smoothstep(.3, .8, abs(N.y))) : vForm > 10.5 ? vec3(.055, .035, .022) : vec3(.012);
-    } else if (vE.z > 3.5) { vec2 e = vE.xy * 2. - 1.; bool fly = vC.x > .5; if (dot(e, e) > 1. || hash12(gl_FragCoord.xy + 37. * FRAME) > (fly ? .20 : .38)) discard; if (!gl_FrontFacing) N = -N; a = fly ? vec3(.34) : vec3(.20, .17, .13); rough = .35; }
+    } else if (vE.z > 3.5) { vec2 e = vE.xy * 2. - 1.; bool fly = vC.x > .5; if (dot(e, e) > 1. || dots(gl_FragCoord.xy + 37. * FRAME) > (fly ? .20 : .38)) discard; if (!gl_FrontFacing) N = -N; a = fly ? vec3(.34) : vec3(.20, .17, .13); rough = .35; }
     else {
         float x = vE.x, fur = hash12(floor(vP.xy * 4000.) + floor(vP.z * 4000.)), soft = .06 * (fur - .5); vec3 black = vec3(.010, .009, .008), gold = vec3(.60, .40, .075); bool head = vE.z < 1.5, breast = vE.z < 2.5;
         if (vForm < 4.5) a = head ? black * 1.6 : breast ? mix(gold, black, smoothstep(.10, .03, length(vec2(x - .36, N.y * .2))) * step(.5, N.z)) : mix(black, gold * .95, smoothstep(-.16, -.10, x + soft));      // Bombus impatiens: yellow breast and first ring of the abdomen, all else black
