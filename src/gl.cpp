@@ -46,12 +46,21 @@ static void counts() {
     glCompressedTexImage3D = [](GLenum t, GLint l, GLenum f, GLsizei w, GLsizei h, GLsizei d, GLint b, GLsizei n, const void* p) { packed0(t, l, f, w, h, d, b, n, p); form(t, l, GLint(f), w, h, d); taken(t, l, double(n)); };
     glGenerateMipmap = [](GLenum t) { mips0(t); const GLuint i = pic(t); hold(gTex, gTexs, i, gTex[i] / 3, true); };
 }
+#ifdef _WIN32
+#define GLCALL __stdcall
+#else
+#define GLCALL
+#endif
+void (*gDriverBeside)(unsigned) = nullptr; /* KHR_ or ARB_parallel_shader_compile (render.cpp) */ static void (GLCALL *gThreads)(GLuint) = nullptr;
+static void driverBeside(void* (*get)(const char*)) {
+    auto name = (const GLubyte* (GLCALL *)(GLenum, GLuint))get("glGetStringi"); GLint n = 0; if (!name || !glGetIntegerv) return; glGetIntegerv(GL_NUM_EXTENSIONS, &n); for (GLint k = 0; k < n && k < 4000; k++) if (const char* e = (const char*)name(GL_EXTENSIONS, GLuint(k))) for (const char* w : {"KHR", "ARB"}) if (std::string("GL_") + w + "_parallel_shader_compile" == e) if (void* f = get((std::string("glMaxShaderCompilerThreads") + w).c_str())) { gThreads = (void (GLCALL *)(GLuint))f; gDriverBeside = [](unsigned t) { gThreads(t); }; return; }
+}
 bool glLoad(void* (*get)(const char*)) {
     bool ok = true;
 #define X(U, N) gl##N = (PFNGL##U##PROC)get("gl" #N); if (!gl##N) { fprintf(stderr, "missing gl" #N "\n"); ok = false; }
     GL_FUNCS(X)
 #undef X
-    if (ok && getenv("CARD") && !gCounts) counts();
+    if (ok) driverBeside(get); if (ok && getenv("CARD") && !gCounts) counts();
     return ok;
 }
 #endif
