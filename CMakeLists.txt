@@ -54,7 +54,7 @@ else()
     set(BUILD_CONFORMANCE_TESTS OFF CACHE BOOL "" FORCE)
     FetchContent_Declare(openxr URL https://github.com/KhronosGroup/OpenXR-SDK/archive/refs/tags/release-1.1.43.tar.gz)
     FetchContent_MakeAvailable(openxr)
-    target_link_libraries(morningside PRIVATE OpenXR::openxr_loader OpenXR::headers)
+    target_link_libraries(morningside PRIVATE OpenXR::openxr_loader OpenXR::headers opengl32 gdi32)
     # Gamepads through SDL: it speaks with Joy-Cons over Bluetooth, joins the two halves and knows what is printed on their buttons. Nothing else of it is built.
     set(SDL_SHARED OFF CACHE BOOL "" FORCE)
     set(SDL_STATIC ON CACHE BOOL "" FORCE)
