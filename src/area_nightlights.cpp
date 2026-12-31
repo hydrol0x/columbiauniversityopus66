@@ -4,16 +4,16 @@
 // No lamp is seen from the north: it must sit low and look away from there. Its shape, and the row east of 3.1, are guesses.
 #include "campus.h"
 namespace {
-const vec3 COOL{1.f, .90f, .78f};
+const vec3 COOL{.95f, 1.f, 1.12f};
 }  // namespace
 void plazaNightLights(World& w) {      // called by area_fountain.cpp: a registration of its own would change the order in which equal areas are built (std::sort in campus.cpp), and with it every random draw after
 
     // the lamps at the foot of the pedestal (their housings: area_fountain.cpp, line "lamps at the foot"): on 5 December, 18:00, pedestal and bowl stand white and evenly lit, no water falling. Strength: twice what lies on Dodge's front in the same photograph
     for (vec2 at : {vec2{-23.55f, -71.f}, vec2{22.60f, -71.f}}) {
         float z = 0; for (int k = 0; k < 16; k++) z += w.groundZ(at.x + 3 * std::cos(k * PI / 8), at.y + 3 * std::sin(k * PI / 8)) / 16;
-        for (int k = 0; k < 4; k++) { const float a = -.70f + k * PI / 2; w.lights.push_back({{at.x + .95f * std::cos(a), at.y + .95f * std::sin(a), z + .27f}, 5.f, {1.f, .90f, .76f}, 140, 0, 3}); }
+        for (int k = 0; k < 4; k++) { const float a = -.70f + k * PI / 2; w.lights.push_back({{at.x + .95f * std::cos(a), at.y + .95f * std::sin(a), z + .27f}, 5.f, {.90f, 1.f, 1.22f}, 180, 0, 3}); }
     }
-    for (float x : {-21.3f, -19.f, -16.7f, -14.6f, -12.9f, -10.6f, -8.f, -5.6f, -2.4f, 3.1f, /* guessed */ 5.6f, 8.f, 10.4f, 12.8f, 15.2f, 17.6f}) w.lights.push_back({{x, -84.05f, w.groundZ(x, -84.05f) + .20f}, 2.6f, COOL, 50 + 45 * std::fabs(std::sin(x * 7)), 0, 4});
+    for (float x : {-21.3f, -19.f, -16.7f, -14.6f, -12.9f, -10.6f, -8.f, -5.6f, -2.4f, 3.1f, /* guessed */ 5.6f, 8.f, 10.4f, 12.8f, 15.2f, 17.6f}) w.lights.push_back({{x, -84.05f, w.groundZ(x, -84.05f) + .20f}, 2.6f, COOL, 150 + 135 * std::fabs(std::sin(x * 7)), 0, 4});
     // the two great lanterns beside Butler's door burn white (photograph of 9 September, 21:03); their panes: gbuffer.frag. Kind 5: as 1, but not in the fixed evening
     if (const int p = w.proto("butler_lantern"); p >= 0) for (auto& q : w.inst[size_t(p)]) { const float c = std::cos(q.yaw), s = std::sin(q.yaw); w.lights.push_back({{q.p.x + .98f * s, q.p.y - .98f * c, q.p.z + 2.23f}, 11.f, {1.f, .92f, .80f}, 1100, 0, 5}); }
     // Guesses: Low's two wall globes behind the columns, the eagle lamps at Butler's east door and the second bronze post before Philosophy. No picture taken after dark shows them, burning or not; a lamp at a door in use is taken to burn. They carry the 10 of a dead lamp, which holds in the fixed evening; by the free clock gbuffer.frag lets them burn
