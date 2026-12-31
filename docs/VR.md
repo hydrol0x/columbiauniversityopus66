@@ -23,7 +23,7 @@ The same list stands in the menu, page VR, with the names printed on the control
 
 A headset that nobody wears goes to sleep while the campus loads. The window then says so, and the walk begins when somebody puts it on; or cover the sensor between its lenses.
 
-If something goes wrong: `vr-log.txt` in the folder says which card and which VR software were found, how large the pictures are, how much memory was in use and free at every step of the loading, and every ten seconds how many pictures were drawn. Every half minute it also tells how long the graphics card worked on each step.
+If something goes wrong: `vr-log.txt` in the folder says which card and which VR software were found, how large the pictures are, how much memory was in use and free at every step of the loading, and every ten seconds how many pictures were drawn. Every half minute it also tells how long the graphics card worked on each step. `vr-errors.txt` beside it holds what the renderer complains of: programs that the card refuses, no room on the card.
 
 ## How it works
 - `src/vr.*`: the headset (OpenXR, through the window's own OpenGL), centring, turning, the sheet with menu, map and words 1.7 m ahead. A made-up headset takes its place with `VRFAKE=folder`: its head goes through a script (ahead, to the right, behind, down, tilted, leaning, menu) and what both eyes saw is written into the folder; `VRFRAMES` pictures for each step. So it can be tried where there is no headset.

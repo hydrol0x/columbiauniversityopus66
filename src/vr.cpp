@@ -197,7 +197,7 @@ void memory(const char* what) {
     long all = 0, free = 0, may = 0; winfile::memory(all, free, may); n += snprintf(b + n, sizeof b - size_t(n), "; this PC: %ld MB, %ld free, %ld may still be asked for", all, free, may);
 #endif
     if (getenv("CARD")) { double B = 0, T = 0; cardHeld(B, T); if (atoi(getenv("CARD")) > 1) cardList(); snprintf(b + n, sizeof b - size_t(n), "; on the card %.0f MB of corners, %.0f MB of pictures", B, T); }
-    if (gSet && !getenv("VRFAKE")) { GLint total = 0, left = 0; while (glGetError()) {} glGetIntegerv(0x9048, &total); glGetIntegerv(0x9049, &left); /* NVIDIA's own numbers, in kilobytes */ if (!glGetError() && total > 0) snprintf(b + n, sizeof b - size_t(n), "; graphics card: %d MB, %d free", total >> 10, left >> 10); }
+    if (gSet && !getenv("VRFAKE")) { GLint total = 0, left = 0; static bool full = false; if (!glWell(what) && !full) full = true, say("THE GRAPHICS CARD HAS NO MEMORY LEFT: from here on things may be missing or black"); glGetIntegerv(0x9048, &total); glGetIntegerv(0x9049, &left); /* NVIDIA's own numbers, in kilobytes */ if (!glGetError() && total > 0) snprintf(b + n, sizeof b - size_t(n), "; graphics card: %d MB, %d free", total >> 10, left >> 10); }
     say("%3.0f s  %s: %ld MB (most %ld)%s", nowSeconds() - load::began(), what, now, most, b);
 }
 // How long the card works on each pass, both eyes together: eight pictures in a row every half minute, asked for some pictures later so that nobody waits. In the log it tells what to make lighter on a card that cannot be tried here
@@ -217,7 +217,7 @@ struct Clocks {
         if (left > 0) { taken++; if (--left == 0) rest = 6, gPassTold = nullptr; return; }
         if (rest > 0) { if (--rest) return; std::vector<std::pair<std::string, double>> t; double all = 0; for (size_t k = 0; k < used; k++) { GLuint64 ns = 0; glGetQueryObjectui64v(q[k].id, GL_QUERY_RESULT, &ns); const double ms = double(ns) * 1e-6 / std::max(1, taken); size_t j = 0; while (j < t.size() && t[j].first != q[k].name) j++; if (j == t.size()) t.push_back({q[k].name, 0}); t[j].second += ms; all += ms; } std::string l; for (auto& e : t) if (e.second >= .05) { char b[60]; snprintf(b, sizeof b, " %s %.1f", e.first.c_str(), e.second); l += b; } say("The card needs %.1f ms for both eyes:%s", all, l.c_str()); used = 0; taken = 0; next = now + 27; fits(all); return; }
         if (next <= 0) next = now + 8;      // not while programs and textures are still coming
-        if (now > next && !getenv("PASSTIME")) { GLint bits = 0; glGetQueryiv(GL_TIME_ELAPSED, GL_QUERY_COUNTER_BITS, &bits); while (glGetError()) {} if (!bits) { can = false; return; } left = 8; gPassTold = clockTold; }
+        if (now > next && !getenv("PASSTIME")) { glWell("walking"); GLint bits = 0; glGetQueryiv(GL_TIME_ELAPSED, GL_QUERY_COUNTER_BITS, &bits); while (glGetError()) {} if (!bits) { can = false; return; } left = 8; gPassTold = clockTold; }
     }
 } gClocks;
 void clockTold(const char* name) { gClocks.told(name); }
@@ -227,7 +227,8 @@ void edges(Renderer& r) {
 }
 bool ready(std::string& why) {
     std::set_new_handler([] { std::set_new_handler(nullptr); say("Out of memory while: %s", load::words()); memory("Then"); }); gMarkTold = memory;
-    say("Morningside %s", VERSION); watch(); if (getenv("VRFAKE")) return true;
+    say("Morningside %s", VERSION); if (!getenv("VRFAKE")) if (FILE* f = fopen("vr-errors.txt", "w")) { fclose(f); if (freopen("vr-errors.txt", "w", stderr)) setvbuf(stderr, nullptr, _IONBF, 0), say("What the renderer complains of is in vr-errors.txt"); }      // the window of the console closes with the program
+    watch(); if (getenv("VRFAKE")) return true;
 #ifdef WITH_OPENXR
     uint32_t n = 0; xrEnumerateInstanceExtensionProperties(nullptr, 0, &n, nullptr); std::vector<XrExtensionProperties> x(n, made<XrExtensionProperties>(XR_TYPE_EXTENSION_PROPERTIES)); if (XR_FAILED(xrEnumerateInstanceExtensionProperties(nullptr, n, &n, x.data()))) { why = "No VR software was found.\nInstall Meta Quest Link, open its Settings, General, and press \"Set Meta Quest Link as active\" beside OpenXR Runtime."; return false; }
     if (std::none_of(x.begin(), x.end(), [](const XrExtensionProperties& p) { return !strcmp(p.extensionName, XR_KHR_OPENGL_ENABLE_EXTENSION_NAME); })) { why = "The VR software on this PC does not work with OpenGL."; return false; }
