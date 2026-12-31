@@ -5,7 +5,7 @@ on:
     branches: [claude/vr]
     paths: ['.github/workflows/vr-look.yml']
 permissions: { contents: read, actions: read }
-concurrency: { group: vr-look, cancel-in-progress: true }
+concurrency: { group: vr-look-three, cancel-in-progress: true }
 env: { CAMPUS_OF: '53043824821' }
 jobs:
   look:
