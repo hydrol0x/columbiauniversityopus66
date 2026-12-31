@@ -2,6 +2,7 @@
 // buffers and programs with the window, compiles the others beside it. Drivers finish a program only when it first draws, so each draws one triangle there that no pixel can pass, into a small picture of the same formats. Each is
 // put to use when it is ready, a few frames apart. The programs that every picture needs are made the same way while the world is being built (warmFirst); meanwhile this thread draws only the picture of the start, and sends nothing before warmWait(). Both ways draw the same picture. At later starts the programs come from the driver's cache or ours (progFile in render.cpp), and all this is over in a moment.
 #include "load.h"
+#include "distant.h"
 #include <algorithm>
 #include <array>
 #include "matclass.h"
@@ -45,7 +46,8 @@ static bool gReady = false; bool progsAhead(); void progsAsk(bool on);      // r
 void warmReady(Renderer& r) { if (!progsAhead()) return; gReady = true; r.warmFirst(); gReady = false; }
 void Renderer::warmFirst() {
     if (gReady) {      // first what every picture draws with, then the still world, then who and what one meets later
-        progsAsk(true); for (int k = 0, n = programs(-1); k < n; k++) programs(k); for (auto& m : MORE) build(m[0], m[1], m[2]); for (int id : stillWanted()) compileStill(id / NBAND, id % NBAND); for (const char* d : {"", "#define SHADOW\n"}) build("person.vert", "person.frag", faceWindow() + d); insidePrograms(*this); progsAsk(false); return; }
+        progsAsk(true); for (int k = 0, n = programs(-1); k < n; k++) programs(k); for (auto& m : MORE) build(m[0], m[1], m[2]); for (int id : stillWanted()) compileStill(id / NBAND, id % NBAND); Distant::programs(*this); for (const char* d : {"", "#define SHADOW\n"}) build("person.vert", "person.frag", faceWindow() + d);
+        for (const char* d : {"", "#define SHADOW\n", "#define SHADOW\n#define HAIR\n"}) build("face.vert", "face.frag", d); build("hairs.vert", "hairs.frag", "#define CARDS\n"); build("gbuffer.vert", "carglass.frag", "#define INST\n#define CARPANE\n#define KIND 3\n"); insidePrograms(*this); progsAsk(false); return; }
     programs(true); programsOn = true; list = &job->ask; pStill[NCLASS - 1][0] = compileStill(NCLASS - 1, 0); programs(false);
     for (auto& m : MORE) build(m[0], m[1], m[2]); for (const char* d : {"", "#define SHADOW\n"}) build("person.vert", "person.frag", faceWindow() + d); insidePrograms(*this); list = nullptr; glFinish(); load::busyBeside(true); job->busy = int(job->win.size()); const double t0 = nowSeconds();
     for (GLFWwindow* w : job->win) job->first.emplace_back([this, w, t0] {
