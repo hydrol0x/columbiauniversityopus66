@@ -22,6 +22,13 @@
 #include <atomic>
 #include <cstring>
 #include <memory>
+#include <chrono>
+#include <condition_variable>
+#include <deque>
+#include <mutex>
+#include <thread>
+#include "load.h"
+#include "warm.h"
 // ---- packing ---------------------------------------------------------------------------------------------------------------------------------------
 void Ark::raw(void* p, size_t n) {
     if (!n) return; if (out) { d.insert(d.end(), (uint8_t*)p, (uint8_t*)p + n); return; } if (at + n > d.size()) { good = false; memset(p, 0, n); return; } memcpy(p, &d[at], n); at += n;
@@ -243,11 +250,30 @@ int Cook::rest(int k, std::string* needs, const char** words) {
     return n;
 }
 // ---- on disk -----------------------------------------------------------------------------------------------------------------------------------------
+#ifndef __EMSCRIPTEN__
+// The blocks in the order in which they are wanted, each read in one piece by a thread of its own, some way ahead of who unpacks them: 48 MB at most, for a laptop with 8 GB has no more to spare
+struct Blocks {
+    std::vector<std::string> file; std::mutex m; std::condition_variable cv; std::deque<std::pair<bool, std::vector<uint8_t>>> have; size_t held = 0; bool quit = false; std::thread th;
+    void begin() { th = std::thread([this] { for (auto& f : file) { std::vector<uint8_t> d; const bool good = readFile(f, d); std::unique_lock<std::mutex> l(m); cv.wait(l, [&] { return quit || held < (size_t(48) << 20); }); if (quit) return; held += d.size(); have.emplace_back(good, std::move(d)); cv.notify_all(); } }); }
+    bool next(std::vector<uint8_t>& d) { std::unique_lock<std::mutex> l(m); while (have.empty()) { cv.wait_for(l, std::chrono::milliseconds(10)); if (have.empty()) { l.unlock(); load::pump(); l.lock(); } } const bool good = have.front().first; d = std::move(have.front().second); have.pop_front(); held -= d.size(); cv.notify_all(); return good; }
+    ~Blocks() { { std::lock_guard<std::mutex> l(m); quit = true; } cv.notify_all(); if (th.joinable()) th.join(); } };
+bool cookRead(World& w, Player& me, Renderer& r, const std::string& dir, bool toCook) { cookedDir() = dir + "/";
+    Cook c{w, me, r}; if (toCook) r.split = false; c.near(dir + "/"); const bool gate = getenv("COOKGATE") != nullptr; /* to try: only what a browser has when one enters, in half the memory */ load::Stage stage; bool good = true;
+    {   load::Step now("Reading the campus"); load::pump(); auto take = [&](int k, Ark& a, bool there) { const std::string f = dir + "/" + c.name(k) + ".blk"; if (!there) fprintf(stderr, "%s is missing\n", f.c_str()); else { a.at = 0; c.block(a, k); if (!a.good) fprintf(stderr, "%s is damaged\n", f.c_str()); } good = there && a.good; };
+        { Ark a; a.out = false; const bool there = readFile(dir + "/" + c.name(0) + ".blk", a.d); take(0, a, there); } if (!good) return false; stage.end("The campus, first block"); if (!toCook) { warmReady(r); stage.end("Programs asked for"); }      // the first block knows how many there are
+        std::vector<int> want; for (int k = 1; k < c.blocks(); k++) if (!((gate && c.late(k)) || (toCook && c.thing(k)))) want.push_back(k);
+        Blocks b; for (int k : want) b.file.push_back(dir + "/" + c.name(k) + ".blk"); b.begin(); for (size_t q = 0; q < want.size() && good; q++) { char s[60]; snprintf(s, sizeof s, "part %zu of %zu", q + 1, want.size()); load::tell(s, .02f + .13f * float(q) / float(want.size())); load::pump(); Ark a; a.out = false; const bool there = b.next(a.d); take(want[q], a, there); } if (!good) return false; load::tell("", .15f); }
+    me.start(w); stage.end("The campus, all blocks"); if (toCook) { c.arrays(); return glWell("reading the cooked world"); }      // only to cook from: nothing will be drawn, and the meshes of the things stay in their files until each is wanted
+    std::unique_ptr<load::Step> now; std::string was; const int n = c.rest(-1), mats = r.materials(-1); std::vector<int> turn{0}; for (int k = n - mats; k < n; k++) turn.push_back(k); for (int k = 1; k < n - mats; k++) turn.push_back(k);      // textures before what needs a program: by then the driver has made some of those
+    for (int q = 0; q < n; q++) { const int k = turn[size_t(q)]; std::string needs; const char* what = nullptr; c.rest(k, &needs, &what); if (what && was != what) { now.reset(); if (!was.empty()) stage.end(was); now.reset(new load::Step(what)); was = what; } load::tell("", .15f + .45f * float(q) / float(n)); load::pump(); c.rest(k); } now.reset(); stage.end(was); return glWell("reading the cooked world");
+}
+#else
 bool cookRead(World& w, Player& me, Renderer& r, const std::string& dir, bool toCook) { cookedDir() = dir + "/";
     Cook c{w, me, r}; if (toCook) r.split = false; c.near(dir + "/"); const bool gate = getenv("COOKGATE") != nullptr; /* to try: only what a browser has when one enters, in half the memory */ for (int k = 0; k < c.blocks(); k++) { if ((gate && k > 0 && c.late(k)) || (toCook && c.thing(k))) continue; Ark a; a.out = false; if (!readFile(dir + "/" + c.name(k) + ".blk", a.d)) { fprintf(stderr, "%s/%s.blk is missing\n", dir.c_str(), c.name(k).c_str()); return false; } c.block(a, k); if (!a.good) { fprintf(stderr, "%s/%s.blk is damaged\n", dir.c_str(), c.name(k).c_str()); return false; } }
     me.start(w); if (toCook) { c.arrays(); return glWell("reading the cooked world"); }      // only to cook from: nothing will be drawn, and the meshes of the things stay in their files until each is wanted
     for (int k = 0, n = c.rest(-1); k < n; k++) c.rest(k); return glWell("reading the cooked world");
 }
+#endif
 #ifndef __EMSCRIPTEN__
 #include <filesystem>
 // A piece goes to its file at once: all of them together are more than most computers have room for
