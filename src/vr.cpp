@@ -4,10 +4,12 @@
 #include "meter.h"
 #include "panel.h"
 #include "quality.h"
+#include "rim.h"
 #include "stb_image_write.h"
 #ifdef _WIN32
 #include "winfile.h"
 #endif
+#include <filesystem>
 #include <algorithm>
 #include <cmath>
 #include <cstdarg>
@@ -46,7 +48,7 @@ extern "C" { __declspec(dllexport) unsigned long NvOptimusEnablement = 1; __decl
 #endif
 #endif
 namespace vr {
-const char* const VERSION = "VR 0.8";
+const char* const VERSION = "VR 0.9";
 namespace {
 struct Pose { vec3 p{0, 0, 0}; float x = 0, y = 0, z = 0, w = 1; };      // as the headset tells it: x right, y up, z back; metres
 struct Fov { float l, r, u, d; };      // tangents
@@ -56,7 +58,7 @@ struct Headset {      // what the rest needs of one, real or made up
     virtual void end(bool drawn, bool sheet, const Pose& at, float wide, float high) = 0; virtual void touch(GLFWgamepadstate&) {} virtual bool focused() = 0; virtual bool moved() { return false; /* the player has centred the view in the headset's own menu */ } virtual void hidden(int, std::vector<vec2>&) {}      // triangles that no lens shows, in tangents
     bool over = false, anew = true /* what is hidden is asked for (again) */; int W = 0, H = 0 /* the largest picture of an eye */; double hz = 72;
 };
-std::unique_ptr<Headset> gSet; GLFWwindow* gWin = nullptr; int gSize = 0 /* 0: by itself, else a row of WIDE */, gStep = 0, gTurn = 0; const int WIDE[6] = {1216, 960, 1216, 1440, 1664, 1832}; Renderer* gDraws = nullptr;
+std::unique_ptr<Headset> gSet; GLFWwindow* gWin = nullptr; int gSize = 0 /* 0: by itself, else a row of WIDE */, gStep = 0, gTurn = 0, gFine = 1 /* Quality: Low, Medium, High */; const int WIDE[6] = {1216, 960, 1216, 1440, 1664, 1832}; Renderer* gDraws = nullptr;
 // By itself: too many pictures late for some seconds, and it goes one row down. It never goes up again alone: a picture that changes to and fro is worse than one a little less sharp.
 struct Step { int wide, ease; }; const Step LADDER[6] = {{1216, 0}, {1216, 1}, {1088, 2}, {960, 2}, {960, 3}, {832, 3}}; const int SW = 1600, SH = 1100;
 float gBody = 0 /* where the walker's body faces: the world turns round this */, gGiven = 0, gHeadYaw = 0, gMid = 0 /* heading of the head that counts as ahead */; vec3 gMidAt{0, 0, 0}; bool gCentred = false, gAsk = false, gLoads = false; double gFar = 0; Pose gHead, gEye[2], gSheetAt; Fov gFov[2]; bool gSeen = false, gShown = false, gLook = false; float gMs = 0; FILE* gLog = nullptr;
@@ -65,6 +67,7 @@ void takeCentre() { gMid = heading(gHead); gMidAt = gHead.p; gCentred = true; gA
 // from the room of the headset into the world: ahead of the centred head is where the body faces
 vec3 toWorld(vec3 v) { const float a = -gMid, c = std::cos(a), s = std::sin(a); const vec3 q{c * v.x + s * v.z, v.y, -s * v.x + c * v.z}; const vec3 fw{std::cos(gBody), std::sin(gBody), 0}, rt{std::sin(gBody), -std::cos(gBody), 0}; return rt * q.x + vec3{0, 0, 1} * q.y - fw * q.z; }
 GLuint picture(int w, int h, GLuint& fbo) { GLuint t = 0; glGenTextures(1, &t); glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, t); glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR); glGenFramebuffers(1, &fbo); glBindFramebuffer(GL_FRAMEBUFFER, fbo); glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, t, 0); return t; }
+void settle(Renderer& r) { const int slow = gSize ? 0 : LADDER[gStep].ease; ease(r, gFine == 0 ? 3 : gFine == 2 && slow == 0 ? -3 : slow); }
 void sizeIn(int W, int H, int& w, int& h) { w = std::min(gSize ? WIDE[gSize] : LADDER[gStep].wide, W); h = int(double(H) * w / W) / 2 * 2; }
 // ---- the made-up one: put on crooked, a third of a metre aside of where it was at first
 struct Fake : Headset {
@@ -82,7 +85,7 @@ struct Fake : Headset {
     static void keep(const std::string& to, GLuint f, int w, int h, int parts) { std::vector<uint8_t> t(size_t(w) * h * parts); glBindFramebuffer(GL_READ_FRAMEBUFFER, f); glReadBuffer(GL_COLOR_ATTACHMENT0); glPixelStorei(GL_PACK_ALIGNMENT, 1); glReadPixels(0, 0, w, h, parts == 4 ? GL_RGBA : GL_RGB, GL_UNSIGNED_BYTE, t.data()); stbi_flip_vertically_on_write(1); if (parts == 4) stbi_write_png(to.c_str(), w, h, 4, t.data(), w * 4); else stbi_write_jpg(to.c_str(), w, h, 3, t.data(), 90); stbi_flip_vertically_on_write(0); }
     void end(bool drawn, bool sheet, const Pose& at, float wide, float) override {
         if (gLoads) { static int k = 0; if (k++ % 40 == 3 && sheet) keep(dir + "/loading" + std::to_string(k / 40) + "_sheet.png", f[2], SW, SH, 4); return; }
-        if (n % every == every - 2 && act(n / every).name == std::string("leaning")) panel::pause(true, "VR"); if (n % every != every - 1) return; int w, h; eyeSize(w, h); const std::string s = dir + "/" + act(n / every).name; if (drawn) keep(s + "_left.jpg", f[0], w, h, 3), keep(s + "_right.jpg", f[1], w, h, 3); if (sheet) keep(s + "_sheet.png", f[2], SW, SH, 4), printf("%s: a sheet %.2f m wide at %.2f %.2f %.2f, the head at %.2f %.2f %.2f\n", s.c_str(), wide, at.p.x, at.p.y, at.p.z, gHead.p.x, gHead.p.y, gHead.p.z); }
+        if (n % every == every - 2 && act(n / every).name == std::string("leaning")) panel::pause(true, "VR"); if (getenv("VRSWITCH") && n > 1) { static int k = 0; const int q[][2] = {{0, 0}, {2, 0}, {1, 5}, {0, 1}, {1, 0}, {2, 3}}; if (k < 6) panel::press("VR", "Quality", float(q[k][0])), panel::press("VR", "Sharpness", float(q[k][1])), k++; } if (n % every != every - 1) return; int w, h; eyeSize(w, h); const std::string s = dir + "/" + act(n / every).name; if (drawn) keep(s + "_left.jpg", f[0], w, h, 3), keep(s + "_right.jpg", f[1], w, h, 3); if (sheet) keep(s + "_sheet.png", f[2], SW, SH, 4), printf("%s: a sheet %.2f m wide at %.2f %.2f %.2f, the head at %.2f %.2f %.2f\n", s.c_str(), wide, at.p.x, at.p.y, at.p.z, gHead.p.x, gHead.p.y, gHead.p.z); }
 };
 #ifdef WITH_OPENXR
 bool gBad = false, gMasks = false; XrInstance gInst = XR_NULL_HANDLE; XrSystemId gSys = 0; std::string gRuntime, gDevice;
@@ -99,6 +102,7 @@ struct Real : Headset {
         c.f.assign(n, 0); glGenFramebuffers(int(n), c.f.data()); for (uint32_t k = 0; k < n; k++) { glBindFramebuffer(GL_FRAMEBUFFER, c.f[k]); glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, c.im[k].image, 0); } glBindFramebuffer(GL_FRAMEBUFFER, 0); return true;
     }
     GLuint take(Chain& c) { uint32_t k = 0; if (!ok(xrAcquireSwapchainImage(c.c, nullptr, &k), "the next image")) return 0; auto w = made<XrSwapchainImageWaitInfo>(XR_TYPE_SWAPCHAIN_IMAGE_WAIT_INFO); w.timeout = XR_INFINITE_DURATION; if (!ok(xrWaitSwapchainImage(c.c, &w), "waiting for an image")) return 0; c.held = true; return c.f[k]; }
+    std::vector<std::pair<Chain, int>> old; void drop(Chain& c) { if (!c.f.empty()) glDeleteFramebuffers(int(c.f.size()), c.f.data()); if (c.c) xrDestroySwapchain(c.c); c = Chain{}; }
     void give(Chain& c) { if (c.held) xrReleaseSwapchainImage(c.c, nullptr); c.held = false; }
     bool open(std::string& why) {
         auto q = made<XrGraphicsRequirementsOpenGLKHR>(XR_TYPE_GRAPHICS_REQUIREMENTS_OPENGL_KHR); PFN_xrGetOpenGLGraphicsRequirementsKHR need = nullptr; xrGetInstanceProcAddr(gInst, "xrGetOpenGLGraphicsRequirementsKHR", reinterpret_cast<PFN_xrVoidFunction*>(&need)); if (!need || !ok(need(gInst, gSys, &q), "what the headset wants of OpenGL")) { why = "The VR software does not work with OpenGL."; return false; }
@@ -137,7 +141,7 @@ struct Real : Headset {
     int64_t kind = 0; double opened = nowSeconds(); bool ever = false; bool asleep() override { ever |= runs; return !runs && !over && (ever || nowSeconds() - opened > 8); }
     // As large as the picture of an eye and not a dot larger: of a part of a larger one some software counts the height from the top and some from the bottom, and then the wrong half was shown
     GLuint eye(int k) override {
-        Chain& c = eyes[k]; int w, h; eyeSize(w, h); if (c.w != w || c.h != h) { give(c); glFinish(); if (!c.f.empty()) glDeleteFramebuffers(int(c.f.size()), c.f.data()); if (c.c) xrDestroySwapchain(c.c); c = Chain{}; if (!chain(c, w, h, kind)) { over = true; return 0; } say("Pictures of %d x %d for the %s eye", w, h, k ? "right" : "left"); }
+        Chain& c = eyes[k]; int w, h; eyeSize(w, h); for (size_t q = 0; q < old.size();) if (--old[q].second <= 0) { drop(old[q].first); old.erase(old.begin() + long(q)); } else q++; if (c.w != w || c.h != h) { give(c); glFinish(); if (c.c) old.push_back({c, 12}); /* the headset may still be showing it */ c = Chain{}; if (!chain(c, w, h, kind)) { over = true; return 0; } say("Pictures of %d x %d for the %s eye", w, h, k ? "right" : "left"); }
         return take(c);
     }
  GLuint sheet() override { return take(page); } bool focused() override { return state == XR_SESSION_STATE_FOCUSED; } bool moved() override { const bool m = again; again = false; return m; }
@@ -154,18 +158,18 @@ struct Real : Headset {
         stick(LSTICK, GLFW_GAMEPAD_AXIS_LEFT_X, GLFW_GAMEPAD_AXIS_LEFT_Y); stick(RSTICK, GLFW_GAMEPAD_AXIS_RIGHT_X, GLFW_GAMEPAD_AXIS_RIGHT_Y); g.axes[GLFW_GAMEPAD_AXIS_LEFT_TRIGGER] = std::max(g.axes[GLFW_GAMEPAD_AXIS_LEFT_TRIGGER], pull(LTRIG) * 2 - 1); g.axes[GLFW_GAMEPAD_AXIS_RIGHT_TRIGGER] = std::max(g.axes[GLFW_GAMEPAD_AXIS_RIGHT_TRIGGER], pull(RTRIG) * 2 - 1); if (pull(LGRIP) > .6f) g.buttons[GLFW_GAMEPAD_BUTTON_LEFT_BUMPER] = GLFW_PRESS; if (pull(RGRIP) > .6f) g.buttons[GLFW_GAMEPAD_BUTTON_RIGHT_BUMPER] = GLFW_PRESS;
         press(BA, GLFW_GAMEPAD_BUTTON_A); press(BB, GLFW_GAMEPAD_BUTTON_B); press(BX, GLFW_GAMEPAD_BUTTON_X); press(BY, GLFW_GAMEPAD_BUTTON_Y); press(BMENU, GLFW_GAMEPAD_BUTTON_START); press(LCLICK, GLFW_GAMEPAD_BUTTON_LEFT_THUMB); press(RCLICK, GLFW_GAMEPAD_BUTTON_BACK);
     }
-    ~Real() override { for (Chain* c : {&eyes[0], &eyes[1], &page}) if (c->c) xrDestroySwapchain(c->c); if (room) xrDestroySpace(room); if (ses) xrDestroySession(ses); }
+    ~Real() override { for (auto& o : old) drop(o.first); for (Chain* c : {&eyes[0], &eyes[1], &page}) if (c->c) xrDestroySwapchain(c->c); if (room) xrDestroySpace(room); if (ses) xrDestroySession(ses); }
 };
 #endif
 }
-void say(const char* f, ...) { char b[1024]; va_list a; va_start(a, f); vsnprintf(b, sizeof b, f, a); va_end(a); static std::mutex one; std::lock_guard<std::mutex> l(one); if (!gLog && !getenv("VRFAKE")) gLog = fopen("vr-log.txt", "w"); if (gLog) fprintf(gLog, "%s\n", b), fflush(gLog); printf("%s\n", b); fflush(stdout); }      // the file first: the terminal may hold a program up
+void say(const char* f, ...) { char b[1024]; va_list a; va_start(a, f); vsnprintf(b, sizeof b, f, a); va_end(a); static std::mutex one; std::lock_guard<std::mutex> l(one); if (!gLog && !getenv("VRFAKE")) { std::error_code e; std::filesystem::rename("vr-log.txt", "vr-log-before.txt", e); gLog = fopen("vr-log.txt", "w"); } if (gLog) fprintf(gLog, "%s\n", b), fflush(gLog); printf("%s\n", b); fflush(stdout); }      // the file first: the terminal may hold a program up
 // Looks at the clock from a thread of its own: when the program has given no answer for five seconds the log tells what it is at, and in which files (the graphics card's driver, the headset's software, this program)
 std::atomic<double> gBeat{0}; std::atomic<const char*> gDoing{""};
 void doing(const char* what) { gDoing = what; gBeat = nowSeconds(); }
 void watch() {
     static bool made = false; if (made) return; made = true; doing("the start");
 #ifdef _WIN32
-    winfile::watched(); winfile::quietConsole();
+    winfile::watched(); winfile::quietConsole(); winfile::fallen([](const char* how, const char* at) { say("Morningside has crashed: %s, while: %s; the last pass: %s; in %s", how, gDoing.load(), gPassNow, at); memory("Then"); });
 #endif
     std::thread([] { double told = 0, since = 0; for (;;) { std::this_thread::sleep_for(std::chrono::milliseconds(500)); const double b = gBeat, now = nowSeconds(); if (b != since) { if (told > 0) say("It goes on after %.0f s", b - since); since = b; told = 0; continue; } if (now - b < 5 || now - b < told * 1.6) continue; told = now - b; std::string at;
 #ifdef _WIN32
@@ -272,13 +276,16 @@ void end(bool shown) {
     if (shown && !gShown) hang(); gShown = shown;      // 1.7 m before the eyes, upright, and there it stays
     if (gLook && gSeen) gClocks.picture(glfwGetTime()); gSet->end(gLook && gSeen, shown, gSheetAt, 2.3f, 2.3f * SH / SW); static double last = 0, sum = 0; static int n = 0, slow = 0; const double now = glfwGetTime(), was = last > 0 ? last : now; if (static int k = 0; gMark[2] >= gMark[1] && gMark[1] >= gMark[0] && k < 3 && k++ < 3) say("Picture %d: %.0f ms moving, %.0f drawing, %.0f handing over", k, (gMark[1] - gMark[0]) * 1000, (gMark[2] - gMark[1]) * 1000, (now - gMark[2]) * 1000); if (last > 0 && now - last > gLong.all && gMark[0] >= last) { const bool d = gMark[2] >= gMark[1] && gMark[1] >= gMark[0]; gLong = {now - last, gMark[0] - last, d ? gMark[1] - gMark[0] : 0, d ? gMark[2] - gMark[1] : 0, now - (d ? gMark[2] : gMark[0]), d ? gPieces : 0}; } if (last > 0) { sum += now - last; n++; slow += now - last > 1.5 / gSet->hz; } last = now;
     static double from = 0, until = 0; static int all = 0, missed = 0; if (!gSet->focused() || panel::open() || from <= 0) { from = now + 6; all = missed = 0; } else if (now > from) {      // the first seconds after the start or a menu say nothing: programs and textures are still coming
-        if (!all) until = now + 5; all++; missed += now - was > 1.5 / gSet->hz; if (now > until) { if (gSize == 0 && gDraws && all > (gLog ? 20 : 3) && missed * 10 > all * 3 && gStep < 5) { gStep++; ease(*gDraws, LADDER[gStep].ease); say("Too slow (%d of %d late): %d pixels wide, step %d", missed, all, LADDER[gStep].wide, gStep); from = now + 3; } all = missed = 0; } }
-    if (n && sum > 10) { int w, h; eyeSize(w, h); say("%.1f pictures a second of %.0f, %d of %d late, %d x %d for each eye, quality %s", n / sum, gSet->hz, slow, n, w, h, tierOf(tierNow()).name); if (gLong.all > 1.5 / gSet->hz) say("The longest took %.0f ms: %.0f waiting for the headset, %.0f moving, %.0f drawing (%.1f of them new scenery), %.0f handing over", gLong.all * 1000, gLong.wait * 1000, gLong.world * 1000, gLong.draw * 1000, double(gLong.pieces), gLong.hand * 1000); gLong = {}; static int told = 0; if (told++ % 3 == 0) memory("Walking"); sum = 0; n = slow = 0; } if (n) gMs = float(sum / n * 1000);
+        if (!all) until = now + 5; all++; missed += now - was > 1.5 / gSet->hz; if (now > until) { if (gSize == 0 && gDraws && all > (gLog ? 20 : 3) && missed * 10 > all * 3 && gStep < 5) { gStep++; settle(*gDraws); say("Too slow (%d of %d late): %d pixels wide, step %d", missed, all, LADDER[gStep].wide, gStep); from = now + 3; } all = missed = 0; } }
+    if (n && sum > 10) { int w, h; eyeSize(w, h); say("%.1f pictures a second of %.0f, %d of %d late, %d x %d for each eye, quality %s, step %d", n / sum, gSet->hz, slow, n, w, h, gFine == 0 ? "low" : gFine == 1 ? "medium" : "high", gStep); if (gLong.all > 1.5 / gSet->hz) say("The longest took %.0f ms: %.0f waiting for the headset, %.0f moving, %.0f drawing (%.1f of them new scenery), %.0f handing over", gLong.all * 1000, gLong.wait * 1000, gLong.world * 1000, gLong.draw * 1000, double(gLong.pieces), gLong.hand * 1000); gLong = {}; static int told = 0; if (told++ % 3 == 0) memory("Walking"); sum = 0; n = slow = 0; } if (n) gMs = float(sum / n * 1000);
 }
 void touch(GLFWgamepadstate& g) { if (!gSet) return; GLFWgamepadstate q{}; q.axes[GLFW_GAMEPAD_AXIS_LEFT_TRIGGER] = q.axes[GLFW_GAMEPAD_AXIS_RIGHT_TRIGGER] = -1; gSet->touch(q); bool used = false; for (int k = 0; k <= GLFW_GAMEPAD_BUTTON_LAST; k++) { used |= q.buttons[k] != 0; g.buttons[k] |= q.buttons[k]; } for (int k = 0; k < 6; k++) { const bool pull = k > 3; used |= pull ? q.axes[k] > 0 : std::fabs(q.axes[k]) > .4f; if (pull ? q.axes[k] > g.axes[k] : std::fabs(q.axes[k]) > std::fabs(g.axes[k])) g.axes[k] = q.axes[k]; } if (used) gHeld = {4, "Touch controllers"}; }
 void settings(Renderer& r) {
-    panel::button("VR", "Centre view", centre, "Y or C"); gDraws = &r; panel::choice("VR", "Sharpness", {"Auto", "960", "1216", "1440", "1664", "1832"}, [] { return gSize; }, [&r](int k) { gSize = std::clamp(k, 0, 5); gStep = 0; ease(r, 0); }, "", 6);
-    const int best = cookedDir().empty() ? 2 : 1; /* the campus that lies ready was made for the middle one */ panel::choice("VR", "Quality", best > 1 ? std::vector<std::string>{"Low", "Medium", "High"} : std::vector<std::string>{"Low", "Medium"}, [] { return tierNow(); }, [&r, best](int k) { k = std::clamp(k, 0, best); if (k != tierNow()) quality(r, k); }, "", best + 1); panel::choice("VR", "Turning", {"30 degrees", "45 degrees", "Smooth"}, [] { return gTurn; }, [](int k) { gTurn = k; }, "", 3);
+    panel::button("VR", "Centre view", centre, "Y or C"); gDraws = &r; panel::choice("VR", "Sharpness", {"Auto", "960", "1216", "1440", "1664", "1832"}, [] { return gSize; }, [&r](int k) { gSize = std::clamp(k, 0, 5); gStep = 0; settle(r); }, "", 6);
+    // Quality changes at once what is drawn and how far, never the programs: to make those anew takes a laptop a minute in the middle of a picture, and memory it does not have
+    panel::choice("VR", "Quality", {"Low", "Medium", "High"}, [] { return gFine; }, [&r](int k) { gFine = std::clamp(k, 0, 2); gStep = 0; settle(r); say("Quality %s", gFine == 0 ? "low" : gFine == 1 ? "medium" : "high"); }, "", 3);
+    if (rim::now() == 0) rim::set(1); if (rim::can()) panel::choice("VR", "Detail at the edges", {"Full", "Less", "Least"}, [] { return rim::now(); }, [](int k) { rim::set(k); }, "", 3); say("Fewer sums at the edges of the picture: %s", rim::about().c_str());
+    panel::choice("VR", "Turning", {"30 degrees", "45 degrees", "Smooth"}, [] { return gTurn; }, [](int k) { gTurn = k; }, "", 3);
     panel::note("VR", [] { char b[200]; int w = 0, h = 0; if (gSet) eyeSize(w, h); snprintf(b, sizeof b, "%.0f of %.0f pictures a second, %d dots wide for each eye", gMs > 0 ? 1000 / gMs : 0., gSet ? gSet->hz : 0., w); return std::string(b); });
     static const char* K[][6] = {{"W A S D", "Left stick", "Left stick", "Left stick", "Left stick", "Walk where you look"}, {"Mouse", "Right stick", "Right stick", "Right stick", "Right stick", "Turn"}, {"Shift", "ZR", "R2", "RT", "Right trigger", "Walk faster"}, {"Space", "A", "Cross", "A", "A", "Jump, choose in the menu"}, {"X", "B", "Circle", "B", "B", "Crouch, back in the menu"}, {"E", "X", "Square", "X", "X", "Use a door or a bench"}, {"C", "Y", "Triangle", "Y", "Y", "Centre the view"}, {"Esc", "+", "Options", "Menu", "Menu button", "Menu"}, {"M", "-", "Create", "View", "Press right stick", "Map"}};      // by gHeld.kind
     panel::note("VR", [] { return gHeld.kind ? "Buttons of: " + gHeld.name : std::string("No controller seen yet. The keys of the keyboard:"); }); for (auto& q : K) panel::hint("VR", [&q] { return std::string(q[gHeld.kind]); }, q[5]);

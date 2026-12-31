@@ -14,5 +14,6 @@ void memory(long& all, long& free, long& may);      // megabytes of the machine:
 void quietConsole();      // a click into the black window no longer holds the program up at its next line
 void watched();      // the thread that calls is the one where() looks at
 std::string where();      // which files and places of the program that thread is in, innermost first; from another thread, when it gives no answer
+void fallen(void (*tell)(const char* how, const char* at));      // called once when the program crashes, before it goes
 bool put(const char* from, const char* to);      // rename that takes the place of an older file
 }
