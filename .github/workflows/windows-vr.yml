@@ -31,4 +31,5 @@ jobs:
           objdump -p Columbia/morningside.exe | grep "DLL Name"
           cd Columbia && ./morningside.exe --drone-test | tail -5
       - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && hashFiles('Columbia/morningside.exe') != '' }}
         with: { name: Columbia-Windows-VR, path: Columbia, compression-level: 1, retention-days: 14 }

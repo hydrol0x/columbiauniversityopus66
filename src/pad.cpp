@@ -16,6 +16,7 @@ bool readPad(Pad& p) {
 #ifdef WITH_SDL
 #define SDL_MAIN_HANDLED
 #include <SDL3/SDL.h>
+#include <SDL3/SDL_main.h>      // SDL_SetMainReady
 #include <map>
 static bool sdlPads(GLFWgamepadstate& o) {      // buttons go by the letter that is printed on them: Nintendo's A sits where others have B
     static bool there = false, tried = false; static std::map<SDL_JoystickID, SDL_Gamepad*> open; static double last = -9;
