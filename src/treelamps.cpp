@@ -1,6 +1,6 @@
 // Strings of lamps in the trees of College Walk. Measured in the film of 27 December 2021 (76 s, 350 pixels to the metre) and on dated evening photographs of December 2026: dark green wire, turns
 // about 11 cm apart on trunk and boughs and looser on the shoots, a lamp to every 10 cm of wire, standing 4 to 5 cm off in its socket and pointing every way; wound from a hand above the ground to
-// some 40 cm short of the tips. Only the trees next to the kerbs wear them, 44 in all.
+// some 40 cm short of the tips, on the low cherries up every shoot to its end (evening photographs of December 2026). Only the trees next to the kerbs wear them, 44 in all.
 // Wire, sockets and bulbs are a model like any other ("wire_"), for the nearest 20 m. The light of the lamps is drawn apart, one point to a lamp, added to the lit picture (drawStrings): a round spot
 // that is never narrower than the pixels can show and always carries the light of its lamp, so nothing flickers, and far trees merge into glowing limbs. The lamps of a tree are stored in random
 // order: from afar only the first part of them is drawn, each standing for several.
@@ -21,14 +21,14 @@ struct Hung { int model; vec3 p; float yaw, k, seed, bend = 0; };
 std::map<std::string, int> names; std::vector<Model> models; std::vector<Hung> hung;
 void fields(kept::File& f, Model& m) { auto& [l, glow, first, lo, hi] = m; f(l, glow, first, lo, hi); }
 constexpr float kApart = .10f, kStand = .034f, kLumens = 1.6f;      // metres of wire from lamp to lamp; from the wire to where the light sits; of one lamp: chosen so that they look right
-constexpr float kGround = 1.7f;      // on the ground they give so much more than that: on the photograph of 4 December 2026 the paving of the Walk stands at .093 to .097 (linear, its blacks lifted), here at .021 without strings, .051 with 1, .070 with 1.7. In the picture itself the lamps are burnt out, so their own strength cannot be read there
+constexpr float kGround = 1.06f;      // on the ground they give so much more than that: on the photograph of 4 December 2026 the paving of the Walk stands at .093 to .097 (linear, its blacks lifted), here at .021 without strings, .051 with 1, .070 with 1.7 (with 1.06 since the cherries carry their strings to the tips, 1.6 times as many lamps). In the picture itself the lamps are burnt out, so their own strength cannot be read there
 }
 void keepsStrings(kept::File& f) { f(names, models, hung); }
 bool wearsStrings(vec3 p) { return std::fabs(p.x) < 118 && (std::fabs(p.y + 99.1f) < 1.3f || std::fabs(p.y + 109.9f) < 1.3f); }
-void windStrings(World& w, const std::string& tree, const std::vector<StringLimb>& limbs, float top, const std::function<float(int, vec3, vec3, float)>& reach) {
+void windStrings(World& w, const std::string& tree, const std::vector<StringLimb>& limbs, float top, float bare, const std::function<float(int, vec3, vec3, float)>& reach) {
     Model M; Proto F; F.name = "wire_" + tree; F.tree = true; F.shadow = false; F.nlod = 2; F.dist[0] = 6; F.dist[1] = 20; MeshBuilder m[2]; float wire = 0; int dead = 0;
     for (auto& s : limbs) {
-        Rng q(uint64_t(s.id) * 7 + 31); const size_t n = s.p.size(); if (n < 2) continue; std::vector<float> at{0}; for (size_t k = 1; k < n; k++) at.push_back(at[k - 1] + length(s.p[k] - s.p[k - 1])); const float L = at.back(), end = L - .25f; if (end < .30f) continue;
+        Rng q(uint64_t(s.id) * 7 + 31); const size_t n = s.p.size(); if (n < 2) continue; std::vector<float> at{0}; for (size_t k = 1; k < n; k++) at.push_back(at[k - 1] + length(s.p[k] - s.p[k - 1])); const float L = at.back(), end = L - bare; if (end < (bare < .2f ? .22f : .30f)) continue;
         vec3 u{1, 0, 0}; float th = q.f() * 6.283f, left = q.f() * kApart, a = 0; const float ph = q.f() * 6.283f, hand = q.range(.92f, 1.38f) /* no limb is wound as closely as the next */; uint32_t last[2] = {}; bool on[2] = {}; int step = 0, slack = 0, slackN = 1; float hang = 0; size_t k = 0;
         auto inside = [&](vec3 o, float own) { for (auto& t : limbs) if (t.id != s.id && t.level <= s.level && t.level < 2) for (size_t j = 0; j + 1 < t.p.size(); j++) { const vec3 e = t.p[j + 1] - t.p[j]; const float x = clampf(dot(o - t.p[j], e) / std::max(1e-6f, dot(e, e)), 0, 1); const float r = mixf(t.r[j], t.r[j + 1], x); if ((r > own || (r == own && t.id < s.id)) && length(o - t.p[j] - e * x) < r + std::min(.03f, own)) return true; } return false; };
         while (a < end) {
