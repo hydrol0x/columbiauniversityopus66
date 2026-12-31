@@ -98,7 +98,7 @@ const char* wordFor(XrResult r) { static char b[XR_MAX_RESULT_STRING_SIZE]; if (
 bool ok(XrResult r, const char* what) { if (XR_SUCCEEDED(r)) return true; static int told = 0; if (told++ < 40) say("%s: %s", what, wordFor(r)); return false; }
 template <class T> T made(XrStructureType t) { T x{}; x.type = t; return x; }
 struct Real : Headset {
-    XrSession ses = XR_NULL_HANDLE; XrSpace room = XR_NULL_HANDLE; XrSessionState state = XR_SESSION_STATE_UNKNOWN; bool runs = false, again = false; XrTime at = 0;
+    XrSession ses = XR_NULL_HANDLE; XrSpace room = XR_NULL_HANDLE; XrSessionState state = XR_SESSION_STATE_UNKNOWN; bool runs = false, again = false; XrTime at = 0, when = 0 /* from then on the room lies differently */;
     struct Chain { XrSwapchain c = XR_NULL_HANDLE; int w = 0, h = 0; std::vector<XrSwapchainImageOpenGLKHR> im; std::vector<GLuint> f; bool held = false; } eyes[2], page; XrView v[2]{}; bool seen = false;
     XrActionSet set = XR_NULL_HANDLE; enum { LSTICK, RSTICK, LTRIG, RTRIG, LGRIP, RGRIP, BA, BB, BX, BY, BMENU, LCLICK, RCLICK, ACTS }; XrAction act[ACTS]{};
     bool chain(Chain& c, int w, int h, int64_t form) {
@@ -127,7 +127,7 @@ struct Real : Headset {
     }
     void events() {
         for (;;) { auto e = made<XrEventDataBuffer>(XR_TYPE_EVENT_DATA_BUFFER); const XrResult r = xrPollEvent(gInst, &e); if (r != XR_SUCCESS) { if (XR_FAILED(r) && !gBad) { gBad = over = true; gWhy = "The VR software no longer answers."; ok(r, "The headset"); } return; }
-            if (e.type == XR_TYPE_EVENT_DATA_INSTANCE_LOSS_PENDING) { say("The VR software is closing"); over = true; gWhy = "The VR software on the PC was closed."; } if (e.type == XR_TYPE_EVENT_DATA_REFERENCE_SPACE_CHANGE_PENDING) { say("The view was centred in the headset's own menu"); again = true; }
+            if (e.type == XR_TYPE_EVENT_DATA_INSTANCE_LOSS_PENDING) { say("The VR software is closing"); over = true; gWhy = "The VR software on the PC was closed."; } if (e.type == XR_TYPE_EVENT_DATA_REFERENCE_SPACE_CHANGE_PENDING) if (const auto& q = *reinterpret_cast<XrEventDataReferenceSpaceChangePending*>(&e); q.referenceSpaceType == XR_REFERENCE_SPACE_TYPE_LOCAL) { say("The view was centred in the headset's own menu"); again = true; when = q.changeTime; }
             if (e.type == XR_TYPE_EVENT_DATA_VISIBILITY_MASK_CHANGED_KHR) anew = true; if (e.type != XR_TYPE_EVENT_DATA_SESSION_STATE_CHANGED) continue; state = reinterpret_cast<XrEventDataSessionStateChanged*>(&e)->state; static const char* N[] = {"unknown", "idle", "ready", "synchronized", "visible", "focused", "stopping", "loss pending", "exiting"}; say("Headset: %s", int(state) < 9 ? N[state] : "?");
             if (state == XR_SESSION_STATE_READY) { auto b = made<XrSessionBeginInfo>(XR_TYPE_SESSION_BEGIN_INFO); b.primaryViewConfigurationType = XR_VIEW_CONFIGURATION_TYPE_PRIMARY_STEREO; runs = ok(xrBeginSession(ses, &b), "beginning"); } if (state == XR_SESSION_STATE_STOPPING) { runs = false; ok(xrEndSession(ses), "ending"); } if (state == XR_SESSION_STATE_EXITING || state == XR_SESSION_STATE_LOSS_PENDING) over = true; if (state == XR_SESSION_STATE_LOSS_PENDING) gWhy = "The connection to the headset was lost.\nStart Quest Link in the headset, then start this program again."; }
     }
@@ -155,7 +155,7 @@ struct Real : Headset {
             if (c.c) old.push_back({c, 12}); /* the headset may still be showing it */ c = n; say("Pictures of %d x %d for the %s eye", w, h, k ? "right" : "left"); }
         return take(c);
     }
- GLuint sheet() override { return take(page); } bool focused() override { return state == XR_SESSION_STATE_FOCUSED; } bool moved() override { const bool m = again; again = false; return m; }
+ GLuint sheet() override { return take(page); } bool focused() override { return state == XR_SESSION_STATE_FOCUSED; } bool moved() override { const bool m = again && (at >= when || when - at > 2000000000 /* never mind */); if (m) again = false; return m; }
     void end(bool drawn, bool shown, const Pose& at2, float wide, float high) override {
         glFlush(); for (auto& e : eyes) give(e); give(page); XrCompositionLayerProjectionView pv[2]; for (int k = 0; k < 2; k++) { pv[k] = made<XrCompositionLayerProjectionView>(XR_TYPE_COMPOSITION_LAYER_PROJECTION_VIEW); pv[k].pose = v[k].pose; pv[k].fov = v[k].fov; pv[k].subImage.swapchain = eyes[k].c; pv[k].subImage.imageRect = {{0, 0}, {eyes[k].w, eyes[k].h}}; }
         auto L = made<XrCompositionLayerProjection>(XR_TYPE_COMPOSITION_LAYER_PROJECTION); L.space = room; L.viewCount = 2; L.views = pv; auto Q = made<XrCompositionLayerQuad>(XR_TYPE_COMPOSITION_LAYER_QUAD); Q.layerFlags = XR_COMPOSITION_LAYER_BLEND_TEXTURE_SOURCE_ALPHA_BIT; Q.space = room; Q.eyeVisibility = XR_EYE_VISIBILITY_BOTH; Q.subImage.swapchain = page.c; Q.subImage.imageRect = {{0, 0}, {SW, SH}}; Q.pose = {{at2.x, at2.y, at2.z, at2.w}, {at2.p.x, at2.p.y, at2.p.z}}; Q.size = {wide, high};
