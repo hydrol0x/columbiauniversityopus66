@@ -132,4 +132,5 @@ g24 at:1203-1349:fair 252.21 -15.73 51.20 19.3 -3 62
 - **Plain blocks (kind 1), in part:** bins with bag and rubbish, sofas with seams and dents, benches of boards, desks and receptions with a real screen, keyboard, mouse and telephone (`Kit::computer`, `Kit::telephone`); the hand-made screens of Kent, SIPA, Diana, Milstein and Engineering Terrace replaced by it.
 - **Fig trees like balls** in Broadway Residence: they share the fig of `src/in_modern.h` now, whose crown has tufts.
 - `tools` side: `--corners` (`src/corners.cpp`) counted kinds past the end of its table and could crash as it closed; only that check did, not the program itself.
-- Left: shelves with rows of plain tins and bottles behind some counters; pies in Mudd; the high counter in Butler with screens of its own.
+- **Tills:** `food::till`, with a page of its own on the screen (`deskPage` 3 in `shaders/inside.frag`), a printer and a reader for cards; Butler's was a white rectangle on a black box, Mudd's and Dodge's boxes. `food::pizza` for the rack in Mudd.
+- Left: shelves with rows of plain tins and bottles behind some counters.
