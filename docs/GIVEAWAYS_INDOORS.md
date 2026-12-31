@@ -133,4 +133,5 @@ g24 at:1203-1349:fair 252.21 -15.73 51.20 19.3 -3 62
 - **Fig trees like balls** in Broadway Residence: they share the fig of `src/in_modern.h` now, whose crown has tufts.
 - `tools` side: `--corners` (`src/corners.cpp`) counted kinds past the end of its table and could crash as it closed; only that check did, not the program itself.
 - **Tills:** `food::till`, with a page of its own on the screen (`deskPage` 3 in `shaders/inside.frag`), a printer and a reader for cards; Butler's was a white rectangle on a black box, Mudd's and Dodge's boxes. `food::pizza` for the rack in Mudd.
-- Left: shelves with rows of plain tins and bottles behind some counters.
+- **Shelves behind counters:** `food::shelf` fills a board with bags of coffee, tins of tea, syrup, jars of beans and stacked cups in twos to fives, labels to the guest (`food::goods`); Milstein, Northwest Corner, Pulitzer, Uris. They were rows of cylinders and blocks.
+- Left: the coffee machines of Uris, Milstein and Pulitzer are still boxes; Northwest Corner's is made (`machine` in `src/in_noco_hall.inl`).
