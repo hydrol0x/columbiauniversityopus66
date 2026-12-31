@@ -21,6 +21,7 @@ FINE = {
     'gRoot': 'where the assets lie, found anew', '__libc_single_threaded@GLIBC_2.32': 'of the system', 'Json::operator[](char const*) const::nul': 'always empty',
     '(anonymous namespace)::road': 'only read by make() of area_markings.cpp, which does nothing once `made` is set', '(anonymous namespace)::sign': 'the same',
     '(anonymous namespace)::sheets()::done': 'read from its file at the first call', '(anonymous namespace)::sheets()::C': 'the same',
+    'founts()::done': 'the same: the typefaces are read from their file at the first letter set, in every start', 'founts()::F': 'the same',
     '(anonymous namespace)::readPics()::done': 'the same', '(anonymous namespace)::gPic': 'the same', '(anonymous namespace)::state': 'the same (skyline.cpp)', '(anonymous namespace)::file': 'the same (skyline.cpp)', 'Skyline::tone(int, vec3&)::read': 'the same',
 }
 def fine(n): return n in FINE or n.startswith(('guard variable', 'parallelFor(', 'load::', 'kept::', '(anonymous namespace)::sign('))
