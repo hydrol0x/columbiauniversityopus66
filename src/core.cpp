@@ -81,9 +81,10 @@ std::string assetPath(const std::string& r) {      // working directory first (i
     if (gRoot.empty()) { FILE* f = fopen("assets/world/terrain.bin", "rb"); gRoot = f ? "." : ASSET_ROOT; if (f) fclose(f); }
     return gRoot + "/" + r;
 }
+static std::atomic<uint64_t> gReadBytes{0}, gReadMicros{0}, gReadFiles{0}; void readSoFar(double& mb, double& seconds, double& files) { mb = double(gReadBytes) * 1e-6; seconds = double(gReadMicros) * 1e-6; files = double(gReadFiles); }      // by all threads together, for the log of the start
 bool readFile(const std::string& path, std::vector<uint8_t>& out) {
-    FILE* f = fopen(path.c_str(), "rb"); if (!f) return false;
-    fseek(f, 0, SEEK_END); const long n = ftell(f); if (n < 0 || n == 0x7fffffffffffffffL) { fclose(f); return false; } /* a folder */ fseek(f, 0, SEEK_SET); out.resize(size_t(n)); size_t r = n ? fread(out.data(), 1, n, f) : 0; fclose(f); return r == size_t(n);
+    struct Clock { double t = nowSeconds(); size_t n = 0; ~Clock() { gReadFiles++; gReadBytes += n; gReadMicros += uint64_t((nowSeconds() - t) * 1e6); } } clock; FILE* f = fopen(path.c_str(), "rb"); if (!f) return false;
+    fseek(f, 0, SEEK_END); const long n = ftell(f); if (n < 0 || n == 0x7fffffffffffffffL) { fclose(f); return false; } /* a folder */ fseek(f, 0, SEEK_SET); out.resize(size_t(n)); size_t r = n ? fread(out.data(), 1, n, f) : 0; fclose(f); clock.n = r; return r == size_t(n);
 }
 #endif
 std::string readText(const std::string& p) { std::vector<uint8_t> d; if (!readFile(p, d)) { fprintf(stderr, "cannot read %s\n", p.c_str()); return ""; } return std::string(d.begin(), d.end()); }
