@@ -195,6 +195,11 @@ void memory(const char* what) {
 }
 // How long the card works on each pass, both eyes together: eight pictures in a row every half minute, asked for some pictures later so that nobody waits. In the log it tells what to make lighter on a card that cannot be tried here
 void clockTold(const char* name);
+// "Auto" goes straight to the row that this card can do, from the time it was seen to need: step by step it took a minute of stutter. About a third of that time hangs on corners, the rest on pixels
+void fits(double ms) {
+    if (gSize || !gDraws || !gSet || ms <= 0) return; const double room = 1000 / gSet->hz * .85; auto cost = [](int k) { const double w = LADDER[k].wide / 1216.; return (.35 + .65 * w * w) * (1 - .07 * LADDER[k].ease); };
+    int k = gStep; while (k < 5 && ms * cost(k) / cost(gStep) > room) k++; if (k > gStep) { say("%.1f ms are more than the %.1f there are: %d pixels wide, step %d instead of %d", ms, room, LADDER[k].wide, k, gStep); gStep = k; settle(*gDraws); }
+}
 struct Clocks {
     struct Q { GLuint id = 0; const char* name = nullptr; }; std::vector<Q> q; size_t used = 0; int left = 0, rest = 0, taken = 0; bool open = false, can = true; double next = 0;
     void told(const char* name) {
@@ -203,7 +208,8 @@ struct Clocks {
     void picture(double now) {      // after every picture of both eyes
         if (!can) return; if (open) { glEndQuery(GL_TIME_ELAPSED); open = false; q[used - 1].name = "between"; }
         if (left > 0) { taken++; if (--left == 0) rest = 6, gPassTold = nullptr; return; }
-        if (rest > 0) { if (--rest) return; std::vector<std::pair<std::string, double>> t; double all = 0; for (size_t k = 0; k < used; k++) { GLuint64 ns = 0; glGetQueryObjectui64v(q[k].id, GL_QUERY_RESULT, &ns); const double ms = double(ns) * 1e-6 / std::max(1, taken); size_t j = 0; while (j < t.size() && t[j].first != q[k].name) j++; if (j == t.size()) t.push_back({q[k].name, 0}); t[j].second += ms; all += ms; } std::string l; for (auto& e : t) if (e.second >= .05) { char b[60]; snprintf(b, sizeof b, " %s %.1f", e.first.c_str(), e.second); l += b; } say("The card needs %.1f ms for both eyes:%s", all, l.c_str()); used = 0; taken = 0; next = now + 27; return; }
+        if (rest > 0) { if (--rest) return; std::vector<std::pair<std::string, double>> t; double all = 0; for (size_t k = 0; k < used; k++) { GLuint64 ns = 0; glGetQueryObjectui64v(q[k].id, GL_QUERY_RESULT, &ns); const double ms = double(ns) * 1e-6 / std::max(1, taken); size_t j = 0; while (j < t.size() && t[j].first != q[k].name) j++; if (j == t.size()) t.push_back({q[k].name, 0}); t[j].second += ms; all += ms; } std::string l; for (auto& e : t) if (e.second >= .05) { char b[60]; snprintf(b, sizeof b, " %s %.1f", e.first.c_str(), e.second); l += b; } say("The card needs %.1f ms for both eyes:%s", all, l.c_str()); used = 0; taken = 0; next = now + 27; fits(all); return; }
+        if (next <= 0) next = now + 8;      // not while programs and textures are still coming
         if (now > next && !getenv("PASSTIME")) { GLint bits = 0; glGetQueryiv(GL_TIME_ELAPSED, GL_QUERY_COUNTER_BITS, &bits); while (glGetError()) {} if (!bits) { can = false; return; } left = 8; gPassTold = clockTold; }
     }
 } gClocks;
