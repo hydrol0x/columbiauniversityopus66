@@ -34,7 +34,7 @@ jobs:
             round) export VRFRAMES=5;;
           esac
           timeout 55m xvfb-run -a ./build/morningside --vr --silent > t.txt 2>&1 || echo "ended with $?"
-          echo "== top"; grep -a "^top \|still nearer" t.txt | cut -c1-120 | head -70
+          echo "== top"; grep -a "^top \|still nearer" t.txt | cut -c1-120 | head -70 || true
           echo "== ${{ matrix.turn }}"; grep -avE "^ *[0-9.]+ s  .*(vert|frag)" t.txt | tail -150 | cut -c1-420; ls p; [ -f p/still1_left.png ] && python3 tools/flicker.py p || true
       - name: Pictures, as text
         if: ${{ !cancelled() }}
