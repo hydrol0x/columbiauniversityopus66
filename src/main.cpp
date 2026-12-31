@@ -312,6 +312,7 @@ static void tick() {
     if (!check::on() && check::full(a.me, a.cam, a.shown, a.r, real)) {} else if (check::on()) check::step(a.me, a.cam, a.shown, a.r, real);      // a device is being tested: the camera goes its own way
     if (xr) {
         static int nth = 0; const bool window = nth++ % 3 == 0;      // the window of the PC gets every third picture: on a laptop each may have to be carried to the other graphics card
+        { int ew, eh; vr::eyeSize(ew, eh); if (ew > 7 && eh > 7 && (ew != a.r.W || eh != a.r.H)) a.r.resize(ew, eh, 1); }      // the menu has changed the sharpness since
         EyeView e[2]; Camera head; GLuint o[2]; vr::mark(1); if (vr::eyes(a.shown.p, e, head, o)) { a.r.hdr = 0; a.r.nearZ = clampf(nearPlane(a.me.col, head.p, head.pitch) * .5f, .05f, .15f); a.r.frameEyes(head, e, dt, o); vr::mark(2, a.r.tookPieces);
             int ww, wh; glfwGetFramebufferSize(a.win, &ww, &wh); if (window && ww > 8 && wh > 8) { const int k = std::min(a.r.H, a.r.W * wh / ww), y = (a.r.H - k) / 2; glBindFramebuffer(GL_READ_FRAMEBUFFER, o[0]); glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0); glBlitFramebuffer(0, y, a.r.W, y + k, 0, 0, ww, wh, GL_COLOR_BUFFER_BIT, GL_LINEAR); } }      // the window shows what the left eye sees
         const GLuint s = vr::sheet(); vr::end(s && drawHud(a, w, h, real, s)); glBindFramebuffer(GL_FRAMEBUFFER, 0); if (window) vr::window(); return;
