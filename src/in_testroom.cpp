@@ -1,5 +1,7 @@
 // A room to try the kit on: walls with windows and a door, a coffered ceiling, two columns, a flight of stairs. Built nowhere on the campus: "morningside --inside testroom tests/inside_testroom.txt OUT".
 #include "inside_kit.h"
+#include "in_food.h"
+#include "in_modern.h"
 using namespace inside;
 namespace {
 const float X0 = 600, Y0 = 600, FL = 40, W = 12, D = 9, H = 5.2f, T = .6f;
@@ -21,6 +23,7 @@ void show(Kit& k) {
     // the pieces that stand in most rooms, side by side
     { const float a = x0 + 34.6f, b = x0 + 44; k.room("Pieces", {{{a, y0, z}, {b, y0 + 6, z + 3.4f}}}); k.walls(rect(a, y0, b, y0 + 6), z, z + 3.4f, WallLook{}); k.floor(rect(a, y0, b, y0 + 6), z, look::TERRAZZO); k.ceiling(rect(a, y0, b, y0 + 6), z + 3.4f, look::CEILING); k.reception({a + 1.9f, y0 + 4.6f, z}, 0, 2.6f, look::OAK, look::CARRARA); k.sofa({a + 5.0f, y0 + 5.3f, z}, 0, 2, {86, 42, 48}); k.sofa({a + 7.4f, y0 + 5.3f, z}, 0, 2, {74, 52, 40}, true);
       for (int e = 0; e < 5; e++) k.bin({a + 4.1f + e * .62f, y0 + 3.4f, z}, .15f + .02f * float(e % 3), .42f + .12f * float(e % 3)); k.bench({a + 7.6f, y0 + 3.6f, z}, 0, 1.6f, look::OAK); k.bench({a + 7.6f, y0 + 2.3f, z}, 0, 1.6f, look::OAK, false); k.desk({a + 1.6f, y0 + 2.2f, z}, PI, look::OAK); k.exitSign({a + 6.2f, y0 + 5.98f, z + 2.4f}, 0); for (float x : {2.f, 5.f, 8.f}) for (float y : {1.6f, 4.4f}) k.troffer({a + x, y0 + y, z + 3.4f}, true); }
+    { const float a = x0 + 44.6f, b = x0 + 52; k.room("Food", {{{a, y0, z}, {b, y0 + 5, z + 3.4f}}}); k.walls(rect(a, y0, b, y0 + 5), z, z + 3.4f, WallLook{}); k.floor(rect(a, y0, b, y0 + 5), z, look::TERRAZZO); k.ceiling(rect(a, y0, b, y0 + 5), z + 3.4f, look::CEILING); k.slab({a + .4f, y0 + 2.6f, z}, {b - .4f, y0 + 3.4f, z + .92f}, look::OAK); k.slab({a + .4f, y0 + 1.0f, z}, {b - .4f, y0 + 1.6f, z + .92f}, look::OAK); modern::ficus(k, {a + 1.f, y0 + 4.4f, z}, 2.05f); modern::ficus(k, {a + 2.6f, y0 + 4.4f, z}, 2.6f, 2); food::wells(k, {a + 3.7f, y0 + 3.0f, z + .92f}, 0, {0, 1, 2, 3, 4, 5, 6}); for (int e = 0; e < 8; e++) food::tray(k, {a + .9f + .72f * e, y0 + 1.3f, z + .92f}, 0, e, .60f, .40f, e); for (float x : {1.5f, 3.7f, 5.9f}) for (float y : {1.3f, 3.4f}) k.troffer({a + x, y0 + y, z + 3.4f}, true); }
 }
 Reg reg("testroom", "Test room", build), reg2("furniture", "Furniture", show);
 }

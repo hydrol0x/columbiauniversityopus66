@@ -7,6 +7,7 @@
 // Where nothing of a set stands, a room has a hull as usual: every room needs one, for its reflections and the light in its air.
 #include <array>
 #include <unordered_map>
+#include "in_food.h"
 #include "in_used.h"
 using namespace inside;
 namespace {

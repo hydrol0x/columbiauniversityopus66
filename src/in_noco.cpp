@@ -1,6 +1,7 @@
 // Northwest Corner Building from within (Rafael Moneo, 2010): street hall and marble stair on 120th Street, the cafe in its glass box, escalators up to the campus lobby, the Science and Engineering Library under its ceiling of slats,
 // the reading rooms in the truss above it, lecture hall 501.
 // Plans and sections of the architects (archdaily.com 581067) laid over the surveyed box; heights are read from the sections between the known levels of street and campus; the look after Michael Moran's photographs and Bwog's of 2017 (docs/interiors/northwest_corner.md).
+#include "in_food.h"
 #include "in_modern.h"
 #include "in_east.h"
 using namespace modern;
