@@ -13,17 +13,26 @@
 #include <cstdlib>
 #include <cstring>
 #include <new>
-#if !defined(__EMSCRIPTEN__) && !defined(_WIN32)
+#ifndef __EMSCRIPTEN__
 #include <dirent.h>
+#include <sys/stat.h>
+#include <unistd.h>
+#ifdef _WIN32
+#include "winfile.h"
+#define stat _stat64      // sizes beyond two gigabytes
+static const void* memmem(const void* hay, size_t n, const void* needle, size_t m) { const char *h = static_cast<const char*>(hay), *q = static_cast<const char*>(needle); while (n >= m) { const char* p = static_cast<const char*>(memchr(h, *q, n - m + 1)); if (!p) return nullptr; if (!memcmp(p, q, m)) return p; n -= size_t(p + 1 - h); h = p + 1; } return nullptr; }
+#else
 #include <fcntl.h>
 #include <sys/mman.h>
-#include <sys/stat.h>
 #include <sys/statvfs.h>
-#include <unistd.h>
+#endif
 #ifdef __APPLE__
 #include <mach-o/dyld.h>
 #endif
-extern char** environ; std::string cacheDir();      // render.cpp
+#ifndef _WIN32
+extern char** environ;
+#endif
+std::string cacheDir();      // render.cpp
 void keepsTraffic(kept::File&); void keepsRoofs(kept::File&); void keepsSprigs(kept::File&); void keepsMarkings(kept::File&); void keepsRooms(kept::File&); void keepsFlora(kept::File&); void keepsStrings(kept::File&); void keepsFountains(kept::File&); void keepsCascade(kept::File&); void keepsParks(kept::File&); namespace chapel { void keeps(kept::File&); }      // variables outside of World, each beside the ones it hands over
 namespace kept {
 // ---- numbers that tell whether something is the same --------------------------------------------------------------------
@@ -134,10 +143,21 @@ static bool list(Section& s) {      // the end of the file: the list of its bloc
     uint64_t e[4], q[2]; if (gLen < 48) return false; memcpy(e, gMap + gLen - 32, 32); if (e[2] != MARK || e[3] != gLen || e[0] > gLen - 48 || sum(gMap + e[0], gLen - 32 - e[0]) != e[1]) return false; memcpy(q, gMap + e[0], 16); if (q[1] > gLen / 8 || gLen - 48 - e[0] != q[1] * sizeof(Block)) return false;
     s.small = q[0]; s.block.resize(q[1]); if (q[1]) memcpy(s.block.data(), gMap + e[0] + 16, q[1] * sizeof(Block)); for (auto& b : s.block) if (b.at > e[0] || b.size > e[0] - b.at || b.plain > PIECE || !b.stride != (b.size == b.plain)) return false; return true;
 }
+#ifdef _WIN32
+static void unmap() { winfile::unmap(gMap); gMap = nullptr; gLen = 0; }
+static bool map(const char* part) { gMap = winfile::map(fileOf(part).c_str(), gLen); return gMap; }
+static double room() { return winfile::freeBytes(keptDir().c_str()); }
+static bool put(const std::string& from, const std::string& to) { return winfile::put(from.c_str(), to.c_str()); }
+static bool gone(int pid) { return !winfile::runs(pid); }
+#else
+static double room() { struct statvfs v; return statvfs(keptDir().c_str(), &v) ? -1 : double(v.f_bavail) * double(v.f_frsize); }      // free on the disk; -1: not known
+static bool put(const std::string& from, const std::string& to) { return !rename(from.c_str(), to.c_str()); }
+static bool gone(int pid) { return kill(pid, 0) && errno == ESRCH; }
 static void unmap() { if (gMap) munmap(const_cast<uint8_t*>(gMap), gLen); gMap = nullptr; gLen = 0; }
 static bool map(const char* part) {
     const int f = ::open(fileOf(part).c_str(), O_RDONLY); if (f < 0) return false; struct stat s; if (!fstat(f, &s) && s.st_size > 0) { void* m = mmap(nullptr, size_t(s.st_size), PROT_READ, MAP_PRIVATE, f, 0); if (m != MAP_FAILED) { gMap = static_cast<const uint8_t*>(m); gLen = size_t(s.st_size); madvise(m, gLen, MADV_WILLNEED); } } ::close(f); return gMap;
 }
+#endif
 bool read(const char* name, const std::function<void(File&)>& f) {
     if (gName.empty()) return false; bool ok = false; load::away([&] {
         const double t = nowSeconds(); if (!map(name)) return; Section S; if (!list(S)) { fprintf(stderr, "kept world: the file of %s is damaged, made anew\n", name); unmap(); return; }
@@ -150,16 +170,18 @@ bool read(const char* name, const std::function<void(File&)>& f) {
 static void tidy();
 void write(const char* name, const std::function<void(File&)>& f) {
     tell(name, f); if (gName.empty() || gMay < 0) return; load::away([&] {
-        const double t = nowSeconds(); if (!gMay) { tidy(); struct statvfs v; gMay = !statvfs(keptDir().c_str(), &v) && double(v.f_bavail) * double(v.f_frsize) < 5e9 ? -1 : 1; if (gMay < 0) { fprintf(stderr, "kept world: less than 5 GB free, nothing is kept\n"); return; } }
+        const double t = nowSeconds(); if (!gMay) { tidy(); const double b = room(); gMay = b >= 0 && b < 5e9 ? -1 : 1; if (gMay < 0) { fprintf(stderr, "kept world: less than 5 GB free, nothing is kept\n"); return; } }
         const std::string to = fileOf(name), part = to + "." + std::to_string(getpid()) + ".new"; gOut = fopen(part.c_str(), "wb"); if (!gOut) { gMay = -1; fprintf(stderr, "kept world: cannot be written\n"); return; } setvbuf(gOut, nullptr, _IOFBF, 1 << 20); gAt = 0; gFailed = false;
         Section S; File F; F.writing = true; F.sec = &S; f(F); pack(F); S.small = F.small.size(); if (!F.small.empty()) { F.jobs.push_back({F.small.data(), F.small.size(), 4, nullptr, 0, 0}); pack(F); }
         const uint64_t from = gAt, q[2] = {S.small, S.block.size()}; std::vector<uint8_t> d(16 + S.block.size() * sizeof(Block)); memcpy(d.data(), q, 16); if (!S.block.empty()) memcpy(&d[16], S.block.data(), S.block.size() * sizeof(Block)); put(d.data(), d.size()); const uint64_t e[4] = {from, sum(d.data(), d.size()), MARK, gAt + 32}; put(e, 32);
-        const bool bad = fclose(gOut) || gFailed; gOut = nullptr; if (bad || rename(part.c_str(), to.c_str())) { unlink(part.c_str()); gMay = -1; fprintf(stderr, "kept world: could not be written\n"); } else { gWrittenMB += double(gAt) * 1e-6; if (getenv("PASSTIME")) fprintf(stderr, "kept world: %s %.1f MB\n", name, double(gAt) * 1e-6); } gWritten += nowSeconds() - t; });
+        const bool bad = fclose(gOut) || gFailed; gOut = nullptr; if (bad || !put(part, to)) { unlink(part.c_str()); gMay = -1; fprintf(stderr, "kept world: could not be written\n"); } else { gWrittenMB += double(gAt) * 1e-6; if (getenv("PASSTIME")) fprintf(stderr, "kept world: %s %.1f MB\n", name, double(gAt) * 1e-6); } gWritten += nowSeconds() - t; });
 }
 // ---- the name: program, assets, options, and every variable of the environment whose name occurs in the program ---------------
 static uint64_t nameOf(const std::string& options) {
     uint64_t h = sum(reinterpret_cast<const uint8_t*>(options.data()), options.size()); std::string exe = "/proc/self/exe";
-#ifdef __APPLE__
+#ifdef _WIN32
+    exe = winfile::program();
+#elif defined(__APPLE__)
     char b[4096]; uint32_t n = sizeof b; if (_NSGetExecutablePath(b, &n)) return 0; exe = b;
 #endif
     std::vector<uint8_t> d; if (!readFile(exe, d) || d.empty()) return 0; h = sum(d.data(), d.size(), h);
@@ -169,6 +191,8 @@ static uint64_t nameOf(const std::string& options) {
     std::vector<std::string> todo{assetPath("shaders"), assetPath("assets")}, files; const std::string skip = assetPath("assets/cache"); while (!todo.empty()) { const std::string dir = todo.back(); todo.pop_back(); DIR* D = opendir(dir.c_str()); if (!D) return 0; while (dirent* e = readdir(D)) { if (e->d_name[0] == '.') continue; const std::string p = dir + "/" + e->d_name; struct stat s; if (p == skip || stat(p.c_str(), &s)) continue; if (S_ISDIR(s.st_mode)) { todo.push_back(p); continue; }
 #ifdef __APPLE__
         const auto m = s.st_mtimespec, c = s.st_ctimespec;
+#elif defined(_WIN32)
+        const struct { long long tv_sec, tv_nsec; } m{s.st_mtime, 0}, c{0, 0};      // the time a file was made changes with nothing but a copy of the folder
 #else
         const auto m = s.st_mtim, c = s.st_ctim;
 #endif
@@ -177,7 +201,7 @@ static uint64_t nameOf(const std::string& options) {
 }
 static void tidy() {      // half-written files of starts that were broken off, and the worlds of older programs: only one is kept
     DIR* D = opendir(keptDir().c_str()); if (!D) return; std::vector<std::string> away; const std::string mine = gName.substr(gName.rfind('/') + 1) + "."; while (dirent* e = readdir(D)) {
-        const std::string n = e->d_name; const size_t at = n.find(".world"), end = n.rfind(".world"); if (at == std::string::npos) continue; if (n.size() > end + 6) { const int pid = atoi(n.c_str() + end + 7); if (pid <= 0 || pid == getpid() || !kill(pid, 0) || errno != ESRCH) continue; } else if (!n.compare(0, mine.size(), mine)) continue; away.push_back(keptDir() + "/" + n); }
+        const std::string n = e->d_name; const size_t at = n.find(".world"), end = n.rfind(".world"); if (at == std::string::npos) continue; if (n.size() > end + 6) { const int pid = atoi(n.c_str() + end + 7); if (pid <= 0 || pid == getpid() || !gone(pid)) continue; } else if (!n.compare(0, mine.size(), mine)) continue; away.push_back(keptDir() + "/" + n); }
     closedir(D); for (auto& p : away) unlink(p.c_str());
 }
 bool begin(const std::string& options, bool wanted) {
