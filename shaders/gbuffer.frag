@@ -28,8 +28,13 @@ layout(location = 0) out vec4 o0; layout(location = 1) out vec4 o1; layout(locat
 #if TIER < 2 && !defined(NO_CORNERS)
 #define NO_CORNERS
 #endif
-#if TIER < 1
+#if defined(STEADY) && TIER < 2 && !defined(NO_RELIEF)      // in a headset the shifted joints are a pixel or two wide and nothing smooths them: they stand there as dots, which boil when the head moves; and the search along the ray is the dearest part of a pixel
 #define NO_RELIEF
+#endif
+#if TIER < 1
+#ifndef NO_RELIEF
+#define NO_RELIEF
+#endif
 #define NO_BORDERS
 #define NO_SILT
 #define NO_GRAIN

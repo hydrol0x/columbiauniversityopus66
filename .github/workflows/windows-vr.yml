@@ -77,3 +77,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() && hashFiles('Columbia/morningside.exe') != '' }}
         with: { name: Columbia-Windows-VR, path: Columbia, compression-level: 1, retention-days: 14 }
+      - name: The small update      # what changes from version to version while the campus stays: laid over an older folder
+        if: ${{ !cancelled() && hashFiles('Columbia/morningside.exe') != '' }}
+        run: mkdir Update && cp -r Columbia/morningside.exe Columbia/names.txt Columbia/shaders Columbia/*.bat Update/ && du -sm Update
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && hashFiles('Update/morningside.exe') != '' }}
+        with: { name: Columbia-VR-small-update, path: Update, retention-days: 14 }
