@@ -1,4 +1,5 @@
 #pragma once
+float servesBy(bool shadow);      // lists.cpp: how far a version of a thing serves, as a share of what it was made for; who asks for versions (nearby.cpp) has to ask as they are chosen
 #include "core.h"
 // boxes against planes and points
 inline void frustum(const mat4& m, vec4 p[6]) { for (int k = 0; k < 6; k++) { int r = k / 2; float s = k & 1 ? -1.f : 1.f; p[k] = {m.at(3, 0) + s * m.at(r, 0), m.at(3, 1) + s * m.at(r, 1), m.at(3, 2) + s * m.at(r, 2), m.at(3, 3) + s * m.at(r, 3)}; } }

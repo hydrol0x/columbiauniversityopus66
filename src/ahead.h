@@ -14,7 +14,7 @@
 #include <thread>
 #include <vector>
 struct Made {
-    std::vector<Vtx> v; std::vector<uint64_t> e; std::vector<uint32_t> i; bool good = false; double at = 0 /* when it was ready */;
+    std::vector<Vtx> v; std::vector<uint64_t> e; std::vector<uint32_t> i; bool good = false; double at = 0 /* when it was ready */; int turns = 0 /* so often it could have been taken since */;
     struct Kind { uint32_t first, count; uint8_t cls; }; std::vector<std::vector<Kind>> kinds;      // of each run of a square: its triangles class by class
     struct Stretch { size_t c0 = 0, c1 = 0 /* its runs, counted from the first of the square */, from = 0, end = 0 /* its indices */; Slabs::Mesh mesh; std::vector<uint32_t> i; }; std::vector<Stretch> part;
     struct One { int t = -1; bool good = false; Slabs::Mesh mesh; std::vector<uint32_t> i; }; std::vector<One> thing;

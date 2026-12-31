@@ -275,7 +275,8 @@ void stop() {
     if (gInst) xrDestroyInstance(gInst); gInst = XR_NULL_HANDLE;
 #endif
 }
-void eyeSize(int& w, int& h) { sizeIn(gSet->W, gSet->H, w, h); } void sheetSize(int& w, int& h) { w = SW; h = SH; }
+void eyeSize(int& w, int& h) { sizeIn(gSet->W, gSet->H, w, h); }
+float wide() { int w = 1, h = 1; eyeSize(w, h); float t = 0; for (const Fov& f : gFov) t = std::max({t, f.u, -f.d, std::max(-f.l, f.r) * float(h) / float(std::max(1, w))}); return t < .3f ? 106.f : 2 * std::atan(t) * 180 / PI; } void sheetSize(int& w, int& h) { w = SW; h = SH; }
 bool begin(float& yaw, float& pitch) {
     doing("waiting for the headset"); if (!gSet->wait(gLook)) {
         static double drawn = 0; static bool told = false; const bool z = gSet->asleep(); if (z && !told) say("Loaded, and the headset sleeps: waiting until somebody puts it on"); told = z; if (z && nowSeconds() - drawn > .5) { drawn = nowSeconds(); load::message("The campus is ready. Put the headset on."); } return false; }

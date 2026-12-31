@@ -15,6 +15,7 @@ std::string ended();      // after over(): what to tell the player; empty where 
 void stop();
 bool begin(float& yaw, float& pitch);      // waits for the headset's next frame. yaw goes in as the game has changed it since (a stick, a place chosen on the map) and comes out as where the head looks. False: nothing to do in this turn
 float passed();      // after begin(): seconds from the last picture to this one as the eyes will see them, evenly, where the clock of the PC trembles; 0: not known
+float wide();      // degrees from top to bottom of the one view that holds what both eyes see (Renderer::frameEyes)
 void eyeSize(int& w, int& h); void sheetSize(int& w, int& h);      // pixels of one eye; of the sheet in the air that carries the menu
 void mark(int k, float pieces = 0);      // where the time of a picture goes: 0 the headset let us begin, 1 before the drawing, 2 after it (and how many ms of it new scenery took)
 bool eyes(vec3 at /* the walker's eyes */, EyeView e[2], Camera& head, GLuint out[2]);      // false: nobody looks, nothing is drawn

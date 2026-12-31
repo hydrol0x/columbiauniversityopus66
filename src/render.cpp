@@ -712,7 +712,7 @@ void cardStats();      // cardstats.cpp
 void paneFor(Renderer& r, void* prog);      // inside.cpp
 // Two eyes (vr.h): the world moves once, shadows, lamps, people and the lists of what is seen are made once, for a view wide enough for both; then the picture is drawn twice.
 void Renderer::frameEyes(const Camera& head, const EyeView e[2], float dt, const GLuint out[2]) {
-    pair.on = true; pair.e[0] = e[0]; pair.e[1] = e[1]; float l = 0, r = 0, u = 0, d = 0; for (int k = 0; k < 2; k++) l = std::max(l, -e[k].l), r = std::max(r, e[k].r), u = std::max(u, e[k].u), d = std::max(d, -e[k].d);
+    if (std::hypot(head.p.x - pair.at.x, head.p.y - pair.at.y) > .3f || std::fabs(head.p.z - pair.at.z) > .15f) pair.at = head.p; pair.on = true; pair.e[0] = e[0]; pair.e[1] = e[1]; float l = 0, r = 0, u = 0, d = 0; for (int k = 0; k < 2; k++) l = std::max(l, -e[k].l), r = std::max(r, e[k].r), u = std::max(u, e[k].u), d = std::max(d, -e[k].d);
     const float apart = length(e[1].p - e[0].p) / 2; pair.back = (e[0].p + e[1].p) * .5f - head.dir() * (apart / std::max(.3f, std::min(l, r)) + .01f) /* from here the wide view holds both */; Camera c = head; c.fov = 2 * std::atan(std::max({u, d, std::max(l, r) * float(rh) / rw})) * 180 / PI;
     for (int k = 0; k < 2; k++) { pair.now = k; frame(c, k ? 0 : dt, out[k]); } pair.on = false; pair.now = 0;
 }
