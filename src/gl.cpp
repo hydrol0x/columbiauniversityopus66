@@ -57,12 +57,18 @@ bool glLoad(void* (*get)(const char*)) {
     return ok;
 }
 // Many draws in one call, each with the number it has among them (gl_DrawIDARB). Believed only when a small trial is right: four draws of one square each into a picture of four dots, one of them with no copy
+const char* glManyHead = "";
+static bool manyTrial(const char* head);
 bool glManyAtOnce(bool (*has)(const char*)) {
-    if (!glMultiDrawElementsIndirect || !has("GL_ARB_multi_draw_indirect") || !has("GL_ARB_shader_draw_parameters")) return false;
+    if (!glMultiDrawElementsIndirect) return false; GLint big = 0, small = 0; glGetIntegerv(GL_MAJOR_VERSION, &big); glGetIntegerv(GL_MINOR_VERSION, &small); const int v = big * 10 + small;
+    if ((v >= 43 || has("GL_ARB_multi_draw_indirect")) && has("GL_ARB_shader_draw_parameters") && manyTrial("#version 410 core\n#extension GL_ARB_shader_draw_parameters : require\n#define NTHDRAW gl_DrawIDARB\n")) return true;
+    return v >= 46 && manyTrial("#version 460 core\n#define NTHDRAW gl_DrawID\n");      // a driver that knows it only as part of the newest language
+}
+static bool manyTrial(const char* head) {
     while (glGetError()) {}
-    static const char* const V = "#version 410 core\n#extension GL_ARB_shader_draw_parameters : require\nflat out int nth;\nvoid main() { nth = gl_DrawIDARB + gl_InstanceID * 8; gl_Position = vec4((float(gl_DrawIDARB) + float(gl_VertexID & 1)) * .5 - 1., float(gl_VertexID >> 1) * 2. - 1., 0., 1.); }\n";
+    static const char* const V = "flat out int nth;\nvoid main() { nth = NTHDRAW + gl_InstanceID * 8; gl_Position = vec4((float(NTHDRAW) + float(gl_VertexID & 1)) * .5 - 1., float(gl_VertexID >> 1) * 2. - 1., 0., 1.); }\n";
     static const char* const P = "#version 410 core\nflat in int nth; layout(location = 0) out vec4 o;\nvoid main() { o = vec4(float(nth * 40 + 40) / 255.); }\n";
-    const GLuint p = glCreateProgram(); for (int k = 0; k < 2; k++) { const GLuint s = glCreateShader(k ? GL_FRAGMENT_SHADER : GL_VERTEX_SHADER); glShaderSource(s, 1, k ? &P : &V, nullptr); glCompileShader(s); glAttachShader(p, s); glDeleteShader(s); } glLinkProgram(p); GLint ok = 0; glGetProgramiv(p, GL_LINK_STATUS, &ok); bool good = false;
+    const GLuint p = glCreateProgram(); for (int k = 0; k < 2; k++) { const GLuint s = glCreateShader(k ? GL_FRAGMENT_SHADER : GL_VERTEX_SHADER); const char* const text[2] = {k ? P : head, V}; glShaderSource(s, k ? 1 : 2, text, nullptr); glCompileShader(s); glAttachShader(p, s); glDeleteShader(s); } glLinkProgram(p); GLint ok = 0; glGetProgramiv(p, GL_LINK_STATUS, &ok); bool good = false;
     if (ok) {
         GLint view[4], into = 0; glGetIntegerv(GL_VIEWPORT, view); glGetIntegerv(GL_FRAMEBUFFER_BINDING, &into); GLuint va, b[2], t, f; glGenVertexArrays(1, &va); glGenBuffers(2, b); glGenTextures(1, &t); glGenFramebuffers(1, &f);
         glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, t); glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, 4, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST); glBindFramebuffer(GL_FRAMEBUFFER, f); glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, t, 0);
@@ -70,6 +76,6 @@ bool glManyAtOnce(bool (*has)(const char*)) {
         const float none[4] = {0, 0, 0, 0}; glViewport(0, 0, 4, 1); glClearBufferfv(GL_COLOR, 0, none); glDisable(GL_DEPTH_TEST); glDisable(GL_CULL_FACE); glDisable(GL_BLEND); glUseProgram(p); glMultiDrawElementsIndirect(GL_TRIANGLES, GL_UNSIGNED_SHORT, nullptr, 4, 0);
         uint8_t q[16] = {}; glReadPixels(0, 0, 4, 1, GL_RGBA, GL_UNSIGNED_BYTE, q); good = !glGetError() && q[0] == 40 && q[4] == 80 && q[8] == 0 && q[12] == 160;
         glUseProgram(0); glBindVertexArray(0); glBindBuffer(GL_DRAW_INDIRECT_BUFFER, 0); glBindTexture(GL_TEXTURE_2D, 0); glBindFramebuffer(GL_FRAMEBUFFER, GLuint(into)); glViewport(view[0], view[1], view[2], view[3]); glDeleteFramebuffers(1, &f); glDeleteTextures(1, &t); glDeleteBuffers(2, b); glDeleteVertexArrays(1, &va); }
-    glDeleteProgram(p); while (glGetError()) {} return good;
+    glDeleteProgram(p); while (glGetError()) {} if (good) glManyHead = head; return good;
 }
 #endif
