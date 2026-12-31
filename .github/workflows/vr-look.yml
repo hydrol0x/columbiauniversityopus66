@@ -14,7 +14,7 @@ jobs:
     defaults: { run: { shell: bash } }
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ninja-build ccache imagemagick python3-pil python3-numpy xvfb xorg-dev libgl1-mesa-dri libglx-mesa0 libgl1 > /dev/null
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ninja-build ccache gdb imagemagick python3-pil python3-numpy xvfb xorg-dev libgl1-mesa-dri libglx-mesa0 libgl1 > /dev/null
       - uses: actions/cache@v4
         with: { path: ~/.cache/ccache, key: "look-${{ github.run_id }}", restore-keys: look- }
       - name: Build
@@ -25,9 +25,13 @@ jobs:
         with: { name: campus, path: campus, run-id: "${{ env.CAMPUS_OF }}", github-token: "${{ github.token }}" }
       - name: Look
         run: |
-          mkdir -p a b cfg; export XDG_CONFIG_HOME=$PWD/cfg PASSTIME=1 LP_NUM_THREADS=4
-          VRFAKE=$PWD/a VRSTILL=1 VRFRAMES=3 TOPTRIS=4 timeout 25m xvfb-run -a ./build/morningside --vr --silent > a.txt 2>&1 || echo "a ended with $?"
-          VRFAKE=$PWD/b VRFRAMES=5 timeout 20m xvfb-run -a ./build/morningside --vr --silent > b.txt 2>&1 || echo "b ended with $?"
+          mkdir -p a b g cfg; export XDG_CONFIG_HOME=$PWD/cfg PASSTIME=1 LP_NUM_THREADS=4
+          VRFAKE=$PWD/g VRFRAMES=1 timeout 20m xvfb-run -a gdb -batch -ex "handle SIGPIPE nostop" -ex run -ex bt -ex "info registers" -ex "x/14i \$pc-32" --args ./build/morningside --vr --silent > g.txt 2>&1 || true
+          echo "== gdb"; sed -n '/SIGSEGV/,$p' g.txt | cut -c1-300 | head -70
+          mkdir -p aside; mv campus/plants.blk aside/
+          VRFAKE=$PWD/a VRSTILL=1 VRFRAMES=3 TOPTRIS=4 timeout 25m xvfb-run -a ./build/morningside --vr --silent > a.txt 2>&1 || echo "a (without the lighter plants) ended with $?"
+          mv aside/plants.blk campus/; mv campus/far.blk aside/
+          VRFAKE=$PWD/b VRFRAMES=5 timeout 20m xvfb-run -a ./build/morningside --vr --silent > b.txt 2>&1 || echo "b (without the far squares) ended with $?"
           for t in a b; do echo "== $t"; grep -avE "^ *[0-9.]+ s  .*(vert|frag)" $t.txt | tail -90 | cut -c1-420; ls $t; done; [ -f a/still1_left.png ] && python3 tools/flicker.py a || true
       - name: Pictures, as text
         if: ${{ !cancelled() }}
