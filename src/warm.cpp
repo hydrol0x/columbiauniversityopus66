@@ -8,6 +8,7 @@
 #include "matclass.h"
 #include "person.h"
 #include "render.h"
+#include "slabs.h"
 #include "warm.h"
 #ifndef __EMSCRIPTEN__
 #define GLFW_INCLUDE_NONE
@@ -46,10 +47,10 @@ static bool gReady = false; bool progsAhead(); void progsAsk(bool on);      // r
 void warmReady(Renderer& r) { if (!progsAhead()) return; gReady = true; r.warmFirst(); gReady = false; }
 void Renderer::warmFirst() {
     if (gReady) {      // first what every picture draws with, then the still world, then who and what one meets later
-        progsAsk(true); for (int k = 0, n = programs(-1); k < n; k++) programs(k); for (auto& m : MORE) build(m[0], m[1], m[2]); for (int id : stillWanted()) compileStill(id / NBAND, id % NBAND); Distant::programs(*this); for (const char* d : {"", "#define SHADOW\n"}) build("person.vert", "person.frag", faceWindow() + d);
+        progsAsk(true); for (int k = 0, n = programs(-1); k < n; k++) programs(k); for (auto& m : MORE) { std::string d = m[2]; if (gPacked && !strncmp(m[0], "skyline", 7)) d.insert(strlen("#define SURFACE\n"), "#define PACKED\n"); /* as skyline.cpp asks for them in a ready world */ build(m[0], m[1], d); } for (int id : stillWanted()) compileStill(id / NBAND, id % NBAND); Distant::programs(*this); for (const char* d : {"", "#define SHADOW\n"}) build("person.vert", "person.frag", faceWindow() + d);
         for (const char* d : {"", "#define SHADOW\n", "#define SHADOW\n#define HAIR\n"}) build("face.vert", "face.frag", d); build("hairs.vert", "hairs.frag", "#define CARDS\n"); build("gbuffer.vert", "carglass.frag", "#define INST\n#define CARPANE\n#define KIND 3\n"); insidePrograms(*this); progsAsk(false); return; }
     programs(true); programsOn = true; list = &job->ask; pStill[NCLASS - 1][0] = compileStill(NCLASS - 1, 0); programs(false);
-    for (auto& m : MORE) build(m[0], m[1], m[2]); for (const char* d : {"", "#define SHADOW\n"}) build("person.vert", "person.frag", faceWindow() + d); insidePrograms(*this); list = nullptr; glFinish(); load::busyBeside(true); job->busy = int(job->win.size()); const double t0 = nowSeconds();
+    for (auto& m : MORE) { std::string d = m[2]; if (gPacked && !strncmp(m[0], "skyline", 7)) d.insert(strlen("#define SURFACE\n"), "#define PACKED\n"); /* as skyline.cpp asks for them in a ready world */ build(m[0], m[1], d); } for (const char* d : {"", "#define SHADOW\n"}) build("person.vert", "person.frag", faceWindow() + d); insidePrograms(*this); list = nullptr; glFinish(); load::busyBeside(true); job->busy = int(job->win.size()); const double t0 = nowSeconds();
     for (GLFWwindow* w : job->win) job->first.emplace_back([this, w, t0] {
         glfwMakeContextCurrent(w); GLuint va[3], b[3], t[4], fb[3]; Blank blank; blank.make(); glGenVertexArrays(3, va); glGenBuffers(3, b); glGenTextures(4, t); glGenFramebuffers(3, fb); const std::vector<uint8_t> none(65536, 0); glBindBuffer(GL_UNIFORM_BUFFER, b[0]); glBufferData(GL_UNIFORM_BUFFER, 65536, none.data(), GL_STATIC_DRAW); glBindBufferBase(GL_UNIFORM_BUFFER, 0, b[0]);
         for (int k = 0; k < 2; k++) { glBindVertexArray(va[k]); glBindBuffer(GL_ARRAY_BUFFER, b[1]); glBufferData(GL_ARRAY_BUFFER, 4096, none.data(), GL_STATIC_DRAW); vtxLayout(); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, b[2]); glBufferData(GL_ELEMENT_ARRAY_BUFFER, 64, none.data(), GL_STATIC_DRAW); if (!k) { glEnableVertexAttribArray(5); glVertexAttribPointer(5, 4, GL_UNSIGNED_SHORT, 1, 8, (void*)0); } else for (GLuint a = 5; a < 9; a++) { glEnableVertexAttribArray(a); glVertexAttribDivisor(a, 1); glVertexAttribPointer(a, 4, a < 7 ? GL_FLOAT : GL_UNSIGNED_BYTE, a > 6, 40, (void*)size_t(a == 5 ? 0 : a == 6 ? 16 : a == 7 ? 32 : 36)); } }
