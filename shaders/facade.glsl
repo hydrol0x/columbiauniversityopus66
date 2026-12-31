@@ -181,6 +181,7 @@ void shadeGlass(int mat, vec3 N0, vec3 V, float dist, out vec3 alb, out float ro
 #endif
             { float r9 = hash11(seed * 9.7), l = dot(bc, vec3(.2126, .7152, .0722)); vec3 cream = vec3(1.10, 1., .80) * l, gray = vec3(l); bc = mix(bc, r9 < .4 ? cream : gray, r9 < .4 ? .55 + r9 : r9 < .75 ? .55 : .25) * (.85 + .3 * hash11(seed * 5.9)); }      // cloth of many years: few of them alike, most nearly grey
             if (gLived) bc = mix(bc, dot(bc, vec3(.2126, .7152, .0722)) * vec3(1., 1., .97), .6 * gNoon);
+            bc = mix(bc, dot(bc, vec3(.2126, .7152, .0722)) * vec3(1.07, 1., .86), .85 * smoothstep(.01, .09, LAMPS));      // after dark no shade shows green or blue, lit or not (evenings of 3 to 5 December 2026)
             float sh = .80 + .20 * smoothstep(0., .5, (1. - q.y) * ps.y), open = 0.;
             if (r7 < .5) { float y = z / .05, near = sat(1.5 - px * 45.); vec2 h1 = hash22(vec2(seed, 3.7)), h2 = hash22(vec2(seed, 8.1)); if (h1.x < .45) { vec2 g = vec2((q.x - .15 - .7 * h2.x) * ps.x / .16, (q.y - .25 - .45 * h2.y) * ps.y / .12); y += sin(g.y * 1.4) * 1.5 * exp(-dot(g, g)); }      // pushed apart where somebody looks out
                 float f = fract(y), s1 = hash12(vec2(floor(y), seed)); if (s1 > .955) { float a = (q.x - .5) * ps.x * (s1 > .98 ? 9. : -9.); f = fract(f + clamp(a, -.55, .55)); } if (s1 < .03) f = .42 * f; if (s1 < .008) near *= .3;      // single slats that have slipped out of a cord at one end, or lie flat
@@ -202,6 +203,7 @@ void shadeGlass(int mat, vec3 N0, vec3 V, float dist, out vec3 alb, out float ro
     if (coat == 14 || coat == 27 || coat == 15 || coat == 22 || coat == 23) c = vIC.rgb * vIC.rgb * INTERIOR * (coat == 15 && hash11(seed * 5.3) < .6 ? .62 + .20 * sin(vP.z * 157.) * smoothstep(40., 8., dist) : .75);
     if (coat == 15) byDay = c;      // Low's own shades take the place of the two drawn above, whose gap else stood as a line down the middle of a broad window
     if (night && (coat == 12 || coat == 23 || coatE > .108 && coatE < .2)) c += c / max(INTERIOR * (cloth ? .10 : .30), 1e-4) * lamp * .026;      // a drawn shade before a lit room
+    if (coat == 12 || coat == 23 || coatE > .108 && coatE < .2) c = mix(c, dot(c, vec3(.2126, .7152, .0722)) * vec3(1.07, 1., .86), .85 * smoothstep(.01, .09, LAMPS));
     if (coat == 22 && vP.x < -170. && vP.y < 160.) {      // roller shades of Barnard's buildings: cloth a hand behind the glass, narrower than its light, with a bar in the hem
         vec2 q = lp * ps + d.xz / d.y * .06; float e = min(q.x, ps.x - q.x), in_ = sat((e - .014) / px + .5) * sat(q.y / px + .5), near = sat(1.6 - px * 500.); c *= .90 + .16 * vnoise(vec2(q.x * 3.1 + seed, q.y * .35)) - .10 * smoothstep(.25, 0., ps.y - q.y); c *= 1. + near * (.10 * (vnoise(q * vec2(900., 240.)) + vnoise(q * vec2(240., 900.)) - 1.));
         c *= 1. - .30 * cov(q.y - .034, .003, px) - .14 * sat((.034 - q.y) / px + .5); c = mix(sky * vec3(.020, .024, .024), c, in_);
