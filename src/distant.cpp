@@ -130,10 +130,10 @@ void Distant::stand(Renderer& r, const vec4 pl[6], const Camera& c) {
     if (!on()) return; for (size_t k = 0; k < D.sq.size(); k++) { const auto& s = D.of[k]; if (!s.none && s.bare && s.step >= 0 && seen(pl, D.sq[k].lo, D.sq[k].hi)) join(D.sq[k], s, pl, -1, nullptr, false, {}, 0, gCan.shares); } if (gCan.shares) { glDisable(GL_CULL_FACE); small(r, c); return; } if (D.runs.n.empty()) return;
     programs(r); glDisable(GL_CULL_FACE); glUseProgram(D.wall.id); r.surface(D.wall, c); r.drawRuns(D.runs, D.slabs.get()); glBindVertexArray(0); }
 void Distant::draw(Renderer& r, const vec4 pl[6], const Camera& c) {
-    if (!on()) return; const bool ask = Sight::known(); static std::vector<std::pair<float, int>> show; show.clear(); for (size_t k = 0; k < D.sq.size(); k++) { const auto& s = D.of[k]; if (!s.far) continue; const auto& q = D.sq[k]; if (seen(pl, q.lo, q.hi) && !(r.occOn && r.occ.hidden(q.lo, q.hi))) show.push_back({s.d, int(k)}); } std::sort(show.begin(), show.end());
+    if (!on()) return; static int at = -1; static Renderer::Runs both; const bool same = r.twice(at) && !gCan.shares; if (same) D.runs = both; const bool ask = Sight::known(); static std::vector<std::pair<float, int>> show; show.clear(); if (!same) for (size_t k = 0; k < D.sq.size(); k++) { const auto& s = D.of[k]; if (!s.far) continue; const auto& q = D.sq[k]; if (seen(pl, q.lo, q.hi) && !(r.occOn && r.occ.hidden(q.lo, q.hi))) show.push_back({s.d, int(k)}); } std::sort(show.begin(), show.end());
     for (auto& w : show) { const auto& s = D.of[size_t(w.second)]; join(D.sq[size_t(w.second)], s, pl, -1, r.occOn ? &r.occ : nullptr, ask, c.p, s.bare ? 0 : D.from[D.sq[size_t(w.second)].first], gCan.shares); }
-    if (gCan.shares) { for (auto& a : gShown) r.stats[0] += int(a.n / 3); glDisable(GL_CULL_FACE); small(r, c); glEnable(GL_CULL_FACE); return; } if (D.runs.n.empty()) return;
-    programs(r); Renderer::Prog& p = D.wall;
+    if (gCan.shares) { for (auto& a : gShown) r.stats[0] += int(a.n / 3); glDisable(GL_CULL_FACE); small(r, c); glEnable(GL_CULL_FACE); return; } if (D.runs.n.empty()) { both.clear(); return; }
+    if (r.pair.on && !same) both = D.runs; programs(r); Renderer::Prog& p = D.wall;
     glDisable(GL_CULL_FACE); glUseProgram(p.id); r.surface(p, c); for (auto n : D.runs.n) r.stats[0] += n / 3; r.drawRuns(D.runs, D.slabs.get()); glEnable(GL_CULL_FACE); glBindVertexArray(0);
 }
 void Distant::cast(Renderer& r, const float* lvp, const vec4 pl[6], int step) {
