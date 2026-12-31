@@ -11,8 +11,8 @@ jobs:
   look:
     runs-on: ubuntu-latest
     timeout-minutes: 75
-    # still: a head at rest, everything as it is given out; old: the same without what docs/VR.md calls the large calls, one choice for both eyes and so on: both must look the same; round: every direction, menu and map
-    strategy: { fail-fast: false, matrix: { turn: [still, old, round] } }
+    # still: a head at rest, everything as it is given out; fine: the same without the lighter steps of docs/VR.md, to compare; round: looking about, menu; switch: every picture quality in turn
+    strategy: { fail-fast: false, matrix: { turn: [still, fine, round, switch] } }
     defaults: { run: { shell: bash } }
     steps:
       - uses: actions/checkout@v4
@@ -30,8 +30,9 @@ jobs:
           mkdir -p p cfg; export XDG_CONFIG_HOME=$PWD/cfg PASSTIME=1 LP_NUM_THREADS=4 VRFAKE=$PWD/p
           case ${{ matrix.turn }} in
             still) export VRSTILL=1 VRFRAMES=3 TOPTRIS=4;;
-            old) export VRSTILL=1 VRFRAMES=3 NOVRMDI=1 NOVRTWICE=1 NOVREYE=1 NOVRSHADE=1 OFF=nearfirst;;
+            fine) export VRSTILL=1 VRFRAMES=3 VRTHIN=0 NOVREYE=1 TOPTRIS=4;;
             round) export VRFRAMES=5;;
+            switch) export VRFRAMES=9 VRSWITCH=1;;
           esac
           timeout 55m xvfb-run -a ./build/morningside --vr --silent > t.txt 2>&1 || echo "ended with $?"
           echo "== top"; grep -a "^top \|still nearer" t.txt | cut -c1-120 | head -70 || true
