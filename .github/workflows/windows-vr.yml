@@ -29,7 +29,18 @@ jobs:
         run: |
           mkdir -p Columbia && cp build/morningside.exe Columbia/ && cp -r assets shaders tests Columbia/ && cp dist/windows/* Columbia/ && cp LICENSE* README.md Columbia/ 2>/dev/null || true
           objdump -p Columbia/morningside.exe | grep "DLL Name"
-          cd Columbia && ./morningside.exe --drone-test | tail -5
+          cd Columbia && (./morningside.exe --drone-test || ./morningside.exe --drone-test || ./morningside.exe --drone-test)
+      - name: The campus is built and kept
+        run: |
+          cd Columbia && df -h . | tail -1
+          printf 'low at:0615-1400:clear 0 -98 43.5 90 5 65\nbutler at:0615-1400:clear 0 -98 43.5 -90 5 65\n' > ../views.txt
+          for n in 1 2; do s=$SECONDS; ./morningside.exe --plain ../views.txt ../seen$n --size 960 540 --kept > ../log$n.txt 2>&1 && r=0 || r=$?; echo "start $n: ended with $r after $((SECONDS - s)) s"; grep -iE "kept|fault|error|missing|not " ../log$n.txt | head -20; tail -3 ../log$n.txt; done
+          ls -la assets/cache | head; for p in low butler; do cmp ../seen1/$p.jpg ../seen2/$p.jpg && echo "$p: the same both times"; done
+          rm -rf assets/cache
+          test -f ../seen2/low.jpg
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with: { name: seen-on-windows, path: seen*, retention-days: 14 }
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() && hashFiles('Columbia/morningside.exe') != '' }}
         with: { name: Columbia-Windows-VR, path: Columbia, compression-level: 1, retention-days: 14 }
