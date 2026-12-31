@@ -70,7 +70,7 @@ void nearLoads(Renderer& r, const Camera& c) {
 #else
     static const bool off = getenv("ONEBYONE"); const size_t first = came; const auto tell = [&] { char s[60]; snprintf(s, sizeof s, "%zu brought", came - first); load::tell(s, .9f + .09f * (1 - 1 / (1 + float(came - first) / 150))); load::pump(); };
     if (off) for (int k = 0; k < 3000 && !r.stepNearby(c, 4); k++) tell(); else { Ahead::on = true; ahead.several(std::clamp(processors() - 1, 1, 3)); }      // each holds a file and its pieces for a moment: more than three are too much for 8 GB
-    size_t had = 0; for (int k = 0, still = 0; k < 40000 && still < 18; k++) { r.stepNearby(c, 4); tell(); const bool waits = ahead.busy(Job::SQUARE) + ahead.busy(Job::PACK) > 0; still = came == had && !waits ? still + 1 : 0; if (came == had && waits) std::this_thread::sleep_for(std::chrono::milliseconds(1)); had = came; }
+    const double t0 = nowSeconds(); double last = t0; /* a piece for which there is no room would be asked for again and again */ size_t had = came; for (int k = 0, still = 0; k < 40000 && still < 18 && nowSeconds() - t0 < 90 && nowSeconds() - last < 8; k++) { r.stepNearby(c, 4); tell(); const bool waits = ahead.busy(Job::SQUARE) + ahead.busy(Job::PACK) > 0; still = came == had && !waits ? still + 1 : 0; if (came == had && waits) std::this_thread::sleep_for(std::chrono::milliseconds(1)); if (came != had) last = nowSeconds(); had = came; }
     Ahead::on = false; ahead.several(1); fprintf(stderr, "%zu pieces round the start\n", came - first);
 #endif
 }
