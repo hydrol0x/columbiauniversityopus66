@@ -18,6 +18,7 @@ void mark(int k, float pieces = 0);      // where the time of a picture goes: 0 
 bool eyes(vec3 at /* the walker's eyes */, EyeView e[2], Camera& head, GLuint out[2]);      // false: nobody looks, nothing is drawn
 GLuint sheet();      // to draw the menu into, emptied
 void end(bool shown /* the sheet has something on it */);
+void window();      // shows what has been drawn into the window of the PC, and takes the time
 void centre();      // what is straight ahead now is ahead
 void touch(GLFWgamepadstate& g);      // the headset's own controllers, added to what the gamepads say
 void sorry(const std::string& why);      // tells the player why it did not start, in a window of its own
