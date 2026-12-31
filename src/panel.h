@@ -18,6 +18,7 @@ void choice(const char* page, const char* name, std::vector<std::string> options
 void button(const char* page, const char* name, std::function<void()> press, const char* key = "");
 void note(const char* page, std::function<std::string()> text);      // a line of small text
 void hint(const char* page, const char* key, const char* what);       // a key and what it does
+void hint(const char* page, std::function<std::string()> key, const char* what);       // the same, of a key whose name changes
 bool paused();                                                        // the world stands still: no walking, traffic, falling drops, sound of steps
 // ---- for the window (main.cpp) and the weather's own rows
 enum Look { PLAIN, HOURS, MONTHS, SKIES }; void style(const char* name, Look look);      // how the row of that name is drawn: a track with the light of the day, with the months; options with small pictures of the weather

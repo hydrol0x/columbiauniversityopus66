@@ -18,24 +18,27 @@ bool readPad(Pad& p) {
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>      // SDL_SetMainReady
 #include <map>
+
 static bool sdlPads(GLFWgamepadstate& o) {      // buttons go by the letter that is printed on them: Nintendo's A sits where others have B
     static bool there = false, tried = false; static std::map<SDL_JoystickID, SDL_Gamepad*> open; static double last = -9;
     if (!tried) { tried = true; SDL_SetMainReady(); for (const char* h : {SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, SDL_HINT_JOYSTICK_HIDAPI, SDL_HINT_JOYSTICK_HIDAPI_JOY_CONS, SDL_HINT_JOYSTICK_HIDAPI_COMBINE_JOY_CONS, SDL_HINT_JOYSTICK_HIDAPI_VERTICAL_JOY_CONS}) SDL_SetHint(h, "1"); there = SDL_Init(SDL_INIT_GAMEPAD); if (!there) vr::say("Gamepads: %s", SDL_GetError()); }
     if (!there) return false; SDL_UpdateGamepads(); int n = 0; if (SDL_JoystickID* id = SDL_GetGamepads(&n)) { for (int k = 0; k < n; k++) if (!open.count(id[k])) if (SDL_Gamepad* p = SDL_OpenGamepad(id[k])) { open[id[k]] = p; vr::say("Controller: %s", SDL_GetGamepadName(p)); } SDL_free(id); }
-    bool any = false; for (auto i = open.begin(); i != open.end();) { SDL_Gamepad* p = i->second; if (!SDL_GamepadConnected(p)) { vr::say("A controller has gone"); SDL_CloseGamepad(p); i = open.erase(i); continue; } any = true; ++i;
+    bool any = false; for (auto i = open.begin(); i != open.end();) { SDL_Gamepad* p = i->second; if (!SDL_GamepadConnected(p)) { vr::say("A controller has gone"); SDL_CloseGamepad(p); i = open.erase(i); continue; } any = true; ++i; bool used = false; for (int k = 0; k < SDL_GAMEPAD_AXIS_COUNT; k++) used |= std::abs(SDL_GetGamepadAxis(p, SDL_GamepadAxis(k))) > 14000; for (int k = 0; k < SDL_GAMEPAD_BUTTON_COUNT; k++) used |= SDL_GetGamepadButton(p, SDL_GamepadButton(k));
+        if (used || !gHeld.kind) { const char* s = SDL_GetGamepadName(p); gHeld.name = s ? s : "Controller"; switch (SDL_GetGamepadType(p)) { case SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_PRO: case SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_LEFT: case SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_RIGHT: case SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_PAIR: gHeld.kind = 1; break; case SDL_GAMEPAD_TYPE_PS3: case SDL_GAMEPAD_TYPE_PS4: case SDL_GAMEPAD_TYPE_PS5: gHeld.kind = 2; break; default: gHeld.kind = 3; } }
         static const SDL_GamepadAxis A[6] = {SDL_GAMEPAD_AXIS_LEFTX, SDL_GAMEPAD_AXIS_LEFTY, SDL_GAMEPAD_AXIS_RIGHTX, SDL_GAMEPAD_AXIS_RIGHTY, SDL_GAMEPAD_AXIS_LEFT_TRIGGER, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER}; for (int k = 0; k < 6; k++) { float v = SDL_GetGamepadAxis(p, A[k]) / 32767.f; if (k > 3) v = v * 2 - 1; if (k > 3 ? v > o.axes[k] : std::fabs(v) > std::fabs(o.axes[k])) o.axes[k] = v; }
         for (auto b : {SDL_GAMEPAD_BUTTON_SOUTH, SDL_GAMEPAD_BUTTON_EAST, SDL_GAMEPAD_BUTTON_WEST, SDL_GAMEPAD_BUTTON_NORTH}) if (SDL_GetGamepadButton(p, b)) switch (SDL_GetGamepadButtonLabel(p, b)) { case SDL_GAMEPAD_BUTTON_LABEL_B: case SDL_GAMEPAD_BUTTON_LABEL_CIRCLE: o.buttons[GLFW_GAMEPAD_BUTTON_B] = 1; break; case SDL_GAMEPAD_BUTTON_LABEL_X: case SDL_GAMEPAD_BUTTON_LABEL_SQUARE: o.buttons[GLFW_GAMEPAD_BUTTON_X] = 1; break; case SDL_GAMEPAD_BUTTON_LABEL_Y: case SDL_GAMEPAD_BUTTON_LABEL_TRIANGLE: o.buttons[GLFW_GAMEPAD_BUTTON_Y] = 1; break; default: o.buttons[GLFW_GAMEPAD_BUTTON_A] = 1; }
         static const std::pair<SDL_GamepadButton, int> B[] = {{SDL_GAMEPAD_BUTTON_LEFT_SHOULDER, GLFW_GAMEPAD_BUTTON_LEFT_BUMPER}, {SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER, GLFW_GAMEPAD_BUTTON_RIGHT_BUMPER}, {SDL_GAMEPAD_BUTTON_BACK, GLFW_GAMEPAD_BUTTON_BACK}, {SDL_GAMEPAD_BUTTON_START, GLFW_GAMEPAD_BUTTON_START}, {SDL_GAMEPAD_BUTTON_LEFT_STICK, GLFW_GAMEPAD_BUTTON_LEFT_THUMB}, {SDL_GAMEPAD_BUTTON_RIGHT_STICK, GLFW_GAMEPAD_BUTTON_RIGHT_THUMB}, {SDL_GAMEPAD_BUTTON_DPAD_UP, GLFW_GAMEPAD_BUTTON_DPAD_UP}, {SDL_GAMEPAD_BUTTON_DPAD_DOWN, GLFW_GAMEPAD_BUTTON_DPAD_DOWN}, {SDL_GAMEPAD_BUTTON_DPAD_LEFT, GLFW_GAMEPAD_BUTTON_DPAD_LEFT}, {SDL_GAMEPAD_BUTTON_DPAD_RIGHT, GLFW_GAMEPAD_BUTTON_DPAD_RIGHT}}; for (auto& q : B) if (SDL_GetGamepadButton(p, q.first)) o.buttons[q.second] = 1; }
     const double now = SDL_GetTicks() * 1e-3; if (any) last = now; return any || now - last < 1.5;      // while two halves are being joined there is none for a moment
 }
 #endif
+Held gHeld;
 // Two halves of a pair of controllers may be two gamepads: whatever any of them says counts, of a stick the larger push
 bool padState(GLFWgamepadstate& o) {
     o = {}; o.axes[GLFW_GAMEPAD_AXIS_LEFT_TRIGGER] = o.axes[GLFW_GAMEPAD_AXIS_RIGHT_TRIGGER] = -1; bool any = false;
 #ifdef WITH_SDL
     any = sdlPads(o);
 #else
-    for (int i = GLFW_JOYSTICK_1; i <= GLFW_JOYSTICK_LAST; i++) { GLFWgamepadstate g; if (!glfwJoystickIsGamepad(i) || !glfwGetGamepadState(i, &g)) continue; any = true; for (int k = 0; k < 4; k++) if (std::fabs(g.axes[k]) > std::fabs(o.axes[k])) o.axes[k] = g.axes[k]; for (int k : {GLFW_GAMEPAD_AXIS_LEFT_TRIGGER, GLFW_GAMEPAD_AXIS_RIGHT_TRIGGER}) o.axes[k] = std::max(o.axes[k], g.axes[k]); for (int k = 0; k <= GLFW_GAMEPAD_BUTTON_LAST; k++) o.buttons[k] |= g.buttons[k]; }
+    for (int i = GLFW_JOYSTICK_1; i <= GLFW_JOYSTICK_LAST; i++) { GLFWgamepadstate g; if (!glfwJoystickIsGamepad(i) || !glfwGetGamepadState(i, &g)) continue; any = true; for (int k = 0; k < 4; k++) if (std::fabs(g.axes[k]) > std::fabs(o.axes[k])) o.axes[k] = g.axes[k]; for (int k : {GLFW_GAMEPAD_AXIS_LEFT_TRIGGER, GLFW_GAMEPAD_AXIS_RIGHT_TRIGGER}) o.axes[k] = std::max(o.axes[k], g.axes[k]); for (int k = 0; k <= GLFW_GAMEPAD_BUTTON_LAST; k++) o.buttons[k] |= g.buttons[k]; const char* s = glfwGetGamepadName(i); gHeld.kind = 3; gHeld.name = s ? s : "Controller"; }
 #endif
     if (vr::on()) vr::touch(o), any = true; return any;
 }

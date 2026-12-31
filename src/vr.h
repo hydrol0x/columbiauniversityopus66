@@ -7,7 +7,8 @@ struct GLFWwindow; struct GLFWgamepadstate;
 namespace vr {
 extern const char* const VERSION;
 bool ready(std::string& why);      // before anything is loaded: is there a headset, or the sentence that tells the player what to do
-bool start(GLFWwindow* w, std::string& why);      // the window's OpenGL is current; from here on() is true
+bool start(GLFWwindow* w, std::string& why);      // the window's OpenGL is current; until walk() the headset shows the picture of the loading (load.cpp)
+void walk();      // the loading is over: on() is true from here
 bool on(); bool focused(); bool over();      // over: the headset has asked for the end, or is gone
 void stop();
 bool begin(float& yaw, float& pitch);      // waits for the headset's next frame. yaw goes in as the game has changed it since (a stick, a place chosen on the map) and comes out as where the head looks. False: nothing to do in this turn
@@ -21,4 +22,5 @@ void sorry(const std::string& why);      // tells the player why it did not star
 void settings(Renderer& r);      // the page of the menu
 void say(const char* form, ...);      // into the log file and the terminal
 }
+struct Held { int kind = 0 /* 0 none seen yet, 1 Nintendo, 2 PlayStation, 3 others, 4 the headset's own */; std::string name; }; extern Held gHeld;      // pad.cpp: the controller that was moved last
 bool padState(GLFWgamepadstate& g);      // pad.cpp: all controllers together, as one

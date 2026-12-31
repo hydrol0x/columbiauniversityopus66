@@ -5,7 +5,7 @@ Branch `claude/vr`; `main` has none of it. For a Windows PC with an NVIDIA or AM
 ## For the player
 1. Unpack the zip into a folder of its own (about 1.6 GB).
 2. In the headset: start Quest Link. On the PC, once: Meta Quest Link, Settings, General, OpenXR Runtime, "Set as active".
-3. Start `Play in VR.bat`. The first start builds the campus, which takes some minutes; later ones read it from `assets/cache` (it needs 5 GB free, or it is built each time). The headset shows its own waiting room until the campus stands.
+3. Start `Play in VR.bat`. The first start builds the campus, which takes some minutes; later ones read it from `assets/cache` (it needs 5 GB free, or it is built each time). The headset shows the picture of the loading with its progress, and the campus when it stands.
 
 | | Joy-Cons, other gamepads | Touch | Keyboard |
 |---|---|---|---|
@@ -19,6 +19,8 @@ Branch `claude/vr`; `main` has none of it. For a Windows PC with an NVIDIA or AM
 | Menu | + | menu button | Esc |
 | Map | - | press the right stick | M |
 
+The same list stands in the menu, page VR, with the names printed on the controller that was moved last.
+
 If something goes wrong: `vr-log.txt` in the folder says which card and which VR software were found, how large the pictures are, and every ten seconds how many were drawn.
 
 ## How it works
@@ -30,4 +32,3 @@ If something goes wrong: `vr-log.txt` in the folder says which card and which VR
 
 ## Open
 - Speed on a real card: aim is 11 ms for both eyes at 1216 pixels each.
-- A room of our own in the headset while the campus is loading.

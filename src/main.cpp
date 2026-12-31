@@ -613,7 +613,7 @@ int main(int argc, char** argv) { crashReports(); setvbuf(stdout, nullptr, _IOLB
     glfwWindowHint(GLFW_VISIBLE, cookTo.empty() && shotList.empty() && zfight.empty() && filmList.empty() && shimmerList.empty() && mapList.empty() && !walk); GLFWmonitor* mon = full ? glfwGetPrimaryMonitor() : nullptr; if (mon) { auto* m = glfwGetVideoMode(mon); W = m->width; H = m->height; } a.win = glfwCreateWindow(W, H, "Morningside   (speed test: start it with --bench)", mon, nullptr); if (!a.win) { fprintf(stderr, "no OpenGL 4.1 context\n"); return 1; }
     glfwMakeContextCurrent(a.win);
     if (!mapList.empty()) { if (!glLoad((void* (*)(const char*))glfwGetProcAddress)) return 1; return mapview::test(mapList, shotDir, W, H, a.win, penText); }
-    if (!glLoad((void* (*)(const char*))glfwGetProcAddress)) return 1; sumsBegin(); glfwSwapInterval(1); if (walk) load::screen(a.win, penText);
+    if (!glLoad((void* (*)(const char*))glfwGetProcAddress)) return 1; sumsBegin(); glfwSwapInterval(1); if (walk) load::screen(a.win, penText); if (asVr) { std::string why; if (!vr::start(a.win, why)) return sorry(why); }      // the headset shows the loading as well
     gCan.shares = getenv("SHARES") != nullptr;
     if (!cookTo.empty()) setLooks("all"), setSwitch("farworld", 0); if (!cooked.empty()) setSwitch("seen", 1); looks();      // what is cooked is for the browser (looks.h)
     { const char* v = (const char*)glGetString(GL_VENDOR); if (v && strstr(v, "Apple")) { setSwitch("twin", 1); setSwitch("blockers", 1); setSwitch("runs", 1); setSwitch("strips", 1); setSwitch("farshade", 1); if (!getenv("EARLY")) a.r.early = 0; } }      // measured on an M5 on 25 December, mean of 14 places at 29.8 ms: blockers -.7, wedge (on everywhere) -.8, strips -.4, farshade -.4 ms, the pictures the same; the depth laid down first costs .2 ms since each class of materials has its own program
@@ -633,7 +633,7 @@ int main(int argc, char** argv) { crashReports(); setvbuf(stdout, nullptr, _IOLB
     if (!shimmerList.empty()) { dropPlans(a.w); a.r.resize(W, H, scale > 0 ? scale : 1); return shimmer(a.r, a.w, shimmerList, shotDir, W, H); }
     if (!filmList.empty()) { dropPlans(a.w); a.r.resize(W, H, scale > 0 ? scale : tierNow() < 2 ? 0.f : 1.f); const int c = film(a, filmList, shotDir, W, H); soundStop(); return c; }
     if (speed) { dropPlans(a.w); int fw, fh; glfwGetFramebufferSize(a.win, &fw, &fh); a.r.resize(fw, fh, scale); a.r.setPreset(0); return bench(a.r, a.w, a.win); }
-    { load::Step now("Opening the gate"); warmWait(); enter(a, preset, scale); load::pump(); tick(); } load::done(); a.last = glfwGetTime(); glfwSwapInterval(a.vsync); if (asVr) { std::string why; vr::settings(a.r); a.r.pair.kept = true; a.r.ssrOn = false; if (tierNow() == 2) quality(a.r, 1); if (!vr::start(a.win, why)) return sorry(why); lookRound(a, true); a.me.behind(false); a.limit = 0; }
+    { load::Step now("Opening the gate"); warmWait(); enter(a, preset, scale); load::pump(); tick(); } load::done(); a.last = glfwGetTime(); glfwSwapInterval(a.vsync); if (asVr) { vr::settings(a.r); a.r.pair.kept = true; a.r.ssrOn = false; if (tierNow() == 2) quality(a.r, 1); vr::walk(); lookRound(a, true); a.me.behind(false); a.limit = 0; }
       while (!glfwWindowShouldClose(a.win)) tick(); panel::save(); if (asVr) vr::stop();
     warmEnd(); soundStop(); glfwTerminate(); return 0;
 }

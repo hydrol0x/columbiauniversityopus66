@@ -39,7 +39,7 @@ std::string startTable() {
 static void say(double to) { gFirstPicture = to; gWorked = wholeSeconds(); fprintf(stderr, "first picture %.1f s after the start\n", to - kBorn); if (table) { printf("\n%s\n", startTable().c_str()); fflush(stdout); progTable("at the first picture"); } }
 }
 #ifdef __EMSCRIPTEN__
-namespace load { void screen(GLFWwindow*, Pen) {} void pump() {} void away(const std::function<void()>& f) { f(); } void sideBySide(const std::vector<std::function<void()>>& f) { for (auto& g : f) g(); } void beside(const std::function<void()>& f, const std::function<void()>& g) { f(); g(); } void busyBeside(bool) {} bool driverLocks() { return false; } void done() {} void over(int, int, float, unsigned) {} }
+namespace load { std::function<void(const std::function<void(unsigned, int, int)>&)> also; void screen(GLFWwindow*, Pen) {} void pump() {} void away(const std::function<void()>& f) { f(); } void sideBySide(const std::vector<std::function<void()>>& f) { for (auto& g : f) g(); } void beside(const std::function<void()>& f, const std::function<void()>& g) { f(); g(); } void busyBeside(bool) {} bool driverLocks() { return false; } void done() {} void over(int, int, float, unsigned) {} }
 #else
 #define GLFW_INCLUDE_NONE
 #include <GLFW/glfw3.h>
@@ -71,7 +71,7 @@ static GLuint picture(const char* file, int want, float* aspect) {
     if (aspect && px) *aspect = float(w) / float(h); if (px) stbi_image_free(px); return t;
 }
 // pictures of w x h pixels into the bound framebuffer; alpha: how much of what is under it goes; dim: how dark the picture
-static void draw(int w, int h, float alpha, float letters, const std::string& words, float part) {
+static void draw(int w, int h, float alpha, float letters, const std::string& words, float part, float large = 1) {
     // what the program was in the middle of comes back afterwards
     GLint prog, vao, buf, unit, tex, vp[4], bs, bd, bsa, bda; glGetIntegerv(GL_CURRENT_PROGRAM, &prog); glGetIntegerv(GL_VERTEX_ARRAY_BINDING, &vao); glGetIntegerv(GL_ARRAY_BUFFER_BINDING, &buf); glGetIntegerv(GL_ACTIVE_TEXTURE, &unit); glGetIntegerv(GL_VIEWPORT, vp); glGetIntegerv(GL_BLEND_SRC_RGB, &bs); glGetIntegerv(GL_BLEND_DST_RGB, &bd); glGetIntegerv(GL_BLEND_SRC_ALPHA, &bsa); glGetIntegerv(GL_BLEND_DST_ALPHA, &bda);
     const GLenum caps[] = {GL_BLEND, GL_DEPTH_TEST, GL_CULL_FACE, GL_SCISSOR_TEST, GL_POLYGON_OFFSET_FILL}; GLboolean on[5], mask[4]; for (int k = 0; k < 5; k++) { on[k] = isOn(caps[k]); glDisable(caps[k]); } getBits(GL_COLOR_WRITEMASK, mask); glColorMask(1, 1, 1, 1);
@@ -80,11 +80,12 @@ static void draw(int w, int h, float alpha, float letters, const std::string& wo
     glUniform2f(glGetUniformLocation(gProg, "size"), float(w), float(h)); std::vector<float> v; auto rect = [&](float x0, float y0, float x1, float y1, float u0, float v0, float u1, float v1, const float* c) { const float q[6][4] = {{x0, y0, u0, v0}, {x1, y0, u1, v0}, {x1, y1, u1, v1}, {x0, y0, u0, v0}, {x1, y1, u1, v1}, {x0, y1, u0, v1}}; for (auto& r : q) v.insert(v.end(), {r[0], r[1], r[2], r[3], c[0], c[1], c[2], c[3]}); };
     const float W = float(w), H = float(h), a = W / H, cu = a < gAspect ? a / gAspect / 2 : .5f, cv = a > gAspect ? gAspect / a / 2 : .5f, white[4] = {1, 1, 1, alpha}; rect(0, 0, W, H, .5f - cu, .5f - cv, .5f + cu, .5f + cv, white); send(v, gPic, 0); v.clear();
     if (letters > 0 && gPen) {
-        const float k = std::max(.7f, H / 900), x = 64 * k, y = H - 150 * k, X = std::min(W - 2 * x, 420 * k), t[4] = {1, 1, 1, .95f * letters}, s[4] = {1, 1, 1, .72f * letters}, line[4] = {1, 1, 1, .22f * letters}, full[4] = {1, 1, 1, .85f * letters};
+        const float k = std::max(.7f, H / 900) * large, x = 64 * k, y = H - 150 * k, X = std::min(W - 2 * x, (large > 1 ? 560 : 420) * k), t[4] = {1, 1, 1, .95f * letters}, s[4] = {1, 1, 1, .72f * letters}, line[4] = {1, 1, 1, .22f * letters}, full[4] = {1, 1, 1, .85f * letters};
         gPen(v, x, y, 44 * k, "Morningside", t, false); gPen(v, x, y + 58 * k, 17 * k, words, s, false); rect(x, y + 92 * k, x + X, y + 94 * k, -1, -1, -1, -1, line); rect(x, y + 92 * k, x + X * part, y + 94 * k, -1, -1, -1, -1, full); send(v, gFont, 1);
     }
     glBindTexture(GL_TEXTURE_2D, GLuint(tex)); glActiveTexture(GLenum(unit)); for (int k = 0; k < 5; k++) if (on[k]) glEnable(caps[k]); else glDisable(caps[k]); glColorMask(mask[0], mask[1], mask[2], mask[3]); glBlendFuncSeparate(GLenum(bs), GLenum(bd), GLenum(bsa), GLenum(bda)); glViewport(vp[0], vp[1], vp[2], vp[3]); glBindBuffer(GL_ARRAY_BUFFER, GLuint(buf)); glBindVertexArray(GLuint(vao)); glUseProgram(GLuint(prog));
 }
+std::function<void(const std::function<void(unsigned, int, int)>&)> also;
 static std::atomic<bool> gBeside{false}; static bool gLocks = false; void busyBeside(bool on) { gBeside = on; } bool driverLocks() { return gLocks && gBeside; }
 static void show() {
     if (const double now = nowSeconds(); gHeard > 0 && now - gHeard > .33) { std::lock_guard<std::mutex> l(gM); const Note* n = nullptr; for (auto& q : gNotes) if (q.t1 <= 0 || q.t1 > gHeard) { n = &q; if (q.t1 <= 0) break; } gGaps.push_back({gHeard, now - gHeard, cpuSeconds() - gLastOwn, n ? n->words : ""}); }
@@ -92,7 +93,8 @@ static void show() {
     const bool beside = gBeside; if (beside && gLocks) { gLast = nowSeconds(); return; }
     int w, h; glfwGetFramebufferSize(gWin, &w, &h); if (w < 8 || h < 8) return; GLint fb; glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &fb); GLint rb; glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING, &rb); glBindFramebuffer(GL_FRAMEBUFFER, 0);
     std::string words; const float p = progress(words); draw(w, h, 1, 1, words, p); if (static const char* e = getenv("LOADSHOTS"); e) { static int n = 0; std::vector<uint8_t> px(size_t(w) * size_t(h) * 3); glPixelStorei(GL_PACK_ALIGNMENT, 1); glReadPixels(0, 0, w, h, GL_RGB, GL_UNSIGNED_BYTE, px.data()); if (FILE* f = n % 40 ? nullptr : fopen((std::string(e) + "/load" + std::to_string(n / 40) + ".ppm").c_str(), "wb")) { fprintf(f, "P6 %d %d 255\n", w, h); for (int y = h - 1; y >= 0; y--) fwrite(&px[size_t(y) * size_t(w) * 3], 1, size_t(w) * 3, f); fclose(f); } n++; }      // tests
-    glfwSwapBuffers(gWin); glBindFramebuffer(GL_DRAW_FRAMEBUFFER, GLuint(fb)); glBindFramebuffer(GL_READ_FRAMEBUFFER, GLuint(rb)); gLast = nowSeconds(); if (beside && gLast - gHeard > .15) gLocks = true;
+    glfwSwapBuffers(gWin); if (also) also([&](unsigned f, int W, int H) { glBindFramebuffer(GL_FRAMEBUFFER, f); GLboolean m[4]; getBits(GL_COLOR_WRITEMASK, m); glColorMask(1, 1, 1, 1); const float black[4] = {0, 0, 0, 1}; glClearBufferfv(GL_COLOR, 0, black); glColorMask(m[0], m[1], m[2], m[3]); draw(W, H, 1, 1, words, p, 1.75f); });
+    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, GLuint(fb)); glBindFramebuffer(GL_READ_FRAMEBUFFER, GLuint(rb)); gLast = nowSeconds(); if (beside && gLast - gHeard > .15) gLocks = true;
 }
 void screen(GLFWwindow* w, Pen pen) {
     gWin = w; gPen = pen; gFirst = std::this_thread::get_id(); readGuess(); glfwSwapInterval(0); isOn = reinterpret_cast<GLboolean (*)(GLenum)>(glfwGetProcAddress("glIsEnabled")); getBits = reinterpret_cast<void (*)(GLenum, GLboolean*)>(glfwGetProcAddress("glGetBooleanv")); if (!isOn || !getBits) { gWin = nullptr; glfwShowWindow(w); return; }

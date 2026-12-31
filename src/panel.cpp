@@ -43,6 +43,7 @@ void slider(const char* tab, const char* name, std::function<float()> get, std::
 void choice(const char* tab, const char* name, std::vector<std::string> options, std::function<int()> get, std::function<void(int)> set, const char* key, int columns) { Row r = make(CHOICE, name, key, [get] { return float(get()); }, [set](float v) { set(int(v + .5f)); }); r.opt = std::move(options); r.cols = std::max(1, columns); add(tab, std::move(r)); }
 void button(const char* tab, const char* name, std::function<void()> press, const char* key) { add(tab, make(BUTTON, name, key, [] { return 0.f; }, [press](float) { press(); })); }
 void note(const char* tab, std::function<std::string()> text) { Row r = make(NOTE, "", "", [] { return 0.f; }, [](float) {}); r.say = std::move(text); add(tab, std::move(r)); }
+void hint(const char* tab, std::function<std::string()> key, const char* what) { Row r = make(HINT, what, "", [] { return 0.f; }, [](float) {}); r.say = std::move(key); add(tab, std::move(r)); }
 void hint(const char* tab, const char* key, const char* what) { Row r = make(HINT, what, key, [] { return 0.f; }, [](float) {}); add(tab, std::move(r)); }
 void dontKeep(const char* name) { S().loose.push_back(name); for (auto& t : S().tabs) for (auto& r : t.rows) if (r.name == name) r.keep = false; }
 void onQuit(std::function<void()> f) { S().quit = std::move(f); }
@@ -166,7 +167,7 @@ struct Pen {
 };
 }
 void draw(std::vector<float>& v, int w, int h, Text text) {
-    auto& s = S(); s.box.clear(); if (s.in < .02f) return; const float k0 = std::max(1.f, std::min(h / 860.f, w / 1100.f)); float k = k0; Pen pen{v, std::min(1.f, s.in * 1.05f)};
+    auto& s = S(); s.box.clear(); if (s.in < .02f) return; const float k0 = std::max(1.f, std::min(h / 860.f, w / 1100.f)) * (vr::on() ? 1.37f : 1.f) /* larger letters in a headset */; float k = k0; Pen pen{v, std::min(1.f, s.in * 1.05f)};
     const vec4 ink{.95f, .96f, .97f, 1}, dim{.95f, .96f, .97f, .62f}, hi{.62f, .80f, .96f, 1};
     auto T = [&](float x, float y, float px, const std::string& t, vec4 c) { const float q[4] = {c.x, c.y, c.z, c.w * pen.a}; return text(v, x, y, px * k, t, q, false); }; auto wide = [&](float px, const std::string& t) { const float q[4] = {0, 0, 0, 0}; return text(v, 0, 0, px * k, t, q, true); };
     if (s.dim > .02f) {      // the menu: the picture goes a little dark, more so at the left where the entries stand
@@ -187,7 +188,7 @@ void draw(std::vector<float>& v, int w, int h, Text text) {
     for (size_t n = 0; n < rows.size(); n++) {
         Row& r = rows[n]; const float hr = tall(r); const bool here = s.usedKeys && (!s.halt || s.inPage) && int(n) == s.row, mouse = s.mx > X0 && s.mx < X1 && s.my >= y && s.my < y + hr && s.drag < 0; if (here) pen.round(A - 10 * k, y - 3 * k, B + 10 * k, y + hr - 5 * k, 8 * k, {1, 1, 1, .07f});
         auto label = [&](float yy) { const float tw = T(A, yy, 16, r.name, here || mouse ? ink : vec4{.95f, .96f, .97f, .86f}); if (!r.key.empty()) T(A + tw + 9 * k, yy + 3.5f * k, 12.5f, r.key, {1, 1, 1, .38f}); };
-        if (r.kind == NOTE) T(A, y, 13, r.say(), dim); else if (r.kind == HINT) { T(A, y, 14, r.key, {.62f, .80f, .96f, .95f}); T(A + 118 * k, y, 14, r.name, {.95f, .96f, .97f, .80f}); }
+        if (r.kind == NOTE) T(A, y, 13, r.say(), dim); else if (r.kind == HINT) { T(A, y, 14, r.say ? r.say() : r.key, {.62f, .80f, .96f, .95f}); T(A + 118 * k, y, 14, r.name, {.95f, .96f, .97f, .80f}); }
         else if (r.kind == TOGGLE) { label(y + 2 * k); const bool on = r.get() > .5f; const float sw = 36 * k, sh = 20 * k, sy = y + 5 * k; pen.round(B - sw, sy, B, sy + sh, sh / 2, on ? vec4{.36f, .60f, .82f, 1} : vec4{1, 1, 1, .17f}); pen.disc(on ? B - sh / 2 : B - sw + sh / 2, sy + sh / 2, sh / 2 - 2.6f * k, {1, 1, 1, on ? 1 : .82f}); s.box.push_back({A - 10 * k, y, B + 10 * k, y + hr - 4 * k, int(n), 0}); }
         else if (r.kind == BUTTON) { pen.round(A, y, B, y + 30 * k, 7 * k, {1, 1, 1, mouse ? .18f : .10f}); T((A + B - wide(15, r.name)) / 2, y + 3 * k, 15, r.name, ink); s.box.push_back({A, y, B, y + 30 * k, int(n), 0}); }
         else if (r.kind == SLIDER) {
