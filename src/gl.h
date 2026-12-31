@@ -31,7 +31,7 @@ constexpr unsigned LIFT = 0;
 #define X(U, N) extern PFNGL##U##PROC gl##N;
 GL_FUNCS(X)
 #undef X
-bool glLoad(void* (*get)(const char*)); void cardHeld(double& buffers, double& textures);      /* CARD=1 (gl.cpp) */
+bool glLoad(void* (*get)(const char*)); void cardHeld(double& buffers, double& textures); void cardList();      /* CARD=1 (gl.cpp) */
 void stillBuffer(GLenum target, size_t size, const void* data); void stillPart(GLenum target, size_t at, size_t size, const void* data);      // a buffer that is filled once, whole or part by part (gl.cpp)
 #endif
 #ifndef GL_COMPRESSED_SRGB_S3TC_DXT1_EXT

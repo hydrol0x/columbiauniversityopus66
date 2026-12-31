@@ -69,6 +69,7 @@ jobs:
         run: |
           cp -r assets shaders tests Columbia/ && cp dist/windows/* Columbia/ && cp LICENSE* README.md Columbia/ 2>/dev/null || true
           objdump -p Columbia/morningside.exe | grep "DLL Name"
+          nm -n -C Columbia/morningside.exe | grep -E "^[0-9a-f]+ [tT] " | sed -E 's/ [tT] / /' | cut -c1-200 > Columbia/names.txt; wc Columbia/names.txt      # the log names the place where the program stands still
           cd Columbia && ./morningside.exe --drone-test
       - name: The campus is read on Windows
         run: |

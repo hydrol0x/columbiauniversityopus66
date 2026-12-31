@@ -3,6 +3,12 @@
 #include <windows.h>
 #include <psapi.h>
 #include "winfile.h"
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#ifndef UNW_FLAG_NHANDLER
+#define UNW_FLAG_NHANDLER 0
+#endif
 namespace winfile {
 const uint8_t* map(const char* path, size_t& length) {
     length = 0; const HANDLE f = CreateFileA(path, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING, FILE_FLAG_SEQUENTIAL_SCAN, nullptr); if (f == INVALID_HANDLE_VALUE) return nullptr;
@@ -15,6 +21,25 @@ std::string program() { char b[4096]; const DWORD n = GetModuleFileNameA(nullptr
 bool runs(int pid) { const HANDLE h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, DWORD(pid)); if (!h) return GetLastError() == ERROR_ACCESS_DENIED; DWORD code = 0; const bool on = GetExitCodeProcess(h, &code) && code == STILL_ACTIVE; CloseHandle(h); return on; }
 void held(long& now, long& most) { PROCESS_MEMORY_COUNTERS c; c.cb = sizeof c; if (K32GetProcessMemoryInfo(GetCurrentProcess(), &c, sizeof c)) now = long(c.PagefileUsage >> 20), most = long(c.PeakPagefileUsage >> 20); }
 void memory(long& all, long& free, long& may) { MEMORYSTATUSEX m; m.dwLength = sizeof m; if (GlobalMemoryStatusEx(&m)) all = long(m.ullTotalPhys >> 20), free = long(m.ullAvailPhys >> 20), may = long(m.ullAvailPageFile >> 20); }
+void quietConsole() { const HANDLE h = GetStdHandle(STD_INPUT_HANDLE); DWORD m = 0; if (h && h != INVALID_HANDLE_VALUE && GetConsoleMode(h, &m)) SetConsoleMode(h, (m & ~DWORD(0x40)) | 0x80); }
+// names.txt beside the program: "address name" of every function in the order of their addresses, made with it (windows-vr.yml)
+static std::string named(unsigned long long at) { std::string best; if (FILE* f = fopen("names.txt", "r")) { char b[400]; while (fgets(b, sizeof b, f)) { char* e = nullptr; unsigned long long a = strtoull(b, &e, 16); if (a >= 0x140000000ull) a -= 0x140000000ull; if (a > at) break; while (*e == ' ') e++; best = e; } fclose(f); } while (!best.empty() && best.back() < ' ') best.pop_back(); return best.substr(0, best.find('(')).substr(0, 60); }
+static HANDLE gWatched = nullptr;
+void watched() { DuplicateHandle(GetCurrentProcess(), GetCurrentThread(), GetCurrentProcess(), &gWatched, 0, FALSE, DUPLICATE_SAME_ACCESS); }
+std::string where() {
+#ifdef __x86_64__
+    if (!gWatched) return ""; static CONTEXT c; DWORD64 at[48]; int n = 0; memset(&c, 0, sizeof c); c.ContextFlags = CONTEXT_FULL; if (SuspendThread(gWatched) == DWORD(-1)) return "";
+    // while it stands still nothing may be asked for that it could be holding: no memory, no files
+    if (GetThreadContext(gWatched, &c)) while (n < 48 && c.Rip) {
+        at[n++] = c.Rip; DWORD64 base = 0; PRUNTIME_FUNCTION f = RtlLookupFunctionEntry(c.Rip, &base, nullptr); if (!f) { if (n > 1) break; DWORD64 up = 0; SIZE_T got = 0; if (!ReadProcessMemory(GetCurrentProcess(), reinterpret_cast<const void*>(c.Rsp), &up, sizeof up, &got)) break; c.Rip = up; c.Rsp += 8; continue; }
+        void* data = nullptr; DWORD64 frame = 0; RtlVirtualUnwind(UNW_FLAG_NHANDLER, base, c.Rip, f, &c, &data, &frame, nullptr); }
+    ResumeThread(gWatched); std::string s, last; int own = 0;
+    for (int k = 0; k < n; k++) { HMODULE m = nullptr; char b[MAX_PATH] = "?"; if (GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, reinterpret_cast<const char*>(at[k]), &m) && m) GetModuleFileNameA(m, b, sizeof b); std::string name = b; name = name.substr(name.find_last_of("\\/") + 1); const bool mine = m && m == GetModuleHandleA(nullptr); if (mine) { if (own++ > 9) break; char q[40]; const auto a = (unsigned long long)(at[k] - reinterpret_cast<DWORD64>(m)); snprintf(q, sizeof q, "%llx", a); const std::string say = named(a); s += (s.empty() ? "" : " < ") + (say.empty() ? "morningside " + std::string(q) : say); last = "own"; } else if (name != last) { s += (s.empty() ? "" : " < ") + name; last = name; } }
+    return s;
+#else
+    return "";
+#endif
+}
 bool put(const char* from, const char* to) { return MoveFileExA(from, to, MOVEFILE_REPLACE_EXISTING) != 0; }
 }
 #endif

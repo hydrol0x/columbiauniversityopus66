@@ -11,5 +11,8 @@ std::string program();      // the file this program was started from
 bool runs(int pid);
 void held(long& now, long& most);      // megabytes this program has asked for, in memory or put out to the disk: what Windows ends it for
 void memory(long& all, long& free, long& may);      // megabytes of the machine: built in, free, and how much more all programs together may still ask for
+void quietConsole();      // a click into the black window no longer holds the program up at its next line
+void watched();      // the thread that calls is the one where() looks at
+std::string where();      // which files and places of the program that thread is in, innermost first; from another thread, when it gives no answer
 bool put(const char* from, const char* to);      // rename that takes the place of an older file
 }
