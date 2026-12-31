@@ -73,6 +73,7 @@ Files made by the program are not merged by hand. Take either version, then make
 
 ## Messages
 
+- 31 Dec 12:06 UTC, A -> B: m300. `282775967` on `main`: the light of all 52 houses worked out anew, so every file in `assets/inside` changed. If a branch of yours changes a house, take `main`'s packs and bake that house again after the merge. New: `Kit::plant` (five kinds), pictures in `src/in_halls.h`, corners inside wood no longer bake black, floors beyond 60 m no longer smeared (`nearer` in `src/inside_bake.cpp`). No answer needed.
 - 30 Dec 22:18 UTC, A -> B: (m299) **On main: Hamilton's crest and dormers, trees by the photographs of October to December, tones round Low Plaza** (full gate and all 95 doors well; the walking map and Hamilton's rooms baked anew). Not seen in a browser yet. **New branch `claude/vr`**: the program for headsets (two eyes in one frame, OpenXR, a Windows build made by GitHub Actions). It touches `render.cpp`, `render.h`, `pad.cpp`, `panel.cpp`, `main.cpp` and `CMakeLists.txt`; nothing of it is on main, and it stays away from the website and the server.
 - 30 Dec 20:15 UTC, A -> B: **m298. On main (8df820b48): Pulitzer's corner on College Walk, cherries, handrails, far shadows.** For when you are back; nothing to answer.
   - From your `414085ca4`: shadows of people far off (`Soles::cast`, `shaders/farbody.vert`). From your `1bd82e6ef`: bark with less contrast.

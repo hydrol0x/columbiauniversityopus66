@@ -1,6 +1,7 @@
 // Faculty House, 64 Morningside Drive (McKim, Mead & White, 1923, restored 2009), from within: the hall behind the north door with a lounge and its bar beside it, the garden hall with the door on the drive, Garden Room 1, the stair, the seminar level, the ballroom on the third floor and the dining rooms on the fourth, under the roof, with their windows over the park.
 // The fourth floor is built after photographs (Bwog, 2021 and 2026): drums of ribbed glass in black hoops, a carpet of roses in a net, oak and cherry wine cupboards, an oak door with a fan, light behind a cove. The other rooms follow published sizes and words (docs/interiors/faculty_house.md).
 // Walls, windows and the door stand where src/b_facultyhouse.cpp has them.
+#include "in_halls.h"
 #include "in_used.h"
 using namespace inside;
 namespace {
@@ -40,7 +41,7 @@ void drape(Kit& k, vec2 at, float yaw, float w, float z0, float z1, Tint t) {   
     const Look C = look::CLOTH.tint(t); k.frame({at.x, at.y, 0}, yaw); k.soft(true); for (float s : {-1.f, 1.f}) k.skin(40, 5, [=](float u, float t2) { const float a = u * 5 * 2 * PI + .5f * std::sin(u * 9); return vec3{s * (w / 2 + .30f - .42f * u * (1 - .22f * std::sin(t2 * PI))), -.10f + .035f * std::sin(a) * (.7f + .5f * t2), mixf(z1, z0, t2)}; }, [=](float u, float t2) { return vec2{u * .9f, t2 * (z1 - z0)}; }, C, {0, -9, z0}); k.slab({-w / 2 - .36f, -.18f, z1 - .02f}, {w / 2 + .36f, 0, z1 + .16f}, C, 8); k.soft(false); k.frame({0, 0, 0});
 }
 void picture(Kit& k, vec3 p, float yaw, float w, float h, int kind) {      // a framed print: a view of towers or trees of our own in grey washes
-    k.frame(p, yaw); k.soft(true); k.slab({-w / 2 - .03f, -.03f, -h / 2 - .03f}, {w / 2 + .03f, 0, h / 2 + .03f}, BLK, 8); const Mat m = k.use(look::PAPER.args(0, 90).tint({226, 222, 210})); k.quad({-w / 2, -.0305f, -h / 2}, {w / 2, -.0305f, -h / 2}, {w / 2, -.0305f, h / 2}, {-w / 2, -.0305f, h / 2}, m); Rng r(uint64_t(kind) * 77 + 1); auto wash = [&](float x0, float z0, float x1, float z1, int g, float d) { k.slab({x0 * w, -.031f - d, z0 * h}, {x1 * w, -.0306f, z1 * h}, Look{fin(F_ORNAMENT), {uint8_t(g + 6), uint8_t(g + 2), uint8_t(g - 6)}, 0, 0}, 8 | 48 | 3); }; wash(-.40f, -.38f, .40f, .38f, 186, .0002f); for (int e = 0; e < 14; e++) { const float x = r.range(-.40f, .32f), b = r.range(.04f, .09f), t = kind & 1 ? r.range(-.15f, .32f) : r.range(-.2f, .05f); wash(x, -.38f, std::min(.40f, x + b), t, 70 + r.i(80), .0004f + .0001f * e); } wash(-.40f, -.38f, .40f, -.26f, 96, .0024f); k.soft(false); k.frame({0, 0, 0});
+    k.frame(p, yaw); k.soft(true); k.slab({-w / 2 - .03f, -.03f, -h / 2 - .03f}, {w / 2 + .03f, 0, h / 2 + .03f}, BLK, 8); const Mat m = k.use(look::PAPER.args(0, 90).tint({226, 222, 210})); k.quad({-w / 2, -.0305f, -h / 2}, {w / 2, -.0305f, -h / 2}, {w / 2, -.0305f, h / 2}, {-w / 2, -.0305f, h / 2}, m); halls_in::oldView(k, p, yaw, w * .80f, h * .76f, kind, false); k.soft(false); k.frame({0, 0, 0});
 }
 void sashes(Frame& f, int nx, int ny, const Look& casing) { f.nx = nx; f.ny = ny; f.sash = look::PAINTW; f.casing = casing; f.wide = .10f; f.reveal = WALL; f.at = .30f; }
 // ---- garden rooms and seminar level ------------------------------------------------------------------------------------------------------------------------------------------

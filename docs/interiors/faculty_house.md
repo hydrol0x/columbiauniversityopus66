@@ -63,3 +63,4 @@ Clear plan [M]: L of two arms, x 257.6..281.5, y -41.2..-28.9 and x 265.8..281.5
 
 ## 5 Sources
 facultyhouse.columbia.edu/sites/facultyhouse.columbia.edu/files/content/Brochures/Faculty%20House%20Fact%20Sheet.pdf (sizes, counts); eventmanagement.columbia.edu/.../Event-Management-Fact-Sheets.pdf (Skyline 59 x 48); cvent.com venue page (10.3 ft); BD+C (terrazzo, marble stair, plaster). Room positions are fitted by size, not taken from a plan.
+- Pictures on the walls (31 December 2026): grey prints of our own (`oldView` in `src/in_halls.h`).

@@ -2,6 +2,7 @@
 // The Teatro is built after photographs of its restorers (EverGreene, 2022 and 2023): a ceiling of octagons and squares between gilt ropes, turquoise and brown, a red band with a key, a frieze with lines of Virgil, walls of plaster blocks with coats of arms in wreaths,
 // red curtains, a proscenium of ivory with fluted pilasters and a bowed front of oak. Library, hall and stair follow published sizes and what is told of them; no picture of them could be had. The arms are plain partitions of our own, the heads in the medallions nobody's.
 // Windows and the door stand where src/b_casa.cpp has them.
+#include "in_halls.h"
 #include "inside_kit.h"
 using namespace inside;
 namespace {
@@ -136,10 +137,7 @@ void lantern(Kit& k, vec3 c, float drop, float lm) {      // six sides of leaded
 }
 void picture(Kit& k, vec3 p, float yaw, float w, float h, int kind) {      // a painting of our own in a gilt frame: hills behind hills, cypresses, a farm or a town with towers on one of them
     k.frame(p, yaw); k.soft(true); for (float s : {-1.f, 1.f}) { k.slab({s * (w / 2 + .03f) - .035f, -.045f, -h / 2 - .065f}, {s * (w / 2 + .03f) + .035f, 0, h / 2 + .065f}, OLDGOLD, 8); k.slab({-w / 2, -.045f, s * (h / 2 + .03f) - .035f}, {w / 2, 0, s * (h / 2 + .03f) + .035f}, OLDGOLD, 8 | 3); }
-    Rng r(uint64_t(kind) * 91 + 3); float y = -.012f; auto paint = [](Tint t) { return Look{fin(F_ORNAMENT), t, 0, 0}; }; k.skin(1, 6, [=](float u, float t) { return vec3{(u - .5f) * w, y, (t - .5f) * h}; }, [=](float u, float t) { return vec2{u * w, t * h}; }, paint({206, 200, 176}), {0, -9, 0}); { const Mat m = k.use(paint({156, 178, 184})); k.quad({-w / 2, y - .0003f, h * .28f}, {w / 2, y - .0003f, h * .28f}, {w / 2, y - .0003f, h / 2}, {-w / 2, y - .0003f, h / 2}, m); }
-    const Tint H[6] = {{150, 164, 166}, {134, 150, 142}, {136, 144, 112}, {158, 146, 96}, {112, 118, 74}, {82, 88, 56}}; for (int e = 0; e < 6; e++) { y -= .0006f; const float b = h * (.16f - .115f * e), a1 = r.range(.03f, .075f) * h, a2 = r.range(.01f, .035f) * h, f1 = r.range(3, 7) / w, f2 = r.range(9, 16) / w, q1 = r.range(0, 6), q2 = r.range(0, 6); auto top = [=](float x) { return std::min(h * .44f, b + a1 * std::sin(x * f1 + q1) + a2 * std::sin(x * f2 + q2)); }; const float yy = y; k.skin(26, 1, [=](float u, float t) { const float x = (u - .5f) * w; return vec3{x, yy, mixf(-h / 2, top(x), t)}; }, [=](float u, float t) { return vec2{u * w, t * h}; }, paint(H[e]), {0, -9, 0});
-        if (e == 2 + (kind & 1)) { const float x0 = r.range(-.25f, .2f) * w; for (int j = 0; j < 9; j++) { const float x = x0 + (j - 4) * .026f * w + r.range(-.005f, .005f), hh = h * r.range(.03f, .06f) * (j % 4 == 1 && (kind & 2) ? 2.4f : 1.f), z = top(x) - .012f * h, g = w * r.range(.012f, .020f); Mat m = k.use(paint(j & 1 ? Tint{206, 178, 136} : Tint{184, 150, 112})); k.quad({x - g, y - .0002f, z}, {x + g, y - .0002f, z}, {x + g, y - .0002f, z + hh}, {x - g, y - .0002f, z + hh}, m); m = k.use(paint({148, 88, 62})); k.poly({{x - g * 1.15f, y - .0003f, z + hh}, {x + g * 1.15f, y - .0003f, z + hh}, {x, y - .0003f, z + hh + g * .7f}}, m); } }
-        if (e > 2) for (int j = 0; j < 4 + e; j++) { const float x = r.range(-.46f, .46f) * w, z = top(x) - r.range(0, .05f) * h, hh = h * (.05f + .028f * (e - 2)) * r.range(.7f, 1.2f); std::vector<vec3> v; const bool cy = r.f() < .6f; for (int q = 0; q < 10; q++) { const float a = q * PI / 5; v.push_back({x + (cy ? .16f : .42f) * hh * std::cos(a), y - .0004f, z + (cy ? .55f : .30f) * hh * (1 + std::sin(a))}); } k.poly(v, k.use(paint(cy ? Tint{46, 58, 40} : Tint{76, 86, 52}))); } }
+    halls_in::country(k, p, yaw, w, h, 1, kind);
     k.soft(false); k.frame({0, 0, 0});
 }
 Frame barred() { Frame f; f.nx = 4; f.ny = 4; f.at = .34f; f.sash = look::PAINTW.tint({60, 58, 54}); f.casing = CREAMW; f.wide = 0; f.reveal = CREAMW; return f; }

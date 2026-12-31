@@ -46,3 +46,4 @@ Porch on the terrace of the court: door at (-194.5, 179.3), sill 42.10, faces so
 
 ## 5. Sources and trust
 Barnard theatre pages (132 seats, room 118, scene shop); Barnard Archives (names, 1953); Tiffany census (fireplace, medium confidence); campus map 2026 (rooms 223, 513). Documented: seats, numbers, dates, greenhouse area. Estimated: floor levels. Guess: which part of the wing holds house and stage, its height and colours, place of room 223.
+- Pictures on the walls (31 December 2026): likenesses of nobody, landscapes, and a court between towers of brick, by code (`src/in_halls.h`).

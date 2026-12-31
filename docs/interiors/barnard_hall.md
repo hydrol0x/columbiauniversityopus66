@@ -50,3 +50,4 @@ Portico: (-186.0, -4.32), (-186.0, .60), (-186.0, 5.52), sill 42.70, six steps f
 
 ## 5. Sources and trust
 Barnard College pages above; events page (parlor's contents); Columbia student group page https://www.cc-seas.columbia.edu/studentlife/groupres/space/barnard (James Room 300, shoji); campus map spring 2026 (room numbers). Documented: contents of the parlor, room numbers, capacities, history. Estimated: floor levels, lobby box. Guess: places of parlor and Held hall in the plan, all finishes of the lobby.
+- Pictures on the walls (31 December 2026): likenesses of women who never lived, landscapes in oil, and in the James Room small grey views; by code (`sitter`, `country`, `oldView` in `src/in_halls.h`). They stand for the portraits of presidents and founders and show none of them.

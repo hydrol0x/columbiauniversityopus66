@@ -115,3 +115,11 @@ g24 at:1203-1349:fair 252.21 -15.73 51.20 19.3 -3 62
 - CEPSR, north door: three painted offices stood across the hall. The porch has the lobby of the south one (`src/b_cepsr.cpp`).
 - Pulitzer, two front doors: no glass in the leaves, a painted lobby behind them that is black at night. A sheet of glass in each leaf (`leafPanes()` in `src/inside.cpp`), so the true hall is seen.
 - Left: Fairchild's side panes and the lights over its lower door go black when the rooms come ([lit_sets_fairchild.jpg](img/giveaways/lit_sets_fairchild.jpg), left with rooms, right without). They are lit sets beside our rooms.
+
+## Pictures on walls, and wood that went black (31 December)
+
+- Portraits without faces, landscapes of large squares and "old photographs" of plain blocks in Lewisohn, Barnard, Milbank, John Jay, Casa Italiana and Faculty House: painted anew by code with a fine net (`sitter`, `country`, `oldView` in `src/in_halls.h`; `Kit::oldPortrait` has seven coats, two sides and hair to the jaw). Posters of the Dodge gym printed in three inks.
+- **Black rails on benches:** a rail runs into its post, its four corners lie inside the wood, and the light measured there coloured the rail from end to end. `src/inside_bake.cpp` now looks from farther along the face when a corner sees the wood from within. The light of every house was worked out anew on 31 December, so all of them have it.
+- **Plants (kind 14):** `Kit::plant` in `src/inside_things.cpp` now grows five kinds, a dragon tree, a weeping fig and a rubber plant, and below one metre a peace lily and a snake plant, in three sorts of pot. Leaves have a rib, a fold and a droop; `F_LEAF` in `shaders/inside.frag` gives them veins, brown edges and a paler underside. All stand side by side in the show room: `--inside furniture tests/inside_furniture.txt OUT`.
+- **Floors and walls smeared in one strip:** the file keeps a texture measure up to 64 m, and what lay beyond 60 m was moved corner by corner; where a floor crossed that line, one row of cells had its planks drawn out over the whole hall (Buell's hall was the clearest). `nearer` in `src/inside_bake.cpp` now moves each connected piece as a whole.
+- **Shelves without a back:** behind the books was black; now a board in the shelf's own wood, in shade.

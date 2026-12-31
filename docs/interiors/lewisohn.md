@@ -39,3 +39,4 @@ D: on the 3rd floor, renamed for Dean Awn, open 24 h to GS students, computers w
 
 ## 5. Certainty
 Floor of the lounge, architects, room sizes in seats: D. Everything about plan, hall and stair: E/G. Build after a photo of 2 or 3 has been seen, or keep it plain.
+- Pictures on the walls (31 December 2026): old brown photographs of long fronts, a domed house, trees and people in long coats, and two likenesses in oil. All painted by code (`oldView`, `sitter` in `src/in_halls.h`), of nobody and of no place that exists.
