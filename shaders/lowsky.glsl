@@ -1,0 +1,2 @@
+// The overcast sky low over the horizon, as the drone films show it from above the roofs: brighter and without blue, most to the south where the sun stands behind it. Not in the street, where the tour film is the measure.
+vec3 lowSky(vec3 d, float south) { float g = smoothstep(.45, 1., -normalize(d.xy + 1e-5).y) * south; return mix(vec3(1), mix(vec3(1.32, 1.13, .97), vec3(2.62, 1.98, 1.30), g), smoothstep(.34, .03, d.z) * uFogCol.w); }

@@ -48,7 +48,7 @@ extern "C" { __declspec(dllexport) unsigned long NvOptimusEnablement = 1; __decl
 #endif
 #endif
 namespace vr {
-const char* const VERSION = "VR 0.9";
+const char* const VERSION = "VR 0.10";
 namespace {
 struct Pose { vec3 p{0, 0, 0}; float x = 0, y = 0, z = 0, w = 1; };      // as the headset tells it: x right, y up, z back; metres
 struct Fov { float l, r, u, d; };      // tangents
@@ -75,9 +75,10 @@ struct Fake : Headset {
     explicit Fake(const char* d) : dir(d) { W = 1832; H = 1920; const char* e = getenv("VRFRAMES"); every = e ? std::max(2, atoi(e)) : 24; }
     struct Act { const char* name; float yaw, pitch, roll; vec3 p; }; static const Act& act(int k) { static const Act A[] = {{"ahead", 0, 0, 0, {0, 0, 0}}, {"right90", -90, 0, 0, {0, 0, 0}}, {"behind", 180, 0, 0, {0, 0, 0}}, {"down", 0, -65, 0, {0, 0, 0}}, {"tilted", 20, 10, 25, {0, 0, 0}}, {"leaning", 0, 0, 0, {.25f, -.05f, -.1f}}, {"menu", 0, 0, 0, {0, 0, 0}}}; return A[std::clamp(k, 0, 6)]; }
     bool sleeps() const { static const double T = getenv("VRSLEEP") ? atof(getenv("VRSLEEP")) : 0; static double from = -1; if (gLoads || T <= 0) return false; if (from < 0) from = nowSeconds(); return nowSeconds() - from < T; } bool asleep() override { return sleeps(); }
-    bool wait(bool& look) override { if (sleeps()) return false; if (gLoads) return look = true; n++; look = true; if (n / every > 6) over = true; return !over; }
+    bool wait(bool& look) override { if (sleeps()) return false; if (gLoads) return look = true; n++; look = true; if (n / every > 6 || (still() && n >= every + 8)) over = true; return !over; }
+    static bool still() { static const bool on = getenv("VRSTILL"); return on; } /* VRSTILL=1: straight ahead, then four pictures with the head at rest and four with it turning by a third of a pixel each: what differs between them flickers (tools/flicker.py) */ int turned() const { return still() ? std::max(0, n - every - 3) : 0; }
     bool views(Pose p[2], Fov v[2]) override {
-        const Act& a = act(n / every); const float D = PI / 180, y = (a.yaw + 40) * D / 2, x = a.pitch * D / 2, z = -a.roll * D / 2; Pose q; { const float cy = std::cos(y), sy = std::sin(y), cx = std::cos(x), sx = std::sin(x), cz = std::cos(z), sz = std::sin(z); q.w = cy * cx * cz + sy * sx * sz; q.x = cy * sx * cz + sy * cx * sz; q.y = sy * cx * cz - cy * sx * sz; q.z = cy * cx * sz - sy * sx * cz; }
+        const Act& a = act(still() ? 0 : n / every); const float D = PI / 180, y = (a.yaw + 40 + .03f * float(turned())) * D / 2, x = a.pitch * D / 2, z = -a.roll * D / 2; Pose q; { const float cy = std::cos(y), sy = std::sin(y), cx = std::cos(x), sx = std::sin(x), cz = std::cos(z), sz = std::sin(z); q.w = cy * cx * cz + sy * sx * sz; q.x = cy * sx * cz + sy * cx * sz; q.y = sy * cx * cz - cy * sx * sz; q.z = cy * cx * sz - sy * sx * cz; }
         const float c = std::cos(40 * D), s = std::sin(40 * D); q.p = vec3{.31f, 1.21f, .12f} + vec3{c * a.p.x + s * a.p.z, a.p.y, -s * a.p.x + c * a.p.z}; for (int k = 0; k < 2; k++) { p[k] = q; p[k].p = q.p + turn(q, {k ? .032f : -.032f, 0, 0}); v[k] = k ? Fov{-.93f, 1.28f, .97f, -1.19f} : Fov{-1.28f, .93f, .97f, -1.19f}; } return true;
     }
     GLuint eye(int k) override { if (!f[k]) picture(W, H, f[k]); return f[k]; } GLuint sheet() override { if (!f[2]) picture(SW, SH, f[2]); return f[2]; } bool focused() override { return n > 0; }
@@ -85,7 +86,7 @@ struct Fake : Headset {
     static void keep(const std::string& to, GLuint f, int w, int h, int parts) { std::vector<uint8_t> t(size_t(w) * h * parts); glBindFramebuffer(GL_READ_FRAMEBUFFER, f); glReadBuffer(GL_COLOR_ATTACHMENT0); glPixelStorei(GL_PACK_ALIGNMENT, 1); glReadPixels(0, 0, w, h, parts == 4 ? GL_RGBA : GL_RGB, GL_UNSIGNED_BYTE, t.data()); stbi_flip_vertically_on_write(1); if (parts == 4) stbi_write_png(to.c_str(), w, h, 4, t.data(), w * 4); else stbi_write_jpg(to.c_str(), w, h, 3, t.data(), 90); stbi_flip_vertically_on_write(0); }
     void end(bool drawn, bool sheet, const Pose& at, float wide, float) override {
         if (gLoads) { static int k = 0; if (k++ % 40 == 3 && sheet) keep(dir + "/loading" + std::to_string(k / 40) + "_sheet.png", f[2], SW, SH, 4); return; }
-        if (n % every == every - 2 && act(n / every).name == std::string("leaning")) panel::pause(true, "VR"); if (getenv("VRSWITCH") && n > 1) { static int k = 0; const int q[][2] = {{0, 0}, {2, 0}, {1, 5}, {0, 1}, {1, 0}, {2, 3}}; if (k < 6) panel::press("VR", "Quality", float(q[k][0])), panel::press("VR", "Sharpness", float(q[k][1])), k++; } if (n % every != every - 1) return; int w, h; eyeSize(w, h); const std::string s = dir + "/" + act(n / every).name; if (drawn) keep(s + "_left.jpg", f[0], w, h, 3), keep(s + "_right.jpg", f[1], w, h, 3); if (sheet) keep(s + "_sheet.png", f[2], SW, SH, 4), printf("%s: a sheet %.2f m wide at %.2f %.2f %.2f, the head at %.2f %.2f %.2f\n", s.c_str(), wide, at.p.x, at.p.y, at.p.z, gHead.p.x, gHead.p.y, gHead.p.z); }
+        if (n % every == every - 2 && act(n / every).name == std::string("leaning")) panel::pause(true, "VR"); if (getenv("VRSWITCH") && n > 1) { static int k = 0; const int q[][2] = {{0, 0}, {2, 0}, {1, 5}, {0, 1}, {1, 0}, {2, 3}}; if (k < 6) panel::press("VR", "Quality", float(q[k][0])), panel::press("VR", "Sharpness", float(q[k][1])), k++; } if (still() && n >= every) { int w, h; eyeSize(w, h); if (drawn) for (int k = 0; k < 2; k++) keep(dir + "/still" + std::to_string(n - every) + (k ? "_right.png" : "_left.png"), f[k], w, h, 4); return; } if (n % every != every - 1) return; int w, h; eyeSize(w, h); const std::string s = dir + "/" + act(n / every).name; if (drawn) keep(s + "_left.jpg", f[0], w, h, 3), keep(s + "_right.jpg", f[1], w, h, 3); if (sheet) keep(s + "_sheet.png", f[2], SW, SH, 4), printf("%s: a sheet %.2f m wide at %.2f %.2f %.2f, the head at %.2f %.2f %.2f\n", s.c_str(), wide, at.p.x, at.p.y, at.p.z, gHead.p.x, gHead.p.y, gHead.p.z); }
 };
 #ifdef WITH_OPENXR
 bool gBad = false, gMasks = false; XrInstance gInst = XR_NULL_HANDLE; XrSystemId gSys = 0; std::string gRuntime, gDevice;

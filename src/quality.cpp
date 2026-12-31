@@ -11,14 +11,14 @@ static const Quality T[3] = {
     {"telephone",       .62f, .42f, .52f, 1.25f, 1.75f, 1024, 2, 2, true, false, false, true,  0, 4, 1.f,  .9f,  1.1f, 2.6f, .25f, false, 1.6f, 1, 2, 2048},
     {"standard",        .70f, .45f, 1.15f, 2.4f, 2.f,   1536, 1, 1, true, true,  false, true,  0, 5, 1.f,  1.f , 1.1f, 1.5f, .35f, true,  1.2f, 2, 4, 2048},
     {"high",            1.f,  .5f,  2.72f, 8.3f, 2.f,   2048, 1, 1, true, true,  true,  true,  1, 6, 1.f,  1.f,  1.f,  1.f,  1.f, true,  1.f,  2, 8, 4096}};
-Quality gQ = T[2]; GlCan gCan; static int tier = 2, eased = 0;
+Quality gQ = T[2]; GlCan gCan; bool gDirect = false; static int tier = 2, eased = 0;
 int tierNow() { return tier; } const Quality& tierOf(int k) { return T[std::clamp(k, 0, 2)]; }
 static void things(Renderer& r) {      // what may change from one frame to the next
     static const float D[4] = {1, 1, .8f, .62f}, G[4] = {1, 1.25f, 1.7f, 2.4f}; const int e = std::max(0, eased); const Quality &q = T[tier], &up = T[std::min(tier + 1, 2)]; const float k = float(std::max(0, -eased)) / 3; auto to = [&](float a, float b) { return a + (b - a) * k; }; gQ = q;
     gQ.nearEvery = std::min(3, (k > 0 ? up : q).nearEvery + (e > 0)); gQ.tileEvery = (k > 0 ? up : q).tileEvery << std::min(e, 2); gQ.detail = to(q.detail, std::max(q.detail, up.detail)) * D[e]; gQ.lines = to(q.lines, std::max(q.lines, up.lines)); gQ.grass = to(q.grass, up.grass) * G[e]; gQ.cover = to(q.cover, up.cover) * G[e]; gQ.people = to(q.people, up.people) * (e > 1 ? 1.4f : 1.f);
     gQ.ssr = q.ssr && e < 2; gQ.sprigs = q.sprigs && e < 3; gQ.animals = e > 2 ? 0 : q.animals;
     if (tier < 2) setSwitch("runs", 1);      // a third fewer triangles of the still world, for a tenth of a millisecond of asking
-    r.early = q.early; aloftShow(gQ.animals > 1);
+    r.early = gDirect ? 1 : q.early; aloftShow(gQ.animals > 1);
 }
 void shadowsOf(Renderer& r) { static const int K[3] = {1280, 2048, 3072}; r.shadowSize = sw(SW_KEPT) ? K[tier] : gQ.shadow; }      // maps that are kept cost next to nothing for each frame, so a telephone can have finer ones
 void quality(Renderer& r, int k) {

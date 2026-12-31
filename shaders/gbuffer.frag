@@ -392,13 +392,22 @@ void main() {
         if (twigs) {                                     // the finest bare twigs: twig.glsl
             float d = twigDist(t, layer, few); vec4 q = twigOf(t, layer, few, d, px, twigAcross(d, dFdx(d), dFdy(d), dFdx(ts), dFdy(ts))); vec2 slope = vec2(dFdx(q.z), dFdy(q.z)); if (inRoom(vP)) discard;
             if (uVeil > 0.) q.x *= 1. - twigVeil(layer0, px); else if (few) { vec4 c0 = uPrevVP * vec4(vP, 1.), c1 = uCurVP * vec4(vP, 1.); q.x *= twigCards(layer, px, vE.x, length((c1.xy / c1.w - c0.xy / c0.w) * uRes.xy) * .5); }
+
+#ifdef DIRECT
+            gCov = q.x * vE.w * smoothstep(.04, .22, abs(dot(normalize(cross(dx, dy)), V))); gRank = hash12(vec2(floor(vE.x * 255. + .5) * 3.7, vI.z * 71.)); if (gCov * 4. + gRank < 1.) discard;
+#else
             if (!twigStands(q, vE.w * smoothstep(.04, .22, abs(dot(normalize(cross(dx, dy)), V))), fract(ign(gl_FragCoord.xy) + .618034 * mod(FRAME, 64.)))) discard;      // the noise runs through evenly at every pixel, or pale tips show it as a net; a card seen from its edge would be one dark line
+#endif
             N = twigRound(N, V, dx * slope.x + dy * slope.y, q); t.rgb = twigTone(q.y);
             o0 = vec4(sqrt(sat3(pow(t.rgb, vec3(2.2)) * tint * 1.45)), ao); o1 = vec4(octEnc(N), .8, 0); o2 = vec4(0, 0, 0, .35); return;      // round shoots: most of what the eye sees of each lies in its own shade
         }
         if (inRoom(vP)) discard; float far = smoothstep(1.4, 3.4, lod); vec2 cell = floor(ts / exp2(floor(lod + .5))) + floor(vE.x * 255. + .5) * 3.7 + vI.z * 71.;       // crowns: a grain as large as the pixel and fixed to the spray decides where the picture blurs, so an outline breaks up into single leaves and keeps its density at every distance
         if (mat == 10) t.a *= 1. + .35 * far;      // far boughs cover more than their picture does: a quarter fewer cards for the same crown
+#ifdef DIRECT
+        { float cut = crown ? mix(.45, strand(hash12(cell), .45), far) : .45, c = crown ? t.a : a; gCov = sat((c - cut) / max(fwidth(c), .02) + .5); gRank = fract(vE.x * 255. * .618); if (gCov < .1) discard; }      // its edge goes over the four samples of a pixel
+#else
         if (crown ? t.a <= mix(.45, strand(hash12(cell), .45), far) : a < mix(.32, .62, ign(gl_FragCoord.xy + 5.588 * mod(FRAME, 64.)))) discard;
+#endif
         if (crown || mat == 5) { if (abs(dot(normalize(cross(dx, dy)), V)) < (crown ? mix(.05, .16, far) + mix(.12, .20, far) * (lod > 1.5 ? strand(hash12(cell + 5.7), .6) : ign(gl_FragCoord.yx + 5.588 * mod(FRAME, 64.) + 17.)) : .04 + .34 * ign(gl_FragCoord.yx + 5.588 * mod(FRAME, 64.) + 17.))) discard;      // a card seen from its edge shows leaves drawn out to needles: it fades
         }
         float gloss = .62, own = 0., lets = 1.; if (mat > 14 || crown) {                    // twigs modelled leaf by leaf (tools/cook_shrub_twigs.py): each leaf turns its own way and shines as it should; far off the sheen of many leaves runs together

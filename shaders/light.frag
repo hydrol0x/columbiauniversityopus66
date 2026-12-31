@@ -98,25 +98,8 @@ float contact(vec3 P, vec3 L, float z, float rnd) {
 }
 // Bodies have the shade with two lots of looks always (PART)
 #define bodyShadow sunSoft
-// light of the strings wound into a row of trees along College Walk, taken as one long lamp from x0 to x1 at the height z0 to z1
-float strung(vec3 P, vec3 N, float y, float x0, float x1, float z0, float z1) { vec2 d = vec2(y - P.y, mix(z0, z1, sat((P.x - x0) / (x1 - x0))) - P.z); float q = dot(d, d), D = sqrt(q + 2.), a = (x1 - P.x) / D, b = (x0 - P.x) / D; return sat(dot(N.yz, d) / sqrt(q + .01) * .8 + .2) / D * (a / sqrt(1. + a * a) - b / sqrt(1. + b * b)); }
-// all four rows of strung trees along the kerbs. Their crowns are some four metres deep and wide: among the shoots the light comes from everywhere, further off from the side of the row
-float crownRow(vec3 P, vec3 N, float y, float x0, float x1, float z0, float z1) { vec2 d = vec2(y - P.y, mix(z0, z1, sat((P.x - x0) / (x1 - x0))) - P.z); float q = dot(d, d), D = sqrt(q + 1.7), a = (x1 - P.x) / D, b = (x0 - P.x) / D; return mix(.5, sat(dot(N.yz, d) / sqrt(q + .01) * .85 + .15), smoothstep(.3, 7., q)) / D * (a / sqrt(1. + a * a) - b / sqrt(1. + b * b)); }
-float strings(vec3 P, vec3 N) { return P.x < 0. ? crownRow(P, N, -109.7, -113., -51., 43.3, 44.6) + crownRow(P, N, -99.1, -113., -49., 43.3, 44.6) : crownRow(P, N, -109.7, 49., 112., 45.4, 46.) + crownRow(P, N, -99.1, 51., 113., 45.4, 46.); }
-// the front of a great building lit from below: a row of lamps at the height z from x0 to x1, before a wall that looks north (dir 1) or south (-1); behind the lamps only
-float flood(vec3 P, vec3 N, float dir, float y, float z, float x0, float x1) { float q = (y - P.y) * dir; return q < 0. || q > 24. || P.x < x0 - 1.5 || P.x > x1 + 1.5 || P.z < z ? 0. : smoothstep(z, z + .6, P.z) * strung(P, N, y, x0, x1, z, z) * sat(N.y * dir * 1.4 + .25) * smoothstep(0., 2., q); }
-// how much of a pane is cloth in daylight (facade.glsl writes it as a roughness of .02 to .06, the g-buffer keeps no less than .03): by night that rest of a quarter dyed every lit room with the lamplight of the street
-float shadeShare(float rough) { float k = sat((rough - .02) / .04), n = uHour.w > .5 ? .27 * smoothstep(.001, .02, LAMPS) : 0.; return max(0., k - n) / (1. - n); }
-float gSun = 0.;      // 1 while the sun is being added, 0 for the lamps
-#ifndef POROUS
-#define POROUS .75
-#define JOINT .60
-#endif
-vec3 brdf(vec3 N, vec3 V, vec3 L, vec3 alb, vec3 f0, float a, float metal, bool leaf, vec3 T) {
-    vec3 H = normalize(V + L); float nl = sat(dot(N, L)), nv = max(dot(N, V), 1e-3), nh = sat(dot(N, H)), vh = sat(dot(V, H)); float a2 = a * a; float d = nh * nh * (a2 - 1.) + 1.; float D = a2 / (PI * d * d); float G = .5 / (nl * sqrt(nv * nv * (1. - a2) + a2) + nv * sqrt(nl * nl * (1. - a2) + a2) + 1e-5); float lum = dot(alb, vec3(.3, .6, .1)), pale = leaf ? 1. : smoothstep(.12, .24, lum), po = gSun * mix(smoothstep(.05, .20, a), smoothstep(.09, .36, a), pale) * (1. - metal) * (leaf ? smoothstep(.02, .09, lum) : max(smoothstep(.02, .04, lum), smoothstep(.15, .25, a))) * mix(.97, POROUS, pale); vec3 F = (f0 + (1. - f0) * pow(1. - vh, 5.)) * (1. - po);      // porous stone and brick: their pores swallow most of the sun's gleam, dark paint keeps its own (path-traced paving in the July sun was a quarter darker); dark rough paving shows none at all, even against the sun (September film, 16, 36 and 46 s)
-    if (alb.g < alb.r * 1.08) { float q = dot(V, L); alb *= 1. + po * (1. - pale) * q * (q < 0. ? .5 : .14); }      // its grains hide their shadows when the sun is behind the viewer and show them against it
-    vec3 r = (alb * (1. - metal) / PI * (1. - F) + min(D * G, 64.) * F * (leaf ? .25 - .20 * uHour.w : 1.)) * nl; if (leaf) r += T / PI * sat(-dot(N, L) * .8 + .2); return r;
-}
+#include "strings.glsl"
+#include "brdf.glsl"
 #include "lamps.glsl"
 #include "streaks.glsl"
 bool haveBounce(vec4 a) { return a.g + a.b + a.a > 1e-6 || a.r > .97; }
@@ -131,48 +114,8 @@ vec3 rounded(vec3 N, vec3 P, float d, float dist) {
     return normalize(mix(N, s * .125 + N * .02, k));
 }
 #include "dust.glsl"
-// The overcast sky low over the horizon, as the drone films show it from above the roofs: brighter and without blue, most to the south where the sun stands behind it. Not in the street, where the tour film is the measure.
-vec3 lowSky(vec3 d, float south) { float g = smoothstep(.45, 1., -normalize(d.xy + 1e-5).y) * south; return mix(vec3(1), mix(vec3(1.32, 1.13, .97), vec3(2.62, 1.98, 1.30), g), smoothstep(.34, .03, d.z) * uFogCol.w); }
-// light in the crowns: share of the sky straight above, how much light is left deep inside, light through a leaf from the sky, sun that the shadow maps hide from far leaves, sun that comes through other leaves, sun through the leaf itself, how far the light in the shade has taken the colour of the green leaves it came through (it grows no brighter by that), what is left of the sun on the side of a far crown that is turned away from it, and what is left of the blue of the sky once green leaves have passed it on to one another (July film, middle tones 46 59 27; ours had 47 56 40)
-#define LEAF_UP .45
-// The crowns of autumn (docs/TREES.md), from 4 m on and in full from 10 m: less of the sun, more of the sky and of what comes green through leaf behind leaf, so that a crown has no black holes beside its bright leaves. x: share of the sun, y: of the sky,
-// z: how far the shade between the leaves is lifted, w: sun by way of several leaves. Nearer than 18 m, where single sprays leave darker gaps than whole boughs, some more, or a row grew darker as one came to it. It ends with the leaves: evergreens in winter are as they were. Only for leaves still green, as those of the film are
-#define FALL_NEAR vec4(.55, 1.62, .55, .031)
-#define FALL_FAR vec4(.58, 1.45, .40, .022)
-#define FALL (LATE * (1. - smoothstep(.888, .920, uYear.x)) * smoothstep(4., 10., dist))
-#define LEAF_IN .70
-#define LEAF_THRU .95
-#define LEAF_FAR .60
-#define LEAF_BETWEEN 1.2
-#define LEAF_SUN 1.2
-#define LEAF_HUE .8
-#define LEAF_BACK .65
-#define LEAF_BLUE .45
-// the tired green leaves of late September: only what the sun strikes itself still glows, the rest of a crown stands dark before the sky (film: 1376, 1450, 1488). Shares of the numbers above: light of the sky through a leaf, sun by way of other leaves, sun through the leaf, light in the shade; and how light and how grey thick green leaves and all far ones are in the sun ; sun through leaves deep in a crown and at its edge; far crowns of July in the sun
-#define TIRED_THRU .35
-#define TIRED_BETWEEN .35
-#define TIRED_SUN .72
-#ifndef EVE
-#define EVE 1.
-#endif
-#define EVE_LIT 2.3
-#define TIRED_SHADE .80
-#define TIRED_LIT .52
-#define TIRED_GREY .35
-#define FRESH_DEEP .35
-#define FRESH_SHADE .75
-#define FRESH_GREY .45
-#define FRESH_TONE vec3(1.02, 1., .66)
-#define FRESH_DULL .55
-#define FRESH_RED .86
-#define FRESH_SUN .29
-#define TIRED_AIRY .85
-#define AIRY_BETWEEN 1.0
-#define AIRY_GOLD 0.0
-#define FRESH_EDGE .60
-#define TIRED_DEEP .30
-#define TIRED_EDGE 1.35
-#define FAR_LIT .60
+#include "lowsky.glsl"
+#include "crowns.glsl"
 // what comes through a thin place, by the way in millimetres
 // Light on a hair, T from root to tip. Marschner, Jensen, Cammarano, Worley and Hanrahan, "Light Scattering from Human Hair Fibers" (2003): what the surface throws back, white and moved towards the tip; what goes through, bright against the light; what is thrown back inside, in the colour of the hair, wider and moved
 // towards the root (5 to 10 degrees wide the first, half that and twice that the others). Their sums in the short form of Karis, "Physically Based Hair Shading in Unreal" (2016). c: colour, b: how wide, back: how much hair light gets through behind this one

@@ -24,6 +24,7 @@ struct Quality {
     int sky;                 // width of the picture of the sky
 };
 extern Quality gQ;           // in force; tier 2 is what it always was
+extern bool gDirect;         // surfaces light themselves in one pass with four samples a pixel (shaders/direct.glsl), as headsets need it; set before the first program is made
 int tierNow(); const Quality& tierOf(int tier);
 void quality(Renderer& r, int tier);      // before init(), or at any time later: then the programs are made anew
 void shadowsOf(Renderer& r);              // texels along the sides of the shadow maps, by the tier and the switch "kept"

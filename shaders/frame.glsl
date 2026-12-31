@@ -58,7 +58,11 @@ layout(std140) uniform Frame {
 #define SNOW uFall.z
 #define SWAY uWind.z
 #define WINDT uWind.w
+#ifdef STEADY      // for a headset (direct.glsl): no number of chance changes with the frame
+#define FRAME 0.
+#else
 #define FRAME uMisc.x
+#endif
 #define WET uMisc.y
 #define LAMPS uMisc.z
 #define LITFRAC uMisc.w
@@ -76,6 +80,9 @@ float hash12(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 
 vec2 hash22(vec2 p) { vec3 q = fract(vec3(p.xyx) * vec3(.1031, .1030, .0973)); q += dot(q, q.yzx + 33.33); return fract((q.xx + q.yz) * q.zy); }
 vec3 hash33(vec3 p) { p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.xxy + p.yxx) * p.zyx); }
 float ign(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }
+#ifdef STEADY
+#define ign(p) .5
+#endif
 // hash12 of the four corners at once: they share their sums, which is half the arithmetic
 #ifdef NO_NOISE
 float vnoise(vec2 p) { return .5; }      // NO_...: parts left out by the speed test (bench.cpp), never otherwise
