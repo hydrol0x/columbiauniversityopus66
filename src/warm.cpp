@@ -2,6 +2,7 @@
 // buffers and programs with the window, compiles the others beside it. Drivers finish a program only when it first draws, so each draws one triangle there that no pixel can pass, into a small picture of the same formats. Each is
 // put to use when it is ready, a few frames apart. The programs that every picture needs are made the same way while the world is being built (warmFirst); meanwhile this thread draws only the picture of the start, and sends nothing before warmWait(). Both ways draw the same picture. At later starts the programs come from the driver's cache or ours (progFile in render.cpp), and all this is over in a moment.
 #include "load.h"
+#include "distant.h"
 #include <algorithm>
 #include <array>
 #include "matclass.h"
@@ -40,10 +41,15 @@ bool warmMade(const char* vs, const char* fs, const std::string& def, Renderer::
 void insidePrograms(Renderer& r);      // inside.cpp
 // What the first picture needs. There is no world yet: a triangle at the origin, laid out like the still world's or a placed model's, stands in for it. For the still world this is one program, the one that knows every material and every
 // distance; those for single materials and for what is far away follow while one walks (warmLater). What is missing from this list is made where it is asked for, as ever, but then the picture of the start stands still meanwhile.
+static const char* const MORE[][3] = {{"grass.vert", "grass.frag", ""}, {"cover.vert", "cover.frag", ""}, {"print.vert", "print.frag", ""}, {"bird.vert", "bird.frag", ""}, {"bird.vert", "bird.frag", "#define SHADOW\n"}, {"aloft.vert", "aloft.frag", ""}, {"core.vert", "core.frag", ""}, {"skyline.vert", "skyline.frag", "#define SURFACE\n"}, {"skyline.vert", "skytree.frag", "#define SURFACE\n#define TREES\n"}, {"fs.vert", "air.frag", ""}, {"fs.vert", "clouds.frag", ""}};
+static bool gReady = false; bool progsAhead(); void progsAsk(bool on);      // render.cpp
+void warmReady(Renderer& r) { if (!progsAhead()) return; gReady = true; r.warmFirst(); gReady = false; }
 void Renderer::warmFirst() {
+    if (gReady) {      // first what every picture draws with, then the still world, then who and what one meets later
+        progsAsk(true); for (int k = 0, n = programs(-1); k < n; k++) programs(k); for (auto& m : MORE) build(m[0], m[1], m[2]); for (int id : stillWanted()) compileStill(id / NBAND, id % NBAND); Distant::programs(*this); for (const char* d : {"", "#define SHADOW\n"}) build("person.vert", "person.frag", faceWindow() + d);
+        for (const char* d : {"", "#define SHADOW\n", "#define SHADOW\n#define HAIR\n"}) build("face.vert", "face.frag", d); build("hairs.vert", "hairs.frag", "#define CARDS\n"); build("gbuffer.vert", "carglass.frag", "#define INST\n#define CARPANE\n#define KIND 3\n"); insidePrograms(*this); progsAsk(false); return; }
     programs(true); programsOn = true; list = &job->ask; pStill[NCLASS - 1][0] = compileStill(NCLASS - 1, 0); programs(false);
-    static const char* const more[][3] = {{"grass.vert", "grass.frag", ""}, {"cover.vert", "cover.frag", ""}, {"print.vert", "print.frag", ""}, {"bird.vert", "bird.frag", ""}, {"bird.vert", "bird.frag", "#define SHADOW\n"}, {"aloft.vert", "aloft.frag", ""}, {"core.vert", "core.frag", ""}, {"skyline.vert", "skyline.frag", "#define SURFACE\n"}, {"skyline.vert", "skytree.frag", "#define SURFACE\n#define TREES\n"}, {"fs.vert", "air.frag", ""}, {"fs.vert", "clouds.frag", ""}};
-    for (auto& m : more) build(m[0], m[1], m[2]); for (const char* d : {"", "#define SHADOW\n"}) build("person.vert", "person.frag", faceWindow() + d); insidePrograms(*this); list = nullptr; glFinish(); load::busyBeside(true); job->busy = int(job->win.size()); const double t0 = nowSeconds();
+    for (auto& m : MORE) build(m[0], m[1], m[2]); for (const char* d : {"", "#define SHADOW\n"}) build("person.vert", "person.frag", faceWindow() + d); insidePrograms(*this); list = nullptr; glFinish(); load::busyBeside(true); job->busy = int(job->win.size()); const double t0 = nowSeconds();
     for (GLFWwindow* w : job->win) job->first.emplace_back([this, w, t0] {
         glfwMakeContextCurrent(w); GLuint va[3], b[3], t[4], fb[3]; Blank blank; blank.make(); glGenVertexArrays(3, va); glGenBuffers(3, b); glGenTextures(4, t); glGenFramebuffers(3, fb); const std::vector<uint8_t> none(65536, 0); glBindBuffer(GL_UNIFORM_BUFFER, b[0]); glBufferData(GL_UNIFORM_BUFFER, 65536, none.data(), GL_STATIC_DRAW); glBindBufferBase(GL_UNIFORM_BUFFER, 0, b[0]);
         for (int k = 0; k < 2; k++) { glBindVertexArray(va[k]); glBindBuffer(GL_ARRAY_BUFFER, b[1]); glBufferData(GL_ARRAY_BUFFER, 4096, none.data(), GL_STATIC_DRAW); vtxLayout(); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, b[2]); glBufferData(GL_ELEMENT_ARRAY_BUFFER, 64, none.data(), GL_STATIC_DRAW); if (!k) { glEnableVertexAttribArray(5); glVertexAttribPointer(5, 4, GL_UNSIGNED_SHORT, 1, 8, (void*)0); } else for (GLuint a = 5; a < 9; a++) { glEnableVertexAttribArray(a); glVertexAttribDivisor(a, 1); glVertexAttribPointer(a, 4, a < 7 ? GL_FLOAT : GL_UNSIGNED_BYTE, a > 6, 40, (void*)size_t(a == 5 ? 0 : a == 6 ? 16 : a == 7 ? 32 : 36)); } }

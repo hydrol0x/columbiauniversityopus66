@@ -6,6 +6,9 @@
 #endif
 #include <mutex>
 #include "tree_walls.h"
+#ifdef _WIN32
+#include "winfile.h"
+#endif
 #include "kept.h"
 #include "render.h"
 #include <GLFW/glfw3.h>
@@ -103,11 +106,12 @@ void lightOf(const uint8_t* b, size_t n, Volume& v) {
 // ---- setup -----------------------------------------------------------------------
 void markPanes(World& w);      // panes.cpp
 std::string gShaderDir;      // instead of shaders/, with the line "shaders DIR" of a film
-std::string Renderer::source(const std::string& f, int depth) { static const char* const other = getenv("SHADERS"); if (other && gShaderDir.empty()) gShaderDir = other; /* a copy to try things out in, with the line "reload" */ std::string s = readText(!gShaderDir.empty() && std::filesystem::exists(gShaderDir + "/" + f) ? gShaderDir + "/" + f : assetPath("shaders/" + f)), o; size_t p = 0; if (s.empty()) fprintf(stderr, "missing shader %s\n", f.c_str()); if (f == "grime.glsl" && getenv("NOGRIME")) o = "#define NOGRIME\n"; if (f == "grime.glsl" && getenv("TESTRAIN")) o += "#define RAIN " + std::string(getenv("TESTRAIN")) + "\n"; while (p < s.size()) { size_t e = s.find('\n', p); if (e == std::string::npos) e = s.size(); std::string l = s.substr(p, e - p); if (l.rfind("#include \"", 0) == 0 && depth < 4) o += source(l.substr(10, l.rfind('"') - 10), depth + 1); else {
+static bool gReadOnce = false; static std::map<std::string, std::string> gRead;      // while a ready world is loaded: the same dozen files are asked for a thousand times, and on Windows each opening is looked at by the virus scanner
+std::string Renderer::source(const std::string& f, int depth) { if (gReadOnce) if (auto q = gRead.find(f); q != gRead.end()) return q->second; static const char* const other = getenv("SHADERS"); if (other && gShaderDir.empty()) gShaderDir = other; /* a copy to try things out in, with the line "reload" */ std::string s = readText(!gShaderDir.empty() && std::filesystem::exists(gShaderDir + "/" + f) ? gShaderDir + "/" + f : assetPath("shaders/" + f)), o; size_t p = 0; if (s.empty()) fprintf(stderr, "missing shader %s\n", f.c_str()); if (f == "grime.glsl" && getenv("NOGRIME")) o = "#define NOGRIME\n"; if (f == "grime.glsl" && getenv("TESTRAIN")) o += "#define RAIN " + std::string(getenv("TESTRAIN")) + "\n"; while (p < s.size()) { size_t e = s.find('\n', p); if (e == std::string::npos) e = s.size(); std::string l = s.substr(p, e - p); if (l.rfind("#include \"", 0) == 0 && depth < 4) o += source(l.substr(10, l.rfind('"') - 10), depth + 1); else {
 #ifdef __EMSCRIPTEN__
         l.erase(std::min(l.size(), l.find("//")));      // notes are for people: the driver of a browser reads the whole text again and again
 #endif
-        o += l + "\n"; } p = e + 1; } return o; }
+        o += l + "\n"; } p = e + 1; } if (gReadOnce) gRead[f] = o; return o; }
 static const struct { const char* n; int m; } kIds[] = {          // material numbers the shaders ask for by name
 #define ID(name, mat) {#name, mat},
 #include "shader_ids.inc"
@@ -143,6 +147,39 @@ void progTable(const char* when) {
 }
 static void dropProg(GLuint id) { if (!id) return; glDeleteProgram(id); std::lock_guard<std::mutex> l(gMadeDoor); gMade.erase(std::remove_if(gMade.begin(), gMade.end(), [&](const Made& m) { return m.id == id; }), gMade.end()); }
 bool instMap();      // lists.cpp
+#ifndef __EMSCRIPTEN__
+// Several programs beside each other and beside this thread, for a world that lies ready (warmReady): the driver of a laptop takes two to six seconds for each of the large ones, and one after the other, each waited for, they were minutes in
+// which the window gave no answer. Drivers with KHR_ or ARB_parallel_shader_compile work on them with threads of their own and say when one is finished. A few are on their way at a time, for each takes a hundred megabytes and more while it is made.
+extern void (*gDriverBeside)(unsigned threads);      // gl.cpp: how many programs the driver may make beside each other; nullptr: it cannot
+struct Sent { GLuint id = 0, sh[2] = {0, 0}; std::string name, text[2], keep; bool sent = false, done = false; double at = 0; };
+static std::map<uint64_t, Sent> gSent /* by the hash of their text */; static std::vector<uint64_t> gTurn; static bool gSeveral = false, gOnlyAsk = false; static size_t gMost = 2; static int gFromDisk = 0, gNew = 0; static double gWaited = 0;
+static uint64_t textOf(const std::string& a, const std::string& b) { uint64_t h = 14695981039346656037ull; for (const std::string* s : {&a, &b}) { size_t i = 0; for (; i + 8 <= s->size(); i += 8) { uint64_t v; memcpy(&v, s->data() + i, 8); h = (h ^ v) * 0x9E3779B97F4A7C15ull; h ^= h >> 29; } for (; i < s->size(); i++) h = (h ^ uint8_t((*s)[i])) * 1099511628211ull; } return h; }
+static void handOver(Sent& s) {
+    s.sent = true; s.at = nowSeconds(); s.id = glCreateProgram(); for (int k = 0; k < 2; k++) { s.sh[k] = glCreateShader(k ? GL_FRAGMENT_SHADER : GL_VERTEX_SHADER); const char* c = s.text[k].c_str(); glShaderSource(s.sh[k], 1, &c, nullptr); glCompileShader(s.sh[k]); glAttachShader(s.id, s.sh[k]); std::string().swap(s.text[k]); }
+    if (!s.keep.empty()) glProgramParameteri(s.id, GL_PROGRAM_BINARY_RETRIEVABLE_HINT, 1); glLinkProgram(s.id);      // nothing is asked about it here: every question would wait for the answer
+}
+static void sendMore() {      // one at a time, for not every driver takes them at once
+    if (!gSeveral || gSent.empty()) return; size_t n = 0; for (auto& q : gSent) { Sent& s = q.second; if (!s.sent || s.done) continue; GLint d = 0; glGetProgramiv(s.id, 0x91B1 /* COMPLETION_STATUS */, &d); if (d) s.done = true; else n++; }
+    while (n < gMost && !gTurn.empty()) { auto it = gSent.find(gTurn.front()); gTurn.erase(gTurn.begin()); if (it == gSent.end() || it->second.sent) continue; handOver(it->second); return; }
+}
+static void keepProg(GLuint id, const std::string& keep) { if (keep.empty()) return; GLint n = 0; glGetProgramiv(id, GL_PROGRAM_BINARY_LENGTH, &n); if (n > 0) { std::vector<uint8_t> z(size_t(n) + 4); GLenum fmt = 0; GLsizei got = 0; glGetProgramBinary(id, n, &got, &fmt, &z[4]); memcpy(&z[0], &fmt, 4); if (got > 0) { z.resize(size_t(got) + 4); putFile(keep, z); } } glWell("programs and textures"); }
+static bool finished(Sent& s) {      // true: it can be drawn with
+    GLint ok = 0; glGetProgramiv(s.id, GL_LINK_STATUS, &ok); if (!ok) { char log[4096]; for (int k = 0; k < 2; k++) { GLint good = 0; glGetShaderiv(s.sh[k], GL_COMPILE_STATUS, &good); if (!good) { log[0] = 0; glGetShaderInfoLog(s.sh[k], sizeof log, nullptr, log); fprintf(stderr, "%s, %s:\n%.1800s\n", s.name.c_str(), k ? "pixels" : "corners", log); } } log[0] = 0; glGetProgramInfoLog(s.id, sizeof log, nullptr, log); fprintf(stderr, "link %s: %.900s\n", s.name.c_str(), log); }
+    for (GLuint h : s.sh) glDetachShader(s.id, h), glDeleteShader(h); if (ok) keepProg(s.id, s.keep); return ok != 0;
+}
+// From here on programs are asked for in this way; false: this driver makes one after the other, while everything waits
+bool progsAhead() { gReadOnce = true; static const bool off = getenv("ONEBYONE"); if (off || !gDriverBeside) { rss("This driver makes programs one after the other"); return false; } gMost = size_t(std::clamp(processors() / 2, 2, 4));
+#ifdef _WIN32
+    { long all = 0, free = 0, may = 0; winfile::memory(all, free, may); if (may > 0) gMost = std::min(gMost, size_t(std::max(1L, (may - 1200) / 400))); }      // where memory is short Windows ends who asks for more
+#endif
+    gDriverBeside(GLuint(gMost)); load::too = sendMore; return gSeveral = true; }
+void progsAsk(bool on) { gOnlyAsk = on; if (on) return; char b[100]; snprintf(b, sizeof b, "%zu programs to be made, %zu at a time", gTurn.size(), gMost); rss(b); sendMore(); }      // meanwhile build() makes nothing and only puts on the list what is not on the disk
+// The picture stands: what nobody has come for yet is kept on the disk for the day it is wanted, and what was not begun is let be
+std::string progsEnd() {
+    load::too = nullptr; gReadOnce = false; gRead.clear(); gTurn.clear(); size_t spare = 0; for (auto it = gSent.begin(); it != gSent.end();) { Sent& s = it->second; if (s.sent && !s.done) { GLint d = 0; glGetProgramiv(s.id, 0x91B1, &d); s.done = d != 0; if (!s.done) { ++it; continue; } } /* the driver is still at it: make() will find it */ if (s.sent) { if (getenv("PASSTIME")) fprintf(stderr, "nobody has come for %s\n", s.name.c_str()); spare++; finished(s); glDeleteProgram(s.id); } it = gSent.erase(it); }
+    char b[200]; snprintf(b, sizeof b, "programs: %d from the disk, %d new%s, %.1f s waited for them, %zu more kept for later", gFromDisk, gNew, gSeveral ? ", several beside each other" : ", one after the other", gWaited, spare); return b;
+}
+#endif
 // In a browser all programs are handed to the driver first and asked about later (KHR_parallel_shader_compile): it then compiles several beside each other and beside the page. Whoever needs one before that waits for this one alone.
 #define COMPLETION_STATUS 0x91B1
 struct Asked { GLuint id, sh[2]; std::string name, text[2]; bool sent = false; }; static std::vector<Asked> gAsked; static size_t gAskedAll = 0; static bool gAtOnce = false, gStill = false /* all of them are being made anew: no picture before that is over */; int Renderer::remade = 0;
@@ -223,9 +260,16 @@ Renderer::Prog Renderer::make(const char* vs, const char* fs, const std::string&
     gAsked.push_back(std::move(a)); gAskedAll++; handSome(); note(p.id, 0, 0, false); (void)ok; (void)t0; return p;      // the block of the frame's numbers is block 0 by itself
 #endif
 #ifndef __EMSCRIPTEN__
+    if (gOnlyAsk) { glDeleteProgram(p.id); std::error_code ec; const uint64_t h = textOf(text[0], text[1]); if (gSent.count(h) || (!keep.empty() && std::filesystem::exists(keep, ec))) return Prog{}; Sent s; s.name = std::string(vs) + " + " + fs + " " + def.substr(0, 60); for (char& c : s.name) if (c == '\n') c = ' '; s.keep = keep; for (int k = 0; k < 2; k++) s.text[k].swap(text[k]); gSent.emplace(h, std::move(s)); gTurn.push_back(h); return Prog{}; }
     if (std::vector<uint8_t> z; !keep.empty() && getFile(keep, z) && z.size() > 4) { GLenum fmt; memcpy(&fmt, &z[0], 4); glProgramBinary(p.id, fmt, &z[4], GLsizei(z.size() - 4)); glWell("programs and textures"); glGetProgramiv(p.id, GL_LINK_STATUS, &ok); if (!ok && !old) { glDeleteProgram(p.id); p.id = glCreateProgram(); } }
 #endif
-    const bool fromDisk = ok; if (!ok) {
+    const bool fromDisk = ok;
+#ifndef __EMSCRIPTEN__
+    if (!old) (ok ? gFromDisk : gNew)++; if (!ok && !old && gSeveral) {      // asked for already or not: waited for with the picture alive
+        const uint64_t h = textOf(text[0], text[1]); auto it = gSent.find(h); if (it == gSent.end()) { Sent s; s.name = std::string(vs) + " + " + fs; s.keep = keep; for (int k = 0; k < 2; k++) s.text[k] = text[k]; it = gSent.emplace(h, std::move(s)).first; } Sent& s = it->second; if (!s.sent) handOver(s);
+        const double t1 = nowSeconds(); while (!s.done && nowSeconds() - t1 < 90 /* then the question below waits for it */) { GLint d = 0; glGetProgramiv(s.id, 0x91B1, &d); if (d) { s.done = true; break; } load::pump(); std::this_thread::sleep_for(std::chrono::milliseconds(2)); } gWaited += nowSeconds() - t1; glDeleteProgram(p.id); p.id = s.id; ok = finished(s); gSent.erase(it); } else
+#endif
+    if (!ok) {
         if (old) { GLuint s[2]; GLsizei n = 0; glGetAttachedShaders(old, 2, &n, s); for (int k = 0; k < n; k++) glDetachShader(old, s[k]); }
         for (int k = 0; k < 2; k++) { GLuint sh = glCreateShader(k ? GL_FRAGMENT_SHADER : GL_VERTEX_SHADER); const char* c = text[k].c_str(); glShaderSource(sh, 1, &c, nullptr); glCompileShader(sh); GLint good = 0; glGetShaderiv(sh, GL_COMPILE_STATUS, &good); if (!good) { char log[4096]; glGetShaderInfoLog(sh, sizeof log, nullptr, log); fprintf(stderr, "%s [%s]:\n%.1800s\n", nm[k], def.c_str(), log); } glAttachShader(p.id, sh); glDeleteShader(sh); }
 #ifndef __EMSCRIPTEN__
@@ -233,7 +277,7 @@ Renderer::Prog Renderer::make(const char* vs, const char* fs, const std::string&
 #endif
         glLinkProgram(p.id); glGetProgramiv(p.id, GL_LINK_STATUS, &ok); if (!ok) { char log[2048]; glGetProgramInfoLog(p.id, sizeof log, nullptr, log); fprintf(stderr, "link %s+%s: %s\n", vs, fs, log); }
 #ifndef __EMSCRIPTEN__
-        else if (!keep.empty()) { GLint n = 0; glGetProgramiv(p.id, GL_PROGRAM_BINARY_LENGTH, &n); if (n > 0) { std::vector<uint8_t> z(size_t(n) + 4); GLenum fmt = 0; GLsizei got = 0; glGetProgramBinary(p.id, n, &got, &fmt, &z[4]); memcpy(&z[0], &fmt, 4); if (got > 0) { z.resize(size_t(got) + 4); putFile(keep, z); } } glWell("programs and textures"); }
+        else keepProg(p.id, keep);
 #endif
     }
     GLuint b = glGetUniformBlockIndex(p.id, "Frame"); if (b != GL_INVALID_INDEX) glUniformBlockBinding(p.id, b, 0); if (lit && ok) { GLint was = 0; glGetIntegerv(GL_CURRENT_PROGRAM, &was); glUseProgram(p.id); for (int k = 0; k < 10; k++) if (const GLint l = glGetUniformLocation(p.id, kLit[k]); l >= 0) glUniform1i(l, LIGHTS + k); glUseProgram(GLuint(was)); } note(p.id, nowSeconds() - t0, text[0].size() + text[1].size(), fromDisk); if (getenv("PASSTIME")) { std::string d = def; for (char& c : d) if (c == '\n') c = ' '; fprintf(stderr, "%6.2f s  %s %s %s\n", nowSeconds() - t0, vs, fs, d.c_str()); } return p;
@@ -371,7 +415,7 @@ std::vector<int> Renderer::stillWanted() const { std::vector<int> v; bool has[NC
     for (int c = 0; c < NCLASS; c++) for (int k = tierNow() < 1 ? NBAND - 1 : 0; k < NBAND; k++) if (split && k == NBAND - 1 && tierNow() > 0 ? c == NCLASS - 1 : (has[c] || c == NCLASS - 1) && classAs(c, k) == c && !(c == NCLASS - 1 && k == 1)) if (!pStill[c][k].id) v.push_back(c * NBAND + k); return v; }
 void Renderer::warmStill(const Camera& cam) {
     if (gCan.shares) return;
-    const double t0 = nowSeconds(); int n = 0; glDepthFunc(GL_NEVER); GLenum wide = GL_UNSIGNED_INT; if (squares) wide = squares->any(); /* small slabs have indices of two bytes: read as four they named corners that do not exist, a browser refused the drawing and the driver finished the program while somebody walked */ else glBindVertexArray(vaoS); const std::vector<int> want = stillWanted(); for (int id : want) { const int c = id / NBAND; if (late && id != (NCLASS - 1) * NBAND) continue; Prog& p = stillProg(c, id % NBAND); const double t1 = nowSeconds(); glUseProgram(p.id); surface(p, cam); glDrawElements(GL_TRIANGLES, 3, wide, nullptr); if (load::table) { glFinish(); progDrawn(p.id, nowSeconds() - t1); } n++; if (gWarmTold) { glFinish(); gWarmTold(n, int(want.size())); } load::pump(); } glDepthFunc(GL_LEQUAL); glFinish(); fprintf(stderr, "%d programs for the still world %.1fs\n", n, nowSeconds() - t0);
+    const double t0 = nowSeconds(); int n = 0; glDepthFunc(GL_NEVER); GLenum wide = GL_UNSIGNED_INT; if (squares) wide = squares->any(); /* small slabs have indices of two bytes: read as four they named corners that do not exist, a browser refused the drawing and the driver finished the program while somebody walked */ else glBindVertexArray(vaoS); const std::vector<int> want = stillWanted(); for (const int& id : want) { if (gReadOnce) { char q[60]; snprintf(q, sizeof q, "program %d of %d", int(&id - want.data()) + 1, int(want.size())); load::tell(q, .6f + .3f * float(&id - want.data()) / float(want.size())); } const int c = id / NBAND; if (late && id != (NCLASS - 1) * NBAND) continue; Prog& p = stillProg(c, id % NBAND); const double t1 = nowSeconds(); glUseProgram(p.id); surface(p, cam); glDrawElements(GL_TRIANGLES, 3, wide, nullptr); if (load::table) { glFinish(); progDrawn(p.id, nowSeconds() - t1); } n++; if (gWarmTold) { glFinish(); gWarmTold(n, int(want.size())); } load::pump(); } glDepthFunc(GL_LEQUAL); glFinish(); fprintf(stderr, "%d programs for the still world %.1fs\n", n, nowSeconds() - t0); if (gReadOnce) { load::tell("", 0); char q[80]; snprintf(q, sizeof q, "%d programs for the still world: %.1f s", n, nowSeconds() - t0); rss(q); }
 #ifdef __EMSCRIPTEN__
     if (split) { const double t1 = nowSeconds(); GLint into = 0; glGetIntegerv(GL_FRAMEBUFFER_BINDING, &into); glDepthFunc(GL_NEVER); for (auto& c : pStill) for (Prog& p : c) if (p.id && nowSeconds() - t1 < 1) { glUseProgram(p.id); surface(p, cam); glDrawElements(GL_TRIANGLES, 3, wide, nullptr); webDone(); glBindFramebuffer(GL_FRAMEBUFFER, GLuint(into)); } }      // those that came while the world was put together: a driver does the rest of its work when they first draw, and that is now, behind the loading screen, for a second at most
 #endif

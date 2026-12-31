@@ -26,7 +26,8 @@ struct Job {
 void makeSquare(const Job& j, Made& m), cutSquare(const Job& j, Made& m), makeThings(const Job& j, Made& m);
 struct Ahead {
     static bool on;      // from the moment one walks (main.cpp); before that everything is brought at once
-    void ask(Job&& j); bool asked(int kind, size_t k); size_t busy(int kind); std::unique_ptr<Made> take(int kind, size_t k); std::unique_ptr<Made> next(int kind, size_t& k); void tidy(double now); ~Ahead();
+    static int helpers;      // threads that do it: one beside the walk, for what stands round the start several (nearLoads, nearby.cpp)
+    void ask(Job&& j); bool asked(int kind, size_t k); size_t busy(int kind); void several(int n); std::unique_ptr<Made> take(int kind, size_t k); std::unique_ptr<Made> next(int kind, size_t& k); void tidy(double now); ~Ahead();
 private:
-    using Key = std::pair<int, size_t>; std::mutex m; std::condition_variable cv; std::deque<Job> todo; std::set<Key> out; std::map<Key, std::unique_ptr<Made>> ready; std::thread helper; bool quit = false; void work();
+    using Key = std::pair<int, size_t>; std::mutex m; std::condition_variable cv; std::deque<Job> todo; std::set<Key> out; std::map<Key, std::unique_ptr<Made>> ready; std::vector<std::thread> helper; bool quit = false; void work(int nth);
 };

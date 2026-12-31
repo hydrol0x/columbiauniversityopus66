@@ -39,7 +39,7 @@ std::string startTable() {
 static void say(double to) { gFirstPicture = to; gWorked = wholeSeconds(); fprintf(stderr, "first picture %.1f s after the start\n", to - kBorn); if (table) { printf("\n%s\n", startTable().c_str()); fflush(stdout); progTable("at the first picture"); } }
 }
 #ifdef __EMSCRIPTEN__
-namespace load { std::function<void(const std::function<void(unsigned, int, int)>&)> also; void screen(GLFWwindow*, Pen) {} void pump() {} void away(const std::function<void()>& f) { f(); } void sideBySide(const std::vector<std::function<void()>>& f) { for (auto& g : f) g(); } void beside(const std::function<void()>& f, const std::function<void()>& g) { f(); g(); } void busyBeside(bool) {} bool driverLocks() { return false; } void done() {} void over(int, int, float, unsigned) {} const char* aside = ""; void message(const std::string&) {} std::string slow() { return ""; } }
+namespace load { std::function<void(const std::function<void(unsigned, int, int)>&)> also; void screen(GLFWwindow*, Pen) {} void pump() {} void away(const std::function<void()>& f) { f(); } void sideBySide(const std::vector<std::function<void()>>& f) { for (auto& g : f) g(); } void beside(const std::function<void()>& f, const std::function<void()>& g) { f(); g(); } void busyBeside(bool) {} bool driverLocks() { return false; } void done() {} void over(int, int, float, unsigned) {} const char* aside = ""; void message(const std::string&) {} std::string slow() { return ""; } void (*too)() = nullptr; void tell(const std::string&, float) {} Stage::Stage() : t(0), mb(0), s(0), n(0) {} void Stage::end(const std::string&) {} }
 #else
 #define GLFW_INCLUDE_NONE
 #include <GLFW/glfw3.h>
@@ -50,7 +50,8 @@ namespace load { std::function<void(const std::function<void(unsigned, int, int)
 #include <pthread.h>
 #endif
 #include "stb_image.h"
-std::string cacheDir();      // render.cpp
+std::string cacheDir(); void rss(const char* what);      // render.cpp
+void readSoFar(double& mb, double& seconds, double& files);      // core.cpp
 void progTable(const char* when);      // render.cpp
 namespace load {
 static GLboolean (*isOn)(GLenum) = nullptr; static void (*getBits)(GLenum, GLboolean*) = nullptr;      // gl.h has no other use for them
@@ -60,9 +61,10 @@ struct Guess { std::string words; double t; }; static std::vector<Guess> gGuess;
 static std::string guessFile() { return cacheDir().empty() ? "" : cacheDir() + "/start.txt"; }
 static void readGuess() { std::vector<uint8_t> d; if (guessFile().empty() || !readFile(guessFile(), d)) return; const std::string s(d.begin(), d.end()); size_t p = 0; while (p < s.size()) { size_t e = s.find('\n', p); if (e == std::string::npos) e = s.size(); double t = 0; int at = 0; const std::string l = s.substr(p, e - p); p = e + 1; if (sscanf(l.c_str(), "%lf %n", &t, &at) < 1 || !(t > 0 && t < 1000) || at >= int(l.size())) continue; gGuess.push_back({l.substr(size_t(at)), t}); gGuessAll += t; } }
 static void keepGuess() { if (guessFile().empty()) return; const std::string to = guessFile() + ".part"; FILE* f = fopen(to.c_str(), "w"); if (!f) return; for (auto& n : gNotes) if (!n.depth && n.t1 - n.t0 > .01) fprintf(f, "%.3f %s\n", n.t1 - n.t0, n.words.c_str()); fclose(f); std::remove(guessFile().c_str()); if (std::rename(to.c_str(), guessFile().c_str())) std::remove(to.c_str()); }
+static std::string gSaid; static float gPart = -1; void tell(const std::string& words, float part) { std::lock_guard<std::mutex> l(gM); gSaid = words; gPart = std::max(gPart, part); }
 static float progress(std::string& words) {
     std::lock_guard<std::mutex> l(gM); const double now = nowSeconds(); double sum = 0; std::vector<uint8_t> used(gGuess.size(), 0); for (auto& n : gNotes) { if (n.t1 <= 0) words = n.words; if (n.depth) continue; double g = 0; for (size_t k = 0; k < gGuess.size(); k++) if (!used[k] && gGuess[k].words == n.words) { g = gGuess[k].t; used[k] = 1; break; } sum += n.t1 > 0 ? g : g * (1 - std::exp(-1.6 * (now - n.t0) / std::max(g, .01))); }
-    const float p = gGuessAll > 0 ? float(std::min(.99, sum / gGuessAll)) : float(1 - std::exp(-(now - kBorn) / 14)) * .97f; return gShown = std::max(gShown, p);
+    const float p = gGuessAll > 0 ? float(std::min(.99, sum / gGuessAll)) : float(1 - std::exp(-(now - kBorn) / 14)) * .97f; if (gPart >= 0) { if (!gSaid.empty()) words += ", " + gSaid; return gShown = std::max(gShown, std::min(.99f, gPart)); } return gShown = std::max(gShown, p);
 }
 static GLuint shader(GLenum kind, const char* s) { GLuint h = glCreateShader(kind); glShaderSource(h, 1, &s, nullptr); glCompileShader(h); return h; }
 static GLuint picture(const char* file, int want, float* aspect) {
@@ -86,9 +88,10 @@ static void draw(int w, int h, float alpha, float letters, const std::string& wo
     glBindTexture(GL_TEXTURE_2D, GLuint(tex)); glActiveTexture(GLenum(unit)); for (int k = 0; k < 5; k++) if (on[k]) glEnable(caps[k]); else glDisable(caps[k]); glColorMask(mask[0], mask[1], mask[2], mask[3]); glBlendFuncSeparate(GLenum(bs), GLenum(bd), GLenum(bsa), GLenum(bda)); glViewport(vp[0], vp[1], vp[2], vp[3]); glBindBuffer(GL_ARRAY_BUFFER, GLuint(buf)); glBindVertexArray(GLuint(vao)); glUseProgram(GLuint(prog));
 }
 std::function<void(const std::function<void(unsigned, int, int)>&)> also;
-const char* aside = "";
+const char* aside = ""; void (*too)() = nullptr;
 static std::atomic<bool> gBeside{false}; static bool gLocks = false; void busyBeside(bool on) { gBeside = on; } bool driverLocks() { return gLocks && gBeside; }
 static void show() {
+    if (too) too();
     if (const double now = nowSeconds(); gHeard > 0 && now - gHeard > .33) { std::lock_guard<std::mutex> l(gM); const Note* n = nullptr; for (auto& q : gNotes) if (q.t1 <= 0 || q.t1 > gHeard) { n = &q; if (q.t1 <= 0) break; } gGaps.push_back({gHeard, now - gHeard, cpuSeconds() - gLastOwn, n ? n->words : ""}); }
     glfwPollEvents(); gHeard = nowSeconds(); gLastOwn = cpuSeconds(); if (glfwWindowShouldClose(gWin) || glfwGetKey(gWin, GLFW_KEY_ESCAPE) == GLFW_PRESS) { glfwHideWindow(gWin); glfwPollEvents(); std::_Exit(0); }      // others may still be at work: nothing is taken down, and files are only ever put in place when they are whole
     const bool beside = gBeside; if (beside && gLocks) { gLast = nowSeconds(); return; }
@@ -97,6 +100,8 @@ static void show() {
     glfwSwapBuffers(gWin); if (also) also([&](unsigned f, int W, int H) { glBindFramebuffer(GL_FRAMEBUFFER, f); GLboolean m[4]; getBits(GL_COLOR_WRITEMASK, m); glColorMask(1, 1, 1, 1); const float black[4] = {0, 0, 0, 1}; glClearBufferfv(GL_COLOR, 0, black); glColorMask(m[0], m[1], m[2], m[3]); draw(W, H, 1, 1, words, p, 1.75f); });
     glBindFramebuffer(GL_DRAW_FRAMEBUFFER, GLuint(fb)); glBindFramebuffer(GL_READ_FRAMEBUFFER, GLuint(rb)); gLast = nowSeconds(); if (beside && gLast - gHeard > .15) gLocks = true;
 }
+Stage::Stage() : t(nowSeconds()) { readSoFar(mb, s, n); }
+void Stage::end(const std::string& what) { double a, b, c; readSoFar(a, b, c); char q[240]; snprintf(q, sizeof q, "%s: %.1f s, %.0f MB of %.0f files read in %.1f s", what.c_str(), nowSeconds() - t, a - mb, c - n, b - s); rss(q); t = nowSeconds(); mb = a; s = b; n = c; }
 void message(const std::string& words) { if (!gWin || !gProg || gFade <= 0) return; int w, h; glfwGetFramebufferSize(gWin, &w, &h); if (w < 8 || h < 8) return; glBindFramebuffer(GL_FRAMEBUFFER, 0); draw(w, h, 1, 1, words, 1); glfwSwapBuffers(gWin); }
 std::string slow() { std::lock_guard<std::mutex> l(gM); std::string s; const double now = nowSeconds(); for (auto& n : gNotes) if (const double t = (n.t1 > 0 ? n.t1 : now) - n.t0; t > 2) { char b[200]; snprintf(b, sizeof b, "%s%s %.0f", s.empty() ? "" : ", ", n.words.c_str(), t); s += b; } return s; }
 void screen(GLFWwindow* w, Pen pen) {
@@ -107,7 +112,7 @@ void screen(GLFWwindow* w, Pen pen) {
     glGenVertexArrays(1, &gVao); glBindVertexArray(gVao); glGenBuffers(1, &gVbo); glBindBuffer(GL_ARRAY_BUFFER, gVbo); glEnableVertexAttribArray(0); glVertexAttribPointer(0, 4, GL_FLOAT, 0, 32, (void*)0); glEnableVertexAttribArray(1); glVertexAttribPointer(1, 4, GL_FLOAT, 0, 32, (void*)16); glBindVertexArray(0);
     gPic = picture("assets/ui/loading.jpg", 4, &gAspect); gFont = picture("assets/ui/font.png", 1, nullptr); show(); glfwShowWindow(w); show(); fprintf(stderr, "loading picture after %.2f s\n", nowSeconds() - kBorn);
 }
-void pump() { if (gWarmTold && std::this_thread::get_id() == kFirst) gWarmTold(-1, 0); if (!gWin || gGone || std::this_thread::get_id() != gFirst || nowSeconds() - gLast < .06) return; show(); }
+void pump() { if (gWarmTold && std::this_thread::get_id() == kFirst) gWarmTold(-1, 0); if (too && std::this_thread::get_id() == kFirst && (!gWin || nowSeconds() - gLast < .06)) too(); if (!gWin || gGone || std::this_thread::get_id() != gFirst || nowSeconds() - gLast < .06) return; show(); }
 // A thread with a stack as large as the first one's, and larger: macOS gives others half a megabyte, too little for some of the builders.
 struct Thread { std::function<void()> f; std::atomic<bool> over{false};
 #ifndef _WIN32
