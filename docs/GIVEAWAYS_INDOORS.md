@@ -48,6 +48,17 @@ Windows seen from outside, from the list of the day-cycle session: [before and a
 - **Drips like chalk** (`trails` in `shaders/grime.glsl`), on every pane with dirt on it, wet or dry: a dried trail had a white core and a bead at its foot. Now two faint edges of dust, and a third fewer of them; the crusts on grubby windows are half as strong. The water that runs down in rain is `rainOn` and as it was.
 - **Half cream, half black:** the two old windows behind Pupin's glass porch were two plates; they have the sash and shade of the rest of the front.
 
+31 December, second round, in all 52 houses:
+
+- **Writing (2):** boards carry a hand's writing, `src/in_hand.h`: each letter a few strokes, no two alike, with small drawings, after what is taught in the house (`Kit::blackboard`, last argument; -2 leaves a board empty). Menus of Butler and Warren in chalk. `modern::slide` puts words one can read on a large screen.
+- **Bare surfaces (9):** switches, sockets, alarms and a thermostat in every room but those named in `BARE` (`src/in_lived.cpp`); numbers beside the doors of corridors. The numbers are made up: storey, then order along the wall.
+- **Plain blocks (1):** doors have three hinges, a knob with its keyhole or a lever with a cylinder, often a plate against shoes and a closer (`Kit::leafOf`); refrigerators, a microwave, coffee grinders and espresso machines instead of boxes (`src/in_food.h`).
+- **Books (15) and black shelves (17):** every case is `Kit::shelves` now, book by book.
+- **Plants (14):** ferns with fronds, leaves with lobes and veins (Carman).
+- **Shade that nothing casts (3):** looked for in the baked light of Carman and Broadway Residence: none left. Rough light, as `--inside` draws it before a bake, still shows wedges.
+
+Looked at again and right: the glasses of Faculty House and the bottles of Havemeyer (4), lampshades (5). Left: pieces that do not meet (8), EXIT (10), hovering furniture (16), the emblem (18).
+
 ## The pictures
 
 | | Where | Light | Tier | What was named, most first |

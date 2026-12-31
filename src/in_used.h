@@ -3,6 +3,7 @@
 #include "in_halls.h"
 #include "in_modern.h"
 #include "lettering.h"
+#include "in_hand.h"
 namespace used_in {
 using namespace inside;
 inline void used(Kit& k, vec3 p, float yaw, float w, float d, int seats, uint64_t seed) {      // a table as people leave it: laptops, cups, papers before some of the seats
@@ -25,8 +26,8 @@ inline void banner(Kit& k, vec3 p, float yaw, Tint head, Tint body, const std::v
     for (int e = 0; e < 7; e++) k.slab({-.40f, -.0048f - .0002f * e, .62f + .045f * e}, {-.40f + .8f * (.30f + .22f * std::fabs(std::sin(e * 1.9f + p.x))), -.0045f, .64f + .045f * e}, look::PLASTIC.tint({uint8_t(head.r * .5f + 100), uint8_t(head.g * .5f + 100), uint8_t(head.b * .5f + 100)}), 8); k.frame({0, 0, 0}); const vec3 n{std::sin(yaw + turn), -std::cos(yaw + turn), 0}; for (size_t e = 0; e < s.size(); e++) k.letters(p + n * .0068f + vec3{0, 0, e ? 1.32f - .085f * (e - 1) : 1.72f}, yaw + turn, s[e], e ? .034f : std::min(.085f, .62f / s[0].size()), e ? look::PLASTIC.tint({52, 54, 60}) : look::PAINTW, 0, 2, 0); } k.soft(false);
 }
 const Tint CHALK{214, 216, 212};
-// ---- chalk: letters of a light face, leant over and made uneven, and strokes drawn by hand
-inline void chalk(Kit& k, vec3 p, float yaw, const std::string& s, float cap, int seed) { const size_t v0 = k.v.size(); k.soft(true); k.letters(p, yaw, s, cap, look::PAPER.tint(CHALK).args(0, 0), 0, 4, -1); k.soft(false); const Mat m = k.use(look::PLASTIC.tint(CHALK)); const vec3 u{std::cos(yaw), std::sin(yaw), 0}; for (size_t e = v0; e < k.v.size(); e++) { auto& v = k.v[e]; v.mat = uint8_t(m); const float x = dot(v.p - p, u), z = v.p.z - p.z; const float a = std::sin(x * 23 + seed) * .06f + std::sin(x * 51 + seed * 2.3f) * .03f, b = std::sin(x * 9 + seed * 1.7f) * .10f + std::sin(x * 37 + seed) * .04f; v.p = v.p + u * (z * .18f + a * cap) + vec3{0, 0, b * cap}; } }
+// ---- chalk: writing and strokes drawn by hand (in_hand.h)
+inline void chalk(Kit& k, vec3 p, float yaw, const std::string& s, float cap, int seed) { k.soft(true); k.frame(p, yaw); hand::Pen n{k, k.use(look::PLASTIC.tint(CHALK).args(20, 0)), .0050f + cap * .018f, 3, Rng(uint64_t(seed) * 31 + 7)}; n.weak = {k.use(look::PLASTIC.tint({186, 189, 184}).args(20, 0)), k.use(look::PLASTIC.tint({168, 172, 167}).args(20, 0))}; n.text({0, 0}, s, cap); k.frame({0, 0, 0}); k.soft(false); }
 inline void sheetPoster(Kit& k, vec3 at, float yaw, float w, float h, Tint head, int seed) {      // what students bring home from a meeting: a printed sheet with a coloured head, columns of text and figures that can be read, pinned at its corners. No names on it
     static const char* TITLE[] = {"Slow light in thin layers", "What a grain of sand gives away", "Cooling without a fan", "Counting cells by their shadow", "A bridge that listens", "Iron instead of palladium", "Where the river keeps its salt", "Folding, one molecule at a time", "Cheaper glass, better glass", "Noise that carries a signal", "How trees drink at noon", "Sorting by touch", "The second wave comes later", "Paper as a battery", "Small motors, long lives", "Heat maps of an old wall"};
     static const char* SUB[] = {"Results of eleven weeks, and what is still open", "A summer project, continued in autumn", "First measurements and a simple model", "Three methods compared on the same samples", "Second year, second attempt"}; static const vec3 INK[8] = {{47, 71, 134}, {167, 48, 44}, {40, 100, 75}, {186, 113, 31}, {88, 54, 114}, {31, 107, 118}, {54, 54, 57}, {118, 75, 48}};
