@@ -394,7 +394,7 @@ void main() {
             if (uVeil > 0.) q.x *= 1. - twigVeil(layer0, px); else if (few) { vec4 c0 = uPrevVP * vec4(vP, 1.), c1 = uCurVP * vec4(vP, 1.); q.x *= twigCards(layer, px, vE.x, length((c1.xy / c1.w - c0.xy / c0.w) * uRes.xy) * .5); }
 
 #ifdef DIRECT
-            gCov = q.x * vE.w * smoothstep(.04, .22, abs(dot(normalize(cross(dx, dy)), V))); gRank = hash12(vec2(floor(vE.x * 255. + .5) * 3.7, vI.z * 71.)); if (gCov * 4. + gRank < 1.) discard;
+            gCov = q.x * vE.w * smoothstep(.04, .22, abs(dot(normalize(cross(dx, dy)), V))); gRank = hash12(floor(ts / exp2(floor(lod + 1.))) + floor(vE.x * 255. + .5) * 3.7 + vI.z * 71.) * .998; if (gCov * 4. + gRank < 1.) discard;      // a grain of a pixel or two that is fixed to the card: with one number for the whole card a thicket of twigs was one flat grey patch
 #else
             if (!twigStands(q, vE.w * smoothstep(.04, .22, abs(dot(normalize(cross(dx, dy)), V))), fract(ign(gl_FragCoord.xy) + .618034 * mod(FRAME, 64.)))) discard;      // the noise runs through evenly at every pixel, or pale tips show it as a net; a card seen from its edge would be one dark line
 #endif
