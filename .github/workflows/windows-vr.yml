@@ -29,7 +29,7 @@ jobs:
         run: |
           mkdir -p Columbia && cp build/morningside.exe Columbia/ && cp -r assets shaders tests Columbia/ && cp dist/windows/* Columbia/ && cp LICENSE* README.md Columbia/ 2>/dev/null || true
           objdump -p Columbia/morningside.exe | grep "DLL Name"
-          cd Columbia && (./morningside.exe --drone-test || ./morningside.exe --drone-test || ./morningside.exe --drone-test)
+          cd Columbia && ./morningside.exe --drone-test
       - name: The campus is built and kept
         run: |
           cd Columbia && df -h . | tail -1
