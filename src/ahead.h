@@ -13,15 +13,16 @@
 #include <string>
 #include <thread>
 #include <vector>
+Thin thinned(const std::vector<Vtx>& v, std::vector<uint32_t>& i);      // appends the lighter steps of a thing (slabs.h) to i
 struct Made {
     std::vector<Vtx> v; std::vector<uint64_t> e; std::vector<uint32_t> i; bool good = false; double at = 0 /* when it was ready */; int turns = 0 /* so often it could have been taken since */;
     struct Kind { uint32_t first, count; uint8_t cls; }; std::vector<std::vector<Kind>> kinds;      // of each run of a square: its triangles class by class
     struct Stretch { size_t c0 = 0, c1 = 0 /* its runs, counted from the first of the square */, from = 0, end = 0 /* its indices */; Slabs::Mesh mesh; std::vector<uint32_t> i; }; std::vector<Stretch> part;
-    struct One { int t = -1; bool good = false; Slabs::Mesh mesh; std::vector<uint32_t> i; }; std::vector<One> thing;
+    struct One { int t = -1; bool good = false; Slabs::Mesh mesh; std::vector<uint32_t> i; Thin thin; }; std::vector<One> thing;
 };
 struct Job {
     enum { SQUARE, PACK, MOVE }; int kind = SQUARE; size_t k = 0; std::string file; int tier = 0; bool sides = false; uint32_t nv = 0, ni = 0; std::vector<uint32_t> counts;      // indices of each run of a square
-    struct Want { int t; uint32_t at, size, nv, ni; }; std::vector<Want> want;
+    struct Want { int t; uint32_t at, size, nv, ni; bool thin; /* with its lighter steps */ }; std::vector<Want> want;
 };
 void makeSquare(const Job& j, Made& m), cutSquare(const Job& j, Made& m), makeThings(const Job& j, Made& m);
 struct Ahead {

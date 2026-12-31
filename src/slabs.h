@@ -10,6 +10,8 @@
 #include <string>
 #include <vector>
 extern bool gPacked;      // a cooked world is shown: its corners lie packed, and the programs that draw it know (Renderer::make)
+// For headsets: the same corners with fewer triangles, behind those of a thing in the same list of numbers. n: how many numbers each step has, none where it would spare too little. Each step is true to about THIN[step] metres
+constexpr int THINS = 3; constexpr float THIN[THINS] = {.018f, .05f, .12f}; struct Thin { uint32_t n[THINS] = {0, 0, 0}; uint32_t all() const { return n[0] + n[1] + n[2]; } };
 struct Slabs {
     // A number says in which slab an index lies and which one it is there: so runs of the still world and versions of things go on being one number wherever they are listed
     static constexpr int PLACE = 22; static constexpr uint32_t NONE = ~0u; static uint32_t slabOf(uint32_t first) { return first >> PLACE; } static uint32_t placeOf(uint32_t first) { return first & ((1u << PLACE) - 1); }

@@ -2,7 +2,9 @@
 #include "ahead.h"
 #include "cook.h"
 #include "matclass.h"
+#include "meshoptimizer/meshoptimizer.h"
 #include <algorithm>
+#include <cmath>
 void pieceArk(Ark& a, int shelf, std::vector<Vtx>& v, std::vector<uint64_t>& e, std::vector<uint32_t>& i);      // cook.cpp
 bool Ahead::on = false; int Ahead::helpers = 1;
 // The triangles of a square, piece by piece in the order of their classes (matclass.cpp), so that near by each kind of surface has its own short program. Within a class they keep their order, for what is drawn later lies on top. The parts
@@ -22,9 +24,18 @@ void cutSquare(const Job& j, Made& m) {
         std::vector<Vtx> v1; std::vector<uint64_t> e1; Made::Stretch p; p.c0 = c0; p.c1 = c1; p.from = from; p.end = end; if (!whole) { v1.resize(n); e1.resize(m.e.empty() ? 0 : n); for (size_t q = 0; q < to.size(); q++) if (to[q] != ~0u) { v1[to[q]] = m.v[q]; if (!m.e.empty()) e1[to[q]] = m.e[q]; } for (size_t q = from; q < end; q++) p.i.push_back(to[m.i[q]]); } const auto& V = whole ? m.v : v1; const auto& E = whole ? m.e : e1;
         Slabs::squares(V.data(), j.sides && E.size() == V.size() ? E.data() : nullptr, V.size(), p.mesh); if (whole) p.i.swap(m.i); m.part.push_back(std::move(p)); from = end; }
 }
+Thin thinned(const std::vector<Vtx>& v, std::vector<uint32_t>& i) {
+    Thin to; const size_t had = i.size(); if (had < 150 || v.empty()) return to; for (auto& q : v) if (std::fabs(q.u) > 1e6f || std::fabs(q.v) > 1e6f) return to; /* a code, no place in a picture */ const float wide = std::max(1e-3f, meshopt_simplifyScale(&v[0].p.x, v.size(), sizeof(Vtx))); std::vector<float> a(v.size() * 10); std::vector<uint32_t> now = i, next;
+    for (size_t k = 0; k < v.size(); k++) { const vec3 n = unpackN(v[k].n); float* o = &a[k * 10]; o[0] = n.x; o[1] = n.y; o[2] = n.z; for (int c = 0; c < 3; c++) o[3 + c] = v[k].c[c] / 255.f; for (int c = 0; c < 4; c++) o[6 + c] = v[k].ex[c] / 255.f; }
+    float was = 0; for (int s = 0; s < THINS; s++) {      // what is two pixels wide where the step begins stays, if its slope is off by a third or its colour, and what else a corner tells, by an eighth (the measure of the library goes by the width of a face too)
+        const float e = THIN[s] - was; was = THIN[s]; float w[10]; for (int k = 0; k < 10; k++) w[k] = (k < 3 ? 1.67f : 4.2f) * std::sqrt(THIN[s] / wide); next.resize(now.size());
+        next.resize(meshopt_simplifyWithAttributes(next.data(), now.data(), now.size(), &v[0].p.x, v.size(), sizeof(Vtx), a.data(), 40, w, 10, nullptr, 0, e, meshopt_SimplifyErrorAbsolute | meshopt_SimplifySparse, nullptr)); if (next.size() < 3) break;
+        const size_t last = s && to.n[s - 1] ? to.n[s - 1] : s > 1 && to.n[0] ? to.n[0] : had; now.swap(next); if (now.size() * 5 > last * 4) continue; to.n[s] = uint32_t(now.size()); i.insert(i.end(), now.begin(), now.end()); }
+    return to;
+}
 void makeThings(const Job& j, Made& m) {
     std::vector<uint8_t> file; m.good = readFile(j.file, file); for (auto& w : j.want) {
-        m.thing.emplace_back(); auto& o = m.thing.back(); o.t = w.t; Ark a; a.out = false; a.tier = j.tier; if (size_t(w.at) + w.size > file.size()) continue; a.d.assign(file.begin() + std::ptrdiff_t(w.at), file.begin() + std::ptrdiff_t(size_t(w.at) + w.size)); m.v.clear(); m.e.clear(); pieceArk(a, 1, m.v, m.e, o.i); if (!a.good || m.v.size() != w.nv || o.i.size() != w.ni) continue; o.good = true; Slabs::things(m.v.data(), m.v.size(), o.mesh); }
+        m.thing.emplace_back(); auto& o = m.thing.back(); o.t = w.t; Ark a; a.out = false; a.tier = j.tier; if (size_t(w.at) + w.size > file.size()) continue; a.d.assign(file.begin() + std::ptrdiff_t(w.at), file.begin() + std::ptrdiff_t(size_t(w.at) + w.size)); m.v.clear(); m.e.clear(); pieceArk(a, 1, m.v, m.e, o.i); if (!a.good || m.v.size() != w.nv || o.i.size() != w.ni) continue; o.good = true; if (w.thin) o.thin = thinned(m.v, o.i); Slabs::things(m.v.data(), m.v.size(), o.mesh); }
 }
 // ---- the helper
 void Ahead::work(int nth) {
