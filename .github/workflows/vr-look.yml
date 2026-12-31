@@ -1,0 +1,35 @@
+# What a headset would show, without one: the program with a make-believe headset (VRFAKE, docs/VR.md) in the campus of an earlier build. Numbers and pictures go to the log.
+name: vr-look
+on:
+  push:
+    branches: [claude/vr]
+    paths: ['.github/workflows/vr-look.yml']
+permissions: { contents: read, actions: read }
+concurrency: { group: vr-look, cancel-in-progress: true }
+env: { CAMPUS_OF: '53032580508' }
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ninja-build ccache imagemagick python3-pil python3-numpy xvfb xorg-dev libgl1-mesa-dri libglx-mesa0 libgl1 > /dev/null
+      - uses: actions/cache@v4
+        with: { path: ~/.cache/ccache, key: "look-${{ github.run_id }}", restore-keys: look- }
+      - name: Build
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DGLFW_BUILD_WAYLAND=OFF -DCMAKE_CXX_COMPILER_LAUNCHER=ccache > /dev/null
+          cmake --build build > build.log 2>&1 || { grep -m9 "error" build.log; exit 1; }
+      - uses: actions/download-artifact@v4
+        with: { name: campus, path: campus, run-id: "${{ env.CAMPUS_OF }}", github-token: "${{ github.token }}" }
+      - name: Look
+        run: |
+          mkdir -p a b cfg; export XDG_CONFIG_HOME=$PWD/cfg PASSTIME=1 LP_NUM_THREADS=4
+          VRFAKE=$PWD/a VRSTILL=1 VRFRAMES=3 TOPTRIS=4 timeout 25m xvfb-run -a ./build/morningside --vr --silent > a.txt 2>&1 || echo "a ended with $?"
+          VRFAKE=$PWD/b VRFRAMES=5 timeout 20m xvfb-run -a ./build/morningside --vr --silent > b.txt 2>&1 || echo "b ended with $?"
+          for t in a b; do echo "== $t"; grep -avE "^ *[0-9.]+ s  .*(vert|frag)" $t.txt | tail -90 | cut -c1-420; ls $t; done; [ -f a/still1_left.png ] && python3 tools/flicker.py a || true
+      - name: Pictures, as text
+        if: ${{ !cancelled() }}
+        run: |
+          for f in a/still0_left.png b/ahead_left.* b/right90_left.* b/behind_left.* b/down_left.*; do [ -f "$f" ] || continue; convert "$f" -quality 82 p.jpg; echo "@@ $f"; base64 -w 3000 p.jpg; echo "@@ end"; done
