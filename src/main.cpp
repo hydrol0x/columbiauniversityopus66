@@ -4,6 +4,7 @@
 #include <sstream>
 #include <thread>
 // Entry point: window, input, walking, HUD, and the headless --shots / --bake tools.
+#include "ahead.h"
 #include "looks.h"
 #include "tree_walls.h"
 #include "bake.h"
@@ -632,10 +633,10 @@ int main(int argc, char** argv) { crashReports(); setvbuf(stdout, nullptr, _IOLB
     if (!zfight.empty()) { a.r.resize(W, H, scale > 0 ? scale : 1); return zfightPictures(a.r, a.w); }
     if (!shotList.empty()) { dropPlans(a.w); rss("ready"); a.r.resize(W, H, scale > 0 ? scale : tierNow() < 2 ? 0.f : 1.f); if (const char* e = getenv("MISSING")) return seeWalk(a.r, a.me, e); if (!glWell("the start")) return 3; const int c = shots(a, shotList, shotDir, W, H, frames); sumsEnd(); return c;      /* 3: not enough graphics memory, or a wholly black picture */ }
     if (!shimmerList.empty()) { dropPlans(a.w); a.r.resize(W, H, scale > 0 ? scale : 1); return shimmer(a.r, a.w, shimmerList, shotDir, W, H); }
-    if (!filmList.empty()) { dropPlans(a.w); a.r.resize(W, H, scale > 0 ? scale : tierNow() < 2 ? 0.f : 1.f); const int c = film(a, filmList, shotDir, W, H); soundStop(); return c; }
+    if (!filmList.empty()) { if (!cooked.empty()) for (int k = 0; k < 40; k++) a.r.stepNearby(a.cam, 1000); /* as in a walk: what stands round the start is there */ Ahead::on = getenv("AHEAD") != nullptr; dropPlans(a.w); a.r.resize(W, H, scale > 0 ? scale : tierNow() < 2 ? 0.f : 1.f); const int c = film(a, filmList, shotDir, W, H); soundStop(); return c; }
     if (speed) { dropPlans(a.w); int fw, fh; glfwGetFramebufferSize(a.win, &fw, &fh); a.r.resize(fw, fh, scale); a.r.setPreset(0); return bench(a.r, a.w, a.win); }
-    { load::Step now("Opening the gate"); warmWait(); enter(a, preset, scale); load::pump(); if (!cooked.empty()) { load::Step now("Bringing trees and windows"); if (asVr) quality(a.r, std::min(tierNow(), 1)); for (int k = 0; k < 3000 && !a.r.stepNearby(a.cam, 4); k++) load::pump(); size_t had = 0; for (int k = 0, still = 0; k < 4000 && still < 18; k++) { a.r.stepNearby(a.cam, 4); load::pump(); const size_t n = piecesCome(); still = n == had ? still + 1 : 0; had = n; } fprintf(stderr, "%zu pieces round the start\n", had); } /* what stands round the place of the start, before one sees it */ tick(); } load::done(); a.last = glfwGetTime(); glfwSwapInterval(a.vsync); if (asVr) { vr::settings(a.r); a.r.pair.kept = true; a.r.ssrOn = false; if (tierNow() == 2) quality(a.r, 1); vr::walk(); lookRound(a, true); a.me.behind(false); a.limit = 0; }
-      while (!glfwWindowShouldClose(a.win)) tick(); panel::save(); if (asVr) vr::stop();
+    Ahead::on = false; { load::Step now("Opening the gate"); warmWait(); enter(a, preset, scale); load::pump(); if (!cooked.empty()) { load::Step now("Bringing trees and windows"); if (asVr) quality(a.r, std::min(tierNow(), 1)); for (int k = 0; k < 3000 && !a.r.stepNearby(a.cam, 4); k++) load::pump(); size_t had = 0; for (int k = 0, still = 0; k < 4000 && still < 18; k++) { a.r.stepNearby(a.cam, 4); load::pump(); const size_t n = piecesCome(); still = n == had ? still + 1 : 0; had = n; } fprintf(stderr, "%zu pieces round the start\n", had); } /* what stands round the place of the start, before one sees it */ tick(); } load::done(); a.last = glfwGetTime(); glfwSwapInterval(a.vsync); if (asVr) { vr::settings(a.r); a.r.pair.kept = true; a.r.ssrOn = false; if (tierNow() == 2) quality(a.r, 1); vr::walk(); lookRound(a, true); a.me.behind(false); a.limit = 0; }
+      Ahead::on = !cooked.empty(); /* from here on pieces are made ready beside the pictures */ while (!glfwWindowShouldClose(a.win)) tick(); panel::save(); if (asVr) vr::stop();
     warmEnd(); soundStop(); glfwTerminate(); return 0;
 }
 #endif
