@@ -48,6 +48,17 @@ Windows seen from outside, from the list of the day-cycle session: [before and a
 - **Drips like chalk** (`trails` in `shaders/grime.glsl`), on every pane with dirt on it, wet or dry: a dried trail had a white core and a bead at its foot. Now two faint edges of dust, and a third fewer of them; the crusts on grubby windows are half as strong. The water that runs down in rain is `rainOn` and as it was.
 - **Half cream, half black:** the two old windows behind Pupin's glass porch were two plates; they have the sash and shade of the rest of the front.
 
+31 December, second round, in all 52 houses:
+
+- **Writing (2):** boards carry a hand's writing, `src/in_hand.h`: each letter a few strokes, no two alike, with small drawings, after what is taught in the house (`Kit::blackboard`, last argument; -2 leaves a board empty). Menus of Butler and Warren in chalk. `modern::slide` puts words one can read on a large screen.
+- **Bare surfaces (9):** switches, sockets, alarms and a thermostat in every room but those named in `BARE` (`src/in_lived.cpp`); numbers beside the doors of corridors. The numbers are made up: storey, then order along the wall.
+- **Plain blocks (1):** doors have three hinges, a knob with its keyhole or a lever with a cylinder, often a plate against shoes and a closer (`Kit::leafOf`); refrigerators, a microwave, coffee grinders and espresso machines instead of boxes (`src/in_food.h`).
+- **Books (15) and black shelves (17):** every case is `Kit::shelves` now, book by book.
+- **Plants (14):** ferns with fronds, leaves with lobes and veins (Carman).
+- **Shade that nothing casts (3):** looked for in the baked light of Carman and Broadway Residence: none left. Rough light, as `--inside` draws it before a bake, still shows wedges.
+
+Looked at again and right: the glasses of Faculty House and the bottles of Havemeyer (4), lampshades (5). Left: pieces that do not meet (8), EXIT (10), hovering furniture (16), the emblem (18).
+
 ## The pictures
 
 | | Where | Light | Tier | What was named, most first |
@@ -123,3 +134,15 @@ g24 at:1203-1349:fair 252.21 -15.73 51.20 19.3 -3 62
 - **Plants (kind 14):** `Kit::plant` in `src/inside_things.cpp` now grows five kinds, a dragon tree, a weeping fig and a rubber plant, and below one metre a peace lily and a snake plant, in three sorts of pot. Leaves have a rib, a fold and a droop; `F_LEAF` in `shaders/inside.frag` gives them veins, brown edges and a paler underside. All stand side by side in the show room: `--inside furniture tests/inside_furniture.txt OUT`.
 - **Floors and walls smeared in one strip:** the file keeps a texture measure up to 64 m, and what lay beyond 60 m was moved corner by corner; where a floor crossed that line, one row of cells had its planks drawn out over the whole hall (Buell's hall was the clearest). `nearer` in `src/inside_bake.cpp` now moves each connected piece as a whole.
 - **Shelves without a back:** behind the books was black; now a board in the shelf's own wood, in shade.
+
+## Food, and the pieces that stand in most rooms (31 December)
+
+- **Food (kind 13):** `src/in_food.h`, new. Croissants with their folds, muffins in paper, bagels, cookies, Danish pastry, sandwiches cut corner to corner, apples, oranges, bananas; pans of steel with rice, roast vegetables, salad, chicken, pasta, a stew, fries. `food::tray`, `food::pan`, `food::wells`, `food::showcase` put them down; crust, seeds, berries, crumb, grains, sauce and leaves are drawn by `eaten()` in `shaders/inside.frag` (`F_CORK` with argument 10 to 18, no new finish). Used in Lerner, Uris, Butler, Northwest Corner, Faculty House, Milstein, Diana, Dodge, Pulitzer and Warren in place of balls and coloured slabs.
+- **Black notches in rounded things:** where a skin closes to a point (`Kit::skin`: cushions, leaves, lumps), the corner at its seam had no normal at all. Now it takes the one of the row beside it. This was in every house.
+- **Trays full of things were brown or black:** the light of a thing's top is measured 2 cm above it, and that was inside the croissant. Trays look from above what lies on them; other crowded tops too when no place on them is free (`lightThings` in `src/inside_bake.cpp`).
+- **Plain blocks (kind 1), in part:** bins with bag and rubbish, sofas with seams and dents, benches of boards, desks and receptions with a real screen, keyboard, mouse and telephone (`Kit::computer`, `Kit::telephone`); the hand-made screens of Kent, SIPA, Diana, Milstein and Engineering Terrace replaced by it.
+- **Fig trees like balls** in Broadway Residence: they share the fig of `src/in_modern.h` now, whose crown has tufts.
+- `tools` side: `--corners` (`src/corners.cpp`) counted kinds past the end of its table and could crash as it closed; only that check did, not the program itself.
+- **Tills:** `food::till`, with a page of its own on the screen (`deskPage` 3 in `shaders/inside.frag`), a printer and a reader for cards; Butler's was a white rectangle on a black box, Mudd's and Dodge's boxes. `food::pizza` for the rack in Mudd.
+- **Shelves behind counters:** `food::shelf` fills a board with bags of coffee, tins of tea, syrup, jars of beans and stacked cups in twos to fives, labels to the guest (`food::goods`); Milstein, Northwest Corner, Pulitzer, Uris. They were rows of cylinders and blocks.
+- **Coffee machines:** `food::espresso` (two groups with their handles, steam pipes, gauge, tray with a grille, cups to warm on top) in Uris, Milstein, Pulitzer and Northwest Corner, for boxes.

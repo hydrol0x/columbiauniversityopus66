@@ -1,6 +1,7 @@
 // Uris Hall from within (Moore & Hutchins, 1964; front by Peter Gluck, 1986; entrance hall by Belmont Freeman, 2008): the half-round Watson Library with its sun of fluorescent lamps, the entrance hall of black marble and wood, the stair, the sub shop and cafe.
 // After photographs (docs/interiors/uris.md). Heights in the library are measured on them: gallery 3.6 m above the main floor, its white fascia .95 m, the boxes of orange wood on it 2 m high, one on every second bay.
 // Behind the windows the campus has a painted set of its own; it goes when this is loaded, and the true rooms show through the clear glass.
+#include "in_food.h"
 #include "in_used.h"
 #include "in_east.h"
 using namespace modern;
