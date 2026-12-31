@@ -57,6 +57,7 @@ vec3 turn(const Pose& q, vec3 v) { const vec3 u{q.x, q.y, q.z}; return u * (2 * 
 struct Headset {      // what the rest needs of one, real or made up
     virtual ~Headset() {} virtual bool wait(bool& look) = 0 /* false: no frame now */; virtual bool asleep() { return false; /* nobody has worn it for a while: it takes no pictures until somebody does */ } virtual bool views(Pose p[2], Fov f[2]) = 0; virtual GLuint eye(int k) = 0; virtual GLuint sheet() = 0;
     virtual void end(bool drawn, bool sheet, const Pose& at, float wide, float high) = 0; virtual void touch(GLFWgamepadstate&) {} virtual bool focused() = 0; virtual bool moved() { return false; /* the player has centred the view in the headset's own menu */ } virtual void hidden(int, std::vector<vec2>&) {}      // triangles that no lens shows, in tangents
+    double passed = 0;      // seconds between the showing of this picture and of the one before, as the headset tells it; 0: not known
     bool over = false, anew = true /* what is hidden is asked for (again) */; int W = 0, H = 0 /* the largest picture of an eye */; double hz = 72;
 };
 std::unique_ptr<Headset> gSet; GLFWwindow* gWin = nullptr; int gSize = 0 /* 0: by itself, else a row of WIDE */, gStep = 0, gTurn = 0, gFine = 1 /* Quality: Low, Medium, High */; const int WIDE[6] = {1216, 960, 1216, 1440, 1664, 1832}; Renderer* gDraws = nullptr;
@@ -131,7 +132,7 @@ struct Real : Headset {
             if (state == XR_SESSION_STATE_READY) { auto b = made<XrSessionBeginInfo>(XR_TYPE_SESSION_BEGIN_INFO); b.primaryViewConfigurationType = XR_VIEW_CONFIGURATION_TYPE_PRIMARY_STEREO; runs = ok(xrBeginSession(ses, &b), "beginning"); } if (state == XR_SESSION_STATE_STOPPING) { runs = false; ok(xrEndSession(ses), "ending"); } if (state == XR_SESSION_STATE_EXITING || state == XR_SESSION_STATE_LOSS_PENDING) over = true; if (state == XR_SESSION_STATE_LOSS_PENDING) gWhy = "The connection to the headset was lost.\nStart Quest Link in the headset, then start this program again."; }
     }
     bool wait(bool& look) override {
-        events(); if (over || !runs) return false; auto s = made<XrFrameState>(XR_TYPE_FRAME_STATE); if (const XrResult r = xrWaitFrame(ses, nullptr, &s); !ok(r, "waiting for the headset")) { if (r == XR_ERROR_SESSION_LOST || r == XR_ERROR_INSTANCE_LOST) over = true, gWhy = "The connection to the headset was lost.\nStart Quest Link in the headset, then start this program again."; return false; } if (!ok(xrBeginFrame(ses, nullptr), "beginning a picture")) return false; at = s.predictedDisplayTime; if (s.predictedDisplayPeriod > 0) hz = 1e9 / double(s.predictedDisplayPeriod); look = s.shouldRender;
+        events(); if (over || !runs) return false; auto s = made<XrFrameState>(XR_TYPE_FRAME_STATE); if (const XrResult r = xrWaitFrame(ses, nullptr, &s); !ok(r, "waiting for the headset")) { if (r == XR_ERROR_SESSION_LOST || r == XR_ERROR_INSTANCE_LOST) over = true, gWhy = "The connection to the headset was lost.\nStart Quest Link in the headset, then start this program again."; return false; } if (!ok(xrBeginFrame(ses, nullptr), "beginning a picture")) return false; passed = at && s.predictedDisplayTime > at ? std::min(.1, double(s.predictedDisplayTime - at) * 1e-9) : 0; at = s.predictedDisplayTime; if (s.predictedDisplayPeriod > 0) hz = 1e9 / double(s.predictedDisplayPeriod); look = s.shouldRender;
         if (set && state == XR_SESSION_STATE_FOCUSED) { XrActiveActionSet a{set, XR_NULL_PATH}; auto y = made<XrActionsSyncInfo>(XR_TYPE_ACTIONS_SYNC_INFO); y.countActiveActionSets = 1; y.activeActionSets = &a; ok(xrSyncActions(ses, &y), "reading the controllers"); } return true;
     }
     bool views(Pose p[2], Fov f[2]) override {
@@ -278,7 +279,7 @@ bool begin(float& yaw, float& pitch) {
         static double drawn = 0; static bool told = false; const bool z = gSet->asleep(); if (z && !told) say("Loaded, and the headset sleeps: waiting until somebody puts it on"); told = z; if (z && nowSeconds() - drawn > .5) { drawn = nowSeconds(); load::message("The campus is ready. Put the headset on."); } return false; }
     doing("controllers and head"); static bool first = true; if (first) { first = false; gBody = yaw; } else gBody += yaw - gGiven;
     gSeen = gSet->views(gEye, gFov); if (gSeen) { gHead = gEye[0]; gHead.p = (gEye[0].p + gEye[1].p) * .5f; }
-    static double last = 0; const double now = glfwGetTime(), dt = std::clamp(now - last, 0., .1); last = now;
+    static double last = 0; const double now = glfwGetTime(), dt = gSet->passed > 0 ? gSet->passed : std::clamp(now - last, 0., .1); last = now;
     // Centred when the headset is really being worn, not when the program starts; again after the player has done so in the headset's menu, by hand, or has sat down somewhere else
     static double seenAt = 0 /* the headset's own menu closes again: that is no new seat */; const bool f = gSet->focused(), wasFocused = now - seenAt < 20; if (gSet->moved()) gAsk = true; if (gSeen && f && (!gCentred || gAsk || !wasFocused)) { takeCentre(); say("View centred"); } if (f) seenAt = now;
     if (gSeen && gCentred) { gFar = length(gHead.p - gMidAt) > .5f ? gFar + dt : 0; if (gFar > 2) { const float was = heading(gHead) - gMid; takeCentre(); gBody += was; /* one has only stood up or moved aside: what one looks at stays where it is */ say("View centred: the head was somewhere else"); } }
@@ -286,6 +287,7 @@ bool begin(float& yaw, float& pitch) {
     const bool y = (pad && (g.buttons[GLFW_GAMEPAD_BUTTON_Y] || g.buttons[GLFW_GAMEPAD_BUTTON_RIGHT_THUMB])) || glfwGetKey(gWin, GLFW_KEY_C) == GLFW_PRESS || glfwGetKey(gWin, GLFW_KEY_HOME) == GLFW_PRESS; if (y && !wasY) gAsk = true; wasY = y;
     if (gSeen) { gHeadYaw = heading(gHead) - gMid; pitch = std::asin(clampf(turn(gHead, {0, 0, -1}).y, -1, 1)); } yaw = gGiven = gBody + gHeadYaw; return true;
 }
+float passed() { return float(gSet->passed); }
 bool eyes(vec3 at, EyeView e[2], Camera& head, GLuint out[2]) {
     if (!gLook || !gSeen) return false; if (gDraws) edges(*gDraws); for (int k = 0; k < 2; k++) { const Pose& q = gEye[k]; e[k] = {at + toWorld(q.p - gMidAt), toWorld(turn(q, {0, 0, -1})), toWorld(turn(q, {0, 1, 0})), gFov[k].l, gFov[k].r, gFov[k].u, gFov[k].d}; out[k] = gSet->eye(k); if (!out[k]) return gSeen = false; /* nothing is shown then, rather than half of it */ }
     const vec3 f = toWorld(turn(gHead, {0, 0, -1})), u = toWorld(turn(gHead, {0, 1, 0})); head = Camera{}; head.p = at + toWorld(gHead.p - gMidAt); head.yaw = gGiven; head.pitch = std::asin(clampf(f.z, -1, 1)); const vec3 side{std::sin(gGiven), -std::cos(gGiven), 0}; head.roll = std::atan2(dot(u, side), dot(u, cross(side, f))); return true;
