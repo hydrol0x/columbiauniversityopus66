@@ -35,7 +35,7 @@ void Renderer::drawRuns(Runs& r, Slabs* of) {      // pieces of static geometry
 #ifdef __EMSCRIPTEN__
     if (gCan.multi && r.n.size() > 1) glMultiDrawElementsWEBGL(GL_TRIANGLES, r.n.data(), GL_UNSIGNED_INT, at.data(), GLsizei(r.n.size())); else for (size_t k = 0; k < r.n.size(); k++) glDrawElements(GL_TRIANGLES, r.n[k], GL_UNSIGNED_INT, at[k]);
 #else
-    if (!r.n.empty()) glMultiDrawElements(GL_TRIANGLES, r.n.data(), GL_UNSIGNED_INT, at.data(), GLsizei(r.n.size()));
+    if (!r.n.empty()) gMeter.calls++, glMultiDrawElements(GL_TRIANGLES, r.n.data(), GL_UNSIGNED_INT, at.data(), GLsizei(r.n.size()));
 #endif
     r.clear();
 }
@@ -233,15 +233,24 @@ void Renderer::drawInst(List& list, Prog* kinds, const std::function<void(Prog&)
     if (instMap() && !draws.empty()) {
         static bool shut = false; if (!shut) { shut = true; for (GLuint v : {vaoP, vaoQ}) if (v) { glBindVertexArray(v); for (GLuint k = 5; k < 9; k++) glDisableVertexAttribArray(k); } }      // the copies come from the picture
         if (!meshes) glBindVertexArray(kinds == pShI && vaoQ && sw(SW_SLIM) ? vaoQ : vaoP); const uint32_t table = list.table; static std::vector<GLsizei> cnt, many; static std::vector<const void*> from; GLint uf = -1, us = -1; size_t in = ~size_t(0); GLenum type = GL_UNSIGNED_INT; auto slab = [&](const Draw& d) { return meshes ? size_t(Slabs::slabOf(pg[size_t(d.proto)].first[d.lod])) : 0; }; if (gCan.shares) firstCorner(true);
+        const auto place = [&](const Draw& d, size_t s) { return meshes ? size_t(Slabs::placeOf(pg[size_t(d.proto)].first[d.lod])) * meshes->size(s) : (size_t(pg[size_t(d.proto)].first[d.lod]) + (sw(SW_ORDER) ? ordered : 0)) * 4; };
+#ifndef __EMSCRIPTEN__
+        const bool listed = gCan.multi && !squares, many1 = listed && !Unseen::on; if (many1) {      // what the card is to do, draw by draw in the order of the list, sent at once
+            static std::vector<DrawOrder> all; static GLuint buf = 0; all.resize(draws.size()); for (size_t k = 0; k < draws.size(); k++) { const Draw& d = draws[k]; const size_t s = slab(d); all[k] = {pg[size_t(d.proto)].count[d.lod], twigPass && !(d.twigs & twigPass) ? 0u : d.count, GLuint(place(d, s) / (meshes ? meshes->size(s) : 4)), 0, 0}; }
+            if (!buf) glGenBuffers(1, &buf); glBindBuffer(GL_DRAW_INDIRECT_BUFFER, buf); glBufferData(GL_DRAW_INDIRECT_BUFFER, GLsizeiptr(all.size() * sizeof(DrawOrder)), all.data(), GL_STREAM_DRAW); }
+#endif
         for (size_t a = 0, b; a < draws.size(); a = b) {
             const int kind = sortOf(kinds, size_t(draws[a].proto)), share = draws[a].share; Prog& p = share < 0 ? kinds[kind] : pShare[1][share]; if (kind + 8 * (share + 1) != now) { now = kind + 8 * (share + 1); glUseProgram(p.id); ready(p); bind(11, GL_TEXTURE_2D, list.buf, p, "uInst"); uf = p.u("uFirst"); us = meshes ? p.u("uSeat") : -1; if (kind == 2) { auto& t = leafTable(); glUniform4fv(p.u("uLeafT"), int(t.size()), &t[0].x); glUniform4uiv(p.u("uSpray"), 14, kSprayQuads[0]); } }
             const size_t s = slab(draws[a]); if (meshes && s != in) { in = s; meshes->bind(s); type = meshes->type(s); }
             const bool tree = world->protos[size_t(draws[a].proto)].tree; tree ? glEnable(GL_CULL_FACE) : glDisable(GL_CULL_FACE); cnt.clear(); many.clear(); from.clear();
-            for (b = a; b < draws.size() && sortOf(kinds, size_t(draws[b].proto)) == kind && draws[b].share == share && world->protos[size_t(draws[b].proto)].tree == tree && slab(draws[b]) == s; b++) { auto& d = draws[b]; const GLsizei c = GLsizei(pg[d.proto].count[d.lod]); cnt.push_back(c); many.push_back(GLsizei(twigPass && !(d.twigs & twigPass) ? 0 : d.count)); from.push_back(meshes ? (const void*)(size_t(Slabs::placeOf(pg[d.proto].first[d.lod])) * meshes->size(s)) : (const void*)((size_t(pg[d.proto].first[d.lod]) + (sw(SW_ORDER) ? ordered : 0)) * 4)); stats[1]++; stats[2] += c / 3 * int(d.count); gMeter.draws++; gMeter.tris += long(c / 3) * d.count; }
+            for (b = a; b < draws.size() && sortOf(kinds, size_t(draws[b].proto)) == kind && draws[b].share == share && world->protos[size_t(draws[b].proto)].tree == tree && slab(draws[b]) == s; b++) { auto& d = draws[b]; const GLsizei c = GLsizei(pg[d.proto].count[d.lod]); cnt.push_back(c); many.push_back(GLsizei(twigPass && !(d.twigs & twigPass) ? 0 : d.count)); from.push_back((const void*)place(d, s)); stats[1]++; stats[2] += c / 3 * int(d.count); gMeter.draws++; gMeter.tris += long(c / 3) * d.count; }
 #ifdef __EMSCRIPTEN__
             if (gCan.multi && kind != 3) { glUniform1i(uf, int(table + a)); glMultiDrawElementsInstancedWEBGL(GL_TRIANGLES, cnt.data(), type, from.data(), many.data(), GLsizei(cnt.size())); continue; }
+            const bool byList = false;
+#else
+            const bool byList = listed && kind != 3; if (byList && many1) { glUniform1i(uf, int(table + a)); glMultiDrawElementsIndirect(GL_TRIANGLES, type, (const void*)(a * sizeof(DrawOrder)), GLsizei(b - a), 0); gMeter.calls++; continue; }      // the program finds the copies and the seat of each in the table (gbuffer.vert, MULTI)
 #endif
-            const GLint uc = kind == 3 ? p.u("uCar") : -1; for (size_t k = 0; k < cnt.size(); k++) { auto& d = draws[a + k]; if (!many[k]) continue; if (uc >= 0) glUniform1i(uc, world->protos[size_t(d.proto)].vehicle); if (us >= 0) { const auto& S = pg[size_t(d.proto)].seat[d.lod]; glUniform4i(us, int(S.s << 28), S.o[0], S.o[1], S.o[2]); } glUniform1i(uf, int(d.first)); const Unseen::Asked ask(d.proto, d.lod, cnt[k] / 3 * many[k]); if (squares) glDrawArraysInstanced(GL_TRIANGLES, 0, 6, many[k]); else glDrawElementsInstanced(GL_TRIANGLES, cnt[k], type, from[k], many[k]); } }
+            const GLint uc = kind == 3 ? p.u("uCar") : -1; for (size_t k = 0; k < cnt.size(); k++) { auto& d = draws[a + k]; if (!many[k]) continue; if (uc >= 0) glUniform1i(uc, world->protos[size_t(d.proto)].vehicle); if (us >= 0) { const auto& S = pg[size_t(d.proto)].seat[d.lod]; glUniform4i(us, int(S.s << 28), S.o[0], S.o[1], S.o[2]); } glUniform1i(uf, byList ? int(table + a + k) : int(d.first)); gMeter.calls++; const Unseen::Asked ask(d.proto, d.lod, cnt[k] / 3 * many[k]); if (squares) glDrawArraysInstanced(GL_TRIANGLES, 0, 6, many[k]); else glDrawElementsInstanced(GL_TRIANGLES, cnt[k], type, from[k], many[k]); } }
         if (gCan.shares) firstCorner(false); glEnable(GL_CULL_FACE); (void)table; return;
     }
     if (draws.empty()) return; glBindVertexArray(kinds == pShI && vaoQ && sw(SW_SLIM) ? vaoQ : vaoP); glBindBuffer(GL_ARRAY_BUFFER, list.buf); GLint uc = -1; int cull = 1; glEnable(GL_CULL_FACE);

@@ -31,7 +31,9 @@ constexpr unsigned LIFT = 0;
 #define X(U, N) extern PFNGL##U##PROC gl##N;
 GL_FUNCS(X)
 #undef X
+extern PFNGLMULTIDRAWELEMENTSINDIRECTPROC glMultiDrawElementsIndirect; bool glManyAtOnce(bool (*has)(const char*));      // OpenGL 4.3, for headsets (gl.cpp); a Mac has none
 bool glLoad(void* (*get)(const char*)); void cardHeld(double& buffers, double& textures); void cardList();      /* CARD=1 (gl.cpp) */
+struct DrawOrder { GLuint count, copies, first; GLint corner; GLuint copy; };      // one draw among many, as the card reads it
 void stillBuffer(GLenum target, size_t size, const void* data); void stillPart(GLenum target, size_t at, size_t size, const void* data);      // a buffer that is filled once, whole or part by part (gl.cpp)
 #endif
 #ifndef GL_COMPRESSED_SRGB_S3TC_DXT1_EXT
