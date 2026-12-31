@@ -11,6 +11,7 @@ bool ready(std::string& why);      // before anything is loaded: is there a head
 bool start(GLFWwindow* w, std::string& why);      // the window's OpenGL is current; until walk() the headset shows the picture of the loading (load.cpp)
 void walk();      // the loading is over: on() is true from here
 bool on(); bool focused(); bool over();      // over: the headset has asked for the end, or is gone
+std::string ended();      // after over(): what to tell the player; empty where the player has ended it in the headset
 void stop();
 bool begin(float& yaw, float& pitch);      // waits for the headset's next frame. yaw goes in as the game has changed it since (a stick, a place chosen on the map) and comes out as where the head looks. False: nothing to do in this turn
 void eyeSize(int& w, int& h); void sheetSize(int& w, int& h);      // pixels of one eye; of the sheet in the air that carries the menu
