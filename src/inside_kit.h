@@ -94,6 +94,7 @@ struct Kit : MeshBuilder {
     // ---- for the bake
     struct Geo { Mesh m; std::vector<uint8_t> flag /* of each triangle: 1 soft, 2 ghost */; }; std::vector<Geo> geo; std::vector<vec3> mirrorAt; std::vector<Box> mirrorBox /* of each room, empty: its hull */; std::vector<Thing> things; std::vector<uint8_t> clear /* of each thing: throws no shade (lamps, which else would stand in their own light) */; struct Solid { vec3 lo, hi; }; std::vector<std::vector<Solid>> solids; std::vector<Mesh> thingMesh[3]; std::vector<Put> puts; std::vector<vec3> fences; void finish();
     struct Count { Kit& k; const char* n; size_t v0; bool top; Count(Kit& q, const char* m) : k(q), n(m), v0(q.v.size()), top(!q.counting && !q.inThing) { if (top) q.counting = true; } ~Count() { if (top) { k.counting = false; auto& c = k.counts[n]; c[0]++; c[1] += k.v.size() - v0; } } };      // KITCOUNT=1: which part of the kit made how many corners
+    void settled();      // in_settled.cpp: signs, clocks and switches that hung before their wall or stuck in it
     void lived();      // in_lived.cpp: switches, sockets, alarms, notices and scuffs on the free walls of corridors, once a house is built
 private:
     struct Run { int room; vec2 a, b; float z0, z1, dado; Look field; }; std::vector<Run> runs;      // the walls that walls() made
