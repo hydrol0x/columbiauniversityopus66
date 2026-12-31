@@ -1,8 +1,13 @@
 #include "vr.h"
+#include "cooked.h"
 #include "load.h"
+#include "meter.h"
 #include "panel.h"
 #include "quality.h"
 #include "stb_image_write.h"
+#ifdef _WIN32
+#include "winfile.h"
+#endif
 #include <algorithm>
 #include <cmath>
 #include <cstdarg>
@@ -10,6 +15,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <memory>
+#include <new>
 #define GLFW_INCLUDE_NONE
 #include <GLFW/glfw3.h>
 #ifdef __EMSCRIPTEN__
@@ -37,7 +43,7 @@ extern "C" { __declspec(dllexport) unsigned long NvOptimusEnablement = 1; __decl
 #endif
 #endif
 namespace vr {
-const char* const VERSION = "VR 0.2";
+const char* const VERSION = "VR 0.3";
 namespace {
 struct Pose { vec3 p{0, 0, 0}; float x = 0, y = 0, z = 0, w = 1; };      // as the headset tells it: x right, y up, z back; metres
 struct Fov { float l, r, u, d; };      // tangents
@@ -143,7 +149,17 @@ void sorry(const std::string& why) {
     MessageBoxA(nullptr, why.c_str(), "Morningside in VR", MB_OK | MB_ICONINFORMATION | MB_SETFOREGROUND);
 #endif
 }
+void memory(const char* what) {
+    long most = 0; const long now = heldMB(&most); char b[200] = ""; int n = 0;
+#ifdef _WIN32
+    long all = 0, free = 0, may = 0; winfile::memory(all, free, may); n += snprintf(b + n, sizeof b - size_t(n), "; this PC: %ld MB, %ld free, %ld may still be asked for", all, free, may);
+#endif
+    if (getenv("CARD")) { double B = 0, T = 0; cardHeld(B, T); snprintf(b + n, sizeof b - size_t(n), "; on the card %.0f MB of corners, %.0f MB of pictures", B, T); }
+    if (gSet && !getenv("VRFAKE")) { GLint total = 0, left = 0; while (glGetError()) {} glGetIntegerv(0x9048, &total); glGetIntegerv(0x9049, &left); /* NVIDIA's own numbers, in kilobytes */ if (!glGetError() && total > 0) snprintf(b + n, sizeof b - size_t(n), "; graphics card: %d MB, %d free", total >> 10, left >> 10); }
+    say("%3.0f s  %s: %ld MB (most %ld)%s", nowSeconds() - load::began(), what, now, most, b);
+}
 bool ready(std::string& why) {
+    std::set_new_handler([] { std::set_new_handler(nullptr); say("Out of memory while: %s", load::words()); memory("Then"); }); gMarkTold = memory;
     say("Morningside %s", VERSION); if (getenv("VRFAKE")) return true;
 #ifdef WITH_OPENXR
     uint32_t n = 0; xrEnumerateInstanceExtensionProperties(nullptr, 0, &n, nullptr); std::vector<XrExtensionProperties> x(n, made<XrExtensionProperties>(XR_TYPE_EXTENSION_PROPERTIES)); if (XR_FAILED(xrEnumerateInstanceExtensionProperties(nullptr, n, &n, x.data()))) { why = "No VR software was found.\nInstall Meta Quest Link, open its Settings, General, and press \"Set Meta Quest Link as active\" beside OpenXR Runtime."; return false; }
@@ -172,7 +188,7 @@ bool start(GLFWwindow* w, std::string& why) {
 #endif
     } gCentred = false; gLoads = true; load::also = loading; return true;
 }
-void walk() { gLoads = false; load::also = nullptr; gShown = false; glfwSwapInterval(0); say("Loaded after %.0f s", nowSeconds() - load::began()); }
+void walk() { gLoads = false; load::also = nullptr; gShown = false; glfwSwapInterval(0); memory("Loaded"); gMarkTold = nullptr; }
 bool on() { return gSet && !gLoads; } bool focused() { return gSet && gSet->focused(); } bool over() { return gSet && gSet->over; } void centre() { gAsk = true; }
 void stop() {
     gSet.reset();
@@ -202,12 +218,12 @@ void end(bool shown) {
     gSet->end(gLook && gSeen, shown, gSheetAt, 2.3f, 2.3f * SH / SW); static double last = 0, sum = 0; static int n = 0, slow = 0; const double now = glfwGetTime(), was = last > 0 ? last : now; if (last > 0) { sum += now - last; n++; slow += now - last > 1.5 / gSet->hz; } last = now;
     static double from = 0, until = 0; static int all = 0, missed = 0; if (!gSet->focused() || panel::open() || from <= 0) { from = now + 6; all = missed = 0; } else if (now > from) {      // the first seconds after the start or a menu say nothing: programs and textures are still coming
         if (!all) until = now + 5; all++; missed += now - was > 1.5 / gSet->hz; if (now > until) { if (gSize == 0 && gDraws && all > (gLog ? 20 : 3) && missed * 10 > all * 3 && gStep < 5) { gStep++; ease(*gDraws, LADDER[gStep].ease); say("Too slow (%d of %d late): %d pixels wide, step %d", missed, all, LADDER[gStep].wide, gStep); from = now + 3; } all = missed = 0; } }
-    if (n && sum > 10) { int w, h; eyeSize(w, h); say("%.1f pictures a second of %.0f, %d of %d late, %d x %d for each eye, quality %s", n / sum, gSet->hz, slow, n, w, h, tierOf(tierNow()).name); sum = 0; n = slow = 0; } if (n) gMs = float(sum / n * 1000);
+    if (n && sum > 10) { int w, h; eyeSize(w, h); say("%.1f pictures a second of %.0f, %d of %d late, %d x %d for each eye, quality %s", n / sum, gSet->hz, slow, n, w, h, tierOf(tierNow()).name); static int told = 0; if (told++ % 3 == 0) memory("Walking"); sum = 0; n = slow = 0; } if (n) gMs = float(sum / n * 1000);
 }
 void touch(GLFWgamepadstate& g) { if (!gSet) return; GLFWgamepadstate q{}; q.axes[GLFW_GAMEPAD_AXIS_LEFT_TRIGGER] = q.axes[GLFW_GAMEPAD_AXIS_RIGHT_TRIGGER] = -1; gSet->touch(q); bool used = false; for (int k = 0; k <= GLFW_GAMEPAD_BUTTON_LAST; k++) { used |= q.buttons[k] != 0; g.buttons[k] |= q.buttons[k]; } for (int k = 0; k < 6; k++) { const bool pull = k > 3; used |= pull ? q.axes[k] > 0 : std::fabs(q.axes[k]) > .4f; if (pull ? q.axes[k] > g.axes[k] : std::fabs(q.axes[k]) > std::fabs(g.axes[k])) g.axes[k] = q.axes[k]; } if (used) gHeld = {4, "Touch controllers"}; }
 void settings(Renderer& r) {
     panel::button("VR", "Centre view", centre, "Y or C"); gDraws = &r; panel::choice("VR", "Sharpness", {"Auto", "960", "1216", "1440", "1664", "1832"}, [] { return gSize; }, [&r](int k) { gSize = std::clamp(k, 0, 5); gStep = 0; ease(r, 0); }, "", 6);
-    panel::choice("VR", "Quality", {"Low", "Medium", "High"}, [] { return tierNow(); }, [&r](int k) { if (k != tierNow()) quality(r, k); }, "", 3); panel::choice("VR", "Turning", {"30 degrees", "45 degrees", "Smooth"}, [] { return gTurn; }, [](int k) { gTurn = k; }, "", 3);
+    const int best = cookedDir().empty() ? 2 : 1; /* the campus that lies ready was made for the middle one */ panel::choice("VR", "Quality", best > 1 ? std::vector<std::string>{"Low", "Medium", "High"} : std::vector<std::string>{"Low", "Medium"}, [] { return tierNow(); }, [&r, best](int k) { k = std::clamp(k, 0, best); if (k != tierNow()) quality(r, k); }, "", best + 1); panel::choice("VR", "Turning", {"30 degrees", "45 degrees", "Smooth"}, [] { return gTurn; }, [](int k) { gTurn = k; }, "", 3);
     panel::note("VR", [] { char b[200]; int w = 0, h = 0; if (gSet) eyeSize(w, h); snprintf(b, sizeof b, "%.0f of %.0f pictures a second, %d dots wide for each eye", gMs > 0 ? 1000 / gMs : 0., gSet ? gSet->hz : 0., w); return std::string(b); });
     static const char* K[][6] = {{"W A S D", "Left stick", "Left stick", "Left stick", "Left stick", "Walk where you look"}, {"Mouse", "Right stick", "Right stick", "Right stick", "Right stick", "Turn"}, {"Shift", "ZR", "R2", "RT", "Right trigger", "Walk faster"}, {"Space", "A", "Cross", "A", "A", "Jump, choose in the menu"}, {"X", "B", "Circle", "B", "B", "Crouch, back in the menu"}, {"E", "X", "Square", "X", "X", "Use a door or a bench"}, {"C", "Y", "Triangle", "Y", "Y", "Centre the view"}, {"Esc", "+", "Options", "Menu", "Menu button", "Menu"}, {"M", "-", "Create", "View", "Press right stick", "Map"}};      // by gHeld.kind
     panel::note("VR", [] { return gHeld.kind ? "Buttons of: " + gHeld.name : std::string("No controller seen yet. The keys of the keyboard:"); }); for (auto& q : K) panel::hint("VR", [&q] { return std::string(q[gHeld.kind]); }, q[5]);

@@ -8,6 +8,32 @@ on:
 concurrency: { group: windows-vr, cancel-in-progress: true }
 permissions: { contents: read }
 jobs:
+  # To build the campus takes 8 GB and minutes: it is made here once and travels ready with the program, which then needs little more than half a gigabyte (docs/VR.md)
+  campus:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@v4
+      - name: What it needs
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ninja-build xvfb xorg-dev libgl1-mesa-dri libglx-mesa0 libgl1 > /dev/null; free -m | head -2; df -h . | tail -1; nproc
+      - name: Build
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DGLFW_BUILD_WAYLAND=OFF > /dev/null
+          cmake --build build > build.log 2>&1 || { grep -m9 "error" build.log; exit 1; }
+      - name: The campus is made
+        run: |
+          s=$SECONDS; NOPICS=1 PASSTIME=1 xvfb-run -a ./build/morningside --tex 128 --cook made 1 > ../cook.txt 2>&1 || { tail -5 ../cook.txt; exit 1; }
+          echo "$((SECONDS - s)) s"; grep -E "MB \(most|cooked" ../cook.txt | tail -8; cp assets/world/seen.blk made1/; mv made1 campus; du -sm campus; test -f campus/late.txt
+      - name: And looks as it should
+        run: |
+          printf 'low at:0615-1400:clear 0 -98 1.7 90 5 65\nbutler at:0615-1400:clear 0 -98 1.7 -90 5 65\n' > ../views.txt
+          xvfb-run -a ./build/morningside --tier 1 --cooked campus --tex 512 --size 960 540 --frames 6 --shots ../views.txt seen > ../seen.txt 2>&1 || tail -5 ../seen.txt; ls seen
+      - uses: actions/upload-artifact@v4
+        with: { name: campus, path: campus, compression-level: 1, retention-days: 1 }
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with: { name: seen-of-the-campus, path: seen, retention-days: 14 }
   build:
     runs-on: windows-latest
     timeout-minutes: 90
@@ -25,22 +51,28 @@ jobs:
           grep -E "error:|undefined reference|multiple definition|^ninja" build.log | sed 's/.*columbiauniversityopus66.//' | awk '{ split($0, a, ":"); if (n[a[1]]++ < 5) print }' | cut -c1-330 | head -400 || true
           tail -3 build.log | cut -c1-400
           test -f build/morningside.exe
+      - uses: actions/upload-artifact@v4
+        with: { name: program, path: build/morningside.exe, retention-days: 1 }
+  pack:
+    needs: [campus, build]
+    runs-on: windows-latest
+    timeout-minutes: 40
+    defaults: { run: { shell: bash } }
+    steps:
+      - run: git config --global core.autocrlf false && git config --global core.eol lf
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: program, path: Columbia }
+      - uses: actions/download-artifact@v4
+        with: { name: campus, path: Columbia/campus }
       - name: The program starts and answers
         run: |
-          mkdir -p Columbia && cp build/morningside.exe Columbia/ && cp -r assets shaders tests Columbia/ && cp dist/windows/* Columbia/ && cp LICENSE* README.md Columbia/ 2>/dev/null || true
+          cp -r assets shaders tests Columbia/ && cp dist/windows/* Columbia/ && cp LICENSE* README.md Columbia/ 2>/dev/null || true
           objdump -p Columbia/morningside.exe | grep "DLL Name"
           cd Columbia && ./morningside.exe --drone-test
-      - name: The campus is built and kept
+      - name: The campus is read on Windows
         run: |
-          cd Columbia && df -h . | tail -1
-          printf 'low at:0615-1400:clear 0 -98 43.5 90 5 65\nbutler at:0615-1400:clear 0 -98 43.5 -90 5 65\n' > ../views.txt
-          for n in 1 2; do s=$SECONDS; ./morningside.exe --plain ../views.txt ../seen$n --size 960 540 --kept > ../log$n.txt 2>&1 && r=0 || r=$?; echo "start $n: ended with $r after $((SECONDS - s)) s"; grep -iE "kept|fault|error|missing|not " ../log$n.txt | head -20; tail -3 ../log$n.txt; done
-          ls -la assets/cache | head; for p in low butler; do cmp ../seen1/$p.jpg ../seen2/$p.jpg && echo "$p: the same both times"; done
-          rm -rf assets/cache
-          test -f ../seen2/low.jpg
-      - uses: actions/upload-artifact@v4
-        if: ${{ !cancelled() }}
-        with: { name: seen-on-windows, path: seen*, retention-days: 14 }
+          cd Columbia && test -f campus/late.txt && s=$SECONDS && ./morningside.exe --corners campus ../read > ../read.txt 2>&1 && r=0 || r=$?; tail -4 ../read.txt; echo "ended with $r after $((SECONDS - s)) s"; ! grep -E "missing|damaged" ../read.txt; test $r = 0
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() && hashFiles('Columbia/morningside.exe') != '' }}
         with: { name: Columbia-Windows-VR, path: Columbia, compression-level: 1, retention-days: 14 }

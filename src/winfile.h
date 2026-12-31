@@ -9,5 +9,7 @@ void unmap(const uint8_t* p);
 double freeBytes(const char* folder);      // -1: not known
 std::string program();      // the file this program was started from
 bool runs(int pid);
+void held(long& now, long& most);      // megabytes this program has asked for, in memory or put out to the disk: what Windows ends it for
+void memory(long& all, long& free, long& may);      // megabytes of the machine: built in, free, and how much more all programs together may still ask for
 bool put(const char* from, const char* to);      // rename that takes the place of an older file
 }

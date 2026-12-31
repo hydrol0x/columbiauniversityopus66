@@ -6,6 +6,7 @@
 struct GLFWwindow; struct GLFWgamepadstate;
 namespace vr {
 extern const char* const VERSION;
+void memory(const char* what);      // a line in the log: what the program holds, and what machine and card still have
 bool ready(std::string& why);      // before anything is loaded: is there a headset, or the sentence that tells the player what to do
 bool start(GLFWwindow* w, std::string& why);      // the window's OpenGL is current; until walk() the headset shows the picture of the loading (load.cpp)
 void walk();      // the loading is over: on() is true from here

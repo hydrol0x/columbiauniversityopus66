@@ -6,7 +6,10 @@
 #include <mach/mach.h>
 #include <sys/resource.h>
 #endif
-std::vector<Mark> gMarks; const double gBegun = nowSeconds(); double gCost[24] = {};
+#ifdef _WIN32
+#include "winfile.h"
+#endif
+std::vector<Mark> gMarks; void (*gMarkTold)(const char*) = nullptr; const double gBegun = nowSeconds(); double gCost[24] = {};
 long heldMB(long* most) {
     long now = 0, top = 0;
 #if defined(__APPLE__)
@@ -14,6 +17,8 @@ long heldMB(long* most) {
     rusage u; if (!getrusage(RUSAGE_SELF, &u)) top = long(u.ru_maxrss >> 20);
 #elif defined(__linux__)
     if (FILE* f = fopen("/proc/self/status", "r")) { char l[256]; while (fgets(l, sizeof l, f)) { sscanf(l, "VmRSS: %ld", &now); sscanf(l, "VmHWM: %ld", &top); } fclose(f); } now >>= 10; top >>= 10;
+#elif defined(_WIN32)
+    winfile::held(now, top);
 #endif
     if (most) *most = top > now ? top : now; return now;
 }
