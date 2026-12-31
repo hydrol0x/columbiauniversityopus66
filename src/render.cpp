@@ -139,13 +139,13 @@ static bool getFile(const std::string& path, std::vector<uint8_t>& d, size_t pla
     std::error_code ec; std::filesystem::remove(path, ec); d.clear(); return false;
 }
 // Every program that was made, for --start-times: how long the driver took to make it and, where that was measured (warm.cpp, warmStill), to draw with it for the first time. Many drivers, Apple's among them, do the real work only then.
-struct Made { GLuint id; std::string vs, fs, def; /* for remake() */ double made = 0, drawn = 0; size_t bytes = 0; bool kept = false, first = true /* before the first picture */; std::string what() const { std::string d = def; for (size_t k; (k = d.find("#define ")) != std::string::npos;) d.erase(k, 8); for (char& c : d) if (c == '\n') c = ' '; return fs + " " + d; } }; static std::vector<Made> gMade; static std::mutex gMadeDoor;
+struct MadeProg { GLuint id; std::string vs, fs, def; /* for remake() */ double made = 0, drawn = 0; size_t bytes = 0; bool kept = false, first = true /* before the first picture */; std::string what() const { std::string d = def; for (size_t k; (k = d.find("#define ")) != std::string::npos;) d.erase(k, 8); for (char& c : d) if (c == '\n') c = ' '; return fs + " " + d; } }; static std::vector<MadeProg> gMade; static std::mutex gMadeDoor;
 void progDrawn(GLuint id, double s) { std::lock_guard<std::mutex> l(gMadeDoor); for (auto& m : gMade) if (m.id == id) m.drawn = s; }
 void progTable(const char* when) {
-    if (!load::table) return; std::lock_guard<std::mutex> l(gMadeDoor); std::vector<Made> v = gMade; double sum = 0, first = 0; size_t n = 0, kept = 0; for (auto& m : gMade) { sum += m.made + m.drawn; kept += m.kept; if (m.first) first += m.made + m.drawn, n++; m.first = false; } std::sort(v.begin(), v.end(), [](const Made& a, const Made& b) { return a.made + a.drawn > b.made + b.drawn; });
+    if (!load::table) return; std::lock_guard<std::mutex> l(gMadeDoor); std::vector<MadeProg> v = gMade; double sum = 0, first = 0; size_t n = 0, kept = 0; for (auto& m : gMade) { sum += m.made + m.drawn; kept += m.kept; if (m.first) first += m.made + m.drawn, n++; m.first = false; } std::sort(v.begin(), v.end(), [](const MadeProg& a, const MadeProg& b) { return a.made + a.drawn > b.made + b.drawn; });
     printf("\nprograms, %s: %zu made so far in %.1f s of work, %zu of them read from the disk; %zu new since the last table, %.1f s\n   made  first drawn  text\n", when, v.size(), sum, kept, n, first); for (auto& m : v) if (m.first) printf("%6.2f s %8.2f s %5zu KB  %s%s\n", m.made, m.drawn, m.bytes / 1024, m.what().c_str(), m.kept ? " (from the disk)" : ""); fflush(stdout);
 }
-static void dropProg(GLuint id) { if (!id) return; glDeleteProgram(id); std::lock_guard<std::mutex> l(gMadeDoor); gMade.erase(std::remove_if(gMade.begin(), gMade.end(), [&](const Made& m) { return m.id == id; }), gMade.end()); }
+static void dropProg(GLuint id) { if (!id) return; glDeleteProgram(id); std::lock_guard<std::mutex> l(gMadeDoor); gMade.erase(std::remove_if(gMade.begin(), gMade.end(), [&](const MadeProg& m) { return m.id == id; }), gMade.end()); }
 bool instMap();      // lists.cpp
 #ifndef __EMSCRIPTEN__
 // Several programs beside each other and beside this thread, for a world that lies ready (warmReady): the driver of a laptop takes two to six seconds for each of the large ones, and one after the other, each waited for, they were minutes in
@@ -212,7 +212,7 @@ void Renderer::atOnce() { gAtOnce = true; }
 bool Renderer::making() { if (!gStill) return false; if (compiled() < 1) return true; gStill = false; gAtOnce = true; return false; }      // to draw with a program that is not finished would hold up the whole graphics process of the browser, on Windows for so long that it is ended
 bool Renderer::canSplit() const { return web ? gCan.parallel : !getenv("NOSPLIT"); }
 void Renderer::remake() {      // the same programs with new text: whoever holds one keeps its number
-    if (gMade.empty()) return; if (!web) { warmEnd(); late = false; }      /* what the other thread was at would come with the old text */ compiled(); if (web && gCan.shares) gStill = true, gAtOnce = false; const std::vector<Made> all = gMade; gMade.clear(); GLint was = 0; glGetIntegerv(GL_CURRENT_PROGRAM, &was); glUseProgram(0); for (auto& m : all) build(m.vs.c_str(), m.fs.c_str(), m.def, m.id); remade++; (void)was;
+    if (gMade.empty()) return; if (!web) { warmEnd(); late = false; }      /* what the other thread was at would come with the old text */ compiled(); if (web && gCan.shares) gStill = true, gAtOnce = false; const std::vector<MadeProg> all = gMade; gMade.clear(); GLint was = 0; glGetIntegerv(GL_CURRENT_PROGRAM, &was); glUseProgram(0); for (auto& m : all) build(m.vs.c_str(), m.fs.c_str(), m.def, m.id); remade++; (void)was;
     if (shadowTex) { shadowMaps(); freeLamps(); } for (GLuint t : {texAlb, texNrm}) if (t) { glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D_ARRAY, t); glTexParameterf(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAX_ANISOTROPY_EXT, std::min(gQ.aniso, gCan.aniso)); }
     if (split && web) late = true, warmLater(); again(); if (W) { const float a = ask; resize(W, H, a); }
 }

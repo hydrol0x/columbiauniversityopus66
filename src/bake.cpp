@@ -45,7 +45,7 @@ static std::vector<std::vector<int>> lampCells(const World& w) {      // which l
 struct Probe { vec3 a1; float a0 = 0; };
 static Probe operator*(Probe p, float s) { p.a1 = p.a1 * s; p.a0 *= s; return p; }
 static Probe operator+(Probe a, Probe b) { a.a1 += b.a1; a.a0 += b.a0; return a; }
-struct Job { std::string name; vec3 sun, L; bool on; SkyMap sky; float lamps; bool part = false; /* one part of the light alone, at strength one (bounce.h) */ };
+struct BakeJob { std::string name; vec3 sun, L; bool on; SkyMap sky; float lamps; bool part = false; /* one part of the light alone, at strength one (bounce.h) */ };
 struct Grid { int nx, ny, nz; vec3 org, cell; std::vector<uint8_t> ok; std::vector<Probe> S; std::vector<std::vector<vec3>> B, D; size_t n() const { return size_t(nx) * ny * nz; } vec3 at(size_t i) const { int x = int(i % nx), y = int(i / nx % ny), z = int(i / nx / ny); return org + vec3{(x + .5f) * cell.x, (y + .5f) * cell.y, (z + .5f) * cell.z}; }
     template <class F> void tri(vec3 p, F f) const { float q[3] = {(p.x - org.x) / cell.x - .5f, (p.y - org.y) / cell.y - .5f, (p.z - org.z) / cell.z - .5f}; int d[3] = {nx, ny, nz}, i[3]; float a[3]; for (int k = 0; k < 3; k++) { q[k] = clampf(q[k], 0, d[k] - 1.001f); i[k] = int(q[k]); a[k] = q[k] - i[k]; } for (int c = 0; c < 8; c++) { int x = i[0] + (c & 1), y = i[1] + (c >> 1 & 1), z = i[2] + (c >> 2); float w = ((c & 1) ? a[0] : 1 - a[0]) * ((c >> 1 & 1) ? a[1] : 1 - a[1]) * ((c >> 2) ? a[2] : 1 - a[2]); f((size_t(z) * ny + y) * nx + x, w); } }
     // the same for a surface at P facing N: probes behind it do not count (as giNear in gi.glsl)
@@ -150,18 +150,18 @@ static void saveSuns(World& w, const Grid& g, int gi) {      // sun<gi>.pak: hea
     r.resize(h0 + c * 6 * SUNS); uint8_t* q = &r[h0]; auto u8 = [](float f) { return clampf(f * 255 + .5f, 0, 255); }; for (int k = 0; k < SUNS; k++) for (size_t i = 0; i < n; i++) if (a[i]) { const vec3 d = g.D[k][i], b = g.B[k][i]; for (int j = 0; j < 3; j++) q[j] = coarse(int(u8(((&d.x)[j] + 2) / 4)), 6); packLight(b, q + 3); q += 6; }
     packWrite(assetPath("assets/light/sun" + std::to_string(gi) + ".pak"), r, 6); fprintf(stderr, "sun%d: %zu of %zu cells kept\n", gi, c, n);
 }
-static int bakeLight(World& w, const Ctx& C, std::vector<Job>& J, bool bSun);
+static int bakeLight(World& w, const Ctx& C, std::vector<BakeJob>& J, bool bSun);
 // "light": everything that depends on the buildings, at one go: the parts for any hour, the presets, the open map. What stands on the same grid shares its rays.
 int bake(World& w, const std::string& id) {
     if (id == "open") return bakeOpen(w) ? 0 : 1; const bool all = id == "light", bSky = all || id == "basis" || id == "basis_sky", bSun = all || id == "basis" || id == "basis_sun"; std::vector<int> pre; for (int k = 0; k < kPresetCount; k++) if (!kPresets[k].base && !kPresets[k].moment && (all || id == "all" || id == "sky" || id == "gi" || id == kPresets[k].id || id == std::string("sky_") + kPresets[k].id)) pre.push_back(k); if (pre.empty() && !bSky && !bSun) { fprintf(stderr, "unknown preset %s\n", id.c_str()); return 1; }
     if (id != "gi" && !all) for (int k : pre) bakeSky(k); if (!id.compare(0, 3, "sky")) return 0;
-    { Ctx C; collect(w, C); std::vector<Job> J; for (int k : pre) { Job j; const Preset& P = kPresets[k]; j.name = P.id; j.sun = sunDirOf(P); j.L = P.sun; j.on = P.sun.x > 0; j.lamps = P.lamps; if (!loadSky(P.id, j.sky)) return 1; J.push_back(j); }
-      if (bSky) { Job j; j.part = true; j.name = "sky"; j.on = false; j.lamps = 0; j.sky.sh[0] = j.sky.sh[2] = {.5f, .5f, .5f}; J.push_back(j); j.name = "lamps"; j.sky.sh[0] = j.sky.sh[2] = {}; j.lamps = BASE_LAMPS; J.push_back(j); }
+    { Ctx C; collect(w, C); std::vector<BakeJob> J; for (int k : pre) { BakeJob j; const Preset& P = kPresets[k]; j.name = P.id; j.sun = sunDirOf(P); j.L = P.sun; j.on = P.sun.x > 0; j.lamps = P.lamps; if (!loadSky(P.id, j.sky)) return 1; J.push_back(j); }
+      if (bSky) { BakeJob j; j.part = true; j.name = "sky"; j.on = false; j.lamps = 0; j.sky.sh[0] = j.sky.sh[2] = {.5f, .5f, .5f}; J.push_back(j); j.name = "lamps"; j.sky.sh[0] = j.sky.sh[2] = {}; j.lamps = BASE_LAMPS; J.push_back(j); }
       if (!J.empty()) if (int e = bakeLight(w, C, J, false)) return e;
-      if (bSun) { J.clear(); for (int k = 0; k < SUNS; k++) { Job j; j.part = true; j.name = "sun" + std::to_string(k); j.sun = sunPlace(k); j.L = vec3{1, 1, 1} * BASE_SUN; j.on = true; j.lamps = 0; J.push_back(j); } if (int e = bakeLight(w, C, J, true)) return e; } }
+      if (bSun) { J.clear(); for (int k = 0; k < SUNS; k++) { BakeJob j; j.part = true; j.name = "sun" + std::to_string(k); j.sun = sunPlace(k); j.L = vec3{1, 1, 1} * BASE_SUN; j.on = true; j.lamps = 0; J.push_back(j); } if (int e = bakeLight(w, C, J, true)) return e; } }
     return all || id == "all" || (id == "gi" && !getenv("NOOPEN")) ? bakeOpen(w) ? 0 : 1 : 0;
 }
-static int bakeLight(World& w, const Ctx& C, std::vector<Job>& J, bool bSun) {
+static int bakeLight(World& w, const Ctx& C, std::vector<BakeJob>& J, bool bSun) {
     Grid G[2]; G[1] = {118, 150, 22, {-708, -900, 4}, {12, 12, 6}, {}, {}, {}, {}}; float gc = getenv("BAKECELL") ? float(atof(getenv("BAKECELL"))) : bSun ? 4.f : 2.f; if (bSun) G[1] = {59, 75, 11, {-708, -900, 4}, {24, 24, 12}, {}, {}, {}, {}}; G[0] = {int(441 / gc + .5f), int(660 / gc + .5f), int(60 / (gc * .8333f) + .5f), {-190, -330, 37.5f}, {gc, gc, gc * .8333f}, {}, {}, {}, {}};
     const std::vector<std::vector<int>> lc = lampCells(w);
     for (int gi : {1, 0}) {
