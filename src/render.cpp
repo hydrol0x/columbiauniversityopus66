@@ -624,7 +624,7 @@ static void cardTick(const char* nm) {
     glBeginQuery(GL_TIME_ELAPSED, q);
 #endif
 }
-static void tick(const char* nm) { if (gMeter.on) gMeter.mark(nm); static const bool on = getenv("PASSTIME") != nullptr; if (!on) return; static const bool card = !strcmp(getenv("PASSTIME"), "2"); if (card) return cardTick(nm); static std::vector<std::pair<std::string, double>> T; static double last = nowSeconds(); static int n = 0; glFinish(); double t = nowSeconds(); if (nm) { size_t k = 0; while (k < T.size() && T[k].first != nm) k++; if (k == T.size()) T.push_back({nm, 0}); T[k].second += t - last; if (!strcmp(nm, "post") && ++n % 8 == 0) { for (auto& q : T) { printf("%s %.2f  ", q.first.c_str(), q.second / 8 * 1000); q.second = 0; } printf("ms\n"); } } last = t; }
+static void tick(const char* nm) { if (gMeter.on) gMeter.mark(nm); if (gPassTold) gPassTold(nm); static const bool on = getenv("PASSTIME") != nullptr; if (!on) return; static const bool card = !strcmp(getenv("PASSTIME"), "2"); if (card) return cardTick(nm); static std::vector<std::pair<std::string, double>> T; static double last = nowSeconds(); static int n = 0; glFinish(); double t = nowSeconds(); if (nm) { size_t k = 0; while (k < T.size() && T[k].first != nm) k++; if (k == T.size()) T.push_back({nm, 0}); T[k].second += t - last; if (!strcmp(nm, "post") && ++n % 8 == 0) { for (auto& q : T) { printf("%s %.2f  ", q.first.c_str(), q.second / 8 * 1000); q.second = 0; } printf("ms\n"); } } last = t; }
 // The walk's camera as fitted to its film (tools/light_fit.py). One camera for every light; only the white balance goes with the hour.
 struct Lens { float slope = 1.02f, half = 1.45f, shoulder = 3.5e-4f, sat = .82f, vignette = .45f, sharp = .04f, fade = .35f, evenHi = 1, evenLo = 1, deep = 0; vec3 wb{1, 1, 1}; vec4 shade{0, 0, 0, 0}; };
 vec2 stoneWet();      // fall.cpp
@@ -656,6 +656,12 @@ void Renderer::frameEyes(const Camera& head, const EyeView e[2], float dt, const
     for (int k = 0; k < 2; k++) { pair.now = k; frame(c, k ? 0 : dt, out[k]); } pair.on = false; pair.now = 0;
 }
 void Renderer::Pair::other(Renderer& r) { std::swap(hist, r.hist); std::swap(fHist, r.fHist); std::swap(hi, r.hi); std::swap(last, r.lastVP); std::swap(have, r.haveLast); }
+// What the lenses of the headset never show lies as near as can be: nothing is drawn there, and light.frag and gtao.frag leave it out
+void Renderer::hideEdges() {
+    const auto& m = pair.mask[pair.now]; if (m.empty()) return; const EyeView& e = pair.e[pair.now]; static std::vector<vec4> v; v.clear(); for (vec2 q : m) v.push_back({(q.x - e.l) / (e.r - e.l) * 2 - 1, (q.y - e.d) / (e.u - e.d) * 2 - 1, -1, 1});
+    static GLuint va = 0, vb = 0; if (!va) { glGenVertexArrays(1, &va); glGenBuffers(1, &vb); pEdges = build("edges.vert", "edges.frag"); } glBindVertexArray(va); glBindBuffer(GL_ARRAY_BUFFER, vb); glBufferData(GL_ARRAY_BUFFER, GLsizeiptr(v.size() * sizeof(vec4)), v.data(), GL_STREAM_DRAW); glEnableVertexAttribArray(0); glVertexAttribPointer(0, 4, GL_FLOAT, GL_FALSE, 0, nullptr);
+    glDisable(GL_CULL_FACE); glColorMask(0, 0, 0, 0); glUseProgram(pEdges.id); glDrawArrays(GL_TRIANGLES, 0, GLsizei(v.size())); glColorMask(1, 1, 1, 1); glEnable(GL_CULL_FACE); glBindVertexArray(0);
+}
 void Renderer::eyeNumbers(vec2 j) {      // what differs between the eyes
     const EyeView& e = pair.e[pair.now]; mat4 proj = perspective(PI / 2, 1, nearZ, 40000); proj.at(0, 0) = 2 / (e.r - e.l); proj.at(0, 2) = (e.r + e.l) / (e.r - e.l); proj.at(1, 1) = 2 / (e.u - e.d); proj.at(1, 2) = (e.u + e.d) / (e.u - e.d);
     const mat4 view = lookDir(e.p, e.f, e.up), cur = proj * view; mat4 pj = proj; pj.at(0, 2) += j.x; pj.at(1, 2) += j.y; F.vp = pj * view; F.invVP = inverse(F.vp); F.curVP = cur; F.prevVP = haveLast ? lastVP : cur; F.view = view; F.proj = proj; F.cam = {e.p.x, e.p.y, e.p.z, F.cam.w};
@@ -678,7 +684,7 @@ void Renderer::frame(const Camera& cam, float dt, GLuint outFbo) { const bool se
     glBindBuffer(GL_UNIFORM_BUFFER, ubo); glBufferData(GL_UNIFORM_BUFFER, sizeof F, &F, GL_STREAM_DRAW); glBindBufferBase(GL_UNIFORM_BUFFER, 0, ubo);
     if (!second) overhead(cam); tick("shadows");
     // geometry
-    const bool packed = gCan.shares && !idPass; glBindFramebuffer(GL_FRAMEBUFFER, packed ? fP : fG); glViewport(0, 0, rw, rh); float z4[4] = {0, 0, 0, 0}, one = 1; const GLuint u4[4] = {0, 0, 0, 0}; if (packed) glClearBufferuiv(GL_COLOR, 0, u4); else for (int k = 0; k < 3; k++) glClearBufferfv(GL_COLOR, k, z4); glClearBufferfv(GL_DEPTH, 0, &one); static bool warm = false; if (!warm && !idPass) { warm = true; warmStill(cam); } if (late) warmTake();
+    const bool packed = gCan.shares && !idPass; glBindFramebuffer(GL_FRAMEBUFFER, packed ? fP : fG); glViewport(0, 0, rw, rh); float z4[4] = {0, 0, 0, 0}, one = 1; const GLuint u4[4] = {0, 0, 0, 0}; if (packed) glClearBufferuiv(GL_COLOR, 0, u4); else for (int k = 0; k < 3; k++) glClearBufferfv(GL_COLOR, k, z4); glClearBufferfv(GL_DEPTH, 0, &one); if (pair.on) hideEdges(); static bool warm = false; if (!warm && !idPass) { warm = true; warmStill(cam); } if (late) warmTake();
     const double tc = gMeter.on ? nowSeconds() : 0, cc = gMeter.on ? cpuSeconds() : 0; std::vector<std::pair<float, int>> vis; if (occOn) occ.look(cam.p); for (size_t q = 0; q < cells.size(); q++) { auto& c = cells[q]; if (seen(pl, c.lo, c.hi) && !(occOn && occ.hidden(c.lo, c.hi))) vis.push_back({boxDist(cam.p, c.lo, c.hi), int(q)}); } std::sort(vis.begin(), vis.end());      // the horizon is asked for whole cells: a small piece can lie behind a building and still be seen through its panes
     if (gMeter.on) gMeter.cull += nowSeconds() - tc, gMeter.cullCpu += cpuSeconds() - cc; glEnable(GL_CULL_FACE);
     if (!(skip & SKIP_GRASS)) { if (weatherNow().depth < .06f || idPass) drawGrass(pl, cam); /* deeper snow hides it */ drawCover(pl, cam); lying(cam); } tick("grass"); glEnable(GL_CULL_FACE);

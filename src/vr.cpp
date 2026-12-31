@@ -43,15 +43,15 @@ extern "C" { __declspec(dllexport) unsigned long NvOptimusEnablement = 1; __decl
 #endif
 #endif
 namespace vr {
-const char* const VERSION = "VR 0.3";
+const char* const VERSION = "VR 0.4";
 namespace {
 struct Pose { vec3 p{0, 0, 0}; float x = 0, y = 0, z = 0, w = 1; };      // as the headset tells it: x right, y up, z back; metres
 struct Fov { float l, r, u, d; };      // tangents
 vec3 turn(const Pose& q, vec3 v) { const vec3 u{q.x, q.y, q.z}; return u * (2 * dot(u, v)) + v * (q.w * q.w - dot(u, u)) + cross(u, v) * (2 * q.w); }
 struct Headset {      // what the rest needs of one, real or made up
     virtual ~Headset() {} virtual bool wait(bool& look) = 0 /* false: no frame now */; virtual bool views(Pose p[2], Fov f[2]) = 0; virtual GLuint eye(int k) = 0; virtual GLuint sheet() = 0;
-    virtual void end(bool drawn, bool sheet, const Pose& at, float wide, float high) = 0; virtual void touch(GLFWgamepadstate&) {} virtual bool focused() = 0; virtual bool moved() { return false; /* the player has centred the view in the headset's own menu */ }
-    bool over = false; int W = 0, H = 0 /* the largest picture of an eye */; double hz = 72;
+    virtual void end(bool drawn, bool sheet, const Pose& at, float wide, float high) = 0; virtual void touch(GLFWgamepadstate&) {} virtual bool focused() = 0; virtual bool moved() { return false; /* the player has centred the view in the headset's own menu */ } virtual void hidden(int, std::vector<vec2>&) {}      // triangles that no lens shows, in tangents
+    bool over = false, anew = true /* what is hidden is asked for (again) */; int W = 0, H = 0 /* the largest picture of an eye */; double hz = 72;
 };
 std::unique_ptr<Headset> gSet; GLFWwindow* gWin = nullptr; int gSize = 0 /* 0: by itself, else a row of WIDE */, gStep = 0, gTurn = 0; const int WIDE[6] = {1216, 960, 1216, 1440, 1664, 1832}; Renderer* gDraws = nullptr;
 // By itself: too many pictures late for some seconds, and it goes one row down. It never goes up again alone: a picture that changes to and fro is worse than one a little less sharp.
@@ -73,13 +73,14 @@ struct Fake : Headset {
         const float c = std::cos(40 * D), s = std::sin(40 * D); q.p = vec3{.31f, 1.21f, .12f} + vec3{c * a.p.x + s * a.p.z, a.p.y, -s * a.p.x + c * a.p.z}; for (int k = 0; k < 2; k++) { p[k] = q; p[k].p = q.p + turn(q, {k ? .032f : -.032f, 0, 0}); v[k] = k ? Fov{-.93f, 1.28f, .97f, -1.19f} : Fov{-1.28f, .93f, .97f, -1.19f}; } return true;
     }
     GLuint eye(int k) override { if (!f[k]) picture(W, H, f[k]); return f[k]; } GLuint sheet() override { if (!f[2]) picture(SW, SH, f[2]); return f[2]; } bool focused() override { return n > 0; }
+    void hidden(int k, std::vector<vec2>& t) override { if (getenv("NOEDGES")) return; const Fov f = k ? Fov{-.93f, 1.28f, .97f, -1.19f} : Fov{-1.28f, .93f, .97f, -1.19f}; const vec2 c{(f.l + f.r) / 2, (f.u + f.d) / 2}, h{(f.r - f.l) / 2, (f.u - f.d) / 2}; for (int q = 0; q < 48; q++) { vec2 in[2], out[2]; for (int j = 0; j < 2; j++) { const float a = (q + j) * 2 * PI / 48, x = std::cos(a), y = std::sin(a), m = std::max(std::fabs(x), std::fabs(y)); in[j] = {c.x + h.x * x * std::min(1.08f, 1 / m), c.y + h.y * y * std::min(1.08f, 1 / m)}; out[j] = {c.x + h.x * x / m, c.y + h.y * y / m}; } for (vec2 v : {in[0], out[0], out[1], in[0], out[1], in[1]}) t.push_back(v); } }
     static void keep(const std::string& to, GLuint f, int w, int h, int parts) { std::vector<uint8_t> t(size_t(w) * h * parts); glBindFramebuffer(GL_READ_FRAMEBUFFER, f); glReadBuffer(GL_COLOR_ATTACHMENT0); glPixelStorei(GL_PACK_ALIGNMENT, 1); glReadPixels(0, 0, w, h, parts == 4 ? GL_RGBA : GL_RGB, GL_UNSIGNED_BYTE, t.data()); stbi_flip_vertically_on_write(1); if (parts == 4) stbi_write_png(to.c_str(), w, h, 4, t.data(), w * 4); else stbi_write_jpg(to.c_str(), w, h, 3, t.data(), 90); stbi_flip_vertically_on_write(0); }
     void end(bool drawn, bool sheet, const Pose& at, float wide, float) override {
         if (gLoads) { static int k = 0; if (k++ % 40 == 3 && sheet) keep(dir + "/loading" + std::to_string(k / 40) + "_sheet.png", f[2], SW, SH, 4); return; }
         if (n % every == every - 2 && act(n / every).name == std::string("leaning")) panel::pause(true, "VR"); if (n % every != every - 1) return; int w, h; eyeSize(w, h); const std::string s = dir + "/" + act(n / every).name; if (drawn) keep(s + "_left.jpg", f[0], w, h, 3), keep(s + "_right.jpg", f[1], w, h, 3); if (sheet) keep(s + "_sheet.png", f[2], SW, SH, 4), printf("%s: a sheet %.2f m wide at %.2f %.2f %.2f, the head at %.2f %.2f %.2f\n", s.c_str(), wide, at.p.x, at.p.y, at.p.z, gHead.p.x, gHead.p.y, gHead.p.z); }
 };
 #ifdef WITH_OPENXR
-bool gBad = false; XrInstance gInst = XR_NULL_HANDLE; XrSystemId gSys = 0; std::string gRuntime, gDevice;
+bool gBad = false, gMasks = false; XrInstance gInst = XR_NULL_HANDLE; XrSystemId gSys = 0; std::string gRuntime, gDevice;
 const char* wordFor(XrResult r) { static char b[XR_MAX_RESULT_STRING_SIZE]; if (!gInst || XR_FAILED(xrResultToString(gInst, r, b))) snprintf(b, sizeof b, "%d", int(r)); return b; }
 bool ok(XrResult r, const char* what) { if (XR_SUCCEEDED(r)) return true; static int told = 0; if (told++ < 40) say("%s: %s", what, wordFor(r)); return false; }
 template <class T> T made(XrStructureType t) { T x{}; x.type = t; return x; }
@@ -113,7 +114,7 @@ struct Real : Headset {
     void events() {
         for (;;) { auto e = made<XrEventDataBuffer>(XR_TYPE_EVENT_DATA_BUFFER); const XrResult r = xrPollEvent(gInst, &e); if (r != XR_SUCCESS) { if (XR_FAILED(r) && !gBad) { gBad = over = true; ok(r, "The headset"); } return; }
             if (e.type == XR_TYPE_EVENT_DATA_INSTANCE_LOSS_PENDING) { say("The VR software is closing"); over = true; } if (e.type == XR_TYPE_EVENT_DATA_REFERENCE_SPACE_CHANGE_PENDING) { say("The view was centred in the headset's own menu"); again = true; }
-            if (e.type != XR_TYPE_EVENT_DATA_SESSION_STATE_CHANGED) continue; state = reinterpret_cast<XrEventDataSessionStateChanged*>(&e)->state; static const char* N[] = {"unknown", "idle", "ready", "synchronized", "visible", "focused", "stopping", "loss pending", "exiting"}; say("Headset: %s", int(state) < 9 ? N[state] : "?");
+            if (e.type == XR_TYPE_EVENT_DATA_VISIBILITY_MASK_CHANGED_KHR) anew = true; if (e.type != XR_TYPE_EVENT_DATA_SESSION_STATE_CHANGED) continue; state = reinterpret_cast<XrEventDataSessionStateChanged*>(&e)->state; static const char* N[] = {"unknown", "idle", "ready", "synchronized", "visible", "focused", "stopping", "loss pending", "exiting"}; say("Headset: %s", int(state) < 9 ? N[state] : "?");
             if (state == XR_SESSION_STATE_READY) { auto b = made<XrSessionBeginInfo>(XR_TYPE_SESSION_BEGIN_INFO); b.primaryViewConfigurationType = XR_VIEW_CONFIGURATION_TYPE_PRIMARY_STEREO; runs = ok(xrBeginSession(ses, &b), "beginning"); } if (state == XR_SESSION_STATE_STOPPING) { runs = false; ok(xrEndSession(ses), "ending"); } if (state == XR_SESSION_STATE_EXITING || state == XR_SESSION_STATE_LOSS_PENDING) over = true; }
     }
     bool wait(bool& look) override {
@@ -123,6 +124,10 @@ struct Real : Headset {
     bool views(Pose p[2], Fov f[2]) override {
         auto i = made<XrViewLocateInfo>(XR_TYPE_VIEW_LOCATE_INFO); i.viewConfigurationType = XR_VIEW_CONFIGURATION_TYPE_PRIMARY_STEREO; i.displayTime = at; i.space = room; auto s = made<XrViewState>(XR_TYPE_VIEW_STATE); uint32_t n = 0; for (auto& q : v) q = made<XrView>(XR_TYPE_VIEW); if (!ok(xrLocateViews(ses, &i, &s, 2, &n, v), "where the head is") || n < 2 || !(s.viewStateFlags & XR_VIEW_STATE_ORIENTATION_VALID_BIT)) return seen = false;
         for (int k = 0; k < 2; k++) { const auto& q = v[k].pose; p[k] = {{q.position.x, q.position.y, q.position.z}, q.orientation.x, q.orientation.y, q.orientation.z, q.orientation.w}; if (!(s.viewStateFlags & XR_VIEW_STATE_POSITION_VALID_BIT)) p[k].p = {k ? .032f : -.032f, 0, 0}; f[k] = {std::tan(v[k].fov.angleLeft), std::tan(v[k].fov.angleRight), std::tan(v[k].fov.angleUp), std::tan(v[k].fov.angleDown)}; } return seen = true;
+    }
+    void hidden(int k, std::vector<vec2>& t) override {
+        if (!gMasks) { if (k == 0) say("The VR software does not tell what the lenses hide"); return; } PFN_xrGetVisibilityMaskKHR get = nullptr; xrGetInstanceProcAddr(gInst, "xrGetVisibilityMaskKHR", reinterpret_cast<PFN_xrVoidFunction*>(&get)); if (!get) return; auto m = made<XrVisibilityMaskKHR>(XR_TYPE_VISIBILITY_MASK_KHR); const auto two = XR_VIEW_CONFIGURATION_TYPE_PRIMARY_STEREO; const auto kind = XR_VISIBILITY_MASK_TYPE_HIDDEN_TRIANGLE_MESH_KHR; if (!ok(get(ses, two, uint32_t(k), kind, &m), "what the lenses hide") || !m.vertexCountOutput || !m.indexCountOutput) return;
+        std::vector<XrVector2f> v(m.vertexCountOutput); std::vector<uint32_t> i(m.indexCountOutput); m.vertexCapacityInput = m.vertexCountOutput; m.indexCapacityInput = m.indexCountOutput; m.vertices = v.data(); m.indices = i.data(); if (!ok(get(ses, two, uint32_t(k), kind, &m), "what the lenses hide")) return; for (uint32_t q = 0; q + 2 < m.indexCountOutput; q += 3) if (i[q] < v.size() && i[q + 1] < v.size() && i[q + 2] < v.size()) for (int j = 0; j < 3; j++) t.push_back({v[i[q + uint32_t(j)]].x, v[i[q + uint32_t(j)]].y});
     }
     GLuint eye(int k) override { return take(eyes[k]); } GLuint sheet() override { return take(page); } bool focused() override { return state == XR_SESSION_STATE_FOCUSED; } bool moved() override { const bool m = again; again = false; return m; }
     void end(bool drawn, bool shown, const Pose& at2, float wide, float high) override {
@@ -158,13 +163,32 @@ void memory(const char* what) {
     if (gSet && !getenv("VRFAKE")) { GLint total = 0, left = 0; while (glGetError()) {} glGetIntegerv(0x9048, &total); glGetIntegerv(0x9049, &left); /* NVIDIA's own numbers, in kilobytes */ if (!glGetError() && total > 0) snprintf(b + n, sizeof b - size_t(n), "; graphics card: %d MB, %d free", total >> 10, left >> 10); }
     say("%3.0f s  %s: %ld MB (most %ld)%s", nowSeconds() - load::began(), what, now, most, b);
 }
+// How long the card works on each pass, both eyes together: eight pictures in a row every half minute, asked for some pictures later so that nobody waits. In the log it tells what to make lighter on a card that cannot be tried here
+void clockTold(const char* name);
+struct Clocks {
+    struct Q { GLuint id = 0; const char* name = nullptr; }; std::vector<Q> q; size_t used = 0; int left = 0, rest = 0, taken = 0; bool open = false, can = true; double next = 0;
+    void told(const char* name) {
+        if (open) { glEndQuery(GL_TIME_ELAPSED); open = false; q[used - 1].name = name ? name : "between"; } if (left <= 0) return; if (used == q.size()) { q.push_back({}); glGenQueries(1, &q.back().id); } q[used].name = nullptr; glBeginQuery(GL_TIME_ELAPSED, q[used++].id); open = true;
+    }
+    void picture(double now) {      // after every picture of both eyes
+        if (!can) return; if (open) { glEndQuery(GL_TIME_ELAPSED); open = false; q[used - 1].name = "between"; }
+        if (left > 0) { taken++; if (--left == 0) rest = 6, gPassTold = nullptr; return; }
+        if (rest > 0) { if (--rest) return; std::vector<std::pair<std::string, double>> t; double all = 0; for (size_t k = 0; k < used; k++) { GLuint64 ns = 0; glGetQueryObjectui64v(q[k].id, GL_QUERY_RESULT, &ns); const double ms = double(ns) * 1e-6 / std::max(1, taken); size_t j = 0; while (j < t.size() && t[j].first != q[k].name) j++; if (j == t.size()) t.push_back({q[k].name, 0}); t[j].second += ms; all += ms; } std::string l; for (auto& e : t) if (e.second >= .05) { char b[60]; snprintf(b, sizeof b, " %s %.1f", e.first.c_str(), e.second); l += b; } say("The card needs %.1f ms for both eyes:%s", all, l.c_str()); used = 0; taken = 0; next = now + 27; return; }
+        if (now > next && !getenv("PASSTIME")) { GLint bits = 0; glGetQueryiv(GL_TIME_ELAPSED, GL_QUERY_COUNTER_BITS, &bits); while (glGetError()) {} if (!bits) { can = false; return; } left = 8; gPassTold = clockTold; }
+    }
+} gClocks;
+void clockTold(const char* name) { gClocks.told(name); }
+// What the lenses hide need not be drawn. Anything that looks odd is not believed
+void edges(Renderer& r) {
+    if (!gSet->anew) return; gSet->anew = false; for (int k = 0; k < 2; k++) { auto& m = r.pair.mask[k]; m.clear(); gSet->hidden(k, m); double area = 0; bool middle = false; const Fov& f = gFov[k]; auto in = [](float v, float a, float b) { return std::clamp(v, a, b); }; for (size_t q = 0; q + 2 < m.size(); q += 3) { vec2 p[3]; for (int j = 0; j < 3; j++) p[j] = {in(m[q + size_t(j)].x, f.l, f.r), in(m[q + size_t(j)].y, f.d, f.u)}; area += std::fabs((p[1].x - p[0].x) * (p[2].y - p[0].y) - (p[2].x - p[0].x) * (p[1].y - p[0].y)) / 2; int s = 0; for (int j = 0; j < 3; j++) { const vec2 a = m[q + size_t(j)], b = m[q + size_t((j + 1) % 3)]; s += a.x * b.y - a.y * b.x > 0 ? 1 : -1; } middle |= s == 3 || s == -3; } const double part = area / ((f.r - f.l) * (f.u - f.d)); if (middle || part > .4) { say("What the lenses hide is not clear (%.0f %%): all is drawn", part * 100); m.clear(); } else if (k == 0) say("The lenses hide %.0f %% of each picture: left out", part * 100); }
+}
 bool ready(std::string& why) {
     std::set_new_handler([] { std::set_new_handler(nullptr); say("Out of memory while: %s", load::words()); memory("Then"); }); gMarkTold = memory;
     say("Morningside %s", VERSION); if (getenv("VRFAKE")) return true;
 #ifdef WITH_OPENXR
     uint32_t n = 0; xrEnumerateInstanceExtensionProperties(nullptr, 0, &n, nullptr); std::vector<XrExtensionProperties> x(n, made<XrExtensionProperties>(XR_TYPE_EXTENSION_PROPERTIES)); if (XR_FAILED(xrEnumerateInstanceExtensionProperties(nullptr, n, &n, x.data()))) { why = "No VR software was found.\nInstall Meta Quest Link, open its Settings, General, and press \"Set Meta Quest Link as active\" beside OpenXR Runtime."; return false; }
     if (std::none_of(x.begin(), x.end(), [](const XrExtensionProperties& p) { return !strcmp(p.extensionName, XR_KHR_OPENGL_ENABLE_EXTENSION_NAME); })) { why = "The VR software on this PC does not work with OpenGL."; return false; }
-    auto i = made<XrInstanceCreateInfo>(XR_TYPE_INSTANCE_CREATE_INFO); strcpy(i.applicationInfo.applicationName, "Morningside"); strcpy(i.applicationInfo.engineName, "Morningside"); i.applicationInfo.applicationVersion = 1; i.applicationInfo.apiVersion = XR_API_VERSION_1_0; const char* ext[] = {XR_KHR_OPENGL_ENABLE_EXTENSION_NAME}; i.enabledExtensionCount = 1; i.enabledExtensionNames = ext;
+    auto i = made<XrInstanceCreateInfo>(XR_TYPE_INSTANCE_CREATE_INFO); strcpy(i.applicationInfo.applicationName, "Morningside"); strcpy(i.applicationInfo.engineName, "Morningside"); i.applicationInfo.applicationVersion = 1; i.applicationInfo.apiVersion = XR_API_VERSION_1_0; gMasks = std::any_of(x.begin(), x.end(), [](const XrExtensionProperties& p) { return !strcmp(p.extensionName, XR_KHR_VISIBILITY_MASK_EXTENSION_NAME); }); const char* ext[] = {XR_KHR_OPENGL_ENABLE_EXTENSION_NAME, XR_KHR_VISIBILITY_MASK_EXTENSION_NAME}; i.enabledExtensionCount = gMasks ? 2 : 1; i.enabledExtensionNames = ext;
     if (!ok(xrCreateInstance(&i, &gInst), "Starting the VR software")) { why = "The VR software did not start.\nStart Quest Link in the headset, then start this program again."; return false; } auto p = made<XrInstanceProperties>(XR_TYPE_INSTANCE_PROPERTIES); if (XR_SUCCEEDED(xrGetInstanceProperties(gInst, &p))) say("VR software: %s %u.%u.%u", p.runtimeName, unsigned(XR_VERSION_MAJOR(p.runtimeVersion)), unsigned(XR_VERSION_MINOR(p.runtimeVersion)), unsigned(XR_VERSION_PATCH(p.runtimeVersion)));
     auto g = made<XrSystemGetInfo>(XR_TYPE_SYSTEM_GET_INFO); g.formFactor = XR_FORM_FACTOR_HEAD_MOUNTED_DISPLAY; if (!ok(xrGetSystem(gInst, &g, &gSys), "Looking for the headset")) { why = "No headset was found.\nPut it on, start Quest Link in it, then start this program again."; return false; } auto s = made<XrSystemProperties>(XR_TYPE_SYSTEM_PROPERTIES); if (XR_SUCCEEDED(xrGetSystemProperties(gInst, gSys, &s))) say("Headset: %s", s.systemName); return true;
 #else
@@ -191,6 +215,7 @@ bool start(GLFWwindow* w, std::string& why) {
 void walk() { gLoads = false; load::also = nullptr; gShown = false; glfwSwapInterval(0); memory("Loaded"); gMarkTold = nullptr; }
 bool on() { return gSet && !gLoads; } bool focused() { return gSet && gSet->focused(); } bool over() { return gSet && gSet->over; } void centre() { gAsk = true; }
 void stop() {
+    gPassTold = nullptr;
     gSet.reset();
 #ifdef WITH_OPENXR
     if (gInst) xrDestroyInstance(gInst); gInst = XR_NULL_HANDLE;
@@ -209,13 +234,13 @@ bool begin(float& yaw, float& pitch) {
     if (gSeen) { gHeadYaw = heading(gHead) - gMid; pitch = std::asin(clampf(turn(gHead, {0, 0, -1}).y, -1, 1)); } yaw = gGiven = gBody + gHeadYaw; return true;
 }
 bool eyes(vec3 at, EyeView e[2], Camera& head, GLuint out[2]) {
-    if (!gLook || !gSeen) return false; for (int k = 0; k < 2; k++) { const Pose& q = gEye[k]; e[k] = {at + toWorld(q.p - gMidAt), toWorld(turn(q, {0, 0, -1})), toWorld(turn(q, {0, 1, 0})), gFov[k].l, gFov[k].r, gFov[k].u, gFov[k].d}; out[k] = gSet->eye(k); if (!out[k]) return false; }
+    if (!gLook || !gSeen) return false; if (gDraws) edges(*gDraws); for (int k = 0; k < 2; k++) { const Pose& q = gEye[k]; e[k] = {at + toWorld(q.p - gMidAt), toWorld(turn(q, {0, 0, -1})), toWorld(turn(q, {0, 1, 0})), gFov[k].l, gFov[k].r, gFov[k].u, gFov[k].d}; out[k] = gSet->eye(k); if (!out[k]) return false; }
     const vec3 f = toWorld(turn(gHead, {0, 0, -1})), u = toWorld(turn(gHead, {0, 1, 0})); head = Camera{}; head.p = at + toWorld(gHead.p - gMidAt); head.yaw = gGiven; head.pitch = std::asin(clampf(f.z, -1, 1)); const vec3 side{std::sin(gGiven), -std::cos(gGiven), 0}; head.roll = std::atan2(dot(u, side), dot(u, cross(side, f))); return true;
 }
 GLuint sheet() { const GLuint f = gSet->sheet(); if (!f) return 0; glBindFramebuffer(GL_FRAMEBUFFER, f); glViewport(0, 0, SW, SH); const float no[4] = {0, 0, 0, 0}; glClearBufferfv(GL_COLOR, 0, no); return f; }
 void end(bool shown) {
     if (shown && !gShown) hang(); gShown = shown;      // 1.7 m before the eyes, upright, and there it stays
-    gSet->end(gLook && gSeen, shown, gSheetAt, 2.3f, 2.3f * SH / SW); static double last = 0, sum = 0; static int n = 0, slow = 0; const double now = glfwGetTime(), was = last > 0 ? last : now; if (last > 0) { sum += now - last; n++; slow += now - last > 1.5 / gSet->hz; } last = now;
+    if (gLook && gSeen) gClocks.picture(glfwGetTime()); gSet->end(gLook && gSeen, shown, gSheetAt, 2.3f, 2.3f * SH / SW); static double last = 0, sum = 0; static int n = 0, slow = 0; const double now = glfwGetTime(), was = last > 0 ? last : now; if (last > 0) { sum += now - last; n++; slow += now - last > 1.5 / gSet->hz; } last = now;
     static double from = 0, until = 0; static int all = 0, missed = 0; if (!gSet->focused() || panel::open() || from <= 0) { from = now + 6; all = missed = 0; } else if (now > from) {      // the first seconds after the start or a menu say nothing: programs and textures are still coming
         if (!all) until = now + 5; all++; missed += now - was > 1.5 / gSet->hz; if (now > until) { if (gSize == 0 && gDraws && all > (gLog ? 20 : 3) && missed * 10 > all * 3 && gStep < 5) { gStep++; ease(*gDraws, LADDER[gStep].ease); say("Too slow (%d of %d late): %d pixels wide, step %d", missed, all, LADDER[gStep].wide, gStep); from = now + 3; } all = missed = 0; } }
     if (n && sum > 10) { int w, h; eyeSize(w, h); say("%.1f pictures a second of %.0f, %d of %d late, %d x %d for each eye, quality %s", n / sum, gSet->hz, slow, n, w, h, tierOf(tierNow()).name); static int told = 0; if (told++ % 3 == 0) memory("Walking"); sum = 0; n = slow = 0; } if (n) gMs = float(sum / n * 1000);

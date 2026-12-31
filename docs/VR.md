@@ -3,7 +3,7 @@
 Branch `claude/vr`; `main` has none of it. For a Windows PC with an NVIDIA or AMD card and a headset that is driven by the PC (Quest over Link, or any other with OpenXR). Nothing is installed on the headset.
 
 ## For the player
-1. Unpack the zip into a folder of its own (about 3 GB).
+1. Unpack the zip into a folder of its own (about 2 GB).
 2. In the headset: start Quest Link. On the PC, once: Meta Quest Link, Settings, General, OpenXR Runtime, "Set as active".
 3. Start `Play in VR.bat`. The campus lies ready in the folder `campus`, so nothing is built and a PC with 8 GB is enough. The headset shows the picture of the loading with its progress, and the campus when it stands.
 
@@ -21,7 +21,7 @@ Branch `claude/vr`; `main` has none of it. For a Windows PC with an NVIDIA or AM
 
 The same list stands in the menu, page VR, with the names printed on the controller that was moved last.
 
-If something goes wrong: `vr-log.txt` in the folder says which card and which VR software were found, how large the pictures are, how much memory was in use and free at every step of the loading, and every ten seconds how many pictures were drawn.
+If something goes wrong: `vr-log.txt` in the folder says which card and which VR software were found, how large the pictures are, how much memory was in use and free at every step of the loading, and every ten seconds how many pictures were drawn. Every half minute it also tells how long the graphics card worked on each step.
 
 ## How it works
 - `src/vr.*`: the headset (OpenXR, through the window's own OpenGL), centring, turning, the sheet with menu, map and words 1.7 m ahead. A made-up headset takes its place with `VRFAKE=folder`: its head goes through a script (ahead, to the right, behind, down, tilted, leaning, menu) and what both eyes saw is written into the folder; `VRFRAMES` pictures for each step. So it can be tried where there is no headset.
@@ -29,6 +29,8 @@ If something goes wrong: `vr-log.txt` in the folder says which card and which VR
 - Only the head moves the picture: no swaying, no zoom, no view from behind. What is taken from the wheel (drone, skateboard and so on) is left out, because it shows one from outside.
 - Sharpness "Auto": where three pictures in ten come late for five seconds, it goes down a row (`LADDER` in `src/vr.cpp`: 1216 pixels for each eye down to 832, and less far detail). It does not go up again by itself.
 - **The ready campus.** Building the world takes 8 GB, so it is done once, on the building machine (`--tex 128 --cook made 1`), and the zip holds the blocks (docs/FAR.md, docs/TECHNICAL.md). With a folder `campus` beside it `--vr` starts from there, on the middle level: about 0.6 GB of the program's own memory, 1.7 GB on the card. What stands round the start is brought before the first picture, the rest while walking. There are no far squares (`far.blk`) in it: the still world keeps light versions of its own, and `drawStill` must not ask for the coarser runs that only the uncut world has.
+- What the lenses never show (`XR_KHR_visibility_mask`) is laid into the depth first as if it stood before everything (`Renderer::hideEdges`): nothing is drawn or lit there. A mask that covers the middle or more than two fifths is not believed. The made-up headset has a round one; `NOEDGES=1` leaves it out.
+- `Clocks` in `src/vr.cpp`: the card's own clock for each pass, eight pictures every half minute, read later so that nobody waits.
 - `CARD=1` counts what lies on the card and prints it at every step.
 - Built by `.github/workflows/windows-vr.yml` with `-DMORNINGSIDE_VR=ON`; OpenXR and SDL (gamepads) are fetched while it builds.
 

@@ -9,7 +9,7 @@
 #ifdef _WIN32
 #include "winfile.h"
 #endif
-std::vector<Mark> gMarks; void (*gMarkTold)(const char*) = nullptr; const double gBegun = nowSeconds(); double gCost[24] = {};
+std::vector<Mark> gMarks; void (*gMarkTold)(const char*) = nullptr; void (*gPassTold)(const char*) = nullptr; const double gBegun = nowSeconds(); double gCost[24] = {};
 long heldMB(long* most) {
     long now = 0, top = 0;
 #if defined(__APPLE__)
