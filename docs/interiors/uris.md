@@ -65,7 +65,7 @@ Documented: architects, half-round double-height room with gallery, ray-shaped f
 - Blind readers (old against new, mixed, marks out of 10 against the photographs): after round 3 4.5 to 5.0; after round 5 5.4 to 6.1, the new state better in 12 of 13 views and equal in one (the way into the library). No view reached 7; best 6.5 (hall, lifts, stair, table, cafe).
 - Chairs of the reading room have ladder backs and no arms, the carpet is dark violet grey, table tops are lighter than their legs; the tubes hang in white troughs with grey end plates (Flickr 15732564680, bwog 2025). The section above that speaks of armchairs is overruled.
 - The black marble is `F_MARBLE` with a0 7: a0 3 draws pale veins far larger than those of the photographs (2512992144, 7204211788).
-- Boards and screens carry strokes, no words, where nothing can be read on the photographs.
+- Boards and screens: where nothing can be read on the photographs the words are ours (since 31 December): hours, events and rooms on the five screens, menus and labels of the soups in the cafe. No name of anybody.
 - Guessed still: what stands behind the counter of the sub shop, blinds and their state, everything on the tables.
 - Walk `uris_out` leads down the plaza stair and only ends on the campus, not with `--insidewalk`; it failed there with the old pack too.
 - Floor of the hall: waxed terrazzo (a0 224). It mirrored the lamps as torn white patches until kit commit 2f422b14; now they are soft glows.
