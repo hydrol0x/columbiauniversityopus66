@@ -115,3 +115,8 @@ g24 at:1203-1349:fair 252.21 -15.73 51.20 19.3 -3 62
 - CEPSR, north door: three painted offices stood across the hall. The porch has the lobby of the south one (`src/b_cepsr.cpp`).
 - Pulitzer, two front doors: no glass in the leaves, a painted lobby behind them that is black at night. A sheet of glass in each leaf (`leafPanes()` in `src/inside.cpp`), so the true hall is seen.
 - Left: Fairchild's side panes and the lights over its lower door go black when the rooms come ([lit_sets_fairchild.jpg](img/giveaways/lit_sets_fairchild.jpg), left with rooms, right without). They are lit sets beside our rooms.
+
+## Pictures on walls, and wood that went black (31 December)
+
+- Portraits without faces, landscapes of large squares and "old photographs" of plain blocks in Lewisohn, Barnard, Milbank, John Jay, Casa Italiana and Faculty House: painted anew by code with a fine net (`sitter`, `country`, `oldView` in `src/in_halls.h`; `Kit::oldPortrait` has seven coats, two sides and hair to the jaw). Posters of the Dodge gym printed in three inks.
+- **Black rails on benches:** a rail runs into its post, its four corners lie inside the wood, and the light measured there coloured the rail from end to end. `src/inside_bake.cpp` now looks from farther along the face when a corner sees the wood from within. Every house gets this with its next `--insidelight`; so far Dodge gym excepted: Lewisohn, Casa, Faculty House, Barnard, Milbank, John Jay, Butler. Benches of the same kind still dark: Avery, Broadway Residence, Buell, Carman, CEPSR, Computer Science, Diana, Dodge, Earl, Fairchild, Fayerweather, Hamilton, Havemeyer, JTS, Kent, Mathematics, Philosophy, Pulitzer, Pupin, Riverside Church, Schapiro, Schermerhorn, SIPA, Teachers College, Union, Warren, Wien, Lerner.

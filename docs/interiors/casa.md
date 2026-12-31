@@ -75,3 +75,4 @@ Five great arches to Amsterdam Avenue: axes y 12.07, 8.36, 4.675, .985, -2.72, 1
 
 ## 5. Certainty
 Documented: sizes, storeys and seats of Teatro, Library, Salone, Exhibition, Conference; coffered gilded ceiling, chandeliers, balcony, glass doors, Steinway, medallions, crests, glaze, cork, panelling, carpets, leather, parquet, mantelpiece. From the engine: windows, levels, door, terrace. Estimated: slab levels (+-.3), stairs. Guessed: stage end, coffer pattern and colours, furniture counts, positions of the ground-floor rooms. The number of seats differs between sources (197 the Academy, 180 Cvent, 200 history page).
+- Pictures on the walls (31 December 2026): landscapes of the south in oil, painted by code (`country` in `src/in_halls.h`), no copies.
