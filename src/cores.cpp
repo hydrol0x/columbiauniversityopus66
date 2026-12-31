@@ -29,6 +29,6 @@ void Cores::load(const Occluder& o) {
 }
 void Cores::draw(Renderer& r, const vec4 pl[6]) {
     if (!vao || !r.occOn || !r.occ.stands) return; static const bool off = getenv("NOCORES"), red = getenv("CORERED"); if (off) return;
-    static Renderer::Runs runs; runs.clear(); uint32_t n = 0; for (auto& p : set[r.occ.outside].pc) if (boxDist(r.occ.eye, p.lo, p.hi) < FAR && seen(pl, p.lo, p.hi) && !r.occ.hidden(p.lo, p.hi)) runs.add(Renderer::Range{p.first, p.count, p.lo, p.hi}), n += p.count; static const bool say = getenv("SKYSTATS"); if (say) fprintf(stderr, "cores: %u tris in %zu pieces\n", n / 3, runs.n.size()); if (!n) return;
+    static Renderer::Runs runs, both; static int at = -1; static uint32_t n = 0; const bool same = r.twice(at); if (same) runs = both; else runs.clear(), n = 0; if (!same) for (auto& p : set[r.occ.outside].pc) if (boxDist(r.occ.eye, p.lo, p.hi) < FAR && seen(pl, p.lo, p.hi) && !r.occ.hidden(p.lo, p.hi)) runs.add(Renderer::Range{p.first, p.count, p.lo, p.hi}), n += p.count; static const bool say = getenv("SKYSTATS"); if (say) fprintf(stderr, "cores: %u tris in %zu pieces\n", n / 3, runs.n.size()); if (r.pair.on && !same) both = runs; if (!n) return;
     static Renderer::Prog prog[2]; Renderer::Prog& p = prog[r.idPass]; if (!p.id) p = r.build("core.vert", "core.frag", r.idPass ? "#define MATID\n" : red ? "#define RED\n" : ""); glUseProgram(p.id); glBindVertexArray(vao); glDisable(GL_CULL_FACE); r.drawRuns(runs); glEnable(GL_CULL_FACE); r.stats[0] += int(n / 3);
 }

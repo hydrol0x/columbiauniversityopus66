@@ -49,6 +49,9 @@ uniform usampler2D uInst; uniform int uFirst; vec4 iP, iS, iC, iE;
 uniform ivec4 uSeat;      // for corner(); with MULTI it stands beside the number of the first copy
 #endif
 const int WIDE = 2046;
+#ifndef NTHDRAW      // which draw of the call: natively under another name (render.cpp)
+#define NTHDRAW gl_DrawID
+#endif
 void copyOf(int i) { ivec2 at = ivec2(i % (WIDE / 3) * 3, i / (WIDE / 3)); iP = uintBitsToFloat(texelFetch(uInst, at, 0)); iS = uintBitsToFloat(texelFetch(uInst, at + ivec2(1, 0), 0)); uvec4 c = texelFetch(uInst, at + ivec2(2, 0), 0); iC = vec4(uvec4(c.x, c.x >> 8, c.x >> 16, c.x >> 24) & 255u) / 255.; iE = vec4(uvec4(c.y, c.y >> 8, c.y >> 16, c.y >> 24) & 255u) / 255.; }
 #elif defined(INST)
 layout(location = 5) in vec4 iP; layout(location = 6) in vec4 iS; layout(location = 7) in vec4 iC; layout(location = 8) in vec4 iE;
@@ -136,7 +139,7 @@ float capLeft(vec2 q, float t) {
 void main() {
 #ifdef INSTMAP
   #ifdef MULTI
-    int nth = uFirst + gl_DrawID; ivec4 at = ivec4(texelFetch(uInst, ivec2(nth % WIDE, nth / WIDE), 0)); copyOf((at.x & 0xfffffff) + gl_InstanceID);
+    int nth = uFirst + NTHDRAW; ivec4 at = ivec4(texelFetch(uInst, ivec2(nth % WIDE, nth / WIDE), 0)); copyOf((at.x & 0xfffffff) + gl_InstanceID);
   #else
     copyOf(uFirst + gl_InstanceID);
   #endif

@@ -81,7 +81,7 @@ void Slabs::draw(const std::vector<uint32_t>& first, const std::vector<GLsizei>&
 #ifdef __EMSCRIPTEN__
         if (gCan.multi && b - a > 1) glMultiDrawElementsWEBGL(GL_TRIANGLES, &cnt[a], type(s), &at[a], GLsizei(b - a)); else for (uint32_t k = a; k < b; k++) glDrawElements(GL_TRIANGLES, cnt[k], type(s), at[k]);
 #else
-        glMultiDrawElements(GL_TRIANGLES, &cnt[a], type(s), &at[a], GLsizei(b - a));
+        gMeter.calls++; glMultiDrawElements(GL_TRIANGLES, &cnt[a], type(s), &at[a], GLsizei(b - a));
 #endif
     }
 }
