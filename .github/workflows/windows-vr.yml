@@ -11,7 +11,7 @@ jobs:
   # To build the campus takes 8 GB and minutes: it is made here once and travels ready with the program, which then needs little more than half a gigabyte (docs/VR.md)
   campus:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 240
     defaults: { run: { shell: bash } }
     steps:
       - uses: actions/checkout@v4
@@ -21,10 +21,25 @@ jobs:
         run: |
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DGLFW_BUILD_WAYLAND=OFF > /dev/null
           cmake --build build > build.log 2>&1 || { grep -m9 "error" build.log; exit 1; }
+      - uses: actions/cache/restore@v4      # squares of which nothing has changed since the last time
+        with: { path: farkeep, key: "far-${{ github.run_id }}", restore-keys: far- }
+      - name: The whole world, once
+        run: |
+          s=$SECONDS; NOPICS=1 xvfb-run -a ./build/morningside --tex 128 --cook whole 3 > ../whole.txt 2>&1 || { tail -5 ../whole.txt; exit 1; }
+          echo "$((SECONDS - s)) s"; du -sm whole3
+      - name: What stands farther off, made light (docs/FAR.md)
+        timeout-minutes: 170
+        run: |
+          mkdir -p farkeep; s=$SECONDS; FARJOBS=4 FARKEEP=farkeep ./build/morningside --far whole3 whole3 > ../far.txt 2>&1 || { tail -5 ../far.txt; exit 1; }
+          ./build/morningside --plants whole3 whole3 > ../plants.txt 2>&1 || { tail -5 ../plants.txt; exit 1; }
+          echo "$((SECONDS - s)) s"; tail -4 ../far.txt; tail -3 ../plants.txt; test -f whole3/far.blk; test -f whole3/shade1.blk; test -f whole3/plants.blk
+      - uses: actions/cache/save@v4
+        if: ${{ !cancelled() && hashFiles('farkeep/*') != '' }}
+        with: { path: farkeep, key: "far-${{ github.run_id }}" }
       - name: The campus is made
         run: |
-          s=$SECONDS; NOPICS=1 PASSTIME=1 xvfb-run -a ./build/morningside --tex 128 --cook made 1 > ../cook.txt 2>&1 || { tail -5 ../cook.txt; exit 1; }
-          echo "$((SECONDS - s)) s"; grep -E "MB \(most|cooked" ../cook.txt | tail -8; cp assets/world/seen.blk made1/; mv made1 campus; du -sm campus; test -f campus/late.txt
+          s=$SECONDS; NOPICS=1 PASSTIME=1 xvfb-run -a ./build/morningside --tex 128 --cooked whole3 --cook made 1 > ../cook.txt 2>&1 || { tail -5 ../cook.txt; exit 1; }
+          echo "$((SECONDS - s)) s"; grep -E "MB \(most|cooked|light version" ../cook.txt | tail -8; cp assets/world/seen.blk made1/; mv made1 campus; du -sm campus; test -f campus/late.txt; test -f campus/far.blk; test -f campus/plants.blk; rm -rf whole3
       - name: And looks as it should
         run: |
           printf 'low at:0615-1400:clear 0 -98 1.7 90 5 65\nbutler at:0615-1400:clear 0 -98 1.7 -90 5 65\n' > ../views.txt
