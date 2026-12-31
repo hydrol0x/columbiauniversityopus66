@@ -4,7 +4,7 @@
 #include "matclass.h"
 #include <algorithm>
 void pieceArk(Ark& a, int shelf, std::vector<Vtx>& v, std::vector<uint64_t>& e, std::vector<uint32_t>& i);      // cook.cpp
-bool Ahead::on = false;
+bool Ahead::on = false; int Ahead::helpers = 1;
 // The triangles of a square, piece by piece in the order of their classes (matclass.cpp), so that near by each kind of surface has its own short program. Within a class they keep their order, for what is drawn later lies on top. The parts
 // begin where they lie among the triangles of the square.
 void makeSquare(const Job& j, Made& m) {
@@ -27,14 +27,15 @@ void makeThings(const Job& j, Made& m) {
         m.thing.emplace_back(); auto& o = m.thing.back(); o.t = w.t; Ark a; a.out = false; a.tier = j.tier; if (size_t(w.at) + w.size > file.size()) continue; a.d.assign(file.begin() + std::ptrdiff_t(w.at), file.begin() + std::ptrdiff_t(size_t(w.at) + w.size)); m.v.clear(); m.e.clear(); pieceArk(a, 1, m.v, m.e, o.i); if (!a.good || m.v.size() != w.nv || o.i.size() != w.ni) continue; o.good = true; Slabs::things(m.v.data(), m.v.size(), o.mesh); }
 }
 // ---- the helper
-void Ahead::work() {
-    for (;;) { Job j; { std::unique_lock<std::mutex> l(m); cv.wait(l, [&] { return quit || !todo.empty(); }); if (quit) return; j = std::move(todo.front()); todo.pop_front(); }
+void Ahead::work(int nth) {
+    for (;;) { Job j; { std::unique_lock<std::mutex> l(m); cv.wait(l, [&] { return quit || nth >= helpers || !todo.empty(); }); if (quit) return; if (nth >= helpers) { cv.notify_one(); /* the call may have been for another */ return; } j = std::move(todo.front()); todo.pop_front(); }
         std::unique_ptr<Made> d(new Made); if (j.kind == Job::SQUARE) { makeSquare(j, *d); if (d->good) cutSquare(j, *d); } else makeThings(j, *d); d->v = {}; d->e = {}; d->at = nowSeconds(); std::lock_guard<std::mutex> l(m); ready[{j.kind, j.k}] = std::move(d); }
 }
-void Ahead::ask(Job&& j) { std::lock_guard<std::mutex> l(m); if (!out.insert({j.kind, j.k}).second) return; todo.push_back(std::move(j)); if (!helper.joinable()) helper = std::thread([this] { work(); }); cv.notify_one(); }
+void Ahead::ask(Job&& j) { std::lock_guard<std::mutex> l(m); if (!out.insert({j.kind, j.k}).second) return; todo.push_back(std::move(j)); while (int(helper.size()) < helpers) { const int n = int(helper.size()); helper.emplace_back([this, n] { work(n); }); } cv.notify_one(); }
+void Ahead::several(int n) { { std::lock_guard<std::mutex> l(m); helpers = n; } cv.notify_all(); for (; int(helper.size()) > std::max(1, n); helper.pop_back()) helper.back().join(); }
 bool Ahead::asked(int kind, size_t k) { std::lock_guard<std::mutex> l(m); return out.count({kind, k}) != 0; }
 size_t Ahead::busy(int kind) { std::lock_guard<std::mutex> l(m); size_t n = 0; for (auto& q : out) n += q.first == kind; return n; }
 std::unique_ptr<Made> Ahead::take(int kind, size_t k) { std::lock_guard<std::mutex> l(m); auto q = ready.find({kind, k}); if (q == ready.end()) return nullptr; auto d = std::move(q->second); ready.erase(q); out.erase({kind, k}); return d; }
 std::unique_ptr<Made> Ahead::next(int kind, size_t& k) { std::lock_guard<std::mutex> l(m); for (auto q = ready.begin(); q != ready.end(); ++q) if (q->first.first == kind) { k = q->first.second; auto d = std::move(q->second); out.erase(q->first); ready.erase(q); return d; } return nullptr; }
 void Ahead::tidy(double now) { std::lock_guard<std::mutex> l(m); for (auto q = ready.begin(); q != ready.end();) if (now - q->second->at > 5) out.erase(q->first), q = ready.erase(q); else ++q; }      // nobody has come for it: one has walked another way
-Ahead::~Ahead() { { std::lock_guard<std::mutex> l(m); quit = true; } cv.notify_all(); if (helper.joinable()) helper.join(); }
+Ahead::~Ahead() { { std::lock_guard<std::mutex> l(m); quit = true; } cv.notify_all(); for (auto& t : helper) t.join(); }

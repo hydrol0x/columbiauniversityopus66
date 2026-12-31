@@ -489,7 +489,7 @@ static int doorwayTest(App& a) {
     int bad = 0, n = 0; for (int k = 0; k < 5; k++) { const Sum& t = T[k]; bad += t.bad; n += t.ways; printf("%-18s %3d ways: goes out by %.2f m a picture at most, sideways by %.2f, %d times over .25, %d times in and out again, within half a metre in %d of %d pictures, %d ways bad\n", what[k], t.ways, t.out, t.aside, t.leaps, t.fro, t.near, t.all, t.bad); }
     if (f) fclose(f); printf("%d doors, %d ways, %d bad\ndoorway test %s\n", doors, n, bad, bad || !n ? "FAILED" : "passed"); return bad || !n;
 }
-size_t piecesCome();      // nearby.cpp
+size_t piecesCome(); void nearLoads(Renderer& r, const Camera& c);      // nearby.cpp
 void cookWalk(const World& w, Bvh& col, int tier);      // cook.cpp
 static int walkTest(App& a, const std::string& file) {
     gHeadless = true; if (a.me.col.empty()) { a.me.build(a.w); if (const char* e = getenv("COOKWALK")) cookWalk(a.w, a.me.col, atoi(e)); } use::begin(a.w); kept::end(); if (const char* e = getenv("REACH")) return reachMap(a.me, -114, -104.7f, {-140, -310}, {300, 330}, e); std::string s = readText(file); size_t p = 0; int bad = 0; while (p < s.size()) { size_t e = s.find('\n', p); if (e == std::string::npos) e = s.size(); std::string l = s.substr(p, e - p); p = e + 1; if (l.rfind("route ", 0) == 0) { bad += route(a, l); continue; } char nm[64]; float x, y, yaw, sec, want = -1; int run; int n = sscanf(l.c_str(), "%63s %f %f %f %f %d %f", nm, &x, &y, &yaw, &sec, &run, &want); if (n < 6) continue;
@@ -635,7 +635,11 @@ int main(int argc, char** argv) { crashReports(); setvbuf(stdout, nullptr, _IOLB
     if (!shimmerList.empty()) { dropPlans(a.w); a.r.resize(W, H, scale > 0 ? scale : 1); return shimmer(a.r, a.w, shimmerList, shotDir, W, H); }
     if (!filmList.empty()) { if (!cooked.empty()) for (int k = 0; k < 40; k++) a.r.stepNearby(a.cam, 1000); /* as in a walk: what stands round the start is there */ Ahead::on = getenv("AHEAD") != nullptr; dropPlans(a.w); a.r.resize(W, H, scale > 0 ? scale : tierNow() < 2 ? 0.f : 1.f); const int c = film(a, filmList, shotDir, W, H); soundStop(); return c; }
     if (speed) { dropPlans(a.w); int fw, fh; glfwGetFramebufferSize(a.win, &fw, &fh); a.r.resize(fw, fh, scale); a.r.setPreset(0); return bench(a.r, a.w, a.win); }
-    Ahead::on = false; { load::Step now("Opening the gate"); warmWait(); enter(a, preset, scale); load::pump(); if (!cooked.empty()) { load::Step now("Bringing trees and windows"); if (asVr) quality(a.r, std::min(tierNow(), 1)); for (int k = 0; k < 3000 && !a.r.stepNearby(a.cam, 4); k++) load::pump(); size_t had = 0; for (int k = 0, still = 0; k < 4000 && still < 18; k++) { a.r.stepNearby(a.cam, 4); load::pump(); const size_t n = piecesCome(); still = n == had ? still + 1 : 0; had = n; } fprintf(stderr, "%zu pieces round the start\n", had); } /* what stands round the place of the start, before one sees it */ tick(); } load::done(); a.last = glfwGetTime(); glfwSwapInterval(a.vsync); if (asVr) { vr::settings(a.r); a.r.pair.kept = true; a.r.ssrOn = false; if (tierNow() == 2) quality(a.r, 1); vr::walk(); lookRound(a, true); a.me.behind(false); a.limit = 0; }
+    Ahead::on = false; { load::Step now("Opening the gate"); load::Stage gate; warmWait(); enter(a, preset, scale); load::pump(); if (!cooked.empty()) { load::Step now("Bringing trees and windows"); if (asVr) quality(a.r, std::min(tierNow(), 1)); gate.end("Light and programs of the gate"); nearLoads(a.r, a.cam); gate.end("What stands round the gate"); } /* what stands round the place of the start, before one sees it */ tick(); } 
+#ifndef __EMSCRIPTEN__
+      if (!cooked.empty()) rss(progsEnd().c_str());
+#endif
+      load::done(); a.last = glfwGetTime(); glfwSwapInterval(a.vsync); if (asVr) { vr::settings(a.r); a.r.pair.kept = true; a.r.ssrOn = false; if (tierNow() == 2) quality(a.r, 1); vr::walk(); lookRound(a, true); a.me.behind(false); a.limit = 0; }
       Ahead::on = !cooked.empty(); /* from here on pieces are made ready beside the pictures */ while (!glfwWindowShouldClose(a.win)) tick(); panel::save(); if (asVr) vr::stop();
     warmEnd(); soundStop(); glfwTerminate(); return 0;
 }

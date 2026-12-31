@@ -1,6 +1,7 @@
 // The world of a cooked campus (cook.cpp) as far as it is needed. Telephones have not the memory for all of it, and nobody wants to wait for the far end of the neighbourhood before he may walk. Where the full version of a square gives
 // way to a lighter one the corners it shares with others are where they were: nothing opens between them.
 #include "ahead.h"
+#include "load.h"
 #include "cook.h"
 #include "lists.h"
 #include "matclass.h"
@@ -62,6 +63,17 @@ bool Renderer::lend(const Camera& c, const vec4 pl[6], bool atOnce) {
 static size_t came = 0; size_t piecesCome() { return came; }      // so many were brought since the start
 size_t Renderer::piecesHeld() const { return (squares ? squares->held : 0) + (stock ? stock->held : 0); }      // bytes on the card
 static Ahead ahead;
+// What stands round the start, before one sees it: read, unpacked and packed for the card by several threads, while this one lays it onto the card and keeps the picture of the start alive. Until nothing is on its way any more and nothing new was wanted for a while
+void nearLoads(Renderer& r, const Camera& c) {
+#ifdef __EMSCRIPTEN__
+    (void)r; (void)c;
+#else
+    static const bool off = getenv("ONEBYONE"); const size_t first = came; const auto tell = [&] { char s[60]; snprintf(s, sizeof s, "%zu brought", came - first); load::tell(s, .9f + .09f * (1 - 1 / (1 + float(came - first) / 150))); load::pump(); };
+    if (off) for (int k = 0; k < 3000 && !r.stepNearby(c, 4); k++) tell(); else { Ahead::on = true; ahead.several(std::clamp(processors() - 1, 1, 3)); }      // each holds a file and its pieces for a moment: more than three are too much for 8 GB
+    size_t had = 0; for (int k = 0, still = 0; k < 40000 && still < 18; k++) { r.stepNearby(c, 4); tell(); const bool waits = ahead.busy(Job::SQUARE) + ahead.busy(Job::PACK) > 0; still = came == had && !waits ? still + 1 : 0; if (came == had && waits) std::this_thread::sleep_for(std::chrono::milliseconds(1)); had = came; }
+    Ahead::on = false; ahead.several(1); fprintf(stderr, "%zu pieces round the start\n", came - first);
+#endif
+}
 // Where the parts of a square stand in the list, run by run: a: the first of its runs. Their places stay for the next time
 template <class K1> void Renderer::placeKinds(size_t a, const std::vector<std::vector<K1>>& kinds) {
     if (parts.empty()) parts.push_back({0, 0, uint8_t(NCLASS - 1)}); if (partRoom.size() < chunks.size()) partRoom.resize(chunks.size(), 0);
@@ -100,7 +112,7 @@ bool Renderer::stepNearby(const Camera& c, int most) {
         const bool aside = Ahead::on && most < 9 && !gCan.shares; if (aside) ahead.tidy(nowSeconds()); const auto& D = N.away[0]; want.clear(); for (size_t k = 0; k < D.size(); k++) if (!N.have[0][k] && D[k] < Near::MORE && N.square[k].ni) want.push_back({D[k], int(k)}); std::sort(want.begin(), want.end());
         for (auto& w : want) {
             const size_t k = size_t(w.second); auto& q = N.square[k]; const std::string f = dir + Near::name(0, k); const bool must = q.light ? q.gate != 0 : w.first < 22 - N.reach;      // the others may be late: a far square stands there until then
-            if (!here(f)) { all &= !must; continue; } const bool later = aside && !must; std::unique_ptr<Made> m; if (aside && most > 0) m = ahead.take(Job::SQUARE, k); if (later && !m && (ahead.asked(Job::SQUARE, k) || ahead.busy(Job::SQUARE) > 2)) continue; if ((m || !later) && most-- <= 0 && nowSeconds() > until) { all &= !must; break; } if (must) needed(0, k);
+            if (!here(f)) { all &= !must; continue; } const bool later = aside && (!must || Ahead::helpers > 1); std::unique_ptr<Made> m; if (aside && most > 0) m = ahead.take(Job::SQUARE, k); if (later && !m && (ahead.asked(Job::SQUARE, k) || ahead.busy(Job::SQUARE) >= size_t(Ahead::helpers) + 2)) continue; if ((m || !later) && most-- <= 0 && nowSeconds() > until) { all &= !must; break; } if (must) needed(0, k);
             Job j; if (!m) { j.kind = Job::SQUARE; j.k = k; j.file = f; j.tier = webTier; j.sides = squares->sides; j.nv = q.nv; j.ni = q.ni; for (int c = q.from; c < q.to; c++) j.counts.push_back(chunks[size_t(c)].count); if (later) { ahead.ask(std::move(j)); continue; } gSync++; m.reset(new Made); makeSquare(j, *m); } if (!m->good) { fprintf(stderr, "%s is missing or damaged\n", f.c_str()); q.ni = 0; continue; }
             placeKinds(size_t(q.from), m->kinds); if (m->part.empty()) { if (gCan.shares) shareSquare(size_t(q.from), size_t(q.to), m->v, m->i), settleShares(), turnTriangles(m->i.data(), m->i.size()); cutSquare(j, *m); } auto& at = squareAt[k]; at.clear(); bool well = true;
             for (auto& p : m->part) { if (!well) break; at.push_back({}); well = squares->put(at.back(), p.mesh, p.i.data(), uint32_t(p.i.size())); const uint32_t by = at.back().at - uint32_t(p.from); uint32_t rel = uint32_t(p.from); for (size_t c = size_t(q.from) + p.c0; c < size_t(q.from) + p.c1 && well; c++) { auto& h = chunks[c]; for (uint32_t x = h.part; x < h.part + h.parts; x++) parts[x].first += by; h.first = rel + by; rel += h.count; } }
@@ -114,7 +126,7 @@ bool Renderer::bringThings(vec3 eye, int most) {
         const bool aside = Ahead::on && most < 9 && !gCan.shares; auto lay = [&](Made::One& o) {      // one thing onto the card; false: there is no room
             auto& T = N.thing[size_t(o.t)]; if (N.have[1][size_t(o.t)] || !T.ni) return true; if (!o.good) { fprintf(stderr, "a thing of %s is missing or damaged\n", Near::name(1, size_t(T.pack)).c_str()); T.ni = 0; return true; } const size_t k = size_t(T.k); const uint32_t had = pg[k].count[0] + pg[k].count[1] + pg[k].count[2];
             if (!stock->put(thingAt[size_t(o.t)], o.mesh, o.i.data(), uint32_t(o.i.size()), shelfOf(kindP[k]))) { fprintf(stderr, "no room for a thing\n"); return false; } seats[size_t(o.t)] = o.mesh.seat; N.have[1][size_t(o.t)] = 1; came++; shown(k); if (!had && world->protos[k].shadow) for (auto& r : pg[k].r) if (boxDist(eye, r.lo, r.hi) < 900) spoil(r.lo, r.hi); return true; };
-        Part_ p2{2}; if (aside) { if (most > 0) if (size_t p = 0; auto m = ahead.next(Job::PACK, p)) { for (auto& o : m->thing) if (!lay(o)) break; return true; } if (ahead.busy(Job::PACK) > 1) return true; }
+        Part_ p2{2}; if (aside) { if (most > 0) if (size_t p = 0; auto m = ahead.next(Job::PACK, p)) { for (auto& o : m->thing) if (!lay(o)) break; return true; } if (ahead.busy(Job::PACK) > size_t(Ahead::helpers)) return true; }
         // A model of which nothing stands there yet gets its lightest version first, if that is much lighter than the one that is wanted, and what shows from here has to be there before the first picture
         p2.end(); Part_ p3{3}; bool any = false; for (size_t t = 0; t < D.size() && !any; t++) any = D[t] < MARGIN[tierNow()].ask && !N.have[1][t] && N.thing[t].ni; if (any) {      // mostly nothing is missing, and then no pack has to be looked at
         static std::vector<float> rank, first; static std::vector<uint8_t> must; first.assign(N.pack.size(), 1e9f); must.assign(N.pack.size(), 0); rank.assign(D.begin(), D.end()); static std::vector<uint8_t> asked; asked.assign(pg.size(), 0); for (size_t t = 0; t < D.size(); t++) if (const auto& T = N.thing[t]; D[t] <= 0 && !N.have[1][t] && T.ni) asked[size_t(T.k)] = 1;
@@ -125,7 +137,7 @@ bool Renderer::bringThings(vec3 eye, int most) {
         want.clear(); for (size_t p = 0; p < first.size(); p++) if (first[p] < MARGIN[tierNow()].ask) want.push_back({first[p], int(p)}); std::sort(want.begin(), want.end());
         for (auto& w : want) {
             const size_t p = size_t(w.second); const std::string f = dir + Near::name(1, p); if (!here(f)) { all &= !must[p]; continue; } if (aside) {
-                if (ahead.busy(Job::PACK) > 3) return true; Job j; j.kind = Job::PACK; j.k = p; j.file = f; j.tier = webTier; for (int t = N.pack[p].first; t < N.pack[p].second; t++) if (auto& T = N.thing[size_t(t)]; !N.have[1][size_t(t)] && T.ni && rank[size_t(t)] <= MARGIN[tierNow()].ask + 5) j.want.push_back({t, T.at, T.size, T.nv, T.ni}); if (!j.want.empty()) ahead.ask(std::move(j)); continue; }
+                if (ahead.busy(Job::PACK) > size_t(Ahead::helpers) + 2) return true; Job j; j.kind = Job::PACK; j.k = p; j.file = f; j.tier = webTier; for (int t = N.pack[p].first; t < N.pack[p].second; t++) if (auto& T = N.thing[size_t(t)]; !N.have[1][size_t(t)] && T.ni && rank[size_t(t)] <= MARGIN[tierNow()].ask + 5) j.want.push_back({t, T.at, T.size, T.nv, T.ni}); if (!j.want.empty()) ahead.ask(std::move(j)); continue; }
             if (most-- <= 0 && nowSeconds() > until) { for (size_t q = size_t(&w - want.data()); q < want.size(); q++) all &= !must[size_t(want[q].second)]; return all; } if (must[p]) needed(1, p); std::vector<uint8_t> file; readFile(f, file);
             for (int t = N.pack[p].first; t < N.pack[p].second; t++) {
                 auto& T = N.thing[size_t(t)]; if (N.have[1][size_t(t)] || !T.ni || rank[size_t(t)] > MARGIN[tierNow()].ask + 5) continue; Ark a; a.out = false; a.tier = webTier; v.clear(); e.clear(); i.clear(); if (size_t(T.at) + T.size <= file.size()) a.d.assign(file.begin() + std::ptrdiff_t(T.at), file.begin() + std::ptrdiff_t(T.at + T.size)), pieceArk(a, 1, v, e, i); else a.good = false; if (!a.good || v.size() != T.nv || i.size() != T.ni) { fprintf(stderr, "%s is missing or damaged\n", f.c_str()); T.ni = 0; continue; }
