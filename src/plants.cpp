@@ -38,7 +38,9 @@ bool Plants::load(Renderer& r, const std::string& file) {
 bool Plants::on() { return L.there && sw(SW_PLANTS); }
 void Plants::look(Renderer& r, const Camera& c) {      // how wide a pixel is a metre away: from there on each version looks like the model
     if (!L.later.empty() && r.frameNo % 30 == 7) { const std::string f = L.later; load(r, f); }
-    L.bias = c.fov / 62; const float wide = 2 * std::tan(c.fov * PI / 360) / float(std::max(1, r.hh)); for (int s = 0; s < 3; s++) L.from[s] = on() && !r.idPass ? std::max(40.f, PIXEL[s] / wide) : 1e9f;
+    L.bias = c.fov / 62; const float wide = 2 * std::tan(c.fov * PI / 360) / float(std::max(1, r.hh)); static const float asked = getenv("VRPLANTS") ? std::max(.1f, float(atof(getenv("VRPLANTS")))) : .8f;
+    // In a headset a pixel is as wide at 24 m as on a screen at 40, and there every hedge is drawn twice: nothing holds the first step back there, and each comes a fifth sooner still. Within 15 m the plants stay as they are. VRPLANTS=1: just where a pixel is as wide as the step was made for
+    const float least = gDirect ? 17.f : 40.f, by = gDirect ? asked : 1.f; for (int s = 0; s < 3; s++) L.from[s] = on() && !r.idPass ? std::max(least, PIXEL[s] / wide * by) : 1e9f;
 }
 float Plants::from(uint32_t k) { return on() && k < L.of.size() && L.of[k] >= 0 ? L.from[L.model[size_t(L.of[k])].from] * L.bias : 1e9f; }
 // their finest twigs over the lit picture, from the list that draw() has made for this picture
