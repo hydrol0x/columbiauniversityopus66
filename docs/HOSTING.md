@@ -125,6 +125,74 @@ The page and the server can move separately.
 3. **The page**: `tools/publish.sh --server https://campus.example.org/ --page https://example.org/`, upload `site` there. It works in any folder of any host for plain files, for all of its links are relative.
 4. **The people**: who somebody is, is kept in their browser, and browsers keep that for each domain apart. On the new address everybody is asked for their name again; their character is still there and they get it back with a code (list of people > "Use on another device" on the old address, "I already have a character" on the new one). So leave the old page running for some weeks, and do not forward it at once.
 
+## On the day
+
+The owner's tools are one command that needs nothing installed but Node, on any computer with this repository. The key is asked for once and stands in no file:
+
+```bash
+read -rs ADMIN_KEY && export ADMIN_KEY      # paste the key, press Enter
+node server/owner.mjs reports               # what has been reported, the newest first; close 12, close all
+node server/owner.mjs brake                 # what is open and what is closed
+```
+
+`lines`, `unsay`, `silence`, `people`, `delete` and `usage` are explained at the top of the file.
+
+### The emergency brake
+
+Each of four things can be closed at once for everybody, without a deploy and without cutting anybody's line: `node server/owner.mjs brake chat closed`, and `open` again. It stays as it is through a sleep of the server and through a new version.
+
+| | what visitors meet while it is closed |
+|---|---|
+| `join` | nobody new is registered. The page lets them walk about alone and asks again at least every half minute until it is open; whoever has a character comes in as ever. (Its line at the top says "Connection lost", since today's page does not show the server's words in this case.) |
+| `chat` | one line to everybody, "Chat is taking a break at the moment", and the same answer to whoever writes. Lines of before are not shown to those who come in |
+| `voice` | nothing is passed on any more; whoever has the microphone open reads the same about voice. `VOICE = "0"` in `server/wrangler.toml` takes the button away as well, but needs a deploy |
+| `photos` | no new heads from photographs: the form says so and asks to take one of the other characters for now. Heads that are there stay; one that should not be there goes with its character (`delete`) |
+
+Without the command: `curl -X POST -H "Authorization: Bearer $ADMIN_KEY" -d '{"chat":"closed"}' https://campus.morningside.workers.dev/api/brake`.
+
+### Word of a report
+
+Nobody is told of a report unless a secret is set; without it nothing is sent anywhere. It is the address of a webhook, of a channel that only the owner reads:
+
+```bash
+cd server && npx wrangler secret put REPORT_HOOK      # https://discord.com/api/webhooks/..., https://hooks.slack.com/services/..., or https://ntfy.sh/ and a long random word
+node owner.mjs hook                                   # sends a trial message
+```
+
+The message says which kind, when and the number, "Campus: report 12, about a public line, 2027-01-01 17:20 UTC.", and never a name or what was said: that stays in the list. At most one message a minute, in which several are counted together; one that cannot be sent is tried three times. Setting a secret starts the server anew, so everybody's line is cut for a moment: do it before the opening. `npx wrangler secret delete REPORT_HOOK` ends it.
+
+### A rush
+
+There are 200 places. Number 201 reads "The campus is full: 200 people are here right now. Please try again in a few minutes. You can keep exploring while we try to reconnect.", walks about alone, and gets in by itself within about half a minute of a place becoming free; whose turn it is, is chance, there is no queue. A character that was made is kept meanwhile. From 180 on, whoever comes from an address that has 100 of the places is told the same, so that one machine cannot fill the campus; a university behind a single address gets 180.
+
+What 1,000 visitors in ten minutes ask for, worked out from `web/net.js`, `web/app.js` and `server/src` (not measured at Cloudflare). Assumed: 200 inside all the time, 300 in all who get in, 400 waiting on average, most with heads from photographs, 60 heads seen by each:
+
+| | worker | object |
+|---|---|---|
+| door (number of people, once a minute) | 3,000 | 500 |
+| a new character (the browser asks first whether it may, that counts too) | 2,000 | 1,000 |
+| coming in | 1,000 | 1,000 |
+| heads of others | 18,000 | 3,000 |
+| asking again while it is full, every 22 s | 11,000 | 11,000 |
+| places, 600 messages a second, 20 count as one | | 18,000 |
+| voice, 23 at once without a pause | | 12,000 |
+| **ten minutes** | **35,000** | **46,500** |
+| **each further hour with 200 inside and 800 waiting** | **about 170,000** | **about 320,000** |
+
+*Free plan* (100,000 a day for the worker and as many for the object): over after less than half an hour of this, and then the server is gone until midnight UTC. Voice stops before that, at 40,000. *Paid plan* (5 dollars a month; 10 million for the worker and a million for the object are in it, then 30 and 15 cents a million): twelve such hours are 2 and 3.8 million, about 45 cents over. Time in memory does not grow with the crowd: 75 GB-s in ten minutes, 10,800 a day at most, of 13,000 a day that are free and 400,000 a month that are in the paid plan. Rows written: about 20,000 for the newcomers and 4,000 for places in ten minutes; on the free plan (100,000 a day) a whole day with 200 people would end at that too. The prices are those written down in December 2026 and from memory, they could not be looked up on the day of this calculation: check them on the page of Cloudflare.
+
+**So: the paid plan before the opening, and `DAY_REQUESTS = "0"` with it**, or voice rests after an hour or two.
+
+The work of the object itself is small (`CROWD=1 node --test server/test/crowd.test.mjs`, on a machine that was busy with other things): with 200 who all walk, a tick of 200 ms takes half a millisecond in our program, with 23 voices in a dense crowd 22 ms; coming in with a list of 1,600 characters about 10 ms. What Cloudflare's runtime needs for taking in and sending messages is not in that; `server/README.md`, "Limits", has it from `wrangler dev`.
+
+### Before the opening
+
+1. The paid plan of Workers, and `DAY_REQUESTS = "0"` in `server/wrangler.toml`.
+2. `ADMIN_KEY` is set and at hand: `node server/owner.mjs reports` answers.
+3. `REPORT_HOOK`, if word of reports is wanted, and `node server/owner.mjs hook`.
+4. Who looks at the reports in the first hours, and who may pull the brake.
+5. The server of this version is deployed (that cuts everybody's line once); the database takes one small table more, and every character stays.
+
 ## If something is wrong
 
 | what one sees | why |

@@ -49,6 +49,7 @@ bool Player::perchStep(float yaw, Perch& best, const std::function<bool(vec3)>& 
 void Player::sitDown(const Perch& p) { if (sat.on || s.flying) return; sat.on = true; sat.rise = sat.off = false; sat.lean = 0; sat.t = 0; sat.p = p; sat.from = s.feet; sat.yaw = s.view; sat.gone = 0; v = {0, 0, 0}; vz = 0; }
 void Player::stepBack() { if (!sat.on || sat.rise) return; if (sat.t > .5f) return getUp(); sat.rise = sat.off = true; }
 void Player::face(float yaw, float dt) { if (!sat.on && s.onGround() && s.speed < .3f) tilt += clampf(wrapped(yaw - tilt) * std::min(1.f, dt * 7), -3.4f * dt, 3.4f * dt); }
+void Player::upAtOnce() { if (!sat.on) return; const vec3 f = sat.p.chair ? sat.p.by : sat.p.front; const float w = s.view, p = s.pitch; teleport(f.x, f.y, w * 180 / PI, f.z); s.pitch = p; }
 void Player::getUp() { if (sat.on && !sat.rise) { sat.rise = true; sat.from = sat.p.chair ? sat.p.by : sat.p.front; } }
 // A chair at a table: up to its back, which one draws out; between it and the table, down, and up to the table with it. The same backwards, and it stays out (inside::chairs)
 constexpr float DRAWN = .24f, ROUND = .46f, DOWN = .76f;      // the parts of it: the chair is out, one stands before it, one sits

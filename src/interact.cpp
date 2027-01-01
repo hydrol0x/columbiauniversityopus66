@@ -96,7 +96,7 @@ void meets(int a, int b) {      // both hands go up, wherever they are now, and 
 double gives = 0, emptyAt = 0; Kind gave = NOTHING; int goal = -1; float going = 0; Perch toChair; float walks = 0 /* seconds he still has to get to the back of that chair */;      // the button one is stepping up to, and for how long already
 bool studies(const Player& me) { const Peer& p = self(); return me.draws() >= .97f && !me.rising() && p.chaired > 0 && !p.chair.hall && (!p.holds || p.holds == BOOK || p.holds == PAD || p.holds == LAPTOP); }      // sits at a table and may have something before them: E goes on from one to the next
 uint8_t after(uint8_t holds) { return holds == PAD ? LAPTOP : holds == LAPTOP ? 0 : holds == BOOK || !inside::books(self().chair) ? PAD : BOOK; }
-const char* wordsFor(uint8_t next) { return next == BOOK ? "open a book" : next == PAD ? "take a pad" : next == LAPTOP ? "open the laptop" : "put it away"; }
+const char* wordsFor(uint8_t next) { return next == BOOK ? "open a book" : next == PAD ? "take a notepad" : next == LAPTOP ? "open the laptop" : "put it away"; }
 constexpr float STAND = .45f;        // so far from a button an arm rests on it easily
 vec3 before(const Thing& t, vec3 feet) { const vec3 n{std::cos(t.yaw), std::sin(t.yaw), 0}, e = normalize(vec3{feet.x - t.at.x, feet.y - t.at.y, 0} + n * 1e-3f); const vec3 d = normalize(e + n * 1.2f); return {t.at.x + d.x * STAND, t.at.y + d.y * STAND, feet.z}; }
 void pressed(int who, int k) { Peer& p = peers[who]; p.plate = k; p.press = now; later.push_back({now + .46, k}); }      // the hand has to get there first

@@ -15,8 +15,8 @@ test("sockets that never say who they are keep nobody out, whatever they send", 
 });
 test("one address alone cannot fill the campus", async () => {
     const people = await Promise.all(Array.from({ length: 42 }, (_, i) => server.join("Extra " + (i + 1)))), A = []; for (const p of people) A.push(await server.enter(p.token, { from: HERE }));
-    assert.equal(A.filter(a => a.hi).length, 30); assert.equal(A.at(-1).all[0].why, "full"); assert.ok(A[0].hi && (await server.enter(people[0].token, { from: HERE })).hi, "who is here may change windows");
-    const more = []; for (const p of people.slice(30)) more.push(await server.enter(p.token, { from: THERE })); assert.equal(more.filter(a => a.hi).length, 10); await Promise.all([...A, ...more].map(c => c.close()));
+    assert.equal(A.filter(a => a.hi).length, 36); assert.equal(A.at(-1).all[0].why, "full"); assert.ok(A[0].hi && (await server.enter(people[0].token, { from: HERE })).hi, "who is here may change windows");
+    const more = []; for (const p of people.slice(36)) more.push(await server.enter(p.token, { from: THERE })); assert.equal(more.filter(a => a.hi).length, 4); await Promise.all([...A, ...more].map(c => c.close()));
 });
 test("who asks without end is stopped before the object hears of it", async () => {
     const codes = {}, ask = async from => { const { status } = await server.ask("GET", "/api/face/1/" + "0".repeat(16), { headers: { "CF-Connecting-IP": from } }); codes[status] = (codes[status] || 0) + 1; return status; };

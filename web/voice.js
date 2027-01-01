@@ -13,7 +13,7 @@ export const behind = w => [10 ** (-(w < .4 ? w / .4 * 4 : w < .7 ? 4 + (w - .4)
 export async function createVoice({ net, engine, onSpeaks, onMine, onError, muted }) {
   const ctx = new AudioContext({ sampleRate: 48000, latencyHint: 'interactive' }); const fail = words => { ctx.close(); throw Error(words); };
   try { await ctx.audioWorklet.addModule(new URL('voice-worklet.js', import.meta.url)); } catch { fail('Voice could not be loaded. Please try again.'); } if (ctx.sampleRate !== 48000) fail('This browser cannot play voices.');
-  const can = await able(); if (!can.hears) fail('This browser cannot play voices yet.'); ctx.resume();
+  const can = await able(); if (!can.hears) fail('This browser cannot play voices.'); ctx.resume();
   // never louder than this, however many shout at once
   const out = ctx.createGain(), hand = new DynamicsCompressorNode(ctx, { threshold: -12, ratio: 12, knee: 6, attack: .003, release: .2 }); out.connect(hand).connect(ctx.destination);
 
@@ -58,9 +58,9 @@ export async function createVoice({ net, engine, onSpeaks, onMine, onError, mute
   const anybody = () => { const h = net.here; if (!h) return false; for (const id of reach) { const p = net.people.get(id); if (p?.online && Math.hypot(p.x - h.x, p.y - h.y, p.z - h.z) < HEARD) return true; } return false; };
   function listenTo(m) { const way = new MessageChannel(); m.node.port.postMessage({ port: way.port1 }, [way.port1]); codec.mouth(way.port2, can.speaks); }
   async function microphone() {
-    if (mouth) return; if (!can.speaks) throw Error('This browser cannot send a voice yet. You can still listen.');
+    if (mouth) return; if (!can.speaks) throw Error('This browser cannot send your voice. You can still listen.');
     let stream; try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } }); }
-    catch (e) { throw Error(e.name === 'NotAllowedError' ? 'The browser blocked the microphone. Allow it next to the page address, or choose “Listen only”.' : e.name === 'NotFoundError' ? 'No microphone was found. You can choose “Listen only”.' : 'The microphone could not be opened. Another program may be using it.'); }
+    catch (e) { throw Error(e.name === 'NotAllowedError' ? 'The browser blocked the microphone. Allow it next to the page address, or choose “Listen only.”' : e.name === 'NotFoundError' ? 'No microphone was found. You can choose “Listen only.”' : 'The microphone could not be opened. Another program may be using it.'); }
     if (closed) { stream.getTracks().forEach(t => t.stop()); return; }
     const from = ctx.createMediaStreamSource(stream), node = new AudioWorkletNode(ctx, 'voice-mouth', { numberOfOutputs: 0, channelCount: 1, channelCountMode: 'explicit' }), track = stream.getAudioTracks()[0], me = mouth = { stream, from, node, loud: 0, sends: false, was: false, k: 0 }; from.connect(node); track.enabled = false;
     listenTo(me); node.port.onmessage = ({ data: m }) => { me.loud = loudness(m.loud); me.sends = m.sends && wants; engine._on_lips?.(0, me.sends && m.bands ? loudness(Math.hypot(...m.bands)) : 0, ...(m.bands || [0, 0, 0])); if (!me.sends) engine._on_voice?.(0, 0); if (++me.k % 3 === 0 || me.sends !== me.was) me.was = me.sends, onMine(me.sends, me.loud); };

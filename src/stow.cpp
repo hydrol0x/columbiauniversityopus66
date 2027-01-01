@@ -37,6 +37,16 @@ Open::~Open() { if (did) for (auto& m : w.protos[k].lod) { std::vector<Vtx>().sw
 void back(World& w, size_t k) { if (!has(k)) return; for (size_t l = 0; l < 3; l++) { unpack(P[k][l], w.protos[k].lod[l]); P[k][l] = {}; } }
 void back(World& w) { parallelFor(int(P.size()), [&](int k) { back(w, size_t(k)); }); drop(); }
 void settled(World& w) { bool any = false; for (size_t k = 0; k < P.size() && !any; k++) any = has(k); if (any && !on) back(w); else if (!any && on) plants(w); }
+Card card; static const size_t IDS = 3 * PIECE;
+void Card::put(uint64_t from, const Vtx* p, size_t n) { nv += n; for (size_t a = 0; a < n; a += PIECE) { const size_t m = std::min(PIECE, n - a); std::vector<uint8_t> t(meshopt_encodeVertexBufferBound(m, sizeof(Vtx))); t.resize(meshopt_encodeVertexBufferLevel(t.data(), t.size(), p + a, m, sizeof(Vtx), 2, 1)); v.push_back({from + a, uint32_t(m), {t.begin(), t.end()}}); } }
+void Card::put(uint64_t from, const uint32_t* p, size_t n) { ni += n; for (size_t a = 0; a < n; a += IDS) { const size_t m = std::min(IDS, n - a); std::vector<uint8_t> t(meshopt_encodeIndexSequenceBound(m, size_t(1) << 31)); t.resize(meshopt_encodeIndexSequence(t.data(), t.size(), p + a, m)); i.push_back({from + a, uint32_t(m), {t.begin(), t.end()}}); } }
+template <class T, class F> static bool taken(std::vector<Card::Piece>& q, uint64_t from, size_t n, T* p, F decode) {
+    auto it = std::upper_bound(q.begin(), q.end(), from, [](uint64_t f, const Card::Piece& o) { return f < o.from + o.n; }); uint64_t at = from; std::vector<T> t;
+    for (; it != q.end() && at < from + n; ++it) { if (it->from > at || it->d.empty()) return false; t.resize(it->n); if (decode(t.data(), *it)) return false; const uint64_t to = std::min(from + n, it->from + it->n); std::copy(t.begin() + long(at - it->from), t.begin() + long(to - it->from), p + (at - from)); at = to; if (at == it->from + it->n) std::vector<uint8_t>().swap(it->d); }
+    return at == from + n;
+}
+bool Card::take(uint64_t from, size_t n, Vtx* p) { return taken(v, from, n, p, [](Vtx* t, const Piece& o) { return meshopt_decodeVertexBuffer(t, o.n, sizeof(Vtx), o.d.data(), o.d.size()); }); }
+bool Card::take(uint64_t from, size_t n, uint32_t* p) { return taken(i, from, n, p, [](uint32_t* t, const Piece& o) { return meshopt_decodeIndexSequence(t, o.n, 4, o.d.data(), o.d.size()); }); }
 void drop() { std::vector<std::array<Packed, 3>>().swap(P); }
 }
 namespace kept { static void fields(File& f, stow::Packed& p) { f(p.nv, p.ni, p.mats, p.end, p.d); } static void fields(File& f, std::array<stow::Packed, 3>& a) { for (auto& p : a) f(p); } }

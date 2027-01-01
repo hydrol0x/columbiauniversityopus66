@@ -6,8 +6,8 @@ import { partsOf, writeHead } from "../../web/ownhead/file.js";
 import { hairs as hair, jpeg, moves, range, sample, whole, words, zip } from "../../web/ownhead/test/sample.mjs";
 import { LITE_MOST, checkHead, checkLite } from "../src/head.js";
 import { Server, faceFile } from "./help.mjs";
-import { registerHooks } from "node:module";
-registerHooks({ load(url, context, next) { return next(url, url.endsWith(".json") ? { ...context, importAttributes: { type: "json" } } : context); } }); const { liteOf } = await import("../src/check.js");
+import "./stand/cloud.mjs";      // lets Node read what the bundler takes: a .json without being told, and the list of rude words where its package is not installed
+const { liteOf } = await import("../src/check.js");
 
 const N = 3485, b64 = b => Buffer.from(b).toString("base64"), name = b => createHash("sha1").update(b).digest("hex").slice(0, 16);
 const parts = seed => sample({ side: 512, seed }), good = Buffer.from(await writeHead(parts(1), { body: 2 })), second = Buffer.from(await writeHead(parts(2), { body: 2 })), of = partsOf(good).parts;

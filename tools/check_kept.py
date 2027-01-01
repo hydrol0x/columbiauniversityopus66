@@ -26,6 +26,7 @@ FINE = {
     '(anonymous namespace)::sheets()::done': 'read from its file at the first call', '(anonymous namespace)::sheets()::C': 'the same',
     'founts()::done': 'the same: the typefaces are read from their file at the first letter set, in every start', 'founts()::F': 'the same',
     '(anonymous namespace)::readPics()::done': 'the same', '(anonymous namespace)::gPic': 'the same', '(anonymous namespace)::state': 'the same (skyline.cpp)', '(anonymous namespace)::file': 'the same (skyline.cpp)', 'Skyline::tone(int, vec3&)::read': 'the same',
+    '(anonymous namespace)::folded': 'the same (skyline.cpp): filled with `state`', 'Renderer::printLetters(bool)::px4': 'the picture of the letters, read from its file when drawing begins and given back row by row', 'Renderer::stepRooms(bool, float, float)::v': 'filled anew before every use',
 }
 def fine(n): return n in FINE or n.startswith(('guard variable', 'parallelFor(', 'load::', 'kept::', '(anonymous namespace)::sign('))
 def out(*a): return subprocess.run(a, capture_output=True, text=True, errors='replace').stdout

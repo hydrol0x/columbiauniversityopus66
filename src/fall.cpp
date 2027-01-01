@@ -5,7 +5,7 @@
 struct Feel { float rain, snow, wind, gust, blow, wet, depth, bolt; };      // mm/h, mm/h, m/s, share of the gusts, degrees from +X towards +Y; what the ground tends to: wetness, metres of snow; seconds between two flashes, 0: none
 static const Feel kFeel[W_COUNT] = {
     /* clear    */ {0, 0, 2.4f, .35f, -55, 0, 0, 0}, /* veil */ {0, 0, 2.0f, .30f, 20, 0, 0, 0}, /* fair */ {0, 0, 3.2f, .40f, -40, 0, 0, 0}, /* broken */ {0, 0, 4.0f, .45f, -30, 0, 0, 0}, /* overcast */ {0, 0, 2.0f, .30f, 10, 0, 0, 0}, /* wet */ {0, 0, 2.2f, .35f, -20, 1, 0, 0},
-    /* mist     */ {.4f, 0, 1.6f, .25f, 200, .62f, 0, 0}, /* fog */ {0, 0, .8f, .20f, 200, .30f, 0, 0}, /* rain */ {2.5f, 0, 3.0f, .35f, 205, 1, 0, 0}, /* pour */ {20, 0, 5.5f, .45f, 215, 1, 0, 0}, /* storm */ {35, 0, 8.5f, .60f, -25, 1, 0, 11},
+    /* mist     */ {.4f, 0, 1.6f, .25f, 200, 1 /* an hour of it wets everything; at .62 the paving lay in the patches of ground that dries, like sheets of ice */, 0, 0}, /* fog */ {0, 0, .8f, .20f, 200, .30f, 0, 0}, /* rain */ {2.5f, 0, 3.0f, .35f, 205, 1, 0, 0}, /* pour */ {20, 0, 5.5f, .45f, 215, 1, 0, 0}, /* storm */ {35, 0, 8.5f, .60f, -25, 1, 0, 11},
     /* flurry   */ {0, .8f, 2.2f, .35f, -60, 0, .025f, 0}, /* snow */ {0, 4, 4.2f, .45f, 225, 0, .11f, 0}, /* white */ {0, 0, 2.6f, .35f, -50, 0, .12f, 0},
 };
 static WeatherNow N; static Moment M; static float gAsk = -1, gClock = 0, gBlown = 0, gLeft = 90, gBolt = 4; static float gFresh = 0 /* like N.snow, but falls off within a minute: how lately it snowed, for the shovels come after the snow */; static bool gRun = false, gFlashes = true, gTwice = false; static std::mt19937 rng{std::random_device{}()};

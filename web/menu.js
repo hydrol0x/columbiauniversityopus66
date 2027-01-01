@@ -57,7 +57,7 @@ export async function createMenu(net, { onEnter, onSave, onCancel }) {
   }
   const take = e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; form.elements.who.value = 'own'; $('consent').checked = false; make(f, own.base || null); };
   $('file').addEventListener('change', take); $('camera').addEventListener('change', take); $('pick').onclick = () => $('file').click(); $('shoot').onclick = () => $('camera').click();
-  $('tiles').addEventListener('change', () => { if (who() !== 'own') own.last = who(); err('whoerr', ''); studio(); });
+  $('tiles').addEventListener('change', () => { if (who() !== 'own') own.last = who(); err('whoerr', ''); studio(); if (who() === 'own' && $('ask').checkVisibility?.()) $('pick').scrollIntoView({ block: 'nearest' }); });
   $('tiles').addEventListener('click', e => { if (e.target.value === 'own' && e.detail && !own.look && !own.busy) $('file').click(); });      // by hand only: the arrow keys pass over this choice too
   $('bodies').addEventListener('change', e => { if (own.file) makeOld(own.file, e.target.value); });
   addEventListener('dragover', e => { if (!$('door').hidden) e.preventDefault(); }); addEventListener('drop', e => { if ($('door').hidden) return; e.preventDefault(); const f = [...e.dataTransfer.files].find(f => f.type.startsWith('image/')); if (f && !form.hidden) take({ target: { files: [f] } }); });
@@ -67,7 +67,7 @@ export async function createMenu(net, { onEnter, onSave, onCancel }) {
   school.addEventListener('change', () => { school.classList.toggle('none', !school.value); if (school.value) err('schoolerr', '', school); }); name.addEventListener('input', () => { if ($('nameerr').textContent && clean(name.value)) err('nameerr', '', name); }); $('consent').addEventListener('change', () => err('whoerr', ''));
   function check() {
     const n = clean(name.value); let first = null; const bad = (id, words, field) => { err(id, words, field); if (words) first ||= field; };
-    bad('nameerr', !n ? 'Please enter your name.' : [...n].length < 2 || [...n].length > 24 ? 'A name has 2 to 24 characters.' : '', name); bad('schoolerr', school.value ? '' : 'Please choose your school. Guests choose “Visiting”.', school);
+    bad('nameerr', !n ? 'Please enter your name.' : [...n].length < 2 || [...n].length > 24 ? 'A name has 2 to 24 characters.' : '', name); bad('schoolerr', school.value ? '' : 'Please choose your school. Guests choose “Visiting.”', school);
     const w = who(); let words = '', at = form.elements.who[0]; if (!w) words = 'Please choose a character.'; else if (w === 'own' && !own.look) words = 'Choose a photo first, or pick one of the three characters.', at = $('pick'); else if (w === 'own' && own.file && !$('consent').checked) words = 'Please confirm this for your photo, or pick one of the three characters.', at = $('consent');
     err('whoerr', words); if (words) first ||= at; first?.focus(); first?.scrollIntoView({ block: 'nearest' }); return first ? null : { name: n, school: school.value };
   }

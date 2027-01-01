@@ -155,5 +155,5 @@ test("sixty players moving ten times a second; a full campus; too many joins", a
     await pause(5100); const w = await ask("GET", "/api/world"); assert.equal(w.json.online, 70); assert.ok(w.json.all >= 71); assert.ok(w.text.length < 60, "only two numbers for the door");
     const list = await ask("GET", "/api/people", { token: ADMIN }); assert.equal(list.json.people.length, w.json.all, "counted right"); assert.equal((await ask("GET", "/api/people")).status, 403); assert.match(w.headers.get("cache-control"), /max-age=5/); assert.ok(!/token|hash/.test(list.text));
     await Promise.all([...sockets, ...extra, back].map(s => s.close())); assert.equal((await ask("GET", "/api/world")).json.online, 70, "from the cache for some seconds");
-    let last; for (let i = 0; i < 160 && last?.status !== 429; i++) last = await ask("POST", "/api/join", { body: { name: "Many", school: "gs", look: {} } }); assert.equal(last.status, 429); assert.ok(+last.headers.get("retry-after") >= 1); assert.ok(last.json.error);
+    let last; for (let i = 0; i < 460 && last?.status !== 429; i++) last = await ask("POST", "/api/join", { body: { name: "Many", school: "gs", look: {} } }); assert.equal(last.status, 429); assert.ok(+last.headers.get("retry-after") >= 1); assert.ok(last.json.error);
 });

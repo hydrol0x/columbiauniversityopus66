@@ -5,6 +5,7 @@
 #include <GLFW/glfw3.h>
 #include <cctype>
 #include <cmath>
+#include <cstring>
 #include <map>
 namespace keymap {
 namespace {
@@ -27,6 +28,10 @@ std::string name(int k) { return printed(at(k)); }
 std::string shown(const std::string& w) { if (const int k = single(w)) return name(k); if (w == "Shift P") return "Shift " + name(GLFW_KEY_P); return line(w); }
 std::string line(const std::string& t) {
     std::string o; for (size_t a = 0; a < t.size();) { size_t b = a; while (b < t.size() && std::isalnum(static_cast<unsigned char>(t[b]))) b++; if (b == a) { o += t[a++]; continue; } const std::string w = t.substr(a, b - a); const int k = single(w); o += k && !(w == "I" && b < t.size() && t[b] == ' ' && a) ? name(k) : w; a = b; } return o;
+}
+std::string hint(const std::string& t) {
+    const size_t bar = t.find('|'); if (bar == std::string::npos || !padUsed()) return line(t.substr(0, bar)); std::string o = t.substr(bar + 1);
+    for (auto& q : {std::pair<const char*, PadButton>{"{A}", PAD_A}, {"{B}", PAD_B}, {"{X}", PAD_X}, {"{Y}", PAD_Y}, {"{RT}", PAD_RT}}) for (size_t at; (at = o.find(q.first)) != std::string::npos;) o.replace(at, strlen(q.first), padName(q.second)); return o;
 }
 bool give(int k, int want) {
     if (!can(k) || !(can(want) || spare(want))) return false; const int old = at(k); if (old == want) return true; int other = want; for (auto& q : to) if (q.second == want) other = q.first;      // who has it now: by itself, if nobody was given it

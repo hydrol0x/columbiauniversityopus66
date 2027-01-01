@@ -26,12 +26,12 @@ export function createNet() {
     const head = {}; if (net.token) head.Authorization = 'Bearer ' + net.token; if (body) head['Content-Type'] = 'application/json';
     const stop = new AbortController(), t = setTimeout(() => stop.abort(), wait); let r, j = null;
     try { r = await fetch(SERVER + 'api/' + path, { method, headers: withKey(head), body: body && JSON.stringify(body), signal: stop.signal, cache: 'no-store', priority: 'high' }); try { j = await r.json(); } catch { /* no words came with it */ } }
-    catch { throw new Refusal('The server cannot be reached.', 0); } finally { clearTimeout(t); }
+    catch { throw new Refusal('The server cannot be reached. Please check your connection and try again.', 0); } finally { clearTimeout(t); }
     // a refusal without words is not from our server: a host without it behind the page, or Cloudflare when the free allowance of the day is used up. Then one goes on alone, as when nothing answers
     // many heads are coming in at this moment: a few seconds, not all of them the same, and it goes through
     if ((r.status === 429 || r.status === 503) && j?.error && body?.face && again && +r.headers.get('Retry-After') === 5) { await new Promise(go => setTimeout(go, 3000 + Math.random() * 5000)); return api(method, path, body, wait, again - 1); }
-    if (!r.ok) throw new Refusal(j?.error || 'The server cannot be reached.', r.status >= 500 || !j?.error ? 0 : r.status);
-    if (!j && r.status !== 204) throw new Refusal('The server cannot be reached.', 0);
+    if (!r.ok) throw Object.assign(new Refusal(j?.error || 'The server cannot be reached. Please check your connection and try again.', r.status >= 500 || !j?.error ? 0 : r.status), j?.error ? { told: j.error /* these are the server's own words: it is there, but not for this at the moment */, after: +r.headers.get('Retry-After') || 0 } : {});
+    if (!j && r.status !== 204) throw new Refusal('The server cannot be reached. Please check your connection and try again.', 0);
     return j;
   }
   const mine = p => { net.me = p; store.set('me', JSON.stringify({ id: p.id, name: p.name, school: p.school, look: p.look })); tell('me', p); return p; };
@@ -44,7 +44,7 @@ export function createNet() {
   net.claim = code => api('POST', 'pair/claim', { code }).then(keep);
   net.forget = () => { net.leave(); net.token = null; net.me = null; people.clear(); store.set('token', null); store.set('me', null); store.set('picture', null); };
   net.erase = () => api('DELETE', 'me').catch(e => { if (e.status !== 401) throw e; /* it is gone already */ }).then(() => net.forget());
-  net.face = async (p, lite) => { let r; try { r = await fetch(`${SERVER}api/${lite ? 'lite' : 'face'}/${p.id}/${p.look[lite ? 'lite' : 'face']}`, { headers: withKey() }); if (r.ok) return new Uint8Array(await r.arrayBuffer()); } catch { throw new Refusal('The server cannot be reached.', 0); } throw new Refusal('That face is not there.', r.status); };
+  net.face = async (p, lite) => { let r; try { r = await fetch(`${SERVER}api/${lite ? 'lite' : 'face'}/${p.id}/${p.look[lite ? 'lite' : 'face']}`, { headers: withKey() }); if (r.ok) return new Uint8Array(await r.arrayBuffer()); } catch { throw new Refusal('The server cannot be reached. Please check your connection and try again.', 0); } throw new Refusal('That face is not there.', r.status); };
 
   // ---- the clock of the server: the answer that travelled the shortest is the most exact. An answer is wrong by half of its way at most: one that contradicts what we believed by more shows that our own clock has jumped
   let offset = 0, best = 1e9; const local = () => (performance.timeOrigin + performance.now()) / 1000, ahead = () => Date.now() / 1000 - local(); let was = ahead();
@@ -102,7 +102,7 @@ export function createNet() {
   };
 
   // ---- the WebSocket
-  let full = ''; Object.defineProperty(net, 'full', { get: () => full });      // the server's words while there is no room
+  let fulls = 0, full = ''; Object.defineProperty(net, 'full', { get: () => full });      // the server's words while there is no room
   net.lost = false;      // since one asked to come in the line has been there, or a try has failed: only then is it true that the others cannot be reached
   let ws = null, want = false, tries = 0, again = 0, heardAt = 0, asked = 0, others = 0, byHand = true; const seat = Math.random().toString(36).slice(2, 12);      // seat: this window; byHand: the player has just asked to come in, it is not the page that connects again
   net.on('people', () => { others = 0; for (const p of people.values()) if (p.online) others++; });
@@ -110,7 +110,7 @@ export function createNet() {
   const learn = p => { if (p.id === net.me?.id) return mine({ ...net.me, ...p }); const old = people.get(p.id); if (old && old.look?.face !== p.look?.face) bare(p.id); people.set(p.id, p); put(p); };
   const on = {
     hi(m) {
-      clock(m.now, local() - asked); byHand = false; net.lost = true; mine(m.you); tries = 0; full = ''; const now = new Set(m.people.map(p => p.id)); for (const id of [...people.keys()]) if (!now.has(id)) gone(id);
+      clock(m.now, local() - asked); byHand = false; net.lost = true; mine(m.you); tries = fulls = 0; full = ''; const now = new Set(m.people.map(p => p.id)); for (const id of [...people.keys()]) if (!now.has(id)) gone(id);
       for (const p of m.people) if (p.id !== m.you.id) learn(p); people.delete(m.you.id); sent = null; net.use = m.use === 1; net.out = net.use && m.out === 1; net.talks = m.chat === 1; net.hears = m.voice === 1; early = []; setState('on'); if (engine) move(true); server(); tell('people'); ping(); setTimeout(ping, 1500);
     },
     in(m) { learn(m.p); if (sent && sent[0] & 20) sent = null; /* whoever comes in is told where I am and not that I sit or crouch: said once more */ tell('people'); }, out(m) { learn(m.p); tell('people'); },
@@ -121,7 +121,7 @@ export function createNet() {
     mark(m) { if (/^[0-9a-f]{32}$/.test(m.mark)) store.set('mark', m.mark); },      // somebody was silenced: the next character from this browser is too, until the time is over (server/src/chat.js)
     pong(m) { clock(m.now, Math.max(.001, local() - m.c)); },
     bye(m) { if (m.why === 'elsewhere' || m.why === 'deleted') { want = false; setState(m.why === 'deleted' ? 'refused' : m.why); } },      // for any other reason the page connects again by itself
-    no(m) { if (m.why === 'full') { full = m.error || 'The campus is full at the moment.'; tries = 5; } else { want = false; setState('refused'); } },
+    no(m) { if (m.why === 'full') { full = m.error || 'The campus is full right now.'; fulls++; } else { want = false; setState('refused'); } },
   };
   function moved(d) {      // where the others are now
     const n = d.getUint16(2, true), t = d.getFloat64(4, true);
@@ -142,9 +142,10 @@ export function createNet() {
     s.onmessage = e => { if (s !== ws) return; heardAt = performance.now(); if (typeof e.data === 'string') { answered(); let m; try { m = JSON.parse(e.data); } catch { return; } on[m.t]?.(m); } else { const d = new DataView(e.data); const kind = d.byteLength ? d.getUint8(0) : 0; if (d.byteLength >= 12 && kind === 2) moved(d); else if ((kind >= 3 && kind <= 5) && (kind < 5 || engine)) used(new Uint8Array(e.data)); else if (kind === 7) net.heard?.(new Uint8Array(e.data)); } };
     s.onclose = () => { answered(); if (s !== ws) return; ws = null; if (want) { const first = !net.lost; net.lost = true; if (first) tell('state', net.state); setState('trying'); later(); } };
   }
-  const later = () => { clearTimeout(again); again = setTimeout(open, Math.min(30000, 700 * 2 ** tries++) * (.7 + Math.random() * .6)); };      // not everybody at the same moment after the server was away
-  const soon = () => { if (want && !ws) { tries = 0; open(); } };
-  net.enter = () => { want = byHand = true; net.lost = false; tries = 0; soon(); };
+  // Not everybody at the same moment after the server was away. Where there is no place the page asks after 20 s, 40 s and so on, at most every two minutes: hundreds may be waiting, and each of them asks
+  let next = 0; const later = () => { clearTimeout(again); const ms = (full ? Math.min(120000, 20000 * fulls) : Math.min(30000, 700 * 2 ** tries++)) * (.7 + Math.random() * .6); next = performance.now() + ms; again = setTimeout(open, ms); };
+  const soon = () => { if (want && !ws && !(full && performance.now() < next)) { tries = 0; open(); } };
+  net.enter = () => { want = byHand = true; net.lost = false; tries = fulls = 0; full = ''; soon(); };
   net.leave = () => { want = false; clearTimeout(again); if (engine) move(true); const s = ws; ws = null; s?.close(1000); setState('off'); };
   addEventListener('online', soon); addEventListener('pagehide', () => { if (engine) move(true); ws?.close(1000); }); addEventListener('pageshow', e => { if (e.persisted) soon(); }); document.addEventListener('visibilitychange', () => { if (!document.hidden) { awake(); soon(); poke(); } });
   const ping = () => { if (ws?.readyState === 1) ws.send(JSON.stringify({ t: 'ping', c: local() })); };

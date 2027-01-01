@@ -133,7 +133,7 @@ void lobbyParts(Kit& k) {
     // floors and the steps, which turn round at both ends and die against the wall
     k.floor(rect(X0, YS, X1, AY0), AF, FSTONE); k.floor(rect(X0, AY0, X1, YB), UF, FSTONE); for (int e = 0; e < STEPS; e++) { const float i = e * TR, x0 = X0 + SX + i, x1 = X1 - SX - i, y0 = SY + i, z = AF + e * SR; k.slab({x0, y0, z}, {x1, AY0 + .01f, z + SR}, STEPST, 16); k.soft(true); k.slab({x0 - .014f, y0 - .014f, z + SR - .034f}, {x1 + .014f, AY0, z + SR + .0006f}, STEPST, 32); k.soft(false); }
     for (float x : {82.75f, 86.01f, 89.30f}) rail(k, x);
-    for (float x : DX) { bowl(k, {x, WY, CZ}, .92f, 8200); bowl(k, {x, (AY1 + YB) / 2, CZ}, .92f, 6800); }
+    for (float x : DX) { bowl(k, {x, WY, CZ}, .92f, 4500); bowl(k, {x, (AY1 + YB) / 2, CZ}, .92f, 3800); }
     // what stands about: mats at the doors, a case with the history of the Core, a board, bins, signs
     for (float x : DX) { k.soft(true); k.slab({x - 1.0f, YS + .16f, AF}, {x + 1.0f, YS + 1.36f, AF + .011f}, look::CARPET.tint({50, 52, 56})); k.soft(false); } k.exitSign({XM, YS + .06f, AF + DH + .13f}, PI);
     for (float s : {-1.f, 1.f}) { const float x = XM + s * 6.25f; k.frame({x, AY1 + .20f, UF}, PI); (void)x; k.frame({0, 0, 0}); }

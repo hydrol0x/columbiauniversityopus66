@@ -23,7 +23,7 @@ void build(gear::Kit& k) {      // 80 by 20.5 cm, seven plies of maple, both end
         for (float y : {1.f, -1.f}) { const vec3 m = x + vec3{0, y * .086f, 0}, o{0, y, 0}; k.skin = steel; k.rod(x + vec3{0, y * .064f, 0}, x + vec3{0, y * .108f, 0}, .0040f, .0040f, 10); k.lathe(x + vec3{0, y * .1025f, 0}, o, {{.0063f, 0}, {.0063f, .0048f}, {.0042f, .0055f}}, 6); k.part = ++w; k.skin = urethane; k.lathe(m, o, {{.0110f, -.0150f}, {.0205f, -.0160f}, {.0248f, -.0130f}, {.0270f, -.0085f}, {.0270f, .0085f}, {.0248f, .0130f}, {.0205f, .0160f}, {.0110f, .0150f}}, 40); k.skin = black; k.lathe(m, o, {{.0110f, .0146f}, {.0052f, .0140f}}, 24); k.lathe(m, o * -1.f, {{.0110f, .0146f}, {.0052f, .0140f}}, 24); k.skin = steel; k.lathe(m, o, {{.0060f, .0141f}, {.0060f, .0149f}, {.0041f, .0149f}}, 20); k.skin = dark; for (int q = 0; q < 3; q++) { const float t = q * 2 * PI / 3; k.box(m + vec3{std::cos(t) * .0160f, y * .0156f, std::sin(t) * .0160f}, {.0032f, .0004f, .0014f}); } k.part = 0; }
     }
 }
-bool floorBelow(const Player& me, vec3 p, float up, float down, float& z, int* mat = nullptr) { Bvh::Hit h; if (!me.col.trace({p.x, p.y, p.z + up}, {0, 0, -1}, up + down, h) || std::fabs(h.n.z) < .6f) return false; z = p.z + up - h.t; if (mat && h.id < M_COUNT) *mat = int(h.id); return true; }
+bool floorBelow(const Player& me, vec3 p, float up, float down, float& z, int* mat = nullptr) { float from = p.z + up; const float to = p.z - down; for (int k = 0; k < 4 && from > to; k++) { Bvh::Hit h; if (!me.col.trace({p.x, p.y, from}, {0, 0, -1}, from - to, h)) return false; if (std::fabs(h.n.z) < .6f) { from -= h.t + .002f; continue; } /* the slope of something that lies there: the floor is under it */ z = from - h.t; if (mat && h.id < M_COUNT) *mat = int(h.id); return true; } return false; }
 float holds(int m) {      // what the ground takes away, as a share of the weight
     return m == M_LAWN || m == M_SOIL ? .22f : m == M_BRICK_RED || m == M_BRICK_PALE ? .022f : .011f;
 }
@@ -50,7 +50,9 @@ void tick(const Player& me, const Keys& k) {
     }
     b.held = k.jump && b.ground;
     vec3 d{b.vel.x * H, b.vel.y * H, 0}; const float want = length(d); if (want > 1e-6f) { const vec3 q = me.slide(b.p + vec3{0, 0, .05f}, d), go{q.x - b.p.x, q.y - b.p.y, 0}; const float got = dot(go, d) / want; if (got < want * .75f && want > .25f * H) { if (std::fabs(b.v) > .8f && hitWait < 0) { clack(std::min(1.f, std::fabs(b.v) * .25f), .7f); hitWait = .3f; bump = std::fabs(b.v) * .5f; } b.v *= got < want * .3f ? -.15f : .92f; if (!b.ground) b.vel = b.vel * .9f + vec3{0, 0, b.vz * .1f}; b.push = -1; } b.p.x = q.x; b.p.y = q.y; }
-    b.p.z += b.ground ? 0 : b.vz * H; for (int i = 0; i < 4; i++) b.roll[i] = std::fmod(b.roll[i] + (b.ground ? b.v : b.v * .8f) * H / WHEEL, 2 * PI); rattle *= std::exp(-H / .12f);
+    b.p.z += b.ground ? 0 : b.vz * H; float z; static vec3 firm{0, 0, -1e9f}; static float aim = 0; if (b.ground) firm = b.p, aim = b.yaw; else if (!floorBelow(me, b.p, .12f, 60, z) && length(b.p - firm) < 3) {      // under the lowest tread of a stair there is no floor, and the nose of the board fits below it: for the board that is a wall
+        b.p = firm - along(aim) * .04f; b.yaw = aim; b.ground = true; b.v = -.15f * std::fabs(b.v); b.vz = 0; b.vel = along(b.yaw) * b.v; b.push = -1; b.flip = b.flipV = 0; if (hitWait < 0) { clack(.6f, .7f); hitWait = .3f; } }
+    for (int i = 0; i < 4; i++) b.roll[i] = std::fmod(b.roll[i] + (b.ground ? b.v : b.v * .8f) * H / WHEEL, 2 * PI); rattle *= std::exp(-H / .12f);
 }
 Turn turned(const State& s) { return gear::facing(s.yaw, s.pitch + s.tail, -s.bank) * gear::about({1, 0, 0}, s.flip); }
 vec3 mid(const State& s, const Turn& t) { return s.p + (s.tail > .02f ? along(s.yaw) * (-AXLE * (1 - std::cos(s.tail))) + vec3{0, 0, AXLE * std::sin(s.tail)} : vec3{}) + (s.flip > 0 ? vec3{0, 0, .05f} - t.z * .05f : vec3{}); }
@@ -66,7 +68,7 @@ void pose(const Player& me, Rider& r) {      // left foot in front: the chest lo
 }
 }
 int model() { if (model_ < 0) model_ = gear::model(build); return model_; } bool on() { return isOn; } float speed() { return b.v; }
-void begin() { static bool once = false; if (once) return; once = true; model(); ring::row(things::wheel(), {"Skateboard", "W  Push      Space  Jump      E  Get off", [](ring::Pen& p) { things::draw(p, things::BOARD); }, {}, nullptr}); }
+void begin() { static bool once = false; if (once) return; once = true; model(); ring::row(things::wheel(), {"Skateboard", "W  Push      Space  Jump      E  Get off|Left stick  Push, steer      {A}  Jump      {X}  Get off", [](ring::Pen& p) { things::draw(p, things::BOARD); }, {}, nullptr}); }
 void start(Player& me, float yaw) { b = State(); b.p = me.s.feet; b.yaw = yaw; b.v = std::min(3.f, dot(me.s.vel, along(yaw))); if (b.v < 0) b.v = 0; was = b; isOn = true; lag = bump = 0; clack(.6f, 1.1f); }
 void end() { isOn = false; soundLoop("rolling", 0, 1, 0); }
 float step(Player& me, const Keys& k, float yaw, float pitch, float dt) {

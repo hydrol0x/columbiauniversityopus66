@@ -10,5 +10,7 @@ int guess(const Machine& m);                       // the first choice; what is 
 void start(Renderer& r, int& textures);            // before the first program is made: the grade of last time, or a guess
 void rows(Renderer& r);                            // the choice in the menu, before the rows that it sets
 void set(Renderer& r, int grade); int now();
+struct Slow { double time = 0, wait = 8; int pictures = 0, bad = 0; bool next(double interval, bool plain); };      // the decision alone, so that it can be tested
+bool watch(Renderer& r, double interval, bool plain);      // once a picture: a first guess that was too high comes down by itself; true: just now
 std::string said();                                // "Medium was chosen for: Apple M1, 8 GB"
 }

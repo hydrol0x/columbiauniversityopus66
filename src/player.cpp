@@ -73,12 +73,18 @@ bool Player::step(vec3 d) {
         if (k && k % 2 == 0) { side = -side; sinceTurn = 0; } p.x = q.x; p.y = q.y; return true; }
     return false;
 }
+// Can one really walk off from here? By the same short steps as a walker who starts from rest, first back from where he pushes: beside a trunk and the rail round it a stride of ten centimetres found a way out (openAt), and none of the steps did
+bool Player::leaves() {
+    const Pose was = now; const float turn = sinceTurn, to = side, high = from; bool yes = false;
+    for (int k = 0; k < 8 && !yes; k++) { now = was; sinceTurn = turn; from = was.p.z; const float a = tilt + PI + ((k + 1) / 2) * (k & 1 ? PI / 4 : -PI / 4); const vec3 d{std::cos(a), std::sin(a), 0}; float v1 = 0; for (int i = 0; i < 90 && !yes; i++) { v1 = std::min(1.4f, v1 + 8 * H); sinceTurn += H; if (!step(d * (v1 * H))) { v1 = 0; continue; } const float g = floorAt(now.p, .55f, 2); if (g > -1e8f && g > now.p.z - DOWN) now.p.z = from = g; yes = length(vec2{now.p.x - was.p.x, now.p.y - was.p.y}) > .35f; } }
+    now = was; sinceTurn = turn; side = to; from = high; return yes;
+}
 // wedged between things that stop every step (a hedge and a trunk): after a second of trying without getting anywhere, back to the last free place
 void Player::unwedge(float gone, bool trying) {
     vec3& p = now.p; const float far = length(p - good); if (!trying || !ground || length(p - mark) > .25f) { mark = p; tried = 0; } else tried += H; if (any && far > 6) any = false;
     if ((!any || far > 1.2f) && ground && gone > .06f * H && openAt(p)) { good = p; any = true; }
-    if (tried <= 1) return; tried = 0; if (openAt(p) || inside::shutBy(p, {std::cos(tilt), std::sin(tilt), 0}) /* he pushes against a door that waits for his hand */) return; vec3 to = any ? good : p;
-    for (int k = 0; !any && k < 96; k++) { const float r = .5f * (1 + k / 12), t = k * PI / 6; vec3 q{p.x + r * std::cos(t), p.y + r * std::sin(t), p.z}; const float g = floorAt(q, .55f, 2); if (g > p.z - 1 && g < p.z + UP) { q.z = g; if (openAt(q)) { to = q; break; } } }
+    if (tried <= 1) return; tried = 0; if ((openAt(p) && leaves()) || inside::shutBy(p, {std::cos(tilt), std::sin(tilt), 0}) /* he pushes against a door that waits for his hand */) return; vec3 to = any ? good : p; const vec3 stuck = p; const auto reach = [&](vec3 q) { for (float h : {.6f, .9f, 1.3f}) { const vec3 a = p + vec3{0, 0, h}, d = q + vec3{0, 0, h} - a; const float L = length(d); Bvh::Hit t; if (L > 1e-3f && (col.trace(a, d * (1 / L), L, t) || col.trace(a + d, d * (-1 / L), L, t))) return false; } return inside::within(q + vec3{0, 0, 1}) == inside::within(p + vec3{0, 0, 1}) && shellAt(q) == shellAt(p); }; /* never to the far side of a fence, a hedge or a wall, nor into a house */ const auto fine = [&](vec3 q) { p = q; const bool yes = openAt(q) && leaves(); p = stuck; return yes; }; if (any && !fine(good)) any = false; /* and a way out is looked for round about; where there is none that place is still better than this */
+    for (int k = 0; !any && k < 96; k++) { const float r = .5f * (1 + k / 12), t = k * PI / 6; vec3 q{p.x + r * std::cos(t), p.y + r * std::sin(t), p.z}; const float g = floorAt(q, .55f, 2); if (g > p.z - 1 && g < p.z + UP) { q.z = g; if (reach(q) && fine(q)) { to = q; break; } } }
     p = to; v = {0, 0, 0}; now.lift = liftV = 0; last = now;
 }
 // The ground over a pace before and behind: its mean is what the eye follows, so that a flight of steps feels like a ramp, and its fall is what makes one slower.

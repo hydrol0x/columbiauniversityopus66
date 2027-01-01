@@ -43,6 +43,33 @@ Each stands behind a switch that is off, or in a branch of its own.
 - **Y8** Teeth at the edge of the shade on cars: the wide shade of the rooms used outdoors cures them for .6 to .8 ms at 3840 x 2160 (branch `car-light`, `48e9bc674`, local; `sunShadow` returns `sunSoft` always, least width `mix(c == 0 ? 1.7 : .9, 1.9,`). To be measured on a Mac first.
 - **Y9** Tones of paving and steps are about half of what brick and granite have in life (Low Plaza's brick .078 .030 .026, granite steps .17 .11 .08), so the ground throws back too little light. First compare sun and shade on one material in films of a clear day; the paving of 2026 (`f0e5e272d`) came after these numbers.
 
+## N. Left over from the night before the launch (1 January 2027)
+
+Free to take. Coordinates in the metres of the world.
+
+| | What | Where |
+|---|---|---|
+| N1 | Philosophy: the elevator stands behind a pilaster and the rail still crosses its door (commit 558432056 says it is mended: it is not) | inside, (109.5, -44.6) |
+| N2 | Uris library: the ceiling is darker than in the photographs | inside |
+| N3 | Avery and Mathematics: rooms not looked at from close by | inside |
+| N4 | Hamilton's hall: still brighter than meant, and not seen through the open door | inside |
+| N5 | Posters changed in the source ("Fall", "7:30 pm") show with the next bake of Lerner, Lewisohn, Broadway Residence and Dodge's gymnasium | inside |
+| N6 | The elm with striped bark and a seam | (47.2, -19) |
+| N7 | Three Way Piece: its surface is too even | on the Law School terrace |
+| N8 | Carman's brown brick is darker than in the films | Carman Hall |
+| N9 | Dividers that end open | (-118.6, -113) and (-118.6, -96.9) |
+| N10 | Pictures of 20 to 29 ms now and then while one walks or jumps, 27 ms when the season changes; cause not proved | campus |
+| N11 | Revson Plaza, the bridge, East Campus and Wien from the ground: no pictures this night | around (150, -25) |
+| N12 | "Thin high clouds" draws thick white banks | sky, preset of the menu |
+| N13 | Snow: the edges of the kerbs stay dark (part of S20) | College Walk, from (-60, -104.7) looking east |
+| N14 | Three street lamps still stand in tree pits, no free place near | (-144.6, -634.1), (-326.1, -437.7), (-342.9, -126.9); list: [flags/LAMPS.md](flags/LAMPS.md) |
+| N15 | Three parking posts stand close together on the median | 113th Street |
+| N16 | 15 lamp entries of `assets/world/moves.txt` no longer match, for the lamps have moved; they were small pushes | `assets/world/moves.txt` |
+| N17 | Not looked at this night: 115th and 119th Street, Barnard's west side, both parks | |
+| N18 | Tote bag on a broad figure: its straps sink into the shirt and two tips stick out (`person ... summer6:322`, `face walker:322`) | `personTote` |
+| N19 | Round glasses: the temples stand off the ears (`face walker:100`) | people |
+| N20 | Milstein, foot of the east front: two slits through which the sky shows, 0.3 x 1.3 m at (-199.4, 60.6, 39.2) and 0.6 x 0.8 m at (-200.4, 52.4, 38.6), below the floor. Cameras: `-198.30 53.38 1.66 99 -27 60`, `-197.67 52.77 1.66 -173 -56 60` (1 January). |
+
 ## W. Seen on every walk
 
 - **W1** Heights round Low Library: steps and plaza 0.15 to 0.46 m too high (no. 51). Table below; needs a new cook and a new bake.
@@ -90,9 +117,10 @@ Each stands behind a switch that is off, or in a branch of its own.
 - **S34** Ivy far too dark, nearly black, on a grey day: single tufts on the grass of Morningside Park (`parks2_ivy overcast 449.5 -218.6 1.5 -90 -45 60`), the tubs by Lerner and in the chapel court (`pl_flag67 overcast 5.077 155.257 48.771 1655.757 -32.841 31.253`). In that second view the pale paving beside it also burns out to plain white.
 - **S35** No shade where a trunk meets the lawn in the parks, so it looks set down on the grass: `parks2_rim overcast 394.6 -436.3 1.66 60 -35 60`.
 - **S32** Subway: false stripes on the mesh of the tall turnstile at the left, from (-134.35, -71.9, 38.35).
-- **S33** Walk along the northern drive of the cathedral close: one step down of 46 cm on the way from (144, -482.6) to (200.8, -486.6), heading 356. A slit of 0.5 by 0.1 m at (-136.7, 392.6), seen from `-149.15 392.20 1.66 2 -8 60`.
+- **S33** Walk along the northern drive of the cathedral close, one step down of 46 cm from (144, -482.6), heading 356: probably a false alarm (1 January, from the data, not walked). The walk starts in the pit of the pin oak at (143.26, -482.45), so very likely on its guard, and the ground itself is smooth all the way to (200.8, -486.6). Left: a slit of 0.5 by 0.1 m at (-136.7, 392.6), seen from `-149.15 392.20 1.66 2 -8 60`.
 - **S30** Life: people on lawns, with books and laptops outdoors (no. 36; steps and benches are done); voices of hawk and gulls, a hawk that sits or eats, barking, dogs that meet, more breeds, a dog run (no. 37); small service carts in the passage under Fairchild.
 - **S31** Miller Theatre: lettering of the sign thinner and brighter, a run of rust above the arch. Fairchild: groups of three to eight tiles a shade darker or lighter. Milbank and Diana: see A3.
+- **S36** Spots of sun high on the walls of rooms with coffered ceilings (seen 1 January 2027 in Avery's entrance hall at 12:15, above the door and beside it). In the sun's shadow map ceilings are lifted by .25 to .60 m (`uLift` in `shaders/inside.vert`), because the storey above has windows and no floor. Only faces that look down are lifted; the upright sides of the coffers stay, and between ribs and panels a slit as high as the coffer is deep stays open. Found by following the sun back from the spot, not by trying. Proposed: lift upright faces too where a corner lies between .25 m below and .1 m above the top of the room (`uLid`); that also closes the gap above the walls. Look afterwards in the whole world, also at rooms whose windows reach up to the ceiling: their heads must not open. Houses whose rooms have such ceilings: Avery (entrance hall, library), Butler, Philosophy, Pulitzer (entrance hall, World Room), Havemeyer, Low (vestibule, corner halls). Which of these rooms lie below a storey with windows was not gone through house by house; only Avery's entrance hall was seen.
 
 ## C. From close by, or where few go
 

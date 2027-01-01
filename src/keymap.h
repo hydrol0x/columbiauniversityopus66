@@ -10,6 +10,7 @@ int first(const std::string& words);               // "C, wheel": C
 std::string name(int key);                         // what is printed on the key that does this now
 std::string shown(const std::string& words);       // a label of the menu ("V", "R"), as it is now
 std::string line(const std::string& text);         // the same in a line of help: "M for the map, T for day, hour and weather"
+std::string hint(const std::string& keys);         // the keys of a thing, a second line after "|" for who plays with a gamepad, where {A} {B} {X} {Y} {RT} are its buttons: as it is now
 bool give(int key, int to);                        // false: that key cannot be had
 void reset(); bool changed(); void load(); void save();      // kept with the settings of the menu
 void page(bool alone);                             // what is missing on the page "Keys", and the page "Gamepad"; alone: not in the browser

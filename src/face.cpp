@@ -1,4 +1,8 @@
+#include <atomic>
+#include <mutex>
 // Heads made out of Google's GNM Head (tools/person/gnm.py): three ranges, expressions, skin and eyes, one file and three pictures for each of the people in assets/person/face/people.txt; and the light that spreads under skin near by (shaders/scatter.frag).
+#include <future>
+#include "pace.h"
 #include <numeric>
 #include <algorithm>
 #include <cstring>
@@ -11,7 +15,7 @@
 #include "person.h"
 #include "switches.h"
 #include "render.h"
-bool packRead(const std::string& path, std::vector<uint8_t>& raw); void loadArray(GLuint& tex, const std::vector<std::string>& files, int size, bool bc, int kind);
+bool packRead(const std::string& path, std::vector<uint8_t>& raw); bool layerBeside(GLuint& tex, const std::vector<std::string>& files, int size, bool bc, int kind, int& k, bool wait); void loadArray(GLuint& tex, const std::vector<std::string>& files, int size, bool bc, int kind);
 struct FaceArt { using Prog = Renderer::Prog;
     template <class H> static void tell(Renderer& r, Prog& p, const H& h, int row) { glUseProgram(p.id); r.bind(0, GL_TEXTURE_2D, r.folk.bones, p, "uBones"); r.bind(1, GL_TEXTURE_3D, h.crossed, p, "uCrossed"); glUniform1i(p.u("uRow"), row); glUniform4f(p.u("uNet"), h.gridLo.x, h.gridLo.y, h.gridLo.z, 0); glUniform3f(p.u("uNetBy"), h.gridBy.x, h.gridBy.y, h.gridBy.z); glUniform3fv(p.u("uRoot"), 1, &h.root.x); glUniform3fv(p.u("uTip"), 1, &h.tip.x); glUniform1f(p.u("uGrey"), h.grey); }      // what both kinds of hair are told about a head
 };
@@ -20,7 +24,7 @@ struct Corner { float p[3]; uint32_t n, t; uint16_t uv[2]; uint8_t b[4], w[4], x
 struct Reach { uint32_t base, corners, first, count, solid /* the rest are cards of hair */, shapes; GLuint tex; };
 struct Lines { uint32_t first, n, m, before; float thick, hairs; GLuint vao; };      // lines of m places each: ribbons that carry up to so many hairs (tools/person/strands.py)
 struct Head { std::string who; bool small = false; int layer = 0 /* of its pictures, among those of the same size */; vec3 pivot[2]; vec3 skin, hair, brow, iris[2]; Reach r[3]; GLuint vao = 0 /* its own corners, where heads come one at a time */; double worn = -1e9 /* it has come */; FaceSit sit; struct Wearer { double when = -1e9; uint32_t by = 0; vec3 at; } on[2]; /* when somebody of the crowd last had it on, who, and where: two at most (headLater) */ std::vector<uint8_t> raw, wig; size_t rest = 0; bool haired = false; vec3 root, tip; float grey = 0 /* share of white strands */; Reach h[3], b[3] /* its beard (tools/person/beards.py) */; uint32_t lips[3] = {0, 0, 0} /* of the corners of its triangles those on chin and upper lip, which come first */; bool bearded = false; struct Under { uint32_t first = 0, count = 0; } skinned[3][2]; /* the skin below it, by range, full or chin and lip */ GLuint bald = 0 /* the same corners with the sky of a shaved head */, coat[2] = {0, 0} /* the same corners, but with how thick the beard grows there in place of the hair of the head */; std::vector<uint8_t> single; std::vector<Lines> lines; GLuint places = 0, crossed = 0; vec3 lo, span, gridLo, gridBy; float under = 1; vec3 like{1, 0, 0}; GLuint tint = 0 /* a colour for every line, if it has one */; };      // like: how much lighter or darker its single hairs are than the colours say, how many more hairs lie before each in the sun, and by how much the cards of curls stand out farther: for the cards; colours: linear light; wig, h, root, tip: its hair in cards (tools/person/hair.py), if it has any; single: hair by hair for near by, lines, places and the grid of how much hair lies round about; under: how much of the cards stays below them
-struct { bool tried = false, ok = false; std::vector<std::string> name /* of the expressions, the same for all */; std::vector<Head> head /* first the model itself, for tests, then the people */; FaceArt::Prog p, sh, hs, hc /* cards of a head that has single hairs too */, hl /* these */; GLuint vao = 0, bald = 0, coat[2] = {0, 0}, col = 0, colS = 0, ownS = 0 /* the pictures of the small ones, half as wide */, nrm = 0, own = 0, fine = 0, strand = 0; } FC;
+struct { std::atomic<bool> tried{false} /* set when they are in */; bool ok = false; std::vector<std::string> name /* of the expressions, the same for all */; std::vector<Head> head /* first the model itself, for tests, then the people */; FaceArt::Prog p, sh, hs, hc /* cards of a head that has single hairs too */, hl /* these */; GLuint vao = 0, bald = 0, coat[2] = {0, 0}, col = 0, colS = 0, ownS = 0 /* the pictures of the small ones, half as wide */, nrm = 0, own = 0, fine = 0, strand = 0; } FC;
 template <class T> T take(const uint8_t*& p) { T t; memcpy(&t, p, sizeof t); p += sizeof t; return t; }
 }
 #ifdef __EMSCRIPTEN__
@@ -28,15 +32,21 @@ static const size_t FACES_MOST = 12; static const bool STRANDS_TOO = false;     
 #else
 static const size_t FACES_MOST = 120 /* of the 127 a PersonDraw can name */; static const bool STRANDS_TOO = true;
 #endif
-static bool readFaces() {
-    if (FC.tried) return !FC.head.empty();
-    FC.tried = true; std::vector<std::string> who{"face"}; { std::istringstream f(readText(assetPath("assets/person/face/people.txt"))); for (std::string n; f >> n;) who.push_back(n); } const size_t large = who.size(); { std::istringstream f(readText(assetPath("assets/person/face/more.txt"))); for (std::string n; f >> n && who.size() <= FACES_MOST;) who.push_back(n); }
+struct Read { std::vector<std::string> name; std::vector<Head> head; };
+static Read readAll() {      // on any thread
+    Read R; std::vector<std::string> who{"face"}; { std::istringstream f(readText(assetPath("assets/person/face/people.txt"))); for (std::string n; f >> n;) who.push_back(n); } const size_t large = who.size(); { std::istringstream f(readText(assetPath("assets/person/face/more.txt"))); for (std::string n; f >> n && who.size() <= FACES_MOST;) who.push_back(n); }
     for (auto& n : who) {
-        Head h; h.who = n; h.small = size_t(&n - &who[0]) >= large; auto& raw = h.raw; if (!packRead(assetPath("assets/person/face/" + n + ".bin"), raw) || raw.size() < 64 || memcmp(raw.data(), "FACE\2\0\0\0", 8)) { fprintf(stderr, "no face: %s\n", n.c_str()); if (FC.head.empty()) return false; continue; }
+        Head h; h.who = n; h.small = size_t(&n - &who[0]) >= large; auto& raw = h.raw; if (!packRead(assetPath("assets/person/face/" + n + ".bin"), raw) || raw.size() < 64 || memcmp(raw.data(), "FACE\2\0\0\0", 8)) { fprintf(stderr, "no face: %s\n", n.c_str()); if (R.head.empty()) return R; continue; }
         const uint8_t* p = raw.data() + 8; for (auto& q : h.pivot) q = take<vec3>(p); std::vector<std::string> e; for (uint32_t k = take<uint32_t>(p); k; k--) { const int l = take<uint8_t>(p); e.emplace_back((const char*)p, size_t(l)); p += l; } for (vec3* q : {&h.skin, &h.hair, &h.brow, &h.iris[0], &h.iris[1]}) *q = take<vec3>(p);
-        if (FC.head.empty()) FC.name = e; else if (e != FC.name) { fprintf(stderr, "face %s has other expressions\n", n.c_str()); continue; } h.rest = size_t(p - raw.data());
-        if (&n != &who[0] && packRead(assetPath("assets/person/face/" + n + "_hair.bin"), h.wig) && h.wig.size() > 64 && !memcmp(h.wig.data(), "HAIR\1\0\0\0", 8)) { const uint8_t* q = h.wig.data() + 8; h.root = take<vec3>(q); h.tip = take<vec3>(q); h.grey = take<float>(q); h.haired = true; if (STRANDS_TOO && !getenv("NOSTRANDS") && (!packRead(assetPath("assets/person/face/" + n + "_strands.bin"), h.single) || h.single.size() < 60 || memcmp(h.single.data(), "STRN\1\0\0\0", 8))) h.single.clear(); } FC.head.push_back(std::move(h)); }
-    return true;
+        if (R.head.empty()) R.name = e; else if (e != R.name) { fprintf(stderr, "face %s has other expressions\n", n.c_str()); continue; } h.rest = size_t(p - raw.data());
+        if (&n != &who[0] && packRead(assetPath("assets/person/face/" + n + "_hair.bin"), h.wig) && h.wig.size() > 64 && !memcmp(h.wig.data(), "HAIR\1\0\0\0", 8)) { const uint8_t* q = h.wig.data() + 8; h.root = take<vec3>(q); h.tip = take<vec3>(q); h.grey = take<float>(q); h.haired = true; if (STRANDS_TOO && !getenv("NOSTRANDS") && (!packRead(assetPath("assets/person/face/" + n + "_strands.bin"), h.single) || h.single.size() < 60 || memcmp(h.single.data(), "STRN\1\0\0\0", 8))) h.single.clear(); } R.head.push_back(std::move(h)); }
+    return R;
+}
+static std::future<Read> beside;      // begun when people are switched on: half a second of unpacking
+static std::mutex reading;      // the thread that prepares the passers-by asks for the heads too (faceFor)
+static bool readFaces() {
+    if (FC.tried) return !FC.head.empty(); std::lock_guard<std::mutex> l(reading); if (FC.tried) return !FC.head.empty();
+    Read R = beside.valid() ? beside.get() : readAll(); FC.name.swap(R.name); FC.head.swap(R.head); FC.tried = true; return !FC.head.empty();
 }
 int faceShape(const char* n) { readFaces(); for (size_t k = 0; k < FC.name.size(); k++) if (FC.name[k] == n) return int(k); return -1; }
 int faceOf(const char* who, vec3* skin) { readFaces(); for (size_t k = 1; k < FC.head.size(); k++) if (FC.head[k].who == who) { if (skin) *skin = FC.head[k].skin; return int(k) + 1; } return 0; }
@@ -127,21 +137,38 @@ static GLuint ribbons(uint32_t m, uint32_t n) {
     static std::map<uint32_t, std::array<uint32_t, 3>> of; auto& o = of[m]; if (o[0] && o[2] >= n) return o[0]; std::vector<uint32_t> t; t.reserve(size_t(n) * (m - 1) * 6); for (uint32_t a = 0; a < n; a++) for (uint32_t b = 0; b + 1 < m; b++) { const uint32_t q = (a * m + b) * 2; for (uint32_t e : {0u, 1u, 3u, 0u, 3u, 2u}) t.push_back(q + e); }
     if (!o[0]) glGenVertexArrays(1, &o[0]), glGenBuffers(1, &o[1]); glBindVertexArray(o[0]); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, o[1]); glBufferData(GL_ELEMENT_ARRAY_BUFFER, GLsizeiptr(t.size() * 4), t.data(), GL_STATIC_DRAW); glBindVertexArray(0); o[2] = n; return o[0];
 }
-static void corners(GLuint& vao, GLuint (&own)[2], GLuint& bald, const std::vector<Corner>& v, const std::vector<uint32_t>& i);
-void Renderer::loadFaces() {
-    static bool once = false; if (once || !readFaces()) return; once = true;
-    std::vector<Corner> v; std::vector<uint32_t> i; std::vector<std::string> c, n, cs, ns; for (auto& h : FC.head) { const uint8_t* p = h.raw.data() + h.rest; if (&h != &FC.head[0]) { auto& c_ = h.small ? cs : c; h.layer = int(c_.size()); c_.push_back(assetPath("assets/person/face/" + h.who + "_c.jpg")); (h.small ? ns : n).push_back(assetPath("assets/person/face/" + h.who + "_n.jpg")); } for (auto& r : h.r) {
+static void corners(GLuint& vao, GLuint (&own)[2], GLuint& bald, const std::vector<Corner>& v, const std::vector<uint32_t>& i, int part = -1);
+// What the heads of the passers-by need, a piece at a time: half a second in one picture, when they were first seen. false: all of it is there
+static struct HeadsComing { int step = 0, layer = 0; size_t head = 0; std::vector<Corner> v; std::vector<uint32_t> i; std::vector<std::string> c, n, cs, ns; } headsComing;
+void Renderer::loadFaces() { while (facesBit(true)) {} }
+bool Renderer::facesThere() const { return headsComing.step < 0; }
+void Renderer::facesEarly() { if (headsComing.step < 0) return; const int w = headsComing.step; const double t = nowSeconds(); facesBit(false); if (pace::on && nowSeconds() - t > .002) printf("heads, part %d: %.1f ms\n", w, (nowSeconds() - t) * 1e3); }
+bool Renderer::facesBit(bool wait) {
+    auto& C = headsComing; if (C.step < 0) return false; auto& v = C.v; auto& i = C.i; auto& c = C.c; auto& n = C.n; auto& cs = C.cs; auto& ns = C.ns; const int step = C.step;
+#ifndef __EMSCRIPTEN__
+    if (step == 0 && !wait && !FC.tried) { std::unique_lock<std::mutex> l(reading, std::try_to_lock); if (!l) return true; if (!FC.tried && !beside.valid()) beside = std::async(std::launch::async, readAll); if (!FC.tried && beside.wait_for(std::chrono::seconds(0)) != std::future_status::ready) return true; }
+#endif
+    if (step == 0) { if (!readFaces()) return C.step = -1, false; C.step = 1; return true; }
+    if (step == 1) { if (C.head == FC.head.size()) { C.step = 2; return true; } auto& h = FC.head[C.head++]; const uint8_t* p = h.raw.data() + h.rest; if (&h != &FC.head[0]) { auto& c_ = h.small ? cs : c; h.layer = int(c_.size()); c_.push_back(assetPath("assets/person/face/" + h.who + "_c.jpg")); (h.small ? ns : n).push_back(assetPath("assets/person/face/" + h.who + "_n.jpg")); } for (auto& r : h.r) {
         r.base = uint32_t(v.size()); r.first = uint32_t(i.size()); r.corners = take<uint32_t>(p); r.count = take<uint32_t>(p); r.solid = take<uint32_t>(p); r.shapes = take<uint32_t>(p); r.tex = 0; v.resize(r.base + r.corners); memcpy(&v[r.base], p, r.corners * sizeof(Corner)); p += r.corners * sizeof(Corner); for (uint32_t k = 0; k < r.count; k++) i.push_back(r.base + take<uint32_t>(p));
         if (r.shapes) { const size_t m = size_t(r.shapes) * r.corners * 2; const int y = int((m + 2047) / 2048); std::vector<int16_t> t(size_t(y) * 2048 * 4); memcpy(t.data(), p, m * 8); moves[&r - h.r] = p; p += m * 8; glGenTextures(1, &r.tex); glBindTexture(GL_TEXTURE_2D, r.tex); glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA16I, 2048, y, 0, GL_RGBA_INTEGER, GL_SHORT, t.data()); for (GLenum q : {GL_TEXTURE_MIN_FILTER, GL_TEXTURE_MAG_FILTER}) glTexParameteri(GL_TEXTURE_2D, q, GL_NEAREST); for (GLenum q : {GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T}) glTexParameteri(GL_TEXTURE_2D, q, GL_CLAMP_TO_EDGE); } }
         if (h.haired) { const uint8_t* q = h.wig.data() + 36; for (int l = 0; l < 3; l++) { Reach& r = h.h[l]; r.base = uint32_t(v.size()); r.first = uint32_t(i.size()); r.corners = take<uint32_t>(q); r.count = r.solid = take<uint32_t>(q); const uint32_t s = take<uint32_t>(q); r.shapes = 0; r.tex = 0; v.resize(r.base + r.corners); memcpy(&v[r.base], q, r.corners * sizeof(Corner)); q += r.corners * sizeof(Corner); for (uint32_t k = 0; k < r.count; k++) i.push_back(r.base + take<uint32_t>(q));
             for (uint32_t k = 0; k < s && k < h.r[l].corners; k++) { Corner& c_ = v[h.r[l].base + k]; if (!c_.x[0]) { if (q[k] < 255) bare.push_back({h.r[l].base + k, c_.x[1]}); c_.x[1] = uint8_t(c_.x[1] * q[k] / 255); } } q += (s + 3) & ~3u; }      /* and the skin gets the shade of the hair over it */ std::vector<uint8_t>().swap(h.wig); }
         measureSit(h, v); if (std::vector<uint8_t> d; &h != &FC.head[0] && packRead(assetPath("assets/person/face/" + h.who + "_beard.bin"), d)) readBeard(h, d, v, i);
         if (!h.single.empty()) readStrands(h, &v); else if (h.haired) scalpUnderCards(h, v);
-        std::vector<uint8_t>().swap(h.raw); }
-    { bool any = false; std::map<uint32_t, uint32_t> most; for (auto& h : FC.head) for (auto& l : h.lines) most[l.m] = std::max(most[l.m], l.n), any = true; for (auto& h : FC.head) for (auto& l : h.lines) l.vao = ribbons(l.m, most[l.m]); if (any) FC.hc = build("hairs.vert", "hairs.frag", "#define CARDS\n"), FC.hl = build("hairs.vert", "hairs.frag"); }
-    { const int q = web && texSize < 1024 ? 2 : 1; const std::string at = "assets/person/face/"; if (!c.empty()) loadArray(FC.col, c, 2048 / q, bc, 0), loadArray(FC.own, n, 1024 / q, bc, 1); if (!cs.empty()) loadArray(FC.colS, cs, 1024 / q, bc, 0), loadArray(FC.ownS, ns, 512 / q, bc, 1); loadArray(FC.nrm, {assetPath(at + "skin_n.jpg")}, 4096 / q, bc, 1); loadArray(FC.fine, {assetPath(at + "fine_0eye_n.jpg"), assetPath(at + "fine_1hair_n.jpg")}, 1024 / q, bc, 1); bool any = false; for (auto& h : FC.head) any |= h.haired; if (any) loadArray(FC.strand, {assetPath(at + "hair_s.png")}, 2048 / q, bc, 1); }      // of their own size whatever the rest of the world has: there are few of them and they are looked at from near by
-    FC.p = build("face.vert", "face.frag"); FC.sh = build("face.vert", "face.frag", "#define SHADOW\n"); FC.hs = build("face.vert", "face.frag", "#define SHADOW\n#define HAIR\n");
-    corners(FC.vao, FC.coat, FC.bald, v, i); FC.ok = true;
+        std::vector<uint8_t>().swap(h.raw); return true; }
+    if (step == 2) { bool any = false; std::map<uint32_t, uint32_t> most; for (auto& h : FC.head) for (auto& l : h.lines) most[l.m] = std::max(most[l.m], l.n), any = true; for (auto& h : FC.head) for (auto& l : h.lines) l.vao = ribbons(l.m, most[l.m]); if (any) FC.hc = build("hairs.vert", "hairs.frag", "#define CARDS\n"), FC.hl = build("hairs.vert", "hairs.frag"); C.step = 3; return true; }
+    if (step < 10) { const int q = web && texSize < 1024 ? 2 : 1; const std::string at = "assets/person/face/"; bool any = false; for (auto& h : FC.head) any |= h.haired;
+        const std::vector<std::string> skin{assetPath(at + "skin_n.jpg")}, fine{assetPath(at + "fine_0eye_n.jpg"), assetPath(at + "fine_1hair_n.jpg")}, hair = any ? std::vector<std::string>{assetPath(at + "hair_s.png")} : std::vector<std::string>();
+        const struct { GLuint& t; const std::vector<std::string>& f; int size, kind; } A[7] = {{FC.col, c, 2048, 0}, {FC.own, n, 1024, 1}, {FC.colS, cs, 1024, 0}, {FC.ownS, ns, 512, 1}, {FC.nrm, skin, 4096, 1}, {FC.fine, fine, 1024, 1}, {FC.strand, hair, 2048, 1}}; auto& a = A[step - 3];
+#ifdef __EMSCRIPTEN__
+        (void)wait; if (!a.f.empty()) loadArray(a.t, a.f, a.size / q, bc, a.kind);
+#else
+        if (layerBeside(a.t, a.f, a.size / q, bc, a.kind, C.layer, wait)) return true;
+#endif
+        C.layer = 0; C.step++; return true; }      // of their own size whatever the rest of the world has: there are few of them and they are looked at from near by
+    if (step == 10) { FC.p = build("face.vert", "face.frag"); FC.sh = build("face.vert", "face.frag", "#define SHADOW\n"); FC.hs = build("face.vert", "face.frag", "#define SHADOW\n#define HAIR\n"); C.step++; return true; }
+    corners(FC.vao, FC.coat, FC.bald, v, i, step - 11); if (step < 13) { C.step++; return true; } FC.ok = true; C = {}; C.step = -1; return false;
 }
 Renderer::Prog* Renderer::faceProgram() { return FC.ok ? &FC.p : nullptr; }
 // range: which of the three meshes, and four times that of the hair, -1 not at all; a head at a time, there are few with one of their own
@@ -168,8 +195,10 @@ static bool pageHas(const char*) { return false; }
 #endif
 bool loadLayerBit(GLuint& tex, const std::vector<std::string>& files, int size, bool bc, int kind, int k); void loadLayers(GLuint& tex, const std::vector<std::string>& files, int size, bool bc, int kind, int first, int last); bool stillMaking(unsigned id);      // render.cpp
 static struct { int step = 0, k = 0, in = 0; std::vector<std::string> name; std::vector<char> sex; std::vector<int> age; std::vector<uint32_t> index[3]; } later;
-static void corners(GLuint& vao, GLuint (&own)[2], GLuint& bald, const std::vector<Corner>& v, const std::vector<uint32_t>& i) {
-    glGenVertexArrays(1, &vao); glBindVertexArray(vao); GLuint b[2]; glGenBuffers(2, b); glBindBuffer(GL_ARRAY_BUFFER, b[0]); glBufferData(GL_ARRAY_BUFFER, GLsizeiptr(v.size() * sizeof(Corner)), v.data(), GL_STATIC_DRAW); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, b[1]); glBufferData(GL_ELEMENT_ARRAY_BUFFER, GLsizeiptr(i.size() * 4), i.data(), GL_STATIC_DRAW);
+static void corners(GLuint& vao, GLuint (&own)[2], GLuint& bald, const std::vector<Corner>& v, const std::vector<uint32_t>& i, int part) {      // part: one of three, for one picture each; -1 all
+    static GLuint b[2]; if (part <= 0) { glGenVertexArrays(1, &vao); glBindVertexArray(vao); glGenBuffers(2, b); glBindBuffer(GL_ARRAY_BUFFER, b[0]); glBufferData(GL_ARRAY_BUFFER, GLsizeiptr(v.size() * sizeof(Corner)), v.data(), GL_STATIC_DRAW); } if (!part) { glBindVertexArray(0); return; }
+    if (part < 0 || part == 1) { glBindVertexArray(vao); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, b[1]); glBufferData(GL_ELEMENT_ARRAY_BUFFER, GLsizeiptr(i.size() * 4), i.data(), GL_STATIC_DRAW); } if (part == 1) { glBindVertexArray(0); return; }
+    glBindVertexArray(vao); glBindBuffer(GL_ARRAY_BUFFER, b[0]);
     const auto at = [](GLuint k, int n, GLenum t, bool nm, size_t o) { glEnableVertexAttribArray(k); glVertexAttribPointer(k, n, t, nm, sizeof(Corner), (void*)o); }; at(0, 3, GL_FLOAT, 0, 0); at(1, 4, GL_INT_2_10_10_10_REV, 1, 12); at(2, 4, GL_INT_2_10_10_10_REV, 1, 16); at(3, 2, GL_UNSIGNED_SHORT, 1, 20); at(4, 4, GL_UNSIGNED_BYTE, 0, 24); at(5, 4, GL_UNSIGNED_BYTE, 1, 28); at(6, 4, GL_UNSIGNED_BYTE, 0, 32); glBindVertexArray(0); coats(own, bald, b[0], b[1], v);
 }
 static bool oneHead(Head& h) {      // its corners, its hair and its expressions

@@ -1,9 +1,7 @@
 // Which names get in. Runs without the server: the names go through the same code.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
-// The bundler takes a .json without being told what it is, node wants to be told.
-registerHooks({ load(url, context, next) { return next(url, url.endsWith(".json") ? { ...context, importAttributes: { type: "json" } } : context); } });
+import "./stand/cloud.mjs";      // lets Node read what the bundler takes: a .json without being told, and the list of rude words where its package is not installed
 const { checkName, checkLook, checkSchool } = await import("../src/check.js");
 
 test("names that people have", () => {

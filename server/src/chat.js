@@ -3,6 +3,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { LINE_MOST, Refusal, hasLink, tidyLine } from "./check.js";
 import { judge, swearing } from "./words.js";
+import { WORDS } from "./brake.js";
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS lines(id INTEGER PRIMARY KEY, person INTEGER NOT NULL, name TEXT NOT NULL, school TEXT NOT NULL, text TEXT NOT NULL, marks TEXT, n TEXT);
@@ -31,7 +32,7 @@ export class Chat {
 
     // The number of a line is the ms at which it was said; two in the same ms get two numbers.
     lines(now) { this.recent ??= this.sql.exec("SELECT id, person AS who, name, school, text, marks, n FROM lines ORDER BY id DESC LIMIT ?", SHOWN).toArray().reverse().map(({ marks, n, ...l }) => ({ ...l, ...marks ? { m: JSON.parse(marks) } : {}, ...n ? { n } : {} })); return this.recent.filter(l => l.id > now - this.keep); }
-    past(s) { const lines = this.lines(Date.now()).map(({ n, ...l }) => n && l.who === s.id ? { ...l, n } : l); /* n: whose it is may be waiting for the answer still */ if (lines.length) this.campus.say(s, { t: "past", lines }); }
+    past(s) { if (this.campus.brake.is("chat")) return this.told(s, "closed", WORDS.chat); const lines = this.lines(Date.now()).map(({ n, ...l }) => n && l.who === s.id ? { ...l, n } : l); /* n: whose it is may be waiting for the answer still */ if (lines.length) this.campus.say(s, { t: "past", lines }); }
     turn(s, on) { if (s.chat === on) return; s.chat = on; this.campus.note(s); if (on) this.past(s); }
     told(s, why, words, until) { this.campus.say(s, { t: "told", why, words, ...until ? { until: until / 1000 } : {} }); }
 
@@ -43,13 +44,14 @@ export class Chat {
         if (n && m.again === true && !dm) { const [l] = this.sql.exec("SELECT id, text, marks FROM lines WHERE person = ? AND n = ?", s.id, n).toArray(); if (l) return answer({ t: "line", id: l.id, who: s.id, text: l.text, ...l.marks ? { m: JSON.parse(l.marks) } : {} }); }
         const to = dm ? campus.person(m.to) : null, them = dm ? campus.here.get(m.to) : null, no = (why, words, until) => answer({ t: "told", why, words, ...until ? { until: until / 1000 } : {} });
         const hush = this.hush(s.id); if (hush && hush.until > now) { if (!hush.marked) this.mark(s, hush); return no("hushed", "You cannot write at the moment. You can still walk about and read.", hush.until); }
+        if (campus.brake.is("chat")) return no("closed", WORDS.chat);
         if (this.fresh(s.id, now)) return no("new", "You can write in a moment. A new character waits for a minute.");
         if ([...text].length > LINE_MOST) return no("long", `A line has at most ${LINE_MOST} characters.`);
         p.times = p.times.filter(t => now - t < SPAN);
         if (p.times.length >= MOST) return no("often", "That was a lot at once. Please wait a few seconds."); p.times.push(now);
         const same = (dm ? m.to : 0) + text.toLowerCase(); if (p.last === same && now - p.at < SAME) return no("twice", "You have just said that.");
         if (dm && to === me) return no("away", "That would be a message to yourself.");
-        if (dm && !them) return no("away", to ? `${to.name} has left the campus. The character walks on by itself and cannot read messages.` : "This person is no longer there."); if (dm && !them.chat) return no("off", `${to.name} cannot get messages at the moment.`);
+        if (dm && !them) return no("away", to ? `${to.name} is offline and cannot read messages.` : "This person is no longer there."); if (dm && !them.chat) return no("off", `${to.name} cannot get messages at the moment.`);
         const wrong = judge(text, { before: now - p.at < MINUTE ? p.tail : "" }); if (wrong) { p.tail = ""; return this.offence(s, wrong, now, no, m.again === true ? p.born : 0); }
         const link = hasLink(text); if (link && now - p.link < LINKS) return no("link", "One line with a link a minute is enough."); if (link) p.link = now;
         p.tail = [...text].length <= SHORT ? ((now - p.at < MINUTE ? p.tail : "") + " " + text).slice(-TAIL).trim() : ""; p.last = same; p.at = now;      // a word may come in pieces, a line for each
@@ -95,7 +97,7 @@ export class Chat {
         if (b.about === "private") data.theirs = Array.isArray(b.words) && b.words.length && b.words.length <= WITH ? b.words.map(w => { const text = tidyLine(w?.text); if (!text || [...text].length > LINE_MOST || typeof w.mine !== "boolean") no(); return { from: w.mine ? me.id : p.id, text }; }) : no();
         else if (b.about !== "voice") { const lines = this.lines(now); if (b.about === "line") data.line = lines.find(l => l.id === b.line && l.who === p.id) || null; data.lines = lines.slice(-WITH).map(({ m, n, ...l }) => l); }
         campus.gate("report:" + me.id, 5, 300, "That was a lot of reports. Please wait a few minutes.");
-        const { id } = this.sql.exec("INSERT INTO reports(at, data) VALUES(?, ?) RETURNING id", now, JSON.stringify(data)).one(); this.sql.exec("DELETE FROM reports WHERE id <= ?", id - REPORTS); if (b.about === "voice") campus.voice.reported(p.id, now); return { ok: true };
+        const { id } = this.sql.exec("INSERT INTO reports(at, data) VALUES(?, ?) RETURNING id", now, JSON.stringify(data)).one(); this.sql.exec("DELETE FROM reports WHERE id <= ?", id - REPORTS); campus.brake.reported(id); if (b.about === "voice") campus.voice.reported(p.id, now); return { ok: true };
     }
     reports() { return this.sql.exec("SELECT id, at, data FROM reports WHERE at > ? ORDER BY id DESC", Date.now() - REPORT_DAYS * 1440 * MINUTE).toArray().map(r => ({ id: r.id, at: new Date(r.at).toISOString(), ...JSON.parse(r.data) })); }
     dropReports(id) { const n = this.sql.exec(`DELETE FROM reports ${id === undefined ? "" : "WHERE id = ?"} RETURNING id`, ...id === undefined ? [] : [id]).toArray().length; return { gone: n }; }
@@ -114,5 +116,5 @@ export class Chat {
         if (this.due <= now) { this.sql.exec("DELETE FROM lines WHERE id <= ?", now - this.keep * .92); this.oldest = this.sql.exec("SELECT min(id) AS n FROM lines").one().n; }
         if (this.recent) this.recent = this.recent.filter(l => l.id > now - this.keep); for (const [id, p] of this.speakers) if (now - p.at > SAME && now - (p.times.at(-1) || 0) > SAME) this.speakers.delete(id); for (const [id, at] of this.made) if (now - at > this.wait) this.made.delete(id); for (const [id, h] of this.hushed) if (!this.campus.here.has(id)) this.hushed.delete(id);
     }
-    forget(now) { this.sql.exec("DELETE FROM marks WHERE until < ?1 AND last < ?1", now - REMEMBERED); this.sql.exec("DELETE FROM reports WHERE at < ?", now - REPORT_DAYS * 1440 * MINUTE); this.sql.exec("DELETE FROM hushed WHERE until < ?1 AND last < ?1", now - REMEMBERED); }
+    forget(now) { this.sql.exec("DELETE FROM marks WHERE until < ?1 AND last < ?1", now - REMEMBERED); this.sql.exec("DELETE FROM reports WHERE at < ?", now - (REPORT_DAYS - .5) * 1440 * MINUTE /* when nobody is here this is done twice a day, and the page says: after 30 days at the latest */); this.sql.exec("DELETE FROM hushed WHERE until < ?1 AND last < ?1", now - REMEMBERED); }
 }

@@ -3,6 +3,7 @@
 #include "keymap.h"
 #include "pad.h"
 #define GLFW_INCLUDE_NONE
+#include <cmath>
 #include <GLFW/glfw3.h>
 #include <cstdio>
 #include <set>
@@ -23,8 +24,11 @@ int controlsTest() {
     }
     {      // the first choice of the quality; what is strong, or unknown, stays as it always was
         using namespace grade; static const struct { const char* card; int video, memory; bool apple; int want; } M[] = {{"NVIDIA GeForce RTX 4070/PCIe/SSE2", 12282, 32000, false, HIGH}, {"NVIDIA GeForce RTX 3050 Laptop GPU/PCIe/SSE2", 4096, 16000, false, MEDIUM}, {"NVIDIA GeForce GTX 1050/PCIe/SSE2", 2048, 16000, false, LOW}, {"NVIDIA GeForce MX150/PCIe/SSE2", 4096, 16000, false, LOW}, {"AMD Radeon RX 7800 XT", 15900, 32000, false, HIGH}, {"AMD Radeon(TM) Graphics", 480, 16000, false, LOW}, {"AMD Radeon 780M Graphics", 2000, 32000, false, MEDIUM},
-            {"Intel(R) UHD Graphics 620", 0, 8000, false, LOWEST}, {"Intel(R) Iris(R) Xe Graphics", 0, 16000, false, LOW}, {"Intel(R) Arc(TM) A770 Graphics", 0, 32000, false, HIGH}, {"Apple M1", 0, 8192, true, MEDIUM}, {"Apple M5", 0, 16384, true, HIGH}, {"Apple M4", 0, 8192, true, MEDIUM}, {"Apple M2 Max", 0, 65536, true, HIGH}, {"llvmpipe (LLVM 17.0.6, 256 bits)", 0, 16000, false, LOWEST}, {"Some new card", 0, 16000, false, HIGH}, {"NVIDIA GeForce RTX 4070", 12282, 6000, false, LOW}};
+            {"Intel(R) UHD Graphics 620", 0, 8000, false, LOWEST}, {"Intel(R) Iris(R) Xe Graphics", 0, 16000, false, LOW}, {"Intel(R) Arc(TM) A770 Graphics", 0, 32000, false, HIGH}, {"Apple M1", 0, 8192, true, MEDIUM}, {"Apple M3", 0, 16384, true, MEDIUM}, {"Apple M3 Pro", 0, 18432, true, HIGH}, {"Apple M4", 0, 16384, true, HIGH}, {"Apple M5", 0, 16384, true, HIGH}, {"Apple M4", 0, 8192, true, MEDIUM}, {"Apple M2 Max", 0, 65536, true, HIGH}, {"llvmpipe (LLVM 17.0.6, 256 bits)", 0, 16000, false, LOWEST}, {"Some new card", 0, 16000, false, HIGH}, {"NVIDIA GeForce RTX 4070", 12282, 6000, false, LOW}};
         for (auto& m : M) { const int g = guess({m.card, m.video, m.memory, m.apple}); is(g == m.want, m.card); }
+        const auto after = [](double ms, bool plain, double menuEvery) { Slow s; double t = 0, open = 0; for (; t < 120; t += ms / 1000) { open += ms / 1000; const bool menu = menuEvery > 0 && std::fmod(open, menuEvery) < .5; if (s.next(ms / 1000, plain && !menu)) return t; } return -1.; };      // seconds until one level less is taken
+        is(after(33, true, 0) < 0 && after(45, true, 0) < 0, "22 pictures a second and more: nothing changes"); { const double t = after(60, true, 0); is(t > 17 && t < 20, "16 a second: one level less after eight seconds and ten"); } is(after(60, false, 0) < 0 && after(60, true, 9) < 0, "not while something else is the brake, nor when the menu was open in between");
+        { Slow s; bool down = false; for (int k = 0; k < 4000; k++) down |= s.next(k % 300 == 7 ? .1 : .02, true); is(!down, "single stalls are no reason"); }
     }
     notice::say("weather: fog", "Backspace takes it back"); is(notice::last() == "Weather: fog | Backspace takes it back", "notice"); printf("menu, keys, gamepad: %d of %d as they should be\n", n - bad, n); return bad ? 1 : 0;
 }

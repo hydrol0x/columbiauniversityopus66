@@ -46,7 +46,7 @@ void exedra(World& w, float zg) {
     m.tint = {150, 134, 118}; for (int k = 0; k < 9; k++) { const float x0 = 70.1f + .592f * float(k), x1 = x0 + .592f; m.quad({x0, -212.305f, zg - .15f}, {x1, -212.305f, zg - .15f}, {x1, -212.30f, w.groundZ(x1, -212.2f) + .004f}, {x0, -212.30f, w.groundZ(x0, -212.2f) + .004f}, M_MULCH); }
     m.quad({75.425f, -212.305f, zg - .15f}, {75.425f, -211.35f, zg - .15f}, {75.42f, -211.35f, w.groundZ(75.3f, -211.5f) + .004f}, {75.42f, -212.30f, w.groundZ(75.3f, -212.2f) + .004f}, M_MULCH); m.tint = {};
     // behind the wall, as on 3 November 2026: dark rhododendrons a man high, paler leaves between them, low ones towards the wall
-    struct Q { const char* n; float x, y, r, h; Tint t; }; const Tint DK{236, 246, 230}, HY{255, 255, 214};
+    struct Q { const char* n; float x, y, r, h; Tint t; }; const Tint DK{162, 176, 158}, HY{178, 186, 146};
     for (Q q : {Q{"rhodo", 56.6f, -209.7f, 1.00f, 1.55f, DK}, Q{"laurel", 55.6f, -210.7f, .62f, 1.05f, HY}, Q{"laurel", 58.0f, -210.4f, .70f, 1.05f, HY}, Q{"laurel", 59.0f, -209.6f, .85f, 1.25f, DK}, Q{"laurel", 59.8f, -210.6f, .55f, .80f, HY}, Q{"rhodo", 61.5f, -209.8f, 1.15f, 1.90f, DK}, Q{"laurel", 63.1f, -210.5f, .72f, 1.25f, HY},
         Q{"rhodo", 64.5f, -209.7f, 1.10f, 1.80f, DK}, Q{"laurel", 65.9f, -210.4f, .70f, 1.00f, DK}, Q{"rhodo", 66.8f, -209.5f, .95f, 1.40f, DK}, Q{"laurel", 67.4f, -210.75f, .45f, .65f, HY}, Q{"laurel", 69.4f, -210.0f, .90f, 1.20f, DK}, Q{"rhodo", 70.7f, -209.8f, .85f, 1.15f, DK}}) plant(w, q.n, q.x, q.y, q.r, q.h, q.t);
 }

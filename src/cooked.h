@@ -8,6 +8,7 @@ struct Cook {
     World& w; Player& me; Renderer& r; int tier = 2; bool last = false;      /* writing: no other tier follows, so what has been used can go */
     enum { WORLD, WALK, LIFE, MAPS, CHAPEL, PEOPLE, WALKFAR, GRASS, LETTERS, HORIZON, BIRDS, TURF, WALKRING, CROWNS, RAINMAP, SNOWMAP, COPIES, OWN = COPIES + 4 };      // blocks with a content of their own; the others are slices of meshes
     int blocks() const;                          // how many there are; 1 until the first has been read, which knows
+    void letGo(int k);                           // after block k of the last world has been written (cook.cpp)
     std::string name(int k) const;
     bool late(int k) const; std::vector<int> lates() const;      // those that nobody has to wait for at the gate, in the order in which they are wanted
     static bool asked(int k) { return k >= CROWNS && k <= SNOWMAP; } bool wished(int k) const;      // blocks that only some days need: the light under leaves, what rain and snow lie on. They are brought when the first such day is shown (main.cpp: wishes)

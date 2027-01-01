@@ -9,7 +9,7 @@ import { createHud } from './hud.js';
 import { createChat } from './chat.js';
 import { createMic } from './mic.js';
 import { createDay } from './day.js';
-import { createTouch } from './touch.js'; import { createRing } from './ring.js'; import { createPhoto } from './photo.js';
+import { createTouch } from './touch.js'; import { createRing } from './ring.js'; import { createPhoto } from './photo.js'; import { createMap } from './map.js';
 import * as again from './again.js';
 import { choose, less, pick, plan, report, send, spent, start } from './start.js';
 
@@ -52,7 +52,7 @@ function reportable(on) { on = on && again.faults().length > 0; $('report').hidd
 $('reportsend').onclick = async () => { $('reportsend').disabled = true; $('reportsay').textContent = 'Sending.'; try { await send(report()); again.sent(); $('reportsend').hidden = $('reportall').hidden = true; $('reportsay').textContent = 'Report sent. Thank you.'; } catch (e) { $('reportsend').disabled = false; $('reportsay').textContent = e.message; } };
 
 function helpKeys() {
-  const rows = COARSE ? [['Left thumb', 'Move'], ['Right thumb', 'Look around'], ['Pinch', 'Change camera distance'], ['Hand button', 'Gestures'], ['Phone button', 'Take a photo']] : [['W A S D', 'Move'], ['Mouse', 'Look around'], ['Shift', 'Run'], ['Space', 'Jump'], ['E', 'Interact, sit down'], ['Hold G', 'Gestures'], ['I', 'Wave'], ['0', 'Phone camera'], ['/', 'Chat'], ['V', 'Talk, once voice is on'], ['C or wheel', 'Camera distance'], ['Right mouse', 'Zoom'], ['M', 'Map and fast travel'], ['T', 'Time and weather'], ['Tab', 'People'], ['Esc', 'Menu and settings']];
+  const rows = COARSE ? [['Left thumb', 'Move'], ['Right thumb', 'Look around'], ['Pinch', 'Change camera distance'], ['Hand button', 'Gestures'], ['Phone button', 'Take a photo'], ['Map button', 'Map and fast travel']] : [['W A S D', 'Move'], ['Mouse', 'Look around'], ['Shift', 'Run'], ['Space', 'Jump'], ['E', 'Interact, sit down'], ['Hold G', 'Gestures'], ['I', 'Wave'], ['0', 'Phone camera'], ['/', 'Chat'], ['V', 'Talk, once voice is on'], ['C or wheel', 'Camera distance'], ['Right mouse', 'Zoom'], ['M', 'Map and fast travel'], ['T', 'Time and weather'], ['Tab', 'People'], ['Esc', 'Menu and settings']];
   $('keys').replaceChildren(...rows.map(([k, v]) => { const d = document.createElement('div'), a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = k; b.textContent = v; d.append(a, b); return d; }));
 }
 
@@ -64,17 +64,23 @@ async function enter() {
   if (!engine) {
     if (spent()) return again.go({ enter: true, fresh, waiting: packed() }, true); /* something else went wrong after the card had been given some of the world: that needs the page anew */ fetchWorld(); letIn();
     try { engine = await world; chat.start(); } catch (e) { if (less(e)) return afresh(e); reportable(true); door(net.token && net.me && !waiting ? 'back' : menu.mode) /* whoever has just been registered is not registered again by the next try */; menu.mode === 'back' ? menu.say(e.message) : menu.warn(e.message); return; }
-    crowdFor(engine.tier ?? plan.tier); if (HEADS) headCook(engine); else console.info('Heads made from photographs are switched off in this page (heads=0 in the address, or built with --no-heads): their owners are shown by their look.'); hud.start(engine); mic.start(engine); day.start(engine); touch.start(engine); ring.start(engine); photo.start(engine); if (new URLSearchParams(location.search).get('fps')) import('./fps.js').then(m => m.show(engine)); dress(); spawn(); net.attach(engine, decode); letFaces()?.then(m => m.letGo?.(), () => {});
+    crowdFor(engine.tier ?? plan.tier); if (HEADS) headCook(engine); else console.info('Heads made from photographs are switched off in this page (heads=0 in the address, or built with --no-heads): their owners are shown by their look.'); hud.start(engine); mic.start(engine); day.start(engine); touch.start(engine); ring.start(engine); photo.start(engine); map.start(engine); if (new URLSearchParams(location.search).get('fps')) import('./fps.js').then(m => m.show(engine)); dress(); spawn(); net.attach(engine, decode); letFaces()?.then(m => m.letGo?.(), () => {});
   } else { if (away && net.token) await Promise.race([net.whoAmI().catch(() => {}), wait(2500)]); dress(); if (away || waiting || !net.here) spawn(); }
   away = false;
-  stage = 'campus'; body.remove('at-door', 'loading', 'over', 'quiet'); $('door').hidden = true; $('hud').hidden = false; must = false; keys(); canvas.focus(); if (net.token) net.enter(); else register(); notes(); if (!COARSE) look();
+  stage = 'campus'; body.remove('at-door', 'loading', 'over', 'quiet'); $('door').hidden = true; $('hud').hidden = false; must = false; keys(); canvas.focus(); if (net.token) net.enter(); else register(); notes(); if (!COARSE) look(); if (!history.state?.campus) history.pushState({ campus: true }, '');
 }
+// The browser's Back: it closes what lies over the campus, and then leads to the door, from which one is back at once. Without this a slip of the thumb would throw the whole campus away
+addEventListener('popstate', () => {
+  if (backing) { backing = false; if (stage === 'campus') history.pushState({ campus: true }, ''); return; } if (stage !== 'campus' && stage !== 'edit' || history.state?.campus) return; const over = stage === 'edit' || $('ask1').open || hud.open || day.open || chat.open || map.on; if (!over) return $('logout').click();
+  history.pushState({ campus: true }, ''); if (stage === 'edit') return menuCancel(); if ($('ask1').open) return $('ask1').close(); map.close(); people(false); settings(false); chat.show(false);
+});
 const crowdFor = tier => { engine._on_crowd?.(...[[24, 3], [60, 6], [100, 8]][tier]); net.keep = [30, 60, 90][tier]; };      // how many of the others are drawn, how many of them with the full gait, how many faces are kept
 function spawn() {      // where the character has walked to by itself since it was left; somebody new at the start; and where one stood when the page began again by itself
   const p = net.me, was = again.came?.place; if (was && [was.x, was.y].every(Number.isFinite)) { again.came.place = null; engine._on_clock(net.now()); engine._on_spawn(was.x, was.y, (was.h || 0) * 180 / Math.PI); fresh = false; return; } if (!p || ![p.x, p.y].every(Number.isFinite)) return; engine._on_clock(net.now());
   if (!fresh && !p.online && p.since && engine._on_wake) engine._on_wake(p.id, p.since, p.x, p.y, p.z, p.h || 0); else engine._on_spawn(p.x, p.y, (p.h || 0) * 180 / Math.PI); fresh = false;
 }
 let fresh = false, lookHint = false; function look() { if (lookHint || document.pointerLockElement) return; lookHint = true; notes(); addEventListener('mousedown', () => { lookHint = false; notes(); }, { once: true }); }      // the browser gives the mouse away only on a click
+const map = createMap({ thumbs: () => touch.on, before() { ring.close(); people(false); chat.show(false); if (day.open) settings(false); touch.letGo(); }, after() { if (stage === 'campus') canvas.focus(); } });
 const lookSoon = () => setTimeout(() => { if (stage === 'campus' && !hud.open && !day.open && !chat.open && !touch.on && !ring.on && !COARSE) look(); }, 500);      // the engine takes the mouse back by itself after a list or a question; where the browser refuses that, a click is needed again
 document.addEventListener('pointerlockerror', lookSoon); document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement && lookHint) { lookHint = false; notes(); } });
 
@@ -90,10 +96,11 @@ async function dress() {
 }
 
 // ---- accounts
+let closed = '';      // what the server says while it takes nobody in: it is there, so nothing is said of a lost connection
 async function register() {      // a new character whose server did not answer: tried again until it does
   for (let k = 0; waiting && stage !== 'door'; k++) {
-    try { await net.join(waiting); waiting = null; dress(); net.enter(); return; } catch (e) { if (e.status) { demand(e.message, 'Change', () => { door('new', true); menu.warn(e.message); }); return; } notes(); }
-    await wait(Math.min(30000, 2500 * 1.5 ** k));
+    let rest = 0; try { await net.join(waiting); waiting = null; closed = ''; dress(); net.enter(); notes(); return; } catch (e) { closed = e.told || ''; rest = e.told ? Math.min(120, e.after || 0) * (1000 + Math.random() * 500) : 0; if (e.status && e.status !== 429) { demand(e.message, 'Change', () => { door('new', true); menu.warn(e.message); }); return; } notes(); }
+    await wait(Math.max(rest, Math.min(30000, 2500 * 1.5 ** k)));
   }
 }
 const menu = await loadSchools().then(() => createMenu(net, {
@@ -110,13 +117,14 @@ const menu = await loadSchools().then(() => createMenu(net, {
   onCancel() { if (stage === 'edit') enter(); else door('back'); },
 }));
 $('reenter').onclick = () => enter(); $('backedit').onclick = () => door('edit');
+let backing = false; const goBack = () => { if (history.state?.campus) { backing = true; history.back(); } };      // takes back the entry that enter() has made
 const called = () => `\u2068${(net.me || store.json('me'))?.name || 'Your character'}\u2069`;      // kept apart from the words around it, whichever way it is written
 $('notme').onclick = () => ask({ head: 'Use a different character?', words: `${called()} will stay on campus. To use or delete this character later, you will need a code from another device that is signed in to it.`, yes: 'Remove from this device', async run() { net.forget(); myFace = null; worn = ''; door('new'); } });
-$('have').onclick = () => ask({ head: 'Your character', words: 'On your other device, open the People list and choose “Use on another device”. Then enter the code here.', yes: 'Continue', field: true, async run(code) { await net.claim(code.replace(/[^a-z0-9]/gi, '').toUpperCase()); myFace = null; door('back'); } });
+$('have').onclick = () => ask({ head: 'Your character', words: 'On your other device, open the People list and choose “Use on another device.” Then enter the code here.', yes: 'Continue', field: true, async run(code) { await net.claim(code.replace(/[^a-z0-9]/gi, '').toUpperCase()); myFace = null; door('back'); } });
 $('edit').onclick = () => { people(false); door('edit', true); };
-$('logout').onclick = () => { people(false); waiting = null; away = true; net.leave(); door(net.token ? 'back' : 'new'); crowd(); };
+$('logout').onclick = () => { goBack(); people(false); waiting = null; away = true; net.leave(); door(net.token ? 'back' : 'new'); crowd(); };
 $('pair').onclick = () => ask({ head: 'Use on another device', words: 'On the other device, open this page, choose “I already have a character” and enter this code. It works once and expires in ten minutes.', yes: 'Done', only: true, code: () => net.pair() });
-$('erase').onclick = $('backerase').onclick = () => ask({ head: 'Delete your character?', words: `${called()} and everything stored about them, including the face, will be deleted. If someone has reported this character, that report is kept for up to 30 days. This cannot be undone.`, yes: 'Delete', grave: true, async run() { if (net.token) await net.erase(); waiting = null; myFace = null; worn = ''; people(false); door('new'); crowd(); } });
+$('erase').onclick = $('backerase').onclick = () => ask({ head: 'Delete your character?', words: `${called()} and everything stored about them, including the face, will be deleted. If someone has reported this character, that report is kept for up to 30 days. This cannot be undone.`, yes: 'Delete', grave: true, async run() { if (net.token) await net.erase(); waiting = null; myFace = null; worn = ''; people(false); goBack(); door('new'); crowd(); } });
 
 // ---- a question. run: what "yes" does; its words are shown when it fails
 function ask({ head, words, yes, only, grave, field, code, pick, run }) {      // pick: [[value, words], ...], of which one is chosen
@@ -132,7 +140,7 @@ const demand = (words, label, act) => line(words, label, act, true);
 function notes() {
   if (stage === 'door' || stage === 'loading' || stage === 'stopped') return; const s = net.state; if (broken) return line('Reloading the campus.'); if (old) return line(news, 'Load again', () => location.reload());
   if (s === 'elsewhere') return demand('You entered campus in another window.', 'Use this window', () => net.enter()); if (s === 'refused') return demand('This character no longer exists.', 'Make a new one', () => { net.forget(); door('new', true); });
-  if (net.full && s !== 'on') return line(net.full + ' You can keep exploring while we try to reconnect.');
+  if (net.full && s !== 'on') return line('The campus is full right now. You are walking alone, and will join the others as soon as there is a place.'); if (waiting && closed) return line(closed);
   const since = s === 'trying' ? Date.now() - tryingSince : 0; if (waiting || since > (net.lost ? 2500 : 30000)) return line('Connection lost. You can keep exploring while we try to reconnect.'); if (since > 5000) return line('Connecting to other people…'); /* the first try, which has not failed: a slow machine takes a while */ line(news || (lookHint ? 'Click to look around' : ''));
 }
 net.on('state', s => { if (s === 'trying') { tryingSince ||= Date.now(); for (const t of [2600, 5100, 30100]) setTimeout(notes, t); } else tryingSince = 0; notes(); }); net.on('me', () => { if (stage === 'campus') dress(); });

@@ -32,9 +32,9 @@ void five(Pen& p) {      // two who meet
 }
 void begin() {
     if (id >= 0) return; id = ring::add("Gestures", GLFW_KEY_G); ring::stays(id);
-    ring::row(id, {"Wave", "To somebody, or to everybody", wave, {}, nullptr}); ring::row(id, {"Thumbs up", "Good, agreed, well done", thumb, {}, nullptr}); ring::row(id, {"Clap", "Everybody near hears it", clap, {}, nullptr}); ring::row(id, {"Cheer", "Both arms up", cheer, {}, nullptr});
-    ring::row(id, {"Bow", "A small one, from the hips", bow, {}, nullptr}); ring::row(id, {"Shrug", "No idea", shrug, {}, nullptr}); ring::row(id, {"Come here", "Calls somebody over", come, {}, nullptr}); ring::row(id, {"Point", "To where you look", point, {}, nullptr});
-    ring::row(id, {"High five", "With whom you face", five, {}, [] { return std::string(use::faces() ? "" : "Stand face to face with somebody"); }});
+    ring::row(id, {"Wave", "To someone, or to everyone", wave, {}, nullptr}); ring::row(id, {"Thumbs up", "Good, agreed, well done", thumb, {}, nullptr}); ring::row(id, {"Clap", "Everyone nearby hears it", clap, {}, nullptr}); ring::row(id, {"Cheer", "Both arms up", cheer, {}, nullptr});
+    ring::row(id, {"Bow", "A small one, from the waist", bow, {}, nullptr}); ring::row(id, {"Shrug", "No idea", shrug, {}, nullptr}); ring::row(id, {"Come here", "Calls someone over", come, {}, nullptr}); ring::row(id, {"Point", "Where you are looking", point, {}, nullptr});
+    ring::row(id, {"High five", "With the person facing you", five, {}, [] { return std::string(use::faces() ? "" : "Stand face to face with someone"); }});
 }
 int wheel() { return id; }
 uint8_t taken() { ring::Pick p; return id >= 0 && ring::taken(id, p) && p.row >= 0 && p.row < 9 ? POSE[p.row] : uint8_t(0); }

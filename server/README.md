@@ -16,7 +16,7 @@ It then answers at `http://localhost:8787` to pages from `http://localhost:<any 
 npm test
 ```
 
-starts real servers with databases of their own on free ports and plays players against them, in about a minute and a half.
+starts real servers with databases of their own on free ports and plays players against them, in about a minute and a half. Where `npm install` has not been run, or with `STAND=1`, a stand-in for Cloudflare in plain Node (`test/stand/`) takes the place of `wrangler dev`: good for what the program decides, not for how fast Cloudflare is; the package with the list of rude words is then missing too, and only our own words are looked for in names. `node --test test/brake.test.mjs test/crowd.test.mjs` needs no server at all.
 
 ## Put it online
 
@@ -68,7 +68,7 @@ curl -s -X DELETE -H "$H" $U/api/lines/1766800000000               # take one aw
 curl -s -X POST -H "$H" -d '{"minutes":1440}' $U/api/silence/17    # somebody may not write for a day; -X DELETE takes it back
 ```
 
-Nobody is told that a report has come: look now and then. In a report about a private conversation `theirs` is what the reporter's page sent, and could be made up. `node server/test/names-now.mjs` (how is written in it) says which names that are there already today's rules would refuse. The words that are stopped stand in rot13 in `src/words.js`.
+`node server/owner.mjs` does all of this in one command, and the emergency brake besides (`docs/HOSTING.md`, "On the day"). Nobody is told that a report has come unless the secret `REPORT_HOOK` is set (the same place): look now and then. In a report about a private conversation `theirs` is what the reporter's page sent, and could be made up. `node server/test/names-now.mjs` (how is written in it) says which names that are there already today's rules would refuse. The words that are stopped stand in rot13 in `src/words.js`.
 
 ## Voice
 
@@ -83,7 +83,9 @@ curl -s -X POST -H "$H" -d '{"minutes":1440}' $U/api/silence/17    # neither wri
 
 ## What is kept
 
-Name, school, look, face (made from the photograph on the player's device; the photograph is never sent), last place and when they came or left. What is said to everybody for 59 minutes; what is said to one is not written down, and what is spoken is not kept at all. For three reports about a voice within an hour: whose it is and until when, an hour. How many requests each of the last 30 days took, a number for all together. Reports for 30 days, with the last 20 public lines or the private conversation that the reporter sent, or for a voice the names of who stood near. Silence and its steps for a week, also those of a character that was deleted, for the next one from the same browser. Of a login only its SHA-256. Of a test of a device, and of something that went wrong there, what is listed in `docs/ONLINE.md` and the day, the newest 5,000 of each, nothing about who sent it. No addresses: the limits on how often somebody may join or connect use a hash of the address that is another one every day and is deleted after a day.
+Name, school, look, face (made from the photograph on the player's device; the photograph is never sent), last place and when they came or left. What is said to everybody for 59 minutes; what is said to one is not written down, and what is spoken is not kept at all. For three reports about a voice within an hour: whose it is and until when, an hour. How many requests each of the last 30 days took, a number for all together. Reports for 30 days, with the last 20 public lines or the private conversation that the reporter sent, or for a voice the names of who stood near. Silence and its steps for a week, also those of a character that was deleted, for the next one from the same browser. Of a login only its SHA-256. Of a test of a device, and of something that went wrong there, what is listed in `docs/ONLINE.md` and the day, the newest 5,000 of each, nothing about who sent it. Which of sign-up, chat, voice and photo heads the owner has closed, and up to which report they have been told. No addresses: the limits on how often somebody may join or connect use a hash of the address that is another one every day and is deleted after a day.
+
+Into the log goes only an error of the program itself and that word of a report could not be sent, with no name, line or address in our words; it can be read while `npx wrangler tail` runs and is kept nowhere, as long as nobody turns on "Workers Logs" for this Worker.
 
 Nothing is kept for ever. A character whose player has not been here for a year (`KEEP_DAYS` in `wrangler.toml`; the page tells people the same) is deleted with their face, an account that never came to the campus after two days. When the disk is 95 % full those who left longest ago go first, but nobody who was here in the last 30 days.
 
@@ -91,10 +93,11 @@ Nothing is kept for ever. A character whose player has not been here for a year 
 
 | | |
 |---|---|
-| online at once | 200; when three quarters of the places are taken, addresses that have a quarter of all get no more |
+| online at once | 200; when nine tenths of the places are taken, addresses that have half of all get no more |
 | connections from one address | 600 at once, then three a second; 150 that have not said who they are, each for some ten seconds |
 | the same account coming in | 20 times at once, then every 3 s |
-| new accounts from one address | 150 at once, then 4 a minute (a whole lecture hall shares one address); 600 at once and 400 a day |
+| new accounts from one address | 400 at once, then 20 a minute (a whole dormitory shares one address); 3000 at once and 3000 a day, 1200 of them with a head from a photograph |
+| wrong keys of the owner from one address | 10, then one a minute; the right one always gets in |
 | anything that reaches the object, from one address | 1500 at once, then 25 a second |
 | changes of one account | 30 at once, then 3 a minute; from one address 300 at once, then one a second |
 | codes for another device | one valid at a time, ten minutes; 60 guesses from one address, then 2 a minute |

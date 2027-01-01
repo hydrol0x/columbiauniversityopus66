@@ -1,7 +1,7 @@
 // Chat (src/chat.js, docs/ONLINE.md): who hears what, what is stopped, silence, reports, what is kept and for how long, and pages of before beside new ones.
 import test, { after, before } from "node:test"; import assert from "node:assert/strict";
-import { ADMIN, Server, pause } from "./help.mjs"; import { plain } from "./tries.mjs"; import { registerHooks } from "node:module";
-registerHooks({ load(url, context, next) { return next(url, url.endsWith(".json") ? { ...context, importAttributes: { type: "json" } } : context); } }); const { hasLink, tidyLine } = await import("../src/check.js");
+import { ADMIN, Server, pause } from "./help.mjs"; import { plain } from "./tries.mjs";
+import { FULL_LIST } from "./stand/cloud.mjs"; const { hasLink, tidyLine } = await import("../src/check.js");
 const server = new Server({ BEAT: 1, SILENCE: 60 }), brief = new Server({ BEAT: 1, KEEP_LINES: 4 }); before(() => Promise.all([server.start(), brief.start()])); after(async () => { for (const s of [server, brief]) { await s.stop(); s.clean(); } });
 const NEW = { hello: { use: 1, chat: 1 } }, SLUR = plain("avttre"); let n = 0;
 async function visitor(name, how = NEW, at = server) { const { token, person } = await at.join(name || "Guest " + String.fromCharCode(65 + n / 26 | 0, 65 + n++ % 26)), c = await at.enter(token, how); c.id = person.id; c.token = token; c.name = person.name; c.of = (t, from = 0) => c.all.slice(from).filter(m => m.t === t); return c; }
@@ -22,7 +22,7 @@ test("everybody hears a public line, two a private one, and pages of before noth
     for (let k = 0; k < 25; k++) { old.send({ t: "say", text: "x" + k }); await pause(70); } assert.equal((await old.gone())?.code, 1008, "who did not say that they know it is treated as before"); await leave(a, b, c, off);
 });
 test("who has gone gets none, and nobody writes to themselves", async () => {
-    const a = await visitor(), b = await visitor("Mei Lin"); await b.close(); await a.next(m => m.t === "out" && m.p.id === b.id); dm(a, b, "are you there"); const no = await told(a, "away"); assert.match(no.words, /Mei Lin has left the campus/); a.all = []; dm(a, 99999999, "hello"); assert.match((await told(a, "away")).words, /no longer/); a.all = []; dm(a, a, "me"); assert.match((await told(a, "away")).words, /yourself/);
+    const a = await visitor(), b = await visitor("Mei Lin"); await b.close(); await a.next(m => m.t === "out" && m.p.id === b.id); dm(a, b, "are you there"); const no = await told(a, "away"); assert.match(no.words, /Mei Lin is offline/); a.all = []; dm(a, 99999999, "hello"); assert.match((await told(a, "away")).words, /no longer/); a.all = []; dm(a, a, "me"); assert.match((await told(a, "away")).words, /yourself/);
     const seen = JSON.stringify((await ask("GET", "/api/lines")).json); assert.ok(!seen.includes("are you there")); await a.close();
 });
 test("private lines are written down nowhere", async () => {
@@ -58,7 +58,7 @@ test("a word in pieces, and threats", async () => {
     const a = await visitor(), b = await visitor(); for (const c of [SLUR.slice(0, 2), SLUR.slice(2)]) { say(a, c); await pause(60); } await told(a, "slur"); assert.ok(b.of("line").some(m => m.text === SLUR.slice(0, 2)) && !b.of("line").some(m => m.text === SLUR.slice(2)));
     const c = await visitor(); dm(c, b, plain("xvyy lbhefrys")); assert.match((await told(c, "threat")).words, /threaten/); await pause(100); assert.equal(b.of("dm").length, 0); await leave(a, b, c);
 });
-test("swearing goes through, with its place", async () => { const a = await visitor(), b = await visitor(), s = plain("jung gur shpx"); say(a, s); assert.deepEqual((await heard(b, s)).m, [[9, 13]]); const c = await visitor(); assert.deepEqual((await c.next(m => m.t === "past")).lines.find(l => l.text === s).m, [[9, 13]]); await leave(a, b, c); });
+test("swearing goes through, with its place", { skip: !FULL_LIST && "the package with the list is not installed" }, async () => { const a = await visitor(), b = await visitor(), s = plain("jung gur shpx"); say(a, s); assert.deepEqual((await heard(b, s)).m, [[9, 13]]); const c = await visitor(); assert.deepEqual((await c.next(m => m.t === "past")).lines.find(l => l.text === s).m, [[9, 13]]); await leave(a, b, c); });
 test("not too much, not twice, not too long, one link a minute", async () => {
     const a = await visitor(), b = await visitor(); say(a, "x".repeat(201)); await told(a, "long"); const smile = "\u{1f600}".repeat(200); say(a, smile); await heard(b, smile); say(a, "Same"); say(a, "same"); await told(a, "twice"); say(a, "see www.columbia.edu"); await heard(b, "see www.columbia.edu"); say(a, "five"); say(a, "six"); await told(a, "often"); assert.ok(!b.of("line").some(m => m.text === "six"));
     const c = await visitor(); say(c, "look https://a.example"); say(c, "look http://b.example"); await told(c, "link"); say(c, "no link here"); await heard(b, "no link here"); assert.ok(!b.of("line").some(m => /b\.example/.test(m.text)));

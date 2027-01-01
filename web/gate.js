@@ -9,4 +9,4 @@ if (!wrong) try { const n = JSON.parse(sessionStorage.getItem('morningside.again
 if (wrong) ; else if (!PHONES && (phone || tablet) && !(ask.has('anyway') && TIERS.includes(0))) {
   $('address').textContent = location.host + location.pathname.replace(/\/(index\.html)?$/, ''); $('anyway').hidden = !TIERS.includes(0); $('later').hidden = false; document.body.classList.add('later');
   fetch(SERVER + 'api/world', { headers: withKey() }).then(r => r.json()).then(({ online: n }) => { if (n) $('crowd').textContent = n > 1 ? `${n.toLocaleString('en-US')} people are on campus now.` : 'One person is on campus now.'; }).catch(() => {});
-} else import(ask.has('check') ? './check.js' : './app.js');
+} else await import(ask.has('check') ? './check.js' : './app.js');      // waited for, so that index.html hears of it when something does not arrive

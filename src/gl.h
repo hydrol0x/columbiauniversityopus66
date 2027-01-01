@@ -9,6 +9,7 @@
 constexpr unsigned LIFT = 0xA0080200u;      // the slopes of corners (three numbers of ten bits and one of two) begin at 0 there and not below it: Direct3D has no such numbers with a sign, and a browser on Windows then turns those of all corners into others by itself, a second time in memory and anew with every small change (vtxLayout, gbuffer.vert)
 inline bool glLoad(void* (*)(const char*)) { return true; }
 inline void stillBuffer(GLenum target, size_t size, const void* data) { glBufferData(target, GLsizeiptr(size), data, GL_STATIC_DRAW); }
+inline void stillAway(GLenum target, size_t size, void* data) { glBufferData(target, GLsizeiptr(size), data, GL_STATIC_DRAW); } inline bool slices() { return false; }
 inline void stillPart(GLenum target, size_t at, size_t size, const void* data) { glBufferSubData(target, GLintptr(at), GLsizeiptr(size), data); }
 #else
 #include "GL/glcorearb.h"
@@ -32,6 +33,7 @@ constexpr unsigned LIFT = 0;
 GL_FUNCS(X)
 #undef X
 bool glLoad(void* (*get)(const char*));
+void stillAway(GLenum target, size_t size, void* data); bool slices();      // the same, but what has been sent is given back slice by slice, so that a list and its copy never stand side by side whole; nobody may read data afterwards. NOSLICES=1: as it was
 void stillBuffer(GLenum target, size_t size, const void* data); void stillPart(GLenum target, size_t at, size_t size, const void* data);      // a buffer that is filled once, whole or part by part (gl.cpp)
 #endif
 #ifndef GL_COMPRESSED_SRGB_S3TC_DXT1_EXT

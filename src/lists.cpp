@@ -1,6 +1,7 @@
 // Which pieces of the world a frame draws: the lists of all its passes (the picture and every part of the shadow maps) are made together before anything is drawn, shared out among the threads.
 #include <bitset>
 #include "load.h"
+#include "pace.h"
 #include "quality.h"
 #include "render.h"
 #include "lists.h"
@@ -212,11 +213,11 @@ void Renderer::lookAhead(vec3 eye) {
 }
 void Renderer::makeLists(const Camera& cam, const vec4 pl[6]) {
     movers(); for (size_t k = 0; k < pg.size(); k++) if (auto& G = pg[k]; G.rows.empty() && G.r.size() > 24 && !world->protos[k].vehicle) for (size_t j = 0; j < G.r.size(); j++) { auto& r = G.r[j]; if (j % 16 == 0) G.rows.push_back({0, r.lo, r.hi}); auto& q = G.rows.back(); q.end = uint32_t(j) + 1; q.lo = vmin(q.lo, r.lo); q.hi = vmax(q.hi, r.hi); }
-    [[maybe_unused]] const double t1 = nowSeconds(); static double part[4] = {}; static double was = 0; was = t1; auto took = [&](int k) { const double t = nowSeconds(); part[k] += t - was; was = t; }; const double t0 = gMeter.on ? nowSeconds() : 0, c0 = gMeter.on ? cpuSeconds() : 0; if (occOn) occ.look(cam.p); front.look(F.curVP, cam.p, float(rw) / rh, cam.fov, cam.fov / 62.f * lodPx / (instRange * gQ.detail)); const bool things = !(gMeter.skip & SKIP_INST);
-    if (keptDue) keptLists(cam); took(0);
+    [[maybe_unused]] const double t1 = nowSeconds(); static double part[4] = {}; static double was = 0; was = t1; auto took = [&](int k) { const double t = nowSeconds(); part[k] += t - was; was = t; }; const double t0 = gMeter.on ? nowSeconds() : 0, c0 = gMeter.on ? cpuSeconds() : 0; if (occOn) occ.look(cam.p); if (pace::on) pace::mark("behind houses"); front.look(F.curVP, cam.p, float(rw) / rh, cam.fov, cam.fov / 62.f * lodPx / (instRange * gQ.detail)); const bool things = !(gMeter.skip & SKIP_INST);
+    if (pace::on) pace::mark("in front"); if (keptDue) keptLists(cam); took(0); if (pace::on) pace::mark("lists of maps");
     // The picture, and what the square of each map holds: each asked in shares, so that the picture's long list does not keep one processor busy while the others wait.
     if (told.size() != pg.size()) told.resize(pg.size());
-    lookSight(cam.p, std::min(1.f, cam.fov / 62.f));
+    lookSight(cam.p, std::min(1.f, cam.fov / 62.f)); if (pace::on) pace::mark("sight");
     // The near squares: a picture that knows what can be seen from here has no need of them, only the lists for a lamp and for maps that are chosen whole
     bool near = !Sight::known() || !sightServes(cam.p, cam.fov / 62.f); static std::vector<Pick> rest; static bool kept = false; const bool still = !near && things && !front.on && asBefore(cam, pl); if (!still) kept = false; gVehicles = still && kept;      // rest: what the picture shows but for the vehicles, kept from its second one on that is like the one before
     for (size_t c = 0; c < nCast; c++) near |= !casts[c].ready;

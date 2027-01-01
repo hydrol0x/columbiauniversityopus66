@@ -59,7 +59,7 @@ void build(World& w) {
     {   // before Lerner: wall, a strip of bark, a row of low box balls grown together, the wire fence of the lawn (sept 186 to 196)
         const Height top = [](vec2 q) { return lernerWallTop(q.x); };
         sitWall(w, {{-77.82f, -189.02f}, {-54.9f, -189.02f}}, .50f, top, g, {10.92f, 14.52f, 18.12f, 21.72f}, .82f); sitWall(w, {{-54.89f, -188.88f}, {-50.57f, -188.88f}}, .46f, [](vec2) { return 40.60f; }, g, {}, .82f);
-        int k = 0; for (float x = -70.6f; x < -51.2f; x += .77f, k++) { const float u = hashf(k, 188), v = hashf(k, 187); if (std::fabs(x + 68.1f) < .55f) continue; plant(w, "box", x + (u - .5f) * .14f, -187.32f + (v - .5f) * .16f, .37f + .08f * u, .60f + .14f * v, {206, 220, 178}); }
+        int k = 0; for (float x = -70.6f; x < -51.2f; x += .77f, k++) { const float u = hashf(k, 188), v = hashf(k, 187); if (std::fabs(x + 68.1f) < .55f) continue; plant(w, "box", x + (u - .5f) * .14f, -187.32f + (v - .5f) * .16f, .37f + .08f * u, .60f + .14f * v, {138, 158, 130}); }
         rk::meshFence(w, {{-73.3f, -186.50f}, {-52.3f, -186.50f}}, .95f, 2.43f);
         // at the walk the wall turns the corner: a short return a foot broad holds the raised earth and ends below the hedge (aerial 2024: the pale strip across the bed's end)
         sitWall(w, {{-50.582f, -188.418f}, {-50.582f, -187.84f}}, .30f, [](vec2) { return 40.60f; }, g, {}, .82f); }

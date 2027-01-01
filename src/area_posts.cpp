@@ -56,7 +56,7 @@ void build(World& w) {
     for (float x : {58.3f, 60.7f, 63.3f, 64.55f, 68.65f}) put(w, "bike_post", x, -138.25f, 90);                                      // 1356: on Hamilton's south pads
     // direction boards and signs
     if (has(w, "map_stand")) { w.put("map_stand", {130.25f, -24.2f, 48.52f}, -PI / 2); w.put("map_stand", {93.0f, -18.8f, 45.2f}, -87 * PI / 180); } put(w, "map_stand", -44.0f, 151.9f, 45, {}, .78f); put(w, "map_stand", 35.95f, 44.45f, 27);      // 984, 516, 362, 936
-    put(w, "arrow_stand", 87.75f, -139.95f, -20); put(w, "arrow_stand", 92.7f, -141.9f, -12); put(w, "cone_sign", -96.2f, -143.65f, 37);      // 944, 896, 1410, 1920; the posts that open the doors: pushplates.cpp
+    put(w, "arrow_stand", 87.20f, -139.90f, -8); put(w, "arrow_stand", 92.7f, -141.9f, -12); put(w, "cone_sign", -96.2f, -143.65f, 37);      // 944, 896, 1410, 1920; the posts that open the doors: pushplates.cpp
     for (auto& P : w.protos) if (P.name == "bus_shelter") for (auto& l : P.lod) for (auto& v : l.v) if (v.c[0] == 188 && v.p.z > 2.6f) v.ex[2] = unpackN(v.n).z < -.5f ? 170 : 250;      // frosted glass of the roof: its baked shade was that of the closed box
     // black floodlights on stakes at every second tree of College Walk's beds (photographs of November and December 2026)
     { std::vector<vec3> t[4]; for (auto& q : w.trees) if (std::fabs(q.p.x) > 47 && std::fabs(q.p.x) < 113 && (std::fabs(q.p.y + 98) < 3.6f || std::fabs(q.p.y + 111.5f) < 3.6f)) t[(q.p.x > 0) + 2 * (q.p.y > -104.7f)].push_back(q.p);

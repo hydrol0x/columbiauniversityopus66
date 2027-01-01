@@ -40,23 +40,23 @@ def pieces(p, what, tight):      # each deflated for itself: that costs less tha
     if len(raw) < 3 << 19: return deflate(p, what, tight)
     return PIECES, [cached(('tight', bool(slowly), hashlib.sha1(r).hexdigest()), lambda: squeeze(r)) if tight else cached(('deflate', hashlib.sha1(r).hexdigest()), lambda: zlib.compress(r, 9)) for r in cuts(raw)], None, what
 # The blocks of the world in fewer bytes, bit for bit the same when they are there (src/tight.h): a seventh to a third less than deflate. TIGHT=0: without it, for a page that cannot read it; without the brotli module of Python there is only the old way (pip install brotli).
-# The first time that takes half an hour for each tier (QUICK=1: a tenth of that, for some percent more bytes), later only what has changed.
+# The first time that takes half an hour for each tier, later only what has changed. QUICK=1: a tenth of that, for some percent more bytes; what everybody waits for before they enter, and the light, is packed in full all the same.
 try: import brotli
 except ImportError: brotli = None
 TOOL, QUICK = os.path.join(W, 'tight'), os.environ.get('QUICK') == '1'; tighter = brotli is not None and os.environ.get('TIGHT') != '0'
 if tighter and (not os.path.exists(TOOL) or os.path.getmtime(TOOL) < max(os.path.getmtime(os.path.join(R, f)) for f in ('src/tight.h', 'src/tight.cpp', 'tools/tight.cpp'))): subprocess.run([os.environ.get('CXX', 'c++'), '-std=c++17', '-O3', '-I' + os.path.join(R, 'src'), os.path.join(R, 'src/tight.cpp'), os.path.join(R, 'tools/tight.cpp'), '-o', TOOL], check=True)
-def tightly(raw, whole, window):      # the parts of a file, each packed for itself; none, if it does not come out the same (tools/tight.cpp)
+def tightly(raw, whole, window, quick):      # the parts of a file, each packed for itself; none, if it does not come out the same (tools/tight.cpp)
     def make():
-        r = subprocess.run([TOOL], input=raw, stdout=subprocess.PIPE); o = [brotli.compress(q, quality=9 if QUICK else 11, lgwin=window) for q in ([r.stdout] if whole else cuts(r.stdout, 1 << 20, 6 << 20, 20))] if r.returncode == 0 else []; return struct.pack(f'<{len(o) + 1}I', len(o), *map(len, o)) + b''.join(o)
-    d = cached(('tightly', whole, window, QUICK, hashlib.sha1(raw).hexdigest()), make); n = struct.unpack('<I', d[:4])[0]; at, o = 4 + 4 * n, []
+        r = subprocess.run([TOOL], input=raw, stdout=subprocess.PIPE); o = [brotli.compress(q, quality=9 if quick else 11, lgwin=window) for q in ([r.stdout] if whole else cuts(r.stdout, 1 << 20, 6 << 20, 20))] if r.returncode == 0 else []; return struct.pack(f'<{len(o) + 1}I', len(o), *map(len, o)) + b''.join(o)
+    d = cached(('tightly', whole, window, quick, hashlib.sha1(raw).hexdigest()), make); n = struct.unpack('<I', d[:4])[0]; at, o = 4 + 4 * n, []
     for k in struct.unpack(f'<{n}I', d[4:at]): o.append(d[at:at + k]); at += k
     return o
 def world(p, what, tight, tier, before=False):      # a block or a piece of the cooked world, whichever way is shorter. How far the unpacker looks back is the memory that it takes: a megabyte on telephones, four elsewhere, which the bodies of the people need (a tenth less)
-    whole = os.path.basename(p).startswith(('square', 'pack')) or os.path.getsize(p) < 3 << 19; raw = open(p, 'rb').read() if tighter and not before else b''; o = tightly(raw, whole, 20 if tier == 0 else 22) if raw else []
+    whole = os.path.basename(p).startswith(('square', 'pack')) or os.path.getsize(p) < 3 << 19; raw = open(p, 'rb').read() if tighter and not before else b''; o = tightly(raw, whole, 20 if tier == 0 else 22, QUICK and not tight) if raw else []
     return (deflate if whole else pieces)(p, what, tight) if not o or sum(map(len, o)) > len(zlib.compress(raw, 6)) * .97 else (TIGHT, o[0], None, what) if whole else (TIGHTPIECES, o, None, what)
 def lit(d, tier0=False, before=False):      # light, and how open the sky is: numbers as packWrite in src/render.cpp lays them. The helpers unpack them, not the page's own thread, which stood still for half a second over it; with brotli 13 to 21 % fewer bytes. before: as it was until December 2026
     if before: return PLAIN, d, None, OPEN
-    o = tightly(d[:8] + zlib.decompress(d[8:]), True, 20 if tier0 else 22) if tighter else []
+    o = tightly(d[:8] + zlib.decompress(d[8:]), True, 20 if tier0 else 22, False) if tighter else []
     return (TIGHTPAK, o[0], None, AGAIN) if o and len(o[0]) < len(d) * .97 else (PAK, d, None, AGAIN)
 def unpack(p): d = open(p, 'rb').read(); n, st = struct.unpack('<II', d[:8]); return np.cumsum(np.frombuffer(zlib.decompress(d[8:]), np.uint8).reshape(st, n // st), axis=1, dtype=np.uint8).T.reshape(-1), st
 def repack(raw, st): o = np.frombuffer(bytes(raw), np.uint8).reshape(-1, st).T; return struct.pack('<II', o.size, st) + squeeze(np.diff(o, axis=1, prepend=np.uint8(0)).astype(np.uint8).tobytes())      # as packWrite in render.cpp

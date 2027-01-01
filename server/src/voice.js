@@ -2,6 +2,7 @@
 // Only pages that have voice turned on are told of any of it. Who hears whom is decided here alone, by the places that the server itself knows.
 import { createHash, randomBytes } from "node:crypto";
 import { readVoice, signed } from "../../web/packet.js";
+import { WORDS } from "./brake.js";
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS voiceless(person INTEGER PRIMARY KEY, until REAL NOT NULL, hash TEXT NOT NULL);
@@ -63,13 +64,15 @@ export class Voice {
         const { chat } = this.campus, hush = chat.hush(s.id), until = this.until(s.id);
         if (hush?.until > now) return { why: "hushed", words: "You cannot speak or write at the moment. You can still walk about, read and listen.", until: hush.until };
         if (until > now) return { why: "reported", words: "Several people have reported what you said. You cannot speak for an hour. You can still walk about, listen and write.", until };
+        if (this.campus.brake.is("voice")) return { why: "closed", words: WORDS.voice };
         if (chat.fresh(s.id, now)) return { why: "new", words: "You can speak in a moment. A new character waits for a minute." };
-        if (this.usedUp(now)) return { why: "day", words: "Voice is resting until tomorrow. So much has been said today that nothing is left for it; walking and writing go on.", until: (this.today + 1) * DAY };
+        if (this.usedUp(now)) return { why: "day", words: "Voice is unavailable until tomorrow. Today’s limit has been reached. You can still walk and chat.", until: (this.today + 1) * DAY };
         return null;
     }
     stop(s, no, now) { if (no.why === "day" && this.rested !== this.today) { this.rested = this.today; for (const o of this.campus.here.values()) if (o !== s && o.voice) this.no(o, no, now); }      // whoever only listens should know why it is so quiet
         if ((s.refusals = (s.refusals || 0) + 1) > 400) return this.campus.shut(s, 1008, "flood"); this.no(s, no, now); }      // the page closes the microphone at that word; whoever goes on for half a minute is no page of ours
     no(s, { why, words, until }, now) { if (s.told === why && now - s.toldAt < 3000) return; s.told = why; s.toldAt = now; this.campus.say(s, { t: "voice", why, words, ...until ? { until: until / 1000 } : {} }); }
+    brake(shut, words) { this.speaking.clear(); for (const s of this.campus.here.values()) if (s.voice) { s.told = null; if (shut) this.no(s, { why: "closed", words }, Date.now()); else if (!this.refuses(s, Date.now())) this.campus.say(s, { t: "voice", why: "free", words }); } }      // the owner closes or opens it for everybody
     until(id) { if (!this.lost.has(id)) this.lost.set(id, this.sql.exec("SELECT until FROM voiceless WHERE person = ?", id).toArray()[0]?.until || 0); return this.lost.get(id); }
 
     // ---- reports. There is no recording, so a report says who, by whom, when, and who stood near

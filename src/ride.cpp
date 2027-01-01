@@ -57,7 +57,7 @@ vec3 step(Player& me, float dt) {
 const Bvh* walls(const Bvh* room) { if (!any) return room; solid.also = room; return &solid; }
 bool aboard() { return side != 0; }
 float dark() { return shade; }
-const char* words() { return night ? (BACK ? "One stop on, and back with the next train.   E   get off" : "The next train to 116th Street") : ""; }
+const char* words() { return night ? (BACK ? "One stop up the line, then back on the next train.   E   get off|One stop up the line, then back on the next train.   {X}   get off" : "The next train to 116th Street") : ""; }
 bool use() { if (night) leave = true; return night; }
 void passes(vec3 f) { static float before[6] = {}; const int k = train::gate(f); if (k < 0) return; const float t = train::turn(k, f.y); if ((before[k] < .5f) != (t < .5f) && std::fabs(before[k] - t) < .4f) soundAt("plate", f + vec3{0, 0, .82f}, 62); before[k] = t; }
 int test(Player& me, void (*frame)(float dt, float ahead, float yaw)) {

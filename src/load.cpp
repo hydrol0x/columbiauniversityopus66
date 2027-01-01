@@ -55,14 +55,28 @@ void progTable(const char* when);      // render.cpp
 namespace load {
 static GLboolean (*isOn)(GLenum) = nullptr; static void (*getBits)(GLenum, GLboolean*) = nullptr;      // gl.h has no other use for them
 static GLFWwindow* gWin = nullptr; static Pen gPen = nullptr; static std::thread::id gFirst; static double gLast = 0, gHeard = 0, gLastOwn = 0; static float gShown = 0, gFade = 1; static GLuint gProg = 0, gVao = 0, gVbo = 0, gPic = 0, gFont = 0; static float gAspect = 1.6f; static bool gGone = false;
-// How long each step took at the last start, for the line that fills: the first time, a guess for all of them together.
-struct Guess { std::string words; double t; }; static std::vector<Guess> gGuess; static double gGuessAll = 0;
+// How long each step takes, for the line that fills: as at the last start that went the same way (one builds the world, one finds it kept), and the very first time as measured once; on another computer the seconds differ, but hardly which step is long.
+struct Guess { std::string words; double t; }; static std::vector<Guess> gGuess[2]; static const char* const FOUND = "Fetching the world of last time";      // 0 built, 1 found
+struct Usual { const char* words; double t; bool build; }; static const Usual USUAL[] = {
+    {"Reading the maps", 13, true}, {"Cutting windows and doors", 2, true}, {"Fetching statues and lanterns", 3, true}, {"Laying the ground", 4, true}, {"Raising the halls", 2, true}, {"Paving the streets", 1, true}, {"Raising the city", 10, true}, {"Drawing the horizon", 1, true}, {"Setting out lamps and benches", 6, true}, {"Planting trees", 9, true}, {"Planting beds and courts", 5, true}, {"Closing gaps and roofs", 1, true}, {"Sweeping leaves into corners", 9, true}, {"Cutting joints in the stone", 4, true}, {"Setting everything in place", 4, true},
+    {"Opening the doors", 7, false}, {"Making walls solid", 2, false}, {"Listening to the street", .2, false}, {"Counting the leaves", .2, false}, {"Preparing the light", 5, false}, {"Weathering brick and stone", 2, false}, {"Rounding the corners of the stones", 1.5, false}, {"Laying the paving", 1, false}, {"Carrying in statues and trees", 1, false}, {"Sowing the lawns", .5, false}, {"Drawing the edges of the paths", .5, false}, {"Spreading dust and dry leaves", 2, false}, {"Looking round corners", .5, false}, {"Polishing the windows", .3, false}, {"Carrying in the buildings", 5, false}, {"Opening the gate", 2, false}
+};
 static std::string guessFile() { return cacheDir().empty() ? "" : cacheDir() + "/start.txt"; }
-static void readGuess() { std::vector<uint8_t> d; if (guessFile().empty() || !readFile(guessFile(), d)) return; const std::string s(d.begin(), d.end()); size_t p = 0; while (p < s.size()) { size_t e = s.find('\n', p); if (e == std::string::npos) e = s.size(); double t = 0; int at = 0; const std::string l = s.substr(p, e - p); p = e + 1; if (sscanf(l.c_str(), "%lf %n", &t, &at) < 1 || !(t > 0 && t < 1000) || at >= int(l.size())) continue; gGuess.push_back({l.substr(size_t(at)), t}); gGuessAll += t; } }
-static void keepGuess() { if (guessFile().empty()) return; const std::string to = guessFile() + ".part"; FILE* f = fopen(to.c_str(), "w"); if (!f) return; for (auto& n : gNotes) if (!n.depth && n.t1 - n.t0 > .01) fprintf(f, "%.3f %s\n", n.t1 - n.t0, n.words.c_str()); fclose(f); std::remove(guessFile().c_str()); if (std::rename(to.c_str(), guessFile().c_str())) std::remove(to.c_str()); }
+static void readGuess() {
+    std::vector<uint8_t> d; if (!guessFile().empty() && readFile(guessFile(), d)) { const std::string s(d.begin(), d.end()); size_t p = 0; while (p < s.size()) { size_t e = s.find('\n', p); if (e == std::string::npos) e = s.size(); double t = 0; int at = 0; const std::string l = s.substr(p, e - p); p = e + 1; if (sscanf(l.c_str(), "%lf %n", &t, &at) < 1 || !(t > 0 && t < 1000) || at >= int(l.size())) continue; const bool kept = l[size_t(at)] == '~'; gGuess[kept].push_back({l.substr(size_t(at) + kept), t}); } }
+    if (gGuess[0].empty()) for (auto& u : USUAL) gGuess[0].push_back({u.words, u.t});
+    if (gGuess[1].empty()) { for (auto& g : gGuess[0]) { bool build = false; for (auto& u : USUAL) build |= u.build && g.words == u.words; if (!build) gGuess[1].push_back(g); } gGuess[1].push_back({FOUND, 4}); }
+}
+static bool found() { for (auto& n : gNotes) if (n.words == FOUND) return true; return false; }
+static void keepGuess() {
+    if (guessFile().empty()) return; const std::string to = guessFile() + ".part"; FILE* f = fopen(to.c_str(), "w"); if (!f) return; const bool kept = found(); for (auto& n : gNotes) if (!n.depth && n.t1 - n.t0 > .01) fprintf(f, "%.3f %s%s\n", n.t1 - n.t0, kept ? "~" : "", n.words.c_str());
+    for (auto& g : gGuess[!kept]) fprintf(f, "%.3f %s%s\n", g.t, kept ? "" : "~", g.words.c_str()); fclose(f); std::remove(guessFile().c_str()); if (std::rename(to.c_str(), guessFile().c_str())) std::remove(to.c_str());      // what this start was not stays as it is known
+}
 static float progress(std::string& words) {
-    std::lock_guard<std::mutex> l(gM); const double now = nowSeconds(); double sum = 0; std::vector<uint8_t> used(gGuess.size(), 0); for (auto& n : gNotes) { if (n.t1 <= 0) words = n.words; if (n.depth) continue; double g = 0; for (size_t k = 0; k < gGuess.size(); k++) if (!used[k] && gGuess[k].words == n.words) { g = gGuess[k].t; used[k] = 1; break; } sum += n.t1 > 0 ? g : g * (1 - std::exp(-1.6 * (now - n.t0) / std::max(g, .01))); }
-    const float p = gGuessAll > 0 ? float(std::min(.99, sum / gGuessAll)) : float(1 - std::exp(-(now - kBorn) / 14)) * .97f; return gShown = std::max(gShown, p);
+    std::lock_guard<std::mutex> l(gM); const double now = nowSeconds(); const auto& G = gGuess[found()]; double sum = 0, all = .01, took = 1, should = 1; for (auto& g : G) all += g.t; std::vector<uint8_t> used(G.size(), 0);
+    for (int round = 0; round < 2; round++) { std::fill(used.begin(), used.end(), uint8_t(0)); for (auto& n : gNotes) { if (n.t1 <= 0) words = n.words; if (n.depth) continue; double g = 0; for (size_t k = 0; k < G.size(); k++) if (!used[k] && G[k].words == n.words) { g = G[k].t; used[k] = 1; break; } if (!round) { if (n.t1 > 0 && g > 0) took += n.t1 - n.t0, should += g; continue; }
+        sum += n.t1 > 0 ? g : g * (1 - std::exp(-1.6 * (now - n.t0) / std::max(g * std::max(.2, std::min(6., took / should)), .01))); } }      // a step under way goes at the pace that this computer has shown so far
+    static double last = 0; const float dt = float(std::min(.1, now - last)), p = float(std::min(.99, sum / all)); last = now; return gShown = std::max(gShown, gShown + (p - gShown) * (1 - std::exp(-dt / .35f)));      // a step that ends early lets the line run on, not jump
 }
 static GLuint shader(GLenum kind, const char* s) { GLuint h = glCreateShader(kind); glShaderSource(h, 1, &s, nullptr); glCompileShader(h); return h; }
 static GLuint picture(const char* file, int want, float* aspect) {

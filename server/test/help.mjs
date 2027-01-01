@@ -1,17 +1,18 @@
-// Starts the real server ("wrangler dev" with a database of its own in a temporary directory) and plays its clients.
+// Starts the real server ("wrangler dev" with a database of its own in a temporary directory) and plays its clients. Where wrangler and ws are not installed (npm ci) the server runs in the stand-in for Cloudflare of stand/, in Node alone; STAND=1 asks for that.
 import { spawn } from "node:child_process";
-import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import WebSocket from "ws";
 import { readVoice, writeVoice } from "../../web/packet.js";
+import { faceFile, moveBytes, pause } from "./face.mjs"; export { faceFile, moveBytes, pause };
 
 export const ORIGIN = "http://localhost:8123", ADMIN = "only-for-the-tests";
 const HOME = fileURLToPath(new URL("..", import.meta.url)), ENV = { ...process.env, WRANGLER_SEND_METRICS: "false", CI: "1" };
-export const pause = ms => new Promise(r => setTimeout(r, ms));
+const WRANGLER = "node_modules/.bin/wrangler"; export const STAND = !!process.env.STAND || !existsSync(join(HOME, WRANGLER)); const [RUN, FIRST] = STAND ? [process.execPath, ["--no-warnings", "test/stand/serve.mjs"]] : [WRANGLER, []];
+const { default: WebSocket } = await import(STAND ? "./stand/wire.mjs" : "ws");
 const freePort = () => new Promise(r => { const s = createServer().listen(0, "127.0.0.1", () => { const { port } = s.address(); s.close(() => r(port)); }); });
 
 export class Server {
@@ -20,7 +21,7 @@ export class Server {
         this.vars = vars; this.kv = kv; this.dir = mkdtempSync(join(tmpdir(), "morningside-")); this.assets = join(this.dir, "assets"); mkdirSync(this.assets); copyFileSync(new URL("../headers.txt", import.meta.url), join(this.assets, "_headers"));
         for (const [name, bytes] of Object.entries(files)) {
             const p = join(this.assets, name); mkdirSync(join(p, ".."), { recursive: true }); writeFileSync(p, bytes);
-            if (kv) { const r = spawnSync("node_modules/.bin/wrangler", ["kv", "key", "put", name, "--path", p, "--binding", "WORLD", "--local", "--persist-to", this.dir, "-c", "wrangler.kv.toml"], { cwd: HOME, env: ENV, encoding: "utf8" }); if (r.status) throw new Error(r.stdout + r.stderr); }
+            if (kv) { const r = spawnSync(RUN, [...FIRST, "kv", "key", "put", name, "--path", p, "--binding", "WORLD", "--local", "--persist-to", this.dir, "-c", "wrangler.kv.toml"], { cwd: HOME, env: ENV, encoding: "utf8" }); if (r.status) throw new Error(r.stdout + r.stderr); }
         }
     }
     // A free port can be taken by another server of the tests before this one has it: wrangler then ends at once, and another port is tried
@@ -29,7 +30,7 @@ export class Server {
         this.port ??= await freePort(); this.log = "";
         const args = ["dev", "--local", "--ip", "127.0.0.1", "--port", this.port, "--inspector-port", await freePort(), "--persist-to", this.dir, "--show-interactive-dev-session=false", "--log-level", "warn"];
         args.push(...(this.kv ? ["-c", "wrangler.kv.toml"] : ["--assets", this.assets])); for (const [k, v] of Object.entries({ ADMIN_KEY: ADMIN, NEW_WAIT: 0, ...this.vars })) args.push("--var", `${k}:${v}`);
-        this.child = spawn("node_modules/.bin/wrangler", args.map(String), { cwd: HOME, detached: true, stdio: ["ignore", "pipe", "pipe"], env: ENV });
+        this.child = spawn(RUN, [...FIRST, ...args].map(String), { cwd: HOME, detached: true, stdio: ["ignore", "pipe", "pipe"], env: ENV });
         for (const s of [this.child.stdout, this.child.stderr]) s.on("data", d => this.log += d);
         for (let i = 0; i < 300; i++) {
             if (this.child.exitCode !== null) break;
@@ -91,10 +92,6 @@ export class Client {
     close() { this.ws.close(); return this.gone(); }
 }
 
-export function moveBytes({ state = 0, pitch = 0, speed = 0, heading = 0, view = 0, x = 0, y = 0, z = 29 }) {
-    const b = new Uint8Array(20), v = new DataView(b.buffer);
-    v.setUint8(0, 1); v.setUint8(1, state); v.setInt8(2, pitch); v.setUint8(3, speed); v.setUint16(4, heading, true); v.setUint16(6, view, true); v.setFloat32(8, x, true); v.setFloat32(12, y, true); v.setFloat32(16, z, true); return b;
-}
 export function outBytes({ kind = 1, state = 0, speed = 0, yaw = 0, pitch = 0, roll = 0, x = 0, y = 0, z = 50 }) {
     const b = new Uint8Array(24), v = new DataView(b.buffer); b[0] = 5; b[1] = kind; b[2] = state; b[3] = speed; v.setUint16(4, yaw, true); v.setInt16(6, pitch, true); v.setInt16(8, roll, true); v.setFloat32(12, x, true); v.setFloat32(16, y, true); v.setFloat32(20, z, true); return b;
 }
@@ -112,10 +109,4 @@ export function readMoves(b) {
     if (v.getUint8(0) !== 2 || b.length !== 12 + 24 * n) throw new Error("a malformed message from the server");
     for (let o = 12; o < b.length; o += 24) list.push({ id: v.getUint32(o, true), state: v.getUint8(o + 4), pitch: v.getInt8(o + 5), heading: v.getUint16(o + 6, true), view: v.getUint16(o + 8, true), speed: v.getUint8(o + 10), age: v.getUint8(o + 11), x: v.getFloat32(o + 12, true), y: v.getFloat32(o + 16, true), z: v.getFloat32(o + 20, true) });
     return { time: v.getFloat64(4, true), list };
-}
-// A face file whose picture has the headers of a JPEG of that size and noise for contents.
-export function faceFile({ body = 2, size = 512, bytes = 40000, seed = 1, scans = 1 } = {}) {
-    const jpeg = Buffer.alloc(bytes, seed), shape = Buffer.alloc(48 * 48 * 3, 3), head = Buffer.alloc(12);
-    Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 4, 0, 0, 0xff, 0xc0, 0, 17, 8, size >> 8, size & 255, size >> 8, size & 255, 3, 1, 0x22, 0, 2, 0x11, 1, 3, 0x11, 1, 0xff, 0xda]).copy(jpeg); for (let i = 1; i < scans; i++) jpeg.writeUInt16BE(0xffda, 100 + 10 * i); jpeg[bytes - 2] = 0xff; jpeg[bytes - 1] = 0xd9;
-    head.write("FACE"); head[4] = 1; head[5] = body; head.writeUInt32LE(bytes, 8); return Buffer.concat([head, jpeg, shape]);
 }

@@ -23,7 +23,7 @@ DAY_REQUESTS = "100000"
 # "0" takes voice away altogether: no page shows the button any more.
 VOICE = "1"
 
-# Optional secret: npx wrangler secret put ADMIN_KEY
+# Optional secrets: npx wrangler secret put ADMIN_KEY (the owner's tools), npx wrangler secret put REPORT_HOOK (word that a report has come; docs/HOSTING.md, "On the day")
 
 [[durable_objects.bindings]]
 name = "CAMPUS"

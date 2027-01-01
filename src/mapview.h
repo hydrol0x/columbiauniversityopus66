@@ -6,9 +6,12 @@ struct GLFWwindow;
 namespace mapview {
 enum Dot { FRIEND, WALKER }; struct Other { vec2 at; float yaw; std::string name; Dot kind = FRIEND; };      // somebody else on the map
 bool open();                                      // it is there, or its keys are not let go yet: walking, menu and looking round wait
+bool shown();                                     // it is on, whatever keys are still held
 bool covers();                                    // it hides the whole picture: the world need not be drawn
 void show(bool on); void you(vec2 at, float yaw); void others(std::vector<Other> all);      // radians, 0 = east
 void poll(GLFWwindow* w, float dt, int fbw, int fbh);      // mouse, wheel, keys and gamepad
+void hand(float tall, float top);                // fingers hold it: the height of the picture in the page's own measure, by which letters and buttons are made large enough, and how much of it is hidden at the top; 0: mouse and keys again
+void drag(vec2 at, vec2 by, float nearer_); void tap(vec2 at); void home();      // by fingers, in heights of the picture from its middle: one or two that move (nearer_: how much farther apart), one that only touched; back to where one stands
 bool wheel(float clicks);                         // true: it was for the map
 struct Goal { vec2 at, look; bool set = false /* at is a place found by hand: stand there */; std::string name; }; bool going(Goal& g);      // true once, after a place was chosen
 bool built(vec2 p);                               // is there a building on the map here?
