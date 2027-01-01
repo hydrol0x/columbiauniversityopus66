@@ -48,15 +48,25 @@ for f, s in code.items():
             if re.match(r'(?:%s)\s*,' % '|'.join(sorted(nothing)), t) or re.search(r',\s*(?:%s)$' % '|'.join(sorted(nothing)), t) and not re.search(r'\b(?:void|const)\b', t) and '#' not in l: print('%s:%d: two calls joined by a comma, one of them without a result, which WebGL refuses: %s' % (os.path.basename(f), i, q.strip()[:120])); bad = 1
 PAIR = {')': '(', ']': '[', '}': '{'}
 for f, s in code.items():
-    if not re.search(r'^\s*#\s*(?:else|elif)', s, re.M):      # with two versions of a line in one file the count may rightly differ
-        st = []
-        for i, c in enumerate(s):
+    two = re.search(r'^\s*#\s*(?:else|elif)', s, re.M)
+    for want in (0, 1) if two else (0,):      # of two versions of a part of the file once the first counts and once the last; the lines stay, so that the numbers fit
+        keep, off = [], []
+        for l in s.split('\n'):
+            m = re.match(r'\s*#\s*(if|elif|else|endif)', l)
+            if m and m[1] == 'endif' and off: off.pop()
+            elif m and m[1].startswith('if'): off.append([len(keep), False])
+            elif m and off:
+                if want: keep[off[-1][0]:] = [''] * (len(keep) - off[-1][0])      # what came before goes
+                else: off[-1][1] = True
+            keep.append('' if m or any(o[1] for o in off) else l)
+        st = []; first = '\n'.join(keep)
+        for i, c in enumerate(first):
             if c in '([{': st.append((c, i))
             elif c in PAIR:
-                if not st or st[-1][0] != PAIR[c]: print('%s:%d: %s without its partner' % (os.path.basename(f), s.count('\n', 0, i) + 1, c)); bad = 1; st = []; break
+                if not st or st[-1][0] != PAIR[c]: print('%s:%d: %s without its partner' % (os.path.basename(f), first.count('\n', 0, i) + 1, c)); bad = 1; st = []; break
                 st.pop()
-        if st: print('%s:%d: %s is never closed' % (os.path.basename(f), s.count('\n', 0, st[-1][1]) + 1, st[-1][0])); bad = 1
-    else:
+        if st: print('%s:%d: %s is never closed' % (os.path.basename(f), first.count('\n', 0, st[-1][1]) + 1, st[-1][0])); bad = 1
+    if two:
         for i, l in enumerate(s.split('\n'), 1):      # there at least the round ones of every statement on one line
             for q in re.split(r'[{}]', re.sub(r'\bfor\s*\([^{}]*', '', l)):
                 if ';' in q and not l.lstrip().startswith('#') and q.count(')') > q.count('('): print('%s:%d: ) without its partner: %s' % (os.path.basename(f), i, q.strip()[:80])); bad = 1
@@ -88,7 +98,7 @@ for f in sorted(glob.glob(SRC + '/*.cpp')):
     for m in re.finditer(r'\bbuild\("([^"]+)", *"([^"]+)"(?:, *("(?:[^"\\]|\\.)*") *\))?', open(f).read()): progs.setdefault((m[1], m[2]), set()).add((m[3] or '""')[1:-1].replace('\\n', '\n'))
 S = '#define SURFACE\n'; I = '#define INST\n'; K = '#define KIND %d\n'
 progs[('gbuffer.vert', 'gbuffer.frag')] = {S + I + '#define DMIN 0\n' + K % k for k in range(4)} | {S + K % 0 + '#define DMIN %d\n' % d for d in (0, 45, 90)}; progs[('gbuffer.vert', 'sprig.frag')] = {S + I + '#define SPRIG\n' + K % 2}
-progs[('gbuffer.vert', 'shadow.frag')] = {'#define SHADOW\n' + K % 0} | {'#define SHADOW\n' + I + K % k for k in range(4)}; progs[('chapel.vert', 'chapel.frag')] = {S, S + '#define SEAT\n', S + '#define DOORS\n'}
+progs[('gbuffer.vert', 'shadow.frag')] = {'#define SHADOW\n' + K % 0} | {'#define SHADOW\n' + I + K % k for k in range(4)}; progs[('gbuffer.vert', 'shadow.frag')] |= {'#define PRESS\n' + d for d in progs[('gbuffer.vert', 'shadow.frag')]}; progs[('chapel.vert', 'chapel.frag')] = {S, S + '#define SEAT\n', S + '#define DOORS\n'}
 cpp = next(([c] + a for c, a in (('cc', []), ('clang', []), ('gcc', []), ('emcc', [])) if shutil.which(c)), None); SIZE = {'mat4': 4, 'mat3': 3}
 def full(f, depth=0): return re.sub(r'^\s*#\s*include\s+"([^"]+)"[^\n]*', lambda m: full(m[1], depth + 1), src[os.path.join(R, f)], flags=re.M) if depth < 5 else ''
 def plain(t):      # after the preprocessor
@@ -121,4 +131,8 @@ for f, s in src.items():
     for n, l in enumerate(s.split('\n'), 1):
         for m in re.finditer(r'\),\s*(\w+)\(', l):
             if m[1] in none: print('%s:%d: %s() returns nothing and stands after a comma' % (os.path.basename(f), n, m[1])); bad = 1
+# y and z read past x: gcc does what is meant, the browser's compiler reads something else (src/core.h)
+for f in glob.glob(os.path.join(R, '..', 'src', '*')):
+    for n, l in enumerate(open(f, errors='replace').read().split('\n'), 1):
+        if re.search(r'\(\s*&[^()]*(?:\.|->)x\s*\)\s*\[|\bfloat\s*\*\s*(?:const\s+)?\w+\s*=\s*&[\w.>\[\]-]+(?:\.|->)x\s*[;,+]', l.split('//')[0]): print('src/%s:%d: y and z are read past x: write v[c]' % (os.path.basename(f), n)); bad = 1
 sys.exit(bad)

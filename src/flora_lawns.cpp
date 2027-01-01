@@ -25,7 +25,8 @@ void floraLawns(World& w) {
     auto ball = [&](float x, float y, float r, float h, Tint t) { const int k = r > .62f ? 2 : r > .5f ? 1 : 0; const float R[] = {.45f, .75f, 1.1f}, H[] = {.70f, 1.f, 1.45f}; warmShrub(w, "box", k, R[k], H[k], G(x, y), r, h, g.f() * 6, t); };
     // Hamilton's west end: balls in lilyturf with pale margins instead of red twigs (454)
     colder(w, {51.4f, -134.f}, 4.2f, {"shrub_canes_0", "shrub_canes_1", "shrub_canes_2", "leaf_shrub0", "leaf_shrub1", "leaf_shrub2", "shrub_yew_0", "shrub_yew_1", "shrub_yew_2"});
-    for (vec4 q : {vec4{49.25f, -135.85f, .60f, .80f}, vec4{50.55f, -134.55f, .60f, .82f}, vec4{53.0f, -133.2f, .62f, .96f}, vec4{52.9f, -131.5f, .60f, .92f}, vec4{52.9f, -129.8f, .60f, .94f}}) ball(q.x, q.y, q.z, q.w, {190, 200, 176});
+    for (vec4 q : {vec4{49.25f, -135.85f, .60f, .80f}, vec4{50.55f, -134.55f, .60f, .82f}, vec4{53.0f, -133.2f, .62f, .96f}, vec4{52.95f, -131.95f, .56f, .92f}, vec4{52.95f, -128.75f, .58f, .94f}}) ball(q.x, q.y, q.z, q.w, {190, 200, 176});
+    flora(w, "columnbeech", 52.55f, -130.35f, 5.7f, 1.04f); plant(w, "barecolumn", 52.55f, -130.35f, .85f, 5.2f); plant(w, "barecolumn", -52.6f, -131.7f, .80f, 5.1f);      // the twin of the one before Journalism, a little stouter, by the lamp at Hamilton's corner (5 October and 17 November 2026; bare in tour 1312)
     flora(w, "althea_white", 52.0f, -136.15f, 2.25f, 1.25f); flora(w, "althea_white", 52.95f, -134.95f, 2.40f, 1.20f); flora(w, "cornelcream", 53.85f, -136.95f, 1.28f, 1.05f); flora(w, "cornelcream", 54.35f, -135.75f, 1.35f, .95f);      // white mallow bushes in full flower behind a low shrub with cream-edged leaves (450 to 454)
     drift(w, "liriope_pale", 48.6f, -138.6f, 54.6f, -128.0f, .25f, true, .33f, .25f);
     // below the windows of Hamilton between the bench and the bins: a loose hydrangea turned pink, a rose above it (436)

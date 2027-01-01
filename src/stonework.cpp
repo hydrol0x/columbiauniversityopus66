@@ -50,6 +50,16 @@ Tint toneOf(int kind, Rng& r, float even = 1) { const Tone* T = TONE[kind]; vec3
     float l = 1 + even * .032f * clampf(r.gauss(), -1.8f, 1.8f), w = even * .006f * clampf(r.gauss(), -2.f, 2.f); if (kind == 5) a = a * gTone; if (kind != 1) a = a * vec3{.81f, .835f, .865f};      /* Low Library's steps against its limestone in 76 frames of five films */ return {enc(a.x * l * (1 + w)), enc(a.y * l), enc(a.z * l * (1 - w * 1.4f))}; }
 float wave(float x, uint32_t s) { auto h = [&](int i) { uint32_t q = uint32_t(i) * 374761393u + s * 668265263u; q = (q ^ (q >> 13)) * 1274126177u; return float((q ^ (q >> 16)) & 0xffff) / 65535.f; }; float f = std::floor(x), t = x - f; t = t * t * (3 - 2 * t); return mixf(h(int(f)), h(int(f) + 1), t) * 2 - 1; }
 int blockNo = 0;
+// How feet have hollowed a flight, across its whole width: nobody treads close to the cheeks, on a narrow one all go up the middle, on a broad one along its axis and in lanes three metres apart, fewer and fewer towards the sides.
+// from: where the block that is laid begins, metres from the left end; whole: width of the flight; deep: how far the nosing is worn down where most people walk (m)
+struct Lane { float from = 0, whole = 0, deep = 0; } gLane;
+float trodden(float s) {
+    const float W = gLane.whole, x = gLane.from + s, e = std::min(x, W - x); if (W < .9f || gLane.deep <= 0) return 0; float a = clampf((e - .10f) / std::min(.6f, W * .3f), 0, 1), f = 0; a = a * a * (3 - 2 * a);
+    if (W < 4.5f) { const float t = (x - W / 2) / (W * .30f); f = std::exp(-t * t); } else { const int n = int(W / 6.2f); for (int k = -n; k <= n; k++) { const float c = W / 2 + 3.1f * k + (k ? .8f * (hashf(k + 40, 7) - .5f) : 0), t = (x - c) / (k ? .62f : .95f); f = std::max(f, std::exp(-t * t) * (k ? std::max(.40f, .92f - .09f * std::abs(k)) : 1.f)); } f = .28f + .72f * f; }
+    return gLane.deep * a * f;
+}
+// by kind of flight (TONE): the old granite of Low, John Jay, Hamilton, Furnald and the chapel deepest, the steps of the sixties and the ramps of the south hardly
+const float DEEP[17] = {.010f, .008f, .009f, .004f, .006f, .007f, 0, .012f, .007f, .006f, .013f, .011f, .008f, .008f, .009f, .009f, .009f};
 
 // One block (head: nothing rises behind its tread, so no dirt gathers there). Local frame of the builder: x along the step from X0 to X1, y going up the flight, the nosing at y = Y, tread at z = Z; r = riser, run = depth of the tread that shows.
 struct Laid { float dz, dy, tiltX, tiltY; };
@@ -69,6 +79,7 @@ void block(MeshBuilder& b, float X0, float X1, float Y, float Z, float r, float 
     auto at = [&](int i, int j) { const float s = xs[size_t(i)], u = s / L - .5f; const P& p = ps[size_t(j)]; float w = wave((X0 + s) * 1.9f, sd) * .6f + wave((X0 + s) * 5.3f, sd + 7) * .4f, d = std::min(s, L - s), c = s < L / 2 ? chipL : chipR, E = d < e ? 1 - d / e : 0; E = E * E;
         float up = p.n.z, y = p.y + q.dy + q.tiltY * u, z = p.z + q.dz + q.tiltX * u;
         if (up > .3f && !slab) z -= p.w * (worn * (.55f + .45f * w) * (p.y < Rs * 1.5f ? 1.f : .35f) + (p.y > Rs * 1.5f ? dish : 0)); if (!slab && p.w == 1.f) y += worn * .5f * (.5f + .5f * w); if (!slab && up < .3f) y += .0035f * wave((X0 + s) * 3.1f + j * 5, sd + 31) * (p.w < .5f ? 1 : .3f);
+        if (!slab && p.w > 0) { const float h = trodden(s); z -= p.w * h; if (p.w == 1.f) y += h * .65f; }      /* the hollow that feet have left, and the nosing rounded back with it */
         const float er = slab ? Rs : R * .42f, cc = p.w == 1.f ? c * E : 0; y += (1 - up) * (er * E) + cc * .7f * (up < .9f); z -= up * er * E + cc * .6f; if (i == 0 || i == N - 1) { y += (1 - up) * .02f; z -= up * .02f; }
         return vec3{X0 + s, Y + y, Z + z}; };
     endL = endR = {}; for (int j = 0; j < M; j++) { endL.p.push_back(at(1, j)); endR.p.push_back(at(N - 2, j)); endL.n.push_back(ps[size_t(j)].n); endR.n.push_back(ps[size_t(j)].n); }
@@ -88,6 +99,8 @@ bool isGrey(float s, int k, int n, Rng& g) { return (s > -1.8f && s < (k == n - 
 Tint greyTone(Rng& g) { const float l = 1 + .035f * clampf(g.gauss(), -1.8f, 1.8f); return {enc(.238f * l), enc(.236f * l), enc(.250f * l)}; }      // cool beside the warm granite: red a twentieth above green, blue nearly level with it once the sheet and the sun have had their say (sept 532); a touch less blue than that asks for, or the blocks turn blue under a grey sky
 const Bond& bondOf(float x, float y) { for (auto& q : BOND) if (std::fabs(q.x - x) < .3f && std::fabs(q.y - y) < .3f) return q; return BOND[sizeof(BOND) / sizeof(BOND[0]) - 1]; }
 }  // namespace
+float stepHollow(float at, float whole, float deep) { const Lane was = gLane; gLane = {0, whole, deep}; const float h = trodden(at); gLane = was; return h; }
+void stepLane(float from, float whole, float deep) { gLane = {from, whole, deep}; }      // for the next laidBlock(): where on its flight it lies
 
 void stairFlight(MeshBuilder& b, float x0, float y0, float x1, float y1, char d, float a0, float a1, float b0, float b1, Mat m, float rise, const World* gw) {
     // local frame: ascent along +Y, width along X
@@ -100,6 +113,7 @@ void stairFlight(MeshBuilder& b, float x0, float y0, float x1, float y1, char d,
     { auto f = [](uint8_t c) { float x = c / 255.f; return x * x * (x * .3f + .7f); }; gTone = {1.12f * f(t0.r), 1.08f * f(t0.g), 1.03f * f(t0.b)}; }
     if (stone) {
         Rng g(uint64_t(std::fabs(x0 * 73 + y0 * 137) * 10) + 5); const bool near = std::fabs(y0) < 260 && std::fabs(x0) < 125; std::vector<float> e;
+        gLane = {0, w, DEEP[B.kind]};
         for (int k = 0; k < n; k++) {
             const float z = k == n - 1 ? top : top - (n - 1 - k) * r, y = k * run; row(w, n - 1 - k, B, g, e); std::vector<std::pair<End, End>> ends; const bool grey = B.kind == 1 && w > 60; if (grey) greyJoints(e, -.45f - x0, k, n, g); const float ye = k == n - 1 ? run - .025f + B.deep : run;
             for (size_t j = 0; j + 1 < e.size(); j++) { const float h = B.gap * g.range(.3f, .75f) / 2; b.tint = toneOf(B.kind, g); const bool pale = grey && isGrey((e[j] + e[j + 1]) / 2 - (-.45f - x0), k, n, g); if (pale) b.tint = greyTone(g); if (B.kind == 7 && w > 20) { const float dx = std::fabs((e[j] + e[j + 1]) / 2 - w / 2 + .8f); if (hashf(k * 37 + 5, int(j) * 11 + 3) < (dx < 5.5f ? .20f : .05f)) { const float q = .84f + .09f * hashf(k * 13 + 1, int(j) * 7); b.tint = {uint8_t(b.tint.r * q * .985f), uint8_t(b.tint.g * q), uint8_t(b.tint.b * q * 1.01f)}; } }      /* darker blocks let in beside the rails: grey, not brown (September film, 1780) */ Bond C = B; if (!j || j + 2 == e.size()) C.off *= .5f; block(b, e[j] + (j ? h : 0), e[j + 1] - (j + 2 < e.size() ? h : 0), y, z, r, ye, k ? .03f : .20f, C, pale ? M_STEP : ms, g, near, false, k == n - 1 && B.kind); ends.push_back({endL, endR}); }
@@ -115,6 +129,7 @@ void stairFlight(MeshBuilder& b, float x0, float y0, float x1, float y1, char d,
                 const float x = e ? w : 0, q = e ? w - .05f : .05f, ya = y + .02f, yb = y + run + .02f, zb = bot - .3f; b.quad({std::min(x, q), y, z - r}, {std::max(x, q), y, z - r}, {std::max(x, q), y + ye, z - r}, {std::min(x, q), y + ye, z - r}, ms);
                 b.tint = stoneTint({.245f, .203f, .184f}); const size_t v0 = b.v.size(); b.quad({q, e ? ya : yb, zb}, {q, e ? yb : ya, zb}, {q, e ? yb : ya, z - r}, {q, e ? ya : yb, z - r}, M_GRANITE_PALE); for (size_t v = v0; v < b.v.size(); v++) { b.v[v].ex[3] = 98; b.v[v].ex[1] = uint8_t((47.58f / .98f - std::floor(47.58f / .98f)) * 255); b.v[v].ex[0] = uint8_t(clampf((z - b.v[v].p.z) * (127 / 8.f), 0, 127)); } b.tint = toneOf(B.kind, g, .3f); } 
         }
+        gLane = {};
     } else for (int k = 0; k < n; k++) {
         const float z = k == n - 1 ? top : top - (n - 1 - k) * r, y = k * run, ye = k == n - 1 ? L : y + run + .02f, ch = .012f;
         b.quad({0, y, z - r - .03f}, {w, y, z - r - .03f}, {w, y, z - ch}, {0, y, z - ch}, ms); b.quad({0, y, z - ch}, {w, y, z - ch}, {w, y + ch, z}, {0, y + ch, z}, ms); b.quad({0, y + ch, z}, {w, y + ch, z}, {w, ye, z}, {0, ye, z}, ms);
@@ -142,7 +157,7 @@ static void slabRows(MeshBuilder& b, float x0, float y0, float x1, const std::ve
 }
 // one free-standing block of a step in the builder's present frame: x along it, y up the flight from the nosing at 0, tread at z (mas::stepRow)
 void laidBlock(MeshBuilder& b, float L, float run, float z, float rise, vec3 alb, int seed, Mat m, bool first, bool last, bool faces) {
-    Bond B{0, 0, 5, 0, 0, 0, 0, .009f, .007f, .004f, .0015f, 5, 0}; Rng g(uint64_t(seed) * 7919 + 3); b.tint = stoneTint(alb); const size_t v0 = b.v.size(); block(b, 0, L, 0, z, rise, run, 0, B, m, g, true, false, true); b.tint = {};
+    Bond B{0, 0, 5, 0, 0, 0, 0, .009f, .007f, .004f, .0015f, 5, 0}; Rng g(uint64_t(seed) * 7919 + 3); b.tint = stoneTint(alb); const size_t v0 = b.v.size(); block(b, 0, L, 0, z, rise, run, 0, B, m, g, true, false, true); gLane = {}; b.tint = {};
     // a free end shows stone, no joint: the grain runs on over the arris and down the skirt, 3 cm of stone are counted beyond it
     const size_t n = b.v.size(); size_t M = 0; auto along = [&](size_t v) { const float u = b.v[v].u; return u - 8 * std::floor(u / 8) - 1; }; while (v0 + M < n && along(v0 + M) < 1e-4f) M++; M /= 2; const float A = first ? .03f : 0, len = L + A + (last ? .03f : 0);
     for (size_t v = v0; v < n; v++) { Vtx& q = b.v[v]; q.u += A + (first && v < v0 + M ? -.02f : last && v >= n - M ? .02f : 0); q.ex[0] = uint8_t(clampf(len / 5.1f * 255 + .5f, 1, 255)); }

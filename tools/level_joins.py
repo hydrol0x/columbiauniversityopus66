@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""python3 tools/level_joins.py [--write]      Where the campus' own paving meets the city's pavement at a gate, both lie level.
+"""python3 tools/level_joins.py [--even] [--write]      Where the campus' own paving meets the city's pavement at a gate, both lie level.
 The heights of the campus come from its survey, those of the pavements from the streets; at the gates they missed each other by 3 to 20 cm, and the engine closed the difference with a
 stone riser: every gate stood on a little platform. Here the campus' side is bent towards the pavement within a few metres of the join. Run again, it finds nothing left to do.
-Called by tools/lay_walks.sh after the paving has been written."""
+Called by tools/lay_walks.sh after the paving has been written. --even: only the corners at the gates and the humps, without bending anything (on ground that is bent already)."""
 import os, struct, sys, numpy as np
 FILE, FLOORS = "assets/world/ground.bin", "assets/world/floors.txt"
 # the join from A to B, a point on the campus' side, how far the paving is bent, the highest difference that counts as a miss
@@ -42,6 +42,38 @@ def conform(L, a, t, ln, R):
             if not more: continue
             m = q[i].mean(0); gone.append(i); new += [np.array([u, v, m]) for u, v in zip(ring, ring[1:] + ring[:1])]
         if gone: e[1] = np.concatenate([np.delete(q, gone, 0), np.array(new, np.float32)])
+HARD = {"brick", "sidewalk", "concrete", "plaza", "aggregate", "hex", "greywalk", "panel", "bluestone", "flagstone", "deckbrick", "pupinpav"}
+CORNERS = [(-120.6, -125, -112, -117.4), (-120.6, -189.4, -115.2, -185.2)]      # where three pavings meet beside a gate, each with a height of its own at the same corner (up to 14 cm apart: slits and a pit)
+def even(L):
+    """Lumps that the bending left: at one corner every paving has one height, and a corner with paving all round it lies in the plane of its neighbours (there were humps of 3 to 11 cm on half a metre of brick)."""
+    import collections
+    at = collections.defaultdict(list); hard = [q for nm, q in L if nm in HARD and len(q)]
+    for h, q in enumerate(hard):
+        for i in np.where((q[:, :, 0].min(1) > -160) & (q[:, :, 0].max(1) < 160) & (q[:, :, 1].min(1) > -300) & (q[:, :, 1].max(1) < 230))[0]:
+            for k in range(3): at[(round(float(q[i, k, 0]), 2), round(float(q[i, k, 1]), 2))].append((h, i, k))
+    z = lambda c: float(hard[c[0]][c[1], c[2], 2]); welded = ironed = 0; most = 0; mine = lambda p: any(b[0] <= p[0] <= b[2] and b[1] <= p[1] <= b[3] for b in CORNERS)
+    for p, C in at.items():
+        if not mine(p): continue
+        Z = np.array([z(c) for c in C]); u = np.sort(Z); cut = np.where(np.diff(u) > .6)[0]; low = float(np.median(u[:cut[0] + 1] if len(cut) else u)); near = abs(Z - low) < .6      # floors of houses lie a storey higher
+        if near.sum() < 2 or np.ptp(Z[near]) < .0015: continue
+        good = Z[near & (abs(Z - low) < .16)]; v = (good.min() + good.max()) / 2
+        for c, ok in zip(C, near):
+            if ok: hard[c[0]][c[1], c[2], 2] = v
+        welded += 1
+    for turn in range(4):
+        for p, C in at.items():
+            ring, whole, Z = [], 0, [z(c) for c in C]
+            if len(C) < 3 or max(Z) - min(Z) > .004: continue
+            for h, i, k in C:
+                t = hard[h][i].astype(float); a, b = t[(k + 1) % 3], t[(k + 2) % 3]; u, w = a[:2] - t[k][:2], b[:2] - t[k][:2]; whole += abs(np.arctan2(u[0] * w[1] - u[1] * w[0], u @ w)); ring += [a, b]
+            if abs(whole - 2 * np.pi) > .03: continue
+            R = np.array(ring); d = np.hypot(R[:, 0] - p[0], R[:, 1] - p[1])
+            if d.max() > 2.4 or d.min() > 1.2 or d.min() < .01: continue
+            M = np.c_[R[:, :2] - p, np.ones(len(R))]; f = np.linalg.lstsq(M / d[:, None], R[:, 2] / d, rcond=None)[0]; e = f[2] - Z[0]      # the near ones count for more
+            if abs(e) < .012 or abs(M @ f - R[:, 2]).max() > abs(e) * .55: continue      # the crest of a ramp is no hump: its neighbours lie in no plane
+            most = max(most, abs(e)); ironed += 1
+            for h, i, k in C: hard[h][i, k, 2] += e
+    print("corners brought together: %d; humps and pits laid level: %d (up to %.3f m)" % (welded, ironed, most))
 def fillers(L):
     """assets/world/floors.txt closes bare spots of earth with floors as high as the ground beside them was; where that ground has been lowered they would stand up as blocks."""
     T = np.concatenate([q for nm, q in L if nm not in SKIP and len(q)]); keep, gone = [], 0
@@ -61,8 +93,8 @@ def fillers(L):
     print("fillers that stood up:", gone); return keep
 def main():
     L, rest = load(FILE)
-    for turn in range(3): print("turn", turn + 1); bend(L, not turn)
-    F = fillers(L)
+    for turn in range(0 if "--even" in sys.argv else 3): print("turn", turn + 1); bend(L, not turn)      # --even: only the lumps
+    even(L); F = fillers(L)
     if "--write" in sys.argv:
         store(FILE, L, rest)
         with open(FLOORS + ".new", "w") as f: f.writelines(F)

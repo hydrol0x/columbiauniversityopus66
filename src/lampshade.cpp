@@ -23,7 +23,7 @@ void Renderer::placeLamps(const Camera& cam) {
         const Light& l = L[size_t(lamp)]; const bool big = set < BIG; const int R = shadowSize / (big ? 8 : 16), row = shadowSize / R, first = (big ? set : (set - BIG) % 42) * 6, map = big ? 0 : 1 + (set - BIG) / 42; const float far_ = reachOf(l) + 1;
         for (int c = 0; c < 6; c++) {
             const float s = c & 1 ? -1.f : 1.f; const vec3 d = c < 2 ? vec3{s, 0, 0} : c < 4 ? vec3{0, s, 0} : vec3{0, 0, s}, up = c < 4 ? vec3{0, 0, 1} : vec3{0, 1, 0}; const int t = first + c;
-            if (casts.size() == nCast) casts.emplace_back(); auto& k = casts[nCast++]; k.map = k.layer = map; k.lamp = lamp; k.ready = k.moves = k.squares = false; k.part = perspective(2 * std::atan(WIDE), 1, NEAR, far_) * lookDir(l.p, d, up); k.w = k.h = R; k.x = k.vx = t % row * R; k.y = k.vy = t / row * R;
+            if (casts.size() == nCast) casts.emplace_back(); auto& k = casts[nCast++]; k.map = k.layer = map; k.lamp = lamp; k.ready = k.moves = k.squares = k.turned = k.adds = false; k.part = perspective(2 * std::atan(WIDE), 1, NEAR, far_) * lookDir(l.p, d, up); k.w = k.h = R; k.x = k.vx = t % row * R; k.y = k.vy = t / row * R;
         } S.stale[size_t(set)] = 0; shKey = -1; };      // the sun finds its maps spoilt
     auto place = [&](int lamp, int lo, int hi) {      // a set for this lamp: a free one, or that of the lamp that needs it least
         int best = -1, worst = -1; for (int s = lo; s < hi; s++) { const int o = S.owner[size_t(s)]; if (o < 0) { best = s; break; } const int r = rank[size_t(o)]; if (r > worst && r >= (hi == BIG ? BIG : SETS)) worst = r, best = s; }
@@ -66,10 +66,11 @@ void Renderer::lampGrid(const World& w) {
     auto mk = [&](GLuint& t, GLenum f, int W_, int H_, GLenum ff, GLenum ty, const void* d) { glGenTextures(1, &t); glBindTexture(GL_TEXTURE_2D, t); glTexImage2D(GL_TEXTURE_2D, 0, f, W_, H_, 0, ff, ty, d); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST); }; mk(texLights, GL_RGBA32F, 3, int(std::max<size_t>(1, w.lights.size())), GL_RGBA, GL_FLOAT, lt.data()); mk(texLG, GL_RGBA16UI, GX * 7, GY, GL_RGBA_INTEGER, GL_UNSIGNED_SHORT, a.data()); F.grid = {o.x, o.y, 1 / cs, 0};
 }
 // Head and tail lamps of the vehicles that drive and the light inside buses, straight to the light pass: three vectors each, the one that matters most to the eye first (carLight in shaders/lamps.glsl)
+int laterLeft();      // render.cpp: the vehicles themselves cannot be drawn yet
 void Renderer::sendCarLamps(Prog& p, vec3 eye) {
     static const bool off = getenv("NOCARLAMPS") != nullptr; vec4 b[48]; int n = 0;
     if (F.misc.z > 0 && F.hour.w > .5f) for (auto& q : inside::spill(*this, eye)) { const float k = 1 / (4 * F.misc.z); b[n * 3] = {q.at.x, q.at.y, q.at.z, 1}; b[n * 3 + 1] = {q.way.x, q.way.y, q.way.z, q.half}; b[n * 3 + 2] = {q.power.x * k, q.power.y * k, q.power.z * k, 10}; n++; }      // out of a door, by the numbers of a tail lamp: strongest straight ahead
-    if (!off && F.misc.z > 0 && F.hour.w > .5f) for (auto& c : carLamps(eye, 12)) {
+    if (!off && !laterLeft() && F.misc.z > 0 && F.hour.w > .5f) for (auto& c : carLamps(eye, 12)) {
         vec3 d = c.d; float lm = c.lm; if (c.kind == 2) lm *= .35f;      // so much gets out through the panes
         b[n * 3] = {c.p.x, c.p.y, c.p.z, float(c.kind)}; b[n * 3 + 1] = {d.x, d.y, d.z, c.half}; b[n * 3 + 2] = {c.c.x * lm, c.c.y * lm, c.c.z * lm, c.kind == 0 ? 40.f : c.kind == 1 ? 9.f : 13.f}; n++; }
     glUniform1i(p.u("uBeams"), n); if (n) glUniform4fv(p.u("uBeam"), n * 3, &b[0].x);

@@ -179,9 +179,19 @@ float high(vec2 p, int k, out float leaf) {
     if (l2 > r) H = mix(H, .66 + .26 * abs(sin(a * 4.)), smoothstep(0., .03, l2 - r)); return max(H, 1.05 * sqrt(sat(1. - r * r / .0036))); }
 vec3 relief(vec2 uv, vec3 base, int k, int s, float wd) {
     vec2 p = uv / wd; float w = gPx / wd, f = sat(1.6 - w * (k > 13 ? 5. : 9.)), leaf, x, deep = k > 13 ? .22 : k < 8 ? .05 : .11, e = max(.012, w * .7); gBent = .07 * (vec2(vnoise(p * 2.7), vnoise(p * 2.7 + 7.)) - .5);
-    float h = high(p, k, leaf); vec3 c = base * (k > 13 || k < 8 ? .95 : s == 5 ? .50 : .74); if (leaf >= 0.) c = s == 5 ? (leaf > .5 ? vec3(.385, .230, .125) : vec3(.270, .235, .140)) : base * (leaf > .5 ? 1.10 : .97);
+#ifdef ONCE      /* the ten heights in one loop: Microsoft's compiler writes a function out anew wherever it is called, and this one took it from 5 s to 20 */
+    float h = 0., free = 1., c4 = 0.; vec2 g = vec2(0.), l = gLit; for (int i = 0; i < 10; i++) { float t = (1. - h) * deep * float(i - 2) * .3; vec2 o = i < 1 ? vec2(0.) : i < 3 ? (i < 2 ? vec2(e, 0.) : vec2(0., e)) : i < 6 ? l * t : vec2(i == 6 || i == 8 ? .06 : -.06, i == 6 || i == 9 ? .06 : -.06);
+        float y = high(p + o, k, x); if (i < 1) { h = y; leaf = x; } else if (i < 2) g.x = y; else if (i < 3) g.y = y; else if (i < 6) free = min(free, 1. - smoothstep(0., .35 * deep, y * deep - h * deep - t)); else c4 += y; }
+    g = (g - h) / e * deep; c4 *= .25; float lit = max(0., 1. - dot(g, l)) / sqrt(1. + dot(g, g));
+#else
+    float h = high(p, k, leaf);
+#endif
+    vec3 c = base * (k > 13 || k < 8 ? .95 : s == 5 ? .50 : .74); if (leaf >= 0.) c = s == 5 ? (leaf > .5 ? vec3(.385, .230, .125) : vec3(.270, .235, .140)) : base * (leaf > .5 ? 1.10 : .97);
+#ifndef ONCE
     vec2 g = (vec2(high(p + vec2(e, 0.), k, x), high(p + vec2(0., e), k, x)) - h) / e * deep, l = gLit; float lit = max(0., 1. - dot(g, l)) / sqrt(1. + dot(g, g)), free = 1.; for (int i = 1; i < 4; i++) { float t = (1. - h) * deep * float(i) * .3; free = min(free, 1. - smoothstep(0., .35 * deep, high(p + l * t, k, x) * deep - h * deep - t)); }
-    float c4 = .25 * (high(p + .06, k, x) + high(p - .06, k, x) + high(p + vec2(.06, -.06), k, x) + high(p + vec2(-.06, .06), k, x)), hollow = 1. - .75 * sat(c4 - h) - .28 * (1. - h);
+    float c4 = .25 * (high(p + .06, k, x) + high(p - .06, k, x) + high(p + vec2(.06, -.06), k, x) + high(p + vec2(-.06, .06), k, x));
+#endif
+    float hollow = 1. - .75 * sat(c4 - h) - .28 * (1. - h);
     return c * mix(.80, min(1.35, hollow * (.42 + .70 * lit * free)), f) * (.92 + .16 * vnoise(uv * 23.)); }
 vec3 painted(vec2 uv, vec3 base, int a, float wd, out float rough) {
     if ((a & 15) > 11 || (a >> 4) == 7 && (a & 15) > 0 && (a & 15) < 8) { rough = .70; return relief(uv, base, a & 15, a >> 4, wd) * (.88 + .24 * fbm(uv * .8 + 4.)); }
@@ -286,9 +296,13 @@ vec3 deskPage(vec2 p, int kind, float px) {
     if (p.y < .010) { c = vec3(.16, .18, .22); if (p.x > .515) c = mix(c, vec3(.6), step(abs(fract((p.x - .515) / .009) - .5), .16) * step(abs(p.y - .005), .0016)); } if (p.y > H - .011) { c = vec3(.055, .065, .085); vec2 g = vec2(fract((p.x - .17) / .0125) - .5, (p.y - H + .0055) / .0125); float id = floor((p.x - .17) / .0125); if (id >= 0. && id < 9. && max(abs(g.x), abs(g.y)) < .27) c = .35 + .35 * cos(id * 2.4 + vec3(0., 2.1, 4.2)); if (p.x > .49) c = mix(c, vec3(.5), typed(p - vec2(.495, H - .0098), .0048, .03, .034, px)); }
     return c;
 }
+// The lamps that came on for those who read (inside::bookTo): foot and strength. What the bake does for such a shade (parchment in in_butler.cpp): a cone down on the table, a glow through the cloth; what lies lower than its foot is in the shade of the table
+uniform highp vec4 uRead[4]; uniform int uReads;
+float readAt(vec3 p, vec3 n) { float s = 0.; for (int k = 0; k < 4; k++) { if (k >= uReads) break; vec3 d = uRead[k].xyz + vec3(0., 0., .38) - p; float r2 = dot(d, d); if (r2 > 9. || p.z < uRead[k].z - .02) continue; float r = sqrt(r2); d /= r; s += uRead[k].w * max(dot(d, n), 0.) * (2480. * max(d.z, 0.) + 150.) / (r2 + .02) * smoothstep(3., 1.8, r); } return s * 2.533e-4; }
 void main() {
     int kind = int(vM.x + .5); float a0 = vM.y, a1 = vM.z; vec3 V = uCam.xyz - vP; float dist = length(V); V /= dist; vec3 N = normalize(vN); bool back = dot(N, V) < 0.; if (back) N = -N; vec3 base = vC * vC, col = base, emit = vec3(0.), E = vE; float rough = .8, metal = 0., nv = sat(dot(N, V)), so = 1.;
     if (uDoors > 0) { float d = doorAt(uDoor[0], uDoor[1], vP, N); if (uDoors > 1) d += doorAt(uDoor[2], uDoor[3], vP, N); E += uDay * d; }
+    if (uReads > 0) E += vec3(1., .74, .46) * (uGlow.x * .1 * readAt(vP, N));
     vec2 fw = max(fwidth(vUV), vec2(1e-5)); gPx = max(fw.x, fw.y); gBump = vec2(0.); float grain = 1., kept = 1. /* 0: dusted every day */; vec2 uv = vUV;
     vec3 dpx = dFdx(vP), dpy = dFdy(vP), dnx = dFdx(vN), dny = dFdy(vN) /* before any branch */; vec2 dux = dFdx(vUV), duy = dFdy(vUV); float det = dux.x * duy.y - dux.y * duy.x; vec3 T = (dpx * duy.y - dpy * dux.y) * sign(det), B = (dpy * dux.x - dpx * duy.x) * sign(det); T = normalize(T - N * dot(N, T) + 1e-7); B = normalize(B - N * dot(N, B) + 1e-7); vec3 Ng0 = N;
 #ifndef MATID

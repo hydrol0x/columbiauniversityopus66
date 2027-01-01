@@ -46,11 +46,22 @@ float roomBusy(RoomUse u, float h) {
     h = std::fmod(h + 24, 24.f); auto& t = T[u]; for (int k = 1; k < 9; k++) if (h <= t[k][0]) return t[k][0] > t[k - 1][0] ? mixf(t[k - 1][1], t[k][1], (h - t[k - 1][0]) / (t[k][0] - t[k - 1][0])) : t[k][1]; return t[8][1];
 }
 static vec3 homeLamp(float s) { return s < .52f ? mix(vec3{1, .60f, .27f}, vec3{1, .72f, .42f}, s / .52f) : s < .82f ? mix(vec3{1, .78f, .52f}, vec3{1, .88f, .70f}, (s - .52f) / .30f) : vec3{.90f, .97f, 1}; }      // bulbs of 2700 K, warm white, a few cold tubes or screens; as in shaders/facade.glsl
+// Lit windows after dark as rooms and not as cold oblongs: warm lamps in homes, at work tubes of one colour for a whole house with a desk lamp here and there, stairs alike from cellar to roof, few rooms bright and many low. Off until the owner has chosen: ON=nightrooms, or "set nightrooms 1" in a list of pictures. The shader reads the switch from a free cell of the table (gEve in shaders/rooms.glsl)
+int gShopDay = 0;      // 1: rooms of shops a stop lighter by day ("shopday"); off, they are as dark as in photographs of 2012 and 2024
+int gNightRooms = 0; static float gEve = 0;      // gEve: 0 by day, 1 once the lamps in the street burn
+static vec3 kelvin(float k) { static const float T[6][4] = {{2600, 1, .67f, .34f}, {2900, 1, .765f, .45f}, {3200, 1, .83f, .55f}, {3600, 1, .895f, .68f}, {4200, 1, .95f, .84f}, {5400, .95f, 1, 1.04f}}; k = clampf(k, 2600, 5400); int i = 0; while (i < 4 && k > T[i + 1][0]) i++; const float f = (k - T[i][0]) / (T[i + 1][0] - T[i][0]); return {mixf(T[i][1], T[i + 1][1], f), mixf(T[i][2], T[i + 1][2], f), mixf(T[i][3], T[i + 1][3], f)}; }      // as an eye used to about 4300 K sees them; in the picture 4200 is white
+static vec3 eveningLamp(const Room& r, size_t id) {
+    const float house = 2900 + 55.f * float(r.paint >> 3), c = u01(id, 5), v = u01(id, 3), n = (u01(id, 6) - .5f) * 200; const bool home = r.use == R_HOME || r.use == R_DORM;
+    if (r.use == R_STAIR) return kelvin(house) * (home ? .50f : .62f);
+    if (home) { const float lum = .15f + .48f * v + .70f * v * v * v * v; if (r.use == R_DORM && c > .97f) return (u01(id, 6) < .5f ? vec3{.30f, .24f, 1} : vec3{.85f, .25f, .75f}) * (.10f + .2f * v);      /* a strip of coloured light over a bed: three in forty in a photograph of December 2026 */ return kelvin(c < .74f ? 2650 + 480 * c : c < .94f ? 3250 + n : 4300 + n) * lum; }
+    if (r.use == R_OFFICE && c < .22f) return kelvin(2750 + n) * (.12f + .22f * v);      // the desk lamp only
+    return kelvin(c < .82f ? house + n * .6f : c < .95f ? 3300 + n : 4500) * (.24f + .50f * v * v);
+}
 vec3 roomLamp(const Room& r, size_t id, bool dated, float hour, float lit, int plan) {
-    const float e = r.seed * 911 + 1; const bool home = r.use == R_HOME || r.use == R_DORM; float on, lum = 1;
+    const float eve = gEve, e = r.seed * 911 + 1; const bool home = r.use == R_HOME || r.use == R_DORM; float on, lum = 1;
     if (!dated && r.film) { const float t = smoothstep(.42f, .6f, lit); on = hash11(e * 1.93f) >= 1 - lit * mixf(.5f, 1, t) && (!home || hash11(e * 5.1f) >= .45f) ? 1.f : 0.f; lum = .5f + .8f * hash11(e * 4.7f); }      // as the films had it: buildings were given seeds for that
     else { const float busy = roomBusy(r.use, hour + (u01(id, 2) - .5f)), own = u01(id, 1), all = u01(size_t(r.storey), 11); on = r.always || (r.storey ? (all < busy ? own < .86f : own < .10f) : own < busy) ? 1.f : 0.f; if (plan >= 0) on = float(plan); const float v = u01(id, 3); lum = home ? .13f + 1.2f * v * v * v : r.use == R_STAIR ? .55f + .3f * v : r.use == R_LOBBY ? .72f + .2f * v : .34f + .42f * v * v; if (r.use == R_OFFICE && u01(id, 4) < .18f) lum *= .28f; }      // a desk lamp only
-    if (on < .5f) return {0, 0, 0}; const float c = u01(id, 5); vec3 t = home ? homeLamp(r.use == R_DORM ? c : c * .9f) : c < .35f ? vec3{1, .92f, .82f} : c < .85f ? vec3{1, .97f, .92f} : vec3{.93f, .99f, 1.06f}; if (r.use == R_LOBBY) t = {.97f, .98f, 1}; return t * lum;      // 2700 K at home, 3500 to 4000 K at work, as an eye used to about 4300 K sees them
+    const bool new_ = gNightRooms && eve > 0 && r.use != R_LOBBY; if (on < .5f) return new_ && r.use == R_STAIR ? eveningLamp(r, id) * eve : vec3{0, 0, 0}; const float c = u01(id, 5); vec3 t = home ? homeLamp(r.use == R_DORM ? c : c * .9f) : c < .35f ? vec3{1, .92f, .82f} : c < .85f ? vec3{1, .97f, .92f} : vec3{.93f, .99f, 1.06f}; if (r.use == R_LOBBY) t = {.97f, .98f, 1}; return new_ ? mix(t * lum, eveningLamp(r, id), eve) : t * lum;      // 2700 K at home, 3500 to 4000 K at work, as an eye used to about 4300 K sees them
 }
 void assignRooms(World& w) {
     readPics(); const double t0 = nowSeconds(); gRooms.assign(1, Room());
@@ -88,6 +99,8 @@ void assignRooms(World& w) {
     size_t seen = 0, noRoom = 0;
     for (int bi : order) {
         const Kind K = kind[size_t(bi)]; const bool lives = K.use == R_DORM || K.use == R_HOME; Rng g(uint64_t(near[size_t(bi)]->bin) * 31 + 7); auto& L = by[size_t(bi)]; if (gRooms.size() + L.size() >= 65535) { noRoom += L.size(); continue; }
+        // the lamps of a house were bought together: 0 is 2900 K, each step 55 more (eveningLamp). Old halls 3000 to 3600, new ones and laboratories 3400 to 4300; two are known from photographs of an evening
+        const std::string& own_ = near[size_t(bi)]->name; const float hb = hash11(float(near[size_t(bi)]->bin % 9973) + .5f); const int tubes = own_.find("Philosophy") != std::string::npos ? 24 : own_.find("John Jay") != std::string::npos ? 5 : lives ? int(2 + 14 * hb) : K.modern || K.use == R_LAB ? int(9 + 17 * hb) : int(2 + 12 * hb);
         auto plane = [&](int k) { return std::make_pair(win[size_t(k)].yaw, int(std::floor(win[size_t(k)].pl / .7f))); };
         std::sort(L.begin(), L.end(), [&](int a, int b) { const Win &p = win[size_t(a)], &q = win[size_t(b)]; const auto pa = plane(a), pb = plane(b); return std::tie(pa, p.z0, p.x0, a) < std::tie(pb, q.z0, q.x0, b); });
         for (size_t i = 0; i < L.size();) {
@@ -116,7 +129,7 @@ void assignRooms(World& w) {
                             if (s < bestS) { bestS = s; bp = p; bw = ww; bn = e; bf = fl < .5f; const float cx = (f.x0 + z.x1) / 2 + g.range(-.35f, .35f) * (ww - span); bx = clampf(cx - ww / 2, std::max(lo, z.x1 + .08f - ww), std::max(std::max(lo, z.x1 + .08f - ww), std::min(f.x0 - .08f, hi - ww))); }
                         }
                     }
-                    const Pic& c = gPic[bp]; r.pic = uint16_t(bp); r.flip = bf; r.x0 = bx; r.w = bw; r.h = std::max(need, c.H * g.range(.94f, 1.06f)); r.depth = c.D * g.range(.86f, 1.12f); r.paint = uint8_t(g.i(8)); last2 = last; last = bp; if (door && (bp == MARBLEHALL || bp == LIBRARYHALL || bp == HAMHALL)) { if (bp == HAMHALL) bn = most; r.flip = false; r.w = c.W; r.depth = c.D; r.h = std::max(need, c.H); r.x0 = (f.x0 + o[bn - 1]->x1 - c.W) / 2; }      // a hall of its own stands as it was built, its middle before the door
+                    const Pic& c = gPic[bp]; r.pic = uint16_t(bp); r.flip = bf; r.x0 = bx; r.w = bw; r.h = std::max(need, c.H * g.range(.94f, 1.06f)); r.depth = c.D * g.range(.86f, 1.12f); r.paint = uint8_t(g.i(8) | tubes << 3); last2 = last; last = bp; if (door && (bp == MARBLEHALL || bp == LIBRARYHALL || bp == HAMHALL)) { if (bp == HAMHALL) bn = most; r.flip = false; r.w = c.W; r.depth = c.D; r.h = std::max(need, c.H); r.x0 = (f.x0 + o[bn - 1]->x1 - c.W) / 2; }      // a hall of its own stands as it was built, its middle before the door
                     row.push_back({mid, bp * 2 + bf}); const size_t id = gRooms.size();
                     for (; k < bn; k++) { r.glass += (o[k]->x1 - o[k]->x0) * (o[k]->z1 - o[k]->z0); for (Inst* q : o[k]->q) { q->ex[0] = 255; q->ex[1] = uint8_t(id & 255); q->ex[2] = uint8_t(id >> 8); seen++; } } gRooms.push_back(r);
                 }
@@ -151,7 +164,9 @@ void Renderer::loadRooms(std::vector<float>& m, int& rows) {
 }
 // Lamps go on and off room by room as the clock moves: one row of the table in every frame, all of them after a jump.
 void Renderer::stepRooms(bool dated, float hour, float lit) {
-    const int n = int(gRooms.size()), rows = (n + TW - 1) / TW; if (n < 2 || !texMat) return; const float key = dated ? hour : -1 - lit; const bool jump = roomKey < -1e8f || (key < 0) != (roomKey < 0) || std::fabs(key - roomKey) > .1f; if (!jump && !dated) return; if (dated && world) inside::markPanes(*world);
+    const int n = int(gRooms.size()), rows = (n + TW - 1) / TW; if (n < 2 || !texMat) return; gEve = clampf(look.lamps * 3000 / std::max(day.rooms, 1e-4f), 0.f, 1.f);
+    { static int was = 0; if (const int now = gNightRooms + 2 * gShopDay; was != now) { was = now; roomKey = -1e9f; const float f[4] = {float(gNightRooms), float(gShopDay), 0, 0}; glBindTexture(GL_TEXTURE_2D, texMat); glTexSubImage2D(GL_TEXTURE_2D, 0, 1001, M_COUNT, 1, 1, GL_RGBA, GL_FLOAT, f); } }
+    const float key = dated ? hour : -1 - lit; const bool jump = roomKey < -1e8f || (key < 0) != (roomKey < 0) || std::fabs(key - roomKey) > .1f; if (!jump && !dated) return; if (dated && world) inside::markPanes(*world);
     static std::vector<float> v; const int a = jump ? 0 : roomNext % rows, c = jump ? rows : 1; roomNext = a + 1; roomKey = jump ? key : roomKey + (key - roomKey) * .1f; v.assign(size_t(c) * TW * 4, 0); for (int k = a * TW; k < std::min(n, (a + c) * TW); k++) { const int plan = dated && world ? inside::burnsPane(size_t(k), hour, look.el, day.m.day) : -1; const vec3 l = roomLamp(gRooms[size_t(k)], size_t(k), dated, hour, lit, plan); float* q = &v[size_t(k - a * TW) * 4]; q[0] = l.x; q[1] = l.y; q[2] = l.z; q[3] = plan < 0 ? 1 : 2; }      // 2: facade.glsl does not draw again whether somebody is in
    
     glBindTexture(GL_TEXTURE_2D, texMat); glTexSubImage2D(GL_TEXTURE_2D, 0, 0, roomRow + a, TW, c, GL_RGBA, GL_FLOAT, v.data());

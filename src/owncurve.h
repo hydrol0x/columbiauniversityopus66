@@ -1,0 +1,3 @@
+// Made by tools/person/own/curve.py from the camera of the campus: do not edit here. TO_CURVE, FROM_CURVE: the matrices round the curve, turned round; each curve: slope, half point, saturation, the exposure at which a grey card is shown as one
+#pragma once
+static const float TO_CURVE[9] = {0.842479f, 0.078434f, 0.079224f, 0.042328f, 0.878469f, 0.079166f, 0.042376f, 0.078434f, 0.879143f}, FROM_CURVE[9] = {1.196879f, -0.098021f, -0.099030f, -0.052897f, 1.151903f, -0.098961f, -0.052972f, -0.098043f, 1.151074f}, CURVES[2][4] = {{1.280000f, 1.980000f, 0.780000f, 1.510908f}, {1.020000f, 1.450000f, 0.820000f, 1.235389f}};

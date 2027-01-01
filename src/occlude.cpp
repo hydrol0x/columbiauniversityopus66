@@ -5,7 +5,8 @@
 #include "switches.h"
 #include <cstring>
 float roofAt(vec2 q, int skip);
-static const int AZ = 720;
+const int Occluder::RINGS;      // std::min wants its address: without this line a build with little optimisation, for looking for faults, does not link
+static const float OX = -470, OY = -780; static const int GW = 960, GH = 1761, AZ = 720;
 static float ringAt(int k) { return k < 90 ? 3.f + k * 1.5f : k < 170 ? 138.f + (k - 90) * 3.f : 378.f + (k - 170) * 6.f; }      // sample distances
 static int ringOf(float d) { return d < 138 ? int((d - 3.f) / 1.5f) : d < 378 ? 90 + int((d - 138.f) / 3.f) : 170 + int((d - 378.f) / 6.f); }  // last sample not beyond d
 void Occluder::build(const World& w) {
@@ -43,7 +44,7 @@ void Occluder::build(const World& w) {
         std::vector<uint8_t> clear(top.size(), 0); auto& G = w.gl; for (size_t t = 0; t + 2 < G.i.size(); t += 3) { const vec3 a = G.v[G.i[t]].p, b = G.v[G.i[t + 1]].p, c = G.v[G.i[t + 2]].p; const float g = w.groundZ((a.x + b.x + c.x) / 3, (a.y + b.y + c.y) / 3); if (std::min({a.z, b.z, c.z}) > g + 4 || std::max({a.z, b.z, c.z}) < g) continue; const vec3 e[3] = {a, b, c};
             for (int k = 0; k < 3; k++) { const vec3 p = e[k], q = e[(k + 1) % 3]; const int n = 1 + int(length(vec2{q.x - p.x, q.y - p.y}) * 3); for (int s = 0; s <= n; s++) { const float f = float(s) / n; const int i = int(p.x + (q.x - p.x) * f - OX), j = int(p.y + (q.y - p.y) * f - OY); for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) if (i + x >= 0 && j + y >= 0 && i + x < GW && j + y < GH) clear[size_t(j + y) * GW + i + x] = 1; } } }
         auto has = [](const std::string& n, const char* a) { return n.find(a) != std::string::npos; }; size_t parts = 0, set = 0;
-        for (size_t k = 0; k < w.protos.size() && k < w.inst.size(); k++) { const Proto& P = w.protos[k]; if (P.tree || P.foliage || P.vehicle || w.inst[k].empty()) continue; const std::string& nm = P.name; const bool leaf = !has(nm, "gateleaf") && !has(nm, "leafgate") && (has(nm, "door") || has(nm, "shutter")); const Mesh& L = P.lod[0];
+        for (size_t k = 0; k < w.protos.size() && k < w.inst.size(); k++) { const Proto& P = w.protos[k]; if (P.tree || P.foliage || P.vehicle || w.inst[k].empty() || P.name.rfind("in_", 0) == 0) continue; const std::string& nm = P.name; const bool leaf = !has(nm, "gateleaf") && !has(nm, "leafgate") && (has(nm, "door") || has(nm, "shutter")); const Mesh& L = P.lod[0];
             std::vector<uint32_t> T; for (uint32_t t = 0; t + 2 < L.i.size(); t += 3) { const int mt = L.v[L.i[t]].mat; if (leaf || mt == M_GLASS || mt == M_CURTAINWALL || mt == M_LITROOM) T.push_back(t); } if (T.empty()) continue; parts++;
             for (const Inst& in : w.inst[k]) { const int i = int(in.p.x - OX), j = int(in.p.y - OY); if (i < 4 || j < 4 || i >= GW - 4 || j >= GH - 4) continue; bool under = false; for (int y = -2; y <= 2; y++) for (int x = -2; x <= 2; x++) under |= foot[size_t(j + y) * GW + i + x] != 0; if (!under) continue; const float g = w.groundZ(in.p.x, in.p.y), reach = std::max({P.radius * in.scale, in.hh, in.hw}) + 3; if (in.p.z - reach > g + 12 && in.p.z - reach > w.streetZ(in.p.x, in.p.y) + 12) continue; set++;
                 for (uint32_t t : T) { const vec3 a = instXf(in, L.v[L.i[t]]), b = instXf(in, L.v[L.i[t + 1]]), c = instXf(in, L.v[L.i[t + 2]]); const float det = (b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y), area = length(cross(b - a, c - a)); if (area < 1e-6f || std::fabs(det) > .7f * area) continue; const int ci = int((a.x + b.x + c.x) / 3 - OX), cj = int((a.y + b.y + c.y) / 3 - OY); if (leaf && ci >= 0 && cj >= 0 && ci < GW && cj < GH && clear[size_t(cj) * GW + ci]) continue; strike(a, b, c); } } }
@@ -97,26 +98,49 @@ void Occluder::build(const World& w) {
 static const int S = 16, CW = (Occluder::GW + S - 1) / S, CH = (Occluder::GH + S - 1) / S; static float top = 0;      // squares of `high`, and the highest of them
 void Occluder::raised(size_t k, float z) { if (high.empty()) return; const bool ground = k >= h.size(); const size_t wide = ground ? 3 : 1, w = size_t(GW) / wide; if (ground) k -= h.size(); const size_t i = k % w * wide, j = k / w * wide; top = std::max(top, z);      // columns of h, and behind them those of land, three metres wide
     for (size_t y : {j, j + wide - 1}) for (size_t x : {i, i + wide - 1}) if (x / S < size_t(CW) && y / S < size_t(CH)) { float& m = high[y / S * CW + x / S]; m = std::max(m, z); } }
+// For how far from the eye it was made for a horizon serves, sideways: the horizon of a place a step away does, as the columns are taken a metre narrower all round and 40 cm lower than they are (build), and in a browser this is the dearest thing a walking eye asks for
+static float serves() { return tierNow() < 2 ? .3f : sw(SW_STEP) ? .15f : 0.f; }
+static bool near(vec3 a, vec3 b, float r) { return std::fabs(a.x - b.x) <= r && std::fabs(a.y - b.y) <= r && std::fabs(a.z - b.z) <= r * .3f; }
+// What an eye at e has round it: is it under no roof, does it stand in the open and not in a column, and the walls of its own house, which have doors and windows
+Occluder::Place Occluder::placeOf(vec3 e) const {
+    Place p; const int i = int(e.x - OX), j = int(e.y - OY); const bool on_ = i >= 0 && j >= 0 && i < GW && j < GH; const size_t k = on_ ? size_t(j) * GW + size_t(i) : 0; p.outside = !out.empty() && !(on_ && (out[k] < -1.5e9f || out[k] > -1e8f)); p.stands = !(on_ && (p.outside ? out : h)[k] > e.z);
+    inside::Box own; p.in = inside::within(e, &own); if (p.in) { p.stands = true; p.lo = own.lo - vec3{3, 3, 0}; p.hi = own.hi + vec3{3, 3, 0}; } return p; }
 void Occluder::look(vec3 e) {
-    const float still = tierNow() < 2 ? .3f : sw(SW_STEP) ? .15f : 0.f;      // the horizon of a place a step away does: the columns are taken a metre narrower all round and 40 cm lower than they are (build), and in a browser this is the dearest thing a walking eye asks for
-    if (h.empty() || (on && std::fabs(e.x - eye.x) <= still && std::fabs(e.y - eye.y) <= still && std::fabs(e.z - eye.z) <= still * .3f)) return; turn = ++turns; made = columns; eye = e; int i = int(e.x - OX), j = int(e.y - OY); outside = !out.empty() && !(i >= 0 && j >= 0 && i < GW && j < GH && (out[size_t(j) * GW + i] < -1.5e9f || out[size_t(j) * GW + i] > -1e8f)); const std::vector<float>& h = outside ? out : this->h; static const bool bare = getenv("NOHIDE"); stands = !(i >= 0 && j >= 0 && i < GW && j < GH && h[size_t(j) * GW + i] > e.z);      /* NOHIDE=1: the cores stand (cores.cpp), nothing is left out */
-    inside::Box own; const bool in = inside::within(e, &own); if (in) { stands = true; own.lo = own.lo - vec3{3, 3, 0}; own.hi = own.hi + vec3{3, 3, 0}; } on = stands && !bare;      // the walls round the eye have doors and windows
+    static const bool bare = getenv("NOHIDE");      // the cores stand (cores.cpp), nothing is left out
+    if (h.empty() || (on && near(e, eye, serves()))) return;
+    if (!guest && next.at > 0 && on && next.columns == columns && near(e, next.eye, serves())) if (const Place p = placeOf(e); p.outside == next.place.outside && p.in == next.place.in && !memcmp(&p.lo, &next.place.lo, sizeof(vec3)) && !memcmp(&p.hi, &next.place.hi, sizeof(vec3))) {      // it has been made ahead
+        rays(next.eye, next.place, next.at - 1, AZ / 16, next.hz); hz.swap(next.hz); eye = next.eye; outside = p.outside; stands = true; made = columns; turn = next.turn; next.at = 0; return; }
+    if (!guest) next.at = 0; turn = ++turns; made = columns; eye = e; const Place p = placeOf(e); outside = p.outside; stands = p.stands; on = stands && !bare; rays(e, p, 0, AZ / 16, hz);
+}
+// The horizon for the place where a walking eye will be when it leaves the stretch that the present one serves: once in a picture it is asked how much of the work ahead should be done by now, 0 to 1; below 0: nothing is to be done
+float Occluder::ahead(vec3 e) {
+    static vec3 was{1e9f, 0, 0}; const vec3 v = e - was; was = e; const float r = serves(), step = length(v); if (r <= 0 || h.empty() || !on || !stands || step < 1e-4f || step > r) return next.at > 0 && next.columns == columns ? next.share : -1.f;
+    const vec3 d = v * (1 / step), lim{r, r, r * .3f}; float room = 1e9f, reach = 1e9f; for (int c = 0; c < 3; c++) if (const float q = d[c]; std::fabs(q) > 1e-3f) { room = std::min(room, (eye[c] + (q > 0 ? 1 : -1) * lim[c] - e[c]) / q); reach = std::min(reach, lim[c] / std::fabs(q)); }
+    if (room > AHEAD) { next.at = 0; return -1.f; } const vec3 leaves = e + d * std::max(0.f, room);
+    if (next.at <= 0 || next.columns != columns || !near(leaves, next.eye, r * .97f)) { const vec3 to = leaves + d * (reach * .8f); const Place p = placeOf(to); if (!p.stands) { next.at = 0; return -1.f; } next.eye = to; next.place = p; next.at = 1; next.columns = columns; next.turn = ++turns; next.from = room; next.hz.resize(hz.size()); }
+    const float left = std::max(0.f, room - step); return next.share = 1 - std::min(1.f, left / std::max(1e-3f, next.from)); }
+void Occluder::ready(float share) { const int to = std::min(AZ / 16, int(std::ceil(share * (AZ / 16)))); if (next.at > 0 && to > next.at - 1) { rays(next.eye, next.place, next.at - 1, to, next.hz); next.at = to + 1; } }
+bool Occluder::whole() const { return next.at > AZ / 16; }
+void Occluder::rays(vec3 e, const Place& p, int from, int until, std::vector<float>& to) {      // bundles of sixteen directions
+    if (from >= until) return; const std::vector<float>& h = p.outside && !out.empty() ? out : this->h; const bool in = p.in; const Place& own = p;
     // hz lies ring by ring, all directions side by side: whoever asks (hidden) looks along one ring
     static std::vector<vec2> way; static float at[RINGS]; if (way.empty()) { for (int k = 0; k < RINGS; k++) at[k] = ringAt(k); way.resize(AZ); for (int a = 0; a < AZ; a++) { const float t = (a + .5f) * 2 * PI / AZ; way[size_t(a)] = {std::cos(t), std::sin(t)}; } }
     // Most of a way outwards meets nothing that rises above what it has met already. So for squares of 16 m the highest point is kept, and a stretch of eight samples over squares that are all too low for it is passed over: the horizon is the same to the last bit
     static const int STEP = 8; if (high.empty()) { high.assign(size_t(CW) * CH, -1e9f); for (int j = 0; j < GH; j++) for (int i = 0; i < GW; i++) { float& m = high[size_t(j / S) * CW + size_t(i / S)]; m = std::max({m, this->h[size_t(j) * GW + i], out.empty() ? m : out[size_t(j) * GW + i], land[size_t(j / 3) * size_t(GW / 3) + size_t(i / 3)]}); } top = *std::max_element(high.begin(), high.end()); }
-    parallelFor(AZ / 16, [&](int b) { float r[16][RINGS]; for (int q = 0; q < 16; q++) { const float cx = way[size_t(b * 16 + q)].x, cy = way[size_t(b * 16 + q)].y; float m = -1e9f; for (int k0 = 0; k0 < RINGS; k0 += STEP) {
+    parallelFor(until - from, [&](int b0) { const int b = b0 + from; float r[16][RINGS]; for (int q = 0; q < 16; q++) { const float cx = way[size_t(b * 16 + q)].x, cy = way[size_t(b * 16 + q)].y; float m = -1e9f; for (int k0 = 0; k0 < RINGS; k0 += STEP) {
             if (top > e.z && (top - e.z) / at[k0] + 1e-4f < m) { for (int k = k0; k < RINGS; k++) r[q][k] = m; break; }      // nor does anything from here on
             const int k1 = std::min(RINGS, k0 + STEP); const float d0 = at[k0], d1 = at[k1 - 1], ax = e.x + cx * d0 - OX, bx = e.x + cx * d1 - OX, ay = e.y + cy * d0 - OY, by = e.y + cy * d1 - OY;
             const int i0 = std::clamp(int(std::min(ax, bx)) - 1, 0, GW - 1) / S, i1 = std::clamp(int(std::max(ax, bx)) + 1, 0, GW - 1) / S, j0 = std::clamp(int(std::min(ay, by)) - 1, 0, GH - 1) / S, j1 = std::clamp(int(std::max(ay, by)) + 1, 0, GH - 1) / S; float z = -1e9f; for (int j = j0; j <= j1; j++) for (int i = i0; i <= i1; i++) z = std::max(z, high[size_t(j) * CW + size_t(i)]);
             const float n = z - e.z, most = n / (n > 0 ? d0 : d1); if (most + 1e-4f < m) { for (int k = k0; k < k1; k++) r[q][k] = m; continue; }
             for (int k = k0; k < k1; k++) { const float d = at[k]; int i = int(std::floor(e.x + cx * d - OX)), j = int(std::floor(e.y + cy * d - OY)); if (in && e.x + cx * d > own.lo.x && e.x + cx * d < own.hi.x && e.y + cy * d > own.lo.y && e.y + cy * d < own.hi.y) { r[q][k] = m; continue; } if (i >= 0 && j >= 0 && i < GW && j < GH) { float z = h[size_t(j) * GW + i]; if (d > 60) z = std::max(z, land[size_t(j / 3) * size_t(GW / 3) + size_t(i / 3)]); m = std::max(m, (z - e.z) / d); } r[q][k] = m; } } }
-        for (int k = 0; k < RINGS; k++) for (int q = 0; q < 16; q++) hz[size_t(k) * AZ + size_t(b * 16 + q)] = r[q][k]; }, 6);
+        for (int k = 0; k < RINGS; k++) for (int q = 0; q < 16; q++) to[size_t(k) * AZ + size_t(b * 16 + q)] = r[q][k]; }, 6);
 }
 // Good to a fiftieth of the step between two directions, and five times as fast; thousands of boxes ask in every frame.
 static float turnOf(float y, float x) { const float ax = std::fabs(x), ay = std::fabs(y), a = std::min(ax, ay) / std::max(std::max(ax, ay), 1e-9f), s = a * a; float r = ((-.0464964749f * s + .15931422f) * s - .327622764f) * s * a + a; if (ay > ax) r = PI / 2 - r; if (x < 0) r = PI - r; return y < 0 ? -r : r; }
-bool Occluder::hidden(vec3 lo, vec3 hi) const {
-    if (!on) return false; const float x0 = lo.x - eye.x, x1 = hi.x - eye.x, y0 = lo.y - eye.y, y1 = hi.y - eye.y, dx = std::max({0.f, x0, -x1}), dy = std::max({0.f, y0, -y1}), d2 = dx * dx + dy * dy; if (d2 < 36) return false; const float dn = std::sqrt(d2);
+bool Occluder::hidden(vec3 lo, vec3 hi) const { return on && behind(hz, eye, lo, hi); }
+bool Occluder::hiddenAhead(vec3 lo, vec3 hi) const { return behind(next.hz, next.eye, lo, hi); }
+bool Occluder::behind(const std::vector<float>& hz, vec3 eye, vec3 lo, vec3 hi) {
+    const float x0 = lo.x - eye.x, x1 = hi.x - eye.x, y0 = lo.y - eye.y, y1 = hi.y - eye.y, dx = std::max({0.f, x0, -x1}), dy = std::max({0.f, y0, -y1}), d2 = dx * dx + dy * dy; if (d2 < 36) return false; const float dn = std::sqrt(d2);
     const float rise = hi.z - eye.z; float s = rise / dn; if (rise <= 0) { const float fx = std::max(std::fabs(x0), std::fabs(x1)), fy = std::max(std::fabs(y0), std::fabs(y1)); s = rise / std::sqrt(fx * fx + fy * fy); } const int k = std::min(RINGS - 1, ringOf(dn));
     float a, b;      // from which direction to which it stands: two of its corners
     if (y0 > 0) a = turnOf(x1 > 0 ? y0 : y1, x1), b = turnOf(x0 < 0 ? y0 : y1, x0); else if (y1 < 0) a = turnOf(x0 < 0 ? y1 : y0, x0), b = turnOf(x1 > 0 ? y1 : y0, x1); else if (x0 > 0) a = turnOf(y0, x0), b = turnOf(y1, x0); else a = turnOf(y1, x1), b = turnOf(y0, x1) + 2 * PI;

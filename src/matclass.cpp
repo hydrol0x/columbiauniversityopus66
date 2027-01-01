@@ -2,6 +2,7 @@
 // are sorted into a few classes of materials, and each class has its own program, from which everything else has been struck out while compiling (HAS, IS and FLAG in frame.glsl). The sums stay the same.
 // Two things make a triangle dearer than its material: an outside corner that is cut round (cornerCut in gbuffer.frag; only such programs can throw pixels away, which keeps the chip from sorting out
 // hidden surfaces by itself), and a border where grass, leaves or earth creep over the neighbour (edgeSwap in edges.glsl): there a pixel may show the neighbour's material, which the class must know too.
+#include "stow.h"
 #include "matclass.h"
 #include <algorithm>
 #include <array>
@@ -48,7 +49,7 @@ std::string kindDefs(int kind, bool plain) { Class C{"", {}, !plain, !plain}; fo
 std::string kindLacks(const World& w, const std::vector<uint8_t>& kind, int k) {      // names of what a kind is made of and its program does not know
     Set s, know; for (int m : kindList(k)) know.set(size_t(m)); static const char* names[] = {
 #include "material_names.inc"
-    }; for (size_t p = 0; p < w.protos.size() && p < kind.size(); p++) if (k == 4 ? kind[p] >> 2 == 4 : (kind[p] & 3) == k && kind[p] >> 2 != 4) for (int l = 0; l < std::min(3, int(w.protos[p].nlod)); l++) for (auto& v : w.protos[p].lod[l].v) s.set(size_t(v.mat)); if (k == 4) for (uint32_t i : w.st.i) s.set(size_t(w.st.v[i].mat)); if (k == 1 && s[M_BARK_PLANE]) s.set(M_BARK_SCALE);      // the plane's bark is shed (gbuffer.frag)
+    }; for (size_t p = 0; p < w.protos.size() && p < kind.size(); p++) if (k == 4 ? kind[p] >> 2 == 4 : (kind[p] & 3) == k && kind[p] >> 2 != 4) { if (stow::has(p)) { s |= stow::mats(w, p); continue; } for (int l = 0; l < std::min(3, int(w.protos[p].nlod)); l++) for (auto& v : w.protos[p].lod[l].v) s.set(size_t(v.mat)); } if (k == 4) for (uint32_t i : w.st.i) s.set(size_t(w.st.v[i].mat)); if (k == 1 && s[M_BARK_PLANE]) s.set(M_BARK_SCALE);      // the plane's bark is shed (gbuffer.frag)
     if (getenv("KINDLIST")) { std::string o = "    {"; for (int m = 0; m < M_COUNT; m++) if (s[size_t(m)]) o += std::string(o.size() > 5 ? ", M_" : "M_") + names[m]; fprintf(stderr, "%s},      // %d\n", o.c_str(), k); }
     std::string o; if (know.any()) for (int m = 0; m < M_COUNT; m++) if (s[size_t(m)] && !know[size_t(m)]) o += std::string(o.empty() ? "M_" : ", M_") + names[m]; return o;
 }
@@ -85,7 +86,9 @@ std::string shareLacks(const World& w, const std::vector<uint8_t>& kind) {      
     }; Set s[2], know[2]; for (int k = 0; k < 2; k++) for (int g = 0; g < int(shares(k).size()); g++) know[k] |= shareMats(k, g); for (uint32_t i : w.st.i) s[0].set(size_t(w.st.v[i].mat)); for (size_t p = 0; p < w.protos.size() && p < kind.size(); p++) if (!(kind[p] & 3)) for (int l = 0; l < std::min(3, int(w.protos[p].nlod)); l++) for (auto& v : w.protos[p].lod[l].v) s[1].set(size_t(v.mat));
     std::string o; for (int k = 0; k < 2; k++) for (int m = 0; m < M_COUNT; m++) if (s[k][size_t(m)] && !know[k][size_t(m)]) o += std::string(k ? " things: M_" : " still: M_") + names[m]; return o;
 }
-std::string shareDefs(bool thing, int g) { static_assert(NSTILL <= 32 && NTHING <= 32, "a bit for each"); const auto& S = shares(thing); return defsOf({"", shareMats(thing, g), S[size_t(g)].cut, S[size_t(g)].swap}) + "#define SHARE\n"; }
+// Seconds that Microsoft's compiler took for each on one core of our server (tools/d3d/run.sh, tier 1): what takes longest is handed over first (handSome in render.cpp). Only the order hangs on it.
+static const int TAKES[2][18] = {{7, 9, 9, 10, 9, 15, 10, 6, 10, 11, 30, 9, 5, 10, 10, 4, 6, 5}, {5, 7, 4, 4, 6, 2, 2, 11, 10, 16, 7}}; static_assert(NSTILL == 18 && NTHING == 11, "a number for each");
+std::string shareDefs(bool thing, int g) { static_assert(NSTILL <= 32 && NTHING <= 32, "a bit for each"); const auto& S = shares(thing); return defsOf({"", shareMats(thing, g), S[size_t(g)].cut, S[size_t(g)].swap}) + "#define SHARE\n#define TAKES " + std::to_string(TAKES[thing][g]) + "\n"; }
 std::vector<uint8_t> cornerBits(const std::vector<uint64_t>& ed) {
     std::vector<uint8_t> b(ed.size()); parallelFor(int((ed.size() + 65535) / 65536), [&](int q) { for (size_t i = size_t(q) * 65536; i < std::min(ed.size(), size_t(q + 1) * 65536); i++) for (int k = 0; k < 4; k++) { const int c = int(ed[i] >> (16 * k) & 65535); b[i] |= uint8_t(c >= 32768 ? 16 << k : c && c < 15980 ? 1 << k : 0); } }); return b;      // 15980: .25 m and a little, see edgeOf in gbuffer.vert
 }
@@ -99,11 +102,12 @@ static bool near(const vec2 t[3], vec2 a, vec2 b, float r) {      // does the li
 struct Quick { uint8_t of[256][2]; Quick() { auto& C = classes(); for (int k = 0; k < 256; k++) for (int c = 0; c < 2; c++) { of[k][c] = NCLASS - 1; if (k < M_COUNT) for (int q = NCLASS - 1; q >= 0; q--) if (C[size_t(q)].mats[size_t(k)] && C[size_t(q)].cut >= bool(c)) of[k][c] = uint8_t(q); } } };
 static const int GROUND = 9;      // "ground" in the list of classes
 int classNow(uint8_t c, int tier) { int k = c & 15; if ((c & LEVEL) && tier > 0) k = c & STRANGE ? NCLASS - 1 : GROUND; return tier < 2 && k < 6 ? k & ~1 : k; }      // corners are cut round on strong devices only
-std::vector<uint8_t> classLater(const std::vector<Vtx>& v, const std::vector<uint64_t>& ed, const std::vector<uint32_t>& i, uint32_t base) {
-    static const Quick quick; const std::vector<uint8_t> bits = cornerBits(ed); const size_t nt = i.size() / 3; std::vector<uint8_t> out(nt); uint8_t strange = 0; auto& G = classes()[GROUND].mats;
-    for (size_t t = 0; t < nt; t++) { const uint32_t a = i[t * 3] - base, b = i[t * 3 + 1] - base, c = i[t * 3 + 2] - base; const int mat = v[c].mat; bool cut = false; if (!bits.empty()) cut = ((bits[a] | bits[b] | bits[c]) & 15) || ((bits[a] ^ bits[b]) | (bits[a] ^ bits[c])) >> 4; out[t] = quick.of[mat][cut];
+std::vector<uint8_t> classLater(const std::vector<Vtx>& v, const std::vector<uint64_t>& ed, const std::vector<uint32_t>& i, uint32_t base) { ClassIn c; while (classBit(c, v, ed, i, base, i.size())) {} return std::move(c.out); }
+bool classBit(ClassIn& c1, const std::vector<Vtx>& v, const std::vector<uint64_t>& ed, const std::vector<uint32_t>& i, uint32_t base, size_t most) {
+    static const Quick quick; const size_t nt = i.size() / 3; auto &bits = c1.bits, &out = c1.out; uint8_t& strange = c1.strange; if (!c1.begun) { c1.begun = true; bits = cornerBits(ed); out.assign(nt, 0); c1.at = 0; strange = 0; return true; } auto& G = classes()[GROUND].mats;
+    const size_t end = std::min(nt, c1.at + most); for (size_t t = c1.at; t < end; t++) { const uint32_t a = i[t * 3] - base, b = i[t * 3 + 1] - base, c = i[t * 3 + 2] - base; const int mat = v[c].mat; bool cut = false; if (!bits.empty()) cut = ((bits[a] | bits[b] | bits[c]) & 15) || ((bits[a] ^ bits[b]) | (bits[a] ^ bits[c])) >> 4; out[t] = quick.of[mat][cut];
         if (groundMat(mat) && std::max({std::fabs(unpackN(v[a].n).z), std::fabs(unpackN(v[b].n).z), std::fabs(unpackN(v[c].n).z)}) > .77f) { out[t] |= LEVEL; if (mat >= M_COUNT || !G[size_t(mat)]) strange = STRANGE; } }
-    if (strange) for (auto& c : out) if (c & LEVEL) c |= strange; return out;
+    c1.at = end; if (end < nt) return true; if (strange) for (auto& c : out) if (c & LEVEL) c |= strange; return false;
 }
 std::vector<uint8_t> classify(const World& w, const std::vector<uint8_t>& bits) {
     auto& m = w.st; const size_t nt = m.i.size() / 3; std::vector<uint8_t> out(nt, NCLASS - 1); if (getenv("NOCLASS")) return out; const float R = .18f, S = 2; std::vector<int> E; std::unordered_map<uint64_t, std::vector<int>> at; auto cell = [&](float x) { return int(std::floor(x / S)); }; auto key = [](int i, int j) { return uint64_t(uint32_t(i)) << 32 | uint32_t(j); };

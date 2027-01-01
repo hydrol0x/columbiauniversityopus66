@@ -6,6 +6,7 @@ uniform sampler2D uHgt, uWall, uRoof; uniform vec4 uMap;
 uniform sampler2D uPic, uPicD; uniform int uPicN; uniform vec4 uPicC[11], uPicR[11], uPicT[11];
 #endif
 vec3 gJ = vec3(0);      // three random numbers of this pixel and frame, -.5 to .5: the grain of map and pictures is spread by them and settles into soft edges (taa.frag)
+bool gStill = false;      // a leaf that has turned out of its wall (glass.frag, uLeaf): no two pixels may look different ways, for in its own porch half of them ended on the jamb, and it stood full of dots for as long as it moved
 float gWide = 0.;      // how far the looks of one pixel are spread (car paint): what is finer melts together
 bool gLeafy, gSeen, gPlain = false;      // trees come from a picture; a picture was used; keep to the map alone
 // The lamps on posts nearest to the eye (Renderer::mirrorMaps): the middle of the globe, and how much larger than life size the model stands
@@ -83,7 +84,7 @@ vec3 mirrorTrace(vec3 P, vec3 N, vec3 R, float dist, out bool hit, out vec3 sky,
 #if TIER > 1
     own = picOf(P, N);
 #endif
-    if (gWide == 0.) { vec2 j = gl_FragCoord.xy + 5.588 * mod(FRAME, 64.); gJ = vec3(ign(j), ign(j + 31.7), ign(j + 73.1)) - .5; } float js = own >= 0 && dist > 9. ? 0. : 1.;      // where a picture leads and the pane is not close, the way over the map stays the same from pixel to pixel: much quicker
+    if (gWide == 0.) { vec2 j = gl_FragCoord.xy + 5.588 * mod(FRAME, 64.); gJ = vec3(ign(j), ign(j + 31.7), ign(j + 73.1)) - .5; } if (gStill) gJ = vec3(0.); float js = gStill || (own >= 0 && dist > 9.) ? 0. : 1.;      // where a picture leads and the pane is not close, the way over the map stays the same from pixel to pixel: much quicker
     float rh = max(length(R.xy), 1e-3), s = R.z / rh; vec2 e = R.xy / rh; vec3 col; float st = 4. / max(4., abs(s)), t = .35 * st, tp = 0., tau = 0.; hit = false; bool lean = N.z > .3; vec2 q = P.xy + N.xy * (lean ? .1 : .7 + .8 * js * max(gJ.y, 0.)) + vec2(-N.y, N.x) * (lean ? 0. : js * gJ.x) + (lean && gWide < .001 ? gJ.xy * 1.1 : vec2(0)); bool out_ = lean || P.z >= roofZ(q); float z = P.z, tb = 0., cover = 0., ca = 0., cb = 0., pn = max(dot(e, N.xy), .02), near = .07, tn = -1.;      // cover: how far from the wall the ray is when it comes out from under a roof: a portico, an arcade
     for (int i = 0; i < (TIER < 1 ? 26 : 44); i++) {
         tp = t; t += (TIER < 1 ? max(1.1, t * .20) : max(.8, t * .115)) * st; vec2 h = q + e * t; vec2 uv = (h - uMap.xy) * uMap.zw; z = P.z + s * t; if (min(uv.x, uv.y) < 0. || max(uv.x, uv.y) > 1. || (s > 0. && z > 190.)) break;

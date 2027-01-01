@@ -1,2 +1,3 @@
 # --check DIR: the way of "Test this device" (src/check.h), a few pictures every half second, with the triangles, draws and choosing time of each place
 check .5
+# --check DIR: with CHECKHEAD=web/check.head it also draws twenty people near by with 0, 8 and 20 own heads, and says triangles, draws, ms a picture and MB on the card

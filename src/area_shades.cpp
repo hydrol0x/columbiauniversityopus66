@@ -68,6 +68,7 @@ Own reg({}, build, 1);
 }
 // put up from April to October, folded in rain, snow and wind; not in the pictures of the tour and the old presets, which are winter's
 void Renderer::shades(float day) {
-    static int open = -1, shut = -1, dome = -1; if (open < 0) { open = world->proto("shade_open"); dome = world->proto("shade_domed"); shut = world->proto("shade_shut"); } if (open < 0 || size_t(open) >= live.size()) return; const auto& now = weatherNow(); static bool folded = false; const float blow = now.mean; folded = now.rain > .05f || now.snow > .02f || blow > (folded ? 6.5f : 8.f);
+    static int open = -1, shut = -1, dome = -1; if (open < 0) { open = world->proto("shade_open"); dome = world->proto("shade_domed"); shut = world->proto("shade_shut"); } if (open < 0 || size_t(open) >= live.size()) return; const auto& now = weatherNow(); static bool folded = false; const float blow = now.mean; folded = (this->day.on && this->day.m.run >= 0 ? false : now.rain > .05f) || now.snow > .02f || blow > (folded ? 6.5f : 8.f);      // in the shared day a shower lasts three minutes: nobody runs to fold them for that, only for a storm
+   
     const bool up = day > 98 && day < 304; live[size_t(open)] = up && !folded; if (dome >= 0) live[size_t(dome)] = up && !folded; live[size_t(shut)] = up && folded;
 }

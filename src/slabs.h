@@ -20,12 +20,15 @@ struct Slabs {
     // What goes to the card. things: Corner24; squares: Corner16, whose colours, slopes and tiles lie in a table beside them, each kind once, and in a second one the metres to the sides of the face (src/edges.cpp), tiers 1 and 2
     struct Mesh { std::vector<uint8_t> v; std::vector<uint32_t> table /* four numbers a row */; std::vector<uint64_t> sides; uint32_t nv = 0; Seat seat; };
     struct Raw { int32_t p[3]; uint32_t n; int32_t uv[2]; uint8_t c[4], e[4]; };      // a corner in whole numbers: as Ark::corners has it, and the far squares
-    static void things(const Vtx* v, size_t n, Mesh& to); static void squares(const Raw* v, const uint64_t* sides, size_t n, bool far, Mesh& to); static void squares(const Vtx* v, const uint64_t* sides, size_t n, Mesh& to); struct Place { uint16_t x, y, z, tile; }; static Place place(int32_t x, int32_t y, int32_t z);      // of a far square, in its steps
+    struct ThingsIn { int step = 0; size_t from = 0; int32_t lo[3], hi[3]; int64_t s = 1; }; static bool thingsBit(const Vtx* v, size_t n, Mesh& to, ThingsIn& p, size_t many);      // the same as things, so many corners at a time; true: there is more
+    static void things(const Vtx* v, size_t n, Mesh& to); static void squares(const Raw* v, const uint64_t* sides, size_t n, bool far, Mesh& to); struct SquaresIn { size_t from = 0; std::vector<uint32_t> slot, slot2; }; static bool squaresBit(const Raw* v, const uint64_t* sides, size_t n, bool far, Mesh& to, SquaresIn& p, size_t many);      // the same, so many corners at a time; true: there is more
+    static void squares(const Vtx* v, const uint64_t* sides, size_t n, Mesh& to); struct Place { uint16_t x, y, z, tile; }; static Place place(int32_t x, int32_t y, int32_t z);      // of a far square, in its steps
     struct Gaps {      // what is free, by where it begins
         std::map<uint32_t, uint32_t> free; void give(uint32_t at, uint32_t n); bool take(uint32_t n, uint32_t& at); uint32_t most() const { uint32_t m = 0; for (auto& f : free) m = std::max(m, f.second); return m; } };
     struct Slab { GLuint vao = 0, vb = 0, ib = 0, table = 0, side = 0; int shelf = 0; bool wide = false /* indices of four bytes */; uint32_t nv = 0, ni = 0, rows = 0, used = 0; Gaps v, i, t, s; };
 
     Slabs(Kind kind, uint32_t corners, uint32_t indices, uint32_t rows, bool wide = false) : kind(kind), corners(corners), indices(indices), rows(rows), wide(wide) {}
+    static bool large; /* so are the large buffers of a world that was not cooked */ static bool turned();      // put() turns every triangle, its last corner to the front, and while they are drawn the first one counts (shares.cpp); with small programs whoever calls put() has done so
     bool put(Spot& s, Mesh& m, const uint32_t* i, uint32_t ni, int shelf = 0);      // false: the card has no more room. shelf: only meshes of one shelf share a slab, for they are drawn together
     void drop(Spot& s); void clear();
     int sparse(const std::function<bool(int)>& leave = nullptr) const; bool thin(size_t slab) const;      // a slab that holds so little that the others could take it in, but none that is to be let be; -1: none

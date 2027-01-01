@@ -4,6 +4,7 @@
 #include "birds.h"
 #include "people.h"
 #include "person.h"
+#include <unordered_map>
 namespace {
 constexpr float TAU = 2 * PI;
 vec3 hex(uint32_t c) { auto f = [](uint32_t v) { return std::pow(float(v & 255) / 255, 2.2f); }; return {f(c >> 16), f(c >> 8), f(c)}; }

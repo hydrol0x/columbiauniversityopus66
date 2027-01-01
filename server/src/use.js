@@ -1,6 +1,6 @@
 // The messages about hands and things (docs/ONLINE.md, "Hands and things"): what clients may say, and how it is passed on.
 
-export const SEAT = 1, PLATE = 2, PERSON = 3, POSES = 8, HELD = 1;      // kinds of things; how many poses and how many things in the hand the byte may name
+export const SEAT = 1, PLATE = 2, PERSON = 3, POSES = 16, HELD = 16;      // kinds of things; how many poses and how many things in the hand the byte may name
 const STEP = 1800 / 65536;                                       // metres: a place is three numbers of 16 bits
 export const placeOf = (a, b, c) => [a * STEP - 900, b * STEP - 900, c * STEP - 900];
 export const codeOf = (x, y, z) => [x, y, z].map(v => Math.max(0, Math.min(65535, Math.round((v + 900) / STEP))));

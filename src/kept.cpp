@@ -4,6 +4,7 @@
 #include "core.h"
 #include "load.h"
 #include "world.h"
+#include "stow.h"
 #include <algorithm>
 #include <atomic>
 #include <cerrno>
@@ -204,7 +205,7 @@ static void all(File& f, World& w) {
     if (f.writing) for (auto& r : w.stairR) { World::StairR t; memset(static_cast<void*>(&t), 0, sizeof t); memcpy(t.r, r.r, sizeof t.r); t.d = r.d; memcpy(t.a, r.a, sizeof t.a); memcpy(t.b, r.b, sizeof t.b); memcpy(static_cast<void*>(&r), &t, sizeof t); }      // nothing between the members: two starts shall give the same file
     auto& [st, gl, stains, ink, mirrorTree, protos, inst, lights, bld, trees, terrain, feat, corners, ground, curbFaces, edges, protoId, colTri, owed, rng, cityRadius, stairR, gIdx, gAll] = w;
     f(static_cast<Mesh&>(st), static_cast<Mesh&>(gl), static_cast<Mesh&>(stains), ink, mirrorTree, protos, inst, lights, bld, trees, terrain, feat, corners, ground, curbFaces, edges, protoId, colTri, rng, cityRadius, stairR, gIdx, gAll.own);
-    keepsTraffic(f); keepsRoofs(f); keepsSprigs(f); keepsMarkings(f); keepsFlora(f); keepsStrings(f); keepsFountains(f); keepsCascade(f); keepsParks(f); chapel::keeps(f);
+    keepsTraffic(f); keepsRoofs(f); keepsSprigs(f); keepsMarkings(f); keepsFlora(f); keepsStrings(f); keepsFountains(f); keepsCascade(f); keepsParks(f); chapel::keeps(f); stow::keeps(f);
 }
 static bool gEarly = false; bool early() { return gEarly = gEarly || read("rooms", keepsRooms); }
 static void members(World& w, const std::string& when) {      // to see which one differs

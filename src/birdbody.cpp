@@ -5,7 +5,7 @@
 #include "gl.h"
 #include "meter.h"
 #include "stb_image.h"
-void loadLayers(GLuint& tex, const std::vector<std::string>& files, int size, bool bc, int kind, int first, int last); void loadArray(GLuint& tex, const std::vector<std::string>& files, int size, bool bc, int kind);      // render.cpp
+void loadLayers(GLuint& tex, const std::vector<std::string>& files, int size, bool bc, int kind, int first, int last); bool loadLayerBit(GLuint& tex, const std::vector<std::string>& files, int size, bool bc, int kind, int k); void loadArray(GLuint& tex, const std::vector<std::string>& files, int size, bool bc, int kind);      // render.cpp
 std::vector<BirdDraw> gBirdDraws; size_t gBirdsPlaced = 0;
 struct BirdArt { using Prog = Renderer::Prog; static Prog build(Renderer& R, const char* v, const char* f, const char* d = "") { return R.build(v, f, d); } static void bind(Renderer& R, int unit, GLenum t, GLuint id, Prog& p, const char* n) { R.bind(unit, t, id, p, n); } };      // what it needs of the renderer
 namespace {
@@ -17,7 +17,7 @@ struct Birds { bool tried = false, ok = false; std::vector<Shape> shape; std::ve
 const char* NAMES[BIRD_KINDS + 1] = {"starling", "sparrow", "pigeon", "crow", "cardinal", "jay", "mocker", "yellow", "squirrel"};
 constexpr int TW = 144, ROWS = 192;
 bool load() {
-    if (S.tried) return S.ok; S.tried = true; Reader r; std::vector<uint8_t> z; uint32_t head[2] = {0, 0}; if (readFile(assetPath("assets/birds/birds.bin"), z) && z.size() > 8) memcpy(head, z.data(), 8); r.d.resize(head[0] == 0x5a445242 ? head[1] : 0); if (r.d.empty() || stbi_zlib_decode_buffer((char*)r.d.data(), int(r.d.size()), (const char*)z.data() + 8, int(z.size()) - 8) != int(r.d.size())) { fprintf(stderr, "no birds\n"); return false; }
+    if (S.tried) return S.ok; S.tried = true; Reader r; std::vector<uint8_t> z; uint32_t head[2] = {0, 0}; if (readFile(assetPath("assets/birds/birds.bin"), z) && z.size() > 8) memcpy(head, z.data(), 8); if (head[0] == (0x5a445242 | 32) && z.size() == size_t(head[1]) + 8) z.erase(z.begin(), z.begin() + 8), r.d.swap(z); /* unpacked by a helper of the page */ else r.d.resize(head[0] == 0x5a445242 ? head[1] : 0); if (r.d.empty() || (!z.empty() && stbi_zlib_decode_buffer((char*)r.d.data(), int(r.d.size()), (const char*)z.data() + 8, int(z.size()) - 8) != int(r.d.size()))) { fprintf(stderr, "no birds\n"); return false; }
     int n = r.get<int32_t>(), m = r.get<int32_t>(); for (int k = 0; k < n; k++) { Shape s; s.name = r.str(); s.length = r.get<float>(); for (auto& q : s.j) { q.x = r.get<float>(); q.y = r.get<float>(); q.z = r.get<float>(); } for (int l = 0; l < 4; l++) { uint32_t f = r.get<uint32_t>(), a = r.get<uint32_t>(), b = r.get<uint32_t>(), c = r.get<uint32_t>(); s.sit[l] = {f, a + b}; s.fly[l] = {f + a, b + c}; } S.nrm.push_back("assets/birds/" + s.name + "_n.jpg"); for (int q = 0; q <= BIRD_KINDS; q++) if (s.name == NAMES[q]) S.of[q] = k; S.shape.push_back(s); }
     for (int k = 0; k < m; k++) { Plumage p; p.shape = r.get<int32_t>(); p.name = r.str(); p.way = r.get<int32_t>(); p.under = r.get<vec4>(); p.layer = k; S.alb.push_back("assets/birds/" + S.shape[size_t(p.shape)].name + "_" + p.name + "_c.jpg"); S.plum.push_back(p); }
     const uint32_t nv = r.get<uint32_t>(), ni = r.get<uint32_t>(); S.v.resize(nv); S.i.resize(ni); if (r.p + nv * sizeof(Corner) > r.d.size()) return false; memcpy(S.v.data(), &r.d[r.p], nv * sizeof(Corner)); r.p += nv * sizeof(Corner);
@@ -63,9 +63,14 @@ void squirrelPose(const SquirrelPose& p, vec3 ahead, vec3 up, BirdBones& out) {
 }
 // ---- drawing ---------------------------------------------------------------------
 namespace { struct { BirdArt::Prog p, sh; GLuint vao = 0, row = 0, bones = 0, alb = 0, nrm = 0; int n = 0; bool on = false; } G; }
+#ifdef __EMSCRIPTEN__
+static const int WIDE = 512;      // as tools/web_bundle.py packs them. Layers of 1024 were made for them: the feathers lay squeezed into the top quarter, and the rest of each bird was black
+#else
+static const int WIDE = 1024;
+#endif
 static int gBit = 0;      // of the plumages: how many are in, of both kinds together
 static bool plumage(Renderer& R) {      // one of them; true: there are more
-    const int na = int(S.alb.size()), all = na + int(S.nrm.size()); if (gBit >= all) return false; const bool nrm = gBit >= na; std::vector<std::string> f; for (auto& q : nrm ? S.nrm : S.alb) f.push_back(assetPath(q)); const int k = gBit - (nrm ? na : 0); loadLayers(nrm ? G.nrm : G.alb, f, std::min(1024, R.texSize), R.bc, nrm, k, k + 1); return ++gBit < all; }
+    const int na = int(S.alb.size()), all = na + int(S.nrm.size()); if (gBit >= all) return false; const bool nrm = gBit >= na; std::vector<std::string> f; for (auto& q : nrm ? S.nrm : S.alb) f.push_back(assetPath(q)); const int k = gBit - (nrm ? na : 0); if (loadLayerBit(nrm ? G.nrm : G.alb, f, std::min(WIDE, R.texSize), R.bc, nrm, k)) return true; return ++gBit < all; }
 bool birdsBit(Renderer& R) { static bool in = false; if (getenv("NOBIRDS")) return false; if (!in) { in = true; return load(); } return S.ok && plumage(R); }      // before birdsLoad: the same work a plumage at a time
 void birdsLoad(Renderer& R) {
     if (getenv("NOBIRDS") || !load()) return; G.p = BirdArt::build(R, "bird.vert", "bird.frag"); G.sh = BirdArt::build(R, "bird.vert", "bird.frag", "#define SHADOW\n"); if (!R.web) { std::vector<std::string> a, n; for (auto& f : S.alb) a.push_back(assetPath(f)); for (auto& f : S.nrm) n.push_back(assetPath(f)); loadArray(G.alb, a, std::min(1024, R.texSize), R.bc, 0); loadArray(G.nrm, n, std::min(1024, R.texSize), R.bc, 1); } else while (plumage(R)) {}

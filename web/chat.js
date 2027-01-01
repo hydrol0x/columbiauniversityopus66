@@ -7,7 +7,7 @@ const $ = i => document.getElementById(i), el = (tag, cls, text) => { const e = 
 const MOST = 200, FADES = 10000, KEEPS = 300;      // letters of a line, as the server has it; ms; lines that this page remembers
 const HELP = ['/dm name message: only this person reads it', '/r message: answers whoever wrote to you last', '/mute name, /unmute name: you no longer see what they write', '/report name: tells the owner of this page', 'Tab completes a name, the up arrow brings back what you wrote'];
 
-export function createChat(net, hud, { ask, turned }) {
+export function createChat(net, hud, { ask, turned, muting = () => {} }) {
   const box = $('chat'), log = $('chatlog'), bar = $('chatbar'), input = $('chatinput'), pick = $('chatpick'), hint = $('chatsay'), who = $('chatwho'), to = $('chatto');
   let open = false, begun = false, slash = false, bound = null, from = 0, lines = [], said = [], at = -1, options = null, mark = 0, tab = null, about = null, mine = 0; const muted = new Map(Object.entries(store.json('muted') || {}).map(([id, name]) => [+id, String(name)])); let cover = store.get('cover') !== 'no';
   const person = id => id === net.me?.id ? { ...net.me, online: true } : net.people.get(id), everybody = () => [...net.people.values()], understood = () => understand(input.value, { people: [...everybody(), ...net.me?.id ? [{ ...net.me, online: true }] : []], me: net.me?.id, slash, from, bound });
@@ -16,7 +16,7 @@ export function createChat(net, hud, { ask, turned }) {
   // ---- what was said. A line: {id, who, name, school, text, m, kind: 'all' | 'from' | 'to' | 'note', at, e}
   const covered = l => { if (!l.m || !cover || l.kind === 'to' || l.who === net.me?.id) return l.text; let s = '', k = 0; for (const [a, b] of l.m) { s += l.text.slice(k, a) + '\u2022'.repeat(Math.min(12, [...l.text.slice(a, b)].length)); k = b; } return s + l.text.slice(k); };
   function draw(l) {
-    const e = l.e = el('div', 'line ' + l.kind); if (l.kind === 'note') { e.append(el('span', 'words', l.text)); return e; }
+    const e = l.e = el('div', 'line ' + l.kind + (l.waits ? ' waits' : '')); if (l.kind === 'note') { e.append(el('span', 'words', l.text)); return e; }
     if (l.kind !== 'all') e.append(el('small', 'way', l.kind === 'to' ? 'to' : 'from')); const b = el('button', 'who'), n = el('bdi', '', l.name); b.type = 'button'; b.tabIndex = open ? 0 : -1; b.append(n); b.onclick = () => { if (l.who === net.me?.id) return input.focus(); address(l.who, l); }; const words = el('span', 'words', covered(l)); words.dir = 'auto'; e.append(b, el('small', 'school', schools.short(l.school)), words); return e;
   }
   const bottom = () => log.scrollHeight - log.scrollTop - log.clientHeight < 30, down = () => { log.scrollTop = log.scrollHeight; };
@@ -24,17 +24,44 @@ export function createChat(net, hud, { ask, turned }) {
     if (l.kind !== 'note' && l.kind !== 'to' && muted.has(l.who)) return; if (l.id && lines.some(q => q.id === l.id)) return; const low = bottom(); l.at = old ? -Infinity : performance.now(); lines.push(l); log.append(draw(l)); if (old) l.e.classList.add('gone');
     while (lines.length > KEEPS) lines.shift().e.remove(); if (low || !open || l.kind === 'to' || l.who === net.me?.id) down();
   }
-  const note = words => add({ kind: 'note', text: words });
-  setInterval(() => { const t = performance.now(); for (const l of lines) if (t - l.at > FADES && !l.e.classList.contains('gone')) l.e.classList.add('gone'); }, 500);
+  // ---- on the way. A line counts as sent when the server has answered it. Until then it stands there paler; when the line to the server breaks it is sent once more, and then, or after a minute, it is said that it was not sent.
+  // One after the other, so that what was written first comes first. {n: a name for the server, by which it knows a second try, text, to, first: when it was written, sent: when it left, tries, late: it has met a gap, l: its line above}
+  let out = [], failed = [], closed = new Set(), times = [], back = 0; const WAITS = 6000, SLOW = 20000, MINUTE = 60000, HERE = 15000;
+  function queue(text, id) {
+    const p = id ? person(id) : net.me, q = { n: Array.from(crypto.getRandomValues(new Uint8Array(12)), b => (b % 36).toString(36)).join(''), text, to: id, first: Date.now(), sent: 0, tries: 0, late: false, l: { who: id || net.me?.id, name: p?.name || '', school: p?.school, text, kind: id ? 'to' : 'all', waits: true } }; out.push(q); add(q.l); pump();
+  }
+  function pump() {
+    const q = out[0], t = Date.now(); if (!q || q.sent || net.state !== 'on') return; if (q.tries > 1) { fail(q); return pump(); }
+    if (q.late) { if (q.to && !person(q.to)?.online && t - back < HERE) return; /* after a gap the others come back one by one */ times = times.filter(s => t - s < 10500); if (times.length >= 5) return; /* what has gathered goes no faster than the server takes it */ }
+    if (!net.say(q.text, q.to, q.n, q.tries > 0)) { q.late = true; return; } q.tries++; q.sent = t; q.poked = false; times.push(t);
+  }
+  const gone = l => { lines = lines.filter(k => k !== l); l.e.remove(); };
+  function fail(q) { out = out.filter(k => k !== q); gone(q.l); q.note = note(`Not sent: the others cannot be reached. \u201c${[...q.text].length > 60 ? [...q.text].slice(0, 60).join('') + '\u2026' : q.text}\u201d`); failed.push(q); if (failed.length > 10) failed.shift(); }
+  function answered(m) {      // -> is this about a line of mine that was on its way?
+    if (closed.has(m.n)) return true; let q = out.find(k => k.n === m.n); if (q) out = out.filter(k => k !== q); else { q = failed.find(k => k.n === m.n); if (!q) return false; failed = failed.filter(k => k !== q); if (q.note) gone(q.note); if (m.t !== 'told') { q.l.e = null; lines.push(q.l); log.append(draw(q.l)); } }      // it had arrived after all
+    closed.add(m.n); if (closed.size > 50) closed.delete(closed.values().next().value); const l = q.l; if (m.t === 'told' || m.id && lines.some(k => k !== l && k.id === m.id)) gone(l); else { l.id = m.id; l.waits = false; l.at = performance.now(); if (m.text) l.text = m.text; l.e.classList.remove('waits'); l.e.querySelector('.words').textContent = l.text; } pump(); return true;
+  }
+  function check() {
+    const t = Date.now(), q = out[0]; if (!q) return; if (net.state !== 'on') { for (const k of [...out]) if (t - k.first > MINUTE) fail(k); return; }
+    if (q.sent && t - q.sent > WAITS && !q.poked) { q.poked = true; net.poke(); } if (q.sent && t - q.sent > SLOW) { q.sent = 0; q.late = true; } pump();
+  }
+  setInterval(check, 300);
+  net.on('state', s => {
+    if (s === 'on') { back = Date.now(); for (const q of [...out]) if (back - q.first > MINUTE) fail(q); return pump(); } for (const q of out) { q.sent = 0; q.late = true; }
+    for (const q of [...out]) if (q.tries > 1 || s !== 'trying') fail(q);
+  });
+  const note = words => { const l = { kind: 'note', text: words }; add(l); return l; };
+  setInterval(() => { const t = performance.now(); for (const l of lines) if (!l.waits && t - l.at > FADES && !l.e.classList.contains('gone')) l.e.classList.add('gone'); }, 500);
   const drop = f => { lines = lines.filter(l => !f(l) || (l.e.remove(), false)); }, redraw = () => { for (const l of lines) { const e = l.e, gone = e.classList.contains('gone'); e.replaceWith(draw(l)); l.e.classList.toggle('gone', gone); } };
   net.on('chat', m => {
-    if (m.t === 'past') { log.setAttribute('aria-live', 'off'); const live = lines.filter(l => l.id).map(l => l.id), last = Math.max(0, ...live); for (const l of m.lines) if (l.id > last) add({ ...l, kind: 'all' }, true); setTimeout(() => log.setAttribute('aria-live', 'polite'), 1000); return; }      // nobody wants fifty lines read out to them on coming in
+    if (m.t === 'past') { log.setAttribute('aria-live', 'off'); const live = lines.filter(l => l.id).map(l => l.id), last = Math.max(0, ...live); for (const l of m.lines) if (l.n && answered({ ...l, t: 'line' })) continue; else if (l.id > last) add({ ...l, kind: 'all' }, true); setTimeout(() => log.setAttribute('aria-live', 'polite'), 1000); return; }      // nobody wants fifty lines read out to them on coming in
+    if (m.n && (m.t === 'told' || m.to || m.who === net.me?.id) && (closed.has(m.n) || answered(m) && m.t !== 'told')) return; if (m.t === 'dm' && !m.text || m.t === 'dm' && m.who && m.n && lines.some(l => l.n === m.n && l.who === m.who)) return;      // the same private line, sent once more after a gap
     if (m.t === 'told') { if (m.why === 'free') store.set('mark', null); note(m.until ? `${m.words} (Until ${new Date(m.until * 1000).toLocaleString([], { ...m.until * 1000 - Date.now() > 72e6 ? { weekday: 'short' } : {}, hour: 'numeric', minute: '2-digit' })}.)` : m.words); return; }
     if (m.t === 'unsay') { drop(l => m.id ? l.id === m.id : l.kind === 'all' && l.who === m.who); return; }
     const id = m.t === 'dm' ? m.who ?? m.to : m.who, p = person(id); if (!p) return; if (m.t === 'dm' && m.who && !muted.has(m.who)) from = m.who;
-    add({ id: m.id, who: id, name: p.name, school: p.school, text: m.text, m: m.m, kind: m.t === 'line' ? 'all' : m.who ? 'from' : 'to' });
+    add({ id: m.id, n: m.n, who: id, name: p.name, school: p.school, text: m.text, m: m.m, kind: m.t === 'line' ? 'all' : m.who ? 'from' : 'to' });
   });
-  net.on('me', () => { const id = net.me?.id || 0; if (id === mine) return; if (mine) { drop(() => true); said = []; from = 0; } mine = id; });      // somebody else sits here now
+  net.on('me', () => { const id = net.me?.id || 0; if (id === mine) return; if (mine) { out = []; failed = []; drop(() => true); said = []; from = 0; } mine = id; });      // somebody else sits here now
   net.on('state', () => { if (net.state === 'on' || net.state === 'refused' || net.state === 'elsewhere') offer(); });
   const offer = () => { const on = begun && net.talks && net.chat; $('chatopen').hidden = !on; box.hidden = !begun || !net.talks; $('talk').hidden = !net.talks; $('chaton').checked = net.chat; $('cover').checked = cover; if (open && !net.talks) show(false); };
 
@@ -58,7 +85,7 @@ export function createChat(net, hud, { ask, turned }) {
   function point(k) { if (!options) { input.removeAttribute('aria-activedescendant'); return; } mark = (k + options.length) % options.length; [...pick.children].forEach((li, i) => li.setAttribute('aria-selected', i === mark)); pick.children[mark].scrollIntoView({ block: 'nearest' }); input.setAttribute('aria-activedescendant', 'chatpick' + mark); }
   const remember = () => { const text = input.value.trim(); if (!text) return; said = said.filter(s => s.text !== input.value); said.push({ text: input.value, bound }); if (said.length > 30) said.shift(); };
   function deliver(text, id) {
-    if ([...text].length > MOST) return say(`At most ${MOST} characters; these are ${[...text].length}.`); if (!net.say(text, id)) return say('The others cannot be reached at the moment. Nothing was sent.'); remember(); show(false);
+    if ([...text].length > MOST) return say(`At most ${MOST} characters; these are ${[...text].length}.`); if (net.state !== 'on') return say('The others cannot be reached at the moment. Nothing was sent.'); remember(); show(false); queue(text, id);
   }
   function send() {
     if (!net.chat) return say(switchOn()); const u = understood();
@@ -91,17 +118,17 @@ export function createChat(net, hud, { ask, turned }) {
 
   // ---- not to see somebody, and to tell the owner of them
   function mute(id, on) {
-    const name = net.people.get(id)?.name || muted.get(id) || about?.name || ''; if (on) { muted.set(id, name); drop(l => l.who === id && l.kind !== 'to'); if (from === id) from = 0; } else muted.delete(id); store.set('muted', muted.size ? JSON.stringify(Object.fromEntries(muted)) : null); note(on ? `You no longer see what ${name} writes. /unmute ${name} takes that back.` : `You see again what ${name} writes.`); hud.redraw();
+    const name = net.people.get(id)?.name || muted.get(id) || about?.name || ''; if (on) { muted.set(id, name); drop(l => l.who === id && l.kind !== 'to'); if (from === id) from = 0; } else muted.delete(id); store.set('muted', muted.size ? JSON.stringify(Object.fromEntries(muted)) : null); note(on ? `You no longer see what ${name} writes${net.hears ? ', and no longer hear them' : ''}. /unmute ${name} takes that back.` : `You see again what ${name} writes${net.hears ? ', and hear them' : ''}.`); hud.redraw(); muting();
   }
   function report(id, line) {
     const p = net.people.get(id) || { name: line?.name }, talk = lines.filter(l => l.who === id && (l.kind === 'from' || l.kind === 'to')).slice(-20), secret = line && line.kind !== 'all', PUBLIC = 'your name, theirs, their school and face, and the last 20 public lines of the campus', TALK = 'your name, theirs, their school and face, and your private conversation with them as it stands here, the last 20 lines at most, from both sides';
-    show(false); ask({ head: `Report ${p.name}?`, words: `What you send goes to the owner of this page, nobody else is told, and it is deleted after 30 days. ${secret ? `Sent are ${TALK}.` : `Sent are ${PUBLIC}.${talk.length ? ` If you choose the private messages: ${TALK}, and no public lines.` : ''}`}`, yes: 'Send report',
-      pick: secret ? [['private', 'What they wrote to me']] : [['line', line ? 'This line' : 'What they write to everyone'], ...talk.length ? [['private', 'What they wrote to me']] : [], ['name', 'Their name'], ['face', 'Their face']],
-      async run(what) { await net.report({ who: id, about: what, ...what === 'line' && line?.id ? { line: line.id } : {}, ...what === 'private' ? { words: talk.map(l => ({ mine: l.kind === 'to', text: l.text })) } : {} }); note(`Thank you. Your report about ${p.name} was sent. /mute ${p.name} hides what they write.`); } });
+    show(false); ask({ head: `Report ${p.name}?`, words: `What you send goes to the owner of this page, nobody else is told, and it is deleted after 30 days. ${secret ? `Sent are ${TALK}.` : `Sent are ${PUBLIC}.${talk.length ? ` If you choose the private messages: ${TALK}, and no public lines.` : ''}${net.hears ? ' If you choose what they say aloud: your name, theirs, their school, when you heard them and who stood near. There is no recording.' : ''}`}`, yes: 'Send report',
+      pick: secret ? [['private', 'What they wrote to me']] : [['line', line ? 'This line' : 'What they write to everyone'], ...talk.length ? [['private', 'What they wrote to me']] : [], ['name', 'Their name'], ['face', 'Their face'], ...net.hears ? [['voice', 'What they say aloud']] : []],
+      async run(what) { await net.report({ who: id, about: what, ...what === 'line' && line?.id ? { line: line.id } : {}, ...what === 'private' ? { words: talk.map(l => ({ mine: l.kind === 'to', text: l.text })) } : {} }); note(`Thank you. Your report about ${p.name} was sent. /mute ${p.name} hides what they write${net.hears ? ' and say' : ''}.`); } });
   }
-  function turnOn(on) { net.setChat(on); if (!on) { drop(() => true); if (open) show(false); } offer(); }
+  function turnOn(on) { net.setChat(on); if (!on) { out = []; failed = []; drop(() => true); if (open) show(false); } offer(); }
   $('chaton').onchange = () => turnOn($('chaton').checked); $('cover').onchange = () => { cover = $('cover').checked; store.set('cover', cover ? null : 'no'); redraw(); }; $('chatopen').onclick = () => show(true);
   hud.actions({ write: id => address(id), muted: id => muted.has(id), mute, report: id => report(id) });
 
-  return { start() { begun = true; mine = net.me?.id || 0; offer(); }, show, key, get open() { return open; }, get lines() { return lines.map(l => ({ kind: l.kind, name: l.name, text: l.e.querySelector('.words').textContent, gone: l.e.classList.contains('gone') })); } };
+  return { start() { begun = true; mine = net.me?.id || 0; offer(); }, show, key, note, muted, get open() { return open; }, get lines() { return lines.map(l => ({ kind: l.kind, waits: !!l.waits, name: l.name, text: l.e.querySelector('.words').textContent, gone: l.e.classList.contains('gone') })); } };
 }

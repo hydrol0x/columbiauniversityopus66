@@ -16,15 +16,16 @@ void quadW(World& w, vec3 a, vec3 b, vec3 c, vec3 d, Mat m, Tint t) { w.st.frame
 struct Rim { vec2 o, i; float z; };
 void rim(World& w, const std::vector<Rim>& p, bool closed, float zb, float zi, Mat body, Tint side, Mat top, Tint tt, float bevel = .015f, float cap = 0, float over = 0) {
     const size_t n = p.size(), s = closed ? n : n - 1; const float r = bevel; const size_t v0 = w.st.v.size(); auto V = [](vec2 p, float z) { return vec3{p.x, p.y, z}; };
-    auto nor = [&](size_t k) { vec2 d = p[(k + 1) % n].o - p[k].o; d = normalize(d); return vec2{d.y, -d.x}; };
-    auto out = [&](size_t k) { if (over <= 0) return p[k].o; vec2 a = closed || k ? nor((k + n - 1) % n) : nor(k), b = closed || k + 1 < n ? nor(k) : a, m = normalize(a + b); return p[k].o + m * (over / std::max(.4f, dot(m, a))); };
+    auto nor = [&](size_t k) { vec2 d = p[(k + 1) % n].o - p[k].o; const float l = length(d); if (l < 1e-3f) return vec2{0, 0}; return vec2{d.y / l, -d.x / l}; };
+    auto off = [&](size_t k, float d) { vec2 a = closed || k ? nor((k + n - 1) % n) : nor(k), b = closed || k + 1 < n ? nor(k) : a, m = a + b; const float l = length(m); if (l < 1e-3f) return p[k].o; m = m * (1 / l); return p[k].o + m * (d / std::max(.4f, std::max(dot(m, a), dot(m, b)))); };
+    auto out = [&](size_t k) { return over <= 0 ? p[k].o : off(k, over); }; auto top0 = [&](size_t k) { return off(k, std::max(over, 0.f) - r); };      // the edge of the top is one point where two sides meet: each had its own and a wedge stood open along every mitre (-30.4, 139.5)
     for (size_t k = 0; k < s; k++) {
-        const Rim &a = p[k], &b = p[(k + 1) % n]; if (length(b.o - a.o) < 1e-3f) continue; const vec2 q = nor(k), A = out(k), B = out((k + 1) % n);
+        const Rim &a = p[k], &b = p[(k + 1) % n]; if (length(b.o - a.o) < 1e-3f) continue; const vec2 A = out(k), B = out((k + 1) % n);
         quadW(w, V(a.o, zb), V(b.o, zb), V(b.o, b.z - r - cap), V(a.o, a.z - r - cap), body, side);
         if (over > 0) quadW(w, V(A, a.z - r - cap), V(a.o, a.z - r - cap), V(b.o, b.z - r - cap), V(B, b.z - r - cap), top, tt);
         if (cap > 0) quadW(w, V(A, a.z - r - cap), V(B, b.z - r - cap), V(B, b.z - r), V(A, a.z - r), top, tt);
-        quadW(w, V(A, a.z - r), V(B, b.z - r), V(B - q * r, b.z), V(A - q * r, a.z), top, tt);
-        quadW(w, V(A - q * r, a.z), V(B - q * r, b.z), V(b.i, b.z), V(a.i, a.z), top, tt); quadW(w, V(b.i, zi), V(a.i, zi), V(a.i, a.z), V(b.i, b.z), top, tt);
+        quadW(w, V(A, a.z - r), V(B, b.z - r), V(top0((k + 1) % n), b.z), V(top0(k), a.z), top, tt);
+        quadW(w, V(top0(k), a.z), V(top0((k + 1) % n), b.z), V(b.i, b.z), V(a.i, a.z), top, tt); quadW(w, V(b.i, zi), V(a.i, zi), V(a.i, a.z), V(b.i, b.z), top, tt);
     }
     if (!closed) for (int k = 0; k < 2; k++) { const Rim& a = k ? p[n - 1] : p[0]; vec2 l = k ? a.o : a.i, r2 = k ? a.i : a.o, e = normalize(r2 - l), f{e.y, -e.x}; const float zc = a.z - r - cap; quadW(w, V(l, zb), V(r2, zb), V(r2, zc), V(l, zc), body, side); const vec2 L = k ? out(n - 1) : l, S = k ? r2 : out(0); f = f * .004f; if (cap > 0) quadW(w, V(L + f, zc), V(S + f, zc), V(S + f, a.z), V(L + f, a.z), top, tt); }
     for (size_t k = v0; k < w.st.v.size(); k++) if (w.st.v[k].mat == M_GRANITE) w.st.v[k].ex[1] = 255;      // it has joints of its own (rimJoints): the shader draws none (longStones)

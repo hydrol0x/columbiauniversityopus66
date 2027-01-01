@@ -1,5 +1,6 @@
 // What the birds do: who is about at which hour, in which season and weather, where each kind feeds and perches, how it walks, hops, startles and flies. See birds.h; the body is in birdbody.cpp.
 // All of them live in groups that belong to a square of the map. A square near the eye has its groups, always the same ones for the same day; squares left behind are forgotten.
+#include "stow.h"
 #include "cook.h"
 #include "birds.h"
 #include "aloft.h"
@@ -69,7 +70,7 @@ struct Life {
                 for (auto& i : W.inst[k]) if (in(i.p)) { if (n.find("chair") == std::string::npos && n != "tb_pbench") stuff.push_back({i.p.x, i.p.y, i.p.z, 3}); const float cs = std::cos(i.yaw), sn = std::sin(i.yaw); for (auto& s : on) { const vec3 o = s * i.scale; perch.push_back({{i.p.x + o.x * cs - o.y * sn, i.p.y + o.x * sn + o.y * cs, i.p.z + o.z}, q.f() * TAU, 8}); tables.push_back(int(perch.size()) - 1); } } continue; }
             if (has("bench") || has("cafetable") || has("bistro") || has("cart") || has("bin")) { if (!P.tree && !has("cabin")) for (auto& i : W.inst[k]) if (in(i.p)) stuff.push_back({i.p.x, i.p.y, i.p.z, 3}); continue; }
             const bool shrub = !tree && (P.foliage || P.tree) && P.radius < 3.2f && (has("shrub") || has("hydra") || has("azalea") || has("boxwood") || has("yew") || has("holly") || has("rhodo") || has("laurel") || has("bush") || has("rose") || has("sh_"));
-            if (!tree && !shrub) continue; const Mesh& g = P.lod[0]; struct Spot { vec3 p; float yaw; }; std::vector<Spot> spots; int seen = 0; const size_t want = tree ? 26 : 5; float top = 0; for (auto& v : g.v) top = std::max(top, v.p.z);
+            if (!tree && !shrub) continue; const stow::Open plain(W, k); const Mesh& g = P.lod[0]; struct Spot { vec3 p; float yaw; }; std::vector<Spot> spots; int seen = 0; const size_t want = tree ? 26 : 5; float top = 0; for (auto& v : g.v) top = std::max(top, v.p.z);
             for (size_t i = 0; i + 2 < g.i.size(); i += 3) {
                 const Vtx &a = g.v[g.i[i]], &b = g.v[g.i[i + 1]], &d = g.v[g.i[i + 2]]; const vec3 n2 = cross(b.p - a.p, d.p - a.p), mid = (a.p + b.p + d.p) * (1 / 3.f); const float l = length(n2); if (l < 1e-9f || n2.z / l < (tree ? .72f : .3f)) continue;
                 if (tree ? mid.z < 2.2f : mid.z < top * .55f) continue; vec3 e = b.p - a.p; for (vec3 f : {d.p - b.p, a.p - d.p}) if (length(f) > length(e)) e = f; const float wide = l / std::max(1e-4f, length(e)); if (tree && (wide > .11f || length(e) < .05f || std::fabs(e.z) > .45f * length(e))) continue;
@@ -316,4 +317,4 @@ void birdsLine(const std::string& l, const Moment& m, vec3 eye) {
     if (sscanf(l.c_str(), "birds wait %f", &x) == 1) { for (float t = 0; t < x - 1e-4f; t += 1 / 60.f) birdsFilm(1 / 60.f); return; }
     if (l == "birds list") { printf("birds: none flew nearer to the eye than %.2f m\n", L.nearest); L.nearest = 1e9f; std::map<int, std::array<int, 3>> n; for (auto& b : L.bird) n[b.kind][size_t(b.state)]++; for (auto& q : n) printf("birds kind %d: %d on the ground, %d perched, %d in the air\n", q.first, q.second[0], q.second[1], q.second[2]); for (auto& b : L.bird) if (length(b.p - gEye) < 60) printf("  %d %d state %d act %d at %.2f %.2f %.2f yaw %.0f\n", b.id, b.kind, int(b.state), int(b.act), b.p.x, b.p.y, b.p.z, b.yaw * 180 / PI); squirrelsList(gEye); fflush(stdout); soarList(gWhen); return; }
 }
-void birdsArk(Ark& a, const World& w, const Bvh& col) { a.rounded(L.perch, a.tier > 2 ? 0 : 64, 4); a(L.tables); a.rounded(L.stuff, a.tier > 2 ? 0 : 64); if (!a.out) { L.w = &w; L.col = &col; L.index(); } aloftArk(a, w, col); soarArk(a, w, col); squirrelsArk(a, w, col); }
+void birdsArk(Ark& a, const World& w, const Bvh& col) { if (!a.out && a.more) { squirrelsArk(a, w, col); return; } /* they come in slices */ a.rounded(L.perch, a.tier > 2 ? 0 : 64, 4); a(L.tables); a.rounded(L.stuff, a.tier > 2 ? 0 : 64); if (!a.out) { L.w = &w; L.col = &col; L.index(); } aloftArk(a, w, col); soarArk(a, w, col); squirrelsArk(a, w, col); }

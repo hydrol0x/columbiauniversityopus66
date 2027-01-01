@@ -247,6 +247,9 @@ void main() {
     vUV = uv; vMat = mat; vCa = mat < 3 || mat == 10 || (mat > 26 && mat < 33) ? keep : aE.w;
   #endif
     gl_Position = uLVP * vec4(p, 1.);
+  #ifdef PRESS
+    if (uLVP[0][3] == 0. && uLVP[1][3] == 0. && uLVP[2][3] == 0.) gl_Position.z = max(gl_Position.z, -1.);      // what stands nearer to the sun than a map reaches still throws its shadow (sunmaps.cpp); where the card can do that by itself it does
+  #endif
   #if KIND == 0
     if (trueRoom(p, mat == PAINTM && aE.y > .99 ? SASHM : mat /* a sash in the colour of its copy */)) gl_Position = vec4(2., 2., 2., 1.);
   #endif

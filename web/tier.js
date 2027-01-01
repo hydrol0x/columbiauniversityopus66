@@ -4,13 +4,15 @@
 //   decide(guess, speed, screen)      both together: {tier, share}. share: of the lines the engine would draw at most; it starts with so many and takes more by itself when there is room (src/hold.cpp)
 // Only a beginning: the engine draws fewer pixels by itself when pictures come late, and the menu offers all three.
 const STRONG = /RTX|GTX\s*(9[78]0|1[0-9]{3})|TITAN|Quadro (P[2-9]|T|RTX)|Radeon (Pro|RX\s*([5-9]\d{3}|[67]\d{2}|5[6-9]\d|Vega))|Arc(\(TM\))? [AB]\d|Apple M\d+ (Pro|Max|Ultra)|Apple M[3-9]/i;
+// Of the strong ones those that are not: two to four GB of their own, of which High alone wants some 2.5, and less quick than an Apple M1, which begins at Standard as well. The trial still lifts one that is quick enough
+const LITTLE = /GTX\s*(9[0-6]0|10[0-5]0|16[35]0)|Quadro (P\d{3}|T\d{3})\b|Radeon (Pro (4\d{2}|5[0-6]\d|WX\s*\d{4})X?|RX\s*5[56]\dX?)\b/i;
 const WEAK = /SwiftShader|llvmpipe|Basic Render|Software|HD Graphics (?!7)|GMA|Mali-(4|T|G[35]\d\b)|Adreno \(TM\) [3-6]\d{2}|PowerVR|Radeon (HD|R[2-7])|GeForce (GT |[2-8]\d{2}M?\b|9[1-4]0MX?\b)/i;
 const SOFT = /SwiftShader|llvmpipe|Basic Render|Software/i;      // the processor draws: nothing to measure
 export const NAMES = ['Light', 'Standard', 'High'];
 export function deviceTier(renderer, { phone = false, tablet = false, memory = 8, float = true } = {}) {
   if (phone || !float || memory <= 2 || WEAK.test(renderer)) return 0;
   if (tablet) return /Apple|Adreno \(TM\) [78]|Mali-G7[1-9]\d|Immortalis/i.test(renderer) ? 1 : 0;
-  return STRONG.test(renderer) && memory > 4 ? 2 : 1;
+  return STRONG.test(renderer) && !LITTLE.test(renderer) && memory > 4 ? 2 : 1;
 }
 const context = () => document.createElement('canvas').getContext('webgl2', { powerPreference: 'high-performance', antialias: false, alpha: false, depth: false });
 const letGo = gl => gl.getExtension('WEBGL_lose_context')?.loseContext();

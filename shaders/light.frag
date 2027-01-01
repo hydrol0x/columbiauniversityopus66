@@ -1,4 +1,7 @@
-in vec2 vUV; layout(location = 0) out vec4 o;
+in vec2 vUV;
+#ifndef SKIN
+layout(location = 0) out vec4 o;
+#endif
 #ifdef FACE_LIGHT_OUT      /* two pictures: render.cpp asks for it, not in browsers */
 layout(location = 1) out vec4 oSkin;
 #endif
@@ -6,8 +9,16 @@ layout(location = 1) out vec4 oSkin;
 #ifndef PART
 #define PART 0
 #endif
+#if WEB == 1 && !defined(HEADS)      /* no browser has the heads of face.frag (7, 9, 10) yet: with them Microsoft's compiler needs 32 s for PART 2, without 13. Whoever brings them there defines HEADS */
+#define WHO(k) (PART != 1 && k < 7 && who == k)
+#else
 #define WHO(k) (PART != 1 && who == k)
-uniform float uSkin, uShine; uniform vec4 uSkinBox;      /* how far skin is treated by scatter.frag, metres (0: not at all), and in which part of the picture, pixels; oSkin: its diffuse light by the root of its colour, and the distance; uShine: 1 for a trial that shows only what the surface of skin throws back, -1 only what comes from below it */
+#endif
+uniform float uShine;
+#ifndef SKIN
+uniform float uSkin;
+#endif
+ uniform vec4 uSkinBox;      /* how far skin is treated by scatter.frag, metres (0: not at all), and in which part of the picture, pixels; oSkin: its diffuse light by the root of its colour, and the distance; uShine: 1 for a trial that shows only what the surface of skin throws back, -1 only what comes from below it */
 uniform sampler2D uG0, uG1, uG2, uDepth, uAO, uSSR, uLights; uniform highp sampler2DArray uSM; uniform highp usampler2D uLG;
 // What this hour cannot need, known when the program is made (Renderer::lightFor)
 #ifdef OUTDOORS
@@ -38,9 +49,27 @@ const int CLOSE = 4, FAR = 7, EDGE = 14, MORE = 28, LEAFY = 12; const float NEAR
 vec2 chance() { float f = mod(FRAME, 4096.); return fract(vec2(ign(gl_FragCoord.xy) + f * .7648349, hash12(gl_FragCoord.xy + 3.) + f * .1383266)); }
 vec2 vogel(int i, int n, vec2 r) { float a = float(i) * 2.39996 + r.x * 6.2832; return sqrt((float(i) + r.y) / float(n)) * vec2(cos(a), sin(a)); }
 vec2 vogel(int i, int n, float r) { return vogel(i, n, vec2(r, .5)); }
+#ifdef SUNWAY
+// While the clock runs the sun never stands still, and each of the four nearest maps is there for two places of it a little apart. A pixel reads one of the two, by a chance that is drawn once for all it asks (main); the next pictures put them together. What moves and the crowns in the wind are drawn for the sun as it is now: gMoves, gCrowns are the way from the map that is read into theirs
+float gPick = 1.; vec3 gMoves = vec3(0.), gCrowns = vec3(0.);
+int sunOf(int k) { return k < 4 && gPick < uSunWay[k] ? k + 5 : k; }
+void underWay(vec3 P, int k, vec3 u) { if (uCascade.y > 0.) { gMoves = (uShadow[k + 9] * vec4(P, 1.)).xyz * .5 + .5 - u; if (k == 1) gCrowns = (uShadow[14] * vec4(P, 1.)).xyz * .5 + .5 - u; } }
+float shadowDepth(vec2 u, int c) { float h = .5 / float(textureSize(uSM, 0).x); u = clamp(u, h, 1. - h); int k = c < 5 ? c : c - 5; float d = texture(uSM, vec3(u + uWrap[c].xy, float(c < 5 ? c : c + 4))).r; if (uMove[k].w > 0.) d = min(d, texture(uSM, vec3(clamp(u + gMoves.xy, h, 1. - h) * uMove[k].z + uMove[k].xy, uMove[k].w)).r - gMoves.z); if (uWrap[c].w > 0.) d = min(d, texture(uSM, vec3(clamp(u + gCrowns.xy, h, 1. - h), uWrap[c].w)).r - gCrowns.z); return d; }      // what stands, what moves before it, and crowns in the wind
+#else
+#define sunOf(k) (k)
+#define underWay(P, k, u)
 float shadowDepth(vec2 u, int c) { float h = .5 / float(textureSize(uSM, 0).x); u = clamp(u, h, 1. - h); float d = texture(uSM, vec3(u + uWrap[c].xy, float(c))).r; if (uMove[c].w > 0.) d = min(d, texture(uSM, vec3(u * uMove[c].z + uMove[c].xy, uMove[c].w)).r); if (uWrap[c].w > 0.) d = min(d, texture(uSM, vec3(u, uWrap[c].w)).r); return d; }      // what stands, what moves before it, and crowns in the wind
+#endif
 // is the map read there? Over the last of it every pixel ends at another place, so that no line shows where the next one takes over; m: what is wanted beside
-bool mapEnds(vec3 u, int c, float m, float rnd) { vec4 h = uHeld[c]; h += vec4(1., 1., -1., -1.) * (h.z - h.x) * uCascade.x * fract(rnd * 7.13); return any(lessThan(u.xy, max(h.xy, vec2(m)))) || any(greaterThan(u.xy, min(h.zw, vec2(1. - m)))) || u.z > 1.; }
+// How many metres along the light the depths 0 to 1 of a map span: the near ones have a shorter ruler than the far ones (sunmaps.cpp), so that 16 bits are enough for all
+#ifdef HALFMAPS
+float rangeOf(int c) { return 2. / length(vec3(uShadow[c][0][2], uShadow[c][1][2], uShadow[c][2][2])); }
+#define NEAREND(u, c) (rangeOf(c) < 2000. && u.z * rangeOf(c) < 200.)      // too near the end on the side of the sun, where a map no longer knows how far off a thing is that shades the place
+#else
+#define rangeOf(c) abs(uMisc2.z)
+#define NEAREND(u, c) false
+#endif
+bool mapEnds(vec3 u, int c, float m, float rnd) { vec4 h = uHeld[c]; h += vec4(1., 1., -1., -1.) * (h.z - h.x) * uCascade.x * fract(rnd * 7.13); return any(lessThan(u.xy, max(h.xy, vec2(m)))) || any(greaterThan(u.xy, min(h.zw, vec2(1. - m)))) || u.z > 1. || NEAREND(u, c); }
 // What hides a part of the sun's disc lies within a cone round the ray to its middle: a leaf 100 m off half a metre aside, the arm of a lamp overhead two centimetres. So the looks reach out as far as the farthest things can count, and
 // each thing counts only within its own cone. What is near and what is far away are kept apart, each with the edge that belongs to its distance, and the two shares multiply: a bench under a tree throws a sharp shadow into soft spots.
 #if LOOK_SHADE > 0
@@ -48,9 +77,9 @@ bool mapEnds(vec3 u, int c, float m, float rnd) { vec4 h = uHeld[c]; h += vec4(1
 #endif
 float sunSoft(vec3 P, vec3 N, float z, vec2 rnd, int most) {
     const float WIDE = .9; float w = max(uSunDir.w, 1e-4);
-    for (int c = 0; c < 5; c++) {
-        float tx = uWrap[c].z; float slope = 1. - sat(dot(N, uSunDir.xyz)); vec3 q = P + N * tx * (1.2 + 2.5 * slope); vec4 s = uShadow[c] * vec4(q, 1.); vec3 u = s.xyz * .5 + .5; if (mapEnds(u, c, 0., rnd.x)) continue;
-        float range = abs(uMisc2.z); float bias = tx * .6 / range; u.z -= bias; float sizeM = tx * SMN, rn = max(.087, tx), gs = rn / w, reach = log2(max(WIDE / rn, 2.)); vec2 an = vec2(0.), af = vec2(0.);
+    for (int m = 0; m < 5; m++) {
+        int c = sunOf(m); float tx = uWrap[c].z; float slope = 1. - sat(dot(N, uSunDir.xyz)); vec3 q = P + N * tx * (1.2 + 2.5 * slope); vec4 s = uShadow[c] * vec4(q, 1.); vec3 u = s.xyz * .5 + .5; if (mapEnds(u, c, 0., rnd.x)) continue; underWay(q, m, u);
+        float range = rangeOf(c); float bias = tx * .6 / range; u.z -= bias; float sizeM = tx * SMN, rn = max(.087, tx), gs = rn / w, reach = log2(max(WIDE / rn, 2.)); vec2 an = vec2(0.), af = vec2(0.);
         float over = 0.; for (int i = 0; i < CLOSE; i++) { float a = float(i) * 2.39996 + rnd.x * 6.2832, r = tx * .7 * pow(rn / tx * 1.43, (float(i) + rnd.y) / max(float(CLOSE), 2.)), g = (u.z - shadowDepth(u.xy + vec2(cos(a), sin(a)) * r / sizeM, c)) * range; if (g > gs) af += vec2(g, 1.), over += 1.; else if (g > max(0., 3. * (r - tx)) /* steeper than the surface itself may lie */) an += vec2(g, 1.); }
         for (int i = 0; i < FAR; i++) { float a = float(i) * 2.39996 + rnd.x * 6.2832 + 1.2, r = rn * exp2(reach * (float(i) + rnd.y) / float(FAR)), g = (u.z - shadowDepth(u.xy + vec2(cos(a), sin(a)) * r / sizeM, c)) * range; if (g > gs && g * w > r) af += vec2(g, 1.); }
         if (an.y + af.y < .5) return 1.; float graze = smoothstep(.45, .90, slope), least = tx * mix(c > 0 ? 1.4 : .9, 1.9, graze) /* a wall that the sun only grazes stretches every texel to a hand or an arm: the edge of the shadow under a ledge stood there in teeth */; int k = an.y < .5 ? 0 : af.y < .5 ? most : most / 2; float rN = clamp(an.x / max(an.y, 1.) * w, least, max(rn, least)), rF = clamp(af.x / max(af.y, 1.) * w, tx * mix(1.6, 1.9, graze) /* what hangs a metre off or more throws no edge as sharp as a texel: the umbrellas on a wall had teeth */, 1.6); vec2 hit = vec2(0.); float lost = 0., kept = 0.;
@@ -64,7 +93,7 @@ float sunSoft(vec3 P, vec3 N, float z, vec2 rnd, int most) {
 float sunPlain(vec3 P, vec3 N, float z, vec2 rnd) {      // turned and moved within the ring, as in bodyShadow: turned alone, the shade of leaves on a pale wall looked like woven cloth
     for (int c = 0; c < 5; c++) {
         float tx = uWrap[c].z; float slope = 1. - sat(dot(N, uSunDir.xyz)); vec3 q = P + N * tx * (1.2 + 2.5 * slope); vec4 s = uShadow[c] * vec4(q, 1.); vec3 u = s.xyz * .5 + .5; if (mapEnds(u, c, 0., rnd.x)) continue;
-        float range = abs(uMisc2.z); float bias = tx * .6 / range; u.z -= bias; float sizeM = tx * SMN; float search = clamp(uSunDir.w * 14., tx, 1.2) / sizeM; float b = 0., bn = 0.;
+        float range = rangeOf(c); float bias = tx * .6 / range; u.z -= bias; float sizeM = tx * SMN; float search = clamp(uSunDir.w * 14., tx, 1.2) / sizeM; float b = 0., bn = 0.;
         for (int i = 0; i < 8; i++) { float d = shadowDepth(u.xy + vogel(i, 8, rnd) * search, c); if (d < u.z) { b += d; bn += 1.; } }
         if (bn < .5) return 1.; float gap = (u.z - b / bn) * range; float rad = clamp(gap * uSunDir.w, tx * max(mix(c > 0 ? 1.4 : .9, c > 1 ? 1.9 : 2.8, smoothstep(.3, 1.2, gap)), 1.9 * smoothstep(.45, .90, slope)) /* a wall that the sun only grazes stretches every texel to a hand or an arm: the edge of the shadow under a ledge stood there in teeth; and what hangs a metre off throws no edge as sharp as a texel: the steps of a slanting edge are three to five texels long, and only a ring as wide as that smooths them (umbrellas before a wall) */, 1.6) / sizeM; float s2 = 0.; for (int i = 0; i < 12; i++) s2 += step(u.z, shadowDepth(u.xy + vogel(i, 12, rnd + vec2(.37, 0.)) * rad, c)); return s2 / 12.;
     }
@@ -74,17 +103,17 @@ float sunShadow(vec3 P, vec3 N, float z, vec2 rnd, int most) { return uIn0.w > 0
 #endif
 // Is the sun seen hereabouts? Four looks at the coarser maps, some metres round P along its surface: a wide, soft answer, for the bright part of the sky round the sun
 float sunNear(vec3 P, vec3 N, vec2 rnd) {
-    vec3 T = normalize(abs(N.z) < .9 ? cross(N, vec3(0, 0, 1)) : vec3(1, 0, 0)), B = cross(N, T); for (int c = 1; c < 5; c++) {
-        vec3 a = (uShadow[c] * vec4(P, 1.)).xyz * .5 + .5; float tx = uWrap[c].z, m = 4. / (tx * SMN) + .003; if (mapEnds(a, c, m, rnd.x)) continue;
-        float s = 0.; for (int i = 0; i < 4; i++) { vec2 o = vogel(i, 4, rnd) * 2.4; vec3 u = (uShadow[c] * vec4(P + N * (.4 + tx) + T * o.x + B * o.y, 1.)).xyz * .5 + .5; s += step(u.z - tx / abs(uMisc2.z), shadowDepth(u.xy, c)); } return s * .25;
+    vec3 T = normalize(abs(N.z) < .9 ? cross(N, vec3(0, 0, 1)) : vec3(1, 0, 0)), B = cross(N, T); for (int m0 = 1; m0 < 5; m0++) {
+        int c = sunOf(m0); vec3 a = (uShadow[c] * vec4(P, 1.)).xyz * .5 + .5; float tx = uWrap[c].z, m = 4. / (tx * SMN) + .003; if (mapEnds(a, c, m, rnd.x)) continue; underWay(P, m0, a);
+        float s = 0., low = tx / rangeOf(c); for (int i = 0; i < 4; i++) { vec2 o = vogel(i, 4, rnd) * 2.4; vec3 u = (uShadow[c] * vec4(P + N * (.4 + tx) + T * o.x + B * o.y, 1.)).xyz * .5 + .5; s += step(u.z - low, shadowDepth(u.xy, c)); } return s * .25;
     }
     return 1.;
 }
 // Sunlight inside a leafy crown: x is what comes through its gaps, y what the leaves in between let pass, less with every arm's length of foliage it crosses
 vec2 crownSun(vec3 P, vec2 rnd) {
-    for (int c = 0; c < 5; c++) {
-        float tx = uWrap[c].z; vec4 s = uShadow[c] * vec4(P + uSunDir.xyz * (tx * 1.5 + .03), 1.); vec3 u = s.xyz * .5 + .5; if (mapEnds(u, c, 0., rnd.x)) continue;
-        float range = abs(uMisc2.z), rad = clamp(.04, tx, .4) / (tx * SMN), open = 0., thr = 0.; for (int i = 0; i < LEAFY; i++) { float d = shadowDepth(u.xy + vogel(i, LEAFY, rnd) * rad, c); if (d >= u.z) open += 1.; else thr += exp(min(0., (d - u.z) * range + tx * 1.5 + .2) * .55); } return vec2(open, thr) / float(LEAFY);
+    for (int m = 0; m < 5; m++) {
+        int c = sunOf(m); float tx = uWrap[c].z; vec4 s = uShadow[c] * vec4(P + uSunDir.xyz * (tx * 1.5 + .03), 1.); vec3 u = s.xyz * .5 + .5; if (mapEnds(u, c, 0., rnd.x)) continue; underWay(P + uSunDir.xyz * (tx * 1.5 + .03), m, u);
+        float range = rangeOf(c), rad = clamp(.04, tx, .4) / (tx * SMN), open = 0., thr = 0.; for (int i = 0; i < LEAFY; i++) { float d = shadowDepth(u.xy + vogel(i, LEAFY, rnd) * rad, c); if (d >= u.z) open += 1.; else thr += exp(min(0., (d - u.z) * range + tx * 1.5 + .2) * .55); } return vec2(open, thr) / float(LEAFY);
     }
     return vec2(1., 0.);
 }
@@ -173,6 +202,9 @@ vec3 lowSky(vec3 d, float south) { float g = smoothstep(.45, 1., -normalize(d.xy
 #define TIRED_DEEP .30
 #define TIRED_EDGE 1.35
 #define FAR_LIT .60
+#ifdef SKIN
+#include "skinlight.glsl"
+#else
 // what comes through a thin place, by the way in millimetres
 // Light on a hair, T from root to tip. Marschner, Jensen, Cammarano, Worley and Hanrahan, "Light Scattering from Human Hair Fibers" (2003): what the surface throws back, white and moved towards the tip; what goes through, bright against the light; what is thrown back inside, in the colour of the hair, wider and moved
 // towards the root (5 to 10 degrees wide the first, half that and twice that the others). Their sums in the short form of Karis, "Physically Based Hair Shading in Unreal" (2016). c: colour, b: how wide, back: how much hair light gets through behind this one
@@ -214,13 +246,21 @@ void main() {
 #endif
     vec3 dif = vec3(0.); float d = texture(uDepth, vUV).r; vec2 at = d < 1. ? vUV : shut(vUV, d); vec3 P = worldPos(at, d); vec3 V = uCam.xyz - P; float dist = length(V); V /= dist; vec3 col;
     if (d >= 1.) { vec4 sk = textureLod(uSky, skyUV(-V), 0.); col = sk.rgb; vec3 D = -V; float mu = dot(D, uSunDir.xyz); float disc = smoothstep(cos(.0052), cos(.0042), mu); disc *= exp(-max(0., uFog.x - .0004) * exp(-max(uCam.z - uFog.z, -20.) * uFog.y) / (max(uFog.y, 1e-4) * max(uSunDir.z, .04)));      /* no sharp sun through dense fog */ if (uMoon.w > 0.) col += moonSky(D, sk.a); col = (col + uDisc.rgb * (disc * sk.a)) * skyHeld(D) * lowSky(D, 1.); float net = smoothstep(.07, .14, -D.z) * uDisc.w; if (net > 0.) col = mix(col, vec3(.046, .042, .037) * giE(giFetch(uCam.xyz), vec3(0., 0., 1.)), net);      /* a gap in the ground shows dark earth in the shade, never sky (holes.cpp finds and counts them) */ o = vec4(col, 1.); return; }
-    vec4 g0 = texture(uG0, at), g1 = texture(uG1, at), g2 = texture(uG2, at); bool room = g2.a > 12.; float glass_ = room ? sat(g2.a - 16.) : 0.; if (room) g2.a = 1.;      /* a room (inside.frag): its light is there already; glass_: the share of it that is mirrored */ bool moves = g2.a < 0.; /* moved() in frame.glsl */ bool water = g2.a < -2.5; float glint = 0.; if (water) { glint = g2.b; g2.b = 0.; g2.a += 2.; } int who = g2.a < 0. && g2.b > 50. ? int(g2.b - 99.5) : 0; if (PART == 1 && who > 0 && who != 3 && who != 4) { o = vec4(0.); return; } float thin = WHO(1) ? sat((g2.b - 100.5625) / .875) : who == 3 ? sat((g2.b - 103.) / .4375) : WHO(9) ? sat((g2.b - 108.5625) / .875) : WHO(10) ? sat((g2.b - 109.5625) / .875) : 0.; if (WHO(7) && dist >= uSkin) who = 6; /* where skin gets no light from below the simpler eye goes with it */ if (who > 0) g2.b = 0.; vec3 strand = vec3(0.); /* of a person (person.frag): 101 skin, from 100.6 where it is thick to 101.4 at the rim of an ear, 102 hair, 103 loose feathers, to 103.44 the sleek coat of a dog, 104 a single leaf (aloft.frag), 105 clothes, 106 an eye, 107 the eye of a head of face.frag, 108.6 to 109.4 its hair in cards, 109.6 to 110.4 its hair one by one (hairs.frag), the more hairs before it the higher; else the lamps of a car */ float deep = WHO(1) && uSkin > 0. && all(greaterThanEqual(gl_FragCoord.xy, uSkinBox.xy)) && all(lessThan(gl_FragCoord.xy, uSkinBox.zw)) ? smoothstep(uSkin, uSkin * .8, dist) : 0.; if (g2.a < 0.) g2 = vec4(g2.z < 0. ? vec3(-g2.z, -g2.z * vec2(.022, .016)) : vec3(g2.z), -1. - g2.a); vec3 T = vec3(0.); vec3 alb = g0.rgb * g0.rgb, N = octDec(g1.xy); float rough = g1.z; if (WHO(9) || WHO(10)) { vec3 X = normalize(abs(N.z) < .95 ? cross(vec3(0., 0., 1.), N) : cross(vec3(1., 0., 0.), N)); float an = (rough * 2. - 1.) * PI; strand = X * cos(an) + cross(N, X) * sin(an); rough = .5; } int cls = PART == 2 ? 0 : int(g1.w * 3. + .5); if (cls == 2) { T = g2.rgb; g2.rgb = vec3(0.); } else if (SNOW > 0. && cls == 0 && who == 0 && rough > .9995) { g2.rgb = vec3(0.); rough = .8; } /* a leaf under snow (soak.frag): what it would let through was taken for a glow of its own, and lawns shone green at night */      /* what a leaf lets through (leaf.glsl) */ if (who == 4) { T = min(alb * vec3(1.35, 1.08, .62), .8 - alb * .8); who = 0; } bool pane = cls == 3 && rough < .1, coat = pane && rough > .066; float metal = cls == 1 || (pane && !coat) ? 1. : 0.; vec3 f0 = mix(vec3(who == 3 ? .014 + .045 * thin : water ? .02 : deep > 0. || WHO(7) ? .028 : .04), alb, metal); vec4 aob = shadeAt(P, N, dist); float ao = aob.r * g0.a; if (WHO(1)) { ao = mix(ao, 1., .18 - .10 * deep); float one = min(aob.r, g0.a); ao = mix(ao, one / (1. - dot(alb, vec3(.35, .45, .2)) * (1. - one)), deep); } /* a head near by knows what its own shape hides (gnm.py): that and the shade found in the picture are one and the same, not two; and light goes to and fro between brow and lid */ if (cls == 2 && g2.a > 1.5) ao = mix(1., aob.r, .5) * g0.a; float rnd = ign(gl_FragCoord.xy + 5.588238 * mod(FRAME, 64.)); vec2 two = chance(), one2 = LOOK_SHADE > 0 || uIn0.w > 0. ? two : vec2(rnd, .5); float a = max(rough * rough, .002);
+    vec4 g0 = texture(uG0, at), g1 = texture(uG1, at), g2 = texture(uG2, at); bool room = g2.a > 12.; float glass_ = room ? sat(g2.a - 16.) : 0.; if (room) g2.a = 1.;      /* a room (inside.frag): its light is there already; glass_: the share of it that is mirrored */ bool moves = g2.a < 0.; /* moved() in frame.glsl */ bool water = g2.a < -2.5; float glint = 0.; if (water) { glint = g2.b; g2.b = 0.; g2.a += 2.; } int who = g2.a < 0. && g2.b > 50. ? int(g2.b - 99.5) : 0;
+#if WEB == 1 && !defined(HEADS)      /* near by skinlight.glsl lights such eyes and such hair (ownskin.cpp); farther off, and until its programs are there, they are the eyes and the hair of person.frag */
+    if (who == 7) who = 6; else if (who == 9) who = 2, g2.b = 102., g1.z = .5;
+#endif
+    if (PART == 1 && who > 0 && who != 3 && who != 4) { o = vec4(0.); return; } float thin = WHO(1) ? sat((g2.b - 100.5625) / .875) : who == 3 ? sat((g2.b - 103.) / .4375) : WHO(9) ? sat((g2.b - 108.5625) / .875) : WHO(10) ? sat((g2.b - 109.5625) / .875) : 0.; if (WHO(7) && dist >= uSkin) who = 6; /* where skin gets no light from below the simpler eye goes with it */ if (who > 0) g2.b = 0.; vec3 strand = vec3(0.); /* of a person (person.frag): 101 skin, from 100.6 where it is thick to 101.4 at the rim of an ear, 102 hair, 103 loose feathers, to 103.44 the sleek coat of a dog, 104 a single leaf (aloft.frag), 105 clothes, 106 an eye, 107 the eye of a head of face.frag, 108.6 to 109.4 its hair in cards, 109.6 to 110.4 its hair one by one (hairs.frag), the more hairs before it the higher; else the lamps of a car */ float deep = WHO(1) && uSkin > 0. && all(greaterThanEqual(gl_FragCoord.xy, uSkinBox.xy)) && all(lessThan(gl_FragCoord.xy, uSkinBox.zw)) ? smoothstep(uSkin, uSkin * .8, dist) : 0.; if (g2.a < 0.) g2 = vec4(g2.z < 0. ? vec3(-g2.z, -g2.z * vec2(.022, .016)) : vec3(g2.z), -1. - g2.a); vec3 T = vec3(0.); vec3 alb = g0.rgb * g0.rgb, N = octDec(g1.xy); float rough = g1.z; if (WHO(9) || WHO(10)) { vec3 X = normalize(abs(N.z) < .95 ? cross(vec3(0., 0., 1.), N) : cross(vec3(1., 0., 0.), N)); float an = (rough * 2. - 1.) * PI; strand = X * cos(an) + cross(N, X) * sin(an); rough = .5; } int cls = PART == 2 ? 0 : int(g1.w * 3. + .5); if (cls == 2) { T = g2.rgb; g2.rgb = vec3(0.); } else if (SNOW > 0. && cls == 0 && who == 0 && rough > .9995) { g2.rgb = vec3(0.); rough = .8; } /* a leaf under snow (soak.frag): what it would let through was taken for a glow of its own, and lawns shone green at night */      /* what a leaf lets through (leaf.glsl) */ if (who == 4) { T = min(alb * vec3(1.35, 1.08, .62), .8 - alb * .8); who = 0; } bool pane = cls == 3 && rough < .1, coat = pane && rough > .066; float metal = cls == 1 || (pane && !coat) ? 1. : 0.; vec3 f0 = mix(vec3(who == 3 ? .014 + .045 * thin : water ? .02 : deep > 0. || WHO(7) ? .028 : .04), alb, metal); vec4 aob = shadeAt(P, N, dist); float ao = aob.r * g0.a; if (WHO(1)) { ao = mix(ao, 1., .18 - .10 * deep); float one = min(aob.r, g0.a); ao = mix(ao, one / (1. - dot(alb, vec3(.35, .45, .2)) * (1. - one)), deep); } /* a head near by knows what its own shape hides (gnm.py): that and the shade found in the picture are one and the same, not two; and light goes to and fro between brow and lid */ if (cls == 2 && g2.a > 1.5) ao = mix(1., aob.r, .5) * g0.a; float rnd = ign(gl_FragCoord.xy + 5.588238 * mod(FRAME, 64.)); vec2 two = chance(), one2 = LOOK_SHADE > 0 || uIn0.w > 0. ? two : vec2(rnd, .5);
+#ifdef SUNWAY
+    if (uCascade.y > 0.) gPick = fract(ign(gl_FragCoord.yx + 41.) + mod(FRAME, 4096.) * .6180340);
+#endif
+    float a = max(rough * rough, .002);
     float dirt = 0.; if (pane && !coat) { dirt = g2.a; g2.a = 1.; if (dirt > 0.) { float e = min(.4, puttyDust(P, N, dist, rnd) * min(.26, .06 + dirt * 5.)); dirt = 1. - (1. - dirt) * (1. - e); g2.rgb *= 1. - e; } }
     if (cls < 2 && !water && who == 0) N = rounded(N, P, d, dist);
     bool within = false; /* what stands in the room itself: people, what they hold. The grid of the room knows its light there */ within = uIn0.w > 0. && moves && all(greaterThan(P, uIn0.xyz)) && all(lessThan(P, uIn1.xyz));
     bool shell = uIn0.w > 0. && !room && cls != 2 && who == 0 && all(greaterThan(P, uIn0.xyz)) && all(lessThan(P, uIn1.xyz)); if (shell && dot(N, V) < 0.) { N = -N; aob = vec4(.85, 0., 0., 0.); ao = .85; }      // a door of the shell seen from the room behind it: it shows its back, and the shade of near things was reckoned for its front
     if (dot(N, V) < .02) N = normalize(N + V * (.02 - dot(N, V)));
-    GI g; if (cls == 2) g = giFetch(P + N * .35); else g = giNear(P, N); if (shell) { /* it hangs in the thickness of the wall, where the grid of the room is dark: its light comes from where the eye is */ vec3 way = normalize(N + V * 2.); for (int k = 1; k < 7; k++) { GI h = giFetch(P + way * min(.8 * float(k), dist * .95)); if (dot(skyMean(h, N) * h.a0 + max(vec3(0), h.b0), vec3(1.)) > dot(skyMean(g, N) * g.a0 + max(vec3(0), g.b0), vec3(1.))) g = h; /* all its light, the sky too: walls of a court between the wings of the same building turned black */ } } bool crown = cls == 2 && g2.a > 1.5; float walk = crown ? step(2.6, g2.a) : 0.; if (crown) { float fr = (1. - LATE) * smoothstep(1.15, .85, alb.r / max(alb.g, .001)) * smoothstep(.95, .75, alb.b / max(alb.g, .001)) * smoothstep(28., 8., dist); const vec3 Y = vec3(.2126, .7152, .0722); alb = mix(alb, vec3(dot(alb, Y)) * mix(FRESH_TONE, vec3(1.03, 1., .50), walk), FRESH_GREY * fr); T = mix(T, vec3(dot(T, Y)) * mix(vec3(FRESH_RED, 1., .70), vec3(.90, 1., .42), walk), FRESH_DULL * fr); }      /* close by the crowns of July have half the colour their single leaves would give: a grey-green gloss lies on them (film 1260); purple ones and blossom keep theirs */ float seen = lobeSeen(g); 
+    GI g = giNear(P, N, cls == 2); if (shell) { /* it hangs in the thickness of the wall, where the grid of the room is dark: its light comes from where the eye is */ vec3 way = normalize(N + V * 2.); for (int k = 1; k < 7; k++) { GI h = giFetch(P + way * min(.8 * float(k), dist * .95)); if (dot(skyMean(h, N) * h.a0 + max(vec3(0), h.b0), vec3(1.)) > dot(skyMean(g, N) * g.a0 + max(vec3(0), g.b0), vec3(1.))) g = h; /* all its light, the sky too: walls of a court between the wings of the same building turned black */ } } bool crown = cls == 2 && g2.a > 1.5; float walk = crown ? step(2.6, g2.a) : 0.; if (crown) { float fr = (1. - LATE) * smoothstep(1.15, .85, alb.r / max(alb.g, .001)) * smoothstep(.95, .75, alb.b / max(alb.g, .001)) * smoothstep(28., 8., dist); const vec3 Y = vec3(.2126, .7152, .0722); alb = mix(alb, vec3(dot(alb, Y)) * mix(FRESH_TONE, vec3(1.03, 1., .50), walk), FRESH_GREY * fr); T = mix(T, vec3(dot(T, Y)) * mix(vec3(FRESH_RED, 1., .70), vec3(.90, 1., .42), walk), FRESH_DULL * fr); }      /* close by the crowns of July have half the colour their single leaves would give: a grey-green gloss lies on them (film 1260); purple ones and blossom keep theirs */ float seen = lobeSeen(g); 
 #ifndef NOSUNNEAR
     if (uSunCol.w > 0. && uSkyP[0].w > .5 && cls != 2 && !within) seen = mix(seen, mix(.45 * seen, 1., sunNear(P, N, one2)), uSkyP[4].w);
 #endif
@@ -323,6 +363,19 @@ void main() {
     if (deep > 0. && LAMPS > 0.) { if (uHour.w > .5) dif += alb * (floods(P, N) + lampsFar(P, N) * sat((g.a0 + dot(g.a1, normalize(vec3(N.xy, max(N.z, .3))))) * 1.6)) * (LAMPS * ao / PI); dif += lampLight(P, N, V, alb, T, vec3(0.), 1., 0., cls, false, ao, rnd); alb = vec3(0.); }      // below only their gleam is added
     bool lacquer = coat && uHour.w > .5;      // the paint of a car: under lamps it was left out with the panes, and a dark car was a hole in the street
     if (LAMPS > 0. && !room && uHour.w > .5 && (!pane || lacquer) && metal < .5) col += (cls == 2 ? alb * lampLeaf(alb) : alb) * (floods(P, water ? vec3(0, 0, 1) : N) + lampsFar(P, water ? vec3(0, 0, 1) : N) * sat((g.a0 + dot(g.a1, normalize(vec3(N.xy, max(N.z, .3))))) * 1.6)) * (LAMPS * ao / PI);
+#ifdef ONCE
+    // The lamps are asked for up to three times, in one loop, because Microsoft's compiler writes a function out anew for each place that calls it (this one took it ten seconds each): 0 the stone under water, which lies level while only the mirror goes up and down, 1 what is seen,
+    // 2 what the paint of a car mirrors of the lit street: the road where the ray comes down, by its lamps and head lamps, or a front across the way
+    bool mir = TIER > 0 && LAMPS > 0. && lacquer; const vec3 up = vec3(0., 0., 1.); vec3 M = up, Q = P, q = vec3(0.); float far = 14.;
+    if (mir) { M = normalize(R + (vec3(rnd, fract(rnd * 17.3), fract(rnd * 31.7)) - .5) * .05); if (M.z < -.02) far = min(.75 / -M.z, 14.); Q = P + M * far; q = lampsFar(Q, M.z < -.02 ? up : normalize(vec3(-M.xy, .2))) * (LAMPS * (M.z < -.02 ? .12 : .25) / PI); }
+    for (int n = LAMPS > 0. && !room && (!pane || lacquer) ? water ? 0 : 1 : 2; n < (mir && M.z < -.02 ? 3 : 2); n++) {
+        vec3 p = P, m = N, v = V, al = alb, t = T, f = f0, sum = col; float r1 = max(a, glint), r2 = a, me = metal, o = ao; int c = cls; bool cr = crown;
+        if (n != 1) { m = up; f = vec3(0.); r1 = r2 = 1.; me = 0.; cr = false; } if (n > 1) { p = Q; v = up; al = vec3(.12); t = vec3(0.); o = 1.; c = 0; sum = q; }
+        sum += lampLight(p, m, v, al, t, f, r1, me, c, cr, o, rnd); if (n == 0) alb = vec3(0.); else if (uBeams > 0) { sum += carLight(p, m, v, al, t, f, r2, me, c, o); if (TIER > 0 && n == 1 && cls == 0 && a < .40 && N.z > .7) sum += carStreaks(P, N, V, f0, a); }
+        if (n < 2) col = sum; else q = sum * mix(.3, 1., smoothstep(.3, 2.5, far));
+    }
+    if (mir) col += q * (.045 + .955 * pow(1. - nv, 5.)) * smoothstep(.75, .35, M.z) * ao;
+#else
     if (LAMPS > 0. && !room && (!pane || lacquer)) { if (water) col += lampLight(P, vec3(0, 0, 1), V, alb, T, vec3(0), 1., 0., cls, false, ao, rnd), alb = vec3(0); col += lampLight(P, N, V, alb, T, f0, max(a, glint), metal, cls, crown, ao, rnd); if (uBeams > 0) { col += carLight(P, N, V, alb, T, f0, a, metal, cls, ao); if (TIER > 0 && cls == 0 && a < .40 && N.z > .7) col += carStreaks(P, N, V, f0, a); } }      // the stone under water lies level, only the mirror goes up and down
     if (TIER > 0 && LAMPS > 0. && lacquer) {      // and what it mirrors of the lit street: the road where the ray comes down, by its lamps and head lamps, or a front across the way
         vec3 M = normalize(R + (vec3(rnd, fract(rnd * 17.3), fract(rnd * 31.7)) - .5) * .05); const vec3 up = vec3(0., 0., 1.);
@@ -330,6 +383,7 @@ void main() {
         if (M.z < -.02) { q += lampLight(Q, up, up, vec3(.12), vec3(0.), vec3(0.), 1., 0., 0, false, 1., rnd); if (uBeams > 0) q += carLight(Q, up, up, vec3(.12), vec3(0.), vec3(0.), 1., 0., 0, 1.); q *= mix(.3, 1., smoothstep(.3, 2.5, far)); }
         col += q * (.045 + .955 * pow(1. - nv, 5.)) * smoothstep(.75, .35, M.z) * ao;
     }
+#endif
     if (pane && !coat) g2.rgb *= mix(vec3(1), E * aob.r * .80 / (uMisc2.w * mix(vec3(.58, .86, 1.32), vec3(.95, 1., 1.05), smoothstep(1.1, 1.6, uMisc2.w)) * .32), shadeShare(rough));      // a drawn shade is as bright as the daylight on its own wall (facade.glsl)
     if (room) g2.rgb *= (1. - glass_) * mix(1., aob.r, .72) + glass_ * (1. - ssr.a) * mix(1., aob.r, .5 + .4 * rough);      // things near by shade it; where the picture itself shows what is mirrored, that counts
     col += g2.rgb + DUST * dirt * E * aob.r;
@@ -346,3 +400,4 @@ void main() {
 #endif
     o = vec4(min(col, vec3(4000.)), 1.);
 }
+#endif

@@ -1,4 +1,5 @@
 #include "flags.h"
+#include "keymap.h"
 #include "stb_image_write.h"
 #define GLFW_INCLUDE_NONE
 #include <GLFW/glfw3.h>
@@ -75,7 +76,7 @@ void take(Renderer& R, const World& w, const Camera& c, const std::string& light
 void step(GLFWwindow* win, float dt) {
     if (!S.on) return; auto K = [&](int k) { return glfwGetKey(win, k) == GLFW_PRESS; }; const bool enter = K(GLFW_KEY_ENTER) || K(GLFW_KEY_KP_ENTER), esc = K(GLFW_KEY_ESCAPE);
     for (int k = GLFW_KEY_SPACE; k <= GLFW_KEY_LAST; k++) glfwGetKey(win, k);      // the window remembers every key that was struck until it is asked for (GLFW_STICKY_KEYS): the letters of the note must not work the game afterwards
-    if (S.back < 0) { if (!K(GLFW_KEY_P)) S.back = 0; return; }      // the P that began it may still be down and repeat itself
+    if (S.back < 0) { if (!K(keymap::at(GLFW_KEY_P))) S.back = 0; return; }      // the P that began it may still be down and repeat itself
     if (S.leaving) { if (!enter && !esc) S.on = false; return; }      // the key that ended it must not open the menu
     if (enter) { keep(); S.leaving = true; } else if (esc) drop();
     if (K(GLFW_KEY_BACKSPACE)) { if (S.back == 0 || S.back > .45f) { if (!S.text.empty()) S.text.pop_back(); if (S.back > .45f) S.back = .40f; } S.back += dt; } else S.back = 0;

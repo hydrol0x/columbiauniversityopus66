@@ -10,3 +10,5 @@ route west_second_stair -152.8 -85.5 33.70 -152.8 -75 36.79 90:10.5
 route exit115 -134.5 -166.4 33.70 -123.85 -160.1 35.10 0:3.4 -90:.9 0:7.25 90:7.2
 route north_lobby -123.85 -73 36.79 -123.85 -69.6 37.08 90:3.4
 route north_lobby_west -158.4 -73 36.79 -158.4 -69.6 37.08 90:3.4
+# gets on at both platforms, rides one stop and back, gets off, stands in closing doors (ride.h)
+ride

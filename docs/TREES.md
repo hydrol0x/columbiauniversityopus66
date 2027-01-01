@@ -297,6 +297,13 @@ Counted on the desktop program at Standard, 1600 x 900, which has neither the br
 - **Tried and dropped:** simpler wood for far trees from 110 m instead of 170 (2 per cent; limbs in the winter picture grew thicker), shrubs and shoots simpler sooner (all of it together 4 per cent before Earl Hall, 2 or less elsewhere; there the difference rose above chance), wires of the lamps simpler above 8 m (2 per cent of one winter view, needs a new cook).
 - The wires are 1.18 of 6.4 million triangles on College Walk in winter. A tree is one piece: whoever stands under its crown gets the finest wire up to its top.
 
+## Late September beside Low (29 December)
+
+`docs/trees/september_low.jpg`, before and after, 25 September, 14:50: the planes from the plaza and the elm south-west of Low.
+
+- Planes begin to turn on day 250 (215 before) and lose an eighth of their leaves singly at the end of August (two fifths before); elms begin on day 275 (254). An elm lets the sun through close by only, from some 30 m on it is a dark roof.
+- Planes divided by the sunlit stone of Low, linear: film .12 to .21 with as much red as green; ours .33 .27 .12 in the middle before (red to green 1.20), .15 .16 .08 now (1.01). The other side also measured 62 to 67 per cent of the sky covered where the film has 80; I have not measured that again, clouds stand behind them in this picture.
+- All of it in the program (`src/seasons.cpp`, one line in `gbuffer.frag`): no cook.
 ## The haze of bare crowns (28 December)
 
 `docs/trees/haze.jpg`: before and after, Standard: the row of College Walk, the wide view, Low, sun, lying snow. Twigs thinner than a pixel fell apart into black dots, because the surface buffers can only say yes or no. `veil.frag` lays them over the lit picture, each pixel covered by the twig's share of it; `gbuffer.frag` leaves out as much as that adds. The finest twigs are not in the sheet at all, so the sheet is drawn once more, three times as fine, close round each shoot, by kind of tree (`MORE`). `NOVEIL=1` switches it off, `WIREBOX=1` tells the wires of the lamps as before.

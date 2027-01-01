@@ -1,6 +1,7 @@
 // Leaves that come down one by one. How many a tree lets go follows from its calendar (seasons.cpp): the share of its foliage that is gone from one day to the next, spread over the day as the wind asks for it. Each is on its
 // way for some ten seconds, in one of three ways that real leaves have: it swings from side to side like a boat, turns over and over about its long axis, or spirals round its stalk. It lands on whatever is there and lies as
 // the painted litter does (litter.glsl), until the next gust picks it up again or nobody is near.
+#include "stow.h"
 #include "cook.h"
 #include "tree_walls.h"
 #include "aloft.h"
@@ -31,7 +32,7 @@ struct Air {
     void build(const World& W, const Bvh& c) {
         w = &W; col = &c; Rng q(31);
         for (size_t k = 0; k < W.protos.size(); k++) {
-            const Proto& P = W.protos[k]; if (P.name.rfind("leaf_", 0) != 0 || W.inst[k].empty() || P.lod[0].v.empty()) continue; std::vector<vec3> s; float wide = 0; for (int i = 0; i < 160; i++) { const vec3 p = P.lod[0].v[size_t(q.i(int(P.lod[0].v.size())))].p; s.push_back(p); wide += length(vec2{p.x, p.y}); } wide *= 1.5f / 160;
+            const Proto& P = W.protos[k]; if (P.name.rfind("leaf_", 0) != 0 || W.inst[k].empty()) continue; const stow::Open plain(W, k); if (P.lod[0].v.empty()) continue; std::vector<vec3> s; float wide = 0; for (int i = 0; i < 160; i++) { const vec3 p = P.lod[0].v[size_t(q.i(int(P.lod[0].v.size())))].p; s.push_back(p); wide += length(vec2{p.x, p.y}); } wide *= 1.5f / 160;
             for (auto& i : W.inst[k]) if (i.ex[0]) { at[key(i.p.x, i.p.y)].push_back(int(tree.size())); tree.push_back({i.p, i.yaw, i.scale, i.seed, wide * i.scale, int(crown.size()), i.ex[0]}); } crown.push_back(std::move(s));
         }
         if (getenv("BIRDLIST")) fprintf(stderr, "leaves may fall from %zu trees\n", tree.size());
@@ -96,7 +97,7 @@ struct Beds {
     void build(const World& W) {
         static const struct { const char* n; float bee, fly; } LIKES[] = {{"azalea_white", .5f, .1f}, {"salvia", 1, .7f}, {"phlox", .5f, 1}, {"anemone", .8f, .3f}, {"aster", 1.2f, 1.2f}, {"coneflower", 1.2f, 1.3f}, {"rudbeckia", .9f, .8f}, {"sedum", 1.3f, 1}, {"joepye", 1.5f, 2}, {"shrubrose", .5f, .1f}, {"rose", .4f, .1f}, {"hibiscus", .8f, .2f}, {"paniculata", 1, .4f}, {"oakleaf", .8f, .3f}, {"hydrangea", .15f, .05f}, {"lilyspike", .8f, .3f}, {"petunia", .15f, .12f}, {"impatiens", .06f, .05f}, {"geranium", .08f, .08f}};
         Rng q(5); for (size_t k = 0; k < W.protos.size(); k++) {
-            const Proto& P = W.protos[k]; if (P.name.rfind("flora_", 0) != 0 || W.inst[k].empty()) continue; Sort s; s.name = P.name; s.bee = -1; for (auto& l : LIKES) if (s.bee < 0 && P.name.rfind(l.n, 6) == 6) s.bee = l.bee, s.fly = l.fly; if (s.bee < 0) continue; float top = 0; for (auto& v : P.lod[0].v) top = std::max(top, v.p.z);
+            const Proto& P = W.protos[k]; if (P.name.rfind("flora_", 0) != 0 || W.inst[k].empty()) continue; Sort s; s.name = P.name; s.bee = -1; for (auto& l : LIKES) if (s.bee < 0 && P.name.rfind(l.n, 6) == 6) s.bee = l.bee, s.fly = l.fly; if (s.bee < 0) continue; const stow::Open plain(W, k); float top = 0; for (auto& v : P.lod[0].v) top = std::max(top, v.p.z);
             int seen = 0; for (auto& v : P.lod[0].v) { if (v.v <= .5f || v.p.z < top * .5f) continue; const vec3 n = unpackN(v.n); if (n.z < .4f) continue; seen++; const Bloom b{v.p, n, v.ex[0] / 255.f}; if (s.spot.size() < 90) s.spot.push_back(b); else { const int j = q.i(seen); if (j < 90) s.spot[size_t(j)] = b; } } if (s.spot.empty()) continue;
             for (auto& i : W.inst[k]) { at[key(i.p.x, i.p.y)].push_back(int(plant.size())); plant.push_back({i, int(sort.size())}); } sort.push_back(std::move(s));
         }

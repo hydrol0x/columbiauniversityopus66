@@ -1,0 +1,8 @@
+lab notes (what is where, for whoever goes on)
+src/gl.py renderer over EGL, src/model.py GNM + picture places, src/fit.py MAP fit of GNM to MediaPipe's 478 points, src/skinbase.py mean skin, src/skin.py picture -> colour, src/ship.py corners of side A's shipped files, src/synth.py + noise.py errors of MediaPipe on made-up heads (w/synth*.pkl -> w/noise.npz)
+w/ = caches (may be deleted, are made again); run with OPENBLAS_NUM_THREADS=2
+07:55 fit and colour work well on t02 t03 t05; next: edges of masks, mouth closed, eyes, hair shell + cards, glasses, beard, writing .bin/.own, sheet, measures
+08:05 src/hair.py + src/lock.py (shell out of the outline + picture sewn on + strands as cards) work: out/stage1_0803.jpg; src/rest.py = head at rest in side A's corners. next: white balance by the whites of the eyes, afro pinch at the ears' height, glasses, beards, bald/shaved, scarf, noise.npz, write files, sheet, SFace numbers (dl/sf)
+08:40 all 25 test people go the whole way (python3 src/t_lock.py "t02 t10" x v.jpg -> sheet; "zoom" instead of x: the face from the picture's camera). src/skull.py outline -> skull and kind of hair, src/beard.py, src/fuzz.py beard shell + glasses. next: small flaws, writer of .bin/_c/_n/.own, native pictures, SFace numbers, blind test, several pictures, size of the packed model
+09:40 finished. out/SHEET.jpg all 25; out/other_view.png the fair test; out/native_engine.png side A's program; out/files/*.bin _c _n _h .own; out/blind/ + out/blind_KEY.txt; out/sameness_*.txt
+run: OPENBLAS_NUM_THREADS=2 python3 src/t_all.py "t02 t10" ; src/same.py measures. src/fit.py must be imported before make.py (side A has a fit.py too). w/noise.npz = error model of MediaPipe (src/synth.py + the lines in the notes of src/noise.py make it anew)

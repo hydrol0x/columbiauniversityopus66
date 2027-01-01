@@ -16,6 +16,7 @@
 #include <cfloat>
 Tint stoneTint(vec3 albedo);      // stonework.cpp
 void laidBlock(MeshBuilder& b, float L, float run, float z, float rise, vec3 alb, int seed, Mat m, bool first, bool last, bool faces = false);      // faces: close the free ends down to the foot
+void stepLane(float from, float whole, float deep = .009f);      // before a laidBlock(): how far from the left end of its step it lies, and how long the whole step is; feet have hollowed the middle
 namespace mas {
 struct Sheet { float pair, course, joint; int kind; float st, hd; };         // one brick sheet: length of a pair (Flemish) or a brick, course height, joint, bond 1 Flemish 2 running 3 common; stretcher and header with their joint
 inline Sheet sheet(Mat m) { const MatDef& d = kMat[m]; float bx = kBond[d.layer][0], by = kBond[d.layer][1]; if (bx <= 0) return {.3f, .3f, .005f, 0, .3f, .3f}; int k = int(by / 100); float p = d.scale / bx; return {p, d.scale / (by - k * 100), .008f, k, k == 1 ? p * 2 / 3 : p, k == 1 ? p / 3 : p / 2}; }
@@ -28,9 +29,9 @@ inline void rain(MeshBuilder& b, size_t v0, float zc) { for (; v0 < b.v.size(); 
 // a step of squared granite: the box is cut along its longer side into blocks of about `len` with a hair of a gap, each with a tone of its own
 inline void stepRow(World& w, vec3 lo, vec3 hi, float len, vec3 alb, int seed, Mat m = M_STEP, int front = -1, float rise = .16f) {      // front: the side people come up from, 0 -x, 1 +x, 2 -y, 3 +y; there the block gets its worn nosing and the wear of the great stairs
     const bool ax = hi.x - lo.x > hi.y - lo.y; const float L = ax ? hi.x - lo.x : hi.y - lo.y; const int n = std::max(1, int(L / len + .5f)); auto cut = [&](int k) { return k <= 0 ? 0.f : k >= n ? L : L * k / n + len * .22f * (hashf(seed, k) - .5f); };
-    for (int k = 0; k < n; k++) { const float a = cut(k) + (k ? .002f : 0), c = cut(k + 1) - (k + 1 < n ? .002f : 0), h = hashf(seed + 31, k) - .5f, g = hashf(seed + 57, k) - .5f; vec3 A = lo, B = hi; if (ax) { A.x = lo.x + a; B.x = lo.x + c; } else { A.y = lo.y + a; B.y = lo.y + c; } w.st.frame({0, 0, 0}); w.st.tint = stoneTint(alb * (1 + .13f * h) * vec3{1 + .03f * g, 1, 1 - .05f * g}); if (front >= 0) { const float e = .012f; vec3 A2 = A, B2 = B; B2.z -= e; (front == 0 ? A2.x : front == 2 ? A2.y : front == 1 ? B2.x : B2.y) += front & 1 ? -e : e; w.st.box(A2, B2, m, 16); const Tint t = w.st.tint; (void)t;
+    for (int k = 0; k < n; k++) { const float a = cut(k) + (k ? .002f : 0), c = cut(k + 1) - (k + 1 < n ? .002f : 0), h = hashf(seed + 31, k) - .5f, g = hashf(seed + 57, k) - .5f; vec3 A = lo, B = hi; if (ax) { A.x = lo.x + a; B.x = lo.x + c; } else { A.y = lo.y + a; B.y = lo.y + c; } w.st.frame({0, 0, 0}); w.st.tint = stoneTint(alb * (1 + .13f * h) * vec3{1 + .03f * g, 1, 1 - .05f * g}); if (front >= 0) { const float e = .012f; vec3 A2 = A, B2 = B; B2.z -= .028f; (front == 0 ? A2.x : front == 2 ? A2.y : front == 1 ? B2.x : B2.y) += front & 1 ? -e : e; w.st.box(A2, B2, m, 16); const Tint t = w.st.tint; (void)t;
             const float run = front < 2 ? B.x - A.x : B.y - A.y, l = front < 2 ? B.y - A.y : B.x - A.x; const vec3 o = front == 2 ? vec3{A.x, A.y, 0} : front == 1 ? vec3{B.x, A.y, 0} : front == 0 ? vec3{A.x, B.y, 0} : vec3{B.x, B.y, 0}; w.st.frame(o, front == 2 ? 0 : front == 1 ? PI / 2 : front == 0 ? -PI / 2 : PI);
-            laidBlock(w.st, l, run, hi.z, rise, alb * (1 + .13f * h) * vec3{1 + .03f * g, 1, 1 - .05f * g}, seed * 31 + k, m, front == 2 || front == 1 ? k == 0 : k == n - 1, front == 2 || front == 1 ? k == n - 1 : k == 0); w.st.frame({0, 0, 0}); }
+            stepLane(front == 2 || front == 1 ? a : L - c, L); laidBlock(w.st, l, run, hi.z, rise, alb * (1 + .13f * h) * vec3{1 + .03f * g, 1, 1 - .05f * g}, seed * 31 + k, m, front == 2 || front == 1 ? k == 0 : k == n - 1, front == 2 || front == 1 ? k == n - 1 : k == 0); w.st.frame({0, 0, 0}); }
         else w.st.box(A, B, m, 16);
         w.st.tint = {}; }
 }

@@ -13,7 +13,7 @@ async function join(p, name) { await p.fill('#name', name); await p.selectOption
 const id = name => [...site.people.values()].find(p => p.name === name).id;
 
 try {
-  const a = await visitor(), b = await visitor(); ok(/never leaves this device/.test(await a.textContent('#studio')) && /everyone on campus can see it/.test(await a.textContent('#studio')) && /everyone may see/.test(await a.textContent('#consentrow')) && /until you delete it/.test(await a.textContent('#kept')), 'the door says what stays here, what is sent, who sees it and for how long');
+  const a = await visitor(), b = await visitor(); const said = [['#studio', /never leaves this device/, /Everyone on campus sees it/, /shape, skin and hair/], ['#consentrow', /stored with the character/, /until I delete it/], ['#kept', /until you delete it/]]; let all = true; for (const [where, ...words] of said) { const s = await a.textContent(where); all &&= words.every(w => w.test(s)); } ok(all, 'the door says what stays here, what is sent, who sees it and for how long');
   await join(a, 'Anna'); await join(b, 'Ben'); await sleep(2000); ok(await wrong(a) < .1, 'the clock is right');
   // ---- an hour of sleep; afterwards the line is slower than it was, so that no answer is as good as the best before
   await a.evaluate(() => { odd.slept = 3600e3; odd.lag = 80; }); await until(async () => await wrong(a) < .1, 'and right again within seconds after an hour of sleep');

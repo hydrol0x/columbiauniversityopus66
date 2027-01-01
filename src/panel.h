@@ -17,7 +17,12 @@ void slider(const char* page, const char* name, std::function<float()> get, std:
 void choice(const char* page, const char* name, std::vector<std::string> options, std::function<int()> get, std::function<void(int)> set, const char* key = "", int columns = 2);
 void button(const char* page, const char* name, std::function<void()> press, const char* key = "");
 void note(const char* page, std::function<std::string()> text);      // a line of small text
-void hint(const char* page, const char* key, const char* what);       // a key and what it does
+void hint(const char* page, const char* key, const char* what);       // a key and what it does; a single key can be changed by a click (keymap.h)
+void hint(const char* page, std::function<std::string()> key, const char* what);       // the same, of a key whose name changes
+void beside(const char* name, std::function<std::string()> text);     // small, at the right of the name of a choice
+void settled(const char* name);                                       // the row has its present value from another one: it is not kept as the player's own
+float kept(const char* what, float none);                             // "Graphics/Quality" as it was kept, also before load()
+bool showing(const char* page);                                       // the menu is open at this page
 bool paused();                                                        // the world stands still: no walking, traffic, falling drops, sound of steps
 // ---- for the window (main.cpp) and the weather's own rows
 enum Look { PLAIN, HOURS, MONTHS, SKIES }; void style(const char* name, Look look);      // how the row of that name is drawn: a track with the light of the day, with the months; options with small pictures of the weather

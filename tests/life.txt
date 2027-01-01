@@ -1,0 +1,217 @@
+# Lids and jaw of the bodies' own heads (src/life.cpp), in the engine: every body at rest, half shut, shut, the mouth at .25 and .5, and .4 with round lips; from one metre and from three. NOPICS=1 xvfb-run -a ./build/morningside --shots tests/life.txt OUT --size 300 360 --frames 12 --tex 512
+person off
+person -14.00 -100.00 270 wait 0.2 summer
+look {"v": 1, "body": 0, "hair": 0, "hairC": "1f1611", "skin": "b98c70", "height": 1.0, "wide": 1.0, "outfit": 0, "wear": [], "cap": 0, "low": 0, "top": "5f6a7a", "legs": "24262c", "shoes": "c9c6be", "bagC": "1b1c1f", "capC": "733042", "skirt": "1c1d20", "face": null}
+person -12.40 -100.00 270 wait 0.2 summer
+look {"v": 1, "body": 0, "hair": 0, "hairC": "1f1611", "skin": "b98c70", "height": 1.0, "wide": 1.0, "outfit": 0, "wear": [], "cap": 0, "low": 0, "top": "5f6a7a", "legs": "24262c", "shoes": "c9c6be", "bagC": "1b1c1f", "capC": "733042", "skirt": "1c1d20", "face": null}
+face eyeBlinkLeft=.5 eyeBlinkRight=.5
+person -10.80 -100.00 270 wait 0.2 summer
+look {"v": 1, "body": 0, "hair": 0, "hairC": "1f1611", "skin": "b98c70", "height": 1.0, "wide": 1.0, "outfit": 0, "wear": [], "cap": 0, "low": 0, "top": "5f6a7a", "legs": "24262c", "shoes": "c9c6be", "bagC": "1b1c1f", "capC": "733042", "skirt": "1c1d20", "face": null}
+face eyeBlinkLeft=1 eyeBlinkRight=1
+person -9.20 -100.00 270 wait 0.2 summer
+look {"v": 1, "body": 0, "hair": 0, "hairC": "1f1611", "skin": "b98c70", "height": 1.0, "wide": 1.0, "outfit": 0, "wear": [], "cap": 0, "low": 0, "top": "5f6a7a", "legs": "24262c", "shoes": "c9c6be", "bagC": "1b1c1f", "capC": "733042", "skirt": "1c1d20", "face": null}
+face jawOpen=.25
+person -7.60 -100.00 270 wait 0.2 summer
+look {"v": 1, "body": 0, "hair": 0, "hairC": "1f1611", "skin": "b98c70", "height": 1.0, "wide": 1.0, "outfit": 0, "wear": [], "cap": 0, "low": 0, "top": "5f6a7a", "legs": "24262c", "shoes": "c9c6be", "bagC": "1b1c1f", "capC": "733042", "skirt": "1c1d20", "face": null}
+face jawOpen=.5
+person -6.00 -100.00 270 wait 0.2 summer
+look {"v": 1, "body": 0, "hair": 0, "hairC": "1f1611", "skin": "b98c70", "height": 1.0, "wide": 1.0, "outfit": 0, "wear": [], "cap": 0, "low": 0, "top": "5f6a7a", "legs": "24262c", "shoes": "c9c6be", "bagC": "1b1c1f", "capC": "733042", "skirt": "1c1d20", "face": null}
+face jawOpen=.4 mouthRound=1
+n00 overcast -14.00 -101.00 1.62 90 0 30
+f00 overcast -14.00 -103.00 1.62 90 0 30
+n01 overcast -12.40 -101.00 1.62 90 0 30
+n02 overcast -10.80 -101.00 1.62 90 0 30
+f02 overcast -10.80 -103.00 1.62 90 0 30
+n03 overcast -9.20 -101.00 1.62 90 0 30
+n04 overcast -7.60 -101.00 1.62 90 0 30
+f04 overcast -7.60 -103.00 1.62 90 0 30
+n05 overcast -6.00 -101.00 1.62 90 0 30
+person off
+person -14.00 -100.00 270 wait 0.2 summer
+look {"v": 1, "body": 1, "hair": 0, "hairC": "14100f", "skin": "7a5844", "height": 1.0, "wide": 1.0, "outfit": 0, "wear": [], "cap": 0, "low": 0, "top": "5f6a7a", "legs": "24262c", "shoes": "c9c6be", "bagC": "1b1c1f", "capC": "733042", "skirt": "1c1d20", "face": null}
+person -12.40 -100.00 270 wait 0.2 summer
+look {"v": 1, "body": 1, "hair": 0, "hairC": "14100f", "skin": "7a5844", "height": 1.0, "wide": 1.0, "outfit": 0, "wear": [], "cap": 0, "low": 0, "top": "5f6a7a", "legs": "24262c", "shoes": "c9c6be", "bagC": "1b1c1f", "capC": "733042", "skirt": "1c1d20", "face": null}
+face eyeBlinkLeft=.5 eyeBlinkRight=.5
+person -10.80 -100.00 270 wait 0.2 summer
+look {"v": 1, "body": 1, "hair": 0, "hairC": "14100f", "skin": "7a5844", "height": 1.0, "wide": 1.0, "outfit": 0, "wear": [], "cap": 0, "low": 0, "top": "5f6a7a", "legs": "24262c", "shoes": "c9c6be", "bagC": "1b1c1f", "capC": "733042", "skirt": "1c1d20", "face": null}
+face eyeBlinkLeft=1 eyeBlinkRight=1
+person -9.20 -100.00 270 wait 0.2 summer
+look {"v": 1, "body": 1, "hair": 0, "hairC": "14100f", "skin": "7a5844", "height": 1.0, "wide": 1.0, "outfit": 0, "wear": [], "cap": 0, "low": 0, "top": "5f6a7a", "legs": "24262c", "shoes": "c9c6be", "bagC": "1b1c1f", "capC": "733042", "skirt": "1c1d20", "face": null}
+face jawOpen=.25
+person -7.60 -100.00 270 wait 0.2 summer
+look {"v": 1, "body": 1, "hair": 0, "hairC": "14100f", "skin": "7a5844", "height": 1.0, "wide": 1.0, "outfit": 0, "wear": [], "cap": 0, "low": 0, "top": "5f6a7a", "legs": "24262c", "shoes": "c9c6be", "bagC": "1b1c1f", "capC": "733042", "skirt": "1c1d20", "face": null}
+face jawOpen=.5
+person -6.00 -100.00 270 wait 0.2 summer
+look {"v": 1, "body": 1, "hair": 0, "hairC": "14100f", "skin": "7a5844", "height": 1.0, "wide": 1.0, "outfit": 0, "wear": [], "cap": 0, "low": 0, "top": "5f6a7a", "legs": "24262c", "shoes": "c9c6be", "bagC": "1b1c1f", "capC": "733042", "skirt": "1c1d20", "face": null}
+face jawOpen=.4 mouthRound=1
+n10 overcast -14.00 -101.00 1.62 90 0 30
+f10 overcast -14.00 -103.00 1.62 90 0 30
+n11 overcast -12.40 -101.00 1.62 90 0 30
+n12 overcast -10.80 -101.00 1.62 90 0 30
+f12 overcast -10.80 -103.00 1.62 90 0 30
+n13 overcast -9.20 -101.00 1.62 90 0 30
+n14 overcast -7.60 -101.00 1.62 90 0 30
+f14 overcast -7.60 -103.00 1.62 90 0 30
+n15 overcast -6.00 -101.00 1.62 90 0 30
+person off
+person -14.00 -100.00 270 wait 0.2 summer
+look {"v": 1, "body": 2, "hair": 0, "hairC": "17110f", "skin": "b0866b", "height": 1.0, "wide": 1.0, "outfit": 0, "wear": [], "cap": 0, "low": 0, "top": "5f6a7a", "legs": "24262c", "shoes": "c9c6be", "bagC": "1b1c1f", "capC": "733042", "skirt": "1c1d20", "face": null}
+person -12.40 -100.00 270 wait 0.2 summer
+look {"v": 1, "body": 2, "hair": 0, "hairC": "17110f", "skin": "b0866b", "height": 1.0, "wide": 1.0, "outfit": 0, "wear": [], "cap": 0, "low": 0, "top": "5f6a7a", "legs": "24262c", "shoes": "c9c6be", "bagC": "1b1c1f", "capC": "733042", "skirt": "1c1d20", "face": null}
+face eyeBlinkLeft=.5 eyeBlinkRight=.5
+person -10.80 -100.00 270 wait 0.2 summer
+look {"v": 1, "body": 2, "hair": 0, "hairC": "17110f", "skin": "b0866b", "height": 1.0, "wide": 1.0, "outfit": 0, "wear": [], "cap": 0, "low": 0, "top": "5f6a7a", "legs": "24262c", "shoes": "c9c6be", "bagC": "1b1c1f", "capC": "733042", "skirt": "1c1d20", "face": null}
+face eyeBlinkLeft=1 eyeBlinkRight=1
+person -9.20 -100.00 270 wait 0.2 summer
+look {"v": 1, "body": 2, "hair": 0, "hairC": "17110f", "skin": "b0866b", "height": 1.0, "wide": 1.0, "outfit": 0, "wear": [], "cap": 0, "low": 0, "top": "5f6a7a", "legs": "24262c", "shoes": "c9c6be", "bagC": "1b1c1f", "capC": "733042", "skirt": "1c1d20", "face": null}
+face jawOpen=.25
+person -7.60 -100.00 270 wait 0.2 summer
+look {"v": 1, "body": 2, "hair": 0, "hairC": "17110f", "skin": "b0866b", "height": 1.0, "wide": 1.0, "outfit": 0, "wear": [], "cap": 0, "low": 0, "top": "5f6a7a", "legs": "24262c", "shoes": "c9c6be", "bagC": "1b1c1f", "capC": "733042", "skirt": "1c1d20", "face": null}
+face jawOpen=.5
+person -6.00 -100.00 270 wait 0.2 summer
+look {"v": 1, "body": 2, "hair": 0, "hairC": "17110f", "skin": "b0866b", "height": 1.0, "wide": 1.0, "outfit": 0, "wear": [], "cap": 0, "low": 0, "top": "5f6a7a", "legs": "24262c", "shoes": "c9c6be", "bagC": "1b1c1f", "capC": "733042", "skirt": "1c1d20", "face": null}
+face jawOpen=.4 mouthRound=1
+n20 overcast -14.00 -101.00 1.62 90 0 30
+f20 overcast -14.00 -103.00 1.62 90 0 30
+n21 overcast -12.40 -101.00 1.62 90 0 30
+n22 overcast -10.80 -101.00 1.62 90 0 30
+f22 overcast -10.80 -103.00 1.62 90 0 30
+n23 overcast -9.20 -101.00 1.62 90 0 30
+n24 overcast -7.60 -101.00 1.62 90 0 30
+f24 overcast -7.60 -103.00 1.62 90 0 30
+n25 overcast -6.00 -101.00 1.62 90 0 30
+person off
+person -14.00 -100.00 270 wait 0.2 summer
+look {"v": 1, "body": 3, "hair": 0, "hairC": "6a5a50", "skin": "c89a7c", "height": 1.0, "wide": 1.0, "outfit": 0, "wear": [], "cap": 0, "low": 0, "top": "5f6a7a", "legs": "24262c", "shoes": "c9c6be", "bagC": "1b1c1f", "capC": "733042", "skirt": "1c1d20", "face": null}
+person -12.40 -100.00 270 wait 0.2 summer
+look {"v": 1, "body": 3, "hair": 0, "hairC": "6a5a50", "skin": "c89a7c", "height": 1.0, "wide": 1.0, "outfit": 0, "wear": [], "cap": 0, "low": 0, "top": "5f6a7a", "legs": "24262c", "shoes": "c9c6be", "bagC": "1b1c1f", "capC": "733042", "skirt": "1c1d20", "face": null}
+face eyeBlinkLeft=.5 eyeBlinkRight=.5
+person -10.80 -100.00 270 wait 0.2 summer
+look {"v": 1, "body": 3, "hair": 0, "hairC": "6a5a50", "skin": "c89a7c", "height": 1.0, "wide": 1.0, "outfit": 0, "wear": [], "cap": 0, "low": 0, "top": "5f6a7a", "legs": "24262c", "shoes": "c9c6be", "bagC": "1b1c1f", "capC": "733042", "skirt": "1c1d20", "face": null}
+face eyeBlinkLeft=1 eyeBlinkRight=1
+person -9.20 -100.00 270 wait 0.2 summer
+look {"v": 1, "body": 3, "hair": 0, "hairC": "6a5a50", "skin": "c89a7c", "height": 1.0, "wide": 1.0, "outfit": 0, "wear": [], "cap": 0, "low": 0, "top": "5f6a7a", "legs": "24262c", "shoes": "c9c6be", "bagC": "1b1c1f", "capC": "733042", "skirt": "1c1d20", "face": null}
+face jawOpen=.25
+person -7.60 -100.00 270 wait 0.2 summer
+look {"v": 1, "body": 3, "hair": 0, "hairC": "6a5a50", "skin": "c89a7c", "height": 1.0, "wide": 1.0, "outfit": 0, "wear": [], "cap": 0, "low": 0, "top": "5f6a7a", "legs": "24262c", "shoes": "c9c6be", "bagC": "1b1c1f", "capC": "733042", "skirt": "1c1d20", "face": null}
+face jawOpen=.5
+person -6.00 -100.00 270 wait 0.2 summer
+look {"v": 1, "body": 3, "hair": 0, "hairC": "6a5a50", "skin": "c89a7c", "height": 1.0, "wide": 1.0, "outfit": 0, "wear": [], "cap": 0, "low": 0, "top": "5f6a7a", "legs": "24262c", "shoes": "c9c6be", "bagC": "1b1c1f", "capC": "733042", "skirt": "1c1d20", "face": null}
+face jawOpen=.4 mouthRound=1
+n30 overcast -14.00 -101.00 1.62 90 0 30
+f30 overcast -14.00 -103.00 1.62 90 0 30
+n31 overcast -12.40 -101.00 1.62 90 0 30
+n32 overcast -10.80 -101.00 1.62 90 0 30
+f32 overcast -10.80 -103.00 1.62 90 0 30
+n33 overcast -9.20 -101.00 1.62 90 0 30
+n34 overcast -7.60 -101.00 1.62 90 0 30
+f34 overcast -7.60 -103.00 1.62 90 0 30
+n35 overcast -6.00 -101.00 1.62 90 0 30
+person off
+person -14.00 -100.00 270 wait 0.2 summer
+look {"v": 1, "body": 4, "hair": 0, "hairC": "14100f", "skin": "6a4632", "height": 1.0, "wide": 1.0, "outfit": 0, "wear": [], "cap": 0, "low": 0, "top": "5f6a7a", "legs": "24262c", "shoes": "c9c6be", "bagC": "1b1c1f", "capC": "733042", "skirt": "1c1d20", "face": null}
+person -12.40 -100.00 270 wait 0.2 summer
+look {"v": 1, "body": 4, "hair": 0, "hairC": "14100f", "skin": "6a4632", "height": 1.0, "wide": 1.0, "outfit": 0, "wear": [], "cap": 0, "low": 0, "top": "5f6a7a", "legs": "24262c", "shoes": "c9c6be", "bagC": "1b1c1f", "capC": "733042", "skirt": "1c1d20", "face": null}
+face eyeBlinkLeft=.5 eyeBlinkRight=.5
+person -10.80 -100.00 270 wait 0.2 summer
+look {"v": 1, "body": 4, "hair": 0, "hairC": "14100f", "skin": "6a4632", "height": 1.0, "wide": 1.0, "outfit": 0, "wear": [], "cap": 0, "low": 0, "top": "5f6a7a", "legs": "24262c", "shoes": "c9c6be", "bagC": "1b1c1f", "capC": "733042", "skirt": "1c1d20", "face": null}
+face eyeBlinkLeft=1 eyeBlinkRight=1
+person -9.20 -100.00 270 wait 0.2 summer
+look {"v": 1, "body": 4, "hair": 0, "hairC": "14100f", "skin": "6a4632", "height": 1.0, "wide": 1.0, "outfit": 0, "wear": [], "cap": 0, "low": 0, "top": "5f6a7a", "legs": "24262c", "shoes": "c9c6be", "bagC": "1b1c1f", "capC": "733042", "skirt": "1c1d20", "face": null}
+face jawOpen=.25
+person -7.60 -100.00 270 wait 0.2 summer
+look {"v": 1, "body": 4, "hair": 0, "hairC": "14100f", "skin": "6a4632", "height": 1.0, "wide": 1.0, "outfit": 0, "wear": [], "cap": 0, "low": 0, "top": "5f6a7a", "legs": "24262c", "shoes": "c9c6be", "bagC": "1b1c1f", "capC": "733042", "skirt": "1c1d20", "face": null}
+face jawOpen=.5
+person -6.00 -100.00 270 wait 0.2 summer
+look {"v": 1, "body": 4, "hair": 0, "hairC": "14100f", "skin": "6a4632", "height": 1.0, "wide": 1.0, "outfit": 0, "wear": [], "cap": 0, "low": 0, "top": "5f6a7a", "legs": "24262c", "shoes": "c9c6be", "bagC": "1b1c1f", "capC": "733042", "skirt": "1c1d20", "face": null}
+face jawOpen=.4 mouthRound=1
+n40 overcast -14.00 -101.00 1.62 90 0 30
+f40 overcast -14.00 -103.00 1.62 90 0 30
+n41 overcast -12.40 -101.00 1.62 90 0 30
+n42 overcast -10.80 -101.00 1.62 90 0 30
+f42 overcast -10.80 -103.00 1.62 90 0 30
+n43 overcast -9.20 -101.00 1.62 90 0 30
+n44 overcast -7.60 -101.00 1.62 90 0 30
+f44 overcast -7.60 -103.00 1.62 90 0 30
+n45 overcast -6.00 -101.00 1.62 90 0 30
+person off
+person -14.00 -100.00 270 wait 0.2 summer
+look {"v": 1, "body": 5, "hair": 0, "hairC": "14100f", "skin": "5a3c2c", "height": 1.0, "wide": 1.0, "outfit": 0, "wear": [], "cap": 0, "low": 0, "top": "5f6a7a", "legs": "24262c", "shoes": "c9c6be", "bagC": "1b1c1f", "capC": "733042", "skirt": "1c1d20", "face": null}
+person -12.40 -100.00 270 wait 0.2 summer
+look {"v": 1, "body": 5, "hair": 0, "hairC": "14100f", "skin": "5a3c2c", "height": 1.0, "wide": 1.0, "outfit": 0, "wear": [], "cap": 0, "low": 0, "top": "5f6a7a", "legs": "24262c", "shoes": "c9c6be", "bagC": "1b1c1f", "capC": "733042", "skirt": "1c1d20", "face": null}
+face eyeBlinkLeft=.5 eyeBlinkRight=.5
+person -10.80 -100.00 270 wait 0.2 summer
+look {"v": 1, "body": 5, "hair": 0, "hairC": "14100f", "skin": "5a3c2c", "height": 1.0, "wide": 1.0, "outfit": 0, "wear": [], "cap": 0, "low": 0, "top": "5f6a7a", "legs": "24262c", "shoes": "c9c6be", "bagC": "1b1c1f", "capC": "733042", "skirt": "1c1d20", "face": null}
+face eyeBlinkLeft=1 eyeBlinkRight=1
+person -9.20 -100.00 270 wait 0.2 summer
+look {"v": 1, "body": 5, "hair": 0, "hairC": "14100f", "skin": "5a3c2c", "height": 1.0, "wide": 1.0, "outfit": 0, "wear": [], "cap": 0, "low": 0, "top": "5f6a7a", "legs": "24262c", "shoes": "c9c6be", "bagC": "1b1c1f", "capC": "733042", "skirt": "1c1d20", "face": null}
+face jawOpen=.25
+person -7.60 -100.00 270 wait 0.2 summer
+look {"v": 1, "body": 5, "hair": 0, "hairC": "14100f", "skin": "5a3c2c", "height": 1.0, "wide": 1.0, "outfit": 0, "wear": [], "cap": 0, "low": 0, "top": "5f6a7a", "legs": "24262c", "shoes": "c9c6be", "bagC": "1b1c1f", "capC": "733042", "skirt": "1c1d20", "face": null}
+face jawOpen=.5
+person -6.00 -100.00 270 wait 0.2 summer
+look {"v": 1, "body": 5, "hair": 0, "hairC": "14100f", "skin": "5a3c2c", "height": 1.0, "wide": 1.0, "outfit": 0, "wear": [], "cap": 0, "low": 0, "top": "5f6a7a", "legs": "24262c", "shoes": "c9c6be", "bagC": "1b1c1f", "capC": "733042", "skirt": "1c1d20", "face": null}
+face jawOpen=.4 mouthRound=1
+n50 overcast -14.00 -101.00 1.62 90 0 30
+f50 overcast -14.00 -103.00 1.62 90 0 30
+n51 overcast -12.40 -101.00 1.62 90 0 30
+n52 overcast -10.80 -101.00 1.62 90 0 30
+f52 overcast -10.80 -103.00 1.62 90 0 30
+n53 overcast -9.20 -101.00 1.62 90 0 30
+n54 overcast -7.60 -101.00 1.62 90 0 30
+f54 overcast -7.60 -103.00 1.62 90 0 30
+n55 overcast -6.00 -101.00 1.62 90 0 30
+person off
+person -14.00 -100.00 270 wait 0.2 summer
+look {"v": 1, "body": 6, "hair": 0, "hairC": "14100f", "skin": "c09070", "height": 1.0, "wide": 1.0, "outfit": 0, "wear": [], "cap": 0, "low": 0, "top": "5f6a7a", "legs": "24262c", "shoes": "c9c6be", "bagC": "1b1c1f", "capC": "733042", "skirt": "1c1d20", "face": null}
+person -12.40 -100.00 270 wait 0.2 summer
+look {"v": 1, "body": 6, "hair": 0, "hairC": "14100f", "skin": "c09070", "height": 1.0, "wide": 1.0, "outfit": 0, "wear": [], "cap": 0, "low": 0, "top": "5f6a7a", "legs": "24262c", "shoes": "c9c6be", "bagC": "1b1c1f", "capC": "733042", "skirt": "1c1d20", "face": null}
+face eyeBlinkLeft=.5 eyeBlinkRight=.5
+person -10.80 -100.00 270 wait 0.2 summer
+look {"v": 1, "body": 6, "hair": 0, "hairC": "14100f", "skin": "c09070", "height": 1.0, "wide": 1.0, "outfit": 0, "wear": [], "cap": 0, "low": 0, "top": "5f6a7a", "legs": "24262c", "shoes": "c9c6be", "bagC": "1b1c1f", "capC": "733042", "skirt": "1c1d20", "face": null}
+face eyeBlinkLeft=1 eyeBlinkRight=1
+person -9.20 -100.00 270 wait 0.2 summer
+look {"v": 1, "body": 6, "hair": 0, "hairC": "14100f", "skin": "c09070", "height": 1.0, "wide": 1.0, "outfit": 0, "wear": [], "cap": 0, "low": 0, "top": "5f6a7a", "legs": "24262c", "shoes": "c9c6be", "bagC": "1b1c1f", "capC": "733042", "skirt": "1c1d20", "face": null}
+face jawOpen=.25
+person -7.60 -100.00 270 wait 0.2 summer
+look {"v": 1, "body": 6, "hair": 0, "hairC": "14100f", "skin": "c09070", "height": 1.0, "wide": 1.0, "outfit": 0, "wear": [], "cap": 0, "low": 0, "top": "5f6a7a", "legs": "24262c", "shoes": "c9c6be", "bagC": "1b1c1f", "capC": "733042", "skirt": "1c1d20", "face": null}
+face jawOpen=.5
+person -6.00 -100.00 270 wait 0.2 summer
+look {"v": 1, "body": 6, "hair": 0, "hairC": "14100f", "skin": "c09070", "height": 1.0, "wide": 1.0, "outfit": 0, "wear": [], "cap": 0, "low": 0, "top": "5f6a7a", "legs": "24262c", "shoes": "c9c6be", "bagC": "1b1c1f", "capC": "733042", "skirt": "1c1d20", "face": null}
+face jawOpen=.4 mouthRound=1
+n60 overcast -14.00 -101.00 1.62 90 0 30
+f60 overcast -14.00 -103.00 1.62 90 0 30
+n61 overcast -12.40 -101.00 1.62 90 0 30
+n62 overcast -10.80 -101.00 1.62 90 0 30
+f62 overcast -10.80 -103.00 1.62 90 0 30
+n63 overcast -9.20 -101.00 1.62 90 0 30
+n64 overcast -7.60 -101.00 1.62 90 0 30
+f64 overcast -7.60 -103.00 1.62 90 0 30
+n65 overcast -6.00 -101.00 1.62 90 0 30
+person off
+person -14.00 -100.00 270 wait 0.2 summer
+look {"v": 1, "body": 7, "hair": 0, "hairC": "8a8684", "skin": "c89a7c", "height": 1.0, "wide": 1.0, "outfit": 0, "wear": [], "cap": 0, "low": 0, "top": "5f6a7a", "legs": "24262c", "shoes": "c9c6be", "bagC": "1b1c1f", "capC": "733042", "skirt": "1c1d20", "face": null}
+person -12.40 -100.00 270 wait 0.2 summer
+look {"v": 1, "body": 7, "hair": 0, "hairC": "8a8684", "skin": "c89a7c", "height": 1.0, "wide": 1.0, "outfit": 0, "wear": [], "cap": 0, "low": 0, "top": "5f6a7a", "legs": "24262c", "shoes": "c9c6be", "bagC": "1b1c1f", "capC": "733042", "skirt": "1c1d20", "face": null}
+face eyeBlinkLeft=.5 eyeBlinkRight=.5
+person -10.80 -100.00 270 wait 0.2 summer
+look {"v": 1, "body": 7, "hair": 0, "hairC": "8a8684", "skin": "c89a7c", "height": 1.0, "wide": 1.0, "outfit": 0, "wear": [], "cap": 0, "low": 0, "top": "5f6a7a", "legs": "24262c", "shoes": "c9c6be", "bagC": "1b1c1f", "capC": "733042", "skirt": "1c1d20", "face": null}
+face eyeBlinkLeft=1 eyeBlinkRight=1
+person -9.20 -100.00 270 wait 0.2 summer
+look {"v": 1, "body": 7, "hair": 0, "hairC": "8a8684", "skin": "c89a7c", "height": 1.0, "wide": 1.0, "outfit": 0, "wear": [], "cap": 0, "low": 0, "top": "5f6a7a", "legs": "24262c", "shoes": "c9c6be", "bagC": "1b1c1f", "capC": "733042", "skirt": "1c1d20", "face": null}
+face jawOpen=.25
+person -7.60 -100.00 270 wait 0.2 summer
+look {"v": 1, "body": 7, "hair": 0, "hairC": "8a8684", "skin": "c89a7c", "height": 1.0, "wide": 1.0, "outfit": 0, "wear": [], "cap": 0, "low": 0, "top": "5f6a7a", "legs": "24262c", "shoes": "c9c6be", "bagC": "1b1c1f", "capC": "733042", "skirt": "1c1d20", "face": null}
+face jawOpen=.5
+person -6.00 -100.00 270 wait 0.2 summer
+look {"v": 1, "body": 7, "hair": 0, "hairC": "8a8684", "skin": "c89a7c", "height": 1.0, "wide": 1.0, "outfit": 0, "wear": [], "cap": 0, "low": 0, "top": "5f6a7a", "legs": "24262c", "shoes": "c9c6be", "bagC": "1b1c1f", "capC": "733042", "skirt": "1c1d20", "face": null}
+face jawOpen=.4 mouthRound=1
+n70 overcast -14.00 -101.00 1.62 90 0 30
+f70 overcast -14.00 -103.00 1.62 90 0 30
+n71 overcast -12.40 -101.00 1.62 90 0 30
+n72 overcast -10.80 -101.00 1.62 90 0 30
+f72 overcast -10.80 -103.00 1.62 90 0 30
+n73 overcast -9.20 -101.00 1.62 90 0 30
+n74 overcast -7.60 -101.00 1.62 90 0 30
+f74 overcast -7.60 -103.00 1.62 90 0 30
+n75 overcast -6.00 -101.00 1.62 90 0 30

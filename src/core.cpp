@@ -1,4 +1,5 @@
 #include "core.h"
+#include "finite.h"
 #include <chrono>
 #include <condition_variable>
 #include <fstream>
@@ -46,19 +47,19 @@ float fbm2(float x, float y, int o) { float s = 0, a = .5f, n = 0; for (int i = 
 
 namespace {
 struct JP {
-    const char* p; const char* e;
+    const char* p; const char* e; int deep = 0;      // what comes over the network goes through here too (look.cpp): eight thousand brackets, which look.cpp lets through, used up a stack of 1 MB, as the browser build has it
     void ws() { while (p < e && (*p == ' ' || *p == '\n' || *p == '\t' || *p == '\r')) p++; }
     Json val() {
-        ws(); Json j; if (p >= e) return j;
-        if (*p == '{') { j.t = Json::Obj; p++; ws(); while (p < e && *p != '}') { Json k = val(); ws(); p++; j.o.emplace_back(k.s, val()); ws(); if (*p == ',') p++; ws(); } p++; }
+        ws(); Json j; if (p >= e) return j; if (deep >= 40) { p = e; return j; } deep++;
+        if (*p == '{') { j.t = Json::Obj; p++; ws(); while (p < e && *p != '}') { Json k = val(); ws(); if (p < e) p++; j.o.emplace_back(k.s, val()); ws(); if (*p == ',') p++; ws(); } p++; }
         else if (*p == '[') { j.t = Json::Arr; p++; ws(); while (p < e && *p != ']') { j.a.push_back(val()); ws(); if (*p == ',') p++; ws(); } p++; }
         else if (*p == '"') {
             j.t = Json::Str; p++;
             while (p < e && *p != '"') { if (*p == '\\') { p++; if (*p == 'u') { j.s += '?'; p += 4; } else j.s += *p == 'n' ? '\n' : *p; } else j.s += *p; p++; } p++;
         }
         else if (*p == 't') { j.t = Json::Bool; j.n = 1; p += 4; } else if (*p == 'f') { j.t = Json::Bool; p += 5; } else if (*p == 'n') p += 4;
-        else { char* q; j.t = Json::Num; j.n = strtod(p, &q); p = q > p ? q : p + 1; }
-        return j;
+        else { char* q; j.t = Json::Num; j.n = strtod(p, &q); if (!isNumber(j.n)) j.n = 0; p = q > p ? q : p + 1; }
+        deep--; if (p > e) p = e; return j;
     }
 };
 }

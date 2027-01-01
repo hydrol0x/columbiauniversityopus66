@@ -43,16 +43,16 @@ struct WalkSet {
     float far = 3.2f;                    // how many metres behind
     bool hurry = false;                  // everything a gear faster, to cross the map: jog, sprint, and 12 m/s
     float even = 0;                      // over 0: this pace and no other, for measured walks
-    bool crouch = false;
+    bool crouch = false; bool fixed = false /* the camera is not his to move now: he looks through his telephone */;
     float sway = 1;                      // motion of the head: 0 none, 1 as in life
     float mouse = 1, fov = 62;           // turning speed of mouse and stick; degrees from the foot to the top of the picture, 45 to 80 (main.cpp gives it to the camera)
     bool flipY = false;
 };
 struct Steps { float foot = .63f /* where the ankles go, ahead of the hips */, drop = .31f /* how far below the seat the soles stand */, back = .2f /* where the next step begins behind the hips */, rise = .155f /* and how much higher it is; 0: nothing behind to lean on */; };      // of a flight one sits on
-struct Perch { vec3 p /* top of the seat, under the hips */, front /* the ground before it */; float yaw = 0; bool step = false; Steps on; };
+struct Perch { vec3 p /* top of the seat, under the hips */, front /* the ground before it */; float yaw = 0; bool step = false; Steps on; bool chair = false /* one that is drawn out from a table (inside::Chair) */; vec3 out /* the hips, as it stands when it is out */, by /* the ground beside its back */; };
 bool stepsAt(const Bvh& c, vec3 seat, float yaw, Steps& s);      // is that seat a step of a flight that goes down that way? sit.cpp
 struct Player {
-    World* w = nullptr; Bvh col; bool whole = true; /* false: of `col` only what stands round the gate has come (cook.cpp) */ Walker s; WalkSet set; float tall = 1 /* height of the eyes against those of 1.75 m; what one bumps into stays the same for everybody */; vec3 eyeAt;      // col: what one bumps into; the id of a triangle is its Mat, 255 for unseen ones
+    World* w = nullptr; Bvh col; bool whole = true; /* false: of `col` only what stands round the gate has come (cook.cpp) */ bool waits = false; /* where one stands nothing of it has come yet */ bool held = false; /* something stands here that cannot be drawn yet */ Walker s; WalkSet set; float tall = 1 /* height of the eyes against those of 1.75 m; what one bumps into stays the same for everybody */; vec3 eyeAt;      // col: what one bumps into; the id of a triangle is its Mat, 255 for unseen ones
     void build(World& w);                                    // collision, from the finished world
     void start(World& w);                                    // the same when `col` is there already (cook.cpp)
     void teleport(float x, float y, float yawDeg, float z = -1e9f /* on the ground */);
@@ -61,13 +61,15 @@ struct Player {
     void carry(vec3 feet, vec3 vel, bool ground, float duck, float yaw, float pitch, float dt);      // instead of update(): somebody else moves the walker (board.cpp). Whoever gets off goes on with the last speed
     void update(const Intent& in, float dt);                 // moves in steps of 1/120 s whatever the frame rate, and shows the state between the last two
     void look(Camera& c, float dt);                          // puts the camera where the eye is
+    float open(vec3 a, vec3 e, float far) const { return sight(a, e, far); }      // how far one sees from a along e
     void zoom(float clicks);                                 // the wheel, or parts of a click from two fingers: away from the head, or back into it
     void nearer();                                           // the key, a wheel of three steps: far, near, first person, and out again to where the wheel last had it, if that was not near
     void behind(bool third);                                 // the key: behind the shoulder, as far as the wheel last had it, or into the head
     bool housed(vec3 p, vec3 e, const Bvh::Hit& h) const;    // is an unseen wall one of a house?
     bool cuts(const Camera& c) const;                        // would the near edge of its picture stand in a wall?
     bool perch(float yaw, Perch& best, const std::function<bool(vec3)>& taken = {}) const; bool perchStep(float yaw, Perch& best, const std::function<bool(vec3)>& taken = {}) const /* a step of the flight one stands on */; void recline(float how) /* 0..1: how far one who sits on steps leans back, for the eyes */ { sat.lean = how; }
-    void sitDown(const Perch& p); void getUp(); void stepBack() /* somebody else has that seat: back to where one stood, unless one sits already */; bool rising() const { return sat.on && sat.rise; } void face(float yaw, float dt) /* who stands turns there */; bool sitting(const Intent& in, float dt, float& turn); bool seated() const { return sat.on; }      // sit.cpp
+    float draws() const { return sat.on && sat.p.chair ? sat.t : -1; }      // 0..1 how far he is with sitting down on a chair, -1: on none
+    void sitDown(const Perch& p); void getUp(); void stepBack() /* somebody else has that seat: back to where one stood, unless one sits already */; bool onChair(const Intent& in, float dt, float& turn); bool rising() const { return sat.on && sat.rise; } void face(float yaw, float dt) /* who stands turns there */; bool sitting(const Intent& in, float dt, float& turn); bool seated() const { return sat.on; }      // sit.cpp
     float asked = 0;                                         // metres the walker would have covered with nothing in the way (tests)
     // the walker's own ground probe and pushing out of walls, also for the robot
     float floorAt(vec3 p, float up, float down) const; float ceilingOver(vec3 p) const; bool shellAt(vec3 p) const; vec3 slide(vec3 p, vec3 d, bool low = false) const; bool freeAt(vec3 p) const; bool openAt(vec3 p) const; bool edgeAhead(vec3 p, vec3 dir, float most, vec3& to) const; bool fenceAhead(vec3 p, vec3 dir, vec3& to) const;

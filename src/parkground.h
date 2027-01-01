@@ -10,15 +10,16 @@ struct Surf { std::vector<vec3> v; std::vector<uint32_t> i; };
 using Tri2 = std::array<vec2, 3>;
 inline bool inTri(const Tri2& t, vec2 p, float e = 0) { float a = cross(t[1] - t[0], p - t[0]), b = cross(t[2] - t[1], p - t[1]), c = cross(t[0] - t[2], p - t[2]); return a >= -e && b >= -e && c >= -e; }
 inline float area2(const std::vector<vec3>& p) { float a = 0; for (size_t i = 1; i + 1 < p.size(); i++) a += std::fabs(cross(vec2{p[i].x - p[0].x, p[i].y - p[0].y}, vec2{p[i + 1].x - p[0].x, p[i + 1].y - p[0].y})); return a; }
-// what is left of a polygon after a triangle has been taken out of it
+// What is left of a polygon after a triangle has been taken out of it. On which side a corner lies is reckoned once for each edge and then kept: with -ffast-math the same sum came out above
+// nought for one side of the polygon and below it for the next, and then whole pieces of pavement were lost or threads split off without end.
 inline void subtract(const std::vector<vec3>& t, const Tri2& c, std::vector<std::vector<vec3>>& out) {
     auto side = [&](int e, vec3 p) { vec2 a = c[size_t(e)], d = c[size_t((e + 1) % 3)] - a; return cross(d, vec2{p.x, p.y} - a); };
     for (int e = 0; e < 3; e++) { bool all = true; for (auto& p : t) all = all && side(e, p) <= 1e-4f; if (all) { out.push_back(t); return; } }
-    std::vector<vec3> r = t;
+    static thread_local std::vector<float> h; std::vector<vec3> r = t; const auto put = [](std::vector<vec3>& to, vec3 p) { if (to.empty() || to.back().x != p.x || to.back().y != p.y || to.back().z != p.z) to.push_back(p); };
     for (int e = 0; e < 3 && r.size() > 2; e++) {
-        std::vector<vec3> in, ex;
-        for (size_t i = 0; i < r.size(); i++) { vec3 p = r[i], q = r[(i + 1) % r.size()]; float s = side(e, p), u = side(e, q); (s >= 0 ? in : ex).push_back(p); if ((s >= 0) != (u >= 0)) { vec3 m = p + (q - p) * (s / (s - u)); in.push_back(m); ex.push_back(m); } }
-        if (ex.size() > 2) out.push_back(ex); r = in;
+        h.resize(r.size()); for (size_t i = 0; i < r.size(); i++) h[i] = side(e, r[i]); std::vector<vec3> in, ex;
+        for (size_t i = 0; i < r.size(); i++) { const vec3 p = r[i], q = r[(i + 1) % r.size()]; const float s = h[i], u = h[(i + 1) % r.size()]; put(s >= 0 ? in : ex, p); if ((s >= 0) != (u >= 0)) { const vec3 m = p + (q - p) * (s / (s - u)); put(in, m); put(ex, m); } }
+        if (ex.size() > 2) out.push_back(ex); r.swap(in);
     }
 }
 struct Ground {
@@ -28,7 +29,7 @@ struct Ground {
     bool read(World& w, const char* stem) {      // leaves the reader's height grid in w.terrain.parkM
         Reader r; std::string p = assetPath(std::string("assets/world/") + stem); if (!readFile(p + ".bin", r.d) && !packRead(p + ".pak", r.d)) { fprintf(stderr, "missing assets/world/%s.bin\n", stem); return false; }
         S.clear(); foot.clear(); int n = r.get<int>();
-        for (int k = 0; k < n; k++) { std::string nm = r.str(); Surf s; int nv = r.get<int>(); s.v.resize(size_t(nv)); memcpy(s.v.data(), &r.d[r.p], size_t(nv) * 12); r.p += size_t(nv) * 12; int ni = r.get<int>(); s.i.resize(size_t(ni)); memcpy(s.i.data(), &r.d[r.p], size_t(ni) * 4); r.p += size_t(ni) * 4; S[nm] = std::move(s); }
+        for (int k = 0; k < n; k++) { std::string nm = r.str(); Surf s; int nv = r.get<int>(); r.many(s.v, nv); int ni = r.get<int>(); r.many(s.i, ni); S[nm] = std::move(s); }
         std::vector<vec3> kerb; n = r.get<int>(); for (int k = 0; k < n; k++) { float q[8]; for (float& f : q) f = r.get<float>(); for (vec3 v : {vec3{q[0], q[1], q[2]}, vec3{q[4], q[5], q[6]}, vec3{q[4], q[5], q[7]}, vec3{q[0], q[1], q[3]}}) kerb.push_back(v); }
         n = r.get<int>(); foot.resize(size_t(n)); for (auto& t : foot) { for (auto& q : t) { q.x = r.get<float>(); q.y = r.get<float>(); lo[0] = std::min(lo[0], q.x); lo[1] = std::min(lo[1], q.y); hi[0] = std::max(hi[0], q.x); hi[1] = std::max(hi[1], q.y); } if (cross(t[1] - t[0], t[2] - t[0]) < 0) std::swap(t[1], t[2]); }
         X = lo[0] - 1; Y = lo[1] - 1; W = int((hi[0] - X) / C) + 2; H = int((hi[1] - Y) / C) + 2; cell.assign(size_t(W) * H, {});
@@ -39,7 +40,7 @@ struct Ground {
                 float x0 = std::min({t.a.x, t.b.x, t.c.x}), x1 = std::max({t.a.x, t.b.x, t.c.x}), y0 = std::min({t.a.y, t.b.y, t.c.y}), y1 = std::max({t.a.y, t.b.y, t.c.y}); if (x1 < lo[0] || x0 > hi[0] || y1 < lo[1] || y0 > hi[1]) { o.push_back(t); continue; }
                 std::vector<int> id; cells(x0, y0, x1, y1, [&](size_t c) { id.insert(id.end(), cell[c].begin(), cell[c].end()); }); std::sort(id.begin(), id.end()); id.erase(std::unique(id.begin(), id.end()), id.end());
                 std::vector<std::vector<vec3>> cur{{t.a, t.b, t.c}}; bool cut = false;
-                for (int k : id) { std::vector<std::vector<vec3>> nx; for (auto& q : cur) { size_t c0 = nx.size(); subtract(q, foot[size_t(k)], nx); if (nx.size() != c0 + 1 || nx.back().size() != q.size() || area2(nx.back()) < area2(q) - 1e-5f) cut = true; } cur.swap(nx); if (cur.empty()) break; }
+                for (int k : id) { std::vector<std::vector<vec3>> nx; for (auto& q : cur) { size_t c0 = nx.size(); subtract(q, foot[size_t(k)], nx); if (nx.size() != c0 + 1 || nx.back().size() != q.size() || area2(nx.back()) < area2(q) - 1e-5f) cut = true; } cur.swap(nx); if (cut) cur.erase(std::remove_if(cur.begin(), cur.end(), [](const std::vector<vec3>& q) { return area2(q) <= 4e-3f; }), cur.end()); /* these are thrown away below in any case: gone at once, there can never be more pieces than the area holds */ if (cur.empty()) break; }
                 if (!cut) { o.push_back(t); continue; }
                 for (auto& q : cur) if (area2(q) > 4e-3f) for (size_t i = 1; i + 1 < q.size(); i++) { SurfTri s = t; s.a = q[0]; s.b = q[i]; s.c = q[i + 1]; if (length(cross(s.b - s.a, s.c - s.a)) > 1e-4f) o.push_back(s); }
             }

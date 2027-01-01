@@ -14,9 +14,10 @@
 #include <thread>
 #include <vector>
 constexpr float PI = 3.14159265358979f;
-struct vec2 { float x = 0, y = 0; };
-struct vec3 { float x = 0, y = 0, z = 0; };
-struct vec4 { float x = 0, y = 0, z = 0, w = 0; };
+// By number only like this, v[c]. Never (&v.x)[c]: C++ lets a compiler think that this reads x alone, and the browser's does (the camera sat in the head, shut.cpp); tools/check_shaders.py refuses it
+struct vec2 { float x = 0, y = 0; constexpr float operator[](int c) const { return c == 0 ? x : y; } constexpr float& operator[](int c) { return c == 0 ? x : y; } };
+struct vec3 { float x = 0, y = 0, z = 0; constexpr float operator[](int c) const { return c == 0 ? x : c == 1 ? y : z; } constexpr float& operator[](int c) { return c == 0 ? x : c == 1 ? y : z; } };
+struct vec4 { float x = 0, y = 0, z = 0, w = 0; constexpr float operator[](int c) const { return c == 0 ? x : c == 1 ? y : c == 2 ? z : w; } constexpr float& operator[](int c) { return c == 0 ? x : c == 1 ? y : c == 2 ? z : w; } };
 inline vec2 operator+(vec2 a, vec2 b) { return {a.x + b.x, a.y + b.y}; }
 inline vec2 operator-(vec2 a, vec2 b) { return {a.x - b.x, a.y - b.y}; }
 inline vec2 operator*(vec2 a, float s) { return {a.x * s, a.y * s}; }
@@ -59,17 +60,20 @@ mat4 perspective(float fovy, float aspect, float n, float f);
 mat4 ortho(float l, float r, float b, float t, float n, float f);
 mat4 lookDir(vec3 eye, vec3 fwd, vec3 up);
 
+inline float below1(uint32_t h) { const float f = h * (1.f / 4294967296.f); return f < 1 ? f : .99999994f; }      // the 128 highest numbers round up to one, and one times n is a place behind the last
 struct Rng {
     uint64_t s;
     explicit Rng(uint64_t seed = 1) : s(seed * 0x9E3779B97F4A7C15ull + 0xD1B54A32D192ED03ull) { next(); next(); }
     uint32_t next() { s ^= s >> 12; s ^= s << 25; s ^= s >> 27; return uint32_t((s * 0x2545F4914F6CDD1Dull) >> 32); }
-    float f() { return next() * (1.f / 4294967296.f); }
+    float f() { return below1(next()); }
     float range(float a, float b) { return a + (b - a) * f(); }
     int i(int n) { return int(next() % uint32_t(n)); }
     float gauss() { return std::sqrt(-2 * std::log(1 - f() * .9999f)) * std::cos(2 * PI * f()); }
 };
+// Numbers that belong to a place (to the millimetre): what is strewn along one edge or over one triangle stays where it lies when something is changed elsewhere, and with it the files of the cooked world
+inline Rng rngAt(uint64_t seed, float x, float y, float z = 0, float w = 0) { uint64_t h = seed * 0x9E3779B97F4A7C15ull; for (float q : {x, y, z, w}) { h ^= uint64_t(int64_t(std::llround(double(q) * 1000))); h *= 0xBF58476D1CE4E5B9ull; h ^= h >> 31; } return Rng(h); }
 inline uint32_t hash2(int x, int y) { uint32_t h = uint32_t(x) * 374761393u + uint32_t(y) * 668265263u; h = (h ^ (h >> 13)) * 1274126177u; return h ^ (h >> 16); }
-inline float hashf(int x, int y) { return hash2(x, y) * (1.f / 4294967296.f); }
+inline float hashf(int x, int y) { return below1(hash2(x, y)); }
 float noise2(float x, float y);          // value noise 0..1
 float fbm2(float x, float y, int oct);
 
@@ -94,5 +98,8 @@ double nowSeconds();
 struct Reader {                          // little-endian cursor over a loaded file
     std::vector<uint8_t> d; size_t p = 0;
     template <class T> T get() { T v{}; if (p + sizeof(T) <= d.size()) memcpy(&v, &d[p], sizeof(T)); p += sizeof(T); return v; }
-    std::string str() { int n = get<uint8_t>(); std::string s((char*)&d[p], n); p += n; return s; }
+    std::string str() { const size_t n = get<uint8_t>(); if (p + n > d.size()) { p = d.size(); return ""; } std::string s((const char*)d.data() + p, n); p += n; return s; }
+    template <class T> bool many(std::vector<T>& v, int n) {      // n more of them behind those that are there; false, and none, if the file is cut short
+        if (n < 0 || p > d.size() || size_t(n) > (d.size() - p) / sizeof(T)) { p = d.size(); return false; } if (n) { const size_t at = v.size(); v.resize(at + size_t(n)); memcpy((void*)&v[at], &d[p], size_t(n) * sizeof(T)); p += size_t(n) * sizeof(T); } return true;
+    }
 };

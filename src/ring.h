@@ -27,6 +27,6 @@ bool open(); float pace();                        // how fast the world goes mea
 bool taken(int wheel, Pick& p); void holds(int wheel, int row);      // true once; holds: what is in the hand gets a mark
 void draw(std::vector<float>& v, int w, int h, float dt, panel::Text text);
 extern bool (*keys)(int key);                     // tests press them here; else null
-void larger(float k);                             // of the usual size, for small screens; it never becomes wider than the picture
+void larger(float k, bool fingers = false);                             // of the usual size, for small screens; it never becomes wider than the picture
 void stage(int wheel, float dx, float dy);        // for stills: open, and pointing there
 }

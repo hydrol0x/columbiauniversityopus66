@@ -39,6 +39,14 @@ bool bustHit(vec3 P, vec3 dir, float tMax, out vec3 night, out vec3 day) {
     float up = .5 + .5 * n.z, key = max(dot(n, normalize(vec3(0., -1.2, 2.6 - (q.z - 2.)))), 0.), ring = max(dot(n, vec3(0., .8, .6)), 0.); night = alb * (.42 + .30 * up + 1.35 * key + .35 * ring); day = alb * (.40 + .75 * max(-n.y, 0.) + .30 * ring + .15 * up); return true;
 }
 float eyeKeeps() { return LAMPS > 0. ? clamp(exp2(.65 * min(0., texelFetch(uMat, ivec2(1000, ROOMPICS), 0).r + 2.8)), .08, 1.) : 1.; }      // how bright the eye sees lamps in rooms (eyeOnRooms in src/rooms.cpp). Broadway -2.2, Butler's door -.8; Low's porch -4, the barred windows of Hamilton -5 to -7
+// Rooms after dark as rooms (switch "nightrooms", src/rooms.cpp; gEve 0: as before). Where the lamp stands that gives a furnished room most of its light, metres in the measures of its picture, from P_CELL on: one sees its pool on wall and ceiling from far off, when nothing else of the room is left
+float gEve = 0.;
+const vec3 BULB[14] = vec3[](vec3(1.7, 2.2, 3.), vec3(1.7, 2.1, 2.6), vec3(3.28, .59, .97), vec3(.45, 3.3, 1.57), vec3(.52, .96, 1.55), vec3(1.85, 4.1, .98), vec3(2.4, 1.5, 1.7), vec3(1.95, 2.4, 2.), vec3(.32, 1.6, 1.12), vec3(.32, .36, 1.6), vec3(.82, 1.24, 1.05), vec3(2.97, .36, 1.6), vec3(3.3, 1.6, 2.9), vec3(2., 2.6, 2.5));
+// h: where the ray ends, 0 to 1, as in the picture; q: the same in metres. Near the lamp brighter, away from it darker and redder: what comes there has been thrown back by wood and paint
+vec3 evening(int pic, vec3 q, vec3 S) {
+    vec3 b = vec3(.5, .42, .88) * S; float wide = 3.4, low = .42; if (pic >= 37) { b = BULB[min(pic - 37, 13)]; wide = pic < 39 ? 2.6 : pic == 42 || pic == 49 ? 2.2 : 1.5; low = pic < 39 || pic == 43 ? .38 : pic == 49 ? .50 : .30; } else if (pic == 1) { b = vec3(6., 1.2, 1.56); wide = 1.8; low = .36; } else if (pic == 33) { b = vec3(4.66, .91, 1.61); wide = 1.8; low = .36; }
+    vec3 r = q - b; float g = 1. / (1. + dot(r, r) / (wide * wide)), m = low + 1.75 * g * g; return m * mix(vec3(1.05, .92, .74), vec3(1.), sat(m * 1.1 - .2));
+}
 vec3 roomPicture(vec3 o, vec3 d, vec3 S, float pic, vec3 tint, vec3 lamp, float day, float dist) {
     vec4 info = texelFetch(uMat, ivec2(int(pic), ROOMPICS), 0); float code = mod(info.x, 256.), hf = floor(info.x / 256.), px = 1.1 / PIXH; bool mir = fract(pic) > .25;
     vec3 p = clamp(o / S, vec3(.002, 0., .002), vec3(.998)), v = d / S; if (mir) { p.x = 1. - p.x; v.x = -v.x; } vec3 av = max(abs(v), vec3(1e-5)), e = (step(vec3(0.), v) - p * sign(v + 1e-9)); e = max(e, vec3(0.)) / av; float t1 = min(e.y, min(e.x, e.z));
@@ -55,6 +63,7 @@ vec3 roomPicture(vec3 o, vec3 d, vec3 S, float pic, vec3 tint, vec3 lamp, float 
     float shine = smoothstep(.72, .92, B.a) * (1. - hid), paint = sat(B.a * 2.) * (1. - shine); vec3 pt = mix(vec3(1.), tint, paint);
     vec2 lv = roomLevel(); vec3 gl; if ((pic > 15.9 && pic < 18.9 || pic > 29.9 && pic < 30.9) && dist < 60. && globes(int(pic), p * S, v * S, t, 1.1 / PIXH, gl)) return gl * lamp * (.50 * mix(lv.x, 1., .4));
     vec3 lit = A * info.y; float ll = dot(lit, vec3(.2126, .7152, .0722)); lit *= min(1., (.75 + .25 * ll) / max(ll, .01));      // the ceiling over a lamp, all one sees of a high room from below, does not burn
+    if (gEve > 0.) { vec3 own = textureLod(uRooms, vec3(fit.xy + fit.zw * .5, code), 6.).rgb + .01; lit *= mix(vec3(1.), evening(int(pic), h * S, S) * mix(vec3(1.), vec3(dot(own, vec3(.2126, .7152, .0722))) / own, pic < 39. ? .55 : .12), gEve); }      // the pictures of old rooms were taken in the light of warm lamps: half of that is taken out again, for the lamp of this room brings its own
     lamp *= min(1., 2.7 * eyeKeeps());      // after dark, near a lit window on a dark wall, the eye gets used to the window too (Renderer::eyeOnRooms)
     return pt * (lit * (1. - shine) * lamp * (lv.x * .0195) + B.rgb * info.z * day * INTERIOR * (lv.y * .036) * dayTint()) + A * shine * lamp * (.50 * mix(lv.x, 1., .4));
 }

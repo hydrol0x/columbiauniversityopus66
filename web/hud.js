@@ -14,10 +14,13 @@ export function createHud(net) {
   function write(t, p, away) {
     const chip = schools.short(p.school); if (t.text === p.name && t.chip === chip && t.away === away) return;
     t.text = p.name; t.chip = chip; t.away = away; t.name.textContent = p.name; t.school.textContent = chip; t.school.hidden = !chip; t.npc.hidden = !away; t.root.classList.toggle('away', away);
-    t.w = Math.max(Math.min(300, wide(p.name, 21, .015)) + 12, (chip ? wide(chip, 13, .05) + 14 : 0) + (away ? wide('NPC', 13, .05) + 17 : 0)); t.tall = chip || away ? 46 : 25;      // as in style.css: asking for the size of the thing itself would make the browser lay out the page again
+    t.root.classList.toggle('speaks', !!voices?.has(t.id)); const long = Math.min(300, wide(p.name, 21, .015)); t.root.style.setProperty('--name', `${Math.round(long)}px`); t.w = Math.max(long + 12, (chip ? wide(chip, 13, .05) + 14 : 0) + (away ? wide('NPC', 13, .05) + 17 : 0)); t.tall = chip || away ? 46 : 25;      // as in style.css: asking for the size of the thing itself would make the browser lay out the page again
   }
+  // who speaks at this moment: ids, 0 is the player; null while voice is off
+  let voices = null; function speaks(id, on) { if (id === null) { voices = null; for (const e of document.querySelectorAll('.speaks')) e.classList.remove('speaks'); return; } voices ||= new Set(); if (on === voices.has(id)) return; on ? voices.add(id) : voices.delete(id); live.get(id)?.root.classList.toggle('speaks', on); list.querySelector(id ? `li[data-id="${id}"]` : 'li.mine')?.classList.toggle('speaks', on); }
   let then = 0, rank = []; const near = new Map(); net.near = () => near;
   function tags() {
+    box.classList.toggle('off', !!engine._ring_open?.());      // no names over the wheel of gestures
     const o = engine._on_tags() >>> 2, h = engine.HEAPF32, n = o ? Math.min(400, h[o] | 0) : 0, seen = []; near.clear();
     for (let i = 0, k = o + 1; i < n; i++, k += 7) { const id = h[k] | 0; near.set(id, h[k + 5]); if (h[k + 4] > .02 && h[k + 1] > -.2 && h[k + 1] < 1.2 && h[k + 2] > -.2 && h[k + 2] < 1.1) seen.push(k); }
     const own = k => !h[k] || h[k] === net.me?.id, clock = performance.now(), dt = Math.min(.1, (clock - then) / 1000); then = clock;
@@ -50,7 +53,7 @@ export function createHud(net) {
   const order = (a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }) || a.id - b.id;
   // With a chat the name is a button that begins a private message, and the dots open what else one can do about somebody
   let acts = null, spread = 0;
-  function row(p, mine) { const li = el('li', mine ? 'mine' : ''); const talks = acts && !mine && net.talks, name = el(talks ? 'button' : 'b', talks ? 'who' : '', p.name); li.append(name); if (talks) { name.type = 'button'; name.title = p.online ? 'Write a private message' : ''; name.onclick = () => acts.write(p.id); if (acts.muted(p.id)) li.append(el('i', 'where', 'muted')); } if (mine) li.append(el('em', '', 'you')); const at = mine || (p.online && p.find) ? net.where(mine ? net.here || {} : p) : ''; if (at) li.append(el('i', 'where', at)); li.append(el('span', '', schools.short(p.school)));
+  function row(p, mine) { const li = el('li', mine ? 'mine' : ''); if (voices?.has(mine ? 0 : p.id)) li.classList.add('speaks'); const talks = acts && !mine && net.talks, name = el(talks ? 'button' : 'b', talks ? 'who' : '', p.name); li.append(name); if (talks) { name.type = 'button'; name.title = p.online ? 'Write a private message' : ''; name.onclick = () => acts.write(p.id); if (acts.muted(p.id)) li.append(el('i', 'where', 'muted')); } if (mine) li.append(el('em', '', 'you')); const at = mine || (p.online && p.find) ? net.where(mine ? net.here || {} : p) : ''; if (at) li.append(el('i', 'where', at)); li.append(el('span', '', schools.short(p.school)));
     if (talks) { const more = el('button', 'more', '\u22ef'); more.type = 'button'; more.setAttribute('aria-label', `More about ${p.name}`); more.setAttribute('aria-expanded', spread === p.id); more.onclick = () => { spread = spread === p.id ? 0 : p.id; draw(); list.querySelector(`[data-id="${p.id}"] .more`)?.focus(); }; li.dataset.id = p.id; li.append(more);
       if (spread === p.id) { const line = el('div', 'acts'); for (const [words, act] of [...p.online ? [['Message', () => acts.write(p.id)]] : [], [acts.muted(p.id) ? 'Unmute' : 'Mute', () => { acts.mute(p.id, !acts.muted(p.id)); draw(); }], ['Report', () => acts.report(p.id)]]) { const b = el('button', '', words); b.type = 'button'; b.onclick = act; line.append(b); } li.append(line); } }
     return li; }
@@ -75,7 +78,7 @@ export function createHud(net) {
   function note(words, action, act) { const key = words + action; if (key === noteKey) return; noteKey = key; $('note').hidden = !words; $('notetext').textContent = words || ''; const b = $('noteact'); b.hidden = !action; b.textContent = action || ''; b.onclick = act || null; }
 
   return {
-    actions(a) { acts = a; }, get sheet() { return sheet; }, redraw: refresh,
+    actions(a) { acts = a; }, get sheet() { return sheet; }, redraw: refresh, speaks,
     start(eng) { engine = eng; size(); pill(); requestAnimationFrame(frame); },
     note, size, get cost() { return cost; }, widths: () => [...live.values()].map(t => t.w),
     get open() { return open; },

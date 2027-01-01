@@ -27,7 +27,7 @@ void parts(World& w) {
     { Part P; for (int l = 0; l < 3; l++) { MeshBuilder& b = P.k[l]; const int n = l == 0 ? 16 : 8; b.tint = LS; b.lathe({{.26f, 0}, {.26f, .10f}, {.17f, .16f}, {.13f, .30f}, {.17f, .36f}, {.21f, .42f}, {.25f, .56f}, {.21f, .70f}, {.24f, .74f}, {.24f, .80f}, {.16f, .84f}, {.19f, .92f}, {.15f, 1.02f}, {.17f, 1.08f}, {.09f, 1.20f}, {.05f, 1.30f}, {0, 1.34f}}, n, {0, 0, 0}, SM); b.tint = {}; } reg3(w, "bf_urn", P, 35, 110, 1e9f, 1.4f, false); }
 }
 float gz(World& w, Fr& F, float a, float y) { const vec3 p = F.at(a, y, 0); return w.groundZ(p.x, p.y); }
-void put(World& w, Fr& F, const char* n, float a, float y, float z, bool ac) { F.win(n, a, y, z, room(sd++, sd % 9 == 0 ? 1 : sd % 3 ? 0 : -1)); if (ac && jit(sd, 3) < .3f) F.put("tw_ac", a, y - .02f, z + .03f); }
+void put(World& w, Fr& F, const char* n, float a, float y, float z, bool ac) { const auto s = sd++; F.win(n, a, y, z, room(s, s % 9 == 0 ? 1 : s % 3 ? 0 : -1)); if (ac && jit(sd, 3) < .3f) F.put("tw_ac", a, y - .02f, z + .03f); }
 void plain(World& w, Fr& F, float a0, float a1, float z0, float z1, int from = 0) {
     const float L = a1 - a0; const int n = L < 2.2f ? 0 : std::max(1, int(L / 3.4f + .3f)); float z = z0; for (int k = from; k < 7; k++) { const float e = k == 6 ? z1 : S[k] + 2.6f; std::vector<Op> o; const bool sees = S[k] > z0 + .5f; if (sees) for (int i = 0; i < n; i++) o.push_back({a0 + L * (i + .5f) / n, S[k] - .02f, S[k] + 1.97f, .47f}); F.wall(a0, a1, z, e, o, .14f, BM, mul(BR, .92f)); for (auto& p : o) put(w, F, "bf_1", p.a, .13f, S[k], true); z = e; }
     F.mould(a0, a1, STRG, z1 - .1f, SM, LSD, 0, 0);
@@ -46,7 +46,7 @@ void wing(World& w, float x0, float x1) {
     Fr F(w, 0, YF); auto& b = w.st; const float c = (x0 + x1) / 2, B = 4.05f; float g0 = 1e9f, g1 = -1e9f; for (float a = x0; a <= x1; a += .5f) { const float g = gz(w, F, a, -.6f); g0 = std::min(g0, g); g1 = std::max(g1, g); }
     // foot of granite, two storeys of limestone with arched windows
     { const size_t v0 = b.v.size(); F.box(x0 - .06f, x1 + .06f, -.10f, .1f, g0 - .6f, g1 + .62f, M_GRANITE, GR, 8); joints(b, v0, .52f, g1 + .62f); F.box(x0 - .06f, x1 + .06f, -.10f, .0f, g1 + .62f, g1 + .66f, M_GRANITE, mul(GR, 1.04f), 8); }
-    const float zs = g1 + 1.42f; { std::vector<Op> o; for (float d : {-5.4f, -2.7f, 0.f, 2.7f, 5.4f}) o.push_back({c + d, zs - .05f, zs + 2.40f, .92f}); const size_t v0 = b.v.size(); F.wall(x0, x1, g1 + .6f, 37.75f, o, 0, SM, LS); joints(b, v0, .44f, 37.75f); for (auto& p : o) F.win("bf_arch", p.a, 0, zs, room(sd++, sd % 4 == 0)); }
+    const float zs = g1 + 1.42f; { std::vector<Op> o; for (float d : {-5.4f, -2.7f, 0.f, 2.7f, 5.4f}) o.push_back({c + d, zs - .05f, zs + 2.40f, .92f}); const size_t v0 = b.v.size(); F.wall(x0, x1, g1 + .6f, 37.75f, o, 0, SM, LS); joints(b, v0, .44f, 37.75f); for (auto& p : o) { const auto s = sd++; F.win("bf_arch", p.a, 0, zs, room(s, s % 4 == 0)); } }
     F.mould(x0, x1, CORN, 38.0f, SM, LS); { const size_t v0 = b.v.size(); std::vector<Op> o; for (float d : {-B, 0.f, B}) o.push_back({c + d, S[1] - .02f, S[1] + 1.97f, d ? 1.32f : .87f}); F.wall(x0, x1, 37.75f, 41.15f, o, .14f, SM, LS); joints(b, v0, .44f, 41.15f); for (auto& p : o) put(w, F, p.a == c ? "bf_2" : "bf_3", p.a, .13f, S[1], true); }
     F.mould(x0, x1, STRG, 41.12f, SM, LS); for (int k = 0; k < 9; k++) if (k % 4) F.box(x0 + (x1 - x0) * k / 8 - .12f, x0 + (x1 - x0) * k / 8 + .12f, -.12f, 0, 40.70f, 41.0f, SM, LS);
     // four storeys with a bay of copper on each side, tiles under the windows between them

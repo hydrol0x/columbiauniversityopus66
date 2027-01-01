@@ -20,5 +20,6 @@ struct Near {
     std::vector<int32_t> full, light /* of each cell: its two squares, -1: none */, stands /* of each model: the one that takes over from it farther off, or -1 */, leads /* and the other way round */, bole /* of a near tree: the model of its lower trunk, or -1 */, treeOf /* and the other way round */, heavy /* models of which something comes and goes */;
     std::vector<double> lent;                                                    // of each thing: until when a picture from another place wants it (pictures.cpp)
     std::vector<float> away[2];                                                  // metres until each is needed; below zero: it is
+    std::vector<float> from;                                                     // metres to the nearest thing for which each version is the right one; 1e9: there is none
     bool none() const { return square.empty() && thing.empty(); }
 };

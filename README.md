@@ -68,22 +68,24 @@ Add `--fullscreen` to fill the screen, or `--size 2560 1440` for a window of tha
 | **Space** | Jump, or climb onto a ledge or over a fence |
 | **E** | Use what is in front of you: sit down, press a door's button, a high five; again to get up, or on steps to lean back |
 | **I**, **7**, **8**, **9** | Wave, point, clap, come here |
-| **X** | Crouch |
-| **E** | Sit down on a bench or chair in front of you; again, or walk off, to get up |
+| **X**, or **left Ctrl** held | Crouch |
 | **Left Alt** | Stroll |
 | **Z** | One gear faster, for crossing the map |
 | **F**, then **E** and **Q** | Fly, up and down |
 | **Tab** (**Y** in a browser) | Jump to the next place: Low steps, Butler, the chapel, Broadway and more |
 | **C**, mouse wheel | The camera nearer, up to first person, and out again |
 | Right mouse button or **U**, hold | Zoom in; the wheel goes closer or back |
-| **Q**, hold | The wheel of things to take: point with the mouse, let go. For now: the FPV drone, the skateboard, the pogo stick and the pressure washer; a short tap puts it away or takes the last thing again |
+| **Q**, hold | The wheel of things to take: point with the mouse, let go. For now: the FPV drone, the skateboard, the pogo stick, the pressure washer, the sled, snowballs (both need snow) and sidewalk chalk; a short tap puts it away or takes the last thing again |
 | Drone | Mouse steers, **W** drives, **Shift** full power, **Space** punches up, **X** drops, **S** brakes, **A D** slide, **C** flips (with W A S D held: that way), **F** changes the picture (action camera, analog goggles, film, clean), **E** takes it up again. In the wheel also a calm way that levels itself, and "Free (acro)", best with a gamepad |
 | Skateboard | **W** pushes, **S** brakes, **A D** lean into a turn, **Space** held and let go jumps, with **Shift** the board flips, **A D** in the air turn round, **E** gets off |
 | Pogo stick | It hops by itself; **W A S D** lean, **Space** held makes the next hop high, **E** gets off |
 | Pressure washer | **Left mouse button** held sprays; go near and sweep slowly over stone or brick: the dirt comes off, the ground darkens with water and dries again |
 | **M** | Map of the whole neighborhood: drag, zoom with the wheel, click a building or street and go there |
 | **P** | Flag something wrong: aim, press, type a few words, Enter. Picture and exact place go into one zip per walk in `flags/`; **Shift P** shows it |
-| **Esc** | Pause and settings: weather, graphics, sound, controls |
+| **Backspace** | Take back the last change of day, weather or place, step by step |
+| **Esc** | Pause and settings: weather, graphics, sound, controls, keys, gamepad |
+
+Whatever a key changes in the world is said at the top of the picture, with the key that brings it back. In the menu, on the page Keys, a click on a line and then on a key of the keyboard gives that work another key.
 
 **Time and weather**
 
@@ -103,10 +105,27 @@ Add `--fullscreen` to fill the screen, or `--size 2560 1440` for a window of tha
 | **J** | HDR, on Macs with a screen that supports it |
 | **N** | Sound on or off |
 | **+** and **-** | Sharper picture or higher frame rate |
+| **L** | Hold 30, 40 or 60 frames a second by drawing fewer pixels, or off |
+| **R** | Reflections on or off |
 | **,** and **.** | Darker or brighter |
 | **H** | Show or hide help |
 
-Gamepads work too: left stick walks, right stick looks, A jumps, B crouches, the right trigger jogs.
+**Quality:** the menu has four levels under Graphics, with the frame rate beside them. The first start picks one from the graphics card and the memory; strong and unknown cards get High. Smaller textures and shadows of the two lowest follow at the next start.
+
+**Gamepad**
+
+| Button (as on an Xbox pad) | What it does |
+| --- | --- |
+| Left stick, right stick | Walk, look round; left stick pressed: sprint; right stick pressed: fly and land |
+| **A**, **B** | Jump or climb, crouch; up and down while flying |
+| **X**, **Y** | Use what is in front of you; camera |
+| Right trigger, left trigger | Jog; zoom while held |
+| Left bumper | Wave; with the D-pad up, left, right: point, clap, come here; with the D-pad down: take back the last change |
+| Right bumper, held | The wheel of things: point with the right stick, let go; the D-pad changes the kind |
+| D-pad | Up: next weather; left and right: clock; down: next place |
+| View (Back), Menu (Start) | Map; pause and settings |
+
+In the menu the D-pad moves, A takes, B goes back and the bumpers turn the pages. On the map the left stick moves, the triggers zoom and A chooses the place under the cross; A again goes there. The page Gamepad in the menu shows the names of the buttons of the pad in use, PlayStation and Nintendo too. In a browser the map, the menu, the wheel and flying have no buttons.
 
 ## More
 

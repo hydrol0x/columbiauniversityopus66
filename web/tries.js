@@ -5,11 +5,11 @@
 //                                                               of other programs: more is tried again after a day, and if that fails too after three, then after two weeks
 //   morningside.good     {tier, share, gpu, at}                 what ran well the last time, and on which graphics card
 // Each note says by which NOTES it was made. Others do not count: in the first version, 25 and 26 December, High had no ground, no computer with Windows got in at all, and then for some hours nobody was given more than Standard, whatever the device could do.
-import { TIERS } from './config.js';
+import { SPACE, TIERS } from './config.js';
 import { device } from './tier.js';
-const read = k => { try { return JSON.parse(localStorage.getItem('morningside.' + k)); } catch { return null; } }, write = (k, v) => { try { v ? localStorage.setItem('morningside.' + k, JSON.stringify(v)) : localStorage.removeItem('morningside.' + k); } catch { /* private window: then there is no memory */ } };
+const read = k => { try { return JSON.parse(localStorage.getItem(SPACE + k)); } catch { return null; } }, write = (k, v) => { try { v ? localStorage.setItem(SPACE + k, JSON.stringify(v)) : localStorage.removeItem(SPACE + k); } catch { /* private window: then there is no memory */ } };
 const NOTES = 2, note = k => { const n = read(k); return n?.v === NOTES ? n : null; };
-const DAY = 864e5, FIRST = (d => d.phone || d.tablet)(device()) ? 14 : 1, id = Math.random().toString(36).slice(2), LOCK = 'morningside.' + id;
+const DAY = 864e5, FIRST = (d => d.phone || d.tablet)(device()) ? 14 : 1, id = Math.random().toString(36).slice(2), LOCK = SPACE + id;
 export const below = ({ tier, share }) => tier > TIERS[0] ? { tier: tier - 1, share: 1 } : { tier: TIERS[0], share: Math.max(.5, Math.round((share || 1) * 75) / 100) };
 const less = (a, b) => a.tier < b.tier || a.tier === b.tier && a.share < b.share;
 let mine = null; const save = () => { const all = read('trying') || {}; if (mine) all[id] = mine; else delete all[id]; write('trying', Object.keys(all).length ? all : null); };
@@ -17,7 +17,7 @@ let mine = null; const save = () => { const all = read('trying') || {}; if (mine
 // Looks for notes of pages that are no longer there. -> what they tried when they ended, the heaviest, or null
 export async function fallen() {
   const all = read('trying'); if (!all) return null; let open = null; try { open = new Set((await navigator.locks.query()).held.map(l => l.name)); } catch { /* an old browser: then nobody else is taken to be there */ }
-  let worst = null; for (const [k, n] of Object.entries(all)) { if (k === id || open?.has('morningside.' + k)) continue; delete all[k]; if (n.v === NOTES && !n.away && Date.now() - n.at < 7 * DAY && (!worst || less(worst, n))) worst = n; }      // away: the page was not to be seen then, and a telephone clears those away whatever they hold
+  let worst = null; for (const [k, n] of Object.entries(all)) { if (k === id || open?.has(SPACE + k)) continue; delete all[k]; if (n.v === NOTES && !n.away && Date.now() - n.at < 7 * DAY && (!worst || less(worst, n))) worst = n; }      // away: the page was not to be seen then, and a telephone clears those away whatever they hold
   write('trying', Object.keys(all).length ? all : null); if (worst) down(worst); return worst;
 }
 // more than this has failed on this device

@@ -77,7 +77,9 @@ void numberFilm(vec3 V, vec3 N) {
     o = vec4((white * film + blue) * (E + vec3(1., .82, .58) * vE.z * vE.z * (2.6 + LAMPS * 680.)), 1.);
 }
 #include "netting.glsl"
+uniform float uLeaf;      // 1: the pane of a door that stands open (InsideArt::windows)
 void paneOf() {
+    gStill = uLeaf > .5;
     if (abs(vE.w * 255. - 4.) < .5) { if (!KNOWN(4)) discard; vec3 V = normalize(uCam.xyz - vP), N = normalize(vN); if (KNOWN(4)) numberFilm(V, dot(N, V) < 0. ? -N : N); return; }
     if (abs(vE.w * 255. - 5.) < .5) { if (!KNOWN(4)) discard; vec3 V = normalize(uCam.xyz - vP), N = normalize(vN); if (KNOWN(4)) netCloth(V, dot(N, V) < 0. ? -N : N); return; }
     if (abs(vE.w * 255. - 6.) < .5) { if (!KNOWN(2)) discard; vec3 V = normalize(uCam.xyz - vP), N = normalize(vN); if (KNOWN(2)) doorGlass(V, dot(N, V) < 0. ? -N : N); return; }

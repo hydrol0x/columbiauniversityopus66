@@ -1,0 +1,67 @@
+// A guard: does the page go on making things on the graphics card, in picture after picture, that it had already made, or never gives back? The real page with the real world. It walks one round twice (Broadway past rooms seen through their glass, College Walk,
+// before Butler, in a room of it, through a door of Lerner and out again), by day and in the evening with the lamps lit; by day the tier is changed in between and back. The first round makes what is needed; what is still made in the second is told by name, with the line of calls.
+//   NODE_PATH=$(npm root -g) node web/test/made.mjs SITE OUT [--tier 1] [--times day,night]        SITE: build-web/site; OUT gets day.json and night.json. Some 25 minutes without a graphics card; the calls then have names if the site was built with LINK=--profiling-funcs
+// BAD: a program made of the same two texts as one that is still there; anything made (or a texture or a lasting buffer given room anew) from one line of calls in more than one picture of ten in any window of the walk, the first round too;
+// a kind of thing of which there are more after the second round than after the first, with the lines of calls that left them; and the same for a second change of the tier and back against the first. The drawing calls do nothing but for the small pictures out of which the engine reads the light: what would only be made because of what a drawing showed is not seen here.
+import { createRequire } from 'node:module'; import fs from 'node:fs'; import path from 'node:path'; import { start } from '../dev/serve.mjs';
+const { chromium } = createRequire(path.join(process.env.NODE_PATH || '/usr/lib/node_modules', 'x.js'))('playwright'), args = process.argv.slice(2), value = (n, d) => { const i = args.indexOf('--' + n); return i < 0 ? d : args.splice(i, 2)[1]; };
+const TIER = +value('tier', 1), TIMES = value('times', 'day,night').split(','), [SITE, OUT] = args, AT = { day: 1798309800, night: 1798336800 };      // 26 December 2026, 13:30 and 21:00 in New York
+if (!SITE || !OUT) { console.log('node web/test/made.mjs SITE OUT [--tier 1] [--times day,night]'); process.exit(2); }
+// What may be made again and again, and why. A pattern for "kind, line of calls"; the third says up to how many a picture.
+const ALLOWED = [[/^Query /, 'clocks for the card, taken and given back', 4]];
+const LEFT = 12;      // so many things more than were given back may one line of calls leave behind in the second round: people come and go
+fs.mkdirSync(OUT, { recursive: true }); const t0 = Date.now(), say = (...a) => console.log(((Date.now() - t0) / 1000).toFixed(0).padStart(5), ...a); let bad = 0; const cry = (...a) => { bad++; say('BAD ', ...a); };
+
+function hooks() {
+  const P = WebGL2RenderingContext.prototype; Error.stackTraceLimit = 24; const M = window.MADE = { on: false, picture: 0, rows: new Map(), live: new Map(), twice: new Map() }, mine = new WeakMap(), texts = new WeakMap(), parts = new WeakMap(), key = new WeakMap(), whole = new Map(), raf = requestAnimationFrame;
+  window.requestAnimationFrame = f => raf.call(window, t => { if (t !== M.at) M.at = t, M.picture++; return f(t); });      // several parts of the page ask for the same picture
+  const calls = () => new Error().stack.split('\n').slice(3).map(q => (/^\s*at (?:async )?(\S+)/.exec(q) || [, ''])[1].replace(/^.*engine[^.]*\.wasm\./, '').replace(/^Object\./, '')).filter(q => q && !/^(P\.|_gl|_emscripten|window\.|http|callUserCallback|invoke_|dynCall)/.test(q)).slice(0, 8).join(' < ') || 'the page';
+  const tell = (kind, more = '', bytes = 0) => { const id = `${kind} ${more}${more && ' '}${calls()}`; let r = M.rows.get(id); if (!r) M.rows.set(id, r = { id, n: 0, pictures: 0, last: -1, bytes: 0, net: 0 }); if (M.on) { r.n++; r.bytes += bytes; if (r.last !== M.picture) r.last = M.picture, r.pictures++; } return r; };
+  for (const k of ['Program', 'Shader', 'Texture', 'Buffer', 'VertexArray', 'Framebuffer', 'Renderbuffer', 'Query', 'Sampler', 'TransformFeedback']) {
+    const c = P['create' + k], d = P['delete' + k]; M.live.set(k, 0);
+    P['create' + k] = function (...a) { const o = c.apply(this, a), r = tell(k); r.net++; M.live.set(k, M.live.get(k) + 1); if (o) mine.set(o, r); return o; };
+    P['delete' + k] = function (o) { const r = o && mine.get(o); if (r) { r.net--; mine.delete(o); M.live.set(k, M.live.get(k) - 1); if (k === 'Program') { const q = key.get(o); if (q) whole.set(q, whole.get(q) - 1); } } return d.call(this, o); };
+  }
+  const src = P.shaderSource, att = P.attachShader, link = P.linkProgram, comp = P.compileShader; P.shaderSource = function (s, t) { texts.set(s, t); return src.call(this, s, t); }; P.compileShader = function (s) { tell('compile'); return comp.call(this, s); };
+  P.attachShader = function (p, s) { parts.set(p, [...parts.get(p) || [], s]); return att.call(this, p, s); };
+  P.linkProgram = function (p) { const t = (parts.get(p) || []).map(s => texts.get(s) || '').join('\u0000'); if (!key.has(p)) { key.set(p, t); const n = (whole.get(t) || 0) + 1; whole.set(t, n); if (n > 1) { const id = calls(), q = M.twice.get(id) || { id, n: 0, size: t.length }; q.n++; M.twice.set(id, q); } } return link.call(this, p); };
+  for (const n of ['texStorage2D', 'texStorage3D', 'texImage2D', 'texImage3D', 'compressedTexImage2D', 'renderbufferStorage']) { const f = P[n]; P[n] = function (...a) { tell(n, a.filter(v => typeof v === 'number').slice(2, 6).join('x')); return f.apply(this, a); }; }
+  const data = P.bufferData; P.bufferData = function (...a) { const bytes = typeof a[1] === 'number' ? a[1] : a[4] ? a[4] * (a[1].BYTES_PER_ELEMENT || 1) : a[1]?.byteLength || 0; tell(a[2] === 0x88E4 ? 'bufferData lasting' : 'bufferData stream', '', bytes); return data.apply(this, a); };      // 0x88E4: STATIC_DRAW
+  const size = new WeakMap(), vp = P.viewport, all = P.drawArrays; P.viewport = function (x, y, w, h) { size.set(this, [w, h]); return vp.call(this, x, y, w, h); };      // what is drawn over a whole small target (the sky, whose light the engine reads back) is really drawn: without it the light of the day is no number, and whatever waits for it to come to rest works for ever
+  P.drawArrays = function (m, a, n) { const s = size.get(this); if (n <= 6 && s && s[0] * s[1] <= 1024 * 256 && Math.abs(s[0] / s[1] - 16 / 9) > .03 /* not the view itself */) return all.call(this, m, a, n); }; for (const n of ['drawElements', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements']) P[n] = function () {};
+  const ge = P.getExtension; P.getExtension = function (n) { const e = ge.call(this, n); if (n !== 'WEBGL_multi_draw' || !e) return e; const x = {}; for (const k of ['multiDrawElementsWEBGL', 'multiDrawArraysWEBGL', 'multiDrawElementsInstancedWEBGL', 'multiDrawArraysInstancedWEBGL']) x[k] = () => {}; return x; };
+}
+
+const LERNER = [-59.5, -195.95, 270], ROUND = [      // name, where, which way; keys held one after the other with their seconds; z: on the floor of a room
+  ['Broadway', [-128, -60, 90], [['w', 14]]], ['College Walk', [-58, -104.7, 0], [['w', 10]]], ['before Butler', [-3, -225, 270], [['', 10]]], ['in Butler 209', [-21, -253, 0, 41.14], [['', 10]], 'butler'], ['into Lerner and out', [LERNER[0], LERNER[1] + 9, LERNER[2]], [['w', 13], ['s', 13]], 'lerner']];
+for (const time of TIMES) {
+  const s = await start({ port: 0, site: path.resolve(SITE) }), b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-gpu-watchdog'] }), p = await b.newPage({ viewport: { width: 640, height: 360 } }); p.setDefaultTimeout(900000); const windows = [], note = [];
+  try {
+    p.on('pageerror', e => cry('an error in the page:', e.message.slice(0, 200))); const rooms = new Set(); p.on('console', m => { const r = /^inside (\w+): ready/.exec(m.text()); if (r) rooms.add(r[1]); });
+    await p.addInitScript({ path: new URL('calm-mouse.js', import.meta.url).pathname }); await p.addInitScript(hooks);
+    await p.goto(`${s.url}?at=${AT[time]}&day=24&tier=${TIER}`); await p.waitForSelector('#form:not([hidden])'); await p.fill('#name', 'Ada'); await p.selectOption('#school', 'cc'); await p.locator('label:has(input[name=who][value=man])').first().click(); await p.click('#enter'); await p.waitForFunction(() => window.morningside?.engine && morningside.stage === 'campus');
+    await p.evaluate(() => Promise.race([morningside.engine.whole, new Promise(r => setTimeout(r, 240000))])); say(`${time}: in, and all of the world is there`); const E = (n, ...a) => p.evaluate(([n, a]) => morningside.engine[n](...a), [n, a]), wait = ms => p.waitForTimeout(ms);
+    const settle = async () => { for (let k = 0, q = 0; k < 90 && q < 4; k++) { q = await E('_web_lacks') ? 0 : q + 1; await wait(1000); } };
+    const state = () => p.evaluate(() => ({ rows: [...MADE.rows.values()].map(r => ({ ...r })), live: Object.fromEntries(MADE.live), twice: [...MADE.twice.values()].map(q => ({ ...q })), picture: MADE.picture }));
+    async function round(which, places = ROUND) {
+      const before = await state();
+      for (const [name, [x, y, yaw, z], keys, house] of places) {
+        await E('_web_pose', x, y, yaw); if (house) for (let k = 0; k < 120 && !rooms.has(house); k++) await wait(1000); if (house && !rooms.has(house)) cry(`${time}, ${name}: the rooms have not come`); if (z) await E('_web_stand', x, y, yaw, z); await settle(); await wait(2000);
+        await p.evaluate(() => { for (const r of MADE.rows.values()) r.n = r.pictures = r.bytes = 0, r.last = -1; MADE.on = true; MADE.from = MADE.picture; }); for (const [k, sec] of keys) { if (k) await p.keyboard.down(k); await wait(sec * 1000); if (k) await p.keyboard.up(k); }
+        const r = await p.evaluate(() => { MADE.on = false; const e = morningside.engine, q = e._on_state() >>> 2, h = e.HEAPF32, v = [h[q + 5], h[q + 6], h[q + 7]]; return { pictures: MADE.picture - MADE.from, at: `${v.map(x => x.toFixed(0)).join(' ')} ${e.UTF8ToString(e._web_where(...v))}`, rows: [...MADE.rows.values()].filter(r => r.n).map(r => ({ ...r })) }; });
+        windows.push({ which, name, ...r }); const often = r.rows.filter(q => q.pictures > r.pictures / 10 && !/^bufferData stream/.test(q.id)), let_ = q => ALLOWED.some(([re, , most]) => re.test(q.id) && q.n <= most * r.pictures), wrong = often.filter(q => !let_(q)), stream = r.rows.filter(q => /^bufferData stream/.test(q.id)).reduce((a, q) => a + q.bytes, 0);
+        if (r.pictures < 100) cry(`${time}, ${which}, ${name}: only ${r.pictures} pictures, too few to say anything`); say(wrong.length ? '    ' : 'good', `${time}, ${which}, ${name}: ${r.pictures} pictures (ends at ${r.at}); made in them: ${r.rows.filter(q => !/^bufferData|^compile|^tex|^compressed|^renderb/.test(q.id)).reduce((a, q) => a + q.n, 0)} things; passing buffers ${(stream / r.pictures / 1024).toFixed(0)} KB a picture`);
+        for (const q of wrong) cry(`   ${q.id.split(' ')[0]} in ${q.pictures} of ${r.pictures} pictures, ${q.n} in all: ${q.id}`);
+      }
+      const after = await state(), was = new Map(before.rows.map(r => [r.id, r.net])), left = after.rows.map(r => ({ id: r.id, n: r.net - (was.get(r.id) || 0) })).filter(r => r.n).sort((a, b) => b.n - a.n); note.push({ which, live: after.live, left }); say(`     ${time}, after ${which} there are ${Object.entries(after.live).filter(q => q[1]).map(q => `${q[1]} ${q[0]}`).join(', ')}`); return { left, live: after.live, was: before.live };
+    }
+    // more things of a kind than before, and which lines of calls left them: one line alone says nothing, as what it made may take the place of what another had made
+    const behind = (what, now, then, left) => { let any = false; for (const [k, n] of Object.entries(now)) if (n - then[k] > LEFT && !ALLOWED.some(([re]) => re.test(k + ' '))) { any = true; cry(`${time}: ${what} leaves ${n - then[k]} more ${k} behind (${then[k]}, then ${n}): ${left.filter(q => q.id.startsWith(k + ' ') && q.n > 0).slice(0, 4).map(q => `${q.n} by ${q.id.slice(k.length + 1)}`).join('; ')}`); } if (!any) say('good', `${time}: ${what} leaves nothing behind`); };
+    await round('the first round'); const two = await round('the second round'); behind('the second round', two.live, two.was, two.left);
+    if (time === 'day') { const to = TIER ? TIER - 1 : 1, few = ROUND.slice(0, 1).concat(ROUND.slice(2, 3)), turn = async which => { await E('_web_tier', to); await wait(20000); await round(`at tier ${to}, ${which}`, few); await E('_web_tier', TIER); await wait(20000); return round(`back at tier ${TIER}, ${which}`, few); };
+      const net = async () => new Map((await state()).rows.map(q => [q.id, q.net])); await turn('once'); const one = (await state()).live, was = await net(); await turn('twice'); const now = await net(); behind('a second change of the tier', (await state()).live, one, [...now].map(([id, n]) => ({ id, n: n - (was.get(id) || 0) })).sort((a, b) => b.n - a.n)); }
+    const end = await state(); if (end.twice.length) for (const q of end.twice.sort((a, b) => b.n - a.n)) cry(`${time}: ${q.n} times a program was made though the same one was still there: ${q.id}`); else say('good', `${time}: no program was made twice`);
+    fs.writeFileSync(path.join(OUT, time + '.json'), JSON.stringify({ windows, note, twice: end.twice }, null, 1));
+  } catch (e) { cry(`${time}: broke off: ${e.message.split('\n')[0]}`); } finally { await b.close(); s.close(); }
+}
+say(bad ? bad + ' bad' : 'all good'); process.exit(bad ? 1 : 0);

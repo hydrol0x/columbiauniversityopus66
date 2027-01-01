@@ -1,7 +1,7 @@
 #include "things.h"
 #include <GLFW/glfw3.h>
 namespace things {
-int wheel() { static const int w = ring::add("Things", GLFW_KEY_Q, GLFW_GAMEPAD_BUTTON_DPAD_UP); return w; }
+int wheel() { static const int w = ring::add("Things", GLFW_KEY_Q, GLFW_GAMEPAD_BUTTON_RIGHT_BUMPER); return w; }
 void draw(ring::Pen& p, Sign s) {
     switch (s) {
     case HANDS: p.line({-.34f, -.10f}, {-.34f, -.58f}, .17f); p.line({-.12f, -.14f}, {-.12f, -.78f}, .17f); p.line({.10f, -.14f}, {.10f, -.76f}, .17f); p.line({.32f, -.10f}, {.32f, -.60f}, .17f); p.box({-.44f, -.18f}, {.42f, .62f}, .24f); p.line({-.36f, .30f}, {-.70f, -.04f}, .18f); break;
