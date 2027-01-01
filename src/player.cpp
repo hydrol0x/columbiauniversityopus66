@@ -146,7 +146,7 @@ void Player::tick(const Intent& in, vec3 want, float along) {
     // who has stood sets off with one foot under the hips and the other on its way past it: the nearer of the two such points of the stride, unseen, for the head does not move yet
     if (vn < .05f || !ground) stood = ground ? stood + H : 0, begun = 0; else { if (stood > 0) { const float a = std::fabs(std::remainder(now.phase - .30f, 1.f)), b = std::fabs(std::remainder(now.phase - .80f, 1.f)); now.phase = last.phase = a < b ? .30f : .80f; } stood = 0; }
     // No two strides are the same: two or three parts in a hundred, and the first step is a short one. The speed stays, so nothing of it is in the camera's way
-    const auto uneven = [&](uint32_t n, float vn) { const float w = smoothstep(.5f, 1.f, vn) * (1 - smoothstep(2.f, 2.6f, vn)); const float a = .045f * (hashf(int(n), 77) - .5f) + .025f * std::sin(float(n) * .37f); return w * a - (begun < .55f ? .22f * w : 0.f); };
+    const auto uneven = [&](uint32_t n, float vn) { const float w = in.fast || in.sprint ? 0.f : smoothstep(.5f, 1.f, vn) * (1 - smoothstep(2.f, 2.6f, vn)); const float a = .045f * (hashf(int(n), 77) - .5f) + .025f * std::sin(float(n) * .37f); return w * a - (begun < .55f ? .22f * w : 0.f); };
     // the walking cycle goes with the way covered; on steps a foot comes down on every tread, running on every second one
     if (ground) { const float len = treads > 1 ? tread * float(each(vn)) : (.36f + .26f * vn) * (1 - .3f * now.duck) * (1 + uneven(s.footfalls, vn)), covered = std::min(.5f, length(vec3{p.x - x0, p.y - y0, 0})); s.stride += (2 * len - s.stride) * std::min(1.f, covered * 6);
         if (vn > .05f) { const float ease = clampf(fix, -covered * .3f, covered * .3f); fix -= ease; begun += covered; const float q = now.phase + covered / s.stride + ease; const int f = q >= 1 ? 0 : now.phase < .5f && q >= .5f ? 1 : -1; if (f >= 0) { footfall(f, v * (1 / vn), vn); snowV -= std::min(sinks, .1f) * (vn > 2 ? 2.6f : 2.f); } now.phase = q - std::floor(q); } }
@@ -181,7 +181,7 @@ void Player::teleport(float x, float y, float yawDeg, float at) {
 #endif
     sat.on = false; s.sit = 0;
     const float z = at > -1e8f ? at : w->groundZ(x, y), yaw = yawDeg * PI / 180; now = {}; now.p = {x, y, z}; last = now; v = {0, 0, 0}; vz = left = air = tried = brisk = buffer = liftV = dipV = aim = rise = run = 0; treads = 0; from = z; stepped = now.p; fix = stood = 0; ground = true; leapt = dash = any = tilt = yaw;
-    s.feet = now.p; s.vel = {0, 0, 0}; s.heading = s.view = yaw; s.pitch = s.speed = s.slope = s.jumpIn = s.air = 0; s.ground = z; s.stand = Walker::GROUND; s.phase = s.climb = 0; eyeAt = {x, y, z + EYE * tall};
+    s.feet = now.p; s.vel = {0, 0, 0}; s.heading = s.view = yaw; s.pitch = s.speed = s.slope = s.jumpIn = s.air = 0; s.ground = z; s.stand = Walker::GROUND; s.phase = s.climb = 0; s.stride = 1.6f; begun = 0; /* nothing of the last walk */ eyeAt = {x, y, z + EYE * tall};
 }
 void Player::shift(vec3 d) { for (vec3* p : {&now.p, &last.p, &good, &mark, &edge0, &edge1, &stepped, &sat.from, &sat.p.p, &sat.p.front, &s.feet, &s.seat, &s.fell.at, &s.hold[0], &s.hold[1], &eyeAt}) *p = *p + d; for (float* z : {&from, &stay, &s.ground}) *z += d.z; }
 void Player::fly(bool on) { sat.on = false; s.sit = 0; s.flying = on; s.climb = vz = 0; v = {0, 0, 0}; now.lift = liftV = now.dip = dipV = now.amp = 0; from = now.p.z; last = now; if (!on) { ground = false; air = 1; from = -1e9f; } }
