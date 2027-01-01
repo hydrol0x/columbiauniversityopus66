@@ -42,7 +42,7 @@ expo .3
 name k_lights
 dolly 4.5 .3 -100 -104.7 1.7 0 4 55 | -88 -104.7 1.7 0 4 55
 light at:1105-1600:broken
-pass at:1105-2000:broken
+pass at:1105-1742:broken
 expo 0
 name l_night
 dolly 6 0 -21 -91 1.7 68 7 52 | -18 -88 1.7 70 8 52
