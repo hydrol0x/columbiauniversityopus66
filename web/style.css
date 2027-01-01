@@ -1,4 +1,4 @@
-/* Morningside: the page around the picture. Deep navy, Columbia's light blue, an ivory ink, square corners. */
+/* Columbia University: the page around the picture. Deep navy, Columbia's light blue, an ivory ink, square corners. */
 @font-face{font-family:Cinzel;font-weight:500;font-display:swap;src:url(fonts/cinzel-500.woff2) format("woff2")}
 @font-face{font-family:Oswald;font-weight:200 700;font-display:swap;src:url(fonts/oswald.woff2) format("woff2")}
 @font-face{font-family:Oswald;font-weight:200 700;font-display:swap;src:url(fonts/oswald-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1E00-1E9F,U+1EF2-1EFF,U+20A0-20AB,U+20AD-20C0}
@@ -38,7 +38,7 @@ html[data-season=winter]{--still:url(still-winter.webp) 50% 50%/cover;--tall:url
 #photo::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(12,24,34,.72),rgba(12,24,34,0) 24%)}
 #panel{position:relative;width:min(500px,100%);height:100%;overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:26px;padding:calc(44px + var(--top)) 48px calc(28px + var(--bottom)) calc(48px + var(--left));background:var(--deep);scrollbar-width:thin;scrollbar-color:var(--line) transparent}
 #panel>*{flex:none}
-h1{font-size:50px;margin-left:-2px}
+h1{font-size:36px;margin-left:-1px;white-space:nowrap}
 #lead{margin-top:12px;color:var(--dim);text-wrap:pretty}#crowd{color:var(--blue);font-weight:400;white-space:nowrap}#crowd:not(:empty){display:block}
 #form{display:flex;flex-direction:column;gap:20px}
 label,legend{display:block;padding:0;font-weight:400;font-size:16px;color:var(--blue);margin-bottom:7px}
@@ -233,13 +233,13 @@ body.thumbs #note{left:calc(14px + var(--left));transform:none;max-width:min(560
 @media (min-width:1000px) and (min-height:521px){#panel.made{width:min(720px,62%)}#panel.made #mast{display:none}#panel.made #form{display:grid;grid-template-columns:1fr 1fr;gap:16px 20px}#panel.made #form>*{grid-column:1/-1}#panel.made #form>.field{grid-column:auto}#panel.made #tiles{grid-template-columns:repeat(4,84px)}#panel.made .tile .cap{font-size:14px}#panel.made .enter{position:sticky;bottom:calc(-28px - var(--bottom));z-index:2;margin:0 -48px;padding:14px 48px 16px;background:linear-gradient(180deg,rgba(12,24,34,0),var(--deep) 18px)}#panel.made #tune{grid-template-columns:minmax(0,1fr) 56px minmax(0,1fr) 56px 104px}#panel.made #tune label[for=skinpick]{grid-column:span 4}#panel.made .side{display:grid;grid-template-columns:auto 1fr;gap:12px 16px;align-items:center}#panel.made .side>*{grid-column:1/-1}#panel.made .side>.row{grid-column:auto}#panel.made #bodies{grid-column:auto}}
 @media (min-width:1000px) and (min-height:521px) and (max-height:1000px){#panel.made{padding-top:calc(20px + var(--top))}#panel.made #form{gap:10px 20px}#panel.made .field .err:empty{display:none}#panel.made #tiles{grid-template-columns:repeat(4,56px)}#panel.made .tile .cap{font-size:12px;margin-top:4px}#panel.made #studio{gap:10px;margin-top:10px}#panel.made #couple{grid-template-columns:repeat(2,minmax(0,min(100%,33vh)))}#panel.made #couple figcaption{margin-top:3px}#panel.made #shown,#panel.made #bustbox{aspect-ratio:1/1}#panel.made .side{gap:8px 16px}#panel.made .enter{padding:12px 48px 10px}#panel.made button.go{min-height:46px}}
 @media (min-width:1000px) and (min-height:521px) and (max-height:1040px){#panel.made .enter{position:static;margin:0;padding:0;background:none}#panel.made #have{margin-top:0}}      /* nothing may lie over what one agrees to */
-@media (min-width:761px) and (min-height:860px){#panel{gap:32px;padding-top:calc(56px + var(--top))}h1{font-size:54px}#form{gap:24px}#panel.photo{gap:26px;padding-top:44px}#panel.photo #form{gap:18px}}
+@media (min-width:761px) and (min-height:860px){#panel{gap:32px;padding-top:calc(56px + var(--top))}h1{font-size:36px}#form{gap:24px}#panel.photo{gap:26px;padding-top:44px}#panel.photo #form{gap:18px}}
 @media (max-width:760px){
   #panel{--pad:22px;width:100%;padding:calc(13vh + var(--top)) calc(var(--pad) + var(--right)) calc(16px + var(--bottom)) calc(var(--pad) + var(--left));gap:18px}
   #photo{left:0;bottom:auto;height:31vh;background:var(--tall)}#photo::after{background:linear-gradient(180deg,rgba(12,24,34,0) 18%,rgba(12,24,34,.66) 60%,var(--deep) 98%)}#panel{background:none}#panel.photo{background:linear-gradient(180deg,rgba(12,24,34,.55),rgba(12,24,34,.9) 20vh)}
   body.over #panel{background:linear-gradient(180deg,rgba(12,24,34,.7),var(--deep) 16vh)}body.loading #photo{height:auto;bottom:0}
   #mast{margin-top:auto}#fetching{margin-top:0}
-  h1{font-size:40px}#lead{margin-top:8px}#form{gap:14px}#crowd:not(:empty){display:inline}
+  h1{font-size:min(31px,7.9vw)}#lead{margin-top:8px}#form{gap:14px}#crowd:not(:empty){display:inline}
   .enter{position:sticky;bottom:calc(-16px - var(--bottom));z-index:2;margin:0 calc(-1*var(--pad));padding:8px var(--pad) 12px;background:linear-gradient(180deg,rgba(12,24,34,0),var(--deep) 14px)}#have{margin-top:-16px}
   #credit{position:static;display:none}body.loading #credit{display:none}
   #loading{padding:0 calc(22px + var(--right)) calc(40px + var(--bottom)) calc(22px + var(--left))}#loading h2{font-size:30px}#keys{gap:4px 22px;font-size:16px}
@@ -251,7 +251,7 @@ body.thumbs #note{left:calc(14px + var(--left));transform:none;max-width:min(560
   body.later #photo{height:54vh}
 }
 @media (max-width:760px) and (max-height:640px){#panel{background:linear-gradient(180deg,rgba(12,24,34,.45),rgba(12,24,34,.92) 26vh)}#lead{display:none}#panel{padding-top:calc(5vh + var(--top));gap:12px}#form{gap:10px}input[type=text],select{height:46px}label,legend{margin-bottom:4px}button.go{min-height:50px}}
-@media (max-width:360px){#panel{--pad:16px}h1{font-size:34px}.tile .cap{font-size:14px}#tiles{gap:7px}#tune{grid-template-columns:minmax(0,1fr) 52px}#tune label:last-child{grid-column:1/-1}}
+@media (max-width:360px){#panel{--pad:16px}h1{font-size:min(28px,7.9vw)}.tile .cap{font-size:14px}#tiles{gap:7px}#tune{grid-template-columns:minmax(0,1fr) 52px}#tune label:last-child{grid-column:1/-1}}
 /* a phone lying on its side: the form in two columns */
 @media (max-height:520px){body.thumbs #chat{bottom:calc(178px + var(--bottom));width:min(320px,42vw)}}
 @media (max-height:520px) and (min-width:560px){

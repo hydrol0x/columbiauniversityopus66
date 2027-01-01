@@ -2,7 +2,7 @@
 import sys,glob,os,subprocess,re
 from PIL import Image,ImageDraw,ImageFont,ImageFilter
 D,fps,W,H,out=sys.argv[1],float(sys.argv[2]),int(sys.argv[3]),int(sys.argv[4]),sys.argv[5]; T=os.path.dirname(os.path.abspath(__file__))
-DUR=dict(a=4.5,b=4.5,c=3,d=4.5,e=4.5,f=4.5,g=4.5,h=4.5,i=4.5,j=4.5,k=4.5,l=6,m=6); END=5.0
+PRE=3.0; DUR=dict(a=4.5,b=9,c=12,d=7.5,e=4.5,f=4.5,g=4.5,h=4.5,i=4.5,j=15,k=6,l=7.5); END=6.0      # all cuts on a half bar of the music (1.5 s)
 if os.environ.get('SKIP'): DUR={k:v for k,v in DUR.items() if glob.glob(f'{D}/{k}_*_*.jpg')}      # only the shots that are there, the title over the last of them
 TI=list(DUR)[-1]
 def face(w,px):      # Inter where it is installed, else a plain font of the system
@@ -17,14 +17,17 @@ def card(lines):
     im=Image.new('RGBA',(W,H),(0,0,0,0)); d=ImageDraw.Draw(im)
     for y,t,f,s,tr,a in lines: spaced(d,y*H,t,face(f,round(s*H)),tr*H,(255,255,255,a))
     sh=Image.new('RGBA',(W,H),(0,0,0,0)); sh.putalpha(im.split()[3].filter(ImageFilter.GaussianBlur(H*.012)).point(lambda v:min(255,int(v*.9)))); return Image.alpha_composite(sh,im)
-title=card([(.47,'MORNINGSIDE','Light',.085,.022,255),(.575,'Columbia University, rebuilt to walk through','Regular',.030,.003,235)])
-end=card([(.45,'MORNINGSIDE','Light',.060,.016,255),(.56,'Every picture was drawn by the game itself','Regular',.027,.002,220),(.90,'Unofficial recreation, not affiliated with Columbia University','Regular',.018,.001,150)])
+pre=card([(.5,'ALL FOOTAGE CAPTURED IN GAME','Light',.036,.012,255)])
+title=card([(.47,'COLUMBIA UNIVERSITY','Light',.080,.020,255)])
+end=card([(.46,'COLUMBIA UNIVERSITY','Light',.060,.016,255),(.56,'Walk it yourself','Regular',.027,.002,220),(.90,'Unofficial recreation, not affiliated with Columbia University','Regular',.018,.001,150)])
 def soft(x): x=min(1,max(0,x)); return x*x*(3-2*x)
 def over(im,c,a):
     if a<=0: return im
     c=c.copy(); c.putalpha(c.split()[3].point(lambda v:int(v*a))); return Image.alpha_composite(im.convert('RGBA'),c).convert('RGB')
 cmd=['ffmpeg','-y','-loglevel','error','-f','rawvideo','-pix_fmt','rgb24','-s',f'{W}x{H}','-r',str(fps),'-i','-','-i',os.environ.get('MUSIC',T+'/music.wav'),'-map','0:v','-map','1:a','-c:v','libx264','-preset','medium','-crf',os.environ.get('CRF','17'),'-pix_fmt','yuv420p','-color_primaries','bt709','-color_trc','bt709','-colorspace','bt709','-vf','scale=out_color_matrix=bt709','-c:a','aac','-b:a','192k','-shortest','-movflags','+faststart',out]
 p=subprocess.Popen(cmd,stdin=subprocess.PIPE); n=0; total=sum(DUR.values()); miss=[]; last=None; bar=round((H-W/2.39)/2)
+for i in range(round(PRE*fps)):
+    t=i/fps; p.stdin.write(over(Image.new('RGB',(W,H)),pre,soft((t-.2)/.6)*(1-soft((t-PRE+.6)/.5))).tobytes())
 for k,dur in DUR.items():
     fs=sorted(glob.glob(f'{D}/{k}_*_*.jpg')); m=round(dur*fps)
     if not fs: miss.append(k)
@@ -32,9 +35,9 @@ for k,dur in DUR.items():
         t=n/fps; im=Image.open(fs[min(len(fs)-1,int(i*len(fs)/m))]).convert('RGB').resize((W,H),Image.LANCZOS) if fs else Image.new('RGB',(W,H),(20,20,24))
         if bar>0: im.paste((0,0,0),(0,0,W,bar)); im.paste((0,0,0),(0,H-bar,W,H))
         if k==TI: im=over(im,title,soft((i/fps-1.2)/1.0))
-        g=soft(t/1.2)*(1-soft((t-(total-.8))/.8))
+        g=soft(t/.9)*(1-soft((t-(total-.8))/.8))
         if g<1: im=Image.eval(im,lambda v:int(v*g))
         p.stdin.write(im.tobytes()); n+=1
 for i in range(round(END*fps)):
     t=i/fps; p.stdin.write(over(Image.new('RGB',(W,H)),end,soft((t-.3)/.8)*(1-soft((t-END+.9)/.8))).tobytes())
-p.stdin.close(); print('rc',p.wait(),'missing',miss,round(total+END,1),'s')
+p.stdin.close(); print('rc',p.wait(),'missing',miss,round(PRE+total+END,1),'s')

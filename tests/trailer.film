@@ -1,52 +1,85 @@
-# The trailer: FILMDT=.0416667 ./build/morningside --film tests/trailer.film DIR --size 1920 1080 (tools/trailer.sh does it all)
+# The trailer: FILMDT=.0416667 ./build/morningside --film tests/trailer.film DIR --size 1920 1080 (tools/trailer.sh does it all). Every shot has a place of its own; cuts lie on half bars of the music (1.5 s)
 people filmed
 crowd 1
 apart 2.5
+afoot 0
+# first light on Alma Mater
 light at:1105-0815:clear
-name a_low
-dolly 4.5 1 -7 -84 .6 80 9 50 | -2 -74 1.6 88 12 46
-light at:1105-1530:clear
 expo .4
-name b_alma
+name a_alma
 dolly 4.5 .3 7.5 -61 1.5 128 12 42 | 4 -61.5 1.5 114 15 42
-light at:1107-1615:wet
-expo .2
-name c_brick
-dolly 3 .3 -40 -104 .35 0 -2 40 | -36 -104 .35 0 -2 40
-light at:1108-1430:clear
-name d_walk
-dolly 4.5 .3 -64 -104.7 1.6 0 3 50 | -54 -104.7 1.6 0 3 50
-light at:0416-1054:clear
+# up from the South Lawn, over Low's dome, past Uris and down onto the north plaza
+light at:1105-1500:clear
 expo 0
-name e_cherry
-dolly 4.5 .3 63.3 -113.7 1.55 34 -1 46 | 65.2 -113.2 1.45 36 0 46
+name b_rise
+dolly 9 .6 0 -165 44 90 2 62 0 | 0 -108 52 90 -2 62 0 | 0 -50 92 90 -12 62 0 | -4 5 112 91 -20 64 0 | -22 62 104 97 -20 64 -7 | -42 108 74 100 -12 66 -5 | -46 132 50.2 92 0 66 0
+# on foot from there to Pupin and in by its door
+name c_plaza
+afoot 1
+dolly 12 .3 -46 128 1.66 96 1 60 | -47 140 1.66 84 4 60 | -52 150 1.66 108 2 60 | -62.6 160 1.66 94 2 60 | -63.1 168 1.66 90 0 62 | -63.1 176 1.66 90 2 64
+afoot 0
+# round Mudd, Pupin and the Northwest Corner, seen from 120th Street
+light at:1002-0900:fair
+name d_north
+dolly 7.5 .3 150 120 92 165 -20 60 6 | 110 235 105 215 -22 60 8 | 0 290 112 262 -22 60 8 | -130 265 105 312 -20 60 8 | -185 190 95 365 -16 60 5
+light at:0925-1000:clear
+name e_chapel
+dolly 4.5 .5 79.6 -.3 48.2 0 8 70 | 82.5 -.2 48.4 0 30 74 | 85 -.1 48.6 0 54 78
 light at:1105-1300:clear
 name f_butler
 dolly 4.5 .3 -26.4 -218.9 49.5 0 12.5 54 | -17 -218.9 49.5 0 10 54
-light at:0925-1000:clear
-name g_chapel
-dolly 4.5 .5 79.6 -.3 48.2 0 8 70 | 82.5 -.2 48.4 0 30 74 | 85 -.1 48.6 0 54 78
 light at:1105-1700:clear
-name h_station
+name g_station
 dolly 4.5 .3 -133.3 -105.6 35.25 -90 0 50 | -133.3 -111.5 35.25 -90 0 50
 light at:1120-1700:rain
 expo .5
-name i_broadway
+name h_broadway
 dolly 4.5 .3 -124.6 -117 1.6 97 2 50 | -124.9 -110 1.6 97 2 50
 light at:0120-1400:snow
 expo .5
-name j_snow
-dolly 4.5 .3 0 -82 1.2 90 4 46 | 0 -75 1.3 90 7 46
+name i_snow
+dolly 4.5 .3 -98 28 1.5 70 2 50 | -96 34 1.5 74 3 50
+# one walk down College Walk through a whole year
+apart 1.6
+afoot 1
+name j_year
+light at:0416-0930:clear
+expo .1
+dolly 1.5 0 -99 -104.7 1.66 1 3 58 | -96.7 -104.7 1.66 1 3 58
+light at:0621-1215:fair
+expo 0
+dolly 1.5 0 -96.7 -104.7 1.66 1 3 58 | -94.4 -104.7 1.66 1 3 58
+light at:0712-1600:storm
+expo .8
+dolly 1.5 0 -94.4 -104.7 1.66 1 3 58 | -92.1 -104.7 1.66 1 3 58
+light at:0910-1815:clear
+expo .3
+dolly 1.5 0 -92.1 -104.7 1.66 1 3 58 | -89.8 -104.7 1.66 1 3 58
+light at:1028-1430:fair
+expo 0
+dolly 1.5 0 -89.8 -104.7 1.66 1 3 58 | -87.5 -104.7 1.66 1 3 58
+light at:1112-0800:fog
+expo .3
+dolly 1.5 0 -87.5 -104.7 1.66 1 3 58 | -85.2 -104.7 1.66 1 3 58
+light at:0120-1400:snow
+expo .5
+dolly 1.5 0 -85.2 -104.7 1.66 1 3 58 | -82.9 -104.7 1.66 1 3 58
 light at:1212-1656:clear
 expo .3
-name k_lights
-dolly 4.5 .3 -100 -104.7 1.7 0 4 55 | -88 -104.7 1.7 0 4 55
-light at:1105-1600:broken
-pass at:1105-1742:broken
-expo 0
-name l_night
-dolly 6 0 -21 -91 1.7 68 7 52 | -18 -88 1.7 70 8 52
-crowd 0
+dolly 1.5 0 -82.9 -104.7 1.66 1 3 58 | -80.6 -104.7 1.66 1 3 58
+light at:0118-1930:snow
+expo .6
+dolly 3 0 -80.6 -104.7 1.66 1 3 58 | -76 -104.7 1.66 1 3 58
+afoot 0
+apart 2.5
+# the river, Riverside Church and the evening
+light at:1030-1745:clear
+expo .2
+name k_river
+dolly 6 .4 -560 330 130 10 -12 56 | -480 180 95 60 -6 56
+# the whole campus while the day goes out, with the title
 light at:1105-1600:clear
-name m_air
-dolly 6 .4 40 -400 150 96 -14 56 | 25 -300 120 95 -14 54
+pass at:1105-1735:clear
+expo 0
+name l_campus
+dolly 7.5 .3 170 -200 150 135 -22 54 | 215 -250 195 135 -23 54

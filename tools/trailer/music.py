@@ -1,6 +1,6 @@
-# an own score for the trailer: piano, strings-like pad, low pulse; 80 to the minute, 20 bars of 3 s. python3 -I music.py OUT.wav
+# an own score for the trailer: piano, strings-like pad, low pulse; 80 to the minute, 31 bars of 3 s. python3 -I music.py OUT.wav
 import numpy as np, sys, wave
-R=48000; BAR=3.0; N=int(R*64); L=np.zeros(N); Rr=np.zeros(N); rng=np.random.default_rng(4)
+R=48000; BAR=3.0; N=int(R*96); L=np.zeros(N); Rr=np.zeros(N); rng=np.random.default_rng(4)
 hz=lambda m:440*2**((m-69)/12)
 def put(s,t,pan,g):
     i=max(0,int(t*R)); n=min(len(s),N-i)
@@ -23,27 +23,28 @@ def pad(m,d,bright):
     e=np.minimum(1,t/1.6)*np.minimum(1,(d-t)/1.8); return s*np.clip(e,0,1)**1.3
 # D major: D  Bm7  G  A / D/F#  G  Em7  Asus ; (bass, chord)
 P=[(38,[62,66,69,73]),(35,[62,66,69,71]),(43,[62,67,71,74]),(45,[61,64,69,76]),(42,[62,66,69,74]),(43,[62,67,71,78]),(40,[59,64,67,74]),(45,[62,64,69,76])]
-B=[P[0],P[1],P[2],P[3],P[4],P[5],P[6],P[7],P[0],P[1],P[2],P[3],P[1],P[2],P[4],P[5],P[6],P[7],P[0],P[0]]
-E=[.30,.34,.38,.42,.5,.55,.6,.64,.72,.76,.8,.84,.7,.78,.88,.95,1.,1.,1.05,.6]
-TOP=[69,71,74,73,74,78,76,76,81,78,79,76,78,79,81,83,79,81,86,86]
+#  card, first light, the flight, the walk, round the north, the rooms (quiet), street and snow, the walk through the year, the river, the title, the end
+B=[P[k] for k in (0,0,2,3, 0,1,2,3, 4,5,6,7, 1,2,4,7, 1,2,0,7, 0,1,2,3, 4,5,6,7, 2,0,0)]
+E=[.18,.30,.42,.58,.66,.50,.54,.58,.62,.72,.80,.84,.50,.44,.46,.52,.60,.66,.74,.86,.98,1.,1.02,1.05,1.05,.92,.95,1.02,1.08,.60,.35]
+TOP=[69,69,74,73,78,78,76,76,81,83,79,76,71,74,78,76,78,79,81,81,86,83,83,81,86,90,83,81,83,86,86]
 for b,((bass,ch),e) in enumerate(zip(B,E)):
     t0=b*BAR
     put(piano(bass,.5+.4*e,6),t0,-.15,.55*e+.12); 
-    if b>=8: put(piano(bass+12,.5*e,5),t0,-.1,.3*e)
-    if b<19:
+    if 3<=b<12 or b>=16: put(piano(bass+12,.5*e,5),t0,-.1,.3*e)
+    if b<29:
         seq=[0,1,2,3,2,1,2,3] if b>=4 else [0,2,1,3]
         for k,i in enumerate(seq):
-            if b>=18 and k>3: break
-            put(piano(ch[i]+(12 if b>=12 and k%4==3 else 0),.35+.4*e*(1 if k%4==0 else .8)+rng.uniform(-.04,.04)),t0+k*BAR/len(seq)+rng.uniform(-.006,.006),.35*(i-1.5)/1.5,.30*(.5+.5*e))
+            if b>=28 and k>3: break
+            put(piano(ch[i]+(12 if (8<=b<12 or b>=18) and k%4==3 else 0),.35+.4*e*(1 if k%4==0 else .8)+rng.uniform(-.04,.04)),t0+k*BAR/len(seq)+rng.uniform(-.006,.006),.35*(i-1.5)/1.5,.30*(.5+.5*e))
     put(piano(TOP[b],.45+.45*e,5),t0+.004,.2,.42*(.4+.6*e))
     if b>=3:
         g=.030*(e**1.6); d=BAR+1.6
         for m in ch: put(pad(m,d,.15+.35*e),t0-.5,.5*np.sin(m),g)
         put(pad(bass+12,d,.1),t0-.5,0,g*1.5); 
-        if b>=8: put(pad(bass,d,.0),t0-.5,0,g*1.8)
-        if b>=12: 
+        if b>=4: put(pad(bass,d,.0),t0-.5,0,g*1.8)
+        if b>=18 or 3<=b<5: 
             for m in ch[1:]: put(pad(m+12,d,.3),t0-.5,-.5*np.sin(m),g*.55)
-    if 8<=b<18:
+    if 3<=b<12 or 17<=b<29:
         t=np.arange(int(.9*R))/R; th=np.sin(2*np.pi*(44*t+14*(1-np.exp(-t/.03))*.1))*np.exp(-t/.28)
         for q in (0,2): put(th,t0+q*BAR/4,0,.30*e**2)
 # a hall: two different tails of falling noise

@@ -1,4 +1,4 @@
-<h1 align="center">Morningside</h1>
+<h1 align="center">Columbia University</h1>
 
 <p align="center">Walk around Columbia University and the Manhattan blocks around it, in any season, at any hour, in any weather.<br>Built in C++ on an engine written from scratch.</p>
 

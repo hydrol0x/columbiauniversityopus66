@@ -21,7 +21,7 @@ static void uncaught() {      // also of a helper thread
 }
 static void died(int sig, siginfo_t* si, void*) {      // only calls that are allowed in a signal handler, but for backtrace(), which crashReports() has loaded beforehand
     static volatile sig_atomic_t once = 0; if (once) { signal(sig, SIG_DFL); raise(sig); return; } once = 1; void* at[64]; const int n = backtrace(at, 64); char a[24] = "0x"; { unsigned long v = (unsigned long)(si ? si->si_addr : nullptr); int k = 2; for (int s = int(sizeof v) * 8 - 4; s >= 0; s -= 4) a[k++] = "0123456789abcdef"[v >> s & 15]; a[k] = 0; }
-    const int f = open("crash.txt", O_WRONLY | O_CREAT | O_TRUNC, 0644); for (int fd : {2, f}) { if (fd < 0) continue; put(fd, "\nMorningside has crashed: "); put(fd, sig == SIGSEGV ? "SIGSEGV" : sig == SIGBUS ? "SIGBUS" : sig == SIGILL ? "SIGILL" : sig == SIGFPE ? "SIGFPE" : "SIGABRT"); put(fd, " at "); put(fd, a); put(fd, ", built " __DATE__ " " __TIME__ "\n"); put(fd, why); backtrace_symbols_fd(at, n, fd); }
+    const int f = open("crash.txt", O_WRONLY | O_CREAT | O_TRUNC, 0644); for (int fd : {2, f}) { if (fd < 0) continue; put(fd, "\nColumbia University has crashed: "); put(fd, sig == SIGSEGV ? "SIGSEGV" : sig == SIGBUS ? "SIGBUS" : sig == SIGILL ? "SIGILL" : sig == SIGFPE ? "SIGFPE" : "SIGABRT"); put(fd, " at "); put(fd, a); put(fd, ", built " __DATE__ " " __TIME__ "\n"); put(fd, why); backtrace_symbols_fd(at, n, fd); }
     if (f >= 0) { close(f); put(2, "This is also in crash.txt in this folder: please send it.\n"); } signal(sig, SIG_DFL); raise(sig);
 }
 void crashReports() {

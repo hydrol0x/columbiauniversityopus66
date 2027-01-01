@@ -1,8 +1,14 @@
-# pick.py NAMES: the named shots of tests/trailer.film, whole, to the screen
+# pick.py NAMES [LIST]: the named shots of tests/trailer.film, each with all that was set before it, to the screen
 import sys
-want=sys.argv[1].split(','); head=[]; blocks=[]
-for l in open('tests/trailer.film').read().split('\n'):
-    if l.startswith('light'): blocks.append([l])
-    elif blocks: blocks[-1].append(l)
-    else: head.append(l)
-print('\n'.join(head+[l for b in blocks if any(l[:5]=='name ' and l[5:] in want for l in b) for l in b]))
+want=sys.argv[1].split(','); state={}; on=None; out=[]
+for l in open(sys.argv[2] if len(sys.argv)>2 else 'tests/trailer.film').read().split('\n'):
+    c=l.split(' ')[0]
+    if c=='name':
+        on=l[5:] in want
+        if on: out+=list(state.values())+[l]
+    elif c=='dolly':
+        if on: out.append(l)
+        state.pop('pass',None)
+    elif c and c[0]!='#':
+        state.pop(c,None); state[c]=l; on and out.append(l)
+print('\n'.join(out))

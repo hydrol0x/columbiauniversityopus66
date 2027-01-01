@@ -95,7 +95,7 @@ static void draw(int w, int h, float alpha, float letters, const std::string& wo
     const float W = float(w), H = float(h), a = W / H, cu = a < gAspect ? a / gAspect / 2 : .5f, cv = a > gAspect ? gAspect / a / 2 : .5f, white[4] = {1, 1, 1, alpha}; rect(0, 0, W, H, .5f - cu, .5f - cv, .5f + cu, .5f + cv, white); send(v, gPic, 0); v.clear();
     if (letters > 0 && gPen) {
         const float k = std::max(.7f, H / 900), x = 64 * k, y = H - 150 * k, X = std::min(W - 2 * x, 420 * k), t[4] = {1, 1, 1, .95f * letters}, s[4] = {1, 1, 1, .72f * letters}, line[4] = {1, 1, 1, .22f * letters}, full[4] = {1, 1, 1, .85f * letters};
-        gPen(v, x, y, 44 * k, "Morningside", t, false); gPen(v, x, y + 58 * k, 17 * k, words, s, false); rect(x, y + 92 * k, x + X, y + 94 * k, -1, -1, -1, -1, line); rect(x, y + 92 * k, x + X * part, y + 94 * k, -1, -1, -1, -1, full); send(v, gFont, 1);
+        gPen(v, x, y, 44 * k, "Columbia University", t, false); gPen(v, x, y + 58 * k, 17 * k, words, s, false); rect(x, y + 92 * k, x + X, y + 94 * k, -1, -1, -1, -1, line); rect(x, y + 92 * k, x + X * part, y + 94 * k, -1, -1, -1, -1, full); send(v, gFont, 1);
     }
     glBindTexture(GL_TEXTURE_2D, GLuint(tex)); glActiveTexture(GLenum(unit)); for (int k = 0; k < 5; k++) if (on[k]) glEnable(caps[k]); else glDisable(caps[k]); glColorMask(mask[0], mask[1], mask[2], mask[3]); glBlendFuncSeparate(GLenum(bs), GLenum(bd), GLenum(bsa), GLenum(bda)); glViewport(vp[0], vp[1], vp[2], vp[3]); glBindBuffer(GL_ARRAY_BUFFER, GLuint(buf)); glBindVertexArray(GLuint(vao)); glUseProgram(GLuint(prog));
 }
