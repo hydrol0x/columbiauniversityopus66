@@ -6,7 +6,10 @@ namespace treads {
 struct Feet {      // what is remembered of one person between two pictures
     struct Foot { vec3 at /* where the middle of the shoe stands, or stood last */; float z = 0 /* the floor under it */; bool down = false; vec3 last /* where it will come down */; float lastZ = 0, part = 1, looked = 0; } f[2];
     vec3 was; float phase = 0, stride = 0, drop = 0 /* of the hips, metres */, sinks = 0 /* how fast they do */, much = 0 /* 0: as on level ground */; bool any = false;
+    vec3 came, goal /* the middle of the tread for the foot that comes down next */; float given = 0, lag = 0 /* of the legs' own clock on steps against the one they were given */, pitch = 0 /* less than 0: goes down */; int aim = -1 /* whose foot the goal is */; bool kept = false;
 };
+// One tread a step: the legs have a clock of their own on a flight, which has each foot over the middle of the next tread when it comes down. Ask it before the pose is made, and give walk() the same. Away from steps it falls back into the one of the level within a few steps
+float clock(Feet& s, const Bvh* world, vec3 p, float yaw, float phase, float duty, bool stairs, bool fresh);
 // p, yaw: where they are, on the smooth height of the map. duty: the share of a stride for which a foot is down, 1 who stands. stairs: there are steps about here
 void walk(Feet& s, Bones& b, const Bvh* world, vec3 p, float yaw, const PersonDraw& who, float phase, float duty, bool stairs, float dt, bool fresh);
 // Who stands: shoes stay where they are, wherever hips and heading go; when a foot has come to stand too far from where the pose has it, it is lifted and set there, one after the other. So nobody turns like a figure on a disc, and nobody slides from one pose into the next
