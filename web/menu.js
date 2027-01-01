@@ -2,7 +2,7 @@
 import { list as schools } from './schools.js';
 import { store } from './net.js';
 import { dealt, loaded, outfit, portrait, readyOf as known } from './looks.js';
-import { file, HEADS } from './config.js';
+import { file, HEADS, PHOTOS } from './config.js';
 
 const $ = i => document.getElementById(i), PHONE = matchMedia('(pointer:coarse)').matches;
 let avatar = null, room = null; export const faces = () => avatar ||= import('./avatar.js').catch(e => { avatar = null; throw e; });      // for the older kind of face ("FACE" 1): whoever has one, or meets one
@@ -34,9 +34,10 @@ export async function createMenu(net, { onEnter, onSave, onCancel }) {
   let soon = 0; function tuned() { const me = own; if (!me.look) return; me.look = { ...me.look, hair: +$('hairpick').value, hairC: $('hairhue').value.slice(1), glasses: +$('glasspick').value, glassC: $('glasshue').value.slice(1), wide: +$('buildpick').value }; const k = +$('skinpick').value / 100; $('skinpick').setAttribute('aria-valuetext', k ? k > 0 ? 'lighter' : 'darker' : 'as in the photo'); $('glasshue').disabled = !me.look.glasses; clearTimeout(soon); soon = setTimeout(async () => { let face = me.face || me.kept || null; try { if (face && k !== (me.tone || 0)) { me.plain ||= { face, skin: me.look.skin }; const n = await (await faces()).toned?.(me.plain.face, me.plain.skin, k); if (own !== me) return; if (n) { me.tone = k; face = me.face = n.face; me.look = { ...me.look, skin: n.skin }; } } if (live?.set) await live.set(me.look, face); else await bust($('bust'), me.look, face); const s = (await faces()).still; if (s && own === me) thumb(await s(me.look, face)); } catch (e) { console.warn(e); } }, 60); }
   for (const i of ['hairpick', 'hairhue', 'glasspick', 'glasshue', 'buildpick', 'skinpick']) $(i).addEventListener('input', tuned);
   function thumb(from) { const c = $('ownthumb'), g = c.getContext('2d'), k = Math.max(c.width / from.width, c.height / from.height); g.clearRect(0, 0, c.width, c.height); g.drawImage(from, (c.width - from.width * k) / 2, (c.height - from.height * k) / 2, from.width * k, from.height * k); c.hidden = false; $('ownicon').style.display = 'none'; }
+  const ownTile = () => { if (!PHOTOS) $('tiles').querySelector('.own').hidden = !(own.whole || own.look); };      // only for who has such a head already
   function studio() {
-    const on = who() === 'own', large = on && !own.old && !!(own.file || own.whole), there = !!(own.look || own.busy), toggle = (e, c, is) => $(e).classList.toggle(c, is); $('studio').hidden = !on; toggle('panel', 'photo', on); toggle('panel', 'large', large); toggle('studio', 'large', large); toggle('studio', 'empty', !there); toggle('panel', 'made', on && !large && there); toggle('couple', 'one', !own.photo); tuner(); $('ask').hidden = there;
-    $('room').hidden = !large; $('bodies').hidden = $('bodyask').hidden = large || !own.file; $('consentrow').hidden = !own.file; $('pick').textContent = there ? 'Another photo' : 'Choose a photo'; $('shoot').hidden = !PHONE || there;
+    const on = who() === 'own', large = on && !own.old && !!(own.file || own.whole), there = !!(own.look || own.busy), toggle = (e, c, is) => $(e).classList.toggle(c, is); $('studio').hidden = !on; toggle('panel', 'photo', on); toggle('panel', 'large', large); toggle('studio', 'large', large); toggle('studio', 'empty', !there); toggle('panel', 'made', on && !large && there); toggle('couple', 'one', !own.photo); tuner(); $('ask').hidden = there || !PHOTOS; ownTile();
+    $('room').hidden = !large; $('bodies').hidden = $('bodyask').hidden = large || !own.file; $('consentrow').hidden = !own.file; $('pick').textContent = there ? 'Another photo' : 'Choose a photo'; $('pick').hidden = !PHOTOS; $('shoot').hidden = !PHOTOS || !PHONE || there;
     if (on) for (const r of $('bodies').querySelectorAll('input')) r.checked = r.value === own.base;
   }
   // What a whole head needs (web/ownhead). Where that is missing, or its files do not come, the older way (avatar.js) still makes a face: fetched only then
@@ -58,9 +59,9 @@ export async function createMenu(net, { onEnter, onSave, onCancel }) {
   const take = e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; form.elements.who.value = 'own'; $('consent').checked = false; make(f, own.base || null); };
   $('file').addEventListener('change', take); $('camera').addEventListener('change', take); $('pick').onclick = () => $('file').click(); $('shoot').onclick = () => $('camera').click();
   $('tiles').addEventListener('change', () => { if (who() !== 'own') own.last = who(); err('whoerr', ''); studio(); if (who() === 'own' && $('ask').checkVisibility?.()) $('pick').scrollIntoView({ block: 'nearest' }); });
-  $('tiles').addEventListener('click', e => { if (e.target.value === 'own' && e.detail && !own.look && !own.busy) $('file').click(); });      // by hand only: the arrow keys pass over this choice too
-  $('bodies').addEventListener('change', e => { if (own.file) makeOld(own.file, e.target.value); });
-  addEventListener('dragover', e => { if (!$('door').hidden) e.preventDefault(); }); addEventListener('drop', e => { if ($('door').hidden) return; e.preventDefault(); const f = [...e.dataTransfer.files].find(f => f.type.startsWith('image/')); if (f && !form.hidden) take({ target: { files: [f] } }); });
+  $('tiles').addEventListener('click', e => { if (PHOTOS && e.target.value === 'own' && e.detail && !own.look && !own.busy) $('file').click(); });      // by hand only: the arrow keys pass over this choice too
+  ownTile(); $('bodies').addEventListener('change', e => { if (own.file) makeOld(own.file, e.target.value); });
+  addEventListener('dragover', e => { if (!$('door').hidden) e.preventDefault(); }); addEventListener('drop', e => { if ($('door').hidden) return; e.preventDefault(); if (!PHOTOS) return; const f = [...e.dataTransfer.files].find(f => f.type.startsWith('image/')); if (f && !form.hidden) take({ target: { files: [f] } }); });
 
   // ---- the form
   const clean = s => s.normalize('NFC').replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, '').replace(/\s+/g, ' ').trim();

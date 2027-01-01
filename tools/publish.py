@@ -2,7 +2,7 @@
 import argparse, hashlib, json, os, re, shutil, sys, zlib
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); BUILT = os.path.join(R, 'build-web', 'site'); WEB = os.path.join(R, 'web')
 MOST, FILES, STORE, PACK = 25 << 20, 20000, 1e9, 4 << 20  # Cloudflare: bytes of an asset, how many of them (free plan), bytes of a key-value store (free plan); bytes of what we put together for the store
-p = argparse.ArgumentParser(); p.add_argument('--server', default='https://campus.morningside.workers.dev/'); p.add_argument('--data', default=''); p.add_argument('--page', default='https://anish.bio/columbia/'); p.add_argument('--out', default=os.path.join(R, 'build-web', 'publish')); p.add_argument('--tiers', default='012'); p.add_argument('--keep', type=int, default=2); p.add_argument('--list-beside', action='store_true'); p.add_argument('--kv', action='store_true'); p.add_argument('--phones-later', action='store_true'); p.add_argument('--no-heads', action='store_true'); p.add_argument('--over', default=''); p.add_argument('--live', action='store_true'); p.add_argument('--code-only', action='store_true'); p.add_argument('--itself', type=int, default=2)
+p = argparse.ArgumentParser(); p.add_argument('--no-photos', action='store_true'); p.add_argument('--server', default='https://campus.morningside.workers.dev/'); p.add_argument('--data', default=''); p.add_argument('--page', default='https://anish.bio/columbia/'); p.add_argument('--out', default=os.path.join(R, 'build-web', 'publish')); p.add_argument('--tiers', default='012'); p.add_argument('--keep', type=int, default=2); p.add_argument('--list-beside', action='store_true'); p.add_argument('--kv', action='store_true'); p.add_argument('--phones-later', action='store_true'); p.add_argument('--no-heads', action='store_true'); p.add_argument('--over', default=''); p.add_argument('--live', action='store_true'); p.add_argument('--code-only', action='store_true'); p.add_argument('--itself', type=int, default=2)
 a = p.parse_args(); (a.live or a.code_only) and not a.over and p.error('--live and --code-only go with --over LIST'); slash = lambda s: s if s.endswith('/') else s + '/'; a.server, a.page = slash(a.server), slash(a.page); a.data = slash(a.data or a.server); SITE, DATA = os.path.join(a.out, 'site'), os.path.join(a.out, 'data'); os.makedirs(SITE, exist_ok=True); os.makedirs(DATA, exist_ok=True)
 sha = lambda d: hashlib.sha1(d).hexdigest()
 def read(f):
@@ -75,6 +75,7 @@ if not all(w in read(f'{WEB}/licences.txt').decode() for w in ('GNM Head', 'Medi
 PACKED = ('vision/vision_wasm_module_internal.wasm', 'vision/face_landmarker.task', 'vision/selfie_multiclass_half.tflite', 'ownhead/own.wasm'); parcels = {}
 RAW = ('vision/face_landmarker.task',)  # the older way to a face (web/avatar.js) reads it as it is: with --no-heads, and on devices that cannot make a whole head
 def parcel(f): z = zlib.compress(read(f'{WEB}/{f}'), 9); return f'{os.path.basename(f).split(".")[0]}-{sha(z)[:10]}.bin', z
+if not a.no_photos and not os.path.exists(f'{WEB}/vision/vision_bundle.mjs'): sys.exit('web/vision is missing: tools/fetch_vision.sh, or --no-photos')
 for d in ('vision', 'bodies'):
     more = {f: parcel(f) for f in PACKED if os.path.exists(f'{WEB}/{f}')} if d == 'vision' else {}
     if 'ownhead/own.wasm' in more and b'wasmBinary' not in read(f'{WEB}/ownhead/own.js').replace(b'wasmBinaryFile', b''): sys.exit('web/ownhead/own.js would fetch own.wasm by itself: build it with tools/ownhead/build.sh')
@@ -89,7 +90,7 @@ for f in (engine['js'], engine['wasm'], *(engine['press'][:1] if 'press' in engi
 for f in ('face.bin', 'skin_n.jpg', 'fine_0eye_n.jpg', 'fine_1hair_n.jpg'):  # what all own heads share, made by tools/web_build.sh
     if os.path.exists(f'{BUILT}/ownhead/{f}'): page[f'ownhead/{f}'] = read(f'{BUILT}/ownhead/{f}')
 line = re.compile(r'^const BUILT = .*$', re.M); config = page['config.js'].decode(); assert len(line.findall(config)) == 1, 'web/config.js has no line to fill in'
-page['config.js'] = line.sub(lambda _: 'const BUILT = ' + json.dumps({'server': a.server, 'data': a.data, 'world': 'beside:' * bool(OVER) + a.page * a.list_beside + names['world'], 'vision': OVER + names['vision'], 'bodies': OVER + names['bodies'], **({'space': 'try', 'locked': True} if OVER and not a.live else {}), 'packed': parcels, 'tiers': sorted(map(int, tiers)), 'phones': '0' in tiers and not a.phones_later, 'heads': not a.no_heads, 'itself': a.itself}) + ';', config).encode()
+page['config.js'] = line.sub(lambda _: 'const BUILT = ' + json.dumps({'server': a.server, 'data': a.data, 'world': 'beside:' * bool(OVER) + a.page * a.list_beside + names['world'], 'vision': OVER + names['vision'], 'bodies': OVER + names['bodies'], **({'space': 'try', 'locked': True} if OVER and not a.live else {}), 'packed': parcels, 'tiers': sorted(map(int, tiers)), 'phones': '0' in tiers and not a.phones_later, 'heads': not a.no_heads, **({'photos': False} if a.no_photos else {}), 'itself': a.itself}) + ';', config).encode()
 here, _ = folder('v/', page)
 for f, b in page.items(): lay(f'{SITE}/{here}/{f}', b)
 index = re.sub(r'\b(href|src)="([^"]+)"', lambda m: f'{m[1]}="{here}/{m[2]}"' if m[2] in page else m[0], index); index = re.sub(r'content="([^"]+)"', lambda m: f'content="{a.page}{here}/{m[1]}"' if m[1] in page else m[0], index)
@@ -136,7 +137,7 @@ def near(t):      # the pieces that the first picture shows, on the date that ne
                 if c == "1": days.setdefault(k, set()).update(own)
     return max((sum(s["parts"][p][1] for p in o) for o in days.values()), default=0)
 for t in tiers: print(f'tier {t}: {mb(sum(part(s) for s in world["tiers"][t]) + engine["size"] + near(t))} before one enters (the light of the hour comes to it), {mb(part(f"more{t}"))} while one walks, {mb(part(f"near{t}"))} for who walks everywhere')
-if parcels:
+if parcels and not a.no_photos:
     made = [f"{DATA}/{names['vision']}{f}" for f in re.findall(r"'vision/([\w.]+)'", page['ownhead/make.js'].decode()) if f'vision/{f}' not in parcels]; many = sum(q[1] for q in parcels.values()) + sum(map(os.path.getsize, made)) + sum(len(b) for f, b in page.items() if f.startswith('ownhead/')); print(f'a head of one\'s own: {mb(many)} once somebody chooses a photograph'); bad |= many > 27e6
 if os.path.getsize(f'{DATA}/{most}') > MOST: bad = True; print(f'TOO LARGE: Cloudflare takes at most 25 MiB in one file, {most} has more')
 if a.kv: print(f'For the key-value store: {len(D)} keys (the free plan lets one write 1000 a day), {size(DATA, D) / STORE * 100:.0f} % of the free {STORE / 1e9:.0f} GB' + (': TOO MUCH, leave out a tier (--tiers) or older versions (--keep 0)' if size(DATA, D) > STORE else ''))

@@ -7,6 +7,7 @@
 #   ONLY=1       this stage and no other           TIERS="1 0 2" (without it 1 and 0)           QUICK=1 packs in a tenth of the time, some percent more bytes           KEEP3=1 the world of tier 3 is not deleted before the bundle
 #   PREV=DIR     build-web of an earlier run: its far squares and packed pieces are taken, so that only what has changed is made again
 #   ENGINE=CMD   builds build-web/engine.js, engine.wasm and press.wasm in another way than tools/web_build.sh (emscripten 3.1.60 or newer)           VISIT=CMD   is called with the folder of the page, a folder for pictures and the tier
+#   NOPHOTOS=1   the page goes out without the maker of heads (no web/vision here)
 #   SERVER= DATA= PAGE=   the real addresses, by hand; without them the last stage makes a trial for this computer
 cd "$(dirname "$0")/../.." || exit 1; T=$PWD; P=${PREV:-build-web}; TIERS=${TIERS:-1 0}; B=build-web; M=$B/cooked3; LOG=$T/$B/all.txt; mkdir -p $B/{farkeep,tmp,site,done}
 say() { echo "$(date -u +%T) $*" | tee -a $LOG; }; die() { kill $W 2>/dev/null; say "STOPPED in $ST: $*"; exit 1; }; X="build/morningside"; [ -n "$DISPLAY" ] || X="xvfb-run -a $X"; T0=0; export T
@@ -41,8 +42,8 @@ from PIL import Image
 for n, s in (('skin_n', 2048), ('fine_0eye_n', 1024), ('fine_1hair_n', 1024)): Image.open(f'$F/{n}.jpg').convert('RGB').resize((s, s), Image.LANCZOS).save(f'$B/site/ownhead/{n}.jpg', quality=88)" || die heads; over; fi
 if stage visit 4000; then [ -n "$VISIT" ] || die "no VISIT=CMD given: open the page of $B/site by hand, or begin again at publish"; for t in $TIERS; do $VISIT $T/$B/site $B/visit_$t $t > $B/visit_$t.txt 2>&1 || die "tier $t: $(tail -1 $B/visit_$t.txt | cut -c1-160)"; ! grep -o "at the door: [0-9]* needed" $B/visit_$t.txt | grep -qv ": 0 needed" || die "tier $t: $(grep -m1 -o "at the door: .*" $B/visit_$t.txt)"; say "  tier $t: $(tail -1 $B/visit_$t.txt | cut -c1-160)"; done; over "LOOK at $B/visit_*/"; fi
 if stage publish 1500; then
-  [ -f web/vision/vision_bundle.mjs ] || die "web/vision is missing (tools/fetch_vision.sh fetches it: the owner decides). Everything before is finished"
+  [ -n "$NOPHOTOS" ] || [ -f web/vision/vision_bundle.mjs ] || die "web/vision is missing (tools/fetch_vision.sh fetches it: the owner decides; NOPHOTOS=1 goes without). Everything before is finished"
   # Local addresses unless told otherwise: a trial for this computer. The folders for the partner need the real ones, and whoever starts that gives them by hand: SERVER=... DATA=... PAGE=... OUT=.../publish. They are written into the page, publish.py asks nobody
   U=http://127.0.0.1; v=$(cat $B/done/engine.txt 2>/dev/null); [ -z "$SERVER$DATA$PAGE" ] || [ "$(printf '3.1.60\n%s\n' "${v:-0}" | sort -V | head -1)" = 3.1.60 ] || die "the engine was built with emscripten ${v:-of unknown version}: only local addresses, a rehearsal"
-  tools/publish.sh --server ${SERVER:-$U:8791/} --data ${DATA:-$U:8791/} --page ${PAGE:-$U:8790/columbia/} --out ${OUT:-$T/$B/try} > $B/publish.txt 2>&1 || die "$(tail -1 $B/publish.txt)"; over "$(head -4 $B/publish.txt | tr '\n' ' ' | cut -c1-300)"; fi
+  tools/publish.sh --server ${SERVER:-$U:8791/} --data ${DATA:-$U:8791/} --page ${PAGE:-$U:8790/columbia/} --out ${OUT:-$T/$B/try} ${NOPHOTOS:+--no-photos} > $B/publish.txt 2>&1 || die "$(tail -1 $B/publish.txt)"; over "$(head -4 $B/publish.txt | tr '\n' ' ' | cut -c1-300)"; fi
 say "end"

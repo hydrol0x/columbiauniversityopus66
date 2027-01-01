@@ -18,6 +18,8 @@ tools/publish.sh            # makes build-web/publish/site and build-web/publish
 
 `publish.sh` writes the two addresses into the page: `--server URL`, `--data URL` if the big files are not at the server, `--page URL` for the picture that others see when the link is shared. Without them they are the ones in the table. The next version is made the same way into the same folders: the two versions before it stay there (`--keep 2`).
 
+**Without the maker of heads.** `--no-photos` (`NOPHOTOS=1` for `tools/cook/launch.sh`) is for a build without `web/vision`: the door offers the three ready characters, and who has a head of their own keeps it.
+
 **Laptops and desktops first.** `--tiers 12` leaves out the world for telephones. The page then says to telephones and tablets, before anything big is fetched, that their version follows soon (`web/gate.js`), and a weak laptop, which would have been given the world of the telephones, gets the next heavier one with fewer pixels. `--phones-later` with `--tiers 012` sends telephones away too, but with a small link "Try anyway". Each folder of its own (`--out`) keeps its own older versions, so the way over assets and the way over the key-value store do not mix.
 
 **No mix of two versions.** Everything but `index.html` lies under a name or in a folder that is made of its content (`v/ab12.../app.js`, `world-ab12....json`, `w-ab12....bin`), and the page names the world it was made with. So whoever is walking while a new version comes goes on with the old one, and a browser that still has the old `index.html` (GitHub lets it keep that for ten minutes) finds all of its files. Only who comes back to a window after three new versions is told to load the page again. That needs the folders of last time: on another computer, or after deleting `build-web/publish`, copy `columbia/` into `build-web/publish/site` first; the old big files are then missing, and people who are walking at that moment are asked to load the page again.
@@ -41,20 +43,14 @@ The address is `https://NAME.ACCOUNT.workers.dev`: NAME is the first line of `se
 
 **The machine that builds cannot always upload.** The upload of assets uses a key of its own for every deploy; a network that puts its own key into requests to api.cloudflare.com breaks it (answer 401), as it does on the machine where this was written. Then there are two ways.
 
-*Through GitHub* (not tried yet): put the folder into a release, and let an action deploy it. `tar cf - -C build-web/publish/data . | split -b 1900M - data.tar.`, `gh release create data data.tar.*`, the token of Cloudflare as the secret `CLOUDFLARE_API_TOKEN` of the repository (it needs "Edit Cloudflare Workers"), and an action that is started by hand:
+*Through GitHub* (not tried yet): `.github/workflows/deploy-web.yml`, started by hand under Actions. It takes the big files out of a release, compares their sums and deploys them with the server. The repository needs the secret `CLOUDFLARE_API_TOKEN` ("Edit Cloudflare Workers") and the variable `CLOUDFLARE_ACCOUNT_ID`. The files for the release:
 
-```yaml
-on: workflow_dispatch
-jobs:
-  deploy:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - run: mkdir -p build-web/publish/data /tmp/d && gh release download data --pattern 'data.tar.*' --dir /tmp/d && cat /tmp/d/data.tar.* | tar xf - -C build-web/publish/data
-        env: { GH_TOKEN: "${{ github.token }}" }
-      - run: cd server && npm ci && npx wrangler deploy
-        env: { CLOUDFLARE_API_TOKEN: "${{ secrets.CLOUDFLARE_API_TOKEN }}" }
+```bash
+mkdir -p build-web/parts && tar cf - -C build-web/publish/data . | split -b 1900M -d - build-web/parts/data.tar.
+(cd build-web/parts && sha256sum data.tar.* > sums.txt)
 ```
+
+**An account that has nothing yet.** `tools/one_place.sh https://campus.ACCOUNT.workers.dev/` lays the page beside the big files, so that one address is enough and no website is needed; the action takes that address as `own`. The database of such a place begins empty.
 
 *Out of a key-value store.* The same server hands the big files out of a store if it has one:
 
