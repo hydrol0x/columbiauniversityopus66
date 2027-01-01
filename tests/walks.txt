@@ -189,7 +189,11 @@ hamilton_burlap      51.5 -141 90 6 0
 cathedral_steps      146 -433.5 0 14 0 17.7
 cathedral_to_doors   150 -429.0 0 30 0 13.8
 close_north_drive    146 -478 0 70 0
-fountain_gate        146 -510 0 20 0 10.2
+# the two ways in to the Peace Fountain, left and right of the bed behind the railing
+fountain_gate_north  144.5 -503.6 0 20 0 37.1
+fountain_gate_south  144.5 -517.1 0 20 0 36.6
+fountain_bed         146 -510 0 6 0 0.2
+close_south_drive    144 -560.5 0 12 0 21.9
 # past the benches of the two bluestone courts before Uris; into the scooped corner of the western planter
 bluestone_court_e    16.2 41 90 12 0 22.6
 bluestone_court_w    -16.2 41 90 12 0 22.6

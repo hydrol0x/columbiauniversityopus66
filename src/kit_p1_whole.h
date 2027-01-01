@@ -106,3 +106,4 @@ inline void wholeRoom(World& w, const std::function<void(const std::string&, flo
 }
 }
 #include "kit_p1_trades.h"
+#include "kit_p1_display.h"

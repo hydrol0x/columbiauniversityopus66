@@ -4,6 +4,7 @@
 #include "tuft.h"
 #include <set>
 std::vector<std::pair<vec3, vec3>> gCloseRim;      // edges where rock of the close meets softer ground (b_parkway110.cpp)
+std::vector<vec2> closeTurn(); std::vector<vec2> closePlaza();                        // area_closemouth.cpp
 bool bankBare(float x, float y);                   // area_bankrock.cpp: rock, a path or the wall there
 static std::vector<SurfTri> gLeafSlope;            // beds of leaves too steep for a texture that lies in the plan
 void leafPiece(const SurfTri& t) { gLeafSlope.push_back(t); }
@@ -63,7 +64,20 @@ void slopes(World& w) {
     fprintf(stderr, "close: %d shrubs on the banks\n", n); gLeafSlope.clear();
 }
 // the railing of the close stopped at the corner of 110th Street with its last post in the lawn: it turns the corner and runs up to Synod House (a guess; no picture of this corner shows it clearly)
-void corner(World& w) { auto run = [&](vec2 a, vec2 c) { const vec2 d = c - a; const float L = length(d), y = std::atan2(d.y, d.x); const int n = std::max(1, int(L / 2.4f + .5f)); for (int k = 0; k < n; k++) { const vec2 p = a + d * (float(k) / n), q = a + d * (float(k + 1) / n); w.put("cl_fence", {p.x, p.y, std::max(w.groundZ(p.x, p.y), w.groundZ(q.x, q.y) - .06f) + .01f}, y, 0, 0, {}, L / n / 2.4f); } { const float z = w.groundZ(c.x, c.y); MeshBuilder& b = w.st; b.frame({c.x, c.y, z}, y); b.tint = {52, 54, 52}; b.box({-.035f, -.035f, -.1f}, {.035f, .035f, 2.12f}, M_IRON, 16); b.sphere({0, 0, 2.17f}, {.055f, .055f, .055f}, 8, M_IRON); b.tint = {}; b.frame({0, 0, 0}); } }; run({150.7f, -576.75f}, {150.7f, -574.5f}); run({150.7f, -576.75f}, {169.0f, -577.0f}); }
-void all(World& w) { corner(w); enclaveBeds(w); rim(w); slopes(w); turfEdge(w); }
+void corner(World& w) { auto run = [&](vec2 a, vec2 c) { const vec2 d = c - a; const float L = length(d), y = std::atan2(d.y, d.x); const int n = std::max(1, int(L / 2.4f + .5f)); for (int k = 0; k < n; k++) { const vec2 p = a + d * (float(k) / n), q = a + d * (float(k + 1) / n); w.put("cl_fence", {p.x, p.y, std::max(w.groundZ(p.x, p.y), w.groundZ(q.x, q.y) - .06f) + .01f}, y, 0, 0, {}, L / n / 2.4f); } { const float z = w.groundZ(c.x, c.y); MeshBuilder& b = w.st; b.frame({c.x, c.y, z}, y); b.tint = {52, 54, 52}; b.box({-.035f, -.035f, -.1f}, {.035f, .035f, 2.12f}, M_IRON, 16); b.sphere({0, 0, 2.17f}, {.055f, .055f, .055f}, 8, M_IRON); b.tint = {}; b.frame({0, 0, 0}); } }; run({146.5f, -576.75f}, {146.5f, -574.5f}); run({146.5f, -576.75f}, {169.0f, -577.0f}); }
+// stone edge of the garden round which the southern drive turns to the avenue: pale and a hand high in the orthophotos (the height is a guess)
+void turn(World& w) { const auto C = closeTurn(); kerb(w, {147.05f, -557.56f}, C[0], .16f, .12f, {206, 202, 192}, M_GRANITE_PALE, 1.1f, 60); for (size_t k = 0; k + 1 < C.size(); k++) { kerb(w, C[k], C[k + 1], .16f, .12f, {206, 202, 192}, M_GRANITE_PALE, 1.1f, 61 + int(k)); } }
+// round the plaza of the fountain: a low wall on both sides of the way in from the avenue, elsewhere a pale edging (seen from above; the heights are guessed), and evergreens in the beds behind them
+void plazaRim(World& w) {
+    const auto P = closePlaza(); const vec2 O{164.2f, -509.4f}; for (size_t k = 0; k < P.size(); k++) { const vec2 a = P[(k + 1) % P.size()], c = P[k]; const float t = (float(k) + .5f) * 10; const bool way = t > 152 && t < 212, wall = t > 105 && t < 152; if (way) continue; kerb(w, a, c, wall ? .42f : .14f, wall ? .52f : .09f, wall ? Tint{170, 166, 156} : Tint{198, 192, 182}, M_GRANITE_PALE, wall ? .8f : 1.2f, 81 + int(k)); }
+    kerb(w, {153.9f, -516.7f}, {151.2f, -517.8f}, .42f, .52f, {170, 166, 156}, M_GRANITE_PALE, .8f, 121); kerb(w, {151.2f, -517.8f}, {147.2f, -518.35f}, .42f, .52f, {170, 166, 156}, M_GRANITE_PALE, .8f, 122);
+    // the old rim of the plan runs through the beds now, its pieces some millimetres apart: earth just under it
+    { MeshBuilder& b = w.st; b.frame({0, 0, 0}); b.tint = {150, 138, 122}; auto V = [&](int k, float r) { const float a = k * PI / 96, x = 163.8f + r * std::cos(a), y = -510.f + r * std::sin(a); return vec3{x, y, w.groundZ(x, y) - .012f}; }; for (int k = 0; k < 192; k++) if (163.8f + 14.2f * std::cos(k * PI / 96) > 150.8f) b.quad(V(k, 14.12f), V(k, 14.28f), V(k + 1, 14.28f), V(k + 1, 14.12f), M_SOIL);
+      std::vector<vec2> L{{177.f, -504.9f}, {184.9f, -504.19f}}; for (int k = 11; k >= -11; k--) { const float a = k * 10 * PI / 180; L.push_back({187.f + 4.4f * std::cos(a), -508.f + 4.4f * std::sin(a)}); } L.push_back({186.f, -512.36f}); L.push_back({177.f, -515.64f});
+      for (size_t k = 0; k + 1 < L.size(); k++) { const vec2 d = normalize(L[k + 1] - L[k]), n{-d.y * .08f, d.x * .08f}; const int N = std::max(1, int(length(L[k + 1] - L[k]) / .8f)); auto P = [&](int i, float e) { const vec2 q = L[k] + (L[k + 1] - L[k]) * (float(i) / float(N)) + n * e; return vec3{q.x, q.y, w.groundZ(q.x, q.y) - .012f}; }; for (int i = 0; i < N; i++) b.quad(P(i, -1), P(i + 1, -1), P(i + 1, 1), P(i, 1), M_SOIL); }
+      b.tint = {}; }
+    Rng g(1985); for (int k = 0; k < 64; k++) { const float t = g.range(-160.f, 142.f) * PI / 180, r = g.range(.45f, .85f), d = 12.2f + r + .5f + g.range(0.f, 2.4f); const vec2 p{O.x + d * std::cos(t), O.y + d * std::sin(t) * .96f}; if (p.x < 152.6f || length(p - vec2{189.8f, -507.6f}) < 3.6f || fbm2(p.x * .3f + 5, p.y * .3f, 2) < .40f) continue; static const char* S[] = {"rhodo", "yew", "holly", "euonymus"}; plant(w, S[g.i(4)], p.x, p.y, r, r * g.range(1.1f, 1.7f)); }
+}
+void all(World& w) { turn(w); plazaRim(w); corner(w); enclaveBeds(w); rim(w); slopes(w); turfEdge(w); }
 }
 static Own reg({}, all, 2);

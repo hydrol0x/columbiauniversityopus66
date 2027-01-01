@@ -1,5 +1,6 @@
 #include "sound_mixer.h"
 #include "sound_steps.h"
+#include "sound_voices.h"
 #include <set>
 #include <sstream>
 #define STB_VORBIS_HEADER_ONLY
@@ -15,7 +16,7 @@ bool Bank::open() {
         char f[64], n[64]; Clip c; int lp = 0; if (l.empty() || l[0] == '#' || sscanf(l.c_str(), "%63s %63s %d %d %d %f", f, n, &c.first, &c.count, &lp, &c.add) != 6) continue; if (other) { have.insert(f); const std::string v = std::string("../sound_varied/") + n; snprintf(n, sizeof n, "%s", v.c_str()); } else if (have.count(f)) continue;
         auto it = id.find(n); if (it == id.end()) { it = id.emplace(n, int(files.size())).first; files.emplace_back(new SoundFile); files.back()->name = n; } c.file = it->second; c.loop = lp; fam[f].push_back(int(clips.size())); clips.push_back(c);
     } }
-    if (clips.empty()) return false; if (!later) while (windsBit(1 << 30)) {} return true;
+    if (clips.empty()) return false; if (!later) { while (windsBit(1 << 30)) {} while (voicesBit()) {} } return true;
 }
 bool Bank::windsBit(int samples) {
     // computed here, because nobody can stand still enough to record them: wind in bare twigs, and what a wind does at the opening of the ear
@@ -44,6 +45,7 @@ bool Bank::windsBit(int samples) {
       std::vector<float> s(size_t(R * 2 / 5)); float p = 0, y = 0; for (int i = 0; i < int(s.size()); i++) { const float t = float(i) / R, f = 118 + 60 * std::min(1.f, t / .13f), n = g.f() * 2 - 1; p += 2 * PI * f / R; y += .12f * (n - y); s[size_t(i)] = (std::exp(-t * 13) * (.34f * std::sin(p) + .17f * std::sin(p * 2.76f) + .09f * std::sin(p * 5.4f + .3f * std::sin(p))) + y * .30f * std::exp(-t * 22)) * std::min(1.f, i / 60.f); } made("spring", std::move(s), R, 0, false); }      // the spring of the pogo stick (pogo.cpp)
     W.reset(); return false;
 }
+bool Bank::voicesBit() { static int k = 0; if (k < voices::ALL) { voices::Made v = voices::one(k++); made(v.name, std::move(v.x), voices::R, 0, v.loop); } return k < voices::ALL; }
 void Bank::made(const char* n, std::vector<float> x, int rate, float add, bool loop) {
     files.emplace_back(new SoundFile); auto& f = *files.back(); f.name = n; f.rate = rate; f.s.resize(x.size()); for (size_t i = 0; i < x.size(); i++) f.s[i] = int16_t(clampf(x[i], -1, 1) * 32767); f.made = true; f.ready.store(true, std::memory_order_release);
     Clip c; c.file = int(files.size()) - 1; c.count = int(x.size()); c.loop = loop; c.add = add; fam[n].push_back(int(clips.size())); clips.push_back(c);

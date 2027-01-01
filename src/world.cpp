@@ -63,6 +63,7 @@ static bool readAny(const char* stem, std::vector<uint8_t>& d) { return readFile
 static bool readWorld(const char* stem, std::vector<uint8_t>& d) { std::string p = assetPath(std::string("assets/world/") + stem); return readFile(p + ".bin", d) || packRead(p + ".pak", d); }      // the web bundle ships these packed
 bool leafSlope(const SurfTri& t);      // area_p4edges.cpp
 void kerbJoins(World& w);      // area_kerbjoins.cpp
+void lowKerbs(World& w);      // area_lowkerbs.cpp: ramps where a crossing or a drive meets the kerb
 void northHeights(World& w); void driveGround(World& w); void driveLevel(World& w);      // area_north.cpp, area_drive.cpp, area_drivelevel.cpp
 bool loadWorld(World& w) {
     Reader r;
@@ -91,13 +92,15 @@ bool loadWorld(World& w) {
     // the paving round John Jay Hall was drawn up to a metre too wide: bring its street edge, and the pavement below it, back to the walls
     for (auto& kv : w.ground) for (auto& t : kv.second) for (vec3* p : {&t.a, &t.b, &t.c}) { if (std::fabs(p->y + 262) < .03f && p->x > 53.9f && p->x < 117.95f) p->y = -260.6f; if (std::fabs(p->x - 117.9f) < .03f && p->y > -262.1f && p->y < -237) p->x = 117.1f; if (std::fabs(p->x - 117.9f) < .03f && std::fabs(p->y - 135) < .1f && p->z > 45) p->x = 117.0f; if (std::fabs(p->x + 54.7f) < .02f && p->y > 101.f && p->y < 122.45f && p->z < 46.5f) p->x = -54.80f; if (std::fabs(p->y - 8) < .01f && p->x > 72.85f && p->x < 102.05f && p->z > 45.2f && p->z < 46.2f) p->y = 7.55f; }      // (the floor of the chapel stood out ten centimetres before its north wall, with a face of brick; before that: the edge of the campus floor stood out of the set-back foot of Computer Science)
     riversideLoad(w); morningsideLoad(w); grantGround(w); sakuraGround(w); zebraGround(w);
-    r = Reader(); if (!getenv("NOMEND") && readAny("mend", r.d)) for (int n = r.get<int>(); n-- > 0;) { auto& g = w.ground[r.str()]; for (int k = r.get<int>(); k-- > 0;) { SurfTri q; for (vec3* p : {&q.a, &q.b, &q.c}) *p = r.get<vec3>(); g.push_back(q); } }      // patches where two cooks leave a gap (tools/street_corners.py)
+    r = Reader(); if (!getenv("NOMEND") && readAny("mend", r.d)) { void mendLevel(World&, std::vector<SurfTri>&); std::vector<std::pair<std::string, size_t>> of; std::vector<SurfTri> all;      // patches where two cooks leave a gap (tools/street_corners.py)
+        for (int n = r.get<int>(); n-- > 0;) { const std::string name = r.str(); const size_t k0 = all.size(); for (int k = r.get<int>(); k-- > 0;) { SurfTri q; for (vec3* p : {&q.a, &q.b, &q.c}) *p = r.get<vec3>(); all.push_back(q); } of.push_back({name, all.size() - k0}); }
+        mendLevel(w, all); size_t k = 0; for (auto& o : of) { auto& g = w.ground[o.first]; g.insert(g.end(), all.begin() + long(k), all.begin() + long(k + o.second)); k += o.second; } }
     kerbJoins(w);
     if (const char* f = getenv("GROUNDDUMP")) if (FILE* o = fopen(f, "wb")) { for (auto& kv : w.ground) { fprintf(o, "%s %d\n", kv.first.c_str(), int(kv.second.size())); for (auto& t : kv.second) for (vec3 p : {t.a, t.b, t.c}) { const float v[3] = {p.x, p.y, p.z}; fwrite(v, 4, 3, o); } } fclose(o); }      // the finished ground of all cooks together, for tools/street_corners.py
     if (const char* f = getenv("CURBDUMP")) if (FILE* o = fopen(f, "wb")) { fwrite(w.curbFaces.data(), 12, w.curbFaces.size(), o); fclose(o); }
     w.buildGroundIndex(); riversideStairs(w); morningsideStairs(w);
     // Barnard's lawn, walks and forecourt, traced from the aerial (the street data only knows this block as a yard)
-    barnardGround(w); lernerGround(w); revsonGround(w); apseCourtGround(w); { void groveGround(World&); groveGround(w); } muddGround(w); cepsrGround(w); wienGround(w); closeGround(w); unionGround(w); dodgeGymGround(w); northGround(w); driveGround(w); viaductGround(w); gardenGround(w); seminaryGround(w); benchGround(w); driveLevel(w); w.buildGroundIndex(); northGaps(w); w.buildGroundIndex(); return true;
+    barnardGround(w); lernerGround(w); revsonGround(w); apseCourtGround(w); { void groveGround(World&); groveGround(w); } { void oldQuadGround(World&); oldQuadGround(w); } muddGround(w); cepsrGround(w); wienGround(w); closeGround(w); unionGround(w); dodgeGymGround(w); northGround(w); driveGround(w); viaductGround(w); gardenGround(w); seminaryGround(w); benchGround(w); driveLevel(w); w.buildGroundIndex(); northGaps(w); { void forecourts(World&); forecourts(w); /* area_kerbjoins.cpp */ } lowKerbs(w); w.buildGroundIndex(); return true;
 }
 // To see how much of a cooked world a small change makes new (tools/cook_diff.py): NUDGE=tree:x,y,metres moves the tree next to that place (loadWorld), lamp:x,y sets one more lamp there, front:x,y,z,yaw lays a stone of a metre by sixty on a wall
 void nudge(World& w) {
@@ -118,14 +121,15 @@ std::vector<SurfTri> World::laid(const std::string& k) const {      // leaves ar
     auto add = [&](const SurfTri& v) { if (all || (std::max({v.a.x, v.b.x, v.c.x}) > -190 && std::min({v.a.x, v.b.x, v.c.x}) < 214 && std::max({v.a.y, v.b.y, v.c.y}) > -330 && std::min({v.a.y, v.b.y, v.c.y}) < 330)) o.push_back(v); };
     for (size_t r = 0; r + 1 < runs.size(); r += 2) for (size_t j = runs[r]; j < runs[r + 1] && j < gAll.size(); j++) add(gAll[j]); for (auto& v : own) add(v); return o; }
 void World::buildGroundIndex() { gAll = {}; for (auto& kv : ground) if (kv.first != "paint" && kv.first != "crosswalk") gAll.own.insert(gAll.own.end(), kv.second.begin(), kv.second.end()); indexGround(*this); }
-bool groundAt(const World& w, float x, float y, float& best) {      // the laid ground alone: false where there is none
+bool groundUnder(const World& w, float x, float y, float most, float& best) {      // the laid ground alone, no higher than `most` (under a bridge); false where there is none
     int i = int((x - GX0) / GS), j = int((y - GY0) / GS); best = -1e9f; if (i < 0 || j < 0 || i >= GW || j >= GH) return false;
     for (int id : w.gIdx[size_t(j) * GW + i]) {
         const SurfTri t = w.gAll[size_t(id)]; vec2 p{x, y}, a{t.a.x, t.a.y}, b{t.b.x, t.b.y}, c{t.c.x, t.c.y}; float A = cross(b - a, c - a); if (std::fabs(A) < 1e-9f) continue;
-        float u = cross(b - p, c - p) / A, v = cross(c - p, a - p) / A, q = 1 - u - v; if (u < -1e-4f || v < -1e-4f || q < -1e-4f) continue; best = std::max(best, u * t.a.z + v * t.b.z + q * t.c.z);
+        float u = cross(b - p, c - p) / A, v = cross(c - p, a - p) / A, q = 1 - u - v; if (u < -1e-4f || v < -1e-4f || q < -1e-4f) continue; const float z = u * t.a.z + v * t.b.z + q * t.c.z; if (z <= most) best = std::max(best, z);
     }
     return best > -1e8f;
 }
+bool groundAt(const World& w, float x, float y, float& best) { return groundUnder(w, x, y, 1e9f, best); }
 float World::groundZ(float x, float y) const {
     int i = int((x - GX0) / GS), j = int((y - GY0) / GS); float best = -1e9f; if (i < 0 || j < 0 || i >= GW || j >= GH) return terrain.at(x, y);
     for (int id : gIdx[size_t(j) * GW + i]) {

@@ -33,6 +33,7 @@ void main() {
         if (P.z > 1.625) P.x = .012 + (P.x + ahead - .012) * 1.05;
         else { vec2 c = vec2(texelFetch(uBones, ivec2(273, row), 0).w, 0.), d = P.xy - c; float base = texelFetch(uBones, ivec2(274, row), 0).w, r = max(length(d), .001), back = .5 - .5 * d.x / r; P = mix(P, vec3(vec2(-.018, 0.) + d / r * (r - mix(.002, .016, back)), P.z - .022 * back), smoothstep(base - .10, base - .055, P.z)); }      // the ring only, not the end that hangs down
     } }
+    if (aX.w > 6.5 && aX.w < 7.5 && b.x == 15) { float ahead = texelFetch(uBones, ivec2(272, row), 0).w; if (ahead != 0.) { P.x += ahead * .9 - .0145; P.y += sign(P.y) * .008 * smoothstep(1.70, 1.66, P.z); } }      // headphones over a head of face.cpp: its ears lie elsewhere than the body's own, for which these were made, and the largest came out through the cups
 #ifdef SHADOW
     if (aX.y == 9. || aX.y == 1.) P -= aN.xyz * .0025; else if (aX.y == 4. || aX.y == 5. || aX.y > 9.5) P -= aN.xyz * .005;      // who throws the shadow is a little slimmer than who is seen: the coarser mesh would shade the finer one's own skin and shirt in torn patches
 #endif

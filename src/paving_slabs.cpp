@@ -3,11 +3,13 @@
 // tiles below the map of the brick walks, in the same texture, with a table of the tiles before them.
 #include "world.h"
 #include "core.h"
+#include "lowkerbs.h"
 #include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstring>
 #include <functional>
+#include <unordered_map>
 namespace {
 struct Slab { std::vector<vec2> p; std::vector<uint8_t> joint; vec2 lo, hi; uint8_t tone; };
 struct Line { float th, o, len, pos, neg; vec2 d, n; bool cross, open; };
@@ -31,6 +33,49 @@ void refit(std::vector<Line>& ln, vec2 c) {
         ln.swap(out); if (ln.size() < 3) return; k = size_t(-1);
     }
 }
+// A ramp in the kerb is a pour of its own with a joint to either flare (area_lowkerbs.cpp); the flags round it end at it
+void rampSlabs(std::vector<Slab>& S) {
+    const auto& R = lowKerbsLaid(); if (R.empty()) return; std::unordered_map<int, std::vector<int>> at; auto key = [](float x, float y) { return (int(std::floor(x / 6)) + 4000) * 8192 + int(std::floor(y / 6)) + 4000; };
+    for (size_t k = 0; k < R.size(); k++) for (float x : {-6.f, 0.f, 6.f}) for (float y : {-6.f, 0.f, 6.f}) at[key(R[k].o.x + x, R[k].o.y + y)].push_back(int(k));
+    auto box = [](Slab& s) { s.lo = {1e9f, 1e9f}; s.hi = {-1e9f, -1e9f}; for (vec2 p : s.p) { s.lo = {std::min(s.lo.x, p.x), std::min(s.lo.y, p.y)}; s.hi = {std::max(s.hi.x, p.x), std::max(s.hi.y, p.y)}; } };
+    auto wide = [](const Slab& s) { float A = 0; for (size_t i = 0; i < s.p.size(); i++) A += cross(s.p[i], s.p[(i + 1) % s.p.size()]); return std::fabs(A) > .006f; };
+    std::vector<Slab> out; out.reserve(S.size() + R.size() * 16); std::vector<Slab> todo, next; for (auto& s0 : S) {
+        const vec2 c = (s0.lo + s0.hi) * .5f; auto it = at.find(key(c.x, c.y)); if (it == at.end()) { out.push_back(std::move(s0)); continue; } todo.assign(1, s0); for (int k : it->second) { const LowKerb& q = R[size_t(k)]; const float B = q.half + q.flare; const vec2 in = q.in, u{in.y, -in.x}; next.clear();
+            for (auto& s : todo) { float a0 = 1e9f, a1 = -1e9f, b0 = 1e9f, b1 = -1e9f; for (vec2 p : s.p) { const float a = dot(p - q.o, in), b = dot(p - q.o, u); a0 = std::min(a0, a); a1 = std::max(a1, a); b0 = std::min(b0, b); b1 = std::max(b1, b); } if (a0 > q.deep - .004f || a1 < -.1f || b0 > B - .004f || b1 < -B + .004f) { next.push_back(s); continue; }
+                // cut along the four sides of the ramp: what lies outside stays, with a joint where it touches the ramp
+                Slab rest = s; struct Side { vec2 n; float d; }; for (const Side& e : {Side{in, q.deep}, Side{in * -1.f, .1f}, Side{u, B}, Side{u * -1.f, B}}) { Slab off, on; off.tone = on.tone = s.tone; auto h = [&](vec2 p) { return dot(p - q.o, e.n) - e.d; }; const size_t m = rest.p.size(); for (size_t i = 0; i < m; i++) { const vec2 a = rest.p[i], b = rest.p[(i + 1) % m]; const float x = h(a), y = h(b); const uint8_t j = rest.joint[i]; auto give = [&](Slab& t, vec2 p, uint8_t f) { t.p.push_back(p); t.joint.push_back(f); };
+                        if (x >= 0) give(off, a, y >= 0 || x > 0 ? j : 0); if (x <= 0) give(on, a, y <= 0 || x < 0 ? j : 0); if (x * y < 0) { const vec2 c2 = a + (b - a) * (x / (x - y)); give(off, c2, x > 0 ? 0 : j); give(on, c2, x < 0 ? 0 : j); } }
+                    if (off.p.size() > 2 && wide(off)) { Slab f; f.tone = s.tone; for (size_t i = 0; i < off.p.size(); i++) { const vec2 a = off.p[i], b = off.p[(i + 1) % off.p.size()]; if (std::fabs(h(a)) > .002f || std::fabs(h(b)) > .002f || length(b - a) < .004f) { f.p.push_back(a); f.joint.push_back(off.joint[i]); continue; }      // on the line of this side: a joint only as far as the ramp reaches
+                            const vec2 t = std::fabs(dot(e.n, in)) > .5f ? u : in; const float lo = std::fabs(dot(e.n, in)) > .5f ? -B : -.1f, hi = std::fabs(dot(e.n, in)) > .5f ? B : q.deep, ta = dot(a - q.o, t), tb = dot(b - q.o, t); std::vector<float> x{0}; for (float v : ta < tb ? std::array<float, 2>{lo, hi} : std::array<float, 2>{hi, lo}) { const float g = (v - ta) / (tb - ta); if (g > .01f && g < .99f) x.push_back(g); } x.push_back(1); for (size_t w = 0; w + 1 < x.size(); w++) { const float mid = mixf(ta, tb, (x[w] + x[w + 1]) / 2); f.p.push_back(a + (b - a) * x[w]); f.joint.push_back(mid > lo && mid < hi ? uint8_t(1) : off.joint[i]); } }
+                        next.push_back(std::move(f)); } rest = std::move(on); if (rest.p.size() < 3) break; } }
+            todo.swap(next); }
+        for (auto& s : todo) { box(s); out.push_back(std::move(s)); } }
+    for (auto& q : R) { const float a = q.half, B = a + q.flare; const vec2 u{q.in.y, -q.in.x}; for (int k = 0; k < 3; k++) { const float t0 = k == 0 ? -a : k == 1 ? a : -B, t1 = k == 0 ? a : k == 1 ? B : -a; Slab s; for (vec2 v : {vec2{-.1f, t0}, vec2{-.1f, t1}, vec2{q.deep, t1}, vec2{q.deep, t0}}) s.p.push_back(q.o + q.in * v.x + u * v.y); s.joint = {0, 1, 1, 1}; const uint32_t h = (uint32_t(int(q.o.x * 100)) * 73856093u ^ uint32_t(int(q.o.y * 100) + k * 977) * 19349663u) * 2654435761u; s.tone = uint8_t(h >> 27); box(s); out.push_back(std::move(s)); } }
+    S.swap(out);
+}
+// Joints that ended in the middle of a slab, where the grids of two streets meet: each is cut on to the far side of its slab, as a mason does with the saw. The list is what tools/slab_check.cpp finds with ENDS=1: end and direction
+const float ENDS[][4] = {
+#include "slab_ends.inc"
+};
+void cutOn(std::vector<Slab>& S) {
+    std::vector<Slab> more; const int n = int(sizeof ENDS / sizeof *ENDS); for (auto& s : S) for (int k = 0; k < n; k++) { const vec2 p{ENDS[k][0], ENDS[k][1]}, d = normalize(vec2{ENDS[k][2], ENDS[k][3]}), h{-d.y, d.x}, in = p + d * .02f; if (in.x < s.lo.x || in.x > s.hi.x || in.y < s.lo.y || in.y > s.hi.y || !inside(s, in)) continue;
+        // the slab in two along the line; only where it is cut once each way
+        const size_t m = s.p.size(); std::vector<std::pair<size_t, vec2>> x; for (size_t i = 0; i < m; i++) { const vec2 a = s.p[i], b = s.p[(i + 1) % m]; const float u = dot(a - p, h), v = dot(b - p, h); if ((u > 0) != (v > 0)) x.push_back({i, a + (b - a) * (u / (u - v))}); } if (x.size() != 2) break;
+        Slab t[2]; for (int e : {0, 1}) { Slab& q = t[e]; q.tone = s.tone; const size_t i0 = x[size_t(e)].first, i1 = x[size_t(1 - e)].first; auto give = [&](vec2 c, uint8_t j) { if (!q.p.empty() && length(q.p.back() - c) < .002f) { q.joint.back() = j; return; } q.p.push_back(c); q.joint.push_back(j); }; give(x[size_t(e)].second, s.joint[i0]); for (size_t i = (i0 + 1) % m;; i = (i + 1) % m) { give(s.p[i], s.joint[i]); if (i == i1) break; } give(x[size_t(1 - e)].second, 1); q.lo = {1e9f, 1e9f}; q.hi = {-1e9f, -1e9f}; for (vec2 c : q.p) { q.lo = {std::min(q.lo.x, c.x), std::min(q.lo.y, c.y)}; q.hi = {std::max(q.hi.x, c.x), std::max(q.hi.y, c.y)}; } }
+        if (t[0].p.size() < 3 || t[1].p.size() < 3) break; s = std::move(t[0]); more.push_back(std::move(t[1])); break; }
+    for (auto& s : more) S.push_back(std::move(s));
+}
+// The drives of the cathedral close (area_closemouth.cpp): flags across their mouths in line with those on both sides, and the walk beside the northern one in two rows. What the table still has there goes.
+void closeSlabs(std::vector<Slab>& S) {
+    auto lay = [&](const std::vector<std::array<vec2, 2>>& C, int rows, bool ends) {      // from line to line, each cut into rows
+        std::vector<vec2> o; for (auto& c : C) o.push_back(c[0]); for (size_t k = C.size(); k--;) o.push_back(C[k][1]); Slab all; all.p = o; S.erase(std::remove_if(S.begin(), S.end(), [&](const Slab& s) { vec2 c{0, 0}; for (vec2 q : s.p) c = c + q * (1.f / float(s.p.size())); return c.x > 141 && c.x < 238 && c.y < -469 && c.y > -565 && inside(all, c); }), S.end());
+        for (size_t i = 0; i + 1 < C.size(); i++) for (int j = 0; j < rows; j++) { auto at = [&](size_t a, int b) { return C[a][0] + (C[a][1] - C[a][0]) * (float(b) / float(rows)); }; Slab s; s.p = {at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)}; s.joint = {uint8_t(ends || j > 0), uint8_t(i + 2 < C.size()), uint8_t(ends || j + 1 < rows), uint8_t(i > 0)}; s.lo = s.hi = s.p[0]; for (vec2 q : s.p) { s.lo = {std::min(s.lo.x, q.x), std::min(s.lo.y, q.y)}; s.hi = {std::max(s.hi.x, q.x), std::max(s.hi.y, q.y)}; }
+            uint32_t h = uint32_t(i * 73856093) ^ uint32_t(j * 19349663) ^ uint32_t(int(C[0][0].y)); h = (h ^ h >> 15) * 2654435761u; s.tone = uint8_t(h >> 27); S.push_back(std::move(s)); } };
+    { std::vector<std::array<vec2, 2>> C; for (float x : {141.28f, 142.72f, 144.16f, 145.74f, 146.3f}) C.push_back({vec2{x, -470.14f - .0585f * (x - 141.3f)}, vec2{x, -479.f - .042f * (x - 141.28f)}}); lay(C, 6, true); }
+    lay({{vec2{141.22f, -557.73f}, vec2{141.22f, -563.62f}}, {vec2{142.58f, -557.78f}, vec2{142.69f, -563.64f}}, {vec2{144.02f, -557.84f}, vec2{144.18f, -563.64f}}, {vec2{145.45f, -557.89f}, vec2{145.66f, -563.65f}}, {vec2{146.3f, -557.79f}, vec2{146.3f, -563.66f}}}, 4, true);
+    { static const vec3 L[] = {{146.3f, -480.5f, -483.9f}, {150.5f, -480.7f, -484.2f}, {160.f, -481.2f, -484.7f}, {170.f, -482.0f, -485.6f}, {180.f, -483.0f, -486.3f}, {200.f, -485.1f, -488.0f}, {222.f, -486.3f, -489.5f}, {237.7f, -487.f, -490.3f}}; auto y = [&](float x, bool s) { size_t k = 1; while (k + 1 < std::size(L) && L[k].x < x) k++; const float t = (x - L[k - 1].x) / (L[k].x - L[k - 1].x); return s ? mixf(L[k - 1].z, L[k].z, t) : mixf(L[k - 1].y, L[k].y, t); };
+      std::vector<std::array<vec2, 2>> C; const int n = 52; for (int k = 0; k <= n; k++) { const float x = mixf(146.3f, 237.7f, float(k) / n), u = std::max(146.3f, x - (k < n ? .28f : 0)); C.push_back({vec2{x, y(x, false)}, vec2{u, y(u, true)}}); } lay(C, 2, false); }
+}
 bool readSlabs(std::vector<Slab>& S) {
     std::vector<uint8_t> d; if (!readFile(assetPath("assets/world/paving.bin"), d) || d.size() < 8 || memcmp(&d[0], "SLB2", 4)) return false; size_t q = 12; int n, ng; memcpy(&n, &d[4], 4); memcpy(&ng, &d[8], 4); S.reserve(size_t(n) + 70000);
     for (int k = 0; k < n && q + 9 <= d.size(); k++) { int o[2]; memcpy(o, &d[q], 8); int m = d[q + 8]; q += 9; if (q + size_t(m) * 5 > d.size()) return false; Slab s; s.lo = {1e9f, 1e9f}; s.hi = {-1e9f, -1e9f};
@@ -43,7 +88,7 @@ bool readSlabs(std::vector<Slab>& S) {
         for (int i = 0; i < nr && q + 6 <= d.size(); i++, q += 6) { int16_t e[3]; memcpy(e, &d[q], 6); for (int x = 0; x < e[2]; x++) { const int a = e[0] + x, b = e[1]; auto at = [&](int i, int j) { return o + u * float(i) + v * float(j); }; auto open = [](int i) { return uint8_t((i & 3) == 0 ? 2 : 1); }; Slab s; s.p = {at(a, b), at(a + 1, b), at(a + 1, b + 1), at(a, b + 1)}; s.joint = {open(b), open(a + 1), open(b + 1), open(a)};
             s.lo = s.hi = s.p[0]; for (auto& c : s.p) { s.lo = {std::min(s.lo.x, c.x), std::min(s.lo.y, c.y)}; s.hi = {std::max(s.hi.x, c.x), std::max(s.hi.y, c.y)}; }
             auto hash = [&](int i, int j) { uint32_t h = uint32_t(i * 73856093) ^ uint32_t(j * 19349663) ^ uint32_t(k * 83492791); h = (h ^ h >> 15) * 2654435761u; return h ^ h >> 13; }; const int row = b >= 0 ? b / 3 : (b - 2) / 3; s.tone = uint8_t((hash((a + (row & 1)) >> 1, row + 9000) >> 29) << 2 | hash(a, b) >> 30); S.push_back(std::move(s)); } } }
-    return true;
+    closeSlabs(S); rampSlabs(S); cutOn(S); return true;
 }
 }
 // Sidewalk laid while the world is built (the strip before Lerner Hall along 114th Street, 2.8 m deep) is not in tools/paving.py's table: the tones there followed another grid, and where the two met a tone

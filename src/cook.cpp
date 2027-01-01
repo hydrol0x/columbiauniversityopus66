@@ -15,6 +15,7 @@
 #include "cooked.h"
 #include "inside.h"
 #include "seasons.h"
+#include "sheets.h"
 #include "sight.h"
 #include "distant.h"
 #include "plants.h"
@@ -328,6 +329,7 @@ void Cook::block(Ark& a, int k) {
     else { t.resize(n * z); q = t.data(); }
     if (isIndex(b.what)) a.index((uint32_t*)q, n); else if (b.what == STILL_V || b.what == THING_V || b.what == GLASS_V || b.what == STAIN_V) a.corners((Vtx*)q, n, tier > 2 ? 0 : b.what == THING_V ? 4096 : 2048, tier > 2 ? 0 : 4096, tier == 2); else a.row(q, n, z);
     if (a.out || !a.good) return; if (LIFT && z == sizeof(Vtx)) for (size_t j = 0; j < n; j++) ((Vtx*)q)[j].n ^= LIFT;
+    if (b.what == STAIN_V || b.what == GLASS_V) sheets::corners(b.what == GLASS_V ? sheets::GLASS : sheets::STAINS, size_t(s.from), (const Vtx*)q, n); else if (b.what == STAIN_I || b.what == GLASS_I) sheets::triangles(b.what == GLASS_I ? sheets::GLASS : sheets::STAINS, size_t(s.from), size_t(b.n), (const uint32_t*)q, n);
     if (id.size() < big.size()) id.resize(big.size(), 0); glBindVertexArray(0); glBindBuffer(GL_ARRAY_BUFFER, 0); const GLenum to = isIndex(b.what) ? GL_ELEMENT_ARRAY_BUFFER : GL_ARRAY_BUFFER; if (!s.from) { glGenBuffers(1, &id[size_t(s.big)]); glBindBuffer(to, id[size_t(s.big)]); glBufferData(to, GLsizeiptr(b.n * uint64_t(b.size)), nullptr, GL_STATIC_DRAW); }
     glBindBuffer(to, id[size_t(s.big)]); glBufferSubData(to, GLintptr(s.from * b.size), GLsizeiptr(n * z), q);
     int must = 0; for (int j = OWN; j < blocks(); j++) must += !late(j); if (late(k)) { if (brought == must) R.arrive(k % 8 == 0); return; } if (++brought == must) arrays();

@@ -41,3 +41,4 @@ void build(World& w) {
 }
 Own reg({}, build, 2);
 }
+void pitDress(World& w, vec2 c, vec2 u, float X, float Y) { dress(w, c, u, X, Y, 1); }      // for the open pits of area_p4streets.cpp

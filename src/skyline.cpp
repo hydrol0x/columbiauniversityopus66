@@ -66,7 +66,7 @@ struct Maker {
 // A wall that turns its back on every place from which this world is looked at (or that other houses hide from all of them: bit 4, cook_skyline.py) needs drawing only for whoever flies out there.
 bool away(vec2 p, vec2 n) { float b = -1e9f; for (float x : {-1100.f, 1000.f}) for (float y : {-1300.f, 1300.f}) b = std::max(b, (x - p.x) * n.x + (y - p.y) * n.y); return b < 0; }
 void tank(Maker& M, vec3 p, float r, float h, uint32_t seed) {      // cedar tank on its steel legs
-    const int age = int(seed * 7 % 60), grey = int(seed * 13 % 22); uint8_t w[3] = {uint8_t(84 + age * 2 / 3), uint8_t(80 + age * 2 / 3 - grey / 4), uint8_t(74 + age * 2 / 3 + grey / 3)}, s[3] = {50, 50, 52}; const bool small = p.x * p.x + p.y * p.y > 1200.f * 1200; const bool tiny = p.x * p.x + p.y * p.y > 1650.f * 1650; const int N = tiny ? 3 : small ? 4 : 6; vec2 c[6]; for (int k = 0; k < N; k++) { float a = 2 * PI * k / N + .3f; c[k] = {std::cos(a), std::sin(a)}; } const float z1 = p.z + 1.6f + float(seed * 5 % 9) * .4f + h, z0 = tiny ? p.z : z1 - h;
+    const int age = int(seed * 7 % 60), grey = int(seed * 13 % 22); uint8_t w[3] = {uint8_t(84 + age * 2 / 3), uint8_t(80 + age * 2 / 3 - grey / 4), uint8_t(74 + age * 2 / 3 - grey / 3)}, s[3] = {50, 50, 52}; const bool small = p.x * p.x + p.y * p.y > 1200.f * 1200; const bool tiny = p.x * p.x + p.y * p.y > 1650.f * 1650; const int N = tiny ? 3 : small ? 4 : 6; vec2 c[6]; for (int k = 0; k < N; k++) { float a = 2 * PI * k / N + .3f; c[k] = {std::cos(a), std::sin(a)}; } const float z1 = p.z + 1.6f + float(seed * 5 % 9) * .4f + h, z0 = tiny ? p.z : z1 - h;
     for (int k = 0; k < N; k++) { const vec2 a = c[k], b = c[(k + 1) % N]; vec2 n = normalize(a + b); vec3 N3{n.x, n.y, 0}; auto V = [&](vec2 q, float z, float R, const uint8_t* t, vec3 nn) { return vtx({p.x + q.x * R, p.y + q.y * R, z}, nn, t, STEEL, 0, 0, 235, 0, 40, 40); }; M.quad(V(a, z0, r, w, N3), V(b, z0, r, w, N3), V(b, z1, r, w, N3), V(a, z1, r, w, N3)); vec3 u = normalize(vec3{n.x * .6f, n.y * .6f, 1}); M.tri(V(a, z1, r * 1.06f, w, u), V(b, z1, r * 1.06f, w, u), V({0, 0}, z1 + r * .55f, 0, w, u)); }
     for (int k = 0; k < (tiny ? 0 : small ? 1 : 2); k++) { vec2 d = k ? vec2{.7f, .7f} : vec2{.7f, -.7f}; vec2 n{-d.y, d.x}; for (float e : {-1.f, 1.f}) { const vec2 q = d * (e * r * .85f); auto V = [&](float o, float z, vec3 nn) { return vtx({p.x + q.x + n.x * o, p.y + q.y + n.y * o, z}, nn, s, STEEL, 0, 0, 200, 0, 40, 40); }; vec3 a{n.y, -n.x, 0}; M.quad(V(-.22f, p.z, a), V(.22f, p.z, a), V(.22f, z0, a), V(-.22f, z0, a)); M.quad(V(.22f, p.z, a * -1), V(-.22f, p.z, a * -1), V(-.22f, z0, a * -1), V(.22f, z0, a * -1)); } }
 }
@@ -74,15 +74,21 @@ void tank(Maker& M, vec3 p, float r, float h, uint32_t seed) {      // cedar tan
 void beacon(Maker& M, vec3 p, const uint8_t* c, float big = 1) { const float d = length(vec2{p.x, p.y}), r = clampf(d * .0008f, 1.2f, 6) * big; const vec2 n{-p.x / d, -p.y / d}, s{-n.y, n.x}; auto V = [&](float a, float b) { return vtx({p.x + s.x * a * r, p.y + s.y * a * r, p.z + b * r}, {n.x, n.y, 0}, c, LAMP, a + 1, b + 1, 255, 0, 40, 40); }; M.quad(V(-1, -1), V(1, -1), V(1, 1), V(-1, 1)); }
 const uint8_t RED[3] = {255, 30, 16}, WHITE[3] = {250, 246, 236};
 bool within(const std::vector<vec2>& r, vec2 p) { bool in = false; for (size_t i = 0, j = r.size() - 1; i < r.size(); j = i++) if ((r[i].y > p.y) != (r[j].y > p.y) && p.x < (r[j].x - r[i].x) * (p.y - r[i].y) / (r[j].y - r[i].y) + r[i].x) in = !in; return in; }
+// A strip along the edge of a flat roof on which the shader draws the parapet (uv: metres from the edge, 1): the ring moved inwards, each corner along its bisector. How far, 0: too narrow for it.
+float inset(const std::vector<vec2>& r, std::vector<vec2>& q) {
+    const size_t n = r.size(); if (n < 3) return 0; for (float d : {1.6f, .9f}) { q.clear(); bool ok = true; for (size_t i = 0; i < n && ok; i++) { const vec2 a = r[(i + n - 1) % n], b = r[i], c = r[(i + 1) % n], u = normalize(b - a), v = normalize(c - b); vec2 m{-(u.y + v.y), u.x + v.x}; const float h = 1 + dot(u, v); if (length(b - a) < .05f || length(c - b) < .05f || h < .12f) { ok = false; break; } q.push_back(b + m * (d / h)); ok = within(r, q.back()); }
+        for (size_t i = 0; i < n && ok; i++) ok = dot(q[(i + 1) % n] - q[i], r[(i + 1) % n] - r[i]) > 0; if (!ok) continue; for (size_t i = 0; i < n && ok; i++) for (auto& p : r) if (within(q, p)) { ok = false; break; } if (ok) return d; }
+    return 0;
+}
 // the house over the stairs and the lift, square to the longest front, where the roof has room for it
 void stairs(Maker& M, const std::vector<vec2>& r, float z, uint32_t s, const uint8_t* wall) {
     vec2 d{1, 0}; float best = 0, ar = 0; vec2 c{0, 0}; for (size_t i = 0; i < r.size(); i++) { const vec2 e = r[(i + 1) % r.size()] - r[i]; const float l = length(e); if (l > best) best = l, d = e * (1 / l); const float k = r[i].x * r[(i + 1) % r.size()].y - r[(i + 1) % r.size()].x * r[i].y; ar += k * .5f; c = c + (r[i] + r[(i + 1) % r.size()]) * (k / 6); } if (std::fabs(ar) < 110) return; c = c * (1 / ar);
     const vec2 n{-d.y, d.x}; const int many = std::fabs(ar) > 700 ? 2 : 1; for (int k = 0; k < many; k++) { const uint32_t h = hash2(s * 7 + 3, k * 31 + 5); const float hx = 1.4f + float(h & 7) * .22f, hy = 1.2f + float(h >> 3 & 7) * .15f, H = 2.5f + float(h >> 6 & 7) * .25f; const vec2 q = c + d * (best * (float(h >> 9 & 63) / 63 - .5f) * .7f) + n * (3.f * (float(h >> 15 & 63) / 63 - .5f)); vec2 p[4] = {q - d * hx - n * hy, q + d * hx - n * hy, q + d * hx + n * hy, q - d * hx + n * hy}; bool ok = true; for (auto& v : p) ok &= within(r, v); if (!ok) continue;
-        const int pale = int(h >> 21 & 3); uint8_t t[3]; for (int i = 0; i < 3; i++) t[i] = pale == 0 ? wall[i] : uint8_t((pale == 1 ? 150 : pale == 2 ? 112 : 84) - i * 6); const uint8_t top[3] = {126, 126, 124}; const float Z = z + H;
+        const int pale = int(h >> 21 & 3); uint8_t t[3]; for (int i = 0; i < 3; i++) t[i] = pale == 0 ? uint8_t((wall[i] * 3 + (wall[0] + wall[1] + wall[2]) / 3 * 2) / 5) : uint8_t((pale == 1 ? 150 : pale == 2 ? 112 : 84) - i * 6); const uint8_t top[3] = {126, 126, 124}; const float Z = z + H;
         for (int i = 0; i < 4; i++) { const vec2 a = p[i], b = p[(i + 1) & 3], e = normalize(b - a); const vec3 N{e.y, -e.x, 0}; auto V = [&](vec2 v, float zz) { return vtx({v.x, v.y, zz}, N, t, STEEL, 0, 0, 235, 0, 40, 40); }; M.quad(V(a, z), V(b, z), V(b, Z), V(a, Z)); } auto V = [&](vec2 v) { return vtx({v.x, v.y, Z}, {0, 0, 1}, top, STEEL, 0, 0, 255, 0, 40, 40); }; M.quad(V(p[0]), V(p[1]), V(p[2]), V(p[3])); }
 }
 void houses(Maker& M, const std::vector<uint8_t>& hd, const std::vector<uint8_t>& lv, const std::vector<uint8_t>& rg, const std::vector<uint8_t>& ed) {
-    size_t L = 0, R = 0, E = 0; const size_t n = hd.size() / 20; std::vector<std::vector<vec2>> ring; std::vector<vec2> P; std::vector<uint32_t> T;
+    size_t L = 0, R = 0, E = 0; const size_t n = hd.size() / 20; std::vector<std::vector<vec2>> ring; std::vector<vec2> P, in; std::vector<uint32_t> T;
     struct Lev { float a, b; size_t ring, nr, edge; int roof; }; std::vector<Lev> lev;
     for (size_t k = 0; k < n; k++) {
         const uint8_t* h = &hd[k * 20]; const float X = rd<float>(hd, k * 20), Y = rd<float>(hd, k * 20 + 4), z0 = rd<int16_t>(hd, k * 20 + 8) * .1f; const int kind = h[10], roof = h[11]; const float fl = h[15] / 40.f, bay = h[16] / 40.f; const int tk = h[17], nl = h[18]; 
@@ -90,7 +96,9 @@ void houses(Maker& M, const std::vector<uint8_t>& hd, const std::vector<uint8_t>
         lev.clear(); for (int l = 0; l < nl; l++, L++) { Lev q{rd<uint16_t>(lv, L * 6) * .1f, rd<uint16_t>(lv, L * 6 + 2) * .1f, R, size_t(rd<uint16_t>(lv, L * 6 + 4) & 0x1fff), E, rd<uint16_t>(lv, L * 6 + 4) >> 13}; for (size_t r = 0; r < q.nr; r++, R++) E += rd<uint16_t>(rg, R * 3); lev.push_back(q); }
         vec2 lo{X, Y}, hi{X, Y}; for (int pass = 0; pass < 4; pass++) { M.side(pass); for (int l = nl - 1; l >= 0; l--) {      // from the top down
             auto& q = lev[size_t(l)]; const float a = z0 + q.a, b = z0 + q.b; const bool top = l == nl - 1; size_t e = q.edge; const int floors = std::max(1, int((q.b - (top ? 1.f : .8f)) / fl + .5f)); const float f2 = std::max(2.2f, (q.b - (top ? 1.f : .8f)) / floors); ring.clear(); (void)a;
-            auto cap = [&]() { if (pass != (q.roof & 2 ? 3 : q.roof & 4 ? 2 : q.roof & 1 ? 1 : 0) || ring.empty()) return; T.clear(); fan(ring, P, T); if (T.empty()) return; const uint8_t* c = rgb; const uint32_t at = uint32_t(M.m.v.size()); for (auto& p : P) M.m.v.push_back(vtx({p.x, p.y, b}, {0, 0, 1}, c, ROOF | roof << 3, 0, 0, top ? 255 : 215, seed, h[16], h[15])); for (uint32_t t : T) M.m.i.push_back(at + t); };
+            auto cap = [&]() { if (pass != (q.roof & 2 ? 3 : q.roof & 4 ? 2 : q.roof & 1 ? 1 : 0) || ring.empty()) return; T.clear(); const uint8_t* c = rgb; float d = 0; if (X * X + Y * Y < 1300.f * 1300 && q.b > 6 && roof != 5 && (d = inset(ring[0], in)) > 0) { for (size_t h = 1; h < ring.size() && d > 0; h++) for (auto& p : ring[h]) if (!within(in, p)) { d = 0; break; } }
+                if (d > 0) { const auto V = [&](vec2 p, float e) { return vtx({p.x, p.y, b}, {0, 0, 1}, c, ROOF | roof << 3, e, 1, top ? 255 : 215, seed, h[16], h[15]); }; const auto& o = ring[0]; for (size_t i = 0; i < o.size(); i++) { const size_t j = (i + 1) % o.size(); M.quad(V(o[i], 0), V(o[j], 0), V(in[j], d), V(in[i], d)); } ring[0] = in; }
+                fan(ring, P, T); if (T.empty()) return; const uint32_t at = uint32_t(M.m.v.size()); for (auto& p : P) M.m.v.push_back(vtx({p.x, p.y, b}, {0, 0, 1}, c, ROOF | roof << 3, d, d > 0, top ? 255 : 215, seed, h[16], h[15])); for (uint32_t t : T) M.m.i.push_back(at + t); };
             for (size_t r = 0; r < q.nr; r++) {
                 const int m = rd<uint16_t>(rg, (q.ring + r) * 3); const bool hole = rg[(q.ring + r) * 3 + 2]; std::vector<vec2> c(static_cast<size_t>(m)); for (int j = 0; j < m; j++) c[size_t(j)] = {X + rd<int16_t>(ed, (e + size_t(j)) * 9) * .1f, Y + rd<int16_t>(ed, (e + size_t(j)) * 9 + 2) * .1f};
                 if (!hole) { cap(); ring.clear(); if (!pass) raise(c, b); } ring.push_back(c);
@@ -103,7 +111,7 @@ void houses(Maker& M, const std::vector<uint8_t>& hd, const std::vector<uint8_t>
             }
             cap();
             if (top && !pass && !ring.empty()) { lo = hi = ring[0][0]; for (auto& p : ring[0]) { lo = {std::min(lo.x, p.x), std::min(lo.y, p.y)}; hi = {std::max(hi.x, p.x), std::max(hi.y, p.y)}; } }
-            if (top && !pass && !ring.empty() && X * X + Y * Y < 1150.f * 1150 && q.b > 8 && kind != 7) stairs(M, ring[0], b, uint32_t(k), rgb);
+            if (top && !pass && !ring.empty() && X * X + Y * Y < 1300.f * 1300 && q.b > 8 && kind != 7) stairs(M, ring[0], b, uint32_t(k), rgb);
             if (top && tk && !pass && !ring.empty()) { vec2 c{0, 0}; for (auto& p : ring[0]) c = c + p; c = c * (1.f / ring[0].size()); for (int s = 0; s < tk; s++) { const vec2 t = ring[0][(size_t(seed) + size_t(s) * (ring[0].size() / 2)) % ring[0].size()]; tank(M, {mixf(c.x, t.x, .35f), mixf(c.y, t.y, .35f), b}, 1.35f + (seed & 7) * .12f, 2.7f + (seed >> 3 & 7) * .25f, uint32_t(seed + s * 5)); } }
         } }
         M.side(0);
@@ -156,6 +164,7 @@ void land(Maker& M, const std::vector<uint8_t>& vb, const std::vector<uint8_t>& 
 }
 }
 // Streets: strips from house to house laid over the ground wherever no detailed ground lies, painted by the shader; along the avenues near by the parked cars are bodies.
+bool groundAt(const World& w, float x, float y, float& z);      // world.cpp
 namespace {
 struct Road { float ax, ay, bx, by; uint8_t half, kind, c0, c1, left, right, lanes, seed; uint8_t pad[4]; }; static_assert(sizeof(Road) == 28, "skyroad record");
 struct Relief {      // height of the land mesh, or of the plain ground between the near blocks
@@ -164,7 +173,8 @@ struct Relief {      // height of the land mesh, or of the plain ground between 
         const vec3 lo = vmin(t[0], vmin(t[1], t[2])), hi = vmax(t[0], vmax(t[1], t[2])); if (lo.x > 4200 || hi.x < -4200 || lo.y > 4200 || hi.y < -4200) continue; for (float x = std::max(-4200.f, std::floor(lo.x / 100) * 100); x <= std::min(hi.x, 4200.f); x += 100) for (float y = std::max(-4200.f, std::floor(lo.y / 100) * 100); y <= std::min(hi.y, 4200.f); y += 100) T[key(x + 1, y + 1)].push_back(t); } }
     bool at(vec2 p, float& z) const { const auto i = T.find(key(p.x, p.y)); if (i != T.end()) for (auto& t : i->second) { const vec2 a{t[0].x, t[0].y}, b{t[1].x, t[1].y}, c{t[2].x, t[2].y}; const float A = cross(b - a, c - a); if (std::fabs(A) < 1e-3f) continue; const float u = cross(b - p, c - p) / A, v = cross(c - p, a - p) / A, q = 1 - u - v; if (u > -1e-3f && v > -1e-3f && q > -1e-3f) { z = u * t[0].z + v * t[1].z + q * t[2].z + .4f; return true; } }
         if (Skyline::mine(p)) return false; z = std::max(1.6f, w.terrain.at(clampf(p.x, -2990, 2990), clampf(p.y, -3290, 3690))) - .22f + .3f; return true; }
-    bool detailed(vec2 p) const { return !Skyline::mine(p) && std::fabs(w.groundZ(p.x, p.y) - w.terrain.at(p.x, p.y)) > 1e-5f; }
+    // Whether there is ground, not whether its height is another than the relief's: many roads lie exactly on the relief, and a far strip, without grain or cracks, lay over the island of Broadway at 110th Street
+    bool detailed(vec2 p) const { float z; return !Skyline::mine(p) && (groundAt(w, p.x, p.y, z) || std::fabs(w.groundZ(p.x, p.y) - w.terrain.at(p.x, p.y)) > 1e-5f); }
 };
 void parked(Maker& M, vec3 p, vec2 d, uint32_t h) {      // a car at the kerb: body and cabin
     static const uint8_t C[8][3] = {{40, 41, 44}, {58, 60, 64}, {196, 198, 200}, {150, 153, 156}, {214, 214, 210}, {46, 58, 92}, {118, 34, 32}, {92, 96, 100}}; const uint8_t* c = C[h & 7]; static const uint8_t glass[3] = {30, 34, 38}; const vec2 n{-d.y, d.x}; const float L = 2.2f + float(h >> 3 & 7) * .04f, W = .92f, H = .92f, T = 1.45f + float(h >> 6 & 3) * .12f;

@@ -60,7 +60,14 @@ void groundPatches(World& w) {
     { const float z = w.groundZ(-86.f, 71.f); auto Z = [z](float, float) { return z; }; patch("brick", -92.32f, 72.17f, -80.38f, 76.2f, Z, z + .3f); for (vec4 q : {vec4{-91.51f, 72.55f, -81.f, 73.3f}, vec4{-91.51f, 73.3f, -90.8f, 75.1f}, vec4{-81.7f, 73.3f, -81.f, 75.1f}, vec4{-92.32f, 74.4f, -91.51f, 75.1f}, vec4{-81.f, 74.4f, -80.38f, 75.1f}}) patch("palestone", q.x, q.y, q.z, q.w, Z, z + .3f); }
     // the strip between 116th Street's paving and the Law School's wall, open above the pit
     for (vec4 q : {vec4{-54.94f, -138.87f, -50.45f, -138.72f}, vec4{-50.45f, -138.31f, -49.25f, -138.05f}}) { const float z = w.groundZ(-48.f, -138.f); patch("brick", q.x, q.y, q.z, q.w, [z](float, float) { return z; }, z + .3f); }      // bed south of Journalism
-    patch("sidewalk", -119.06f, -188.36f, -117.98f, -186.95f, [&w](float, float y) { return w.groundZ(-119.25f, y) + .004f; }, 38.05f);      // before the dark door by Furnald's gate: the bricks of the passage ran out as a wedge over the sidewalk
+    // the bricks of the passage to Broadway end between the gate piers: before the dark door they ran out as a wedge over the sidewalk, before the piers and Lerner's corner a strip of 5 to 50 cm was left; the ground keeps its height
+    auto same = [&w](float x, float y) { return w.groundZ(x, y); };
+    for (vec4 q : {vec4{-118.9f, -189.40f, -117.98f, -187.40f}, vec4{-118.9f, -196.40f, -118.35f, -193.10f}}) patch("sidewalk", q.x, q.y, q.z, q.w, same, 38.05f, .5f);
+    patch("sidewalk", -118.9f, -196.63f, -118.35f, -196.40f, [&w](float x, float) { return mixf(w.groundZ(-118.95f, -196.5f), w.groundZ(-118.30f, -196.5f), (x + 118.9f) / .55f); }, 38.05f);      // no ground at all was left there between Lerner's (b_lerner.cpp) and the plan's
+    patch("sidewalk", -118.9f, -120.9f, -117.6f, -120.0f, same, 39.75f, .5f);      // the corner of Journalism: the flags of Broadway go straight to its wall, the bricks came round them in a tongue
+    // Uris, east of the front: half a metre of the terrace was missing down to the ground of the campus, a slot of eight centimetres outside the wall and a hole behind it
+    for (vec4 q : {vec4{24.21f, 70.30f, 24.70f, 72.20f}, vec4{24.21f, 72.70f, 24.70f, 75.14f}}) patch("brick", q.x, q.y, q.z, q.w, [](float, float) { return 47.80f; }, 47.f);
+    patch("limestone", 24.21f, 69.80f, 24.70f, 70.30f, [](float, float) { return 47.80f; }, 47.f);
     patch("yard", 150.2f, 20.0f, 163.4f, 23.2f, [](float x, float) { return 41.38f + .051f * (x - 154); }, 41.8f);
     // Morningside Drive beside the look-out at 112th Street: three cells of the pavement fell two metres below their neighbours
     { const auto south = beside(0, 0); std::vector<float> lo, hi; const float x0 = 366.2f, x1 = 373.7f, y0 = -435.3f, y1 = -432.2f; const int n = 13; for (int i = 0; i <= n; i++) { const float x = mixf(x0, x1, float(i) / n); lo.push_back(south(x, y0 - .05f)); hi.push_back(south(x, y1 + .05f)); }
@@ -86,6 +93,15 @@ void pitFloors(MeshBuilder& b) {
     b.tint = {};
 }
 
+// A few patches of mend.bin took a height off a triangle without breadth, far beyond its corners: hair-thin pieces four metres long rose to 75 cm over the pavement (Morningside Drive at 117th Street), and groundRims hung a face under them
+// down to the ground. A corner that is higher than all the ground round it, two to twenty centimetres away, comes down to what lies next to it. MENDLEVEL=0 leaves them, =1 names them.
+void mendLevel(World& w, std::vector<SurfTri>& T) {
+    bool groundAt(const World&, float, float, float&); const char* say = getenv("MENDLEVEL"); if (say && !std::atoi(say)) return; w.buildGroundIndex(); std::vector<uint8_t> low(T.size()); std::vector<float> by(T.size());
+    parallelFor(int(T.size()), [&](int i) { for (vec3* p : {&T[size_t(i)].a, &T[size_t(i)].b, &T[size_t(i)].c}) { float top = -1e9f, next = -1e9f; for (float r : {.02f, .05f, .10f, .20f}) { for (int k = 0; k < 8 && top < p->z - .04f; k++) { const float a = .2f + k * PI / 4; float z; if (groundAt(w, p->x + r * std::cos(a), p->y + r * std::sin(a), z)) top = std::max(top, z); } if (next < -1e8f) next = top; }
+        if (top < -1e8f || top >= p->z - .04f) continue; by[size_t(i)] = std::max(by[size_t(i)], p->z - next); low[size_t(i)] = 1; p->z = next; } }, 512);
+    int n = 0; float most = 0; for (size_t i = 0; i < T.size(); i++) { n += low[i]; most = std::max(most, by[i]); if (low[i] && say) printf("mend lowered: %.2f %.2f %.2f by %.3f\n", T[i].a.x, T[i].a.y, T[i].a.z, by[i]); } fprintf(stderr, "mends: %d of %zu stood over the ground, by %.0f cm at most\n", n, T.size(), most * 100);
+}
+
 // Where two pieces of ground meet that were cooked apart (the park and the street, a walk and a yard) they seldom end on the same corners or at the same height, and one looks through the step between them.
 // Every edge that no second triangle shares gets a face down to the ground beside it, as far as that lies lower, or across a joint of up to two hands' width; one of 4 to 15 mm in a road shows as a bright line.
 bool kerbJoined(vec2 p);      // area_kerbjoins.cpp
@@ -106,8 +122,14 @@ void groundRims(World& w, MeshBuilder& b) {
     size_t n = 0; for (size_t r = 0; r < R.size(); r++) for (size_t k = 0; k + 3 < out[r].size(); k += 4) { auto& v = out[r]; if (R[r].soft) { b.tint = {150, 138, 124}; b.quad(v[k], v[k + 1], v[k + 2], v[k + 3], M_SOIL); } else { b.tint = {214, 210, 204}; b.quad(v[k], v[k + 1], v[k + 2], v[k + 3], M_CONCRETE); } n++; } b.tint = {};
     // Four places left over by the rule (--holes, 27 December): a plate a finger under the ground, from the heights beside it
     { b.frame({0, 0, 0}); b.tint = {150, 144, 134}; auto under = [&](float x0, float y0, float x1, float y1) { const vec2 c[4] = {{x0, y0}, {x1, y0}, {x1, y1}, {x0, y1}}; float z[4], lo = 1e9f; bool ok[4]; for (int k = 0; k < 4; k++) { ok[k] = groundAt(w, c[k].x, c[k].y, z[k]); if (ok[k]) lo = std::min(lo, z[k]); } if (lo > 1e8f) return; vec3 q[4]; for (int k = 0; k < 4; k++) q[k] = {c[k].x, c[k].y, (ok[k] && z[k] - lo < .4f ? z[k] : lo) - .045f}; b.quad(q[0], q[1], q[2], q[3], M_CONCRETE); };
-      under(-249.75f, 530.95f, -248.75f, 531.30f); under(335.6f, 417.8f, 337.3f, 418.5f); under(392.3f, 348.0f, 394.6f, 349.9f);
+      under(-249.75f, 530.95f, -248.75f, 531.30f); under(392.3f, 348.0f, 394.6f, 349.9f);
+      // Round the house by the ball courts of Morningside Park the lawn has creases with slits in them, and it stops a finger before the wall: earth close under it, that follows it by hand's breadths
+      auto earth = [&](float x0, float y0, float x1, float y1) { const float S = .12f; const int X = int((x1 - x0) / S + .5f) + 1, Y = int((y1 - y0) / S + .5f) + 1; std::vector<float> z(size_t(X * Y), 1e9f); for (int j = 0; j < Y; j++) for (int i = 0; i < X; i++) { float g; float& q = z[size_t(j * X + i)]; for (int k = 0; k < 9; k++) if (groundAt(w, x0 + (i + .5f * (k % 3 - 1)) * S, y0 + (j + .5f * (k / 3 - 1)) * S, g)) q = std::min(q, g); }
+          for (int turn = 0; turn < 6; turn++) { const std::vector<float> o = z; for (int j = 0; j < Y; j++) for (int i = 0; i < X; i++) if (o[size_t(j * X + i)] > 1e8f) for (int b = -1; b <= 1; b++) for (int a = -1; a <= 1; a++) if (i + a >= 0 && i + a < X && j + b >= 0 && j + b < Y) z[size_t(j * X + i)] = std::min(z[size_t(j * X + i)], o[size_t((j + b) * X + i + a)]); }
+          for (int j = 0; j + 1 < Y; j++) for (int i = 0; i + 1 < X; i++) { vec3 q[4]; bool all = true; for (int k = 0; k < 4; k++) { const int a = i + (k == 1 || k == 2), c = j + (k > 1); const float h = z[size_t(c * X + a)]; all = all && h < 1e8f; q[k] = {x0 + a * S, y0 + c * S, h - .012f}; } if (all) b.quad(q[0], q[1], q[2], q[3], M_SOIL); } };
+      b.tint = {150, 138, 124}; earth(334.4f, 417.12f, 338.0f, 418.9f); earth(337.9f, 418.16f, 344.9f, 418.9f); earth(344.62f, 417.12f, 348.4f, 418.9f); earth(334.4f, 401.4f, 335.36f, 417.3f); earth(347.52f, 401.4f, 348.4f, 417.3f); earth(335.2f, 401.4f, 347.7f, 402.24f);
       b.tint = {186, 182, 175}; b.quad({147.7f, 51.10f, 48.37f}, {226.f, 51.10f, 48.37f}, {226.f, 51.95f, 48.37f}, {147.7f, 51.95f, 48.37f}, M_SLAB); b.tint = {}; }      // between the roof and the parapet of the house east of the Law School's terrace
+    b.frame({0, 0, 0}); b.tint = {176, 164, 144}; b.box({318.00f, 64.50f, 37.0f}, {318.62f, 65.06f, 39.872f}, M_GRANITE_PALE, 16); b.tint = {};      // Morningside Drive, head of the stairs: between the end of the stair wall and the parapet one looked down a gap into the park
     pitFloors(b); sunkWall(w, b);
     fprintf(stderr, "rims: %zu single edges, %zu faces\n", R.size(), n);
 }

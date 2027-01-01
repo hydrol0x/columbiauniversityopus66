@@ -2,6 +2,7 @@
 // what stands on them already is read off the finished world, so it holds for every hall, whoever built it. How dense: drone1 178 (Uris), drone2 110 and 262 (Barnard), drone2 30 (Butler's lower roofs).
 #include "campus.h"
 #include <algorithm>
+#include <array>
 #include <cstdio>
 namespace {
 const float X0 = -232, X1 = 282, Y0 = -272, Y1 = 216, S = .5f, LOW = 53; 
@@ -33,5 +34,60 @@ void build(World& w) {
         for (int t = 0; t < std::min(6, 1 + int(area / 120)); t++) { const int n = spot(1, 1); if (n < 0) continue; const vec2 q = at(n); s.frame({q.x, q.y, z}); auto ring = [&](float r, float h, Tint c, Mat mt) { s.tint = c; std::vector<vec3> v; for (int k = 0; k < 12; k++) v.push_back({r * (1 + .12f * float((k * 5 + t) % 4)) * std::cos(PI / 6 * float(k)), r * std::sin(PI / 6 * float(k)), h}); s.poly(v, mt); }; ring(.62f, .006f, {112, 106, 98}, M_ROOFTAR); s.tint = {70, 72, 72}; s.lathe({{.17f, .01f}, {.17f, .05f}, {.10f, .15f}, {0, .17f}}, 8, {0, 0, 0}, M_IRON); s.frame({0, 0, 0}); parts++; } }      // drains: a cast dome in a dark halo of silt
     s.tint = {}; fprintf(stderr, "campus roofs: %d bare decks, %d things, %zu static triangles\n", decks, parts, (w.st.i.size() - t0) / 3);
 }
-Own reg({}, build, 2);
+// What the films show on the roofs of Butler (drone1 22 to 26 s) and Uris (drone1 178, drone2 66 and 312) besides what b_butler.cpp and b_uris*.cpp set there: landings before the doors of the plant rooms, stands under the
+// pipes, straps round the ducts, outlets with the silt that collects round them, the felt turned up at the walls and its laps. Placed by laying the pixels of the films on the level of the roof.
+struct Deck {
+    MeshBuilder& s; float z; void box(vec3 a, vec3 b, Tint t, Mat m = M_PAINT, int skip = 0) { s.tint = t; s.box(a, b, m, skip); s.tint = {}; }
+    void pipe(vec3 a, vec3 b, float r, Tint t, bool capped = false) { s.tint = t; s.cyl(a, b, r, r, r > .05f ? 8 : 5, M_PAINT, capped); s.tint = {}; }
+    void pool(vec2 c, float a, float b, Tint t, uint64_t seed, float up) { Rng g(seed); std::vector<vec3> p; for (int k = 0; k < 14; k++) { const float u = 2 * PI * float(k) / 14, r = g.range(.72f, 1.15f); p.push_back({c.x + a * r * std::cos(u), c.y + b * r * std::sin(u), z + up}); } s.tint = t; s.poly(p, M_PAINT); s.tint = {}; }
+    void outlet(vec2 c, uint64_t seed, Tint wet) { pool(c, 1.5f, 1.1f, wet, seed, .026f); pool(c, .62f, .5f, {uint8_t(wet.r * 3 / 4), uint8_t(wet.g * 3 / 4), uint8_t(wet.b * 3 / 4)}, seed + 9, .034f); s.tint = {58, 60, 62}; s.lathe({{.19f, .03f}, {.19f, .07f}, {.11f, .15f}, {0, .17f}}, 10, {c.x, c.y, z}, M_IRON); s.tint = {}; }
+    void landing(float x0, float x1, float y0, float y1, float h, int steps /* which way they go down: 1 east, -1 west, 0 south */) {      // a grating on legs with black feet, rails on the sides that are open
+        const Tint ST{158, 163, 166}, FOOT{34, 34, 36}; box({x0, y0, z + h - .05f}, {x1, y1, z + h}, ST); for (float x : {x0 + .05f, x1 - .05f}) for (float y : {y0 + .05f, y1 - .05f}) { box({x - .03f, y - .03f, z + .06f}, {x + .03f, y + .03f, z + h + 1.05f}, ST, M_PAINT, 32); box({x - .16f, y - .12f, z}, {x + .16f, y + .12f, z + .06f}, FOOT, M_PAINT, 16); }
+        for (float u : {.55f, 1.05f}) { const float q = z + h + u; if (steps) pipe({x0, y0 + .05f, q}, {x1, y0 + .05f, q}, .022f, ST); else pipe({x0 + .05f, y0, q}, {x0 + .05f, y1, q}, .022f, ST); if (steps <= 0) pipe({x1 - .05f, y0, q}, {x1 - .05f, y1, q}, .022f, ST); if (steps > 0) pipe({x0 + .05f, y0, q}, {x0 + .05f, y1, q}, .022f, ST); }
+        const int n = std::max(1, int(h / .2f)); for (int k = 1; k <= n; k++) { const float q = z + h - h * float(k) / float(n + 1), d = .25f * float(k); if (steps) { const float x = steps > 0 ? x1 + d - .25f : x0 - d; box({x, y0 + .1f, q - .03f}, {x + .25f, y1 - .1f, q}, ST); } else box({x0 + .1f, y0 - d, q - .03f}, {x1 - .1f, y0 - d + .25f, q}, ST); }
+    }
+    void door(float x, float y, float zb, float half, float h, bool pane) { box({x - half - .06f, y - .035f, zb}, {x + half + .06f, y, zb + h + .06f}, {150, 152, 152}, M_PAINT, 8 | 16); box({x - half, y - .055f, zb + .02f}, {x + half, y - .03f, zb + h}, {218, 218, 212}, M_PAINT, 8 | 16); if (pane) box({x - .16f, y - .062f, zb + h - .62f}, {x + .16f, y - .05f, zb + h - .25f}, {30, 32, 36}, M_PAINT, 8); }
+    void fan(vec3 c, float r) { s.tint = {38, 40, 42}; s.cyl({c.x, c.y, c.z}, {c.x, c.y - .012f, c.z}, r, r, 18, M_PAINT, true); s.tint = {150, 152, 152}; for (float k : {.35f, .68f, 1.f}) { std::vector<vec3> q; for (int j = 0; j <= 16; j++) q.push_back({c.x + r * k * std::cos(j * PI / 8), c.y - .022f, c.z + r * k * std::sin(j * PI / 8)}); s.tube(q, .008f, 4, M_PAINT); } s.tint = {}; }      // looks south
+};
+void butler(World& w) {
+    const float zr = 71.29f; Deck d{w.st, zr}; w.st.frame({0, 0, 0}); const Tint WH{206, 208, 208}, ST{150, 156, 158}, BLK{34, 34, 36}, STRAP{58, 56, 58}, UP{182, 178, 170}, WET{136, 132, 126};
+    // the felt turned up at the walls, a pale edge all the way round
+    { const float x0 = -29.35f, x1 = 28.95f, y0 = -253.02f, y1 = -219.2f; d.box({x0, y0, zr}, {x0 + .05f, y1, zr + .24f}, UP, M_PAINT, 16); d.box({x1 - .05f, y0, zr}, {x1, y1, zr + .24f}, UP, M_PAINT, 16); d.box({x0, y1 - .05f, zr}, {x1, y1, zr + .24f}, UP, M_PAINT, 16); d.box({x0, y0, zr}, {x1, y0 + .05f, zr + .24f}, UP, M_PAINT, 16); }
+    // straps where the lengths of the big duct meet
+    for (const auto& q : {std::array<float, 6>{-16.9f, -248.2f, -15.4f, -219.9f, 72.0f, 73.15f}, {-15.4f, -248.2f, -5.1f, -246.7f, 72.0f, 73.15f}, {-15.4f, -221.4f, -5.2f, -219.9f, 72.0f, 73.15f}, {3.8f, -221.4f, 22.5f, -219.9f, 72.0f, 73.15f}, {21.0f, -230.6f, 22.5f, -221.4f, 72.0f, 73.15f}, {25.0f, -234.6f, 26.5f, -229.1f, 72.0f, 73.15f}}) {
+        const bool lx = q[2] - q[0] > q[3] - q[1]; const float a = lx ? q[0] : q[1], b = lx ? q[2] : q[3]; for (float u = a + 1.1f; u < b - .3f; u += 1.52f) d.box({lx ? u - .035f : q[0] - .02f, lx ? q[1] - .02f : u - .035f, q[4] - .02f}, {lx ? u + .035f : q[2] + .02f, lx ? q[3] + .02f : u + .035f, q[5] + .02f}, STRAP); }
+    // stands under the white pipes, and the pipes that turn down between the duct and the west room
+    for (float x : {-23.6f, -21.2f, -17.6f}) { d.box({x - .05f, -239.95f, zr + .06f}, {x + .05f, -237.65f, 71.69f}, BLK); for (float y : {-239.8f, -237.8f}) d.box({x - .20f, y - .12f, zr}, {x + .20f, y + .12f, zr + .06f}, BLK, M_PAINT, 16); }
+    for (float x : {13.0f, 16.2f, 19.4f, 22.8f}) { d.box({x - .05f, -233.95f, zr + .06f}, {x + .05f, -231.65f, 71.69f}, BLK); for (float y : {-233.8f, -231.8f}) d.box({x - .20f, y - .12f, zr}, {x + .20f, y + .12f, zr + .06f}, BLK, M_PAINT, 16); }
+    for (float y : {-234.1f, -235.5f, -236.5f, -238.3f}) d.pipe({-15.4f, y, 72.55f}, {-13.3f, y, 72.55f}, y < -236 ? .13f : .08f, WH); d.pipe({-14.7f, -238.3f, zr}, {-14.7f, -238.3f, 72.55f}, .10f, WH); d.pipe({-14.5f, -234.1f, zr}, {-14.5f, -234.1f, 72.55f}, .07f, WH);
+    for (float x : {-16.7f, -16.25f, -15.6f}) { d.pipe({x, -251.6f, 71.95f}, {x, -248.2f, 71.95f}, .12f, WH, true); d.pipe({x, -250.4f, zr}, {x, -250.4f, 71.9f}, .05f, ST); }
+    for (float h : {71.75f, 72.05f}) d.pipe({-15.3f, -249.5f, h}, {-5.2f, -249.5f, h}, .035f, ST); for (int k = 0; k < 6; k++) d.box({-15.0f + 1.9f * float(k) - .03f, -249.54f, zr}, {-15.0f + 1.9f * float(k) + .03f, -249.46f, 72.1f}, ST, M_PAINT, 16 | 32);
+    // doors of the two low plant rooms with their landings, a stand with a condenser beside the penthouse, landings of the west units
+    d.door(-9.25f, -239.0f, 71.95f, .46f, 1.75f, true); d.landing(-9.95f, -8.55f, -240.25f, -239.05f, .62f, 0); d.door(10.35f, -239.0f, 71.95f, .46f, 1.75f, true); d.landing(9.65f, 11.05f, -240.25f, -239.05f, .62f, 1);
+    d.box({7.55f, -241.5f, 71.72f}, {9.35f, -240.3f, 71.78f}, ST); for (float x : {7.65f, 9.25f}) for (float y : {-241.4f, -240.4f}) { d.box({x - .03f, y - .03f, zr + .06f}, {x + .03f, y + .03f, 72.7f}, ST, M_PAINT, 32); d.box({x - .16f, y - .12f, zr}, {x + .16f, y + .12f, zr + .06f}, BLK, M_PAINT, 16); } d.pipe({7.6f, -241.4f, 72.65f}, {9.3f, -241.4f, 72.65f}, .022f, ST); d.box({8.2f, -241.1f, 71.80f}, {9.05f, -240.75f, 72.62f}, {204, 204, 198}); d.fan({8.55f, -241.1f, 72.22f}, .29f);
+    d.landing(-24.7f, -23.1f, -234.6f, -233.4f, .40f, 1); d.landing(-24.1f, -22.6f, -245.0f, -243.4f, .40f, 1); d.box({-28.6f, -232.95f, 72.9f}, {-27.3f, -232.2f, 73.95f}, BLK);
+    // the split unit in the south-east corner looks out through its fan; hood on the rooftop unit
+    d.fan({27.95f, -250.4f, 71.98f}, .44f); d.box({20.55f, -237.65f, 72.8f}, {22.45f, -234.15f, 72.86f}, {206, 208, 206}); d.box({20.8f, -237.62f, 71.5f}, {22.2f, -237.59f, 72.1f}, {96, 100, 102}, M_PAINT, 8);
+    // three small condensers in a row on their line
+    for (float h : {71.62f, 71.74f}) d.pipe({9.8f, -224.45f, h}, {20.6f, -224.45f, h}, .03f, ST); for (float x : {12.9f, 16.7f, 19.2f}) { d.box({x - .24f, -224.35f, zr + .10f}, {x + .24f, -223.95f, zr + .62f}, {74, 76, 80}); d.box({x - .26f, -224.38f, zr + .62f}, {x + .26f, -223.92f, zr + .68f}, {198, 200, 198}); }
+    // outlets, and where water stands and has left its line
+    for (vec2 q : {vec2{-21.6f, -250.6f}, vec2{-22.0f, -224.8f}, vec2{-2.6f, -245.2f}, vec2{17.6f, -244.2f}, vec2{15.4f, -227.6f}, vec2{27.0f, -231.5f}}) d.outlet(q, uint64_t(q.x * 10 + 900), WET); d.pool({-21.4f, -230.4f}, 2.3f, 3.0f, {154, 149, 142}, 5, .018f); d.pool({13.8f, -245.6f}, 5.2f, 1.6f, {152, 148, 142}, 6, .018f); d.pool({-22.9f, -247.2f}, .7f, .5f, {168, 150, 112}, 7, .022f);
+    // the long roof over 114th Street: laps across it, and four outlets in dark patches
+    Deck e{w.st, 67.06f}; for (int k = 1; k < 20; k++) e.box({-30.2f + 3.0f * float(k) - .03f, -256.35f, 67.055f}, {-30.2f + 3.0f * float(k) + .03f, -253.1f, 67.082f}, {88, 84, 81}, M_PAINT, 16); for (float x : {-21.5f, -6.8f, 8.4f, 22.7f}) e.outlet({x, -254.9f}, uint64_t(x * 10 + 500), {84, 80, 77});
+}
+void uris(World& w) {
+    Deck d{w.st, 60.78f}; auto& s = w.st; s.frame({0, 0, 0}); const Tint LAP{70, 68, 79}, UP{78, 76, 87}, PALE{206, 206, 202}; const float x0 = -24.15f, x1 = 24.25f, y0 = 69.95f, y1 = 84.6f, z = 60.78f;
+    // black felt before the tower: its laps, broken where something stands, and the felt turned up at the parapets and at the foot of the tower
+    static const float ON[][4] = {{-21.3f, -15.6f, 75.4f, 83.3f}, {15.8f, 21.5f, 75.4f, 83.3f}, {-1.7f, 2.3f, 77.2f, 80.7f}, {5.6f, 9.f, 75.6f, 80.1f}, {9.9f, 12.9f, 79.2f, 81.8f}, {-15.0f, -13.6f, 79.4f, 81.2f}};
+    for (float x = x0 + .75f; x < x1 - .3f; x += .99f) { float a = y0 + .05f; std::vector<vec2> run; std::vector<vec2> cut; for (auto& q : ON) if (x > q[0] && x < q[1]) cut.push_back({q[2], q[3]}); std::sort(cut.begin(), cut.end(), [](vec2 p, vec2 q) { return p.x < q.x; }); for (auto& c : cut) { run.push_back({a, c.x}); a = c.y; } run.push_back({a, y1}); for (auto& r : run) if (r.y - r.x > .3f) d.box({x - .035f, r.x, z - .01f}, {x + .035f, r.y, z + .018f}, LAP, M_ROOFTAR, 1 | 2 | 4 | 8 | 16); }
+    d.box({x0, y0, z}, {x0 + .035f, y1, z + .28f}, UP, M_ROOFTAR, 1 | 16); d.box({x1 - .035f, y0, z}, {x1, y1, z + .28f}, UP, M_ROOFTAR, 2 | 16); d.box({x0, y0, z}, {x1, y0 + .035f, z + .28f}, UP, M_ROOFTAR, 4 | 16);
+    for (float e : {-1.f, 1.f}) {      // the stair heads: a window in a pale frame to the south, a strip of metal round their foot
+        const float a = e < 0 ? -21.04f : 16.09f, b = e < 0 ? -15.88f : 21.23f, wx = e < 0 ? a + .75f : b - .75f; d.box({wx - .48f, 75.655f, 60.98f}, {wx + .48f, 75.7f, 62.38f}, {212, 204, 190}, M_PAINT, 8); d.box({wx - .30f, 75.645f, 61.14f}, {wx + .30f, 75.66f, 62.24f}, {22, 24, 28}, M_PAINT, 8); d.box({a - .05f, 75.65f, z}, {b + .05f, 83.05f, z + .16f}, {128, 128, 130}, M_SASH, 16); }
+    // the ventilator beside the west one: a white box on a kerb with a dark grille, its cable to the wall
+    d.box({-14.75f, 79.65f, z}, {-13.85f, 80.95f, z + .12f}, {120, 122, 122}, M_PAINT, 16); d.box({-14.85f, 79.55f, z + .12f}, {-13.75f, 81.05f, z + 1.12f}, PALE, M_PAINT); for (int k = 0; k < 6; k++) d.box({-14.70f, 79.52f, z + .28f + .12f * float(k)}, {-13.90f, 79.55f, z + .34f + .12f * float(k)}, {60, 62, 66}, M_PAINT, 8); d.pipe({-15.85f, 80.3f, z + .10f}, {-14.85f, 80.3f, z + .10f}, .03f, {60, 60, 62});
+    // the mended piece on the west wing: a frame of grey strips, white sheets laid over one end
+    { const float a = -31.0f, b = -27.6f, c = 77.45f, e = 78.95f, h = 60.80f; const Tint G{122, 124, 128}; for (int k = 0; k < 2; k++) { d.box({a, k ? e - .09f : c, h - .01f}, {b, k ? e : c + .09f, h}, G, M_PAINT, 16); d.box({k ? b - .09f : a, c, h - .01f}, {k ? b : a + .09f, e, h}, G, M_PAINT, 16); } d.box({b - .25f, c + .35f, h - .01f}, {b + .55f, c + .75f, h + .004f}, PALE, M_PAINT, 16); d.box({b - .1f, c + .75f, h - .01f}, {b + .32f, e + .1f, h + .004f}, PALE, M_PAINT, 16); }
+}
+void films(World& w) { const auto has = [&](int bin) { for (auto& b : w.bld) if (b.bin == bin) return b.hero; return false; }; const size_t t0 = w.st.i.size(); if (has(1082165)) butler(w); if (has(1084473)) uris(w); fprintf(stderr, "roofs of Butler and Uris: %zu triangles\n", (w.st.i.size() - t0) / 3); }
+Own reg({}, [](World& w) { build(w); films(w); }, 2);
 }

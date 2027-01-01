@@ -1,88 +1,104 @@
 # Large packages that are free to take
 
+Gone through on 31 December 2026 against the source and the commits. Small things stand in [BACKLOG.md](BACKLOG.md); its letters (W1, S26 and so on) are used here.
+
 How this list works, for people and for their agents:
 
 1. `git pull` first, and read this list again before starting anything.
-2. **Before the first change, mark it as in progress.** Write `IN PROGRESS: name, date, branch` under "Taken by", for example `IN PROGRESS: Sam, 25 Dec, skyline`, then commit and push that line alone to main at once. An agent writes the name of the person it works for. If the push is refused, somebody was quicker: pull and look again.
+2. **Before the first change, mark it as in progress.** Write `IN PROGRESS: name, date, branch` under "Taken by", for example `IN PROGRESS: Sam, 25 Dec, skyline`, then commit and push that line alone to main at once. An agent writes the name of the side it works for. If the push is refused, somebody was quicker: pull and look again.
 3. What is marked as in progress is not touched by anybody else. One name to a package, and only the files of that package; if others are needed, say so in the line.
 4. Larger work: bring the date up to date once a day and add in a few words how far it is. A mark whose date is more than three days old may be taken over, after asking the one who set it.
-5. When it is on main and checked, cross it off: ~~strike the name of the package through~~ and replace the mark with `DONE`, the date and the commit. What is left over goes in as a new line.
+5. When it is on main and checked, move it to "Done" with the date and the commit. What is left over goes in as a new line.
 6. Whoever stops without finishing takes the mark away again and writes where the unfinished work lies (branch or commit).
-7. New things are added at the end of the table. Small ones stand in [BACKLOG.md](BACKLOG.md) and are marked, crossed off and handed back in the same way, behind the line.
+7. New things are added at the end of the table. Small ones stand in BACKLOG.md and are marked, crossed off and handed back in the same way.
 
-The browser version and playing together are being done by the second person already and are not listed.
+The unfinished edits of 25 December (skyline, parks, signs, clutter, night, Dodge) that this page used to name are in the history of `main` by now; there is nothing to fetch.
 
-The unfinished work named below is on GitHub, inside the branch `claude/vigilant-cori-keo2c1`; it has not been tested or looked through. To start from it (here the skyline):
+## In work on 31 December
 
-```bash
-git fetch origin claude/vigilant-cori-keo2c1
-```
+State at 22:15 UTC. One branch each, all of side A, for the next landing. Files named here are taken until it is through.
 
-```bash
-git checkout -b skyline dfa45bc5
-```
+| Package | Branch | Files | State |
+|---|---|---|---|
+| Sound of people (T1) | `help/sound` | `src/sound_*`, `src/scenes.cpp`, `src/online.*` | written |
+| Menu, keys, gamepad, four levels of quality (T5) | `help/controls` | `src/panel.*`, `src/pad.*`, `src/keymap.*`, `src/grade.*`, `src/main.cpp`, `README.md` | written, tested |
+| People: feet on stairs, posture (T3, T4) | `help/people` | `src/people*`, `src/treads.*` | written |
+| Lit windows, banks and salons (T6, Y1, Y6) | `help/nightwin` | `shaders/facade.glsl`, `shaders/rooms.glsl`, `src/shops.cpp` | written; the windows wait for a yes |
+| Glow of the city, sunset, open shade (Y2, Y4) | `help/sky` | `src/daylight.cpp` | written; waits for a yes |
+| Sidewalks, tree pits, median, side streets (T2, T10, T11) | in help/batch | `shaders/marks.glsl`, `src/area_pits.cpp`, `src/area_plates.cpp`, `src/area_broadway.cpp` | written, not looked at |
+| Paving of College Walk and Revson Plaza (T13) | `help/plaza` | `shaders/plaza.glsl`, `shaders/gbuffer.frag` | written in part |
+| Rain at night, bugs of the snow (T7, T8) | `help/wet` | `shaders/soak.frag`, `shaders/gtao.frag` | written |
+| Underpass, yards (T12, T15) | `help/yards` | `src/underpass.cpp`, `src/bounce.cpp`, `src/area_oldquad.cpp` | written |
+| Rock of the parks, holes (T9, S25) | `help/parks` | `src/area_morningside*.cpp`, `src/area_riverside*.cpp`, `shaders/schist.glsl` | begun |
+| Distance and roofs (T14) | `help/distance` | `src/skyline.cpp`, `shaders/skyline.frag`, `src/campus.cpp` | written |
+| The ride at 116th Street (T16) | `help/subway` | `src/in_subway.cpp`, `src/train*`, `src/ride.*` | written, tested |
+| Browser and computer on one line (T18) | `help/webjoin`, `help/join` | `web/`, `server/`, engine | joined, tests under way |
+| Walking the campus in a headset (PC VR over OpenXR, Windows) | `claude/vr` | `src/vr.*`, `src/pad.cpp`, `src/winport.h`, `dist/windows`, `docs/VR.md` | written; owed: the walk with a real headset, speed, memory of a 4 GB card. `main` has none of it |
 
-```bash
-git merge origin/main
-```
+## Free, by what one sees most
 
-| Package | What is missing | Files | Unfinished work | Taken by |
+Hours are for one helper, estimated.
+
+| Package | What is missing | Files | Hours | Taken by |
 |---|---|---|---|---|
-| Skyline and blocks beyond the neighbourhood | distant blocks look plain, roofs, rear walls, the far side of the river | `src/skyline.cpp`, `src/city*`, `src/blocks_*.inl`, `shaders/skyline.frag`, `shaders/river.glsl` | `dfa45bc5` | |
-| Riverside Park and Morningside Park | paths, walls and stairs, rock, planting by season, monuments | `src/area_riverside.cpp`, `src/area_morningside*.cpp`, `src/area_cherrywalk.cpp`, `shaders/schist.glsl` | `24deef24` | |
-| Shop signs and shop fronts | real layout of the signs, awnings, print in the windows, lettering | `src/shops.cpp`, `src/area_shopprint.cpp`, `src/area_cloth.cpp` | `4611f560` | |
-| Things on the pavement | bins, bags, news boxes, bicycles, food carts (still toy-like), scooters | `src/area_clutter.cpp`, `src/area_vendors.cpp` | `1e65c7f9` | |
-| Night | white windows, light of shops and street lamps, wet streets | `shaders/lamps.glsl`, small parts of `shaders/light.frag` (say so first: others work there) | `b63c7a39` | |
-| Heights round Low Library | steps and plaza 0.15 to 0.46 m too high, see [BACKLOG.md](BACKLOG.md) no. 51; needs the light baked anew | `src/b_low*.cpp`, terrain | none | |
-| Lerner, Dodge | Lerner's glass front, Dodge's north front (BACKLOG no. 18, 30). ~~Uris~~: DONE, 25 Dec, `e3786325`; left over: the stone is too blue at dusk, joints a little strong under cloud, no door stands open | `src/b_uris*.cpp`, `src/b_lerner*.cpp`, `src/b_dodge*.cpp` | Dodge: `b618a55e` | |
-| Colours of single buildings against photographs | the lilac cast of all pale stone is gone since `e3786325`; still open: cathedral stone and Philosophy Hall too light, East Campus should be grey brick, concrete walks by Earl Hall and Buell too pale, white roof edge at 122nd Street, corner of the hospital by (148, -352) | the `src/b_*.cpp` or `src/area_*.cpp` of the building, never the shared shaders | none | |
-| Last holes in the world | the places that `--holes` still lists (31 looks to the sky); each fixed where it arises, with a picture before and after | the file of the building or street at that place | none | |
-| Insides of buildings | rooms one can walk into, as true to the real ones as the outsides; see "Insides" below | `src/inside*`, `src/in_*`, `shaders/inside.*`, `assets/inside/` | on the second person's machine | second person (Low Library first) |
-| Trees and plants, more lifelike | leaves still look a little stylised, above all close by and in the crowns; beds, hedges, tubs; see "Trees and plants" below | `src/trees.cpp`, `src/tree*`, `src/shrub*`, `src/area_beds.cpp`, `src/area_hedges.cpp`, `src/area_shrubs.cpp`, `src/flora_beds.cpp`, `src/season_beds.cpp`, `src/canopy.*`, `shaders/leaf*.glsl`, `tools/cook_*leaves.py`, `tools/cook_shrub*.py`, `tools/cook_twigs.py` | none | TAKEN: side B, 25 Dec, begins after the first online release, branch `claude/trees` |
-| Birds and squirrels, more lifelike | plumage, fur, movement, behaviour; see "Birds and squirrels" below | `src/bird*`, `src/squirrels.cpp`, `src/soar.cpp`, `shaders/bird.*`, `shaders/soar.*`, `tools/birds` | none | |
-| Glitches: find and mend | no end to it: walk about, look for what is broken, mend it; see "Glitches" below. Several can do this at once, each in a part of the map named in the line | the file in which the fault arises | none | |
-| Realism pass: find what gives it away | walk the whole map and write down everything by which one sees that it is not a photograph; finding and listing, not mending; see "Realism pass" below. Several can do this at once, each in a part of the map named in the line | `docs/REALISM.md` (new), pictures in `docs/realism/` | none | campus between Broadway and Amsterdam, 114th to 120th Street: DONE by day, 25 Dec, branch `giveaways` (23 finds mended, 13 open in REALISM.md; night, rain, snow, roofs and views from the air not looked at); all other parts of the map are open and free |
-| Law School bridge, SIPA and what lies round it | the owner finds many things there subtly wrong, the tables first of all; everything to be checked piece by piece against photographs of the real place; see "Law School bridge and SIPA" below | `src/area_revson*.cpp`, `src/area_tables.cpp` (the part for Revson Plaza), `src/b_law.cpp`, `src/b_sipa.cpp`, `src/b_wien*.cpp`, `src/b_casa.cpp`, `src/b_eastcampus.cpp` | none | DONE, 25 Dec (on main); left over: leaves of the long bed too small, trees in Wien court too yellow, the underside of the deck and 118th Street not looked at closely |
-| Interactivity | decide which things on the map one can use and how, then build it; see "Interactivity" below. Sitting on benches is already being made and belongs to the other side | `src/interact*` (new), a few lines in `src/player.*`, `src/main.cpp`, `src/panel.cpp`, `src/sound_world.cpp`, and the file that builds the thing itself | none | List and packet 1 (`claude/interact-1`): side B. CLAIMED by side A, 26 Dec: drone, skateboard, pogo stick, pressure washer, wheel, map; then snowball and owl. The rest: side B |
-| Air conditioners | window units, cases of split units and the machines on roofs made anew: shape, sheet metal, grilles, grime and the marks they leave on the wall; see "Air conditioners" below | `src/aircon.cpp` (new) for the models; today's are `ac_window` and `ac_unit_roof` (search for the names), `src/area_clutter.cpp` (split units), `src/area_dodgenorth.cpp` (`dg_ac`) | none | DONE, 25 Dec (on main); left over: covers and foam in winter, a cable, damp spots on pavements in summer, ducts and railings beside the roof machines |
-| Flyers and notices | paper on doors, boards, poles and in windows made anew: sheets that curl, tape and staples, sharp print, wear and torn remains; see "Flyers and notices" below | `src/flyers.cpp` (new) for the sheets; today's are spread over the buildings (`notice`, `poster`, `leaflets` in `src/b_*.cpp`, `src/gate.cpp`, `src/borders.cpp`, `src/shops.cpp`), print through `shaders/print.*` | none | DONE, 25 Dec, `2f2525e8` on main; left over: no plastic sleeves, handwriting or light through the paper; the old plain labels stay on boxes and on thin poles; notices of shops, gates and the chapel are as before |
-| Accessibility door buttons | the push plates that open a door, on walls, door frames and posts: right kind, height and place at every accessible entrance, brushed metal, symbol, wear; see "Accessibility door buttons" below | `src/pushplates.cpp` (new) for the models and their places; signs with the symbol are in `src/area_signs.cpp` (`access_*`) | none | DONE, 25 Dec, `2f2525e8` on main; left over: which side of the posts at Hamilton's west front and Pulitzer's west door carries the plate is a guess, so is the print on the steel plate at Hamilton's north door; the plate at the Schapiro Center was not found in a film; a press opens nothing yet (names and doors stand in `src/pushplates.h`) |
-| Flat and oversimplified things | the owner's rule for the whole map: find textures that are too simple and things that are flat, unrealistic and without detail in their shape, and make them real; see "Flat and oversimplified things" below | the file in which the thing is built | porch of Hamilton Hall, ramp by Uris, cellar door by St Paul's done on 25 December | IN PROGRESS on this side, 25 December: doors, bust, tone of the pale stone, sweep along College Walk, Broadway and Amsterdam Avenue; netting, poster cases, revolving doors done; yards, roofs and the other streets are free |
-| Places the owner flagged, and the same faults in the streets round the campus (group P of FLAGS.md, six areas: TAKEN by side B) | 142 places from one walk on 25 December, each with its exact view, sorted by the fault behind them; see [FLAGS.md](FLAGS.md). Group H: light well by Schermerhorn, Law School front, terraces by Greene Hall, underpass of Amsterdam Avenue; group G (except the leaf colours) goes with the trees and plants | the file in which the fault arises | none | groups A to D and O: IN PROGRESS: side A, 25 Dec; E and F follow on side A; H, G and P: IN PROGRESS: side B, 26 Dec, branches `claude/streets-h`, `claude/streets-p1` to `-p6`, `claude/trees` |
-| Walking the campus in a headset (PC VR over OpenXR, Windows) | both eyes, menu as a panel in space, controllers, sharpness that follows the speed: written; owed: the first walk with a real headset, speed, memory of a 4 GB card | `src/vr.*`, `src/pad.cpp`, `src/winport.h`, `dist/windows`, `docs/VR.md` | branch `claude/vr` | IN PROGRESS: side A, 31 Dec, branch `claude/vr` |
+| Thin things that shimmer | twigs, wires, chains and far rails crawl while one walks (W3); whitish leaves after stepping outside (W2). Needs moving pictures | `shaders/taa.frag`, `shaders/skytree.frag` | 4 to 6, uncertain | |
+| People from near | what stands in W5: hands, hips, collars, armpits, hoods, hair in low sun, caps. After `help/webjoin` | `src/person.cpp`, `src/gesture.cpp`, `src/wardrobe.cpp`, `src/face.cpp`, `tools/person` | 6 to 10 | |
+| Heights round Low Library | steps and plaza 0.15 to 0.46 m too high (W1); needs a new cook and new light | `tools/campus_layout.py`, `src/b_low*.cpp`, terrain | 8 to 12 | |
+| Amsterdam Avenue and Morningside Drive, 110th to 116th Street | 22 finds that failed two judges ([P4.md](flags/P4.md), S26) | `src/b_cathedral.cpp`, `src/b_close_houses.cpp`, `src/b_stlukes*.cpp`, `src/b_parkway110.cpp`, `src/area_amsterdam.cpp` | 8 to 10 | |
+| Shop signs and shop fronts | goods in even rows, projecting signs, canopies (W8); after `help/nightwin` | `src/shops.cpp`, `src/area_shopprint.cpp`, `src/area_cloth.cpp` | 5 to 6 | |
+| Pavements where plans meet | dropped kerbs, driveways, slabs that change tone (W9, W10, S28) | `tools/paving.py`, `src/kerbstones.cpp`, `src/area_markings.cpp` | 5 to 6 | |
+| Colours of single buildings against photographs | S7: Philosophy, cathedral, Schapiro, Pulitzer's gate, roof edge at 122nd Street, hospital; and Pulitzer's doors (W4) | the `src/b_*.cpp` or `src/area_*.cpp` of the building, never the shared shaders | 3 to 4 | |
+| Trees and plants, what is left | S12 to S14, W6, W7; see "Trees and plants" below | `src/trees.cpp`, `src/flora*.cpp`, `src/b_planting.cpp`, `src/seasons.cpp`, `tools/cook_shrub*.py` | 5 to 6 | |
+| Realism pass: find what gives it away | on campus: night, rain, snow; every other part of the map by day and night; see below. Several can do this at once, each in a part named in the line | `docs/REALISM.md`, pictures in `docs/realism/` | 3 for each part | |
+| Glitches: find and mend | no end to it; see below. The same rule | the file in which the fault arises | open | |
+| Things on the pavement | coffee carts and fruit stands still toy-like; news boxes, bags, bicycles and scooters were rebuilt (`f5db57d99`, `d901bae5f`), food trucks too (`5d0a1ea4e`) | `src/area_clutter.cpp` | 3 to 4 | |
+| Lerner from outside | glass front as a mirror of trees and Furnald, uneven panes (S2) | `src/b_lerner*.cpp`, `src/lerner_*.inl` | 2 to 3 | |
+| Birds and squirrels, more lifelike | plumage, fur, movement; see below | `src/bird*`, `src/squirrels.cpp`, `src/soar.cpp`, `shaders/bird.*`, `shaders/soar.*`, `tools/birds` | 6 to 8 | |
+| Interactivity, what is left | see below | `src/interact.*`, `src/things.*`, the file that builds the thing | by the thing | |
+| Flat and oversimplified things | yards, roofs and side streets are free; College Walk, Broadway and Amsterdam Avenue are done; see below | the file in which the thing is built | open | |
+
+## Done
+
+| Package | Date | Commit, and what is left |
+|---|---|---|
+| Insides of buildings: 52 houses | 25 to 31 Dec | `9380f9cfe` and before; [INTERIORS.md](INTERIORS.md), [GIVEAWAYS_INDOORS.md](GIVEAWAYS_INDOORS.md); S1 |
+| Trees and plants, first to third round | 27 to 31 Dec | `7b5feadaa`, `427fdf234`, `40def460b`; [TREES.md](TREES.md) |
+| Uris; Dodge's north front | 24, 25 Dec | `e37863251`, `14dafefa3` |
+| Law School bridge and International Affairs | 25, 30 Dec | `06405d807`, `39e27b257`; S12, C16 |
+| Realism pass, campus by day | 25 Dec | `d5f668bd4`; four of 13 open finds left ([REALISM.md](REALISM.md)) |
+| Air conditioners | 25 Dec | `d625bc054`; left: covers and foam in winter, a cable, damp spots in summer, ducts beside roof machines |
+| Flyers and notices; accessibility door buttons | 25 Dec | `208a83c2d`; left: no plastic sleeves or light through paper; print on the plate at Hamilton's north door is a guess |
+| Places flagged on walks (142 and 19) and the streets round the campus | 26, 27 Dec | [FLAGS.md](FLAGS.md); left: P4, above |
+| Night on campus: colours, halls behind doors, shades | 30, 31 Dec | `4ccfd1f13`, `2b3738da2`, `e1cbffb57` |
+| Vans and trucks: shapes and paint | 31 Dec | `09e1abe3c`, `3882a6454`, `777e24494`, in help/batch |
+| New heads and clothes of the crowd | 27 to 29 Dec | `0e49b7690`, `273705782` |
+| The big holes in the world | 27, 28 Dec | `0ff763f0c`, `459ebdf76`; left: S25 |
 
 ## More about some of them
 
-**Insides**
-
-- Order by what one would want to enter: Low Library (hall and rotunda), Butler (entrance, stairs, the big reading room), St. Paul's Chapel, Lerner (ramps), Uris and Avery, then lobbies of the halls on College Walk, shops on Broadway.
-- Ground plans, heights and furniture after photographs and published plans, never guessed where a source can be found; write the sources into docs/TECHNICAL.md. No names or marks on things that do not have them in reality, no recognisable people.
-- Light through the real windows at every hour, lamps in the evening; what one sees through the windows from outside should agree with the room.
-- Stairs, doors and railings must pass `--walk`. A room one is not in or near may cost no time in a frame.
-
 **Trees and plants**
 
-- Leaves close by: shape by species, thickness, curl, veins, holes and spots, light shining through from behind (BACKLOG no. 11), a waxy sheen; no flat cards seen edge on, no leaves that repeat in the same turn.
+- Leaves close by: shape by species, thickness, curl, veins, holes and spots, light shining through from behind (done on 29 December, `e30d8061c`), a waxy sheen; no flat cards seen edge on, no leaves that repeat in the same turn.
 - Crowns: light and dark clumps, gaps in which one sees sky and branches, an outline that is broken up, each tree of a species different. Compare at 3, 15 and 60 m.
-- Seasons: every tree its own date in autumn (no. 22), thin first leaves and blossom in April, buds and twigs in winter, fallen leaves below their own tree (no. 25).
-- Beds, hedges and tubs: BACKLOG no. 21, 23, 26, 48 and 50; needles of the yews close by, worn gaps, leaves and earth below the shrubs.
+- Seasons: every tree its own date in autumn (done), thin first leaves and blossom in April, buds and twigs in winter, fallen leaves below their own tree (done).
+- Beds, hedges and tubs: BACKLOG S13 and S14; needles of the yews close by, worn gaps, leaves and earth below the shrubs.
 - Wind: trunk, limb, twig and leaf each at their own pace; still air is almost still.
-- The frame may not become slower: `--bench` before and after. College Walk's trees keep their size and kind until the owner has decided about them.
+- The frame may not become slower: `--bench` before and after. College Walk was planted anew after today's state on 29 and 30 December.
 
 **Birds and squirrels**
 
 - Birds close by (1 to 3 m): feathers with layers and edges, folded wings that lie on the body, legs and feet with scales, an eye with a highlight, bill of horn; the shine on the neck of pigeons and starlings that changes with the view.
 - Movement: short, sudden turns of the head, the pigeon's nod, hopping against walking, weight on landing, preening, puddles; wings that bend and fan in flight, not two stiff plates.
 - Squirrels: fur with length and a pale edge against the light, the tail as a cloud of hair that follows the body in waves, haste and freezing by turns, digging, sitting up to eat.
-- Numbers: the owner found the sky too full of birds. Do not raise how many there are, above all not in the air.
-- Compare with films and photographs of the same species in the same position. Do not copy pictures into the assets. Calls are switched off until the owner has decided.
+- Numbers: the sky was too full of birds. Do not raise how many there are, above all not in the air.
+- Compare with films and photographs of the same species in the same position. Do not copy pictures into the assets. 
 
 **Glitches**
 
 - Where to look: `./build/morningside --holes` (gaps), `--zfight` (surfaces that flicker), `--walk` and `--robot CSV` (places to get stuck), `--floors`, then on foot: every path once by day, at dusk, at night, in rain and in snow, and once from the air.
 - What to look for: see-through or missing faces, things that float or sink, stretched or mirrored textures, seams between two kinds of paving, trees off the centre of their pit, light coming through walls, shadows that jump, things that pop up, sound that does not fit the ground.
 - Mend it where it arises, not by covering it up, and look for the same fault elsewhere before moving on.
-- Each fault gets a line in BACKLOG.md with the place (x, y), what was wrong and what mended it; struck through when mended. Faults that belong to files in work (list below) are written down, not mended.
+- Each fault gets a line in BACKLOG.md with the place (x, y), what was wrong and what mended it; moved to its table of done things when mended. Faults that belong to files in work (table above) are written down, not mended.
 
 **Realism pass**
 
@@ -94,78 +110,25 @@ git merge origin/main
 - Put the worst first. What is large enough becomes a package of its own in the table above, the rest is taken from the list like the lines in BACKLOG.md and struck through when mended. People and cars are being made anew: for them only write down what is not named above.
 - After a round of mending take the same pictures again and strike through what is gone.
 
-**Law School bridge and SIPA**
-
-- Where: Revson Plaza, the deck over Amsterdam Avenue between Philosophy Hall and the Law School (about x 108 to 210, y -80 to 0), the sunken court and the raised lawn before SIPA, the lane by Casa Italiana, the strip of setts towards Wien Hall, the foot of East Campus, and 118th Street below.
-- Tables and seats first: kind, height, thickness of the boards, legs and frames, how benches are joined to them, colour and wear, how many stand where and how they are turned. Measure in photographs against something of known size (a door, a step, a person), and write the size and its source into the file.
-- Then the rest in the same way: paving and its joints, railings and their posts, planters, beds and trees, walls and copings, lamps, bins, signs, the sculptures and their bases, doors and glass at the foot of the Law School, SIPA's columns, entrance and windows, the underside of the deck.
-- The dates of the sources differ (films of 2021 to 2026, laser heights of 2017). Where they disagree the newest holds; tents, fences and building works are left out.
-- For every correction a picture before and after from the same place, and a line in BACKLOG.md for what remains open.
-
 **Interactivity**
 
-- First the list, then the code. Go through the campus and the streets and write into `docs/INTERACT.md` what a person there would touch or use, with one line each: the thing, how many there are, what happens, what is seen and heard, how it ends, and how much work it is. Sort by how often one passes it and how much life it adds; build from the top.
-- To start from (add, drop and reorder as you see fit): doors that open and swing shut again, the accessibility buttons that open them slowly and hold them, revolving doors, garden gates; water fountains; vending and coffee carts where one buys something and holds it; bins that take what one holds; picking up a leaf, a frisbee, a ball, a newspaper or a book and putting it down or throwing it; the crossing buttons and the emergency telephones (a click and a light, no more); bicycles and Citi Bikes to ride; the sundial, plaques and notice boards read close by; bells; feeding squirrels and pigeons, birds that fly up; chess and tables to sit at; umbrella up in the rain; kicking through fallen leaves; dipping a hand into the fountain; a wave or a word to somebody who then looks up; a telephone to take pictures with.
-- DONE by side A, 27 Dec, on `Q` (`src/washer.*`, `src/washed.*`); still open: a place on the map where one finds it, sounds listened to by a person. A pressure washer (asked for by the owner). It stands somewhere likely, beside a service door or a hose tap; one takes the lance and washes stone, brick, paving, steps and glass. The stream cleans a stripe as wide as its fan, sharp at the edges, narrower and stronger close by; what comes off is the dirt, moss, silt, gum and rain streaks that the picture lays over the clean material (`shaders/grime.glsl` and the wear in `shaders/gbuffer.frag`), so the clean stone underneath is the real one and not a painted patch. Wet ground darkens round it, dirty water runs downhill and into the drains, mist hangs in the light and throws a small rainbow with the sun behind; hose and lance pull back a little, the motor hums and the tone of the jet changes with stone, metal and glass; leaves and gum fly off; people nearby step aside. What was washed stays clean (a small map of the washed spots per surface, kept in the settings folder, with a way to reset it), wet spots dry within minutes. Costs nothing while nobody has washed anything. **CLAIMED: side A, 26 December (the owner who asked for it wants it built by us); not begun.**
-- DONE by side A, 27 Dec, on `Q` (`src/pogo.*`); still open: online (`out.h`). A pogo stick (asked for by the owner). It leans somewhere likely; one takes it and hops: each bounce with the spring's give and a real arc, higher when one pushes off in time, steered by leaning, up and down kerbs and low steps, off when one stumbles. The spring, the rubber foot and both hands are seen; it squeaks and thuds after the ground it lands on. The camera follows the hop without making anybody seasick (strength in the settings), and a landing never goes through the ground, a wall or a bench. In snow it leaves round holes, in puddles a splash; other players see it. **CLAIMED: side A, 26 December (the owner who asked for it wants it built by us); not begun.**
-- DONE by side A, 27 Dec, on `Q` (`src/drone.*`); still open: online (`out.h`). An FPV drone (asked for by the owner). A small racing quadcopter lies on a bench or on the steps with its goggles and its controller; one takes them, stands still and flies it, seeing what its camera sees: wide lens, camera tilted up, a little noise and shake in the picture that grows with distance and behind buildings, a plain display with battery, height and speed. Real flight: thrust, weight, drag and wind, it leans to move and drops when the thrust goes; two ways of steering, an easy one that levels itself and holds its height, and a free one with rolls and flips. Keys and mouse, and a gamepad where there is one. The high whine of four motors rises with the thrust, near for the one who flies, from its place for all others. It bumps into walls, branches and wires and falls, props get chipped, one walks there and picks it up; it does not go through anything, nor into people. The battery ends after a few minutes; at the edge of the area the picture fails and it turns back. No height that the city was not built for: from above one must not see bare roofs or the end of the world, and speed must not make trees and houses pop in. Seen from outside it is a real small thing with blurred props and lights; other players see and hear it. A key takes the goggles off at any time, and a switch in the settings calms the picture for those who get seasick. **CLAIMED: side A, 26 December (the owner who asked for it wants it built by us); first in line, starts with the next free hand.**
-- DONE by side A, 27 Dec, on `Q` (`src/board.*`); still open: online (`out.h`). A skateboard (asked for by the owner). It leans on a bench or lies by the steps; one steps on and rides: pushes with one foot, rolls on, leans into the turns, brakes with the tail or a foot, slows by itself after the ground (smooth slabs fast, brick rattles, grass and cobbles stop it), gathers speed on ramps and slopes. A hop over a kerb and down low steps, a slide along a coping or a low rail for those who want it; off when one hits a wall, a post or a step too high. Wheels turn and trucks tilt with the lean, the body bends its knees; the sound follows speed, the joints between slabs click under the wheels, a push scrapes. In rain it slides more, in snow it will not roll. The camera sways little (strength in the settings). One can carry it under the arm and lay it down anywhere; other players see it. **CLAIMED: side A, 26 December (the owner who asked for it wants it built by us); not begun.**
-- **Sledding** (asked for by the owner, 26 December; side A). DONE, 27 December: a wooden sled in the wheel (`src/sled.cpp`; rides down slopes, steers by leaning, leaves two grooves), and snowballs beside it (`src/snowball.cpp`). Still open: sleds that stand by Low's steps and in the two parks, two people on one, being seen by others online. The idea was: Only while snow lies on the ground: a plastic sled or a cafeteria tray stands by the steps of Low and at the top of the slopes in Morningside and Riverside Park, and in the wheel. One sits or lies on it, pushes off, steers by leaning and with the feet; it goes faster on pressed snow than on fresh, slows in deep snow, stops on bare ground, bumps down steps and tips over when taken too sharply. It leaves two grooves in the untouched snow, which others can use as a run; snow sprays from the front in turns.
-- **Endless stacks behind Butler** (asked for by the owner, 26 December; an easter egg; CLAIMED by side A, the door in the rooms of Butler agreed with side B). DONE on 27 December: open the eastern oak door beside the circulation desk with E, walk into the dark, and the door falls shut behind you (`src/stacks.inl`, `toStacks` in `src/in_butler.cpp`, docs/INTERIORS.md).
-- **The subway station** at 116th Street (asked for by the owner, 28 December; side A). DONE, 28 December: platforms, mezzanine, five stairs, trains that come and go; see INTERIORS.md. Since 29 December with people who come, wait, board and get out (`src/platform.*`). Since 31 December one can get on the train, and the turnstiles turn (`src/ride.*`). Left: the station on the map.
-- **Sidewalk chalk** (asked for by the owner, 26 December; online above all; side A for drawing and look, the keeping and passing on with side B). DRAWING BUILT on 27 December (`src/chalk.cpp`: eight colours in the wheel, a holder that slides out, rain and the washer take it away; `chalk::gDrawn` gives each finished stroke for sending, `chalk::replay` draws one that came in). The idea was: A box of thick chalks lies on Low Plaza; one crouches and draws on paving, steps and walls. The line breaks over the grain of the stone and the joints, dust lies beside it, a hand rubs it out. Rain washes it off, feet wear it down, and all of it is gone at 4 in the morning like the washed places. Everybody near sees it grow. Not on glass, doors, statues, plaques or people. Because strangers draw on a public page: a drawing can be reported and hidden by whoever sees it, whoever is silenced in the chat cannot draw, and so much a day for each.
-- DONE by side A, 27 Dec (`src/ring.*`, with the additions of side B). A wheel to choose from (asked for by the owner: "a selection screen similar to GTA like a wheel selector, but instead of guns it is the interactive things we add"). Hold one key: the world slows a little and dims, a ring opens round the middle of the screen with one field for each thing (skateboard, pogo stick, drone, pressure washer, coffee, football, umbrella, telephone, wave and other gestures, empty hands). Mouse, arrow keys or the stick of a gamepad point at a field, it grows and shows its name with the one line of what it does; letting go takes the thing in the hand, a short tap changes back to the last one. Fields with several kinds (three boards, four umbrellas) turn with the mouse wheel. What one does not have yet is greyed out with the place where it lies, or all are given from the start: a switch in the settings. Small pictures of the real models, drawn once by the engine, no foreign symbols, no brands. Online time does not slow down. One table of things (name, picture, what it does, which hand) so that a new thing needs one row and no new code in the wheel. **CLAIMED: side A, 26 December (the owner who asked for it wants it built by us); not begun; on `Q` held.**
-- Voice chat by nearness, online (asked for by both owners, 26 December): one hears whoever stands near, from where they stand, quieter with distance, duller through walls and doors; off until switched on, hold a key to speak or leave the microphone open, a sign over whoever speaks, mute and block for each person, nothing recorded, speech through a relay. **Side B (asked 27 December).**
-- DONE by side A, 27 Dec, on `M` (`src/mapview.*`, `tools/cook_map.py`); still open: other players on it, online. A map of the whole area (asked for by the owner: "a nice map view similar to GTA VI"). Side A builds it, unless side B would rather. One key opens it over the whole screen: campus and the streets round it from above, true to the ground, drawn from our own world and not from any map service, houses standing up from it with their roofs and a soft shade, paths, lawns, trees and water in quiet colours, a light and a dark face after the hour of the day. It opens on where one stands, with an arrow for the way one looks; drag to move, wheel to go closer, a key to turn and to tilt. Farther off only streets, parks and the large names; closer in the halls with their names, then doors, steps, benches, food carts, fountains, stops of the subway and things one can use. Click on a place: its name, a small picture, how far it is, and "go there", or lay a marker that shows as a thin line on the ground of the map and as a small dot at the edge of the view. A search field for halls. Online: where the others are. Opening it must not stutter, the world stands still behind it alone and runs on online, and it costs nothing while it is shut. A small round map in the corner of the screen may follow, off at the start. **CLAIMED: side A, 26 December (the owner who asked for it wants it built by us); IN PROGRESS, full screen on `M`, in the way of the printed plan of the university.**
-- Sitting on benches is being made already (key, look about, stand up). Use what it brings: one place that finds the nearest thing one can use, one key for all of them, one short line on the screen that says what the key would do. The key must also work on the pad (`src/pad.cpp`) and by touch, and be listed in the help and in README.md.
-- True to life before clever: weight, delay, a hand that reaches for the thing in the view from outside, sounds that fit the material, no glowing outlines, no floating signs. The hint can be switched off in the settings. Nothing that looks like a game's points, tasks or rewards.
-- Playing together: what one person opens or carries the others must see. Keep the state of each thing small (a number of the thing and of its state) and speak with whoever makes `src/online*` before fixing how it is stored.
+- The list of what one could touch or use, by how often one passes it, is `docs/INTERACT.md` on the branch `claude/interact`; it is not on `main`.
+- DONE, all by 27 December: seats, steps, hands, a high five, doors and their buttons (`9caf5e328`, `src/interact.*`); the wheel on `Q` (`src/ring.*`) with drone, skateboard, pogo stick, pressure washer, sled, snowballs and chalk (`src/drone.*`, `src/board.*`, `src/pogo.*`, `src/washer.*`, `src/sled.cpp`, `src/snowball.cpp`, `src/chalk.cpp`); the map on `M` (`src/mapview.*`); endless stacks behind Butler (`src/stacks.inl`).
+- Voice by nearness, online: written on the web line, comes with `help/webjoin`.
+- **The subway station** at 116th Street. DONE, 28 December: platforms, mezzanine, five stairs, trains that come and go; see INTERIORS.md. Since 29 December with people who come, wait, board and get out (`src/platform.*`). Since 31 December one can get on the train, and the turnstiles turn (`src/ride.*`). Left: the station on the map.
+- Left: how things in hand are seen by others online (`out.h`: drone, skateboard, pogo stick, sled; other players on the map); a place where each thing lies; sleds at Low's steps and in the parks, two people on one; drawings in chalk that are passed on, can be reported and hidden.
+- Not begun: water fountains, vending machines and coffee carts, bins that take what one holds, a leaf, ball or book to pick up, crossing buttons and emergency telephones (a click and a light, no more), hire bicycles to ride, bells, feeding squirrels and pigeons, chess, an umbrella in the rain, a hand in the fountain, a telephone to take pictures with.
+- One key for all of them (`E`, X on the pad) and one short line that says what it would do; both can be switched off. New keys go through `src/keymap.cpp` once `help/controls` is on `main`, and into the help and README.md.
+- True to life before clever: weight, delay, a hand that reaches for the thing in the view from outside, sounds that fit the material, no glowing outlines, no floating signs. Nothing that looks like a game's points, tasks or rewards.
+- Playing together: what one person opens or carries the others must see. Keep the state of each thing small (its number and its state).
 - New things that move are not part of the still world: they must follow `src/kept.h`, throw a shadow, stand in the way or let one pass (`src/blockers.cpp`), and cost nothing while nobody is near.
 - Each one comes with a small test: a line in the `--walk` script or a picture list that shows it before, during and after.
-
-**Air conditioners**
-
-- What there is in reality: window units of three or four makes and ages (small and large, white gone yellow, beige, grey), sticking out 20 to 40 cm and tipped slightly outwards, on brackets or a board, with the side panels that unfold like an accordion, foam or a sheet of plastic in the gap; sleeve units through the wall under a window with only a grille outside; cases of split units on brackets or roofs with their pipes in a white cover; on roofs the large machines on steel beams, with fans under a wire guard, ducts and railings.
-- Shape close by: pressed louvres with depth, thin fins of aluminium behind the grille (some bent), seams of the sheet, screws, folded edges, the drain and its drip, cable and pipes. Few triangles far away: from the street most are small, and there are hundreds.
-- Surface: painted steel with a slight orange peel, chalked and faded on top, rust from the edges, screws and the foot, soot in the louvres, dust on the fins, droppings on top, a few stickers without real marks. No two next to each other the same: age, tilt, colour and dirt from the place of the window.
-- What they leave behind: streaks of rust and lime below them on brick and stone, a darker damp spot on the sill or the pavement in summer; in winter some wrapped in a cover or taken in.
-- Where: compare the fronts on Broadway, Amsterdam Avenue and the side streets, John Jay and the other halls with photographs; how many windows have one and in which sash. No real marks or names of makers.
-
-**Flyers and notices**
-
-- Where paper hangs in reality: doors and their glass from inside and outside, notice boards in lobbies and on the paths, lamp posts and the poles of traffic lights, bus shelters, building hoardings, shop windows. Dense layers on boards, one or two on a door, hardly any on listed stone.
-- The sheet: letter and tabloid size, thin, with real curl: corners that lift, a wave between two strips of tape, bubbles where rain got under it; light shines through a little; a shadow under the lifted edge. Tape (clear, blue, masking), staples, drawing pins, a plastic sleeve; tear-off strips at the foot with some missing.
-- Print sharp enough to read at arm's length: invented events, rooms to let, tutoring, lost cats, office hours, notices such as "please use other door", in believable layouts and colours of paper. No real names, numbers, addresses, logos or people; no picture taken from a photograph.
-- Wear: faded reds, yellowed edges, creases, runs of ink after rain, scribbles, torn remains with only corners and tape left, staples from years on wooden posts, marks of old glue on metal.
-- One place in the code that hangs up a group of them, given a surface, how dense and how old, so that every door and board can use it; each sheet different, and the same after every start. They are part of the still world and must follow `src/kept.h`; far away they cost almost nothing.
-
-**Accessibility door buttons**
-
-- Kinds: the square or round plate of stainless steel (about 11 to 15 cm) with the wheelchair symbol engraved and filled in blue, often with "press to open"; the tall narrow plate; the plate on a post of its own beside a ramp; the older blue plastic one; the box of the opener over the door, with its arm; card readers next to them.
-- Where: only at the entrances that have one in reality, each checked against photographs or films (campus maps of accessible entrances say which doors to look at). Middle of the plate about 86 to 122 cm above the ground, beside the leaf that opens, out of its swing, one outside and one inside if one can see in.
-- Shape: a plate that stands 1 to 3 cm off its box, rounded edge, a gap all round, screws, the conduit where it runs on the wall; post with foot plate and bolts.
-- Surface: brushed steel whose highlight runs along the brushing, fingerprints and worn middle, scratches, the blue chipped at the edges, dirt in the engraving, runs of water below it on stone. No marks of makers.
-- To press one belongs to "Interactivity": give each a name and the number of its door, so that a press can open it.
 
 ### Flat and oversimplified things
 - Look for: one even colour over a large face; a texture that repeats or is only noise; plates and boxes without edges, joints, fixings or thickness; doors, frames and grilles drawn on instead of built; glass without a frame, seal or a room behind it; plain grey floors with a stepped edge in yards (Barnard, the south field halls, seen from above at (-200, -34), (-60, -258), (84, 88)).
 - For each: a photograph or a film picture of the real thing first, then size from it, then shape before texture, then wear. A picture before and after in the commit's text or in the chat, not in the repository when it shows a photograph.
 - Order: what one sees from the usual walks first (College Walk, Low Plaza, Broadway, Amsterdam Avenue), yards and roofs last.
 
-## Who is working on what
+## Before pushing to main
 
-Being worked on now, please leave alone: people (`src/person*`, `src/people*`, `src/wardrobe.cpp`, `tools/person`), cars (`src/vehicles*`), start-up time, daylight, sky and HDR (`src/daylight.cpp`, `src/sky.cpp`, `src/hdr*`, `src/render.cpp`).
-
-Files that the browser version, playing together and the insides of buildings change (not on main yet; main is merged into them before they come, so nothing done here is lost):
-
-- **Playing together and faces from a photograph:** `src/online*`, `src/stroll*`, `src/look*`, `src/faces.cpp` (new); `src/person.cpp`, `src/person.h`, `src/player.*`, `src/main.cpp`, `shaders/person.*`, and, new in `tools/person`, `bodies.py`, `landmarks.py` and `web_bodies.py`. The faces are fitted to the heads as they are on main today.
-- **Browser version and weaker devices:** `src/cook*`, `src/quality.*` (new), `web/`, `server/`, `tools/web_*`; `src/render.*`, `src/lists.cpp`, `src/hold.*`, `src/occlude.cpp`, `src/matclass.*`, `src/skyline.cpp`, `src/person.cpp`, `src/daylight.cpp`, `src/bounce.cpp`, `src/canopy.h`, `shaders/gbuffer.*`, `shaders/light.frag`, `shaders/lamps.glsl`, `shaders/gtao.frag`, and a few lines in many other files, so that each says what the browser needs of it.
-- **Insides of buildings:** `src/inside*`, `src/in_*`, `shaders/inside.*`, `assets/inside/` (new); `src/render.*`, `src/player.cpp`, `src/occlude.cpp`, `src/blockers.cpp`, `src/bvh.*`, `src/city.cpp`, `src/sound_world.cpp`, `shaders/light.frag`. Low Library comes first and stands on the heights of today.
-
-What is coming from this side and touches the files above:
-
-- **New heads:** all heads are being made anew on another base (Google's GNM Head, one topology for every face, expressions with ARKit names), at first one neutral head on the branch `faces-gnm`. Faces fitted to the heads of today will have to be fitted again; best keep the fitting apart from the mesh, so that only the landmarks have to be named anew. `shaders/person.frag`, `src/person.*` and `shaders/light.frag` (scattering of light in the skin) change with it.
-- **Clothes and cars:** new clothes are on main since 25 December, cars are still in work: `src/wardrobe.cpp`, `tools/person/garments.py` and what belongs to it, `shaders/person.frag` (cloth), `shaders/car*.glsl`, `src/vehicles*`.
-- **Start:** the built world is kept on disk since 25 December. New code that builds something at the start must follow what `src/kept.h` says; `python3 tools/check_kept.py` and `./build/morningside --keep-check` test it.
-
-Before pushing to main: `python3 tools/check_shaders.py`, `tools/check_mac.sh` (clang on Linux; finds what only a Mac refuses to compile), a build, `./build/morningside --walk`, `./build/morningside --holes quick`, and pictures before and after of the same view. Files in `assets/light` are baked: only one person at a time should change them.
+`python3 tools/check_shaders.py`, `python3 tools/compile_shaders.py`, `tools/check_mac.sh` (clang on Linux; finds what only a Mac refuses to compile), a build, `./build/morningside --walk tests/walks.txt`, `./build/morningside --holes quick`, and pictures before and after of the same view. New code that builds something at the start follows `src/kept.h`; `python3 tools/check_kept.py` and `./build/morningside --keep-check` test it. Files in `assets/light` are baked: only one person at a time should change them. Who lands when stands in [COORDINATION.md](COORDINATION.md).

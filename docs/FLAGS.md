@@ -1,4 +1,4 @@
-# Places the owner flagged on 25 December 2026
+# Places flagged on walks, 25 and 26 December 2026
 
 142 places, flagged in the running program (build 4534e6e1). Each has a view of the same name in [flags_25dec.txt](flags_25dec.txt):
 
@@ -6,11 +6,13 @@
 ./build/morningside --shots docs/flags_25dec.txt out --size 1280 720
 ```
 
-They are sorted by the fault behind them, so that a fault is mended at its cause and then looked for on the whole map. Rules for taking work are those of [PACKAGES.md](PACKAGES.md): mark a group or a single number before you begin, strike it when it is on main and looked at in a picture. Where the owner gave no words, the description is what we see there.
+**State on 31 December 2026: all 142 places of the first round and all 19 of the second are done and on `main`.** One of them, b19, was never pictured after its last mend. What is open below is group P, the streets round the campus. Places flagged later go straight into [BACKLOG.md](BACKLOG.md).
+
+They are sorted by the fault behind them, so that a fault is mended at its cause and then looked for on the whole map. Rules for taking work are those of [PACKAGES.md](PACKAGES.md): mark a group or a single number before you begin, strike it when it is on main and looked at in a picture. Where no words were given, the description is what is seen there.
 
 ## Second round, 26 December 2026 (19 places)
 
-Flagged in build 630e6a50. Views of the same name in [flags_26dec.txt](flags_26dec.txt). A and B are the two sides of [COORDINATION.md](COORDINATION.md).
+Flagged in build 630e6a50. Views of the same name in [flags_26dec.txt](flags_26dec.txt). A and B are the two sides of [COORDINATION.md](COORDINATION.md). All done.
 
 | View | What is wrong | Who | State |
 |---|---|---|---|
@@ -29,7 +31,7 @@ Flagged in build 630e6a50. Views of the same name in [flags_26dec.txt](flags_26d
 | b16 | coping ends in a thin hanging flap; white line through the brick; foot of the lamp a flat white disc | A | right, 27 December |
 | b17 | joints of copings are flat bands without depth or grain: all copings | A | right, 27 December; the faint diagonal was silt that stopped at a line |
 | b18 | foot of the ramp: slabs of three tones over each other, corner sticks out | A | right, 27 December |
-| b19 | tablet of Fairchild: pieces of stone through each other below it, wall seen through a gap | A | right but for a slit of 3.5 cm under the brick of the pier; closed in 8809dc235, not pictured yet |
+| b19 | tablet of Fairchild: pieces of stone through each other below it, wall seen through a gap | A | right but for a slit of 3.5 cm under the brick of the pier; closed in 8809dc235; never pictured since |
 
 ## A. Paving: broken borders, stubs, black bars, slabs and brick bonds that meet wrongly
 
@@ -69,7 +71,7 @@ Flagged in build 630e6a50. Views of the same name in [flags_26dec.txt](flags_26d
 
 ## B. Beds, mulch and lawn: ruler-straight or perfectly round edges, things growing through kerbs
 
-**IN WORK (wear helper, branch wear-dec25)** (6 places)
+**DONE on 25 and 26 December** (6 places)
 
 | No. | What is wrong | State |
 |---|---|---|
@@ -81,7 +83,7 @@ Flagged in build 630e6a50. Views of the same name in [flags_26dec.txt](flags_26d
 | 68 | mulch rings are perfect circles | mended on panes60, seen in a picture |
 ## C. Stone and metal profiles that stop at corners, open ends, gaps one can see through, things that overlap
 
-**IN WORK (joints helper, branch joints)** (34 places)
+**DONE on 27 December** (34 places)
 
 | No. | What is wrong | State |
 |---|---|---|
@@ -122,7 +124,7 @@ Flagged in build 630e6a50. Views of the same name in [flags_26dec.txt](flags_26d
 
 ## D. Entrances, doors, grilles, small fittings and signs that are too simple
 
-**IN WORK (entrances helper, branch entrances): the doors first** (33 places)
+**DONE on 26 December** (33 places)
 
 | No. | What is wrong | State |
 |---|---|---|
@@ -162,7 +164,7 @@ Flagged in build 630e6a50. Views of the same name in [flags_26dec.txt](flags_26d
 
 ## E. Pale concrete, stone and steps that look white or ice blue
 
-**NEXT (cause first, then every place)** (6 places)
+**DONE on 27 December** (6 places)
 
 | No. | What is wrong | State |
 |---|---|---|
@@ -174,7 +176,7 @@ Flagged in build 630e6a50. Views of the same name in [flags_26dec.txt](flags_26d
 | 132 | white steps and benches at the terrace, bar in the floor | right, 27 December |
 ## F. Things that stand wrong: lamps, bins, tables, benches
 
-**NEXT** (16 places)
+**DONE on 26 December** (16 places)
 
 | No. | What is wrong | State |
 |---|---|---|
@@ -196,7 +198,7 @@ Flagged in build 630e6a50. Views of the same name in [flags_26dec.txt](flags_26d
 | 136 | hire bicycles | mended on panes60, seen in a picture |
 ## G. Plants
 
-**leaf colours: IN WORK on this side; the rest belongs to the package "Trees and plants", TAKEN by side B** (4 places)
+**DONE on 27 December** (4 places)
 
 | No. | What is wrong | State |
 |---|---|---|
@@ -207,7 +209,7 @@ Flagged in build 630e6a50. Views of the same name in [flags_26dec.txt](flags_26d
 
 ## H. Buildings and areas that need more shape
 
-**IN PROGRESS: side B, 26 Dec, branch `claude/streets-h`** (7 places)
+**DONE on 27 December** (7 places), notes and sources in [H.md](flags/H.md)
 
 | No. | What is wrong | State |
 |---|---|---|
@@ -221,7 +223,7 @@ Flagged in build 630e6a50. Views of the same name in [flags_26dec.txt](flags_26d
 
 ## O. Single faults
 
-**IN WORK on this side** (7 places)
+**DONE on 26 December** (7 places)
 
 | No. | What is wrong | State |
 |---|---|---|
@@ -233,18 +235,18 @@ Flagged in build 630e6a50. Views of the same name in [flags_26dec.txt](flags_26d
 | 140 | roof of the chapel far too green | mended on panes60, seen in a picture |
 | 141 | tiles of the chapel roof break up at the drum | mended on panes60, seen in a picture |
 
-## P. The same faults where the owner has not walked yet
+## P. The same faults in the streets round the campus
 
-**TAKEN by side B, all six areas, 26 December.** The owner walked the campus only. What he flagged there comes from habits of the program and of the models, so the same faults stand in the streets round it. One agent takes one area and looks for all six faults in it; write `IN PROGRESS: name, date, branch` behind the area.
+All six areas were walked, mended and joined on 26 December (view by view, two judges for P4); all branches are on `main`. The first walk was on campus only, and what was flagged there comes from habits of the program and of the models, so the same faults stood in the streets round it. What is left stands in the last column; to take it, mark the line of BACKLOG.md that it names.
 
-| Area | Bounds | Files, mostly | Taken by |
+| Area | Bounds | Files, mostly | State on 31 December |
 |---|---|---|---|
-| P1 Broadway | both sides, 110th to 125th Street, without Barnard Hall, Milbank, Milstein | `src/b_*.cpp` of the fronts, `src/facade.cpp`, `src/shops.cpp`, `src/area_clutter.cpp` | IN PROGRESS: side B, 26 Dec, branch `claude/streets-p1` |
-| P2 Claremont Avenue and Riverside Drive | 116th to 125th Street, with Riverside Church, Interchurch Center, Grant's Tomb, Manhattan School of Music | `src/b_*.cpp`, `src/area_riverside.cpp` | IN PROGRESS: side B, 26 Dec, branch `claude/streets-p2` |
-| P3 Teachers College, Jewish and Union Theological Seminaries | 120th to 123rd Street, outsides and courts | `src/b_teachers*.cpp`, `src/b_jts.cpp`, `src/b_union.cpp` | IN PROGRESS: side B, 26 Dec, branch `claude/streets-p3` |
-| P4 Amsterdam Avenue and Morningside Drive, south | 110th to 116th Street, with the cathedral, its close and St. Luke's | `src/b_cathedral.cpp`, `src/b_close_houses.cpp`, `src/b_stlukes*.cpp`, `src/area_amsterdam.cpp` | IN PROGRESS: side B, 26 Dec, claude/streets-p4: two judges pass 27 of 63 finds, 14 have one of two, 22 fail ([P4.md](flags/P4.md)) |
-| P5 East of Amsterdam Avenue, 116th to 122nd Street | Law School, International Affairs, East Campus, Greene, Wien, Casa Italiana: with group H and what is left of the flags there (119, 122, 125 to 137) | `src/b_law.cpp`, `src/b_sipa.cpp`, `src/b_eastcampus.cpp`, `src/area_revson*.cpp` | IN PROGRESS: side B, 26 Dec, branch `claude/streets-p5` |
-| P6 South of the campus | 110th to 114th Street, Broadway to Amsterdam Avenue: houses, fraternities, areaways | `src/area_blocks.cpp`, `src/facade.cpp`, `src/area_clutter.cpp` | IN PROGRESS: side B, 26 Dec, branch `claude/streets-p6` |
+| P1 Broadway | both sides, 110th to 125th Street, without Barnard Hall, Milbank, Milstein | `src/b_*.cpp` of the fronts, `src/facade.cpp`, `src/shops.cpp`, `src/area_clutter.cpp` | done, `942297b28` ([P1.md](flags/P1.md)); nine mends never pictured; posts and signs of `src/shops.cpp`: BACKLOG W8 |
+| P2 Claremont Avenue and Riverside Drive | 116th to 125th Street, with Riverside Church, Interchurch Center, Grant's Tomb, Manhattan School of Music | `src/b_*.cpp`, `src/area_riverside.cpp` | done, `bd7a4612e` ([P2.md](flags/P2.md)); small things (weight 2) at most places |
+| P3 Teachers College, Jewish and Union Theological Seminaries | 120th to 123rd Street, outsides and courts | `src/b_teachers*.cpp`, `src/b_jts.cpp`, `src/b_union.cpp` | done, `757cb65a9` ([P3.md](flags/P3.md)); most seen by the one who built it only; bare terraces of the Seminary: BACKLOG C11 |
+| P4 Amsterdam Avenue and Morningside Drive, south | 110th to 116th Street, with the cathedral, its close and St. Luke's | `src/b_cathedral.cpp`, `src/b_close_houses.cpp`, `src/b_stlukes*.cpp`, `src/area_amsterdam.cpp` | on `main`, `cfea615c3`; **open**: two judges pass 27 of 63 finds, 14 have one of two, 22 fail ([P4.md](flags/P4.md)); BACKLOG S26 |
+| P5 East of Amsterdam Avenue, 116th to 122nd Street | Law School, International Affairs, East Campus, Greene, Wien, Casa Italiana: with group H and what is left of the flags there (119, 122, 125 to 137) | `src/b_law.cpp`, `src/b_sipa.cpp`, `src/b_eastcampus.cpp`, `src/area_revson*.cpp` | done, `3dd92c78e` ([P5.md](flags/P5.md)); what lies in shared parts stands there under "Left to others"; BACKLOG S12, S28 |
+| P6 South of the campus | 110th to 114th Street, Broadway to Amsterdam Avenue: houses, fraternities, areaways | `src/area_blocks.cpp`, `src/facade.cpp`, `src/area_clutter.cpp` | done, `d33223ad6` ([P6.md](flags/P6.md)); left: numbers 15, 47, 48, 63, 64, 69, 75 to 78, 92 to 95; BACKLOG W8, W10, S16, S20, S21, S27, C14 |
 
 The six faults, each with places on campus where it can be seen before and after:
 

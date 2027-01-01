@@ -1,6 +1,7 @@
 // Adds the baked parts of the bounce light up for the moment that is shown (see bounce.h).
 #include "inflate.h"
 #include "render.h"
+#include "underpass.h"
 #ifdef __EMSCRIPTEN__
 #include <emscripten.h>
 #endif
@@ -16,6 +17,12 @@ static int here(const std::string& name) {
 static std::string sunFile(int k) { char b[40]; snprintf(b, sizeof b, "assets/light/sun_%02d.pak", k); return b; }
 static bool lightOnly(const std::string& path, Volume& v) {      // the bounce of a volume without how open its places are
     std::vector<uint8_t> b; if (!packRead(path, b) || b.size() < 48) return false; int h[3]; memcpy(h, &b[0], 12); v.nx = h[0]; v.ny = h[1]; v.nz = h[2]; memcpy(&v.org, &b[12], 12); memcpy(&v.cell, &b[24], 12); const size_t n = size_t(v.nx) * v.ny * v.nz; if (b.size() != 48 + n * 6) return false; lightOf(&b[48], n, v); return true;
+}
+// Under the bridge over Amsterdam Avenue the stored light of the sun is corrected for the patches of sun as they lie now (underpass.h); NODECK=1 leaves it as it is stored
+static struct { GLuint tex = 0; int of[4] = {-1, -1, -1, -1}; std::vector<float> was[4]; } gDeck;
+static void deckNow(const Moment& m, const int (&place)[4], const float (&share)[4]) {
+    using namespace underpass; const vec2 c = sunCourse(m); const std::vector<float> now = patches(sunOf(c.x, c.y)); for (int k = 0; k < 4; k++) if (share[k] > 0 && gDeck.of[k] != place[k]) { gDeck.was[k] = patches(sunPlace(place[k])); gDeck.of[k] = place[k]; }
+    const std::vector<float> f = factor(now, gDeck.was, share); std::vector<uint32_t> t(f.size()); for (size_t k = 0; k < t.size(); k++) t[k] = rgb9e5({f[k], f[k], f[k]}); if (gDeck.tex) glDeleteTextures(1, &gDeck.tex); gDeck.tex = vol3(GL_RGB9_E5, GL_RGB, GL_UNSIGNED_INT_5_9_9_9_REV, NX, NY, NZ, t.data());
 }
 bool Bounce::have() {
     if (found >= 0) return found; found = 0; if (getenv("NOBASIS")) return false;
@@ -93,7 +100,7 @@ bool Bounce::lampsBit(Renderer& R, bool drop) {
     lampsSent(R, L.v, L.tex, L.whole); for (auto& a : L.tex) for (GLuint& q : a) q = 0; over(); return lampsAre < 2;      // half of them: perhaps the whole has come meanwhile
 }
 void Bounce::arrived(Renderer& R) { if (!on) return; if (lampsAre < 2) lampBit = 1; again = true; }
-void Bounce::leave(Renderer& R) { if (!on) return; on = false; lampsBit(R, true); lampBit = -1; for (int g = 0; g < 2; g++) { R.vol[g * 3 + 1] = R.vol[g * 3 + 2] = 0; for (int k = 0; k < 2; k++) for (int j = 0; j < 2; j++) { if (still[g][k][j] != plain) glDeleteTextures(1, &still[g][k][j]); glDeleteTextures(1, &out[k][g][j]); still[g][k][j] = out[k][g][j] = 0; } } }
+void Bounce::leave(Renderer& R) { if (!on) return; on = false; if (gDeck.tex) glDeleteTextures(1, &gDeck.tex), gDeck.tex = 0; lampsBit(R, true); lampBit = -1; for (int g = 0; g < 2; g++) { R.vol[g * 3 + 1] = R.vol[g * 3 + 2] = 0; for (int k = 0; k < 2; k++) for (int j = 0; j < 2; j++) { if (still[g][k][j] != plain) glDeleteTextures(1, &still[g][k][j]); glDeleteTextures(1, &out[k][g][j]); still[g][k][j] = out[k][g][j] = 0; } } }
 void Bounce::aim(Renderer& R, const Moment& m, vec3 sun, vec3 sky, vec3 lamps) { (void)R; if (getenv("NOBACK")) sun = sky = lamps = {}; /* for comparisons with the tracer: the sky's own light alone */ cSun = sun * (1 / BASE_SUN); cSky = sky; cLamps = lamps * (1 / BASE_LAMPS); mom = m; const auto same = [](vec3 a, vec3 b) { return length(a - b) <= .002f * std::max(length(a), length(b)); }; const vec2 c = sunCourse(m) - sunCourse(wMom); if (first || !same(cSun, wSun) || !same(cSky, wSky) || !same(cLamps, wLamps) || std::fabs(c.x) + std::fabs(c.y) > .002f) again = true; /* or what was begun last is this very light: many ask again though nothing has changed */ }
 void Bounce::begin(Renderer& R, bool whole) {
     (void)R; again = false; int id[4]; float w[4], sum = 0; sunShares(mom, id, w); bool gone[4] = {}, soon = false;
@@ -106,12 +113,13 @@ void Bounce::begin(Renderer& R, bool whole) {
     for (int k = 0; k < 4; k++) for (int s = 0; s < 4; s++) if (!used[s] && !done[k] && place[s] == id[k]) { used[s] = done[k] = true; wShare[s] = w[k]; }
     for (int k = 0; k < 4; k++) if (!done[k] && w[k] > 0) for (int s = 0; s < 4; s++) if (!used[s]) { put(s, id[k]); used[s] = done[k] = true; wShare[s] = w[k]; break; }
     first = false;
+    static const bool off = getenv("NODECK"); if (!off) deckNow(mom, place, wShare);
 }
 void Bounce::step(Renderer& R, int slices) {
     if (!on) return; if (lampBit > 0 && !lampsBit(R)) lampBit = -1; if (bit.slot >= 0) { do putBit(); while (slices >= 1000 && bit.slot >= 0); if (bit.slot >= 0) return; } if (!busy) { if (!again) { if (out[1 - front][0][0] && nowSeconds() - rest > 15) pair(1 - front, false); return; } pair(1 - front, true); begin(R, slices >= 1000); if (!busy) return; } auto& p = R.pBounce; glUseProgram(p.id); glUniform4f(p.u("uShare"), wShare[0], wShare[1], wShare[2], wShare[3]); glUniform3f(p.u("uSunC"), wSun.x, wSun.y, wSun.z); glUniform3f(p.u("uSkyC"), wSky.x, wSky.y, wSky.z); glUniform3f(p.u("uLampC"), wLamps.x, wLamps.y, wLamps.z); { const vec2 c = sunCourse(mom); const vec3 d = sunOf(c.x, c.y); glUniform3f(p.u("uToSun"), d.x, d.y, d.z); static const float lit = getenv("LEAFLIT") ? float(atof(getenv("LEAFLIT"))) : getenv("NOTREEMAP") ? -1.f : .75f; glUniform1f(p.u("uLit"), lit); } const int total = dim[0][2] + dim[1][2];
     for (int last = -1; slices > 0 && at < total; at++, slices--) {
         const int g = at < dim[1][2] ? 1 : 0, z = g ? at : at - dim[1][2]; if (g != last) { last = g; static const char* nb[6] = {"uB0", "uB1", "uB2", "uB3", "uBS", "uBL"}; static const char* nd[6] = {"uD0", "uD1", "uD2", "uD3", "uDS", "uDL"}; for (int k = 0; k < 6; k++) { R.bind(k * 2, GL_TEXTURE_3D, k < 4 ? sunB[g][k] ? sunB[g][k] : plain : still[g][k - 4][0], p, nb[k]); R.bind(k * 2 + 1, GL_TEXTURE_3D, k < 4 ? sunD[g][k] ? sunD[g][k] : plain : still[g][k - 4][1], p, nd[k]); }
-            R.bind(12, GL_TEXTURE_3D, R.canopy.tex[g] ? R.canopy.tex[g] : plain, p, "uLeaves"); R.bind(13, GL_TEXTURE_2D, R.texHgt, p, "uHgt"); glUniform2f(p.u("uLampFit"), lampFit[g][0], lampFit[g][1]); const vec4 mr = R.texHgt ? R.mirR : vec4{0, 0, 0, 0}; glUniform4f(p.u("uMap"), mr.x, mr.y, mr.z, mr.w); glUniform3f(p.u("uOrg"), R.volOrg[g].x, R.volOrg[g].y, R.volOrg[g].z); glUniform3f(p.u("uSize"), 1 / R.volInv[g].x, 1 / R.volInv[g].y, 1 / R.volInv[g].z); const float cs[2] = {4, 24}; const int* n = part[g].n; const float fz = g ? 6.f / 12 : .5f; glUniform3f(p.u("uFit"), 1 / (R.volInv[g].x * float(n[0]) * cs[g]), 1 / (R.volInv[g].y * float(n[1]) * cs[g]), dim[g][2] * fz / n[2]); }
+            R.bind(12, GL_TEXTURE_3D, R.canopy.tex[g] ? R.canopy.tex[g] : plain, p, "uLeaves"); R.bind(13, GL_TEXTURE_2D, R.texHgt, p, "uHgt"); R.bind(14, GL_TEXTURE_3D, gDeck.tex ? gDeck.tex : plain, p, "uDeck"); { using namespace underpass; glUniform3f(p.u("uDeckLo"), LO.x, LO.y, LO.z); const float on = gDeck.tex && g == 0 ? 1.f : 0.f; glUniform3f(p.u("uDeckInv"), on / (HI.x - LO.x), on / (HI.y - LO.y), on / (HI.z - LO.z)); } glUniform2f(p.u("uLampFit"), lampFit[g][0], lampFit[g][1]); const vec4 mr = R.texHgt ? R.mirR : vec4{0, 0, 0, 0}; glUniform4f(p.u("uMap"), mr.x, mr.y, mr.z, mr.w); glUniform3f(p.u("uOrg"), R.volOrg[g].x, R.volOrg[g].y, R.volOrg[g].z); glUniform3f(p.u("uSize"), 1 / R.volInv[g].x, 1 / R.volInv[g].y, 1 / R.volInv[g].z); const float cs[2] = {4, 24}; const int* n = part[g].n; const float fz = g ? 6.f / 12 : .5f; glUniform3f(p.u("uFit"), 1 / (R.volInv[g].x * float(n[0]) * cs[g]), 1 / (R.volInv[g].y * float(n[1]) * cs[g]), dim[g][2] * fz / n[2]); }
         const int b = 1 - front; glBindFramebuffer(GL_FRAMEBUFFER, fbo); glFramebufferTextureLayer(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, out[b][g][0], 0, z); glFramebufferTextureLayer(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT1, out[b][g][1], 0, z); const GLenum two[2] = {GL_COLOR_ATTACHMENT0, GL_COLOR_ATTACHMENT1}; glDrawBuffers(2, two); glUniform1f(p.u("uSlice"), (z + .5f) / dim[g][2]); R.pass(p, fbo, dim[g][0], dim[g][1]);
     }
     if (at >= total) { for (int c = 0; c < 3; c++) was[c] = inUse[c] > 0 && wSky[c] > 0 ? clampf(inUse[c] / wSky[c], .5f, 2.f) : 1.f; inUse = wSky; turned = true; front = 1 - front; for (int g = 0; g < 2; g++) { R.vol[g * 3 + 1] = out[front][g][0]; R.vol[g * 3 + 2] = out[front][g][1]; } busy = false; rest = nowSeconds(); }

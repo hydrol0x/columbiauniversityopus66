@@ -13,6 +13,7 @@ void soundVoice(float near);     // somebody speaks near by, 0 .. 1 how near and
 struct SoundRoom { float tail = 0 /* seconds until an echo is gone, 0: nothing known yet */, wet = 0 /* its strength against the sound itself */, damp = 5000 /* Hz */, roof = 0 /* 0 open sky .. 1 indoors */; }; SoundRoom soundRoom();      // how the place round the walker answers, for voices, which the page plays itself (web/voice.js)
 void soundStop();
 void soundRotors(float turns, float push);      // the drone one flies: turns a second of its motors, share of their strength; 0, 0 when it is not in the air
+void soundTalks(uint32_t id, vec3 mouth, bool woman, uint32_t party);      // somebody speaks who is not in people.h (scenes.cpp): to be said in every frame in which they do; party: the same number for all who stand together
 void soundLoop(const char* clip, float level, float rate, float cut);      // a sound of the bank that goes on at the walker while its level is over 0 (board.cpp); rate 1 as recorded, cut: corner in Hz
 void soundHit(const char* clip, float level, float rate);
 float birdVoice(int id);      // how loud the bird of this number (birds.h) is at this moment, 0 silent .. 1: its beak and throat follow

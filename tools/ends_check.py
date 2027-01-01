@@ -10,7 +10,7 @@ For each end of a stone strip the ground just beyond is looked at, across its wh
   under        passes under a kerb and comes out behind it
   over         two side by side over each other, or a scrap left where two cross
 and of the low kerbs:
-  gap          two kerbs end less than a metre from each other, soil behind both, and do not touch
+  gap          two kerbs end less than a metre from each other, soil behind both, and do not touch, nor does a third one lie between them
   inside       runs through a bed, soil on both sides
 and of the fields between: sliver, narrower than 7 cm (a third of a brick)
 Places that are meant so (seen in film) stand in tools/paving_kept.json: [x, y, why, kind, "", 0]."""
@@ -103,7 +103,7 @@ def main():
         for j, v in tips[:a]:
             if i == j or not .03 < math.dist(u, v) < 1.2: continue
             l = LineString([u, v])
-            if l.distance(flights) > .3 and body[i].distance(body[j]) > .10 and all(l.interpolate(k / 4, normalized=True).distance(soil) < .12 for k in range(5)): say("gap", (u[0] + v[0]) / 2, (u[1] + v[1]) / 2, "%.0f cm between two kerbs" % (100 * body[i].distance(body[j])))
+            if l.distance(flights) > .3 and body[i].distance(body[j]) > .10 and not any(k not in (i, j) and l.difference(b).length < .10 for k, b in enumerate(body)) and all(l.interpolate(k / 4, normalized=True).distance(soil) < .12 for k in range(5)): say("gap", (u[0] + v[0]) / 2, (u[1] + v[1]) / 2, "%.0f cm between two kerbs" % (100 * body[i].distance(body[j])))
     for l, w in Q:
         m = max(4, int(l.length / .25)); c = [l.interpolate((k + .5) / m, normalized=True) for k in range(m)]; o = [all(q.within(soil) for q in (Point(p.x + s * dx, p.y + s * dy) for s in (1, -1))) for p, dx, dy in ((p, *normal(l, (k + .5) / m, w + .12)) for k, p in enumerate(c))]
         if sum(o) > .6 * m: say("inside", c[m // 2].x, c[m // 2].y, "%.1f m of kerb with soil on both sides" % l.length)

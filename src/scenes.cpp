@@ -8,6 +8,7 @@
 #include "person.h"
 #include "platform.h"
 #include "render.h"
+#include "sound.h"
 #include "train.h"
 #include <algorithm>
 #include <cstring>
@@ -101,7 +102,7 @@ std::vector<State> together(const Party& p, double clock) {      // all of them;
     return s;
 }
 bool about(const Party& p, const Moment& m) { const int wd = (int(m.day) + 4) % 7; if (m.hour < p.from || m.hour > p.to || People::warmth(m) < -6) return false; if (!strcmp(p.name, "guard")) return true; return m.weather < W_WET && !(p.n > 6 && wd == 0); }
-struct Last { PersonDraw d; gesture::Arms arms; int seen = -9; }; std::unordered_map<uint32_t, Last> last;
+struct Last { PersonDraw d; gesture::Arms arms; int seen = -9; int trod = 0; /* the foot that came down last, for the ear */ }; std::unordered_map<uint32_t, Last> last;
 }
 void build(const Nav& nav) { if (!made && personBuilds() == 8) { const double t = nowSeconds(); make(nav); fprintf(stderr, "scenes: %zu parties, ways laid in %.0f ms\n", all.size(), (nowSeconds() - t) * 1e3); } }
 const std::vector<Body>& bodies() { return gBodies; }
@@ -134,8 +135,9 @@ void draw(const Camera& cam, vec3 feet, const Moment& m, int level, bool still, 
             const float x = hashf(own, int(id)); if (p.n > 1) { if (x < .35f) look = q.i & 1 ? .75f : -.75f; else if (x < .5f) look = wander * .7f; } if (w.act == WAVES && w.left < 7.2f - h(9) * 1.5f && w.left > 3.6f) { pose = gesture::WAVE; look = 0; } }
         look = clampf(look, -1.25f, 1.25f); nod = clampf(nod, -.6f, .55f); { const vec3 e = feet - w.p; const float near = length(vec2{e.x, e.y}); if (near < 2.2f && std::fabs(e.z) < 1 && w.act != SNAP) { const float a = turned(std::atan2(e.y, e.x) - w.yaw); if (std::fabs(a) < 1.4f) look = clampf(a, -1.1f, 1.1f), nod = 0; } }
         Last& l = last[id]; const bool fresh = still || l.seen != turn - 1 || length(l.d.at - w.p) > 2.5f; if (!fresh) { const float k = 1 - std::exp(-dt * 3.2f); look = mixf(l.d.gaze.x, look, k); nod = mixf(l.d.gaze.y, nod, k); }
+        if (const int half = int(in.phase * 2) & 1; q.far < 25) { if (!still && !fresh) soundWalks(id | 0x40000000u, w.p, w.v, half == l.trod ? -1 : half); l.trod = half; }      // a heel comes down at 0 and at .5
         in.lookYaw = look; in.lookPitch = nod; const bool texts = w.act == TEXTS || w.act == SCREEN; if (stands) {
-            const bool talks = w.act == SHOW || w.act == CHAT || w.act == WAVES || w.act == PARTS; const int say = int(clock / 5.3f); const bool now = w.act == SHOW || (talks && (say + q.i) % 2 == 0); in.clip = texts ? TEXT : w.act == GUARD ? CL[(w.stop & 1) ? 0 : 5] : w.act == SHOW ? TALK : talks ? (q.i & 1 ? HR[0] : TALK) : w.act == HEAR || w.act == GAZE || w.act == PEER ? (id % 4 == 3 && !d.bag ? HR[1] : HR[id % 4]) : CL[(id / 3) % 5]; if (w.act == SNAP) in.clip = CL[0]; in.phase = in.time / personClipTime(in.clip); in.clipW = smoothstep(0, .7f, w.rest) * smoothstep(0, .6f, w.left); if (talks) in.hang = now ? .15f : .85f; if (texts) d.thing = in.clipW > .4f; if (in.clipW <= 0) in.clip = -1; }
+            const bool talks = w.act == SHOW || w.act == CHAT || w.act == WAVES || w.act == PARTS; const int say = int(clock / 5.3f); const bool now = w.act == SHOW || (talks && (say + q.i) % 2 == 0); in.clip = texts ? TEXT : w.act == GUARD ? CL[(w.stop & 1) ? 0 : 5] : w.act == SHOW ? TALK : talks ? (q.i & 1 ? HR[0] : TALK) : w.act == HEAR || w.act == GAZE || w.act == PEER ? (id % 4 == 3 && !d.bag ? HR[1] : HR[id % 4]) : CL[(id / 3) % 5]; if (w.act == SNAP) in.clip = CL[0]; in.phase = in.time / personClipTime(in.clip); in.clipW = smoothstep(0, .7f, w.rest) * smoothstep(0, .6f, w.left); if (talks) in.hang = now ? .15f : .85f; if (now && !still && q.far < 25 && w.rest > .4f && w.left > .3f) soundTalks(id, w.p + vec3{0, 0, 1.55f}, d.build > 0 && d.build < 5, p.id); if (texts) d.thing = in.clipW > .4f; if (in.clipW <= 0) in.clip = -1; }
         else if (w.act == TEXTS && WALKS >= 0) { in.over = WALKS; in.overW = smoothstep(.8f, 1.9f, w.v / p.pace * 1.9f); in.lookPitch = mixf(in.lookPitch, -.62f, in.overW); in.lookYaw *= 1 - in.overW; d.thing = in.overW > .3f; }
         personManner(in, d, id); const bool up = d.tote && toteUp(id); in.laden = d.tote && !up; in.under = up; if (guard) in.swing *= .8f;
         if (fresh || q.far < 45 || pose || (turn + int(id)) % 2 == 0) { personPose(in, d.now); if (d.tote) personTote(d.now, d.build, up); } else d.now = l.d.now;

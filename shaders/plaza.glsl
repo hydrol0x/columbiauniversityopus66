@@ -36,7 +36,7 @@ Brick plazaBrick(vec2 p) {
         else { l = vec2((f - .5) * PL, (row + .5) * W - e); d = vec2(-C.y, C.x); id = vec2(floor(u) + seed * 91., row); j.y = min(fract(e / W), 1. - fract(e / W)) * W; }
         Brick b = single(l, d, id, PW / W); b.gap = min(open(j.x, j.y, b.r.x), gap); return b;
     }
-    const mat2 M = mat2(0., -1., 1., 0.); vec2 q = M * p; vec3 h = herring(q, PW); vec2 n = h.xy + vec2(0., h.z * 5000. + 911.); Brick b; b.r = hash22(n + 1031.); b.at = q + floor(hash22(n + 1007.) * vec2(14., 4.)) * vec2(PW, PL) * 1.41421356; b.M = M;
+    const mat2 M = mat2(0., -1., 1., 0.); vec2 q = M * p; vec3 h = herring(q, PW); vec2 n = h.xy + vec2(0., h.z * 5003. + 911.); Brick b; b.r = hash22(n + 1031.); b.at = q + floor(hash22(n + 1007.) * vec2(14., 4.)) * vec2(PW, PL) * 1.41421356; b.M = M;
     float a = (q.x + q.y) * .70710678 - h.y * PL, c = (q.y - q.x) * .70710678 - h.y * PL; l = h.z < .5 ? vec2(a - h.x * PW, c + h.x * PW) : vec2(c + h.x * PW, a - PL - h.x * PW); b.gap = min(gap, open(min(l.x, PL - l.x), min(l.y, PW - l.y), b.r.x)); return b;      // herringbone, rows along y in every square
 }
 // The small square stones, 12 cm wide, that stand in the brick at the corners of every band. The result is the distance in from the edge of the nearest one, below 0 outside.

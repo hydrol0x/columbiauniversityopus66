@@ -2,14 +2,24 @@
 // green: its shape) and how much of the ground is covered. Near by single leaves are drawn, farther away only what they add to the colour.
 uniform sampler2D uLitter; uniform vec4 uLitterR;      // corner of the map, 1 / its size; w 0: nothing lies about
 #include "leafshape.glsl"
+// Petals on a lawn: a hundredth of a leaf in size, most sink between the blades and wither there. On 11 and 16 April 2026 the lawns beside the pears and magnolias of Earl Hall are plain green (photographs); as many as of leaves in autumn
+// laid a pale grey veil over them. LAWN_PETALS: how many of them are seen on the blades, LAWN_VEIL: and on the turf farther off. TRYDEFS=OLDPETALS: as it was
+#ifdef OLDPETALS
+#define LAWN_PETALS 1.
+#define LAWN_VEIL 1.
+#else
+#define LAWN_PETALS .04
+#define LAWN_VEIL .12
+#endif
+bool isPetal(vec2 rg) { vec2 b = mod(floor(rg * 255. + .5), 2.); return b.x * b.y > .5; }
 float lying(vec2 p) { if (uLitterR.w <= 0.) return 0.; vec2 u = (p - uLitterR.xy) * uLitterR.zw; return any(lessThan(u, vec2(0.))) || any(greaterThan(u, vec2(1.))) ? 0. : textureLod(uLitter, u, 0.).a; }
 float drift(vec2 p, float d) { return 1. - pow(1. - min(d, .97), .30 + 1.4 * (.6 * vnoise(p * .55 + 3.) + .4 * vnoise(p * 2.3))); }      // the wind sweeps them together
 float heaps(vec2 p, float px) { return mix(1.9 * smoothstep(.38, .70, .6 * vnoise(p * 6.7 + 11.) + .4 * vnoise(p * 2.9)), .90, smoothstep(.10, .35, px)); }      // leaves too far off to be drawn singly still lie in handfuls, not as a coat of paint; mean .9
-// share: how many stay on this ground; seen: how many of them one sees (on a lawn most are sunk between the blades)
-void fallen(vec3 P, vec3 gN, float px, float share, float seen, inout vec3 alb, inout vec3 N, inout float rough, inout float ao) {
+// share: how many stay on this ground; veil: of petals too far off to be drawn singly; seen: how many of them one sees (on a lawn most are sunk between the blades)
+void fallen(vec3 P, vec3 gN, float px, float share, float seen, float veil, inout vec3 alb, inout vec3 N, inout float rough, inout float ao) {
     float d = lying(P.xy) * share; if (d < .004) return; vec2 u = (P.xy - uLitterR.xy) * uLitterR.zw; vec3 mean = pow(textureLod(uLitter, u, 0.).rgb, vec3(2.2));
     d = drift(P.xy, d) * seen;
-    float far = smoothstep(.024, .085, px); if (far > 0.) { vec2 b2 = mod(floor(texelFetch(uLitter, ivec2(u * vec2(textureSize(uLitter, 0))), 0).rg * 255. + .5), 2.); float k = min(.92, d * far * .82 * heaps(P.xy, px)) * (1. - .55 * b2.x * b2.y); /* petals soon wither and leave the ground to be seen */ alb = mix(alb, mix(mean * .46 + vec3(.028, .015, .007), mean * .56, b2.x * b2.y), k); N = normalize(mix(N, gN, k)); rough = mix(rough, .75, k); } if (far >= 1.) return;
+    float far = smoothstep(.024, .085, px); if (far > 0.) { vec2 b2 = mod(floor(texelFetch(uLitter, ivec2(u * vec2(textureSize(uLitter, 0))), 0).rg * 255. + .5), 2.); float k = min(.92, d * far * .82 * heaps(P.xy, px)) * (1. - (1. - .45 * veil) * b2.x * b2.y); /* petals soon wither and leave the ground to be seen */ alb = mix(alb, mix(mean * .46 + vec3(.028, .015, .007), mean * .56, b2.x * b2.y), k); N = normalize(mix(N, gN, k)); rough = mix(rough, .75, k); } if (far >= 1.) return;
     const float S = .135; float p = (1. - pow(1. - d, .3333)) / .24; vec2 siz = vec2(textureSize(uLitter, 0));
     for (int k = 0; k < 3; k++) {
         float a = float(k) * 1.13 + .4, ca = cos(a), sa = sin(a); vec2 q = mat2(ca, sa, -sa, ca) * P.xy / S + float(k) * vec2(17.3, 5.9), c = floor(q); vec2 h = hash22(c + float(k) * 61.); if (hash12(c + 7.7 + float(k) * 13.) > p) continue;

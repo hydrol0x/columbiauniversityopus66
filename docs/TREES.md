@@ -337,8 +337,8 @@ Counted on the desktop program at Standard, 1600 x 900, which has neither the br
 
 `docs/trees/beds_next_cook.jpg`: the hydrangeas by the lift house before and after; the same in July and November; ivy on the tubs of Revson Plaza before and after; box balls before Butler before and after.
 
-- Oak-leaved hydrangeas: leaves are opaque now (material class, `ivyLeaf(…, pale)`), or the shader made all pale winter leaves straw and let green light through the red ones. A third of the leaves is wine-red; film 99 94 81 in the middle, 50 37 36 in the dark.
-- Ivy of the tubs and rims: olive instead of mint (film, in the sun, 119 125 86; ours had 132 173 112).
+- Oak-leaved hydrangeas: leaves are opaque now (material class, `ivyLeaf(…, wine)`), or the shader made all pale winter leaves straw and let green light through the red ones. A third of the leaves is wine-red; film 99 94 81 in the middle, 50 37 36 in the dark. Since 31 December the pale ones are yellower (film of 27 December 2021, 506 s: blue to green .61 to .63 of the wall beside them, ours had 1.0) and stand mostly at the tops, the wine-red ones below. Not looked at yet.
+- Ivy of the tubs and rims: olive instead of mint (film, in the sun, 119 125 86; ours had 132 173 112). They keep that olive in winter: the shader took five of six for summer leaves and made them straw (`ex[0]` 127 is ivy). Not looked at yet.
 - `SHRUBWALLS=1` lists shrubs nearer to a wall than half their radius: 173 of 14391. When the world is built 110 of them are moved free, 40 cm at most, and the earth test runs after that (1035 plants moved to earth, 1033 before; 188 taken out, as before). 121 stay on the list: low carpets, plants cut to a wall on purpose, and some that have a wall on either side.
 
 ## Late September beside Low (29 December)

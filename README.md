@@ -29,7 +29,7 @@ Every picture on this page was rendered by the game itself.
 
 You need a Mac or Linux computer with a graphics card that runs OpenGL 4.1, a C++17 compiler and [CMake](https://cmake.org/download/) 3.16 or newer. On a Mac, `xcode-select --install` installs the compiler. Keep about 5 GB of disk space free.
 
-**1. Download** (about 430 MB)
+**1. Download** (about 850 MB)
 
 ```bash
 git clone --depth 1 https://github.com/hydrol0x/columbiauniversityopus66.git
@@ -132,6 +132,7 @@ In the menu the D-pad moves, A takes, B goes back and the bumpers turn the pages
 - [Technical notes](docs/TECHNICAL.md): the engine, the world, tests and all sources
 - [In the browser, with others](docs/ONLINE.md): the page, accounts, faces from a photograph, the server, and which detail each device gets
 - [Putting it online](docs/HOSTING.md): where what lies, how to upload it, what it costs
+- In a headset: a version for Windows PCs with OpenXR is being tried on the branch [`claude/vr`](https://github.com/hydrol0x/columbiauniversityopus66/blob/claude/vr/docs/VR.md); it is not in this one yet
 - [Work that is free to take](docs/PACKAGES.md) and [smaller things to fix](docs/BACKLOG.md), for people and their agents
 
 Map data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, ODbL. Buildings, trees and terrain from NYC Open Data. All sources and credits are in the [technical notes](docs/TECHNICAL.md#sources).

@@ -68,7 +68,7 @@ void build(World& w) {
     for (int k = 0; k < 6; k++) loosen(w, ("cath_cloth" + std::to_string(k)).c_str(), BEFORE_WALL, .16f, .3f, 9, [](vec3 p) { const float u = p.x / .775f, v = p.z / .95f; return std::max(0.f, .7f * (1 - u * u * v * v) * (1 - .45f * std::max(u * u, v * v))); }, .096f);
     for (const char* n : {"cath_flag0", "cath_flag1"}) loosen(w, n, ALONG_Y, 9, 9, 9, [](vec3 p) { return smoothstep(.1f, 1.7f, 2.2f - p.z - 2.69f * (p.y + 1.70f)); });
     if (const int id = w.proto("tw_banner"); id >= 0) loosen(w, "tw_banner", ALONG_X, .16f, .3f, 9, [](vec3 p) { return smoothstep(43.3f - 42.4f, 41.42f - 42.4f, p.z); }, .061f);      // hangs free from its pole
-    if (const int id = w.proto("sh_awn"); id >= 0) for (Mesh& m : w.protos[size_t(id)].lod) for (auto& v : m.v) if (v.mat == M_FABRIC && v.p.z < -1.10f) v.ex[3] = VALANCE;      // shops.cpp, cloth
+    for (const char* awn : {"sh_awn", "sh_awn1", "sh_awn2"}) if (const int id = w.proto(awn); id >= 0) for (Mesh& m : w.protos[size_t(id)].lod) for (auto& v : m.v) if (v.mat == M_FABRIC && v.p.z < -1.10f) v.ex[3] = VALANCE;      // shops.cpp, cloth
     // umbrellas: taut on eight ribs, loose between them towards the edge; what hangs down there is loosest
     auto canopy = [](float R, float rim) { return [=](vec3 p) { const float r = length(vec2{p.x, p.y}), a = std::atan2(p.y, p.x) / (PI / 4), t = a - std::floor(a); return p.z < rim - .012f && r > R * .85f ? 1.f : 4 * t * (1 - t) * smoothstep(.05f, 1, r / R) * .8f; }; };
     loosen(w, "shade_open", CANOPY, 9, 9, 9, canopy(1.13f, 1.985f)); loosen(w, "shade_domed", CANOPY, 9, 9, 9, canopy(1.18f, 2.11f)); loosen(w, "dg_umbrella", CANOPY, .5f, 9, 9, canopy(1.22f, 2.10f)); loosen(w, "mc_parasol", CANOPY, .5f, 9, 9, canopy(1.32f, 1.99f));
