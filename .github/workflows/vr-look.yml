@@ -1,4 +1,4 @@
-# What a headset would show, without one: the program with a make-believe headset (VRFAKE, docs/VR.md) in the campus of an earlier build. Numbers and pictures go to the log.
+# What a headset would show, without one: the program with a make-believe headset (VRFAKE, docs/VR.md) in the campus of an earlier build. Numbers and pictures go to the log. Starts when this file changes: name the version to be looked at here: 0.16
 name: vr-look
 on:
   push:
