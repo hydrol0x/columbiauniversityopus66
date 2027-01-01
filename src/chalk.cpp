@@ -33,7 +33,7 @@ void note(vec3 p, vec3 n) {      // what others will be told: a new stroke with 
 void mark(vec3 a, vec3 b, vec3 n, float much) { const float wet = clampf(weatherNow().wet, 0, 1) * (n.z > .5f ? 1.f : .4f); washed::chalk(a, b, n, WIDE * (.92f + .16f * W.rng.f()), much * (1 - .55f * wet), W.colour); }
 }
 int model() { if (hold_ < 0) { hold_ = gear::model(buildHold); rod_ = gear::model(buildRod); for (int i = 0; i < 8; i++) stick_[i] = gear::model([i](gear::Kit& k) { buildStick(k, TINT[i]); }); } return hold_; } bool on() { return W.on; }
-void begin() { static bool once = false; if (once) return; once = true; model(); ring::row(things::wheel(), {"Sidewalk chalk", "Hold the left mouse button and draw on ground or wall", [](ring::Pen& p) { things::draw(p, things::CHALK); }, {"White", "Pink", "Blue", "Yellow", "Green", "Orange", "Violet", "Charcoal"}, nullptr}); }
+void begin() { static bool once = false; if (once) return; once = true; model(); ring::row(things::wheel(), {"Sidewalk chalk", "Left mouse button  Draw on the ground or a wall (hold)", [](ring::Pen& p) { things::draw(p, things::CHALK); }, {"White", "Pink", "Blue", "Yellow", "Green", "Orange", "Violet", "Charcoal"}, nullptr}); }
 void start(int colour) { W.on = W.fresh = true; W.colour = std::max(0, std::min(7, colour)); W.press = W.loud = 0; W.joined = false; W.now.at.clear(); } void end() { lift(); W.on = false; soundLoop("jet", 0, 1, 0); }
 void replay(const Stroke& s, vec3 n) { for (size_t i = 1; i < s.at.size(); i++) washed::chalk(s.at[i - 1], s.at[i], n, WIDE, .8f, s.colour); }
 void step(Player& me, const Camera& view, bool draw, float dt) {

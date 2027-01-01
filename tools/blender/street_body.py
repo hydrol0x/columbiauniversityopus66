@@ -233,7 +233,8 @@ class Shell:
             for (p, q), (i, r) in E.items():
                 j = E.get((q, p))
                 if j is None or lab[i] in hid or lab[j[0]] in hid or g_of[i] == g_of[j[0]]: continue
-                face([corner(q, lab[i]), corner(p, lab[i]), bott(p), bott(q)], SEAM)
+                bare = mats.get("fbump") and any(s.names[k] in ("fbump", "rbump", "sill", "grille") for k in (lab[i], lab[j[0]])) and s.names[lab[i]] != "body"      # bumpers of plastic have edges of plastic
+                face([corner(q, lab[i]), corner(p, lab[i]), bott(p), bott(q)], mats["fbump"] if bare else SEAM)
         if well:        # wheel housings: painted lip, dark liner, inner wall
             for p, q, i in border:
                 c = min(well["at"], key=lambda w: abs(w - V[p, 0])); xi = well["x"]; a, b = V[p], V[q]; k1 = np.array([1, 0, 1]); lx = well.get("lip", .022); al, bl = a.copy(), b.copy(); al[1] = max(xi, a[1] - lx); bl[1] = max(xi, b[1] - lx); ai, bi = a.copy(), b.copy(); ai[1] = bi[1] = xi; cp, cq = corner(p, lab[i]), corner(q, lab[i])

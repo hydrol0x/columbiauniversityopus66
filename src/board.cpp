@@ -66,7 +66,7 @@ void pose(const Player& me, Rider& r) {      // left foot in front: the chest lo
 }
 }
 int model() { if (model_ < 0) model_ = gear::model(build); return model_; } bool on() { return isOn; } float speed() { return b.v; }
-void begin() { static bool once = false; if (once) return; once = true; model(); ring::row(things::wheel(), {"Skateboard", "W pushes, Space jumps, E gets off", [](ring::Pen& p) { things::draw(p, things::BOARD); }, {}, nullptr}); }
+void begin() { static bool once = false; if (once) return; once = true; model(); ring::row(things::wheel(), {"Skateboard", "W  Push      Space  Jump      E  Get off", [](ring::Pen& p) { things::draw(p, things::BOARD); }, {}, nullptr}); }
 void start(Player& me, float yaw) { b = State(); b.p = me.s.feet; b.yaw = yaw; b.v = std::min(3.f, dot(me.s.vel, along(yaw))); if (b.v < 0) b.v = 0; was = b; isOn = true; lag = bump = 0; clack(.6f, 1.1f); }
 void end() { isOn = false; soundLoop("rolling", 0, 1, 0); }
 float step(Player& me, const Keys& k, float yaw, float pitch, float dt) {

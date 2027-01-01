@@ -31,7 +31,7 @@ void buildSplash(gear::Kit& k) { k.skin = {{.82f, .85f, .88f}, .5f, 0, 7}; for (
 bool stoneLike(int m) { return m != M_LAWN && m != M_SOIL && m != M_LEAF && m != M_HEDGE && m != M_WATER; }
 }
 int model() { if (model_ < 0) { model_ = gear::model(build); spray_ = gear::model(buildSpray); splash_ = gear::model(buildSplash); } return model_; } bool on() { return W.on; }
-void begin() { static bool once = false; if (once) return; once = true; model(); ring::row(things::wheel(), {"Pressure washer", "Hold the left mouse button and sweep over stone", [](ring::Pen& p) { things::draw(p, things::WASHER); }, {}, nullptr}); }
+void begin() { static bool once = false; if (once) return; once = true; model(); ring::row(things::wheel(), {"Pressure washer", "Left mouse button  Spray (hold)", [](ring::Pen& p) { things::draw(p, things::WASHER); }, {}, nullptr}); }
 void start() { W.on = true; W.fresh = true; W.fire = false; W.push = W.pushWas = 0; } void end() { W.on = W.fire = false; W.push = 0; soundLoop("jet", 0, 1, 0); }
 void step(Player& me, const Camera& view, bool fire, float dt) {
     dt = clampf(dt, 1e-4f, .05f); for (auto& d : W.drip) {      // what runs down a wall

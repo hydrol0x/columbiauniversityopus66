@@ -32,7 +32,7 @@ void burst(vec3 p, vec3 n, vec3 v) {
 bool snowHere(vec3 p) { (void)p; return W.dry || weatherNow().cover > .05f; }
 }
 int model() { if (model_ < 0) { model_ = gear::model(build); lump_ = gear::model(buildLump); puff_ = gear::model(buildPuff); } return model_; } bool on() { return W.on; }
-void begin() { static bool once = false; if (once) return; once = true; model(); ring::row(things::wheel(), {"Snowball", "Where snow lies: hold the left mouse button, let go to throw", [](ring::Pen& p) { things::draw(p, things::SNOWBALL); }, {}, nullptr}); }
+void begin() { static bool once = false; if (once) return; once = true; model(); ring::row(things::wheel(), {"Snowball", "Left mouse button  Hold to aim, release to throw", [](ring::Pen& p) { things::draw(p, things::SNOWBALL); }, {}, nullptr}); }
 bool start() { if (!snowHere({})) return false; W.on = true; W.fresh = true; W.held = false; W.wind = W.power = 0; W.next = 0; W.thrown = 9; return true; } void end() { W.on = W.held = false; W.wind = W.power = 0; }
 void step(Player& me, const Camera& view, bool fire, float dt) {
     dt = clampf(dt, 1e-4f, .05f);

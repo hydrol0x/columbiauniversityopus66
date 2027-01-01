@@ -49,7 +49,7 @@ void start(Renderer& r, int& textures) {
 }
 void set(Renderer& r, int k) { k = std::clamp(k, 0, GRADES - 1); if (k == at) return; at = k; r.ssrOn = G[at].mirrors; spare(r, G[at].less, G[at].drawn, G[at].floor); if (panel::open() || r.ask <= 0) r.resize(r.W, r.H, 0); /* else a size that was asked for at the start stands */ for (const char* n : {"Render scale", "Reflections"}) panel::settled(n); }
 std::string said() {
-    if (G[at].textures != G[began].textures) return "Textures and shadows follow at the next start"; if (at != first) return std::string("For this computer: ") + G[first].name; std::string c = here.card.substr(0, here.card.find_first_of("/(")); if (c.size() > 34) c.resize(c.find_last_of(' ', 34) == std::string::npos ? 34 : c.find_last_of(' ', 34)); while (!c.empty() && c.back() == ' ') c.pop_back(); return "Fits this computer: " + c + (here.memory ? ", " + std::to_string(int(std::lround(here.memory / 1024.))) + " GB" : "");
+    if (G[at].textures != G[began].textures) return "Restart to finish changing the quality"; if (at != first) return std::string("Recommended for this computer: ") + G[first].name; return "Recommended for this computer";
 }
 void rows(Renderer& r) {
     if (!offered) return; std::vector<std::string> n; for (auto& g : G) n.push_back(g.name); at = first;      // the menu takes this for the way the program starts, keeps only what differs, and sets that again in a moment (panel::load)

@@ -361,7 +361,7 @@ All is there about a second later for that. A trace of the browser (Playwright's
 
 **It begins again by itself.** When the graphics card lets go of the campus, or memory runs out, while it loads or while one walks, the page loads itself again with less, goes in without another click, with the same character at the same place, and one line says what happens (web/app.js `afresh`, web/again.js: what has to live through that lies in sessionStorage). Who has typed something at the door keeps it: there it waits until Enter. A page that nobody sees waits until it is seen, and comes back with the same detail. At most twice in half an hour, then it stops, says what helps (closing other programs that use the graphics card) and offers "Try again". What the page notices: `webglcontextlost`; OUT_OF_MEMORY, which only `getError` tells and which is therefore asked for about once in 0.7 s while the world is put together, and where something large comes later; the engine stopping because the browser gives it no more memory; and an array that could not be made. Chrome and Edge let a page lose the card once: after the second time within two minutes they give it no WebGL until those are over, and loading again does not help. The page then waits for up to two and a half minutes and goes on by itself. There is no trial of the memory before the download: a card without room for it does not say so, the graphics process of the browser is ended, which is just what the trial would be there to avoid (measured with 2 GB asked for in a browser that had 1.5).
 
-**Send what went wrong**: a button below every message of a start that failed. It sends only when it is pressed, and the page shows exactly this before:
+**Send error report**: a button below every message of a start that failed. It sends only when it is pressed, and the page shows exactly this before:
 
     {"v":1, "gpu":"name of the graphics card, at most 160 characters", "browser":"Edge 143 on Windows", "faults":[{"words":"the words of the error, at most 200 characters, without addresses", "stage":"start", "download", "world", "programs", "picture" or "walk", "tier":0..2, "share":0.3..1, "took":seconds}, at most three, the newest last]}
 
@@ -437,7 +437,7 @@ In the short day a whole day goes round in half an hour, the same for everybody,
 
 **Bells**: only at noon and at six, the great bell of Riverside Church and after it the peal of the chapel. An hour of a minute has no room for more. The chapel's doors stay open day and night in the shared day, or they would shut somebody in for twenty minutes.
 
-Any change by hand (slider, keys `[ ]`, `1` to `6`, "Changes by itself") gives the player a day of their own; the row "Same as everybody" on the page "Weather" says which it is and leads back. "Fly" and "Everything faster" and their keys are not there in a browser.
+Any change by hand (slider, keys `[ ]`, `1` to `6`, "Weather changes over time") gives the player a day of their own; the row "Sync with everyone" on the page "Weather" says which it is and leads back. "Fly" and "Everything faster" and their keys are not there in a browser.
 
 **The picture at the door** goes by the month in New York (`index.html` sets `data-season`, `style.css` names the files; a browser fetches only the one that is used): December to March, April and May, June to September, October and November (`still.jpg`, also the picture that others see when somebody shares the address). Made by `--shots` at 1920 x 1200 and 1000 x 1200, `--frames 40`, then WebP under 350 KB:
 

@@ -227,6 +227,6 @@ def run(table):
         for q in range(t.get("lods", 3)):
             Q = q; sys.modules["street_lib"].Q = q; r = t["fn"](); r = r if isinstance(r, (list, tuple)) else [r]; L.append([x.obj(n) if isinstance(x, B) else x for x in r])
         Q = 0; sys.modules["street_lib"].Q = 0; bpy.context.view_layer.update(); print("PARTS", [[sum(len(p.vertices) - 2 for p in o.data.polygons) for o in l] for l in L])
-        mx.export(n, L[0], lods=tuple(L), dist=t.get("dist", (22, 65, 260)), collide=t.get("collide", True), ao=t.get("ao", 1.2)); index(n); P = np.concatenate([np.array([o.matrix_world @ v.co for v in o.data.vertices]) for o in L[0]]); print("BOX %s min %s max %s" % (n, np.round(P.min(0), 3), np.round(P.max(0), 3)), flush=True)
+        mx.export(n, L[0], lods=tuple(L), dist=t.get("dist", (22, 65, 260)), collide=t.get("collide", True), ao=t.get("ao", 1.2), least=t.get("least")); index(n); P = np.concatenate([np.array([o.matrix_world @ v.co for v in o.data.vertices]) for o in L[0]]); print("BOX %s min %s max %s" % (n, np.round(P.min(0), 3), np.round(P.max(0), 3)), flush=True)
         if PREV:
             k = int(os.environ.get("STREET_LOD", 0)); [bpy.data.objects.remove(o) for j, l in enumerate(L) if j != k for o in l]; views(n, L[k], t.get("views", [{}]))

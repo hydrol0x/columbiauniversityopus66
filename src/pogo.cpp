@@ -35,7 +35,7 @@ Turn turned(const State& s) { return gear::facing(s.yaw, -s.lean * 1.05f, s.tilt
 gear::Draw drawn(const State& a, const State& z) { gear::Draw d; d.model = model(); const auto body = [](const State& s) { const Turn t = turned(s); return gear::Frame{t, s.p - t.z * s.press}; }; d.now = body(a); d.was = body(z); d.slid[1] = {0, 0, a.press}; d.slidWas[1] = {0, 0, z.press}; const auto squeeze = [](const State& s, Turn& t, vec3& o) { const float k = 1 - s.press / .150f * .93f; t.z = {0, 0, k}; o = {0, 0, .208f * (1 - k)}; }; squeeze(a, d.part[2], d.slid[2]); squeeze(z, d.partWas[2], d.slidWas[2]); return d; }
 }
 int model() { if (model_ < 0) model_ = gear::model(build); return model_; } bool on() { return isOn; }
-void begin() { static bool once = false; if (once) return; once = true; model(); ring::row(things::wheel(), {"Pogo stick", "W A S D lean, Space hops high, E gets off", [](ring::Pen& p) { things::draw(p, things::POGO); }, {}, nullptr}); }
+void begin() { static bool once = false; if (once) return; once = true; model(); ring::row(things::wheel(), {"Pogo stick", "W A S D  Lean      Space  Hop higher      E  Get off", [](ring::Pen& p) { things::draw(p, things::POGO); }, {}, nullptr}); }
 void start(Player& me, float yaw) { b = State(); b.p = me.s.feet; b.yaw = yaw; b.press = .02f; b.v = {0, 0, -.9f}; was = b; isOn = true; lag = bump = 0; hops = 0; } void end() { isOn = false; }
 void step(Player& me, const Keys& k, float yaw, float pitch, float dt) {
     if (!isOn) return; was = b; bump = 0; lag += dt; b.yaw = yaw; int n = 0; while (lag >= H && n++ < 80) { tick(me, k); lag -= H; } if (n >= 80) lag = 0;

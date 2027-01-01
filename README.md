@@ -76,23 +76,22 @@ Add `--fullscreen` to fill the screen, or `--size 2560 1440` for a window of tha
 | **C**, mouse wheel | The camera nearer, up to first person, and out again |
 | Right mouse button or **U**, hold | Zoom in; the wheel goes closer or back |
 | **Q**, hold | The wheel of things to take: point with the mouse, let go. For now: the FPV drone, the skateboard, the pogo stick, the pressure washer, the sled, snowballs (both need snow) and sidewalk chalk; a short tap puts it away or takes the last thing again |
-| Drone | Mouse steers, **W** drives, **Shift** full power, **Space** punches up, **X** drops, **S** brakes, **A D** slide, **C** flips (with W A S D held: that way), **F** changes the picture (action camera, analog goggles, film, clean), **E** takes it up again. In the wheel also a calm way that levels itself, and "Free (acro)", best with a gamepad |
+| Drone | Mouse steers, **W** drives, **Shift** full power, **Space** punches up, **X** drops, **S** brakes, **A D** slide, **C** flips (with W A S D held: that way), **F** changes the picture (action camera, analog goggles, cinematic, clean), **E** takes it up again. The settings also have an Easy mode that levels itself, and Acro, best with a gamepad |
 | Skateboard | **W** pushes, **S** brakes, **A D** lean into a turn, **Space** held and let go jumps, with **Shift** the board flips, **A D** in the air turn round, **E** gets off |
 | Pogo stick | It hops by itself; **W A S D** lean, **Space** held makes the next hop high, **E** gets off |
 | Pressure washer | **Left mouse button** held sprays; go near and sweep slowly over stone or brick: the dirt comes off, the ground darkens with water and dries again |
 | **M** | Map of the whole neighborhood: drag, zoom with the wheel, click a building or street and go there |
-| **P** | Flag something wrong: aim, press, type a few words, Enter. Picture and exact place go into one zip per walk in `flags/`; **Shift P** shows it |
 | **Backspace** | Take back the last change of day, weather or place, step by step |
-| **Esc** | Pause and settings: weather, graphics, sound, controls, keys, gamepad |
+| **Esc** | Pause and settings: time and weather, graphics, sound, gameplay, mouse and camera, keyboard, gamepad, drone |
 
-Whatever a key changes in the world is said at the top of the picture, with the key that brings it back. In the menu, on the page Keys, a click on a line and then on a key of the keyboard gives that work another key.
+Whatever a key changes in the world is said at the top of the picture, with the key that brings it back. To change a key, open Keyboard in the menu, click a line and press the new key.
 
 **Time and weather**
 
 | Key | What it does |
 | --- | --- |
 | **T** | Pick the day, hour, weather and wind |
-| **1** to **6** | Ready-made looks: overcast December, golden hour, clear midday, dusk, June afternoon, blue hour |
+| **1** to **6** | Presets: overcast December, golden hour, clear midday, dusk, June afternoon, blue hour |
 | **[** and **]**, hold | Turn the clock back and forward; with Shift, the date |
 | **V** | Next weather, from clear to thunderstorm and snow |
 
@@ -101,16 +100,14 @@ Whatever a key changes in the world is said at the top of the picture, with the 
 | Key | What it does |
 | --- | --- |
 | **O** | Change your clothes |
-| **B**, **K** | Your body on or off, backpack on or off |
-| **J** | HDR, on Macs with a screen that supports it |
-| **N** | Sound on or off |
-| **+** and **-** | Sharper picture or higher frame rate |
-| **L** | Hold 30, 40 or 60 frames a second by drawing fewer pixels, or off |
-| **R** | Reflections on or off |
-| **,** and **.** | Darker or brighter |
-| **H** | Show or hide help |
+| **K** | Backpack on or off |
+| **0** | Your phone: take a photo |
+| **N** | Mute |
+| **H** | Show or hide the controls on screen |
 
 **Quality:** the menu has four levels under Graphics, with the frame rate beside them. The first start picks one from the graphics card and the memory; strong and unknown cards get High. Smaller textures and shadows of the two lowest follow at the next start.
+
+**For developers:** started with `--dev` (in a browser with `?dev=1` in the address) the menu has one more page, Developer, and these keys work: **P** flags something wrong with picture and exact place into a zip in `flags/` (**Shift P** shows it), **+** and **-** render scale, **L** target frame rate, **R** reflections, **J** HDR, **B** own body, **,** and **.** brightness. `?check=1` in a browser tests the device.
 
 **Gamepad**
 

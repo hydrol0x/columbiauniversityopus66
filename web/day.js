@@ -1,12 +1,12 @@
 // The engine's own menu (day, hour, weather, graphics, sound: src/panel.h) as a sheet for thumbs. The rows come from the engine, so whatever is added there is here too.
 const $ = i => document.getElementById(i), el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-const NOT = new Set(['Mouse', 'Help at the left']), CALLED = { 'Mouse up looks down': 'Swiping up looks down' }, SHORT = { Weather: 'Day' };      // there is no mouse and no keyboard
+const NOT = new Set(['Mouse sensitivity', 'Show controls']), PAGES = new Set(['Keys', 'Gamepad', 'Drone']), CALLED = { 'Invert mouse': 'Invert looking up and down' }, SHORT = { Weather: 'Time', Game: 'Gameplay', Controls: 'Camera' };      // there is no mouse and no keyboard
 
 const hour = v => { const m = Math.round(Math.min(v, 23.99) * 60), h = m / 60 | 0; return `${h % 12 || 12}:${String(m % 60).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`; };
 
 export function createDay() {
   const sheet = $('day'), tabs = $('daytabs'), box = $('dayrows'); let engine = null, open = false, page = 'Weather', live = [], due = 0, held = false;      // held: the light of the hour that was chosen is still on its way, and the engine tells the old one until it is there
-  const read = () => JSON.parse(engine.UTF8ToString(engine._web_panel())), set = (p, n, v) => engine.ccall('web_panel_set', null, ['string', 'string', 'number'], [p, n, v]);
+  const read = () => { const all = JSON.parse(engine.UTF8ToString(engine._web_panel())); all.pages = all.pages.filter(p => !PAGES.has(p.name)); return all; }, set = (p, n, v) => engine.ccall('web_panel_set', null, ['string', 'string', 'number'], [p, n, v]);
   function head(all) { $('dayhead').textContent = all.big || 'Settings'; $('daysay').textContent = all.small || ''; }
   // after a change everything is asked for again: one row can move another (a ready-made light sets hour and weather)
   function fresh() { due = 0; if (!open || held) return; const all = read(), rows = all.pages.find(p => p.name === page)?.rows || []; head(all); for (const l of live) { const r = rows.find(r => r.name === l.name && r.kind === l.kind); if (r) l.show(r); } }

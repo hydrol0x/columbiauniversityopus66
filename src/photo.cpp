@@ -42,11 +42,11 @@ void take(int W, int H, unsigned fb) {
     S.jpg.clear(); stbi_flip_vertically_on_write(0); stbi_write_jpg_to_func([](void* to, void* d, int n) { ((std::string*)to)->append((const char*)d, size_t(n)); }, &S.jpg, W, H, 3, o.data(), 93); S.shut = .14f; S.hint = 0;
     char f[80]; const std::time_t t = std::time(nullptr); std::strftime(f, sizeof f, "campus-%Y%m%d-%H%M%S.jpg", std::localtime(&t));      // nothing about who or where, neither here nor in the file
 #ifdef __EMSCRIPTEN__
-    EM_ASM({ const u = URL.createObjectURL(new Blob([HEAPU8.slice($1 >>> 0, ($1 >>> 0) + $2)], ({type: 'image/jpeg'}))); const l = document.createElement('a'); l.href = u; l.download = UTF8ToString($0); l.click(); setTimeout(function() { URL.revokeObjectURL(u); }, 60000); }, f, S.jpg.data(), int(S.jpg.size())); S.n++; S.say = "Picture taken: look among your downloads";
+    EM_ASM({ const u = URL.createObjectURL(new Blob([HEAPU8.slice($1 >>> 0, ($1 >>> 0) + $2)], ({type: 'image/jpeg'}))); const l = document.createElement('a'); l.href = u; l.download = UTF8ToString($0); l.click(); setTimeout(function() { URL.revokeObjectURL(u); }, 60000); }, f, S.jpg.data(), int(S.jpg.size())); S.n++; S.say = "Photo saved to your downloads";
 #else
     const auto keep = [&](const std::string& to) { FILE* h = fopen(to.c_str(), "wb"); if (!h) return false; const bool all = fwrite(S.jpg.data(), 1, S.jpg.size(), h) == S.jpg.size(), shut = !fclose(h); if (!all || !shut) std::remove(to.c_str()); return all && shut; };
-    const char *d = getenv("PHOTOS"), *home = getenv("HOME"); if (d) { if (keep(std::string(d) + "/" + f)) S.n++; else S.say = "The picture could not be kept"; }
-    else if (keep(f)) S.n++, S.say = std::string("Kept as ") + f; else if (home && *home && keep(std::string(home) + "/" + f)) S.n++, S.say = std::string("Kept in your home folder as ") + f; else S.say = "The picture could not be kept";      // a program started from an installed place may not write beside itself
+    const char *d = getenv("PHOTOS"), *home = getenv("HOME"); if (d) { if (keep(std::string(d) + "/" + f)) S.n++; else S.say = "The photo could not be saved"; }
+    else if (keep(f)) S.n++, S.say = std::string("Photo saved: ") + f; else if (home && *home && keep(std::string(home) + "/" + f)) S.n++, S.say = std::string("Photo saved in your home folder: ") + f; else S.say = "The photo could not be saved";      // a program started from an installed place may not write beside itself
 #endif
 }
 float dark(float dt) { S.shut = std::max(0.f, S.shut - dt); return clampf(S.shut / .05f, 0, 1); }

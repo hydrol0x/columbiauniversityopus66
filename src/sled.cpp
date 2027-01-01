@@ -59,7 +59,7 @@ void pose(Rider& r) {      // sitting, feet on the bar, hands on the outer slats
 }
 }
 int model() { if (model_ < 0) model_ = gear::model(build); return model_; } bool on() { return isOn; } float speed() { return dot(b.vel, along(b.yaw)); }
-void begin() { static bool once = false; if (once) return; once = true; model(); ring::row(things::wheel(), {"Sled", "Where snow lies: W pushes, A D steer, E gets off", [](ring::Pen& p) { things::draw(p, things::SLED); }, {}, nullptr}); }
+void begin() { static bool once = false; if (once) return; once = true; model(); ring::row(things::wheel(), {"Sled", "W  Push      A D  Steer      E  Get off", [](ring::Pen& p) { things::draw(p, things::SLED); }, {}, nullptr}); }
 bool start(Player& me, float yaw) { if (!snowHere()) return false; b = State(); b.p = me.s.feet; b.yaw = yaw; b.vel = along(yaw) * clampf(dot(me.s.vel, along(yaw)) * .9f, 0, 5); was = b; isOn = true; lag = bump = 0; marked = false; return true; } void end() { isOn = false; soundLoop("rolling", 0, 1, 0); }
 float step(Player& me, const Keys& k, float yaw, float pitch, float dt) {
     if (!isOn) return 0; was = b; bump = 0; lag += dt; int n = 0; while (lag >= H && n++ < 40) { tick(me, k); lag -= H; } if (n >= 40) lag = 0;

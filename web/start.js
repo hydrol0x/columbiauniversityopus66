@@ -13,7 +13,7 @@ export function choose() {
     if (hand !== null && hand !== '') want = { tier: hand | 0, share: 1 }; else if (!(want = tries.good(guess.renderer))) { if (!guess.soft && !plan.speed) { if (guess.tier) import('./loader.js').then(m => m.ahead(TIERS.filter(t => t))).catch(() => {}); /* the two larger worlds share half of what one waits for */ plan.speed = await T.trial(); } want = T.decide(guess, plan.speed, { width: innerWidth, height: innerHeight, ratio: devicePixelRatio || 1 }, TIERS); }
     if (hand === null || hand === '') want.tier = Math.min(ITSELF, want.tier);
     want.tier = Math.max(TIERS[0], Math.min(TIERS.at(-1), want.tier)); const low = tries.low(); Object.assign(plan, tries.capped(want), { gpu: guess.renderer, hand: !!hand });
-    if (fell || low?.told === false) { tries.told(); plan.words = low?.deaths > 2 ? 'The campus has stopped on this device several times. Closing other programs, tabs and apps that use much memory can help.' : 'The campus was a bit much for this device last time, so it now comes with a little less detail.'; }
+    if (fell || low?.told === false) { tries.told(); plan.words = low?.deaths > 2 ? 'The campus has stopped on this device several times. Closing other programs and tabs can help.' : 'The campus stopped last time, so it is loading with slightly less detail.'; }
     return plan;
   })();
 }
@@ -37,7 +37,7 @@ export async function start({ canvas, go, quiet, onProgress, onLost, onNews }) {
 export const clean = (s, most = 160) => String(s).replace(/\b(https?|blob|file):\S+/g, 'address').replace(/[^\x20-\x7e]/g, '?').slice(0, most) || 'unknown';
 export function report() { return { v: 1, gpu: clean(plan.gpu), browser: browserKind(), faults: again.faults() }; }
 export async function send(what) {      // -> nothing; throws words for the player
-  const r = await fetch(SERVER + 'api/check', { method: 'POST', headers: withKey({ 'content-type': 'application/json' }), body: JSON.stringify(what) }).catch(() => { throw Error('The server cannot be reached at the moment. Please try again later.'); }), j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(Error(j.error || 'The server did not take it. Please try again later.'), { status: r.status });
+  const r = await fetch(SERVER + 'api/check', { method: 'POST', headers: withKey({ 'content-type': 'application/json' }), body: JSON.stringify(what) }).catch(() => { throw Error('The server cannot be reached. Please try again later.'); }), j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(Error(j.error || 'The report could not be sent. Please try again later.'), { status: r.status });
 }
 // What a browser calls itself, cut down to its family, its version and the kind of system
 export function browserKind(ua = navigator.userAgent, touch = navigator.maxTouchPoints > 1) {

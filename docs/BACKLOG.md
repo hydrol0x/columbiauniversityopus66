@@ -87,8 +87,8 @@ Each stands behind a switch that is off, or in a branch of its own.
 - **S27** Large jagged plates with bark on them hang before the camera at 112N02a (-83, -423.4, looking 12 degrees). P6 number 94.
 - **S28** Hashed ends of West 120th Street: hatching pokes through its border at (158, 221) and (212, 220), zebra over hatching at (280, 219); bicycle marks at 118th Street run into the crossing.
 - **S29** Steam from street covers on cold mornings; aeroplanes with thin trails (no. 16, 17). Not begun. Aeroplanes are heard already.
-- **S30** Ivy far too dark, nearly black, on a grey day: single tufts on the grass of Morningside Park (`parks2_ivy overcast 449.5 -218.6 1.5 -90 -45 60`), the tubs by Lerner and in the chapel court (`pl_flag67 overcast 5.077 155.257 48.771 1655.757 -32.841 31.253`). In that second view the pale paving beside it also burns out to plain white.
-- **S31** No shade where a trunk meets the lawn in the parks, so it looks set down on the grass: `parks2_rim overcast 394.6 -436.3 1.66 60 -35 60`.
+- **S34** Ivy far too dark, nearly black, on a grey day: single tufts on the grass of Morningside Park (`parks2_ivy overcast 449.5 -218.6 1.5 -90 -45 60`), the tubs by Lerner and in the chapel court (`pl_flag67 overcast 5.077 155.257 48.771 1655.757 -32.841 31.253`). In that second view the pale paving beside it also burns out to plain white.
+- **S35** No shade where a trunk meets the lawn in the parks, so it looks set down on the grass: `parks2_rim overcast 394.6 -436.3 1.66 60 -35 60`.
 - **S32** Subway: false stripes on the mesh of the tall turnstile at the left, from (-134.35, -71.9, 38.35).
 - **S33** Walk along the northern drive of the cathedral close: one step down of 46 cm on the way from (144, -482.6) to (200.8, -486.6), heading 356. A slit of 0.5 by 0.1 m at (-136.7, 392.6), seen from `-149.15 392.20 1.66 2 -8 60`.
 - **S30** Life: people on lawns, with books and laptops outdoors (no. 36; steps and benches are done); voices of hawk and gulls, a hawk that sits or eats, barking, dogs that meet, more breeds, a dog run (no. 37); small service carts in the passage under Fairchild.

@@ -22,12 +22,17 @@ struct Row { Kind kind = NOTE; std::string name, key; std::function<float()> get
 struct Tab { std::string name; std::vector<Row> rows; };
 struct Box { float x0, y0, x1, y1; int row, opt; };      // what can be clicked; opt: -1 the track of a slider, -2 an entry of the menu (row is its number), -3 a sheet, -4 the cross
 struct State {
-    std::vector<Tab> tabs{{"Weather", {}}, {"Graphics", {}}, {"Sound", {}}, {"Controls", {}}}; std::vector<std::pair<std::string, Look>> looks; std::vector<std::string> loose; std::function<std::string()> big, small; std::function<void()> quit;
+    std::vector<Tab> tabs{{"Weather", {}}, {"Graphics", {}}, {"Sound", {}}, {"Game", {}}, {"Controls", {}}, {"Keys", {}}, {"Gamepad", {}}, {"Drone", {}}}; std::vector<std::pair<std::string, Look>> looks; std::vector<std::string> loose; std::function<std::string()> big, small; std::function<void()> quit;
     bool on = false, halt = false /* the menu, not only the sheet */; float in = 0, dim = 0; int tab = 0, row = 0, entry = 0; bool inPage = false; std::vector<Box> box; float mx = -1, my = -1; bool held = false, usedKeys = false; int drag = -1; float hold = 0, beat = 0; int last = 0, lastM = 0, lastE = 0, lastB = 0, lastPage = 0, asks = 0 /* the key that is being changed */; bool struck[GLFW_KEY_LAST + 1] = {}; std::map<std::string, float> kept; bool loaded = false;
 };
 State& S() { static State s; return s; }
+const char* const WORKS = "Developer";
+// Rows that had another name or stood on another page: what was kept under the old one still counts, and tests may still ask for it
+const char* const WAS[][2] = {{"Controls/Mouse", "Controls/Mouse sensitivity"}, {"Controls/Mouse up looks down", "Controls/Invert mouse"}, {"Controls/Camera feel", "Controls/Camera movement"}, {"Controls/Head moves while walking", "Controls/Head bob"}, {"Controls/Third person", "Controls/Third-person view"}, {"Controls/Clothes", "Game/Clothes"}, {"Controls/Backpack", "Game/Backpack"}, {"Controls/Umbrella in the rain", "Game/Umbrella in the rain"}, {"Controls/Doors open by themselves", "Game/Automatic doors"}, {"Controls/Say what E does", "Game/Interaction hints"},
+    {"Controls/Drone", "Drone/Flight mode"}, {"Controls/Drone picture", "Drone/Camera look"}, {"Controls/Drone camera tilt", "Drone/Camera tilt"}, {"Controls/Drone lens", "Drone/Lens angle"}, {"Graphics/Hold frame rate", "Graphics/Target frame rate"}, {"Graphics/Vertical sync", "Graphics/V-Sync"}, {"Graphics/Lightning flashes", "Game/Lightning flashes"}, {"Graphics/Help at the left", "Game/Show controls"}, {"Sound/Volume", "Sound/Master volume"}, {"Sound/Birds and insects", "Sound/Nature"}, {"Sound/Weather", "Sound/Rain and wind"}, {"Sound/Things", "Sound/Objects"}};
+std::string today(const std::string& k) { for (auto& w : WAS) if (k == w[0]) return w[1]; return k; }
 std::string keyOf(const std::string& tab, const Row& r) { return tab + "/" + r.name; }
-void restore(const std::string& tab, Row& r) { auto& s = S(); r.keep = tab != "Weather" && (r.kind == TOGGLE || r.kind == SLIDER || r.kind == CHOICE); for (auto& n : s.loose) if (n == r.name) r.keep = false; if (!r.keep || !s.loaded || r.known) return; r.known = true; r.was = r.get(); auto it = s.kept.find(keyOf(tab, r)); if (it != s.kept.end()) r.set(r.kind == SLIDER ? std::max(r.lo, std::min(r.hi, it->second)) : r.kind == CHOICE ? std::max(0.f, std::min(float(r.opt.size()) - 1, it->second)) : it->second); }
+void restore(const std::string& tab, Row& r) { auto& s = S(); r.keep = tab != "Weather" && (tab != WORKS || dev()) && (r.kind == TOGGLE || r.kind == SLIDER || r.kind == CHOICE); for (auto& n : s.loose) if (n == r.name) r.keep = false; if (!r.keep || !s.loaded || r.known) return; r.known = true; r.was = r.get(); auto it = s.kept.find(keyOf(tab, r)); if (it != s.kept.end()) r.set(r.kind == SLIDER ? std::max(r.lo, std::min(r.hi, it->second)) : r.kind == CHOICE ? std::max(0.f, std::min(float(r.opt.size()) - 1, it->second)) : it->second); }
 void add(const char* tab, Row r) { for (auto& l : S().looks) if (l.first == r.name) r.look = l.second; auto& T = S().tabs; Tab* t = nullptr; for (auto& q : T) if (q.name == tab) t = &q; if (!t) { T.push_back({tab, {}}); t = &T.back(); } for (auto& q : t->rows) if (q.kind == r.kind && !r.name.empty() && q.name == r.name && r.kind != HINT) { q = std::move(r); restore(tab, q); return; }
     auto at = t->rows.end(); if (r.kind != HINT && r.kind != NOTE) while (at != t->rows.begin() && (at - 1)->kind == HINT) --at; at = t->rows.insert(at, std::move(r)); restore(tab, *at); }      // the list of keys stays at the foot
 Row make(Kind k, const char* name, const char* key, std::function<float()> get, std::function<void(float)> set) { Row r; r.kind = k; r.name = name; r.key = key; r.get = std::move(get); r.set = std::move(set); return r; }
@@ -37,7 +42,8 @@ void nudge(Row& r, int d, float speed) {
     else if (r.kind == SLIDER) { float v = r.get() + d * r.step * speed; if (r.look == HOURS || r.look == MONTHS) { const float w = r.hi - r.lo; if (v > r.hi) v -= w; if (v < r.lo) v += w; } r.set(std::max(r.lo, std::min(r.hi, v))); }
 }
 }
-std::string percent(float v) { char b[16]; snprintf(b, sizeof b, "%.0f %%", v * 100); return b; }
+bool& dev() { static bool on = false; return on; }
+std::string percent(float v) { char b[16]; snprintf(b, sizeof b, "%.0f%%", v * 100); return b; }
 std::string number(float v) { char b[16]; snprintf(b, sizeof b, std::fabs(v - std::round(v)) < .005f ? "%.0f" : "%.2f", v); return b; }
 void toggle(const char* tab, const char* name, std::function<bool()> get, std::function<void(bool)> set, const char* key) { add(tab, make(TOGGLE, name, key, [get] { return get() ? 1.f : 0.f; }, [set](float v) { set(v > .5f); })); }
 void slider(const char* tab, const char* name, std::function<float()> get, std::function<void(float)> set, float lo, float hi, float step, Show show, const char* key) { Row r = make(SLIDER, name, key, std::move(get), std::move(set)); r.lo = lo; r.hi = hi; r.step = step; r.show = std::move(show); add(tab, std::move(r)); }
@@ -67,7 +73,7 @@ static void read() {
 #else
     if (std::ifstream f(keepFile()); f) all.assign(std::istreambuf_iterator<char>(f), {});
 #endif
-    for (size_t p = 0; p < all.size();) { size_t e = all.find('\n', p); if (e == std::string::npos) e = all.size(); l = all.substr(p, e - p); p = e + 1; const size_t c = l.rfind('='); if (c == std::string::npos) continue; char* end = nullptr; const float v = std::strtof(l.c_str() + c + 1, &end); if (end != l.c_str() + c + 1 && isNumber(v)) s.kept[l.substr(0, c)] = v; }
+    for (size_t p = 0; p < all.size();) { size_t e = all.find('\n', p); if (e == std::string::npos) e = all.size(); l = all.substr(p, e - p); p = e + 1; const size_t c = l.rfind('='); if (c == std::string::npos) continue; char* end = nullptr; const float v = std::strtof(l.c_str() + c + 1, &end); if (end != l.c_str() + c + 1 && isNumber(v)) s.kept[today(l.substr(0, c))] = v; }
 }
 void load() { auto& s = S(); read(); s.loaded = true; for (auto& t : s.tabs) for (auto& r : t.rows) restore(t.name, r); keymap::load(); }
 float kept(const char* what, float none) { auto& s = S(); if (!s.loaded) read(); const auto it = s.kept.find(what); return it == s.kept.end() ? none : it->second; }
@@ -93,14 +99,15 @@ bool showing(const char* page) { return S().halt && S().tab >= 0 && S().tabs[siz
 bool open() { return S().on || S().halt; } bool paused() { return S().halt; } void settle() { auto& s = S(); s.in = s.on || s.halt ? 1.f : 0.f; s.dim = s.halt ? 1.f : 0.f; }
 void show(bool on) { auto& s = S(); if (s.on && !on) save(); s.on = on; s.drag = -1; s.usedKeys = false; if (on) s.tab = 0, s.row = 0; }
 void pause(bool on, const char* page) { auto& s = S(); if (s.halt && !on) save(); s.halt = on; s.on = false; s.drag = -1; s.asks = 0; s.usedKeys = s.inPage = false; s.entry = s.row = 0; s.tab = on ? page ? tabOf(page) : -1 : 0; if (page) s.entry = 1 + s.tab; }
-static const char* pageName(const std::string& n) { return n == "Weather" ? "Day and weather" : n.c_str(); }
+static const char* pageName(const std::string& n) { return n == "Weather" ? "Time & weather" : n == "Game" ? "Gameplay" : n == "Controls" ? "Mouse & camera" : n == "Keys" ? "Keyboard" : n.c_str(); }
+static bool seen(const Tab& t) { return !t.rows.empty() && (t.name != WORKS || dev()); }
 bool takes(int k) { return S().halt || (S().on && (k == GLFW_KEY_UP || k == GLFW_KEY_DOWN || k == GLFW_KEY_LEFT || k == GLFW_KEY_RIGHT || k == GLFW_KEY_ENTER)); }
 static const Box* hit(float x, float y) { auto& s = S(); const Box* b = nullptr; for (auto& q : s.box) if (x >= q.x0 && x < q.x1 && y >= q.y0 && y < q.y1) b = &q; return b; }      // the last one drawn lies on top
 bool over() { auto& s = S(); return s.halt || (s.on && (s.drag >= 0 || hit(s.mx, s.my))); }
 static void slide(Row& r, const Box& b, float x) { const float u = std::max(0.f, std::min(1.f, (x - b.x0) / (b.x1 - b.x0))), v = r.lo + (r.hi - r.lo) * u; r.set(r.look == PLAIN ? std::min(r.hi, r.lo + std::round((v - r.lo) / r.step) * r.step) : v); }
 static bool changes(const Row& r) { return r.kind == HINT && !r.say && S().quit /* not in a browser: the page has keys of its own */ && keymap::first(r.key); }      // a click changes this key
 // the entries of the menu: Resume, the pages, Quit
-static std::vector<int> entries() { std::vector<int> e{-1}; auto& s = S(); for (size_t k = 0; k < s.tabs.size(); k++) if (!s.tabs[k].rows.empty()) e.push_back(int(k)); if (s.quit) e.push_back(-2); return e; }
+static std::vector<int> entries() { std::vector<int> e{-1}; auto& s = S(); for (size_t k = 0; k < s.tabs.size(); k++) if (seen(s.tabs[k])) e.push_back(int(k)); if (s.quit) e.push_back(-2); return e; }
 static void enter(int what, bool keys) { auto& s = S(); if (what == -1) pause(false); else if (what == -2) { save(); s.quit(); } else { if (s.tab != what) s.row = 0; s.tab = what; s.inPage = keys; auto& rows = s.tabs[what].rows; while (s.row + 1 < int(rows.size()) && (rows[s.row].kind == NOTE || (rows[s.row].kind == HINT && !changes(rows[s.row])))) s.row++; } }
 void poll(GLFWwindow* w, float dt, int fbw, int fbh, bool free) {
     auto& s = S(); int now = 0; bool start = false, back = false; if (s.halt) for (int k = GLFW_KEY_SPACE; k <= GLFW_KEY_LAST; k++) s.struck[k] = glfwGetKey(w, k) == GLFW_PRESS; /* all of them: the window remembers a struck key until it is asked for it, and what was pressed here must not change the world when the menu goes */ const bool all = s.halt; auto key = [&](int k) { return all ? s.struck[k] : glfwGetKey(w, k) == GLFW_PRESS; }; for (int k : {GLFW_KEY_UP, GLFW_KEY_DOWN, GLFW_KEY_LEFT, GLFW_KEY_RIGHT, GLFW_KEY_ENTER}) if (key(k)) now = k; if (s.halt && key(GLFW_KEY_SPACE)) now = GLFW_KEY_ENTER; if (s.halt && key(GLFW_KEY_BACKSPACE)) back = true;
@@ -133,14 +140,14 @@ std::string rows() {
     const auto quoted = [](const std::string& t) { std::string o = "\""; for (unsigned char c : t) { if (c == '"' || c == '\\') o += '\\'; o += c < 32 ? ' ' : char(c); } return o + '"'; };
     const auto num = [](float v) { char b[32]; snprintf(b, sizeof b, "%.6g", isNumber(v) ? v : 0.f); return std::string(b); }; static const char* KIND[] = {"toggle", "slider", "choice", "button", "note", "hint"};
     auto& s = S(); std::string o = "{\"big\":" + quoted(s.big ? s.big() : "") + ",\"small\":" + quoted(s.small ? s.small() : "") + ",\"pages\":["; bool page = false;
-    for (auto& t : s.tabs) { std::string r; for (auto& q : t.rows) { if (q.kind == HINT) continue; const float v = q.get(); r += (r.empty() ? "{" : ",{") + ("\"kind\":" + quoted(KIND[q.kind])) + ",\"name\":" + quoted(q.name) + ",\"at\":" + num(v) + ",\"look\":" + num(q.look);
+    for (auto& t : s.tabs) { if (!seen(t)) continue; std::string r; for (auto& q : t.rows) { if (q.kind == HINT) continue; const float v = q.get(); r += (r.empty() ? "{" : ",{") + ("\"kind\":" + quoted(KIND[q.kind])) + ",\"name\":" + quoted(q.name) + ",\"at\":" + num(v) + ",\"look\":" + num(q.look);
             if (q.kind == SLIDER) r += ",\"lo\":" + num(q.lo) + ",\"hi\":" + num(q.hi) + ",\"step\":" + num(q.step) + ",\"say\":" + quoted(q.show ? q.show(v) : number(v)); if (q.kind == NOTE) r += ",\"say\":" + quoted(q.say ? q.say() : "");
             if (q.kind == CHOICE) { r += ",\"options\":["; for (size_t k = 0; k < q.opt.size(); k++) r += (k ? "," : "") + quoted(q.opt[k]); r += "]"; } r += "}"; }
         if (r.empty()) continue; o += (page ? ",{" : "{") + ("\"name\":" + quoted(t.name)) + ",\"title\":" + quoted(pageName(t.name)) + ",\"rows\":[" + r + "]}"; page = true; }
     return o + "]}";
 }
 bool press(const std::string& page, const std::string& name, float v) {
-    if (!isNumber(v)) return false; for (auto& t : S().tabs) if (t.name == page) for (auto& r : t.rows) if (r.name == name && r.kind != NOTE && r.kind != HINT) { r.set(r.kind == SLIDER ? std::max(r.lo, std::min(r.hi, v)) : r.kind == CHOICE ? std::max(0.f, std::min(float(r.opt.size()) - 1, v)) : v); return true; } return false;
+    if (!isNumber(v)) return false; const std::string k = today(page + "/" + name); for (int all = 0; all < 2; all++) for (auto& t : S().tabs) if (all ? t.name == WORKS : k.compare(0, t.name.size() + 1, t.name + "/") == 0) for (auto& r : t.rows) if (r.name == (all ? name : k.substr(t.name.size() + 1)) && r.kind != NOTE && r.kind != HINT) { r.set(r.kind == SLIDER ? std::max(r.lo, std::min(r.hi, v)) : r.kind == CHOICE ? std::max(0.f, std::min(float(r.opt.size()) - 1, v)) : v); return true; } return false;
 }
 // ---- drawing --------------------------------------------------------------------------
 namespace {
@@ -203,7 +210,7 @@ void draw(std::vector<float>& v, int w, int h, Text text) {
         Row& r = rows[n]; const float hr = tall(r); if (hr <= 0) continue;
         if (r.kind == HINT) {
             if (!hint) hintY = y; const float x = A + float(hint / each) * (392 * k - P * .5f), end = sides > 1 ? x + 392 * k - P * 1.5f : B, yy = hintY + float(hint % each) * 23 * k; if (++hint % each == 0 || hint == hints) y = hintY + float(each) * 23 * k; const bool mine = changes(r) && s.halt, wait = mine && s.asks == keymap::first(r.key), on = s.usedKeys && s.inPage && int(n) == s.row, m = mine && s.mx >= x - 8 * k && s.mx < end && s.my >= yy - 2 * k && s.my < yy + 21 * k;
-            const auto fit = [&](float px, const std::string& t, float room) { while (px > 9 && wide(px, t) > room) px -= .5f; return px; }; if (on || m || wait) pen.round(x - 8 * k, yy - 2 * k, end, yy + 21 * k, 6 * k, wait ? vec4{.30f, .50f, .70f, .95f} : vec4{1, 1, 1, .09f}); const std::string key = r.say ? r.say() : keymap::shown(r.key); T(x, yy, fit(14, key, 112 * k), key, wait ? ink : vec4{.62f, .80f, .96f, .95f}); const std::string t = wait ? "press the new key, Esc leaves it" : r.name; std::string u = t; const float room = end - x - 122 * k; while (u.size() > 8 && wide(11, u) > room) { u.resize(u.find_last_of(' ', u.size() - 5)); u += " ..."; } T(x + 118 * k, yy, fit(14, u, room), u, {.95f, .96f, .97f, wait ? 1.f : .80f}); if (mine) s.box.push_back({x - 8 * k, yy - 2 * k, end, yy + 21 * k, int(n), 0}); continue; }
+            const auto fit = [&](float px, const std::string& t, float room) { while (px > 9 && wide(px, t) > room) px -= .5f; return px; }; if (on || m || wait) pen.round(x - 8 * k, yy - 2 * k, end, yy + 21 * k, 6 * k, wait ? vec4{.30f, .50f, .70f, .95f} : vec4{1, 1, 1, .09f}); const std::string key = r.say ? r.say() : keymap::shown(r.key); T(x, yy, fit(14, key, 112 * k), key, wait ? ink : vec4{.62f, .80f, .96f, .95f}); const std::string t = wait ? "Press a key, or Esc to cancel" : r.name; std::string u = t; const float room = end - x - 122 * k; while (u.size() > 8 && wide(11, u) > room) { u.resize(u.find_last_of(' ', u.size() - 5)); u += " ..."; } T(x + 118 * k, yy, fit(14, u, room), u, {.95f, .96f, .97f, wait ? 1.f : .80f}); if (mine) s.box.push_back({x - 8 * k, yy - 2 * k, end, yy + 21 * k, int(n), 0}); continue; }
         const bool here = s.usedKeys && (!s.halt || s.inPage) && int(n) == s.row, mouse = s.mx > A - 12 * k && s.mx < B + 12 * k && s.my >= y && s.my < y + hr && s.drag < 0; if (here) pen.round(A - 10 * k, y - 3 * k, B + 10 * k, y + hr - 5 * k, 8 * k, {1, 1, 1, .07f});
         auto label = [&](float yy) { const float tw = T(A, yy, 16, r.name, here || mouse ? ink : vec4{.95f, .96f, .97f, .86f}); if (!r.key.empty()) T(A + tw + 9 * k, yy + 3.5f * k, 12.5f, keymap::shown(r.key), {1, 1, 1, .38f}); if (r.kind == CHOICE && r.say) { const std::string t = r.say(); T(B - wide(14, t), yy + 2 * k, 14, t, hi); } };
         if (r.kind == NOTE) { const std::string t = r.say(); float px = 13; while (px > 9 && wide(px, t) > B - A) px -= .5f; T(A, y, px, t, dim); }
@@ -222,6 +229,6 @@ void draw(std::vector<float>& v, int w, int h, Text text) {
                 const vec4 c = on ? ink : vec4{.95f, .96f, .97f, .88f}; if (ic > 0) pen.sky(i, x + 16 * k, yy + ch / 2, 10.5f * k); T(ic > 0 ? x + 6 * k + ic : x + (cw - wide(px, r.opt[i])) / 2, yy + (ch - px * k * 1.45f) / 2, px, r.opt[i], c); s.box.push_back({x, yy, x + cw, yy + ch, int(n), i}); } }
         y += hr;
     }
-    if (!s.halt) T(A, Y0 + H - 26 * k, 12, keymap::name(GLFW_KEY_T) + " closes, Esc for all settings. Mouse or arrow keys", {1, 1, 1, .38f});
+    if (!s.halt) T(A, Y0 + H - 26 * k, 12, keymap::name(GLFW_KEY_T) + "  Close      Esc  All settings", {1, 1, 1, .38f});
 }
 }

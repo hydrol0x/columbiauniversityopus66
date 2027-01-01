@@ -12,7 +12,7 @@ for t in [t.strip() for t in _e.split(",") if t.strip()]: _n = ID["LAYERS"] if "
 VERT = np.dtype([("p", "<f4", 3), ("n", "<u4"), ("uv", "<f4", 2), ("c", "u1", 3), ("m", "u1"), ("e", "u1", 4)])
 
 def load(name):
-    f = open(os.path.join(ROOT, "assets/models", name + ".mdl"), "rb").read(); st = struct.unpack("<2I", f[:8])[1]
+    f = open(os.path.join(os.environ.get("CHECK_MODELS", os.path.join(ROOT, "assets/models")), name + ".mdl"), "rb").read(); st = struct.unpack("<2I", f[:8])[1]
     d = np.cumsum(np.frombuffer(zlib.decompress(f[8:]), np.uint8).reshape(st, -1), 1, dtype=np.uint8).T.tobytes(); nv, ni = struct.unpack_from("<2i", d, 32)
     V = np.frombuffer(d, VERT, nv, 40); F = np.frombuffer(d, "<u4", ni, 40 + nv * 32).reshape(-1, 3); g = lambda s: ((((V["n"] >> s) & 1023).astype(np.int32) + 512) % 1024 - 512) / 511.
     return V["p"], np.stack([g(0), g(10), g(20)], 1), V["m"], F
@@ -47,7 +47,7 @@ def shoot(name):
     elif MODE == "grey": s = bpy.data.lights.new("sun", "SUN"); s.energy = 2.2; s.angle = .05; o = bpy.data.objects.new("sun", s); o.rotation_euler = (.75, -.45, 0); bpy.context.collection.objects.link(o)
     sc.render.engine = "CYCLES"; sc.cycles.samples = int(os.environ.get("CHECK_SAMPLES", 24)); sc.cycles.use_denoising = False; sc.view_settings.view_transform = "Standard"; rx, ry = map(int, os.environ.get("CHECK_RES", "900x560").split("x")); sc.render.resolution_x, sc.render.resolution_y = rx, ry; sc.render.image_settings.file_format = "JPEG"; sc.render.image_settings.quality = 92
     for v in os.environ.get("CHECK_VIEWS", ",".join(VIEWS)).split(","):
-        d = Vector(VIEWS[v]).normalized(); cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam")); bpy.context.collection.objects.link(cam); cam.data.lens = 100; dist = 100 / 36 * 6.6 if v not in ("front", "rear") else 100 / 36 * 3.6 + half      # one distance for all: the cars keep their sizes
+        d = Vector(VIEWS[v]).normalized(); cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam")); bpy.context.collection.objects.link(cam); cam.data.lens = 100; cam.data.lens = 100 / float(os.environ.get("CHECK_WIDE", 1)); dist = 100 / 36 * 6.6 if v not in ("front", "rear") else 100 / 36 * 3.6 + half      # one distance for all: the cars keep their sizes
         cam.location = c + d * dist; cam.rotation_euler = (c - cam.location).to_track_quat("-Z", "Y").to_euler(); sc.camera = cam; sc.render.filepath = os.path.join(OUT, f"{name}_{MODE}_{v}.jpg"); bpy.ops.render.render(write_still=True)
 
 os.makedirs(OUT, exist_ok=True)

@@ -55,7 +55,7 @@ int padMake(const std::string& name) {
     if (has("nintendo") || has("switch") || has("joy-con") || has("joycon") || has("057e")) return 1; if (has("playstation") || has("dualshock") || has("dualsense") || has("sony") || has("ps3") || has("ps4") || has("ps5") || has("054c") || s == "wireless controller") return 2; return 3;
 }
 const char* padName(PadButton b, int make) {
-    static const char* N[3][12] = {{"A", "B", "X", "Y", "L", "R", "ZL", "ZR", "-", "+", "left stick", "right stick"}, {"Cross", "Circle", "Square", "Triangle", "L1", "R1", "L2", "R2", "Create", "Options", "L3", "R3"}, {"A", "B", "X", "Y", "LB", "RB", "LT", "RT", "View", "Menu", "left stick", "right stick"}};
+    static const char* N[3][12] = {{"A", "B", "X", "Y", "L", "R", "ZL", "ZR", "-", "+", "Left stick", "Right stick"}, {"Cross", "Circle", "Square", "Triangle", "L1", "R1", "L2", "R2", "Create", "Options", "L3", "R3"}, {"A", "B", "X", "Y", "LB", "RB", "LT", "RT", "View", "Menu", "Left stick", "Right stick"}};
     if (!make) make = gMake; return N[make == 1 ? 0 : make == 2 ? 1 : 2][b];
 }
-std::string padSays() { if (!gThere) return "No gamepad found. Plug one in, it works at once"; std::string s; for (char c : gName) s += c >= 32 && c < 127 ? c : ' '; return s.size() > 44 ? s.substr(0, 44) : s; }
+std::string padSays() { if (!gThere) return "No gamepad connected"; std::string s; for (char c : gName) s += c >= 32 && c < 127 ? c : ' '; return s.size() > 44 ? s.substr(0, 44) : s; }

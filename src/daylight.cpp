@@ -13,12 +13,12 @@
 static float lum(vec3 c) { return c.x * .2126f + c.y * .7152f + c.z * .0722f; }
 static const vec3 E0{134, 127, 121};      // sunlight above the air, klux, as the engine's camera sees it
 static const char* kWx[W_COUNT] = {"clear", "veil", "fair", "broken", "overcast", "wet", "mist", "fog", "rain", "pour", "storm", "flurry", "snow", "white"};
-const char* weatherName(int w) { static const char* n[W_COUNT] = {"clear", "high veils", "fair clouds", "broken clouds", "overcast", "after rain", "drizzle and mist", "fog", "light rain", "heavy rain", "thunderstorm", "light snow", "heavy snow", "fair after snow"}; return n[std::max(0, std::min(W_COUNT - 1, w))]; }
+const char* weatherName(int w) { static const char* n[W_COUNT] = {"clear", "thin high clouds", "partly cloudy", "mostly cloudy", "overcast", "after rain", "drizzle and mist", "fog", "light rain", "heavy rain", "thunderstorm", "light snow", "heavy snow", "clear after snow"}; return n[std::max(0, std::min(W_COUNT - 1, w))]; }
 int weatherId(const char* s) { for (int k = 0; k < W_COUNT; k++) if (!strcmp(s, kWx[k])) return k; return -1; }
 static const int kDays[13] = {0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334, 365};
 std::string momentName(const Moment& m) {
     static const char* M[12] = {"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"}; int d = std::max(1, std::min(365, int(m.day))), k = 0; while (d > kDays[k + 1]) k++; int t = int(m.hour * 60 + .5f) % 1440;
-    char b[96]; snprintf(b, sizeof b, "%d %s, %d:%02d %s, %s", d - kDays[k], M[k], (t / 60 + 11) % 12 + 1, t % 60, t < 720 ? "am" : "pm", weatherName(m.weather)); return b;
+    char b[96]; snprintf(b, sizeof b, "%s %d, %d:%02d %s, %s", M[k], d - kDays[k], (t / 60 + 11) % 12 + 1, t % 60, t < 720 ? "am" : "pm", weatherName(m.weather)); return b;
 }
 std::string momentCode(const Moment& m) { int d = std::max(1, std::min(365, int(m.day))), k = 0; while (d > kDays[k + 1]) k++; const int t = int(m.hour * 60 + .5f) % 1440; char b[64]; snprintf(b, sizeof b, "at:%02d%02d-%02d%02d:%s", k + 1, d - kDays[k], t / 60, t % 60, kWx[std::max(0, std::min(W_COUNT - 1, m.weather))]); return b; }
 bool parseMoment(const char* s, Moment& m) {

@@ -16,28 +16,28 @@
 <div id="hud" hidden>
   <button id="pill" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.6"/><path d="M2.5 20c.3-4 2.9-6.2 6.5-6.2s6.2 2.2 6.5 6.2zM16 4.8a3.4 3.4 0 0 1 0 6.5M17.8 14c2.3.7 3.6 2.7 3.8 6"/></svg><b id="pillcount">1</b><kbd>Tab</kbd></button>
   <button id="voiceopen" type="button" aria-label="Voice: off" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/><path class="no" d="M4 4l16 16"/></svg><span id="voicesay" role="status" hidden></span></button>
-  <button id="dayopen" type="button" aria-label="Day, weather and settings" aria-expanded="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="9" r="3.4"/><path d="M9 2.4v1.4M2.4 9h1.4M4.3 4.3l1 1M13.7 4.3l-1 1M4.3 13.7l1-1M10.5 19.5h7.2a3.3 3.3 0 0 0 .3-6.6 4.6 4.6 0 0 0-8.7 1.3 2.7 2.7 0 0 0 1.2 5.3z"/></svg></button>
+  <button id="dayopen" type="button" aria-label="Time, weather and settings" aria-expanded="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="9" r="3.4"/><path d="M9 2.4v1.4M2.4 9h1.4M4.3 4.3l1 1M13.7 4.3l-1 1M4.3 13.7l1-1M10.5 19.5h7.2a3.3 3.3 0 0 0 .3-6.6 4.6 4.6 0 0 0-8.7 1.3 2.7 2.7 0 0 0 1.2 5.3z"/></svg></button>
   <p id="note" role="status" hidden><span id="notetext"></span> <button id="noteact" type="button" hidden></button></p>
   <button id="ringopen" type="button" aria-label="Gestures"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 13V5.8a1.4 1.4 0 0 1 2.8 0V11V4.4a1.4 1.4 0 0 1 2.8 0V11V5.6a1.4 1.4 0 0 1 2.8 0V12.5V9a1.4 1.4 0 0 1 2.8 0v6.2c0 3.6-2.3 6-5.8 6-2.6 0-4.1-1-5.4-3.2l-3-5.2a1.4 1.4 0 0 1 2.4-1.4z"/></svg><kbd>G</kbd></button>
   <div id="ringlay" hidden></div>
-  <button id="photoopen" type="button" aria-label="Your telephone: take a photograph" aria-pressed="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2.2"/><circle cx="12" cy="8.6" r="2.7"/><path d="M10.4 18.6h3.2"/></svg><kbd>0</kbd></button>
+  <button id="photoopen" type="button" aria-label="Phone camera" aria-pressed="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2.2"/><circle cx="12" cy="8.6" r="2.7"/><path d="M10.4 18.6h3.2"/></svg><kbd>0</kbd></button>
   <div id="photopads" hidden>
-    <button type="button" data-photo="0" aria-label="Put the telephone away"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
-    <button type="button" data-photo="2" aria-label="Take the picture"><i></i></button>
-    <button type="button" data-photo="1" aria-label="Turn the telephone round"><svg viewBox="0 0 24 24"><path d="M4 11a8 8 0 0 1 14-4.6L20 8.5M20 4v4.5h-4.5M20 13a8 8 0 0 1-14 4.6L4 15.5M4 20v-4.5h4.5"/></svg></button>
+    <button type="button" data-photo="0" aria-label="Put the phone away"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
+    <button type="button" data-photo="2" aria-label="Take photo"><i></i></button>
+    <button type="button" data-photo="1" aria-label="Flip camera"><svg viewBox="0 0 24 24"><path d="M4 11a8 8 0 0 1 14-4.6L20 8.5M20 4v4.5h-4.5M20 13a8 8 0 0 1-14 4.6L4 15.5M4 20v-4.5h4.5"/></svg></button>
   </div>
-  <button id="chatopen" type="button" aria-label="Write to the others" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11h-9l-4.5 3.6V16H4z"/><path d="M8 9h8M8 12h5"/></svg></button>
+  <button id="chatopen" type="button" aria-label="Chat" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11h-9l-4.5 3.6V16H4z"/><path d="M8 9h8M8 12h5"/></svg></button>
   <section id="chat" aria-label="Chat" hidden>
-    <div id="chatlog" role="log" aria-live="polite" aria-relevant="additions" aria-label="What was said"></div>
+    <div id="chatlog" role="log" aria-live="polite" aria-relevant="additions" aria-label="Chat messages"></div>
     <div id="chatwho" hidden><b></b><button type="button" data-act="mute"></button><button type="button" data-act="report">Report</button></div>
-    <ul id="chatpick" role="listbox" aria-label="Who is meant?" hidden></ul>
+    <ul id="chatpick" role="listbox" aria-label="Which person?" hidden></ul>
     <p id="chatsay" role="status" hidden></p>
     <form id="chatbar" hidden autocomplete="off"><label for="chatinput" id="chatto">Everyone</label><input id="chatinput" type="text" autocomplete="off" autocapitalize="sentences" enterkeyhint="send" placeholder="Message everyone, or /dm name message" aria-describedby="chatsay"></form>
   </section>
   <div id="pads" hidden>
-    <button type="button" id="talkpad" aria-label="Speak: hold, or tap to leave the microphone open" hidden><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg></button>
+    <button type="button" id="talkpad" aria-label="Talk: hold, or tap to keep the microphone open" hidden><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg></button>
     <button type="button" data-pad="sit" aria-label="Sit down" hidden><svg viewBox="0 0 24 24"><circle cx="8.6" cy="4.4" r="1.9"/><path d="M8.6 8.4v6h6.2v5.4M4.4 11.4v6.4h7M11 11h3.2"/></svg><span></span></button>
-    <button type="button" data-pad="camera" aria-label="Change between third and first person"><svg viewBox="0 0 24 24"><path d="M3 7.5h4l1.6-2.5h6.8L17 7.5h4V19H3z"/><circle cx="12" cy="13" r="3.6"/></svg></button>
+    <button type="button" data-pad="camera" aria-label="Switch between first and third person"><svg viewBox="0 0 24 24"><path d="M3 7.5h4l1.6-2.5h6.8L17 7.5h4V19H3z"/><circle cx="12" cy="13" r="3.6"/></svg></button>
     <button type="button" data-pad="run" aria-pressed="false" aria-label="Run"><svg viewBox="0 0 24 24"><circle cx="15.5" cy="4.2" r="1.9"/><path d="M7 9.5 10.5 7l3.8 1.3-2.8 5.2 3.3 2.7-.8 5M11.3 13.8 9.5 17.5H5M14.3 8.5l2 3h3.2"/></svg></button>
     <button type="button" data-pad="jump" aria-label="Jump"><svg viewBox="0 0 24 24"><path d="M12 19V5.5M5.5 12 12 5.5 18.5 12"/></svg></button>
   </div>
@@ -49,29 +49,29 @@
     <header><h2 id="peoplehead">On campus</h2><p id="count"></p><button id="closepeople" class="plain" type="button" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></svg></button></header>
     <div class="scroll"><ul id="here"></ul><details id="awayrow"><summary><span id="awaycount"></span></summary><ul id="away"></ul></details></div>
     <footer><button id="edit" type="button">Edit character</button><button id="pair" type="button">Use on another device</button><button id="logout" type="button">Leave campus</button><button id="erase" class="grave" type="button">Delete character</button>
-      <div id="find"><label><input type="checkbox" id="findable"> Others may see in this list where I am</label></div>
-      <div id="talk" hidden><label><input type="checkbox" id="chaton"> Chat</label><label><input type="checkbox" id="cover"> Cover swear words</label><label hidden><input type="checkbox" id="hearnone"> Mute everybody’s voice</label></div>
-      <div id="device"><label for="detail">Detail</label><select id="detail"><option value="">Automatic</option><option value="0">Light</option><option value="1">Standard</option><option value="2">High</option></select><span id="detailsay" class="small" role="status"></span><a href="?check=1">Test this device</a></div></footer>
+      <div id="find"><label><input type="checkbox" id="findable"> Show others where I am</label></div>
+      <div id="talk" hidden><label><input type="checkbox" id="chaton"> Chat</label><label><input type="checkbox" id="cover"> Hide swear words</label><label hidden><input type="checkbox" id="hearnone"> Mute everyone’s voice</label></div>
+      <div id="device"><label for="detail">Graphics detail</label><select id="detail"><option value="">Automatic</option><option value="0">Light</option><option value="1">Standard</option><option value="2">High</option></select><span id="detailsay" class="small" role="status"></span></div></footer>
   </section>
 </div>
 
 <div id="door"><div id="photo" aria-hidden="true"></div><main id="panel">
-  <header id="mast"><h1>Morningside</h1><p id="lead">Walk Columbia’s campus with everyone who is there. <span id="crowd"></span></p></header>
+  <header id="mast"><h1>Morningside</h1><p id="lead">Walk Columbia’s campus together, in your browser. <span id="crowd"></span></p></header>
 
   <section id="later" hidden aria-labelledby="laterhead">
-    <h2 id="laterhead">Phones and tablets come next</h2>
-    <p>The campus opens on laptops and desktop computers first. The version for phones and tablets follows soon.</p>
-    <p>Please come back with a laptop or desktop: <b id="address"></b></p>
+    <h2 id="laterhead">Phones and tablets are coming soon</h2>
+    <p>For now, Morningside runs on laptops and desktop computers.</p>
+    <p>Open this address on a computer: <b id="address"></b></p>
     <p id="anyway" class="small" hidden><a href="?anyway=1">Try anyway</a></p>
   </section>
 
   <section id="back" hidden aria-labelledby="backname">
     <canvas id="backface" width="264" height="352" aria-hidden="true"></canvas>
     <div><p>Welcome back,</p><h2 id="backname"></h2><p id="backschool"></p></div>
-    <p id="better" class="small" hidden>Better hair is here: give your photo once more. <button id="betterno" class="plain" type="button">Not now</button></p>
+    <p id="better" class="small" hidden>Hair looks better now. Add your photo again to update it. <button id="betterno" class="plain" type="button">Not now</button></p>
     <button id="reenter" class="go" type="button">Enter campus</button>
     <p class="ages">For ages 13 and up.</p>
-    <div class="row"><button id="backedit" class="plain" type="button">Edit character</button><button id="notme" class="plain" type="button">Not me</button><button id="backerase" class="plain" type="button">Delete character</button></div>
+    <div class="row"><button id="backedit" class="plain" type="button">Edit character</button><button id="notme" class="plain" type="button">Use a different character</button><button id="backerase" class="plain" type="button">Delete character</button></div>
     <p id="backsay" class="err" role="alert"></p>
   </section>
 
@@ -90,12 +90,12 @@
           <div id="making" hidden><p id="makesay" role="status"></p><div class="bar"><i></i></div></div>
         </div>
         <div class="side">
-          <p id="ask">Best: your whole head with all your hair, from the front, even light, no glasses, mouth closed. <span class="small" id="heavy">Once, about 30 MB are fetched for it.</span></p>
+          <p id="ask">For the best result, face the camera in even light, with all your hair in view, no glasses and your mouth closed. <span class="small" id="heavy">This needs a one-time download of about 30 MB.</span></p>
           <div class="row"><button id="pick" type="button">Choose a photo</button><button id="shoot" type="button" hidden>Take a photo</button></div>
-          <p id="bodyask" class="small" hidden>Which body is yours? We do not guess it from a photo.</p><div id="bodies" role="radiogroup" aria-labelledby="bodyask" hidden></div>
+          <p id="bodyask" class="small" hidden>Choose a body type. We do not guess it from your photo.</p><div id="bodies" role="radiogroup" aria-labelledby="bodyask" hidden></div>
           <div id="tune" hidden>
-            <label for="hairpick">Hair<select id="hairpick"></select></label><label for="hairhue" class="hue">Colour<input id="hairhue" type="color"></label>
-            <label for="glasspick">Glasses<select id="glasspick"></select></label><label for="glasshue" class="hue">Colour<input id="glasshue" type="color"></label>
+            <label for="hairpick">Hair<select id="hairpick"></select></label><label for="hairhue" class="hue">Color<input id="hairhue" type="color"></label>
+            <label for="glasspick">Glasses<select id="glasspick"></select></label><label for="glasshue" class="hue">Color<input id="glasshue" type="color"></label>
             <label for="skinpick">Skin<input id="skinpick" type="range" min="-100" max="100" step="5" value="0" aria-valuetext="as in the photo"></label><label for="buildpick">Build<select id="buildpick"><option value="0.92">Slim</option><option value="1">Medium</option><option value="1.1">Broad</option></select></label>
           </div>
           <label id="consentrow" class="check" hidden><input id="consent" type="checkbox"><span>This is me, or I may use this photo. I agree that the shape and look of the face are stored with the character, only to show it on campus, until I delete it or have not been here for a year. I am 13 or older.</span></label>
@@ -108,7 +108,7 @@
     <div class="enter"><p id="formerr" class="err" role="alert"></p><button id="enter" class="go" type="submit">Enter campus</button><p class="ages">For ages 13 and up.</p><button id="cancel" class="plain" type="button" hidden>Cancel</button></div>
     <button id="have" class="plain" type="button">I already have a character</button>
     <p id="kept" class="small">Everyone on campus sees your name, school and character. When you leave, it walks on by itself until you delete it, or until you have not been here for a year. <a id="licences" href="licences.txt" target="_blank" rel="noopener">Licences</a></p>
-    <details id="chatprivacy" class="small"><summary>What happens to what you write and say</summary>
+    <details id="chatprivacy" class="small"><summary>Chat and voice privacy</summary>
       <p>The campus, its chat and its voices are for ages 13 and up.</p>
       <p>What you write to everyone is seen by everyone on campus and kept for up to an hour, so that those who come in can read along. The hosting company’s backup of the database reaches back 30 days.</p>
       <p>Private messages pass through the server, which checks them for slurs and threats. They are not kept there, but whoever gets one can copy and report it.</p>
@@ -119,18 +119,18 @@
   </form>
 
   <section id="stopped" aria-labelledby="stoppedhead">
-    <h2 id="stoppedhead">The campus does not fit at the moment</h2>
+    <h2 id="stoppedhead">Not enough free memory</h2>
     <p id="stoppedsay"></p><p id="stoppedhelp"></p>
     <button id="tryagain" class="go" type="button">Try again</button>
   </section>
 
   <p id="lighter" class="small" role="status" hidden></p>
   <p id="fetching" class="small" aria-hidden="true"></p>
-  <div id="report" class="small" hidden><button id="reportsend" type="button">Send what went wrong</button><p id="reportsay" role="status"></p><details id="reportall"><summary>What is sent</summary><pre id="reportwhat"></pre></details></div>
+  <div id="report" class="small" hidden><button id="reportsend" type="button">Send error report</button><p id="reportsay" role="status"></p><details id="reportall"><summary>What is sent</summary><pre id="reportwhat"></pre></details></div>
 </main>
 
 <section id="loading" hidden aria-labelledby="loadhead">
-  <h2 id="loadhead">On the way to campus</h2>
+  <h2 id="loadhead">Loading campus</h2>
   <p id="calm" role="status" hidden></p>
   <p id="loadsay" role="status"></p><div class="bar" id="loadbar"><i></i></div>
   <dl id="keys"></dl>
@@ -139,6 +139,6 @@
 </div>
 
 <dialog id="ask1" aria-labelledby="askhead"><form method="dialog"><h2 id="askhead"></h2><p id="askwords"></p><output id="askcode" hidden></output><div class="field" id="askfield" hidden><label for="askinput">Code</label><input id="askinput" type="text" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="12"></div><div id="askpick" role="radiogroup" hidden></div><p id="askerr" class="err" role="alert"></p><div class="row"><button id="askyes" value="yes"></button><button id="askno" class="plain" value="no" formnovalidate></button></div></form></dialog>
-<noscript><p id="noscript">Morningside is drawn by a program in your browser. Please switch JavaScript on.</p></noscript>
+<noscript><p id="noscript">Morningside needs JavaScript. Please turn it on and reload the page.</p></noscript>
 <script type="module">import('./gate.js');</script>
 </body></html>

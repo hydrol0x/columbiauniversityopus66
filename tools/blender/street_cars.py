@@ -81,6 +81,8 @@ def eased(poly, r=.16):
         poly = o
     return poly
 
+def sdround(x, y, cx, cy, hx, hy, r): dx, dy = np.abs(x - cx) - hx + r, np.abs(y - cy) - hy + r; return np.hypot(np.maximum(dx, 0), np.maximum(dy, 0)) + np.minimum(np.maximum(dx, dy), 0) - r
+
 class Car:
     """body recipe shared by the passenger cars; every number is a designer's curve in metres"""
     def __init__(s, **k): s.__dict__.update(k); s.head, s.tail = eased(s.head), eased(s.tail) if s.hatch is not None else s.tail; s.intakes = [(eased(q), l) for q, l in s.intakes]; s.ends = [(k['tail'][0][1] + k['tail'][-1][1]) / 2, (k['tail'][2][1] + k['tail'][3][1]) / 2, k['tail'][0][0], k['tail'][2][0]] if len(k['tail']) > 3 else None; s.build_field()
@@ -119,8 +121,10 @@ class Car:
         if Q == 0: [sh.refine(.11, where=lambda c, n: (np.abs(rad(c, w) - s.arch) < .05) & (n[:, 1] > .3) & (c[:, 2] < s.R + s.arch + .1), it=3) for w in (s.wf, s.wr)]
         for w in (s.wf, s.wr): sh.cut(arch(w), "hole", where=lambda c, n: (np.abs(c[:, 0] - w) < .7) & (c[:, 2] < 1.1))
         side = lambda c, n: (n[:, 1] > .45) & (c[:, 2] > s.belt - .2)
-        belt = curve(s.beltline, .03); cp = curve(s.cpillar, .02); dlo = lambda P, m=0.: smax(smax(belt(S(P)) + m - Z(P), s.rail + m - low(P), .05), smax(cp(Z(P)) + m * 1.2 - S(P), S(P) - s.dlof + m, .02), .05)
-        if s.dltop: d0 = dlo; dlo = lambda P, m=0.: smax(d0(P, m), Z(P) - s.dltop + m, .06)
+        if Q == 0 and isinstance(s, Van):
+            sh.refine(.05, where=lambda c, n: side(c, n) & (c[:, 0] > .4) & (c[:, 0] < s.dlof + .1), it=3); sh.refine(.05, where=lambda c, n: (c[:, 0] < -2) & (n[:, 0] < -.5) & (np.abs(sdpoly(c[:, 1], c[:, 2], s.rwpoly, s.rwr)) < .06), it=3)
+        belt = curve(s.beltline, .03); cp = curve(s.cpillar, .02); dlo = lambda P, m=0.: smax(smax(belt(S(P)) + m - Z(P), s.rail + m - low(P), .05), smax(cp(Z(P)) + m * 1.2 - S(P), S(P) - s.dlof + m, .02), s.dlor)
+        if s.dltop: d0 = dlo; dlo = lambda P, m=0.: smax(d0(P, m), Z(P) - s.dltop + m, max(.06, s.dlor))
         if Q < 2:
             sh.cut(lambda P: dlo(P, -.0), "trim", where=side); sh.cut(lambda P: dlo(P, .016), "glass", ("trim",))
         else: sh.cut(lambda P: dlo(P, .01), "glass", where=side)
@@ -130,7 +134,7 @@ class Car:
         if Q < 2: sh.cut(lambda P: s.ht(S(P), X(P)) - s.gt(S(P), X(P)) + .0015, "cowl", where=lambda c, n: (c[:, 0] > .3) & (n[:, 2] > .2) & (c[:, 1] < s.cowlx) & (np.abs(s.ht(c[:, 0], c[:, 1]) - c[:, 2]) < .035))
         rw = lambda P, m=0.: smax(smax(s.rwside + m - (s.half(S(P), Z(P)) - X(P)), (Z(P) + .05 * X(P) ** 2 - s.rhz if s.hatch else s.gs(S(P), X(P)) - s.rheader) + m, .07), s.rbase(P) + m - Z(P), .05)
         if s.rwpoly and Q == 0: sh.refine(.13, where=lambda c, n: (c[:, 0] < -2) & (sdpoly(c[:, 1], c[:, 2], s.rwpoly) < .06), it=3)
-        if s.rwpoly: rw = lambda P, m=0.: sdpoly(X(P), Z(P), s.rwpoly, .02 - m)
+        if s.rwpoly: rw = lambda P, m=0.: sdpoly(X(P), Z(P), s.rwpoly, s.rwr - m)
         sh.cut(lambda P: rw(P), "rtrim" if Q < 2 else "rglass", where=lambda c, n: (c[:, 0] < -.6) & ((n[:, 2] > .25) | (n[:, 0] < -.5)) & (c[:, 2] > s.belt - .12))
         if Q < 2: sh.cut(lambda P: rw(P, .014), "rglass", ("rtrim",))
         s.lamps(sh)
@@ -169,15 +173,15 @@ class Car:
         if Q == 0 and s.prec: sh.cut(lambda P: sdpoly(X(P), Z(P), s.prec, .012), "prec", where=rr)
     MATS = dict(track="DARK", trim=TRM, glass=CG, wtrim=GLS, wglass=CG, rtrim=GLS, rglass=CG, post=GLS, cowl=GLS, head=LENS, drl="HEAD", glass2=CG, glass3=CG, tail2="TAIL", band=TRM, bg=CG, grille="DARK", vent=PL, tail="TAIL", rev=("SASH", (214, 214, 214)), diff=PL, sill=PL, clad=PL)
     SEAMS = ("door", "door2", "slide", "track", "bonnet", "boot", "fbump", "rbump", "flap")
-    raw = None
+    raw = None; thin = ((.007, 8, .005), None); fine = 2.6; dlor = .05; rwr = .02       # how much a normal may err when the near level is thinned; how round the corners of the glass are
     def shell(s):
         """the full cut is made once; every level is a collapsed copy of it, so lamps, glass and arches stay put between levels"""
         q = L.Q
         if s.raw is None: L.Q = 0; sh = s.sh = Shell(s.field); sh.cage(*s.grid, s.top, (s.L2 + .15, s.W2 + .2), (s.L2 - .62, .40), ztc=s.ztc); s.cuts(sh); s.raw = sh; L.Q = q
         sh = s.sh = s.raw.copy()
-        if q: sh.merge("stripe", ("flap2",)); sh.merge("body", s.SEAMS); sh.merge("tail", ("tail2", "rev")); sh.merge("head", ("drl",) if q == 2 else ()); sh.merge("glass", ("glass2", "glass3") + (("trim", "post") if q == 2 else ())); sh.merge("glass", ("bg",)) if q else None; sh.merge("body", ("clad",)) if q == 2 else None; sh.merge("wglass", ("wtrim", "cowl") if q == 2 else ()); sh.merge("rglass", ("rtrim",) if q == 2 else ()); sh.merge("body", ("prec",) + (("vent",) if q == 2 and s.novent else ()))
-        n0 = len(sh.F); sh.simplify(*((.0022, 2.6, .0015), (.007, 8, .005), ((.09, 55, .08, 1.9), (.13, 62, .12, 4.5))[s.L2 > 4])[q]); print("  simplified", n0, len(sh.F))
-        g = [("trim", "glass", "glass2", "glass3", "post"), ("wtrim", "wglass", "cowl"), ("rtrim", "rglass"), ("head", "drl"), ("tail", "tail2", "rev"), ("sill", "clad")] + s.flush
+        if q: [sh.merge(a, ("rim_" + a, "pan_" + a)) for a in ("body", "slide", "door", "boot")]; sh.merge("stripe", ("flap2",)); sh.merge("sill", ("fbump", "rbump")) if s.MATS.get("fbump") == PL else None; sh.merge("body", s.SEAMS); sh.merge("tail", ("tail2", "rev")); sh.merge("head", ("drl",) if q == 2 else ()); sh.merge("glass", ("glass2", "glass3") + (("trim", "post") if q == 2 else ())); sh.merge("glass", ("bg",)) if q else None; sh.merge("body", ("clad",)) if q == 2 else None; sh.merge("wglass", ("wtrim", "cowl") if q == 2 else ()); sh.merge("rglass", ("rtrim",) if q == 2 else ()); sh.merge("body", ("prec",) + (("vent",) if q == 2 and s.novent else ()))
+        n0 = len(sh.F); sh.simplify(*((.0022, s.fine, .0015), s.thin[0], s.thin[1] or ((.09, 55, .08, 1.9), (.13, 62, .12, 4.5))[s.L2 > 4])[q]); print("  simplified", n0, len(sh.F))
+        g = [("trim", "glass", "glass2", "glass3", "post"), ("wtrim", "wglass", "cowl"), ("rtrim", "rglass"), ("head", "drl"), ("tail", "tail2", "rev"), ("sill", "clad")] + s.flush + [(a, "rim_" + a, "pan_" + a) for a in ("body", "slide", "door", "boot")]
         return sh.object(s.MATS, gap=.0025, depth=.014, flush=g, holes=("hole",), recess=s.recess if q == 0 else {}, grooves=q == 0, well=dict(at=getattr(s, "axles", (s.wf, s.wr)), x=s.wellx, z=s.R, lip=.03) if q < 2 else None, lip=PL if s.cladding else None, paint=s.paint, creased=s.creased)
     # ---- everything that is bolted on
     def parts(s):
@@ -198,7 +202,10 @@ class Car:
             # mirrors
             for sg in (1, -1):
                 c = sf(s.mir[0], 0, s.mir[1], "x")[0]; x = c[1]; y = -s.mir[0]; z = s.mir[1]
-                with b.at(sg * (x + .125), y, z + .045 * s.mirs, sc=(sg, 1, s.mirs)):
+                far = .07 if s.mirs > 1.5 else 0.
+                for h in (.02, .19) if far else ():      # a tall mirror stands on two arms
+                    b.tube([(sg * (x - .03), y + .03, z + h - .01), (sg * (x + .04), y + .015, z + h), (sg * (x + .16), y, z + h)], .013, 8 if q == 0 else 4, TRM, tol=0)
+                with b.at(sg * (x + .125 + far), y, z + .045 * s.mirs, sc=(sg, 1, s.mirs)):
                     n = 20 if q == 0 else 7; m = 8 if q == 0 else 3; v = []; f = []
                     for i in range(m + 1):          # housing: rounded box closing toward the front
                         u = i / m; k = (1 - (1 - u) ** 3.2) ** .42 if i else 0
@@ -402,19 +409,42 @@ pickup = Pickup(**PICKUP)
 
 class Van(Car):
     """high-roof cargo van: one cab window each side, load doors, unpainted bumpers"""
+    sheets = (); roofribs = (); backs = (); fine = 1.2; thin = ((.0040, 5.0, .003), (.03, 25, .03, 1.2))
+    def field(s, P):        # the load doors are pressed in as well: middle, half size, corner, depth
+        f = Car.field(s, P); X, Z = np.abs(P[:, 1]), P[:, 2]
+        for q in s.backs: f = np.maximum(f, np.where(P[:, 0] < 0, -P[:, 0] - (s.RR(Z) - s.rsweep * (X / s.W2) ** s.rpow) + q[5] * step(-sdround(X, Z, *q[:5]), 0, .026), -9)) if q[5] else f
+        return f
+    def sheet(s, S, Z, q): return sdround(S, Z, (q[0] + q[1]) / 2, (q[2] + q[3]) / 2, (q[1] - q[0]) / 2, (q[3] - q[2]) / 2, .07)
+    def half(s, S, Z):
+        h = Car.half(s, S, Z)
+        for q in s.sheets: h = h - q[4] * step(-s.sheet(S, Z, q), 0, .026)
+        return h
+    def gt(s, S, X):
+        z = Car.gt(s, S, X)
+        for x in s.roofribs: z = z - .011 * step(.075 - np.abs(np.abs(X) - x), 0, .022) * step(-S, .25, .40) * step(S, -s.L2 + .22, -s.L2 + .36)
+        return z
     def cuts(s, sh):
-        Q = L.Q; X = lambda P: np.abs(P[:, 1]); S = lambda P: P[:, 0]; Z = lambda P: P[:, 2]; Car.cuts(s, sh); low = lambda P: s.top(S(P), X(P)) - Z(P)
+        Q = L.Q; X = lambda P: np.abs(P[:, 1]); S = lambda P: P[:, 0]; Z = lambda P: P[:, 2]; sh.refine(.11, it=4) if s.sheets else None
+        if Q == 0 and not s.cutaway: sh.refine(.045, where=lambda c, n: (c[:, 0] < -s.L2 + .16) & (n[:, 0] < -.08) & (n[:, 0] > -.985), it=3); sh.refine(.06, where=lambda c, n: (c[:, 0] < .6) & (n[:, 2] > .12) & (n[:, 2] < .97) & (n[:, 1] > .12), it=2)      # the rounded edges behind and along the roof: in wide triangles the light on them ran in scallops
+        Car.cuts(s, sh); low = lambda P: s.top(S(P), X(P)) - Z(P)
         if Q == 0:
             sd = lambda c, n: (n[:, 1] > .3)
             sh.cut(lambda P: smax(smax(s.ZB(S(P)) + s.sill + .04 - Z(P), smax(Z(P) - s.zup[0], .035 - low(P), .04), .04), smax(smax(S(P) - s.dr[0], s.dr[1] - S(P), .05), s.arch + .05 - np.hypot(S(P) - s.wf, Z(P) - s.R), .04), .05), "door", where=sd)
             sh.cut(lambda P: smax(smax(s.ZB(S(P)) + s.sill + .05 - Z(P), Z(P) - s.zup[1], .05), smax(S(P) - s.dr[2], s.dr[3] - S(P), .05), .05), "slide", where=sd)
             sh.rect((lambda P: -2.44 - S(P), lambda P: S(P) - s.dr[3] + .04, lambda P: 1.135 - Z(P), lambda P: Z(P) - 1.165), "track", where=lambda c, n: sd(c, n) & (c[:, 0] < -.2))
             sh.cut(lambda P: smax(smax(X(P) - (s.half(S(P), Z(P)) - .055), s.bootz - Z(P), .05), Z(P) + .05 * X(P) ** 2 - s.zup[2], .05), "boot", labels=("body",), where=lambda c, n: (c[:, 0] < -2.) & (n[:, 0] < -.12))
+        for q in s.sheets if Q == 0 else ():      # the mesh runs along the foot and the head of every slope; each door keeps its own sheets, so that the gaps round it stay
+            g = lambda P: s.sheet(S(P), Z(P), q); on = lambda c, n: (n[:, 1] > .5) & (s.sheet(c[:, 0], c[:, 2], q) < .05); sh.refine(.05, where=lambda c, n: on(c, n) & (s.sheet(c[:, 0], c[:, 2], q) > -.06), labels=("body", "slide", "door"), it=3)
+            for a in ("body", "slide", "door"):
+                if a in sh.names: sh.cut(lambda P: g(P) - .012, "rim_" + a, (a,), on); sh.cut(lambda P: g(P) + .044, "pan_" + a, ("rim_" + a,), on) if "rim_" + a in sh.names else None; sh.cut(lambda P: g(P) + .013, None, ("rim_" + a,), on)
+        for q in s.backs if Q == 0 else ():
+            g = lambda P: sdround(X(P), Z(P), *q[:5]); on = lambda c, n: (n[:, 0] < -.5) & (sdround(c[:, 1], c[:, 2], *q[:5]) < .05); sh.refine(.05, where=lambda c, n: on(c, n) & (sdround(c[:, 1], c[:, 2], *q[:5]) > -.06), labels=("boot",), it=3)
+            sh.cut(lambda P: g(P) - .012, "rim_boot", ("boot",), on); sh.cut(lambda P: g(P) + .044, "pan_boot", ("rim_boot",), on); sh.cut(lambda P: g(P) + .013, None, ("rim_boot",), on)
         up = lambda c, n: (n[:, 1] > .3) & (c[:, 2] > 1.1)
         if s.band and Q < 2:
             sh.cut(lambda P: smax(smax(S(P) - .40, -2.46 - S(P), .10), smax(1.27 - Z(P), Z(P) - 2.03, .10), .10), "band", labels=("body", "slide"), where=up)
             for a, c in ((-2.43, -1.62), (-1.58, -.62), (-.58, .37)): sh.rect((lambda P: a - S(P), lambda P: S(P) - c, lambda P: 1.30 - Z(P), lambda P: Z(P) - 2.0), "bg", labels=("band",), where=up)
-        if s.cutaway: sh.cut(lambda P: Z(P) - .84, None, labels=tuple(sh.names), where=lambda c, n: c[:, 0] < .8); sh.cut(lambda P: S(P) - .44, None, labels=tuple(sh.names), where=lambda c, n: c[:, 2] > .7); c = sh.V[sh.F].mean(1); k = ~((c[:, 0] < .44) & (c[:, 2] > .84)); sh.F = sh.F[k]; sh.lab = sh.lab[k]
+        if s.cutaway: sh.cut(lambda P: S(P) - .44, None, labels=tuple(sh.names)); c = sh.V[sh.F].mean(1); k = c[:, 0] > .44; sh.F = sh.F[k]; sh.lab = sh.lab[k]        # only the cab: behind it stands a bare frame
         return sh
 def van_extra(s, b):
     q = L.Q; K = ("SASH", (30, 30, 32))
@@ -423,24 +453,30 @@ def van_extra(s, b):
         for sg in (1, -1):      # hinges, handle, high stop lamp
             for z in s.hinge if q == 0 else ():
                 c = s.sh.surf(-1., .93 - .03 * (z > 1.5) - .03 * (z > 2), z, "s-")[0]; b.box((sg * c[1] - .035, -c[0] - .02, z - .03), (sg * c[1] + .035, -c[0] + .018, z + .03), K, .006)
+        for sg in (1, -1):      # lamps on the flanks: amber behind the front wheel, red before the rear bumper; the rail the load door runs in
+            for S0, z, m in ((s.wf - .56, .70, ("SIGN", (226, 128, 24))), (-s.L2 + .30, .70, "TAIL")): c = s.sh.surf(S0, 0, z, "x")[0]; b.box((sg * (c[1] - .004), -S0 - .045, z - .016), (sg * (c[1] + .010), -S0 + .045, z + .016), m, .005)
+            if q == 0:
+                xs = np.linspace(s.dr[3] - .06, -2.42, 9); p = s.sh.surf(xs, 0, 1.150, "x"); b.tube([(sg * (c[1] - .006), -u, 1.146) for u, c in zip(xs, p)], 0, 4, ("ALU", (170, 172, 174)), flat=(.006, .010), tol=0)
         c = s.sh.surf(-1., .09, 1.12, "s-")[0]; b.box((.05, -c[0] - .005, 1.02), (.10, -c[0] + .03, 1.22), K, .008)
         u = s.zup[2] + .04; c = s.sh.surf(-1., 0, u, "s-")[0]; b.box((-.16, -c[0] - .03, u - .015), (.16, -c[0] + .008, u + .02), "TAIL")
         c = s.sh.surf(-1., 0, .40, "s-")[0]; b.box((-.72, -c[0] - .06, .43), (.72, -c[0] + .11, .475), K, .012)     # step bumper
-VAN = dict(SEDAN, zup=(2.02, 2.20, 2.36), dr=(1.62, .52, .42, -.80), hinge=(.80, 1.72, 2.2), L2=2.68, W2=1.0, R=.345, arch=.405, wf=1.78, wr=-1.52, track=1.72, tw=.225, rim=.215, wstyle=3, rimc=("SASH", (150, 152, 156)), belt=1.24, hatch=True, qpost=False, crz=1.06, crt=0., crease=.004, hcrease=.006, scallop=.012, flare=.012, taper_r=0., taper_f=.05, tilt=0., pinch=.035, kh=.07, kg=.13, kf=.11, kr=.07, fsweep=.34, fpow=3., rsweep=.05, rpow=4., gcrown=.05, wbow=.16, rbow=0., sill=.12, apron=.12, wellx=.62,
-    hood=[(2.85, .85), (2.7, .99), (2.55, 1.07), (2.35, 1.13), (2.1, 1.19), (1.85, 1.24), (1.6, 1.28), (0, 1.3), (-2.9, 1.3)], green=[(2.35, .92), (2.1, 1.17), (1.85, 1.42), (1.6, 1.67), (1.4, 1.865), (1.2, 2.05), (1.0, 2.20), (.75, 2.34), (.4, 2.44), (0, 2.485), (-1, 2.51), (-2, 2.50), (-2.8, 2.47)],
-    side=[(.2, .90), (.3, .955), (.42, .982), (.7, .998), (1.0, .998), (1.3, .985), (1.6, .965), (2.0, .935), (2.3, .91), (2.6, .885)], front=[(.2, 2.42), (.3, 2.55), (.42, 2.65), (.6, 2.68), (.8, 2.67), (.95, 2.63), (1.05, 2.56), (1.15, 2.42)], rear=[(.2, 2.5), (.35, 2.62), (.5, 2.665), (.8, 2.66), (1.5, 2.63), (2.2, 2.59), (2.6, 2.56)], under=[(-2.8, .36), (-2.2, .28), (-1, .25), (1, .25), (2.3, .24), (2.8, .27)],
-    beltline=[(2.2, 1.15), (1.5, 1.21), (.6, 1.23)], cpillar=[(1.0, .62), (2.2, .62)], dlof=1.74, dltop=1.94, rail=.115, cowlx=.86, header=1.04, rwpoly=[(.13, 1.36), (.66, 1.36), (.63, 1.98), (.13, 1.98)], rwz=1.3, rhz=2., bootf=-2.2, bootz=.58, bonnet=[(2.6, .66), (2.2, .74), (1.8, .82)], hoodf=2.52, cowl=1.86, fbz=.70, fbs=2.12, rbz=.58,
-    head=[(.60, .80), (.74, .79), (1.03, .85), (1.03, 1.06), (.86, 1.02), (.64, .90)], heads=2.18, drl=[(.55, .835), (.64, .825), (.74, .815), (1.03, .872)], eyes=[(.72, .875), (.82, .915)], eyer=.032, intakes=[([(-.1, .60), (.50, .60), (.55, .70), (.50, .87), (-.1, .90)], "grille"), ([(-.1, .33), (.60, .33), (.64, .40), (.60, .46), (-.1, .46)], "grille")],
-    bars=[(.65, .51, .02, PL), (.71, .53, .02, PL), (.77, .52, .02, PL), (.83, .50, .02, PL), (.40, .60, .02, PL)], tail=[(.885, .92), (1.05, .92), (1.05, 1.60), (.885, 1.60)], tails=2.56, reverse=(.99, 1.06), tailres=.075, prec=None, pfz=.53, prz=.80, mir=(1.60, 1.30), mirs=2.1, mirm=TRM, handles=[(.68, 1.08)], wip=1.86, fin=None, extra=van_extra, reg="76403 NC", regw=True,
+VAN = dict(SEDAN, lines=[], zup=(2.02, 2.20, 2.36), dr=(1.62, .52, .42, -.80), hinge=(.80, 1.72, 2.2), L2=2.74, W2=1.0, R=.345, arch=.405, wf=1.78, wr=-1.52, track=1.72, tw=.225, rim=.215, wstyle=3, rimc=("SASH", (150, 152, 156)), belt=1.24, hatch=True, qpost=False, crz=1.06, crt=0., crease=0., hcrease=.006, scallop=.012, flare=.012, taper_r=0., taper_f=.035, tilt=0., pinch=.018, kh=.06, kg=.10, kf=.06, kr=.045, fsweep=.27, fpow=3.4, rsweep=.03, rpow=4., gcrown=.05, wbow=.16, rbow=0., sill=.12, apron=0., wellx=.62,
+    hood=[(2.9, .97), (2.74, 1.05), (2.6, 1.095), (2.4, 1.135), (2.15, 1.19), (1.9, 1.24), (1.6, 1.28), (0, 1.3), (-2.9, 1.3)], green=[(2.3, .93), (2.05, 1.18), (1.80, 1.43), (1.55, 1.68), (1.30, 1.93), (1.12, 2.10), (.95, 2.25), (.72, 2.39), (.42, 2.485), (.1, 2.52), (-.5, 2.535), (-1.5, 2.54), (-2.9, 2.53)],
+    side=[(.2, .925), (.3, .965), (.42, .985), (.6, .996), (1.0, .999), (1.3, .996), (1.6, .986), (2.0, .964), (2.3, .945), (2.6, .925)], front=[(.2, 2.60), (.3, 2.69), (.40, 2.735), (.52, 2.74), (.60, 2.728), (.75, 2.712), (.9, 2.69), (1.0, 2.665), (1.08, 2.61), (1.2, 2.45)], rear=[(.2, 2.62), (.35, 2.71), (.5, 2.735), (.8, 2.735), (1.5, 2.725), (2.2, 2.705), (2.6, 2.69)], under=[(-2.9, .36), (-2.2, .28), (-1, .25), (1, .25), (2.3, .24), (2.9, .27)],
+    # flat sheets set back between the ribs of the load room: from, to, lower and upper edge, how deep
+    sheets=((-2.50, -.90, 1.24, 2.18, .011), (-.70, .32, 1.24, 2.10, .011), (-.70, .32, .60, .98, .007), (.62, 1.26, .60, .98, .007)), roofribs=(.20, .52), backs=((.44, .95, .30, .20, .06, .010),), MATS=dict(Car.MATS, fbump=PL, rbump=PL),
+    beltline=[(2.2, 1.15), (1.5, 1.21), (.6, 1.23)], cpillar=[(1.0, .62), (2.2, .62)], dlof=1.74, dltop=1.94, rail=.115, cowlx=.86, header=1.04, dlor=.13, rwr=.07, rwpoly=[(.18, 1.41), (.62, 1.41), (.60, 1.93), (.18, 1.93)], rwz=1.3, rhz=2., bootf=-2.2, bootz=.58, bonnet=[(2.6, .66), (2.2, .74), (1.8, .82)], hoodf=2.52, cowl=1.86, fbz=.62, fbs=2.12, rbz=.58,
+    head=[(.665, .80), (.80, .775), (1.03, .80), (1.03, 1.10), (.93, 1.085), (.70, .965)], heads=2.27, drl=[(.55, .835), (.64, .825), (.74, .815), (1.03, .872)], eyes=[(.72, .875), (.82, .915)], eyer=.032, intakes=[([(-.1, .665), (.53, .665), (.60, .72), (.625, .925), (.58, .955), (-.1, .965)], "grille"), ([(-.1, .34), (.60, .34), (.66, .385), (.63, .47), (-.1, .47)], "grille")],
+    bars=[(.735, .585, .034, PL), (.815, .60, .034, PL), (.895, .60, .034, PL), (.405, .62, .02, PL)], tail=[(.885, .92), (1.05, .92), (1.05, 1.60), (.885, 1.60)], tails=2.56, reverse=(.99, 1.06), tailres=.075, prec=None, pfz=.53, prz=.80, mir=(1.60, 1.30), mirs=2.1, mirm=TRM, handles=[(.68, 1.08), (.29, 1.08)], wip=1.86, fin=None, extra=van_extra, reg="76403 NC", regw=True,
     grid=([-2.85, -2.62, -2.45, -2.2, -1.95, -1.72, -1.52, -1.3, -1.05, -.7, -.3, .1, .45, .75, 1.0, 1.2, 1.4, 1.58, 1.75, 1.92, 2.08, 2.22, 2.36, 2.48, 2.58, 2.7, 2.85], [0, .22, .44, .64, .84, 1.2], [0, lambda s: .36, lambda s: .5, lambda s: .7, lambda s: .88, lambda s: 1.06, lambda s: 1.17, .12, .35, .6, .82, 1.0]))
 van = Van(**VAN)
 # the older full-size van: low roof, a real bonnet, upright square nose
 VANL = dict(VAN, zup=(1.80, 1.86, 1.93), dr=(1.82, .70, .58, -.74), hinge=(.80, 1.30, 1.80), L2=2.85, W2=1.0, R=.365, arch=.425, wf=1.96, wr=-1.47, tw=.245, rim=.212, taper_f=.03, fsweep=.12, fpow=4., wbow=.12, hbow=.05, rimc=("SASH", (172, 174, 178)),
     hood=[(3.05, 1.00), (2.85, 1.065), (2.7, 1.10), (2.4, 1.16), (2.1, 1.205), (1.9, 1.235), (1.6, 1.26), (0, 1.3), (-3.05, 1.3)], green=[(2.5, .80), (2.25, 1.05), (2.05, 1.26), (1.85, 1.46), (1.65, 1.65), (1.47, 1.81), (1.30, 1.93), (1.05, 2.015), (.65, 2.06), (0, 2.08), (-1, 2.085), (-2, 2.08), (-3.05, 2.05)],
     side=[(.2, .90), (.3, .955), (.42, .982), (.7, .998), (1.0, .998), (1.3, .985), (1.6, .95), (1.9, .905), (2.1, .87), (2.4, .82)], front=[(.25, 2.68), (.36, 2.79), (.5, 2.845), (.64, 2.85), (.72, 2.825), (.9, 2.82), (1.0, 2.805), (1.09, 2.76), (1.2, 2.60)], rear=[(.2, 2.68), (.35, 2.79), (.5, 2.83), (.8, 2.825), (1.4, 2.80), (1.9, 2.765), (2.2, 2.73)], under=[(-3.05, .43), (-2.4, .35), (-1, .30), (1, .30), (2.4, .29), (3.05, .35)],
-    beltline=[(2.4, 1.20), (1.5, 1.235), (.6, 1.25)], cpillar=[(1.0, .78), (2.2, .78)], dlof=1.93, dltop=1.80, rail=.10, header=1.24, rwpoly=[(.10, 1.22), (.70, 1.22), (.67, 1.76), (.10, 1.76)], rwz=1.2, rhz=1.8, bootf=-2.35, bootz=.60, bonnet=[(2.8, .72), (2.4, .80), (2.0, .86)], hoodf=2.70, cowl=2.06, fbz=.70, fbs=2.45, rbz=.58, cowlx=.88,
-    head=[(.60, .83), (.93, .83), (.93, 1.02), (.60, 1.02)], heads=2.45, drl=[(.55, .865), (.95, .865)], eyes=[(.70, .935), (.82, .935)], eyer=.045, intakes=[([(-.1, .77), (.55, .77), (.55, 1.03), (-.1, 1.035)], "grille"), ([(-.1, .42), (.56, .42), (.60, .48), (.56, .54), (-.1, .54)], "grille")], bars=[(.82, .54, .012, PL), (.90, .55, .05, PL), (.98, .54, .012, PL), (.48, .56, .02, PL)],
-    tail=[(.87, .96), (1.05, .96), (1.05, 1.44), (.87, 1.44)], tails=2.70, reverse=(.99, 1.06), pfz=.60, prz=.72, mir=(1.72, 1.32), mirs=1.75, handles=[(.84, 1.06)], wip=2.02, reg="52718 MN",
+    beltline=[(2.4, 1.20), (1.5, 1.235), (.6, 1.25)], cpillar=[(1.0, .78), (2.2, .78)], dlof=1.93, dltop=1.80, rail=.10, header=1.24, rwpoly=[(.16, 1.28), (.66, 1.28), (.635, 1.71), (.16, 1.71)], dlor=.10, sheets=((-2.62, -.86, 1.23, 1.78, .010), (-.64, .48, 1.23, 1.76, .010)), roofribs=(.18, .50), backs=((.42, .88, .28, .17, .05, .010),), rwz=1.2, rhz=1.8, bootf=-2.35, bootz=.60, bonnet=[(2.8, .72), (2.4, .80), (2.0, .86)], hoodf=2.70, cowl=2.06, fbz=.62, fbs=2.45, rbz=.58, cowlx=.88,
+    head=[(.63, .77), (.965, .77), (.965, 1.03), (.63, 1.03)], heads=2.45, drl=[(.55, .865), (.95, .865)], eyes=[(.70, .935), (.82, .935)], eyer=.045, intakes=[([(-.1, .77), (.575, .77), (.575, 1.03), (-.1, 1.035)], "grille"), ([(-.1, .42), (.56, .42), (.60, .48), (.56, .54), (-.1, .54)], "grille")], bars=[(.82, .54, .012, PL), (.90, .55, .05, PL), (.98, .54, .012, PL), (.48, .56, .02, PL)],
+    tail=[(.87, .96), (1.05, .96), (1.05, 1.44), (.87, 1.44)], tails=2.70, reverse=(.99, 1.06), pfz=.60, prz=.72, mir=(1.72, 1.32), mirs=1.75, handles=[(.84, 1.06), (.45, 1.06)], wip=2.02, reg="52718 MN",
     grid=([-3.05, -2.8, -2.6, -2.35, -2.05, -1.75, -1.47, -1.2, -.95, -.6, -.2, .2, .55, .85, 1.1, 1.3, 1.5, 1.7, 1.9, 2.08, 2.25, 2.42, 2.56, 2.68, 2.8, 2.92, 3.05], *VAN["grid"][1:]))
 vanl = Van(**VANL)
 
@@ -621,20 +657,26 @@ COACH = dict(BUS, paint=(CP, (255, 255, 255)), L2=6.86, W2=1.30, R=.52, arch=.60
 Coach.MATS = dict(Bus.MATS, stripe=(CP, (96, 100, 108)), flap2=(CP, (96, 100, 108)), rpanel=(CP, (60, 62, 66)))
 coach45 = Coach(**COACH)
 
-def shuttle_extra(s, b): van_extra(s, b)
-shuttle = Van(**dict(VAN, L2=2.95, wr=-1.70, band=True, rear=[(z, q + .27) for z, q in VAN["rear"]], under=[(-3.05, .36)] + VAN["under"][1:], bootf=-2.5, tails=2.83, reg="48127 PB", rimc=("SASH", (196, 198, 202)), mirm=None, green=VAN["green"][:-1] + [(-3.05, 2.47)], hood=VAN["hood"][:-1] + [(-3.1, 1.3)], tail=[(.885, .92), (1.05, .92), (1.05, 1.60), (.885, 1.60)],
+def shuttle_extra(s, b):
+    van_extra(s, b)
+    if L.Q < 2:
+        for sg in (1, -1):
+            c = s.sh.surf(*[g.ravel() for g in np.meshgrid(np.linspace(-.65, .27, 12), np.linspace(.88, 1.04, 7))][:1], 0, np.repeat(np.linspace(.88, 1.04, 7), 12), "x")[:, 1].max()
+            with b.at(sg * (c - .001), .19, .96, rx=90, rz=90 * sg): b.text("SHUTTLE", .17, ("SIGN", (24, 38, 78)), z=.004, bold=True)
+shuttle = Van(**dict(VAN, extra=shuttle_extra, sheets=((.62, 1.26, .60, .98, .007),), backs=(), L2=3.01, wr=-1.70, band=True, rear=[(z, q + .27) for z, q in VAN["rear"]], under=[(-3.05, .36)] + VAN["under"][1:], bootf=-2.5, tails=2.83, reg="48127 PB", rimc=("SASH", (196, 198, 202)), mirm=None, green=VAN["green"][:-1] + [(-3.05, 2.47)], hood=VAN["hood"][:-1] + [(-3.1, 1.3)], tail=[(.885, .92), (1.05, .92), (1.05, 1.60), (.885, 1.60)],
     grid=([-3.12, -2.9, -2.7, -2.42] + VAN["grid"][0][4:], *VAN["grid"][1:])))
 CV = [dict(d=(-.75, -1, .28), lens=60, r=2.6, res=(800, 480), sky=1), dict(d=(.8, 1, .3), lens=60, r=2.6, res=(800, 480), sky=1), dict(d=(1, 0, .04), lens=90, r=2.45, res=(800, 480), sky=1), dict(d=(-.2, -1, .12), lens=70, r=1.75, res=(800, 480), sky=1)]
 CD = dict(dist=(23, 70, 500), ao=1.2, views=CV); VV = [dict(v, r=v["r"] * 1.22) for v in CV]
 BV = [dict(CV[0], d=(-1, -.95, .22), r=6), dict(CV[1], d=(.6, 1, .16), r=3.4, look=(0, 5, 1.5)), dict(CV[2], d=(-1, 0, .03), r=6), dict(CV[3], r=2.6, look=(0, -6, 1.6))]
-T = dict(car_sedan=dict(fn=sedan, **CD), car_suv=dict(fn=suv, **CD), car_taxi=dict(fn=taxi, **CD), car_suvl=dict(fn=suvl, **CD), car_hatch=dict(fn=hatch, **CD), car_sedan_b=dict(fn=sedanb, **CD), car_suv_b=dict(fn=suvb, **CD), car_minivan=dict(fn=minivan, **CD), car_pickup=dict(fn=pickup, **CD), van_delivery=dict(CD, fn=van, views=VV), van_shuttle=dict(CD, fn=shuttle, views=VV), van_cargo=dict(CD, fn=vanl, views=VV), bus_coach=dict(CD, fn=coach45, dist=(35, 110, 700), views=[dict(v, look=(0, v['look'][1] * 1.12, 1.7)) if 'look' in v else dict(v, r=6.8) for v in BV]), bus_mta=dict(CD, fn=bus, dist=(35, 110, 700), views=BV))
+OPEN = lambda P, N: np.where(N[:, 1] > .7, .74, np.where(np.abs(N[:, 2]) < .6, .45, 0.))
+T = dict(car_sedan=dict(fn=sedan, **CD), car_suv=dict(fn=suv, **CD), car_taxi=dict(fn=taxi, **CD), car_suvl=dict(fn=suvl, **CD), car_hatch=dict(fn=hatch, **CD), car_sedan_b=dict(fn=sedanb, **CD), car_suv_b=dict(fn=suvb, **CD), car_minivan=dict(fn=minivan, **CD), car_pickup=dict(fn=pickup, **CD), van_delivery=dict(CD, fn=van, views=VV, least=OPEN), van_shuttle=dict(CD, fn=shuttle, views=VV, least=OPEN), van_cargo=dict(CD, fn=vanl, views=VV, least=OPEN), bus_coach=dict(CD, fn=coach45, dist=(35, 110, 700), views=[dict(v, look=(0, v['look'][1] * 1.12, 1.7)) if 'look' in v else dict(v, r=6.8) for v in BV]), bus_mta=dict(CD, fn=bus, dist=(35, 110, 700), views=BV))
 def tables(root):
     """what the shaders must know of each kind of vehicle, from the recipes above; vans, trucks and the bus are given by hand"""
     import street_auto as A; SEDAN, SUV, HATCH, TAXI, SUVL, SEDANB, SUVB, MINIVAN, PICKUP = A.SEDAN, A.SUV, A.HATCH, A.TAXI, A.SUVL, A.SEDANB, A.SUVB, A.MINIVAN, A.PICKUP
-    KIND = [None, SEDAN, SUV, HATCH, TAXI, VAN, dict(VAN, L2=2.95, wr=-1.70), BUS, SUVL, dict(VAN, wr=-2.02), None, dict(VAN, wr=-2.02), SEDANB, SUVB, MINIVAN, PICKUP, None, VANL, COACH, None, None]; at = lambda c, x: float(np.interp(x, *zip(*sorted(c))))
-    hand = dict(A={1: (0.76, 0.3, 1.365, 1.03), 2: (.75, .35, 1.58, 1.168), 3: (.735, .3, 1.38, .985), 5: (.88, .62, 2.05, 1.24), 6: (.9, .7, 2.4, 1.26), 7: (1.17, .42, 2.44, 1.33), 9: (.88, .62, 2.05, 1.24), 10: (1.06, .8, 2.62, 1.46), 11: (.88, .62, 2.05, 1.24), 16: (1.02, 1.0, 2.55, 1.62), 17: (.88, .55, 1.92, 1.25), 18: (1.18, 1.35, 3.05, 1.92), 19: (1.17, .84, 2.98, 1.46)}, B={1: (-0.63, 1.42, 0.36, 0.9), 2: (-.61, 1.95, .365, .88), 3: (-.60, 1.70, .335, .9), 5: (-1.45, -.55, -.92, 9.), 6: (-1.45, 2.85, -.92, .88), 7: (-5.2, 5.75, -3.3, .78), 9: (-1.45, -.55, -.92, 9.), 10: (-2.12, -1.3, -1.55, 9.), 11: (-1.45, -.55, -.92, 9.), 16: (-3.45, -2.2, -2.75, 9.), 17: (-1.62, -.70, -1.10, 9.), 18: (-5.7, 6.4, -4.4, .84), 19: (-3.0, 4.92, -1.95, .70)},
+    KIND = [None, SEDAN, SUV, HATCH, TAXI, VAN, dict(VAN, L2=3.01, wr=-1.70), BUS, SUVL, dict(VAN, wr=-2.02), None, dict(VAN, wr=-2.02), SEDANB, SUVB, MINIVAN, PICKUP, None, VANL, COACH, None, None]; at = lambda c, x: float(np.interp(x, *zip(*sorted(c))))
+    hand = dict(A={1: (0.76, 0.3, 1.365, 1.03), 2: (.75, .35, 1.58, 1.168), 3: (.735, .3, 1.38, .985), 5: (.88, .62, 2.05, 1.24), 6: (.9, .7, 2.4, 1.26), 7: (1.17, .42, 2.44, 1.33), 9: (.88, .62, 2.05, 1.24), 10: (1.06, .8, 2.62, 1.46), 11: (.88, .62, 2.05, 1.24), 16: (1.06, 1.0, 2.58, 1.54), 17: (.88, .55, 1.92, 1.25), 18: (1.18, 1.35, 3.05, 1.92), 19: (1.17, .84, 2.98, 1.46)}, B={1: (-0.63, 1.42, 0.36, 0.9), 2: (-.61, 1.95, .365, .88), 3: (-.60, 1.70, .335, .9), 5: (-1.45, -.55, -.92, 9.), 6: (-1.45, 2.85, -.92, .88), 7: (-5.2, 5.75, -3.3, .78), 9: (-1.45, -.55, -.92, 9.), 10: (-2.12, -1.3, -1.55, 9.), 11: (-1.45, -.55, -.92, 9.), 16: (-3.45, -2.2, -2.75, 9.), 17: (-1.62, -.70, -1.10, 9.), 18: (-5.7, 6.4, -4.4, .84), 19: (-3.0, 4.92, -1.95, .70)},
         Y={1: (-2.245, -2.114), 2: (-2.100, -2.001), 3: (-1.953, -1.881)},      # kinds 1 to 3 are modelled through and through (car_near.py, car_export.py): their numbers are measured on those models, they have no lamps drawn by the shader
-        C={1: (2., 1.0, 9., 1.), 2: (2., 1.19, 9., 1.), 3: (2., 1.02, 9., 1.), 5: (1., 1.62, 9., 1.), 6: (5., 1.66, -.55, .28), 7: (9., 1.62, -5.3, .55), 9: (1., 1.62, 9., 1.), 10: (1., 1.85, 9., 1.), 11: (1., 1.62, 9., 1.), 16: (1., 1.95, 9., 1.), 17: (1., 1.56, 9., 1.), 18: (13., 2.42, -5.2, .22), 19: (10., 1.75, 9., 1.)}, D={1: (-1.3885, 1.4185, 0.6, 0.3225), 2: (-1.365, 1.355, .66, .362), 3: (-1.31, 1.34, .6, .3225), 18: (-4.95, 3.685, .8, .52), 19: (-3.98, 2.35, .85, .48), 20: (-.56, .54, .6, .30), 10: (-2.05, 1.85, .78, .39), 16: (-2.75, 1.9, .95, .52)}, E={1: (0.655, 0.624, 0.775, 0.656), 2: (.505, .942, .603, .953), 3: (.485, .700, .569, .714), 7: (.8, .775, .985, .785), 10: (.78, .96, .78, .96), 16: (.95, .98, .95, .98), 18: (.86, .80, 1.05, .81), 19: (.96, .94, .96, .94)}, R={1: (0.023, 0.315), 2: (.022, .45), 3: (.0145, .38), 7: (.06, .43), 10: (.1, .43), 16: (.09, .43), 17: (.045, .43), 18: (.065, .43), 19: (.10, .43)}, F={1: (-2.417, 2.443, 0.905), 2: (-2.330, 2.335, .915), 3: (-2.192, 2.169, .880), 7: (-6.15, 6.1, 1.27), 9: (-2.65, 3.65, 1.05), 10: (-3.2, 3.25, 1.08), 11: (-2.65, 3.75, 1.05), 16: (-4.2, 4.3, 1.2), 18: (-6.9, 6.85, 1.28), 19: (-4.95, 5.0, 1.19)},
+        C={1: (2., 1.0, 9., 1.), 2: (2., 1.19, 9., 1.), 3: (2., 1.02, 9., 1.), 5: (1., 1.62, 9., 1.), 6: (5., 1.66, -.55, .28), 7: (9., 1.62, -5.3, .55), 9: (1., 1.62, 9., 1.), 10: (1., 1.85, 9., 1.), 11: (1., 1.62, 9., 1.), 16: (1., 1.95, 9., 1.), 17: (1., 1.56, 9., 1.), 18: (13., 2.42, -5.2, .22), 19: (10., 1.75, 9., 1.)}, D={1: (-1.3885, 1.4185, 0.6, 0.3225), 2: (-1.365, 1.355, .66, .362), 3: (-1.31, 1.34, .6, .3225), 18: (-4.95, 3.685, .8, .52), 19: (-3.98, 2.35, .85, .48), 20: (-.56, .54, .6, .30), 10: (-2.05, 1.85, .78, .39), 16: (-2.75, 1.9, .95, .52)}, E={1: (0.655, 0.624, 0.775, 0.656), 2: (.505, .942, .603, .953), 3: (.485, .700, .569, .714), 7: (.8, .775, .985, .785), 5: (.795, .885, .935, .975), 6: (.795, .885, .935, .975), 9: (.795, .885, .935, .975), 11: (.795, .885, .935, .975), 10: (.815, .955, .125, .125), 16: (.94, .99, .13, .14), 17: (.797, .90, .178, .14), 18: (.86, .80, 1.05, .81), 19: (.96, .94, .96, .94)}, R={1: (0.023, 0.315), 2: (.022, .45), 3: (.0145, .38), 7: (.06, .43), 5: (.078, .43), 6: (.078, .43), 9: (.078, .43), 11: (.078, .43), 10: (.1, .43), 16: (.09, .43), 17: (.045, .43), 18: (.065, .43), 19: (.10, .43)}, F={1: (-2.417, 2.443, 0.905), 2: (-2.330, 2.335, .915), 3: (-2.192, 2.169, .880), 7: (-6.15, 6.1, 1.27), 9: (-2.65, 3.65, 1.05), 10: (-3.2, 3.25, 1.08), 11: (-2.65, 3.75, 1.05), 16: (-4.2, 4.3, 1.2), 18: (-6.9, 6.85, 1.28), 19: (-4.95, 5.0, 1.19)},
         N={1: (0.568, 0.7755, 0., 0.), 2: (.598, .863, 0., 0.), 3: (.435, .7622, 0., 0.), 4: (0., 3.), 5: (0., 2.), 6: (0., 2.), 7: (9., .5, .45, 2.), 8: (0., 1.), 9: (.53, .49, -.45, 2.), 10: (.52, .51, .5, 2.), 11: (.53, .49, -.45, 2.), 16: (.62, .8, .6, 2.), 17: (0., 2.), 18: (.60, .54, 0., 2.), 19: (.60, .60, .52, 2.)}, X={1: 0.789, 2: .800, 3: .770, 7: 1.04, 10: .95, 16: 1.0, 18: 1.05, 19: 1.02, 20: .0001})
     T = {k: [] for k in "ABCDERFNXY"}
     def depth(k, x, z): return -(float(curve(k["front"], .025)(np.array([z]))[0]) - (float(A.Auto.plan(type("P", (), k), np.array([x]), k["fsweep"])[0][0]) if "FACE" in k else k["fsweep"] * (x / k["W2"]) ** k["fpow"])) + .012
@@ -648,7 +690,13 @@ def tables(root):
         T["Y"].append(hand["Y"][i] if i in hand["Y"] else (-2., -2.) if k is None or k is BUS or k is COACH or "front" not in k else (depth(k, *k["eyes"][0]) + k.get("eyeback", 0.), depth(k, *k["eyes"][1]) + k.get("eyeback", 0.)))      # eyeback: how much deeper they sit where the cover sweeps far back
         T["F"].append(g("F", lambda: (-k["L2"] + .03, k["L2"] - .04, k["W2"] - .015))); n = hand["N"].get(i, (0., 0.)); T["N"].append(n if len(n) == 4 else (1.,) * 4 if k is None else (k["pfz"], k["prz"], *n)); x = hand["X"].get(i) or (k["track"] / 2 if k else .8); T["X"].append((x,))
     f = lambda v, d=3: ("%.*f" % (d, v)).rstrip("0"); arr = lambda t, n, name: "const %s %s[%d] = %s[%d](%s);\n" % (t, name, len(KIND), t, len(KIND), ", ".join(("%s(%s)" % (t, ", ".join(f(q, d) for q in v)) if n > 1 else f(v[0], d)) for d, v in ((4 if i in (1, 2, 3) else 3, v) for i, v in enumerate(T[name[-1]]))))
+    # lamps of trucks by hand: the square ones of the walk-in van and of the refuse truck; the tails of all of them carry round lamps that need no outline
+    HAND = dict(head={10: [(.70, .84), (.905, .84), (.93, .865), (.93, 1.07), (.725, 1.07), (.70, 1.045)], 16: [(.82, .86), (1.04, .875), (1.06, .90), (1.06, 1.12), (.845, 1.12), (.82, 1.095)]}, tail={9: None, 11: None})
     pol = lambda n: ", ".join("vec2(%s, %s)" % (f(x), f(y)) for k in KIND for x, y in ((lambda q: q + [q[-1]] * (6 - len(q)))([(max(x, 0.), y) for x, y in k[n]]) if k is not None and k is not KIND[1] and k is not KIND[2] and k is not KIND[3] and n in k and k is not BUS and k is not COACH else [(-9., 0.)] * 6))
+    def pol(n, plain=pol):
+        t = plain(n).replace("), ", ")|").split("|")
+        for i, q in HAND[n].items(): t[6 * i:6 * i + 6] = ["vec2(%s, %s)" % (f(x), f(y)) for x, y in q or [(-9., 0.)] * 6]
+        return ", ".join(t)
     for k in KIND: assert k is None or k is BUS or k is COACH or max(len(k["head"]), len(k["tail"])) < 7
     open(root + "/shaders/axles.glsl", "w").write("// written by tools/blender/street_cars.py from the recipes. Of each kind of vehicle (car.glsl): front and rear axle, height the spray reaches, wheel radius; half the distance between the front wheels; places of the plates as in car_kinds.glsl\n" + arr("vec4", 4, "CD") + arr("float", 1, "CX") + arr("vec4", 4, "PN"))
     open(root + "/shaders/car_kinds.glsl", "w").write("""// written by tools/blender/street_cars.py from the recipes. Kinds: 1 sedan, 2 suv, 3 hatch, 4 yellow or green cab, 5 cargo van, 6 minibus, 7 city bus, 8 full-size suv, 9 box truck, 10 step van with a kitchen, 11 kitchen on a van's cab, 12 older sedan, 13 older suv, 14 minivan, 15 pickup, 16 refuse truck, 17 low cargo van, 18 motor coach, 19 school bus, 20 delivery bicycle that is ridden

@@ -61,9 +61,9 @@ export function createHud(net) {
   const count = n => n.toLocaleString('en-US');
   function draw() {
     stale = false; drawn = performance.now(); const [on, off] = others(), me = net.me, alone = net.state !== 'on';
-    $('count').textContent = alone ? (me ? 'You are here alone for now' : '') : on.length ? `${count(on.length + 1)} people are here` : 'You are the only one here';
+    $('count').textContent = alone ? (me ? 'You are the only one here right now' : '') : on.length ? `${count(on.length + 1)} people are here` : 'You are the only one here';
     here.replaceChildren(...(me ? [row(me, true)] : []), ...(alone ? [] : on.slice(0, 1000).map(p => row(p))));
-    $('awayrow').hidden = !off.length || alone; $('awaycount').textContent = off.length === 1 ? '1 character walking as an NPC' : `${count(off.length)} characters walking as NPCs`;
+    $('awayrow').hidden = !off.length || alone; $('awaycount').textContent = off.length === 1 ? '1 offline character (NPC)' : `${count(off.length)} offline characters (NPCs)`;
     if (away.parentElement.open) away.replaceChildren(...off.slice(0, 1000).map(p => row(p)));
   }
   function pill() { const [on] = others(); $('pillcount').textContent = net.state === 'on' ? count(on.length + 1) : '1'; $('pill').setAttribute('aria-label', `People: ${$('pillcount').textContent} here. Open the list`); }

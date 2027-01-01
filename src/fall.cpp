@@ -19,7 +19,7 @@ float windAsked() { return gAsk; } void askWind(float v) { gAsk = v; }
 static bool gDrift = !getenv("NODRIFT"); bool cloudsDrift() { return gDrift; } void letCloudsDrift(bool on) { gDrift = on; }
 bool lightningOn() { return gFlashes; } void lightning(bool on) { gFlashes = on; }
 bool weatherRuns() { return gRun; } void letWeatherRun(bool on) { gRun = on; gLeft = 60; }
-std::string windWords(float v) { static const struct { float to; const char* n; } W[] = {{.5f, "calm"}, {1.6f, "light air"}, {3.4f, "light breeze"}, {5.5f, "gentle breeze"}, {8, "moderate breeze"}, {10.8f, "fresh breeze"}, {13.9f, "strong breeze"}, {99, "near gale"}}; int k = 0; while (v > W[k].to) k++; char b[48]; snprintf(b, sizeof b, "%.0f m/s, %s", v, W[k].n); return b; }
+std::string windWords(float v) { static const struct { float to; const char* n; } W[] = {{.5f, "calm"}, {1.6f, "light air"}, {3.4f, "light breeze"}, {5.5f, "gentle breeze"}, {8, "moderate breeze"}, {10.8f, "fresh breeze"}, {13.9f, "strong breeze"}, {99, "near gale"}}; int k = 0; while (v > W[k].to) k++; char b[48]; snprintf(b, sizeof b, "%.0f mph, %s", v * 2.237f, W[k].n); return b; }
 static float coverOf(float depth) { return smoothstep(.002f, .035f, depth); }
 static float turn(float a, float b, float k) { float d = b - a; d -= 2 * PI * std::round(d / (2 * PI)); return a + d * k; }
 void fallChoose(const Moment& to, bool snap) {

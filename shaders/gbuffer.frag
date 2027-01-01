@@ -590,7 +590,11 @@ void main() {
 #ifdef INST
         else if (IS(LEAFM) && vUV.x > 6.) { cls = 0.; fallenSheet(vUV, fract(vI.z * 7.31), tint, dist, alb, N, rough); }
 #endif
-        else if (IS(LEAFM) && vE.x > .504) cls = 0.; else if (IS(LEAFM)) { cls = 2. / 3.; if (abs(vE.x * 255. - 127.) > .5 /* ivy stays green all winter (b_planting.cpp): its olive leaves passed for summer green and five of six turned to straw */ && tint.g > tint.r * .6 && tint.b < tint.r * 1.05) { float h = dot(tint, vec3(4.)); alb = mix(alb, vec3(.150, .124, .046) * clamp(h, .5, 1.5), .86 * (1. - SEASON)); } }
+        else if (IS(LEAFM) && vE.x > .504) cls = 0.; else if (IS(LEAFM)) { cls = 2. / 3.; if (abs(vE.x * 255. - 127.) > .5 /* ivy stays green all winter (b_planting.cpp): its olive leaves passed for summer green and five of six turned to straw */ && tint.g > tint.r * .6 && tint.b < tint.r * 1.05) { float h = dot(tint, vec3(4.)); alb = mix(alb, vec3(.150, .124, .046) * clamp(h, .5, 1.5), .86 * (1. - SEASON)); }
+#ifndef OLDIVY
+            if (abs(vE.x * 255. - 127.) < .5) alb *= vec3(1.9, 1.7, 1.);      // leaves of ivy give back 5, 7 and 3 per cent; with half of that only the sky's grey sheen was left on them under clouds
+#endif
+        }
         else if (IS(FWATER)) { fountainWater(vL, int(vE.x * 255. + .5) / 16, uv, dist / (min(uProj[1][1], 1.664) * PIXH * .5), alb, N, rough); }
         else if (IS(WATERM)) { cls = 1.; vec2 q = vP.xy * .35 + TIME * .05, q2 = vP.xy * .061 - TIME * .02; float fd = 1. / (1. + dist * .004); vec2 g = vec2(vnoise(q) - vnoise(q + vec2(.1, 0)), vnoise(q) - vnoise(q + vec2(0, .1))) * fd + .6 * vec2(vnoise(q2) - vnoise(q2 + vec2(.1, 0)), vnoise(q2) - vnoise(q2 + vec2(0, .1))); N = normalize(vec3(g, .9)); rough = mix(.10, .34, 1. - fd);
             if (vE.y < .5) hudson(vP.xy, V, dist, dist / (min(uProj[1][1], 1.664) * PIXH * .5) / sqrt(max(sat(V.z), .004)), alb, N, rough);

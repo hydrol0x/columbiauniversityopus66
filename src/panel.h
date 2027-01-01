@@ -29,6 +29,7 @@ enum Look { PLAIN, HOURS, MONTHS, SKIES }; void style(const char* name, Look loo
 void title(std::function<std::string()> big, std::function<std::string()> small);        // what stands over the page of the weather
 void dontKeep(const char* name); void load(); void save();                               // load: from now on settings are kept; call it when the window is there
 float recall(const char* what); void remember(const char* what, float v);      // a number that is kept with the settings and is no row of the menu; 0: never kept
+bool& dev();      // --dev, or ?dev=1 on the page: the page "Developer" and its keys are there; the players do not see them, and nothing of it is kept
 void onQuit(std::function<void()> f);                                                    // without it there is no "Quit"
 bool open(); void show(bool on); void pause(bool on, const char* page = nullptr); void settle();      // the sheet or the menu is there; settle: for stills, no fading in
 void poll(GLFWwindow* w, float dt, int fbw, int fbh, bool free);      // reads mouse, keys and gamepad; free: the mouse is not looking round

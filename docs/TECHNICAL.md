@@ -123,7 +123,7 @@ Of the 3.8 ms for the still world on Low Plaza 3.2 are the surface shader, and o
 | M | Map of the campus and the streets round it; a click on a place goes there (not in the browser) |
 | Q, held | The wheel of things: drone, skateboard, pogo stick, pressure washer, sled, snowball, chalk (not in the browser); a short tap puts the thing away or takes the last one again |
 | U or the right mouse button, held | Zoom; the wheel goes closer or back |
-| P | Flag a fault: picture and place into a zip in `flags/`; Shift P shows it |
+| P (with `--dev`) | Flag a fault: picture and place into a zip in `flags/`; Shift P shows it |
 | Shift | Jog (3 m/s; plain walking is 1.4 m/s, 1.7 after some seconds); press it twice and hold to sprint (5.8 m/s) |
 | Left Alt | Stroll |
 | Space | Jump; with W before an edge of up to 1.3 m, climb onto it, or over a fence or a wall of that height |
@@ -133,21 +133,23 @@ Of the 3.8 ms for the still world on Low Plaza 3.2 are the surface shader, and o
 | Z | A gear faster, to cross the map: W jogs, Shift sprints, Shift twice does 12 m/s |
 | C, mouse wheel | The wheel moves the camera from behind the shoulder nearer, through to the walker's eyes, and away again; C does the same in steps: far, near, first person. Who stands stays as they are while the camera goes round them |
 | O | Clothes of the walker: by season, summer, autumn, winter |
-| B, K | The walker's body on and off, their backpack on and off |
+| B (with `--dev`), K | The walker's body on and off, their backpack on and off |
 | Gamepad | Every button: README.md, "Gamepad"; the menu shows them too |
 | Tab (in the browser Y) | Jump between places: College Walk, Low steps, Alma Mater, Butler, the chapel, Broadway and so on |
 | 1 to 6 | Overcast December, golden hour in November, clear midday in September, dusk with lamps lit, June afternoon, blue hour after the overcast |
 | F, then E and Q | Fly, up and down |
-| + and - | Render scale: how many of the pixels are drawn in each frame |
-| L | Holds 30, 40 or 60 frames a second by drawing fewer pixels, or lets the rate run |
+| + and - (with `--dev`) | Render scale: how many of the pixels are drawn in each frame |
+| L (with `--dev`) | Holds 30, 40 or 60 frames a second by drawing fewer pixels, or lets the rate run |
 | [ and ], hold | Move the clock back and forward, about an hour a second; with Shift the date. A bar at the foot of the picture shows the hour, the sun's day and the place in the year |
-| V | Next weather: clear, high veils, fair clouds, broken clouds, overcast, after rain, mist, fog, light rain, heavy rain, thunderstorm, light snow, heavy snow, sunshine on lying snow |
+| V | Next weather: clear, thin high clouds, partly cloudy, mostly cloudy, overcast, after rain, mist, fog, light rain, heavy rain, thunderstorm, light snow, heavy snow, sunshine on lying snow |
 | N | Sound off and on |
-| , and . | Exposure |
-| J | HDR: highlights brighter than white, on Macs whose screen can show them ([docs/HDR.md](HDR.md)); off at the start. `--hdr-info` prints what the screen offers |
-| R, H | Toggle screen-space reflections, toggle help |
+| , and . (with `--dev`) | Exposure |
+| J (with `--dev`; the menu has a switch too) | HDR: highlights brighter than white, on Macs whose screen can show them ([docs/HDR.md](HDR.md)); off at the start. `--hdr-info` prints what the screen offers |
+| R (with `--dev`), H | Toggle screen-space reflections; show or hide the controls on the screen |
 
-The winter covers (film and burlap round hedges and shrubs, off at the start) have no key: menu, Graphics.
+**What the players see and what is for us.** The menu holds only what a player needs. Everything for testing (render scale, detail distance, reflections, frame limit, the file of flags and so on) is on the page "Developer", and it and its keys are there only after `--dev`, in a browser `?dev=1` (`panel::dev()`). A row goes there by being registered on the page "Developer". Rows that were renamed or moved stand in `WAS` in `src/panel.cpp`: what was kept under the old name still counts, and `web_panel_set` still takes it.
+
+The winter covers (film and burlap round hedges and shrubs, off at the start) have no key: menu, Developer.
 
 ## Sound
 

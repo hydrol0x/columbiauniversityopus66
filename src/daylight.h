@@ -5,7 +5,7 @@
 #include <vector>
 struct Renderer; struct SkyMap;
 const char* weatherName(int w); int weatherId(const char* s);      // "clear", "veil", "fair", "broken", "overcast", "wet", "mist", "fog", "rain", "pour", "storm", "flurry", "snow", "white"
-std::string momentName(const Moment& m);                              // "25 September, 6:56 pm, high veils"
+std::string momentName(const Moment& m);                              // "September 25, 6:56 pm, thin high clouds"
 bool parseMoment(const char* s, Moment& m);                           // at:0925-1856:veil
 int starsAt(const Moment& m, vec4 out[48]); vec3 moonAt(const Moment& m, float& phase);                           // direction as sunAt; phase: 0 new, 1 full
 struct Daylight {

@@ -1,6 +1,6 @@
 // The button for voice, what it explains, and the key: all of voice that a page has before somebody turns it on. The rest (voice.js) is fetched only then.
 const $ = i => document.getElementById(i), COARSE = matchMedia('(pointer:coarse)').matches;
-const HOW = { hold: COARSE ? 'Listen, and speak while I hold a button' : 'Listen, and speak while I hold V', open: 'Listen, and leave my microphone open', listen: 'Only listen' };
+const HOW = { hold: COARSE ? 'Push to talk: hold the button' : 'Push to talk: hold V', open: 'Open microphone', listen: 'Listen only' };
 
 export function createMic(net, hud, { ask, say, store, muted, here }) {      // say: a line in the chat; here: may I be heard at this moment? Only on the campus; with a held key only while nothing is open that has the keys
   const button = $('voiceopen'), words = $('voicesay'), pad = $('talkpad'); let engine = null, voice = null, how = '', held = false, tapped = false, shut = false, rests = false, sent = '', off = 0, opening = false, all = false, waits = 0;
@@ -9,7 +9,7 @@ export function createMic(net, hud, { ask, say, store, muted, here }) {      // 
   // My microphone is open exactly while this sign says so: both follow from open(), and nothing else opens it
   function show(loud = 0) {
     const on = open(); if (voice?.mouth) voice.speak(on); const is = !voice ? '' : on ? 'live' : voice.mouth ? 'ready' : 'hears'; button.hidden = !engine || !net.hears; if (button.dataset.is !== is) { button.dataset.is = is; button.classList.toggle('live', on); }
-    const text = !voice ? '' : on ? 'Microphone open' : Date.now() < off ? rests ? 'Voice is resting until tomorrow' : 'You cannot speak' : !voice.mouth ? 'Listening' : how === 'open' ? 'Microphone off' : COARSE ? 'Listening' : 'Hold V to speak'; if (words.textContent !== text) words.textContent = text; words.hidden = !text;
+    const text = !voice ? '' : on ? 'Microphone open' : Date.now() < off ? rests ? 'Voice is unavailable until tomorrow' : 'You cannot speak' : !voice.mouth ? 'Listening' : how === 'open' ? 'Microphone off' : COARSE ? 'Listening' : 'Hold V to talk'; if (words.textContent !== text) words.textContent = text; words.hidden = !text;
     button.setAttribute('aria-label', `Voice: ${text || 'off'}`); pad.hidden = !voice?.mouth || how === 'open'; pad.classList.toggle('held', on); button.style.setProperty('--loud', on ? loud.toFixed(2) : 0); $('hearnone').closest('label').hidden = !voice;
   }
   const mine = (is, loud) => { hud.speaks(0, is); show(loud); };
@@ -19,7 +19,7 @@ export function createMic(net, hud, { ask, say, store, muted, here }) {      // 
   function question() {
     if (!plays) return ask({ head: 'Voice', words: 'This browser cannot play the voices of others yet. Chrome, Edge, Firefox on a computer and Safari from version 26 on can.', yes: 'Close', only: true });
     const picks = Object.entries(HOW).filter(([k]) => sends || k === 'listen').map(([k, v]) => [k, v]), was = voice ? how : store.get('voice') || 'hold'; picks.sort((a, b) => (b[0] === was) - (a[0] === was)); if (voice) picks.push(['off', 'Turn voice off']);
-    ask({ head: 'Speak with people nearby', words: `Whoever stands near you hears you, and you hear them: clearly up to about 13 feet (4 meters), then less and less, and not at all beyond 80 feet (25 meters). Only those who have turned voice on hear anything.\n\nYour voice goes through our server, so nobody learns your internet address. Nothing is recorded or kept there. Others could still record what they hear.\n\nFor ages 13 and up. In the list of people you can mute and report anybody. ${sends ? 'The browser asks for the microphone when you choose to speak.' : 'This browser can only listen: it cannot send a voice yet.'}`, yes: voice ? 'Change' : 'Turn voice on', pick: picks, async run(what) { if (what === 'off') return stop(); await begin(what); } });
+    ask({ head: 'Talk with people nearby', words: `Whoever stands near you hears you, and you hear them: clearly up to about 13 feet (4 meters), then less and less, and not at all beyond 80 feet (25 meters). Only those who have turned voice on hear anything.\n\nYour voice goes through our server, so nobody learns your internet address. Nothing is recorded or kept there. Others could still record what they hear.\n\nFor ages 13 and up. In the list of people you can mute and report anybody. ${sends ? 'The browser asks for the microphone when you choose to speak.' : 'This browser can only listen: it cannot send a voice yet.'}`, yes: voice ? 'Change' : 'Turn voice on', pick: picks, async run(what) { if (what === 'off') return stop(); await begin(what); } });
   }
   async function begin(what) {
     if (opening) return; opening = true; const fresh = !voice; try {

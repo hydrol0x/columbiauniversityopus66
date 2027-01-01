@@ -5,7 +5,7 @@ import { begins, fold, understand } from './say.js';
 
 const $ = i => document.getElementById(i), el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };      // everything here comes from strangers: it only ever becomes text
 const MOST = 200, FADES = 10000, KEEPS = 300;      // letters of a line, as the server has it; ms; lines that this page remembers
-const HELP = ['/dm name message: only this person reads it', '/r message: answers whoever wrote to you last', '/mute name, /unmute name: you no longer see what they write', '/report name: tells the owner of this page', 'Tab completes a name, the up arrow brings back what you wrote'];
+const HELP = ['/dm name message: send a private message', '/r message: reply to the last person who messaged you', '/mute name, /unmute name: hide or show their messages', '/report name: report someone', 'Tab completes a name, Up arrow recalls your last message'];
 
 export function createChat(net, hud, { ask, turned, muting = () => {} }) {
   const box = $('chat'), log = $('chatlog'), bar = $('chatbar'), input = $('chatinput'), pick = $('chatpick'), hint = $('chatsay'), who = $('chatwho'), to = $('chatto');
@@ -36,7 +36,7 @@ export function createChat(net, hud, { ask, turned, muting = () => {} }) {
     if (!net.say(q.text, q.to, q.n, q.tries > 0)) { q.late = true; return; } q.tries++; q.sent = t; q.poked = false; times.push(t);
   }
   const gone = l => { lines = lines.filter(k => k !== l); l.e.remove(); };
-  function fail(q) { out = out.filter(k => k !== q); gone(q.l); q.note = note(`Not sent: the others cannot be reached. \u201c${[...q.text].length > 60 ? [...q.text].slice(0, 60).join('') + '\u2026' : q.text}\u201d`); failed.push(q); if (failed.length > 10) failed.shift(); }
+  function fail(q) { out = out.filter(k => k !== q); gone(q.l); q.note = note(`Not sent, no connection: \u201c${[...q.text].length > 60 ? [...q.text].slice(0, 60).join('') + '\u2026' : q.text}\u201d`); failed.push(q); if (failed.length > 10) failed.shift(); }
   function answered(m) {      // -> is this about a line of mine that was on its way?
     if (closed.has(m.n)) return true; let q = out.find(k => k.n === m.n); if (q) out = out.filter(k => k !== q); else { q = failed.find(k => k.n === m.n); if (!q) return false; failed = failed.filter(k => k !== q); if (q.note) gone(q.note); if (m.t !== 'told') { q.l.e = null; lines.push(q.l); log.append(draw(q.l)); } }      // it had arrived after all
     closed.add(m.n); if (closed.size > 50) closed.delete(closed.values().next().value); const l = q.l; if (m.t === 'told' || m.id && lines.some(k => k !== l && k.id === m.id)) gone(l); else { l.id = m.id; l.waits = false; l.at = performance.now(); if (m.text) l.text = m.text; l.e.classList.remove('waits'); l.e.querySelector('.words').textContent = l.text; } pump(); return true;
@@ -69,7 +69,7 @@ export function createChat(net, hud, { ask, turned, muting = () => {} }) {
   const say = words => { hint.hidden = !words; hint.replaceChildren(words || ''); };
   function chosen(id, line) { const p = person(id); bound = { prefix: line, id }; input.value = line; at = -1; look(); input.focus(); input.setSelectionRange(line.length, line.length); return p; }
   function address(id, line) {      // a name was clicked, in the chat (then with the line) or in the list
-    const p = net.people.get(id); if (!open) show(true); about = { id, line, name: p?.name || line?.name }; if (!p) say('This person is no longer there.'); else if (!p.online) say(`${p.name} has left the campus. The character walks on by itself and cannot read messages.`); else { const rest = understood(); chosen(id, `/dm ${p.name} `); if (['all', 'dm'].includes(rest.do) && rest.text) { input.value += rest.text; look(); } }
+    const p = net.people.get(id); if (!open) show(true); about = { id, line, name: p?.name || line?.name }; if (!p) say('This person is no longer on campus.'); else if (!p.online) say(`${p.name} is offline and cannot read messages.`); else { const rest = understood(); chosen(id, `/dm ${p.name} `); if (['all', 'dm'].includes(rest.do) && rest.text) { input.value += rest.text; look(); } }
     who.hidden = false; who.querySelector('b').textContent = about.name; who.querySelector('[data-act=mute]').textContent = muted.has(id) ? 'Unmute' : 'Mute';
   }
   who.onclick = e => { const act = e.target.dataset?.act; if (!about || !act) return; if (act === 'mute') { mute(about.id, !muted.has(about.id)); who.hidden = true; input.focus(); } else report(about.id, about.line); };
@@ -85,18 +85,18 @@ export function createChat(net, hud, { ask, turned, muting = () => {} }) {
   function point(k) { if (!options) { input.removeAttribute('aria-activedescendant'); return; } mark = (k + options.length) % options.length; [...pick.children].forEach((li, i) => li.setAttribute('aria-selected', i === mark)); pick.children[mark].scrollIntoView({ block: 'nearest' }); input.setAttribute('aria-activedescendant', 'chatpick' + mark); }
   const remember = () => { const text = input.value.trim(); if (!text) return; said = said.filter(s => s.text !== input.value); said.push({ text: input.value, bound }); if (said.length > 30) said.shift(); };
   function deliver(text, id) {
-    if ([...text].length > MOST) return say(`At most ${MOST} characters; these are ${[...text].length}.`); if (net.state !== 'on') return say('The others cannot be reached at the moment. Nothing was sent.'); remember(); show(false); queue(text, id);
+    if ([...text].length > MOST) return say(`At most ${MOST} characters; these are ${[...text].length}.`); if (net.state !== 'on') return say('No connection. Your message was not sent.'); remember(); show(false); queue(text, id);
   }
   function send() {
     if (!net.chat) return say(switchOn()); const u = understood();
     if (u.do === 'nothing') return show(false); if (u.do === 'stay') return say(u.words); if (u.do === 'help') { remember(); input.value = ''; look(); for (const h of HELP) note(h); return; }
     if (u.do === 'all') return deliver(u.text); if (u.do === 'dm') return deliver(u.text, u.to); if (u.do !== 'choose') { remember(); return done(u.do, u.to); }
-    const one = p => ({ label: u.act ? p.name : `To ${p.name}`, small: `${schools.short(p.school)}${p.online ? `, here since ${since(p)}` : ', walks as an NPC'}`, take() { choose(null); if (u.act) { remember(); return done(u.act, p.id); } const text = u.text; chosen(p.id, `/dm ${p.name} `); input.value += text; look(); if (text && !u.guess) deliver(text, p.id); else say(''); } });
-    choose([...u.who.slice(0, 30).map(one), ...u.all ? [{ label: 'To everyone', small: '', take() { choose(null); deliver(u.all); } }] : []]); say(u.all ? 'Who is to read this?' : 'Who is meant?');
+    const one = p => ({ label: u.act ? p.name : `To ${p.name}`, small: `${schools.short(p.school)}${p.online ? `, here since ${since(p)}` : ', offline'}`, take() { choose(null); if (u.act) { remember(); return done(u.act, p.id); } const text = u.text; chosen(p.id, `/dm ${p.name} `); input.value += text; look(); if (text && !u.guess) deliver(text, p.id); else say(''); } });
+    choose([...u.who.slice(0, 30).map(one), ...u.all ? [{ label: 'To everyone', small: '', take() { choose(null); deliver(u.all); } }] : []]); say(u.all ? 'Send to whom?' : 'Which person?');
   }
   const done = (act, id) => { if (act === 'report') return report(id); mute(id, act === 'mute'); show(false); };
   function complete(back) {      // Tab: the name after the command, from what is there of it; again for the next one
-    if (!tab) { const m = /^(\s*[/\\]?\s*(?:dm|pm|msg|w|whisper|tell|mute|unmute|report)[\s:,]+)["\u201c]?(.*)$/iu.exec(input.value); if (!m) return; const act = /mute|report/i.test(m[1]), all = begins(m[2], everybody().filter(p => p.id !== net.me?.id && (p.online || act))).sort((a, b) => b.online - a.online || a.name.localeCompare(b.name)); if (!all.length) return say(m[2] ? 'Nobody here has a name that begins like that.' : 'Nobody else is here.'); tab = { head: m[1], all, k: back ? 0 : -1 }; }
+    if (!tab) { const m = /^(\s*[/\\]?\s*(?:dm|pm|msg|w|whisper|tell|mute|unmute|report)[\s:,]+)["\u201c]?(.*)$/iu.exec(input.value); if (!m) return; const act = /mute|report/i.test(m[1]), all = begins(m[2], everybody().filter(p => p.id !== net.me?.id && (p.online || act))).sort((a, b) => b.online - a.online || a.name.localeCompare(b.name)); if (!all.length) return say(m[2] ? 'No one here has a name starting with that.' : 'No one else is here.'); tab = { head: m[1], all, k: back ? 0 : -1 }; }
     tab.k = (tab.k + (back ? -1 : 1) + tab.all.length) % tab.all.length; const p = tab.all[tab.k], keep = tab; chosen(p.id, `${tab.head}${p.name} `); if (/mute|report/i.test(tab.head)) bound = null; tab = keep; const twins = tab.all.filter(q => fold(q.name) === fold(p.name)).length > 1; say(tab.all.length > 1 ? `${p.name}, ${schools.short(p.school)}${twins ? `, here since ${since(p)}` : ''}. Tab for the next (${tab.k + 1} of ${tab.all.length})` : '');
   }
   function recall(step) { if (!said.length) return; const k = at < 0 ? step < 0 ? said.length - 1 : -1 : at + step; if (at < 0 && step > 0) return; if (k >= said.length) { at = -1; input.value = ''; bound = null; look(); return; } at = Math.max(0, k); input.value = said[at].text; bound = said[at].bound; const keep = at; look(); at = keep; input.setSelectionRange(input.value.length, input.value.length); say(''); choose(null); }
@@ -108,7 +108,7 @@ export function createChat(net, hud, { ask, turned, muting = () => {} }) {
     if (!typing) { if (e.key.length === 1 && e.key !== ' ' && !e.ctrlKey && !e.metaKey && !e.altKey) input.focus(); return; }
     if (e.key === 'Enter') { e.preventDefault(); if (!e.repeat) options ? options[mark].take() : send(); } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); const step = e.key === 'ArrowUp' ? -1 : 1; options ? point(mark + step) : recall(step); } else if (e.key === 'PageUp' || e.key === 'PageDown') { e.preventDefault(); log.scrollBy(0, (e.key === 'PageUp' ? -.8 : .8) * log.clientHeight); }
   }
-  const switchOn = () => { const p = el('span', '', 'The chat is switched off. '), b = el('button', '', 'Switch it on'); b.type = 'button'; b.onclick = () => { turnOn(true); say(''); input.focus(); }; p.append(b); return p; };
+  const switchOn = () => { const p = el('span', '', 'Chat is off. '), b = el('button', '', 'Turn on'); b.type = 'button'; b.onclick = () => { turnOn(true); say(''); input.focus(); }; p.append(b); return p; };
   function show(on, bySlash = false) {
     if (on && (!begun || !net.talks)) return; if (on === open) return; open = on; box.classList.toggle('open', on); bar.hidden = !on; slash = bySlash; bound = null; tab = null; at = -1; about = null; who.hidden = true; choose(null); say(''); input.value = ''; for (const b of log.querySelectorAll('.who')) b.tabIndex = on ? 0 : -1;
     if (!on) input.blur(); turned(on); if (on) { look(); if (!net.chat) say(switchOn()); input.focus({ preventScroll: true }); fit(); } down();
@@ -118,7 +118,7 @@ export function createChat(net, hud, { ask, turned, muting = () => {} }) {
 
   // ---- not to see somebody, and to tell the owner of them
   function mute(id, on) {
-    const name = net.people.get(id)?.name || muted.get(id) || about?.name || ''; if (on) { muted.set(id, name); drop(l => l.who === id && l.kind !== 'to'); if (from === id) from = 0; } else muted.delete(id); store.set('muted', muted.size ? JSON.stringify(Object.fromEntries(muted)) : null); note(on ? `You no longer see what ${name} writes${net.hears ? ', and no longer hear them' : ''}. /unmute ${name} takes that back.` : `You see again what ${name} writes${net.hears ? ', and hear them' : ''}.`); hud.redraw(); muting();
+    const name = net.people.get(id)?.name || muted.get(id) || about?.name || ''; if (on) { muted.set(id, name); drop(l => l.who === id && l.kind !== 'to'); if (from === id) from = 0; } else muted.delete(id); store.set('muted', muted.size ? JSON.stringify(Object.fromEntries(muted)) : null); note(on ? `${name} is muted. /unmute ${name} to undo.` : `${name} is no longer muted.`); hud.redraw(); muting();
   }
   function report(id, line) {
     const p = net.people.get(id) || { name: line?.name }, talk = lines.filter(l => l.who === id && (l.kind === 'from' || l.kind === 'to')).slice(-20), secret = line && line.kind !== 'all', PUBLIC = 'your name, theirs, their school and face, and the last 20 public lines of the campus', TALK = 'your name, theirs, their school and face, and your private conversation with them as it stands here, the last 20 lines at most, from both sides';
