@@ -84,7 +84,7 @@ float servesBy(bool shadow) { static const char* const asked = getenv("VREARLY")
 // Trees far off have two versions: one with all limbs, and for 170 m and more one with the trunk and the main limbs alone, whose clouds of twigs stand for the rest. Changed as early as everything else in a headset (from 45 m to the crown) the second left the
 // twigs at the top floating in the sky, for a limb is seen there farther than the edge of a stone. So that change, and only that, comes twice as far off (about 90 m); wood and twigs go together. l: the version that gives way
 void Renderer::knowLimbs() { if (limbs.size() == pg.size()) return; limbs.assign(pg.size(), 0); for (size_t k = 0; k < pg.size(); k++) limbs[k] = world->protos[k].name.rfind("trefar_", 0) == 0 || world->protos[k].name.rfind("twigfar_", 0) == 0; }
-float Renderer::holds(size_t k, int l) const { return gDirect && l == 1 && k < limbs.size() && limbs[k] ? 2.f : 1.f; }
+float Renderer::holds(size_t k, int l) const { return gDirect && l == 1 && k < limbs.size() && limbs[k] ? 2.f / std::min(1.f, gQ.detail) /* at Low as well: there everything else changes sooner still */ : 1.f; }
 void Renderer::choose(std::vector<Pick>& out, const vec4 pl[6], vec3 eye, float bias, bool sh, float until, float near, const std::vector<vec4>& more, int map, int part, int parts, bool lamp) const {
     if (!sh && parts < 2 && told.size() != pg.size()) told.resize(pg.size());
     static const bool noTrees = getenv("NOTREES") != nullptr;      // for measuring what stands behind the crowns
