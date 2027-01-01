@@ -35,8 +35,9 @@ bool asking(vec3 feet, vec3& way, float& step);           // he has just done so
 int opens();                                               // the player has just set a door going: the others are told (interact.cpp)
 bool aside(vec3 feet, vec3& way);                          // a leaf that somebody opens waits for him who stands there: way is where he makes room
 float yields(vec3 feet, vec3 way);                         // how fast he may go on (way: where to, of length 1) while the leaf he has pulled swings towards him: 1 as he likes, below 0 a step back
+vec3 led(vec3 p, vec3 d);                                // so much sideways, for who walks at the door he has opened and would catch on its jamb
 vec3 barred(vec3 from, vec3 to);                          // a shut leaf is as good as a wall
-struct Shut { vec3 at; float wide; }; std::vector<Shut> shuts();      // doors that have fallen shut since this was last asked for: sound_world.cpp
+struct Shut { vec3 at; float wide; bool opens = false; /* no: it has just been set going */ }; std::vector<Shut> shuts();      // doors that have fallen shut, or begun to open, since this was last asked for: sound_world.cpp
 const Bvh* solid();                        // walls and furniture of the building one is near, or none: Bvh::also of the walker's mesh
 void settle(vec3 eye);                     // waits until everything near is there (stills and tests)
 bool heard(vec3 ear, vec3& door, float& open, float* deep = nullptr /* metres from the outer side of that door's opening */);      // is the ear inside, and where and how far open is the door by which sound comes in
@@ -86,7 +87,10 @@ enum Lies : uint8_t { NOTHING, LAPTOP, BOOK, NOTES }; struct Place { Chair chair
 const Bvh* wallsOf(int site); int laid(int site); /* how many things stand in that house; 0: it is not here */ bool placeAt(const Bvh& col, int site, int n, Place& p);      // is thing n a chair at a table where somebody could sit, whatever lies there? For sitters.cpp, which asks for some in every picture
 int siteAt(vec3 p, int& room);      // the house whose room p lies in, -1: none
 std::vector<Chair> chairsFree(const Bvh& col, bool others = false /* those that are not */);      // all that can be had in the houses that are here (tests)
-bool chairHere(const Bvh& col, vec3 p, float floor);      // in a house: one of those at a table stands at this place, or it is higher over the floor one stands on than any seat. On neither does one sit as on a wall
+struct Laid { std::string name; vec3 at /* on the floor */; float yaw = 0; vec3 lo, hi /* its box, as it is turned */, fwd{0, 0, 0} /* where one looks who sits on it, by the back that is drawn; none: it has none */; bool seat = false /* by its name */, taken = false /* a coat hangs on it, or its place at the table is taken */; }; std::vector<Laid> laidAll(int site);      // all that stands in a house, for the test of its seats
+struct Seat { vec3 p /* under the hips */, front /* the ground before it */; float yaw = 0; bool tight = false /* no room to stand there */; }; bool seatBefore(const Bvh& col, vec3 feet, float yaw, const std::function<bool(vec3)>& taken, Seat& s);      // the seat of a house, with a back and not at a table (Chair), that a walker who looks that way would take
+bool seatNot(vec3 p, float yaw);      // in a house: this is a table, or the back of this seat is not at his back, or a wall is before his face
+bool chairHere(const Bvh& col, vec3 p, float floor, const vec3* feet = nullptr /* where they would rest: not on a chair or a table, or whoever stands on one sits down on the next */);      // in a house: one of those at a table stands at this place, or it is higher over the floor one stands on than any seat. On neither does one sit as on a wall
 bool books(const Chair& c);      // is there a book to be had in that house: one of those that lie open on its tables
 void bookTo(const Chair& c, uint32_t who);      // it lies open before whoever sits there, for this picture and some more
 void chairs(vec3 eye, vec3 looks, float dt);      // they move; and those nobody sits on stand as they were laid when nobody looks

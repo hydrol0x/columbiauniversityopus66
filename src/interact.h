@@ -28,6 +28,7 @@ void server(bool knows, int me);                                                
 void heard(const uint8_t* d, int n);                                                  // a message of it, type 3 or 4, as it came
 extern std::function<void(const uint8_t*, int)> say;                                  // tests hear here what would be sent; in the browser it goes to the page (Module.say)
 void take(uint8_t what); int inHand(int id);                                          // what is held (docs/ONLINE.md, the numbers), said to the others; what somebody else holds, 0: nothing. Drawing it is the thing's own affair
+bool goesTo();      // he has taken a chair and is on his way to its back
 bool keeps(vec3 seat);                                                                // has the server given that seat to a player, me included? (passers-by ask)
 bool opens(int id);                                                                    // has somebody else just set a door going
 bool onStep(int id) /* they sit on one, not on a bench */; bool leans(int id) /* and back on the elbows */; bool atTable(int id) /* on a chair there, with the knees under it */; bool waves(int id);                                                                    // is greeting with a raised arm at the moment; 0: I am

@@ -24,7 +24,7 @@ export function createTouch(net) {
     const k = 2.1 / Math.min(560, Math.max(360, Math.min(innerWidth, innerHeight * 1.3))); turn -= dx * k; tilt -= dy * k * .8;
   });
   const up = e => { if (walk?.id === e.pointerId) rest(); look.delete(e.pointerId); spread = 0; }; layer.addEventListener('pointerup', up); layer.addEventListener('pointercancel', up);
-  for (const t of ['touchstart', 'touchmove', 'gesturestart', 'dblclick', 'contextmenu']) layer.addEventListener(t, e => e.preventDefault(), { passive: false });
+  for (const t of ['touchstart', 'touchmove', 'gesturestart', 'dblclick', 'contextmenu']) layer.addEventListener(t, e => { if (e.cancelable) e.preventDefault(); }, { passive: false });      // not while the screen turns under a finger
 
   for (const b of document.querySelectorAll('[data-pad]')) {
     const what = b.dataset.pad, press = e => { e.preventDefault(); if (what === 'jump') { jump = leap = 4; b.classList.add('held'); try { b.setPointerCapture(e.pointerId); } catch { /* already lifted */ } } else if (what === 'run') { sprint = !sprint; run.setAttribute('aria-pressed', sprint); } else if (what === 'sit') down = 16; else engine?._on_camera(); };

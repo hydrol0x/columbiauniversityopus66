@@ -1,5 +1,6 @@
 #include "shut.h"
 #include "cook.h"
+#include "inside.h"
 #include <algorithm>
 #include <cmath>
 namespace {
@@ -7,11 +8,12 @@ namespace {
 struct Side { float o = 0, a = 0, c = 0; float at(const Inst& i, float h, float w) const { return o * i.scale + a * h + c * w; } };
 struct Shut { uint32_t k = 0; Side x0, x1, z0, z1; float y0 = 0, y1 = 0; uint32_t slim = 0; }; std::vector<Shut> gShut;
 struct Box { uint32_t s, j; vec3 p, lo, hi; float c, n; bool slim, off; }; std::vector<Box> gNear, gNext; vec3 gAt{1e9f, 0, 0}; size_t gS = 0, gJ = 0;      // gS, gJ: how far the search for the next ones has come
+constexpr uint32_t DOOR = ~0u;      // Box::s of a shut door of a house one can enter: its leaves hang in no model of gShut, and the walls have a hole there. They stand at the end of gNear
 const float REACH = 15;      // metres: farther than the camera ever is from the walker (Player::zoom), and what he goes until the next ones have been found
 bool put(const World& w, Box& b) {
     const Shut& q = gShut[b.s]; if (b.j >= w.inst[q.k].size()) return false; const Inst& i = w.inst[q.k][b.j]; if (i.hw > 50 || std::fabs(i.p.x - b.p.x) + std::fabs(i.p.y - b.p.y) > 3) return false; /* the copies have been sorted anew, another one stands here now */ b.p = i.p; b.c = std::cos(i.yaw); b.n = std::sin(i.yaw); b.slim = q.slim; b.lo = {q.x0.at(i, i.hw, 0), q.y0 * i.scale, q.z0.at(i, i.hh, i.hw)}; b.hi = {q.x1.at(i, i.hw, 0), q.y1 * i.scale, q.z1.at(i, i.hh, i.hw)}; return b.hi.x > b.lo.x && b.hi.z > b.lo.z; }
-vec3 inside(const Box& b, vec3 p) { const vec3 d = p - b.p; return {d.x * b.c + d.y * b.n, d.y * b.c - d.x * b.n, d.z}; }
-bool holds(const Box& b, vec3 p, float e) { const vec3 q = inside(b, p); return q.x > b.lo.x - e && q.x < b.hi.x + e && q.y > b.lo.y - e && q.y < b.hi.y + e && q.z > b.lo.z - e && q.z < b.hi.z + e; }
+vec3 own(const Box& b, vec3 p) { const vec3 d = p - b.p; return {d.x * b.c + d.y * b.n, d.y * b.c - d.x * b.n, d.z}; }
+bool holds(const Box& b, vec3 p, float e) { const vec3 q = own(b, p); return q.x > b.lo.x - e && q.x < b.hi.x + e && q.y > b.lo.y - e && q.y < b.hi.y + e && q.z > b.lo.z - e && q.z < b.hi.z + e; }
 }
 void shut::make(const World& w) {
     std::vector<Shut> all(w.protos.size()); std::vector<uint8_t> does(all.size(), 0);
@@ -33,12 +35,15 @@ void shut::make(const World& w) {
 }
 void shut::ark(Ark& a) { a(gShut); gAt = {1e9f, 0, 0}; }
 void shut::round(const World& w, vec3 feet, vec3 head) {
+    while (!gNear.empty() && gNear.back().s == DOOR) gNear.pop_back();
     const bool leap = length(feet - gAt) > 12; if (leap) gNext.clear(), gS = gJ = 0; size_t left = leap ? ~size_t(0) : 5000;      // a hundred and forty thousand copies are looked through, some in each picture, round and round; after a leap all at once
     while (left && gS < gShut.size()) { const uint32_t k = gShut[gS].k; if (k >= w.inst.size() || gJ >= w.inst[k].size()) { gS++; gJ = 0; continue; } const auto& I = w.inst[k]; const size_t to = std::min(I.size(), gJ + std::min(left, I.size())); left -= to - gJ; for (; gJ < to; gJ++) if (const vec3 p = I[gJ].p; std::fabs(p.x - feet.x) < REACH && std::fabs(p.y - feet.y) < REACH && std::fabs(p.z - feet.z) < REACH) { Box b{}; b.s = uint32_t(gS); b.j = uint32_t(gJ); b.p = p; gNext.push_back(b); } }
     if (gS >= gShut.size()) gNear.swap(gNext), gNext.clear(), gS = gJ = 0, gAt = feet;
     for (auto& b : gNear) b.off = !put(w, b) || holds(b, head, .02f);      // doors turn
+    for (auto& p : inside::plans()) if (p.all.has(feet, REACH)) for (auto& G : p.gate) if (G.kind != 'w' && G.leaves && std::hypot(G.at.x - feet.x, G.at.y - feet.y) < REACH && std::fabs(G.at.z - feet.z) < REACH && inside::shutBetween(G.to(0, G.in - .05f, 1), G.to(0, G.in + .05f, 1)) > .5f) {
+        Box b{}; b.s = DOOR; b.p = G.at; b.c = std::cos(G.yaw); b.n = std::sin(G.yaw); b.lo = {-G.w / 2, G.in - .03f, 0}; b.hi = {G.w / 2, G.in + .03f, G.h}; b.off = holds(b, head, .02f); gNear.push_back(b); }
 }
 float shut::before(vec3 a, vec3 e, float most, bool slim) {
-    for (auto& b : gNear) { if (b.off || (b.slim && !slim)) continue; const vec3 o = inside(b, a), d{e.x * b.c + e.y * b.n, e.y * b.c - e.x * b.n, e.z}; float t0 = 0, t1 = most; bool from = true; /* each in a row of its own: read past .x, the browser's compiler took y and z for something else */ const float O[3] = {o.x, o.y, o.z}, D[3] = {d.x, d.y, d.z}, L[3] = {b.lo.x, b.lo.y, b.lo.z}, H[3] = {b.hi.x, b.hi.y, b.hi.z}; for (int c = 0; c < 3 && t0 <= t1; c++) { const float q = O[c], v = D[c], lo = L[c], hi = H[c]; if (std::fabs(v) < 1e-7f) { if (q < lo || q > hi) t1 = -1; continue; } float u0 = (lo - q) / v, u1 = (hi - q) / v; if (u0 > u1) std::swap(u0, u1); if (u0 > t0) t0 = u0, from = false; t1 = std::min(t1, u1); } if (t0 <= t1 && !from) most = t0; }
+    for (auto& b : gNear) { if (b.off || (b.slim && !slim)) continue; const vec3 o = own(b, a), d{e.x * b.c + e.y * b.n, e.y * b.c - e.x * b.n, e.z}; float t0 = 0, t1 = most; bool from = true; /* each in a row of its own: read past .x, the browser's compiler took y and z for something else */ const float O[3] = {o.x, o.y, o.z}, D[3] = {d.x, d.y, d.z}, L[3] = {b.lo.x, b.lo.y, b.lo.z}, H[3] = {b.hi.x, b.hi.y, b.hi.z}; for (int c = 0; c < 3 && t0 <= t1; c++) { const float q = O[c], v = D[c], lo = L[c], hi = H[c]; if (std::fabs(v) < 1e-7f) { if (q < lo || q > hi) t1 = -1; continue; } float u0 = (lo - q) / v, u1 = (hi - q) / v; if (u0 > u1) std::swap(u0, u1); if (u0 > t0) t0 = u0, from = false; t1 = std::min(t1, u1); } if (t0 <= t1 && !from) most = t0; }
     return most; }
 bool shut::in(vec3 p) { for (auto& b : gNear) if (!b.off && holds(b, p, .03f)) return true; return false; }

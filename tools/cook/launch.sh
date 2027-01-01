@@ -36,6 +36,7 @@ if stage tiers 5000; then tiers; over; fi
 if stage second 5000; then n=0; for t in $TIERS; do cmp -s $B/cooked$t/gate.txt.things assets/world/gate$t.txt || { n=$((n + 1)); cp $B/cooked$t/gate.txt.things assets/world/gate$t.txt || die "assets/world cannot be written to"; }; done; if [ $n = 0 ]; then over "the lists of the first picture are as they were"; else tiers; over "$n lists were new: cooked again. COMMIT assets/world/gate*.txt"; fi; fi
 if stage bundle 2500; then [ -n "$KEEP3" ] || rm -rf $M; python3 tools/web_bundle.py > $B/bundle.txt 2>&1 || die "$(tail -1 $B/bundle.txt)"; grep '^tier' $B/bundle.txt | cut -c1-230 | while read l; do say "  $l"; done; over "$(du -sm $B/site | cut -f1) MB"; fi
 if stage page 1500; then
+  [ ! -s $B/engine.wasm ] || python3 tools/cook/engine_in.py $B || die "the new engine does not go into $B/site"      # built again after the bundle: the page would go on with the old one
   [ -f web/bodies/7.bin ] || python3 tools/person/web_bodies.py web/bodies > $B/bodies.txt 2>&1 || die bodies; tools/ownhead/build.sh page $B/ownhead > $B/own.txt 2>&1 || die "$(tail -1 $B/own.txt)"; cp $B/ownhead/own.js $B/ownhead/own.wasm web/ownhead/; tools/licences.sh > /dev/null || die licences; (cd web && tar cf - --exclude=./dev --exclude=./test .) | tar xf - -C $B/site
   F=assets/ownhead/shared; mkdir -p $B/site/ownhead; cp $F/face.bin $B/site/ownhead/; python3 -c "
 from PIL import Image

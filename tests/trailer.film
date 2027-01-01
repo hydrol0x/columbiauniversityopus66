@@ -1,4 +1,5 @@
-# The trailer: FILMDT=.0416667 ./build/morningside --film tests/trailer.film DIR --size 1920 1080 (tools/trailer.sh does it all). Every shot has a place of its own; cuts lie on half bars of the music (1.5 s)
+# The trailer: FILMDT=.0416667 ./build/morningside --film tests/trailer.film DIR --size 1920 1080 (tools/trailer.sh does it all). Every shot has a place of its own; cuts lie on half bars of the music (1.5 s).
+# Nobody hurries: on foot about a metre a second, in the air 11 to 14, rooms turn by 6 degrees a second at most
 people filmed
 crowd 1
 apart 2.5
@@ -7,79 +8,87 @@ afoot 0
 light at:1105-0815:clear
 expo .4
 name a_alma
-dolly 4.5 .3 7.5 -61 1.5 128 12 42 | 4 -61.5 1.5 114 15 42
-# up from the South Lawn, over Low's dome, past Uris and down onto the north plaza
-light at:1105-1500:clear
+dolly 6 .3 6.8 -61.1 1.5 125.5 12.6 42 | 4.2 -61.5 1.5 115 14.8 42
+# up from the South Lawn and over Low's dome, until the campus north of it lies there
+light at:1105-1200:clear
 expo 0
 name b_rise
-dolly 9 .6 0 -165 44 90 2 62 0 | 0 -108 52 90 -2 62 0 | 0 -50 92 90 -12 62 0 | -4 5 112 91 -20 64 0 | -22 62 104 97 -20 64 -7 | -42 108 74 100 -12 66 -5 | -46 132 50.2 92 0 66 0
-# on foot from there to Pupin and in by its door
-name c_plaza
-afoot 1
-dolly 12 .3 -46 128 1.66 96 1 60 | -47 140 1.66 84 4 60 | -52 150 1.66 108 2 60 | -62.6 160 1.66 94 2 60 | -63.1 168 1.66 90 0 62 | -63.1 176 1.66 90 2 64
-afoot 0
-# round Mudd, Pupin and the Northwest Corner, seen from 120th Street
-light at:1002-0900:fair
+dolly 12 .5 0 -142 47 90 1 62 0 | 0 -100 60 90 -3 62 0 | 0 -52 88 90 -11 62 0 | -3 -10 108 91 -18 62 0
+# the north of the campus from 120th Street on an evening in June, when the sun reaches it
+light at:0620-1830:fair
 name d_north
-dolly 7.5 .3 150 120 92 165 -20 60 6 | 110 235 105 215 -22 60 8 | 0 290 112 262 -22 60 8 | -130 265 105 312 -20 60 8 | -185 190 95 365 -16 60 5
+dolly 12 .5 50 272 116 232 -20 58 3 | -25 290 117 264 -20 58 4 | -105 272 115 300 -18 58 4
+# on foot up the ramp to the north plaza, people come along; then in by Pupin's door
+light at:1105-1200:clear
+name c1_ramp
+afoot .6
+dolly 6 0 -46 109.5 1.66 91 2 55 | -46.2 112.5 1.66 88 3 55 | -46 115.5 1.66 91 3 55
+afoot 0
+name c2_door
+people off
+at -63.88 171.3 90 1
+pace 1.05
+go 1.87 w 0 0
+go .1 we 0 0
+go 1.73 w 0 0
+go 1.33 w -8.3 0
+go 3.6 w 0 0
+go .4 w 8 0
+pace 0
+people filmed
+# three rooms
 light at:0925-1000:clear
 name e_chapel
-dolly 4.5 .5 79.6 -.3 48.2 0 8 70 | 82.5 -.2 48.4 0 30 74 | 85 -.1 48.6 0 54 78
+dolly 6 .5 80.4 -.3 48.2 0 10 72 | 82.4 -.2 48.4 0 24 74 | 84 -.1 48.5 0 42 76
 light at:1105-1300:clear
 name f_butler
-dolly 4.5 .3 -26.4 -218.9 49.5 0 12.5 54 | -17 -218.9 49.5 0 10 54
+dolly 6 .3 -26.4 -218.9 49.5 0 12 54 | -21 -218.9 49.5 0 10.6 54
 light at:1105-1700:clear
 name g_station
-dolly 4.5 .3 -133.3 -105.6 35.25 -90 0 50 | -133.3 -111.5 35.25 -90 0 50
+dolly 6 .3 -133.3 -106.2 35.25 -90 0 50 | -133.3 -109.8 35.25 -90 0 50
+# Broadway in the rain at dusk, then snow by Mathematics
 light at:1120-1700:rain
 expo .5
 name h_broadway
-dolly 4.5 .3 -124.6 -117 1.6 97 2 50 | -124.9 -110 1.6 97 2 50
+dolly 6 .3 -124.8 -112.2 1.6 97 2 50 | -125.1 -107.4 1.6 97 2 50
 light at:0120-1400:snow
 expo .5
 name i_snow
-dolly 4.5 .3 -98 28 1.5 70 2 50 | -96 34 1.5 74 3 50
-# one walk down College Walk through a whole year
+dolly 6 .3 -97.2 30.5 1.5 71.5 2 50 | -96 34.2 1.5 74 3 50
+# one walk down College Walk through the year: every picture goes on where the last one stopped
 apart 1.6
-afoot 1
+afoot .6
 name j_year
 light at:0416-0930:clear
 expo .1
-dolly 1.5 0 -99 -104.7 1.66 1 3 58 | -96.7 -104.7 1.66 1 3 58
-light at:0621-1215:fair
-expo 0
-dolly 1.5 0 -96.7 -104.7 1.66 1 3 58 | -94.4 -104.7 1.66 1 3 58
-light at:0712-1600:storm
-expo .8
-dolly 1.5 0 -94.4 -104.7 1.66 1 3 58 | -92.1 -104.7 1.66 1 3 58
-light at:0910-1815:clear
-expo .3
-dolly 1.5 0 -92.1 -104.7 1.66 1 3 58 | -89.8 -104.7 1.66 1 3 58
-light at:1028-1430:fair
-expo 0
-dolly 1.5 0 -89.8 -104.7 1.66 1 3 58 | -87.5 -104.7 1.66 1 3 58
-light at:1112-0800:fog
-expo .3
-dolly 1.5 0 -87.5 -104.7 1.66 1 3 58 | -85.2 -104.7 1.66 1 3 58
+dolly 3 0 -99 -104.7 1.66 1 3 52 | -95.9 -104.7 1.66 1 3 52
+light at:0712-2014:storm
+expo .2
+dolly 3 0 -95.9 -104.7 1.66 1 3 52 | -92.8 -104.7 1.66 1 3 52
+light at:1118-1230:fair
+expo .2
+dolly 3 0 -92.8 -104.7 1.66 1 3 52 | -89.7 -104.7 1.66 1 3 52
+light at:1120-0800:fog
+expo .1
+dolly 3 0 -89.7 -104.7 1.66 1 3 52 | -86.6 -104.7 1.66 1 3 52
 light at:0120-1400:snow
 expo .5
-dolly 1.5 0 -85.2 -104.7 1.66 1 3 58 | -82.9 -104.7 1.66 1 3 58
+dolly 3 0 -86.6 -104.7 1.66 1 3 52 | -83.5 -104.7 1.66 1 3 52
 light at:1212-1656:clear
 expo .3
-dolly 1.5 0 -82.9 -104.7 1.66 1 3 58 | -80.6 -104.7 1.66 1 3 58
+dolly 3 0 -83.5 -104.7 1.66 1 3 52 | -80.4 -104.7 1.66 1 3 52
 light at:0118-1930:snow
 expo .6
-dolly 3 0 -80.6 -104.7 1.66 1 3 58 | -76 -104.7 1.66 1 3 58
+dolly 3 0 -80.4 -104.7 1.66 1 3 52 | -77.3 -104.7 1.66 1 3 52
 afoot 0
 apart 2.5
-# the river, Riverside Church and the evening
+# the Hudson and Riverside Church in the last sun
 light at:1030-1745:clear
 expo .2
 name k_river
-dolly 6 .4 -560 330 130 10 -12 56 | -480 180 95 60 -6 56
-# the whole campus while the day goes out, with the title
-light at:1105-1600:clear
-pass at:1105-1735:clear
+dolly 9 .4 -540 290 120 24 -10 56 | -498 205 104 49 -7.5 56
+# and the campus at night from above, with the title
+light at:1105-1712:clear
 expo 0
-name l_campus
-dolly 7.5 .3 170 -200 150 135 -22 54 | 215 -250 195 135 -23 54
+name l_night
+dolly 9 .3 6 -365 128 91 -17 58 | 20 -415 168 93 -19 55 | 38 -465 204 95 -21 53

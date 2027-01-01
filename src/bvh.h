@@ -3,7 +3,7 @@
 #include "core.h"
 struct Bvh {
     struct Node { vec3 lo; uint32_t first; vec3 hi; uint32_t count; };       // count == 0: inner node, children at first, first + 1
-    struct Tri { vec3 a, e1, e2; uint32_t id; };
+    struct Tri { vec3 a, e1, e2; uint32_t id; vec3 nearest(vec3 c) const /* its place nearest to c */; };
     struct Hit { float t = 1e30f; uint32_t id = 0; vec3 n; bool back = false; float top = 0 /* how high the triangle reaches */; };
     std::vector<Node> nodes; std::vector<Tri> tris;
     // The same triangles in a third of the room, to the last bit: every BLOCK of them has its corners once each. For the walker's tree, which is made once and has millions (player.cpp); ids go up to 255 there
@@ -39,3 +39,11 @@ private:
         while (s) { const Node& n = node(st[--s]); if (n.lo.x > hi.x || n.hi.x < lo.x || n.lo.y > hi.y || n.hi.y < lo.y || n.lo.z > hi.z || n.hi.z < lo.z) continue; if (n.count) { for (uint32_t i = n.first; i < n.first + n.count; i++) fn(tri(i)); } else { st[s++] = n.first; st[s++] = n.first + 1; } }
     }
 };
+inline vec3 Bvh::Tri::nearest(vec3 c) const {
+    const vec3 ab = e1, ac = e2, n = cross(ab, ac), b = a + ab, e = a + ac; const float l1 = dot(ab, ab), l2 = dot(ac, ac);
+    // The light walls (cook.cpp) have some forty thousand triangles with two equal corners: below they end in 0 / 0, and with -ffast-math the browser's walker took the NaN for his place. They count as the line they are
+    if (dot(n, n) <= 1e-10f * l1 * l2) { const bool amid = dot(ab, ac) < 0; const vec3 o = amid ? b : a, l = amid ? ac - ab : l1 > l2 ? ab : ac; return o + l * clampf(dot(c - o, l) / std::max(dot(l, l), 1e-12f), 0, 1); }
+    const vec3 ap = c - a, bp = c - b, ep = c - e; const float d1 = dot(ab, ap), d2 = dot(ac, ap), d3 = dot(ab, bp), d4 = dot(ac, bp), d5 = dot(ab, ep), d6 = dot(ac, ep), vc = d1 * d4 - d3 * d2, vb = d5 * d2 - d1 * d6, va = d3 * d6 - d5 * d4;
+    if (d1 <= 0 && d2 <= 0) return a; if (d3 >= 0 && d4 <= d3) return b; if (vc <= 0 && d1 >= 0 && d3 <= 0) return a + ab * (d1 / (d1 - d3)); if (d6 >= 0 && d5 <= d6) return e; if (vb <= 0 && d2 >= 0 && d6 <= 0) return a + ac * (d2 / (d2 - d6));
+    if (va <= 0 && d4 - d3 >= 0 && d5 - d6 >= 0) return b + (e - b) * ((d4 - d3) / ((d4 - d3) + (d5 - d6))); const float dn = 1 / (va + vb + vc); return a + ab * (vb * dn) + ac * (vc * dn);
+}

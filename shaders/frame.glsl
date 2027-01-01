@@ -14,6 +14,7 @@ layout(std140) uniform Frame {
     vec4 uIn0, uIn1;      // the building the eye is in (inside.cpp), its corners; w of the first: over 0 if it is in one, 1 by day and at night the strength of its lamps in the units of the picture, by which limits against sparks have to grow. Its panes are left out, so that one sees out through them
     vec4 uRoom[6];      // the largest of its rooms in sight, two corners each; w of the first: how many. No bough of a street tree reaches into them
     vec4 uWinLo, uWinHi, uWin[64];      // windows of buildings nearby behind which the true room is drawn (inside.cpp): box round all, w of the first: how many vectors, of the second: Renderer::going; two each: place and half breadth, direction (longer than 1 by how far its panes reach past it) and height, depth. Their dark panes are left out, clear ones are drawn over the lit picture
+    vec4 uGone[5];      // what stands between the camera and the player and is not drawn (Renderer::clearWay): the player's chest and one over how deep it lies, 0: nothing goes; then up to four people, where they stand and how far they are gone
 };
 // A picture may be drawn with fewer pixels than it is shown with; taa.frag then puts it together from the pixels of many frames (render.cpp, resize). Surfaces are given the detail of the picture that is shown:
 #define PIXH uJit.z      // its height in pixels
@@ -89,6 +90,11 @@ float vnoise(vec2 p) { vec2 i = floor(p), f = p - i; f = f * f * (3. - 2. * f); 
 vec2 octEnc(vec3 n) { n /= abs(n.x) + abs(n.y) + abs(n.z); vec2 e = n.z >= 0. ? n.xy : (1. - abs(n.yx)) * vec2(n.x >= 0. ? 1. : -1., n.y >= 0. ? 1. : -1.); return e * .5 + .5; }
 vec3 octDec(vec2 e) { e = e * 2. - 1.; vec3 n = vec3(e, 1. - abs(e.x) - abs(e.y)); float t = max(-n.z, 0.); n.xy += vec2(n.x >= 0. ? -t : t, n.y >= 0. ? -t : t); return normalize(n); }
 vec3 worldPos(vec2 uv, float d) { vec4 p = uInvVP * vec4(vec3(uv, d) * 2. - 1., 1.); return p.xyz / p.w; }
+#ifdef FADES      // bodies and leaves (Renderer::make)
+bool goes(float k) { return fract(ign(gl_FragCoord.xy) + mod(FRAME, 64.) * .618034) < k; }      // pixel by pixel
+bool leafGoes(vec3 p, float k) { vec3 a = uGone[0].xyz - uCam.xyz, b = p - uCam.xyz; return uGone[0].w > 0. && gl_FragCoord.w > uGone[0].w && goes(smoothstep(.85, .45, length(b - a * clamp(dot(a, b) / dot(a, a), 0., 1.)) * k)); }
+bool bodyGoes() { if (uWinHi.w + uGone[1].w <= 0.) return false; vec2 p = worldPos(gl_FragCoord.xy * uRes.zw, gl_FragCoord.z).xy; float own = distance(p, uGone[0].xy); if (own < .75 && goes(uWinHi.w)) return true; for (int k = 1; k < 5; k++) { float d = distance(p, uGone[k].xy); if (d < .6 && d < own && goes(uGone[k].w)) return true; } return false; }
+#endif
 // Where a point falls in the picture. Reckoned from the eye: with the map's own coordinates, which run to hundreds of metres, the products are rounded so coarsely that depth is wrong by 2 mm at 10 m and 2 cm at
 // 100 m, and everything thin on a wall flickers. `lift`: so many places it is drawn before what lies in the same plane (ties.cpp), each two steps of the depth buffer.
 vec4 seat(vec3 p, float lift) {

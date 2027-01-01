@@ -2,7 +2,7 @@
 // And a tree that grows out of a lawn has no pit with a guard: those are taken away again, for some lawns are laid only after the streets.
 #include "campus.h"
 #include <unordered_map>
-bool onBroadway(float x, float y);
+bool onBroadway(float x, float y); void stickersAlong(World& w, const Inst& box, vec3 by);      // area_clutter.cpp
 namespace {
 // the material of the uppermost ground at each place, -1: none
 std::vector<int> groundAt(const World& w, const std::vector<vec2>& P) {
@@ -35,7 +35,7 @@ void build(World& w) {
     std::vector<Pit> all = pits; for (auto& t : w.trees) if (onBroadway(t.p.x, t.p.y) && t.p.y > -62 && (t.p.x < -156 || t.p.x > -124.8f)) all.push_back({{t.p.x, t.p.y}, {0, 1}, .95f});      // and the open ones of Broadway
     for (size_t k = 0; k < w.protos.size(); k++) { const std::string& s = w.protos[k].name; if (s.rfind("parking_rail_", 0) == 0) continue; /* their plates are drawn in place (area_streetsigns.cpp) and stayed hanging in the air */ if (s != "hydrant" && s != "muni_meter" && s != "parking_sign" && s != "mailbox" && s != "newsbox" && s != "bike_rack" && s != "trash_nyc" && s != "bw_drum" && s != "cl_basket" && s.rfind("parking_", 0) != 0) continue;
         for (auto& i : w.inst[k]) for (auto& p : all) { const vec2 d = vec2{i.p.x, i.p.y} - p.c; const float a = dot(d, p.u), b = d.x * -p.u.y + d.y * p.u.x, L = 1.35f * p.s; if (std::fabs(a) > L + .12f || std::fabs(b) > .85f * p.s) continue;
-            const vec2 q = p.c + p.u * ((a < 0 ? -1 : 1) * (L + .38f)) + vec2{-p.u.y, p.u.x} * b; i.p.z += w.groundZ(q.x, q.y) - w.groundZ(i.p.x, i.p.y); i.p.x = q.x; i.p.y = q.y; n++; break; } }
+            const vec2 q = p.c + p.u * ((a < 0 ? -1 : 1) * (L + .38f)) + vec2{-p.u.y, p.u.x} * b; const vec3 by{q.x - i.p.x, q.y - i.p.y, w.groundZ(q.x, q.y) - w.groundZ(i.p.x, i.p.y)}; if (s == "mailbox") stickersAlong(w, i, by); i.p = i.p + by; n++; break; } }
     for (auto& p : pits) if (std::fabs(p.c.x) < 460 && p.c.y > -950 && p.c.y < 1000) dress(w, p.c, p.u, 1.30f * p.s, .70f * p.s, p.s);
     for (size_t k = 0; k < w.trees.size(); k++) { const auto& t = w.trees[k]; if (onBroadway(t.p.x, t.p.y) && t.p.y > -62 && (t.p.x < -156 || t.p.x > -124.8f)) dress(w, {t.p.x, t.p.y}, {0, 1}, 1.23f, .72f, .3f); }      // the open ones of Broadway: area_broadway.cpp
     fprintf(stderr, "tree pits: %zu, %d more would have stood on lawns, %d things beside them moved out\n", pits.size(), grass, n);

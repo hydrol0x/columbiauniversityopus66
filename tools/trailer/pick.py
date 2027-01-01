@@ -6,7 +6,7 @@ for l in open(sys.argv[2] if len(sys.argv)>2 else 'tests/trailer.film').read().s
     if c=='name':
         on=l[5:] in want
         if on: out+=list(state.values())+[l]
-    elif c=='dolly':
+    elif c in ('dolly','at','go','wait'):
         if on: out.append(l)
         state.pop('pass',None)
     elif c and c[0]!='#':

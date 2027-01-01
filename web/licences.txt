@@ -1,4 +1,4 @@
-Morningside: the works of others in this page, and their licences
+Columbia University: the works of others in this page, and their licences
 
 Heads of people: assets/person/face
 GNM Head 4.0 (Generative aNthropometric Model), Copyright Google LLC, licensed under the Apache License, Version 2.0 (below). https://github.com/google/GNM

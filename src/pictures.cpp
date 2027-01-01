@@ -47,7 +47,7 @@ void Renderer::pictures() {      // called once a frame, when the values of the 
         mk(S.col, GL_RGBA8, GL_RGBA, GL_UNSIGNED_BYTE, AW, AH, true); mk(S.dist, GL_R16F, GL_RED, GL_HALF_FLOAT, AW, AH, false); S.prog = build("fs.vert", "picture.frag"); S.fb = fbo({{S.col, AW, AH}, {S.dist, AW, AH}}); ownedF.pop_back(); S.next = 0; S.season = {-9, -9, -9, -9};
     }
     const vec4 y = F.year; if (std::fabs(y.y - S.season.y) + std::fabs(y.z - S.season.z) + std::fabs(y.w - S.season.w) > .12f) { S.season = y; S.next = S.ready ? SOLID : 0; } if (S.next >= total) return;
-    const bool first = (!S.ready && !gently && !web) || accum >= 0; if (first) glFinish(); static double t0 = 0; if (!t0) t0 = nowSeconds(); const FrameData keep = F; const float lod = lodPx; int drawn = 0; GLuint T[4], fb = 0, one1 = 0, one2 = 0 /* the one target of small programs, shares.cpp */; int size = 0;
+    const bool first = (!S.ready && !gently && !web) || accum >= 0; if (first) glFinish(); static double t0 = 0; if (!t0) t0 = nowSeconds(); const FrameData keep = F; for (auto& g : F.gone) g = {0, 0, 0, 0}; const float lod = lodPx; int drawn = 0; GLuint T[4], fb = 0, one1 = 0, one2 = 0 /* the one target of small programs, shares.cpp */; int size = 0;
     Occluder::Aside eyes(occ);      // the horizon of the camera is there again when this is over
     glEnable(GL_DEPTH_TEST); glDepthFunc(GL_LEQUAL); glDepthMask(GL_TRUE); glDisable(GL_BLEND);
     for (; S.next < total && (first || drawn == 0); S.next++) {

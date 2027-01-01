@@ -7,7 +7,7 @@
 set -e
 cd "$(dirname "$0")/.."; X=; [ -n "$DISPLAY" ] || X="xvfb-run -a"
 for t in ${1:-0 1 2}; do C=build-web/cooked$t; [ -f $C/world.blk ] || { echo "no world for tier $t in $C"; exit 1; }
-    if [ -z "$KEEP" ] || [ ! -f $C/gate.txt ]; then rm -f $C/gate.txt $C/gate.txt.things; V=80; SIZE="180 390"; [ $t = 0 ] || { V=62; SIZE="320 180"; }      # telephones stand upright
-        printf 'gate golden 0 -98 1.7 90 2 %s\ngates %s/gate.txt\n' $V $C > build-web/gate_view$t.txt; $X build/morningside --tier $t --cooked $C --tex 128 --size $SIZE --frames 2 --shots build-web/gate_view$t.txt build-web/gate_view$t > build-web/gate_view$t.log 2>&1 || { tail -3 build-web/gate_view$t.log; exit 1; }; fi
+    if [ -z "$KEEP" ] || [ ! -f $C/gate.txt ]; then rm -f $C/gate.txt $C/gate.txt.things; SIZE="390 180"; [ $t = 0 ] || SIZE="320 180"      # telephones are held sideways (web/sideways.js), and are longer
+        printf 'gate golden 0 -98 1.7 90 2 62\ngates %s/gate.txt\n' $C > build-web/gate_view$t.txt; $X build/morningside --tier $t --cooked $C --tex 128 --size $SIZE --frames 2 --shots build-web/gate_view$t.txt build-web/gate_view$t > build-web/gate_view$t.log 2>&1 || { tail -3 build-web/gate_view$t.log; exit 1; }; fi
     echo "tier $t: $(grep -c '^squarefar' $C/gate.txt) far squares, $(grep -c '^square[0-9]' $C/gate.txt) squares, $(grep -c '^pack' $C/gate.txt) packs"; if [ -n "$2" ]; then mkdir -p "$2"; cp $C/gate.txt "$2/$t.txt"; fi
 done

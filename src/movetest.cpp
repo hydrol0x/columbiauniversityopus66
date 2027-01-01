@@ -1,8 +1,11 @@
 // Is the walker a person? Speeds, stopping, jumps, stairs, walls and ledges on a small test floor far from everything, at many frame rates.
+#include "finite.h"
 #include "player.h"
 #include "render.h"
 #include "camfeel.h"
 #include "robot.h"
+#include "inside.h"
+#include "photo.h"
 namespace {
 const float X = 3000, Y = 3000, Z = 500;
 void box(std::vector<vec3>& v, vec3 a, vec3 b) {
@@ -17,6 +20,7 @@ int moveTest(World& w) {
     box(v, {-150, -60, -1}, {150, 60, 0});                                                                  // a floor
     for (int k = 0; k < STEPS; k++) box(v, {20 + k * TREAD, -20, -1}, {20 + (k + 1) * TREAD, -10, RISE * (k + 1)}); box(v, {20 + STEPS * TREAD, -20, -1}, {60, -10, RISE * STEPS});      // a flight of steps to a landing 2.04 m up
     box(v, {-60, 20, -1}, {60, 21, 3}); box(v, {-20, -40, -1}, {-10, -30, 1}); box(v, {-40, -40, -1}, {-30, -30, 3}); box(v, {-60, 5, -1}, {-55, 10, .5f}); for (float h : {1.f, 1.6f}) { const float x = h > 1.2f ? 80 : 70; box(v, {x, -5, -1}, {x + .06f, 5, h}); }      // a wall, a block 1 m high, one of 3 m, one of 0.5 m
+    for (int k = 0; k < 3; k++) { const vec3 p{X + 110 + 10 * k, Y + 30, Z + 1.1f}, q = p + vec3{0, 4.5f, 0}; for (vec3 c : {p, k == 0 ? p : k == 1 ? q : mix(p, q, .4f), q}) v.push_back(c); }      // bars without any breadth: two corners in one place, or all three in a line, as the light walls of the browser have them
     P.col.build(v, {}, 4);
     auto go = [&](Intent in, float sec, float dt, auto&& each) { const int n = int(sec / dt + .5f); for (int k = 0; k < n; k++) { P.update(in, dt); each(); } }; auto none = [] {}; Intent fw; fw.ahead = 1; auto at = [&](float x, float y, float yaw, float z = 0) { P.set = {}; fw.yaw = yaw * PI / 180; P.teleport(X + x, Y + y, yaw, Z + z); P.update({}, 1 / 60.f); P.teleport(X + x, Y + y, yaw, Z + z); /* the first lets go of all keys */ }; const float D = 1 / 60.f;
     // paces
@@ -41,6 +45,7 @@ int moveTest(World& w) {
     // walls and ledges
     { at(0, 19.5f, 45); Intent in = fw; go(in, 1, D, none); const float x0 = P.s.feet.x; go(in, 2, D, none); const float u = (P.s.feet.x - x0) / 2; say(u > .85f && P.s.feet.y - Y < 19.71f, "along a wall", f("%.2f m/s", u)); }
     { at(0, 19.5f, 90); Intent in = fw; go(in, 2, D, none); const uint32_t n = P.s.footfalls; const float y = P.s.feet.y; go(in, 3, D, none); say(P.s.footfalls == n && std::fabs(P.s.feet.y - y) < .001f && P.s.speed < .06f, "against a wall", f("stands, %.4f m/s", P.s.speed)); }
+    { int through = 0, lost = 0; for (int k = 0; k < 3; k++) for (float y = 30.3f; y < 34.3f; y += .17f) { const float x = 110 + 10.f * k; at(x - 1.5f, y, 0); go(fw, 2, D, [&] { lost += !isNumber(P.s.feet.x + P.s.feet.y); }); through += P.s.feet.x - X > x; } say(!through && !lost, "bars of no breadth", f("through %.0f of 72, in %.0f pictures nowhere", through, lost)); }
     { at(-11, -35, 0, 1); go(fw, 2, D, none); say(std::fabs(P.s.feet.z - Z) < .01f && P.s.feet.x - X > -9.5f, "off a ledge of 1 m", f("lands with %.1f m/s", P.s.landSpeed)); at(-31, -35, 0, 3); go(fw, 3, D, none); say(P.s.feet.z - Z > 2.9f, "a ledge of 3 m", "stops"); }
     { at(-61.5f, 7, 0); go(fw, 2, D, none); const bool stood = P.s.feet.z - Z < .01f; at(-61.5f, 7, 0); Intent in = fw; go(in, .5f, D, none); in.jump = true; go(in, 1.5f, D, none); say(stood && P.s.feet.z - Z > .49f, "onto a block of 0.5 m", "only with a jump"); }
     for (float x : {-21.f, -41.f}) { at(x, -35, 0); go(fw, 1, D, none); Intent in = fw; in.jump = true; go(in, 2, D, none); const float z = P.s.feet.z - Z; say(x > -30 ? std::fabs(z - 1) < .01f : z < .01f, x > -30 ? "climbs 1 m" : "climbs no 3 m", f("feet at %.2f m", z)); }
@@ -61,6 +66,13 @@ int cameraTest(Player& P) {
     // with one's back to a shop, whose pane is an unseen wall: the camera stays in the street, in a jump as well; with one's back to a fence, before which an unseen curtain stands, it looks through the bars
     for (int fence = 0; fence < 2; fence++) { const float yaw = fence ? 0 : -26 * PI / 180; P.set = {}; P.set.third = true; if (fence) P.teleport(-163.5f, 65, 0) /* beside the pictures that hang on it: those close the view (shut.cpp) */; else P.teleport(-161.4f, -130.4f, -26); Camera c; c.fov = 55; Intent in; in.pitch = c.pitch = -.1f; in.yaw = yaw; int within = 0; float least = 9; for (int k = 0; k < 420; k++) { in.jump = k == 240 || k == 330; P.update(in, 1 / 60.f); c.yaw = yaw; c.pitch = -.1f; P.look(c, 1 / 60.f); if (k < 60) continue; Bvh::Hit h; const vec3 head = P.s.feet + vec3{0, 0, 1.6f}, d = c.p - head; within += P.col.trace(head, normalize(d), length(d), h); if (k > 200) least = std::min(least, P.s.camera); }
         const bool ok = fence ? within > 300 && least > 2.8f : !within && least > 1.5f; printf("camera before a %s: %.2f m behind at least, through an unseen wall in %d of 360 pictures  %s\n", fence ? "fence" : "shop", least, within, ok ? "ok" : "FAIL"); if (!ok) return 1; }
+    // with one's back to the shut doors of every house, outside: the camera stays outside. And the telephone held up there and close to a wall, whichever way one turns, looks through neither
+    { int looks = 0, cut = 0; const float dt = 1 / 30.f; const auto phone = [&](Camera& c) { photo::ask(photo::TOGGLE); photo::step(P, true, 9); for (int k = 0; k < 24; k++) { c.yaw = k * PI / 12; c.pitch = 0; photo::sees(c, P, nullptr, 1.5f, dt); looks++; cut += P.cuts(c); } photo::ask(photo::TOGGLE); photo::step(P, true, 0); };
+      { Camera c; Intent in; in.ahead = 1; in.yaw = -PI / 2; P.set = {}; P.teleport(20, -208.5f, 270); for (int k = 0; k < 60; k++) P.update(in, dt); phone(c); }      // close to Butler's wall
+      const bool was = inside::automatic(); inside::automatic(false); int doors = 0, in = 0; for (auto& H : inside::plans()) for (auto& G : H.gate) { if (G.kind != 'd' || !G.leaves) continue; const vec3 at = G.to(0, G.in - .45f, .02f); inside::settle(at); P.set = {}; P.set.third = true; P.teleport(at.x, at.y, G.yaw * 180 / PI - 90, at.z); if (length(P.s.feet - at) > .5f) continue;
+        Camera c; c.fov = 62; Intent in1; in1.yaw = G.yaw - PI / 2; in1.pitch = -.1f; int seen = 0; for (int k = 0; k < 60; k++) { P.update(in1, dt); c.yaw = in1.yaw; c.pitch = -.1f; P.look(c, dt); seen += G.from(c.p).y > G.in; } doors++; in += seen > 0; if (seen) printf("  through a shut door: %s, %.1f %.1f\n", H.name.c_str(), at.x, at.y);
+        phone(c); }
+      inside::automatic(was); const bool ok = doors > 20 && !in && !cut; printf("camera before %d shut doors: through %d of them; the telephone in %d of %d views  %s\n", doors, in, cut, looks, ok ? "ok" : "FAIL"); if (!ok) return 1; }
     struct { float x, y, yaw; } S[] = {{-114, -104.7f, 0}, {-.5f, -84, 90}, {7, -58, 118}, {-.5f, -122, 270}, {47, 2, -4}, {9, 40, 110}, {30, 26, 18}, {78, -168, -120}, {150, -22, -140}, {-148, -96, -28}, {-158, -6, 160}, {128, -92, 100}, {41, 0, 0}, {-41.4f, 10, 90}, {-88, 40, 180}, {88.4f, -40, 0} /* a step before the Thinker, not against his plinth */, {-46.6f, -124, 270}, {96, -14.7f, 0}, {146.2f, -76, 90}, {-161.4f, -130.4f, 90}, {-161.4f, -118, -60}};
     int frames = 0, through = 0, close = 0, jumps = 0, far = 0; double metres = 0; vec3 worst; Rng g(3); const float D = 1 / 60.f, near = .15f; Camera c; c.fov = 62;
     for (auto& s : S) { P.set = {}; P.set.third = true; P.teleport(s.x, s.y, s.yaw); Intent in; in.ahead = 1; in.yaw = s.yaw * PI / 180; float turn = 0, spin = 0; float camWas = 0; for (int k = 0; k < 60 * 40; k++) {

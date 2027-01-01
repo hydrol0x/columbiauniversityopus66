@@ -18,7 +18,7 @@
 #endif
 void pieceArk(Ark& a, int shelf, std::vector<Vtx>& v, std::vector<uint64_t>& e, std::vector<uint32_t>& i);
 struct Rooms { size_t things, squares; };      // megabytes
-static const Rooms ROOM[3] = {{140, 110}, {260, 260}, {460, 520}};      // beyond them goes what is not needed at once
+static const Rooms ROOM[3] = {{100, 90}, {260, 260}, {460, 520}};      // beyond them goes what is not needed at once
 static int shelfOf(uint8_t kind) { return kind >> 2 == 4 ? 0 : kind; }      // the few pieces cut out of shells lie with the parts that mix materials
 void Near::ark(Ark& a) { a(square, reach, thing, pack, serves); }
 // A cell shows its full version, or the light one, or nothing: then a far square stands there

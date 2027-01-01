@@ -60,9 +60,7 @@ struct Raw { float z; uint8_t kind; float room = 0; bool in = false; int id = -1
 // how near anything comes to a point, up to r
 float gap(const Bvh& col, vec3 c, float r) {
     float best = r; col.query(c - vec3{r, r, r}, c + vec3{r, r, r}, [&](const Bvh::Tri& t) {
-        const vec3 ab = t.e1, ac = t.e2, ap = c - t.a; const float d1 = dot(ab, ap), d2 = dot(ac, ap); vec3 q; const vec3 b = t.a + ab, e = t.a + ac, bp = c - b, ep = c - e; const float d3 = dot(ab, bp), d4 = dot(ac, bp), d5 = dot(ab, ep), d6 = dot(ac, ep), vc = d1 * d4 - d3 * d2, vb = d5 * d2 - d1 * d6, va = d3 * d6 - d5 * d4;
-        if (d1 <= 0 && d2 <= 0) q = t.a; else if (d3 >= 0 && d4 <= d3) q = b; else if (vc <= 0 && d1 >= 0 && d3 <= 0) q = t.a + ab * (d1 / (d1 - d3)); else if (d6 >= 0 && d5 <= d6) q = e; else if (vb <= 0 && d2 >= 0 && d6 <= 0) q = t.a + ac * (d2 / (d2 - d6)); else if (va <= 0 && d4 - d3 >= 0 && d5 - d6 >= 0) q = b + (e - b) * ((d4 - d3) / ((d4 - d3) + (d5 - d6))); else { const float dn = 1 / (va + vb + vc); q = t.a + ab * (vb * dn) + ac * (vc * dn); }
-        best = std::min(best, length(c - q)); }); return best;
+        best = std::min(best, length(c - t.nearest(c))); }); return best;
 }
 }
 void navBake(World& w, const Player& me, Nav& N) {

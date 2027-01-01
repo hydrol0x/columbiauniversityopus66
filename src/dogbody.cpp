@@ -14,7 +14,11 @@ struct Range { uint32_t first = 0, count = 0; };
 struct Dogs { bool tried = false, ok = false; DogForm form[DOG_BREEDS]; Range lod[DOG_BREEDS][4]; std::vector<Corner> v; std::vector<uint32_t> i; } S;
 constexpr int TW = 200, ROWS = 48;
 bool load() {
-    if (S.tried) return S.ok; S.tried = true; Reader r; std::vector<uint8_t> z; uint32_t head[2] = {0, 0}; if (readFile(assetPath("assets/dogs/dogs.bin"), z) && z.size() > 8) memcpy(head, z.data(), 8); r.d.resize(head[0] == 0x5a474f44 ? head[1] : 0); if (r.d.empty() || stbi_zlib_decode_buffer((char*)r.d.data(), int(r.d.size()), (const char*)z.data() + 8, int(z.size()) - 8) != int(r.d.size())) { fprintf(stderr, "no dogs\n"); return false; }
+    if (S.tried) return S.ok; Reader r; std::vector<uint8_t> z; uint32_t head[2] = {0, 0}; const bool in = readFile(assetPath("assets/dogs/dogs.bin"), z);
+#ifdef __EMSCRIPTEN__
+    if (!in) return false;      // it comes some seconds after the start: asked for again with the next picture
+#endif
+    S.tried = true; if (in && z.size() > 8) memcpy(head, z.data(), 8); r.d.resize(head[0] == 0x5a474f44 ? head[1] : 0); if (r.d.empty() || stbi_zlib_decode_buffer((char*)r.d.data(), int(r.d.size()), (const char*)z.data() + 8, int(z.size()) - 8) != int(r.d.size())) { fprintf(stderr, "no dogs\n"); return false; }
     const int n = r.get<int32_t>(), nb = r.get<int32_t>(); if (n != DOG_BREEDS || nb != DOG_BONES) { fprintf(stderr, "dogs.bin is of another kind\n"); return false; } auto v3 = [&] { vec3 q; q.x = r.get<float>(); q.y = r.get<float>(); q.z = r.get<float>(); return q; };
     for (int k = 0; k < n; k++) { const uint8_t l = r.get<uint8_t>(); r.p += l; DogForm& f = S.form[k]; for (auto& q : f.joint) q = v3(); f.tailEnd = v3(); f.eye = v3(); f.nose = v3(); f.mouth = v3(); f.corner = v3(); f.hollar = v3(); f.along = v3(); f.round = r.get<float>(); f.eyeR = r.get<float>(); f.size = r.get<float>(); f.withers = r.get<float>(); for (auto& q : S.lod[k]) { q.first = r.get<uint32_t>(); q.count = r.get<uint32_t>(); } }
     const uint32_t nv = r.get<uint32_t>(), ni = r.get<uint32_t>(); if (r.p + nv * sizeof(Corner) + size_t(ni) * 4 > r.d.size()) return false; S.v.resize(nv); S.i.resize(ni); memcpy(S.v.data(), &r.d[r.p], nv * sizeof(Corner)); r.p += nv * sizeof(Corner); memcpy(S.i.data(), &r.d[r.p], size_t(ni) * 4); return S.ok = true;
@@ -50,7 +54,7 @@ float dogPose(int breed, const DogPose& p, DogBones& out) {
 // ---- drawing ---------------------------------------------------------------------
 namespace { struct { DogArt::Prog p, sh, ro, rosh; GLuint vao = 0, bones = 0, hair = 0, rvao = 0, rbuf = 0; int n = 0; size_t rope = 0; bool on = false; } G; struct Strand { vec3 p, p0, n; float c[3]; }; }
 void dogsLoad(Renderer& R) {
-    if (getenv("NODOGS") || !load()) return; G.p = DogArt::build(R, "dog.vert", "dog.frag"); G.sh = DogArt::build(R, "dog.vert", "dog.frag", "#define SHADOW\n"); G.ro = DogArt::build(R, "dog.vert", "dog.frag", "#define ROPE\n"); G.rosh = DogArt::build(R, "dog.vert", "dog.frag", "#define ROPE\n#define SHADOW\n");
+    if (G.on || getenv("NODOGS") || !load()) return; G.p = DogArt::build(R, "dog.vert", "dog.frag"); G.sh = DogArt::build(R, "dog.vert", "dog.frag", "#define SHADOW\n"); G.ro = DogArt::build(R, "dog.vert", "dog.frag", "#define ROPE\n"); G.rosh = DogArt::build(R, "dog.vert", "dog.frag", "#define ROPE\n#define SHADOW\n");
     glGenVertexArrays(1, &G.vao); glBindVertexArray(G.vao); GLuint b[2]; glGenBuffers(2, b); glBindBuffer(GL_ARRAY_BUFFER, b[0]); glBufferData(GL_ARRAY_BUFFER, GLsizeiptr(S.v.size() * sizeof(Corner)), S.v.data(), GL_STATIC_DRAW); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, b[1]); glBufferData(GL_ELEMENT_ARRAY_BUFFER, GLsizeiptr(S.i.size() * 4), S.i.data(), GL_STATIC_DRAW);
     auto at = [](GLuint k, int n, GLenum t, bool nm, size_t o) { glEnableVertexAttribArray(k); glVertexAttribPointer(k, n, t, nm, sizeof(Corner), (void*)o); }; at(0, 3, GL_SHORT, 0, 0); at(1, 1, GL_UNSIGNED_SHORT, 0, 6); at(2, 4, GL_BYTE, 0, 8); at(3, 4, GL_BYTE, 0, 12); at(4, 4, GL_UNSIGNED_BYTE, 1, 16); at(5, 4, GL_UNSIGNED_BYTE, 0, 20); at(6, 4, GL_UNSIGNED_BYTE, 1, 24);
     glGenVertexArrays(1, &G.rvao); glBindVertexArray(G.rvao); glGenBuffers(1, &G.rbuf); glBindBuffer(GL_ARRAY_BUFFER, G.rbuf); for (GLuint k = 0; k < 4; k++) { glEnableVertexAttribArray(k); glVertexAttribPointer(k, 3, GL_FLOAT, 0, sizeof(Strand), (void*)(size_t(k) * 12)); } glBindVertexArray(0);
@@ -61,7 +65,8 @@ void dogsLoad(Renderer& R) {
     std::vector<Corner>().swap(S.v); std::vector<uint32_t>().swap(S.i); G.on = true;
 }
 void dogsSend(Renderer& R, const Camera& cam) { (void)R;      // before the shadows
-    G.n = 0; G.rope = 0; if (!G.on || gDogDraws.empty()) return; AnimalWatch watch; if (gDogDraws.size() > size_t(ROWS)) { std::nth_element(gDogDraws.begin(), gDogDraws.begin() + ROWS, gDogDraws.end(), [&](const DogDraw& a, const DogDraw& b) { return length(a.at - cam.p) < length(b.at - cam.p); }); gDogDraws.resize(ROWS); }
+    G.n = 0; G.rope = 0; if (!G.on && !gDogDraws.empty()) dogsLoad(R);      // browser: the file came after the other stuffs were made
+    if (!G.on || gDogDraws.empty()) return; AnimalWatch watch; if (gDogDraws.size() > size_t(ROWS)) { std::nth_element(gDogDraws.begin(), gDogDraws.begin() + ROWS, gDogDraws.end(), [&](const DogDraw& a, const DogDraw& b) { return length(a.at - cam.p) < length(b.at - cam.p); }); gDogDraws.resize(ROWS); }
     G.n = int(gDogDraws.size()); static std::vector<float> t; t.resize(size_t(G.n) * TW * 4); static std::vector<Strand> s; s.clear();
     for (int k = 0; k < G.n; k++) { const DogDraw& d = gDogDraws[size_t(k)]; const DogForm& F = S.form[d.breed]; float* o = &t[size_t(k) * TW * 4];
         for (int q = 0; q < 2; q++) { const DogBones& b = q ? d.before : d.now; const float a = q ? d.yaw0 : d.yaw, c = std::cos(a) * d.size, e = std::sin(a) * d.size; const vec3 off = q ? d.at0 - d.at : vec3{}; for (int j = 0; j < DOG_BONES; j++, o += 12) { const float* m = b.m[j]; for (int i = 0; i < 4; i++) { o[i] = c * m[i] - e * m[4 + i]; o[4 + i] = e * m[i] + c * m[4 + i]; o[8 + i] = d.size * m[8 + i]; } o[3] += off.x; o[7] += off.y; o[11] += off.z; } }

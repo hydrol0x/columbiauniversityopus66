@@ -1,5 +1,6 @@
 // What stands when all the building is done, written down once by the native program (--cook DIR TIER) and read by the browser (or --cooked DIR) instead of building: see cook.h.
 // It comes in blocks of a few megabytes, each read, unpacked, handed to the graphics card and let go of before the next: so little is held at a time. tools/web_bundle.py packs them for the way.
+#include "finite.h"
 #include "shut.h"
 #include "cook.h"
 #include "gear.h"
@@ -110,8 +111,8 @@ void Ark::texture(GLenum target, GLuint& id) {
 }
 #ifndef __EMSCRIPTEN__
 // Silt and the thickness of the snow with one square to the metre, for telephones, as silt.cpp and falling.cpp halve them (thinMaps): a tier is cooked from the full world, where they lie uncut
-static void thinned(GLuint silt, GLuint thick) {
-    GLint w = 0, h = 0; auto size = [&](GLuint id) { glBindTexture(GL_TEXTURE_2D, id); glGetTexLevelParameteriv(GL_TEXTURE_2D, 0, GL_TEXTURE_WIDTH, &w); glGetTexLevelParameteriv(GL_TEXTURE_2D, 0, GL_TEXTURE_HEIGHT, &h); return id && w > 1200; };      // smaller: halved already
+static void thinned(GLuint silt, GLuint thick, int over = 1200) {
+    GLint w = 0, h = 0; auto size = [&](GLuint id) { glBindTexture(GL_TEXTURE_2D, id); glGetTexLevelParameteriv(GL_TEXTURE_2D, 0, GL_TEXTURE_WIDTH, &w); glGetTexLevelParameteriv(GL_TEXTURE_2D, 0, GL_TEXTURE_HEIGHT, &h); return id && w > over; };      // smaller: halved already
     if (size(silt)) { std::vector<uint8_t> a(size_t(w) * size_t(h) * 4), b(size_t(w / 2) * size_t(h / 2) * 4); glGetTexImage(GL_TEXTURE_2D, 0, GL_RGBA, GL_UNSIGNED_BYTE, a.data()); const size_t up = size_t(w) * 4; for (size_t j = 0; j < size_t(h / 2); j++) for (size_t i = 0; i < size_t(w / 2); i++) for (size_t c = 0; c < 4; c++) { const size_t k = 2 * j * up + 8 * i + c; b[(j * size_t(w / 2) + i) * 4 + c] = uint8_t((a[k] + a[k + 4] + a[k + up] + a[k + up + 4] + 2) / 4); } glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, w / 2, h / 2, 0, GL_RGBA, GL_UNSIGNED_BYTE, b.data()); }
     if (size(thick)) { std::vector<float> a(size_t(w) * size_t(h) * 4), b(size_t(w / 2) * size_t(h / 2) * 4, 0.f); glGetTexImage(GL_TEXTURE_2D, 0, GL_RGBA, GL_FLOAT, a.data()); for (size_t j = 0; j < size_t(h / 2); j++) for (size_t i = 0; i < size_t(w / 2); i++) { float z = 0, d = 0; int n = 0; for (size_t e = 0; e < 4; e++) { const float* q = &a[((2 * j + e / 2) * size_t(w) + 2 * i + e % 2) * 4]; d += q[1] / 4; if (q[0] > -499) z += q[0] + q[2], n++; } const float m = n ? z / float(n) : -500.f, rough = std::round(m * 16) / 16; float* o = &b[(j * size_t(w / 2) + i) * 4]; o[0] = rough; o[1] = d; o[2] = m - rough; } glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA16F, w / 2, h / 2, 0, GL_RGBA, GL_FLOAT, b.data()); }
 }
@@ -306,10 +307,13 @@ void Cook::block(Ark& a, int k) {
     if (k == RAINMAP) { a.texture(GL_TEXTURE_2D, R.falls.ground); say("ground"); return; }
     if (k == SNOWMAP) { a.texture(GL_TEXTURE_2D, R.falls.thick); say("snow"); return; }
     if (k == MAPS) {
+#ifndef __EMSCRIPTEN__
+        if (a.out && !tier) thinned(R.texWallC, 0, 900);      // the colours that windows mirror (mirror.cpp: a metre to the square), walls here and roofs below: two metres are enough on a telephone, 10 MB less on the card
+#endif
         a.texture(GL_TEXTURE_2D, R.texGz); say("texGz"); if (tier < 3) paveArk(a, R.texEdge, int(R.edR.w), false); else a.texture(GL_TEXTURE_2D, R.texEdge); say("texEdge"); a.texture(GL_TEXTURE_2D, R.texHgt); say("texHgt"); a.texture(GL_TEXTURE_2D, R.texWallC); say("texWallC"); a.texture(GL_TEXTURE_2D, R.texLights); say("texLights"); a.texture(GL_TEXTURE_2D, R.texLG); say("texLG"); if (tier > 2) for (GLuint& t : R.texEd) a.texture(GL_TEXTURE_2D, t);
         const vec4 br = R.brR; if (a.out && tier < 3) R.brR.z = 0; a(R.gzR, R.edR, R.mirR, R.slR, R.mkR, R.brR); if (a.out) R.brR = br; auto& T = R.turf; a.texture(GL_TEXTURE_2D, T.map); a(T.r); say("lawns"); return; }
 #ifndef __EMSCRIPTEN__
-    static const bool whole = getenv("WHOLEMAPS"); if (k == GRASS && a.out && tier < 2 && !(tier && whole)) thinned(R.texSilt, R.falls.thick);
+    static const bool whole = getenv("WHOLEMAPS"); if (k == GRASS && a.out && tier < 2 && !(tier && whole)) thinned(R.texSilt, R.falls.thick); if (k == GRASS && a.out && !tier) thinned(R.texRoofC, 0, 900);
 #endif
     if (k == TURF) { turfArk(a, false); say("turf"); coverArk(a, false); say("cover"); return; }
     if (k == GRASS) { auto now = [&](int b) { return bit < 0 || bit == b; }; { int b = 0; for (GLuint* t : {&R.texSilt, &R.texMarks, &R.texRoofC}) if (now(b++)) a.texture(GL_TEXTURE_2D, *t); } say("dirt");
@@ -569,7 +573,7 @@ static void boards(const Bvh& b, const std::vector<uint32_t>& C, std::vector<uin
 // where only the camera, birds and sounds ask for it, coarse.
 static void lightWalk(const World& w, const Bvh& b, int tier) {
     enum { FLOOR, WALL, SOFT, HIGH, SETS, DONE }; static const float MOVE[3][SETS] = {{.030f, .080f, .22f, .60f}, {.014f, .035f, .12f, .30f}, {.010f, .020f, .06f, .20f}}, CRUMB[3][SETS] = {{.12f, .20f, .40f, 1.5f}, {.07f, .10f, .20f, .8f}, {.05f, .06f, .12f, .6f}}, THIN[3] = {.17f, .10f, .05f};
-    const double t0 = nowSeconds(); const float S = 32; std::map<int, std::vector<uint32_t>> cell; for (size_t k = 0; k < b.tris.size(); k++) { const auto& t = b.tris[k]; const vec3 m = t.a + (t.e1 + t.e2) * (1 / 3.f); cell[int(std::floor(m.y / S) + 500) * 1000 + int(std::floor(m.x / S)) + 500].push_back(uint32_t(k)); }
+    const double t0 = nowSeconds(); const float S = 32; std::map<int, std::vector<uint32_t>> cell; for (size_t k = 0; k < b.tris.size(); k++) { const auto& t = b.tris[k]; if (const auto odd = [](const vec3& q) { return !isNumber(q.x) || !isNumber(q.y) || !isNumber(q.z); }; odd(t.a) || odd(t.e1) || odd(t.e2)) continue; /* some 2500 triangles have corners that are no numbers; with them the sort below runs out of its list on a Mac */ const vec3 m = t.a + (t.e1 + t.e2) * (1 / 3.f); cell[int(std::floor(m.y / S) + 500) * 1000 + int(std::floor(m.x / S)) + 500].push_back(uint32_t(k)); }
     std::vector<std::vector<uint32_t>> C; for (auto& q : cell) C.push_back(std::move(q.second)); struct Out { std::vector<vec3> v; std::vector<uint32_t> id; }; std::vector<Out> out(C.size());
     std::vector<uint8_t> gate; for (auto& q : cell) { const int r = q.first >= 0 ? q.first / 1000 : 0; const vec2 m{(float(q.first - r * 1000 - 500) + .5f) * S, (float(r - 500) + .5f) * S}; gate.push_back(std::hypot(m.x - Near::GATE[0], m.y - Near::GATE[1]) < std::max(220.f, kLean[tier].gate)); }
     parallelFor(int(C.size()), [&](int j) { std::sort(C[size_t(j)].begin(), C[size_t(j)].end(), [&](uint32_t x, uint32_t y) { const auto &p = b.tris[x], &q = b.tris[y]; if (p.id != q.id) return p.id < q.id; for (int k = 0; k < 3; k++) { const vec3 &u = k ? k == 1 ? p.e1 : p.e2 : p.a, &v = k ? k == 1 ? q.e1 : q.e2 : q.a; if (u.x != v.x) return u.x < v.x; if (u.y != v.y) return u.y < v.y; if (u.z != v.z) return u.z < v.z; } return false; }); /* in an order of their own: as they lie in the tree over the whole map they would come otherwise after every change anywhere */ std::vector<uint8_t> set(C[size_t(j)].size()); for (size_t q = 0; q < set.size(); q++) { const auto& t = b.tris[C[size_t(j)][q]]; const vec3 m = t.a + (t.e1 + t.e2) * (1 / 3.f), n = cross(t.e1, t.e2); const float z = std::min(t.a.z, std::min(t.a.z + t.e1.z, t.a.z + t.e2.z)), g = w.groundZ(m.x, m.y); const int k = int(t.id);

@@ -9,9 +9,9 @@ const LITTLE = /GTX\s*(9[0-6]0|10[0-5]0|16[35]0)|Quadro (P\d{3}|T\d{3})\b|Radeon
 const WEAK = /SwiftShader|llvmpipe|Basic Render|Software|HD Graphics (?!7)|GMA|Mali-(4|T|G[35]\d\b)|Adreno \(TM\) [3-6]\d{2}|PowerVR|Radeon (HD|R[2-7])|GeForce (GT |[2-8]\d{2}M?\b|9[1-4]0MX?\b)/i;
 const SOFT = /SwiftShader|llvmpipe|Basic Render|Software/i;      // the processor draws: nothing to measure
 export const NAMES = ['Light', 'Standard', 'High'];
+// A tablet begins with the least, whatever its card is called: no real one has been weighed yet, and the trial still lifts a quick one to Standard
 export function deviceTier(renderer, { phone = false, tablet = false, memory = 8, float = true } = {}) {
-  if (phone || !float || memory <= 2 || WEAK.test(renderer)) return 0;
-  if (tablet) return /Apple|Adreno \(TM\) [78]|Mali-G7[1-9]\d|Immortalis/i.test(renderer) ? 1 : 0;
+  if (phone || tablet || !float || memory <= 2 || WEAK.test(renderer)) return 0;
   return STRONG.test(renderer) && !LITTLE.test(renderer) && memory > 4 ? 2 : 1;
 }
 const context = () => document.createElement('canvas').getContext('webgl2', { powerPreference: 'high-performance', antialias: false, alpha: false, depth: false });
@@ -22,10 +22,11 @@ export function device() {
   const ua = navigator.userAgent, touch = navigator.maxTouchPoints > 1, phone = navigator.userAgentData?.mobile ?? /iPhone|iPod|Android.*Mobile/.test(ua);
   return { phone, tablet: !phone && (/iPad|Android/.test(ua) || touch && (/Macintosh/.test(ua) || /X11; Linux/.test(ua) && matchMedia('(pointer:coarse)').matches)) };
 }
+export const memoryOf = (d = device()) => navigator.deviceMemory ?? (d.phone || d.tablet ? 4 : 8);      // GB. Safari and Firefox never tell: a telephone or a tablet is then taken for four, a computer for eight as before
 export function guessTier(gl) {
   const mine = !gl; gl ||= context(); if (!gl) return null; // no WebGL 2: nothing can be done here
   const info = gl.getExtension('WEBGL_debug_renderer_info'), renderer = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER)), float = !!gl.getExtension('EXT_color_buffer_float'), half = !!gl.getExtension('EXT_color_buffer_half_float');
-  const { phone, tablet } = device(), memory = navigator.deviceMemory ?? 8;
+  const { phone, tablet } = device(), memory = memoryOf({ phone, tablet });
   if (mine) letGo(gl);
   // the most a quick card may be given: what a telephone or a small memory cannot hold does not get better by drawing it quickly
   const most = phone || !float || memory <= 2 ? 0 : tablet || memory <= 4 ? 1 : 2;
@@ -83,7 +84,7 @@ export async function trial(most = 650) {
 }
 
 // ---- what comes of it. T is what quality.cpp says about each tier: million pixels shown and drawn at most, share of the lines drawn, pixels of the screen for each of the page; then million triangles in a frame.
-const T = [{ shown: 1.25, drawn: .52, scale: .62, ratio: 1.75, tris: .5 }, { shown: 2.4, drawn: 1.15, scale: .7, ratio: 2, tris: 1.6 }, { shown: 8.3, drawn: 2.72, scale: 1, ratio: 2, tris: 4 }];
+const T = [{ shown: 1, drawn: .4, scale: .62, ratio: 1.5, tris: .5 }, { shown: 2.4, drawn: 1.15, scale: .7, ratio: 2, tris: 1.6 }, { shown: 8.3, drawn: 2.72, scale: 1, ratio: 2, tris: 4 }];
 // How many of the trial's pixels a pixel that the engine draws costs, at each tier, and one that is shown; how many of its triangles one of the engine's; how much is read and written for each pixel drawn and shown, bytes. No graphics card has confirmed
 // these yet: they come from the times of tier 2 on one laptop (31 ms for 2.7 million pixels) and of tier 0 with the processor drawing, and are to be corrected with what players send (docs/ONLINE.md).
 export const WEIGHT = { fill: [12, 20, 30], post: 2.5, tri: 1.6, drawn: 100, shown: 60 };

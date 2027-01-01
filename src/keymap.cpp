@@ -48,7 +48,7 @@ void page(bool alone) {
     panel::hint("Gamepad", "Left stick", "Move"); P(PAD_LS, "Sprint", " (press)"); panel::hint("Gamepad", "Right stick", "Look around"); if (alone) P(PAD_RS, "Fly, land", " (press)");
     P(PAD_A, "Jump, climb; up while flying"); P(PAD_B, "Crouch; down while flying"); P(PAD_X, "Interact"); P(PAD_Y, "Change camera distance"); P(PAD_RT, "Run"); P(PAD_LT, "Zoom (hold)"); P(PAD_LB, "Wave"); P(PAD_LB, "Point, clap, beckon", " + D-pad"); if (alone) P(PAD_RB, "Items (hold)");
     panel::hint("Gamepad", "D-pad up", "Next weather"); panel::hint("Gamepad", "D-pad left, right", "Change time"); panel::hint("Gamepad", "D-pad down", "Next place"); P(PAD_LB, "Undo the last change", " + D-pad down"); if (alone) { P(PAD_BACK, "Map"); P(PAD_START, "Menu"); }
-    if (alone) panel::note("Gamepad", [] { return std::string("In menus: D-pad to move, ") + padName(PAD_A) + " to select, " + padName(PAD_B) + " to go back, " + padName(PAD_LB) + " and " + padName(PAD_RB) + " to switch pages"; });
+    if (alone) panel::note("Gamepad", [] { return std::string("Menus: D-pad moves, ") + padName(PAD_A) + " selects, " + padName(PAD_B) + " goes back, " + padName(PAD_LB) + " " + padName(PAD_RB) + " switch pages"; });
 }
 }
 namespace notice {

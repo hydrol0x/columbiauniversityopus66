@@ -1,5 +1,6 @@
 // See photo.h.
 #include "photo.h"
+#include "shut.h"
 #include "core.h"
 #include "gesture.h"
 #include <algorithm>
@@ -29,7 +30,8 @@ bool ready() { return S.out && S.t >= RAISED; } bool out() { return S.out; } boo
 uint8_t pose() { return !S.out ? uint8_t(gesture::NONE) : S.back ? uint8_t(gesture::SELFIE) : uint8_t(gesture::PHOTO); }
 bool sees(Camera& c, const Player& me, const PersonDraw* body, float shape, float dt) {
     if (!S.out || S.t < RAISED) return false; const float yaw = me.s.heading; const vec3 feet = me.s.feet, head = feet + vec3{0, 0, me.s.eye};
-    if (!S.back) { const vec3 f = c.dir(); vec3 p = head + f * .34f - vec3{0, 0, .03f}; const vec3 e = p - head; const float l = length(e), g = me.open(head, e * (1 / l), l + .06f); if (g < l + .06f) p = head + e * (std::max(0.f, g - .06f) / l); c.p = p; c.fov = shape < 1 ? 68.f : 52.f; c.roll = 0; return true; }
+    if (!S.back) { const vec3 f = c.dir(); vec3 p = head + f * .34f - vec3{0, 0, .03f}; const vec3 e = p - head; const float l = length(e), g = me.open(head, e * (1 / l), l + .06f); if (g < l + .06f) p = head + e * (std::max(0.f, g - .06f) / l); c.p = p; c.fov = shape < 1 ? 68.f : 52.f; c.roll = 0;
+        shut::round(*me.w, feet, head); for (int k = 0; k < 16 && me.cuts(c); k++) c.p = head + (c.p - head) * .9f; return true; }      // whoever looks along a wall or a shut door: the edge of the picture is not to stand in it
     // it hangs on the hand, and the hand on the arm: whoever breathes or walks shakes it, only a little less
     vec3 to{std::cos(yaw) * .56f + std::sin(yaw) * .12f, std::sin(yaw) * .56f - std::cos(yaw) * .12f, .06f}; if (body) { const vec3 h = gesture::hand(*body, 1) - body->at; const vec3 q{h.x, h.y, h.z + feet.z - head.z + .075f}; /* its eye is at the upper edge, clear of the fingers */ if (length(q - to) < .45f) to = q; }
     S.hand = S.held ? mix(S.hand, to, 1 - std::exp(-dt * 11)) : to; S.held = true; vec3 e = S.hand - normalize(S.hand) * .06f; const float l = length(e), g = me.open(head, e * (1 / l), l + .08f); if (g < l + .08f) e = e * (std::max(.12f, g - .08f) / l);

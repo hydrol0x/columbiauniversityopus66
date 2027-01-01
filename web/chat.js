@@ -10,7 +10,9 @@ const HELP = ['/dm name message: send a private message', '/r message: reply to 
 export function createChat(net, hud, { ask, turned, muting = () => {} }) {
   const box = $('chat'), log = $('chatlog'), bar = $('chatbar'), input = $('chatinput'), pick = $('chatpick'), hint = $('chatsay'), who = $('chatwho'), to = $('chatto');
   let open = false, begun = false, slash = false, bound = null, from = 0, lines = [], said = [], at = -1, options = null, mark = 0, tab = null, about = null, mine = 0; const muted = new Map(Object.entries(store.json('muted') || {}).map(([id, name]) => [+id, String(name)])); let cover = store.get('cover') !== 'no';
-  const person = id => id === net.me?.id ? { ...net.me, online: true } : net.people.get(id), everybody = () => [...net.people.values()], understood = () => understand(input.value, { people: [...everybody(), ...net.me?.id ? [{ ...net.me, online: true }] : []], me: net.me?.id, slash, from, bound });
+  const person = id => id === net.me?.id ? { ...net.me, online: true } : net.people.get(id), everybody = () => [...net.people.values()], understood = () => understand(input.value, { people: [...everybody(), ...net.me?.id ? [{ ...net.me, online: true }] : []], me: net.me?.id, slash, from, bound, muted });
+  // The lines of help that the engine writes at the lower left, at first and after H: the chat stands over them while they are there. An open bar stays where it is
+  let engine = null; const help = () => { if (engine && !open) box.classList.toggle('help', /"Show controls","at":1/.test(engine.UTF8ToString(engine._web_panel()))); };
   const since = p => new Date(p.since * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 
   // ---- what was said. A line: {id, who, name, school, text, m, kind: 'all' | 'from' | 'to' | 'note', at, e}
@@ -19,7 +21,13 @@ export function createChat(net, hud, { ask, turned, muting = () => {} }) {
     const e = l.e = el('div', 'line ' + l.kind + (l.waits ? ' waits' : '')); if (l.kind === 'note') { e.append(el('span', 'words', l.text)); return e; }
     if (l.kind !== 'all') e.append(el('small', 'way', l.kind === 'to' ? 'to' : 'from')); const b = el('button', 'who'), n = el('bdi', '', l.name); b.type = 'button'; b.tabIndex = open ? 0 : -1; b.append(n); b.onclick = () => { if (l.who === net.me?.id) return input.focus(); address(l.who, l); }; const words = el('span', 'words', covered(l)); words.dir = 'auto'; e.append(b, el('small', 'school', schools.short(l.school)), words); return e;
   }
-  const bottom = () => log.scrollHeight - log.scrollTop - log.clientHeight < 30, down = () => { log.scrollTop = log.scrollHeight; };
+  const bottom = () => log.scrollHeight - log.scrollTop - log.clientHeight < 30, down = () => { whole(); log.scrollTop = log.scrollHeight; };
+  // Closed, it shows the newest lines that fit, each of them whole
+  function whole() {
+    for (const l of lines) l.e.classList.remove('off'); if (open || !lines.length) return; const high = lines.map(l => l.e.offsetHeight); let k = lines.length - 1, room = parseFloat(getComputedStyle(log).maxHeight) - high[k] - 3;
+    while (k > 0 && (room -= high[k - 1] && high[k - 1] + 3) >= 0) k--; for (const l of lines.slice(0, k)) l.e.classList.add('off');
+  }
+  addEventListener('resize', () => down());      // a turned telephone breaks them anew, and its keys leave room for the newest alone
   function add(l, old) {
     if (l.kind !== 'note' && l.kind !== 'to' && muted.has(l.who)) return; if (l.id && lines.some(q => q.id === l.id)) return; const low = bottom(); l.at = old ? -Infinity : performance.now(); lines.push(l); log.append(draw(l)); if (old) l.e.classList.add('gone');
     while (lines.length > KEEPS) lines.shift().e.remove(); if (low || !open || l.kind === 'to' || l.who === net.me?.id) down();
@@ -51,8 +59,8 @@ export function createChat(net, hud, { ask, turned, muting = () => {} }) {
     for (const q of [...out]) if (q.tries > 1 || s !== 'trying') fail(q);
   });
   const note = words => { const l = { kind: 'note', text: words }; add(l); return l; };
-  setInterval(() => { const t = performance.now(); for (const l of lines) if (!l.waits && t - l.at > FADES && !l.e.classList.contains('gone')) l.e.classList.add('gone'); }, 500);
-  const drop = f => { lines = lines.filter(l => !f(l) || (l.e.remove(), false)); }, redraw = () => { for (const l of lines) { const e = l.e, gone = e.classList.contains('gone'); e.replaceWith(draw(l)); l.e.classList.toggle('gone', gone); } };
+  setInterval(() => { const t = performance.now(); for (const l of lines) if (!l.waits && t - l.at > FADES && !l.e.classList.contains('gone')) l.e.classList.add('gone'); help(); }, 500);
+  const drop = f => { lines = lines.filter(l => !f(l) || (l.e.remove(), false)); }, redraw = () => { for (const l of lines) { const e = l.e, gone = e.classList.contains('gone'); e.replaceWith(draw(l)); l.e.classList.toggle('gone', gone); } whole(); };
   net.on('chat', m => {
     if (m.t === 'past') { log.setAttribute('aria-live', 'off'); const live = lines.filter(l => l.id).map(l => l.id), last = Math.max(0, ...live); for (const l of m.lines) if (l.n && answered({ ...l, t: 'line' })) continue; else if (l.id > last) add({ ...l, kind: 'all' }, true); setTimeout(() => log.setAttribute('aria-live', 'polite'), 1000); return; }      // nobody wants fifty lines read out to them on coming in
     if (m.n && (m.t === 'told' || m.to || m.who === net.me?.id) && (closed.has(m.n) || answered(m) && m.t !== 'told')) return; if (m.t === 'dm' && !m.text || m.t === 'dm' && m.who && m.n && lines.some(l => l.n === m.n && l.who === m.who)) return;      // the same private line, sent once more after a gap
@@ -74,7 +82,7 @@ export function createChat(net, hud, { ask, turned, muting = () => {} }) {
   }
   who.onclick = e => { const act = e.target.dataset?.act; if (!about || !act) return; if (act === 'mute') { mute(about.id, !muted.has(about.id)); who.hidden = true; input.focus(); } else report(about.id, about.line); };
   function look() {      // while one types: who is going to read this?
-    const u = understood(), dm = u.do === 'dm' || u.do === 'stay' && u.to, p = dm ? person(u.to) : null; bar.classList.toggle('private', !!p); to.textContent = p ? `To ${p.name}` : u.do === 'all' || u.do === 'nothing' ? 'Everyone' : '\u2026'; to.title = p ? schools.short(p.school) : '';
+    const u = understood(), dm = u.do === 'dm' || u.do === 'stay' && u.to, p = dm ? person(u.to) : null; bar.classList.toggle('private', !!p || !!u.names); to.textContent = p ? `To ${p.name}` : u.names ? `${u.names.join(' or ')}?` : u.do === 'all' || u.do === 'nothing' ? 'Everyone' : '\u2026'; to.title = p ? schools.short(p.school) : u.names ? to.textContent : '';
     if (u.reply && u.do === 'dm' && !bound) { const m = /^\s*\/\s*\p{L}+\s/u.exec(input.value); if (m) bound = { prefix: m[0], id: u.to }; }      // the answer goes to whoever it was begun for, even when somebody else writes meanwhile
     if (bound && !input.value.startsWith(bound.prefix)) { bound = null; return look(); }
   }
@@ -88,15 +96,16 @@ export function createChat(net, hud, { ask, turned, muting = () => {} }) {
     if ([...text].length > MOST) return say(`At most ${MOST} characters; these are ${[...text].length}.`); if (net.state !== 'on') return say('No connection. Your message was not sent.'); remember(); show(false); queue(text, id);
   }
   function send() {
-    if (!net.chat) return say(switchOn()); const u = understood();
+    if (!net.chat) return say(switchOn()); const u = understood(), label = to.textContent;
     if (u.do === 'nothing') return show(false); if (u.do === 'stay') return say(u.words); if (u.do === 'help') { remember(); input.value = ''; look(); for (const h of HELP) note(h); return; }
+    if (u.do === 'all' || u.do === 'dm') { look(); if (to.textContent !== label) return say(`This now goes to ${u.do === 'all' ? 'everyone' : person(u.to).name}. Send it again if that is right.`); }      // somebody has come, gone or changed their name since the last letter
     if (u.do === 'all') return deliver(u.text); if (u.do === 'dm') return deliver(u.text, u.to); if (u.do !== 'choose') { remember(); return done(u.do, u.to); }
-    const one = p => ({ label: u.act ? p.name : `To ${p.name}`, small: `${schools.short(p.school)}${p.online ? `, here since ${since(p)}` : ', offline'}`, take() { choose(null); if (u.act) { remember(); return done(u.act, p.id); } const text = u.text; chosen(p.id, `/dm ${p.name} `); input.value += text; look(); if (text && !u.guess) deliver(text, p.id); else say(''); } });
-    choose([...u.who.slice(0, 30).map(one), ...u.all ? [{ label: 'To everyone', small: '', take() { choose(null); deliver(u.all); } }] : []]); say(u.all ? 'Send to whom?' : 'Which person?');
+    const one = p => ({ label: u.act ? p.name : `To ${p.name}`, small: `${schools.short(p.school)}${p.online ? `, here since ${since(p)}` : ', offline'}`, take() { choose(null); if (u.act) { remember(); return done(u.act, p.id); } const text = (u.rests?.get(p.id) ?? u.text).trim(); chosen(p.id, `/dm ${p.name} `); input.value += text; look(); if (text && !u.guess) deliver(text, p.id); else say(''); } });
+    choose([...u.who.slice(0, 30).map(one), ...u.all ? [{ label: 'To everyone', small: '', take() { choose(null); deliver(u.all); } }] : []]); say(u.all ? 'Send to whom?' : u.words || 'Which person?');
   }
   const done = (act, id) => { if (act === 'report') return report(id); mute(id, act === 'mute'); show(false); };
   function complete(back) {      // Tab: the name after the command, from what is there of it; again for the next one
-    if (!tab) { const m = /^(\s*[/\\]?\s*(?:dm|pm|msg|w|whisper|tell|mute|unmute|report)[\s:,]+)["\u201c]?(.*)$/iu.exec(input.value); if (!m) return; const act = /mute|report/i.test(m[1]), all = begins(m[2], everybody().filter(p => p.id !== net.me?.id && (p.online || act))).sort((a, b) => b.online - a.online || a.name.localeCompare(b.name)); if (!all.length) return say(m[2] ? 'No one here has a name starting with that.' : 'No one else is here.'); tab = { head: m[1], all, k: back ? 0 : -1 }; }
+    if (!tab) { const m = /^(\s*[/\\]?\s*(?:dm|pm|msg|w|whisper|tell|mute|unmute|report)[\s:,]+)["\u201c]?(.*)$/iu.exec(input.value); if (!m) return; const act = /mute|report/i.test(m[1]), un = /unmute/i.test(m[1]), all = begins(m[2], everybody().filter(p => p.id !== net.me?.id && (un ? muted.has(p.id) : p.online || act))).sort((a, b) => b.online - a.online || a.name.localeCompare(b.name)); if (!all.length) return say(un ? 'You have muted no one of that name.' : m[2] ? 'No one here has a name starting with that.' : 'No one else is here.'); tab = { head: m[1], all, k: back ? 0 : -1 }; }
     tab.k = (tab.k + (back ? -1 : 1) + tab.all.length) % tab.all.length; const p = tab.all[tab.k], keep = tab; chosen(p.id, `${tab.head}${p.name} `); if (/mute|report/i.test(tab.head)) bound = null; tab = keep; const twins = tab.all.filter(q => fold(q.name) === fold(p.name)).length > 1; say(tab.all.length > 1 ? `${p.name}, ${schools.short(p.school)}${twins ? `, here since ${since(p)}` : ''}. Tab for the next (${tab.k + 1} of ${tab.all.length})` : '');
   }
   function recall(step) { if (!said.length) return; const k = at < 0 ? step < 0 ? said.length - 1 : -1 : at + step; if (at < 0 && step > 0) return; if (k >= said.length) { at = -1; input.value = ''; bound = null; look(); return; } at = Math.max(0, k); input.value = said[at].text; bound = said[at].bound; const keep = at; look(); at = keep; input.setSelectionRange(input.value.length, input.value.length); say(''); choose(null); }
@@ -110,11 +119,13 @@ export function createChat(net, hud, { ask, turned, muting = () => {} }) {
   }
   const switchOn = () => { const p = el('span', '', 'Chat is off. '), b = el('button', '', 'Turn on'); b.type = 'button'; b.onclick = () => { turnOn(true); say(''); input.focus(); }; p.append(b); return p; };
   function show(on, bySlash = false) {
-    if (on && (!begun || !net.talks)) return; if (on === open) return; open = on; box.classList.toggle('open', on); bar.hidden = !on; slash = bySlash; bound = null; tab = null; at = -1; about = null; who.hidden = true; choose(null); say(''); input.value = ''; for (const b of log.querySelectorAll('.who')) b.tabIndex = on ? 0 : -1;
-    if (!on) input.blur(); turned(on); if (on) { look(); if (!net.chat) say(switchOn()); input.focus({ preventScroll: true }); fit(); } down();
+    if (on && (!begun || !net.talks)) return; if (on === open) return; if (on) help(); open = on; box.classList.toggle('open', on); bar.hidden = !on; slash = bySlash; bound = null; tab = null; at = -1; about = null; who.hidden = true; choose(null); say(''); input.value = ''; for (const b of log.querySelectorAll('.who')) b.tabIndex = on ? 0 : -1;
+    if (!on) input.blur(); turned(on); if (on) { look(); if (!net.chat) say(switchOn()); input.focus({ preventScroll: true }); } fit(); down();
   }
-  // Where a telephone lays its keys over the page the bar stands on top of them
-  const fit = () => { const v = window.visualViewport; box.style.setProperty('--keys', v && open ? `${Math.max(0, Math.round(innerHeight - v.height - v.offsetTop))}px` : '0px'); }; window.visualViewport?.addEventListener('resize', fit); window.visualViewport?.addEventListener('scroll', fit);
+  // Where a telephone lays its keys over the page the bar stands on top of them. On its side Safari leaves some 90 px over them, and the lower half of that lies under a floating bar of its own, of which it says nothing: there ours goes to the top of what is in sight
+  const fit = () => { const v = window.visualViewport; box.style.setProperty('--keys', v && open ? `${Math.max(0, Math.round(innerHeight - v.height - v.offsetTop))}px` : '0px'); const low = !!v && open && innerHeight - v.height > 60 && v.height < 180; box.classList.toggle('low', low); if (low) box.style.setProperty('--seen', `${Math.max(0, Math.round(v.offsetTop))}px`); }; window.visualViewport?.addEventListener('resize', fit); window.visualViewport?.addEventListener('scroll', fit);
+  // Closed, a single line that is longer than the room loses its beginning: the name of whoever wrote it stays at the top
+  log.onscroll = () => { const top = log.getBoundingClientRect().top; for (const l of lines) { const r = l.e.getBoundingClientRect(); l.e.classList.toggle('cut', r.top < top - 1 && r.bottom > top + 1); } };
 
   // ---- not to see somebody, and to tell the owner of them
   function mute(id, on) {
@@ -124,11 +135,11 @@ export function createChat(net, hud, { ask, turned, muting = () => {} }) {
     const p = net.people.get(id) || { name: line?.name }, talk = lines.filter(l => l.who === id && (l.kind === 'from' || l.kind === 'to')).slice(-20), secret = line && line.kind !== 'all', PUBLIC = 'your name, theirs, their school and face, and the last 20 public lines of the campus', TALK = 'your name, theirs, their school and face, and up to 20 of the last lines of your private conversation with them, from both sides';
     show(false); ask({ head: `Report ${p.name}?`, words: `Only the owner of this page sees your report. It is deleted after 30 days. ${secret ? `It contains ${TALK}.` : `It contains ${PUBLIC}.${talk.length ? ` If you choose private messages, it contains ${TALK}, and no public lines.` : ''}${net.hears ? ' If you choose what they say aloud, it contains your name, theirs, their school, when you heard them and who stood near. There is no recording.' : ''}`}`, yes: 'Send report',
       pick: secret ? [['private', 'Private messages to me']] : [['line', line ? 'This line' : 'Public messages'], ...talk.length ? [['private', 'Private messages to me']] : [], ['name', 'Their name'], ['face', 'Their face'], ...net.hears ? [['voice', 'What they say aloud']] : []],
-      async run(what) { await net.report({ who: id, about: what, ...what === 'line' && line?.id ? { line: line.id } : {}, ...what === 'private' ? { words: talk.map(l => ({ mine: l.kind === 'to', text: l.text })) } : {} }); note(`Thank you. Your report about ${p.name} was sent. /mute ${p.name} hides what they write${net.hears ? ' and say' : ''}.`); } });
+      async run(what) { await net.report({ who: id, about: what, ...net.people.has(id) ? {} : { name: p.name } /* the server does not know them any more */, ...what === 'line' && line?.id ? { line: line.id } : {}, ...what === 'private' ? { words: talk.map(l => ({ mine: l.kind === 'to', text: l.text })) } : {} }); note(`Thank you. Your report about ${p.name} was sent.${muted.has(id) ? '' : ` /mute ${p.name} hides what they write${net.hears ? ' and say' : ''}.`}`); } });
   }
   function turnOn(on) { net.setChat(on); if (!on) { out = []; failed = []; drop(() => true); if (open) show(false); } offer(); }
   $('chaton').onchange = () => turnOn($('chaton').checked); $('cover').onchange = () => { cover = $('cover').checked; store.set('cover', cover ? null : 'no'); redraw(); }; $('chatopen').onclick = () => show(true);
   hud.actions({ write: id => address(id), muted: id => muted.has(id), mute, report: id => report(id) });
 
-  return { start() { begun = true; mine = net.me?.id || 0; offer(); }, show, key, note, muted, get open() { return open; }, get lines() { return lines.map(l => ({ kind: l.kind, waits: !!l.waits, name: l.name, text: l.e.querySelector('.words').textContent, gone: l.e.classList.contains('gone') })); } };
+  return { start(eng) { engine = eng; begun = true; mine = net.me?.id || 0; offer(); }, show, key, note, muted, get open() { return open; }, get lines() { return lines.map(l => ({ kind: l.kind, waits: !!l.waits, name: l.name, text: l.e.querySelector('.words').textContent, gone: l.e.classList.contains('gone') })); } };
 }

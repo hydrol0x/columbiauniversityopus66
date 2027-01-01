@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>Columbia University: walk the campus together</title>
+<html lang="en"><head><meta charset="utf-8"><title>Columbia University</title>
 <meta name="description" content="Walk Columbia University's Morningside Heights campus in your browser, together with everyone else who is there. An unofficial recreation.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#0c1822"><meta property="og:type" content="website"><meta property="og:title" content="Columbia University: walk the campus together"><meta property="og:description" content="Walk Columbia University's campus in your browser, together with everyone else who is there. An unofficial recreation."><meta property="og:image" content="still.jpg"><meta property="og:image:width" content="1920"><meta property="og:image:height" content="1200"><meta property="og:image:alt" content="Low Library in the light of autumn"><meta name="twitter:card" content="summary_large_image">
@@ -7,9 +7,9 @@
 <link rel="preload" href="fonts/cinzel-500.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="fonts/oswald.woff2" as="font" type="font/woff2" crossorigin>
 <script>document.documentElement.dataset.season = 'winter winter winter spring spring summer summer summer summer autumn autumn winter'.split(' ')[new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', month: 'numeric' }).format() - 1];</script>
 <link rel="stylesheet" href="style.css">
-<link rel="modulepreload" href="gate.js"><link rel="modulepreload" href="app.js"><link rel="modulepreload" href="config.js"><link rel="modulepreload" href="schools.js"><link rel="modulepreload" href="net.js"><link rel="modulepreload" href="turn.js"><link rel="modulepreload" href="looks.js"><link rel="modulepreload" href="menu.js"><link rel="modulepreload" href="hud.js"><link rel="modulepreload" href="chat.js"><link rel="modulepreload" href="say.js"><link rel="modulepreload" href="mic.js"><link rel="modulepreload" href="ring.js"><link rel="modulepreload" href="photo.js"><link rel="modulepreload" href="map.js"><link rel="modulepreload" href="headcook.js"><link rel="modulepreload" href="day.js"><link rel="modulepreload" href="touch.js"><link rel="modulepreload" href="start.js"><link rel="modulepreload" href="tries.js"><link rel="modulepreload" href="again.js"><link rel="modulepreload" href="tier.js"><link rel="modulepreload" href="loader.js"></head>
+<link rel="modulepreload" href="gate.js"><link rel="modulepreload" href="app.js"><link rel="modulepreload" href="config.js"><link rel="modulepreload" href="schools.js"><link rel="modulepreload" href="net.js"><link rel="modulepreload" href="turn.js"><link rel="modulepreload" href="looks.js"><link rel="modulepreload" href="menu.js"><link rel="modulepreload" href="hud.js"><link rel="modulepreload" href="chat.js"><link rel="modulepreload" href="say.js"><link rel="modulepreload" href="mic.js"><link rel="modulepreload" href="ring.js"><link rel="modulepreload" href="photo.js"><link rel="modulepreload" href="sideways.js"><link rel="modulepreload" href="map.js"><link rel="modulepreload" href="headcook.js"><link rel="modulepreload" href="day.js"><link rel="modulepreload" href="touch.js"><link rel="modulepreload" href="start.js"><link rel="modulepreload" href="tries.js"><link rel="modulepreload" href="again.js"><link rel="modulepreload" href="tier.js"><link rel="modulepreload" href="loader.js"></head>
 <body class="at-door">
-<canvas id="canvas" tabindex="0" aria-label="The campus"></canvas>
+<canvas id="canvas" tabindex="-1" aria-label="The campus"></canvas>
 <div id="touch" hidden><div id="stick"><i></i></div></div>
 <div id="tags" aria-hidden="true"></div>
 
@@ -83,7 +83,7 @@
   </section>
 
   <form id="form" novalidate hidden>
-    <div class="field"><label for="name">Name</label><input id="name" name="name" type="text" maxlength="40" autocomplete="nickname" autocapitalize="words" spellcheck="false" enterkeyhint="next" aria-describedby="nameerr"><p id="nameerr" class="err"></p></div>
+    <div class="field"><label for="name">Name</label><input id="name" name="name" type="text" maxlength="24" autocomplete="nickname" autocapitalize="words" spellcheck="false" enterkeyhint="next" aria-describedby="nameerr"><p id="nameerr" class="err"></p></div>
     <div class="field"><label for="school">School</label><select id="school" name="school" aria-describedby="schoolerr"><option value="">Choose your school</option></select><p id="schoolerr" class="err"></p></div>
     <fieldset id="who" aria-describedby="whoerr"><legend>Character</legend>
       <div id="tiles" role="none">
@@ -147,6 +147,7 @@
 </div>
 
 <dialog id="ask1" aria-labelledby="askhead"><form method="dialog"><h2 id="askhead"></h2><p id="askwords"></p><output id="askcode" hidden></output><div class="field" id="askfield" hidden><label for="askinput">Code</label><input id="askinput" type="text" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="12"></div><div id="askpick" role="radiogroup" hidden></div><p id="askerr" class="err" role="alert"></p><div class="row"><button id="askyes" value="yes"></button><button id="askno" class="plain" value="no" formnovalidate></button></div></form></dialog>
+<dialog id="turn" aria-labelledby="turnhead" aria-describedby="turnsay"><svg viewBox="0 0 120 120" aria-hidden="true"><rect class="goal" x="12" y="37" width="96" height="46" rx="8"/><g><rect x="37" y="12" width="46" height="96" rx="8"/><path d="M54 99h12"/></g><path d="M91 14a54 54 0 0 1 16 15M107.5 19.5V29.5H97.5"/></svg><h2 id="turnhead">Turn your phone sideways</h2><p id="turnsay">If the screen does not turn, switch off rotation lock.</p></dialog>
 <noscript><p id="noscript">This page needs JavaScript. Please turn it on and reload the page.</p></noscript>
 <script>
 /* Says what is wrong when the page's own scripts do not arrive or are too new for the browser. In the oldest JavaScript there is, so that every browser can say it. */

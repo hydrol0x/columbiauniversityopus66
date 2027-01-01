@@ -35,7 +35,7 @@ namespace {
 Distant::All D;
 struct Take { float least; uint32_t room; int near; };      // metres from which squares are drawn from here at the earliest (nearer the programs of tiers 1 and 2 have relief and dirt that this one leaves out); megabytes of the card for squares that have another version; the step of the squares nearer than that, which are only there for the wide shadow maps: finer than half a texel of theirs
 const float EARLY = 16, ROUND = 130, OVER = .035f; const double KEEP = 20;      // so many metres before a finer step is needed it is asked for; within so many metres all squares are there, farther off those that show above the horizon of roofs or soon may, for it is taken lower by so much of their distance, and so many seconds longer
-const Take kTake[3] = {{60, 130, 2}, {100, 210, 1}, {150, 300, 1}};
+const Take kTake[3] = {{60, 100, 2}, {100, 210, 1}, {150, 300, 1}};
 void drop(Spot& s) { if (s.step < 0) return; D.slabs->drop(s.at); s.step = -1; }
 // Is a file there? In a browser the page brings it when it is first asked for (web/loader.js)
 bool here([[maybe_unused]] const std::string& f) {

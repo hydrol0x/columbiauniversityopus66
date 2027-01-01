@@ -6,7 +6,7 @@
 //   anything else would be the same with less detail. `raw`: the words as the program said them, for "Send what went wrong". onLost brings the same kinds of errors while one walks.
 // Downloading begins at once. go: a promise that comes true when the player enters; until then the world is only put together while nobody types or points, and the first picture waits for it. onStage: 'download', 'world', 'programs', 'picture', for whoever writes down how far it came (web/tries.js). onNews(text, kind): while one walks. 'light': the light of another hour is on its way ('' without a kind when it has come); 'old': this version of the page is gone from the server.
 // The engine lies beside this file, everything else at the address DATA of config.js. The list of it all (world.json) says for each part [name, bytes], and for some a third thing: a list of [name, bytes] when the part is cut into several files, or the place where it begins when it lies in a larger one.
-import {guessTier} from './tier.js';
+import {guessTier, memoryOf} from './tier.js';
 import {SPACE, WORLD, big, SHORT_DAY} from './config.js';
 const here = new URL('.', import.meta.url), CACHE = SPACE.slice(0, -1), FEW = 5, MANY = 48, UNDERWAY = 8e6, TRIES = 6, STALL = 25000;
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -18,9 +18,10 @@ const trouble = (why, raw = '') => Object.assign(Error({ lost: 'The graphics car
 // What the engine and the browser throw when memory runs out: the engine stops at once when the browser gives it no more
 const starved = e => /allocat|out of memory|enlarge memory|\bOOM\b|^Aborted\(|invalid array length|array size|not enough storage/i.test(e?.message || '');
 export const told = e => e.why || e.raw ? e : starved(e) ? trouble('memory', e.message) : e.name === 'Error' ? e : Object.assign(Error('Something went wrong while loading the campus. Please try again.'), {raw: e.name + ': ' + e.message});      // the last: what no player can make anything of
-function check() {
+function check() {      // what it throws boot marks as `unfit`: the page says it at once, not only when somebody wants in
+  const old = () => { const gl = document.createElement('canvas').getContext('webgl'); gl?.getExtension('WEBGL_lose_context')?.loseContext(); return gl; };
   const c = document.createElement('canvas'); let no = ''; c.addEventListener('webglcontextcreationerror', e => { no = e.statusMessage || ''; }); const gl = c.getContext('webgl2');
-  if (!gl) throw typeof WebGL2RenderingContext === 'undefined' ? Error('This browser does not support WebGL 2. Please use a current version of Chrome, Edge, Firefox or Safari.') : /was blocked/i.test(no) ? trouble('kept', no) : document.createElement('canvas').getContext('webgl') ? Object.assign(Error(OLD), {raw: no || 'no WebGL 2'}) : trouble('off', no || 'no context');
+  if (!gl) throw typeof WebGL2RenderingContext === 'undefined' ? Error('This browser does not support WebGL 2. Please use a current version of Chrome, Edge, Firefox or Safari.') : /was blocked/i.test(no) ? trouble('kept', no) : old() ? Object.assign(Error(OLD), {raw: no || 'no WebGL 2'}) : trouble('off', no || 'no context');
   const good = gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'), size = gl.getParameter(gl.MAX_TEXTURE_SIZE); gl.getExtension('WEBGL_lose_context')?.loseContext();
   if (!good) throw Error(OLD); if (size < 4096) throw Error(OLD);
   if (typeof DecompressionStream === 'undefined' || typeof OffscreenCanvas === 'undefined') throw Error('This browser is out of date. Please update it.');
@@ -141,7 +142,7 @@ export function dayNeeds(day, from = 0) { const out = []; for (let k = 0; k < 96
 
 const high = n => n.slice(0, -5) + 'h' + n.slice(-4);      // the picture of heights that goes with colours
 // How many unpack beside the page: all the cores but one, three at most; on a computer (many) that has eight cores and more, half of them, five at most. A telephone has eight cores as well, but neither the memory nor the cooling
-export function helpersFor(many, cores = navigator.hardwareConcurrency || 2, memory = navigator.deviceMemory ?? 8) { return many && cores >= 8 && memory > 4 ? Math.min(5, cores >> 1) : Math.max(1, Math.min(3, cores - 1)); }
+export function helpersFor(many, cores = navigator.hardwareConcurrency || 2, memory = memoryOf()) { return many && cores >= 8 && memory > 4 ? Math.min(5, cores >> 1) : Math.max(1, Math.min(3, cores - 1)); }
 // Files by name. They lie here as they came; when the engine will want one it is unpacked by a worker, and let go of once it has been read.
 class Files {
   constructor() { this.raw = new Map(); this.open = new Map(); this.asked = new Set(); this.jobs = new Map(); this.ids = 0; this.workers = []; this.fault = null; this.bells = []; this.waiting = [] /* what no helper has begun with */; this.recipes = null; this.module = null; this.coming = new Set(); this.half = new Map() /* large files come in several parts: those of which some are here */; this.users = new Map() /* how many files lie in what was downloaded together */; }
@@ -226,7 +227,7 @@ export function gateOf(index, tier, day) { const D = index.days || [0]; let j = 
 
 export async function boot({canvas, tier, share = 1, go = null, quiet = () => false, onProgress: tell = () => {}, onStage = () => {}, onLost = () => {}, onNews = () => {}}) {
   let most = 0; const onProgress = (words, part) => tell(words, most = Math.max(most, part || 0));      // never back: a download that begins anew takes its bytes out of the sum again
-  const asked = performance.now(); tier ??= guessTier()?.tier ?? 1; onStage('download'); for (const end = performance.now() + 15e4; ;) try { check(); break; } catch (e) { if (e.why !== 'kept' || performance.now() > end) throw e; onProgress('Waiting up to two minutes for the graphics card', 0); await wait(3000); } onProgress('Connecting', 0);
+  const asked = performance.now(); tier ??= guessTier()?.tier ?? 1; onStage('download'); for (const end = performance.now() + 15e4; ;) try { check(); break; } catch (e) { if (e.why !== 'kept' || performance.now() > end) throw Object.assign(e, {unfit: true}); onProgress('Waiting up to two minutes for the graphics card', 0); await wait(3000); } onProgress('Connecting', 0);
   booted = true; const begun = early, line = begun?.line || new Line(); early = null; let index = null; for (let n = 1; !index; n++) { const r = await (n === 1 && begun?.list || list()); index = r.index; if (!index && n === TRIES - 2) throw Error(r.status === 404 ? GONE : 'The campus could not be downloaded. Please check your connection and try again.'); if (!index) await wait(400 * 2 ** (n - 1)); }
   if (navigator.userActivation?.hasBeenActive) try { new AudioContext().close(); } catch { /* no sound here */ }      // the first one wakes the browser's sound up, which takes a moment: behind the loading picture and not while one walks
   const files = new Files(), have = new Set(), t0 = performance.now(), log = [], tenth = x => Math.round(x * 10) / 10, stages = {index: tenth((t0 - asked) / 1000), net: null, world: null, programs: null, enter: null, seen: null, grass: null, skyline: null, all: null, long: null, fetched: null, kept: null}, reached = k => { stages[k] ??= tenth((performance.now() - asked) / 1000); };      // seconds since boot was called, null: not known (docs/START_STAGES.md)

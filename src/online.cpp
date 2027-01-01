@@ -12,6 +12,7 @@
 #include "interact.h"
 #include "desk.h"
 #include "places.h"
+#include "mapview.h"
 #include "panel.h"
 #include "sound.h"
 #include <algorithm>
@@ -103,7 +104,7 @@ void Others::step(double here, float dt, const Walker* me, const Camera& eye) {
 // what a Figure and the pose of the clips need to know of somebody: the same that the player's own walker tells
 void Others::drive(Guest& g, const Now& n, float dt, bool first) {
     Walker& w = g.w; if (first) { w = {}; w.phase = hashf(g.id, 31) < .5f ? .3f : .8f; } const bool was = w.onGround(); const float vz = w.vel.z; const int st = n.state & STAND; w.first = false; w.camera = 99; w.stand = st == RISING ? Walker::RISING : st == FALLING ? Walker::FALLING : Walker::GROUND; const bool on = w.onGround();
-    w.heading = n.heading; w.view = n.view; w.pitch = n.pitch; w.speed = n.speed; const float k = first ? 1 : 1 - std::exp(-dt * 20); w.vel = w.vel + (n.v - w.vel) * k; if (on) w.vel.z = 0; w.jumped = was && !on && st == RISING && !first; w.landed = !was && on; w.sinceLand += dt; w.air = on ? 0 : w.air + dt; if (w.landed) w.landSpeed = std::max(0.f, -vz), w.sinceLand = 0; w.crouch += ((n.state & DUCK ? 1.f : 0.f) - w.crouch) * (first ? 1 : 1 - std::exp(-dt * 10));
+    w.heading = n.heading; w.view = n.view; w.pitch = n.pitch; w.speed = n.speed; const float k = first ? 1 : 1 - std::exp(-dt * 20); w.vel = w.vel + (n.v - w.vel) * k; if (on) w.vel.z = 0; w.jumped = was && !on && st == RISING && !first; w.landed = !was && on; w.sinceLand += dt; w.air = on ? 0 : w.air + dt; if (w.landed) w.landSpeed = std::max(0.f, -vz), w.sinceLand = 0, w.phase = landsAt(w.phase, n.speed); w.crouch += ((n.state & DUCK ? 1.f : 0.f) - w.crouch) * (first ? 1 : 1 - std::exp(-dt * 10));
     w.feet = g.p; w.ground = g.p.z; if (on && g.d2 < 45 * 45) { const float f = floorUnder(g.p, .55f, .75f); if (f > -1e8f) w.feet.z = f; }      // the messages carry the height the eye goes by, smooth over steps
     const float len = 2 * (.36f + .26f * n.speed) * (1 - .3f * w.crouch), go = std::min(.5f, n.speed * dt); w.stride += (len - w.stride) * std::min(1.f, go * 6); if (first) w.stride = len; if (on && n.speed > .05f) { w.phase += go / w.stride; w.phase -= std::floor(w.phase); } else if (n.speed < .05f) w.phase = std::fabs(std::remainder(w.phase - .3f, 1.f)) < std::fabs(std::remainder(w.phase - .8f, 1.f)) ? .3f : .8f;
 }
@@ -157,7 +158,7 @@ void Others::draw(const Camera& eye, float dt, std::vector<PersonDraw>& to, bool
             if (g.away && n.speed < .05f) { const float w = smoothstep(0, .7f, g.walk.rest) * smoothstep(0, .6f, g.walk.left); in.clip = CLIP[g.walk.pose]; if (const int own = STAND_[d.tote && id % 4 > 1 ? 0 : id % 4] /* no hand in the hip under a bag of cloth */; g.walk.pose == Stroll::IDLE && own >= 0) in.clip = own; if (in.clip >= 0 && w > 0) { in.clipW = w; if (w >= 1) in.phase = in.time / personClipTime(in.clip); } else in.clip = -1;
                 if (g.walk.pose >= Stroll::PHONE) { in.over = g.walk.pose == Stroll::PHONE ? PHONE : CALL; in.overW = smoothstep(.6f, 1.6f, g.walk.rest) * smoothstep(.3f, 1.2f, g.walk.left); if (in.over < 0 || in.overW <= 0) in.over = -1; else { if (in.over == PHONE) in.lookPitch = -.62f * in.overW, in.lookYaw *= 1 - in.overW; d.thing = in.overW > .3f; } } }
             if (!g.away) { S.rest += ((S.stood > .5f) - S.rest) * (1 - std::exp(-dt * (S.stood > .5f ? 2.6f : 15.f))); stances::step(S.stance, id, now, dt, !has && !use::waves(id) && !gone, d, [&] { uint32_t b = 0; for (auto& o : order) if (const Guest& h = *o.second; &h != &g && h.show && !h.away && length(h.p - g.p) < 3) b |= 1u << h.show->stance.way; return b; });
-                if (const int own = stances::clip(S.stance.way); S.rest > .01f && own >= 0) in.clip = own, in.clipW = smoothstep(0, 1, S.rest) * smoothstep(0, 1, S.stance.on), in.phase = in.time / personClipTime(own);
+                if (const int own = stances::clip(S.stance.way); S.rest > .01f && own >= 0) in.clip = own, in.clipW = smoothstep(0, 1, S.rest) * smoothstep(0, 1, S.stance.on), in.phase = in.clipW < 1 ? in.phase : in.time / personClipTime(own);
                 if (S.phone > .01f && PHONE >= 0) in.over = PHONE, in.overW = smoothstep(0, 1, S.phone), in.lookPitch += (-.62f - in.lookPitch) * in.overW, in.lookYaw *= 1 - in.overW, d.thing = S.phone > .3f ? 1 : d.thing; } if (!d.build) in.curl = .06f, in.curlL = .12f;      // as Figure::step has it
             const bool up = d.tote && d.build && toteUp(uint32_t(id)); if (d.build) personManner(in, d, uint32_t(id)); in.laden = d.tote && !up; in.under = up;      // everybody holds themselves in their own way, the same in every browser
             if (first || still || q.first < 60 || use::moves(id) || (turn + id) % 2 == 0) { personPose(in, d.now); if (d.tote) personTote(d.now, d.build, up); } else d.now = S.bones;

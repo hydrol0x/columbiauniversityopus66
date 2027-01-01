@@ -235,6 +235,10 @@ void station(World& w) {
 }
 }
 bool onBroadway(float x, float y);
+// What furniture() has stuck on a letter box or a paper box goes along: call it before the box is moved.
+void stickersAlong(World& w, const Inst& box, vec3 by) {
+    const float c = std::cos(box.yaw), s = std::sin(box.yaw); for (size_t k = 0; k < w.protos.size(); k++) if (w.protos[k].name == "cl_sticker" || w.protos[k].name.rfind("cl_tag", 0) == 0) for (Inst& i : w.inst[k]) { const vec3 d = i.p - box.p; if (std::fabs(d.x * c + d.y * s) < .29f && std::fabs(d.y * c - d.x * s) < .31f && d.z > 0 && d.z < 1.3f) i.p = i.p + by; }
+}
 namespace {
 // ---- the streets
 struct Spot2 { vec2 c, u; float hx, hy, z; int kind; float r; bool bad; };      // middle, direction, half sizes; u along the kerb or wall, the open side to its right
@@ -577,7 +581,7 @@ void avenues(World& w) {
 void offTheRoad(World& w) {
     RoadMask M; M.init(w); int n = 0; for (const char* k : {"trash_nyc", "cl_basket", "bw_drum", "newsbox", "mailbox"}) { const int id = w.proto(k); if (id < 0) continue; for (Inst& q : w.inst[size_t(id)]) {
         auto clear = [&](vec2 p) { for (int a = 0; a < 8; a++) if (M.on(p.x + .42f * std::cos(a * PI / 4), p.y + .42f * std::sin(a * PI / 4))) return false; return !M.on(p.x, p.y); }; const vec2 p{q.p.x, q.p.y}; if (!M.on(p.x, p.y)) continue;
-        for (float r = .25f; r < 6; r += .25f) { bool done = false; for (int a = 0; a < 24 && !done; a++) { const vec2 t{p.x + r * std::cos(a * PI / 12), p.y + r * std::sin(a * PI / 12)}; if (!clear(t)) continue; q.p = {t.x, t.y, w.streetZ(t.x, t.y)}; done = true; n++; } if (done) break; } } }
+        for (float r = .25f; r < 6; r += .25f) { bool done = false; for (int a = 0; a < 24 && !done; a++) { const vec2 t{p.x + r * std::cos(a * PI / 12), p.y + r * std::sin(a * PI / 12)}; if (!clear(t)) continue; const vec3 to{t.x, t.y, w.streetZ(t.x, t.y)}; stickersAlong(w, q, to - q.p); q.p = to; done = true; n++; } if (done) break; } } }
     fprintf(stderr, "clutter: %d things moved off the roadway\n", n);
 }
 void build(World& w) { if (getenv("NOCLUTTER")) return; models(w); cycles(w); furniture(w); newestFilm(w); station(w); avenues(w); fruitStand(w); offTheRoad(w); streetLife(w); pavements(w);

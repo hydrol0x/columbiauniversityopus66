@@ -7,8 +7,9 @@
 #include <cmath>
 //                      name        scale least  drawn shown ratio  shadow  near tile  ao    ssr    pics   split  early bloom detail lines grass cover blades sprigs people animals aniso sky
 // detail and lines: finer versions of things reach as far on every tier as they were made for in the picture that is drawn. A laptop had .9 and .85: fallen leaves were hexagons before the feet, boards lost their struts, planters their flowers. A telephone had .62 for both and gave them up at a third of that: urns lost their fluting, gates their scrolls, windows their bars, fallen leaves their shape; what a device cannot hold hold.cpp takes back
+// The owner on 1 January 2027: on so small a screen that much detail is not needed. So a telephone takes coarser versions sooner, fewer pixels, people and blades and a smaller sky, for memory first
 static const Quality T[3] = {
-    {"telephone",       .62f, .42f, .52f, 1.25f, 1.75f, 1024, 2, 2, true, false, false, true,  0, 4, 1.f,  .9f,  1.1f, 2.6f, .25f, false, 1.6f, 1, 2, 2048, .35f, 80, 10},
+    {"telephone",       .62f, .42f, .40f, 1.f,   1.5f,  1024, 2, 2, true, false, false, true,  0, 4, .75f, .65f, 1.8f, 4.f,  .25f, false, 2.2f, 1, 2, 1024, .22f, 60, 6},
     {"standard",        .70f, .45f, 1.15f, 2.4f, 2.f,   1536, 1, 1, true, true,  false, true,  0, 5, 1.f,  1.f , 1.1f, 1.5f, .35f, true,  1.2f, 2, 4, 2048, 1.f, 160, 64},
     {"high",            1.f,  .5f,  2.72f, 8.3f, 2.f,   2048, 1, 1, true, true,  true,  true,  1, 6, 1.f,  1.f,  1.f,  1.f,  1.f, true,  1.f,  2, 8, 4096, 1.f, 220, 80}};
 float gFolkMore = 0; Quality gQ = T[2]; GlCan gCan; static int tier = 2, eased = 0;
@@ -22,7 +23,7 @@ static void things(Renderer& r) {      // what may change from one frame to the 
     if (chosen) { gQ.drawn = drawnAt; gQ.ssr = q.ssr && eased < 2 /* a row of the menu switches it */; gQ.pictures = q.pictures && chosen < 2; }
     r.early = q.early; aloftShow(gQ.animals > 1);
 }
-void shadowsOf(Renderer& r) { static const int K[3] = {1280, 2048, 3072}; r.shadowSize = mapsAt ? mapsAt : sw(SW_KEPT) ? K[tier] : gQ.shadow; }      // maps that are kept cost next to nothing for each frame, so a telephone can have finer ones
+void shadowsOf(Renderer& r) { static const int K[3] = {1024, 2048, 3072}; r.shadowSize = mapsAt ? mapsAt : sw(SW_KEPT) ? K[tier] : gQ.shadow; }      // maps that are kept cost next to nothing for each frame, but on a telephone 16 MB more at 1280
 void quality(Renderer& r, int k) {
     k = std::clamp(k, 0, 2); const bool other = k != tier; const int was = r.shadowSize; tier = k; eased = 0; things(r); shadowsOf(r); r.split = gQ.split && r.canSplit() && !gCan.shares; if (other || was != r.shadowSize /* the programs know the size of the maps */) r.remake();
 }

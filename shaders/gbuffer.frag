@@ -499,7 +499,7 @@ void main() {
             float w = smoothstep(.66, .72, uYear.x) * (1. - smoothstep(.79, .83, uYear.x)); bool small = airy > 0. && kind > 3 && kind != 18;
             alb *= mix(vec3(1.), kind == 18 ? vec3(.46, .56, .62) /* College Walk: green and dull still, half as light as they were (66, 72) */ : kind == 22 ? vec3(.50, .435, .76) : small ? vec3(.52, .56, .74) /* thin leaves, tired, with a first brown; they glowed like lemons (1140, 738, 150) */ : kind == 10 ? vec3(.48, .84, .96) /* October maples: not yellow yet (150) */ : vec3(1.), w); ao *= mix(1., kind == 18 ? .62 : small ? .80 : 1., w);
             if (kind == 14) alb = mix(alb, vec3(dot(alb, vec3(.35, .5, .15))) * vec3(2.05, 1.60, 1.05), .85 * smoothstep(.62, .70, uYear.x) * (1. - smoothstep(.79, .82, uYear.x)));      // a red Japanese maple is brown by then, warm in the sun, grey-green in the shade (150, 166)
-            o0 = vec4(sqrt(sat3(alb)), ao); }
+            o0 = vec4(sqrt(sat3(kind > 0 && kind < 3 ? alb * (1. + .7 * w * SUNNY * smoothstep(12., 45., dist)) : alb)), ao); }      // planes across the plaza: closed since 30 December, they had half the light the film measures against the stone of Low (.12 to .21). Only what the leaves throw back, not what shines through them
         o2 = vec4(vIC.w > 8. ? alb * .85 : through(alb, crown ? thin * glow(dist) * mix(mix(1., .55, LATE), 1., airy) : thin), crown && vE.y > .5 ? 2. + .5 * airy + (kind == 18 ? .25 : 0.) /* a tree of College Walk (seasons.cpp): light.frag */ : 1.); return;
     }
     int skin = uKind == 1 && IS(BARKP) ? BARKSC : mat;      // planes: the old bark first, bark() sheds it here and there

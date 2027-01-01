@@ -60,7 +60,7 @@ void touch(int k, float dx, float dy, bool up) { auto& s = S(); if (s.on != k) {
 void stays(int k) { S().all[k].stays = true; }
 void show(int k) { auto& s = S(); if (s.on >= 0) { close(s, false); return; } if (s.shut) return; open(s, k); s.stay = true; s.since = 1; }
 bool click(bool left) { auto& s = S(); if (s.on < 0) return false; if (!left) close(s, false); else if (s.stay) close(s, s.at >= 0); return true; }
-void at(float x, float y, bool up) { auto& s = S(); if (s.on < 0 || s.shut) return; x /= s.unit; y /= s.unit; const float r = std::sqrt(x * x + y * y); s.dir = {0, 0}; if (r > .10f && r < .40f) s.dir = {x / r * REACH, y / r * REACH}; s.byHand = false; point(s); if (up && (s.at >= 0 || r >= .40f)) close(s, s.at >= 0); }
+void at(float x, float y, bool up) { auto& s = S(); if (s.on < 0 || s.shut) return; x /= s.unit; y /= s.unit; const float r = std::sqrt(x * x + y * y); s.dir = {0, 0}; if (r > .10f && r < .40f) s.dir = {x / r * REACH, y / r * REACH}; s.byHand = false; point(s); if (up) close(s, s.at >= 0); /* in the middle or outside: none */ }
 void cancel() { auto& s = S(); s.still = false; close(s, false); }
 bool busy() { return S().on >= 0 || S().shut; }
 bool open() { return S().on >= 0 && !S().shut; }
