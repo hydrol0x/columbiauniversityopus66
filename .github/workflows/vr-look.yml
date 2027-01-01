@@ -31,7 +31,7 @@ jobs:
           case ${{ matrix.turn }} in
             still) export VRSTILL=1 VRFRAMES=3 TOPTRIS=4;;
             fine) export VRSTILL=1 VRFRAMES=3 VRTHIN=0 NOVREYE=1 TOPTRIS=4;;
-            round) export VRFRAMES=5;;
+            round) export VRFRAMES=5 VRTURN=12;;
             switch) export VRFRAMES=9 VRSWITCH=1;;
           esac
           timeout 55m xvfb-run -a ./build/morningside --vr --silent > t.txt 2>&1 || echo "ended with $?"
@@ -40,4 +40,4 @@ jobs:
       - name: Pictures, as text
         if: ${{ !cancelled() }}
         run: |
-          for f in p/still0_left.png p/still0_right.png p/ahead_left.* p/right90_left.* p/right90_right.* p/behind_left.* p/down_left.* p/menu_left.*; do [ -f "$f" ] || continue; convert "$f" -quality 90 p.jpg; echo "@@ ${{ matrix.turn }}/$(basename $f)"; base64 -w 3000 p.jpg; echo "@@ end"; done
+          for f in p/still0_left.png p/still0_right.png p/ahead_left.* p/right90_early_right.* p/right90_left.* p/right90_right.* p/behind_left.* p/down_left.* p/menu_left.*; do [ -f "$f" ] || continue; convert "$f" -quality 90 p.jpg; echo "@@ ${{ matrix.turn }}/$(basename $f)"; base64 -w 3000 p.jpg; echo "@@ end"; done

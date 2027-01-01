@@ -81,6 +81,10 @@ static void between(const std::vector<float> box[6], const std::vector<float>& f
 }
 // How far a version serves in a picture, as a share of what it was made for (the last one is seen as far as ever). In a headset two pictures are drawn for each frame, and their pixels are twice as wide as those of a screen: hedges alone were 600,000 triangles for each eye
 float servesBy(bool shadow) { static const char* const asked = getenv("VREARLY"); return (sw(SW_COARSE) ? .65f : 1.f) * (!gDirect || shadow ? 1.f : asked ? float(atof(asked)) : .62f); }
+// Trees far off have two versions: one with all limbs, and for 170 m and more one with the trunk and the main limbs alone, whose clouds of twigs stand for the rest. Changed as early as everything else in a headset (from 45 m to the crown) the second left the
+// twigs at the top floating in the sky, for a limb is seen there farther than the edge of a stone. So that change, and only that, comes twice as far off (about 90 m); wood and twigs go together. l: the version that gives way
+void Renderer::knowLimbs() { if (limbs.size() == pg.size()) return; limbs.assign(pg.size(), 0); for (size_t k = 0; k < pg.size(); k++) limbs[k] = world->protos[k].name.rfind("trefar_", 0) == 0 || world->protos[k].name.rfind("twigfar_", 0) == 0; }
+float Renderer::holds(size_t k, int l) const { return gDirect && l == 1 && k < limbs.size() && limbs[k] ? 2.f : 1.f; }
 void Renderer::choose(std::vector<Pick>& out, const vec4 pl[6], vec3 eye, float bias, bool sh, float until, float near, const std::vector<vec4>& more, int map, int part, int parts, bool lamp) const {
     if (!sh && parts < 2 && told.size() != pg.size()) told.resize(pg.size());
     static const bool noTrees = getenv("NOTREES") != nullptr;      // for measuring what stands behind the crowns
@@ -88,7 +92,7 @@ void Renderer::choose(std::vector<Pick>& out, const vec4 pl[6], vec3 eye, float 
     const float early = servesBy(sh);
     // Cars change by what can be seen in the picture that is shown, on every tier: sixty metres long rows of them stand along the avenues, and the last version has wheels with six corners
     const float cars = this->instRange * far_ * gQ.detail / tierOf(tierNow()).detail * (own1 ? Sight::reach() : 1.f), shown = std::max(1.f, lodPx * gQ.lines);
-    auto version = [&](const Proto& P, float d, int l) { const bool car = P.vehicle && own1; const float instRange = car ? cars : instRange1, lodPx = car ? shown : this->lodPx; auto serves = [&](const Proto& P, int l) { return P.dist[l] * (l < P.nlod - 1 ? instRange * early : instRange); }; if (d < near * bias) { while (l < P.nlod && d > serves(P, l)) l++; if (l >= P.nlod) return l; d = P.body > 0 ? near * bias : std::min(near * bias, P.dist[P.nlod - 1] * instRange); } while (l < P.nlod && d > serves(P, l)) l++; while (l < P.nlod - 1 && d * lodPx > serves(P, l)) l++; return l; };
+    auto version = [&](const Proto& P, float d, int l) { const bool car = P.vehicle && own1; const float instRange = car ? cars : instRange1, lodPx = car ? shown : this->lodPx; auto serves = [&](const Proto& P, int l) { return P.dist[l] * (l < P.nlod - 1 ? instRange * early * (sh ? 1.f : holds(size_t(&P - &world->protos[0]), l)) : instRange); }; if (d < near * bias) { while (l < P.nlod && d > serves(P, l)) l++; if (l >= P.nlod) return l; d = P.body > 0 ? near * bias : std::min(near * bias, P.dist[P.nlod - 1] * instRange); } while (l < P.nlod && d > serves(P, l)) l++; while (l < P.nlod - 1 && d * lodPx > serves(P, l)) l++; return l; };
     auto tell = [&](size_t k, size_t at) -> Occluder::Told& { auto& v = told[k]; if (v.size() < pg[k].r.size()) v.resize(pg[k].r.size()); return v[at]; };
     const float mapFrom = near; const int skip = sh ? 4 : -1; const bool bands = !sh && occOn && hood.bandEye.x == occ.eye.x && hood.bandEye.y == occ.eye.y && hood.bandEye.z == occ.eye.z;
     // told: the answers for whole squares, kept from picture to picture where the horizon stays (each thing is asked by one thread only on that way)
@@ -170,6 +174,7 @@ void Renderer::movers() {
 }
 void Renderer::standing(std::vector<Pick>& a) const { a.erase(std::remove_if(a.begin(), a.end(), [&](const Pick& p) { return world->protos[p.proto].vehicle && (world->inst[p.proto][p.first].ex[0] & 16); }), a.end()); }      // without the cars under way, for maps that are kept: their shadow, or the dry road below them, would stay behind
 void Renderer::makeLists(const Camera& cam, const vec4 pl[6]) {
+    knowLimbs();
     // A lighter step begins where what it may be off by is four fifths of a pixel (mostly it is a quarter of that), and never within 15 m. VRTHIN=2: twice as far; 0: none
     static const char* const thin = getenv("VRTHIN"); static const float far1 = thin ? float(atof(thin)) : 1.f; const float pixel = 2 * std::tan(cam.fov * PI / 360) / float(std::max(1, hh)); for (int s = 0; s < THINS; s++) thinFrom[s] = !gDirect || far1 <= 0 ? 1e9f : std::max(15.f, THIN[s] / (.8f * pixel)) * far1;
     movers(); for (size_t k = 0; k < pg.size(); k++) if (auto& G = pg[k]; G.rows.empty() && G.r.size() > 24 && !world->protos[k].vehicle) for (size_t j = 0; j < G.r.size(); j++) { auto& r = G.r[j]; if (j % 16 == 0) G.rows.push_back({0, r.lo, r.hi}); auto& q = G.rows.back(); q.end = uint32_t(j) + 1; q.lo = vmin(q.lo, r.lo); q.hi = vmax(q.hi, r.hi); }

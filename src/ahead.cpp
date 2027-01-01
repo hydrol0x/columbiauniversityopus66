@@ -5,6 +5,7 @@
 #include "meshoptimizer/meshoptimizer.h"
 #include <algorithm>
 #include <cmath>
+#include <unordered_map>
 void pieceArk(Ark& a, int shelf, std::vector<Vtx>& v, std::vector<uint64_t>& e, std::vector<uint32_t>& i);      // cook.cpp
 bool Ahead::on = false; int Ahead::helpers = 1;
 // The triangles of a square, piece by piece in the order of their classes (matclass.cpp), so that near by each kind of surface has its own short program. Within a class they keep their order, for what is drawn later lies on top. The parts
@@ -30,9 +31,13 @@ Thin thinned(const std::vector<Vtx>&, std::vector<uint32_t>&) { return {}; }    
 Thin thinned(const std::vector<Vtx>& v, std::vector<uint32_t>& i) {
     Thin to; const size_t had = i.size(); if (had < 150 || v.empty()) return to; for (auto& q : v) if (std::fabs(q.u) > 1e6f || std::fabs(q.v) > 1e6f) return to; /* a code, no place in a picture */ const float wide = std::max(1e-3f, meshopt_simplifyScale(&v[0].p.x, v.size(), sizeof(Vtx))); std::vector<float> a(v.size() * 10); std::vector<uint32_t> now = i, next;
     for (size_t k = 0; k < v.size(); k++) { const vec3 n = unpackN(v[k].n); float* o = &a[k * 10]; o[0] = n.x; o[1] = n.y; o[2] = n.z; for (int c = 0; c < 3; c++) o[3 + c] = v[k].c[c] / 255.f; for (int c = 0; c < 4; c++) o[6 + c] = v[k].ex[c] / 255.f; }
+    // Pieces that hang together (corners at one place are one). The library counts how far a surface moves: a bar thinner than that it folds into a line, and then it is gone. A piece that loses an eighth of its surface stays as it was
+    std::vector<uint32_t> up(v.size()); auto root = [&](uint32_t x) { while (up[x] != x) x = up[x] = up[up[x]]; return x; }; { std::unordered_map<uint64_t, uint32_t> at; for (uint32_t k = 0; k < v.size(); k++) { up[k] = k; uint64_t h = 1469598103934665603ull; for (float f : {v[k].p.x, v[k].p.y, v[k].p.z}) h = (h ^ uint64_t(int64_t(std::lround(f * 4096)))) * 1099511628211ull, h ^= h >> 29; auto q = at.emplace(h, k); if (!q.second) up[root(k)] = root(q.first->second); } }
+    for (size_t t = 0; t < had; t += 3) up[root(i[t])] = root(i[t + 1]), up[root(i[t + 1])] = root(i[t + 2]); for (uint32_t k = 0; k < v.size(); k++) up[k] = root(k);
+    auto size = [&](const std::vector<uint32_t>& t, std::vector<float>& A) { A.assign(v.size(), 0); for (size_t q = 0; q < t.size(); q += 3) A[up[t[q]]] += length(cross(v[t[q + 1]].p - v[t[q]].p, v[t[q + 2]].p - v[t[q]].p)); }; std::vector<float> full, left; size(i, full);
     float was = 0; for (int s = 0; s < THINS; s++) {      // what is two pixels wide where the step begins stays, if its slope is off by a third or its colour, and what else a corner tells, by an eighth (the measure of the library goes by the width of a face too)
         const float e = THIN[s] - was; was = THIN[s]; float w[10]; for (int k = 0; k < 10; k++) w[k] = (k < 3 ? 1.67f : 4.2f) * std::sqrt(THIN[s] / wide); next.resize(now.size());
-        next.resize(meshopt_simplifyWithAttributes(next.data(), now.data(), now.size(), &v[0].p.x, v.size(), sizeof(Vtx), a.data(), 40, w, 10, nullptr, 0, e, meshopt_SimplifyErrorAbsolute | meshopt_SimplifySparse, nullptr)); if (next.size() < 3) break;
+        next.resize(meshopt_simplifyWithAttributes(next.data(), now.data(), now.size(), &v[0].p.x, v.size(), sizeof(Vtx), a.data(), 40, w, 10, nullptr, 0, e, meshopt_SimplifyErrorAbsolute | meshopt_SimplifySparse, nullptr)); size(next, left); auto poor = [&](uint32_t c) { return left[up[c]] < .88f * full[up[c]]; }; size_t n = 0; for (size_t q = 0; q < next.size(); q += 3) if (!poor(next[q])) { for (size_t e = 0; e < 3; e++) next[n + e] = next[q + e]; n += 3; } next.resize(n); for (size_t q = 0; q < now.size(); q += 3) if (poor(now[q])) next.insert(next.end(), &now[q], &now[q] + 3);
         const size_t last = s && to.n[s - 1] ? to.n[s - 1] : s > 1 && to.n[0] ? to.n[0] : had; now.swap(next); if (now.size() * 5 > last * 4) continue; to.n[s] = uint32_t(now.size()); i.insert(i.end(), now.begin(), now.end()); }
     return to;
 }
