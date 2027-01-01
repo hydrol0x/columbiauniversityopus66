@@ -40,35 +40,35 @@ Known flaws of A: gaps in Low's steps for some seconds after a jump; the Law Sch
 
 ### The stages, and what they take
 
-Measured in the night of 1 January on four processors without a graphics card, with the world as it was when the night began and other work beside it. Only tier 1 (Standard) was tried. Memory is the largest single program; least free was never under 850 MB.
+Measured on 1 January on four processors without a graphics card, other work beside it; the lower lines with the world of 628443414 and all far squares, between 13:00 and 14:20 UTC. Tier 1 (Standard) and tier 0 (telephones) were made, tier 2 never. Memory is the largest single program, as the script measured it; least free was never under 850 MB.
 
 | stage | what it does | time | memory | writes |
 |---|---|---|---|---|
-| native | the program for this computer, shader check | not measured here | | |
-| engine | the program for the browser | 74 s when only the last step is new; a full one some minutes more. Tried with 3.1.6 and stand-ins only | 0.4 GB | 5 MB |
-| cook | the whole world as it is (tier 3) | 3.5 min | 8.6 GB | 1.7 GB |
-| far | light versions of 552 squares for the distance | **the long one**: about 16 processor seconds a square near the campus, so up to 40 minutes with the machine to itself, 90 beside other work (reckoned from 23 squares). `FARTIME=1800` gives it half an hour and goes on with what is finished. 23 finished squares put in: 23 s | 2.2 GB | about 1.5 MB a square |
+| native | the program for this computer, shader check | 4 min when a file that all others read has changed (two compilers beside other work), seconds otherwise | not measured | |
+| engine | the program for the browser | 90 s when one file is new, 5 min in full. Tried with 3.1.6 and stand-ins only | | 5 MB |
+| cook | the whole world as it is (tier 3) | 5 min | 9.1 GB | 1.7 GB |
+| far | light versions of 552 squares for the distance | **10 min** with four workers (`FARJOBS=4`) and hardly anything beside them: 544 made, 8 taken from before. Only those round the campus take long. `FARTIME=1800` would go on after half an hour with what is finished: not for visitors, see below | 2.9 GB | 0.2 GB |
 | plants | trees far off | 3 s | 0.5 GB | 4 MB |
-| see | what houses hide, for the changed campus | not tried; some 15 min by its description | | `assets/world/seen.blk` |
-| tiers | the world for one tier, then what the first picture shows | tier 1: 3 min and 6 min. Tier 2 takes longer for the second part (13 min by its description) | 5.4 GB | 1.1 GB, nearly all of it new |
-| second | the same again if the list of the first picture is new | 7 min; after that the list stood | 4.7 GB | |
-| bundle | the pieces as they are fetched | tier 1 from nothing, packed the quick way (`QUICK=1`): some 25 min with one to two cores beside other work; what has not changed is taken again. Packed in full about ten times as long, by its description, for some percent fewer bytes | 3.4 GB for a moment at the start, then 1.5 GB | 0.9 GB, and as much again in `build-web/tmp` |
+| see | what houses hide, for the changed campus. Only needed when `build/morningside --see build-web/cooked3 test 200` finds more than crumbs | not tried; some 15 min by its description. The test: 1 min | | `assets/world/seen.blk` |
+| tiers | the world for one tier, then what the first picture shows | tier 1: 6.5 min, tier 0: 7.5 min. Tier 2 takes longer for the second part (13 min by its description) | 4.8 GB | 1.1 to 1.2 GB for each |
+| second | the same again if the list of the first picture is new | 6 min for each tier; after that both lists stood | 4.7 GB | `assets/world/gate*.txt` |
+| bundle | the pieces as they are fetched, of all tiers that are cooked | 3.5 min for tier 1, 4 min for both, with the pieces of earlier runs in `build-web/tmp`; the first time of all some 25 min with one to two cores. All packed the quick way (`QUICK=1`); in full about ten times as long, by its description, for some percent fewer bytes | 7.0 GB for a moment | 1.6 GB for both, and 1.5 GB in `build-web/tmp` |
 | page | the page's own files, the maker of heads | 45 s | 0.4 GB | |
-| visit | Chromium walks through it (`VISIT=`) | | | |
+| visit | Chromium walks through it (`VISIT=`). Stops when the page says "at the door: N needed squares missing" with another number than 0 | 23 min for eight pictures without a graphics card; 5 min until one is in | about 4.5 GB | pictures |
 | publish | the two folders | not tried: `web/vision` is missing | | |
 
-**Far squares that are missing leave no hole:** the cook makes the older light version for them, coarser and about twice as large on the card. What is finished is kept in `build-web/farkeep` and taken again as long as the square itself has not changed: a changed house costs its square, shaders and the page cost none. `FARNOW=1 ONLY=1 tools/cook/launch.sh far` says in half a minute how many still hold.
+**All far squares or as good as none.** Where one is missing the cook makes the older light version, coarser and about twice as large on the card. A trial with 23 of 552 showed streets without ground and houses without walls in the browser, though every piece was there: a pair of brackets was missing in `src/nearby.cpp` since 28 December, so the door did not wait for the light versions, and the unimportant ones came first. With 8ea4e539d all 92 that the first picture needs are in when one enters (seen at the gate and at Broadway and 116th Street), but 437 more go in bit by bit while one walks. So the world that goes online gets the full set. An engine from before that commit must not be given a partial set. What is finished is kept in `build-web/farkeep` and taken again as long as the square itself has not changed: a changed house costs its square, shaders and the page cost none. `FARNOW=1 ONLY=1 tools/cook/launch.sh far` says in half a minute how many still hold.
 
-**What a visitor fetches at Standard** (packed the quick way): 77.6 MB before one enters, 136.5 MB after that, 498 MB in 3,045 pieces for those who walk everywhere, 155 MB for all rooms together.
+**What a visitor fetches** (packed the quick way), by the bundle's own count: Standard 72.6 MB before one enters, 142.4 MB after that, 567 MB in 4,041 pieces for those who walk everywhere; telephones 44.3, 91.9 and 549 MB. 155 MB for all rooms together. In the visit of Standard 119 MB had come when one was in, light and heads and what follows at once included, and 136 MB after Broadway, Amsterdam Avenue, a room, evening and rain. The same for tier 0: 87 and 104 MB.
 
 **Only tier 1 ready at noon?** Tier 1 is Standard. Telephones (Low) and strong cards (High) ask for worlds of their own, tiers 0 and 2. By the page's code (`web/loader.js`), not tried: where a tier is missing it takes the next lower one, and a telephone, for which there is none, takes tier 1. So a strong card would only see Standard: coarser pictures, and the full buildings in a smaller ring. **A telephone would have to carry a world that is too large for it** and may be thrown out while loading. So version B needs tier 0 as well: `launch.sh` makes 1 and 0, and 2 only when it is asked (`TIERS="1 0 2"`).
 
-## B: what is missing (state of 1 January, 10:30 UTC)
+## B: what is missing (state of 1 January, 14:20 UTC)
 
 | | what | who |
 |---|---|---|
-| 1 | The world of the finished `main` is not cooked. A whole trial went through this night up to tier 1 (table above); the guard of the far crowns let all 447 kinds pass after three mends. After the merge it all has to be done once more: about 25 minutes for tier 1, the two others about as long each, and what time the far squares are given | ours |
-| 2 | `assets/world/seen.blk` is older than the campus of today: what now shows where a house hid it before may be missing in the picture. Looking again (`--see`) takes a quarter of an hour on four processors | ours |
+| 1 | The world of 628443414, all far squares in it, is made for tiers 1 and 0, and both were visited with a rehearsal engine: gate, Broadway at 116th Street, Amsterdam Avenue, Avery Hall, another player; nothing missing, no error of the card. Evening was seen at Standard only. Heavy rain by day at tier 0: grey sky and darker ground, but without a graphics card the visit ends some four seconds of the world's time after the change, and the ground needs half a minute to be wet; the drops' own program was tried alone in Chromium and draws them, very pale (at most 13 of 255 on dark ground, next to nothing before the sky). Nobody has seen a whole rain in this page. What `main` gets after that commit: shaders and the page cost only engine, page and visit; a changed house costs cook, its far squares, tiers and bundle, about half an hour for one tier. Not done: tier 2, packing in full, `publish` | ours |
+| 2 | `assets/world/seen.blk` is older than the campus of today, and was measured on 1 January at 200 places drawn by lot (`--see DIR3 test 200`, one minute): at worst 12 of 3.5 million pixels round an eye belong to something that is left out, with the horizon 31, all of it at 23 m and farther. It stays as it is; the stage `see` was not run | nobody |
 | 3 | emscripten 3.1.60. Here is 3.1.6, with stand-ins for what it does not know; such an engine is for trying, not for visitors | owner's yes, or the partner builds the engine |
 | 4 | `web/vision` (17 MB, `tools/fetch_vision.sh`): without it `tools/publish.sh` refuses, and no face could be made from a photograph | owner's yes |
 | 5 | **Windows.** 56 shader files with 1,106 new lines have come since the fourth update, and none has been through Microsoft's compiler. Once one program took more than five minutes there and the browser gave up. Whoever has a Windows computer has to open the page before everybody does | somebody with Windows |
