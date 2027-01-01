@@ -48,7 +48,7 @@ extern "C" { __declspec(dllexport) unsigned long NvOptimusEnablement = 1; __decl
 #endif
 #endif
 namespace vr {
-const char* const VERSION = "VR 0.15";
+const char* const VERSION = "VR 0.16";
 namespace {
 std::string gWhy;      // why the walk had to end, for the player; empty where the player ended it
 struct Pose { vec3 p{0, 0, 0}; float x = 0, y = 0, z = 0, w = 1; };      // as the headset tells it: x right, y up, z back; metres

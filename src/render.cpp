@@ -237,7 +237,7 @@ static bool direct(std::string& s, const char* fs, const std::string& light) {
         const size_t b = s.find('{', from); size_t e = b, d = 0; for (; e < s.size(); e++) if (s[e] == '{') d++; else if (s[e] == '}' && !--d) break;
         std::string m = s.substr(b, e - b); const std::string r = "{ " + call + " return; }"; for (size_t k = 0; (k = m.find("return;", k)) != std::string::npos; k += r.size()) m.replace(k, 7, r); m += " " + call + " "; s = s.substr(0, b) + m + s.substr(e); from = b + m.size();
     }
-    if (s.find("#define KIND 2\n") != std::string::npos || !strcmp(fs, "skytree.frag")) s.insert(s.find("#define TIER "), "#define COVERS\n");
+    if (s.find("#define KIND 2\n") != std::string::npos || s.find("#define KIND 1\n") != std::string::npos || !strcmp(fs, "skytree.frag")) s.insert(s.find("#define TIER "), "#define COVERS\n");
     const size_t t = s.find("#define TIER "); if (t != std::string::npos) s[t + 13] = '0'; return true;
 }
 enum { LIGHTS = 18 };      // the units of what the light is read from: beyond those of the materials and of the tables (Slabs::TABLE)

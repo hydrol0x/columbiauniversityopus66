@@ -4,7 +4,7 @@
 // render.cpp (direct()) puts this in the place of a shader's three outputs and calls litHere() wherever it returns.
 #define DIRECT
 layout(location = 0) out vec4 oAll; vec4 o0 = vec4(0.), o1 = vec4(0.), o2 = vec4(0.);
-float gCov = 1., gRank = .5;      // how much of the pixel it covers (leaves, twigs), and a number of the card between 0 and 1
+float gCov = 1., gRank = .5;      // how much of the pixel it covers (leaves, twigs, limbs), and a number of the card or limb between 0 and 1
 #ifdef COVERS      // which of the four samples it gets. Not by GL_SAMPLE_ALPHA_TO_COVERAGE: cards lay a net of dots over the screen for that, and it stands still while the head turns. The number of the card decides on fractions, so thin twigs keep their share together
 void covers() { int n = int(gCov * 4. + gRank), k = int(gRank * 3.99); gl_SampleMask[0] = (n > 3 ? 15 : n == 3 ? 15 ^ (1 << k) : n == 2 ? ((k & 1) == 0 ? 9 : 6) : n == 1 ? 1 << k : 0) * 0x11111111; }      // times: where one sum serves several pixels (rim.cpp) the mask holds the samples of all of them
 #endif
