@@ -9,7 +9,7 @@ import { createHud } from './hud.js';
 import { createChat } from './chat.js';
 import { createMic } from './mic.js';
 import { createDay } from './day.js';
-import { createTouch } from './touch.js'; import { createRing } from './ring.js'; import { createPhoto } from './photo.js'; import { createSideways, free, hand, hold } from './sideways.js'; import { createMap } from './map.js';
+import { createTouch } from './touch.js'; import { createRing } from './ring.js'; import { createPhoto } from './photo.js'; import { createSideways, free, hand, hold } from './sideways.js'; import { createMap } from './map.js'; import { createRate } from './rate.js';
 import * as again from './again.js';
 import { choose, less, pick, plan, report, send, spent, start } from './start.js';
 
@@ -21,6 +21,7 @@ const photo = createPhoto({ before() { people(false); chat.show(false); if (day.
 const net = createNet(), hud = createHud(net, () => { touch.letGo(); notes(); }), day = createDay(), touch = createTouch(net), ring = createRing({ before() { people(false); chat.show(false); if (day.open) settings(false); touch.letGo(); }, after() { if (stage === 'campus') { canvas.focus(); lookSoon(); } } }), chat = createChat(net, hud, { muting: () => mic.muted(), ask: q => { people(false); ask(q); }, turned(on) { if (on) { day.show(false); people(false); } keys(); if (!on && stage === 'campus' && !$('ask1').open) { canvas.focus(); lookSoon(); } } });
 const mic = createMic(net, hud, { store, say: w => chat.note(w), muted: () => chat.muted, ask: q => { people(false); ask(q); }, here: held => stage === 'campus' && !broken && !(held && (hud.sheet || document.body.classList.contains('quiet'))) });
 const side = createSideways({ now: () => stage, turned() { keys(); if (side.on || stage !== 'campus') return; if (must) $('noteact').focus(); else if (!body.contains('quiet')) canvas.focus(); } });
+const rate = createRate({ turned: () => notes() });
 givesWay();      // before anything asks for a picture
 let stage = 'door', engine = null, broken = null, news = '', old = false, away = false, world = null, letIn, last = ['', 0], waiting = null, unfit = null;      // unfit: what keeps this browser from drawing the campus at all, in words for the player; broken: the graphics card or the memory gave out, and the world is no longer there; waiting: who could not be registered yet because the server did not answer; news, old: what loader.js says while one walks; away: I have left, and my character walks by itself
 
@@ -67,10 +68,10 @@ async function enter() {
   if (!engine) {
     if (spent()) return again.go({ enter: true, fresh, waiting: packed() }, true); /* something else went wrong after the card had been given some of the world: that needs the page anew */ fetchWorld(); letIn();
     try { engine = await world; chat.start(engine); } catch (e) { if (less(e)) return afresh(e); reportable(true); door(net.token && net.me && !waiting ? 'back' : menu.mode) /* whoever has just been registered is not registered again by the next try */; menu.mode === 'back' ? menu.say(e.message) : menu.warn(e.message); return; }
-    crowdFor(engine.tier ?? plan.tier); if (HEADS) headCook(engine); else console.info('Heads made from photographs are switched off in this page (heads=0 in the address, or built with --no-heads): their owners are shown by their look.'); hud.start(engine); mic.start(engine); day.start(engine); touch.start(engine); ring.start(engine); photo.start(engine); map.start(engine); if (new URLSearchParams(location.search).get('fps')) import('./fps.js').then(m => m.show(engine)); dress(); spawn(); net.attach(engine, decode); letFaces()?.then(m => m.letGo?.(), () => {});
+    crowdFor(engine.tier ?? plan.tier); if (HEADS) headCook(engine); else console.info('Heads made from photographs are switched off in this page (heads=0 in the address, or built with --no-heads): their owners are shown by their look.'); hud.start(engine); mic.start(engine); day.start(engine); touch.start(engine); ring.start(engine); photo.start(engine); map.start(engine); rate.start(engine); if (new URLSearchParams(location.search).get('fps')) import('./fps.js').then(m => m.show(engine)); dress(); spawn(); net.attach(engine, decode); letFaces()?.then(m => m.letGo?.(), () => {});
   } else { if (away && net.token) await Promise.race([net.whoAmI().catch(() => {}), wait(2500)]); dress(); if (away || waiting || !net.here) spawn(); }
   away = false;
-  stage = 'campus'; body.remove('at-door', 'loading', 'over', 'quiet'); $('door').hidden = true; $('hud').hidden = false; must = false; keys(); canvas.focus(); if (net.token) net.enter(); else register(); notes(); if (!COARSE) look(); if (!history.state?.campus) history.pushState({ campus: true }, '');
+  stage = 'campus'; body.remove('at-door', 'loading', 'over', 'quiet'); $('door').hidden = true; $('hud').hidden = false; must = false; rate.arrive(); keys(); canvas.focus(); if (net.token) net.enter(); else register(); notes(); if (!COARSE) look(); if (!history.state?.campus) history.pushState({ campus: true }, '');
 }
 // The browser's Back: it closes what lies over the campus, and then leads to the door, from which one is back at once. Without this a slip of the thumb would throw the whole campus away
 addEventListener('popstate', () => {
@@ -143,13 +144,13 @@ function ask({ head, words, yes, only, grave, field, code, pick, run }) {      /
 
 // ---- what the line at the top says. demand: a line that has to be answered before one walks on; until then the page has the keys, and the mouse is free to answer it
 let tryingSince = 0, must = false;
-function line(words, label, act, stop = false, loud = stop) { hud.note(words, label, act); $('note').classList.toggle('loud', loud); /* to be seen with the interface hidden too */ if (must === stop) return; must = stop; if (stage !== 'campus') return; keys(); if (must) $('noteact').focus(); else canvas.focus(); }
+function line(words, label, act, stop = false, loud = stop, no) { hud.note(words, label, act, no); $('note').classList.toggle('loud', loud); /* to be seen with the interface hidden too */ if (must === stop) return; must = stop; if (stage !== 'campus') return; keys(); if (must) $('noteact').focus(); else canvas.focus(); }
 const demand = (words, label, act) => line(words, label, act, true);
 function notes() {
   if (stage === 'door' || stage === 'loading' || stage === 'stopped') return; const s = net.state; if (broken) return line('Reloading the campus.', '', null, false, true); if (old) return line(news, 'Load again', () => location.reload());
   if (s === 'elsewhere') return demand('You entered campus in another window.', 'Use this window', () => net.enter()); if (s === 'refused') return demand('This character no longer exists.', 'Make a new one', () => { net.forget(); door('new', true); });
   if (net.full && s !== 'on') return line('The campus is full right now. You are walking alone, and will join the others as soon as there is a place.'); if (waiting && closed) return line(closed);
-  const since = s === 'trying' ? Date.now() - tryingSince : 0; if (waiting || since > (net.lost ? 2500 : 30000)) return line('Connection lost. You can keep exploring while we try to reconnect.', '', null, false, true); if (since > 5000) return line('Connecting to other people…'); /* the first try, which has not failed: a slow machine takes a while */ line(news || (lookHint && !hud.sheet ? refused ? 'Hold the mouse button and move to look around' : 'Click to look around' : ''));
+  const since = s === 'trying' ? Date.now() - tryingSince : 0; if (waiting || since > (net.lost ? 2500 : 30000)) return line('Connection lost. You can keep exploring while we try to reconnect.', '', null, false, true); if (since > 5000) return line('Connecting to other people…'); /* the first try, which has not failed: a slow machine takes a while */ if (rate.says && !hud.sheet) return line(rate.says, 'Open settings', graphics, false, false, () => { rate.never(); canvas.focus(); lookSoon(); }); line(news || (lookHint && !hud.sheet ? refused ? 'Hold the mouse button and move to look around' : 'Click to look around' : ''));
 }
 net.on('state', s => { if (s === 'trying') { tryingSince ||= Date.now(); for (const t of [2600, 5100, 30100]) setTimeout(notes, t); } else tryingSince = 0; notes(); }); net.on('me', () => { if (stage === 'campus') dress(); });
 
@@ -157,7 +158,7 @@ net.on('state', s => { if (s === 'trying') { tryingSince ||= Date.now(); for (co
 function keys() { const mine = side.look() || must || broken || stage !== 'campus' || (hud.open && !glance) || day.open || chat.open || $('ask1').open; engine?._on_keys(mine ? 0 : 1); if (mine) { if (document.pointerLockElement) document.exitPointerLock(); touch.letGo(); } body.toggle('quiet', mine); mine ? mic.rest() : mic.show(); }
 let glance = false, down = 0; const writing = () => !!engine && engine.HEAPF32[(engine._on_state() >>> 2) + 11] > .5;
 function settings(on) { if (on) { people(false); chat.show(false); } day.show(on); keys(); if (!on && stage === 'campus') canvas.focus(); }
-function people(on, held) { if (hud.sheet) on = held = false; /* one thing at a time: not over the menu or the map */ if (on) { day.show(false); chat.show(false); } if (on === hud.open && !!held === glance) return; glance = !!held; hud.show(on, !held); keys(); if (on && !held) $('people').focus(); if (!on && stage === 'campus') { canvas.focus(); if (!held) lookSoon(); } }
+function people(on, held) { if (hud.sheet) on = held = false; /* one thing at a time: not over the menu or the map */ if (on) { day.show(false); chat.show(false); } if (on === hud.open && !!held === glance) return; glance = !!held; hud.show(on, !held); keys(); if (on && !held) rate.says ? rate.help() : $('people').focus(); if (!on && stage === 'campus') { canvas.focus(); if (!held) lookSoon(); } }
 addEventListener('keydown', e => {
   if (stage !== 'campus' || side.on || $('ask1').open) { if (stage !== 'loading' && e.target.closest?.('[data-keys]')) e.target.dispatchEvent(new CustomEvent('key', { detail: e, bubbles: true })); /* what stands at the door and listens itself: the head that can be turned */ if (e.key === 'Escape' && stage === 'edit' && !$('ask1').open) menuCancel(); if (stage !== 'loading') e.stopImmediatePropagation(); return; }
   if (chat.open) { e.stopImmediatePropagation(); chat.key(e); return; }      // whoever types does not walk
@@ -169,13 +170,14 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyV' && !e.altKey && !must && !broken && !hud.sheet && !day.open && (!hud.open || glance)) { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) mic.key(true); return; }
   if (day.open) { e.stopImmediatePropagation(); if (e.key === 'Escape') { e.preventDefault(); settings(false); } return; }
   if (!hud.open || glance) return; e.stopImmediatePropagation();
-  if (e.key === 'Escape') { e.preventDefault(); people(false); } else if (/^Arrow(Up|Down)$/.test(e.key)) { const all = [...$('people').querySelectorAll('button,summary')].filter(b => b.offsetParent && !b.closest('.acts') && !b.matches('.more')), i = all.indexOf(document.activeElement?.closest('li')?.querySelector('.who') || document.activeElement); e.preventDefault(); all[(i + (e.key === 'ArrowDown' ? 1 : i < 0 ? 0 : -1) + all.length) % all.length].focus(); }
+  if (e.key === 'Escape') { e.preventDefault(); people(false); } else if (/^Arrow(Up|Down)$/.test(e.key)) { const all = [...$('people').querySelectorAll('button,summary,input,select')].filter(b => b.offsetParent && !b.closest('.acts') && !b.matches('.more')), i = all.indexOf(document.activeElement?.closest('li')?.querySelector('.who') || document.activeElement); e.preventDefault(); all[(i + (e.key === 'ArrowDown' ? 1 : i < 0 ? 0 : -1) + all.length) % all.length].focus(); }
   else if (/^Arrow(Left|Right)$/.test(e.key)) { const all = [...document.activeElement?.closest?.('#people li')?.querySelectorAll('button') || []], i = all.indexOf(document.activeElement) + (e.key === 'ArrowRight' ? 1 : -1); if (all[i]) { e.preventDefault(); all[i].focus(); } }      // along one row: message, more, mute, report
 }, true);
 addEventListener('keyup', e => { if (e.code === 'KeyV') mic.key(false); }, true);
 addEventListener('keyup', e => { if (e.key !== 'Tab' || !down) return; const long = e.timeStamp - down > 350; down = 0; if (glance) people(!long, false); }, true);
 addEventListener('blur', () => { if (glance) people(false); down = 0; });
 const menuCancel = () => $('cancel').click();
+const graphics = () => { people(true); rate.help(); }; $('rate').onclick = graphics;
 $('pill').onclick = () => people(!hud.open); $('closepeople').onclick = () => people(false); $('dayopen').onclick = () => settings(!day.open); $('closeday').onclick = () => settings(false);
 $('clearopen').onclick = () => { people(false); chat.show(false); if (day.open) settings(false); hud.clear(); canvas.focus(); lookSoon(); };
 for (const l of ['canvas', 'touch']) $(l).addEventListener('pointerdown', () => { if (hud.open && !glance) people(false); if (day.open) settings(false); if (chat.open) chat.show(false); }, true);

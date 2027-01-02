@@ -151,7 +151,8 @@ kbd{font:400 13px/1 var(--sans);letter-spacing:.03em;padding:4px 6px;border:1px 
 details{border-top:1px solid rgba(185,217,235,.14)}summary{padding:12px 0;cursor:pointer;color:var(--blue);font-weight:400}
 #people footer{display:flex;flex-wrap:wrap;gap:8px;padding:16px 26px 22px;border-top:1px solid var(--line)}
 #people footer button{min-height:42px;padding:0 12px;font-size:16px;flex:0 1 auto}
-#device{flex:1 1 100%;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-top:4px;font-size:16px}#device label{margin:0;font-size:16px}#device select{width:auto;min-width:136px;height:38px;min-height:0;padding:0 32px 0 10px;font-size:16px}#device a{margin-left:auto;padding:8px 0}
+#device{flex:1 1 100%;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-top:4px;font-size:16px}#device label{margin:0;font-size:16px}#device select{width:auto;min-width:136px;height:38px;min-height:0;padding:0 32px 0 10px;font-size:16px}#device a{margin-left:auto;padding:8px 0}#rateline{display:flex;align-items:center;gap:10px;min-height:38px}#device #rateline{margin-left:12px}#rateline input{width:20px;height:20px;margin:0;accent-color:var(--blue)}#detailsay:not(:empty){flex:1 1 100%}
+#helps{flex:1 1 100%;border:0}#helps summary{width:max-content;max-width:100%;padding:4px 0}#helplist{display:grid;gap:4px;padding:2px 0 4px 17px;text-wrap:pretty}
 .grave{color:var(--bad);border-color:rgba(255,180,162,.4)}@media (hover:hover){.grave:hover{border-color:var(--bad);background:rgba(255,180,162,.12)}}
 #people.glance{pointer-events:none}#people.glance footer,#people.glance #closepeople{display:none}#people.glance .scroll{padding-bottom:18px}
 
@@ -216,6 +217,11 @@ body:not(.thumbs) #chat.help{max-height:max(96px,calc(100vh - 526*var(--unit,1px
 body.clear #hud>:not(#clearopen,#people,#day,#maplay,#ringlay,#photopads,#chat.open,#note.loud,#voiceopen.live),body.clear :is(#tags,#stick){visibility:hidden;transition:none}
 body.clear #clearopen .no{display:none}body.clear #clearopen:not(:hover,:focus-visible){background:rgba(12,24,34,.3)}body.clear #clearopen svg{color:#fff;filter:drop-shadow(0 0 1.5px #06101a) drop-shadow(0 0 1.5px #06101a)}body.clear #clearopen kbd{color:#fff;border-color:rgba(255,255,255,.5)}body.clear:not(.sheet) #clearopen:not(:hover,:focus-visible){opacity:.75}
 body.photo #tags{visibility:hidden}
+/* the frame rate (rate.js): under the other buttons, and with thumbs beside them, where the line at the top and the camera leave room; its figures are all equally wide and there is place for three */
+#rate{position:absolute;top:calc(110px + var(--top));right:calc(14px + var(--right));min-height:30px;padding:0 10px 0 5px;border-color:transparent;background:rgba(12,24,34,.72);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap}#ratenow{display:inline-block;min-width:3ch;text-align:right}
+body.thumbs #rate{top:calc(68px + var(--top));right:calc(130px + var(--voice,46px) + var(--right));min-height:46px}@media (max-height:520px){body.thumbs #rate{top:calc(14px + var(--top));right:calc(326px + var(--right))}}
+body:is(.sheet,.photo,.wheel) #rate,body.thumbs #hud:has(#chat.open) #rate{visibility:hidden}
+#note:has(#noteno:not([hidden])) #notetext{margin-right:8px}#notekey{margin-left:4px}#noteno{margin-left:12px}
 /* the engine's own menu and its map have the fingers */
 body.sheet #touch{display:none}
 /* thumbs: put away, take the picture, turn it round; walking slowly goes on, running and jumping do not */
@@ -291,11 +297,12 @@ body.thumbs #note{left:calc(14px + var(--left));transform:none;max-width:min(560
   #loading{padding-bottom:calc(20px + var(--bottom));gap:8px}#loading h2{font-size:26px}#keys{font-size:15px;gap:2px 22px;margin-top:4px}
   #pads{grid-template-columns:58px 58px 72px}#pads [data-pad=camera]{grid-column:1;grid-row:3;width:58px;height:58px}#pads [data-pad=sit]{grid-column:3;grid-row:2;height:58px}#pads [data-pad=sit]:not(.other){width:58px}#pads [data-pad=run]{grid-column:2}#pads [data-pad=jump]{grid-column:3}
   #day{inset:0 0 0 auto;z-index:2;background:rgba(12,24,34,.95);width:min(400px,60%);max-height:none;padding-right:var(--right);padding-top:var(--top)}.dayrow select{max-width:200px}
-  #people header{padding:12px 20px 8px}#people .scroll{padding:0 20px}#people footer{padding:10px 20px 12px}#people footer button{flex:1 1 auto;min-height:40px}
+  #people header{padding:12px 20px 8px}#people .scroll{padding:0 20px}#people footer{padding:10px 20px 12px}#people footer button{flex:1 1 auto;min-height:40px}#people :is(#find,#talk){flex:0 1 auto;margin:0 16px 0 0}
 }
+@media (min-height:341px) and (max-height:520px){#people .scroll{flex:1 1000 auto;min-height:56px}#people footer{overflow:auto;overscroll-behavior:contain}#device{scroll-margin-bottom:12px}}      /* the list gives way first, but to one person who stays in sight; then the settings move by themselves */
 /* a finger wants 44 px: what looks smaller is as large as that to the touch */
 @media (pointer:coarse){
-  #daytabs button,.dayrow select,#device select,#people footer button,#people li .acts button,#chatwho button,#talk label,#find label,#askpick label{min-height:44px}
+  #daytabs button,.dayrow select,#device select,#people footer button,#people li .acts button,#chatwho button,#talk label,#find label,#rateline,#helps summary,#askpick label{min-height:44px}#helps summary{padding:9px 0}#note button{position:relative}#note button::before{content:"";position:absolute;inset:-12px -6px}
   .dayrow input[type=range]{height:44px;margin:-5px 0}.dayrow input[type=checkbox]::before{content:"";position:absolute;inset:-9px -6px}
   #people li{padding:9px 0}#people li .who{padding:9px 0;margin:-9px 0}#people li .more{min-height:44px;width:44px;margin:-12px 0 -12px -16px;padding-right:4px;text-align:right}
   .line .who{position:relative}.line .who::before{content:"";position:absolute;inset:-1px -8px}
