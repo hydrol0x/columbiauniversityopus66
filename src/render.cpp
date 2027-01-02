@@ -819,7 +819,7 @@ void Renderer::frame(const Camera& cam, float dt, GLuint outFbo) { cardStats();
         drawStill(show, [&](const Chunk& c) { return boxDist(cam.p, c.lo, c.hi); }, cam); front.on = false; tick("static"); glEnable(GL_CULL_FACE); if (!(skip & SKIP_INST)) { if (veiled && !idPass) sortTwigs(seenList, cam), twigPass = 1; drawInst(seenList, pInst[idPass], [&](Prog& p) { surface(p, cam); }); twigPass = 0; if (static const bool ask = getenv("SEENQ"); ask && !idPass) { Unseen::on = true; glDepthFunc(GL_LEQUAL); glDepthMask(GL_FALSE); glColorMask(0, 0, 0, 0); drawInst(seenList, pInst[idPass], [&](Prog& p) { surface(p, cam); }); glColorMask(1, 1, 1, 1); glDepthMask(GL_TRUE); Unseen::on = false; Unseen::tell(*world); } if (gQ.sprigs) drawSprigs(cam, pl); } if (!idPass) { seePeople(cam, plAll); if (gQ.animals) birdsSee(*this, cam, pl), dogsSee(*this, cam, pl); gear::see(*this, cam, plAll /* in rooms too: what lies on a table */); if (gQ.animals > 1) aloftSee(*this, cam, pl); } }
     if (!(skip & SKIP_STATIC)) Distant::draw(*this, pl, cam);      // before the crowns of the skyline and what is seen through panes
     if (!(skip & SKIP_INST)) Plants::draw(*this, pl, cam);
-    if (!(skip & SKIP_STATIC)) { chapel::draw(*this, plAll, cam); inside::draw(*this, cam); Skyline::draw(*this, pl, cam); Cores::draw(*this, pl); } if (packed) unpackSurfaces(gP.id, fG, rw, rh);
+    if (!(skip & SKIP_STATIC)) { LastCorner last; chapel::draw(*this, plAll, cam); inside::draw(*this, cam); Skyline::draw(*this, pl, cam); Cores::draw(*this, pl); } if (packed) unpackSurfaces(gP.id, fG, rw, rh);
     static const bool dry = getenv("NOWEATHER"); if (nStain && !idPass && !dry) {      // leaks and runs on the walls multiply the colour that is there (up to twice as bright)
         Prog& p = pStain; glUseProgram(p.id); bind(0, GL_TEXTURE_2D_ARRAY, texAlb, p, "uAlb"); glDepthMask(GL_FALSE);
         // Still the same targets, two of them shut: another set would mean that a chip with tiles writes everything out and reads it in again. A browser cannot shut them one by one; there the shader multiplies them by one (ALLOUT).
@@ -829,7 +829,7 @@ void Renderer::frame(const Camera& cam, float dt, GLuint outFbo) { cardStats();
         static const bool all3 = getenv("STAINALL") != nullptr; if (all3) glEnable(GL_BLEND); else { for (int k = 1; k < 3; k++) glColorMaski(k, 0, 0, 0, 0); glEnablei(GL_BLEND, 0); }
 #endif
         glBlendFuncSeparate(GL_DST_COLOR, GL_SRC_COLOR, GL_ZERO, GL_ONE); glEnable(GL_POLYGON_OFFSET_FILL); glPolygonOffset(-1, -6); glEnable(GL_CULL_FACE);
-        glBindVertexArray(vaoSt); sheets::draw(*this, sheets::STAINS, nStain, plAll, cam.p, 76); /* stain.frag: from 75 m on nothing is left of them */ glDisable(GL_POLYGON_OFFSET_FILL); glDisable(GL_BLEND); glColorMask(1, 1, 1, 1); glDepthMask(GL_TRUE);
+        glBindVertexArray(vaoSt); LastCorner last; sheets::draw(*this, sheets::STAINS, nStain, plAll, cam.p, 76); /* stain.frag: from 75 m on nothing is left of them */ glDisable(GL_POLYGON_OFFSET_FILL); glDisable(GL_BLEND); glColorMask(1, 1, 1, 1); glDepthMask(GL_TRUE);
     }
     if (!idPass && !(skip & SKIP_INST)) carShade();
     drawPrint(pl, cam);
@@ -844,8 +844,8 @@ void Renderer::frame(const Camera& cam, float dt, GLuint outFbo) { cardStats();
         Prog& p = pMirror; glUseProgram(p.id); int u = 0; bind(u++, GL_TEXTURE_2D, depth.id, p, "uDepth"); bind(u++, GL_TEXTURE_2D, g0.id, p, "uG0"); bind(u++, GL_TEXTURE_2D, g1.id, p, "uG1"); bind(u++, GL_TEXTURE_2D, back, p, "uSSR"); mirrorMaps(p, u); u += 5; const char* vn[6] = {"uS0", "uB0", "uD0", "uS1", "uB1", "uD1"}; for (int k = 0; k < 6; k++) bind(u++, GL_TEXTURE_3D, vol[k], p, vn[k]); bind(u++, GL_TEXTURE_2D, day.on ? day.tex() : texSky, p, "uSky"); glEnable(GL_BLEND); glBlendFunc(GL_ONE, GL_ONE); pass(p, fLit, rw, rh); glDisable(GL_BLEND);
     }
     tick("mirror");
-    drawVeil(seenList, cam); Plants::veil(*this, cam); tick("veil"); drawStrings(pl, cam); inside::glass(*this);
-    if (nGlass && !(skip & SKIP_GLASS)) {   // clear glass: darken what is behind it, then add what it reflects
+    drawVeil(seenList, cam); Plants::veil(*this, cam); tick("veil"); drawStrings(pl, cam); { LastCorner last; inside::glass(*this); }
+    if (nGlass && !(skip & SKIP_GLASS)) { LastCorner last;   // clear glass: darken what is behind it, then add what it reflects
         for (int q = 0; q < (gCan.shares ? 5 : 1); q++) { Prog& p = gCan.shares ? pPane[q] : pGlass; glUseProgram(p.id); glBindFramebuffer(GL_FRAMEBUFFER, fGlass); glViewport(0, 0, rw, rh); const char* vn[6] = {"uS0", "uB0", "uD0", "uS1", "uB1", "uD1"}; for (int k = 0; k < 6; k++) bind(k, GL_TEXTURE_3D, vol[k], p, vn[k]); bind(6, GL_TEXTURE_2D, day.on ? day.tex() : texSky, p, "uSky"); mirrorMaps(p, 7); int nt = int(std::min<size_t>(8, world->mirrorTree.size())); glUniform1i(p.u("uTrees"), nt); if (nt) glUniform4fv(p.u("uTree"), nt, &world->mirrorTree[0].x); paneFor(*this, &p);
         glEnable(GL_DEPTH_TEST); glDepthMask(GL_FALSE); glEnable(GL_BLEND); glBindVertexArray(vaoG); for (int k = gCan.shares && q ? 1 : 0; k < (gCan.shares && !q ? 1 : 2); k++) { glUniform1i(p.u("uPass"), k); k ? glBlendFunc(GL_ONE, GL_ONE) : glBlendFunc(GL_ZERO, GL_SRC_COLOR); glBindVertexArray(vaoG); sheets::draw(*this, sheets::GLASS, nGlass, plAll, cam.p, 1e9f); inside::windows(); } glDisable(GL_BLEND); glDepthMask(GL_TRUE); glDisable(GL_DEPTH_TEST); }
     }
