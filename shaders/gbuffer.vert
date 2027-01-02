@@ -46,7 +46,7 @@ layout(location = 1) in vec4 aN;
 // In a browser every call costs, and WebGL cannot begin with the nth copy: so the copies lie in a picture, three texels each (uStock), a second one says which of them are drawn, four numbers to a texel (Renderer::send), and one call draws all things of a kind. uFirst: where the first number stands, or with STRAIGHT the first copy itself; with MULTI where in the picture the first numbers of all its draws are listed
 uniform usampler2D uInst, uStock; uniform int uFirst; vec4 iP, iS, iC, iE;
 #if defined(CLOSE) && !defined(MULTI)
-uniform ivec4 uSeat;      // for corner(); with MULTI it stands beside the number of the first copy
+uniform ivec4 uSeat;      // for corner(), and below its highest four bits the first copy, as the table has it that MULTI reads
 #endif
 const int ASTRAY = 1 << 30, STRAIGHT = 1 << 27;      // as in lists.cpp
 ivec2 slim(int i) { return ivec2(i & 255, i >> 8); }
@@ -142,6 +142,8 @@ void main() {
 #ifdef INSTMAP
   #ifdef MULTI
     int nth = uFirst + gl_DrawID; ivec4 at = ivec4(texelFetch(uInst, slim(nth), 0)); copyOf(at.x & 0xfffffff);
+  #elif defined(CLOSE)
+    copyOf(uSeat.x & 0xfffffff);
   #else
     copyOf(uFirst);
   #endif
