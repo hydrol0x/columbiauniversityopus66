@@ -43,13 +43,18 @@ layout(location = 1) in vec4 aN;
 #endif
 // KIND: 0 kit part, 1 tree, 2 foliage cards, 3 vehicle; one program for each, so that none carries the others' code or values
 #ifdef INSTMAP
-// In a browser every call costs, and WebGL cannot begin with the nth copy: so the copies lie in a picture, three texels each (Renderer::send), and one call draws all things of a kind. uFirst: the first copy, or with MULTI where in the picture the first copies of all its draws are listed
-uniform usampler2D uInst; uniform int uFirst; vec4 iP, iS, iC, iE;
+// In a browser every call costs, and WebGL cannot begin with the nth copy: so the copies lie in a picture, three texels each (uStock), a second one says which of them are drawn, four numbers to a texel (Renderer::send), and one call draws all things of a kind. uFirst: where the first number stands, or with STRAIGHT the first copy itself; with MULTI where in the picture the first numbers of all its draws are listed
+uniform usampler2D uInst, uStock; uniform int uFirst; vec4 iP, iS, iC, iE;
 #if defined(CLOSE) && !defined(MULTI)
-uniform ivec4 uSeat;      // for corner(); with MULTI it stands beside the number of the first copy
+uniform ivec4 uSeat;      // for corner(), and below its highest four bits the first copy, as the table has it that MULTI reads
 #endif
-const int WIDE = 2046;
-void copyOf(int i) { ivec2 at = ivec2(i % (WIDE / 3) * 3, i / (WIDE / 3)); iP = uintBitsToFloat(texelFetch(uInst, at, 0)); iS = uintBitsToFloat(texelFetch(uInst, at + ivec2(1, 0), 0)); uvec4 c = texelFetch(uInst, at + ivec2(2, 0), 0); iC = vec4(uvec4(c.x, c.x >> 8, c.x >> 16, c.x >> 24) & 255u) / 255.; iE = vec4(uvec4(c.y, c.y >> 8, c.y >> 16, c.y >> 24) & 255u) / 255.; }
+const int ASTRAY = 1 << 30, STRAIGHT = 1 << 27;      // as in lists.cpp
+ivec2 slim(int i) { return ivec2(i & 255, i >> 8); }
+void copyOf(int first) {
+    int i = first + gl_InstanceID, n = (first & STRAIGHT) != 0 ? i ^ STRAIGHT : int(texelFetch(uInst, slim(i >> 2), 0)[i & 3]); uvec4 a, b, c;
+    if (n < ASTRAY) { ivec2 at = ivec2((n & 255) * 3, n >> 8); a = texelFetch(uStock, at, 0); b = texelFetch(uStock, at + ivec2(1, 0), 0); c = texelFetch(uStock, at + ivec2(2, 0), 0); }
+    else { ivec2 at = slim((n - ASTRAY) * 4); a = texelFetch(uInst, at, 0); b = texelFetch(uInst, at + ivec2(1, 0), 0); c = texelFetch(uInst, at + ivec2(2, 0), 0); }      // one that has moved since they were laid there
+    iP = uintBitsToFloat(a); iS = uintBitsToFloat(b); iC = vec4(uvec4(c.x, c.x >> 8, c.x >> 16, c.x >> 24) & 255u) / 255.; iE = vec4(uvec4(c.y, c.y >> 8, c.y >> 16, c.y >> 24) & 255u) / 255.; }
 #elif defined(INST)
 layout(location = 5) in vec4 iP; layout(location = 6) in vec4 iS; layout(location = 7) in vec4 iC; layout(location = 8) in vec4 iE;
 #endif
@@ -136,9 +141,11 @@ float capLeft(vec2 q, float t) {
 void main() {
 #ifdef INSTMAP
   #ifdef MULTI
-    int nth = uFirst + gl_DrawID; ivec4 at = ivec4(texelFetch(uInst, ivec2(nth % WIDE, nth / WIDE), 0)); copyOf((at.x & 0xfffffff) + gl_InstanceID);
+    int nth = uFirst + gl_DrawID; ivec4 at = ivec4(texelFetch(uInst, slim(nth), 0)); copyOf(at.x & 0xfffffff);
+  #elif defined(CLOSE)
+    copyOf(uSeat.x & 0xfffffff);
   #else
-    copyOf(uFirst + gl_InstanceID);
+    copyOf(uFirst);
   #endif
   #if defined(CLOSE) && defined(MULTI)
     corner(at);
