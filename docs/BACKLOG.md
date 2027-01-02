@@ -49,7 +49,7 @@ Free to take. Coordinates in the metres of the world.
 
 | | What | Where |
 |---|---|---|
-| N1 | Philosophy: the elevator stands behind a pilaster and the rail still crosses its door (commit 558432056 says it is mended: it is not) | inside, (109.5, -44.6) |
+| N1 | ~~Philosophy: the elevator stands behind a pilaster and the skirting crosses its door~~ Done 2 January: it stands free between two pilasters, `proudLift` comes before the skirting (Kent too); signs whose letters ended where their middle should be put right in six houses | inside, (107.6, -44.6) |
 | N2 | Uris library: the ceiling is darker than in the photographs | inside |
 | N3 | Avery and Mathematics: rooms not looked at from close by | inside |
 | N4 | Hamilton's hall: still brighter than meant, and not seen through the open door | inside |
