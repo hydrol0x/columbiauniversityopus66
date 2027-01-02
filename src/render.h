@@ -51,6 +51,7 @@ bool glWell(const char* where);      // false once the card has had no memory le
 void needProg(GLuint id); enum { OWNGAP = 2048 * 3 }; /* corners: see shareStill */ void sharePiece(std::vector<uint32_t>& i, uint32_t first, uint32_t n, const std::function<int(uint32_t)>& mat, const std::function<void(uint32_t at, uint32_t n, int g)>& tell); bool firstCorner(bool on); void turnTriangles(uint32_t* i, size_t n);      // shares.cpp
 #ifdef __EMSCRIPTEN__      // on Windows the programs of the page are handed over a few at a time: one that is put to use before its turn would be refused, and what follows be drawn with the one before it
 inline void useProg(GLuint id) { if (gCan.shares && id) needProg(id); glUseProgram(id); }
+#undef glUseProgram
 #define glUseProgram useProg
 #endif
 struct Renderer {
@@ -103,7 +104,7 @@ private:
     // blades of grass (grass.cpp): half-metre patches on every lawn, in blocks of four metres, and a map of how far the edge of the turf is
     struct TurfPatch { float x, y, z; int8_t slope[2]; uint8_t day, pad; uint8_t tint[3], seed; uint32_t root[2] = {0, 0}; /* bit b: a blade may stand in the cell b % 8, b / 8 of an eighth of the patch */ }; struct TurfBlock { uint32_t first, count; vec3 lo, hi; };
     struct TurfSmall { uint16_t z; uint8_t cell; int8_t slope[2]; uint8_t tint[3]; uint32_t root; };      // the same of a cooked world, twelve bytes instead of 28: heights in 256ths of a metre over the lowest of the block, which of its 64 squares, and where among `roots` the cells lie; ~0: a blade may stand in all of them
-    struct { Prog p, pm; GLuint vao = 0, vbo = 0, ibo = 0, dyn = 0, map = 0; vec4 r; uint32_t first[6], count[6]; std::vector<TurfPatch> patch; std::vector<TurfSmall> small; std::vector<uint64_t> roots; std::vector<TurfBlock> block; bool on = true; } turf; void foldGrass(); void loadGrass(World& w); void drawGrass(const vec4 pl[6], const Camera& c); void grassUniforms(Prog& p, const Camera& c, int unit, bool tip);
+    struct { Prog p, pm; GLuint vao = 0, vbo = 0, ibo = 0, map = 0; vec4 r; uint32_t first[6], count[6]; std::vector<TurfPatch> patch; std::vector<TurfSmall> small; std::vector<uint64_t> roots; std::vector<TurfBlock> block; bool on = true; } turf; void foldGrass(); void loadGrass(World& w); void drawGrass(const vec4 pl[6], const Camera& c); void grassUniforms(Prog& p, const Camera& c, int unit, bool tip);
     // leaves of the ground cover (cover.cpp): half-metre patches of each plant
     struct CoverPatch { float x, y, z; int8_t dz[4]; uint8_t d[4]; uint8_t seed, tone /* yellower than usual */, leafy /* how many fallen leaves are caught in it */, kind; };
     struct { Prog p, pm; GLuint vao = 0, vbo = 0, ibo = 0, dyn = 0, tex = 0; uint32_t first[4][8], count[4][8]; std::vector<CoverPatch> patch; std::vector<TurfBlock> block; } cover; void loadCover(World& w); void drawCover(const vec4 pl[6], const Camera& c);

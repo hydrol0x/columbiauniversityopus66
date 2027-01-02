@@ -209,6 +209,8 @@ static void fence() {} static bool passed(int) { return true; }
 // A day in half an hour: the sun goes a fifth of a degree and more a second, and a sky takes seconds to draw. So each is drawn for a moment that is still to come, everything that the light of an hour consists of is worked out with it,
 // and what is shown lies on the straight line between two of them; only the sun itself (and with it the shadows) stands in every frame where it has to. Nothing is ever shown late, and nothing comes at once.
 bool Daylight::course(Renderer& R, float dt) {
+    // A telephone: twice over instead of four times, in pieces half as wide, one in each picture, and nine seconds from one sky to the next, as it is at 30 pictures a second in any case. The clouds of a July noon cost it more in every picture than all its shadows
+    const bool hand = tierNow() < 1 || gHand;
     auto& C = path; C.ran += dt; if (!C.stage) C.lag += dt; else C.lag = std::max(0.f, C.lag - .5f * dt); const Moment now = future(-C.lag);
     if (!C.stage) {      // first the usual way, until a whole sky stands; the clock waits so long
         const bool ready_ = fine && drawn >= PIECES && faded >= FADES && !dirty && asked[0] < 0 && asked[1] < 0 && asked[2] < 0 && memcmp(wx.v, wxTo.v, sizeof wx.v) == 0; if (!ready_) return false;
@@ -219,14 +221,14 @@ bool Daylight::course(Renderer& R, float dt) {
     tickNo++; const bool basis = R.bounce.on; const float real = std::max(dt, 1e-3f);
     // ---- the sky that is still to come
     if (C.stage == 1) {
-        C.many = gQ.sky > 2048 ? 4 : 2; const double need = (PIECES / C.many + 12) * double(real); C.every += (std::min(12., std::max(2.2, need * 1.15)) - C.every) * .5; if (C.every < need) C.every = std::min(12., need * 1.1); const bool begins = C.a == C.b; const double to = begins ? C.ran + 2 * C.every : C.t[C.b] + C.every; C.t[C.n] = to;
+        C.many = gQ.sky > 2048 ? 4 : 2; const double need = (PIECES / C.many + 12) * double(real); C.every += (std::min(12., std::max(hand ? 9. : 2.2, need * 1.15)) - C.every) * .5; if (C.every < need) C.every = std::min(12., need * 1.1); const bool begins = C.a == C.b; const double to = begins ? C.ran + 2 * C.every : C.t[C.b] + C.every; C.t[C.n] = to;
         hold(); row(R, C.row[C.b].data(), true); m = future(to - C.ran); airOf(m, wx); look(R); air(R); clouds(R, fSm, SMW, SMH + 1, 1, 0, true);
         glBindFramebuffer(GL_FRAMEBUFFER, fSm); glBindBuffer(GL_PIXEL_PACK_BUFFER, pbo[0]); glReadPixels(0, 0, SMW, SMH + 1, GL_RGBA, GL_FLOAT, nullptr); glBindBuffer(GL_PIXEL_PACK_BUFFER, 0); fence(); C.tick = tickNo; C.stage = 2; hold();
     } else if (C.stage == 2 && tickNo - C.tick >= 3 && passed(tickNo - C.tick)) {
         std::vector<float> px(SMW * (SMH + 1) * 4); if (fetchBack(pbo[0], px)) { hold(); readback(R, px.data(), 1); look(R); auto& v = C.row[C.n]; row(R, v.data(), false); if (basis) for (int c = 0; c < 3; c++) v[size_t(THROWN + c)] = R.bounce.wanted(c); hold(); C.stage = 3; drawn = 0; }
     } else if (C.stage == 3) {
-        const double left = std::max(1., (C.t[C.b] - C.ran) / real - 2); const int most = std::max(C.many, C.many * 4), many = C.a == C.b ? std::max(3, C.many) /* the first: until it is there clouds and light stand */ : std::clamp(int(std::ceil((PIECES - drawn) / left)), 1, most) /* evenly until it is needed: two in each picture and then nothing for as long again was work that comes and goes */, tw = wHi / 16, th = wHi / 32; hold(); gScissor = tw * th; glEnable(GL_SCISSOR_TEST);
-        for (int k = 0; k < many && drawn < PIECES; k++, drawn++) { const int t = drawn % 128 * 37 % 128, turn = drawn / 128; glScissor(t % 16 * tw, t / 16 * th, tw, th); clouds(R, C.fb[C.n], wHi, wHi / 4, 1.f / (turn + 1), float(turn), false); }
+        const double left = std::max(1., (C.t[C.b] - C.ran) / real - 2); const int most = std::max(C.many, C.many * 4), many = C.a == C.b ? std::max(3, C.many) /* the first: until it is there clouds and light stand */ : std::clamp(int(std::ceil((PIECES - drawn) / left)), 1, most) /* evenly until it is needed: two in each picture and then nothing for as long again was work that comes and goes */, tw = wHi / 16, th = wHi / 32; hold(); gScissor = (hand ? tw / 2 : tw) * th; glEnable(GL_SCISSOR_TEST);
+        for (int k = 0; k < many && drawn < PIECES; k++, drawn++) { const int d = hand ? drawn / 2 : drawn, t = d % 128 * 37 % 128, turn = d / 128; glScissor(t % 16 * tw + (hand && drawn % 2 ? tw / 2 : 0), t / 16 * th, hand ? tw / 2 : tw, th); clouds(R, C.fb[C.n], wHi, wHi / 4, 1.f / (turn + 1), float(turn), false); }
         glDisable(GL_SCISSOR_TEST); gScissor = 0; hold(); if (drawn >= PIECES) C.stage = 4;
     }
     // ---- its time has come

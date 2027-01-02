@@ -1,4 +1,6 @@
 // Shapes of the birds, their joints, and how they are drawn. The files in assets/birds are made by tools/birds (README, "Birds").
+#include "turning.h"
+#include "lists.h"
 #include "birds.h"
 #include "soar.h"
 #include "render.h"
@@ -7,7 +9,7 @@
 #include "stb_image.h"
 void loadLayers(GLuint& tex, const std::vector<std::string>& files, int size, bool bc, int kind, int first, int last); bool loadLayerBit(GLuint& tex, const std::vector<std::string>& files, int size, bool bc, int kind, int k); void loadArray(GLuint& tex, const std::vector<std::string>& files, int size, bool bc, int kind);      // render.cpp
 std::vector<BirdDraw> gBirdDraws; size_t gBirdsPlaced = 0;
-struct BirdArt { using Prog = Renderer::Prog; static Prog build(Renderer& R, const char* v, const char* f, const char* d = "") { return R.build(v, f, d); } static void bind(Renderer& R, int unit, GLenum t, GLuint id, Prog& p, const char* n) { R.bind(unit, t, id, p, n); } };      // what it needs of the renderer
+struct BirdArt { using Prog = Renderer::Prog; static Prog build(Renderer& R, const char* v, const char* f, const char* d = "") { return R.build(v, f, d); } static void bind(Renderer& R, int unit, GLenum t, GLuint id, Prog& p, const char* n) { R.bind(unit, t, id, p, n); } static bool read(Renderer& R, const struct BirdDraw& d, const vec4 pl[6]); static void view(Renderer& R, vec4 pl[6]) { frustum(R.F.curVP, pl); } };      // what it needs of the renderer
 namespace {
 struct Corner { int16_t p[4]; uint32_t n; uint16_t uv[2]; uint8_t b[4], w[4]; };
 struct Range { uint32_t first = 0, count = 0; };
@@ -87,16 +89,24 @@ AnimalWatch::~AnimalWatch() { if (!q) return; glEndQuery(GL_TIME_ELAPSED); GLuin
 #else
 AnimalWatch::AnimalWatch() {} AnimalWatch::~AnimalWatch() {}
 #endif
+// Into which grade of a shadow map a bird goes, -1: into none
+static int castGrade(const Renderer& R, const BirdDraw& d, const mat4& m, float g) { const float L = S.shape[size_t(S.plum[size_t(d.plum)].shape)].length * d.size, r = 1 + g * L; const vec4 q = m * vec4{d.at.x, d.at.y, d.at.z + L * .4f, 1}; if (std::fabs(q.x) > r || std::fabs(q.y) > r) return -1; const float tx = L * g * float(R.shadowSize) * .5f; return tx > 90 ? 1 : tx > 14 ? 2 : tx > 2.5f ? 3 : -1; }
+static float steps(const mat4& m) { return std::sqrt(m.m[0] * m.m[0] + m.m[4] * m.m[4] + m.m[8] * m.m[8]); }
+static std::vector<uint8_t> gRead;      // of each bird of this picture: is its row on the card?
+// Is it in the picture, or in a part of a shadow map that is drawn now (Renderer::shadows says by which matrix)? Of two hundred round the lawns most are neither
+bool BirdArt::read(Renderer& R, const BirdDraw& d, const vec4 pl[6]) {
+    const float L = S.shape[size_t(S.plum[size_t(d.plum)].shape)].length * d.size; if (seen(pl, d.at - vec3{1, 1, 1} * (L * 2 + .5f), d.at + vec3{1, 1, 1} * (L * 2 + .5f))) return true;
+    for (size_t k = 0; k < R.nCast; k++) { const auto& t = R.casts[k]; if (t.ready && (!t.moves || !t.people)) continue; const bool keeps = t.lamp < 0 && R.keptDue; if ((keeps && t.map >= Renderer::KEPT ? t.map - Renderer::KEPT : t.map) > 2) continue; const mat4& M = t.turned ? R.turning.m : R.F.shadow[!keeps || !t.moves ? t.map : Renderer::KEPT2 + t.map]; if (castGrade(R, d, M, steps(M)) >= 0) return true; } return false; }
 void birdsSend(Renderer& R, const Camera& cam) { AnimalWatch watch;      // matrices of all that may be seen or throw a shadow into the picture, before the shadows
     G.n = 0; if (!G.on || gBirdDraws.empty()) return; if (gBirdDraws.size() > size_t(ROWS)) { std::nth_element(gBirdDraws.begin(), gBirdDraws.begin() + ROWS, gBirdDraws.end(), [&](const BirdDraw& a, const BirdDraw& b) { return length(a.at - cam.p) < length(b.at - cam.p); }); gBirdDraws.resize(ROWS); }
-    G.n = int(gBirdDraws.size()); static std::vector<float> t; t.resize(size_t(G.n) * TW * 4);
-    for (int k = 0; k < G.n; k++) { const BirdDraw& d = gBirdDraws[size_t(k)]; float* o = &t[size_t(k) * TW * 4]; for (int s = 0; s < 2; s++) { const BirdBones& b = s ? d.before : d.now; const float a = s ? d.yaw0 : d.yaw, c = std::cos(a) * d.size, e = std::sin(a) * d.size; const vec3 off = s ? d.at0 - d.at : vec3{};
+    G.n = int(gBirdDraws.size()); static std::vector<float> t; t.resize(size_t(G.n) * TW * 4); vec4 pl[6]; BirdArt::view(R, pl); gRead.resize(size_t(G.n));
+    for (int k = 0; k < G.n; k++) { const BirdDraw& d = gBirdDraws[size_t(k)]; if (!(gRead[size_t(k)] = BirdArt::read(R, d, pl))) continue; float* o = &t[size_t(k) * TW * 4]; for (int s = 0; s < 2; s++) { const BirdBones& b = s ? d.before : d.now; const float a = s ? d.yaw0 : d.yaw, c = std::cos(a) * d.size, e = std::sin(a) * d.size; const vec3 off = s ? d.at0 - d.at : vec3{};
             for (int j = 0; j < BIRD_BONES; j++, o += 12) { const float* m = b.m[j]; for (int i = 0; i < 4; i++) { o[i] = c * m[i] - e * m[4 + i]; o[4 + i] = e * m[i] + c * m[4 + i]; o[8 + i] = d.size * m[8 + i]; } o[3] += off.x; o[7] += off.y; o[11] += off.z; } }
         const Plumage& p = S.plum[size_t(d.plum)]; const float r[12] = {d.at.x, d.at.y, d.at.z, d.size, float(p.layer), float(p.shape), float(p.way), 0, p.under.x, p.under.y, p.under.z, p.under.w}; memcpy(o, r, 48); }
-    glBindTexture(GL_TEXTURE_2D, G.bones); glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, TW, G.n, GL_RGBA, GL_FLOAT, t.data()); (void)R;
+    static TurningRows rows; rows.send(G.bones, t, TW, G.n, ROWS, gRead.data());
 }
 static void drawBirds(Renderer& R, BirdArt::Prog& p, const std::function<int(const BirdDraw&)>& range) {
-    static std::vector<std::pair<int, float>> of; of.clear(); for (int k = 0; k < G.n; k++) { const BirdDraw& d = gBirdDraws[size_t(k)]; const int l = range(d); if (l >= 0) of.push_back({S.plum[size_t(d.plum)].shape * 8 + l * 2 + int(d.open), float(k)}); } if (of.empty()) return; std::sort(of.begin(), of.end());
+    static std::vector<std::pair<int, float>> of; of.clear(); for (int k = 0; k < G.n; k++) { const BirdDraw& d = gBirdDraws[size_t(k)]; const int l = range(d); static const bool check = getenv("STOCKCHECK") != nullptr; if (check && l >= 0 && !gRead[size_t(k)]) printf("STOCKCHECK: a bird is drawn whose row was not sent\n"); if (l >= 0) of.push_back({S.plum[size_t(d.plum)].shape * 8 + l * 2 + int(d.open), float(k)}); } if (of.empty()) return; std::sort(of.begin(), of.end());
     static std::vector<float> rows; rows.clear(); for (auto& q : of) rows.push_back(q.second); glUseProgram(p.id); glBindVertexArray(G.vao); glBindBuffer(GL_ARRAY_BUFFER, G.row); glBufferData(GL_ARRAY_BUFFER, GLsizeiptr(rows.size() * 4), rows.data(), GL_STREAM_DRAW); BirdArt::bind(R, 0, GL_TEXTURE_2D_ARRAY, G.alb, p, "uAlb"); if (&p == &G.p) BirdArt::bind(R, 1, GL_TEXTURE_2D_ARRAY, G.nrm, p, "uNrm"); BirdArt::bind(R, 2, GL_TEXTURE_2D, G.bones, p, "uBones"); glDisable(GL_CULL_FACE);
     for (size_t a = 0, b; a < of.size(); a = b) { for (b = a; b < of.size() && of[b].first == of[a].first; b++) {} const Shape& s = S.shape[size_t(of[a].first / 8)]; const int l = of[a].first / 2 % 4; const Range r = of[a].first & 1 ? s.fly[l] : s.sit[l]; glVertexAttribPointer(5, 1, GL_FLOAT, 0, 4, (void*)(a * 4)); glDrawElementsInstanced(GL_TRIANGLES, GLsizei(r.count), GL_UNSIGNED_INT, (void*)(size_t(r.first) * 4), GLsizei(b - a)); const int n = int(r.count / 3 * (b - a)); gMeter.draws++; gMeter.tris += n; R.stats[1]++; R.stats[2] += n; }
     glEnable(GL_CULL_FACE); glBindVertexArray(0);
@@ -106,8 +116,8 @@ void birdsSee(Renderer& R, const Camera& cam, const vec4 pl[6]) {
     drawBirds(R, G.p, [&](const BirdDraw& d) { const float L = S.shape[size_t(S.plum[size_t(d.plum)].shape)].length * d.size; const vec3 c = d.at + vec3{0, 0, L * .4f}; const float r = L * (d.open ? 1.3f : .8f); for (int q = 0; q < 6; q++) if (pl[q].x * c.x + pl[q].y * c.y + pl[q].z * c.z + pl[q].w < -r * length(vec3{pl[q].x, pl[q].y, pl[q].z})) return -1; const float px = L * k / std::max(.05f, length(c - cam.p)); return force >= 0 ? force : px > 150 ? 0 : px > 42 ? 1 : px > 13 ? 2 : px > .9f ? 3 : -1; });
 }
 void birdsCast(Renderer& R, const mat4& m, int map) { soarCast(m, map);
-    if (!G.n || map > 2) return; AnimalWatch watch; glUseProgram(G.sh.id); glUniformMatrix4fv(G.sh.u("uLVP"), 1, 0, m.m); const float g = std::sqrt(m.m[0] * m.m[0] + m.m[4] * m.m[4] + m.m[8] * m.m[8]);
-    drawBirds(R, G.sh, [&](const BirdDraw& d) { const float L = S.shape[size_t(S.plum[size_t(d.plum)].shape)].length * d.size, r = 1 + g * L; const vec4 q = m * vec4{d.at.x, d.at.y, d.at.z + L * .4f, 1}; if (std::fabs(q.x) > r || std::fabs(q.y) > r) return -1; const float tx = L * g * float(R.shadowSize) * .5f; return tx > 90 ? 1 : tx > 14 ? 2 : tx > 2.5f ? 3 : -1; });
+    if (!G.n || map > 2) return; AnimalWatch watch; glUseProgram(G.sh.id); glUniformMatrix4fv(G.sh.u("uLVP"), 1, 0, m.m); const float g = steps(m);
+    drawBirds(R, G.sh, [&](const BirdDraw& d) { return castGrade(R, d, m, g); });
 }
 // "bird KIND PLUMAGE x y yaw POSE [t]": one stands there; z over the ground may follow the pose as @2.5
 bool birdLine(const std::string& l, World& w) {

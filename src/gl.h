@@ -36,6 +36,74 @@ bool glLoad(void* (*get)(const char*));
 void stillAway(GLenum target, size_t size, void* data); bool slices();      // the same, but what has been sent is given back slice by slice, so that a list and its copy never stand side by side whole; nobody may read data afterwards. NOSLICES=1: as it was
 void stillBuffer(GLenum target, size_t size, const void* data); void stillPart(GLenum target, size_t at, size_t size, const void* data);      // a buffer that is filled once, whole or part by part (gl.cpp)
 #endif
+// Every call of WebGL is looked at by the browser, and two thirds of them set what was set already. gl.cpp remembers what the card was told and leaves those out; whoever calls glFoo in a browser calls keptFoo. Calls for the same state that are not in this list would make that memory wrong: put them in.
+#if defined(__EMSCRIPTEN__) || defined(GL_KEPT)      // GL_KEPT: a program for this machine that does the same, to compare pictures (WARMERS=0: no second thread with a card of its own)
+#ifndef GL_BARE
+#define glActiveTexture keptActiveTexture
+#define glBindTexture keptBindTexture
+#define glDeleteTextures keptDeleteTextures
+#define glUseProgram keptUseProgram
+#define glLinkProgram keptLinkProgram
+#define glDeleteProgram keptDeleteProgram
+#define glBindVertexArray keptBindVertexArray
+#define glDeleteVertexArrays keptDeleteVertexArrays
+#define glBindBuffer keptBindBuffer
+#define glDeleteBuffers keptDeleteBuffers
+#define glBindFramebuffer keptBindFramebuffer
+#define glDeleteFramebuffers keptDeleteFramebuffers
+#define glEnable keptEnable
+#define glDisable keptDisable
+#define glDepthMask keptDepthMask
+#define glDepthFunc keptDepthFunc
+#define glColorMask keptColorMask
+#define glCullFace keptCullFace
+#define glBlendFunc keptBlendFunc
+#define glBlendFuncSeparate keptBlendFuncSeparate
+#define glBlendEquation keptBlendEquation
+#define glPolygonOffset keptPolygonOffset
+#define glViewport keptViewport
+#define glScissor keptScissor
+#define glClearColor keptClearColor
+#define glTexImage2D keptTexImage2D
+#define glTexImage3D keptTexImage3D
+#define glTexSubImage2D keptTexSubImage2D
+#define glTexSubImage3D keptTexSubImage3D
+#define glTexStorage3D keptTexStorage3D
+#define glCompressedTexImage3D keptCompressedTexImage3D
+#define glCompressedTexSubImage3D keptCompressedTexSubImage3D
+#define glTexParameteri keptTexParameteri
+#define glTexParameterf keptTexParameterf
+#define glGenerateMipmap keptGenerateMipmap
+#define glGetIntegerv keptGetIntegerv
+#define glUniform1i keptUniform1i
+#define glUniform1f keptUniform1f
+#define glUniform2f keptUniform2f
+#define glUniform3f keptUniform3f
+#define glUniform4f keptUniform4f
+#define glUniform4i keptUniform4i
+#define glUniform3fv keptUniform3fv
+#define glUniform4fv keptUniform4fv
+#define glUniform4uiv keptUniform4uiv
+#define glUniformMatrix4fv keptUniformMatrix4fv
+#endif
+#if defined(GL_KEPT) && !defined(GL_BARE)      // what only this machine has
+#define glEnablei keptEnablei
+#define glColorMaski keptColorMaski
+#define glGetTexImage keptGetTexImage
+#define glGetTexLevelParameteriv keptGetTexLevelParameteriv
+#define glGetTexParameteriv keptGetTexParameteriv
+#endif
+#ifdef GL_KEPT
+void keptEnablei(GLenum c, GLuint k); void keptColorMaski(GLuint k, GLboolean r, GLboolean g, GLboolean b, GLboolean a); void keptGetTexImage(GLenum t, GLint l, GLenum f, GLenum y, void* p); void keptGetTexLevelParameteriv(GLenum t, GLint l, GLenum k, GLint* v); void keptGetTexParameteriv(GLenum t, GLenum k, GLint* v);
+#endif
+extern "C" {
+void keptActiveTexture(GLenum u); void keptBindTexture(GLenum t, GLuint id); void keptDeleteTextures(GLsizei n, const GLuint* id); void keptUseProgram(GLuint id); void keptLinkProgram(GLuint id); void keptDeleteProgram(GLuint id); void keptBindVertexArray(GLuint id); void keptDeleteVertexArrays(GLsizei n, const GLuint* id); void keptBindBuffer(GLenum t, GLuint id); void keptDeleteBuffers(GLsizei n, const GLuint* id); void keptBindFramebuffer(GLenum t, GLuint id); void keptDeleteFramebuffers(GLsizei n, const GLuint* id);
+void keptEnable(GLenum c); void keptDisable(GLenum c); void keptDepthMask(GLboolean on); void keptDepthFunc(GLenum f); void keptColorMask(GLboolean r, GLboolean g, GLboolean b, GLboolean a); void keptCullFace(GLenum f); void keptBlendFunc(GLenum s, GLenum d); void keptBlendFuncSeparate(GLenum s, GLenum d, GLenum sa, GLenum da); void keptBlendEquation(GLenum e); void keptPolygonOffset(GLfloat f, GLfloat u); void keptViewport(GLint x, GLint y, GLsizei w, GLsizei h); void keptScissor(GLint x, GLint y, GLsizei w, GLsizei h); void keptClearColor(GLfloat r, GLfloat g, GLfloat b, GLfloat a);
+void keptTexImage2D(GLenum t, GLint l, GLint f, GLsizei w, GLsizei h, GLint b, GLenum e, GLenum y, const void* p); void keptTexImage3D(GLenum t, GLint l, GLint f, GLsizei w, GLsizei h, GLsizei d, GLint b, GLenum e, GLenum y, const void* p); void keptTexSubImage2D(GLenum t, GLint l, GLint x, GLint y, GLsizei w, GLsizei h, GLenum e, GLenum k, const void* p); void keptTexSubImage3D(GLenum t, GLint l, GLint x, GLint y, GLint z, GLsizei w, GLsizei h, GLsizei d, GLenum e, GLenum k, const void* p); void keptTexStorage3D(GLenum t, GLsizei n, GLenum f, GLsizei w, GLsizei h, GLsizei d);
+void keptCompressedTexImage3D(GLenum t, GLint l, GLenum f, GLsizei w, GLsizei h, GLsizei d, GLint b, GLsizei n, const void* p); void keptCompressedTexSubImage3D(GLenum t, GLint l, GLint x, GLint y, GLint z, GLsizei w, GLsizei h, GLsizei d, GLenum f, GLsizei n, const void* p); void keptTexParameteri(GLenum t, GLenum k, GLint v); void keptTexParameterf(GLenum t, GLenum k, GLfloat v); void keptGenerateMipmap(GLenum t); void keptGetIntegerv(GLenum k, GLint* v);
+void keptUniform1i(GLint l, GLint x); void keptUniform1f(GLint l, GLfloat x); void keptUniform2f(GLint l, GLfloat x, GLfloat y); void keptUniform3f(GLint l, GLfloat x, GLfloat y, GLfloat z); void keptUniform4f(GLint l, GLfloat x, GLfloat y, GLfloat z, GLfloat w); void keptUniform4i(GLint l, GLint x, GLint y, GLint z, GLint w); void keptUniform3fv(GLint l, GLsizei n, const GLfloat* v); void keptUniform4fv(GLint l, GLsizei n, const GLfloat* v); void keptUniform4uiv(GLint l, GLsizei n, const GLuint* v); void keptUniformMatrix4fv(GLint l, GLsizei n, GLboolean turn, const GLfloat* v);
+}
+#endif
 #ifndef GL_COMPRESSED_SRGB_S3TC_DXT1_EXT
 #define GL_COMPRESSED_SRGB_S3TC_DXT1_EXT 0x8C4C
 #endif
