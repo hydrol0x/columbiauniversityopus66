@@ -27,7 +27,7 @@ void shadowsOf(Renderer& r) { static const int K[3] = {1024, 2048, 3072}; r.shad
 void quality(Renderer& r, int k) {
     k = std::clamp(k, 0, 2); const bool other = k != tier; const int was = r.shadowSize; tier = k; eased = 0; things(r); shadowsOf(r); r.split = gQ.split && r.canSplit() && !gCan.shares; if (other || was != r.shadowSize /* the programs know the size of the maps */) r.remake();
 }
-void ease(Renderer& r, int step) { step = std::clamp(step, -3, 3); if (step != eased) { eased = step; things(r); } }
+void ease(Renderer& r, int step) { step = std::clamp(step, -3, gHand ? 1 : 3);      /* a telephone gives up no more than the first step: past it the lawns thin out to specks and the crowd goes, and the owner would sooner have fewer pictures a second than that */ if (step != eased) { eased = step; things(r); } }
 void spare(Renderer& r, int less, float drawn, float floor, int maps) { chosen = less; drawnAt = drawn; gFloor = floor; if (maps >= 0) mapsAt = maps; const int early = r.early; things(r); r.early = early; }
 float shownScale(int w, int h, float ratio) { return std::clamp(std::sqrt(gQ.shown * 1e6f / std::max(1.f, float(w) * float(h))), .5f, std::max(.5f, std::min(ratio, gQ.ratio))); }
 #ifdef __EMSCRIPTEN__
@@ -37,7 +37,7 @@ float shownScale(int w, int h, float ratio) { return std::clamp(std::sqrt(gQ.sho
 #include "sound.h"
 static bool gone = false;
 // A quick telephone draws the world of an ordinary computer or, where its memory is too small for that, its own, in either case with pixels for a screen that is held near: of 3120 x 1440 about 1900 x 860 are shown, and from seven tenths of them on are drawn, up to all where there is time (hold.cpp)
-static void inHand(int hand) { gHand = hand; for (int k = hand > 1 ? 0 : 1; k < 2 && hand; k++) T[k].scale = .84f, T[k].drawn = 1.15f, T[k].shown = 1.6f, T[k].ratio = 4; if (hand > 1) T[0].crowd = 1, T[0].reach = 160, T[0].folk = 64, T[0].people = 1.5f; }
+static void inHand(int hand) { gHand = hand; for (int k = hand > 1 ? 0 : 1; k < 2 && hand; k++) T[k].scale = .84f, T[k].least = .59f /* seven tenths of its lines at the least, not half */, T[k].drawn = 1.15f, T[k].shown = 1.6f, T[k].ratio = 4; if (hand > 1) T[0].crowd = 1, T[0].reach = 160, T[0].folk = 64, T[0].people = 1.5f; }
 static EM_BOOL onLost(int, const void*, void*) { gone = true; soundHush(0); return EM_TRUE; }      // all that the card held is gone, and the engine has kept no copy: web/loader.js tells the player, and the page has to load again
 static EM_BOOL onHidden(int, const EmscriptenVisibilityChangeEvent* e, void*) { if (e->hidden) soundHush(0); return EM_FALSE; }      // a hidden page gets no turns to draw by itself; only the sound would go on
 bool webCan() {
