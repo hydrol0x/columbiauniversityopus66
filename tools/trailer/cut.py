@@ -4,7 +4,7 @@ from PIL import Image,ImageDraw,ImageFont,ImageFilter
 D,fps,W,H,out=sys.argv[1],float(sys.argv[2]),int(sys.argv[3]),int(sys.argv[4]),sys.argv[5]; T=os.path.dirname(os.path.abspath(__file__))
 WIDE=1.06; PRE=3.0; DUR=dict(a=6,b=12,c1=6,c2=9,d=12,e=6,f=6,g=6,h=6,i=6,j=21,k=9,l=9); END=6.0      # all cuts on a half bar of the music (1.5 s)
 if os.environ.get('SKIP'): DUR={k:v for k,v in DUR.items() if glob.glob(f'{D}/{k}_*_*.jpg')}      # only the shots that are there, the title over the last of them
-TI=list(DUR)[-1]; bar=round((H-W/2.39)/2)
+LIFT=[int(255*(v/255)**.78+.5) for v in range(256)]*3; TI=list(DUR)[-1]; bar=round((H-W/2.39)/2)
 def face(w,px):      # Inter where it is installed, else a plain font of the system
     for f in (f'/usr/share/fonts/opentype/inter/InterDisplay-{w}.otf','/System/Library/Fonts/HelveticaNeue.ttc','/System/Library/Fonts/Helvetica.ttc','DejaVuSans.ttf'):
         try: return ImageFont.truetype(f,px,index=(7 if w=='Light' else 0) if f.endswith('Neue.ttc') else 0)
@@ -38,7 +38,8 @@ for k,dur in DUR.items():
     for i in range(m):
         t=n/fps; im=whole(fs[min(len(fs)-1,int(i*len(fs)/m))]) if fs else Image.new('RGB',(W,H),(20,20,24))
         if bar>0: im.paste((0,0,0),(0,0,W,bar)); im.paste((0,0,0),(0,H-bar,W,H))
-        if k==TI: q=soft((i/fps-1.2)/1.4); im=over(Image.eval(im,lambda v:int(v*(1-.5*q))) if q>0 else im,title,q)      # the city goes down behind the letters
+        if k=='l': im=im.point(LIFT)      # the night as an eye used to the dark sees it
+        if k==TI: q=soft((i/fps-min(3.,dur*.33))/1.4); im=over(Image.eval(im,lambda v:int(v*(1-.25*q))) if q>0 else im,title,q)      # first the city alone, then it goes down a little behind the letters
         g=soft(t/.9)*(1-soft((t-(total-.8))/.8))
         if g<1: im=Image.eval(im,lambda v:int(v*g))
         p.stdin.write(im.tobytes()); n+=1
