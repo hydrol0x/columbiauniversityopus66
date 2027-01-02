@@ -68,7 +68,7 @@ Free to take. Coordinates in the metres of the world.
 | N17 | Not looked at this night: 115th and 119th Street, Barnard's west side, both parks | |
 | N18 | Tote bag on a broad figure: its straps sink into the shirt and two tips stick out (`person ... summer6:322`, `face walker:322`) | `personTote` |
 | N19 | Round glasses: the temples stand off the ears (`face walker:100`) | people |
-| N20 | Milstein, foot of the east front: two slits through which the sky shows, 0.3 x 1.3 m at (-199.4, 60.6, 39.2) and 0.6 x 0.8 m at (-200.4, 52.4, 38.6), below the floor. Cameras: `-198.30 53.38 1.66 99 -27 60`, `-197.67 52.77 1.66 -173 -56 60` (1 January). | barnard |
+| N20 | Milstein, foot of the east front: two slits through which the sky shows, 0.3 x 1.3 m at (-199.4, 60.6, 39.2) and 0.6 x 0.8 m at (-200.4, 52.4, 38.6), below the floor. Cameras: `-198.30 53.38 1.66 99 -27 60`, `-197.67 52.77 1.66 -173 -56 60` (1 January). Looked at in pictures on 2 January from both places: a closed bed of chips with bushes on it, no slit to be seen; only `--holes` finds them. Not urgent: find out first what the test leaves out there. | barnard |
 
 ## W. Seen on every walk
 
