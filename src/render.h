@@ -51,6 +51,7 @@ bool glWell(const char* where);      // false once the card has had no memory le
 void needProg(GLuint id); enum { OWNGAP = 2048 * 3 }; /* corners: see shareStill */ void sharePiece(std::vector<uint32_t>& i, uint32_t first, uint32_t n, const std::function<int(uint32_t)>& mat, const std::function<void(uint32_t at, uint32_t n, int g)>& tell); bool firstCorner(bool on); void turnTriangles(uint32_t* i, size_t n);      // shares.cpp
 #ifdef __EMSCRIPTEN__      // on Windows the programs of the page are handed over a few at a time: one that is put to use before its turn would be refused, and what follows be drawn with the one before it
 inline void useProg(GLuint id) { if (gCan.shares && id) needProg(id); glUseProgram(id); }
+#undef glUseProgram
 #define glUseProgram useProg
 #endif
 struct Renderer {
