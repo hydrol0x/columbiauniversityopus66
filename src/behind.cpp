@@ -15,10 +15,12 @@ struct Shot { mat4 vp; vec3 eye{0, 0, 0}; float nearZ = .1f, lines = 1; int w = 
 static Shot was, sent; static std::vector<float> far_; static uint16_t no = 0; static bool there = false, same = false, waits = false; static float may = 0; static double at = 0, asked = 0; static int frames = 0;
 static GLuint tex = 0, fbo = 0, pbo = 0; static int tw = 0, th = 0; 
 #ifdef __EMSCRIPTEN__
+static const bool OUT = true;      // not in the browser: at the gate it hid next to nothing (2.77 of 2.83 M triangles) and reading the depth back stood for 10 to 110 ms now and then (seen, 1 January 2027)
 extern "C" void glGetBufferSubData(GLenum target, GLintptr at, GLsizeiptr size, void* to);      // emscripten has it, its GLES3/gl3.h does not say so
 static GLsync fence = nullptr;
 static bool back() { GLint v = 0; GLsizei n = 0; if (fence) glGetSynciv(fence, GL_SYNC_STATUS, 1, &n, &v); return v == GLint(GL_SIGNALED); }
 #else
+static const bool OUT = false;
 static bool back() { return frames >= 3; }
 #endif
 // Where a box lies in the older picture, in its blocks; false: some of it is beside it or before the lens
@@ -31,7 +33,7 @@ bool Behind::hides(Seen& s, vec3 lo, vec3 hi) {
         s.runs = yes ? uint8_t(s.no == uint16_t(no - 1) ? std::min(250, s.runs + 1) : 1) : uint8_t(0); s.no = no; } return s.runs >= AGAIN; }
 void Behind::look(Renderer& r, const mat4& vp, vec3 eye) {
     static vec3 before{1e9f, 0, 0}; static float speed = 0; static double last = 0; const double now = r.clock; const float step = length(eye - before), dt = float(now - last); before = eye; last = now; speed = dt > 1e-4f && step < 3 ? std::max(speed * .9f, step / dt) : 0; frames++;
-    there = false; if ((tierNow() > 0 && !gHand) || r.accum >= 0 || r.idPass) return;
+    there = false; if (OUT || (tierNow() > 0 && !gHand) || r.accum >= 0 || r.idPass) return;
     if (waits && back()) {
         waits = false; static std::vector<uint8_t> px; px.resize(size_t(sent.w) * size_t(sent.h) * 4); glBindBuffer(GL_PIXEL_PACK_BUFFER, pbo); glGetBufferSubData(GL_PIXEL_PACK_BUFFER, 0, GLsizeiptr(px.size()), px.data()); glBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
         was = sent; at = asked; no++; const int w = was.w, h = was.h; std::vector<float> raw(size_t(w) * size_t(h)); for (size_t k = 0; k < raw.size(); k++) { const float v = (float(px[k * 4]) + float(px[k * 4 + 1]) / 256 + float(px[k * 4 + 2]) / 65536) / 256; raw[k] = v > 0 ? was.nearZ / v : OPEN; }
@@ -40,7 +42,7 @@ void Behind::look(Renderer& r, const mat4& vp, vec3 eye) {
     }
     there = no && now - at < 1 && length(eye - was.eye) <= may; same = !memcmp(&vp, &was.vp, sizeof vp); }
 void Behind::take(Renderer& r, const mat4& vp, vec3 eye) {
-    if ((tierNow() > 0 && !gHand) || r.accum >= 0 || r.idPass || waits || frames < EVERY) return; static Renderer::Prog prog; if (!prog.id) prog = r.build("fs.vert", "behind.frag");
+    if (OUT || (tierNow() > 0 && !gHand) || r.accum >= 0 || r.idPass || waits || frames < EVERY) return; static Renderer::Prog prog; if (!prog.id) prog = r.build("fs.vert", "behind.frag");
     sent.w = (r.rw + B - 1) / B; sent.h = (r.rh + B - 1) / B; sent.vp = vp; /* the blocks begin at the corner of the picture and may reach beyond its far sides */ for (int c = 0; c < 4; c++) { const float sx = float(r.rw) / float(sent.w * B), sy = float(r.rh) / float(sent.h * B); sent.vp.at(0, c) = vp.at(0, c) * sx + vp.at(3, c) * (sx - 1); sent.vp.at(1, c) = vp.at(1, c) * sy + vp.at(3, c) * (sy - 1); }
     sent.eye = eye; sent.nearZ = r.nearZ; sent.lines = float(r.rh); sent.moves.clear(); auto moves = [&](vec3 p, float a, float z) { sent.moves.push_back({p - vec3{a, a, .2f}, p + vec3{a, a, z}}); }; for (auto& d : r.people) moves(d.at, .8f, 2.2f); for (auto& d : gDogDraws) moves(d.at, .9f, 1); for (auto& p : r.seenList.pick) if (r.world->protos[p.proto].vehicle && r.world->inst[p.proto][p.first].ex[0] & 16) sent.moves.push_back({p.r->lo, p.r->hi});
     if (!tex || tw != sent.w || th != sent.h) { tw = sent.w; th = sent.h; if (!tex) glGenTextures(1, &tex), glGenFramebuffers(1, &fbo), glGenBuffers(1, &pbo); glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, tex); glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, tw, th, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST); glBindFramebuffer(GL_FRAMEBUFFER, fbo); glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, tex, 0); glBindBuffer(GL_PIXEL_PACK_BUFFER, pbo); glBufferData(GL_PIXEL_PACK_BUFFER, tw * th * 4, nullptr, GL_STREAM_READ); glBindBuffer(GL_PIXEL_PACK_BUFFER, 0); }
