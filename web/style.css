@@ -12,7 +12,7 @@ p,ul,dl,dd,fieldset{margin:0;padding:0;border:0}
 ul{list-style:none}a{color:var(--blue)}
 svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 canvas{display:block}
-#canvas{position:fixed;inset:0;width:100%;height:100%;outline:0}
+#canvas{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;outline:0}      /* size.js */
 
 button,input,select{font:inherit;color:inherit;letter-spacing:inherit}
 button{min-height:44px;padding:0 18px;border:1px solid var(--line);border-radius:2px;background:rgba(185,217,235,.07);font-weight:400;cursor:pointer;touch-action:manipulation}
@@ -181,10 +181,17 @@ body.loading #turn{height:62%;background:linear-gradient(180deg,rgba(12,24,34,.9
 #askinput{text-transform:uppercase;letter-spacing:.14em;font-size:24px}
 #askyes{border-color:var(--blue);background:var(--blue);color:#0a1823;font-weight:500}#askyes.grave{background:var(--bad);border-color:var(--bad)}
 
-/* ---- chat: clear of the thumbs and of the lower edge, and over the lines of help that the engine writes at the lower left while they are there (.help: ten lines, 274 of 900 parts of the height, at least 274 px) */
-#chat{position:absolute;left:calc(20px + var(--left));bottom:calc(max(182px,19.6vh) + var(--bottom));width:min(420px,36vw);display:flex;flex-direction:column;gap:6px;pointer-events:none!important}
+/* ---- the name of the place, which the engine tells (placed() in src/main.cpp): at the lower right, and where the thumb has its buttons there, under those at the top. --unit: a pixel of the engine's own drawing in a window up to 900 high. Trajan only with LETTERS in config.js */
+#place{position:absolute;right:calc(24*var(--unit,1px) + var(--right));bottom:calc(16*var(--unit,1px) + var(--bottom));max-width:min(max(33.3vw,300px),calc(100vw - var(--mini,216px) - 40px));text-align:right;text-wrap:balance;color:#fff;font:400 min(calc(28*max(var(--unit,1px),.8px)),4vw)/1.14 trajan-pro-3,Cinzel,serif;letter-spacing:0;text-shadow:0 0 2px #06101a,0 0 2px #06101a,0 0 4px #06101a,0 1px 6px rgba(6,16,26,.9),0 0 12px rgba(6,16,26,.6);user-select:none;-webkit-user-select:none;pointer-events:none!important;opacity:0;visibility:hidden;transition:opacity .25s linear,visibility 0s .25s}
+#place.on{opacity:1;visibility:visible;transition:opacity .25s linear}#place :is(b,span){display:block;font-weight:400}#place span{margin-top:.1em;font-size:.68em;line-height:1.2}
+body:is(.sheet,.photo) #place,#hud:has(#people:not([hidden])) #place{visibility:hidden;transition:none}
+body.thumbs #place{top:max(calc(150*var(--unit,1px)),calc(124px + var(--top)));bottom:auto;max-width:max(33.3vw,230px);font-size:calc(22*max(var(--unit,1px),.8px))}
+@media (max-height:520px){body.thumbs #hud:has(#talkpad:not([hidden])) #place{right:calc(100px + var(--right))}}      /* beside the button to talk */
+
+/* ---- chat: over the small map at the lower left, which ends 216 units from the edge; clear of the thumbs; and not up into the list of keys that the engine writes at the top left (.help: ten lines, 268 units) */
+#chat{position:absolute;left:calc(16*var(--unit,1px) + var(--left));bottom:calc(228*var(--unit,1px) + var(--bottom));max-height:calc(100vh - 242*var(--unit,1px));width:min(420px,36vw);display:flex;flex-direction:column;gap:6px;pointer-events:none!important}
 #hud:has(#people:not([hidden])) #chat{z-index:0}#people,#day{z-index:1}body.sheet #chat{visibility:hidden}
-body:not(.thumbs) #chat.help{bottom:calc(max(282px,31.4vh) + var(--bottom))}body:not(.thumbs) #chat.help.open #chatlog{max-height:min(420px,calc(100vh - 360px))}
+body:not(.thumbs) #chat.help{max-height:max(96px,calc(100vh - 510*var(--unit,1px)))}
 #chatlog{display:flex;flex-direction:column;align-items:flex-start;gap:3px;max-height:min(230px,30vh);overflow:hidden;overflow-wrap:anywhere}
 #chatlog::before{content:"";flex:1 0 0}
 .line{flex:none;max-width:100%;padding:3px 9px 4px;border-radius:2px;background:rgba(12,24,34,.74);font-size:16px;line-height:1.35;font-weight:400;transition:opacity .8s}
@@ -217,7 +224,7 @@ body.sheet #touch{display:none}
 body.map #hud>:not(#maplay):not(#note),body.map #tags,body.map #touch{visibility:hidden}
 #ringlay{position:fixed;inset:0;z-index:5;touch-action:none;pointer-events:auto;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}#ringopen{touch-action:none}
 #chatopen{display:none;position:absolute;top:calc(14px + var(--top));right:calc(160px + var(--right));min-height:46px;width:46px;padding:0;border-color:transparent;background:rgba(12,24,34,.72);place-items:center}#chatopen svg{width:24px;height:24px;color:var(--blue)}body.thumbs #chatopen:not([hidden]){display:grid}
-body.thumbs #chat{bottom:calc(252px + var(--bottom));left:calc(14px + var(--left));width:min(360px,calc(100% - 28px))}body.thumbs #chatlog{max-height:min(112px,18vh)}body.thumbs .line{font-size:15px}body.thumbs #chat.open{bottom:calc(max(var(--keys,0px),var(--bottom)) + 10px);width:min(520px,calc(100% - 28px - var(--left) - var(--right)))}body.thumbs #chat.open #chatlog{max-height:clamp(30px,calc(100dvh - var(--keys,0px) - 150px),320px)}body.thumbs .line .who{padding:3px 0}body.thumbs #chat.open.low{top:calc(var(--seen,0px) + 2px);bottom:auto;width:min(520px,calc(100% - 290px - var(--left) - var(--right)))}#chat.low #chatlog{display:none}#chat.low #chatbar{order:-1}#chat.low #chatinput{height:34px}
+body.thumbs #chat{max-height:none;bottom:calc(252px + var(--bottom));left:calc(14px + var(--left));width:min(360px,calc(100% - 28px))}body.thumbs #chatlog{max-height:min(112px,18vh)}body.thumbs .line{font-size:15px}body.thumbs #chat.open{bottom:calc(max(var(--keys,0px),var(--bottom)) + 10px);width:min(520px,calc(100% - 28px - var(--left) - var(--right)))}body.thumbs #chat.open #chatlog{max-height:clamp(30px,calc(100dvh - var(--keys,0px) - 150px),320px)}body.thumbs .line .who{padding:3px 0}body.thumbs #chat.open.low{top:calc(var(--seen,0px) + 2px);bottom:auto;width:min(520px,calc(100% - 290px - var(--left) - var(--right)))}#chat.low #chatlog{display:none}#chat.low #chatbar{order:-1}#chat.low #chatinput{height:34px}
 #askpick label{display:flex;align-items:center;gap:10px;margin:0;min-height:36px;color:var(--ink)}#askpick input{width:20px;height:20px;margin:0;accent-color:var(--blue)}
 #people li .who{min-height:0;padding:0;border:0;background:none;font-weight:400;font-size:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:0 1 auto;text-align:start}#people li .who:hover{color:var(--blue);text-decoration:underline;text-underline-offset:3px}#away li .who{color:var(--dim)}
 #people li .more{align-self:center;min-height:28px;width:36px;padding:0;margin:-4px -8px -4px 0;border-color:transparent;background:none;color:var(--dim);font-size:20px;line-height:1;flex:none}#people li .more:hover{color:#fff}#people li:has(.acts){flex-wrap:wrap}#people li .acts{flex:1 0 100%;display:flex;gap:8px}#people li .acts button{min-height:36px;padding:0 12px;font-size:15px}#people.glance .more{visibility:hidden}
@@ -225,8 +232,8 @@ body.thumbs #chat{bottom:calc(252px + var(--bottom));left:calc(14px + var(--left
 
 /* ---- thumbs */
 #touch{position:fixed;inset:0;z-index:4;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-#stick{position:absolute;left:0;top:0;width:128px;height:128px;margin:-64px 0 0 -64px;border-radius:50%;border:2px solid rgba(255,255,255,.5);background:rgba(12,24,34,.22);opacity:.55;transition:opacity .2s;pointer-events:none}
-#stick.held{opacity:1}#stick i{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px;border-radius:50%;background:rgba(246,241,230,.86);box-shadow:0 1px 6px rgba(6,16,26,.5)}
+#stick{position:absolute;left:calc(96px + var(--left));top:calc(100% - 104px - var(--bottom));width:128px;height:128px;margin:-64px 0 0 -64px;border-radius:50%;border:2px solid rgba(255,255,255,.5);background:rgba(12,24,34,.22);opacity:.55;transition:opacity .2s;pointer-events:none}
+#stick.held{left:0;top:0;opacity:1}#stick i{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px;border-radius:50%;background:rgba(246,241,230,.86);box-shadow:0 1px 6px rgba(6,16,26,.5)}
 #pads{position:absolute;right:calc(18px + var(--right));bottom:calc(22px + var(--bottom));display:grid;grid-template-columns:58px 72px;gap:12px;align-items:end;justify-items:end;pointer-events:none!important}
 #pads button{pointer-events:auto;touch-action:none;width:58px;height:58px;padding:0;border-radius:50%;border:2px solid rgba(255,255,255,.5);background:rgba(12,24,34,.45);display:grid;place-items:center;-webkit-user-select:none;user-select:none}
 #pads svg{width:27px;height:27px}#pads button.held,#pads button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#0a1823}

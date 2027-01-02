@@ -2,6 +2,7 @@
 // that the shaders do with them what they do near by: every leaf turns, falls and is snowed on as ever. A folded card becomes a flat one, the dark body inside is thinned, and of cards smaller than some pixels a part stands for all,
 // taken evenly from all over the crown and larger by what the others covered.
 #include "plants.h"
+#include "behind.h"
 #include "cook.h"
 #include "lists.h"
 #include "quality.h"
@@ -38,7 +39,7 @@ bool Plants::load(Renderer& r, const std::string& file) {
 bool Plants::on() { return L.there && sw(SW_PLANTS); }
 void Plants::look(Renderer& r, const Camera& c) {      // how wide a pixel is a metre away: from there on each version looks like the model
     if (!L.later.empty() && r.frameNo % 30 == 7) { const std::string f = L.later; load(r, f); }
-    L.bias = c.fov / 62; const float wide = 2 * std::tan(c.fov * PI / 360) / float(std::max(1, r.hh)); for (int s = 0; s < 3; s++) L.from[s] = on() && !r.idPass ? std::max(40.f, PIXEL[s] / wide) : 1e9f;
+    L.bias = c.fov / 62; const float wide = 2 * std::tan(c.fov * PI / 360) / float(std::max(1, tierNow() ? r.hh : r.rh)); for (int s = 0; s < 3; s++) L.from[s] = on() && !r.idPass ? std::max(tierNow() ? 40.f : 30.f, PIXEL[s] / wide * (tierNow() ? 1.f : .7f)) : 1e9f;
 }
 float Plants::from(uint32_t k) { return on() && k < L.of.size() && L.of[k] >= 0 ? L.from[L.model[size_t(L.of[k])].from] * L.bias : 1e9f; }
 // their finest twigs over the lit picture, from the list that draw() has made for this picture
@@ -46,12 +47,12 @@ void Plants::veil(Renderer& r, const Camera& c) { if (!on() || L.from[0] > 1e8f 
 void Plants::draw(Renderer& r, const vec4 pl[6], const Camera& c) {
     if (!on() || L.from[0] > 1e8f) return; const bool ask = Sight::known(); auto& W = *r.world; auto& out = L.list.pick; out.clear();
     for (uint32_t k : L.mine) {
-        const auto& G = r.pg[k]; const auto& P = W.protos[k]; const float reach = P.dist[P.nlod - 1]; if (!r.live[k] || (P.day && !r.showDay()) || (P.fair && r.showDay()) || (P.eve && !r.festoon()) || !r.crowns || (r.crowns > 1 && (P.radius > 2.f) != (r.crowns == 2)) || boxDist(c.p, G.lo, G.hi) > reach || !seen(pl, G.lo, G.hi)) continue; const int least = L.model[size_t(L.of[k])].from;
+        const auto& G = r.pg[k]; const auto& P = W.protos[k]; const float reach = P.dist[P.nlod - 1]; if (!r.live[k] || (P.day && !r.showDay()) || (P.fair && r.showDay()) || (P.eve && !r.festoon()) || !r.crowns || (r.crowns > 1 && (P.radius > 2.f) != (r.crowns == 2)) || boxDist(c.p, G.lo, G.hi) > reach || !seen(pl, G.lo, G.hi)) continue; const int least = L.model[size_t(L.of[k])].from; static std::vector<std::vector<Behind::Seen>> all1, one1; if (all1.size() != r.pg.size()) all1.assign(r.pg.size(), {}), one1.assign(r.pg.size(), {}); auto &all = all1[k], &one = one1[k]; if (all.size() != G.r.size()) all.assign(G.r.size(), {}); if (one.size() != W.inst[k].size()) one.assign(W.inst[k].size(), {});
         for (size_t e = 0; e < G.r.size(); e++) {
             const auto& g = G.r[e]; if (!(e & 15) && e / 16 < G.rows.size()) { const auto& q = G.rows[e / 16]; if (boxDist(c.p, q.lo, q.hi) > reach || !seen(pl, q.lo, q.hi) || (r.occOn && r.occ.hidden(q.lo, q.hi))) { e = q.end - 1; continue; } }
-            const float near = boxDist(c.p, g.lo, g.hi); if (!g.on || near <= L.from[least] || near > reach || (ask && !Sight::group(k, uint32_t(e))) || !seen(pl, g.lo, g.hi) || (r.occOn && r.occ.hidden(g.lo, g.hi))) continue;      // the group changes hands as a whole (Renderer::choose), and goes as far as the full world shows it
+            const float near = boxDist(c.p, g.lo, g.hi); if (!g.on || near <= L.from[least] || near > reach || (ask && !Sight::group(k, uint32_t(e))) || !seen(pl, g.lo, g.hi) || (r.occOn && r.occ.hidden(g.lo, g.hi)) || (Behind::on() && Behind::hides(all[e], g.lo, g.hi))) continue;      // the group changes hands as a whole (Renderer::choose), and goes as far as the full world shows it
             for (uint32_t j = g.first; j < g.first + g.on; j++) {      // from then on each plant for itself, one a little sooner than another
-                const Inst& i = W.inst[k][j]; const float e1 = length(i.p - c.p) * (.88f + .12f * hashf(int(i.p.x * 16), int(i.p.y * 16))); const int l = std::max(least, e1 > L.from[2] ? 2 : e1 > L.from[1] ? 1 : 0); if (!L.pg[k].count[l]) continue; if (!out.empty() && out.back().r == &g && out.back().lod == l && out.back().first + out.back().n == j) out.back().n++; else out.push_back({k, l, &g, j, 1}); } } }
+                const Inst& i = W.inst[k][j]; const float e1 = length(i.p - c.p) * (.88f + .12f * hashf(int(i.p.x * 16), int(i.p.y * 16))); const int l = std::max(least, e1 > L.from[2] ? 2 : e1 > L.from[1] ? 1 : 0); if (!L.pg[k].count[l]) continue; if (Behind::on()) if (Behind::hides(one[j], [&](vec3& lo, vec3& hi) { r.bounds(k, i, lo, hi, .6f); })) continue; if (!out.empty() && out.back().r == &g && out.back().lod == l && out.back().first + out.back().n == j) out.back().n++; else out.push_back({k, l, &g, j, 1}); } } }
     if (out.empty()) return; r.pg.swap(L.pg); Slabs* const was = r.meshes; r.meshes = L.slabs.get(); r.arrange(L.list, out, nullptr); Renderer::List* one = &L.list; r.send(&one, 1, L.dyn); r.drawInst(L.list, r.pInst[0], [&](Renderer::Prog& p) { r.surface(p, c); }); r.meshes = was; r.pg.swap(L.pg);      // the same lists and programs, only other meshes
 }
 #ifndef __EMSCRIPTEN__

@@ -1,11 +1,11 @@
 // What the page draws over the picture: name tags, the list of who is here, the line that says something is wrong.
-import { list as schools } from './schools.js';
+import { list as schools } from './schools.js'; import { picture, sized } from './size.js';
 
 const $ = i => document.getElementById(i), el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };      // names come from strangers: they only ever become text
 
 export function createHud(net, turned = () => 0) {      // turned: the engine's menu or map has come or gone
-  const box = $('tags'), pool = [], live = new Map(); let engine = null, W = 0, H = 0, dpr = 1, cost = 0;
-  const size = () => { const r = $('canvas').getBoundingClientRect(); W = r.width; H = r.height; dpr = devicePixelRatio || 1; }; addEventListener('resize', size); size();
+  const box = $('tags'), pool = [], live = new Map(); let engine = null, W = 0, H = 0, X0 = 0, Y0 = 0, dpr = 1, cost = 0, drawnAs = ''; const pic = $('canvas'), asIs = () => `${pic.width} ${pic.height}`;
+  const size = () => { const r = picture(); drawnAs = asIs(); W = r.w; H = r.h; X0 = r.x; Y0 = r.y; dpr = devicePixelRatio || 1; }; sized(size); size();
 
   // ---- name tags
   const MOST = 48;
@@ -20,6 +20,7 @@ export function createHud(net, turned = () => 0) {      // turned: the engine's 
   let voices = null; function speaks(id, on) { if (id === null) { voices = null; for (const e of document.querySelectorAll('.speaks')) e.classList.remove('speaks'); return; } voices ||= new Set(); if (on === voices.has(id)) return; on ? voices.add(id) : voices.delete(id); live.get(id)?.root.classList.toggle('speaks', on); list.querySelector(id ? `li[data-id="${id}"]` : 'li.mine')?.classList.toggle('speaks', on); }
   let then = 0, rank = []; const near = new Map(); net.near = () => near;
   function tags() {
+    if (drawnAs !== asIs()) size();      // the engine has just changed the picture
     box.classList.toggle('off', !!engine._ring_open?.());      // no names over the wheel of gestures
     const o = engine._on_tags() >>> 2, h = engine.HEAPF32, n = o ? Math.min(400, h[o] | 0) : 0, seen = []; near.clear();
     for (let i = 0, k = o + 1; i < n; i++, k += 7) { const id = h[k] | 0; near.set(id, h[k + 5]); if (h[k + 4] > .02 && h[k + 1] > -.2 && h[k + 1] < 1.2 && h[k + 2] > -.2 && h[k + 2] < 1.1) seen.push(k); }
@@ -32,7 +33,7 @@ export function createHud(net, turned = () => 0) {      // turned: the engine's 
       if (put.length >= MOST && !own(k)) break; const id = h[k] | 0, p = id === 0 || id === net.me?.id ? net.me : net.people.get(id); if (!p?.name) continue;
       let t = live.get(id); if (!t) { t = pool.pop() || make(); t.id = id; t.show = -1; t.holds = false; live.set(id, t); }
       write(t, p, h[k + 6] > .5); t.on = 1;
-      const ppm = h[k + 3], s = Math.min(1, Math.max(.6, .5 + .056 * Math.sqrt(ppm))), x = h[k + 1] * W, w = t.w * s, tall = t.tall * s, foot = h[k + 2] * H - 4 * s;
+      const ppm = h[k + 3], s = Math.min(1, Math.max(.6, .5 + .056 * Math.sqrt(ppm))), x = X0 + h[k + 1] * W, w = t.w * s, tall = t.tall * s, foot = Y0 + h[k + 2] * H - 4 * s;
       // Names never lie over one another. The nearer one stays where it is; the one behind it steps up over it, already while the two come together, so that it glides and does not jump. `put` goes from the lowest to the highest.
       let y = foot; for (const q of put) { const side = (w + q.w) / 2 - Math.abs(x - q.x) + REACH, over = q.y - q.tall - AIR; if (side <= 0 || y <= over || y - tall >= q.y + AIR || y - q.y > tall / 2) continue; const e = Math.min(1, side / REACH); y -= (y - over) * e * e * (3 - 2 * e); }
       const up = foot - y; t.lift = t.show > .1 ? t.lift + Math.max(-240 * dt, Math.min(240 * dt, (up - t.lift) * (1 - Math.exp(-dt * 14)))) : up; if (Math.abs(up - t.lift) < .3) t.lift = up; y = foot - t.lift;
