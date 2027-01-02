@@ -55,12 +55,12 @@ function reportable(on) { on = on && again.faults().length > 0; $('report').hidd
 $('reportsend').onclick = async () => { $('reportsend').disabled = true; $('reportsay').textContent = 'Sending.'; try { await send(report()); again.sent(); $('reportsend').hidden = $('reportall').hidden = true; $('reportsay').textContent = 'Report sent. Thank you.'; } catch (e) { $('reportsend').disabled = false; $('reportsay').textContent = e.message; } };
 
 function helpKeys() {
-  const rows = COARSE ? [['Left thumb', 'Move'], ['Right thumb', 'Look around'], ['Pinch', 'Change camera distance'], ['Hand button', 'Gestures'], ['Phone button', 'Take a photo'], ['Map button', 'Map and fast travel']] : [['W A S D', 'Move'], ['Mouse', 'Look around'], ['Shift', 'Run'], ['Space', 'Jump'], ['E', 'Interact, sit down'], ['Hold G', 'Gestures'], ['I', 'Wave'], ['0', 'Phone camera'], ['/', 'Chat'], ['V', 'Talk, once voice is on'], ['C or wheel', 'Camera distance'], ['Right mouse', 'Zoom'], ['M', 'Map and fast travel'], ['T', 'Time and weather'], ['Tab', 'People'], ['Esc', 'Menu and settings']];
+  const rows = COARSE ? [['Left thumb', 'Move'], ['Right thumb', 'Look around'], ['Pinch', 'Change camera distance'], ['Hand button', 'Gestures'], ['Phone button', 'Take a photo'], ['Map button', 'Map and fast travel'], ['Eye button', 'Hide interface']] : [['W A S D', 'Move'], ['Mouse', 'Look around'], ['Shift', 'Run'], ['Space', 'Jump'], ['E', 'Interact, sit down'], ['Hold G', 'Gestures'], ['I', 'Wave'], ['0', 'Phone camera'], ['/', 'Chat'], ['V', 'Talk, once voice is on'], ['C or wheel', 'Camera distance'], ['Right mouse', 'Zoom'], ['M', 'Map and fast travel'], ['T', 'Time and weather'], ['Tab', 'People'], ['J', 'Hide interface'], ['Esc', 'Menu and settings']];
   $('keys').replaceChildren(...rows.map(([k, v]) => { const d = document.createElement('div'), a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = k; b.textContent = v; d.append(a, b); return d; }));
 }
 
 // ---- stages
-function door(mode, over) { chat.show(false); if (!over) { free(); $('hud').hidden = true; } stage = over ? 'edit' : 'door'; body.toggle('at-door', !over); body.toggle('over', !!over); body.remove('loading'); body.add('quiet'); $('door').hidden = false; $('loading').hidden = true; $('panel').hidden = false; keys(); menu.show(mode, net.me || waiting || store.json('me')); $('panel').scrollTop = 0; if (over) $('name').focus(); else if (document.activeElement === canvas) $(mode === 'back' ? 'reenter' : 'name').focus(); /* whoever has left: the world is out of sight */ cannot(); }
+function door(mode, over) { chat.show(false); if (!over) { free(); $('hud').hidden = true; hud.clear(false); } stage = over ? 'edit' : 'door'; body.toggle('at-door', !over); body.toggle('over', !!over); body.remove('loading'); body.add('quiet'); $('door').hidden = false; $('loading').hidden = true; $('panel').hidden = false; keys(); menu.show(mode, net.me || waiting || store.json('me')); $('panel').scrollTop = 0; if (over) $('name').focus(); else if (document.activeElement === canvas) $(mode === 'back' ? 'reenter' : 'name').focus(); /* whoever has left: the world is out of sight */ cannot(); }
 function onTheWay(words) { stage = 'loading'; body.add('at-door', 'loading'); body.remove('over'); $('door').hidden = $('loading').hidden = false; $('fetching').textContent = ''; reportable(false); $('calm').textContent = words || ''; $('calm').hidden = !words; $('loadsay').textContent = last[0]; $('loadbar').classList.add('busy'); side.look(); }
 async function enter() {
   if (broken || !engine) onTheWay(broken ? WHY[broken.why] : again.came?.words); if (broken) return afresh(broken);
@@ -143,13 +143,13 @@ function ask({ head, words, yes, only, grave, field, code, pick, run }) {      /
 
 // ---- what the line at the top says. demand: a line that has to be answered before one walks on; until then the page has the keys, and the mouse is free to answer it
 let tryingSince = 0, must = false;
-function line(words, label, act, stop = false) { hud.note(words, label, act); if (must === stop) return; must = stop; if (stage !== 'campus') return; keys(); if (must) $('noteact').focus(); else canvas.focus(); }
+function line(words, label, act, stop = false, loud = stop) { hud.note(words, label, act); $('note').classList.toggle('loud', loud); /* to be seen with the interface hidden too */ if (must === stop) return; must = stop; if (stage !== 'campus') return; keys(); if (must) $('noteact').focus(); else canvas.focus(); }
 const demand = (words, label, act) => line(words, label, act, true);
 function notes() {
-  if (stage === 'door' || stage === 'loading' || stage === 'stopped') return; const s = net.state; if (broken) return line('Reloading the campus.'); if (old) return line(news, 'Load again', () => location.reload());
+  if (stage === 'door' || stage === 'loading' || stage === 'stopped') return; const s = net.state; if (broken) return line('Reloading the campus.', '', null, false, true); if (old) return line(news, 'Load again', () => location.reload());
   if (s === 'elsewhere') return demand('You entered campus in another window.', 'Use this window', () => net.enter()); if (s === 'refused') return demand('This character no longer exists.', 'Make a new one', () => { net.forget(); door('new', true); });
   if (net.full && s !== 'on') return line('The campus is full right now. You are walking alone, and will join the others as soon as there is a place.'); if (waiting && closed) return line(closed);
-  const since = s === 'trying' ? Date.now() - tryingSince : 0; if (waiting || since > (net.lost ? 2500 : 30000)) return line('Connection lost. You can keep exploring while we try to reconnect.'); if (since > 5000) return line('Connecting to other people…'); /* the first try, which has not failed: a slow machine takes a while */ line(news || (lookHint && !hud.sheet ? refused ? 'Hold the mouse button and move to look around' : 'Click to look around' : ''));
+  const since = s === 'trying' ? Date.now() - tryingSince : 0; if (waiting || since > (net.lost ? 2500 : 30000)) return line('Connection lost. You can keep exploring while we try to reconnect.', '', null, false, true); if (since > 5000) return line('Connecting to other people…'); /* the first try, which has not failed: a slow machine takes a while */ line(news || (lookHint && !hud.sheet ? refused ? 'Hold the mouse button and move to look around' : 'Click to look around' : ''));
 }
 net.on('state', s => { if (s === 'trying') { tryingSince ||= Date.now(); for (const t of [2600, 5100, 30100]) setTimeout(notes, t); } else tryingSince = 0; notes(); }); net.on('me', () => { if (stage === 'campus') dress(); });
 
@@ -177,6 +177,7 @@ addEventListener('keyup', e => { if (e.key !== 'Tab' || !down) return; const lon
 addEventListener('blur', () => { if (glance) people(false); down = 0; });
 const menuCancel = () => $('cancel').click();
 $('pill').onclick = () => people(!hud.open); $('closepeople').onclick = () => people(false); $('dayopen').onclick = () => settings(!day.open); $('closeday').onclick = () => settings(false);
+$('clearopen').onclick = () => { people(false); chat.show(false); if (day.open) settings(false); hud.clear(); canvas.focus(); lookSoon(); };
 for (const l of ['canvas', 'touch']) $(l).addEventListener('pointerdown', () => { if (hud.open && !glance) people(false); if (day.open) settings(false); if (chat.open) chat.show(false); }, true);
 for (const t of ['gesturestart', 'gesturechange']) document.addEventListener(t, e => e.preventDefault(), { passive: false });      // Safari zooms the page with two fingers otherwise
 
