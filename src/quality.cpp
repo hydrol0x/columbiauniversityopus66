@@ -9,7 +9,7 @@
 // detail and lines: finer versions of things reach as far on every tier as they were made for in the picture that is drawn. A laptop had .9 and .85: fallen leaves were hexagons before the feet, boards lost their struts, planters their flowers. A telephone had .62 for both and gave them up at a third of that: urns lost their fluting, gates their scrolls, windows their bars, fallen leaves their shape; what a device cannot hold hold.cpp takes back
 // The owner on 1 January 2027: on so small a screen that much detail is not needed. So a telephone takes coarser versions sooner, fewer pixels, people and blades and a smaller sky, for memory first
 static Quality T[3] = {
-    {"telephone",       .62f, .42f, .40f, 1.f,   1.5f,  1024, 2, 2, true, false, false, true,  0, 4, .75f, .65f, 1.8f, 4.f,  .25f, false, 2.2f, 1, 2, 1024, .22f, 60, 6},
+    {"telephone",       .62f, .44f, .40f, 1.f,   1.5f,  1024, 2, 2, true, false, false, true,  0, 4, .75f, .65f, 1.8f, 4.f,  .25f, false, 2.2f, 1, 2, 1024, .22f, 60, 6},
     {"standard",        .70f, .45f, 1.15f, 2.4f, 2.f,   1536, 1, 1, true, true,  false, true,  0, 5, 1.f,  1.f , 1.1f, 1.5f, .35f, true,  1.2f, 2, 4, 2048, 1.f, 160, 64},
     {"high",            1.f,  .5f,  2.72f, 8.3f, 2.f,   2048, 1, 1, true, true,  true,  true,  1, 6, 1.f,  1.f,  1.f,  1.f,  1.f, true,  1.f,  2, 8, 4096, 1.f, 220, 80}};
 int gHand = 0; bool gStrong = false; float gFolkMore = 0; Quality gQ = T[2]; GlCan gCan; static int tier = 2, eased = 0;
@@ -41,8 +41,8 @@ float shownScale(int w, int h, float ratio) { return std::clamp(std::sqrt(gQ.sho
 #include "sound.h"
 static bool gone = false;
 // A quick telephone draws the world of an ordinary computer or, where its memory is too small for that, its own, in either case with pixels for a screen that is held near: of 3120 x 1440 about 1900 x 860 are shown, and from seven tenths of them on are drawn, up to all where there is time (hold.cpp)
-// A strong computer (3) begins with Standard as it is and grows from there (hold.cpp); at either tier it draws no fewer than eight tenths of the lines that the tier has
-static void inHand(int hand) { if (hand > 2) { gStrong = true; T[1].least = .8f * T[1].scale; T[2].least = .8f; return; } gHand = hand; for (int k = hand > 1 ? 0 : 1; k < 2 && hand; k++) T[k].scale = .84f, T[k].least = .59f /* seven tenths of its lines at the least, not half */, T[k].drawn = 1.15f, T[k].shown = 1.6f, T[k].ratio = 4; if (hand > 1) T[0].crowd = 1, T[0].reach = 160, T[0].folk = 64, T[0].people = 1.5f; }
+// A strong computer (3) begins with Standard as it is and grows from there (hold.cpp); at either tier it draws no fewer than eight tenths of the lines that the tier has. 4: a quick telephone on which somebody has chosen the small world by hand: the pixels, but not the crowd
+static void inHand(int hand) { if (hand == 3) { gStrong = true; T[1].least = .8f * T[1].scale; T[2].least = .8f; return; } gHand = hand > 3 ? 1 : hand; for (int k = hand > 1 ? 0 : 1; k < 2 && hand; k++) T[k].scale = .84f, T[k].least = .59f /* seven tenths of its lines at the least, not half */, T[k].drawn = 1.15f, T[k].shown = 1.6f, T[k].ratio = 4; if (hand == 2) T[0].crowd = 1, T[0].reach = 160, T[0].folk = 64, T[0].people = 1.5f; }
 static EM_BOOL onLost(int, const void*, void*) { gone = true; soundHush(0); return EM_TRUE; }      // all that the card held is gone, and the engine has kept no copy: web/loader.js tells the player, and the page has to load again
 static EM_BOOL onHidden(int, const EmscriptenVisibilityChangeEvent* e, void*) { if (e->hidden) soundHush(0); return EM_FALSE; }      // a hidden page gets no turns to draw by itself; only the sound would go on
 bool webCan() {

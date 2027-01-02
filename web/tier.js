@@ -35,7 +35,7 @@ export function guessTier(gl) {
   if (mine) letGo(gl);
   // the most a quick card may be given: what a telephone or a small memory cannot hold does not get better by drawing it quickly
   const most = phone || !float || memory <= 2 ? 0 : tablet || memory <= 4 ? 1 : 2;      // telephones, 1 January 2027: as a Galaxy S25 Ultra on a Mac slowed to half, Standard came down to 30 pictures a second and asked for 2.3 GB; the small world with more pixels held 60. Once Standard holds it too: 1 where a telephone tells of 8 GB. Apple's tell nothing, and Safari ends a page that holds too much
-  return !float && !half ? null : { tier: deviceTier(renderer, { phone, tablet, memory, float }), most, renderer, phone, tablet, soft: SOFT.test(renderer), strong: most < 2 || WEAK.test(renderer) || LITTLE.test(renderer) ? -1 : TOP.test(renderer) ? 2 : +MIGHTY.test(renderer), hidden: most > 1 && HIDDEN.test(renderer) };      // strong: -1 never, 0 if the trial says so, 1 until it says no, 2 whatever it says
+  return !float && !half ? null : { tier: deviceTier(renderer, { phone, tablet, memory, float }), quick: phone && float && HAND.test(renderer) /* whatever it tells of its memory: over plain http nothing */, most, renderer, phone, tablet, soft: SOFT.test(renderer), strong: most < 2 || WEAK.test(renderer) || LITTLE.test(renderer) ? -1 : TOP.test(renderer) ? 2 : +MIGHTY.test(renderer), hidden: most > 1 && HIDDEN.test(renderer) };      // strong: -1 never, 0 if the trial says so, 1 until it says no, 2 whatever it says
 }
 
 // ---- the trial: what the engine asks of a card, in three small loads. Everything is blended onto what is there already, or a card that sees that it is covered later would not draw it at all.
