@@ -157,7 +157,7 @@ static void dropProg(GLuint id) { if (!id) return; glDeleteProgram(id); std::loc
 void forgetProg(GLuint id) { dropProg(id); } bool instMap();      // lists.cpp
 // In a browser all programs are handed to the driver first and asked about later (KHR_parallel_shader_compile): it then compiles several beside each other and beside the page. Whoever needs one before that waits for this one alone.
 #define COMPLETION_STATUS 0x91B1
-struct Asked { GLuint id, sh[2]; std::string name, text[2]; int takes = 0; bool later = false /* the door does not wait for it */, sent = false; }; static std::vector<Asked> gAsked; static size_t gAskedAll = 0; static std::vector<GLuint> gUndrawn; /* made by a driver that works beside the page, and nothing has been drawn with them yet (drawOne) */ static bool gAtOnce = false, gLaterToo = false /* the door has all it needs: now those that nobody waits for */, gStill = false /* all of them are being made anew: no picture before that is over */; int Renderer::remade = 0;
+struct Asked { GLuint id, sh[2]; std::string name, text[2]; int takes = 0; bool later = false /* the door does not wait for it */, sent = false; }; static std::vector<Asked> gAsked; static size_t gAskedAll = 0; static bool gAtOnce = false, gLaterToo = false /* the door has all it needs: now those that nobody waits for */, gStill = false /* all of them are being made anew: no picture before that is over */; int Renderer::remade = 0;
 static std::string tierDefs(int shadow) { return "#define TIER " + std::to_string(tierNow()) + "\n#define SMN " + std::to_string(shadow) + ".\n" + (gCan.shares ? "#define SHARES\n" : "") + (gCan.once ? "#define ONCE\n" : "") + lookDefs(); }
 static std::vector<GLuint> gBad; bool progBad(GLuint id) { return std::find(gBad.begin(), gBad.end(), id) != gBad.end(); }      // those that draw nothing
 bool oneHour = false;      // for comparing: the program that knows every hour draws them all
@@ -175,6 +175,7 @@ static int takes(const char* fs, const std::string& def) {
 // Vehicles take the longest but two, and at the gate none is in sight: their programs come last, one enters without them, and until they are made drawInst leaves out what they draw. Only for Direct3D, where the driver says when it is done.
 bool gAskLater = false;      // what is asked for now is for later (warmFirst)
 static bool mayWait(const char* fs, const std::string& def) { if (gAskLater) return true; return gCan.shares && gCan.parallel && def.find("#define KIND 3\n") != std::string::npos && (!strcmp(fs, "gbuffer.frag") || !strcmp(fs, "carglass.frag") || !strcmp(fs, "carshade.frag")); }
+static std::vector<GLuint> gUndrawn;      // made by a driver that works beside the page, and nothing has been drawn with them yet (drawOne)
 #ifdef __EMSCRIPTEN__
 static WebMark gMark; static bool gBegin = true; static int gMadeSo = 0;
 #endif
