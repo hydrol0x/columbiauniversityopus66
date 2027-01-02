@@ -8,6 +8,7 @@
 #include <emscripten.h>
 #endif
 #include <mutex>
+#include "turning.h"
 #include "behind.h"
 #include "cooked.h"
 #include "soles.h"
@@ -863,7 +864,7 @@ void Renderer::frame(const Camera& cam, float dt, GLuint outFbo) { cardStats();
     inside::end(*this); soaked(); lastVP = cur; haveLast = true; frameNo++;
 }
 void Renderer::drawHud(const std::vector<float>& v, int ow, int oh) {
-    if (v.empty()) return; if (!vaoH) { glGenVertexArrays(1, &vaoH); glGenBuffers(1, &vboH); } glBindVertexArray(vaoH); glBindBuffer(GL_ARRAY_BUFFER, vboH); glBufferData(GL_ARRAY_BUFFER, v.size() * 4, v.data(), GL_STREAM_DRAW); glEnableVertexAttribArray(0); glVertexAttribPointer(0, 4, GL_FLOAT, 0, 32, (void*)0); glEnableVertexAttribArray(1); glVertexAttribPointer(1, 4, GL_FLOAT, 0, 32, (void*)16);
+    if (v.empty()) return; if (!vaoH) { glGenVertexArrays(1, &vaoH); glGenBuffers(1, &vboH); } glBindVertexArray(vaoH); glBindBuffer(GL_ARRAY_BUFFER, vboH); if (static std::vector<float> sent; sent.size() != v.size() || !sameWords(v.data(), sent.data(), v.size())) sent = v, glBufferData(GL_ARRAY_BUFFER, v.size() * 4, v.data(), GL_STREAM_DRAW); glEnableVertexAttribArray(0); glVertexAttribPointer(0, 4, GL_FLOAT, 0, 32, (void*)0); glEnableVertexAttribArray(1); glVertexAttribPointer(1, 4, GL_FLOAT, 0, 32, (void*)16);
     glDisable(GL_CULL_FACE); glDisable(GL_DEPTH_TEST); /* the shapes of the wheel wind both ways: with culling left on, a browser drew their soft rims alone */ glUseProgram(pHud.id); bind(0, GL_TEXTURE_2D, texFont, pHud, "uFont"); glUniform2f(pHud.u("uSize"), float(ow), float(oh)); glEnable(GL_BLEND); glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA); glDrawArrays(GL_TRIANGLES, 0, int(v.size() / 8)); glDisable(GL_BLEND);
 }
 // Measurement pass for comparing with photographs: material number, normal and depth per pixel, rows top first.
