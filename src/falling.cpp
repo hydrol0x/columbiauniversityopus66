@@ -49,7 +49,7 @@ void Renderer::rainPrograms() { if (falls.soak.id) return; falls.soak = build("f
 bool stillMaking(unsigned id);      // render.cpp
 bool Renderer::soakOne() { static const bool two = getenv("SOAKTWO"); return gCan.shares && !two; }      // one target instead of two (soak); SOAKTWO=1: two there as well, for comparing
 // For whatever is asked for only in the picture that needs it: until it is made that is left out, a moment, and nothing waits. false: not yet
-bool Renderer::madeYet(const Prog& p) { if (!web || !gCan.parallel || !stillMaking(p.id)) return true; compiled(); return false; }
+bool Renderer::madeYet(const Prog& p) { if (!web || (gCan.shares && !gCan.parallel) || !stillMaking(p.id)) return true; compiled(); return false; }
 void Renderer::overhead(const Camera& cam) {
     if (!unsettled()) return; prints::step(cam.p, F.fall, web, clock, accum >= 0); auto& f = falls; const int N = web ? 1024 : 2048;
     if (!f.map) { glGenTextures(1, &f.map); glBindTexture(GL_TEXTURE_2D, f.map); glTexImage2D(GL_TEXTURE_2D, 0, GL_DEPTH_COMPONENT32F, N, N, 0, GL_DEPTH_COMPONENT, GL_FLOAT, nullptr); for (GLenum p : {GL_TEXTURE_MIN_FILTER, GL_TEXTURE_MAG_FILTER}) glTexParameteri(GL_TEXTURE_2D, p, GL_NEAREST); for (GLenum p : {GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T}) glTexParameteri(GL_TEXTURE_2D, p, GL_CLAMP_TO_EDGE);

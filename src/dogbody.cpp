@@ -1,4 +1,5 @@
 // Shapes of the dogs, their joints, and how they are drawn: the skin many times over, a little further out each time, and only where a hair goes through. assets/dogs/dogs.bin is made by tools/dogs (README, "Dogs").
+#include "turning.h"
 #include "dogs.h"
 #include "birds.h"
 #include "render.h"
@@ -74,7 +75,7 @@ void dogsSend(Renderer& R, const Camera& cam) { (void)R;      // before the shad
         if (d.lead && length(d.at - cam.p) < 45) {      // a flat strap, three sides of it are enough
             const float w = d.leadW * .5f, th = .0022f; vec3 q[2][DOG_LEAD + 1][3], nn[DOG_LEAD + 1][3]; for (int i = 0; i <= DOG_LEAD; i++) for (int u = 0; u < 2; u++) { const vec3* P = u ? d.rope0 : d.rope; const vec3 a = normalize(P[std::min(i + 1, DOG_LEAD)] - P[std::max(i - 1, 0)]); vec3 x = cross(a, vec3{0, 0, 1}); x = length(x) > .05f ? normalize(x) : vec3{std::sin(d.yaw), -std::cos(d.yaw), 0}; const float tw = .9f * std::sin(i * .45f + d.own * 6); const vec3 y = cross(x, a), wd = x * std::cos(tw) + y * std::sin(tw), hd = y * std::cos(tw) - x * std::sin(tw); q[u][i][0] = P[i] + wd * w; q[u][i][1] = P[i] - wd * w; q[u][i][2] = P[i] + hd * th * 2; if (!u) { nn[i][0] = hd; nn[i][1] = hd; nn[i][2] = hd; } }
             for (int i = 0; i < DOG_LEAD; i++) for (int e = 0; e < 3; e++) { const int f = (e + 1) % 3; const vec3 n = normalize(cross(q[0][i + 1][e] - q[0][i][e], q[0][i][f] - q[0][i][e])); auto add = [&](int a, int b) { s.push_back({q[0][a][b], q[1][a][b], n, {d.leadC.x, d.leadC.y, d.leadC.z}}); }; add(i, e); add(i + 1, e); add(i, f); add(i, f); add(i + 1, e); add(i + 1, f); } (void)nn; } }
-    glBindTexture(GL_TEXTURE_2D, G.bones); glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, TW, G.n, GL_RGBA, GL_FLOAT, t.data()); G.rope = s.size(); if (G.rope) { glBindBuffer(GL_ARRAY_BUFFER, G.rbuf); glBufferData(GL_ARRAY_BUFFER, GLsizeiptr(s.size() * sizeof(Strand)), s.data(), GL_STREAM_DRAW); }
+    static TurningRows rows; rows.send(G.bones, t, TW, G.n, ROWS); G.rope = s.size(); if (G.rope) { glBindBuffer(GL_ARRAY_BUFFER, G.rbuf); glBufferData(GL_ARRAY_BUFFER, GLsizeiptr(s.size() * sizeof(Strand)), s.data(), GL_STREAM_DRAW); }
 }
 static void drawRope(DogArt::Prog& p) { if (!G.rope) return; glUseProgram(p.id); glBindVertexArray(G.rvao); glDisable(GL_CULL_FACE); glDrawArrays(GL_TRIANGLES, 0, GLsizei(G.rope)); glEnable(GL_CULL_FACE); glBindVertexArray(0); gMeter.draws++; gMeter.tris += int(G.rope / 3); }
 static void drawDog(Renderer& R, DogArt::Prog& p, int k, int lod, int layers) { const DogDraw& d = gDogDraws[size_t(k)]; const Range r = S.lod[d.breed][lod]; glUniform2f(p.u("uDog"), float(k), float(layers)); glDrawElementsInstanced(GL_TRIANGLES, GLsizei(r.count), GL_UNSIGNED_INT, (void*)(size_t(r.first) * 4), layers); const int n = int(r.count / 3) * layers; gMeter.draws++; gMeter.tris += n; R.stats[1]++; R.stats[2] += n; }

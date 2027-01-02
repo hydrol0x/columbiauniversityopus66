@@ -9,9 +9,9 @@ import { SPACE, TIERS } from './config.js';
 import { device } from './tier.js';
 const read = k => { try { return JSON.parse(localStorage.getItem(SPACE + k)); } catch { return null; } }, write = (k, v) => { try { v ? localStorage.setItem(SPACE + k, JSON.stringify(v)) : localStorage.removeItem(SPACE + k); } catch { /* private window: then there is no memory */ } };
 const NOTES = 2, note = k => { const n = read(k); return n?.v === NOTES ? n : null; };
-const DAY = 864e5, FIRST = (d => d.phone || d.tablet)(device()) ? 14 : 1, id = Math.random().toString(36).slice(2), LOCK = SPACE + id;
-// A quick telephone (more) keeps its pixels when it goes back to the small world; if that fails too, it is one like all others
-export const below = ({ tier, share, more }) => tier > TIERS[0] ? { tier: tier - 1, share: 1, more } : more ? { tier, share: 1 } : { tier: TIERS[0], share: Math.max(.5, Math.round((share || 1) * 75) / 100) };
+const DAY = 864e5, HAND = (d => d.phone || d.tablet)(device()), FIRST = HAND ? 14 : 1, id = Math.random().toString(36).slice(2), LOCK = SPACE + id;
+// A quick telephone (more) keeps its pixels when it goes back to the small world; if that fails too, it is one like all others. A strong computer grows no more, and only then goes below Standard
+export const below = ({ tier, share, more }) => tier > TIERS[0] && !(more && tier === 1 && !HAND) ? { tier: tier - 1, share: 1, more } : more ? { tier, share: 1 } : { tier: TIERS[0], share: Math.max(.5, Math.round((share || 1) * 75) / 100) };
 const less = (a, b) => a.tier !== b.tier ? a.tier < b.tier : !a.more !== !b.more ? !a.more : a.share < b.share, pick = n => ({ tier: n.tier, share: n.share, more: !!n.more });
 let mine = null; const save = () => { const all = read('trying') || {}; if (mine) all[id] = mine; else delete all[id]; write('trying', Object.keys(all).length ? all : null); };
 
@@ -29,7 +29,8 @@ export function down(tried) {
 export function told() { const l = note('low'); if (l) write('low', { ...l, told: true }); }      // the player has been told of it
 export function low() { const l = note('low'); return l && Date.now() - l.at < l.days * DAY ? l : null; }
 export const capped = want => { const l = low(); return l && less(l, want) ? pick(l) : want; };
-export const good = gpu => { const g = note('good'), l = note('low'); return g && g.gpu === gpu && ('more' in g || !device().phone) && Date.now() - g.at < 30 * DAY && !(l && !low() && !less(l, g)) ? pick(g) : null; };      // what ran well only because no more was allowed at that time does not count when more is allowed again
+// strong: this is a computer that is held for a strong one (tier.js). A note without `more` was made on a battery, or before there was such a thing: then the trial is asked again
+export const good = (gpu, strong = false) => { const g = note('good'), l = note('low'); return g && g.gpu === gpu && !(strong && g.tier && !g.more) && ('more' in g || !device().phone) && Date.now() - g.at < 30 * DAY && !(l && !low() && !less(l, g)) ? pick(g) : null; };      // what ran well only because no more was allowed at that time does not count when more is allowed again
 export const picked = () => { write('low', null); write('good', null); };      // the player has chosen by hand: a new beginning
 
 export function begin(what) { mine = { v: NOTES, ...what, stage: 'download', at: Date.now(), away: document.hidden }; save(); navigator.locks?.request(LOCK, () => new Promise(() => {})).catch(() => {}); }      // held until this page is gone, however it goes
