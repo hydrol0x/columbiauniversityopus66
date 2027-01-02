@@ -218,7 +218,7 @@ float Renderer::compiled() {
 void Renderer::atOnce() { gAtOnce = gLaterToo = true; }
 void laterToo() { gLaterToo = true; handSome(); }
 bool Renderer::making() { if (!gStill) return false; if (compiled() < 1) return true; gStill = false; gAtOnce = true; return false; }      // to draw with a program that is not finished would hold up the whole graphics process of the browser, on Windows for so long that it is ended
-bool Renderer::canSplit() const { return web ? gCan.parallel : !getenv("NOSPLIT"); }
+bool Renderer::canSplit() const { return web ? gCan.parallel || oneByOne() : !getenv("NOSPLIT"); }
 std::string Renderer::lightDef() const { return std::string(getenv("LIGHTDEF") ? "#define " + std::string(getenv("LIGHTDEF")) + "\n" : "") + (sunWay ? "#define SUNWAY\n" : "") + (gCan.half ? "#define HALFMAPS\n" : ""); }      // SUNWAY: for a sun that is under way there are two of the nearest shadow maps (sunmaps.cpp). A native program knows nothing of it until the clock is set going, and draws what it always drew
 void Renderer::sunSetsOut() { if (sunWay) return; sunWay = true; if (web) dropHours(); if (pLight.id) buildLight(); }
 void Renderer::remake() {      // the same programs with new text: whoever holds one keeps its number
