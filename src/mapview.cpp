@@ -212,9 +212,9 @@ void poll(GLFWwindow* w, float dt, int fbw, int fbh) {
     if (!b && s.down) { s.down = false; if (!s.dragged) { if (s.pin && s.mouse.x > s.bx0 && s.mouse.x < s.bx1 && s.mouse.y > s.by0 && s.mouse.y < s.by1) { s.wasClick = b; start(s); return; } const bool twice = s.clock - s.lastClick < .35f; s.lastClick = s.clock; choose(s, toWorld(s, s.mouse)); if (twice) { s.wasClick = b; start(s); return; } } } s.wasClick = b;
 }
 bool overMini() { return M().over; }
-void mini(unsigned into, int w, int h, float dt, vec2 mouse, std::vector<float>& hud, float left) {
+void mini(unsigned into, int w, int h, float dt, vec2 mouse, std::vector<float>& hud, float left, bool low) {
     auto& s = S(); auto& m = M(); m.over = false; if (s.on || s.close || s.sick) return; if (!s.prog && !load(s)) { s.sick = true; return; }
-    const float k = std::max(1.f, h / 900.f), sc = .8f * k; const int n = int(200 * k); m.y = int(16 * k); m.x = m.y + int(left); if (!miniRoom(m, n)) { glBindFramebuffer(GL_FRAMEBUFFER, into); return; }
+    const float k = std::max(1.f, h / 900.f), sc = .8f * k; const int n = int(200 * k); const int gap = int(16 * k); m.x = gap + int(left); m.y = low ? h - n - gap : gap; if (!miniRoom(m, n)) { glBindFramebuffer(GL_FRAMEBUFFER, into); return; }
     if (far(m.at, s.me) * sc > .5f) { m.at = s.me; sheet(s, n, n, m.fMany, m.fOne, m.at, sc); }      // painted anew only after half a pixel of the way
     m.over = mouse.x >= m.x && mouse.x < m.x + n && mouse.y >= m.y && mouse.y < m.y + n; m.a += ((m.over ? 1.f : .55f) - m.a) * (1 - std::exp(-dt * 12));
     glBindFramebuffer(GL_FRAMEBUFFER, into); glViewport(m.x, h - m.y - n, n, n); glDisable(GL_DEPTH_TEST); glDisable(GL_CULL_FACE); glEnable(GL_BLEND); glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA); glUseProgram(s.flatP); glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, m.tOne); glUniform1i(glGetUniformLocation(s.flatP, "uPic"), 0); glUniform1f(glGetUniformLocation(s.flatP, "uIn"), m.a); glBindVertexArray(s.vao); glDrawArrays(GL_TRIANGLES, 0, 3); glDisable(GL_BLEND); glBindVertexArray(0); glViewport(0, 0, w, h);
