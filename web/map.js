@@ -1,4 +1,5 @@
 // The map for thumbs: the engine draws it and knows its places (src/mapview.cpp); here is the button at the top right, the fingers on it while it is open (one moves it, two bring it nearer, a tap chooses a place, a tap on "Go there" goes), a cross, and a button back to where one stands. With a keyboard, M and the mouse are the engine's own.
+import { sized } from './size.js';
 const $ = i => document.getElementById(i);
 
 export function createMap({ before = () => 0, after = () => 0, thumbs = () => false } = {}) {
@@ -22,6 +23,6 @@ export function createMap({ before = () => 0, after = () => 0, thumbs = () => fa
   });
   lay.addEventListener('pointerup', e => { if (!held.delete(e.pointerId)) return; if (tap) say(tap.x, tap.y, 0, 0, 1, true); tap = null; where(); }); lay.addEventListener('pointercancel', e => { held.delete(e.pointerId); tap = null; where(); });
   lay.addEventListener('wheel', e => { e.preventDefault(); say(e.clientX, e.clientY, 0, 0, Math.exp(-Math.max(-60, Math.min(60, e.deltaY)) * .004)); }, { passive: false });
-  for (const t of ['touchstart', 'touchmove', 'dblclick', 'contextmenu']) lay.addEventListener(t, e => { if (!e.target.closest('button')) e.preventDefault(); }, { passive: false }); addEventListener('resize', () => { if (was === 2) size(); });
+  for (const t of ['touchstart', 'touchmove', 'dblclick', 'contextmenu']) lay.addEventListener(t, e => { if (!e.target.closest('button')) e.preventDefault(); }, { passive: false }); sized(() => { if (was === 2) size(); });
   return { start(eng) { if (!eng._on_map) return; engine = eng; b.hidden = false; requestAnimationFrame(look); }, close: () => show(false), get on() { return was > 0; } };
 }

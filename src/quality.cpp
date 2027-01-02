@@ -8,11 +8,11 @@
 //                      name        scale least  drawn shown ratio  shadow  near tile  ao    ssr    pics   split  early bloom detail lines grass cover blades sprigs people animals aniso sky
 // detail and lines: finer versions of things reach as far on every tier as they were made for in the picture that is drawn. A laptop had .9 and .85: fallen leaves were hexagons before the feet, boards lost their struts, planters their flowers. A telephone had .62 for both and gave them up at a third of that: urns lost their fluting, gates their scrolls, windows their bars, fallen leaves their shape; what a device cannot hold hold.cpp takes back
 // The owner on 1 January 2027: on so small a screen that much detail is not needed. So a telephone takes coarser versions sooner, fewer pixels, people and blades and a smaller sky, for memory first
-static const Quality T[3] = {
+static Quality T[3] = {
     {"telephone",       .62f, .42f, .40f, 1.f,   1.5f,  1024, 2, 2, true, false, false, true,  0, 4, .75f, .65f, 1.8f, 4.f,  .25f, false, 2.2f, 1, 2, 1024, .22f, 60, 6},
     {"standard",        .70f, .45f, 1.15f, 2.4f, 2.f,   1536, 1, 1, true, true,  false, true,  0, 5, 1.f,  1.f , 1.1f, 1.5f, .35f, true,  1.2f, 2, 4, 2048, 1.f, 160, 64},
     {"high",            1.f,  .5f,  2.72f, 8.3f, 2.f,   2048, 1, 1, true, true,  true,  true,  1, 6, 1.f,  1.f,  1.f,  1.f,  1.f, true,  1.f,  2, 8, 4096, 1.f, 220, 80}};
-float gFolkMore = 0; Quality gQ = T[2]; GlCan gCan; static int tier = 2, eased = 0;
+int gHand = 0; float gFolkMore = 0; Quality gQ = T[2]; GlCan gCan; static int tier = 2, eased = 0;
 int tierNow() { return tier; } const Quality& tierOf(int k) { return T[std::clamp(k, 0, 2)]; }
 static int chosen = 0, mapsAt = 0; static float drawnAt = 0; float gFloor = .7f;      // what the player has chosen in the menu (grade.cpp): work left out for good, the shadow maps of this start, pixels; and the least share of the lines on a large screen, for resize()
 static void things(Renderer& r) {      // what may change from one frame to the next
@@ -36,9 +36,12 @@ float shownScale(int w, int h, float ratio) { return std::clamp(std::sqrt(gQ.sho
 #include <GLES2/gl2ext.h>
 #include "sound.h"
 static bool gone = false;
+// A quick telephone draws the world of an ordinary computer or, where its memory is too small for that, its own, in either case with pixels for a screen that is held near: of 3120 x 1440 about 1900 x 860 are shown, and from seven tenths of them on are drawn, up to all where there is time (hold.cpp)
+static void inHand(int hand) { gHand = hand; for (int k = hand > 1 ? 0 : 1; k < 2 && hand; k++) T[k].scale = .84f, T[k].drawn = 1.15f, T[k].shown = 1.6f, T[k].ratio = 4; if (hand > 1) T[0].crowd = 1, T[0].reach = 160, T[0].folk = 64, T[0].people = 1.5f; }
 static EM_BOOL onLost(int, const void*, void*) { gone = true; soundHush(0); return EM_TRUE; }      // all that the card held is gone, and the engine has kept no copy: web/loader.js tells the player, and the page has to load again
 static EM_BOOL onHidden(int, const EmscriptenVisibilityChangeEvent* e, void*) { if (e->hidden) soundHush(0); return EM_FALSE; }      // a hidden page gets no turns to draw by itself; only the sound would go on
 bool webCan() {
+    inHand(EM_ASM_INT({ return Module.hand | 0; }));
     const auto c = emscripten_webgl_get_current_context(); auto on = [&](const char* e) { return !EM_ASM_INT({ return Module.without && Module.without.includes(UTF8ToString($0)) ? 1 : 0; }, e) && emscripten_webgl_enable_extension(c, e); };      // Module.without: names left out, to try what a lesser device would do
     const bool half = on("EXT_color_buffer_half_float"); gCan.float32 = on("EXT_color_buffer_float"); gCan.parallel = on("KHR_parallel_shader_compile"); gCan.multi = emscripten_webgl_enable_WEBGL_multi_draw(c) && on("WEBGL_multi_draw"); gCan.timer = on("EXT_disjoint_timer_query_webgl2"); gCan.clamps = on("EXT_depth_clamp"); gCan.half = !EM_ASM_INT({ return Module.without && Module.without.includes('halfdepth') ? 1 : 0; }); gCan.aniso = 0; if (on("EXT_texture_filter_anisotropic")) glGetFloatv(GL_MAX_TEXTURE_MAX_ANISOTROPY_EXT, &gCan.aniso);
     gCan.shares = EM_ASM_INT({ if (Module.shares !== undefined) return Module.shares ? 1 : 0; const e = GLctx.getExtension('WEBGL_debug_renderer_info'); const n = String(GLctx.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : GLctx.RENDERER)); return /Direct3D/.test(n) || /Windows/.test(navigator.userAgent) && !/OpenGL|Vulkan/.test(n) ? 1 : 0; }); gCan.once = gCan.shares && !EM_ASM_INT({ return new URLSearchParams(location.search).get('loops') === '0' ? 1 : 0; }); /* ?loops=0: for comparing */      // the second: some browsers hide the name of the card
@@ -47,8 +50,9 @@ bool webCan() {
 }
 bool webReady() { return !gone; }
 void webDone() { uint8_t p[4]; glBindFramebuffer(GL_FRAMEBUFFER, 0); glReadPixels(0, 0, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, p); }
-bool webSize(double now, int& w, int& h) {
-    double cw = 0, ch = 0; emscripten_get_element_css_size("#canvas", &cw, &ch); if (cw < 16 || ch < 16) return false; const float k = shownScale(int(cw), int(ch), float(emscripten_get_device_pixel_ratio())); w = int(cw * k + .5); h = int(ch * k + .5);
-    static int lw = 0, lh = 0; static double at = -1; if (w != lw || h != lh) { at = lw ? now : -1; lw = w; lh = h; } return at < 0 || now - at > .25;      // while a window is pulled larger, or a telephone turns, every step would make all targets anew
+static int gSaid = 0; int webSaid() { return gSaid; }
+bool webSize(int& w, int& h) {
+    double cw = 0, ch = 0; emscripten_get_element_css_size("#canvas", &cw, &ch); float s[3] = {float(cw), float(ch), 0}; EM_ASM({ const s = Module.canvas.shown; if (s) HEAPF32.set(s, $0 >> 2); }, s);      // while a window is pulled larger, or a telephone turns, every step would make all targets anew: the page waits until it rests. A page without size.js has only the canvas
+    gSaid = int(s[2]); if (s[0] < 16 || s[1] < 16) return false; const float k = shownScale(int(s[0]), int(s[1]), float(emscripten_get_device_pixel_ratio())); w = int(s[0] * k + .5f); h = int(s[1] * k + .5f); return true;
 }
 #endif

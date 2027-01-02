@@ -17,7 +17,7 @@ struct Goal { vec2 at, look; bool set = false /* at is a place found by hand: st
 bool door(vec2 at, vec2& to, vec2& out);      // the main entrance of the building at that spot
 std::vector<Goal> places();      // everything that has a name on the map, for --walk map
 bool built(vec2 p);                               // is there a building on the map here?
-void mini(unsigned into, int w, int h, float dt, vec2 mouse, std::vector<float>& hud, float left = 0); bool overMini();      // the small map at the top left while one walks: translucent, whole under a free mouse (x < 0: it is caught); a click there opens the sheet
+void mini(unsigned into, int w, int h, float dt, vec2 mouse, std::vector<float>& hud, float left = 0, bool low = true); bool overMini();      // the small map at the lower left while one walks, at the top left (low = false) where the thumb has its stick below: translucent, whole under a free mouse (x < 0: it is caught); a click there opens the sheet
 bool where(vec3 at, std::string& name, std::string& sub);      // the hall or place at which somebody stands who looks as you() said, and whose it is; false: nowhere in particular, or the map was never read
 int whereTest();      // part of PLACETEST=1; how many are wrong
 void draw(unsigned into, int w, int h, float dt, std::vector<float>& hud, panel::Text text);      // the flat colours into this framebuffer, names and marks as triangles for the HUD

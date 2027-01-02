@@ -1,16 +1,17 @@
 // How the engine is started on this device, for the page (app.js) and for "Test this device" (check.js): which detail, what went wrong the last time, and an eye on how it runs.
 import * as tries from './tries.js';
 import * as again from './again.js';
+import { device } from './tier.js';
 import { ITSELF, SERVER, SPACE, TIERS, withKey } from './config.js';
 const ask = new URLSearchParams(location.search), kept = () => { try { return localStorage.getItem(SPACE + 'tier'); } catch { return null; } };
-export const plan = { tier: 1, share: 1, gpu: '', speed: null, hand: false, words: '' };      // what it was started with; words: a line for the player when less is drawn than last time
+export const plan = { tier: 1, share: 1, more: false /* a quick telephone (tier.js) */, gpu: '', speed: null, hand: false, words: '' };      // what it was started with; words: a line for the player when less is drawn than last time
 let choosing = null, dead = false;
 
 // ?tier= and the choice in the settings go before everything else, then what ran well the last time, then the trial. Nothing goes over what has failed here.
 export function choose() {
   return choosing ||= (async () => {
     const T = await import('./tier.js'), fell = await tries.fallen(), guess = T.guessTier() || { tier: matchMedia('(pointer:coarse)').matches ? 0 : 1, most: 0, renderer: 'unknown' }, hand = ask.get('tier') || kept(); let want = null; if (ask.has('check') && !guess.soft) plan.speed = await T.trial();      // the test tells it in any case
-    if (hand !== null && hand !== '') want = { tier: hand | 0, share: 1 }; else if (!(want = tries.good(guess.renderer))) { if (!guess.soft && !plan.speed) { if (guess.tier) import('./loader.js').then(m => m.ahead(TIERS.filter(t => t))).catch(() => {}); /* the two larger worlds share half of what one waits for */ plan.speed = await T.trial(); } want = T.decide(guess, plan.speed, { width: innerWidth, height: innerHeight, ratio: devicePixelRatio || 1 }, TIERS); }
+    if (hand !== null && hand !== '') want = { tier: hand | 0, share: 1, more: !!guess.phone && guess.tier > 0 }; else if (!(want = tries.good(guess.renderer))) { if (!guess.soft && !plan.speed) { if (Math.min(guess.tier, guess.most)) import('./loader.js').then(m => m.ahead(TIERS.filter(t => t))).catch(() => {}); /* the two larger worlds share half of what one waits for */ plan.speed = await T.trial(); } want = T.decide(guess, plan.speed, { width: innerWidth, height: innerHeight, ratio: devicePixelRatio || 1 }, TIERS); }
     if (hand === null || hand === '') want.tier = Math.min(ITSELF, want.tier);
     want.tier = Math.max(TIERS[0], Math.min(TIERS.at(-1), want.tier)); const low = tries.low(); Object.assign(plan, tries.capped(want), { gpu: guess.renderer, hand: !!hand });
     if (fell || low?.told === false) { tries.told(); plan.words = low?.deaths > 2 ? 'The campus has stopped on this device several times. Closing other programs and tabs can help.' : 'The campus stopped last time, so it is loading with slightly less detail.'; }
@@ -22,13 +23,13 @@ export function choose() {
 export const spent = () => dead;
 export const less = e => ['lost', 'card', 'memory'].includes(e?.why);      // would it be another thing with less detail?
 export async function start({ canvas, go, quiet, onProgress, onLost, onNews }) {
-  const [{ boot, told }] = await Promise.all([import('./loader.js'), choose()]); let far = 'start'; tries.begin({ tier: plan.tier, share: plan.share }); tries.running(plan); const t0 = performance.now();
+  const [{ boot, told }] = await Promise.all([import('./loader.js'), choose()]); let far = 'start'; tries.begin({ tier: plan.tier, share: plan.share, more: plan.more }); tries.running(plan); const t0 = performance.now();
   const failed = e => {      // written down for the next start, and for "Send what went wrong"
     e = told(e); e.away = document.hidden; if (less(e)) dead = true; if (e.why === 'lost') tries.lost(); else if (less(e)) tries.down(plan);
     again.note({ words: clean(e.raw || e.message, 200), stage: far, tier: plan.tier, share: plan.share, took: Math.round((performance.now() - t0) / 100) / 10 }); tries.end(); return e;
   };
   try {
-    const engine = await boot({ canvas, tier: plan.tier, share: plan.share, go, quiet, onProgress, onNews, onStage(name) { tries.stage(far = name); }, onLost(e) { dead = true; onLost?.(failed(e)); } });
+    const engine = await boot({ canvas, tier: plan.tier, share: plan.share, hand: device().phone ? plan.more ? 2 : 1 : 0, go, quiet, onProgress, onNews, onStage(name) { tries.stage(far = name); }, onLost(e) { dead = true; onLost?.(failed(e)); } });
     tries.stage(far = 'walk'); engine.loadSeconds = (performance.now() - t0) / 1000; watch(engine); return engine;
   } catch (e) { if (!['start', 'download'].includes(far)) dead = true; throw failed(e); }
 }
@@ -51,7 +52,7 @@ export function numbers(engine) { const p = engine._web_numbers?.() >>> 2; if (!
 function watch(engine) {
   let seconds = 0, hard = 0; setInterval(() => {
     if (document.hidden || dead) return; if (++seconds !== 20 && (seconds < 20 || seconds % 30)) return; const n = numbers(engine), tier = n?.tier ?? plan.tier; if (seconds > 20) hard = n && (n.work > 1 || n.slower) ? hard + 1 : 0;
-    tries.well(hard > 3 && tier > TIERS[0] && !plan.hand ? { tier: tier - 1, share: 1 } : { tier, share: Math.max(.5, Math.round((n?.share ?? plan.share) * 100) / 100) }, plan.gpu);
+    tries.well(hard > 3 && tier > TIERS[0] && !plan.hand ? { tier: tier - 1, share: 1, more: plan.more } : { tier, share: Math.max(.5, Math.round((n?.share ?? plan.share) * 100) / 100), more: plan.more }, plan.gpu);
   }, 1000);
 }
 export function pick(engine, value) {      // by hand, in the settings: '' for automatic

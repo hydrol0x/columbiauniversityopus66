@@ -85,16 +85,22 @@ static bool sheetIn(int l, int L, int LV, bool bc, std::vector<std::vector<uint8
     if (px) stbi_image_free(px); return true;
 }
 #ifdef __EMSCRIPTEN__
+// Blocks of 8 bytes go by way of a buffer, never from the page's own memory: there the simulated iPhone's Safari takes 16 bytes for each (ETC2 without alpha), and draws rubbish or dies reading past the end. Steps from v on, all from the front of d
+static void sheetSent(const std::vector<uint8_t>& d, int steps, int v, int layer, GLenum fmt) {
+    GLuint b; glGenBuffers(1, &b); glBindBuffer(GL_PIXEL_UNPACK_BUFFER, b); glBufferData(GL_PIXEL_UNPACK_BUFFER, GLsizeiptr(d.size()), d.data(), GL_STREAM_DRAW);
+    for (const int end = v + steps; v < end; v++) { const int s = ART >> v; glCompressedTexSubImage3D(GL_TEXTURE_2D_ARRAY, v, 0, 0, layer, s, s, 1, fmt, s / 4 * (s / 4) * 8, nullptr); }
+    glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0); glDeleteBuffers(1, &b);
+}
 // In a browser they come while somebody walks: some rows of a sheet at a time, and the picture is the same as with all at once
 bool Renderer::printBit() {
     static int at = -1; const int L = std::max(1, sheets().layers), LV = 9; if (at > L) return false; const GLenum fmt = bc ? packedForm(true, false) : 0x8C43; auto& P = print; if (at < 0) { if (!printLetters(true)) at = 0; return true; }
     static struct { int v = -1, row = 0; bool halve = false; size_t skip = 0; std::vector<uint8_t> a, h, d; } W; const double until = nowSeconds() + .004; glBindTexture(GL_TEXTURE_2D_ARRAY, P.art);
-    if (!P.art) { glGenTextures(1, &P.art); glBindTexture(GL_TEXTURE_2D_ARRAY, P.art); for (int v = 0, s = ART; v < LV; v++, s /= 2) if (bc) { const std::vector<uint8_t> none(size_t(s / 4) * size_t(s / 4) * 8 * size_t(L), 128); glCompressedTexImage3D(GL_TEXTURE_2D_ARRAY, v, fmt, s, s, L, 0, GLsizei(none.size()), none.data()); } else glTexImage3D(GL_TEXTURE_2D_ARRAY, v, GLint(fmt), s, s, L, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr); return true; }
+    if (!P.art) { glGenTextures(1, &P.art); glBindTexture(GL_TEXTURE_2D_ARRAY, P.art); if (bc) { glTexStorage3D(GL_TEXTURE_2D_ARRAY, LV, fmt, ART, ART, L); const std::vector<uint8_t> none(size_t(ART / 4) * size_t(ART / 4) * 8, 128); for (int l = 0; l < L; l++) sheetSent(none, LV, 0, l, fmt); } else for (int v = 0, s = ART; v < LV; v++, s /= 2) glTexImage3D(GL_TEXTURE_2D_ARRAY, v, GLint(fmt), s, s, L, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr); return true; }
     auto next = [&] { W.v = -1; if (++at < L) return true; glBindTexture(GL_TEXTURE_2D_ARRAY, P.art); artLooked(LV); at = L + 1; W = {}; return false; };
     if (W.v < 0) { int x, y, n; std::vector<uint8_t> f; const std::string art = assetPath("assets/type/art" + std::to_string(at) + ".png"); if (readFile(art, f) && f.size() == size_t(ART) * ART * 4 + 12 && !memcmp(f.data(), "PXLS", 4) && (memcpy(&x, &f[4], 4), memcpy(&y, &f[8], 4), x == ART && y == ART)) { W.a.swap(f); W.skip = 12; W.v = W.row = 0; W.halve = false; return true; }      // unpacked by a helper of the page: 17 MB that need not be copied twice more
         uint8_t* px = !f.empty() ? stbi_load_from_memory(f.data(), int(f.size()), &x, &y, &n, 4) : nullptr; if (!px || x != ART || y != ART) { fprintf(stderr, "art%d.png is missing or not %d wide and high\n", at, ART); if (px) stbi_image_free(px); if (!bc) for (int v = 0, s = ART; v < LV; v++, s /= 2) { const std::vector<uint8_t> none(size_t(s) * size_t(s) * 4, 128); glTexSubImage3D(GL_TEXTURE_2D_ARRAY, v, 0, 0, at, s, s, 1, GL_RGBA, GL_UNSIGNED_BYTE, none.data()); } return next(); } W.a.assign(px, px + size_t(ART) * ART * 4); W.skip = 0; stbi_image_free(px); W.v = W.row = 0; W.halve = false; return true; }
     const int s = ART >> W.v; if (!W.halve) {
-        if (bc) { W.d.resize(size_t(s / 4) * size_t(s / 4) * 8); while (W.row < s / 4) { if (nowSeconds() > until) return true; sheetRow(W.a.data() + W.skip, s, W.row, &W.d[size_t(W.row) * size_t(s / 4) * 8]); W.row++; } glCompressedTexSubImage3D(GL_TEXTURE_2D_ARRAY, W.v, 0, 0, at, s, s, 1, fmt, GLsizei(W.d.size()), W.d.data()); } else glTexSubImage3D(GL_TEXTURE_2D_ARRAY, W.v, 0, 0, at, s, s, 1, GL_RGBA, GL_UNSIGNED_BYTE, W.a.data() + W.skip);
+        if (bc) { W.d.resize(size_t(s / 4) * size_t(s / 4) * 8); while (W.row < s / 4) { if (nowSeconds() > until) return true; sheetRow(W.a.data() + W.skip, s, W.row, &W.d[size_t(W.row) * size_t(s / 4) * 8]); W.row++; } sheetSent(W.d, 1, W.v, at, fmt); } else glTexSubImage3D(GL_TEXTURE_2D_ARRAY, W.v, 0, 0, at, s, s, 1, GL_RGBA, GL_UNSIGNED_BYTE, W.a.data() + W.skip);
         W.row = 0; W.halve = true; if (W.v + 1 == LV) return next(); return true; }
     W.h.resize(size_t(s / 2) * size_t(s / 2) * 4); while (W.row < s / 2) { if (nowSeconds() > until) return true; halfRow(W.a.data() + W.skip, s, W.row, &W.h[size_t(W.row) * size_t(s / 2) * 4]); W.row++; } W.a.swap(W.h); W.skip = 0; W.v++; W.row = 0; W.halve = false; return true;
 }

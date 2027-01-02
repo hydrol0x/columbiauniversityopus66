@@ -1,12 +1,12 @@
 // Thumbs: a stick wherever the left one lands, the view follows the right one, two fingers bring the camera nearer or farther, and buttons: camera, run, jump, and using what is there. The gestures are in the wheel (ring.js).
+import { held, sized } from './size.js';
 const $ = i => document.getElementById(i);
 
 export function createTouch(net) {
   const layer = $('touch'), stick = $('stick'), knob = stick.firstElementChild, run = document.querySelector('[data-pad=run]'), sit = document.querySelector('[data-pad=sit]'), R = 52; let engine = null, on = false;
-  let walk = null, ahead = 0, aside = 0, rim = false, turn = 0, tilt = 0, jump = 0, leap = 0, down = 0, bench = -1, said = '', sprint = false, busy = false, spread = 0; const look = new Map();
+  let walk = null, ahead = 0, aside = 0, rim = false, turn = 0, tilt = 0, jump = 0, leap = 0, down = 0, bench = -1, said = '', sprint = false, busy = false, spread = 0, way = held(); const look = new Map();
   const place = (x, y) => stick.style.transform = `translate3d(${x}px,${y}px,0)`, knobTo = (x, y) => knob.style.transform = `translate3d(${x}px,${y}px,0)`;
-  const css = n => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(n)) || 0;
-  function rest() { walk = null; ahead = aside = 0; rim = false; stick.classList.remove('held'); knobTo(0, 0); place(96 + css('--left'), innerHeight - 104 - css('--bottom')); }
+  function rest() { walk = null; ahead = aside = 0; rim = false; stick.classList.remove('held'); knobTo(0, 0); stick.style.transform = ''; }
   function letGo() { rest(); look.clear(); turn = tilt = jump = 0; for (const b of document.querySelectorAll('.held')) b.classList.remove('held'); }
 
   layer.addEventListener('pointerdown', e => {
@@ -14,7 +14,9 @@ export function createTouch(net) {
     e.preventDefault(); try { layer.setPointerCapture(e.pointerId); } catch { /* already lifted */ }
     if (!walk && e.clientX < innerWidth * .42) { walk = { id: e.pointerId, x: e.clientX, y: e.clientY }; stick.classList.add('held'); place(e.clientX, e.clientY); } else if (look.size < 2) { look.set(e.pointerId, { x: e.clientX, y: e.clientY }); spread = 0; }
   });
+  const turned = () => { const now = held(); if (now !== way) { way = now; letGo(); } };      // a finger that is down while the device turns is suddenly somewhere else: it has to be lifted before it walks or looks again
   layer.addEventListener('pointermove', e => {
+    turned();
     if (walk?.id === e.pointerId) {
       let x = e.clientX - walk.x, y = e.clientY - walk.y; const d = Math.hypot(x, y); if (d > R) { walk.x += x * (1 - R / d) * .5; walk.y += y * (1 - R / d) * .5; place(walk.x, walk.y); x *= R / d; y *= R / d; }      // the stick comes along when the thumb wanders off
       knobTo(x, y); const m = Math.min(1, d / R), k = m < .16 ? 0 : 1 / R; ahead = -y * k; aside = x * k; rim = m > .93; return;
@@ -35,7 +37,7 @@ export function createTouch(net) {
     if (now || busy) engine._on_input(ahead, aside, turn, tilt, buttons); busy = now; turn = tilt = leap = down = 0; requestAnimationFrame(frame);
   }
   function use(yes) { if (on === yes) return; on = yes; engine?._on_thumbs(yes ? 1 : 0); if (yes && document.pointerLockElement) document.exitPointerLock(); /* on a computer that has both: while the mouse is caught every finger is reported there where it was caught */ layer.hidden = !yes; $('pads').hidden = !yes; document.body.classList.toggle('thumbs', yes); if (yes) { rest(); requestAnimationFrame(frame); } else { letGo(); engine?._on_input(0, 0, 0, 0, 0); } }
-  addEventListener('resize', () => { if (on && !walk) rest(); }); addEventListener('blur', letGo);
+  sized(turned); addEventListener('blur', letGo);
   addEventListener('pointerdown', e => { if (engine && !on && e.pointerType === 'touch') use(true); }, true);
   return { start(eng) { engine = eng; if (matchMedia('(pointer:coarse)').matches) use(true); }, letGo, get on() { return on; } };
 }

@@ -2,6 +2,7 @@
 // their boxes and those of their pieces; each square has two files of its own, one with the coarsest step (squarefar000.blk) and one with what the finer ones need besides (squarefine000.blk), which are read, or in a browser brought,
 // when a square is needed. On the graphics card is of each square that shows only the step that is needed; the wide shadow maps have meshes of their own (Shade).
 #include "distant.h"
+#include "behind.h"
 #include "cook.h"
 #include "lists.h"
 #include "meter.h"
@@ -83,8 +84,8 @@ float farthest(vec3 e, vec3 lo, vec3 hi) { return length(vec3{std::max(e.x - lo.
 // runs that reach nearer than that (upTo), so of every face one of the two or both are there, whatever pieces it was cut into; and where both are, they look alike.
 std::vector<Own> gShown;
 void join(const Square& q, const Spot& s, const vec4 pl[6], int skip, const Occluder* occ, bool ask, vec3 eye = {}, float from1 = 0, bool alone = false) {
-    const int step = s.step; uint32_t from = 0, to = 0, gap = 0; auto end = [&] { if (to > from) D.runs.add(Piece{s.at.at + from, to - from, {}, {}}); from = to = 0; };
-    for (uint32_t k = q.piece[step]; k < q.piece[step] + q.pieces[step]; k++) { const Piece& p = D.pc[k]; const bool on = (from1 <= 0 || farthest(eye, p.lo, p.hi) >= from1) && seen(pl, p.lo, p.hi, skip) && !(occ && occ->hidden(p.lo, p.hi)) && !(ask && !Sight::box(p.lo, p.hi)); if (alone) { if (const size_t j = k - q.piece[step]; on && j + 1 < s.ownAt.size()) for (uint32_t h = s.ownAt[j]; h < s.ownAt[j + 1]; h++) gShown.push_back({s.at.at + s.own[h].first, s.own[h].count, s.own[h].g}); continue; } if (on) { if (to > from && gap <= 2 && p.first >= to) to = p.first + p.count; else end(), from = p.first, to = p.first + p.count; gap = 0; } else gap++; } end(); }
+    static std::vector<Behind::Seen> gBehind; if (occ && gBehind.size() != D.pc.size()) gBehind.assign(D.pc.size(), {}); const int step = s.step; uint32_t from = 0, to = 0, gap = 0; auto end = [&] { if (to > from) D.runs.add(Piece{s.at.at + from, to - from, {}, {}}); from = to = 0; };
+    for (uint32_t k = q.piece[step]; k < q.piece[step] + q.pieces[step]; k++) { const Piece& p = D.pc[k]; const bool on = (from1 <= 0 || farthest(eye, p.lo, p.hi) >= from1) && seen(pl, p.lo, p.hi, skip) && !(occ && occ->hidden(p.lo, p.hi)) && !(ask && !Sight::box(p.lo, p.hi)) && !(occ && Behind::on() && Behind::hides(gBehind[k], p.lo, p.hi)); if (alone) { if (const size_t j = k - q.piece[step]; on && j + 1 < s.ownAt.size()) for (uint32_t h = s.ownAt[j]; h < s.ownAt[j + 1]; h++) gShown.push_back({s.at.at + s.own[h].first, s.own[h].count, s.own[h].g}); continue; } if (on) { if (to > from && gap <= 2 && p.first >= to) to = p.first + p.count; else end(), from = p.first, to = p.first + p.count; gap = 0; } else gap++; } end(); }
 }
 // Browsers on Windows: with the small programs that draw the near squares too, one after the other, so that none has to be made for this
 void Distant::small(Renderer& r, const Camera& c) {
@@ -107,7 +108,7 @@ void Distant::look(Renderer& r, const Camera& c) {
     D.door = r.door;
     if (!D.later.empty() && r.frameNo % 30 == 0) { const std::string f = D.later; load(r, f); }
     if (!on() || r.idPass) { for (auto& s : D.of) s.far = false; return; }
-    shadesCome(r); const float wide = 2 * std::tan(c.fov * PI / 360) / float(std::max(1, r.hh)), least = kTake[tierNow()].least; const int near = kTake[tierNow()].near; for (int s = 0; s < STEPS; s++) D.from[s] = std::max(least, PIXEL[s] / wide * .92f);      // how wide a pixel is a metre away: from there on each step looks like the full world. A twelfth sooner, so that no step is brought for a few metres only
+    shadesCome(r); const float wide = 2 * std::tan(c.fov * PI / 360) / float(std::max(1, tierNow() ? r.hh : r.rh)) /* a telephone draws fewer lines than it shows */, least = kTake[tierNow()].least; const int near = kTake[tierNow()].near; for (int s = 0; s < STEPS; s++) D.from[s] = std::max(least, PIXEL[s] / wide * .92f * (tierNow() ? 1.f : .7f));      // how wide a pixel is a metre away: from there on each step looks like the full world. A twelfth sooner, so that no step is brought for a few metres only
     const bool leap = length(c.p - D.was) > 40 || r.accum >= 0 || r.still; D.was = c.p; static std::vector<std::pair<float, int>> want; want.clear(); const double now = nowSeconds(); const bool ask = Sight::known();
     for (size_t c1 = 0; c1 < D.cell.size() && c1 < r.cells.size(); c1++) if (const int k = D.cell[c1]; k >= 0) { auto& s = D.of[size_t(k)]; s.bare = r.cells[c1].first == r.cells[c1].last; s.alone = s.bare || (c1 < r.nearby.light.size() && r.nearby.light[c1] < 0); }      // its full version has not come yet (nearby.cpp), and there is no other: then this one stands there however near it is
     for (size_t k = 0; k < D.sq.size(); k++) { auto& s = D.of[k]; const auto& q = D.sq[k]; if (s.none) continue; if (leap) s.seen = -1e9; s.d = boxDist(c.p, q.lo, q.hi); s.shows = (!r.occOn || !r.occ.hidden(q.lo, q.hi)) && (!ask || Sight::box(q.lo, q.hi)); s.sees = s.shows || ((!r.occOn || !r.occ.hidden(q.lo, {q.hi.x, q.hi.y, q.hi.z + 1 + OVER * s.d})) && (!ask || Sight::box(q.lo, q.hi))); const float R = D.from[q.first], most = farthest(c.p, q.lo, q.hi); auto coarsest = [&](float d) { int w = q.first; while (w < STEPS - 1 && d >= D.from[w + 1]) w++; return w; }; const bool out = s.bare || most >= R; s.want = int8_t(out ? coarsest(std::max(s.d, s.bare ? 0.f : R)) : std::max(near, q.first));

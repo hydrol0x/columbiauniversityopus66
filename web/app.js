@@ -1,6 +1,6 @@
 // The page: the door first, the world behind it. menu.js is the door, net.js the way to the others, hud.js what lies over the picture, day.js the settings for thumbs, touch.js the thumbs, loader.js brings the engine.
 import { cooker, headCook, headBytes } from './headcook.js';
-import { HEADS, LOCAL, SERVER, TIERS } from './config.js';
+import { HEADS, LETTERS, LOCAL, SERVER, TIERS } from './config.js';
 import { loadSchools } from './schools.js';
 import { givesWay } from './turn.js';
 import { base64, createNet, store } from './net.js';
@@ -15,6 +15,7 @@ import { choose, less, pick, plan, report, send, spent, start } from './start.js
 
 const $ = i => document.getElementById(i), body = document.body.classList, COARSE = matchMedia('(pointer:coarse)').matches, canvas = $('canvas');
 const wait = ms => new Promise(r => setTimeout(r, ms));
+if (LETTERS) document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: LETTERS }));
 
 const photo = createPhoto({ before() { people(false); chat.show(false); if (day.open) settings(false); }, after() { if (stage === 'campus') { canvas.focus(); lookSoon(); } } });
 const net = createNet(), hud = createHud(net, () => { touch.letGo(); notes(); }), day = createDay(), touch = createTouch(net), ring = createRing({ before() { people(false); chat.show(false); if (day.open) settings(false); touch.letGo(); }, after() { if (stage === 'campus') { canvas.focus(); lookSoon(); } } }), chat = createChat(net, hud, { muting: () => mic.muted(), ask: q => { people(false); ask(q); }, turned(on) { if (on) { day.show(false); people(false); } keys(); if (!on && stage === 'campus' && !$('ask1').open) { canvas.focus(); lookSoon(); } } });
