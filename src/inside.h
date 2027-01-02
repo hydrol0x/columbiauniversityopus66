@@ -42,6 +42,7 @@ const Bvh* solid();                        // walls and furniture of the buildin
 void settle(vec3 eye);                     // waits until everything near is there (stills and tests)
 bool heard(vec3 ear, vec3& door, float& open, float* deep = nullptr /* metres from the outer side of that door's opening */);      // is the ear inside, and where and how far open is the door by which sound comes in
 bool shutBy(vec3 p, vec3 way);      // does somebody who goes that way push against a shut door?
+extern float gDoorTime;      // seconds a leaf takes to open, for a film; 0 as in the window
 float shutBetween(vec3 a, vec3 b);      // 0 .. 1: how far shut the doors are that lie on the straight way from a to b; a window is always shut. The walls of solid() have a hole there, whatever the leaves do
 struct Leaf { int plan = -2 /* -1: hangs on no door */, gate = 0; float side = 1, turn[4] = {0, 0, 1, 0}; }; bool swung(vec3 lo, vec3 hi, Leaf& l);      // does something printed that lies there turn with an open leaf now? round which place and by how much (cosine, sine)
 void hold(float doors);                    // stills: how far the doors stand open, -1 by who is near

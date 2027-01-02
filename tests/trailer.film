@@ -28,12 +28,17 @@ name c2_door
 people off
 at -63.88 171.3 90 1
 pace 1.05
-go 1.87 w 0 0
+doors 2.2
+go 1.2 w 0 0
 go .1 we 0 0
-go 1.73 w 0 0
+pace .75
+go 2.6 w 0 0
+pace 1.05
+go .55 w 0 0
 go 1.33 w -8.3 0
-go 3.6 w 0 0
+go 2.85 w 0 0
 go .4 w 8 0
+doors 0
 pace 0
 people filmed
 # three rooms
