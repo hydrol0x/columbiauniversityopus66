@@ -8,7 +8,7 @@ enum Dot { FRIEND, WALKER }; struct Other { vec2 at; float yaw; std::string name
 bool open();                                      // it is there, or its keys are not let go yet: walking, menu and looking round wait
 bool shown();                                     // it is on, whatever keys are still held
 bool covers();                                    // it hides the whole picture: the world need not be drawn
-void show(bool on); void you(vec2 at, float yaw); void others(std::vector<Other> all);      // radians, 0 = east
+void show(bool on); void you(vec2 at, float yaw, float body); void others(std::vector<Other> all);      // radians, 0 = east: where one looks, and where the body does
 void poll(GLFWwindow* w, float dt, int fbw, int fbh);      // mouse, wheel, keys and gamepad
 void hand(float tall, float top);                // fingers hold it: the height of the picture in the page's own measure, by which letters and buttons are made large enough, and how much of it is hidden at the top; 0: mouse and keys again
 void drag(vec2 at, vec2 by, float nearer_); void tap(vec2 at); void home();      // by fingers, in heights of the picture from its middle: one or two that move (nearer_: how much farther apart), one that only touched; back to where one stands
@@ -17,7 +17,8 @@ struct Goal { vec2 at, look; bool set = false /* at is a place found by hand: st
 bool door(vec2 at, vec2& to, vec2& out);      // the main entrance of the building at that spot
 std::vector<Goal> places();      // everything that has a name on the map, for --walk map
 bool built(vec2 p);                               // is there a building on the map here?
-void mini(unsigned into, int w, int h, float dt, vec2 mouse, std::vector<float>& hud, float left = 0, bool low = true); bool overMini();      // the small map at the lower left while one walks, at the top left (low = false) where the thumb has its stick below: translucent, whole under a free mouse (x < 0: it is caught); a click there opens the sheet
+void mini(unsigned into, int w, int h, float dt, vec2 mouse, std::vector<float>& hud, panel::Text text, float left = 0, bool low = true); bool overMini();      // the small round map at the lower left while one walks, at the top left (low = false) where the thumb has its stick below: translucent, whole under a free mouse (x < 0: it is caught); a click in the circle opens the sheet
+bool& turns();                                    // the small map lies with what is ahead of the view at the top, else with the top of the sheet; at first as the browser says (prefers-reduced-motion)
 bool where(vec3 at, std::string& name, std::string& sub);      // the hall or place at which somebody stands who looks as you() said, and whose it is; false: nowhere in particular, or the map was never read
 int whereTest();      // part of PLACETEST=1; how many are wrong
 void draw(unsigned into, int w, int h, float dt, std::vector<float>& hud, panel::Text text);      // the flat colours into this framebuffer, names and marks as triangles for the HUD
