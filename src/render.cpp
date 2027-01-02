@@ -157,7 +157,7 @@ static void dropProg(GLuint id) { if (!id) return; glDeleteProgram(id); std::loc
 void forgetProg(GLuint id) { dropProg(id); } bool instMap();      // lists.cpp
 // In a browser all programs are handed to the driver first and asked about later (KHR_parallel_shader_compile): it then compiles several beside each other and beside the page. Whoever needs one before that waits for this one alone.
 #define COMPLETION_STATUS 0x91B1
-struct Asked { GLuint id, sh[2]; std::string name, text[2]; int takes = 0; bool later = false /* the door does not wait for it */, sent = false; }; static std::vector<Asked> gAsked; static size_t gAskedAll = 0; static bool gAtOnce = false, gLaterToo = false /* the door has all it needs: now those that nobody waits for */, gStill = false /* all of them are being made anew: no picture before that is over */; int Renderer::remade = 0;
+struct Asked { GLuint id, sh[2]; std::string name, text[2]; int takes = 0; bool later = false /* the door does not wait for it */, sent = false; }; static std::vector<Asked> gAsked; static size_t gAskedAll = 0; static std::vector<GLuint> gUndrawn; /* made by a driver that works beside the page, and nothing has been drawn with them yet (drawOne) */ static bool gAtOnce = false, gLaterToo = false /* the door has all it needs: now those that nobody waits for */, gStill = false /* all of them are being made anew: no picture before that is over */; int Renderer::remade = 0;
 static std::string tierDefs(int shadow) { return "#define TIER " + std::to_string(tierNow()) + "\n#define SMN " + std::to_string(shadow) + ".\n" + (gCan.shares ? "#define SHARES\n" : "") + (gCan.once ? "#define ONCE\n" : "") + lookDefs(); }
 static std::vector<GLuint> gBad; bool progBad(GLuint id) { return std::find(gBad.begin(), gBad.end(), id) != gBad.end(); }      // those that draw nothing
 bool oneHour = false;      // for comparing: the program that knows every hour draws them all
@@ -203,11 +203,14 @@ bool Renderer::oneMore(bool begin) {
     gBegin = begin; if (!gMark.past()) return true; for (size_t k = 0; k < gAsked.size(); k++) if (Asked& a = gAsked[k]; a.sent) { if (a.sh[0]) { told(a); for (GLuint& s : a.sh) glDetachShader(a.id, s), glDeleteShader(s), s = 0; if (!progBad(a.id)) warmDraw(a.id); gMark.set(); return true; } gAsked.erase(gAsked.begin() + long(k)); gMadeSo++; break; }
     handSome(); return !gAsked.empty();
 }
+// Where the driver works beside the page it makes the programs there, but the rest, when each draws for the first time, falls to the thread that draws: one at a time then. true: there is more, or one is under way
+int undrawn() { return int(gUndrawn.size()); }
+bool Renderer::drawOne() { if (!gMark.past()) return true; if (gUndrawn.empty()) return false; const GLuint id = gUndrawn.front(); gUndrawn.erase(gUndrawn.begin()); if (!progBad(id)) warmDraw(id), gMark.set(); return true; }
 void madeSo(int& n, int& of, bool& now) { n = gMadeSo; of = n + int(gAsked.size()); now = false; for (auto& a : gAsked) now |= a.sent; }      // of how many that have been asked for; one is on its way
 #endif
 float Renderer::compiled() {
     if (oneByOne()) { const size_t left = size_t(askedLeft()); return left ? 1 - float(left) / float(std::max(gAskedAll, left) + 1) : 1; }      // oneMore brings them on, once in each turn and not in the middle of a picture
-    handSome(); for (size_t k = 0; k < gAsked.size();) { if (!gAsked[k].sent) { k++; continue; } GLint done = 1; if (gCan.parallel) glGetProgramiv(gAsked[k].id, COMPLETION_STATUS, &done); if (!done) { k++; continue; } told(gAsked[k]); for (GLuint s : gAsked[k].sh) glDetachShader(gAsked[k].id, s), glDeleteShader(s); gAsked.erase(gAsked.begin() + long(k)); if (!gCan.parallel) break; }
+    handSome(); for (size_t k = 0; k < gAsked.size();) { if (!gAsked[k].sent) { k++; continue; } GLint done = 1; if (gCan.parallel) glGetProgramiv(gAsked[k].id, COMPLETION_STATUS, &done); if (!done) { k++; continue; } told(gAsked[k]); for (GLuint s : gAsked[k].sh) glDetachShader(gAsked[k].id, s), glDeleteShader(s); if (!gCan.shares) gUndrawn.push_back(gAsked[k].id); gAsked.erase(gAsked.begin() + long(k)); if (!gCan.parallel) break; }
     handSome(); const size_t left = size_t(askedLeft()); if (!left) { gAskedAll = 0; return 1; } return 1 - float(left) / float(std::max(gAskedAll, left) + 1);
 }
 void Renderer::atOnce() { gAtOnce = gLaterToo = true; }
@@ -452,20 +455,9 @@ void Renderer::dropTrials() { trial.clear(); for (auto& t : trials) for (auto& p
 void (*gWarmTold)(int, int) = nullptr;
 std::vector<int> Renderer::stillWanted() const { std::vector<int> v; bool has[NCLASS] = {}; if (split && !nearby.square.empty()) for (int c = 0; c < 64; c++) { if ((c & 15) < NCLASS) has[classNow(uint8_t(c), tierNow())] = true; } /* squares that come later may hold anything */ else for (auto& p : parts) has[split ? classNow(p.cls, tierNow()) : NCLASS - 1] = true;
     for (int c = 0; c < NCLASS; c++) for (int k = tierNow() < 1 ? NBAND - 1 : 0; k < NBAND; k++) if (split && k == NBAND - 1 && tierNow() > 0 ? c == NCLASS - 1 : (has[c] || c == NCLASS - 1) && classAs(c, k) == c && !(c == NCLASS - 1 && k == 1)) if (!pStill[c][k].id) v.push_back(c * NBAND + k); return v; }
-#ifdef __EMSCRIPTEN__
-static bool warmed = false;      // one program after the other before the first picture (warmDrawn)
-// The next of the still world's programs draws for the first time, nothing that one could see. false: all have
-bool Renderer::warmDrawn(const Camera& cam) {
-    warmed = true; static size_t at = 0; Prog* p = nullptr; for (; at < size_t(NCLASS * NBAND); at++) if (pStill[at / NBAND][at % NBAND].id) { p = &pStill[at / NBAND][at % NBAND]; at++; break; } if (!p || !split) return false;
-    GLenum wide = GL_UNSIGNED_INT; if (squares) wide = squares->any(); else glBindVertexArray(vaoS); glBindFramebuffer(GL_FRAMEBUFFER, fG); glViewport(0, 0, rw, rh); glDisable(GL_CULL_FACE); glDepthFunc(GL_NEVER); glUseProgram(p->id); surface(*p, cam); glDrawElements(GL_TRIANGLES, 3, wide, nullptr); glDepthFunc(GL_LEQUAL); glUseProgram(0); webDone(); return true;
-}
-#endif
 void Renderer::warmStill(const Camera& cam) {
     if (gCan.shares) return;
     const double t0 = nowSeconds(); int n = 0; glDepthFunc(GL_NEVER); GLenum wide = GL_UNSIGNED_INT; if (squares) wide = squares->any(); /* small slabs have indices of two bytes: read as four they named corners that do not exist, a browser refused the drawing and the driver finished the program while somebody walked */ else glBindVertexArray(vaoS); const std::vector<int> want = stillWanted(); for (int id : want) { const int c = id / NBAND; if (late && id != (NCLASS - 1) * NBAND) continue; Prog& p = stillProg(c, id % NBAND); const double t1 = nowSeconds(); glUseProgram(p.id); surface(p, cam); glDrawElements(GL_TRIANGLES, 3, wide, nullptr); if (load::table) { glFinish(); progDrawn(p.id, nowSeconds() - t1); } n++; if (gWarmTold) { glFinish(); gWarmTold(n, int(want.size())); } load::pump(); } glDepthFunc(GL_LEQUAL); glFinish(); fprintf(stderr, "%d programs for the still world %.1fs\n", n, nowSeconds() - t0);
-#ifdef __EMSCRIPTEN__
-    if (split && !warmed) { const double t1 = nowSeconds(); GLint into = 0; glGetIntegerv(GL_FRAMEBUFFER_BINDING, &into); glDepthFunc(GL_NEVER); for (auto& c : pStill) for (Prog& p : c) if (p.id && nowSeconds() - t1 < 1) { glUseProgram(p.id); surface(p, cam); glDrawElements(GL_TRIANGLES, 3, wide, nullptr); webDone(); glBindFramebuffer(GL_FRAMEBUFFER, GLuint(into)); } }      // those that came while the world was put together: a driver does the rest of its work when they first draw, and that is now, behind the loading screen, for a second at most
-#endif
     glDepthFunc(GL_LEQUAL); if (late) { if (!warmLeft()) warmLater(); glUseProgram(0); }
 }
 // Draws pieces of the still world, given nearest cell first. Up to 90 m class by class, so that programs change seldom; what can throw pixels away comes last: by then most of what hides it is there. Farther off surfaces a few
