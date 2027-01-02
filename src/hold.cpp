@@ -38,7 +38,7 @@ float least() {
 #endif
 }
 static float asked_ = -1;
-float top(const Renderer& r) { return want && cur > 0 ? most : r.scale; }
+float top(const Renderer& r) { return want && cur > 0 && r.asked() == asked_ /* else a size was set since, and before() has not seen it yet */ ? most : r.scale; }
 static float mean(const float* v, int n) { float a = 0; for (int k = 0; k < n; k++) a += v[k]; return a / float(n); }
 // How many of the k steps that the pixels are down fit back in, by the card's own clock; a step is an eighth more pixels, and some of the time does not hang on them, so this is on the safe side
 static int fits(float g, float room, int k) { int n = 0; while (n < k && g * std::exp(.134f * float(n + 1)) < room) n++; return n; }

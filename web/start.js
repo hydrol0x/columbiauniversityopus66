@@ -29,7 +29,7 @@ export async function start({ canvas, go, quiet, onProgress, onLost, onNews }) {
     again.note({ words: clean(e.raw || e.message, 200), stage: far, tier: plan.tier, share: plan.share, took: Math.round((performance.now() - t0) / 100) / 10 }); tries.end(); return e;
   };
   try {
-    const engine = await boot({ canvas, tier: plan.tier, share: plan.share, hand: device().phone ? plan.more && !plan.tier ? 4 : 1 : plan.more ? 3 : 0 /* quality.cpp: inHand. Never 2: with twice the pixels and the crowd of Standard a real S25 Ultra made 4 pictures a second */, go, quiet, onProgress, onNews, onStage(name) { tries.stage(far = name); }, onLost(e) { dead = true; onLost?.(failed(e)); } });
+    const engine = await boot({ canvas, tier: plan.tier, share: plan.share, hand: device().phone ? plan.more ? 4 : 1 : plan.more ? 3 : 0 /* quality.cpp: inHand. Never 2: with twice the pixels and the crowd of Standard a real S25 Ultra made 4 pictures a second */, go, quiet, onProgress, onNews, onStage(name) { tries.stage(far = name); }, onLost(e) { dead = true; onLost?.(failed(e)); } });
     tries.stage(far = 'walk'); engine.loadSeconds = (performance.now() - t0) / 1000; watch(engine); return engine;
   } catch (e) { if (!['start', 'download'].includes(far)) dead = true; throw failed(e); }
 }

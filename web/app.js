@@ -11,7 +11,7 @@ import { createMic } from './mic.js';
 import { createDay } from './day.js';
 import { createTouch } from './touch.js'; import { createRing } from './ring.js'; import { createPhoto } from './photo.js'; import { createSideways, free, hand, hold } from './sideways.js'; import { createMap } from './map.js'; import { createRate } from './rate.js';
 import * as again from './again.js';
-import { choose, less, pick, plan, report, send, spent, start } from './start.js';
+import { choose, less, numbers, pick, plan, report, send, spent, start } from './start.js';
 
 const $ = i => document.getElementById(i), body = document.body.classList, COARSE = matchMedia('(pointer:coarse)').matches, canvas = $('canvas');
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -143,11 +143,11 @@ function ask({ head, words, yes, only, grave, field, code, pick, run }) {      /
 }
 
 // ---- what the line at the top says. demand: a line that has to be answered before one walks on; until then the page has the keys, and the mouse is free to answer it
-let tryingSince = 0, must = false;
+let tryingSince = 0, must = false, making = false;
 function line(words, label, act, stop = false, loud = stop, no) { hud.note(words, label, act, no); $('note').classList.toggle('loud', loud); /* to be seen with the interface hidden too */ if (must === stop) return; must = stop; if (stage !== 'campus') return; keys(); if (must) $('noteact').focus(); else canvas.focus(); }
 const demand = (words, label, act) => line(words, label, act, true);
 function notes() {
-  if (stage === 'door' || stage === 'loading' || stage === 'stopped') return; const s = net.state; if (broken) return line('Reloading the campus.', '', null, false, true); if (old) return line(news, 'Load again', () => location.reload());
+  if (stage === 'door' || stage === 'loading' || stage === 'stopped') return; const s = net.state; if (broken) return line('Reloading the campus.', '', null, false, true); if (making) return line('Preparing the graphics. This can take a minute.', '', null, false, true); if (old) return line(news, 'Load again', () => location.reload());
   if (s === 'elsewhere') return demand('You entered campus in another window.', 'Use this window', () => net.enter()); if (s === 'refused') return demand('This character no longer exists.', 'Make a new one', () => { net.forget(); door('new', true); });
   if (net.full && s !== 'on') return line('The campus is full right now. You are walking alone, and will join the others as soon as there is a place.'); if (waiting && closed) return line(closed);
   const since = s === 'trying' ? Date.now() - tryingSince : 0; if (waiting || since > (net.lost ? 2500 : 30000)) return line('Connection lost. You can keep exploring while we try to reconnect.', '', null, false, true); if (since > 5000) return line('Connecting to other people…'); /* the first try, which has not failed: a slow machine takes a while */ if (rate.says && !hud.sheet) return line(rate.says, 'Open settings', graphics, false, false, () => { rate.never(); canvas.focus(); lookSoon(); }); line(news || (lookHint && !hud.sheet ? refused ? 'Hold the mouse button and move to look around' : 'Click to look around' : ''));
@@ -183,8 +183,10 @@ $('clearopen').onclick = () => { people(false); chat.show(false); if (day.open) 
 for (const l of ['canvas', 'touch']) $(l).addEventListener('pointerdown', () => { if (hud.open && !glance) people(false); if (day.open) settings(false); if (chat.open) chat.show(false); }, true);
 for (const t of ['gesturestart', 'gesturechange']) document.addEventListener(t, e => e.preventDefault(), { passive: false });      // Safari zooms the page with two fingers otherwise
 
+// Another level wants other programs, and nothing is drawn until they are made: on Windows that can take a minute, and looked like a crash
+let settling = 0; function settle() { let last = -1, n = 0; clearInterval(settling); settling = setInterval(() => { const f = numbers(engine)?.frames ?? n, was = making; making = f === last; last = f; if (!making && ++n > 4) clearInterval(settling); if (making !== was) notes(); }, 1000); }
 // ---- how much is drawn. The world that was brought stays the one of its tier until the next visit; everything else changes at once
-for (const o of [...$('detail').options]) if (o.value !== '' && !TIERS.includes(+o.value)) o.remove(); $('detail').value = store.get('tier') || ''; if ($('detail').selectedIndex < 0) $('detail').value = ''; $('detail').onchange = () => { const v = $('detail').value; pick(engine, v); if (v !== '' && engine) crowdFor(+v); $('detailsay').textContent = v === '' ? 'Applies on your next visit.' : +v > plan.tier ? 'Full detail on your next visit.' : ''; };
+for (const o of [...$('detail').options]) if (o.value !== '' && !TIERS.includes(+o.value)) o.remove(); $('detail').value = store.get('tier') || ''; if ($('detail').selectedIndex < 0) $('detail').value = ''; $('detail').onchange = () => { const v = $('detail').value; pick(engine, v); if (v !== '' && engine) { crowdFor(+v); settle(); } $('detailsay').textContent = v === '' ? 'Applies on your next visit.' : +v > plan.tier ? 'Full detail on your next visit.' : ''; };
 
 // ---- how many are there
 let asked = 0; async function crowd() { if (stage !== 'door' || document.hidden) return; try { const w = await net.world(), all = w.all; $('crowd').textContent = w.online > 1 ? `${w.online.toLocaleString('en-US')} people are on campus now.` : w.online === 1 ? 'One person is on campus now.' : all === 1 ? 'One character lives there.' : all ? `${all.toLocaleString('en-US')} characters live there.` : ''; } catch { $('crowd').textContent = ''; if (asked++ < 3) setTimeout(crowd, 4000); } }
