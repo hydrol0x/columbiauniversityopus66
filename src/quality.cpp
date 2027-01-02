@@ -12,7 +12,7 @@ static Quality T[3] = {
     {"telephone",       .62f, .42f, .40f, 1.f,   1.5f,  1024, 2, 2, true, false, false, true,  0, 4, .75f, .65f, 1.8f, 4.f,  .25f, false, 2.2f, 1, 2, 1024, .22f, 60, 6},
     {"standard",        .70f, .59f, 1.15f, 2.4f, 2.f,   1536, 1, 1, true, true,  false, true,  0, 5, 1.f,  1.f , 1.1f, 1.5f, .35f, true,  1.2f, 2, 4, 2048, 1.f, 160, 64},
     {"high",            1.f,  .5f,  2.72f, 8.3f, 2.f,   2048, 1, 1, true, true,  true,  true,  1, 6, 1.f,  1.f,  1.f,  1.f,  1.f, true,  1.f,  2, 8, 4096, 1.f, 220, 80}};
-int gHand = 0; float gFolkMore = 0; Quality gQ = T[2]; GlCan gCan; static int tier = 2, eased = 0;
+int gHand = 0; bool gStrong = false; float gFolkMore = 0; Quality gQ = T[2]; GlCan gCan; static int tier = 2, eased = 0;
 int tierNow() { return tier; } const Quality& tierOf(int k) { return T[std::clamp(k, 0, 2)]; }
 static int chosen = 0, mapsAt = 0; static float drawnAt = 0; float gFloor = .7f;      // what the player has chosen in the menu (grade.cpp): work left out for good, the shadow maps of this start, pixels; and the least share of the lines on a large screen, for resize()
 static void things(Renderer& r) {      // what may change from one frame to the next
@@ -23,11 +23,11 @@ static void things(Renderer& r) {      // what may change from one frame to the 
     if (chosen) { gQ.drawn = drawnAt; gQ.ssr = q.ssr && eased < 2 /* a row of the menu switches it */; gQ.pictures = q.pictures && chosen < 2; }
     r.early = q.early; aloftShow(gQ.animals > 1);
 }
-void shadowsOf(Renderer& r) { static const int K[3] = {1024, 2048, 3072}; r.shadowSize = mapsAt ? mapsAt : sw(SW_KEPT) ? K[tier] : gQ.shadow; }      // maps that are kept cost next to nothing for each frame, but on a telephone 16 MB more at 1280
+void shadowsOf(Renderer& r) { static const int K[3] = {1024, 2048, 3072}; r.shadowSize = mapsAt ? mapsAt : sw(SW_KEPT) ? K[gStrong && tier ? 2 : tier] : gQ.shadow; }      // maps that are kept cost next to nothing for each frame, but on a telephone 16 MB more at 1280
 void quality(Renderer& r, int k) {
     k = std::clamp(k, 0, 2); const bool other = k != tier; const int was = r.shadowSize; tier = k; eased = 0; things(r); shadowsOf(r); r.split = gQ.split && r.canSplit() && !gCan.shares; if (other || was != r.shadowSize /* the programs know the size of the maps */) r.remake();
 }
-void ease(Renderer& r, int step) { step = std::clamp(step, -3, gHand ? 1 : 3);      /* a telephone gives up no more than the first step: past it the lawns thin out to specks and the crowd goes, and the owner would sooner have fewer pictures a second than that */ if (step != eased) { eased = step; things(r); } }
+void ease(Renderer& r, int step) { step = std::clamp(step, -3, gHand || gStrong ? 1 : 3);      /* a telephone gives up no more than the first step: past it the lawns thin out to specks and the crowd goes, and the owner would sooner have fewer pictures a second than that */ if (step != eased) { eased = step; things(r); } }
 void spare(Renderer& r, int less, float drawn, float floor, int maps) { chosen = less; drawnAt = drawn; gFloor = floor; if (maps >= 0) mapsAt = maps; const int early = r.early; things(r); r.early = early; }
 float shownScale(int w, int h, float ratio) { return std::clamp(std::sqrt(gQ.shown * 1e6f / std::max(1.f, float(w) * float(h))), .5f, std::max(.5f, std::min(ratio, gQ.ratio))); }
 #ifdef __EMSCRIPTEN__
@@ -37,7 +37,8 @@ float shownScale(int w, int h, float ratio) { return std::clamp(std::sqrt(gQ.sho
 #include "sound.h"
 static bool gone = false;
 // A quick telephone draws the world of an ordinary computer or, where its memory is too small for that, its own, in either case with pixels for a screen that is held near: of 3120 x 1440 about 1900 x 860 are shown, and from seven tenths of them on are drawn, up to all where there is time (hold.cpp)
-static void inHand(int hand) { gHand = hand; for (int k = hand > 1 ? 0 : 1; k < 2 && hand; k++) T[k].scale = .84f, T[k].least = .59f /* seven tenths of its lines at the least, not half */, T[k].drawn = 1.15f, T[k].shown = 1.6f, T[k].ratio = 4; if (hand > 1) T[0].crowd = 1, T[0].reach = 160, T[0].folk = 64, T[0].people = 1.5f; }
+// A strong computer (3): in the world of Standard 5 million pixels shown and 2.45 drawn, or all of a smaller screen, and the crowd of High; at either tier no fewer than eight tenths of those lines
+static void inHand(int hand) { if (hand > 2) { gStrong = true; Quality& q = T[1]; q.scale = 1, q.drawn = 2.45f, q.shown = 5, q.shadow = T[2].shadow, q.people = T[2].people, q.crowd = T[2].crowd, q.reach = T[2].reach, q.folk = T[2].folk; q.least = T[2].least = .8f; return; } gHand = hand; for (int k = hand > 1 ? 0 : 1; k < 2 && hand; k++) T[k].scale = .84f, T[k].least = .59f /* seven tenths of its lines at the least, not half */, T[k].drawn = 1.15f, T[k].shown = 1.6f, T[k].ratio = 4; if (hand > 1) T[0].crowd = 1, T[0].reach = 160, T[0].folk = 64, T[0].people = 1.5f; }
 static EM_BOOL onLost(int, const void*, void*) { gone = true; soundHush(0); return EM_TRUE; }      // all that the card held is gone, and the engine has kept no copy: web/loader.js tells the player, and the page has to load again
 static EM_BOOL onHidden(int, const EmscriptenVisibilityChangeEvent* e, void*) { if (e->hidden) soundHush(0); return EM_FALSE; }      // a hidden page gets no turns to draw by itself; only the sound would go on
 bool webCan() {

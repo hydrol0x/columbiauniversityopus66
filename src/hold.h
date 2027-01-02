@@ -29,8 +29,12 @@ struct Auto {
     bool next(float cpuMs, float gpuMs /* < 0: unknown */, float wallMs);      // true: pix, work or goal has changed
     // The smallest tier (telephones). 60 only as long as it takes next to nothing out of the picture: LESS steps of the pixels and the first of the detail, which nobody sees. Else an even 30 with every pixel and all detail, and with what is then left over some pixels more. It stays there: the quick pace is tried again after
     // `back` seconds, twice as long after every try that failed. So a telephone that grows warm changes once, and 30 pictures are half the work, which cools it
-    enum { LESS = 2, FAIN = 1 }; bool even = false; float back = 90, paced = 0 /* seconds since the pace has changed */, miss = 0 /* share of the pictures that come late, over some four seconds */;
-private: bool quick(float c, float g, float w), slow(float c, float g, float w), slower();
+    enum { LESS = 2, FAIN = 1 }; bool even = false;
+    // A strong computer (gStrong) keeps to the same rule, with all its few steps of the pixels instead of LESS, and comes back sooner: after seconds, twice as long after every try that failed. On a battery the whole machine runs at half its clock and less, and nobody tells the page when the plug is in again: but page or card then need
+    // a third less from one second to the next, and with that it tries at once
+    bool strong = false; float woken = 0 /* seconds more in which it counts as just become quicker */, heard[2] = {} /* seconds */, fast[2] = {}, slowly[2] = {} /* page and card, ms: over the last second and the last twelve */; int few() const { return strong ? most : int(LESS); }
+    float back = 90, paced = 0 /* seconds since the pace has changed */, miss = 0 /* share of the pictures that come late, over some four seconds */;
+private: bool quicker(float c, float g, float s), pace(float c, float g, float w), quick(float c, float g, float w), slow(float c, float g, float w), slower();
 };
 void beat(double now, float worked);                         // browser: at every turn that the screen gives, drawn or not, with its time and the ms that the page worked before it: how long is the screen's beat?
 bool rest(double now /* of the turn */);                                       // fewer pictures than the screen has beats are wanted and the last one is too young

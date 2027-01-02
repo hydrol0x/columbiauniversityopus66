@@ -28,6 +28,7 @@ extern float gFolkMore;      // 0..1: how far beyond the tier's number of passer
 extern float gCrowdLight; extern bool gCrowdLit;      // browser: how much of the light near by the heads of the crowd get, 0 to 1 (ownskin.cpp), and whether the last picture had any; the first thing to go when the card is late (hold.cpp)
 extern Quality gQ;           // in force; tier 2 is what it always was
 extern int gHand;            // browser: 0 a computer or a tablet, 1 a telephone, 2 a quick one, which shows and draws more pixels whatever its world is (web/tier.js decides, the page hands it over as Module.hand)
+extern bool gStrong;         // browser: a strong computer (Module.hand 3, decided and handed over as for a telephone): what Standard holds back for weaker ones it gets, and it gives up a fifth of its lines and no detail before it takes the next slower even pace (hold.cpp)
 int tierNow(); const Quality& tierOf(int tier); inline bool crowded() { return tierNow() || gHand > 1; }      // passers-by from the start, as many as the tier draws and no fewer than that by the timetable; otherwise a few, and only when somebody wants them
 void quality(Renderer& r, int tier);      // before init(), or at any time later: then the programs are made anew
 void shadowsOf(Renderer& r);              // texels along the sides of the shadow maps, by the tier and the switch "kept"
