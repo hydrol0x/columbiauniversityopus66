@@ -37,7 +37,14 @@ void spare(Renderer& r, int less, float drawn, float floor, int maps = -1);     
 void showAll(Renderer& r, bool on); bool roomToShow(const Renderer& r);      // a strong computer: up to 5 million pixels shown instead of 2.4, from the next picture on (webSize)
 float shownScale(int w, int h, float ratio);      // pixels to show for each pixel of the page
 struct GlCan { bool float32 = true /* draws to 32-bit and R11G11B10 numbers, not only to 16-bit ones */, parallel = false, multi = false, timer = false; float aniso = 16; bool shares = false, once = false /* large functions of the shaders are called at one place, in a loop: for Microsoft's compiler alone (ONCE) */, clamps = true /* what lies before the near end of a map is pressed onto it: GL_DEPTH_CLAMP */, half = false /* the kept shadow maps have 16 bits and a depth range each (sunmaps.cpp): in a browser; natively with HALFDEPTH=1 */;  bool first = false /* a triangle's flat values come from its first corner, without small programs: for Macs (shares.cpp: firstCorner) */; };      // what WebGL has here; natively all that is asked for. shares: Direct3D 11 draws for the browser, as it does on Windows: small programs, each for its share of the materials, and one target (matclass.cpp; natively with SHARES=1 and --cooked, for trying)
-extern GlCan gCan; inline std::string pressed() { return gCan.half && !gCan.clamps ? "#define PRESS\n" : ""; }      // for the programs that draw shadow maps: gbuffer.vert
+extern GlCan gCan;
+#ifdef __EMSCRIPTEN__
+inline bool oneByOne() { return !gCan.parallel && !gCan.shares; }      // Chrome on Android makes programs in the thread that also draws and takes in everything else, and nobody can ask whether one is done: Renderer::oneMore (render.cpp)
+struct WebMark { void* at = nullptr; void set(); bool past(); };      // a mark behind all that the card has been given: past() asks whether it has come so far and never waits (the answer changes only between two turns of the page); true where none is set
+#else
+inline bool oneByOne() { return false; }
+#endif
+inline std::string pressed() { return gCan.half && !gCan.clamps ? "#define PRESS\n" : ""; }      // for the programs that draw shadow maps: gbuffer.vert
 #ifdef __EMSCRIPTEN__
 bool webCan();                                 // asks this browser what it has; false: it cannot draw light brighter than white, and nothing can be done
 bool webReady();                               // false: the graphics card has gone away

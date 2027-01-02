@@ -55,6 +55,8 @@ bool webCan() {
 }
 bool webReady() { return !gone; }
 void webDone() { uint8_t p[4]; glBindFramebuffer(GL_FRAMEBUFFER, 0); glReadPixels(0, 0, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, p); }
+void WebMark::set() { if (at) glDeleteSync(GLsync(at)); at = glFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0); glFlush(); }
+bool WebMark::past() { if (!at) return true; GLint v = 0; GLsizei n = 0; glGetSynciv(GLsync(at), GL_SYNC_STATUS, 1, &n, &v); if (v != GLint(GL_SIGNALED)) return false; glDeleteSync(GLsync(at)); at = nullptr; return true; }
 static int gSaid = 0; int webSaid() { return gSaid; }
 bool webSize(int& w, int& h) {
     double cw = 0, ch = 0; emscripten_get_element_css_size("#canvas", &cw, &ch); float s[3] = {float(cw), float(ch), 0}; EM_ASM({ const s = Module.canvas.shown; if (s) HEAPF32.set(s, $0 >> 2); }, s);      // while a window is pulled larger, or a telephone turns, every step would make all targets anew: the page waits until it rests. A page without size.js has only the canvas
