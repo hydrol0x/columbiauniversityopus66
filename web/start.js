@@ -48,10 +48,10 @@ export function browserKind(ua = navigator.userAgent, touch = navigator.maxTouch
 
 // What the engine says of itself (docs/ONLINE.md); null from an engine without it
 export function numbers(engine) { const p = engine._web_numbers?.() >>> 2; if (!p) return null; const h = engine.HEAPF32; return { frames: h[p], tier: h[p + 1], shown: [h[p + 2], h[p + 3]], drawn: [h[p + 4], h[p + 5]], share: h[p + 6], work: h[p + 7], goal: h[p + 8], triangles: h[p + 9], draws: h[p + 10], ms: h[p + 11], slower: h[p + 12] > 0, beat: h[p + 13] }; }
-// Twenty seconds in sight: it holds. From then on what it has settled at is remembered for the next visit; two minutes in which it could only just keep up, and the next visit has one tier less. A strong computer goes from High to Standard so, no further, and not for what it does on a battery, where the browser tells of one
+// Twenty seconds in sight: it holds. From then on what it has settled at is remembered for the next visit; two minutes in which it could only just keep up, and the next visit has one tier less. Not a strong computer, which begins with Standard in any case: it may only have been on a battery
 function watch(engine) {
-  let seconds = 0, hard = 0, power = null; const strong = plan.more && !device().phone; if (strong) navigator.getBattery?.().then(b => { power = b; }, () => {}); setInterval(() => {
-    if (document.hidden || dead) return; if (++seconds !== 20 && (seconds < 20 || seconds % 30)) return; const n = numbers(engine), tier = n?.tier ?? plan.tier; if (seconds > 20) hard = n && (n.work > 1 || n.slower) && !(strong && (tier < 2 || power?.charging === false)) ? hard + 1 : 0;
+  let seconds = 0, hard = 0; const strong = plan.more && !device().phone; setInterval(() => {
+    if (document.hidden || dead) return; if (++seconds !== 20 && (seconds < 20 || seconds % 30)) return; const n = numbers(engine), tier = n?.tier ?? plan.tier; if (seconds > 20) hard = n && (n.work > 1 || n.slower) && !strong ? hard + 1 : 0;
     tries.well(hard > 3 && tier > TIERS[0] && !plan.hand ? { tier: tier - 1, share: 1, more: plan.more } : { tier, share: Math.max(.5, Math.round((n?.share ?? plan.share) * 100) / 100), more: plan.more }, plan.gpu);
   }, 1000);
 }

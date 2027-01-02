@@ -32,7 +32,9 @@ struct Auto {
     enum { LESS = 2, FAIN = 1 }; bool even = false;
     // A strong computer (gStrong) keeps to the same rule, with all its few steps of the pixels instead of LESS, and comes back sooner: after seconds, twice as long after every try that failed. On a battery the whole machine runs at half its clock and less, and nobody tells the page when the plug is in again: but page or card then need
     // a third less from one second to the next, and with that it tries at once
-    bool strong = false; float woken = 0 /* seconds more in which it counts as just become quicker */, heard[2] = {} /* seconds */, fast[2] = {}, slowly[2] = {} /* page and card, ms: over the last second and the last twelve */; int few() const { return strong ? most : int(LESS); }
+    // It begins like any other and grows: pixels up to all that are shown, then more of them shown (full: the same number drawn, then up to all of those), then the reach, crowd and detail of the next tier. One step after the other, each only when the one before has held for five seconds with time to spare; the one that costs the pace is taken
+    // back, and then it stays as it is for three minutes
+    bool strong = false; int full = 0, moreFull = 0; float rest = 0 /* seconds without a step up */; float woken = 0 /* seconds more in which it counts as just become quicker */, heard[2] = {} /* seconds */, fast[2] = {}, slowly[2] = {} /* page and card, ms: over the last second and the last twelve */; int few() const { return strong ? most : int(LESS); }
     float back = 90, paced = 0 /* seconds since the pace has changed */, miss = 0 /* share of the pictures that come late, over some four seconds */;
 private: bool quicker(float c, float g, float s), pace(float c, float g, float w), quick(float c, float g, float w), slow(float c, float g, float w), slower();
 };

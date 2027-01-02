@@ -434,11 +434,19 @@ void Renderer::dropTrials() { trial.clear(); for (auto& t : trials) for (auto& p
 void (*gWarmTold)(int, int) = nullptr;
 std::vector<int> Renderer::stillWanted() const { std::vector<int> v; bool has[NCLASS] = {}; if (split && !nearby.square.empty()) for (int c = 0; c < 64; c++) { if ((c & 15) < NCLASS) has[classNow(uint8_t(c), tierNow())] = true; } /* squares that come later may hold anything */ else for (auto& p : parts) has[split ? classNow(p.cls, tierNow()) : NCLASS - 1] = true;
     for (int c = 0; c < NCLASS; c++) for (int k = tierNow() < 1 ? NBAND - 1 : 0; k < NBAND; k++) if (split && k == NBAND - 1 && tierNow() > 0 ? c == NCLASS - 1 : (has[c] || c == NCLASS - 1) && classAs(c, k) == c && !(c == NCLASS - 1 && k == 1)) if (!pStill[c][k].id) v.push_back(c * NBAND + k); return v; }
+#ifdef __EMSCRIPTEN__
+static bool warmed = false;      // one program after the other before the first picture (warmDrawn)
+// The next of the still world's programs draws for the first time, nothing that one could see. false: all have
+bool Renderer::warmDrawn(const Camera& cam) {
+    warmed = true; static size_t at = 0; Prog* p = nullptr; for (; at < size_t(NCLASS * NBAND); at++) if (pStill[at / NBAND][at % NBAND].id) { p = &pStill[at / NBAND][at % NBAND]; at++; break; } if (!p || !split) return false;
+    GLenum wide = GL_UNSIGNED_INT; if (squares) wide = squares->any(); else glBindVertexArray(vaoS); glBindFramebuffer(GL_FRAMEBUFFER, fG); glViewport(0, 0, rw, rh); glDisable(GL_CULL_FACE); glDepthFunc(GL_NEVER); glUseProgram(p->id); surface(*p, cam); glDrawElements(GL_TRIANGLES, 3, wide, nullptr); glDepthFunc(GL_LEQUAL); glUseProgram(0); webDone(); return true;
+}
+#endif
 void Renderer::warmStill(const Camera& cam) {
     if (gCan.shares) return;
     const double t0 = nowSeconds(); int n = 0; glDepthFunc(GL_NEVER); GLenum wide = GL_UNSIGNED_INT; if (squares) wide = squares->any(); /* small slabs have indices of two bytes: read as four they named corners that do not exist, a browser refused the drawing and the driver finished the program while somebody walked */ else glBindVertexArray(vaoS); const std::vector<int> want = stillWanted(); for (int id : want) { const int c = id / NBAND; if (late && id != (NCLASS - 1) * NBAND) continue; Prog& p = stillProg(c, id % NBAND); const double t1 = nowSeconds(); glUseProgram(p.id); surface(p, cam); glDrawElements(GL_TRIANGLES, 3, wide, nullptr); if (load::table) { glFinish(); progDrawn(p.id, nowSeconds() - t1); } n++; if (gWarmTold) { glFinish(); gWarmTold(n, int(want.size())); } load::pump(); } glDepthFunc(GL_LEQUAL); glFinish(); fprintf(stderr, "%d programs for the still world %.1fs\n", n, nowSeconds() - t0);
 #ifdef __EMSCRIPTEN__
-    if (split) { const double t1 = nowSeconds(); GLint into = 0; glGetIntegerv(GL_FRAMEBUFFER_BINDING, &into); glDepthFunc(GL_NEVER); for (auto& c : pStill) for (Prog& p : c) if (p.id && nowSeconds() - t1 < 1) { glUseProgram(p.id); surface(p, cam); glDrawElements(GL_TRIANGLES, 3, wide, nullptr); webDone(); glBindFramebuffer(GL_FRAMEBUFFER, GLuint(into)); } }      // those that came while the world was put together: a driver does the rest of its work when they first draw, and that is now, behind the loading screen, for a second at most
+    if (split && !warmed) { const double t1 = nowSeconds(); GLint into = 0; glGetIntegerv(GL_FRAMEBUFFER_BINDING, &into); glDepthFunc(GL_NEVER); for (auto& c : pStill) for (Prog& p : c) if (p.id && nowSeconds() - t1 < 1) { glUseProgram(p.id); surface(p, cam); glDrawElements(GL_TRIANGLES, 3, wide, nullptr); webDone(); glBindFramebuffer(GL_FRAMEBUFFER, GLuint(into)); } }      // those that came while the world was put together: a driver does the rest of its work when they first draw, and that is now, behind the loading screen, for a second at most
 #endif
     glDepthFunc(GL_LEQUAL); if (late) { if (!warmLeft()) warmLater(); glUseProgram(0); }
 }
@@ -669,6 +677,15 @@ void Renderer::frameTargets() { const int w2 = (rw + 1) / 2, h2 = (rh + 1) / 2;
 void Renderer::swapTargets() {
     auto turn = [&] { std::swap(T.g0, g0); std::swap(T.g1, g1); std::swap(T.g2, g2); std::swap(T.depth, depth); std::swap(T.thin, thin); std::swap(T.ao, ao); std::swap(T.aoB, aoB); std::swap(T.ssr, ssr); std::swap(T.lit, lit); std::swap(T.fG, fG); std::swap(T.fThin, fThin); std::swap(T.fAO, fAO); std::swap(T.fAOB, fAOB); std::swap(T.fSSR, fSSR); std::swap(T.fLit, fLit); std::swap(T.fGlass, fGlass); };
     turn(); if (!T.on) { T.on = true; frameTargets(); gCost[SW_TWIN] = (rw * double(rh) * 32 + rw * double(rh) / 4 * 30) * 1e-6; /* the formats above */ }
+}
+// A strong computer that shows more of the same view from now on (hold.cpp, full): the picture that has come together so far is laid into the new, larger one, and the exposure stays, so that nothing jumps. Its weights are packed (taa.frag: laidIn) and no mean of two of them means anything: all begin with a middling one
+void Renderer::regrow(int w, int h) {
+    const bool had = haveLast && hist[hi].id && std::abs(w * H - h * W) < 2 * (w + h); const Tex old = hist[hi], lum[2] = {lumA[0], lumA[1]}, eyes[2] = {eye[0], eye[1]}; const GLuint from = fHist[hi], fl[2] = {fLumA[0], fLumA[1]}, fe[2] = {fEye[0], fEye[1]}; if (!had) return resize(w, h, ask);
+    auto out = [](std::vector<GLuint>& all, GLuint id) { all.erase(std::remove(all.begin(), all.end(), id), all.end()); }; out(owned, old.id); out(ownedF, from); for (int k = 0; k < 2; k++) out(owned, lum[k].id), out(owned, eyes[k].id), out(ownedF, fl[k]), out(ownedF, fe[k]);
+    resize(w, h, ask); const float weight[4] = {0, 0, 0, 6 / 21.f * 127 / 128}; glDisable(GL_SCISSOR_TEST);
+    for (int k = 0; k < 2; k++) { glBindFramebuffer(GL_READ_FRAMEBUFFER, from); glBindFramebuffer(GL_DRAW_FRAMEBUFFER, fHist[k]); glBlitFramebuffer(0, 0, old.w, old.h, 0, 0, hist[k].w, hist[k].h, GL_COLOR_BUFFER_BIT, GL_LINEAR); glColorMask(0, 0, 0, 1); glClearBufferfv(GL_COLOR, 0, weight); glColorMask(1, 1, 1, 1);
+        for (const auto& [now, was, f, g] : {std::tuple<Tex&, Tex, GLuint&, GLuint>{lumA[k], lum[k], fLumA[k], fl[k]}, {eye[k], eyes[k], fEye[k], fe[k]}}) { out(owned, now.id); out(ownedF, f); glDeleteTextures(1, &now.id); glDeleteFramebuffers(1, &f); now = was; f = g; owned.push_back(was.id); ownedF.push_back(g); } }
+    glBindFramebuffer(GL_FRAMEBUFFER, 0); glDeleteTextures(1, &old.id); glDeleteFramebuffers(1, &from); haveLast = true;
 }
 void Renderer::resize(int w, int h, float sc) {
     if (!owned.empty()) { glDeleteTextures(int(owned.size()), owned.data()); glDeleteFramebuffers(int(ownedF.size()), ownedF.data()); owned.clear(); ownedF.clear(); falls.a.id = 0; } W = w; H = h; ask = sc;
