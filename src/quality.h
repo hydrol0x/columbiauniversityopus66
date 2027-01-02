@@ -27,7 +27,8 @@ struct Quality {
 extern float gFolkMore;      // 0..1: how far beyond the tier's number of passers-by this device may go, which it earns by having time to spare (hold.cpp, in a browser)
 extern float gCrowdLight; extern bool gCrowdLit;      // browser: how much of the light near by the heads of the crowd get, 0 to 1 (ownskin.cpp), and whether the last picture had any; the first thing to go when the card is late (hold.cpp)
 extern Quality gQ;           // in force; tier 2 is what it always was
-int tierNow(); const Quality& tierOf(int tier);
+extern int gHand;            // browser: 0 a computer or a tablet, 1 a telephone, 2 a quick one, which shows and draws more pixels whatever its world is (web/tier.js decides, the page hands it over as Module.hand)
+int tierNow(); const Quality& tierOf(int tier); inline bool crowded() { return tierNow() || gHand > 1; }      // passers-by from the start, as many as the tier draws and no fewer than that by the timetable; otherwise a few, and only when somebody wants them
 void quality(Renderer& r, int tier);      // before init(), or at any time later: then the programs are made anew
 void shadowsOf(Renderer& r);              // texels along the sides of the shadow maps, by the tier and the switch "kept"
 void ease(Renderer& r, int step);         // hold.cpp: 1 to 3, work left out for the time being because the frame rate cannot be held otherwise; -1 to -3, by thirds to the reach of the next tier because there is time (its shaders and the size of the shadow maps stay)
@@ -39,5 +40,6 @@ extern GlCan gCan; inline std::string pressed() { return gCan.half && !gCan.clam
 bool webCan();                                 // asks this browser what it has; false: it cannot draw light brighter than white, and nothing can be done
 bool webReady();                               // false: the graphics card has gone away
 void webDone();                                // waits until the card has drawn what it was given
-bool webSize(double now, int& w, int& h);      // pixels of the canvas; false: its size is just changing
+bool webSize(int& w, int& h);      // pixels of the canvas, as it is when it rests (web/size.js); false: there is none
+int webSaid();      // another number whenever the page has said so anew: the notches may be elsewhere as well
 #endif

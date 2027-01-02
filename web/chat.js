@@ -1,6 +1,6 @@
 // The chat: a bar at the lower left that "/" or Enter opens, over it what was said. A line fades after ten seconds; with the bar open all of them can be read again. say.js knows what a line means, the server (docs/ONLINE.md, "Chat") what may be said.
 import { list as schools } from './schools.js';
-import { store } from './net.js';
+import { store } from './net.js'; import { sized } from './size.js';
 import { begins, fold, understand } from './say.js';
 
 const $ = i => document.getElementById(i), el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };      // everything here comes from strangers: it only ever becomes text
@@ -11,7 +11,7 @@ export function createChat(net, hud, { ask, turned, muting = () => {} }) {
   const box = $('chat'), log = $('chatlog'), bar = $('chatbar'), input = $('chatinput'), pick = $('chatpick'), hint = $('chatsay'), who = $('chatwho'), to = $('chatto');
   let open = false, begun = false, slash = false, bound = null, from = 0, lines = [], said = [], at = -1, options = null, mark = 0, tab = null, about = null, mine = 0; const muted = new Map(Object.entries(store.json('muted') || {}).map(([id, name]) => [+id, String(name)])); let cover = store.get('cover') !== 'no';
   const person = id => id === net.me?.id ? { ...net.me, online: true } : net.people.get(id), everybody = () => [...net.people.values()], understood = () => understand(input.value, { people: [...everybody(), ...net.me?.id ? [{ ...net.me, online: true }] : []], me: net.me?.id, slash, from, bound, muted });
-  // The lines of help that the engine writes at the lower left, at first and after H: the chat stands over them while they are there. An open bar stays where it is
+  // The list of keys that the engine writes at the top left, at first and after H: the chat ends below it while it is there
   let engine = null; const help = () => { if (engine && !open) box.classList.toggle('help', /"Show controls","at":1/.test(engine.UTF8ToString(engine._web_panel()))); };
   const since = p => new Date(p.since * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 
@@ -27,7 +27,7 @@ export function createChat(net, hud, { ask, turned, muting = () => {} }) {
     for (const l of lines) l.e.classList.remove('off'); if (open || !lines.length) return; const high = lines.map(l => l.e.offsetHeight); let k = lines.length - 1, room = parseFloat(getComputedStyle(log).maxHeight) - high[k] - 3;
     while (k > 0 && (room -= high[k - 1] && high[k - 1] + 3) >= 0) k--; for (const l of lines.slice(0, k)) l.e.classList.add('off');
   }
-  addEventListener('resize', () => down());      // a turned telephone breaks them anew, and its keys leave room for the newest alone
+  sized(() => down());      // a turned telephone breaks them anew, and its keys leave room for the newest alone
   function add(l, old) {
     if (l.kind !== 'note' && l.kind !== 'to' && muted.has(l.who)) return; if (l.id && lines.some(q => q.id === l.id)) return; const low = bottom(); l.at = old ? -Infinity : performance.now(); lines.push(l); log.append(draw(l)); if (old) l.e.classList.add('gone');
     while (lines.length > KEEPS) lines.shift().e.remove(); if (low || !open || l.kind === 'to' || l.who === net.me?.id) down();

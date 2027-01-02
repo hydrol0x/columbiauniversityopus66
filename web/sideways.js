@@ -1,9 +1,7 @@
 // Telephones are held sideways on campus, tablets either way: while one is upright a cover lies over everything and asks to turn it, and goes by itself. At the door, where one types, both are fine. Computers never see it.
-import { device } from './tier.js';
+import { device } from './tier.js'; import { sized, upright } from './size.js';
 const $ = i => document.getElementById(i), { phone, tablet } = device();
 export const hand = phone ? 'phone' : tablet ? 'tablet' : '';      // what it is held in the hand as; empty: a computer
-// The device is asked, not the window: the keys on the screen make an upright window low. Older Safari only knows the angle, the window is the last resort
-const upright = () => { const t = screen.orientation?.type, a = window.orientation; return t ? t.startsWith('portrait') : typeof a === 'number' ? a % 180 === 0 : innerHeight > innerWidth; };
 
 // now: the stage of app.js; turned: the cover has come or gone because of the device
 export function createSideways({ now, turned }) {
@@ -11,7 +9,7 @@ export function createSideways({ now, turned }) {
   // While the campus loads it stands over the picture at the door, and the progress below stays in sight; later it is modal: it lies over an open question too, and neither focus nor fingers get behind it
   function look() { const s = now(), want = phone && ['loading', 'campus'].includes(s) && upright() ? s : ''; if (want !== on) { on = want; if (d.open) d.close(); if (on === 'loading') d.show(); else if (on) d.showModal(); } return !!on; }
   d.addEventListener('cancel', e => e.preventDefault()); d.addEventListener('close', () => { if (on && !d.open) { on = ''; look(); } });      // Android's way back closes it all the same the second time
-  const ask = () => { const was = !!on; if (look() !== was) turned(); }; for (const t of ['resize', 'orientationchange']) addEventListener(t, ask); screen.orientation?.addEventListener?.('change', ask);
+  sized(() => { const was = !!on; if (look() !== was) turned(); });
   return { look, get on() { return !!on; } };
 }
 // An Android telephone fills the screen and keeps it sideways, even where turning is locked, if it is asked within a tap. Where that is refused, and in Safari, which has no such lock, the cover does the work
