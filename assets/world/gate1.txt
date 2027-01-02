@@ -1542,7 +1542,7 @@ md_steel86_209_10_24252901 2 7ffffff 27
 mh_dh 1 7ffffff 32
 mp_buttress8 1 7ffffff 18
 mp_gpost 1 7ffffff 12
-mp_green 2 7ffffff 18
+mp_green 2 7ffffff 16
 mp_leafgate 2 7ffffff 19
 mp_pier 1 7ffffff 15
 mp_post 2 7ffffff 12
