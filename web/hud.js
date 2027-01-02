@@ -79,7 +79,8 @@ export function createHud(net, turned = () => 0) {      // turned: the engine's 
 
   // ---- when something is wrong
   let noteKey = '';
-  function note(words, action, act) { const key = words + action; if (key === noteKey) return; noteKey = key; $('note').hidden = !words; $('notetext').textContent = words || ''; const b = $('noteact'); b.hidden = !action; b.textContent = action || ''; b.onclick = act || null; }
+  function note(words, action, act, no) {      // no: what one does who wants to hear no more of it; such a line leads to the list of people, which the key Tab opens too
+    const key = words + action; if (key === noteKey) return; noteKey = key; $('note').hidden = !words; $('notetext').textContent = words || ''; const b = $('noteact'); b.hidden = !action; b.textContent = action || ''; b.onclick = act || null; $('notekey').hidden = $('noteno').hidden = !no; $('noteno').onclick = no || null; }
 
   return {
     actions(a) { acts = a; }, get sheet() { return sheet; }, redraw: refresh, speaks,

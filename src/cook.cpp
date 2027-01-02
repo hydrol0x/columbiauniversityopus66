@@ -263,7 +263,7 @@ bool Cook::bits(Ark& a, int k, int& at) {
 // more for a moment, and the page never gives them back
 template <class B> static bool byGate(const B& b) { return std::hypot(std::max({b.lo.x - Near::GATE[0], Near::GATE[0] - b.hi.x, 0.f}), std::max({b.lo.y - Near::GATE[1], Near::GATE[1] - b.hi.y, 0.f})) < 70; }
 void Cook::turfArk(Ark& a, bool far) {
-    Renderer& R = r; auto& T = R.turf; if (!far) { if (!a.out) { glGenVertexArrays(1, &T.vao); glGenBuffers(1, &T.dyn); glBindVertexArray(T.vao); } a(T.first, T.count, T.on); } if (tier > 2) { if (!far) a(T.patch, T.block); }
+    Renderer& R = r; auto& T = R.turf; if (!far) { if (!a.out) { glGenVertexArrays(1, &T.vao); glBindVertexArray(T.vao); } a(T.first, T.count, T.on); } if (tier > 2) { if (!far) a(T.patch, T.block); }
     else { std::vector<Renderer::TurfBlock> block; std::vector<Renderer::TurfSmall> small; std::vector<uint64_t> roots; std::vector<Renderer::TurfPatch> patch; uint32_t folded = 0;
         if (a.out) { patch = T.patch; for (auto& p : T.patch) p.z = std::round(p.z * 256) / 256; R.foldGrass(); folded = !T.small.empty(); std::vector<Renderer::TurfPatch> some; for (auto b : T.block) { if (byGate(b) == far) continue; const uint32_t from = b.first; b.first = uint32_t(folded ? small.size() : some.size()); block.push_back(b); for (uint32_t k = from; k < from + b.count; k++) { if (!folded) { some.push_back(T.patch[k]); continue; } auto q = T.small[k]; if (q.root != ~0u) { roots.push_back(T.roots[q.root]); q.root = uint32_t(roots.size()) - 1; } small.push_back(q); } }
             T.patch.swap(patch); patch.swap(some); std::vector<Renderer::TurfSmall>().swap(T.small); std::vector<uint64_t>().swap(T.roots); }
@@ -371,6 +371,7 @@ int Cook::rest(int k, std::string* needs, const char** words) {
     for (int j = 0; j < (gCan.shares ? NSTILL + NTHING + 1 : 0); j++) if (step("Preparing the light", "")) R.shareProgram(j);
     for (int j = 0; j < NBAND && (!R.split || R.web) && !gCan.shares; j++) if (step("Preparing the light", "")) R.stillProg(NCLASS - 1, j);
     if (step("Preparing the light", "")) { if (sw(SW_VEIL)) R.veilMake(); R.turf.p = R.build("grass.vert", "grass.frag"); R.cover.p = R.build("cover.vert", "cover.frag"); if (R.web && gCan.shares) R.print.p = R.build("print.vert", "print.frag"); /* print.cpp: lettersFirst */ }
+    if (oneByOne() && step("Preparing the light", "")) R.warmFirst();      // and all that is wanted later, so that none has to be made while one walks (warm.cpp)
     alone = n;      // so far nothing has asked for the world: the text of these programs is the same before the first block of it and after it
     if (R.web && R.split && !gCan.shares && step("Preparing the light", "")) R.warmLater();      // the driver makes those for classes of materials while the pictures are unpacked
     if (!R.web && step("Setting the signs", "assets/type/*")) R.printPictures();      /* in a browser with the letters, later */

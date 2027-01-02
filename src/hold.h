@@ -1,5 +1,6 @@
 // Holds a chosen frame rate by drawing fewer pixels when a view is heavy, and more again when it is light; taa.frag puts the picture together at full size either way. Off by default: it gives sharpness for speed.
 #pragma once
+#include <cmath>
 #include <string>
 #include <vector>
 struct Renderer;
@@ -13,6 +14,7 @@ struct Look { float share; int work, goal; bool slower = false; float hz = 60; }
 void begin(float share);                                     // browser: start with this share, because the device is known to be slow; pixels come back as usual when there is room
 void anew(bool all = false);                                 // browser: what held the pictures up is over (the world was still being put together): the full rate is tried again at once; all: every pixel and all detail too, as at the start
 void full(Renderer& r, float share);                         // browser: for "Test this device": this share of the lines, nothing left out, no even 30, whatever comes of it; 0: as before
+void grow(Renderer& r, bool on);                             // browser, tests: what a strong computer grows to first (Auto::full), at once
 float card();                                                // ms the graphics card needed for one of the last pictures, -1 where the browser does not tell
 struct Plan { float scale; bool down, up; };                 // the decision alone, so that it can be tested
 struct Mind { float gpu[8] = {}, wall[8] = {}; int n = 0; double since = 0; float next(float now, float top, float want /* ms a frame may take */, float gpuMs /* < 0: unknown */, float wallMs); bool held = false; };
@@ -29,8 +31,19 @@ struct Auto {
     bool next(float cpuMs, float gpuMs /* < 0: unknown */, float wallMs);      // true: pix, work or goal has changed
     // The smallest tier (telephones). 60 only as long as it takes next to nothing out of the picture: LESS steps of the pixels and the first of the detail, which nobody sees. Else an even 30 with every pixel and all detail, and with what is then left over some pixels more. It stays there: the quick pace is tried again after
     // `back` seconds, twice as long after every try that failed. So a telephone that grows warm changes once, and 30 pictures are half the work, which cools it
-    enum { LESS = 2, FAIN = 1 }; bool even = false; float back = 90, paced = 0 /* seconds since the pace has changed */, miss = 0 /* share of the pictures that come late, over some four seconds */;
-private: bool quick(float c, float g, float w), slow(float c, float g, float w), slower();
+    enum { LESS = 2, FAIN = 1 }; bool even = false;
+    // A strong computer (gStrong) keeps to the same rule, with all its few steps of the pixels instead of LESS, and comes back sooner: after seconds, twice as long after every try that failed. On a battery the whole machine runs at half its clock and less, and nobody tells the page when the plug is in again: but page or card then need
+    // a third less from one second to the next, and with that it tries at once
+    // It begins like any other and grows: first more pixels are shown while as many are drawn as before (full; that is cheap, and it is what one sees: taa.frag gathers them from the pictures before), then more of them drawn, up to all that are shown, then the reach, crowd and detail of the next tier. One step after the other, each only when the one before has held for five seconds with time to spare; the one that costs the pace is taken
+    // back, and then it stays as it is for three minutes
+    bool strong = false; int full = 0, moreFull = 0; static constexpr int HALF = 5 /* steps down to half of the lines, with which full begins */; float rest = 0 /* seconds without a step up */; float woken = 0 /* seconds more in which it counts as just become quicker */, heard[2] = {} /* seconds */, fast[2] = {}, slowly[2] = {} /* page and card, ms: over the last second and the last twelve */; int few() const { return !strong ? int(LESS) : full ? int(HALF) : most; }
+    // A telephone (hand) has no clock in its card, and what its pictures wait for may be the number of draws, the corners or the browser: a Galaxy S25 Ultra went down from 697 x 277 pixels to 472 x 187 and stayed at 14 pictures a second. So before pixels are left out it is asked (ask, answer): a dozen pictures, half a second at
+    // least, with five steps fewer, between two lots with as many as before, so that a view that slowly changes counts for nothing. They go only if that wins a third of what it would win if pixels were all that takes time, or if it alone keeps the pace. Otherwise all are back at once, and it is asked again after five minutes, or when
+    // pictures take much longer or shorter than they did
+    enum { LOT = 40 }; bool hand = false; int deep = 6 /* steps down that there are; most: those that help */; float hang = -1 /* the share of a picture's time that goes with its pixels; below nought: not asked yet */, told = 0 /* ms a picture took then */, aged = 0 /* seconds since then */, usual = 0 /* ms, over some six seconds */;
+    int way = 0 /* of a question: 1 with the other number of pixels, 2 with that of before again */, home = 0, other = 0, skip = 0, lots[3] = {}; float lot[3][LOT] = {}, spent = 0; bool dry() const { return hang >= 0 && hang < 1 / 3.f && (usual < due() || usual * (1 - hang * (1 - std::exp(-.134f * float(deep)))) > .95f * due()); }
+    float back = 90, paced = 0 /* seconds since the pace has changed */, miss = 0 /* share of the pictures that come late, over some four seconds */;
+private: bool any(float c, float g, float w), ask(int to), answer(float w), quicker(float c, float g, float s), pace(float c, float g, float w), quick(float c, float g, float w), slow(float c, float g, float w), slower();
 };
 void beat(double now, float worked);                         // browser: at every turn that the screen gives, drawn or not, with its time and the ms that the page worked before it: how long is the screen's beat?
 bool rest(double now /* of the turn */);                                       // fewer pictures than the screen has beats are wanted and the last one is too young

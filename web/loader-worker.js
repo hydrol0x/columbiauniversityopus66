@@ -5,11 +5,13 @@ async function inflate(bytes) {
   const s = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate'));
   return new Uint8Array(await new Response(s).arrayBuffer());
 }
-async function pixels(bytes) {
+async function decode(bytes) {
   const im = await createImageBitmap(new Blob([bytes]), {colorSpaceConversion: 'none', premultiplyAlpha: 'none'});
   const c = new OffscreenCanvas(im.width, im.height), g = c.getContext('2d', {willReadFrequently: true});
   g.drawImage(im, 0, 0); const d = g.getImageData(0, 0, im.width, im.height); im.close(); c.width = c.height = 1; return d;
 }
+// Android's Chrome now and then cannot decode a good picture while memory is short; one such picture was the end of the whole start
+async function pixels(bytes) { for (let k = 0; ; k++) try { return await decode(bytes); } catch (e) { if (k > 3) throw e; await new Promise(r => setTimeout(r, 200 << k)); } }
 // "PXLS", width, height, then four bytes a pixel: what stb.cpp takes for a picture that is unpacked already
 function pack(d) {
   const o = new Uint8Array(12 + d.data.length), v = new DataView(o.buffer);

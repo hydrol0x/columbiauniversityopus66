@@ -43,3 +43,5 @@ struct Slabs {
 private:
     size_t take(uint32_t nv, uint32_t ni, uint32_t rows, bool wide, int shelf); void give(size_t k);
 };
+// Where gCan.first is set the first corner counts all the time (shares.cpp), but for what is drawn while one of these stands: its flat values differ from corner to corner, and its triangles have not been turned
+struct LastCorner { LastCorner(); ~LastCorner(); };

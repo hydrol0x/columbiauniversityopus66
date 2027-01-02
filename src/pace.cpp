@@ -1,5 +1,6 @@
 #include "pace.h"
 #include "core.h"
+#define GL_BARE      // dry() puts others in their place
 #include "gl.h"
 #include "meter.h"
 #include <algorithm>
