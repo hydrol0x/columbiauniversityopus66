@@ -28,12 +28,17 @@ name c2_door
 people off
 at -63.88 171.3 90 1
 pace 1.05
-go 1.87 w 0 0
+doors 2.2
+go 1.2 w 0 0
 go .1 we 0 0
-go 1.73 w 0 0
+pace .75
+go 2.6 w 0 0
+pace 1.05
+go .55 w 0 0
 go 1.33 w -8.3 0
-go 3.6 w 0 0
+go 2.85 w 0 0
 go .4 w 8 0
+doors 0
 pace 0
 people filmed
 # three rooms
@@ -62,8 +67,8 @@ name j_year
 light at:0416-0930:clear
 expo .1
 dolly 3 0 -99 -104.7 1.66 1 3 52 | -95.9 -104.7 1.66 1 3 52
-light at:0712-2014:storm
-expo .2
+light at:0712-2024:storm
+expo .4
 dolly 3 0 -95.9 -104.7 1.66 1 3 52 | -92.8 -104.7 1.66 1 3 52
 light at:1118-1230:fair
 expo .2
@@ -88,7 +93,7 @@ expo .2
 name k_river
 dolly 9 .4 -540 290 120 24 -10 56 | -498 205 104 49 -7.5 56
 # and the campus at night from above, with the title
-light at:1105-1712:clear
+light at:1105-1720:clear
 expo 0
 name l_night
 dolly 9 .3 6 -365 128 91 -17 58 | 20 -415 168 93 -19 55 | 38 -465 204 95 -21 53

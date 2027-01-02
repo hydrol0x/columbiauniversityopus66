@@ -2,6 +2,11 @@
 // Films: drone1 178 and drone2 324 (Uris: black felt; pale cement with black growth), drone2 30 (Butler: grey sheet, lighter lanes, drains with a dark halo), drone2 110 and 262 (Barnard).
 // Only the campus between Broadway and Amsterdam Avenue, Barnard, and the halls over Revson Plaza; every other roof is flatRoof()'s (rears.glsl).
 bool hallRoof(vec3 p) { return p.y < 216. && (abs(p.x) < 126. ? p.y > -272. : p.x < 0. ? p.x > -232. && p.y > -38. : p.x < 282. && p.y > -112. && p.y < 62.); }
+// Low's roof between the pediment and the drum: old black felt out to the chimneys, the pale membrane bare in the south-west (drone1 42, drone2 60)
+bool lowFelt(vec3 p) {
+    if (abs(p.x) > 16. || p.y < -27.4 || p.y > -17.95 || p.z < 67.3 || p.z > 68.4) return false; vec2 a = p.xy + .05 * (vnoise(p.xy * 1.3) - .5), r = a - vec2(13.6, -20.4), l = a - vec2(-13.8, -19.4);
+    return dot(r, vec2(-.371, -.928)) > 0. && dot(r, vec2(-.928, .371)) > 0. && dot(l, vec2(.931, -.364)) > 0. && dot(l, vec2(.55, -.835)) > 0. && a.x > -15.7 && dot(a - vec2(7.7, -27.4), vec2(-.275, .961)) > 0.
+        && !(a.x < -2.5 && a.y < -23.2 && dot(a - vec2(-15.7, -28.4), vec2(.873, -.487)) > 0.); }
 void deckRoof(vec3 tint, vec3 mean, vec3 gN, float dist, inout vec3 alb, inout vec3 N, inout float rough) {
     vec2 p = vP.xy; vec3 own = floor(vC.rgb * 255. + .5) / 255.; float s = hash12(own.xy * 713. + own.z * 91.) /* in whole steps: the colour handed over trembles in its last digit, and half the lines took another number */, L = dot(mean, vec3(.3, .59, .11)), px = dist * .0011 + .002; bool pale = L > .20, dark = L < .035; if (s > .5) p = p.yx;
     float n0 = vnoise(p * .11 + s * 40.), n1 = vnoise(p * .39 + 7.), n2 = vnoise(p * 1.7 + 3.), n3 = mix(.5, vnoise(p * 9.), sat(1.4 - px * 7.)), n4 = mix(.5, vnoise(p * 43.), sat(1.4 - px * 32.)); vec3 c = mix(mean, alb, dark ? .35 : .5);
