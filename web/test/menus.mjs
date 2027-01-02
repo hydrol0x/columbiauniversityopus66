@@ -97,7 +97,7 @@ try {
   }
   { // ---- a browser that cannot draw the campus. With the real loader: its check comes before anything is fetched
     const real = await start(), come = async no => { const c = await browser.newContext({ viewport: { width: 1280, height: 720 } }), p = await c.newPage(); p.setDefaultTimeout(5000); await p.addInitScript(no => { const get = HTMLCanvasElement.prototype.getContext; window.cards = []; HTMLCanvasElement.prototype.getContext = function (kind, ...a) { const g = no.includes(kind) ? null : get.call(this, kind, ...a); if (g && /webgl/.test(kind)) cards.push(g); return g; }; }, no); await p.goto(real.url); await p.waitForSelector('#form:not([hidden])'); return p; }, back = p => p.evaluate(() => cards.every(g => g.isContextLost()));
-    for (const [no, words] of [[['webgl', 'webgl2'], /cannot use the graphics card/], [['webgl2'], /cannot run the campus/]]) {
+    for (const [no, words] of [[['webgl', 'webgl2'], /cannot use the graphics card/], [['webgl2'], /can’t support this game/]]) {
       const p = await come(no), said = async () => words.test(await p.textContent('#formerr')) && whole(p, '#formerr', '#enter'); await until(said, `no ${no}: said as the page opens, over the button`); ok(await back(p), 'and every context that was tried is given back'); await shot(p, 'unfit-' + no.length);
       await p.fill('#name', 'Cy'); await p.selectOption('#school', 'cc'); await p.check('input[name=who][value=man]', { force: true }); await p.click('#enter'); await sleep(300); await until(said, 'and again to whoever wants in all the same'); ok(!real.people.size, 'nobody is registered in vain'); await p.context().close();
     }
