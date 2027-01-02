@@ -15,6 +15,11 @@ export function createMap({ before = () => 0, after = () => 0, thumbs = () => fa
   const show = on => { if (!engine) return; if (on) { before(); size(); } engine._on_map(on ? 1 : 0); };
   b.onclick = () => show(!was); $('closemap').onclick = () => show(false); $('maphome').onclick = () => engine?._on_map(2);
 
+  // a tap in the small round map opens the sheet too; a thumb that stays or moves there walks as before. The engine says where the disc ends (--mini) and how large its unit is: 105 of them from the middle to the ring, 12 to the edge
+  let small = null; const layer = $('touch'), inside = e => { const c = getComputedStyle(document.documentElement), v = q => parseFloat(c.getPropertyValue(q)) || 0, u = v('--unit'), r = $('canvas').getBoundingClientRect(); return Math.hypot(e.clientX - r.left - v('--mini') + 105 * u, e.clientY - r.top - 117 * u) < 105 * u; };
+  layer.addEventListener('pointerdown', e => { small = e.pointerType !== 'mouse' && !document.body.classList.contains('clear') && inside(e) ? { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp } : null; });
+  layer.addEventListener('pointerup', e => { if (small?.id === e.pointerId && e.timeStamp - small.t < 350 && Math.hypot(e.clientX - small.x, e.clientY - small.y) < 9 && !was) show(true); small = null; });
+
   const where = () => { const p = [...held.values()], n = p.length || 1; mid = { x: p.reduce((a, q) => a + q.x, 0) / n, y: p.reduce((a, q) => a + q.y, 0) / n }; apart = p.length === 2 ? Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) : 0; };
   lay.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; e.preventDefault(); if (e.button || held.size > 1) return; try { lay.setPointerCapture(e.pointerId); } catch { /* already lifted */ } held.set(e.pointerId, { x: e.clientX, y: e.clientY }); tap = held.size === 1 ? { x: e.clientX, y: e.clientY } : null; where(); });
   lay.addEventListener('pointermove', e => {

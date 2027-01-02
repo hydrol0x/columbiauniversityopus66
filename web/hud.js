@@ -48,7 +48,9 @@ export function createHud(net, turned = () => 0) {      // turned: the engine's 
   }
   // The engine's own menu has its cross where the button of the list is, and its map lies over everything
   let sheet = false; const covered = () => { const on = engine._map_open?.() === 2 || engine.HEAPF32[(engine._on_state() >>> 2) + 10] > .5; if (on === sheet) return; document.body.classList.toggle('sheet', sheet = on); turned(); };
-  const frame = () => { if (engine) { const t = performance.now(); try { tags(); covered(); cost += (performance.now() - t - cost) * .1; } catch (e) { console.error(e); engine = null; return; } requestAnimationFrame(frame); } };
+  // The button with the eye: of the interface only itself stays, and what one opens (body.clear in style.css). The engine keeps it, for its key J and its menu change it too
+  const eye = $('clearopen'); let clear = false; const cleared = () => { const on = !!engine._clear_state?.(); if (on === clear) return; document.body.classList.toggle('clear', clear = on); eye.setAttribute('aria-pressed', on); eye.setAttribute('aria-label', on ? 'Show interface' : 'Hide interface'); };
+  const frame = () => { if (engine) { const t = performance.now(); try { tags(); covered(); cleared(); cost += (performance.now() - t - cost) * .1; } catch (e) { console.error(e); engine = null; return; } requestAnimationFrame(frame); } };
 
   // ---- the list
   const list = $('people'), here = $('here'), away = $('away'); let open = false, stale = true, drawn = 0;
@@ -81,8 +83,8 @@ export function createHud(net, turned = () => 0) {      // turned: the engine's 
 
   return {
     actions(a) { acts = a; }, get sheet() { return sheet; }, redraw: refresh, speaks,
-    start(eng) { engine = eng; size(); pill(); requestAnimationFrame(frame); },
-    note, size, get cost() { return cost; }, widths: () => [...live.values()].map(t => t.w),
+    start(eng) { engine = eng; eye.hidden = !eng._on_clear; size(); pill(); requestAnimationFrame(frame); },
+    clear(on = !clear) { engine?._on_clear?.(on ? 1 : 0); }, note, size, get cost() { return cost; }, widths: () => [...live.values()].map(t => t.w),
     get open() { return open; },
     show(on, taken) { open = on; list.hidden = !on; list.classList.toggle('glance', on && !taken); if (on) { draw(); list.scrollTop = 0; } },
   };
