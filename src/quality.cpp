@@ -14,6 +14,7 @@ static Quality T[3] = {
     {"high",            1.f,  .5f,  2.72f, 8.3f, 2.f,   2048, 1, 1, true, true,  true,  true,  1, 6, 1.f,  1.f,  1.f,  1.f,  1.f, true,  1.f,  2, 8, 4096, 1.f, 220, 80}};
 int gHand = 0; bool gStrong = false; float gFolkMore = 0; Quality gQ = T[2]; GlCan gCan; static int tier = 2, eased = 0;
 int tierNow() { return tier; } const Quality& tierOf(int k) { return T[std::clamp(k, 0, 2)]; }
+static bool metal = false;      // a browser draws through Metal, and it is no telephone (webCan): all depth of the still world is laid down first (Renderer::early), for there the card does not see by itself what is hidden
 static bool wide = false;      // a strong computer that has come to show Standard's world at its full size (hold.cpp)
 static int chosen = 0, mapsAt = 0; static float drawnAt = 0; float gFloor = .7f;      // what the player has chosen in the menu (grade.cpp): work left out for good, the shadow maps of this start, pixels; and the least share of the lines on a large screen, for resize()
 constexpr float FULL = 5;      // million pixels
@@ -24,7 +25,7 @@ static void things(Renderer& r) {      // what may change from one frame to the 
     if (wide && tier == 1) gQ.shown = FULL;
     if (tier < 2) setSwitch("runs", 1);      // a third fewer triangles of the still world, for a tenth of a millisecond of asking
     if (chosen) { gQ.drawn = drawnAt; gQ.ssr = q.ssr && eased < 2 /* a row of the menu switches it */; gQ.pictures = q.pictures && chosen < 2; }
-    r.early = q.early; aloftShow(gQ.animals > 1);
+    r.early = metal ? 2 : q.early; aloftShow(gQ.animals > 1);
 }
 void shadowsOf(Renderer& r) { static const int K[3] = {1024, 2048, 3072}; r.shadowSize = mapsAt ? mapsAt : sw(SW_KEPT) ? K[tier] : gQ.shadow; }      // maps that are kept cost next to nothing for each frame, but on a telephone 16 MB more at 1280
 void quality(Renderer& r, int k) {
@@ -51,6 +52,7 @@ bool webCan() {
     const bool half = on("EXT_color_buffer_half_float"); gCan.float32 = on("EXT_color_buffer_float"); gCan.parallel = on("KHR_parallel_shader_compile"); gCan.multi = emscripten_webgl_enable_WEBGL_multi_draw(c) && on("WEBGL_multi_draw"); gCan.timer = on("EXT_disjoint_timer_query_webgl2"); gCan.clamps = on("EXT_depth_clamp"); gCan.half = !EM_ASM_INT({ return Module.without && Module.without.includes('halfdepth') ? 1 : 0; }); gCan.aniso = 0; if (on("EXT_texture_filter_anisotropic")) glGetFloatv(GL_MAX_TEXTURE_MAX_ANISOTROPY_EXT, &gCan.aniso);
     gCan.shares = EM_ASM_INT({ if (Module.shares !== undefined) return Module.shares ? 1 : 0; const e = GLctx.getExtension('WEBGL_debug_renderer_info'); const n = String(GLctx.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : GLctx.RENDERER)); return /Direct3D/.test(n) || /Windows/.test(navigator.userAgent) && !/OpenGL|Vulkan/.test(n) ? 1 : 0; }); gCan.once = gCan.shares && !EM_ASM_INT({ return new URLSearchParams(location.search).get('loops') === '0' ? 1 : 0; }); /* ?loops=0: for comparing */      // the second: some browsers hide the name of the card
     gCan.first = !gCan.shares && EM_ASM_INT({ return (Module.first ?? !$0) && !Module.without?.includes('WEBGL_provoking_vertex') && GLctx.getExtension('WEBGL_provoking_vertex') ? 1 : 0; }, gHand);      // ?first=0 and 1: for comparing, and for telephones, where nobody has tried it
+    metal = !gHand && EM_ASM_INT({ const e = GLctx.getExtension('WEBGL_debug_renderer_info'); return /Metal|^Apple GPU/.test(GLctx.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : GLctx.RENDERER)) ? 1 : 0; });      // Chrome names it "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, ...)", Safari "Apple GPU"
     emscripten_set_webglcontextlost_callback("#canvas", nullptr, EM_TRUE, onLost); emscripten_set_visibilitychange_callback(nullptr, EM_TRUE, onHidden); return gCan.float32 || half;
 }
 bool webReady() { return !gone; }
