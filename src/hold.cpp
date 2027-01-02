@@ -184,7 +184,7 @@ void anew(bool all) { if (all) { lock = 0; const Auto was = pilot; pilot = Auto(
 void full(Renderer& r, float share) { if (lock > 0 && !(share > 0) && want && cur > 0) { ease(r, pilot.work); lower(r); } lock = share; }
 float card() { return last; }
 void begin(float share) { start = pilot.pix = int(std::lround(-std::log(clampf(share, .3f, 1)) / .067f)); }      // before() takes it from there with the first picture
-Look look(const Renderer& r) { return {want && most > 0 ? std::min(1.f, r.scale / most) : 1, lock > 0 ? 0 : std::max(0, pilot.work), want && !(lock > 0) ? pilot.goal() : 60, want && !(lock > 0) && pilot.rung > pilot.first, 1000 / pilot.beat}; }
+Look look(const Renderer& r) { return {want && most > 0 ? std::min(1.f, r.scale / most) : 1, lock > 0 ? 0 : std::clamp(pilot.work, 0, gHand ? 1 : 3) /* what ease() lets through on a telephone */, want && !(lock > 0) ? pilot.goal() : 60, want && !(lock > 0) && pilot.rung > pilot.first, 1000 / pilot.beat}; }
 #else
 void begin(float) {}
 void anew(bool) {}
