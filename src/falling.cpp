@@ -83,9 +83,11 @@ void Renderer::overCopy() {
     glDisable(GL_SCISSOR_TEST); glBindFramebuffer(GL_READ_FRAMEBUFFER, fHist[hi]); glBindFramebuffer(GL_DRAW_FRAMEBUFFER, f.fDry); glBlitFramebuffer(0, 0, hw, hh, 0, 0, hw, hh, GL_COLOR_BUFFER_BIT, GL_NEAREST); std::swap(hist[hi], f.dry); std::swap(fHist[hi], f.fDry); f.dryAt = hi;      // until soaked()
 }
 void Renderer::soaked() { if (const int k = falls.dryAt; k >= 0) { std::swap(hist[k], falls.dry); std::swap(fHist[k], falls.fDry); falls.dryAt = -1; } if (falls.on) { std::swap(g0, falls.a); std::swap(g1, falls.b); falls.on = false; } }
-void Renderer::airLight() {      // halos of the lamps, and the stroke of lightning
-    const auto& w = weatherNow(); auto& f = falls; const bool halo = F.misc.z > 0 && F.fog.x > .0012f, bolt = w.flash > .02f && w.boltDist < 3500; if (idPass || (!halo && !bolt) || (accum >= 0 && !last)) return; if (!f.glow.id) f.glow = build("glow.vert", "glow.frag"); if (!madeYet(f.glow)) return;
-    Prog& p = f.glow; glUseProgram(p.id); bind(0, GL_TEXTURE_2D, depth.id, p, "uDepth"); bind(1, GL_TEXTURE_2D, texLights, p, "uLights"); glUniform2f(p.u("uOutSize"), float(hw), float(hh)); glBindFramebuffer(GL_FRAMEBUFFER, fHist[hi]); glViewport(0, 0, hw, hh); glDisable(GL_DEPTH_TEST); glDisable(GL_CULL_FACE); glEnable(GL_BLEND); glBlendFuncSeparate(GL_ONE, GL_ONE, GL_ZERO, GL_ONE); glBindVertexArray(vaoE);
+// Halos lie in the picture before its frames are put together, so they have soft edges; the stroke is over in an instant and goes over the copy, like the drops. Laid into the picture that is handed on, a halo was added again with
+// every frame, and wherever that picture is believed most, along every edge, it grew to a pale rim
+void Renderer::airLight(bool early) {      // early: the halos of the lamps; else the stroke of lightning
+    const auto& w = weatherNow(); auto& f = falls; const bool halo = early && F.misc.z > 0 && F.fog.x > .0012f, bolt = !early && w.flash > .02f && w.boltDist < 3500; if (idPass || (!halo && !bolt) || (bolt && accum >= 0 && !last)) return; if (!f.glow.id) f.glow = build("glow.vert", "glow.frag"); if (!madeYet(f.glow)) return; if (bolt) overCopy();
+    const int w1 = halo ? rw : hw, h1 = halo ? rh : hh; Prog& p = f.glow; glUseProgram(p.id); bind(0, GL_TEXTURE_2D, depth.id, p, "uDepth"); bind(1, GL_TEXTURE_2D, texLights, p, "uLights"); glUniform2f(p.u("uOutSize"), float(w1), float(h1)); glBindFramebuffer(GL_FRAMEBUFFER, halo ? fLit : fHist[hi]); glViewport(0, 0, w1, h1); glDisable(GL_DEPTH_TEST); glDisable(GL_CULL_FACE); glEnable(GL_BLEND); glBlendFuncSeparate(GL_ONE, GL_ONE, GL_ZERO, GL_ONE); glBindVertexArray(vaoE);
     if (halo) { glUniform1i(p.u("uKind"), 0); const int n = int(world->lights.size()); glDrawArraysInstanced(GL_TRIANGLE_STRIP, 0, 4, n); gMeter.draws++; gMeter.tris += 2 * n; }
     if (bolt) { glUniform1i(p.u("uKind"), 1); glUniform4f(p.u("uBolt"), std::cos(w.boltDir) * w.boltDist, std::sin(w.boltDir) * w.boltDist, w.flash * 14 * f.day, std::fmod(w.boltDist * 7.31f, 97.f)); glDrawArraysInstanced(GL_TRIANGLE_STRIP, 0, 4, 64 + 5 * 24); gMeter.draws++; gMeter.tris += 2 * 184; }
     glDisable(GL_BLEND);
@@ -95,13 +97,13 @@ void Renderer::lighten() {      // the whole sky lights up: as much light by day
     const float g = w.flash * std::min(30.f, falls.day / std::max(now, 1e-6f)); for (auto& s : F.sh) { s.x *= 1 + g; s.y *= 1 + g; s.z *= 1 + 1.1f * g; } F.bounce.x *= 1 + g; F.bounce.y *= 1 + g; F.bounce.z *= 1 + 1.1f * g; F.sh[4].w = g; F.sh[5].w = std::cos(w.boltDir); F.sh[6].w = std::sin(w.boltDir);
 }
 void Renderer::fall(const Camera& cam, float dt) {
-    airLight(); const auto& w = weatherNow(); auto& f = falls; if (idPass || (w.rain <= .01f && w.snow <= .01f) || !f.map) return; const float wx = std::cos(w.blow) * w.wind, wy = std::sin(w.blow) * w.wind; const bool still_ = accum >= 0; if (paused) dt = 0;
+    airLight(false); const auto& w = weatherNow(); auto& f = falls; if (idPass || (w.rain <= .01f && w.snow <= .01f) || !f.map) return; const float wx = std::cos(w.blow) * w.wind, wy = std::sin(w.blow) * w.wind; const bool still_ = accum >= 0; if (paused) dt = 0;
     // seen while walking or running the drops come towards one: their streaks lie along the way they go past the eye
     static vec3 was, go; if (dt > 1e-4f) { const vec3 v = (cam.p - was) * (1 / dt); const float s = length(v); go = go + ((s < 12 ? v : vec3{0, 0, 0}) - go) * std::min(1.f, dt * 8); } if (still_) go = {0, 0, 0}; was = cam.p;
     vec3 vr[4], vs[4]; for (int c = 0; c < 4; c++) { const float mm = (const float[4]){.9f, 1.5f, 2.3f, 3.3f}[c]; vr[c] = {wx * .92f, wy * .92f, -(9.65f - 10.3f * std::exp(-.6f * mm))}; vs[c] = {wx * .95f, wy * .95f, -(.75f + .22f * c)}; f.offR[c] = f.offR[c] + vr[c] * dt; f.offS[c] = f.offS[c] + vs[c] * dt; for (auto* o : {&f.offR[c], &f.offS[c]}) { o->x = std::fmod(o->x, 5040.f); o->y = std::fmod(o->y, 5040.f); o->z = std::fmod(o->z, 5040.f); } }      // 5040 m: a whole number of boxes of every size
     if (still_ && !last) return;
     if (!madeYet(f.drops)) return;
-    overCopy();      // before the textures below: the first time it makes the copy, which must not stay on one of their units
+    if (f.dryAt < 0) overCopy();      // not twice after airLight(); before the textures below: the first time it makes the copy, which must not stay on one of their units
     Prog& p = f.drops; glUseProgram(p.id); bind(0, GL_TEXTURE_2D, depth.id, p, "uDepth"); bind(1, GL_TEXTURE_2D, texLights, p, "uLights"); bind(2, GL_TEXTURE_2D, texLG, p, "uLG"); rainUniforms(p, 3); bind(5, GL_TEXTURE_2D, day.on ? day.tex() : texSky, p, "uSky"); glUniformMatrix4fv(p.u("uRainI"), 1, 0, f.mi.m); glUniform2f(p.u("uOutSize"), float(hw), float(hh));
     glUniform3f(p.u("uGo"), go.x, go.y, go.z);
     glBindFramebuffer(GL_FRAMEBUFFER, fHist[hi]); glViewport(0, 0, hw, hh); glDisable(GL_DEPTH_TEST); glDisable(GL_CULL_FACE); glEnable(GL_BLEND); glBlendFuncSeparate(GL_ONE, GL_ONE_MINUS_SRC_ALPHA, GL_ZERO, GL_ONE); glBindVertexArray(vaoE);
