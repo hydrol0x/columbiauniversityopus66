@@ -578,7 +578,8 @@ namespace inside {
 struct MirrorPane { Renderer::Tex tex, dep; GLuint fbo = 0; vec4 at{0, 0, 0, 0}; bool on = false; };
 struct InsideArt {      // what may look into the renderer
     typedef inside::Site Site; typedef inside::Seen Seen; static Renderer::Prog prog[3][2], some[4 /* SHARES */]; static vec3 day, lamp, sunB; static float sunW[inside::SUNP], glow;
-    static Renderer::Prog& use(Renderer& r, int k) { Renderer::Prog& p = prog[k & 1][r.idPass]; if (!p.id) p = r.build("inside.vert", "inside.frag", defs() + (k ? "#define THING\n" : "") + (r.idPass ? "#define MATID\n" : "")); glUseProgram(p.id); return p; }
+    static Renderer::Prog& surface(Renderer& r, int k) { Renderer::Prog& p = prog[k & 1][r.idPass]; if (!p.id) p = r.build("inside.vert", "inside.frag", defs() + (k ? "#define THING\n" : "") + (r.idPass ? "#define MATID\n" : "")); return p; }
+    static Renderer::Prog& use(Renderer& r, int k) { Renderer::Prog& p = surface(r, k); glUseProgram(p.id); return p; }
     // Direct3D (gCan.shares, matclass.cpp): the one program for all finishes took Microsoft's compiler 47 s, and there were two of them, for walls and for things. These four take it 2 to 8 s, and each does both. The first has nearly
     // all of what there is; marble and what is painted by hand are the dear ones. What is not named belongs to the first.
     static const int SHARES = 4; static int shareOf(int mat) { static const std::array<uint8_t, 256> T = [] { std::array<uint8_t, 256> t{}; for (int m : {F_MARBLE, F_PICTURE, F_STONE, F_TRAVERTINE}) t[size_t(m)] = 1; for (int m : {F_TERRAZZO, F_TILE, F_MOSAIC, F_LINO, F_PARQUET, F_CARPET, F_RUG, F_TILEVAULT}) t[size_t(m)] = 2; for (int m : {F_ORNAMENT, F_STAINED, F_PERF, F_BLOCK, F_RIBBED, F_WATER}) t[size_t(m)] = 3; return t; }(); return T[size_t(mat)]; }
@@ -608,7 +609,7 @@ struct InsideArt {      // what may look into the renderer
     static inline std::vector<GLuint> met; static inline bool metOne = false; static bool knows(GLuint id) { return std::find(met.begin(), met.end(), id) != met.end(); }
     static bool may(const Renderer& r, GLuint id) { if (!r.web || r.idPass) return true; static int was = 0; if (was != Renderer::remade) was = Renderer::remade, met.clear(); if (knows(id)) return true; if (metOne || stillMaking(id)) return false; metOne = true; met.push_back(id); return true; }
     static bool made(Renderer& r) {
-        static bool asked = false, all = false; if (all && askedLeft()) r.compiled(); /* those that nobody waits for: without being asked about they would never count as finished */ if (all || r.idPass) return true; if (!asked) { asked = true; if (inShares(r)) for (int g = 0; g < SHARES; g++) share(r, g); else use(r, 0), use(r, 1); shade(r, 0); shade(r, 1); clear(r); spot(r); paned(r, 0); paned(r, 1); folkPane(r, 0); folkPane(r, 1); vitre(r); bare(r, 0); bare(r, 1); }
+        static bool asked = false, all = false; if (all && askedLeft()) r.compiled(); /* those that nobody waits for: without being asked about they would never count as finished */ if (all || r.idPass) return true; if (!asked) { asked = true; if (inShares(r)) for (int g = 0; g < SHARES; g++) share(r, g); else surface(r, 0), surface(r, 1); shade(r, 0); shade(r, 1); clear(r); spot(r); paned(r, 0); paned(r, 1); folkPane(r, 0); folkPane(r, 1); vitre(r); bare(r, 0); bare(r, 1); }
 #ifdef __EMSCRIPTEN__
         if (gCan.shares) { r.compiled(); for (GLuint id : {some[0].id, some[1].id, some[2].id, some[3].id, shade(r, 0).id, shade(r, 1).id, clear(r).id, spot(r).id}) if (stillMaking(id)) return false; }
 #endif
@@ -1040,7 +1041,7 @@ float lit() { return gLit; } vec3 white() { return mix(vec3{1, 1, 1}, gWhite, gL
 void adopt(const Plan& p, Pack&& k) { gPlans.assign(1, p); gSites.clear(); gSites.push_back(std::make_unique<Site>()); auto& s = *gSites[0]; s.door.assign(p.gate.size(), 0); s.pk = std::move(k); solidOf(s.pk, s.col); s.st = Site::HERE; }
 }
 void paneFor(Renderer& r, void* prog) { InsideArt::paneFor(r, prog); }
-void insidePrograms(Renderer& r) { InsideArt::ask(r); }      // for warm.cpp: they are made beside the start, like all that the first picture needs
+void insidePrograms(Renderer& r) { if (r.web) InsideArt::made(r); else InsideArt::ask(r); }      // for warm.cpp: they are made beside the start, like all that the first picture needs
 #ifdef __EMSCRIPTEN__
 extern "C" EMSCRIPTEN_KEEPALIVE void web_rooms_first(int k) { InsideArt::first() = k; }      // ?roomz= in the address
 #endif

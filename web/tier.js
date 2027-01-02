@@ -1,7 +1,7 @@
 // How much this device can be asked to draw, for web_start and web_tier of the engine (src/quality.h): 0 a telephone or a weak laptop, 1 an ordinary computer or tablet, 2 a computer with a strong graphics card.
 //   guessTier(gl)       by the name of the graphics card, the memory and the kind of device; null: nothing can be done here
 //   trial()             half a second of drawing, timed: {fill, tri, band}, or null where that cannot be told
-//   decide(guess, speed, screen)      both together: {tier, share, more}. more: a quick telephone, which gets more pixels (quality.cpp: inHand). share: of the lines the engine would draw at most; it starts with so many and takes more by itself when there is room (src/hold.cpp)
+//   decide(guess, speed, screen)      both together: {tier, share, more}. more: a quick telephone, which gets more pixels, or a strong computer, which begins with Standard and grows (quality.cpp: inHand). share: of the lines the engine would draw at most; it starts with so many and takes more by itself when there is room (src/hold.cpp)
 // Only a beginning: the engine draws fewer pixels by itself when pictures come late, and the menu offers all three.
 const STRONG = /RTX|GTX\s*(9[78]0|1[0-9]{3})|TITAN|Quadro (P[2-9]|T|RTX)|Radeon (Pro|RX\s*([5-9]\d{3}|[67]\d{2}|5[6-9]\d|Vega))|Arc(\(TM\))? [AB]\d|Apple M\d+ (Pro|Max|Ultra)|Apple M[3-9]/i;
 // Of the strong ones those that are not: two to four GB of their own, of which High alone wants some 2.5, and less quick than an Apple M1, which begins at Standard as well. The trial still lifts one that is quick enough
@@ -9,6 +9,8 @@ const LITTLE = /GTX\s*(9[0-6]0|10[0-5]0|16[35]0)|Quadro (P\d{3}|T\d{3})\b|Radeon
 const WEAK = /SwiftShader|llvmpipe|Basic Render|Software|HD Graphics (?!7)|GMA|Mali-(4|T|G[35]\d\b)|Adreno \(TM\) [3-6]\d{2}|PowerVR|Radeon (HD|R[2-7])|GeForce (GT |[2-8]\d{2}M?\b|9[1-4]0MX?\b)/i;
 // Telephones that can hold an ordinary computer's world at 60, as a guess to begin with: Snapdragon 8 from its first generation on, the large chips of MediaTek and the newer ones of Samsung. Not Adreno 710, 720 and 810, which carry the same first digit and are a quarter as quick; Apple never says which chip it is
 const HAND = /Adreno \(TM\) (7[3-9]\d|8[2-9]\d)|Immortalis|Mali-G(720|725|925)|Xclipse 9[4-9]\d/i;
+// Strong computers by their name: those of MIGHTY as a first guess, which the trial has to confirm; those of TOP are so far above what Standard asks that a slow trial only says that they run on a battery, at half their clock or less, so they are believed. HIDDEN: Safari on any Mac, where only the trial can tell
+const MIGHTY = /Apple M(\d+ (Pro|Max|Ultra)|[3-9]|\d\d)|RTX\s*[345]0\d0|Radeon RX\s*(6[6-9]\d0|7\d{3}|90\d0)|Arc(\(TM\))? [AB]\d/i, TOP = /Apple M(\d+ (Max|Ultra)|([3-9]|\d\d) Pro)|RTX\s*(30[789]0|[45]0[6-9]0)|Radeon RX\s*(6[89]\d0|7[789]\d0|90\d0)/i, HIDDEN = /^Apple GPU$/;
 const SOFT = /SwiftShader|llvmpipe|Basic Render|Software/i;      // the processor draws: nothing to measure
 export const NAMES = ['Light', 'Standard', 'High'];
 // A tablet begins with the least, whatever its card is called: no real one has been weighed yet, and the trial still lifts a quick one to Standard
@@ -33,7 +35,7 @@ export function guessTier(gl) {
   if (mine) letGo(gl);
   // the most a quick card may be given: what a telephone or a small memory cannot hold does not get better by drawing it quickly
   const most = phone || !float || memory <= 2 ? 0 : tablet || memory <= 4 ? 1 : 2;      // telephones, 1 January 2027: as a Galaxy S25 Ultra on a Mac slowed to half, Standard came down to 30 pictures a second and asked for 2.3 GB; the small world with more pixels held 60. Once Standard holds it too: 1 where a telephone tells of 8 GB. Apple's tell nothing, and Safari ends a page that holds too much
-  return !float && !half ? null : { tier: deviceTier(renderer, { phone, tablet, memory, float }), most, renderer, phone, tablet, soft: SOFT.test(renderer) };
+  return !float && !half ? null : { tier: deviceTier(renderer, { phone, tablet, memory, float }), most, renderer, phone, tablet, soft: SOFT.test(renderer), strong: most < 2 || WEAK.test(renderer) || LITTLE.test(renderer) ? -1 : TOP.test(renderer) ? 2 : +MIGHTY.test(renderer), hidden: most > 1 && HIDDEN.test(renderer) };      // strong: -1 never, 0 if the trial says so, 1 until it says no, 2 whatever it says
 }
 
 // ---- the trial: what the engine asks of a card, in three small loads. Everything is blended onto what is there already, or a card that sees that it is covered later would not draw it at all.
@@ -92,15 +94,18 @@ const T = [{ shown: 1, drawn: .4, scale: .62, ratio: 1.5, tris: .5 }, { shown: 2
 // these yet: they come from the times of tier 2 on one laptop (31 ms for 2.7 million pixels) and of tier 0 with the processor drawing, and are to be corrected with what players send (docs/ONLINE.md).
 export const WEIGHT = { fill: [12, 20, 30], post: 2.5, tri: 1.6, drawn: 100, shown: 60 };
 const MORE = { shown: 1.6, drawn: 1.15, scale: .84, ratio: 4 };      // of a quick telephone at either tier
-export function cost(tier, speed, screen, share = 1, more = false) {      // about so many ms for a frame
-  const t = more ? { ...T[tier], ...MORE } : T[tier], page = Math.max(.05, screen.width * screen.height / 1e6), shown = Math.min(t.shown, page * Math.min(t.ratio, screen.ratio || 1) ** 2), drawn = Math.min(t.drawn, shown * t.scale ** 2) * share ** 2;
+const FULL_SIZE = { shown: 5, drawn: 2.45, scale: 1 };      // what Standard grows to on a strong computer
+export function cost(tier, speed, screen, share = 1, more = null) {      // about so many ms for a frame; more: what this device has instead of what the tier says
+  const t = { ...T[tier], ...more }, page = Math.max(.05, screen.width * screen.height / 1e6), shown = Math.min(t.shown, page * Math.min(t.ratio, screen.ratio || 1) ** 2), drawn = Math.min(t.drawn, shown * t.scale ** 2) * share ** 2;
   return 1000 * ((WEIGHT.fill[tier] * drawn + WEIGHT.post * shown) / speed.fill + (speed.tri ? WEIGHT.tri * t.tris / speed.tri : 0) + (speed.band ? (WEIGHT.drawn * drawn + WEIGHT.shown * shown) / 1000 / speed.band : 0));
 }
 // tiers: the details that there is a world for. The lightest of them is what a weak computer gets, with fewer pixels
 export function decide(guess, speed, screen, tiers = [0, 1, 2]) {
   const least = tiers[0], most = Math.min(guess.most, tiers.at(-1)); let tier = Math.max(least, Math.min(guess.tier, tiers.at(-1))), share = guess.soft ? .6 : 1; if (guess.phone) {      // the trial decides, with seven tenths of the lines, which hold.cpp goes down to before anything else is given up; a name that is known is believed for longer, for a card that wakes up is slow at first
-    const known = guess.tier > 0, holds = t => speed?.fill ? cost(t, speed, screen, .7, true) < (known ? 24 : 14) : known; tier = Math.max(least, most > 0 && holds(1) ? 1 : 0); if (tier || holds(0)) return { tier, share, more: true };
+    const known = guess.tier > 0, holds = t => speed?.fill ? cost(t, speed, screen, .7, MORE) < (known ? 24 : 14) : known; tier = Math.max(least, most > 0 && holds(1) ? 1 : 0); if (tier || holds(0)) return { tier, share, more: true };
   }
+  // A strong computer begins as an ordinary one does, in the world of Standard, and grows while it walks (hold.cpp). It is one if Standard at its full size would fit with eight tenths of the lines
+  const more = most > 0 && guess.strong >= 0 && (speed?.fill ? guess.strong > 1 || cost(1, speed, screen, .8, FULL_SIZE) < 14 : guess.strong > 0); if (more) return { tier: Math.max(least, 1), share: 1, more };
   if (!speed?.fill) return { tier, share };
   if (tier < most && cost(tier + 1, speed, screen) < 9) tier++;      // much quicker than its name says
   else if (tier > least && cost(tier, speed, screen, .7) > 18) tier--;         // slower, and fewer pixels alone would not mend it

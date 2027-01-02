@@ -174,8 +174,16 @@ static int takes(const char* fs, const std::string& def) {
     if (const size_t at = def.find("#define TAKES "); at != std::string::npos) return atoi(def.c_str() + at + 14); for (auto& t : T) if (!strcmp(t.fs, fs) && def.find(t.def) != std::string::npos) return t.s; return 0;
 }
 // Vehicles take the longest but two, and at the gate none is in sight: their programs come last, one enters without them, and until they are made drawInst leaves out what they draw. Only for Direct3D, where the driver says when it is done.
-static bool mayWait(const char* fs, const std::string& def) { return gCan.shares && gCan.parallel && def.find("#define KIND 3\n") != std::string::npos && (!strcmp(fs, "gbuffer.frag") || !strcmp(fs, "carglass.frag") || !strcmp(fs, "carshade.frag")); }
+bool gAskLater = false;      // what is asked for now is for later (warmFirst)
+static bool mayWait(const char* fs, const std::string& def) { if (gAskLater) return true; return gCan.shares && gCan.parallel && def.find("#define KIND 3\n") != std::string::npos && (!strcmp(fs, "gbuffer.frag") || !strcmp(fs, "carglass.frag") || !strcmp(fs, "carshade.frag")); }
+static std::vector<GLuint> gUndrawn;      // made by a driver that works beside the page, and nothing has been drawn with them yet (drawOne)
+#ifdef __EMSCRIPTEN__
+static WebMark gMark; static bool gBegin = true; static int gMadeSo = 0;
+#endif
 static void handSome() {
+#ifdef __EMSCRIPTEN__
+    if (oneByOne()) { Asked* next = nullptr; for (auto& a : gAsked) if (a.sent) return; else if (!next || next->later > a.later) next = &a; if (next && gBegin) hand(*next), gMark.set(); return; }
+#endif
     static size_t most = 0; if (!most) {
 #ifdef __EMSCRIPTEN__
         most = size_t(EM_ASM_INT({ return Math.max(2, Math.min(6, (navigator.hardwareConcurrency || 4) - 2)); }));
@@ -189,8 +197,22 @@ static void handSome() {
 void needProg(GLuint id) { for (auto& a : gAsked) if (a.id == id && !a.sent) hand(a); }      // whoever asks a program for something cannot wait for its turn
 bool stillMaking(unsigned id) { for (auto& a : gAsked) if (a.id == id) return true; return false; }
 int laterLeft() { int n = 0; for (auto& a : gAsked) n += a.later; return n; } int askedLeft() { return int(gAsked.size()) - laterLeft(); }
+#ifdef __EMSCRIPTEN__
+// Where the driver does not work beside the page (oneByOne) whatever asks the card something waits until the program that it is at is made, and Android's Chrome ends the whole thing when one of them gives no sign for fifteen seconds. So there is never more than one on
+// its way: made, and once the card is through with that, which a mark tells, drawn with for the first time, nothing that one could see, for many a driver does the rest of its work only then; once it is through with that too, the next. begin: the next may be begun
+void warmDraw(GLuint id);      // warm.cpp
+bool Renderer::oneMore(bool begin) {
+    gBegin = begin; if (!gMark.past()) return true; for (size_t k = 0; k < gAsked.size(); k++) if (Asked& a = gAsked[k]; a.sent) { if (a.sh[0]) { told(a); for (GLuint& s : a.sh) glDetachShader(a.id, s), glDeleteShader(s), s = 0; if (!progBad(a.id)) warmDraw(a.id); gMark.set(); return true; } gAsked.erase(gAsked.begin() + long(k)); gMadeSo++; break; }
+    handSome(); return !gAsked.empty();
+}
+// Where the driver works beside the page it makes the programs there, but the rest, when each draws for the first time, falls to the thread that draws: one at a time then. true: there is more, or one is under way
+int undrawn() { return int(gUndrawn.size()); }
+bool Renderer::drawOne() { if (!gMark.past()) return true; if (gUndrawn.empty()) return false; const GLuint id = gUndrawn.front(); gUndrawn.erase(gUndrawn.begin()); if (!progBad(id)) warmDraw(id), gMark.set(); return true; }
+void madeSo(int& n, int& of, bool& now) { n = gMadeSo; of = n + int(gAsked.size()); now = false; for (auto& a : gAsked) now |= a.sent; }      // of how many that have been asked for; one is on its way
+#endif
 float Renderer::compiled() {
-    handSome(); for (size_t k = 0; k < gAsked.size();) { if (!gAsked[k].sent) { k++; continue; } GLint done = 1; if (gCan.parallel) glGetProgramiv(gAsked[k].id, COMPLETION_STATUS, &done); if (!done) { k++; continue; } told(gAsked[k]); for (GLuint s : gAsked[k].sh) glDetachShader(gAsked[k].id, s), glDeleteShader(s); gAsked.erase(gAsked.begin() + long(k)); if (!gCan.parallel) break; }
+    if (oneByOne()) { const size_t left = size_t(askedLeft()); return left ? 1 - float(left) / float(std::max(gAskedAll, left) + 1) : 1; }      // oneMore brings them on, once in each turn and not in the middle of a picture
+    handSome(); for (size_t k = 0; k < gAsked.size();) { if (!gAsked[k].sent) { k++; continue; } GLint done = 1; if (gCan.parallel) glGetProgramiv(gAsked[k].id, COMPLETION_STATUS, &done); if (!done) { k++; continue; } told(gAsked[k]); for (GLuint s : gAsked[k].sh) glDetachShader(gAsked[k].id, s), glDeleteShader(s); if (!gCan.shares) gUndrawn.push_back(gAsked[k].id); gAsked.erase(gAsked.begin() + long(k)); if (!gCan.parallel) break; }
     handSome(); const size_t left = size_t(askedLeft()); if (!left) { gAskedAll = 0; return 1; } return 1 - float(left) / float(std::max(gAskedAll, left) + 1);
 }
 void Renderer::atOnce() { gAtOnce = gLaterToo = true; }
@@ -235,7 +257,7 @@ Renderer::Prog Renderer::make(const char* vs, const char* fs, const std::string&
     if (gCan.shares && def.find("SHADOW") == std::string::npos && def.find("MATID") == std::string::npos && strcmp(fs, "print.frag") && strcmp(fs, "water.frag") && strcmp(fs, "unpack.frag") && def.find("SKIN") == std::string::npos && (soakOne() || strcmp(fs, "soak.frag"))) text[1] = single(text[1], !strcmp(fs, "soak.frag"));
     GLint ok = 0; const std::string keep = progFile(text[0] + text[1]); if (const char* e = getenv("DUMPSHADERS")) for (int k = 0; k < 2; k++) { std::string n = std::string(fs) + (def.empty() ? "" : "_"); for (char c : def.size() > 400 ? def.substr(0, 60) + std::to_string(std::hash<std::string>()(def) % 1000000) : def) if (isalnum(c)) n += c; if (FILE* f = fopen((std::string(e) + "/" + n + (k ? ".fs" : ".vs")).c_str(), "wb")) { fwrite(text[k].data(), 1, text[k].size(), f); fclose(f); } }
 #ifdef __EMSCRIPTEN__
-    Asked a{p.id, {0, 0}, std::string(vs) + " + " + fs, {text[0], text[1]}, takes(fs, def), mayWait(fs, def)}; for (size_t q = 0; q < gAsked.size(); q++) if (gAsked[q].id == old) { if (gAsked[q].sent) for (GLuint o : gAsked[q].sh) glDetachShader(old, o), glDeleteShader(o); gAsked.erase(gAsked.begin() + long(q)); break; }      // asked for once before and not finished yet
+    Asked a{p.id, {0, 0}, std::string(vs) + " + " + fs, {text[0], text[1]}, takes(fs, def), mayWait(fs, def)}; for (size_t q = 0; q < gAsked.size(); q++) if (gAsked[q].id == old) { if (gAsked[q].sent && gAsked[q].sh[0]) for (GLuint o : gAsked[q].sh) glDetachShader(old, o), glDeleteShader(o); gAsked.erase(gAsked.begin() + long(q)); break; }      // asked for once before and not finished yet
     gAskedAll += !a.later; gAsked.push_back(std::move(a)); handSome(); note(p.id, 0, 0, false); (void)ok; (void)t0; return p;      // the block of the frame's numbers is block 0 by itself
 #endif
 #ifndef __EMSCRIPTEN__
@@ -438,9 +460,6 @@ std::vector<int> Renderer::stillWanted() const { std::vector<int> v; bool has[NC
 void Renderer::warmStill(const Camera& cam) {
     if (gCan.shares) return;
     const double t0 = nowSeconds(); int n = 0; glDepthFunc(GL_NEVER); GLenum wide = GL_UNSIGNED_INT; if (squares) wide = squares->any(); /* small slabs have indices of two bytes: read as four they named corners that do not exist, a browser refused the drawing and the driver finished the program while somebody walked */ else glBindVertexArray(vaoS); const std::vector<int> want = stillWanted(); for (int id : want) { const int c = id / NBAND; if (late && id != (NCLASS - 1) * NBAND) continue; Prog& p = stillProg(c, id % NBAND); const double t1 = nowSeconds(); glUseProgram(p.id); surface(p, cam); glDrawElements(GL_TRIANGLES, 3, wide, nullptr); if (load::table) { glFinish(); progDrawn(p.id, nowSeconds() - t1); } n++; if (gWarmTold) { glFinish(); gWarmTold(n, int(want.size())); } load::pump(); } glDepthFunc(GL_LEQUAL); glFinish(); fprintf(stderr, "%d programs for the still world %.1fs\n", n, nowSeconds() - t0);
-#ifdef __EMSCRIPTEN__
-    if (split) { const double t1 = nowSeconds(); GLint into = 0; glGetIntegerv(GL_FRAMEBUFFER_BINDING, &into); glDepthFunc(GL_NEVER); for (auto& c : pStill) for (Prog& p : c) if (p.id && nowSeconds() - t1 < 1) { glUseProgram(p.id); surface(p, cam); glDrawElements(GL_TRIANGLES, 3, wide, nullptr); webDone(); glBindFramebuffer(GL_FRAMEBUFFER, GLuint(into)); } }      // those that came while the world was put together: a driver does the rest of its work when they first draw, and that is now, behind the loading screen, for a second at most
-#endif
     glDepthFunc(GL_LEQUAL); if (late) { if (!warmLeft()) warmLater(); glUseProgram(0); }
 }
 // Draws pieces of the still world, given nearest cell first. Up to 90 m class by class, so that programs change seldom; what can throw pixels away comes last: by then most of what hides it is there. Farther off surfaces a few
@@ -671,6 +690,15 @@ void Renderer::swapTargets() {
     auto turn = [&] { std::swap(T.g0, g0); std::swap(T.g1, g1); std::swap(T.g2, g2); std::swap(T.depth, depth); std::swap(T.thin, thin); std::swap(T.ao, ao); std::swap(T.aoB, aoB); std::swap(T.ssr, ssr); std::swap(T.lit, lit); std::swap(T.fG, fG); std::swap(T.fThin, fThin); std::swap(T.fAO, fAO); std::swap(T.fAOB, fAOB); std::swap(T.fSSR, fSSR); std::swap(T.fLit, fLit); std::swap(T.fGlass, fGlass); };
     turn(); if (!T.on) { T.on = true; frameTargets(); gCost[SW_TWIN] = (rw * double(rh) * 32 + rw * double(rh) / 4 * 30) * 1e-6; /* the formats above */ }
 }
+// A strong computer that shows more of the same view from now on (hold.cpp, full): the picture that has come together so far is laid into the new, larger one, and the exposure stays, so that nothing jumps. Its weights are packed (taa.frag: laidIn) and no mean of two of them means anything: all begin with a middling one
+void Renderer::regrow(int w, int h) {
+    const bool had = haveLast && hist[hi].id && std::abs(w * H - h * W) < 2 * (w + h); const Tex old = hist[hi], lum[2] = {lumA[0], lumA[1]}, eyes[2] = {eye[0], eye[1]}; const GLuint from = fHist[hi], fl[2] = {fLumA[0], fLumA[1]}, fe[2] = {fEye[0], fEye[1]}; if (!had) return resize(w, h, ask);
+    auto out = [](std::vector<GLuint>& all, GLuint id) { all.erase(std::remove(all.begin(), all.end(), id), all.end()); }; out(owned, old.id); out(ownedF, from); for (int k = 0; k < 2; k++) out(owned, lum[k].id), out(owned, eyes[k].id), out(ownedF, fl[k]), out(ownedF, fe[k]);
+    resize(w, h, ask); const float weight[4] = {0, 0, 0, 6 / 21.f * 127 / 128}; glDisable(GL_SCISSOR_TEST);
+    for (int k = 0; k < 2; k++) { glBindFramebuffer(GL_READ_FRAMEBUFFER, from); glBindFramebuffer(GL_DRAW_FRAMEBUFFER, fHist[k]); glBlitFramebuffer(0, 0, old.w, old.h, 0, 0, hist[k].w, hist[k].h, GL_COLOR_BUFFER_BIT, GL_LINEAR); glColorMask(0, 0, 0, 1); glClearBufferfv(GL_COLOR, 0, weight); glColorMask(1, 1, 1, 1);
+        for (const auto& [now, was, f, g] : {std::tuple<Tex&, Tex, GLuint&, GLuint>{lumA[k], lum[k], fLumA[k], fl[k]}, {eye[k], eyes[k], fEye[k], fe[k]}}) { out(owned, now.id); out(ownedF, f); glDeleteTextures(1, &now.id); glDeleteFramebuffers(1, &f); now = was; f = g; owned.push_back(was.id); ownedF.push_back(g); } }
+    glBindFramebuffer(GL_FRAMEBUFFER, 0); glDeleteTextures(1, &old.id); glDeleteFramebuffers(1, &from); haveLast = true;
+}
 void Renderer::resize(int w, int h, float sc) {
     if (!owned.empty()) { glDeleteTextures(int(owned.size()), owned.data()); glDeleteFramebuffers(int(ownedF.size()), ownedF.data()); owned.clear(); ownedF.clear(); falls.a.id = 0; } W = w; H = h; ask = sc;
     // A big picture (a Retina display has 5 million pixels) is drawn with half its pixels, and taa.frag puts it together at full size from the pixels of several frames. Up to 1920 x 1200 every pixel is drawn.
@@ -803,7 +831,7 @@ void Renderer::frame(const Camera& cam, float dt, GLuint outFbo) { cardStats();
         drawStill(show, [&](const Chunk& c) { return boxDist(cam.p, c.lo, c.hi); }, cam); front.on = false; tick("static"); glEnable(GL_CULL_FACE); if (!(skip & SKIP_INST)) { if (veiled && !idPass) sortTwigs(seenList, cam), twigPass = 1; drawInst(seenList, pInst[idPass], [&](Prog& p) { surface(p, cam); }); twigPass = 0; if (static const bool ask = getenv("SEENQ"); ask && !idPass) { Unseen::on = true; glDepthFunc(GL_LEQUAL); glDepthMask(GL_FALSE); glColorMask(0, 0, 0, 0); drawInst(seenList, pInst[idPass], [&](Prog& p) { surface(p, cam); }); glColorMask(1, 1, 1, 1); glDepthMask(GL_TRUE); Unseen::on = false; Unseen::tell(*world); } if (gQ.sprigs) drawSprigs(cam, pl); } if (!idPass) { seePeople(cam, plAll); if (gQ.animals) birdsSee(*this, cam, pl), dogsSee(*this, cam, pl); gear::see(*this, cam, plAll /* in rooms too: what lies on a table */); if (gQ.animals > 1) aloftSee(*this, cam, pl); } }
     if (!(skip & SKIP_STATIC)) Distant::draw(*this, pl, cam);      // before the crowns of the skyline and what is seen through panes
     if (!(skip & SKIP_INST)) Plants::draw(*this, pl, cam);
-    if (!(skip & SKIP_STATIC)) { chapel::draw(*this, plAll, cam); inside::draw(*this, cam); Skyline::draw(*this, pl, cam); Cores::draw(*this, pl); } if (packed) unpackSurfaces(gP.id, fG, rw, rh);
+    if (!(skip & SKIP_STATIC)) { LastCorner last; chapel::draw(*this, plAll, cam); inside::draw(*this, cam); Skyline::draw(*this, pl, cam); Cores::draw(*this, pl); } if (packed) unpackSurfaces(gP.id, fG, rw, rh);
     static const bool dry = getenv("NOWEATHER"); if (nStain && !idPass && !dry) {      // leaks and runs on the walls multiply the colour that is there (up to twice as bright)
         Prog& p = pStain; glUseProgram(p.id); bind(0, GL_TEXTURE_2D_ARRAY, texAlb, p, "uAlb"); glDepthMask(GL_FALSE);
         // Still the same targets, two of them shut: another set would mean that a chip with tiles writes everything out and reads it in again. A browser cannot shut them one by one; there the shader multiplies them by one (ALLOUT).
@@ -813,7 +841,7 @@ void Renderer::frame(const Camera& cam, float dt, GLuint outFbo) { cardStats();
         static const bool all3 = getenv("STAINALL") != nullptr; if (all3) glEnable(GL_BLEND); else { for (int k = 1; k < 3; k++) glColorMaski(k, 0, 0, 0, 0); glEnablei(GL_BLEND, 0); }
 #endif
         glBlendFuncSeparate(GL_DST_COLOR, GL_SRC_COLOR, GL_ZERO, GL_ONE); glEnable(GL_POLYGON_OFFSET_FILL); glPolygonOffset(-1, -6); glEnable(GL_CULL_FACE);
-        glBindVertexArray(vaoSt); sheets::draw(*this, sheets::STAINS, nStain, plAll, cam.p, 76); /* stain.frag: from 75 m on nothing is left of them */ glDisable(GL_POLYGON_OFFSET_FILL); glDisable(GL_BLEND); glColorMask(1, 1, 1, 1); glDepthMask(GL_TRUE);
+        glBindVertexArray(vaoSt); LastCorner last; sheets::draw(*this, sheets::STAINS, nStain, plAll, cam.p, 76); /* stain.frag: from 75 m on nothing is left of them */ glDisable(GL_POLYGON_OFFSET_FILL); glDisable(GL_BLEND); glColorMask(1, 1, 1, 1); glDepthMask(GL_TRUE);
     }
     if (!idPass && !(skip & SKIP_INST)) carShade();
     drawPrint(pl, cam);
@@ -828,8 +856,8 @@ void Renderer::frame(const Camera& cam, float dt, GLuint outFbo) { cardStats();
         Prog& p = pMirror; glUseProgram(p.id); int u = 0; bind(u++, GL_TEXTURE_2D, depth.id, p, "uDepth"); bind(u++, GL_TEXTURE_2D, g0.id, p, "uG0"); bind(u++, GL_TEXTURE_2D, g1.id, p, "uG1"); bind(u++, GL_TEXTURE_2D, back, p, "uSSR"); mirrorMaps(p, u); u += 5; const char* vn[6] = {"uS0", "uB0", "uD0", "uS1", "uB1", "uD1"}; for (int k = 0; k < 6; k++) bind(u++, GL_TEXTURE_3D, vol[k], p, vn[k]); bind(u++, GL_TEXTURE_2D, day.on ? day.tex() : texSky, p, "uSky"); glEnable(GL_BLEND); glBlendFunc(GL_ONE, GL_ONE); pass(p, fLit, rw, rh); glDisable(GL_BLEND);
     }
     tick("mirror");
-    drawVeil(seenList, cam); Plants::veil(*this, cam); tick("veil"); drawStrings(pl, cam); inside::glass(*this);
-    if (nGlass && !(skip & SKIP_GLASS)) {   // clear glass: darken what is behind it, then add what it reflects
+    drawVeil(seenList, cam); Plants::veil(*this, cam); tick("veil"); drawStrings(pl, cam); { LastCorner last; inside::glass(*this); }
+    if (nGlass && !(skip & SKIP_GLASS)) { LastCorner last;   // clear glass: darken what is behind it, then add what it reflects
         for (int q = 0; q < (gCan.shares ? 5 : 1); q++) { Prog& p = gCan.shares ? pPane[q] : pGlass; glUseProgram(p.id); glBindFramebuffer(GL_FRAMEBUFFER, fGlass); glViewport(0, 0, rw, rh); const char* vn[6] = {"uS0", "uB0", "uD0", "uS1", "uB1", "uD1"}; for (int k = 0; k < 6; k++) bind(k, GL_TEXTURE_3D, vol[k], p, vn[k]); bind(6, GL_TEXTURE_2D, day.on ? day.tex() : texSky, p, "uSky"); mirrorMaps(p, 7); int nt = int(std::min<size_t>(8, world->mirrorTree.size())); glUniform1i(p.u("uTrees"), nt); if (nt) glUniform4fv(p.u("uTree"), nt, &world->mirrorTree[0].x); paneFor(*this, &p);
         glEnable(GL_DEPTH_TEST); glDepthMask(GL_FALSE); glEnable(GL_BLEND); glBindVertexArray(vaoG); for (int k = gCan.shares && q ? 1 : 0; k < (gCan.shares && !q ? 1 : 2); k++) { glUniform1i(p.u("uPass"), k); k ? glBlendFunc(GL_ONE, GL_ONE) : glBlendFunc(GL_ZERO, GL_SRC_COLOR); glBindVertexArray(vaoG); sheets::draw(*this, sheets::GLASS, nGlass, plAll, cam.p, 1e9f); inside::windows(); } glDisable(GL_BLEND); glDepthMask(GL_TRUE); glDisable(GL_DEPTH_TEST); }
     }
@@ -883,7 +911,11 @@ void Renderer::linear(std::vector<float>& o) {
     glBindFramebuffer(GL_FRAMEBUFFER, fG); glReadBuffer(GL_COLOR_ATTACHMENT0); glBindFramebuffer(GL_FRAMEBUFFER, 0);
 }
 bool glWell(const char* where) {      // errors are kept by the driver until somebody asks, so a few places are enough: after what is made at the start, after a change of size, before a picture is saved
-    static std::atomic<bool> well{true}; for (int k = 0; k < 64; k++) { const GLenum e = glGetError(); if (!e) break; if (e == GL_OUT_OF_MEMORY) { if (well.exchange(false)) fprintf(stderr, "OUT OF GRAPHICS MEMORY: %s\n", where); } else if (e == GL_INVALID_FRAMEBUFFER_OPERATION) fprintf(stderr, "a picture to draw into is not complete: %s\n", where); } return well;
+    static std::atomic<bool> well{true};
+#ifdef __EMSCRIPTEN__
+    if (oneByOne()) for (auto& a : gAsked) if (a.sent) return well;      // the answer would come only when the program that is on its way is made, which can take seconds; the page asks when none is (web/loader.js)
+#endif
+    for (int k = 0; k < 64; k++) { const GLenum e = glGetError(); if (!e) break; if (e == GL_OUT_OF_MEMORY) { if (well.exchange(false)) fprintf(stderr, "OUT OF GRAPHICS MEMORY: %s\n", where); } else if (e == GL_INVALID_FRAMEBUFFER_OPERATION) fprintf(stderr, "a picture to draw into is not complete: %s\n", where); } return well;
 }
 bool Renderer::capture(std::vector<uint8_t>& rgb) { if (const char* mf = getenv("METER")) { float l = 0; glBindFramebuffer(GL_FRAMEBUFFER, fLumA[frameNo & 1]); glReadPixels(0, 0, 1, 1, GL_RED, GL_FLOAT, &l); glBindFramebuffer(GL_FRAMEBUFFER, 0); if (FILE* f = fopen(mf, "a")) { fprintf(f, "%g\n", l); fclose(f); } } bool good = glWell("drawing"); if (const std::string f = pictureFault(*this); !f.empty()) fprintf(stderr, "PICTURE BROKEN: %s\n", f.c_str()); rgb.resize(size_t(W) * H * 3); std::vector<uint8_t> t(size_t(W) * H * 4); glReadPixels(0, 0, W, H, GL_RGBA, GL_UNSIGNED_BYTE, t.data()); for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) memcpy(&rgb[size_t(y * W + x) * 3], &t[size_t((H - 1 - y) * W + x) * 4], 3);
     if (std::all_of(rgb.begin(), rgb.end(), [](uint8_t v) { return v == 0; })) { float l = 0; glBindFramebuffer(GL_FRAMEBUFFER, fLumA[0]); glReadPixels(0, 0, 1, 1, GL_RED, GL_FLOAT, &l); glBindFramebuffer(GL_FRAMEBUFFER, 0); fprintf(stderr, "a wholly black picture, measured brightness %g\n", l); good = false; }

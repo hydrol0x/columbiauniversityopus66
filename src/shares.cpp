@@ -2,6 +2,7 @@
 // (nearby.cpp): a triangle has the material of its last corner, as in gbuffer.vert. Only where gCan.shares is set.
 #include "matclass.h"
 #include "render.h"
+#include "slabs.h"
 #include <algorithm>
 #include <cmath>
 #include <functional>
@@ -36,7 +37,11 @@ void Renderer::shareThing(size_t k, const std::vector<Vtx>& v, const std::vector
     if (kindP[k] & 3) return; if (thingShares.size() < pg.size()) thingShares.resize(pg.size(), 0); int was = -1; for (size_t j = 2; j < i.size(); j += 3) if (const int m = v[i[j]].mat; m != was) thingShares[k] |= shareOf(true, was = m); }
 // Direct3D takes a value that is the same all over a triangle from its first corner, OpenGL from the last: to make up for that, ANGLE sends every triangle that has such a value through one more kind of program, a geometry shader.
 // So the triangles are turned on their way in, the last corner to the front, and while they are drawn the first one counts (WEBGL_provoking_vertex; where a browser does not have it they stay as they are).
+// Metal knows only the first as well, and there ANGLE writes a new list of corners for every single draw with such a value, by a small program of its own, for which the picture's targets are written out and read in again: on a Mac of 2024 that was 4 ms of 28.
+// So a Mac goes the same way (gCan.first), and since changing over costs a call each time the first corner is the rule there.
+static int gLasts = 0; LastCorner::LastCorner() { if (!gLasts++ && gCan.first) firstCorner(false); } LastCorner::~LastCorner() { if (!--gLasts && gCan.first) firstCorner(true); }
 bool firstCorner(bool on) {
+    if (gCan.first) on |= !gLasts; static int is = -1; if (gCan.first && is == int(on)) return true; is = on;
 #ifdef __EMSCRIPTEN__
     static const int can = EM_ASM_INT({ Module.corner = GLctx.getExtension('WEBGL_provoking_vertex'); return Module.corner ? 1 : 0; }); if (can) EM_ASM({ Module.corner.provokingVertexWEBGL($0); }, on ? 0x8E4D : 0x8E4E); return can;
 #else
