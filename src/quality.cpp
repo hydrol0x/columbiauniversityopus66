@@ -10,7 +10,7 @@
 // The owner on 1 January 2027: on so small a screen that much detail is not needed. So a telephone takes coarser versions sooner, fewer pixels, people and blades and a smaller sky, for memory first
 static Quality T[3] = {
     {"telephone",       .62f, .42f, .40f, 1.f,   1.5f,  1024, 2, 2, true, false, false, true,  0, 4, .75f, .65f, 1.8f, 4.f,  .25f, false, 2.2f, 1, 2, 1024, .22f, 60, 6},
-    {"standard",        .70f, .59f, 1.15f, 2.4f, 2.f,   1536, 1, 1, true, true,  false, true,  0, 5, 1.f,  1.f , 1.1f, 1.5f, .35f, true,  1.2f, 2, 4, 2048, 1.f, 160, 64},
+    {"standard",        .70f, .45f, 1.15f, 2.4f, 2.f,   1536, 1, 1, true, true,  false, true,  0, 5, 1.f,  1.f , 1.1f, 1.5f, .35f, true,  1.2f, 2, 4, 2048, 1.f, 160, 64},
     {"high",            1.f,  .5f,  2.72f, 8.3f, 2.f,   2048, 1, 1, true, true,  true,  true,  1, 6, 1.f,  1.f,  1.f,  1.f,  1.f, true,  1.f,  2, 8, 4096, 1.f, 220, 80}};
 int gHand = 0; float gFolkMore = 0; Quality gQ = T[2]; GlCan gCan; static int tier = 2, eased = 0;
 int tierNow() { return tier; } const Quality& tierOf(int k) { return T[std::clamp(k, 0, 2)]; }
