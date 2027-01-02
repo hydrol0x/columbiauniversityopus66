@@ -13,7 +13,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 // lets the browser draw and listen; unlike a timer it is not held back in a window behind others
 const breath = () => new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); r(); }; c.port2.postMessage(0); });
 
-const OLD = 'This device’s graphics chip cannot run the campus. Please try a newer phone or computer.';
+const OLD = 'Your device can’t support this game. Please try a newer phone or computer.';
 const trouble = (why, raw = '') => Object.assign(Error({ lost: 'The graphics card stopped responding.', card: 'There is not enough free graphics memory for the campus.', memory: raw === 'Aborted()' /* the engine does not say why: mostly memory, but a file of another version looks the same */ ? 'The campus could not be loaded. Please reload the page. If that does not help, close other windows to free memory.' : 'There is not enough free memory for the campus.', kept: 'The browser has paused graphics for a few minutes after two failures. Please try again shortly.', off: 'The browser cannot use the graphics card. Please restart the browser. If that does not help, check that graphics acceleration is on in its settings.' }[why]), { why, raw: raw || why });
 // What the engine and the browser throw when memory runs out: the engine stops at once when the browser gives it no more
 const starved = e => /allocat|out of memory|enlarge memory|\bOOM\b|^Aborted\(|invalid array length|array size|not enough storage/i.test(e?.message || '');
@@ -182,7 +182,7 @@ class Files {
     for (;;) { let k = this.waiting.findIndex(j => !j.late); const sheet = k < 0; if (sheet) k = 0; const w = this.workers.reduce((a, b) => !a || b.load < a.load ? b : a, null); if (!this.waiting.length || !w || w.load > (sheet ? 0 : 1) || sheet && this.workers.length > 1 && this.row?.length && this.workers.filter(w => w.grain).length > this.workers.length - 2) return; /* sheets take seconds: one helper stays free of them for the blocks of the world and for pictures, as long as there are any to unpack */ const [j] = this.waiting.splice(k, 1); w.load += sheet ? 2 : 1; if (sheet) w.grain = j.m.id; w.postMessage(j.m, j.give); }
   }
   sheet(path, out, slopes) { for (const [n, b] of [['_c', out], ['_n', slopes]]) { this.coming.delete(path + n); if (b) this.open.set(path + n, b); } this.ring(); if (this.quiet && !this.jobs.size) this.rest(); }      // without one the engine makes it itself
-  stop(text) { this.fault = starved({message: text.replace(/^.*?: /, '')}) ? trouble('memory', text) : Object.assign(Error('The campus could not be unpacked. Please reload the page.'), {raw: text}); this.ring(); }
+  stop(text) { this.fault = starved({message: text.replace(/^.*?: /, '')}) ? trouble('memory', text) : Object.assign(Error('Your device can’t support this game. If it is a recent one, please reload the page.'), {raw: text}); this.ring(); }
   ring() { this.ahead(); const b = this.bells; this.bells = []; for (const r of b) r(); }
   news() { return new Promise(r => this.bells.push(r)); }      // until something has come in or been unpacked
   rest() { this.quiet = true; if (!this.jobs.size) { for (const w of this.workers) { w.onmessage = () => w.terminate(); w.postMessage({end: true}); } this.workers = []; } }      // everything has come: the helpers go, and one is there again when something is wanted
