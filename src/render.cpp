@@ -157,7 +157,7 @@ static void dropProg(GLuint id) { if (!id) return; glDeleteProgram(id); std::loc
 void forgetProg(GLuint id) { dropProg(id); } bool instMap();      // lists.cpp
 // In a browser all programs are handed to the driver first and asked about later (KHR_parallel_shader_compile): it then compiles several beside each other and beside the page. Whoever needs one before that waits for this one alone.
 #define COMPLETION_STATUS 0x91B1
-struct Asked { GLuint id, sh[2]; std::string name, text[2]; int takes = 0; bool later = false /* the door does not wait for it */, sent = false, drawn = false /* oneMore */; }; static std::vector<Asked> gAsked; static size_t gAskedAll = 0; static bool gAtOnce = false, gLaterToo = false /* the door has all it needs: now those that nobody waits for */, gStill = false /* all of them are being made anew: no picture before that is over */; int Renderer::remade = 0;
+struct Asked { GLuint id, sh[2]; std::string name, text[2]; int takes = 0; bool later = false /* the door does not wait for it */, sent = false; }; static std::vector<Asked> gAsked; static size_t gAskedAll = 0; static bool gAtOnce = false, gLaterToo = false /* the door has all it needs: now those that nobody waits for */, gStill = false /* all of them are being made anew: no picture before that is over */; int Renderer::remade = 0;
 static std::string tierDefs(int shadow) { return "#define TIER " + std::to_string(tierNow()) + "\n#define SMN " + std::to_string(shadow) + ".\n" + (gCan.shares ? "#define SHARES\n" : "") + (gCan.once ? "#define ONCE\n" : "") + lookDefs(); }
 static std::vector<GLuint> gBad; bool progBad(GLuint id) { return std::find(gBad.begin(), gBad.end(), id) != gBad.end(); }      // those that draw nothing
 bool oneHour = false;      // for comparing: the program that knows every hour draws them all
@@ -200,7 +200,7 @@ int laterLeft() { int n = 0; for (auto& a : gAsked) n += a.later; return n; } in
 // its way: made, and once the card is through with that, which a mark tells, drawn with for the first time, nothing that one could see, for many a driver does the rest of its work only then; once it is through with that too, the next. begin: the next may be begun
 void warmDraw(GLuint id);      // warm.cpp
 bool Renderer::oneMore(bool begin) {
-    gBegin = begin; if (!gMark.past()) return true; for (size_t k = 0; k < gAsked.size(); k++) if (Asked& a = gAsked[k]; a.sent) { if (!a.drawn) { a.drawn = true; told(a); for (GLuint s : a.sh) glDetachShader(a.id, s), glDeleteShader(s); if (!progBad(a.id)) warmDraw(a.id); gMark.set(); return true; } gAsked.erase(gAsked.begin() + long(k)); gMadeSo++; break; }
+    gBegin = begin; if (!gMark.past()) return true; for (size_t k = 0; k < gAsked.size(); k++) if (Asked& a = gAsked[k]; a.sent) { if (a.sh[0]) { told(a); for (GLuint& s : a.sh) glDetachShader(a.id, s), glDeleteShader(s), s = 0; if (!progBad(a.id)) warmDraw(a.id); gMark.set(); return true; } gAsked.erase(gAsked.begin() + long(k)); gMadeSo++; break; }
     handSome(); return !gAsked.empty();
 }
 void madeSo(int& n, int& of, bool& now) { n = gMadeSo; of = n + int(gAsked.size()); now = false; for (auto& a : gAsked) now |= a.sent; }      // of how many that have been asked for; one is on its way
@@ -252,7 +252,7 @@ Renderer::Prog Renderer::make(const char* vs, const char* fs, const std::string&
     if (gCan.shares && def.find("SHADOW") == std::string::npos && def.find("MATID") == std::string::npos && strcmp(fs, "print.frag") && strcmp(fs, "water.frag") && strcmp(fs, "unpack.frag") && def.find("SKIN") == std::string::npos && (soakOne() || strcmp(fs, "soak.frag"))) text[1] = single(text[1], !strcmp(fs, "soak.frag"));
     GLint ok = 0; const std::string keep = progFile(text[0] + text[1]); if (const char* e = getenv("DUMPSHADERS")) for (int k = 0; k < 2; k++) { std::string n = std::string(fs) + (def.empty() ? "" : "_"); for (char c : def.size() > 400 ? def.substr(0, 60) + std::to_string(std::hash<std::string>()(def) % 1000000) : def) if (isalnum(c)) n += c; if (FILE* f = fopen((std::string(e) + "/" + n + (k ? ".fs" : ".vs")).c_str(), "wb")) { fwrite(text[k].data(), 1, text[k].size(), f); fclose(f); } }
 #ifdef __EMSCRIPTEN__
-    Asked a{p.id, {0, 0}, std::string(vs) + " + " + fs, {text[0], text[1]}, takes(fs, def), mayWait(fs, def)}; for (size_t q = 0; q < gAsked.size(); q++) if (gAsked[q].id == old) { if (gAsked[q].sent && !gAsked[q].drawn) for (GLuint o : gAsked[q].sh) glDetachShader(old, o), glDeleteShader(o); gAsked.erase(gAsked.begin() + long(q)); break; }      // asked for once before and not finished yet
+    Asked a{p.id, {0, 0}, std::string(vs) + " + " + fs, {text[0], text[1]}, takes(fs, def), mayWait(fs, def)}; for (size_t q = 0; q < gAsked.size(); q++) if (gAsked[q].id == old) { if (gAsked[q].sent && gAsked[q].sh[0]) for (GLuint o : gAsked[q].sh) glDetachShader(old, o), glDeleteShader(o); gAsked.erase(gAsked.begin() + long(q)); break; }      // asked for once before and not finished yet
     gAskedAll += !a.later; gAsked.push_back(std::move(a)); handSome(); note(p.id, 0, 0, false); (void)ok; (void)t0; return p;      // the block of the frame's numbers is block 0 by itself
 #endif
 #ifndef __EMSCRIPTEN__
