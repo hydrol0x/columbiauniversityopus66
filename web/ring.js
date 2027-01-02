@@ -15,6 +15,6 @@ export function createRing({ before = () => 0, after = () => 0 } = {}) {
   b.addEventListener('click', e => { if (!e.detail) on ? close() : open(); });      // the keyboard, a screen reader
   lay.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (e.button) return close(); down = e.pointerId; try { lay.setPointerCapture(e.pointerId); } catch { /* already lifted */ } say(e); }); lay.addEventListener('pointermove', e => say(e)); lay.addEventListener('pointerup', e => { if (!e.button && e.pointerId === down) say(e, true); down = null; });      // not for the finger that opened it: Safari gives its lifting to what lies on top by then
   for (const t of ['touchstart', 'touchmove', 'dblclick', 'contextmenu']) for (const x of [lay, b]) x.addEventListener(t, e => e.preventDefault(), { passive: false });
-  new ResizeObserver(() => document.documentElement.style.setProperty('--pill', $('pill').offsetWidth + 'px')).observe($('pill')); $('canvas').addEventListener('contextmenu', e => e.preventDefault());      // the right button zooms
+  new ResizeObserver(() => document.documentElement.style.setProperty('--pill', $('pill').offsetWidth + 'px')).observe($('pill')); new ResizeObserver(() => document.documentElement.style.setProperty('--ring', b.offsetWidth + 'px')).observe(b); $('canvas').addEventListener('contextmenu', e => e.preventDefault());      // the right button zooms
   return { start(eng) { engine = eng; b.hidden = !eng._on_ring; }, close, get on() { return !!on; } };
 }
