@@ -429,10 +429,13 @@ void main() {
     // Wood thinner than a pixel is drawn a pixel wide (gbuffer.vert) and has to give back what is too much. Shoots do so by going one after the other, whole, by their rank. But trunks and limbs (the two lowest swings of trees.cpp, and 255: what goes on
     // above a modelled fork) bear others and have a rank of their own, so one of them went while what grows on it stayed, and that hung in the air. They fade instead, each along its whole length, and none goes: in a headset by samples of the pixel, at least one
     bool limb = uKind == 1 && vC.a < 1. && (mat >= BARKP && mat <= BARKS || mat == BARKSH) && (vE.x > .998 || vE.y < .4 && abs(vE.x * 255. - 128.) > .5);
+#if KIND == 1
 #if defined(DIRECT) && defined(COVERS)
     if (limb) { if (vC.a < .9) /* 1 comes here as a hair less */ { gCov = max(vC.a, .25); gRank = fract(floor(vE.x * 255. + .5) * .618 + .5) * .998; } } else
 #endif
     if (uKind == 1 && vC.a < 1.) { float e = floor(vE.x * 255. + .5); if ((limb ? fract(strand(.5, 1.) + e * .618) /* each its own pixels, or those behind one another would all fall into the same gaps */ : e == 128. || (e == 127. && mat == LEAFM) ? strand(.5, 1.) /* bulbs, stalks and the like have no rank: they fade */ : strand(clamp((e + .5) / 256., .004, .98), mix(.25, .85, smoothstep(.75, .25, vC.a)) /* a shoot fades towards its tip: kept whole or not at all it ended as a blunt black rod */)) > vC.a) discard; }
+#endif
+#if KIND == 2
     if (uKind == 2) {                                       // leaf cards
         float layer = float(mat); vec2 ts = vUV * 1024., du = dFdx(vUV), dv = dFdy(vUV); float layer0 = layer; bool twigs = mat == 8 || mat == 9, few = false; float px = 1.; if (twigs) { px = twigStep(dFdx(ts), dFdy(ts)); few = twigFar(layer, px, ign(floor(gl_FragCoord.xy * .5) + 5.588 * mod(FRAME, 64.))); if (few) layer = 9.; } vec4 t = textureGrad(uLeaf, vec3(vUV, layer), du * (twigs ? .25 : 1.), dv * (twigs ? .25 : 1.)); float a = t.a; vec3 dx = dFdx(vP), dy = dFdy(vP);      // taken before anything is discarded: afterwards they are undefined, and some drivers then draw leaves in blocks of two pixels
         float lod = max(0., .5 * log2(max(dot(dFdx(ts), dFdx(ts)), dot(dFdy(ts), dFdy(ts))))); bool crown = mat < 3 || mat == 10 || (mat > 26 && mat < 33); a *= 1. + lod * .22; if (mat == 33 && vUV.y < .5) { t = textureGrad(uLeaf, vec3(vUV, layer), du * .5, dv * .5); a = t.a * (1. - .05 * min(lod, 4.)); }      // single shoots of yew keep their needles apart as long as a needle is as wide as a pixel
@@ -502,6 +505,7 @@ void main() {
             o0 = vec4(sqrt(sat3(kind > 0 && kind < 3 ? alb * (1. + .7 * w * SUNNY * smoothstep(12., 45., dist)) : alb)), ao); }      // planes across the plaza: closed since 30 December, they had half the light the film measures against the stone of Low (.12 to .21). Only what the leaves throw back, not what shines through them
         o2 = vec4(vIC.w > 8. ? alb * .85 : through(alb, crown ? thin * glow(dist) * mix(mix(1., .55, LATE), 1., airy) : thin), crown && vE.y > .5 ? 2. + .5 * airy + (kind == 18 ? .25 : 0.) /* a tree of College Walk (seasons.cpp): light.frag */ : 1.); return;
     }
+#endif
     int skin = uKind == 1 && IS(BARKP) ? BARKSC : mat;      // planes: the old bark first, bark() sheds it here and there
     vec4 m0 = texelFetch(uMat, ivec2(0, skin), 0), m1 = texelFetch(uMat, ivec2(1, skin), 0), m2 = texelFetch(uMat, ivec2(2, skin), 0); int flags = int(m2.x + .5);
     vec3 T, B; vec2 uv = vUV;
@@ -910,8 +914,14 @@ void main() {
 #if KIND == 1 && defined(INST)
     if (wood && WET + SNOW > 0.) sunVis = .985;      // a mark for soak.frag, only while something is wet or white: this is a limb
 #endif
-    if (gone) discard; vec2 on = octEnc(N); if (IS(CARPAINT)) on += (vec2(hash12(gl_FragCoord.xy + FRAME * 7.13), hash12(gl_FragCoord.yx + FRAME * 3.77 + 91.)) - .5) / 1023.;      // ten bits are steps of a tenth of a degree, which drew fine ribs on dark doors under a street lamp
-    if (gone) discard; o0 = vec4(sqrt(sat3(alb)), ao); o1 = vec4(on, clamp(rough, .03, 1.), cl); o2 = vec4(emit, sunVis);
+    // Only where something can go: a program with a 'discard' in it that the driver cannot rule out makes Apple's chips shade what is hidden too (ANGLE's writeHelperSampleMask does the same to all of them, in Chrome 159 for one)
+#ifdef INST
+    if ((KIND == 1 || HAS(LEAFM)) && gone) discard;
+#elif DMIN < 34 && CCUT && !defined(NO_CORNERS)
+    if (gone) discard;
+#endif
+    vec2 on = octEnc(N); if (IS(CARPAINT)) on += (vec2(hash12(gl_FragCoord.xy + FRAME * 7.13), hash12(gl_FragCoord.yx + FRAME * 3.77 + 91.)) - .5) / 1023.;      // ten bits are steps of a tenth of a degree, which drew fine ribs on dark doors under a street lamp
+    o0 = vec4(sqrt(sat3(alb)), ao); o1 = vec4(on, clamp(rough, .03, 1.), cl); o2 = vec4(emit, sunVis);
     if (gWave != vec2(0)) { vec2 j = gl_FragCoord.xy + 5.588 * mod(FRAME, 64.); o1.xy += (vec2(ign(j + 11.3), ign(j + 47.9)) - .5) / 1023.; }      // ten bits are too few for what a wavy pane mirrors: steps of a hand's breadth at thirty metres
 #if KIND == 3
     if (goes) { o2 = moved(vNow, vWas, max(sunVis, 0.)); o2.z = emit.r > emit.b * 4. ? -emit.r : dot(emit, vec3(.3, .5, .2)); }
